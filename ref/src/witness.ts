@@ -5,7 +5,7 @@ import { byteLength, digestOf, expectInt, expectMembers, fail, isDigest, isObjec
 import { applyKeyEvent, checkKeyEvent, type KeyEvent, type State, type WitnessObject } from './kel.ts';
 
 export const MAX_RECEIPT_BYTES = 8_192;
-export const RECOVERY_WINDOW = 259_200;
+export const RECOVERY_WINDOW = 259_200_000; // 72 hours, in milliseconds
 
 export interface Receipt {
   v: 1;
@@ -219,7 +219,7 @@ export class Witness {
   readonly conflicts = new Map<string, KeyEvent[]>();
   readonly receipts = new Map<string, Receipt>();
 
-  constructor(signer: Signer, clock: () => number = () => Math.floor(Date.now() / 1000)) {
+  constructor(signer: Signer, clock: () => number = () => Date.now()) {
     this.signer = signer;
     this.clock = clock;
   }

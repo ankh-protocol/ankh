@@ -107,9 +107,18 @@ Signers SHOULD use hedged signing (the default randomized mode of FIPS 204 and
 
 ## 7. Timestamps
 
-Timestamps are integer seconds since the Unix epoch (UTC). Timestamps are
-claims made by the signer. Ankh never relies on them for security, except
-where a witness's own clock is involved ([03](03-witnesses.md)).
+Timestamps are integer **milliseconds** since the Unix epoch (UTC), as
+returned by JavaScript's `Date.now()`. They fit comfortably within the integer
+range of §1 (until the year 287,396). Timestamps are claims made by the signer.
+Ankh never relies on them for security, except where a witness's own clock is
+involved ([03](03-witnesses.md)).
+
+Nostr's timestamps are in seconds. A value below `10^12` (before September
+2001) is almost certainly seconds mistaken for milliseconds, and software
+SHOULD warn about one rather than show a date in January 1970.
+
+Durations in this specification are given in human units (hours, minutes);
+implementations convert them to milliseconds.
 
 ## 8. Display formats
 

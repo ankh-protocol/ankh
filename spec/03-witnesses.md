@@ -86,8 +86,8 @@ A `rot` event `R` at `seq` *n* is a **recovery rotation** for a witness when:
 2. the witness has already receipted a different event `E` at *n*;
 3. every event the witness has receipted for this identity at *n* or later is
    a `dev` or an `ixn`; and
-4. the witness receives `R` within the **recovery window**, 72 hours (259,200
-   seconds) of when it receipted `E`, by its own clock.
+4. the witness receives `R` within the **recovery window**, 72 hours
+   (259,200,000 milliseconds) of when it receipted `E`, by its own clock.
 
 The witness MUST then receipt `R`. From then on it treats `R` as the accepted
 event at *n*, and the events from `E` on as superseded. It keeps the

@@ -33,7 +33,7 @@ export function kem(label: string) {
   return kemKeyPair(seed(`mlkem768/${label}`, 64));
 }
 
-export const T0 = 1_765_065_600; // 2025-12-07T00:00:00Z
+export const T0 = 1_765_065_600_000; // 2025-12-07T00:00:00Z, in milliseconds
 
 export function device(label: string): DeviceObject {
   return { key: key('mldsa44', label).key, label };

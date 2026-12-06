@@ -97,7 +97,7 @@ function kelVectors() {
     ),
   );
   push(
-    signKeyEvent(deviceChange(states[0]!, { add: [device('vector/heidi-laptop')], createdAt: T0 + 60 }), [
+    signKeyEvent(deviceChange(states[0]!, { add: [device('vector/heidi-laptop')], createdAt: T0 + 60_000 }), [
       [0, cur[0]!],
       [2, cur[2]!],
     ]),
@@ -109,13 +109,13 @@ function kelVectors() {
     author: states[0]!.identity,
     device: phone,
     kel: [1, states[1]!.digest],
-    createdAt: T0 + 120,
+    createdAt: T0 + 120_000,
     kind: 1,
     content: 'Written on my phone, and checkpointed.',
   });
   const cp = checkpointBlob([kept.id]);
   push(
-    signKeyEvent(interaction(states[1]!, { anchors: [{ type: 'checkpoint', blob: cp.hash, count: cp.count }], createdAt: T0 + 180 }), [
+    signKeyEvent(interaction(states[1]!, { anchors: [{ type: 'checkpoint', blob: cp.hash, count: cp.count }], createdAt: T0 + 180_000 }), [
       [1, cur[1]!],
       [2, cur[2]!],
     ]),
@@ -129,21 +129,21 @@ function kelVectors() {
         nextThreshold: 2,
         witnesses,
         witnessThreshold: 2,
-        createdAt: T0 + 240,
+        createdAt: T0 + 240_000,
       }),
       [[0, nxt[0]!], [1, nxt[1]!]],
     ),
   );
   push(
     signKeyEvent(
-      deviceChange(states[3]!, { remove: [{ device: phone.id, reason: 'compromised' }], createdAt: T0 + 300 }),
+      deviceChange(states[3]!, { remove: [{ device: phone.id, reason: 'compromised' }], createdAt: T0 + 300_000 }),
       [[0, nxt[0]!], [1, nxt[1]!]],
     ),
   );
 
   const entries: KelEntry[] = events.map((ev, i) => ({
     event: ev,
-    receipts: [wit[0]!, wit[1]!].map((w) => makeReceipt(w, ev, T0 + i * 60 + 5)),
+    receipts: [wit[0]!, wit[1]!].map((w) => makeReceipt(w, ev, T0 + i * 60_000 + 5_000)),
   }));
   const identity = states[0]!.identity;
   const resolved = resolveKel(identity, entries);
@@ -151,11 +151,11 @@ function kelVectors() {
   const at = (seq: number): [number, string] => [seq, states[seq]!.digest];
   const blobs = (h: string) => (h === cp.hash ? cp.blob : undefined);
   const eventCases = [
-    { name: 'laptop note, valid', event: createEvent({ author: identity, device: laptop, kel: at(4), createdAt: T0 + 400, kind: 1, content: 'Hello from the laptop.' }) },
+    { name: 'laptop note, valid', event: createEvent({ author: identity, device: laptop, kel: at(4), createdAt: T0 + 400_000, kind: 1, content: 'Hello from the laptop.' }) },
     { name: 'checkpointed phone note, valid after compromise', event: kept },
-    { name: 'phone note missing from the checkpoint, invalid', event: createEvent({ author: identity, device: phone, kel: at(1), createdAt: T0 + 100, kind: 1, content: 'A thief backdated this.' }) },
-    { name: 'phone note after removal, invalid', event: createEvent({ author: identity, device: phone, kel: at(4), createdAt: T0 + 400, kind: 1, content: 'Too late.' }) },
-    { name: 'refers to a seq the KEL does not have, unresolved', event: createEvent({ author: identity, device: laptop, kel: [9, 'ab'.repeat(32)], createdAt: T0 + 400, kind: 1, content: 'From the future.' }) },
+    { name: 'phone note missing from the checkpoint, invalid', event: createEvent({ author: identity, device: phone, kel: at(1), createdAt: T0 + 100_000, kind: 1, content: 'A thief backdated this.' }) },
+    { name: 'phone note after removal, invalid', event: createEvent({ author: identity, device: phone, kel: at(4), createdAt: T0 + 400_000, kind: 1, content: 'Too late.' }) },
+    { name: 'refers to a seq the KEL does not have, unresolved', event: createEvent({ author: identity, device: laptop, kel: [9, 'ab'.repeat(32)], createdAt: T0 + 400_000, kind: 1, content: 'From the future.' }) },
   ].map((c) => ({ ...c, expected: validateEvent(c.event, resolved, blobs) }));
 
   const kelFile = {
@@ -192,7 +192,7 @@ function sealVectors() {
     tags: [['p', to]],
     content: 'Lunch?',
   });
-  const envelope = createEnvelope(to, letter, [phone.key, laptop.key], T0 - 7200, random);
+  const envelope = createEnvelope(to, letter, [phone.key, laptop.key], T0 - 7_200_000, random);
   return {
     description: 'Sealing and envelopes with fixed randomness (06). ML-KEM randomness is the FIPS 203 encapsulation seed m.',
     recipients: [

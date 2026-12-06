@@ -76,6 +76,14 @@ several object types with optional members, so it uses a general
 canonicalization standard, RFC 8785, which has implementations in most
 languages.
 
+**Milliseconds, keeping the name `created_at`.** Nostr's second precision
+puts a quick reply before its parent and makes paging by `until` skip events
+from the same second ([nips#759](https://github.com/nostr-protocol/nips/issues/759)).
+Ankh keeps the field name so ported code finds it; the cost is that code
+which still assumes seconds produces dates in 1970, which is easy to spot
+and which [01 §7](../spec/01-encoding.md#7-timestamps) asks software to warn
+about.
+
 **No elliptic curves anywhere, not even hybrid.** Hybrids make sense when
 the new algorithm is the risk. Here the old one is the known risk.
 

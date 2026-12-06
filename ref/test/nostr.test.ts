@@ -16,7 +16,7 @@ const verifyOts: VerifyOts = (proof, digest) => {
 
 function migrated(name: string, height: number, claimFor?: string): State {
   const { state, c0 } = simpleIdentity(name);
-  const claim = createClaim(nsec, claimFor ?? state.identity, T0, 'moving to Ankh');
+  const claim = createClaim(nsec, claimFor ?? state.identity, T0 / 1000, 'moving to Ankh');
   const ixn = signKeyEvent(
     interaction(state, { anchors: [{ type: 'nostr', claim: { ...claim }, ots: fakeOts(height, claim.id) }], createdAt: T0 }),
     [[0, c0]],
@@ -25,7 +25,7 @@ function migrated(name: string, height: number, claimFor?: string): State {
 }
 
 test('claims are BIP-340 signed Nostr events', () => {
-  const claim = createClaim(nsec, 'ab'.repeat(32), T0);
+  const claim = createClaim(nsec, 'ab'.repeat(32), T0 / 1000);
   assert.equal(verifyNostrEvent(claim).kind, 1776);
   assert.throws(() => verifyNostrEvent({ ...claim, content: 'x' }), /wrong Nostr event id/);
 });

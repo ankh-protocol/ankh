@@ -64,7 +64,7 @@ Example (keys and signatures shortened):
   "v": 1,
   "type": "icp",
   "seq": 0,
-  "created_at": 1765065600,
+  "created_at": 1765065600000,
   "keys": ["slh128s:3q2-7w…", "slh128s:yv66vg…", "slh128s:AAECAw…"],
   "threshold": 2,
   "next": [

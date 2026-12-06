@@ -42,6 +42,7 @@ of kind `1776`, signed by the migrating Nostr key:
 
 - It has exactly one `ankh` tag, holding the identity in hex.
 - `content` is free text for Nostr clients that don't know the kind.
+- It is a Nostr event, so its `created_at` is in seconds, as Nostr requires.
 
 The client publishes it to the user's Nostr relays, and also publishes a
 [NIP-03](https://github.com/nostr-protocol/nips/blob/master/03.md) attestation
@@ -106,7 +107,7 @@ nothing else can either.
 - **Profile.** Copied into a kind `0` event, with `nip05` replaced by
   `name_address` ([07](07-names.md)).
 - **History.** Old notes can be republished as Ankh events signed by a device,
-  with their original `created_at` and a tag `["nostr", <original event id>]`.
+  with their original `created_at` (multiplied by 1,000) and a tag `["nostr", <original event id>]`.
   They are new events with new ids; the tag only says where they came from.
 - **Mentions.** A client showing a Nostr event that mentions a migrated key
   can link to the identity.

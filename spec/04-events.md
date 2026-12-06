@@ -27,7 +27,7 @@ An event MUST NOT contain any other member.
   "author": "e3b0…55",
   "device": "8a1f…0c",
   "kel": [3, "d41d…7e"],
-  "created_at": 1765070000,
+  "created_at": 1765070000123,
   "kind": 1,
   "tags": [["p", "77aa…19"]],
   "content": "Hello, quantum world.",

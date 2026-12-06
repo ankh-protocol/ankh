@@ -48,7 +48,7 @@ test('envelopes carry a signed letter', () => {
     tags: [['p', 'ef'.repeat(32)]],
     content: 'hi Erin',
   });
-  const env = checkEnvelope(createEnvelope('ef'.repeat(32), letter, [phone.key, laptop.key], T0 - 3600));
+  const env = checkEnvelope(createEnvelope('ef'.repeat(32), letter, [phone.key, laptop.key], T0 - 3_600_000));
   assert.deepEqual(openEnvelope(env, laptop), letter);
   assert.throws(() => checkEnvelope({ ...env, to: 'ab'.repeat(32) }), /wrong id/);
 });
