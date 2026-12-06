@@ -18,14 +18,16 @@ nothing can fix that now. Ankh encrypts with ML-KEM only.
 
 ## 2. Device encryption keys
 
-Kind `30776` (addressable) publishes a device's encryption key:
+Kind `device-keys` publishes a device's encryption key. Its slot is the
+device id:
 
 ```json
 {
-  "kind": 30776,
+  "kind": "device-keys",
+  "slot": "8a1f…0c",
   "device": "8a1f…0c",
+  "prev": "…",
   "tags": [
-    ["d", "8a1f…0c"],
     ["kem", "mlkem768:…"]
   ],
   "content": "",
@@ -33,16 +35,16 @@ Kind `30776` (addressable) publishes a device's encryption key:
 }
 ```
 
-- The `d` tag MUST equal the event's `device`: a device publishes only its own
-  key. Clients MUST ignore a kind `30776` event where they differ.
+- The slot MUST equal the event's `device`: a device publishes only its own
+  key. Clients MUST ignore a `device-keys` event where they differ.
 - There is exactly one `kem` tag, with an `mlkem768` typed key.
-- To rotate, the device publishes a new event with the same `d`. Clients
+- To rotate, the device publishes a new version at the same address. Clients
   SHOULD rotate at least monthly, and keep old decapsulation keys only as long
   as they need to read old messages.
 - When a device is removed from the KEL, clients stop encrypting to it.
 
 To find where to send, a sender lists the recipient's active devices in their
-KEL state, and fetches each one's kind `30776` event.
+KEL state, and fetches the `device-keys` event at each one's slot.
 
 ## 3. Sealing
 
@@ -91,8 +93,10 @@ without telling relays who sent it.
 | `id` | digest | `D(envelope; id)`. |
 
 Envelopes are not signed. The plaintext is the UTF-8 JSON of a complete, signed
-Ankh event: the **letter**. For direct messages the letter is a kind `14` chat
-message, as in NIP-17, with `p` tags for every participant. The recipient
+Ankh event: the **letter**. For direct messages the letter is a `chat`
+message with a new slot each time, as in NIP-17, with `p` tags for every
+participant. An edited message is a new version of the letter, sent in a new
+envelope. The recipient
 checks that the letter is valid ([04 §2](04-events.md#2-validation)) and that
 the envelope's `to` is one of its `p` tags or its `author`. Letters are never
 published unwrapped.

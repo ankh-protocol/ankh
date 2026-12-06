@@ -8,7 +8,7 @@ bytes.
 | --- | --- |
 | `encoding.json` | Canonical form and digests, typed keys and key digests, deterministic signatures for each algorithm, an ML-KEM key, bech32m display |
 | `kel.json` | A complete KEL with receipts: 2-of-3 controllers, three witnesses with threshold 2, then `icp`, `dev`, `ixn` (checkpoint), `rot`, `dev` (compromised). Includes the state after each event. |
-| `events.json` | Events checked against `kel.json`: valid, checkpointed, revoked and unresolved, with the expected result of each |
+| `events.json` | Events checked against `kel.json`: a note, its edit (`prev`), a deletion, a profile with the empty slot, and checkpointed, revoked and unresolved events, with the expected result of each |
 | `seal.json` | Sealing to two devices and an envelope, with fixed randomness |
 
 ## Deriving keys

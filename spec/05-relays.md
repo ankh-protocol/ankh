@@ -43,11 +43,46 @@ plus:
 | `device-revoked:` | The device isn't allowed by its removal. |
 | `not-witness:` | The relay isn't a witness for this event. |
 | `duplicity:` | The relay already receipted a different event at this `seq`. |
+| `conflict:` | The event can't replace what the relay has at its address (§2.1). |
+| `deleted:` | The event's address was deleted after it was made ([04 §8](04-events.md#8-deletion)). |
+| `expired:` | The event has expired ([04 §7](04-events.md#7-expiration)). |
 
 ## 2. Events and filters
 
-`EVENT`, `REQ`, `EOSE` and `CLOSE` work as in NIP-01. Filters have these
-members:
+### 2.1 Publishing and conflicts
+
+`["EVENT", <event>]` publishes an event. A relay MUST validate it
+([04 §2](04-events.md#2-validation)) before storing or relaying it. If the
+event is unresolved, the relay answers
+`["OK", <id>, false, "kel-missing: have seq <n>"]`. The client then sends the
+missing key events with `KEY` and tries again. A relay MAY fetch the KEL
+itself instead, from the URLs of the author's witnesses or from other relays.
+
+A relay then applies the rules for storing versions
+([04 §6.4](04-events.md#64-rules-for-storing-versions)). When the event can't
+be stored because its address already has heads it doesn't replace (a first
+version where one exists, or a `prev` that isn't a head), the relay answers
+with `conflict:` followed by the ids of the current heads, separated by
+commas, and optionally a space and an explanation:
+
+```json
+["OK", "ccc3…", false, "conflict: bbb2…41 prev is not the current version"]
+```
+
+If the relay has no version at the address (the client is publishing an edit
+whose earlier versions the relay never received), no ids are given, and the
+client publishes the earlier versions first. Clients recognize the ids as a
+comma-separated list of digests right after `conflict: `.
+
+The client fetches the head, merges its own change into it, and publishes a
+new version with that head as `prev`. Publishing an event the relay already
+has is not a conflict; the relay answers `true`.
+
+### 2.2 Filters
+
+`REQ`, `EOSE` and `CLOSE` work as in NIP-01. A filter is an object with these
+members, all optional. An event matches when it matches every member present;
+a member that lists values matches any of them.
 
 | Member | Matches |
 | --- | --- |
@@ -55,15 +90,25 @@ members:
 | `authors` | identities |
 | `devices` | device ids |
 | `kinds` | kinds |
-| `#<letter>` | tag values |
-| `since`, `until` | `created_at` bounds |
-| `limit` | the most recent *n* stored events |
+| `slots` | slots (`""` for the empty slot) |
+| `#<name>` | events with a tag named `<name>` whose second element is one of the values. Names may be any length; relays say which they index (§7). |
+| `since`, `until` | times, inclusive, in milliseconds (see below) |
+| `versions` | `"heads"` (the default) or `"all"` |
+| `limit` | at most *n* events, the most recent first |
 
-A relay MUST validate an event ([04 §2](04-events.md#2-validation)) before
-storing or relaying it. If the event is unresolved, the relay answers
-`["OK", <id>, false, "kel-missing: have seq <n>"]`. The client then sends the
-missing key events with `KEY` and tries again. A relay MAY fetch the KEL
-itself instead, from the URLs of the author's witnesses or from other relays.
+With `versions: "heads"`, the relay returns only the current heads at each
+matching address, and orders and bounds them by when the address was first
+posted ([04 §6.5](04-events.md#65-order)): editing an old post doesn't bring it
+into a `since` window. With `versions: "all"`, it returns every version it has
+and uses each version's own `created_at`, which is how clients fetch edit
+history:
+
+```json
+["REQ", "h1", { "authors": ["e3b0…55"], "kinds": ["note"],
+                "slots": ["01kbx4m2qzc2v8d0h7w3n5r9tf"], "versions": "all" }]
+```
+
+Relays MUST NOT return deleted or expired events.
 
 ## 3. Key event logs
 
@@ -149,11 +194,13 @@ envelopes, and MAY require authentication or proof of work to accept them.
 
 As in [NIP-42](https://github.com/nostr-protocol/nips/blob/master/42.md): the
 relay sends `["AUTH", <challenge>]`, and the client answers with
-`["AUTH", <event>]`, where the event is of kind `22242` with tags
+`["AUTH", <event>]`, where the event is of kind `auth`, with a new slot each
+time, an `expires` at most ten minutes after its `created_at`, and tags
 `["relay", <relay URL>]` and `["challenge", <challenge>]`, signed by one of the
-user's devices. The relay validates it as any event, checks that
-`created_at` is within ten minutes of its own clock, and treats the connection
-as authenticated as the event's `author`.
+user's devices. The relay validates it as any event, checks that it hasn't
+expired and that `created_at` is within ten minutes of its own clock, and
+treats the connection as authenticated as the event's `author`. Relays don't
+store auth events.
 
 ## 7. Relay information
 
@@ -173,9 +220,13 @@ A relay serves an information document at its URL over HTTPS when asked with
     "max_key_event_bytes": 262144,
     "max_subscriptions": 50,
     "auth_required": false
-  }
+  },
+  "indexed_tags": ["e", "p", "t", "a", "parent"],
+  "keeps_versions": true
 }
 ```
 
+`indexed_tags` lists the tag names the relay can filter on. `keeps_versions`
+says whether the relay keeps replaced versions (edit history) or only heads.
 `witness` is present only if the relay offers witnessing. Clients put it,
 with the relay's URL, in a witness object ([02 §3](02-identity.md#3-device-and-witness-objects)).

@@ -102,13 +102,17 @@ nothing else can either.
 ## 6. Carrying things over
 
 - **Follows.** A client converting a Nostr follow list (kind `3`) looks up each
-  key's migration and puts the identity in the Ankh follow list. Keys that
-  haven't migrated can be kept in a separate list until they do.
-- **Profile.** Copied into a kind `0` event, with `nip05` replaced by
-  `name_address` ([07](07-names.md)).
-- **History.** Old notes can be republished as Ankh events signed by a device,
-  with their original `created_at` (multiplied by 1,000) and a tag `["nostr", <original event id>]`.
-  They are new events with new ids; the tag only says where they came from.
+  key's migration and publishes one `follow` event per migrated identity, with
+  that identity as the slot ([04 §9](04-events.md#9-nostrs-kinds-and-tags)).
+  Keys that haven't migrated can be kept in a private list until they do.
+- **Profile.** Copied into a `profile` event with slot `""`, with `nip05`
+  replaced by `name_address` ([07](07-names.md)).
+- **History.** Old events can be republished as Ankh events signed by a device,
+  with the kind mapped by [04 §9](04-events.md#9-nostrs-kinds-and-tags), their
+  original `created_at` (multiplied by 1,000), and a tag
+  `["nostr", <original event id>]`. Each gets a ULID slot made from its
+  original time, so it sorts correctly. They are new events with new ids; the
+  tag only says where they came from.
 - **Mentions.** A client showing a Nostr event that mentions a migrated key
   can link to the identity.
 

@@ -24,23 +24,68 @@ export interface Event {
   device: string;
   kel: [number, string];
   created_at: number;
-  kind: number;
+  kind: string;
+  slot: string;
+  prev?: string;
+  expires?: number;
   tags: string[][];
   content: string;
   sig: string;
 }
 
-const MEMBERS = ['id', 'author', 'device', 'kel', 'created_at', 'kind', 'tags', 'content', 'sig'];
+const REQUIRED = ['id', 'author', 'device', 'kel', 'created_at', 'kind', 'slot', 'tags', 'content', 'sig'];
+const OPTIONAL = ['prev', 'expires'];
 
-/** Check an event's structure and id (04 §1, §2 step 1). */
+const CORE_KIND = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const EXTENSION_KIND = /^[a-z0-9-]+(\.[a-z0-9-]+)+\/[a-z0-9]+(-[a-z0-9]+)*$/;
+export const MAX_KIND_LENGTH = 128;
+export const MAX_SLOT_LENGTH = 256;
+
+/** 04 §5: `note`, `device-keys`, `ditto.pub/zap-split`. */
+export function isKind(x: unknown): x is string {
+  return typeof x === 'string' && x.length <= MAX_KIND_LENGTH && (CORE_KIND.test(x) || EXTENSION_KIND.test(x));
+}
+
+/** The address of an event (04 §6.1), as a string usable as a map key. */
+export function addressKey(author: string, kind: string, slot: string): string {
+  return JSON.stringify([author, kind, slot]);
+}
+
+export function addressOf(e: Pick<Event, 'author' | 'kind' | 'slot'>): string {
+  return addressKey(e.author, e.kind, e.slot);
+}
+
+/** 04 §8: the addresses a deletion names. Assumes the deletion passed checkEvent. */
+export function deletedAddresses(e: Event): string[] {
+  return e.tags.filter((t) => t[0] === 'a').map((t) => addressKey(t[1]!, t[2]!, t[3]!));
+}
+
+function checkDeletion(x: Event): void {
+  if (x.prev !== undefined) fail('invalid', 'a deletion cannot replace anything');
+  const targets = x.tags.filter((t) => t[0] === 'a');
+  if (targets.length === 0) fail('invalid', 'a deletion names at least one address');
+  for (const t of targets) {
+    if (t.length !== 4) fail('invalid', 'a deletion\'s a tags have exactly author, kind and slot');
+    if (t[1] !== x.author) fail('invalid', 'a deletion can only delete its author\'s events');
+    if (!isKind(t[2])) fail('invalid', 'a deletion names an invalid kind');
+    if (t[2] === 'deletion') fail('invalid', 'deletions cannot be deleted');
+  }
+}
+
+/** Check an event's structure and id (04 §1, §2 steps 1 and 6). */
 export function checkEvent(x: unknown): Event {
   if (!isObject(x)) fail('invalid', 'event must be an object');
-  expectMembers(x, MEMBERS, [], 'event');
+  expectMembers(x, REQUIRED, OPTIONAL, 'event');
   if (!isDigest(x.author) || !isDigest(x.device)) fail('invalid', 'author and device must be digests');
   if (!Array.isArray(x.kel) || x.kel.length !== 2 || !isDigest(x.kel[1])) fail('invalid', 'kel must be [seq, digest]');
   expectInt(x.kel[0], 0, Number.MAX_SAFE_INTEGER, 'kel[0]');
-  expectInt(x.created_at, 0, Number.MAX_SAFE_INTEGER, 'created_at');
-  expectInt(x.kind, 0, 65535, 'kind');
+  const createdAt = expectInt(x.created_at, 0, Number.MAX_SAFE_INTEGER, 'created_at');
+  if (!isKind(x.kind)) fail('invalid', 'kind must be a core name or domain/name');
+  if (typeof x.slot !== 'string' || [...x.slot].length > MAX_SLOT_LENGTH) {
+    fail('invalid', `slot must be a string of at most ${MAX_SLOT_LENGTH} characters`);
+  }
+  if ('prev' in x && !isDigest(x.prev)) fail('invalid', 'prev must be a digest');
+  if ('expires' in x) expectInt(x.expires, createdAt + 1, Number.MAX_SAFE_INTEGER, 'expires (after created_at)');
   if (
     !Array.isArray(x.tags) ||
     !x.tags.every((t) => Array.isArray(t) && t.length > 0 && t.every((s) => typeof s === 'string'))
@@ -51,7 +96,9 @@ export function checkEvent(x: unknown): Event {
   if (typeof x.sig !== 'string') fail('invalid', 'sig must be a string');
   if (byteLength(x) > MAX_EVENT_BYTES) fail('invalid', 'event too large');
   if (!isDigest(x.id) || x.id !== digestOf(x, 'id', 'sig')) fail('invalid', 'wrong id');
-  return x as unknown as Event;
+  const ev = x as unknown as Event;
+  if (ev.kind === 'deletion') checkDeletion(ev);
+  return ev;
 }
 
 export function createEvent(o: {
@@ -59,7 +106,10 @@ export function createEvent(o: {
   device: Signer;
   kel: [number, string];
   createdAt: number;
-  kind: number;
+  kind: string;
+  slot: string;
+  prev?: string;
+  expires?: number;
   tags?: string[][];
   content?: string;
 }): Event {
@@ -69,6 +119,9 @@ export function createEvent(o: {
     kel: o.kel,
     created_at: o.createdAt,
     kind: o.kind,
+    slot: o.slot,
+    ...(o.prev !== undefined ? { prev: o.prev } : {}),
+    ...(o.expires !== undefined ? { expires: o.expires } : {}),
     tags: o.tags ?? [],
     content: o.content ?? '',
   };

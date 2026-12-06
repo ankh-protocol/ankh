@@ -12,13 +12,50 @@ const phone = key('mldsa44', 'dave-phone');
 const laptop = key('mldsa44', 'dave-laptop');
 
 function note(signer = phone, content = 'hello', kel: [number, string] = [0, s0.digest]) {
-  return createEvent({ author: identity, device: signer, kel, createdAt: T0, kind: 1, content });
+  return createEvent({ author: identity, device: signer, kel, createdAt: T0, kind: 'note', slot: `note-${content}`, content });
 }
 
 const kel0 = resolveKel(identity, [{ event: icp }]);
 
 test('a device event is valid against the KEL', () => {
   assert.deepEqual(validateEvent(note(), kel0), { valid: true });
+});
+
+test('kinds are core names or domain/name', () => {
+  const make = (kind: string) => createEvent({ author: identity, device: phone, kel: [0, s0.digest], createdAt: T0, kind, slot: '' });
+  for (const kind of ['note', 'device-keys', 'ditto.pub/zap-split', 'a.b-c.example/x1']) {
+    assert.equal(validateEvent(make(kind), kel0).valid, true, kind);
+  }
+  for (const kind of ['', 'Note', 'note-', '-note', 'two--hyphens', 'nodomain/x', 'ditto.pub/', 'ditto.pub/Zap', 'a/b/c', 'x'.repeat(129)]) {
+    assert.match((validateEvent(make(kind), kel0) as { reason: string }).reason, /kind/, JSON.stringify(kind));
+  }
+  assert.match((validateEvent({ ...note(), kind: 1 }, kel0) as { reason: string }).reason, /kind/);
+});
+
+test('slot is required and covered by the id; prev and expires are optional', () => {
+  const ev = note();
+  const { slot, ...noSlot } = ev;
+  void slot;
+  assert.match((validateEvent(noSlot, kel0) as { reason: string }).reason, /missing slot/);
+  assert.match((validateEvent({ ...ev, slot: 'other' }, kel0) as { reason: string }).reason, /wrong id/);
+  const edit = createEvent({ author: identity, device: phone, kel: [0, s0.digest], createdAt: T0 + 1, kind: 'note', slot: ev.slot, prev: ev.id });
+  assert.equal(validateEvent(edit, kel0).valid, true);
+  const expiring = (expires: number) =>
+    createEvent({ author: identity, device: phone, kel: [0, s0.digest], createdAt: T0, kind: 'typing', slot: 'x', expires });
+  assert.equal(validateEvent(expiring(T0 + 30_000), kel0).valid, true);
+  assert.match((validateEvent(expiring(T0), kel0) as { reason: string }).reason, /expires/);
+});
+
+test('deletions name their own addresses, and are final', () => {
+  const del = (tags: string[][], extra: { prev?: string } = {}) =>
+    createEvent({ author: identity, device: phone, kel: [0, s0.digest], createdAt: T0, kind: 'deletion', slot: 'd', tags, ...extra });
+  assert.equal(validateEvent(del([['a', identity, 'note', 'x']]), kel0).valid, true);
+  const reason = (e: unknown) => (validateEvent(e, kel0) as { reason: string }).reason;
+  assert.match(reason(del([])), /at least one address/);
+  assert.match(reason(del([['a', 'ff'.repeat(32), 'note', 'x']])), /its author/);
+  assert.match(reason(del([['a', identity, 'note']])), /exactly/);
+  assert.match(reason(del([['a', identity, 'deletion', 'x']])), /cannot be deleted/);
+  assert.match(reason(del([['a', identity, 'note', 'x']], { prev: 'ab'.repeat(32) })), /cannot replace/);
 });
 
 test('tampering, a wrong context or a foreign device makes it invalid', () => {

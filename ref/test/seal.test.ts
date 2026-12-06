@@ -44,7 +44,8 @@ test('envelopes carry a signed letter', () => {
     device: key('mldsa44', 'frank-phone'),
     kel: [0, 'cd'.repeat(32)],
     createdAt: T0,
-    kind: 14,
+    kind: 'chat',
+    slot: '01kbx4m2qzc2v8d0h7w3n5r9tf',
     tags: [['p', 'ef'.repeat(32)]],
     content: 'hi Erin',
   });

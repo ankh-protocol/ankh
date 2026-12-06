@@ -110,7 +110,8 @@ function kelVectors() {
     device: phone,
     kel: [1, states[1]!.digest],
     createdAt: T0 + 120_000,
-    kind: 1,
+    kind: 'note',
+    slot: '01kbx4m2qzc2v8d0h7w3n5r9tf',
     content: 'Written on my phone, and checkpointed.',
   });
   const cp = checkpointBlob([kept.id]);
@@ -150,12 +151,35 @@ function kelVectors() {
 
   const at = (seq: number): [number, string] => [seq, states[seq]!.digest];
   const blobs = (h: string) => (h === cp.hash ? cp.blob : undefined);
+  const note = (o: { device: typeof laptop; seq: [number, string]; at: number; slot: string; content: string; prev?: string }) =>
+    createEvent({ author: identity, device: o.device, kel: o.seq, createdAt: T0 + o.at, kind: 'note', slot: o.slot, prev: o.prev, content: o.content });
+  const laptopNote = note({ device: laptop, seq: at(4), at: 400_000, slot: '01kbx4q8w2e6r0t4y8v2j6k0p4', content: 'Helo from the laptop.' });
   const eventCases = [
-    { name: 'laptop note, valid', event: createEvent({ author: identity, device: laptop, kel: at(4), createdAt: T0 + 400_000, kind: 1, content: 'Hello from the laptop.' }) },
+    { name: 'laptop note, valid', event: laptopNote },
+    {
+      name: 'an edit of the laptop note, valid',
+      event: note({ device: laptop, seq: at(4), at: 460_000, slot: laptopNote.slot, prev: laptopNote.id, content: 'Hello from the laptop.' }),
+    },
+    {
+      name: 'deletion of the laptop note, valid',
+      event: createEvent({
+        author: identity,
+        device: laptop,
+        kel: at(4),
+        createdAt: T0 + 520_000,
+        kind: 'deletion',
+        slot: '01kbx4v0n4m8b2v6c0x4z8a2s6',
+        tags: [['a', identity, 'note', laptopNote.slot]],
+      }),
+    },
+    {
+      name: 'a profile (empty slot), valid',
+      event: createEvent({ author: identity, device: laptop, kel: at(4), createdAt: T0 + 530_000, kind: 'profile', slot: '', content: '{"name":"Heidi"}' }),
+    },
     { name: 'checkpointed phone note, valid after compromise', event: kept },
-    { name: 'phone note missing from the checkpoint, invalid', event: createEvent({ author: identity, device: phone, kel: at(1), createdAt: T0 + 100_000, kind: 1, content: 'A thief backdated this.' }) },
-    { name: 'phone note after removal, invalid', event: createEvent({ author: identity, device: phone, kel: at(4), createdAt: T0 + 400_000, kind: 1, content: 'Too late.' }) },
-    { name: 'refers to a seq the KEL does not have, unresolved', event: createEvent({ author: identity, device: laptop, kel: [9, 'ab'.repeat(32)], createdAt: T0 + 400_000, kind: 1, content: 'From the future.' }) },
+    { name: 'phone note missing from the checkpoint, invalid', event: note({ device: phone, seq: at(1), at: 100_000, slot: '01kbx4j6h0g4f8d2s6a0q4w8e2', content: 'A thief backdated this.' }) },
+    { name: 'phone note after removal, invalid', event: note({ device: phone, seq: at(4), at: 400_000, slot: '01kbx4r4t8y2v6j0k4p8a2s6d0', content: 'Too late.' }) },
+    { name: 'refers to a seq the KEL does not have, unresolved', event: note({ device: laptop, seq: [9, 'ab'.repeat(32)], at: 400_000, slot: '01kbx4z2x6c0v4b8n2m6k0j4h8', content: 'From the future.' }) },
   ].map((c) => ({ ...c, expected: validateEvent(c.event, resolved, blobs) }));
 
   const kelFile = {
@@ -188,7 +212,8 @@ function sealVectors() {
     device: signer('mldsa44', seed('mldsa44/vector/judy-phone', 32), { deterministic: true }),
     kel: [0, digestOf({ example: 'judy icp' })],
     createdAt: T0,
-    kind: 14,
+    kind: 'chat',
+    slot: '01kbx3w8e2r6t0y4v8j2k6p0a4',
     tags: [['p', to]],
     content: 'Lunch?',
   });

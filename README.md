@@ -1,7 +1,7 @@
 # Nostr 2.0: Ankh Protocol
 
 Ankh is a post-quantum protocol for decentralized social media. It keeps what
-works about Nostr (signed JSON events, dumb relays, the kind registry) and
+works about Nostr (signed JSON events, dumb relays, the meaning of its kinds) and
 replaces the part that can't survive quantum computers: **an Ankh identity is
 not a key.** It is the hash of a genesis document. Keys belong to an identity,
 and they can be rotated, revoked and replaced with new algorithms without the
@@ -33,8 +33,10 @@ Ankh fixes this with ideas from [KERI](https://trustoverip.github.io/kswg-keri-s
 - **Discoverable on any relay.** Key event logs prove themselves, so any relay
   can store and serve them. Forks are prevented by witnesses the user picks
   (their own relays, by default), not by a global server.
-- **Nostr-shaped.** The same events, kinds, tags, filters and WebSocket
-  messages, so clients and relays port quickly.
+- **Nostr-shaped, with Nostr's annoyances fixed.** The same events, tags,
+  filters and WebSocket messages, but kinds are names, timestamps are in
+  milliseconds, and every event is addressable, so anything can be edited and
+  updates can't overwrite each other by accident.
 - **A way out of Nostr.** A Nostr key can claim an Ankh identity, and an
   OpenTimestamps proof dates the claim before ECC fell.
 
@@ -45,8 +47,8 @@ Ankh fixes this with ideas from [KERI](https://trustoverip.github.io/kswg-keri-s
 | [01 Encoding and cryptography](spec/01-encoding.md) | JSON canonicalization, hashes, algorithms, typed keys, signatures, display formats |
 | [02 Identity and key event logs](spec/02-identity.md) | Identifiers, key events, pre-rotation, devices, checkpoints, validation |
 | [03 Witnesses and forks](spec/03-witnesses.md) | Receipts, first-seen, recovery, fork choice, duplicity |
-| [04 Events](spec/04-events.md) | The event format, signing, validation, revocation, kinds |
-| [05 Relays](spec/05-relays.md) | The WebSocket protocol, KEL discovery, witnessing, auth, relay info |
+| [04 Events](spec/04-events.md) | The event format, kind names, addresses and versions, editing, expiration, deletion, revocation |
+| [05 Relays](spec/05-relays.md) | The WebSocket protocol, conflicts, filters, KEL discovery, witnessing, auth, relay info |
 | [06 Encryption](spec/06-encryption.md) | ML-KEM device keys, sealing, private envelopes, groups |
 | [07 Names](spec/07-names.md) | Human-readable names over HTTPS |
 | [08 Migrating from Nostr](spec/08-nostr-migration.md) | Claims, timestamps, the cutoff, carrying over follows and history |
@@ -63,14 +65,14 @@ key event log:   icp ──► dev ──► ixn ──► rot ──► dev ...
                   │ next = [H(k1'),H(k2')]│ reveals k1', k2'
                   └───────────────────────┘
 devices:         phone (ML-DSA-44), laptop (ML-DSA-44) ... authorized by dev events
-events:          {"author": <identity>, "device": <device id>, "kel": [seq, digest], "kind": 1, ...}
-                  signed by the device
+events:          {"author": <identity>, "kind": "note", "slot": <ULID>, "prev": <version replaced>,
+                  "device": <device id>, "kel": [seq, digest], ...}   signed by the device
 ```
 
 ## Reference implementation
 
 [`ref/`](ref/) is a TypeScript implementation of the parts that have to agree
-byte for byte: canonical encoding, key events, receipts, fork choice, events
+byte for byte: canonical encoding, key events, receipts, fork choice, events, versions
 and sealing. It runs on Node 24 with no build step, and generates the
 [test vectors](ref/vectors/).
 

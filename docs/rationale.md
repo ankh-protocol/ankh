@@ -66,10 +66,44 @@ each event) saves signing time but not space: every event still needs the root
 signature to be verifiable on its own. The real fix for size is FN-DSA, whose
 signatures are a quarter of ML-DSA-44's, once FIPS 206 is final.
 
-**Nostr's shape and kind registry.** Most of what makes Nostr useful is its
-kinds and NIPs. Keeping the event shape, tags, filters and message names lets
-clients and relays port by swapping their signing and verification code, and
-keeps the meaning of every kind people already depend on.
+**Nostr's shape, with names for kinds.** Most of what makes Nostr useful is
+its kinds and NIPs. Ankh keeps the event shape, tags, filters and message
+names, and the meaning NIPs give each kind, but kinds are names
+([nips#511](https://github.com/nostr-protocol/nips/issues/511)). Numbers
+needed a registry to avoid collisions, and hid meaning in number ranges. Core
+names are short; anyone can define more under a domain they own, so no
+registry is needed at all ([nips#162](https://github.com/nostr-protocol/nips/issues/162)).
+A name costs a few bytes more than a number, which is nothing next to a
+2.4 KB signature.
+
+**Every event is addressable.** Nostr has four storage rules chosen by kind
+number: regular, replaceable, addressable and ephemeral. Ankh has one: every
+event lives at an address (author, kind, slot), and a new version replaces the
+old. That gives editing for every kind ([nips#646](https://github.com/nostr-protocol/nips/issues/646)),
+makes follows and reactions impossible to duplicate when their slot is the
+target, and lets relays store any kind correctly without knowing what it is.
+AT Protocol works the same way: every record has a key within its collection
+and can be updated. Ephemeral events became a short `expires`, which is
+signed, so nobody can store them permanently.
+
+**Compare-and-swap instead of last write wins.** On Nostr, a client that
+publishes a replaceable event before it has synced overwrites what it hadn't
+seen, which is how people lose all their follows
+([nips#349](https://github.com/nostr-protocol/nips/pull/349),
+[nips#1179](https://github.com/nostr-protocol/nips/issues/1179)). In Ankh a
+version names the version it replaces, and a relay refuses it unless that is
+the current head, saying what the head is. The client merges and tries again.
+Nothing is lost silently, and old versions are ordinary events, which gives
+edit history and rollback ([nips#1731](https://github.com/nostr-protocol/nips/issues/1731)).
+
+**Slots are required.** If a missing slot meant `""`, a client that forgot the
+slot on a post would aim it at the author's single default address. Requiring
+the member means `""` is just a value, chosen on purpose.
+
+**Kind definitions decide the rest.** Whether a kind can sensibly be edited,
+what its slot holds, and whether references to it pin a version are left to
+each kind's definition. The protocol only gives the means. Deletion is the
+exception, because relays act on it.
 
 **JCS for canonical form.** Nostr hashes a fixed array of fields. Ankh has
 several object types with optional members, so it uses a general
@@ -91,7 +125,7 @@ the new algorithm is the risk. Here the old one is the known risk.
 
 | Object | Approximate size |
 | --- | --- |
-| Event (ML-DSA-44, short note) | 3.6 KB (a Nostr note is about 0.5 KB) |
+| Event (ML-DSA-44, short note) | 3.7 KB (a Nostr note is about 0.5 KB) |
 | `icp` (3 controller keys, 2 signatures, 3 witnesses, 1 device) | 29 KB |
 | `rot` (2 signatures, 3 witnesses) | 27 KB |
 | `dev` adding one device (2 signatures) | 23 KB |
@@ -128,13 +162,16 @@ FN-DSA would bring them to about 1.5 KB.
 4. **MLS for groups:** the cipher suite and event kinds.
 5. **Remote and hardware signing** for controller keys, like NIP-46 does for
    Nostr keys.
-6. **Relay lists.** NIP-65 (kind `10002`) should carry over with identities, but
-   KEL lookup might deserve its own list of where an identity's KEL lives.
+6. **Relay lists.** NIP-65 should carry over as kind `relays`, but KEL lookup
+   might deserve its own list of where an identity's KEL lives.
 7. **Witness costs.** Witnessing is cheap, but a witness has to keep everything
    it signed. Spam limits, and whether witnesses are paid, aren't specified.
 8. **Blossom authorization** uses Nostr-signed events and needs an Ankh
    equivalent, which checkpoint blobs depend on.
 9. **The recovery window.** 72 hours copies did:plc. Longer gives owners more
    time; shorter limits how much can be rewritten.
-10. **Kind numbers.** Whether Ankh shares Nostr's registry long-term, and
-    registering `1776` and `30776`.
+10. **Kind names.** Who maintains the list of core names, and registering the
+    Nostr migration claim's kind `1776` on Nostr.
+11. **Structured references.** References are positional tags for now
+    (`["a", author, kind, slot, version]`); a typed form may replace them along
+    with the rest of the tag format.
