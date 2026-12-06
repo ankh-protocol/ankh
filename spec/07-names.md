@@ -1,0 +1,54 @@
+# 07 Names
+
+Identities are 32-byte digests, which people can't remember. A **name**
+binds an address like `alice@example.com` to an identity, the way NIP-05 does
+on Nostr. Ankh identities never change when their keys rotate, so a name has
+to be set up only once.
+
+## 1. Lookup
+
+A name has the form `<local>@<domain>`. `local` is made of `a`–`z`, `0`–`9`,
+`-`, `_` and `.`. The name `_@<domain>` is written as just `<domain>`.
+
+To resolve it, a client requests:
+
+```
+GET https://<domain>/.well-known/ankh.json?name=<local>
+```
+
+The server answers with:
+
+```json
+{
+  "names": {
+    "alice": "e3b0…55"
+  },
+  "relays": {
+    "e3b0…55": ["wss://relay.example.com", "wss://relay.example.org"]
+  }
+}
+```
+
+- `names` maps local parts to identities in hex. It MAY include other names.
+- `relays` is optional. It maps identities to relays where their KEL and
+  events can be found.
+- The server MUST NOT redirect. Clients MUST ignore redirects.
+- The server SHOULD send `Access-Control-Allow-Origin: *` so web clients can
+  read it.
+
+## 2. Claiming a name
+
+The identity claims the name in its profile (kind `0`), in the content member
+`name_address`:
+
+```json
+{ "name": "Alice", "name_address": "alice@example.com" }
+```
+
+A client shows a name for an identity only when both directions agree: the
+profile claims the name, and the domain maps the name to the identity.
+
+## 3. Using names to find identities
+
+A name is also the easiest way to find someone's KEL: the `relays` member
+gives places to ask ([05 §3.3](05-relays.md#33-finding-a-kel-anywhere)).
