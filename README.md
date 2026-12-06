@@ -82,6 +82,17 @@ npm run check     # type check
 npm run vectors   # regenerate ref/vectors/*.json
 ```
 
+## Website
+
+[`site/`](site/) builds this specification into a static website with
+navigation, in `site/dist`:
+
+```sh
+cd site
+npm ci
+npm run build     # also warns about links to headings that don't exist
+```
+
 ## Conventions
 
 The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as described
