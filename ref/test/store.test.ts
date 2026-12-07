@@ -32,19 +32,19 @@ function store(now = T0 + 1_000_000) {
 
 test('compare-and-swap: concurrent edits conflict instead of overwriting', () => {
   const s = store();
-  const v1 = ev({ kind: 'profile', slot: '', at: 0, content: '{"name":"Erin"}' });
+  const v1 = ev({ kind: 'profile', slot: '', at: 0, tags: [['name', 'Erin']] });
   assert.deepEqual(s.publish(v1, kel), { ok: true });
   assert.deepEqual(s.publish(v1, kel), { ok: true, duplicate: true });
 
   // A second first version at the same address (a client that hadn't synced).
-  const fresh = ev({ kind: 'profile', slot: '', at: 5, content: '{}' });
+  const fresh = ev({ kind: 'profile', slot: '', at: 5, tags: [['name', 'Someone else']] });
   const r0 = s.publish(fresh, kel);
   assert.equal(r0.ok, false);
   assert.deepEqual((r0 as { heads: string[] }).heads, [v1.id]);
 
   // The phone edits; the laptop edits the same version without seeing it.
-  const phoneEdit = ev({ kind: 'profile', slot: '', at: 10, prev: v1.id, content: '{"name":"Erin","about":"hi"}' });
-  const laptopEdit = ev({ kind: 'profile', slot: '', at: 11, prev: v1.id, content: '{"name":"Erin G."}', device: laptop });
+  const phoneEdit = ev({ kind: 'profile', slot: '', at: 10, prev: v1.id, tags: [['name', 'Erin']], content: 'hi' });
+  const laptopEdit = ev({ kind: 'profile', slot: '', at: 11, prev: v1.id, tags: [['name', 'Erin G.']], device: laptop });
   assert.equal(s.publish(phoneEdit, kel).ok, true);
   const r = s.publish(laptopEdit, kel);
   assert.equal(r.ok, false);
@@ -52,7 +52,7 @@ test('compare-and-swap: concurrent edits conflict instead of overwriting', () =>
   assert.match(okMessage(laptopEdit.id, r)[3], new RegExp(`^conflict: ${phoneEdit.id} `));
 
   // The laptop merges and retries on top of the head.
-  const merged = ev({ kind: 'profile', slot: '', at: 12, prev: phoneEdit.id, content: '{"name":"Erin G.","about":"hi"}', device: laptop });
+  const merged = ev({ kind: 'profile', slot: '', at: 12, prev: phoneEdit.id, tags: [['name', 'Erin G.']], content: 'hi', device: laptop });
   assert.equal(s.publish(merged, kel).ok, true);
   assert.deepEqual(s.heads(addressKey(me, 'profile', '')).map((e) => e.id), [merged.id]);
 });

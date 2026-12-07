@@ -38,17 +38,20 @@ The server answers with:
 
 ## 2. Claiming a name
 
-The identity claims the name in its profile (kind `profile`, slot `""`),
-whose content is a JSON object, in the member `name_address`:
+The identity claims the name in its profile ([04 §10.1](04-events.md#101-profiles))
+with a `name_address` tag:
 
 ```json
 {
   "kind": "profile",
   "slot": "",
-  "content": "{\"name\":\"Alice\",\"name_address\":\"alice@example.com\"}",
+  "tags": [["name", "Alice"], ["name_address", "alice@example.com"]],
+  "content": "Post-quantum nerd.",
   …
 }
 ```
+
+A profile has at most one `name_address` tag.
 
 A client shows a name for an identity only when both directions agree: the
 profile claims the name, and the domain maps the name to the identity.

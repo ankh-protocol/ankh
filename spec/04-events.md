@@ -129,6 +129,11 @@ content hold, and anything else about how clients treat it, such as whether
 editing it makes sense or whether references to it name a version (§6.3).
 Relays need to know nothing about kinds, except `deletion` (§8).
 
+**`content` is text; structured data goes in tags.** Kind definitions SHOULD
+NOT put JSON or other encoded data in `content`. A tag holds one field, can
+repeat, keeps its order, and can be filtered by relays without them knowing
+the kind; JSON in a string can do none of that.
+
 ## 6. Addresses and versions
 
 ### 6.1 Addresses
@@ -256,7 +261,7 @@ these changes:
 
   | Nostr | Ankh kind | Slot |
   | --- | --- | --- |
-  | `0` profile | `profile` | `""` |
+  | `0` profile | `profile`, with fields as tags (§10.1) | `""` |
   | `1` note | `note` | new each time |
   | `3` follow list | `follow`, one event per followed identity | the identity followed |
   | `5` deletion | `deletion` (§8) | new each time |
@@ -288,7 +293,44 @@ these changes:
 | `auth` | new each time | [05 §6](05-relays.md#6-authentication) |
 | `device-keys` | the device id | [06 §2](06-encryption.md#2-device-encryption-keys) |
 | `chat` | new each time | [06 §4](06-encryption.md#4-private-envelopes) |
-| `profile` | `""` | [07 §2](07-names.md#2-claiming-a-name) (the `name_address` member) |
+| `profile` | `""` | §10.1 |
 
 The Nostr migration claim is a Nostr event, so it keeps a Nostr kind number,
 `1776` ([08 §2](08-nostr-migration.md#2-the-claim)).
+
+### 10.1 Profiles
+
+A **profile** describes its author. Its slot is `""`, its `content` is the
+author's bio, as plain text, and its fields are tags:
+
+```json
+{
+  "kind": "profile",
+  "slot": "",
+  "tags": [
+    ["name", "Alice"],
+    ["picture", "https://example.com/alice.jpg"],
+    ["banner", "https://example.com/banner.jpg"],
+    ["website", "https://alice.example"],
+    ["website", "https://blog.alice.example"],
+    ["name_address", "alice@example.com"],
+    ["lud16", "alice@getalby.com"]
+  ],
+  "content": "Post-quantum nerd. Building Ankh.",
+  …
+}
+```
+
+| Tag | Meaning | Repeats |
+| --- | --- | --- |
+| `name` | The name to show | no |
+| `picture` | URL of an avatar | no |
+| `banner` | URL of a wide header image | no |
+| `website` | URL of a website | yes |
+| `name_address` | A name the author claims ([07](07-names.md)) | no |
+| `lud16` | A Lightning address for payments | no |
+| `bot` | Present (with no value) if the account is automated | no |
+
+Clients show repeated fields in the order given, and ignore tags they don't
+know. Other documents and extensions may define more tags. For tags that
+don't repeat, a client uses the first one.

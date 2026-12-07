@@ -173,8 +173,8 @@ function kelVectors() {
       }),
     },
     {
-      name: 'a profile (empty slot), valid',
-      event: createEvent({ author: identity, device: laptop, kel: at(4), createdAt: T0 + 530_000, kind: 'profile', slot: '', content: '{"name":"Heidi"}' }),
+      name: 'a profile: fields in tags, bio in content, empty slot; valid',
+      event: createEvent({ author: identity, device: laptop, kel: at(4), createdAt: T0 + 530_000, kind: 'profile', slot: '', tags: [['name', 'Heidi'], ['website', 'https://heidi.example']], content: 'Testing Ankh.' }),
     },
     { name: 'checkpointed phone note, valid after compromise', event: kept },
     { name: 'phone note missing from the checkpoint, invalid', event: note({ device: phone, seq: at(1), at: 100_000, slot: '01kbx4j6h0g4f8d2s6a0q4w8e2', content: 'A thief backdated this.' }) },

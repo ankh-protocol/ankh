@@ -105,8 +105,11 @@ nothing else can either.
   key's migration and publishes one `follow` event per migrated identity, with
   that identity as the slot ([04 §9](04-events.md#9-nostrs-kinds-and-tags)).
   Keys that haven't migrated can be kept in a private list until they do.
-- **Profile.** Copied into a `profile` event with slot `""`, with `nip05`
-  replaced by `name_address` ([07](07-names.md)).
+- **Profile.** Kind 0's JSON becomes a `profile` event
+  ([04 §10.1](04-events.md#101-profiles)): `about` becomes the content, each
+  other member becomes a tag of the same name (`name`, `picture`, `banner`,
+  `website`, `lud16`, `bot`), and `nip05` becomes a `name_address` tag
+  ([07](07-names.md)) once its domain serves the Ankh identity.
 - **History.** Old events can be republished as Ankh events signed by a device,
   with the kind mapped by [04 §9](04-events.md#9-nostrs-kinds-and-tags), their
   original `created_at` (multiplied by 1,000), and a tag
