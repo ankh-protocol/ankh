@@ -3,8 +3,9 @@
 Events are what users publish: posts, profiles, reactions, follows and
 everything else. They look like Nostr's, with these differences:
 
-- the author is an identity rather than a key, the event names the device
-  that signed it, and it refers to the key state that authorized that device;
+- the author is an identity, a hash ([02](02-identity.md)), and the event
+  carries the key that signed it, so it can be checked on its own;
+- signatures are SLH-DSA, which rests on nothing but SHA-256;
 - kinds are names, not numbers;
 - **every event is addressable.** Its address is (author, kind, slot), and a
   new version at the same address replaces it, so anything can be edited.
@@ -16,8 +17,9 @@ everything else. They look like Nostr's, with these differences:
 | --- | --- | --- | --- |
 | `id` | digest | yes | `D(event; id, sig)`. |
 | `author` | digest | yes | The author's identity. |
-| `device` | digest | yes | The device id of the signing key. |
-| `kel` | `[integer, digest]` | yes | `[seq, digest]` of the author's key state the signer relied on. |
+| `key` | typed key | yes | The signing key (`slh128s` or `slh128f`) that made `sig`. In a `rotation` event, the rotation key ([03 §1](03-rotation.md#1-the-rotation-event)). |
+| `next` | digest | one of `next` and `rotation` | The identity's commitment, when `key` is its first signing key ([02 §3](02-identity.md#3-how-an-event-proves-its-author)). |
+| `rotation` | digest | one of `next` and `rotation` | The id of the rotation that installed `key`. |
 | `created_at` | integer | yes | Timestamp, in milliseconds ([01 §7](01-encoding.md#7-timestamps)). |
 | `kind` | string | yes | What the event is (§5). |
 | `slot` | string | yes | Which instance of the kind (§6). At most 256 characters; may be empty. |
@@ -25,30 +27,28 @@ everything else. They look like Nostr's, with these differences:
 | `expires` | integer | no | When the event stops being valid, in milliseconds (§7). MUST be greater than `created_at`. |
 | `tags` | array of arrays of strings | yes | Each tag has at least one element. Tag names may be any length. |
 | `content` | string | yes | |
-| `sig` | base64url | yes | The device's signature over `id`, context `ankh/v1/event`. |
+| `sig` | base64url | yes | The signature over `id` by `key`, context `ankh/v1/event` (`ankh/v1/rotation` for rotations). |
 
-An event MUST NOT contain any other member. Everything except `id` and `sig`,
-including `slot` and `prev`, is covered by the id and the signature.
+An event has exactly one of `next` and `rotation`, except a `rotation` event,
+which has `next` and never `rotation`. An event MUST NOT contain any other
+member. Everything except `id` and `sig` is covered by the id and the
+signature.
 
 ```json
 {
   "id": "bbb2…e1",
-  "author": "e3b0…55",
-  "device": "8a1f…0c",
-  "kel": [3, "d41d…7e"],
+  "author": "75b1…c5e1",
+  "key": "slh128s:Wp37unAk…",
+  "next": "1c3e…5071",
   "created_at": 1765070000123,
   "kind": "note",
   "slot": "01kbx4m2qzc2v8d0h7w3n5r9tf",
   "prev": "aaa1…07",
   "tags": [["t", "ankh"]],
   "content": "Hello, quantum world.",
-  "sig": "…"
+  "sig": "…7,856 bytes…"
 }
 ```
-
-The `kel` reference lets a verifier fetch exactly the key state it needs, and
-tells it when a relay's copy of the KEL is behind. Clients SHOULD refer to the
-newest accepted state they know.
 
 ## 2. Validation
 
@@ -56,49 +56,40 @@ An event is **valid** when:
 
 1. It is well formed ([01](01-encoding.md), §1 and §5), within the size limit,
    and `id` is correct.
-2. The author's KEL, chosen by [03 §5](03-witnesses.md#5-fork-choice),
-   contains an accepted event at `kel[0]` whose `digest` is `kel[1]`, and the
-   identity isn't disputed or abandoned at or before `kel[0]`.
-3. `device` is an active device in the state at `kel[0]`.
-4. `sig` verifies with that device's key.
-5. The device's removal, if any, allows it (§4).
-6. For kind `deletion`, it follows §8.
+2. For kind `rotation`, it follows [03 §3](03-rotation.md#3-checking-a-chain).
+   Otherwise its key belongs to its author:
+   - **with `next`:** `H("ankh/v1/identity" ‖ kd(key) ‖ next) == author`
+     ([02 §2](02-identity.md#2-the-identity));
+   - **with `rotation`:** the author's rotations include a valid rotation with
+     that id whose `signing` tag is `key`, and the identity isn't disputed at or
+     before that rotation ([03 §4](03-rotation.md#4-forks)).
+3. `sig` verifies with `key`.
+4. If a later rotation replaced `key` as compromised, the event is in a
+   checkpoint ([03 §5](03-rotation.md#5-replaced-and-compromised-keys)).
+5. For kind `deletion`, it follows §8.
 
-If the verifier can't get the KEL up to `kel[0]`, the event is **unresolved**.
-It is neither valid nor invalid until the KEL turns up. Relays and clients
-SHOULD fetch it ([05 §3](05-relays.md#3-key-event-logs)).
+If the event names a `rotation` the verifier doesn't have, the event is
+**unresolved**: neither valid nor invalid until the rotation turns up. Relays
+and clients SHOULD fetch it ([05 §3](05-relays.md#3-rotations)).
 
-Validity is a property of the event alone. Whether a version may replace
-another (§6) and whether an event has expired (§7) or been deleted (§8) are
-decided by whoever stores it, against what they have.
+Validity is a property of the event and its author's rotations. Whether a
+version may replace another (§6) and whether an event has expired (§7) or been
+deleted (§8) are decided by whoever stores it, against what they have.
 
 ## 3. Identity, not keys
 
 `author` never changes, whatever happens to the keys. Everything that points
-at a user uses it: `p` tags, filters, follows, mentions, zaps, names. A user's
-devices are interchangeable: a note written on the phone can be edited from the
-laptop, and a deletion from any device applies to events from all of them.
+at a user uses it: `p` tags, filters, follows, mentions, zaps, names. All of a
+user's devices share the signing key, so a note written on the phone can be
+edited from the laptop, and a deletion from any device applies to everything
+the identity published.
 
-## 4. Revoked devices
+## 4. Keys that were replaced
 
-A device removed by a `dev` event at `seq` *m* ([02 §2.3](02-identity.md#23-dev-device-changes))
-can't sign events that refer to a state at *m* or later, because it isn't
-active there. Its events that refer to earlier states are judged by the
-removal's reason:
-
-- **`retired`**: they stay valid. Use this for a device that was wiped or
-  replaced and whose key was destroyed.
-- **`compromised`**: they are valid only if their `id` is in a checkpoint blob
-  anchored anywhere in the accepted KEL ([02 §2.4](02-identity.md#24-ixn-interaction)).
-  Anyone holding a stolen key can sign events that claim old dates and old key
-  states, so only checkpoints can tell the owner's events from the thief's.
-
-To check a checkpoint, a verifier fetches the blob by its hash from Blossom
-servers, checks it hashes to the anchored digest and has `count` ids, and
-looks the event's id up in it.
-
-Clients SHOULD checkpoint before revoking a device as compromised when they
-can, so the owner's history survives.
+When the user rotates, events signed with older keys stay valid, unless the
+rotation marked the old key compromised; then only checkpointed events stay
+valid ([03 §5](03-rotation.md#5-replaced-and-compromised-keys)). Clients SHOULD
+sign with the newest key they have.
 
 ## 5. Kinds
 
@@ -106,7 +97,7 @@ A kind is a name. There are two forms:
 
 | Form | Pattern | Examples |
 | --- | --- | --- |
-| **Core** | lowercase letters and digits, in words joined by single hyphens | `note`, `profile`, `reaction`, `device-keys` |
+| **Core** | lowercase letters and digits, in words joined by single hyphens | `note`, `profile`, `reaction`, `encryption-key` |
 | **Extension** | a DNS domain name, `/`, then a core-form name | `ditto.pub/zap-split`, `example.com/recipe` |
 
 Formally, a kind matches one of:
@@ -239,8 +230,9 @@ one or more tags naming addresses of the same author to delete:
 - Each `a` tag has exactly four elements: `"a"`, the author (which MUST equal
   the deletion's own `author`), a kind and a slot. A deletion removes every
   version at the address, so it doesn't name a version.
-- A deletion MUST NOT have `prev`, and an address of kind `deletion` can't be
-  deleted: deletions are final.
+- A deletion MUST NOT have `prev`. Addresses of kind `deletion` and
+  `rotation` can't be deleted: deletions are final, and rotations are what
+  verifiers need to check the identity's events.
 - A store holding a valid deletion removes every version at each named address
   whose `created_at` is not later than the deletion's, keeps the deletion as
   a tombstone, and refuses those versions if they come again.
@@ -271,7 +263,7 @@ these changes:
   | `1111` comment | `comment` | new each time |
   | `1984` report | `report` | new each time |
   | `10002` relay list | `relays` | `""` |
-  | `22242` relay auth | `auth` ([05 §6](05-relays.md#6-authentication)) | new each time |
+  | `22242` relay auth | `auth` ([05 §5](05-relays.md#5-authentication)) | new each time |
   | `30023` long-form article | `article` | its `d` tag |
 
 - Wherever a NIP puts a public key (the `p` tag, `authors` in a filter, keys
@@ -281,19 +273,20 @@ these changes:
 - These NIPs don't apply, because Ankh replaces them: NIP-04 and NIP-44
   encryption, NIP-17 and NIP-59 sealing and gift wrapping ([06](06-encryption.md)
   replaces them), NIP-09 deletion (§8), NIP-16 and NIP-33 replaceable events
-  (§6), NIP-40 expiration (§7), NIP-26 delegation (devices replace it), NIP-46
-  remote signing (it may come back for controller keys), and NIP-05 (replaced
-  by [07](07-names.md)).
+  (§6), NIP-40 expiration (§7), NIP-26 delegation, and NIP-05 (replaced by
+  [07](07-names.md)). NIP-46 remote signing may come back in a new form.
 
 ## 10. Kinds Ankh defines
 
 | Kind | Slot | Defined in |
 | --- | --- | --- |
+| `rotation` | `""` | [03](03-rotation.md) |
 | `deletion` | new each time | §8 |
-| `auth` | new each time | [05 §6](05-relays.md#6-authentication) |
-| `device-keys` | the device id | [06 §2](06-encryption.md#2-device-encryption-keys) |
+| `auth` | new each time | [05 §5](05-relays.md#5-authentication) |
+| `encryption-key` | `""` | [06 §2](06-encryption.md#2-encryption-keys) |
 | `chat` | new each time | [06 §4](06-encryption.md#4-private-envelopes) |
 | `profile` | `""` | §10.1 |
+| `nostr-link` | the Nostr public key | [08 §3](08-nostr-migration.md#3-the-link) |
 
 The Nostr migration claim is a Nostr event, so it keeps a Nostr kind number,
 `1776` ([08 §2](08-nostr-migration.md#2-the-claim)).

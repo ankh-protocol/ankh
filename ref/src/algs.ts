@@ -1,35 +1,34 @@
 // 01 §4–6: algorithms, typed keys, key digests and signatures.
 
-import { ml_dsa44, ml_dsa65 } from '@noble/post-quantum/ml-dsa.js';
 import { ml_kem768 } from '@noble/post-quantum/ml-kem.js';
-import { slh_dsa_sha2_128s } from '@noble/post-quantum/slh-dsa.js';
+import { slh_dsa_sha2_128f, slh_dsa_sha2_128s, slh_dsa_sha2_256s } from '@noble/post-quantum/slh-dsa.js';
 import { b64u, digestBytes, fail, H, hex, utf8 } from './codec.ts';
 
-export type SigAlg = 'slh128s' | 'mldsa44' | 'mldsa65';
+export type SigAlg = 'slh128s' | 'slh128f' | 'slh256s';
 export type KemAlg = 'mlkem768';
 export type Alg = SigAlg | KemAlg;
-export type Role = 'controller' | 'device' | 'witness' | 'kem';
+export type Role = 'signing' | 'rotation' | 'kem';
 
-const SIG = { slh128s: slh_dsa_sha2_128s, mldsa44: ml_dsa44, mldsa65: ml_dsa65 } as const;
+const SIG = { slh128s: slh_dsa_sha2_128s, slh128f: slh_dsa_sha2_128f, slh256s: slh_dsa_sha2_256s } as const;
 
 export const PUBLIC_KEY_LENGTH: Record<Alg, number> = {
   slh128s: 32,
-  mldsa44: 1312,
-  mldsa65: 1952,
+  slh128f: 32,
+  slh256s: 64,
   mlkem768: 1184,
 };
 
+export const SEED_LENGTH: Record<SigAlg, number> = { slh128s: 48, slh128f: 48, slh256s: 96 };
+
 export const ROLES: Record<Role, readonly Alg[]> = {
-  controller: ['slh128s'],
-  device: ['mldsa44', 'mldsa65'],
-  witness: ['mldsa44', 'mldsa65'],
+  signing: ['slh128s', 'slh128f'],
+  rotation: ['slh256s'],
   kem: ['mlkem768'],
 };
 
 export const CONTEXT = {
-  keyEvent: 'ankh/v1/key-event',
-  receipt: 'ankh/v1/receipt',
   event: 'ankh/v1/event',
+  rotation: 'ankh/v1/rotation',
 } as const;
 export type Context = (typeof CONTEXT)[keyof typeof CONTEXT];
 

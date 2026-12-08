@@ -20,7 +20,7 @@ const PAGES = [
   { group: 'Specification' },
   { src: 'spec/01-encoding.md', out: '01-encoding.html' },
   { src: 'spec/02-identity.md', out: '02-identity.html' },
-  { src: 'spec/03-witnesses.md', out: '03-witnesses.html' },
+  { src: 'spec/03-rotation.md', out: '03-rotation.html' },
   { src: 'spec/04-events.md', out: '04-events.html' },
   { src: 'spec/05-relays.md', out: '05-relays.html' },
   { src: 'spec/06-encryption.md', out: '06-encryption.html' },

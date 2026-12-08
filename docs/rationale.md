@@ -10,73 +10,103 @@ works without servers: nothing to register, nothing to look up. The price is
 that the identity lives exactly as long as the algorithm. secp256k1 lasted
 long enough for Nostr to grow, and its fall now takes every account with it.
 
-Ankh keeps Nostr's simplicity where it can, and adds exactly one layer: a small
-self-certifying log that says which keys speak for an identity. The identity
-is a hash, so it lives as long as SHA-256, and every algorithm under it can be
-replaced.
+Ankh keeps Nostr's simplicity where it can: an event still carries everything
+needed to check it. What changes is that the identity is a hash, and the only
+thing everything rests on is SHA-256.
 
 ## Choices
 
-**SHA-256 everywhere, full length.** Hashes are the part of cryptography a
-quantum computer only dents: Grover's algorithm halves the bits of preimage
-security, leaving SHA-256 with about 128. did:plc truncates its identifiers to
-120 bits, which Grover would cut to 60; Ankh doesn't truncate. SHA-256 rather
-than SHA-3 or BLAKE3 because it's everywhere, and already what Nostr and
+### SHA-256 as the keystone
+
+Any signature algorithm might turn out to have a weakness. Elliptic curves did;
+lattices, the basis of ML-DSA and Falcon, are much younger, and their
+underlying problems have already been weakened in published work. SHA-256 has
+withstood about 25 years of attack, secures Bitcoin, and loses only half its
+bits to quantum computers (Grover's algorithm), not all of them (Shor's).
+
+So Ankh bets on SHA-256 alone:
+
+- **The identity is a hash** of the first signing key and a commitment to the
+  next rotation key ([02](../spec/02-identity.md)).
+- **Pre-rotation:** the rotation key is published only as its hash until the
+  day it's used, so neither breaking nor stealing the signing key lets anyone
+  take the identity ([03](../spec/03-rotation.md)).
+- **Every signature is SLH-DSA** ([FIPS 205](https://csrc.nist.gov/pubs/fips/205/final)),
+  which is built from nothing but hashes: one-time signatures under a tree of
+  hashes. If SHA-256 holds, Ankh holds. Implementing SLH-DSA is also simple
+  (a few hundred lines), and leaks less through timing than lattice schemes.
+
+Encryption is the exception: there is no hash-based way to agree on a key, so
+it uses ML-KEM ([06](../spec/06-encryption.md)).
+
+The [NIPs discussion](https://github.com/nostr-protocol/nips/pull/2566) about
+post-quantum Nostr reached a similar shape (a SHA-256 identity hash and an
+SLH-DSA root with pre-committed rotation) but kept faster lattice keys for
+everyday signing. Ankh uses SLH-DSA for everyday signing too, so a break of
+lattices costs nothing.
+
+### Self-contained events, no identity document
+
+Each event carries its 32-byte SLH-DSA signing key and, until the identity
+first rotates, the 32-byte commitment that, hashed with the key, gives the
+identity. A verifier needs nothing else. There is no log to fetch, no
+directory and no witnesses. An identity that has rotated is checked against
+its rotation events, fetched once and cached; most identities never rotate.
+
+### One signing key, one rotation key
+
+Thresholds, multiple rotation keys, per-device keys and witnesses all serve
+recovery and fine-grained revocation. Each adds rules, size and things to
+fetch. Ankh accepts what Nostr already accepts: whoever holds the credentials
+controls the identity, and losing them is final. In exchange, a user has
+exactly three keys (signing, rotation and encryption), devices share them, and
+identities need no supporting infrastructure.
+
+### Rotation keys use SLH-DSA-256s
+
+Rotation keys are used rarely, so they use SLH-DSA's strongest parameter set,
+whose internal hashes keep all 256 bits (the 128-bit sets truncate them). Its
+30 KB signatures and few-second signing don't matter for something done once
+in a long while.
+
+### Two signing parameter sets
+
+`slh128s` makes 7.9 KB signatures but signs slowly (hundreds of milliseconds
+natively, over a second in JavaScript). `slh128f` signs in tens of
+milliseconds but makes 17 KB signatures. Users choose; both rest only on
+SHA-256. Batched signatures are planned to cut the per-event cost of either
+(see open questions).
+
+### Checkpoints instead of trusting timestamps
+
+A stolen signing key can sign posts with any date. Nothing in a post can tell
+the owner's old posts from a thief's backdated ones, so a rotation that marks
+the old key compromised can list the events the owner really made. The list is
+a plain sorted blob on Blossom, not a Merkle tree, because a verifier needs it
+only after a compromise, and ten thousand ids are 320 KB.
+
+### Full-length hashes
+
+did:plc truncates its identifiers to 120 bits, which Grover's algorithm would
+cut to 60. Ankh's identities and ids are full 256-bit SHA-256 digests. SHA-256
+rather than SHA-3 or BLAKE3 because it's everywhere, and already what Nostr and
 Blossom use.
 
-**SLH-DSA for controller keys.** Controller keys guard the identity and sign
-rarely, so they can be slow and large in exchange for the most conservative
-assumptions available. SLH-DSA's security rests only on its hash function. The
-`128s` parameter set has 32-byte public keys and 7,856-byte signatures, and
-signs in about 1.4 seconds in JavaScript (3 ms to verify). Pre-rotation adds a
-second layer: even if SLH-DSA itself fell, an attacker would still need
-SHA-256 preimages to rotate.
+### Nostr's shape, with names for kinds
 
-**ML-DSA for devices.** Posts are signed often and verified by everyone, so
-they need speed: ML-DSA-44 signs in about 11 ms and verifies in 2 ms in
-JavaScript. Its lattice assumptions are newer than hash-based ones, but a
-break would cost only device keys, which the controller keys can replace.
-
-**Pre-rotation instead of recovery keys.** did:plc has a recovery key that can
-override the rotation key for 72 hours. KERI's pre-rotation is stronger: the
-next keys' public halves aren't published at all, so nothing can attack them
-until they're used. Ankh uses pre-rotation and keeps a 72-hour window for
-undoing what stolen *current* keys did.
-
-**Witnesses instead of a directory.** Self-certifying logs solve everything
-except forks. did:plc solves forks with one server; KERI with witnesses chosen
-by each identity. Ankh follows KERI, but simplified: witnesses are relays
-identified by a key, with no KEL of their own, and the rules for them fit on a
-page. Users choose their own; the default is their own relays.
-
-**Device keys sign posts, not controller keys.** Each device has its own key,
-so losing a phone means revoking one key. Polycentric showed this works for
-social media. Ankh records devices in the KEL, so every verifier agrees which
-devices are authorized.
-
-**Checkpoints instead of trusting timestamps.** A stolen device key can sign
-posts with any date. Nothing in a post can distinguish the owner's old posts
-from a thief's backdated ones, so Ankh lets the controller vouch for a set of
-event ids. The blob is a plain sorted list on Blossom, not a Merkle tree,
-because a verifier needs it only when a device is compromised, and a list of
-ten thousand ids is 320 KB.
-
-**No batch signing.** A Merkle-batch scheme (sign one root, attach a path to
-each event) saves signing time but not space: every event still needs the root
-signature to be verifiable on its own. The real fix for size is FN-DSA, whose
-signatures are a quarter of ML-DSA-44's, once FIPS 206 is final.
-
-**Nostr's shape, with names for kinds.** Most of what makes Nostr useful is
+Most of what makes Nostr useful is
 its kinds and NIPs. Ankh keeps the event shape, tags, filters and message
 names, and the meaning NIPs give each kind, but kinds are names
 ([nips#511](https://github.com/nostr-protocol/nips/issues/511)). Numbers
 needed a registry to avoid collisions, and hid meaning in number ranges. Core
 names are short; anyone can define more under a domain they own, so no
 registry is needed at all ([nips#162](https://github.com/nostr-protocol/nips/issues/162)).
-A name costs a few bytes more than a number, which is nothing next to a
-2.4 KB signature.
+A name costs a few bytes more than a number, which is nothing next to an
+8 KB signature.
 
-**Every event is addressable.** Nostr has four storage rules chosen by kind
+### Every event is addressable
+
+Nostr has four storage rules chosen by kind
 number: regular, replaceable, addressable and ephemeral. Ankh has one: every
 event lives at an address (author, kind, slot), and a new version replaces the
 old. That gives editing for every kind ([nips#646](https://github.com/nostr-protocol/nips/issues/646)),
@@ -86,7 +116,9 @@ AT Protocol works the same way: every record has a key within its collection
 and can be updated. Ephemeral events became a short `expires`, which is
 signed, so nobody can store them permanently.
 
-**Compare-and-swap instead of last write wins.** On Nostr, a client that
+### Compare-and-swap instead of last write wins
+
+On Nostr, a client that
 publishes a replaceable event before it has synced overwrites what it hadn't
 seen, which is how people lose all their follows
 ([nips#349](https://github.com/nostr-protocol/nips/pull/349),
@@ -96,21 +128,29 @@ the current head, saying what the head is. The client merges and tries again.
 Nothing is lost silently, and old versions are ordinary events, which gives
 edit history and rollback ([nips#1731](https://github.com/nostr-protocol/nips/issues/1731)).
 
-**Slots are required.** If a missing slot meant `""`, a client that forgot the
+### Slots are required
+
+If a missing slot meant `""`, a client that forgot the
 slot on a post would aim it at the author's single default address. Requiring
 the member means `""` is just a value, chosen on purpose.
 
-**Kind definitions decide the rest.** Whether a kind can sensibly be edited,
+### Kind definitions decide the rest
+
+Whether a kind can sensibly be edited,
 what its slot holds, and whether references to it pin a version are left to
 each kind's definition. The protocol only gives the means. Deletion is the
 exception, because relays act on it.
 
-**JCS for canonical form.** Nostr hashes a fixed array of fields. Ankh has
+### JCS for canonical form
+
+Nostr hashes a fixed array of fields. Ankh has
 several object types with optional members, so it uses a general
 canonicalization standard, RFC 8785, which has implementations in most
 languages.
 
-**Milliseconds, keeping the name `created_at`.** Nostr's second precision
+### Milliseconds, keeping the name `created_at`
+
+Nostr's second precision
 puts a quick reply before its parent and makes paging by `until` skip events
 from the same second ([nips#759](https://github.com/nostr-protocol/nips/issues/759)).
 Ankh keeps the field name so ported code finds it; the cost is that code
@@ -118,60 +158,60 @@ which still assumes seconds produces dates in 1970, which is easy to spot
 and which [01 §7](../spec/01-encoding.md#7-timestamps) asks software to warn
 about.
 
-**No elliptic curves anywhere, not even hybrid.** Hybrids make sense when
+### No elliptic curves anywhere, not even hybrid
+
+Hybrids make sense when
 the new algorithm is the risk. Here the old one is the known risk.
 
 ## Sizes
 
-| Object | Approximate size |
+| Object | Approximate size (JSON) |
 | --- | --- |
-| Event (ML-DSA-44, short note) | 3.7 KB (a Nostr note is about 0.5 KB) |
-| `icp` (3 controller keys, 2 signatures, 3 witnesses, 1 device) | 29 KB |
-| `rot` (2 signatures, 3 witnesses) | 27 KB |
-| `dev` adding one device (2 signatures) | 23 KB |
-| `ixn` or `dev` removing a device (2 signatures) | 21 KB |
-| Receipt (ML-DSA-44) | 3.5 KB |
+| Event signed with `slh128s` (short note) | 10.9 KB |
+| Event signed with `slh128f` | 23.2 KB |
+| Rotation (`slh256s`) | 40 KB |
+| A Nostr note, for comparison | 0.5 KB |
 
-These are measured from the [test vectors](../ref/vectors/).
-
-A KEL is typically a handful of events, so 100–300 KB with receipts. A relay
-holding a million identities' KELs needs a few hundred gigabytes, about what
-the events themselves would need. Events are about seven times bigger than
-Nostr's, which matters for relays' bandwidth and storage, and for mobile data.
-FN-DSA would bring them to about 1.5 KB.
+These are measured from the [test vectors](../ref/vectors/). Almost all of it
+is the signature. Batched signatures (see open questions) would let many
+events share one, leaving each with a few hundred bytes of hash path, still
+resting only on SHA-256.
 
 ## Compared with prior work
 
-| | Nostr | did:plc | KERI | Ankh |
-| --- | --- | --- | --- | --- |
-| Identity | public key | truncated hash of genesis | hash of inception | hash of inception |
-| Rotation | impossible | rotation keys, recovery window | pre-rotation | pre-rotation, recovery window |
-| Who orders key changes | nobody | one directory server | witnesses chosen per identity | witnesses chosen per identity |
-| Devices | share one key | — | delegated identifiers | device keys in the KEL |
-| Post-quantum | no | no (P-256, secp256k1) | algorithm-agile | yes, from the start |
-| Content protocol | yes | separate (AT Protocol) | none | Nostr-shaped |
+| | Nostr | did:plc | KERI | [NIPs #2566](https://github.com/nostr-protocol/nips/pull/2566) | Ankh |
+| --- | --- | --- | --- | --- | --- |
+| Identity | public key | truncated hash of genesis | hash of inception | SHA-256 hash | SHA-256 hash |
+| Rotation | impossible | rotation keys, recovery window | pre-rotation | pre-rotation of an SLH-DSA root | pre-rotation |
+| Everyday signatures | Schnorr | P-256, secp256k1 | algorithm-agile | Schnorr or ML-DSA | SLH-DSA |
+| Rests on | elliptic curves | elliptic curves, one server | the chosen algorithms, witnesses | SHA-256 for identity, lattices or curves for posts | **SHA-256 only** (ML-KEM for encryption) |
+| Identity document to fetch | none | yes, from the directory | yes, the key log | yes, a key-state event | none, unless rotated |
+| Content protocol | yes | separate (AT Protocol) | none | Nostr | Nostr-shaped |
 
 ## Open questions
 
 1. **The cutoff height** for Nostr migration ([08 §5](../spec/08-nostr-migration.md#5-the-cutoff)).
    The most urgent decision in this document.
-2. **Moving between Ankh identities**, for owners of disputed identities.
-3. **Deniable direct messages.** Letters are signed, so recipients can prove
+2. **Batched signatures.** One SLH-DSA signature over a Merkle root of many
+   events, with each event carrying its path, would cut the per-event cost from
+   about 8 KB to a few hundred bytes. The next big piece of design.
+3. **Encryption.** ML-KEM is a lattice scheme, the one non-hash assumption left.
+   Alternatives include a hybrid with HQC, or HQC alone, once standardized.
+4. **Moving between Ankh identities**, for owners of disputed or abandoned
+   identities.
+5. **Deniable direct messages.** Letters are signed, so recipients can prove
    who wrote them. A deniable design might sign letters with a key shared
    only within the conversation.
-4. **MLS for groups:** the cipher suite and event kinds.
-5. **Remote and hardware signing** for controller keys, like NIP-46 does for
-   Nostr keys.
-6. **Relay lists.** NIP-65 should carry over as kind `relays`, but KEL lookup
-   might deserve its own list of where an identity's KEL lives.
-7. **Witness costs.** Witnessing is cheap, but a witness has to keep everything
-   it signed. Spam limits, and whether witnesses are paid, aren't specified.
+6. **MLS for groups:** the cipher suite and event kinds.
+7. **Signing for apps** that shouldn't hold the user's key, like NIP-46 does
+   for Nostr: remote signers, or short-lived session keys.
 8. **Blossom authorization** uses Nostr-signed events and needs an Ankh
    equivalent, which checkpoint blobs depend on.
-9. **The recovery window.** 72 hours copies did:plc. Longer gives owners more
-   time; shorter limits how much can be rewritten.
-10. **Kind names.** Who maintains the list of core names, and registering the
-    Nostr migration claim's kind `1776` on Nostr.
-11. **Structured references.** References are positional tags for now
+9. **Kind names.** Who maintains the list of core names, and registering the
+   Nostr migration claim's kind `1776` on Nostr.
+10. **Structured references.** References are positional tags for now
     (`["a", author, kind, slot, version]`); a typed form may replace them along
     with the rest of the tag format.
+11. **How ids are made.** Ids hash RFC 8785 canonical JSON. A Nostr-style array
+    or a length-prefixed binary layout would leave fewer edge cases between
+    languages; to be decided with the wire format.

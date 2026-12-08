@@ -9,23 +9,23 @@ nothing can fix that now. Ankh encrypts with ML-KEM only.
 
 ## 1. Principles
 
-- Encrypt to **devices**, not identities. Each device has its own ML-KEM key,
-  so a lost device can be cut off and the others keep working.
-- Encryption keys are published in events signed by the device itself, so
-  they can be rotated often without touching the KEL.
+- Encryption keys are separate from signing keys, and published in an event
+  signed by the identity, so they can change often without rotating.
+- There is no hash-based way to encrypt, so encryption is the one place Ankh
+  relies on something other than SHA-256. It uses ML-KEM-768, NIST's
+  standard. Which algorithm to use long-term is an
+  [open question](../docs/rationale.md#open-questions).
 - No elliptic curves, not even in a hybrid. A hybrid with X25519 would add
   complexity and no protection against the adversary Ankh is built for.
 
-## 2. Device encryption keys
+## 2. Encryption keys
 
-Kind `device-keys` publishes a device's encryption key. Its slot is the
-device id:
+Kind `encryption-key`, with slot `""`, publishes an identity's encryption key:
 
 ```json
 {
-  "kind": "device-keys",
-  "slot": "8a1f…0c",
-  "device": "8a1f…0c",
+  "kind": "encryption-key",
+  "slot": "",
   "prev": "…",
   "tags": [
     ["kem", "mlkem768:…"]
@@ -35,21 +35,19 @@ device id:
 }
 ```
 
-- The slot MUST equal the event's `device`: a device publishes only its own
-  key. Clients MUST ignore a `device-keys` event where they differ.
 - There is exactly one `kem` tag, with an `mlkem768` typed key.
-- To rotate, the device publishes a new version at the same address. Clients
-  SHOULD rotate at least monthly, and keep old decapsulation keys only as long
-  as they need to read old messages.
-- When a device is removed from the KEL, clients stop encrypting to it.
+- To change the key, the identity publishes a new version at the same
+  address. Clients SHOULD change it at least monthly, and keep old
+  decapsulation keys only as long as they need to read old messages.
+- All of the identity's devices share the decapsulation key, as they share
+  the signing key.
 
-To find where to send, a sender lists the recipient's active devices in their
-KEL state, and fetches the `device-keys` event at each one's slot.
+To send to an identity, a sender fetches its `encryption-key` event.
 
 ## 3. Sealing
 
 **Sealing** encrypts a payload once, and wraps its key for any number of
-device encryption keys.
+encryption keys.
 
 To seal `plaintext` to encryption keys `ek_1 … ek_n`:
 
@@ -71,7 +69,7 @@ To seal `plaintext` to encryption keys `ek_1 … ek_n`:
 Zero nonces are safe because every `K` and every `kek` is used for one
 encryption only.
 
-To open, a device finds the entry whose `kem` is the digest of one of its own
+To open, a recipient finds the entry whose `kem` is the digest of one of its
 encryption keys, decapsulates `ct`, derives `kek`, unwraps `K`, decrypts the
 payload, and strips the padding. Any failure, including a padded length other
 than the one step 2 gives for `len`, or non-zero padding, MUST be treated as a
@@ -79,8 +77,8 @@ failure to open.
 
 ## 4. Private envelopes
 
-An **envelope** carries a sealed, signed event to one identity's devices,
-without telling relays who sent it.
+An **envelope** carries a sealed, signed event to one identity, without
+telling relays who sent it.
 
 | Member | Type | Description |
 | --- | --- | --- |
@@ -88,7 +86,7 @@ without telling relays who sent it.
 | `type` | string | `envelope` |
 | `to` | digest | The recipient identity. |
 | `created_at` | integer | SHOULD be a random time up to two days in the past, to hide when it was sent. |
-| `recipients` | array | Recipient entries (§3), one per device. |
+| `recipients` | array | Recipient entries (§3): normally one, for the identity's current encryption key. |
 | `payload` | base64url | The sealed payload. |
 | `id` | digest | `D(envelope; id)`. |
 
@@ -102,8 +100,7 @@ the envelope's `to` is one of its `p` tags or its `author`. Letters are never
 published unwrapped.
 
 To send a letter, the sender seals one envelope per participant identity,
-including itself (so its other devices see what it sent), each to every active
-device of that identity that has published an encryption key.
+including itself, so its other devices see what it sent.
 
 The letter is signed, so a recipient can prove to others who wrote it. NIP-17
 avoided that with unsigned inner events; see the
@@ -113,8 +110,7 @@ avoided that with unsigned inner events; see the
 
 Group messaging uses MLS ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420)),
 as [Marmot](https://github.com/marmot-protocol/marmot) already does on Nostr,
-with an MLS cipher suite that uses ML-KEM-768 for HPKE and ML-DSA for
-signatures. An MLS leaf is a device: its credential carries the identity, the
-device id and the device key, and members check it against the identity's KEL.
-The cipher suite and the event kinds that carry MLS messages are not yet
-specified.
+with an MLS cipher suite that uses ML-KEM-768 for HPKE and SLH-DSA for
+signatures. A member's credential carries their identity and signing key, which
+other members check as they check any event's key. The cipher suite and the
+event kinds that carry MLS messages are not yet specified.

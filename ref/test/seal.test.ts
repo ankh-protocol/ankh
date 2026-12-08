@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { utf8 } from '../src/codec.ts';
-import { createEvent } from '../src/event.ts';
 import { checkEnvelope, createEnvelope, open, openEnvelope, pad, seal, unpad } from '../src/seal.ts';
-import { kem, key, T0 } from './helpers.ts';
+import { event, kem, makeIdentity, T0 } from './helpers.ts';
 
 const phone = kem('erin-phone');
 const laptop = kem('erin-laptop');
@@ -38,12 +37,7 @@ test('padding hides length to a power of two, at least 256 bytes', () => {
 });
 
 test('envelopes carry a signed letter', () => {
-  const author = 'ab'.repeat(32);
-  const letter = createEvent({
-    author,
-    device: key('mldsa44', 'frank-phone'),
-    kel: [0, 'cd'.repeat(32)],
-    createdAt: T0,
+  const letter = event(makeIdentity('frank'), {
     kind: 'chat',
     slot: '01kbx4m2qzc2v8d0h7w3n5r9tf',
     tags: [['p', 'ef'.repeat(32)]],

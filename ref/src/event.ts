@@ -1,6 +1,6 @@
-// 04 Events, and checkpoint blobs (02 §2.4).
+// 04 Events: the format, building events and rotations, addresses, and checkpoint blobs.
 
-import { CONTEXT, verify, type Signer } from './algs.ts';
+import { CONTEXT, parseKey, type Signer } from './algs.ts';
 import {
   byteLength,
   concat,
@@ -14,15 +14,15 @@ import {
   isDigest,
   isObject,
 } from './codec.ts';
-import type { ResolvedKel } from './witness.ts';
 
 export const MAX_EVENT_BYTES = 131_072;
 
 export interface Event {
   id: string;
   author: string;
-  device: string;
-  kel: [number, string];
+  key: string;
+  next?: string;
+  rotation?: string;
   created_at: number;
   kind: string;
   slot: string;
@@ -33,15 +33,15 @@ export interface Event {
   sig: string;
 }
 
-const REQUIRED = ['id', 'author', 'device', 'kel', 'created_at', 'kind', 'slot', 'tags', 'content', 'sig'];
-const OPTIONAL = ['prev', 'expires'];
+const REQUIRED = ['id', 'author', 'key', 'created_at', 'kind', 'slot', 'tags', 'content', 'sig'];
+const OPTIONAL = ['next', 'rotation', 'prev', 'expires'];
 
 const CORE_KIND = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const EXTENSION_KIND = /^[a-z0-9-]+(\.[a-z0-9-]+)+\/[a-z0-9]+(-[a-z0-9]+)*$/;
 export const MAX_KIND_LENGTH = 128;
 export const MAX_SLOT_LENGTH = 256;
 
-/** 04 §5: `note`, `device-keys`, `ditto.pub/zap-split`. */
+/** 04 §5: `note`, `encryption-key`, `ditto.pub/zap-split`. */
 export function isKind(x: unknown): x is string {
   return typeof x === 'string' && x.length <= MAX_KIND_LENGTH && (CORE_KIND.test(x) || EXTENSION_KIND.test(x));
 }
@@ -60,27 +60,59 @@ export function deletedAddresses(e: Event): string[] {
   return e.tags.filter((t) => t[0] === 'a').map((t) => addressKey(t[1]!, t[2]!, t[3]!));
 }
 
+export function tagValues(e: Pick<Event, 'tags'>, name: string): string[][] {
+  return e.tags.filter((t) => t[0] === name);
+}
+
 function checkDeletion(x: Event): void {
   if (x.prev !== undefined) fail('invalid', 'a deletion cannot replace anything');
-  const targets = x.tags.filter((t) => t[0] === 'a');
+  const targets = tagValues(x, 'a');
   if (targets.length === 0) fail('invalid', 'a deletion names at least one address');
   for (const t of targets) {
     if (t.length !== 4) fail('invalid', 'a deletion\'s a tags have exactly author, kind and slot');
     if (t[1] !== x.author) fail('invalid', 'a deletion can only delete its author\'s events');
     if (!isKind(t[2])) fail('invalid', 'a deletion names an invalid kind');
-    if (t[2] === 'deletion') fail('invalid', 'deletions cannot be deleted');
+    if (t[2] === 'deletion' || t[2] === 'rotation') fail('invalid', `${t[2]}s cannot be deleted`);
   }
 }
 
-/** Check an event's structure and id (04 §1, §2 steps 1 and 6). */
+/** 03 §1: what makes a rotation event well formed. */
+function checkRotation(x: Event): void {
+  if (x.slot !== '') fail('invalid', 'a rotation\'s slot is ""');
+  if (x.next === undefined) fail('invalid', 'a rotation commits to the next rotation key');
+  if (x.rotation !== undefined) fail('invalid', 'a rotation has no rotation member');
+  if (x.expires !== undefined) fail('invalid', 'a rotation cannot expire');
+  const signing = tagValues(x, 'signing');
+  if (signing.length !== 1 || signing[0]!.length !== 2) fail('invalid', 'a rotation has exactly one signing tag');
+  parseKey(signing[0]![1], 'signing');
+  const from = tagValues(x, 'from');
+  if (x.prev === undefined) {
+    if (from.length !== 1 || from[0]!.length !== 2 || !isDigest(from[0]![1])) {
+      fail('invalid', 'a first rotation has exactly one from tag with a digest');
+    }
+  } else if (from.length !== 0) {
+    fail('invalid', 'only a first rotation has a from tag');
+  }
+  const compromised = tagValues(x, 'compromised');
+  if (compromised.length > 1 || compromised.some((t) => t.length !== 1)) fail('invalid', 'at most one compromised tag');
+  for (const t of tagValues(x, 'checkpoint')) {
+    if (t.length !== 3 || !isDigest(t[1]) || !/^[1-9][0-9]*$/.test(t[2]!)) {
+      fail('invalid', 'a checkpoint tag is ["checkpoint", <digest>, <count>]');
+    }
+  }
+}
+
+/** Check an event's structure and id (04 §1, §5; 03 §1; 04 §8). Does not check signatures. */
 export function checkEvent(x: unknown): Event {
   if (!isObject(x)) fail('invalid', 'event must be an object');
   expectMembers(x, REQUIRED, OPTIONAL, 'event');
-  if (!isDigest(x.author) || !isDigest(x.device)) fail('invalid', 'author and device must be digests');
-  if (!Array.isArray(x.kel) || x.kel.length !== 2 || !isDigest(x.kel[1])) fail('invalid', 'kel must be [seq, digest]');
-  expectInt(x.kel[0], 0, Number.MAX_SAFE_INTEGER, 'kel[0]');
+  if (!isDigest(x.author)) fail('invalid', 'author must be a digest');
   const createdAt = expectInt(x.created_at, 0, Number.MAX_SAFE_INTEGER, 'created_at');
   if (!isKind(x.kind)) fail('invalid', 'kind must be a core name or domain/name');
+  parseKey(x.key, x.kind === 'rotation' ? 'rotation' : 'signing');
+  if ('next' in x && !isDigest(x.next)) fail('invalid', 'next must be a digest');
+  if ('rotation' in x && !isDigest(x.rotation)) fail('invalid', 'rotation must be a digest');
+  if (x.kind !== 'rotation' && ('next' in x) === ('rotation' in x)) fail('invalid', 'an event has exactly one of next and rotation');
   if (typeof x.slot !== 'string' || [...x.slot].length > MAX_SLOT_LENGTH) {
     fail('invalid', `slot must be a string of at most ${MAX_SLOT_LENGTH} characters`);
   }
@@ -98,84 +130,86 @@ export function checkEvent(x: unknown): Event {
   if (!isDigest(x.id) || x.id !== digestOf(x, 'id', 'sig')) fail('invalid', 'wrong id');
   const ev = x as unknown as Event;
   if (ev.kind === 'deletion') checkDeletion(ev);
+  if (ev.kind === 'rotation') checkRotation(ev);
   return ev;
 }
 
-export function createEvent(o: {
+interface Common {
   author: string;
-  device: Signer;
-  kel: [number, string];
   createdAt: number;
-  kind: string;
   slot: string;
   prev?: string;
-  expires?: number;
   tags?: string[][];
   content?: string;
-}): Event {
-  const body = {
-    author: o.author,
-    device: o.device.id,
-    kel: o.kel,
-    created_at: o.createdAt,
-    kind: o.kind,
-    slot: o.slot,
-    ...(o.prev !== undefined ? { prev: o.prev } : {}),
-    ...(o.expires !== undefined ? { expires: o.expires } : {}),
-    tags: o.tags ?? [],
-    content: o.content ?? '',
-  };
-  const id = digestOf(body);
-  return { id, ...body, sig: o.device.sign(id, CONTEXT.event) };
 }
 
-export type Validity =
-  | { valid: true }
-  | { valid: false; unresolved?: boolean; code: string; reason: string };
+function build(body: Record<string, unknown>, signer: Signer, context: (typeof CONTEXT)[keyof typeof CONTEXT]): Event {
+  for (const k of Object.keys(body)) if (body[k] === undefined) delete body[k];
+  const id = digestOf(body);
+  return { id, ...body, sig: signer.sign(id, context) } as Event;
+}
 
-/**
- * Validate an event (04 §2) against its author's resolved KEL.
- * `blob` fetches checkpoint blobs by hash (from Blossom); it's only called for compromised devices.
- */
-export function validateEvent(
-  input: unknown,
-  kel: ResolvedKel,
-  blob: (hash: string) => Uint8Array | undefined = () => undefined,
-): Validity {
-  const no = (code: string, reason: string, unresolved = false): Validity => ({ valid: false, code, reason, unresolved });
-  let ev: Event;
-  try {
-    ev = checkEvent(input);
-  } catch (e) {
-    return no('invalid', (e as Error).message);
-  }
-  if (kel.identity !== ev.author) return no('invalid', 'KEL is for another identity');
+/** An event signed by a signing key. Pass `next` in generation 0, `rotation` after (02 §3). */
+export function createEvent(
+  o: Common & { signer: Signer; kind: string; next?: string; rotation?: string; expires?: number },
+): Event {
+  return build(
+    {
+      author: o.author,
+      key: o.signer.key,
+      next: o.next,
+      rotation: o.rotation,
+      created_at: o.createdAt,
+      kind: o.kind,
+      slot: o.slot,
+      prev: o.prev,
+      expires: o.expires,
+      tags: o.tags ?? [],
+      content: o.content ?? '',
+    },
+    o.signer,
+    CONTEXT.event,
+  );
+}
 
-  const [seq, digest] = ev.kel;
-  if (kel.disputedAt !== undefined && seq >= kel.disputedAt) return no('kel-disputed', `disputed at seq ${kel.disputedAt}`);
-  const state = kel.states[seq];
-  if (!state) return no('kel-missing', `have seq ${kel.states.length - 1}`, true);
-  if (state.digest !== digest) return no('invalid', 'kel digest does not match the accepted KEL');
-  if (state.abandoned) return no('invalid', 'identity was abandoned');
-
-  const device = state.devices.get(ev.device);
-  if (!device) return no('device-revoked', 'device is not active in the referenced state');
-
-  const removal = kel.states.at(-1)!.removed.get(ev.device);
-  if (removal?.reason === 'compromised') {
-    const covered = kel.states.at(-1)!.checkpoints.some((c) => {
-      const bytes = blob(c.blob);
-      return bytes !== undefined && checkpointContains(bytes, c.blob, c.count, ev.id);
-    });
-    if (!covered) return no('device-revoked', 'device was compromised and the event is in no checkpoint');
-  }
-
-  if (!verify(device.key, ev.sig, ev.id, CONTEXT.event)) return no('invalid', 'bad signature');
-  return { valid: true };
+/** A rotation (03 §1), signed by the rotation key it reveals. */
+export function createRotation(o: {
+  author: string;
+  rotationKey: Signer;
+  signing: string;
+  next: string;
+  createdAt: number;
+  /** kd of the first signing key: only on the first rotation. */
+  from?: string;
+  /** The previous rotation's id: on every rotation but the first. */
+  prev?: string;
+  compromised?: boolean;
+  checkpoints?: Array<{ hash: string; count: number }>;
+  content?: string;
+}): Event {
+  const tags: string[][] = [['signing', o.signing]];
+  if (o.from !== undefined) tags.push(['from', o.from]);
+  if (o.compromised) tags.push(['compromised']);
+  for (const c of o.checkpoints ?? []) tags.push(['checkpoint', c.hash, String(c.count)]);
+  return build(
+    {
+      author: o.author,
+      key: o.rotationKey.key,
+      next: o.next,
+      created_at: o.createdAt,
+      kind: 'rotation',
+      slot: '',
+      prev: o.prev,
+      tags,
+      content: o.content ?? '',
+    },
+    o.rotationKey,
+    CONTEXT.rotation,
+  );
 }
 
 // ---------------------------------------------------------------------------
-// Checkpoint blobs
+// Checkpoint blobs (03 §5)
 
 export function checkpointBlob(ids: string[]): { blob: Uint8Array; hash: string; count: number } {
   const sorted = [...new Set(ids)].sort();

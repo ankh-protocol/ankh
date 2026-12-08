@@ -30,8 +30,8 @@ The server answers with:
 ```
 
 - `names` maps local parts to identities in hex. It MAY include other names.
-- `relays` is optional. It maps identities to relays where their KEL and
-  events can be found.
+- `relays` is optional. It maps identities to relays where their events and
+  rotations can be found.
 - The server MUST NOT redirect. Clients MUST ignore redirects.
 - The server SHOULD send `Access-Control-Allow-Origin: *` so web clients can
   read it.
@@ -58,5 +58,6 @@ profile claims the name, and the domain maps the name to the identity.
 
 ## 3. Using names to find identities
 
-A name is also the easiest way to find someone's KEL: the `relays` member
-gives places to ask ([05 §3.3](05-relays.md#33-finding-a-kel-anywhere)).
+A name is also an easy way to find where someone publishes: the `relays`
+member gives places to ask for their events and rotations
+([05 §3](05-relays.md#3-rotations)).

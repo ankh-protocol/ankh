@@ -1,116 +1,83 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CONTEXT } from '../src/algs.ts';
-import { checkpointBlob, createEvent, validateEvent } from '../src/event.ts';
-import { applyKeyEvent, deviceChange, interaction, signKeyEvent, type KeyEvent } from '../src/kel.ts';
-import { resolveKel } from '../src/witness.ts';
-import { key, simpleIdentity, T0 } from './helpers.ts';
+import { checkpointBlob, createEvent, createRotation } from '../src/event.ts';
+import { validateEvent } from '../src/validate.ts';
+import { event, key, makeIdentity, T0 } from './helpers.ts';
 
-const { icp, state: s0, c0 } = simpleIdentity('dave', ['dave-phone', 'dave-laptop']);
-const identity = s0.identity;
-const phone = key('mldsa44', 'dave-phone');
-const laptop = key('mldsa44', 'dave-laptop');
-
-function note(signer = phone, content = 'hello', kel: [number, string] = [0, s0.digest]) {
-  return createEvent({ author: identity, device: signer, kel, createdAt: T0, kind: 'note', slot: `note-${content}`, content });
-}
-
-const kel0 = resolveKel(identity, [{ event: icp }]);
-
-test('a device event is valid against the KEL', () => {
-  assert.deepEqual(validateEvent(note(), kel0), { valid: true });
-});
+const dave = makeIdentity('dave');
+const reason = (v: ReturnType<typeof validateEvent>) => (v.valid ? '' : v.reason);
 
 test('kinds are core names or domain/name', () => {
-  const make = (kind: string) => createEvent({ author: identity, device: phone, kel: [0, s0.digest], createdAt: T0, kind, slot: '' });
-  for (const kind of ['note', 'device-keys', 'ditto.pub/zap-split', 'a.b-c.example/x1']) {
-    assert.equal(validateEvent(make(kind), kel0).valid, true, kind);
+  const make = (kind: string) => event(dave, { kind, slot: '' });
+  for (const kind of ['note', 'encryption-key', 'ditto.pub/zap-split', 'a.b-c.example/x1']) {
+    assert.equal(validateEvent(make(kind)).valid, true, kind);
   }
   for (const kind of ['', 'Note', 'note-', '-note', 'two--hyphens', 'nodomain/x', 'ditto.pub/', 'ditto.pub/Zap', 'a/b/c', 'x'.repeat(129)]) {
-    assert.match((validateEvent(make(kind), kel0) as { reason: string }).reason, /kind/, JSON.stringify(kind));
+    assert.match(reason(validateEvent(make(kind))), /kind/, JSON.stringify(kind));
   }
-  assert.match((validateEvent({ ...note(), kind: 1 }, kel0) as { reason: string }).reason, /kind/);
+  assert.match(reason(validateEvent({ ...event(dave, { slot: 'x' }), kind: 1 })), /kind/);
 });
 
 test('slot is required and covered by the id; prev and expires are optional', () => {
-  const ev = note();
+  const ev = event(dave, { slot: 'a' });
   const { slot, ...noSlot } = ev;
   void slot;
-  assert.match((validateEvent(noSlot, kel0) as { reason: string }).reason, /missing slot/);
-  assert.match((validateEvent({ ...ev, slot: 'other' }, kel0) as { reason: string }).reason, /wrong id/);
-  const edit = createEvent({ author: identity, device: phone, kel: [0, s0.digest], createdAt: T0 + 1, kind: 'note', slot: ev.slot, prev: ev.id });
-  assert.equal(validateEvent(edit, kel0).valid, true);
-  const expiring = (expires: number) =>
-    createEvent({ author: identity, device: phone, kel: [0, s0.digest], createdAt: T0, kind: 'typing', slot: 'x', expires });
-  assert.equal(validateEvent(expiring(T0 + 30_000), kel0).valid, true);
-  assert.match((validateEvent(expiring(T0), kel0) as { reason: string }).reason, /expires/);
+  assert.match(reason(validateEvent(noSlot)), /missing slot/);
+  assert.match(reason(validateEvent({ ...ev, slot: 'other' })), /wrong id/);
+  assert.equal(validateEvent(event(dave, { slot: 'a', at: 1, prev: ev.id })).valid, true);
+  assert.equal(validateEvent(event(dave, { kind: 'typing', slot: 't', expires: T0 + 30_000 })).valid, true);
+  assert.match(reason(validateEvent(event(dave, { kind: 'typing', slot: 't', expires: T0 }))), /expires/);
+});
+
+test('an event has exactly one of next and rotation, and a signing key', () => {
+  const ev = event(dave, { slot: 'a' });
+  const { next, ...neither } = ev;
+  void next;
+  assert.match(reason(validateEvent(neither)), /exactly one of next and rotation/);
+  assert.match(reason(validateEvent({ ...ev, rotation: 'ab'.repeat(32) })), /exactly one of next and rotation/);
+  // A rotation key can't sign ordinary events.
+  const withRotationKey = createEvent({
+    author: dave.identity, signer: dave.rotationKey(1), next: dave.next, createdAt: T0, kind: 'note', slot: 'x',
+  });
+  assert.match(reason(validateEvent(withRotationKey)), /not allowed for signing keys/);
+});
+
+test('signatures: tampering and the wrong context are refused; slh128s works too', () => {
+  const ev = event(dave, { slot: 'a', content: 'hi' });
+  assert.match(reason(validateEvent({ ...ev, content: 'bye' })), /wrong id/);
+  const wrongContext = { ...ev, sig: dave.signing(0).sign(ev.id, CONTEXT.rotation) };
+  assert.match(reason(validateEvent(wrongContext)), /bad signature/);
+  const slow = makeIdentity('dave-slow', 'slh128s');
+  assert.equal(validateEvent(event(slow, { slot: 'a' })).valid, true);
+  assert.equal(key('slh128s', 'x').key.startsWith('slh128s:'), true);
 });
 
 test('deletions name their own addresses, and are final', () => {
-  const del = (tags: string[][], extra: { prev?: string } = {}) =>
-    createEvent({ author: identity, device: phone, kel: [0, s0.digest], createdAt: T0, kind: 'deletion', slot: 'd', tags, ...extra });
-  assert.equal(validateEvent(del([['a', identity, 'note', 'x']]), kel0).valid, true);
-  const reason = (e: unknown) => (validateEvent(e, kel0) as { reason: string }).reason;
-  assert.match(reason(del([])), /at least one address/);
-  assert.match(reason(del([['a', 'ff'.repeat(32), 'note', 'x']])), /its author/);
-  assert.match(reason(del([['a', identity, 'note']])), /exactly/);
-  assert.match(reason(del([['a', identity, 'deletion', 'x']])), /cannot be deleted/);
-  assert.match(reason(del([['a', identity, 'note', 'x']], { prev: 'ab'.repeat(32) })), /cannot replace/);
+  const del = (tags: string[][], prev?: string) => event(dave, { kind: 'deletion', slot: 'd', tags, prev });
+  assert.equal(validateEvent(del([['a', dave.identity, 'note', 'x']])).valid, true);
+  assert.match(reason(validateEvent(del([]))), /at least one address/);
+  assert.match(reason(validateEvent(del([['a', 'ff'.repeat(32), 'note', 'x']]))), /its author/);
+  assert.match(reason(validateEvent(del([['a', dave.identity, 'note']]))), /exactly/);
+  assert.match(reason(validateEvent(del([['a', dave.identity, 'deletion', 'x']]))), /cannot be deleted/);
+  assert.match(reason(validateEvent(del([['a', dave.identity, 'rotation', '']]))), /cannot be deleted/);
+  assert.match(reason(validateEvent(del([['a', dave.identity, 'note', 'x']], 'ab'.repeat(32)))), /cannot replace/);
 });
 
-test('tampering, a wrong context or a foreign device makes it invalid', () => {
-  const ev = note();
-  assert.equal(validateEvent({ ...ev, content: 'bye' }, kel0).valid, false);
-  const wrongContext = { ...ev, sig: phone.sign(ev.id, CONTEXT.keyEvent) };
-  assert.match((validateEvent(wrongContext, kel0) as { reason: string }).reason, /bad signature/);
-  const stranger = note(key('mldsa44', 'stranger'));
-  assert.equal((validateEvent(stranger, kel0) as { code: string }).code, 'device-revoked');
-});
-
-test('an event referring to a state the verifier lacks is unresolved', () => {
-  const ev = note(phone, 'later', [3, 'f'.repeat(64)]);
-  const v = validateEvent(ev, kel0);
-  assert.equal(v.valid, false);
-  assert.equal((v as { unresolved: boolean }).unresolved, true);
-  assert.equal((validateEvent(note(phone, 'x', [0, 'f'.repeat(64)]), kel0) as { code: string }).code, 'invalid');
-});
-
-test('revoked devices: retired keeps history, compromised needs a checkpoint', () => {
-  const kept = note(phone, 'mine');
-  const forged = note(phone, 'backdated by a thief');
-  const { blob, hash, count } = checkpointBlob([kept.id, note(laptop, 'other').id]);
-
-  const ixn = signKeyEvent(interaction(s0, { anchors: [{ type: 'checkpoint', blob: hash, count }], createdAt: T0 + 1 }), [
-    [0, c0],
-  ]) as KeyEvent;
-  const s1 = applyKeyEvent(s0, ixn);
-  const retire = signKeyEvent(
-    deviceChange(s1, { remove: [{ device: phone.id, reason: 'retired' }], createdAt: T0 + 2 }),
-    [[0, c0]],
-  ) as KeyEvent;
-  const s2 = applyKeyEvent(s1, retire);
-  const compromise = signKeyEvent(
-    deviceChange(s2, { remove: [{ device: phone.id, reason: 'compromised' }], createdAt: T0 + 3 }),
-    [[0, c0]],
-  ) as KeyEvent;
-
-  const retired = resolveKel(identity, [icp, ixn, retire].map((event) => ({ event })));
-  assert.equal(validateEvent(forged, retired).valid, true, 'retired: old events stay valid');
-  const late = note(phone, 'after removal', [2, s2.digest]);
-  assert.equal((validateEvent(late, retired) as { code: string }).code, 'device-revoked');
-
-  const compromised = resolveKel(identity, [icp, ixn, retire, compromise].map((event) => ({ event })));
-  const blobs = (h: string) => (h === hash ? blob : undefined);
-  assert.equal(validateEvent(kept, compromised, blobs).valid, true, 'checkpointed event survives');
-  assert.equal(validateEvent(forged, compromised, blobs).valid, false, 'unknown event does not');
-  assert.equal(validateEvent(kept, compromised).valid, false, 'without the blob, it cannot be shown');
-  assert.equal(validateEvent(note(laptop, 'fine'), compromised).valid, true, 'other devices are unaffected');
+test('rotation events are checked for their shape', () => {
+  const base = {
+    author: dave.identity, rotationKey: dave.rotationKey(1), signing: dave.signing(1).key,
+    next: dave.rotationKey(2).id, createdAt: T0, from: dave.signing(0).id,
+  };
+  assert.equal(validateEvent(createRotation(base)).valid, true);
+  assert.match(reason(validateEvent(createRotation({ ...base, from: undefined }))), /from tag/);
+  assert.match(reason(validateEvent(createRotation({ ...base, signing: dave.rotationKey(3).key }))), /signing keys/);
+  const cp = checkpointBlob(['ab'.repeat(32)]);
+  assert.equal(validateEvent(createRotation({ ...base, checkpoints: [{ hash: cp.hash, count: 1 }] })).valid, true);
 });
 
 test('checkpoint blobs are sorted, deduplicated 32-byte ids', () => {
-  const a = 'aa'.repeat(32);
-  const b = '01'.repeat(32);
-  const { blob, count } = checkpointBlob([a, b, a]);
+  const { blob, count } = checkpointBlob(['aa'.repeat(32), '01'.repeat(32), 'aa'.repeat(32)]);
   assert.equal(count, 2);
   assert.equal(blob[0], 0x01);
   assert.equal(blob.length, 64);

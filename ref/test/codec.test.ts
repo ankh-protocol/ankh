@@ -37,10 +37,12 @@ test('bech32m identities round-trip and reject the wrong prefix', () => {
 });
 
 test('typed keys are checked for length and role', () => {
-  const d = key('mldsa44', 'codec');
-  assert.equal(parseKey(d.key, 'device').publicKey.length, 1312);
-  assert.throws(() => parseKey(d.key, 'controller'), /not allowed/);
-  assert.throws(() => parseKey('mldsa44:AAAA'), /1312 bytes/);
+  const d = key('slh128f', 'codec');
+  assert.equal(parseKey(d.key, 'signing').publicKey.length, 32);
+  assert.throws(() => parseKey(d.key, 'rotation'), /not allowed/);
+  assert.equal(parseKey(key('slh256s', 'codec').key, 'rotation').publicKey.length, 64);
+  assert.throws(() => parseKey('slh128s:AAAA'), /32 bytes/);
+  assert.throws(() => parseKey('mldsa44:AAAA'), /unknown key type/);
   assert.throws(() => parseKey('rsa:AAAA'), /unknown key type/);
   assert.equal(d.id, keyDigest(d.key));
 });

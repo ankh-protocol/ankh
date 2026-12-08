@@ -6,19 +6,19 @@ bytes.
 
 | File | Checks |
 | --- | --- |
-| `encoding.json` | Canonical form and digests, typed keys and key digests, deterministic signatures for each algorithm, an ML-KEM key, bech32m display |
-| `kel.json` | A complete KEL with receipts: 2-of-3 controllers, three witnesses with threshold 2, then `icp`, `dev`, `ixn` (checkpoint), `rot`, `dev` (compromised). Includes the state after each event. |
-| `events.json` | Events checked against `kel.json`: a note, its edit (`prev`), a deletion, a profile (fields in tags, bio in content), and checkpointed, revoked and unresolved events, with the expected result of each |
-| `seal.json` | Sealing to two devices and an envelope, with fixed randomness |
+| `encoding.json` | Canonical form and digests, typed keys and key digests, deterministic SLH-DSA signatures for `slh128s`, `slh128f` and `slh256s`, an ML-KEM key, and an identity hash with its bech32m form |
+| `identity.json` | An `slh128s` identity that rotates twice: rotation 1 marks signing key 0 compromised and checkpoints one event; rotation 2 retires signing key 1. Includes the resolved generations. |
+| `events.json` | Events checked against `identity.json`: checkpointed and refused generation-0 events, generation 1 and 2 events, an edit (`prev`), a deletion, a profile, a key used with the wrong rotation, an unresolved event, and a self-contained `slh128f` event from another identity, with the expected result of each |
+| `seal.json` | Sealing to two keys and an envelope, with fixed randomness |
 
 ## Deriving keys
 
 Keys come from seeds: `seed(label, n)` is the first `n` bytes of
 `SHA-256("<label>:0") || SHA-256("<label>:1") || …`. A key with label `L` and
 algorithm `A` uses `seed("A/L", n)` as its FIPS key generation seed: 48 bytes
-for `slh128s` (SK.seed, SK.prf, PK.seed), 32 bytes for `mldsa44` and
-`mldsa65` (ξ), 64 bytes for `mlkem768` (d ‖ z).
+for `slh128s` and `slh128f` (SK.seed, SK.prf, PK.seed), 96 bytes for `slh256s`,
+and 64 bytes for `mlkem768` (d ‖ z). Identity keys use labels
+`<name>/signing/<n>` and `<name>/rotation/<n>`.
 
-Signatures use the deterministic variants: ML-DSA with `rnd` = 32 zero bytes,
-SLH-DSA with `opt_rand` = PK.seed. Witness receipts and events in the vectors are
-signed the same way. Real signers should use hedged signing; verifiers accept both.
+Signatures use SLH-DSA's deterministic variant (`opt_rand` = PK.seed). Real
+signers should use hedged signing; verifiers accept both.

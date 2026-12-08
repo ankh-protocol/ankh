@@ -7,7 +7,7 @@
 import { schnorr } from '@noble/curves/secp256k1.js';
 import { hexToBytes } from '@noble/hashes/utils.js';
 import { b64u, fail, H, hex, isDigest, isObject, utf8 } from './codec.ts';
-import type { NostrAnchor, State } from './kel.ts';
+import { tagValues, type Event } from './event.ts';
 
 export const CLAIM_KIND = 1776;
 
@@ -57,24 +57,25 @@ export interface Migration {
   height: number;
 }
 
-/** 08 §4 steps 1–2: the migrations an identity's KEL proves, at or below the cutoff. */
-export function migrationsOf(state: State, verifyOts: VerifyOts, cutoffHeight = Infinity): Migration[] {
-  const out: Migration[] = [];
-  for (const { anchor } of state.anchors) {
-    if (anchor.type !== 'nostr') continue;
-    const { claim, ots } = anchor as NostrAnchor;
-    try {
-      const e = verifyNostrEvent(claim);
-      const tags = e.tags.filter((t) => t[0] === 'ankh');
-      if (e.kind !== CLAIM_KIND || tags.length !== 1 || tags[0]![1] !== state.identity) continue;
-      const height = verifyOts(b64u.decode(ots), e.id);
-      if (height === null || height > cutoffHeight) continue;
-      out.push({ pubkey: e.pubkey, identity: state.identity, height });
-    } catch {
-      continue;
-    }
+/**
+ * 08 §4 steps 1–2: the migration a `nostr-link` event proves, at or below the
+ * cutoff, or null. The link event must already be known to be valid (04 §2).
+ */
+export function migrationOf(link: Event, verifyOts: VerifyOts, cutoffHeight = Infinity): Migration | null {
+  if (link.kind !== 'nostr-link') return null;
+  const claimTags = tagValues(link, 'claim');
+  const otsTags = tagValues(link, 'ots');
+  if (claimTags.length !== 1 || otsTags.length !== 1) return null;
+  try {
+    const e = verifyNostrEvent(JSON.parse(claimTags[0]![1]!));
+    const ankh = e.tags.filter((t) => t[0] === 'ankh');
+    if (e.kind !== CLAIM_KIND || ankh.length !== 1 || ankh[0]![1] !== link.author || link.slot !== e.pubkey) return null;
+    const height = verifyOts(b64u.decode(otsTags[0]![1]), e.id);
+    if (height === null || height > cutoffHeight) return null;
+    return { pubkey: e.pubkey, identity: link.author, height };
+  } catch {
+    return null;
   }
-  return out;
 }
 
 /** 08 §4 step 3: the identity a Nostr key migrated to, `disputed`, or null. */

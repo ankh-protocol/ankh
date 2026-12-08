@@ -1,35 +1,19 @@
 // Builds the test vectors in ref/vectors deterministically. See ref/vectors/README.md.
 
-import { CONTEXT, signer, type SigAlg } from '../src/algs.ts';
+import { CONTEXT, type SigAlg } from '../src/algs.ts';
 import { canonical, digestOf, encodeIdentity, H, hex, utf8 } from '../src/codec.ts';
-import { checkpointBlob, createEvent, validateEvent } from '../src/event.ts';
-import {
-  applyKeyEvent,
-  deviceChange,
-  inception,
-  interaction,
-  rotation,
-  signKeyEvent,
-  type KeyEvent,
-  type State,
-} from '../src/kel.ts';
+import { checkpointBlob, createEvent, createRotation, type Event } from '../src/event.ts';
+import { identityOf, resolveRotations, type Rotations } from '../src/identity.ts';
 import { createEnvelope, seal } from '../src/seal.ts';
-import { makeReceipt, resolveKel, type KelEntry } from '../src/witness.ts';
-import { device, kem, key, seed, T0, witnessObj } from '../test/helpers.ts';
+import { validateEvent } from '../src/validate.ts';
+import { kem, key, makeIdentity, seed, T0 } from '../test/helpers.ts';
 
-function stateSummary(s: State) {
+function rotationsSummary(r: Rotations) {
   return {
-    seq: s.seq,
-    digest: s.digest,
-    keys: s.keys,
-    threshold: s.threshold,
-    next: s.next,
-    next_threshold: s.nextThreshold,
-    witnesses: s.witnesses.map((w) => w.key),
-    witness_threshold: s.witnessThreshold,
-    devices: [...s.devices.keys()].sort(),
-    removed: Object.fromEntries([...s.removed].sort(([a], [b]) => (a < b ? -1 : 1)).map(([id, r]) => [id, r])),
-    checkpoints: s.checkpoints.map((c) => c.blob),
+    generations: r.generations.map((g) => ({ key: g.key ?? null, key_digest: g.keyDigest, next: g.next, rotation: g.rotation ?? null, compromised: g.compromised })),
+    checkpoints: r.checkpoints,
+    disputed_at: r.disputedAt ?? null,
+    closed: r.closed,
   };
 }
 
@@ -40,162 +24,122 @@ function encodingVectors() {
     { nested: { z: [], y: {}, x: null, w: true } },
   ].map((input) => ({ input, canonical: canonical(input), digest: digestOf(input) }));
 
-  const algs: SigAlg[] = ['slh128s', 'mldsa44', 'mldsa65'];
+  const algs: SigAlg[] = ['slh128s', 'slh128f', 'slh256s'];
   const message = hex(H(utf8('ankh test message')));
   const signatures = algs.map((alg) => {
     const label = `vector/${alg}`;
     const s = key(alg, label);
-    return {
-      alg,
-      label,
-      key: s.key,
-      key_digest: s.id,
-      digest: message,
-      context: CONTEXT.event,
-      deterministic_sig: s.sign(message, CONTEXT.event),
-    };
+    const context = alg === 'slh256s' ? CONTEXT.rotation : CONTEXT.event;
+    return { alg, label, key: s.key, key_digest: s.id, digest: message, context, deterministic_sig: s.sign(message, context) };
   });
   const k = kem('vector');
-  const identity = digestOf({ example: 'identity' });
+  const s0 = key('slh128s', 'vector/identity/signing/0');
+  const r1 = key('slh256s', 'vector/identity/rotation/1');
+  const identity = identityOf(s0.id, r1.id);
   return {
-    description: 'Canonical form, key digests, deterministic signatures (01).',
+    description: 'Canonical form, key digests, deterministic signatures, the identity hash (01, 02).',
     seed_derivation: 'seed(label, n) = first n bytes of SHA-256("<label>:0") || SHA-256("<label>:1") ...; keys use label "<alg>/<label>"',
     canonical: canonicalCases,
     signatures,
     kem: { label: 'vector', key: k.key, key_digest: k.id },
-    identity_display: { hex: identity, bech32m: encodeIdentity(identity) },
+    identity: {
+      signing_key: s0.key,
+      signing_key_digest: s0.id,
+      rotation_key: r1.key,
+      commitment: r1.id,
+      identity,
+      bech32m: encodeIdentity(identity),
+    },
   };
 }
 
-function kelVectors() {
-  const cur = [0, 1, 2].map((i) => key('slh128s', `vector/heidi/c${i}`));
-  const nxt = [0, 1, 2].map((i) => key('slh128s', `vector/heidi/n${i}`));
-  const nxt2 = [0, 1].map((i) => key('slh128s', `vector/heidi/m${i}`));
-  const wit = [0, 1, 2].map((i) => key('mldsa44', `vector/witness${i}`));
-  const witnesses = wit.map((w, i) => witnessObj(w, i));
+function identityVectors() {
+  const heidi = makeIdentity('vector/heidi', 'slh128s');
+  const id = heidi.identity;
+  const note = (o: { generation: number; rotation?: string; at: number; slot: string; content: string; prev?: string; kind?: string; tags?: string[][] }): Event =>
+    createEvent({
+      author: id,
+      signer: heidi.signing(o.generation),
+      ...(o.generation === 0 ? { next: heidi.next } : { rotation: o.rotation }),
+      createdAt: T0 + o.at,
+      kind: o.kind ?? 'note',
+      slot: o.slot,
+      prev: o.prev,
+      tags: o.tags,
+      content: o.content,
+    });
 
-  const events: KeyEvent[] = [];
-  const states: State[] = [];
-  const push = (ev: KeyEvent) => {
-    states.push(applyKeyEvent(states.at(-1) ?? null, ev));
-    events.push(ev);
-  };
-
-  push(
-    signKeyEvent(
-      inception({
-        keys: cur.map((k) => k.key),
-        threshold: 2,
-        next: nxt.map((k) => k.id),
-        nextThreshold: 2,
-        witnesses,
-        witnessThreshold: 2,
-        devices: [device('vector/heidi-phone')],
-        createdAt: T0,
-      }),
-      [[0, cur[0]!], [1, cur[1]!]],
-    ),
-  );
-  push(
-    signKeyEvent(deviceChange(states[0]!, { add: [device('vector/heidi-laptop')], createdAt: T0 + 60_000 }), [
-      [0, cur[0]!],
-      [2, cur[2]!],
-    ]),
-  );
-
-  const phone = key('mldsa44', 'vector/heidi-phone');
-  const laptop = key('mldsa44', 'vector/heidi-laptop');
-  const kept = createEvent({
-    author: states[0]!.identity,
-    device: phone,
-    kel: [1, states[1]!.digest],
-    createdAt: T0 + 120_000,
-    kind: 'note',
-    slot: '01kbx4m2qzc2v8d0h7w3n5r9tf',
-    content: 'Written on my phone, and checkpointed.',
-  });
+  // Generation 0: a note Heidi checkpoints, and one a thief signs after her key leaks.
+  const kept = note({ generation: 0, at: 60_000, slot: '01kbx4m2qzc2v8d0h7w3n5r9tf', content: 'Written before my phone was stolen.' });
+  const forged = note({ generation: 0, at: 90_000, slot: '01kbx4j6h0g4f8d2s6a0q4w8e2', content: 'A thief backdated this.' });
   const cp = checkpointBlob([kept.id]);
-  push(
-    signKeyEvent(interaction(states[1]!, { anchors: [{ type: 'checkpoint', blob: cp.hash, count: cp.count }], createdAt: T0 + 180_000 }), [
-      [1, cur[1]!],
-      [2, cur[2]!],
-    ]),
-  );
-  push(
-    signKeyEvent(
-      rotation(states[2]!, {
-        keys: [nxt[0]!.key, nxt[1]!.key],
-        threshold: 2,
-        next: [nxt[2]!.id, ...nxt2.map((k) => k.id)],
-        nextThreshold: 2,
-        witnesses,
-        witnessThreshold: 2,
-        createdAt: T0 + 240_000,
-      }),
-      [[0, nxt[0]!], [1, nxt[1]!]],
-    ),
-  );
-  push(
-    signKeyEvent(
-      deviceChange(states[3]!, { remove: [{ device: phone.id, reason: 'compromised' }], createdAt: T0 + 300_000 }),
-      [[0, nxt[0]!], [1, nxt[1]!]],
-    ),
-  );
 
-  const entries: KelEntry[] = events.map((ev, i) => ({
-    event: ev,
-    receipts: [wit[0]!, wit[1]!].map((w) => makeReceipt(w, ev, T0 + i * 60_000 + 5_000)),
-  }));
-  const identity = states[0]!.identity;
-  const resolved = resolveKel(identity, entries);
-
-  const at = (seq: number): [number, string] => [seq, states[seq]!.digest];
+  // Rotation 1 marks signing key 0 compromised; rotation 2 retires signing key 1.
+  const r1 = createRotation({
+    author: id, rotationKey: heidi.rotationKey(1), signing: heidi.signing(1).key, next: heidi.rotationKey(2).id,
+    createdAt: T0 + 120_000, from: heidi.signing(0).id, compromised: true, checkpoints: [{ hash: cp.hash, count: cp.count }],
+    content: 'Lost my phone.',
+  });
+  const r2 = createRotation({
+    author: id, rotationKey: heidi.rotationKey(2), signing: heidi.signing(2).key, next: heidi.rotationKey(3).id,
+    createdAt: T0 + 300_000, prev: r1.id,
+  });
+  const rotations = resolveRotations(id, [r1, r2]);
   const blobs = (h: string) => (h === cp.hash ? cp.blob : undefined);
-  const note = (o: { device: typeof laptop; seq: [number, string]; at: number; slot: string; content: string; prev?: string }) =>
-    createEvent({ author: identity, device: o.device, kel: o.seq, createdAt: T0 + o.at, kind: 'note', slot: o.slot, prev: o.prev, content: o.content });
-  const laptopNote = note({ device: laptop, seq: at(4), at: 400_000, slot: '01kbx4q8w2e6r0t4y8v2j6k0p4', content: 'Helo from the laptop.' });
-  const eventCases = [
-    { name: 'laptop note, valid', event: laptopNote },
-    {
-      name: 'an edit of the laptop note, valid',
-      event: note({ device: laptop, seq: at(4), at: 460_000, slot: laptopNote.slot, prev: laptopNote.id, content: 'Hello from the laptop.' }),
-    },
-    {
-      name: 'deletion of the laptop note, valid',
-      event: createEvent({
-        author: identity,
-        device: laptop,
-        kel: at(4),
-        createdAt: T0 + 520_000,
-        kind: 'deletion',
-        slot: '01kbx4v0n4m8b2v6c0x4z8a2s6',
-        tags: [['a', identity, 'note', laptopNote.slot]],
-      }),
-    },
-    {
-      name: 'a profile: fields in tags, bio in content, empty slot; valid',
-      event: createEvent({ author: identity, device: laptop, kel: at(4), createdAt: T0 + 530_000, kind: 'profile', slot: '', tags: [['name', 'Heidi'], ['website', 'https://heidi.example']], content: 'Testing Ankh.' }),
-    },
-    { name: 'checkpointed phone note, valid after compromise', event: kept },
-    { name: 'phone note missing from the checkpoint, invalid', event: note({ device: phone, seq: at(1), at: 100_000, slot: '01kbx4j6h0g4f8d2s6a0q4w8e2', content: 'A thief backdated this.' }) },
-    { name: 'phone note after removal, invalid', event: note({ device: phone, seq: at(4), at: 400_000, slot: '01kbx4r4t8y2v6j0k4p8a2s6d0', content: 'Too late.' }) },
-    { name: 'refers to a seq the KEL does not have, unresolved', event: note({ device: laptop, seq: [9, 'ab'.repeat(32)], at: 400_000, slot: '01kbx4z2x6c0v4b8n2m6k0j4h8', content: 'From the future.' }) },
-  ].map((c) => ({ ...c, expected: validateEvent(c.event, resolved, blobs) }));
 
-  const kelFile = {
-    description: 'A KEL with 2-of-3 controllers and witnesses: icp, dev, ixn (checkpoint), rot, dev (compromised) (02, 03).',
-    identity,
-    identity_bech32m: encodeIdentity(identity),
-    entries,
-    states: states.map(stateSummary),
+  const gen1 = note({ generation: 1, rotation: r1.id, at: 180_000, slot: '01kbx4q8w2e6r0t4y8v2j6k0p4', content: 'Helo from my new phone.' });
+  const fast = makeIdentity('vector/ivy', 'slh128f');
+  const cases = [
+    { name: 'generation 0 note, checkpointed: valid after the compromise', event: kept },
+    { name: 'generation 0 note, not checkpointed: refused after the compromise', event: forged },
+    { name: 'generation 1 note: valid', event: gen1 },
+    {
+      name: 'an edit of the generation 1 note (prev): valid',
+      event: note({ generation: 1, rotation: r1.id, at: 200_000, slot: gen1.slot, prev: gen1.id, content: 'Hello from my new phone.' }),
+    },
+    {
+      name: 'generation 1 note after its key was retired: still valid',
+      event: note({ generation: 1, rotation: r1.id, at: 240_000, slot: '01kbx4r4t8y2v6j0k4p8a2s6d0', content: 'Signed before rotating again.' }),
+    },
+    {
+      name: 'deletion of the generation 1 note, by generation 2: valid',
+      event: note({ generation: 2, rotation: r2.id, at: 360_000, kind: 'deletion', slot: '01kbx4v0n4m8b2v6c0x4z8a2s6', content: '', tags: [['a', id, 'note', gen1.slot]] }),
+    },
+    {
+      name: 'profile, generation 2: valid',
+      event: note({ generation: 2, rotation: r2.id, at: 400_000, kind: 'profile', slot: '', tags: [['name', 'Heidi']], content: 'Testing Ankh.' }),
+    },
+    {
+      name: 'generation 2 key used with the generation 1 rotation: invalid',
+      event: createEvent({ author: id, signer: heidi.signing(2), rotation: r1.id, createdAt: T0 + 410_000, kind: 'note', slot: '01kbx4z2x6c0v4b8n2m6k0j4h8', content: 'Wrong rotation.' }),
+    },
+    {
+      name: 'names a rotation the verifier lacks: unresolved',
+      event: createEvent({ author: id, signer: heidi.signing(2), rotation: 'ab'.repeat(32), createdAt: T0 + 420_000, kind: 'note', slot: '01kbx5a0b4c8d2e6f0g4h8j2k6', content: 'From the future.' }),
+    },
+    {
+      name: 'another identity, slh128f, generation 0: valid on its own',
+      event: createEvent({ author: fast.identity, signer: fast.signing(0), next: fast.next, createdAt: T0, kind: 'note', slot: '01kbx5b8c2d6e0f4g8h2j6k0m4', content: 'Fast signing.' }),
+    },
+  ].map((c) => ({ ...c, expected: validateEvent(c.event, c.event.author === id ? rotations : undefined, blobs) }));
+
+  return {
+    identityFile: {
+      description: 'An slh128s identity that rotates twice: rotation 1 marks key 0 compromised with a checkpoint, rotation 2 retires key 1 (02, 03).',
+      identity: id,
+      identity_bech32m: encodeIdentity(id),
+      first_signing_key: heidi.signing(0).key,
+      commitment: heidi.next,
+      rotations: [r1, r2],
+      resolved: rotationsSummary(rotations),
+    },
+    eventsFile: {
+      description: 'Events validated against identity.json, with the checkpoint blob (04).',
+      identity: id,
+      checkpoint_blob_hex: hex(cp.blob),
+      cases,
+    },
   };
-  const eventsFile = {
-    description: 'Events validated against kel.json, with the checkpoint blob (04).',
-    identity,
-    checkpoint_blob_hex: hex(cp.blob),
-    cases: eventCases,
-  };
-  return { kelFile, eventsFile };
 }
 
 function sealVectors() {
@@ -205,12 +149,12 @@ function sealVectors() {
   const plaintext = 'Hello, Ivan.';
   const sealed = seal(utf8(plaintext), [phone.key, laptop.key], random);
 
-  const author = digestOf({ example: 'judy' });
+  const judy = makeIdentity('vector/judy', 'slh128f');
   const to = digestOf({ example: 'ivan' });
   const letter = createEvent({
-    author,
-    device: signer('mldsa44', seed('mldsa44/vector/judy-phone', 32), { deterministic: true }),
-    kel: [0, digestOf({ example: 'judy icp' })],
+    author: judy.identity,
+    signer: judy.signing(0),
+    next: judy.next,
     createdAt: T0,
     kind: 'chat',
     slot: '01kbx3w8e2r6t0y4v8j2k6p0a4',
@@ -234,10 +178,10 @@ function sealVectors() {
 }
 
 export function buildVectors(): Record<string, unknown> {
-  const { kelFile, eventsFile } = kelVectors();
+  const { identityFile, eventsFile } = identityVectors();
   return {
     'encoding.json': encodingVectors(),
-    'kel.json': kelFile,
+    'identity.json': identityFile,
     'events.json': eventsFile,
     'seal.json': sealVectors(),
   };

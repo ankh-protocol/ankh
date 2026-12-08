@@ -4,18 +4,18 @@
 // follows. It stores events that have already been validated (04 §2); use
 // `publish` to validate and store in one step.
 
-import { addressOf, deletedAddresses, validateEvent, type Event } from './event.ts';
-import type { ResolvedKel } from './witness.ts';
+import { addressKey, addressOf, checkEvent, deletedAddresses, type Event } from './event.ts';
+import { resolveRotations, type Rotations } from './identity.ts';
+import { validateEvent } from './validate.ts';
 
 export type PutResult =
   | { ok: true; duplicate?: boolean }
   | { ok: false; code: 'conflict'; heads: string[]; message: string }
-  | { ok: false; code: 'deleted' | 'expired' | 'invalid' | 'kel-missing' | 'kel-disputed' | 'device-revoked'; message: string };
+  | { ok: false; code: 'deleted' | 'expired' | 'invalid' | 'rotation-missing' | 'disputed' | 'key-revoked'; message: string };
 
 export interface Filter {
   ids?: string[];
   authors?: string[];
-  devices?: string[];
   kinds?: string[];
   slots?: string[];
   since?: number;
@@ -66,11 +66,22 @@ export class Store {
     return e.expires !== undefined && e.expires <= this.now();
   }
 
-  /** Validate an event against its author's KEL, then store it. */
-  publish(input: unknown, kel: ResolvedKel, blob?: (hash: string) => Uint8Array | undefined): PutResult {
-    const v = validateEvent(input, kel, blob);
+  /** The author's rotations as this store knows them, plus any extra rotation events (03 §3). */
+  rotations(author: string, extra: Event[] = []): Rotations {
+    return resolveRotations(author, [...this.versions(addressKey(author, 'rotation', '')), ...extra]);
+  }
+
+  /** Validate an event against its author's rotations held here (05 §2.1, §3), then store it. */
+  publish(input: unknown, blob?: (hash: string) => Uint8Array | undefined): PutResult {
+    let e: Event;
+    try {
+      e = checkEvent(input);
+    } catch (err) {
+      return { ok: false, code: 'invalid', message: (err as Error).message };
+    }
+    const v = validateEvent(e, this.rotations(e.author, e.kind === 'rotation' ? [e] : []), blob);
     if (!v.valid) return { ok: false, code: v.code as 'invalid', message: v.reason };
-    return this.put(input as Event);
+    return this.put(e);
   }
 
   /** Store an event that is already known to be valid (04 §6.4, §7, §8). */
@@ -125,7 +136,6 @@ export class Store {
       !this.isExpired(e) &&
       (!f.ids || f.ids.includes(e.id)) &&
       (!f.authors || f.authors.includes(e.author)) &&
-      (!f.devices || f.devices.includes(e.device)) &&
       (!f.kinds || f.kinds.includes(e.kind)) &&
       (!f.slots || f.slots.includes(e.slot)) &&
       tagFilters.every(([k, values]) => e.tags.some((t) => t[0] === k.slice(1) && values.includes(t[1]!)));

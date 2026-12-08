@@ -17,7 +17,7 @@ Bitcoin's proof of work, not on elliptic curves.
    Nostr.
 3. The claim's id is timestamped with OpenTimestamps right away.
 4. Once the timestamp is confirmed in Bitcoin (usually within a few hours),
-   the identity anchors the claim and its proof in its KEL with an `ixn`.
+   the identity publishes the claim and its proof in a `nostr-link` event.
 5. Clients map the Nostr key to the identity, so follows, mentions and
    history carry over.
 
@@ -49,27 +49,39 @@ The client publishes it to the user's Nostr relays, and also publishes a
 (kind `1040`) when its OpenTimestamps proof is complete, so Nostr clients can
 show "moved to" with evidence.
 
-## 3. The anchor
+## 3. The link
 
-The identity anchors the claim with an `ixn` ([02 §2.4](02-identity.md#24-ixn-interaction))
-carrying an anchor of type `nostr`:
+The identity accepts the claim with an event of kind `nostr-link`, whose slot
+is the Nostr public key in hex:
 
-| Member | Type | Description |
-| --- | --- | --- |
-| `type` | string | `nostr` |
-| `claim` | object | The complete claim event, as signed. |
-| `ots` | base64url | A complete OpenTimestamps proof whose digest is the claim's `id` (as in NIP-03), with at least one Bitcoin attestation. |
+```json
+{
+  "kind": "nostr-link",
+  "slot": "<nostr pubkey hex>",
+  "tags": [
+    ["claim", "<the claim event as JSON>"],
+    ["ots", "<base64url OpenTimestamps proof>"]
+  ],
+  "content": "",
+  …
+}
+```
 
-Anchoring both sides makes the link two-way: the Nostr key named the
-identity, and the identity's controller keys accepted the Nostr key.
+| Tag | Holds |
+| --- | --- |
+| `claim` | The complete claim event, serialized as JSON. |
+| `ots` | A complete OpenTimestamps proof whose digest is the claim's `id` (as in NIP-03), with at least one Bitcoin attestation, in base64url. |
+
+Both tags appear exactly once. Publishing both sides makes the link two-way:
+the Nostr key named the identity, and the identity accepted the Nostr key.
 
 ## 4. Validating a migration
 
 A verifier accepts that Nostr key `P` migrated to identity `A` when:
 
-1. `A`'s accepted KEL has a `nostr` anchor whose `claim` is a valid Nostr
-   event (correct `id`, valid BIP-340 signature) by `P`, of kind `1776`, with
-   one `ankh` tag equal to `A`.
+1. `A` has published a valid `nostr-link` event with slot `P`, whose `claim`
+   is a valid Nostr event (correct `id`, valid BIP-340 signature) by `P`, of
+   kind `1776`, with one `ankh` tag equal to `A`.
 2. Its `ots` proof is valid and attests the claim's `id` in a Bitcoin block at
    height no greater than the **cutoff height** (§5). Checking it needs
    Bitcoin block headers, from the verifier's own node or a source it trusts.

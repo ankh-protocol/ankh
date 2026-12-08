@@ -1,271 +1,106 @@
-# 02 Identity and key event logs
+# 02 Identity and keys
 
-An Ankh **identity** is the digest of its first key event. Everything about
-which keys speak for the identity is recorded in its **key event log** (KEL):
-a short, append-only, hash-linked chain of signed key events. Anyone holding
-the KEL can check it back to the identity with no help from anyone, so any
-relay can store and serve it.
+An Ankh **identity** is a SHA-256 hash. It commits to the user's first signing
+key and to a hidden rotation key, so it never changes, even when keys do.
+Events carry what's needed to check them against it, so there is no identity
+document to fetch, no directory and no third party.
 
-## 1. Roles
+Everything that protects an identity rests on SHA-256: the identity is a hash,
+the rotation key is published only as a hash until it's used, and every
+signature is SLH-DSA, which is built from nothing but hashes.
 
-| Role | Algorithm | Kept | Does |
+## 1. Keys
+
+A user has three keys at any time, shared by all of their devices:
+
+| Key | Algorithm | Public? | Does |
 | --- | --- | --- | --- |
-| **Controller keys** | `slh128s` | on the user's devices and backups, used rarely | sign key events: add and remove devices, checkpoints, rotations |
-| **Next keys** | `slh128s` | secret; only their digests are published | become the controller keys at the next rotation |
-| **Device keys** | `mldsa44` or `mldsa65` | one per device, never leaves it | sign events (posts, reactions, follows...) |
-| **Witnesses** | `mldsa44` or `mldsa65` | run by relays the user picks | receipt key events, refusing forks ([03](03-witnesses.md)) |
+| **Signing key** | `slh128s` or `slh128f` | yes, in every event | signs everything the user publishes |
+| **Rotation key** | `slh256s` | **no**: only its key digest is published, until it's used | signs the one event that replaces the keys ([03](03-rotation.md)) |
+| **Encryption key** | `mlkem768` | yes, in an `encryption-key` event ([06](06-encryption.md#2-encryption-keys)) | receives private messages |
 
-A typical identity has three controller keys with a threshold of two: one on
-the phone, one on the laptop, one in a written-down backup. Any two can manage
-the identity. Losing one costs nothing.
+Each rotation key is used once. Using it reveals it, and the same event
+commits to the next one ([03](03-rotation.md)).
 
-## 2. Key events
+## 2. The identity
 
-All key events have these members:
-
-| Member | Type | Description |
-| --- | --- | --- |
-| `v` | integer | Protocol version. MUST be `1`. |
-| `type` | string | `icp`, `rot`, `dev` or `ixn`. |
-| `identity` | digest | The identity this event belongs to. Absent in `icp`. |
-| `seq` | integer | Position in the KEL, starting at `0` for `icp`. |
-| `prev` | digest | The `digest` of the key event at `seq - 1`. Absent in `icp`. |
-| `created_at` | integer | Timestamp. MUST NOT be lower than that of the previous event. |
-| `digest` | digest | `D(event; digest, sigs)`. |
-| `sigs` | array | Controller signatures (§2.5). |
-
-Each type adds members of its own, listed below. A key event MUST NOT contain
-any other member.
-
-### 2.1 `icp`: inception
-
-The first event, at `seq` 0. The identity is its digest:
+When a user creates an identity, they generate a signing key `S0` and a
+rotation key `R1`, and compute:
 
 ```
-identity = D(icp; digest, sigs)
+identity = H( "ankh/v1/identity" ‖ kd(S0) ‖ kd(R1) )
 ```
 
-| Member | Type | Description |
-| --- | --- | --- |
-| `keys` | array of typed keys | Controller keys, 1 to 8, distinct, all `slh128s`. |
-| `threshold` | integer | How many controller keys must sign, `1` to `len(keys)`. |
-| `next` | array of digests | Key digests of the next controller keys, 1 to 8, distinct. |
-| `next_threshold` | integer | How many next keys must sign the next rotation, `1` to `len(next)`. |
-| `witnesses` | array of witness objects | 0 to 16, distinct keys. |
-| `witness_threshold` | integer | Receipts needed, `0` to `len(witnesses)`. |
-| `devices` | array of device objects | Devices authorized from the start, 0 to 64. |
+where `"ankh/v1/identity"` is those 16 ASCII bytes and `kd(S0)` and `kd(R1)`
+are the 32 raw bytes of each key digest ([01 §5](01-encoding.md#5-typed-keys-and-key-digests)).
+`kd(R1)` is called the identity's **commitment**.
 
-The `icp` is signed by its own `keys` (§2.5).
+Nothing is published to create an identity. It exists as soon as its first
+event does.
 
-Example (keys and signatures shortened):
+For people, an identity is written in bech32m as `ankh1…`
+([01 §8](01-encoding.md#8-display-formats)).
 
-```json
-{
-  "v": 1,
-  "type": "icp",
-  "seq": 0,
-  "created_at": 1765065600000,
-  "keys": ["slh128s:3q2-7w…", "slh128s:yv66vg…", "slh128s:AAECAw…"],
-  "threshold": 2,
-  "next": [
-    "4f3c…a1", "9b20…7e", "c0de…05"
-  ],
-  "next_threshold": 2,
-  "witnesses": [
-    { "key": "mldsa44:…", "url": "wss://relay.example.com" },
-    { "key": "mldsa44:…", "url": "wss://relay.example.org" },
-    { "key": "mldsa44:…", "url": "wss://witness.example.net" }
-  ],
-  "witness_threshold": 2,
-  "devices": [
-    { "key": "mldsa44:…", "label": "Phone" }
-  ],
-  "digest": "e3b0…55",
-  "sigs": [
-    { "i": 0, "sig": "…" },
-    { "i": 1, "sig": "…" }
-  ]
-}
+## 3. How an event proves its author
+
+Every event carries its signing key in `key` ([04 §1](04-events.md#1-format)),
+and one of:
+
+- **`next`**: the commitment, when `key` is the identity's first signing key.
+  A verifier checks `H("ankh/v1/identity" ‖ kd(key) ‖ next) == author`, then
+  the signature. Nothing else is needed: the event proves itself.
+
+  ```json
+  {
+    "author": "75b1…c5e1",
+    "key": "slh128s:Wp37unAk…",
+    "next": "1c3e…5071",
+    …
+  }
+  ```
+
+- **`rotation`**: the id of the rotation event that installed `key`, when the
+  identity has rotated. The verifier fetches the identity's rotations once,
+  checks them ([03 §3](03-rotation.md#3-checking-a-chain)), and caches them.
+
+  ```json
+  {
+    "author": "75b1…c5e1",
+    "key": "slh128s:9yQ0d4Lm…",
+    "rotation": "8c2e…a417",
+    …
+  }
+  ```
+
+Most identities never rotate, so for most events there is nothing to look up.
+
+## 4. What Ankh does not do
+
+- **No recovery.** Whoever holds the rotation key controls the identity. If
+  it's lost, the identity can never rotate; if it's stolen, the thief can take
+  the identity. Nostr accepts the same for its keys.
+- **No separate keys per device.** All of a user's devices share the signing
+  key. Losing a device means rotating.
+- **No thresholds or multiple rotation keys,** and no witnesses.
+
+The [rationale](../docs/rationale.md#one-signing-key-one-rotation-key) explains
+why.
+
+## 5. Managing keys (non-normative)
+
+A client can derive all of a user's keys from one seed, for example a 24-word
+BIP-39 mnemonic, so the seed is the only thing to back up:
+
+```
+signing key n   = SLH-DSA.keygen( HKDF-SHA256(seed, info = "ankh/v1/signing/"    ‖ n) )
+rotation key n  = SLH-DSA.keygen( HKDF-SHA256(seed, info = "ankh/v1/rotation/"   ‖ n) )
+encryption n    = ML-KEM.keygen(  HKDF-SHA256(seed, info = "ankh/v1/encryption/" ‖ n) )
 ```
 
-### 2.2 `rot`: rotation
+The signing key for generation *n* pairs with rotation key *n + 1*. A client
+that restores the seed re-derives the keys and finds the current generation
+by fetching the identity's rotations.
 
-Replaces the controller keys with the next keys committed in the previous
-state, commits to new next keys, and replaces the witness list.
-
-| Member | Type | Description |
-| --- | --- | --- |
-| `keys` | array of typed keys | The new controller keys, 1 to 8, distinct, all `slh128s`. |
-| `threshold` | integer | As in `icp`. |
-| `next` | array of digests | 0 to 8 distinct key digests. Empty abandons the identity (§2.6). |
-| `next_threshold` | integer | `1` to `len(next)`, or `0` if `next` is empty. |
-| `witnesses` | array of witness objects | The new witness list (it may be unchanged). |
-| `witness_threshold` | integer | As in `icp`. |
-
-A `rot` is signed by its own `keys`. It is authorized when **both**:
-
-1. **It reveals committed keys.** The keys that signed, counting only those
-   whose key digest appears in the previous state's `next`, number at least the
-   previous state's `next_threshold`.
-2. **It meets its own threshold.** The keys that signed number at least the
-   new `threshold`.
-
-`keys` MAY include keys that were not committed (to add a controller), but
-they don't count toward rule 1. Unrevealed entries of the previous `next` MAY
-be carried over into the new `next`.
-
-Because only digests of next keys are ever published, breaking the current
-controller keys, or even breaking SLH-DSA itself, does not let an attacker
-rotate. Rotating needs preimages of the committed digests.
-
-### 2.3 `dev`: device changes
-
-| Member | Type | Description |
-| --- | --- | --- |
-| `add` | array of device objects | Devices to authorize, 0 to 64. |
-| `remove` | array of removal objects | Devices to revoke, 0 to 64. |
-
-At least one of `add` and `remove` MUST be non-empty. Signed by the current
-controller keys.
-
-A **removal object** is:
-
-| Member | Type | Description |
-| --- | --- | --- |
-| `device` | digest | The device id to remove. MUST be active. |
-| `reason` | string | `retired` or `compromised`. |
-
-What each reason means for the device's events is defined in
-[04 §4](04-events.md#4-revoked-devices). A device id that has been removed can
-never be added again. A later `dev` MAY change a `retired` device to
-`compromised` by removing it again; the reverse is not allowed.
-
-### 2.4 `ixn`: interaction
-
-Anchors data in the KEL with the authority of the controller keys.
-
-| Member | Type | Description |
-| --- | --- | --- |
-| `anchors` | array of anchor objects | 1 to 64. |
-
-Signed by the current controller keys. An anchor object has a `type` member.
-This version defines two types. Implementations MUST keep anchors of unknown
-types (they are covered by the digest) and otherwise ignore them.
-
-**`checkpoint`**: vouches for a set of the identity's events.
-
-| Member | Type | Description |
-| --- | --- | --- |
-| `type` | string | `checkpoint` |
-| `blob` | digest | `H` of the **checkpoint blob**: the ids of the vouched events as raw 32-byte values, sorted in ascending byte order, with no duplicates, concatenated. |
-| `count` | integer | Number of ids in the blob, at least 1. |
-
-The blob is published on Blossom servers, where it is fetched by its hash.
-Checkpoints keep a device's events valid after the device is revoked as
-compromised ([04 §4](04-events.md#4-revoked-devices)). Clients SHOULD
-checkpoint periodically, for example once a month or every thousand events.
-
-**`nostr`**: links a Nostr key that migrated to this identity. Defined in
-[08](08-nostr-migration.md).
-
-### 2.5 Signatures on key events
-
-`sigs` is an array of `{ "i": <integer>, "sig": <base64url> }`, sorted by `i`
-ascending, with no repeated `i`. Each `i` indexes a **signing key list**:
-
-| Type | Signing key list |
-| --- | --- |
-| `icp`, `rot` | the event's own `keys` |
-| `dev`, `ixn` | the current state's `keys` (from the previous event) |
-
-Each `sig` is a signature by that key over the event's `digest`, in context
-`ankh/v1/key-event` ([01 §6](01-encoding.md#6-signatures)). Every signature
-MUST verify; an event carrying a bad signature is invalid even if the good
-ones meet the threshold.
-
-For `icp`, `dev` and `ixn`, the number of signatures MUST be at least the
-current `threshold` (for `icp`, its own). `rot` follows §2.2.
-
-### 2.6 Abandonment
-
-A `rot` with an empty `next` abandons the identity: no key event after it is
-valid. Events that refer to the abandoning state are invalid; events that
-refer to earlier states keep their usual validity. Clients SHOULD show an
-abandoned identity as closed. Abandoning is permanent and is meant for
-retiring an identity on purpose.
-
-## 3. Device and witness objects
-
-A **device object**:
-
-| Member | Type | Description |
-| --- | --- | --- |
-| `key` | typed key | `mldsa44` or `mldsa65`. |
-| `label` | string | Optional. Shown to the user, at most 64 characters. |
-
-The **device id** is `kd(key)`.
-
-A **witness object**:
-
-| Member | Type | Description |
-| --- | --- | --- |
-| `key` | typed key | `mldsa44` or `mldsa65`. |
-| `url` | string | A `wss://` URL where the witness can be reached. A hint only. |
-
-The **witness id** is `kd(key)`. A witness is identified by its key, not its
-URL, and has no KEL of its own. To change a witness's key, the controller
-rotates with a new witness list.
-
-## 4. State
-
-Applying a KEL's events in order gives its **state** at each `seq`:
-
-| Field | Set by |
-| --- | --- |
-| `identity`, `seq`, `digest` | every event |
-| `keys`, `threshold`, `next`, `next_threshold` | `icp`, `rot` |
-| `witnesses`, `witness_threshold` | `icp`, `rot` |
-| active devices (id → device object) | `icp` adds; `dev` adds and removes |
-| removed devices (id → reason, `seq` of removal) | `dev` |
-| checkpoints (blob, count, `seq`) | `ixn` |
-| nostr links | `ixn` |
-| abandoned | `rot` with empty `next` |
-
-Events refer to a state by `[seq, digest]` ([04](04-events.md)), so
-implementations keep every state, not only the last.
-
-## 5. Validating a KEL
-
-Given a list of key events, a verifier checks:
-
-1. Each event is well formed (this document and [01](01-encoding.md)),
-   including member types, counts, distinctness and size.
-2. Event 0 is an `icp` and its digest is the identity being resolved.
-3. Each later event has `identity` equal to it, `seq` one more than the
-   previous event, `prev` equal to the previous `digest`, and `created_at` no
-   lower than the previous one.
-4. Each `digest` is correct.
-5. The state before the event isn't abandoned.
-6. Signatures are valid and authorized (§2.2, §2.5).
-7. For `dev`: every added device id is new (never active, never removed) and
-   every removed id is active, or is `retired` and being marked `compromised`.
-
-Checking that the KEL is *witnessed*, and choosing between forks, is in
-[03](03-witnesses.md).
-
-## 6. Managing keys (non-normative)
-
-A client can derive each controller slot's chain of keys from one seed:
-the key for slot `s` at generation `g` comes from `HKDF-SHA256(seed, info =
-"ankh/v1/controller" || s || g)`. Then a backup is a single seed (for example
-24 words), and the next key for a rotation can be recreated from it.
-
-Typical operations:
-
-| The user... | Key event |
-| --- | --- |
-| signs in on a new phone | `dev` adding it, approved on another device that holds a controller key |
-| loses a phone | `dev` removing it as `compromised`, after an `ixn` checkpoint if one is due |
-| thinks a controller key leaked | `rot` |
-| changes relays that witness them | `rot` with a new witness list |
-| moves to a new signature algorithm | `dev` adding new device keys, `rot` once controller algorithms change |
+Clients SHOULD keep the rotation key's secret away from everyday devices
+where they can, for example only in the written-down seed, since it's needed
+only to rotate.

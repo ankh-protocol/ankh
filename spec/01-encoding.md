@@ -35,7 +35,7 @@ SHA-256 keeps about 128 bits of preimage resistance against a quantum adversary
 running Grover's algorithm, which is the margin Ankh relies on.
 
 A **digest** is `H` of some bytes, written in JSON as 64 lowercase hexadecimal
-characters. Identities, event ids, key event digests and device ids are all
+characters. Identities, event ids and key digests are all
 digests. Uppercase hex MUST be rejected.
 
 The **digest of an object** `x`, leaving out some members `m...`, is:
@@ -58,15 +58,22 @@ objects cannot be altered without changing their digest.
 Every key is tagged with its algorithm. A new algorithm can be added to this
 table without changing any identity.
 
+Ankh signs only with **SLH-DSA**, whose security rests on nothing but its hash
+function, SHA-256 ([rationale](../docs/rationale.md#sha-256-as-the-keystone)).
+There is no hash-based way to encrypt, so encryption uses ML-KEM.
+
 | Tag | Algorithm | Public key | Signature or ciphertext | Allowed for |
 | --- | --- | --- | --- | --- |
-| `slh128s` | SLH-DSA-SHA2-128s ([FIPS 205](https://csrc.nist.gov/pubs/fips/205/final)) | 32 B | 7,856 B signature | controller keys |
-| `mldsa44` | ML-DSA-44 ([FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)) | 1,312 B | 2,420 B signature | device keys, witness keys |
-| `mldsa65` | ML-DSA-65 (FIPS 204) | 1,952 B | 3,309 B signature | device keys, witness keys |
+| `slh128s` | SLH-DSA-SHA2-128s ([FIPS 205](https://csrc.nist.gov/pubs/fips/205/final)) | 32 B | 7,856 B signature | signing keys (recommended) |
+| `slh128f` | SLH-DSA-SHA2-128f (FIPS 205) | 32 B | 17,088 B signature | signing keys (fast signing) |
+| `slh256s` | SLH-DSA-SHA2-256s (FIPS 205) | 64 B | 29,792 B signature | rotation keys |
 | `mlkem768` | ML-KEM-768 ([FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)) | 1,184 B | 1,088 B ciphertext | encryption keys |
 
-Reserved for later versions: `fndsa512` (FN-DSA, once FIPS 206 is final, with
-666-byte signatures), `slh192s`, `mldsa87`.
+`slh128s` signs slowly (hundreds of milliseconds natively, over a second in
+JavaScript) and makes small signatures; `slh128f` signs about twenty times
+faster and makes signatures twice as large. A user chooses one when making a
+signing key. Rotation keys are used rarely, so they use the strongest
+parameter set, whose internal hashes keep all 256 bits.
 
 Implementations MUST support every tag in the table, and MUST reject a key
 used in a role the table doesn't allow it.
@@ -74,8 +81,8 @@ used in a role the table doesn't allow it.
 ## 5. Typed keys and key digests
 
 A **typed key** is a string `<tag>:<base64url public key>`, for example
-`mldsa44:Zm9v…`. The decoded key MUST have the length the table gives for its
-tag.
+`slh128s:Wp37unAk…`. The decoded key MUST have the length the table gives for
+its tag.
 
 The **key digest** of a typed key `k` is:
 
@@ -83,35 +90,32 @@ The **key digest** of a typed key `k` is:
 kd(k) = H(UTF-8(k))
 ```
 
-written as a digest (64 hex characters). Key digests are used for pre-rotation
-commitments ([02](02-identity.md)), device ids and witness ids.
+written as a digest (64 hex characters). Because it covers the tag, the same
+bytes under a different algorithm have a different digest. Key digests make
+identities and commitments to rotation keys ([02](02-identity.md)).
 
 ## 6. Signatures
 
-All signatures use the pure (not pre-hash) form of ML-DSA or SLH-DSA, over the
-32 raw bytes of a digest, with a **context string** for domain separation.
-Both FIPS 204 and FIPS 205 support context strings.
+All signatures use the pure (not pre-hash) form of SLH-DSA over the 32 raw
+bytes of a digest, with a **context string** for domain separation, as FIPS
+205 allows.
 
 | Context (ASCII) | Signed object | Signed by |
 | --- | --- | --- |
-| `ankh/v1/key-event` | the digest of a key event | controller keys |
-| `ankh/v1/receipt` | the digest of a witness receipt | a witness key |
-| `ankh/v1/event` | the id of an event | a device key |
+| `ankh/v1/event` | the id of an event | a signing key |
+| `ankh/v1/rotation` | the id of a `rotation` event ([03](03-rotation.md)) | a rotation key |
 
-A signature made in one context never verifies in another, so a signature on
-a post can't be replayed as a key event, and a key event signature can't be
-replayed as a post.
+A signature made in one context never verifies in another.
 
-Signers SHOULD use hedged signing (the default randomized mode of FIPS 204 and
-205). Verifiers accept both hedged and deterministic signatures.
+Signers SHOULD use hedged signing (the default randomized mode of FIPS 205).
+Verifiers accept both hedged and deterministic signatures.
 
 ## 7. Timestamps
 
 Timestamps are integer **milliseconds** since the Unix epoch (UTC), as
 returned by JavaScript's `Date.now()`. They fit comfortably within the integer
 range of §1 (until the year 287,396). Timestamps are claims made by the signer.
-Ankh never relies on them for security, except where a witness's own clock is
-involved ([03](03-witnesses.md)).
+Ankh never relies on them for security.
 
 Nostr's timestamps are in seconds. A value below `10^12` (before September
 2001) is almost certainly seconds mistaken for milliseconds, and software
@@ -127,7 +131,7 @@ links, an identity is written in bech32m ([BIP 350](https://github.com/bitcoin/b
 with human-readable part `ankh` and the 32 digest bytes as data:
 
 ```
-ankh1semrvgzwm69l2xk9dfs33u9p6tskrget7egta4wd096vpsyplz3ses5flf
+ankh1hdvpzwc8quk8utyfdqj8sttq60kwc84eru5t8xmq7u68zjd7l7ks3075jr
 ```
 
 The URI form is `ankh:<bech32m identity>`, for example in links and QR codes.
@@ -139,8 +143,6 @@ wrong human-readable part or a data length other than 32 bytes.
 
 | Object | Maximum (bytes of canonical form) |
 | --- | --- |
-| Key event | 262,144 |
-| Witness receipt | 8,192 |
 | Event | 131,072 (relays MAY set a lower limit) |
 
 Implementations MUST reject objects over these limits.

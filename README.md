@@ -19,20 +19,19 @@ account. Once its key can be forged, the account is gone. Every protocol whose
 identity is a key has the same problem, and will have it again at the next
 break.
 
-Ankh fixes this with ideas from [KERI](https://trustoverip.github.io/kswg-keri-specification/),
-[did:plc](https://web.plc.directory/spec/v0.1/did-plc) and
-[Polycentric](https://docs.polycentric.io/), without a central directory:
+Ankh fixes this by betting on the one primitive least likely to fall,
+SHA-256, and nothing else:
 
-- **Identity = SHA-256 of a genesis key event.** It survives a quantum computer
-  because hashes do.
-- **Pre-rotation.** Each key event commits to the *hash* of the next keys. An
-  attacker who breaks the current keys still cannot rotate them.
-- **Conservative keys guard the identity.** Controller keys are SLH-DSA
-  (hash-based, FIPS 205). Each device posts with its own ML-DSA key (FIPS 204).
-  A lost phone is revoked without touching the identity.
-- **Discoverable on any relay.** Key event logs prove themselves, so any relay
-  can store and serve them. Forks are prevented by witnesses the user picks
-  (their own relays, by default), not by a global server.
+- **Identity = a SHA-256 hash** of the first signing key and a commitment to a
+  hidden rotation key. It never changes, whatever happens to the keys.
+- **Every signature is SLH-DSA** (FIPS 205), which is built from nothing but
+  hashes. A weakness in lattices or curves costs Ankh nothing.
+- **Pre-rotation.** The rotation key is published only as its hash until the
+  day it's used, so breaking or stealing the signing key doesn't let anyone
+  take the identity.
+- **Self-contained events.** Each event carries its 32-byte signing key and
+  checks out on its own, as on Nostr. There's no identity document, directory
+  or witness to consult, unless the identity has rotated.
 - **Nostr-shaped, with Nostr's annoyances fixed.** The same events, tags,
   filters and WebSocket messages, but kinds are names, timestamps are in
   milliseconds, and every event is addressable, so anything can be edited and
@@ -45,11 +44,11 @@ Ankh fixes this with ideas from [KERI](https://trustoverip.github.io/kswg-keri-s
 | Document | Covers |
 | --- | --- |
 | [01 Encoding and cryptography](spec/01-encoding.md) | JSON canonicalization, hashes, algorithms, typed keys, signatures, display formats |
-| [02 Identity and key event logs](spec/02-identity.md) | Identifiers, key events, pre-rotation, devices, checkpoints, validation |
-| [03 Witnesses and forks](spec/03-witnesses.md) | Receipts, first-seen, recovery, fork choice, duplicity |
+| [02 Identity and keys](spec/02-identity.md) | The identity hash, the three keys, how events prove their author |
+| [03 Rotation](spec/03-rotation.md) | Rotation events, checking a chain, forks, compromised keys and checkpoints |
 | [04 Events](spec/04-events.md) | The event format, kind names, addresses and versions, editing, expiration, deletion, revocation |
-| [05 Relays](spec/05-relays.md) | The WebSocket protocol, conflicts, filters, KEL discovery, witnessing, auth, relay info |
-| [06 Encryption](spec/06-encryption.md) | ML-KEM device keys, sealing, private envelopes, groups |
+| [05 Relays](spec/05-relays.md) | The WebSocket protocol, conflicts, filters, rotations, envelopes, auth, relay info |
+| [06 Encryption](spec/06-encryption.md) | ML-KEM encryption keys, sealing, private envelopes, groups |
 | [07 Names](spec/07-names.md) | Human-readable names over HTTPS |
 | [08 Migrating from Nostr](spec/08-nostr-migration.md) | Claims, timestamps, the cutoff, carrying over follows and history |
 
@@ -59,20 +58,20 @@ work and lists the open questions.
 ## At a glance
 
 ```
-                 ┌──────────────── identity = SHA-256(icp) ────────────────┐
-key event log:   icp ──► dev ──► ixn ──► rot ──► dev ...   (signed by controller keys,
-                  │                       ▲                 receipted by witnesses)
-                  │ next = [H(k1'),H(k2')]│ reveals k1', k2'
-                  └───────────────────────┘
-devices:         phone (ML-DSA-44), laptop (ML-DSA-44) ... authorized by dev events
-events:          {"author": <identity>, "kind": "note", "slot": <ULID>, "prev": <version replaced>,
-                  "device": <device id>, "kel": [seq, digest], ...}   signed by the device
+identity = SHA-256("ankh/v1/identity" ‖ kd(signing key 0) ‖ kd(rotation key 1))
+
+event:    {"author": <identity>, "key": "slh128s:<32 bytes>", "next": kd(rotation key 1),
+           "kind": "note", "slot": <ULID>, "prev": <version replaced>, ...}
+           signed with SLH-DSA by the signing key: checkable on its own
+
+rotation: reveals rotation key 1 (its hash matches the commitment), installs signing key 1,
+          commits to kd(rotation key 2). Later events name the rotation instead of "next".
 ```
 
 ## Reference implementation
 
 [`ref/`](ref/) is a TypeScript implementation of the parts that have to agree
-byte for byte: canonical encoding, key events, receipts, fork choice, events, versions
+byte for byte: canonical encoding, identities, rotations, events, versions
 and sealing. It runs on Node 24 with no build step, and generates the
 [test vectors](ref/vectors/).
 
