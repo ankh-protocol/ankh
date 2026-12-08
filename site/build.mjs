@@ -12,7 +12,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
 const dist = join(here, 'dist');
 
-const TITLE = 'Nostr 2.0: Ankh Protocol';
+const TITLE = 'Nostr 3.0: Ankh Protocol';
 
 /** Pages in reading order. `src` is relative to the repository root. */
 const PAGES = [
