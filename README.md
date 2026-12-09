@@ -13,8 +13,10 @@ the identity changing.
 
 ## Why
 
-In December 2026 the NSA and the US government told everyone to move off
-elliptic-curve cryptography at once, and flagged secp256k1 and Ed25519 by name.
+In December 2026, after AI labs disclosed weaknesses in cryptography in use,
+the NSA told operators of national security systems to move to post-quantum
+cryptography at once, and flagged every elliptic curve except P-384 and P-521,
+along with EdDSA.
 On Nostr the public key *is* the identity, so there is no way to upgrade an
 account. Once its key can be forged, the account is gone. Every protocol whose
 identity is the key that signs its posts has the same problem, and will have
