@@ -74,8 +74,7 @@ in a long while.
 `slh128s` makes 7.9 KB signatures but signs slowly (hundreds of milliseconds
 natively, over a second in JavaScript). `slh128f` signs in tens of
 milliseconds but makes 17 KB signatures. Users choose; both rest only on
-SHA-256. Batched signatures are planned to cut the per-event cost of either
-(see open questions).
+SHA-256.
 
 ### Checkpoints instead of trusting timestamps
 
@@ -173,9 +172,7 @@ the new algorithm is the risk. Here the old one is the known risk.
 | A Nostr note, for comparison | 0.5 KB |
 
 These are measured from the [test vectors](../ref/vectors/). Almost all of it
-is the signature. Batched signatures (see open questions) would let many
-events share one, leaving each with a few hundred bytes of hash path, still
-resting only on SHA-256.
+is the signature.
 
 ## Compared with prior work
 
@@ -192,26 +189,23 @@ resting only on SHA-256.
 
 1. **The cutoff height** for Nostr migration ([08 §5](../spec/08-nostr-migration.md#5-the-cutoff)).
    The most urgent decision in this document.
-2. **Batched signatures.** One SLH-DSA signature over a Merkle root of many
-   events, with each event carrying its path, would cut the per-event cost from
-   about 8 KB to a few hundred bytes. The next big piece of design.
-3. **Encryption.** ML-KEM is a lattice scheme, the one non-hash assumption left.
+2. **Encryption.** ML-KEM is a lattice scheme, the one non-hash assumption left.
    Alternatives include a hybrid with HQC, or HQC alone, once standardized.
-4. **Moving between Ankh identities**, for owners of disputed or abandoned
+3. **Moving between Ankh identities**, for owners of disputed or abandoned
    identities.
-5. **Deniable direct messages.** Letters are signed, so recipients can prove
+4. **Deniable direct messages.** Letters are signed, so recipients can prove
    who wrote them. A deniable design might sign letters with a key shared
    only within the conversation.
-6. **MLS for groups:** the cipher suite and event kinds.
-7. **Signing for apps** that shouldn't hold the user's key, like NIP-46 does
+5. **MLS for groups:** the cipher suite and event kinds.
+6. **Signing for apps** that shouldn't hold the user's key, like NIP-46 does
    for Nostr: remote signers, or short-lived session keys.
-8. **Blossom authorization** uses Nostr-signed events and needs an Ankh
+7. **Blossom authorization** uses Nostr-signed events and needs an Ankh
    equivalent, which checkpoint blobs depend on.
-9. **Kind names.** Who maintains the list of core names, and registering the
+8. **Kind names.** Who maintains the list of core names, and registering the
    Nostr migration claim's kind `1776` on Nostr.
-10. **Structured references.** References are positional tags for now
-    (`["a", author, kind, slot, version]`); a typed form may replace them along
-    with the rest of the tag format.
-11. **How ids are made.** Ids hash RFC 8785 canonical JSON. A Nostr-style array
+9. **Structured references.** References are positional tags for now
+   (`["a", author, kind, slot, version]`); a typed form may replace them along
+   with the rest of the tag format.
+10. **How ids are made.** Ids hash RFC 8785 canonical JSON. A Nostr-style array
     or a length-prefixed binary layout would leave fewer edge cases between
     languages; to be decided with the wire format.
