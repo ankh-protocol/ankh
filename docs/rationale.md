@@ -157,11 +157,6 @@ which still assumes seconds produces dates in 1970, which is easy to spot
 and which [01 §7](../spec/01-encoding.md#7-timestamps) asks software to warn
 about.
 
-### No elliptic curves anywhere, not even hybrid
-
-Hybrids make sense when
-the new algorithm is the risk. Here the old one is the known risk.
-
 ## Sizes
 
 | Object | Approximate size (JSON) |
