@@ -1,0 +1,118 @@
+# 03 Key events
+
+A **key event** is how an identity's root issues a signing key, changes it, or
+revokes it. It is the only kind of event the root signs, and the only one
+with a large signature. Every other event names the key that signed it, and
+a verifier checks it against that key's key event ([02 §3](02-identity.md#3-how-an-event-proves-its-author)).
+
+## 1. The key event
+
+A key event is an event ([04](04-events.md)) of kind `key`, with these
+differences from other events:
+
+| Member | In a key event |
+| --- | --- |
+| `key` | Not allowed. The root signs key events, and the root is the `author`. |
+| `slot` | The key digest ([01 §5](01-encoding.md#5-typed-keys-and-key-digests)) of the signing key it issues. |
+| `expires` | Not allowed: events signed with the key have to stay checkable. A key's lifetime is its `until` tag. |
+| `sig` | Made with the root key, in context `ankh/v1/key` ([01 §6](01-encoding.md#6-signatures)). |
+
+Its tags:
+
+| Tag | Required | Meaning |
+| --- | --- | --- |
+| `["key", <typed key>]` | exactly one | The signing key it issues: a `falcon512` key. Its key digest MUST equal `slot`. |
+| `["name", <text>]` | optional | A label for people, such as the device the key is on. |
+| `["until", <milliseconds>]` | optional, at most one | After this time, relays stop accepting new events signed with the key (§5). A decimal integer with no leading zeros. |
+| `["revoked", <reason>]` | optional, at most one | The key is revoked (§4). `<reason>` is `retired` or `compromised`. |
+
+`content` MAY describe the key. Example:
+
+```json
+{
+  "id": "5e0d…91b3",
+  "author": "75b1…c5e1",
+  "created_at": 1765070000000,
+  "kind": "key",
+  "slot": "704f…c72a",
+  "tags": [
+    ["key", "falcon512:OQXc…"],
+    ["name", "Phone"],
+    ["until", "1772846000000"]
+  ],
+  "content": "",
+  "sig": "…7,856 bytes…"
+}
+```
+
+Because the slot is the key digest of the key, every version of a key event
+issues the same key, and an identity can't issue one key twice at different
+addresses.
+
+## 2. Checking a key event
+
+A key event is **valid** when it is a well-formed event, follows §1, and `sig`
+verifies with the `author` as an `slh128s` public key, in context
+`ankh/v1/key`.
+
+## 3. A key's state
+
+The versions of a key event (04 §6) say what has happened to its key. From the
+valid versions a verifier has at the address:
+
+- **The key** is the one in their `key` tags (always the same, by §1).
+- **Revoked:** the key is revoked if any version has a `revoked` tag:
+  `compromised` if any of them says so, otherwise `retired`.
+- **Until:** the lowest `until` among the heads (04 §6.1); none if no head has
+  one.
+
+A verifier that has no valid key event for a key can't check events signed
+with it. They are **unresolved** ([04 §2](04-events.md#2-validation)).
+
+## 4. Changing and revoking keys
+
+To change a key's name or `until`, or to revoke it, the root publishes a new
+version of its key event, with the current head as `prev`.
+
+Revocation is permanent:
+
+- A version that replaces a revoked version MUST have a `revoked` tag, and if
+  the version it replaces says `compromised`, so MUST it. Stores refuse
+  anything else ([04 §6.4](04-events.md#64-rules-for-storing-versions)).
+- Key events can't be deleted ([04 §8](04-events.md#8-deletion)).
+
+The two reasons:
+
+- **`retired`:** the key is no longer used, because the device was replaced or
+  the user moved to a new algorithm. Nothing suggests anyone else has it.
+- **`compromised`:** the key may have leaked. Whoever has it can sign events
+  with any `created_at`, so nothing tells the owner's events from theirs.
+
+A user who isn't sure SHOULD choose `compromised`; a `retired` key can still
+be marked `compromised` later, but not the other way around.
+
+To renew a key, the root publishes a version with a later `until`.
+
+## 5. What relays and clients do
+
+Events signed with a revoked or expired key are still valid: they were signed
+by a key the identity issued. What changes is how they're treated.
+
+- **Relays** refuse a newly arriving event signed with a key that is revoked,
+  answering `key-revoked:`, or whose `until` has passed by the relay's own
+  clock, answering `key-expired:` ([05 §1](05-relays.md#1-messages)). They judge
+  by when the event arrives, not by its `created_at`, which the signer chose.
+  Events a relay already stored stay.
+- **Clients** SHOULD show a warning over every event signed with a key revoked
+  as `compromised`. They show events signed with a `retired` key as usual.
+- **Clients** MUST NOT sign with a revoked key, or with a key whose `until`
+  has passed.
+
+A revocation only reaches verifiers that fetch it. Clients SHOULD refresh the
+key events of the identities they show from time to time, and a key's `until`
+bounds how long a stolen key works on relays that never see the revocation.
+
+## 6. Closing an identity
+
+To close an identity, the user revokes every key it has issued and destroys
+the root key's secret.

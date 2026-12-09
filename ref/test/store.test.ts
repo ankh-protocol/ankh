@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addressKey, createRotation, type Event } from '../src/event.ts';
+import { addressKey, type Event } from '../src/event.ts';
 import { headsOf, newest, okMessage, Store } from '../src/store.ts';
 import { event, makeIdentity, T0 } from './helpers.ts';
 
@@ -11,8 +11,11 @@ function ev(o: Parameters<typeof event>[1]): Event {
   return event(erin, o);
 }
 
+/** A store that already has Erin's first key event. */
 function store(now = T0 + 1_000_000) {
-  return new Store(() => now);
+  const s = new Store(() => now);
+  s.publish(erin.issue(0));
+  return s;
 }
 
 test('compare-and-swap: concurrent edits conflict instead of overwriting', () => {
@@ -90,6 +93,7 @@ test('deletion removes every version, refuses them again, and allows a later res
 test('expired events are refused and stop being served', () => {
   let now = T0 + 10_000;
   const s = new Store(() => now);
+  s.publish(erin.issue(0));
   const typing = ev({ kind: 'typing', slot: 't', expires: T0 + 30_000 });
   assert.equal(s.publish(typing).ok, true);
   assert.equal(s.query({ kinds: ['typing'] }).length, 1);
@@ -99,32 +103,37 @@ test('expired events are refused and stop being served', () => {
   assert.equal((s.publish(ev({ kind: 'typing', slot: 't2', expires: T0 + 20_000 })) as { code: string }).code, 'expired');
 });
 
-test('rotations: stored as versions of one address, needed before later events', () => {
-  const s = store();
-  const r1 = createRotation({
-    author: me, rotationKey: erin.rotationKey(1), signing: erin.signing(1).key,
-    next: erin.rotationKey(2).id, createdAt: T0 + 50, from: erin.signing(0).id,
-  });
-  const later = ev({ slot: 'after', at: 60, generation: 1, rotation: r1.id });
-  assert.match(okMessage(later.id, s.publish(later))[3], /^rotation-missing: /);
+test('key events: needed before the events they sign, and revocation stops new events', () => {
+  let now = T0 + 1_000;
+  const s = new Store(() => now);
+  const k1 = erin.issue(1, { at: 50 });
+  const note = ev({ slot: 'after', at: 60, n: 1 });
+  assert.match(okMessage(note.id, s.publish(note))[3], /^key-missing: /);
 
-  assert.equal(s.publish(r1).ok, true);
-  assert.equal(s.publish(later).ok, true);
+  assert.equal(s.publish(k1).ok, true);
+  assert.equal(s.publish(note).ok, true);
+  assert.deepEqual(s.query({ authors: [me], kinds: ['key'] }).map((e) => e.id), [k1.id]);
 
-  const r2 = createRotation({
-    author: me, rotationKey: erin.rotationKey(2), signing: erin.signing(2).key,
-    next: erin.rotationKey(3).id, createdAt: T0 + 70, prev: r1.id,
-  });
-  assert.equal(s.publish(r2).ok, true);
-  assert.deepEqual(s.query({ authors: [me], kinds: ['rotation'], versions: 'all' }).map((e) => e.id), [r2.id, r1.id]);
-  assert.equal(s.rotations(me).generations.length, 3);
+  // The root retires the key: events the relay already has stay, new ones are refused.
+  const retired = erin.issue(1, { at: 70, prev: k1, revoked: 'retired' });
+  assert.equal(s.publish(retired).ok, true);
+  assert.equal(s.get(note.id)?.id, note.id);
+  const late = ev({ slot: 'late', at: 80, n: 1 });
+  assert.match(okMessage(late.id, s.publish(late))[3], /^key-revoked: /);
+  // Even if it claims an earlier time: relays judge by when it arrives.
+  assert.match(okMessage('x', s.publish(ev({ slot: 'backdated', at: 0, n: 1 })))[3], /^key-revoked: /);
 
-  // A rotation that doesn't reveal the committed key is refused.
-  const bogus = createRotation({
-    author: me, rotationKey: erin.rotationKey(5), signing: erin.signing(3).key,
-    next: erin.rotationKey(6).id, createdAt: T0 + 80, prev: r2.id,
-  });
-  assert.equal((s.publish(bogus) as { code: string }).code, 'invalid');
+  // A revocation can't be withdrawn, and key events can't be deleted.
+  assert.equal((s.publish(erin.issue(1, { at: 90, prev: retired })) as { code: string }).code, 'invalid');
+  const del = ev({ kind: 'deletion', slot: 'd', at: 95, tags: [['a', me, 'key', k1.slot]] });
+  assert.equal((s.publish(del) as { code: string }).code, 'invalid');
+
+  // A key past its until time is refused too.
+  const k2 = erin.issue(2, { at: 100, until: T0 + 2_000 });
+  assert.equal(s.publish(k2).ok, true);
+  assert.equal(s.publish(ev({ slot: 'k2-a', at: 110, n: 2 })).ok, true);
+  now = T0 + 2_001;
+  assert.match(okMessage('x', s.publish(ev({ slot: 'k2-b', at: 120, n: 2 })))[3], /^key-expired: /);
 });
 
 test('clients merge heads that different relays accepted', () => {

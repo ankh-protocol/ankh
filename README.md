@@ -3,9 +3,10 @@
 Ankh is a post-quantum protocol for decentralized social media. It keeps what
 works about Nostr (signed JSON events, dumb relays, the meaning of its kinds) and
 replaces the part that can't survive quantum computers: **an Ankh identity is
-not a key.** It is the hash of a genesis document. Keys belong to an identity,
-and they can be rotated, revoked and replaced with new algorithms without the
-identity changing.
+a key that only issues other keys.** It is an SLH-DSA root key, which rests on
+SHA-256 alone. It signs nothing but key events, and the keys they issue sign
+everything else. Those can be revoked and replaced with new algorithms without
+the identity changing.
 
 > **Status: draft 0.** Everything here can change. Wire formats are not yet
 > stable.
@@ -16,22 +17,20 @@ In December 2026 the NSA and the US government told everyone to move off
 elliptic-curve cryptography at once, and flagged secp256k1 and Ed25519 by name.
 On Nostr the public key *is* the identity, so there is no way to upgrade an
 account. Once its key can be forged, the account is gone. Every protocol whose
-identity is a key has the same problem, and will have it again at the next
-break.
+identity is the key that signs its posts has the same problem, and will have
+it again at the next break.
 
-Ankh fixes this by betting on the one primitive least likely to fall,
-SHA-256, and nothing else:
+Ankh fixes this by putting the identity on the one primitive least likely to
+fall, SHA-256:
 
-- **Identity = a SHA-256 hash** of the first signing key and a commitment to a
-  hidden rotation key. It never changes, whatever happens to the keys.
-- **Every signature is SLH-DSA** (FIPS 205), which is built from nothing but
-  hashes. A weakness in lattices or curves costs Ankh nothing.
-- **Pre-rotation.** The rotation key is published only as its hash until the
-  day it's used, so breaking or stealing the signing key doesn't let anyone
-  take the identity.
-- **Self-contained events.** Each event carries its 32-byte signing key and
-  checks out on its own, as on Nostr. There's no identity document, directory
-  or witness to consult, unless the identity has rotated.
+- **Identity = an SLH-DSA root key** (FIPS 205), which is built from nothing
+  but hashes. It never changes, whatever happens to the keys it issues.
+- **Key events.** The root signs only key events, which issue, renew and
+  revoke signing keys, one per device if you like. Only they carry the root's
+  7.9 KB signature, and a client fetches each one once.
+- **Small everyday signatures.** Events are signed with Falcon-512 and name
+  their key by its digest, so a short note is about 1.2 KB. A new algorithm is
+  a new type of key for the root to issue.
 - **Nostr-shaped, with Nostr's annoyances fixed.** The same events, tags,
   filters and WebSocket messages, but kinds are names, timestamps are in
   milliseconds, and every event is addressable, so anything can be edited and
@@ -44,10 +43,10 @@ SHA-256, and nothing else:
 | Document | Covers |
 | --- | --- |
 | [01 Encoding and cryptography](spec/01-encoding.md) | JSON canonicalization, hashes, algorithms, typed keys, signatures, display formats |
-| [02 Identity and keys](spec/02-identity.md) | The identity hash, the three keys, how events prove their author |
-| [03 Rotation](spec/03-rotation.md) | Rotation events, checking a chain, forks, compromised keys and checkpoints |
+| [02 Identities and keys](spec/02-identity.md) | The root key, signing and encryption keys, how events prove their author |
+| [03 Key events](spec/03-keys.md) | Issuing, renewing and revoking signing keys, and what relays and clients do with revoked keys |
 | [04 Events](spec/04-events.md) | The event format, kind names, addresses and versions, editing, expiration, deletion, revocation |
-| [05 Relays](spec/05-relays.md) | The WebSocket protocol, conflicts, filters, rotations, envelopes, auth, relay info |
+| [05 Relays](spec/05-relays.md) | The WebSocket protocol, conflicts, filters, key events, envelopes, auth, relay info |
 | [06 Encryption](spec/06-encryption.md) | ML-KEM encryption keys, sealing, private envelopes, groups |
 | [07 Names](spec/07-names.md) | Human-readable names over HTTPS |
 | [08 Migrating from Nostr](spec/08-nostr-migration.md) | Claims, timestamps, the cutoff, carrying over follows and history |
@@ -58,21 +57,22 @@ work and lists the open questions.
 ## At a glance
 
 ```
-identity = SHA-256("ankh/v1/identity" ‖ kd(signing key 0) ‖ kd(rotation key 1))
+identity  = an slh128s public key (the root), 32 bytes
 
-event:    {"author": <identity>, "key": "slh128s:<32 bytes>", "next": kd(rotation key 1),
-           "kind": "note", "slot": <ULID>, "prev": <version replaced>, ...}
-           signed with SLH-DSA by the signing key: checkable on its own
+key event: {"author": <identity>, "kind": "key", "slot": kd(signing key),
+            "tags": [["key", "falcon512:<897 bytes>"], ["until", ...], ["revoked", ...]], ...}
+            signed with SLH-DSA by the root; later versions renew or revoke the key
 
-rotation: reveals rotation key 1 (its hash matches the commitment), installs signing key 1,
-          commits to kd(rotation key 2). Later events name the rotation instead of "next".
+event:     {"author": <identity>, "key": kd(signing key), "kind": "note", "slot": <ULID>,
+            "prev": <version replaced>, ...}
+            signed with Falcon-512 by the signing key, checked against its key event
 ```
 
 ## Reference implementation
 
 [`ref/`](ref/) is a TypeScript implementation of the parts that have to agree
-byte for byte: canonical encoding, identities, rotations, events, versions
-and sealing. It runs on Node 24 with no build step, and generates the
+byte for byte: canonical encoding, key events, events, versions and
+sealing. It runs on Node 24 with no build step, and generates the
 [test vectors](ref/vectors/).
 
 ```sh

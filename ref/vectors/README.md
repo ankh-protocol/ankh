@@ -6,19 +6,28 @@ bytes.
 
 | File | Checks |
 | --- | --- |
-| `encoding.json` | Canonical form and digests, typed keys and key digests, deterministic SLH-DSA signatures for `slh128s`, `slh128f` and `slh256s`, an ML-KEM key, and an identity hash with its bech32m form |
-| `identity.json` | An `slh128s` identity that rotates twice: rotation 1 marks signing key 0 compromised and checkpoints one event; rotation 2 retires signing key 1. Includes the resolved generations. |
-| `events.json` | Events checked against `identity.json`: checkpointed and refused generation-0 events, generation 1 and 2 events, an edit (`prev`), a deletion, a profile, a key used with the wrong rotation, an unresolved event, and a self-contained `slh128f` event from another identity, with the expected result of each |
-| `seal.json` | Sealing to two keys and an envelope, with fixed randomness |
+| `encoding.json` | Canonical form and digests, typed keys and key digests, signatures by an `slh128s` root and a `falcon512` signing key, an ML-KEM key, and an identity with its bech32m form |
+| `keys.json` | An identity with three `falcon512` keys: one revoked as compromised, one with an `until` time that is renewed, one retired; another identity with one key; and the resolved state of each of the first identity's keys |
+| `events.json` | Events checked against the key events in `keys.json`: notes signed with a compromised, an active and a retired key, an edit (`prev`), a deletion, a profile, an event whose signature doesn't match its key, an event naming a key nobody issued (unresolved), a key event, and another identity's note, with the expected result of each |
+| `seal.json` | Sealing to two keys and an envelope, with fixed randomness, and the key event that checks the letter |
 
 ## Deriving keys
 
 Keys come from seeds: `seed(label, n)` is the first `n` bytes of
 `SHA-256("<label>:0") || SHA-256("<label>:1") || …`. A key with label `L` and
-algorithm `A` uses `seed("A/L", n)` as its FIPS key generation seed: 48 bytes
-for `slh128s` and `slh128f` (SK.seed, SK.prf, PK.seed), 96 bytes for `slh256s`,
-and 64 bytes for `mlkem768` (d ‖ z). Identity keys use labels
-`<name>/signing/<n>` and `<name>/rotation/<n>`.
+algorithm `A` uses `seed("A/L", n)` as its key generation seed: 48 bytes for
+`slh128s` (SK.seed, SK.prf, PK.seed, FIPS 205) and `falcon512` (the seed of
+the reference implementation's key generation), and 64 bytes for `mlkem768`
+(d ‖ z, FIPS 203). Identity keys use labels `<name>/root` and `<name>/key/<n>`.
 
-Signatures use SLH-DSA's deterministic variant (`opt_rand` = PK.seed). Real
+## Signatures
+
+SLH-DSA signatures use the deterministic variant (`opt_rand` = PK.seed). Real
 signers should use hedged signing; verifiers accept both.
+
+Falcon signatures are randomized, so the vectors fix the randomness. Block
+`c` is `SHA-256(m ‖ sk ‖ c)`, where `m` is the signed message
+([01 §6](../../spec/01-encoding.md#6-signatures)), `sk` is the encoded secret
+key and `c` is a decimal ASCII counter. The 40-byte nonce is the first 40
+bytes of blocks 0 and 1; the 48-byte sampler seed is the first 48 bytes of
+blocks 2 and 3. Real signers MUST use fresh randomness.

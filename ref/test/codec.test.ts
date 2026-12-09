@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { b64u, canonical, decodeIdentity, digestOf, encodeIdentity } from '../src/codec.ts';
 import { keyDigest, parseKey } from '../src/algs.ts';
-import { key } from './helpers.ts';
+import { key, root } from './helpers.ts';
 
 test('canonical form sorts members and strips whitespace (RFC 8785)', () => {
   assert.equal(canonical({ b: 1, a: [true, null, 'x'], c: { z: '', y: 0 } }), '{"a":[true,null,"x"],"b":1,"c":{"y":0,"z":""}}');
@@ -37,11 +37,13 @@ test('bech32m identities round-trip and reject the wrong prefix', () => {
 });
 
 test('typed keys are checked for length and role', () => {
-  const d = key('slh128f', 'codec');
-  assert.equal(parseKey(d.key, 'signing').publicKey.length, 32);
-  assert.throws(() => parseKey(d.key, 'rotation'), /not allowed/);
-  assert.equal(parseKey(key('slh256s', 'codec').key, 'rotation').publicKey.length, 64);
+  const d = key('codec');
+  assert.equal(parseKey(d.key, 'signing').publicKey.length, 897);
+  assert.throws(() => parseKey(d.key, 'root'), /not allowed/);
+  assert.equal(parseKey(root('codec').key, 'root').publicKey.length, 32);
+  assert.throws(() => parseKey(root('codec').key, 'signing'), /not allowed/);
   assert.throws(() => parseKey('slh128s:AAAA'), /32 bytes/);
+  assert.throws(() => parseKey('slh256s:AAAA'), /unknown key type/);
   assert.throws(() => parseKey('mldsa44:AAAA'), /unknown key type/);
   assert.throws(() => parseKey('rsa:AAAA'), /unknown key type/);
   assert.equal(d.id, keyDigest(d.key));

@@ -90,8 +90,8 @@ A verifier accepts that Nostr key `P` migrated to identity `A` when:
    wins, and clients show both as disputed.
 
 The earliest attested claim wins even if the user later makes another one:
-claims can't be withdrawn. Once on Ankh, a user changes keys by rotating,
-not by migrating again.
+claims can't be withdrawn. Once on Ankh, a user changes keys by issuing new
+ones ([03](03-keys.md)), not by migrating again.
 
 ## 5. The cutoff
 

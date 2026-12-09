@@ -1,34 +1,32 @@
 // 01 §4–6: algorithms, typed keys, key digests and signatures.
 
+import { falcon512padded } from '@noble/post-quantum/falcon.js';
 import { ml_kem768 } from '@noble/post-quantum/ml-kem.js';
-import { slh_dsa_sha2_128f, slh_dsa_sha2_128s, slh_dsa_sha2_256s } from '@noble/post-quantum/slh-dsa.js';
-import { b64u, digestBytes, fail, H, hex, utf8 } from './codec.ts';
+import { slh_dsa_sha2_128s } from '@noble/post-quantum/slh-dsa.js';
+import { b64u, concat, digestBytes, fail, H, hex, utf8 } from './codec.ts';
 
-export type SigAlg = 'slh128s' | 'slh128f' | 'slh256s';
+export type SigAlg = 'slh128s' | 'falcon512';
 export type KemAlg = 'mlkem768';
 export type Alg = SigAlg | KemAlg;
-export type Role = 'signing' | 'rotation' | 'kem';
-
-const SIG = { slh128s: slh_dsa_sha2_128s, slh128f: slh_dsa_sha2_128f, slh256s: slh_dsa_sha2_256s } as const;
+export type Role = 'root' | 'signing' | 'kem';
 
 export const PUBLIC_KEY_LENGTH: Record<Alg, number> = {
   slh128s: 32,
-  slh128f: 32,
-  slh256s: 64,
+  falcon512: 897,
   mlkem768: 1184,
 };
 
-export const SEED_LENGTH: Record<SigAlg, number> = { slh128s: 48, slh128f: 48, slh256s: 96 };
+export const SEED_LENGTH: Record<SigAlg, number> = { slh128s: 48, falcon512: 48 };
 
 export const ROLES: Record<Role, readonly Alg[]> = {
-  signing: ['slh128s', 'slh128f'],
-  rotation: ['slh256s'],
+  root: ['slh128s'],
+  signing: ['falcon512'],
   kem: ['mlkem768'],
 };
 
 export const CONTEXT = {
   event: 'ankh/v1/event',
-  rotation: 'ankh/v1/rotation',
+  key: 'ankh/v1/key',
 } as const;
 export type Context = (typeof CONTEXT)[keyof typeof CONTEXT];
 
@@ -58,9 +56,12 @@ export function keyDigest(k: string): string {
   return hex(H(utf8(k)));
 }
 
-export function verify(key: string, sig: unknown, digest: string, context: Context): boolean {
-  const { alg, publicKey } = parseKey(key);
-  if (alg === 'mlkem768') fail('invalid', 'ML-KEM keys cannot sign');
+/** 01 §6: what Falcon signs, since it has no context parameter: context ‖ 0x00 ‖ digest. */
+function falconMessage(digest: string, context: Context): Uint8Array {
+  return concat(utf8(context), new Uint8Array([0]), digestBytes(digest));
+}
+
+function verifyBytes(alg: SigAlg, publicKey: Uint8Array, sig: unknown, digest: string, context: Context): boolean {
   let sigBytes: Uint8Array;
   try {
     sigBytes = b64u.decode(sig, 'signature');
@@ -68,32 +69,82 @@ export function verify(key: string, sig: unknown, digest: string, context: Conte
     return false;
   }
   try {
-    return SIG[alg].verify(sigBytes, digestBytes(digest), publicKey, { context: utf8(context) });
+    if (alg === 'slh128s') return slh_dsa_sha2_128s.verify(sigBytes, digestBytes(digest), publicKey, { context: utf8(context) });
+    return falcon512padded.verify(sigBytes, falconMessage(digest, context), publicKey);
   } catch {
     return false;
   }
 }
 
-/** A key that can sign. `deterministic` is for test vectors only; use hedged signing otherwise. */
+/** Verify a signature by a typed signing key. */
+export function verify(key: string, sig: unknown, digest: string, context: Context): boolean {
+  const { alg, publicKey } = parseKey(key);
+  if (alg === 'mlkem768') fail('invalid', 'ML-KEM keys cannot sign');
+  return verifyBytes(alg, publicKey, sig, digest, context);
+}
+
+/** Verify a signature by an identity, which is an slh128s public key in hex (02 §1). */
+export function verifyRoot(identity: string, sig: unknown, digest: string, context: Context): boolean {
+  return verifyBytes('slh128s', digestBytes(identity), sig, digest, context);
+}
+
+/** A key that can sign. `deterministic` is for test vectors only; real signers use fresh randomness. */
 export interface Signer {
+  /** The typed key. */
   readonly key: string;
+  /** Its key digest. */
   readonly id: string;
   sign(digest: string, context: Context): string;
 }
 
-export function signer(alg: SigAlg, seed?: Uint8Array, opts: { deterministic?: boolean } = {}): Signer {
-  const scheme = SIG[alg];
-  const { publicKey, secretKey } = scheme.keygen(seed);
+/** A root key: the identity is its public key in hex. */
+export interface RootSigner extends Signer {
+  readonly identity: string;
+}
+
+/**
+ * Make a signer from a FIPS 205 / Falcon key generation seed. With `deterministic`,
+ * SLH-DSA uses its deterministic variant and Falcon draws its nonce and sampler
+ * seed from SHA-256(message ‖ secret key ‖ ASCII counter) blocks, the counter
+ * counting from 0 across blocks and calls; never do that outside tests.
+ */
+export function signer(alg: 'slh128s', seed?: Uint8Array, opts?: { deterministic?: boolean }): RootSigner;
+export function signer(alg: SigAlg, seed?: Uint8Array, opts?: { deterministic?: boolean }): Signer;
+export function signer(alg: SigAlg, seed?: Uint8Array, opts: { deterministic?: boolean } = {}): Signer | RootSigner {
+  if (alg === 'slh128s') {
+    const { publicKey, secretKey } = slh_dsa_sha2_128s.keygen(seed);
+    const key = formatKey(alg, publicKey);
+    return {
+      key,
+      id: keyDigest(key),
+      identity: hex(publicKey),
+      sign(digest, context) {
+        return b64u.encode(
+          slh_dsa_sha2_128s.sign(digestBytes(digest), secretKey, {
+            context: utf8(context),
+            ...(opts.deterministic ? { extraEntropy: false } : {}),
+          }),
+        );
+      },
+    };
+  }
+  const { publicKey, secretKey } = falcon512padded.keygen(seed);
   const key = formatKey(alg, publicKey);
   return {
     key,
     id: keyDigest(key),
     sign(digest, context) {
-      const sig = scheme.sign(digestBytes(digest), secretKey, {
-        context: utf8(context),
-        ...(opts.deterministic ? { extraEntropy: false } : {}),
-      });
-      return b64u.encode(sig);
+      const msg = falconMessage(digest, context);
+      if (!opts.deterministic) return b64u.encode(falcon512padded.sign(msg, secretKey));
+      let counter = 0;
+      const random = (n = 0) => {
+        const out: Uint8Array[] = [];
+        for (let have = 0; have < n; have += 32) out.push(H(concat(msg, secretKey, utf8(String(counter++)))));
+        return concat(...out).slice(0, n);
+      };
+      // noble's Falcon takes a `random` hook for reproducing vectors; its exported type doesn't list it.
+      const withRandom = { random } as unknown as Parameters<typeof falcon512padded.sign>[2];
+      return b64u.encode(falcon512padded.sign(msg, secretKey, withRandom));
     },
   };
 }

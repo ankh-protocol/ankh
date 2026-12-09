@@ -1,28 +1,15 @@
-// 04 Events: the format, building events and rotations, addresses, and checkpoint blobs.
+// 04 Events: the format, building events and key events, and addresses.
 
-import { CONTEXT, parseKey, type Signer } from './algs.ts';
-import {
-  byteLength,
-  concat,
-  digestBytes,
-  digestOf,
-  expectInt,
-  expectMembers,
-  fail,
-  H,
-  hex,
-  isDigest,
-  isObject,
-} from './codec.ts';
+import { CONTEXT, keyDigest, parseKey, type RootSigner, type Signer } from './algs.ts';
+import { byteLength, digestOf, expectInt, expectMembers, fail, isDigest, isObject } from './codec.ts';
 
 export const MAX_EVENT_BYTES = 131_072;
 
 export interface Event {
   id: string;
   author: string;
-  key: string;
-  next?: string;
-  rotation?: string;
+  /** The key digest of the signing key; absent on key events, which the root signs. */
+  key?: string;
   created_at: number;
   kind: string;
   slot: string;
@@ -33,13 +20,19 @@ export interface Event {
   sig: string;
 }
 
-const REQUIRED = ['id', 'author', 'key', 'created_at', 'kind', 'slot', 'tags', 'content', 'sig'];
-const OPTIONAL = ['next', 'rotation', 'prev', 'expires'];
+const REQUIRED = ['id', 'author', 'created_at', 'kind', 'slot', 'tags', 'content', 'sig'];
+const OPTIONAL = ['key', 'prev', 'expires'];
 
 const CORE_KIND = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const EXTENSION_KIND = /^[a-z0-9-]+(\.[a-z0-9-]+)+\/[a-z0-9]+(-[a-z0-9]+)*$/;
 export const MAX_KIND_LENGTH = 128;
 export const MAX_SLOT_LENGTH = 256;
+
+/** 03 §1: the kind of a key event. */
+export const KEY_KIND = 'key';
+export type Revocation = 'retired' | 'compromised';
+const REVOCATIONS: readonly string[] = ['retired', 'compromised'];
+const MS = /^(0|[1-9][0-9]{0,15})$/;
 
 /** 04 §5: `note`, `encryption-key`, `ditto.pub/zap-split`. */
 export function isKind(x: unknown): x is string {
@@ -72,47 +65,52 @@ function checkDeletion(x: Event): void {
     if (t.length !== 4) fail('invalid', 'a deletion\'s a tags have exactly author, kind and slot');
     if (t[1] !== x.author) fail('invalid', 'a deletion can only delete its author\'s events');
     if (!isKind(t[2])) fail('invalid', 'a deletion names an invalid kind');
-    if (t[2] === 'deletion' || t[2] === 'rotation') fail('invalid', `${t[2]}s cannot be deleted`);
+    if (t[2] === 'deletion' || t[2] === KEY_KIND) fail('invalid', `${t[2]} events cannot be deleted`);
   }
 }
 
-/** 03 §1: what makes a rotation event well formed. */
-function checkRotation(x: Event): void {
-  if (x.slot !== '') fail('invalid', 'a rotation\'s slot is ""');
-  if (x.next === undefined) fail('invalid', 'a rotation commits to the next rotation key');
-  if (x.rotation !== undefined) fail('invalid', 'a rotation has no rotation member');
-  if (x.expires !== undefined) fail('invalid', 'a rotation cannot expire');
-  const signing = tagValues(x, 'signing');
-  if (signing.length !== 1 || signing[0]!.length !== 2) fail('invalid', 'a rotation has exactly one signing tag');
-  parseKey(signing[0]![1], 'signing');
-  const from = tagValues(x, 'from');
-  if (x.prev === undefined) {
-    if (from.length !== 1 || from[0]!.length !== 2 || !isDigest(from[0]![1])) {
-      fail('invalid', 'a first rotation has exactly one from tag with a digest');
-    }
-  } else if (from.length !== 0) {
-    fail('invalid', 'only a first rotation has a from tag');
+/** The signing key a key event issues. Assumes the event passed checkEvent. */
+export function issuedKey(e: Pick<Event, 'tags'>): string {
+  return tagValues(e, 'key')[0]![1]!;
+}
+
+/** A key event's revocation, if it has one. Assumes the event passed checkEvent. */
+export function revocationOf(e: Pick<Event, 'tags'>): Revocation | undefined {
+  return tagValues(e, 'revoked')[0]?.[1] as Revocation | undefined;
+}
+
+/** A key event's `until`, if it has one. Assumes the event passed checkEvent. */
+export function untilOf(e: Pick<Event, 'tags'>): number | undefined {
+  const t = tagValues(e, 'until')[0];
+  return t ? Number(t[1]) : undefined;
+}
+
+/** 03 §1: what makes a key event well formed. */
+function checkKeyEvent(x: Event): void {
+  if (x.key !== undefined) fail('invalid', 'a key event is signed by the root and has no key member');
+  if (x.expires !== undefined) fail('invalid', 'a key event cannot expire; use an until tag');
+  const keys = tagValues(x, 'key');
+  if (keys.length !== 1 || keys[0]!.length !== 2) fail('invalid', 'a key event has exactly one key tag');
+  parseKey(keys[0]![1], 'signing');
+  if (x.slot !== keyDigest(keys[0]![1]!)) fail('invalid', 'a key event\'s slot is the key digest of its key');
+  const revoked = tagValues(x, 'revoked');
+  if (revoked.length > 1 || revoked.some((t) => t.length !== 2 || !REVOCATIONS.includes(t[1]!))) {
+    fail('invalid', 'at most one revoked tag, ["revoked", "retired" or "compromised"]');
   }
-  const compromised = tagValues(x, 'compromised');
-  if (compromised.length > 1 || compromised.some((t) => t.length !== 1)) fail('invalid', 'at most one compromised tag');
-  for (const t of tagValues(x, 'checkpoint')) {
-    if (t.length !== 3 || !isDigest(t[1]) || !/^[1-9][0-9]*$/.test(t[2]!)) {
-      fail('invalid', 'a checkpoint tag is ["checkpoint", <digest>, <count>]');
-    }
+  const until = tagValues(x, 'until');
+  if (until.length > 1 || until.some((t) => t.length !== 2 || !MS.test(t[1]!) || !Number.isSafeInteger(Number(t[1])))) {
+    fail('invalid', 'at most one until tag, ["until", <milliseconds>]');
   }
 }
 
-/** Check an event's structure and id (04 §1, §5; 03 §1; 04 §8). Does not check signatures. */
+/** Check an event's structure and id (04 §1, §5, §8; 03 §1). Does not check signatures. */
 export function checkEvent(x: unknown): Event {
   if (!isObject(x)) fail('invalid', 'event must be an object');
   expectMembers(x, REQUIRED, OPTIONAL, 'event');
-  if (!isDigest(x.author)) fail('invalid', 'author must be a digest');
+  if (!isDigest(x.author)) fail('invalid', 'author must be a digest-length hex identity');
   const createdAt = expectInt(x.created_at, 0, Number.MAX_SAFE_INTEGER, 'created_at');
   if (!isKind(x.kind)) fail('invalid', 'kind must be a core name or domain/name');
-  parseKey(x.key, x.kind === 'rotation' ? 'rotation' : 'signing');
-  if ('next' in x && !isDigest(x.next)) fail('invalid', 'next must be a digest');
-  if ('rotation' in x && !isDigest(x.rotation)) fail('invalid', 'rotation must be a digest');
-  if (x.kind !== 'rotation' && ('next' in x) === ('rotation' in x)) fail('invalid', 'an event has exactly one of next and rotation');
+  if (x.kind !== KEY_KIND && !isDigest(x.key)) fail('invalid', 'key must be the key digest of the signing key');
   if (typeof x.slot !== 'string' || [...x.slot].length > MAX_SLOT_LENGTH) {
     fail('invalid', `slot must be a string of at most ${MAX_SLOT_LENGTH} characters`);
   }
@@ -130,7 +128,7 @@ export function checkEvent(x: unknown): Event {
   if (!isDigest(x.id) || x.id !== digestOf(x, 'id', 'sig')) fail('invalid', 'wrong id');
   const ev = x as unknown as Event;
   if (ev.kind === 'deletion') checkDeletion(ev);
-  if (ev.kind === 'rotation') checkRotation(ev);
+  if (ev.kind === KEY_KIND) checkKeyEvent(ev);
   return ev;
 }
 
@@ -149,16 +147,12 @@ function build(body: Record<string, unknown>, signer: Signer, context: (typeof C
   return { id, ...body, sig: signer.sign(id, context) } as Event;
 }
 
-/** An event signed by a signing key. Pass `next` in generation 0, `rotation` after (02 §3). */
-export function createEvent(
-  o: Common & { signer: Signer; kind: string; next?: string; rotation?: string; expires?: number },
-): Event {
+/** An event signed by a signing key the author issued (04 §1). */
+export function createEvent(o: Common & { signer: Signer; kind: string; expires?: number }): Event {
   return build(
     {
       author: o.author,
-      key: o.signer.key,
-      next: o.next,
-      rotation: o.rotation,
+      key: o.signer.id,
       created_at: o.createdAt,
       kind: o.kind,
       slot: o.slot,
@@ -172,63 +166,34 @@ export function createEvent(
   );
 }
 
-/** A rotation (03 §1), signed by the rotation key it reveals. */
-export function createRotation(o: {
-  author: string;
-  rotationKey: Signer;
-  signing: string;
-  next: string;
+/** A key event (03 §1), signed by the root. */
+export function createKeyEvent(o: {
+  root: RootSigner;
+  /** The typed signing key it issues. */
+  key: string;
   createdAt: number;
-  /** kd of the first signing key: only on the first rotation. */
-  from?: string;
-  /** The previous rotation's id: on every rotation but the first. */
+  /** The version it replaces, to revoke the key or change its until or name. */
   prev?: string;
-  compromised?: boolean;
-  checkpoints?: Array<{ hash: string; count: number }>;
+  revoked?: Revocation;
+  until?: number;
+  name?: string;
   content?: string;
 }): Event {
-  const tags: string[][] = [['signing', o.signing]];
-  if (o.from !== undefined) tags.push(['from', o.from]);
-  if (o.compromised) tags.push(['compromised']);
-  for (const c of o.checkpoints ?? []) tags.push(['checkpoint', c.hash, String(c.count)]);
+  const tags: string[][] = [['key', o.key]];
+  if (o.name !== undefined) tags.push(['name', o.name]);
+  if (o.until !== undefined) tags.push(['until', String(o.until)]);
+  if (o.revoked !== undefined) tags.push(['revoked', o.revoked]);
   return build(
     {
-      author: o.author,
-      key: o.rotationKey.key,
-      next: o.next,
+      author: o.root.identity,
       created_at: o.createdAt,
-      kind: 'rotation',
-      slot: '',
+      kind: KEY_KIND,
+      slot: keyDigest(o.key),
       prev: o.prev,
       tags,
       content: o.content ?? '',
     },
-    o.rotationKey,
-    CONTEXT.rotation,
+    o.root,
+    CONTEXT.key,
   );
-}
-
-// ---------------------------------------------------------------------------
-// Checkpoint blobs (03 §5)
-
-export function checkpointBlob(ids: string[]): { blob: Uint8Array; hash: string; count: number } {
-  const sorted = [...new Set(ids)].sort();
-  const blob = concat(...sorted.map(digestBytes));
-  return { blob, hash: hex(H(blob)), count: sorted.length };
-}
-
-/** Check a blob against its anchor and look an id up in it. */
-export function checkpointContains(blob: Uint8Array, hash: string, count: number, id: string): boolean {
-  if (blob.length !== count * 32 || hex(H(blob)) !== hash) return false;
-  const want = digestBytes(id);
-  let lo = 0;
-  let hi = count - 1;
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1;
-    const c = Buffer.compare(blob.subarray(mid * 32, mid * 32 + 32), want);
-    if (c === 0) return true;
-    if (c < 0) lo = mid + 1;
-    else hi = mid - 1;
-  }
-  return false;
 }

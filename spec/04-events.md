@@ -3,9 +3,10 @@
 Events are what users publish: posts, profiles, reactions, follows and
 everything else. They look like Nostr's, with these differences:
 
-- the author is an identity, a hash ([02](02-identity.md)), and the event
-  carries the key that signed it, so it can be checked on its own;
-- signatures are SLH-DSA, which rests on nothing but SHA-256;
+- the author is an identity, an SLH-DSA root key ([02](02-identity.md)), and
+  the event names the key that signed it, which the root issued in a key
+  event ([03](03-keys.md));
+- signatures are Falcon-512, 666 bytes, except on key events;
 - kinds are names, not numbers;
 - **every event is addressable.** Its address is (author, kind, slot), and a
   new version at the same address replaces it, so anything can be edited.
@@ -16,10 +17,8 @@ everything else. They look like Nostr's, with these differences:
 | Member | Type | Required | Description |
 | --- | --- | --- | --- |
 | `id` | digest | yes | `D(event; id, sig)`. |
-| `author` | digest | yes | The author's identity. |
-| `key` | typed key | yes | The signing key (`slh128s` or `slh128f`) that made `sig`. In a `rotation` event, the rotation key ([03 §1](03-rotation.md#1-the-rotation-event)). |
-| `next` | digest | one of `next` and `rotation` | The identity's commitment, when `key` is its first signing key ([02 §3](02-identity.md#3-how-an-event-proves-its-author)). |
-| `rotation` | digest | one of `next` and `rotation` | The id of the rotation that installed `key`. |
+| `author` | identity | yes | The author's identity: its root key, as 64 hex characters ([02 §1](02-identity.md#1-the-identity)). |
+| `key` | digest | yes, except in key events | The key digest of the signing key that made `sig` ([02 §3](02-identity.md#3-how-an-event-proves-its-author)). Absent in a `key` event, which the root signs ([03 §1](03-keys.md#1-the-key-event)). |
 | `created_at` | integer | yes | Timestamp, in milliseconds ([01 §7](01-encoding.md#7-timestamps)). |
 | `kind` | string | yes | What the event is (§5). |
 | `slot` | string | yes | Which instance of the kind (§6). At most 256 characters; may be empty. |
@@ -27,26 +26,23 @@ everything else. They look like Nostr's, with these differences:
 | `expires` | integer | no | When the event stops being valid, in milliseconds (§7). MUST be greater than `created_at`. |
 | `tags` | array of arrays of strings | yes | Each tag has at least one element. Tag names may be any length. |
 | `content` | string | yes | |
-| `sig` | base64url | yes | The signature over `id` by `key`, context `ankh/v1/event` (`ankh/v1/rotation` for rotations). |
+| `sig` | base64url | yes | The signature over `id` by the signing key `key` names, in context `ankh/v1/event`; in a key event, by the root, in context `ankh/v1/key` ([01 §6](01-encoding.md#6-signatures)). |
 
-An event has exactly one of `next` and `rotation`, except a `rotation` event,
-which has `next` and never `rotation`. An event MUST NOT contain any other
-member. Everything except `id` and `sig` is covered by the id and the
-signature.
+An event MUST NOT contain any other member. Everything except `id` and `sig`
+is covered by the id and the signature.
 
 ```json
 {
   "id": "bbb2…e1",
   "author": "75b1…c5e1",
-  "key": "slh128s:Wp37unAk…",
-  "next": "1c3e…5071",
+  "key": "704f…c72a",
   "created_at": 1765070000123,
   "kind": "note",
   "slot": "01kbx4m2qzc2v8d0h7w3n5r9tf",
   "prev": "aaa1…07",
   "tags": [["t", "ankh"]],
   "content": "Hello, quantum world.",
-  "sig": "…7,856 bytes…"
+  "sig": "…666 bytes…"
 }
 ```
 
@@ -56,40 +52,35 @@ An event is **valid** when:
 
 1. It is well formed ([01](01-encoding.md), §1 and §5), within the size limit,
    and `id` is correct.
-2. For kind `rotation`, it follows [03 §3](03-rotation.md#3-checking-a-chain).
-   Otherwise its key belongs to its author:
-   - **with `next`:** `H("ankh/v1/identity" ‖ kd(key) ‖ next) == author`
-     ([02 §2](02-identity.md#2-the-identity));
-   - **with `rotation`:** the author's rotations include a valid rotation with
-     that id whose `signing` tag is `key`, and the identity isn't disputed at or
-     before that rotation ([03 §4](03-rotation.md#4-forks)).
-3. `sig` verifies with `key`.
-4. If a later rotation replaced `key` as compromised, the event is in a
-   checkpoint ([03 §5](03-rotation.md#5-replaced-and-compromised-keys)).
-5. For kind `deletion`, it follows §8.
+2. For kind `key`, it is a valid key event
+   ([03 §2](03-keys.md#2-checking-a-key-event)). Otherwise:
+   - the verifier has a valid key event by `author` whose slot is `key`; and
+   - `sig` verifies with the key that key event issues.
+3. For kind `deletion`, it follows §8.
 
-If the event names a `rotation` the verifier doesn't have, the event is
-**unresolved**: neither valid nor invalid until the rotation turns up. Relays
-and clients SHOULD fetch it ([05 §3](05-relays.md#3-rotations)).
+If the verifier has no key event for `key`, the event is **unresolved**:
+neither valid nor invalid until the key event turns up. Relays and clients
+SHOULD fetch it ([05 §3](05-relays.md#3-keys)).
 
-Validity is a property of the event and its author's rotations. Whether a
-version may replace another (§6) and whether an event has expired (§7) or been
-deleted (§8) are decided by whoever stores it, against what they have.
+Validity is a property of the event and its author's key events. An event
+signed with a key that was later revoked is still valid; [03 §5](03-keys.md#5-what-relays-and-clients-do)
+says how relays and clients treat it. Whether a version may replace another
+(§6) and whether an event has expired (§7) or been deleted (§8) are decided by
+whoever stores it, against what they have.
 
 ## 3. Identity, not keys
 
 `author` never changes, whatever happens to the keys. Everything that points
-at a user uses it: `p` tags, filters, follows, mentions, zaps, names. All of a
-user's devices share the signing key, so a note written on the phone can be
-edited from the laptop, and a deletion from any device applies to everything
-the identity published.
+at a user uses it: `p` tags, filters, follows, mentions, zaps, names. Every
+key an identity issues signs for the whole identity, so a note written on the
+phone can be edited from the laptop, and a deletion from any device applies to
+everything the identity published.
 
-## 4. Keys that were replaced
+## 4. Revoked keys
 
-When the user rotates, events signed with older keys stay valid, unless the
-rotation marked the old key compromised; then only checkpointed events stay
-valid ([03 §5](03-rotation.md#5-replaced-and-compromised-keys)). Clients SHOULD
-sign with the newest key they have.
+When the root revokes a key, events signed with it stay valid. Relays stop
+accepting new ones, and clients warn about all of them if the key was
+compromised ([03 §5](03-keys.md#5-what-relays-and-clients-do)).
 
 ## 5. Kinds
 
@@ -188,6 +179,10 @@ consistent:
 1. A first version is accepted only if the store has no heads at its
    address, and the address isn't deleted for it (§8).
 2. A later version is accepted only if its `prev` is a head the store has.
+   A later version of a key event is accepted only if it keeps the
+   revocation of the version it replaces
+   ([03 §4](03-keys.md#4-changing-and-revoking-keys)); relays refuse one that
+   doesn't with `invalid:`.
 3. Old versions MAY be kept. They are ordinary events and can be fetched like
    any other, which gives edit history. Stores decide for themselves how long
    to keep them, as they do for any event.
@@ -230,9 +225,9 @@ one or more tags naming addresses of the same author to delete:
 - Each `a` tag has exactly four elements: `"a"`, the author (which MUST equal
   the deletion's own `author`), a kind and a slot. A deletion removes every
   version at the address, so it doesn't name a version.
-- A deletion MUST NOT have `prev`. Addresses of kind `deletion` and
-  `rotation` can't be deleted: deletions are final, and rotations are what
-  verifiers need to check the identity's events.
+- A deletion MUST NOT have `prev`. Addresses of kind `deletion` and `key`
+  can't be deleted: deletions are final, and key events are what verifiers
+  need to check the identity's events.
 - A store holding a valid deletion removes every version at each named address
   whose `created_at` is not later than the deletion's, keeps the deletion as
   a tombstone, and refuses those versions if they come again.
@@ -280,7 +275,7 @@ these changes:
 
 | Kind | Slot | Defined in |
 | --- | --- | --- |
-| `rotation` | `""` | [03](03-rotation.md) |
+| `key` | the key digest of the key it issues | [03](03-keys.md) |
 | `deletion` | new each time | §8 |
 | `auth` | new each time | [05 §5](05-relays.md#5-authentication) |
 | `encryption-key` | `""` | [06 §2](06-encryption.md#2-encryption-keys) |

@@ -4,14 +4,14 @@
 // follows. It stores events that have already been validated (04 §2); use
 // `publish` to validate and store in one step.
 
-import { addressKey, addressOf, checkEvent, deletedAddresses, type Event } from './event.ts';
-import { resolveRotations, type Rotations } from './identity.ts';
+import { addressKey, addressOf, checkEvent, deletedAddresses, KEY_KIND, type Event } from './event.ts';
+import { acceptsNewEvents, canReplaceKeyEvent, resolveKey, type KeyState } from './keys.ts';
 import { validateEvent } from './validate.ts';
 
 export type PutResult =
   | { ok: true; duplicate?: boolean }
   | { ok: false; code: 'conflict'; heads: string[]; message: string }
-  | { ok: false; code: 'deleted' | 'expired' | 'invalid' | 'rotation-missing' | 'disputed' | 'key-revoked'; message: string };
+  | { ok: false; code: 'deleted' | 'expired' | 'invalid' | 'key-missing' | 'key-revoked' | 'key-expired'; message: string };
 
 export interface Filter {
   ids?: string[];
@@ -66,21 +66,35 @@ export class Store {
     return e.expires !== undefined && e.expires <= this.now();
   }
 
-  /** The author's rotations as this store knows them, plus any extra rotation events (03 §3). */
-  rotations(author: string, extra: Event[] = []): Rotations {
-    return resolveRotations(author, [...this.versions(addressKey(author, 'rotation', '')), ...extra]);
+  /** What the key events held here say about one of an author's signing keys (03 §3). */
+  keyState(author: string, id: string): KeyState | undefined {
+    return resolveKey(author, id, this.versions(addressKey(author, KEY_KIND, id)));
   }
 
-  /** Validate an event against its author's rotations held here (05 §2.1, §3), then store it. */
-  publish(input: unknown, blob?: (hash: string) => Uint8Array | undefined): PutResult {
+  /**
+   * Validate an event against the author's key events held here (05 §2.1, §3),
+   * check that its key still accepts new events (03 §5), then store it.
+   */
+  publish(input: unknown): PutResult {
     let e: Event;
     try {
       e = checkEvent(input);
     } catch (err) {
       return { ok: false, code: 'invalid', message: (err as Error).message };
     }
-    const v = validateEvent(e, this.rotations(e.author, e.kind === 'rotation' ? [e] : []), blob);
+    if (this.events.has(e.id)) return { ok: true, duplicate: true };
+    const keyEvents = e.kind === KEY_KIND ? [] : this.versions(addressKey(e.author, KEY_KIND, e.key!));
+    const v = validateEvent(e, keyEvents);
     if (!v.valid) return { ok: false, code: v.code as 'invalid', message: v.reason };
+    if (e.kind === KEY_KIND) {
+      const replaced = e.prev === undefined ? undefined : this.events.get(e.prev);
+      if (replaced && !canReplaceKeyEvent(e, replaced)) {
+        return { ok: false, code: 'invalid', message: 'a revoked key stays revoked, and compromised stays compromised' };
+      }
+    } else {
+      const accepts = acceptsNewEvents(this.keyState(e.author, e.key!)!, this.now());
+      if (!accepts.ok) return { ok: false, code: accepts.code, message: accepts.reason };
+    }
     return this.put(e);
   }
 

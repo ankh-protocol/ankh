@@ -1,7 +1,6 @@
-import { kemKeyPair, SEED_LENGTH, signer, type SigAlg, type Signer } from '../src/algs.ts';
+import { kemKeyPair, SEED_LENGTH, signer, type RootSigner, type Signer } from '../src/algs.ts';
 import { concat, H, utf8 } from '../src/codec.ts';
-import { createEvent, type Event } from '../src/event.ts';
-import { identityOf } from '../src/identity.ts';
+import { createEvent, createKeyEvent, type Event, type Revocation } from '../src/event.ts';
 
 /** Deterministic bytes from a label. */
 export function seed(label: string, length: number): Uint8Array {
@@ -10,13 +9,21 @@ export function seed(label: string, length: number): Uint8Array {
   return concat(...parts).slice(0, length);
 }
 
-const cache = new Map<string, Signer>();
+const roots = new Map<string, RootSigner>();
+const keys = new Map<string, Signer>();
 
-/** A deterministic signer, cached because SLH-DSA key generation is slow. */
-export function key(alg: SigAlg, label: string): Signer {
-  const k = `${alg}/${label}`;
-  if (!cache.has(k)) cache.set(k, signer(alg, seed(k, SEED_LENGTH[alg]), { deterministic: true }));
-  return cache.get(k)!;
+/** A deterministic root key, cached. */
+export function root(label: string): RootSigner {
+  const k = `slh128s/${label}`;
+  if (!roots.has(k)) roots.set(k, signer('slh128s', seed(k, SEED_LENGTH.slh128s), { deterministic: true }));
+  return roots.get(k)!;
+}
+
+/** A deterministic falcon512 signing key, cached because Falcon key generation is slow. */
+export function key(label: string): Signer {
+  const k = `falcon512/${label}`;
+  if (!keys.has(k)) keys.set(k, signer('falcon512', seed(k, SEED_LENGTH.falcon512), { deterministic: true }));
+  return keys.get(k)!;
 }
 
 export function kem(label: string) {
@@ -25,29 +32,47 @@ export function kem(label: string) {
 
 export const T0 = 1_765_065_600_000; // 2025-12-07T00:00:00Z, in milliseconds
 
+const keyEvents = new Map<string, Event>();
+
 /**
- * A test identity whose keys come from labels: signing key n and rotation key n
- * (02 §5). Tests use `slh128f` for speed; vectors use `slh128s`.
+ * A test identity: a root with label `<name>/root` and signing keys with labels
+ * `<name>/key/<n>` (02 §5). Key events are cached, because SLH-DSA signing is slow.
  */
-export function makeIdentity(name: string, alg: 'slh128s' | 'slh128f' = 'slh128f') {
-  const signing = (n: number) => key(alg, `${name}/signing/${n}`);
-  const rotationKey = (n: number) => key('slh256s', `${name}/rotation/${n}`);
-  const identity = identityOf(signing(0).id, rotationKey(1).id);
-  return { name, identity, signing, rotationKey, next: rotationKey(1).id };
+export function makeIdentity(name: string) {
+  const r = root(`${name}/root`);
+  const signing = (n: number) => key(`${name}/key/${n}`);
+  /** The key event issuing signing key n, or a later version of it. */
+  const issue = (n: number, o: { at?: number; prev?: Event; revoked?: Revocation; until?: number; name?: string } = {}) => {
+    const cacheKey = JSON.stringify([name, n, o.at, o.prev?.id, o.revoked, o.until, o.name]);
+    if (!keyEvents.has(cacheKey)) {
+      keyEvents.set(
+        cacheKey,
+        createKeyEvent({
+          root: r,
+          key: signing(n).key,
+          createdAt: T0 + (o.at ?? 0),
+          prev: o.prev?.id,
+          revoked: o.revoked,
+          until: o.until,
+          name: o.name,
+        }),
+      );
+    }
+    return keyEvents.get(cacheKey)!;
+  };
+  return { name, identity: r.identity, root: r, signing, issue };
 }
 
 export type TestIdentity = ReturnType<typeof makeIdentity>;
 
-/** An event in generation 0 (with `next`), or in a later one (with `rotation`). */
+/** An event signed with signing key `n` (default 0). */
 export function event(
   who: TestIdentity,
-  o: { kind?: string; slot: string; at?: number; prev?: string; tags?: string[][]; content?: string; expires?: number; generation?: number; rotation?: string },
+  o: { kind?: string; slot: string; at?: number; prev?: string; tags?: string[][]; content?: string; expires?: number; n?: number },
 ): Event {
-  const generation = o.generation ?? 0;
   return createEvent({
     author: who.identity,
-    signer: who.signing(generation),
-    ...(generation === 0 ? { next: who.next } : { rotation: o.rotation }),
+    signer: who.signing(o.n ?? 0),
     createdAt: T0 + (o.at ?? 0),
     kind: o.kind ?? 'note',
     slot: o.slot,

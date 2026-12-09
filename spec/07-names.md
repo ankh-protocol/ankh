@@ -1,9 +1,9 @@
 # 07 Names
 
-Identities are 32-byte digests, which people can't remember. A **name**
+Identities are 32-byte keys, which people can't remember. A **name**
 binds an address like `alice@example.com` to an identity, the way NIP-05 does
-on Nostr. Ankh identities never change when their keys rotate, so a name has
-to be set up only once.
+on Nostr. Ankh identities never change when they issue or revoke keys, so a
+name has to be set up only once.
 
 ## 1. Lookup
 
@@ -31,7 +31,7 @@ The server answers with:
 
 - `names` maps local parts to identities in hex. It MAY include other names.
 - `relays` is optional. It maps identities to relays where their events and
-  rotations can be found.
+  key events can be found.
 - The server MUST NOT redirect. Clients MUST ignore redirects.
 - The server SHOULD send `Access-Control-Allow-Origin: *` so web clients can
   read it.
@@ -59,5 +59,5 @@ profile claims the name, and the domain maps the name to the identity.
 ## 3. Using names to find identities
 
 A name is also an easy way to find where someone publishes: the `relays`
-member gives places to ask for their events and rotations
-([05 §3](05-relays.md#3-rotations)).
+member gives places to ask for their events and key events
+([05 §3](05-relays.md#3-keys)).

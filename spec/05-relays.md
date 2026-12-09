@@ -35,9 +35,9 @@ plus:
 
 | Prefix | Meaning |
 | --- | --- |
-| `rotation-missing:` | The relay doesn't have the rotation the event names (§3). |
-| `disputed:` | The identity is disputed at or before the event's key ([03 §4](03-rotation.md#4-forks)). |
-| `key-revoked:` | The event's key was replaced as compromised and the event isn't in a checkpoint. |
+| `key-missing:` | The relay doesn't have the key event for the event's key (§3). |
+| `key-revoked:` | The event's key has been revoked ([03 §5](03-keys.md#5-what-relays-and-clients-do)). |
+| `key-expired:` | The event's key is past its `until` time, by the relay's clock ([03 §5](03-keys.md#5-what-relays-and-clients-do)). |
 | `conflict:` | The event can't replace what the relay has at its address (§2.1). |
 | `deleted:` | The event's address was deleted after it was made ([04 §8](04-events.md#8-deletion)). |
 | `expired:` | The event has expired ([04 §7](04-events.md#7-expiration)). |
@@ -48,8 +48,10 @@ plus:
 
 `["EVENT", <event>]` publishes an event. A relay MUST validate it
 ([04 §2](04-events.md#2-validation)) before storing or relaying it. If the
-event is unresolved because the relay lacks a rotation, it answers with
-`rotation-missing:` (§3).
+event is unresolved because the relay lacks its key event, it answers with
+`key-missing:` (§3). If the event's key is revoked or past its `until`, it
+answers with `key-revoked:` or `key-expired:`
+([03 §5](03-keys.md#5-what-relays-and-clients-do)).
 
 A relay then applies the rules for storing versions
 ([04 §6.4](04-events.md#64-rules-for-storing-versions)). When the event can't
@@ -102,25 +104,33 @@ history:
 
 Relays MUST NOT return deleted or expired events.
 
-## 3. Rotations
+## 3. Keys
 
-An identity's rotations ([03](03-rotation.md)) are events like any other, all
-versions of the address (author, `rotation`, `""`). Clients fetch them with:
+Key events ([03](03-keys.md)) are events like any other: each key's versions
+are at the address (author, `key`, the key's digest). To check an event, a
+client fetches the key event its `key` names:
 
 ```json
-["REQ", "r1", { "authors": ["75b1…c5e1"], "kinds": ["rotation"], "versions": "all" }]
+["REQ", "k1", { "authors": ["75b1…c5e1"], "kinds": ["key"], "slots": ["704f…c72a"] }]
 ```
 
-Rotations are what make an identity's later events checkable, so relays treat
-them specially:
+or every key event of an identity, with `"kinds": ["key"]` alone.
 
-- Relays MUST keep every version of a rotation address, not only the head,
-  and MUST refuse deletions of one ([04 §8](04-events.md#8-deletion)).
-- Relays SHOULD store the rotations of every identity whose events they keep.
-- When an event names a `rotation` the relay doesn't have, the relay answers
-  `["OK", <id>, false, "rotation-missing: <rotation id>"]`. The client
-  publishes the identity's rotations, oldest first, and tries again. A relay
-  MAY fetch them itself from other relays instead.
+A relay sends only what a filter asks for. It doesn't add key events to an
+answer on its own, so a client that lacks the key events for the events it
+received asks for them in a second request.
+
+Key events are what make an identity's events checkable, so relays treat them
+specially:
+
+- Relays MUST refuse deletions of key events ([04 §8](04-events.md#8-deletion)),
+  and versions that drop or soften a revocation
+  ([04 §6.4](04-events.md#64-rules-for-storing-versions)).
+- Relays SHOULD store the key events of every identity whose events they keep.
+- When an event names a key the relay has no key event for, the relay answers
+  `["OK", <id>, false, "key-missing: <key digest>"]`. The client publishes the
+  key event and tries again. A relay MAY fetch it itself from other relays
+  instead.
 
 ## 4. Envelopes
 
@@ -169,5 +179,4 @@ A relay serves an information document at its URL over HTTPS when asked with
 ```
 
 `indexed_tags` lists the tag names the relay can filter on. `keeps_versions`
-says whether the relay keeps replaced versions (edit history) or only heads;
-it keeps every rotation either way.
+says whether the relay keeps replaced versions (edit history) or only heads.
