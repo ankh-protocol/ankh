@@ -175,25 +175,22 @@ the signature.
 
 ## Open questions
 
-1. **The cutoff height** for Nostr migration ([08 §5](../spec/08-nostr-migration.md#5-the-cutoff)).
-   The most urgent decision in this document.
-2. **Encryption.** ML-KEM is a lattice scheme, like Falcon.
+1. **Encryption.** ML-KEM is a lattice scheme, like Falcon.
    Alternatives include a hybrid with HQC, or HQC alone, once standardized.
-3. **Moving between Ankh identities**, for owners who lost their root key or
+2. **Moving between Ankh identities**, for owners who lost their root key or
    abandoned an identity.
-4. **Deniable direct messages.** Letters are signed, so recipients can prove
+3. **Deniable direct messages.** Letters are signed, so recipients can prove
    who wrote them. A deniable design might sign letters with a key shared
    only within the conversation.
-5. **MLS for groups:** the cipher suite and event kinds.
-6. **Signing for apps** that shouldn't hold the user's key, like NIP-46 does
+4. **MLS for groups:** the cipher suite and event kinds.
+5. **Signing for apps** that shouldn't hold the user's key, like NIP-46 does
    for Nostr: remote signers, or short-lived session keys.
-7. **Blossom authorization** uses Nostr-signed events and needs an Ankh
+6. **Blossom authorization** uses Nostr-signed events and needs an Ankh
    equivalent.
-8. **Kind names.** Who maintains the list of core names, and registering the
-   Nostr migration claim's kind `1776` on Nostr.
-9. **Structured references.** References are positional tags for now
+7. **Kind names.** Who maintains the list of core names.
+8. **Structured references.** References are positional tags for now
    (`["a", author, kind, slot, version]`); a typed form may replace them along
    with the rest of the tag format.
-10. **How ids are made.** Ids hash RFC 8785 canonical JSON. A Nostr-style array
-    or a length-prefixed binary layout would leave fewer edge cases between
-    languages; to be decided with the wire format.
+9. **How ids are made.** Ids hash RFC 8785 canonical JSON. A Nostr-style array
+   or a length-prefixed binary layout would leave fewer edge cases between
+   languages; to be decided with the wire format.

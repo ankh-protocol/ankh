@@ -37,8 +37,6 @@ fall, SHA-256:
   filters and WebSocket messages, but kinds are names, timestamps are in
   milliseconds, and every event is addressable, so anything can be edited and
   updates can't overwrite each other by accident.
-- **A way out of Nostr.** A Nostr key can claim an Ankh identity, and an
-  OpenTimestamps proof dates the claim before ECC fell.
 
 ## The specification
 
@@ -51,7 +49,6 @@ fall, SHA-256:
 | [05 Relays](spec/05-relays.md) | The WebSocket protocol, conflicts, filters, key events, envelopes, auth, relay info |
 | [06 Encryption](spec/06-encryption.md) | ML-KEM encryption keys, sealing, private envelopes, groups |
 | [07 Names](spec/07-names.md) | Human-readable names over HTTPS |
-| [08 Migrating from Nostr](spec/08-nostr-migration.md) | Claims, timestamps, the cutoff, carrying over follows and history |
 
 [Rationale](docs/rationale.md) explains the choices, compares Ankh with prior
 work and lists the open questions.

@@ -281,10 +281,6 @@ these changes:
 | `encryption-key` | `""` | [06 §2](06-encryption.md#2-encryption-keys) |
 | `chat` | new each time | [06 §4](06-encryption.md#4-private-envelopes) |
 | `profile` | `""` | §10.1 |
-| `nostr-link` | the Nostr public key | [08 §3](08-nostr-migration.md#3-the-link) |
-
-The Nostr migration claim is a Nostr event, so it keeps a Nostr kind number,
-`1776` ([08 §2](08-nostr-migration.md#2-the-claim)).
 
 ### 10.1 Profiles
 

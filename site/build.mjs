@@ -25,7 +25,6 @@ const PAGES = [
   { src: 'spec/05-relays.md', out: '05-relays.html' },
   { src: 'spec/06-encryption.md', out: '06-encryption.html' },
   { src: 'spec/07-names.md', out: '07-names.html' },
-  { src: 'spec/08-nostr-migration.md', out: '08-nostr-migration.html' },
   { group: 'Background' },
   { src: 'docs/rationale.md', out: 'rationale.html' },
   { src: 'ref/vectors/README.md', out: 'vectors.html', nav: 'Test vectors' },
