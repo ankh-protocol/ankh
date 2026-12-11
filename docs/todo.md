@@ -49,6 +49,12 @@ can't wait. This may need to split into several documents:
   identity" without the client sending its whole follow list.
 - [ ] A subscription has exactly one filter.
 - [ ] Relays may limit queries by complexity, or by bandwidth over time.
+- [ ] Filtering by signature algorithm. Identities may sign with algorithms
+  that some clients can't verify, and those clients should be able to ask for
+  only the events they can. An event names its key only by digest
+  ([01 §5](../spec/01-encoding.md#5-typed-keys-and-key-digests)), so either the
+  relay answers from the key events it already holds to verify signatures, or
+  events carry their algorithm where it can be seen.
 
 ### Edit history and deletions
 
