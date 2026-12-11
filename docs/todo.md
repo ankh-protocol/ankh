@@ -123,6 +123,46 @@ Ankh already makes a follow one event per followed identity
 
 ## Keys, signers and encryption
 
+### Root key parameters
+
+The root is SLH-DSA-SHA2-128s ([01 §4](../spec/01-encoding.md#4-algorithms)):
+7,856-byte signatures, which make key events about 12 KB. It allows 2^64
+signatures per key, though a root signs only key events, a few dozen in its
+life.
+
+- [ ] Before launch, consider switching the root to SLH-DSA with a smaller
+  signature budget, which roughly halves the signature. The candidate is
+  SHA-256 with n=16, h=24, d=2, h′=12, a=16, k=9, lg_w=4, m=22:
+
+  | | `slh128s` today | Candidate |
+  | --- | --- | --- |
+  | Signature | 7,856 B | 3,968 B |
+  | Key event | about 12 KB | about 6.9 KB |
+  | Signatures at 128-bit security | 2^64 | 2^24 (about 16 million) |
+  | Signatures at 112-bit security | | about 2^27 (about 140 million) |
+  | Create a root, JS on a laptop | 0.19 s | 1.4 s |
+  | Sign a key event, JS on a laptop | 1.4 s | 4.2 s |
+  | Verify a key event, JS on a laptop | 1.6 ms | 0.5 ms |
+
+  2^24 is the limit NIST chose for its limited-signature SLH-DSA sets
+  ([SP 800-230](https://csrc.nist.gov/pubs/sp/800/230/ipd), draft), but those
+  use a single tree and take minutes to sign. This one has two layers, so it
+  signs in seconds. It isn't a standardized parameter set: the analysis comes
+  from [Fluhrer and Dang](https://eprint.iacr.org/2024/018) (their C-9 is the
+  same shape with k=8 and a 2^20 budget) and
+  [Kölbl and Philipoom](https://eprint.iacr.org/2022/1725). To weigh:
+  - Signing is slow on weak phones: an estimated one to two minutes to create
+    a root and sign its first key event in single-threaded JS on a very cheap
+    Android phone. Web Workers, WASM and generating the root in the
+    background bring that down.
+  - `@noble/post-quantum` supports custom parameters internally but doesn't
+    export them.
+  - The budget holds only while roots sign key events with the user's
+    approval, never automatically.
+- [ ] There is one type of root key, and it stays that way: choose one
+  parameter set before launch and keep it. No support for several, so
+  identities stay bare 32-byte keys with no type to signal.
+
 ### Encryption keys
 
 There is an `encryption-key` kind with one ML-KEM key shared by all of an
