@@ -27,6 +27,7 @@ const PAGES = [
   { src: 'spec/07-names.md', out: '07-names.html' },
   { group: 'Background' },
   { src: 'docs/rationale.md', out: 'rationale.html' },
+  { src: 'docs/todo.md', out: 'todo.html' },
   { src: 'ref/vectors/README.md', out: 'vectors.html', nav: 'Test vectors' },
 ];
 

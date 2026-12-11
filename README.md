@@ -51,7 +51,8 @@ fall, SHA-256:
 | [07 Names](spec/07-names.md) | Human-readable names over HTTPS |
 
 [Rationale](docs/rationale.md) explains the choices, compares Ankh with prior
-work and lists the open questions.
+work and lists the open questions. [To do](docs/todo.md) lists the work the
+draft still needs.
 
 ## At a glance
 
