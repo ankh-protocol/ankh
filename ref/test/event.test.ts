@@ -40,12 +40,24 @@ test('timestamps have one form: UTC, milliseconds, four-digit years', () => {
   assert.ok(timestamp(999) < timestamp(1_000) && timestamp(9_999_999_999) < timestamp(10_000_000_000));
 });
 
-test('kinds are core names or domain/name', () => {
+test('kinds are core names or a reversed domain and a name', () => {
   const make = (kind: string) => event(dave, { kind, slot: '' });
-  for (const kind of ['note', 'encryption-key', 'ditto.pub/zap-split', 'a.b-c.example/x1']) {
+  for (const kind of ['note', 'encryption-key', 'pub.ditto.zap-split', 'example.b-c.a.x1']) {
     assert.equal(check(make(kind)).valid, true, kind);
   }
-  for (const kind of ['', 'Note', 'note-', '-note', 'two--hyphens', 'nodomain/x', 'ditto.pub/', 'ditto.pub/Zap', 'a/b/c', 'x'.repeat(129)]) {
+  for (const kind of [
+    '',
+    'Note',
+    'note-',
+    '-note',
+    'two--hyphens',
+    'pub.x',
+    'pub.ditto.',
+    'pub.ditto.Zap',
+    'pub..ditto.x',
+    'ditto.pub/zap-split',
+    'x'.repeat(129),
+  ]) {
     assert.match(reason(check(make(kind))), /kind/, JSON.stringify(kind));
   }
   assert.match(reason(check({ ...event(dave, { slot: 'x' }), kind: 1 })), /kind/);
@@ -96,13 +108,28 @@ test('the body: an object of named fields, with no null, mixed arrays or deep ne
   assert.match(reason(ok({ d: deep })), /levels of nesting/);
 });
 
-test('addresses are <author>:<kind>:<slot>, and the slot may contain colons', () => {
-  const s = formatAddress(dave.identity, 'ditto.pub/zap-split', 'a:b:c');
-  assert.deepEqual(parseAddress(s), { author: dave.identity, kind: 'ditto.pub/zap-split', slot: 'a:b:c' });
-  assert.deepEqual(parseAddress(`${dave.identity}:profile:`), { author: dave.identity, kind: 'profile', slot: '' });
-  assert.equal(parseAddress(`${dave.identity}:note`), undefined);
-  assert.equal(parseAddress(`DAVE:note:x`), undefined);
-  assert.equal(parseAddress(`${dave.identity}:Note:x`), undefined);
+test('addresses are ankh:// URIs with the slot percent-encoded in one way', () => {
+  const s = formatAddress(dave.identity, 'pub.ditto.zap-split', 'a:b/c d?é');
+  assert.equal(s, `ankh://${dave.identity}/pub.ditto.zap-split/a:b%2Fc%20d%3F%C3%A9`);
+  assert.deepEqual(parseAddress(s), { author: dave.identity, kind: 'pub.ditto.zap-split', slot: 'a:b/c d?é' });
+  assert.deepEqual(parseAddress(`ankh://${dave.identity}/profile/`), { author: dave.identity, kind: 'profile', slot: '' });
+  // An address in a slot, as a reaction to an article has.
+  const article = formatAddress(dave.identity, 'article', 'why-ankh');
+  assert.equal(parseAddress(formatAddress(dave.identity, 'reaction', article))?.slot, article);
+  for (const bad of [
+    `ankh://${dave.identity}/note`,
+    `ankh://${dave.identity}/note/x/y`,
+    `ankh://${dave.identity}/Note/x`,
+    `ankh://DAVE/note/x`,
+    `ankh://${dave.signing(0).key}/note/x`, // a signing key isn't an identity
+    `${dave.identity}:note:x`,
+    `ankh://${dave.identity}/note/a%2fb`, // lowercase hex
+    `ankh://${dave.identity}/note/%61`, // an unreserved character encoded
+    `ankh://${dave.identity}/note/a b`, // not encoded
+    `ankh://${dave.identity}/note/%C3`, // not UTF-8
+  ]) {
+    assert.equal(parseAddress(bad), undefined, bad);
+  }
 });
 
 test('an ordinary event names its signing key by digest', () => {
@@ -131,7 +158,7 @@ test('deletions name their own addresses, and can\'t delete deletions or key eve
   assert.match(reason(check(del({}))), /missing delete/);
   assert.match(reason(check(del({ delete: [addr('note', 'x')], why: 'no' }))), /unknown member why/);
   assert.match(reason(check(del({ delete: [addr('note', 'x'), addr('note', 'x')] }))), /once/);
-  assert.match(reason(check(del({ delete: [addr('note', 'x', 'ff'.repeat(32))] }))), /its author/);
+  assert.match(reason(check(del({ delete: [addr('note', 'x', makeIdentity('dave-impostor').identity)] }))), /its author/);
   assert.match(reason(check(del({ delete: [`${dave.identity}:note`] }))), /names addresses/);
   assert.match(reason(check(del({ delete: [addr('deletion', 'x')] }))), /cannot be deleted/);
   assert.match(reason(check(del({ delete: [addr('key', dave.signing(0).id)] }))), /cannot be deleted/);

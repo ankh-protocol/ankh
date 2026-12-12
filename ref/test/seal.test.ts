@@ -37,12 +37,15 @@ test('padding hides length to a power of two, at least 256 bytes', () => {
 });
 
 test('envelopes carry a signed letter', () => {
-  const letter = event(makeIdentity('frank'), {
+  const frank = makeIdentity('frank');
+  const erin = makeIdentity('erin').identity;
+  const letter = event(frank, {
     kind: 'chat',
     slot: '01kbx4m2qzc2v8d0h7w3n5r9tf',
-    body: { participants: ['ef'.repeat(32)], content: 'hi Erin' },
+    body: { participants: [erin], content: 'hi Erin' },
   });
-  const env = checkEnvelope(createEnvelope('ef'.repeat(32), letter, [phone.key, laptop.key], at(-3_600_000)));
+  const env = checkEnvelope(createEnvelope(erin, letter, [phone.key, laptop.key], at(-3_600_000)));
   assert.deepEqual(openEnvelope(env, laptop), letter);
-  assert.throws(() => checkEnvelope({ ...env, to: 'ab'.repeat(32) }), /wrong id/);
+  assert.throws(() => checkEnvelope({ ...env, to: frank.identity }), /wrong id/);
+  assert.throws(() => checkEnvelope({ ...env, to: 'ef'.repeat(32) }), /bad header/, 'to is an identity');
 });

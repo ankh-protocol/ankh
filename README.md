@@ -26,16 +26,19 @@ Ankh fixes this by putting the identity on the one primitive least likely to
 fall, SHA-256:
 
 - **Identity = an SLH-DSA root key** (FIPS 205), which is built from nothing
-  but hashes. It never changes, whatever happens to the keys it issues.
+  but hashes, written as a `did:key` DID. It never changes, whatever happens
+  to the keys it issues.
 - **Key events.** The root signs only key events, which issue, renew and
   revoke signing keys, one per device if you like. Only they carry the root's
   7.9 KB signature, and a client fetches each one once.
-- **Small everyday signatures.** Events are signed with Falcon-512 and name
-  their key by its digest, so a short note is about 1.2 KB. A new algorithm is
-  a new type of key for the root to issue.
+- **Small everyday signatures.** Events are signed with FN-DSA-512 (Falcon-512
+  until FIPS 206 is published) and name their key by its digest, so a short
+  note is about 1.3 KB. A new algorithm is a new type of key for the root to
+  issue.
 - **Nostr-shaped, with Nostr's annoyances fixed.** Signed JSON events and the
   same WebSocket messages, but kinds are names, every event is addressable, so
-  anything can be edited and updates can't overwrite each other by accident,
+  anything can be edited and updates can't overwrite each other by accident
+  (addresses are `ankh://` URIs, like AT Protocol's `at://`),
   and an event's data is one JSON object that relays query with MongoDB's
   syntax, joins included, so a relay can serve a home feed without the client
   sending its follow list.
@@ -44,7 +47,7 @@ fall, SHA-256:
 
 | Document | Covers |
 | --- | --- |
-| [01 Encoding and cryptography](spec/01-encoding.md) | JSON canonicalization, hashes, algorithms, typed keys, signatures, timestamps, display formats |
+| [01 Encoding and cryptography](spec/01-encoding.md) | JSON canonicalization, hashes, algorithms, keys as `did:key`, signatures, timestamps, `ankh://` URIs |
 | [02 Identities and keys](spec/02-identity.md) | The root key, signing and encryption keys, how events prove their author |
 | [03 Key events](spec/03-keys.md) | Issuing, renewing and revoking signing keys, and what relays and clients do with revoked keys |
 | [04 Events](spec/04-events.md) | The event format and its body, references, kind names, addresses and versions, editing, expiration, deletion, revocation |
@@ -59,16 +62,19 @@ draft still needs.
 ## At a glance
 
 ```
-identity  = an slh128s public key (the root), 32 bytes
+identity  = the root's SLH-DSA-SHA2-128s public key, as a did:key:
+            did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4
 
 key event: {"author": <identity>, "kind": "key", "slot": kd(signing key),
-            "body": {"key": "falcon512:<897 bytes>", "until": ..., "revoked": ...}, ...}
+            "body": {"key": "did:key:z<Falcon/FN-DSA key>", "until": ..., "revoked": ...}, ...}
             signed with SLH-DSA by the root; later versions renew or revoke the key
 
 event:     {"author": <identity>, "key": kd(signing key), "kind": "note", "slot": <ULID>,
             "published": "2026-12-11T21:13:20.123Z", "updated": ..., "prev": <version replaced>,
             "body": {"content": "Hello", "topics": ["ankh"]}, ...}
-            signed with Falcon-512 by the signing key, checked against its key event
+            signed by the signing key, checked against its key event
+
+address:   ankh://<identity>/note/<ULID>
 
 query:     ["REQ", "feed", {"where": {"kind": "note", "author": {"$in":
               {"$from": {"kind": "follow", "author": <me>}, "$select": "slot"}}}}]

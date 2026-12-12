@@ -13,7 +13,7 @@ differences from other events:
 | Member | In a key event |
 | --- | --- |
 | `key` | Not allowed. The root signs key events, and the root is the `author`. |
-| `slot` | The key digest ([01 §5](01-encoding.md#5-typed-keys-and-key-digests)) of the signing key it issues. |
+| `slot` | The key digest ([01 §5](01-encoding.md#5-keys-and-key-digests)) of the signing key it issues. |
 | `expires` | Not allowed: events signed with the key have to stay checkable. A key's lifetime is its `until` field. |
 | `sig` | Made with the root key, in context `ankh/v1/key` ([01 §6](01-encoding.md#6-signatures)). |
 
@@ -21,7 +21,7 @@ Its body:
 
 | Field | Required | Meaning |
 | --- | --- | --- |
-| `key` | yes | The signing key it issues: a `falcon512` typed key. Its key digest MUST equal `slot`. |
+| `key` | yes | The signing key it issues, as a `did:key` ([01 §5](01-encoding.md#5-keys-and-key-digests)) of a signing algorithm ([01 §4](01-encoding.md#4-algorithms)). Its key digest MUST equal `slot`. |
 | `name` | no | A label for people, such as the device the key is on. |
 | `until` | no | A timestamp ([01 §7](01-encoding.md#7-timestamps)). After it, relays stop accepting new events signed with the key (§5). |
 | `revoked` | no | The key is revoked (§4): `retired` or `compromised`. |
@@ -32,13 +32,13 @@ No other fields are allowed. Example:
 ```json
 {
   "id": "5e0d…91b3",
-  "author": "75b1…c5e1",
+  "author": "did:key:z4cyVf6g…tppm",
   "published": "2026-12-07T01:13:20.000Z",
   "updated": "2026-12-07T01:13:20.000Z",
   "kind": "key",
-  "slot": "704f…c72a",
+  "slot": "dbc6…6453",
   "body": {
-    "key": "falcon512:OQXc…",
+    "key": "did:key:zEAB…",
     "name": "Phone",
     "until": "2027-03-07T01:13:20.000Z"
   },
@@ -53,8 +53,8 @@ addresses.
 ## 2. Checking a key event
 
 A key event is **valid** when it is a well-formed event, follows §1, and `sig`
-verifies with the `author` as an `slh128s` public key, in context
-`ankh/v1/key`.
+verifies with the root key the `author` holds
+([02 §1](02-identity.md#1-the-identity)), in context `ankh/v1/key`.
 
 ## 3. A key's state
 

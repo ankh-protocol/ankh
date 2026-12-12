@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { b64u, canonical, decodeIdentity, digestOf, encodeIdentity } from '../src/codec.ts';
-import { keyDigest, parseKey } from '../src/algs.ts';
+import { b58, b64u, canonical, decodeSlot, digestOf, encodeSlot } from '../src/codec.ts';
+import { formatKey, isIdentity, keyDigest, parseKey } from '../src/algs.ts';
 import { key, root } from './helpers.ts';
 
 test('canonical form sorts members and strips whitespace (RFC 8785)', () => {
@@ -28,23 +28,38 @@ test('base64url decoding is strict', () => {
   assert.throws(() => b64u.decode('AA+'), /base64url/);
 });
 
-test('bech32m identities round-trip and reject the wrong prefix', () => {
-  const id = digestOf({ hello: 'world' });
-  const s = encodeIdentity(id);
-  assert.match(s, /^ankh1/);
-  assert.equal(decodeIdentity(s), id);
-  assert.throws(() => decodeIdentity(s.slice(0, -1) + (s.endsWith('q') ? 'p' : 'q')), /bech32m/);
+test('base58btc decoding is strict', () => {
+  assert.deepEqual(b58.decode('5R'), new Uint8Array([1, 0]));
+  assert.throws(() => b58.decode('0OIl'), /base58btc/);
+  assert.throws(() => b58.decode(''), /base58btc/);
 });
 
-test('typed keys are checked for length and role', () => {
+test('slots are percent-encoded in exactly one way', () => {
+  assert.equal(encodeSlot(''), '');
+  assert.equal(encodeSlot('01kbx4m2qzc2v8d0h7w3n5r9tf'), '01kbx4m2qzc2v8d0h7w3n5r9tf');
+  assert.equal(encodeSlot('did:key:z4cy'), 'did:key:z4cy');
+  assert.equal(encodeSlot('a/b c%é🦀'), 'a%2Fb%20c%25%C3%A9%F0%9F%A6%80');
+  for (const s of ['', 'a/b c%é🦀', 'ankh://x/y/z', '~._-:']) assert.equal(decodeSlot(encodeSlot(s)), s);
+  for (const s of ['a%2fb', '%41', 'a b', '%', '%C3', 'é']) assert.equal(decodeSlot(s), undefined, s);
+});
+
+test('keys are did:keys, checked for type, length, role and canonical form', () => {
   const d = key('codec');
+  const r = root('codec');
+  assert.match(r.key, /^did:key:z4cy[1-9A-HJ-NP-Za-km-z]{44}$/, 'slhdsa-sha2-128s-pub, 0x1220');
+  assert.equal(r.identity, r.key);
+  assert.ok(isIdentity(r.identity));
+  assert.equal(isIdentity(d.key), false);
   assert.equal(parseKey(d.key, 'signing').publicKey.length, 897);
   assert.throws(() => parseKey(d.key, 'root'), /not allowed/);
-  assert.equal(parseKey(root('codec').key, 'root').publicKey.length, 32);
-  assert.throws(() => parseKey(root('codec').key, 'signing'), /not allowed/);
-  assert.throws(() => parseKey('slh128s:AAAA'), /32 bytes/);
-  assert.throws(() => parseKey('slh256s:AAAA'), /unknown key type/);
-  assert.throws(() => parseKey('mldsa44:AAAA'), /unknown key type/);
-  assert.throws(() => parseKey('rsa:AAAA'), /unknown key type/);
+  assert.equal(parseKey(r.key, 'root').publicKey.length, 32);
+  assert.throws(() => parseKey(r.key, 'signing'), /not allowed/);
+  assert.throws(() => parseKey(formatKey('slh128s', new Uint8Array(31))), /32 bytes/);
+  const did = (bytes: number[]) => `did:key:z${b58.encode(new Uint8Array(bytes))}`;
+  assert.throws(() => parseKey(did([0xed, 0x01, ...new Array(32).fill(1)])), /unknown key type/, 'Ed25519');
+  assert.throws(() => parseKey(did([0x90, 0x24, ...new Array(1312).fill(1)])), /unknown key type/, 'ML-DSA-44');
+  assert.throws(() => parseKey(r.key.replace('did:key:z', 'did:key:u')), /did:key/);
+  assert.throws(() => parseKey(r.key.replace('did:key:', 'did:web:')), /did:key/);
+  assert.throws(() => parseKey(`slh128s:${b64u.encode(parseKey(r.key).publicKey)}`), /did:key/);
   assert.equal(d.id, keyDigest(d.key));
 });

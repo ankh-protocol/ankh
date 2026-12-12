@@ -1,9 +1,9 @@
-// 01 Encoding: canonical JSON, digests, base64url and bech32m.
+// 01 Encoding: canonical JSON, digests, base64url, base58btc and percent-encoding.
 
 import canonicalize from 'canonicalize';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex, hexToBytes, utf8ToBytes } from '@noble/hashes/utils.js';
-import { base64urlnopad, bech32m } from '@scure/base';
+import { base58, base64urlnopad } from '@scure/base';
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
@@ -96,22 +96,58 @@ export const b64u = {
   },
 };
 
-/** 01 §8: an identity for people, `ankh1…`. */
-export function encodeIdentity(identity: string): string {
-  return bech32m.encode('ankh', bech32m.toWords(digestBytes(identity)));
+export const b58 = {
+  encode(bytes: Uint8Array): string {
+    return base58.encode(bytes);
+  },
+  /** Strict: the Bitcoin alphabet, and the one encoding of the bytes. */
+  decode(s: unknown, what = 'value'): Uint8Array {
+    if (typeof s !== 'string' || s === '' || !/^[1-9A-HJ-NP-Za-km-z]*$/.test(s)) fail('invalid', `${what}: not base58btc`);
+    const bytes = base58.decode(s);
+    if (base58.encode(bytes) !== s) fail('invalid', `${what}: non-canonical base58btc`);
+    return bytes;
+  },
+};
+
+/** 01 §5: an unsigned varint (multiformats unsigned-varint, LEB128). */
+export function varint(n: number): Uint8Array {
+  const out: number[] = [];
+  do {
+    let b = n & 0x7f;
+    n = Math.floor(n / 128);
+    if (n > 0) b |= 0x80;
+    out.push(b);
+  } while (n > 0);
+  return new Uint8Array(out);
 }
 
-export function decodeIdentity(s: string): string {
-  let decoded;
-  try {
-    decoded = bech32m.decode(s as `${string}1${string}`);
-  } catch {
-    fail('invalid', 'bad bech32m');
+const UNRESERVED = /^[A-Za-z0-9._~:-]$/;
+
+/**
+ * 01 §8: percent-encode a slot for an `ankh://` URI. Every UTF-8 byte except
+ * `A–Z a–z 0–9 - . _ ~ :` becomes `%XX` with uppercase hex, so each slot has
+ * exactly one encoding.
+ */
+export function encodeSlot(slot: string): string {
+  let out = '';
+  for (const ch of slot) {
+    if (UNRESERVED.test(ch)) out += ch;
+    else for (const b of utf8(ch)) out += '%' + b.toString(16).toUpperCase().padStart(2, '0');
   }
-  if (decoded.prefix !== 'ankh') fail('invalid', 'wrong human-readable part');
-  const bytes = bech32m.fromWords(decoded.words);
-  if (bytes.length !== 32) fail('invalid', 'identity must be 32 bytes');
-  return hex(bytes);
+  return out;
+}
+
+/** The slot an encoded slot stands for, or undefined if it isn't in the one canonical encoding. */
+export function decodeSlot(s: string): string | undefined {
+  if (!/^(?:[A-Za-z0-9._~:-]|%[0-9A-F]{2})*$/.test(s)) return undefined;
+  let slot: string;
+  try {
+    const bytes = new Uint8Array([...s.matchAll(/%([0-9A-F]{2})|([^%])/g)].map((m) => (m[1] ? parseInt(m[1], 16) : m[2]!.charCodeAt(0))));
+    slot = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return undefined;
+  }
+  return encodeSlot(slot) === s ? slot : undefined;
 }
 
 export function concat(...parts: Uint8Array[]): Uint8Array {

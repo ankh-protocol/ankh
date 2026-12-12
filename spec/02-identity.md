@@ -1,20 +1,30 @@
 # 02 Identities and keys
 
-An Ankh **identity** is an SLH-DSA public key, the **root key**. It is the
-`author` of everything the user publishes, and it never changes.
+An Ankh **identity** is an SLH-DSA public key, the **root key**, written as a
+`did:key` DID. It is the `author` of everything the user publishes, and it
+never changes.
 
 The root signs only one kind of event: **key events**, which issue the keys
 that sign everything else ([03](03-keys.md)). Everyday signatures are
-Falcon-512, about 700 bytes, so ordinary events stay small. The root's large
-signatures appear only on key events, which a client fetches once per key and
-caches. There is no identity document.
+Falcon-sized, about 700 bytes, so ordinary events stay small. The root's
+large signatures appear only on key events, which a client fetches once per
+key and caches. There is no identity document.
 
 ## 1. The identity
 
-The identity is an `slh128s` public key ([01 §4](01-encoding.md#4-algorithms)),
-32 bytes, written in events as 64 lowercase hexadecimal characters, the same
-form as a digest. For people, it is written in bech32m as `ankh1…`
-([01 §8](01-encoding.md#8-display-formats)).
+The identity is an SLH-DSA-SHA2-128s public key
+([01 §4](01-encoding.md#4-algorithms)), 32 bytes, written as its `did:key`
+([01 §5](01-encoding.md#5-keys-and-key-digests)):
+
+```
+did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4
+```
+
+The same string is the identity everywhere: in `author`, in bodies, in
+queries, in names and shown to people. Implementations MUST reject an
+identity holding any other type of key. The type is in the DID so that later
+versions of Ankh can add other types of root key without any identity
+changing form ([rationale](../docs/rationale.md#identities-and-keys-are-didkey)).
 
 Nothing is published to create an identity. It exists as soon as its first
 key event does.
@@ -28,9 +38,11 @@ needed only to issue and revoke keys, so it can be kept offline (§5).
 
 | Key | Algorithm | Public? | Does |
 | --- | --- | --- | --- |
-| **Root key** | `slh128s` | yes: it is the identity | signs key events, and nothing else |
-| **Signing keys** | `falcon512` | yes, in key events | sign everything else; an identity can have any number, such as one per device |
-| **Encryption key** | `mlkem768` | yes, in an `encryption-key` event ([06](06-encryption.md#2-encryption-keys)) | receives private messages |
+| **Root key** | SLH-DSA-SHA2-128s | yes: it is the identity | signs key events, and nothing else |
+| **Signing keys** | FN-DSA-512 (Falcon-512 in this draft, [01 §4](01-encoding.md#4-algorithms)) | yes, in key events | sign everything else; an identity can have any number, such as one per device |
+| **Encryption key** | ML-KEM-768 | yes, in an `encryption-key` event ([06](06-encryption.md#2-encryption-keys)) | receives private messages |
+
+All three are written as `did:key` DIDs ([01 §5](01-encoding.md#5-keys-and-key-digests)).
 
 Any signing key the identity has issued and not revoked signs for the whole
 identity. Only the root can issue or revoke signing keys; a signing key can't
@@ -46,8 +58,8 @@ signed it ([04 §1](04-events.md#1-format)):
 
 ```json
 {
-  "author": "75b1…c5e1",
-  "key": "704f…c72a",
+  "author": "did:key:z4cyVf6g…tppm",
+  "key": "dbc6…6453",
   "sig": "…666 bytes…",
   …
 }
@@ -74,7 +86,7 @@ mnemonic, so the seed is the only thing to back up:
 
 ```
 root key     = SLH-DSA.keygen( HKDF-SHA256(seed, info = "ankh/v1/root") )
-signing n    = Falcon.keygen(  HKDF-SHA256(seed, info = "ankh/v1/key/"        ‖ n) )
+signing n    = FN-DSA.keygen(  HKDF-SHA256(seed, info = "ankh/v1/key/"        ‖ n) )
 encryption n = ML-KEM.keygen(  HKDF-SHA256(seed, info = "ankh/v1/encryption/" ‖ n) )
 ```
 

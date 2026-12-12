@@ -80,7 +80,7 @@ has is not a conflict; the relay answers `true`.
 
 ```json
 ["REQ", "feed", {
-  "where": { "kind": { "$in": ["note", "repost"] }, "author": { "$in": ["75b1…", "e3b0…"] } },
+  "where": { "kind": { "$in": ["note", "repost"] }, "author": { "$in": ["did:key:z4cyVf6g…tppm", "did:key:z4cyRCtS…nGP4"] } },
   "sort": { "published": -1 },
   "limit": 50
 }]
@@ -152,7 +152,7 @@ bring it into a window on `published`. With `versions: "all"`, it returns every
 version it has, which is how clients fetch edit history:
 
 ```json
-["REQ", "h1", { "where": { "author": "e3b0…55", "kind": "note",
+["REQ", "h1", { "where": { "author": "did:key:z4cyRCtS…nGP4", "kind": "note",
                            "slot": "01kbx4m2qzc2v8d0h7w3n5r9tf" }, "versions": "all" }]
 ```
 
@@ -179,8 +179,8 @@ accounts:
 ```json
 { "kind": "note",
   "author": {
-    "$in":  { "$from": { "kind": "follow", "author": "75b1…" }, "$select": "slot" },
-    "$nin": { "$from": { "kind": "mute",   "author": "75b1…" }, "$select": "slot" } } }
+    "$in":  { "$from": { "kind": "follow", "author": "did:key:z4cyVf6g…tppm" }, "$select": "slot" },
+    "$nin": { "$from": { "kind": "mute",   "author": "did:key:z4cyVf6g…tppm" }, "$select": "slot" } } }
 ```
 
 A follow's slot is the identity it follows, written as `author` is
@@ -194,7 +194,7 @@ uses:
 
 ```json
 { "kind": "profile",
-  "author": { "$in": { "$from": { "kind": "reaction", "slot": "e3b0…55:note:01kbx4m2qzc2v8d0h7w3n5r9tf" }, "$select": "author" } } }
+  "author": { "$in": { "$from": { "kind": "reaction", "slot": "ankh://did:key:z4cyRCtS…nGP4/note/01kbx4m2qzc2v8d0h7w3n5r9tf" }, "$select": "author" } } }
 ```
 
 Subqueries are for anything that depends on other events: feeds, mutes,
@@ -252,7 +252,7 @@ are at the address (author, `key`, the key's digest). To check an event, a
 client fetches the key event its `key` names:
 
 ```json
-["REQ", "k1", { "where": { "author": "75b1…c5e1", "kind": "key", "slot": "704f…c72a" } }]
+["REQ", "k1", { "where": { "author": "did:key:z4cyVf6g…tppm", "kind": "key", "slot": "dbc6…6453" } }]
 ```
 
 or every key event of an identity, with `"where": {"author": …, "kind": "key"}`.

@@ -76,7 +76,7 @@ Relays index the header and references, and choose the rest
 - [ ] Filtering by signature algorithm. Identities may sign with algorithms
   that some clients can't verify, and those clients should be able to ask for
   only the events they can. An event names its key only by digest
-  ([01 §5](../spec/01-encoding.md#5-typed-keys-and-key-digests)), so either the
+  ([01 §5](../spec/01-encoding.md#5-keys-and-key-digests)), so either the
   relay answers from the key events it already holds to verify signatures, or
   events carry their algorithm where it can be seen.
 
@@ -161,9 +161,10 @@ Ankh already makes a follow one event per followed identity
 ### Slots that hold addresses
 
 - [ ] A one-per-target event about an address (a reaction to an article)
-  puts the address in its slot ([04 §6.2](../spec/04-events.md#62-choosing-a-slot)),
-  but an address can be up to about 450 characters and a slot only 256.
-  Raise the limit, or find a shorter way to name an address in a slot.
+  puts the address in its slot ([04 §6.2](../spec/04-events.md#62-choosing-a-slot)).
+  An `ankh://` address with a ULID slot is about 100 characters, but one with
+  a long kind and slot can be well over a slot's 256. Raise the limit, or
+  find a shorter way to name an address in a slot.
 
 ### Reports
 
@@ -181,8 +182,10 @@ Ankh already makes a follow one event per followed identity
 
 ### Kind names
 
-- [ ] Decide how custom kinds are named: `ditto/theme` or `ditto.pub/theme`,
-  or something else. See [open question 7](rationale.md#open-questions).
+- [x] Decide how custom kinds are named: a reversed domain, then a name,
+  `pub.ditto.theme` ([04 §5](../spec/04-events.md#5-kinds)), so kinds have no
+  `/` and go into `ankh://` URIs as they are. Who maintains the core names is
+  still [open question 7](rationale.md#open-questions).
 
 ### Publishing kind definitions
 
@@ -201,6 +204,36 @@ Ankh already makes a follow one event per followed identity
 
 ## Keys, signers and encryption
 
+### Identities and keys as DIDs
+
+- [x] Write identities and every other key as `did:key`
+  ([01 §5](../spec/01-encoding.md#5-keys-and-key-digests)), and addresses as
+  `ankh://` URIs ([01 §8](../spec/01-encoding.md#8-uris)).
+- [ ] A DID document for an identity built from its key events, listing its
+  current signing keys and relays, for DID and Verifiable Credential tools.
+  A view of the same `did:key`, never a second DID
+  ([rationale](rationale.md#identities-and-keys-are-didkey)).
+
+### Signing algorithm
+
+Signing keys are to be FN-DSA-512; the draft uses round 3 Falcon-512 in its
+place until FIPS 206 is published ([01 §4](../spec/01-encoding.md#4-algorithms)).
+
+- [ ] **Before launch:** once FIPS 206 is final, specify FN-DSA-512 in
+  [01 §4](../spec/01-encoding.md#4-algorithms) and §6, including how it takes
+  the context string, replace the placeholder in the reference
+  implementation and test vectors, and remove the placeholder.
+- [ ] Use FN-DSA's multicodec code once it has one. Greg Bernstein, who added
+  the ML-DSA and SLH-DSA codes, plans to add FN-DSA's when FIPS 206 is
+  published ([multicodec#394](https://github.com/multiformats/multicodec/pull/394)).
+- [ ] The placeholder's code, `falcon-512-pub` (`0x1230`), is requested in
+  [multicodec#419](https://github.com/multiformats/multicodec/pull/419). If
+  it's refused, use a code from the private-use range, `0x300000` to
+  `0x3FFFFF`, since nothing signed with the placeholder outlives the draft.
+- [ ] If FIPS 206 is still not published when Ankh is otherwise ready, decide
+  whether to wait or launch with ML-DSA-44 (`mldsa-44-pub`, `0x1210`):
+  final, but 2,420-byte signatures instead of 666.
+
 ### Root key parameters
 
 The root is SLH-DSA-SHA2-128s ([01 §4](../spec/01-encoding.md#4-algorithms)):
@@ -212,7 +245,7 @@ life.
   signature budget, which roughly halves the signature. The candidate is
   SHA-256 with n=16, h=24, d=2, h′=12, a=16, k=9, lg_w=4, m=22:
 
-  | | `slh128s` today | Candidate |
+  | | SLH-DSA-SHA2-128s today | Candidate |
   | --- | --- | --- |
   | Signature | 7,856 B | 3,968 B |
   | Key event | about 12 KB | about 6.9 KB |
@@ -237,9 +270,13 @@ life.
     export them.
   - The budget holds only while roots sign key events with the user's
     approval, never automatically.
-- [ ] There is one type of root key, and it stays that way: choose one
-  parameter set before launch and keep it. No support for several, so
-  identities stay bare 32-byte keys with no type to signal.
+  - It isn't a standard parameter set, so it has no multicodec code, and
+    would need one registered.
+- [x] Identities carry their type: as `did:key`s, they hold a multicodec code
+  ([02 §1](../spec/02-identity.md#1-the-identity)), so another type of root
+  key can be added later without any identity changing form.
+- [ ] Choose one parameter set before launch. Supporting several from the
+  start is still not planned: every verifier would need them all.
 
 ### Encryption keys
 

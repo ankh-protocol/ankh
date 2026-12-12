@@ -47,6 +47,32 @@ The 897-byte Falcon key, and the root's 7.9 KB signature over it, are in the
 key event ([03](../spec/03-keys.md)), which a verifier fetches once per key and
 caches. There is no log to fetch, no directory and no witnesses.
 
+### Identities and keys are `did:key`
+
+An identity is a public key, which is exactly what a
+[`did:key`](https://w3c-ccg.github.io/did-key-spec/) is: a DID that holds a
+key and needs nothing looked up. Writing identities, and every other key, as
+`did:key` ([01 §5](../spec/01-encoding.md#5-keys-and-key-digests)) puts the
+key's type in the key, as a [multicodec](https://github.com/multiformats/multicodec)
+code, so a later version of Ankh can add another type of root key, such as
+SLH-DSA with other parameters, without any existing identity changing form or
+two types being confused. It also makes Ankh's identities and keys readable
+by DID and Verifiable Credential tools, and the codes come from a registry
+that already lists SLH-DSA, ML-DSA and ML-KEM.
+
+DID methods that resolve through a server, such as did:plc and did:web, would
+make identities depend on that server and bring back the identity document
+Ankh avoids; relays would have to resolve them to check anything. Only
+`did:key` is allowed.
+
+A `did:key` resolves to a document made from the key alone, naming the root
+as the identity's only key. Ankh's delegation to signing keys is in key
+events, which that document can't express, so Ankh doesn't use it. If DID
+tools need a document listing an identity's current signing keys and relays,
+one can be built from its key events as a view of the same DID. It mustn't be
+a second DID for the same identity: identities compare as strings, which
+joins rely on.
+
 ### One root, many signing keys
 
 Thresholds, multiple roots and witnesses all serve recovery. Each adds rules,
@@ -55,19 +81,29 @@ holds the root controls the identity, and losing it is final. Signing keys,
 on the other hand, are cheap: each device can have its own, and losing a
 device means revoking one key, not losing the identity.
 
-### The root uses `slh128s`
+### The root uses SLH-DSA-SHA2-128s
 
-The root can't be replaced, so its parameter set is permanent. `slh128s` makes
-32-byte identities, the size of a Nostr key, and key events of about 12 KB.
-`slh256s` would make 64-byte identities and key events of about 40 KB, which
-every reader fetches for every new key they see.
+The root can't be replaced, so its parameter set is permanent for each
+identity. SLH-DSA-SHA2-128s has 32-byte keys, the size of a Nostr key (56
+characters as a `did:key`), and makes key events of about 12 KB.
+SLH-DSA-SHA2-256s would make 64-byte keys and key events of about 40 KB,
+which every reader fetches for every new key they see.
 
-### Falcon-512 for signing keys
+### FN-DSA for signing keys
 
-Every event carries a signature, so its size is what users feel. Falcon-512
-makes 666-byte signatures and verifies in well under a millisecond; SLH-DSA's
-smallest are 7.9 KB. Ankh uses Falcon as submitted to NIST's third round,
-since FN-DSA isn't final.
+Every event carries a signature, so its size is what users feel. Falcon makes
+666-byte signatures and verifies in well under a millisecond; ML-DSA's
+smallest are 2,420 bytes, and SLH-DSA's 7.9 KB.
+
+Ankh signs with FN-DSA, the standard NIST is making from Falcon, rather than
+Falcon as submitted to NIST's third round. Every event ever signed with an
+algorithm has to stay checkable, so whatever Ankh launches with, every client
+verifies forever, and that should be the standard, not a variant that's
+about to be replaced. FIPS 206 hasn't been published yet, so the draft uses
+round 3 Falcon as a placeholder ([01 §4](../spec/01-encoding.md#4-algorithms)),
+and Ankh waits for FIPS 206 before launching. If it's late, the fallback is
+ML-DSA-44, which is final but whose signatures are 1,754 bytes larger, about
+2.3 KB more on every event in JSON.
 
 ### Revocation instead of trusting timestamps
 
@@ -92,8 +128,9 @@ its kinds and NIPs. Ankh keeps signed JSON events, the message names, and the
 meaning NIPs give each kind, but kinds are names
 ([nips#511](https://github.com/nostr-protocol/nips/issues/511)). Numbers
 needed a registry to avoid collisions, and hid meaning in number ranges. Core
-names are short; anyone can define more under a domain they own, so no
-registry is needed at all ([nips#162](https://github.com/nostr-protocol/nips/issues/162)).
+names are short; anyone can define more under a domain they own, written
+reversed (`pub.ditto.zap-split`), as Java packages and AT Protocol's NSIDs
+are, so no registry is needed at all ([nips#162](https://github.com/nostr-protocol/nips/issues/162)).
 A name costs a few bytes more than a number, which is little next to a
 666-byte signature.
 
@@ -120,6 +157,22 @@ version names the version it replaces, and a relay refuses it unless that is
 the current head, saying what the head is. The client merges and tries again.
 Nothing is lost silently, and old versions are ordinary events, which gives
 edit history and rollback ([nips#1731](https://github.com/nostr-protocol/nips/issues/1731)).
+
+### Addresses are `ankh://` URIs
+
+An address needs to be one string, to put in a body, a slot or a link, and
+to compare. `<author>:<kind>:<slot>` worked while identities were hex, but a
+`did:key` has colons of its own. An `ankh://` URI, like AT Protocol's
+`at://`, splits on `/`, which neither identities nor kinds contain, and
+percent-encodes the slot, which may contain anything. The encoding is fixed
+to one form ([01 §8](../spec/01-encoding.md#8-uris)), so that equal addresses
+are equal strings, as joins need.
+
+Event ids stay bare hashes, not URIs. An id is self-verifying and needs no
+address to look up, and putting the address in it would repeat members the
+event already signs. A reference that pins a version names the address and
+the id in two fields ([04 §6.3](../spec/04-events.md#63-references-to-events)),
+as AT Protocol's strong references pair a URI with a CID.
 
 ### Slots are required
 
@@ -208,19 +261,20 @@ to be mistaken for seconds, and, because every timestamp has the same shape,
 comparable as plain strings, which is what queries and indexes need. It's
 the form JavaScript's `toISOString()` produces.
 
-### Hex for identifiers, base64url for payloads
+### Hex for hashes, DIDs for keys, base64url for payloads
 
-Identities, event ids and key digests are hex: it sorts in byte order (which
-matters for tie-breaks and indexes), has one case, and is copied whole by a
-double click. Keys, signatures and ciphertexts are base64url, which is a
-third smaller; on a 666-byte signature hex would add about 450 bytes to every
-event. A binary wire format would make the question moot.
+Event ids and key digests are hex: it sorts in byte order (which matters for
+tie-breaks and indexes), has one case, and is copied whole by a double click.
+Keys, identities included, are `did:key`, which requires base58btc. Signatures
+and ciphertexts are base64url, which is a third smaller than hex; on a
+666-byte signature hex would add about 450 bytes to every event. A binary wire
+format would make the question moot.
 
 ## Sizes
 
 | Object | Approximate size (JSON) |
 | --- | --- |
-| A short note, signed with `falcon512` | 1.2 KB |
+| A short note, signed with Falcon-512 | 1.3 KB |
 | A key event, signed by the root | 12 KB, fetched once per key |
 | A Nostr note, for comparison | 0.5 KB |
 
@@ -231,9 +285,9 @@ the signature.
 
 | | Nostr | did:plc | KERI | [NIPs #2566](https://github.com/nostr-protocol/nips/pull/2566) | Ankh |
 | --- | --- | --- | --- | --- | --- |
-| Identity | public key | truncated hash of genesis | hash of inception | SHA-256 hash | SLH-DSA root key |
+| Identity | public key | truncated hash of genesis | hash of inception | SHA-256 hash | SLH-DSA root key, as a `did:key` |
 | Changing keys | impossible | rotation keys, recovery window | pre-rotation | pre-rotation of an SLH-DSA root | the root issues and revokes signing keys |
-| Everyday signatures | Schnorr | P-256, secp256k1 | algorithm-agile | Schnorr or ML-DSA | Falcon-512 |
+| Everyday signatures | Schnorr | P-256, secp256k1 | algorithm-agile | Schnorr or ML-DSA | FN-DSA-512 (Falcon-512 in the draft) |
 | Rests on | elliptic curves | elliptic curves, one server | the chosen algorithms, witnesses | SHA-256 for identity, lattices or curves for posts | SHA-256 for identity, lattices for posts (ML-KEM for encryption) |
 | Identity document to fetch | none | yes, from the directory | yes, the key log | yes, a key-state event | none; one key event per signing key |
 | Content protocol | yes | separate (AT Protocol) | none | Nostr | Nostr-shaped |

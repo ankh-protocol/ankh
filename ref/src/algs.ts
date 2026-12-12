@@ -1,10 +1,15 @@
-// 01 §4–6: algorithms, typed keys, key digests and signatures.
+// 01 §4–6: algorithms, keys as did:key DIDs, key digests and signatures.
 
 import { falcon512padded } from '@noble/post-quantum/falcon.js';
 import { ml_kem768 } from '@noble/post-quantum/ml-kem.js';
 import { slh_dsa_sha2_128s } from '@noble/post-quantum/slh-dsa.js';
-import { b64u, concat, digestBytes, fail, H, hex, utf8 } from './codec.ts';
+import { b58, b64u, concat, digestBytes, fail, H, hex, utf8, varint } from './codec.ts';
 
+/**
+ * The algorithms, by this implementation's own short names. `falcon512` is
+ * Falcon-512 as submitted to NIST's third round: a placeholder for FN-DSA-512
+ * until FIPS 206 is published (01 §4).
+ */
 export type SigAlg = 'slh128s' | 'falcon512';
 export type KemAlg = 'mlkem768';
 export type Alg = SigAlg | KemAlg;
@@ -14,6 +19,13 @@ export const PUBLIC_KEY_LENGTH: Record<Alg, number> = {
   slh128s: 32,
   falcon512: 897,
   mlkem768: 1184,
+};
+
+/** 01 §4: each algorithm's multicodec code. `falcon-512-pub` is requested in multiformats/multicodec#419. */
+export const MULTICODEC: Record<Alg, number> = {
+  slh128s: 0x1220, // slhdsa-sha2-128s-pub
+  falcon512: 0x1230, // falcon-512-pub
+  mlkem768: 0x120c, // mlkem-768-pub
 };
 
 export const SEED_LENGTH: Record<SigAlg, number> = { slh128s: 48, falcon512: 48 };
@@ -35,23 +47,43 @@ export interface TypedKey {
   publicKey: Uint8Array;
 }
 
-/** Parse `<tag>:<base64url>`, checking the length and, if given, the role. */
+const DID_KEY = 'did:key:z';
+
+/**
+ * 01 §5: parse a key written as `did:key:z<base58btc(varint(code) ‖ key)>`,
+ * checking its code, its length, that it is in its one canonical form and,
+ * if given, its role.
+ */
 export function parseKey(k: unknown, role?: Role): TypedKey {
-  if (typeof k !== 'string') fail('invalid', 'typed key must be a string');
-  const i = k.indexOf(':');
-  const alg = k.slice(0, i) as Alg;
-  if (i < 0 || !(alg in PUBLIC_KEY_LENGTH)) fail('invalid', `unknown key type in ${k.slice(0, 16)}…`);
+  if (typeof k !== 'string' || !k.startsWith(DID_KEY)) fail('invalid', 'a key must be a did:key with base58btc (did:key:z…)');
+  const bytes = b58.decode(k.slice(DID_KEY.length), 'did:key');
+  const alg = (Object.keys(MULTICODEC) as Alg[]).find((a) => {
+    const prefix = varint(MULTICODEC[a]);
+    return prefix.every((b, i) => bytes[i] === b);
+  });
+  if (!alg) fail('invalid', `unknown key type in ${k.slice(0, 16)}…`);
   if (role && !ROLES[role].includes(alg)) fail('invalid', `${alg} is not allowed for ${role} keys`);
-  const publicKey = b64u.decode(k.slice(i + 1), `${alg} key`);
+  const publicKey = bytes.slice(varint(MULTICODEC[alg]).length);
   if (publicKey.length !== PUBLIC_KEY_LENGTH[alg]) fail('invalid', `${alg} key must be ${PUBLIC_KEY_LENGTH[alg]} bytes`);
   return { alg, publicKey };
 }
 
+/** 01 §5: a public key as a did:key. */
 export function formatKey(alg: Alg, publicKey: Uint8Array): string {
-  return `${alg}:${b64u.encode(publicKey)}`;
+  return DID_KEY + b58.encode(concat(varint(MULTICODEC[alg]), publicKey));
 }
 
-/** kd(k) = H(UTF-8(k)). */
+/** 02 §1: is this an identity, the did:key of an slh128s root key? */
+export function isIdentity(x: unknown): x is string {
+  try {
+    parseKey(x, 'root');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** kd(k) = H(UTF-8(k)), where k is the key's did:key. */
 export function keyDigest(k: string): string {
   return hex(H(utf8(k)));
 }
@@ -83,21 +115,27 @@ export function verify(key: string, sig: unknown, digest: string, context: Conte
   return verifyBytes(alg, publicKey, sig, digest, context);
 }
 
-/** Verify a signature by an identity, which is an slh128s public key in hex (02 §1). */
+/** Verify a signature by an identity, which is the did:key of an slh128s root key (02 §1). */
 export function verifyRoot(identity: string, sig: unknown, digest: string, context: Context): boolean {
-  return verifyBytes('slh128s', digestBytes(identity), sig, digest, context);
+  let publicKey: Uint8Array;
+  try {
+    publicKey = parseKey(identity, 'root').publicKey;
+  } catch {
+    return false;
+  }
+  return verifyBytes('slh128s', publicKey, sig, digest, context);
 }
 
 /** A key that can sign. `deterministic` is for test vectors only; real signers use fresh randomness. */
 export interface Signer {
-  /** The typed key. */
+  /** The key, as a did:key. */
   readonly key: string;
   /** Its key digest. */
   readonly id: string;
   sign(digest: string, context: Context): string;
 }
 
-/** A root key: the identity is its public key in hex. */
+/** A root key. Its did:key is the identity, so `identity` and `key` are the same string. */
 export interface RootSigner extends Signer {
   readonly identity: string;
 }
@@ -117,7 +155,7 @@ export function signer(alg: SigAlg, seed?: Uint8Array, opts: { deterministic?: b
     return {
       key,
       id: keyDigest(key),
-      identity: hex(publicKey),
+      identity: key,
       sign(digest, context) {
         return b64u.encode(
           slh_dsa_sha2_128s.sign(digestBytes(digest), secretKey, {

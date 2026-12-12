@@ -4,7 +4,7 @@ import { chacha20poly1305 } from '@noble/ciphers/chacha.js';
 import { hkdf } from '@noble/hashes/hkdf.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { randomBytes } from '@noble/hashes/utils.js';
-import { keyDigest, ml_kem768, parseKey, type KemKeyPair } from './algs.ts';
+import { isIdentity, keyDigest, ml_kem768, parseKey, type KemKeyPair } from './algs.ts';
 import {
   b64u,
   concat,
@@ -121,7 +121,7 @@ export function createEnvelope(
 export function checkEnvelope(x: unknown): Envelope {
   if (!isObject(x)) fail('invalid', 'envelope must be an object');
   expectMembers(x, ['v', 'type', 'to', 'sent', 'recipients', 'payload', 'id'], [], 'envelope');
-  if (x.v !== 1 || x.type !== 'envelope' || !isDigest(x.to)) fail('invalid', 'envelope: bad header');
+  if (x.v !== 1 || x.type !== 'envelope' || !isIdentity(x.to)) fail('invalid', 'envelope: bad header');
   expectTimestamp(x.sent, 'sent');
   expectArray(x.recipients, 1, 256, 'recipients').forEach((r, i) => {
     if (!isObject(r)) fail('invalid', `recipients[${i}]: must be an object`);

@@ -3,10 +3,11 @@
 Events are what users publish: posts, profiles, reactions, follows and
 everything else. They descend from Nostr's, with these differences:
 
-- the author is an identity, an SLH-DSA root key ([02](02-identity.md)), and
-  the event names the key that signed it, which the root issued in a key
-  event ([03](03-keys.md));
-- signatures are Falcon-512, 666 bytes, except on key events;
+- the author is an identity, an SLH-DSA root key written as a `did:key`
+  ([02](02-identity.md)), and the event names the key that signed it, which
+  the root issued in a key event ([03](03-keys.md));
+- signatures are FN-DSA-512 (Falcon-512 in this draft, 666 bytes), except on
+  key events;
 - kinds are names, not numbers;
 - **every event is addressable.** Its address is (author, kind, slot), and a
   new version at the same address replaces it, so anything can be edited.
@@ -19,7 +20,7 @@ everything else. They descend from Nostr's, with these differences:
 | Member | Type | Required | Description |
 | --- | --- | --- | --- |
 | `id` | digest | yes | `D(event; id, sig)`. |
-| `author` | identity | yes | The author's identity: its root key, as 64 hex characters ([02 §1](02-identity.md#1-the-identity)). |
+| `author` | identity | yes | The author's identity: its root key, as a `did:key` ([02 §1](02-identity.md#1-the-identity)). |
 | `key` | digest | yes, except in key events | The key digest of the signing key that made `sig` ([02 §3](02-identity.md#3-how-an-event-proves-its-author)). Absent in a `key` event, which the root signs ([03 §1](03-keys.md#1-the-key-event)). |
 | `published` | timestamp | yes | When the address was first published ([01 §7](01-encoding.md#7-timestamps)). The same in every version (§6.4). |
 | `updated` | timestamp | yes | When this version was made. Equal to `published` on a first version, and never earlier. |
@@ -36,8 +37,8 @@ is covered by the id and the signature.
 ```json
 {
   "id": "bbb2…e1",
-  "author": "75b1…c5e1",
-  "key": "704f…c72a",
+  "author": "did:key:z4cyVf6g…tppm",
+  "key": "dbc6…6453",
   "published": "2026-12-06T22:33:20.123Z",
   "updated": "2026-12-07T04:06:40.456Z",
   "kind": "article",
@@ -46,7 +47,7 @@ is covered by the id and the signature.
   "body": {
     "title": "Why Ankh",
     "image": { "url": "https://example.com/cover.jpg", "alt": "An ankh in circuitry", "width": 1200, "height": 630 },
-    "mentions": ["e3b0…55"],
+    "mentions": ["did:key:z4cyRCtS…nGP4"],
     "topics": ["quantum", "nostr"],
     "content": "# Why Ankh\n\nPost-quantum signatures are big…"
   },
@@ -84,19 +85,18 @@ anywhere else ([05 §2.3](05-relays.md#23-joins)):
 
 | Refers to | Written as | Example |
 | --- | --- | --- |
-| An identity | 64 hex characters, as `author` | `"75b1…c5e1"` |
+| An identity | its `did:key`, as `author` | `"did:key:z4cyVf6g…tppm"` |
 | An event (one version) | 64 hex characters, as `id` | `"bbb2…e1"` |
-| An address | `<author>:<kind>:<slot>` | `"75b1…c5e1:article:why-ankh"` |
+| An address | an `ankh://` URI ([01 §8](01-encoding.md#8-uris)) | `"ankh://did:key:z4cyVf6g…tppm/article/why-ankh"` |
 | Anything on the web | an absolute URL | `"https://example.com/post"` |
 
 What a value refers to is given by the field it's in and the kind's
-definition, not by the value. Identities and event ids are both 32 random
-bytes, so they can't be mistaken for each other in practice, and a relay can
-index every such value without knowing which it is.
+definition, not by the value. The three have different shapes (`did:key:`,
+64 hex characters, `ankh://`), so a relay can index every such value, and
+tell which it is, without knowing the kind.
 
-An address string splits at its first two colons: identities and kinds
-contain none, and the slot, which may, comes last. A reference to one version
-of an address puts the version's id in a separate field.
+Each has exactly one string form, so values compare as strings. A reference
+to one version of an address puts the version's id in a separate field.
 
 ## 2. Validation
 
@@ -141,14 +141,20 @@ A kind is a name. There are two forms:
 | Form | Pattern | Examples |
 | --- | --- | --- |
 | **Core** | lowercase letters and digits, in words joined by single hyphens | `note`, `profile`, `reaction`, `encryption-key` |
-| **Extension** | a DNS domain name, `/`, then a core-form name | `ditto.pub/zap-split`, `example.com/recipe` |
+| **Extension** | a DNS domain name reversed, `.`, then a core-form name | `pub.ditto.zap-split`, `com.example.recipe` |
 
 Formally, a kind matches one of:
 
 ```
 core      = word *("-" word)                   ; word = 1*(a-z / 0-9)
-extension = label 1*("." label) "/" core       ; label = 1*(a-z / 0-9 / "-")
+extension = label 1*("." label) "." core       ; label = 1*(a-z / 0-9 / "-")
 ```
+
+An extension kind has at least three parts separated by dots: the last is the
+name, and the ones before it are the domain, reversed, as in Java packages
+and AT Protocol's NSIDs. Core kinds contain no dots, so the two can't be
+confused, and neither contains `/`, so kinds go into `ankh://` URIs as they
+are.
 
 and is at most 128 characters long. Anything else is invalid.
 
@@ -168,7 +174,8 @@ whether editing it makes sense or whether references to it name a version
 ### 6.1 Addresses
 
 An event's **address** is the triple (`author`, `kind`, `slot`), written
-`<author>:<kind>:<slot>` where one string is needed (§1.2). Events with the
+as an `ankh://` URI where one string is needed (§1.2,
+[01 §8](01-encoding.md#8-uris)). Events with the
 same address are **versions** of one thing, such as a post and its edits.
 Two events are at the same address only if all three members are equal; a
 slot of `""` is just another value.
@@ -212,7 +219,7 @@ A reference to an event names its address (§1.2), and MAY also name one
 version of it, in a separate field:
 
 ```json
-{ "reply": "e3b0…55:note:01kbx4m2qzc2v8d0h7w3n5r9tf", "reply_version": "aaa1…07" }
+{ "reply": "ankh://did:key:z4cyRCtS…nGP4/note/01kbx4m2qzc2v8d0h7w3n5r9tf", "reply_version": "aaa1…07" }
 ```
 
 An address alone means "whatever the current version is"; with a version it
@@ -267,14 +274,14 @@ a body field `delete` listing addresses of the same author to delete:
   "kind": "deletion",
   "slot": "01kbx9d3e5a8q2w0r6t1y4v7kp",
   "body": {
-    "delete": ["e3b0…55:note:01kbx4m2qzc2v8d0h7w3n5r9tf"],
+    "delete": ["ankh://did:key:z4cyVf6g…tppm/note/01kbx4m2qzc2v8d0h7w3n5r9tf"],
     "content": "Posted by mistake."
   },
   …
 }
 ```
 
-- `delete` is a non-empty array of address strings (§1.2), with no
+- `delete` is a non-empty array of addresses, as `ankh://` URIs (§1.2), with no
   duplicates. Each address's author MUST equal the deletion's own `author`. A
   deletion removes every version at the address, so it doesn't name a
   version.
@@ -317,8 +324,8 @@ these changes:
 - **Tags become body fields named for what they mean**, and `content` becomes
   the body's `content` field. A NIP's `p` mentions become a `mentions` array
   of identities, `t` tags a `topics` array, `e` tags with `root` and `reply`
-  markers become `root` and `reply` fields, `a` tags become address strings
-  (§1.2), and tags with several values become objects (`imeta` becomes an
+  markers become `root` and `reply` fields, `a` tags become `ankh://`
+  addresses (§1.2), and tags with several values become objects (`imeta` becomes an
   object with `url`, `alt`, `dim` and so on). Each kind's definition names its
   fields.
 - Wherever a NIP puts a public key, Ankh puts an identity.

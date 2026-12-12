@@ -1,7 +1,18 @@
 // 04 Events: the format and its body, building events and key events, and addresses.
 
-import { CONTEXT, keyDigest, parseKey, type RootSigner, type Signer } from './algs.ts';
-import { byteLength, digestOf, expectMembers, expectTimestamp, fail, isDigest, isObject, isTimestamp } from './codec.ts';
+import { CONTEXT, isIdentity, keyDigest, parseKey, type RootSigner, type Signer } from './algs.ts';
+import {
+  byteLength,
+  decodeSlot,
+  digestOf,
+  encodeSlot,
+  expectMembers,
+  expectTimestamp,
+  fail,
+  isDigest,
+  isObject,
+  isTimestamp,
+} from './codec.ts';
 
 export const MAX_EVENT_BYTES = 131_072;
 
@@ -34,7 +45,8 @@ const OPTIONAL = ['key', 'prev', 'expires'];
 export const HEADER = [...REQUIRED, ...OPTIONAL].filter((m) => m !== 'body');
 
 const CORE_KIND = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const EXTENSION_KIND = /^[a-z0-9-]+(\.[a-z0-9-]+)+\/[a-z0-9]+(-[a-z0-9]+)*$/;
+/** 04 §5: a domain name reversed, then a core name: `pub.ditto.zap-split`. */
+const EXTENSION_KIND = /^[a-z0-9-]+(\.[a-z0-9-]+)+\.[a-z0-9]+(-[a-z0-9]+)*$/;
 export const MAX_KIND_LENGTH = 128;
 export const MAX_SLOT_LENGTH = 256;
 /** 04 §1.1: member names in a body. */
@@ -46,26 +58,26 @@ export const KEY_KIND = 'key';
 export type Revocation = 'retired' | 'compromised';
 const REVOCATIONS: readonly string[] = ['retired', 'compromised'];
 
-/** 04 §5: `note`, `encryption-key`, `ditto.pub/zap-split`. */
+/** 04 §5: `note`, `encryption-key`, `pub.ditto.zap-split`. */
 export function isKind(x: unknown): x is string {
   return typeof x === 'string' && x.length <= MAX_KIND_LENGTH && (CORE_KIND.test(x) || EXTENSION_KIND.test(x));
 }
 
-/** 04 §1.2: an address as one string, `<author>:<kind>:<slot>`. */
+const SCHEME = 'ankh://';
+
+/** 01 §8: an address as one string, `ankh://<author>/<kind>/<slot>`, with the slot percent-encoded. */
 export function formatAddress(author: string, kind: string, slot: string): string {
-  return `${author}:${kind}:${slot}`;
+  return `${SCHEME}${author}/${kind}/${encodeSlot(slot)}`;
 }
 
-/** 04 §1.2: split an address at its first two colons. Undefined if it isn't one. */
+/** 01 §8: the parts of an address in its one canonical form. Undefined if it isn't one. */
 export function parseAddress(s: unknown): { author: string; kind: string; slot: string } | undefined {
-  if (typeof s !== 'string') return undefined;
-  const a = s.indexOf(':');
-  const b = s.indexOf(':', a + 1);
-  if (a < 0 || b < 0) return undefined;
-  const author = s.slice(0, a);
-  const kind = s.slice(a + 1, b);
-  const slot = s.slice(b + 1);
-  if (!isDigest(author) || !isKind(kind) || [...slot].length > MAX_SLOT_LENGTH) return undefined;
+  if (typeof s !== 'string' || !s.startsWith(SCHEME)) return undefined;
+  const parts = s.slice(SCHEME.length).split('/');
+  if (parts.length !== 3) return undefined;
+  const [author, kind, encoded] = parts as [string, string, string];
+  const slot = decodeSlot(encoded);
+  if (!isIdentity(author) || !isKind(kind) || slot === undefined || [...slot].length > MAX_SLOT_LENGTH) return undefined;
   return { author, kind, slot };
 }
 
@@ -109,7 +121,7 @@ function checkDeletion(x: Event): void {
   if (new Set(targets).size !== targets.length) fail('invalid', 'a deletion names each address once');
   for (const t of targets) {
     const a = parseAddress(t);
-    if (!a) fail('invalid', 'a deletion names addresses, <author>:<kind>:<slot>');
+    if (!a) fail('invalid', 'a deletion names addresses, ankh://<author>/<kind>/<slot>');
     if (a.author !== x.author) fail('invalid', 'a deletion can only delete its author\'s events');
     if (a.kind === 'deletion' || a.kind === KEY_KIND) fail('invalid', `${a.kind} events cannot be deleted`);
   }
@@ -136,7 +148,7 @@ function checkKeyEvent(x: Event): void {
   if (x.key !== undefined) fail('invalid', 'a key event is signed by the root and has no key member');
   if (x.expires !== undefined) fail('invalid', 'a key event cannot expire; use until in its body');
   expectMembers(x.body, ['key'], ['name', 'until', 'revoked', 'content'], 'a key event\'s body');
-  if (typeof x.body.key !== 'string') fail('invalid', 'a key event\'s body has the typed key it issues in key');
+  if (typeof x.body.key !== 'string') fail('invalid', 'a key event\'s body has the key it issues, as a did:key, in key');
   parseKey(x.body.key, 'signing');
   if (x.slot !== keyDigest(x.body.key)) fail('invalid', 'a key event\'s slot is the key digest of its key');
   if ('revoked' in x.body && !REVOCATIONS.includes(x.body.revoked as string)) {
@@ -152,11 +164,11 @@ function checkKeyEvent(x: Event): void {
 export function checkEvent(x: unknown): Event {
   if (!isObject(x)) fail('invalid', 'event must be an object');
   expectMembers(x, REQUIRED, OPTIONAL, 'event');
-  if (!isDigest(x.author)) fail('invalid', 'author must be a digest-length hex identity');
+  if (!isIdentity(x.author)) fail('invalid', 'author must be an identity: the did:key of an SLH-DSA-SHA2-128s key');
   const published = expectTimestamp(x.published, 'published');
   const updated = expectTimestamp(x.updated, 'updated');
   if (updated < published) fail('invalid', 'updated cannot be earlier than published');
-  if (!isKind(x.kind)) fail('invalid', 'kind must be a core name or domain/name');
+  if (!isKind(x.kind)) fail('invalid', 'kind must be a core name or a reversed domain and a name');
   if (x.kind !== KEY_KIND && !isDigest(x.key)) fail('invalid', 'key must be the key digest of the signing key');
   if (typeof x.slot !== 'string' || [...x.slot].length > MAX_SLOT_LENGTH) {
     fail('invalid', `slot must be a string of at most ${MAX_SLOT_LENGTH} characters`);
@@ -216,7 +228,7 @@ export function createEvent(o: Common & { signer: Signer; kind: string; expires?
 /** A key event (03 §1), signed by the root. */
 export function createKeyEvent(o: {
   root: RootSigner;
-  /** The typed signing key it issues. */
+  /** The signing key it issues, as a did:key. */
   key: string;
   published?: string;
   updated: string;

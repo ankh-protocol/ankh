@@ -1,6 +1,6 @@
 # 07 Names
 
-Identities are 32-byte keys, which people can't remember. A **name**
+Identities are 56-character DIDs, which people can't remember. A **name**
 binds an address like `alice@example.com` to an identity, the way NIP-05 does
 on Nostr. Ankh identities never change when they issue or revoke keys, so a
 name has to be set up only once.
@@ -21,15 +21,15 @@ The server answers with:
 ```json
 {
   "names": {
-    "alice": "e3b0…55"
+    "alice": "did:key:z4cyRCtS…nGP4"
   },
   "relays": {
-    "e3b0…55": ["wss://relay.example.com", "wss://relay.example.org"]
+    "did:key:z4cyRCtS…nGP4": ["wss://relay.example.com", "wss://relay.example.org"]
   }
 }
 ```
 
-- `names` maps local parts to identities in hex. It MAY include other names.
+- `names` maps local parts to identities, as their DIDs. It MAY include other names.
 - `relays` is optional. It maps identities to relays where their events and
   key events can be found.
 - The server MUST NOT redirect. Clients MUST ignore redirects.

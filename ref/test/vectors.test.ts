@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { verify, type Context } from '../src/algs.ts';
-import { canonical, decodeIdentity, digestOf, isTimestamp } from '../src/codec.ts';
+import { MULTICODEC, parseKey, verify, type Context } from '../src/algs.ts';
+import { canonical, concat, digestOf, hex, isTimestamp, varint } from '../src/codec.ts';
+import { formatAddress, parseAddress } from '../src/event.ts';
 import { resolveKey } from '../src/keys.ts';
 import { open } from '../src/seal.ts';
 import { Store } from '../src/store.ts';
@@ -26,8 +27,19 @@ test('encoding vectors verify', () => {
   }
   for (const t of v.timestamps) assert.equal(isTimestamp(t.input), t.valid, t.input);
   for (const s of v.signatures) assert.ok(verify(s.key, s.deterministic_sig, s.digest, s.context as Context), s.alg);
-  assert.equal(v.identity.root_key, `slh128s:${Buffer.from(v.identity.identity, 'hex').toString('base64url')}`);
-  assert.equal(decodeIdentity(v.identity.bech32m), v.identity.identity);
+  assert.equal(hex(parseKey(v.identity.identity, 'root').publicKey), v.identity.public_key_hex);
+  for (const k of [...v.signatures, v.kem]) {
+    const { alg, publicKey } = parseKey(k.key);
+    assert.equal(hex(concat(varint(MULTICODEC[alg]), publicKey)).slice(0, 4), k.multicodec_varint_hex, k.key.slice(0, 16));
+  }
+  for (const a of v.addresses) {
+    if (a.valid) {
+      assert.equal(formatAddress(a.author, a.kind, a.slot), a.uri, a.name);
+      assert.deepEqual(parseAddress(a.uri), { author: a.author, kind: a.kind, slot: a.slot }, a.name);
+    } else {
+      assert.equal(parseAddress(a.uri), undefined, a.name);
+    }
+  }
 });
 
 test('key and event vectors verify', () => {

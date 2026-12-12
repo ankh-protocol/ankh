@@ -1,7 +1,7 @@
 // Builds the test vectors in ref/vectors deterministically. See ref/vectors/README.md.
 
-import { CONTEXT } from '../src/algs.ts';
-import { canonical, digestOf, encodeIdentity, H, hex, isTimestamp, utf8 } from '../src/codec.ts';
+import { CONTEXT, MULTICODEC, parseKey, type Alg } from '../src/algs.ts';
+import { canonical, digestOf, H, hex, isTimestamp, utf8, varint } from '../src/codec.ts';
 import { createEvent, formatAddress, type Body, type Event } from '../src/event.ts';
 import { resolveKey } from '../src/keys.ts';
 import { createEnvelope, seal } from '../src/seal.ts';
@@ -29,23 +29,61 @@ function encodingVectors() {
   const message = hex(H(utf8('ankh test message')));
   const r = root('vector/root');
   const f = key('vector/falcon512');
+  const prefix = (alg: Alg) => hex(varint(MULTICODEC[alg]));
   const signatures = [
-    { alg: 'slh128s', label: 'vector/root', key: r.key, key_digest: r.id, digest: message, context: CONTEXT.key, deterministic_sig: r.sign(message, CONTEXT.key) },
-    { alg: 'falcon512', label: 'vector/falcon512', key: f.key, key_digest: f.id, digest: message, context: CONTEXT.event, deterministic_sig: f.sign(message, CONTEXT.event) },
+    {
+      alg: 'slh128s',
+      multicodec_varint_hex: prefix('slh128s'),
+      label: 'vector/root',
+      key: r.key,
+      key_digest: r.id,
+      digest: message,
+      context: CONTEXT.key,
+      deterministic_sig: r.sign(message, CONTEXT.key),
+    },
+    {
+      alg: 'falcon512',
+      multicodec_varint_hex: prefix('falcon512'),
+      label: 'vector/falcon512',
+      key: f.key,
+      key_digest: f.id,
+      digest: message,
+      context: CONTEXT.event,
+      deterministic_sig: f.sign(message, CONTEXT.event),
+    },
   ];
   const k = kem('vector');
+
+  const article = formatAddress(r.identity, 'article', 'why-ankh');
+  const address = (name: string, kind: string, slot: string) => ({ name, valid: true, author: r.identity, kind, slot, uri: formatAddress(r.identity, kind, slot) });
+  const invalid = (name: string, uri: string) => ({ name, valid: false, uri });
+  const base = `ankh://${r.identity}`;
+  const addresses = [
+    address('a ULID slot', 'note', '01kbx4m2qzc2v8d0h7w3n5r9tf'),
+    address('the empty slot', 'profile', ''),
+    address('an identity in the slot: colons stay as they are', 'follow', r.identity),
+    address('an address in the slot', 'reaction', article),
+    address('an extension kind, and a slot with a space, a slash and non-ASCII', 'pub.ditto.zap-split', 'a b/é🦀'),
+    invalid('no slot', `${base}/note`),
+    invalid('lowercase hex in an escape', `${base}/note/a%2fb`),
+    invalid('an unreserved character escaped', `${base}/note/%61`),
+    invalid('a character that must be escaped, unescaped', `${base}/note/a b`),
+    invalid('escapes that are not UTF-8', `${base}/note/%C3`),
+    invalid('a signing key as the author', `ankh://${f.key}/note/x`),
+    invalid('the old <author>:<kind>:<slot> form', `${r.identity}:note:x`),
+  ];
   return {
-    description: 'Canonical form, timestamps, key digests, signatures with fixed randomness, an identity (01, 02).',
+    description: 'Canonical form, timestamps, keys as did:key, key digests, signatures with fixed randomness, an identity, addresses (01, 02).',
     seed_derivation: 'seed(label, n) = first n bytes of SHA-256("<label>:0") || SHA-256("<label>:1") ...; keys use label "<alg>/<label>"',
     canonical: canonicalCases,
     timestamps,
     signatures,
-    kem: { label: 'vector', key: k.key, key_digest: k.id },
+    kem: { label: 'vector', multicodec_varint_hex: prefix('mlkem768'), key: k.key, key_digest: k.id },
     identity: {
-      root_key: r.key,
       identity: r.identity,
-      bech32m: encodeIdentity(r.identity),
+      public_key_hex: hex(parseKey(r.identity, 'root').publicKey),
     },
+    addresses,
   };
 }
 
@@ -118,8 +156,6 @@ function keyVectors() {
     keysFile: {
       description: 'An slh128s identity with three falcon512 keys: one revoked as compromised, one with an until time that is renewed, one retired; and another identity with one key (02, 03).',
       identity: id,
-      identity_bech32m: encodeIdentity(id),
-      root_key: heidi.root.key,
       key_events: keyEvents,
       resolved: states,
     },
@@ -144,7 +180,7 @@ function sealVectors() {
   const sealed = seal(utf8(plaintext), [phone.key, laptop.key], random);
 
   const judy = makeIdentity('vector/judy');
-  const to = digestOf({ example: 'ivan' });
+  const to = makeIdentity('vector/ivan').identity;
   const letter = createEvent({
     author: judy.identity,
     signer: judy.signing(0),

@@ -28,13 +28,14 @@ Kind `encryption-key`, with slot `""`, publishes an identity's encryption key:
   "slot": "",
   "prev": "…",
   "body": {
-    "kem": "mlkem768:…"
+    "kem": "did:key:z9LY…"
   },
   …
 }
 ```
 
-- The body has exactly one field, `kem`, with an `mlkem768` typed key.
+- The body has exactly one field, `kem`, with an ML-KEM-768 key as a `did:key`
+  ([01 §5](01-encoding.md#5-keys-and-key-digests)).
 - To change the key, the identity publishes a new version at the same
   address. Clients SHOULD change it at least monthly, and keep old
   decapsulation keys only as long as they need to read old messages.
@@ -82,7 +83,7 @@ telling relays who sent it.
 | --- | --- | --- |
 | `v` | integer | `1` |
 | `type` | string | `envelope` |
-| `to` | digest | The recipient identity. |
+| `to` | identity | The recipient identity ([02 §1](02-identity.md#1-the-identity)). |
 | `sent` | timestamp | When it was sent ([01 §7](01-encoding.md#7-timestamps)). SHOULD be a random time up to two days in the past, to hide the real time. |
 | `recipients` | array | Recipient entries (§3): normally one, for the identity's current encryption key. |
 | `payload` | base64url | The sealed payload. |
@@ -108,8 +109,8 @@ avoided that with unsigned inner events; see the
 
 Group messaging uses MLS ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420)),
 as [Marmot](https://github.com/marmot-protocol/marmot) already does on Nostr,
-with an MLS cipher suite that uses ML-KEM-768 for HPKE and Falcon-512 for
-signatures. A member's credential carries their identity and one of its
+with an MLS cipher suite that uses ML-KEM-768 for HPKE and the signing
+algorithm of [01 §4](01-encoding.md#4-algorithms) for signatures. A member's credential carries their identity and one of its
 signing keys, which other members check against its key event as they check
 any event's key. The cipher suite and the event kinds that carry MLS messages
 are not yet specified.
