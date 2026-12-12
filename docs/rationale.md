@@ -187,9 +187,9 @@ an [open question](#open-questions).
 
 ### Binary events
 
-Every event has the same header fields, some optional. A flags byte and
-two lengths tell a reader where to find each field without repeating the
-field names. The body varies by kind, so it uses a map. Deterministic CBOR
+A flags byte marks the optional fields. A varint before each of `kind`,
+`slot` and `body` tells a reader how many bytes to read or skip. The body
+varies by kind, so it uses a map. Deterministic CBOR
 gives that map one encoding. A verifier can hash the bytes up to the
 [trailer](../spec/04-events.md#1-format) without rebuilding the event.
 JCS gives tools a consistent JSON view without putting JSON serialization
@@ -222,10 +222,10 @@ preserve byte order.
 These first versions have no expiration. Sizes include the trailer but
 exclude message framing ([04 §1](../spec/04-events.md#1-format)).
 
-| Binary event | Header through slot | CBOR body | Id and signature | Total |
-| --- | ---: | ---: | ---: | ---: |
-| `note` with a 26-character ULID and `{"content":"Hello"}` | 115 B | 15 B | 698 B | 828 B |
-| `key` issuing a Falcon-512 key with no optional fields | 119 B | 916 B | 7,888 B | 8,923 B |
+| Binary event | Header through slot | Body length | CBOR body | Id and signature | Total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `note` with a 26-character ULID and `{"content":"Hello"}` | 114 B | 1 B | 15 B | 698 B | 828 B |
+| `key` issuing a Falcon-512 key with no optional fields | 118 B | 2 B | 916 B | 7,888 B | 8,924 B |
 
 ## Compared with prior work
 

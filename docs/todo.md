@@ -205,7 +205,7 @@ life.
   | | `slh128s` today | Candidate |
   | --- | --- | --- |
   | Signature | 7,856 B | 3,968 B |
-  | [Key event](rationale.md#sizes) | 8,923 B | 5,035 B |
+  | [Key event](rationale.md#sizes) | 8,924 B | 5,036 B |
   | Signatures at 128-bit security | 2^64 | 2^24 (about 16 million) |
   | Signatures at 112-bit security | | about 2^27 (about 140 million) |
   | Create a root, JS on a laptop | 0.19 s | 1.4 s |
