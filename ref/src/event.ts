@@ -25,8 +25,8 @@ export interface Body {
 export interface Event {
   id: string;
   author: string;
-  /** The key digest of the signing key; absent on key events, which the root signs. */
-  key?: string;
+  /** The key that made `sig`: a signing key's key digest, or in a key event the author, whose root signs it. */
+  key: string;
   /** When the address was first published; the same in every version. */
   published: string;
   /** When this version was made. */
@@ -50,8 +50,8 @@ export const MAX_INDEX_PATHS = 32;
 export const MAX_INDEXED_VALUES = 256;
 const MODE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-const REQUIRED = ['id', 'author', 'published', 'updated', 'kind', 'slot', 'body', 'sig'];
-const OPTIONAL = ['key', 'prev', 'expires', 'index'];
+const REQUIRED = ['id', 'author', 'key', 'published', 'updated', 'kind', 'slot', 'body', 'sig'];
+const OPTIONAL = ['prev', 'expires', 'index'];
 /** The members of an event other than its body and index, which queries name directly (05 §2.2). */
 export const HEADER = [...REQUIRED, ...OPTIONAL].filter((m) => m !== 'body' && m !== 'index');
 
@@ -227,7 +227,6 @@ export function untilOf(e: Pick<Event, 'body'>): string | undefined {
 
 /** 03 §1: what makes a key event well formed. */
 function checkKeyEvent(x: Event): void {
-  if (x.key !== undefined) fail('invalid', 'a key event is signed by the root and has no key member');
   if (x.expires !== undefined) fail('invalid', 'a key event cannot expire; use until in its body');
   expectMembers(x.body, ['key'], ['name', 'until', 'revoked', 'content'], 'a key event\'s body');
   if (typeof x.body.key !== 'string') fail('invalid', 'a key event\'s body has the key it issues, as a did:key, in key');
@@ -251,7 +250,11 @@ export function checkEvent(x: unknown): Event {
   const updated = expectTimestamp(x.updated, 'updated');
   if (updated < published) fail('invalid', 'updated cannot be earlier than published');
   if (!isKind(x.kind)) fail('invalid', 'kind must be a core name or a reversed domain and a name');
-  if (x.kind !== KEY_KIND && !isDigest(x.key)) fail('invalid', 'key must be the key digest of the signing key');
+  if (x.kind === KEY_KIND) {
+    if (x.key !== x.author) fail('invalid', 'a key event is signed by the root, so its key is its author');
+  } else if (!isDigest(x.key)) {
+    fail('invalid', 'key must be the key digest of the signing key');
+  }
   if (typeof x.slot !== 'string' || [...x.slot].length > MAX_SLOT_LENGTH) {
     fail('invalid', `slot must be a string of at most ${MAX_SLOT_LENGTH} characters`);
   }
@@ -331,6 +334,7 @@ export function createKeyEvent(o: {
   return build(
     {
       author: o.root.identity,
+      key: o.root.identity,
       published: o.published ?? o.updated,
       updated: o.updated,
       kind: KEY_KIND,
@@ -339,6 +343,6 @@ export function createKeyEvent(o: {
       body,
     },
     o.root,
-    CONTEXT.key,
+    CONTEXT.event,
   );
 }

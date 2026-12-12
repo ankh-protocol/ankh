@@ -161,8 +161,7 @@ string** for domain separation:
 
 | Context (ASCII) | Signed object | Signed by |
 | --- | --- | --- |
-| `ankh/v1/event` | the id of an event other than a key event | a signing key |
-| `ankh/v1/key` | the id of a `key` event ([03](03-keys.md)) | the root key |
+| `ankh/v1/event` | the id of an event | the key its `key` member names ([04 §2](04-events.md#2-validation)): a signing key, or the root in a key event |
 
 A signature made in one context never verifies in another.
 

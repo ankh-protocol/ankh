@@ -22,7 +22,7 @@ everything else. They descend from Nostr's, with these differences:
 | --- | --- | --- | --- |
 | `id` | digest | yes | `D(event; id, sig)`. |
 | `author` | identity | yes | The author's identity: its root key, as a `did:key` ([02 §1](02-identity.md#1-the-identity)). |
-| `key` | digest | yes, except in key events | The key digest of the signing key that made `sig` ([02 §3](02-identity.md#3-how-an-event-proves-its-author)). Absent in a `key` event, which the root signs ([03 §1](03-keys.md#1-the-key-event)). |
+| `key` | digest or identity | yes | The key that made `sig`: the key digest of a signing key the author issued ([02 §3](02-identity.md#3-how-an-event-proves-its-author)), or, in a key event and only there, the `author` itself, whose root signs it ([03 §1](03-keys.md#1-the-key-event)). |
 | `published` | timestamp | yes | When the address was first published ([01 §7](01-encoding.md#7-timestamps)). The same in every version (§6.4). |
 | `updated` | timestamp | yes | When this version was made. Equal to `published` on a first version, and never earlier. |
 | `kind` | string | yes | What the event is (§5). |
@@ -31,7 +31,7 @@ everything else. They descend from Nostr's, with these differences:
 | `expires` | timestamp | no | When the event stops being valid (§7). MUST be later than `updated`. |
 | `body` | object | yes | What the event says (§1.1). May be empty. |
 | `index` | object | no | Which body paths relays index, and how (§1.3). Absent, nothing in the body is indexed. |
-| `sig` | base64url | yes | The signature over `id` by the signing key `key` names, in context `ankh/v1/event`; in a key event, by the root, in context `ankh/v1/key` ([01 §6](01-encoding.md#6-signatures)). |
+| `sig` | base64url | yes | The signature over `id` by the key `key` names, in context `ankh/v1/event` ([01 §6](01-encoding.md#6-signatures)). |
 
 An event MUST NOT contain any other member. Everything except `id` and `sig`
 is covered by the id and the signature.
@@ -183,11 +183,14 @@ An event is **valid** when:
 
 1. It is well formed ([01](01-encoding.md), §1 and §5), within the size
    limit, and `id` is correct.
-2. For kind `key`, it is a valid key event
-   ([03 §2](03-keys.md#2-checking-a-key-event)). Otherwise:
-   - the verifier has a valid key event by `author` whose slot is `key`; and
-   - `sig` verifies with the key that key event issues.
-3. For kind `deletion`, it follows §8.
+2. `sig` verifies with the key `key` names:
+   - if `key` is the `author`, the root key the `author` holds. Only a key
+     event may name it, and a key event MUST
+     ([03 §1](03-keys.md#1-the-key-event));
+   - otherwise, the key issued by a valid key event by `author` whose slot is
+     `key`.
+3. For kind `key`, it follows [03 §1](03-keys.md#1-the-key-event); for kind
+   `deletion`, §8.
 
 If the verifier has no key event for `key`, the event is **unresolved**:
 neither valid nor invalid until the key event turns up. Relays and clients

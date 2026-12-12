@@ -50,11 +50,12 @@ issue another.
 
 ## 3. How an event proves its author
 
-A **key event** is signed by the root, so the `author` it names is the key
-that checks its signature ([03 §2](03-keys.md#2-checking-a-key-event)).
+Every event names in `key` the key that signed it
+([04 §1](04-events.md#1-format)). A **key event** is signed by the root, so
+its `key` is the `author` itself ([03 §1](03-keys.md#1-the-key-event)).
 
 Every other event carries in `key` the key digest of the signing key that
-signed it ([04 §1](04-events.md#1-format)):
+signed it:
 
 ```json
 {

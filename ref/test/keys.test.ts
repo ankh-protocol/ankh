@@ -35,7 +35,7 @@ test('an event checks out against the key event that issued its key', () => {
 test('a key event signed by another root is ignored', () => {
   const k0 = alice.issue(0);
   const mallory = makeIdentity('mallory');
-  const forged = { ...k0, sig: mallory.root.sign(k0.id, CONTEXT.key) };
+  const forged = { ...k0, sig: mallory.root.sign(k0.id, CONTEXT.event) };
   assert.equal(resolveKey(alice.identity, alice.signing(0).id, [forged]), undefined);
   assert.equal(code(validateEvent(event(alice, { slot: 'a' }), [forged])), 'key-missing');
 });

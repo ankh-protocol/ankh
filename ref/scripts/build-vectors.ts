@@ -38,8 +38,8 @@ function encodingVectors() {
       key: r.key,
       key_digest: r.id,
       digest: message,
-      context: CONTEXT.key,
-      deterministic_sig: r.sign(message, CONTEXT.key),
+      context: CONTEXT.event,
+      deterministic_sig: r.sign(message, CONTEXT.event),
     },
     {
       alg: 'falcon512',

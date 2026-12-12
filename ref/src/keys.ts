@@ -22,7 +22,7 @@ export interface KeyState {
 export function keyEventIsValid(x: unknown): x is Event {
   try {
     const e = checkEvent(x);
-    return e.kind === KEY_KIND && verifyRoot(e.author, e.sig, e.id, CONTEXT.key);
+    return e.kind === KEY_KIND && verifyRoot(e.author, e.sig, e.id, CONTEXT.event);
   } catch {
     return false;
   }

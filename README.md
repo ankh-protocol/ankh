@@ -65,7 +65,7 @@ draft still needs.
 identity  = the root's SLH-DSA-SHA2-128s public key, as a did:key:
             did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4
 
-key event: {"author": <identity>, "kind": "key", "slot": kd(signing key),
+key event: {"author": <identity>, "key": <identity>, "kind": "key", "slot": kd(signing key),
             "body": {"key": "did:key:z<Falcon/FN-DSA key>", "until": ..., "revoked": ...}, ...}
             signed with SLH-DSA by the root; later versions renew or revoke the key
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CONTEXT, keyDigest } from '../src/algs.ts';
+import { CONTEXT, keyDigest, type Context } from '../src/algs.ts';
 import { digestOf, isTimestamp, timestamp } from '../src/codec.ts';
 import { createEvent, formatAddress, parseAddress } from '../src/event.ts';
 import { validateEvent } from '../src/validate.ts';
@@ -177,14 +177,16 @@ test('an ordinary event names its signing key by digest', () => {
   assert.equal(ev.key, dave.signing(0).id);
   const { key, ...noKey } = ev;
   void key;
-  assert.match(reason(check(noKey)), /key must be the key digest/);
+  assert.match(reason(check(noKey)), /missing key/);
   assert.match(reason(check({ ...ev, key: dave.signing(0).key })), /key must be the key digest/);
+  // Only a key event may name the root.
+  assert.match(reason(check(reid({ ...ev, key: dave.identity }))), /key must be the key digest/);
 });
 
 test('signatures: tampering, the wrong context and the wrong key are refused', () => {
   const ev = event(dave, { slot: 'a', body: text('hi') });
   assert.match(reason(check({ ...ev, body: text('bye') })), /wrong id/);
-  assert.match(reason(check({ ...ev, sig: dave.signing(0).sign(ev.id, CONTEXT.key) })), /bad signature/);
+  assert.match(reason(check({ ...ev, sig: dave.signing(0).sign(ev.id, 'ankh/v1/other' as Context) })), /bad signature/);
   // Signed by key 1, but claiming key 0.
   assert.match(reason(check({ ...ev, sig: dave.signing(1).sign(ev.id, CONTEXT.event) })), /bad signature/);
 });
@@ -209,20 +211,21 @@ test('key events are signed by the root and checked for their shape', () => {
   const k = dave.issue(0);
   assert.deepEqual(validateEvent(k), { valid: true, signer: 'root' });
   assert.equal(k.slot, keyDigest(dave.signing(0).key));
-  assert.equal(k.key, undefined);
+  assert.equal(k.key, dave.identity, 'the key that signs a key event is its author');
   assert.deepEqual(k.body, { key: dave.signing(0).key });
 
   const typed = dave.signing(0).key;
-  // Signed in the event context instead of the key context.
-  assert.match(reason(validateEvent({ ...k, sig: dave.root.sign(k.id, CONTEXT.event) })), /bad root signature/);
+  // Signed in another context.
+  assert.match(reason(validateEvent({ ...k, sig: dave.root.sign(k.id, 'ankh/v1/other' as Context) })), /bad root signature/);
   // Another root can't issue keys for Dave.
   const other = makeIdentity('dave-impostor');
-  assert.match(reason(validateEvent({ ...k, sig: other.root.sign(k.id, CONTEXT.key) })), /bad root signature/);
+  assert.match(reason(validateEvent({ ...k, sig: other.root.sign(k.id, CONTEXT.event) })), /bad root signature/);
 
   // Shape is checked before the signature, so the signature doesn't matter here.
   const shaped = (patch: Record<string, unknown>) => validateEvent(reid({ ...k, ...patch }));
   assert.match(reason(shaped({ slot: 'phone' })), /slot is the key digest/);
-  assert.match(reason(shaped({ key: dave.signing(0).id })), /no key member/);
+  assert.match(reason(shaped({ key: dave.signing(0).id })), /its key is its author/);
+  assert.match(reason(shaped({ key: other.identity })), /its key is its author/);
   assert.match(reason(shaped({ expires: at(1) })), /cannot expire/);
   assert.match(reason(shaped({ body: {} })), /missing key/);
   assert.match(reason(shaped({ slot: keyDigest(dave.root.key), body: { key: dave.root.key } })), /not allowed for signing keys/);
