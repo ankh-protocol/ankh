@@ -91,6 +91,49 @@ they do in their relay information. That's the start of it.
   history and has a way to serve it; start from what it does.
 - [ ] How deletions interact with history, in storage and in queries.
 
+### Access control
+
+Today every event a relay accepts is served to anyone who asks.
+Authentication ([05 §5](../spec/05-relays.md#5-authentication)) only tells
+the relay who is connected; nothing uses it to decide who may read what.
+
+- [ ] **Who can read an event.** Let authors say which authenticated
+  identities a relay may serve an event to: a list of identities, the members
+  of a group, the author's followers. Relays have to act on it, so by the
+  rule for header fields it belongs in the header, not the body, and a relay
+  that doesn't understand it has to refuse the event rather than serve it to
+  everyone.
+- [ ] **Rules as queries.** A rule could be a filter evaluated against the
+  connected identity, reusing joins: "readers are the slots of my `reader`
+  events", or "members are the identities a group's `membership` events
+  name". Then a list of readers is ordinary events that can be edited, and
+  changing it changes who can read without republishing anything.
+- [ ] **Queries respect it everywhere.** Results, subqueries
+  ([05 §2.3](../spec/05-relays.md#23-joins) rule 2 already says a subquery
+  sees only what the client could), counts, and edit history. A relay
+  shouldn't reveal that a hidden event exists, for example through
+  `conflict:` answers to other identities.
+- [ ] **What it protects and what it doesn't.** Access control is enforced by
+  relays, so it hides events from other users, not from the relay, and one
+  dishonest relay can leak them. Say when to use it and when to encrypt
+  ([06](../spec/06-encryption.md)), and whether the two combine: encrypted
+  content with access-controlled metadata.
+- [ ] **Who can write.** The same mechanism might restrict writes: who may
+  reply to or react to an event at a relay, or who may post in a group's
+  space. It might also restrict the author: an event marked final, whose
+  relays refuse new versions and deletions, so a message in a community can't
+  be rewritten or withdrawn after others have answered it.
+- [ ] **Authentication itself.** Authenticating tells the relay who is
+  reading, which links an identity to everything it fetches. Decide whether a
+  connection can hold several identities, and how a client reads public
+  events without authenticating.
+- [ ] Relay information says whether a relay supports access control, so
+  authors publish restricted events only to relays that will enforce them.
+
+Related: moderation (publications that restrict who can read or post), and
+Concord, where access control may cover part of what giftwraps are used for
+today.
+
 ## Events and kinds
 
 ### Timestamps
@@ -230,6 +273,9 @@ and is built on NIP-59 giftwraps.
   something better than NIP-59 built into the protocol from the start.
   Private envelopes ([06 §4](../spec/06-encryption.md#4-private-envelopes))
   are a start. Or something Concord itself can rest on.
+- [ ] Whether access control (see Queries) covers part of this: messages
+  only members can fetch, and messages relays won't let their authors edit or
+  delete.
 
 ### Moderation
 
@@ -242,6 +288,8 @@ and is built on NIP-59 giftwraps.
   - Relays acting as a gate themselves (a captcha, or something else), so
     each app doesn't have to run a bot that approves users.
   - Publications installing filtering modules on relays, probably for a fee.
+- [ ] Publications that restrict who can read or post, not just whom readers
+  see, using access control (see Queries).
 
 ## Implementations
 
