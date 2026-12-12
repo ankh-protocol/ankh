@@ -26,7 +26,7 @@ Kind `encryption-key`, with slot `""`, publishes an identity's encryption key:
 {
   "kind": "encryption-key",
   "slot": "",
-  "prev": "…",
+  "prev": "aevt1ms…",
   "body": {
     "kem": "mlkem768:…"
   },
@@ -34,7 +34,8 @@ Kind `encryption-key`, with slot `""`, publishes an identity's encryption key:
 }
 ```
 
-- The body has exactly one field, `kem`, with an `mlkem768` typed key.
+- The body has exactly one field, `kem`, with an `mlkem768` typed key,
+  a [CBOR pair](01-encoding.md#5-typed-keys-and-key-digests) on the wire.
 - To change the key, the identity publishes a new version at the same
   address. Clients SHOULD change it at least monthly, and keep old
   decapsulation keys only as long as they need to read old messages.
@@ -62,7 +63,7 @@ To seal `plaintext` to encryption keys `ek_1 … ek_n`:
       and `H(ct)` as 32 raw bytes each.
    3. `wrapped = ChaCha20-Poly1305(key = kek, nonce = 12 zero bytes, plaintext = K, aad = empty)`.
    4. Add the **recipient entry** `{ "kem": kd(ek_i), "ct": ct, "key": wrapped }`,
-      with `ct` and `wrapped` in base64url.
+      with byte strings of 32, 1,088 and 48 bytes respectively.
 
 Zero nonces are safe because every `K` and every `kek` is used for one
 encryption only.
@@ -82,14 +83,25 @@ telling relays who sent it.
 | --- | --- | --- |
 | `v` | integer | `1` |
 | `type` | string | `envelope` |
-| `to` | digest | The recipient identity. |
+| `to` | identity | The recipient's raw 32-byte root key. |
 | `sent` | timestamp | When it was sent ([01 §7](01-encoding.md#7-timestamps)). SHOULD be a random time up to two days in the past, to hide the real time. |
 | `recipients` | array | Recipient entries (§3): normally one, for the identity's current encryption key. |
-| `payload` | base64url | The sealed payload. |
-| `id` | digest | `D(envelope; id)`. |
+| `payload` | byte string | The sealed payload. |
+| `id` | digest | `H(CBOR(envelope without id))`. |
 
-Envelopes are not signed. The plaintext is the UTF-8 JSON of a complete, signed
-Ankh event: the **letter**. For direct messages the letter is a `chat`
+The envelope is a [deterministic CBOR map](01-encoding.md#1-binary-encoding-and-json).
+Use byte strings for `to`, `id`, `payload` and all three fields of each
+recipient map. `sent` is an integer count of Unix milliseconds. To compute
+the id, encode the map with six members, then include the resulting 32 bytes
+as `id` in the seven-member map.
+
+In JSON, `to` uses `ankh1…`, `id` uses `aevt1…` and each `kem` uses
+`akey1…`. Encode `ct`, wrapped `key` and `payload` as unpadded base64url
+and `sent` as a UTC timestamp with milliseconds.
+
+Envelopes are not signed. The plaintext, called the **letter**, is a
+[complete binary event](04-events.md#1-format), including its id and
+signature. For direct messages the letter is a `chat`
 message with a new slot each time, as in NIP-17, with every participant's
 identity in its body's `participants` array and the text in `content`. An edited message is a new version of the letter, sent in a new
 envelope. The recipient

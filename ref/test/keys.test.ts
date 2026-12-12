@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CONTEXT, keyDigest } from '../src/algs.ts';
-import { decodeIdentity, encodeIdentity, hex } from '../src/codec.ts';
+import { identifierBytes } from '../src/codec.ts';
 import { acceptsNewEvents, canReplaceKeyEvent, resolveKey } from '../src/keys.ts';
 import { validateEvent } from '../src/validate.ts';
 import { at, event, makeIdentity, T0 } from './helpers.ts';
@@ -10,10 +10,8 @@ const alice = makeIdentity('alice');
 const code = (v: ReturnType<typeof validateEvent>) => (v.valid ? 'valid' : v.code);
 
 test('the identity is the root public key', () => {
-  assert.match(alice.identity, /^[0-9a-f]{64}$/);
-  assert.equal(alice.root.key, `slh128s:${Buffer.from(alice.identity, 'hex').toString('base64url')}`);
-  assert.equal(decodeIdentity(encodeIdentity(alice.identity)), alice.identity);
-  assert.equal(hex(Buffer.from(alice.identity, 'hex')), alice.identity);
+  const publicKey = identifierBytes('ankh', alice.identity);
+  assert.equal(alice.root.key, `slh128s:${Buffer.from(publicKey).toString('base64url')}`);
 });
 
 test('an event checks out against the key event that issued its key', () => {

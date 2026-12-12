@@ -7,19 +7,22 @@ import { randomBytes } from '@noble/hashes/utils.js';
 import { keyDigest, ml_kem768, parseKey, type KemKeyPair } from './algs.ts';
 import {
   b64u,
+  cbor,
   concat,
-  digestBytes,
-  digestOf,
   expectArray,
   expectMembers,
   expectTimestamp,
   fail,
+  fromCbor,
   H,
-  isDigest,
+  identifier,
+  identifierBytes,
   isObject,
+  parseTimestamp,
+  timestamp,
   utf8,
 } from './codec.ts';
-import type { Event } from './event.ts';
+import { decodeEvent, encodeEvent, type Event } from './event.ts';
 
 const ZERO_NONCE = new Uint8Array(12);
 const PAYLOAD_AAD = utf8('ankh/v1/payload');
@@ -64,7 +67,7 @@ export function unpad(padded: Uint8Array): Uint8Array {
 }
 
 function kek(sharedSecret: Uint8Array, kemKey: string, ct: Uint8Array): Uint8Array {
-  return hkdf(sha256, sharedSecret, undefined, concat(SEAL_INFO, digestBytes(keyDigest(kemKey)), H(ct)), 32);
+  return hkdf(sha256, sharedSecret, undefined, concat(SEAL_INFO, identifierBytes('akey', keyDigest(kemKey)), H(ct)), 32);
 }
 
 export function seal(plaintext: Uint8Array, kemKeys: string[], random: SealRandom = {}): Sealed {
@@ -100,7 +103,7 @@ export interface Envelope {
   v: 1;
   type: 'envelope';
   to: string;
-  sent: string;
+  sent: number;
   recipients: RecipientEntry[];
   payload: string;
   id: string;
@@ -110,32 +113,88 @@ export function createEnvelope(
   to: string,
   letter: Event,
   kemKeys: string[],
-  sent: string,
+  sent: number,
   random?: SealRandom,
 ): Envelope {
-  const sealed = seal(utf8(JSON.stringify(letter)), kemKeys, random);
+  const sealed = seal(encodeEvent(letter), kemKeys, random);
   const body = { v: 1 as const, type: 'envelope' as const, to, sent, ...sealed };
-  return { ...body, id: digestOf(body) };
+  return { ...body, id: identifier('aevt', H(cbor(wireFields(body)))) };
+}
+
+function checkHeader(x: unknown): asserts x is Record<string, unknown> & { v: 1; type: 'envelope'; sent: number } {
+  if (!isObject(x)) fail('invalid', 'envelope must be an object');
+  expectMembers(x, ['v', 'type', 'to', 'sent', 'recipients', 'payload', 'id'], [], 'envelope');
+  if (x.v !== 1 || x.type !== 'envelope') fail('invalid', 'envelope: bad header');
+  expectTimestamp(x.sent, 'sent');
+}
+
+function wireFields(e: Omit<Envelope, 'id'>) {
+  const recipients = expectArray(e.recipients, 1, 256, 'recipients').map((r) => {
+    if (!isObject(r)) fail('invalid', 'recipient must be an object');
+    expectMembers(r, ['kem', 'ct', 'key'], [], 'recipient');
+    const ct = b64u.decode(r.ct, 'ct');
+    const key = b64u.decode(r.key, 'key');
+    if (ct.length !== 1088 || key.length !== 48) fail('invalid', 'wrong recipient ciphertext length');
+    return { kem: identifierBytes('akey', r.kem), ct, key };
+  });
+  return {
+    v: e.v, type: e.type, to: identifierBytes('ankh', e.to), sent: expectTimestamp(e.sent, 'sent'),
+    recipients, payload: b64u.decode(e.payload, 'payload'),
+  };
+}
+
+export function envelopeToWire(e: Envelope) {
+  checkHeader(e);
+  const fields = wireFields(e);
+  const id = H(cbor(fields));
+  if (e.id !== identifier('aevt', id)) fail('invalid', 'wrong id');
+  return { ...fields, id };
 }
 
 export function checkEnvelope(x: unknown): Envelope {
-  if (!isObject(x)) fail('invalid', 'envelope must be an object');
-  expectMembers(x, ['v', 'type', 'to', 'sent', 'recipients', 'payload', 'id'], [], 'envelope');
-  if (x.v !== 1 || x.type !== 'envelope' || !isDigest(x.to)) fail('invalid', 'envelope: bad header');
-  expectTimestamp(x.sent, 'sent');
-  expectArray(x.recipients, 1, 256, 'recipients').forEach((r, i) => {
-    if (!isObject(r)) fail('invalid', `recipients[${i}]: must be an object`);
-    expectMembers(r, ['kem', 'ct', 'key'], [], `recipients[${i}]`);
-    if (!isDigest(r.kem)) fail('invalid', `recipients[${i}].kem: must be a digest`);
-    b64u.decode(r.ct, 'ct');
-    b64u.decode(r.key, 'key');
-  });
-  b64u.decode(x.payload, 'payload');
-  if (x.id !== digestOf(x, 'id')) fail('invalid', 'wrong id');
-  return x as unknown as Envelope;
+  const env = x as Envelope;
+  envelopeToWire(env);
+  return env;
 }
 
-/** Returns the letter's JSON. The caller validates it as an event, and checks `to` (06 §4). */
-export function openEnvelope(env: Envelope, kem: KemKeyPair): unknown {
-  return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(open(env, kem)));
+export function envelopeFromWire(x: unknown): Envelope {
+  checkHeader(x);
+  const { id, ...fields } = x;
+  if (!(id instanceof Uint8Array) || Buffer.compare(id, H(cbor(fields))) !== 0) fail('invalid', 'wrong id');
+  if (!(x.to instanceof Uint8Array) || !(x.payload instanceof Uint8Array)) fail('invalid', 'expected envelope bytes');
+  const recipients = expectArray(x.recipients, 1, 256, 'recipients').map((r) => {
+    if (!isObject(r)) fail('invalid', 'recipient must be an object');
+    expectMembers(r, ['kem', 'ct', 'key'], [], 'recipient');
+    if (!(r.kem instanceof Uint8Array) || !(r.ct instanceof Uint8Array) || !(r.key instanceof Uint8Array)) {
+      fail('invalid', 'expected recipient bytes');
+    }
+    if (r.ct.length !== 1088 || r.key.length !== 48) fail('invalid', 'wrong recipient ciphertext length');
+    return { kem: identifier('akey', r.kem), ct: b64u.encode(r.ct), key: b64u.encode(r.key) };
+  });
+  return {
+    v: x.v, type: x.type, to: identifier('ankh', x.to), sent: x.sent, recipients,
+    payload: b64u.encode(x.payload), id: identifier('aevt', id),
+  };
+}
+
+export function encodeEnvelope(env: Envelope): Uint8Array {
+  return cbor(envelopeToWire(env));
+}
+
+export function decodeEnvelope(bytes: Uint8Array): Envelope {
+  return envelopeFromWire(fromCbor(bytes));
+}
+
+export function envelopeToJson(env: Envelope) {
+  return { ...env, sent: timestamp(env.sent) };
+}
+
+export function envelopeFromJson(x: unknown): Envelope {
+  if (!isObject(x)) fail('invalid', 'envelope must be an object');
+  return checkEnvelope({ ...x, sent: parseTimestamp(x.sent) });
+}
+
+/** The caller verifies the signature and checks the recipient (06 §4). */
+export function openEnvelope(env: Envelope, kem: KemKeyPair): Event {
+  return decodeEvent(open(env, kem));
 }

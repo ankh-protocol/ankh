@@ -8,22 +8,12 @@ in the rationale are smaller, narrower versions of some of these.
 
 ### Binary wire format
 
-Replace JSON on the wire with a binary format, for events and for the
-messages relays and clients exchange. Signatures and keys are now much larger
-than Nostr's ([Sizes](rationale.md#sizes)), so bandwidth is the reason this
-can't wait. This may need to split into several documents:
-
-- [ ] **Binary events.** A binary layout for events, with a documented JSON
-  representation and lossless conversion both ways. The body is a free-form
-  object ([04 §1.1](../spec/04-events.md#11-the-body)), so it needs a generic
-  deterministic encoding: deterministic CBOR (RFC 8949 §4.2) inside a fixed
-  header is the candidate.
-- [ ] **What gets signed.** Once binary events exist, reconsider signing their
-  binary form instead of canonical JSON. That would remove the need for JCS
-  ([01 §1](../spec/01-encoding.md#1-json-and-canonical-form)) and settle
-  [open question 9](rationale.md#open-questions).
-- [ ] **Binary messages.** The same for `EVENT`, `REQ`, `OK` and the rest of
-  [05 §1](../spec/05-relays.md#1-messages).
+- [x] **Binary events.** A binary header, deterministic CBOR body and
+  fixed-size trailer ([04 §1](../spec/04-events.md#1-format)), with a
+  lossless [JSON representation](../spec/01-encoding.md#1-binary-encoding-and-json).
+- [x] **What gets signed.** Sign the SHA-256 digest of the header and body.
+- [x] **Binary messages.** One CBOR array per binary WebSocket message
+  ([05 §1](../spec/05-relays.md#1-messages)). HTTPS discovery stays JSON.
 - [ ] **Compression.** Compression over the connection, and deduplication
   tricks, such as a header of definitions (authors, keys, kinds) that later
   events refer to by index instead of repeating.
@@ -141,8 +131,8 @@ today.
 - [x] Sort events by when they were first published, not when an edit was
   applied: `published` is carried by every version, and `updated` says when
   this one was made ([04 §1](../spec/04-events.md#1-format)).
-- [x] Rename `created_at` to a single word. Timestamps are ISO 8601 strings in
-  one fixed form ([01 §7](../spec/01-encoding.md#7-timestamps)).
+- [x] Rename `created_at` to a single word. Timestamps are Unix milliseconds
+  on the wire and fixed UTC strings in JSON ([01 §7](../spec/01-encoding.md#7-timestamps)).
 
 ### Follow lists
 
@@ -162,7 +152,7 @@ Ankh already makes a follow one event per followed identity
 
 - [ ] A one-per-target event about an address (a reaction to an article)
   puts the address in its slot ([04 §6.2](../spec/04-events.md#62-choosing-a-slot)),
-  but an address can be up to about 450 characters and a slot only 256.
+  but an address can be up to 449 characters and a slot only 256.
   Raise the limit, or find a shorter way to name an address in a slot.
 
 ### Reports
@@ -204,7 +194,7 @@ Ankh already makes a follow one event per followed identity
 ### Root key parameters
 
 The root is SLH-DSA-SHA2-128s ([01 §4](../spec/01-encoding.md#4-algorithms)):
-7,856-byte signatures, which make key events about 12 KB. It allows 2^64
+7,856-byte signatures, which make key events about 9 KB. It allows 2^64
 signatures per key, though a root signs only key events, a few dozen in its
 life.
 
@@ -215,7 +205,7 @@ life.
   | | `slh128s` today | Candidate |
   | --- | --- | --- |
   | Signature | 7,856 B | 3,968 B |
-  | Key event | about 12 KB | about 6.9 KB |
+  | [Key event](rationale.md#sizes) | 8,923 B | 5,035 B |
   | Signatures at 128-bit security | 2^64 | 2^24 (about 16 million) |
   | Signatures at 112-bit security | | about 2^27 (about 140 million) |
   | Create a root, JS on a laptop | 0.19 s | 1.4 s |

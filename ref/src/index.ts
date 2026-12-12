@@ -6,3 +6,4 @@ export * from './validate.ts';
 export * from './query.ts';
 export * from './store.ts';
 export * from './seal.ts';
+export * from './message.ts';

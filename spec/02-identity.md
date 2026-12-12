@@ -12,9 +12,8 @@ caches. There is no identity document.
 ## 1. The identity
 
 The identity is an `slh128s` public key ([01 §4](01-encoding.md#4-algorithms)),
-32 bytes, written in events as 64 lowercase hexadecimal characters, the same
-form as a digest. For people, it is written in bech32m as `ankh1…`
-([01 §8](01-encoding.md#8-display-formats)).
+32 raw bytes in the event header and `ankh1…` in text
+([01 §3](01-encoding.md#3-binary-values)).
 
 Nothing is published to create an identity. It exists as soon as its first
 key event does.
@@ -46,8 +45,8 @@ signed it ([04 §1](04-events.md#1-format)):
 
 ```json
 {
-  "author": "75b1…c5e1",
-  "key": "704f…c72a",
+  "author": "ankh1hdvp…",
+  "key": "akey1qp…",
   "sig": "…666 bytes…",
   …
 }

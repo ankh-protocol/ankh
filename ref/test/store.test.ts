@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { identifier, identifierBytes } from '../src/codec.ts';
 import { formatAddress, type Event } from '../src/event.ts';
 import { headsOf, newest, okMessage, Store } from '../src/store.ts';
 import { at, event, makeIdentity, T0, text } from './helpers.ts';
@@ -77,7 +78,7 @@ test('queries return heads by default, ordered by published', () => {
 
 test('follows are slots, so "who follows" and "whom do I follow" need no body', () => {
   const s = store();
-  const bob = 'b0'.repeat(32);
+  const bob = identifier('ankh', new Uint8Array(32).fill(0xb0));
   const follow = ev({ kind: 'follow', slot: bob });
   s.publish(follow);
   assert.deepEqual(follow.body, {});
@@ -145,6 +146,18 @@ test('key events: needed before the events they sign, and revocation stops new e
   assert.equal(s.publish(ev({ slot: 'k2-a', at: 110, n: 2 })).ok, true);
   now = T0 + 2_001;
   assert.match(okMessage('x', s.publish(ev({ slot: 'k2-b', at: 120, n: 2 })))[3], /^key-expired: /);
+});
+
+test('ties use the raw id in ascending order, even when the Bech32m text sorts backwards', () => {
+  const first = identifier('aevt', new Uint8Array(32));
+  const second = identifier('aevt', new Uint8Array(32).fill(0x08));
+  assert.ok(first > second);
+  assert.equal(newest([{ id: second, updated: 0 }, { id: first, updated: 0 }])?.id, first);
+  const s = new Store();
+  const notes = ['one', 'two', 'three'].map((slot) => ev({ slot }));
+  for (const note of notes) s.put(note);
+  const ids = notes.map((note) => identifierBytes('aevt', note.id)).sort(Buffer.compare);
+  assert.deepEqual(s.query({ where: {} }).map((e) => identifierBytes('aevt', e.id)), ids);
 });
 
 test('clients merge heads that different relays accepted', () => {

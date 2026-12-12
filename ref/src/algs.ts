@@ -3,7 +3,7 @@
 import { falcon512padded } from '@noble/post-quantum/falcon.js';
 import { ml_kem768 } from '@noble/post-quantum/ml-kem.js';
 import { slh_dsa_sha2_128s } from '@noble/post-quantum/slh-dsa.js';
-import { b64u, concat, digestBytes, fail, H, hex, utf8 } from './codec.ts';
+import { b64u, cbor, concat, fail, H, identifier, identifierBytes, utf8 } from './codec.ts';
 
 export type SigAlg = 'slh128s' | 'falcon512';
 export type KemAlg = 'mlkem768';
@@ -51,14 +51,18 @@ export function formatKey(alg: Alg, publicKey: Uint8Array): string {
   return `${alg}:${b64u.encode(publicKey)}`;
 }
 
-/** kd(k) = H(UTF-8(k)). */
+export function keyToWire(k: unknown, role?: Role): [Alg, Uint8Array] {
+  const { alg, publicKey } = parseKey(k, role);
+  return [alg, publicKey];
+}
+
 export function keyDigest(k: string): string {
-  return hex(H(utf8(k)));
+  return identifier('akey', H(cbor(keyToWire(k))));
 }
 
 /** 01 §6: what Falcon signs, since it has no context parameter: context ‖ 0x00 ‖ digest. */
 function falconMessage(digest: string, context: Context): Uint8Array {
-  return concat(utf8(context), new Uint8Array([0]), digestBytes(digest));
+  return concat(utf8(context), new Uint8Array([0]), identifierBytes('aevt', digest));
 }
 
 function verifyBytes(alg: SigAlg, publicKey: Uint8Array, sig: unknown, digest: string, context: Context): boolean {
@@ -69,7 +73,7 @@ function verifyBytes(alg: SigAlg, publicKey: Uint8Array, sig: unknown, digest: s
     return false;
   }
   try {
-    if (alg === 'slh128s') return slh_dsa_sha2_128s.verify(sigBytes, digestBytes(digest), publicKey, { context: utf8(context) });
+    if (alg === 'slh128s') return slh_dsa_sha2_128s.verify(sigBytes, identifierBytes('aevt', digest), publicKey, { context: utf8(context) });
     return falcon512padded.verify(sigBytes, falconMessage(digest, context), publicKey);
   } catch {
     return false;
@@ -83,9 +87,9 @@ export function verify(key: string, sig: unknown, digest: string, context: Conte
   return verifyBytes(alg, publicKey, sig, digest, context);
 }
 
-/** Verify a signature by an identity, which is an slh128s public key in hex (02 §1). */
+/** Verify a signature by an identity (02 §1). */
 export function verifyRoot(identity: string, sig: unknown, digest: string, context: Context): boolean {
-  return verifyBytes('slh128s', digestBytes(identity), sig, digest, context);
+  return verifyBytes('slh128s', identifierBytes('ankh', identity), sig, digest, context);
 }
 
 /** A key that can sign. `deterministic` is for test vectors only; real signers use fresh randomness. */
@@ -97,7 +101,7 @@ export interface Signer {
   sign(digest: string, context: Context): string;
 }
 
-/** A root key: the identity is its public key in hex. */
+/** A root key: the identity is its public key. */
 export interface RootSigner extends Signer {
   readonly identity: string;
 }
@@ -117,10 +121,10 @@ export function signer(alg: SigAlg, seed?: Uint8Array, opts: { deterministic?: b
     return {
       key,
       id: keyDigest(key),
-      identity: hex(publicKey),
+      identity: identifier('ankh', publicKey),
       sign(digest, context) {
         return b64u.encode(
-          slh_dsa_sha2_128s.sign(digestBytes(digest), secretKey, {
+          slh_dsa_sha2_128s.sign(identifierBytes('aevt', digest), secretKey, {
             context: utf8(context),
             ...(opts.deterministic ? { extraEntropy: false } : {}),
           }),

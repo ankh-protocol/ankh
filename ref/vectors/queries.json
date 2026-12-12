@@ -10,9 +10,9 @@
         }
       },
       "expected": [
-        "a6a31f2e9d4f94f950b0ecac6978b1c75a2673499fdd27dfa3f064d2c7d22749",
-        "99ef70fe433c7b1a2742253c435e8620f2af46268e21baef039eba6314c3c277",
-        "5cb4e582c647dd362cf0984db01c418ceef7be3b41170b6864ed51828da123b0"
+        "aevt1kh9unuvh00nj9m73dhgg48jhcjxxzj8jw3dyv25z3tlcg8cd7cvsxcs29h",
+        "aevt1k72nhxhuut3y9ahmj7zf7pygjt8e9pxh79mmx87s6peu757wwk0sn2pdj2",
+        "aevt1grq2nfj83cqjaeeyqh2vwjkjnr5m3vzmgka7q7hnpewjfvfet4ssgezyr3"
       ]
     },
     {
@@ -25,8 +25,8 @@
         "versions": "all"
       },
       "expected": [
-        "a6a31f2e9d4f94f950b0ecac6978b1c75a2673499fdd27dfa3f064d2c7d22749",
-        "59a19ee08f4b6d6b11af69ebc3943e0c63b00a5c0c8d410d5f1f0aeaf1eda596"
+        "aevt1kh9unuvh00nj9m73dhgg48jhcjxxzj8jw3dyv25z3tlcg8cd7cvsxcs29h",
+        "aevt1ch70uy0mjwdc08sjzk528xukgunlyvwv6dqy8pqeanlfeju87xrqpq8ags"
       ]
     },
     {
@@ -37,7 +37,7 @@
         }
       },
       "expected": [
-        "a6a31f2e9d4f94f950b0ecac6978b1c75a2673499fdd27dfa3f064d2c7d22749"
+        "aevt1kh9unuvh00nj9m73dhgg48jhcjxxzj8jw3dyv25z3tlcg8cd7cvsxcs29h"
       ]
     },
     {
@@ -46,8 +46,8 @@
         "where": {
           "author": {
             "$in": [
-              "772e4a07ffa3a8698c999a8d993f8f012ac6b3a6a50ef82fefb548ec038e27d6",
-              "109c6b19f9d2315657b97a933008f7e5bf9b82a544b5650cd900b3197a0dea7e"
+              "ankh1wuhy5pll5w5xnryen2xej0u0qy4vdvax5580stl0k4ywcquwyltqdqu46a",
+              "ankh1zzwxkx0e6gc4v4ae02fnqz8huklehq49gj6k2rxeqze3j7sdaflqdgl7q7"
             ]
           },
           "kind": {
@@ -62,10 +62,10 @@
         }
       },
       "expected": [
-        "5cb4e582c647dd362cf0984db01c418ceef7be3b41170b6864ed51828da123b0",
-        "99ef70fe433c7b1a2742253c435e8620f2af46268e21baef039eba6314c3c277",
-        "a6a31f2e9d4f94f950b0ecac6978b1c75a2673499fdd27dfa3f064d2c7d22749",
-        "195a85fd65ca76493b301e105bd043aa62004ec089a1f9da15ead28a4227ae8b"
+        "aevt1grq2nfj83cqjaeeyqh2vwjkjnr5m3vzmgka7q7hnpewjfvfet4ssgezyr3",
+        "aevt1k72nhxhuut3y9ahmj7zf7pygjt8e9pxh79mmx87s6peu757wwk0sn2pdj2",
+        "aevt1kh9unuvh00nj9m73dhgg48jhcjxxzj8jw3dyv25z3tlcg8cd7cvsxcs29h",
+        "aevt1hpg23t2uslk6jrha509k0ps3d00nf3hs3x396leqjpmjmeeprk9s6yl6uu"
       ]
     },
     {
@@ -82,8 +82,8 @@
         }
       },
       "expected": [
-        "53bbac93c4f0680dc6d3340da2efbac41fa21117f9312eeef344aace230b4541",
-        "a6a31f2e9d4f94f950b0ecac6978b1c75a2673499fdd27dfa3f064d2c7d22749"
+        "aevt1fuy88jh2zzvxe7m0lycvk4y0xgakrvcqrnptrexvgzm9j5wfdhsqupad7s",
+        "aevt1kh9unuvh00nj9m73dhgg48jhcjxxzj8jw3dyv25z3tlcg8cd7cvsxcs29h"
       ]
     },
     {
@@ -97,7 +97,7 @@
         }
       },
       "expected": [
-        "195a85fd65ca76493b301e105bd043aa62004ec089a1f9da15ead28a4227ae8b"
+        "aevt1hpg23t2uslk6jrha509k0ps3d00nf3hs3x396leqjpmjmeeprk9s6yl6uu"
       ]
     },
     {
@@ -109,7 +109,7 @@
             "$in": {
               "$from": {
                 "kind": "follow",
-                "author": "772e4a07ffa3a8698c999a8d993f8f012ac6b3a6a50ef82fefb548ec038e27d6"
+                "author": "ankh1wuhy5pll5w5xnryen2xej0u0qy4vdvax5580stl0k4ywcquwyltqdqu46a"
               },
               "$select": "slot"
             }
@@ -117,7 +117,7 @@
         }
       },
       "expected": [
-        "5cb4e582c647dd362cf0984db01c418ceef7be3b41170b6864ed51828da123b0"
+        "aevt1grq2nfj83cqjaeeyqh2vwjkjnr5m3vzmgka7q7hnpewjfvfet4ssgezyr3"
       ]
     },
     {
@@ -134,8 +134,25 @@
         }
       },
       "expected": [
-        "a56f97593104c90df85da6efef166782a153e85bda058333e3bc08e843de2c9e",
-        "d90bf16b33b3c797880dfa6440946280b82df5a071ddca3092422aac52d644c4"
+        "aevt192ggx5agadu7juwwmx5309az9yyzx45f5u8qm7q0flayky5aazfsfp7ymm",
+        "aevt15nfevv22d407jaj098ldma5rzxmdnas70wk2etausj52ua8pn27sk9tg2c"
+      ]
+    },
+    {
+      "name": "key events tied on kind, in raw id order",
+      "query": {
+        "where": {
+          "kind": "key"
+        },
+        "sort": {
+          "kind": 1
+        }
+      },
+      "expected": [
+        "aevt192ggx5agadu7juwwmx5309az9yyzx45f5u8qm7q0flayky5aazfsfp7ymm",
+        "aevt1we800cpgrvceh0fr6gdq42gk047tnrrxrektzsdtel6yf76k5gaqne3jqv",
+        "aevt15nfevv22d407jaj098ldma5rzxmdnas70wk2etausj52ua8pn27sk9tg2c",
+        "aevt1u65rghvr7zsez93jx0ja9d57qp28yxpa0326u62vh99klmygvrnqyvaenq"
       ]
     }
   ]

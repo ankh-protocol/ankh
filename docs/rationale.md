@@ -58,8 +58,8 @@ device means revoking one key, not losing the identity.
 ### The root uses `slh128s`
 
 The root can't be replaced, so its parameter set is permanent. `slh128s` makes
-32-byte identities, the size of a Nostr key, and key events of about 12 KB.
-`slh256s` would make 64-byte identities and key events of about 40 KB, which
+32-byte identities, the size of a Nostr key, and key events of about 9 KB.
+`slh256s` would make 64-byte identities and key events of about 31 KB, which
 every reader fetches for every new key they see.
 
 ### Falcon-512 for signing keys
@@ -81,14 +81,14 @@ it can't be withdrawn or lost.
 ### Full-length hashes
 
 did:plc truncates its identifiers to 120 bits, which Grover's algorithm would
-cut to 60. Ankh's identities and ids are full 256-bit SHA-256 digests. SHA-256
-rather than SHA-3 or BLAKE3 because it's everywhere, and already what Nostr and
-Blossom use.
+cut to 60. Ankh keeps all 256 bits of each event id, envelope id and key
+digest. Nostr and Blossom already use SHA-256. An identity is the root
+public key itself.
 
 ### Nostr's shape, with names for kinds
 
 Most of what makes Nostr useful is
-its kinds and NIPs. Ankh keeps signed JSON events, the message names, and the
+its kinds and NIPs. Ankh keeps signed events, the message names, and the
 meaning NIPs give each kind, but kinds are names
 ([nips#511](https://github.com/nostr-protocol/nips/issues/511)). Numbers
 needed a registry to avoid collisions, and hid meaning in number ranges. Core
@@ -139,17 +139,16 @@ exception, because relays act on it.
 Nostr's tags are arrays of strings whose meaning depends on their position, and
 anything structured ends up either spread over several tags (`imeta`, zap
 splits) or as JSON inside `content`, where relays can't see it. Ankh replaces
-tags and content with one JSON object, the body
+tags and content with one CBOR map, the body
 ([04 §1.1](../spec/04-events.md#11-the-body)). Nested data is natural, every
 field has a name, and the same dotted path names a field in the event, in a
 query and in an index.
 
 What keeps the body from becoming ActivityPub's free-for-all is the fixed
 header around it and a few rules: one type per path, no `null`, no floats, no
-JSON-LD, and references written exactly as the header writes identities and
-ids ([04 §1.2](../spec/04-events.md#12-references)), so values compare across
-events with no conversion. A one-per-target event such as a follow names its
-target in the slot and needs no body at all.
+JSON-LD, and one text spelling for each reference
+([04 §1.2](../spec/04-events.md#12-references)). A follow names its target
+in the slot and needs only an empty map for its body.
 
 ### MongoDB-style queries
 
@@ -186,13 +185,17 @@ references, and say what they left out. How authors or kind definitions
 could ask for particular indexes, such as full text or ranges on a field, is
 an [open question](#open-questions).
 
-### JCS for canonical form
+### Binary events
 
-Nostr hashes a fixed array of fields. Ankh's events have optional members and
-a free-form body, so it uses a general canonicalization standard, RFC 8785,
-which has implementations in most languages.
+Every event has the same header fields, some optional. A flags byte and
+two lengths tell a reader where to find each field without repeating the
+field names. The body varies by kind, so it uses a map. Deterministic CBOR
+gives that map one encoding. A verifier can hash the bytes up to the
+[trailer](../spec/04-events.md#1-format) without rebuilding the event.
+JCS gives tools a consistent JSON view without putting JSON serialization
+in the signature check.
 
-### Timestamps: `published` and `updated`, in ISO 8601
+### Timestamps: `published` and `updated`
 
 Nostr's second precision puts a quick reply before its parent and makes
 paging skip events from the same second
@@ -202,30 +205,27 @@ top of feeds. Ankh events carry two: `published`, the same in every version,
 which places an address in a feed, and `updated`, when this version was
 made.
 
-They're ISO 8601 strings with milliseconds, in one fixed form
-([01 §7](../spec/01-encoding.md#7-timestamps)): readable in raw JSON, unable
-to be mistaken for seconds, and, because every timestamp has the same shape,
-comparable as plain strings, which is what queries and indexes need. It's
-the form JavaScript's `toISOString()` produces.
+Relays compare integer Unix milliseconds directly. JSON shows the same
+times in [one UTC format](../spec/01-encoding.md#7-timestamps), so readers
+can see the date without guessing the unit.
 
-### Hex for identifiers, base64url for payloads
+### Bech32m for identifiers
 
-Identities, event ids and key digests are hex: it sorts in byte order (which
-matters for tie-breaks and indexes), has one case, and is copied whole by a
-double click. Keys, signatures and ciphertexts are base64url, which is a
-third smaller; on a 666-byte signature hex would add about 450 bytes to every
-event. A binary wire format would make the question moot.
+The prefix distinguishes a root key from an event id or a key digest,
+and the checksum catches copying errors. Header fields carry the raw bytes.
+Queries use Bech32m text so a follow's slot compares directly with an
+author. To break ties, compare the raw ids because Bech32m does not
+preserve byte order.
 
 ## Sizes
 
-| Object | Approximate size (JSON) |
-| --- | --- |
-| A short note, signed with `falcon512` | 1.2 KB |
-| A key event, signed by the root | 12 KB, fetched once per key |
-| A Nostr note, for comparison | 0.5 KB |
+These first versions have no expiration. Sizes include the trailer but
+exclude message framing ([04 §1](../spec/04-events.md#1-format)).
 
-These are measured from the [test vectors](../ref/vectors/). Most of each is
-the signature.
+| Binary event | Header through slot | CBOR body | Id and signature | Total |
+| --- | ---: | ---: | ---: | ---: |
+| `note` with a 26-character ULID and `{"content":"Hello"}` | 115 B | 15 B | 698 B | 828 B |
+| `key` issuing a Falcon-512 key with no optional fields | 119 B | 916 B | 7,888 B | 8,923 B |
 
 ## Compared with prior work
 
@@ -257,6 +257,3 @@ the signature.
    (exact values, ranges, full text, prefixes): each event, kind definitions,
    or clients asking a relay for an index, as Firestore lets developers do.
    Until then relays choose ([05 §2.4](../spec/05-relays.md#24-what-relays-index)).
-9. **How ids are made.** Ids hash RFC 8785 canonical JSON. A Nostr-style array
-   or a length-prefixed binary layout would leave fewer edge cases between
-   languages; to be decided with the wire format.

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AnkhError } from '../src/codec.ts';
 import { formatAddress, type Event } from '../src/event.ts';
-import { checkQuery, DEFAULT_LIMITS } from '../src/query.ts';
+import { checkQuery, DEFAULT_LIMITS, queryFromJson, queryToJson } from '../src/query.ts';
 import { Store } from '../src/store.ts';
 import { at, event, makeIdentity, T0, text, type TestIdentity } from './helpers.ts';
 
@@ -72,7 +72,6 @@ test('ranges, nested paths, $exists and $not', () => {
   assert.deepEqual(ids(s.query({ where: { kind: 'article', 'body.image.width': { $not: { $gte: 1200 } } } })), ids([narrow, plain]));
   // A range never matches another type: a string is not greater than a number.
   assert.deepEqual(s.query({ where: { 'body.image.url': { $gt: 0 } } }), []);
-  // Timestamps compare as strings.
   assert.deepEqual(ids(s.query({ where: { kind: 'article', published: { $gt: wide.published } } })), ids([narrow, plain]));
 });
 
@@ -159,6 +158,25 @@ test('subquery limits: depth, count and values, refused rather than truncated', 
   assert.match(err(() => s.query({ where: { $or: [1, 2, 3, 4, 5].map(() => ({ author: { $in: follows } })) } })), /^unsupported: more than 4 subqueries/);
 });
 
+test('query JSON converts header times in comparisons and subqueries, leaving body fields alone', () => {
+  const filter = (before: number | string, epoch: number | string) => ({
+    where: {
+      $or: [
+        { published: before, updated: { $not: { $in: [before, epoch] } } },
+        { author: { $nin: { $from: { expires: { $exists: true, $gte: epoch } }, $select: 'author' } } },
+      ],
+      'body.until': 0,
+      'body.rows': { $elemMatch: { updated: 'yesterday' } },
+    },
+    sort: { published: -1 as const },
+  });
+  const json = filter('1969-12-31T23:59:59.999Z', '1970-01-01T00:00:00.000Z');
+  assert.deepEqual(queryToJson(filter(-1, 0)), json);
+  assert.deepEqual(queryFromJson(json), filter(-1, 0));
+  assert.throws(() => queryFromJson(filter(-1, 0)), /invalid:/);
+  assert.throws(() => queryFromJson({ where: { published: { $lt: '2025-01-01T00:00:00Z' } } }), /invalid:/);
+});
+
 test('invalid queries', () => {
   const bad = (q: unknown) => err(() => checkQuery(q));
   assert.match(bad({}), /a filter is an object/);
@@ -167,7 +185,7 @@ test('invalid queries', () => {
   assert.match(bad({ where: { 'body.Title': 'x' } }), /unknown field/);
   assert.match(bad({ where: { kind: { $regex: 'n.*' } } }), /unknown operator \$regex/);
   assert.match(bad({ where: { author: { $all: ['a', 'b'] } } }), /could never match/);
-  assert.match(bad({ where: { published: { $gt: 1765065600000 } } }), /compare it with a timestamp/);
+  assert.match(bad({ where: { published: { $gt: 253402300800000 } } }), /compare it with a timestamp/);
   assert.match(bad({ where: { published: { $gt: '2026-12-01' } } }), /compare it with a timestamp/);
   assert.match(bad({ where: { 'body.topics': ['a', 'b'] } }), /string, integer or boolean/);
   assert.match(bad({ where: { 'body.image': { url: 'x' } } }), /whole object/);

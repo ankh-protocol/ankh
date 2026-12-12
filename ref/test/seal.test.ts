@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { utf8 } from '../src/codec.ts';
-import { checkEnvelope, createEnvelope, open, openEnvelope, pad, seal, unpad } from '../src/seal.ts';
+import { encodeEvent } from '../src/event.ts';
+import {
+  checkEnvelope, createEnvelope, decodeEnvelope, encodeEnvelope, envelopeFromJson, envelopeToJson,
+  open, openEnvelope, pad, seal, unpad,
+} from '../src/seal.ts';
 import { at, event, kem, makeIdentity } from './helpers.ts';
 
 const phone = kem('erin-phone');
@@ -37,12 +41,15 @@ test('padding hides length to a power of two, at least 256 bytes', () => {
 });
 
 test('envelopes carry a signed letter', () => {
+  const to = makeIdentity('erin').identity;
   const letter = event(makeIdentity('frank'), {
     kind: 'chat',
     slot: '01kbx4m2qzc2v8d0h7w3n5r9tf',
-    body: { participants: ['ef'.repeat(32)], content: 'hi Erin' },
+    body: { participants: [to], content: 'hi Erin' },
   });
-  const env = checkEnvelope(createEnvelope('ef'.repeat(32), letter, [phone.key, laptop.key], at(-3_600_000)));
-  assert.deepEqual(openEnvelope(env, laptop), letter);
-  assert.throws(() => checkEnvelope({ ...env, to: 'ab'.repeat(32) }), /wrong id/);
+  const env = checkEnvelope(createEnvelope(to, letter, [phone.key, laptop.key], at(-3_600_000)));
+  assert.deepEqual(open(env, phone), encodeEvent(letter));
+  assert.deepEqual(openEnvelope(decodeEnvelope(encodeEnvelope(env)), laptop), letter);
+  assert.deepEqual(envelopeFromJson(envelopeToJson(env)), env);
+  assert.throws(() => checkEnvelope({ ...env, to: letter.author }), /wrong id/);
 });

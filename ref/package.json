@@ -20,7 +20,8 @@
     "@noble/hashes": "^2.5.0",
     "@noble/post-quantum": "^0.7.1",
     "@scure/base": "^2.4.0",
-    "canonicalize": "^5.1.0"
+    "canonicalize": "^5.1.0",
+    "cborg": "^7.0.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

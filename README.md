@@ -1,7 +1,7 @@
 # Nostr 3.0: Ankh Protocol
 
 Ankh is a post-quantum protocol for decentralized social media. It keeps what
-works about Nostr (signed JSON events, dumb relays, the meaning of its kinds) and
+works about Nostr (signed events, dumb relays, the meaning of its kinds) and
 replaces the part that can't survive quantum computers: **an Ankh identity is
 a key that only issues other keys.** It is an SLH-DSA root key, which rests on
 SHA-256 alone. It signs nothing but key events, and the keys they issue sign
@@ -31,20 +31,19 @@ fall, SHA-256:
   revoke signing keys, one per device if you like. Only they carry the root's
   7.9 KB signature, and a client fetches each one once.
 - **Small everyday signatures.** Events are signed with Falcon-512 and name
-  their key by its digest, so a short note is about 1.2 KB. A new algorithm is
+  their key by its digest, so a short note is about 830 bytes. A new algorithm is
   a new type of key for the root to issue.
-- **Nostr-shaped, with Nostr's annoyances fixed.** Signed JSON events and the
-  same WebSocket messages, but kinds are names, every event is addressable, so
-  anything can be edited and updates can't overwrite each other by accident,
-  and an event's data is one JSON object that relays query with MongoDB's
-  syntax, joins included, so a relay can serve a home feed without the client
-  sending its follow list.
+- **Binary events.** Ankh hashes the binary header and deterministic CBOR
+  body. Relays exchange CBOR arrays over binary WebSocket messages.
+- **Edits and queries.** Every event has an address and names the version
+  it replaces on edit. Relays query body fields with MongoDB-style filters.
+  Joins let a relay serve a home feed without the client sending its follow list.
 
 ## The specification
 
 | Document | Covers |
 | --- | --- |
-| [01 Encoding and cryptography](spec/01-encoding.md) | JSON canonicalization, hashes, algorithms, typed keys, signatures, timestamps, display formats |
+| [01 Encoding and cryptography](spec/01-encoding.md) | Deterministic CBOR, canonical JSON, hashes, algorithms, typed keys, signatures, timestamps, display formats |
 | [02 Identities and keys](spec/02-identity.md) | The root key, signing and encryption keys, how events prove their author |
 | [03 Key events](spec/03-keys.md) | Issuing, renewing and revoking signing keys, and what relays and clients do with revoked keys |
 | [04 Events](spec/04-events.md) | The event format and its body, references, kind names, addresses and versions, editing, expiration, deletion, revocation |
@@ -58,14 +57,19 @@ draft still needs.
 
 ## At a glance
 
+These sketches show the JSON view. On the wire, header identifiers are raw
+bytes and times are Unix milliseconds. Slots and filter literals use the
+same Bech32m identifiers as JSON: `ankh1…` for identities, `akey1…` for key
+digests and `aevt1…` for event and envelope ids.
+
 ```
 identity  = an slh128s public key (the root), 32 bytes
 
-key event: {"author": <identity>, "kind": "key", "slot": kd(signing key),
+key event: {"author": <identity>, "kind": "key", "slot": "akey1…",
             "body": {"key": "falcon512:<897 bytes>", "until": ..., "revoked": ...}, ...}
             signed with SLH-DSA by the root; later versions renew or revoke the key
 
-event:     {"author": <identity>, "key": kd(signing key), "kind": "note", "slot": <ULID>,
+event:     {"author": <identity>, "key": "akey1…", "kind": "note", "slot": <ULID>,
             "published": "2026-12-11T21:13:20.123Z", "updated": ..., "prev": <version replaced>,
             "body": {"content": "Hello", "topics": ["ankh"]}, ...}
             signed with Falcon-512 by the signing key, checked against its key event

@@ -4,30 +4,37 @@ This document defines the building blocks every other document uses: how
 objects are serialized and hashed, how binary values are written, which
 algorithms exist, and how signatures are made.
 
-## 1. JSON and canonical form
+## 1. Binary encoding and JSON
 
-Every Ankh object is a JSON object ([RFC 8259](https://www.rfc-editor.org/rfc/rfc8259))
-encoded as UTF-8.
+Events have a [binary layout](04-events.md#1-format). Their bodies,
+envelopes and WebSocket messages use the core deterministic encoding of
+CBOR ([RFC 8949 §4.2.1](https://www.rfc-editor.org/rfc/rfc8949#section-4.2.1)),
+written `CBOR(x)`:
 
-The **canonical form** of an object, written `C(x)`, is its serialization under
-the JSON Canonicalization Scheme ([RFC 8785](https://www.rfc-editor.org/rfc/rfc8785)):
-members sorted by key in UTF-16 code-unit order, no insignificant whitespace,
-and numbers and strings in ECMAScript form.
+- Use definite lengths and the shortest encoding of every integer and length.
+- Sort each map by the encoded bytes of its keys in unsigned lexicographic
+  order. Keys MUST be text strings.
+- Use only maps, arrays, text strings, integers, booleans and, where
+  specified, byte strings. No tags, floats, `null` or other simple values.
+- Reject any other encoding, duplicate keys, invalid UTF-8 and trailing bytes.
 
-Rules for every Ankh object:
+Integers range from `0` to `2^53 - 1` unless otherwise specified (notably
+timestamps and sort directions). Strings are Unicode scalar values, without
+normalization. Implementations MUST reject unknown members unless the
+relevant specification allows them.
 
-- Numbers MUST be integers in the range `0` to `2^53 - 1`. No fractions,
-  exponents or negative numbers.
-- Times are strings in the timestamp profile (§7), not numbers.
-- Objects MUST NOT contain duplicate member names.
-- Strings MUST be valid Unicode (no lone surrogates).
-- Implementations MUST reject an object with a member the relevant
-  specification does not define, unless that specification says unknown
-  members are allowed.
+Events and envelopes also have a lossless JSON representation for display
+and interchange outside the relay protocol. Its canonical serialization is
+UTF-8 JCS ([RFC 8785](https://www.rfc-editor.org/rfc/rfc8785)), with member
+names in UTF-16 code-unit order and no insignificant whitespace. Examples
+add whitespace, rearrange fields and abbreviate long values with `…`.
+Reject duplicate names, lone surrogates, fractions and exponents.
 
-The hash of an object always covers its canonical form, so two
-serializations of the same object have the same digest. Implementations MAY
-send non-canonical JSON on the wire.
+To reconstruct the binary form, decode identifiers and binary fields by
+their specified types (§3), convert typed keys (§5) and parse protocol
+timestamps (§7). Leave other text untouched. JSON never enters a hash or
+signature. HTTPS discovery uses JSON ([05 §6](05-relays.md#6-relay-information),
+[07 §1](07-names.md#1-lookup)).
 
 ## 2. Hashing
 
@@ -35,39 +42,41 @@ send non-canonical JSON on the wire.
 SHA-256 keeps about 128 bits of preimage resistance against a quantum adversary
 running Grover's algorithm, which is the margin Ankh relies on.
 
-A **digest** is `H` of some bytes, written in JSON as 64 lowercase hexadecimal
-characters. Event ids and key digests are digests. Identities are written
-the same way, though they are public keys, not hashes
-([02 §1](02-identity.md#1-the-identity)). Uppercase hex MUST be rejected.
-
-The **digest of an object** `x`, leaving out some members `m...`, is:
-
-```
-D(x; m...) = H(UTF-8(C(x without members m...)))
-```
+A **digest** is the 32-byte result of `H`. Event ids hash the binary event
+before its trailer ([04 §1](04-events.md#1-format)). Envelope ids hash the
+CBOR map without `id` ([06 §4](06-encryption.md#4-private-envelopes)).
+Key digests hash the typed key (§5).
 
 ## 3. Binary values
 
-Ankh writes binary values in two ways, by what they're for:
+Fixed binary fields carry raw bytes. In CBOR use byte strings for binary
+fields. In JSON and wherever an identifier occurs as text, use lowercase
+Bech32m ([BIP 350](https://github.com/bitcoin/bips/blob/master/bip-0350.mediawiki)):
 
-- **Identifiers** (identities, event ids, key digests), which people and
-  software compare, sort, index and copy, are lowercase hex (§2). Hex sorts in
-  byte order, has one case, and is selected whole by a double click.
-- **Payloads** (public keys, signatures, ciphertexts), which only software
-  reads, are base64url, which is a third smaller than hex.
+| Identifier | Human-readable part | Data |
+| --- | --- | --- |
+| Identity | `ankh` | root public key |
+| Event or envelope id | `aevt` | digest |
+| Key digest | `akey` | digest |
 
-Public keys, signatures and ciphertexts are written as base64url without
+Encode exactly 32 bytes as 5-bit groups, most significant bit first,
+zero-padding the last group on the right. Add no version or other data.
+Reject the wrong prefix, case, checksum, length or padding. Each spelling
+is 63 characters. Bech32m text order differs from byte order. When ids
+break ties, compare the raw bytes in ascending unsigned lexicographic order.
+
+In JSON, public key payloads, signatures and ciphertexts use base64url without
 padding ([RFC 4648 §5](https://www.rfc-editor.org/rfc/rfc4648#section-5)).
 Decoders MUST reject padding characters, characters outside the base64url
 alphabet, and non-canonical encodings (where the unused low bits of the last
-character are not zero). Every value has exactly one valid encoding, so
-objects cannot be altered without changing their digest.
+character are not zero).
 
 ## 4. Algorithms
 
-Every key is tagged with its algorithm. A new algorithm can be added to this
-table without changing any identity: the root issues keys of the new type
-([03](03-keys.md)).
+Issued keys carry algorithm tags. The root key is always `slh128s`.
+A new signing algorithm can require a new event version to identify the
+signature length, but the root can issue keys of the new type without
+changing the identity ([03](03-keys.md)).
 
 The **root key**, which is the identity, is SLH-DSA, whose security rests on
 nothing but its hash function, SHA-256, because it can never be replaced
@@ -91,17 +100,17 @@ used in a role the table doesn't allow it.
 
 ## 5. Typed keys and key digests
 
-A **typed key** is a string `<tag>:<base64url public key>`, for example
-`slh128s:Wp37unAk…`. The decoded key MUST have the length the table gives for
-its tag.
+A **typed key** is the CBOR array `[tag, public key]`, with a text tag
+and a byte string of the length in §4. In JSON it is a single string
+`<tag>:<base64url public key>`, for example `falcon512:OQXc…`.
 
 The **key digest** of a typed key `k` is:
 
 ```
-kd(k) = H(UTF-8(k))
+kd(k) = H(CBOR([k.tag, k.public_key_bytes]))
 ```
 
-written as a digest (64 hex characters). Because it covers the tag, the same
+written as `akey1…` in text. Because it covers the tag, the same
 bytes under a different algorithm have a different digest. An event names the
 signing key that signed it by its key digest ([04 §1](04-events.md#1-format)),
 and a key event's slot is the key digest of the key it issues
@@ -131,7 +140,13 @@ sampler seed for every signature.
 
 ## 7. Timestamps
 
-A **timestamp** is a string in one fixed profile of ISO 8601 (and of
+A **timestamp** is a signed integer count of milliseconds since
+1970-01-01T00:00:00.000Z, from `-62167219200000` to `253402300799999`
+inclusive. Event headers use big-endian signed 64-bit integers. CBOR uses
+integers, including for `key` events' `body.until`, envelope `sent` and
+time filters. Compare times numerically.
+
+In JSON a timestamp is a string in one fixed profile of ISO 8601 (and of
 [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339)): UTC, with milliseconds.
 
 ```
@@ -147,10 +162,6 @@ A **timestamp** is a string in one fixed profile of ISO 8601 (and of
 This is the form JavaScript's `Date.prototype.toISOString()` produces for the
 years 0000 to 9999. Implementations MUST reject any other form.
 
-Because every timestamp has the same shape, **comparing two as strings
-compares them as times**, so relays sort and compare them without parsing
-them ([05 §2.2](05-relays.md#22-queries)).
-
 Timestamps are claims made by the signer. Ankh never relies on them for
 security.
 
@@ -160,9 +171,7 @@ and dates for calendar events; those aren't bound by this profile.
 
 ## 8. Display formats
 
-On the wire, identities are 64 hex characters. When shown to people or put in
-links, an identity is written in bech32m ([BIP 350](https://github.com/bitcoin/bips/blob/master/bip-0350.mediawiki))
-with human-readable part `ankh` and the 32 bytes of the root key as data:
+Display an identity with the same Bech32m spelling as in JSON (§3):
 
 ```
 ankh1hdvpzwc8quk8utyfdqj8sttq60kwc84eru5t8xmq7u68zjd7l7ks3075jr
@@ -170,14 +179,11 @@ ankh1hdvpzwc8quk8utyfdqj8sttq60kwc84eru5t8xmq7u68zjd7l7ks3075jr
 
 The URI form is `ankh:<bech32m identity>`, for example in links and QR codes.
 
-Implementations MUST reject a bech32m string with the wrong checksum, the
-wrong human-readable part or a data length other than 32 bytes.
-
 ## 9. Size limits
 
 | Object | Maximum |
 | --- | --- |
-| Event | 131,072 bytes of canonical form (relays MAY set a lower limit) |
+| Event | 131,072 bytes of the complete binary event including id and signature (relays MAY set a lower limit) |
 | Event body | 8 levels of nesting, counting the body itself ([04 §1.1](04-events.md#11-the-body)) |
 
 Implementations MUST reject objects over these limits.

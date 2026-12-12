@@ -27,16 +27,18 @@ Its body:
 | `revoked` | no | The key is revoked (§4): `retired` or `compromised`. |
 | `content` | no | A description of the key. |
 
-No other fields are allowed. Example:
+No other fields are allowed. On the wire, `slot` is `akey1…` text,
+`body.key` is a [typed pair](01-encoding.md#5-typed-keys-and-key-digests)
+and `body.until` is an integer count of Unix milliseconds. In JSON:
 
 ```json
 {
-  "id": "5e0d…91b3",
-  "author": "75b1…c5e1",
+  "id": "aevt1l9…",
+  "author": "ankh1hdvp…",
   "published": "2026-12-07T01:13:20.000Z",
   "updated": "2026-12-07T01:13:20.000Z",
   "kind": "key",
-  "slot": "704f…c72a",
+  "slot": "akey1qp…",
   "body": {
     "key": "falcon512:OQXc…",
     "name": "Phone",

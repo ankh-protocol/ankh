@@ -4,7 +4,7 @@
 // follows. It stores events that have already been validated (04 §2); use
 // `publish` to validate and store in one step.
 
-import { timestamp } from './codec.ts';
+import { compareIds } from './codec.ts';
 import { addressOf, checkEvent, deletedAddresses, formatAddress, KEY_KIND, type Event } from './event.ts';
 import { acceptsNewEvents, canReplaceKeyEvent, resolveKey, type KeyState } from './keys.ts';
 import {
@@ -34,7 +34,11 @@ export function headsOf<T extends Pick<Event, 'id' | 'prev'>>(versions: Iterable
 
 /** What a client shows when it can't merge several heads: the latest `updated`, then the lowest id (04 §6.1). */
 export function newest<T extends Pick<Event, 'id' | 'updated'>>(events: T[]): T | undefined {
-  return [...events].sort((a, b) => (a.updated !== b.updated ? (a.updated < b.updated ? 1 : -1) : a.id < b.id ? -1 : 1))[0];
+  let best: T | undefined;
+  for (const e of events) {
+    if (!best || e.updated > best.updated || (e.updated === best.updated && compareIds(e.id, best.id) < 0)) best = e;
+  }
+  return best;
 }
 
 /** Order two sort values: missing first, then by type, then by value. */
@@ -53,7 +57,7 @@ export class Store {
   /** Live versions by address. */
   private readonly addresses = new Map<string, Set<string>>();
   /** Deleted addresses: the latest deletion's `updated`. */
-  private readonly tombstones = new Map<string, string>();
+  private readonly tombstones = new Map<string, number>();
 
   constructor(now: () => number = () => Date.now()) {
     this.now = now;
@@ -73,7 +77,7 @@ export class Store {
   }
 
   private isExpired(e: Event): boolean {
-    return e.expires !== undefined && e.expires <= timestamp(this.now());
+    return e.expires !== undefined && e.expires <= this.now();
   }
 
   /** What the key events held here say about one of an author's signing keys (03 §3). */
@@ -180,14 +184,14 @@ export class Store {
     const found = all ? [...this.events.values()].filter((e) => !this.isExpired(e) && matches(e, where)) : this.current(where);
     return found
       .map((e) => ({ e, v: sortValue(e, field) }))
-      .sort((a, b) => dir * compareSort(a.v, b.v) || (a.e.id < b.e.id ? -1 : 1))
+      .sort((a, b) => dir * compareSort(a.v, b.v) || compareIds(a.e.id, b.e.id))
       .slice(0, q.limit ?? Infinity)
       .map(({ e }) => e);
   }
 }
 
 /** The relay's answer to `EVENT` (05 §2.1). */
-export function okMessage(id: string, r: PutResult): [string, string, boolean, string] {
+export function okMessage(id: string, r: PutResult): ['OK', string, boolean, string] {
   if (r.ok) return ['OK', id, true, r.duplicate ? 'duplicate: already have it' : ''];
   if (r.code === 'conflict') {
     return ['OK', id, false, r.heads.length ? `conflict: ${r.heads.join(',')} ${r.message}` : `conflict: ${r.message}`];

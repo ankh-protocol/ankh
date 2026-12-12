@@ -4,7 +4,7 @@
 // `matches` tests one event against a filter whose subqueries have already
 // been replaced by the sets they produce (see Store.query).
 
-import { fail, isObject, isTimestamp } from './codec.ts';
+import { fail, isObject, isTimestamp, parseTimestamp, timestamp } from './codec.ts';
 import { FIELD_NAME, HEADER, type Event, type Value } from './event.ts';
 
 export type Scalar = string | number | boolean;
@@ -41,7 +41,6 @@ const TIMESTAMP_FIELDS = new Set(['published', 'updated', 'expires']);
 /** Members with one value, where `$all` could never match. */
 const SINGLE_VALUED = new Set(HEADER);
 const LOGIC = new Set(['$and', '$or', '$nor']);
-const RANGE = new Set(['$gt', '$gte', '$lt', '$lte']);
 
 function isScalar(x: unknown): x is Scalar {
   return typeof x === 'string' || typeof x === 'boolean' || (typeof x === 'number' && Number.isSafeInteger(x));
@@ -68,43 +67,44 @@ interface Check {
   limits: QueryLimits;
   depth: number;
   subqueries: { count: number };
+  json?: 'read' | 'write';
 }
 
-function checkValue(field: string, op: string, v: unknown): void {
+function checkValue(field: string, op: string, v: unknown, c: Check, inElement: boolean): Scalar {
   if (!isScalar(v)) fail('invalid', `${field}: ${op} takes a string, integer or boolean`);
-  if (TIMESTAMP_FIELDS.has(field) && !isTimestamp(v)) fail('invalid', `${field}: compare it with a timestamp`);
+  if (inElement || !TIMESTAMP_FIELDS.has(field)) return v;
+  if (c.json === 'read') return parseTimestamp(v);
+  if (!isTimestamp(v)) fail('invalid', `${field}: compare it with a timestamp`);
+  return c.json === 'write' ? timestamp(v) : v;
 }
 
-function checkOperators(field: string, ops: Record<string, unknown>, c: Check, inElement: boolean): void {
+function checkOperators(field: string, ops: Filter, c: Check, inElement: boolean): Filter {
+  let out: Filter | undefined;
   for (const [op, v] of Object.entries(ops)) {
+    let value = v;
     switch (op) {
       case '$eq':
       case '$ne':
-        checkValue(field, op, v);
-        break;
       case '$gt':
       case '$gte':
       case '$lt':
       case '$lte':
-        checkValue(field, op, v);
-        if (typeof v === 'boolean') fail('invalid', `${field}: ${op} compares strings or integers`);
+        value = checkValue(field, op, v, c, inElement);
+        if (op !== '$eq' && op !== '$ne' && typeof v === 'boolean') fail('invalid', `${field}: ${op} compares strings or integers`);
         break;
       case '$in':
       case '$nin':
-        if (isSubquery(v)) {
+      case '$all':
+        if (op === '$all' && !inElement && SINGLE_VALUED.has(field)) fail('invalid', `${field} has one value, so $all could never match`);
+        if (op !== '$all' && isSubquery(v)) {
           if (inElement) fail('invalid', `${field}: subqueries can't be used inside $elemMatch`);
-          checkSubquery(v, c);
+          value = checkSubquery(v, c);
           break;
         }
-        if (!Array.isArray(v)) fail('invalid', `${field}: ${op} takes an array or a subquery`);
+        if (!Array.isArray(v)) fail('invalid', `${field}: ${op} takes an array${op === '$all' ? '' : ' or a subquery'}`);
         if (v.length > c.limits.maxQueryValues) fail('unsupported', `${field}: more than ${c.limits.maxQueryValues} values`);
-        v.forEach((x) => checkValue(field, op, x));
-        break;
-      case '$all':
-        if (!inElement && SINGLE_VALUED.has(field)) fail('invalid', `${field} has one value, so $all could never match`);
-        if (!Array.isArray(v)) fail('invalid', `${field}: $all takes an array`);
-        if (v.length > c.limits.maxQueryValues) fail('unsupported', `${field}: more than ${c.limits.maxQueryValues} values`);
-        v.forEach((x) => checkValue(field, op, x));
+        if (c.json && !inElement && TIMESTAMP_FIELDS.has(field)) value = v.map((x) => checkValue(field, op, x, c, inElement));
+        else for (const x of v) checkValue(field, op, x, c, inElement);
         break;
       case '$exists':
         if (typeof v !== 'boolean') fail('invalid', `${field}: $exists takes true or false`);
@@ -113,12 +113,11 @@ function checkOperators(field: string, ops: Record<string, unknown>, c: Check, i
         if (!isObject(v) || Object.keys(v).length === 0 || !Object.keys(v).every((k) => k.startsWith('$'))) {
           fail('invalid', `${field}: $not takes an object of operators`);
         }
-        checkOperators(field, v, c, inElement);
+        value = checkOperators(field, v, c, inElement);
         break;
       case '$elemMatch':
         if (!isObject(v)) fail('invalid', `${field}: $elemMatch takes a filter`);
-        if (Object.keys(v).every((k) => k.startsWith('$') && !LOGIC.has(k))) checkOperators(field, v, c, true);
-        else checkFilter(v, c, true);
+        value = Object.keys(v).every((k) => k.startsWith('$') && !LOGIC.has(k)) ? checkOperators(field, v, c, true) : checkFilter(v, c, true);
         break;
       case '$text':
       case '$prefix':
@@ -127,32 +126,40 @@ function checkOperators(field: string, ops: Record<string, unknown>, c: Check, i
       default:
         fail('invalid', `${field}: unknown operator ${op}`);
     }
+    if (value !== v) (out ??= { ...ops })[op] = value;
   }
+  return out ?? ops;
 }
 
-function checkFilter(f: unknown, c: Check, inElement = false): void {
+function checkFilter(f: unknown, c: Check, inElement = false): Filter {
   if (!isObject(f)) fail('invalid', 'a filter is an object');
+  const out: Filter | undefined = c.json && !inElement ? {} : undefined;
   for (const [k, v] of Object.entries(f)) {
     if (LOGIC.has(k)) {
       if (!Array.isArray(v) || v.length === 0) fail('invalid', `${k} takes a non-empty array of filters`);
-      v.forEach((x) => checkFilter(x, c, inElement));
+      if (out) out[k] = v.map((x) => checkFilter(x, c));
+      else for (const x of v) checkFilter(x, c, inElement);
       continue;
     }
     if (k.startsWith('$')) fail('invalid', `unknown operator ${k}`);
     checkPath(k, inElement);
+    let value: unknown;
     if (isObject(v)) {
-      if (Object.keys(v).length === 0 || !Object.keys(v).every((o) => o.startsWith('$'))) {
+      const ops = Object.keys(v);
+      if (ops.length === 0 || !ops.every((o) => o.startsWith('$'))) {
         fail('invalid', `${k}: a filter can't match a whole object; use operators or a dotted path`);
       }
-      checkOperators(k, v, c, inElement);
+      value = checkOperators(k, v, c, inElement);
     } else {
-      checkValue(k, '$eq', v);
+      value = checkValue(k, '$eq', v, c, inElement);
     }
+    if (out) out[k] = value;
   }
+  return out ?? f;
 }
 
-function checkSubquery(s: Subquery, c: Check): void {
-  if (!isObject(s) || Object.keys(s).some((k) => k !== '$from' && k !== '$select')) {
+function checkSubquery(s: Subquery, c: Check): Subquery {
+  if (Object.keys(s).some((k) => k !== '$from' && k !== '$select')) {
     fail('invalid', 'a subquery has $from and $select');
   }
   c.subqueries.count++;
@@ -160,16 +167,16 @@ function checkSubquery(s: Subquery, c: Check): void {
   if (c.depth + 1 > c.limits.maxSubqueryDepth) fail('unsupported', `subqueries nested more than ${c.limits.maxSubqueryDepth} deep`);
   if (typeof s.$select !== 'string') fail('invalid', '$select names a field');
   checkPath(s.$select, false);
-  checkFilter(s.$from, { ...c, depth: c.depth + 1 });
+  const $from = checkFilter(s.$from, { ...c, depth: c.depth + 1 });
+  return c.json ? { $from, $select: s.$select } : s;
 }
 
-/** Validate a query (05 §2.2–2.3). Throws `invalid:` or `unsupported:` errors. */
-export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS): Query {
+function query(q: unknown, limits: QueryLimits, json?: Check['json']): Query {
   if (!isObject(q)) fail('invalid', 'a query is an object');
   for (const k of Object.keys(q)) {
     if (!['where', 'sort', 'limit', 'versions'].includes(k)) fail('invalid', `unknown query member ${k}`);
   }
-  checkFilter(q.where, { limits, depth: 0, subqueries: { count: 0 } });
+  const where = checkFilter(q.where, { limits, depth: 0, subqueries: { count: 0 }, json });
   if ('sort' in q) {
     if (!isObject(q.sort) || Object.keys(q.sort).length !== 1) fail('invalid', 'sort names one field');
     const [[field, dir]] = Object.entries(q.sort) as [[string, unknown]];
@@ -178,7 +185,21 @@ export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS): Qu
   }
   if ('limit' in q && (!Number.isSafeInteger(q.limit) || (q.limit as number) < 0)) fail('invalid', 'limit is a whole number');
   if ('versions' in q && q.versions !== 'heads' && q.versions !== 'all') fail('invalid', 'versions is "heads" or "all"');
-  return q as unknown as Query;
+  const checked = q as unknown as Query;
+  return json ? { ...checked, where } : checked;
+}
+
+/** Validate a query (05 §2.2–2.3). Throws `invalid:` or `unsupported:` errors. */
+export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS): Query {
+  return query(q, limits);
+}
+
+export function queryToJson(q: Query): Query {
+  return query(q, DEFAULT_LIMITS, 'write');
+}
+
+export function queryFromJson(x: unknown): Query {
+  return query(x, DEFAULT_LIMITS, 'read');
 }
 
 // ---------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 // 02 Identities and keys, 03 Key events.
 
 import { CONTEXT, verifyRoot } from './algs.ts';
-import { timestamp } from './codec.ts';
+import { compareIds } from './codec.ts';
 import { checkEvent, issuedKey, KEY_KIND, revocationOf, untilOf, type Event, type Revocation } from './event.ts';
 
 /** What the author's key events say about one signing key (03 §3). */
@@ -13,7 +13,7 @@ export interface KeyState {
   /** Set once any version revoked it; `compromised` wins over `retired`. */
   revoked?: Revocation;
   /** The earliest `until` among the current versions, if they set one. */
-  until?: string;
+  until?: number;
   /** The `name` of the newest current version, if any. */
   name?: string;
 }
@@ -35,21 +35,25 @@ export function keyEventIsValid(x: unknown): x is Event {
  */
 export function resolveKey(author: string, id: string, events: unknown[]): KeyState | undefined {
   const versions = new Map<string, Event>();
+  const replaced = new Set<string>();
+  let state: KeyState | undefined;
   for (const x of events) {
-    if (keyEventIsValid(x) && x.author === author && x.slot === id) versions.set(x.id, x);
+    if (!keyEventIsValid(x) || x.author !== author || x.slot !== id) continue;
+    versions.set(x.id, x);
+    if (x.prev !== undefined) replaced.add(x.prev);
+    state ??= { key: issuedKey(x), id };
+    const revoked = revocationOf(x);
+    if (revoked && state.revoked !== 'compromised') state.revoked = revoked;
   }
-  if (versions.size === 0) return undefined;
-  const all = [...versions.values()];
-  const replaced = new Set(all.map((v) => v.prev));
-  const heads = all.filter((v) => !replaced.has(v.id));
-  const revocations = all.map(revocationOf);
-  const untils = heads.map(untilOf).filter((u) => u !== undefined);
-  const newest = [...heads].sort((a, b) => (a.updated !== b.updated ? (a.updated < b.updated ? 1 : -1) : a.id < b.id ? -1 : 1))[0]!;
-  const state: KeyState = { key: issuedKey(newest), id };
-  if (revocations.includes('compromised')) state.revoked = 'compromised';
-  else if (revocations.includes('retired')) state.revoked = 'retired';
-  if (untils.length > 0) state.until = untils.sort()[0];
-  const name = newest.body.name;
+  if (!state) return undefined;
+  let newest: Event | undefined;
+  for (const v of versions.values()) {
+    if (replaced.has(v.id)) continue;
+    const until = untilOf(v);
+    if (until !== undefined && (state.until === undefined || until < state.until)) state.until = until;
+    if (!newest || v.updated > newest.updated || (v.updated === newest.updated && compareIds(v.id, newest.id) < 0)) newest = v;
+  }
+  const name = newest!.body.name;
   if (typeof name === 'string') state.name = name;
   return state;
 }
@@ -71,6 +75,6 @@ export function canReplaceKeyEvent(next: Event, replaced: Event): boolean {
  */
 export function acceptsNewEvents(state: KeyState, now: number): { ok: true } | { ok: false; code: 'key-revoked' | 'key-expired'; reason: string } {
   if (state.revoked) return { ok: false, code: 'key-revoked', reason: `the key was revoked (${state.revoked})` };
-  if (state.until !== undefined && timestamp(now) > state.until) return { ok: false, code: 'key-expired', reason: 'the key is past its until time' };
+  if (state.until !== undefined && now > state.until) return { ok: false, code: 'key-expired', reason: 'the key is past its until time' };
   return { ok: true };
 }

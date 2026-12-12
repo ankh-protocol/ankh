@@ -11,15 +11,15 @@ everything else. They descend from Nostr's, with these differences:
 - **every event is addressable.** Its address is (author, kind, slot), and a
   new version at the same address replaces it, so anything can be edited.
   Nostr's regular, replaceable, addressable and ephemeral categories are gone;
-- tags and content are replaced by one JSON object, the **body**, which
+- tags and content are replaced by one CBOR map, the **body**, which
   relays can query by path ([05 §2.2](05-relays.md#22-queries)).
 
 ## 1. Format
 
 | Member | Type | Required | Description |
 | --- | --- | --- | --- |
-| `id` | digest | yes | `D(event; id, sig)`. |
-| `author` | identity | yes | The author's identity: its root key, as 64 hex characters ([02 §1](02-identity.md#1-the-identity)). |
+| `id` | digest | yes | SHA-256 of the bytes before the trailer. |
+| `author` | identity | yes | The author's root key ([02 §1](02-identity.md#1-the-identity)). |
 | `key` | digest | yes, except in key events | The key digest of the signing key that made `sig` ([02 §3](02-identity.md#3-how-an-event-proves-its-author)). Absent in a `key` event, which the root signs ([03 §1](03-keys.md#1-the-key-event)). |
 | `published` | timestamp | yes | When the address was first published ([01 §7](01-encoding.md#7-timestamps)). The same in every version (§6.4). |
 | `updated` | timestamp | yes | When this version was made. Equal to `published` on a first version, and never earlier. |
@@ -28,25 +28,53 @@ everything else. They descend from Nostr's, with these differences:
 | `prev` | digest | no | The `id` of the version this one replaces (§6). Absent on an address's first version. |
 | `expires` | timestamp | no | When the event stops being valid (§7). MUST be later than `updated`. |
 | `body` | object | yes | What the event says (§1.1). May be empty. |
-| `sig` | base64url | yes | The signature over `id` by the signing key `key` names, in context `ankh/v1/event`; in a key event, by the root, in context `ankh/v1/key` ([01 §6](01-encoding.md#6-signatures)). |
+| `sig` | signature | yes | The signature over `id` by the signing key `key` names, in context `ankh/v1/event`; in a key event, by the root, in context `ankh/v1/key` ([01 §6](01-encoding.md#6-signatures)). |
 
 An event MUST NOT contain any other member. Everything except `id` and `sig`
 is covered by the id and the signature.
 
+The wire format concatenates these fields in order, without alignment or
+padding. Integers are big-endian. `u` means unsigned and `i` means signed
+two's complement. Lengths count bytes, not characters.
+
+| Field | Encoding |
+| --- | --- |
+| Version | `u8` equal to `1` |
+| Flags | `u8`: `0x01` for `key`, `0x02` for `prev`, `0x04` for `expires` |
+| `author` | 32 raw bytes |
+| `key` if present | 32 raw bytes |
+| `published`, then `updated` | `i64` Unix milliseconds each |
+| `expires` if present | `i64` Unix milliseconds |
+| `prev` if present | 32 raw bytes |
+| `kind` | `u8` length followed by UTF-8 |
+| `slot` | `u16` length followed by UTF-8, even for an empty slot |
+| `body` | One deterministic CBOR map (§1.1) |
+| Trailer: `id` | 32 raw bytes, `H` of everything from version through body |
+| Trailer: `sig` | 7,856 raw bytes for kind `key`, 666 otherwise |
+
+Each flag bit is set exactly when its field is present. Reject other bits,
+unknown versions, malformed UTF-8 and lengths inconsistent with the event.
+The body MUST consume all bytes between the slot and the fixed-size trailer.
+Check the id against the received prefix, including both version and flags.
+
+In [JSON](01-encoding.md#1-binary-encoding-and-json), omit version, flags
+and lengths. Encode `id` and `prev` as `aevt1…`, `author` as `ankh1…`,
+`key` as `akey1…` and `sig` as unpadded base64url. For example:
+
 ```json
 {
-  "id": "bbb2…e1",
-  "author": "75b1…c5e1",
-  "key": "704f…c72a",
+  "id": "aevt1xr…",
+  "author": "ankh1hdvp…",
+  "key": "akey1qp…",
   "published": "2026-12-06T22:33:20.123Z",
   "updated": "2026-12-07T04:06:40.456Z",
   "kind": "article",
   "slot": "why-ankh",
-  "prev": "aaa1…07",
+  "prev": "aevt1ms…",
   "body": {
     "title": "Why Ankh",
     "image": { "url": "https://example.com/cover.jpg", "alt": "An ankh in circuitry", "width": 1200, "height": 630 },
-    "mentions": ["e3b0…55"],
+    "mentions": ["ankh1sa…"],
     "topics": ["quantum", "nostr"],
     "content": "# Why Ankh\n\nPost-quantum signatures are big…"
   },
@@ -56,13 +84,17 @@ is covered by the id and the signature.
 
 ### 1.1 The body
 
-The body is a JSON object whose fields the kind's definition gives (§5).
+The body is a map whose fields the kind's definition gives (§5).
 Relays store it without knowing what it means, and answer queries over its
 paths (`body.title`, `body.image.width`).
 
 1. **Values** are strings, integers, booleans, objects and arrays. There is no
-   `null` and no floating point; integers are as in [01 §1](01-encoding.md#1-json-and-canonical-form).
-   Amounts with fractions are integers in their smallest unit.
+   `null` and no floating point. Integers range from `0` to `2^53 - 1`,
+   except `body.until` in a `key` event, a [timestamp](01-encoding.md#7-timestamps).
+   Amounts with fractions are integers in their smallest unit. Two fields
+   encode a single [typed key](01-encoding.md#5-typed-keys-and-key-digests)
+   as a pair instead of text: `body.key` in `key` and `body.kem` in
+   `encryption-key`. No other body values may contain byte strings.
 2. **Member names** are 1 to 64 characters: a lowercase letter, then lowercase
    letters, digits, `-` and `_`. They can't contain `.`, which separates
    path segments in queries, or start with `$`, which marks query operators.
@@ -78,21 +110,18 @@ paths (`body.title`, `body.image.width`).
 
 ### 1.2 References
 
-A body refers to identities, events and addresses with the same values the
-header uses, so a value taken from one event compares equal to the same value
-anywhere else ([05 §2.3](05-relays.md#23-joins)):
+References in bodies, slots and address strings stay text on the wire.
+Queries use the same spelling for header fields, so a reference compares
+equal to its target ([05 §2.3](05-relays.md#23-joins)):
 
 | Refers to | Written as | Example |
 | --- | --- | --- |
-| An identity | 64 hex characters, as `author` | `"75b1…c5e1"` |
-| An event (one version) | 64 hex characters, as `id` | `"bbb2…e1"` |
-| An address | `<author>:<kind>:<slot>` | `"75b1…c5e1:article:why-ankh"` |
+| An identity | Bech32m `ankh` | `"ankh1hdvp…"` |
+| An event (one version) | Bech32m `aevt` | `"aevt1xr…"` |
+| An address | `<author>:<kind>:<slot>` | `"ankh1hdvp…:article:why-ankh"` |
 | Anything on the web | an absolute URL | `"https://example.com/post"` |
 
-What a value refers to is given by the field it's in and the kind's
-definition, not by the value. Identities and event ids are both 32 random
-bytes, so they can't be mistaken for each other in practice, and a relay can
-index every such value without knowing which it is.
+A relay can index these values as strings without knowing the kind.
 
 An address string splits at its first two colons: identities and kinds
 contain none, and the slot, which may, comes last. A reference to one version
@@ -161,7 +190,7 @@ An incompatible change to a kind is a new kind, not a version number.
 A kind's definition says what its slot means (§6.2), which body fields it has
 and what they hold, and anything else about how clients treat it, such as
 whether editing it makes sense or whether references to it name a version
-(§6.3). Relays need to know nothing about kinds, except `deletion` (§8).
+(§6.3). Relays handle key fields (§1.1) and deletions (§8) specially.
 
 ## 6. Addresses and versions
 
@@ -184,7 +213,7 @@ different one ([05 §2.1](05-relays.md#21-publishing-and-conflicts) keeps a
 single relay from doing that). A client that finds several heads SHOULD merge
 them, by publishing a version that replaces one of them with the others'
 changes included, or else show the newest (latest `updated`, then lowest
-`id`).
+`id` by raw byte order).
 
 ### 6.2 Choosing a slot
 
@@ -212,7 +241,7 @@ A reference to an event names its address (§1.2), and MAY also name one
 version of it, in a separate field:
 
 ```json
-{ "reply": "e3b0…55:note:01kbx4m2qzc2v8d0h7w3n5r9tf", "reply_version": "aaa1…07" }
+{ "reply": "ankh1sa…:note:01kbx4m2qzc2v8d0h7w3n5r9tf", "reply_version": "aevt1ms…" }
 ```
 
 An address alone means "whatever the current version is"; with a version it
@@ -267,7 +296,7 @@ a body field `delete` listing addresses of the same author to delete:
   "kind": "deletion",
   "slot": "01kbx9d3e5a8q2w0r6t1y4v7kp",
   "body": {
-    "delete": ["e3b0…55:note:01kbx4m2qzc2v8d0h7w3n5r9tf"],
+    "delete": ["ankh1sa…:note:01kbx4m2qzc2v8d0h7w3n5r9tf"],
     "content": "Posted by mistake."
   },
   …

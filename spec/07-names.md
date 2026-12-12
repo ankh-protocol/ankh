@@ -21,15 +21,16 @@ The server answers with:
 ```json
 {
   "names": {
-    "alice": "e3b0…55"
+    "alice": "ankh1hdvpzwc8quk8utyfdqj8sttq60kwc84eru5t8xmq7u68zjd7l7ks3075jr"
   },
   "relays": {
-    "e3b0…55": ["wss://relay.example.com", "wss://relay.example.org"]
+    "ankh1hdvpzwc8quk8utyfdqj8sttq60kwc84eru5t8xmq7u68zjd7l7ks3075jr": ["wss://relay.example.com", "wss://relay.example.org"]
   }
 }
 ```
 
-- `names` maps local parts to identities in hex. It MAY include other names.
+- `names` maps local parts to lowercase Bech32m identities
+  ([01 §3](01-encoding.md#3-binary-values)). It MAY include other names.
 - `relays` is optional. It maps identities to relays where their events and
   key events can be found.
 - The server MUST NOT redirect. Clients MUST ignore redirects.

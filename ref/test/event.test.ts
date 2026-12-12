@@ -1,27 +1,22 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CONTEXT, keyDigest } from '../src/algs.ts';
-import { digestOf, isTimestamp, timestamp } from '../src/codec.ts';
-import { createEvent, formatAddress, parseAddress } from '../src/event.ts';
+import { canonical, H, hex, identifier, identifierBytes, isTimestamp, parseTimestamp, timestamp } from '../src/codec.ts';
+import {
+  createEvent, decodeEvent, encodeEvent, eventFromJson, eventToJson, formatAddress, MAX_EVENT_BYTES, parseAddress,
+} from '../src/event.ts';
 import { validateEvent } from '../src/validate.ts';
-import { at, event, makeIdentity, text } from './helpers.ts';
+import { at, event, kem, makeIdentity, text } from './helpers.ts';
 
 const dave = makeIdentity('dave');
 const keys = () => [dave.issue(0)];
 const check = (e: unknown) => validateEvent(e, keys());
 const reason = (v: ReturnType<typeof validateEvent>) => (v.valid ? '' : v.reason);
 
-/** Re-id and re-sign an event after changing it, so the check under test is the one that fails. */
-const reid = (e: Record<string, unknown>) => {
-  const { id, sig, ...rest } = e;
-  void id;
-  void sig;
-  const newId = digestOf(rest);
-  return { ...rest, id: newId, sig: dave.signing(0).sign(newId, CONTEXT.event) };
-};
-
-test('timestamps have one form: UTC, milliseconds, four-digit years', () => {
-  for (const s of ['2026-12-11T21:13:20.123Z', '2024-02-29T00:00:00.000Z', '0000-01-01T00:00:00.000Z']) assert.ok(isTimestamp(s), s);
+test('protocol times are Unix milliseconds with exactly one JSON spelling', () => {
+  for (const s of ['2026-12-11T21:13:20.123Z', '2024-02-29T00:00:00.000Z', '0000-01-01T00:00:00.000Z', '9999-12-31T23:59:59.999Z']) {
+    assert.equal(timestamp(parseTimestamp(s)), s);
+  }
   for (const s of [
     '2026-12-11T21:13:20Z',
     '2026-12-11T21:13:20.1Z',
@@ -33,20 +28,69 @@ test('timestamps have one form: UTC, milliseconds, four-digit years', () => {
     '+012026-12-11T21:13:20.123Z',
     1765065600000,
   ]) {
-    assert.equal(isTimestamp(s), false, String(s));
+    assert.throws(() => parseTimestamp(s), /timestamp/, String(s));
   }
   assert.equal(timestamp(0), '1970-01-01T00:00:00.000Z');
-  // In this form, string order is time order.
-  assert.ok(timestamp(999) < timestamp(1_000) && timestamp(9_999_999_999) < timestamp(10_000_000_000));
+  for (const x of [-62167219200001, 253402300800000, 0.1, NaN, '1970-01-01T00:00:00.000Z']) assert.equal(isTimestamp(x), false);
+});
+
+test('the event id hashes the binary header and CBOR, excluding the raw id and signature', () => {
+  const ev = createEvent({
+    author: dave.identity, signer: dave.signing(0), kind: 'note', slot: 'é', updated: -1, expires: 0, body: { z: 2, a: 1 },
+  });
+  const wire = encodeEvent(ev);
+  assert.equal(hex(wire.subarray(0, 2)), '0105');
+  assert.deepEqual(wire.subarray(2, 34), identifierBytes('ankh', ev.author));
+  assert.deepEqual(wire.subarray(34, 66), identifierBytes('akey', ev.key));
+  assert.equal(hex(wire.subarray(66, 90)), 'ff'.repeat(16) + '00'.repeat(8));
+  assert.equal(hex(wire.subarray(90, -698)), '046e6f74650002c3a9a2616101617a02');
+  assert.deepEqual(wire.subarray(-698, -666), H(wire.subarray(0, -698)));
+  assert.equal(identifier('aevt', wire.subarray(-698, -666)), ev.id);
+  assert.deepEqual(decodeEvent(wire), ev);
+  const json = eventToJson(ev);
+  assert.equal(json.updated, '1969-12-31T23:59:59.999Z');
+  assert.equal(json.expires, '1970-01-01T00:00:00.000Z');
+  assert.deepEqual(encodeEvent(eventFromJson(JSON.parse(canonical(json)))), wire);
+  assert.throws(() => eventFromJson(ev), /timestamp/);
+  assert.throws(() => decodeEvent(Buffer.from(canonical(json))), /version/);
+  assert.throws(() => decodeEvent(wire.subarray(0, 100)), /truncated/);
+  for (const index of [0, 1, 66, 99, wire.length - 698]) {
+    const corrupt = wire.slice();
+    corrupt[index] = corrupt[index]! ^ 128;
+    assert.throws(() => decodeEvent(corrupt));
+  }
+});
+
+test('both kinds of typed key and an edited note round-trip through binary and JSON', () => {
+  const first = event(dave, { slot: '' });
+  for (const ev of [
+    dave.issue(0, { until: 100 }),
+    event(dave, { kind: 'encryption-key', slot: '', body: { kem: kem('dave').key } }),
+    event(dave, { slot: '', prev: first, at: 1, body: { until: 'not a protocol time' } }),
+  ]) {
+    const wire = encodeEvent(ev);
+    assert.deepEqual(decodeEvent(wire), ev);
+    assert.deepEqual(eventFromJson(eventToJson(ev)), ev);
+    if (ev.kind === 'key') assert.equal(eventToJson(ev).body.until, timestamp(at(100)));
+  }
+});
+
+test('the size limit counts the binary event including its trailer', () => {
+  const note = (n: number) => event(dave, { slot: '', body: text('x'.repeat(n)) });
+  const n = 65536 + MAX_EVENT_BYTES - encodeEvent(note(65536)).length;
+  assert.equal(encodeEvent(note(n)).length, MAX_EVENT_BYTES);
+  assert.throws(() => note(n + 1), /too large/);
 });
 
 test('kinds are core names or domain/name', () => {
-  const make = (kind: string) => event(dave, { kind, slot: '' });
+  const make = (kind: string) => event(dave, {
+    kind, slot: '', body: kind === 'encryption-key' ? { kem: kem('dave').key } : {},
+  });
   for (const kind of ['note', 'encryption-key', 'ditto.pub/zap-split', 'a.b-c.example/x1']) {
     assert.equal(check(make(kind)).valid, true, kind);
   }
   for (const kind of ['', 'Note', 'note-', '-note', 'two--hyphens', 'nodomain/x', 'ditto.pub/', 'ditto.pub/Zap', 'a/b/c', 'x'.repeat(129)]) {
-    assert.match(reason(check(make(kind))), /kind/, JSON.stringify(kind));
+    assert.match(reason(check({ ...make('note'), kind })), /kind/, JSON.stringify(kind));
   }
   assert.match(reason(check({ ...event(dave, { slot: 'x' }), kind: 1 })), /kind/);
 });
@@ -69,22 +113,23 @@ test('published and updated: one form, and a first version is updated when publi
   const edit = event(dave, { slot: 'a', at: 5_000, prev: ev });
   assert.equal(edit.published, ev.published);
   assert.equal(edit.updated, at(5_000));
-  assert.match(reason(check(reid({ ...ev, updated: at(1) }))), /first version/);
-  assert.match(reason(check(reid({ ...edit, updated: at(-1) }))), /earlier than published/);
-  assert.match(reason(check(reid({ ...ev, published: 1765065600000, updated: 1765065600000 }))), /published: must be a timestamp/);
+  assert.match(reason(check({ ...ev, updated: at(1) })), /first version/);
+  assert.match(reason(check({ ...edit, updated: at(-1) })), /earlier than published/);
+  assert.match(reason(check({ ...ev, published: timestamp(at()) })), /published: must be a timestamp/);
   const { updated, ...noUpdated } = ev;
   void updated;
   assert.match(reason(check(noUpdated)), /missing updated/);
-  assert.match(reason(check(reid({ ...ev, created_at: 1 }))), /unknown member created_at/);
+  assert.match(reason(check({ ...ev, created_at: 1 })), /unknown member created_at/);
 });
 
 test('the body: an object of named fields, with no null, mixed arrays or deep nesting', () => {
-  const ok = (body: unknown) => check(reid({ ...event(dave, { slot: 'b' }), body }));
+  const ok = (body: unknown) => check(event(dave, { slot: 'b', body: body as never }));
   assert.equal(ok({}).valid, true);
   assert.equal(ok({ content: 'hi', topics: ['a', 'b'], image: { url: 'https://x', width: 3 }, bot: true, zap: [{ to: 'ab', weight: 1 }] }).valid, true);
+  assert.match(reason(ok({ n: -1 })), /integers/);
   assert.match(reason(ok([])), /body must be an object/);
   assert.match(reason(ok('hi')), /body must be an object/);
-  assert.match(reason(ok({ content: null })), /null/);
+  assert.match(reason(check({ ...event(dave, { slot: 'b' }), body: { content: null } })), /null/);
   assert.match(reason(check({ ...event(dave, { slot: 'b' }), body: { n: 1.5 } })), /integers/);
   assert.match(reason(ok({ mixed: ['a', 1] })), /one type/);
   for (const name of ['Title', 'a.b', '$or', '_x', '1x', '', 'x'.repeat(65)]) {
@@ -111,7 +156,7 @@ test('an ordinary event names its signing key by digest', () => {
   const { key, ...noKey } = ev;
   void key;
   assert.match(reason(check(noKey)), /key must be the key digest/);
-  assert.match(reason(check({ ...ev, key: dave.signing(0).key })), /key must be the key digest/);
+  assert.match(reason(check({ ...ev, key: dave.signing(0).key })), /akey/);
 });
 
 test('signatures: tampering, the wrong context and the wrong key are refused', () => {
@@ -131,7 +176,7 @@ test('deletions name their own addresses, and can\'t delete deletions or key eve
   assert.match(reason(check(del({}))), /missing delete/);
   assert.match(reason(check(del({ delete: [addr('note', 'x')], why: 'no' }))), /unknown member why/);
   assert.match(reason(check(del({ delete: [addr('note', 'x'), addr('note', 'x')] }))), /once/);
-  assert.match(reason(check(del({ delete: [addr('note', 'x', 'ff'.repeat(32))] }))), /its author/);
+  assert.match(reason(check(del({ delete: [addr('note', 'x', identifier('ankh', new Uint8Array(32)))] }))), /its author/);
   assert.match(reason(check(del({ delete: [`${dave.identity}:note`] }))), /names addresses/);
   assert.match(reason(check(del({ delete: [addr('deletion', 'x')] }))), /cannot be deleted/);
   assert.match(reason(check(del({ delete: [addr('key', dave.signing(0).id)] }))), /cannot be deleted/);
@@ -153,7 +198,7 @@ test('key events are signed by the root and checked for their shape', () => {
   assert.match(reason(validateEvent({ ...k, sig: other.root.sign(k.id, CONTEXT.key) })), /bad root signature/);
 
   // Shape is checked before the signature, so the signature doesn't matter here.
-  const shaped = (patch: Record<string, unknown>) => validateEvent(reid({ ...k, ...patch }));
+  const shaped = (patch: Record<string, unknown>) => validateEvent({ ...k, ...patch });
   assert.match(reason(shaped({ slot: 'phone' })), /slot is the key digest/);
   assert.match(reason(shaped({ key: dave.signing(0).id })), /no key member/);
   assert.match(reason(shaped({ expires: at(1) })), /cannot expire/);

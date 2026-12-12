@@ -1,7 +1,10 @@
 // 04 Events: the format and its body, building events and key events, and addresses.
 
-import { CONTEXT, keyDigest, parseKey, type RootSigner, type Signer } from './algs.ts';
-import { byteLength, digestOf, expectMembers, expectTimestamp, fail, isDigest, isObject, isTimestamp } from './codec.ts';
+import { CONTEXT, keyDigest, keyToWire, parseKey, type RootSigner, type Signer } from './algs.ts';
+import {
+  b64u, cbor, expectMembers, expectTimestamp, fail, fromCbor, H, identifier, identifierBytes,
+  isObject, isTimestamp, parseTimestamp, timestamp, utf8,
+} from './codec.ts';
 
 export const MAX_EVENT_BYTES = 131_072;
 
@@ -17,13 +20,13 @@ export interface Event {
   /** The key digest of the signing key; absent on key events, which the root signs. */
   key?: string;
   /** When the address was first published; the same in every version. */
-  published: string;
+  published: number;
   /** When this version was made. */
-  updated: string;
+  updated: number;
   kind: string;
   slot: string;
   prev?: string;
-  expires?: string;
+  expires?: number;
   body: Body;
   sig: string;
 }
@@ -65,7 +68,12 @@ export function parseAddress(s: unknown): { author: string; kind: string; slot: 
   const author = s.slice(0, a);
   const kind = s.slice(a + 1, b);
   const slot = s.slice(b + 1);
-  if (!isDigest(author) || !isKind(kind) || [...slot].length > MAX_SLOT_LENGTH) return undefined;
+  if (!isKind(kind) || [...slot].length > MAX_SLOT_LENGTH) return undefined;
+  try {
+    identifierBytes('ankh', author);
+  } catch {
+    return undefined;
+  }
   return { author, kind, slot };
 }
 
@@ -78,7 +86,10 @@ export function addressOf(e: Pick<Event, 'author' | 'kind' | 'slot'>): string {
 function checkBody(x: unknown, path: string, depth: number): void {
   if (depth > MAX_BODY_DEPTH) fail('invalid', `${path}: more than ${MAX_BODY_DEPTH} levels of nesting`);
   if (typeof x === 'string' || typeof x === 'boolean') return;
-  if (typeof x === 'number') return; // integers only, checked by the canonical form (01 §1)
+  if (typeof x === 'number') {
+    if (!Number.isSafeInteger(x) || x < 0) fail('invalid', `${path}: expected nonnegative safe integers`);
+    return;
+  }
   if (x === null) fail('invalid', `${path}: null is not allowed in a body`);
   if (Array.isArray(x)) {
     const types = new Set(x.map((v) => (Array.isArray(v) ? 'array' : v === null ? 'null' : typeof v)));
@@ -127,13 +138,13 @@ export function revocationOf(e: Pick<Event, 'body'>): Revocation | undefined {
 }
 
 /** A key event's `until`, if it has one. Assumes the event passed checkEvent. */
-export function untilOf(e: Pick<Event, 'body'>): string | undefined {
-  return e.body.until as string | undefined;
+export function untilOf(e: Pick<Event, 'body'>): number | undefined {
+  return e.body.until as number | undefined;
 }
 
 /** 03 §1: what makes a key event well formed. */
 function checkKeyEvent(x: Event): void {
-  if (x.key !== undefined) fail('invalid', 'a key event is signed by the root and has no key member');
+  if ('key' in x) fail('invalid', 'a key event is signed by the root and has no key member');
   if (x.expires !== undefined) fail('invalid', 'a key event cannot expire; use until in its body');
   expectMembers(x.body, ['key'], ['name', 'until', 'revoked', 'content'], 'a key event\'s body');
   if (typeof x.body.key !== 'string') fail('invalid', 'a key event\'s body has the typed key it issues in key');
@@ -148,54 +159,205 @@ function checkKeyEvent(x: Event): void {
   }
 }
 
-/** Check an event's structure and id (04 §1, §5, §8; 03 §1). Does not check signatures. */
-export function checkEvent(x: unknown): Event {
+function checkFields(x: unknown): Event {
   if (!isObject(x)) fail('invalid', 'event must be an object');
   expectMembers(x, REQUIRED, OPTIONAL, 'event');
-  if (!isDigest(x.author)) fail('invalid', 'author must be a digest-length hex identity');
   const published = expectTimestamp(x.published, 'published');
   const updated = expectTimestamp(x.updated, 'updated');
   if (updated < published) fail('invalid', 'updated cannot be earlier than published');
   if (!isKind(x.kind)) fail('invalid', 'kind must be a core name or domain/name');
-  if (x.kind !== KEY_KIND && !isDigest(x.key)) fail('invalid', 'key must be the key digest of the signing key');
+  if (x.kind !== KEY_KIND && typeof x.key !== 'string') fail('invalid', 'key must be the key digest of the signing key');
   if (typeof x.slot !== 'string' || [...x.slot].length > MAX_SLOT_LENGTH) {
     fail('invalid', `slot must be a string of at most ${MAX_SLOT_LENGTH} characters`);
   }
-  if ('prev' in x && !isDigest(x.prev)) fail('invalid', 'prev must be a digest');
+  if ('prev' in x && typeof x.prev !== 'string') fail('invalid', 'prev must be a digest');
   if (!('prev' in x) && updated !== published) fail('invalid', 'a first version is updated when it is published');
   if ('expires' in x) {
     if (!isTimestamp(x.expires) || x.expires <= updated) fail('invalid', 'expires must be a timestamp later than updated');
   }
   if (!isObject(x.body)) fail('invalid', 'body must be an object');
-  checkBody(x.body, 'body', 1);
-  if (typeof x.sig !== 'string') fail('invalid', 'sig must be a string');
-  if (byteLength(x) > MAX_EVENT_BYTES) fail('invalid', 'event too large');
-  if (!isDigest(x.id) || x.id !== digestOf(x, 'id', 'sig')) fail('invalid', 'wrong id');
   const ev = x as unknown as Event;
-  if (ev.kind === 'deletion') checkDeletion(ev);
-  if (ev.kind === KEY_KIND) checkKeyEvent(ev);
+  if (ev.kind === KEY_KIND) {
+    checkKeyEvent(ev);
+  } else {
+    checkBody(x.body, 'body', 1);
+    if (ev.kind === 'deletion') checkDeletion(ev);
+    if (ev.kind === 'encryption-key') {
+      expectMembers(ev.body, ['kem'], [], 'encryption key');
+      parseKey(ev.body.kem, 'kem');
+    }
+  }
   return ev;
+}
+
+type Unsigned = Omit<Event, 'id' | 'sig'>;
+
+function signatureSize(kind: string): number {
+  return kind === KEY_KIND ? 7856 : 666;
+}
+
+function wireBody({ kind, body }: Unsigned): Uint8Array {
+  if (kind === KEY_KIND) return cbor({ ...body, key: keyToWire(body.key, 'signing') });
+  if (kind === 'encryption-key') return cbor({ ...body, kem: keyToWire(body.kem, 'kem') });
+  return cbor(body);
+}
+
+function readBody(kind: string, bytes: Uint8Array): Body {
+  const body = fromCbor(bytes);
+  if (!isObject(body)) fail('invalid', 'body must be a map');
+  if (kind === KEY_KIND || kind === 'encryption-key') {
+    const field = kind === KEY_KIND ? 'key' : 'kem';
+    const pair = body[field];
+    if (!Array.isArray(pair) || pair.length !== 2 || typeof pair[0] !== 'string' || !(pair[1] instanceof Uint8Array)) {
+      fail('invalid', 'expected a typed key pair');
+    }
+    body[field] = `${pair[0]}:${b64u.encode(pair[1])}`;
+  }
+  return body as Body;
+}
+
+/** 04 §1: the id covers the bytes up to, but excluding, the id and signature. */
+function eventBytes(e: Unsigned, sig?: Uint8Array): Uint8Array {
+  const kind = utf8(e.kind);
+  const slot = utf8(e.slot);
+  if (kind.length > MAX_KIND_LENGTH || slot.length > 4 * MAX_SLOT_LENGTH) fail('invalid', 'kind or slot too long');
+  const body = wireBody(e);
+  const flags = (e.key !== undefined ? 1 : 0) | (e.prev !== undefined ? 2 : 0) | (e.expires !== undefined ? 4 : 0);
+  const size = 2 + 32 + (e.key !== undefined ? 32 : 0) + 16 + (e.expires !== undefined ? 8 : 0)
+    + (e.prev !== undefined ? 32 : 0) + 1 + kind.length + 2 + slot.length + body.length;
+  const total = size + 32 + signatureSize(e.kind);
+  if (total > MAX_EVENT_BYTES) fail('invalid', 'event too large');
+  const out = new Uint8Array(sig ? total : size);
+  const view = new DataView(out.buffer);
+  let offset = 0;
+  function put(bytes: Uint8Array) {
+    out.set(bytes, offset);
+    offset += bytes.length;
+  }
+  function time(ms: number) {
+    view.setBigInt64(offset, BigInt(expectTimestamp(ms, 'time')));
+    offset += 8;
+  }
+  out[offset++] = 1;
+  out[offset++] = flags;
+  put(identifierBytes('ankh', e.author));
+  if (e.key !== undefined) put(identifierBytes('akey', e.key));
+  time(e.published);
+  time(e.updated);
+  if (e.expires !== undefined) time(e.expires);
+  if (e.prev !== undefined) put(identifierBytes('aevt', e.prev));
+  out[offset++] = kind.length;
+  put(kind);
+  view.setUint16(offset, slot.length);
+  offset += 2;
+  put(slot);
+  put(body);
+  if (sig) {
+    put(H(out.subarray(0, size)));
+    put(sig);
+  }
+  return out;
+}
+
+export function eventId(e: Unsigned): string {
+  return identifier('aevt', H(eventBytes(e)));
+}
+
+/** Checks the structure and id, not the signature's validity. */
+export function encodeEvent(e: Event): Uint8Array {
+  checkFields(e);
+  const sig = b64u.decode(e.sig, 'signature');
+  if (sig.length !== signatureSize(e.kind)) fail('invalid', 'wrong signature length');
+  const bytes = eventBytes(e, sig);
+  const end = bytes.length - sig.length;
+  if (identifier('aevt', bytes.subarray(end - 32, end)) !== e.id) fail('invalid', 'wrong id');
+  return bytes;
+}
+
+export function checkEvent(x: unknown): Event {
+  const e = checkFields(x);
+  if (e.id !== eventId(e)) fail('invalid', 'wrong id');
+  if (b64u.decode(e.sig, 'signature').length !== signatureSize(e.kind)) fail('invalid', 'wrong signature length');
+  return e;
+}
+
+const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+
+export function decodeEvent(bytes: Uint8Array): Event {
+  if (bytes.length > MAX_EVENT_BYTES) fail('invalid', 'event too large');
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
+  let offset = 0;
+  function take(n: number) {
+    if (n < 0 || offset + n > bytes.length) fail('invalid', 'truncated event');
+    offset += n;
+    return bytes.subarray(offset - n, offset);
+  }
+  function time() {
+    take(8);
+    return Number(view.getBigInt64(offset - 8));
+  }
+  if (bytes[0] !== 1 || bytes[1] === undefined || bytes[1] > 7) fail('invalid', 'bad event version or flags');
+  const flags = bytes[1];
+  offset = 2;
+  const author = identifier('ankh', take(32));
+  const key = flags & 1 ? { key: identifier('akey', take(32)) } : {};
+  const published = time();
+  const updated = time();
+  const expires = flags & 4 ? { expires: time() } : {};
+  const prev = flags & 2 ? { prev: identifier('aevt', take(32)) } : {};
+  const kindLength = take(1)[0]!;
+  const kind = decoder.decode(take(kindLength));
+  take(2);
+  const slotLength = view.getUint16(offset - 2);
+  const slot = decoder.decode(take(slotLength));
+  const end = bytes.length - signatureSize(kind) - 32;
+  const body = readBody(kind, take(end - offset));
+  const id = identifier('aevt', take(32));
+  if (id !== identifier('aevt', H(bytes.subarray(0, end)))) fail('invalid', 'wrong id');
+  const sig = b64u.encode(bytes.subarray(offset));
+  return checkFields({ id, author, ...key, published, updated, ...expires, ...prev, kind, slot, body, sig });
+}
+
+export function eventToJson(e: Event) {
+  const until = e.kind === KEY_KIND ? untilOf(e) : undefined;
+  const { published, updated, expires, body, ...rest } = e;
+  return {
+    ...rest, published: timestamp(published), updated: timestamp(updated),
+    ...(expires !== undefined && { expires: timestamp(expires) }),
+    body: until === undefined ? body : { ...body, until: timestamp(until) },
+  };
+}
+
+export function eventFromJson(x: unknown): Event {
+  if (!isObject(x)) fail('invalid', 'event must be an object');
+  const body = x.kind === KEY_KIND && isObject(x.body) && 'until' in x.body
+    ? { ...x.body, until: parseTimestamp(x.body.until) } : x.body;
+  return checkEvent({
+    ...x, published: parseTimestamp(x.published), updated: parseTimestamp(x.updated),
+    ...('expires' in x && { expires: parseTimestamp(x.expires) }), body,
+  });
 }
 
 interface Common {
   author: string;
   /** When the address was first published. Defaults to `updated`, as on a first version. */
-  published?: string;
+  published?: number;
   /** When this version is made. */
-  updated: string;
+  updated: number;
   slot: string;
   prev?: string;
   body?: Body;
 }
 
-function build(fields: Record<string, unknown>, signer: Signer, context: (typeof CONTEXT)[keyof typeof CONTEXT]): Event {
-  for (const k of Object.keys(fields)) if (fields[k] === undefined) delete fields[k];
-  const id = digestOf(fields);
-  return { id, ...fields, sig: signer.sign(id, context) } as Event;
+function build(fields: Unsigned, signer: Signer, context: (typeof CONTEXT)[keyof typeof CONTEXT]): Event {
+  if (fields.prev === undefined) delete fields.prev;
+  if (fields.expires === undefined) delete fields.expires;
+  const id = eventId(fields);
+  return { id, ...fields, sig: signer.sign(id, context) };
 }
 
 /** An event signed by a signing key the author issued (04 §1). */
-export function createEvent(o: Common & { signer: Signer; kind: string; expires?: string }): Event {
+export function createEvent(o: Common & { signer: Signer; kind: string; expires?: number }): Event {
   return build(
     {
       author: o.author,
@@ -218,12 +380,12 @@ export function createKeyEvent(o: {
   root: RootSigner;
   /** The typed signing key it issues. */
   key: string;
-  published?: string;
-  updated: string;
+  published?: number;
+  updated: number;
   /** The version it replaces, to revoke the key or change its until or name. */
   prev?: string;
   revoked?: Revocation;
-  until?: string;
+  until?: number;
   name?: string;
   content?: string;
 }): Event {

@@ -1,11 +1,10 @@
-// 01 Encoding: canonical JSON, digests, base64url and bech32m.
+// 01 Encoding: deterministic CBOR and canonical JSON views.
 
 import canonicalize from 'canonicalize';
 import { sha256 } from '@noble/hashes/sha2.js';
-import { bytesToHex, hexToBytes, utf8ToBytes } from '@noble/hashes/utils.js';
+import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
+import { decode, encode, rfc8949EncodeOptions } from 'cborg';
 import { base64urlnopad, bech32m } from '@scure/base';
-
-export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
 /** A protocol rule was broken. `code` matches the relay message prefixes where one fits. */
 export class AnkhError extends Error {
@@ -20,29 +19,46 @@ export function fail(code: string, message: string): never {
   throw new AnkhError(code, message);
 }
 
-function checkJson(x: unknown, path: string): void {
-  if (x === null || typeof x === 'boolean' || typeof x === 'string') {
-    if (typeof x === 'string' && !x.isWellFormed()) fail('invalid', `${path}: lone surrogate`);
-    return;
-  }
-  if (typeof x === 'number') {
-    if (!Number.isSafeInteger(x) || x < 0) fail('invalid', `${path}: numbers must be integers from 0 to 2^53-1`);
-    return;
-  }
-  if (Array.isArray(x)) {
-    x.forEach((v, i) => checkJson(v, `${path}[${i}]`));
-    return;
-  }
-  if (typeof x === 'object' && Object.getPrototypeOf(x) === Object.prototype) {
-    for (const [k, v] of Object.entries(x)) checkJson(v, `${path}.${k}`);
-    return;
-  }
-  fail('invalid', `${path}: not JSON`);
+function checkValue(x: unknown, binary: boolean): void {
+  if (x === null && binary) fail('invalid', 'null is not allowed in CBOR');
+  if (x === null || typeof x === 'boolean' || (binary && x instanceof Uint8Array)) return;
+  if (typeof x === 'string') {
+    if (!x.isWellFormed()) fail('invalid', 'lone surrogate');
+  } else if (typeof x === 'number') {
+    if (!Number.isSafeInteger(x)) fail('invalid', 'numbers must be safe integers');
+  } else if (Array.isArray(x)) {
+    for (const v of x) checkValue(v, binary);
+  } else if (isObject(x)) {
+    for (const [k, v] of Object.entries(x)) {
+      checkValue(k, binary);
+      checkValue(v, binary);
+    }
+  } else fail('invalid', 'unsupported value');
 }
 
-/** C(x): the RFC 8785 canonical form, after checking Ankh's JSON rules. */
+export function cbor(x: unknown): Uint8Array {
+  checkValue(x, true);
+  return encode(x, rfc8949EncodeOptions);
+}
+
+export function fromCbor(bytes: Uint8Array): unknown {
+  let value: unknown;
+  try {
+    value = decode(bytes, {
+      strict: true, allowIndefinite: false, allowUndefined: false, allowBigInt: false,
+      rejectDuplicateMapKeys: true, rejectInvalidUtf8: true,
+    });
+  } catch {
+    fail('invalid', 'malformed CBOR');
+  }
+  // The decoder's strict mode alone accepts unsorted maps and integral floats.
+  if (Buffer.compare(bytes, cbor(value)) !== 0) fail('invalid', 'non-canonical CBOR');
+  return value;
+}
+
+/** RFC 8785 serialization of a JSON view. Never used for signing. */
 export function canonical(x: unknown): string {
-  checkJson(x, '$');
+  checkValue(x, false);
   const s = canonicalize(x);
   if (s === undefined) fail('invalid', 'cannot canonicalize');
   return s;
@@ -56,25 +72,8 @@ export function hex(bytes: Uint8Array): string {
   return bytesToHex(bytes);
 }
 
-const DIGEST = /^[0-9a-f]{64}$/;
-
-export function isDigest(x: unknown): x is string {
-  return typeof x === 'string' && DIGEST.test(x);
-}
-
-export function digestBytes(d: string): Uint8Array {
-  if (!isDigest(d)) fail('invalid', `not a digest: ${d}`);
-  return hexToBytes(d);
-}
-
-/** D(x; omit...): the digest of an object's canonical form without some members. */
-export function digestOf(obj: Record<string, unknown>, ...omit: string[]): string {
-  const copy: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(obj)) if (!omit.includes(k)) copy[k] = v;
-  return hex(H(utf8ToBytes(canonical(copy))));
-}
-
 export function utf8(s: string): Uint8Array {
+  if (!s.isWellFormed()) fail('invalid', 'lone surrogate');
   return utf8ToBytes(s);
 }
 
@@ -96,22 +95,26 @@ export const b64u = {
   },
 };
 
-/** 01 §8: an identity for people, `ankh1…`. */
-export function encodeIdentity(identity: string): string {
-  return bech32m.encode('ankh', bech32m.toWords(digestBytes(identity)));
+type Prefix = 'ankh' | 'aevt' | 'akey';
+
+export function identifier(prefix: Prefix, bytes: Uint8Array): string {
+  if (!(bytes instanceof Uint8Array) || bytes.length !== 32) fail('invalid', `${prefix} must be 32 bytes`);
+  return bech32m.encode(prefix, bech32m.toWords(bytes));
 }
 
-export function decodeIdentity(s: string): string {
-  let decoded;
-  try {
-    decoded = bech32m.decode(s as `${string}1${string}`);
-  } catch {
-    fail('invalid', 'bad bech32m');
+export function identifierBytes(prefix: Prefix, value: unknown): Uint8Array {
+  if (typeof value === 'string' && value.startsWith(`${prefix}1`) && value === value.toLowerCase()) {
+    const decoded = bech32m.decodeUnsafe(value);
+    if (decoded && decoded.prefix === prefix) {
+      const bytes = bech32m.fromWordsUnsafe(decoded.words);
+      if (bytes?.length === 32) return bytes;
+    }
   }
-  if (decoded.prefix !== 'ankh') fail('invalid', 'wrong human-readable part');
-  const bytes = bech32m.fromWords(decoded.words);
-  if (bytes.length !== 32) fail('invalid', 'identity must be 32 bytes');
-  return hex(bytes);
+  fail('invalid', `expected a lowercase bech32m ${prefix} identifier`);
+}
+
+export function compareIds(a: string, b: string): number {
+  return Buffer.compare(identifierBytes('aevt', a), identifierBytes('aevt', b));
 }
 
 export function concat(...parts: Uint8Array[]): Uint8Array {
@@ -127,7 +130,7 @@ export function concat(...parts: Uint8Array[]): Uint8Array {
 // Structural helpers used by the validators.
 
 export function isObject(x: unknown): x is Record<string, unknown> {
-  return typeof x === 'object' && x !== null && !Array.isArray(x);
+  return typeof x === 'object' && x !== null && Object.getPrototypeOf(x) === Object.prototype;
 }
 
 export function expectMembers(obj: Record<string, unknown>, required: string[], optional: string[], what: string): void {
@@ -159,27 +162,24 @@ export function expectDistinct(xs: string[], what: string): void {
 
 const TIMESTAMP = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z$/;
 
-/** Is this a timestamp in the one profile 01 §7 allows? */
-export function isTimestamp(x: unknown): x is string {
-  if (typeof x !== 'string' || !TIMESTAMP.test(x)) return false;
-  const ms = Date.parse(x);
-  // Rejects dates that don't exist and leap seconds, which Date.parse rolls over.
-  return Number.isFinite(ms) && new Date(ms).toISOString() === x;
+/** Unix milliseconds in the four-digit year range of the JSON view. */
+export function isTimestamp(x: unknown): x is number {
+  return typeof x === 'number' && Number.isInteger(x) && x >= -62167219200000 && x <= 253402300799999;
 }
 
-export function expectTimestamp(x: unknown, what: string): string {
-  if (!isTimestamp(x)) fail('invalid', `${what}: must be a timestamp like 2026-12-11T21:13:20.123Z`);
+export function expectTimestamp(x: unknown, what: string): number {
+  if (!isTimestamp(x)) fail('invalid', `${what}: must be a timestamp in Unix milliseconds`);
   return x;
 }
 
-/** The timestamp for milliseconds since the epoch (years 0000 to 9999). */
 export function timestamp(ms: number): string {
-  const s = new Date(ms).toISOString();
-  if (!isTimestamp(s)) fail('invalid', `no timestamp for ${ms}`);
-  return s;
+  return new Date(expectTimestamp(ms, 'time')).toISOString();
 }
 
-/** Size of an object's canonical form, for the limits in 01 §9. */
-export function byteLength(obj: unknown): number {
-  return utf8(canonical(obj)).length;
+export function parseTimestamp(x: unknown): number {
+  if (typeof x === 'string' && TIMESTAMP.test(x)) {
+    const ms = Date.parse(x);
+    if (isTimestamp(ms) && timestamp(ms) === x) return ms;
+  }
+  fail('invalid', 'expected a UTC timestamp like 2026-12-11T21:13:20.123Z');
 }

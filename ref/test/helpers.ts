@@ -1,5 +1,5 @@
 import { kemKeyPair, SEED_LENGTH, signer, type RootSigner, type Signer } from '../src/algs.ts';
-import { concat, H, timestamp, utf8 } from '../src/codec.ts';
+import { concat, H, utf8 } from '../src/codec.ts';
 import { createEvent, createKeyEvent, type Body, type Event, type Revocation } from '../src/event.ts';
 
 /** Deterministic bytes from a label. */
@@ -33,8 +33,8 @@ export function kem(label: string) {
 export const T0 = 1_765_065_600_000; // 2025-12-07T00:00:00.000Z, in milliseconds
 
 /** The timestamp `ms` milliseconds after T0. */
-export function at(ms = 0): string {
-  return timestamp(T0 + ms);
+export function at(ms = 0): number {
+  return T0 + ms;
 }
 
 const keyEvents = new Map<string, Event>();

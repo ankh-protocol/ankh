@@ -1,11 +1,27 @@
 # 05 Relays
 
 Ankh relays speak a WebSocket protocol modeled on
-[NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md): JSON
+[NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md): CBOR
 arrays, the first element naming the message. Queries use MongoDB's filter
 syntax (§2.2), and Ankh adds messages for private envelopes.
 
 ## 1. Messages
+
+Each binary WebSocket message contains exactly one
+[deterministic CBOR](01-encoding.md#1-binary-encoding-and-json) array.
+Reject text messages, including JSON. The tables and examples use array
+notation to show the values, not the transmitted bytes.
+
+- `<event>` is a byte string containing a [complete binary event](04-events.md#1-format),
+  including in `AUTH`.
+- `<envelope>` is the [envelope map](06-encryption.md#4-private-envelopes)
+  itself, not a byte string.
+- `<id>` in `OK` is the 32-byte event or envelope id as a byte string.
+  Identifiers inside messages such as `conflict:` and `key-missing:` use
+  `aevt1…` and `akey1…` text respectively.
+- Message names, subscription ids, challenges and messages for people are
+  text. Queries, filters and details are maps. Filter identifiers stay
+  text, and protocol times are integer Unix milliseconds.
 
 From client to relay:
 
@@ -61,14 +77,14 @@ version where one exists, or a `prev` that isn't a head), the relay answers
 with `conflict:` followed by the ids of the current heads, separated by
 commas, and optionally a space and an explanation:
 
-```json
-["OK", "ccc3…", false, "conflict: bbb2…41 prev is not the current version"]
+```text
+["OK", <id>, false, "conflict: aevt1xr… prev is not the current version"]
 ```
 
 If the relay has no version at the address (the client is publishing an edit
 whose earlier versions the relay never received), no ids are given, and the
 client publishes the earlier versions first. Clients recognize the ids as a
-comma-separated list of digests right after `conflict: `.
+comma-separated list of `aevt1…` ids right after `conflict: `.
 
 The client fetches the head, merges its own change into it, and publishes a
 new version with that head as `prev`. Publishing an event the relay already
@@ -80,7 +96,7 @@ has is not a conflict; the relay answers `true`.
 
 ```json
 ["REQ", "feed", {
-  "where": { "kind": { "$in": ["note", "repost"] }, "author": { "$in": ["75b1…", "e3b0…"] } },
+  "where": { "kind": { "$in": ["note", "repost"] }, "author": { "$in": ["ankh1hdvp…", "ankh1sa…"] } },
   "sort": { "published": -1 },
   "limit": 50
 }]
@@ -95,10 +111,18 @@ has is not a conflict; the relay answers `true`.
 
 No other members are allowed.
 
+Break sort ties by ascending raw 32-byte event id, even for descending
+sorts. Do not compare Bech32m spellings to break ties.
+
 **Fields.** A filter names an event's members by their names (`author`,
 `kind`, `slot`, `published`…) and body fields by dotted paths from `body`
 (`body.topics`, `body.image.width`). A path through an array of objects
 reaches into each of them (`body.media.url`).
+
+Queries and subqueries see `author`, `id`, `prev` and `key` as their
+[Bech32m strings](01-encoding.md#3-binary-values), not byte strings.
+Use the JSON spelling of typed keys and signatures. Time fields are
+integers, including `body.until` on a `key` event.
 
 **Matching.** A filter is an object. Its members are ANDed. A member whose
 value is a string, integer or boolean matches events where the field equals
@@ -125,9 +149,9 @@ As in MongoDB, when a field holds an array, a condition matches if any
 element matches it, so `{"body.topics": "quantum"}` finds every event whose
 `topics` include `quantum`, and `$all` asks for several at once:
 
-```json
+```text
 { "kind": "article", "body.topics": { "$all": ["quantum", "nostr"] },
-  "published": { "$gte": "2026-12-01T00:00:00.000Z" } }
+  "published": { "$gte": 1796083200000 } }
 ```
 
 Rules:
@@ -135,11 +159,12 @@ Rules:
 - Values compared are strings, integers and booleans. A filter can't match a
   whole array or object, so `$eq`, `$in` and the others don't take one.
 - Ranges compare values of the same type: integers by value, strings in
-  Unicode code point order. Timestamps ([01 §7](01-encoding.md#7-timestamps))
-  are strings, so they compare as times. A range never matches a value of
-  another type.
+  Unicode code point order. A range never matches a value of another type.
 - A comparison of `published`, `updated` or `expires` with anything but a
-  timestamp makes the query invalid.
+  [timestamp](01-encoding.md#7-timestamps) makes the query invalid.
+  In a JSON rendering, these three fields take ISO timestamp strings.
+  Body literals retain their types, so a filter on `body.until` for
+  `key` events uses milliseconds even in JSON.
 - `$all` on a member with one value (`id`, `author`, `kind`, `slot`…) makes
   the query invalid: it could never match.
 - Not supported: `$regex`, `$where`, `$expr`, `$size`, `$type`, and
@@ -152,7 +177,7 @@ bring it into a window on `published`. With `versions: "all"`, it returns every
 version it has, which is how clients fetch edit history:
 
 ```json
-["REQ", "h1", { "where": { "author": "e3b0…55", "kind": "note",
+["REQ", "h1", { "where": { "author": "ankh1sa…", "kind": "note",
                            "slot": "01kbx4m2qzc2v8d0h7w3n5r9tf" }, "versions": "all" }]
 ```
 
@@ -179,8 +204,8 @@ accounts:
 ```json
 { "kind": "note",
   "author": {
-    "$in":  { "$from": { "kind": "follow", "author": "75b1…" }, "$select": "slot" },
-    "$nin": { "$from": { "kind": "mute",   "author": "75b1…" }, "$select": "slot" } } }
+    "$in":  { "$from": { "kind": "follow", "author": "ankh1hdvp…" }, "$select": "slot" },
+    "$nin": { "$from": { "kind": "mute",   "author": "ankh1hdvp…" }, "$select": "slot" } } }
 ```
 
 A follow's slot is the identity it follows, written as `author` is
@@ -194,7 +219,7 @@ uses:
 
 ```json
 { "kind": "profile",
-  "author": { "$in": { "$from": { "kind": "reaction", "slot": "e3b0…55:note:01kbx4m2qzc2v8d0h7w3n5r9tf" }, "$select": "author" } } }
+  "author": { "$in": { "$from": { "kind": "reaction", "slot": "ankh1sa…:note:01kbx4m2qzc2v8d0h7w3n5r9tf" }, "$select": "author" } } }
 ```
 
 Subqueries are for anything that depends on other events: feeds, mutes,
@@ -241,8 +266,8 @@ for every kind or for some. Not indexing a field is allowed, as not keeping
 an event is. A relay MAY say what it left out of the indexes when it accepts
 an event, for debugging:
 
-```json
-["OK", "bbb2…e1", true, "", { "unindexed": ["body.content", "body.image"] }]
+```text
+["OK", <id>, true, "", { "unindexed": ["body.content", "body.image"] }]
 ```
 
 ## 3. Keys
@@ -252,7 +277,7 @@ are at the address (author, `key`, the key's digest). To check an event, a
 client fetches the key event its `key` names:
 
 ```json
-["REQ", "k1", { "where": { "author": "75b1…c5e1", "kind": "key", "slot": "704f…c72a" } }]
+["REQ", "k1", { "where": { "author": "ankh1hdvp…", "kind": "key", "slot": "akey1qp…" } }]
 ```
 
 or every key event of an identity, with `"where": {"author": …, "kind": "key"}`.
@@ -280,7 +305,7 @@ Private envelopes ([06 §4](06-encryption.md#4-private-envelopes)) use:
 | Message | Purpose |
 | --- | --- |
 | `["SEAL", <envelope>]` | Publish an envelope. The relay answers `OK` with the envelope's `id`. |
-| `["SEALED", <sub id>, <filter>]` | Subscribe to envelopes; `filter` has `to` (an identity), `since` and `until` (timestamps compared with `sent`, inclusive) and `limit`. |
+| `["SEALED", <sub id>, <filter>]` | Subscribe to envelopes. The filter requires `to` (`ankh1…` text). Optional fields are `since` and `until` (Unix milliseconds compared with `sent`, inclusive) and `limit`. |
 | `["SEALED", <sub id>, <envelope>]` | From the relay: an envelope matching a subscription, followed by `EOSE` when stored ones run out. `CLOSE` ends the subscription. |
 
 Relays SHOULD require authentication as the `to` identity before serving
@@ -322,6 +347,8 @@ A relay serves an information document at its URL over HTTPS when asked with
 }
 ```
 
+- `max_event_bytes` counts the complete binary event, without the CBOR
+  message or WebSocket framing.
 - `max_query_values` is the most values `$in`, `$nin` or `$all` may list.
 - `max_subquery_depth`, `max_subqueries` and `max_subquery_values` are the
   limits of §2.3: the deepest nesting, the number of subqueries in a query,
