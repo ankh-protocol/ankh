@@ -1,7 +1,7 @@
 # 04 Events
 
 Events are what users publish: posts, profiles, reactions, follows and
-everything else. They look like Nostr's, with these differences:
+everything else. They descend from Nostr's, with these differences:
 
 - the author is an identity, an SLH-DSA root key ([02](02-identity.md)), and
   the event names the key that signed it, which the root issued in a key
@@ -10,7 +10,9 @@ everything else. They look like Nostr's, with these differences:
 - kinds are names, not numbers;
 - **every event is addressable.** Its address is (author, kind, slot), and a
   new version at the same address replaces it, so anything can be edited.
-  Nostr's regular, replaceable, addressable and ephemeral categories are gone.
+  Nostr's regular, replaceable, addressable and ephemeral categories are gone;
+- tags and content are replaced by one JSON object, the **body**, which
+  relays can query by path ([05 §2.2](05-relays.md#22-queries)).
 
 ## 1. Format
 
@@ -19,13 +21,13 @@ everything else. They look like Nostr's, with these differences:
 | `id` | digest | yes | `D(event; id, sig)`. |
 | `author` | identity | yes | The author's identity: its root key, as 64 hex characters ([02 §1](02-identity.md#1-the-identity)). |
 | `key` | digest | yes, except in key events | The key digest of the signing key that made `sig` ([02 §3](02-identity.md#3-how-an-event-proves-its-author)). Absent in a `key` event, which the root signs ([03 §1](03-keys.md#1-the-key-event)). |
-| `created_at` | integer | yes | Timestamp, in milliseconds ([01 §7](01-encoding.md#7-timestamps)). |
+| `published` | timestamp | yes | When the address was first published ([01 §7](01-encoding.md#7-timestamps)). The same in every version (§6.4). |
+| `updated` | timestamp | yes | When this version was made. Equal to `published` on a first version, and never earlier. |
 | `kind` | string | yes | What the event is (§5). |
 | `slot` | string | yes | Which instance of the kind (§6). At most 256 characters; may be empty. |
 | `prev` | digest | no | The `id` of the version this one replaces (§6). Absent on an address's first version. |
-| `expires` | integer | no | When the event stops being valid, in milliseconds (§7). MUST be greater than `created_at`. |
-| `tags` | array of arrays of strings | yes | Each tag has at least one element. Tag names may be any length. |
-| `content` | string | yes | |
+| `expires` | timestamp | no | When the event stops being valid (§7). MUST be later than `updated`. |
+| `body` | object | yes | What the event says (§1.1). May be empty. |
 | `sig` | base64url | yes | The signature over `id` by the signing key `key` names, in context `ankh/v1/event`; in a key event, by the root, in context `ankh/v1/key` ([01 §6](01-encoding.md#6-signatures)). |
 
 An event MUST NOT contain any other member. Everything except `id` and `sig`
@@ -36,22 +38,72 @@ is covered by the id and the signature.
   "id": "bbb2…e1",
   "author": "75b1…c5e1",
   "key": "704f…c72a",
-  "created_at": 1765070000123,
-  "kind": "note",
-  "slot": "01kbx4m2qzc2v8d0h7w3n5r9tf",
+  "published": "2026-12-06T22:33:20.123Z",
+  "updated": "2026-12-07T04:06:40.456Z",
+  "kind": "article",
+  "slot": "why-ankh",
   "prev": "aaa1…07",
-  "tags": [["t", "ankh"]],
-  "content": "Hello, quantum world.",
+  "body": {
+    "title": "Why Ankh",
+    "image": { "url": "https://example.com/cover.jpg", "alt": "An ankh in circuitry", "width": 1200, "height": 630 },
+    "mentions": ["e3b0…55"],
+    "topics": ["quantum", "nostr"],
+    "content": "# Why Ankh\n\nPost-quantum signatures are big…"
+  },
   "sig": "…666 bytes…"
 }
 ```
+
+### 1.1 The body
+
+The body is a JSON object whose fields the kind's definition gives (§5).
+Relays store it without knowing what it means, and answer queries over its
+paths (`body.title`, `body.image.width`).
+
+1. **Values** are strings, integers, booleans, objects and arrays. There is no
+   `null` and no floating point; integers are as in [01 §1](01-encoding.md#1-json-and-canonical-form).
+   Amounts with fractions are integers in their smallest unit.
+2. **Member names** are 1 to 64 characters: a lowercase letter, then lowercase
+   letters, digits, `-` and `_`. They can't contain `.`, which separates
+   path segments in queries, or start with `$`, which marks query operators.
+3. **One type per path.** A field holds the same type of value in every event
+   of its kind: never a string in one event and an object in another. Kind
+   definitions say which fields hold arrays. The elements of an array all have
+   the same type.
+4. **Limits.** At most 8 levels of nesting, counting the body itself, and the
+   size limit of [01 §9](01-encoding.md#9-size-limits).
+5. **Text** goes in a field named `content` by convention, so clients can
+   show something for kinds they don't know. Structured data goes in fields of
+   its own, not as JSON or another encoding inside a string.
+
+### 1.2 References
+
+A body refers to identities, events and addresses with the same values the
+header uses, so a value taken from one event compares equal to the same value
+anywhere else ([05 §2.3](05-relays.md#23-joins)):
+
+| Refers to | Written as | Example |
+| --- | --- | --- |
+| An identity | 64 hex characters, as `author` | `"75b1…c5e1"` |
+| An event (one version) | 64 hex characters, as `id` | `"bbb2…e1"` |
+| An address | `<author>:<kind>:<slot>` | `"75b1…c5e1:article:why-ankh"` |
+| Anything on the web | an absolute URL | `"https://example.com/post"` |
+
+What a value refers to is given by the field it's in and the kind's
+definition, not by the value. Identities and event ids are both 32 random
+bytes, so they can't be mistaken for each other in practice, and a relay can
+index every such value without knowing which it is.
+
+An address string splits at its first two colons: identities and kinds
+contain none, and the slot, which may, comes last. A reference to one version
+of an address puts the version's id in a separate field.
 
 ## 2. Validation
 
 An event is **valid** when:
 
-1. It is well formed ([01](01-encoding.md), §1 and §5), within the size limit,
-   and `id` is correct.
+1. It is well formed ([01](01-encoding.md), §1 and §5), within the size
+   limit, and `id` is correct.
 2. For kind `key`, it is a valid key event
    ([03 §2](03-keys.md#2-checking-a-key-event)). Otherwise:
    - the verifier has a valid key event by `author` whose slot is `key`; and
@@ -71,10 +123,10 @@ whoever stores it, against what they have.
 ## 3. Identity, not keys
 
 `author` never changes, whatever happens to the keys. Everything that points
-at a user uses it: `p` tags, filters, follows, mentions, zaps, names. Every
-key an identity issues signs for the whole identity, so a note written on the
-phone can be edited from the laptop, and a deletion from any device applies to
-everything the identity published.
+at a user uses it: references in bodies, queries, follows, mentions, zaps,
+names. Every key an identity issues signs for the whole identity, so a note
+written on the phone can be edited from the laptop, and a deletion from any
+device applies to everything the identity published.
 
 ## 4. Revoked keys
 
@@ -106,22 +158,18 @@ asking anyone, so kinds never collide and no registry is needed. The domain
 says who defined the kind; it has nothing to do with where events are stored.
 An incompatible change to a kind is a new kind, not a version number.
 
-A kind's definition says what its slot means (§6.2), what its tags and
-content hold, and anything else about how clients treat it, such as whether
-editing it makes sense or whether references to it name a version (§6.3).
-Relays need to know nothing about kinds, except `deletion` (§8).
-
-**`content` is text; structured data goes in tags.** Kind definitions SHOULD
-NOT put JSON or other encoded data in `content`. A tag holds one field, can
-repeat, keeps its order, and can be filtered by relays without them knowing
-the kind; JSON in a string can do none of that.
+A kind's definition says what its slot means (§6.2), which body fields it has
+and what they hold, and anything else about how clients treat it, such as
+whether editing it makes sense or whether references to it name a version
+(§6.3). Relays need to know nothing about kinds, except `deletion` (§8).
 
 ## 6. Addresses and versions
 
 ### 6.1 Addresses
 
-An event's **address** is the triple (`author`, `kind`, `slot`). Events with
-the same address are **versions** of one thing, such as a post and its edits.
+An event's **address** is the triple (`author`, `kind`, `slot`), written
+`<author>:<kind>:<slot>` where one string is needed (§1.2). Events with the
+same address are **versions** of one thing, such as a post and its edits.
 Two events are at the same address only if all three members are equal; a
 slot of `""` is just another value.
 
@@ -135,7 +183,7 @@ version without seeing each other's edit, and two relays each accept a
 different one ([05 §2.1](05-relays.md#21-publishing-and-conflicts) keeps a
 single relay from doing that). A client that finds several heads SHOULD merge
 them, by publishing a version that replaces one of them with the others'
-changes included, or else show the newest (highest `created_at`, then lowest
+changes included, or else show the newest (latest `updated`, then lowest
 `id`).
 
 ### 6.2 Choosing a slot
@@ -145,7 +193,7 @@ Each kind's definition says what its slot holds. Common patterns:
 | Pattern | Slot | For |
 | --- | --- | --- |
 | **New each time** | a fresh, unique, time-sortable string: SHOULD be a ULID ([spec](https://github.com/ulid/spec)) in lowercase | posts, comments, messages, anything there can be many of |
-| **One per target** | the identity, event id or other thing the event is about | follows, reactions, reposts, so they can't be duplicated and are undone by deletion |
+| **One per target** | the reference to the identity, event or address the event is about (§1.2) | follows, reactions, reposts, so they can't be duplicated and are undone by deletion |
 | **One per author** | `""` | profiles, settings, relay lists |
 | **Named** | a name the author chooses | articles, lists, documents |
 
@@ -154,22 +202,24 @@ were written. A client that reuses a slot by mistake doesn't overwrite
 anything: a relay refuses a first version at an address that already has
 heads (§6.4).
 
-### 6.3 References
+A one-per-target event often needs no body at all: a follow's slot is the
+identity followed, and its body is `{}` unless it carries extras such as a
+petname.
 
-A reference to an event names its address, and MAY also name one version of
-it. In tags, an address is written as three elements, author, kind and slot,
-optionally followed by a version id:
+### 6.3 References to events
+
+A reference to an event names its address (§1.2), and MAY also name one
+version of it, in a separate field:
 
 ```json
-["a", "e3b0…55", "note", "01kbx4m2qzc2v8d0h7w3n5r9tf"]
-["a", "e3b0…55", "note", "01kbx4m2qzc2v8d0h7w3n5r9tf", "aaa1…07"]
+{ "reply": "e3b0…55:note:01kbx4m2qzc2v8d0h7w3n5r9tf", "reply_version": "aaa1…07" }
 ```
 
-The first form means "whatever the current version is"; the second points at
-exactly what the referrer saw. A kind's definition says which its references
-use. Replies, quotes and reports usually name the version, so a post can't be
-edited into something else after people have answered it; clients SHOULD show
-when the referenced version has since been replaced.
+An address alone means "whatever the current version is"; with a version it
+points at exactly what the referrer saw. A kind's definition says which its
+references use. Replies, quotes and reports usually name the version, so a
+post can't be edited into something else after people have answered it;
+clients SHOULD show when the referenced version has since been replaced.
 
 ### 6.4 Rules for storing versions
 
@@ -178,7 +228,8 @@ consistent:
 
 1. A first version is accepted only if the store has no heads at its
    address, and the address isn't deleted for it (§8).
-2. A later version is accepted only if its `prev` is a head the store has.
+2. A later version is accepted only if its `prev` is a head the store has,
+   and its `published` equals that head's.
    A later version of a key event is accepted only if it keeps the
    revocation of the version it replaces
    ([03 §4](03-keys.md#4-changing-and-revoking-keys)); relays refuse one that
@@ -192,10 +243,9 @@ telling the client the current head so it can merge and try again.
 
 ### 6.5 Order
 
-When events are listed by time, an address is placed by when it was first
-posted: the `created_at` of the earliest version the store has at that
-address. An edit doesn't move an old post to the top of a feed. The current
-head's `created_at` says when it was last edited.
+When events are listed by time, an address is placed by `published`, which
+every version carries, so an edit doesn't move an old post to the top of a
+feed. `updated` says when it was last edited.
 
 ## 7. Expiration
 
@@ -210,30 +260,33 @@ Because `expires` is signed, nobody can make a short-lived event permanent.
 Deletion is the one kind relays act on themselves.
 
 A **deletion** event has kind `deletion`, a new-each-time slot, no `prev`, and
-one or more tags naming addresses of the same author to delete:
+a body field `delete` listing addresses of the same author to delete:
 
 ```json
 {
   "kind": "deletion",
   "slot": "01kbx9d3e5a8q2w0r6t1y4v7kp",
-  "tags": [["a", "e3b0…55", "note", "01kbx4m2qzc2v8d0h7w3n5r9tf"]],
-  "content": "",
+  "body": {
+    "delete": ["e3b0…55:note:01kbx4m2qzc2v8d0h7w3n5r9tf"],
+    "content": "Posted by mistake."
+  },
   …
 }
 ```
 
-- Each `a` tag has exactly four elements: `"a"`, the author (which MUST equal
-  the deletion's own `author`), a kind and a slot. A deletion removes every
-  version at the address, so it doesn't name a version.
+- `delete` is a non-empty array of address strings (§1.2), with no
+  duplicates. Each address's author MUST equal the deletion's own `author`. A
+  deletion removes every version at the address, so it doesn't name a
+  version.
 - A deletion MUST NOT have `prev`. Addresses of kind `deletion` and `key`
   can't be deleted: deletions are final, and key events are what verifiers
   need to check the identity's events.
 - A store holding a valid deletion removes every version at each named address
-  whose `created_at` is not later than the deletion's, keeps the deletion as
-  a tombstone, and refuses those versions if they come again.
-- A first version at a deleted address with a `created_at` later than the
+  whose `updated` is not later than the deletion's, keeps the deletion as a
+  tombstone, and refuses those versions if they come again.
+- A first version at a deleted address with an `updated` later than the
   deletion's starts the address again.
-- `content` MAY give a reason.
+- `content` MAY give a reason. No other body fields are defined.
 
 Relays SHOULD keep deletions indefinitely and pass them on to other relays,
 so deleted events don't come back from somewhere else.
@@ -248,7 +301,7 @@ these changes:
 
   | Nostr | Ankh kind | Slot |
   | --- | --- | --- |
-  | `0` profile | `profile`, with fields as tags (§10.1) | `""` |
+  | `0` profile | `profile` (§10.1) | `""` |
   | `1` note | `note` | new each time |
   | `3` follow list | `follow`, one event per followed identity | the identity followed |
   | `5` deletion | `deletion` (§8) | new each time |
@@ -261,10 +314,18 @@ these changes:
   | `22242` relay auth | `auth` ([05 §5](05-relays.md#5-authentication)) | new each time |
   | `30023` long-form article | `article` | its `d` tag |
 
-- Wherever a NIP puts a public key (the `p` tag, `authors` in a filter, keys
-  in lists), Ankh puts an identity.
-- A NIP's `a` tag (`"<kind>:<pubkey>:<d>"`) becomes the address form of §6.3,
-  and its `d` tag becomes the slot.
+- **Tags become body fields named for what they mean**, and `content` becomes
+  the body's `content` field. A NIP's `p` mentions become a `mentions` array
+  of identities, `t` tags a `topics` array, `e` tags with `root` and `reply`
+  markers become `root` and `reply` fields, `a` tags become address strings
+  (§1.2), and tags with several values become objects (`imeta` becomes an
+  object with `url`, `alt`, `dim` and so on). Each kind's definition names its
+  fields.
+- Wherever a NIP puts a public key, Ankh puts an identity.
+- A NIP's `d` tag becomes the slot.
+- Relay hints in tags are left out: they go stale once signed. Clients find
+  where an identity publishes from its `relays` event or its name
+  ([07](07-names.md)).
 - These NIPs don't apply, because Ankh replaces them: NIP-04 and NIP-44
   encryption, NIP-17 and NIP-59 sealing and gift wrapping ([06](06-encryption.md)
   replaces them), NIP-09 deletion (§8), NIP-16 and NIP-33 replaceable events
@@ -284,37 +345,36 @@ these changes:
 
 ### 10.1 Profiles
 
-A **profile** describes its author. Its slot is `""`, its `content` is the
-author's bio, as plain text, and its fields are tags:
+A **profile** describes its author. Its slot is `""`, and its fields are in
+the body, with the author's bio, as plain text, in `content`:
 
 ```json
 {
   "kind": "profile",
   "slot": "",
-  "tags": [
-    ["name", "Alice"],
-    ["picture", "https://example.com/alice.jpg"],
-    ["banner", "https://example.com/banner.jpg"],
-    ["website", "https://alice.example"],
-    ["website", "https://blog.alice.example"],
-    ["name_address", "alice@example.com"],
-    ["lud16", "alice@getalby.com"]
-  ],
-  "content": "Post-quantum nerd. Building Ankh.",
+  "body": {
+    "name": "Alice",
+    "picture": "https://example.com/alice.jpg",
+    "banner": "https://example.com/banner.jpg",
+    "websites": ["https://alice.example", "https://blog.alice.example"],
+    "name_address": "alice@example.com",
+    "lud16": "alice@getalby.com",
+    "content": "Post-quantum nerd. Building Ankh."
+  },
   …
 }
 ```
 
-| Tag | Meaning | Repeats |
+| Field | Type | Meaning |
 | --- | --- | --- |
-| `name` | The name to show | no |
-| `picture` | URL of an avatar | no |
-| `banner` | URL of a wide header image | no |
-| `website` | URL of a website | yes |
-| `name_address` | A name the author claims ([07](07-names.md)) | no |
-| `lud16` | A Lightning address for payments | no |
-| `bot` | Present (with no value) if the account is automated | no |
+| `name` | string | The name to show |
+| `picture` | string | URL of an avatar |
+| `banner` | string | URL of a wide header image |
+| `websites` | array of strings | URLs of websites, in the order to show them |
+| `name_address` | string | A name the author claims ([07](07-names.md)) |
+| `lud16` | string | A Lightning address for payments |
+| `bot` | boolean | `true` if the account is automated |
+| `content` | string | The bio |
 
-Clients show repeated fields in the order given, and ignore tags they don't
-know. Other documents and extensions may define more tags. For tags that
-don't repeat, a client uses the first one.
+Clients ignore fields they don't know. Other documents and extensions may
+define more.

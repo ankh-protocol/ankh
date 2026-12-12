@@ -155,6 +155,30 @@ export function expectDistinct(xs: string[], what: string): void {
   if (new Set(xs).size !== xs.length) fail('invalid', `${what}: duplicates`);
 }
 
+// 01 §7: timestamps.
+
+const TIMESTAMP = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z$/;
+
+/** Is this a timestamp in the one profile 01 §7 allows? */
+export function isTimestamp(x: unknown): x is string {
+  if (typeof x !== 'string' || !TIMESTAMP.test(x)) return false;
+  const ms = Date.parse(x);
+  // Rejects dates that don't exist and leap seconds, which Date.parse rolls over.
+  return Number.isFinite(ms) && new Date(ms).toISOString() === x;
+}
+
+export function expectTimestamp(x: unknown, what: string): string {
+  if (!isTimestamp(x)) fail('invalid', `${what}: must be a timestamp like 2026-12-11T21:13:20.123Z`);
+  return x;
+}
+
+/** The timestamp for milliseconds since the epoch (years 0000 to 9999). */
+export function timestamp(ms: number): string {
+  const s = new Date(ms).toISOString();
+  if (!isTimestamp(s)) fail('invalid', `no timestamp for ${ms}`);
+  return s;
+}
+
 /** Size of an object's canonical form, for the limits in 01 §9. */
 export function byteLength(obj: unknown): number {
   return utf8(canonical(obj)).length;

@@ -1,6 +1,6 @@
 import { kemKeyPair, SEED_LENGTH, signer, type RootSigner, type Signer } from '../src/algs.ts';
-import { concat, H, utf8 } from '../src/codec.ts';
-import { createEvent, createKeyEvent, type Event, type Revocation } from '../src/event.ts';
+import { concat, H, timestamp, utf8 } from '../src/codec.ts';
+import { createEvent, createKeyEvent, type Body, type Event, type Revocation } from '../src/event.ts';
 
 /** Deterministic bytes from a label. */
 export function seed(label: string, length: number): Uint8Array {
@@ -30,7 +30,12 @@ export function kem(label: string) {
   return kemKeyPair(seed(`mlkem768/${label}`, 64));
 }
 
-export const T0 = 1_765_065_600_000; // 2025-12-07T00:00:00Z, in milliseconds
+export const T0 = 1_765_065_600_000; // 2025-12-07T00:00:00.000Z, in milliseconds
+
+/** The timestamp `ms` milliseconds after T0. */
+export function at(ms = 0): string {
+  return timestamp(T0 + ms);
+}
 
 const keyEvents = new Map<string, Event>();
 
@@ -41,7 +46,7 @@ const keyEvents = new Map<string, Event>();
 export function makeIdentity(name: string) {
   const r = root(`${name}/root`);
   const signing = (n: number) => key(`${name}/key/${n}`);
-  /** The key event issuing signing key n, or a later version of it. */
+  /** The key event issuing signing key n, or a later version of it. `until` is in ms after T0. */
   const issue = (n: number, o: { at?: number; prev?: Event; revoked?: Revocation; until?: number; name?: string } = {}) => {
     const cacheKey = JSON.stringify([name, n, o.at, o.prev?.id, o.revoked, o.until, o.name]);
     if (!keyEvents.has(cacheKey)) {
@@ -50,10 +55,11 @@ export function makeIdentity(name: string) {
         createKeyEvent({
           root: r,
           key: signing(n).key,
-          createdAt: T0 + (o.at ?? 0),
+          published: o.prev?.published,
+          updated: at(o.at),
           prev: o.prev?.id,
           revoked: o.revoked,
-          until: o.until,
+          until: o.until === undefined ? undefined : at(o.until),
           name: o.name,
         }),
       );
@@ -65,20 +71,29 @@ export function makeIdentity(name: string) {
 
 export type TestIdentity = ReturnType<typeof makeIdentity>;
 
-/** An event signed with signing key `n` (default 0). */
+/**
+ * An event signed with signing key `n` (default 0). `at` is when it's made, in
+ * ms after T0. A later version passes the version it replaces as `prev`, and
+ * keeps its `published`.
+ */
 export function event(
   who: TestIdentity,
-  o: { kind?: string; slot: string; at?: number; prev?: string; tags?: string[][]; content?: string; expires?: number; n?: number },
+  o: { kind?: string; slot: string; at?: number; prev?: Event; body?: Body; expires?: number; n?: number },
 ): Event {
   return createEvent({
     author: who.identity,
     signer: who.signing(o.n ?? 0),
-    createdAt: T0 + (o.at ?? 0),
+    published: o.prev?.published,
+    updated: at(o.at),
     kind: o.kind ?? 'note',
     slot: o.slot,
-    prev: o.prev,
-    expires: o.expires,
-    tags: o.tags,
-    content: o.content ?? '',
+    prev: o.prev?.id,
+    expires: o.expires === undefined ? undefined : at(o.expires),
+    body: o.body,
   });
+}
+
+/** A note's body. */
+export function text(content: string, more: Body = {}): Body {
+  return { content, ...more };
 }

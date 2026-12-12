@@ -6,9 +6,10 @@ bytes.
 
 | File | Checks |
 | --- | --- |
-| `encoding.json` | Canonical form and digests, typed keys and key digests, signatures by an `slh128s` root and a `falcon512` signing key, an ML-KEM key, and an identity with its bech32m form |
+| `encoding.json` | Canonical form and digests, timestamps that are and aren't in the one allowed form, typed keys and key digests, signatures by an `slh128s` root and a `falcon512` signing key, an ML-KEM key, and an identity with its bech32m form |
 | `keys.json` | An identity with three `falcon512` keys: one revoked as compromised, one with an `until` time that is renewed, one retired; another identity with one key; and the resolved state of each of the first identity's keys |
-| `events.json` | Events checked against the key events in `keys.json`: notes signed with a compromised, an active and a retired key, an edit (`prev`), a deletion, a profile, an event whose signature doesn't match its key, an event naming a key nobody issued (unresolved), a key event, and another identity's note, with the expected result of each |
+| `events.json` | Events checked against the key events in `keys.json`: notes signed with a compromised, an active and a retired key, an edit (`prev`), a deletion, a profile, a follow with an empty body, an event whose signature doesn't match its key, an event naming a key nobody issued (unresolved), a key event, and another identity's note, with the expected result of each |
+| `queries.json` | Queries over a store holding the valid events and key events above, and the ids each returns in order: header and body fields, `$in`, `$prefix`, ranges on timestamps, edit history, and a join (a home feed from follow slots) |
 | `seal.json` | Sealing to two keys and an envelope, with fixed randomness, and the key event that checks the letter |
 
 ## Deriving keys

@@ -33,20 +33,22 @@ fall, SHA-256:
 - **Small everyday signatures.** Events are signed with Falcon-512 and name
   their key by its digest, so a short note is about 1.2 KB. A new algorithm is
   a new type of key for the root to issue.
-- **Nostr-shaped, with Nostr's annoyances fixed.** The same events, tags,
-  filters and WebSocket messages, but kinds are names, timestamps are in
-  milliseconds, and every event is addressable, so anything can be edited and
-  updates can't overwrite each other by accident.
+- **Nostr-shaped, with Nostr's annoyances fixed.** Signed JSON events and the
+  same WebSocket messages, but kinds are names, every event is addressable, so
+  anything can be edited and updates can't overwrite each other by accident,
+  and an event's data is one JSON object that relays query with MongoDB's
+  syntax, joins included, so a relay can serve a home feed without the client
+  sending its follow list.
 
 ## The specification
 
 | Document | Covers |
 | --- | --- |
-| [01 Encoding and cryptography](spec/01-encoding.md) | JSON canonicalization, hashes, algorithms, typed keys, signatures, display formats |
+| [01 Encoding and cryptography](spec/01-encoding.md) | JSON canonicalization, hashes, algorithms, typed keys, signatures, timestamps, display formats |
 | [02 Identities and keys](spec/02-identity.md) | The root key, signing and encryption keys, how events prove their author |
 | [03 Key events](spec/03-keys.md) | Issuing, renewing and revoking signing keys, and what relays and clients do with revoked keys |
-| [04 Events](spec/04-events.md) | The event format, kind names, addresses and versions, editing, expiration, deletion, revocation |
-| [05 Relays](spec/05-relays.md) | The WebSocket protocol, conflicts, filters, key events, envelopes, auth, relay info |
+| [04 Events](spec/04-events.md) | The event format and its body, references, kind names, addresses and versions, editing, expiration, deletion, revocation |
+| [05 Relays](spec/05-relays.md) | The WebSocket protocol, conflicts, queries and joins, indexes, key events, envelopes, auth, relay info |
 | [06 Encryption](spec/06-encryption.md) | ML-KEM encryption keys, sealing, private envelopes, groups |
 | [07 Names](spec/07-names.md) | Human-readable names over HTTPS |
 
@@ -60,19 +62,23 @@ draft still needs.
 identity  = an slh128s public key (the root), 32 bytes
 
 key event: {"author": <identity>, "kind": "key", "slot": kd(signing key),
-            "tags": [["key", "falcon512:<897 bytes>"], ["until", ...], ["revoked", ...]], ...}
+            "body": {"key": "falcon512:<897 bytes>", "until": ..., "revoked": ...}, ...}
             signed with SLH-DSA by the root; later versions renew or revoke the key
 
 event:     {"author": <identity>, "key": kd(signing key), "kind": "note", "slot": <ULID>,
-            "prev": <version replaced>, ...}
+            "published": "2026-12-11T21:13:20.123Z", "updated": ..., "prev": <version replaced>,
+            "body": {"content": "Hello", "topics": ["ankh"]}, ...}
             signed with Falcon-512 by the signing key, checked against its key event
+
+query:     ["REQ", "feed", {"where": {"kind": "note", "author": {"$in":
+              {"$from": {"kind": "follow", "author": <me>}, "$select": "slot"}}}}]
 ```
 
 ## Reference implementation
 
 [`ref/`](ref/) is a TypeScript implementation of the parts that have to agree
-byte for byte: canonical encoding, key events, events, versions and
-sealing. It runs on Node 24 with no build step, and generates the
+byte for byte: canonical encoding, key events, events, versions, queries
+and sealing. It runs on Node 24 with no build step, and generates the
 [test vectors](ref/vectors/).
 
 ```sh

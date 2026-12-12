@@ -18,6 +18,7 @@ Rules for every Ankh object:
 
 - Numbers MUST be integers in the range `0` to `2^53 - 1`. No fractions,
   exponents or negative numbers.
+- Times are strings in the timestamp profile (§7), not numbers.
 - Objects MUST NOT contain duplicate member names.
 - Strings MUST be valid Unicode (no lone surrogates).
 - Implementations MUST reject an object with a member the relevant
@@ -46,6 +47,14 @@ D(x; m...) = H(UTF-8(C(x without members m...)))
 ```
 
 ## 3. Binary values
+
+Ankh writes binary values in two ways, by what they're for:
+
+- **Identifiers** (identities, event ids, key digests), which people and
+  software compare, sort, index and copy, are lowercase hex (§2). Hex sorts in
+  byte order, has one case, and is selected whole by a double click.
+- **Payloads** (public keys, signatures, ciphertexts), which only software
+  reads, are base64url, which is a third smaller than hex.
 
 Public keys, signatures and ciphertexts are written as base64url without
 padding ([RFC 4648 §5](https://www.rfc-editor.org/rfc/rfc4648#section-5)).
@@ -122,17 +131,32 @@ sampler seed for every signature.
 
 ## 7. Timestamps
 
-Timestamps are integer **milliseconds** since the Unix epoch (UTC), as
-returned by JavaScript's `Date.now()`. They fit comfortably within the integer
-range of §1 (until the year 287,396). Timestamps are claims made by the signer.
-Ankh never relies on them for security.
+A **timestamp** is a string in one fixed profile of ISO 8601 (and of
+[RFC 3339](https://www.rfc-editor.org/rfc/rfc3339)): UTC, with milliseconds.
 
-Nostr's timestamps are in seconds. A value below `10^12` (before September
-2001) is almost certainly seconds mistaken for milliseconds, and software
-SHOULD warn about one rather than show a date in January 1970.
+```
+2026-12-11T21:13:20.123Z
+```
 
-Durations in this specification are given in human units (hours, minutes);
-implementations convert them to milliseconds.
+- Exactly `YYYY-MM-DDTHH:MM:SS.sssZ`: a four-digit year, two-digit month,
+  day, hour, minute and second, three digits of milliseconds, an uppercase
+  `T`, and an uppercase `Z`.
+- No time zone offset, no other precision, no leap second (`:60`), and only
+  dates that exist.
+
+This is the form JavaScript's `Date.prototype.toISOString()` produces for the
+years 0000 to 9999. Implementations MUST reject any other form.
+
+Because every timestamp has the same shape, **comparing two as strings
+compares them as times**, so relays sort and compare them without parsing
+them ([05 §2.2](05-relays.md#22-queries)).
+
+Timestamps are claims made by the signer. Ankh never relies on them for
+security.
+
+Durations in this specification are given in human units (hours, minutes).
+Kinds may define date fields of their own in the body, such as local times
+and dates for calendar events; those aren't bound by this profile.
 
 ## 8. Display formats
 
@@ -151,8 +175,9 @@ wrong human-readable part or a data length other than 32 bytes.
 
 ## 9. Size limits
 
-| Object | Maximum (bytes of canonical form) |
+| Object | Maximum |
 | --- | --- |
-| Event | 131,072 (relays MAY set a lower limit) |
+| Event | 131,072 bytes of canonical form (relays MAY set a lower limit) |
+| Event body | 8 levels of nesting, counting the body itself ([04 §1.1](04-events.md#11-the-body)) |
 
 Implementations MUST reject objects over these limits.

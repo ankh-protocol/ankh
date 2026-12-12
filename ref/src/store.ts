@@ -1,29 +1,29 @@
-// 04 §6–8 and 05 §2: storing versions, conflicts, expiration, deletion and filters.
+// 04 §6–8 and 05 §2: storing versions, conflicts, expiration, deletion and queries.
 //
 // An in-memory store with the rules a relay (or a client's local database)
 // follows. It stores events that have already been validated (04 §2); use
 // `publish` to validate and store in one step.
 
-import { addressKey, addressOf, checkEvent, deletedAddresses, KEY_KIND, type Event } from './event.ts';
+import { timestamp } from './codec.ts';
+import { addressOf, checkEvent, deletedAddresses, formatAddress, KEY_KIND, type Event } from './event.ts';
 import { acceptsNewEvents, canReplaceKeyEvent, resolveKey, type KeyState } from './keys.ts';
+import {
+  checkQuery,
+  compareStrings,
+  DEFAULT_LIMITS,
+  matches,
+  resolveSubqueries,
+  sortValue,
+  type Filter,
+  type QueryLimits,
+  type Scalar,
+} from './query.ts';
 import { validateEvent } from './validate.ts';
 
 export type PutResult =
   | { ok: true; duplicate?: boolean }
   | { ok: false; code: 'conflict'; heads: string[]; message: string }
   | { ok: false; code: 'deleted' | 'expired' | 'invalid' | 'key-missing' | 'key-revoked' | 'key-expired'; message: string };
-
-export interface Filter {
-  ids?: string[];
-  authors?: string[];
-  kinds?: string[];
-  slots?: string[];
-  since?: number;
-  until?: number;
-  versions?: 'heads' | 'all';
-  limit?: number;
-  [tag: `#${string}`]: string[] | undefined;
-}
 
 /** The heads among some versions of one address: those no other version names as `prev` (04 §6.1). */
 export function headsOf<T extends Pick<Event, 'id' | 'prev'>>(versions: Iterable<T>): T[] {
@@ -32,9 +32,19 @@ export function headsOf<T extends Pick<Event, 'id' | 'prev'>>(versions: Iterable
   return list.filter((v) => !replaced.has(v.id));
 }
 
-/** What a client shows when it can't merge several heads: the newest, then the lowest id (04 §6.1). */
-export function newest<T extends Pick<Event, 'id' | 'created_at'>>(events: T[]): T | undefined {
-  return [...events].sort((a, b) => b.created_at - a.created_at || (a.id < b.id ? -1 : 1))[0];
+/** What a client shows when it can't merge several heads: the latest `updated`, then the lowest id (04 §6.1). */
+export function newest<T extends Pick<Event, 'id' | 'updated'>>(events: T[]): T | undefined {
+  return [...events].sort((a, b) => (a.updated !== b.updated ? (a.updated < b.updated ? 1 : -1) : a.id < b.id ? -1 : 1))[0];
+}
+
+/** Order two sort values: missing first, then by type, then by value. */
+function compareSort(a: Scalar | undefined, b: Scalar | undefined): number {
+  if (a === b) return 0;
+  if (a === undefined) return -1;
+  if (b === undefined) return 1;
+  if (typeof a !== typeof b) return typeof a < typeof b ? -1 : 1;
+  if (typeof a === 'string') return compareStrings(a, b as string);
+  return a < b ? -1 : 1;
 }
 
 export class Store {
@@ -42,8 +52,8 @@ export class Store {
   private readonly events = new Map<string, Event>();
   /** Live versions by address. */
   private readonly addresses = new Map<string, Set<string>>();
-  /** Deleted addresses: the latest deletion's created_at. */
-  private readonly tombstones = new Map<string, number>();
+  /** Deleted addresses: the latest deletion's `updated`. */
+  private readonly tombstones = new Map<string, string>();
 
   constructor(now: () => number = () => Date.now()) {
     this.now = now;
@@ -63,12 +73,12 @@ export class Store {
   }
 
   private isExpired(e: Event): boolean {
-    return e.expires !== undefined && e.expires <= this.now();
+    return e.expires !== undefined && e.expires <= timestamp(this.now());
   }
 
   /** What the key events held here say about one of an author's signing keys (03 §3). */
   keyState(author: string, id: string): KeyState | undefined {
-    return resolveKey(author, id, this.versions(addressKey(author, KEY_KIND, id)));
+    return resolveKey(author, id, this.versions(formatAddress(author, KEY_KIND, id)));
   }
 
   /**
@@ -83,7 +93,7 @@ export class Store {
       return { ok: false, code: 'invalid', message: (err as Error).message };
     }
     if (this.events.has(e.id)) return { ok: true, duplicate: true };
-    const keyEvents = e.kind === KEY_KIND ? [] : this.versions(addressKey(e.author, KEY_KIND, e.key!));
+    const keyEvents = e.kind === KEY_KIND ? [] : this.versions(formatAddress(e.author, KEY_KIND, e.key!));
     const v = validateEvent(e, keyEvents);
     if (!v.valid) return { ok: false, code: v.code as 'invalid', message: v.reason };
     if (e.kind === KEY_KIND) {
@@ -105,7 +115,7 @@ export class Store {
 
     const address = addressOf(e);
     const deletedAt = this.tombstones.get(address);
-    if (deletedAt !== undefined && e.created_at <= deletedAt) {
+    if (deletedAt !== undefined && e.updated <= deletedAt) {
       return { ok: false, code: 'deleted', message: 'the address was deleted after this event was made' };
     }
 
@@ -115,6 +125,9 @@ export class Store {
     }
     if (e.prev !== undefined && !heads.includes(e.prev)) {
       return { ok: false, code: 'conflict', heads, message: 'prev is not the current version' };
+    }
+    if (e.prev !== undefined && this.events.get(e.prev)!.published !== e.published) {
+      return { ok: false, code: 'invalid', message: 'published must stay the same in every version' };
     }
 
     this.events.set(e.id, e);
@@ -128,11 +141,12 @@ export class Store {
 
   private applyDeletion(d: Event): void {
     for (const address of deletedAddresses(d)) {
-      this.tombstones.set(address, Math.max(this.tombstones.get(address) ?? 0, d.created_at));
+      const was = this.tombstones.get(address);
+      if (was === undefined || was < d.updated) this.tombstones.set(address, d.updated);
       const set = this.addresses.get(address);
       if (!set) continue;
       for (const id of [...set]) {
-        if (this.events.get(id)!.created_at <= d.created_at) {
+        if (this.events.get(id)!.updated <= d.updated) {
           set.delete(id);
           this.events.delete(id);
         }
@@ -141,35 +155,33 @@ export class Store {
     }
   }
 
-  /** 05 §2.2. */
-  query(f: Filter): Event[] {
-    const mode = f.versions ?? 'heads';
-    const tagFilters = Object.entries(f).filter(([k]) => k.startsWith('#')) as Array<[string, string[]]>;
-
-    const matches = (e: Event) =>
-      !this.isExpired(e) &&
-      (!f.ids || f.ids.includes(e.id)) &&
-      (!f.authors || f.authors.includes(e.author)) &&
-      (!f.kinds || f.kinds.includes(e.kind)) &&
-      (!f.slots || f.slots.includes(e.slot)) &&
-      tagFilters.every(([k, values]) => e.tags.some((t) => t[0] === k.slice(1) && values.includes(t[1]!)));
-
-    const results: Array<{ e: Event; time: number }> = [];
+  /** The current, unexpired heads matching a filter whose subqueries are resolved. */
+  private current(f: Filter): Event[] {
+    const out: Event[] = [];
     for (const ids of this.addresses.values()) {
-      const versions = [...ids].map((id) => this.events.get(id)!);
-      if (mode === 'all') {
-        for (const e of versions) results.push({ e, time: e.created_at });
-      } else {
-        // Placed by when the address was first posted (04 §6.5).
-        const posted = Math.min(...versions.map((v) => v.created_at));
-        for (const e of headsOf(versions)) results.push({ e, time: posted });
+      for (const e of headsOf([...ids].map((id) => this.events.get(id)!))) {
+        if (!this.isExpired(e) && matches(e, f)) out.push(e);
       }
     }
+    return out;
+  }
 
-    return results
-      .filter(({ e, time }) => matches(e) && (f.since === undefined || time >= f.since) && (f.until === undefined || time <= f.until))
-      .sort((a, b) => b.time - a.time || (a.e.id < b.e.id ? -1 : 1))
-      .slice(0, f.limit ?? Infinity)
+  /**
+   * Answer a query (05 §2.2–2.3). Throws `invalid:` for a malformed query and
+   * `unsupported:` for one over the limits. This store can answer any query;
+   * a relay also refuses what its indexes can't serve (05 §2.4).
+   */
+  query(input: unknown, limits: QueryLimits = DEFAULT_LIMITS): Event[] {
+    const q = checkQuery(input, limits);
+    const where = resolveSubqueries(q.where, (f) => this.current(f), limits);
+    const all = q.versions === 'all';
+    const [field, dir] = Object.entries(q.sort ?? { [all ? 'updated' : 'published']: -1 })[0]!;
+
+    const found = all ? [...this.events.values()].filter((e) => !this.isExpired(e) && matches(e, where)) : this.current(where);
+    return found
+      .map((e) => ({ e, v: sortValue(e, field) }))
+      .sort((a, b) => dir * compareSort(a.v, b.v) || (a.e.id < b.e.id ? -1 : 1))
+      .slice(0, q.limit ?? Infinity)
       .map(({ e }) => e);
   }
 }

@@ -4,7 +4,7 @@ import { CONTEXT, keyDigest } from '../src/algs.ts';
 import { decodeIdentity, encodeIdentity, hex } from '../src/codec.ts';
 import { acceptsNewEvents, canReplaceKeyEvent, resolveKey } from '../src/keys.ts';
 import { validateEvent } from '../src/validate.ts';
-import { event, makeIdentity, T0 } from './helpers.ts';
+import { at, event, makeIdentity, T0 } from './helpers.ts';
 
 const alice = makeIdentity('alice');
 const code = (v: ReturnType<typeof validateEvent>) => (v.valid ? 'valid' : v.code);
@@ -80,13 +80,13 @@ test('revocations are permanent', () => {
 });
 
 test('relays refuse new events from revoked or expired keys, by their own clock', () => {
-  const k0 = alice.issue(0, { until: 1_000 + T0 });
+  const k0 = alice.issue(0, { until: 1_000 });
   const state = resolveKey(alice.identity, alice.signing(0).id, [k0])!;
-  assert.equal(state.until, T0 + 1_000);
+  assert.equal(state.until, at(1_000));
   assert.deepEqual(acceptsNewEvents(state, T0 + 1_000), { ok: true });
   assert.equal((acceptsNewEvents(state, T0 + 1_001) as { code: string }).code, 'key-expired');
   // Renewing is a new version with a later until.
-  const renewed = alice.issue(0, { at: 500, prev: k0, until: T0 + 10_000 });
+  const renewed = alice.issue(0, { at: 500, prev: k0, until: 10_000 });
   assert.deepEqual(acceptsNewEvents(resolveKey(alice.identity, alice.signing(0).id, [k0, renewed])!, T0 + 5_000), { ok: true });
   const revoked = alice.issue(0, { at: 600, prev: renewed, revoked: 'retired' });
   const r = acceptsNewEvents(resolveKey(alice.identity, alice.signing(0).id, [k0, renewed, revoked])!, T0);

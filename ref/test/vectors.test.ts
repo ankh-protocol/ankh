@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { verify, type Context } from '../src/algs.ts';
-import { canonical, decodeIdentity, digestOf } from '../src/codec.ts';
+import { canonical, decodeIdentity, digestOf, isTimestamp } from '../src/codec.ts';
 import { resolveKey } from '../src/keys.ts';
 import { open } from '../src/seal.ts';
+import { Store } from '../src/store.ts';
 import { validateEvent } from '../src/validate.ts';
 import { buildVectors } from '../scripts/build-vectors.ts';
 import { kem } from './helpers.ts';
@@ -23,6 +24,7 @@ test('encoding vectors verify', () => {
     assert.equal(canonical(c.input), c.canonical);
     assert.equal(digestOf(c.input), c.digest);
   }
+  for (const t of v.timestamps) assert.equal(isTimestamp(t.input), t.valid, t.input);
   for (const s of v.signatures) assert.ok(verify(s.key, s.deterministic_sig, s.digest, s.context as Context), s.alg);
   assert.equal(v.identity.root_key, `slh128s:${Buffer.from(v.identity.identity, 'hex').toString('base64url')}`);
   assert.equal(decodeIdentity(v.identity.bech32m), v.identity.identity);
@@ -34,6 +36,14 @@ test('key and event vectors verify', () => {
   for (const c of read('events.json').cases) {
     assert.deepEqual(validateEvent(c.event, kv.key_events), c.expected, c.name);
   }
+});
+
+test('query vectors return the same events, in the same order', () => {
+  const kv = read('keys.json');
+  const store = new Store(() => Date.parse(read('queries.json').now));
+  for (const e of kv.key_events) store.put(e);
+  for (const c of read('events.json').cases) if (c.expected.valid) store.put(c.event);
+  for (const q of read('queries.json').queries) assert.deepEqual(store.query(q.query).map((e) => e.id), q.expected, q.name);
 });
 
 test('seal vectors open, and the letter checks out', () => {

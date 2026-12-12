@@ -11,8 +11,8 @@ import {
   digestBytes,
   digestOf,
   expectArray,
-  expectInt,
   expectMembers,
+  expectTimestamp,
   fail,
   H,
   isDigest,
@@ -100,7 +100,7 @@ export interface Envelope {
   v: 1;
   type: 'envelope';
   to: string;
-  created_at: number;
+  sent: string;
   recipients: RecipientEntry[];
   payload: string;
   id: string;
@@ -110,19 +110,19 @@ export function createEnvelope(
   to: string,
   letter: Event,
   kemKeys: string[],
-  createdAt: number,
+  sent: string,
   random?: SealRandom,
 ): Envelope {
   const sealed = seal(utf8(JSON.stringify(letter)), kemKeys, random);
-  const body = { v: 1 as const, type: 'envelope' as const, to, created_at: createdAt, ...sealed };
+  const body = { v: 1 as const, type: 'envelope' as const, to, sent, ...sealed };
   return { ...body, id: digestOf(body) };
 }
 
 export function checkEnvelope(x: unknown): Envelope {
   if (!isObject(x)) fail('invalid', 'envelope must be an object');
-  expectMembers(x, ['v', 'type', 'to', 'created_at', 'recipients', 'payload', 'id'], [], 'envelope');
+  expectMembers(x, ['v', 'type', 'to', 'sent', 'recipients', 'payload', 'id'], [], 'envelope');
   if (x.v !== 1 || x.type !== 'envelope' || !isDigest(x.to)) fail('invalid', 'envelope: bad header');
-  expectInt(x.created_at, 0, Number.MAX_SAFE_INTEGER, 'created_at');
+  expectTimestamp(x.sent, 'sent');
   expectArray(x.recipients, 1, 256, 'recipients').forEach((r, i) => {
     if (!isObject(r)) fail('invalid', `recipients[${i}]: must be an object`);
     expectMembers(r, ['kem', 'ct', 'key'], [], `recipients[${i}]`);

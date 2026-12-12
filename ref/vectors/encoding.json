@@ -1,5 +1,5 @@
 {
-  "description": "Canonical form, key digests, signatures with fixed randomness, an identity (01, 02).",
+  "description": "Canonical form, timestamps, key digests, signatures with fixed randomness, an identity (01, 02).",
   "seed_derivation": "seed(label, n) = first n bytes of SHA-256(\"<label>:0\") || SHA-256(\"<label>:1\") ...; keys use label \"<alg>/<label>\"",
   "canonical": [
     {
@@ -12,17 +12,16 @@
     },
     {
       "input": {
-        "tags": [
-          [
-            "p",
+        "body": {
+          "topics": [
             "x"
-          ]
-        ],
-        "content": "é 🦀 \"quoted\" \\  ",
+          ],
+          "content": "é 🦀 \"quoted\" \\  "
+        },
         "n": 9007199254740991
       },
-      "canonical": "{\"content\":\"é 🦀 \\\"quoted\\\" \\\\  \",\"n\":9007199254740991,\"tags\":[[\"p\",\"x\"]]}",
-      "digest": "ae64502be591bdb5469747a55468dd76791f524186de73ba6546a1198fb199e3"
+      "canonical": "{\"body\":{\"content\":\"é 🦀 \\\"quoted\\\" \\\\  \",\"topics\":[\"x\"]},\"n\":9007199254740991}",
+      "digest": "cbf661c5811bac83f2f31d711a7a3d3ae3a27641211a7e97688e012f43905022"
     },
     {
       "input": {
@@ -35,6 +34,36 @@
       },
       "canonical": "{\"nested\":{\"w\":true,\"x\":null,\"y\":{},\"z\":[]}}",
       "digest": "0345102c9c054c2dab1e274f75305d715bc1984ca1bc518dc13050947ede6d42"
+    }
+  ],
+  "timestamps": [
+    {
+      "input": "2026-12-11T21:13:20.123Z",
+      "valid": true
+    },
+    {
+      "input": "2024-02-29T00:00:00.000Z",
+      "valid": true
+    },
+    {
+      "input": "2026-12-11T21:13:20Z",
+      "valid": false
+    },
+    {
+      "input": "2026-12-11T21:13:20.123+00:00",
+      "valid": false
+    },
+    {
+      "input": "2026-12-11t21:13:20.123z",
+      "valid": false
+    },
+    {
+      "input": "2025-02-29T00:00:00.000Z",
+      "valid": false
+    },
+    {
+      "input": "2026-12-31T23:59:60.000Z",
+      "valid": false
     }
   ],
   "signatures": [

@@ -1,15 +1,44 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CONTEXT, keyDigest } from '../src/algs.ts';
-import { digestOf } from '../src/codec.ts';
-import { createEvent } from '../src/event.ts';
+import { digestOf, isTimestamp, timestamp } from '../src/codec.ts';
+import { createEvent, formatAddress, parseAddress } from '../src/event.ts';
 import { validateEvent } from '../src/validate.ts';
-import { event, makeIdentity, T0 } from './helpers.ts';
+import { at, event, makeIdentity, text } from './helpers.ts';
 
 const dave = makeIdentity('dave');
 const keys = () => [dave.issue(0)];
 const check = (e: unknown) => validateEvent(e, keys());
 const reason = (v: ReturnType<typeof validateEvent>) => (v.valid ? '' : v.reason);
+
+/** Re-id and re-sign an event after changing it, so the check under test is the one that fails. */
+const reid = (e: Record<string, unknown>) => {
+  const { id, sig, ...rest } = e;
+  void id;
+  void sig;
+  const newId = digestOf(rest);
+  return { ...rest, id: newId, sig: dave.signing(0).sign(newId, CONTEXT.event) };
+};
+
+test('timestamps have one form: UTC, milliseconds, four-digit years', () => {
+  for (const s of ['2026-12-11T21:13:20.123Z', '2024-02-29T00:00:00.000Z', '0000-01-01T00:00:00.000Z']) assert.ok(isTimestamp(s), s);
+  for (const s of [
+    '2026-12-11T21:13:20Z',
+    '2026-12-11T21:13:20.1Z',
+    '2026-12-11T21:13:20.123+00:00',
+    '2026-12-11t21:13:20.123z',
+    '2026-12-11 21:13:20.123Z',
+    '2025-02-29T00:00:00.000Z',
+    '2026-12-31T23:59:60.000Z',
+    '+012026-12-11T21:13:20.123Z',
+    1765065600000,
+  ]) {
+    assert.equal(isTimestamp(s), false, String(s));
+  }
+  assert.equal(timestamp(0), '1970-01-01T00:00:00.000Z');
+  // In this form, string order is time order.
+  assert.ok(timestamp(999) < timestamp(1_000) && timestamp(9_999_999_999) < timestamp(10_000_000_000));
+});
 
 test('kinds are core names or domain/name', () => {
   const make = (kind: string) => event(dave, { kind, slot: '' });
@@ -28,9 +57,52 @@ test('slot is required and covered by the id; prev and expires are optional', ()
   void slot;
   assert.match(reason(check(noSlot)), /missing slot/);
   assert.match(reason(check({ ...ev, slot: 'other' })), /wrong id/);
-  assert.equal(check(event(dave, { slot: 'a', at: 1, prev: ev.id })).valid, true);
-  assert.equal(check(event(dave, { kind: 'typing', slot: 't', expires: T0 + 30_000 })).valid, true);
-  assert.match(reason(check(event(dave, { kind: 'typing', slot: 't', expires: T0 }))), /expires/);
+  assert.equal(check(event(dave, { slot: 'a', at: 1, prev: ev })).valid, true);
+  assert.equal(check(event(dave, { kind: 'typing', slot: 't', expires: 30_000 })).valid, true);
+  assert.match(reason(check(event(dave, { kind: 'typing', slot: 't', expires: 0 }))), /expires/);
+});
+
+test('published and updated: one form, and a first version is updated when published', () => {
+  const ev = event(dave, { slot: 'a' });
+  assert.equal(ev.published, at(0));
+  assert.equal(ev.updated, ev.published);
+  const edit = event(dave, { slot: 'a', at: 5_000, prev: ev });
+  assert.equal(edit.published, ev.published);
+  assert.equal(edit.updated, at(5_000));
+  assert.match(reason(check(reid({ ...ev, updated: at(1) }))), /first version/);
+  assert.match(reason(check(reid({ ...edit, updated: at(-1) }))), /earlier than published/);
+  assert.match(reason(check(reid({ ...ev, published: 1765065600000, updated: 1765065600000 }))), /published: must be a timestamp/);
+  const { updated, ...noUpdated } = ev;
+  void updated;
+  assert.match(reason(check(noUpdated)), /missing updated/);
+  assert.match(reason(check(reid({ ...ev, created_at: 1 }))), /unknown member created_at/);
+});
+
+test('the body: an object of named fields, with no null, mixed arrays or deep nesting', () => {
+  const ok = (body: unknown) => check(reid({ ...event(dave, { slot: 'b' }), body }));
+  assert.equal(ok({}).valid, true);
+  assert.equal(ok({ content: 'hi', topics: ['a', 'b'], image: { url: 'https://x', width: 3 }, bot: true, zap: [{ to: 'ab', weight: 1 }] }).valid, true);
+  assert.match(reason(ok([])), /body must be an object/);
+  assert.match(reason(ok('hi')), /body must be an object/);
+  assert.match(reason(ok({ content: null })), /null/);
+  assert.match(reason(check({ ...event(dave, { slot: 'b' }), body: { n: 1.5 } })), /integers/);
+  assert.match(reason(ok({ mixed: ['a', 1] })), /one type/);
+  for (const name of ['Title', 'a.b', '$or', '_x', '1x', '', 'x'.repeat(65)]) {
+    assert.match(reason(ok({ [name]: 'v' })), /field names/, JSON.stringify(name));
+  }
+  let deep: unknown = 'leaf';
+  for (let i = 0; i < 7; i++) deep = { d: deep };
+  assert.equal(ok(deep).valid, true, '8 levels, counting the body');
+  assert.match(reason(ok({ d: deep })), /levels of nesting/);
+});
+
+test('addresses are <author>:<kind>:<slot>, and the slot may contain colons', () => {
+  const s = formatAddress(dave.identity, 'ditto.pub/zap-split', 'a:b:c');
+  assert.deepEqual(parseAddress(s), { author: dave.identity, kind: 'ditto.pub/zap-split', slot: 'a:b:c' });
+  assert.deepEqual(parseAddress(`${dave.identity}:profile:`), { author: dave.identity, kind: 'profile', slot: '' });
+  assert.equal(parseAddress(`${dave.identity}:note`), undefined);
+  assert.equal(parseAddress(`DAVE:note:x`), undefined);
+  assert.equal(parseAddress(`${dave.identity}:Note:x`), undefined);
 });
 
 test('an ordinary event names its signing key by digest', () => {
@@ -43,22 +115,27 @@ test('an ordinary event names its signing key by digest', () => {
 });
 
 test('signatures: tampering, the wrong context and the wrong key are refused', () => {
-  const ev = event(dave, { slot: 'a', content: 'hi' });
-  assert.match(reason(check({ ...ev, content: 'bye' })), /wrong id/);
+  const ev = event(dave, { slot: 'a', body: text('hi') });
+  assert.match(reason(check({ ...ev, body: text('bye') })), /wrong id/);
   assert.match(reason(check({ ...ev, sig: dave.signing(0).sign(ev.id, CONTEXT.key) })), /bad signature/);
   // Signed by key 1, but claiming key 0.
   assert.match(reason(check({ ...ev, sig: dave.signing(1).sign(ev.id, CONTEXT.event) })), /bad signature/);
 });
 
 test('deletions name their own addresses, and can\'t delete deletions or key events', () => {
-  const del = (tags: string[][], prev?: string) => event(dave, { kind: 'deletion', slot: 'd', tags, prev });
-  assert.equal(check(del([['a', dave.identity, 'note', 'x']])).valid, true);
-  assert.match(reason(check(del([]))), /at least one address/);
-  assert.match(reason(check(del([['a', 'ff'.repeat(32), 'note', 'x']]))), /its author/);
-  assert.match(reason(check(del([['a', dave.identity, 'note']]))), /exactly/);
-  assert.match(reason(check(del([['a', dave.identity, 'deletion', 'x']]))), /cannot be deleted/);
-  assert.match(reason(check(del([['a', dave.identity, 'key', dave.signing(0).id]]))), /cannot be deleted/);
-  assert.match(reason(check(del([['a', dave.identity, 'note', 'x']], 'ab'.repeat(32)))), /cannot replace/);
+  const addr = (kind: string, slot: string, who = dave.identity) => formatAddress(who, kind, slot);
+  const del = (body: Record<string, unknown>, prev?: boolean) =>
+    event(dave, { kind: 'deletion', slot: 'd', body: body as never, prev: prev ? event(dave, { kind: 'deletion', slot: 'd' }) : undefined });
+  assert.equal(check(del({ delete: [addr('note', 'x')], content: 'oops' })).valid, true);
+  assert.match(reason(check(del({ delete: [] }))), /at least one address/);
+  assert.match(reason(check(del({}))), /missing delete/);
+  assert.match(reason(check(del({ delete: [addr('note', 'x')], why: 'no' }))), /unknown member why/);
+  assert.match(reason(check(del({ delete: [addr('note', 'x'), addr('note', 'x')] }))), /once/);
+  assert.match(reason(check(del({ delete: [addr('note', 'x', 'ff'.repeat(32))] }))), /its author/);
+  assert.match(reason(check(del({ delete: [`${dave.identity}:note`] }))), /names addresses/);
+  assert.match(reason(check(del({ delete: [addr('deletion', 'x')] }))), /cannot be deleted/);
+  assert.match(reason(check(del({ delete: [addr('key', dave.signing(0).id)] }))), /cannot be deleted/);
+  assert.match(reason(check(del({ delete: [addr('note', 'x')] }, true))), /cannot replace/);
 });
 
 test('key events are signed by the root and checked for their shape', () => {
@@ -66,34 +143,29 @@ test('key events are signed by the root and checked for their shape', () => {
   assert.deepEqual(validateEvent(k), { valid: true, signer: 'root' });
   assert.equal(k.slot, keyDigest(dave.signing(0).key));
   assert.equal(k.key, undefined);
+  assert.deepEqual(k.body, { key: dave.signing(0).key });
 
-  const base = { key: dave.signing(0).key };
+  const typed = dave.signing(0).key;
   // Signed in the event context instead of the key context.
   assert.match(reason(validateEvent({ ...k, sig: dave.root.sign(k.id, CONTEXT.event) })), /bad root signature/);
   // Another root can't issue keys for Dave.
   const other = makeIdentity('dave-impostor');
   assert.match(reason(validateEvent({ ...k, sig: other.root.sign(k.id, CONTEXT.key) })), /bad root signature/);
 
-  // Shape: the slot is the key digest, one key tag of an allowed type, no key or expires member.
-  const shaped = (patch: Record<string, unknown>) => {
-    const { id, sig, ...body } = k;
-    void id;
-    void sig;
-    return { ...body, ...patch };
-  };
   // Shape is checked before the signature, so the signature doesn't matter here.
-  const signed = (body: Record<string, unknown>) => ({ ...body, id: digestOf(body), sig: k.sig });
-  assert.match(reason(validateEvent(signed(shaped({ slot: 'phone' })))), /slot is the key digest/);
-  assert.match(reason(validateEvent(signed(shaped({ key: dave.signing(0).id })))), /no key member/);
-  assert.match(reason(validateEvent(signed(shaped({ expires: T0 + 1 })))), /cannot expire/);
-  assert.match(reason(validateEvent(signed(shaped({ tags: [] })))), /exactly one key tag/);
-  assert.match(reason(validateEvent(signed(shaped({ slot: keyDigest(dave.root.key), tags: [['key', dave.root.key]] })))), /not allowed for signing keys/);
-  assert.match(reason(validateEvent(signed(shaped({ tags: [['key', base.key], ['revoked', 'lost']] })))), /revoked tag/);
-  assert.match(reason(validateEvent(signed(shaped({ tags: [['key', base.key], ['until', '01']] })))), /until tag/);
+  const shaped = (patch: Record<string, unknown>) => validateEvent(reid({ ...k, ...patch }));
+  assert.match(reason(shaped({ slot: 'phone' })), /slot is the key digest/);
+  assert.match(reason(shaped({ key: dave.signing(0).id })), /no key member/);
+  assert.match(reason(shaped({ expires: at(1) })), /cannot expire/);
+  assert.match(reason(shaped({ body: {} })), /missing key/);
+  assert.match(reason(shaped({ slot: keyDigest(dave.root.key), body: { key: dave.root.key } })), /not allowed for signing keys/);
+  assert.match(reason(shaped({ body: { key: typed, revoked: 'lost' } })), /revoked is/);
+  assert.match(reason(shaped({ body: { key: typed, until: '2026' } })), /until: must be a timestamp/);
+  assert.match(reason(shaped({ body: { key: typed, device: 'x' } })), /unknown member device/);
 });
 
 test('an event can\'t be signed with the root', () => {
-  const ev = createEvent({ author: dave.identity, signer: dave.root, createdAt: T0, kind: 'note', slot: 'x' });
+  const ev = createEvent({ author: dave.identity, signer: dave.root, updated: at(), kind: 'note', slot: 'x' });
   // The root's key digest names no key event, so there's nothing to check it against.
   assert.equal(validateEvent(ev, keys()).valid, false);
 });

@@ -1,6 +1,7 @@
 // 02 Identities and keys, 03 Key events.
 
 import { CONTEXT, verifyRoot } from './algs.ts';
+import { timestamp } from './codec.ts';
 import { checkEvent, issuedKey, KEY_KIND, revocationOf, untilOf, type Event, type Revocation } from './event.ts';
 
 /** What the author's key events say about one signing key (03 §3). */
@@ -12,8 +13,8 @@ export interface KeyState {
   /** Set once any version revoked it; `compromised` wins over `retired`. */
   revoked?: Revocation;
   /** The earliest `until` among the current versions, if they set one. */
-  until?: number;
-  /** The `name` tag of the newest current version, if any. */
+  until?: string;
+  /** The `name` of the newest current version, if any. */
   name?: string;
 }
 
@@ -43,13 +44,13 @@ export function resolveKey(author: string, id: string, events: unknown[]): KeySt
   const heads = all.filter((v) => !replaced.has(v.id));
   const revocations = all.map(revocationOf);
   const untils = heads.map(untilOf).filter((u) => u !== undefined);
-  const newest = [...heads].sort((a, b) => b.created_at - a.created_at || (a.id < b.id ? -1 : 1))[0]!;
+  const newest = [...heads].sort((a, b) => (a.updated !== b.updated ? (a.updated < b.updated ? 1 : -1) : a.id < b.id ? -1 : 1))[0]!;
   const state: KeyState = { key: issuedKey(newest), id };
   if (revocations.includes('compromised')) state.revoked = 'compromised';
   else if (revocations.includes('retired')) state.revoked = 'retired';
-  if (untils.length > 0) state.until = Math.min(...untils);
-  const name = newest.tags.find((t) => t[0] === 'name')?.[1];
-  if (name !== undefined) state.name = name;
+  if (untils.length > 0) state.until = untils.sort()[0];
+  const name = newest.body.name;
+  if (typeof name === 'string') state.name = name;
   return state;
 }
 
@@ -66,10 +67,10 @@ export function canReplaceKeyEvent(next: Event, replaced: Event): boolean {
 
 /**
  * 03 §5: whether a relay accepts a newly arriving event signed with this key,
- * at time `now` (the relay's clock, not the event's `created_at`).
+ * at time `now`, in milliseconds (the relay's clock, not the event's timestamps).
  */
 export function acceptsNewEvents(state: KeyState, now: number): { ok: true } | { ok: false; code: 'key-revoked' | 'key-expired'; reason: string } {
   if (state.revoked) return { ok: false, code: 'key-revoked', reason: `the key was revoked (${state.revoked})` };
-  if (state.until !== undefined && now > state.until) return { ok: false, code: 'key-expired', reason: 'the key is past its until time' };
+  if (state.until !== undefined && timestamp(now) > state.until) return { ok: false, code: 'key-expired', reason: 'the key is past its until time' };
   return { ok: true };
 }

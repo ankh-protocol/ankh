@@ -27,15 +27,14 @@ Kind `encryption-key`, with slot `""`, publishes an identity's encryption key:
   "kind": "encryption-key",
   "slot": "",
   "prev": "…",
-  "tags": [
-    ["kem", "mlkem768:…"]
-  ],
-  "content": "",
+  "body": {
+    "kem": "mlkem768:…"
+  },
   …
 }
 ```
 
-- There is exactly one `kem` tag, with an `mlkem768` typed key.
+- The body has exactly one field, `kem`, with an `mlkem768` typed key.
 - To change the key, the identity publishes a new version at the same
   address. Clients SHOULD change it at least monthly, and keep old
   decapsulation keys only as long as they need to read old messages.
@@ -84,18 +83,18 @@ telling relays who sent it.
 | `v` | integer | `1` |
 | `type` | string | `envelope` |
 | `to` | digest | The recipient identity. |
-| `created_at` | integer | SHOULD be a random time up to two days in the past, to hide when it was sent. |
+| `sent` | timestamp | When it was sent ([01 §7](01-encoding.md#7-timestamps)). SHOULD be a random time up to two days in the past, to hide the real time. |
 | `recipients` | array | Recipient entries (§3): normally one, for the identity's current encryption key. |
 | `payload` | base64url | The sealed payload. |
 | `id` | digest | `D(envelope; id)`. |
 
 Envelopes are not signed. The plaintext is the UTF-8 JSON of a complete, signed
 Ankh event: the **letter**. For direct messages the letter is a `chat`
-message with a new slot each time, as in NIP-17, with `p` tags for every
-participant. An edited message is a new version of the letter, sent in a new
+message with a new slot each time, as in NIP-17, with every participant's
+identity in its body's `participants` array and the text in `content`. An edited message is a new version of the letter, sent in a new
 envelope. The recipient
 checks that the letter is valid ([04 §2](04-events.md#2-validation)) and that
-the envelope's `to` is one of its `p` tags or its `author`. Letters are never
+the envelope's `to` is in its `participants` or is its `author`. Letters are never
 published unwrapped.
 
 To send a letter, the sender seals one envelope per participant identity,

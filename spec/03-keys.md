@@ -14,33 +14,34 @@ differences from other events:
 | --- | --- |
 | `key` | Not allowed. The root signs key events, and the root is the `author`. |
 | `slot` | The key digest ([01 §5](01-encoding.md#5-typed-keys-and-key-digests)) of the signing key it issues. |
-| `expires` | Not allowed: events signed with the key have to stay checkable. A key's lifetime is its `until` tag. |
+| `expires` | Not allowed: events signed with the key have to stay checkable. A key's lifetime is its `until` field. |
 | `sig` | Made with the root key, in context `ankh/v1/key` ([01 §6](01-encoding.md#6-signatures)). |
 
-Its tags:
+Its body:
 
-| Tag | Required | Meaning |
+| Field | Required | Meaning |
 | --- | --- | --- |
-| `["key", <typed key>]` | exactly one | The signing key it issues: a `falcon512` key. Its key digest MUST equal `slot`. |
-| `["name", <text>]` | optional | A label for people, such as the device the key is on. |
-| `["until", <milliseconds>]` | optional, at most one | After this time, relays stop accepting new events signed with the key (§5). A decimal integer with no leading zeros. |
-| `["revoked", <reason>]` | optional, at most one | The key is revoked (§4). `<reason>` is `retired` or `compromised`. |
+| `key` | yes | The signing key it issues: a `falcon512` typed key. Its key digest MUST equal `slot`. |
+| `name` | no | A label for people, such as the device the key is on. |
+| `until` | no | A timestamp ([01 §7](01-encoding.md#7-timestamps)). After it, relays stop accepting new events signed with the key (§5). |
+| `revoked` | no | The key is revoked (§4): `retired` or `compromised`. |
+| `content` | no | A description of the key. |
 
-`content` MAY describe the key. Example:
+No other fields are allowed. Example:
 
 ```json
 {
   "id": "5e0d…91b3",
   "author": "75b1…c5e1",
-  "created_at": 1765070000000,
+  "published": "2026-12-07T01:13:20.000Z",
+  "updated": "2026-12-07T01:13:20.000Z",
   "kind": "key",
   "slot": "704f…c72a",
-  "tags": [
-    ["key", "falcon512:OQXc…"],
-    ["name", "Phone"],
-    ["until", "1772846000000"]
-  ],
-  "content": "",
+  "body": {
+    "key": "falcon512:OQXc…",
+    "name": "Phone",
+    "until": "2027-03-07T01:13:20.000Z"
+  },
   "sig": "…7,856 bytes…"
 }
 ```
@@ -60,11 +61,11 @@ verifies with the `author` as an `slh128s` public key, in context
 The versions of a key event (04 §6) say what has happened to its key. From the
 valid versions a verifier has at the address:
 
-- **The key** is the one in their `key` tags (always the same, by §1).
-- **Revoked:** the key is revoked if any version has a `revoked` tag:
+- **The key** is the one in their `key` fields (always the same, by §1).
+- **Revoked:** the key is revoked if any version has a `revoked` field:
   `compromised` if any of them says so, otherwise `retired`.
-- **Until:** the lowest `until` among the heads (04 §6.1); none if no head has
-  one.
+- **Until:** the earliest `until` among the heads (04 §6.1); none if no head
+  has one.
 
 A verifier that has no valid key event for a key can't check events signed
 with it. They are **unresolved** ([04 §2](04-events.md#2-validation)).
@@ -76,7 +77,7 @@ version of its key event, with the current head as `prev`.
 
 Revocation is permanent:
 
-- A version that replaces a revoked version MUST have a `revoked` tag, and if
+- A version that replaces a revoked version MUST have a `revoked` field, and if
   the version it replaces says `compromised`, so MUST it. Stores refuse
   anything else ([04 §6.4](04-events.md#64-rules-for-storing-versions)).
 - Key events can't be deleted ([04 §8](04-events.md#8-deletion)).
@@ -86,7 +87,7 @@ The two reasons:
 - **`retired`:** the key is no longer used, because the device was replaced or
   the user moved to a new algorithm. Nothing suggests anyone else has it.
 - **`compromised`:** the key may have leaked. Whoever has it can sign events
-  with any `created_at`, so nothing tells the owner's events from theirs.
+  with any timestamps, so nothing tells the owner's events from theirs.
 
 A user who isn't sure SHOULD choose `compromised`; a `retired` key can still
 be marked `compromised` later, but not the other way around.
@@ -101,7 +102,7 @@ by a key the identity issued. What changes is how they're treated.
 - **Relays** refuse a newly arriving event signed with a key that is revoked,
   answering `key-revoked:`, or whose `until` has passed by the relay's own
   clock, answering `key-expired:` ([05 §1](05-relays.md#1-messages)). They judge
-  by when the event arrives, not by its `created_at`, which the signer chose.
+  by when the event arrives, not by its timestamps, which the signer chose.
   Events a relay already stored stay.
 - **Clients** SHOULD show a warning over every event signed with a key revoked
   as `compromised`. They show events signed with a `retired` key as usual.

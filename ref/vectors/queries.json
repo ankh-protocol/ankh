@@ -1,0 +1,142 @@
+{
+  "description": "Queries (05 §2.2–2.3) over a store holding the key events in keys.json and the valid events in events.json, with the ids each returns, in order.",
+  "now": "2026-07-26T11:33:20.000Z",
+  "queries": [
+    {
+      "name": "current notes, newest published first",
+      "query": {
+        "where": {
+          "kind": "note"
+        }
+      },
+      "expected": [
+        "a6a31f2e9d4f94f950b0ecac6978b1c75a2673499fdd27dfa3f064d2c7d22749",
+        "99ef70fe433c7b1a2742253c435e8620f2af46268e21baef039eba6314c3c277",
+        "5cb4e582c647dd362cf0984db01c418ceef7be3b41170b6864ed51828da123b0"
+      ]
+    },
+    {
+      "name": "every version of the laptop note",
+      "query": {
+        "where": {
+          "kind": "note",
+          "slot": "01kbx4q8w2e6r0t4y8v2j6k0p4"
+        },
+        "versions": "all"
+      },
+      "expected": [
+        "a6a31f2e9d4f94f950b0ecac6978b1c75a2673499fdd27dfa3f064d2c7d22749",
+        "59a19ee08f4b6d6b11af69ebc3943e0c63b00a5c0c8d410d5f1f0aeaf1eda596"
+      ]
+    },
+    {
+      "name": "a body array field",
+      "query": {
+        "where": {
+          "body.topics": "ankh"
+        }
+      },
+      "expected": [
+        "a6a31f2e9d4f94f950b0ecac6978b1c75a2673499fdd27dfa3f064d2c7d22749"
+      ]
+    },
+    {
+      "name": "several authors and kinds",
+      "query": {
+        "where": {
+          "author": {
+            "$in": [
+              "772e4a07ffa3a8698c999a8d993f8f012ac6b3a6a50ef82fefb548ec038e27d6",
+              "109c6b19f9d2315657b97a933008f7e5bf9b82a544b5650cd900b3197a0dea7e"
+            ]
+          },
+          "kind": {
+            "$in": [
+              "note",
+              "profile"
+            ]
+          }
+        },
+        "sort": {
+          "updated": 1
+        }
+      },
+      "expected": [
+        "5cb4e582c647dd362cf0984db01c418ceef7be3b41170b6864ed51828da123b0",
+        "99ef70fe433c7b1a2742253c435e8620f2af46268e21baef039eba6314c3c277",
+        "a6a31f2e9d4f94f950b0ecac6978b1c75a2673499fdd27dfa3f064d2c7d22749",
+        "195a85fd65ca76493b301e105bd043aa62004ec089a1f9da15ead28a4227ae8b"
+      ]
+    },
+    {
+      "name": "published in a window",
+      "query": {
+        "where": {
+          "kind": {
+            "$ne": "key"
+          },
+          "published": {
+            "$gte": "2025-12-07T00:02:30.000Z",
+            "$lt": "2025-12-07T00:06:30.000Z"
+          }
+        }
+      },
+      "expected": [
+        "53bbac93c4f0680dc6d3340da2efbac41fa21117f9312eeef344aace230b4541",
+        "a6a31f2e9d4f94f950b0ecac6978b1c75a2673499fdd27dfa3f064d2c7d22749"
+      ]
+    },
+    {
+      "name": "autocomplete on a profile name",
+      "query": {
+        "where": {
+          "kind": "profile",
+          "body.name": {
+            "$prefix": "hei"
+          }
+        }
+      },
+      "expected": [
+        "195a85fd65ca76493b301e105bd043aa62004ec089a1f9da15ead28a4227ae8b"
+      ]
+    },
+    {
+      "name": "a home feed: notes by the identities Heidi follows",
+      "query": {
+        "where": {
+          "kind": "note",
+          "author": {
+            "$in": {
+              "$from": {
+                "kind": "follow",
+                "author": "772e4a07ffa3a8698c999a8d993f8f012ac6b3a6a50ef82fefb548ec038e27d6"
+              },
+              "$select": "slot"
+            }
+          }
+        }
+      },
+      "expected": [
+        "5cb4e582c647dd362cf0984db01c418ceef7be3b41170b6864ed51828da123b0"
+      ]
+    },
+    {
+      "name": "key events with a revocation",
+      "query": {
+        "where": {
+          "kind": "key",
+          "body.revoked": {
+            "$exists": true
+          }
+        },
+        "sort": {
+          "updated": 1
+        }
+      },
+      "expected": [
+        "a56f97593104c90df85da6efef166782a153e85bda058333e3bc08e843de2c9e",
+        "d90bf16b33b3c797880dfa6440946280b82df5a071ddca3092422aac52d644c4"
+      ]
+    }
+  ]
+}
