@@ -14,7 +14,10 @@ than Nostr's ([Sizes](rationale.md#sizes)), so bandwidth is the reason this
 can't wait. This may need to split into several documents:
 
 - [ ] **Binary events.** A binary layout for events, with a documented JSON
-  representation and lossless conversion both ways.
+  representation and lossless conversion both ways. The body is a free-form
+  object ([04 §1.1](../spec/04-events.md#11-the-body)), so it needs a generic
+  deterministic encoding: deterministic CBOR (RFC 8949 §4.2) inside a fixed
+  header is the candidate.
 - [ ] **What gets signed.** Once binary events exist, reconsider signing their
   binary form instead of canonical JSON. That would remove the need for JCS
   ([01 §1](../spec/01-encoding.md#1-json-and-canonical-form)) and settle
@@ -40,15 +43,36 @@ can't wait. This may need to split into several documents:
 
 ### One filter language
 
-- [ ] Replace the filter syntax ([05 §2.2](../spec/05-relays.md#22-filters))
-  with one that can express much more: either a query language (something
-  like GraphQL or Elasticsearch's Painless) or a JSON syntax that closes the
-  gap with Elasticsearch or MongoDB queries. Not an extension next to the
-  simple filters: the one filter syntax.
-- [ ] For example, a relay should be able to answer "a home feed for this
+Queries now use MongoDB's filter syntax over the event's members and body
+paths ([05 §2.2](../spec/05-relays.md#22-queries)), with Ankh's own subquery
+operator for joins ([05 §2.3](../spec/05-relays.md#23-joins)).
+
+- [x] Replace the filter syntax with one that can express much more: MongoDB's
+  filter operators, not an extension next to the old filters.
+- [x] For example, a relay should be able to answer "a home feed for this
   identity" without the client sending its whole follow list.
-- [ ] A subscription has exactly one filter.
-- [ ] Relays may limit queries by complexity, or by bandwidth over time.
+- [x] A subscription has exactly one filter.
+- [x] Relays may limit queries by complexity
+  ([05 §2.4](../spec/05-relays.md#24-what-relays-index)).
+- [ ] Relays may limit queries by bandwidth over time.
+- [ ] Aggregates: follower and reaction counts, trending topics. Probably a
+  separate, optional message with a few stages (`$match`, `$group` with
+  counts, `$sort`, `$limit`), no live updates, and results marked as the
+  relay's claim, as NIP-45 counts are.
+
+### Indexing
+
+Relays index the header and references, and choose the rest
+([05 §2.4](../spec/05-relays.md#24-what-relays-index)).
+
+- [ ] Index hints: a way to say which body fields should be indexed and how
+  (exact values, ranges, full text, prefixes). In each event, in kind
+  definitions, or requested by clients from a relay, as Firestore lets
+  developers ask for an index. Whether a hint is a request or a contract. See
+  [open question 8](rationale.md#open-questions).
+- [ ] Whether a field may hold one value or an array interchangeably, as in
+  Elasticsearch, or kind definitions say which, as in Typesense. For now
+  kind definitions say which.
 - [ ] Filtering by signature algorithm. Identities may sign with algorithms
   that some clients can't verify, and those clients should be able to ask for
   only the events they can. An event names its key only by digest
@@ -63,7 +87,7 @@ Relays may keep old versions and return them with `versions: "all"`
 they do in their relay information. That's the start of it.
 
 - [ ] Spec how relays store and serve edit history as a first-class feature,
-  including in the new filter language. Ditto Relay already saves edit
+  beyond `versions: "all"` in queries. Ditto Relay already saves edit
   history and has a way to serve it; start from what it does.
 - [ ] How deletions interact with history, in storage and in queries.
 
@@ -71,19 +95,11 @@ they do in their relay information. That's the start of it.
 
 ### Timestamps
 
-`created_at` is in milliseconds and keeps Nostr's name
-([rationale](rationale.md#milliseconds-keeping-the-name-created_at)). A post
-is placed in a feed by the `created_at` of the earliest version the store has
-([04 §6.5](../spec/04-events.md#65-order)), which only works if the store has
-that version.
-
-- [ ] Sort events by when they were first published, not when an edit was
-  applied, without depending on what the store happens to keep: probably
-  separate fields for when the address was created and when this version was
-  made.
-- [ ] Rename `created_at` to a single word: it's the only event field with an
-  underscore, and a single word reads the same in any language's naming
-  convention. Settle `published_at` (a Nostr tag) at the same time.
+- [x] Sort events by when they were first published, not when an edit was
+  applied: `published` is carried by every version, and `updated` says when
+  this one was made ([04 §1](../spec/04-events.md#1-format)).
+- [x] Rename `created_at` to a single word. Timestamps are ISO 8601 strings in
+  one fixed form ([01 §7](../spec/01-encoding.md#7-timestamps)).
 
 ### Follow lists
 
@@ -93,16 +109,32 @@ copy, and their size limits how many people anyone can follow
 Ankh already makes a follow one event per followed identity
 ([04 §9](../spec/04-events.md#9-nostrs-kinds-and-tags)), which fixes both.
 
-- [ ] Make sure that design holds up: what it costs to fetch thousands of
-  follows when each carries a Falcon signature, how clients keep them in
-  sync, and how the filter language lets relays use them (a home feed)
-  without the client fetching them all.
+- [x] Let relays use them for a home feed without the client fetching them
+  all: joins ([05 §2.3](../spec/05-relays.md#23-joins)).
+- [ ] Make sure the rest holds up: what it costs a client to fetch thousands
+  of follows when each carries a Falcon signature, and how clients keep them
+  in sync.
+
+### Slots that hold addresses
+
+- [ ] A one-per-target event about an address (a reaction to an article)
+  puts the address in its slot ([04 §6.2](../spec/04-events.md#62-choosing-a-slot)),
+  but an address can be up to about 450 characters and a slot only 256.
+  Raise the limit, or find a shorter way to name an address in a slot.
+
+### Reports
+
+- [ ] Make reports one per target (the slot is the reported event or
+  identity), so a moderator's report can be edited or withdrawn and
+  moderation joins select `slot`, as for follows and approvals.
 
 ### Cleaner text notes
 
 - [ ] Represent mentions, links and media in notes the way Bluesky does, with
   facets (ranges of the text annotated with what they are), instead of
-  Nostr's inline URIs and media URLs in the content.
+  Nostr's inline URIs and media URLs in the content. Text is now the body's
+  `content` field; options include Bluesky's byte ranges, a list of text and
+  reference segments, or `ref:N` links in Markdown.
 
 ### Kind names
 
@@ -114,6 +146,9 @@ Ankh already makes a follow one event per followed identity
 - [ ] A way for people to publish their own kind definitions and spec
   documents as events, as NostrHub does for Nostr today. This may be part of
   the naming answer: a custom kind could point at the event that defines it.
+  A definition could also carry index hints for its body fields (see
+  Indexing), with relays falling back to their own choices when they can't
+  fetch it.
 
 ### Porting existing kinds
 
@@ -198,12 +233,12 @@ and is built on NIP-59 giftwraps.
 
 ### Moderation
 
-- [ ] Let people run publications (fiefdoms) in their clients: allow lists and
-  block lists of identities, events and so on. This may need no feature of its
-  own beyond the filter language.
-- [ ] The likely shape: a publication runs a bot that publishes events approving
-  users, and clients ask relays for only approved users through the filter
-  language. Other options to weigh:
+- [x] Let people run publications (fiefdoms) in their clients: allow lists and
+  block lists of identities, events and so on. Joins do this with no feature
+  of their own ([05 §2.3](../spec/05-relays.md#23-joins)).
+- [ ] Define the kinds: a publication runs a bot that publishes `approval`
+  events (one per approved identity, in the slot), and clients ask relays for
+  only approved users with a join. Other options to weigh:
   - Relays acting as a gate themselves (a captcha, or something else), so
     each app doesn't have to run a bot that approves users.
   - Publications installing filtering modules on relays, probably for a fee.

@@ -88,8 +88,8 @@ Blossom use.
 ### Nostr's shape, with names for kinds
 
 Most of what makes Nostr useful is
-its kinds and NIPs. Ankh keeps the event shape, tags, filters and message
-names, and the meaning NIPs give each kind, but kinds are names
+its kinds and NIPs. Ankh keeps signed JSON events, the message names, and the
+meaning NIPs give each kind, but kinds are names
 ([nips#511](https://github.com/nostr-protocol/nips/issues/511)). Numbers
 needed a registry to avoid collisions, and hid meaning in number ranges. Core
 names are short; anyone can define more under a domain they own, so no
@@ -134,22 +134,87 @@ what its slot holds, and whether references to it pin a version are left to
 each kind's definition. The protocol only gives the means. Deletion is the
 exception, because relays act on it.
 
+### A body object instead of tags and content
+
+Nostr's tags are arrays of strings whose meaning depends on their position, and
+anything structured ends up either spread over several tags (`imeta`, zap
+splits) or as JSON inside `content`, where relays can't see it. Ankh replaces
+tags and content with one JSON object, the body
+([04 §1.1](../spec/04-events.md#11-the-body)). Nested data is natural, every
+field has a name, and the same dotted path names a field in the event, in a
+query and in an index.
+
+What keeps the body from becoming ActivityPub's free-for-all is the fixed
+header around it and a few rules: one type per path, no `null`, no floats, no
+JSON-LD, and references written exactly as the header writes identities and
+ids ([04 §1.2](../spec/04-events.md#12-references)), so values compare across
+events with no conversion. A one-per-target event such as a follow names its
+target in the slot and needs no body at all.
+
+### MongoDB-style queries
+
+Nostr's filters can't express "both of these topics", "a range of prices" or
+"not from these people", and every new need became a new single-letter tag.
+Ankh's queries use MongoDB's filter syntax
+([05 §2.2](../spec/05-relays.md#22-queries)), which most developers already
+know, over the event's members and the body's paths. MongoDB's aggregation
+pipeline is left out: its results aren't signed events, its cost can't be
+bounded, and it can't be kept live for a subscription.
+
+From Firestore comes the rule that makes it safe to expose to strangers: a
+relay answers only what its indexes can serve, refuses the rest at once and
+says why, and never scans everything it holds
+([05 §2.4](../spec/05-relays.md#24-what-relays-index)).
+
+### Joins
+
+A home feed on Nostr means fetching a follow list and sending it back as a
+filter of thousands of authors. Ankh's queries can say "authors my follow
+events name" themselves ([05 §2.3](../spec/05-relays.md#23-joins)), and the
+same operator covers mutes, notifications and moderation: a publication's
+allow list, or the reports of moderators it trusts, are just events a query
+can depend on. MongoDB has no such operator outside its pipeline, so this one
+is Ankh's own, with limits each relay sets and advertises. A subquery that's
+too large is refused, never truncated, so a feed never silently loses people.
+
+### Relays choose what to index
+
+Client developers want every field indexed; relay developers need limits.
+Not indexing a field is like not keeping an event, which relays already may
+do, so Ankh lets relays index what they choose, beyond the header and
+references, and say what they left out. How authors or kind definitions
+could ask for particular indexes, such as full text or ranges on a field, is
+an [open question](#open-questions).
+
 ### JCS for canonical form
 
-Nostr hashes a fixed array of fields. Ankh has
-several object types with optional members, so it uses a general
-canonicalization standard, RFC 8785, which has implementations in most
-languages.
+Nostr hashes a fixed array of fields. Ankh's events have optional members and
+a free-form body, so it uses a general canonicalization standard, RFC 8785,
+which has implementations in most languages.
 
-### Milliseconds, keeping the name `created_at`
+### Timestamps: `published` and `updated`, in ISO 8601
 
-Nostr's second precision
-puts a quick reply before its parent and makes paging by `until` skip events
-from the same second ([nips#759](https://github.com/nostr-protocol/nips/issues/759)).
-Ankh keeps the field name so ported code finds it; the cost is that code
-which still assumes seconds produces dates in 1970, which is easy to spot
-and which [01 §7](../spec/01-encoding.md#7-timestamps) asks software to warn
-about.
+Nostr's second precision puts a quick reply before its parent and makes
+paging skip events from the same second
+([nips#759](https://github.com/nostr-protocol/nips/issues/759)), and it has
+one timestamp, so an edited post either keeps its old date or jumps to the
+top of feeds. Ankh events carry two: `published`, the same in every version,
+which places an address in a feed, and `updated`, when this version was
+made.
+
+They're ISO 8601 strings with milliseconds, in one fixed form
+([01 §7](../spec/01-encoding.md#7-timestamps)): readable in raw JSON, unable
+to be mistaken for seconds, and, because every timestamp has the same shape,
+comparable as plain strings, which is what queries and indexes need. It's
+the form JavaScript's `toISOString()` produces.
+
+### Hex for identifiers, base64url for payloads
+
+Identities, event ids and key digests are hex: it sorts in byte order (which
+matters for tie-breaks and indexes), has one case, and is copied whole by a
+double click. Keys, signatures and ciphertexts are base64url, which is a
+third smaller; on a 666-byte signature hex would add about 450 bytes to every
+event. A binary wire format would make the question moot.
 
 ## Sizes
 
@@ -188,9 +253,10 @@ the signature.
 6. **Blossom authorization** uses Nostr-signed events and needs an Ankh
    equivalent.
 7. **Kind names.** Who maintains the list of core names.
-8. **Structured references.** References are positional tags for now
-   (`["a", author, kind, slot, version]`); a typed form may replace them along
-   with the rest of the tag format.
+8. **Index hints.** Who says which body fields relays should index, and how
+   (exact values, ranges, full text, prefixes): each event, kind definitions,
+   or clients asking a relay for an index, as Firestore lets developers do.
+   Until then relays choose ([05 §2.4](../spec/05-relays.md#24-what-relays-index)).
 9. **How ids are made.** Ids hash RFC 8785 canonical JSON. A Nostr-style array
    or a length-prefixed binary layout would leave fewer edge cases between
    languages; to be decided with the wire format.
