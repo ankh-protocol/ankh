@@ -217,7 +217,8 @@ test('key events are signed by the root and checked for their shape', () => {
 });
 
 test('an event can\'t be signed with the root', () => {
-  const ev = createEvent({ author: dave.identity, signer: dave.root, updated: at(), kind: 'note', slot: 'x' });
-  // The root's key digest names no key event, so there's nothing to check it against.
-  assert.equal(validateEvent(ev, keys()).valid, false);
+  assert.throws(
+    () => createEvent({ author: dave.identity, signer: dave.root, updated: at(), kind: 'note', slot: 'x' }),
+    /slh128s is not allowed for signing keys/,
+  );
 });

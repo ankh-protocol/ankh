@@ -364,6 +364,7 @@ function build(fields: Unsigned, signer: Signer, context: (typeof CONTEXT)[keyof
 
 /** An event signed by a signing key the author issued (04 §1). */
 export function createEvent(o: Common & { signer: Signer; kind: string; expires?: number }): Event {
+  parseKey(o.signer.key, 'signing');
   return build(
     {
       author: o.author,
