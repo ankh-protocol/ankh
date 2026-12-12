@@ -21,7 +21,7 @@ import {
   type QueryLimits,
   type Scalar,
 } from './query.ts';
-import { STATUS } from './response.ts';
+import { REASON, STATUS } from './response.ts';
 import { validateEvent } from './validate.ts';
 
 export type PutResult =
@@ -200,25 +200,28 @@ export class Store {
   }
 }
 
-type OkDetails = { message?: string; unindexed?: Index; heads?: string[]; key?: string };
+type OkDetails = { reason?: number; message?: string; unindexed?: Index; heads?: string[]; key?: string };
 type OkMessage = ['OK', string, number, OkDetails?];
 
 const STORE_FAILURE = {
-  conflict: STATUS.CONFLICT, deleted: STATUS.DELETED, expired: STATUS.EXPIRED,
-  invalid: STATUS.INVALID, 'key-missing': STATUS.KEY_MISSING,
-  'key-revoked': STATUS.KEY_REVOKED, 'key-expired': STATUS.KEY_EXPIRED,
+  conflict: [STATUS.CONFLICT, REASON.HEAD_CONFLICT],
+  deleted: [STATUS.GONE, REASON.DELETED], expired: [STATUS.GONE, REASON.EXPIRED],
+  invalid: [STATUS.BAD_REQUEST, undefined], 'key-missing': [STATUS.CONFLICT, REASON.KEY_MISSING],
+  'key-revoked': [STATUS.FORBIDDEN, REASON.KEY_REVOKED], 'key-expired': [STATUS.FORBIDDEN, REASON.KEY_EXPIRED],
 } as const;
 
 /** The relay's answer to an authorized EVENT request (05 §2.1). */
 export function okMessage(id: string, result: PutResult): OkMessage {
   if (result.ok) {
-    if (result.duplicate) return ['OK', id, STATUS.ALREADY_STORED];
+    if (result.duplicate) return ['OK', id, STATUS.OK];
     return result.unindexed
-      ? ['OK', id, STATUS.ACCEPTED, { unindexed: result.unindexed }]
-      : ['OK', id, STATUS.ACCEPTED];
+      ? ['OK', id, STATUS.CREATED, { unindexed: result.unindexed }]
+      : ['OK', id, STATUS.CREATED];
   }
+  const [status, reason] = STORE_FAILURE[result.code];
   const details: OkDetails = { message: result.message };
+  if (reason !== undefined) details.reason = reason;
   if (result.code === 'conflict') details.heads = result.heads;
   if (result.code === 'key-missing') details.key = result.key;
-  return ['OK', id, STORE_FAILURE[result.code], details];
+  return ['OK', id, status, details];
 }

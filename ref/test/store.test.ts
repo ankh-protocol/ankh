@@ -36,7 +36,7 @@ test('compare-and-swap: concurrent edits conflict instead of overwriting', () =>
   assert.equal(s.publish(phoneEdit).ok, true);
   const r = s.publish(laptopEdit);
   assert.deepEqual(r.ok ? [] : (r as { heads: string[] }).heads, [phoneEdit.id]);
-  assert.deepEqual(okMessage(laptopEdit.id, r).slice(2), [23, { message: 'prev is not the current version', heads: [phoneEdit.id] }]);
+  assert.deepEqual(okMessage(laptopEdit.id, r).slice(2), [409, { reason: 1, message: 'prev is not the current version', heads: [phoneEdit.id] }]);
 
   // The laptop merges and retries on top of the head.
   const merged = ev({ kind: 'profile', slot: '', at: 12, prev: phoneEdit, body: { name: 'Erin G.', content: 'hi' } });
@@ -50,7 +50,7 @@ test('a later version keeps the published time of the version it replaces', () =
   s.publish(v1);
   // Replaces v1, but claims the address was first published later.
   const sneaky = event(erin, { slot: 'p', at: 60, prev: { ...v1, published: at(30) } });
-  assert.equal(okMessage(sneaky.id, s.publish(sneaky))[2], 10);
+  assert.equal(okMessage(sneaky.id, s.publish(sneaky))[2], 400);
 });
 
 test('an edit whose earlier versions the store never saw is a conflict with no heads', () => {
@@ -58,7 +58,7 @@ test('an edit whose earlier versions the store never saw is a conflict with no h
   const v1 = ev({ slot: 'a' });
   const r = s.publish(ev({ slot: 'a', at: 1, prev: v1 }));
   assert.deepEqual(okMessage('x', r)[3]?.heads, []);
-  assert.equal(okMessage('x', r)[2], 23);
+  assert.equal(okMessage('x', r)[2], 409);
 });
 
 test('queries return heads by default, ordered by published', () => {
@@ -121,8 +121,9 @@ test('key events: needed before the events they sign, and revocation stops new e
   const k1 = erin.issue(1, { at: 50 });
   const note = ev({ slot: 'after', at: 60, n: 1 });
   const missing = okMessage(note.id, s.publish(note));
-  assert.equal(missing[2], 20);
+  assert.equal(missing[2], 409);
   assert.equal(missing[3]?.key, note.key);
+  assert.equal(missing[3]?.reason, 2);
 
   assert.equal(s.publish(k1).ok, true);
   assert.equal(s.publish(note).ok, true);
@@ -133,9 +134,9 @@ test('key events: needed before the events they sign, and revocation stops new e
   assert.equal(s.publish(retired).ok, true);
   assert.equal(s.get(note.id)?.id, note.id);
   const late = ev({ slot: 'late', at: 80, n: 1 });
-  assert.equal(okMessage(late.id, s.publish(late))[2], 21);
+  assert.equal(okMessage(late.id, s.publish(late))[3]?.reason, 3);
   // Even if it claims an earlier time: relays judge by when it arrives.
-  assert.equal(okMessage('x', s.publish(ev({ slot: 'backdated', at: 0, n: 1 })))[2], 21);
+  assert.equal(okMessage('x', s.publish(ev({ slot: 'backdated', at: 0, n: 1 })))[3]?.reason, 3);
 
   // A revocation can't be withdrawn, and key events can't be deleted.
   assert.equal((s.publish(erin.issue(1, { at: 90, prev: retired })) as { code: string }).code, 'invalid');
@@ -147,7 +148,7 @@ test('key events: needed before the events they sign, and revocation stops new e
   assert.equal(s.publish(k2).ok, true);
   assert.equal(s.publish(ev({ slot: 'k2-a', at: 110, n: 2 })).ok, true);
   now = T0 + 2_001;
-  assert.equal(okMessage('x', s.publish(ev({ slot: 'k2-b', at: 120, n: 2 })))[2], 22);
+  assert.equal(okMessage('x', s.publish(ev({ slot: 'k2-b', at: 120, n: 2 })))[3]?.reason, 4);
 });
 
 test('clients merge heads that different relays accepted', () => {
@@ -170,7 +171,7 @@ test('modes the store doesn\'t know are left out, and the OK says so', () => {
   const e = ev({ slot: 'here', body: text('Café on the corner', { place: 'u4pruy' }), index: { content: 'text', place: ['exact', 'geo'] } });
   const r = s.publish(e);
   assert.deepEqual(r, { ok: true, unindexed: { place: 'geo' } });
-  assert.deepEqual(okMessage(e.id, r), ['OK', e.id, 0, { unindexed: { place: 'geo' } }]);
+  assert.deepEqual(okMessage(e.id, r), ['OK', e.id, 201, { unindexed: { place: 'geo' } }]);
   // What it does know is indexed.
   assert.deepEqual(s.query({ where: { 'body.place': 'u4pruy' } }).map((x) => x.id), [e.id]);
 });

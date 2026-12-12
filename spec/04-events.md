@@ -322,7 +322,7 @@ consistent:
    A later version of a key event is accepted only if it keeps the
    revocation of the version it replaces
    ([03 §4](03-keys.md#4-changing-and-revoking-keys)); relays refuse one that
-   doesn't with `INVALID`.
+   doesn't with `400` (Bad Request).
 3. Old versions MAY be kept. They are ordinary events and can be fetched like
    any other, which gives edit history. Stores decide for themselves how long
    to keep them, as they do for any event.

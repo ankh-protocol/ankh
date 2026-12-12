@@ -16,13 +16,12 @@ compression gets within about 5% of one in most cases, and JSON stays
 readable. [05](../spec/05-relays.md) still describes WebSocket messages and
 has to be rewritten:
 
-- [ ] **Publishing.** A `POST` of an event. The response replaces `OK`: a
-  status code, with the machine-readable prefixes (`conflict:`,
-  `key-missing:`…) and `details` of [05 §1](../spec/05-relays.md#1-messages)
-  in the body.
+- [ ] **Publishing.** A `POST` of an event. The response replaces `OK`: an
+  HTTP status and optional `details` in the body, following
+  [05 §1.1](../spec/05-relays.md#11-response-status-and-details).
 - [ ] **Queries.** A `POST` of the query object
   ([05 §2.2](../spec/05-relays.md#22-queries)), answered with the stored
-  events. Refusals (`unsupported:` and the rest) become error responses.
+  events. Refusals use the applicable HTTP error status.
 - [ ] **Live subscriptions.** What replaces `REQ`, `EOSE` and `CLOSE`: a
   streamed response (Server-Sent Events or NDJSON) that marks where stored
   events end, or polling with a cursor.
@@ -127,7 +126,7 @@ the relay who is connected; nothing uses it to decide who may read what.
   ([05 §2.3](../spec/05-relays.md#23-joins) rule 2 already says a subquery
   sees only what the client could), counts, and edit history. A relay
   shouldn't reveal that a hidden event exists, for example through
-  `CONFLICT` responses to other identities.
+  `409` responses to other identities.
 - [ ] **What it protects and what it doesn't.** Access control is enforced by
   relays, so it hides events from other users, not from the relay, and one
   dishonest relay can leak them. Say when to use it and when to encrypt

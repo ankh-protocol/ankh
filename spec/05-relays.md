@@ -31,42 +31,56 @@ From relay to client:
 | `["AUTH", <challenge>]` | An authentication challenge. |
 | `["NOTICE", <code>, <details>?]` | Informational notice or a failure without a usable request identifier. |
 
-### 1.1 Response codes
+### 1.1 Response status and details
 
-The code is an unsigned 16-bit integer. Its meaning is independent of
-transport: a future HTTP mapping can choose an HTTP status without changing
-the Ankh code. Uppercase names below are for documentation and implementation,
-not wire values. `details`, when present, is an object. Any code can carry a
-`message` string for people; relays MAY localize or omit it. Clients MUST NOT
-parse it, or infer meaning from an unrecognized code. An unknown `OK` is not
-success; an unknown `CLOSED` still closes the subscription. Clients ignore
-unrecognized detail members. Relays MUST use a registered code; use the
-closest defined failure or `INTERNAL_ERROR` for unexpected relay failures.
+Ankh uses the status classes and meanings of
+[HTTP Semantics, RFC 9110 §15](https://www.rfc-editor.org/rfc/rfc9110.html#section-15)
+and [RFC 6585 §4](https://www.rfc-editor.org/rfc/rfc6585.html#section-4).
+The wire code is an integer from 100 to 599. The code describes the Ankh
+operation, not the underlying transport. In particular, a status on an open
+subscription is not a second HTTP response.
 
-| Code | Name | Messages | Meaning |
+`details`, when present, is an object. Its optional `message` string is for
+people and MAY be localized or omitted. Clients MUST NOT parse it. For
+operation results, clients use the status class when they do not recognize
+the exact status. For example, an unrecognized 4xx remains a client error;
+it is not success and does not imply a specific recovery action. A
+`CLOSED` always ends the subscription, regardless of status. An unrecognized
+`reason` falls back to the status alone. Unknown detail members are ignored.
+
+| Status | Name | Typical Ankh use |
+| --- | --- | --- |
+| 200 | OK | Successful `AUTH`, an already-stored publish, a normal subscription end, or an informational `NOTICE`. |
+| 201 | Created | A new event was stored. Optional `unindexed` (§2.4). |
+| 400 | Bad Request | Malformed data or failed validation. |
+| 401 | Unauthorized | Authenticate before trying again. |
+| 403 | Forbidden | Relay policy, insufficient permission, or a signing key the relay cannot accept. |
+| 409 | Conflict | The relay's current state prevents this publish; see `reason`. |
+| 410 | Gone | This event cannot be accepted because it was deleted or expired. |
+| 413 | Content Too Large | The request exceeds a byte-size limit. |
+| 422 | Unprocessable Content | A validly encoded request exceeds a semantic limit, such as a query's subquery budget. |
+| 429 | Too Many Requests | The relay rate-limited the request. |
+| 500 | Internal Server Error | An unexpected relay failure prevented the operation. |
+| 501 | Not Implemented | The relay does not implement a required feature, such as a query its indexes cannot serve. |
+| 503 | Service Unavailable | The relay temporarily cannot process the request. |
+
+Use the registered numeric `reason` for Ankh-specific cases below, not
+another status code. The name is for documentation only.
+
+| Status | Reason | Name | Further details |
 | --- | --- | --- | --- |
-| 0 | `ACCEPTED` | `OK` | The operation succeeded. Optional `unindexed` (§2.4). |
-| 1 | `ALREADY_STORED` | `OK` | The same event is already present. Also a success; do not retry. |
-| 2 | `SUBSCRIPTION_ENDED` | `CLOSED` | The relay ended the subscription without a request error. Not `EOSE`. |
-| 3 | `INFO` | `NOTICE` | Informational only; no request outcome. |
-| 10 | `INVALID` | any | The message, query, or event is malformed or fails validation. |
-| 11 | `BLOCKED` | any | Relay policy blocks the request. |
-| 12 | `RESTRICTED` | any | The authenticated identity lacks permission. |
-| 13 | `AUTH_REQUIRED` | any | Authentication is required to proceed. |
-| 14 | `RATE_LIMITED` | any | The relay refuses the request due to a rate limit. |
-| 15 | `UNSUPPORTED` | any | The relay cannot serve the requested operation or query feature. |
-| 16 | `INTERNAL_ERROR` | any | An unexpected relay failure prevented the operation. |
-| 17 | `LIMIT_EXCEEDED` | any | The request is otherwise understood but exceeds a relay limit, such as a query's subquery budget. |
-| 20 | `KEY_MISSING` | `OK` | The relay needs the signing key event. Required `key`: the key digest (§3). |
-| 21 | `KEY_REVOKED` | `OK` | The signing key was revoked ([03 §5](03-keys.md#5-what-relays-and-clients-do)). |
-| 22 | `KEY_EXPIRED` | `OK` | The signing key is past its `until` by the relay's clock ([03 §5](03-keys.md#5-what-relays-and-clients-do)). |
-| 23 | `CONFLICT` | `OK` | The event can't replace the current heads. Required `heads`: an array of event IDs (§2.1). |
-| 24 | `DELETED` | `OK` | The address was deleted after the event was made ([04 §8](04-events.md#8-deletion)). |
-| 25 | `EXPIRED` | `OK` | The event has expired ([04 §7](04-events.md#7-expiration)). |
+| 409 | 1 | `HEAD_CONFLICT` | Required `heads`: IDs of the current event heads (§2.1). |
+| 409 | 2 | `KEY_MISSING` | Required `key`: the signing key digest (§3). |
+| 403 | 3 | `KEY_REVOKED` | The signing key was revoked ([03 §5](03-keys.md#5-what-relays-and-clients-do)). |
+| 403 | 4 | `KEY_EXPIRED` | The signing key is past its `until` by the relay's clock ([03 §5](03-keys.md#5-what-relays-and-clients-do)). |
+| 410 | 5 | `DELETED` | The event predates deletion of its address ([04 §8](04-events.md#8-deletion)). |
+| 410 | 6 | `EXPIRED` | The event has expired ([04 §7](04-events.md#7-expiration)). |
 
-Codes 0 and 1 are the only successful `OK` results. A relay MUST NOT
-include details a client is not authorized to see. If sending a conflict
-would reveal hidden heads, use an appropriate policy failure instead.
+A relay MUST NOT include details a client is not authorized to see. If
+sending a conflict would reveal hidden heads, use an appropriate policy
+failure instead. An HTTP binding MUST still obey HTTP rules (for example,
+a real HTTP 401 requires an authentication challenge); this table does not
+define how to map a subscription or authentication exchange to HTTP.
 
 ## 2. Events and queries
 
@@ -83,10 +97,10 @@ A relay then applies the rules for storing versions
 ([04 §6.4](04-events.md#64-rules-for-storing-versions)). When the event can't
 be stored because its address already has heads it doesn't replace (a first
 version where one exists, or a `prev` that isn't a head), the relay answers
-with `CONFLICT` and the IDs of all current heads:
+with `409` / `HEAD_CONFLICT` and the IDs of all current heads:
 
 ```json
-["OK", "1220ccc3…", 23, { "heads": ["1220bbb2…41"], "message": "Previous version is not a current head." }]
+["OK", "1220ccc3…", 409, { "reason": 1, "heads": ["1220bbb2…41"], "message": "Previous version is not a current head." }]
 ```
 
 If the relay has no version at the address (the client is publishing an edit
@@ -95,7 +109,7 @@ client publishes the earlier versions first.
 
 The client fetches the head, merges its own change into it, and publishes a
 new version with that head as `prev`. Publishing an event the relay already
-has is not a conflict; the relay answers `ALREADY_STORED`.
+has is not a conflict; the relay answers `200`.
 
 ### 2.2 Queries
 
@@ -269,7 +283,7 @@ Rules:
    produce, and advertises them (§5). A suggested default depth of 2 covers
    "people followed by people I follow."
 4. A subquery that produces more values than the relay allows makes it refuse
-   the query with `LIMIT_EXCEEDED`. It never truncates the set: a truncated
+   the query with `422`. It never truncates the set: a truncated
    follow list would silently drop people from a feed.
 5. While a subscription is open, the relay keeps each subquery's set up to
    date: an event that arrives, or is replaced or deleted, adds or removes
@@ -291,23 +305,23 @@ a kind's fields hold: the author has said it.
   it left out in the `OK`, in the shape of `index`:
 
   ```json
-  ["OK", "1220bbb2…e1", 0, { "unindexed": { "title": "prefix" } }]
+  ["OK", "1220bbb2…e1", 201, { "unindexed": { "title": "prefix" } }]
   ```
 
 How a relay stores its indexes is up to it. It may, for example, key long
 values by their hash, as long as conditions match as §2.2 says.
 
 A relay answers only queries its indexes can serve. It refuses any other
-query at once, with `CLOSED` and `UNSUPPORTED`:
+query at once, with `CLOSED` and `501`:
 
 ```json
-["CLOSED", "feed", 15, { "message": "No index on body.price sorted by updated." }]
+["CLOSED", "feed", 501, { "message": "No index on body.price sorted by updated." }]
 ```
 
 A relay never scans every event it holds to answer a query, and MAY refuse
 queries it judges too costly: too many values in `$in` or `$all`, too many
 branches in `$or`, subqueries too deep or too large. When refusing a query
-for exceeding such a limit, use `LIMIT_EXCEEDED`.
+for exceeding such a limit, use `422`.
 
 **What every relay answers.** A relay MUST answer a query whose `where` has,
 besides conditions on `author` and `kind`, at most one condition: on a header
@@ -340,7 +354,7 @@ specially:
   ([04 §6.4](04-events.md#64-rules-for-storing-versions)).
 - Relays SHOULD store the key events of every identity whose events they keep.
 - When an event names a key the relay has no key event for, the relay answers
-  `["OK", <id>, 20, {"key": <key digest>}]`. The client publishes the
+  `["OK", <id>, 409, {"reason": 2, "key": <key digest>}]`. The client publishes the
   key event and tries again. A relay MAY fetch it itself from other relays
   instead.
 
