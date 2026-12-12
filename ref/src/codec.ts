@@ -7,12 +7,14 @@ import { base58, base64urlnopad } from '@scure/base';
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
-/** A protocol rule was broken. `code` matches the relay message prefixes where one fits. */
+/** A protocol rule was broken. The string code is internal, not a wire status. */
 export class AnkhError extends Error {
   readonly code: string;
+  readonly reason: string;
   constructor(code: string, message: string) {
     super(`${code}: ${message}`);
     this.code = code;
+    this.reason = message;
   }
 }
 

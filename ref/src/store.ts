@@ -4,7 +4,7 @@
 // follows. It stores events that have already been validated (04 §2); use
 // `publish` to validate and store in one step.
 
-import { timestamp } from './codec.ts';
+import { AnkhError, timestamp } from './codec.ts';
 import { addressOf, checkEvent, deletedAddresses, formatAddress, KEY_KIND, unindexedOf, type Event, type Index } from './event.ts';
 import { acceptsNewEvents, canReplaceKeyEvent, resolveKey, type KeyState } from './keys.ts';
 import {
@@ -21,13 +21,15 @@ import {
   type QueryLimits,
   type Scalar,
 } from './query.ts';
+import { STATUS } from './response.ts';
 import { validateEvent } from './validate.ts';
 
 export type PutResult =
   /** `unindexed` is what the store left out of the event's index (05 §2.4). */
   | { ok: true; duplicate?: boolean; unindexed?: Index }
   | { ok: false; code: 'conflict'; heads: string[]; message: string }
-  | { ok: false; code: 'deleted' | 'expired' | 'invalid' | 'key-missing' | 'key-revoked' | 'key-expired'; message: string };
+  | { ok: false; code: 'key-missing'; key: string; message: string }
+  | { ok: false; code: 'deleted' | 'expired' | 'invalid' | 'key-revoked' | 'key-expired'; message: string };
 
 /** The heads among some versions of one address: those no other version names as `prev` (04 §6.1). */
 export function headsOf<T extends Pick<Event, 'id' | 'prev'>>(versions: Iterable<T>): T[] {
@@ -94,12 +96,16 @@ export class Store {
     try {
       e = checkEvent(input);
     } catch (err) {
-      return { ok: false, code: 'invalid', message: (err as Error).message };
+      return { ok: false, code: 'invalid', message: err instanceof AnkhError ? err.reason : (err as Error).message };
     }
     if (this.events.has(e.id)) return { ok: true, duplicate: true };
     const keyEvents = e.kind === KEY_KIND ? [] : this.versions(formatAddress(e.author, KEY_KIND, e.key!));
     const v = validateEvent(e, keyEvents);
-    if (!v.valid) return { ok: false, code: v.code as 'invalid', message: v.reason };
+    if (!v.valid) {
+      return v.code === 'key-missing'
+        ? { ok: false, code: 'key-missing', key: e.key, message: v.reason }
+        : { ok: false, code: 'invalid', message: v.reason };
+    }
     if (e.kind === KEY_KIND) {
       const replaced = e.prev === undefined ? undefined : this.events.get(e.prev);
       if (replaced && !canReplaceKeyEvent(e, replaced)) {
@@ -173,7 +179,7 @@ export class Store {
 
   /**
    * Answer a query (05 §2.2–2.3). Throws `invalid:` for a malformed query and
-   * `unsupported:` for one over the limits. This store can answer any query;
+   * `limit-exceeded` for one over the limits. This store can answer any query;
    * a relay also refuses what its indexes can't serve (05 §2.4).
    */
   query(input: unknown, limits: QueryLimits = DEFAULT_LIMITS): Event[] {
@@ -194,12 +200,25 @@ export class Store {
   }
 }
 
-/** The relay's answer to `EVENT` (05 §2.1). */
-export function okMessage(id: string, r: PutResult): [string, string, boolean, string] | [string, string, boolean, string, { unindexed: Index }] {
-  if (r.ok && r.unindexed) return ['OK', id, true, '', { unindexed: r.unindexed }];
-  if (r.ok) return ['OK', id, true, r.duplicate ? 'duplicate: already have it' : ''];
-  if (r.code === 'conflict') {
-    return ['OK', id, false, r.heads.length ? `conflict: ${r.heads.join(',')} ${r.message}` : `conflict: ${r.message}`];
+type OkDetails = { message?: string; unindexed?: Index; heads?: string[]; key?: string };
+type OkMessage = ['OK', string, number, OkDetails?];
+
+const STORE_FAILURE = {
+  conflict: STATUS.CONFLICT, deleted: STATUS.DELETED, expired: STATUS.EXPIRED,
+  invalid: STATUS.INVALID, 'key-missing': STATUS.KEY_MISSING,
+  'key-revoked': STATUS.KEY_REVOKED, 'key-expired': STATUS.KEY_EXPIRED,
+} as const;
+
+/** The relay's answer to an authorized EVENT request (05 §2.1). */
+export function okMessage(id: string, result: PutResult): OkMessage {
+  if (result.ok) {
+    if (result.duplicate) return ['OK', id, STATUS.ALREADY_STORED];
+    return result.unindexed
+      ? ['OK', id, STATUS.ACCEPTED, { unindexed: result.unindexed }]
+      : ['OK', id, STATUS.ACCEPTED];
   }
-  return ['OK', id, false, `${r.code}: ${r.message}`];
+  const details: OkDetails = { message: result.message };
+  if (result.code === 'conflict') details.heads = result.heads;
+  if (result.code === 'key-missing') details.key = result.key;
+  return ['OK', id, STORE_FAILURE[result.code], details];
 }

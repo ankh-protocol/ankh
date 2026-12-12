@@ -127,7 +127,7 @@ the relay who is connected; nothing uses it to decide who may read what.
   ([05 §2.3](../spec/05-relays.md#23-joins) rule 2 already says a subquery
   sees only what the client could), counts, and edit history. A relay
   shouldn't reveal that a hidden event exists, for example through
-  `conflict:` answers to other identities.
+  `CONFLICT` responses to other identities.
 - [ ] **What it protects and what it doesn't.** Access control is enforced by
   relays, so it hides events from other users, not from the relay, and one
   dishonest relay can leak them. Say when to use it and when to encrypt

@@ -203,10 +203,10 @@ test('subquery limits: depth, count and values, refused rather than truncated', 
   for (const p of [ben, cat, dan]) put(s, post(ana, { kind: 'follow', slot: p.identity }));
   const follows = { $from: { kind: 'follow', author: ana.identity }, $select: 'slot' };
   const small = { ...DEFAULT_LIMITS, maxSubqueryValues: 2 };
-  assert.match(err(() => s.query({ where: { author: { $in: follows } } }, small)), /^unsupported: subqueries produce more than 2/);
+  assert.match(err(() => s.query({ where: { author: { $in: follows } } }, small)), /^limit-exceeded: subqueries produce more than 2/);
   const deep = { $from: { author: { $in: { $from: { author: { $in: follows } }, $select: 'slot' } } }, $select: 'slot' };
-  assert.match(err(() => s.query({ where: { author: { $in: deep } } })), /^unsupported: subqueries nested more than 2/);
-  assert.match(err(() => s.query({ where: { $or: [1, 2, 3, 4, 5].map(() => ({ author: { $in: follows } })) } })), /^unsupported: more than 4 subqueries/);
+  assert.match(err(() => s.query({ where: { author: { $in: deep } } })), /^limit-exceeded: subqueries nested more than 2/);
+  assert.match(err(() => s.query({ where: { $or: [1, 2, 3, 4, 5].map(() => ({ author: { $in: follows } })) } })), /^limit-exceeded: more than 4 subqueries/);
 });
 
 test('invalid queries', () => {

@@ -99,13 +99,13 @@ function checkOperators(field: string, ops: Record<string, unknown>, c: Check, i
           break;
         }
         if (!Array.isArray(v)) fail('invalid', `${field}: ${op} takes an array or a subquery`);
-        if (v.length > c.limits.maxQueryValues) fail('unsupported', `${field}: more than ${c.limits.maxQueryValues} values`);
+        if (v.length > c.limits.maxQueryValues) fail('limit-exceeded', `${field}: more than ${c.limits.maxQueryValues} values`);
         v.forEach((x) => checkValue(field, op, x));
         break;
       case '$all':
         if (!inElement && SINGLE_VALUED.has(field)) fail('invalid', `${field} has one value, so $all could never match`);
         if (!Array.isArray(v)) fail('invalid', `${field}: $all takes an array`);
-        if (v.length > c.limits.maxQueryValues) fail('unsupported', `${field}: more than ${c.limits.maxQueryValues} values`);
+        if (v.length > c.limits.maxQueryValues) fail('limit-exceeded', `${field}: more than ${c.limits.maxQueryValues} values`);
         v.forEach((x) => checkValue(field, op, x));
         break;
       case '$exists':
@@ -164,14 +164,14 @@ function checkSubquery(s: Subquery, c: Check): void {
     fail('invalid', 'a subquery has $from and $select');
   }
   c.subqueries.count++;
-  if (c.subqueries.count > c.limits.maxSubqueries) fail('unsupported', `more than ${c.limits.maxSubqueries} subqueries`);
-  if (c.depth + 1 > c.limits.maxSubqueryDepth) fail('unsupported', `subqueries nested more than ${c.limits.maxSubqueryDepth} deep`);
+  if (c.subqueries.count > c.limits.maxSubqueries) fail('limit-exceeded', `more than ${c.limits.maxSubqueries} subqueries`);
+  if (c.depth + 1 > c.limits.maxSubqueryDepth) fail('limit-exceeded', `subqueries nested more than ${c.limits.maxSubqueryDepth} deep`);
   if (typeof s.$select !== 'string') fail('invalid', '$select names a field');
   checkPath(s.$select, false);
   checkFilter(s.$from, { ...c, depth: c.depth + 1 });
 }
 
-/** Validate a query (05 §2.2–2.3). Throws `invalid:` or `unsupported:` errors. */
+/** Validate a query (05 §2.2–2.3). Throws `invalid:` or `limit-exceeded:` errors. */
 export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS): Query {
   if (!isObject(q)) fail('invalid', 'a query is an object');
   for (const k of Object.keys(q)) {
@@ -394,7 +394,7 @@ export function resolveSubqueries(f: Filter, run: (f: Filter) => Event[], limits
         for (const e of run(from)) for (const x of leaves(valuesOf(e, v.$select))) if (isScalar(x)) set.add(x);
         budget.values += set.size;
         if (budget.values > limits.maxSubqueryValues) {
-          fail('unsupported', `subqueries produce more than ${limits.maxSubqueryValues} values`);
+          fail('limit-exceeded', `subqueries produce more than ${limits.maxSubqueryValues} values`);
         }
         out[op] = [...set];
       } else if (op === '$not' && isObject(v)) {
