@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { utf8 } from '../src/codec.ts';
+import { canonical, parseCanonical, utf8 } from '../src/codec.ts';
 import { encodeEvent } from '../src/event.ts';
 import {
   checkEnvelope, createEnvelope, decodeEnvelope, encodeEnvelope, envelopeFromJson, envelopeToJson,
@@ -50,6 +50,8 @@ test('envelopes carry a signed letter', () => {
   const env = checkEnvelope(createEnvelope(to, letter, [phone.key, laptop.key], at(-3_600_000)));
   assert.deepEqual(open(env, phone), encodeEvent(letter));
   assert.deepEqual(openEnvelope(decodeEnvelope(encodeEnvelope(env)), laptop), letter);
-  assert.deepEqual(envelopeFromJson(envelopeToJson(env)), env);
+  const source = canonical(envelopeToJson(env));
+  assert.deepEqual(envelopeFromJson(parseCanonical(source)), env);
+  assert.throws(() => envelopeFromJson(parseCanonical(source.replace('"v":1', '"v":1e0'))), /non-canonical JSON/);
   assert.throws(() => checkEnvelope({ ...env, to: letter.author }), /wrong id/);
 });

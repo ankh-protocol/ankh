@@ -82,7 +82,7 @@ function convert(input: unknown, mode: Conversion): unknown[] {
       if (m.length !== 3 || typeof a !== 'string') break;
       if (mode === 'fromJson') return [name, a, queryFromJson(b)];
       if (mode === 'toJson') return [name, a, queryToJson(b as Query)];
-      checkQuery(b);
+      checkQuery(b, null);
       return m;
     case 'SEAL':
       if (m.length === 2) return [name, envelope(a, mode)];

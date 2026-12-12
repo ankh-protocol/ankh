@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { cbor, concat, fromCbor, identifierBytes, utf8 } from '../src/codec.ts';
 import { encodeEvent } from '../src/event.ts';
 import { decodeMessage, encodeMessage, messageFromJson, messageToJson, type Message } from '../src/message.ts';
+import { checkQuery, DEFAULT_LIMITS } from '../src/query.ts';
 import { createEnvelope, encodeEnvelope } from '../src/seal.ts';
 import { at, event, kem, makeIdentity, seed } from './helpers.ts';
 
@@ -45,6 +46,14 @@ test('REQ and SEALED filters keep identifiers as text and show dates only in JSO
   assert.throws(() => messageFromJson(inbox), /invalid:/);
 });
 
+test('REQ framing leaves subquery limits to the relay', () => {
+  const follows = { $from: { kind: 'follow' }, $select: 'slot' };
+  const q = { where: { $or: Array.from({ length: 5 }, () => ({ author: { $in: follows } })) } };
+  roundTrip(['REQ', 'feed', q]);
+  assert.throws(() => checkQuery(q), /unsupported:/);
+  assert.deepEqual(checkQuery(q, { ...DEFAULT_LIMITS, maxSubqueries: 5 }), q);
+});
+
 test('SEAL and SEALED embed the envelope map directly', () => {
   const env = createEnvelope(to, note, [kem('relay/phone').key], at(), {
     contentKey: seed('content', 32), encaps: [seed('encaps', 32)],
@@ -68,6 +77,7 @@ test('one binary array per message, with the correct shape and wire types', () =
     {}, ['UNKNOWN', 'feed'], ['EOSE', 1], ['NOTICE', 'text', 'extra'], ['CLOSED', 'feed'],
     ['EVENT', note], ['AUTH', encodeEvent(note)], ['OK', note.id, true, ''], ['OK', new Uint8Array(31), false, ''],
     ['REQ', 'feed', { where: { published: epoch } }], ['REQ', 'feed', { where: { kind: { $regex: 'a' } } }],
+    ['REQ', 'feed', { where: { 'body.price': { $gt: -1 } } }], ['REQ', 'feed', { where: { sig: 'abc' } }],
     ['SEALED', 'inbox', { since: 0 }], ['SEALED', 'inbox', { to, until: epoch }], ['SEALED', 'inbox', { to, limit: -1 }],
   ]) {
     const bytes = cbor(bad);

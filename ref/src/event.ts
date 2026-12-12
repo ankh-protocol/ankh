@@ -112,7 +112,7 @@ export function deletedAddresses(e: Event): string[] {
   return e.body.delete as string[];
 }
 
-function checkDeletion(x: Event): void {
+function checkDeletion(x: Unsigned): void {
   if (x.prev !== undefined) fail('invalid', 'a deletion cannot replace anything');
   expectMembers(x.body, ['delete'], ['content'], 'a deletion\'s body');
   const targets = x.body.delete;
@@ -143,7 +143,7 @@ export function untilOf(e: Pick<Event, 'body'>): number | undefined {
 }
 
 /** 03 §1: what makes a key event well formed. */
-function checkKeyEvent(x: Event): void {
+function checkKeyEvent(x: Unsigned): void {
   if ('key' in x) fail('invalid', 'a key event is signed by the root and has no key member');
   if (x.expires !== undefined) fail('invalid', 'a key event cannot expire; use until in its body');
   expectMembers(x.body, ['key'], ['name', 'until', 'revoked', 'content'], 'a key event\'s body');
@@ -162,6 +162,14 @@ function checkKeyEvent(x: Event): void {
 function checkFields(x: unknown): Event {
   if (!isObject(x)) fail('invalid', 'event must be an object');
   expectMembers(x, REQUIRED, OPTIONAL, 'event');
+  const e = x as unknown as Event;
+  checkUnsigned(e);
+  return e;
+}
+
+type Unsigned = Omit<Event, 'id' | 'sig'>;
+
+function checkUnsigned(x: Unsigned): void {
   const published = expectTimestamp(x.published, 'published');
   const updated = expectTimestamp(x.updated, 'updated');
   if (updated < published) fail('invalid', 'updated cannot be earlier than published');
@@ -176,21 +184,18 @@ function checkFields(x: unknown): Event {
     if (!isTimestamp(x.expires) || x.expires <= updated) fail('invalid', 'expires must be a timestamp later than updated');
   }
   if (!isObject(x.body)) fail('invalid', 'body must be an object');
-  const ev = x as unknown as Event;
-  if (ev.kind === KEY_KIND) {
-    checkKeyEvent(ev);
+  if (x.kind === KEY_KIND) {
+    checkKeyEvent(x);
   } else {
     checkBody(x.body, 'body', 1);
-    if (ev.kind === 'deletion') checkDeletion(ev);
-    if (ev.kind === 'encryption-key') {
-      expectMembers(ev.body, ['kem'], [], 'encryption key');
-      parseKey(ev.body.kem, 'kem');
+    if (x.kind === 'deletion') checkDeletion(x);
+    if (x.kind === 'encryption-key') {
+      if (x.slot !== '') fail('invalid', 'encryption-key requires the empty slot');
+      expectMembers(x.body, ['kem'], [], 'encryption key');
+      parseKey(x.body.kem, 'kem');
     }
   }
-  return ev;
 }
-
-type Unsigned = Omit<Event, 'id' | 'sig'>;
 
 function signatureSize(kind: string): number {
   return kind === KEY_KIND ? 7856 : 666;
@@ -352,6 +357,7 @@ interface Common {
 function build(fields: Unsigned, signer: Signer, context: (typeof CONTEXT)[keyof typeof CONTEXT]): Event {
   if (fields.prev === undefined) delete fields.prev;
   if (fields.expires === undefined) delete fields.expires;
+  checkUnsigned(fields);
   const id = eventId(fields);
   return { id, ...fields, sig: signer.sign(id, context) };
 }

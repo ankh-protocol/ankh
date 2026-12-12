@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CONTEXT, keyDigest } from '../src/algs.ts';
-import { canonical, H, hex, identifier, identifierBytes, isTimestamp, parseTimestamp, timestamp } from '../src/codec.ts';
+import { canonical, H, hex, identifier, identifierBytes, isTimestamp, parseCanonical, parseTimestamp, timestamp } from '../src/codec.ts';
 import {
-  createEvent, decodeEvent, encodeEvent, eventFromJson, eventToJson, formatAddress, MAX_EVENT_BYTES, parseAddress,
+  createEvent, decodeEvent, encodeEvent, eventFromJson, eventToJson, formatAddress, MAX_EVENT_BYTES, parseAddress, type Body,
 } from '../src/event.ts';
 import { validateEvent } from '../src/validate.ts';
-import { at, event, kem, makeIdentity, text } from './helpers.ts';
+import { at, event, kem, makeIdentity, T0, text } from './helpers.ts';
 
 const dave = makeIdentity('dave');
 const keys = () => [dave.issue(0)];
@@ -50,7 +50,11 @@ test('the event id hashes the binary header and CBOR, excluding the raw id and s
   const json = eventToJson(ev);
   assert.equal(json.updated, '1969-12-31T23:59:59.999Z');
   assert.equal(json.expires, '1970-01-01T00:00:00.000Z');
-  assert.deepEqual(encodeEvent(eventFromJson(JSON.parse(canonical(json)))), wire);
+  const source = canonical(json);
+  assert.deepEqual(encodeEvent(eventFromJson(parseCanonical(source))), wire);
+  for (const spelling of ['1.0', '1e0', '0,"a":1']) {
+    assert.throws(() => eventFromJson(parseCanonical(source.replace('"a":1', `"a":${spelling}`))), /non-canonical JSON/);
+  }
   assert.throws(() => eventFromJson(ev), /timestamp/);
   assert.throws(() => decodeEvent(Buffer.from(canonical(json))), /version/);
   assert.throws(() => decodeEvent(wire.subarray(0, 100)), /truncated/);
@@ -64,14 +68,14 @@ test('the event id hashes the binary header and CBOR, excluding the raw id and s
 test('both kinds of typed key and an edited note round-trip through binary and JSON', () => {
   const first = event(dave, { slot: '' });
   for (const ev of [
-    dave.issue(0, { until: 100 }),
+    dave.issue(0, { at: -T0 - 2, until: -T0 - 1 }),
     event(dave, { kind: 'encryption-key', slot: '', body: { kem: kem('dave').key } }),
     event(dave, { slot: '', prev: first, at: 1, body: { until: 'not a protocol time' } }),
   ]) {
     const wire = encodeEvent(ev);
     assert.deepEqual(decodeEvent(wire), ev);
     assert.deepEqual(eventFromJson(eventToJson(ev)), ev);
-    if (ev.kind === 'key') assert.equal(eventToJson(ev).body.until, timestamp(at(100)));
+    if (ev.kind === 'key') assert.equal(eventToJson(ev).body.until, timestamp(-1));
   }
 });
 
@@ -103,7 +107,7 @@ test('slot is required and covered by the id; prev and expires are optional', ()
   assert.match(reason(check({ ...ev, slot: 'other' })), /wrong id/);
   assert.equal(check(event(dave, { slot: 'a', at: 1, prev: ev })).valid, true);
   assert.equal(check(event(dave, { kind: 'typing', slot: 't', expires: 30_000 })).valid, true);
-  assert.match(reason(check(event(dave, { kind: 'typing', slot: 't', expires: 0 }))), /expires/);
+  assert.throws(() => event(dave, { kind: 'typing', slot: 't', expires: 0 }), /expires/);
 });
 
 test('published and updated: one form, and a first version is updated when published', () => {
@@ -123,22 +127,25 @@ test('published and updated: one form, and a first version is updated when publi
 });
 
 test('the body: an object of named fields, with no null, mixed arrays or deep nesting', () => {
-  const ok = (body: unknown) => check(event(dave, { slot: 'b', body: body as never }));
-  assert.equal(ok({}).valid, true);
-  assert.equal(ok({ content: 'hi', topics: ['a', 'b'], image: { url: 'https://x', width: 3 }, bot: true, zap: [{ to: 'ab', weight: 1 }] }).valid, true);
-  assert.match(reason(ok({ n: -1 })), /integers/);
-  assert.match(reason(ok([])), /body must be an object/);
-  assert.match(reason(ok('hi')), /body must be an object/);
-  assert.match(reason(check({ ...event(dave, { slot: 'b' }), body: { content: null } })), /null/);
-  assert.match(reason(check({ ...event(dave, { slot: 'b' }), body: { n: 1.5 } })), /integers/);
-  assert.match(reason(ok({ mixed: ['a', 1] })), /one type/);
+  const note = event(dave, { slot: 'b' });
+  const invalid = (body: unknown) => reason(check({ ...note, body }));
+  assert.equal(check(note).valid, true);
+  const body = { content: 'hi', topics: ['a', 'b'], image: { url: 'https://x', width: 3 }, bot: true, zap: [{ to: 'ab', weight: 1 }] };
+  assert.equal(check(event(dave, { slot: 'b', body })).valid, true);
+  assert.throws(() => event(dave, { slot: 'b', body: { n: -1 } }), /integers/);
+  assert.match(invalid({ n: -1 }), /integers/);
+  assert.match(invalid([]), /body must be an object/);
+  assert.match(invalid('hi'), /body must be an object/);
+  assert.match(invalid({ content: null }), /null/);
+  assert.match(invalid({ n: 1.5 }), /integers/);
+  assert.match(invalid({ mixed: ['a', 1] }), /one type/);
   for (const name of ['Title', 'a.b', '$or', '_x', '1x', '', 'x'.repeat(65)]) {
-    assert.match(reason(ok({ [name]: 'v' })), /field names/, JSON.stringify(name));
+    assert.match(invalid({ [name]: 'v' }), /field names/, JSON.stringify(name));
   }
-  let deep: unknown = 'leaf';
-  for (let i = 0; i < 7; i++) deep = { d: deep };
-  assert.equal(ok(deep).valid, true, '8 levels, counting the body');
-  assert.match(reason(ok({ d: deep })), /levels of nesting/);
+  let deep: Body = { d: 'leaf' };
+  for (let i = 1; i < 7; i++) deep = { d: deep };
+  assert.equal(check(event(dave, { slot: 'b', body: deep })).valid, true, '8 levels, counting the body');
+  assert.match(invalid({ d: deep }), /levels of nesting/);
 });
 
 test('addresses are <author>:<kind>:<slot>, and the slot may contain colons', () => {
@@ -169,9 +176,9 @@ test('signatures: tampering, the wrong context and the wrong key are refused', (
 
 test('deletions name their own addresses, and can\'t delete deletions or key events', () => {
   const addr = (kind: string, slot: string, who = dave.identity) => formatAddress(who, kind, slot);
-  const del = (body: Record<string, unknown>, prev?: boolean) =>
-    event(dave, { kind: 'deletion', slot: 'd', body: body as never, prev: prev ? event(dave, { kind: 'deletion', slot: 'd' }) : undefined });
-  assert.equal(check(del({ delete: [addr('note', 'x')], content: 'oops' })).valid, true);
+  const deletion = event(dave, { kind: 'deletion', slot: 'd', body: { delete: [addr('note', 'x')], content: 'oops' } });
+  const del = (body: Record<string, unknown>, prev?: boolean) => ({ ...deletion, body, ...(prev && { prev: deletion.id }) });
+  assert.equal(check(deletion).valid, true);
   assert.match(reason(check(del({ delete: [] }))), /at least one address/);
   assert.match(reason(check(del({}))), /missing delete/);
   assert.match(reason(check(del({ delete: [addr('note', 'x')], why: 'no' }))), /unknown member why/);

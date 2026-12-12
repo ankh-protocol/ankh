@@ -64,7 +64,7 @@ function checkPath(path: string, inElement: boolean): void {
 }
 
 interface Check {
-  limits: QueryLimits;
+  limits: QueryLimits | null;
   depth: number;
   subqueries: { count: number };
   json?: 'read' | 'write';
@@ -72,10 +72,16 @@ interface Check {
 
 function checkValue(field: string, op: string, v: unknown, c: Check, inElement: boolean): Scalar {
   if (!isScalar(v)) fail('invalid', `${field}: ${op} takes a string, integer or boolean`);
-  if (inElement || !TIMESTAMP_FIELDS.has(field)) return v;
-  if (c.json === 'read') return parseTimestamp(v);
-  if (!isTimestamp(v)) fail('invalid', `${field}: compare it with a timestamp`);
-  return c.json === 'write' ? timestamp(v) : v;
+  if (!inElement && TIMESTAMP_FIELDS.has(field)) {
+    if (c.json === 'read') return parseTimestamp(v);
+    if (!isTimestamp(v)) fail('invalid', `${field}: compare it with a timestamp`);
+    return c.json === 'write' ? timestamp(v) : v;
+  }
+  if (typeof v === 'number' && v < 0) {
+    if (!inElement && field === 'body.until' && isTimestamp(v)) return v;
+    fail('invalid', `${field}: negative integers are only allowed for timestamps`);
+  }
+  return v;
 }
 
 function checkOperators(field: string, ops: Filter, c: Check, inElement: boolean): Filter {
@@ -102,7 +108,7 @@ function checkOperators(field: string, ops: Filter, c: Check, inElement: boolean
           break;
         }
         if (!Array.isArray(v)) fail('invalid', `${field}: ${op} takes an array${op === '$all' ? '' : ' or a subquery'}`);
-        if (v.length > c.limits.maxQueryValues) fail('unsupported', `${field}: more than ${c.limits.maxQueryValues} values`);
+        if (c.limits && v.length > c.limits.maxQueryValues) fail('unsupported', `${field}: more than ${c.limits.maxQueryValues} values`);
         if (c.json && !inElement && TIMESTAMP_FIELDS.has(field)) value = v.map((x) => checkValue(field, op, x, c, inElement));
         else for (const x of v) checkValue(field, op, x, c, inElement);
         break;
@@ -163,15 +169,15 @@ function checkSubquery(s: Subquery, c: Check): Subquery {
     fail('invalid', 'a subquery has $from and $select');
   }
   c.subqueries.count++;
-  if (c.subqueries.count > c.limits.maxSubqueries) fail('unsupported', `more than ${c.limits.maxSubqueries} subqueries`);
-  if (c.depth + 1 > c.limits.maxSubqueryDepth) fail('unsupported', `subqueries nested more than ${c.limits.maxSubqueryDepth} deep`);
+  if (c.limits && c.subqueries.count > c.limits.maxSubqueries) fail('unsupported', `more than ${c.limits.maxSubqueries} subqueries`);
+  if (c.limits && c.depth + 1 > c.limits.maxSubqueryDepth) fail('unsupported', `subqueries nested more than ${c.limits.maxSubqueryDepth} deep`);
   if (typeof s.$select !== 'string') fail('invalid', '$select names a field');
   checkPath(s.$select, false);
   const $from = checkFilter(s.$from, { ...c, depth: c.depth + 1 });
   return c.json ? { $from, $select: s.$select } : s;
 }
 
-function query(q: unknown, limits: QueryLimits, json?: Check['json']): Query {
+function query(q: unknown, limits: QueryLimits | null, json?: Check['json']): Query {
   if (!isObject(q)) fail('invalid', 'a query is an object');
   for (const k of Object.keys(q)) {
     if (!['where', 'sort', 'limit', 'versions'].includes(k)) fail('invalid', `unknown query member ${k}`);
@@ -189,17 +195,17 @@ function query(q: unknown, limits: QueryLimits, json?: Check['json']): Query {
   return json ? { ...checked, where } : checked;
 }
 
-/** Validate a query (05 §2.2–2.3). Throws `invalid:` or `unsupported:` errors. */
-export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS): Query {
+/** Pass null to check the wire syntax without imposing a relay's limits. */
+export function checkQuery(q: unknown, limits: QueryLimits | null = DEFAULT_LIMITS): Query {
   return query(q, limits);
 }
 
 export function queryToJson(q: Query): Query {
-  return query(q, DEFAULT_LIMITS, 'write');
+  return query(q, null, 'write');
 }
 
 export function queryFromJson(x: unknown): Query {
-  return query(x, DEFAULT_LIMITS, 'read');
+  return query(x, null, 'read');
 }
 
 // ---------------------------------------------------------------------------

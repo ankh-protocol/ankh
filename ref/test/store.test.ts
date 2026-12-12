@@ -137,8 +137,9 @@ test('key events: needed before the events they sign, and revocation stops new e
 
   // A revocation can't be withdrawn, and key events can't be deleted.
   assert.equal((s.publish(erin.issue(1, { at: 90, prev: retired })) as { code: string }).code, 'invalid');
-  const del = ev({ kind: 'deletion', slot: 'd', at: 95, body: { delete: [formatAddress(me, 'key', k1.slot)] } });
-  assert.equal((s.publish(del) as { code: string }).code, 'invalid');
+  const del = ev({ kind: 'deletion', slot: 'd', at: 95, body: { delete: [formatAddress(me, 'note', 'p')] } });
+  const forbidden = { ...del, body: { delete: [formatAddress(me, 'key', k1.slot)] } };
+  assert.match(okMessage(del.id, s.publish(forbidden))[3], /key events cannot be deleted/);
 
   // A key past its until time is refused too.
   const k2 = erin.issue(2, { at: 100, until: 2_000 });

@@ -64,6 +64,18 @@ export function canonical(x: unknown): string {
   return s;
 }
 
+/** Check the original spelling before duplicate names or number syntax can be lost. */
+export function parseCanonical(text: string): unknown {
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    fail('invalid', 'malformed JSON');
+  }
+  if (canonical(value) !== text) fail('invalid', 'non-canonical JSON');
+  return value;
+}
+
 export function H(bytes: Uint8Array): Uint8Array {
   return sha256(bytes);
 }

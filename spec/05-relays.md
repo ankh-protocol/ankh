@@ -121,8 +121,8 @@ reaches into each of them (`body.media.url`).
 
 Queries and subqueries see `author`, `id`, `prev` and `key` as their
 [Bech32m strings](01-encoding.md#3-binary-values), not byte strings.
-Use the JSON spelling of typed keys and signatures. Time fields are
-integers, including `body.until` on a `key` event.
+Use the JSON spelling of typed keys. Queries cannot name `sig`. Time
+fields are integers, including `body.until` on a `key` event.
 
 **Matching.** A filter is an object. Its members are ANDed. A member whose
 value is a string, integer or boolean matches events where the field equals
