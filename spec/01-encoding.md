@@ -36,14 +36,34 @@ send non-canonical JSON on the wire.
 SHA-256 keeps about 128 bits of preimage resistance against a quantum adversary
 running Grover's algorithm, which is the margin Ankh relies on.
 
-A **digest** is `H` of some bytes, written in JSON as 64 lowercase hexadecimal
-characters. Event ids and key digests are digests. Uppercase hex MUST be
-rejected.
+A **digest** is `H` of some bytes written as a
+[multihash](https://github.com/multiformats/multihash), which names the hash
+function that made it: the function's
+[multicodec](https://github.com/multiformats/multicodec) code and the hash's
+length in bytes, each as an unsigned varint, then the hash, all in lowercase
+hexadecimal. Event ids and key digests are digests.
+
+| Function | Multicodec | Length | Prefix |
+| --- | --- | --- | --- |
+| SHA-256 | `sha2-256`, `0x12` | 32 bytes (`0x20`) | `1220` |
+
+SHA-256 is the only function this version allows, so every digest is `1220`
+followed by the 64 hex characters of the hash, 68 characters in all:
+
+```
+1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453
+```
+
+Implementations MUST reject a digest with any other function or length, and
+uppercase hex. Because every digest names its function, a later version can
+add another and stop accepting SHA-256 for new events, without changing the
+form of ids or references
+([rationale](../docs/rationale.md#digests-name-their-hash-function)).
 
 The **digest of an object** `x`, leaving out some members `m...`, is:
 
 ```
-D(x; m...) = H(UTF-8(C(x without members m...)))
+D(x; m...) = digest of UTF-8(C(x without members m...))
 ```
 
 ## 3. Binary values
@@ -51,8 +71,8 @@ D(x; m...) = H(UTF-8(C(x without members m...)))
 Ankh writes binary values in three ways, by what they're for:
 
 - **Hashes** (event ids, key digests), which people and software compare,
-  sort, index and copy, are lowercase hex (§2). Hex sorts in byte order, has
-  one case, and is selected whole by a double click.
+  sort, index and copy, are multihashes in lowercase hex (§2). Hex sorts in
+  byte order, has one case, and is selected whole by a double click.
 - **Public keys**, identities among them, are `did:key` DIDs (§5), which say
   what type of key they hold.
 - **Payloads** (signatures, ciphertexts), which only software reads, are
@@ -136,7 +156,7 @@ The **key digest** of a key `k`, written as its DID, is:
 kd(k) = H(UTF-8(k))
 ```
 
-written as a digest (64 hex characters). Because it covers the code, the same
+written as a digest (§2). Because it covers the code, the same
 bytes under a different algorithm have a different digest. An event names the
 signing key that signed it by its key digest ([04 §1](04-events.md#1-format)),
 and a key event's slot is the key digest of the key it issues
@@ -149,7 +169,8 @@ document can't express ([rationale](../docs/rationale.md#identities-and-keys-are
 
 ## 6. Signatures
 
-Every signature is over the 32 raw bytes of a digest, with a **context
+Every signature is over the bytes of a digest's multihash (34 bytes for
+SHA-256), so it covers which hash function was used, with a **context
 string** for domain separation:
 
 - **SLH-DSA** signs the digest with the pure (not pre-hash) form and the

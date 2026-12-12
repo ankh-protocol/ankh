@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { b58, b64u, canonical, decodeSlot, digestOf, encodeSlot } from '../src/codec.ts';
+import { b58, b64u, canonical, decodeSlot, digestBytes, digestOf, encodeSlot, H, isDigest, utf8 } from '../src/codec.ts';
 import { formatKey, isIdentity, keyDigest, parseKey } from '../src/algs.ts';
 import { key, root } from './helpers.ts';
 
@@ -18,7 +18,17 @@ test('canonical form rejects non-integers, negatives and lone surrogates', () =>
 
 test('digests ignore member order and leave out the named members', () => {
   assert.equal(digestOf({ a: 1, b: 2, sig: 'x' }, 'sig'), digestOf({ b: 2, a: 1 }));
-  assert.match(digestOf({}), /^[0-9a-f]{64}$/);
+  assert.match(digestOf({}), /^1220[0-9a-f]{64}$/);
+});
+
+test('digests are SHA-256 multihashes in lowercase hex, and nothing else', () => {
+  const d = digestOf({ hello: 'world' });
+  assert.equal(d.slice(4), Buffer.from(H(utf8(canonical({ hello: 'world' })))).toString('hex'));
+  assert.ok(isDigest(d));
+  assert.equal(digestBytes(d).length, 34);
+  for (const bad of [d.slice(4), `1620${d.slice(4)}`, `1e20${d.slice(4)}`, `1221${d.slice(4)}00`, d.toUpperCase(), `${d}00`]) {
+    assert.equal(isDigest(bad), false, bad);
+  }
 });
 
 test('base64url decoding is strict', () => {

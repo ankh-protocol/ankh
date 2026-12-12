@@ -3,7 +3,7 @@
 import { falcon512padded } from '@noble/post-quantum/falcon.js';
 import { ml_kem768 } from '@noble/post-quantum/ml-kem.js';
 import { slh_dsa_sha2_128s } from '@noble/post-quantum/slh-dsa.js';
-import { b58, b64u, concat, digestBytes, fail, H, hex, utf8, varint } from './codec.ts';
+import { b58, b64u, concat, digest, digestBytes, fail, H, utf8, varint } from './codec.ts';
 
 /**
  * The algorithms, by this implementation's own short names. `falcon512` is
@@ -84,7 +84,7 @@ export function isIdentity(x: unknown): x is string {
 
 /** kd(k) = H(UTF-8(k)), where k is the key's did:key. */
 export function keyDigest(k: string): string {
-  return hex(H(utf8(k)));
+  return digest(utf8(k));
 }
 
 /** 01 §6: what Falcon signs, since it has no context parameter: context ‖ 0x00 ‖ digest. */

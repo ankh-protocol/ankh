@@ -21,7 +21,7 @@ can't wait. This may need to split into several documents:
 - [ ] **What gets signed.** Once binary events exist, reconsider signing their
   binary form instead of canonical JSON. That would remove the need for JCS
   ([01 §1](../spec/01-encoding.md#1-json-and-canonical-form)) and settle
-  [open question 8](rationale.md#open-questions).
+  [open question 7](rationale.md#open-questions).
 - [ ] **Binary messages.** The same for `EVENT`, `REQ`, `OK` and the rest of
   [05 §1](../spec/05-relays.md#1-messages).
 - [ ] **Compression.** Compression over the connection, and deduplication
@@ -196,7 +196,7 @@ Ankh already makes a follow one event per followed identity
 - [x] Decide how custom kinds are named: a reversed domain, then a name,
   `pub.ditto.theme` ([04 §5](../spec/04-events.md#5-kinds)), so kinds have no
   `/` and go into `ankh://` URIs as they are. Who maintains the core names is
-  still [open question 7](rationale.md#open-questions).
+  still [open question 6](rationale.md#open-questions).
 
 ### Publishing kind definitions
 
@@ -219,6 +219,8 @@ Ankh already makes a follow one event per followed identity
 - [x] Write identities and every other key as `did:key`
   ([01 §5](../spec/01-encoding.md#5-keys-and-key-digests)), and addresses as
   `ankh://` URIs ([01 §8](../spec/01-encoding.md#8-uris)).
+- [x] Write digests as multihashes, so they name their hash function
+  ([01 §2](../spec/01-encoding.md#2-hashing)).
 - [ ] A DID document for an identity built from its key events, listing its
   current signing keys and relays, for DID and Verifiable Credential tools.
   A view of the same `did:key`, never a second DID
@@ -302,7 +304,7 @@ identity's devices ([06 §2](../spec/06-encryption.md#2-encryption-keys)).
 
 - [ ] One interface, the same everywhere, for signers in the browser, remote
   signers over relays, Android signers and UNIX signers, instead of the
-  separate mess Nostr has. See [open question 5](rationale.md#open-questions).
+  separate mess Nostr has. See [open question 4](rationale.md#open-questions).
 - [ ] Whether signers also hold the root key and can issue and revoke keys.
 - [ ] Deriving secrets (with HKDF, for example), which no Nostr signer offers.
 

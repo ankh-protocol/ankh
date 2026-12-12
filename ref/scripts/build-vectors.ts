@@ -1,7 +1,7 @@
 // Builds the test vectors in ref/vectors deterministically. See ref/vectors/README.md.
 
 import { CONTEXT, MULTICODEC, parseKey, type Alg } from '../src/algs.ts';
-import { canonical, digestOf, H, hex, isTimestamp, utf8, varint } from '../src/codec.ts';
+import { canonical, digest, digestOf, hex, isTimestamp, utf8, varint } from '../src/codec.ts';
 import { createEvent, formatAddress, type Body, type Event, type Index } from '../src/event.ts';
 import { resolveKey } from '../src/keys.ts';
 import { createEnvelope, seal } from '../src/seal.ts';
@@ -26,7 +26,7 @@ function encodingVectors() {
     '2026-12-31T23:59:60.000Z',
   ].map((input) => ({ input, valid: isTimestamp(input) }));
 
-  const message = hex(H(utf8('ankh test message')));
+  const message = digest(utf8('ankh test message'));
   const r = root('vector/root');
   const f = key('vector/falcon512');
   const prefix = (alg: Alg) => hex(varint(MULTICODEC[alg]));

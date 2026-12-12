@@ -33,13 +33,13 @@ No other fields are allowed. Example:
 
 ```json
 {
-  "id": "5e0d…91b3",
+  "id": "12205e0d…91b3",
   "author": "did:key:z4cyVf6g…tppm",
   "key": "did:key:z4cyVf6g…tppm",
   "published": "2026-12-07T01:13:20.000Z",
   "updated": "2026-12-07T01:13:20.000Z",
   "kind": "key",
-  "slot": "dbc6…6453",
+  "slot": "1220dbc6…6453",
   "body": {
     "key": "did:key:zEAB…",
     "name": "Phone",

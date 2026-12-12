@@ -38,14 +38,14 @@ is covered by the id and the signature.
 
 ```json
 {
-  "id": "bbb2…e1",
+  "id": "1220bbb2…e1",
   "author": "did:key:z4cyVf6g…tppm",
-  "key": "dbc6…6453",
+  "key": "1220dbc6…6453",
   "published": "2026-12-06T22:33:20.123Z",
   "updated": "2026-12-07T04:06:40.456Z",
   "kind": "article",
   "slot": "why-ankh",
-  "prev": "aaa1…07",
+  "prev": "1220aaa1…07",
   "body": {
     "title": "Why Ankh",
     "image": { "url": "https://example.com/cover.jpg", "alt": "An ankh in circuitry", "width": 1200, "height": 630 },
@@ -94,13 +94,13 @@ anywhere else ([05 §2.3](05-relays.md#23-joins)):
 | Refers to | Written as | Example |
 | --- | --- | --- |
 | An identity | its `did:key`, as `author` | `"did:key:z4cyVf6g…tppm"` |
-| An event (one version) | 64 hex characters, as `id` | `"bbb2…e1"` |
+| An event (one version) | its digest, as `id` | `"1220bbb2…e1"` |
 | An address | an `ankh://` URI ([01 §8](01-encoding.md#8-uris)) | `"ankh://did:key:z4cyVf6g…tppm/article/why-ankh"` |
 | Anything on the web | an absolute URL | `"https://example.com/post"` |
 
 What a value refers to is given by the field it's in and the kind's
 definition, not by the value. The three have different shapes (`did:key:`,
-64 hex characters, `ankh://`), so anyone can tell which a value is without
+`1220…`, `ankh://`), so anyone can tell which a value is without
 knowing the kind.
 
 Each has exactly one string form, so values compare as strings. A reference
@@ -301,7 +301,7 @@ A reference to an event names its address (§1.2), and MAY also name one
 version of it, in a separate field:
 
 ```json
-{ "reply": "ankh://did:key:z4cyRCtS…nGP4/note/01kbx4m2qzc2v8d0h7w3n5r9tf", "reply_version": "aaa1…07" }
+{ "reply": "ankh://did:key:z4cyRCtS…nGP4/note/01kbx4m2qzc2v8d0h7w3n5r9tf", "reply_version": "1220aaa1…07" }
 ```
 
 An address alone means "whatever the current version is"; with a version it

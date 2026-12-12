@@ -60,7 +60,7 @@ signed it:
 ```json
 {
   "author": "did:key:z4cyVf6g…tppm",
-  "key": "dbc6…6453",
+  "key": "1220dbc6…6453",
   "sig": "…666 bytes…",
   …
 }
@@ -77,6 +77,9 @@ the same key need nothing more.
 
 - **No recovery.** Whoever holds the root key controls the identity, as on
   Nostr.
+- **No moving identities.** If the root key is lost, or its type of key is
+  ever broken, its owner makes a new identity
+  ([rationale](../docs/rationale.md#identities-never-move)).
 - **No thresholds and no witnesses.** One root issues every key.
 - **No chains of keys.** Only the root issues keys.
 

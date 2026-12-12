@@ -73,6 +73,28 @@ one can be built from its key events as a view of the same DID. It mustn't be
 a second DID for the same identity: identities compare as strings, which
 joins rely on.
 
+### Identities never move
+
+A new type of root key is for new identities. If a root algorithm, or
+SHA-256 itself, is ever broken, the identities resting on it are broken, and
+their owners make new ones of a type that isn't. Ankh doesn't move identities
+from one root to another: a move signed after a break proves nothing, since a
+forger can sign one too, and a move prepared before a break can be forged
+after it with any date. What survives is the protocol: clients and relays add
+the new type, and nobody has to start a new network.
+
+### Digests name their hash function
+
+Event ids and key digests are written as multihashes
+([01 §2](../spec/01-encoding.md#2-hashing)), which name the function that made
+them, from the same registry `did:key` uses. Every signature covers an id, so
+a break of SHA-256 would let content be swapped under existing signatures
+whatever the root algorithm. Naming the function lets a later version add
+another and stop accepting SHA-256 for new events without changing the form
+of ids or references, as a new type of key does for identities. For SHA-256 it
+costs a fixed `1220` in front of each digest, four characters, and digests
+still sort in byte order.
+
 ### One root, many signing keys
 
 Thresholds, multiple roots and witnesses all serve recovery. Each adds rules,
@@ -117,7 +139,8 @@ it can't be withdrawn or lost.
 ### Full-length hashes
 
 did:plc truncates its identifiers to 120 bits, which Grover's algorithm would
-cut to 60. Ankh's identities and ids are full 256-bit SHA-256 digests. SHA-256
+cut to 60. Ankh's ids and key digests are full 256-bit SHA-256 hashes, and
+identities full public keys. SHA-256
 rather than SHA-3 or BLAKE3 because it's everywhere, and already what Nostr and
 Blossom use.
 
@@ -330,17 +353,15 @@ the signature.
 
 1. **Encryption.** ML-KEM is a lattice scheme, like Falcon.
    Alternatives include a hybrid with HQC, or HQC alone, once standardized.
-2. **Moving between Ankh identities**, for owners who lost their root key or
-   abandoned an identity.
-3. **Deniable direct messages.** Letters are signed, so recipients can prove
+2. **Deniable direct messages.** Letters are signed, so recipients can prove
    who wrote them. A deniable design might sign letters with a key shared
    only within the conversation.
-4. **MLS for groups:** the cipher suite and event kinds.
-5. **Signing for apps** that shouldn't hold the user's key, like NIP-46 does
+3. **MLS for groups:** the cipher suite and event kinds.
+4. **Signing for apps** that shouldn't hold the user's key, like NIP-46 does
    for Nostr: remote signers, or short-lived session keys.
-6. **Blossom authorization** uses Nostr-signed events and needs an Ankh
+5. **Blossom authorization** uses Nostr-signed events and needs an Ankh
    equivalent.
-7. **Kind names.** Who maintains the list of core names.
-8. **How ids are made.** Ids hash RFC 8785 canonical JSON. A Nostr-style array
+6. **Kind names.** Who maintains the list of core names.
+7. **How ids are made.** Ids hash RFC 8785 canonical JSON. A Nostr-style array
    or a length-prefixed binary layout would leave fewer edge cases between
    languages; to be decided with the wire format.

@@ -62,7 +62,7 @@ with `conflict:` followed by the ids of the current heads, separated by
 commas, and optionally a space and an explanation:
 
 ```json
-["OK", "ccc3…", false, "conflict: bbb2…41 prev is not the current version"]
+["OK", "1220ccc3…", false, "conflict: 1220bbb2…41 prev is not the current version"]
 ```
 
 If the relay has no version at the address (the client is publishing an edit
@@ -268,7 +268,7 @@ a kind's fields hold: the author has said it.
   it left out in the `OK`, in the shape of `index`:
 
   ```json
-  ["OK", "bbb2…e1", true, "", { "unindexed": { "title": "prefix" } }]
+  ["OK", "1220bbb2…e1", true, "", { "unindexed": { "title": "prefix" } }]
   ```
 
 How a relay stores its indexes is up to it. It may, for example, key long
@@ -299,7 +299,7 @@ are at the address (author, `key`, the key's digest). To check an event, a
 client fetches the key event its `key` names:
 
 ```json
-["REQ", "k1", { "where": { "author": "did:key:z4cyVf6g…tppm", "kind": "key", "slot": "dbc6…6453" } }]
+["REQ", "k1", { "where": { "author": "did:key:z4cyVf6g…tppm", "kind": "key", "slot": "1220dbc6…6453" } }]
 ```
 
 or every key event of an identity, with `"where": {"author": …, "kind": "key"}`.

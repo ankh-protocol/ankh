@@ -60,7 +60,7 @@ To seal `plaintext` to encryption keys `ek_1 … ek_n`:
    1. `(ss, ct) = ML-KEM-768.Encaps(ek_i)`.
    2. `kek = HKDF-SHA256(ikm = ss, salt = empty, info = "ankh/v1/seal" || kd(ek_i) || H(ct), length = 32)`
       ([RFC 5869](https://www.rfc-editor.org/rfc/rfc5869)), with `kd(ek_i)`
-      and `H(ct)` as 32 raw bytes each.
+      as the bytes of its multihash (34 bytes) and `H(ct)` as 32 raw bytes.
    3. `wrapped = ChaCha20-Poly1305(key = kek, nonce = 12 zero bytes, plaintext = K, aad = empty)`.
    4. Add the **recipient entry** `{ "kem": kd(ek_i), "ct": ct, "key": wrapped }`,
       with `ct` and `wrapped` in base64url.

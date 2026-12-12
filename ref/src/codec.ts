@@ -56,12 +56,24 @@ export function hex(bytes: Uint8Array): string {
   return bytesToHex(bytes);
 }
 
-const DIGEST = /^[0-9a-f]{64}$/;
+/**
+ * 01 §2: a digest is a multihash in lowercase hex: varint(code) ‖ varint(length)
+ * ‖ hash. SHA-256 (`sha2-256`, 0x12, 32 bytes) is the only function allowed,
+ * so every digest is `1220` and 64 hex characters.
+ */
+export const SHA256_MULTIHASH_PREFIX = '1220';
+const DIGEST = /^1220[0-9a-f]{64}$/;
 
 export function isDigest(x: unknown): x is string {
   return typeof x === 'string' && DIGEST.test(x);
 }
 
+/** The digest of some bytes: the multihash of their SHA-256, in hex. */
+export function digest(bytes: Uint8Array): string {
+  return SHA256_MULTIHASH_PREFIX + hex(H(bytes));
+}
+
+/** The bytes of a digest's multihash (34 for SHA-256), which signatures and sealing use. */
 export function digestBytes(d: string): Uint8Array {
   if (!isDigest(d)) fail('invalid', `not a digest: ${d}`);
   return hexToBytes(d);
@@ -71,7 +83,7 @@ export function digestBytes(d: string): Uint8Array {
 export function digestOf(obj: Record<string, unknown>, ...omit: string[]): string {
   const copy: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(obj)) if (!omit.includes(k)) copy[k] = v;
-  return hex(H(utf8ToBytes(canonical(copy))));
+  return digest(utf8ToBytes(canonical(copy)));
 }
 
 export function utf8(s: string): Uint8Array {
