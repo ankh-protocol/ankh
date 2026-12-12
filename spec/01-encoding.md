@@ -71,8 +71,9 @@ D(x; m...) = digest of UTF-8(C(x without members m...))
 Ankh writes binary values in three ways, by what they're for:
 
 - **Hashes** (event ids, key digests), which people and software compare,
-  sort, index and copy, are multihashes in lowercase hex (§2). Hex sorts in
-  byte order, has one case, and is selected whole by a double click.
+  sort, index and copy, are multihashes in lowercase hex (§2). Hex has one
+  case and is selected whole by a double click. Wherever ids are ordered,
+  they are sorted lexically as strings.
 - **Public keys**, identities among them, are `did:key` DIDs (§5), which say
   what type of key they hold.
 - **Payloads** (signatures, ciphertexts), which only software reads, are

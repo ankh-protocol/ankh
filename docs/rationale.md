@@ -92,8 +92,7 @@ a break of SHA-256 would let content be swapped under existing signatures
 whatever the root algorithm. Naming the function lets a later version add
 another and stop accepting SHA-256 for new events without changing the form
 of ids or references, as a new type of key does for identities. For SHA-256 it
-costs a fixed `1220` in front of each digest, four characters, and digests
-still sort in byte order.
+costs a fixed `1220` in front of each digest, four characters.
 
 ### One root, many signing keys
 
@@ -320,8 +319,10 @@ the form JavaScript's `toISOString()` produces.
 
 ### Hex for hashes, DIDs for keys, base64url for payloads
 
-Event ids and key digests are hex: it sorts in byte order (which matters for
-tie-breaks and indexes), has one case, and is copied whole by a double click.
+Event ids and key digests are hex: it has one case and is copied whole by a
+double click. Where ids break ties, they're sorted lexically as strings, which
+works the same in any encoding, so the choice of encoding is open (see the
+[to-do list](todo.md#identities-and-keys-as-dids)).
 Keys, identities included, are `did:key`, which requires base58btc. Signatures
 and ciphertexts are base64url, which is a third smaller than hex; on a
 666-byte signature hex would add about 450 bytes to every event. A binary wire

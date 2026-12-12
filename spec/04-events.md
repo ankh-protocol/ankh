@@ -272,8 +272,8 @@ version without seeing each other's edit, and two relays each accept a
 different one ([05 §2.1](05-relays.md#21-publishing-and-conflicts) keeps a
 single relay from doing that). A client that finds several heads SHOULD merge
 them, by publishing a version that replaces one of them with the others'
-changes included, or else show the newest (latest `updated`, then lowest
-`id`).
+changes included, or else show the newest (latest `updated`, then the `id`
+that sorts first when ids are sorted lexically as strings).
 
 ### 6.2 Choosing a slot
 
