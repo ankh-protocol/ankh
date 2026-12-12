@@ -43,7 +43,7 @@ test('the event id hashes the binary header and CBOR, excluding the raw id and s
   assert.deepEqual(wire.subarray(2, 34), identifierBytes('ankh', ev.author));
   assert.deepEqual(wire.subarray(34, 66), identifierBytes('akey', ev.key));
   assert.equal(hex(wire.subarray(66, 90)), 'ff'.repeat(16) + '00'.repeat(8));
-  assert.equal(hex(wire.subarray(90, -698)), '046e6f74650002c3a9a2616101617a02');
+  assert.equal(hex(wire.subarray(90, -698)), '046e6f746502c3a907a2616101617a02');
   assert.deepEqual(wire.subarray(-698, -666), H(wire.subarray(0, -698)));
   assert.equal(identifier('aevt', wire.subarray(-698, -666)), ev.id);
   assert.deepEqual(decodeEvent(wire), ev);
@@ -62,6 +62,44 @@ test('the event id hashes the binary header and CBOR, excluding the raw id and s
     const corrupt = wire.slice();
     corrupt[index] = corrupt[index]! ^ 128;
     assert.throws(() => decodeEvent(corrupt));
+  }
+});
+
+test('kind, slot and body lengths use minimal unsigned LEB128 byte counts', () => {
+  for (const [n, prefix] of [[127, '7f'], [128, '8001']] as const) {
+    const kind = 'x'.repeat(n);
+    const slot = 'é'.repeat(63) + 'a'.repeat(n - 126);
+    const ev = event(dave, { kind, slot, body: text('x'.repeat(n - 11)) });
+    const wire = encodeEvent(ev);
+    let offset = 82;
+    for (let i = 0; i < 3; i++) {
+      assert.equal(hex(wire.subarray(offset, offset + prefix.length / 2)), prefix);
+      offset += prefix.length / 2 + n;
+    }
+    assert.deepEqual(decodeEvent(wire), ev);
+  }
+  for (const [n, prefix] of [[16383, 'ff7f'], [16384, '808001']] as const) {
+    const ev = event(dave, { slot: '', body: text('x'.repeat(n - 12)) });
+    const wire = encodeEvent(ev);
+    assert.equal(hex(wire.subarray(87, 88 + prefix.length / 2)), '00' + prefix);
+    assert.deepEqual(decodeEvent(wire), ev);
+  }
+});
+
+test('event lengths cannot be overlong, truncated or shift the trailer', () => {
+  const wire = encodeEvent(event(dave, { slot: '', body: {} }));
+  for (const offset of [82, 87, 88]) {
+    const bad = wire.slice();
+    bad[offset] = bad[offset]! | 0x80;
+    bad[offset + 1] = 0;
+    assert.throws(() => decodeEvent(bad), /non-minimal/);
+    assert.throws(() => decodeEvent(bad.subarray(0, offset + 1)), /truncated/);
+  }
+  assert.throws(() => decodeEvent(wire.slice().fill(0x80, 88, 91)), /too long/);
+  for (const length of [0, 2]) {
+    const bad = wire.slice();
+    bad[88] = length;
+    assert.throws(() => decodeEvent(bad), /trailer length/);
   }
 });
 

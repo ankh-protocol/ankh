@@ -221,6 +221,10 @@ function readBody(kind: string, bytes: Uint8Array): Body {
   return body as Body;
 }
 
+function fieldSize(n: number): number {
+  return n + (n < 128 ? 1 : n < 16384 ? 2 : 3);
+}
+
 /** 04 §1: the id covers the bytes up to, but excluding, the id and signature. */
 function eventBytes(e: Unsigned, sig?: Uint8Array): Uint8Array {
   const kind = utf8(e.kind);
@@ -229,7 +233,7 @@ function eventBytes(e: Unsigned, sig?: Uint8Array): Uint8Array {
   const body = wireBody(e);
   const flags = (e.key !== undefined ? 1 : 0) | (e.prev !== undefined ? 2 : 0) | (e.expires !== undefined ? 4 : 0);
   const size = 2 + 32 + (e.key !== undefined ? 32 : 0) + 16 + (e.expires !== undefined ? 8 : 0)
-    + (e.prev !== undefined ? 32 : 0) + 1 + kind.length + 2 + slot.length + body.length;
+    + (e.prev !== undefined ? 32 : 0) + fieldSize(kind.length) + fieldSize(slot.length) + fieldSize(body.length);
   const total = size + 32 + signatureSize(e.kind);
   if (total > MAX_EVENT_BYTES) fail('invalid', 'event too large');
   const out = new Uint8Array(sig ? total : size);
@@ -238,6 +242,15 @@ function eventBytes(e: Unsigned, sig?: Uint8Array): Uint8Array {
   function put(bytes: Uint8Array) {
     out.set(bytes, offset);
     offset += bytes.length;
+  }
+  function field(bytes: Uint8Array) {
+    let n = bytes.length;
+    while (n >= 128) {
+      out[offset++] = (n & 0x7f) | 0x80;
+      n >>>= 7;
+    }
+    out[offset++] = n;
+    put(bytes);
   }
   function time(ms: number) {
     view.setBigInt64(offset, BigInt(expectTimestamp(ms, 'time')));
@@ -251,12 +264,9 @@ function eventBytes(e: Unsigned, sig?: Uint8Array): Uint8Array {
   time(e.updated);
   if (e.expires !== undefined) time(e.expires);
   if (e.prev !== undefined) put(identifierBytes('aevt', e.prev));
-  out[offset++] = kind.length;
-  put(kind);
-  view.setUint16(offset, slot.length);
-  offset += 2;
-  put(slot);
-  put(body);
+  field(kind);
+  field(slot);
+  field(body);
   if (sig) {
     put(H(out.subarray(0, size)));
     put(sig);
@@ -293,9 +303,23 @@ export function decodeEvent(bytes: Uint8Array): Event {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
   let offset = 0;
   function take(n: number) {
-    if (n < 0 || offset + n > bytes.length) fail('invalid', 'truncated event');
+    if (offset + n > bytes.length) fail('invalid', 'truncated event');
     offset += n;
     return bytes.subarray(offset - n, offset);
+  }
+  function field(max: number) {
+    let length = 0;
+    for (let scale = 1; scale <= max; scale *= 128) {
+      const byte = bytes[offset++];
+      if (byte === undefined) fail('invalid', 'truncated event length');
+      length += (byte & 0x7f) * scale;
+      if (length > max) break;
+      if (byte < 128) {
+        if (scale > 1 && byte === 0) fail('invalid', 'non-minimal event length');
+        return take(length);
+      }
+    }
+    fail('invalid', 'event field too long');
   }
   function time() {
     take(8);
@@ -310,13 +334,12 @@ export function decodeEvent(bytes: Uint8Array): Event {
   const updated = time();
   const expires = flags & 4 ? { expires: time() } : {};
   const prev = flags & 2 ? { prev: identifier('aevt', take(32)) } : {};
-  const kindLength = take(1)[0]!;
-  const kind = decoder.decode(take(kindLength));
-  take(2);
-  const slotLength = view.getUint16(offset - 2);
-  const slot = decoder.decode(take(slotLength));
-  const end = bytes.length - signatureSize(kind) - 32;
-  const body = readBody(kind, take(end - offset));
+  const kind = decoder.decode(field(MAX_KIND_LENGTH));
+  const slot = decoder.decode(field(4 * MAX_SLOT_LENGTH));
+  const bodyBytes = field(MAX_EVENT_BYTES);
+  const end = offset;
+  if (bytes.length - end !== 32 + signatureSize(kind)) fail('invalid', 'wrong event trailer length');
+  const body = readBody(kind, bodyBytes);
   const id = identifier('aevt', take(32));
   if (id !== identifier('aevt', H(bytes.subarray(0, end)))) fail('invalid', 'wrong id');
   const sig = b64u.encode(bytes.subarray(offset));

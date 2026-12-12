@@ -34,8 +34,8 @@ An event MUST NOT contain any other member. Everything except `id` and `sig`
 is covered by the id and the signature.
 
 The wire format concatenates these fields in order, without alignment or
-padding. Integers are big-endian. `u` means unsigned and `i` means signed
-two's complement. Lengths count bytes, not characters.
+padding. Fixed-width integers are big-endian. `u` means unsigned and `i`
+means signed two's complement.
 
 | Field | Encoding |
 | --- | --- |
@@ -46,16 +46,24 @@ two's complement. Lengths count bytes, not characters.
 | `published`, then `updated` | `i64` Unix milliseconds each |
 | `expires` if present | `i64` Unix milliseconds |
 | `prev` if present | 32 raw bytes |
-| `kind` | `u8` length followed by UTF-8 |
-| `slot` | `u16` length followed by UTF-8, even for an empty slot |
-| `body` | One deterministic CBOR map (§1.1) |
+| `kind` | Varint byte length, then UTF-8 |
+| `slot` | Varint byte length, then UTF-8. An empty slot is `00`. |
+| `body` | Varint byte length, then one deterministic CBOR map (§1.1) |
 | Trailer: `id` | 32 raw bytes, `H` of everything from version through body |
 | Trailer: `sig` | 7,856 raw bytes for kind `key`, 666 otherwise |
 
+Each length counts only the bytes that follow it for that field. Encode
+it as unsigned LEB128: write seven bits per byte, least significant group
+first, and set the high bit on every byte except the last. Use the shortest
+encoding. For example, 127 is `7f`, 128 is `80 01`, and an empty body map
+with its length is `01 a0`.
+
 Each flag bit is set exactly when its field is present. Reject other bits,
-unknown versions, malformed UTF-8 and lengths inconsistent with the event.
-The body MUST consume all bytes between the slot and the fixed-size trailer.
-Check the id against the received prefix, including both version and flags.
+unknown versions, malformed UTF-8, truncated or non-minimal varints and
+lengths that exceed the field or event limits. The trailer MUST start
+immediately after the declared body and end at the end of the event.
+Check the id against the received prefix, including version, flags and all
+three length prefixes.
 
 In [JSON](01-encoding.md#1-binary-encoding-and-json), omit version, flags
 and lengths. Encode `id` and `prev` as `aevt1…`, `author` as `ankh1…`,
