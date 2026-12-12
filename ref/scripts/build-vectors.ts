@@ -2,7 +2,7 @@
 
 import { CONTEXT, MULTICODEC, parseKey, type Alg } from '../src/algs.ts';
 import { canonical, digestOf, H, hex, isTimestamp, utf8, varint } from '../src/codec.ts';
-import { createEvent, formatAddress, type Body, type Event } from '../src/event.ts';
+import { createEvent, formatAddress, type Body, type Event, type Index } from '../src/event.ts';
 import { resolveKey } from '../src/keys.ts';
 import { createEnvelope, seal } from '../src/seal.ts';
 import { Store } from '../src/store.ts';
@@ -103,7 +103,8 @@ function keyVectors() {
   const ivyKey = ivy.issue(0, { name: 'Ivy\'s phone' });
   const keyEvents = [phone, laptop, tablet, phoneLost, laptopRenewed, tabletRetired, ivyKey];
 
-  const note = (n: number, o: { at: number; slot: string; body: Body; prev?: Event; kind?: string }): Event =>
+  const noteIndex: Index = { content: 'text', topics: 'exact' };
+  const note = (n: number, o: { at: number; slot: string; body: Body; prev?: Event; kind?: string; index?: Index | null }): Event =>
     createEvent({
       author: id,
       signer: heidi.signing(n),
@@ -113,18 +114,35 @@ function keyVectors() {
       slot: o.slot,
       prev: o.prev?.id,
       body: o.body,
+      index: o.index === null ? undefined : (o.index ?? ((o.kind ?? 'note') === 'note' ? noteIndex : undefined)),
     });
 
   const fromLaptop = note(1, { at: 180_000, slot: '01kbx4q8w2e6r0t4y8v2j6k0p4', body: { content: 'Helo from my laptop.', topics: ['ankh'] } });
   const fromTablet = note(2, { at: 200_000, slot: '01kbx4p0c6v2b8n4m0k6j2h8g4', body: { content: 'Written on the tablet before I retired it.' } });
   const wrongKey = note(1, { at: 410_000, slot: '01kbx4z2x6c0v4b8n2m6k0j4h8', body: { content: 'Wrong key.' } });
   const cases = [
-    { name: 'phone note: valid, but the key was later revoked as compromised, so clients warn', event: note(0, { at: 60_000, slot: '01kbx4m2qzc2v8d0h7w3n5r9tf', body: { content: 'Written before my phone was stolen.' } }) },
+    {
+      name: 'phone note, with topics but no index: valid, but the key was later revoked as compromised, so clients warn',
+      event: note(0, { at: 60_000, slot: '01kbx4m2qzc2v8d0h7w3n5r9tf', index: null, body: { content: 'Written before my phone was stolen.', topics: ['ankh'] } }),
+    },
     { name: 'laptop note: valid', event: fromLaptop },
     { name: 'an edit of the laptop note (prev, the same published): valid', event: note(1, { at: 200_000, slot: fromLaptop.slot, prev: fromLaptop, body: { content: 'Hello from my laptop.', topics: ['ankh'] } }) },
     { name: 'tablet note: valid; the key was retired, so no warning', event: fromTablet },
     { name: 'deletion of the tablet note, from the laptop: valid', event: note(1, { at: 360_000, kind: 'deletion', slot: '01kbx4v0n4m8b2v6c0x4z8a2s6', body: { delete: [formatAddress(id, 'note', fromTablet.slot)] } }) },
-    { name: 'profile, from the laptop: valid', event: note(1, { at: 400_000, kind: 'profile', slot: '', body: { name: 'Heidi', websites: ['https://heidi.example'], content: 'Testing Ankh.' } }) },
+    {
+      name: 'profile, from the laptop, with a profile\'s index: valid',
+      event: note(1, {
+        at: 400_000,
+        kind: 'profile',
+        slot: '',
+        body: { name: 'Heidi', websites: ['https://heidi.example'], content: 'Testing Ankh.' },
+        index: { name: ['prefix', 'text'], name_address: 'prefix', content: 'text' },
+      }),
+    },
+    {
+      name: 'an index naming a path that holds an object: invalid',
+      event: note(1, { at: 401_000, kind: 'article', slot: 'cover', body: { title: 'Cover', image: { url: 'https://heidi.example/c.jpg' } }, index: { image: 'exact' } }),
+    },
     { name: 'a follow: the slot is the identity followed, and the body is empty: valid', event: note(1, { at: 405_000, kind: 'follow', slot: ivy.identity, body: {} }) },
     { name: 'names the laptop key but is signed by the phone key: invalid', event: { ...wrongKey, sig: heidi.signing(0).sign(wrongKey.id, CONTEXT.event) } },
     { name: 'names a key the verifier has no key event for: unresolved', event: note(3, { at: 420_000, slot: '01kbx5a0b4c8d2e6f0g4h8j2k6', body: { content: 'From a key nobody has seen.' } }) },
@@ -145,12 +163,14 @@ function keyVectors() {
   const queries = [
     { name: 'current notes, newest published first', query: { where: { kind: 'note' } } },
     { name: 'every version of the laptop note', query: { where: { kind: 'note', slot: fromLaptop.slot }, versions: 'all' } },
-    { name: 'a body array field', query: { where: { 'body.topics': 'ankh' } } },
+    { name: 'a body array field: only events that index it, so not the phone note', query: { where: { 'body.topics': 'ankh' } } },
+    { name: 'a negation on a body path: still only events that index it', query: { where: { kind: 'note', 'body.topics': { $ne: 'nostr' } } } },
     { name: 'several authors and kinds', query: { where: { author: { $in: [id, ivy.identity] }, kind: { $in: ['note', 'profile'] } }, sort: { updated: 1 } } },
     { name: 'published in a window', query: { where: { kind: { $ne: 'key' }, published: { $gte: at(150_000), $lt: at(390_000) } } } },
     { name: 'autocomplete on a profile name', query: { where: { kind: 'profile', 'body.name': { $prefix: 'hei' } } } },
     { name: 'a home feed: notes by the identities Heidi follows', query: { where: { kind: 'note', author: { $in: follows } } } },
-    { name: 'key events with a revocation', query: { where: { kind: 'key', 'body.revoked': { $exists: true } }, sort: { updated: 1 } } },
+    { name: 'full text over every kind\'s text paths: words in a profile\'s bio', query: { where: { $text: 'testing ankh' } } },
+    { name: 'full text, with an exact condition, best matches first', query: { where: { kind: 'note', 'body.topics': 'ankh', $text: 'laptop' }, sort: { score: -1 } } },
   ].map((q) => ({ ...q, expected: store.query(q.query).map((e) => e.id) }));
   return {
     keysFile: {

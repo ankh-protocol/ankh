@@ -5,15 +5,18 @@
 // `publish` to validate and store in one step.
 
 import { timestamp } from './codec.ts';
-import { addressOf, checkEvent, deletedAddresses, formatAddress, KEY_KIND, type Event } from './event.ts';
+import { addressOf, checkEvent, deletedAddresses, formatAddress, KEY_KIND, unindexedOf, type Event, type Index } from './event.ts';
 import { acceptsNewEvents, canReplaceKeyEvent, resolveKey, type KeyState } from './keys.ts';
 import {
   checkQuery,
   compareStrings,
   DEFAULT_LIMITS,
+  indexes,
   matches,
   resolveSubqueries,
+  SCORE,
   sortValue,
+  textScore,
   type Filter,
   type QueryLimits,
   type Scalar,
@@ -21,7 +24,8 @@ import {
 import { validateEvent } from './validate.ts';
 
 export type PutResult =
-  | { ok: true; duplicate?: boolean }
+  /** `unindexed` is what the store left out of the event's index (05 §2.4). */
+  | { ok: true; duplicate?: boolean; unindexed?: Index }
   | { ok: false; code: 'conflict'; heads: string[]; message: string }
   | { ok: false; code: 'deleted' | 'expired' | 'invalid' | 'key-missing' | 'key-revoked' | 'key-expired'; message: string };
 
@@ -136,7 +140,8 @@ export class Store {
     this.addresses.set(address, set);
 
     if (e.kind === 'deletion') this.applyDeletion(e);
-    return { ok: true };
+    const unindexed = unindexedOf(e);
+    return unindexed ? { ok: true, unindexed } : { ok: true };
   }
 
   private applyDeletion(d: Event): void {
@@ -177,9 +182,12 @@ export class Store {
     const all = q.versions === 'all';
     const [field, dir] = Object.entries(q.sort ?? { [all ? 'updated' : 'published']: -1 })[0]!;
 
-    const found = all ? [...this.events.values()].filter((e) => !this.isExpired(e) && matches(e, where)) : this.current(where);
+    let found = all ? [...this.events.values()].filter((e) => !this.isExpired(e) && matches(e, where)) : this.current(where);
+    // Sorting on a body path considers only events that index it exact (05 §2.2).
+    if (field.startsWith('body.')) found = found.filter((e) => indexes(e, field.slice('body.'.length), 'exact'));
+    const search = where.$text as string | undefined;
     return found
-      .map((e) => ({ e, v: sortValue(e, field) }))
+      .map((e) => ({ e, v: field === SCORE ? textScore(e, search!) : sortValue(e, field) }))
       .sort((a, b) => dir * compareSort(a.v, b.v) || (a.e.id < b.e.id ? -1 : 1))
       .slice(0, q.limit ?? Infinity)
       .map(({ e }) => e);
@@ -187,7 +195,8 @@ export class Store {
 }
 
 /** The relay's answer to `EVENT` (05 §2.1). */
-export function okMessage(id: string, r: PutResult): [string, string, boolean, string] {
+export function okMessage(id: string, r: PutResult): [string, string, boolean, string] | [string, string, boolean, string, { unindexed: Index }] {
+  if (r.ok && r.unindexed) return ['OK', id, true, '', { unindexed: r.unindexed }];
   if (r.ok) return ['OK', id, true, r.duplicate ? 'duplicate: already have it' : ''];
   if (r.code === 'conflict') {
     return ['OK', id, false, r.heads.length ? `conflict: ${r.heads.join(',')} ${r.message}` : `conflict: ${r.message}`];

@@ -241,5 +241,6 @@ can't split these URIs; implementations parse them by the rules above.
 | --- | --- |
 | Event | 131,072 bytes of canonical form (relays MAY set a lower limit) |
 | Event body | 8 levels of nesting, counting the body itself ([04 §1.1](04-events.md#11-the-body)) |
+| Event index | 32 paths, and 256 values indexed `exact` or `prefix` ([04 §1.3](04-events.md#13-indexes)) |
 
 Implementations MUST reject objects over these limits.

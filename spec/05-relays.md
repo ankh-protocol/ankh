@@ -89,7 +89,7 @@ has is not a conflict; the relay answers `true`.
 | Member | Required | Meaning |
 | --- | --- | --- |
 | `where` | yes | Which events match: a filter in MongoDB's syntax, below. `{}` matches everything. |
-| `sort` | no | One field and a direction, `1` (ascending) or `-1` (descending). The default is `{"published": -1}`, or `{"updated": -1}` with `versions: "all"`. |
+| `sort` | no | One field and a direction, `1` (ascending) or `-1` (descending), or `{"score": -1}`, best matches first, with `$text`. The default is `{"published": -1}`, or `{"updated": -1}` with `versions: "all"`. |
 | `limit` | no | At most this many stored events. |
 | `versions` | no | `"heads"` (the default) or `"all"`. |
 
@@ -98,7 +98,8 @@ No other members are allowed.
 **Fields.** A filter names an event's members by their names (`author`,
 `kind`, `slot`, `published`…) and body fields by dotted paths from `body`
 (`body.topics`, `body.image.width`). A path through an array of objects
-reaches into each of them (`body.media.url`).
+reaches into each of them (`body.media.url`). A body path is found only in
+events whose `index` names it ([04 §1.3](04-events.md#13-indexes)), as below.
 
 **Matching.** A filter is an object. Its members are ANDed. A member whose
 value is a string, integer or boolean matches events where the field equals
@@ -115,7 +116,6 @@ it; a member whose value is an object of operators applies them all:
 | `$exists` | is present (`true`) or absent (`false`) |
 | `$elemMatch` | is an array with at least one element matching the filter given, so that several conditions hold for the same element |
 | `$not` | doesn't match the operators given |
-| `$text` | contains every word given, as text the relay searches (case and how it splits words are up to the relay) |
 | `$prefix` | contains a word starting with the given text, for autocomplete |
 
 At the top level of a filter, and inside `$elemMatch`, `$and`, `$or` and
@@ -129,6 +129,40 @@ element matches it, so `{"body.topics": "quantum"}` finds every event whose
 { "kind": "article", "body.topics": { "$all": ["quantum", "nostr"] },
   "published": { "$gte": "2026-12-01T00:00:00.000Z" } }
 ```
+
+Each condition finds its own element. Against `"scores": [5, 25]`,
+`{"body.scores": {"$gte": 10, "$lte": 20}}` matches, because 25 is at least 10
+and 5 is at most 20. To make one element meet both, use `$elemMatch`:
+`{"body.scores": {"$elemMatch": {"$gte": 10, "$lte": 20}}}`.
+
+**Unindexed paths.** A condition on a body path is decided only for events
+that index the path in the mode it needs: `prefix` for `$prefix`, and `exact`
+for every other operator ([04 §1.3](04-events.md#13-indexes)). For any other
+event it is unknown, as SQL treats `NULL`: `$not` and `$nor` of an unknown are
+unknown; `$and` is false if any part is false, and otherwise unknown if any
+part is; `$or` is true if any part is true; and an event matches only when
+the whole filter is true. So a note that doesn't index `topics` never matches
+`{"body.topics": "quantum"}`, nor `{"body.topics": {"$ne": "quantum"}}`, and a
+relay never has to look through events that don't index a path to answer a
+condition on it. Conditions on paths inside `$elemMatch` need the path they
+make, `body.media.url` for `{"body.media": {"$elemMatch": {"url": …}}}`, to be
+indexed. Sorting on a body path considers only events that index it `exact`.
+
+**Full text.** `$text` searches an event's text, as in MongoDB and NIP-50,
+rather than one field: every path its `index` marks `text`
+([04 §1.3](04-events.md#13-indexes)), together. It goes at the top level of
+`where`, at most once, and not in a subquery:
+
+```json
+{ "where": { "kind": "article", "body.topics": "nostr", "$text": "post-quantum signatures" },
+  "sort": { "score": -1 } }
+```
+
+An event matches when its text contains every word given. Case and how text
+splits into words are up to the relay. `{"score": -1}` sorts the best matches
+first: how well an event matches is the relay's judgment, as NIP-45 counts
+are its claim, so relays may order the same results differently. Without
+`$text`, `score` can't be sorted on.
 
 Rules:
 
@@ -222,28 +256,41 @@ Rules:
 
 ### 2.4 What relays index
 
+Relays index what each event's `index` says ([04 §1.3](04-events.md#13-indexes)),
+and every member of the header but `sig` and `index`. Nobody has to guess what
+a kind's fields hold: the author has said it.
+
+- A relay MUST index the paths an event marks `exact`.
+- A relay SHOULD index the paths marked `text` and `prefix`, and says in its
+  information document which modes it supports (§6).
+- When a relay accepts an event without indexing everything its `index`
+  asks, because it doesn't support a mode or doesn't know it, it lists what
+  it left out in the `OK`, in the shape of `index`:
+
+  ```json
+  ["OK", "bbb2…e1", true, "", { "unindexed": { "title": "prefix" } }]
+  ```
+
+How a relay stores its indexes is up to it. It may, for example, key long
+values by their hash, as long as conditions match as §2.2 says.
+
 A relay answers only queries its indexes can serve. It refuses any other
 query at once, with `CLOSED` and `unsupported:`, and a reason:
 
 ```json
-["CLOSED", "feed", "unsupported: body.price is not indexed for ranges"]
+["CLOSED", "feed", "unsupported: no index on body.price sorted by updated"]
 ```
 
 A relay never scans every event it holds to answer a query, and MAY refuse
 queries it judges too costly: too many values in `$in` or `$all`, too many
 branches in `$or`, subqueries too deep or too large.
 
-Relays SHOULD index every member of the event but `sig`, and every string
-value in a body that could be a reference: identities, event ids and
-addresses ([04 §1.2](04-events.md#12-references)). Beyond that, what a relay
-indexes, and how (exact values, ranges, full text, prefixes), is up to it,
-for every kind or for some. Not indexing a field is allowed, as not keeping
-an event is. A relay MAY say what it left out of the indexes when it accepts
-an event, for debugging:
-
-```json
-["OK", "bbb2…e1", true, "", { "unindexed": ["body.content", "body.image"] }]
-```
+**What every relay answers.** A relay MUST answer a query whose `where` has,
+besides conditions on `author` and `kind`, at most one condition: on a header
+member, or on a body path with `$eq`, `$in`, `$all`, a range or `$exists`, and
+that is sorted by `published` or `updated`. Anything more (conditions on
+several body paths, other sorts, negations, `$text`, `$prefix`) is up to the
+relay, which refuses what it can't serve.
 
 ## 3. Keys
 
@@ -318,6 +365,7 @@ A relay serves an information document at its URL over HTTPS when asked with
     "max_subquery_values": 10000,
     "auth_required": false
   },
+  "index_modes": ["exact", "text", "prefix"],
   "keeps_versions": true
 }
 ```
@@ -326,5 +374,7 @@ A relay serves an information document at its URL over HTTPS when asked with
 - `max_subquery_depth`, `max_subqueries` and `max_subquery_values` are the
   limits of §2.3: the deepest nesting, the number of subqueries in a query,
   and the number of values all of them together may produce.
+- `index_modes` lists the modes of [04 §1.3](04-events.md#13-indexes) the
+  relay indexes. `exact` is always among them.
 - `keeps_versions` says whether the relay keeps replaced versions (edit
   history) or only heads.

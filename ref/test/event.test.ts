@@ -108,6 +108,46 @@ test('the body: an object of named fields, with no null, mixed arrays or deep ne
   assert.match(reason(ok({ d: deep })), /levels of nesting/);
 });
 
+test('the index: body paths, each with a mode or several, within limits', () => {
+  const body = {
+    title: 'Ridge Loop',
+    topics: ['hiking', 'maps'],
+    distance_m: 19312,
+    elevation_m: [112, 118, 131],
+    image: { url: 'https://x', width: 3 },
+    media: [{ url: 'https://a' }, { url: 'https://b' }],
+    track: [[1, 2], [3, 4]],
+    content: 'Twelve miles.',
+  };
+  const ok = (index: unknown, b: unknown = body) => check(reid({ ...event(dave, { slot: 'i' }), body: b, index }));
+  assert.equal(ok({}).valid, true);
+  assert.equal(
+    ok({ title: ['prefix', 'text'], topics: 'exact', distance_m: 'exact', 'image.url': 'exact', 'media.url': 'exact', content: 'text' }).valid,
+    true,
+  );
+  assert.equal(ok({ subtitle: 'text', 'image.alt': 'text' }).valid, true, 'optional fields the body lacks can be listed');
+  assert.equal(ok({ content: 'geo' }).valid, true, 'unknown modes are allowed, and ignored');
+  assert.match(reason(ok([])), /index must be an object/);
+  assert.match(reason(ok({ Title: 'text' })), /not a body path/);
+  assert.match(reason(ok({ ['a.'.repeat(7) + 'b']: 'exact' })), /not a body path/, 'deeper than a body can go');
+  assert.match(reason(ok({ title: [] })), /a mode, or an array of modes/);
+  assert.match(reason(ok({ title: 'Text' })), /a mode, or an array of modes/);
+  assert.match(reason(ok({ title: ['text', 'text'] })), /each mode at most once/);
+  assert.match(reason(ok({ image: 'exact' })), /holds an object/);
+  assert.match(reason(ok({ media: 'exact' })), /array of objects or arrays/);
+  assert.match(reason(ok({ track: 'exact' })), /array of objects or arrays/);
+  assert.match(reason(ok({ distance_m: 'text' })), /text and prefix index strings/);
+  assert.match(reason(ok({ elevation_m: 'prefix' })), /text and prefix index strings/);
+
+  const many = Object.fromEntries(Array.from({ length: 33 }, (_, i) => [`f${i}`, 'exact']));
+  assert.match(reason(ok(many)), /at most 32 paths/);
+  const values = (n: number) => ({ tags: Array.from({ length: n }, (_, i) => `t${i}`), content: 'x '.repeat(5_000) });
+  assert.equal(ok({ tags: 'exact', content: 'text' }, values(256)).valid, true, 'text doesn\'t count toward the limit');
+  assert.match(reason(ok({ tags: 'exact' }, values(257))), /more than 256 values/);
+  assert.equal(ok({ tags: 'exact' }, { tags: [...values(256).tags, 't0', 't1'] }).valid, true, 'a repeated value counts once');
+  assert.match(reason(ok({ tags: ['exact', 'prefix'], other: 'prefix' }, { tags: values(200).tags, other: values(57).tags.map((t) => `o${t}`) })), /more than 256/);
+});
+
 test('addresses are ankh:// URIs with the slot percent-encoded in one way', () => {
   const s = formatAddress(dave.identity, 'pub.ditto.zap-split', 'a:b/c d?é');
   assert.equal(s, `ankh://${dave.identity}/pub.ditto.zap-split/a:b%2Fc%20d%3F%C3%A9`);

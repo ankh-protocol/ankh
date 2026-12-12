@@ -5,7 +5,7 @@
 // been replaced by the sets they produce (see Store.query).
 
 import { fail, isObject, isTimestamp } from './codec.ts';
-import { FIELD_NAME, HEADER, type Event, type Value } from './event.ts';
+import { FIELD_NAME, HEADER, modesOf, valuesAt, type Event, type IndexMode, type Value } from './event.ts';
 
 export type Scalar = string | number | boolean;
 export type Filter = { [key: string]: unknown };
@@ -37,6 +37,8 @@ export const DEFAULT_LIMITS: QueryLimits = {
   maxSubqueryValues: 10_000,
 };
 
+/** The sort for relevance, with `$text` (05 §2.2). */
+export const SCORE = 'score';
 const TIMESTAMP_FIELDS = new Set(['published', 'updated', 'expires']);
 /** Members with one value, where `$all` could never match. */
 const SINGLE_VALUED = new Set(HEADER);
@@ -120,22 +122,28 @@ function checkOperators(field: string, ops: Record<string, unknown>, c: Check, i
         if (Object.keys(v).every((k) => k.startsWith('$') && !LOGIC.has(k))) checkOperators(field, v, c, true);
         else checkFilter(v, c, true);
         break;
-      case '$text':
       case '$prefix':
-        if (typeof v !== 'string' || v.trim() === '') fail('invalid', `${field}: ${op} takes text`);
+        if (typeof v !== 'string' || words(v).length === 0) fail('invalid', `${field}: $prefix takes text`);
         break;
+      case '$text':
+        fail('invalid', `${field}: $text searches the whole event, at the top level of where`);
       default:
         fail('invalid', `${field}: unknown operator ${op}`);
     }
   }
 }
 
-function checkFilter(f: unknown, c: Check, inElement = false): void {
+function checkFilter(f: unknown, c: Check, inElement = false, top = false): void {
   if (!isObject(f)) fail('invalid', 'a filter is an object');
   for (const [k, v] of Object.entries(f)) {
     if (LOGIC.has(k)) {
       if (!Array.isArray(v) || v.length === 0) fail('invalid', `${k} takes a non-empty array of filters`);
       v.forEach((x) => checkFilter(x, c, inElement));
+      continue;
+    }
+    if (k === '$text') {
+      if (!top) fail('invalid', '$text goes at the top level of where, not in a subquery or $and, $or, $nor or $elemMatch');
+      if (typeof v !== 'string' || words(v).length === 0) fail('invalid', '$text takes text with at least one word');
       continue;
     }
     if (k.startsWith('$')) fail('invalid', `unknown operator ${k}`);
@@ -169,12 +177,17 @@ export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS): Qu
   for (const k of Object.keys(q)) {
     if (!['where', 'sort', 'limit', 'versions'].includes(k)) fail('invalid', `unknown query member ${k}`);
   }
-  checkFilter(q.where, { limits, depth: 0, subqueries: { count: 0 } });
+  checkFilter(q.where, { limits, depth: 0, subqueries: { count: 0 } }, false, true);
   if ('sort' in q) {
     if (!isObject(q.sort) || Object.keys(q.sort).length !== 1) fail('invalid', 'sort names one field');
     const [[field, dir]] = Object.entries(q.sort) as [[string, unknown]];
-    checkPath(field, false);
-    if (dir !== 1 && dir !== -1) fail('invalid', 'sort is 1 (ascending) or -1 (descending)');
+    if (field === SCORE) {
+      if (!isObject(q.where) || !('$text' in q.where)) fail('invalid', 'sort by score needs $text');
+      if (dir !== -1) fail('invalid', 'score sorts -1: best matches first');
+    } else {
+      checkPath(field, false);
+      if (dir !== 1 && dir !== -1) fail('invalid', 'sort is 1 (ascending) or -1 (descending)');
+    }
   }
   if ('limit' in q && (!Number.isSafeInteger(q.limit) || (q.limit as number) < 0)) fail('invalid', 'limit is a whole number');
   if ('versions' in q && q.versions !== 'heads' && q.versions !== 'all') fail('invalid', 'versions is "heads" or "all"');
@@ -183,29 +196,40 @@ export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS): Qu
 
 // ---------------------------------------------------------------------------
 // Matching
+//
+// A condition on a body path is decided only for events that index the path
+// in the mode it needs (05 §2.2). For other events it is unknown, as SQL's
+// NULL is, and an event matches only when the whole filter is true.
 
 type Doc = Record<string, unknown>;
+/** true, false, or unknown. */
+type Tri = boolean | undefined;
 
-/** The values at a dotted path, reaching into arrays of objects on the way. */
-function walk(doc: unknown, segments: string[]): unknown[] {
-  let current: unknown[] = [doc];
-  for (const s of segments) {
-    const next: unknown[] = [];
-    for (const v of current) {
-      for (const o of Array.isArray(v) ? v : [v]) {
-        if (isObject(o) && s in o) next.push(o[s]);
-      }
-    }
-    current = next;
+function and(parts: Iterable<Tri>): Tri {
+  let unknown = false;
+  for (const p of parts) {
+    if (p === false) return false;
+    if (p === undefined) unknown = true;
   }
-  return current;
+  return unknown ? undefined : true;
 }
+
+function or(parts: Iterable<Tri>): Tri {
+  let unknown = false;
+  for (const p of parts) {
+    if (p === true) return true;
+    if (p === undefined) unknown = true;
+  }
+  return unknown ? undefined : false;
+}
+
+const not = (p: Tri): Tri => (p === undefined ? undefined : !p);
 
 /** The values a field has in an event: a header member, or a body path. */
 export function valuesOf(e: Event | Doc, path: string, inElement = false): unknown[] {
-  if (inElement) return walk(e, path.split('.'));
+  if (inElement) return valuesAt(e, path);
   if (!path.includes('.')) return path in e ? [(e as Doc)[path]] : [];
-  return walk(e, path.split('.'));
+  return valuesAt(e, path);
 }
 
 /** Values compared by a condition: arrays stand for their elements (05 §2.2). */
@@ -235,88 +259,124 @@ function words(s: string): string[] {
   return s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 }
 
-function applyOperators(values: unknown[], ops: Record<string, unknown>): boolean {
-  const ls = leaves(values);
-  const eq = (x: unknown) => ls.some((l) => l === x);
-  for (const [op, v] of Object.entries(ops)) {
-    let ok: boolean;
-    switch (op) {
-      case '$eq':
-        ok = eq(v);
-        break;
-      case '$ne':
-        ok = !eq(v);
-        break;
-      case '$in':
-        ok = (v as unknown[]).some(eq);
-        break;
-      case '$nin':
-        ok = !(v as unknown[]).some(eq);
-        break;
-      case '$all':
-        ok = (v as unknown[]).length > 0 && (v as unknown[]).every(eq);
-        break;
-      case '$gt':
-        ok = ls.some((l) => { const c = compare(l, v as Scalar); return c !== undefined && c > 0; });
-        break;
-      case '$gte':
-        ok = ls.some((l) => { const c = compare(l, v as Scalar); return c !== undefined && c >= 0; });
-        break;
-      case '$lt':
-        ok = ls.some((l) => { const c = compare(l, v as Scalar); return c !== undefined && c < 0; });
-        break;
-      case '$lte':
-        ok = ls.some((l) => { const c = compare(l, v as Scalar); return c !== undefined && c <= 0; });
-        break;
-      case '$exists':
-        ok = (values.length > 0) === v;
-        break;
-      case '$not':
-        ok = !applyOperators(values, v as Record<string, unknown>);
-        break;
-      case '$elemMatch': {
-        const f = v as Filter;
-        const operatorForm = Object.keys(f).every((k) => k.startsWith('$') && !LOGIC.has(k));
-        ok = values.some(
-          (arr) => Array.isArray(arr) && arr.some((el) => (operatorForm ? applyOperators([el], f) : isObject(el) && matchDoc(el, f, true))),
-        );
-        break;
-      }
-      case '$text': {
-        const have = new Set(ls.filter((l) => typeof l === 'string').flatMap((l) => words(l as string)));
-        ok = words(v as string).every((w) => have.has(w));
-        break;
-      }
-      case '$prefix': {
-        const want = words(v as string).join(' ');
-        const text = ls.filter((l) => typeof l === 'string').map((l) => (l as string).toLowerCase());
-        ok = text.some((t) => words(t).some((w) => w.startsWith(want)) || t.startsWith(want));
-        break;
-      }
-      default:
-        fail('invalid', `unknown operator ${op}`);
-    }
-    if (!ok) return false;
-  }
-  return true;
+/** Does an event index a body path (without `body.`) in a mode? */
+export function indexes(e: Pick<Event, 'index'>, path: string, mode: IndexMode): boolean {
+  return modesOf(e.index, path).includes(mode);
 }
 
-function matchDoc(doc: Event | Doc, f: Filter, inElement: boolean): boolean {
-  for (const [k, v] of Object.entries(f)) {
-    if (k === '$and' && !(v as Filter[]).every((x) => matchDoc(doc, x, inElement))) return false;
-    if (k === '$or' && !(v as Filter[]).some((x) => matchDoc(doc, x, inElement))) return false;
-    if (k === '$nor' && (v as Filter[]).some((x) => matchDoc(doc, x, inElement))) return false;
-    if (LOGIC.has(k)) continue;
-    const values = valuesOf(doc, k, inElement);
-    const ops = isObject(v) ? v : { $eq: v };
-    if (!applyOperators(values, ops)) return false;
+/** Does an event index anything at or under a body path? */
+function indexesUnder(e: Pick<Event, 'index'>, path: string): boolean {
+  return Object.keys(e.index ?? {}).some((p) => p === path || p.startsWith(`${path}.`));
+}
+
+/** The strings at an event's `text` paths (04 §1.3). */
+function textOf(e: Event): string[] {
+  const out: string[] = [];
+  for (const path of Object.keys(e.index ?? {})) {
+    if (indexes(e, path, 'text')) for (const v of leaves(valuesAt(e.body, path))) if (typeof v === 'string') out.push(v);
   }
-  return true;
+  return out;
+}
+
+/** Does an event's text contain every word of a `$text` search? */
+function matchesText(e: Event, search: string): boolean {
+  const have = new Set(textOf(e).flatMap(words));
+  return words(search).every((w) => have.has(w));
+}
+
+/**
+ * How well an event matches a `$text` search: how often the words occur in its
+ * text. The spec leaves relevance to each relay (05 §2.2); this is one way.
+ */
+export function textScore(e: Event, search: string): number {
+  const want = new Set(words(search));
+  return textOf(e).flatMap(words).filter((w) => want.has(w)).length;
+}
+
+interface Context {
+  event: Event;
+  /** The body path (without `body.`) whose index decides the condition; undefined for header members. */
+  path?: string;
+}
+
+function applyOperators(values: unknown[], ops: Record<string, unknown>, c: Context): Tri {
+  const ls = leaves(values);
+  const eq = (x: unknown) => ls.some((l) => l === x);
+  const known = (mode: IndexMode) => c.path === undefined || indexes(c.event, c.path, mode);
+  return and(
+    Object.entries(ops).map(([op, v]): Tri => {
+      switch (op) {
+        case '$not':
+          return not(applyOperators(values, v as Record<string, unknown>, c));
+        case '$elemMatch': {
+          const f = v as Filter;
+          const operatorForm = Object.keys(f).every((k) => k.startsWith('$') && !LOGIC.has(k));
+          if (c.path !== undefined && !indexesUnder(c.event, c.path)) return undefined;
+          const elements = values.flatMap((arr) => (Array.isArray(arr) ? arr : []));
+          return or(
+            elements.map((el) =>
+              operatorForm ? applyOperators([el], f, c) : isObject(el) ? matchDoc(el, f, { event: c.event, path: c.path }, true) : false,
+            ),
+          );
+        }
+        case '$prefix': {
+          if (!known('prefix')) return undefined;
+          const want = words(v as string).join(' ');
+          const text = ls.filter((l) => typeof l === 'string').map((l) => (l as string).toLowerCase());
+          return text.some((t) => words(t).some((w) => w.startsWith(want)) || t.startsWith(want));
+        }
+      }
+      if (!known('exact')) return undefined;
+      switch (op) {
+        case '$eq':
+          return eq(v);
+        case '$ne':
+          return !eq(v);
+        case '$in':
+          return (v as unknown[]).some(eq);
+        case '$nin':
+          return !(v as unknown[]).some(eq);
+        case '$all':
+          return (v as unknown[]).length > 0 && (v as unknown[]).every(eq);
+        case '$gt':
+          return ls.some((l) => { const r = compare(l, v as Scalar); return r !== undefined && r > 0; });
+        case '$gte':
+          return ls.some((l) => { const r = compare(l, v as Scalar); return r !== undefined && r >= 0; });
+        case '$lt':
+          return ls.some((l) => { const r = compare(l, v as Scalar); return r !== undefined && r < 0; });
+        case '$lte':
+          return ls.some((l) => { const r = compare(l, v as Scalar); return r !== undefined && r <= 0; });
+        case '$exists':
+          return (values.length > 0) === v;
+        default:
+          fail('invalid', `unknown operator ${op}`);
+      }
+    }),
+  );
+}
+
+/**
+ * Match a document against a filter. At the top, the document is the event;
+ * inside `$elemMatch`, it's an element of an array of objects, and `c.path`
+ * is the body path of that array.
+ */
+function matchDoc(doc: Event | Doc, f: Filter, c: Context, inElement: boolean): Tri {
+  return and(
+    Object.entries(f).map(([k, v]): Tri => {
+      if (k === '$and') return and((v as Filter[]).map((x) => matchDoc(doc, x, c, inElement)));
+      if (k === '$or') return or((v as Filter[]).map((x) => matchDoc(doc, x, c, inElement)));
+      if (k === '$nor') return not(or((v as Filter[]).map((x) => matchDoc(doc, x, c, inElement))));
+      if (k === '$text') return matchesText(c.event, v as string);
+      const values = valuesOf(doc, k, inElement);
+      const path = inElement ? `${c.path}.${k}` : k.startsWith('body.') ? k.slice('body.'.length) : undefined;
+      return applyOperators(values, isObject(v) ? v : { $eq: v }, { event: c.event, path });
+    }),
+  );
 }
 
 /** Does an event match a filter? Subqueries must already be replaced by arrays. */
 export function matches(e: Event, f: Filter): boolean {
-  return matchDoc(e, f, false);
+  return matchDoc(e, f, { event: e }, false) === true;
 }
 
 /**

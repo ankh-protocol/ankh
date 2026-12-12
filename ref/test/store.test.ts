@@ -161,3 +161,13 @@ test('clients merge heads that different relays accepted', () => {
   assert.deepEqual(contents(heads).sort(), ['laptop', 'phone']);
   assert.equal(newest(heads)!.body.content, 'laptop');
 });
+
+test('modes the store doesn\'t know are left out, and the OK says so', () => {
+  const s = store();
+  const e = ev({ slot: 'here', body: text('Café on the corner', { place: 'u4pruy' }), index: { content: 'text', place: ['exact', 'geo'] } });
+  const r = s.publish(e);
+  assert.deepEqual(r, { ok: true, unindexed: { place: 'geo' } });
+  assert.deepEqual(okMessage(e.id, r), ['OK', e.id, true, '', { unindexed: { place: 'geo' } }]);
+  // What it does know is indexed.
+  assert.deepEqual(s.query({ where: { 'body.place': 'u4pruy' } }).map((x) => x.id), [e.id]);
+});

@@ -13,7 +13,8 @@ everything else. They descend from Nostr's, with these differences:
   new version at the same address replaces it, so anything can be edited.
   Nostr's regular, replaceable, addressable and ephemeral categories are gone;
 - tags and content are replaced by one JSON object, the **body**, which
-  relays can query by path ([05 §2.2](05-relays.md#22-queries)).
+  relays can query by path ([05 §2.2](05-relays.md#22-queries)), and the
+  event says which of its paths relays index, and how (§1.3).
 
 ## 1. Format
 
@@ -29,6 +30,7 @@ everything else. They descend from Nostr's, with these differences:
 | `prev` | digest | no | The `id` of the version this one replaces (§6). Absent on an address's first version. |
 | `expires` | timestamp | no | When the event stops being valid (§7). MUST be later than `updated`. |
 | `body` | object | yes | What the event says (§1.1). May be empty. |
+| `index` | object | no | Which body paths relays index, and how (§1.3). Absent, nothing in the body is indexed. |
 | `sig` | base64url | yes | The signature over `id` by the signing key `key` names, in context `ankh/v1/event`; in a key event, by the root, in context `ankh/v1/key` ([01 §6](01-encoding.md#6-signatures)). |
 
 An event MUST NOT contain any other member. Everything except `id` and `sig`
@@ -51,6 +53,12 @@ is covered by the id and the signature.
     "topics": ["quantum", "nostr"],
     "content": "# Why Ankh\n\nPost-quantum signatures are big…"
   },
+  "index": {
+    "title": ["prefix", "text"],
+    "mentions": "exact",
+    "topics": "exact",
+    "content": "text"
+  },
   "sig": "…666 bytes…"
 }
 ```
@@ -58,8 +66,8 @@ is covered by the id and the signature.
 ### 1.1 The body
 
 The body is a JSON object whose fields the kind's definition gives (§5).
-Relays store it without knowing what it means, and answer queries over its
-paths (`body.title`, `body.image.width`).
+Relays store it without knowing what it means, and answer queries over the
+paths the event indexes (§1.3), such as `body.title` and `body.image.width`.
 
 1. **Values** are strings, integers, booleans, objects and arrays. There is no
    `null` and no floating point; integers are as in [01 §1](01-encoding.md#1-json-and-canonical-form).
@@ -92,11 +100,82 @@ anywhere else ([05 §2.3](05-relays.md#23-joins)):
 
 What a value refers to is given by the field it's in and the kind's
 definition, not by the value. The three have different shapes (`did:key:`,
-64 hex characters, `ankh://`), so a relay can index every such value, and
-tell which it is, without knowing the kind.
+64 hex characters, `ankh://`), so anyone can tell which a value is without
+knowing the kind.
 
 Each has exactly one string form, so values compare as strings. A reference
-to one version of an address puts the version's id in a separate field.
+to one version of an address puts the version's id in a separate field. A
+field that holds references is indexed `exact` (§1.3) when queries or joins
+need to find events by it, as with mentions and replies.
+
+### 1.3 Indexes
+
+Relays index every member of the header but `sig` and `index` itself. In the
+body they index only what `index` names, in the ways it names, so a large
+event indexes the few fields that matter and no more. `index` maps paths in
+the body, written without `body.`, to how each is indexed: one mode, or an
+array of modes.
+
+| Mode | For | Relays answer |
+| --- | --- | --- |
+| `exact` | strings, integers and booleans | `$eq`, `$ne`, `$in`, `$nin`, `$all`, ranges, `$exists` and joins ([05 §2.2](05-relays.md#22-queries)) |
+| `text` | strings | `$text`: full-text search, over all of an event's `text` paths at once |
+| `prefix` | strings | `$prefix`: words beginning with what someone has typed, for autocomplete |
+
+`text` keeps an entry for each word, which suits long text. `prefix` keeps one
+for each beginning of each word, so it suits short strings: names and titles.
+A field can have both. A title indexed `["prefix", "text"]` can be
+autocompleted, and its words count in a full-text search alongside the body's
+`content`:
+
+```json
+{
+  "kind": "com.example.route",
+  "slot": "ridge-loop",
+  "body": {
+    "title": "Ridge Loop",
+    "region": "cascades",
+    "distance_m": 19312,
+    "elevation_m": [112, 118, 131, 140, …],
+    "content": "Twelve miles along the ridge…"
+  },
+  "index": {
+    "title": ["prefix", "text"],
+    "region": "exact",
+    "distance_m": "exact",
+    "content": "text"
+  },
+  …
+}
+```
+
+Here thousands of elevation samples are stored and served, but cost the
+relay's indexes nothing.
+
+1. **Paths.** A path is member names joined by `.`, as in queries. A path
+   through an array of objects reaches into each of them (`media.url`), and a
+   path to an array of strings, integers or booleans indexes each element, so
+   a condition on it matches if any element matches
+   ([05 §2.2](05-relays.md#22-queries)). A path may name a field the body
+   lacks, so optional fields can be listed in every event of a kind. If what
+   it reaches holds an object, or an array of arrays or of objects, the event
+   is invalid.
+2. **Types.** A path indexed `text` or `prefix` MUST hold strings, and the
+   event is invalid otherwise.
+3. **Limits.** At most 32 paths. The values indexed `exact` or `prefix`, each
+   distinct value at a path counted once, number at most 256: these are the
+   entries that cost relays the most. `text` is bounded by the size of the
+   event.
+4. **Modes.** Modes are lowercase words, as core kinds are (§5). Future
+   documents may define more; relays ignore modes they don't know and say so
+   ([05 §2.4](05-relays.md#24-what-relays-index)). A mode appears at most once
+   for a path.
+5. **Kind definitions** give the `index` their events carry, and clients copy
+   it. An event that leaves a path out can't be found by it. That's the
+   author's choice, and it costs no one else.
+
+A query on a body path considers only the events that index that path in the
+mode its operator needs ([05 §2.4](05-relays.md#24-what-relays-index)).
 
 ## 2. Validation
 
@@ -328,6 +407,9 @@ these changes:
   addresses (§1.2), and tags with several values become objects (`imeta` becomes an
   object with `url`, `alt`, `dim` and so on). Each kind's definition names its
   fields.
+- Single-letter tags, which Nostr relays index, become fields the kind's
+  `index` names (§1.3), usually `exact`. Text Nostr relays search, such as
+  `content` and `title`, is indexed `text`.
 - Wherever a NIP puts a public key, Ankh puts an identity.
 - A NIP's `d` tag becomes the slot.
 - Relay hints in tags are left out: they go stale once signed. Clients find
@@ -368,9 +450,17 @@ the body, with the author's bio, as plain text, in `content`:
     "lud16": "alice@getalby.com",
     "content": "Post-quantum nerd. Building Ankh."
   },
+  "index": {
+    "name": ["prefix", "text"],
+    "name_address": "prefix",
+    "content": "text"
+  },
   …
 }
 ```
+
+The `index` above is a profile's (§1.3): people are found by typing the start
+of their name or name address, and by searching names and bios.
 
 | Field | Type | Meaning |
 | --- | --- | --- |

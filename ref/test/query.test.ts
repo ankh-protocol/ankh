@@ -47,10 +47,12 @@ test('several authors and kinds: $in is OR within a field, members are ANDed', (
   assert.deepEqual(ids(s.query({ where: { $nor: [{ author: ana.identity }, { kind: 'key' }] } })), ids([b, c]));
 });
 
+const noteIndex = { content: 'text', topics: 'exact' };
+
 test('body values: arrays match any element, $all needs every one', () => {
   const s = world();
-  const both = post(ana, { slot: 'x1', body: text('a', { topics: ['quantum', 'nostr'] }) });
-  const one = post(ana, { slot: 'x2', body: text('b', { topics: ['quantum'] }) });
+  const both = post(ana, { slot: 'x1', body: text('a', { topics: ['quantum', 'nostr'] }), index: noteIndex });
+  const one = post(ana, { slot: 'x2', body: text('b', { topics: ['quantum'] }), index: noteIndex });
   put(s, both, one);
   assert.deepEqual(ids(s.query({ where: { 'body.topics': 'quantum' } })), ids([both, one]));
   assert.deepEqual(ids(s.query({ where: { 'body.topics': { $all: ['quantum', 'nostr'] } } })), ids([both]));
@@ -61,13 +63,16 @@ test('body values: arrays match any element, $all needs every one', () => {
 
 test('ranges, nested paths, $exists and $not', () => {
   const s = world();
-  const wide = post(ana, { kind: 'article', slot: 'wide', body: text('w', { image: { url: 'https://w', width: 1600 } }) });
-  const narrow = post(ana, { kind: 'article', slot: 'narrow', body: text('n', { image: { url: 'https://n', width: 600 } }) });
-  const plain = post(ana, { kind: 'article', slot: 'plain', body: text('p', { 'content-warning': 'spoilers' }) });
+  const index = { 'image.url': 'exact', 'image.width': 'exact', 'content-warning': 'exact' };
+  const wide = post(ana, { kind: 'article', slot: 'wide', body: text('w', { image: { url: 'https://w', width: 1600 } }), index });
+  const narrow = post(ana, { kind: 'article', slot: 'narrow', body: text('n', { image: { url: 'https://n', width: 600 } }), index });
+  const plain = post(ana, { kind: 'article', slot: 'plain', body: text('p', { 'content-warning': 'spoilers' }), index });
   put(s, wide, narrow, plain);
   assert.deepEqual(ids(s.query({ where: { kind: 'article', 'body.image.width': { $gte: 1200 } } })), ids([wide]));
   assert.deepEqual(ids(s.query({ where: { kind: 'article', 'body.image.width': { $gt: 500, $lt: 1000 } } })), ids([narrow]));
-  assert.deepEqual(ids(s.query({ where: { kind: 'article', 'body.image': { $exists: false } } })), ids([plain]));
+  assert.deepEqual(ids(s.query({ where: { kind: 'article', 'body.image.width': { $exists: false } } })), ids([plain]));
+  // image itself holds an object, which can't be indexed, so a condition on it is never decided.
+  assert.deepEqual(s.query({ where: { kind: 'article', 'body.image': { $exists: false } } }), []);
   assert.deepEqual(ids(s.query({ where: { kind: 'article', 'body.content-warning': { $exists: false } } })), ids([wide, narrow]));
   assert.deepEqual(ids(s.query({ where: { kind: 'article', 'body.image.width': { $not: { $gte: 1200 } } } })), ids([narrow, plain]));
   // A range never matches another type: a string is not greater than a number.
@@ -78,27 +83,72 @@ test('ranges, nested paths, $exists and $not', () => {
 
 test('$elemMatch keeps conditions on the same element', () => {
   const s = world();
-  const split = post(ana, { kind: 'zap-goal', slot: 'z', body: { zap: [{ to: ben.identity, weight: 1 }, { to: cat.identity, weight: 3 }] } });
+  const split = post(ana, {
+    kind: 'zap-goal',
+    slot: 'z',
+    body: { zap: [{ to: ben.identity, weight: 1 }, { to: cat.identity, weight: 3 }] },
+    index: { 'zap.to': 'exact', 'zap.weight': 'exact' },
+  });
   put(s, split);
   // Pooled across elements, this matches; within one element, it doesn't.
   assert.equal(s.query({ where: { 'body.zap.to': ben.identity, 'body.zap.weight': 3 } }).length, 1);
   assert.equal(s.query({ where: { 'body.zap': { $elemMatch: { to: ben.identity, weight: 3 } } } }).length, 0);
   assert.equal(s.query({ where: { 'body.zap': { $elemMatch: { to: cat.identity, weight: { $gte: 3 } } } } }).length, 1);
-  const scores = post(ana, { kind: 'scores', slot: 's', body: { scores: [3, 9] } });
+  const scores = post(ana, { kind: 'scores', slot: 's', body: { scores: [3, 9] }, index: { scores: 'exact' } });
   put(s, scores);
   assert.equal(s.query({ where: { 'body.scores': { $elemMatch: { $gt: 5, $lt: 10 } } } }).length, 1);
   assert.equal(s.query({ where: { 'body.scores': { $elemMatch: { $gt: 3, $lt: 9 } } } }).length, 0);
+  // Without $elemMatch, each condition finds its own element (05 §2.2).
+  assert.equal(s.query({ where: { 'body.scores': { $gt: 3, $lt: 9 } } }).length, 1);
+  // The same filters on an event that doesn't index the paths are never decided.
+  put(s, post(ben, { kind: 'scores', slot: 's', body: { scores: [3, 9] } }));
+  assert.equal(s.query({ where: { 'body.scores': { $elemMatch: { $gt: 5, $lt: 10 } } } }).length, 1);
+  assert.equal(s.query({ where: { kind: 'scores', 'body.scores': { $not: { $elemMatch: { $gt: 3, $lt: 9 } } } } }).length, 1);
 });
 
-test('$text and $prefix', () => {
+test('$prefix on a path, and $text over every text path of an event', () => {
   const s = world();
-  const art = post(ana, { kind: 'article', slot: 'pq', body: text('Post-quantum signatures are big.', { title: 'Why Ankh' }) });
-  const prof = post(ben, { kind: 'profile', slot: '', body: { name: 'Alexandra', content: '' } });
-  put(s, art, prof);
-  assert.deepEqual(ids(s.query({ where: { 'body.content': { $text: 'quantum SIGNATURES' } } })), ids([art]));
-  assert.deepEqual(s.query({ where: { 'body.content': { $text: 'quantum lattices' } } }), []);
+  const articleIndex = { title: ['prefix', 'text'], content: 'text' };
+  const art = post(ana, { kind: 'article', slot: 'pq', body: text('Post-quantum signatures are big.', { title: 'Why Ankh' }), index: articleIndex });
+  const prof = post(ben, { kind: 'profile', slot: '', body: { name: 'Alexandra', content: '' }, index: { name: ['prefix', 'text'], content: 'text' } });
+  // The same words, but nothing indexed: never found by them.
+  const quiet = post(cat, { kind: 'article', slot: 'pq', body: text('Post-quantum signatures are big.', { title: 'Why Ankh' }) });
+  put(s, art, prof, quiet);
+  assert.deepEqual(ids(s.query({ where: { $text: 'quantum SIGNATURES' } })), ids([art]));
+  assert.deepEqual(ids(s.query({ where: { $text: 'ankh signatures' } })), ids([art]), 'the title and the content are searched together');
+  assert.deepEqual(s.query({ where: { $text: 'quantum lattices' } }), []);
   assert.deepEqual(ids(s.query({ where: { kind: 'profile', 'body.name': { $prefix: 'ale' } } })), ids([prof]));
   assert.deepEqual(ids(s.query({ where: { 'body.title': { $prefix: 'ank' } } })), ids([art]));
+  // content is indexed text, not prefix, so $prefix on it is never decided.
+  assert.deepEqual(s.query({ where: { 'body.content': { $prefix: 'sig' } } }), []);
+});
+
+test('sorting by score puts the best matches first', () => {
+  const s = world();
+  const index = { title: ['prefix', 'text'], content: 'text', topics: 'exact' };
+  const once = post(ana, { kind: 'article', slot: 'a', body: text('Ankh is a protocol.', { title: 'Protocols', topics: ['nostr'] }), index });
+  const thrice = post(ben, { kind: 'article', slot: 'b', body: text('Why Ankh? Ankh survives.', { title: 'Ankh', topics: ['nostr'] }), index });
+  const other = post(cat, { kind: 'article', slot: 'c', body: text('Ankh, elsewhere.', { title: 'Elsewhere', topics: ['other'] }), index });
+  put(s, once, thrice, other);
+  const found = s.query({ where: { kind: 'article', 'body.topics': 'nostr', $text: 'ankh' }, sort: { score: -1 } });
+  assert.deepEqual(found.map((e) => e.id), [thrice.id, once.id]);
+});
+
+test('a body path is found only in events that index it, even by negations', () => {
+  const s = world();
+  const indexed = post(ana, { slot: 'i', body: text('a', { topics: ['nostr'] }), index: noteIndex });
+  const unindexed = post(ben, { slot: 'u', body: text('b', { topics: ['nostr'] }) });
+  put(s, indexed, unindexed);
+  assert.deepEqual(ids(s.query({ where: { 'body.topics': 'nostr' } })), ids([indexed]));
+  assert.deepEqual(s.query({ where: { kind: 'note', 'body.topics': { $ne: 'nostr' } } }), []);
+  assert.deepEqual(s.query({ where: { kind: 'note', 'body.topics': { $nin: ['nostr'] } } }), []);
+  assert.deepEqual(s.query({ where: { kind: 'note', 'body.topics': { $exists: false } } }), []);
+  assert.deepEqual(s.query({ where: { kind: 'note', $nor: [{ 'body.topics': 'nostr' }] } }), []);
+  assert.deepEqual(s.query({ where: { kind: 'note', 'body.topics': { $not: { $eq: 'quantum' } } } }).map((e) => e.id), [indexed.id]);
+  // $or is true if any part is true, so a header condition can carry an event.
+  assert.deepEqual(ids(s.query({ where: { kind: 'note', $or: [{ 'body.topics': 'nostr' }, { author: ben.identity }] } })), ids([indexed, unindexed]));
+  // Sorting on a body path keeps only events that index it.
+  assert.deepEqual(s.query({ where: { kind: 'note' }, sort: { 'body.topics': 1 } }).map((e) => e.id), [indexed.id]);
 });
 
 test('joins: a home feed from follow slots, minus mutes', () => {
@@ -136,7 +186,7 @@ test('joins: selecting an author, an id, a body field, and nesting', () => {
     ids([benProfile]),
   );
   // Replies to Ana's notes, by selecting their ids.
-  const reply = post(dan, { slot: 'r', body: text('hi Ana', { reply_version: note.id }) });
+  const reply = post(dan, { slot: 'r', body: text('hi Ana', { reply_version: note.id }), index: { reply_version: 'exact' } });
   put(s, reply);
   assert.deepEqual(
     ids(s.query({ where: { 'body.reply_version': { $in: { $from: { kind: 'note', author: ana.identity }, $select: 'id' } } } })),
@@ -175,5 +225,12 @@ test('invalid queries', () => {
   assert.match(bad({ where: { author: { $in: { $from: {}, $select: 'slot', $limit: 1 } } } }), /\$from and \$select/);
   assert.match(bad({ where: {}, sort: { published: -1, updated: 1 } }), /one field/);
   assert.match(bad({ where: {}, versions: 'some' }), /versions/);
+  assert.match(bad({ where: { 'body.content': { $text: 'x' } } }), /top level of where/);
+  assert.match(bad({ where: { $or: [{ $text: 'x' }] } }), /top level of where/);
+  assert.match(bad({ where: { author: { $in: { $from: { $text: 'x' }, $select: 'author' } } } }), /top level of where/);
+  assert.match(bad({ where: { $text: '  !! ' } }), /at least one word/);
+  assert.match(bad({ where: {}, sort: { score: -1 } }), /needs \$text/);
+  assert.match(bad({ where: { $text: 'x' }, sort: { score: 1 } }), /best matches first/);
+  assert.equal(bad({ where: { kind: 'note', $text: 'x' }, sort: { score: -1 } }), 'no error');
   assert.equal(bad({ where: { published: { $gte: at(0) } }, sort: { 'body.start': 1 }, limit: 10, versions: 'all' }), 'no error');
 });

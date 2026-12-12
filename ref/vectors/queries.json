@@ -10,8 +10,8 @@
         }
       },
       "expected": [
-        "e9d0b9669bd13686e2a0f91f484d7804c0c516a42c72febb20ebf51057bee54f",
-        "279f9877078e0ae94e8941e4b94daa2000e4497a96a11d8d1c89d4571363a06d",
+        "a2851621ceab666e6777802080ba0c10c31a5687e5ac90d439f93cf605b6e104",
+        "e70222265f3a6b55ea17c4c3eddbd83a22d79c667850c6ddf5cb179fe305b9e6",
         "c93d17254bfa1dafa702b45bdf12dd3cc071fcd96c1fa567cfc68d140a5b43e7"
       ]
     },
@@ -25,19 +25,33 @@
         "versions": "all"
       },
       "expected": [
-        "e9d0b9669bd13686e2a0f91f484d7804c0c516a42c72febb20ebf51057bee54f",
-        "b3215f423637e8ccdcf2968274aae88ab7f65e788db20aeebb62f2597a69959f"
+        "a2851621ceab666e6777802080ba0c10c31a5687e5ac90d439f93cf605b6e104",
+        "51f3581a3298c8cc69a954ca402d20b86c59c26a54ee007fd998686f67eb39eb"
       ]
     },
     {
-      "name": "a body array field",
+      "name": "a body array field: only events that index it, so not the phone note",
       "query": {
         "where": {
           "body.topics": "ankh"
         }
       },
       "expected": [
-        "e9d0b9669bd13686e2a0f91f484d7804c0c516a42c72febb20ebf51057bee54f"
+        "a2851621ceab666e6777802080ba0c10c31a5687e5ac90d439f93cf605b6e104"
+      ]
+    },
+    {
+      "name": "a negation on a body path: still only events that index it",
+      "query": {
+        "where": {
+          "kind": "note",
+          "body.topics": {
+            "$ne": "nostr"
+          }
+        }
+      },
+      "expected": [
+        "a2851621ceab666e6777802080ba0c10c31a5687e5ac90d439f93cf605b6e104"
       ]
     },
     {
@@ -63,9 +77,9 @@
       },
       "expected": [
         "c93d17254bfa1dafa702b45bdf12dd3cc071fcd96c1fa567cfc68d140a5b43e7",
-        "279f9877078e0ae94e8941e4b94daa2000e4497a96a11d8d1c89d4571363a06d",
-        "e9d0b9669bd13686e2a0f91f484d7804c0c516a42c72febb20ebf51057bee54f",
-        "7ce1e0f7d6cf8d6d577ec2742eb0e6020998ab5f81c03bcaa4cb8996ba406e15"
+        "e70222265f3a6b55ea17c4c3eddbd83a22d79c667850c6ddf5cb179fe305b9e6",
+        "a2851621ceab666e6777802080ba0c10c31a5687e5ac90d439f93cf605b6e104",
+        "b771c0f78028b1beaebde43bcf3b0636c46a9fac3656a60b60a91eb69d3acfbc"
       ]
     },
     {
@@ -83,7 +97,7 @@
       },
       "expected": [
         "28cdd6316fdde5519833a2e9fd7ab2c0f55f228b80de4ca98df7d6be39560a24",
-        "e9d0b9669bd13686e2a0f91f484d7804c0c516a42c72febb20ebf51057bee54f"
+        "a2851621ceab666e6777802080ba0c10c31a5687e5ac90d439f93cf605b6e104"
       ]
     },
     {
@@ -97,7 +111,7 @@
         }
       },
       "expected": [
-        "7ce1e0f7d6cf8d6d577ec2742eb0e6020998ab5f81c03bcaa4cb8996ba406e15"
+        "b771c0f78028b1beaebde43bcf3b0636c46a9fac3656a60b60a91eb69d3acfbc"
       ]
     },
     {
@@ -121,21 +135,30 @@
       ]
     },
     {
-      "name": "key events with a revocation",
+      "name": "full text over every kind's text paths: words in a profile's bio",
       "query": {
         "where": {
-          "kind": "key",
-          "body.revoked": {
-            "$exists": true
-          }
-        },
-        "sort": {
-          "updated": 1
+          "$text": "testing ankh"
         }
       },
       "expected": [
-        "a1f8725921c3401f903f43f6218eacd85d7ed2482ccaadc2017b00b83058a093",
-        "15c020fa51da85009c5c0e3c03f1634282f6d9535908d0cd7c8619821d57e731"
+        "b771c0f78028b1beaebde43bcf3b0636c46a9fac3656a60b60a91eb69d3acfbc"
+      ]
+    },
+    {
+      "name": "full text, with an exact condition, best matches first",
+      "query": {
+        "where": {
+          "kind": "note",
+          "body.topics": "ankh",
+          "$text": "laptop"
+        },
+        "sort": {
+          "score": -1
+        }
+      },
+      "expected": [
+        "a2851621ceab666e6777802080ba0c10c31a5687e5ac90d439f93cf605b6e104"
       ]
     }
   ]

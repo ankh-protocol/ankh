@@ -1,6 +1,6 @@
 import { kemKeyPair, SEED_LENGTH, signer, type RootSigner, type Signer } from '../src/algs.ts';
 import { concat, H, timestamp, utf8 } from '../src/codec.ts';
-import { createEvent, createKeyEvent, type Body, type Event, type Revocation } from '../src/event.ts';
+import { createEvent, createKeyEvent, type Body, type Event, type Index, type Revocation } from '../src/event.ts';
 
 /** Deterministic bytes from a label. */
 export function seed(label: string, length: number): Uint8Array {
@@ -78,7 +78,7 @@ export type TestIdentity = ReturnType<typeof makeIdentity>;
  */
 export function event(
   who: TestIdentity,
-  o: { kind?: string; slot: string; at?: number; prev?: Event; body?: Body; expires?: number; n?: number },
+  o: { kind?: string; slot: string; at?: number; prev?: Event; body?: Body; index?: Index; expires?: number; n?: number },
 ): Event {
   return createEvent({
     author: who.identity,
@@ -90,6 +90,7 @@ export function event(
     prev: o.prev?.id,
     expires: o.expires === undefined ? undefined : at(o.expires),
     body: o.body,
+    index: o.index,
   });
 }
 

@@ -36,13 +36,24 @@ export interface Event {
   prev?: string;
   expires?: string;
   body: Body;
+  /** Which body paths relays index, and how (04 §1.3). */
+  index?: Index;
   sig: string;
 }
 
+/** 04 §1.3: body paths, without `body.`, to one mode or several. */
+export type Index = Record<string, string | string[]>;
+/** The modes this draft defines (04 §1.3). Others are allowed, and ignored. */
+export const INDEX_MODES = ['exact', 'text', 'prefix'] as const;
+export type IndexMode = (typeof INDEX_MODES)[number];
+export const MAX_INDEX_PATHS = 32;
+export const MAX_INDEXED_VALUES = 256;
+const MODE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
 const REQUIRED = ['id', 'author', 'published', 'updated', 'kind', 'slot', 'body', 'sig'];
-const OPTIONAL = ['key', 'prev', 'expires'];
-/** The members of an event other than its body, which queries name directly (05 §2.2). */
-export const HEADER = [...REQUIRED, ...OPTIONAL].filter((m) => m !== 'body');
+const OPTIONAL = ['key', 'prev', 'expires', 'index'];
+/** The members of an event other than its body and index, which queries name directly (05 §2.2). */
+export const HEADER = [...REQUIRED, ...OPTIONAL].filter((m) => m !== 'body' && m !== 'index');
 
 const CORE_KIND = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** 04 §5: a domain name reversed, then a core name: `pub.ditto.zap-split`. */
@@ -106,6 +117,77 @@ function checkBody(x: unknown, path: string, depth: number): void {
     return;
   }
   fail('invalid', `${path}: not a body value`);
+}
+
+/** The values at a dotted path in a body, reaching into arrays of objects on the way. */
+export function valuesAt(body: unknown, path: string): unknown[] {
+  let current: unknown[] = [body];
+  for (const s of path.split('.')) {
+    const next: unknown[] = [];
+    for (const v of current) {
+      for (const o of Array.isArray(v) ? v : [v]) {
+        if (isObject(o) && s in o) next.push(o[s]);
+      }
+    }
+    current = next;
+  }
+  return current;
+}
+
+/** The modes an index gives a path, as a list. */
+export function modesOf(index: Index | undefined, path: string): string[] {
+  const m = index?.[path];
+  return m === undefined ? [] : Array.isArray(m) ? m : [m];
+}
+
+/** 04 §1.3: check an event's index against its body. */
+function checkIndex(index: unknown, body: Body): void {
+  if (!isObject(index)) fail('invalid', 'index must be an object');
+  const paths = Object.keys(index);
+  if (paths.length > MAX_INDEX_PATHS) fail('invalid', `index names at most ${MAX_INDEX_PATHS} paths`);
+  const counted = new Set<string>();
+  for (const path of paths) {
+    const segments = path.split('.');
+    if (!segments.every((s) => FIELD_NAME.test(s)) || segments.length >= MAX_BODY_DEPTH) {
+      fail('invalid', `index: not a body path: ${JSON.stringify(path)}`);
+    }
+    const value = index[path];
+    const modes = Array.isArray(value) ? value : [value];
+    if (modes.length === 0 || !modes.every((m) => typeof m === 'string' && MODE.test(m))) {
+      fail('invalid', `index.${path}: a mode, or an array of modes, each a lowercase word`);
+    }
+    if (new Set(modes).size !== modes.length) fail('invalid', `index.${path}: each mode at most once`);
+
+    const leaves: unknown[] = [];
+    for (const v of valuesAt(body, path)) {
+      if (isObject(v)) fail('invalid', `index.${path}: holds an object; name the paths inside it`);
+      if (!Array.isArray(v)) {
+        leaves.push(v);
+        continue;
+      }
+      for (const el of v) {
+        if (isObject(el) || Array.isArray(el)) fail('invalid', `index.${path}: holds an array of objects or arrays`);
+        leaves.push(el);
+      }
+    }
+    if ((modes.includes('text') || modes.includes('prefix')) && leaves.some((l) => typeof l !== 'string')) {
+      fail('invalid', `index.${path}: text and prefix index strings`);
+    }
+    if (modes.includes('exact') || modes.includes('prefix')) {
+      for (const l of leaves) counted.add(JSON.stringify([path, l]));
+    }
+  }
+  if (counted.size > MAX_INDEXED_VALUES) fail('invalid', `index: more than ${MAX_INDEXED_VALUES} values indexed exact or prefix`);
+}
+
+/** What a relay that indexes only `supported` modes leaves out of an event's index (05 §2.4). */
+export function unindexedOf(e: Pick<Event, 'index'>, supported: readonly string[] = INDEX_MODES): Index | undefined {
+  const out: Index = {};
+  for (const path of Object.keys(e.index ?? {})) {
+    const left = modesOf(e.index, path).filter((m) => !supported.includes(m));
+    if (left.length) out[path] = left.length === 1 ? left[0]! : left;
+  }
+  return Object.keys(out).length ? out : undefined;
 }
 
 /** 04 §8: the addresses a deletion names. Assumes the deletion passed checkEvent. */
@@ -180,6 +262,7 @@ export function checkEvent(x: unknown): Event {
   }
   if (!isObject(x.body)) fail('invalid', 'body must be an object');
   checkBody(x.body, 'body', 1);
+  if ('index' in x) checkIndex(x.index, x.body as Body);
   if (typeof x.sig !== 'string') fail('invalid', 'sig must be a string');
   if (byteLength(x) > MAX_EVENT_BYTES) fail('invalid', 'event too large');
   if (!isDigest(x.id) || x.id !== digestOf(x, 'id', 'sig')) fail('invalid', 'wrong id');
@@ -207,7 +290,7 @@ function build(fields: Record<string, unknown>, signer: Signer, context: (typeof
 }
 
 /** An event signed by a signing key the author issued (04 §1). */
-export function createEvent(o: Common & { signer: Signer; kind: string; expires?: string }): Event {
+export function createEvent(o: Common & { signer: Signer; kind: string; expires?: string; index?: Index }): Event {
   return build(
     {
       author: o.author,
@@ -219,6 +302,7 @@ export function createEvent(o: Common & { signer: Signer; kind: string; expires?
       prev: o.prev,
       expires: o.expires,
       body: o.body ?? {},
+      index: o.index,
     },
     o.signer,
     CONTEXT.event,

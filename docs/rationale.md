@@ -230,14 +230,48 @@ can depend on. MongoDB has no such operator outside its pipeline, so this one
 is Ankh's own, with limits each relay sets and advertises. A subquery that's
 too large is refused, never truncated, so a feed never silently loses people.
 
-### Relays choose what to index
+### Events say how they're indexed
 
-Client developers want every field indexed; relay developers need limits.
-Not indexing a field is like not keeping an event, which relays already may
-do, so Ankh lets relays index what they choose, beyond the header and
-references, and say what they left out. How authors or kind definitions
-could ask for particular indexes, such as full text or ranges on a field, is
-an [open question](#open-questions).
+If relays chose which body fields to index, no client could count on a query
+working anywhere, which is the problem the body was meant to fix. If they
+indexed everything, a large event would cost them for every value in it, most
+of which no one will ever search. And whether to index a field isn't the only
+question: a post's text wants full-text search, a title wants autocomplete,
+and a price wants ranges.
+
+A Nostr relay has to guess. Ditto Relay, which doesn't know kinds either,
+decides from field names it hardcodes: `title`, `summary`, `alt` and
+`description` for search, `title`, `name` and `d` for autocomplete, a list of
+fields to pick out of profiles, a sniffer for ciphertext, a list of kinds
+that aren't prose, and a rule that only a reaction's last `p` tag is indexed.
+Every relay would write its own lists and answer the same query differently.
+
+In Ankh the author says it. An event's `index` names each body path to index
+and how: `exact`, `text` or `prefix`
+([04 §1.3](../spec/04-events.md#13-indexes)). It's the shape MongoDB uses to
+declare indexes, paths as keys and how to index them as values, and that
+Atlas Search uses to give one field several types. The difference is where it
+lives. In MongoDB, whoever runs a collection declares its indexes. Ankh has
+no collections and no one who runs them, and relays don't know kinds, so
+each event carries its own declaration, and the kind's definition says what
+it should be, as a collection's schema would. A large event indexes only
+what it needs, limits on paths and values bound what any event can cost, and
+a query on a body path looks only at events that index it, so relays never
+scan to find what isn't indexed.
+
+The price is a few dozen bytes per event, little next to a 666-byte
+signature and less once the wire format can share repeated values. A client
+that copies the wrong `index` makes its own events harder to find, which, as
+with a Nostr client that forgets `t` tags, costs its author and no one else.
+
+### Full text across fields
+
+MongoDB's `$text` searches every text-indexed field of a collection at once,
+as NIP-50's `search` does. Ankh's does the same over an event's `text` paths
+([05 §2.2](../spec/05-relays.md#22-queries)), so a search finds words in a
+title or a post's body alike and can rank the two together. Autocomplete,
+which is always about one field (people whose name starts with what's been
+typed), stays an operator on a path.
 
 ### JCS for canonical form
 
@@ -307,10 +341,6 @@ the signature.
 6. **Blossom authorization** uses Nostr-signed events and needs an Ankh
    equivalent.
 7. **Kind names.** Who maintains the list of core names.
-8. **Index hints.** Who says which body fields relays should index, and how
-   (exact values, ranges, full text, prefixes): each event, kind definitions,
-   or clients asking a relay for an index, as Firestore lets developers do.
-   Until then relays choose ([05 §2.4](../spec/05-relays.md#24-what-relays-index)).
-9. **How ids are made.** Ids hash RFC 8785 canonical JSON. A Nostr-style array
+8. **How ids are made.** Ids hash RFC 8785 canonical JSON. A Nostr-style array
    or a length-prefixed binary layout would leave fewer edge cases between
    languages; to be decided with the wire format.

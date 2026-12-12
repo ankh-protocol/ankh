@@ -21,7 +21,7 @@ can't wait. This may need to split into several documents:
 - [ ] **What gets signed.** Once binary events exist, reconsider signing their
   binary form instead of canonical JSON. That would remove the need for JCS
   ([01 §1](../spec/01-encoding.md#1-json-and-canonical-form)) and settle
-  [open question 9](rationale.md#open-questions).
+  [open question 8](rationale.md#open-questions).
 - [ ] **Binary messages.** The same for `EVENT`, `REQ`, `OK` and the rest of
   [05 §1](../spec/05-relays.md#1-messages).
 - [ ] **Compression.** Compression over the connection, and deduplication
@@ -62,14 +62,25 @@ operator for joins ([05 §2.3](../spec/05-relays.md#23-joins)).
 
 ### Indexing
 
-Relays index the header and references, and choose the rest
-([05 §2.4](../spec/05-relays.md#24-what-relays-index)).
+Relays index the header, and the body paths each event's `index` names, in
+the modes it names ([04 §1.3](../spec/04-events.md#13-indexes),
+[05 §2.4](../spec/05-relays.md#24-what-relays-index)).
 
-- [ ] Index hints: a way to say which body fields should be indexed and how
+- [x] Index hints: a way to say which body fields should be indexed and how
   (exact values, ranges, full text, prefixes). In each event, in kind
   definitions, or requested by clients from a relay, as Firestore lets
-  developers ask for an index. Whether a hint is a request or a contract. See
-  [open question 8](rationale.md#open-questions).
+  developers ask for an index. Whether a hint is a request or a contract.
+  Each event says it, kind definitions say what it should be, and `exact` is
+  a contract while `text` and `prefix` are what relays SHOULD do.
+- [ ] Compound indexes. Relays must answer one condition on a body path
+  besides `author` and `kind`; anything more is up to each relay
+  ([05 §2.4](../spec/05-relays.md#24-what-relays-index)). Decide whether
+  events or kind definitions should name compound indexes too, as MongoDB
+  and Firestore let developers do, and whether relays should advertise the
+  ones they keep.
+- [ ] More modes: geographic search for places, and perhaps others.
+- [ ] Check the limits of 32 paths and 256 indexed values against real kinds
+  while porting them.
 - [ ] Whether a field may hold one value or an array interchangeably, as in
   Elasticsearch, or kind definitions say which, as in Typesense. For now
   kind definitions say which.
@@ -192,14 +203,13 @@ Ankh already makes a follow one event per followed identity
 - [ ] A way for people to publish their own kind definitions and spec
   documents as events, as NostrHub does for Nostr today. This may be part of
   the naming answer: a custom kind could point at the event that defines it.
-  A definition could also carry index hints for its body fields (see
-  Indexing), with relays falling back to their own choices when they can't
-  fetch it.
+  A published definition would also give the `index` its events carry
+  ([04 §1.3](../spec/04-events.md#13-indexes)), for clients to copy.
 
 ### Porting existing kinds
 
 - [ ] Write Ankh definitions for every kind in the official NIPs, and for the
-  common custom kinds. Look at each closely and fix its inconsistencies and
+  common custom kinds, each with the `index` its events carry. Look at each closely and fix its inconsistencies and
   other problems on the way, rather than carrying them over.
 
 ## Keys, signers and encryption
