@@ -5,7 +5,7 @@ agreement. Anyone who recorded them can decrypt them once the curves fall, and
 nothing can fix that now. Ankh encrypts with ML-KEM only.
 
 > **Status:** how messages are encrypted and delivered is not yet specified
-> ([to do](../docs/todo.md#concord)). Groups (§3) are less settled than the
+> ([to do](../docs/todo.md#direct-messages-and-giftwraps)). Groups (§3) are less settled than the
 > rest of the draft.
 
 ## 1. Principles

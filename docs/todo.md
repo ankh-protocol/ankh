@@ -316,6 +316,27 @@ identity's devices ([06 §2](../spec/06-encryption.md#2-encryption-keys)).
 - [ ] How a client chooses which of an identity's encryption keys to encrypt
   to, and how it encrypts data to itself.
 
+### Direct messages and giftwraps
+
+There is no way yet to send a private message
+([06](../spec/06-encryption.md)). Nostr does it with NIP-17 direct messages
+in NIP-59 giftwraps, and Concord (below) builds on the same giftwraps.
+
+- [ ] Encrypting a payload to one or more ML-KEM keys: to the recipient's
+  devices, and to the sender's own so they see what they sent.
+- [ ] Hiding the sender from relays, as giftwraps do. On Nostr a giftwrap is
+  an ordinary event signed by a throwaway key. Here a throwaway identity costs
+  an SLH-DSA root and a 12 KB key event per message, so that doesn't carry
+  over as it is. Options: cheaper throwaway signers, unsigned events as a
+  general feature, or not hiding the sender from the relay and relying on
+  access control (see Queries) to hide it from everyone else.
+- [ ] Where messages fit in the event model: whether a wrapped message is an
+  event with an address, and how edits and deletions of messages work.
+- [ ] Whether messages are signed, so recipients can prove who wrote them, or
+  deniable, as NIP-17's unsigned inner events are.
+- [ ] Group messages: MLS ([06 §3](../spec/06-encryption.md#3-groups)), and
+  how it relates to Concord.
+
 ### Signer interfaces
 
 - [ ] One interface, the same everywhere, for signers in the browser, remote
