@@ -7,6 +7,14 @@ import { dirname, join, posix, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Marked } from 'marked';
 import { getHeadingList, gfmHeadingId } from 'marked-gfm-heading-id';
+import { markedHighlight } from 'marked-highlight';
+import hljs from 'highlight.js/lib/core';
+import bash from 'highlight.js/lib/languages/bash';
+import json from 'highlight.js/lib/languages/json';
+
+hljs.registerLanguage('bash', bash);
+hljs.registerLanguage('json', json);
+hljs.registerAliases(['sh', 'shell'], { languageName: 'bash' });
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
@@ -51,7 +59,14 @@ function resolveLink(href, fromSrc) {
 
 let currentSrc = '';
 
-const marked = new Marked(gfmHeadingId(), {
+// Fenced blocks with a known language are highlighted at build time; untagged
+// ones (the spec's pseudo-notation) stay plain.
+const highlight = markedHighlight({
+  langPrefix: 'hljs language-',
+  highlight: (code, lang) => (hljs.getLanguage(lang) ? hljs.highlight(code, { language: lang }).value : code),
+});
+
+const marked = new Marked(gfmHeadingId(), highlight, {
   gfm: true,
   renderer: {
     link({ href, title, tokens }) {

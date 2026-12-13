@@ -7,6 +7,11 @@
   --accent: #9a6b00;
   --accent-soft: #f3e6c4;
   --code-bg: #f3efe6;
+  --hl-key: #1d5f8a;
+  --hl-string: #2f6f3e;
+  --hl-number: #a3461d;
+  --hl-keyword: #8a3c8f;
+  --hl-variable: #9a6b00;
   --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
   --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
   color-scheme: light dark;
@@ -22,6 +27,11 @@
     --accent: #e3b448;
     --accent-soft: #3a2f14;
     --code-bg: #1f2227;
+    --hl-key: #7cb7e0;
+    --hl-string: #9ccc8a;
+    --hl-number: #e8946a;
+    --hl-keyword: #d19ae0;
+    --hl-variable: #e3b448;
   }
 }
 
@@ -158,6 +168,16 @@ pre {
   margin: 0 0 1.25rem;
 }
 pre code { background: none; padding: 0; font-size: 0.84rem; overflow-wrap: normal; }
+
+/* Syntax highlighting (highlight.js classes, added at build time) */
+
+.hljs-attr { color: var(--hl-key); }
+.hljs-string { color: var(--hl-string); }
+.hljs-number, .hljs-literal { color: var(--hl-number); }
+.hljs-keyword, .hljs-built_in { color: var(--hl-keyword); }
+.hljs-variable, .hljs-template-variable, .hljs-subst { color: var(--hl-variable); }
+.hljs-comment, .hljs-meta { color: var(--muted); font-style: italic; }
+.hljs-punctuation { color: var(--muted); }
 
 blockquote {
   margin: 0 0 1.25rem;
