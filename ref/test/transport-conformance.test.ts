@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { fromCbor, hex } from '../src/codec.ts';
-import { encodeEvent, eventFromJson, eventToJson } from '../src/event.ts';
+import { fromCbor, hex, identifierBytes } from '../src/codec.ts';
+import { encodeEvent, eventFromJson, eventToJson, type Event } from '../src/event.ts';
 import { decodeMessage, encodeMessage } from '../src/message.ts';
+import { queryFromJson, queryToJson } from '../src/query.ts';
+import { headsOf, newest, Store } from '../src/store.ts';
 import { validateEvent } from '../src/validate.ts';
+import { at, event, makeIdentity } from './helpers.ts';
 
 function readVector(name: string) {
   return JSON.parse(readFileSync(new URL(`../vectors/${name}.json`, import.meta.url), 'utf8'));
@@ -35,4 +38,65 @@ test('HTTP JSON and a WebSocket EVENT preserve the same signed event', () => {
   assert.equal(received.sig, fixture.event.sig);
   assert.deepEqual(validateEvent(received, keyEvents), validity);
   assert.deepEqual(eventToJson(received), fixture.event);
+});
+
+function viaJson(event: Event): Event {
+  return eventFromJson(JSON.parse(JSON.stringify(eventToJson(event))));
+}
+
+function viaWebSocket(event: Event): Event {
+  const decoded = decodeMessage(encodeMessage(['EVENT', 'feed', event]));
+  if (decoded[0] !== 'EVENT' || decoded.length !== 3) assert.fail('expected a subscription EVENT');
+  return decoded[2];
+}
+
+// Sanity-check the fixture without using the comparator under test.
+function assertOppositeOrders(first: Event, second: Event) {
+  assert.ok(Buffer.compare(identifierBytes('aevt', first.id), identifierBytes('aevt', second.id)) < 0);
+  assert.ok(first.id > second.id, 'lexical ID comparison must pick the other event');
+}
+
+const author = makeIdentity('transport/ties');
+
+test('concurrent edits choose the same raw-ID head in both representations', () => {
+  const original = event(author, { slot: 'fork', body: { content: 'original' } });
+  const a = event(author, { slot: 'fork', at: 10, prev: original, body: { content: 'edit 0' } });
+  const b = event(author, { slot: 'fork', at: 10, prev: original, body: { content: 'edit 2' } });
+  assert.equal(a.updated, b.updated);
+  assertOppositeOrders(b, a);
+
+  const keys = [author.issue(0)];
+  for (const events of [[original, a, b].map(viaJson), [original, b, a].map(viaWebSocket)]) {
+    for (const e of events) assert.equal(validateEvent(e, keys).valid, true);
+    const heads = headsOf(events);
+    assert.deepEqual(new Set(heads.map((e) => e.id)), new Set([a.id, b.id]));
+    assert.equal(newest(heads)?.id, b.id);
+  }
+});
+
+test('tied queries use ascending raw IDs even when the primary sort is descending', () => {
+  const a = event(author, { slot: 'note-0', at: 20, body: { content: 'note 0' } });
+  const b = event(author, { slot: 'note-1', at: 20, body: { content: 'note 1' } });
+  assert.equal(a.published, b.published);
+  assertOppositeOrders(a, b);
+
+  const json = new Store(() => at(30));
+  const binary = new Store(() => at(30));
+  const key = author.issue(0);
+  assert.equal(json.publish(viaJson(key)).ok, true);
+  assert.equal(binary.publish(viaWebSocket(key)).ok, true);
+  for (const e of [b, a]) assert.equal(json.publish(viaJson(e)).ok, true);
+  for (const e of [a, b]) assert.equal(binary.publish(viaWebSocket(e)).ok, true);
+
+  for (const direction of [1, -1] as const) {
+    for (const limit of [1, 2]) {
+      const query = { where: { kind: 'note' }, sort: { published: direction }, limit };
+      const jsonQuery = queryFromJson(JSON.parse(JSON.stringify(queryToJson(query))));
+      const request = decodeMessage(encodeMessage(['REQ', 'feed', query]));
+      if (request[0] !== 'REQ') assert.fail('expected a REQ');
+      const expected = [a.id, b.id].slice(0, limit);
+      assert.deepEqual(json.query(jsonQuery).map((e) => e.id), expected);
+      assert.deepEqual(binary.query(request[2]).map((e) => e.id), expected);
+    }
+  }
 });
