@@ -26,12 +26,19 @@ bytes unchanged. It need not decode the body to construct the frame.
 | --- | --- | --- |
 | WebSocket | Negotiate `ankh.v1` with `Sec-WebSocket-Protocol` | One frame per **binary message**, after reassembling fragments. No application length prefix. |
 | Single HTTP request or response body | `Content-Type: application/vnd.ankh.v1` | Exactly one frame. |
-| Byte stream, including an HTTP response with `Content-Type: application/vnd.ankh.v1-stream` | `length` followed by `frame`, repeated | `length` is the shortest unsigned LEB128 encoding of the frame byte count, excluding the prefix. |
+| Ordered bidirectional byte stream | `length` followed by `frame`, repeated | `length` is the shortest unsigned LEB128 encoding of the frame byte count, excluding the prefix. |
 
 For a non-HTTP byte stream, select `ankh.v1` in the transport handshake
 before reading a length. There is no in-band format sniffing or version byte
 on each frame. An HTTP error with a protocol body uses a single `NOTICE`
 or `OK` in the negotiated encoding. Blob HTTP requests use §5 instead.
+
+Single-frame HTTP supports `PUBLISH`, `PUBLISH_COMPLETE` and `SEAL` only.
+Send one POST to the configured relay endpoint and expect one `OK` or
+`NOTICE` in the response. Reject other request opcodes with HTTP 400.
+No session carries over to another request. Use a bidirectional connection
+for subscriptions, challenges and `AUTH`, including a publication that
+requires a challenge.
 
 A sender must not fall back to JSON if negotiation fails. Reject WebSocket
 text messages with close code 1003. Reject an unsupported HTTP request media
@@ -108,8 +115,11 @@ milliseconds in the upstream timestamp range. Kind and slot are UTF-8.
 For `key` the slot is the issued key's external digest (`1220` plus 64 hex
 digits). The trailer is a raw 32-byte ID and
 a raw signature (7,856 bytes for `key`, 666 otherwise in this draft).
-Check the received prefix against the ID, then verify the signature in the
-appropriate key or event context. The opcode, subscription number and stream
+Check that SHA-256 of the received prefix equals the ID. Follow #13 for
+signatures: SLH-DSA signs the raw 32-byte ID of a `key` event with context
+`ankh/v1/key`. Falcon signs `UTF8("ankh/v1/event") || 00 || ID` for all
+other events. `00` is one zero byte. Neither input includes the multihash
+prefix or a text encoding of the ID. The opcode, subscription number and stream
 length never enter the ID. A decoder must consume the exact record, including
 the trailer.
 
@@ -150,8 +160,13 @@ For example, the object `{"content":"Hello"}` encodes as the same 15 bytes
 as in #13: `a1 67 63 6f 6e 74 65 6e 74 65 48 65 6c 6c 6f`. A `text` body
 containing `Hello` encodes as `48 65 6c 6c 6f`.
 
-The off-wire JSON view uses an object for `binary`, a string for `text` and
-unpadded base64url for `raw`. Represent inline bytes as a single-member
+The off-wire JSON event requires a top-level `format` string: `binary`,
+`text` or `raw`. Map it to the corresponding flag bits above. Reject a
+missing or unknown format and a mismatched `body`. Use an object for
+`binary`, a string for `text` and a canonical unpadded base64url string
+for `raw`. Thus `{"format":"text","body":""}` and
+`{"format":"raw","body":""}` preserve different signed prefixes.
+Represent inline bytes as a single-member
 `$bytes` object with canonical unpadded base64url. A single-member `$blob` object
 contains the lowercase base32 CIDv1 string with multibase prefix `b`.
 These wrappers are atomic values, never regular maps or query operators.
@@ -218,7 +233,7 @@ Use #15's integer statuses (100–599), numeric reasons and typed details.
 Only 2xx means success. Keep `message` diagnostic only. Ignore unknown detail
 keys and fall back to the status for unknown reasons. `heads` is an array of
 IDs, `key` is a digest, and `unindexed` has the shape of `index`. A status
-inside an HTTP stream is not a second HTTP response. Correlate `OK` by ID.
+inside a frame is distinct from the HTTP status. Correlate `OK` by ID.
 Allow at most one pending operation per ID on a connection, including
 upgrades from event-only to complete storage. After a disconnect the result
 may be unknown. Retry publication with the original record and opcode.
@@ -268,7 +283,7 @@ All bytes are hexadecimal. Prepend the stream prefix only on byte streams.
 `<id:32>` stands for the 32 digest bytes, not their text spelling. Statuses
 and subscription numbers in the first column are decimal.
 
-| Message | WebSocket or single HTTP payload | Stream prefix |
+| Message | WebSocket message (also HTTP where §1 permits) | Stream prefix |
 | --- | --- | --- |
 | `REQ` 1, empty `where` | `03 01 a1 65 77 68 65 72 65 a0` | `0a` |
 | `CLOSE` 1 | `04 01` | `02` |
@@ -634,6 +649,17 @@ rules. It needs coordinated support in signers, stores and clients. Never
 send a merge to a peer that interprets §3's `40` bit as reserved. Nothing
 in a repair request grants permission to bypass validation.
 
+Negotiate `ankh.v1.sync.history` for §7 clients or `ankh.v1.peer.history`
+for §8 peers. Each extends its named bidirectional profile with all of §9.
+Only these profiles permit `body.history`, merge records and the additional
+opcodes below. A history-aware store must not present a partial key history
+as current to an older client. If a request or live update needs these
+records, refuse it with status 501 or end the subscription with `CLOSED`
+501. Never strip signed fields, skip a revocation or substitute an earlier
+key version. Use a compatible connection to resolve the key before accepting
+dependent writes. A root signer serving older clients should publish a
+plain revocation first, then endorse history in a later version.
+
 ### 9.1 What the signatures prove
 
 An event signature proves that a key signed a particular ID. A stolen key
@@ -756,6 +782,15 @@ a fork cannot promote a post. Never merge across a deletion and restart.
 Preserve every parent's revocation, with `compromised` stronger than `retired`.
 Resolve outstanding key restrictions across forks before admitting data.
 
+After a deletion, only branches rooted in first versions whose `updated`
+exceeds the latest deletion cutoff contribute current heads. Apply this
+test to every root of a merged branch, both on arrival and when a tombstone
+arrives. An edit that outlives its deleted parent can remain in history,
+but it cannot block a restart or become a parent in the new generation.
+If the roots cannot be verified, apply §9.6. For example, if `A` is covered
+but `B(A)` is newer than the cutoff, a later first version `C` is the sole
+head among those records. Edit `C` directly; do not merge it with `B`.
+
 For direct publication, compare the signed parent set to the relay's current
 heads atomically. A first version needs no heads. An edit needs its sole
 head. A merge must cover all known heads, or exactly 16 current heads when
@@ -774,7 +809,10 @@ signed merge in one frame:
 `publication-mode` is the §4 publish opcode `01` or `02`. `count` is a
 single byte from 1 to 64. `field` uses §3's length encoding. The final
 record occupies the remaining bytes. The normal record and frame limits
-apply. If the evidence does not fit, repair the missing history first.
+apply. The bundle carries records only. For an ancestor requiring an
+endorsement, the destination must already have the proof or obtain and
+verify it through §9.3 before committing. If the proof is unavailable
+or the records do not fit, repair the missing history first.
 
 Stage only distinct ancestors of the merge, parents before children, at
 the merge's address. Reject unrelated records. Apply §9's repair and proof
@@ -795,8 +833,10 @@ For example, a relay holding `A → B` needs only `C` alongside `M(B,C)` if
 For repair, a parent need not *still* be a head. Accept a competing branch
 only after ordinary verification and historical admission. Allow independently
 created first versions as separate roots. Bound fan-out and pending bytes.
-Compute heads from the accepted graph: remove each verified parent named by
-an accepted child. Arrival order has no role. A relay cannot tell an offline
+Compute heads from the eligible branches of the accepted graph. Remove a
+parent only for a verified edge from an eligible child. If a late tombstone
+excludes a merge, its edges can no longer suppress surviving parents.
+Arrival order has no role. A relay cannot tell an offline
 fork from a deliberately stale signed write. Compare-and-swap protects a
 direct write at one relay, not all writes across the network.
 
@@ -1170,7 +1210,9 @@ Serialize one writer per stream. In one local transaction persist the exact
 encrypted entry, its new head, next key and outbox state. Erase superseded
 secrets where possible. Append in order, conditional on the service's
 current position and head. Require a durable acknowledgement binding
-stream, position and entry hash. A repeated identical append succeeds.
+stream, position and entry hash. An identical retry succeeds while the
+writer remains authorized and the stream is active. After a freeze, check
+the committed prefix as owner. Expiry can leave the outcome unknown.
 A different hash at an occupied position stops the writer. Never pick the
 longest fork or continue a cloned writer after restoring a phone image.
 
@@ -1392,8 +1434,13 @@ durable receipts before publication. Never silently reduce it on timeout.
 Keep lagging copies pending. Compare the shorter head at its own position
 in the longer verified stream before treating it as a prefix. Quarantine
 divergence; never splice or choose by length. Freeze each origin separately.
-For migration, copy a verified prefix to an empty matching stream, verify
-it by reading it back, and freeze archival copies. No public peer repair.
+For migration, copy a verified prefix into an empty matching stream.
+Pause new sends and freeze the source. Copy any remaining positions strictly
+below the `next` returned by `FREEZE`. Read back the destination and verify
+the count and head against that frozen target before declaring migration
+complete. If the source expires before verification and its final state
+cannot be established, report an incomplete migration. Freeze archival
+copies. No public peer repair.
 
 Use `NOTICE` 400 for invalid requests, 403 for denied authority (including
 unknown or foreign streams), 409 for conflicts, 410 for known expiry, 413
