@@ -10,7 +10,6 @@ bytes.
 | `keys.json` | An identity with three Falcon-512 keys: one revoked as compromised, one with an `until` time that is renewed, one retired; another identity with one key; and the resolved state of each of the first identity's keys |
 | `events.json` | Events checked against the key events in `keys.json`: notes signed with a compromised, an active and a retired key, an edit (`prev`), a deletion, a profile with a profile's `index`, an `index` naming a path that holds an object, a follow with an empty body, an event whose signature doesn't match its key, an event naming a key nobody issued (unresolved), a key event, and another identity's note, with the expected result of each |
 | `queries.json` | Queries over a store holding the valid events and key events above, and the ids each returns in order: header and body fields, body paths found only in events that index them (negations included), `$in`, `$prefix`, `$text` over every `text` path with a sort by score, ranges on timestamps, edit history, and a join (a home feed from follow slots) |
-| `seal.json` | Sealing to two keys and an envelope, with fixed randomness, and the key event that checks the letter |
 
 ## Deriving keys
 

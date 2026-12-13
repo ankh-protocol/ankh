@@ -51,8 +51,8 @@ fall, SHA-256:
 | [02 Identities and keys](spec/02-identity.md) | The root key, signing and encryption keys, how events prove their author |
 | [03 Key events](spec/03-keys.md) | Issuing, renewing and revoking signing keys, and what relays and clients do with revoked keys |
 | [04 Events](spec/04-events.md) | The event format, its body and what relays index of it, references, kind names, addresses and versions, editing, expiration, deletion, revocation |
-| [05 Relays](spec/05-relays.md) | The WebSocket protocol, conflicts, queries and joins, indexes, key events, envelopes, auth, relay info |
-| [06 Encryption](spec/06-encryption.md) | ML-KEM encryption keys, sealing, private envelopes, groups |
+| [05 Relays](spec/05-relays.md) | The WebSocket protocol, conflicts, queries and joins, indexes, key events, auth, relay info |
+| [06 Encryption](spec/06-encryption.md) | ML-KEM encryption keys, groups |
 | [07 Names](spec/07-names.md) | Human-readable names over HTTPS |
 
 [Rationale](docs/rationale.md) explains the choices, compares Ankh with prior
@@ -83,8 +83,8 @@ query:     ["REQ", "feed", {"where": {"kind": "note", "author": {"$in":
 ## Reference implementation
 
 [`ref/`](ref/) is a TypeScript implementation of the parts that have to agree
-byte for byte: canonical encoding, key events, events, versions, queries
-and sealing. It runs on Node 24 with no build step, and generates the
+byte for byte: canonical encoding, key events, events, versions, and
+queries. It runs on Node 24 with no build step, and generates the
 [test vectors](ref/vectors/).
 
 ```sh

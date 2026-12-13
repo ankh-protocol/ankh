@@ -4,7 +4,6 @@ import { CONTEXT, MULTICODEC, parseKey, type Alg } from '../src/algs.ts';
 import { canonical, digest, digestOf, hex, isTimestamp, utf8, varint } from '../src/codec.ts';
 import { createEvent, formatAddress, type Body, type Event, type Index } from '../src/event.ts';
 import { resolveKey } from '../src/keys.ts';
-import { createEnvelope, seal } from '../src/seal.ts';
 import { Store } from '../src/store.ts';
 import { validateEvent } from '../src/validate.ts';
 import { at, kem, key, makeIdentity, root, seed, T0 } from '../test/helpers.ts';
@@ -192,40 +191,6 @@ function keyVectors() {
   };
 }
 
-function sealVectors() {
-  const phone = kem('vector/ivan-phone');
-  const laptop = kem('vector/ivan-laptop');
-  const random = { contentKey: seed('vector/content-key', 32), encaps: [seed('vector/encaps0', 32), seed('vector/encaps1', 32)] };
-  const plaintext = 'Hello, Ivan.';
-  const sealed = seal(utf8(plaintext), [phone.key, laptop.key], random);
-
-  const judy = makeIdentity('vector/judy');
-  const to = makeIdentity('vector/ivan').identity;
-  const letter = createEvent({
-    author: judy.identity,
-    signer: judy.signing(0),
-    updated: at(),
-    kind: 'chat',
-    slot: '01kbx3w8e2r6t0y4v8j2k6p0a4',
-    body: { participants: [to], content: 'Lunch?' },
-  });
-  const envelope = createEnvelope(to, letter, [phone.key, laptop.key], at(-7_200_000), random);
-  return {
-    description: 'Sealing and envelopes with fixed randomness (06). ML-KEM randomness is the FIPS 203 encapsulation seed m.',
-    recipients: [
-      { label: 'vector/ivan-phone', key: phone.key, key_digest: phone.id },
-      { label: 'vector/ivan-laptop', key: laptop.key, key_digest: laptop.id },
-    ],
-    content_key_hex: hex(random.contentKey),
-    encaps_seeds_hex: random.encaps.map(hex),
-    plaintext,
-    sealed,
-    envelope,
-    letter,
-    letter_key_event: judy.issue(0),
-  };
-}
-
 export function buildVectors(): Record<string, unknown> {
   const { keysFile, eventsFile, queriesFile } = keyVectors();
   return {
@@ -233,6 +198,5 @@ export function buildVectors(): Record<string, unknown> {
     'keys.json': keysFile,
     'events.json': eventsFile,
     'queries.json': queriesFile,
-    'seal.json': sealVectors(),
   };
 }

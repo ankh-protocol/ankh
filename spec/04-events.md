@@ -400,7 +400,7 @@ these changes:
   | `1111` comment | `comment` | new each time |
   | `1984` report | `report` | new each time |
   | `10002` relay list | `relays` | `""` |
-  | `22242` relay auth | `auth` ([05 §5](05-relays.md#5-authentication)) | new each time |
+  | `22242` relay auth | `auth` ([05 §4](05-relays.md#4-authentication)) | new each time |
   | `30023` long-form article | `article` | its `d` tag |
 
 - **Tags become body fields named for what they mean**, and `content` becomes
@@ -419,8 +419,7 @@ these changes:
   where an identity publishes from its `relays` event or its name
   ([07](07-names.md)).
 - These NIPs don't apply, because Ankh replaces them: NIP-04 and NIP-44
-  encryption, NIP-17 and NIP-59 sealing and gift wrapping ([06](06-encryption.md)
-  replaces them), NIP-09 deletion (§8), NIP-16 and NIP-33 replaceable events
+  encryption ([06](06-encryption.md) replaces them), NIP-09 deletion (§8), NIP-16 and NIP-33 replaceable events
   (§6), NIP-40 expiration (§7), NIP-26 delegation, and NIP-05 (replaced by
   [07](07-names.md)). NIP-46 remote signing may come back in a new form.
 
@@ -430,9 +429,8 @@ these changes:
 | --- | --- | --- |
 | `key` | the key digest of the key it issues | [03](03-keys.md) |
 | `deletion` | new each time | §8 |
-| `auth` | new each time | [05 §5](05-relays.md#5-authentication) |
+| `auth` | new each time | [05 §4](05-relays.md#4-authentication) |
 | `encryption-key` | `""` | [06 §2](06-encryption.md#2-encryption-keys) |
-| `chat` | new each time | [06 §4](06-encryption.md#4-private-envelopes) |
 | `profile` | `""` | §10.1 |
 
 ### 10.1 Profiles

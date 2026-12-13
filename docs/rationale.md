@@ -354,15 +354,12 @@ the signature.
 
 1. **Encryption.** ML-KEM is a lattice scheme, like Falcon.
    Alternatives include a hybrid with HQC, or HQC alone, once standardized.
-2. **Deniable direct messages.** Letters are signed, so recipients can prove
-   who wrote them. A deniable design might sign letters with a key shared
-   only within the conversation.
-3. **MLS for groups:** the cipher suite and event kinds.
-4. **Signing for apps** that shouldn't hold the user's key, like NIP-46 does
+2. **MLS for groups:** the cipher suite and event kinds.
+3. **Signing for apps** that shouldn't hold the user's key, like NIP-46 does
    for Nostr: remote signers, or short-lived session keys.
-5. **Blossom authorization** uses Nostr-signed events and needs an Ankh
+4. **Blossom authorization** uses Nostr-signed events and needs an Ankh
    equivalent.
-6. **Kind names.** Who maintains the list of core names.
-7. **How ids are made.** Ids hash RFC 8785 canonical JSON. A Nostr-style array
+5. **Kind names.** Who maintains the list of core names.
+6. **How ids are made.** Ids hash RFC 8785 canonical JSON. A Nostr-style array
    or a length-prefixed binary layout would leave fewer edge cases between
    languages; to be decided with the wire format.

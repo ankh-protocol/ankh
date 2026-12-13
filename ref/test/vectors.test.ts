@@ -5,11 +5,9 @@ import { MULTICODEC, parseKey, verify, type Context } from '../src/algs.ts';
 import { canonical, concat, digestOf, hex, isTimestamp, varint } from '../src/codec.ts';
 import { formatAddress, parseAddress } from '../src/event.ts';
 import { resolveKey } from '../src/keys.ts';
-import { open } from '../src/seal.ts';
 import { Store } from '../src/store.ts';
 import { validateEvent } from '../src/validate.ts';
 import { buildVectors } from '../scripts/build-vectors.ts';
-import { kem } from './helpers.ts';
 
 const read = (name: string) => JSON.parse(readFileSync(new URL(`../vectors/${name}`, import.meta.url), 'utf8'));
 
@@ -56,10 +54,4 @@ test('query vectors return the same events, in the same order', () => {
   for (const e of kv.key_events) store.put(e);
   for (const c of read('events.json').cases) if (c.expected.valid) store.put(c.event);
   for (const q of read('queries.json').queries) assert.deepEqual(store.query(q.query).map((e) => e.id), q.expected, q.name);
-});
-
-test('seal vectors open, and the letter checks out', () => {
-  const v = read('seal.json');
-  assert.equal(new TextDecoder().decode(open(v.sealed, kem('vector/ivan-phone'))), v.plaintext);
-  assert.equal(validateEvent(v.letter, [v.letter_key_event]).valid, true);
 });

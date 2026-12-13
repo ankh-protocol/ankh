@@ -21,7 +21,7 @@ can't wait. This may need to split into several documents:
 - [ ] **What gets signed.** Once binary events exist, reconsider signing their
   binary form instead of canonical JSON. That would remove the need for JCS
   ([01 §1](../spec/01-encoding.md#1-json-and-canonical-form)) and settle
-  [open question 7](rationale.md#open-questions).
+  [open question 6](rationale.md#open-questions).
 - [ ] **Binary messages.** The same for `EVENT`, `REQ`, `OK` and the rest of
   [05 §1](../spec/05-relays.md#1-messages).
 - [ ] **Compression.** Compression over the connection, and deduplication
@@ -105,7 +105,7 @@ they do in their relay information. That's the start of it.
 ### Access control
 
 Today every event a relay accepts is served to anyone who asks.
-Authentication ([05 §5](../spec/05-relays.md#5-authentication)) only tells
+Authentication ([05 §4](../spec/05-relays.md#4-authentication)) only tells
 the relay who is connected; nothing uses it to decide who may read what.
 
 - [ ] **Who can read an event.** Let authors say which authenticated
@@ -196,7 +196,7 @@ Ankh already makes a follow one event per followed identity
 - [x] Decide how custom kinds are named: a reversed domain, then a name,
   `pub.ditto.theme` ([04 §5](../spec/04-events.md#5-kinds)), so kinds have no
   `/` and go into `ankh://` URIs as they are. Who maintains the core names is
-  still [open question 6](rationale.md#open-questions).
+  still [open question 5](rationale.md#open-questions).
 
 ### Publishing kind definitions
 
@@ -320,7 +320,7 @@ identity's devices ([06 §2](../spec/06-encryption.md#2-encryption-keys)).
 
 - [ ] One interface, the same everywhere, for signers in the browser, remote
   signers over relays, Android signers and UNIX signers, instead of the
-  separate mess Nostr has. See [open question 4](rationale.md#open-questions).
+  separate mess Nostr has. See [open question 3](rationale.md#open-questions).
 - [ ] Whether signers also hold the root key and can issue and revoke keys.
 - [ ] Deriving secrets (with HKDF, for example), which no Nostr signer offers.
 
@@ -335,9 +335,8 @@ and is built on NIP-59 giftwraps.
 - [ ] Work out what Concord needs to keep working on Ankh.
 - [ ] Deletions: how Concord's use of them fits Ankh's.
 - [ ] Giftwraps: how to represent them when every event is addressable, or
-  something better than NIP-59 built into the protocol from the start.
-  Private envelopes ([06 §4](../spec/06-encryption.md#4-private-envelopes))
-  are a start. Or something Concord itself can rest on.
+  something better than NIP-59 built into the protocol from the start, or
+  something Concord itself can rest on.
 - [ ] Whether access control (see Queries) covers part of this: messages
   only members can fetch, and messages relays won't let their authors edit or
   delete.

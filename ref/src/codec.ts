@@ -73,7 +73,7 @@ export function digest(bytes: Uint8Array): string {
   return SHA256_MULTIHASH_PREFIX + hex(H(bytes));
 }
 
-/** The bytes of a digest's multihash (34 for SHA-256), which signatures and sealing use. */
+/** The bytes of a digest's multihash (34 for SHA-256), which signatures use. */
 export function digestBytes(d: string): Uint8Array {
   if (!isDigest(d)) fail('invalid', `not a digest: ${d}`);
   return hexToBytes(d);

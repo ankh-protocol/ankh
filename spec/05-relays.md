@@ -3,7 +3,7 @@
 Ankh relays speak a WebSocket protocol modeled on
 [NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md): JSON
 arrays, the first element naming the message. Queries use MongoDB's filter
-syntax (§2.2), and Ankh adds messages for private envelopes.
+syntax (§2.2).
 
 ## 1. Messages
 
@@ -14,8 +14,7 @@ From client to relay:
 | `["EVENT", <event>]` | Publish an event. |
 | `["REQ", <sub id>, <query>]` | Subscribe to events (§2.2). |
 | `["CLOSE", <sub id>]` | End a subscription. |
-| `["SEAL", <envelope>]`, `["SEALED", <sub id>, <filter>]` | Publish or subscribe to private envelopes (§4). |
-| `["AUTH", <event>]` | Authenticate (§5). |
+| `["AUTH", <event>]` | Authenticate (§4). |
 
 From relay to client:
 
@@ -24,8 +23,7 @@ From relay to client:
 | `["EVENT", <sub id>, <event>]` | An event matching a subscription. |
 | `["EOSE", <sub id>]` | End of stored events for a subscription. |
 | `["CLOSED", <sub id>, <message>]` | The relay ended or refused a subscription. |
-| `["OK", <id>, <true or false>, <message>, <details>?]` | Result of `EVENT`, `SEAL` or `AUTH`. `details` is optional (§2.4). |
-| `["SEALED", <sub id>, <envelope>]` | An envelope matching a subscription (§4). |
+| `["OK", <id>, <true or false>, <message>, <details>?]` | Result of `EVENT` or `AUTH`. `details` is optional (§2.4). |
 | `["AUTH", <challenge>]` | An authentication challenge. |
 | `["NOTICE", <message>]` | A message for people. |
 
@@ -243,7 +241,7 @@ Rules:
    same filter.
 3. Subqueries may contain subqueries. Each relay sets the deepest nesting, the
    number of subqueries in a query, and the number of values they may
-   produce, and advertises them (§6). A suggested default depth of 2 covers
+   produce, and advertises them (§5). A suggested default depth of 2 covers
    "people followed by people I follow."
 4. A subquery that produces more values than the relay allows makes it refuse
    the query with `unsupported:`. It never truncates the set: a truncated
@@ -262,7 +260,7 @@ a kind's fields hold: the author has said it.
 
 - A relay MUST index the paths an event marks `exact`.
 - A relay SHOULD index the paths marked `text` and `prefix`, and says in its
-  information document which modes it supports (§6).
+  information document which modes it supports (§5).
 - When a relay accepts an event without indexing everything its `index`
   asks, because it doesn't support a mode or doesn't know it, it lists what
   it left out in the `OK`, in the shape of `index`:
@@ -320,20 +318,7 @@ specially:
   key event and tries again. A relay MAY fetch it itself from other relays
   instead.
 
-## 4. Envelopes
-
-Private envelopes ([06 §4](06-encryption.md#4-private-envelopes)) use:
-
-| Message | Purpose |
-| --- | --- |
-| `["SEAL", <envelope>]` | Publish an envelope. The relay answers `OK` with the envelope's `id`. |
-| `["SEALED", <sub id>, <filter>]` | Subscribe to envelopes; `filter` has `to` (an identity), `since` and `until` (timestamps compared with `sent`, inclusive) and `limit`. |
-| `["SEALED", <sub id>, <envelope>]` | From the relay: an envelope matching a subscription, followed by `EOSE` when stored ones run out. `CLOSE` ends the subscription. |
-
-Relays SHOULD require authentication as the `to` identity before serving
-envelopes, and MAY require authentication or proof of work to accept them.
-
-## 5. Authentication
+## 4. Authentication
 
 As in [NIP-42](https://github.com/nostr-protocol/nips/blob/master/42.md): the
 relay sends `["AUTH", <challenge>]`, and the client answers with
@@ -344,7 +329,7 @@ it as any event, checks that it hasn't expired and that `updated` is within
 ten minutes of its own clock, and treats the connection as authenticated as
 the event's `author`. Relays don't store auth events.
 
-## 6. Relay information
+## 5. Relay information
 
 A relay serves an information document at its URL over HTTPS when asked with
 `Accept: application/ankh+json`:
