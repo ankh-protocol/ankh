@@ -241,6 +241,14 @@ Ankh already makes a follow one event per followed identity
   current signing keys and relays, for DID and Verifiable Credential tools.
   A view of the same `did:key`, never a second DID
   ([rationale](rationale.md#identities-and-keys-are-didkey)).
+- [ ] **Links to share, with relay hints.** Relay hints stay out of events
+  ([04 §9](../spec/04-events.md#9-nostrs-kinds-and-tags)), but a link pasted
+  outside Ankh needs somewhere to look, as NIP-19's `nprofile` and `nevent`
+  give. Decide its form, such as something added to an `ankh://` URI. It
+  must not become a second form of the identity, event id or address on the
+  wire.
+- [ ] Secret keys and seeds: whether to give them a form people can copy, like
+  `nsec`, or only the BIP-39 words ([02 §5](../spec/02-identity.md#5-managing-keys-non-normative)).
 
 ### Signing algorithm
 
