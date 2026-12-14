@@ -1,6 +1,7 @@
-# Nostr 3.0: Ankh Protocol
+# Ankh Protocol
 
-Ankh is a post-quantum protocol for decentralized social media. It keeps what
+Ankh is a post-quantum protocol for decentralized social media, a spiritual
+successor to Nostr. It keeps what
 works about Nostr (signed JSON events, dumb relays, the meaning of its kinds) and
 replaces the part that can't survive quantum computers: **an Ankh identity is
 a key that only issues other keys.** It is an SLH-DSA root key, which rests on

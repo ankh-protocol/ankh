@@ -166,15 +166,8 @@ a:hover { text-decoration-color: currentColor; }
   text-decoration: none;
 }
 .brand .ankh { height: 1.45rem; color: var(--gold); }
-.brand .subtitle {
-  font-family: var(--sans);
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: var(--muted);
-  letter-spacing: 0;
-}
 
-.status, .pill {
+.pill {
   display: inline-flex;
   align-items: center;
   padding: 0.1rem 0.55rem;
@@ -648,12 +641,10 @@ hr { border: none; border-top: 1px solid var(--line); margin: 2.5rem 0; }
   .hero { padding-top: 1rem; }
   .hero-mark { opacity: 0.09; }
   .hero-mark .ankh { height: 9rem; }
-  .topbar .status { display: none; }
   .lede { font-size: 1.05rem; }
 }
 
 @media (max-width: 480px) {
-  .brand .subtitle { display: none; }
   .pager { grid-template-columns: 1fr; }
   .pager a.next { grid-column: 1; }
 }

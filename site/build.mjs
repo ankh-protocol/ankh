@@ -22,11 +22,10 @@ const root = join(here, '..');
 const dist = join(here, 'dist');
 const require = createRequire(import.meta.url);
 
-const NAME = 'Nostr 3.0';
-const PROTOCOL = 'Ankh Protocol';
-const TITLE = `${NAME}: ${PROTOCOL}`;
+const NAME = 'Ankh Protocol';
+const TITLE = NAME;
 const STATUS = 'Draft 0';
-const DESCRIPTION = 'Ankh is a post-quantum protocol for decentralized social media.';
+const DESCRIPTION = 'Ankh is a post-quantum protocol for decentralized social media, a spiritual successor to Nostr.';
 
 /** Pages in reading order. `src` is relative to the repository root. */
 const PAGES = [
@@ -260,8 +259,7 @@ function html(page, i) {
 <input type="checkbox" id="menu-toggle" hidden>
 <header class="topbar">
   <label for="menu-toggle" class="icon-button menu-button" aria-label="Menu">${ICONS.menu}</label>
-  <a class="brand" href="index.html">${ANKH}<span>${escape(NAME)}</span><span class="subtitle">${escape(PROTOCOL)}</span></a>
-  <span class="status">${STATUS}</span>
+  <a class="brand" href="index.html">${ANKH}<span>${escape(NAME)}</span></a>
   <span class="spacer"></span>
   <button type="button" class="icon-button theme-toggle" aria-label="Switch between light and dark">${ICONS.sun}${ICONS.moon}</button>
 </header>
