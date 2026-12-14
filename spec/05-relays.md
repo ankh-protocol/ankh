@@ -36,20 +36,26 @@ The URL of each endpoint is the base URL followed by its path:
 | --- | --- | --- |
 | `GET` | `/info` | The relay's information document (§5). |
 | `POST` | `/events` | Publish an event (§2.1). |
-| `GET` | `/events/<id>` | One event, by its id (§2.5). |
 | `GET`, `POST` | `/query` | The stored events that match a query (§2.2). |
-| `GET`, `POST` | `/subscribe` | The stored events that match a query, then new ones as they arrive (§2.6). |
+| `GET`, `POST` | `/subscribe` | The stored events that match a query, then new ones as they arrive (§2.5). |
 
 So the relay at `https://example.com/ankh` takes events at
 `https://example.com/ankh/events`. Relays MUST serve every endpoint. The base
 URL itself, and every other path, are the operator's to use as they like,
 for example for a web page about the relay.
 
+There is no endpoint for an event by id, or for an address. Each is a query
+(§2.2), `{"versions": "all", "where": {"id": <id>}}` or
+`{"where": {"author": …, "kind": …, "slot": …}}`, with one URL like any
+other, which relays cache for a long time (§1.5). A second path for the same
+answer would be a second cache entry, and a path clients would have to know
+to use.
+
 ### 1.3 Requests and responses
 
 Request and response bodies are JSON objects ([01 §1](01-encoding.md#1-json-and-canonical-form))
 with `Content-Type: application/json`, except subscriptions, which stream
-`text/event-stream` (§2.6).
+`text/event-stream` (§2.5).
 
 **Compression.** Events are large, mostly because of their signatures
 ([Sizes](../docs/rationale.md#sizes)), and much of what's in them (authors,
@@ -103,20 +109,18 @@ Relays say what can be cached with ordinary `Cache-Control`
 ([RFC 9111](https://www.rfc-editor.org/rfc/rfc9111)), so that browsers and
 CDNs can answer requests without reaching the relay:
 
-- **Events by id** (§2.5) never change, so they can be cached for a long
-  time, but they can expire or be deleted. A relay SHOULD NOT let an event be
-  cached past its `expires`. A deletion can't recall copies already in caches,
-  any more than copies on other relays and clients; a relay behind a CDN
-  SHOULD purge the events it deletes.
 - **Queries** (§2.2) have one URL each, so every client that asks the same
   question shares a cached answer, whether or not it meant to. Answers change
   as events arrive, and they carry an `ETag`, so that clients and caches can
   check whether an answer has changed with `If-None-Match` and get
   `304 Not Modified` if it hasn't. How long one stays fresh depends on what
   the relay can tell about it:
-  - A query for one event by `id` changes only when the event expires or is
-    deleted, so its answer can be cached for a long time, as events by id
-    are.
+  - A query for one event by `id`, with `versions: "all"`, changes only
+    when the event expires or is deleted, so its answer can be cached for a
+    long time. A relay SHOULD NOT let it be cached past the event's
+    `expires`, and SHOULD purge it from its CDN when it deletes the event. A
+    deletion can't recall copies already in other caches, any more than
+    copies on other relays and clients.
   - A query for one address, its `author`, `kind` and `slot` and nothing
     else, changes only when a version is stored at that address or it's
     deleted. The relay knows that query's URL, so it can purge it from its CDN
@@ -138,7 +142,7 @@ CDNs can answer requests without reaching the relay:
   default, and to keep the whole query string in the cache key. A relay MUST
   NOT let a cache ignore or reorder the query string.
 - **The information document** (§5) can be cached for minutes or hours.
-- **Subscriptions** (§2.6) are sent with `Cache-Control: no-store`.
+- **Subscriptions** (§2.5) are sent with `Cache-Control: no-store`.
 - **Authenticated requests** (§4) can be answered differently for each
   identity. Shared caches don't reuse answers to requests with
   `Authorization` unless they're told they may
@@ -168,7 +172,6 @@ saying why:
 | `restricted` | `403` | The authenticated identity isn't allowed to do this. |
 | `key-revoked` | `403` | The event's key has been revoked ([03 §5](03-keys.md#5-what-relays-and-clients-do)). |
 | `key-expired` | `403` | The event's key is past its `until` time, by the relay's clock ([03 §5](03-keys.md#5-what-relays-and-clients-do)). |
-| `not-found` | `404` | The relay doesn't have the event (§2.5). |
 | `missing` | `409` | The event replaces versions the relay doesn't have (§2.1). `missing` lists their ids. |
 | `key-missing` | `409` | The relay doesn't have the key event for the event's key (§3). `key` is its key digest. |
 | `deleted` | `410` | The event's address was deleted after it was made ([04 §8](04-events.md#8-deletion)). |
@@ -205,12 +208,12 @@ past its `until`, it answers with `key-revoked` or `key-expired`
 
 A relay then applies the rules for storing versions
 ([04 §6.4](04-events.md#64-rules-for-storing-versions)). When it stores the
-event, it answers `201 Created`, with the event's own URL (§2.5) in
-`Location`:
+event, it answers `201 Created`, with the URL of the query for the event by
+its id (§2.2) in `Location`:
 
 ```http
 HTTP/2 201
-Location: https://relay.example.com/events/1220ccc3…
+Location: https://relay.example.com/query?q=%7B%22versions%22%3A%22all%22%2C%22where%22%3A%7B%22id%22%3A%221220ccc3…%22%7D%7D
 Content-Type: application/json
 
 { "id": "1220ccc3…" }
@@ -493,7 +496,7 @@ Rules:
 4. A subquery that produces more values than the relay allows makes it refuse
    the query with `unsupported`. It never truncates the set: a truncated
    follow list would silently drop people from a feed.
-5. While a subscription (§2.6) is open, the relay keeps each subquery's set up to
+5. While a subscription (§2.5) is open, the relay keeps each subquery's set up to
    date: an event that arrives, or is replaced or deleted, adds or removes
    the values it contributes. New values apply to events that arrive from
    then on; a client that wants the stored events they now match sends a new
@@ -537,18 +540,7 @@ that is sorted by `published` or `updated`. Anything more (conditions on
 several body paths, other sorts, negations, `$text`, `$prefix`) is up to the
 relay, which refuses what it can't serve.
 
-### 2.5 Fetching an event by id
-
-`GET /events/<id>` answers with the event whose id is `<id>`, as the body,
-on its own. Each version of an address has its own id, so this fetches any
-version the relay keeps, not only heads. The relay answers `404` with
-`not-found` if it doesn't have the event, or `410` with `deleted` or
-`expired` if it knows the event was deleted or has expired.
-
-An event never changes, so its answer can be cached for a long time, with
-the id as its `ETag` (§1.5).
-
-### 2.6 Subscriptions
+### 2.5 Subscriptions
 
 A **subscription** is a query kept open. The relay sends the stored events
 that match, marks where they end, and then sends each new event that matches
@@ -694,7 +686,7 @@ the relay lacks the key event for the auth event's key, it answers
 `key-missing` (§3). A relay that knows who is asking and won't allow it
 answers `403` with `restricted`.
 
-A subscription (§2.6) is authenticated as of when it opens. A relay MAY end it
+A subscription (§2.5) is authenticated as of when it opens. A relay MAY end it
 with `closed` and `auth-required` once its auth event expires, and the client
 opens it again with a new one.
 
@@ -729,7 +721,7 @@ opens it again with a new one.
 - `default_limit` is how many events a query returns without a `limit`, and
   `max_limit` the most it returns with one (§2.2).
 - `max_subscriptions` is how many subscriptions one client may have open at
-  once (§2.6).
+  once (§2.5).
 - `max_query_values` is the most values `$in`, `$nin` or `$all` may list.
 - `max_subquery_depth`, `max_subqueries` and `max_subquery_values` are the
   limits of §2.3: the deepest nesting, the number of subqueries in a query,

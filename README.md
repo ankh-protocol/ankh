@@ -79,8 +79,8 @@ event:     {"author": <identity>, "key": kd(signing key), "kind": "note", "slot"
 
 address:   ankh://<identity>/note/<ULID>
 
-relay:     https://relay.example.com, with POST /events, GET /events/<id>,
-            GET /query?q=<query>, GET /subscribe?q=<query> (Server-Sent Events), GET /info
+relay:     https://relay.example.com, with POST /events, GET /query?q=<query>,
+            GET /subscribe?q=<query> (Server-Sent Events), GET /info
 
 query:     {"where": {"kind": "note", "author": {"$in":
               {"$from": {"kind": "follow", "author": <me>}, "$select": "slot"}}}}

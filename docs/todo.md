@@ -20,12 +20,11 @@ subscriptions as Server-Sent Events, CORS, and compressed JSON
 - [x] **One URL for each query**, its canonical form escaped one way, so
   every client shares cached answers; relays refuse other forms
   ([05 §2.2](../spec/05-relays.md#22-queries)).
-- [ ] **Whether events by id need their own path.** `GET /events/<id>` is the
-  same answer as a query for the id, under a second URL. Drop it, or keep it
-  for links and `Location`.
+- [x] **No paths for an event by id or an address.** Each is a query with
+  one URL, cached for a long time ([05 §1.2](../spec/05-relays.md#12-endpoints)).
 - [x] **Live subscriptions.** Server-Sent Events from `/subscribe`, with
   `live` where stored events end, and resuming with `Last-Event-ID`
-  ([05 §2.6](../spec/05-relays.md#26-subscriptions)).
+  ([05 §2.5](../spec/05-relays.md#25-subscriptions)).
 - [x] **Compression.** `Content-Encoding` on responses, and on requests with
   the encodings a relay lists ([05 §1.3](../spec/05-relays.md#13-requests-and-responses)).
 - [x] **Authentication.** A signed `auth` event in `Authorization`, naming

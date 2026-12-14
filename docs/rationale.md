@@ -432,11 +432,10 @@ the protocol had started there rather than translating Nostr's messages:
   depend on clients' good behavior. An event by id and the current version
   at an address are queries like any other, with one URL each, which a relay
   can cache for a long time and purge when it stores or deletes something
-  there. The query stays a URL parameter, not a path segment, because most
+  there; they have no paths of their own, which would be second URLs for the
+  same answers, and ones clients might not use. The query stays a URL parameter, not a path segment, because most
   queries hold `/` (every `ankh://` address does), which servers and proxies
   decode, refuse or merge when it's escaped in a path.
-- **Events by id at their own URL**, which never changes, so it can be cached
-  for as long as the event lives, and the `Location` of every publish.
 - **Statuses and error codes** instead of prefixes in strings. The status is
   what HTTP software (retries, caches, monitoring) understands; the code is
   what clients act on, since several share a status; and data such as the
