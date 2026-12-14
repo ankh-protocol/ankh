@@ -39,6 +39,18 @@ export function at(ms = 0): string {
 
 const keyEvents = new Map<string, Event>();
 
+/** The versions a test event replaces, as `prev`: one, or several for a merge. */
+function prevOf(prev: Event | Event[] | undefined): string[] | undefined {
+  if (prev === undefined) return undefined;
+  return (Array.isArray(prev) ? prev : [prev]).map((p) => p.id);
+}
+
+/** A later version's `published`: the earliest of the versions it replaces. */
+function publishedOf(prev: Event | Event[] | undefined): string | undefined {
+  if (prev === undefined) return undefined;
+  return (Array.isArray(prev) ? prev : [prev]).map((p) => p.published).sort()[0];
+}
+
 /**
  * A test identity: a root with label `<name>/root` and signing keys with labels
  * `<name>/key/<n>` (02 §5). Key events are cached, because SLH-DSA signing is slow.
@@ -47,17 +59,17 @@ export function makeIdentity(name: string) {
   const r = root(`${name}/root`);
   const signing = (n: number) => key(`${name}/key/${n}`);
   /** The key event issuing signing key n, or a later version of it. `until` is in ms after T0. */
-  const issue = (n: number, o: { at?: number; prev?: Event; revoked?: Revocation; until?: number; name?: string } = {}) => {
-    const cacheKey = JSON.stringify([name, n, o.at, o.prev?.id, o.revoked, o.until, o.name]);
+  const issue = (n: number, o: { at?: number; prev?: Event | Event[]; revoked?: Revocation; until?: number; name?: string } = {}) => {
+    const cacheKey = JSON.stringify([name, n, o.at, prevOf(o.prev), o.revoked, o.until, o.name]);
     if (!keyEvents.has(cacheKey)) {
       keyEvents.set(
         cacheKey,
         createKeyEvent({
           root: r,
           key: signing(n).key,
-          published: o.prev?.published,
+          published: publishedOf(o.prev),
           updated: at(o.at),
-          prev: o.prev?.id,
+          prev: prevOf(o.prev),
           revoked: o.revoked,
           until: o.until === undefined ? undefined : at(o.until),
           name: o.name,
@@ -73,21 +85,21 @@ export type TestIdentity = ReturnType<typeof makeIdentity>;
 
 /**
  * An event signed with signing key `n` (default 0). `at` is when it's made, in
- * ms after T0. A later version passes the version it replaces as `prev`, and
- * keeps its `published`.
+ * ms after T0. A later version passes the version it replaces as `prev` (or
+ * the versions, for a merge), and keeps their `published`.
  */
 export function event(
   who: TestIdentity,
-  o: { kind?: string; slot: string; at?: number; prev?: Event; body?: Body; index?: Index; expires?: number; n?: number },
+  o: { kind?: string; slot: string; at?: number; prev?: Event | Event[]; body?: Body; index?: Index; expires?: number; n?: number },
 ): Event {
   return createEvent({
     author: who.identity,
     signer: who.signing(o.n ?? 0),
-    published: o.prev?.published,
+    published: publishedOf(o.prev),
     updated: at(o.at),
     kind: o.kind ?? 'note',
     slot: o.slot,
-    prev: o.prev?.id,
+    prev: prevOf(o.prev),
     expires: o.expires === undefined ? undefined : at(o.expires),
     body: o.body,
     index: o.index,

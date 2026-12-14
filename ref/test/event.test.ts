@@ -70,6 +70,10 @@ test('slot is required and covered by the id; prev and expires are optional', ()
   assert.match(reason(check(noSlot)), /missing slot/);
   assert.match(reason(check({ ...ev, slot: 'other' })), /wrong id/);
   assert.equal(check(event(dave, { slot: 'a', at: 1, prev: ev })).valid, true);
+  const edit = event(dave, { slot: 'a', at: 1, prev: ev });
+  for (const prev of [ev.id, [], [ev.id, ev.id], ['x'], Array.from({ length: 17 }, (_, i) => event(dave, { slot: 'a', at: i }).id)]) {
+    assert.match(reason(check(reid({ ...edit, prev }))), /prev/, JSON.stringify(prev).slice(0, 40));
+  }
   assert.equal(check(event(dave, { kind: 'typing', slot: 't', expires: 30_000 })).valid, true);
   assert.match(reason(check(event(dave, { kind: 'typing', slot: 't', expires: 0 }))), /expires/);
 });

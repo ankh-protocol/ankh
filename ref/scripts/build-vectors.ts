@@ -103,21 +103,23 @@ function keyVectors() {
   const keyEvents = [phone, laptop, tablet, phoneLost, laptopRenewed, tabletRetired, ivyKey];
 
   const noteIndex: Index = { content: 'text', topics: 'exact' };
-  const note = (n: number, o: { at: number; slot: string; body: Body; prev?: Event; kind?: string; index?: Index | null }): Event =>
+  const note = (n: number, o: { at: number; slot: string; body: Body; prev?: Event | Event[]; kind?: string; index?: Index | null }): Event =>
     createEvent({
       author: id,
       signer: heidi.signing(n),
-      published: o.prev?.published,
+      published: o.prev === undefined ? undefined : (Array.isArray(o.prev) ? o.prev : [o.prev]).map((p) => p.published).sort()[0],
       updated: at(o.at),
       kind: o.kind ?? 'note',
       slot: o.slot,
-      prev: o.prev?.id,
+      prev: o.prev === undefined ? undefined : (Array.isArray(o.prev) ? o.prev : [o.prev]).map((p) => p.id),
       body: o.body,
       index: o.index === null ? undefined : (o.index ?? ((o.kind ?? 'note') === 'note' ? noteIndex : undefined)),
     });
 
   const fromLaptop = note(1, { at: 180_000, slot: '01kbx4q8w2e6r0t4y8v2j6k0p4', body: { content: 'Helo from my laptop.', topics: ['ankh'] } });
   const fromTablet = note(2, { at: 200_000, slot: '01kbx4p0c6v2b8n4m0k6j2h8g4', body: { content: 'Written on the tablet before I retired it.' } });
+  const laptopEdit = note(1, { at: 200_000, slot: fromLaptop.slot, prev: fromLaptop, body: { content: 'Hello from my laptop.', topics: ['ankh'] } });
+  const laptopFork = note(1, { at: 190_000, slot: fromLaptop.slot, prev: fromLaptop, body: { content: 'Helo from my laptop.', topics: ['ankh', 'pq'] } });
   const wrongKey = note(1, { at: 410_000, slot: '01kbx4z2x6c0v4b8n2m6k0j4h8', body: { content: 'Wrong key.' } });
   const cases = [
     {
@@ -125,7 +127,12 @@ function keyVectors() {
       event: note(0, { at: 60_000, slot: '01kbx4m2qzc2v8d0h7w3n5r9tf', index: null, body: { content: 'Written before my phone was stolen.', topics: ['ankh'] } }),
     },
     { name: 'laptop note: valid', event: fromLaptop },
-    { name: 'an edit of the laptop note (prev, the same published): valid', event: note(1, { at: 200_000, slot: fromLaptop.slot, prev: fromLaptop, body: { content: 'Hello from my laptop.', topics: ['ankh'] } }) },
+    { name: 'an edit of the laptop note (prev, the same published): valid', event: laptopEdit },
+    { name: 'another edit of the laptop note, made without seeing the first, so the address forks: valid', event: laptopFork },
+    {
+      name: 'a merge of the two edits (prev names both): valid',
+      event: note(1, { at: 210_000, slot: fromLaptop.slot, prev: [laptopEdit, laptopFork], body: { content: 'Hello from my laptop.', topics: ['ankh', 'pq'] } }),
+    },
     { name: 'tablet note: valid; the key was retired, so no warning', event: fromTablet },
     { name: 'deletion of the tablet note, from the laptop: valid', event: note(1, { at: 360_000, kind: 'deletion', slot: '01kbx4v0n4m8b2v6c0x4z8a2s6', body: { delete: [formatAddress(id, 'note', fromTablet.slot)] } }) },
     {

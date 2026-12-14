@@ -32,22 +32,23 @@ From relay to client:
 | `["NOTICE", <message>]` | A message for people. |
 
 `OK` and `CLOSED` messages use NIP-01's machine-readable prefixes (`invalid:`,
-`blocked:`, `rate-limited:`, `auth-required:`, `restricted:`, `error:`...)
-plus:
+`blocked:`, `rate-limited:`, `auth-required:`, `restricted:`, `error:`,
+`duplicate:`...) plus:
 
 | Prefix | Meaning |
 | --- | --- |
 | `key-missing:` | The relay doesn't have the key event for the event's key (§3). |
 | `key-revoked:` | The event's key has been revoked ([03 §5](03-keys.md#5-what-relays-and-clients-do)). |
 | `key-expired:` | The event's key is past its `until` time, by the relay's clock ([03 §5](03-keys.md#5-what-relays-and-clients-do)). |
-| `conflict:` | The event can't replace what the relay has at its address (§2.1). |
+| `missing:` | The event replaces versions the relay doesn't have (§2.1). |
+| `forked:` | In an `OK` that is `true`: the event was stored, and its address has other heads (§2.1). |
 | `deleted:` | The event's address was deleted after it was made ([04 §8](04-events.md#8-deletion)). |
 | `expired:` | The event has expired ([04 §7](04-events.md#7-expiration)). |
 | `unsupported:` | The relay can't answer the query from its indexes, or it's over the relay's limits (§2.4). |
 
 ## 2. Events and queries
 
-### 2.1 Publishing and conflicts
+### 2.1 Publishing, forks and merges
 
 `["EVENT", <event>]` publishes an event. A relay MUST validate it
 ([04 §2](04-events.md#2-validation)) before storing or relaying it. If the
@@ -57,24 +58,34 @@ answers with `key-revoked:` or `key-expired:`
 ([03 §5](03-keys.md#5-what-relays-and-clients-do)).
 
 A relay then applies the rules for storing versions
-([04 §6.4](04-events.md#64-rules-for-storing-versions)). When the event can't
-be stored because its address already has heads it doesn't replace (a first
-version where one exists, or a `prev` that isn't a head), the relay answers
-with `conflict:` followed by the ids of the current heads, separated by
-commas, and optionally a space and an explanation:
+([04 §6.4](04-events.md#64-rules-for-storing-versions)). When the event's
+`prev` names versions the relay doesn't have (it never received the earlier
+versions of an edit, or one branch of a merge), it answers with `missing:`
+followed by their ids, separated by commas, and optionally a space and an
+explanation:
 
 ```json
-["OK", "1220ccc3…", false, "conflict: 1220bbb2…41 prev is not the current version"]
+["OK", "1220ccc3…", false, "missing: 1220bbb2…41 publish the versions it replaces first"]
 ```
 
-If the relay has no version at the address (the client is publishing an edit
-whose earlier versions the relay never received), no ids are given, and the
-client publishes the earlier versions first. Clients recognize the ids as a
-comma-separated list of digests right after `conflict: `.
+The client publishes those versions, oldest first, fetching them from other
+relays if it must, and tries again. Clients recognize the ids as a
+comma-separated list of digests right after `missing: `.
 
-The client fetches the head, merges its own change into it, and publishes a
-new version with that head as `prev`. Publishing an event the relay already
-has is not a conflict; the relay answers `true`.
+When the relay accepts an event that doesn't replace every head at its
+address (an edit of a version that was already replaced, or a second first
+version), the address forks ([04 §6.1](04-events.md#61-addresses)). The relay
+says so with `forked:` and the ids of the address's other heads:
+
+```json
+["OK", "1220ccc3…", true, "forked: 1220bbb2…41"]
+```
+
+The client fetches those heads, merges its change with theirs, and publishes
+a version whose `prev` names them all, its own event included. Where Nostr
+lets the last write win, a client that edits without having seen the latest
+version learns so at once, and nothing either device wrote is lost meanwhile.
+Publishing an event the relay already has answers `true`, with `duplicate:`.
 
 ### 2.2 Queries
 
@@ -182,7 +193,7 @@ Rules:
   MongoDB's aggregation pipeline.
 
 **Versions.** With `versions: "heads"`, the relay returns only the current
-heads at each matching address. Because every version carries the address's
+heads at each matching address: one, or several where the address has forked. Because every version carries the address's
 `published` ([04 §6.5](04-events.md#65-order)), editing an old post doesn't
 bring it into a window on `published`. With `versions: "all"`, it returns every
 version it has, which is how clients fetch edit history:

@@ -33,7 +33,8 @@ export interface Event {
   updated: string;
   kind: string;
   slot: string;
-  prev?: string;
+  /** The versions this one replaces: one for an edit, several for a merge (04 §6.1). */
+  prev?: string[];
   expires?: string;
   body: Body;
   /** Which body paths relays index, and how (04 §1.3). */
@@ -63,6 +64,8 @@ export const MAX_SLOT_LENGTH = 256;
 /** 04 §1.1: member names in a body. */
 export const FIELD_NAME = /^[a-z][a-z0-9_-]{0,63}$/;
 export const MAX_BODY_DEPTH = 8;
+/** 04 §1: the most versions one version may replace. */
+export const MAX_PREV = 16;
 
 /** 03 §1: the kind of a key event. */
 export const KEY_KIND = 'key';
@@ -258,7 +261,13 @@ export function checkEvent(x: unknown): Event {
   if (typeof x.slot !== 'string' || [...x.slot].length > MAX_SLOT_LENGTH) {
     fail('invalid', `slot must be a string of at most ${MAX_SLOT_LENGTH} characters`);
   }
-  if ('prev' in x && !isDigest(x.prev)) fail('invalid', 'prev must be a digest');
+  if ('prev' in x) {
+    const p = x.prev;
+    if (!Array.isArray(p) || p.length === 0 || p.length > MAX_PREV || !p.every(isDigest)) {
+      fail('invalid', `prev must be an array of 1 to ${MAX_PREV} digests`);
+    }
+    if (new Set(p).size !== p.length) fail('invalid', 'prev names each version once');
+  }
   if (!('prev' in x) && updated !== published) fail('invalid', 'a first version is updated when it is published');
   if ('expires' in x) {
     if (!isTimestamp(x.expires) || x.expires <= updated) fail('invalid', 'expires must be a timestamp later than updated');
@@ -282,7 +291,7 @@ interface Common {
   /** When this version is made. */
   updated: string;
   slot: string;
-  prev?: string;
+  prev?: string[];
   body?: Body;
 }
 
@@ -319,8 +328,8 @@ export function createKeyEvent(o: {
   key: string;
   published?: string;
   updated: string;
-  /** The version it replaces, to revoke the key or change its until or name. */
-  prev?: string;
+  /** The versions it replaces, to revoke the key or change its until or name. */
+  prev?: string[];
   revoked?: Revocation;
   until?: string;
   name?: string;

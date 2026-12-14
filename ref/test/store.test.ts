@@ -20,28 +20,41 @@ function store(now = T0 + 1_000_000) {
 
 const contents = (es: Event[]) => es.map((e) => e.body.content);
 
-test('compare-and-swap: concurrent edits conflict instead of overwriting', () => {
+test('concurrent edits fork instead of overwriting, and a merge closes the fork', () => {
   const s = store();
   const v1 = ev({ kind: 'profile', slot: '', body: { name: 'Erin' } });
   assert.deepEqual(s.publish(v1), { ok: true });
   assert.deepEqual(s.publish(v1), { ok: true, duplicate: true });
 
-  // A second first version at the same address (a client that hadn't synced).
-  const r0 = s.publish(ev({ kind: 'profile', slot: '', at: 5, body: { name: 'Someone else' } }));
-  assert.deepEqual(r0.ok ? [] : (r0 as { heads: string[] }).heads, [v1.id]);
-
   // The phone edits; the laptop edits the same version without seeing it.
   const phoneEdit = ev({ kind: 'profile', slot: '', at: 10, prev: v1, body: { name: 'Erin', content: 'hi' } });
   const laptopEdit = ev({ kind: 'profile', slot: '', at: 11, prev: v1, body: { name: 'Erin G.' } });
-  assert.equal(s.publish(phoneEdit).ok, true);
+  assert.deepEqual(s.publish(phoneEdit), { ok: true });
+  // Nothing is lost: the stale edit is kept, and the answer says what it forked from.
   const r = s.publish(laptopEdit);
-  assert.deepEqual(r.ok ? [] : (r as { heads: string[] }).heads, [phoneEdit.id]);
-  assert.match(okMessage(laptopEdit.id, r)[3], new RegExp(`^conflict: ${phoneEdit.id} `));
+  assert.deepEqual(r, { ok: true, forked: [phoneEdit.id] });
+  assert.deepEqual(okMessage(laptopEdit.id, r), ['OK', laptopEdit.id, true, `forked: ${phoneEdit.id}`]);
+  const address = formatAddress(me, 'profile', '');
+  assert.deepEqual(s.heads(address).map((e) => e.id).sort(), [phoneEdit.id, laptopEdit.id].sort());
 
-  // The laptop merges and retries on top of the head.
-  const merged = ev({ kind: 'profile', slot: '', at: 12, prev: phoneEdit, body: { name: 'Erin G.', content: 'hi' } });
-  assert.equal(s.publish(merged).ok, true);
-  assert.deepEqual(s.heads(formatAddress(me, 'profile', '')).map((e) => e.id), [merged.id]);
+  // The laptop merges both heads into one version.
+  const merged = ev({ kind: 'profile', slot: '', at: 12, prev: [phoneEdit, laptopEdit], body: { name: 'Erin G.', content: 'hi' } });
+  assert.deepEqual(s.publish(merged), { ok: true });
+  assert.deepEqual(s.heads(address).map((e) => e.id), [merged.id]);
+});
+
+test('a second first version at an address forks it too', () => {
+  const s = store();
+  const a = ev({ slot: 'x', body: text('a') });
+  const b = ev({ slot: 'x', at: 5, body: text('b') });
+  s.publish(a);
+  assert.deepEqual(s.publish(b), { ok: true, forked: [a.id] });
+  // Their merge keeps the earlier published time.
+  const merged = ev({ slot: 'x', at: 6, prev: [a, b], body: text('a and b') });
+  assert.equal(merged.published, a.published);
+  assert.deepEqual(s.publish(merged), { ok: true });
+  const late = event(erin, { slot: 'x', at: 7, prev: { ...merged, published: b.published } });
+  assert.match(okMessage('x', s.publish(late))[3], /^invalid: published must stay the same/);
 });
 
 test('a later version keeps the published time of the version it replaces', () => {
@@ -53,11 +66,24 @@ test('a later version keeps the published time of the version it replaces', () =
   assert.match(okMessage('x', s.publish(sneaky))[3], /^invalid: published must stay the same/);
 });
 
-test('an edit whose earlier versions the store never saw is a conflict with no heads', () => {
+test('an edit whose earlier versions the store never saw names them as missing', () => {
   const s = store();
   const v1 = ev({ slot: 'a' });
-  const r = s.publish(ev({ slot: 'a', at: 1, prev: v1 }));
-  assert.match(okMessage('x', r)[3], /^conflict: prev is not/);
+  const v2 = ev({ slot: 'a', at: 1, prev: v1 });
+  const r = s.publish(v2);
+  assert.deepEqual(r.ok ? [] : (r as { missing: string[] }).missing, [v1.id]);
+  assert.match(okMessage(v2.id, r)[3], new RegExp(`^missing: ${v1.id} `));
+  assert.equal(s.publish(v1).ok, true);
+  assert.deepEqual(s.publish(v2), { ok: true });
+});
+
+test('prev names versions at the same address, each once', () => {
+  const s = store();
+  const a = ev({ slot: 'a' });
+  const b = ev({ slot: 'b' });
+  for (const e of [a, b]) s.publish(e);
+  assert.match(okMessage('x', s.publish(ev({ slot: 'a', at: 1, prev: b })))[3], /^invalid: prev names a version at another address/);
+  assert.match(okMessage('x', s.publish(ev({ slot: 'a', at: 1, prev: [a, a] })))[3], /^invalid: prev names each version once/);
 });
 
 test('queries return heads by default, ordered by published', () => {
@@ -82,7 +108,9 @@ test('follows are slots, so "who follows" and "whom do I follow" need no body', 
   s.publish(follow);
   assert.deepEqual(follow.body, {});
   assert.deepEqual(s.query({ where: { kind: 'follow', slot: bob } }).map((e) => e.id), [follow.id]);
-  assert.equal(s.publish(ev({ kind: 'follow', slot: bob, at: 5 })).ok, false, 'no duplicate follows');
+  // A second follow from a device that hadn't synced is the same address, so a fork, not a duplicate.
+  const again = ev({ kind: 'follow', slot: bob, at: 5 });
+  assert.deepEqual(s.publish(again), { ok: true, forked: [follow.id] });
 });
 
 test('deletion removes every version, refuses them again, and allows a later restart', () => {
@@ -97,6 +125,8 @@ test('deletion removes every version, refuses them again, and allows a later res
   assert.equal(s.get(v1.id), undefined);
   assert.equal((s.publish(v1) as { code: string }).code, 'deleted');
   assert.equal((s.publish(v2) as { code: string }).code, 'deleted');
+  // An edit made after the deletion, of a version it removed, can't come back either.
+  assert.equal((s.publish(ev({ slot: 'gone', at: 20, prev: v2, body: text('v3') })) as { code: string }).code, 'deleted');
   assert.deepEqual(s.query({ where: { kind: 'deletion' } }).map((e) => e.id), [del.id], 'the tombstone stays');
   assert.equal(s.publish(ev({ slot: 'gone', at: 20, body: text('new start') })).ok, true);
 });
@@ -147,7 +177,7 @@ test('key events: needed before the events they sign, and revocation stops new e
   assert.match(okMessage('x', s.publish(ev({ slot: 'k2-b', at: 120, n: 2 })))[3], /^key-expired: /);
 });
 
-test('clients merge heads that different relays accepted', () => {
+test('a fork between relays closes once each relay has both branches and the merge', () => {
   const v1 = ev({ slot: 'fork' });
   const a = ev({ slot: 'fork', at: 10, prev: v1, body: text('phone') });
   const b = ev({ slot: 'fork', at: 11, prev: v1, body: text('laptop') });
@@ -155,11 +185,23 @@ test('clients merge heads that different relays accepted', () => {
   const relay2 = store();
   for (const e of [v1, a]) relay1.publish(e);
   for (const e of [v1, b]) relay2.publish(e);
+
+  // A client reading both sees two heads, and shows the newest until it merges.
   const q = { where: { slot: 'fork' }, versions: 'all' };
   const seen = [...relay1.query(q), ...relay2.query(q)];
   const heads = headsOf([...new Map(seen.map((e) => [e.id, e])).values()]);
   assert.deepEqual(contents(heads).sort(), ['laptop', 'phone']);
   assert.equal(newest(heads)!.body.content, 'laptop');
+
+  // It merges, and gives each relay the branch it lacks when asked.
+  const merged = ev({ slot: 'fork', at: 12, prev: heads, body: text('phone and laptop') });
+  for (const relay of [relay1, relay2]) {
+    const r = relay.publish(merged);
+    assert.equal(r.ok, false);
+    for (const id of (r as { missing: string[] }).missing) assert.equal(relay.publish(seen.find((e) => e.id === id)).ok, true);
+    assert.deepEqual(relay.publish(merged), { ok: true });
+    assert.deepEqual(contents(relay.query({ where: { slot: 'fork' } })), ['phone and laptop']);
+  }
 });
 
 test('modes the store doesn\'t know are left out, and the OK says so', () => {

@@ -168,17 +168,29 @@ AT Protocol works the same way: every record has a key within its collection
 and can be updated. Ephemeral events became a short `expires`, which is
 signed, so nobody can store them permanently.
 
-### Compare-and-swap instead of last write wins
+### Merges instead of last write wins
 
 On Nostr, a client that
 publishes a replaceable event before it has synced overwrites what it hadn't
 seen, which is how people lose all their follows
 ([nips#349](https://github.com/nostr-protocol/nips/pull/349),
 [nips#1179](https://github.com/nostr-protocol/nips/issues/1179)). In Ankh a
-version names the version it replaces, and a relay refuses it unless that is
-the current head, saying what the head is. The client merges and tries again.
-Nothing is lost silently, and old versions are ordinary events, which gives
-edit history and rollback ([nips#1731](https://github.com/nostr-protocol/nips/issues/1731)).
+version names the versions it replaces in `prev`. A relay that receives an
+edit of a version that was already replaced keeps it, and answers that the
+address has forked, naming the other heads; the client merges them into a
+version whose `prev` names them all, as a merge commit does in Git. Nothing is
+lost silently, and old versions are ordinary events, which gives edit history
+and rollback ([nips#1731](https://github.com/nostr-protocol/nips/issues/1731)).
+
+An earlier draft refused such an edit outright, with `prev` naming a single
+version that had to be the relay's current head. That keeps one relay's
+history a line, but not the network's: when two relays each accept a
+different edit, neither will take the other's branch, so the merge reaches
+only one of them, and the fork never closes. Relays couldn't sync with each
+other either. Accepting every version whose predecessors the relay has, and
+naming all of them in a merge, means relays given the same events agree on
+the heads, in whatever order they arrive. `prev` is an array even for one
+version, so there is one way to write it.
 
 ### Addresses are `ankh://` URIs
 

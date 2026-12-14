@@ -17,7 +17,7 @@ readable. [05](../spec/05-relays.md) still describes WebSocket messages and
 has to be rewritten:
 
 - [ ] **Publishing.** A `POST` of an event. The response replaces `OK`: a
-  status code, with the machine-readable prefixes (`conflict:`,
+  status code, with the machine-readable prefixes (`missing:`,
   `key-missing:`…) and `details` of [05 §1](../spec/05-relays.md#1-messages)
   in the body.
 - [ ] **Queries.** A `POST` of the query object
@@ -127,7 +127,7 @@ the relay who is connected; nothing uses it to decide who may read what.
   ([05 §2.3](../spec/05-relays.md#23-joins) rule 2 already says a subquery
   sees only what the client could), counts, and edit history. A relay
   shouldn't reveal that a hidden event exists, for example through
-  `conflict:` answers to other identities.
+  `missing:` or `forked:` answers to other identities.
 - [ ] **What it protects and what it doesn't.** Access control is enforced by
   relays, so it hides events from other users, not from the relay, and one
   dishonest relay can leak them. Say when to use it and when to encrypt

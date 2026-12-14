@@ -27,7 +27,7 @@ Kind `encryption-key`, with slot `""`, publishes an identity's encryption key:
 {
   "kind": "encryption-key",
   "slot": "",
-  "prev": "…",
+  "prev": ["…"],
   "body": {
     "kem": "did:key:z9LY…"
   },

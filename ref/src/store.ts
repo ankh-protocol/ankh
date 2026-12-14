@@ -24,15 +24,19 @@ import {
 import { validateEvent } from './validate.ts';
 
 export type PutResult =
-  /** `unindexed` is what the store left out of the event's index (05 §2.4). */
-  | { ok: true; duplicate?: boolean; unindexed?: Index }
-  | { ok: false; code: 'conflict'; heads: string[]; message: string }
+  /**
+   * `unindexed` is what the store left out of the event's index (05 §2.4).
+   * `forked` lists the address's other heads, when the event didn't replace
+   * them all (04 §6.1).
+   */
+  | { ok: true; duplicate?: boolean; unindexed?: Index; forked?: string[] }
+  | { ok: false; code: 'missing'; missing: string[]; message: string }
   | { ok: false; code: 'deleted' | 'expired' | 'invalid' | 'key-missing' | 'key-revoked' | 'key-expired'; message: string };
 
-/** The heads among some versions of one address: those no other version names as `prev` (04 §6.1). */
+/** The heads among some versions of one address: those no other version names in its `prev` (04 §6.1). */
 export function headsOf<T extends Pick<Event, 'id' | 'prev'>>(versions: Iterable<T>): T[] {
   const list = [...versions];
-  const replaced = new Set(list.map((v) => v.prev).filter((p) => p !== undefined));
+  const replaced = new Set(list.flatMap((v) => v.prev ?? []));
   return list.filter((v) => !replaced.has(v.id));
 }
 
@@ -103,9 +107,11 @@ export class Store {
     const v = validateEvent(e, keyEvents);
     if (!v.valid) return { ok: false, code: v.code as 'invalid', message: v.reason };
     if (e.kind === KEY_KIND) {
-      const replaced = e.prev === undefined ? undefined : this.events.get(e.prev);
-      if (replaced && !canReplaceKeyEvent(e, replaced)) {
-        return { ok: false, code: 'invalid', message: 'a revoked key stays revoked, and compromised stays compromised' };
+      for (const id of e.prev ?? []) {
+        const replaced = this.events.get(id);
+        if (replaced && !canReplaceKeyEvent(e, replaced)) {
+          return { ok: false, code: 'invalid', message: 'a revoked key stays revoked, and compromised stays compromised' };
+        }
       }
     } else {
       const accepts = acceptsNewEvents(this.keyState(e.author, e.key!)!, this.now());
@@ -125,14 +131,19 @@ export class Store {
       return { ok: false, code: 'deleted', message: 'the address was deleted after this event was made' };
     }
 
-    const heads = this.heads(address).map((h) => h.id);
-    if (e.prev === undefined && heads.length > 0) {
-      return { ok: false, code: 'conflict', heads, message: 'the address already has a version' };
+    const prev = e.prev ?? [];
+    const replaced = prev.map((id) => this.events.get(id));
+    if (replaced.some((r) => r !== undefined && addressOf(r) !== address)) {
+      return { ok: false, code: 'invalid', message: 'prev names a version at another address' };
     }
-    if (e.prev !== undefined && !heads.includes(e.prev)) {
-      return { ok: false, code: 'conflict', heads, message: 'prev is not the current version' };
+    const missing = prev.filter((_, i) => replaced[i] === undefined);
+    if (missing.length > 0) {
+      if (deletedAt !== undefined) return { ok: false, code: 'deleted', message: 'the versions it replaces were deleted' };
+      return { ok: false, code: 'missing', missing, message: 'publish the versions it replaces first' };
     }
-    if (e.prev !== undefined && this.events.get(e.prev)!.published !== e.published) {
+    // Versions of one address share `published`, except two first versions,
+    // whose merge keeps the earlier (04 §6.4).
+    if (replaced.length > 0 && e.published !== replaced.map((r) => r!.published).sort()[0]) {
       return { ok: false, code: 'invalid', message: 'published must stay the same in every version' };
     }
 
@@ -142,8 +153,12 @@ export class Store {
     this.addresses.set(address, set);
 
     if (e.kind === 'deletion') this.applyDeletion(e);
+    const result: PutResult = { ok: true };
     const unindexed = unindexedOf(e);
-    return unindexed ? { ok: true, unindexed } : { ok: true };
+    if (unindexed) result.unindexed = unindexed;
+    const forked = this.heads(address).map((h) => h.id).filter((id) => id !== e.id);
+    if (forked.length > 0) result.forked = forked.sort();
+    return result;
   }
 
   private applyDeletion(d: Event): void {
@@ -198,10 +213,10 @@ export class Store {
 
 /** The relay's answer to `EVENT` (05 §2.1). */
 export function okMessage(id: string, r: PutResult): [string, string, boolean, string] | [string, string, boolean, string, { unindexed: Index }] {
-  if (r.ok && r.unindexed) return ['OK', id, true, '', { unindexed: r.unindexed }];
-  if (r.ok) return ['OK', id, true, r.duplicate ? 'duplicate: already have it' : ''];
-  if (r.code === 'conflict') {
-    return ['OK', id, false, r.heads.length ? `conflict: ${r.heads.join(',')} ${r.message}` : `conflict: ${r.message}`];
+  if (r.ok) {
+    const message = r.forked ? `forked: ${r.forked.join(',')}` : r.duplicate ? 'duplicate: already have it' : '';
+    return r.unindexed ? ['OK', id, true, message, { unindexed: r.unindexed }] : ['OK', id, true, message];
   }
+  if (r.code === 'missing') return ['OK', id, false, `missing: ${r.missing.join(',')} ${r.message}`];
   return ['OK', id, false, `${r.code}: ${r.message}`];
 }

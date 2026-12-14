@@ -52,7 +52,7 @@ fall, SHA-256:
 | [02 Identities and keys](spec/02-identity.md) | The root key, signing and encryption keys, how events prove their author |
 | [03 Key events](spec/03-keys.md) | Issuing, renewing and revoking signing keys, and what relays and clients do with revoked keys |
 | [04 Events](spec/04-events.md) | The event format, its body and what relays index of it, references, kind names, addresses and versions, editing, expiration, deletion, revocation |
-| [05 Relays](spec/05-relays.md) | The relay protocol (moving from WebSockets to HTTP), conflicts, queries and joins, indexes, key events, auth, relay info |
+| [05 Relays](spec/05-relays.md) | The relay protocol (moving from WebSockets to HTTP), forks and merges, queries and joins, indexes, key events, auth, relay info |
 | [06 Encryption](spec/06-encryption.md) | ML-KEM encryption keys, groups |
 | [07 Names](spec/07-names.md) | Human-readable names over HTTPS |
 
@@ -71,7 +71,7 @@ key event: {"author": <identity>, "key": <identity>, "kind": "key", "slot": kd(s
             signed with SLH-DSA by the root; later versions renew or revoke the key
 
 event:     {"author": <identity>, "key": kd(signing key), "kind": "note", "slot": <ULID>,
-            "published": "2026-12-11T21:13:20.123Z", "updated": ..., "prev": <version replaced>,
+            "published": "2026-12-11T21:13:20.123Z", "updated": ..., "prev": [<versions replaced>],
             "body": {"content": "Hello", "topics": ["ankh"]}, ...}
             signed by the signing key, checked against its key event
 

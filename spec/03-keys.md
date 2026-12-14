@@ -77,12 +77,12 @@ with it. They are **unresolved** ([04 §2](04-events.md#2-validation)).
 ## 4. Changing and revoking keys
 
 To change a key's name or `until`, or to revoke it, the root publishes a new
-version of its key event, with the current head as `prev`.
+version of its key event, with the current heads as `prev`.
 
 Revocation is permanent:
 
 - A version that replaces a revoked version MUST have a `revoked` field, and if
-  the version it replaces says `compromised`, so MUST it. Stores refuse
+  any version it replaces says `compromised`, so MUST it. Stores refuse
   anything else ([04 §6.4](04-events.md#64-rules-for-storing-versions)).
 - Key events can't be deleted ([04 §8](04-events.md#8-deletion)).
 

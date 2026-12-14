@@ -40,8 +40,8 @@ export const DEFAULT_LIMITS: QueryLimits = {
 /** The sort for relevance, with `$text` (05 §2.2). */
 export const SCORE = 'score';
 const TIMESTAMP_FIELDS = new Set(['published', 'updated', 'expires']);
-/** Members with one value, where `$all` could never match. */
-const SINGLE_VALUED = new Set(HEADER);
+/** Members with one value, where `$all` could never match. `prev` is an array. */
+const SINGLE_VALUED = new Set(HEADER.filter((m) => m !== 'prev'));
 const LOGIC = new Set(['$and', '$or', '$nor']);
 const RANGE = new Set(['$gt', '$gte', '$lt', '$lte']);
 
