@@ -96,12 +96,12 @@ anywhere else ([05 §2.3](05-relays.md#23-joins)):
 | --- | --- | --- |
 | An identity | its DID, as `author` | `"did:key:z4cyVf6g…tppm"` |
 | An event (one version) | its digest, as `id` | `"1220bbb2…e1"` |
-| An address | an `ankh://` URI ([01 §8](01-encoding.md#8-uris)) | `"ankh://did:key:z4cyVf6g…tppm/article/why-ankh"` |
+| An address | an `ankh:` URI ([01 §8](01-encoding.md#8-uris)) | `"ankh:did:key:z4cyVf6g…tppm/article/why-ankh"` |
 | Anything on the web | an absolute URL | `"https://example.com/post"` |
 
 What a value refers to is given by the field it's in and the kind's
 definition, not by the value. The three have different shapes (`did:`,
-`1220…`, `ankh://`), so anyone can tell which a value is without
+`1220…`, `ankh:`), so anyone can tell which a value is without
 knowing the kind.
 
 Each has exactly one string form, so values compare as strings. A reference
@@ -235,7 +235,7 @@ extension = label 1*("." label) "." core       ; label = 1*(a-z / 0-9 / "-")
 An extension kind has at least three parts separated by dots: the last is the
 name, and the ones before it are the domain, reversed, as in Java packages
 and AT Protocol's NSIDs. Core kinds contain no dots, so the two can't be
-confused, and neither contains `/`, so kinds go into `ankh://` URIs as they
+confused, and neither contains `/`, so kinds go into `ankh:` URIs as they
 are.
 
 and is at most 128 characters long. Anything else is invalid.
@@ -256,7 +256,7 @@ whether editing it makes sense or whether references to it name a version
 ### 6.1 Addresses
 
 An event's **address** is the triple (`author`, `kind`, `slot`), written
-as an `ankh://` URI where one string is needed (§1.2,
+as an `ankh:` URI where one string is needed (§1.2,
 [01 §8](01-encoding.md#8-uris)). Events with the
 same address are **versions** of one thing, such as a post and its edits.
 Two events are at the same address only if all three members are equal; a
@@ -307,7 +307,7 @@ A reference to an event names its address (§1.2), and MAY also name one
 version of it, in a separate field:
 
 ```json
-{ "reply": "ankh://did:key:z4cyRCtS…nGP4/note/01kbx4m2qzc2v8d0h7w3n5r9tf", "reply_version": "1220aaa1…07" }
+{ "reply": "ankh:did:key:z4cyRCtS…nGP4/note/01kbx4m2qzc2v8d0h7w3n5r9tf", "reply_version": "1220aaa1…07" }
 ```
 
 An address alone means "whatever the current version is"; with a version it
@@ -370,14 +370,14 @@ a body field `delete` listing addresses of the same author to delete:
   "kind": "deletion",
   "slot": "01kbx9d3e5a8q2w0r6t1y4v7kp",
   "body": {
-    "delete": ["ankh://did:key:z4cyVf6g…tppm/note/01kbx4m2qzc2v8d0h7w3n5r9tf"],
+    "delete": ["ankh:did:key:z4cyVf6g…tppm/note/01kbx4m2qzc2v8d0h7w3n5r9tf"],
     "content": "Posted by mistake."
   },
   …
 }
 ```
 
-- `delete` is a non-empty array of addresses, as `ankh://` URIs (§1.2), with no
+- `delete` is a non-empty array of addresses, as `ankh:` URIs (§1.2), with no
   duplicates. Each address's author MUST equal the deletion's own `author`. A
   deletion removes every version at the address, so it doesn't name a
   version.
@@ -422,7 +422,7 @@ these changes:
 - **Tags become body fields named for what they mean**, and `content` becomes
   the body's `content` field. A NIP's `p` mentions become a `mentions` array
   of identities, `t` tags a `topics` array, `e` tags with `root` and `reply`
-  markers become `root` and `reply` fields, `a` tags become `ankh://`
+  markers become `root` and `reply` fields, `a` tags become `ankh:`
   addresses (§1.2), and tags with several values become objects (`imeta` becomes an
   object with `url`, `alt`, `dim` and so on). Each kind's definition names its
   fields.

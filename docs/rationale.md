@@ -236,15 +236,29 @@ naming all of them in a merge, means relays given the same events agree on
 the heads, in whatever order they arrive. `prev` is an array even for one
 version, so there is one way to write it.
 
-### Addresses are `ankh://` URIs
+### Addresses are `ankh:` URIs
 
 An address needs to be one string, to put in a body, a slot or a link, and
 to compare. `<author>:<kind>:<slot>` worked while identities were hex, but a
-`did:key` has colons of its own. An `ankh://` URI, like AT Protocol's
-`at://`, splits on `/`, which neither identities nor kinds contain, and
-percent-encodes the slot, which may contain anything. The encoding is fixed
-to one form ([01 §8](../spec/01-encoding.md#8-uris)), so that equal addresses
-are equal strings, as joins need.
+`did:key` has colons of its own. An `ankh:` URI splits on `/`, which neither
+identities nor kinds contain, and percent-encodes the slot, which may contain
+anything. The encoding is fixed to one form
+([01 §8](../spec/01-encoding.md#8-uris)), so that equal addresses are equal
+strings, as joins need.
+
+There is no `//`. AT Protocol's `at://<did>/…` puts a DID where a URI's host
+goes, and a host can't contain colons, so `at://` URIs are valid under
+neither RFC 3986 nor the WHATWG URL Standard, and many URL parsers, Go's and
+most of Rust's among them, can't read them. Bluesky is fixing that at the
+IETF: its spaces launched with `at:space/…`, and it has
+[proposed](https://mailarchive.ietf.org/arch/msg/atp/qdQW8uhv_eIKkTAq0DB8On-Ijfg/)
+`at:public/…` for everything else, keeping `at://` forever for the records
+that already hold it. With nothing deployed, Ankh can start with the valid
+form: `ankh:<did>/<kind>/<slot>` puts the DID in the path, where colons are
+allowed, as Nostr's `nostr:` links do without a `//`. Ankh needs no word like
+AT Protocol's `public/` or `space/` after the scheme: those tell apart two
+forms of the same shape, and every form of an `ankh:` URI starts with a DID,
+so a form added later can start with anything else.
 
 Event ids stay bare hashes, not URIs. An id is self-verifying and needs no
 address to look up, and putting the address in it would repeat members the
@@ -442,7 +456,7 @@ the protocol had started there rather than translating Nostr's messages:
   can cache for a long time and purge when it stores or deletes something
   there; they have no paths of their own, which would be second URLs for the
   same answers, and ones clients might not use. The query stays a URL parameter, not a path segment, because most
-  queries hold `/` (every `ankh://` address does), which servers and proxies
+  queries hold `/` (every `ankh:` address does), which servers and proxies
   decode, refuse or merge when it's escaped in a path.
 - **Many small requests, not batches.** Over HTTP/2 a client's requests
   share one connection, run at once, and repeat headers for a few bytes each,

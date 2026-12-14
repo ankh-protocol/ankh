@@ -136,7 +136,7 @@ export function varint(n: number): Uint8Array {
 const UNRESERVED = /^[A-Za-z0-9._~:-]$/;
 
 /**
- * 01 §8: percent-encode a slot for an `ankh://` URI. Every UTF-8 byte except
+ * 01 §8: percent-encode a slot for an `ankh:` URI. Every UTF-8 byte except
  * `A–Z a–z 0–9 - . _ ~ :` becomes `%XX` with uppercase hex, so each slot has
  * exactly one encoding.
  */

@@ -58,7 +58,7 @@ function encodingVectors() {
   const article = formatAddress(r.identity, 'article', 'why-ankh');
   const address = (name: string, kind: string, slot: string) => ({ name, valid: true, author: r.identity, kind, slot, uri: formatAddress(r.identity, kind, slot) });
   const invalid = (name: string, uri: string) => ({ name, valid: false, uri });
-  const base = `ankh://${r.identity}`;
+  const base = `ankh:${r.identity}`;
   const addresses = [
     address('a ULID slot', 'note', '01kbx4m2qzc2v8d0h7w3n5r9tf'),
     address('the empty slot', 'profile', ''),
@@ -70,8 +70,9 @@ function encodingVectors() {
     invalid('an unreserved character escaped', `${base}/note/%61`),
     invalid('a character that must be escaped, unescaped', `${base}/note/a b`),
     invalid('escapes that are not UTF-8', `${base}/note/%C3`),
-    invalid('a signing key as the author', `ankh://${f.key}/note/x`),
+    invalid('a signing key as the author', `ankh:${f.key}/note/x`),
     invalid('the old <author>:<kind>:<slot> form', `${r.identity}:note:x`),
+    invalid('the old ankh:// form, with a //', `ankh://${r.identity}/note/x`),
   ];
 
   // The one URL of each query (05 §2.2), as the query string after `/query?`.
@@ -113,7 +114,7 @@ function encodingVectors() {
 /** HyperLogLog registers (05 §2.7): item hashes, registers and estimates for counts of made-up addresses. */
 function hllVectors(target: string) {
   const query = { where: { kind: 'reaction', slot: target } };
-  const address = (i: number) => `ankh://did:key:z${i}/reaction/${encodeSlot(target)}`;
+  const address = (i: number) => `ankh:did:key:z${i}/reaction/${encodeSlot(target)}`;
   const items = [0, 1, 2].map((i) => ({ address: address(i), hash: hex(hllHash(query, address(i))) }));
   const sets = [0, 1, 100, 1_000, 10_000].map((n) => {
     const r = hllNew();
@@ -122,7 +123,7 @@ function hllVectors(target: string) {
   });
   return {
     description:
-      'Registers for counts under query. Set n holds n addresses: item i is "ankh://did:key:z" + i + "/reaction/" + the percent-encoded slot, for i from 0 to n - 1; items lists the first three with their hashes. The made-up identities are not valid did:key, which the registers don\'t need.',
+      'Registers for counts under query. Set n holds n addresses: item i is "ankh:did:key:z" + i + "/reaction/" + the percent-encoded slot, for i from 0 to n - 1; items lists the first three with their hashes. The made-up identities are not valid did:key, which the registers don\'t need.',
     query,
     items,
     sets,

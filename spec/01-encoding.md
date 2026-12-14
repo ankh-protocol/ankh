@@ -2,7 +2,7 @@
 
 This document defines the building blocks every other document uses: how
 objects are serialized and hashed, how binary values and keys are written,
-which algorithms exist, how signatures are made, and the `ankh://` URIs that
+which algorithms exist, how signatures are made, and the `ankh:` URIs that
 name addresses.
 
 ## 1. JSON and canonical form
@@ -227,16 +227,16 @@ An identity is its DID (§5) everywhere: on the wire, in links and shown to
 people. There is no other form.
 
 An **address** ([04 §6.1](04-events.md#61-addresses)), and an identity where
-a link is wanted, are written as `ankh://` URIs, like AT Protocol's `at://`:
+a link is wanted, are written as `ankh:` URIs:
 
 ```
-ankh://<identity>
-ankh://<identity>/<kind>/<slot>
+ankh:<identity>
+ankh:<identity>/<kind>/<slot>
 ```
 
 ```
-ankh://did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/note/01kbx4m2qzc2v8d0h7w3n5r9tf
-ankh://did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/profile/
+ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/note/01kbx4m2qzc2v8d0h7w3n5r9tf
+ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/profile/
 ```
 
 - The identity and the kind are written as they are: neither contains `/`.
@@ -252,9 +252,11 @@ an address in any other form: lowercase hex digits in an escape, a character
 escaped that needn't be, one unescaped that must be, escapes that aren't
 UTF-8, or a missing part.
 
-As with `at://`, putting a DID where a host name goes isn't valid under
-[RFC 3986](https://www.rfc-editor.org/rfc/rfc3986), so generic URI parsers
-can't split these URIs; implementations parse them by the rules above.
+There is no `//` and no authority: the identity is the first segment of the
+path, where [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986) allows its
+colons. So these are valid URIs, which generic parsers, and the
+[WHATWG URL Standard](https://url.spec.whatwg.org/)'s, accept as they are;
+implementations still check them by the rules above.
 
 ## 9. Size limits
 

@@ -152,25 +152,26 @@ test('the index: body paths, each with a mode or several, within limits', () => 
   assert.match(reason(ok({ tags: ['exact', 'prefix'], other: 'prefix' }, { tags: values(200).tags, other: values(57).tags.map((t) => `o${t}`) })), /more than 256/);
 });
 
-test('addresses are ankh:// URIs with the slot percent-encoded in one way', () => {
+test('addresses are ankh: URIs with the slot percent-encoded in one way', () => {
   const s = formatAddress(dave.identity, 'pub.ditto.zap-split', 'a:b/c d?é');
-  assert.equal(s, `ankh://${dave.identity}/pub.ditto.zap-split/a:b%2Fc%20d%3F%C3%A9`);
+  assert.equal(s, `ankh:${dave.identity}/pub.ditto.zap-split/a:b%2Fc%20d%3F%C3%A9`);
   assert.deepEqual(parseAddress(s), { author: dave.identity, kind: 'pub.ditto.zap-split', slot: 'a:b/c d?é' });
-  assert.deepEqual(parseAddress(`ankh://${dave.identity}/profile/`), { author: dave.identity, kind: 'profile', slot: '' });
+  assert.deepEqual(parseAddress(`ankh:${dave.identity}/profile/`), { author: dave.identity, kind: 'profile', slot: '' });
   // An address in a slot, as a reaction to an article has.
   const article = formatAddress(dave.identity, 'article', 'why-ankh');
   assert.equal(parseAddress(formatAddress(dave.identity, 'reaction', article))?.slot, article);
   for (const bad of [
-    `ankh://${dave.identity}/note`,
-    `ankh://${dave.identity}/note/x/y`,
-    `ankh://${dave.identity}/Note/x`,
-    `ankh://DAVE/note/x`,
-    `ankh://${dave.signing(0).key}/note/x`, // a signing key isn't an identity
+    `ankh:${dave.identity}/note`,
+    `ankh://${dave.identity}/note/x`, // the old form, with //
+    `ankh:${dave.identity}/note/x/y`,
+    `ankh:${dave.identity}/Note/x`,
+    `ankh:DAVE/note/x`,
+    `ankh:${dave.signing(0).key}/note/x`, // a signing key isn't an identity
     `${dave.identity}:note:x`,
-    `ankh://${dave.identity}/note/a%2fb`, // lowercase hex
-    `ankh://${dave.identity}/note/%61`, // an unreserved character encoded
-    `ankh://${dave.identity}/note/a b`, // not encoded
-    `ankh://${dave.identity}/note/%C3`, // not UTF-8
+    `ankh:${dave.identity}/note/a%2fb`, // lowercase hex
+    `ankh:${dave.identity}/note/%61`, // an unreserved character encoded
+    `ankh:${dave.identity}/note/a b`, // not encoded
+    `ankh:${dave.identity}/note/%C3`, // not UTF-8
   ]) {
     assert.equal(parseAddress(bad), undefined, bad);
   }

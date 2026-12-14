@@ -77,9 +77,9 @@ export function isKind(x: unknown): x is string {
   return typeof x === 'string' && x.length <= MAX_KIND_LENGTH && (CORE_KIND.test(x) || EXTENSION_KIND.test(x));
 }
 
-const SCHEME = 'ankh://';
+const SCHEME = 'ankh:';
 
-/** 01 §8: an address as one string, `ankh://<author>/<kind>/<slot>`, with the slot percent-encoded. */
+/** 01 §8: an address as one string, `ankh:<author>/<kind>/<slot>`, with the slot percent-encoded. */
 export function formatAddress(author: string, kind: string, slot: string): string {
   return `${SCHEME}${author}/${kind}/${encodeSlot(slot)}`;
 }
@@ -206,7 +206,7 @@ function checkDeletion(x: Event): void {
   if (new Set(targets).size !== targets.length) fail('invalid', 'a deletion names each address once');
   for (const t of targets) {
     const a = parseAddress(t);
-    if (!a) fail('invalid', 'a deletion names addresses, ankh://<author>/<kind>/<slot>');
+    if (!a) fail('invalid', 'a deletion names addresses, ankh:<author>/<kind>/<slot>');
     if (a.author !== x.author) fail('invalid', 'a deletion can only delete its author\'s events');
     if (a.kind === 'deletion' || a.kind === KEY_KIND) fail('invalid', `${a.kind} events cannot be deleted`);
   }

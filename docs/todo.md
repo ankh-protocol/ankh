@@ -229,7 +229,7 @@ Ankh already makes a follow one event per followed identity
 
 - [ ] A one-per-target event about an address (a reaction to an article)
   puts the address in its slot ([04 §6.2](../spec/04-events.md#62-choosing-a-slot)).
-  An `ankh://` address with a ULID slot is about 100 characters, but one with
+  An `ankh:` address with a ULID slot is about 100 characters, but one with
   a long kind and slot can be well over a slot's 256. Raise the limit, or
   find a shorter way to name an address in a slot.
 
@@ -251,7 +251,7 @@ Ankh already makes a follow one event per followed identity
 
 - [x] Decide how custom kinds are named: a reversed domain, then a name,
   `pub.ditto.theme` ([04 §5](../spec/04-events.md#5-kinds)), so kinds have no
-  `/` and go into `ankh://` URIs as they are. Who maintains the core names is
+  `/` and go into `ankh:` URIs as they are. Who maintains the core names is
   still [open question 5](rationale.md#open-questions).
 
 ### Publishing kind definitions
@@ -274,7 +274,7 @@ Ankh already makes a follow one event per followed identity
 
 - [x] Write identities and every other key as `did:key`
   ([01 §5](../spec/01-encoding.md#5-keys-and-key-digests)), and addresses as
-  `ankh://` URIs ([01 §8](../spec/01-encoding.md#8-uris)).
+  `ankh:` URIs ([01 §8](../spec/01-encoding.md#8-uris)).
 - [x] Write digests as multihashes, so they name their hash function
   ([01 §2](../spec/01-encoding.md#2-hashing)).
 - [ ] **How ids and key digests are encoded.** Probably drop hex for
@@ -303,7 +303,7 @@ Ankh already makes a follow one event per followed identity
   signing keys at the same addresses and old events still check. Decide:
   whether to admit them at all; which methods; whether relays may refuse
   them; how a document names an Ankh root; how long a resolution is cached;
-  CORS for `did:web` in browsers; and how `ankh://` holds a `did:web` with a
+  CORS for `did:web` in browsers; and how `ankh:` holds a `did:web` with a
   port or path ([rationale](rationale.md#identities-are-dids)).
 - [ ] A DID document for an identity built from its key events, listing its
   current signing keys and relays, for DID and Verifiable Credential tools.
@@ -312,7 +312,7 @@ Ankh already makes a follow one event per followed identity
 - [ ] **Links to share, with relay hints.** Relay hints stay out of events
   ([04 §9](../spec/04-events.md#9-nostrs-kinds-and-tags)), but a link pasted
   outside Ankh needs somewhere to look, as NIP-19's `nprofile` and `nevent`
-  give. Decide its form, such as something added to an `ankh://` URI. It
+  give. Decide its form, such as something added to an `ankh:` URI. It
   must not become a second form of the identity, event id or address on the
   wire.
 - [ ] Secret keys and seeds: whether to give them a form people can copy, like

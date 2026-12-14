@@ -40,7 +40,7 @@ fall, SHA-256:
   Nostr's, but relays speak plain HTTP, so events are compressed, cached by
   CDNs and fetched with any HTTP tool, kinds are names, every event is addressable, so
   anything can be edited and updates can't overwrite each other by accident
-  (addresses are `ankh://` URIs, like AT Protocol's `at://`),
+  (addresses are `ankh:` URIs),
   and an event's data is one JSON object that relays query with MongoDB's
   syntax, joins included, so a relay can serve a home feed without the client
   sending its follow list.
@@ -49,7 +49,7 @@ fall, SHA-256:
 
 | Document | Covers |
 | --- | --- |
-| [01 Encoding and cryptography](spec/01-encoding.md) | JSON canonicalization, hashes, algorithms, keys as `did:key`, signatures, timestamps, `ankh://` URIs |
+| [01 Encoding and cryptography](spec/01-encoding.md) | JSON canonicalization, hashes, algorithms, keys as `did:key`, signatures, timestamps, `ankh:` URIs |
 | [02 Identities and keys](spec/02-identity.md) | The root key, signing and encryption keys, how events prove their author |
 | [03 Key events](spec/03-keys.md) | Issuing, renewing and revoking signing keys, and what relays and clients do with revoked keys |
 | [04 Events](spec/04-events.md) | The event format, its body and what relays index of it, references, kind names, addresses and versions, editing, expiration, deletion, revocation |
@@ -77,7 +77,7 @@ event:     {"author": <identity>, "key": kd(signing key), "kind": "note", "slot"
             "body": {"content": "Hello", "topics": ["ankh"]}, ...}
             signed by the signing key, checked against its key event
 
-address:   ankh://<identity>/note/<ULID>
+address:   ankh:<identity>/note/<ULID>
 
 relay:     https://relay.example.com, with POST /events, GET /query?q=<query>,
             GET /subscribe?q=<query> (Server-Sent Events), GET /count?q=<query>, GET /info

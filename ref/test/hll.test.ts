@@ -5,8 +5,8 @@ import { hllAdd, hllAddHash, hllDecode, hllEncode, hllEstimate, hllMerge, hllNew
 import { Store } from '../src/store.ts';
 import { event, makeIdentity, T0, text } from './helpers.ts';
 
-const query = { where: { kind: 'reaction', slot: 'ankh://did:key:z4cy/note/x' } };
-const addresses = (n: number, from = 0) => Array.from({ length: n }, (_, i) => `ankh://did:key:z${from + i}/reaction/x`);
+const query = { where: { kind: 'reaction', slot: 'ankh:did:key:z4cy/note/x' } };
+const addresses = (n: number, from = 0) => Array.from({ length: n }, (_, i) => `ankh:did:key:z${from + i}/reaction/x`);
 
 test('a register keeps the most leading zero bits plus one, of the bytes after the first', () => {
   const r = hllNew();
@@ -41,7 +41,7 @@ test('merging two relays\' registers counts the union, nothing twice', () => {
 });
 
 test('each query has registers of its own', () => {
-  const other = { where: { kind: 'reaction', slot: 'ankh://did:key:z4cy/note/y' } };
+  const other = { where: { kind: 'reaction', slot: 'ankh:did:key:z4cy/note/y' } };
   const a = hllNew();
   const b = hllNew();
   for (const x of addresses(100)) {

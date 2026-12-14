@@ -516,7 +516,7 @@ uses:
 
 ```json
 { "kind": "profile",
-  "author": { "$in": { "$from": { "kind": "reaction", "slot": "ankh://did:key:z4cyRCtS…nGP4/note/01kbx4m2qzc2v8d0h7w3n5r9tf" }, "$select": "author" } } }
+  "author": { "$in": { "$from": { "kind": "reaction", "slot": "ankh:did:key:z4cyRCtS…nGP4/note/01kbx4m2qzc2v8d0h7w3n5r9tf" }, "$select": "author" } } }
 ```
 
 Subqueries are for anything that depends on other events: feeds, mutes,
@@ -653,7 +653,7 @@ reactions to a post, an identity's followers, the replies in a thread.
 
 ```sh
 curl -G https://relay.example.com/count \
-  --data-urlencode 'q={"where":{"kind":"reaction","slot":"ankh://did:key:z4cyRCtS…nGP4/note/01kbx4m2qzc2v8d0h7w3n5r9tf"}}'
+  --data-urlencode 'q={"where":{"kind":"reaction","slot":"ankh:did:key:z4cyRCtS…nGP4/note/01kbx4m2qzc2v8d0h7w3n5r9tf"}}'
 ```
 
 ```json
@@ -718,7 +718,7 @@ h = SHA-256(C(query) ‖ address)
 
 where `C(query)` is the count query's canonical form
 ([01 §1](01-encoding.md#1-json-and-canonical-form)) and `address` the address's
-`ankh://` URI ([01 §8](01-encoding.md#8-uris)), both in UTF-8. The first byte
+`ankh:` URI ([01 §8](01-encoding.md#8-uris)), both in UTF-8. The first byte
 of `h` picks a register, and the number of leading zero bits in the other 31
 bytes, plus one, is a value. If the value is greater than the register's, it
 replaces it. `hll` is the 256 registers in order, written in base64url
