@@ -451,6 +451,14 @@ the protocol had started there rather than translating Nostr's messages:
   every post in a feed, would be unique to each feed and almost never
   cached; one request per post has a URL every reader of that post shares.
   Relays limit by what requests cost, not by how many there are.
+- **Counts that merge.** Relays can give HyperLogLog registers with a count,
+  as NIP-45 does, so a client can add up several relays without counting
+  anything twice ([05 §2.7](../spec/05-relays.md#27-merging-counts-across-relays)).
+  NIP-45 reads register bits straight out of a pubkey, at an offset taken from
+  the filter, and leaves the estimate to each client. Ankh hashes each
+  counted address together with the canonical query, which works for any
+  query and any kind of slot, gives each query registers of its own, and
+  names one estimator, so clients show the same number.
 - **Statuses and error codes** instead of prefixes in strings. The status is
   what HTTP software (retries, caches, monitoring) understands; the code is
   what clients act on, since several share a status; and data such as the

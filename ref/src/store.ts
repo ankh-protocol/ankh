@@ -4,7 +4,8 @@
 // follows. It stores events that have already been validated (04 §2); use
 // `publish` to validate and store in one step.
 
-import { AnkhError, timestamp } from './codec.ts';
+import { AnkhError, fail, timestamp } from './codec.ts';
+import { hllAdd, hllNew } from './hll.ts';
 import { addressOf, checkEvent, deletedAddresses, formatAddress, KEY_KIND, unindexedOf, type Event, type Index } from './event.ts';
 import { acceptsNewEvents, canReplaceKeyEvent, resolveKey, type KeyState } from './keys.ts';
 import {
@@ -224,5 +225,18 @@ export class Store {
     const where = resolveSubqueries(q.where, (f) => this.current(f), limits);
     if (q.versions === 'all') return [...this.events.values()].filter((e) => !this.isExpired(e) && matches(e, where)).length;
     return new Set(this.current(where).map(addressOf)).size;
+  }
+
+  /**
+   * HyperLogLog registers for a count (05 §2.7): each address the count
+   * counts, hashed with the query. Only for `versions: "heads"`.
+   */
+  hll(input: unknown, limits: QueryLimits = DEFAULT_LIMITS): Uint8Array {
+    const q = checkCountQuery(input, limits);
+    if (q.versions === 'all') fail('invalid', 'hll counts addresses, so not with versions: "all"');
+    const where = resolveSubqueries(q.where, (f) => this.current(f), limits);
+    const registers = hllNew();
+    for (const address of new Set(this.current(where).map(addressOf))) hllAdd(registers, q, address);
+    return registers;
   }
 }

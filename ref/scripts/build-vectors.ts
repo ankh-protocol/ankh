@@ -1,8 +1,9 @@
 // Builds the test vectors in ref/vectors deterministically. See ref/vectors/README.md.
 
 import { CONTEXT, MULTICODEC, parseKey, type Alg } from '../src/algs.ts';
-import { canonical, digest, digestOf, hex, isTimestamp, utf8, varint } from '../src/codec.ts';
+import { canonical, digest, digestOf, encodeSlot, hex, isTimestamp, utf8, varint } from '../src/codec.ts';
 import { createEvent, formatAddress, type Body, type Event, type Index } from '../src/event.ts';
+import { hllAdd, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
 import { percentEncode, queryTarget } from '../src/http.ts';
 import { resolveKey } from '../src/keys.ts';
 import { Store } from '../src/store.ts';
@@ -105,6 +106,26 @@ function encodingVectors() {
     },
     addresses,
     query_urls: queryUrls,
+    hll: hllVectors(article),
+  };
+}
+
+/** HyperLogLog registers (05 §2.7): item hashes, registers and estimates for counts of made-up addresses. */
+function hllVectors(target: string) {
+  const query = { where: { kind: 'reaction', slot: target } };
+  const address = (i: number) => `ankh://did:key:z${i}/reaction/${encodeSlot(target)}`;
+  const items = [0, 1, 2].map((i) => ({ address: address(i), hash: hex(hllHash(query, address(i))) }));
+  const sets = [0, 1, 100, 1_000, 10_000].map((n) => {
+    const r = hllNew();
+    for (let i = 0; i < n; i++) hllAdd(r, query, address(i));
+    return { addresses: n, hll: hllEncode(r), estimate: hllEstimate(r) };
+  });
+  return {
+    description:
+      'Registers for counts under query. Set n holds n addresses: item i is "ankh://did:key:z" + i + "/reaction/" + the percent-encoded slot, for i from 0 to n - 1; items lists the first three with their hashes. The made-up identities are not valid did:key, which the registers don\'t need.',
+    query,
+    items,
+    sets,
   };
 }
 
@@ -209,7 +230,12 @@ function keyVectors() {
     { name: 'current notes: one per address', query: { where: { kind: 'note' } } },
     { name: 'every version of the laptop note', query: { where: { kind: 'note', slot: fromLaptop.slot }, versions: 'all' } },
     { name: 'notes by the identities Heidi follows', query: { where: { kind: 'note', author: { $in: follows } } } },
-  ].map((q) => ({ ...q, expected: store.count(q.query) }));
+  ].map((q) => {
+    const expected = store.count(q.query);
+    if (q.query.versions === 'all') return { ...q, expected };
+    const hll = store.hll(q.query);
+    return { ...q, expected, hll: hllEncode(hll), estimate: hllEstimate(hll) };
+  });
   return {
     keysFile: {
       description: 'An slh128s identity with three falcon512 keys: one revoked as compromised, one with an until time that is renewed, one retired; and another identity with one key (02, 03).',

@@ -684,8 +684,9 @@ only now and then) and says so:
 **Trust.** A count is the relay's claim, as NIP-45's are: a client can't check
 it without fetching the events, and relays that hold different events give
 different counts. A client that asks several relays doesn't add their counts
-up, which would count the same events more than once; it shows the largest,
-or one relay's.
+up, which would count the same events more than once. It merges their
+HyperLogLog registers where they give them (§2.7), and otherwise shows the
+largest count, or one relay's.
 
 **Fetching counts.** Clients SHOULD fetch the counts of what's on screen,
 as it scrolls into view, one request each (§1.3). Each count has one URL, so
@@ -693,6 +694,69 @@ a popular post's counts are cached once for all its readers (§1.5). Clients
 SHOULD make count requests without `Authorization`, unless the relay
 requires it (§4): a request with it needs a CORS preflight (§1.4), and
 browsers keep preflights per URL, so every count would cost two requests.
+
+### 2.7 Merging counts across relays
+
+Each relay sees part of the network, so the count a person cares about, how
+many people reacted to a post, is the size of the union of what several
+relays hold. Adding their counts would count every event they share more than
+once. Instead a relay MAY give, with each count of `versions: "heads"`,
+**HyperLogLog** registers for it, as NIP-45's `hll` does: 256 bytes that
+estimate how many distinct addresses were counted, and that merge across
+relays without counting any twice.
+
+```json
+{ "count": 2044, "hll": "BwUFBggGBQUIBgcHBwcGCQ0ICwYFCQYHBwsHCQYGBgsH…" }
+```
+
+**Registers.** A relay starts with 256 registers, each a byte, all `0`. For
+each address the count counts, it takes
+
+```
+h = SHA-256(C(query) ‖ address)
+```
+
+where `C(query)` is the count query's canonical form
+([01 §1](01-encoding.md#1-json-and-canonical-form)) and `address` the address's
+`ankh://` URI ([01 §8](01-encoding.md#8-uris)), both in UTF-8. The first byte
+of `h` picks a register, and the number of leading zero bits in the other 31
+bytes, plus one, is a value. If the value is greater than the register's, it
+replaces it. `hll` is the 256 registers in order, written in base64url
+([01 §3](01-encoding.md#3-binary-values)), 342 characters.
+
+Every relay hashes the same strings, since a query and an address each have
+one form, so registers for the same query from different relays describe the
+same items. The query is part of the hash so that each query has registers
+of its own: an author or a slot ground to hash with many leading zeros, to
+make a count look bigger, works against one query only, which is the role
+NIP-45's offset plays. Relays can keep registers for common queries, such as
+the reactions to a post, up to date as events arrive, rather than counting.
+
+**Merging.** A client merges registers from several relays by taking, for
+each register, the greatest value any of them has. The result is exactly the
+registers of the union of what they counted. A client can add events it
+fetched itself, from a relay that doesn't give registers, the same way.
+
+**The estimate.** With `m = 256` registers `M[0]`…`M[255]`, of which `V` are
+zero:
+
+```
+α = 0.7213 / (1 + 1.079 / m)
+E = α · m² / Σ 2^(−M[j])
+estimate = round(m · ln(m / V))   if E ≤ 2.5 · m and V > 0
+           round(E)               otherwise
+```
+
+That is HyperLogLog's estimate with linear counting for small sets. Its
+typical error with 256 registers is about 6.5%, and small sets come out
+nearly exact. Every client computes the same number from the same registers;
+the [test vectors](../ref/vectors/) give registers and their estimates.
+
+**Limits.** Registers estimate distinct addresses, so they count what `count`
+counts with `versions: "heads"`, and there are none with `versions: "all"`. A
+flood of real-looking identities inflates any count, merged or not, so
+clients take counts that matter from relays that keep out spam. A relay says
+in its information document whether it gives registers (§5).
 
 ## 3. Keys
 
@@ -802,6 +866,7 @@ opens it again with a new one.
     "auth_required": false
   },
   "request_encodings": ["zstd", "br", "gzip"],
+  "count_hll": true,
   "index_modes": ["exact", "text", "prefix"],
   "keeps_versions": true
 }
@@ -821,3 +886,5 @@ opens it again with a new one.
   relay indexes. `exact` is always among them.
 - `keeps_versions` says whether the relay keeps replaced versions (edit
   history) or only heads.
+- `count_hll` says whether the relay gives HyperLogLog registers with counts
+  (§2.7).

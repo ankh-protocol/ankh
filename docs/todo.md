@@ -65,6 +65,8 @@ operator for joins ([05 §2.3](../spec/05-relays.md#23-joins)).
 - [x] Counts: `GET /count` with the same query, one URL each, of addresses
   so a fork counts once, estimates marked `approximate`
   ([05 §2.6](../spec/05-relays.md#26-counts)).
+- [x] HyperLogLog registers with counts, as in NIP-45, so clients merge counts
+  from several relays ([05 §2.7](../spec/05-relays.md#27-merging-counts-across-relays)).
 - [ ] Counts of distinct values, such as distinct authors of replies, which
   counting addresses doesn't give for kinds with a new slot each time.
 - [ ] Counts for a whole feed in one request. They'd save requests but rarely
