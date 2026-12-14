@@ -62,13 +62,17 @@ operator for joins ([05 §2.3](../spec/05-relays.md#23-joins)).
 - [x] Relays may limit queries by complexity
   ([05 §2.4](../spec/05-relays.md#24-what-relays-index)).
 - [ ] Relays may limit queries by bandwidth over time.
-- [ ] Aggregates: follower and reaction counts, trending topics. Probably a
-  separate, optional message with a few stages (`$match`, `$group` with
-  counts, `$sort`, `$limit`), no live updates, and results marked as the
-  relay's claim, as NIP-45 counts are. Simple counts might be
-  `GET /count?q=<the same query>`, with one URL per query as queries have,
-  cached for longer than events. Counts for a whole feed in one request would
-  save requests but rarely hit a cache; measure before adding them.
+- [x] Counts: `GET /count` with the same query, one URL each, of addresses
+  so a fork counts once, estimates marked `approximate`
+  ([05 §2.6](../spec/05-relays.md#26-counts)).
+- [ ] Counts of distinct values, such as distinct authors of replies, which
+  counting addresses doesn't give for kinds with a new slot each time.
+- [ ] Counts for a whole feed in one request. They'd save requests but rarely
+  hit a cache; measure per-post counts over HTTP/2 in a prototype first.
+- [ ] Aggregates: trending topics and other groupings. Probably a separate,
+  optional endpoint with a few stages (`$match`, `$group` with counts,
+  `$sort`, `$limit`), no live updates, and results marked as the relay's
+  claim, as counts are.
 
 ### Indexing
 

@@ -1,4 +1,4 @@
-// 04 §6–8 and 05 §2: storing versions, conflicts, expiration, deletion and queries.
+// 04 §6–8 and 05 §2: storing versions, conflicts, expiration, deletion, queries and counts.
 //
 // An in-memory store with the rules a relay (or a client's local database)
 // follows. It stores events that have already been validated (04 §2); use
@@ -8,6 +8,7 @@ import { AnkhError, timestamp } from './codec.ts';
 import { addressOf, checkEvent, deletedAddresses, formatAddress, KEY_KIND, unindexedOf, type Event, type Index } from './event.ts';
 import { acceptsNewEvents, canReplaceKeyEvent, resolveKey, type KeyState } from './keys.ts';
 import {
+  checkCountQuery,
   checkQuery,
   compareStrings,
   DEFAULT_LIMITS,
@@ -212,5 +213,16 @@ export class Store {
       .sort((a, b) => dir * compareSort(a.v, b.v) || (a.e.id < b.e.id ? -1 : 1))
       .slice(0, q.limit ?? Infinity)
       .map(({ e }) => e);
+  }
+
+  /**
+   * Count what a query matches (05 §2.6): addresses with a matching head, so
+   * a forked address counts once, or with `versions: "all"`, versions.
+   */
+  count(input: unknown, limits: QueryLimits = DEFAULT_LIMITS): number {
+    const q = checkCountQuery(input, limits);
+    const where = resolveSubqueries(q.where, (f) => this.current(f), limits);
+    if (q.versions === 'all') return [...this.events.values()].filter((e) => !this.isExpired(e) && matches(e, where)).length;
+    return new Set(this.current(where).map(addressOf)).size;
   }
 }

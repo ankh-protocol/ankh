@@ -64,4 +64,5 @@ test('query vectors return the same events, in the same order', () => {
   for (const e of kv.key_events) store.put(e);
   for (const c of read('events.json').cases) if (c.expected.valid) store.put(c.event);
   for (const q of read('queries.json').queries) assert.deepEqual(store.query(q.query).map((e) => e.id), q.expected, q.name);
+  for (const c of read('queries.json').counts) assert.equal(store.count(c.query), c.expected, c.name);
 });

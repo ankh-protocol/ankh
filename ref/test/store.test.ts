@@ -123,6 +123,26 @@ test('follows are slots, so "who follows" and "whom do I follow" need no body', 
   assert.deepEqual(s.publish(again), { ok: true, forked: [follow.id] });
 });
 
+test('counts are of addresses, so a fork counts once, and of versions with versions: "all"', () => {
+  const s = store();
+  const post = formatAddress(me, 'note', 'post');
+  const v1 = ev({ kind: 'reaction', slot: post, body: text('+') });
+  // Two devices edit the same reaction without syncing: one address with two heads.
+  const a = ev({ kind: 'reaction', slot: post, at: 5, prev: v1, body: text('🔥') });
+  const b = ev({ kind: 'reaction', slot: post, at: 6, prev: v1, body: text('❤️') });
+  for (const e of [v1, a, b]) s.publish(e);
+  const other = ev({ kind: 'reaction', slot: formatAddress(me, 'note', 'other'), body: text('+') });
+  s.publish(other);
+
+  assert.equal(s.count({ where: { kind: 'reaction', slot: post } }), 1);
+  assert.equal(s.count({ where: { kind: 'reaction', slot: post }, versions: 'all' }), 3);
+  assert.equal(s.count({ where: { kind: 'reaction' } }), 2);
+  assert.equal(s.count({ where: { kind: 'nothing' } }), 0);
+  // A count is of everything that matches: it has no sort or limit.
+  assert.throws(() => s.count({ where: {}, limit: 1 }), /a count has no limit/);
+  assert.throws(() => s.count({ where: {}, sort: { published: -1 } }), /a count has no sort/);
+});
+
 test('deletion removes every version, refuses them again, and allows a later restart', () => {
   const s = store();
   const v1 = ev({ slot: 'gone', body: text('v1') });

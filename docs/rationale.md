@@ -436,6 +436,13 @@ the protocol had started there rather than translating Nostr's messages:
   same answers, and ones clients might not use. The query stays a URL parameter, not a path segment, because most
   queries hold `/` (every `ankh://` address does), which servers and proxies
   decode, refuse or merge when it's escaped in a path.
+- **Many small requests, not batches.** Over HTTP/2 a client's requests
+  share one connection, run at once, and repeat headers for a few bytes each,
+  so a client asks for each count on its own
+  ([05 §2.6](../spec/05-relays.md#26-counts)). A batch, such as the counts of
+  every post in a feed, would be unique to each feed and almost never
+  cached; one request per post has a URL every reader of that post shares.
+  Relays limit by what requests cost, not by how many there are.
 - **Statuses and error codes** instead of prefixes in strings. The status is
   what HTTP software (retries, caches, monitoring) understands; the code is
   what clients act on, since several share a status; and data such as the

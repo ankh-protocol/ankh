@@ -38,6 +38,7 @@ The URL of each endpoint is the base URL followed by its path:
 | `POST` | `/events` | Publish an event (§2.1). |
 | `GET`, `POST` | `/query` | The stored events that match a query (§2.2). |
 | `GET`, `POST` | `/subscribe` | The stored events that match a query, then new ones as they arrive (§2.5). |
+| `GET`, `POST` | `/count` | How many events match a query (§2.6). |
 
 So the relay at `https://example.com/ankh` takes events at
 `https://example.com/ankh/events`. Relays MUST serve every endpoint. The base
@@ -80,6 +81,16 @@ host.
 of up to 8,000 bytes, as [RFC 9110 §4.1](https://www.rfc-editor.org/rfc/rfc9110#section-4.1)
 recommends, and request headers of up to 8 KB in all. Longer queries are sent
 with `POST` (§2.2).
+
+**Many small requests.** Over HTTP/2 and HTTP/3 a client's requests to a
+relay share one connection and run at once: TLS is negotiated once, and a
+header repeated on every request, such as `Authorization`, is compressed to a
+few bytes after the first. So clients make one request per thing they want,
+such as a count for each post on screen (§2.6), rather than batching, and
+each request keeps a URL of its own that a cache can answer. Relays SHOULD
+therefore limit clients by what their requests cost (queries run, index
+entries read, events sent), not by how many requests they make, and refuse
+the rest with `rate-limited` and `Retry-After`.
 
 ### 1.4 CORS
 
@@ -138,6 +149,9 @@ CDNs can answer requests without reaching the relay:
   `Surrogate-Key` or Cloudflare's `Cache-Tag`, marking each answer with the
   authors or addresses it depends on and purging by tag. Those aren't
   standard HTTP, so the protocol doesn't require them.
+- **Counts** (§2.6) change with every matching event, but a count a minute
+  old is as good as a fresh one, so relays SHOULD give them a `max-age` of
+  about a minute, with `stale-while-revalidate`.
 - **CDNs** have to be set up for this: to cache JSON, which some don't by
   default, and to keep the whole query string in the cache key. A relay MUST
   NOT let a cache ignore or reorder the query string.
@@ -604,6 +618,54 @@ when it receives `closed`, since `EventSource` would otherwise reopen it.
 
 A relay limits how many subscriptions one client may have open at once
 (§5), and refuses more with `rate-limited`.
+
+### 2.6 Counts
+
+`/count` answers how many events a query matches, without sending them: the
+reactions to a post, an identity's followers, the replies in a thread.
+
+```sh
+curl -G https://relay.example.com/count \
+  --data-urlencode 'q={"where":{"kind":"reaction","slot":"ankh://did:key:z4cyRCtS…nGP4/note/01kbx4m2qzc2v8d0h7w3n5r9tf"}}'
+```
+
+```json
+{ "count": 42 }
+```
+
+The query is sent as to `/query` (§2.2): with `GET` in its one URL, or with
+`POST` if it's too long, and the relay refuses what its indexes can't serve
+with `unsupported` (§2.4), as it would the same query. Joins are allowed, so
+a client can count reactions from the people it follows. A count query has
+no `sort` or `limit`, which make it `invalid`, and its answer has no pages.
+
+**What is counted.** With `versions: "heads"`, the default, a count is of
+addresses with a head that matches, so an address that has forked counts
+once. With `versions: "all"`, it is of versions. Deleted and expired events
+aren't counted. A follow, a reaction or a repost is one address per author
+and target, its slot naming the target ([04 §6.2](04-events.md#62-choosing-a-slot)),
+so counting them counts people: one per follower, one per person reacting.
+
+**Estimates.** Exact counts of large sets are costly, so a relay MAY answer
+with an estimate (from a HyperLogLog, say, or a count it keeps up to date
+only now and then) and says so:
+
+```json
+{ "count": 18400, "approximate": true }
+```
+
+**Trust.** A count is the relay's claim, as NIP-45's are: a client can't check
+it without fetching the events, and relays that hold different events give
+different counts. A client that asks several relays doesn't add their counts
+up, which would count the same events more than once; it shows the largest,
+or one relay's.
+
+**Fetching counts.** Clients SHOULD fetch the counts of what's on screen,
+as it scrolls into view, one request each (§1.3). Each count has one URL, so
+a popular post's counts are cached once for all its readers (§1.5). Clients
+SHOULD make count requests without `Authorization`, unless the relay
+requires it (§4): a request with it needs a CORS preflight (§1.4), and
+browsers keep preflights per URL, so every count would cost two requests.
 
 ## 3. Keys
 

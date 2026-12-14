@@ -1,4 +1,4 @@
-// 05 §2.2–2.3: queries in MongoDB's filter syntax, and subqueries.
+// 05 §2.2–2.3 and §2.6: queries in MongoDB's filter syntax, subqueries, and counts.
 //
 // `checkQuery` validates a query as a relay would before running it.
 // `matches` tests one event against a filter whose subqueries have already
@@ -192,6 +192,17 @@ export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS): Qu
   if ('limit' in q && (!Number.isSafeInteger(q.limit) || (q.limit as number) < 0)) fail('invalid', 'limit is a whole number');
   if ('versions' in q && q.versions !== 'heads' && q.versions !== 'all') fail('invalid', 'versions is "heads" or "all"');
   return q as unknown as Query;
+}
+
+/** A query for `/count` (05 §2.6): `where` and `versions`, with no `sort` or `limit`. */
+export type CountQuery = Pick<Query, 'where' | 'versions'>;
+
+/** Validate a count query (05 §2.6). Throws `invalid:` or `unsupported:` errors. */
+export function checkCountQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS): CountQuery {
+  if (isObject(q)) {
+    for (const k of ['sort', 'limit']) if (k in q) fail('invalid', `a count has no ${k}`);
+  }
+  return checkQuery(q, limits);
 }
 
 // ---------------------------------------------------------------------------

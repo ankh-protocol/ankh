@@ -200,6 +200,12 @@ function keyVectors() {
     { name: 'full text over every kind\'s text paths: words in a profile\'s bio', query: { where: { $text: 'testing ankh' } } },
     { name: 'full text, with an exact condition, best matches first', query: { where: { kind: 'note', 'body.topics': 'ankh', $text: 'laptop' }, sort: { score: -1 } } },
   ].map((q) => ({ ...q, expected: store.query(q.query).map((e) => e.id) }));
+  // Counts over the same store (05 §2.6).
+  const counts = [
+    { name: 'current notes: one per address', query: { where: { kind: 'note' } } },
+    { name: 'every version of the laptop note', query: { where: { kind: 'note', slot: fromLaptop.slot }, versions: 'all' } },
+    { name: 'notes by the identities Heidi follows', query: { where: { kind: 'note', author: { $in: follows } } } },
+  ].map((q) => ({ ...q, expected: store.count(q.query) }));
   return {
     keysFile: {
       description: 'An slh128s identity with three falcon512 keys: one revoked as compromised, one with an until time that is renewed, one retired; and another identity with one key (02, 03).',
@@ -213,9 +219,10 @@ function keyVectors() {
     },
     queriesFile: {
       description:
-        'Queries (05 §2.2–2.3) over a store holding the key events in keys.json and the valid events in events.json, with the ids each returns, in order.',
+        'Queries (05 §2.2–2.3) over a store holding the key events in keys.json and the valid events in events.json, with the ids each returns, in order, and counts (05 §2.6) over the same store.',
       now: at(20_000_000_000),
       queries,
+      counts,
     },
   };
 }
