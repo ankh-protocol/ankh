@@ -4,6 +4,25 @@ Work that the draft still needs, roughly grouped. Each item says where the
 spec stands today, if anywhere. The [open questions](rationale.md#open-questions)
 in the rationale are smaller, narrower versions of some of these.
 
+## Across the spec
+
+### What's optional
+
+Much of the draft is SHOULD or MAY, and every option is something a client
+can't count on: it has to check, fall back, or do without, and features
+nobody can rely on go unused.
+
+- [ ] Review everything optional in every document and consider making it
+  required. Among them: `text` and `prefix` indexes and the queries relays
+  may refuse ([05 §2.4](../spec/05-relays.md#24-what-relays-index)), keeping
+  old versions, compression, resuming subscriptions, exact counts and
+  HyperLogLog registers ([05 §2.6](../spec/05-relays.md#26-counts),
+  [§2.7](../spec/05-relays.md#27-merging-counts-across-relays)), and caching
+  and purging ([05 §1.5](../spec/05-relays.md#15-caching)). For each, decide
+  whether it's needed for clients to work everywhere, whether it's cheap
+  enough to require of every relay, and if it stays optional, how clients
+  learn whether a relay supports it.
+
 ## Wire and transport
 
 ### HTTP transport
