@@ -6,38 +6,42 @@ in the rationale are smaller, narrower versions of some of these.
 
 ## Wire and transport
 
-### Binary wire format
-
-Replace JSON on the wire with a binary format, for events and for the
-messages relays and clients exchange. Signatures and keys are now much larger
-than Nostr's ([Sizes](rationale.md#sizes)), so bandwidth is the reason this
-can't wait. This may need to split into several documents:
-
-- [ ] **Binary events.** A binary layout for events, with a documented JSON
-  representation and lossless conversion both ways. The body is a free-form
-  object ([04 §1.1](../spec/04-events.md#11-the-body)), so it needs a generic
-  deterministic encoding: deterministic CBOR (RFC 8949 §4.2) inside a fixed
-  header is the candidate.
-- [ ] **What gets signed.** Once binary events exist, reconsider signing their
-  binary form instead of canonical JSON. That would remove the need for JCS
-  ([01 §1](../spec/01-encoding.md#1-json-and-canonical-form)) and settle
-  [open question 6](rationale.md#open-questions).
-- [ ] **Binary messages.** The same for `EVENT`, `REQ`, `OK` and the rest of
-  [05 §1](../spec/05-relays.md#1-messages).
-- [ ] **Compression.** Compression over the connection, and deduplication
-  tricks, such as a header of definitions (authors, keys, kinds) that later
-  events refer to by index instead of repeating.
-- [ ] **Negotiation.** A place for clients and relays to negotiate, like
-  HTTP's request and response headers: formats, compression, versions,
-  limits.
-
 ### HTTP transport
 
-- [ ] Define HTTP as a transport alongside WebSockets. Nostr's developers have
-  argued against it as protocol bloat, but people want it, and the lack of
-  it is used to justify HTTP gateways that put a server between clients and
-  relays. Better to let clients talk to relays over HTTP directly.
-  Background: [this note](https://ditto.pub/nevent1qgsqgc0uhmxycvm5gwvn944c7yfxnnxm0nyh8tt62zhrvtd3xkj8fhgqyptvrj5gz9cewlt4wxe88ztwra524ann2p5dstaf54jkwswemgutsm5yyk4).
+Relays speak HTTP, with JSON compressed on the wire
+([rationale](rationale.md#json-over-http-compressed)), and WebSockets are
+dropped for now. Signatures and keys are much larger than Nostr's
+([Sizes](rationale.md#sizes)), which once argued for a binary format;
+compression gets within about 5% of one in most cases, and JSON stays
+readable. [05](../spec/05-relays.md) still describes WebSocket messages and
+has to be rewritten:
+
+- [ ] **Publishing.** A `POST` of an event. The response replaces `OK`: a
+  status code, with the machine-readable prefixes (`conflict:`,
+  `key-missing:`…) and `details` of [05 §1](../spec/05-relays.md#1-messages)
+  in the body.
+- [ ] **Queries.** A `POST` of the query object
+  ([05 §2.2](../spec/05-relays.md#22-queries)), answered with the stored
+  events. Refusals (`unsupported:` and the rest) become error responses.
+- [ ] **Live subscriptions.** What replaces `REQ`, `EOSE` and `CLOSE`: a
+  streamed response (Server-Sent Events or NDJSON) that marks where stored
+  events end, or polling with a cursor.
+- [ ] **Compression.** `Content-Encoding` (brotli or zstd) on requests and
+  responses. Measure it against the test vectors' events to confirm the 5%.
+- [ ] **Negotiation.** Formats, compression, versions and limits through
+  ordinary HTTP headers (`Accept`, `Accept-Encoding`), next to the relay
+  information document ([05 §5](../spec/05-relays.md#5-relay-information)).
+- [ ] **Authentication.** A signed `auth` event in a request header, as in
+  NIP-98, instead of NIP-42's challenge over a connection
+  ([05 §4](../spec/05-relays.md#4-authentication)). Decide what replaces the
+  challenge: a nonce the relay issues, or the request's URL and method with a
+  short `expires`.
+- [ ] **WebSockets later.** Perhaps a WebSocket transport again, as an option,
+  carrying the same requests and responses.
+
+Nostr's developers have argued against HTTP as protocol bloat, but people want
+it, and its absence is used to justify HTTP gateways that put a server between
+clients and relays. Background: [this note](https://ditto.pub/nevent1qgsqgc0uhmxycvm5gwvn944c7yfxnnxm0nyh8tt62zhrvtd3xkj8fhgqyptvrj5gz9cewlt4wxe88ztwra524ann2p5dstaf54jkwswemgutsm5yyk4).
 
 ## Queries
 

@@ -5,6 +5,10 @@ Ankh relays speak a WebSocket protocol modeled on
 arrays, the first element naming the message. Queries use MongoDB's filter
 syntax (§2.2).
 
+> **Moving to HTTP.** Relays are to speak HTTP, with compressed JSON, instead
+> of WebSockets. The messages below will become requests and responses; see
+> the [to-do list](../docs/todo.md#http-transport).
+
 ## 1. Messages
 
 From client to relay:

@@ -282,7 +282,7 @@ a query on a body path looks only at events that index it, so relays never
 scan to find what isn't indexed.
 
 The price is a few dozen bytes per event, little next to a 666-byte
-signature and less once the wire format can share repeated values. A client
+signature and less once compressed, since every event of a kind repeats it. A client
 that copies the wrong `index` makes its own events harder to find, which, as
 with a Nostr client that forgets `t` tags, costs its author and no one else.
 
@@ -325,8 +325,27 @@ works the same in any encoding, so the choice of encoding is open (see the
 [to-do list](todo.md#identities-and-keys-as-dids)).
 Keys, identities included, are `did:key`, which requires base58btc. Signatures
 and ciphertexts are base64url, which is a third smaller than hex; on a
-666-byte signature hex would add about 450 bytes to every event. A binary wire
-format would make the question moot.
+666-byte signature hex would add about 450 bytes to every event before
+compression. Compressed, hex, base64url and base58btc all come within about 2%
+of the raw bytes, so on the wire the choice is about readability more than
+size.
+
+### JSON over HTTP, compressed
+
+The signatures and keys Ankh needs are much larger than Nostr's (see
+[Sizes](#sizes)), which argued for a binary wire format. Compression answers
+it differently: brotli or zstd over JSON comes within about 5% of a custom
+binary layout in most cases, and repeated values (authors, keys, kinds, index
+declarations) compress away without a format of their own. JSON stays what
+people can read in a log, a browser or a terminal, and there's one form of
+an event rather than two with a conversion between them.
+
+HTTP is the transport because it already does what a binary format would have
+had to add: compression (`Content-Encoding`) and negotiation (`Accept` and the
+rest) are standard, and every language, proxy and cache speaks it. Clients
+talk to relays directly, so no gateway has to stand between them to give
+browsers and servers an HTTP API. WebSockets may come back later as a second
+transport for the same messages.
 
 ## Sizes
 
@@ -362,4 +381,5 @@ the signature.
 5. **Kind names.** Who maintains the list of core names.
 6. **How ids are made.** Ids hash RFC 8785 canonical JSON. A Nostr-style array
    or a length-prefixed binary layout would leave fewer edge cases between
-   languages; to be decided with the wire format.
+   languages. Events stay JSON on the wire, so this is only about what is
+   hashed and signed.
