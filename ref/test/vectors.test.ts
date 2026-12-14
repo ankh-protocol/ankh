@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { MULTICODEC, parseKey, verify, type Context } from '../src/algs.ts';
 import { canonical, concat, digestOf, hex, isTimestamp, varint } from '../src/codec.ts';
 import { formatAddress, parseAddress } from '../src/event.ts';
+import { parseQueryString, queryTarget } from '../src/http.ts';
 import { resolveKey } from '../src/keys.ts';
 import { Store } from '../src/store.ts';
 import { validateEvent } from '../src/validate.ts';
@@ -36,6 +37,15 @@ test('encoding vectors verify', () => {
       assert.deepEqual(parseAddress(a.uri), { author: a.author, kind: a.kind, slot: a.slot }, a.name);
     } else {
       assert.equal(parseAddress(a.uri), undefined, a.name);
+    }
+  }
+  for (const u of v.query_urls) {
+    if (u.valid) {
+      assert.equal(queryTarget('/query', u.query, u.after), u.target, u.name);
+      const parsed = parseQueryString(u.target.slice('/query?'.length));
+      assert.deepEqual(parsed, u.after ? { query: u.query, after: u.after } : { query: u.query }, u.name);
+    } else {
+      assert.throws(() => parseQueryString(u.search), /^AnkhError: invalid: |invalid: /, u.name);
     }
   }
 });

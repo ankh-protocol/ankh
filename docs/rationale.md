@@ -422,6 +422,19 @@ the protocol had started there rather than translating Nostr's messages:
   preflight, which saves a round trip. `POST` is
   there for queries too long for a URL. HTTP's proposed `QUERY` method would
   give both, a body and caching, once browsers and CDNs support it.
+- **One URL for each query.** A cache keys answers by the exact bytes of the
+  URL, so if clients could write the same query in several ways (members in
+  another order, spaces, other escapes), each would be its own cache entry,
+  and only clients written to agree would share answers. In an open network
+  nobody can make every client careful, so relays refuse every form but one:
+  the canonical JSON every client already makes for signatures, escaped one
+  way ([05 §2.2](../spec/05-relays.md#22-queries)). Then caching doesn't
+  depend on clients' good behavior. An event by id and the current version
+  at an address are queries like any other, with one URL each, which a relay
+  can cache for a long time and purge when it stores or deletes something
+  there. The query stays a URL parameter, not a path segment, because most
+  queries hold `/` (every `ankh://` address does), which servers and proxies
+  decode, refuse or merge when it's escaped in a path.
 - **Events by id at their own URL**, which never changes, so it can be cached
   for as long as the event lives, and the `Location` of every publish.
 - **Statuses and error codes** instead of prefixes in strings. The status is

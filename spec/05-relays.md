@@ -94,8 +94,8 @@ cross-origin requests to every endpoint, by the
   Authentication is a header the client sets itself (§4), so `*` is enough,
   and clients make requests without credentials.
 
-A `GET` without `Authorization` needs no preflight at all, which is one
-reason queries are made with `GET` (§2.2).
+A `GET` without `Authorization` needs no preflight at all, which, with
+caching (§1.5), is why queries are made with `GET` (§2.2).
 
 ### 1.5 Caching
 
@@ -108,12 +108,35 @@ CDNs can answer requests without reaching the relay:
   cached past its `expires`. A deletion can't recall copies already in caches,
   any more than copies on other relays and clients; a relay behind a CDN
   SHOULD purge the events it deletes.
-- **Queries** (§2.2) change as events arrive. Relays SHOULD give their
-  answers a short `max-age`, a few seconds, and an `ETag`, so that clients
-  and caches can check whether an answer has changed with `If-None-Match`
-  and get `304 Not Modified` if it hasn't. Clients SHOULD write queries in
-  canonical form ([01 §1](01-encoding.md#1-json-and-canonical-form)), so that
-  the same query makes the same URL and they share cached answers.
+- **Queries** (§2.2) have one URL each, so every client that asks the same
+  question shares a cached answer, whether or not it meant to. Answers change
+  as events arrive, and they carry an `ETag`, so that clients and caches can
+  check whether an answer has changed with `If-None-Match` and get
+  `304 Not Modified` if it hasn't. How long one stays fresh depends on what
+  the relay can tell about it:
+  - A query for one event by `id` changes only when the event expires or is
+    deleted, so its answer can be cached for a long time, as events by id
+    are.
+  - A query for one address, its `author`, `kind` and `slot` and nothing
+    else, changes only when a version is stored at that address or it's
+    deleted. The relay knows that query's URL, so it can purge it from its CDN
+    when that happens and let caches keep it for a long time meanwhile, with
+    `s-maxage`. Key events (§3) are fetched this way by every client that
+    checks an identity's events, and purging on write is what brings a
+    revocation to readers quickly.
+  - Any other answer can change with any event that arrives, so relays
+    SHOULD give it a short `max-age`, a few seconds, with
+    `stale-while-revalidate`. That's still enough for a CDN to absorb
+    thousands of clients asking for the same popular thread or profile at
+    once.
+
+  A relay MAY go further with its CDN's own tags, such as Fastly's
+  `Surrogate-Key` or Cloudflare's `Cache-Tag`, marking each answer with the
+  authors or addresses it depends on and purging by tag. Those aren't
+  standard HTTP, so the protocol doesn't require them.
+- **CDNs** have to be set up for this: to cache JSON, which some don't by
+  default, and to keep the whole query string in the cache key. A relay MUST
+  NOT let a cache ignore or reorder the query string.
 - **The information document** (§5) can be cached for minutes or hours.
 - **Subscriptions** (§2.6) are sent with `Cache-Control: no-store`.
 - **Authenticated requests** (§4) can be answered differently for each
@@ -227,16 +250,39 @@ version learns so at once, and nothing either device wrote is lost meanwhile.
 
 ### 2.2 Queries
 
-A client sends a query to `/query`, preferably with `GET`, as the URL
-parameter `q`, percent-encoded:
+A client sends a query to `/query`, preferably with `GET`, in the URL
+parameter `q`:
 
 ```sh
 curl -G https://relay.example.com/query \
-  --data-urlencode 'q={"where":{"kind":"note","body.topics":"ankh"},"limit":20}'
+  --data-urlencode 'q={"limit":20,"where":{"body.topics":"ankh","kind":"note"}}'
 ```
 
+**One URL for each query.** A cache finds an answer by the exact bytes of its
+URL, so two ways of writing the same query would be two entries, and clients
+that wrote queries their own way would never share an answer. So a query has
+exactly one URL, and relays refuse every other:
+
+- `q` is the query's canonical form ([01 §1](01-encoding.md#1-json-and-canonical-form)),
+  which every client already makes to check signatures.
+- It is percent-encoded byte by byte: each UTF-8 byte is written as itself if
+  it is one of RFC 3986's unreserved characters, `A`–`Z`, `a`–`z`, `0`–`9`,
+  `-`, `.`, `_` and `~`, and otherwise as `%` and two uppercase hex digits.
+  That is what Python's `quote(s, safe="")` does. JavaScript's
+  `encodeURIComponent` leaves `!`, `'`, `(`, `)` and `*` as they are, and
+  `curl --data-urlencode` writes a space as `+`, so clients using them fix
+  those up. A space is `%20`, never `+`.
+- `q` comes first, then `after` if the client wants a later page (below), and
+  there are no other parameters.
+
+A relay answers `400` with `invalid` to a query URL in any other form, even
+one it could read. The [test vectors](../ref/vectors/) give query URLs in
+the one form and in others.
+
 A query whose URL would be longer than 8,000 bytes (§1.3), such as one with a
-long `$in`, is sent with `POST` instead, as the body:
+long `$in`, is sent with `POST` instead, as the body, in any JSON form. A
+relay MAY refuse a `POST` of a query that would fit in a URL, with `invalid`,
+so that its answers can be cached:
 
 ```http
 POST /query HTTP/2
@@ -385,7 +431,8 @@ POST /query?after=<cursor>
 ```
 
 An answer without `next` is the last page. A cursor is the relay's own
-string, which clients don't interpret, and it goes only with the query that
+string of unreserved characters, written in the URL as it is, which clients
+don't interpret, and it goes only with the query that
 produced it. Relays SHOULD make it a position in the query's order (the last
 event's sort value and id), not a count of events to skip, so that events
 arriving between requests don't make a page repeat or skip events.

@@ -17,6 +17,12 @@ subscriptions as Server-Sent Events, CORS, and compressed JSON
   and members such as `missing` ([05 §2.1](../spec/05-relays.md#21-publishing-forks-and-merges)).
 - [x] **Queries.** `GET /query?q=`, or `POST` for long ones, with cursors for
   paging ([05 §2.2](../spec/05-relays.md#22-queries)).
+- [x] **One URL for each query**, its canonical form escaped one way, so
+  every client shares cached answers; relays refuse other forms
+  ([05 §2.2](../spec/05-relays.md#22-queries)).
+- [ ] **Whether events by id need their own path.** `GET /events/<id>` is the
+  same answer as a query for the id, under a second URL. Drop it, or keep it
+  for links and `Location`.
 - [x] **Live subscriptions.** Server-Sent Events from `/subscribe`, with
   `live` where stored events end, and resuming with `Last-Event-ID`
   ([05 §2.6](../spec/05-relays.md#26-subscriptions)).
@@ -60,7 +66,10 @@ operator for joins ([05 §2.3](../spec/05-relays.md#23-joins)).
 - [ ] Aggregates: follower and reaction counts, trending topics. Probably a
   separate, optional message with a few stages (`$match`, `$group` with
   counts, `$sort`, `$limit`), no live updates, and results marked as the
-  relay's claim, as NIP-45 counts are.
+  relay's claim, as NIP-45 counts are. Simple counts might be
+  `GET /count?q=<the same query>`, with one URL per query as queries have,
+  cached for longer than events. Counts for a whole feed in one request would
+  save requests but rarely hit a cache; measure before adding them.
 
 ### Indexing
 

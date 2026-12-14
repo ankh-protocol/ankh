@@ -1,6 +1,6 @@
-// 05 §1.6 and §2.1: what a relay answers over HTTP.
+// 05 §1.6, §2.1 and §2.2: what a relay answers over HTTP, and the one URL of each query.
 
-import { AnkhError } from './codec.ts';
+import { AnkhError, canonical, fail, utf8 } from './codec.ts';
 import type { Index } from './event.ts';
 import type { PutResult } from './store.ts';
 
@@ -46,6 +46,61 @@ export interface PublishBody {
 export interface Response<T> {
   status: number;
   body: T;
+}
+
+/**
+ * 05 §2.2: percent-encode for a query URL. Every UTF-8 byte except RFC 3986's
+ * unreserved characters, `A–Z a–z 0–9 - . _ ~`, becomes `%XX` with uppercase
+ * hex, as Python's `quote(s, safe='')` does. (`encodeURIComponent` leaves
+ * `!'()*` as they are, and `curl --data-urlencode` writes a space as `+`.)
+ */
+export function percentEncode(s: string): string {
+  let out = '';
+  for (const b of utf8(s)) {
+    const c = String.fromCharCode(b);
+    out += b < 0x80 && UNRESERVED.test(c) ? c : '%' + b.toString(16).toUpperCase().padStart(2, '0');
+  }
+  return out;
+}
+
+const UNRESERVED = /^[A-Za-z0-9._~-]$/;
+const CURSOR = /^[A-Za-z0-9._~-]+$/;
+
+/**
+ * The one request target for a query (05 §2.2): its canonical form,
+ * percent-encoded, in `q`, and the cursor of the page wanted, if any, in
+ * `after`. `path` is the endpoint's, as `/query` or `/subscribe`, after the
+ * relay's base URL.
+ */
+export function queryTarget(path: string, query: unknown, after?: string): string {
+  if (after !== undefined && !CURSOR.test(after)) fail('invalid', 'a cursor is made of unreserved characters');
+  return `${path}?q=${percentEncode(canonical(query))}${after === undefined ? '' : `&after=${after}`}`;
+}
+
+/**
+ * Read the query string of a request to `/query` or `/subscribe`, without the
+ * `?`, exactly as it arrived. Throws `invalid:` unless it is in the one form
+ * `queryTarget` makes, so that every request for a query has the same URL.
+ * Checking the query itself is `checkQuery`'s job.
+ */
+export function parseQueryString(search: string): { query: unknown; after?: string } {
+  const [q, after, ...rest] = search.split('&');
+  if (!q?.startsWith('q=') || rest.length > 0 || (after !== undefined && !after.startsWith('after='))) {
+    fail('invalid', 'a query URL has q, then optionally after, and nothing else');
+  }
+  const cursor = after?.slice('after='.length);
+  if (cursor !== undefined && !CURSOR.test(cursor)) fail('invalid', 'a cursor is made of unreserved characters');
+  const encoded = q.slice('q='.length);
+  let query: unknown;
+  try {
+    query = JSON.parse(decodeURIComponent(encoded));
+  } catch {
+    fail('invalid', 'q is a percent-encoded JSON query');
+  }
+  if (percentEncode(canonical(query)) !== encoded) {
+    fail('invalid', 'q must be the query\'s canonical form, percent-encoded as 05 §2.2 says');
+  }
+  return cursor === undefined ? { query } : { query, after: cursor };
 }
 
 /** An error response. */

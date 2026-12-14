@@ -1,5 +1,5 @@
 {
-  "description": "Canonical form, timestamps, keys as did:key, key digests, signatures with fixed randomness, an identity, addresses (01, 02).",
+  "description": "Canonical form, timestamps, keys as did:key, key digests, signatures with fixed randomness, an identity, addresses (01, 02), and query URLs (05 §2.2).",
   "seed_derivation": "seed(label, n) = first n bytes of SHA-256(\"<label>:0\") || SHA-256(\"<label>:1\") ...; keys use label \"<alg>/<label>\"",
   "canonical": [
     {
@@ -173,6 +173,106 @@
       "name": "the old <author>:<kind>:<slot> form",
       "valid": false,
       "uri": "did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4:note:x"
+    }
+  ],
+  "query_urls": [
+    {
+      "name": "members sorted, no whitespace, and only unreserved characters left as they are",
+      "valid": true,
+      "query": {
+        "where": {
+          "kind": "note",
+          "body.topics": "ankh"
+        },
+        "limit": 20
+      },
+      "target": "/query?q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22note%22%7D%7D"
+    },
+    {
+      "name": "an event by id, any version",
+      "valid": true,
+      "query": {
+        "where": {
+          "id": "1220ccc3"
+        },
+        "versions": "all"
+      },
+      "target": "/query?q=%7B%22versions%22%3A%22all%22%2C%22where%22%3A%7B%22id%22%3A%221220ccc3%22%7D%7D"
+    },
+    {
+      "name": "an address: the slot is itself an address, so its colons and slashes are escaped",
+      "valid": true,
+      "query": {
+        "where": {
+          "author": "did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4",
+          "kind": "reaction",
+          "slot": "ankh://did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/article/why-ankh"
+        }
+      },
+      "target": "/query?q=%7B%22where%22%3A%7B%22author%22%3A%22did%3Akey%3Az4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4%22%2C%22kind%22%3A%22reaction%22%2C%22slot%22%3A%22ankh%3A%2F%2Fdid%3Akey%3Az4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4%2Farticle%2Fwhy-ankh%22%7D%7D"
+    },
+    {
+      "name": "non-ASCII text and a space",
+      "valid": true,
+      "query": {
+        "where": {
+          "$text": "café 🦀"
+        }
+      },
+      "target": "/query?q=%7B%22where%22%3A%7B%22%24text%22%3A%22caf%C3%A9%20%F0%9F%A6%80%22%7D%7D"
+    },
+    {
+      "name": "the next page",
+      "valid": true,
+      "query": {
+        "where": {
+          "kind": "note",
+          "body.topics": "ankh"
+        },
+        "limit": 20
+      },
+      "after": "c2FtcGxl",
+      "target": "/query?q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22note%22%7D%7D&after=c2FtcGxl"
+    },
+    {
+      "name": "members out of order",
+      "valid": false,
+      "search": "q=%7B%22where%22%3A%7B%22kind%22%3A%22note%22%2C%22body.topics%22%3A%22ankh%22%7D%2C%22limit%22%3A20%7D"
+    },
+    {
+      "name": "whitespace outside strings",
+      "valid": false,
+      "search": "q=%7B%22limit%22%3A%2020%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22note%22%7D%7D"
+    },
+    {
+      "name": "a colon left unescaped",
+      "valid": false,
+      "search": "q=%7B%22limit%22:20%2C%22where%22:%7B%22body.topics%22:%22ankh%22%2C%22kind%22:%22note%22%7D%7D"
+    },
+    {
+      "name": "lowercase hex in an escape",
+      "valid": false,
+      "search": "q=%7b%22limit%22%3A20%2C%22where%22%3A%7b%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22note%22%7D%7D"
+    },
+    {
+      "name": "an unreserved character escaped",
+      "valid": false,
+      "search": "q=%7B%22%6Cimit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22note%22%7D%7D"
+    },
+    {
+      "name": "a space as +",
+      "valid": false,
+      "search": "q=%7B%22where%22%3A%7B%22%24text%22%3A%22a+b%22%7D%7D"
+    },
+    {
+      "name": "after before q",
+      "valid": false,
+      "search": "after=c2FtcGxl&q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22note%22%7D%7D"
+    },
+    {
+      "name": "another parameter",
+      "valid": false,
+      "search": "q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22note%22%7D%7D&limit=5"
     }
   ]
 }

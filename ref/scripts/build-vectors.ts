@@ -3,6 +3,7 @@
 import { CONTEXT, MULTICODEC, parseKey, type Alg } from '../src/algs.ts';
 import { canonical, digest, digestOf, hex, isTimestamp, utf8, varint } from '../src/codec.ts';
 import { createEvent, formatAddress, type Body, type Event, type Index } from '../src/event.ts';
+import { percentEncode, queryTarget } from '../src/http.ts';
 import { resolveKey } from '../src/keys.ts';
 import { Store } from '../src/store.ts';
 import { validateEvent } from '../src/validate.ts';
@@ -71,8 +72,28 @@ function encodingVectors() {
     invalid('a signing key as the author', `ankh://${f.key}/note/x`),
     invalid('the old <author>:<kind>:<slot> form', `${r.identity}:note:x`),
   ];
+
+  // The one URL of each query (05 §2.2), as the query string after `/query?`.
+  const queryUrl = (name: string, query: unknown, after?: string) => ({ name, valid: true, query, ...(after ? { after } : {}), target: queryTarget('/query', query, after) });
+  const badUrl = (name: string, search: string) => ({ name, valid: false, search });
+  const topics = { where: { kind: 'note', 'body.topics': 'ankh' }, limit: 20 };
+  const queryUrls = [
+    queryUrl('members sorted, no whitespace, and only unreserved characters left as they are', topics),
+    queryUrl('an event by id, any version', { where: { id: '1220ccc3' }, versions: 'all' }),
+    queryUrl('an address: the slot is itself an address, so its colons and slashes are escaped', { where: { author: r.identity, kind: 'reaction', slot: article } }),
+    queryUrl('non-ASCII text and a space', { where: { $text: 'café 🦀' } }),
+    queryUrl('the next page', topics, 'c2FtcGxl'),
+    badUrl('members out of order', `q=${percentEncode('{"where":{"kind":"note","body.topics":"ankh"},"limit":20}')}`),
+    badUrl('whitespace outside strings', `q=${percentEncode('{"limit": 20,"where":{"body.topics":"ankh","kind":"note"}}')}`),
+    badUrl('a colon left unescaped', `q=${percentEncode(canonical(topics)).replaceAll('%3A', ':')}`),
+    badUrl('lowercase hex in an escape', `q=${percentEncode(canonical(topics)).replaceAll('%7B', '%7b')}`),
+    badUrl('an unreserved character escaped', `q=${percentEncode(canonical(topics)).replace('limit', '%6Cimit')}`),
+    badUrl('a space as +', `q=${percentEncode(canonical({ where: { $text: 'a b' } })).replace('%20', '+')}`),
+    badUrl('after before q', `after=c2FtcGxl&q=${percentEncode(canonical(topics))}`),
+    badUrl('another parameter', `q=${percentEncode(canonical(topics))}&limit=5`),
+  ];
   return {
-    description: 'Canonical form, timestamps, keys as did:key, key digests, signatures with fixed randomness, an identity, addresses (01, 02).',
+    description: 'Canonical form, timestamps, keys as did:key, key digests, signatures with fixed randomness, an identity, addresses (01, 02), and query URLs (05 §2.2).',
     seed_derivation: 'seed(label, n) = first n bytes of SHA-256("<label>:0") || SHA-256("<label>:1") ...; keys use label "<alg>/<label>"',
     canonical: canonicalCases,
     timestamps,
@@ -83,6 +104,7 @@ function encodingVectors() {
       public_key_hex: hex(parseKey(r.identity, 'root').publicKey),
     },
     addresses,
+    query_urls: queryUrls,
   };
 }
 
