@@ -74,6 +74,17 @@ operator for joins ([05 §2.3](../spec/05-relays.md#23-joins)).
   `$sort`, `$limit`), no live updates, and results marked as the relay's
   claim, as counts are.
 
+### Search
+
+`$text` searches every `text` path of an event together, with phrases and
+excluded words ([05 §2.2](../spec/05-relays.md#22-queries)).
+
+- [ ] **Searching one field**, such as titles only, perhaps MongoDB-style
+  `{"$text": {"$search": "…", "$path": "body.title"}}`, if clients need it.
+- [ ] **Language.** Stemming and splitting words depend on the language: a
+  `$language` hint in the query, as MongoDB has, or a language each event
+  declares, perhaps in its `index`, that relays use when they index it.
+
 ### Indexing
 
 Relays index the header, and the body paths each event's `index` names, in

@@ -198,6 +198,10 @@ function keyVectors() {
     { name: 'autocomplete on a profile name', query: { where: { kind: 'profile', 'body.name': { $prefix: 'hei' } } } },
     { name: 'a home feed: notes by the identities Heidi follows', query: { where: { kind: 'note', author: { $in: follows } } } },
     { name: 'full text over every kind\'s text paths: words in a profile\'s bio', query: { where: { $text: 'testing ankh' } } },
+    { name: 'full text: a quoted phrase, its words together and in order', query: { where: { $text: '"testing ankh"' } } },
+    { name: 'full text: the same words in another order are not the phrase', query: { where: { $text: '"ankh testing"' } } },
+    { name: 'full text: a word excluded with -, here the typo of an earlier version', query: { where: { $text: 'laptop -helo' } } },
+    { name: 'full text: a phrase excluded', query: { where: { $text: 'laptop -"hello from"' } } },
     { name: 'full text, with an exact condition, best matches first', query: { where: { kind: 'note', 'body.topics': 'ankh', $text: 'laptop' }, sort: { score: -1 } } },
   ].map((q) => ({ ...q, expected: store.query(q.query).map((e) => e.id) }));
   // Counts over the same store (05 §2.6).

@@ -148,6 +148,46 @@
       ]
     },
     {
+      "name": "full text: a quoted phrase, its words together and in order",
+      "query": {
+        "where": {
+          "$text": "\"testing ankh\""
+        }
+      },
+      "expected": [
+        "12206a63bc9da16d6df0a6e920a2177d41b7c29b7cb7af3255a834288fd079fb8235"
+      ]
+    },
+    {
+      "name": "full text: the same words in another order are not the phrase",
+      "query": {
+        "where": {
+          "$text": "\"ankh testing\""
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "full text: a word excluded with -, here the typo of an earlier version",
+      "query": {
+        "where": {
+          "$text": "laptop -helo"
+        }
+      },
+      "expected": [
+        "1220d97de1406f015f582f6a544e380bf9708e1f1d2792fedfc8482356fef0cd3605"
+      ]
+    },
+    {
+      "name": "full text: a phrase excluded",
+      "query": {
+        "where": {
+          "$text": "laptop -\"hello from\""
+        }
+      },
+      "expected": []
+    },
+    {
       "name": "full text, with an exact condition, best matches first",
       "query": {
         "where": {

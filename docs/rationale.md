@@ -351,6 +351,14 @@ title or a post's body alike and can rank the two together. Autocomplete,
 which is always about one field (people whose name starts with what's been
 typed), stays an operator on a path.
 
+The search string takes MongoDB's syntax too: `"quoted phrases"` and
+`-excluded` words, which every full-text engine (SQLite's FTS5, Postgres,
+Tantivy, Elasticsearch) already supports, so relays don't have to translate
+much. Every word must match, as on NIP-50 relays and most search boxes,
+rather than any word, as in MongoDB. Exclusions only narrow a search: one
+with nothing but exclusions would mean everything that lacks a word, which a
+relay could answer only by scanning, so it's refused.
+
 ### JCS for canonical form
 
 Nostr hashes a fixed array of fields. Ankh's events have optional members and

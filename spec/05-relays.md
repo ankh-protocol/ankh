@@ -363,6 +363,9 @@ it; a member whose value is an object of operators applies them all:
 | `$not` | doesn't match the operators given |
 | `$prefix` | contains a word starting with the given text, for autocomplete |
 
+Full-text search is `$text`, which applies to a whole event rather than to
+one field, so it goes at the top level of `where` (Full text, below).
+
 At the top level of a filter, and inside `$elemMatch`, `$and`, `$or` and
 `$nor` take arrays of filters.
 
@@ -403,11 +406,34 @@ rather than one field: every path its `index` marks `text`
   "sort": { "score": -1 } }
 ```
 
-An event matches when its text contains every word given. Case and how text
-splits into words are up to the relay. `{"score": -1}` sorts the best matches
-first: how well an event matches is the relay's judgment, as NIP-45 counts
-are its claim, so relays may order the same results differently. Without
-`$text`, `score` can't be sorted on.
+A search is terms separated by spaces, as in MongoDB's `$text` and search
+engines:
+
+| Term | An event matches when its text… |
+| --- | --- |
+| `signatures` | contains the word |
+| `"post-quantum signatures"` | contains the words of the phrase together and in order, within one field |
+| `-lattices` | doesn't contain the word |
+| `-"key sizes"` | doesn't contain the phrase |
+
+An event matches when every term does: `"post-quantum" signatures -lattices`
+finds events with the phrase and the word, and without `lattices`. A `-`
+excludes a term only at its start, so `post-quantum` is a term of two words,
+`post` and `quantum`, both needed but not as a phrase. Terms with no words in
+them, such as `!!!` or a lone `-`, are ignored. A search with nothing to find,
+only words to exclude, or with a quote that is never closed, makes the query
+`invalid`; a relay never has to look through everything to find what lacks
+a word.
+
+Case, how text splits into words, and whether a word also matches its other
+forms (stemming) are up to the relay, as is tolerating typos: they only make
+more events match. `{"score": -1}` sorts the best matches first: how well an
+event matches is the relay's judgment, as NIP-45 counts are its claim, so
+relays may order the same results differently. Without `$text`, `score` can't
+be sorted on.
+
+A `$text` query can be a subscription (§2.5), which sends each new event that
+matches as it arrives, or a count (§2.6).
 
 Rules:
 
@@ -592,7 +618,8 @@ data: {"id":"1220dd41…","author":"did:key:z4cyRCtS…nGP4",…}
   `limit` of `0` skips them. A subscription doesn't page; a client that wants
   older events asks `/query` for them (§2.2).
 - After `live`, the relay sends each event it stores that the query matches.
-  With `versions: "heads"`, that is each new head.
+  With `versions: "heads"`, that is each new head. With `$text`, live events
+  aren't sorted by score: they come as they arrive.
 - Each message's JSON is on one `data` line.
 - The relay SHOULD send a comment (a line starting with `:`) after 30 seconds
   with nothing to send, so that proxies don't close the connection as idle.
