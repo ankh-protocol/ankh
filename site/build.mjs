@@ -11,9 +11,11 @@ import { getHeadingList, gfmHeadingId } from 'marked-gfm-heading-id';
 import { markedHighlight } from 'marked-highlight';
 import hljs from 'highlight.js/lib/core';
 import bash from 'highlight.js/lib/languages/bash';
+import http from 'highlight.js/lib/languages/http';
 import json from 'highlight.js/lib/languages/json';
 
 hljs.registerLanguage('bash', bash);
+hljs.registerLanguage('http', http);
 hljs.registerLanguage('json', json);
 hljs.registerAliases(['sh', 'shell'], { languageName: 'bash' });
 
@@ -91,7 +93,7 @@ const highlight = markedHighlight({
   highlight: (code, lang) => (hljs.getLanguage(lang) ? hljs.highlight(code, { language: lang }).value : code),
 });
 
-const LANG_LABELS = { json: 'JSON', sh: 'Shell', bash: 'Shell', shell: 'Shell' };
+const LANG_LABELS = { http: 'HTTP', json: 'JSON', sh: 'Shell', bash: 'Shell', shell: 'Shell' };
 
 /** Wraps each code block in a frame with its language and a copy button. */
 function frameCode(html) {

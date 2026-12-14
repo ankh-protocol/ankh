@@ -24,14 +24,14 @@ The server answers with:
     "alice": "did:key:z4cyRCtS…nGP4"
   },
   "relays": {
-    "did:key:z4cyRCtS…nGP4": ["wss://relay.example.com", "wss://relay.example.org"]
+    "did:key:z4cyRCtS…nGP4": ["https://relay.example.com", "https://example.org/ankh"]
   }
 }
 ```
 
 - `names` maps local parts to identities, as their DIDs. It MAY include other names.
 - `relays` is optional. It maps identities to relays where their events and
-  key events can be found.
+  key events can be found, as base URLs ([05 §1.1](05-relays.md#11-relay-urls)).
 - The server MUST NOT redirect. Clients MUST ignore redirects.
 - The server SHOULD send `Access-Control-Allow-Origin: *` so web clients can
   read it.

@@ -146,7 +146,7 @@ Blossom use.
 ### Nostr's shape, with names for kinds
 
 Most of what makes Nostr useful is
-its kinds and NIPs. Ankh keeps signed JSON events, the message names, and the
+its kinds and NIPs. Ankh keeps signed JSON events and the
 meaning NIPs give each kind, but kinds are names
 ([nips#511](https://github.com/nostr-protocol/nips/issues/511)). Numbers
 needed a registry to avoid collisions, and hid meaning in number ranges. Core
@@ -181,7 +181,7 @@ Ankh does that Nostr doesn't:
 The members that look redundant earn their place:
 
 - **`id`** can be recomputed from the event, and every verifier does. It
-  stays because `prev`, references, `OK` messages, logs and deduplication
+  stays because `prev`, references, relays' answers, logs and deduplication
   all name events by it, and nothing that only reads them should have to hash
   first.
 - **`key`** saves a verifier from fetching every key the author has issued and
@@ -395,12 +395,62 @@ declarations) compress away without a format of their own. JSON stays what
 people can read in a log, a browser or a terminal, and there's one form of
 an event rather than two with a conversion between them.
 
-HTTP is the transport because it already does what a binary format would have
-had to add: compression (`Content-Encoding`) and negotiation (`Accept` and the
-rest) are standard, and every language, proxy and cache speaks it. Clients
-talk to relays directly, so no gateway has to stand between them to give
-browsers and servers an HTTP API. WebSockets may come back later as a second
-transport for the same messages.
+HTTP already does what a binary format would have had to add: compression
+(`Content-Encoding`) and negotiation (`Accept-Encoding`) are standard.
+
+### HTTP instead of WebSockets
+
+Nostr's WebSocket protocol is one of the things people complain about most.
+Every request, even fetching one event, opens a connection and a
+subscription; nothing can be cached, by a browser or a CDN; `curl` can't talk
+to a relay; and load balancers, proxies, rate limiters and logs all see one
+long connection instead of requests. Those who want HTTP build gateways that
+stand between clients and relays, which Nostr's developers in turn point to
+as a reason not to add it
+([background](https://ditto.pub/nevent1qgsqgc0uhmxycvm5gwvn944c7yfxnnxm0nyh8tt62zhrvtd3xkj8fhgqyptvrj5gz9cewlt4wxe88ztwra524ann2p5dstaf54jkwswemgutsm5yyk4)).
+
+Ankh relays speak HTTP and nothing else ([05](../spec/05-relays.md)), as if
+the protocol had started there rather than translating Nostr's messages:
+
+- **A base URL and fixed endpoints**, so a relay can live under a path next to
+  a website, and its URL alone says where everything is. The information
+  document has its own path instead of NIP-11's `Accept` header, so a relay's
+  front page stays the operator's and nothing depends on content negotiation.
+- **Queries with `GET`**, the query in the URL. A `GET` can be cached, by the
+  browser and by a CDN, and a `GET` without `Authorization` needs no CORS
+  preflight, which saves a round trip. `POST` is
+  there for queries too long for a URL. HTTP's proposed `QUERY` method would
+  give both, a body and caching, once browsers and CDNs support it.
+- **Events by id at their own URL**, which never changes, so it can be cached
+  for as long as the event lives, and the `Location` of every publish.
+- **Statuses and error codes** instead of prefixes in strings. The status is
+  what HTTP software (retries, caches, monitoring) understands; the code is
+  what clients act on, since several share a status; and data such as the
+  ids `missing` lists is a member, not text to parse.
+- **Cursors for paging** instead of Nostr's `until`, which repeats or skips
+  events that share a timestamp.
+- **Server-Sent Events for live queries.** A subscription is one response
+  that doesn't end: plain HTTP, through every proxy and CDN, multiplexed with
+  other requests over HTTP/2, compressed like any other response, and resumed
+  after a drop with `Last-Event-ID`, which browsers' `EventSource` sends by
+  itself. WebSockets would need their own framing, their own reconnection,
+  and their own way through proxies, for a stream that only goes one way:
+  clients publish and query with ordinary requests.
+- **Authentication per request**, with a signed event in `Authorization`, as
+  [NIP-98](https://github.com/nostr-protocol/nips/blob/master/98.md) does.
+  NIP-42's challenge needs a connection to hold it; over HTTP it would need a
+  round trip and a store shared by every server behind the relay's load
+  balancer. Naming the relay, and expiring within ten minutes, do the
+  challenge's work. Binding each auth event to one request, as NIP-98 does,
+  would mean signing every request; one auth event serves a client's
+  requests to a relay for its few minutes, as a bearer token would.
+- **CORS is required**, because web clients talk to relays directly, from any
+  origin. Without it, a web client would need a server of its own between it
+  and every relay.
+
+It costs little: a client that subscribes and publishes makes several
+requests where it had one socket, but over HTTP/2 they share one connection
+anyway.
 
 ## Sizes
 

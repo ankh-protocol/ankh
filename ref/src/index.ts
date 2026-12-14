@@ -5,3 +5,4 @@ export * from './keys.ts';
 export * from './validate.ts';
 export * from './query.ts';
 export * from './store.ts';
+export * from './http.ts';

@@ -331,7 +331,7 @@ consistent:
 4. A later version of a key event is accepted only if it keeps the
    revocation of every version it replaces
    ([03 §4](03-keys.md#4-changing-and-revoking-keys)); relays refuse one that
-   doesn't with `invalid:`.
+   doesn't with `invalid`.
 5. Old versions MAY be kept. They are ordinary events and can be fetched like
    any other, which gives edit history. Stores decide for themselves how long
    to keep them, as they do for any event. A store that keeps only heads
@@ -339,7 +339,7 @@ consistent:
    replace them.
 
 A version whose `prev` names versions the store doesn't have is refused with
-`missing:` ([05 §2.1](05-relays.md#21-publishing-forks-and-merges)), naming them,
+`missing` ([05 §2.1](05-relays.md#21-publishing-forks-and-merges)), naming them,
 and the client publishes them first. So any store can be given any branch of
 an address, and stores that are given the same versions agree on its heads,
 whatever order they came in.
@@ -389,7 +389,7 @@ a body field `delete` listing addresses of the same author to delete:
   tombstone, and refuses those versions if they come again.
 - A first version at a deleted address with an `updated` later than the
   deletion's starts the address again. A later version whose `prev` names
-  versions the deletion removed is refused with `deleted:`, whenever it was
+  versions the deletion removed is refused with `deleted`, whenever it was
   made.
 - `content` MAY give a reason. No other body fields are defined.
 

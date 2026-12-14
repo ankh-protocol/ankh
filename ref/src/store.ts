@@ -31,7 +31,8 @@ export type PutResult =
    */
   | { ok: true; duplicate?: boolean; unindexed?: Index; forked?: string[] }
   | { ok: false; code: 'missing'; missing: string[]; message: string }
-  | { ok: false; code: 'deleted' | 'expired' | 'invalid' | 'key-missing' | 'key-revoked' | 'key-expired'; message: string };
+  | { ok: false; code: 'key-missing'; key: string; message: string }
+  | { ok: false; code: 'deleted' | 'expired' | 'invalid' | 'key-revoked' | 'key-expired'; message: string };
 
 /** The heads among some versions of one address: those no other version names in its `prev` (04 §6.1). */
 export function headsOf<T extends Pick<Event, 'id' | 'prev'>>(versions: Iterable<T>): T[] {
@@ -98,14 +99,17 @@ export class Store {
     try {
       e = checkEvent(input);
     } catch (err) {
-      // AnkhError's message starts with its code, which okMessage adds again.
+      // AnkhError's message starts with its code, which the error's own code repeats.
       const message = err instanceof AnkhError ? err.message.slice(err.code.length + 2) : (err as Error).message;
       return { ok: false, code: 'invalid', message };
     }
     if (this.events.has(e.id)) return { ok: true, duplicate: true };
     const keyEvents = e.kind === KEY_KIND ? [] : this.versions(formatAddress(e.author, KEY_KIND, e.key!));
     const v = validateEvent(e, keyEvents);
-    if (!v.valid) return { ok: false, code: v.code as 'invalid', message: v.reason };
+    if (!v.valid) {
+      if (v.code === 'key-missing') return { ok: false, code: 'key-missing', key: e.key!, message: v.reason };
+      return { ok: false, code: v.code as 'invalid', message: v.reason };
+    }
     if (e.kind === KEY_KIND) {
       for (const id of e.prev ?? []) {
         const replaced = this.events.get(id);
@@ -209,14 +213,4 @@ export class Store {
       .slice(0, q.limit ?? Infinity)
       .map(({ e }) => e);
   }
-}
-
-/** The relay's answer to `EVENT` (05 §2.1). */
-export function okMessage(id: string, r: PutResult): [string, string, boolean, string] | [string, string, boolean, string, { unindexed: Index }] {
-  if (r.ok) {
-    const message = r.forked ? `forked: ${r.forked.join(',')}` : r.duplicate ? 'duplicate: already have it' : '';
-    return r.unindexed ? ['OK', id, true, message, { unindexed: r.unindexed }] : ['OK', id, true, message];
-  }
-  if (r.code === 'missing') return ['OK', id, false, `missing: ${r.missing.join(',')} ${r.message}`];
-  return ['OK', id, false, `${r.code}: ${r.message}`];
 }

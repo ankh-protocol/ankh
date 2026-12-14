@@ -22,7 +22,7 @@ export interface Query {
   versions?: 'heads' | 'all';
 }
 
-/** A relay's limits on queries (05 §2.4, §6). */
+/** A relay's limits on queries (05 §2.4, §5). */
 export interface QueryLimits {
   maxQueryValues: number;
   maxSubqueryDepth: number;

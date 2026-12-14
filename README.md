@@ -36,8 +36,9 @@ fall, SHA-256:
   until FIPS 206 is published) and name their key by its digest, so a short
   note is about 1.3 KB. A new algorithm is a new type of key for the root to
   issue.
-- **Nostr-shaped, with Nostr's annoyances fixed.** Signed JSON events and
-  messages like Nostr's, carried over HTTP and compressed, but kinds are names, every event is addressable, so
+- **Nostr-shaped, with Nostr's annoyances fixed.** Signed JSON events like
+  Nostr's, but relays speak plain HTTP, so events are compressed, cached by
+  CDNs and fetched with any HTTP tool, kinds are names, every event is addressable, so
   anything can be edited and updates can't overwrite each other by accident
   (addresses are `ankh://` URIs, like AT Protocol's `at://`),
   and an event's data is one JSON object that relays query with MongoDB's
@@ -52,7 +53,7 @@ fall, SHA-256:
 | [02 Identities and keys](spec/02-identity.md) | The root key, signing and encryption keys, how events prove their author |
 | [03 Key events](spec/03-keys.md) | Issuing, renewing and revoking signing keys, and what relays and clients do with revoked keys |
 | [04 Events](spec/04-events.md) | The event format, its body and what relays index of it, references, kind names, addresses and versions, editing, expiration, deletion, revocation |
-| [05 Relays](spec/05-relays.md) | The relay protocol (moving from WebSockets to HTTP), forks and merges, queries and joins, indexes, key events, auth, relay info |
+| [05 Relays](spec/05-relays.md) | The HTTP API: endpoints, CORS, caching and errors; publishing, forks and merges, queries and joins, indexes, subscriptions over Server-Sent Events, key events, auth, relay info |
 | [06 Encryption](spec/06-encryption.md) | ML-KEM encryption keys, groups |
 | [07 Names](spec/07-names.md) | Human-readable names over HTTPS |
 
@@ -77,8 +78,11 @@ event:     {"author": <identity>, "key": kd(signing key), "kind": "note", "slot"
 
 address:   ankh://<identity>/note/<ULID>
 
-query:     ["REQ", "feed", {"where": {"kind": "note", "author": {"$in":
-              {"$from": {"kind": "follow", "author": <me>}, "$select": "slot"}}}}]
+relay:     https://relay.example.com, with POST /events, GET /events/<id>,
+            GET /query?q=<query>, GET /subscribe?q=<query> (Server-Sent Events), GET /info
+
+query:     {"where": {"kind": "note", "author": {"$in":
+              {"$from": {"kind": "follow", "author": <me>}, "$select": "slot"}}}}
 ```
 
 ## Reference implementation

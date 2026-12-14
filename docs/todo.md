@@ -8,40 +8,38 @@ in the rationale are smaller, narrower versions of some of these.
 
 ### HTTP transport
 
-Relays speak HTTP, with JSON compressed on the wire
-([rationale](rationale.md#json-over-http-compressed)), and WebSockets are
-dropped for now. Signatures and keys are much larger than Nostr's
-([Sizes](rationale.md#sizes)), which once argued for a binary format;
-compression gets within about 5% of one in most cases, and JSON stays
-readable. [05](../spec/05-relays.md) still describes WebSocket messages and
-has to be rewritten:
+Relays speak HTTP: a base URL with fixed endpoints, queries with `GET`,
+subscriptions as Server-Sent Events, CORS, and compressed JSON
+([05 §1](../spec/05-relays.md#1-http),
+[rationale](rationale.md#http-instead-of-websockets)).
 
-- [ ] **Publishing.** A `POST` of an event. The response replaces `OK`: a
-  status code, with the machine-readable prefixes (`missing:`,
-  `key-missing:`…) and `details` of [05 §1](../spec/05-relays.md#1-messages)
-  in the body.
-- [ ] **Queries.** A `POST` of the query object
-  ([05 §2.2](../spec/05-relays.md#22-queries)), answered with the stored
-  events. Refusals (`unsupported:` and the rest) become error responses.
-- [ ] **Live subscriptions.** What replaces `REQ`, `EOSE` and `CLOSE`: a
-  streamed response (Server-Sent Events or NDJSON) that marks where stored
-  events end, or polling with a cursor.
-- [ ] **Compression.** `Content-Encoding` (brotli or zstd) on requests and
-  responses. Measure it against the test vectors' events to confirm the 5%.
-- [ ] **Negotiation.** Formats, compression, versions and limits through
-  ordinary HTTP headers (`Accept`, `Accept-Encoding`), next to the relay
-  information document ([05 §5](../spec/05-relays.md#5-relay-information)).
-- [ ] **Authentication.** A signed `auth` event in a request header, as in
-  NIP-98, instead of NIP-42's challenge over a connection
-  ([05 §4](../spec/05-relays.md#4-authentication)). Decide what replaces the
-  challenge: a nonce the relay issues, or the request's URL and method with a
-  short `expires`.
-- [ ] **WebSockets later.** Perhaps a WebSocket transport again, as an option,
-  carrying the same requests and responses.
-
-Nostr's developers have argued against HTTP as protocol bloat, but people want
-it, and its absence is used to justify HTTP gateways that put a server between
-clients and relays. Background: [this note](https://ditto.pub/nevent1qgsqgc0uhmxycvm5gwvn944c7yfxnnxm0nyh8tt62zhrvtd3xkj8fhgqyptvrj5gz9cewlt4wxe88ztwra524ann2p5dstaf54jkwswemgutsm5yyk4).
+- [x] **Publishing.** `POST /events`, answered with a status, an error code
+  and members such as `missing` ([05 §2.1](../spec/05-relays.md#21-publishing-forks-and-merges)).
+- [x] **Queries.** `GET /query?q=`, or `POST` for long ones, with cursors for
+  paging ([05 §2.2](../spec/05-relays.md#22-queries)).
+- [x] **Live subscriptions.** Server-Sent Events from `/subscribe`, with
+  `live` where stored events end, and resuming with `Last-Event-ID`
+  ([05 §2.6](../spec/05-relays.md#26-subscriptions)).
+- [x] **Compression.** `Content-Encoding` on responses, and on requests with
+  the encodings a relay lists ([05 §1.3](../spec/05-relays.md#13-requests-and-responses)).
+- [x] **Authentication.** A signed `auth` event in `Authorization`, naming
+  the relay and good for ten minutes ([05 §4](../spec/05-relays.md#4-authentication)).
+- [x] **CORS and caching** ([05 §1.4](../spec/05-relays.md#14-cors),
+  [§1.5](../spec/05-relays.md#15-caching)).
+- [ ] **Measure compression** against the test vectors' events, for each of
+  `zstd`, `br` and `gzip`, to confirm it comes within about 5% of a binary
+  format, and whether a shared dictionary
+  ([RFC 9842](https://www.rfc-editor.org/rfc/rfc9842)) of common members,
+  kinds and indexes helps small answers.
+- [ ] **Publishing several events at once**, for a merge whose branches a
+  relay lacks, and for relays syncing with each other. HTTP/2 makes many
+  requests cheap, so this may not be needed.
+- [ ] **Syncing between relays.** Negentropy over HTTP, or a feed of what a
+  relay stored since a cursor.
+- [ ] **The `QUERY` method**, once browsers and CDNs support it: a body, like
+  `POST`, that can be cached, like `GET`.
+- [ ] **Try it in a prototype relay** (below), behind a CDN, with web clients
+  on other origins.
 
 ## Queries
 
@@ -127,7 +125,9 @@ the relay who is connected; nothing uses it to decide who may read what.
   ([05 §2.3](../spec/05-relays.md#23-joins) rule 2 already says a subquery
   sees only what the client could), counts, and edit history. A relay
   shouldn't reveal that a hidden event exists, for example through
-  `missing:` or `forked:` answers to other identities.
+  `missing` or `forked` answers to other identities, or a cached answer
+  ([05 §1.5](../spec/05-relays.md#15-caching)) that one identity's request put
+  in a shared cache.
 - [ ] **What it protects and what it doesn't.** Access control is enforced by
   relays, so it hides events from other users, not from the relay, and one
   dishonest relay can leak them. Say when to use it and when to encrypt
@@ -139,9 +139,10 @@ the relay who is connected; nothing uses it to decide who may read what.
   relays refuse new versions and deletions, so a message in a community can't
   be rewritten or withdrawn after others have answered it.
 - [ ] **Authentication itself.** Authenticating tells the relay who is
-  reading, which links an identity to everything it fetches. Decide whether a
-  connection can hold several identities, and how a client reads public
-  events without authenticating.
+  reading, which links an identity to everything it fetches. Each request is
+  authenticated on its own ([05 §4](../spec/05-relays.md#4-authentication)),
+  so a client can fetch public events anonymously and authenticate only where
+  it must; decide what clients should do by default.
 - [ ] Relay information says whether a relay supports access control, so
   authors publish restricted events only to relays that will enforce them.
 

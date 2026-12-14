@@ -104,8 +104,8 @@ Events signed with a revoked or expired key are still valid: they were signed
 by a key the identity issued. What changes is how they're treated.
 
 - **Relays** refuse a newly arriving event signed with a key that is revoked,
-  answering `key-revoked:`, or whose `until` has passed by the relay's own
-  clock, answering `key-expired:` ([05 §1](05-relays.md#1-messages)). They judge
+  answering `key-revoked`, or whose `until` has passed by the relay's own
+  clock, answering `key-expired` ([05 §1.6](05-relays.md#16-errors)). They judge
   by when the event arrives, not by its timestamps, which the signer chose.
   Events a relay already stored stay.
 - **Clients** SHOULD show a warning over every event signed with a key revoked
