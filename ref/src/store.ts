@@ -4,7 +4,7 @@
 // follows. It stores events that have already been validated (04 §2); use
 // `publish` to validate and store in one step.
 
-import { timestamp } from './codec.ts';
+import { AnkhError, timestamp } from './codec.ts';
 import { addressOf, checkEvent, deletedAddresses, formatAddress, KEY_KIND, unindexedOf, type Event, type Index } from './event.ts';
 import { acceptsNewEvents, canReplaceKeyEvent, resolveKey, type KeyState } from './keys.ts';
 import {
@@ -94,7 +94,9 @@ export class Store {
     try {
       e = checkEvent(input);
     } catch (err) {
-      return { ok: false, code: 'invalid', message: (err as Error).message };
+      // AnkhError's message starts with its code, which okMessage adds again.
+      const message = err instanceof AnkhError ? err.message.slice(err.code.length + 2) : (err as Error).message;
+      return { ok: false, code: 'invalid', message };
     }
     if (this.events.has(e.id)) return { ok: true, duplicate: true };
     const keyEvents = e.kind === KEY_KIND ? [] : this.versions(formatAddress(e.author, KEY_KIND, e.key!));
