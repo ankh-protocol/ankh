@@ -47,7 +47,7 @@ The 897-byte Falcon key, and the root's 7.9 KB signature over it, are in the
 key event ([03](../spec/03-keys.md)), which a verifier fetches once per key and
 caches. There is no log to fetch, no directory and no witnesses.
 
-### Identities and keys are `did:key`
+### Identities are DIDs
 
 An identity is a public key, which is exactly what a
 [`did:key`](https://w3c-ccg.github.io/did-key-spec/) is: a DID that holds a
@@ -60,10 +60,11 @@ two types being confused. It also makes Ankh's identities and keys readable
 by DID and Verifiable Credential tools, and the codes come from a registry
 that already lists SLH-DSA, ML-DSA and ML-KEM.
 
-DID methods that resolve through a server, such as did:plc and did:web, would
-make identities depend on that server and bring back the identity document
-Ankh avoids; relays would have to resolve them to check anything. Only
-`did:key` is allowed.
+Identities are DIDs, not bare keys, so that a later version of Ankh could
+admit another DID method without changing the form of any identity or event.
+A key event names the root that signed it in `key`, apart from the `author`
+([03 §1](../spec/03-keys.md#1-the-key-event)); for a `did:key` the two are
+the same string. This draft allows only `did:key`.
 
 A `did:key` resolves to a document made from the key alone, naming the root
 as the identity's only key. Ankh's delegation to signing keys is in key

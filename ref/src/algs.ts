@@ -82,6 +82,14 @@ export function isIdentity(x: unknown): x is string {
   }
 }
 
+/**
+ * 02 §1: the root key an identity names, as a did:key. This draft defines only
+ * did:key identities, each its own root; undefined for anything else.
+ */
+export function rootOf(identity: string): string | undefined {
+  return isIdentity(identity) ? identity : undefined;
+}
+
 /** kd(k) = H(UTF-8(k)), where k is the key's did:key. */
 export function keyDigest(k: string): string {
   return digest(utf8(k));
@@ -114,11 +122,11 @@ export function verify(key: string, sig: unknown, digest: string, context: Conte
   return verifyBytes(alg, publicKey, sig, digest, context);
 }
 
-/** Verify a signature by an identity, which is the did:key of an slh128s root key (02 §1). */
-export function verifyRoot(identity: string, sig: unknown, digest: string, context: Context): boolean {
+/** Verify a signature by a root key, written as its did:key (02 §1). */
+export function verifyRoot(root: string, sig: unknown, digest: string, context: Context): boolean {
   let publicKey: Uint8Array;
   try {
-    publicKey = parseKey(identity, 'root').publicKey;
+    publicKey = parseKey(root, 'root').publicKey;
   } catch {
     return false;
   }
@@ -134,7 +142,7 @@ export interface Signer {
   sign(digest: string, context: Context): string;
 }
 
-/** A root key. Its did:key is the identity, so `identity` and `key` are the same string. */
+/** A root key. A did:key identity is its own root, so `identity` and `key` are the same string. */
 export interface RootSigner extends Signer {
   readonly identity: string;
 }

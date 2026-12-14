@@ -1,6 +1,6 @@
 // 04 Events: the format and its body, building events and key events, and addresses.
 
-import { CONTEXT, isIdentity, keyDigest, parseKey, type RootSigner, type Signer } from './algs.ts';
+import { CONTEXT, isIdentity, keyDigest, parseKey, rootOf, type RootSigner, type Signer } from './algs.ts';
 import {
   byteLength,
   decodeSlot,
@@ -25,7 +25,7 @@ export interface Body {
 export interface Event {
   id: string;
   author: string;
-  /** The key that made `sig`: a signing key's key digest, or in a key event the author, whose root signs it. */
+  /** The key that made `sig`: a signing key's key digest, or in a key event the author's root, as a did:key. */
   key: string;
   /** When the address was first published; the same in every version. */
   published: string;
@@ -254,7 +254,7 @@ export function checkEvent(x: unknown): Event {
   if (updated < published) fail('invalid', 'updated cannot be earlier than published');
   if (!isKind(x.kind)) fail('invalid', 'kind must be a core name or a reversed domain and a name');
   if (x.kind === KEY_KIND) {
-    if (x.key !== x.author) fail('invalid', 'a key event is signed by the root, so its key is its author');
+    if (x.key !== rootOf(x.author)) fail('invalid', 'a key event is signed by the author\'s root, so its key is that root');
   } else if (!isDigest(x.key)) {
     fail('invalid', 'key must be the key digest of the signing key');
   }
@@ -343,7 +343,7 @@ export function createKeyEvent(o: {
   return build(
     {
       author: o.root.identity,
-      key: o.root.identity,
+      key: o.root.key,
       published: o.published ?? o.updated,
       updated: o.updated,
       kind: KEY_KIND,

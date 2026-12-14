@@ -12,7 +12,7 @@ differences from other events:
 
 | Member | In a key event |
 | --- | --- |
-| `key` | The `author`: the root signs key events, and the root is the identity. No other event may name it. |
+| `key` | The author's root ([02 §1](02-identity.md#1-the-identity)), as a `did:key`: the root signs key events. For a `did:key` identity it is the same string as the `author`. No other event may name a root. |
 | `slot` | The key digest ([01 §5](01-encoding.md#5-keys-and-key-digests)) of the signing key it issues. |
 | `expires` | Not allowed: events signed with the key have to stay checkable. A key's lifetime is its `until` field. |
 
@@ -56,9 +56,10 @@ addresses.
 ## 2. Checking a key event
 
 A key event is **valid** when it is a valid event
-([04 §2](04-events.md#2-validation)) and follows §1. Its `key` is its
-`author`, so its signature is checked with the root key the `author` holds
-([02 §1](02-identity.md#1-the-identity)), and nothing else is needed.
+([04 §2](04-events.md#2-validation)) and follows §1. Its signature is checked
+with the root key its `key` names, which MUST be the author's root
+([02 §1](02-identity.md#1-the-identity)). For a `did:key` identity both are
+in the `author`, and nothing else is needed.
 
 ## 3. A key's state
 

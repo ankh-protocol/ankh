@@ -242,10 +242,22 @@ Ankh already makes a follow one event per followed identity
   identifiers but not payloads: about 0.1 ms for an id, 100 ms for an
   SLH-DSA signature, 30 s for a 128 KB payload. With brotli, hex, base64url
   and base58btc all compress to within about 2% of the raw bytes.
+- [x] Name the author's root in a key event's `key`, apart from the
+  `author`, so another DID method would change rules, not the format
+  ([03 §1](../spec/03-keys.md#1-the-key-event)).
+- [ ] **Other DID methods for identities**, such as `did:web` and `did:plc`.
+  If admitted, the document names the root; key events are
+  checked against the root it names now, and versions by an earlier root
+  stop checking, so after a change of root the new root reissues the same
+  signing keys at the same addresses and old events still check. Decide:
+  whether to admit them at all; which methods; whether relays may refuse
+  them; how a document names an Ankh root; how long a resolution is cached;
+  CORS for `did:web` in browsers; and how `ankh://` holds a `did:web` with a
+  port or path ([rationale](rationale.md#identities-are-dids)).
 - [ ] A DID document for an identity built from its key events, listing its
   current signing keys and relays, for DID and Verifiable Credential tools.
   A view of the same `did:key`, never a second DID
-  ([rationale](rationale.md#identities-and-keys-are-didkey)).
+  ([rationale](rationale.md#identities-are-dids)).
 - [ ] **Links to share, with relay hints.** Relay hints stay out of events
   ([04 §9](../spec/04-events.md#9-nostrs-kinds-and-tags)), but a link pasted
   outside Ankh needs somewhere to look, as NIP-19's `nprofile` and `nevent`

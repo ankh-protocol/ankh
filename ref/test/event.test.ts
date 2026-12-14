@@ -215,7 +215,8 @@ test('key events are signed by the root and checked for their shape', () => {
   const k = dave.issue(0);
   assert.deepEqual(validateEvent(k), { valid: true, signer: 'root' });
   assert.equal(k.slot, keyDigest(dave.signing(0).key));
-  assert.equal(k.key, dave.identity, 'the key that signs a key event is its author');
+  assert.equal(k.key, dave.root.key, 'the key that signs a key event is the author\'s root');
+  assert.equal(dave.root.key, dave.identity, 'a did:key identity is its own root');
   assert.deepEqual(k.body, { key: dave.signing(0).key });
 
   const typed = dave.signing(0).key;
@@ -228,8 +229,8 @@ test('key events are signed by the root and checked for their shape', () => {
   // Shape is checked before the signature, so the signature doesn't matter here.
   const shaped = (patch: Record<string, unknown>) => validateEvent(reid({ ...k, ...patch }));
   assert.match(reason(shaped({ slot: 'phone' })), /slot is the key digest/);
-  assert.match(reason(shaped({ key: dave.signing(0).id })), /its key is its author/);
-  assert.match(reason(shaped({ key: other.identity })), /its key is its author/);
+  assert.match(reason(shaped({ key: dave.signing(0).id })), /its key is that root/);
+  assert.match(reason(shaped({ key: other.identity })), /its key is that root/);
   assert.match(reason(shaped({ expires: at(1) })), /cannot expire/);
   assert.match(reason(shaped({ body: {} })), /missing key/);
   assert.match(reason(shaped({ slot: keyDigest(dave.root.key), body: { key: dave.root.key } })), /not allowed for signing keys/);

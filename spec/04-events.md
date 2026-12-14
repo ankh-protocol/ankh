@@ -3,9 +3,10 @@
 Events are what users publish: posts, profiles, reactions, follows and
 everything else. They descend from Nostr's, with these differences:
 
-- the author is an identity, an SLH-DSA root key written as a `did:key`
-  ([02](02-identity.md)), and the event names the key that signed it, which
-  the root issued in a key event ([03](03-keys.md));
+- the author is an identity, a DID naming an SLH-DSA root key; in this
+  draft, the root key itself as a `did:key` ([02](02-identity.md)). The
+  event names the key that signed it, which the root issued in a key event
+  ([03](03-keys.md));
 - signatures are FN-DSA-512 (Falcon-512 in this draft, 666 bytes), except on
   key events;
 - kinds are names, not numbers;
@@ -21,8 +22,8 @@ everything else. They descend from Nostr's, with these differences:
 | Member | Type | Required | Description |
 | --- | --- | --- | --- |
 | `id` | digest | yes | `D(event; id, sig)`. |
-| `author` | identity | yes | The author's identity: its root key, as a `did:key` ([02 §1](02-identity.md#1-the-identity)). |
-| `key` | digest or identity | yes | The key that made `sig`: the key digest of a signing key the author issued ([02 §3](02-identity.md#3-how-an-event-proves-its-author)), or, in a key event and only there, the `author` itself, whose root signs it ([03 §1](03-keys.md#1-the-key-event)). |
+| `author` | identity | yes | The author's identity, a DID: in this draft its root key, as a `did:key` ([02 §1](02-identity.md#1-the-identity)). |
+| `key` | digest or key | yes | The key that made `sig`: the key digest of a signing key the author issued ([02 §3](02-identity.md#3-how-an-event-proves-its-author)), or, in a key event and only there, the author's root, as a `did:key` ([03 §1](03-keys.md#1-the-key-event)). |
 | `published` | timestamp | yes | When the address was first published ([01 §7](01-encoding.md#7-timestamps)). The same in every version, but for a merge of two first versions (§6.4). |
 | `updated` | timestamp | yes | When this version was made. Equal to `published` on a first version, and never earlier. |
 | `kind` | string | yes | What the event is (§5). |
@@ -93,13 +94,13 @@ anywhere else ([05 §2.3](05-relays.md#23-joins)):
 
 | Refers to | Written as | Example |
 | --- | --- | --- |
-| An identity | its `did:key`, as `author` | `"did:key:z4cyVf6g…tppm"` |
+| An identity | its DID, as `author` | `"did:key:z4cyVf6g…tppm"` |
 | An event (one version) | its digest, as `id` | `"1220bbb2…e1"` |
 | An address | an `ankh://` URI ([01 §8](01-encoding.md#8-uris)) | `"ankh://did:key:z4cyVf6g…tppm/article/why-ankh"` |
 | Anything on the web | an absolute URL | `"https://example.com/post"` |
 
 What a value refers to is given by the field it's in and the kind's
-definition, not by the value. The three have different shapes (`did:key:`,
+definition, not by the value. The three have different shapes (`did:`,
 `1220…`, `ankh://`), so anyone can tell which a value is without
 knowing the kind.
 
@@ -184,9 +185,8 @@ An event is **valid** when:
 1. It is well formed ([01](01-encoding.md), §1 and §5), within the size
    limit, and `id` is correct.
 2. `sig` verifies with the key `key` names:
-   - if `key` is the `author`, the root key the `author` holds. Only a key
-     event may name it, and a key event MUST
-     ([03 §1](03-keys.md#1-the-key-event));
+   - in a key event, the author's root, which `key` MUST name. Only a key
+     event may name a root ([03 §1](03-keys.md#1-the-key-event));
    - otherwise, the key issued by a valid key event by `author` whose slot is
      `key`.
 3. For kind `key`, it follows [03 §1](03-keys.md#1-the-key-event); for kind

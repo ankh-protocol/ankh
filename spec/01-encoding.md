@@ -92,7 +92,7 @@ Every key carries its algorithm, as a multicodec code (§5). A new algorithm
 can be added to this table without changing any identity: the root issues
 keys of the new type ([03](03-keys.md)).
 
-The **root key**, which is the identity, is SLH-DSA, whose security rests on
+The **root key**, which the identity names, is SLH-DSA, whose security rests on
 nothing but its hash function, SHA-256, because it can never be replaced
 ([rationale](../docs/rationale.md#the-root-rests-on-sha-256)). **Signing keys**
 can be revoked and reissued at any time, and sign every event, so they use
@@ -142,7 +142,7 @@ For example, an identity:
 did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4
 ```
 
-Every identity is 56 characters and starts with `did:key:z4cy`. A signing key
+Every `did:key` identity is 56 characters and starts with `did:key:z4cy`. A signing key
 is about 1,240 characters and an encryption key about 1,630, so events name
 those by digest instead.
 
@@ -166,7 +166,7 @@ and a key event's slot is the key digest of the key it issues
 A `did:key` resolves to a DID document made from the key alone, with that key
 as its only verification method. Ankh doesn't use these documents: which keys
 sign for an identity is said by its key events ([03](03-keys.md)), which the
-document can't express ([rationale](../docs/rationale.md#identities-and-keys-are-didkey)).
+document can't express ([rationale](../docs/rationale.md#identities-are-dids)).
 
 ## 6. Signatures
 
