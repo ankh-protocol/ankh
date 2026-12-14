@@ -156,6 +156,49 @@ are, so no registry is needed at all ([nips#162](https://github.com/nostr-protoc
 A name costs a few bytes more than a number, which is little next to a
 666-byte signature.
 
+### Twelve members instead of seven
+
+A Nostr event has seven members, and an Ankh event twelve
+([04 §1](../spec/04-events.md#1-format)), nine of them required. Nostr's seven
+were never the whole header, though: the `d` tag, which makes an event
+addressable, and the `expiration` tag are protocol fields that relays have to
+dig out of `tags`, and the kind number's range decides how an event is stored.
+Ankh moves those into the open, and each other change follows from something
+Ankh does that Nostr doesn't:
+
+| Nostr | Ankh | Why |
+| --- | --- | --- |
+| `id` | `id` | |
+| `pubkey` | `author`, `key` | The identity outlives the keys that sign for it |
+| `created_at` | `published`, `updated` | Every event can be edited |
+| `kind` | `kind` | |
+| `d` tag | `slot` | Every event has an address |
+| `expiration` tag | `expires` | Relays enforce it |
+| | `prev` | Forks are merged, not overwritten |
+| `tags`, `content` | `body`, `index` | Relays query a structured body without knowing kinds |
+| `sig` | `sig` | |
+
+The members that look redundant earn their place:
+
+- **`id`** can be recomputed from the event, and every verifier does. It
+  stays because `prev`, references, `OK` messages, logs and deduplication
+  all name events by it, and nothing that only reads them should have to hash
+  first.
+- **`key`** saves a verifier from fetching every key the author has issued and
+  trying each. In a key event it repeats `author`; leaving it out there would
+  move the exception from the key to the kind, not remove it.
+- **`published`** could be read from an address's first version, but a store
+  that keeps only heads ([04 §6.4](../spec/04-events.md#64-rules-for-storing-versions))
+  doesn't have it, and feeds are sorted by it. Leaving it out of first
+  versions, where it equals `updated`, would save about 40 bytes before
+  compression and make every reader fall back from one member to the other.
+- **`index`** is what it costs for relays not to know kinds
+  ([below](#events-say-how-theyre-indexed)). It is signed, so nobody passing
+  an event on can change what it asks relays to index.
+- **`body`** is required even when empty, as in a follow, and **`slot`** even
+  when `""` ([below](#slots-are-required)), so neither has a second way to be
+  written.
+
 ### Every event is addressable
 
 Nostr has four storage rules chosen by kind
