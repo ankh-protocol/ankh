@@ -490,6 +490,11 @@ in NIP-59 giftwraps, and Concord (below) builds on the same giftwraps.
   over as it is. Options: cheaper throwaway signers, unsigned events as a
   general feature, or not hiding the sender from the relay and relying on
   access control (see Queries) to hide it from everyone else.
+- [ ] Hiding the recipient from relays too
+  ([#11](https://github.com/ankh-protocol/ankh/issues/11)). A relay has to
+  know whom to deliver a message to, so options include delivering by a
+  tag only the recipient can recognize, or recipients fetching everything
+  addressed to a mailbox they share with others.
 - [ ] Where messages fit in the event model: whether a wrapped message is an
   event with an address, and how edits and deletions of messages work.
 - [ ] Whether messages are signed, so recipients can prove who wrote them, or
