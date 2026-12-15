@@ -5,7 +5,7 @@ import { fromCbor, hex, identifierBytes } from '../src/codec.ts';
 import { encodeEvent, eventFromJson, eventToJson, type Event } from '../src/event.ts';
 import { decodeMessage, encodeMessage } from '../src/message.ts';
 import { queryFromJson, queryToJson } from '../src/query.ts';
-import { headsOf, newest, Store } from '../src/store.ts';
+import { headsOf, Store } from '../src/store.ts';
 import { validateEvent } from '../src/validate.ts';
 import { at, event, makeIdentity } from './helpers.ts';
 
@@ -58,7 +58,7 @@ function assertOppositeOrders(first: Event, second: Event) {
 
 const author = makeIdentity('transport/ties');
 
-test('concurrent edits choose the same raw-ID head in both representations', () => {
+test('both representations preserve all concurrent edit heads', () => {
   const original = event(author, { slot: 'fork', body: { content: 'original' } });
   const a = event(author, { slot: 'fork', at: 10, prev: original, body: { content: 'edit 0' } });
   const b = event(author, { slot: 'fork', at: 10, prev: original, body: { content: 'edit 2' } });
@@ -66,11 +66,25 @@ test('concurrent edits choose the same raw-ID head in both representations', () 
   assertOppositeOrders(b, a);
 
   const keys = [author.issue(0)];
-  for (const events of [[original, a, b].map(viaJson), [original, b, a].map(viaWebSocket)]) {
-    for (const e of events) assert.equal(validateEvent(e, keys).valid, true);
-    const heads = headsOf(events);
+  // Compare the signed graph after each codec round-trip. The #13 store rejects
+  // concurrent writes and its wire format carries only one predecessor, so this
+  // does not test retaining forks or merging their heads through that store.
+  for (const [inputs, roundTrip] of [
+    [[original, a, b], viaJson],
+    [[original, b, a], viaWebSocket],
+  ] as const) {
+    const versions = inputs.map((input) => {
+      const decoded = roundTrip(input);
+      assert.equal(decoded.id, input.id);
+      assert.equal(decoded.sig, input.sig);
+      assert.equal(decoded.prev, input.prev);
+      assert.deepEqual(encodeEvent(decoded), encodeEvent(input));
+      assert.equal(validateEvent(decoded, keys).valid, true);
+      return decoded;
+    });
+    const heads = headsOf(versions);
+    assert.equal(heads.length, 2);
     assert.deepEqual(new Set(heads.map((e) => e.id)), new Set([a.id, b.id]));
-    assert.equal(newest(heads)?.id, b.id);
   }
 });
 
