@@ -589,7 +589,7 @@ the signature.
    app could instead hold a short-lived signing key of its own, limited to
    some kinds, if key events could say so and relays enforced it.
 4. **Blossom authorization** uses Nostr-signed events and needs an Ankh
-   equivalent.
+   equivalent ([to do](todo.md#media-uploads)).
 5. **Kind names.** Who maintains the list of core names.
 6. **How ids are made.** Ids hash RFC 8785 canonical JSON. A Nostr-style array
    or a length-prefixed binary layout would leave fewer edge cases between

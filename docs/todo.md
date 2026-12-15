@@ -72,6 +72,54 @@ subscriptions as Server-Sent Events, CORS, and compressed JSON
 - [ ] **Try it in a prototype relay** (below), behind a CDN, with web clients
   on other origins.
 
+### Media uploads
+
+Events point to files by URL, but there is no way yet to upload one, or to
+find it again when its server is gone.
+
+- [ ] **Where files go.** Blossom servers, which already name files by their
+  SHA-256 hash as Ankh names events; an upload endpoint on relays, now that
+  they speak HTTP; or both. Either way, authorized by Ankh events, not
+  Blossom's kind 24242.
+- [ ] **Authorization.** Probably an event like `auth`
+  ([05 §4](../spec/05-relays.md#4-authentication)) naming the server, the
+  action and the files' hashes, with scope fields so signers ask "Upload
+  files to cdn.example.com?" ([08 §2.3](../spec/08-signers.md#23-sign)).
+  This is [open question 4](rationale.md#open-questions).
+- [ ] **Media in events.** A `media` object in the body, for what NIP-92's
+  `imeta` tags say: the URL, the hash as a multihash, the type, size and
+  dimensions, alt text and a placeholder, so clients can check a file and
+  find copies of it elsewhere.
+- [ ] **A user's servers**, as Blossom's kind 10063 lists them, so clients
+  know where to upload and where else to look.
+- [ ] **Mirroring, and finding a file by its hash** when the server in its
+  URL is gone.
+- [ ] **Limits, deletion, and encrypted media** for private messages.
+
+### Push notifications
+
+A subscription lasts only while its connection is open
+([05 §2.5](../spec/05-relays.md#25-subscriptions)). Phones, and browsers
+with the app closed, need relays to push instead.
+
+- [ ] **Registering.** A client gives a relay a query, in the same language
+  as a subscription's, and where to push: [Web
+  Push](https://www.rfc-editor.org/rfc/rfc8030) with VAPID, APNs or FCM. The
+  relay pushes when a new event matches. Registrations are authenticated
+  ([05 §4](../spec/05-relays.md#4-authentication)), expire, and can be
+  withdrawn.
+- [ ] **What a push carries.** Web Push encrypts payloads with P-256
+  ([RFC 8291](https://www.rfc-editor.org/rfc/rfc8291)), an elliptic curve,
+  and allows about 4 KB. So a push carries a hint to fetch, such as an event
+  id, or something sealed again with ML-KEM
+  ([06 §3](../spec/06-encryption.md#3-sealing)), not the event itself.
+- [ ] **Many relays.** A user's notifications come from many relays. Either
+  the client registers with each and drops duplicates on the device, or a
+  push service subscribes for the user. Decide which, and what such a service
+  sees.
+- [ ] **Privacy and abuse.** The relay learns the push endpoint and the
+  query. Limit registrations per identity, and how often a relay pushes.
+
 ## Queries
 
 ### One filter language
