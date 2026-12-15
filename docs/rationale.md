@@ -422,11 +422,26 @@ size.
 
 The signatures and keys Ankh needs are much larger than Nostr's (see
 [Sizes](#sizes)), which argued for a binary wire format. Compression answers
-it differently: brotli or zstd over JSON comes within about 5% of a custom
-binary layout in most cases, and repeated values (authors, keys, kinds, index
-declarations) compress away without a format of their own. JSON stays what
-people can read in a log, a browser or a terminal, and there's one form of
-an event rather than two with a conversion between them.
+it differently, and measuring it against the binary layout proposed in
+[#13](https://github.com/ankh-protocol/ankh/pull/13) bears that out where
+most bytes go (`npm run measure` in `ref`):
+
+| | JSON | JSON, brotli | Binary | Binary, zstd |
+| --- | --- | --- | --- | --- |
+| A page of 50 notes | 69,053 | 38,365 | 46,843 | 38,714 |
+| A page of 10 profiles | 13,185 | 8,298 | 8,733 | 8,122 |
+| 10 key events | 121,332 | 89,019 | 89,650 | 89,092 |
+| One key event | 12,131 | 9,088 | 8,963 | 8,973 |
+| One note, alone | 1,380 | 1,012 | 940 | 923 |
+
+A page of answers in brotli is within about 2% of the same page in binary
+compressed, and smaller than binary uncompressed: signatures make up most of
+the bytes in both, and repeated values (authors, keys, kinds, index
+declarations) compress away without a format of their own. A small event on
+its own is where binary wins, by 8 to 11%, about 70 to 100 bytes; a shared
+dictionary of member names and kinds brings that to 6 or 7%. JSON stays what
+people can read in a log, a browser or a terminal, and there's one form of an
+event rather than two with a conversion between them.
 
 HTTP already does what a binary format would have had to add: compression
 (`Content-Encoding`) and negotiation (`Accept-Encoding`) are standard.

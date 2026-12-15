@@ -50,11 +50,16 @@ subscriptions as Server-Sent Events, CORS, and compressed JSON
   the relay and good for ten minutes ([05 §4](../spec/05-relays.md#4-authentication)).
 - [x] **CORS and caching** ([05 §1.4](../spec/05-relays.md#14-cors),
   [§1.5](../spec/05-relays.md#15-caching)).
-- [ ] **Measure compression** against the test vectors' events, for each of
-  `zstd`, `br` and `gzip`, to confirm it comes within about 5% of a binary
-  format, and whether a shared dictionary
-  ([RFC 9842](https://www.rfc-editor.org/rfc/rfc9842)) of common members,
-  kinds and indexes helps small answers.
+- [x] **Measure compression** against the binary layout proposed in
+  [#13](https://github.com/ankh-protocol/ankh/pull/13): pages of answers in
+  brotli come within about 2% of binary compressed, but a small event on its
+  own is 8 to 11% larger, about 70 to 100 bytes
+  ([rationale](rationale.md#json-over-http-compressed),
+  `ref/scripts/measure-compression.ts`).
+- [ ] **A shared dictionary** ([RFC 9842](https://www.rfc-editor.org/rfc/rfc9842))
+  of common members, kinds and indexes. In zstd it brings a lone note from
+  9.6% over binary to 6%, about 35 bytes, and does nothing for pages; decide
+  whether that's worth defining one.
 - [ ] **Publishing several events at once**, for a merge whose branches a
   relay lacks, and for relays syncing with each other. HTTP/2 makes many
   requests cheap, so this may not be needed.

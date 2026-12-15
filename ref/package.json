@@ -13,7 +13,8 @@
   "scripts": {
     "test": "node --test test/*.test.ts",
     "check": "tsc --noEmit",
-    "vectors": "node scripts/gen-vectors.ts"
+    "vectors": "node scripts/gen-vectors.ts",
+    "measure": "node scripts/measure-compression.ts"
   },
   "dependencies": {
     "@noble/hashes": "^2.5.0",
