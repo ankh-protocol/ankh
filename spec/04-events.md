@@ -27,7 +27,7 @@ everything else. They descend from Nostr's, with these differences:
 | `published` | timestamp | yes | When the address was first published ([01 §7](01-encoding.md#7-timestamps)). The same in every version, but for a merge of two first versions (§6.4). |
 | `updated` | timestamp | yes | When this version was made. Equal to `published` on a first version, and never earlier. |
 | `kind` | string | yes | What the event is (§5). |
-| `slot` | string | yes | Which instance of the kind (§6). At most 256 characters; may be empty. |
+| `slot` | string | yes | Which instance of the kind (§6). At most 512 characters; may be empty. |
 | `prev` | array of digests | no | The `id`s of the versions this one replaces (§6): one for an edit, several for a merge. 1 to 16 of them, each once. Absent on an address's first version. |
 | `expires` | timestamp | no | When the event stops being valid (§7). MUST be later than `updated`. |
 | `body` | object | yes | What the event says (§1.1). May be empty. |

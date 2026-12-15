@@ -227,11 +227,15 @@ Ankh already makes a follow one event per followed identity
 
 ### Slots that hold addresses
 
-- [ ] A one-per-target event about an address (a reaction to an article)
+- [x] A one-per-target event about an address (a reaction to an article)
   puts the address in its slot ([04 §6.2](../spec/04-events.md#62-choosing-a-slot)).
-  An `ankh:` address with a ULID slot is about 100 characters, but one with
-  a long kind and slot can be well over a slot's 256. Raise the limit, or
-  find a shorter way to name an address in a slot.
+  An `ankh:` address with a ULID slot is about 100 characters. Slots are now
+  up to 512 characters ([04 §1](../spec/04-events.md#1-format)), as AT
+  Protocol allows for its space keys, which fits an address with a ULID slot
+  even inside a space (about 200).
+- [ ] An address with a long kind and a long slot still won't fit in
+  another's slot, its escapes included. Decide whether that matters, or find
+  a shorter way to name an address in a slot.
 
 ### Reports
 

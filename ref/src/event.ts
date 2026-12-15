@@ -60,7 +60,7 @@ const CORE_KIND = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** 04 §5: a domain name reversed, then a core name: `pub.ditto.zap-split`. */
 const EXTENSION_KIND = /^[a-z0-9-]+(\.[a-z0-9-]+)+\.[a-z0-9]+(-[a-z0-9]+)*$/;
 export const MAX_KIND_LENGTH = 128;
-export const MAX_SLOT_LENGTH = 256;
+export const MAX_SLOT_LENGTH = 512;
 /** 04 §1.1: member names in a body. */
 export const FIELD_NAME = /^[a-z][a-z0-9_-]{0,63}$/;
 export const MAX_BODY_DEPTH = 8;
