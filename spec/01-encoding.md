@@ -235,7 +235,7 @@ ankh:<identity>/<kind>/<slot>
 ```
 
 ```
-ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/note/01kbx4m2qzc2v8d0h7w3n5r9tf
+ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/post/01kbx4m2qzc2v8d0h7w3n5r9tf
 ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/profile/
 ```
 

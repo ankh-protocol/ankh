@@ -428,11 +428,11 @@ most bytes go (`npm run measure` in `ref`):
 
 | | JSON | JSON, brotli | Binary | Binary, zstd |
 | --- | --- | --- | --- | --- |
-| A page of 50 notes | 69,053 | 38,365 | 46,843 | 38,714 |
+| A page of 50 posts | 69,053 | 38,365 | 46,843 | 38,714 |
 | A page of 10 profiles | 13,185 | 8,298 | 8,733 | 8,122 |
 | 10 key events | 121,332 | 89,019 | 89,650 | 89,092 |
 | One key event | 12,131 | 9,088 | 8,963 | 8,973 |
-| One note, alone | 1,380 | 1,012 | 940 | 923 |
+| One post, alone | 1,380 | 1,012 | 940 | 923 |
 
 A page of answers in brotli is within about 2% of the same page in binary
 compressed, and smaller than binary uncompressed: signatures make up most of
@@ -586,7 +586,7 @@ a phone, or behind NAT, has no address to reach; relays already do.
 
 | Object | Approximate size (JSON) |
 | --- | --- |
-| A short note, signed with Falcon-512 | 1.3 KB |
+| A short post, signed with Falcon-512 | 1.3 KB |
 | A key event, signed by the root | 12 KB, fetched once per key |
 | A Nostr note, for comparison | 0.5 KB |
 

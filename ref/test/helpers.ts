@@ -101,7 +101,7 @@ export function event(
     signer: who.signing(o.n ?? 0),
     published: publishedOf(o.prev),
     updated: at(o.at),
-    kind: o.kind ?? 'note',
+    kind: o.kind ?? 'post',
     slot: o.slot,
     prev: prevOf(o.prev),
     expires: o.expires === undefined ? undefined : at(o.expires),
@@ -110,7 +110,7 @@ export function event(
   });
 }
 
-/** A note's body. */
+/** A post's body. */
 export function text(content: string, more: Body = {}): Body {
   return { content, ...more };
 }

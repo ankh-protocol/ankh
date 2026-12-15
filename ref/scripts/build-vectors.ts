@@ -60,33 +60,33 @@ function encodingVectors() {
   const invalid = (name: string, uri: string) => ({ name, valid: false, uri });
   const base = `ankh:${r.identity}`;
   const addresses = [
-    address('a ULID slot', 'note', '01kbx4m2qzc2v8d0h7w3n5r9tf'),
+    address('a ULID slot', 'post', '01kbx4m2qzc2v8d0h7w3n5r9tf'),
     address('the empty slot', 'profile', ''),
     address('an identity in the slot: colons stay as they are', 'follow', r.identity),
     address('an address in the slot', 'reaction', article),
     address('an extension kind, and a slot with a space, a slash and non-ASCII', 'pub.ditto.zap-split', 'a b/é🦀'),
-    invalid('no slot', `${base}/note`),
-    invalid('lowercase hex in an escape', `${base}/note/a%2fb`),
-    invalid('an unreserved character escaped', `${base}/note/%61`),
-    invalid('a character that must be escaped, unescaped', `${base}/note/a b`),
-    invalid('escapes that are not UTF-8', `${base}/note/%C3`),
-    invalid('a signing key as the author', `ankh:${f.key}/note/x`),
-    invalid('the old <author>:<kind>:<slot> form', `${r.identity}:note:x`),
-    invalid('the old ankh:// form, with a //', `ankh://${r.identity}/note/x`),
+    invalid('no slot', `${base}/post`),
+    invalid('lowercase hex in an escape', `${base}/post/a%2fb`),
+    invalid('an unreserved character escaped', `${base}/post/%61`),
+    invalid('a character that must be escaped, unescaped', `${base}/post/a b`),
+    invalid('escapes that are not UTF-8', `${base}/post/%C3`),
+    invalid('a signing key as the author', `ankh:${f.key}/post/x`),
+    invalid('the old <author>:<kind>:<slot> form', `${r.identity}:post:x`),
+    invalid('the old ankh:// form, with a //', `ankh://${r.identity}/post/x`),
   ];
 
   // The one URL of each query (05 §2.2), as the query string after `/query?`.
   const queryUrl = (name: string, query: unknown, after?: string) => ({ name, valid: true, query, ...(after ? { after } : {}), target: queryTarget('/query', query, after) });
   const badUrl = (name: string, search: string) => ({ name, valid: false, search });
-  const topics = { where: { kind: 'note', 'body.topics': 'ankh' }, limit: 20 };
+  const topics = { where: { kind: 'post', 'body.topics': 'ankh' }, limit: 20 };
   const queryUrls = [
     queryUrl('members sorted, no whitespace, and only unreserved characters left as they are', topics),
     queryUrl('an event by id, any version', { where: { id: '1220ccc3' }, versions: 'all' }),
     queryUrl('an address: the slot is itself an address, so its colons and slashes are escaped', { where: { author: r.identity, kind: 'reaction', slot: article } }),
     queryUrl('non-ASCII text and a space', { where: { $text: 'café 🦀' } }),
     queryUrl('the next page', topics, 'c2FtcGxl'),
-    badUrl('members out of order', `q=${percentEncode('{"where":{"kind":"note","body.topics":"ankh"},"limit":20}')}`),
-    badUrl('whitespace outside strings', `q=${percentEncode('{"limit": 20,"where":{"body.topics":"ankh","kind":"note"}}')}`),
+    badUrl('members out of order', `q=${percentEncode('{"where":{"kind":"post","body.topics":"ankh"},"limit":20}')}`),
+    badUrl('whitespace outside strings', `q=${percentEncode('{"limit": 20,"where":{"body.topics":"ankh","kind":"post"}}')}`),
     badUrl('a colon left unescaped', `q=${percentEncode(canonical(topics)).replaceAll('%3A', ':')}`),
     badUrl('lowercase hex in an escape', `q=${percentEncode(canonical(topics)).replaceAll('%7B', '%7b')}`),
     badUrl('an unreserved character escaped', `q=${percentEncode(canonical(topics)).replace('limit', '%6Cimit')}`),
@@ -146,42 +146,42 @@ function keyVectors() {
   const ivyKey = ivy.issue(0, { name: 'Ivy\'s phone' });
   const keyEvents = [phone, laptop, tablet, phoneLost, laptopRenewed, tabletRetired, ivyKey];
 
-  const noteIndex: Index = { content: 'text', topics: 'exact' };
-  const note = (n: number, o: { at: number; slot: string; body: Body; prev?: Event | Event[]; kind?: string; index?: Index | null }): Event =>
+  const postIndex: Index = { content: 'text', topics: 'exact' };
+  const post = (n: number, o: { at: number; slot: string; body: Body; prev?: Event | Event[]; kind?: string; index?: Index | null }): Event =>
     createEvent({
       author: id,
       signer: heidi.signing(n),
       published: o.prev === undefined ? undefined : (Array.isArray(o.prev) ? o.prev : [o.prev]).map((p) => p.published).sort()[0],
       updated: at(o.at),
-      kind: o.kind ?? 'note',
+      kind: o.kind ?? 'post',
       slot: o.slot,
       prev: o.prev === undefined ? undefined : (Array.isArray(o.prev) ? o.prev : [o.prev]).map((p) => p.id),
       body: o.body,
-      index: o.index === null ? undefined : (o.index ?? ((o.kind ?? 'note') === 'note' ? noteIndex : undefined)),
+      index: o.index === null ? undefined : (o.index ?? ((o.kind ?? 'post') === 'post' ? postIndex : undefined)),
     });
 
-  const fromLaptop = note(1, { at: 180_000, slot: '01kbx4q8w2e6r0t4y8v2j6k0p4', body: { content: 'Helo from my laptop.', topics: ['ankh'] } });
-  const fromTablet = note(2, { at: 200_000, slot: '01kbx4p0c6v2b8n4m0k6j2h8g4', body: { content: 'Written on the tablet before I retired it.' } });
-  const laptopEdit = note(1, { at: 200_000, slot: fromLaptop.slot, prev: fromLaptop, body: { content: 'Hello from my laptop.', topics: ['ankh'] } });
-  const laptopFork = note(1, { at: 190_000, slot: fromLaptop.slot, prev: fromLaptop, body: { content: 'Helo from my laptop.', topics: ['ankh', 'pq'] } });
-  const wrongKey = note(1, { at: 410_000, slot: '01kbx4z2x6c0v4b8n2m6k0j4h8', body: { content: 'Wrong key.' } });
+  const fromLaptop = post(1, { at: 180_000, slot: '01kbx4q8w2e6r0t4y8v2j6k0p4', body: { content: 'Helo from my laptop.', topics: ['ankh'] } });
+  const fromTablet = post(2, { at: 200_000, slot: '01kbx4p0c6v2b8n4m0k6j2h8g4', body: { content: 'Written on the tablet before I retired it.' } });
+  const laptopEdit = post(1, { at: 200_000, slot: fromLaptop.slot, prev: fromLaptop, body: { content: 'Hello from my laptop.', topics: ['ankh'] } });
+  const laptopFork = post(1, { at: 190_000, slot: fromLaptop.slot, prev: fromLaptop, body: { content: 'Helo from my laptop.', topics: ['ankh', 'pq'] } });
+  const wrongKey = post(1, { at: 410_000, slot: '01kbx4z2x6c0v4b8n2m6k0j4h8', body: { content: 'Wrong key.' } });
   const cases = [
     {
-      name: 'phone note, with topics but no index: valid, but the key was later revoked as compromised, so clients warn',
-      event: note(0, { at: 60_000, slot: '01kbx4m2qzc2v8d0h7w3n5r9tf', index: null, body: { content: 'Written before my phone was stolen.', topics: ['ankh'] } }),
+      name: 'phone post, with topics but no index: valid, but the key was later revoked as compromised, so clients warn',
+      event: post(0, { at: 60_000, slot: '01kbx4m2qzc2v8d0h7w3n5r9tf', index: null, body: { content: 'Written before my phone was stolen.', topics: ['ankh'] } }),
     },
-    { name: 'laptop note: valid', event: fromLaptop },
-    { name: 'an edit of the laptop note (prev, the same published): valid', event: laptopEdit },
-    { name: 'another edit of the laptop note, made without seeing the first, so the address forks: valid', event: laptopFork },
+    { name: 'laptop post: valid', event: fromLaptop },
+    { name: 'an edit of the laptop post (prev, the same published): valid', event: laptopEdit },
+    { name: 'another edit of the laptop post, made without seeing the first, so the address forks: valid', event: laptopFork },
     {
       name: 'a merge of the two edits (prev names both): valid',
-      event: note(1, { at: 210_000, slot: fromLaptop.slot, prev: [laptopEdit, laptopFork], body: { content: 'Hello from my laptop.', topics: ['ankh', 'pq'] } }),
+      event: post(1, { at: 210_000, slot: fromLaptop.slot, prev: [laptopEdit, laptopFork], body: { content: 'Hello from my laptop.', topics: ['ankh', 'pq'] } }),
     },
-    { name: 'tablet note: valid; the key was retired, so no warning', event: fromTablet },
-    { name: 'deletion of the tablet note, from the laptop: valid', event: note(1, { at: 360_000, kind: 'deletion', slot: '01kbx4v0n4m8b2v6c0x4z8a2s6', body: { delete: [formatAddress(id, 'note', fromTablet.slot)] } }) },
+    { name: 'tablet post: valid; the key was retired, so no warning', event: fromTablet },
+    { name: 'deletion of the tablet post, from the laptop: valid', event: post(1, { at: 360_000, kind: 'deletion', slot: '01kbx4v0n4m8b2v6c0x4z8a2s6', body: { delete: [formatAddress(id, 'post', fromTablet.slot)] } }) },
     {
       name: 'profile, from the laptop, with a profile\'s index: valid',
-      event: note(1, {
+      event: post(1, {
         at: 400_000,
         kind: 'profile',
         slot: '',
@@ -191,15 +191,15 @@ function keyVectors() {
     },
     {
       name: 'an index naming a path that holds an object: invalid',
-      event: note(1, { at: 401_000, kind: 'article', slot: 'cover', body: { title: 'Cover', image: { url: 'https://heidi.example/c.jpg' } }, index: { image: 'exact' } }),
+      event: post(1, { at: 401_000, kind: 'article', slot: 'cover', body: { title: 'Cover', image: { url: 'https://heidi.example/c.jpg' } }, index: { image: 'exact' } }),
     },
-    { name: 'a follow: the slot is the identity followed, and the body is empty: valid', event: note(1, { at: 405_000, kind: 'follow', slot: ivy.identity, body: {} }) },
+    { name: 'a follow: the slot is the identity followed, and the body is empty: valid', event: post(1, { at: 405_000, kind: 'follow', slot: ivy.identity, body: {} }) },
     { name: 'names the laptop key but is signed by the phone key: invalid', event: { ...wrongKey, sig: heidi.signing(0).sign(wrongKey.id, CONTEXT.event) } },
-    { name: 'names a key the verifier has no key event for: unresolved', event: note(3, { at: 420_000, slot: '01kbx5a0b4c8d2e6f0g4h8j2k6', body: { content: 'From a key nobody has seen.' } }) },
+    { name: 'names a key the verifier has no key event for: unresolved', event: post(3, { at: 420_000, slot: '01kbx5a0b4c8d2e6f0g4h8j2k6', body: { content: 'From a key nobody has seen.' } }) },
     { name: 'a key event: valid, signed by the root', event: laptopRenewed },
     {
       name: 'another identity: valid',
-      event: createEvent({ author: ivy.identity, signer: ivy.signing(0), updated: at(), kind: 'note', slot: '01kbx5b8c2d6e0f4g8h2j6k0m4', body: { content: 'Hi from Ivy.' } }),
+      event: createEvent({ author: ivy.identity, signer: ivy.signing(0), updated: at(), kind: 'post', slot: '01kbx5b8c2d6e0f4g8h2j6k0m4', body: { content: 'Hi from Ivy.' } }),
     },
   ].map((c) => ({ ...c, expected: validateEvent(c.event, keyEvents) }));
 
@@ -211,26 +211,26 @@ function keyVectors() {
   for (const e of stored) store.put(e);
   const follows = { $from: { kind: 'follow', author: id }, $select: 'slot' };
   const queries = [
-    { name: 'current notes, newest published first', query: { where: { kind: 'note' } } },
-    { name: 'every version of the laptop note', query: { where: { kind: 'note', slot: fromLaptop.slot }, versions: 'all' } },
-    { name: 'a body array field: only events that index it, so not the phone note', query: { where: { 'body.topics': 'ankh' } } },
-    { name: 'a negation on a body path: still only events that index it', query: { where: { kind: 'note', 'body.topics': { $ne: 'nostr' } } } },
-    { name: 'several authors and kinds', query: { where: { author: { $in: [id, ivy.identity] }, kind: { $in: ['note', 'profile'] } }, sort: { updated: 1 } } },
+    { name: 'current posts, newest published first', query: { where: { kind: 'post' } } },
+    { name: 'every version of the laptop post', query: { where: { kind: 'post', slot: fromLaptop.slot }, versions: 'all' } },
+    { name: 'a body array field: only events that index it, so not the phone post', query: { where: { 'body.topics': 'ankh' } } },
+    { name: 'a negation on a body path: still only events that index it', query: { where: { kind: 'post', 'body.topics': { $ne: 'nostr' } } } },
+    { name: 'several authors and kinds', query: { where: { author: { $in: [id, ivy.identity] }, kind: { $in: ['post', 'profile'] } }, sort: { updated: 1 } } },
     { name: 'published in a window', query: { where: { kind: { $ne: 'key' }, published: { $gte: at(150_000), $lt: at(390_000) } } } },
     { name: 'autocomplete on a profile name', query: { where: { kind: 'profile', 'body.name': { $prefix: 'hei' } } } },
-    { name: 'a home feed: notes by the identities Heidi follows', query: { where: { kind: 'note', author: { $in: follows } } } },
+    { name: 'a home feed: posts by the identities Heidi follows', query: { where: { kind: 'post', author: { $in: follows } } } },
     { name: 'full text over every kind\'s text paths: words in a profile\'s bio', query: { where: { $text: 'testing ankh' } } },
     { name: 'full text: a quoted phrase, its words together and in order', query: { where: { $text: '"testing ankh"' } } },
     { name: 'full text: the same words in another order are not the phrase', query: { where: { $text: '"ankh testing"' } } },
     { name: 'full text: a word excluded with -, here the typo of an earlier version', query: { where: { $text: 'laptop -helo' } } },
     { name: 'full text: a phrase excluded', query: { where: { $text: 'laptop -"hello from"' } } },
-    { name: 'full text, with an exact condition, best matches first', query: { where: { kind: 'note', 'body.topics': 'ankh', $text: 'laptop' }, sort: { score: -1 } } },
+    { name: 'full text, with an exact condition, best matches first', query: { where: { kind: 'post', 'body.topics': 'ankh', $text: 'laptop' }, sort: { score: -1 } } },
   ].map((q) => ({ ...q, expected: store.query(q.query).map((e) => e.id) }));
   // Counts over the same store (05 §2.6).
   const counts = [
-    { name: 'current notes: one per address', query: { where: { kind: 'note' } } },
-    { name: 'every version of the laptop note', query: { where: { kind: 'note', slot: fromLaptop.slot }, versions: 'all' } },
-    { name: 'notes by the identities Heidi follows', query: { where: { kind: 'note', author: { $in: follows } } } },
+    { name: 'current posts: one per address', query: { where: { kind: 'post' } } },
+    { name: 'every version of the laptop post', query: { where: { kind: 'post', slot: fromLaptop.slot }, versions: 'all' } },
+    { name: 'posts by the identities Heidi follows', query: { where: { kind: 'post', author: { $in: follows } } } },
   ].map((q) => {
     const expected = store.count(q.query);
     if (q.query.versions === 'all') return { ...q, expected };

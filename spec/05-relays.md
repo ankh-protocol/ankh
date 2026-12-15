@@ -280,7 +280,7 @@ parameter `q`:
 
 ```sh
 curl -G https://relay.example.com/query \
-  --data-urlencode 'q={"limit":20,"where":{"body.topics":"ankh","kind":"note"}}'
+  --data-urlencode 'q={"limit":20,"where":{"body.topics":"ankh","kind":"post"}}'
 ```
 
 **One URL for each query.** A cache finds an answer by the exact bytes of its
@@ -314,7 +314,7 @@ POST /query HTTP/2
 Host: relay.example.com
 Content-Type: application/json
 
-{"where": {"kind": "note", "author": {"$in": ["did:key:z4cyVf6g…tppm", …]}}}
+{"where": {"kind": "post", "author": {"$in": ["did:key:z4cyVf6g…tppm", …]}}}
 ```
 
 Both are answered the same way, but only a `GET` can be cached (§1.5), and
@@ -333,7 +333,7 @@ A query is a JSON object:
 
 ```json
 {
-  "where": { "kind": { "$in": ["note", "repost"] }, "author": { "$in": ["did:key:z4cyVf6g…tppm", "did:key:z4cyRCtS…nGP4"] } },
+  "where": { "kind": { "$in": ["post", "repost"] }, "author": { "$in": ["did:key:z4cyVf6g…tppm", "did:key:z4cyRCtS…nGP4"] } },
   "sort": { "published": -1 },
   "limit": 50
 }
@@ -397,7 +397,7 @@ for every other operator ([04 §1.3](04-events.md#13-indexes)). For any other
 event it is unknown, as SQL treats `NULL`: `$not` and `$nor` of an unknown are
 unknown; `$and` is false if any part is false, and otherwise unknown if any
 part is; `$or` is true if any part is true; and an event matches only when
-the whole filter is true. So a note that doesn't index `topics` never matches
+the whole filter is true. So a post that doesn't index `topics` never matches
 `{"body.topics": "quantum"}`, nor `{"body.topics": {"$ne": "quantum"}}`, and a
 relay never has to look through events that don't index a path to answer a
 condition on it. Conditions on paths inside `$elemMatch` need the path they
@@ -465,7 +465,7 @@ bring it into a window on `published`. With `versions: "all"`, it returns every
 version it has, which is how clients fetch edit history:
 
 ```json
-{ "where": { "author": "did:key:z4cyRCtS…nGP4", "kind": "note", "slot": "01kbx4m2qzc2v8d0h7w3n5r9tf" },
+{ "where": { "author": "did:key:z4cyRCtS…nGP4", "kind": "post", "slot": "01kbx4m2qzc2v8d0h7w3n5r9tf" },
   "versions": "all" }
 ```
 
@@ -507,7 +507,7 @@ A home feed, without the client sending its follows, and without muted
 accounts:
 
 ```json
-{ "kind": "note",
+{ "kind": "post",
   "author": {
     "$in":  { "$from": { "kind": "follow", "author": "did:key:z4cyVf6g…tppm" }, "$select": "slot" },
     "$nin": { "$from": { "kind": "mute",   "author": "did:key:z4cyVf6g…tppm" }, "$select": "slot" } } }
@@ -518,13 +518,13 @@ A follow's slot is the identity it follows, written as `author` is
 uses:
 
 ```json
-{ "kind": "note",
+{ "kind": "post",
   "author": { "$in": { "$from": { "kind": "approval", "author": "<a publication's bot>" }, "$select": "slot" } } }
 ```
 
 ```json
 { "kind": "profile",
-  "author": { "$in": { "$from": { "kind": "reaction", "slot": "ankh:did:key:z4cyRCtS…nGP4/note/01kbx4m2qzc2v8d0h7w3n5r9tf" }, "$select": "author" } } }
+  "author": { "$in": { "$from": { "kind": "reaction", "slot": "ankh:did:key:z4cyRCtS…nGP4/post/01kbx4m2qzc2v8d0h7w3n5r9tf" }, "$select": "author" } } }
 ```
 
 Subqueries are for anything that depends on other events: feeds, mutes,
@@ -661,7 +661,7 @@ reactions to a post, an identity's followers, the replies in a thread.
 
 ```sh
 curl -G https://relay.example.com/count \
-  --data-urlencode 'q={"where":{"kind":"reaction","slot":"ankh:did:key:z4cyRCtS…nGP4/note/01kbx4m2qzc2v8d0h7w3n5r9tf"}}'
+  --data-urlencode 'q={"where":{"kind":"reaction","slot":"ankh:did:key:z4cyRCtS…nGP4/post/01kbx4m2qzc2v8d0h7w3n5r9tf"}}'
 ```
 
 ```json

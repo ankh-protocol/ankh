@@ -5,7 +5,7 @@ import { hllAdd, hllAddHash, hllDecode, hllEncode, hllEstimate, hllMerge, hllNew
 import { Store } from '../src/store.ts';
 import { event, makeIdentity, T0, text } from './helpers.ts';
 
-const query = { where: { kind: 'reaction', slot: 'ankh:did:key:z4cy/note/x' } };
+const query = { where: { kind: 'reaction', slot: 'ankh:did:key:z4cy/post/x' } };
 const addresses = (n: number, from = 0) => Array.from({ length: n }, (_, i) => `ankh:did:key:z${from + i}/reaction/x`);
 
 test('a register keeps the most leading zero bits plus one, of the bytes after the first', () => {
@@ -41,7 +41,7 @@ test('merging two relays\' registers counts the union, nothing twice', () => {
 });
 
 test('each query has registers of its own', () => {
-  const other = { where: { kind: 'reaction', slot: 'ankh:did:key:z4cy/note/y' } };
+  const other = { where: { kind: 'reaction', slot: 'ankh:did:key:z4cy/post/y' } };
   const a = hllNew();
   const b = hllNew();
   for (const x of addresses(100)) {
@@ -65,7 +65,7 @@ test('a store\'s registers match its count, and a forked address counts once', (
   const zoe = makeIdentity('zoe');
   const s = new Store(() => T0 + 1_000_000);
   s.publish(zoe.issue(0));
-  const post = formatAddress(zoe.identity, 'note', 'p');
+  const post = formatAddress(zoe.identity, 'post', 'p');
   const v1 = event(zoe, { kind: 'reaction', slot: post, body: text('+') });
   const a = event(zoe, { kind: 'reaction', slot: post, at: 5, prev: v1, body: text('a') });
   const b = event(zoe, { kind: 'reaction', slot: post, at: 6, prev: v1, body: text('b') });

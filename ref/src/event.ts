@@ -72,7 +72,7 @@ export const KEY_KIND = 'key';
 export type Revocation = 'retired' | 'compromised';
 const REVOCATIONS: readonly string[] = ['retired', 'compromised'];
 
-/** 04 §5: `note`, `encryption-key`, `pub.ditto.zap-split`. */
+/** 04 §5: `post`, `encryption-key`, `pub.ditto.zap-split`. */
 export function isKind(x: unknown): x is string {
   return typeof x === 'string' && x.length <= MAX_KIND_LENGTH && (CORE_KIND.test(x) || EXTENSION_KIND.test(x));
 }

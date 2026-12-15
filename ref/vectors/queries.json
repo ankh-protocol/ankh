@@ -3,57 +3,57 @@
   "now": "2026-07-26T11:33:20.000Z",
   "queries": [
     {
-      "name": "current notes, newest published first",
+      "name": "current posts, newest published first",
       "query": {
         "where": {
-          "kind": "note"
+          "kind": "post"
         }
       },
       "expected": [
-        "1220d97de1406f015f582f6a544e380bf9708e1f1d2792fedfc8482356fef0cd3605",
-        "12202557597bb1bb6313c373ca2fc8ba64ac93f74dd3bbd493ce3b45576d6e047dca",
-        "12208de60557a7df2ba43a05a092f110e84b3a980c71177dcb53eccfb32ff065a9d4"
+        "1220c505926e28bb78a536b46cc91fc8865a65c1c8982e6fefe44b9339e1168c1258",
+        "1220bb4beb35dfa54d13de94901da4fd6cc0bb81dc963303083f315a49ec2a8d76a1",
+        "1220aab2096da8046987c8c50cc93920fa21a3bcbabf51ab31fe176aee1cb7d42a9a"
       ]
     },
     {
-      "name": "every version of the laptop note",
+      "name": "every version of the laptop post",
       "query": {
         "where": {
-          "kind": "note",
+          "kind": "post",
           "slot": "01kbx4q8w2e6r0t4y8v2j6k0p4"
         },
         "versions": "all"
       },
       "expected": [
-        "1220d97de1406f015f582f6a544e380bf9708e1f1d2792fedfc8482356fef0cd3605",
-        "12203932d9c4bce0754f11ee840ca8a5fef4f5f325b93d30bd9f6f4baec1e63d38b8",
-        "12201e158bc5e70625bde47b8b300157948a0523f782314300270731479d93d6c86c",
-        "12200a0d7f637b99c7ccf5847b93a1705b238990888058f32bf8f6bfca08ae8f8679"
+        "1220c505926e28bb78a536b46cc91fc8865a65c1c8982e6fefe44b9339e1168c1258",
+        "1220b8c9f899f9deb6e8d34bfce1211b804e6b570f58a6eb5fdbb43b7b6c75d74ff8",
+        "1220f9020d2b96383d7a355c83e655ba406ea0fde2a80cbdd24cf6c3498b1263f139",
+        "1220f33abdf6b1bc31259b2c6450b66122b5bb84bc568e636b954a78e12c75768650"
       ]
     },
     {
-      "name": "a body array field: only events that index it, so not the phone note",
+      "name": "a body array field: only events that index it, so not the phone post",
       "query": {
         "where": {
           "body.topics": "ankh"
         }
       },
       "expected": [
-        "1220d97de1406f015f582f6a544e380bf9708e1f1d2792fedfc8482356fef0cd3605"
+        "1220c505926e28bb78a536b46cc91fc8865a65c1c8982e6fefe44b9339e1168c1258"
       ]
     },
     {
       "name": "a negation on a body path: still only events that index it",
       "query": {
         "where": {
-          "kind": "note",
+          "kind": "post",
           "body.topics": {
             "$ne": "nostr"
           }
         }
       },
       "expected": [
-        "1220d97de1406f015f582f6a544e380bf9708e1f1d2792fedfc8482356fef0cd3605"
+        "1220c505926e28bb78a536b46cc91fc8865a65c1c8982e6fefe44b9339e1168c1258"
       ]
     },
     {
@@ -68,7 +68,7 @@
           },
           "kind": {
             "$in": [
-              "note",
+              "post",
               "profile"
             ]
           }
@@ -78,9 +78,9 @@
         }
       },
       "expected": [
-        "12208de60557a7df2ba43a05a092f110e84b3a980c71177dcb53eccfb32ff065a9d4",
-        "12202557597bb1bb6313c373ca2fc8ba64ac93f74dd3bbd493ce3b45576d6e047dca",
-        "1220d97de1406f015f582f6a544e380bf9708e1f1d2792fedfc8482356fef0cd3605",
+        "1220aab2096da8046987c8c50cc93920fa21a3bcbabf51ab31fe176aee1cb7d42a9a",
+        "1220bb4beb35dfa54d13de94901da4fd6cc0bb81dc963303083f315a49ec2a8d76a1",
+        "1220c505926e28bb78a536b46cc91fc8865a65c1c8982e6fefe44b9339e1168c1258",
         "12206a63bc9da16d6df0a6e920a2177d41b7c29b7cb7af3255a834288fd079fb8235"
       ]
     },
@@ -98,8 +98,8 @@
         }
       },
       "expected": [
-        "12208003010265c4adf3518f576134afdabedccd0ae7c1d8aa3b161959ccffc95e5e",
-        "1220d97de1406f015f582f6a544e380bf9708e1f1d2792fedfc8482356fef0cd3605"
+        "1220c60038f649cf8011f744f53269aa150c246c4dac4092e172aabfdcf0a4a84185",
+        "1220c505926e28bb78a536b46cc91fc8865a65c1c8982e6fefe44b9339e1168c1258"
       ]
     },
     {
@@ -117,10 +117,10 @@
       ]
     },
     {
-      "name": "a home feed: notes by the identities Heidi follows",
+      "name": "a home feed: posts by the identities Heidi follows",
       "query": {
         "where": {
-          "kind": "note",
+          "kind": "post",
           "author": {
             "$in": {
               "$from": {
@@ -133,7 +133,7 @@
         }
       },
       "expected": [
-        "12208de60557a7df2ba43a05a092f110e84b3a980c71177dcb53eccfb32ff065a9d4"
+        "1220aab2096da8046987c8c50cc93920fa21a3bcbabf51ab31fe176aee1cb7d42a9a"
       ]
     },
     {
@@ -175,7 +175,7 @@
         }
       },
       "expected": [
-        "1220d97de1406f015f582f6a544e380bf9708e1f1d2792fedfc8482356fef0cd3605"
+        "1220c505926e28bb78a536b46cc91fc8865a65c1c8982e6fefe44b9339e1168c1258"
       ]
     },
     {
@@ -191,7 +191,7 @@
       "name": "full text, with an exact condition, best matches first",
       "query": {
         "where": {
-          "kind": "note",
+          "kind": "post",
           "body.topics": "ankh",
           "$text": "laptop"
         },
@@ -200,27 +200,27 @@
         }
       },
       "expected": [
-        "1220d97de1406f015f582f6a544e380bf9708e1f1d2792fedfc8482356fef0cd3605"
+        "1220c505926e28bb78a536b46cc91fc8865a65c1c8982e6fefe44b9339e1168c1258"
       ]
     }
   ],
   "counts": [
     {
-      "name": "current notes: one per address",
+      "name": "current posts: one per address",
       "query": {
         "where": {
-          "kind": "note"
+          "kind": "post"
         }
       },
       "expected": 3,
-      "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAACAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
       "estimate": 3
     },
     {
-      "name": "every version of the laptop note",
+      "name": "every version of the laptop post",
       "query": {
         "where": {
-          "kind": "note",
+          "kind": "post",
           "slot": "01kbx4q8w2e6r0t4y8v2j6k0p4"
         },
         "versions": "all"
@@ -228,10 +228,10 @@
       "expected": 4
     },
     {
-      "name": "notes by the identities Heidi follows",
+      "name": "posts by the identities Heidi follows",
       "query": {
         "where": {
-          "kind": "note",
+          "kind": "post",
           "author": {
             "$in": {
               "$from": {
@@ -244,7 +244,7 @@
         }
       },
       "expected": 1,
-      "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "hll": "AAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
       "estimate": 1
     }
   ]

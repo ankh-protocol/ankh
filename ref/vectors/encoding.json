@@ -103,9 +103,9 @@
       "name": "a ULID slot",
       "valid": true,
       "author": "did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4",
-      "kind": "note",
+      "kind": "post",
       "slot": "01kbx4m2qzc2v8d0h7w3n5r9tf",
-      "uri": "ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/note/01kbx4m2qzc2v8d0h7w3n5r9tf"
+      "uri": "ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/post/01kbx4m2qzc2v8d0h7w3n5r9tf"
     },
     {
       "name": "the empty slot",
@@ -142,42 +142,42 @@
     {
       "name": "no slot",
       "valid": false,
-      "uri": "ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/note"
+      "uri": "ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/post"
     },
     {
       "name": "lowercase hex in an escape",
       "valid": false,
-      "uri": "ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/note/a%2fb"
+      "uri": "ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/post/a%2fb"
     },
     {
       "name": "an unreserved character escaped",
       "valid": false,
-      "uri": "ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/note/%61"
+      "uri": "ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/post/%61"
     },
     {
       "name": "a character that must be escaped, unescaped",
       "valid": false,
-      "uri": "ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/note/a b"
+      "uri": "ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/post/a b"
     },
     {
       "name": "escapes that are not UTF-8",
       "valid": false,
-      "uri": "ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/note/%C3"
+      "uri": "ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/post/%C3"
     },
     {
       "name": "a signing key as the author",
       "valid": false,
-      "uri": "ankh:did:key:zEABcCaFd4BkNV8X567hhWJTANVpKxfSNihDWeAD21fH3bj6AteggjWNQnPaZQnqguh9aPuZ2menqzRzSobQz6hMFZFW2aLHJ4wEw9FnHqvprhHw6Je3TR15erjjvoGTXbkdey6kPtwLR2SJEHAEQwDHzxG223xJvHf2nKTPRQaUaBjbH2XM8CUkPkg1GBk4yoEEzQQB9ZPErK1k2emMpiBQZB1riWQZdE8G5J9SJwUqLN5CfudjFMrh5otHSH6cXNSDvBuLQdpUtkXxJ3hMhaDTsqJJboQ1dqW7DvwWWHdnusSjjWxtUBu6eUo9dQetckdprfgzyob4FqpfZG4Zoy1fCDFx1hMEqFTiUU7zefmyECxNsG3EyrViJLeEuqxcwJMxrP4Pvig6PPi8uecD1aaWzN4KmVyq7XCjBBUh5ykbPW2wGUgoM4JF6ne1mwV2vug67G17tGPsmdW8p7Tf8aUZFNtb1S2UP2keApcgn6Jkf4E9gKx9T83o1rFtQVyLbNtaMJUugSGhLEf8mkv8EbRUJE27DqUJCZaJkZz9nj2cvDpKubWYSUdMS1j9EPHN72cW5XXN5Fe1ZPbq33UYRaZnXs6CpQb8kX5nRCLF42JyfK7uX5shzcZxqev97GrGMfUtbyj2PU1HJWL3RnYCVkiMCDEJfXphL7Hs2pEmWwM5L1EbWTNzUnQJTXqHuVJsNREWKyiCjhzBshqAN5skhjJW8w2bErnG9MXoCxsDUdJsY6h5GEveeK5NhKQizrw3xjRbotCcvBw4ZvyAkPRX2fDFS2Wpp65yMx7SfVSWt7ssSzGY7itw483fQio3tCSJx6dNqVmdiq5VLcdLRG4yoL5JkotXkaC9PSpSmm54ftvmHqzuqhRHJZQZzhvJ1ocy9GLagFeDybbmySQ3AdFxjtycU4FbQUyWKNVGKXgeBDEWeiZKLWCKFe6yX82yZXgBEsN4CCVZdZWH9bpZRrnDLueoFvt9tm1fUs6W1vBUo5V9GrY9U7Pjc9Y5ULC2PWXvBvMsHAGkDcPnKRmXsjDSHje8DF68NaML3o4c9cbk8gngbEsNWdEy2XrRtBggUQZxLCyxJppPjmJ25Z5N3MfsY4dqtd3d5FowqwPqVTCHAJreofiUnK4PQUNzEdtaAfGaVq8kAz5eDonZSL4Uv1KXwPapqn9o9cy7pKpSStwjWsUn2hctdNYoeDj6CaHtgagfN4k5ymFabfV1m/note/x"
+      "uri": "ankh:did:key:zEABcCaFd4BkNV8X567hhWJTANVpKxfSNihDWeAD21fH3bj6AteggjWNQnPaZQnqguh9aPuZ2menqzRzSobQz6hMFZFW2aLHJ4wEw9FnHqvprhHw6Je3TR15erjjvoGTXbkdey6kPtwLR2SJEHAEQwDHzxG223xJvHf2nKTPRQaUaBjbH2XM8CUkPkg1GBk4yoEEzQQB9ZPErK1k2emMpiBQZB1riWQZdE8G5J9SJwUqLN5CfudjFMrh5otHSH6cXNSDvBuLQdpUtkXxJ3hMhaDTsqJJboQ1dqW7DvwWWHdnusSjjWxtUBu6eUo9dQetckdprfgzyob4FqpfZG4Zoy1fCDFx1hMEqFTiUU7zefmyECxNsG3EyrViJLeEuqxcwJMxrP4Pvig6PPi8uecD1aaWzN4KmVyq7XCjBBUh5ykbPW2wGUgoM4JF6ne1mwV2vug67G17tGPsmdW8p7Tf8aUZFNtb1S2UP2keApcgn6Jkf4E9gKx9T83o1rFtQVyLbNtaMJUugSGhLEf8mkv8EbRUJE27DqUJCZaJkZz9nj2cvDpKubWYSUdMS1j9EPHN72cW5XXN5Fe1ZPbq33UYRaZnXs6CpQb8kX5nRCLF42JyfK7uX5shzcZxqev97GrGMfUtbyj2PU1HJWL3RnYCVkiMCDEJfXphL7Hs2pEmWwM5L1EbWTNzUnQJTXqHuVJsNREWKyiCjhzBshqAN5skhjJW8w2bErnG9MXoCxsDUdJsY6h5GEveeK5NhKQizrw3xjRbotCcvBw4ZvyAkPRX2fDFS2Wpp65yMx7SfVSWt7ssSzGY7itw483fQio3tCSJx6dNqVmdiq5VLcdLRG4yoL5JkotXkaC9PSpSmm54ftvmHqzuqhRHJZQZzhvJ1ocy9GLagFeDybbmySQ3AdFxjtycU4FbQUyWKNVGKXgeBDEWeiZKLWCKFe6yX82yZXgBEsN4CCVZdZWH9bpZRrnDLueoFvt9tm1fUs6W1vBUo5V9GrY9U7Pjc9Y5ULC2PWXvBvMsHAGkDcPnKRmXsjDSHje8DF68NaML3o4c9cbk8gngbEsNWdEy2XrRtBggUQZxLCyxJppPjmJ25Z5N3MfsY4dqtd3d5FowqwPqVTCHAJreofiUnK4PQUNzEdtaAfGaVq8kAz5eDonZSL4Uv1KXwPapqn9o9cy7pKpSStwjWsUn2hctdNYoeDj6CaHtgagfN4k5ymFabfV1m/post/x"
     },
     {
       "name": "the old <author>:<kind>:<slot> form",
       "valid": false,
-      "uri": "did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4:note:x"
+      "uri": "did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4:post:x"
     },
     {
       "name": "the old ankh:// form, with a //",
       "valid": false,
-      "uri": "ankh://did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/note/x"
+      "uri": "ankh://did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/post/x"
     }
   ],
   "query_urls": [
@@ -186,12 +186,12 @@
       "valid": true,
       "query": {
         "where": {
-          "kind": "note",
+          "kind": "post",
           "body.topics": "ankh"
         },
         "limit": 20
       },
-      "target": "/query?q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22note%22%7D%7D"
+      "target": "/query?q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22post%22%7D%7D"
     },
     {
       "name": "an event by id, any version",
@@ -231,38 +231,38 @@
       "valid": true,
       "query": {
         "where": {
-          "kind": "note",
+          "kind": "post",
           "body.topics": "ankh"
         },
         "limit": 20
       },
       "after": "c2FtcGxl",
-      "target": "/query?q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22note%22%7D%7D&after=c2FtcGxl"
+      "target": "/query?q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22post%22%7D%7D&after=c2FtcGxl"
     },
     {
       "name": "members out of order",
       "valid": false,
-      "search": "q=%7B%22where%22%3A%7B%22kind%22%3A%22note%22%2C%22body.topics%22%3A%22ankh%22%7D%2C%22limit%22%3A20%7D"
+      "search": "q=%7B%22where%22%3A%7B%22kind%22%3A%22post%22%2C%22body.topics%22%3A%22ankh%22%7D%2C%22limit%22%3A20%7D"
     },
     {
       "name": "whitespace outside strings",
       "valid": false,
-      "search": "q=%7B%22limit%22%3A%2020%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22note%22%7D%7D"
+      "search": "q=%7B%22limit%22%3A%2020%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22post%22%7D%7D"
     },
     {
       "name": "a colon left unescaped",
       "valid": false,
-      "search": "q=%7B%22limit%22:20%2C%22where%22:%7B%22body.topics%22:%22ankh%22%2C%22kind%22:%22note%22%7D%7D"
+      "search": "q=%7B%22limit%22:20%2C%22where%22:%7B%22body.topics%22:%22ankh%22%2C%22kind%22:%22post%22%7D%7D"
     },
     {
       "name": "lowercase hex in an escape",
       "valid": false,
-      "search": "q=%7b%22limit%22%3A20%2C%22where%22%3A%7b%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22note%22%7D%7D"
+      "search": "q=%7b%22limit%22%3A20%2C%22where%22%3A%7b%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22post%22%7D%7D"
     },
     {
       "name": "an unreserved character escaped",
       "valid": false,
-      "search": "q=%7B%22%6Cimit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22note%22%7D%7D"
+      "search": "q=%7B%22%6Cimit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22post%22%7D%7D"
     },
     {
       "name": "a space as +",
@@ -272,12 +272,12 @@
     {
       "name": "after before q",
       "valid": false,
-      "search": "after=c2FtcGxl&q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22note%22%7D%7D"
+      "search": "after=c2FtcGxl&q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22post%22%7D%7D"
     },
     {
       "name": "another parameter",
       "valid": false,
-      "search": "q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22note%22%7D%7D&limit=5"
+      "search": "q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22post%22%7D%7D&limit=5"
     }
   ],
   "hll": {

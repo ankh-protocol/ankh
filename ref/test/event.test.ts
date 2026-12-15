@@ -42,14 +42,14 @@ test('timestamps have one form: UTC, milliseconds, four-digit years', () => {
 
 test('kinds are core names or a reversed domain and a name', () => {
   const make = (kind: string) => event(dave, { kind, slot: '' });
-  for (const kind of ['note', 'encryption-key', 'pub.ditto.zap-split', 'example.b-c.a.x1']) {
+  for (const kind of ['post', 'encryption-key', 'pub.ditto.zap-split', 'example.b-c.a.x1']) {
     assert.equal(check(make(kind)).valid, true, kind);
   }
   for (const kind of [
     '',
-    'Note',
-    'note-',
-    '-note',
+    'Post',
+    'post-',
+    '-post',
     'two--hyphens',
     'pub.x',
     'pub.ditto.',
@@ -163,17 +163,17 @@ test('addresses are ankh: URIs with the slot percent-encoded in one way', () => 
   const article = formatAddress(dave.identity, 'article', 'why-ankh');
   assert.equal(parseAddress(formatAddress(dave.identity, 'reaction', article))?.slot, article);
   for (const bad of [
-    `ankh:${dave.identity}/note`,
-    `ankh://${dave.identity}/note/x`, // the old form, with //
-    `ankh:${dave.identity}/note/x/y`,
-    `ankh:${dave.identity}/Note/x`,
-    `ankh:DAVE/note/x`,
-    `ankh:${dave.signing(0).key}/note/x`, // a signing key isn't an identity
-    `${dave.identity}:note:x`,
-    `ankh:${dave.identity}/note/a%2fb`, // lowercase hex
-    `ankh:${dave.identity}/note/%61`, // an unreserved character encoded
-    `ankh:${dave.identity}/note/a b`, // not encoded
-    `ankh:${dave.identity}/note/%C3`, // not UTF-8
+    `ankh:${dave.identity}/post`,
+    `ankh://${dave.identity}/post/x`, // the old form, with //
+    `ankh:${dave.identity}/post/x/y`,
+    `ankh:${dave.identity}/Post/x`,
+    `ankh:DAVE/post/x`,
+    `ankh:${dave.signing(0).key}/post/x`, // a signing key isn't an identity
+    `${dave.identity}:post:x`,
+    `ankh:${dave.identity}/post/a%2fb`, // lowercase hex
+    `ankh:${dave.identity}/post/%61`, // an unreserved character encoded
+    `ankh:${dave.identity}/post/a b`, // not encoded
+    `ankh:${dave.identity}/post/%C3`, // not UTF-8
   ]) {
     assert.equal(parseAddress(bad), undefined, bad);
   }
@@ -202,16 +202,16 @@ test('deletions name their own addresses, and can\'t delete deletions or key eve
   const addr = (kind: string, slot: string, who = dave.identity) => formatAddress(who, kind, slot);
   const del = (body: Record<string, unknown>, prev?: boolean) =>
     event(dave, { kind: 'deletion', slot: 'd', body: body as never, prev: prev ? event(dave, { kind: 'deletion', slot: 'd' }) : undefined });
-  assert.equal(check(del({ delete: [addr('note', 'x')], content: 'oops' })).valid, true);
+  assert.equal(check(del({ delete: [addr('post', 'x')], content: 'oops' })).valid, true);
   assert.match(reason(check(del({ delete: [] }))), /at least one address/);
   assert.match(reason(check(del({}))), /missing delete/);
-  assert.match(reason(check(del({ delete: [addr('note', 'x')], why: 'no' }))), /unknown member why/);
-  assert.match(reason(check(del({ delete: [addr('note', 'x'), addr('note', 'x')] }))), /once/);
-  assert.match(reason(check(del({ delete: [addr('note', 'x', makeIdentity('dave-impostor').identity)] }))), /its author/);
-  assert.match(reason(check(del({ delete: [`${dave.identity}:note`] }))), /names addresses/);
+  assert.match(reason(check(del({ delete: [addr('post', 'x')], why: 'no' }))), /unknown member why/);
+  assert.match(reason(check(del({ delete: [addr('post', 'x'), addr('post', 'x')] }))), /once/);
+  assert.match(reason(check(del({ delete: [addr('post', 'x', makeIdentity('dave-impostor').identity)] }))), /its author/);
+  assert.match(reason(check(del({ delete: [`${dave.identity}:post`] }))), /names addresses/);
   assert.match(reason(check(del({ delete: [addr('deletion', 'x')] }))), /cannot be deleted/);
   assert.match(reason(check(del({ delete: [addr('key', dave.signing(0).id)] }))), /cannot be deleted/);
-  assert.match(reason(check(del({ delete: [addr('note', 'x')] }, true))), /cannot replace/);
+  assert.match(reason(check(del({ delete: [addr('post', 'x')] }, true))), /cannot replace/);
 });
 
 test('key events are signed by the root and checked for their shape', () => {
@@ -243,7 +243,7 @@ test('key events are signed by the root and checked for their shape', () => {
 });
 
 test('an event can\'t be signed with the root', () => {
-  const ev = createEvent({ author: dave.identity, signer: dave.root, updated: at(), kind: 'note', slot: 'x' });
+  const ev = createEvent({ author: dave.identity, signer: dave.root, updated: at(), kind: 'post', slot: 'x' });
   // The root's key digest names no key event, so there's nothing to check it against.
   assert.equal(validateEvent(ev, keys()).valid, false);
 });

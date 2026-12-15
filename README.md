@@ -34,7 +34,7 @@ fall, SHA-256:
   7.9 KB signature, and a client fetches each one once.
 - **Small everyday signatures.** Events are signed with FN-DSA-512 (Falcon-512
   until FIPS 206 is published) and name their key by its digest, so a short
-  note is about 1.3 KB. A new algorithm is a new type of key for the root to
+  post is about 1.3 KB. A new algorithm is a new type of key for the root to
   issue.
 - **Nostr-shaped, with Nostr's annoyances fixed.** Signed JSON events like
   Nostr's, but relays speak plain HTTP, so events are compressed, cached by
@@ -73,17 +73,17 @@ key event: {"author": <identity>, "key": <root>, "kind": "key", "slot": kd(signi
             "body": {"key": "did:key:z<Falcon/FN-DSA key>", "until": ..., "revoked": ...}, ...}
             signed with SLH-DSA by the root; later versions renew or revoke the key
 
-event:     {"author": <identity>, "key": kd(signing key), "kind": "note", "slot": <ULID>,
+event:     {"author": <identity>, "key": kd(signing key), "kind": "post", "slot": <ULID>,
             "published": "2026-12-11T21:13:20.123Z", "updated": ..., "prev": [<versions replaced>],
             "body": {"content": "Hello", "topics": ["ankh"]}, ...}
             signed by the signing key, checked against its key event
 
-address:   ankh:<identity>/note/<ULID>
+address:   ankh:<identity>/post/<ULID>
 
 relay:     https://relay.example.com, with POST /events, GET /query?q=<query>,
             GET /subscribe?q=<query> (Server-Sent Events), GET /count?q=<query>, GET /info
 
-query:     {"where": {"kind": "note", "author": {"$in":
+query:     {"where": {"kind": "post", "author": {"$in":
               {"$from": {"kind": "follow", "author": <me>}, "$select": "slot"}}}}
 ```
 

@@ -202,7 +202,7 @@ naming a method as the client will call it:
 
 | Permission | Allows, without asking |
 | --- | --- |
-| `{ "method": "sign", "kind": "note" }` | `sign` for events of that kind (one entry per kind) |
+| `{ "method": "sign", "kind": "post" }` | `sign` for events of that kind (one entry per kind) |
 | `{ "method": "sign", "kind": "auth", "body": { "relay": "https://relay.example.com" } }` | `sign` for events of that kind whose scope fields have these values |
 | `{ "method": "derive", "info": "settings" }` | `derive` with that `info` |
 | `{ "method": "derive" }` | `derive` with any `info` |
@@ -271,11 +271,11 @@ interface AnkhSigner {
 ```ts
 const signer = await window.ankh.connect({                    // "Add account"
   permissions: [
-    { method: 'sign', kind: 'note' },
+    { method: 'sign', kind: 'post' },
     { method: 'sign', kind: 'reaction' },
   ],
 })
-await publish(await signer.sign({ kind: 'note', body: { content: 'Hello' } }))
+await publish(await signer.sign({ kind: 'post', body: { content: 'Hello' } }))
 
 save(signer.identity)                                        // keep it
 const again = window.ankh.signer(savedIdentity)               // on later loads

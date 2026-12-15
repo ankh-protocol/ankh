@@ -103,12 +103,12 @@ test('queries return heads by default, ordered by published', () => {
   const oldEdited = ev({ slot: '01a', at: 200, prev: old, body: text('old, edited') });
   for (const e of [old, newer, oldEdited]) assert.equal(s.publish(e).ok, true);
 
-  assert.deepEqual(contents(s.query({ where: { author: me, kind: 'note' } })), ['newer', 'old, edited']);
-  assert.deepEqual(contents(s.query({ where: { kind: 'note', slot: '01a' }, versions: 'all' })), ['old, edited', 'old']);
-  assert.deepEqual(contents(s.query({ where: { kind: 'note', published: { $gte: at(50) } } })), ['newer']);
-  assert.deepEqual(contents(s.query({ where: { kind: 'note' }, limit: 1 })), ['newer']);
-  assert.deepEqual(contents(s.query({ where: { kind: 'note' }, sort: { updated: -1 } })), ['old, edited', 'newer']);
-  assert.deepEqual(contents(s.query({ where: { kind: 'note' }, sort: { published: 1 } })), ['old, edited', 'newer']);
+  assert.deepEqual(contents(s.query({ where: { author: me, kind: 'post' } })), ['newer', 'old, edited']);
+  assert.deepEqual(contents(s.query({ where: { kind: 'post', slot: '01a' }, versions: 'all' })), ['old, edited', 'old']);
+  assert.deepEqual(contents(s.query({ where: { kind: 'post', published: { $gte: at(50) } } })), ['newer']);
+  assert.deepEqual(contents(s.query({ where: { kind: 'post' }, limit: 1 })), ['newer']);
+  assert.deepEqual(contents(s.query({ where: { kind: 'post' }, sort: { updated: -1 } })), ['old, edited', 'newer']);
+  assert.deepEqual(contents(s.query({ where: { kind: 'post' }, sort: { published: 1 } })), ['old, edited', 'newer']);
 });
 
 test('follows are slots, so "who follows" and "whom do I follow" need no body', () => {
@@ -125,13 +125,13 @@ test('follows are slots, so "who follows" and "whom do I follow" need no body', 
 
 test('counts are of addresses, so a fork counts once, and of versions with versions: "all"', () => {
   const s = store();
-  const post = formatAddress(me, 'note', 'post');
+  const post = formatAddress(me, 'post', 'post');
   const v1 = ev({ kind: 'reaction', slot: post, body: text('+') });
   // Two devices edit the same reaction without syncing: one address with two heads.
   const a = ev({ kind: 'reaction', slot: post, at: 5, prev: v1, body: text('🔥') });
   const b = ev({ kind: 'reaction', slot: post, at: 6, prev: v1, body: text('❤️') });
   for (const e of [v1, a, b]) s.publish(e);
-  const other = ev({ kind: 'reaction', slot: formatAddress(me, 'note', 'other'), body: text('+') });
+  const other = ev({ kind: 'reaction', slot: formatAddress(me, 'post', 'other'), body: text('+') });
   s.publish(other);
 
   assert.equal(s.count({ where: { kind: 'reaction', slot: post } }), 1);
@@ -148,10 +148,10 @@ test('deletion removes every version, refuses them again, and allows a later res
   const v1 = ev({ slot: 'gone', body: text('v1') });
   const v2 = ev({ slot: 'gone', at: 1, prev: v1, body: text('v2') });
   for (const e of [v1, v2]) s.publish(e);
-  const del = ev({ kind: 'deletion', slot: 'del-1', at: 10, body: { delete: [formatAddress(me, 'note', 'gone')] } });
+  const del = ev({ kind: 'deletion', slot: 'del-1', at: 10, body: { delete: [formatAddress(me, 'post', 'gone')] } });
   assert.equal(s.publish(del).ok, true);
 
-  assert.deepEqual(s.query({ where: { kind: 'note' }, versions: 'all' }), []);
+  assert.deepEqual(s.query({ where: { kind: 'post' }, versions: 'all' }), []);
   assert.equal(s.get(v1.id), undefined);
   assert.equal((s.publish(v1) as { code: string }).code, 'deleted');
   assert.equal((s.publish(v2) as { code: string }).code, 'deleted');
@@ -178,17 +178,17 @@ test('key events: needed before the events they sign, and revocation stops event
   let now = T0 + 1_000;
   const s = new Store(() => now);
   const k1 = erin.issue(1, { at: 50 });
-  const note = ev({ slot: 'after', at: 60, n: 1 });
-  assert.equal(refused(s.publish(note), 'key-missing').key, note.key);
+  const post = ev({ slot: 'after', at: 60, n: 1 });
+  assert.equal(refused(s.publish(post), 'key-missing').key, post.key);
 
   assert.equal(s.publish(k1).ok, true);
-  assert.equal(s.publish(note).ok, true);
+  assert.equal(s.publish(post).ok, true);
   assert.deepEqual(s.query({ where: { author: me, kind: 'key' } }).map((e) => e.id), [k1.id]);
 
   // The root retires the key: events the relay already has stay, and ones made since are refused.
   const retired = erin.issue(1, { at: 70, prev: k1, revoked: 'retired' });
   assert.equal(s.publish(retired).ok, true);
-  assert.equal(s.get(note.id)?.id, note.id);
+  assert.equal(s.get(post.id)?.id, post.id);
   const late = ev({ slot: 'late', at: 80, n: 1 });
   refused(s.publish(late), 'key-revoked');
   // One made before, copied from another relay, is taken whenever it arrives.

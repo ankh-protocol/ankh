@@ -206,7 +206,7 @@ whoever stores it, against what they have.
 
 `author` never changes, whatever happens to the keys. Everything that points
 at a user uses it: references in bodies, queries, follows, mentions, zaps,
-names. Every key an identity issues signs for the whole identity, so a note
+names. Every key an identity issues signs for the whole identity, so a post
 written on the phone can be edited from the laptop, and a deletion from any
 device applies to everything the identity published.
 
@@ -223,7 +223,7 @@ A kind is a name. There are two forms:
 
 | Form | Pattern | Examples |
 | --- | --- | --- |
-| **Core** | lowercase letters and digits, in words joined by single hyphens | `note`, `profile`, `reaction`, `encryption-key` |
+| **Core** | lowercase letters and digits, in words joined by single hyphens | `post`, `profile`, `reaction`, `encryption-key` |
 | **Extension** | a DNS domain name reversed, `.`, then a core-form name | `pub.ditto.zap-split`, `com.example.recipe` |
 
 Formally, a kind matches one of:
@@ -308,7 +308,7 @@ A reference to an event names its address (§1.2), and MAY also name one
 version of it, in a separate field:
 
 ```json
-{ "reply": "ankh:did:key:z4cyRCtS…nGP4/note/01kbx4m2qzc2v8d0h7w3n5r9tf", "reply_version": "1220aaa1…07" }
+{ "reply": "ankh:did:key:z4cyRCtS…nGP4/post/01kbx4m2qzc2v8d0h7w3n5r9tf", "reply_version": "1220aaa1…07" }
 ```
 
 An address alone means "whatever the current version is"; with a version it
@@ -371,7 +371,7 @@ a body field `delete` listing addresses of the same author to delete:
   "kind": "deletion",
   "slot": "01kbx9d3e5a8q2w0r6t1y4v7kp",
   "body": {
-    "delete": ["ankh:did:key:z4cyVf6g…tppm/note/01kbx4m2qzc2v8d0h7w3n5r9tf"],
+    "delete": ["ankh:did:key:z4cyVf6g…tppm/post/01kbx4m2qzc2v8d0h7w3n5r9tf"],
     "content": "Posted by mistake."
   },
   …
@@ -408,7 +408,7 @@ these changes:
   | Nostr | Ankh kind | Slot |
   | --- | --- | --- |
   | `0` profile | `profile` (§10.1) | `""` |
-  | `1` note | `note` | new each time |
+  | `1` note | `post` | new each time |
   | `3` follow list | `follow`, one event per followed identity | the identity followed |
   | `5` deletion | `deletion` (§8) | new each time |
   | `6`, `16` repost | `repost` | the event reposted |

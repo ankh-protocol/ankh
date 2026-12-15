@@ -114,13 +114,13 @@ function sentence(r: () => number, words: number): string {
 const r = rng(7);
 const people = Array.from({ length: 10 }, (_, i) => makeIdentity(`measure/${i}`));
 const keyEvents = people.map((p) => p.issue(0, { name: 'Phone' }));
-const notes: Event[] = [];
+const posts: Event[] = [];
 for (let n = 0; n < 50; n++) {
   const who = people[n % people.length]!;
   const words = 5 + Math.floor(r() * 45);
   const body = r() < 0.3 ? text(sentence(r, words), { topics: ['ankh'] }) : text(sentence(r, words));
   const index = 'topics' in body ? { topics: 'exact' as const } : undefined;
-  notes.push(event(who, { slot: `note-${n}`, at: n * 60_000, body, index }));
+  posts.push(event(who, { slot: `post-${n}`, at: n * 60_000, body, index }));
 }
 const profiles = people.map((p, i) =>
   event(p, { kind: 'profile', slot: '', at: 1_000 + i, body: { name: `Person ${i}`, about: sentence(r, 12) } }),
@@ -159,7 +159,7 @@ const dictionary = utf8(
   [
     '{"events":[',
     '{"id":"1220","author":"did:key:z4cy","key":"1220","published":"2026-12-15T00:00:00.000Z","updated":"2026-12-15T00:00:00.000Z",',
-    '"kind":"note","slot":"","body":{"content":"","topics":["ankh"]},"index":{"topics":"exact"},"prev":["1220"],"expires":"2026-12-15T00:00:00.000Z","sig":""}',
+    '"kind":"post","slot":"","body":{"content":"","topics":["ankh"]},"index":{"topics":"exact"},"prev":["1220"],"expires":"2026-12-15T00:00:00.000Z","sig":""}',
     '"kind":"profile","slot":"","body":{"name":"","about":"","picture":"https://"},"sig":""}',
     '"kind":"key","slot":"1220","body":{"key":"did:key:zEAB","name":"Phone","until":"2026-12-15T00:00:00.000Z"},"sig":""}',
     '],"next":""}',
@@ -180,11 +180,11 @@ function median(name: string, es: Event[]) {
 
 console.log(`Each event alone and in pages; gzip -${level.gzip}, brotli -q ${level.br}, zstd -${level.zstd}; sizes in bytes.`);
 console.table([
-  median('one note (median)', notes),
+  median('one post (median)', posts),
   median('one profile (median)', profiles),
   measure('one key event', ...one(keyEvents[0]!)),
-  measure('20 notes', ...page(notes.slice(0, 20))),
-  measure('50 notes', ...page(notes)),
+  measure('20 posts', ...page(posts.slice(0, 20))),
+  measure('50 posts', ...page(posts)),
   measure('10 key events', ...page(keyEvents)),
   measure('10 profiles', ...page(profiles)),
 ]);

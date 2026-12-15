@@ -16,15 +16,15 @@ test('the identity is the root public key, as a did:key', () => {
 
 test('an event checks out against the key event that issued its key', () => {
   const k0 = alice.issue(0, { name: 'Phone' });
-  const note = event(alice, { slot: 'a' });
-  assert.deepEqual(validateEvent(note, [k0]), { valid: true, signer: alice.signing(0).id, warn: false });
+  const post = event(alice, { slot: 'a' });
+  assert.deepEqual(validateEvent(post, [k0]), { valid: true, signer: alice.signing(0).id, warn: false });
 
-  const unresolved = validateEvent(note);
+  const unresolved = validateEvent(post);
   assert.equal(code(unresolved), 'key-missing');
   assert.equal((unresolved as { unresolved: boolean }).unresolved, true);
 
   // A key event for a different key, or by a different author, doesn't help.
-  assert.equal(code(validateEvent(note, [alice.issue(1)])), 'key-missing');
+  assert.equal(code(validateEvent(post, [alice.issue(1)])), 'key-missing');
   const mallory = makeIdentity('mallory');
   const stolen = { ...event(mallory, { slot: 'a' }), author: alice.identity };
   assert.equal(code(validateEvent(stolen, [mallory.issue(0)])), 'invalid', 'the id covers the author');
@@ -50,19 +50,19 @@ test('an identity can issue several keys, one per device', () => {
 
 test('revoking: retired keys keep their events quietly, compromised keys get a warning', () => {
   const k0 = alice.issue(0);
-  const note = event(alice, { slot: 'old' });
+  const post = event(alice, { slot: 'old' });
   const retired = alice.issue(0, { at: 100, prev: k0, revoked: 'retired' });
-  assert.deepEqual(validateEvent(note, [k0, retired]), { valid: true, signer: alice.signing(0).id, revoked: 'retired', warn: false });
+  assert.deepEqual(validateEvent(post, [k0, retired]), { valid: true, signer: alice.signing(0).id, revoked: 'retired', warn: false });
   const compromised = alice.issue(0, { at: 200, prev: retired, revoked: 'compromised' });
-  assert.deepEqual(validateEvent(note, [k0, retired, compromised]), {
+  assert.deepEqual(validateEvent(post, [k0, retired, compromised]), {
     valid: true,
     signer: alice.signing(0).id,
     revoked: 'compromised',
     warn: true,
   });
   // What the root endorsed is shown as usual.
-  const endorsed = alice.issue(0, { at: 300, prev: compromised, revoked: 'compromised', endorsed: [note] });
-  assert.deepEqual(validateEvent(note, [k0, retired, compromised, endorsed]), {
+  const endorsed = alice.issue(0, { at: 300, prev: compromised, revoked: 'compromised', endorsed: [post] });
+  assert.deepEqual(validateEvent(post, [k0, retired, compromised, endorsed]), {
     valid: true,
     signer: alice.signing(0).id,
     revoked: 'compromised',
@@ -86,8 +86,8 @@ test('revocations are permanent', () => {
 });
 
 test('relays take what a key signed while in use, by its updated, and from a compromised key only what the root endorsed', () => {
-  const note = (ms: number) => event(alice, { slot: 'at-' + ms, at: ms });
-  const made = (ms: number) => ({ id: note(ms).id, updated: at(ms) });
+  const post = (ms: number) => event(alice, { slot: 'at-' + ms, at: ms });
+  const made = (ms: number) => ({ id: post(ms).id, updated: at(ms) });
   const code = (r: ReturnType<typeof acceptsEvent>) => (r.ok ? 'ok' : r.code);
   const state = (...versions: ReturnType<typeof alice.issue>[]) => resolveKey(alice.identity, alice.signing(0).id, versions)!;
 
@@ -109,13 +109,13 @@ test('relays take what a key signed while in use, by its updated, and from a com
   const compromised = alice.issue(0, { at: 700, prev: retired, revoked: 'compromised' });
   const kept = made(100);
   assert.equal(code(acceptsEvent(state(k0, renewed, retired, compromised), kept)), 'key-revoked');
-  const endorsed = alice.issue(0, { at: 800, prev: compromised, revoked: 'compromised', endorsed: [note(100)] });
+  const endorsed = alice.issue(0, { at: 800, prev: compromised, revoked: 'compromised', endorsed: [post(100)] });
   const all = state(k0, renewed, retired, compromised, endorsed);
   assert.deepEqual(all.endorsed, [kept.id]);
   assert.equal(code(acceptsEvent(all, kept)), 'ok');
   assert.equal(code(acceptsEvent(all, made(50))), 'key-revoked');
   // Endorsements add up across versions, and stay when a later version leaves them out.
-  const more = alice.issue(0, { at: 900, prev: endorsed, revoked: 'compromised', endorsed: [note(50)] });
+  const more = alice.issue(0, { at: 900, prev: endorsed, revoked: 'compromised', endorsed: [post(50)] });
   assert.deepEqual(state(k0, renewed, retired, compromised, endorsed, more).endorsed, [kept.id, made(50).id].sort());
 });
 

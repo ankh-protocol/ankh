@@ -57,7 +57,7 @@ subscriptions as Server-Sent Events, CORS, and compressed JSON
   ([rationale](rationale.md#json-over-http-compressed),
   `ref/scripts/measure-compression.ts`).
 - [ ] **A shared dictionary** ([RFC 9842](https://www.rfc-editor.org/rfc/rfc9842))
-  of common members, kinds and indexes. In zstd it brings a lone note from
+  of common members, kinds and indexes. In zstd it brings a lone post from
   9.6% over binary to 6%, about 35 bytes, and does nothing for pages; decide
   whether that's worth defining one.
 - [ ] **Publishing several events at once**, for a merge whose branches a
@@ -296,9 +296,9 @@ Ankh already makes a follow one event per followed identity
   identity), so a moderator's report can be edited or withdrawn and
   moderation joins select `slot`, as for follows and approvals.
 
-### Cleaner text notes
+### Cleaner text posts
 
-- [ ] Represent mentions, links and media in notes the way Bluesky does, with
+- [ ] Represent mentions, links and media in posts the way Bluesky does, with
   facets (ranges of the text annotated with what they are), instead of
   Nostr's inline URIs and media URLs in the content. Text is now the body's
   `content` field; options include Bluesky's byte ranges, a list of text and
