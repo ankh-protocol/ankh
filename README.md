@@ -36,10 +36,11 @@ fall, SHA-256:
   until FIPS 206 is published) and name their key by its digest, so a short
   note is about 1.3 KB. A new algorithm is a new type of key for the root to
   issue.
-- **Nostr-shaped, with Nostr's annoyances fixed.** Signed JSON events and
-  messages like Nostr's, carried over HTTP and compressed, but kinds are names, every event is addressable, so
+- **Nostr-shaped, with Nostr's annoyances fixed.** Signed JSON events like
+  Nostr's, but relays speak plain HTTP, so events are compressed, cached by
+  CDNs and fetched with any HTTP tool, kinds are names, every event is addressable, so
   anything can be edited and updates can't overwrite each other by accident
-  (addresses are `ankh://` URIs, like AT Protocol's `at://`),
+  (addresses are `ankh:` URIs),
   and an event's data is one JSON object that relays query with MongoDB's
   syntax, joins included, so a relay can serve a home feed without the client
   sending its follow list.
@@ -48,13 +49,14 @@ fall, SHA-256:
 
 | Document | Covers |
 | --- | --- |
-| [01 Encoding and cryptography](spec/01-encoding.md) | JSON canonicalization, hashes, algorithms, keys as `did:key`, signatures, timestamps, `ankh://` URIs |
+| [01 Encoding and cryptography](spec/01-encoding.md) | JSON canonicalization, hashes, algorithms, keys as `did:key`, signatures, timestamps, `ankh:` URIs |
 | [02 Identities and keys](spec/02-identity.md) | The root key, signing and encryption keys, how events prove their author |
 | [03 Key events](spec/03-keys.md) | Issuing, renewing and revoking signing keys, and what relays and clients do with revoked keys |
 | [04 Events](spec/04-events.md) | The event format, its body and what relays index of it, references, kind names, addresses and versions, editing, expiration, deletion, revocation |
-| [05 Relays](spec/05-relays.md) | The relay protocol (moving from WebSockets to HTTP), conflicts, queries and joins, indexes, key events, auth, relay info |
-| [06 Encryption](spec/06-encryption.md) | ML-KEM encryption keys, groups |
+| [05 Relays](spec/05-relays.md) | The HTTP API: endpoints, CORS, caching and errors; publishing, forks and merges, queries and joins, indexes, subscriptions over Server-Sent Events, key events, auth, relay info |
+| [06 Encryption](spec/06-encryption.md) | ML-KEM encryption keys, sealing payloads to them, groups |
 | [07 Names](spec/07-names.md) | Human-readable names over HTTPS |
+| [08 Signers](spec/08-signers.md) | One interface for apps to have an identity sign without holding its keys, in browsers, over Unix sockets, on Android and through relays |
 
 [Rationale](docs/rationale.md) explains the choices, compares Ankh with prior
 work and lists the open questions. [To do](docs/todo.md) lists the work the
@@ -63,22 +65,26 @@ draft still needs.
 ## At a glance
 
 ```
-identity  = the root's SLH-DSA-SHA2-128s public key, as a did:key:
+identity  = a DID naming the root; in this draft, the root's SLH-DSA-SHA2-128s
+            public key itself, as a did:key:
             did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4
 
-key event: {"author": <identity>, "key": <identity>, "kind": "key", "slot": kd(signing key),
+key event: {"author": <identity>, "key": <root>, "kind": "key", "slot": kd(signing key),
             "body": {"key": "did:key:z<Falcon/FN-DSA key>", "until": ..., "revoked": ...}, ...}
             signed with SLH-DSA by the root; later versions renew or revoke the key
 
 event:     {"author": <identity>, "key": kd(signing key), "kind": "note", "slot": <ULID>,
-            "published": "2026-12-11T21:13:20.123Z", "updated": ..., "prev": <version replaced>,
+            "published": "2026-12-11T21:13:20.123Z", "updated": ..., "prev": [<versions replaced>],
             "body": {"content": "Hello", "topics": ["ankh"]}, ...}
             signed by the signing key, checked against its key event
 
-address:   ankh://<identity>/note/<ULID>
+address:   ankh:<identity>/note/<ULID>
 
-query:     ["REQ", "feed", {"where": {"kind": "note", "author": {"$in":
-              {"$from": {"kind": "follow", "author": <me>}, "$select": "slot"}}}}]
+relay:     https://relay.example.com, with POST /events, GET /query?q=<query>,
+            GET /subscribe?q=<query> (Server-Sent Events), GET /count?q=<query>, GET /info
+
+query:     {"where": {"kind": "note", "author": {"$in":
+              {"$from": {"kind": "follow", "author": <me>}, "$select": "slot"}}}}
 ```
 
 ## Reference implementation

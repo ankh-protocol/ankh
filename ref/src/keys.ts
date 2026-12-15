@@ -22,7 +22,7 @@ export interface KeyState {
 export function keyEventIsValid(x: unknown): x is Event {
   try {
     const e = checkEvent(x);
-    return e.kind === KEY_KIND && verifyRoot(e.author, e.sig, e.id, CONTEXT.event);
+    return e.kind === KEY_KIND && verifyRoot(e.key, e.sig, e.id, CONTEXT.event);
   } catch {
     return false;
   }
@@ -40,7 +40,7 @@ export function resolveKey(author: string, id: string, events: unknown[]): KeySt
   }
   if (versions.size === 0) return undefined;
   const all = [...versions.values()];
-  const replaced = new Set(all.map((v) => v.prev));
+  const replaced = new Set(all.flatMap((v) => v.prev ?? []));
   const heads = all.filter((v) => !replaced.has(v.id));
   const revocations = all.map(revocationOf);
   const untils = heads.map(untilOf).filter((u) => u !== undefined);

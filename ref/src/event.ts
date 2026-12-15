@@ -1,6 +1,6 @@
 // 04 Events: the format and its body, building events and key events, and addresses.
 
-import { CONTEXT, isIdentity, keyDigest, parseKey, type RootSigner, type Signer } from './algs.ts';
+import { CONTEXT, isIdentity, keyDigest, parseKey, rootOf, type RootSigner, type Signer } from './algs.ts';
 import {
   byteLength,
   decodeSlot,
@@ -25,7 +25,7 @@ export interface Body {
 export interface Event {
   id: string;
   author: string;
-  /** The key that made `sig`: a signing key's key digest, or in a key event the author, whose root signs it. */
+  /** The key that made `sig`: a signing key's key digest, or in a key event the author's root, as a did:key. */
   key: string;
   /** When the address was first published; the same in every version. */
   published: string;
@@ -33,7 +33,8 @@ export interface Event {
   updated: string;
   kind: string;
   slot: string;
-  prev?: string;
+  /** The versions this one replaces: one for an edit, several for a merge (04 §6.1). */
+  prev?: string[];
   expires?: string;
   body: Body;
   /** Which body paths relays index, and how (04 §1.3). */
@@ -59,10 +60,12 @@ const CORE_KIND = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** 04 §5: a domain name reversed, then a core name: `pub.ditto.zap-split`. */
 const EXTENSION_KIND = /^[a-z0-9-]+(\.[a-z0-9-]+)+\.[a-z0-9]+(-[a-z0-9]+)*$/;
 export const MAX_KIND_LENGTH = 128;
-export const MAX_SLOT_LENGTH = 256;
+export const MAX_SLOT_LENGTH = 512;
 /** 04 §1.1: member names in a body. */
 export const FIELD_NAME = /^[a-z][a-z0-9_-]{0,63}$/;
 export const MAX_BODY_DEPTH = 8;
+/** 04 §1: the most versions one version may replace. */
+export const MAX_PREV = 16;
 
 /** 03 §1: the kind of a key event. */
 export const KEY_KIND = 'key';
@@ -74,9 +77,9 @@ export function isKind(x: unknown): x is string {
   return typeof x === 'string' && x.length <= MAX_KIND_LENGTH && (CORE_KIND.test(x) || EXTENSION_KIND.test(x));
 }
 
-const SCHEME = 'ankh://';
+const SCHEME = 'ankh:';
 
-/** 01 §8: an address as one string, `ankh://<author>/<kind>/<slot>`, with the slot percent-encoded. */
+/** 01 §8: an address as one string, `ankh:<author>/<kind>/<slot>`, with the slot percent-encoded. */
 export function formatAddress(author: string, kind: string, slot: string): string {
   return `${SCHEME}${author}/${kind}/${encodeSlot(slot)}`;
 }
@@ -203,7 +206,7 @@ function checkDeletion(x: Event): void {
   if (new Set(targets).size !== targets.length) fail('invalid', 'a deletion names each address once');
   for (const t of targets) {
     const a = parseAddress(t);
-    if (!a) fail('invalid', 'a deletion names addresses, ankh://<author>/<kind>/<slot>');
+    if (!a) fail('invalid', 'a deletion names addresses, ankh:<author>/<kind>/<slot>');
     if (a.author !== x.author) fail('invalid', 'a deletion can only delete its author\'s events');
     if (a.kind === 'deletion' || a.kind === KEY_KIND) fail('invalid', `${a.kind} events cannot be deleted`);
   }
@@ -251,14 +254,20 @@ export function checkEvent(x: unknown): Event {
   if (updated < published) fail('invalid', 'updated cannot be earlier than published');
   if (!isKind(x.kind)) fail('invalid', 'kind must be a core name or a reversed domain and a name');
   if (x.kind === KEY_KIND) {
-    if (x.key !== x.author) fail('invalid', 'a key event is signed by the root, so its key is its author');
+    if (x.key !== rootOf(x.author)) fail('invalid', 'a key event is signed by the author\'s root, so its key is that root');
   } else if (!isDigest(x.key)) {
     fail('invalid', 'key must be the key digest of the signing key');
   }
   if (typeof x.slot !== 'string' || [...x.slot].length > MAX_SLOT_LENGTH) {
     fail('invalid', `slot must be a string of at most ${MAX_SLOT_LENGTH} characters`);
   }
-  if ('prev' in x && !isDigest(x.prev)) fail('invalid', 'prev must be a digest');
+  if ('prev' in x) {
+    const p = x.prev;
+    if (!Array.isArray(p) || p.length === 0 || p.length > MAX_PREV || !p.every(isDigest)) {
+      fail('invalid', `prev must be an array of 1 to ${MAX_PREV} digests`);
+    }
+    if (new Set(p).size !== p.length) fail('invalid', 'prev names each version once');
+  }
   if (!('prev' in x) && updated !== published) fail('invalid', 'a first version is updated when it is published');
   if ('expires' in x) {
     if (!isTimestamp(x.expires) || x.expires <= updated) fail('invalid', 'expires must be a timestamp later than updated');
@@ -282,7 +291,7 @@ interface Common {
   /** When this version is made. */
   updated: string;
   slot: string;
-  prev?: string;
+  prev?: string[];
   body?: Body;
 }
 
@@ -319,8 +328,8 @@ export function createKeyEvent(o: {
   key: string;
   published?: string;
   updated: string;
-  /** The version it replaces, to revoke the key or change its until or name. */
-  prev?: string;
+  /** The versions it replaces, to revoke the key or change its until or name. */
+  prev?: string[];
   revoked?: Revocation;
   until?: string;
   name?: string;
@@ -334,7 +343,7 @@ export function createKeyEvent(o: {
   return build(
     {
       author: o.root.identity,
-      key: o.root.identity,
+      key: o.root.key,
       published: o.published ?? o.updated,
       updated: o.updated,
       kind: KEY_KIND,

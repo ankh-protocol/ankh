@@ -12,7 +12,7 @@ differences from other events:
 
 | Member | In a key event |
 | --- | --- |
-| `key` | The `author`: the root signs key events, and the root is the identity. No other event may name it. |
+| `key` | The author's root ([02 §1](02-identity.md#1-the-identity)), as a `did:key`: the root signs key events. For a `did:key` identity it is the same string as the `author`. No other event may name a root. |
 | `slot` | The key digest ([01 §5](01-encoding.md#5-keys-and-key-digests)) of the signing key it issues. |
 | `expires` | Not allowed: events signed with the key have to stay checkable. A key's lifetime is its `until` field. |
 
@@ -56,9 +56,10 @@ addresses.
 ## 2. Checking a key event
 
 A key event is **valid** when it is a valid event
-([04 §2](04-events.md#2-validation)) and follows §1. Its `key` is its
-`author`, so its signature is checked with the root key the `author` holds
-([02 §1](02-identity.md#1-the-identity)), and nothing else is needed.
+([04 §2](04-events.md#2-validation)) and follows §1. Its signature is checked
+with the root key its `key` names, which MUST be the author's root
+([02 §1](02-identity.md#1-the-identity)). For a `did:key` identity both are
+in the `author`, and nothing else is needed.
 
 ## 3. A key's state
 
@@ -77,12 +78,12 @@ with it. They are **unresolved** ([04 §2](04-events.md#2-validation)).
 ## 4. Changing and revoking keys
 
 To change a key's name or `until`, or to revoke it, the root publishes a new
-version of its key event, with the current head as `prev`.
+version of its key event, with the current heads as `prev`.
 
 Revocation is permanent:
 
 - A version that replaces a revoked version MUST have a `revoked` field, and if
-  the version it replaces says `compromised`, so MUST it. Stores refuse
+  any version it replaces says `compromised`, so MUST it. Stores refuse
   anything else ([04 §6.4](04-events.md#64-rules-for-storing-versions)).
 - Key events can't be deleted ([04 §8](04-events.md#8-deletion)).
 
@@ -104,8 +105,8 @@ Events signed with a revoked or expired key are still valid: they were signed
 by a key the identity issued. What changes is how they're treated.
 
 - **Relays** refuse a newly arriving event signed with a key that is revoked,
-  answering `KEY_REVOKED`, or whose `until` has passed by the relay's own
-  clock, answering `KEY_EXPIRED` ([05 §1](05-relays.md#1-messages)). They judge
+  answering `key-revoked`, or whose `until` has passed by the relay's own
+  clock, answering `key-expired` ([05 §1.6](05-relays.md#16-errors)). They judge
   by when the event arrives, not by its timestamps, which the signer chose.
   Events a relay already stored stay.
 - **Clients** SHOULD show a warning over every event signed with a key revoked

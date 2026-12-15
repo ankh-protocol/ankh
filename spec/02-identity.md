@@ -1,8 +1,9 @@
 # 02 Identities and keys
 
-An Ankh **identity** is an SLH-DSA public key, the **root key**, written as a
-`did:key` DID. It is the `author` of everything the user publishes, and it
-never changes.
+An Ankh **identity** is a DID that names an SLH-DSA public key, the **root
+key**. In this draft every identity is a `did:key`, which names the key it
+holds, so the identity is its own root. It is the `author` of everything the
+user publishes, and it never changes.
 
 The root signs only one kind of event: **key events**, which issue the keys
 that sign everything else ([03](03-keys.md)). Everyday signatures are
@@ -12,7 +13,9 @@ key and caches. There is no identity document.
 
 ## 1. The identity
 
-The identity is an SLH-DSA-SHA2-128s public key
+The identity is a DID, and its **root** is the key the DID names. This draft
+defines one DID method for identities, `did:key`: the identity is an
+SLH-DSA-SHA2-128s public key
 ([01 §4](01-encoding.md#4-algorithms)), 32 bytes, written as its `did:key`
 ([01 §5](01-encoding.md#5-keys-and-key-digests)):
 
@@ -20,11 +23,17 @@ The identity is an SLH-DSA-SHA2-128s public key
 did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4
 ```
 
-The same string is the identity everywhere: in `author`, in bodies, in
-queries, in names and shown to people. Implementations MUST reject an
-identity holding any other type of key. The type is in the DID so that later
-versions of Ankh can add other types of root key without any identity
-changing form ([rationale](../docs/rationale.md#identities-and-keys-are-didkey)).
+Its root is that same key, so the identity and its root are the same string.
+That string is the identity everywhere: in `author`, in bodies, in queries, in names and shown to
+people. Implementations MUST reject an identity of any other DID method, or
+holding any other type of key.
+
+Identities are DIDs, and key events name the root apart from the `author`
+([03 §1](03-keys.md#1-the-key-event)), so that later versions of Ankh can
+add other types of root key, or DID methods whose root is found by resolving
+the DID, such as `did:web`, without any identity or event changing form
+([rationale](../docs/rationale.md#identities-are-dids)).
+A `did:key` identity needs nothing resolved.
 
 Nothing is published to create an identity. It exists as soon as its first
 key event does.
@@ -38,7 +47,7 @@ needed only to issue and revoke keys, so it can be kept offline (§5).
 
 | Key | Algorithm | Public? | Does |
 | --- | --- | --- | --- |
-| **Root key** | SLH-DSA-SHA2-128s | yes: it is the identity | signs key events, and nothing else |
+| **Root key** | SLH-DSA-SHA2-128s | yes: the identity names it, and a `did:key` identity is it | signs key events, and nothing else |
 | **Signing keys** | FN-DSA-512 (Falcon-512 in this draft, [01 §4](01-encoding.md#4-algorithms)) | yes, in key events | sign everything else; an identity can have any number, such as one per device |
 | **Encryption key** | ML-KEM-768 | yes, in an `encryption-key` event ([06](06-encryption.md#2-encryption-keys)) | receives private messages |
 
@@ -52,7 +61,9 @@ issue another.
 
 Every event names in `key` the key that signed it
 ([04 §1](04-events.md#1-format)). A **key event** is signed by the root, so
-its `key` is the `author` itself ([03 §1](03-keys.md#1-the-key-event)).
+its `key` is the author's root, as a `did:key`
+([03 §1](03-keys.md#1-the-key-event)). For a `did:key` identity, that is the
+same string as the `author`.
 
 Every other event carries in `key` the key digest of the signing key that
 signed it:
@@ -92,7 +103,13 @@ mnemonic, so the seed is the only thing to back up:
 root key     = SLH-DSA.keygen( HKDF-SHA256(seed, info = "ankh/v1/root") )
 signing n    = FN-DSA.keygen(  HKDF-SHA256(seed, info = "ankh/v1/key/"        ‖ n) )
 encryption n = ML-KEM.keygen(  HKDF-SHA256(seed, info = "ankh/v1/encryption/" ‖ n) )
+derivation   =                 HKDF-SHA256(seed, info = "ankh/v1/derive")
 ```
+
+The derivation key is what signers derive apps' secrets from
+([08 §2.4](08-signers.md#24-derive)). Every signer for the identity is given
+the same one, so an app gets the same secrets from each, without the signer
+holding the seed.
 
 The seed only has to be at hand to issue or revoke a key. Clients SHOULD keep
 it away from everyday devices where they can: for example, a new device makes

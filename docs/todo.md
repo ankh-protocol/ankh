@@ -4,43 +4,121 @@ Work that the draft still needs, roughly grouped. Each item says where the
 spec stands today, if anywhere. The [open questions](rationale.md#open-questions)
 in the rationale are smaller, narrower versions of some of these.
 
+## Across the spec
+
+### What's optional
+
+Much of the draft is SHOULD or MAY, and every option is something a client
+can't count on: it has to check, fall back, or do without, and features
+nobody can rely on go unused.
+
+- [ ] Review everything optional in every document and consider making it
+  required. Among them: `text` and `prefix` indexes and the queries relays
+  may refuse ([05 §2.4](../spec/05-relays.md#24-what-relays-index)), keeping
+  old versions, compression, resuming subscriptions, exact counts and
+  HyperLogLog registers ([05 §2.6](../spec/05-relays.md#26-counts),
+  [§2.7](../spec/05-relays.md#27-merging-counts-across-relays)), and caching
+  and purging ([05 §1.5](../spec/05-relays.md#15-caching)). For each, decide
+  whether it's needed for clients to work everywhere, whether it's cheap
+  enough to require of every relay, and if it stays optional, how clients
+  learn whether a relay supports it.
+
 ## Wire and transport
 
 ### HTTP transport
 
-Relays speak HTTP, with JSON compressed on the wire
-([rationale](rationale.md#json-over-http-compressed)), and WebSockets are
-dropped for now. Signatures and keys are much larger than Nostr's
-([Sizes](rationale.md#sizes)), which once argued for a binary format;
-compression gets within about 5% of one in most cases, and JSON stays
-readable. [05](../spec/05-relays.md) still describes WebSocket messages and
-has to be rewritten:
+Relays speak HTTP: a base URL with fixed endpoints, queries with `GET`,
+subscriptions as Server-Sent Events, CORS, and compressed JSON
+([05 §1](../spec/05-relays.md#1-http),
+[rationale](rationale.md#http-instead-of-websockets)).
 
-- [ ] **Publishing.** A `POST` of an event. The response replaces `OK`: an
-  HTTP status and optional `details` in the body, following
-  [05 §1.1](../spec/05-relays.md#11-response-status-and-details).
-- [ ] **Queries.** A `POST` of the query object
-  ([05 §2.2](../spec/05-relays.md#22-queries)), answered with the stored
-  events. Refusals use the applicable HTTP error status.
-- [ ] **Live subscriptions.** What replaces `REQ`, `EOSE` and `CLOSE`: a
-  streamed response (Server-Sent Events or NDJSON) that marks where stored
-  events end, or polling with a cursor.
-- [ ] **Compression.** `Content-Encoding` (brotli or zstd) on requests and
-  responses. Measure it against the test vectors' events to confirm the 5%.
-- [ ] **Negotiation.** Formats, compression, versions and limits through
-  ordinary HTTP headers (`Accept`, `Accept-Encoding`), next to the relay
-  information document ([05 §5](../spec/05-relays.md#5-relay-information)).
-- [ ] **Authentication.** A signed `auth` event in a request header, as in
-  NIP-98, instead of NIP-42's challenge over a connection
-  ([05 §4](../spec/05-relays.md#4-authentication)). Decide what replaces the
-  challenge: a nonce the relay issues, or the request's URL and method with a
-  short `expires`.
-- [ ] **WebSockets later.** Perhaps a WebSocket transport again, as an option,
-  carrying the same requests and responses.
+- [x] **Publishing.** `POST /events`, answered with a status, an error code
+  and members such as `missing` ([05 §2.1](../spec/05-relays.md#21-publishing-forks-and-merges)).
+- [x] **Queries.** `GET /query?q=`, or `POST` for long ones, with cursors for
+  paging ([05 §2.2](../spec/05-relays.md#22-queries)).
+- [x] **One URL for each query**, its canonical form escaped one way, so
+  every client shares cached answers; relays refuse other forms
+  ([05 §2.2](../spec/05-relays.md#22-queries)).
+- [x] **No paths for an event by id or an address.** Each is a query with
+  one URL, cached for a long time ([05 §1.2](../spec/05-relays.md#12-endpoints)).
+- [x] **Live subscriptions.** Server-Sent Events from `/subscribe`, with
+  `live` where stored events end, and resuming with `Last-Event-ID`
+  ([05 §2.5](../spec/05-relays.md#25-subscriptions)).
+- [x] **Compression.** `Content-Encoding` on responses, and on requests with
+  the encodings a relay lists ([05 §1.3](../spec/05-relays.md#13-requests-and-responses)).
+- [x] **Authentication.** A signed `auth` event in `Authorization`, naming
+  the relay and good for ten minutes ([05 §4](../spec/05-relays.md#4-authentication)).
+- [x] **CORS and caching** ([05 §1.4](../spec/05-relays.md#14-cors),
+  [§1.5](../spec/05-relays.md#15-caching)).
+- [ ] **Measure compression** against the test vectors' events, for each of
+  `zstd`, `br` and `gzip`, to confirm it comes within about 5% of a binary
+  format, and whether a shared dictionary
+  ([RFC 9842](https://www.rfc-editor.org/rfc/rfc9842)) of common members,
+  kinds and indexes helps small answers.
+- [ ] **Publishing several events at once**, for a merge whose branches a
+  relay lacks, and for relays syncing with each other. HTTP/2 makes many
+  requests cheap, so this may not be needed.
+- [ ] **A sync endpoint**, for the purpose of
+  [NIP-77](https://github.com/nostr-protocol/nips/blob/master/77.md): a client
+  or another relay that holds a set of events finds which ones it and the relay
+  each lack, for the same query, without sending them all. Not necessarily a
+  copy of NIP-77's Negentropy messages: decide whether its rounds suit HTTP
+  requests (each round a request, or a session), what it compares (ids, or
+  addresses and versions, so a newer version or a fork shows as a
+  difference), and whether a simpler feed of what a relay stored since a
+  cursor covers relays syncing with each other.
+- [ ] **The `QUERY` method**, once browsers and CDNs support it: a body, like
+  `POST`, that can be cached, like `GET`.
+- [ ] **Try it in a prototype relay** (below), behind a CDN, with web clients
+  on other origins.
 
-Nostr's developers have argued against HTTP as protocol bloat, but people want
-it, and its absence is used to justify HTTP gateways that put a server between
-clients and relays. Background: [this note](https://ditto.pub/nevent1qgsqgc0uhmxycvm5gwvn944c7yfxnnxm0nyh8tt62zhrvtd3xkj8fhgqyptvrj5gz9cewlt4wxe88ztwra524ann2p5dstaf54jkwswemgutsm5yyk4).
+### Media uploads
+
+Events point to files by URL, but there is no way yet to upload one, or to
+find it again when its server is gone.
+
+- [ ] **Where files go.** Blossom servers, which already name files by their
+  SHA-256 hash as Ankh names events; an upload endpoint on relays, now that
+  they speak HTTP; or both. Either way, authorized by Ankh events, not
+  Blossom's kind 24242.
+- [ ] **Authorization.** Probably an event like `auth`
+  ([05 §4](../spec/05-relays.md#4-authentication)) naming the server, the
+  action and the files' hashes, with scope fields so signers ask "Upload
+  files to cdn.example.com?" ([08 §2.3](../spec/08-signers.md#23-sign)).
+  This is [open question 4](rationale.md#open-questions).
+- [ ] **Media in events.** A `media` object in the body, for what NIP-92's
+  `imeta` tags say: the URL, the hash as a multihash, the type, size and
+  dimensions, alt text and a placeholder, so clients can check a file and
+  find copies of it elsewhere.
+- [ ] **A user's servers**, as Blossom's kind 10063 lists them, so clients
+  know where to upload and where else to look.
+- [ ] **Mirroring, and finding a file by its hash** when the server in its
+  URL is gone.
+- [ ] **Limits, deletion, and encrypted media** for private messages.
+
+### Push notifications
+
+A subscription lasts only while its connection is open
+([05 §2.5](../spec/05-relays.md#25-subscriptions)). Phones, and browsers
+with the app closed, need relays to push instead.
+
+- [ ] **Registering.** A client gives a relay a query, in the same language
+  as a subscription's, and where to push: [Web
+  Push](https://www.rfc-editor.org/rfc/rfc8030) with VAPID, APNs or FCM. The
+  relay pushes when a new event matches. Registrations are authenticated
+  ([05 §4](../spec/05-relays.md#4-authentication)), expire, and can be
+  withdrawn.
+- [ ] **What a push carries.** Web Push encrypts payloads with P-256
+  ([RFC 8291](https://www.rfc-editor.org/rfc/rfc8291)), an elliptic curve,
+  and allows about 4 KB. So a push carries a hint to fetch, such as an event
+  id, or something sealed again with ML-KEM
+  ([06 §3](../spec/06-encryption.md#3-sealing)), not the event itself.
+- [ ] **Many relays.** A user's notifications come from many relays. Either
+  the client registers with each and drops duplicates on the device, or a
+  push service subscribes for the user. Decide which, and what such a service
+  sees.
+- [ ] **Privacy and abuse.** The relay learns the push endpoint and the
+  query. Limit registrations per identity, and how often a relay pushes.
 
 ## Queries
 
@@ -58,10 +136,30 @@ operator for joins ([05 §2.3](../spec/05-relays.md#23-joins)).
 - [x] Relays may limit queries by complexity
   ([05 §2.4](../spec/05-relays.md#24-what-relays-index)).
 - [ ] Relays may limit queries by bandwidth over time.
-- [ ] Aggregates: follower and reaction counts, trending topics. Probably a
-  separate, optional message with a few stages (`$match`, `$group` with
-  counts, `$sort`, `$limit`), no live updates, and results marked as the
-  relay's claim, as NIP-45 counts are.
+- [x] Counts: `GET /count` with the same query, one URL each, of addresses
+  so a fork counts once, estimates marked `approximate`
+  ([05 §2.6](../spec/05-relays.md#26-counts)).
+- [x] HyperLogLog registers with counts, as in NIP-45, so clients merge counts
+  from several relays ([05 §2.7](../spec/05-relays.md#27-merging-counts-across-relays)).
+- [ ] Counts of distinct values, such as distinct authors of replies, which
+  counting addresses doesn't give for kinds with a new slot each time.
+- [ ] Counts for a whole feed in one request. They'd save requests but rarely
+  hit a cache; measure per-post counts over HTTP/2 in a prototype first.
+- [ ] Aggregates: trending topics and other groupings. Probably a separate,
+  optional endpoint with a few stages (`$match`, `$group` with counts,
+  `$sort`, `$limit`), no live updates, and results marked as the relay's
+  claim, as counts are.
+
+### Search
+
+`$text` searches every `text` path of an event together, with phrases and
+excluded words ([05 §2.2](../spec/05-relays.md#22-queries)).
+
+- [ ] **Searching one field**, such as titles only, perhaps MongoDB-style
+  `{"$text": {"$search": "…", "$path": "body.title"}}`, if clients need it.
+- [ ] **Language.** Stemming and splitting words depend on the language: a
+  `$language` hint in the query, as MongoDB has, or a language each event
+  declares, perhaps in its `index`, that relays use when they index it.
 
 ### Indexing
 
@@ -126,7 +224,9 @@ the relay who is connected; nothing uses it to decide who may read what.
   ([05 §2.3](../spec/05-relays.md#23-joins) rule 2 already says a subquery
   sees only what the client could), counts, and edit history. A relay
   shouldn't reveal that a hidden event exists, for example through
-  `409` responses to other identities.
+  `missing` or `forked` answers to other identities, or a cached answer
+  ([05 §1.5](../spec/05-relays.md#15-caching)) that one identity's request put
+  in a shared cache.
 - [ ] **What it protects and what it doesn't.** Access control is enforced by
   relays, so it hides events from other users, not from the relay, and one
   dishonest relay can leak them. Say when to use it and when to encrypt
@@ -138,9 +238,10 @@ the relay who is connected; nothing uses it to decide who may read what.
   relays refuse new versions and deletions, so a message in a community can't
   be rewritten or withdrawn after others have answered it.
 - [ ] **Authentication itself.** Authenticating tells the relay who is
-  reading, which links an identity to everything it fetches. Decide whether a
-  connection can hold several identities, and how a client reads public
-  events without authenticating.
+  reading, which links an identity to everything it fetches. Each request is
+  authenticated on its own ([05 §4](../spec/05-relays.md#4-authentication)),
+  so a client can fetch public events anonymously and authenticate only where
+  it must; decide what clients should do by default.
 - [ ] Relay information says whether a relay supports access control, so
   authors publish restricted events only to relays that will enforce them.
 
@@ -174,11 +275,15 @@ Ankh already makes a follow one event per followed identity
 
 ### Slots that hold addresses
 
-- [ ] A one-per-target event about an address (a reaction to an article)
+- [x] A one-per-target event about an address (a reaction to an article)
   puts the address in its slot ([04 §6.2](../spec/04-events.md#62-choosing-a-slot)).
-  An `ankh://` address with a ULID slot is about 100 characters, but one with
-  a long kind and slot can be well over a slot's 256. Raise the limit, or
-  find a shorter way to name an address in a slot.
+  An `ankh:` address with a ULID slot is about 100 characters. Slots are now
+  up to 512 characters ([04 §1](../spec/04-events.md#1-format)), as AT
+  Protocol allows for its space keys, which fits an address with a ULID slot
+  even inside a space (about 200).
+- [ ] An address with a long kind and a long slot still won't fit in
+  another's slot, its escapes included. Decide whether that matters, or find
+  a shorter way to name an address in a slot.
 
 ### Reports
 
@@ -198,7 +303,7 @@ Ankh already makes a follow one event per followed identity
 
 - [x] Decide how custom kinds are named: a reversed domain, then a name,
   `pub.ditto.theme` ([04 §5](../spec/04-events.md#5-kinds)), so kinds have no
-  `/` and go into `ankh://` URIs as they are. Who maintains the core names is
+  `/` and go into `ankh:` URIs as they are. Who maintains the core names is
   still [open question 5](rationale.md#open-questions).
 
 ### Publishing kind definitions
@@ -221,7 +326,7 @@ Ankh already makes a follow one event per followed identity
 
 - [x] Write identities and every other key as `did:key`
   ([01 §5](../spec/01-encoding.md#5-keys-and-key-digests)), and addresses as
-  `ankh://` URIs ([01 §8](../spec/01-encoding.md#8-uris)).
+  `ankh:` URIs ([01 §8](../spec/01-encoding.md#8-uris)).
 - [x] Write digests as multihashes, so they name their hash function
   ([01 §2](../spec/01-encoding.md#2-hashing)).
 - [ ] **How ids and key digests are encoded.** Probably drop hex for
@@ -240,14 +345,26 @@ Ankh already makes a follow one event per followed identity
   identifiers but not payloads: about 0.1 ms for an id, 100 ms for an
   SLH-DSA signature, 30 s for a 128 KB payload. With brotli, hex, base64url
   and base58btc all compress to within about 2% of the raw bytes.
+- [x] Name the author's root in a key event's `key`, apart from the
+  `author`, so another DID method would change rules, not the format
+  ([03 §1](../spec/03-keys.md#1-the-key-event)).
+- [ ] **Other DID methods for identities**, such as `did:web` and `did:plc`.
+  If admitted, the document names the root; key events are
+  checked against the root it names now, and versions by an earlier root
+  stop checking, so after a change of root the new root reissues the same
+  signing keys at the same addresses and old events still check. Decide:
+  whether to admit them at all; which methods; whether relays may refuse
+  them; how a document names an Ankh root; how long a resolution is cached;
+  CORS for `did:web` in browsers; and how `ankh:` holds a `did:web` with a
+  port or path ([rationale](rationale.md#identities-are-dids)).
 - [ ] A DID document for an identity built from its key events, listing its
   current signing keys and relays, for DID and Verifiable Credential tools.
   A view of the same `did:key`, never a second DID
-  ([rationale](rationale.md#identities-and-keys-are-didkey)).
+  ([rationale](rationale.md#identities-are-dids)).
 - [ ] **Links to share, with relay hints.** Relay hints stay out of events
   ([04 §9](../spec/04-events.md#9-nostrs-kinds-and-tags)), but a link pasted
   outside Ankh needs somewhere to look, as NIP-19's `nprofile` and `nevent`
-  give. Decide its form, such as something added to an `ankh://` URI. It
+  give. Decide its form, such as something added to an `ankh:` URI. It
   must not become a second form of the identity, event id or address on the
   wire.
 - [ ] Secret keys and seeds: whether to give them a form people can copy, like
@@ -334,7 +451,9 @@ There is no way yet to send a private message
 in NIP-59 giftwraps, and Concord (below) builds on the same giftwraps.
 
 - [ ] Encrypting a payload to one or more ML-KEM keys: to the recipient's
-  devices, and to the sender's own so they see what they sent.
+  devices, and to the sender's own so they see what they sent. Sealing to
+  one key is specified ([06 §3](../spec/06-encryption.md#3-sealing)), for
+  remote signers; several recipients need one payload key sealed to each.
 - [ ] Hiding the sender from relays, as giftwraps do. On Nostr a giftwrap is
   an ordinary event signed by a throwaway key. Here a throwaway identity costs
   an SLH-DSA root and a 12 KB key event per message, so that doesn't carry
@@ -345,16 +464,40 @@ in NIP-59 giftwraps, and Concord (below) builds on the same giftwraps.
   event with an address, and how edits and deletions of messages work.
 - [ ] Whether messages are signed, so recipients can prove who wrote them, or
   deniable, as NIP-17's unsigned inner events are.
-- [ ] Group messages: MLS ([06 §3](../spec/06-encryption.md#3-groups)), and
+- [ ] Group messages: MLS ([06 §4](../spec/06-encryption.md#4-groups)), and
   how it relates to Concord.
 
 ### Signer interfaces
 
-- [ ] One interface, the same everywhere, for signers in the browser, remote
+Signers have one interface: the same methods, permissions and errors in
+browsers, over Unix sockets, on Android and through relays
+([08](../spec/08-signers.md),
+[rationale](rationale.md#one-interface-for-signers)).
+
+- [x] One interface, the same everywhere, for signers in the browser, remote
   signers over relays, Android signers and UNIX signers, instead of the
-  separate mess Nostr has. See [open question 3](rationale.md#open-questions).
-- [ ] Whether signers also hold the root key and can issue and revoke keys.
-- [ ] Deriving secrets (with HKDF, for example), which no Nostr signer offers.
+  separate mess Nostr has.
+- [x] Whether signers also hold the root key and can issue and revoke keys:
+  they may, with `issue` and `revoke`, which always ask
+  ([08 §2.5](../spec/08-signers.md#25-issue-and-revoke)).
+- [x] Deriving secrets with HKDF, per client, from a derivation key every
+  signer for an identity shares
+  ([08 §2.4](../spec/08-signers.md#24-derive)).
+- [ ] `encrypt` and `decrypt`, once private messages are specified
+  ([08 §2.6](../spec/08-signers.md#26-encrypt-and-decrypt)).
+- [ ] Scope fields for more kinds, as they're ported: whatever replaces
+  NIP-98 HTTP auth and Blossom's tokens, and app data
+  ([08 §2.3](../spec/08-signers.md#23-sign)).
+- [ ] **Keys for apps.** Instead of asking a signer for each event, an app
+  could hold a signing key of its own, issued by the root and limited to
+  some kinds, which relays would refuse to accept for others. Any signing key
+  signs for the whole identity today ([02 §2](../spec/02-identity.md#2-keys)),
+  so this changes key events and what relays check. See
+  [open question 3](rationale.md#open-questions).
+- [ ] Test vectors for the remote transport: a pairing, its session keys, and
+  a message each way, and the reference implementation to make them.
+- [ ] Try the transports in real signers: Din's for the browser and Unix
+  socket (as nostrd), an Android app, and a remote signer.
 
 ## Built on Ankh
 

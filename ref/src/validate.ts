@@ -1,7 +1,7 @@
 // 04 §2: validating an event against its author.
 
 import { CONTEXT, verify, verifyRoot } from './algs.ts';
-import { checkEvent, type Event, type Revocation } from './event.ts';
+import { checkEvent, KEY_KIND, type Event, type Revocation } from './event.ts';
 import { resolveKey } from './keys.ts';
 
 export type Validity =
@@ -27,9 +27,9 @@ export function validateEvent(input: unknown, keyEvents: unknown[] = []): Validi
     return no('invalid', (e as Error).message);
   }
 
-  // The key `key` names (04 §2): the root, which checkEvent allows only in key events, or a signing key.
-  if (ev.key === ev.author) {
-    return verifyRoot(ev.author, ev.sig, ev.id, CONTEXT.event) ? { valid: true, signer: 'root' } : no('invalid', 'bad root signature');
+  // The key `key` names (04 §2): in a key event the author's root, which checkEvent has matched to the author; otherwise a signing key.
+  if (ev.kind === KEY_KIND) {
+    return verifyRoot(ev.key, ev.sig, ev.id, CONTEXT.event) ? { valid: true, signer: 'root' } : no('invalid', 'bad root signature');
   }
 
   const state = resolveKey(ev.author, ev.key, keyEvents);

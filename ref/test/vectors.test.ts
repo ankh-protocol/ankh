@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import { MULTICODEC, parseKey, verify, type Context } from '../src/algs.ts';
 import { canonical, concat, digestOf, hex, isTimestamp, varint } from '../src/codec.ts';
 import { formatAddress, parseAddress } from '../src/event.ts';
+import { hllAdd, hllDecode, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
+import { parseQueryString, queryTarget } from '../src/http.ts';
 import { resolveKey } from '../src/keys.ts';
 import { Store } from '../src/store.ts';
 import { validateEvent } from '../src/validate.ts';
@@ -38,6 +40,27 @@ test('encoding vectors verify', () => {
       assert.equal(parseAddress(a.uri), undefined, a.name);
     }
   }
+  const h = v.hll;
+  const item = (i: number) => h.items[0].address.replace('did:key:z0/', `did:key:z${i}/`);
+  for (const [i, it] of h.items.entries()) {
+    assert.equal(item(i), it.address);
+    assert.equal(hex(hllHash(h.query, it.address)), it.hash);
+  }
+  for (const set of h.sets) {
+    const r = hllNew();
+    for (let i = 0; i < set.addresses; i++) hllAdd(r, h.query, item(i));
+    assert.equal(hllEncode(r), set.hll, `${set.addresses} addresses`);
+    assert.equal(hllEstimate(r), set.estimate, `${set.addresses} addresses`);
+  }
+  for (const u of v.query_urls) {
+    if (u.valid) {
+      assert.equal(queryTarget('/query', u.query, u.after), u.target, u.name);
+      const parsed = parseQueryString(u.target.slice('/query?'.length));
+      assert.deepEqual(parsed, u.after ? { query: u.query, after: u.after } : { query: u.query }, u.name);
+    } else {
+      assert.throws(() => parseQueryString(u.search), /^AnkhError: invalid: |invalid: /, u.name);
+    }
+  }
 });
 
 test('key and event vectors verify', () => {
@@ -54,4 +77,11 @@ test('query vectors return the same events, in the same order', () => {
   for (const e of kv.key_events) store.put(e);
   for (const c of read('events.json').cases) if (c.expected.valid) store.put(c.event);
   for (const q of read('queries.json').queries) assert.deepEqual(store.query(q.query).map((e) => e.id), q.expected, q.name);
+  for (const c of read('queries.json').counts) {
+    assert.equal(store.count(c.query), c.expected, c.name);
+    if (c.hll) {
+      assert.equal(hllEncode(store.hll(c.query)), c.hll, c.name);
+      assert.equal(hllEstimate(hllDecode(c.hll)), c.estimate, c.name);
+    }
+  }
 });

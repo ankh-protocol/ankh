@@ -123,6 +123,29 @@ test('$prefix on a path, and $text over every text path of an event', () => {
   assert.deepEqual(s.query({ where: { 'body.content': { $prefix: 'sig' } } }), []);
 });
 
+test('$text: quoted phrases, and words and phrases excluded with -', () => {
+  const s = world();
+  const index = { title: 'text', content: 'text' };
+  const sigs = post(ana, { kind: 'article', slot: 's', body: text('Post-quantum signatures are big.', { title: 'Signatures' }), index });
+  const keys = post(ben, { kind: 'article', slot: 'k', body: text('Signatures from quantum computers? Big keys.', { title: 'Keys' }), index });
+  put(s, sigs, keys);
+  const found = (q: string) => ids(s.query({ where: { $text: q } }));
+  assert.deepEqual(found('quantum signatures').sort(), ids([sigs, keys]).sort(), 'words may be anywhere');
+  assert.deepEqual(found('"quantum signatures"'), ids([sigs]), 'a phrase: together and in order');
+  assert.deepEqual(found('"signatures quantum"'), []);
+  assert.deepEqual(found('"keys signatures"'), [], 'a phrase stays within one text: not from the title into the content');
+  assert.deepEqual(found('signatures -keys'), ids([sigs]));
+  assert.deepEqual(found('signatures -"big keys"'), ids([sigs]));
+  assert.deepEqual(found('signatures -"keys big"').sort(), ids([sigs, keys]).sort(), 'an excluded phrase only excludes it in order');
+  assert.deepEqual(found('big-keys'), ids([keys]), 'a hyphen inside a term separates words, each needed, not a phrase');
+  assert.deepEqual(found('signatures !!! -'), found('signatures'), 'terms without words are ignored');
+
+  const bad = (q: string) => assert.throws(() => s.query({ where: { $text: q } }), /invalid: \$text/, q);
+  bad('"unclosed phrase');
+  bad('-signatures');
+  bad('!!!');
+});
+
 test('sorting by score puts the best matches first', () => {
   const s = world();
   const index = { title: ['prefix', 'text'], content: 'text', topics: 'exact' };
@@ -203,10 +226,10 @@ test('subquery limits: depth, count and values, refused rather than truncated', 
   for (const p of [ben, cat, dan]) put(s, post(ana, { kind: 'follow', slot: p.identity }));
   const follows = { $from: { kind: 'follow', author: ana.identity }, $select: 'slot' };
   const small = { ...DEFAULT_LIMITS, maxSubqueryValues: 2 };
-  assert.match(err(() => s.query({ where: { author: { $in: follows } } }, small)), /^limit-exceeded: subqueries produce more than 2/);
+  assert.match(err(() => s.query({ where: { author: { $in: follows } } }, small)), /^unsupported: subqueries produce more than 2/);
   const deep = { $from: { author: { $in: { $from: { author: { $in: follows } }, $select: 'slot' } } }, $select: 'slot' };
-  assert.match(err(() => s.query({ where: { author: { $in: deep } } })), /^limit-exceeded: subqueries nested more than 2/);
-  assert.match(err(() => s.query({ where: { $or: [1, 2, 3, 4, 5].map(() => ({ author: { $in: follows } })) } })), /^limit-exceeded: more than 4 subqueries/);
+  assert.match(err(() => s.query({ where: { author: { $in: deep } } })), /^unsupported: subqueries nested more than 2/);
+  assert.match(err(() => s.query({ where: { $or: [1, 2, 3, 4, 5].map(() => ({ author: { $in: follows } })) } })), /^unsupported: more than 4 subqueries/);
 });
 
 test('invalid queries', () => {

@@ -1,4 +1,4 @@
-// 05 §2.2–2.3: queries in MongoDB's filter syntax, and subqueries.
+// 05 §2.2–2.3 and §2.6: queries in MongoDB's filter syntax, subqueries, and counts.
 //
 // `checkQuery` validates a query as a relay would before running it.
 // `matches` tests one event against a filter whose subqueries have already
@@ -22,7 +22,7 @@ export interface Query {
   versions?: 'heads' | 'all';
 }
 
-/** A relay's limits on queries (05 §2.4, §6). */
+/** A relay's limits on queries (05 §2.4, §5). */
 export interface QueryLimits {
   maxQueryValues: number;
   maxSubqueryDepth: number;
@@ -40,8 +40,8 @@ export const DEFAULT_LIMITS: QueryLimits = {
 /** The sort for relevance, with `$text` (05 §2.2). */
 export const SCORE = 'score';
 const TIMESTAMP_FIELDS = new Set(['published', 'updated', 'expires']);
-/** Members with one value, where `$all` could never match. */
-const SINGLE_VALUED = new Set(HEADER);
+/** Members with one value, where `$all` could never match. `prev` is an array. */
+const SINGLE_VALUED = new Set(HEADER.filter((m) => m !== 'prev'));
 const LOGIC = new Set(['$and', '$or', '$nor']);
 const RANGE = new Set(['$gt', '$gte', '$lt', '$lte']);
 
@@ -99,13 +99,13 @@ function checkOperators(field: string, ops: Record<string, unknown>, c: Check, i
           break;
         }
         if (!Array.isArray(v)) fail('invalid', `${field}: ${op} takes an array or a subquery`);
-        if (v.length > c.limits.maxQueryValues) fail('limit-exceeded', `${field}: more than ${c.limits.maxQueryValues} values`);
+        if (v.length > c.limits.maxQueryValues) fail('unsupported', `${field}: more than ${c.limits.maxQueryValues} values`);
         v.forEach((x) => checkValue(field, op, x));
         break;
       case '$all':
         if (!inElement && SINGLE_VALUED.has(field)) fail('invalid', `${field} has one value, so $all could never match`);
         if (!Array.isArray(v)) fail('invalid', `${field}: $all takes an array`);
-        if (v.length > c.limits.maxQueryValues) fail('limit-exceeded', `${field}: more than ${c.limits.maxQueryValues} values`);
+        if (v.length > c.limits.maxQueryValues) fail('unsupported', `${field}: more than ${c.limits.maxQueryValues} values`);
         v.forEach((x) => checkValue(field, op, x));
         break;
       case '$exists':
@@ -143,7 +143,8 @@ function checkFilter(f: unknown, c: Check, inElement = false, top = false): void
     }
     if (k === '$text') {
       if (!top) fail('invalid', '$text goes at the top level of where, not in a subquery or $and, $or, $nor or $elemMatch');
-      if (typeof v !== 'string' || words(v).length === 0) fail('invalid', '$text takes text with at least one word');
+      if (typeof v !== 'string') fail('invalid', '$text takes text');
+      parseSearch(v);
       continue;
     }
     if (k.startsWith('$')) fail('invalid', `unknown operator ${k}`);
@@ -164,14 +165,14 @@ function checkSubquery(s: Subquery, c: Check): void {
     fail('invalid', 'a subquery has $from and $select');
   }
   c.subqueries.count++;
-  if (c.subqueries.count > c.limits.maxSubqueries) fail('limit-exceeded', `more than ${c.limits.maxSubqueries} subqueries`);
-  if (c.depth + 1 > c.limits.maxSubqueryDepth) fail('limit-exceeded', `subqueries nested more than ${c.limits.maxSubqueryDepth} deep`);
+  if (c.subqueries.count > c.limits.maxSubqueries) fail('unsupported', `more than ${c.limits.maxSubqueries} subqueries`);
+  if (c.depth + 1 > c.limits.maxSubqueryDepth) fail('unsupported', `subqueries nested more than ${c.limits.maxSubqueryDepth} deep`);
   if (typeof s.$select !== 'string') fail('invalid', '$select names a field');
   checkPath(s.$select, false);
   checkFilter(s.$from, { ...c, depth: c.depth + 1 });
 }
 
-/** Validate a query (05 §2.2–2.3). Throws `invalid:` or `limit-exceeded:` errors. */
+/** Validate a query (05 §2.2–2.3). Throws `invalid:` or `unsupported:` errors. */
 export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS): Query {
   if (!isObject(q)) fail('invalid', 'a query is an object');
   for (const k of Object.keys(q)) {
@@ -192,6 +193,17 @@ export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS): Qu
   if ('limit' in q && (!Number.isSafeInteger(q.limit) || (q.limit as number) < 0)) fail('invalid', 'limit is a whole number');
   if ('versions' in q && q.versions !== 'heads' && q.versions !== 'all') fail('invalid', 'versions is "heads" or "all"');
   return q as unknown as Query;
+}
+
+/** A query for `/count` (05 §2.6): `where` and `versions`, with no `sort` or `limit`. */
+export type CountQuery = Pick<Query, 'where' | 'versions'>;
+
+/** Validate a count query (05 §2.6). Throws `invalid:` or `unsupported:` errors. */
+export function checkCountQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS): CountQuery {
+  if (isObject(q)) {
+    for (const k of ['sort', 'limit']) if (k in q) fail('invalid', `a count has no ${k}`);
+  }
+  return checkQuery(q, limits);
 }
 
 // ---------------------------------------------------------------------------
@@ -278,18 +290,66 @@ function textOf(e: Event): string[] {
   return out;
 }
 
-/** Does an event's text contain every word of a `$text` search? */
+/**
+ * A term of a `$text` search (05 §2.2): its words, whether they must appear
+ * together and in order (a phrase), and whether the term excludes events.
+ */
+export interface SearchTerm {
+  words: string[];
+  phrase: boolean;
+  exclude: boolean;
+}
+
+const TERM = /\s*(-?)(?:"([^"]*)"|([^\s"]+))\s*/y;
+
+/**
+ * Parse a `$text` search: terms separated by spaces, each a word or a
+ * `"quoted phrase"`, either one excluded by a leading `-`. Terms without
+ * words are ignored. Throws `invalid:` for an unclosed quote, or a search
+ * with nothing to find.
+ */
+export function parseSearch(search: string): SearchTerm[] {
+  const terms: SearchTerm[] = [];
+  TERM.lastIndex = 0;
+  while (TERM.lastIndex < search.length) {
+    const at = TERM.lastIndex;
+    const m = TERM.exec(search);
+    if (!m) {
+      if (/^\s*$/.test(search.slice(at))) break;
+      fail('invalid', '$text: a quote that is never closed');
+    }
+    const phrase = m[2] !== undefined;
+    const ws = words(phrase ? m[2]! : m[3]!);
+    if (ws.length > 0) terms.push({ words: ws, phrase, exclude: m[1] === '-' });
+  }
+  if (!terms.some((t) => !t.exclude)) fail('invalid', '$text needs at least one word to find, not only words to exclude');
+  return terms;
+}
+
+/** Does any one of an event's texts hold these words in a row? */
+function hasPhrase(texts: string[][], phrase: string[]): boolean {
+  return texts.some((t) => t.some((_, i) => phrase.every((w, j) => t[i + j] === w)));
+}
+
+/** Does a term occur in an event's text, given as the words of each text value? */
+function hasTerm(texts: string[][], all: Set<string>, t: SearchTerm): boolean {
+  return t.phrase ? hasPhrase(texts, t.words) : t.words.every((w) => all.has(w));
+}
+
+/** Does an event's text contain every term of a `$text` search, and none it excludes? */
 function matchesText(e: Event, search: string): boolean {
-  const have = new Set(textOf(e).flatMap(words));
-  return words(search).every((w) => have.has(w));
+  const texts = textOf(e).map(words);
+  const all = new Set(texts.flat());
+  return parseSearch(search).every((t) => hasTerm(texts, all, t) !== t.exclude);
 }
 
 /**
- * How well an event matches a `$text` search: how often the words occur in its
- * text. The spec leaves relevance to each relay (05 §2.2); this is one way.
+ * How well an event matches a `$text` search: how often the words it looks
+ * for occur in its text. The spec leaves relevance to each relay (05 §2.2);
+ * this is one way.
  */
 export function textScore(e: Event, search: string): number {
-  const want = new Set(words(search));
+  const want = new Set(parseSearch(search).filter((t) => !t.exclude).flatMap((t) => t.words));
   return textOf(e).flatMap(words).filter((w) => want.has(w)).length;
 }
 
@@ -394,7 +454,7 @@ export function resolveSubqueries(f: Filter, run: (f: Filter) => Event[], limits
         for (const e of run(from)) for (const x of leaves(valuesOf(e, v.$select))) if (isScalar(x)) set.add(x);
         budget.values += set.size;
         if (budget.values > limits.maxSubqueryValues) {
-          fail('limit-exceeded', `subqueries produce more than ${limits.maxSubqueryValues} values`);
+          fail('unsupported', `subqueries produce more than ${limits.maxSubqueryValues} values`);
         }
         out[op] = [...set];
       } else if (op === '$not' && isObject(v)) {

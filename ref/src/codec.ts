@@ -7,14 +7,12 @@ import { base58, base64urlnopad } from '@scure/base';
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
-/** A protocol rule was broken. The string code is internal, not a wire status. */
+/** A protocol rule was broken. `code` matches the relay message prefixes where one fits. */
 export class AnkhError extends Error {
   readonly code: string;
-  readonly reason: string;
   constructor(code: string, message: string) {
     super(`${code}: ${message}`);
     this.code = code;
-    this.reason = message;
   }
 }
 
@@ -138,7 +136,7 @@ export function varint(n: number): Uint8Array {
 const UNRESERVED = /^[A-Za-z0-9._~:-]$/;
 
 /**
- * 01 §8: percent-encode a slot for an `ankh://` URI. Every UTF-8 byte except
+ * 01 §8: percent-encode a slot for an `ankh:` URI. Every UTF-8 byte except
  * `A–Z a–z 0–9 - . _ ~ :` becomes `%XX` with uppercase hex, so each slot has
  * exactly one encoding.
  */

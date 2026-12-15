@@ -1,0 +1,130 @@
+// 05 §1.6, §2.1 and §2.2: what a relay answers over HTTP, and the one URL of each query.
+
+import { AnkhError, canonical, fail, utf8 } from './codec.ts';
+import type { Index } from './event.ts';
+import type { PutResult } from './store.ts';
+
+/** Each error code's HTTP status (05 §1.6). */
+export const ERROR_STATUS = {
+  invalid: 400,
+  'auth-required': 401,
+  blocked: 403,
+  restricted: 403,
+  'key-revoked': 403,
+  'key-expired': 403,
+  missing: 409,
+  'key-missing': 409,
+  deleted: 410,
+  expired: 410,
+  'too-large': 413,
+  unsupported: 422,
+  'rate-limited': 429,
+  error: 500,
+} as const;
+
+export type ErrorCode = keyof typeof ERROR_STATUS;
+
+/** The body of an error response (05 §1.6). */
+export interface ErrorBody {
+  error: ErrorCode;
+  message?: string;
+  /** With `missing`: the versions the relay doesn't have. */
+  missing?: string[];
+  /** With `key-missing`: the key digest whose key event the relay doesn't have. */
+  key?: string;
+}
+
+/** The body of a successful publish (05 §2.1). */
+export interface PublishBody {
+  id: string;
+  duplicate?: true;
+  forked?: string[];
+  unindexed?: Index;
+}
+
+export interface Response<T> {
+  status: number;
+  body: T;
+}
+
+/**
+ * 05 §2.2: percent-encode for a query URL. Every UTF-8 byte except RFC 3986's
+ * unreserved characters, `A–Z a–z 0–9 - . _ ~`, becomes `%XX` with uppercase
+ * hex, as Python's `quote(s, safe='')` does. (`encodeURIComponent` leaves
+ * `!'()*` as they are, and `curl --data-urlencode` writes a space as `+`.)
+ */
+export function percentEncode(s: string): string {
+  let out = '';
+  for (const b of utf8(s)) {
+    const c = String.fromCharCode(b);
+    out += b < 0x80 && UNRESERVED.test(c) ? c : '%' + b.toString(16).toUpperCase().padStart(2, '0');
+  }
+  return out;
+}
+
+const UNRESERVED = /^[A-Za-z0-9._~-]$/;
+const CURSOR = /^[A-Za-z0-9._~-]+$/;
+
+/**
+ * The one request target for a query (05 §2.2): its canonical form,
+ * percent-encoded, in `q`, and the cursor of the page wanted, if any, in
+ * `after`. `path` is the endpoint's, as `/query` or `/subscribe`, after the
+ * relay's base URL.
+ */
+export function queryTarget(path: string, query: unknown, after?: string): string {
+  if (after !== undefined && !CURSOR.test(after)) fail('invalid', 'a cursor is made of unreserved characters');
+  return `${path}?q=${percentEncode(canonical(query))}${after === undefined ? '' : `&after=${after}`}`;
+}
+
+/**
+ * Read the query string of a request to `/query` or `/subscribe`, without the
+ * `?`, exactly as it arrived. Throws `invalid:` unless it is in the one form
+ * `queryTarget` makes, so that every request for a query has the same URL.
+ * Checking the query itself is `checkQuery`'s job.
+ */
+export function parseQueryString(search: string): { query: unknown; after?: string } {
+  const [q, after, ...rest] = search.split('&');
+  if (!q?.startsWith('q=') || rest.length > 0 || (after !== undefined && !after.startsWith('after='))) {
+    fail('invalid', 'a query URL has q, then optionally after, and nothing else');
+  }
+  const cursor = after?.slice('after='.length);
+  if (cursor !== undefined && !CURSOR.test(cursor)) fail('invalid', 'a cursor is made of unreserved characters');
+  const encoded = q.slice('q='.length);
+  let query: unknown;
+  try {
+    query = JSON.parse(decodeURIComponent(encoded));
+  } catch {
+    fail('invalid', 'q is a percent-encoded JSON query');
+  }
+  if (percentEncode(canonical(query)) !== encoded) {
+    fail('invalid', 'q must be the query\'s canonical form, percent-encoded as 05 §2.2 says');
+  }
+  return cursor === undefined ? { query } : { query, after: cursor };
+}
+
+/** An error response. */
+export function errorResponse(error: ErrorCode, message?: string, extra: Omit<ErrorBody, 'error' | 'message'> = {}): Response<ErrorBody> {
+  return { status: ERROR_STATUS[error], body: { error, ...(message ? { message } : {}), ...extra } };
+}
+
+/** The response to an `AnkhError`, such as `checkQuery` throws for a query it refuses. */
+export function errorFrom(err: unknown): Response<ErrorBody> {
+  if (err instanceof AnkhError && err.code in ERROR_STATUS) {
+    return errorResponse(err.code as ErrorCode, err.message.slice(err.code.length + 2));
+  }
+  return errorResponse('error', err instanceof Error ? err.message : undefined);
+}
+
+/** The relay's answer to `POST /events` (05 §2.1). */
+export function publishResponse(id: string, r: PutResult): Response<PublishBody | ErrorBody> {
+  if (r.ok) {
+    const body: PublishBody = { id };
+    if (r.duplicate) body.duplicate = true;
+    if (r.forked) body.forked = r.forked;
+    if (r.unindexed) body.unindexed = r.unindexed;
+    return { status: r.duplicate ? 200 : 201, body };
+  }
+  if (r.code === 'missing') return errorResponse('missing', r.message, { missing: r.missing });
+  if (r.code === 'key-missing') return errorResponse('key-missing', r.message, { key: r.key });
+  return errorResponse(r.code, r.message);
+}

@@ -47,7 +47,7 @@ The 897-byte Falcon key, and the root's 7.9 KB signature over it, are in the
 key event ([03](../spec/03-keys.md)), which a verifier fetches once per key and
 caches. There is no log to fetch, no directory and no witnesses.
 
-### Identities and keys are `did:key`
+### Identities are DIDs
 
 An identity is a public key, which is exactly what a
 [`did:key`](https://w3c-ccg.github.io/did-key-spec/) is: a DID that holds a
@@ -60,10 +60,11 @@ two types being confused. It also makes Ankh's identities and keys readable
 by DID and Verifiable Credential tools, and the codes come from a registry
 that already lists SLH-DSA, ML-DSA and ML-KEM.
 
-DID methods that resolve through a server, such as did:plc and did:web, would
-make identities depend on that server and bring back the identity document
-Ankh avoids; relays would have to resolve them to check anything. Only
-`did:key` is allowed.
+Identities are DIDs, not bare keys, so that a later version of Ankh could
+admit another DID method without changing the form of any identity or event.
+A key event names the root that signed it in `key`, apart from the `author`
+([03 §1](../spec/03-keys.md#1-the-key-event)); for a `did:key` the two are
+the same string. This draft allows only `did:key`.
 
 A `did:key` resolves to a document made from the key alone, naming the root
 as the identity's only key. Ankh's delegation to signing keys is in key
@@ -146,7 +147,7 @@ Blossom use.
 ### Nostr's shape, with names for kinds
 
 Most of what makes Nostr useful is
-its kinds and NIPs. Ankh keeps signed JSON events, the message names, and the
+its kinds and NIPs. Ankh keeps signed JSON events and the
 meaning NIPs give each kind, but kinds are names
 ([nips#511](https://github.com/nostr-protocol/nips/issues/511)). Numbers
 needed a registry to avoid collisions, and hid meaning in number ranges. Core
@@ -155,6 +156,49 @@ reversed (`pub.ditto.zap-split`), as Java packages and AT Protocol's NSIDs
 are, so no registry is needed at all ([nips#162](https://github.com/nostr-protocol/nips/issues/162)).
 A name costs a few bytes more than a number, which is little next to a
 666-byte signature.
+
+### Twelve members instead of seven
+
+A Nostr event has seven members, and an Ankh event twelve
+([04 §1](../spec/04-events.md#1-format)), nine of them required. Nostr's seven
+were never the whole header, though: the `d` tag, which makes an event
+addressable, and the `expiration` tag are protocol fields that relays have to
+dig out of `tags`, and the kind number's range decides how an event is stored.
+Ankh moves those into the open, and each other change follows from something
+Ankh does that Nostr doesn't:
+
+| Nostr | Ankh | Why |
+| --- | --- | --- |
+| `id` | `id` | |
+| `pubkey` | `author`, `key` | The identity outlives the keys that sign for it |
+| `created_at` | `published`, `updated` | Every event can be edited |
+| `kind` | `kind` | |
+| `d` tag | `slot` | Every event has an address |
+| `expiration` tag | `expires` | Relays enforce it |
+| | `prev` | Forks are merged, not overwritten |
+| `tags`, `content` | `body`, `index` | Relays query a structured body without knowing kinds |
+| `sig` | `sig` | |
+
+The members that look redundant earn their place:
+
+- **`id`** can be recomputed from the event, and every verifier does. It
+  stays because `prev`, references, relays' answers, logs and deduplication
+  all name events by it, and nothing that only reads them should have to hash
+  first.
+- **`key`** saves a verifier from fetching every key the author has issued and
+  trying each. In a key event it repeats `author`; leaving it out there would
+  move the exception from the key to the kind, not remove it.
+- **`published`** could be read from an address's first version, but a store
+  that keeps only heads ([04 §6.4](../spec/04-events.md#64-rules-for-storing-versions))
+  doesn't have it, and feeds are sorted by it. Leaving it out of first
+  versions, where it equals `updated`, would save about 40 bytes before
+  compression and make every reader fall back from one member to the other.
+- **`index`** is what it costs for relays not to know kinds
+  ([below](#events-say-how-theyre-indexed)). It is signed, so nobody passing
+  an event on can change what it asks relays to index.
+- **`body`** is required even when empty, as in a follow, and **`slot`** even
+  when `""` ([below](#slots-are-required)), so neither has a second way to be
+  written.
 
 ### Every event is addressable
 
@@ -168,27 +212,53 @@ AT Protocol works the same way: every record has a key within its collection
 and can be updated. Ephemeral events became a short `expires`, which is
 signed, so nobody can store them permanently.
 
-### Compare-and-swap instead of last write wins
+### Merges instead of last write wins
 
 On Nostr, a client that
 publishes a replaceable event before it has synced overwrites what it hadn't
 seen, which is how people lose all their follows
 ([nips#349](https://github.com/nostr-protocol/nips/pull/349),
 [nips#1179](https://github.com/nostr-protocol/nips/issues/1179)). In Ankh a
-version names the version it replaces, and a relay refuses it unless that is
-the current head, saying what the head is. The client merges and tries again.
-Nothing is lost silently, and old versions are ordinary events, which gives
-edit history and rollback ([nips#1731](https://github.com/nostr-protocol/nips/issues/1731)).
+version names the versions it replaces in `prev`. A relay that receives an
+edit of a version that was already replaced keeps it, and answers that the
+address has forked, naming the other heads; the client merges them into a
+version whose `prev` names them all, as a merge commit does in Git. Nothing is
+lost silently, and old versions are ordinary events, which gives edit history
+and rollback ([nips#1731](https://github.com/nostr-protocol/nips/issues/1731)).
 
-### Addresses are `ankh://` URIs
+An earlier draft refused such an edit outright, with `prev` naming a single
+version that had to be the relay's current head. That keeps one relay's
+history a line, but not the network's: when two relays each accept a
+different edit, neither will take the other's branch, so the merge reaches
+only one of them, and the fork never closes. Relays couldn't sync with each
+other either. Accepting every version whose predecessors the relay has, and
+naming all of them in a merge, means relays given the same events agree on
+the heads, in whatever order they arrive. `prev` is an array even for one
+version, so there is one way to write it.
+
+### Addresses are `ankh:` URIs
 
 An address needs to be one string, to put in a body, a slot or a link, and
 to compare. `<author>:<kind>:<slot>` worked while identities were hex, but a
-`did:key` has colons of its own. An `ankh://` URI, like AT Protocol's
-`at://`, splits on `/`, which neither identities nor kinds contain, and
-percent-encodes the slot, which may contain anything. The encoding is fixed
-to one form ([01 §8](../spec/01-encoding.md#8-uris)), so that equal addresses
-are equal strings, as joins need.
+`did:key` has colons of its own. An `ankh:` URI splits on `/`, which neither
+identities nor kinds contain, and percent-encodes the slot, which may contain
+anything. The encoding is fixed to one form
+([01 §8](../spec/01-encoding.md#8-uris)), so that equal addresses are equal
+strings, as joins need.
+
+There is no `//`. AT Protocol's `at://<did>/…` puts a DID where a URI's host
+goes, and a host can't contain colons, so `at://` URIs are valid under
+neither RFC 3986 nor the WHATWG URL Standard, and many URL parsers, Go's and
+most of Rust's among them, can't read them. Bluesky is fixing that at the
+IETF: its spaces launched with `at:space/…`, and it has
+[proposed](https://mailarchive.ietf.org/arch/msg/atp/qdQW8uhv_eIKkTAq0DB8On-Ijfg/)
+`at:public/…` for everything else, keeping `at://` forever for the records
+that already hold it. With nothing deployed, Ankh can start with the valid
+form: `ankh:<did>/<kind>/<slot>` puts the DID in the path, where colons are
+allowed, as Nostr's `nostr:` links do without a `//`. Ankh needs no word like
+AT Protocol's `public/` or `space/` after the scheme: those tell apart two
+forms of the same shape, and every form of an `ankh:` URI starts with a DID,
+so a form added later can start with anything else.
 
 Event ids stay bare hashes, not URIs. An id is self-verifying and needs no
 address to look up, and putting the address in it would repeat members the
@@ -295,6 +365,14 @@ title or a post's body alike and can rank the two together. Autocomplete,
 which is always about one field (people whose name starts with what's been
 typed), stays an operator on a path.
 
+The search string takes MongoDB's syntax too: `"quoted phrases"` and
+`-excluded` words, which every full-text engine (SQLite's FTS5, Postgres,
+Tantivy, Elasticsearch) already supports, so relays don't have to translate
+much. Every word must match, as on NIP-50 relays and most search boxes,
+rather than any word, as in MongoDB. Exclusions only narrow a search: one
+with nothing but exclusions would mean everything that lacks a word, which a
+relay could answer only by scanning, so it's refused.
+
 ### JCS for canonical form
 
 Nostr hashes a fixed array of fields. Ankh's events have optional members and
@@ -340,12 +418,144 @@ declarations) compress away without a format of their own. JSON stays what
 people can read in a log, a browser or a terminal, and there's one form of
 an event rather than two with a conversion between them.
 
-HTTP is the transport because it already does what a binary format would have
-had to add: compression (`Content-Encoding`) and negotiation (`Accept` and the
-rest) are standard, and every language, proxy and cache speaks it. Clients
-talk to relays directly, so no gateway has to stand between them to give
-browsers and servers an HTTP API. WebSockets may come back later as a second
-transport for the same messages.
+HTTP already does what a binary format would have had to add: compression
+(`Content-Encoding`) and negotiation (`Accept-Encoding`) are standard.
+
+### HTTP instead of WebSockets
+
+Nostr's WebSocket protocol is one of the things people complain about most.
+Every request, even fetching one event, opens a connection and a
+subscription; nothing can be cached, by a browser or a CDN; `curl` can't talk
+to a relay; and load balancers, proxies, rate limiters and logs all see one
+long connection instead of requests. Those who want HTTP build gateways that
+stand between clients and relays, which Nostr's developers in turn point to
+as a reason not to add it
+([background](https://ditto.pub/nevent1qgsqgc0uhmxycvm5gwvn944c7yfxnnxm0nyh8tt62zhrvtd3xkj8fhgqyptvrj5gz9cewlt4wxe88ztwra524ann2p5dstaf54jkwswemgutsm5yyk4)).
+
+Ankh relays speak HTTP and nothing else ([05](../spec/05-relays.md)), as if
+the protocol had started there rather than translating Nostr's messages:
+
+- **A base URL and fixed endpoints**, so a relay can live under a path next to
+  a website, and its URL alone says where everything is. The information
+  document has its own path instead of NIP-11's `Accept` header, so a relay's
+  front page stays the operator's and nothing depends on content negotiation.
+- **Queries with `GET`**, the query in the URL. A `GET` can be cached, by the
+  browser and by a CDN, and a `GET` without `Authorization` needs no CORS
+  preflight, which saves a round trip. `POST` is
+  there for queries too long for a URL. HTTP's proposed `QUERY` method would
+  give both, a body and caching, once browsers and CDNs support it.
+- **One URL for each query.** A cache keys answers by the exact bytes of the
+  URL, so if clients could write the same query in several ways (members in
+  another order, spaces, other escapes), each would be its own cache entry,
+  and only clients written to agree would share answers. In an open network
+  nobody can make every client careful, so relays refuse every form but one:
+  the canonical JSON every client already makes for signatures, escaped one
+  way ([05 §2.2](../spec/05-relays.md#22-queries)). Then caching doesn't
+  depend on clients' good behavior. An event by id and the current version
+  at an address are queries like any other, with one URL each, which a relay
+  can cache for a long time and purge when it stores or deletes something
+  there; they have no paths of their own, which would be second URLs for the
+  same answers, and ones clients might not use. The query stays a URL parameter, not a path segment, because most
+  queries hold `/` (every `ankh:` address does), which servers and proxies
+  decode, refuse or merge when it's escaped in a path.
+- **Many small requests, not batches.** Over HTTP/2 a client's requests
+  share one connection, run at once, and repeat headers for a few bytes each,
+  so a client asks for each count on its own
+  ([05 §2.6](../spec/05-relays.md#26-counts)). A batch, such as the counts of
+  every post in a feed, would be unique to each feed and almost never
+  cached; one request per post has a URL every reader of that post shares.
+  Relays limit by what requests cost, not by how many there are.
+- **Counts that merge.** Relays can give HyperLogLog registers with a count,
+  as NIP-45 does, so a client can add up several relays without counting
+  anything twice ([05 §2.7](../spec/05-relays.md#27-merging-counts-across-relays)).
+  NIP-45 reads register bits straight out of a pubkey, at an offset taken from
+  the filter, and leaves the estimate to each client. Ankh hashes each
+  counted address together with the canonical query, which works for any
+  query and any kind of slot, gives each query registers of its own, and
+  names one estimator, so clients show the same number.
+- **Statuses and error codes** instead of prefixes in strings. The status is
+  what HTTP software (retries, caches, monitoring) understands; the code is
+  what clients act on, since several share a status; and data such as the
+  ids `missing` lists is a member, not text to parse.
+- **Cursors for paging** instead of Nostr's `until`, which repeats or skips
+  events that share a timestamp.
+- **Server-Sent Events for live queries.** A subscription is one response
+  that doesn't end: plain HTTP, through every proxy and CDN, multiplexed with
+  other requests over HTTP/2, compressed like any other response, and resumed
+  after a drop with `Last-Event-ID`, which browsers' `EventSource` sends by
+  itself. WebSockets would need their own framing, their own reconnection,
+  and their own way through proxies, for a stream that only goes one way:
+  clients publish and query with ordinary requests.
+- **Authentication per request**, with a signed event in `Authorization`, as
+  [NIP-98](https://github.com/nostr-protocol/nips/blob/master/98.md) does.
+  NIP-42's challenge needs a connection to hold it; over HTTP it would need a
+  round trip and a store shared by every server behind the relay's load
+  balancer. Naming the relay, and expiring within ten minutes, do the
+  challenge's work. Binding each auth event to one request, as NIP-98 does,
+  would mean signing every request; one auth event serves a client's
+  requests to a relay for its few minutes, as a bearer token would.
+- **CORS is required**, because web clients talk to relays directly, from any
+  origin. Without it, a web client would need a server of its own between it
+  and every relay.
+
+It costs little: a client that subscribes and publishes makes several
+requests where it had one socket, but over HTTP/2 they share one connection
+anyway.
+
+### One interface for signers
+
+Nostr has a signer interface for each place a signer lives:
+[NIP-07](https://github.com/nostr-protocol/nips/blob/master/07.md) in
+browsers, [NIP-46](https://github.com/nostr-protocol/nips/blob/master/46.md)
+through relays, [NIP-55](https://github.com/nostr-protocol/nips/blob/master/55.md)
+on Android, and the NIP-5F draft over Unix sockets. Each names its methods
+differently (`signEvent`, `sign_event`, `SIGN_EVENT`), takes its parameters
+differently, asks for permissions differently or not at all, and fails
+differently, so a library supports them one by one, and a feature added to
+one, such as NIP-46's permissions, reaches the others late or never. Ankh defines the methods, permissions and errors once
+([08](../spec/08-signers.md)), and each transport says only how a request
+gets there and how the signer knows who sent it.
+
+Making Din's signer serve all four showed what else to leave behind:
+
+- **No current account.** NIP-07's `window.nostr` acts as whichever account
+  the signer has selected, so switching accounts switched every open tab's
+  identity underneath it, and clients that keep several accounts had no way
+  to name one. Din added `connect()`, `getSigner()` and `disconnect()` beside
+  NIP-07's methods, and kept the old ones acting as the selected account so
+  existing sites still worked. Ankh starts where Din ended up: a client holds
+  the identities the user gave it, every call names one, and a signer object
+  in the browser has its identity as a property, fixed for its life.
+- **Permissions when connecting.** NIP-46's `perms` and NIP-55's
+  `permissions` let a client say what it will do, so the user isn't asked
+  about every post; NIP-07 has nothing, so Din added it. Here it's part of
+  `connect` on every transport, a request the user can trim, never a grant.
+- **Scope fields, not special cases.** Some Nostr kinds reach beyond the
+  client: NIP-98 HTTP auth proves the user to the server its `u` tag names,
+  NIP-42 AUTH signs in to a relay, and Blossom tokens act on servers. Din
+  learned each one's tags so it could ask "sign in to relay.example.com?"
+  rather than "sign kind 22242?". Ankh's kind definitions name these fields
+  instead, so one rule covers them all, and kinds yet to be written.
+- **No encryption retrofits.** NIP-04 and NIP-44 are separate methods because
+  they came at different times, and both rest on elliptic curves. Ankh's
+  `encrypt` and `decrypt` wait for private messages to be specified, and
+  then there will be one of each.
+- **Secrets for apps.** An app that needs a secret of its own, to encrypt
+  its settings or seed a wallet, has nothing to derive it from on Nostr, so
+  each signer invents a way, or the app asks for a signature and hashes it.
+  `derive` gives each client its own, the same on every signer for the
+  identity.
+
+**Remote signers make identities of their own.** NIP-46 sends its messages
+as events signed by keys made for the connection. An Ankh identity costs a
+root and a 12 KB key event, which makes a new one per message, as giftwraps
+would need, too expensive. A connection needs only one per side, made at
+pairing and kept until it ends, so remote signers can use events like any
+other, checked like any other, through relays that know nothing about them.
+Each side seals its first message to the other's encryption key, and the
+session key is made from both, so neither side's key alone reads the
+connection. An HTTPS endpoint on the signer would be simpler, but a signer on
+a phone, or behind NAT, has no address to reach; relays already do.
 
 ## Sizes
 
@@ -374,10 +584,12 @@ the signature.
 1. **Encryption.** ML-KEM is a lattice scheme, like Falcon.
    Alternatives include a hybrid with HQC, or HQC alone, once standardized.
 2. **MLS for groups:** the cipher suite and event kinds.
-3. **Signing for apps** that shouldn't hold the user's key, like NIP-46 does
-   for Nostr: remote signers, or short-lived session keys.
+3. **Keys for apps.** Signers ([08](../spec/08-signers.md)) let apps sign
+   without holding the user's keys, but ask the signer for every event. An
+   app could instead hold a short-lived signing key of its own, limited to
+   some kinds, if key events could say so and relays enforced it.
 4. **Blossom authorization** uses Nostr-signed events and needs an Ankh
-   equivalent.
+   equivalent ([to do](todo.md#media-uploads)).
 5. **Kind names.** Who maintains the list of core names.
 6. **How ids are made.** Ids hash RFC 8785 canonical JSON. A Nostr-style array
    or a length-prefixed binary layout would leave fewer edge cases between

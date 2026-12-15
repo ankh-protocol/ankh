@@ -1,13 +1,15 @@
-// 04 §6–8 and 05 §2: storing versions, conflicts, expiration, deletion and queries.
+// 04 §6–8 and 05 §2: storing versions, conflicts, expiration, deletion, queries and counts.
 //
 // An in-memory store with the rules a relay (or a client's local database)
 // follows. It stores events that have already been validated (04 §2); use
 // `publish` to validate and store in one step.
 
-import { AnkhError, timestamp } from './codec.ts';
+import { AnkhError, fail, timestamp } from './codec.ts';
+import { hllAdd, hllNew } from './hll.ts';
 import { addressOf, checkEvent, deletedAddresses, formatAddress, KEY_KIND, unindexedOf, type Event, type Index } from './event.ts';
 import { acceptsNewEvents, canReplaceKeyEvent, resolveKey, type KeyState } from './keys.ts';
 import {
+  checkCountQuery,
   checkQuery,
   compareStrings,
   DEFAULT_LIMITS,
@@ -21,20 +23,23 @@ import {
   type QueryLimits,
   type Scalar,
 } from './query.ts';
-import { REASON, STATUS } from './response.ts';
 import { validateEvent } from './validate.ts';
 
 export type PutResult =
-  /** `unindexed` is what the store left out of the event's index (05 §2.4). */
-  | { ok: true; duplicate?: boolean; unindexed?: Index }
-  | { ok: false; code: 'conflict'; heads: string[]; message: string }
+  /**
+   * `unindexed` is what the store left out of the event's index (05 §2.4).
+   * `forked` lists the address's other heads, when the event didn't replace
+   * them all (04 §6.1).
+   */
+  | { ok: true; duplicate?: boolean; unindexed?: Index; forked?: string[] }
+  | { ok: false; code: 'missing'; missing: string[]; message: string }
   | { ok: false; code: 'key-missing'; key: string; message: string }
   | { ok: false; code: 'deleted' | 'expired' | 'invalid' | 'key-revoked' | 'key-expired'; message: string };
 
-/** The heads among some versions of one address: those no other version names as `prev` (04 §6.1). */
+/** The heads among some versions of one address: those no other version names in its `prev` (04 §6.1). */
 export function headsOf<T extends Pick<Event, 'id' | 'prev'>>(versions: Iterable<T>): T[] {
   const list = [...versions];
-  const replaced = new Set(list.map((v) => v.prev).filter((p) => p !== undefined));
+  const replaced = new Set(list.flatMap((v) => v.prev ?? []));
   return list.filter((v) => !replaced.has(v.id));
 }
 
@@ -96,20 +101,23 @@ export class Store {
     try {
       e = checkEvent(input);
     } catch (err) {
-      return { ok: false, code: 'invalid', message: err instanceof AnkhError ? err.reason : (err as Error).message };
+      // AnkhError's message starts with its code, which the error's own code repeats.
+      const message = err instanceof AnkhError ? err.message.slice(err.code.length + 2) : (err as Error).message;
+      return { ok: false, code: 'invalid', message };
     }
     if (this.events.has(e.id)) return { ok: true, duplicate: true };
     const keyEvents = e.kind === KEY_KIND ? [] : this.versions(formatAddress(e.author, KEY_KIND, e.key!));
     const v = validateEvent(e, keyEvents);
     if (!v.valid) {
-      return v.code === 'key-missing'
-        ? { ok: false, code: 'key-missing', key: e.key, message: v.reason }
-        : { ok: false, code: 'invalid', message: v.reason };
+      if (v.code === 'key-missing') return { ok: false, code: 'key-missing', key: e.key!, message: v.reason };
+      return { ok: false, code: v.code as 'invalid', message: v.reason };
     }
     if (e.kind === KEY_KIND) {
-      const replaced = e.prev === undefined ? undefined : this.events.get(e.prev);
-      if (replaced && !canReplaceKeyEvent(e, replaced)) {
-        return { ok: false, code: 'invalid', message: 'a revoked key stays revoked, and compromised stays compromised' };
+      for (const id of e.prev ?? []) {
+        const replaced = this.events.get(id);
+        if (replaced && !canReplaceKeyEvent(e, replaced)) {
+          return { ok: false, code: 'invalid', message: 'a revoked key stays revoked, and compromised stays compromised' };
+        }
       }
     } else {
       const accepts = acceptsNewEvents(this.keyState(e.author, e.key!)!, this.now());
@@ -129,14 +137,19 @@ export class Store {
       return { ok: false, code: 'deleted', message: 'the address was deleted after this event was made' };
     }
 
-    const heads = this.heads(address).map((h) => h.id);
-    if (e.prev === undefined && heads.length > 0) {
-      return { ok: false, code: 'conflict', heads, message: 'the address already has a version' };
+    const prev = e.prev ?? [];
+    const replaced = prev.map((id) => this.events.get(id));
+    if (replaced.some((r) => r !== undefined && addressOf(r) !== address)) {
+      return { ok: false, code: 'invalid', message: 'prev names a version at another address' };
     }
-    if (e.prev !== undefined && !heads.includes(e.prev)) {
-      return { ok: false, code: 'conflict', heads, message: 'prev is not the current version' };
+    const missing = prev.filter((_, i) => replaced[i] === undefined);
+    if (missing.length > 0) {
+      if (deletedAt !== undefined) return { ok: false, code: 'deleted', message: 'the versions it replaces were deleted' };
+      return { ok: false, code: 'missing', missing, message: 'publish the versions it replaces first' };
     }
-    if (e.prev !== undefined && this.events.get(e.prev)!.published !== e.published) {
+    // Versions of one address share `published`, except two first versions,
+    // whose merge keeps the earlier (04 §6.4).
+    if (replaced.length > 0 && e.published !== replaced.map((r) => r!.published).sort()[0]) {
       return { ok: false, code: 'invalid', message: 'published must stay the same in every version' };
     }
 
@@ -146,8 +159,12 @@ export class Store {
     this.addresses.set(address, set);
 
     if (e.kind === 'deletion') this.applyDeletion(e);
+    const result: PutResult = { ok: true };
     const unindexed = unindexedOf(e);
-    return unindexed ? { ok: true, unindexed } : { ok: true };
+    if (unindexed) result.unindexed = unindexed;
+    const forked = this.heads(address).map((h) => h.id).filter((id) => id !== e.id);
+    if (forked.length > 0) result.forked = forked.sort();
+    return result;
   }
 
   private applyDeletion(d: Event): void {
@@ -179,7 +196,7 @@ export class Store {
 
   /**
    * Answer a query (05 §2.2–2.3). Throws `invalid:` for a malformed query and
-   * `limit-exceeded` for one over the limits. This store can answer any query;
+   * `unsupported:` for one over the limits. This store can answer any query;
    * a relay also refuses what its indexes can't serve (05 §2.4).
    */
   query(input: unknown, limits: QueryLimits = DEFAULT_LIMITS): Event[] {
@@ -198,30 +215,28 @@ export class Store {
       .slice(0, q.limit ?? Infinity)
       .map(({ e }) => e);
   }
-}
 
-type OkDetails = { reason?: number; message?: string; unindexed?: Index; heads?: string[]; key?: string };
-type OkMessage = ['OK', string, number, OkDetails?];
-
-const STORE_FAILURE = {
-  conflict: [STATUS.CONFLICT, REASON.HEAD_CONFLICT],
-  deleted: [STATUS.GONE, REASON.DELETED], expired: [STATUS.GONE, REASON.EXPIRED],
-  invalid: [STATUS.BAD_REQUEST, undefined], 'key-missing': [STATUS.CONFLICT, REASON.KEY_MISSING],
-  'key-revoked': [STATUS.FORBIDDEN, REASON.KEY_REVOKED], 'key-expired': [STATUS.FORBIDDEN, REASON.KEY_EXPIRED],
-} as const;
-
-/** The relay's answer to an authorized EVENT request (05 §2.1). */
-export function okMessage(id: string, result: PutResult): OkMessage {
-  if (result.ok) {
-    if (result.duplicate) return ['OK', id, STATUS.OK];
-    return result.unindexed
-      ? ['OK', id, STATUS.CREATED, { unindexed: result.unindexed }]
-      : ['OK', id, STATUS.CREATED];
+  /**
+   * Count what a query matches (05 §2.6): addresses with a matching head, so
+   * a forked address counts once, or with `versions: "all"`, versions.
+   */
+  count(input: unknown, limits: QueryLimits = DEFAULT_LIMITS): number {
+    const q = checkCountQuery(input, limits);
+    const where = resolveSubqueries(q.where, (f) => this.current(f), limits);
+    if (q.versions === 'all') return [...this.events.values()].filter((e) => !this.isExpired(e) && matches(e, where)).length;
+    return new Set(this.current(where).map(addressOf)).size;
   }
-  const [status, reason] = STORE_FAILURE[result.code];
-  const details: OkDetails = { message: result.message };
-  if (reason !== undefined) details.reason = reason;
-  if (result.code === 'conflict') details.heads = result.heads;
-  if (result.code === 'key-missing') details.key = result.key;
-  return ['OK', id, status, details];
+
+  /**
+   * HyperLogLog registers for a count (05 §2.7): each address the count
+   * counts, hashed with the query. Only for `versions: "heads"`.
+   */
+  hll(input: unknown, limits: QueryLimits = DEFAULT_LIMITS): Uint8Array {
+    const q = checkCountQuery(input, limits);
+    if (q.versions === 'all') fail('invalid', 'hll counts addresses, so not with versions: "all"');
+    const where = resolveSubqueries(q.where, (f) => this.current(f), limits);
+    const registers = hllNew();
+    for (const address of new Set(this.current(where).map(addressOf))) hllAdd(registers, q, address);
+    return registers;
+  }
 }

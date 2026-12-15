@@ -1,8 +1,10 @@
 // Builds the test vectors in ref/vectors deterministically. See ref/vectors/README.md.
 
 import { CONTEXT, MULTICODEC, parseKey, type Alg } from '../src/algs.ts';
-import { canonical, digest, digestOf, hex, isTimestamp, utf8, varint } from '../src/codec.ts';
+import { canonical, digest, digestOf, encodeSlot, hex, isTimestamp, utf8, varint } from '../src/codec.ts';
 import { createEvent, formatAddress, type Body, type Event, type Index } from '../src/event.ts';
+import { hllAdd, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
+import { percentEncode, queryTarget } from '../src/http.ts';
 import { resolveKey } from '../src/keys.ts';
 import { Store } from '../src/store.ts';
 import { validateEvent } from '../src/validate.ts';
@@ -56,7 +58,7 @@ function encodingVectors() {
   const article = formatAddress(r.identity, 'article', 'why-ankh');
   const address = (name: string, kind: string, slot: string) => ({ name, valid: true, author: r.identity, kind, slot, uri: formatAddress(r.identity, kind, slot) });
   const invalid = (name: string, uri: string) => ({ name, valid: false, uri });
-  const base = `ankh://${r.identity}`;
+  const base = `ankh:${r.identity}`;
   const addresses = [
     address('a ULID slot', 'note', '01kbx4m2qzc2v8d0h7w3n5r9tf'),
     address('the empty slot', 'profile', ''),
@@ -68,11 +70,32 @@ function encodingVectors() {
     invalid('an unreserved character escaped', `${base}/note/%61`),
     invalid('a character that must be escaped, unescaped', `${base}/note/a b`),
     invalid('escapes that are not UTF-8', `${base}/note/%C3`),
-    invalid('a signing key as the author', `ankh://${f.key}/note/x`),
+    invalid('a signing key as the author', `ankh:${f.key}/note/x`),
     invalid('the old <author>:<kind>:<slot> form', `${r.identity}:note:x`),
+    invalid('the old ankh:// form, with a //', `ankh://${r.identity}/note/x`),
+  ];
+
+  // The one URL of each query (05 §2.2), as the query string after `/query?`.
+  const queryUrl = (name: string, query: unknown, after?: string) => ({ name, valid: true, query, ...(after ? { after } : {}), target: queryTarget('/query', query, after) });
+  const badUrl = (name: string, search: string) => ({ name, valid: false, search });
+  const topics = { where: { kind: 'note', 'body.topics': 'ankh' }, limit: 20 };
+  const queryUrls = [
+    queryUrl('members sorted, no whitespace, and only unreserved characters left as they are', topics),
+    queryUrl('an event by id, any version', { where: { id: '1220ccc3' }, versions: 'all' }),
+    queryUrl('an address: the slot is itself an address, so its colons and slashes are escaped', { where: { author: r.identity, kind: 'reaction', slot: article } }),
+    queryUrl('non-ASCII text and a space', { where: { $text: 'café 🦀' } }),
+    queryUrl('the next page', topics, 'c2FtcGxl'),
+    badUrl('members out of order', `q=${percentEncode('{"where":{"kind":"note","body.topics":"ankh"},"limit":20}')}`),
+    badUrl('whitespace outside strings', `q=${percentEncode('{"limit": 20,"where":{"body.topics":"ankh","kind":"note"}}')}`),
+    badUrl('a colon left unescaped', `q=${percentEncode(canonical(topics)).replaceAll('%3A', ':')}`),
+    badUrl('lowercase hex in an escape', `q=${percentEncode(canonical(topics)).replaceAll('%7B', '%7b')}`),
+    badUrl('an unreserved character escaped', `q=${percentEncode(canonical(topics)).replace('limit', '%6Cimit')}`),
+    badUrl('a space as +', `q=${percentEncode(canonical({ where: { $text: 'a b' } })).replace('%20', '+')}`),
+    badUrl('after before q', `after=c2FtcGxl&q=${percentEncode(canonical(topics))}`),
+    badUrl('another parameter', `q=${percentEncode(canonical(topics))}&limit=5`),
   ];
   return {
-    description: 'Canonical form, timestamps, keys as did:key, key digests, signatures with fixed randomness, an identity, addresses (01, 02).',
+    description: 'Canonical form, timestamps, keys as did:key, key digests, signatures with fixed randomness, an identity, addresses (01, 02), and query URLs (05 §2.2).',
     seed_derivation: 'seed(label, n) = first n bytes of SHA-256("<label>:0") || SHA-256("<label>:1") ...; keys use label "<alg>/<label>"',
     canonical: canonicalCases,
     timestamps,
@@ -83,6 +106,27 @@ function encodingVectors() {
       public_key_hex: hex(parseKey(r.identity, 'root').publicKey),
     },
     addresses,
+    query_urls: queryUrls,
+    hll: hllVectors(article),
+  };
+}
+
+/** HyperLogLog registers (05 §2.7): item hashes, registers and estimates for counts of made-up addresses. */
+function hllVectors(target: string) {
+  const query = { where: { kind: 'reaction', slot: target } };
+  const address = (i: number) => `ankh:did:key:z${i}/reaction/${encodeSlot(target)}`;
+  const items = [0, 1, 2].map((i) => ({ address: address(i), hash: hex(hllHash(query, address(i))) }));
+  const sets = [0, 1, 100, 1_000, 10_000].map((n) => {
+    const r = hllNew();
+    for (let i = 0; i < n; i++) hllAdd(r, query, address(i));
+    return { addresses: n, hll: hllEncode(r), estimate: hllEstimate(r) };
+  });
+  return {
+    description:
+      'Registers for counts under query. Set n holds n addresses: item i is "ankh:did:key:z" + i + "/reaction/" + the percent-encoded slot, for i from 0 to n - 1; items lists the first three with their hashes. The made-up identities are not valid did:key, which the registers don\'t need.',
+    query,
+    items,
+    sets,
   };
 }
 
@@ -103,21 +147,23 @@ function keyVectors() {
   const keyEvents = [phone, laptop, tablet, phoneLost, laptopRenewed, tabletRetired, ivyKey];
 
   const noteIndex: Index = { content: 'text', topics: 'exact' };
-  const note = (n: number, o: { at: number; slot: string; body: Body; prev?: Event; kind?: string; index?: Index | null }): Event =>
+  const note = (n: number, o: { at: number; slot: string; body: Body; prev?: Event | Event[]; kind?: string; index?: Index | null }): Event =>
     createEvent({
       author: id,
       signer: heidi.signing(n),
-      published: o.prev?.published,
+      published: o.prev === undefined ? undefined : (Array.isArray(o.prev) ? o.prev : [o.prev]).map((p) => p.published).sort()[0],
       updated: at(o.at),
       kind: o.kind ?? 'note',
       slot: o.slot,
-      prev: o.prev?.id,
+      prev: o.prev === undefined ? undefined : (Array.isArray(o.prev) ? o.prev : [o.prev]).map((p) => p.id),
       body: o.body,
       index: o.index === null ? undefined : (o.index ?? ((o.kind ?? 'note') === 'note' ? noteIndex : undefined)),
     });
 
   const fromLaptop = note(1, { at: 180_000, slot: '01kbx4q8w2e6r0t4y8v2j6k0p4', body: { content: 'Helo from my laptop.', topics: ['ankh'] } });
   const fromTablet = note(2, { at: 200_000, slot: '01kbx4p0c6v2b8n4m0k6j2h8g4', body: { content: 'Written on the tablet before I retired it.' } });
+  const laptopEdit = note(1, { at: 200_000, slot: fromLaptop.slot, prev: fromLaptop, body: { content: 'Hello from my laptop.', topics: ['ankh'] } });
+  const laptopFork = note(1, { at: 190_000, slot: fromLaptop.slot, prev: fromLaptop, body: { content: 'Helo from my laptop.', topics: ['ankh', 'pq'] } });
   const wrongKey = note(1, { at: 410_000, slot: '01kbx4z2x6c0v4b8n2m6k0j4h8', body: { content: 'Wrong key.' } });
   const cases = [
     {
@@ -125,7 +171,12 @@ function keyVectors() {
       event: note(0, { at: 60_000, slot: '01kbx4m2qzc2v8d0h7w3n5r9tf', index: null, body: { content: 'Written before my phone was stolen.', topics: ['ankh'] } }),
     },
     { name: 'laptop note: valid', event: fromLaptop },
-    { name: 'an edit of the laptop note (prev, the same published): valid', event: note(1, { at: 200_000, slot: fromLaptop.slot, prev: fromLaptop, body: { content: 'Hello from my laptop.', topics: ['ankh'] } }) },
+    { name: 'an edit of the laptop note (prev, the same published): valid', event: laptopEdit },
+    { name: 'another edit of the laptop note, made without seeing the first, so the address forks: valid', event: laptopFork },
+    {
+      name: 'a merge of the two edits (prev names both): valid',
+      event: note(1, { at: 210_000, slot: fromLaptop.slot, prev: [laptopEdit, laptopFork], body: { content: 'Hello from my laptop.', topics: ['ankh', 'pq'] } }),
+    },
     { name: 'tablet note: valid; the key was retired, so no warning', event: fromTablet },
     { name: 'deletion of the tablet note, from the laptop: valid', event: note(1, { at: 360_000, kind: 'deletion', slot: '01kbx4v0n4m8b2v6c0x4z8a2s6', body: { delete: [formatAddress(id, 'note', fromTablet.slot)] } }) },
     {
@@ -169,8 +220,23 @@ function keyVectors() {
     { name: 'autocomplete on a profile name', query: { where: { kind: 'profile', 'body.name': { $prefix: 'hei' } } } },
     { name: 'a home feed: notes by the identities Heidi follows', query: { where: { kind: 'note', author: { $in: follows } } } },
     { name: 'full text over every kind\'s text paths: words in a profile\'s bio', query: { where: { $text: 'testing ankh' } } },
+    { name: 'full text: a quoted phrase, its words together and in order', query: { where: { $text: '"testing ankh"' } } },
+    { name: 'full text: the same words in another order are not the phrase', query: { where: { $text: '"ankh testing"' } } },
+    { name: 'full text: a word excluded with -, here the typo of an earlier version', query: { where: { $text: 'laptop -helo' } } },
+    { name: 'full text: a phrase excluded', query: { where: { $text: 'laptop -"hello from"' } } },
     { name: 'full text, with an exact condition, best matches first', query: { where: { kind: 'note', 'body.topics': 'ankh', $text: 'laptop' }, sort: { score: -1 } } },
   ].map((q) => ({ ...q, expected: store.query(q.query).map((e) => e.id) }));
+  // Counts over the same store (05 §2.6).
+  const counts = [
+    { name: 'current notes: one per address', query: { where: { kind: 'note' } } },
+    { name: 'every version of the laptop note', query: { where: { kind: 'note', slot: fromLaptop.slot }, versions: 'all' } },
+    { name: 'notes by the identities Heidi follows', query: { where: { kind: 'note', author: { $in: follows } } } },
+  ].map((q) => {
+    const expected = store.count(q.query);
+    if (q.query.versions === 'all') return { ...q, expected };
+    const hll = store.hll(q.query);
+    return { ...q, expected, hll: hllEncode(hll), estimate: hllEstimate(hll) };
+  });
   return {
     keysFile: {
       description: 'An slh128s identity with three falcon512 keys: one revoked as compromised, one with an until time that is renewed, one retired; and another identity with one key (02, 03).',
@@ -184,9 +250,10 @@ function keyVectors() {
     },
     queriesFile: {
       description:
-        'Queries (05 §2.2–2.3) over a store holding the key events in keys.json and the valid events in events.json, with the ids each returns, in order.',
+        'Queries (05 §2.2–2.3) over a store holding the key events in keys.json and the valid events in events.json, with the ids each returns, in order, and counts (05 §2.6) over the same store.',
       now: at(20_000_000_000),
       queries,
+      counts,
     },
   };
 }

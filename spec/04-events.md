@@ -3,9 +3,10 @@
 Events are what users publish: posts, profiles, reactions, follows and
 everything else. They descend from Nostr's, with these differences:
 
-- the author is an identity, an SLH-DSA root key written as a `did:key`
-  ([02](02-identity.md)), and the event names the key that signed it, which
-  the root issued in a key event ([03](03-keys.md));
+- the author is an identity, a DID naming an SLH-DSA root key; in this
+  draft, the root key itself as a `did:key` ([02](02-identity.md)). The
+  event names the key that signed it, which the root issued in a key event
+  ([03](03-keys.md));
 - signatures are FN-DSA-512 (Falcon-512 in this draft, 666 bytes), except on
   key events;
 - kinds are names, not numbers;
@@ -21,13 +22,13 @@ everything else. They descend from Nostr's, with these differences:
 | Member | Type | Required | Description |
 | --- | --- | --- | --- |
 | `id` | digest | yes | `D(event; id, sig)`. |
-| `author` | identity | yes | The author's identity: its root key, as a `did:key` ([02 §1](02-identity.md#1-the-identity)). |
-| `key` | digest or identity | yes | The key that made `sig`: the key digest of a signing key the author issued ([02 §3](02-identity.md#3-how-an-event-proves-its-author)), or, in a key event and only there, the `author` itself, whose root signs it ([03 §1](03-keys.md#1-the-key-event)). |
-| `published` | timestamp | yes | When the address was first published ([01 §7](01-encoding.md#7-timestamps)). The same in every version (§6.4). |
+| `author` | identity | yes | The author's identity, a DID: in this draft its root key, as a `did:key` ([02 §1](02-identity.md#1-the-identity)). |
+| `key` | digest or key | yes | The key that made `sig`: the key digest of a signing key the author issued ([02 §3](02-identity.md#3-how-an-event-proves-its-author)), or, in a key event and only there, the author's root, as a `did:key` ([03 §1](03-keys.md#1-the-key-event)). |
+| `published` | timestamp | yes | When the address was first published ([01 §7](01-encoding.md#7-timestamps)). The same in every version, but for a merge of two first versions (§6.4). |
 | `updated` | timestamp | yes | When this version was made. Equal to `published` on a first version, and never earlier. |
 | `kind` | string | yes | What the event is (§5). |
-| `slot` | string | yes | Which instance of the kind (§6). At most 256 characters; may be empty. |
-| `prev` | digest | no | The `id` of the version this one replaces (§6). Absent on an address's first version. |
+| `slot` | string | yes | Which instance of the kind (§6). At most 512 characters; may be empty. |
+| `prev` | array of digests | no | The `id`s of the versions this one replaces (§6): one for an edit, several for a merge. 1 to 16 of them, each once. Absent on an address's first version. |
 | `expires` | timestamp | no | When the event stops being valid (§7). MUST be later than `updated`. |
 | `body` | object | yes | What the event says (§1.1). May be empty. |
 | `index` | object | no | Which body paths relays index, and how (§1.3). Absent, nothing in the body is indexed. |
@@ -45,7 +46,7 @@ is covered by the id and the signature.
   "updated": "2026-12-07T04:06:40.456Z",
   "kind": "article",
   "slot": "why-ankh",
-  "prev": "1220aaa1…07",
+  "prev": ["1220aaa1…07"],
   "body": {
     "title": "Why Ankh",
     "image": { "url": "https://example.com/cover.jpg", "alt": "An ankh in circuitry", "width": 1200, "height": 630 },
@@ -93,14 +94,14 @@ anywhere else ([05 §2.3](05-relays.md#23-joins)):
 
 | Refers to | Written as | Example |
 | --- | --- | --- |
-| An identity | its `did:key`, as `author` | `"did:key:z4cyVf6g…tppm"` |
+| An identity | its DID, as `author` | `"did:key:z4cyVf6g…tppm"` |
 | An event (one version) | its digest, as `id` | `"1220bbb2…e1"` |
-| An address | an `ankh://` URI ([01 §8](01-encoding.md#8-uris)) | `"ankh://did:key:z4cyVf6g…tppm/article/why-ankh"` |
+| An address | an `ankh:` URI ([01 §8](01-encoding.md#8-uris)) | `"ankh:did:key:z4cyVf6g…tppm/article/why-ankh"` |
 | Anything on the web | an absolute URL | `"https://example.com/post"` |
 
 What a value refers to is given by the field it's in and the kind's
-definition, not by the value. The three have different shapes (`did:key:`,
-`1220…`, `ankh://`), so anyone can tell which a value is without
+definition, not by the value. The three have different shapes (`did:`,
+`1220…`, `ankh:`), so anyone can tell which a value is without
 knowing the kind.
 
 Each has exactly one string form, so values compare as strings. A reference
@@ -184,9 +185,8 @@ An event is **valid** when:
 1. It is well formed ([01](01-encoding.md), §1 and §5), within the size
    limit, and `id` is correct.
 2. `sig` verifies with the key `key` names:
-   - if `key` is the `author`, the root key the `author` holds. Only a key
-     event may name it, and a key event MUST
-     ([03 §1](03-keys.md#1-the-key-event));
+   - in a key event, the author's root, which `key` MUST name. Only a key
+     event may name a root ([03 §1](03-keys.md#1-the-key-event));
    - otherwise, the key issued by a valid key event by `author` whose slot is
      `key`.
 3. For kind `key`, it follows [03 §1](03-keys.md#1-the-key-event); for kind
@@ -235,7 +235,7 @@ extension = label 1*("." label) "." core       ; label = 1*(a-z / 0-9 / "-")
 An extension kind has at least three parts separated by dots: the last is the
 name, and the ones before it are the domain, reversed, as in Java packages
 and AT Protocol's NSIDs. Core kinds contain no dots, so the two can't be
-confused, and neither contains `/`, so kinds go into `ankh://` URIs as they
+confused, and neither contains `/`, so kinds go into `ankh:` URIs as they
 are.
 
 and is at most 128 characters long. Anything else is invalid.
@@ -256,24 +256,31 @@ whether editing it makes sense or whether references to it name a version
 ### 6.1 Addresses
 
 An event's **address** is the triple (`author`, `kind`, `slot`), written
-as an `ankh://` URI where one string is needed (§1.2,
+as an `ankh:` URI where one string is needed (§1.2,
 [01 §8](01-encoding.md#8-uris)). Events with the
 same address are **versions** of one thing, such as a post and its edits.
 Two events are at the same address only if all three members are equal; a
 slot of `""` is just another value.
 
 A version with no `prev` is a **first version**. A version with `prev` names
-the version it replaces, which MUST be at the same address. The versions at an
-address form a tree linked by `prev`. Its **heads** are the versions no other
-version at the address names as `prev`.
+the versions it replaces, which MUST be at the same address. The versions at
+an address form a graph linked by `prev`, as commits do in Git. Its **heads**
+are the versions no other version at the address names in its `prev`.
 
-Normally an address has one head. It has more when two devices edit the same
-version without seeing each other's edit, and two relays each accept a
-different one ([05 §2.1](05-relays.md#21-publishing-and-conflicts) keeps a
-single relay from doing that). A client that finds several heads SHOULD merge
-them, by publishing a version that replaces one of them with the others'
-changes included, or else show the newest (latest `updated`, then the `id`
-that sorts first when ids are sorted lexically as strings).
+Normally an address has one head. It **forks**, and has several, when two
+devices edit the same version without seeing each other's edit, or both
+publish a first version at the address. Nothing is lost: every head is kept,
+and a relay that accepts a version that forks an address says so
+([05 §2.1](05-relays.md#21-publishing-forks-and-merges)).
+
+A client that finds several heads SHOULD **merge** them: publish one version
+whose `prev` names all of them, with their changes combined. How to combine
+them is up to the kind (§5); for most, the client takes each field from the
+head that changed it, and asks the user when two heads changed the same field
+differently. A merge leaves one head on every store that has it. Until a fork
+is merged, clients show the newest head (latest `updated`, then the `id` that
+sorts first when ids are sorted lexically as strings), and treat the address
+as one thing, not one per head.
 
 ### 6.2 Choosing a slot
 
@@ -288,8 +295,7 @@ Each kind's definition says what its slot holds. Common patterns:
 
 ULIDs begin with their creation time, so slots of posts sort in the order they
 were written. A client that reuses a slot by mistake doesn't overwrite
-anything: a relay refuses a first version at an address that already has
-heads (§6.4).
+anything: its event forks the address, and the relay says so (§6.1).
 
 A one-per-target event often needs no body at all: a follow's slot is the
 identity followed, and its body is `{}` unless it carries extras such as a
@@ -301,7 +307,7 @@ A reference to an event names its address (§1.2), and MAY also name one
 version of it, in a separate field:
 
 ```json
-{ "reply": "ankh://did:key:z4cyRCtS…nGP4/note/01kbx4m2qzc2v8d0h7w3n5r9tf", "reply_version": "1220aaa1…07" }
+{ "reply": "ankh:did:key:z4cyRCtS…nGP4/note/01kbx4m2qzc2v8d0h7w3n5r9tf", "reply_version": "1220aaa1…07" }
 ```
 
 An address alone means "whatever the current version is"; with a version it
@@ -315,20 +321,28 @@ clients SHOULD show when the referenced version has since been replaced.
 Whoever stores events (relays, and clients with a local store) keeps versions
 consistent:
 
-1. A first version is accepted only if the store has no heads at its
-   address, and the address isn't deleted for it (§8).
-2. A later version is accepted only if its `prev` is a head the store has,
-   and its `published` equals that head's.
-   A later version of a key event is accepted only if it keeps the
-   revocation of the version it replaces
+1. A first version is accepted unless the address is deleted for it (§8).
+2. A later version is accepted only if the store has every version its `prev`
+   names, at the same address. They need not be heads: a version that
+   replaces an older one forks the address rather than being refused.
+3. A later version's `published` is the earliest `published` among the
+   versions it replaces. That is the one they all have, except when a merge
+   joins two first versions.
+4. A later version of a key event is accepted only if it keeps the
+   revocation of every version it replaces
    ([03 §4](03-keys.md#4-changing-and-revoking-keys)); relays refuse one that
-   doesn't with `400` (Bad Request).
-3. Old versions MAY be kept. They are ordinary events and can be fetched like
+   doesn't with `invalid`.
+5. Old versions MAY be kept. They are ordinary events and can be fetched like
    any other, which gives edit history. Stores decide for themselves how long
-   to keep them, as they do for any event.
+   to keep them, as they do for any event. A store that keeps only heads
+   still has to know which versions it has had, to accept versions that
+   replace them.
 
-Relays answer a refusal with `conflict` ([05 §2.1](05-relays.md#21-publishing-and-conflicts)),
-telling the client the current head so it can merge and try again.
+A version whose `prev` names versions the store doesn't have is refused with
+`missing` ([05 §2.1](05-relays.md#21-publishing-forks-and-merges)), naming them,
+and the client publishes them first. So any store can be given any branch of
+an address, and stores that are given the same versions agree on its heads,
+whatever order they came in.
 
 ### 6.5 Order
 
@@ -356,14 +370,14 @@ a body field `delete` listing addresses of the same author to delete:
   "kind": "deletion",
   "slot": "01kbx9d3e5a8q2w0r6t1y4v7kp",
   "body": {
-    "delete": ["ankh://did:key:z4cyVf6g…tppm/note/01kbx4m2qzc2v8d0h7w3n5r9tf"],
+    "delete": ["ankh:did:key:z4cyVf6g…tppm/note/01kbx4m2qzc2v8d0h7w3n5r9tf"],
     "content": "Posted by mistake."
   },
   …
 }
 ```
 
-- `delete` is a non-empty array of addresses, as `ankh://` URIs (§1.2), with no
+- `delete` is a non-empty array of addresses, as `ankh:` URIs (§1.2), with no
   duplicates. Each address's author MUST equal the deletion's own `author`. A
   deletion removes every version at the address, so it doesn't name a
   version.
@@ -374,7 +388,9 @@ a body field `delete` listing addresses of the same author to delete:
   whose `updated` is not later than the deletion's, keeps the deletion as a
   tombstone, and refuses those versions if they come again.
 - A first version at a deleted address with an `updated` later than the
-  deletion's starts the address again.
+  deletion's starts the address again. A later version whose `prev` names
+  versions the deletion removed is refused with `deleted`, whenever it was
+  made.
 - `content` MAY give a reason. No other body fields are defined.
 
 Relays SHOULD keep deletions indefinitely and pass them on to other relays,
@@ -406,7 +422,7 @@ these changes:
 - **Tags become body fields named for what they mean**, and `content` becomes
   the body's `content` field. A NIP's `p` mentions become a `mentions` array
   of identities, `t` tags a `topics` array, `e` tags with `root` and `reply`
-  markers become `root` and `reply` fields, `a` tags become `ankh://`
+  markers become `root` and `reply` fields, `a` tags become `ankh:`
   addresses (§1.2), and tags with several values become objects (`imeta` becomes an
   object with `url`, `alt`, `dim` and so on). Each kind's definition names its
   fields.
@@ -431,6 +447,7 @@ these changes:
 | `deletion` | new each time | §8 |
 | `auth` | new each time | [05 §4](05-relays.md#4-authentication) |
 | `encryption-key` | `""` | [06 §2](06-encryption.md#2-encryption-keys) |
+| `signer-message` | new each time | [08 §8.3](08-signers.md#83-messages) |
 | `profile` | `""` | §10.1 |
 
 ### 10.1 Profiles

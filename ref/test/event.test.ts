@@ -69,7 +69,13 @@ test('slot is required and covered by the id; prev and expires are optional', ()
   void slot;
   assert.match(reason(check(noSlot)), /missing slot/);
   assert.match(reason(check({ ...ev, slot: 'other' })), /wrong id/);
+  assert.equal(check(event(dave, { slot: 'é'.repeat(512) })).valid, true, 'a slot of 512 characters');
+  assert.match(reason(check(event(dave, { slot: 'x'.repeat(513) }))), /slot/);
   assert.equal(check(event(dave, { slot: 'a', at: 1, prev: ev })).valid, true);
+  const edit = event(dave, { slot: 'a', at: 1, prev: ev });
+  for (const prev of [ev.id, [], [ev.id, ev.id], ['x'], Array.from({ length: 17 }, (_, i) => event(dave, { slot: 'a', at: i }).id)]) {
+    assert.match(reason(check(reid({ ...edit, prev }))), /prev/, JSON.stringify(prev).slice(0, 40));
+  }
   assert.equal(check(event(dave, { kind: 'typing', slot: 't', expires: 30_000 })).valid, true);
   assert.match(reason(check(event(dave, { kind: 'typing', slot: 't', expires: 0 }))), /expires/);
 });
@@ -148,25 +154,26 @@ test('the index: body paths, each with a mode or several, within limits', () => 
   assert.match(reason(ok({ tags: ['exact', 'prefix'], other: 'prefix' }, { tags: values(200).tags, other: values(57).tags.map((t) => `o${t}`) })), /more than 256/);
 });
 
-test('addresses are ankh:// URIs with the slot percent-encoded in one way', () => {
+test('addresses are ankh: URIs with the slot percent-encoded in one way', () => {
   const s = formatAddress(dave.identity, 'pub.ditto.zap-split', 'a:b/c d?é');
-  assert.equal(s, `ankh://${dave.identity}/pub.ditto.zap-split/a:b%2Fc%20d%3F%C3%A9`);
+  assert.equal(s, `ankh:${dave.identity}/pub.ditto.zap-split/a:b%2Fc%20d%3F%C3%A9`);
   assert.deepEqual(parseAddress(s), { author: dave.identity, kind: 'pub.ditto.zap-split', slot: 'a:b/c d?é' });
-  assert.deepEqual(parseAddress(`ankh://${dave.identity}/profile/`), { author: dave.identity, kind: 'profile', slot: '' });
+  assert.deepEqual(parseAddress(`ankh:${dave.identity}/profile/`), { author: dave.identity, kind: 'profile', slot: '' });
   // An address in a slot, as a reaction to an article has.
   const article = formatAddress(dave.identity, 'article', 'why-ankh');
   assert.equal(parseAddress(formatAddress(dave.identity, 'reaction', article))?.slot, article);
   for (const bad of [
-    `ankh://${dave.identity}/note`,
-    `ankh://${dave.identity}/note/x/y`,
-    `ankh://${dave.identity}/Note/x`,
-    `ankh://DAVE/note/x`,
-    `ankh://${dave.signing(0).key}/note/x`, // a signing key isn't an identity
+    `ankh:${dave.identity}/note`,
+    `ankh://${dave.identity}/note/x`, // the old form, with //
+    `ankh:${dave.identity}/note/x/y`,
+    `ankh:${dave.identity}/Note/x`,
+    `ankh:DAVE/note/x`,
+    `ankh:${dave.signing(0).key}/note/x`, // a signing key isn't an identity
     `${dave.identity}:note:x`,
-    `ankh://${dave.identity}/note/a%2fb`, // lowercase hex
-    `ankh://${dave.identity}/note/%61`, // an unreserved character encoded
-    `ankh://${dave.identity}/note/a b`, // not encoded
-    `ankh://${dave.identity}/note/%C3`, // not UTF-8
+    `ankh:${dave.identity}/note/a%2fb`, // lowercase hex
+    `ankh:${dave.identity}/note/%61`, // an unreserved character encoded
+    `ankh:${dave.identity}/note/a b`, // not encoded
+    `ankh:${dave.identity}/note/%C3`, // not UTF-8
   ]) {
     assert.equal(parseAddress(bad), undefined, bad);
   }
@@ -211,7 +218,8 @@ test('key events are signed by the root and checked for their shape', () => {
   const k = dave.issue(0);
   assert.deepEqual(validateEvent(k), { valid: true, signer: 'root' });
   assert.equal(k.slot, keyDigest(dave.signing(0).key));
-  assert.equal(k.key, dave.identity, 'the key that signs a key event is its author');
+  assert.equal(k.key, dave.root.key, 'the key that signs a key event is the author\'s root');
+  assert.equal(dave.root.key, dave.identity, 'a did:key identity is its own root');
   assert.deepEqual(k.body, { key: dave.signing(0).key });
 
   const typed = dave.signing(0).key;
@@ -224,8 +232,8 @@ test('key events are signed by the root and checked for their shape', () => {
   // Shape is checked before the signature, so the signature doesn't matter here.
   const shaped = (patch: Record<string, unknown>) => validateEvent(reid({ ...k, ...patch }));
   assert.match(reason(shaped({ slot: 'phone' })), /slot is the key digest/);
-  assert.match(reason(shaped({ key: dave.signing(0).id })), /its key is its author/);
-  assert.match(reason(shaped({ key: other.identity })), /its key is its author/);
+  assert.match(reason(shaped({ key: dave.signing(0).id })), /its key is that root/);
+  assert.match(reason(shaped({ key: other.identity })), /its key is that root/);
   assert.match(reason(shaped({ expires: at(1) })), /cannot expire/);
   assert.match(reason(shaped({ body: {} })), /missing key/);
   assert.match(reason(shaped({ slot: keyDigest(dave.root.key), body: { key: dave.root.key } })), /not allowed for signing keys/);
