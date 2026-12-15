@@ -127,14 +127,24 @@ and Ankh waits for FIPS 206 before launching. If it's late, the fallback is
 ML-DSA-44, which is final but whose signatures are 1,754 bytes larger, about
 2.3 KB more on every event in JSON.
 
-### Revocation instead of trusting timestamps
+### Revocation, and endorsing what a compromised key signed
 
 A stolen signing key can sign posts with any date, so nothing in a post can
-tell the owner's old posts from a thief's backdated ones. Ankh doesn't try:
-clients warn about everything signed with a key revoked as compromised, and
-relays refuse new events from revoked keys by when they arrive, not by the
-date they claim. Revoking is a new version of a key event, not a deletion, so
-it can't be withdrawn or lost.
+tell the owner's old posts from a thief's backdated ones. For a key revoked
+as compromised, Ankh doesn't try: relays take, and clients show without a
+warning, only what the root endorsed by id
+([03 §5](../spec/03-keys.md#5-what-relays-and-clients-do)). Only the root
+can say which events were the owner's, and the root is the one key a thief
+of a device doesn't have.
+
+A retired or expired key is different: nobody else is known to have it, so
+its events are taken by the date they claim. Relays once judged them by when
+they arrived instead, but then no relay could take a retired key's events
+from another: a user moving relays, or relays copying each other, would lose
+everything every old device signed. If a retired key turns out to have
+leaked, the owner marks it compromised, and from then on only what the root
+endorsed is taken. Revoking and endorsing are new versions of a key event,
+not deletions, so they can't be withdrawn or lost.
 
 ### Full-length hashes
 

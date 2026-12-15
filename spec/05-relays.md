@@ -184,8 +184,8 @@ saying why:
 | `auth-required` | `401` | The request has to be authenticated, or its authentication was refused (§4). The response carries `WWW-Authenticate: Ankh`. |
 | `blocked` | `403` | The relay doesn't take events from this author, or requests from this client. |
 | `restricted` | `403` | The authenticated identity isn't allowed to do this. |
-| `key-revoked` | `403` | The event's key has been revoked ([03 §5](03-keys.md#5-what-relays-and-clients-do)). |
-| `key-expired` | `403` | The event's key is past its `until` time, by the relay's clock ([03 §5](03-keys.md#5-what-relays-and-clients-do)). |
+| `key-revoked` | `403` | The event's key has been revoked, and the event was made after, or the key was compromised and the root didn't endorse the event ([03 §5](03-keys.md#5-what-relays-and-clients-do)). |
+| `key-expired` | `403` | The event was made after its key's `until` time ([03 §5](03-keys.md#5-what-relays-and-clients-do)). |
 | `missing` | `409` | The event replaces versions the relay doesn't have (§2.1). `missing` lists their ids. |
 | `key-missing` | `409` | The relay doesn't have the key event for the event's key (§3). `key` is its key digest. |
 | `deleted` | `410` | The event's address was deleted after it was made ([04 §8](04-events.md#8-deletion)). |
@@ -217,8 +217,11 @@ Content-Encoding: zstd
 A relay MUST validate it ([04 §2](04-events.md#2-validation)) before storing
 or relaying it. If the event is unresolved because the relay lacks its key
 event, it answers with `key-missing` (§3). If the event's key is revoked or
-past its `until`, it answers with `key-revoked` or `key-expired`
-([03 §5](03-keys.md#5-what-relays-and-clients-do)).
+past its `until`, the relay takes it only if it was made before, by its
+`updated`, or, for a compromised key, if the root endorsed it; otherwise it
+answers `key-revoked` or `key-expired`
+([03 §5](03-keys.md#5-what-relays-and-clients-do)). Events copied from
+another relay are judged the same way as new ones.
 
 A relay then applies the rules for storing versions
 ([04 §6.4](04-events.md#64-rules-for-storing-versions)). When it stores the
@@ -767,10 +770,11 @@ in its information document whether it gives registers (§5).
 
 Key events ([03](03-keys.md)) are events like any other: each key's versions
 are at the address (author, `key`, the key's digest). To check an event, a
-client fetches the key event its `key` names:
+client fetches every version of the key event its `key` names, since a key's
+state comes from all of them ([03 §3](03-keys.md#3-a-keys-state)):
 
 ```json
-{ "where": { "author": "did:key:z4cyVf6g…tppm", "kind": "key", "slot": "1220dbc6…6453" } }
+{ "versions": "all", "where": { "author": "did:key:z4cyVf6g…tppm", "kind": "key", "slot": "1220dbc6…6453" } }
 ```
 
 or every key event of an identity, with `"where": {"author": …, "kind": "key"}`.

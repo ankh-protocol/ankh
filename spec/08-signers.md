@@ -63,7 +63,7 @@ an error (§4). On the wire, as on the Unix socket and to remote signers:
 | `sign` | `identity`, `event` | the signed event | unless allowed (§3) |
 | `derive` | `identity`, `info` | a 32-byte secret, base64url | unless allowed (§3) |
 | `issue` | `identity`, `key`, `name?`, `until?` | a key event | always; optional |
-| `revoke` | `identity`, `key`, `revoked` | a key event | always; optional |
+| `revoke` | `identity`, `key`, `revoked`, `endorsed?` | a key event | always; optional |
 
 `encrypt` and `decrypt` are reserved for when private messages are specified
 (§2.6). A method the signer doesn't support, or doesn't know, is
@@ -177,8 +177,11 @@ which the client publishes.
   ([03 §1](03-keys.md#1-the-key-event)). If the identity has already issued
   that key, it is a new version of its key event, which changes its `name`
   or `until`.
-- **`revoke`** `{ identity, key, revoked }` revokes `key`, with `revoked`
-  `retired` or `compromised` ([03 §4](03-keys.md#4-changing-and-revoking-keys)).
+- **`revoke`** `{ identity, key, revoked, endorsed? }` revokes `key`, with
+  `revoked` `retired` or `compromised`
+  ([03 §4](03-keys.md#4-changing-and-revoking-keys)), endorsing the event
+  ids in `endorsed` ([03 §5](03-keys.md#5-what-relays-and-clients-do)). Revoking
+  a revoked key again, with the same `revoked` or `compromised`, endorses more.
 
 The signer MUST ask the user every time, and MUST NOT let a permission allow
 either. A signer without the root answers `unsupported`. A new version names
@@ -261,7 +264,7 @@ interface AnkhSigner {
   sign(event: EventTemplate): Promise<Event>
   derive(info: string): Promise<string>
   issue(params: { key: string; name?: string; until?: string }): Promise<Event>
-  revoke(params: { key: string; revoked: 'retired' | 'compromised' }): Promise<Event>
+  revoke(params: { key: string; revoked: 'retired' | 'compromised'; endorsed?: string[] }): Promise<Event>
 }
 ```
 

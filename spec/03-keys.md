@@ -27,6 +27,7 @@ Its body:
 | `name` | no | A label for people, such as the device the key is on. |
 | `until` | no | A timestamp ([01 §7](01-encoding.md#7-timestamps)). After it, relays stop accepting new events signed with the key (§5). |
 | `revoked` | no | The key is revoked (§4): `retired` or `compromised`. |
+| `endorsed` | no | The ids of events signed with the key that the root vouches for (§5): an array of digests, each once. |
 | `content` | no | A description of the key. |
 
 No other fields are allowed. Example:
@@ -68,7 +69,10 @@ valid versions a verifier has at the address:
 
 - **The key** is the one in their `key` fields (always the same, by §1).
 - **Revoked:** the key is revoked if any version has a `revoked` field:
-  `compromised` if any of them says so, otherwise `retired`.
+  `compromised` if any of them says so, otherwise `retired`. It was revoked
+  at the earliest `updated` among those versions.
+- **Endorsed:** the ids in any version's `endorsed`. Like a revocation, an
+  endorsement can't be withdrawn.
 - **Until:** the earliest `until` among the heads (04 §6.1); none if no head
   has one.
 
@@ -104,19 +108,47 @@ To renew a key, the root publishes a version with a later `until`.
 Events signed with a revoked or expired key are still valid: they were signed
 by a key the identity issued. What changes is how they're treated.
 
-- **Relays** refuse a newly arriving event signed with a key that is revoked,
-  answering `key-revoked`, or whose `until` has passed by the relay's own
-  clock, answering `key-expired` ([05 §1.6](05-relays.md#16-errors)). They judge
-  by when the event arrives, not by its timestamps, which the signer chose.
-  Events a relay already stored stay.
-- **Clients** SHOULD show a warning over every event signed with a key revoked
-  as `compromised`. They show events signed with a `retired` key as usual.
-- **Clients** MUST NOT sign with a revoked key, or with a key whose `until`
-  has passed.
+**Relays** take the events a key signed while it was in use, whenever they
+arrive. An event can come years later, from another relay or from a user
+moving to a new one, so what matters is when it was made:
+
+- **Past its `until`:** a relay takes an event whose `updated` is no later
+  than `until`, and refuses the rest with `key-expired`
+  ([05 §1.6](05-relays.md#16-errors)).
+- **Retired:** a relay takes an event whose `updated` is earlier than when
+  the key was revoked (§3), and refuses the rest with `key-revoked`.
+- **Compromised:** whoever has the key can sign events with any timestamps,
+  so a relay takes only the events the root endorsed, and refuses the rest
+  with `key-revoked`.
+
+A key both retired and past its `until` follows both rules. Events a relay
+already stored stay.
+
+**Clients** SHOULD show a warning over every event signed with a key revoked
+as `compromised`, unless the root endorsed it. They show events signed with
+a `retired` key as usual. Clients MUST NOT sign with a revoked key, or with a
+key whose `until` has passed.
+
+**Endorsing.** The root vouches for events a key signed by listing their ids
+in `endorsed`, in later versions of its key event, each adding to the list.
+It matters once the key is compromised: what the root endorsed is still taken
+and shown as usual. The root can endorse when it retires a key, before
+anyone knows whether it leaked, or after it marks it compromised, from a
+record the owner kept of what they published, or with the user reviewing
+each event; not from what relays hold, which may include the thief's. A
+version holds about 1,500 ids, and more versions hold more. A relay needs the
+version that endorses an event before the event, so clients publish key
+events first ([05 §3](05-relays.md#3-keys)).
+
+Taking events by their timestamps means that whoever takes a retired or
+expired key later, unnoticed, can publish events dated while it was in use.
+When the owner finds out, they mark it compromised: from then on relays take
+only what the root endorsed, and clients warn over everything else it signed.
 
 A revocation only reaches verifiers that fetch it. Clients SHOULD refresh the
 key events of the identities they show from time to time, and a key's `until`
-bounds how long a stolen key works on relays that never see the revocation.
+bounds the dates a stolen key can sign for on relays that never see the
+revocation.
 
 ## 6. Closing an identity
 

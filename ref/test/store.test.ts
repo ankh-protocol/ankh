@@ -174,7 +174,7 @@ test('expired events are refused and stop being served', () => {
   assert.equal((s.publish(ev({ kind: 'typing', slot: 't2', expires: 20_000 })) as { code: string }).code, 'expired');
 });
 
-test('key events: needed before the events they sign, and revocation stops new events', () => {
+test('key events: needed before the events they sign, and revocation stops events made after it', () => {
   let now = T0 + 1_000;
   const s = new Store(() => now);
   const k1 = erin.issue(1, { at: 50 });
@@ -185,17 +185,26 @@ test('key events: needed before the events they sign, and revocation stops new e
   assert.equal(s.publish(note).ok, true);
   assert.deepEqual(s.query({ where: { author: me, kind: 'key' } }).map((e) => e.id), [k1.id]);
 
-  // The root retires the key: events the relay already has stay, new ones are refused.
+  // The root retires the key: events the relay already has stay, and ones made since are refused.
   const retired = erin.issue(1, { at: 70, prev: k1, revoked: 'retired' });
   assert.equal(s.publish(retired).ok, true);
   assert.equal(s.get(note.id)?.id, note.id);
   const late = ev({ slot: 'late', at: 80, n: 1 });
   refused(s.publish(late), 'key-revoked');
-  // Even if it claims an earlier time: relays judge by when it arrives.
-  refused(s.publish(ev({ slot: 'backdated', at: 0, n: 1 })), 'key-revoked');
+  // One made before, copied from another relay, is taken whenever it arrives.
+  assert.equal(s.publish(ev({ slot: 'copied', at: 65, n: 1 })).ok, true);
+
+  // Once the key is compromised, only what the root endorsed is taken.
+  const compromised = erin.issue(1, { at: 75, prev: retired, revoked: 'compromised' });
+  assert.equal(s.publish(compromised).ok, true);
+  const older = ev({ slot: 'older', at: 55, n: 1 });
+  refused(s.publish(older), 'key-revoked');
+  assert.equal(s.publish(erin.issue(1, { at: 76, prev: compromised, revoked: 'compromised', endorsed: [older] })).ok, true);
+  assert.equal(s.publish(older).ok, true);
+  refused(s.publish(ev({ slot: 'forged', at: 56, n: 1 })), 'key-revoked');
 
   // A revocation can't be withdrawn, and key events can't be deleted.
-  assert.equal((s.publish(erin.issue(1, { at: 90, prev: retired })) as { code: string }).code, 'invalid');
+  assert.equal((s.publish(erin.issue(1, { at: 90, prev: compromised })) as { code: string }).code, 'invalid');
   const del = ev({ kind: 'deletion', slot: 'd', at: 95, body: { delete: [formatAddress(me, 'key', k1.slot)] } });
   assert.equal((s.publish(del) as { code: string }).code, 'invalid');
 
@@ -204,7 +213,9 @@ test('key events: needed before the events they sign, and revocation stops new e
   assert.equal(s.publish(k2).ok, true);
   assert.equal(s.publish(ev({ slot: 'k2-a', at: 110, n: 2 })).ok, true);
   now = T0 + 2_001;
-  refused(s.publish(ev({ slot: 'k2-b', at: 120, n: 2 })), 'key-expired');
+  // Past its until, the relay still takes events made before it, but none made after.
+  assert.equal(s.publish(ev({ slot: 'k2-b', at: 120, n: 2 })).ok, true);
+  refused(s.publish(ev({ slot: 'k2-c', at: 2_001, n: 2 })), 'key-expired');
 });
 
 test('a fork between relays closes once each relay has both branches and the merge', () => {

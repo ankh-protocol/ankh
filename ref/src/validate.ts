@@ -9,7 +9,8 @@ export type Validity =
   | { valid: true; signer: 'root' }
   /**
    * An event signed by a key the author issued. `revoked` is set if the key has
-   * since been revoked; `warn` says whether clients show a warning over it (03 §5).
+   * since been revoked; `warn` says whether clients show a warning over it: a
+   * compromised key, unless the root endorsed the event (03 §5).
    */
   | { valid: true; signer: string; revoked?: Revocation; warn: boolean }
   | { valid: false; unresolved?: boolean; code: string; reason: string };
@@ -35,7 +36,7 @@ export function validateEvent(input: unknown, keyEvents: unknown[] = []): Validi
   const state = resolveKey(ev.author, ev.key, keyEvents);
   if (!state) return no('key-missing', `need the key event for ${ev.key}`, true);
   if (!verify(state.key, ev.sig, ev.id, CONTEXT.event)) return no('invalid', 'bad signature');
-  const result: Validity = { valid: true, signer: state.id, warn: state.revoked === 'compromised' };
+  const result: Validity = { valid: true, signer: state.id, warn: state.revoked === 'compromised' && !state.endorsed?.includes(ev.id) };
   if (state.revoked) result.revoked = state.revoked;
   return result;
 }

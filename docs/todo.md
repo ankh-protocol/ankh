@@ -434,6 +434,31 @@ life.
 - [ ] Choose one parameter set before launch. Supporting several from the
   start is still not planned: every verifier would need them all.
 
+### History signed by old keys
+
+From Danny M's proposal in
+[#16](https://github.com/ankh-protocol/ankh/pull/16).
+
+- [x] Relays take what a key signed while it was in use, whenever it
+  arrives, so moving relays, and relays copying each other, keep what old
+  devices signed: a retired or expired key's events by their `updated`, a
+  compromised key's only if the root endorsed them by id
+  ([03 §5](../spec/03-keys.md#5-what-relays-and-clients-do),
+  [rationale](rationale.md#revocation-and-endorsing-what-a-compromised-key-signed)).
+- [ ] **A record of what each device published**, backed up apart from its
+  key, for the root to endorse from after a compromise without trusting
+  what relays hold. #16 sketches one: a journal of what the owner released,
+  frozen whenever the root is next used, and kept encrypted on a relay
+  that the device can only append to.
+- [ ] **Endorsing many events at once.** A version of a key event holds about
+  1,500 ids. #16 proposes a Merkle tree of the ids instead, with its root in
+  the key event and proofs fetched from relays: any number in one version,
+  but relays have to serve the proofs.
+- [ ] **Whether an expired key's events should need endorsing too.** Taking
+  them by their `updated` means a key stolen unnoticed keeps working after
+  its `until`, as long as what it signs is dated before; `until` was meant
+  to bound that.
+
 ### Encryption keys
 
 There is an `encryption-key` kind with one ML-KEM key shared by all of an

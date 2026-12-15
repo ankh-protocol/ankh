@@ -223,6 +223,11 @@ export function revocationOf(e: Pick<Event, 'body'>): Revocation | undefined {
   return e.body.revoked as Revocation | undefined;
 }
 
+/** The event ids a key event endorses (03 §5). Assumes the event passed checkEvent. */
+export function endorsedOf(e: Pick<Event, 'body'>): string[] {
+  return (e.body.endorsed as string[] | undefined) ?? [];
+}
+
 /** A key event's `until`, if it has one. Assumes the event passed checkEvent. */
 export function untilOf(e: Pick<Event, 'body'>): string | undefined {
   return e.body.until as string | undefined;
@@ -231,7 +236,7 @@ export function untilOf(e: Pick<Event, 'body'>): string | undefined {
 /** 03 §1: what makes a key event well formed. */
 function checkKeyEvent(x: Event): void {
   if (x.expires !== undefined) fail('invalid', 'a key event cannot expire; use until in its body');
-  expectMembers(x.body, ['key'], ['name', 'until', 'revoked', 'content'], 'a key event\'s body');
+  expectMembers(x.body, ['key'], ['name', 'until', 'revoked', 'endorsed', 'content'], 'a key event\'s body');
   if (typeof x.body.key !== 'string') fail('invalid', 'a key event\'s body has the key it issues, as a did:key, in key');
   parseKey(x.body.key, 'signing');
   if (x.slot !== keyDigest(x.body.key)) fail('invalid', 'a key event\'s slot is the key digest of its key');
@@ -239,6 +244,11 @@ function checkKeyEvent(x: Event): void {
     fail('invalid', 'revoked is "retired" or "compromised"');
   }
   if ('until' in x.body) expectTimestamp(x.body.until, 'until');
+  if ('endorsed' in x.body) {
+    const ids = x.body.endorsed;
+    if (!Array.isArray(ids) || ids.length === 0 || !ids.every(isDigest)) fail('invalid', 'endorsed must be an array of event ids');
+    if (new Set(ids).size !== ids.length) fail('invalid', 'endorsed names each event once');
+  }
   for (const k of ['name', 'content']) {
     if (k in x.body && typeof x.body[k] !== 'string') fail('invalid', `${k} must be a string`);
   }
@@ -331,6 +341,8 @@ export function createKeyEvent(o: {
   /** The versions it replaces, to revoke the key or change its until or name. */
   prev?: string[];
   revoked?: Revocation;
+  /** Ids of events signed with the key that the root vouches for (03 §5). */
+  endorsed?: string[];
   until?: string;
   name?: string;
   content?: string;
@@ -339,6 +351,7 @@ export function createKeyEvent(o: {
   if (o.name !== undefined) body.name = o.name;
   if (o.until !== undefined) body.until = o.until;
   if (o.revoked !== undefined) body.revoked = o.revoked;
+  if (o.endorsed !== undefined) body.endorsed = o.endorsed;
   if (o.content !== undefined) body.content = o.content;
   return build(
     {

@@ -7,7 +7,7 @@
 import { AnkhError, fail, timestamp } from './codec.ts';
 import { hllAdd, hllNew } from './hll.ts';
 import { addressOf, checkEvent, deletedAddresses, formatAddress, KEY_KIND, unindexedOf, type Event, type Index } from './event.ts';
-import { acceptsNewEvents, canReplaceKeyEvent, resolveKey, type KeyState } from './keys.ts';
+import { acceptsEvent, canReplaceKeyEvent, resolveKey, type KeyState } from './keys.ts';
 import {
   checkCountQuery,
   checkQuery,
@@ -94,7 +94,7 @@ export class Store {
 
   /**
    * Validate an event against the author's key events held here (05 §2.1, §3),
-   * check that its key still accepts new events (03 §5), then store it.
+   * check that relays take it from its key (03 §5), then store it.
    */
   publish(input: unknown): PutResult {
     let e: Event;
@@ -120,7 +120,7 @@ export class Store {
         }
       }
     } else {
-      const accepts = acceptsNewEvents(this.keyState(e.author, e.key!)!, this.now());
+      const accepts = acceptsEvent(this.keyState(e.author, e.key!)!, e);
       if (!accepts.ok) return { ok: false, code: accepts.code, message: accepts.reason };
     }
     return this.put(e);

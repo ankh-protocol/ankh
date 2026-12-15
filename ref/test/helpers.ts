@@ -59,8 +59,11 @@ export function makeIdentity(name: string) {
   const r = root(`${name}/root`);
   const signing = (n: number) => key(`${name}/key/${n}`);
   /** The key event issuing signing key n, or a later version of it. `until` is in ms after T0. */
-  const issue = (n: number, o: { at?: number; prev?: Event | Event[]; revoked?: Revocation; until?: number; name?: string } = {}) => {
-    const cacheKey = JSON.stringify([name, n, o.at, prevOf(o.prev), o.revoked, o.until, o.name]);
+  const issue = (
+    n: number,
+    o: { at?: number; prev?: Event | Event[]; revoked?: Revocation; endorsed?: Event[]; until?: number; name?: string } = {},
+  ) => {
+    const cacheKey = JSON.stringify([name, n, o.at, prevOf(o.prev), o.revoked, o.endorsed?.map((e) => e.id), o.until, o.name]);
     if (!keyEvents.has(cacheKey)) {
       keyEvents.set(
         cacheKey,
@@ -71,6 +74,7 @@ export function makeIdentity(name: string) {
           updated: at(o.at),
           prev: prevOf(o.prev),
           revoked: o.revoked,
+          endorsed: o.endorsed?.map((e) => e.id),
           until: o.until === undefined ? undefined : at(o.until),
           name: o.name,
         }),

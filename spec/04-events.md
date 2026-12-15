@@ -212,9 +212,10 @@ device applies to everything the identity published.
 
 ## 4. Revoked keys
 
-When the root revokes a key, events signed with it stay valid. Relays stop
-accepting new ones, and clients warn about all of them if the key was
-compromised ([03 §5](03-keys.md#5-what-relays-and-clients-do)).
+When the root revokes a key, events signed with it stay valid. Relays take
+only those made before it was revoked, and if it was compromised, only those
+the root endorsed, which are also the only ones clients show without a
+warning ([03 §5](03-keys.md#5-what-relays-and-clients-do)).
 
 ## 5. Kinds
 
