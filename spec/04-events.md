@@ -447,6 +447,7 @@ these changes:
 | `deletion` | new each time | §8 |
 | `auth` | new each time | [05 §4](05-relays.md#4-authentication) |
 | `encryption-key` | `""` | [06 §2](06-encryption.md#2-encryption-keys) |
+| `signer-message` | new each time | [08 §8.3](08-signers.md#83-messages) |
 | `profile` | `""` | §10.1 |
 
 ### 10.1 Profiles

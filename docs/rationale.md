@@ -502,6 +502,61 @@ It costs little: a client that subscribes and publishes makes several
 requests where it had one socket, but over HTTP/2 they share one connection
 anyway.
 
+### One interface for signers
+
+Nostr has a signer interface for each place a signer lives:
+[NIP-07](https://github.com/nostr-protocol/nips/blob/master/07.md) in
+browsers, [NIP-46](https://github.com/nostr-protocol/nips/blob/master/46.md)
+through relays, [NIP-55](https://github.com/nostr-protocol/nips/blob/master/55.md)
+on Android, and the NIP-5F draft over Unix sockets. Each names its methods
+differently (`signEvent`, `sign_event`, `SIGN_EVENT`), takes its parameters
+differently, asks for permissions differently or not at all, and fails
+differently, so a library supports them one by one, and a feature added to
+one, such as NIP-46's permissions, reaches the others late or never. Ankh defines the methods, permissions and errors once
+([08](../spec/08-signers.md)), and each transport says only how a request
+gets there and how the signer knows who sent it.
+
+Making Din's signer serve all four showed what else to leave behind:
+
+- **No current account.** NIP-07's `window.nostr` acts as whichever account
+  the signer has selected, so switching accounts switched every open tab's
+  identity underneath it, and clients that keep several accounts had no way
+  to name one. Din added `connect()`, `getSigner()` and `disconnect()` beside
+  NIP-07's methods, and kept the old ones acting as the selected account so
+  existing sites still worked. Ankh starts where Din ended up: a client holds
+  the identities the user gave it, every call names one, and a signer object
+  in the browser has its identity as a property, fixed for its life.
+- **Permissions when connecting.** NIP-46's `perms` and NIP-55's
+  `permissions` let a client say what it will do, so the user isn't asked
+  about every post; NIP-07 has nothing, so Din added it. Here it's part of
+  `connect` on every transport, a request the user can trim, never a grant.
+- **Scope fields, not special cases.** Some Nostr kinds reach beyond the
+  client: NIP-98 HTTP auth proves the user to the server its `u` tag names,
+  NIP-42 AUTH signs in to a relay, and Blossom tokens act on servers. Din
+  learned each one's tags so it could ask "sign in to relay.example.com?"
+  rather than "sign kind 22242?". Ankh's kind definitions name these fields
+  instead, so one rule covers them all, and kinds yet to be written.
+- **No encryption retrofits.** NIP-04 and NIP-44 are separate methods because
+  they came at different times, and both rest on elliptic curves. Ankh's
+  `encrypt` and `decrypt` wait for private messages to be specified, and
+  then there will be one of each.
+- **Secrets for apps.** An app that needs a secret of its own, to encrypt
+  its settings or seed a wallet, has nothing to derive it from on Nostr, so
+  each signer invents a way, or the app asks for a signature and hashes it.
+  `derive` gives each client its own, the same on every signer for the
+  identity.
+
+**Remote signers make identities of their own.** NIP-46 sends its messages
+as events signed by keys made for the connection. An Ankh identity costs a
+root and a 12 KB key event, which makes a new one per message, as giftwraps
+would need, too expensive. A connection needs only one per side, made at
+pairing and kept until it ends, so remote signers can use events like any
+other, checked like any other, through relays that know nothing about them.
+Each side seals its first message to the other's encryption key, and the
+session key is made from both, so neither side's key alone reads the
+connection. An HTTPS endpoint on the signer would be simpler, but a signer on
+a phone, or behind NAT, has no address to reach; relays already do.
+
 ## Sizes
 
 | Object | Approximate size (JSON) |
@@ -529,8 +584,10 @@ the signature.
 1. **Encryption.** ML-KEM is a lattice scheme, like Falcon.
    Alternatives include a hybrid with HQC, or HQC alone, once standardized.
 2. **MLS for groups:** the cipher suite and event kinds.
-3. **Signing for apps** that shouldn't hold the user's key, like NIP-46 does
-   for Nostr: remote signers, or short-lived session keys.
+3. **Keys for apps.** Signers ([08](../spec/08-signers.md)) let apps sign
+   without holding the user's keys, but ask the signer for every event. An
+   app could instead hold a short-lived signing key of its own, limited to
+   some kinds, if key events could say so and relays enforced it.
 4. **Blossom authorization** uses Nostr-signed events and needs an Ankh
    equivalent.
 5. **Kind names.** Who maintains the list of core names.

@@ -103,7 +103,13 @@ mnemonic, so the seed is the only thing to back up:
 root key     = SLH-DSA.keygen( HKDF-SHA256(seed, info = "ankh/v1/root") )
 signing n    = FN-DSA.keygen(  HKDF-SHA256(seed, info = "ankh/v1/key/"        ‖ n) )
 encryption n = ML-KEM.keygen(  HKDF-SHA256(seed, info = "ankh/v1/encryption/" ‖ n) )
+derivation   =                 HKDF-SHA256(seed, info = "ankh/v1/derive")
 ```
+
+The derivation key is what signers derive apps' secrets from
+([08 §2.4](08-signers.md#24-derive)). Every signer for the identity is given
+the same one, so an app gets the same secrets from each, without the signer
+holding the seed.
 
 The seed only has to be at hand to issue or revoke a key. Clients SHOULD keep
 it away from everyday devices where they can: for example, a new device makes

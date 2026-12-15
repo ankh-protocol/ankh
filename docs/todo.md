@@ -403,7 +403,9 @@ There is no way yet to send a private message
 in NIP-59 giftwraps, and Concord (below) builds on the same giftwraps.
 
 - [ ] Encrypting a payload to one or more ML-KEM keys: to the recipient's
-  devices, and to the sender's own so they see what they sent.
+  devices, and to the sender's own so they see what they sent. Sealing to
+  one key is specified ([06 §3](../spec/06-encryption.md#3-sealing)), for
+  remote signers; several recipients need one payload key sealed to each.
 - [ ] Hiding the sender from relays, as giftwraps do. On Nostr a giftwrap is
   an ordinary event signed by a throwaway key. Here a throwaway identity costs
   an SLH-DSA root and a 12 KB key event per message, so that doesn't carry
@@ -414,16 +416,40 @@ in NIP-59 giftwraps, and Concord (below) builds on the same giftwraps.
   event with an address, and how edits and deletions of messages work.
 - [ ] Whether messages are signed, so recipients can prove who wrote them, or
   deniable, as NIP-17's unsigned inner events are.
-- [ ] Group messages: MLS ([06 §3](../spec/06-encryption.md#3-groups)), and
+- [ ] Group messages: MLS ([06 §4](../spec/06-encryption.md#4-groups)), and
   how it relates to Concord.
 
 ### Signer interfaces
 
-- [ ] One interface, the same everywhere, for signers in the browser, remote
+Signers have one interface: the same methods, permissions and errors in
+browsers, over Unix sockets, on Android and through relays
+([08](../spec/08-signers.md),
+[rationale](rationale.md#one-interface-for-signers)).
+
+- [x] One interface, the same everywhere, for signers in the browser, remote
   signers over relays, Android signers and UNIX signers, instead of the
-  separate mess Nostr has. See [open question 3](rationale.md#open-questions).
-- [ ] Whether signers also hold the root key and can issue and revoke keys.
-- [ ] Deriving secrets (with HKDF, for example), which no Nostr signer offers.
+  separate mess Nostr has.
+- [x] Whether signers also hold the root key and can issue and revoke keys:
+  they may, with `issue` and `revoke`, which always ask
+  ([08 §2.5](../spec/08-signers.md#25-issue-and-revoke)).
+- [x] Deriving secrets with HKDF, per client, from a derivation key every
+  signer for an identity shares
+  ([08 §2.4](../spec/08-signers.md#24-derive)).
+- [ ] `encrypt` and `decrypt`, once private messages are specified
+  ([08 §2.6](../spec/08-signers.md#26-encrypt-and-decrypt)).
+- [ ] Scope fields for more kinds, as they're ported: whatever replaces
+  NIP-98 HTTP auth and Blossom's tokens, and app data
+  ([08 §2.3](../spec/08-signers.md#23-sign)).
+- [ ] **Keys for apps.** Instead of asking a signer for each event, an app
+  could hold a signing key of its own, issued by the root and limited to
+  some kinds, which relays would refuse to accept for others. Any signing key
+  signs for the whole identity today ([02 §2](../spec/02-identity.md#2-keys)),
+  so this changes key events and what relays check. See
+  [open question 3](rationale.md#open-questions).
+- [ ] Test vectors for the remote transport: a pairing, its session keys, and
+  a message each way, and the reference implementation to make them.
+- [ ] Try the transports in real signers: Din's for the browser and Unix
+  socket (as nostrd), an Android app, and a remote signer.
 
 ## Built on Ankh
 
