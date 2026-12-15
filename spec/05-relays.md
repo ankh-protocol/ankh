@@ -199,6 +199,14 @@ Errors HTTP defines for itself, such as `405` for a method an endpoint doesn't
 take and `415` for an encoding the relay doesn't accept, carry the code
 `invalid`. A client treats a code it doesn't know by its status.
 
+Other relay bindings may encode these outcomes differently, but keep the
+same distinction between an accepted event (including a duplicate or a new
+fork) and a refused request. A binding must preserve the machine-readable
+reason and any recovery data it needs, such as missing predecessor IDs or a
+missing key digest. Clients do not parse diagnostic text. On HTTP, errors
+after a subscription starts are stream messages (§2.5), not a second HTTP
+status.
+
 ## 2. Events and queries
 
 ### 2.1 Publishing, forks and merges
@@ -264,6 +272,16 @@ The client fetches those heads, merges its change with theirs, and publishes
 a version whose `prev` names them all, its own event included. Where Nostr
 lets the last write win, a client that edits without having seen the latest
 version learns so at once, and nothing either device wrote is lost meanwhile.
+
+`forked` reports the other heads at acceptance, not a live view of the
+address. A retry of the same event after a lost response can return
+`200` with `duplicate: true` and no `forked`. The client MUST NOT interpret
+that omission as evidence of a single head. To recover the current heads,
+query the event's `author`, `kind` and `slot` (§2.2), without requesting
+historical versions or truncating the result to one head. Follow pagination
+if needed. If freshness matters, revalidate a cached answer (§1.5). The
+heads may have changed since the original publish or while the client was
+preparing its merge.
 
 ### 2.2 Queries
 
