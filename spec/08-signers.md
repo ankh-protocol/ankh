@@ -193,8 +193,10 @@ All three methods MUST ask every time. No permission can allow them.
 A signer without the root answers `unsupported`. The signer checks the
 current heads on the identity's relays unless it already has them. For an
 existing key, `issue` and `issueScoped` may change `name` and `until` only.
-A change of scope, including adding or removing it, is `invalid`. Every
-new version names the heads in `prev` and keeps the scope, even on revocation.
+A change of scope, including adding or removing it, is `invalid`. A new
+version names the heads in `prev` and keeps the scope. If scopes conflict
+or there are more than 16 heads, issuance is `invalid`. `revoke` names
+one head and keeps its scope ([03 §4](03-keys.md#4-changing-and-revoking-keys)).
 
 For `issueScoped`, the app generates a fresh key pair and sends only the
 public key. The signer MUST show the user the kinds, actions, slots, field

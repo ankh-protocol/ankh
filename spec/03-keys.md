@@ -71,7 +71,9 @@ settings record. This is the `scope` in its key event:
 ]
 ```
 
-`scope` is an array of up to 100 rules. A non-deletion event MUST match
+`scope` is an array of up to 100 rules. Its canonical form MUST fit in
+65,536 bytes, leaving room to copy it into a revocation with `prev` and
+the root signature. A non-deletion event MUST match
 one `create` or `write` rule in full. For deletions, check each target
 instead (below). `[]` allows nothing. Every rule names one exact `kind`
 ([04 §5](04-events.md#5-kinds)), never `key` or `deletion`. Its `action`
@@ -168,7 +170,12 @@ with it. They are **unresolved** ([04 §2](04-events.md#2-validation)).
 ## 4. Changing and revoking keys
 
 To change a key's name or `until`, or to revoke it, the root publishes a new
-version of its key event, with the current heads as `prev`.
+version of its key event, with the current heads as `prev`. If the heads
+disagree on scope, the root MUST NOT merge them or renew the key. To revoke
+the key or endorse events, name one head in `prev` and copy its scope.
+One such version revokes the key across all branches (§3). This also works
+when there are more than 16 heads. Omit optional labels and descriptions
+as needed to fit the size limit.
 
 Revocation is permanent:
 

@@ -151,7 +151,7 @@ export class Store {
         return { ok: false, code: 'invalid', message: 'a key must keep its scope and cannot weaken a revocation' };
       }
       const scope = scopeOf(e);
-      if (scope && !e.prev && this.addresses.has(address)) this.recheckScope(e, scope);
+      if (scope && !e.prev) this.recheckScope(e, scope);
     }
 
     this.events.set(e.id, e);

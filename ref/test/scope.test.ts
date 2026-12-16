@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { digestOf } from '../src/codec.ts';
+import { byteLength, digestOf } from '../src/codec.ts';
 import { addressOf, checkEvent, createEvent, formatAddress, type Body, type Event, type ScopeRule } from '../src/event.ts';
 import { canReplaceKeyEvent, resolveKey, scopeAllows } from '../src/keys.ts';
 import { Store } from '../src/store.ts';
@@ -92,6 +92,30 @@ test('renewals preserve canonical scope and even an endorsement cannot extend it
   assert.equal(result(s, outside), 'invalid');
 });
 
+test('the largest scope fits in a revocation and one extra byte fails issuance', () => {
+  const sized = (eq: string): ScopeRule[] => [{ kind: 'post', where: [{ path: 'content', eq }] }];
+  const value = 'é' + 'a'.repeat(65_536 - byteLength(sized('é')));
+  const scope = sized(value);
+  const issued = app.issue(2, { scope });
+  const revoked = app.issue(2, { scope, prev: issued, at: 2, revoked: 'compromised' });
+  const s = relay();
+  assert.equal(result(s, issued), 'ok');
+  assert.equal(result(s, revoked), 'ok');
+  assert.throws(() => app.issue(2, { scope: sized(value + 'a') }), /scope exceeds/);
+});
+
+test('the first local scope rechecks posts previously validated elsewhere', () => {
+  const s = relay();
+  const outside = post({ topics: ['go'] });
+  const unrestricted = app.issue(0);
+  assert.ok(validateEvent(outside, [unrestricted]).valid);
+  assert.ok(s.put(outside).ok);
+  assert.equal(result(s, grant), 'ok');
+  assert.equal(s.get(outside.id), undefined);
+  assert.equal(result(s, unrestricted), 'ok');
+  assert.equal(result(s, outside), 'invalid');
+});
+
 test('conflicting grants intersect in either order and remove stale edits and tombstones', () => {
   const other = app.issue(0, { at: 5, scope: [{ kind: 'post' }] });
   const good = post({ topics: ['chess'] });
@@ -110,6 +134,10 @@ test('conflicting grants intersect in either order and remove stale edits and to
   for (const e of [other, wrong, grant]) assert.equal(result(t, e), 'ok');
   assert.equal(t.get(wrong.id), undefined);
   assert.deepEqual(resolveKey(app.identity, grant.slot, [grant, other]), resolveKey(app.identity, grant.slot, [other, grant]));
+  const revoked = app.issue(0, { at: 6, prev: grant, scope, revoked: 'compromised', endorsed: [wrong] });
+  assert.equal(result(s, revoked), 'ok');
+  assert.equal(result(s, wrong), 'invalid');
+  assert.equal(result(s, post({ topics: ['chess'], content: 'new' })), 'key-revoked');
   const u = relay();
   for (const e of [grant, device, deletion, other]) assert.equal(result(u, e), 'ok');
   assert.equal(u.get(deletion.id), undefined);

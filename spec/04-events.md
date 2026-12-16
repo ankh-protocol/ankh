@@ -79,7 +79,9 @@ paths the event indexes (§1.3), such as `body.title` and `body.image.width`.
 3. **One type per path.** A field holds the same type of value in every event
    of its kind: never a string in one event and an object in another. Kind
    definitions say which fields hold arrays. The elements of an array all have
-   the same type.
+   the same type. The operands of a key's [scope conditions](03-keys.md#11-scoped-signing-keys)
+   take their type from the field they test, so it can differ between
+   conditions. Each list still holds one type.
 4. **Limits.** At most 8 levels of nesting, counting the body itself, and the
    size limit of [01 §9](01-encoding.md#9-size-limits).
 5. **Text** goes in a field named `content` by convention, so clients can

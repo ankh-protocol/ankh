@@ -281,6 +281,7 @@ function checkCondition(c: unknown): void {
 
 function checkScope(scope: unknown): void {
   if (!Array.isArray(scope) || scope.length > 100) fail('invalid', 'scope: expected an array of at most 100 rules');
+  if (byteLength(scope) > 65_536) fail('invalid', 'scope exceeds 65536 bytes');
   for (const rule of scope) {
     if (!isObject(rule) || !isKind(rule.kind) || rule.kind === KEY_KIND || rule.kind === 'deletion') {
       fail('invalid', 'scope: expected a kind other than key or deletion');
