@@ -63,15 +63,10 @@ subscriptions as Server-Sent Events, CORS, and compressed JSON
 - [ ] **Publishing several events at once**, for a merge whose branches a
   relay lacks, and for relays syncing with each other. HTTP/2 makes many
   requests cheap, so this may not be needed.
-- [ ] **A sync endpoint**, for the purpose of
-  [NIP-77](https://github.com/nostr-protocol/nips/blob/master/77.md): a client
-  or another relay that holds a set of events finds which ones it and the relay
-  each lack, for the same query, without sending them all. Not necessarily a
-  copy of NIP-77's Negentropy messages: decide whether its rounds suit HTTP
-  requests (each round a request, or a session), what it compares (ids, or
-  addresses and versions, so a newer version or a fork shows as a
-  difference), and whether a simpler feed of what a relay stored since a
-  cursor covers relays syncing with each other.
+- [ ] **Query sync and relay repair.** [HTTP draft](http-sync.md), adapted
+  from [#16 §§7–8](https://github.com/ankh-protocol/ankh/pull/16): keep an
+  ordered query window current or reconcile a peer’s public retained history.
+  Prototype both; measure when bucket inventories need finer ranges.
 - [ ] **The `QUERY` method**, once browsers and CDNs support it: a body, like
   `POST`, that can be cached, like `GET`.
 - [ ] **Try it in a prototype relay** (below), behind a CDN, with web clients
