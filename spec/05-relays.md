@@ -791,6 +791,11 @@ specially:
 - Relays MUST refuse deletions of key events ([04 §8](04-events.md#8-deletion)),
   and versions that change scope or drop or soften a revocation
   ([04 §6.4](04-events.md#64-rules-for-storing-versions)).
+- Relays MUST allow key events up to the [protocol size limit](01-encoding.md#9-size-limits),
+  even when `max_event_bytes` is lower. The request body limit MUST allow
+  that much canonical JSON in `POST /events`. A revocation copies the scope
+  and adds `prev` and `revoked`, so it can exceed the size of the grant.
+  A relay may also need earlier versions before it can store the revocation.
 - Relays SHOULD store the key events of every identity whose events they keep.
 - When an event names a key the relay has no key event for, the relay answers
   `409` with `key-missing` and the key's digest, and the client publishes the
@@ -883,6 +888,8 @@ opens it again with a new one.
 }
 ```
 
+- `max_event_bytes` limits the canonical size of events other than key
+  events (§3).
 - `default_limit` is how many events a query returns without a `limit`, and
   `max_limit` the most it returns with one (§2.2).
 - `max_subscriptions` is how many subscriptions one client may have open at
