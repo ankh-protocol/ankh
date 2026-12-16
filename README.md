@@ -38,12 +38,12 @@ fall, SHA-256:
   issue.
 - **Nostr-shaped, with Nostr's annoyances fixed.** Signed JSON events like
   Nostr's, but relays speak plain HTTP, so events are compressed, cached by
-  CDNs and fetched with any HTTP tool, kinds are names, every event is addressable, so
-  anything can be edited and updates can't overwrite each other by accident
-  (addresses are `ankh:` URIs),
-  and an event's data is one JSON object that relays query with MongoDB's
-  syntax, joins included, so a relay can serve a home feed without the client
-  sending its follow list.
+  CDNs and fetched with any HTTP tool; a kind is the hash of a definition
+  anyone can publish, which tells relays how to validate and index its
+  events; addressable events can be edited, and updates can't overwrite each
+  other by accident (addresses are `ankh:` URIs); and an event's data is one
+  JSON object that relays query with MongoDB's syntax, joins included, so a
+  relay can serve a home feed without the client sending its follow list.
 
 ## The specification
 
@@ -52,8 +52,8 @@ fall, SHA-256:
 | [01 Encoding and cryptography](spec/01-encoding.md) | JSON canonicalization, hashes, algorithms, keys as `did:key`, signatures, timestamps, `ankh:` URIs |
 | [02 Identities and keys](spec/02-identity.md) | The root key, signing and encryption keys, how events prove their author |
 | [03 Key events](spec/03-keys.md) | Issuing, renewing and revoking signing keys, and what relays and clients do with revoked keys |
-| [04 Events](spec/04-events.md) | The event format, its body and what relays index of it, references, kind names, addresses and versions, editing, expiration, deletion, revocation |
-| [05 Relays](spec/05-relays.md) | The HTTP API: endpoints, CORS, caching and errors; publishing, forks and merges, queries and joins, indexes, subscriptions over Server-Sent Events, key events, auth, relay info |
+| [04 Events](spec/04-events.md) | The event format and its body, references, kinds and their definitions (schemas, indexes, core kinds), regular and addressable events, addresses and versions, expiration, deletion, revocation |
+| [05 Relays](spec/05-relays.md) | The HTTP API: endpoints, CORS, caching and errors; publishing, forks and merges, queries and joins, indexes, subscriptions over Server-Sent Events, key events, auth, relay info, kind definitions |
 | [06 Encryption](spec/06-encryption.md) | ML-KEM encryption keys, sealing payloads to them, groups |
 | [07 Names](spec/07-names.md) | Human-readable names over HTTPS |
 | [08 Signers](spec/08-signers.md) | One interface for apps to have an identity sign without holding its keys, in browsers, over Unix sockets, on Android and through relays |
@@ -69,29 +69,34 @@ identity  = a DID naming the root; in this draft, the root's SLH-DSA-SHA2-128s
             public key itself, as a did:key:
             did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4
 
-key event: {"author": <identity>, "key": <root>, "kind": "key", "slot": kd(signing key),
+kind:      D(definition), the digest of a schema published in a def event:
+            {"name": "post", "storage": "regular",
+             "fields": {"content": {"type": "string", "index": ["text"]}, ...}}
+
+key event: {"author": <identity>, "key": <root>, "kind": <key>, "slot": kd(signing key),
+            "published": ..., "updated": ..., "prev": [<versions replaced>],
             "body": {"key": "did:key:z<Falcon/FN-DSA key>", "until": ..., "revoked": ...}, ...}
             signed with SLH-DSA by the root; later versions renew or revoke the key
 
-event:     {"author": <identity>, "key": kd(signing key), "kind": "post", "slot": <ULID>,
-            "published": "2026-12-11T21:13:20.123Z", "updated": ..., "prev": [<versions replaced>],
+event:     {"author": <identity>, "key": kd(signing key), "kind": <post>,
+            "published": "2026-12-11T21:13:20.123Z",
             "body": {"content": "Hello", "topics": ["ankh"]}, ...}
-            signed by the signing key, checked against its key event
+            signed by the signing key, checked against its key event and its kind
 
-address:   ankh:<identity>/post/<ULID>
+address:   ankh:<identity>/<kind>/<slot>, for addressable events
 
 relay:     https://relay.example.com, with POST /events, GET /query?q=<query>,
             GET /subscribe?q=<query> (Server-Sent Events), GET /count?q=<query>, GET /info
 
-query:     {"where": {"kind": "post", "author": {"$in":
-              {"$from": {"kind": "follow", "author": <me>}, "$select": "slot"}}}}
+query:     {"where": {"kind": <post>, "author": {"$in":
+              {"$from": {"kind": <follow>, "author": <me>}, "$select": "slot"}}}}
 ```
 
 ## Reference implementation
 
 [`ref/`](ref/) is a TypeScript implementation of the parts that have to agree
-byte for byte: canonical encoding, key events, events, versions, and
-queries. It runs on Node 24 with no build step, and generates the
+byte for byte: canonical encoding, key events, kind definitions, events,
+versions, and queries. It runs on Node 24 with no build step, and generates the
 [test vectors](ref/vectors/).
 
 ```sh

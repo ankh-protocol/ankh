@@ -3,10 +3,12 @@ import { test } from 'node:test';
 import { CONTEXT, formatKey, keyDigest, parseKey } from '../src/algs.ts';
 import { acceptsEvent, canReplaceKeyEvent, resolveKey } from '../src/keys.ts';
 import { validateEvent } from '../src/validate.ts';
-import { at, event, makeIdentity, T0 } from './helpers.ts';
+import { at, event, makeIdentity, testKinds, text } from './helpers.ts';
 
 const alice = makeIdentity('alice');
 const code = (v: ReturnType<typeof validateEvent>) => (v.valid ? 'valid' : v.code);
+/** Validate with the test kinds. */
+const validate = (e: unknown, keyEvents: unknown[] = []) => validateEvent(e, keyEvents, testKinds);
 
 test('the identity is the root public key, as a did:key', () => {
   assert.match(alice.identity, /^did:key:z4cy/);
@@ -16,18 +18,18 @@ test('the identity is the root public key, as a did:key', () => {
 
 test('an event checks out against the key event that issued its key', () => {
   const k0 = alice.issue(0, { name: 'Phone' });
-  const post = event(alice, { slot: 'a' });
-  assert.deepEqual(validateEvent(post, [k0]), { valid: true, signer: alice.signing(0).id, warn: false });
+  const post = event(alice, { body: text('a') });
+  assert.deepEqual(validate(post, [k0]), { valid: true, signer: alice.signing(0).id, warn: false });
 
-  const unresolved = validateEvent(post);
+  const unresolved = validate(post);
   assert.equal(code(unresolved), 'key-missing');
   assert.equal((unresolved as { unresolved: boolean }).unresolved, true);
 
   // A key event for a different key, or by a different author, doesn't help.
-  assert.equal(code(validateEvent(post, [alice.issue(1)])), 'key-missing');
+  assert.equal(code(validate(post, [alice.issue(1)])), 'key-missing');
   const mallory = makeIdentity('mallory');
-  const stolen = { ...event(mallory, { slot: 'a' }), author: alice.identity };
-  assert.equal(code(validateEvent(stolen, [mallory.issue(0)])), 'invalid', 'the id covers the author');
+  const stolen = { ...event(mallory, { body: text('a') }), author: alice.identity };
+  assert.equal(code(validate(stolen, [mallory.issue(0)])), 'invalid', 'the id covers the author');
 
   assert.equal(resolveKey(alice.identity, alice.signing(0).id, [k0])?.name, 'Phone');
 });
@@ -37,24 +39,24 @@ test('a key event signed by another root is ignored', () => {
   const mallory = makeIdentity('mallory');
   const forged = { ...k0, sig: mallory.root.sign(k0.id, CONTEXT.event) };
   assert.equal(resolveKey(alice.identity, alice.signing(0).id, [forged]), undefined);
-  assert.equal(code(validateEvent(event(alice, { slot: 'a' }), [forged])), 'key-missing');
+  assert.equal(code(validate(event(alice, { body: text('a') }), [forged])), 'key-missing');
 });
 
 test('an identity can issue several keys, one per device', () => {
   const phone = alice.issue(0, { name: 'Phone' });
   const laptop = alice.issue(1, { name: 'Laptop' });
   assert.notEqual(phone.slot, laptop.slot);
-  assert.equal(validateEvent(event(alice, { slot: 'p', n: 0 }), [phone, laptop]).valid, true);
-  assert.equal(validateEvent(event(alice, { slot: 'l', n: 1 }), [phone, laptop]).valid, true);
+  assert.equal(validate(event(alice, { body: text('p'), n: 0 }), [phone, laptop]).valid, true);
+  assert.equal(validate(event(alice, { body: text('l'), n: 1 }), [phone, laptop]).valid, true);
 });
 
 test('revoking: retired keys keep their events quietly, compromised keys get a warning', () => {
   const k0 = alice.issue(0);
-  const post = event(alice, { slot: 'old' });
+  const post = event(alice, { body: text('old') });
   const retired = alice.issue(0, { at: 100, prev: k0, revoked: 'retired' });
-  assert.deepEqual(validateEvent(post, [k0, retired]), { valid: true, signer: alice.signing(0).id, revoked: 'retired', warn: false });
+  assert.deepEqual(validate(post, [k0, retired]), { valid: true, signer: alice.signing(0).id, revoked: 'retired', warn: false });
   const compromised = alice.issue(0, { at: 200, prev: retired, revoked: 'compromised' });
-  assert.deepEqual(validateEvent(post, [k0, retired, compromised]), {
+  assert.deepEqual(validate(post, [k0, retired, compromised]), {
     valid: true,
     signer: alice.signing(0).id,
     revoked: 'compromised',
@@ -62,7 +64,7 @@ test('revoking: retired keys keep their events quietly, compromised keys get a w
   });
   // What the root endorsed is shown as usual.
   const endorsed = alice.issue(0, { at: 300, prev: compromised, revoked: 'compromised', endorsed: [post] });
-  assert.deepEqual(validateEvent(post, [k0, retired, compromised, endorsed]), {
+  assert.deepEqual(validate(post, [k0, retired, compromised, endorsed]), {
     valid: true,
     signer: alice.signing(0).id,
     revoked: 'compromised',
@@ -85,9 +87,9 @@ test('revocations are permanent', () => {
   assert.equal(resolveKey(alice.identity, alice.signing(0).id, [k0, compromised, softened])?.revoked, 'compromised');
 });
 
-test('relays take what a key signed while in use, by its updated, and from a compromised key only what the root endorsed', () => {
-  const post = (ms: number) => event(alice, { slot: 'at-' + ms, at: ms });
-  const made = (ms: number) => ({ id: post(ms).id, updated: at(ms) });
+test('relays take what a key signed while in use, by its time, and from a compromised key only what the root endorsed', () => {
+  const post = (ms: number) => event(alice, { at: ms, body: text(`at ${ms}`) });
+  const made = (ms: number) => ({ id: post(ms).id, published: at(ms) });
   const code = (r: ReturnType<typeof acceptsEvent>) => (r.ok ? 'ok' : r.code);
   const state = (...versions: ReturnType<typeof alice.issue>[]) => resolveKey(alice.identity, alice.signing(0).id, versions)!;
 
@@ -120,7 +122,7 @@ test('relays take what a key signed while in use, by its updated, and from a com
 });
 
 test('the key digest in an event is the slot of its key event', () => {
-  const ev = event(alice, { slot: 'x', n: 1 });
+  const ev = event(alice, { body: text('x'), n: 1 });
   assert.equal(ev.key, keyDigest(alice.signing(1).key));
   assert.equal(ev.key, alice.issue(1).slot);
 });

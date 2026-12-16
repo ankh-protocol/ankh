@@ -57,8 +57,8 @@ subscriptions as Server-Sent Events, CORS, and compressed JSON
   ([rationale](rationale.md#json-over-http-compressed),
   `ref/scripts/measure-compression.ts`).
 - [ ] **A shared dictionary** ([RFC 9842](https://www.rfc-editor.org/rfc/rfc9842))
-  of common members, kinds and indexes. In zstd it brings a lone post from
-  9.6% over binary to 6%, about 35 bytes, and does nothing for pages; decide
+  of common members and kinds. In zstd it brings a lone post from
+  about 10% over binary to about 3%, now that kinds are digests, and does nothing for pages; decide
   whether that's worth defining one.
 - [ ] **Publishing several events at once**, for a merge whose branches a
   relay lacks, and for relays syncing with each other. HTTP/2 makes many
@@ -147,7 +147,7 @@ operator for joins ([05 §2.3](../spec/05-relays.md#23-joins)).
 - [x] HyperLogLog registers with counts, as in NIP-45, so clients merge counts
   from several relays ([05 §2.7](../spec/05-relays.md#27-merging-counts-across-relays)).
 - [ ] Counts of distinct values, such as distinct authors of replies, which
-  counting addresses doesn't give for kinds with a new slot each time.
+  counting events doesn't give.
 - [ ] Counts for a whole feed in one request. They'd save requests but rarely
   hit a cache; measure per-post counts over HTTP/2 in a prototype first.
 - [ ] Aggregates: trending topics and other groupings. Probably a separate,
@@ -164,32 +164,34 @@ excluded words ([05 §2.2](../spec/05-relays.md#22-queries)).
   `{"$text": {"$search": "…", "$path": "body.title"}}`, if clients need it.
 - [ ] **Language.** Stemming and splitting words depend on the language: a
   `$language` hint in the query, as MongoDB has, or a language each event
-  declares, perhaps in its `index`, that relays use when they index it.
+  declares, perhaps in its kind's definition, that relays use when they
+  index it.
 
 ### Indexing
 
-Relays index the header, and the body paths each event's `index` names, in
-the modes it names ([04 §1.3](../spec/04-events.md#13-indexes),
+Relays index the envelope, and the body paths each kind's definition marks,
+in the modes it names ([04 §5.4](../spec/04-events.md#54-indexes),
 [05 §2.4](../spec/05-relays.md#24-what-relays-index)).
 
 - [x] Index hints: a way to say which body fields should be indexed and how
   (exact values, ranges, full text, prefixes). In each event, in kind
   definitions, or requested by clients from a relay, as Firestore lets
   developers ask for an index. Whether a hint is a request or a contract.
-  Each event says it, kind definitions say what it should be, and `exact` is
+  Kind definitions say it, once for every event of the kind, and `exact` is
   a contract while `text` and `prefix` are what relays SHOULD do.
 - [ ] Compound indexes. Relays must answer one condition on a body path
   besides `author` and `kind`; anything more is up to each relay
   ([05 §2.4](../spec/05-relays.md#24-what-relays-index)). Decide whether
-  events or kind definitions should name compound indexes too, as MongoDB
+  kind definitions should name compound indexes too, as MongoDB
   and Firestore let developers do, and whether relays should advertise the
   ones they keep.
 - [ ] More modes: geographic search for places, and perhaps others.
 - [ ] Check the limits of 32 paths and 256 indexed values against real kinds
   while porting them.
-- [ ] Whether a field may hold one value or an array interchangeably, as in
-  Elasticsearch, or kind definitions say which, as in Typesense. For now
-  kind definitions say which.
+- [x] Whether a field may hold one value or an array interchangeably, as in
+  Elasticsearch, or kind definitions say which, as in Typesense. Kind
+  definitions say which, and relays check it
+  ([04 §5.3](../spec/04-events.md#53-types)).
 - [ ] Filtering by signature algorithm. Identities may sign with algorithms
   that some clients can't verify, and those clients should be able to ask for
   only the events they can. An event names its key only by digest
@@ -281,14 +283,14 @@ Ankh already makes a follow one event per followed identity
 ### Slots that hold addresses
 
 - [x] A one-per-target event about an address (a reaction to an article)
-  puts the address in its slot ([04 §6.2](../spec/04-events.md#62-choosing-a-slot)).
-  An `ankh:` address with a ULID slot is about 100 characters. Slots are now
-  up to 512 characters ([04 §1](../spec/04-events.md#1-format)), as AT
-  Protocol allows for its space keys, which fits an address with a ULID slot
-  even inside a space (about 200).
-- [ ] An address with a long kind and a long slot still won't fit in
-  another's slot, its escapes included. Decide whether that matters, or find
-  a shorter way to name an address in a slot.
+  puts the address in its slot ([04 §5.2](../spec/04-events.md#52-definitions)).
+  An `ankh:` address with a ULID slot is about 160 characters, now that its
+  kind is a digest. Slots are up to 512 characters
+  ([04 §1](../spec/04-events.md#1-format)), as AT Protocol allows for its
+  space keys, which fits that.
+- [ ] An address with a long slot still won't fit in another's slot, its
+  escapes included. Decide whether that matters, or find a shorter way to
+  name an address in a slot.
 
 ### Reports
 
@@ -304,25 +306,51 @@ Ankh already makes a follow one event per followed identity
   `content` field; options include Bluesky's byte ranges, a list of text and
   reference segments, or `ref:N` links in Markdown.
 
-### Kind names
+### Kind definitions
 
-- [x] Decide how custom kinds are named: a reversed domain, then a name,
-  `pub.ditto.theme` ([04 §5](../spec/04-events.md#5-kinds)), so kinds have no
-  `/` and go into `ankh:` URIs as they are. Who maintains the core names is
-  still [open question 5](rationale.md#open-questions).
+A kind is the digest of its definition, a schema relays check events against
+and index by, published in a `def` event
+([04 §5](../spec/04-events.md#5-kinds),
+[rationale](rationale.md#kinds-are-definitions-named-by-their-hash)).
 
-### Publishing kind definitions
-
-- [ ] A way for people to publish their own kind definitions and spec
-  documents as events, as NostrHub does for Nostr today. This may be part of
-  the naming answer: a custom kind could point at the event that defines it.
-  A published definition would also give the `index` its events carry
-  ([04 §1.3](../spec/04-events.md#13-indexes)), for clients to copy.
+- [x] Decide how custom kinds are named. Earlier drafts used a reversed
+  domain and a name, `pub.ditto.theme`; a kind is now the digest of its
+  definition, so no names need allocating.
+- [x] A way for people to publish their own kind definitions, which relays
+  enforce: `def` events, and documentation in `kind-info` events
+  ([04 §10.2](../spec/04-events.md#102-kind-information)), as NostrHub
+  publishes NIPs for Nostr today.
+- [ ] **A conventions page**: the field names kinds share (`content`,
+  `mentions`, `reply`, `root`, `topics`, `title`…) and their types and
+  indexes, so that queries across kinds, such as notifications, work.
+- [ ] **Standard definitions** for the common kinds (posts, follows,
+  reactions, reposts, articles, reports, relay lists), and who publishes
+  them ([open question 5](rationale.md#open-questions)).
+- [ ] **Evolving the schema language.** A relay refuses a definition that uses
+  a type, member or mode it doesn't know, and `def`'s own definition lists
+  them, so adding one means a new core `def` kind. Decide how that happens,
+  and whether `def` should carry a version instead.
+- [ ] **Rules the schema can't state**: patterns for strings, "at least one
+  of these fields" (a deletion's `delete` must not name identities, which
+  only its core rules say), and rules across fields. Decide whether to add
+  any, keeping every check linear in the event's size.
+- [ ] **Which `kind-info` to believe.** Anyone can publish one for any kind.
+  Decide what clients should trust by default.
+- [ ] **Finding a definition by its kind.** A `def` event's id isn't its kind,
+  and nothing indexes the digest of its body, so neither a client nor a
+  relay can ask another relay for the definition of a kind it has only the
+  id of. Options: relays index each `def` event by the kind it defines, as a
+  query field of its own; or `def` events become addressable, with the kind
+  as their slot, as key events have their key's digest.
+- [ ] **Relays sharing definitions**: syncing `def` events alongside the
+  events that need them.
+- [ ] The cost of 68-character kinds in every event and address, and whether
+  compression and a shared dictionary make it negligible.
 
 ### Porting existing kinds
 
 - [ ] Write Ankh definitions for every kind in the official NIPs, and for the
-  common custom kinds, each with the `index` its events carry. Look at each closely and fix its inconsistencies and
+  common custom kinds, as definitions with `kind-info`. Look at each closely and fix its inconsistencies and
   other problems on the way, rather than carrying them over.
 
 ## Keys, signers and encryption
@@ -544,7 +572,7 @@ and is built on NIP-59 giftwraps.
 
 - [ ] Work out what Concord needs to keep working on Ankh.
 - [ ] Deletions: how Concord's use of them fits Ankh's.
-- [ ] Giftwraps: how to represent them when every event is addressable, or
+- [ ] Giftwraps: how to represent them as regular events, or
   something better than NIP-59 built into the protocol from the start, or
   something Concord itself can rest on.
 - [ ] Whether access control (see Queries) covers part of this: messages

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { checkQuery, DEFAULT_LIMITS } from '../src/query.ts';
 import { errorFrom, parseQueryString, percentEncode, publishResponse, queryTarget } from '../src/http.ts';
 import { Store } from '../src/store.ts';
-import { event, makeIdentity, T0 } from './helpers.ts';
+import { def, DEFINITIONS, event, makeIdentity, T0 } from './helpers.ts';
 
 const fay = makeIdentity('fay');
 
@@ -18,6 +18,7 @@ test('retry after a lost fork acknowledgment confirms storage, not the current h
   const store = new Store(() => T0 + 1_000_000);
   const publish = (e: ReturnType<typeof event>) => publishResponse(e.id, store.publish(e));
   assert.equal(publish(fay.issue(0)).status, 201);
+  assert.equal(publish(def(fay, DEFINITIONS.article)).status, 201);
   const v1 = event(fay, { slot: 'fork-retry', body: { content: 'original' } });
   const a = event(fay, { slot: v1.slot, at: 1, prev: v1, body: { content: 'edit a' } });
   const b = event(fay, { slot: v1.slot, at: 2, prev: v1, body: { content: 'edit b' } });

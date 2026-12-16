@@ -41,7 +41,7 @@ A **digest** is `H` of some bytes written as a
 function that made it: the function's
 [multicodec](https://github.com/multiformats/multicodec) code and the hash's
 length in bytes, each as an unsigned varint, then the hash, all in lowercase
-hexadecimal. Event ids and key digests are digests.
+hexadecimal. Event ids, kinds and key digests are digests.
 
 | Function | Multicodec | Length | Prefix |
 | --- | --- | --- | --- |
@@ -70,7 +70,7 @@ D(x; m...) = digest of UTF-8(C(x without members m...))
 
 Ankh writes binary values in three ways, by what they're for:
 
-- **Hashes** (event ids, key digests), which people and software compare,
+- **Hashes** (event ids, kinds, key digests), which people and software compare,
   sort, index and copy, are multihashes in lowercase hex (§2). Hex has one
   case and is selected whole by a double click. Wherever ids are ordered,
   they are sorted lexically as strings.
@@ -235,11 +235,15 @@ ankh:<identity>/<kind>/<slot>
 ```
 
 ```
-ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/post/01kbx4m2qzc2v8d0h7w3n5r9tf
-ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/profile/
+ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/1220d1e8e48a8cac7253e904e1418f7f4390ef232704f536390f2ba2cc3bbc32b412/
+ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/122061640dec4af7e3996ef24e933ff3601cfd5437b803e8143c74095723141e104a/1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453
 ```
 
-- The identity and the kind are written as they are: neither contains `/`.
+The first is the identity's profile, whose slot is empty; the second, one of
+its key events ([04 §10](04-events.md#10-kinds-this-specification-defines)).
+
+- The identity and the kind, a digest ([04 §5.1](04-events.md#51-kind-ids)),
+  are written as they are: neither contains `/`.
 - The slot is **percent-encoded**: each UTF-8 byte of it is written as
   itself if it is one of `A`–`Z`, `a`–`z`, `0`–`9`, `-`, `.`, `_`, `~` and
   `:`, and otherwise as `%` and two uppercase hex digits. An empty slot leaves
@@ -264,6 +268,7 @@ implementations still check them by the rules above.
 | --- | --- |
 | Event | 131,072 bytes of canonical form (relays MAY set a lower limit) |
 | Event body | 8 levels of nesting, counting the body itself ([04 §1.1](04-events.md#11-the-body)) |
-| Event index | 32 paths, and 256 values indexed `exact` or `prefix` ([04 §1.3](04-events.md#13-indexes)) |
+| Indexed values in an event | 256 values indexed `exact` or `prefix` ([04 §5.4](04-events.md#54-indexes)) |
+| Kind definition | 32 indexed paths ([04 §5.4](04-events.md#54-indexes)) |
 
 Implementations MUST reject objects over these limits.

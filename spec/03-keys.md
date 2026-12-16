@@ -7,8 +7,9 @@ a verifier checks it against that key's key event ([02 §3](02-identity.md#3-how
 
 ## 1. The key event
 
-A key event is an event ([04](04-events.md)) of kind `key`, with these
-differences from other events:
+A key event is an addressable event ([04](04-events.md)) of the core kind
+`key` ([04 §5.7](04-events.md#57-core-kinds)), with these differences from
+other events:
 
 | Member | In a key event |
 | --- | --- |
@@ -30,16 +31,38 @@ Its body:
 | `endorsed` | no | The ids of events signed with the key that the root vouches for (§5): an array of digests, each once. |
 | `content` | no | A description of the key. |
 
-No other fields are allowed. Example:
+Its definition ([04 §5.2](04-events.md#52-definitions)) says the same, except
+that the key is a signing key and that its digest is the slot, which relays
+check as rules of the core kind:
+
+```json
+{
+  "name": "key",
+  "storage": "addressable",
+  "slot": { "type": "digest" },
+  "expires": "forbidden",
+  "fields": {
+    "key": { "type": "key" },
+    "name": { "type": "string" },
+    "until": { "type": "timestamp" },
+    "revoked": { "type": "string", "values": ["retired", "compromised"] },
+    "endorsed": { "type": "array", "of": { "type": "event" }, "min": 1, "unique": true },
+    "content": { "type": "string" }
+  },
+  "required": ["key"]
+}
+```
+
+An example:
 
 ```json
 {
   "id": "12205e0d…91b3",
   "author": "did:key:z4cyVf6g…tppm",
   "key": "did:key:z4cyVf6g…tppm",
+  "kind": "<key>",
   "published": "2026-12-07T01:13:20.000Z",
   "updated": "2026-12-07T01:13:20.000Z",
-  "kind": "key",
   "slot": "1220dbc6…6453",
   "body": {
     "key": "did:key:zEAB…",
@@ -112,11 +135,11 @@ by a key the identity issued. What changes is how they're treated.
 arrive. An event can come years later, from another relay or from a user
 moving to a new one, so what matters is when it was made:
 
-- **Past its `until`:** a relay takes an event whose `updated` is no later
-  than `until`, and refuses the rest with `key-expired`
-  ([05 §1.6](05-relays.md#16-errors)).
-- **Retired:** a relay takes an event whose `updated` is earlier than when
-  the key was revoked (§3), and refuses the rest with `key-revoked`.
+- **Past its `until`:** a relay takes an event whose time
+  ([04 §1](04-events.md#1-format)) is no later than `until`, and refuses the
+  rest with `key-expired` ([05 §1.6](05-relays.md#16-errors)).
+- **Retired:** a relay takes an event whose time is earlier than when the
+  key was revoked (§3), and refuses the rest with `key-revoked`.
 - **Compromised:** whoever has the key can sign events with any timestamps,
   so a relay takes only the events the root endorsed, and refuses the rest
   with `key-revoked`.

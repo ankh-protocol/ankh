@@ -60,7 +60,7 @@ an error (§4). On the wire, as on the Unix socket and to remote signers:
 | --- | --- | --- | --- |
 | `connect` | `permissions?`, `client?`, `secret?` | `{ "identity": … }` | always |
 | `disconnect` | `identity` | `true` | never |
-| `sign` | `identity`, `event` | the signed event | unless allowed (§3) |
+| `sign` | `identity`, `event`, `definition?` | the signed event | unless allowed (§3) |
 | `derive` | `identity`, `info` | a 32-byte secret, base64url | unless allowed (§3) |
 | `issue` | `identity`, `key`, `name?`, `until?` | a key event | always; optional |
 | `revoke` | `identity`, `key`, `revoked`, `endorsed?` | a key event | always; optional |
@@ -101,24 +101,35 @@ the members the signer fills in.
 | Member | In the template |
 | --- | --- |
 | `kind`, `body` | Required. |
-| `slot`, `published`, `prev`, `expires`, `index` | Optional. |
+| `expires` | Optional. |
+| `slot`, `prev`, `published` | Optional in an addressable kind; not allowed in a regular one. |
 | `id`, `author`, `key`, `updated`, `sig` | Not allowed. |
+
+The signer needs the kind's definition ([04 §5](04-events.md#5-kinds)), to
+check what it signs and to show it. It has the core kinds, and keeps the
+definitions it has been given. A client that signs a kind the signer may not
+have passes its definition in `definition`; the signer checks that it hashes
+to the template's `kind` ([04 §5.1](04-events.md#51-kind-ids)), and answers
+`invalid` if it doesn't. Without either, the signer answers `unsupported`.
 
 The signer:
 
 1. Refuses, with `invalid`, a template with a member it doesn't allow, or of
    kind `key`, whose events only the root signs (§2.5).
-2. Fills in `author` with `identity`; `key` with the key digest of the
-   signing key it signs with ([02 §3](02-identity.md#3-how-an-event-proves-its-author));
-   `updated` with the time by its own clock; `slot`, if the template has
-   none, with a new lowercase ULID ([04 §6.2](04-events.md#62-choosing-a-slot));
-   and `published`, if the template has none, with `updated`. A template
-   with `prev` and no `published` is `invalid`, since a new version carries
-   the `published` of its address ([04 §1](04-events.md#1-format)).
-3. Computes `id` and `sig`, and MUST check that the result is a valid event
-   ([04 §2](04-events.md#2-validation)) before answering with it. A template
-   that can't make one (a body over the limits, `expires` not after
-   `updated`) is `invalid`.
+2. Fills in `author` with `identity`, and `key` with the key digest of the
+   signing key it signs with ([02 §3](02-identity.md#3-how-an-event-proves-its-author)).
+3. For a regular kind, fills in `published` with the time by its own clock.
+   For an addressable kind, fills in `updated` with the time by its own
+   clock; `slot`, if the template has none and the kind's slot is a `ulid`,
+   with a new lowercase ULID; and `published`, if the template has none,
+   with `updated`. A template with `prev` and no `published` is `invalid`,
+   since a new version carries the `published` of its address
+   ([04 §1](04-events.md#1-format)).
+4. Computes `id` and `sig`, and MUST check that the result is a valid event
+   that follows its kind ([04 §2](04-events.md#2-validation)) before
+   answering with it. A template that can't make one (a body its definition
+   doesn't allow, a missing slot, `expires` not after the event's time) is
+   `invalid`.
 
 A signer that holds no usable signing key for the identity (none issued to
 it, or each revoked or past its `until`) answers `unavailable`. A signer
@@ -130,14 +141,11 @@ relays, so that relays and readers can check what it signs
 fields says: an `auth` event lets whoever holds it act as the author at the
 relay in its `relay` field ([05 §4](05-relays.md#4-authentication)), so
 allowing a client to sign `auth` outright would let it act as the user at
-any relay. A kind's definition MAY name such fields as its **scope fields**.
-A signer asks about an event of such a kind in terms of its scope fields'
+any relay. A kind's definition names such fields in `scope`, as its **scope
+fields** ([04 §5.2](04-events.md#52-definitions)); `auth`'s is `relay`. A
+signer asks about an event of such a kind in terms of its scope fields'
 values ("Allow example.com to sign in to relay.example.com?"), and a
 permission can be narrowed to some values of them (§3).
-
-| Kind | Scope fields |
-| --- | --- |
-| `auth` | `relay` |
 
 ### 2.4 `derive`
 
@@ -202,8 +210,8 @@ naming a method as the client will call it:
 
 | Permission | Allows, without asking |
 | --- | --- |
-| `{ "method": "sign", "kind": "post" }` | `sign` for events of that kind (one entry per kind) |
-| `{ "method": "sign", "kind": "auth", "body": { "relay": "https://relay.example.com" } }` | `sign` for events of that kind whose scope fields have these values |
+| `{ "method": "sign", "kind": "<post>" }` | `sign` for events of that kind (one entry per kind) |
+| `{ "method": "sign", "kind": "<auth>", "body": { "relay": "https://relay.example.com" } }` | `sign` for events of that kind whose scope fields have these values |
 | `{ "method": "derive", "info": "settings" }` | `derive` with that `info` |
 | `{ "method": "derive" }` | `derive` with any `info` |
 
@@ -214,7 +222,9 @@ naming a method as the client will call it:
   if it had never been requested.
 - **What can't be granted is ignored**, not refused, so a client asking for
   more still connects. A signer ignores: `sign` without a valid `kind`
-  ([04 §5](04-events.md#5-kinds)), which would mean every kind; kind `key`;
+  ([04 §5.1](04-events.md#51-kind-ids)), which would mean every kind; kind
+  `key`; `sign` for a kind it has no definition for, which it couldn't show
+  the user;
   `issue` and `revoke`; `connect` and `disconnect`, which need
   no permission; unknown methods; entries that aren't objects; duplicates;
   and anything past the first 100 entries.
@@ -261,7 +271,7 @@ interface Ankh {
 
 interface AnkhSigner {
   readonly identity: string
-  sign(event: EventTemplate): Promise<Event>
+  sign(event: EventTemplate, definition?: KindDefinition): Promise<Event>
   derive(info: string): Promise<string>
   issue(params: { key: string; name?: string; until?: string }): Promise<Event>
   revoke(params: { key: string; revoked: 'retired' | 'compromised'; endorsed?: string[] }): Promise<Event>
@@ -271,11 +281,11 @@ interface AnkhSigner {
 ```ts
 const signer = await window.ankh.connect({                    // "Add account"
   permissions: [
-    { method: 'sign', kind: 'post' },
-    { method: 'sign', kind: 'reaction' },
+    { method: 'sign', kind: POST },                           // kind ids, from the
+    { method: 'sign', kind: REACTION },                       // app's definitions
   ],
 })
-await publish(await signer.sign({ kind: 'post', body: { content: 'Hello' } }))
+await publish(await signer.sign({ kind: POST, body: { content: 'Hello' } }, postDefinition))
 
 save(signer.identity)                                        // keep it
 const again = window.ankh.signer(savedIdentity)               // on later loads
@@ -283,7 +293,8 @@ await window.ankh.disconnect(signer.identity)                 // "Sign out"
 ```
 
 - **Each method is the one in §2.** Methods that name an identity are a
-  signer's, which fills it in. `connect()` resolves with a signer rather
+  signer's, which fills it in. `sign` takes `definition` as a second
+  argument. `connect()` resolves with a signer rather
   than an identity. Every other result is §2's, unchanged. A page can't pass
   `client`: its origin says who it is.
 - **`signer(identity)` makes a signer for an identity the page saved**,
@@ -444,21 +455,36 @@ Making an identity takes a fraction of a second, and its key event is about
 
 ### 8.3 Messages
 
-Each request and response is an event of kind `signer-message`, signed with
+Each request and response is an event of kind `signer-message`
+([04 §10](04-events.md#10-kinds-this-specification-defines)), signed with
 the sender's connection identity:
 
 ```json
 {
   "author": "did:key:z4cyVf6g…tppm",
-  "kind": "signer-message",
+  "kind": "<signer-message>",
   "slot": "01kcf2h7r9x4c3m8v0t5w2b6qd",
   "expires": "2026-12-14T18:10:00.000Z",
   "body": {
     "to": "did:key:z4cyRCtS…nGP4",
     "ciphertext": "…"
   },
-  "index": { "to": "exact" },
   …
+}
+```
+
+```json
+{
+  "name": "signer-message",
+  "storage": "addressable",
+  "slot": { "type": "ulid" },
+  "expires": "required",
+  "max_lifetime": 86400,
+  "fields": {
+    "to": { "type": "identity", "index": ["exact"] },
+    "ciphertext": { "type": "base64url" }
+  },
+  "required": ["to", "ciphertext"]
 }
 ```
 
@@ -467,14 +493,15 @@ the sender's connection identity:
   a day after it. A request that expires unanswered is lost; the client sends
   it again as a new message.
 - `to` is the recipient's connection identity, and `ciphertext` the
-  request or response (§2), encrypted (§8.4). The body has no other fields,
-  and `index` is as shown.
+  request or response (§2), encrypted (§8.4).
+- Each side publishes the kind's `def` event to the connection's relays with
+  its key event, if they don't have it ([05 §6](05-relays.md#6-kinds)).
 
 Each side publishes each message to every relay of the connection, and
 subscribes on each to the messages for it:
 
 ```json
-{"where": {"kind": "signer-message", "body.to": <its connection identity>, "author": <the other side's>}}
+{"where": {"kind": <signer-message>, "body.to": <its connection identity>, "author": <the other side's>}}
 ```
 
 leaving out `author` while it doesn't yet know the other side. It handles
@@ -560,8 +587,9 @@ serves web pages, programs and Nostr Connect clients:
   start on.
 - **Limit how often a client may ask**, and stop asking for a while after a
   no that wasn't remembered.
-- **Show what is signed.** The body, as the kind is shown in the signer's
-  own client where it knows the kind, and the raw JSON where it doesn't.
+- **Show what is signed.** The kind's name, and the body, as the kind is
+  shown in the signer's own client where it knows the kind, and the raw JSON
+  where it doesn't.
 
 ## 10. Security considerations
 

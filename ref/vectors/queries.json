@@ -6,55 +6,81 @@
       "name": "current posts, newest published first",
       "query": {
         "where": {
-          "kind": "post"
+          "kind": "12205a912e1ae46b30ad1e7f894defa1423bac68871e86b36fad71957c323eb6f555"
         }
       },
       "expected": [
-        "1220c505926e28bb78a536b46cc91fc8865a65c1c8982e6fefe44b9339e1168c1258",
-        "1220bb4beb35dfa54d13de94901da4fd6cc0bb81dc963303083f315a49ec2a8d76a1",
-        "1220aab2096da8046987c8c50cc93920fa21a3bcbabf51ab31fe176aee1cb7d42a9a"
+        "1220e8aac4cb95ccbf157c6fcc674c95ff2e0bb130a9a38f8f6e2f22ff10d6e95453"
       ]
     },
     {
-      "name": "every version of the laptop post",
+      "name": "every version of the laptop article",
       "query": {
         "where": {
-          "kind": "post",
+          "kind": "122039c84dc375979b37019e37f460b960226a37c766c8803e43ad0533982f824126",
           "slot": "01kbx4q8w2e6r0t4y8v2j6k0p4"
         },
         "versions": "all"
       },
       "expected": [
-        "1220c505926e28bb78a536b46cc91fc8865a65c1c8982e6fefe44b9339e1168c1258",
-        "1220b8c9f899f9deb6e8d34bfce1211b804e6b570f58a6eb5fdbb43b7b6c75d74ff8",
-        "1220f9020d2b96383d7a355c83e655ba406ea0fde2a80cbdd24cf6c3498b1263f139",
-        "1220f33abdf6b1bc31259b2c6450b66122b5bb84bc568e636b954a78e12c75768650"
+        "1220322b53b5c6050f425911838ac99989be5d0aeb929a598f9065288ab74d4d8b10",
+        "1220d090bdd0c67d52db4b69ad2c21f70296bd6d38f850913db21828cd9453c4e293",
+        "1220dcc4c2d56c29e6530ccced8f1015cc9221498cd30b84362e643560984f4f0d9e",
+        "1220f2f28980fa7e6ff71fdb561b4e94f21fd969594d79919843748c81cea6261902"
       ]
     },
     {
-      "name": "a body array field: only events that index it, so not the phone post",
+      "name": "the heads of the laptop article's address: one, after the merge",
+      "query": {
+        "where": {
+          "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
+          "kind": "122039c84dc375979b37019e37f460b960226a37c766c8803e43ad0533982f824126",
+          "slot": "01kbx4q8w2e6r0t4y8v2j6k0p4"
+        }
+      },
+      "expected": [
+        "1220322b53b5c6050f425911838ac99989be5d0aeb929a598f9065288ab74d4d8b10"
+      ]
+    },
+    {
+      "name": "a body array field: only events whose kinds index it, so not the phone note",
       "query": {
         "where": {
           "body.topics": "ankh"
         }
       },
       "expected": [
-        "1220c505926e28bb78a536b46cc91fc8865a65c1c8982e6fefe44b9339e1168c1258"
+        "1220322b53b5c6050f425911838ac99989be5d0aeb929a598f9065288ab74d4d8b10",
+        "1220e8aac4cb95ccbf157c6fcc674c95ff2e0bb130a9a38f8f6e2f22ff10d6e95453"
       ]
     },
     {
-      "name": "a negation on a body path: still only events that index it",
+      "name": "a negation on a body path: still only events whose kinds index it",
       "query": {
         "where": {
-          "kind": "post",
+          "kind": {
+            "$in": [
+              "12205a912e1ae46b30ad1e7f894defa1423bac68871e86b36fad71957c323eb6f555",
+              "12203d41690db700a99a072c7e26153dcb99ad5868781fb4c82711eec647a90b178a"
+            ]
+          },
           "body.topics": {
             "$ne": "nostr"
           }
         }
       },
       "expected": [
-        "1220c505926e28bb78a536b46cc91fc8865a65c1c8982e6fefe44b9339e1168c1258"
+        "1220e8aac4cb95ccbf157c6fcc674c95ff2e0bb130a9a38f8f6e2f22ff10d6e95453"
       ]
+    },
+    {
+      "name": "a path indexed only text: conditions on it are never decided",
+      "query": {
+        "where": {
+          "body.content": "Hi from Ivy."
+        }
+      },
+      "expected": []
     },
     {
       "name": "several authors and kinds",
@@ -68,20 +94,67 @@
           },
           "kind": {
             "$in": [
-              "post",
-              "profile"
+              "12205a912e1ae46b30ad1e7f894defa1423bac68871e86b36fad71957c323eb6f555",
+              "1220d1e8e48a8cac7253e904e1418f7f4390ef232704f536390f2ba2cc3bbc32b412"
             ]
           }
         },
         "sort": {
-          "updated": 1
+          "published": 1
         }
       },
       "expected": [
-        "1220aab2096da8046987c8c50cc93920fa21a3bcbabf51ab31fe176aee1cb7d42a9a",
-        "1220bb4beb35dfa54d13de94901da4fd6cc0bb81dc963303083f315a49ec2a8d76a1",
-        "1220c505926e28bb78a536b46cc91fc8865a65c1c8982e6fefe44b9339e1168c1258",
-        "12206a63bc9da16d6df0a6e920a2177d41b7c29b7cb7af3255a834288fd079fb8235"
+        "1220e8aac4cb95ccbf157c6fcc674c95ff2e0bb130a9a38f8f6e2f22ff10d6e95453",
+        "1220f44a005dbe854c658639e34b0227f54850146d56e98aedc460b7f307b0e465fd"
+      ]
+    },
+    {
+      "name": "every version of every kind but keys and definitions, by updated: a regular event's is its published",
+      "query": {
+        "where": {
+          "kind": {
+            "$nin": [
+              "122061640dec4af7e3996ef24e933ff3601cfd5437b803e8143c74095723141e104a",
+              "12208a64bf2feed54ed29707cecc71d8f82d297c9fe0ef137ea78ac7845bc765b951"
+            ]
+          }
+        },
+        "versions": "all"
+      },
+      "expected": [
+        "122018b8b0db1a0334748f9bfcba6956907a60e0be1d7960085d2324adfce211712a",
+        "12209ccc26215489ba0f3bdf82489fcd3f2c2aca5849db82618402f369fbc87a50f6",
+        "1220f44a005dbe854c658639e34b0227f54850146d56e98aedc460b7f307b0e465fd",
+        "1220d270766e2c86bf549652d7a0190d05b288ef0eb3c2aa34845550ecb7e5ab1f14",
+        "1220322b53b5c6050f425911838ac99989be5d0aeb929a598f9065288ab74d4d8b10",
+        "1220d090bdd0c67d52db4b69ad2c21f70296bd6d38f850913db21828cd9453c4e293",
+        "1220dcc4c2d56c29e6530ccced8f1015cc9221498cd30b84362e643560984f4f0d9e",
+        "1220f2f28980fa7e6ff71fdb561b4e94f21fd969594d79919843748c81cea6261902",
+        "1220d238d06ebd3d9c85da3fb1805869a7c5a99fcd16ceac880d6d0103dc6b307115",
+        "1220e8aac4cb95ccbf157c6fcc674c95ff2e0bb130a9a38f8f6e2f22ff10d6e95453"
+      ]
+    },
+    {
+      "name": "updated in a window: regular events by their published, addressable ones by their updated",
+      "query": {
+        "where": {
+          "kind": {
+            "$nin": [
+              "122061640dec4af7e3996ef24e933ff3601cfd5437b803e8143c74095723141e104a",
+              "12208a64bf2feed54ed29707cecc71d8f82d297c9fe0ef137ea78ac7845bc765b951"
+            ]
+          },
+          "updated": {
+            "$gte": "2025-12-07T00:03:15.000Z",
+            "$lt": "2025-12-07T00:06:30.000Z"
+          }
+        },
+        "versions": "all"
+      },
+      "expected": [
+        "1220d270766e2c86bf549652d7a0190d05b288ef0eb3c2aa34845550ecb7e5ab1f14",
+        "1220322b53b5c6050f425911838ac99989be5d0aeb929a598f9065288ab74d4d8b10",
+        "1220d090bdd0c67d52db4b69ad2c21f70296bd6d38f850913db21828cd9453c4e293"
       ]
     },
     {
@@ -89,7 +162,10 @@
       "query": {
         "where": {
           "kind": {
-            "$ne": "key"
+            "$nin": [
+              "122061640dec4af7e3996ef24e933ff3601cfd5437b803e8143c74095723141e104a",
+              "12208a64bf2feed54ed29707cecc71d8f82d297c9fe0ef137ea78ac7845bc765b951"
+            ]
           },
           "published": {
             "$gte": "2025-12-07T00:02:30.000Z",
@@ -98,33 +174,51 @@
         }
       },
       "expected": [
-        "1220c60038f649cf8011f744f53269aa150c246c4dac4092e172aabfdcf0a4a84185",
-        "1220c505926e28bb78a536b46cc91fc8865a65c1c8982e6fefe44b9339e1168c1258"
+        "1220d270766e2c86bf549652d7a0190d05b288ef0eb3c2aa34845550ecb7e5ab1f14",
+        "1220322b53b5c6050f425911838ac99989be5d0aeb929a598f9065288ab74d4d8b10"
+      ]
+    },
+    {
+      "name": "definitions by name",
+      "query": {
+        "where": {
+          "kind": "12208a64bf2feed54ed29707cecc71d8f82d297c9fe0ef137ea78ac7845bc765b951",
+          "body.name": {
+            "$in": [
+              "post",
+              "note"
+            ]
+          }
+        }
+      },
+      "expected": [
+        "1220dffed5840483ff3400305545b326066c6474b22d74a26ad6afcff010411095ef",
+        "122019f1a0dda6f36a7e434b9ad6a7f695b805ac8b42a6397df4082d89c973993773"
       ]
     },
     {
       "name": "autocomplete on a profile name",
       "query": {
         "where": {
-          "kind": "profile",
+          "kind": "1220d1e8e48a8cac7253e904e1418f7f4390ef232704f536390f2ba2cc3bbc32b412",
           "body.name": {
             "$prefix": "hei"
           }
         }
       },
       "expected": [
-        "12206a63bc9da16d6df0a6e920a2177d41b7c29b7cb7af3255a834288fd079fb8235"
+        "1220f44a005dbe854c658639e34b0227f54850146d56e98aedc460b7f307b0e465fd"
       ]
     },
     {
       "name": "a home feed: posts by the identities Heidi follows",
       "query": {
         "where": {
-          "kind": "post",
+          "kind": "12205a912e1ae46b30ad1e7f894defa1423bac68871e86b36fad71957c323eb6f555",
           "author": {
             "$in": {
               "$from": {
-                "kind": "follow",
+                "kind": "12207c0ffa0ed5a34c1a434d690ad6e34f2c4d7d42fbb11bb7bdaf85f07080e9f11a",
                 "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm"
               },
               "$select": "slot"
@@ -133,7 +227,7 @@
         }
       },
       "expected": [
-        "1220aab2096da8046987c8c50cc93920fa21a3bcbabf51ab31fe176aee1cb7d42a9a"
+        "1220e8aac4cb95ccbf157c6fcc674c95ff2e0bb130a9a38f8f6e2f22ff10d6e95453"
       ]
     },
     {
@@ -144,7 +238,7 @@
         }
       },
       "expected": [
-        "12206a63bc9da16d6df0a6e920a2177d41b7c29b7cb7af3255a834288fd079fb8235"
+        "1220f44a005dbe854c658639e34b0227f54850146d56e98aedc460b7f307b0e465fd"
       ]
     },
     {
@@ -155,7 +249,7 @@
         }
       },
       "expected": [
-        "12206a63bc9da16d6df0a6e920a2177d41b7c29b7cb7af3255a834288fd079fb8235"
+        "1220f44a005dbe854c658639e34b0227f54850146d56e98aedc460b7f307b0e465fd"
       ]
     },
     {
@@ -175,7 +269,7 @@
         }
       },
       "expected": [
-        "1220c505926e28bb78a536b46cc91fc8865a65c1c8982e6fefe44b9339e1168c1258"
+        "1220322b53b5c6050f425911838ac99989be5d0aeb929a598f9065288ab74d4d8b10"
       ]
     },
     {
@@ -191,36 +285,46 @@
       "name": "full text, with an exact condition, best matches first",
       "query": {
         "where": {
-          "kind": "post",
           "body.topics": "ankh",
-          "$text": "laptop"
+          "$text": "laptop hello"
         },
         "sort": {
           "score": -1
         }
       },
       "expected": [
-        "1220c505926e28bb78a536b46cc91fc8865a65c1c8982e6fefe44b9339e1168c1258"
+        "1220322b53b5c6050f425911838ac99989be5d0aeb929a598f9065288ab74d4d8b10"
       ]
     }
   ],
   "counts": [
     {
-      "name": "current posts: one per address",
+      "name": "current posts: one per regular event",
       "query": {
         "where": {
-          "kind": "post"
+          "kind": "12205a912e1ae46b30ad1e7f894defa1423bac68871e86b36fad71957c323eb6f555"
         }
       },
-      "expected": 3,
-      "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAACAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-      "estimate": 3
+      "expected": 1,
+      "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "estimate": 1
     },
     {
-      "name": "every version of the laptop post",
+      "name": "articles: one per address, though it has had several heads",
       "query": {
         "where": {
-          "kind": "post",
+          "kind": "122039c84dc375979b37019e37f460b960226a37c766c8803e43ad0533982f824126"
+        }
+      },
+      "expected": 1,
+      "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "estimate": 1
+    },
+    {
+      "name": "every version of the laptop article",
+      "query": {
+        "where": {
+          "kind": "122039c84dc375979b37019e37f460b960226a37c766c8803e43ad0533982f824126",
           "slot": "01kbx4q8w2e6r0t4y8v2j6k0p4"
         },
         "versions": "all"
@@ -228,14 +332,37 @@
       "expected": 4
     },
     {
+      "name": "reactions to Ivy's post",
+      "query": {
+        "where": {
+          "kind": "122077a011c77a1066af66907a07fd90b87b8e8deaf3283095dff7a67aa2d878156d",
+          "slot": "1220e8aac4cb95ccbf157c6fcc674c95ff2e0bb130a9a38f8f6e2f22ff10d6e95453"
+        }
+      },
+      "expected": 1,
+      "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "estimate": 1
+    },
+    {
+      "name": "events with the topic ankh: regular events and addresses together",
+      "query": {
+        "where": {
+          "body.topics": "ankh"
+        }
+      },
+      "expected": 2,
+      "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "estimate": 2
+    },
+    {
       "name": "posts by the identities Heidi follows",
       "query": {
         "where": {
-          "kind": "post",
+          "kind": "12205a912e1ae46b30ad1e7f894defa1423bac68871e86b36fad71957c323eb6f555",
           "author": {
             "$in": {
               "$from": {
-                "kind": "follow",
+                "kind": "12207c0ffa0ed5a34c1a434d690ad6e34f2c4d7d42fbb11bb7bdaf85f07080e9f11a",
                 "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm"
               },
               "$select": "slot"
@@ -244,7 +371,7 @@
         }
       },
       "expected": 1,
-      "hll": "AAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
       "estimate": 1
     }
   ]

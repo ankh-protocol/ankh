@@ -9,42 +9,84 @@ everything else. They descend from Nostr's, with these differences:
   ([03](03-keys.md));
 - signatures are FN-DSA-512 (Falcon-512 in this draft, 666 bytes), except on
   key events;
-- kinds are names, not numbers;
-- **every event is addressable.** Its address is (author, kind, slot), and a
-  new version at the same address replaces it, so anything can be edited.
-  Nostr's regular, replaceable, addressable and ephemeral categories are gone;
-- tags and content are replaced by one JSON object, the **body**, which
-  relays can query by path ([05 §2.2](05-relays.md#22-queries)), and the
-  event says which of its paths relays index, and how (§1.3).
+- **a kind is the digest of its definition** (§5): a signed schema that says
+  what the body holds, how relays validate and index it, and whether its
+  events are regular or addressable. Anyone can publish one, and relays
+  refuse events of kinds they have no definition for;
+- events are **regular** or **addressable**. A regular event is one thing,
+  named by its id, as most Nostr events are. An addressable event lives at an
+  address (author, kind, slot), and a new version there replaces it, so it
+  can be edited (§6);
+- tags and content are replaced by one JSON object, the **body**, which the
+  kind's definition describes and relays can query by path
+  ([05 §2.2](05-relays.md#22-queries)).
 
 ## 1. Format
 
-| Member | Type | Required | Description |
-| --- | --- | --- | --- |
-| `id` | digest | yes | `D(event; id, sig)`. |
-| `author` | identity | yes | The author's identity, a DID: in this draft its root key, as a `did:key` ([02 §1](02-identity.md#1-the-identity)). |
-| `key` | digest or key | yes | The key that made `sig`: the key digest of a signing key the author issued ([02 §3](02-identity.md#3-how-an-event-proves-its-author)), or, in a key event and only there, the author's root, as a `did:key` ([03 §1](03-keys.md#1-the-key-event)). |
-| `published` | timestamp | yes | When the address was first published ([01 §7](01-encoding.md#7-timestamps)). The same in every version, but for a merge of two first versions (§6.4). |
-| `updated` | timestamp | yes | When this version was made. Equal to `published` on a first version, and never earlier. |
-| `kind` | string | yes | What the event is (§5). |
-| `slot` | string | yes | Which instance of the kind (§6). At most 512 characters; may be empty. |
-| `prev` | array of digests | no | The `id`s of the versions this one replaces (§6): one for an edit, several for a merge. 1 to 16 of them, each once. Absent on an address's first version. |
-| `expires` | timestamp | no | When the event stops being valid (§7). MUST be later than `updated`. |
-| `body` | object | yes | What the event says (§1.1). May be empty. |
-| `index` | object | no | Which body paths relays index, and how (§1.3). Absent, nothing in the body is indexed. |
-| `sig` | base64url | yes | The signature over `id` by the key `key` names, in context `ankh/v1/event` ([01 §6](01-encoding.md#6-signatures)). |
+An event is a JSON object with these members, which this specification
+defines and no kind can change:
 
-An event MUST NOT contain any other member. Everything except `id` and `sig`
-is covered by the id and the signature.
+| Member | Type | Regular | Addressable | Description |
+| --- | --- | --- | --- | --- |
+| `id` | digest | required | required | `D(event; id, sig)`. |
+| `author` | identity | required | required | The author's identity, a DID: in this draft its root key, as a `did:key` ([02 §1](02-identity.md#1-the-identity)). |
+| `key` | digest or key | required | required | The key that made `sig`: the key digest of a signing key the author issued ([02 §3](02-identity.md#3-how-an-event-proves-its-author)), or, in a key event and only there, the author's root, as a `did:key` ([03 §1](03-keys.md#1-the-key-event)). |
+| `kind` | digest | required | required | What the event is: the digest of its kind's definition (§5). |
+| `published` | timestamp | required | required | When the event was made, or for an addressable event, when its address was first published ([01 §7](01-encoding.md#7-timestamps)). The same in every version, but for a merge of two first versions (§6.4). |
+| `updated` | timestamp | not allowed | required | When this version was made. Equal to `published` on a first version, and never earlier. |
+| `slot` | string | not allowed | required | Which instance of the kind (§6). At most 512 characters; may be empty. |
+| `prev` | array of digests | not allowed | optional | The `id`s of the versions this one replaces (§6): one for an edit, several for a merge. 1 to 16 of them, each once. Absent on an address's first version. |
+| `expires` | timestamp | optional | optional | When the event stops being valid (§7). MUST be later than the event's time. |
+| `body` | object | required | required | What the event says (§1.1), as its kind's definition describes. May be empty. |
+| `sig` | base64url | required | required | The signature over `id` by the key `key` names, in context `ankh/v1/event` ([01 §6](01-encoding.md#6-signatures)). |
+
+Everything except `id` and `sig` is covered by the id and the signature, so
+the id of an event with members added later is still the digest of what it
+holds.
+
+An event's **time** is when it was made: `updated` in an addressable event,
+and `published` in a regular one. Rules that depend on when an event was made
+(keys' revocation and expiry, deletion, expiration) use it.
+
+**The members are closed.** An event MUST NOT contain any member this table
+doesn't list. Later versions of this specification may add members; a
+relay that doesn't know one refuses the event, and says in its information
+document which members it accepts ([05 §5](05-relays.md#5-relay-information)).
+Everything a kind adds goes in the body, so no kind can take a name the
+protocol later needs.
+
+Which members an event has says which it is: an addressable event has `slot`
+and `updated`, and a regular event has neither. Its kind's definition says
+which it must be (§5.2).
+
+A regular post:
 
 ```json
 {
   "id": "1220bbb2…e1",
   "author": "did:key:z4cyVf6g…tppm",
   "key": "1220dbc6…6453",
+  "kind": "<post>",
+  "published": "2026-12-06T22:33:20.123Z",
+  "body": {
+    "content": "Falcon signatures are 666 bytes. Worth it.",
+    "topics": ["quantum"],
+    "reply": "1220aaa1…07"
+  },
+  "sig": "…666 bytes…"
+}
+```
+
+An addressable article, edited once:
+
+```json
+{
+  "id": "1220c4d1…9a",
+  "author": "did:key:z4cyVf6g…tppm",
+  "key": "1220dbc6…6453",
+  "kind": "<article>",
   "published": "2026-12-06T22:33:20.123Z",
   "updated": "2026-12-07T04:06:40.456Z",
-  "kind": "article",
   "slot": "why-ankh",
   "prev": ["1220aaa1…07"],
   "body": {
@@ -54,21 +96,21 @@ is covered by the id and the signature.
     "topics": ["quantum", "nostr"],
     "content": "# Why Ankh\n\nPost-quantum signatures are big…"
   },
-  "index": {
-    "title": ["prefix", "text"],
-    "mentions": "exact",
-    "topics": "exact",
-    "content": "text"
-  },
   "sig": "…666 bytes…"
 }
 ```
 
+In examples, `<post>` stands for the id of a kind named `post`, and so on for
+other names: kinds are 68-character digests (§5.1), which would make examples
+hard to read. The kinds this specification defines have their ids listed in
+§10.
+
 ### 1.1 The body
 
-The body is a JSON object whose fields the kind's definition gives (§5).
-Relays store it without knowing what it means, and answer queries over the
-paths the event indexes (§1.3), such as `body.title` and `body.image.width`.
+The body is a JSON object whose fields its kind's definition gives (§5).
+Relays check it against the definition, store it, and answer queries over the
+paths the definition indexes (§5.4), such as `body.title` and
+`body.image.width`.
 
 1. **Values** are strings, integers, booleans, objects and arrays. There is no
    `null` and no floating point; integers are as in [01 §1](01-encoding.md#1-json-and-canonical-form).
@@ -76,137 +118,66 @@ paths the event indexes (§1.3), such as `body.title` and `body.image.width`.
 2. **Member names** are 1 to 64 characters: a lowercase letter, then lowercase
    letters, digits, `-` and `_`. They can't contain `.`, which separates
    path segments in queries, or start with `$`, which marks query operators.
-3. **One type per path.** A field holds the same type of value in every event
-   of its kind: never a string in one event and an object in another. Kind
-   definitions say which fields hold arrays. The elements of an array all have
-   the same type.
+3. **Only what the definition allows.** Every field has the type the
+   definition gives it, and an object has no member its definition doesn't
+   name (§5.6).
 4. **Limits.** At most 8 levels of nesting, counting the body itself, and the
    size limit of [01 §9](01-encoding.md#9-size-limits).
-5. **Text** goes in a field named `content` by convention, so clients can
-   show something for kinds they don't know. Structured data goes in fields of
-   its own, not as JSON or another encoding inside a string.
+5. **Structured data** goes in fields of its own, not as JSON or another
+   encoding inside a string. Text a person reads goes in a field named
+   `content` by convention.
 
 ### 1.2 References
 
 A body refers to identities, events and addresses with the same values the
-header uses, so a value taken from one event compares equal to the same value
+envelope uses, so a value taken from one event compares equal to the same value
 anywhere else ([05 §2.3](05-relays.md#23-joins)):
 
 | Refers to | Written as | Example |
 | --- | --- | --- |
 | An identity | its DID, as `author` | `"did:key:z4cyVf6g…tppm"` |
-| An event (one version) | its digest, as `id` | `"1220bbb2…e1"` |
-| An address | an `ankh:` URI ([01 §8](01-encoding.md#8-uris)) | `"ankh:did:key:z4cyVf6g…tppm/article/why-ankh"` |
+| An event (a regular event, or one version of an addressable one) | its digest, as `id` | `"1220bbb2…e1"` |
+| An address | an `ankh:` URI ([01 §8](01-encoding.md#8-uris)) | `"ankh:did:key:z4cyVf6g…tppm/<article>/why-ankh"` |
 | Anything on the web | an absolute URL | `"https://example.com/post"` |
 
-What a value refers to is given by the field it's in and the kind's
-definition, not by the value. The three have different shapes (`did:`,
-`1220…`, `ankh:`), so anyone can tell which a value is without
-knowing the kind.
+The three have different shapes (`did:`, `1220…`, `ankh:`), and the types
+of §5.3 check them, so a value in a field of type `reference` can be any of
+them and still be told apart.
 
 Each has exactly one string form, so values compare as strings. A reference
-to one version of an address puts the version's id in a separate field. A
-field that holds references is indexed `exact` (§1.3) when queries or joins
-need to find events by it, as with mentions and replies.
-
-### 1.3 Indexes
-
-Relays index every member of the header but `sig` and `index` itself. In the
-body they index only what `index` names, in the ways it names, so a large
-event indexes the few fields that matter and no more. `index` maps paths in
-the body, written without `body.`, to how each is indexed: one mode, or an
-array of modes.
-
-| Mode | For | Relays answer |
-| --- | --- | --- |
-| `exact` | strings, integers and booleans | `$eq`, `$ne`, `$in`, `$nin`, `$all`, ranges, `$exists` and joins ([05 §2.2](05-relays.md#22-queries)) |
-| `text` | strings | `$text`: full-text search, over all of an event's `text` paths at once |
-| `prefix` | strings | `$prefix`: words beginning with what someone has typed, for autocomplete |
-
-`text` keeps an entry for each word, which suits long text. `prefix` keeps one
-for each beginning of each word, so it suits short strings: names and titles.
-A field can have both. A title indexed `["prefix", "text"]` can be
-autocompleted, and its words count in a full-text search alongside the body's
-`content`:
-
-```json
-{
-  "kind": "com.example.route",
-  "slot": "ridge-loop",
-  "body": {
-    "title": "Ridge Loop",
-    "region": "cascades",
-    "distance_m": 19312,
-    "elevation_m": [112, 118, 131, 140, …],
-    "content": "Twelve miles along the ridge…"
-  },
-  "index": {
-    "title": ["prefix", "text"],
-    "region": "exact",
-    "distance_m": "exact",
-    "content": "text"
-  },
-  …
-}
-```
-
-Here thousands of elevation samples are stored and served, but cost the
-relay's indexes nothing.
-
-1. **Paths.** A path is member names joined by `.`, as in queries. A path
-   through an array of objects reaches into each of them (`media.url`), and a
-   path to an array of strings, integers or booleans indexes each element, so
-   a condition on it matches if any element matches
-   ([05 §2.2](05-relays.md#22-queries)). A path may name a field the body
-   lacks, so optional fields can be listed in every event of a kind. If what
-   it reaches holds an object, or an array of arrays or of objects, the event
-   is invalid.
-2. **Types.** A path indexed `text` or `prefix` MUST hold strings, and the
-   event is invalid otherwise.
-3. **Limits.** At most 32 paths. The values indexed `exact` or `prefix`, each
-   distinct value at a path counted once, number at most 256: these are the
-   entries that cost relays the most. `text` is bounded by the size of the
-   event.
-4. **Modes.** Modes are lowercase words, as core kinds are (§5). Future
-   documents may define more; relays ignore modes they don't know and say so
-   ([05 §2.4](05-relays.md#24-what-relays-index)). A mode appears at most once
-   for a path.
-5. **Kind definitions** give the `index` their events carry, and clients copy
-   it. An event that leaves a path out can't be found by it. That's the
-   author's choice, and it costs no one else.
-
-A query on a body path considers only the events that index that path in the
-mode its operator needs ([05 §2.4](05-relays.md#24-what-relays-index)).
+to one version of an address puts the version's id in a separate field
+(§6.3).
 
 ## 2. Validation
 
 An event is **valid** when:
 
-1. It is well formed ([01](01-encoding.md), §1 and §5), within the size
-   limit, and `id` is correct.
-2. `sig` verifies with the key `key` names:
+1. It is well formed (§1), within the size limit, and `id` is correct.
+2. Its kind's definition is valid (§5.5), and the event follows it (§5.6).
+3. `sig` verifies with the key `key` names:
    - in a key event, the author's root, which `key` MUST name. Only a key
      event may name a root ([03 §1](03-keys.md#1-the-key-event));
    - otherwise, the key issued by a valid key event by `author` whose slot is
      `key`.
-3. For kind `key`, it follows [03 §1](03-keys.md#1-the-key-event); for kind
-   `deletion`, §8.
+4. For the core kinds, it follows their rules (§5.7).
 
-If the verifier has no key event for `key`, the event is **unresolved**:
-neither valid nor invalid until the key event turns up. Relays and clients
-SHOULD fetch it ([05 §3](05-relays.md#3-keys)).
+If the verifier has no key event for `key`, or no definition for `kind`, the
+event is **unresolved**: neither valid nor invalid until it turns up. Relays
+and clients SHOULD fetch what's missing ([05 §3](05-relays.md#3-keys),
+[05 §6](05-relays.md#6-kinds)).
 
-Validity is a property of the event and its author's key events. An event
-signed with a key that was later revoked is still valid; [03 §5](03-keys.md#5-what-relays-and-clients-do)
-says how relays and clients treat it. Whether a version may replace another
-(§6) and whether an event has expired (§7) or been deleted (§8) are decided by
-whoever stores it, against what they have.
+Validity is a property of the event, its kind's definition and its author's
+key events. An event signed with a key that was later revoked is still valid;
+[03 §5](03-keys.md#5-what-relays-and-clients-do) says how relays and clients
+treat it. Whether a version may replace another (§6), and whether an event
+has expired (§7) or been deleted (§8), are decided by whoever stores it,
+against what they have.
 
 ## 3. Identity, not keys
 
 `author` never changes, whatever happens to the keys. Everything that points
 at a user uses it: references in bodies, queries, follows, mentions, zaps,
-names. Every key an identity issues signs for the whole identity, so a post
+names. Every key an identity issues signs for the whole identity, so a note
 written on the phone can be edited from the laptop, and a deletion from any
 device applies to everything the identity published.
 
@@ -219,47 +190,299 @@ warning ([03 §5](03-keys.md#5-what-relays-and-clients-do)).
 
 ## 5. Kinds
 
-A kind is a name. There are two forms:
+A kind is defined by a **definition**: a JSON object that names the kind and
+describes its events, in the language of §5.2 to §5.4. A definition is
+published as the body of a `def` event (§5.7), and the kind's id is the
+digest of that body.
 
-| Form | Pattern | Examples |
+### 5.1 Kind ids
+
+```
+kind = D(definition)
+```
+
+`D` is the digest of an object ([01 §2](01-encoding.md#2-hashing)), here of
+the definition itself, the body of the `def` event that carries it. So:
+
+- **A kind never changes.** Its id is its definition. An event's kind says
+  exactly what it was checked against, and anyone can check that a
+  definition is the one an id names.
+- **A kind belongs to nobody.** Whoever publishes a definition first, anyone
+  can publish the same one again in a `def` event of their own, and it is the
+  same kind. A kind doesn't depend on any identity, or on any one event
+  staying available.
+- **The same definition is the same kind**, whoever wrote it. Two kinds that
+  mean different things differ in their `name`, at least.
+- **A change is a new kind.** To fix or extend a kind, its authors publish a
+  new definition, which has a new id. Clients that know both query both, and
+  parse each by its own definition. Documentation, and which kind replaces
+  which, are published apart, in `kind-info` events (§10.2), which can be
+  edited.
+
+The core kinds (§5.7) are defined by this specification, which gives their
+definitions in full. Relays and clients have them built in.
+
+### 5.2 Definitions
+
+A definition is an object with these members:
+
+| Member | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | string | yes | A short name for people and code: lowercase letters and digits, in words joined by single hyphens, at most 64 characters, as `post` or `encryption-key`. It need not be unique: the id names the kind. |
+| `storage` | string | yes | `regular` or `addressable` (§1). |
+| `slot` | type | if addressable | What the slot holds (§5.3), for an addressable kind only. It may be `string` (with `min`, `max` or `values`), `ulid`, `identity`, `event`, `address`, `reference` or `digest`. |
+| `fields` | map of types | yes | The body's fields: each field's name and type (§5.3). May be empty. |
+| `required` | array of strings | no | The fields every event has. Each is a name in `fields`, once. |
+| `types` | map of types | no | Named types, which `ref` types name, so a type can contain itself. |
+| `expires` | string | no | `forbidden`, `optional` (the default) or `required`: whether events of the kind may, or must, have `expires` (§7). |
+| `max_lifetime` | integer | no | The most seconds `expires` may be after the event's time. Not with `expires` `forbidden`. |
+| `scope` | array of strings | no | The kind's scope fields, which signers ask about ([08 §2.3](08-signers.md#23-sign)): names in `fields` of type `string` or `url`, each once, at most 8. |
+
+A definition for a short post, with replies, mentions and topics:
+
+```json
+{
+  "name": "post",
+  "storage": "regular",
+  "fields": {
+    "content": { "type": "string", "max": 100000, "index": ["text"] },
+    "mentions": { "type": "array", "of": { "type": "identity" }, "max": 256, "unique": true, "index": ["exact"] },
+    "topics": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 32, "unique": true, "index": ["exact"] },
+    "reply": { "type": "event", "index": ["exact"] },
+    "root": { "type": "event", "index": ["exact"] },
+    "media": {
+      "type": "array",
+      "max": 20,
+      "of": {
+        "type": "object",
+        "fields": {
+          "url": { "type": "url" },
+          "type": { "type": "string", "max": 128 },
+          "width": { "type": "integer" },
+          "height": { "type": "integer" },
+          "alt": { "type": "string", "max": 2000 }
+        },
+        "required": ["url"]
+      }
+    }
+  },
+  "required": ["content"]
+}
+```
+
+An addressable kind says what its slot holds. The common patterns:
+
+| Pattern | Slot type | For |
 | --- | --- | --- |
-| **Core** | lowercase letters and digits, in words joined by single hyphens | `post`, `profile`, `reaction`, `encryption-key` |
-| **Extension** | a DNS domain name reversed, `.`, then a core-form name | `pub.ditto.zap-split`, `com.example.recipe` |
+| **One per target** | `reference`, `identity`, `event` or `address`: what the event is about (§1.2) | follows, reactions, reposts, so they can't be duplicated and are undone by deletion |
+| **One per author** | `string` with `max` `0`: the slot is `""` | profiles, settings, relay lists |
+| **Named** | `string`, perhaps with `min` and `max` | articles, lists, documents |
+| **New each time** | `ulid` | things there can be many of that are also edited |
 
-Formally, a kind matches one of:
+### 5.3 Types
 
+A type is an object whose member `type` names it:
+
+| `type` | Holds | Also takes |
+| --- | --- | --- |
+| `string` | a string | `min`, `max`: its length in characters (Unicode code points); `values`: the only strings allowed |
+| `integer` | an integer ([01 §1](01-encoding.md#1-json-and-canonical-form)) | `min`, `max`: its least and greatest values |
+| `boolean` | `true` or `false` | |
+| `timestamp` | a timestamp ([01 §7](01-encoding.md#7-timestamps)) | |
+| `ulid` | a ULID ([spec](https://github.com/ulid/spec)) in lowercase: 26 characters of Crockford's base32, the first `0` to `7` | |
+| `identity` | an identity ([02 §1](02-identity.md#1-the-identity)) | |
+| `event` | an event's id: a digest ([01 §2](01-encoding.md#2-hashing)) | |
+| `address` | an address, as an `ankh:` URI ([01 §8](01-encoding.md#8-uris)) | |
+| `reference` | an identity, an event's id or an address (§1.2) | |
+| `digest` | any digest | |
+| `key` | a key as a `did:key`, of an algorithm in [01 §4](01-encoding.md#4-algorithms) | |
+| `url` | an absolute URL, with a scheme, that the [WHATWG URL Standard](https://url.spec.whatwg.org/) can parse | `max`: its length in characters |
+| `base64url` | base64url without padding ([01 §3](01-encoding.md#3-binary-values)) | `max`: its length in characters |
+| `array` | an array whose elements are all of type `of` | `of` (required); `min`, `max`: how many elements; `unique`: `true` if no two may be equal, by their canonical forms |
+| `object` | an object with the members `fields` names, each of its type, and no others | `fields` (required); `required`: the members it must have |
+| `map` | an object whose member names are any member names (§1.1), each holding a value of type `of` | `of` (required); `max`: how many members |
+| `ref` | a value of the type `types` names `to` | `to` (required) |
+
+The type of a field, or of an object's member, may also take `index`
+(§5.4); no other type does, not an array's or a map's `of`, nor a named type.
+A type takes no member the table doesn't give it: `max` on a `boolean`, or
+`values` on an `integer`, makes the definition invalid. `min` is no greater
+than `max`. A `ref`'s `to` names a type in the definition's `types`, which
+may itself contain `ref`s to any of them, but not be only a `ref`.
+
+### 5.4 Indexes
+
+Relays index every member of the envelope but `sig`. In the body they index
+only what the kind's definition marks, in the ways it says, so a large event
+indexes the few fields that matter and no more. A type's `index` is an array
+of **modes**:
+
+| Mode | For | Relays answer |
+| --- | --- | --- |
+| `exact` | `string`, `integer`, `boolean`, `timestamp`, `ulid`, `identity`, `event`, `address`, `reference`, `digest`, `key` and `url`, and arrays of them | `$eq`, `$ne`, `$in`, `$nin`, `$all`, ranges, `$exists` and joins ([05 §2.2](05-relays.md#22-queries)) |
+| `text` | `string`, and arrays of them | `$text`: full-text search, over all of an event's `text` paths at once |
+| `prefix` | `string`, and arrays of them | `$prefix`: words beginning with what someone has typed, for autocomplete |
+
+`text` keeps an entry for each word, which suits long text. `prefix` keeps one
+for each beginning of each word, so it suits short strings: names and titles.
+A field can have both. A title indexed `["prefix", "text"]` can be
+autocompleted, and its words count in a full-text search alongside the body's
+`content`:
+
+```json
+{
+  "name": "route",
+  "storage": "addressable",
+  "slot": { "type": "string", "min": 1, "max": 128 },
+  "fields": {
+    "title": { "type": "string", "max": 200, "index": ["prefix", "text"] },
+    "region": { "type": "string", "max": 64, "index": ["exact"] },
+    "distance_m": { "type": "integer", "index": ["exact"] },
+    "elevation_m": { "type": "array", "of": { "type": "integer" } },
+    "content": { "type": "string", "index": ["text"] }
+  },
+  "required": ["title"]
+}
 ```
-core      = word *("-" word)                   ; word = 1*(a-z / 0-9)
-extension = label 1*("." label) "." core       ; label = 1*(a-z / 0-9 / "-")
+
+Here thousands of elevation samples are stored and served, but cost the
+relay's indexes nothing.
+
+1. **Paths.** Each indexed type has a path: the names of the fields and
+   members that lead to it, joined by `.`, as in queries. A path goes through
+   `object`s and through `array`s, into each element (`media.url`), but not
+   through a `map` or a `ref`, whose types can't be indexed. An indexed array
+   indexes each of its elements, so a condition on it matches if any element
+   matches
+   ([05 §2.2](05-relays.md#22-queries)).
+2. **Limits.** A definition indexes at most 32 paths. In an event, the values
+   indexed `exact` or `prefix`, each distinct value at a path counted once,
+   number at most 256: these are the entries that cost relays the most. An
+   event over that limit is invalid. `text` is bounded by the size of the
+   event.
+3. **Modes.** Modes are words of lowercase letters. Future documents may define more,
+   so a definition may name modes this one doesn't define; a relay that
+   doesn't know or support one leaves it out, and says so
+   ([05 §2.4](05-relays.md#24-what-relays-index)). A mode appears at most once
+   in an `index`.
+
+A query on a body path considers only the events whose kind indexes that path
+in the mode its operator needs ([05 §2.2](05-relays.md#22-queries)).
+
+### 5.5 Checking a definition
+
+A definition is **valid** when it follows the definition of `def` (§5.7),
+which describes definitions in the same language, and also:
+
+1. `name` is lowercase letters and digits, in words joined by single hyphens.
+2. An addressable kind has `slot`, of a type §5.2 allows; a regular kind
+   doesn't.
+3. Every type follows §5.3: no member its type doesn't take, `min` no greater
+   than `max`, and every `ref` naming a type in `types`.
+4. Every name in `required` is in `fields`, and in an object type, in its
+   `fields`. Every name in `scope` is a field of type `string` or `url`.
+5. `max_lifetime` doesn't appear when `expires` is `forbidden`.
+6. Every `index` is on a path that §5.4 reaches, each of its modes is a
+   word of lowercase letters, each mode this document defines is on a type it allows,
+   and the definition indexes at most 32 paths.
+
+A relay that receives a `def` event checks its body this way, and refuses it
+if it is invalid.
+
+### 5.6 Checking an event against its kind
+
+An event **follows** its kind's definition when:
+
+1. It is regular or addressable as `storage` says (§1).
+2. In an addressable event, the slot holds what `slot` says. Every slot is a
+   string of at most 512 characters.
+3. `expires` is absent if the definition says `forbidden`, present if it says
+   `required`, and, with `max_lifetime`, no more than that many seconds after
+   the event's time.
+4. The body has every field in `required`, no field not in `fields`, and each
+   field holds a value of its type, all the way down: every element of an
+   array, every member of an object or a map.
+5. Its indexed values are within the limit of §5.4.
+
+### 5.7 Core kinds
+
+The **core kinds** are those relays act on themselves. This specification
+defines them, relays and clients have them built in, and nobody needs to
+publish their definitions:
+
+| Name | Id | Storage | Defined in | Relays |
+| --- | --- | --- | --- | --- |
+| `def` | `12208a64bf2feed54ed29707cecc71d8f82d297c9fe0ef137ea78ac7845bc765b951` | regular | here | learn the kind its body defines |
+| `key` | `122061640dec4af7e3996ef24e933ff3601cfd5437b803e8143c74095723141e104a` | addressable | [03 §1](03-keys.md#1-the-key-event) | check signatures against it, and enforce revocation |
+| `deletion` | `122078973d5d154379554667899dd5d533a0238403157bb38ddcccd339d5ae993652` | regular | §8 | remove what it names |
+| `auth` | `1220f37d66290ed8ad5b2cce22d244f23199f80d76f43962376a7efd84766fb38091` | regular | [05 §4](05-relays.md#4-authentication) | authenticate the request that carries it |
+
+A **`def`** event publishes a definition in its body. Its kind is the digest
+of the definition of `def` below, which describes every definition, itself
+included:
+
+```json
+{
+  "name": "def",
+  "storage": "regular",
+  "types": {
+    "type": {
+      "type": "object",
+      "fields": {
+        "type": { "type": "string", "values": ["string", "integer", "boolean", "timestamp", "ulid", "identity", "event", "address", "reference", "digest", "key", "url", "base64url", "array", "object", "map", "ref"] },
+        "min": { "type": "integer" },
+        "max": { "type": "integer" },
+        "values": { "type": "array", "of": { "type": "string", "max": 256 }, "min": 1, "max": 64, "unique": true },
+        "of": { "type": "ref", "to": "type" },
+        "fields": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
+        "required": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 64, "unique": true },
+        "unique": { "type": "boolean" },
+        "to": { "type": "string", "max": 64 },
+        "index": { "type": "array", "of": { "type": "string", "min": 1, "max": 32 }, "min": 1, "unique": true }
+      },
+      "required": ["type"]
+    }
+  },
+  "fields": {
+    "name": { "type": "string", "min": 1, "max": 64, "index": ["exact", "prefix"] },
+    "storage": { "type": "string", "values": ["regular", "addressable"] },
+    "slot": { "type": "ref", "to": "type" },
+    "expires": { "type": "string", "values": ["forbidden", "optional", "required"] },
+    "max_lifetime": { "type": "integer", "min": 1 },
+    "types": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
+    "fields": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
+    "required": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 64, "unique": true },
+    "scope": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 8, "unique": true }
+  },
+  "required": ["name", "storage", "fields"]
+}
 ```
 
-An extension kind has at least three parts separated by dots: the last is the
-name, and the ones before it are the domain, reversed, as in Java packages
-and AT Protocol's NSIDs. Core kinds contain no dots, so the two can't be
-confused, and neither contains `/`, so kinds go into `ankh:` URIs as they
-are.
+A `def` event is checked as any event is, and its body as a definition
+(§5.5). A store that holds a valid `def` event knows the kind its body
+defines, and can check events of that kind. It keeps the definition as long
+as it holds events of the kind, whatever happens to the `def` event. Copies
+of one definition in several `def` events define one kind.
 
-and is at most 128 characters long. Anything else is invalid.
+The definition of `def` indexes `name`, so definitions can be found by
+name: `{"kind": "<def>", "body.name": "post"}`.
 
-Core names are defined by this specification and by documents that extend it.
-Anyone may define an extension kind under a domain they control, without
-asking anyone, so kinds never collide and no registry is needed. The domain
-says who defined the kind; it has nothing to do with where events are stored.
-An incompatible change to a kind is a new kind, not a version number.
-
-A kind's definition says what its slot means (§6.2), which body fields it has
-and what they hold, and anything else about how clients treat it, such as
-whether editing it makes sense or whether references to it name a version
-(§6.3). Relays need to know nothing about kinds, except `deletion` (§8).
+The definitions of `key`, `deletion` and `auth` are in the documents that
+define them. The rules relays follow for each, beyond their definitions, are
+there too.
 
 ## 6. Addresses and versions
 
+This section is about addressable events. A regular event has no address and
+no versions: it is named by its id, can't be edited, and is deleted by its id
+(§8).
+
 ### 6.1 Addresses
 
-An event's **address** is the triple (`author`, `kind`, `slot`), written
-as an `ankh:` URI where one string is needed (§1.2,
+An addressable event's **address** is the triple (`author`, `kind`, `slot`),
+written as an `ankh:` URI where one string is needed (§1.2,
 [01 §8](01-encoding.md#8-uris)). Events with the
-same address are **versions** of one thing, such as a post and its edits.
+same address are **versions** of one thing, such as an article and its edits.
 Two events are at the same address only if all three members are equal; a
 slot of `""` is just another value.
 
@@ -276,7 +499,7 @@ and a relay that accepts a version that forks an address says so
 
 A client that finds several heads SHOULD **merge** them: publish one version
 whose `prev` names all of them, with their changes combined. How to combine
-them is up to the kind (§5); for most, the client takes each field from the
+them is up to the kind; for most, the client takes each field from the
 head that changed it, and asks the user when two heads changed the same field
 differently. A merge leaves one head on every store that has it. Until a fork
 is merged, clients show the newest head (latest `updated`, then the `id` that
@@ -285,18 +508,10 @@ as one thing, not one per head.
 
 ### 6.2 Choosing a slot
 
-Each kind's definition says what its slot holds. Common patterns:
-
-| Pattern | Slot | For |
-| --- | --- | --- |
-| **New each time** | a fresh, unique, time-sortable string: SHOULD be a ULID ([spec](https://github.com/ulid/spec)) in lowercase | posts, comments, messages, anything there can be many of |
-| **One per target** | the reference to the identity, event or address the event is about (§1.2) | follows, reactions, reposts, so they can't be duplicated and are undone by deletion |
-| **One per author** | `""` | profiles, settings, relay lists |
-| **Named** | a name the author chooses | articles, lists, documents |
-
-ULIDs begin with their creation time, so slots of posts sort in the order they
-were written. A client that reuses a slot by mistake doesn't overwrite
-anything: its event forks the address, and the relay says so (§6.1).
+Each kind's definition says what its slot holds (§5.2). A client that reuses
+a slot by mistake doesn't overwrite anything: its event forks the address,
+and the relay says so (§6.1). ULIDs begin with their creation time, so slots
+of kind `ulid` sort in the order they were made.
 
 A one-per-target event often needs no body at all: a follow's slot is the
 identity followed, and its body is `{}` unless it carries extras such as a
@@ -304,18 +519,20 @@ petname.
 
 ### 6.3 References to events
 
-A reference to an event names its address (§1.2), and MAY also name one
-version of it, in a separate field:
+A reference to an addressable event names its address (§1.2), and MAY also
+name one version of it, in a separate field:
 
 ```json
-{ "reply": "ankh:did:key:z4cyRCtS…nGP4/post/01kbx4m2qzc2v8d0h7w3n5r9tf", "reply_version": "1220aaa1…07" }
+{ "reply": "ankh:did:key:z4cyRCtS…nGP4/<article>/why-ankh", "reply_version": "1220aaa1…07" }
 ```
 
 An address alone means "whatever the current version is"; with a version it
 points at exactly what the referrer saw. A kind's definition says which its
-references use. Replies, quotes and reports usually name the version, so a
-post can't be edited into something else after people have answered it;
-clients SHOULD show when the referenced version has since been replaced.
+references use. Replies, quotes and reports usually name the version, so
+something can't be edited into something else after people have answered
+it; clients SHOULD show when the referenced version has since been replaced.
+
+A reference to a regular event is its id, which never changes.
 
 ### 6.4 Rules for storing versions
 
@@ -347,9 +564,9 @@ whatever order they came in.
 
 ### 6.5 Order
 
-When events are listed by time, an address is placed by `published`, which
-every version carries, so an edit doesn't move an old post to the top of a
-feed. `updated` says when it was last edited.
+When events are listed by time, every event is placed by `published`. Every
+version of an address carries the same `published`, so an edit doesn't move
+an old article to the top of a feed. `updated` says when it was last edited.
 
 ## 7. Expiration
 
@@ -359,40 +576,61 @@ event that expires within a minute of arriving and only pass it to live
 subscribers, which is how short-lived events like typing indicators work.
 Because `expires` is signed, nobody can make a short-lived event permanent.
 
+A kind's definition can forbid `expires`, require it, and bound how far off
+it is (§5.2).
+
 ## 8. Deletion
 
-Deletion is the one kind relays act on themselves.
+Deletion is the one kind relays act on to remove other events.
 
-A **deletion** event has kind `deletion`, a new-each-time slot, no `prev`, and
-a body field `delete` listing addresses of the same author to delete:
+A **deletion** is a regular event of the core kind `deletion`, whose body
+lists in `delete` the events and addresses of the same author to delete:
 
 ```json
 {
-  "kind": "deletion",
-  "slot": "01kbx9d3e5a8q2w0r6t1y4v7kp",
+  "kind": "<deletion>",
+  "published": "2026-12-08T10:00:00.000Z",
   "body": {
-    "delete": ["ankh:did:key:z4cyVf6g…tppm/post/01kbx4m2qzc2v8d0h7w3n5r9tf"],
+    "delete": ["1220bbb2…e1", "ankh:did:key:z4cyVf6g…tppm/<article>/why-ankh"],
     "content": "Posted by mistake."
   },
   …
 }
 ```
 
-- `delete` is a non-empty array of addresses, as `ankh:` URIs (§1.2), with no
-  duplicates. Each address's author MUST equal the deletion's own `author`. A
-  deletion removes every version at the address, so it doesn't name a
-  version.
-- A deletion MUST NOT have `prev`. Addresses of kind `deletion` and `key`
-  can't be deleted: deletions are final, and key events are what verifiers
-  need to check the identity's events.
-- A store holding a valid deletion removes every version at each named address
-  whose `updated` is not later than the deletion's, keeps the deletion as a
-  tombstone, and refuses those versions if they come again.
+Its definition:
+
+```json
+{
+  "name": "deletion",
+  "storage": "regular",
+  "fields": {
+    "delete": { "type": "array", "of": { "type": "reference" }, "min": 1, "max": 256, "unique": true, "index": ["exact"] },
+    "content": { "type": "string" }
+  },
+  "required": ["delete"]
+}
+```
+
+- `delete` names regular events by id, and addressable events by address,
+  which deletes every version at it. It names no identities: a deletion that
+  does is invalid. An id that names a version of an addressable event deletes
+  nothing.
+- Each address's author MUST equal the deletion's own `author`, and
+  addresses of kind `key` can't be deleted. An id names an event the store
+  may not have, so for ids these rules apply when the store has the event,
+  or when it arrives: a deletion never removes another author's event, or
+  an event of kind `key`, `deletion` or `def`. Deletions are final, and key
+  events and definitions are what verifiers need to check other events.
+- A store holding a valid deletion removes the events it names by id, and
+  every version at each address it names whose `updated` is not later than
+  the deletion's `published`. It keeps the deletion as a tombstone, and
+  refuses those events if they come again.
 - A first version at a deleted address with an `updated` later than the
-  deletion's starts the address again. A later version whose `prev` names
-  versions the deletion removed is refused with `deleted`, whenever it was
-  made.
-- `content` MAY give a reason. No other body fields are defined.
+  deletion's `published` starts the address again. A later version whose
+  `prev` names versions the deletion removed is refused with `deleted`,
+  whenever it was made.
+- `content` MAY give a reason.
 
 Relays SHOULD keep deletions indefinitely and pass them on to other relays,
 so deleted events don't come back from somewhere else.
@@ -402,23 +640,23 @@ so deleted events don't come back from somewhere else.
 Ankh carries over the meaning that NIPs give Nostr's kinds and tags, with
 these changes:
 
-- Kinds get names. The ones in common use map as follows; others get names as
-  their definitions are written.
+- Kinds get definitions, and with them names. The ones in common use map as
+  follows; others get definitions as they're ported.
 
-  | Nostr | Ankh kind | Slot |
+  | Nostr | Ankh kind | Storage, slot |
   | --- | --- | --- |
-  | `0` profile | `profile` (§10.1) | `""` |
-  | `1` note | `post` | new each time |
-  | `3` follow list | `follow`, one event per followed identity | the identity followed |
-  | `5` deletion | `deletion` (§8) | new each time |
-  | `6`, `16` repost | `repost` | the event reposted |
-  | `7` reaction | `reaction` | the event reacted to |
-  | `14` chat message | `chat` | new each time |
-  | `1111` comment | `comment` | new each time |
-  | `1984` report | `report` | new each time |
-  | `10002` relay list | `relays` | `""` |
-  | `22242` relay auth | `auth` ([05 §4](05-relays.md#4-authentication)) | new each time |
-  | `30023` long-form article | `article` | its `d` tag |
+  | `0` profile | `profile` (§10.1) | addressable, `""` |
+  | `1` note | `post` | regular |
+  | `3` follow list | `follow`, one event per followed identity | addressable, the identity followed |
+  | `5` deletion | `deletion` (§8) | regular |
+  | `6`, `16` repost | `repost` | addressable, the event reposted |
+  | `7` reaction | `reaction` | addressable, the event reacted to |
+  | `14` chat message | `chat` | regular |
+  | `1111` comment | `comment` | regular |
+  | `1984` report | `report` | regular |
+  | `10002` relay list | `relays` | addressable, `""` |
+  | `22242` relay auth | `auth` ([05 §4](05-relays.md#4-authentication)) | regular |
+  | `30023` long-form article | `article` | addressable, its `d` tag |
 
 - **Tags become body fields named for what they mean**, and `content` becomes
   the body's `content` field. A NIP's `p` mentions become a `mentions` array
@@ -428,8 +666,8 @@ these changes:
   object with `url`, `alt`, `dim` and so on). Each kind's definition names its
   fields.
 - Single-letter tags, which Nostr relays index, become fields the kind's
-  `index` names (§1.3), usually `exact`. Text Nostr relays search, such as
-  `content` and `title`, is indexed `text`.
+  definition indexes (§5.4), usually `exact`. Text Nostr relays search, such
+  as `content` and `title`, is indexed `text`.
 - Wherever a NIP puts a public key, Ankh puts an identity.
 - A NIP's `d` tag becomes the slot.
 - Relay hints in tags are left out: they go stale once signed. Clients find
@@ -440,25 +678,34 @@ these changes:
   (§6), NIP-40 expiration (§7), NIP-26 delegation, and NIP-05 (replaced by
   [07](07-names.md)). NIP-46 remote signing may come back in a new form.
 
-## 10. Kinds Ankh defines
+## 10. Kinds this specification defines
 
-| Kind | Slot | Defined in |
-| --- | --- | --- |
-| `key` | the key digest of the key it issues | [03](03-keys.md) |
-| `deletion` | new each time | §8 |
-| `auth` | new each time | [05 §4](05-relays.md#4-authentication) |
-| `encryption-key` | `""` | [06 §2](06-encryption.md#2-encryption-keys) |
-| `signer-message` | new each time | [08 §8.3](08-signers.md#83-messages) |
-| `profile` | `""` | §10.1 |
+| Name | Id | Storage, slot | Defined in |
+| --- | --- | --- | --- |
+| `def` | `12208a64bf2feed54ed29707cecc71d8f82d297c9fe0ef137ea78ac7845bc765b951` | regular | §5.7 |
+| `key` | `122061640dec4af7e3996ef24e933ff3601cfd5437b803e8143c74095723141e104a` | addressable, the key digest of the key it issues | [03 §1](03-keys.md#1-the-key-event) |
+| `deletion` | `122078973d5d154379554667899dd5d533a0238403157bb38ddcccd339d5ae993652` | regular | §8 |
+| `auth` | `1220f37d66290ed8ad5b2cce22d244f23199f80d76f43962376a7efd84766fb38091` | regular | [05 §4](05-relays.md#4-authentication) |
+| `profile` | `1220d1e8e48a8cac7253e904e1418f7f4390ef232704f536390f2ba2cc3bbc32b412` | addressable, `""` | §10.1 |
+| `kind-info` | `12205b758d21bb60c7d0ccdc2f1f1785936b205e0a2356d495eddf5a5bce1cd20fdc` | addressable, the kind it describes | §10.2 |
+| `encryption-key` | `1220b04b4216c8de18722da10a775679f082be03d11dd4d5eb4bd325b06d34276e7a` | addressable, `""` | [06 §2](06-encryption.md#2-encryption-keys) |
+| `signer-message` | `122055c3794727a51830c63e2e9f287a9aadd59ccdbeb58be07ae01aa34c74a8f052` | addressable, a ULID | [08 §8.3](08-signers.md#83-messages) |
+
+The first four are core (§5.7). The others are ordinary kinds, which
+relays know only once someone publishes their definitions; clients that use
+them carry their `def` events and publish them where they're missing
+([05 §6](05-relays.md#6-kinds)). The [test vectors](../ref/vectors/) hold
+each definition with its id.
 
 ### 10.1 Profiles
 
-A **profile** describes its author. Its slot is `""`, and its fields are in
-the body, with the author's bio, as plain text, in `content`:
+A **profile** describes its author. It is addressable, its slot is `""`, and
+its fields are in the body, with the author's bio, as plain text, in
+`content`:
 
 ```json
 {
-  "kind": "profile",
+  "kind": "<profile>",
   "slot": "",
   "body": {
     "name": "Alice",
@@ -469,28 +716,112 @@ the body, with the author's bio, as plain text, in `content`:
     "lud16": "alice@getalby.com",
     "content": "Post-quantum nerd. Building Ankh."
   },
-  "index": {
-    "name": ["prefix", "text"],
-    "name_address": "prefix",
-    "content": "text"
-  },
   …
 }
 ```
 
-The `index` above is a profile's (§1.3): people are found by typing the start
-of their name or name address, and by searching names and bios.
-
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `name` | string | The name to show |
-| `picture` | string | URL of an avatar |
-| `banner` | string | URL of a wide header image |
-| `websites` | array of strings | URLs of websites, in the order to show them |
+| `picture` | url | An avatar |
+| `banner` | url | A wide header image |
+| `websites` | array of urls | Websites, in the order to show them |
 | `name_address` | string | A name the author claims ([07](07-names.md)) |
 | `lud16` | string | A Lightning address for payments |
 | `bot` | boolean | `true` if the account is automated |
 | `content` | string | The bio |
 
-Clients ignore fields they don't know. Other documents and extensions may
-define more.
+Its definition indexes what people are found by: the start of their name or
+name address, and the words of names and bios:
+
+```json
+{
+  "name": "profile",
+  "storage": "addressable",
+  "slot": { "type": "string", "max": 0 },
+  "fields": {
+    "name": { "type": "string", "index": ["prefix", "text"] },
+    "picture": { "type": "url" },
+    "banner": { "type": "url" },
+    "websites": { "type": "array", "of": { "type": "url" } },
+    "name_address": { "type": "string", "index": ["prefix"] },
+    "lud16": { "type": "string" },
+    "bot": { "type": "boolean" },
+    "content": { "type": "string", "index": ["text"] }
+  }
+}
+```
+
+A profile with a field the definition doesn't name is invalid. More fields
+come with a new kind of profile.
+
+### 10.2 Kind information
+
+A definition holds only what relays check, so that it never has to change.
+What people need to know about a kind (what it's for, how to show it, what
+its fields mean, and which kinds replace it) is published apart, in
+**`kind-info`** events, which can be edited. Their slot is the id of the kind
+they describe, so each author has one for each kind:
+
+```json
+{
+  "kind": "<kind-info>",
+  "slot": "<post>",
+  "body": {
+    "title": "Post",
+    "summary": "A short public post.",
+    "content": "# Post\n\nA post is a short public text. Clients show `content` as plain text, with links…",
+    "fields": {
+      "content": "The text of the post. Plain text; URLs become links.",
+      "mentions": "Identities the post names, which are notified.",
+      "reply": "The post this one answers."
+    },
+    "status": "active",
+    "replaces": ["1220be0f…41"],
+    "fallback": "content",
+    "links": ["https://example.com/kinds/post"]
+  },
+  …
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `title` | string | The kind's name for people |
+| `summary` | string | A sentence about what it's for |
+| `content` | string | Documentation, in Markdown |
+| `fields` | map of strings | What each body field means |
+| `status` | string | `active`, or `deprecated` when it shouldn't be used for new events |
+| `replaces` | array of digests | Kinds this one takes the place of |
+| `replaced_by` | array of digests | Kinds that take this one's place |
+| `fallback` | string | The body field to show, as text, by a client that doesn't know the kind |
+| `icon` | url | An icon for the kind |
+| `links` | array of urls | Where to read more, or find the source |
+
+```json
+{
+  "name": "kind-info",
+  "storage": "addressable",
+  "slot": { "type": "digest" },
+  "fields": {
+    "title": { "type": "string", "max": 128, "index": ["prefix", "text"] },
+    "summary": { "type": "string", "max": 1000, "index": ["text"] },
+    "content": { "type": "string", "index": ["text"] },
+    "fields": { "type": "map", "of": { "type": "string" } },
+    "status": { "type": "string", "values": ["active", "deprecated"], "index": ["exact"] },
+    "replaces": { "type": "array", "of": { "type": "digest" }, "unique": true, "index": ["exact"] },
+    "replaced_by": { "type": "array", "of": { "type": "digest" }, "unique": true, "index": ["exact"] },
+    "fallback": { "type": "string", "max": 64 },
+    "icon": { "type": "url" },
+    "links": { "type": "array", "of": { "type": "url" } }
+  }
+}
+```
+
+Anyone can publish `kind-info` for any kind, so a kind can have several,
+which may disagree. Clients choose whose to believe: the authors of the
+kinds they already use, the people the user follows, or their own
+developers'. A definition can't name the kinds that replace it, since it
+never changes; `replaced_by` can, once they exist. A client that finds an
+event of a kind it doesn't know can look for its `kind-info` to show its
+`title` and `fallback` field, rather than nothing.

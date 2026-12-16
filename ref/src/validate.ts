@@ -1,7 +1,8 @@
-// 04 §2: validating an event against its author.
+// 04 §2: validating an event against its kind and its author's keys.
 
 import { CONTEXT, verify, verifyRoot } from './algs.ts';
-import { checkEvent, KEY_KIND, type Event, type Revocation } from './event.ts';
+import { checkEvent, KindMissing, type Event, type Revocation } from './event.ts';
+import { coreKinds, KEY_KIND, type KindLookup } from './kinds.ts';
 import { resolveKey } from './keys.ts';
 
 export type Validity =
@@ -13,18 +14,24 @@ export type Validity =
    * compromised key, unless the root endorsed the event (03 §5).
    */
   | { valid: true; signer: string; revoked?: Revocation; warn: boolean }
+  /**
+   * Invalid, or unresolved (04 §2): the verifier lacks the definition of its
+   * kind (`kind-missing`) or the key event of its key (`key-missing`).
+   */
   | { valid: false; unresolved?: boolean; code: string; reason: string };
 
 /**
  * Validate an event (04 §2). `keyEvents` are the author's key events the
  * verifier has: at least those at the address the event's `key` names.
+ * `lookup` finds the definitions of kinds it knows; the core kinds by default.
  */
-export function validateEvent(input: unknown, keyEvents: unknown[] = []): Validity {
+export function validateEvent(input: unknown, keyEvents: unknown[] = [], lookup: KindLookup = coreKinds): Validity {
   const no = (code: string, reason: string, unresolved = false): Validity => ({ valid: false, code, reason, unresolved });
   let ev: Event;
   try {
-    ev = checkEvent(input);
+    ev = checkEvent(input, lookup);
   } catch (e) {
+    if (e instanceof KindMissing) return no('kind-missing', `need the definition of ${e.kind}`, true);
     return no('invalid', (e as Error).message);
   }
 

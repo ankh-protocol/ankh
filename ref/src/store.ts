@@ -1,13 +1,28 @@
-// 04 §6–8 and 05 §2: storing versions, conflicts, expiration, deletion, queries and counts.
+// 04 §5–8 and 05 §2, §6: kinds, storing versions, conflicts, expiration,
+// deletion, queries and counts.
 //
 // An in-memory store with the rules a relay (or a client's local database)
-// follows. It stores events that have already been validated (04 §2); use
-// `publish` to validate and store in one step.
+// follows. It learns kinds from `def` events, and has the core kinds built in.
+// `put` stores events that have already been validated (04 §2); `publish`
+// validates and stores in one step.
 
 import { AnkhError, fail, timestamp } from './codec.ts';
 import { hllAdd, hllNew } from './hll.ts';
-import { addressOf, checkEvent, deletedAddresses, formatAddress, KEY_KIND, unindexedOf, type Event, type Index } from './event.ts';
+import { formatAddress } from './address.ts';
+import { addressOf, checkEnvelope, deletedTargets, isAddressable, timeOf, type Event } from './event.ts';
 import { acceptsEvent, canReplaceKeyEvent, resolveKey, type KeyState } from './keys.ts';
+import {
+  checkDefinition,
+  CORE_DEFINITIONS,
+  DEF_KIND,
+  DELETION_KIND,
+  INDEX_MODES,
+  KEY_KIND,
+  kindOf,
+  unindexedOf,
+  type Definition,
+  type IndexMap,
+} from './kinds.ts';
 import {
   checkCountQuery,
   checkQuery,
@@ -27,13 +42,14 @@ import { validateEvent } from './validate.ts';
 
 export type PutResult =
   /**
-   * `unindexed` is what the store left out of the event's index (05 §2.4).
-   * `forked` lists the address's other heads, when the event didn't replace
-   * them all (04 §6.1).
+   * `unindexed` is what the store leaves out of the indexes a `def` event's
+   * kind asks for (05 §2.4). `forked` lists the address's other heads, when
+   * the event didn't replace them all (04 §6.1).
    */
-  | { ok: true; duplicate?: boolean; unindexed?: Index; forked?: string[] }
+  | { ok: true; duplicate?: boolean; unindexed?: Record<string, string[]>; forked?: string[] }
   | { ok: false; code: 'missing'; missing: string[]; message: string }
   | { ok: false; code: 'key-missing'; key: string; message: string }
+  | { ok: false; code: 'kind-missing'; kind: string; message: string }
   | { ok: false; code: 'deleted' | 'expired' | 'invalid' | 'key-revoked' | 'key-expired'; message: string };
 
 /** The heads among some versions of one address: those no other version names in its `prev` (04 §6.1). */
@@ -44,8 +60,8 @@ export function headsOf<T extends Pick<Event, 'id' | 'prev'>>(versions: Iterable
 }
 
 /** What a client shows when it can't merge several heads: the latest `updated`, then the lowest id (04 §6.1). */
-export function newest<T extends Pick<Event, 'id' | 'updated'>>(events: T[]): T | undefined {
-  return [...events].sort((a, b) => (a.updated !== b.updated ? (a.updated < b.updated ? 1 : -1) : a.id < b.id ? -1 : 1))[0];
+export function newest<T extends Pick<Event, 'id' | 'published' | 'updated'>>(events: T[]): T | undefined {
+  return [...events].sort((a, b) => (timeOf(a) !== timeOf(b) ? (timeOf(a) < timeOf(b) ? 1 : -1) : a.id < b.id ? -1 : 1))[0];
 }
 
 /** Order two sort values: missing first, then by type, then by value. */
@@ -58,17 +74,49 @@ function compareSort(a: Scalar | undefined, b: Scalar | undefined): number {
   return a < b ? -1 : 1;
 }
 
+/** Kinds a deletion never removes by id (04 §8). */
+const UNDELETABLE: ReadonlySet<string> = new Set([KEY_KIND, DELETION_KIND, DEF_KIND]);
+
+export interface StoreOptions {
+  /** The index modes the store supports (05 §2.4, §5). `exact` always; all three by default. */
+  indexModes?: readonly string[];
+}
+
 export class Store {
   readonly now: () => number;
+  readonly indexModes: readonly string[];
   private readonly events = new Map<string, Event>();
   /** Live versions by address. */
   private readonly addresses = new Map<string, Set<string>>();
-  /** Deleted addresses: the latest deletion's `updated`. */
+  /** Deleted addresses: the latest deletion's `published`. */
   private readonly tombstones = new Map<string, string>();
+  /** Ids deleted, with the authors whose deletions named them (04 §8). */
+  private readonly deletedIds = new Map<string, Set<string>>();
+  /** The kinds the store knows: the core kinds, and those of valid `def` events (05 §6). */
+  private readonly definitions = new Map<string, Definition>(CORE_DEFINITIONS.map((d) => [kindOf(d), d]));
+  /** What each kind indexes, as far as the store supports its modes. */
+  private readonly indexMaps = new Map<string, IndexMap>();
 
-  constructor(now: () => number = () => Date.now()) {
+  constructor(now: () => number = () => Date.now(), options: StoreOptions = {}) {
     this.now = now;
+    this.indexModes = options.indexModes ?? INDEX_MODES;
   }
+
+  /** The definition of a kind, if the store knows it. */
+  definition(kind: string): Definition | undefined {
+    return this.definitions.get(kind);
+  }
+
+  /** What an event's kind indexes, in the modes this store supports. */
+  readonly indexOf = (e: Pick<Event, 'kind'>): IndexMap => {
+    let m = this.indexMaps.get(e.kind);
+    if (m) return m;
+    const d = this.definitions.get(e.kind);
+    if (!d) return new Map();
+    m = new Map([...checkDefinition(d)].map(([path, modes]) => [path, modes.filter((x) => this.indexModes.includes(x))] as const).filter(([, modes]) => modes.length > 0));
+    this.indexMaps.set(e.kind, m);
+    return m;
+  };
 
   private versions(address: string): Event[] {
     return [...(this.addresses.get(address) ?? [])].map((id) => this.events.get(id)!);
@@ -93,24 +141,27 @@ export class Store {
   }
 
   /**
-   * Validate an event against the author's key events held here (05 §2.1, §3),
-   * check that relays take it from its key (03 §5), then store it.
+   * Validate an event against the kinds and the author's key events held
+   * here (05 §2.1, §3, §6), check that relays take it from its key (03 §5),
+   * then store it.
    */
   publish(input: unknown): PutResult {
     let e: Event;
     try {
-      e = checkEvent(input);
+      e = checkEnvelope(input);
     } catch (err) {
       // AnkhError's message starts with its code, which the error's own code repeats.
       const message = err instanceof AnkhError ? err.message.slice(err.code.length + 2) : (err as Error).message;
       return { ok: false, code: 'invalid', message };
     }
     if (this.events.has(e.id)) return { ok: true, duplicate: true };
-    const keyEvents = e.kind === KEY_KIND ? [] : this.versions(formatAddress(e.author, KEY_KIND, e.key!));
-    const v = validateEvent(e, keyEvents);
+    const keyEvents = e.kind === KEY_KIND ? [] : this.versions(formatAddress(e.author, KEY_KIND, e.key));
+    const v = validateEvent(e, keyEvents, (k) => this.definitions.get(k));
     if (!v.valid) {
-      if (v.code === 'key-missing') return { ok: false, code: 'key-missing', key: e.key!, message: v.reason };
-      return { ok: false, code: v.code as 'invalid', message: v.reason };
+      if (v.code === 'kind-missing') return { ok: false, code: 'kind-missing', kind: e.kind, message: 'publish the kind\'s definition first' };
+      if (v.code === 'key-missing') return { ok: false, code: 'key-missing', key: e.key, message: 'publish the key event first' };
+      const message = v.reason.startsWith('invalid: ') ? v.reason.slice('invalid: '.length) : v.reason;
+      return { ok: false, code: 'invalid', message };
     }
     if (e.kind === KEY_KIND) {
       for (const id of e.prev ?? []) {
@@ -120,7 +171,7 @@ export class Store {
         }
       }
     } else {
-      const accepts = acceptsEvent(this.keyState(e.author, e.key!)!, e);
+      const accepts = acceptsEvent(this.keyState(e.author, e.key)!, e);
       if (!accepts.ok) return { ok: false, code: accepts.code, message: accepts.reason };
     }
     return this.put(e);
@@ -130,6 +181,13 @@ export class Store {
   put(e: Event): PutResult {
     if (this.events.has(e.id)) return { ok: true, duplicate: true };
     if (this.isExpired(e)) return { ok: false, code: 'expired', message: 'the event has expired' };
+    if (!isAddressable(e) && this.deletedIds.get(e.id)?.has(e.author) && !UNDELETABLE.has(e.kind)) {
+      return { ok: false, code: 'deleted', message: 'the event was deleted' };
+    }
+    if (!isAddressable(e)) {
+      this.events.set(e.id, e);
+      return this.stored(e);
+    }
 
     const address = addressOf(e);
     const deletedAt = this.tombstones.get(address);
@@ -139,7 +197,7 @@ export class Store {
 
     const prev = e.prev ?? [];
     const replaced = prev.map((id) => this.events.get(id));
-    if (replaced.some((r) => r !== undefined && addressOf(r) !== address)) {
+    if (replaced.some((r) => r !== undefined && (!isAddressable(r) || addressOf(r) !== address))) {
       return { ok: false, code: 'invalid', message: 'prev names a version at another address' };
     }
     const missing = prev.filter((_, i) => replaced[i] === undefined);
@@ -157,24 +215,44 @@ export class Store {
     const set = this.addresses.get(address) ?? new Set();
     set.add(e.id);
     this.addresses.set(address, set);
-
-    if (e.kind === 'deletion') this.applyDeletion(e);
-    const result: PutResult = { ok: true };
-    const unindexed = unindexedOf(e);
-    if (unindexed) result.unindexed = unindexed;
+    const result = this.stored(e);
     const forked = this.heads(address).map((h) => h.id).filter((id) => id !== e.id);
-    if (forked.length > 0) result.forked = forked.sort();
+    if (forked.length > 0 && result.ok) result.forked = forked.sort();
     return result;
   }
 
+  /** What follows storing an event: learning its kind, or applying its deletion. */
+  private stored(e: Event): PutResult & { ok: true } {
+    const result: PutResult & { ok: true } = { ok: true };
+    if (e.kind === DEF_KIND) {
+      const d = e.body as unknown as Definition;
+      const kind = kindOf(d);
+      if (!this.definitions.has(kind)) this.definitions.set(kind, d);
+      const unindexed = unindexedOf(d, this.indexModes);
+      if (unindexed) result.unindexed = unindexed;
+    }
+    if (e.kind === DELETION_KIND) this.applyDeletion(e);
+    return result;
+  }
+
+  /** Remove what a deletion names, and keep it as a tombstone (04 §8). */
   private applyDeletion(d: Event): void {
-    for (const address of deletedAddresses(d)) {
+    const { ids, addresses } = deletedTargets(d);
+    for (const id of ids) {
+      const authors = this.deletedIds.get(id) ?? new Set();
+      authors.add(d.author);
+      this.deletedIds.set(id, authors);
+      const e = this.events.get(id);
+      // An id names a regular event of the deletion's author, and never a key event, a deletion or a definition.
+      if (e && !isAddressable(e) && e.author === d.author && !UNDELETABLE.has(e.kind)) this.events.delete(id);
+    }
+    for (const address of addresses) {
       const was = this.tombstones.get(address);
-      if (was === undefined || was < d.updated) this.tombstones.set(address, d.updated);
+      if (was === undefined || was < d.published) this.tombstones.set(address, d.published);
       const set = this.addresses.get(address);
       if (!set) continue;
       for (const id of [...set]) {
-        if (this.events.get(id)!.updated <= d.updated) {
+        if (this.events.get(id)!.updated! <= d.published) {
           set.delete(id);
           this.events.delete(id);
         }
@@ -183,15 +261,19 @@ export class Store {
     }
   }
 
-  /** The current, unexpired heads matching a filter whose subqueries are resolved. */
+  /** The current, unexpired events matching a filter whose subqueries are resolved: regular events, and heads. */
   private current(f: Filter): Event[] {
     const out: Event[] = [];
-    for (const ids of this.addresses.values()) {
-      for (const e of headsOf([...ids].map((id) => this.events.get(id)!))) {
-        if (!this.isExpired(e) && matches(e, f)) out.push(e);
-      }
-    }
+    const take = (e: Event) => {
+      if (!this.isExpired(e) && matches(e, f, this.indexOf(e))) out.push(e);
+    };
+    for (const e of this.events.values()) if (!isAddressable(e)) take(e);
+    for (const ids of this.addresses.values()) for (const e of headsOf([...ids].map((id) => this.events.get(id)!))) take(e);
     return out;
+  }
+
+  private every(f: Filter): Event[] {
+    return [...this.events.values()].filter((e) => !this.isExpired(e) && matches(e, f, this.indexOf(e)));
   }
 
   /**
@@ -205,38 +287,45 @@ export class Store {
     const all = q.versions === 'all';
     const [field, dir] = Object.entries(q.sort ?? { [all ? 'updated' : 'published']: -1 })[0]!;
 
-    let found = all ? [...this.events.values()].filter((e) => !this.isExpired(e) && matches(e, where)) : this.current(where);
-    // Sorting on a body path considers only events that index it exact (05 §2.2).
-    if (field.startsWith('body.')) found = found.filter((e) => indexes(e, field.slice('body.'.length), 'exact'));
+    let found = all ? this.every(where) : this.current(where);
+    // Sorting on a body path considers only events whose kinds index it exact (05 §2.2).
+    if (field.startsWith('body.')) found = found.filter((e) => indexes(this.indexOf(e), field.slice('body.'.length), 'exact'));
     const search = where.$text as string | undefined;
     return found
-      .map((e) => ({ e, v: field === SCORE ? textScore(e, search!) : sortValue(e, field) }))
+      .map((e) => ({ e, v: field === SCORE ? textScore(e, this.indexOf(e), search!) : sortValue(e, field) }))
       .sort((a, b) => dir * compareSort(a.v, b.v) || (a.e.id < b.e.id ? -1 : 1))
       .slice(0, q.limit ?? Infinity)
       .map(({ e }) => e);
   }
 
+  /** What a count counts (05 §2.6, §2.7): an addressable event's address, or a regular event's id. */
+  private items(where: Filter): Set<string> {
+    return new Set(this.current(where).map((e) => (isAddressable(e) ? addressOf(e) : e.id)));
+  }
+
   /**
-   * Count what a query matches (05 §2.6): addresses with a matching head, so
-   * a forked address counts once, or with `versions: "all"`, versions.
+   * Count what a query matches (05 §2.6): regular events, and addresses with
+   * a matching head, so a forked address counts once; or with
+   * `versions: "all"`, events, every version counted.
    */
   count(input: unknown, limits: QueryLimits = DEFAULT_LIMITS): number {
     const q = checkCountQuery(input, limits);
     const where = resolveSubqueries(q.where, (f) => this.current(f), limits);
-    if (q.versions === 'all') return [...this.events.values()].filter((e) => !this.isExpired(e) && matches(e, where)).length;
-    return new Set(this.current(where).map(addressOf)).size;
+    if (q.versions === 'all') return this.every(where).length;
+    return this.items(where).size;
   }
 
   /**
-   * HyperLogLog registers for a count (05 §2.7): each address the count
-   * counts, hashed with the query. Only for `versions: "heads"`.
+   * HyperLogLog registers for a count (05 §2.7): each address or regular
+   * event's id the count counts, hashed with the query. Only for
+   * `versions: "heads"`.
    */
   hll(input: unknown, limits: QueryLimits = DEFAULT_LIMITS): Uint8Array {
     const q = checkCountQuery(input, limits);
-    if (q.versions === 'all') fail('invalid', 'hll counts addresses, so not with versions: "all"');
+    if (q.versions === 'all') fail('invalid', 'hll counts addresses and regular events, so not with versions: "all"');
     const where = resolveSubqueries(q.where, (f) => this.current(f), limits);
     const registers = hllNew();
-    for (const address of new Set(this.current(where).map(addressOf))) hllAdd(registers, q, address);
+    for (const item of this.items(where)) hllAdd(registers, q, item);
     return registers;
   }
 }

@@ -154,39 +154,89 @@ identities full public keys. SHA-256
 rather than SHA-3 or BLAKE3 because it's everywhere, and already what Nostr and
 Blossom use.
 
-### Nostr's shape, with names for kinds
+### Kinds are definitions, named by their hash
 
-Most of what makes Nostr useful is
-its kinds and NIPs. Ankh keeps signed JSON events and the
-meaning NIPs give each kind, but kinds are names
-([nips#511](https://github.com/nostr-protocol/nips/issues/511)). Numbers
-needed a registry to avoid collisions, and hid meaning in number ranges. Core
-names are short; anyone can define more under a domain they own, written
-reversed (`pub.ditto.zap-split`), as Java packages and AT Protocol's NSIDs
-are, so no registry is needed at all ([nips#162](https://github.com/nostr-protocol/nips/issues/162)).
-A name costs a few bytes more than a number, which is little next to a
-666-byte signature.
+Most of what makes Nostr useful is its kinds and NIPs. Ankh keeps signed JSON
+events and the meaning NIPs give each kind, but a kind is no longer a number
+whose meaning lives in a document relays never read. It is the digest of a
+**definition**: a schema that says what the body holds, which fields relays
+index and how, whether events are regular or addressable, what the slot
+holds and whether events may expire
+([04 §5](../spec/04-events.md#5-kinds)). Definitions are published in `def`
+events, and relays refuse events of kinds they have no definition for.
 
-### Twelve members instead of seven
+That solves several problems at once:
 
-A Nostr event has seven members, and an Ankh event twelve
-([04 §1](../spec/04-events.md#1-format)), nine of them required. Nostr's seven
-were never the whole header, though: the `d` tag, which makes an event
-addressable, and the `expiration` tag are protocol fields that relays have to
-dig out of `tags`, and the kind number's range decides how an event is stored.
-Ankh moves those into the open, and each other change follows from something
-Ankh does that Nostr doesn't:
+- **No registry, and no collisions.** Numbers needed a registry, and hid
+  meaning in their ranges ([nips#511](https://github.com/nostr-protocol/nips/issues/511),
+  [nips#162](https://github.com/nostr-protocol/nips/issues/162)). Names
+  needed a namespace; an earlier draft used reversed domains,
+  `pub.ditto.zap-split`, which ties a kind to whoever holds a domain. A hash
+  needs neither: anyone can define a kind, and two kinds collide only if
+  they are the same definition.
+- **Relays know what they store without knowing what it means.** A Nostr
+  relay can't check a kind it doesn't know, and has to guess which fields to
+  index. An Ankh relay checks every event against its definition and indexes
+  what the definition says, for kinds written after the relay was.
+- **Indexing is declared once.** An earlier draft had each event carry an
+  `index` saying which of its fields relays index. Every event of a kind
+  repeated the same declaration, and a client that copied it wrong made its
+  own events hard to find. The definition says it once for every event of
+  the kind ([below](#kind-definitions-say-how-events-are-indexed)).
+- **A kind never changes under its events.** The id is the definition's
+  hash, so an event's kind says exactly what it was checked against, and
+  nobody, not even whoever published the definition, can change the rules
+  for events already signed. A fix is a new kind. Apps that want both query
+  both, and parse each strictly by its own definition; a definition that's
+  been replaced says so in `kind-info` events, which can be edited
+  ([04 §10.2](../spec/04-events.md#102-kind-information)).
+- **The hash is of the definition, not the event that carries it.** So the
+  core kinds need no author: this specification gives their definitions, and
+  their ids follow. The definition of `def` describes every definition,
+  itself included, and its id is the hash of itself, which an event id
+  couldn't be. And a kind doesn't depend on one identity or one event: anyone
+  can publish its definition again, and it's the same kind.
+
+A definition holds only what relays check, plus a `name`, so that two kinds
+with the same fields but different meanings, a like and a bookmark, say,
+aren't one kind. Documentation, descriptions and which kind replaces which
+are in `kind-info` events, where anyone can publish them and they can change.
+
+What this costs: a kind is 68 characters instead of a number or a word, in
+every event and in every address, though it compresses well since every event
+of a kind repeats it; a relay has to be given a definition before it takes a
+new kind, as it has to be given a key event before it takes a new key; and
+people and code refer to kinds by constants in their libraries, as Nostr
+developers already write `kinds.ShortTextNote`. Nothing stops two
+definitions of the same idea: that's for conventions and the apps that
+adopt them to settle, as it is on Nostr.
+
+This is close to AT Protocol's Lexicons, which describe records and are
+published in repositories, but AT Protocol names a Lexicon by a domain-based
+NSID and resolves it through DNS, so a schema can change under its name.
+Ceramic's ComposeDB names models by stream id, and its nodes index only the
+models they choose, which Ankh's relays also may.
+
+### Eleven members, seven of them in a regular event
+
+A Nostr event has seven members. An Ankh event has eleven
+([04 §1](../spec/04-events.md#1-format)), of which a regular event uses
+seven. Nostr's seven were never the whole header, though: the `d` tag, which
+makes an event addressable, and the `expiration` tag are protocol fields that
+relays have to dig out of `tags`, and the kind number's range decides how an
+event is stored. Ankh moves those into the open, and each other change
+follows from something Ankh does that Nostr doesn't:
 
 | Nostr | Ankh | Why |
 | --- | --- | --- |
 | `id` | `id` | |
 | `pubkey` | `author`, `key` | The identity outlives the keys that sign for it |
-| `created_at` | `published`, `updated` | Every event can be edited |
+| `created_at` | `published`, and `updated` when addressable | Addressable events can be edited |
 | `kind` | `kind` | |
-| `d` tag | `slot` | Every event has an address |
+| `d` tag | `slot` | Addressable events have an address |
 | `expiration` tag | `expires` | Relays enforce it |
 | | `prev` | Forks are merged, not overwritten |
-| `tags`, `content` | `body`, `index` | Relays query a structured body without knowing kinds |
+| `tags`, `content` | `body` | Relays query a structured body without knowing what it means |
 | `sig` | `sig` | |
 
 The members that look redundant earn their place:
@@ -203,24 +253,48 @@ The members that look redundant earn their place:
   doesn't have it, and feeds are sorted by it. Leaving it out of first
   versions, where it equals `updated`, would save about 40 bytes before
   compression and make every reader fall back from one member to the other.
-- **`index`** is what it costs for relays not to know kinds
-  ([below](#events-say-how-theyre-indexed)). It is signed, so nobody passing
-  an event on can change what it asks relays to index.
 - **`body`** is required even when empty, as in a follow, and **`slot`** even
   when `""` ([below](#slots-are-required)), so neither has a second way to be
   written.
 
-### Every event is addressable
+### A closed envelope
 
-Nostr has four storage rules chosen by kind
-number: regular, replaceable, addressable and ephemeral. Ankh has one: every
-event lives at an address (author, kind, slot), and a new version replaces the
-old. That gives editing for every kind ([nips#646](https://github.com/nostr-protocol/nips/issues/646)),
-makes follows and reactions impossible to duplicate when their slot is the
-target, and lets relays store any kind correctly without knowing what it is.
-AT Protocol works the same way: every record has a key within its collection
-and can be updated. Ephemeral events became a short `expires`, which is
-signed, so nobody can store them permanently.
+The members of an event are the protocol's, and everything a kind adds goes
+in the body ([04 §1](../spec/04-events.md#1-format)). An earlier sketch put
+common fields, a title, mentions, a reply, at the top level, ActivityStreams
+style, so that relays could index them across kinds. But a kind that names a
+top-level field takes that name from the protocol: if a later version of
+Ankh needs a member called `title` or `to`, every kind that already used it
+is in the way. With kinds in the body, the envelope can grow without
+colliding with anything. A relay refuses an event with a member it doesn't
+know, rather than storing what it can't enforce, and lists the members it
+accepts.
+
+Fields that many kinds share keep their meaning by convention, not by
+position: definitions that use `mentions` or `content` use them the same way,
+so that queries across kinds work.
+
+### Regular and addressable events
+
+Nostr has four storage rules chosen by kind number: regular, replaceable,
+addressable and ephemeral. An earlier draft of Ankh had one: every event
+lived at an address and could be edited. That gave editing everywhere
+([nips#646](https://github.com/nostr-protocol/nips/issues/646)), but many
+things are better never changing: a kind definition, whose id has to name
+the same thing forever; an auth event; a deletion; a message others have
+answered. Each had to be given a throwaway slot, carried `updated` and
+`slot` for nothing, and could still be edited by its author.
+
+So Ankh has two, chosen by the kind's definition
+([04 §1](../spec/04-events.md#1-format)). A **regular** event is named by its
+id, and is what it is forever, as on Nostr. An **addressable** event lives at
+an address (author, kind, slot), and a new version replaces it, which gives
+editing, makes follows and reactions impossible to duplicate when their slot
+is the target, and keeps one profile per author. Which an event is shows in
+the event itself: an addressable one has `slot` and `updated`, a regular one
+neither. Replaceable events are addressable events with an empty slot, and
+ephemeral ones are events with a short `expires`, which is signed, so nobody
+can store them permanently.
 
 ### Merges instead of last write wins
 
@@ -278,16 +352,19 @@ as AT Protocol's strong references pair a URI with a CID.
 
 ### Slots are required
 
-If a missing slot meant `""`, a client that forgot the
-slot on a post would aim it at the author's single default address. Requiring
-the member means `""` is just a value, chosen on purpose.
+If a missing slot meant `""`, a client that forgot the slot on an
+addressable event would aim it at the author's single default address.
+Requiring the member in addressable events means `""` is just a value, chosen
+on purpose, and its absence means the event is regular.
 
 ### Kind definitions decide the rest
 
-Whether a kind can sensibly be edited,
-what its slot holds, and whether references to it pin a version are left to
-each kind's definition. The protocol only gives the means. Deletion is the
-exception, because relays act on it.
+What a kind's slot holds, whether its events are regular or addressable, and
+whether they may expire are said by its definition, and relays enforce them.
+Whether references to it pin a version, and how to merge two edits, are for
+the clients that use it, and its `kind-info` says so. The protocol defines
+only the means, and the core kinds relays act on: definitions themselves,
+key events, deletions and authentication.
 
 ### A body object instead of tags and content
 
@@ -299,10 +376,11 @@ tags and content with one JSON object, the body
 field has a name, and the same dotted path names a field in the event, in a
 query and in an index.
 
-What keeps the body from becoming ActivityPub's free-for-all is the fixed
-header around it and a few rules: one type per path, no `null`, no floats, no
-JSON-LD, and references written exactly as the header writes identities and
-ids ([04 §1.2](../spec/04-events.md#12-references)), so values compare across
+What keeps the body from becoming ActivityPub's free-for-all is the closed
+envelope around it, and the kind's definition, which gives every field one
+type and allows nothing else: no `null`, no floats, no JSON-LD, and
+references written exactly as the envelope writes identities and ids
+([04 §1.2](../spec/04-events.md#12-references)), so values compare across
 events with no conversion. A one-per-target event such as a follow names its
 target in the slot and needs no body at all.
 
@@ -332,7 +410,7 @@ can depend on. MongoDB has no such operator outside its pipeline, so this one
 is Ankh's own, with limits each relay sets and advertises. A subquery that's
 too large is refused, never truncated, so a feed never silently loses people.
 
-### Events say how they're indexed
+### Kind definitions say how events are indexed
 
 If relays chose which body fields to index, no client could count on a query
 working anywhere, which is the problem the body was meant to fix. If they
@@ -348,23 +426,22 @@ fields to pick out of profiles, a sniffer for ciphertext, a list of kinds
 that aren't prose, and a rule that only a reaction's last `p` tag is indexed.
 Every relay would write its own lists and answer the same query differently.
 
-In Ankh the author says it. An event's `index` names each body path to index
-and how: `exact`, `text` or `prefix`
-([04 §1.3](../spec/04-events.md#13-indexes)). It's the shape MongoDB uses to
-declare indexes, paths as keys and how to index them as values, and that
-Atlas Search uses to give one field several types. The difference is where it
-lives. In MongoDB, whoever runs a collection declares its indexes. Ankh has
-no collections and no one who runs them, and relays don't know kinds, so
-each event carries its own declaration, and the kind's definition says what
-it should be, as a collection's schema would. A large event indexes only
-what it needs, limits on paths and values bound what any event can cost, and
-a query on a body path looks only at events that index it, so relays never
-scan to find what isn't indexed.
+In Ankh the kind's definition says it. Each field's type may name how it's
+indexed: `exact`, `text` or `prefix`
+([04 §5.4](../spec/04-events.md#54-indexes)). In MongoDB, whoever runs a
+collection declares its indexes. Ankh has no collections and no one who runs
+them, but a kind's definition is the next best thing: one schema for every
+event of the kind, which relays learn once. A large event indexes only what
+its kind needs, limits on paths and values bound what any event can cost, and
+a query on a body path looks only at events whose kinds index it, so relays
+never scan to find what isn't indexed.
 
-The price is a few dozen bytes per event, little next to a 666-byte
-signature and less once compressed, since every event of a kind repeats it. A client
-that copies the wrong `index` makes its own events harder to find, which, as
-with a Nostr client that forgets `t` tags, costs its author and no one else.
+An earlier draft put the declaration in each event, as an `index` member,
+because relays didn't know kinds. It cost every event a few dozen bytes, and
+a client that copied the wrong `index` made its own events harder to find.
+Conventions alone, such as indexing every field that holds a reference,
+were considered too, but they can't say that a price wants ranges and a bio
+full-text search, and every relay would have to agree on the list forever.
 
 ### Full text across fields
 
@@ -428,18 +505,18 @@ most bytes go (`npm run measure` in `ref`):
 
 | | JSON | JSON, brotli | Binary | Binary, zstd |
 | --- | --- | --- | --- | --- |
-| A page of 50 posts | 69,053 | 38,365 | 46,843 | 38,714 |
-| A page of 10 profiles | 13,185 | 8,298 | 8,733 | 8,122 |
-| 10 key events | 121,332 | 89,019 | 89,650 | 89,092 |
-| One key event | 12,131 | 9,088 | 8,963 | 8,973 |
-| One post, alone | 1,380 | 1,012 | 940 | 923 |
+| A page of 50 posts | 69,212 | 38,213 | 47,208 | 38,434 |
+| A page of 10 profiles | 13,815 | 8,284 | 8,993 | 8,153 |
+| 10 key events | 121,982 | 89,196 | 89,930 | 89,146 |
+| One key event | 12,196 | 9,110 | 8,991 | 9,001 |
+| One post, alone | 1,378 | 1,030 | 939 | 929 |
 
 A page of answers in brotli is within about 2% of the same page in binary
 compressed, and smaller than binary uncompressed: signatures make up most of
-the bytes in both, and repeated values (authors, keys, kinds, index
-declarations) compress away without a format of their own. A small event on
-its own is where binary wins, by 8 to 11%, about 70 to 100 bytes; a shared
-dictionary of member names and kinds brings that to 6 or 7%. JSON stays what
+the bytes in both, and repeated values (authors, keys, kinds) compress away
+without a format of their own. A small event on its own is where binary wins,
+by about 10%, about 100 bytes; a shared dictionary of member names and kinds
+brings that to about 3%. JSON stays what
 people can read in a log, a browser or a terminal, and there's one form of an
 event rather than two with a conversion between them.
 
@@ -615,7 +692,9 @@ the signature.
    some kinds, if key events could say so and relays enforced it.
 4. **Blossom authorization** uses Nostr-signed events and needs an Ankh
    equivalent ([to do](todo.md#media-uploads)).
-5. **Kind names.** Who maintains the list of core names.
+5. **Standard kinds.** Who publishes the definitions of common kinds, such as
+   posts, follows and reactions, and the conventions for the field names
+   kinds share, so that apps agree on them.
 6. **How ids are made.** Ids hash RFC 8785 canonical JSON. A Nostr-style array
    or a length-prefixed binary layout would leave fewer edge cases between
    languages. Events stay JSON on the wire, so this is only about what is

@@ -43,7 +43,7 @@ in its `name_address` field:
 
 ```json
 {
-  "kind": "profile",
+  "kind": "<profile>",
   "slot": "",
   "body": {
     "name": "Alice",

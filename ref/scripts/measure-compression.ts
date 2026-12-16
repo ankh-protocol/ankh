@@ -1,14 +1,16 @@
 // Measures how close compressed JSON comes to a binary layout for events
 // (rationale, "JSON over HTTP, compressed"). The binary layout is the one
-// proposed in #13, adapted to today's events: several `prev`, and `index`.
+// proposed in #13, adapted to today's events: kinds as digests, regular and
+// addressable events, and several `prev`.
 //
 //   node scripts/measure-compression.ts
 
 import { brotliCompressSync, constants, gzipSync, zstdCompressSync } from 'node:zlib';
 import { parseKey } from '../src/algs.ts';
 import { b64u, concat, digestBytes, utf8 } from '../src/codec.ts';
-import { KEY_KIND, type Event } from '../src/event.ts';
-import { event, makeIdentity, text } from '../test/helpers.ts';
+import { type Event } from '../src/event.ts';
+import { KEY_KIND, POST_KIND, PROFILE_KIND } from '../src/kinds.ts';
+import { event, K, makeIdentity, text } from '../test/helpers.ts';
 
 // --- The binary layout -----------------------------------------------------
 
@@ -71,25 +73,26 @@ const field = (bytes: Uint8Array) => concat(uleb(bytes.length), bytes);
 const raw32 = (d: string) => digestBytes(d).slice(2);
 
 /**
- * An event in #13's layout: fixed-size raw fields, then length-prefixed kind,
- * slot, body and index. A key event's body has the key it issues as raw bytes.
+ * An event in #13's layout: fixed-size raw fields (the kind a raw digest),
+ * then for an addressable event its `updated` and length-prefixed slot, then
+ * the body. A key event's body has the key it issues as raw bytes.
  */
 function binary(e: Event): Uint8Array {
   const body = e.kind === KEY_KIND ? { ...e.body, key: parseKey(e.body.key, 'signing').publicKey } : e.body;
-  const flags = (e.expires !== undefined ? 4 : 0) | (e.prev !== undefined ? 2 : 0) | (e.index !== undefined ? 8 : 0);
+  const addressable = e.slot !== undefined;
+  const flags = (addressable ? 1 : 0) | (e.prev !== undefined ? 2 : 0) | (e.expires !== undefined ? 4 : 0);
   const key = e.kind === KEY_KIND ? parseKey(e.key, 'root').publicKey : raw32(e.key);
   return concat(
     new Uint8Array([1, flags]),
     parseKey(e.author, 'root').publicKey,
     key,
+    raw32(e.kind),
     ms(e.published),
-    ms(e.updated),
+    addressable ? ms(e.updated!) : new Uint8Array(),
     e.expires !== undefined ? ms(e.expires) : new Uint8Array(),
     e.prev !== undefined ? concat(new Uint8Array([e.prev.length]), ...e.prev.map(raw32)) : new Uint8Array(),
-    field(utf8(e.kind)),
-    field(utf8(e.slot)),
+    addressable ? field(utf8(e.slot!)) : new Uint8Array(),
     field(cbor(body)),
-    e.index !== undefined ? field(cbor(e.index)) : new Uint8Array(),
     raw32(e.id),
     field(b64u.decode(e.sig)),
   );
@@ -119,11 +122,10 @@ for (let n = 0; n < 50; n++) {
   const who = people[n % people.length]!;
   const words = 5 + Math.floor(r() * 45);
   const body = r() < 0.3 ? text(sentence(r, words), { topics: ['ankh'] }) : text(sentence(r, words));
-  const index = 'topics' in body ? { topics: 'exact' as const } : undefined;
-  posts.push(event(who, { slot: `post-${n}`, at: n * 60_000, body, index }));
+  posts.push(event(who, { at: n * 60_000, body }));
 }
 const profiles = people.map((p, i) =>
-  event(p, { kind: 'profile', slot: '', at: 1_000 + i, body: { name: `Person ${i}`, about: sentence(r, 12) } }),
+  event(p, { kind: K.profile, slot: '', at: 1_000 + i, body: { name: `Person ${i}`, content: sentence(r, 12) } }),
 );
 
 // --- Measuring -------------------------------------------------------------
@@ -151,17 +153,17 @@ function measure(name: string, json: Uint8Array, bin: Uint8Array) {
 }
 
 /**
- * A shared dictionary (RFC 9842) of what every event has: member names, common
- * kinds and index declarations, and the start of ids, keys and timestamps.
- * Nothing from the events measured.
+ * A shared dictionary (RFC 9842) of what every event has: member names, the
+ * ids of common kinds, and the start of ids, keys and timestamps. Nothing
+ * from the events measured.
  */
 const dictionary = utf8(
   [
     '{"events":[',
-    '{"id":"1220","author":"did:key:z4cy","key":"1220","published":"2026-12-15T00:00:00.000Z","updated":"2026-12-15T00:00:00.000Z",',
-    '"kind":"post","slot":"","body":{"content":"","topics":["ankh"]},"index":{"topics":"exact"},"prev":["1220"],"expires":"2026-12-15T00:00:00.000Z","sig":""}',
-    '"kind":"profile","slot":"","body":{"name":"","about":"","picture":"https://"},"sig":""}',
-    '"kind":"key","slot":"1220","body":{"key":"did:key:zEAB","name":"Phone","until":"2026-12-15T00:00:00.000Z"},"sig":""}',
+    '{"id":"1220","author":"did:key:z4cy","key":"1220","kind":"' + POST_KIND + '","published":"2026-12-15T00:00:00.000Z",',
+    '"body":{"content":"","topics":["ankh"],"reply":"1220"},"expires":"2026-12-15T00:00:00.000Z","sig":""}',
+    '"kind":"' + PROFILE_KIND + '","published":"2026-12-15T00:00:00.000Z","updated":"2026-12-15T00:00:00.000Z","slot":"","prev":["1220"],"body":{"name":"","content":"","picture":"https://"},"sig":""}',
+    '"kind":"' + KEY_KIND + '","slot":"1220","body":{"key":"did:key:zEAB","name":"Phone","until":"2026-12-15T00:00:00.000Z"},"sig":""}',
     '],"next":""}',
   ].join(''),
 );

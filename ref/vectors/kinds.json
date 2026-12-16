@@ -1,0 +1,1502 @@
+{
+  "description": "Kind definitions (04 §5): each valid definition with its id, the digest of its canonical form (04 §5.1), and the body paths it indexes with their modes (04 §5.4); and definitions that are invalid (04 §5.5), each with the reason this implementation gives.",
+  "valid": [
+    {
+      "name": "def (the spec's)",
+      "definition": {
+        "name": "def",
+        "storage": "regular",
+        "types": {
+          "type": {
+            "type": "object",
+            "fields": {
+              "type": {
+                "type": "string",
+                "values": [
+                  "string",
+                  "integer",
+                  "boolean",
+                  "timestamp",
+                  "ulid",
+                  "identity",
+                  "event",
+                  "address",
+                  "reference",
+                  "digest",
+                  "key",
+                  "url",
+                  "base64url",
+                  "array",
+                  "object",
+                  "map",
+                  "ref"
+                ]
+              },
+              "min": {
+                "type": "integer"
+              },
+              "max": {
+                "type": "integer"
+              },
+              "values": {
+                "type": "array",
+                "of": {
+                  "type": "string",
+                  "max": 256
+                },
+                "min": 1,
+                "max": 64,
+                "unique": true
+              },
+              "of": {
+                "type": "ref",
+                "to": "type"
+              },
+              "fields": {
+                "type": "map",
+                "of": {
+                  "type": "ref",
+                  "to": "type"
+                },
+                "max": 64
+              },
+              "required": {
+                "type": "array",
+                "of": {
+                  "type": "string",
+                  "max": 64
+                },
+                "max": 64,
+                "unique": true
+              },
+              "unique": {
+                "type": "boolean"
+              },
+              "to": {
+                "type": "string",
+                "max": 64
+              },
+              "index": {
+                "type": "array",
+                "of": {
+                  "type": "string",
+                  "min": 1,
+                  "max": 32
+                },
+                "min": 1,
+                "unique": true
+              }
+            },
+            "required": [
+              "type"
+            ]
+          }
+        },
+        "fields": {
+          "name": {
+            "type": "string",
+            "min": 1,
+            "max": 64,
+            "index": [
+              "exact",
+              "prefix"
+            ]
+          },
+          "storage": {
+            "type": "string",
+            "values": [
+              "regular",
+              "addressable"
+            ]
+          },
+          "slot": {
+            "type": "ref",
+            "to": "type"
+          },
+          "expires": {
+            "type": "string",
+            "values": [
+              "forbidden",
+              "optional",
+              "required"
+            ]
+          },
+          "max_lifetime": {
+            "type": "integer",
+            "min": 1
+          },
+          "types": {
+            "type": "map",
+            "of": {
+              "type": "ref",
+              "to": "type"
+            },
+            "max": 64
+          },
+          "fields": {
+            "type": "map",
+            "of": {
+              "type": "ref",
+              "to": "type"
+            },
+            "max": 64
+          },
+          "required": {
+            "type": "array",
+            "of": {
+              "type": "string",
+              "max": 64
+            },
+            "max": 64,
+            "unique": true
+          },
+          "scope": {
+            "type": "array",
+            "of": {
+              "type": "string",
+              "max": 64
+            },
+            "max": 8,
+            "unique": true
+          }
+        },
+        "required": [
+          "name",
+          "storage",
+          "fields"
+        ]
+      },
+      "id": "12208a64bf2feed54ed29707cecc71d8f82d297c9fe0ef137ea78ac7845bc765b951",
+      "indexes": {
+        "name": [
+          "exact",
+          "prefix"
+        ]
+      }
+    },
+    {
+      "name": "key (the spec's)",
+      "definition": {
+        "name": "key",
+        "storage": "addressable",
+        "slot": {
+          "type": "digest"
+        },
+        "expires": "forbidden",
+        "fields": {
+          "key": {
+            "type": "key"
+          },
+          "name": {
+            "type": "string"
+          },
+          "until": {
+            "type": "timestamp"
+          },
+          "revoked": {
+            "type": "string",
+            "values": [
+              "retired",
+              "compromised"
+            ]
+          },
+          "endorsed": {
+            "type": "array",
+            "of": {
+              "type": "event"
+            },
+            "min": 1,
+            "unique": true
+          },
+          "content": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ]
+      },
+      "id": "122061640dec4af7e3996ef24e933ff3601cfd5437b803e8143c74095723141e104a",
+      "indexes": {}
+    },
+    {
+      "name": "deletion (the spec's)",
+      "definition": {
+        "name": "deletion",
+        "storage": "regular",
+        "fields": {
+          "delete": {
+            "type": "array",
+            "of": {
+              "type": "reference"
+            },
+            "min": 1,
+            "max": 256,
+            "unique": true,
+            "index": [
+              "exact"
+            ]
+          },
+          "content": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "delete"
+        ]
+      },
+      "id": "122078973d5d154379554667899dd5d533a0238403157bb38ddcccd339d5ae993652",
+      "indexes": {
+        "delete": [
+          "exact"
+        ]
+      }
+    },
+    {
+      "name": "auth (the spec's)",
+      "definition": {
+        "name": "auth",
+        "storage": "regular",
+        "expires": "required",
+        "max_lifetime": 600,
+        "fields": {
+          "relay": {
+            "type": "url"
+          }
+        },
+        "required": [
+          "relay"
+        ],
+        "scope": [
+          "relay"
+        ]
+      },
+      "id": "1220f37d66290ed8ad5b2cce22d244f23199f80d76f43962376a7efd84766fb38091",
+      "indexes": {}
+    },
+    {
+      "name": "profile (the spec's)",
+      "definition": {
+        "name": "profile",
+        "storage": "addressable",
+        "slot": {
+          "type": "string",
+          "max": 0
+        },
+        "fields": {
+          "name": {
+            "type": "string",
+            "index": [
+              "prefix",
+              "text"
+            ]
+          },
+          "picture": {
+            "type": "url"
+          },
+          "banner": {
+            "type": "url"
+          },
+          "websites": {
+            "type": "array",
+            "of": {
+              "type": "url"
+            }
+          },
+          "name_address": {
+            "type": "string",
+            "index": [
+              "prefix"
+            ]
+          },
+          "lud16": {
+            "type": "string"
+          },
+          "bot": {
+            "type": "boolean"
+          },
+          "content": {
+            "type": "string",
+            "index": [
+              "text"
+            ]
+          }
+        }
+      },
+      "id": "1220d1e8e48a8cac7253e904e1418f7f4390ef232704f536390f2ba2cc3bbc32b412",
+      "indexes": {
+        "name": [
+          "prefix",
+          "text"
+        ],
+        "name_address": [
+          "prefix"
+        ],
+        "content": [
+          "text"
+        ]
+      }
+    },
+    {
+      "name": "kind-info (the spec's)",
+      "definition": {
+        "name": "kind-info",
+        "storage": "addressable",
+        "slot": {
+          "type": "digest"
+        },
+        "fields": {
+          "title": {
+            "type": "string",
+            "max": 128,
+            "index": [
+              "prefix",
+              "text"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "max": 1000,
+            "index": [
+              "text"
+            ]
+          },
+          "content": {
+            "type": "string",
+            "index": [
+              "text"
+            ]
+          },
+          "fields": {
+            "type": "map",
+            "of": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string",
+            "values": [
+              "active",
+              "deprecated"
+            ],
+            "index": [
+              "exact"
+            ]
+          },
+          "replaces": {
+            "type": "array",
+            "of": {
+              "type": "digest"
+            },
+            "unique": true,
+            "index": [
+              "exact"
+            ]
+          },
+          "replaced_by": {
+            "type": "array",
+            "of": {
+              "type": "digest"
+            },
+            "unique": true,
+            "index": [
+              "exact"
+            ]
+          },
+          "fallback": {
+            "type": "string",
+            "max": 64
+          },
+          "icon": {
+            "type": "url"
+          },
+          "links": {
+            "type": "array",
+            "of": {
+              "type": "url"
+            }
+          }
+        }
+      },
+      "id": "12205b758d21bb60c7d0ccdc2f1f1785936b205e0a2356d495eddf5a5bce1cd20fdc",
+      "indexes": {
+        "title": [
+          "prefix",
+          "text"
+        ],
+        "summary": [
+          "text"
+        ],
+        "content": [
+          "text"
+        ],
+        "status": [
+          "exact"
+        ],
+        "replaces": [
+          "exact"
+        ],
+        "replaced_by": [
+          "exact"
+        ]
+      }
+    },
+    {
+      "name": "encryption-key (the spec's)",
+      "definition": {
+        "name": "encryption-key",
+        "storage": "addressable",
+        "slot": {
+          "type": "string",
+          "max": 0
+        },
+        "fields": {
+          "kem": {
+            "type": "key"
+          }
+        },
+        "required": [
+          "kem"
+        ]
+      },
+      "id": "1220b04b4216c8de18722da10a775679f082be03d11dd4d5eb4bd325b06d34276e7a",
+      "indexes": {}
+    },
+    {
+      "name": "signer-message (the spec's)",
+      "definition": {
+        "name": "signer-message",
+        "storage": "addressable",
+        "slot": {
+          "type": "ulid"
+        },
+        "expires": "required",
+        "max_lifetime": 86400,
+        "fields": {
+          "to": {
+            "type": "identity",
+            "index": [
+              "exact"
+            ]
+          },
+          "ciphertext": {
+            "type": "base64url"
+          }
+        },
+        "required": [
+          "to",
+          "ciphertext"
+        ]
+      },
+      "id": "122055c3794727a51830c63e2e9f287a9aadd59ccdbeb58be07ae01aa34c74a8f052",
+      "indexes": {
+        "to": [
+          "exact"
+        ]
+      }
+    },
+    {
+      "name": "post (the spec's example, 04 §5.2)",
+      "definition": {
+        "name": "post",
+        "storage": "regular",
+        "fields": {
+          "content": {
+            "type": "string",
+            "max": 100000,
+            "index": [
+              "text"
+            ]
+          },
+          "mentions": {
+            "type": "array",
+            "of": {
+              "type": "identity"
+            },
+            "max": 256,
+            "unique": true,
+            "index": [
+              "exact"
+            ]
+          },
+          "topics": {
+            "type": "array",
+            "of": {
+              "type": "string",
+              "max": 64
+            },
+            "max": 32,
+            "unique": true,
+            "index": [
+              "exact"
+            ]
+          },
+          "reply": {
+            "type": "event",
+            "index": [
+              "exact"
+            ]
+          },
+          "root": {
+            "type": "event",
+            "index": [
+              "exact"
+            ]
+          },
+          "media": {
+            "type": "array",
+            "max": 20,
+            "of": {
+              "type": "object",
+              "fields": {
+                "url": {
+                  "type": "url"
+                },
+                "type": {
+                  "type": "string",
+                  "max": 128
+                },
+                "width": {
+                  "type": "integer"
+                },
+                "height": {
+                  "type": "integer"
+                },
+                "alt": {
+                  "type": "string",
+                  "max": 2000
+                }
+              },
+              "required": [
+                "url"
+              ]
+            }
+          }
+        },
+        "required": [
+          "content"
+        ]
+      },
+      "id": "12205a912e1ae46b30ad1e7f894defa1423bac68871e86b36fad71957c323eb6f555",
+      "indexes": {
+        "content": [
+          "text"
+        ],
+        "mentions": [
+          "exact"
+        ],
+        "topics": [
+          "exact"
+        ],
+        "reply": [
+          "exact"
+        ],
+        "root": [
+          "exact"
+        ]
+      }
+    },
+    {
+      "name": "route (the spec's example, 04 §5.4)",
+      "definition": {
+        "name": "route",
+        "storage": "addressable",
+        "slot": {
+          "type": "string",
+          "min": 1,
+          "max": 128
+        },
+        "fields": {
+          "title": {
+            "type": "string",
+            "max": 200,
+            "index": [
+              "prefix",
+              "text"
+            ]
+          },
+          "region": {
+            "type": "string",
+            "max": 64,
+            "index": [
+              "exact"
+            ]
+          },
+          "distance_m": {
+            "type": "integer",
+            "index": [
+              "exact"
+            ]
+          },
+          "elevation_m": {
+            "type": "array",
+            "of": {
+              "type": "integer"
+            }
+          },
+          "content": {
+            "type": "string",
+            "index": [
+              "text"
+            ]
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "id": "12204ef7bbdda4f3e3bec8c7ada58f642ad63c36135a8e6790e5e4ab13384f23d410",
+      "indexes": {
+        "title": [
+          "prefix",
+          "text"
+        ],
+        "region": [
+          "exact"
+        ],
+        "distance_m": [
+          "exact"
+        ],
+        "content": [
+          "text"
+        ]
+      }
+    },
+    {
+      "name": "place: a mode no document defines yet, geo, which stores leave out",
+      "definition": {
+        "name": "place",
+        "storage": "regular",
+        "fields": {
+          "title": {
+            "type": "string",
+            "max": 200,
+            "index": [
+              "prefix",
+              "text"
+            ]
+          },
+          "geohash": {
+            "type": "string",
+            "max": 12,
+            "index": [
+              "exact",
+              "geo"
+            ]
+          }
+        },
+        "required": [
+          "geohash"
+        ]
+      },
+      "id": "12208bb6dad17398b0ef1bea50de26f05a643627b8b8e9b80b515e4bad1e9232ed2a",
+      "indexes": {
+        "title": [
+          "prefix",
+          "text"
+        ],
+        "geohash": [
+          "exact",
+          "geo"
+        ]
+      }
+    },
+    {
+      "name": "note (the vectors')",
+      "definition": {
+        "name": "note",
+        "storage": "regular",
+        "fields": {
+          "content": {
+            "type": "string"
+          },
+          "topics": {
+            "type": "array",
+            "of": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "id": "12203d41690db700a99a072c7e26153dcb99ad5868781fb4c82711eec647a90b178a",
+      "indexes": {}
+    },
+    {
+      "name": "article (the vectors')",
+      "definition": {
+        "name": "article",
+        "storage": "addressable",
+        "slot": {
+          "type": "string"
+        },
+        "fields": {
+          "title": {
+            "type": "string",
+            "max": 200,
+            "index": [
+              "prefix",
+              "text"
+            ]
+          },
+          "image": {
+            "type": "object",
+            "fields": {
+              "url": {
+                "type": "url",
+                "index": [
+                  "exact"
+                ]
+              },
+              "alt": {
+                "type": "string",
+                "max": 2000
+              },
+              "width": {
+                "type": "integer",
+                "index": [
+                  "exact"
+                ]
+              },
+              "height": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "url"
+            ]
+          },
+          "mentions": {
+            "type": "array",
+            "of": {
+              "type": "identity"
+            },
+            "max": 256,
+            "unique": true,
+            "index": [
+              "exact"
+            ]
+          },
+          "topics": {
+            "type": "array",
+            "of": {
+              "type": "string",
+              "max": 64
+            },
+            "max": 32,
+            "unique": true,
+            "index": [
+              "exact"
+            ]
+          },
+          "content-warning": {
+            "type": "string",
+            "max": 200,
+            "index": [
+              "exact"
+            ]
+          },
+          "content": {
+            "type": "string",
+            "index": [
+              "text"
+            ]
+          }
+        }
+      },
+      "id": "122039c84dc375979b37019e37f460b960226a37c766c8803e43ad0533982f824126",
+      "indexes": {
+        "title": [
+          "prefix",
+          "text"
+        ],
+        "image.url": [
+          "exact"
+        ],
+        "image.width": [
+          "exact"
+        ],
+        "mentions": [
+          "exact"
+        ],
+        "topics": [
+          "exact"
+        ],
+        "content-warning": [
+          "exact"
+        ],
+        "content": [
+          "text"
+        ]
+      }
+    },
+    {
+      "name": "follow (the vectors')",
+      "definition": {
+        "name": "follow",
+        "storage": "addressable",
+        "slot": {
+          "type": "identity"
+        },
+        "fields": {
+          "petname": {
+            "type": "string",
+            "max": 64
+          }
+        }
+      },
+      "id": "12207c0ffa0ed5a34c1a434d690ad6e34f2c4d7d42fbb11bb7bdaf85f07080e9f11a",
+      "indexes": {}
+    },
+    {
+      "name": "reaction (the vectors')",
+      "definition": {
+        "name": "reaction",
+        "storage": "addressable",
+        "slot": {
+          "type": "reference"
+        },
+        "fields": {
+          "content": {
+            "type": "string",
+            "min": 1,
+            "max": 64
+          }
+        }
+      },
+      "id": "122077a011c77a1066af66907a07fd90b87b8e8deaf3283095dff7a67aa2d878156d",
+      "indexes": {}
+    }
+  ],
+  "invalid": [
+    {
+      "name": "no fields",
+      "definition": {
+        "name": "example",
+        "storage": "regular"
+      },
+      "reason": "definition: missing fields"
+    },
+    {
+      "name": "a name with an uppercase letter",
+      "definition": {
+        "name": "Example",
+        "storage": "regular",
+        "fields": {}
+      },
+      "reason": "definition.name: lowercase letters and digits, in words joined by single hyphens"
+    },
+    {
+      "name": "a name with two hyphens in a row",
+      "definition": {
+        "name": "two--words",
+        "storage": "regular",
+        "fields": {}
+      },
+      "reason": "definition.name: lowercase letters and digits, in words joined by single hyphens"
+    },
+    {
+      "name": "an unknown member",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {},
+        "title": "Example"
+      },
+      "reason": "definition: unknown member title"
+    },
+    {
+      "name": "an unknown storage",
+      "definition": {
+        "name": "example",
+        "storage": "replaceable",
+        "fields": {}
+      },
+      "reason": "definition.storage: must be one of \"regular\", \"addressable\""
+    },
+    {
+      "name": "an addressable kind without a slot",
+      "definition": {
+        "name": "example",
+        "storage": "addressable",
+        "fields": {}
+      },
+      "reason": "definition.slot: an addressable kind says what its slot holds"
+    },
+    {
+      "name": "a regular kind with a slot",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {},
+        "slot": {
+          "type": "string"
+        }
+      },
+      "reason": "definition.slot: a regular kind has no slot"
+    },
+    {
+      "name": "a slot of a type a slot can't hold",
+      "definition": {
+        "name": "example",
+        "storage": "addressable",
+        "slot": {
+          "type": "integer"
+        },
+        "fields": {}
+      },
+      "reason": "definition.slot: a slot holds a string, a ulid, an identity, an event, an address, a reference, a digest, not an integer"
+    },
+    {
+      "name": "an unknown type",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "f": {
+            "type": "float"
+          }
+        }
+      },
+      "reason": "definition.fields.f.type: must be one of \"string\", \"integer\", \"boolean\", \"timestamp\", \"ulid\", \"identity\", \"event\", \"address\", \"reference\", \"digest\", \"key\", \"url\", \"base64url\", \"array\", \"object\", \"map\", \"ref\""
+    },
+    {
+      "name": "a member its type doesn't take: max on a boolean",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "f": {
+            "type": "boolean",
+            "max": 1
+          }
+        }
+      },
+      "reason": "definition.fields.f: a boolean takes no max"
+    },
+    {
+      "name": "values on an integer",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "f": {
+            "type": "integer",
+            "values": [
+              "1"
+            ]
+          }
+        }
+      },
+      "reason": "definition.fields.f: an integer takes no values"
+    },
+    {
+      "name": "min greater than max",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "f": {
+            "type": "string",
+            "min": 3,
+            "max": 2
+          }
+        }
+      },
+      "reason": "definition.fields.f: min is greater than max"
+    },
+    {
+      "name": "an array without of",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "f": {
+            "type": "array"
+          }
+        }
+      },
+      "reason": "definition.fields.f: an array needs of"
+    },
+    {
+      "name": "a ref to a type not in types",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "f": {
+            "type": "ref",
+            "to": "node"
+          }
+        }
+      },
+      "reason": "definition.fields.f: no type named \"node\" in types"
+    },
+    {
+      "name": "a named type that is only a ref",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {},
+        "types": {
+          "a": {
+            "type": "ref",
+            "to": "a"
+          }
+        }
+      },
+      "reason": "definition.types.a: a named type can't be only a ref"
+    },
+    {
+      "name": "required naming a field not in fields",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "a": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "b"
+        ]
+      },
+      "reason": "definition.required: b is not in fields"
+    },
+    {
+      "name": "an object type's required naming a member not in its fields",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "o": {
+            "type": "object",
+            "fields": {},
+            "required": [
+              "a"
+            ]
+          }
+        }
+      },
+      "reason": "definition.fields.o: required names a, which is not in its fields"
+    },
+    {
+      "name": "scope naming a field that isn't a string or a url",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "n": {
+            "type": "integer"
+          }
+        },
+        "scope": [
+          "n"
+        ]
+      },
+      "reason": "definition.scope: n is not a field of type string or url"
+    },
+    {
+      "name": "max_lifetime with expires forbidden",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {},
+        "expires": "forbidden",
+        "max_lifetime": 60
+      },
+      "reason": "definition.max_lifetime: not with expires forbidden"
+    },
+    {
+      "name": "exact on an object",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "o": {
+            "type": "object",
+            "fields": {},
+            "index": [
+              "exact"
+            ]
+          }
+        }
+      },
+      "reason": "definition.fields.o: exact indexes string, integer, boolean, timestamp, ulid, identity, event, address, reference, digest, key, url and arrays of them"
+    },
+    {
+      "name": "exact on an array of arrays",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "a": {
+            "type": "array",
+            "of": {
+              "type": "array",
+              "of": {
+                "type": "string"
+              }
+            },
+            "index": [
+              "exact"
+            ]
+          }
+        }
+      },
+      "reason": "definition.fields.a: exact indexes string, integer, boolean, timestamp, ulid, identity, event, address, reference, digest, key, url and arrays of them"
+    },
+    {
+      "name": "exact on base64url",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "b": {
+            "type": "base64url",
+            "index": [
+              "exact"
+            ]
+          }
+        }
+      },
+      "reason": "definition.fields.b: exact indexes string, integer, boolean, timestamp, ulid, identity, event, address, reference, digest, key, url and arrays of them"
+    },
+    {
+      "name": "text on an integer",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "n": {
+            "type": "integer",
+            "index": [
+              "text"
+            ]
+          }
+        }
+      },
+      "reason": "definition.fields.n: text indexes strings and arrays of strings"
+    },
+    {
+      "name": "a mode that isn't a lowercase word",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "s": {
+            "type": "string",
+            "index": [
+              "Geo"
+            ]
+          }
+        }
+      },
+      "reason": "definition.fields.s: modes are lowercase words, not \"Geo\""
+    },
+    {
+      "name": "a mode twice",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "s": {
+            "type": "string",
+            "index": [
+              "text",
+              "text"
+            ]
+          }
+        }
+      },
+      "reason": "definition.fields.s.index: has an element twice"
+    },
+    {
+      "name": "index on an array's of",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "a": {
+            "type": "array",
+            "of": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            }
+          }
+        }
+      },
+      "reason": "definition.fields.a.of: only the type of a field or an object's member, on a path that a query can reach, takes index"
+    },
+    {
+      "name": "index inside a map, which paths don't reach",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "m": {
+            "type": "map",
+            "of": {
+              "type": "object",
+              "fields": {
+                "a": {
+                  "type": "string",
+                  "index": [
+                    "exact"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "reason": "definition.fields.m.of.fields.a: only the type of a field or an object's member, on a path that a query can reach, takes index"
+    },
+    {
+      "name": "index on a named type",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "r": {
+            "type": "ref",
+            "to": "t"
+          }
+        },
+        "types": {
+          "t": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          }
+        }
+      },
+      "reason": "definition.types.t: only the type of a field or an object's member, on a path that a query can reach, takes index"
+    },
+    {
+      "name": "index on a slot",
+      "definition": {
+        "name": "example",
+        "storage": "addressable",
+        "slot": {
+          "type": "string",
+          "index": [
+            "exact"
+          ]
+        },
+        "fields": {}
+      },
+      "reason": "definition.slot: only the type of a field or an object's member, on a path that a query can reach, takes index"
+    },
+    {
+      "name": "33 indexed paths",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "f0": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f1": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f2": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f3": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f4": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f5": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f6": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f7": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f8": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f9": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f10": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f11": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f12": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f13": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f14": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f15": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f16": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f17": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f18": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f19": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f20": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f21": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f22": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f23": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f24": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f25": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f26": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f27": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f28": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f29": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f30": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f31": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          },
+          "f32": {
+            "type": "string",
+            "index": [
+              "exact"
+            ]
+          }
+        }
+      },
+      "reason": "definition: indexes 33 paths, more than 32"
+    }
+  ]
+}

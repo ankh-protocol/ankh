@@ -1,8 +1,8 @@
 // 02 Identities and keys, 03 Key events.
 
 import { CONTEXT, verifyRoot } from './algs.ts';
-import { timestamp } from './codec.ts';
-import { checkEvent, endorsedOf, issuedKey, KEY_KIND, revocationOf, untilOf, type Event, type Revocation } from './event.ts';
+import { checkEvent, endorsedOf, issuedKey, revocationOf, timeOf, untilOf, type Event, type Revocation } from './event.ts';
+import { KEY_KIND } from './kinds.ts';
 
 /** What the author's key events say about one signing key (03 §3). */
 export interface KeyState {
@@ -47,9 +47,9 @@ export function resolveKey(author: string, id: string, events: unknown[]): KeySt
   const replaced = new Set(all.flatMap((v) => v.prev ?? []));
   const heads = all.filter((v) => !replaced.has(v.id));
   const revocations = all.map(revocationOf);
-  const revokedAt = all.filter((v) => revocationOf(v) !== undefined).map((v) => v.updated).sort()[0];
+  const revokedAt = all.filter((v) => revocationOf(v) !== undefined).map(timeOf).sort()[0];
   const untils = heads.map(untilOf).filter((u) => u !== undefined);
-  const newest = [...heads].sort((a, b) => (a.updated !== b.updated ? (a.updated < b.updated ? 1 : -1) : a.id < b.id ? -1 : 1))[0]!;
+  const newest = [...heads].sort((a, b) => (timeOf(a) !== timeOf(b) ? (timeOf(a) < timeOf(b) ? 1 : -1) : a.id < b.id ? -1 : 1))[0]!;
   const state: KeyState = { key: issuedKey(newest), id };
   if (revocations.includes('compromised')) state.revoked = 'compromised';
   else if (revocations.includes('retired')) state.revoked = 'retired';
@@ -75,17 +75,18 @@ export function canReplaceKeyEvent(next: Event, replaced: Event): boolean {
 
 /**
  * 03 §5: whether a relay takes event `e`, signed with this key, whenever it
- * arrives: by its `updated` for a retired or expired key, and only if the root
- * endorsed it for a compromised one.
+ * arrives: by its time (04 §1) for a retired or expired key, and only if the
+ * root endorsed it for a compromised one.
  */
-export function acceptsEvent(state: KeyState, e: Pick<Event, 'id' | 'updated'>): { ok: true } | { ok: false; code: 'key-revoked' | 'key-expired'; reason: string } {
+export function acceptsEvent(state: KeyState, e: Pick<Event, 'id' | 'published' | 'updated'>): { ok: true } | { ok: false; code: 'key-revoked' | 'key-expired'; reason: string } {
   if (state.revoked === 'compromised') {
     if (state.endorsed?.includes(e.id)) return { ok: true };
     return { ok: false, code: 'key-revoked', reason: 'the key was compromised, and the root didn\'t endorse this event' };
   }
-  if (state.revokedAt !== undefined && e.updated >= state.revokedAt) {
+  const time = timeOf(e);
+  if (state.revokedAt !== undefined && time >= state.revokedAt) {
     return { ok: false, code: 'key-revoked', reason: 'the key was retired before this event was made' };
   }
-  if (state.until !== undefined && e.updated > state.until) return { ok: false, code: 'key-expired', reason: 'the event was made after the key\'s until time' };
+  if (state.until !== undefined && time > state.until) return { ok: false, code: 'key-expired', reason: 'the event was made after the key\'s until time' };
   return { ok: true };
 }

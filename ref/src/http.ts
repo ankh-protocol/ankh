@@ -1,7 +1,6 @@
 // 05 §1.6, §2.1 and §2.2: what a relay answers over HTTP, and the one URL of each query.
 
 import { AnkhError, canonical, fail, utf8 } from './codec.ts';
-import type { Index } from './event.ts';
 import type { PutResult } from './store.ts';
 
 /** Each error code's HTTP status (05 §1.6). */
@@ -12,8 +11,10 @@ export const ERROR_STATUS = {
   restricted: 403,
   'key-revoked': 403,
   'key-expired': 403,
+  'kind-refused': 403,
   missing: 409,
   'key-missing': 409,
+  'kind-missing': 409,
   deleted: 410,
   expired: 410,
   'too-large': 413,
@@ -32,6 +33,8 @@ export interface ErrorBody {
   missing?: string[];
   /** With `key-missing`: the key digest whose key event the relay doesn't have. */
   key?: string;
+  /** With `kind-missing`: the kind whose definition the relay doesn't have. */
+  kind?: string;
 }
 
 /** The body of a successful publish (05 §2.1). */
@@ -39,7 +42,8 @@ export interface PublishBody {
   id: string;
   duplicate?: true;
   forked?: string[];
-  unindexed?: Index;
+  /** For a `def` event: the body paths and modes the relay leaves out of its kind's indexes (05 §2.4). */
+  unindexed?: Record<string, string[]>;
 }
 
 export interface Response<T> {
@@ -126,5 +130,6 @@ export function publishResponse(id: string, r: PutResult): Response<PublishBody 
   }
   if (r.code === 'missing') return errorResponse('missing', r.message, { missing: r.missing });
   if (r.code === 'key-missing') return errorResponse('key-missing', r.message, { key: r.key });
+  if (r.code === 'kind-missing') return errorResponse('kind-missing', r.message, { kind: r.kind });
   return errorResponse(r.code, r.message);
 }

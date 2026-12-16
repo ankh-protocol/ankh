@@ -1,18 +1,22 @@
-// 04 Events: the format and its body, building events and key events, and addresses.
+// 04 Events: the envelope and its body, checking an event against its kind,
+// the rules of the core kinds, and building events, key events and `def` events.
 
+import { formatAddress, MAX_SLOT_LENGTH, parseAddress } from './address.ts';
 import { CONTEXT, isIdentity, keyDigest, parseKey, rootOf, type RootSigner, type Signer } from './algs.ts';
+import { AnkhError, byteLength, digestOf, expectMembers, expectTimestamp, fail, isDigest, isObject, isTimestamp } from './codec.ts';
 import {
-  byteLength,
-  decodeSlot,
-  digestOf,
-  encodeSlot,
-  expectMembers,
-  expectTimestamp,
-  fail,
-  isDigest,
-  isObject,
-  isTimestamp,
-} from './codec.ts';
+  checkDefinition,
+  checkValue,
+  coreKinds,
+  DEF_KIND,
+  DELETION_KIND,
+  FIELD_NAME,
+  indexOf,
+  KEY_KIND,
+  MAX_INDEXED_VALUES,
+  type Definition,
+  type KindLookup,
+} from './kinds.ts';
 
 export const MAX_EVENT_BYTES = 131_072;
 
@@ -22,93 +26,67 @@ export interface Body {
   [field: string]: Value;
 }
 
+/**
+ * An event (04 §1). A regular event has no `updated`, `slot` or `prev`; an
+ * addressable event has `updated` and `slot`, and `prev` on later versions.
+ */
 export interface Event {
   id: string;
   author: string;
   /** The key that made `sig`: a signing key's key digest, or in a key event the author's root, as a did:key. */
   key: string;
-  /** When the address was first published; the same in every version. */
-  published: string;
-  /** When this version was made. */
-  updated: string;
+  /** The digest of the kind's definition (04 §5.1). */
   kind: string;
-  slot: string;
+  /** When the event was made; for an addressable event, when its address was first published. */
+  published: string;
+  /** When this version was made. Addressable events only. */
+  updated?: string;
+  /** Which instance of the kind. Addressable events only. */
+  slot?: string;
   /** The versions this one replaces: one for an edit, several for a merge (04 §6.1). */
   prev?: string[];
   expires?: string;
   body: Body;
-  /** Which body paths relays index, and how (04 §1.3). */
-  index?: Index;
   sig: string;
 }
 
-/** 04 §1.3: body paths, without `body.`, to one mode or several. */
-export type Index = Record<string, string | string[]>;
-/** The modes this draft defines (04 §1.3). Others are allowed, and ignored. */
-export const INDEX_MODES = ['exact', 'text', 'prefix'] as const;
-export type IndexMode = (typeof INDEX_MODES)[number];
-export const MAX_INDEX_PATHS = 32;
-export const MAX_INDEXED_VALUES = 256;
-const MODE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+/** An addressable event (04 §6). */
+export type AddressableEvent = Event & { updated: string; slot: string };
 
-const REQUIRED = ['id', 'author', 'key', 'published', 'updated', 'kind', 'slot', 'body', 'sig'];
-const OPTIONAL = ['prev', 'expires', 'index'];
-/** The members of an event other than its body and index, which queries name directly (05 §2.2). */
-export const HEADER = [...REQUIRED, ...OPTIONAL].filter((m) => m !== 'body' && m !== 'index');
+export const MEMBERS = ['id', 'author', 'key', 'kind', 'published', 'updated', 'slot', 'prev', 'expires', 'body', 'sig'];
+const REQUIRED = ['id', 'author', 'key', 'kind', 'published', 'body', 'sig'];
+/** The members of an event other than its body, which queries name directly (05 §2.2). */
+export const HEADER = MEMBERS.filter((m) => m !== 'body');
 
-const CORE_KIND = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-/** 04 §5: a domain name reversed, then a core name: `pub.ditto.zap-split`. */
-const EXTENSION_KIND = /^[a-z0-9-]+(\.[a-z0-9-]+)+\.[a-z0-9]+(-[a-z0-9]+)*$/;
-export const MAX_KIND_LENGTH = 128;
-export const MAX_SLOT_LENGTH = 512;
-/** 04 §1.1: member names in a body. */
-export const FIELD_NAME = /^[a-z][a-z0-9_-]{0,63}$/;
 export const MAX_BODY_DEPTH = 8;
 /** 04 §1: the most versions one version may replace. */
 export const MAX_PREV = 16;
 
-/** 03 §1: the kind of a key event. */
-export const KEY_KIND = 'key';
 export type Revocation = 'retired' | 'compromised';
-const REVOCATIONS: readonly string[] = ['retired', 'compromised'];
 
-/** 04 §5: `post`, `encryption-key`, `pub.ditto.zap-split`. */
-export function isKind(x: unknown): x is string {
-  return typeof x === 'string' && x.length <= MAX_KIND_LENGTH && (CORE_KIND.test(x) || EXTENSION_KIND.test(x));
+/** Is this event addressable: does it have a slot (04 §1)? */
+export function isAddressable(e: Pick<Event, 'slot'>): e is AddressableEvent {
+  return e.slot !== undefined;
 }
 
-const SCHEME = 'ankh:';
-
-/** 01 §8: an address as one string, `ankh:<author>/<kind>/<slot>`, with the slot percent-encoded. */
-export function formatAddress(author: string, kind: string, slot: string): string {
-  return `${SCHEME}${author}/${kind}/${encodeSlot(slot)}`;
+/** 04 §1: an event's time, `updated` in an addressable event and `published` in a regular one. */
+export function timeOf(e: Pick<Event, 'published' | 'updated'>): string {
+  return e.updated ?? e.published;
 }
 
-/** 01 §8: the parts of an address in its one canonical form. Undefined if it isn't one. */
-export function parseAddress(s: unknown): { author: string; kind: string; slot: string } | undefined {
-  if (typeof s !== 'string' || !s.startsWith(SCHEME)) return undefined;
-  const parts = s.slice(SCHEME.length).split('/');
-  if (parts.length !== 3) return undefined;
-  const [author, kind, encoded] = parts as [string, string, string];
-  const slot = decodeSlot(encoded);
-  if (!isIdentity(author) || !isKind(kind) || slot === undefined || [...slot].length > MAX_SLOT_LENGTH) return undefined;
-  return { author, kind, slot };
-}
-
-/** The address of an event (04 §6.1). */
+/** The address of an addressable event (04 §6.1). */
 export function addressOf(e: Pick<Event, 'author' | 'kind' | 'slot'>): string {
+  if (e.slot === undefined) fail('invalid', 'a regular event has no address');
   return formatAddress(e.author, e.kind, e.slot);
 }
 
-/** 04 §1.1: check a body's values, names, array types and depth. */
+/** 04 §1.1: check a body's values, names and depth. Its types are its definition's to check. */
 function checkBody(x: unknown, path: string, depth: number): void {
   if (depth > MAX_BODY_DEPTH) fail('invalid', `${path}: more than ${MAX_BODY_DEPTH} levels of nesting`);
   if (typeof x === 'string' || typeof x === 'boolean') return;
   if (typeof x === 'number') return; // integers only, checked by the canonical form (01 §1)
   if (x === null) fail('invalid', `${path}: null is not allowed in a body`);
   if (Array.isArray(x)) {
-    const types = new Set(x.map((v) => (Array.isArray(v) ? 'array' : v === null ? 'null' : typeof v)));
-    if (types.size > 1) fail('invalid', `${path}: the elements of an array have one type`);
     x.forEach((v, i) => checkBody(v, `${path}[${i}]`, depth + 1));
     return;
   }
@@ -129,7 +107,7 @@ export function valuesAt(body: unknown, path: string): unknown[] {
     const next: unknown[] = [];
     for (const v of current) {
       for (const o of Array.isArray(v) ? v : [v]) {
-        if (isObject(o) && s in o) next.push(o[s]);
+        if (isObject(o) && Object.hasOwn(o, s)) next.push(o[s]);
       }
     }
     current = next;
@@ -137,80 +115,47 @@ export function valuesAt(body: unknown, path: string): unknown[] {
   return current;
 }
 
-/** The modes an index gives a path, as a list. */
-export function modesOf(index: Index | undefined, path: string): string[] {
-  const m = index?.[path];
-  return m === undefined ? [] : Array.isArray(m) ? m : [m];
-}
-
-/** 04 §1.3: check an event's index against its body. */
-function checkIndex(index: unknown, body: Body): void {
-  if (!isObject(index)) fail('invalid', 'index must be an object');
-  const paths = Object.keys(index);
-  if (paths.length > MAX_INDEX_PATHS) fail('invalid', `index names at most ${MAX_INDEX_PATHS} paths`);
+/** 04 §5.4: the distinct values an event indexes `exact` or `prefix`, at most 256. */
+function checkIndexedValues(e: Event, d: Definition): void {
   const counted = new Set<string>();
-  for (const path of paths) {
-    const segments = path.split('.');
-    if (!segments.every((s) => FIELD_NAME.test(s)) || segments.length >= MAX_BODY_DEPTH) {
-      fail('invalid', `index: not a body path: ${JSON.stringify(path)}`);
-    }
-    const value = index[path];
-    const modes = Array.isArray(value) ? value : [value];
-    if (modes.length === 0 || !modes.every((m) => typeof m === 'string' && MODE.test(m))) {
-      fail('invalid', `index.${path}: a mode, or an array of modes, each a lowercase word`);
-    }
-    if (new Set(modes).size !== modes.length) fail('invalid', `index.${path}: each mode at most once`);
-
-    const leaves: unknown[] = [];
-    for (const v of valuesAt(body, path)) {
-      if (isObject(v)) fail('invalid', `index.${path}: holds an object; name the paths inside it`);
-      if (!Array.isArray(v)) {
-        leaves.push(v);
-        continue;
-      }
-      for (const el of v) {
-        if (isObject(el) || Array.isArray(el)) fail('invalid', `index.${path}: holds an array of objects or arrays`);
-        leaves.push(el);
-      }
-    }
-    if ((modes.includes('text') || modes.includes('prefix')) && leaves.some((l) => typeof l !== 'string')) {
-      fail('invalid', `index.${path}: text and prefix index strings`);
-    }
-    if (modes.includes('exact') || modes.includes('prefix')) {
-      for (const l of leaves) counted.add(JSON.stringify([path, l]));
-    }
+  for (const [path, modes] of indexOf(d)) {
+    if (!modes.includes('exact') && !modes.includes('prefix')) continue;
+    for (const v of valuesAt(e.body, path)) for (const l of Array.isArray(v) ? v : [v]) counted.add(JSON.stringify([path, l]));
   }
-  if (counted.size > MAX_INDEXED_VALUES) fail('invalid', `index: more than ${MAX_INDEXED_VALUES} values indexed exact or prefix`);
+  if (counted.size > MAX_INDEXED_VALUES) fail('invalid', `body: more than ${MAX_INDEXED_VALUES} values indexed exact or prefix`);
 }
 
-/** What a relay that indexes only `supported` modes leaves out of an event's index (05 §2.4). */
-export function unindexedOf(e: Pick<Event, 'index'>, supported: readonly string[] = INDEX_MODES): Index | undefined {
-  const out: Index = {};
-  for (const path of Object.keys(e.index ?? {})) {
-    const left = modesOf(e.index, path).filter((m) => !supported.includes(m));
-    if (left.length) out[path] = left.length === 1 ? left[0]! : left;
+/** 04 §5.6: does an event follow its kind's definition? Throws `invalid:` if not. */
+export function checkAgainstKind(e: Event, d: Definition): void {
+  const addressable = isAddressable(e);
+  if (d.storage === 'addressable' && !addressable) fail('invalid', `kind ${d.name} is addressable, so its events have slot and updated`);
+  if (d.storage === 'regular' && addressable) fail('invalid', `kind ${d.name} is regular, so its events have no slot, updated or prev`);
+  if (addressable) checkValue(d.slot!, e.slot, 'slot', d.types);
+  const expires = d.expires ?? 'optional';
+  if (expires === 'forbidden' && e.expires !== undefined) fail('invalid', `events of kind ${d.name} cannot expire`);
+  if (expires === 'required' && e.expires === undefined) fail('invalid', `events of kind ${d.name} must have expires`);
+  if (d.max_lifetime !== undefined && e.expires !== undefined && Date.parse(e.expires) - Date.parse(timeOf(e)) > d.max_lifetime * 1000) {
+    fail('invalid', `expires is more than ${d.max_lifetime} seconds after the event's time`);
   }
-  return Object.keys(out).length ? out : undefined;
+  checkValue({ type: 'object', fields: d.fields, ...(d.required ? { required: d.required } : {}) }, e.body, 'body', d.types);
+  checkIndexedValues(e, d);
 }
 
-/** 04 §8: the addresses a deletion names. Assumes the deletion passed checkEvent. */
-export function deletedAddresses(e: Event): string[] {
-  return e.body.delete as string[];
+/** The ids and addresses a deletion names (04 §8). Assumes it passed checkEvent. */
+export function deletedTargets(e: Pick<Event, 'body'>): { ids: string[]; addresses: string[] } {
+  const targets = e.body.delete as string[];
+  return { ids: targets.filter(isDigest), addresses: targets.filter((t) => !isDigest(t)) };
 }
 
+/** 04 §8: the rules of deletions beyond their definition. */
 function checkDeletion(x: Event): void {
-  if (x.prev !== undefined) fail('invalid', 'a deletion cannot replace anything');
-  expectMembers(x.body, ['delete'], ['content'], 'a deletion\'s body');
-  const targets = x.body.delete;
-  if (!Array.isArray(targets) || targets.length === 0) fail('invalid', 'a deletion names at least one address');
-  if (new Set(targets).size !== targets.length) fail('invalid', 'a deletion names each address once');
-  for (const t of targets) {
+  for (const t of x.body.delete as string[]) {
+    if (isIdentity(t)) fail('invalid', 'a deletion names events and addresses, not identities');
     const a = parseAddress(t);
-    if (!a) fail('invalid', 'a deletion names addresses, ankh:<author>/<kind>/<slot>');
+    if (!a) continue;
     if (a.author !== x.author) fail('invalid', 'a deletion can only delete its author\'s events');
-    if (a.kind === 'deletion' || a.kind === KEY_KIND) fail('invalid', `${a.kind} events cannot be deleted`);
+    if (a.kind === KEY_KIND) fail('invalid', 'key events cannot be deleted');
   }
-  if ('content' in x.body && typeof x.body.content !== 'string') fail('invalid', 'content must be a string');
 }
 
 /** The signing key a key event issues. Assumes the event passed checkEvent. */
@@ -233,102 +178,130 @@ export function untilOf(e: Pick<Event, 'body'>): string | undefined {
   return e.body.until as string | undefined;
 }
 
-/** 03 §1: what makes a key event well formed. */
+/** 03 §1: the rules of key events beyond their definition. */
 function checkKeyEvent(x: Event): void {
-  if (x.expires !== undefined) fail('invalid', 'a key event cannot expire; use until in its body');
-  expectMembers(x.body, ['key'], ['name', 'until', 'revoked', 'endorsed', 'content'], 'a key event\'s body');
-  if (typeof x.body.key !== 'string') fail('invalid', 'a key event\'s body has the key it issues, as a did:key, in key');
   parseKey(x.body.key, 'signing');
-  if (x.slot !== keyDigest(x.body.key)) fail('invalid', 'a key event\'s slot is the key digest of its key');
-  if ('revoked' in x.body && !REVOCATIONS.includes(x.body.revoked as string)) {
-    fail('invalid', 'revoked is "retired" or "compromised"');
-  }
-  if ('until' in x.body) expectTimestamp(x.body.until, 'until');
-  if ('endorsed' in x.body) {
-    const ids = x.body.endorsed;
-    if (!Array.isArray(ids) || ids.length === 0 || !ids.every(isDigest)) fail('invalid', 'endorsed must be an array of event ids');
-    if (new Set(ids).size !== ids.length) fail('invalid', 'endorsed names each event once');
-  }
-  for (const k of ['name', 'content']) {
-    if (k in x.body && typeof x.body[k] !== 'string') fail('invalid', `${k} must be a string`);
-  }
+  if (x.slot !== keyDigest(x.body.key as string)) fail('invalid', 'a key event\'s slot is the key digest of its key');
 }
 
-/** Check an event's structure and id (04 §1, §5, §8; 03 §1). Does not check signatures. */
-export function checkEvent(x: unknown): Event {
+/**
+ * Check an event's envelope and id (04 §1): its members, their forms, regular
+ * or addressable, and the body's names and depth. Does not need its kind.
+ */
+export function checkEnvelope(x: unknown): Event {
   if (!isObject(x)) fail('invalid', 'event must be an object');
-  expectMembers(x, REQUIRED, OPTIONAL, 'event');
+  expectMembers(x, REQUIRED, MEMBERS.filter((m) => !REQUIRED.includes(m)), 'event');
   if (!isIdentity(x.author)) fail('invalid', 'author must be an identity: the did:key of an SLH-DSA-SHA2-128s key');
-  const published = expectTimestamp(x.published, 'published');
-  const updated = expectTimestamp(x.updated, 'updated');
-  if (updated < published) fail('invalid', 'updated cannot be earlier than published');
-  if (!isKind(x.kind)) fail('invalid', 'kind must be a core name or a reversed domain and a name');
+  if (!isDigest(x.kind)) fail('invalid', 'kind must be a digest: the id of its definition');
   if (x.kind === KEY_KIND) {
     if (x.key !== rootOf(x.author)) fail('invalid', 'a key event is signed by the author\'s root, so its key is that root');
   } else if (!isDigest(x.key)) {
     fail('invalid', 'key must be the key digest of the signing key');
   }
-  if (typeof x.slot !== 'string' || [...x.slot].length > MAX_SLOT_LENGTH) {
-    fail('invalid', `slot must be a string of at most ${MAX_SLOT_LENGTH} characters`);
-  }
-  if ('prev' in x) {
-    const p = x.prev;
-    if (!Array.isArray(p) || p.length === 0 || p.length > MAX_PREV || !p.every(isDigest)) {
-      fail('invalid', `prev must be an array of 1 to ${MAX_PREV} digests`);
+  const published = expectTimestamp(x.published, 'published');
+  const addressable = 'slot' in x || 'updated' in x || 'prev' in x;
+  let time = published;
+  if (addressable) {
+    if (!('slot' in x) || !('updated' in x)) fail('invalid', 'an addressable event has both slot and updated, and a regular event neither');
+    time = expectTimestamp(x.updated, 'updated');
+    if (time < published) fail('invalid', 'updated cannot be earlier than published');
+    if (typeof x.slot !== 'string' || [...x.slot].length > MAX_SLOT_LENGTH) {
+      fail('invalid', `slot must be a string of at most ${MAX_SLOT_LENGTH} characters`);
     }
-    if (new Set(p).size !== p.length) fail('invalid', 'prev names each version once');
+    if ('prev' in x) {
+      const p = x.prev;
+      if (!Array.isArray(p) || p.length === 0 || p.length > MAX_PREV || !p.every(isDigest)) {
+        fail('invalid', `prev must be an array of 1 to ${MAX_PREV} digests`);
+      }
+      if (new Set(p).size !== p.length) fail('invalid', 'prev names each version once');
+    } else if (time !== published) {
+      fail('invalid', 'a first version is updated when it is published');
+    }
   }
-  if (!('prev' in x) && updated !== published) fail('invalid', 'a first version is updated when it is published');
   if ('expires' in x) {
-    if (!isTimestamp(x.expires) || x.expires <= updated) fail('invalid', 'expires must be a timestamp later than updated');
+    if (!isTimestamp(x.expires) || x.expires <= time) fail('invalid', 'expires must be a timestamp later than the event\'s time');
   }
   if (!isObject(x.body)) fail('invalid', 'body must be an object');
   checkBody(x.body, 'body', 1);
-  if ('index' in x) checkIndex(x.index, x.body as Body);
   if (typeof x.sig !== 'string') fail('invalid', 'sig must be a string');
   if (byteLength(x) > MAX_EVENT_BYTES) fail('invalid', 'event too large');
   if (!isDigest(x.id) || x.id !== digestOf(x, 'id', 'sig')) fail('invalid', 'wrong id');
-  const ev = x as unknown as Event;
-  if (ev.kind === 'deletion') checkDeletion(ev);
-  if (ev.kind === KEY_KIND) checkKeyEvent(ev);
-  return ev;
+  return x as unknown as Event;
 }
 
-interface Common {
-  author: string;
-  /** When the address was first published. Defaults to `updated`, as on a first version. */
-  published?: string;
-  /** When this version is made. */
-  updated: string;
-  slot: string;
-  prev?: string[];
-  body?: Body;
+/**
+ * Check an event's structure and id (04 §1), that it follows its kind's
+ * definition (04 §5.6), and the rules of the core kinds (04 §5.7). Does not
+ * check signatures. Throws `kind-missing:` if `lookup` has no definition for
+ * its kind, and `invalid:` if the event is invalid.
+ */
+export function checkEvent(x: unknown, lookup: KindLookup = coreKinds): Event {
+  const e = checkEnvelope(x);
+  const d = lookup(e.kind);
+  if (!d) throw new KindMissing(e.kind);
+  checkAgainstKind(e, d);
+  if (e.kind === KEY_KIND) checkKeyEvent(e);
+  if (e.kind === DELETION_KIND) checkDeletion(e);
+  if (e.kind === DEF_KIND) checkDefinition(e.body);
+  return e;
 }
 
-function build(fields: Record<string, unknown>, signer: Signer, context: (typeof CONTEXT)[keyof typeof CONTEXT]): Event {
+/** Thrown when the verifier has no definition for an event's kind (04 §2). */
+export class KindMissing extends AnkhError {
+  readonly kind: string;
+  constructor(kind: string) {
+    super('kind-missing', `need the definition of ${kind}`);
+    this.kind = kind;
+  }
+}
+
+function build(fields: Record<string, unknown>, signer: Signer): Event {
   for (const k of Object.keys(fields)) if (fields[k] === undefined) delete fields[k];
   const id = digestOf(fields);
-  return { id, ...fields, sig: signer.sign(id, context) } as Event;
+  return { id, ...fields, sig: signer.sign(id, CONTEXT.event) } as Event;
 }
 
-/** An event signed by a signing key the author issued (04 §1). */
-export function createEvent(o: Common & { signer: Signer; kind: string; expires?: string; index?: Index }): Event {
+/**
+ * An event signed by a signing key the author issued (04 §1). With `slot`
+ * it is addressable: `updated` is when this version is made, and
+ * `published` defaults to it, as on a first version. Without, it is regular,
+ * made at `published`.
+ */
+export function createEvent(o: {
+  author: string;
+  signer: Signer;
+  kind: string;
+  published?: string;
+  updated?: string;
+  slot?: string;
+  prev?: string[];
+  expires?: string;
+  body?: Body;
+}): Event {
+  const addressable = o.slot !== undefined;
+  if (!addressable && (o.updated !== undefined || o.prev !== undefined)) fail('invalid', 'a regular event has no updated or prev');
+  if (addressable && o.updated === undefined) fail('invalid', 'an addressable event needs updated');
+  const published = o.published ?? o.updated;
+  if (published === undefined) fail('invalid', 'a regular event needs published');
   return build(
     {
       author: o.author,
       key: o.signer.id,
-      published: o.published ?? o.updated,
-      updated: o.updated,
       kind: o.kind,
+      published,
+      updated: o.updated,
       slot: o.slot,
       prev: o.prev,
       expires: o.expires,
       body: o.body ?? {},
-      index: o.index,
     },
     o.signer,
-    CONTEXT.event,
   );
+}
+
+/** A `def` event (04 §5.7), publishing a definition. Its body's digest is the kind it defines. */
+export function createDef(o: { author: string; signer: Signer; published: string; definition: Definition }): Event {
+  return createEvent({ author: o.author, signer: o.signer, kind: DEF_KIND, published: o.published, body: o.definition as unknown as Body });
 }
 
 /** A key event (03 §1), signed by the root. */
@@ -357,14 +330,13 @@ export function createKeyEvent(o: {
     {
       author: o.root.identity,
       key: o.root.key,
+      kind: KEY_KIND,
       published: o.published ?? o.updated,
       updated: o.updated,
-      kind: KEY_KIND,
       slot: keyDigest(o.key),
       prev: o.prev,
       body,
     },
     o.root,
-    CONTEXT.event,
   );
 }

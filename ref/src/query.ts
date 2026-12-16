@@ -5,7 +5,8 @@
 // been replaced by the sets they produce (see Store.query).
 
 import { fail, isObject, isTimestamp } from './codec.ts';
-import { FIELD_NAME, HEADER, modesOf, valuesAt, type Event, type IndexMode, type Value } from './event.ts';
+import { HEADER, valuesAt, type Event, type Value } from './event.ts';
+import { FIELD_NAME, type IndexMap, type IndexMode } from './kinds.ts';
 
 export type Scalar = string | number | boolean;
 export type Filter = { [key: string]: unknown };
@@ -240,6 +241,8 @@ const not = (p: Tri): Tri => (p === undefined ? undefined : !p);
 /** The values a field has in an event: a header member, or a body path. */
 export function valuesOf(e: Event | Doc, path: string, inElement = false): unknown[] {
   if (inElement) return valuesAt(e, path);
+  // A regular event has no `updated`: conditions and sorts on it use its `published` (05 §2.2).
+  if (path === 'updated' && !('updated' in e) && 'published' in e) return [(e as Doc).published];
   if (!path.includes('.')) return path in e ? [(e as Doc)[path]] : [];
   return valuesAt(e, path);
 }
@@ -271,21 +274,27 @@ function words(s: string): string[] {
   return s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 }
 
-/** Does an event index a body path (without `body.`) in a mode? */
-export function indexes(e: Pick<Event, 'index'>, path: string, mode: IndexMode): boolean {
-  return modesOf(e.index, path).includes(mode);
+/**
+ * The body paths an event's kind indexes, with their modes, as far as the
+ * store indexes them (04 §5.4, 05 §2.4). Empty for a kind it doesn't know.
+ */
+export type IndexOf = (e: Event) => IndexMap;
+
+/** Does an event's kind index a body path (without `body.`) in a mode? */
+export function indexes(index: IndexMap, path: string, mode: IndexMode): boolean {
+  return index.get(path)?.includes(mode) ?? false;
 }
 
-/** Does an event index anything at or under a body path? */
-function indexesUnder(e: Pick<Event, 'index'>, path: string): boolean {
-  return Object.keys(e.index ?? {}).some((p) => p === path || p.startsWith(`${path}.`));
+/** Does an event's kind index anything at or under a body path? */
+function indexesUnder(index: IndexMap, path: string): boolean {
+  return [...index.keys()].some((p) => p === path || p.startsWith(`${path}.`));
 }
 
-/** The strings at an event's `text` paths (04 §1.3). */
-function textOf(e: Event): string[] {
+/** The strings at an event's `text` paths (04 §5.4). */
+function textOf(e: Event, index: IndexMap): string[] {
   const out: string[] = [];
-  for (const path of Object.keys(e.index ?? {})) {
-    if (indexes(e, path, 'text')) for (const v of leaves(valuesAt(e.body, path))) if (typeof v === 'string') out.push(v);
+  for (const [path, modes] of index) {
+    if (modes.includes('text')) for (const v of leaves(valuesAt(e.body, path))) if (typeof v === 'string') out.push(v);
   }
   return out;
 }
@@ -337,8 +346,8 @@ function hasTerm(texts: string[][], all: Set<string>, t: SearchTerm): boolean {
 }
 
 /** Does an event's text contain every term of a `$text` search, and none it excludes? */
-function matchesText(e: Event, search: string): boolean {
-  const texts = textOf(e).map(words);
+function matchesText(e: Event, index: IndexMap, search: string): boolean {
+  const texts = textOf(e, index).map(words);
   const all = new Set(texts.flat());
   return parseSearch(search).every((t) => hasTerm(texts, all, t) !== t.exclude);
 }
@@ -348,13 +357,15 @@ function matchesText(e: Event, search: string): boolean {
  * for occur in its text. The spec leaves relevance to each relay (05 §2.2);
  * this is one way.
  */
-export function textScore(e: Event, search: string): number {
+export function textScore(e: Event, index: IndexMap, search: string): number {
   const want = new Set(parseSearch(search).filter((t) => !t.exclude).flatMap((t) => t.words));
-  return textOf(e).flatMap(words).filter((w) => want.has(w)).length;
+  return textOf(e, index).flatMap(words).filter((w) => want.has(w)).length;
 }
 
 interface Context {
   event: Event;
+  /** What the event's kind indexes. */
+  index: IndexMap;
   /** The body path (without `body.`) whose index decides the condition; undefined for header members. */
   path?: string;
 }
@@ -362,7 +373,7 @@ interface Context {
 function applyOperators(values: unknown[], ops: Record<string, unknown>, c: Context): Tri {
   const ls = leaves(values);
   const eq = (x: unknown) => ls.some((l) => l === x);
-  const known = (mode: IndexMode) => c.path === undefined || indexes(c.event, c.path, mode);
+  const known = (mode: IndexMode) => c.path === undefined || indexes(c.index, c.path, mode);
   return and(
     Object.entries(ops).map(([op, v]): Tri => {
       switch (op) {
@@ -371,11 +382,11 @@ function applyOperators(values: unknown[], ops: Record<string, unknown>, c: Cont
         case '$elemMatch': {
           const f = v as Filter;
           const operatorForm = Object.keys(f).every((k) => k.startsWith('$') && !LOGIC.has(k));
-          if (c.path !== undefined && !indexesUnder(c.event, c.path)) return undefined;
+          if (c.path !== undefined && !indexesUnder(c.index, c.path)) return undefined;
           const elements = values.flatMap((arr) => (Array.isArray(arr) ? arr : []));
           return or(
             elements.map((el) =>
-              operatorForm ? applyOperators([el], f, c) : isObject(el) ? matchDoc(el, f, { event: c.event, path: c.path }, true) : false,
+              operatorForm ? applyOperators([el], f, c) : isObject(el) ? matchDoc(el, f, { event: c.event, index: c.index, path: c.path }, true) : false,
             ),
           );
         }
@@ -426,17 +437,20 @@ function matchDoc(doc: Event | Doc, f: Filter, c: Context, inElement: boolean): 
       if (k === '$and') return and((v as Filter[]).map((x) => matchDoc(doc, x, c, inElement)));
       if (k === '$or') return or((v as Filter[]).map((x) => matchDoc(doc, x, c, inElement)));
       if (k === '$nor') return not(or((v as Filter[]).map((x) => matchDoc(doc, x, c, inElement))));
-      if (k === '$text') return matchesText(c.event, v as string);
+      if (k === '$text') return matchesText(c.event, c.index, v as string);
       const values = valuesOf(doc, k, inElement);
       const path = inElement ? `${c.path}.${k}` : k.startsWith('body.') ? k.slice('body.'.length) : undefined;
-      return applyOperators(values, isObject(v) ? v : { $eq: v }, { event: c.event, path });
+      return applyOperators(values, isObject(v) ? v : { $eq: v }, { event: c.event, index: c.index, path });
     }),
   );
 }
 
-/** Does an event match a filter? Subqueries must already be replaced by arrays. */
-export function matches(e: Event, f: Filter): boolean {
-  return matchDoc(e, f, { event: e }, false) === true;
+/**
+ * Does an event match a filter? Subqueries must already be replaced by
+ * arrays. `index` is what the event's kind indexes (04 §5.4).
+ */
+export function matches(e: Event, f: Filter, index: IndexMap): boolean {
+  return matchDoc(e, f, { event: e, index }, false) === true;
 }
 
 /**

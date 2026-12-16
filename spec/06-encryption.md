@@ -23,11 +23,13 @@ nothing can fix that now. Ankh encrypts with ML-KEM only.
 
 ## 2. Encryption keys
 
-Kind `encryption-key`, with slot `""`, publishes an identity's encryption key:
+An addressable event of kind `encryption-key`
+([04 §10](04-events.md#10-kinds-this-specification-defines)), with slot
+`""`, publishes an identity's encryption key:
 
 ```json
 {
-  "kind": "encryption-key",
+  "kind": "<encryption-key>",
   "slot": "",
   "prev": ["…"],
   "body": {
@@ -37,8 +39,21 @@ Kind `encryption-key`, with slot `""`, publishes an identity's encryption key:
 }
 ```
 
+```json
+{
+  "name": "encryption-key",
+  "storage": "addressable",
+  "slot": { "type": "string", "max": 0 },
+  "fields": {
+    "kem": { "type": "key" }
+  },
+  "required": ["kem"]
+}
+```
+
 - The body has exactly one field, `kem`, with an ML-KEM-768 key as a `did:key`
-  ([01 §5](01-encoding.md#5-keys-and-key-digests)).
+  ([01 §5](01-encoding.md#5-keys-and-key-digests)). Clients refuse to
+  encrypt to a key of another algorithm.
 - To change the key, the identity publishes a new version at the same
   address. Clients SHOULD change it at least monthly, and keep old
   decapsulation keys only as long as they need to read old messages.

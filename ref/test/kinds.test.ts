@@ -1,0 +1,289 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { formatAddress } from '../src/address.ts';
+import { digestOf } from '../src/codec.ts';
+import {
+  AUTH_KIND,
+  checkDefinition,
+  checkValue,
+  DEF_DEFINITION,
+  DEF_KIND,
+  DELETION_KIND,
+  ENCRYPTION_KEY_KIND,
+  indexOf,
+  KEY_KIND,
+  KIND_INFO_KIND,
+  kindOf,
+  POST_DEFINITION,
+  PROFILE_KIND,
+  SIGNER_MESSAGE_KIND,
+  STANDARD_DEFINITIONS,
+  textPaths,
+  unindexedOf,
+  type Definition,
+  type Type,
+} from '../src/kinds.ts';
+import { kem, makeIdentity } from './helpers.ts';
+
+const err = (f: () => unknown) => {
+  try {
+    f();
+  } catch (e) {
+    return (e as Error).message;
+  }
+  return 'no error';
+};
+const defErr = (d: unknown) => err(() => checkDefinition(d));
+const regular = (fields: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ name: 'x', storage: 'regular', fields, ...more });
+
+test('the kinds the spec defines have the ids it lists (04 §5.7, §10)', () => {
+  assert.equal(DEF_KIND, '12208a64bf2feed54ed29707cecc71d8f82d297c9fe0ef137ea78ac7845bc765b951');
+  assert.equal(KEY_KIND, '122061640dec4af7e3996ef24e933ff3601cfd5437b803e8143c74095723141e104a');
+  assert.equal(DELETION_KIND, '122078973d5d154379554667899dd5d533a0238403157bb38ddcccd339d5ae993652');
+  assert.equal(AUTH_KIND, '1220f37d66290ed8ad5b2cce22d244f23199f80d76f43962376a7efd84766fb38091');
+  assert.equal(PROFILE_KIND, '1220d1e8e48a8cac7253e904e1418f7f4390ef232704f536390f2ba2cc3bbc32b412');
+  assert.equal(ENCRYPTION_KEY_KIND, '1220b04b4216c8de18722da10a775679f082be03d11dd4d5eb4bd325b06d34276e7a');
+  assert.equal(SIGNER_MESSAGE_KIND, '122055c3794727a51830c63e2e9f287a9aadd59ccdbeb58be07ae01aa34c74a8f052');
+  assert.equal(KIND_INFO_KIND, '12205b758d21bb60c7d0ccdc2f1f1785936b205e0a2356d495eddf5a5bce1cd20fdc');
+  for (const [name, d] of Object.entries(STANDARD_DEFINITIONS)) {
+    assert.equal(d.name, name);
+    assert.equal(kindOf(d), digestOf(d as unknown as Record<string, unknown>));
+    assert.equal(defErr(d), 'no error', name);
+  }
+});
+
+test('the definition of def describes every definition, itself included', () => {
+  assert.equal(defErr(DEF_DEFINITION), 'no error');
+  // As a body checked against def's own fields, all the way down.
+  checkValue({ type: 'object', fields: DEF_DEFINITION.fields, required: DEF_DEFINITION.required! }, DEF_DEFINITION, 'body', DEF_DEFINITION.types);
+  assert.deepEqual([...indexOf(DEF_DEFINITION)], [['name', ['exact', 'prefix']]]);
+});
+
+test('the spec\'s example definitions are valid, and index what they say', () => {
+  assert.deepEqual(Object.fromEntries(indexOf(POST_DEFINITION)), {
+    content: ['text'],
+    mentions: ['exact'],
+    topics: ['exact'],
+    reply: ['exact'],
+    root: ['exact'],
+  });
+  const route: Definition = {
+    name: 'route',
+    storage: 'addressable',
+    slot: { type: 'string', min: 1, max: 128 },
+    fields: {
+      title: { type: 'string', max: 200, index: ['prefix', 'text'] },
+      region: { type: 'string', max: 64, index: ['exact'] },
+      distance_m: { type: 'integer', index: ['exact'] },
+      elevation_m: { type: 'array', of: { type: 'integer' } },
+      content: { type: 'string', index: ['text'] },
+    },
+    required: ['title'],
+  };
+  assert.deepEqual(Object.fromEntries(indexOf(route)), { title: ['prefix', 'text'], region: ['exact'], distance_m: ['exact'], content: ['text'] });
+  assert.deepEqual(textPaths(route), ['title', 'content']);
+  // A path goes through objects and arrays, into each element.
+  const media = regular({ media: { type: 'array', of: { type: 'object', fields: { url: { type: 'url', index: ['exact'] }, meta: { type: 'object', fields: { w: { type: 'integer', index: ['exact'] } } } } } } });
+  assert.deepEqual([...indexOf(media as Definition).keys()], ['media.url', 'media.meta.w']);
+});
+
+test('definitions: their members, name, storage and slot (04 §5.2, §5.5)', () => {
+  assert.equal(defErr(regular({})), 'no error');
+  assert.match(defErr([]), /a definition is an object/);
+  assert.match(defErr({ name: 'x', storage: 'regular' }), /definition: missing fields/);
+  assert.match(defErr(regular({}, { title: 'X' })), /unknown member title/);
+  for (const name of ['Post', 'post-', '-post', 'two--words', 'a_b', 'a.b', '']) assert.match(defErr({ ...regular({}), name }), /name/, name);
+  assert.match(defErr({ ...regular({}), name: 'x'.repeat(65) }), /at most 64 characters/);
+  assert.equal(defErr({ ...regular({}), name: 'encryption-key2' }), 'no error');
+  assert.match(defErr({ ...regular({}), storage: 'replaceable' }), /storage: must be one of/);
+  assert.match(defErr({ ...regular({}), storage: 'addressable' }), /says what its slot holds/);
+  assert.match(defErr(regular({}, { slot: { type: 'string' } })), /a regular kind has no slot/);
+  for (const type of ['string', 'ulid', 'identity', 'event', 'address', 'reference', 'digest']) {
+    assert.equal(defErr({ name: 'x', storage: 'addressable', slot: { type }, fields: {} }), 'no error', type);
+  }
+  for (const type of ['integer', 'boolean', 'timestamp', 'key', 'url', 'base64url']) {
+    assert.match(defErr({ name: 'x', storage: 'addressable', slot: { type }, fields: {} }), /a slot holds/, type);
+  }
+  assert.match(defErr({ name: 'x', storage: 'addressable', slot: { type: 'string', index: ['exact'] }, fields: {} }), /takes index/);
+  assert.match(defErr({ name: 'x', storage: 'addressable', slot: { type: 'ulid', max: 3 }, fields: {} }), /a ulid takes no max/);
+});
+
+test('definitions: required, scope, expires and max_lifetime', () => {
+  assert.equal(defErr(regular({ a: { type: 'string' } }, { required: ['a'] })), 'no error');
+  assert.match(defErr(regular({ a: { type: 'string' } }, { required: ['b'] })), /required: b is not in fields/);
+  assert.match(defErr(regular({ a: { type: 'string' } }, { required: ['a', 'a'] })), /twice/);
+  assert.equal(defErr(regular({ a: { type: 'string' }, u: { type: 'url' } }, { scope: ['a', 'u'] })), 'no error');
+  assert.match(defErr(regular({ n: { type: 'integer' } }, { scope: ['n'] })), /scope: n is not a field of type string or url/);
+  assert.match(defErr(regular({}, { scope: ['missing'] })), /scope: missing is not a field/);
+  assert.match(defErr(regular({ a: { type: 'string' } }, { scope: Array(9).fill('a') })), /at most 8 elements/);
+  for (const expires of ['optional', 'required']) assert.equal(defErr(regular({}, { expires, max_lifetime: 60 })), 'no error');
+  assert.equal(defErr(regular({}, { max_lifetime: 60 })), 'no error', 'no expires is optional');
+  assert.match(defErr(regular({}, { expires: 'forbidden', max_lifetime: 60 })), /max_lifetime: not with expires forbidden/);
+  assert.match(defErr(regular({}, { max_lifetime: 0 })), /max_lifetime: must be at least 1/);
+  assert.match(defErr(regular({}, { expires: 'never' })), /expires: must be one of/);
+});
+
+test('types take only the members the table gives them (04 §5.3)', () => {
+  const field = (t: unknown) => defErr(regular({ f: t }));
+  const ok: unknown[] = [
+    { type: 'string', min: 1, max: 2, values: ['a', 'bb'] },
+    { type: 'integer', min: 0, max: 9 },
+    { type: 'boolean' },
+    { type: 'timestamp' },
+    { type: 'ulid' },
+    { type: 'identity' },
+    { type: 'event' },
+    { type: 'address' },
+    { type: 'reference' },
+    { type: 'digest' },
+    { type: 'key' },
+    { type: 'url', max: 2000 },
+    { type: 'base64url', max: 1000 },
+    { type: 'array', of: { type: 'string' }, min: 0, max: 3, unique: true },
+    { type: 'object', fields: { a: { type: 'string' } }, required: ['a'] },
+    { type: 'map', of: { type: 'integer' }, max: 5 },
+  ];
+  for (const t of ok) assert.equal(field(t), 'no error', JSON.stringify(t));
+  assert.match(field({ type: 'boolean', max: 1 }), /a boolean takes no max/);
+  assert.match(field({ type: 'integer', values: ['1'] }), /an? integer takes no values/);
+  assert.match(field({ type: 'url', min: 1 }), /a url takes no min/);
+  assert.match(field({ type: 'map', of: { type: 'string' }, unique: true }), /a map takes no unique/);
+  assert.match(field({ type: 'string', min: 3, max: 2 }), /min is greater than max/);
+  assert.match(field({ type: 'array' }), /an? array needs of/);
+  assert.match(field({ type: 'object' }), /an? object needs fields/);
+  assert.match(field({ type: 'map' }), /a map needs of/);
+  assert.match(field({ type: 'ref' }), /a ref needs to/);
+  assert.match(field({ type: 'float' }), /type: must be one of/);
+  assert.match(field({ type: 'string', note: 'x' }), /unknown member note/);
+  assert.match(field({ type: 'object', fields: { a: { type: 'string' } }, required: ['b'] }), /required names b, which is not in its fields/);
+  assert.match(field({ type: 'string', values: [] }), /values: must have at least 1/);
+  assert.match(field({ type: 'array', of: { type: 'array', of: { type: 'boolean', min: 1 } } }), /fields.f.of.of: a boolean takes no min/);
+});
+
+test('ref types name types in types, which may contain themselves but not be only a ref', () => {
+  const tree = { node: { type: 'object', fields: { kids: { type: 'array', of: { type: 'ref', to: 'node' } }, label: { type: 'string' } } } };
+  assert.equal(defErr(regular({ root: { type: 'ref', to: 'node' } }, { types: tree })), 'no error');
+  assert.match(defErr(regular({ root: { type: 'ref', to: 'leaf' } }, { types: tree })), /no type named "leaf"/);
+  assert.match(defErr(regular({ root: { type: 'ref', to: 'node' } })), /no type named "node"/);
+  assert.match(defErr(regular({}, { types: { a: { type: 'ref', to: 'a' } } })), /can't be only a ref/);
+  assert.match(defErr(regular({}, { types: { a: { type: 'object', fields: { b: { type: 'ref', to: 'nope' } } } } })), /no type named "nope"/);
+  // A value of a ref type is checked against the type it names, all the way down.
+  const d = { types: tree as Record<string, Type> };
+  checkValue({ type: 'ref', to: 'node' }, { label: 'a', kids: [{ kids: [] }] }, 'body.root', d.types);
+  assert.match(err(() => checkValue({ type: 'ref', to: 'node' }, { kids: [{ label: 1 }] }, 'body.root', d.types)), /body.root.kids\[0\].label: must be a string/);
+});
+
+test('index: only on a field\'s or an object member\'s type, on a path queries reach, in a mode its type allows (04 §5.4)', () => {
+  const idx = (t: unknown, more = {}) => defErr(regular({ f: t }, more));
+  for (const type of ['string', 'integer', 'boolean', 'timestamp', 'ulid', 'identity', 'event', 'address', 'reference', 'digest', 'key', 'url']) {
+    assert.equal(idx({ type, index: ['exact'] }), 'no error', type);
+    assert.equal(idx({ type: 'array', of: { type }, index: ['exact'] }), 'no error', `array of ${type}`);
+  }
+  assert.equal(idx({ type: 'string', index: ['exact', 'text', 'prefix'] }), 'no error');
+  assert.equal(idx({ type: 'array', of: { type: 'string' }, index: ['prefix', 'text'] }), 'no error');
+  assert.match(idx({ type: 'base64url', index: ['exact'] }), /exact indexes/);
+  assert.match(idx({ type: 'object', fields: {}, index: ['exact'] }), /exact indexes/);
+  assert.match(idx({ type: 'map', of: { type: 'string' }, index: ['exact'] }), /exact indexes/);
+  assert.match(idx({ type: 'array', of: { type: 'array', of: { type: 'string' } }, index: ['exact'] }), /exact indexes/);
+  assert.match(idx({ type: 'array', of: { type: 'object', fields: {} }, index: ['exact'] }), /exact indexes/);
+  assert.match(idx({ type: 'array', of: { type: 'base64url' }, index: ['exact'] }), /exact indexes/);
+  assert.match(idx({ type: 'integer', index: ['text'] }), /text indexes strings/);
+  assert.match(idx({ type: 'url', index: ['prefix'] }), /prefix indexes strings/);
+  assert.match(idx({ type: 'array', of: { type: 'integer' }, index: ['prefix'] }), /prefix indexes strings/);
+  // Modes this document doesn't define are allowed, on any type, if they are lowercase words.
+  assert.equal(idx({ type: 'string', index: ['exact', 'geo'] }), 'no error');
+  assert.equal(idx({ type: 'object', fields: {}, index: ['geo'] }), 'no error');
+  for (const mode of ['Geo', 'geo-hash', 'geo2', '']) assert.notEqual(idx({ type: 'string', index: [mode] }), 'no error', mode);
+  assert.match(idx({ type: 'string', index: ['Geo'] }), /modes are lowercase words/);
+  assert.match(idx({ type: 'string', index: ['x'.repeat(33)] }), /at most 32 characters/);
+  assert.match(idx({ type: 'string', index: ['text', 'text'] }), /twice/);
+  assert.match(idx({ type: 'string', index: [] }), /at least 1/);
+  // Not on an array's or a map's of, nor a named type, nor anything a path can't reach.
+  assert.match(idx({ type: 'array', of: { type: 'string', index: ['exact'] } }), /fields.f.of: only the type of a field/);
+  assert.match(idx({ type: 'map', of: { type: 'string', index: ['exact'] } }), /only the type of a field/);
+  assert.match(idx({ type: 'map', of: { type: 'object', fields: { a: { type: 'string', index: ['exact'] } } } }), /fields.f.of.fields.a: only the type of a field/);
+  assert.match(idx({ type: 'ref', to: 't' }, { types: { t: { type: 'string', index: ['exact'] } } }), /types.t: only the type of a field/);
+  assert.match(idx({ type: 'ref', to: 't' }, { types: { t: { type: 'object', fields: { a: { type: 'string', index: ['exact'] } } } } }), /types.t.fields.a: only the type of a field/);
+  assert.match(idx({ type: 'ref', to: 't', index: ['exact'] }, { types: { t: { type: 'string' } } }), /exact indexes/);
+});
+
+test('a definition indexes at most 32 paths', () => {
+  const fields = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`f${i}`, { type: 'string', index: ['exact', 'text'] }]));
+  assert.equal(defErr(regular(fields(32))), 'no error');
+  assert.match(defErr(regular(fields(33))), /indexes 33 paths, more than 32/);
+  // Paths inside objects count too.
+  assert.match(defErr(regular({ ...fields(32), o: { type: 'object', fields: { x: { type: 'integer', index: ['exact'] } } } })), /more than 32/);
+});
+
+test('what a store that supports only some modes leaves out (05 §2.4)', () => {
+  const route = regular({ title: { type: 'string', index: ['prefix', 'text'] }, region: { type: 'string', index: ['exact'] } }) as Definition;
+  assert.equal(unindexedOf(route), undefined);
+  assert.deepEqual(unindexedOf(route, ['exact', 'text']), { title: ['prefix'] });
+  assert.deepEqual(unindexedOf(route, ['exact']), { title: ['prefix', 'text'] });
+  // A mode the store doesn't know is left out like one it doesn't support.
+  const place = regular({ at: { type: 'string', index: ['exact', 'geo'] } }) as Definition;
+  assert.deepEqual(Object.fromEntries(indexOf(place)), { at: ['exact', 'geo'] });
+  assert.deepEqual(unindexedOf(place), { at: ['geo'] });
+});
+
+test('values of each type (04 §5.3)', () => {
+  const ann = makeIdentity('kinds/ann');
+  const id = digestOf({ x: 1 });
+  const address = formatAddress(ann.identity, id, 'a b');
+  const ok = (type: Type, v: unknown) => assert.equal(err(() => checkValue(type, v, 'v')), 'no error', `${type.type} ${JSON.stringify(v)?.slice(0, 40)}`);
+  const bad = (type: Type, v: unknown, re: RegExp) => assert.match(err(() => checkValue(type, v, 'v')), re, `${type.type} ${JSON.stringify(v)?.slice(0, 40)}`);
+  ok({ type: 'string' }, '');
+  ok({ type: 'string', min: 2, max: 2 }, '🦀é');
+  bad({ type: 'string', max: 1 }, 'ab', /at most 1 characters/);
+  bad({ type: 'string', min: 1 }, '', /at least 1 characters/);
+  bad({ type: 'string', values: ['a'] }, 'b', /one of "a"/);
+  bad({ type: 'string' }, 1, /must be a string/);
+  ok({ type: 'integer', min: 1, max: 3 }, 3);
+  bad({ type: 'integer', max: 3 }, 4, /at most 3/);
+  bad({ type: 'integer' }, '1', /integer/);
+  bad({ type: 'integer' }, true, /integer/);
+  ok({ type: 'boolean' }, false);
+  bad({ type: 'boolean' }, 'true', /true or false/);
+  ok({ type: 'timestamp' }, '2026-12-11T21:13:20.123Z');
+  bad({ type: 'timestamp' }, '2026-12-11T21:13:20Z', /timestamp/);
+  ok({ type: 'ulid' }, '01kbx4m2qzc2v8d0h7w3n5r9tf');
+  bad({ type: 'ulid' }, '01KBX4M2QZC2V8D0H7W3N5R9TF', /lowercase ULID/);
+  bad({ type: 'ulid' }, '01kbx4m2qzc2v8d0h7w3n5r9ti', /lowercase ULID/); // i is not in Crockford's base32
+  bad({ type: 'ulid' }, '81kbx4m2qzc2v8d0h7w3n5r9tf', /lowercase ULID/); // past the largest ULID
+  bad({ type: 'ulid' }, '01kbx4m2qzc2v8d0h7w3n5r9t', /lowercase ULID/);
+  ok({ type: 'identity' }, ann.identity);
+  bad({ type: 'identity' }, ann.signing(0).key, /identity/);
+  ok({ type: 'event' }, id);
+  bad({ type: 'event' }, id.toUpperCase(), /event id/);
+  ok({ type: 'digest' }, id);
+  bad({ type: 'digest' }, `1620${id.slice(4)}`, /digest/);
+  ok({ type: 'address' }, address);
+  bad({ type: 'address' }, address.replace('%20', ' '), /address/);
+  for (const v of [ann.identity, id, address]) ok({ type: 'reference' }, v);
+  bad({ type: 'reference' }, 'https://example.com/', /identity, an event id or an address/);
+  for (const v of [ann.identity, ann.signing(0).key, kem('kinds').key]) ok({ type: 'key' }, v);
+  bad({ type: 'key' }, 'did:key:z6Mk', /key/);
+  // Any absolute URL the URL Standard parses, whether or not it's in the form it serializes to.
+  for (const v of ['https://relay.example.com', 'https://example.com/', 'https://example.com/ankh', 'mailto:a@example.com', 'https://example.com/a?b=c#d', 'HTTPS://EXAMPLE.com']) {
+    ok({ type: 'url' }, v);
+  }
+  for (const v of ['/relative', 'example.com', 'relay.example.com/ankh', 'https://', 'https://exa mple.com/', '']) bad({ type: 'url' }, v, /absolute URL/);
+  bad({ type: 'url', max: 10 }, 'https://example.com/', /at most 10/);
+  ok({ type: 'base64url', max: 4 }, 'AQID');
+  bad({ type: 'base64url' }, 'AQID==', /base64url/);
+  bad({ type: 'base64url' }, 'AQIE+', /base64url/);
+  bad({ type: 'base64url', max: 3 }, 'AQID', /at most 3/);
+  ok({ type: 'array', of: { type: 'integer' }, min: 1, max: 2, unique: true }, [1, 2]);
+  bad({ type: 'array', of: { type: 'integer' }, max: 1 }, [1, 2], /at most 1 elements/);
+  bad({ type: 'array', of: { type: 'integer' }, unique: true }, [1, 1], /twice/);
+  bad({ type: 'array', of: { type: 'object', fields: { a: { type: 'integer' } } }, unique: true }, [{ a: 1 }, { a: 1 }], /twice/);
+  bad({ type: 'array', of: { type: 'integer' } }, [1, 'a'], /v\[1\]: must be an integer/);
+  ok({ type: 'object', fields: { a: { type: 'integer' } } }, {});
+  bad({ type: 'object', fields: { a: { type: 'integer' } }, required: ['a'] }, {}, /missing a/);
+  bad({ type: 'object', fields: {} }, { a: 1 }, /unknown member a/);
+  bad({ type: 'object', fields: {} }, [], /must be an object/);
+  ok({ type: 'map', of: { type: 'string' }, max: 2 }, { content: 'x', 'kind-2': 'y' });
+  bad({ type: 'map', of: { type: 'string' }, max: 1 }, { a: 'x', b: 'y' }, /at most 1 members/);
+  bad({ type: 'map', of: { type: 'string' } }, { a: 1 }, /v.a: must be a string/);
+  bad({ type: 'map', of: { type: 'string' } }, { A: 'x' }, /member names/);
+});

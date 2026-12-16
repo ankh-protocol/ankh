@@ -1,6 +1,8 @@
 import { kemKeyPair, SEED_LENGTH, signer, type RootSigner, type Signer } from '../src/algs.ts';
 import { concat, H, timestamp, utf8 } from '../src/codec.ts';
-import { createEvent, createKeyEvent, type Body, type Event, type Index, type Revocation } from '../src/event.ts';
+import { createDef, createEvent, createKeyEvent, type Body, type Event, type Revocation } from '../src/event.ts';
+import { kindOf, kinds, POST_DEFINITION, PROFILE_DEFINITION, type Definition } from '../src/kinds.ts';
+import { Store, type StoreOptions } from '../src/store.ts';
 
 /** Deterministic bytes from a label. */
 export function seed(label: string, length: number): Uint8Array {
@@ -36,6 +38,106 @@ export const T0 = 1_765_065_600_000; // 2025-12-07T00:00:00.000Z, in millisecond
 export function at(ms = 0): string {
   return timestamp(T0 + ms);
 }
+
+// ---------------------------------------------------------------------------
+// Kinds the tests use: `post` and `profile` as the spec gives them, and others
+// for articles, follows, reactions and so on (04 §9).
+
+export const DEFINITIONS = {
+  post: POST_DEFINITION,
+  profile: PROFILE_DEFINITION,
+  article: {
+    name: 'article',
+    storage: 'addressable',
+    slot: { type: 'string' },
+    fields: {
+      title: { type: 'string', max: 200, index: ['prefix', 'text'] },
+      image: {
+        type: 'object',
+        fields: {
+          url: { type: 'url', index: ['exact'] },
+          alt: { type: 'string', max: 2000 },
+          width: { type: 'integer', index: ['exact'] },
+          height: { type: 'integer' },
+        },
+        required: ['url'],
+      },
+      mentions: { type: 'array', of: { type: 'identity' }, max: 256, unique: true, index: ['exact'] },
+      topics: { type: 'array', of: { type: 'string', max: 64 }, max: 32, unique: true, index: ['exact'] },
+      'content-warning': { type: 'string', max: 200, index: ['exact'] },
+      content: { type: 'string', index: ['text'] },
+    },
+  },
+  follow: {
+    name: 'follow',
+    storage: 'addressable',
+    slot: { type: 'identity' },
+    fields: { petname: { type: 'string', max: 64 } },
+  },
+  mute: {
+    name: 'mute',
+    storage: 'addressable',
+    slot: { type: 'identity' },
+    fields: {},
+  },
+  reaction: {
+    name: 'reaction',
+    storage: 'addressable',
+    slot: { type: 'reference' },
+    fields: { content: { type: 'string', min: 1, max: 64 } },
+  },
+  repost: {
+    name: 'repost',
+    storage: 'addressable',
+    slot: { type: 'reference' },
+    fields: {},
+  },
+  typing: {
+    name: 'typing',
+    storage: 'regular',
+    expires: 'required',
+    max_lifetime: 60,
+    fields: { to: { type: 'identity', index: ['exact'] } },
+  },
+  'zap-goal': {
+    name: 'zap-goal',
+    storage: 'regular',
+    fields: {
+      zap: {
+        type: 'array',
+        of: { type: 'object', fields: { to: { type: 'identity', index: ['exact'] }, weight: { type: 'integer', index: ['exact'] } }, required: ['to', 'weight'] },
+      },
+    },
+  },
+  scores: {
+    name: 'scores',
+    storage: 'regular',
+    fields: { scores: { type: 'array', of: { type: 'integer' }, index: ['exact'] } },
+  },
+  /** Scores again, unindexed. */
+  tally: {
+    name: 'tally',
+    storage: 'regular',
+    fields: { scores: { type: 'array', of: { type: 'integer' } } },
+  },
+  /** A post that indexes nothing. */
+  note: {
+    name: 'note',
+    storage: 'regular',
+    fields: { content: { type: 'string' }, topics: { type: 'array', of: { type: 'string' } } },
+  },
+} satisfies Record<string, Definition>;
+
+export type KindName = keyof typeof DEFINITIONS;
+
+/** The id of each test kind, by name. */
+export const K = Object.fromEntries(Object.entries(DEFINITIONS).map(([n, d]) => [n, kindOf(d)])) as Record<KindName, string>;
+
+/** A lookup with the core kinds and every test kind. */
+export const testKinds = kinds(...Object.values(DEFINITIONS));
+
+// ---------------------------------------------------------------------------
+// Identities and events.
 
 const keyEvents = new Map<string, Event>();
 
@@ -89,28 +191,58 @@ export type TestIdentity = ReturnType<typeof makeIdentity>;
 
 /**
  * An event signed with signing key `n` (default 0). `at` is when it's made, in
- * ms after T0. A later version passes the version it replaces as `prev` (or
- * the versions, for a merge), and keeps their `published`.
+ * ms after T0. With a `slot` it is addressable, an `article` unless `kind`
+ * says otherwise; without, it is regular, a `post` unless `kind` says
+ * otherwise. A later version passes the version it replaces as `prev` (or the
+ * versions, for a merge), and keeps their `published`.
  */
 export function event(
   who: TestIdentity,
-  o: { kind?: string; slot: string; at?: number; prev?: Event | Event[]; body?: Body; index?: Index; expires?: number; n?: number },
+  o: { kind?: string; slot?: string; at?: number; prev?: Event | Event[]; body?: Body; expires?: number; n?: number } = {},
 ): Event {
+  const addressable = o.slot !== undefined;
   return createEvent({
     author: who.identity,
     signer: who.signing(o.n ?? 0),
-    published: publishedOf(o.prev),
-    updated: at(o.at),
-    kind: o.kind ?? 'post',
+    kind: o.kind ?? (addressable ? K.article : K.post),
+    published: addressable ? publishedOf(o.prev) : at(o.at),
+    updated: addressable ? at(o.at) : undefined,
     slot: o.slot,
     prev: prevOf(o.prev),
     expires: o.expires === undefined ? undefined : at(o.expires),
-    body: o.body,
-    index: o.index,
+    body: o.body ?? (addressable ? {} : { content: '' }),
   });
 }
 
 /** A post's body. */
 export function text(content: string, more: Body = {}): Body {
   return { content, ...more };
+}
+
+const defEvents = new Map<string, Event>();
+
+/** A `def` event for a definition, signed by an identity's key 0 at T0, cached. */
+export function def(who: TestIdentity, definition: Definition, ms = 0): Event {
+  const k = JSON.stringify([who.name, kindOf(definition), ms]);
+  if (!defEvents.has(k)) {
+    defEvents.set(k, createDef({ author: who.identity, signer: who.signing(0), published: at(ms), definition }));
+  }
+  return defEvents.get(k)!;
+}
+
+/**
+ * A store at `now` (a time, or a clock) that has the first key event of each identity, and the
+ * `def` events of every test kind, published by the first identity.
+ */
+export function storeWith(now: number | (() => number), people: TestIdentity[], options: StoreOptions = {}): Store {
+  const s = new Store(typeof now === 'number' ? () => now : now, options);
+  for (const p of people) {
+    const r = s.publish(p.issue(0));
+    if (!r.ok) throw new Error(`key event refused: ${r.message}`);
+  }
+  for (const d of Object.values(DEFINITIONS)) {
+    const r = s.publish(def(people[0]!, d));
+    if (!r.ok) throw new Error(`def event refused: ${r.message}`);
+  }
+  return s;
 }

@@ -1,14 +1,34 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { formatAddress, parseAddress } from '../src/address.ts';
 import { CONTEXT, keyDigest, type Context } from '../src/algs.ts';
 import { digestOf, isTimestamp, timestamp } from '../src/codec.ts';
-import { createEvent, formatAddress, parseAddress } from '../src/event.ts';
+import { checkEnvelope, createEvent, deletedTargets, timeOf, type Body } from '../src/event.ts';
+import { AUTH_KIND, DEF_KIND, DELETION_KIND, KEY_KIND, kindOf, kinds, POST_KIND, type Definition } from '../src/kinds.ts';
 import { validateEvent } from '../src/validate.ts';
-import { at, event, makeIdentity, text } from './helpers.ts';
+import { at, def, DEFINITIONS, event, K, makeIdentity, testKinds, text } from './helpers.ts';
 
 const dave = makeIdentity('dave');
+
+/** Two kinds of these tests' own: a recursive tree, and tags indexed exact. */
+const TREE: Definition = {
+  name: 'tree',
+  storage: 'regular',
+  types: { node: { type: 'object', fields: { d: { type: 'ref', to: 'node' }, leaf: { type: 'string' } } } },
+  fields: { d: { type: 'ref', to: 'node' }, leaf: { type: 'string' } },
+};
+const TAGS: Definition = {
+  name: 'tags',
+  storage: 'regular',
+  fields: {
+    tags: { type: 'array', of: { type: 'string' }, index: ['exact'] },
+    names: { type: 'array', of: { type: 'string' }, index: ['prefix'] },
+    content: { type: 'string', index: ['text'] },
+  },
+};
+const lookup = kinds(...Object.values(DEFINITIONS), TREE, TAGS);
 const keys = () => [dave.issue(0)];
-const check = (e: unknown) => validateEvent(e, keys());
+const check = (e: unknown) => validateEvent(e, keys(), lookup);
 const reason = (v: ReturnType<typeof validateEvent>) => (v.valid ? '' : v.reason);
 
 /** Re-id and re-sign an event after changing it, so the check under test is the one that fails. */
@@ -16,6 +36,7 @@ const reid = (e: Record<string, unknown>) => {
   const { id, sig, ...rest } = e;
   void id;
   void sig;
+  for (const k of Object.keys(rest)) if (rest[k] === undefined) delete rest[k];
   const newId = digestOf(rest);
   return { ...rest, id: newId, sig: dave.signing(0).sign(newId, CONTEXT.event) };
 };
@@ -40,44 +61,68 @@ test('timestamps have one form: UTC, milliseconds, four-digit years', () => {
   assert.ok(timestamp(999) < timestamp(1_000) && timestamp(9_999_999_999) < timestamp(10_000_000_000));
 });
 
-test('kinds are core names or a reversed domain and a name', () => {
-  const make = (kind: string) => event(dave, { kind, slot: '' });
-  for (const kind of ['post', 'encryption-key', 'pub.ditto.zap-split', 'example.b-c.a.x1']) {
-    assert.equal(check(make(kind)).valid, true, kind);
+test('a kind is the digest of its definition, which the verifier needs', () => {
+  const post = event(dave, { body: text('hi') });
+  assert.equal(post.kind, POST_KIND);
+  assert.equal(post.kind, kindOf(DEFINITIONS.post));
+  assert.equal(check(post).valid, true);
+  // Without the definition, the event is neither valid nor invalid until it turns up.
+  const v = validateEvent(post, keys());
+  assert.deepEqual(v, { valid: false, unresolved: true, code: 'kind-missing', reason: `need the definition of ${POST_KIND}` });
+  for (const kind of ['post', 'pub.ditto.zap-split', POST_KIND.toUpperCase(), POST_KIND.slice(0, -2), 1]) {
+    assert.match(reason(check(reid({ ...post, kind }))), /kind must be a digest/, String(kind));
   }
-  for (const kind of [
-    '',
-    'Post',
-    'post-',
-    '-post',
-    'two--hyphens',
-    'pub.x',
-    'pub.ditto.',
-    'pub.ditto.Zap',
-    'pub..ditto.x',
-    'ditto.pub/zap-split',
-    'x'.repeat(129),
-  ]) {
-    assert.match(reason(check(make(kind))), /kind/, JSON.stringify(kind));
-  }
-  assert.match(reason(check({ ...event(dave, { slot: 'x' }), kind: 1 })), /kind/);
+  // The same definition is the same kind, whoever publishes it and however its JSON is written.
+  const reordered = Object.fromEntries(Object.entries(DEFINITIONS.post).reverse()) as unknown as Definition;
+  assert.equal(kindOf(reordered), POST_KIND);
+  assert.notEqual(kindOf({ ...DEFINITIONS.post, name: 'short-post' }), POST_KIND, 'a change is a new kind');
 });
 
-test('slot is required and covered by the id; prev and expires are optional', () => {
+test('regular events have no slot, updated or prev; addressable events have slot and updated', () => {
+  const post = event(dave, { body: text('hi') });
+  assert.deepEqual(Object.keys(post).sort(), ['author', 'body', 'id', 'key', 'kind', 'published', 'sig']);
+  assert.equal(timeOf(post), post.published);
+  const article = event(dave, { slot: 'why', at: 5 });
+  assert.equal(article.updated, article.published);
+  assert.equal(timeOf(article), article.updated);
+
+  assert.match(reason(check(reid({ ...post, slot: 'x', updated: post.published }))), /kind post is regular/);
+  assert.match(reason(check(reid({ ...article, slot: undefined, updated: undefined }))), /kind article is addressable/);
+  assert.match(reason(check(reid({ ...post, slot: 'x' }))), /both slot and updated/);
+  assert.match(reason(check(reid({ ...post, updated: post.published }))), /both slot and updated/);
+  assert.match(reason(check(reid({ ...post, prev: [article.id] }))), /both slot and updated/);
+  assert.throws(() => createEvent({ author: dave.identity, signer: dave.signing(0), kind: POST_KIND, updated: at(), body: text('') }), /regular event has no updated/);
+});
+
+test('slot is covered by the id, and holds what the kind says; prev and expires are optional', () => {
   const ev = event(dave, { slot: 'a' });
-  const { slot, ...noSlot } = ev;
-  void slot;
-  assert.match(reason(check(noSlot)), /missing slot/);
   assert.match(reason(check({ ...ev, slot: 'other' })), /wrong id/);
   assert.equal(check(event(dave, { slot: 'é'.repeat(512) })).valid, true, 'a slot of 512 characters');
-  assert.match(reason(check(event(dave, { slot: 'x'.repeat(513) }))), /slot/);
+  assert.match(reason(check(event(dave, { slot: 'x'.repeat(513) }))), /slot must be a string of at most 512/);
   assert.equal(check(event(dave, { slot: 'a', at: 1, prev: ev })).valid, true);
   const edit = event(dave, { slot: 'a', at: 1, prev: ev });
   for (const prev of [ev.id, [], [ev.id, ev.id], ['x'], Array.from({ length: 17 }, (_, i) => event(dave, { slot: 'a', at: i }).id)]) {
     assert.match(reason(check(reid({ ...edit, prev }))), /prev/, JSON.stringify(prev).slice(0, 40));
   }
-  assert.equal(check(event(dave, { kind: 'typing', slot: 't', expires: 30_000 })).valid, true);
-  assert.match(reason(check(event(dave, { kind: 'typing', slot: 't', expires: 0 }))), /expires/);
+  // A follow's slot is an identity, a profile's is empty, a reaction's a reference.
+  assert.equal(check(event(dave, { kind: K.follow, slot: makeIdentity('ed').identity })).valid, true);
+  assert.match(reason(check(event(dave, { kind: K.follow, slot: 'ed' }))), /slot: must be an identity/);
+  assert.equal(check(event(dave, { kind: K.profile, slot: '' })).valid, true);
+  assert.match(reason(check(event(dave, { kind: K.profile, slot: 'x' }))), /slot: must be at most 0 characters/);
+  assert.equal(check(event(dave, { kind: K.reaction, slot: ev.id, body: { content: '+' } })).valid, true);
+  assert.equal(check(event(dave, { kind: K.reaction, slot: formatAddress(dave.identity, K.article, 'a'), body: { content: '+' } })).valid, true);
+  assert.match(reason(check(event(dave, { kind: K.reaction, slot: 'https://example.com/', body: { content: '+' } }))), /slot: must be an identity, an event id or an address/);
+});
+
+test('expires: later than the event\'s time, and as the kind allows', () => {
+  const typing = (expires: number | undefined, at = 0) => event(dave, { kind: K.typing, at, expires, body: {} });
+  assert.equal(check(typing(30_000)).valid, true);
+  assert.equal(check(typing(60_000)).valid, true, 'max_lifetime 60: exactly a minute is allowed');
+  assert.match(reason(check(typing(60_001))), /more than 60 seconds/);
+  assert.match(reason(check(typing(0))), /expires must be a timestamp later than the event's time/);
+  assert.match(reason(check(typing(undefined))), /must have expires/);
+  assert.equal(check(event(dave, { slot: 'e', expires: 1 })).valid, true, 'optional by default');
+  assert.match(reason(check(reid({ ...dave.issue(0), expires: at(1) }))), /cannot expire/);
 });
 
 test('published and updated: one form, and a first version is updated when published', () => {
@@ -90,97 +135,82 @@ test('published and updated: one form, and a first version is updated when publi
   assert.match(reason(check(reid({ ...ev, updated: at(1) }))), /first version/);
   assert.match(reason(check(reid({ ...edit, updated: at(-1) }))), /earlier than published/);
   assert.match(reason(check(reid({ ...ev, published: 1765065600000, updated: 1765065600000 }))), /published: must be a timestamp/);
-  const { updated, ...noUpdated } = ev;
-  void updated;
-  assert.match(reason(check(noUpdated)), /missing updated/);
   assert.match(reason(check(reid({ ...ev, created_at: 1 }))), /unknown member created_at/);
+  assert.match(reason(check(reid({ ...ev, index: { content: 'text' } }))), /unknown member index/, 'indexes are the kind\'s');
 });
 
-test('the body: an object of named fields, with no null, mixed arrays or deep nesting', () => {
-  const ok = (body: unknown) => check(reid({ ...event(dave, { slot: 'b' }), body }));
-  assert.equal(ok({}).valid, true);
-  assert.equal(ok({ content: 'hi', topics: ['a', 'b'], image: { url: 'https://x', width: 3 }, bot: true, zap: [{ to: 'ab', weight: 1 }] }).valid, true);
-  assert.match(reason(ok([])), /body must be an object/);
-  assert.match(reason(ok('hi')), /body must be an object/);
-  assert.match(reason(ok({ content: null })), /null/);
-  assert.match(reason(check({ ...event(dave, { slot: 'b' }), body: { n: 1.5 } })), /integers/);
-  assert.match(reason(ok({ mixed: ['a', 1] })), /one type/);
+test('the body: named fields with no null, at most 8 levels deep', () => {
+  const tree = (body: unknown) => check(reid({ ...event(dave, { kind: kindOf(TREE), body: {} }), body }));
+  assert.equal(tree({}).valid, true);
+  assert.match(reason(tree([])), /body must be an object/);
+  assert.match(reason(tree('hi')), /body must be an object/);
+  assert.match(reason(tree({ leaf: null })), /null/);
+  assert.match(reason(check({ ...event(dave, { kind: kindOf(TREE), body: {} }), body: { n: 1.5 } })), /integers/);
   for (const name of ['Title', 'a.b', '$or', '_x', '1x', '', 'x'.repeat(65)]) {
-    assert.match(reason(ok({ [name]: 'v' })), /field names/, JSON.stringify(name));
+    assert.match(reason(tree({ [name]: 'v' })), /field names/, JSON.stringify(name));
   }
-  let deep: unknown = 'leaf';
-  for (let i = 0; i < 7; i++) deep = { d: deep };
-  assert.equal(ok(deep).valid, true, '8 levels, counting the body');
-  assert.match(reason(ok({ d: deep })), /levels of nesting/);
+  let deep: Body = { leaf: 'x' };
+  for (let i = 0; i < 6; i++) deep = { d: deep };
+  assert.equal(tree(deep).valid, true, '8 levels, counting the body and the leaf');
+  assert.match(reason(tree({ d: deep })), /levels of nesting/);
 });
 
-test('the index: body paths, each with a mode or several, within limits', () => {
-  const body = {
-    title: 'Ridge Loop',
-    topics: ['hiking', 'maps'],
-    distance_m: 19312,
-    elevation_m: [112, 118, 131],
-    image: { url: 'https://x', width: 3 },
-    media: [{ url: 'https://a' }, { url: 'https://b' }],
-    track: [[1, 2], [3, 4]],
-    content: 'Twelve miles.',
-  };
-  const ok = (index: unknown, b: unknown = body) => check(reid({ ...event(dave, { slot: 'i' }), body: b, index }));
-  assert.equal(ok({}).valid, true);
-  assert.equal(
-    ok({ title: ['prefix', 'text'], topics: 'exact', distance_m: 'exact', 'image.url': 'exact', 'media.url': 'exact', content: 'text' }).valid,
-    true,
-  );
-  assert.equal(ok({ subtitle: 'text', 'image.alt': 'text' }).valid, true, 'optional fields the body lacks can be listed');
-  assert.equal(ok({ content: 'geo' }).valid, true, 'unknown modes are allowed, and ignored');
-  assert.match(reason(ok([])), /index must be an object/);
-  assert.match(reason(ok({ Title: 'text' })), /not a body path/);
-  assert.match(reason(ok({ ['a.'.repeat(7) + 'b']: 'exact' })), /not a body path/, 'deeper than a body can go');
-  assert.match(reason(ok({ title: [] })), /a mode, or an array of modes/);
-  assert.match(reason(ok({ title: 'Text' })), /a mode, or an array of modes/);
-  assert.match(reason(ok({ title: ['text', 'text'] })), /each mode at most once/);
-  assert.match(reason(ok({ image: 'exact' })), /holds an object/);
-  assert.match(reason(ok({ media: 'exact' })), /array of objects or arrays/);
-  assert.match(reason(ok({ track: 'exact' })), /array of objects or arrays/);
-  assert.match(reason(ok({ distance_m: 'text' })), /text and prefix index strings/);
-  assert.match(reason(ok({ elevation_m: 'prefix' })), /text and prefix index strings/);
-
-  const many = Object.fromEntries(Array.from({ length: 33 }, (_, i) => [`f${i}`, 'exact']));
-  assert.match(reason(ok(many)), /at most 32 paths/);
-  const values = (n: number) => ({ tags: Array.from({ length: n }, (_, i) => `t${i}`), content: 'x '.repeat(5_000) });
-  assert.equal(ok({ tags: 'exact', content: 'text' }, values(256)).valid, true, 'text doesn\'t count toward the limit');
-  assert.match(reason(ok({ tags: 'exact' }, values(257))), /more than 256 values/);
-  assert.equal(ok({ tags: 'exact' }, { tags: [...values(256).tags, 't0', 't1'] }).valid, true, 'a repeated value counts once');
-  assert.match(reason(ok({ tags: ['exact', 'prefix'], other: 'prefix' }, { tags: values(200).tags, other: values(57).tags.map((t) => `o${t}`) })), /more than 256/);
+test('the body follows its kind: required fields, no others, each of its type all the way down', () => {
+  const post = (body: unknown) => check(reid({ ...event(dave, { body: text('') }), body }));
+  assert.equal(post(text('hi', { topics: ['a', 'b'], media: [{ url: 'https://example.com/a.jpg', width: 3 }] })).valid, true);
+  assert.match(reason(post({})), /body: missing content/);
+  assert.match(reason(post(text('hi', { title: 'x' }))), /body: unknown member title/);
+  assert.match(reason(post({ content: 1 })), /body.content: must be a string/);
+  assert.match(reason(post(text('hi', { topics: ['a', 'a'] }))), /body.topics: has an element twice/);
+  assert.match(reason(post(text('hi', { topics: ['x'.repeat(65)] }))), /body.topics\[0\]: must be at most 64 characters/);
+  assert.match(reason(post(text('hi', { topics: 'a' }))), /body.topics: must be an array/);
+  assert.match(reason(post(text('hi', { media: [{ width: 3 }] }))), /body.media\[0\]: missing url/);
+  assert.match(reason(post(text('hi', { media: [{ url: 'https://example.com/a.jpg', size: 3 }] }))), /body.media\[0\]: unknown member size/);
+  assert.match(reason(post(text('hi', { media: [{ url: 'example.com/a.jpg' }] }))), /body.media\[0\].url: must be an absolute URL/);
+  assert.match(reason(post(text('hi', { reply: 'x' }))), /body.reply: must be an event id/);
+  assert.match(reason(post(text('x'.repeat(100_001)))), /body.content: must be at most 100000 characters/);
+  assert.equal(post(text('hi', { topics: ['🦀'.repeat(64)] })).valid, true, 'lengths are in code points');
 });
 
-test('addresses are ankh: URIs with the slot percent-encoded in one way', () => {
-  const s = formatAddress(dave.identity, 'pub.ditto.zap-split', 'a:b/c d?é');
-  assert.equal(s, `ankh:${dave.identity}/pub.ditto.zap-split/a:b%2Fc%20d%3F%C3%A9`);
-  assert.deepEqual(parseAddress(s), { author: dave.identity, kind: 'pub.ditto.zap-split', slot: 'a:b/c d?é' });
-  assert.deepEqual(parseAddress(`ankh:${dave.identity}/profile/`), { author: dave.identity, kind: 'profile', slot: '' });
+test('an event indexes at most 256 values exact or prefix, each distinct value at a path once', () => {
+  const ok = (body: Body) => check(event(dave, { kind: kindOf(TAGS), body }));
+  const values = (n: number, p = 't') => Array.from({ length: n }, (_, i) => `${p}${i}`);
+  assert.equal(ok({ tags: values(256), content: 'x '.repeat(5_000) }).valid, true, 'text doesn\'t count toward the limit');
+  assert.match(reason(ok({ tags: values(257) })), /more than 256 values/);
+  assert.equal(ok({ tags: [...values(256), 't0', 't1'] }).valid, true, 'a repeated value counts once');
+  assert.match(reason(ok({ tags: values(200), names: values(57, 'n') })), /more than 256/, 'prefix counts too');
+  assert.match(reason(ok({ tags: values(200), names: values(57) })), /more than 256/, 'the same value at two paths counts twice');
+});
+
+test('addresses are ankh: URIs of an identity, a kind and a slot percent-encoded in one way', () => {
+  const s = formatAddress(dave.identity, K.article, 'a:b/c d?é');
+  assert.equal(s, `ankh:${dave.identity}/${K.article}/a:b%2Fc%20d%3F%C3%A9`);
+  assert.deepEqual(parseAddress(s), { author: dave.identity, kind: K.article, slot: 'a:b/c d?é' });
+  assert.deepEqual(parseAddress(`ankh:${dave.identity}/${K.profile}/`), { author: dave.identity, kind: K.profile, slot: '' });
   // An address in a slot, as a reaction to an article has.
-  const article = formatAddress(dave.identity, 'article', 'why-ankh');
-  assert.equal(parseAddress(formatAddress(dave.identity, 'reaction', article))?.slot, article);
+  const article = formatAddress(dave.identity, K.article, 'why-ankh');
+  assert.equal(parseAddress(formatAddress(dave.identity, K.reaction, article))?.slot, article);
+  const k = K.article;
   for (const bad of [
-    `ankh:${dave.identity}/post`,
-    `ankh://${dave.identity}/post/x`, // the old form, with //
-    `ankh:${dave.identity}/post/x/y`,
-    `ankh:${dave.identity}/Post/x`,
-    `ankh:DAVE/post/x`,
-    `ankh:${dave.signing(0).key}/post/x`, // a signing key isn't an identity
-    `${dave.identity}:post:x`,
-    `ankh:${dave.identity}/post/a%2fb`, // lowercase hex
-    `ankh:${dave.identity}/post/%61`, // an unreserved character encoded
-    `ankh:${dave.identity}/post/a b`, // not encoded
-    `ankh:${dave.identity}/post/%C3`, // not UTF-8
+    `ankh:${dave.identity}/${k}`,
+    `ankh://${dave.identity}/${k}/x`, // the old form, with //
+    `ankh:${dave.identity}/${k}/x/y`,
+    `ankh:${dave.identity}/article/x`, // a kind is a digest, not a name
+    `ankh:${dave.identity}/${k.toUpperCase()}/x`,
+    `ankh:DAVE/${k}/x`,
+    `ankh:${dave.signing(0).key}/${k}/x`, // a signing key isn't an identity
+    `${dave.identity}:${k}:x`,
+    `ankh:${dave.identity}/${k}/a%2fb`, // lowercase hex
+    `ankh:${dave.identity}/${k}/%61`, // an unreserved character encoded
+    `ankh:${dave.identity}/${k}/a b`, // not encoded
+    `ankh:${dave.identity}/${k}/%C3`, // not UTF-8
   ]) {
     assert.equal(parseAddress(bad), undefined, bad);
   }
 });
 
 test('an ordinary event names its signing key by digest', () => {
-  const ev = event(dave, { slot: 'a' });
+  const ev = event(dave, { body: text('hi') });
   assert.equal(ev.key, dave.signing(0).id);
   const { key, ...noKey } = ev;
   void key;
@@ -191,32 +221,38 @@ test('an ordinary event names its signing key by digest', () => {
 });
 
 test('signatures: tampering, the wrong context and the wrong key are refused', () => {
-  const ev = event(dave, { slot: 'a', body: text('hi') });
+  const ev = event(dave, { body: text('hi') });
   assert.match(reason(check({ ...ev, body: text('bye') })), /wrong id/);
   assert.match(reason(check({ ...ev, sig: dave.signing(0).sign(ev.id, 'ankh/v1/other' as Context) })), /bad signature/);
   // Signed by key 1, but claiming key 0.
   assert.match(reason(check({ ...ev, sig: dave.signing(1).sign(ev.id, CONTEXT.event) })), /bad signature/);
 });
 
-test('deletions name their own addresses, and can\'t delete deletions or key events', () => {
+test('deletions are regular, and name their author\'s events by id and addresses, never identities or key events', () => {
+  const post = event(dave, { body: text('oops') });
   const addr = (kind: string, slot: string, who = dave.identity) => formatAddress(who, kind, slot);
-  const del = (body: Record<string, unknown>, prev?: boolean) =>
-    event(dave, { kind: 'deletion', slot: 'd', body: body as never, prev: prev ? event(dave, { kind: 'deletion', slot: 'd' }) : undefined });
-  assert.equal(check(del({ delete: [addr('post', 'x')], content: 'oops' })).valid, true);
-  assert.match(reason(check(del({ delete: [] }))), /at least one address/);
+  const del = (body: Record<string, unknown>) => event(dave, { kind: DELETION_KIND, at: 10, body: body as Body });
+  const ok = del({ delete: [post.id, addr(K.article, 'x')], content: 'oops' });
+  assert.equal(check(ok).valid, true);
+  assert.deepEqual(deletedTargets(ok), { ids: [post.id], addresses: [addr(K.article, 'x')] });
+  assert.match(reason(check(del({ delete: [] }))), /body.delete: must have at least 1 elements/);
   assert.match(reason(check(del({}))), /missing delete/);
-  assert.match(reason(check(del({ delete: [addr('post', 'x')], why: 'no' }))), /unknown member why/);
-  assert.match(reason(check(del({ delete: [addr('post', 'x'), addr('post', 'x')] }))), /once/);
-  assert.match(reason(check(del({ delete: [addr('post', 'x', makeIdentity('dave-impostor').identity)] }))), /its author/);
-  assert.match(reason(check(del({ delete: [`${dave.identity}:post`] }))), /names addresses/);
-  assert.match(reason(check(del({ delete: [addr('deletion', 'x')] }))), /cannot be deleted/);
-  assert.match(reason(check(del({ delete: [addr('key', dave.signing(0).id)] }))), /cannot be deleted/);
-  assert.match(reason(check(del({ delete: [addr('post', 'x')] }, true))), /cannot replace/);
+  assert.match(reason(check(del({ delete: [post.id], why: 'no' }))), /unknown member why/);
+  assert.match(reason(check(del({ delete: [post.id, post.id] }))), /twice/);
+  assert.match(reason(check(del({ delete: Array.from({ length: 257 }, (_, i) => digestOf({ i })) }))), /at most 256 elements/);
+  assert.match(reason(check(del({ delete: [addr(K.article, 'x', makeIdentity('dave-impostor').identity)] }))), /its author/);
+  assert.match(reason(check(del({ delete: [dave.identity] }))), /not identities/);
+  assert.match(reason(check(del({ delete: [`${dave.identity}:post`] }))), /must be an identity, an event id or an address/);
+  assert.match(reason(check(del({ delete: [addr(KEY_KIND, dave.signing(0).id)] }))), /key events cannot be deleted/);
+  assert.match(reason(check(event(dave, { kind: DELETION_KIND, slot: 'd', body: { delete: [post.id] } }))), /kind deletion is regular/);
+  // An id names an event the verifier may not have, so another author's event, or a key event, by id is still a valid deletion.
+  assert.equal(check(del({ delete: [dave.issue(0).id] })).valid, true);
 });
 
 test('key events are signed by the root and checked for their shape', () => {
   const k = dave.issue(0);
   assert.deepEqual(validateEvent(k), { valid: true, signer: 'root' });
+  assert.equal(k.kind, KEY_KIND);
   assert.equal(k.slot, keyDigest(dave.signing(0).key));
   assert.equal(k.key, dave.root.key, 'the key that signs a key event is the author\'s root');
   assert.equal(dave.root.key, dave.identity, 'a did:key identity is its own root');
@@ -231,19 +267,46 @@ test('key events are signed by the root and checked for their shape', () => {
 
   // Shape is checked before the signature, so the signature doesn't matter here.
   const shaped = (patch: Record<string, unknown>) => validateEvent(reid({ ...k, ...patch }));
-  assert.match(reason(shaped({ slot: 'phone' })), /slot is the key digest/);
+  assert.match(reason(shaped({ slot: 'phone' })), /slot: must be a digest/);
+  assert.match(reason(shaped({ slot: dave.signing(1).id })), /slot is the key digest/);
   assert.match(reason(shaped({ key: dave.signing(0).id })), /its key is that root/);
   assert.match(reason(shaped({ key: other.identity })), /its key is that root/);
   assert.match(reason(shaped({ expires: at(1) })), /cannot expire/);
   assert.match(reason(shaped({ body: {} })), /missing key/);
   assert.match(reason(shaped({ slot: keyDigest(dave.root.key), body: { key: dave.root.key } })), /not allowed for signing keys/);
-  assert.match(reason(shaped({ body: { key: typed, revoked: 'lost' } })), /revoked is/);
-  assert.match(reason(shaped({ body: { key: typed, until: '2026' } })), /until: must be a timestamp/);
+  assert.match(reason(shaped({ body: { key: typed, revoked: 'lost' } })), /body.revoked: must be one of "retired", "compromised"/);
+  assert.match(reason(shaped({ body: { key: typed, until: '2026' } })), /body.until: must be a timestamp/);
+  assert.match(reason(shaped({ body: { key: typed, endorsed: [] } })), /body.endorsed: must have at least 1/);
   assert.match(reason(shaped({ body: { key: typed, device: 'x' } })), /unknown member device/);
+  // Key events are addressable.
+  assert.match(reason(shaped({ slot: undefined, updated: undefined })), /kind key is addressable/);
+});
+
+test('auth events: a relay\'s base URL, and an expires at most ten minutes after published', () => {
+  const auth = (body: Body, expires?: number) => event(dave, { kind: AUTH_KIND, body, expires });
+  for (const relay of ['https://relay.example.com', 'https://example.com/ankh']) assert.equal(check(auth({ relay }, 600_000)).valid, true, relay);
+  assert.match(reason(check(auth({ relay: 'https://relay.example.com' }, 600_001))), /more than 600 seconds/);
+  assert.match(reason(check(auth({ relay: 'https://relay.example.com' }))), /must have expires/);
+  assert.match(reason(check(auth({ relay: 'relay.example.com' }, 60_000))), /body.relay: must be an absolute URL/);
+  assert.match(reason(check(auth({}, 60_000))), /missing relay/);
+});
+
+test('def events publish definitions, checked as definitions', () => {
+  const d = def(dave, DEFINITIONS.article);
+  assert.equal(d.kind, DEF_KIND);
+  assert.equal(kindOf(d.body as unknown as Definition), K.article, 'the kind a def event defines is the digest of its body');
+  assert.equal(check(d).valid, true);
+  // The definition of def is itself a valid definition, so it can be published too.
+  assert.equal(check(def(dave, testKinds(DEF_KIND)!)).valid, true);
+  const bad = (body: unknown) => check(reid({ ...d, body }));
+  assert.match(reason(bad({ name: 'x', storage: 'regular' })), /missing fields/);
+  assert.match(reason(bad({ name: 'Post', storage: 'regular', fields: {} })), /lowercase letters and digits/);
+  assert.match(reason(bad({ name: 'x', storage: 'addressable', fields: {} })), /says what its slot holds/);
+  assert.match(reason(bad({ name: 'x', storage: 'regular', fields: { n: { type: 'boolean', max: 1 } } })), /a boolean takes no max/);
 });
 
 test('an event can\'t be signed with the root', () => {
-  const ev = createEvent({ author: dave.identity, signer: dave.root, updated: at(), kind: 'post', slot: 'x' });
+  const ev = createEvent({ author: dave.identity, signer: dave.root, published: at(), kind: POST_KIND, body: text('') });
   // The root's key digest names no key event, so there's nothing to check it against.
-  assert.equal(validateEvent(ev, keys()).valid, false);
+  assert.equal(validateEvent(ev, keys(), lookup).valid, false);
 });
