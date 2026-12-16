@@ -63,10 +63,11 @@ subscriptions as Server-Sent Events, CORS, and compressed JSON
 - [ ] **Publishing several events at once**, for a merge whose branches a
   relay lacks, and for relays syncing with each other. HTTP/2 makes many
   requests cheap, so this may not be needed.
-- [ ] **Query sync and relay repair.** [HTTP draft](http-sync.md), adapted
-  from [#16 §§7–8](https://github.com/ankh-protocol/ankh/pull/16): keep an
-  ordered query window current or reconcile a peer’s public retained history.
-  Prototype both; measure when bucket inventories need finer ranges.
+- [ ] **[Query sync and relay repair](http-sync.md).** Try keeping the first
+  page of a query up to date over HTTP, and copying missing versions between
+  relays. Measure how many ids two nearly identical relays exchange before
+  deciding whether to split buckets further, as in
+  [NIP-77](https://github.com/nostr-protocol/nips/blob/master/77.md).
 - [ ] **The `QUERY` method**, once browsers and CDNs support it: a body, like
   `POST`, that can be cached, like `GET`.
 - [ ] **Try it in a prototype relay** (below), behind a CDN, with web clients

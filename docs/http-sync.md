@@ -1,239 +1,238 @@
-# HTTP query sync and relay repair
+# Query sync and relay repair
 
-Draft for discussion. This adapts [#16 §§7–8](https://github.com/ankh-protocol/ankh/pull/16)
-to [the HTTP relay binding](../spec/05-relays.md). It does not change signed
-event bytes, publish rules, or the existing arrivals-only `/subscribe`.
-There are two optional operations: maintaining one ordered query result
-and importing public history from a peer. Neither substitutes for the other.
+A proposal for [05 Relays](../spec/05-relays.md), from
+[#16 §§7–8](https://github.com/ankh-protocol/ankh/pull/16).
 
-## 1. HTTP binding
+Ask for the two newest posts. The relay sends `A` and `B`. When `A` expires,
+the answer is `B` and `C`, though nobody has published anything. A
+[subscription](../spec/05-relays.md#25-subscriptions) sends stored events
+and then new arrivals. Even if it resumes exactly where it left off, `C`
+need never arrive. **Query sync** tells the client which posts belong in the
+answer now.
 
-Relays advertise `"query_sync": true` and/or `"repair": true` in
-`GET /info`. These advertise only implementation, not permission. All the
-requests below use JSON and the existing authentication, compression, error
-body, and relay base URL rules. All responses, including SSE, use
-`Cache-Control: no-store`. Limit resource use before allocation, including
-decoded request bytes, concurrent subscriptions, pinned snapshots, and
-response sizes. Use `429 rate-limited` and `Retry-After` for load limits.
-Clients facing relays without these capabilities can query again or
-retrieve known dependencies from an authorized archive; don't advertise equivalent recovery guarantees.
+Two relays can agree on the newest post and still disagree on its history.
+One may have a concurrent edit the other lacks. **Repair** finds the missing
+versions, including the ones that don't make the first page of any feed.
 
-| Method and path | Request | Successful response |
+## 1. Requests
+
+A relay lists `"query_sync": true` in `GET /info` for the first two requests
+and `"repair": true` for the other three. It can offer either or both.
+Without query sync a client can repeat `/query`. Without repair it can still
+ask for versions it knows to look for.
+
+| `POST` to | Body | `200` response |
 | --- | --- | --- |
-| `POST /sync/view` | `{query, base?}` | One JSON checkpoint |
-| `POST /sync/subscribe` | `{query, base?}` | SSE checkpoints |
-| `POST /sync/repair` | `{lane, scope}` | One inventory manifest |
-| `POST /sync/repair/page` | `{snapshot, bucket, after?}` | One page of IDs |
-| `POST /sync/repair/fetch` | `{lane, scope, ids}` | Available signed events |
+| `/sync/view` | `{query, base?}` | One checkpoint (§2) |
+| `/sync/subscribe` | `{query, base?}` | Checkpoints as Server-Sent Events (§2.2) |
+| `/sync/repair` | `{lane, scope}` | An inventory (§3.1) |
+| `/sync/repair/page` | `{snapshot, bucket, after?}` | A page of ids (§3.1) |
+| `/sync/repair/fetch` | `{lane, scope, ids}` | Signed events (§3.2) |
 
-Omitted fields are absent JSON members. Extra members are invalid. The
-first two endpoints use ordinary query authorization. The last three
-require an explicit replication grant, including for public events. The
-client authenticates the source as its configured HTTPS endpoint; the
-source authenticates the puller with the existing relay auth (§4). Cursor
-and snapshot tokens do not grant access.
+These are JSON objects. `?` means the member may be absent. No other members
+are allowed. The [HTTP rules](../spec/05-relays.md#1-http) apply, with
+`Cache-Control: no-store` on every response. Relays bound request and response
+sizes after decompression, open streams and outstanding snapshots. They answer
+`429 rate-limited` with `Retry-After` when a client asks for too much work.
 
-## 2. Maintain an ordered query result
+Query sync takes the same permission as `/query`. Repair requires the two
+relays to agree beforehand on what one may copy from the other. The receiver
+connects to the source's configured HTTPS URL and
+[authenticates](../spec/05-relays.md#4-authentication) on every request,
+even for public events. Neither a cursor nor a snapshot grants access.
 
-Evaluate the same query as `/query`, including visibility, versions,
-joins, order, and limit, at one consistent instant. Use the existing tie
-break. There is no paging inside a view: if the full result at the query's
-chosen limit exceeds the relay's view cap (at most 16,384 IDs), refuse with
-`413 too-large`; do not silently substitute a smaller result. Queries a
-relay can't maintain are `422 unsupported`. A limit of zero is a valid
-empty window. Expiry, deletion, replacement, changing join matches and
-access changes can alter a view even without a new matching event.
+## 2. Keeping a query up to date
+
+```http
+POST /sync/view HTTP/2
+Content-Type: application/json
+
+{"query":{"where":{"kind":"post"},"limit":2}}
+```
+
+The **view** is the list of distinct event ids on the first page of
+[the query](../spec/05-relays.md#22-queries), in order, at one instant.
+The same rules for visibility, joins, versions, sorting, ties, `default_limit`
+and `max_limit` apply. A `limit` of `0` gives an empty list. A relay that
+can't maintain the query answers `422 unsupported`. If the list exceeds the
+relay's view limit (at most 16,384 ids), it answers `413 too-large` rather
+than shortening it. A view has no `next`.
 
 ### 2.1 Checkpoints
 
-The view is an ordered list of distinct event IDs. IDs below are the
-ordinary Ankh JSON multihash strings. `raw(id)` means the 32 digest bytes
-after removing the multihash prefix. `||` denotes byte concatenation.
-A view root has the same multihash spelling as an ID but is **not** an ID:
+The client saves the list and its `root` together, by relay URL, identity
+(or anonymous) and canonical query. To ask what's changed it sends the saved
+root as `base`. The relay checks access and runs the query before answering,
+even if it knows the base.
 
-```text
+| `type` | Other members | What the client does |
+| --- | --- | --- |
+| `snapshot` | `root`, `ids` | Replace the list with `ids`, which may be empty. |
+| `same` | `root` | Keep the list. Only on the first answer, with `root` equal to the requested `base`. |
+| `delta` | `base`, `root`, `steps` | Build a new list from the one with root `base`. |
+
+Without a base the relay sends a snapshot. It can always send one, for
+example if it no longer has the old list or a delta would take more bytes.
+
+For the two posts above, the relay can answer as follows (ids and roots
+abbreviated):
+
+```json
+{"type":"snapshot","root":"r1","ids":["A","B"]}
+```
+
+After `A` expires, a request with `"base":"r1"` can get:
+
+```json
+{"type":"delta","base":"r1","root":"r2","steps":[{"copy":[1,1]},{"ids":["C"]}]}
+```
+
+Start with an empty list. Each step appends either a nonempty `ids` array or
+`count` ids from the **old** list starting at `start`, written
+`{"copy":[start,count]}`. Both are safe integers, `start` counts from zero,
+`count` is positive and the whole run must fit. Append nothing else. No
+steps gives the empty list.
+
+The root is a [digest](../spec/01-encoding.md#2-hashing), written like an
+event id. `raw` drops the two multihash prefix bytes, leaving 32 bytes.
+`||` joins bytes. For an empty list the input ends at the zero byte.
+
+```
 root = digest(UTF8("ankh/http-view/v1") || 0x00 || raw(id₀) || … || raw(idₙ₋₁))
 ```
 
-where `digest` is [01 §2](../spec/01-encoding.md#2-digests). The empty
-list hashes just the domain and its zero terminator. Keep each checkpoint
-with its relay, authenticated principal (or anonymous scope), and canonical
-query bytes. Never reuse it in another scope. The root is a checksum of the
-list, not proof of completeness or a right to load its events.
+Check the base before copying, the size before each append, and the ids,
+uniqueness and root before saving anything. The root checks the list, not
+whether the relay left anything out. If a delta fails or the client lost its
+list, stop the stream and ask once without `base`. Reject a bad snapshot.
 
-A request's optional `base` is the root of a full list the client has
-**committed**, not its latest SSE transport cursor. Recheck access and
-evaluate current state before any comparison. The response is one of:
+**Getting the events.** Even after `same`, the client may lack some events.
+Ask `/query` for them with `versions: "all"` and `where: {id: {$in: […]}}`,
+in batches up to `max_query_values`, following `next`. Check the events and
+[their keys](../spec/05-relays.md#3-keys). A late answer doesn't put a post
+back in the view. Hide expired and deleted events and apply the
+[key warnings](../spec/03-keys.md#5-what-relays-and-clients-do) without
+editing the saved list. Leaving the view doesn't delete an event.
 
-| `type` | Other members | Meaning |
-| --- | --- | --- |
-| `same` | `root` | Current root equals the supplied base. First response only. |
-| `snapshot` | `root, ids` | Replace with this full ordered list, including `[]`. |
-| `delta` | `base, root, steps` | Rebuild from the previously committed list. |
+### 2.2 Subscribing
 
-Each delta step is either `{"copy":[start,count]}` (zero-based, positive
-count, safe integer bounds checked against the **base** list) or
-`{"ids":[…]}` (nonempty literals). Concatenate the outputs in step order;
-nothing is carried over implicitly. For `[A,B,C,D] → [X,A,B,D]`, the steps
-are literal `[X]`, copy `[0,2]`, copy `[3,1]`. A relay can always send a
-snapshot instead, including on a base cache miss or when it is smaller
-than a delta. It need not keep a durable per-client base cache.
+`/sync/subscribe` sends a checkpoint on one `data` line per `view` message:
 
-Require a matching base, valid and distinct output IDs, the view cap, and
-the recomputed root before atomically committing the new list and root.
-Wrong or partial checkpoints never advance it. On a bad delta or a lost
-local base, retry once without `base` and require a snapshot; repeated
-failure is an error. This checkpoint tracks membership and order, not
-whether the client has the record bytes. Use ordinary authorized
-`/query` with `versions:"all"` and batches of ID `$in` to fill holes.
-Use canonical GET query URLs where they fit, follow paging when present,
-and respect the relay's query value limits.
-Keep missing IDs after a `same` or cache eviction, and verify fetched
-records and keys. A late fetch never changes the current ordered list.
-Absence from a view does not prove signed deletion. Verified deletion,
-local expiry and known revocation still apply to cached records; keep
-those local exclusions separate from the list used to apply deltas.
+```
+event: view
+data: {"type":"same","root":"r1"}
 
-### 2.2 SSE cut and reconnect
+event: view
+data: {"type":"delta","base":"r1","root":"r2","steps":[{"copy":[1,1]},{"ids":["C"]}]}
 
-`/sync/subscribe` emits one complete checkpoint per `event: view` SSE
-message. The first message uses the request's base, if any. Following
-messages use the last emitted checkpoint, in order; an unchanged result
-needs no message. The first complete checkpoint is the initial ready
-barrier; no separate `live` is used. Capture the initial result and enroll
-for subsequent invalidations at the same consistency point, or replay
-invalidations after that point. A write during the first response must
-affect the next evaluation. A relay may coalesce unstarted updates; a view
-is not a log of every transition. Never use `published` or `updated` as a
-resume position.
-
-Send heartbeats and `closed` as in [05 §2.5](../spec/05-relays.md#25-subscriptions).
-Do not use SSE `id:` or `Last-Event-ID` for this endpoint. Reconnect with
-the last **locally committed** base; a dropped partial SSE message does
-not change that base. A proxy or process restart can always fall back to
-a fresh snapshot. Recheck current access before emitting a checkpoint;
-if access changes invalidate queued output, discard it and end the stream
-with the applicable access error. If the relay loses its change position
-or exceeds its queue budget, close instead of continuing with a stale base.
-This does not replay every event while the client was away.
-
-## 3. Pull public history from a peer
-
-Repair compares an **unordered** exportable inventory, not query views or
-the receiver's heads. It never uploads the receiver's inventory or deletes
-a local event merely because the source lacks it. Run a pull in each
-direction if both peers want to repair. Use one lane per snapshot:
-
-| Lane | Records |
-| --- | --- |
-| `keys` | Retained root-signed `key` versions, including revocations |
-| `deletions` | Retained signed `deletion` records still eligible for export, even when the targets are gone |
-| `data` | Other eligible retained public events, including `encryption-key` |
-
-`scope` is `{"author": <identity>}` or `{"all": true}`. All-author
-export needs an explicit all-author grant. Refuse an unsupported or
-unauthorized scope instead of silently narrowing it. Export policy
-applies *before* inventory or fetch, including to dependencies. Include
-every eligible retained version in the scope, not just heads. Exclude
-deleted or expired versions, ephemeral deliveries, auth events, nonpublic
-events, and file bytes. There are no joins, ranked results, or wall-clock
-cutoffs. One snapshot inventories what one source can export, not a
-claim that it has every version ever published.
-
-### 3.1 Manifest and pages
-
-For each lane, group IDs by the first hexadecimal digit of their raw
-digest, 0 to f. Sort each bucket's IDs by ascending raw digest bytes. The
-manifest is `{snapshot, buckets}`; `buckets` is an array sorted by the
-bucket label containing `{bucket, count, root}` for each nonempty bucket.
-Missing buckets are empty. `count` is an exact positive safe integer.
-The root is:
-
-```text
-digest(UTF8("ankh/http-repair-bucket/v1") || 0x00 ||
-       lane_byte || bucket_byte || raw(id₀) || … || raw(idₙ₋₁))
 ```
 
-Lane bytes are 0 for keys, 1 for deletions, 2 for data; bucket byte is
-the numeric value 0–15. A receiver can skip a matching bucket with the
-same count and root. Compare against what it already holds locally,
-not what it sees in a top-N query. A receiver can instead request pages
-for every bucket for an exact comparison. Neither comparison is proof
-of trust, completeness, or successful import. The source never needs
-the receiver's list or fingerprints; lookups still reveal requested IDs.
+The first message answers the request as `/sync/view` would. There's no
+`live`. Each later delta starts from the last list **sent**. The relay may
+skip intermediate lists and needn't send unchanged ones.
 
-`snapshot` is opaque, expiring, and bound to the source, authenticated
-puller, scope, lane, and pinned inventory. `POST /sync/repair/page`
-returns `{ids, next?}` for one bucket. `after` is the prior page's
-`next` token; it is scoped to the same snapshot and bucket. Return IDs
-in ascending order without duplicates and omit `next` on the last page.
-Continue to the end and check count and root before calling the bucket
-reconciled. A gap, malformed page, inconsistency or scope mismatch is
-not an empty page or a finished comparison. Budget pages, bytes and time
-before accepting a peer's advertised counts.
+The relay starts watching for changes at the same instant it takes the first
+view, or replays changes since that instant. If `A` expires while the relay
+is sending the first list, it still owes the client `[B,C]` if nothing else
+changes. Edits, deletions, joins and changes in visibility can all change the
+answer. Recheck access before sending. Discard stale queued answers. If the
+client loses access or its authentication expires, send `closed` with the
+applicable error. Use the usual subscription heartbeats and `closed` rules.
 
-New arrivals alone don't alter a pinned inventory. If it can no longer be
-served safely (e.g. an inventoried record is now deleted or expires, or
-the snapshot expires), answer `409` with `{"error":"sync-reset"}` and
-discard unfinished comparison state; rerun the manifest with backoff.
-If the grant is lost, refuse with the existing authentication/access
-error, not a reset that implies permission to retry unchanged. Previously
-verified imports need not be undone. No persistent per-peer journal is
-required for periodic repair.
+If the relay falls behind and can no longer account for changes, it drops
+the connection. After a drop the client sends the last root it **saved**,
+ignoring any partial message. Neither SSE `id` nor `Last-Event-ID` is used.
 
-### 3.2 Fetch and ordinary admission
+## 3. Copying missing versions
 
-`POST /sync/repair/fetch` takes 1–256 distinct IDs and returns
-`{events:[…]}` with zero or one record per requested ID, in any order.
-Recheck the current grant and export policy at delivery. Omit an
-inaccessible or unavailable ID in the same way. Reject wrong lanes,
-scopes, IDs or signatures at the receiver; a successful response only
-means that lookup ended. The receiver can use the same endpoint for
-authorized dependencies outside the first snapshot; it is not permission
-to widen the scope. Avoid retrying unchanged omissions indefinitely.
+A receiver pulls from one source. It doesn't send its own inventory, though
+the source sees which ids it asks for. To copy both ways, run two pulls.
+The source's omissions never tell the receiver to remove anything.
 
-Pull keys, deletions, then data, and stage out-of-order versions. Check
-the actual current [key-history rules](../spec/03-keys.md#5-what-relays-and-clients-do),
-expiry, deletion cutoffs, local policy, and
-[same-address predecessor rules](../spec/04-events.md#64-rules-for-storing-versions)
-at admission. Known revocations cannot be forgotten to make data pass.
-Import accepted forks as separate heads under ordinary publish rules.
-Only an authorized signed merge replaces multiple heads. Apply accepted
-deletions to covered local versions even when they came from another
-peer. If required controls or ancestors aren't available, report that
-gap; never quietly treat a later version as a first version. A bad
-signature from one source does not globally poison the ID.
+`scope` is `{"author":"<identity>"}` or `{"all":true}`. The latter requires
+permission to copy all authors. Refuse a scope the source can't serve or
+hasn't granted. Don't silently narrow it. Pull one `lane` at a time:
 
-Track **fetched**, **staged**, and **admitted** (including known duplicates)
-separately, along with unavailable, unresolved, and refused records.
-Report the missing dependency IDs separately from fetched records blocked
-on them. Bound staging, attempts, and dependency walks. A source may have
-pruned a predecessor body it still knows locally: a warm receiver can
-admit a fetched suffix, while a cold one with exactly the same fetched
-bytes may need an authorized archive. A completed manifest scan is not
-completed import: even a matching local fingerprint does not establish that
-previously staged records were admitted. Blobs and their retention decisions remain separate.
+| `lane` | Byte | What the source lists |
+| --- | --- | --- |
+| `keys` | `0` | Every retained version of each `key`, including revocations. |
+| `deletions` | `1` | Each `deletion`, even when the events it removed are gone. |
+| `data` | `2` | All other retained versions, including `encryption-key` events. |
 
-Repeat repair periodically to cover arrivals or policy changes since the
-snapshot. A future authorized SSE hint feed could reduce delay, but a
-hint would only trigger fetching; it must never substitute for comparison
-or authorize deletion, revocation or admission. A multi-round range
-protocol is likewise optional future work if bucket pages prove too
-expensive on large inventories.
+Only public events the source allows this receiver to copy count, including
+when fetching dependencies. Exclude deleted or expired events, live-only
+deliveries, `auth` events and file bytes. Apply these rules before counting,
+hashing or sending anything.
 
-## 4. Conformance cases
+### 3.1 Comparing ids
 
-- Capture a top-two snapshot; delete one item or expire it while its SSE
-  checkpoint is in flight. The next view includes the next-ranked item.
-  Reconnect after dropping that next message and after evicting the
-  server's base cache; the client converges from its last committed list.
-- A digest mismatch or an out-of-range copy cannot commit any part of a
-  view. Reordering the same IDs changes its root. An expired or revoked
-  grant cannot resume a saved view.
-- Two relays return the same top-one head `A`. One additionally holds
-  concurrent signed head `B`. The data inventory distinguishes them;
-  repair admits `B` without replacing `A`.
-- Source history is `P → B → {C,D} → M`. A retained suffix exports
-  `C,D,M` but not `P,B`. A warm receiver with `P,B` admits all three.
-  A cold receiver fetches all three but exposes none as accepted until
-  an authorized archive supplies the missing chain.
+`/sync/repair` takes a snapshot of the lane and answers with
+`{snapshot, buckets}`. Group ids by the first hex digit **after** `1220`.
+For each nonempty group, in order from `"0"` to `"f"`, `buckets` has one
+`{bucket, count, root}`. `bucket` is that one lowercase digit and `count`
+is a positive safe integer. An empty lane gives `[]` for `buckets`.
+
+Sort the distinct ids by ascending digest bytes. Hash them as in §2.1, with
+a different prefix and two single bytes, the lane above and the bucket's
+numeric value (0 to 15):
+
+```
+root = digest(UTF8("ankh/http-repair-bucket/v1") || 0x00 ||
+              lane_byte || bucket_byte || raw(id₀) || … || raw(idₙ₋₁))
+```
+
+For each listed bucket:
+
+1. Compare with the versions the receiver has already accepted in that scope,
+   lane and bucket. Skip it if both count and root match. The receiver can
+   also page every bucket.
+2. Ask `/sync/repair/page` for `snapshot` and `bucket`. The answer is
+   `{ids, next?}`. Each page has at least one id. Send `next` as `after` on
+   the next request until the source omits `next`.
+3. Check that the ids belong to the bucket and increase strictly, including
+   across pages. Check the final count and root. Stop on any mismatch or
+   repeated cursor. Bound time, pages and bytes independently of `count`.
+4. Fetch the ids the receiver lacks. A matching inventory says nothing about
+   events still waiting for a key or a previous version.
+
+`snapshot` and `next` are opaque nonempty strings. A snapshot belongs to one
+source, receiver, lane and scope. A cursor also belongs to one snapshot and
+bucket. New arrivals wait for the next pull. If the snapshot expires or the
+source can no longer serve it, as when a listed post is deleted, it answers
+`409` with `{"error":"sync-reset"}`. Discard the unfinished comparison and
+start that lane again after a delay. Keep accepted events. Loss of permission
+gets the usual access error instead. Repeat pulls periodically.
+
+### 3.2 Fetching and storing events
+
+`/sync/repair/fetch` takes 1 to 256 distinct ids. The source checks permission
+and availability again and returns `{events:[…]}`, in any order, at most one
+per requested id. Omit an unavailable id just as for one the receiver can't
+read. A receiver can ask for predecessors outside the snapshot under the same
+rules. A signing key's digest is a slot, **not** a key event id. Look up all
+its versions by author and slot ([05 §3](../spec/05-relays.md#3-keys)).
+
+Check each returned id, author, lane and signature. A bad copy from one
+source doesn't rule out a good copy elsewhere. Apply the same rules as for
+[publishing](../spec/05-relays.md#21-publishing-forks-and-merges), including
+local policy. Process keys before deletions and deletions before data. Keep
+known revocations. Apply signed deletions to local versions too. Keep both
+heads of a fork until a signed version replaces them.
+
+Keep events waiting for missing keys or predecessors apart from accepted
+ones. Bound the wait, storage, retries and dependency walks. Report what was
+fetched, what was accepted (including duplicates), what was refused and what
+still waits. List unavailable ids separately from the events waiting for them.
+
+For example, `B` replaces `P`, `C` and `D` both replace `B`, and `M` merges
+`C` and `D`. The source has kept only `C`, `D` and `M`:
+
+| Receiver already has | Fetches | Can store | Still needs |
+| --- | --- | --- | --- |
+| `P`, `B` | `M`, `D`, `C` | `D` and `C`, then `M` | Nothing |
+| Neither | `M`, `D`, `C` | Nothing | `B` |
+| Neither | Those three, then `B` from an archive | Nothing | `P` |
+
+Once an authorized archive supplies `P`, the second receiver can store the
+whole chain. It can't make `C` a first version by dropping `prev`. That
+would change what the author signed.

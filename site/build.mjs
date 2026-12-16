@@ -44,6 +44,7 @@ const PAGES = [
   { group: 'Background' },
   { src: 'docs/rationale.md', out: 'rationale.html' },
   { src: 'docs/todo.md', out: 'todo.html' },
+  { src: 'docs/http-sync.md', out: 'http-sync.html' },
   { src: 'ref/vectors/README.md', out: 'vectors.html', nav: 'Test vectors' },
 ];
 
