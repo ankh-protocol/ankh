@@ -144,7 +144,13 @@ function keyVectors() {
   const tabletRetired = heidi.issue(2, { at: 300_000, prev: tablet, name: 'Tablet', revoked: 'retired' });
   const ivy = makeIdentity('vector/ivy');
   const ivyKey = ivy.issue(0, { name: 'Ivy\'s phone' });
-  const keyEvents = [phone, laptop, tablet, phoneLost, laptopRenewed, tabletRetired, ivyKey];
+  const chess = heidi.issue(4, {
+    name: 'Chess',
+    scope: [{ kind: 'post', where: [{ path: 'topics', all: ['chess'], only: ['chess', 'go'] }] }],
+  });
+  const keyEvents = [phone, laptop, tablet, phoneLost, laptopRenewed, tabletRetired, ivyKey, chess];
+  const chessPost = (topics: string[], slot?: string) =>
+    createEvent({ author: id, signer: heidi.signing(4), updated: at(430_000), kind: 'post', slot, body: { topics } });
 
   const postIndex: Index = { content: 'text', topics: 'exact' };
   const post = (n: number, o: { at: number; slot: string; body: Body; prev?: Event | Event[]; kind?: string; index?: Index | null }): Event =>
@@ -201,9 +207,13 @@ function keyVectors() {
       name: 'another identity: valid',
       event: createEvent({ author: ivy.identity, signer: ivy.signing(0), updated: at(), kind: 'post', slot: '01kbx5b8c2d6e0f4g8h2j6k0m4', body: { content: 'Hi from Ivy.' } }),
     },
+    { name: 'scoped post with a digest slot and allowed topics: valid', event: chessPost(['go', 'chess']) },
+    { name: 'scoped post without the required topic: invalid', event: chessPost(['go']) },
+    { name: 'scoped post with an extra topic: invalid', event: chessPost(['chess', 'news']) },
+    { name: 'scoped post at another post’s slot: invalid', event: chessPost(['chess'], fromLaptop.slot) },
   ].map((c) => ({ ...c, expected: validateEvent(c.event, keyEvents) }));
 
-  const states = [heidi.signing(0), heidi.signing(1), heidi.signing(2)].map((k) => resolveKey(id, k.id, keyEvents)!);
+  const states = [0, 1, 2, 4].map((n) => resolveKey(id, heidi.signing(n).id, keyEvents)!);
 
   // Queries over the valid events above, as a store holds them (05 §2.2–2.3).
   const store = new Store(() => T0 + 20_000_000_000);
@@ -239,7 +249,7 @@ function keyVectors() {
   });
   return {
     keysFile: {
-      description: 'An slh128s identity with three falcon512 keys: one revoked as compromised, one with an until time that is renewed, one retired; and another identity with one key (02, 03).',
+      description: 'An slh128s identity with four falcon512 keys: one compromised, one renewed, one retired and one scoped to chess posts; and another identity with one key (02, 03).',
       identity: id,
       key_events: keyEvents,
       resolved: states,

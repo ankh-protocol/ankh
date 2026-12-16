@@ -1,6 +1,6 @@
 import { kemKeyPair, SEED_LENGTH, signer, type RootSigner, type Signer } from '../src/algs.ts';
 import { concat, H, timestamp, utf8 } from '../src/codec.ts';
-import { createEvent, createKeyEvent, type Body, type Event, type Index, type Revocation } from '../src/event.ts';
+import { createEvent, createKeyEvent, type Body, type Event, type Index, type Revocation, type ScopeRule } from '../src/event.ts';
 
 /** Deterministic bytes from a label. */
 export function seed(label: string, length: number): Uint8Array {
@@ -61,9 +61,9 @@ export function makeIdentity(name: string) {
   /** The key event issuing signing key n, or a later version of it. `until` is in ms after T0. */
   const issue = (
     n: number,
-    o: { at?: number; prev?: Event | Event[]; revoked?: Revocation; endorsed?: Event[]; until?: number; name?: string } = {},
+    o: { at?: number; prev?: Event | Event[]; revoked?: Revocation; endorsed?: Event[]; until?: number; name?: string; scope?: ScopeRule[] } = {},
   ) => {
-    const cacheKey = JSON.stringify([name, n, o.at, prevOf(o.prev), o.revoked, o.endorsed?.map((e) => e.id), o.until, o.name]);
+    const cacheKey = JSON.stringify([name, n, o.at, prevOf(o.prev), o.revoked, o.endorsed?.map((e) => e.id), o.until, o.name, o.scope]);
     if (!keyEvents.has(cacheKey)) {
       keyEvents.set(
         cacheKey,
@@ -77,6 +77,7 @@ export function makeIdentity(name: string) {
           endorsed: o.endorsed?.map((e) => e.id),
           until: o.until === undefined ? undefined : at(o.until),
           name: o.name,
+          scope: o.scope,
         }),
       );
     }

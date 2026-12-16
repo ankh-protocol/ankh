@@ -6,8 +6,8 @@
 
 import { AnkhError, fail, timestamp } from './codec.ts';
 import { hllAdd, hllNew } from './hll.ts';
-import { addressOf, checkEvent, deletedAddresses, formatAddress, KEY_KIND, unindexedOf, type Event, type Index } from './event.ts';
-import { acceptsEvent, canReplaceKeyEvent, resolveKey, type KeyState } from './keys.ts';
+import { addressOf, checkEvent, deletedAddresses, formatAddress, KEY_KIND, scopeOf, unindexedOf, type Event, type Index, type ScopeRule } from './event.ts';
+import { acceptsEvent, canReplaceKeyEvent, resolveKey, scopeAllows, type KeyState } from './keys.ts';
 import {
   checkCountQuery,
   checkQuery,
@@ -112,14 +112,7 @@ export class Store {
       if (v.code === 'key-missing') return { ok: false, code: 'key-missing', key: e.key!, message: v.reason };
       return { ok: false, code: v.code as 'invalid', message: v.reason };
     }
-    if (e.kind === KEY_KIND) {
-      for (const id of e.prev ?? []) {
-        const replaced = this.events.get(id);
-        if (replaced && !canReplaceKeyEvent(e, replaced)) {
-          return { ok: false, code: 'invalid', message: 'a revoked key stays revoked, and compromised stays compromised' };
-        }
-      }
-    } else {
+    if (e.kind !== KEY_KIND) {
       const accepts = acceptsEvent(this.keyState(e.author, e.key!)!, e);
       if (!accepts.ok) return { ok: false, code: accepts.code, message: accepts.reason };
     }
@@ -153,6 +146,14 @@ export class Store {
       return { ok: false, code: 'invalid', message: 'published must stay the same in every version' };
     }
 
+    if (e.kind === KEY_KIND) {
+      if (replaced.some((v) => !canReplaceKeyEvent(e, v!))) {
+        return { ok: false, code: 'invalid', message: 'a key must keep its scope and cannot weaken a revocation' };
+      }
+      const scope = scopeOf(e);
+      if (scope && !e.prev && this.addresses.has(address)) this.recheckScope(e, scope);
+    }
+
     this.events.set(e.id, e);
     const set = this.addresses.get(address) ?? new Set();
     set.add(e.id);
@@ -165,6 +166,27 @@ export class Store {
     const forked = this.heads(address).map((h) => h.id).filter((id) => id !== e.id);
     if (forked.length > 0) result.forked = forked.sort();
     return result;
+  }
+
+  private recheckScope(key: Event, scope: ScopeRule[]): void {
+    // Parents precede children in insertion order. Drop dependent edits too.
+    const removed = new Set<string>();
+    let deleted = false;
+    for (const e of this.events.values()) {
+      if (e.author !== key.author || e.kind === KEY_KIND) continue;
+      if (!e.prev?.some((id) => removed.has(id)) && (e.key !== key.slot || scopeAllows(scope, e))) continue;
+      removed.add(e.id);
+      this.events.delete(e.id);
+      const address = addressOf(e);
+      const versions = this.addresses.get(address)!;
+      versions.delete(e.id);
+      if (!versions.size) this.addresses.delete(address);
+      if (e.kind === 'deletion') deleted = true;
+    }
+    if (deleted) {
+      this.tombstones.clear();
+      for (const e of this.events.values()) if (e.kind === 'deletion') this.applyDeletion(e);
+    }
   }
 
   private applyDeletion(d: Event): void {

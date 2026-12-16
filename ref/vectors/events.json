@@ -376,6 +376,103 @@
         "signer": "1220704569f44de444e5d3994c0ec737b5a54482546d6169b6d147a096757f0a331a",
         "warn": false
       }
+    },
+    {
+      "name": "scoped post with a digest slot and allowed topics: valid",
+      "event": {
+        "id": "12200cbaaf366d3a8af591a6bfca42435553d3ec27d84210040cf208fac71a149981",
+        "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
+        "key": "1220185720d855d93c28a0be4824645f24a3ed267a2bde90351ce0858c8cb69a7068",
+        "published": "2025-12-07T00:07:10.000Z",
+        "updated": "2025-12-07T00:07:10.000Z",
+        "kind": "post",
+        "body": {
+          "topics": [
+            "go",
+            "chess"
+          ]
+        },
+        "slot": "12204a15bec4cc7d619045726a4ae686fdf11efb7d4d47c21a764259252c70fd520e",
+        "sig": "OZnw0iR1glmWNTZuxDrstl-DcjhzlbusDuRiF6MhP3aoKqcHui9DYe8Bs7RNUYTrMd7uPhuaqHP57NmIMlCN4-jErlnU0WE06b8-gE4c170No52oj8XpcFzmxrciaW8eu5Td5O54qKRNlZtplOF-7LtTQsJHL9VqntmtsiAWWOKyQaQHSaiWQOwyCswqEbnHp3qRicrfWEf28v39MtnO1ma8b9TOBAeWS_VSiYLhTGSWJwaevGIy3_4nAR_FFT68Op7TqtINm9ayZd5WlPnBk_Q9qN5tsiqrXIyhxnYX4ll0KKmDdOsuBSeKhlKZiH8LgSLH98-DV7v2Txd4i9nf-7EXBhsEW7DYZLm7SDhxx6OpSqaidP0M7fwsPmuOm9Euw8JYxhUMbh_4i79EZX01hianA48iki1jq252IzXtv_uKxOtf5W1Ng7TMIUxTT__KCySLt_yaRDJc3y5U6ZcHlwCepkqWAW_-8srxsLXhlg9OMQG-b-bpEy3JgBHkZ1euJW6l7mJhCQ4VMD8NLWOvhV0YNK48iL1zM6yccmiRL1tStuk0dUyLets6cffydkaYhwqBTTbwQhcUk-WRBlOoIokFCbK8qjtInc0mkN7oGuK6dDl7ImmTcJnjU0kj_4kW1zytVhK-Ft1spbN3LdtHop6w6QWJcCaJpE8s721FxSV3SbKS4HO8Dl_kjh6ZewCLukiMGgsH_EQPVD9XkoGgNHi6vrvHivMSYTbW7jLFVE-2umnDeNngG15qaafRYKG3m3fVwTo5-2z228dKV5hpAI82-pET1NFhOAfuopZIdHzdRCNxhRxILGy3PmRXIFI59OqOQRVwVjs-vbHOZmE9juabSxN52y1H04CnXOAAAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": true,
+        "signer": "1220185720d855d93c28a0be4824645f24a3ed267a2bde90351ce0858c8cb69a7068",
+        "warn": false
+      }
+    },
+    {
+      "name": "scoped post without the required topic: invalid",
+      "event": {
+        "id": "1220769e3675e30d2776f6f4b5243b50ae56040df13b6af20a477b321e33ff062733",
+        "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
+        "key": "1220185720d855d93c28a0be4824645f24a3ed267a2bde90351ce0858c8cb69a7068",
+        "published": "2025-12-07T00:07:10.000Z",
+        "updated": "2025-12-07T00:07:10.000Z",
+        "kind": "post",
+        "body": {
+          "topics": [
+            "go"
+          ]
+        },
+        "slot": "1220f62895e084b83864742b761d5947805aaa2f57f6629f71a6c7171e8b4984949e",
+        "sig": "OXe_WnaInq4yYN4XvQiheA4ofNB3bmyVxDTK0f5uU8TAuqot8DKzrR4ysFdVhD005lW5Sz0m4Tzj0DkKLQNzGkPWehxvzkYZ3ssAbRr0XIy10Ou0sqdZSzZMpeJDgFpSV2OJgnA9-Sv0R-MhP3MOnrskyJqxhaBG2h0Kg-iDnw96OOqp8odZDCp499m6vFHoUI_eDkW4gcAout_qsLDgsqRtH3b0SA9GiVjiFAIhqKRAT38i4t5MT2SZEoNT7383wb9dVjzXbl-GOYwx13AmQmkbwKBwj7UFY2ChB3le1r1P3jtA5UkQJssmmHU0RMbg3ucSghM0SVG30s9n8vx8rN3RqXgjGwy1RlyGSWG-KcQoga72SVeR5x80uV5KG40yfk8Sr2-CSUQhOzg-hIekrKQJUX_wRHoHLbX_1L7TQxNCrZiuyYFiT5uq7HFRktSpt4kXxR7v8tI57Ja3GsPGYhjxrfcXSTnVtrDQR07tLcwXDqBNihw563D1iCsyYOIqOsMPNuwiLVxga5ko6kqQoA4nm98lROXyF0O44J0gzMMRWkQlG6xh35tcoZLH0AtbTu9lWvl3T1zcSBnZ-h8fh5MH8uzt8PkN9uo3okQByFmR9SFH9q0TSJv1EYtiIK_-4dhDEXYRHZrdnz1xPYik_u5lBKtViZ9-Ah38V1vB5eDgqJOH7PK2jPW-tdPX_J3am7pM1AEtP8XjXpkwmrsedYf8fm55gt6Hbmx9GY0TxTN5VPlpcuaLHrL6xThGkhSImSNzDWr1KfpjOim43kfCqpFK5DCF8nKHcDdmJcB16CZlC9py0nKlUkiUPgaTSZVbtQ_XIIStCMGbzumxf7UCJVjORjtoKvfazX4M-R6HL7AAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": false,
+        "code": "invalid",
+        "reason": "event outside signing key scope",
+        "unresolved": false
+      }
+    },
+    {
+      "name": "scoped post with an extra topic: invalid",
+      "event": {
+        "id": "1220157f79f5cfda3303dc78a8f474c6bfd65c1c45db866379db8c0434f376eacf73",
+        "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
+        "key": "1220185720d855d93c28a0be4824645f24a3ed267a2bde90351ce0858c8cb69a7068",
+        "published": "2025-12-07T00:07:10.000Z",
+        "updated": "2025-12-07T00:07:10.000Z",
+        "kind": "post",
+        "body": {
+          "topics": [
+            "chess",
+            "news"
+          ]
+        },
+        "slot": "122016216b6114d4baecfa10d2a4cf272dc09786026a88fd414da91284d4006ff1e7",
+        "sig": "OcBR4vI4PpE6r8rNl1ICRrlmy0MeV6wmZgcRw0GcCYtTwwQzsctHPkOOSq8wNjb16aBw5mfmPJQq_45RjMQwu52MW8eFnszejYmFadgCL8zbGcLLS77c2w2czlm6SlJUuf6b4tJLj8KDfKH_-RX-9w-Ma8rznxdZu4glNavGPFBmXTxMorbVBxUuYt-4--GGbUg-q4bCodxdgtSxK9CXLjOqwxmfC26VrYRzBdjg0z3RGj6-bMkOHKXCW_0v4abVM1-Pt8oarzQ-elYNTdUyLhIwVfgYONdbDtsgCW5zc4OyYU5yEuJCzJJrRKVUap3cyaOSU5A4iby5L4phHWd5uKK0U1FJdrMyT5i3hfSSQvPIz0Mcu8ezZe67IsXBUmPzPIH2og2g00NX6Ht3rMmYVE5TOHZs1Hx1jynO1P907xkf8EQpv56qq2F_fBxIJMY9oX6uSgu-hMUK_htEuuzIwxLN43t5Y7Td7kl8x_vZ5TtTJlJHt4FvnvOpSjLyHIn9TXZkVcc3OtikSUzjFZWFm8A3OvPbuDOdRpd-6fEwC9qToM-7EgX7kSHQy5PGSuGNfu2qWhXRgW7LK9rJ4lhmth0qr8U1i1PgnTZJTa8rkiNIAjb2cVHNq4SM0h40qYi2s-1dAicFaqg8uK5lB9IjJU4qwjg-AyaOr50D1cVIk8Nvz-F4s-ayKEd6rUS_1FURjUErQWJ-LddGMx82G3JlpVnmLlRRI-KJDMleeW8QSsrT3zXRLcttK4eRTK4yrS_FdBscX8S9WBP2JIeqztlehNAlmqV-rfqREFgjU1lrregHcxhv5IRbML1mIg1qZYPGIrCWu7KDXuXJ0ojGm8iMTvdTd5EiGL3FlwO3XEAQAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": false,
+        "code": "invalid",
+        "reason": "event outside signing key scope",
+        "unresolved": false
+      }
+    },
+    {
+      "name": "scoped post at another post’s slot: invalid",
+      "event": {
+        "id": "12201c6b3ca9bbfcf66724f64507592d94ccec4a4ac63f9f7204f94ae71522fd5f02",
+        "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
+        "key": "1220185720d855d93c28a0be4824645f24a3ed267a2bde90351ce0858c8cb69a7068",
+        "published": "2025-12-07T00:07:10.000Z",
+        "updated": "2025-12-07T00:07:10.000Z",
+        "kind": "post",
+        "slot": "01kbx4q8w2e6r0t4y8v2j6k0p4",
+        "body": {
+          "topics": [
+            "chess"
+          ]
+        },
+        "sig": "Oa-sChlEQJ02GcVpSWDSDJ80PKvcbu43ajnfeytaglxgVKz0RHQgGDOfcFEtB1kkizJHavTPtUMGrhbP5Vq7yJ1ifzNWfcsSa_xOF3SIetFqjxXGwOC4yK2bmWbKMLSSbOGVyO8HvpAwKMIr72fnfCMo5_j-fP3ZJ6rRnPGe11GjEYZBumcIxKMte-R3pOr8rRRwapiUtcTtrxpmgp0qQTGTxedEdatzgiejk5wGTgaEkBzavYzhJ1zKtIU9uFsrdTTdWVsYmh4UhRcpbXpNb9BJZJxmtzjXKvh7FZfl3sjP3HM9JSTMqasmcMOnKkJu3QVDPW75KjCpo11YyWpbCCnHShVQyM7NYtsSEQ2_AoZq4r3IrG2J4M-cVs6pEThKfRCZ2hwq-gyY5rE2RM768lbx0YSBMjTMIQwRCHlQUZbMglCnF1UH1MPWFPMTG841WLaFmjMXjjwKMTbHR3MsMLQtXzkIoTczQybyc50IBqm6psJjL9xiw06rKg2ODwZ22JYTIo7QDAMe5PbK8jzl8LNzXOuJdpLH2olk5xrK7Usyg6o0Wxs3-z_d1xa7Bopq3F3RiCkwdp6_XO9UtyOunlcwNQsdYVCPzZh00m3ADOPhlIcz1p1LQE5aqLbRgzYsUyyEOI0u1xcDYaNZRRNcc5EGUPZa25ka7aadVzz-de5azcWaxkzdoZCLvWjuzrKJHxsLFfEf1CHJJk501aj-0mfellxM4ke7aerB13O-aObg1hmnv7MjYloHvkpy-4jkrrPMvW6wtDZUxRcEfV7O0uCM0G25kzsEDpVkpstiDCzJl4hqZiq-iwP2E4Y7k1xZKhRhqbJDJPEpl-ealFK2lblEq4mBTH06nQ5J4kQjMAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": false,
+        "code": "invalid",
+        "reason": "event outside signing key scope",
+        "unresolved": false
+      }
     }
   ]
 }

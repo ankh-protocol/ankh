@@ -25,6 +25,7 @@ Its body:
 | --- | --- | --- |
 | `key` | yes | The signing key it issues, as a `did:key` ([01 §5](01-encoding.md#5-keys-and-key-digests)) of a signing algorithm ([01 §4](01-encoding.md#4-algorithms)). Its key digest MUST equal `slot`. |
 | `name` | no | A label for people, such as the device the key is on. |
+| `scope` | no | Which events the key may sign (§1.1). Absent, any event except a key event. |
 | `until` | no | A timestamp ([01 §7](01-encoding.md#7-timestamps)). After it, relays stop accepting new events signed with the key (§5). |
 | `revoked` | no | The key is revoked (§4): `retired` or `compromised`. |
 | `endorsed` | no | The ids of events signed with the key that the root vouches for (§5): an array of digests, each once. |
@@ -53,6 +54,91 @@ No other fields are allowed. Example:
 Because the slot is the key digest of the key, every version of a key event
 issues the same key, and an identity can't issue one key twice at different
 addresses.
+
+### 1.1 Scoped signing keys
+
+An app can keep its own signing key. The root signs the limits on that key
+once, and every relay and client checks them. For example, a chess app can
+publish new posts tagged `chess`, sign in to one relay and manage one
+settings record. This is the `scope` in its key event:
+
+```json
+[
+  { "kind": "post", "where": [{ "path": "topics", "all": ["chess"] }] },
+  { "kind": "auth", "where": [{ "path": "relay", "eq": "https://relay.example.com" }] },
+  { "kind": "com.example.settings", "slot": "chess", "action": "write" },
+  { "kind": "com.example.settings", "slot": "chess", "action": "delete" }
+]
+```
+
+`scope` is an array of up to 100 rules. A non-deletion event MUST match
+one `create` or `write` rule in full. For deletions, check each target
+instead (below). `[]` allows nothing. Every rule names one exact `kind`
+([04 §5](04-events.md#5-kinds)), never `key` or `deletion`. Its `action`
+determines what else it may contain:
+
+| `action` | What matches | Other members |
+| --- | --- | --- |
+| `create` (default) | A first version of that kind with the slot derived below | Optional `where` |
+| `write` | Any version of that kind at exactly `slot`, including first versions, edits, forks and merges | Required `slot`, optional `where` |
+| `delete` | A deletion target of that kind at exactly `slot` | Required `slot` |
+
+`slot` follows [04 §1](04-events.md#1-format), including `""`. No other
+members or actions are allowed. A malformed rule invalidates the entire
+key event, even if another rule would match.
+
+**New addresses.** For `create`, `prev` MUST be absent. Remove `id`, `sig`
+and `slot` from the event to get `x`. The slot MUST be `H(C(x))`
+in the notation of [01 §§1–2](01-encoding.md#2-hashing), written
+as `1220` followed by the hash in lowercase hex. Compute it before the event
+id. The hash includes the signing key digest, timestamps, body and index.
+The same input gives the same event id. Changing the post changes the slot,
+so the app can't pick an existing post's slot and fork it. Use `write` for
+a kind that needs a particular slot.
+
+**Body fields.** `where` is an array of 1 to 32 conditions. All MUST match
+the signed body, whether indexed or not. Each condition has a `path` of
+body member names joined by dots, without `body.` (for example `image.width`).
+Follow each name through an object. A missing member or an array along the
+way fails the condition. At the final member:
+
+| Test | What matches |
+| --- | --- |
+| `eq` | A scalar equal to the given scalar |
+| `in` | A scalar equal to one of the listed scalars |
+| `all` | An array containing every listed scalar, possibly with others |
+| `only` | A nonempty array whose every element is among the listed scalars |
+
+A scalar is a string, integer or boolean. Compare types and values exactly,
+without folding case or normalizing strings. Each list is a nonempty array
+of scalars of one type. Array tests require an array of scalars of that
+type. A condition has exactly one test, or both `all` and `only`, and no
+other members besides `path`. For example, `"all": ["chess"]` allows
+`["chess", "news"]`. Adding `"only": ["chess", "go"]` rejects it but
+allows `["go", "chess"]`. Neither test checks what the text says.
+
+**Replacements and deletions.** `write` grants the address, even if another
+key wrote it. `where` limits the new body only. It doesn't protect old
+versions from replacement or expiration. For a `deletion` event, each
+address in `body.delete` MUST match the `kind` and `slot` of a `delete`
+rule. One unmatched address invalidates the whole event.
+The usual author and target checks still apply ([04 §8](04-events.md#8-deletion)).
+A deletion covers the address, so it can't depend on fields of versions
+a verifier may never have seen.
+
+### 1.2 Keeping the same scope
+
+The root MUST use a fresh key pair for each grant. Every version of its
+key event, including renewals, revocations and endorsements, MUST preserve
+`scope` in canonical form, including its absence. To change permissions,
+revoke the old key and issue a new one. Never give an app a key previously
+issued without limits.
+
+If valid root signatures give the same key conflicting scopes for one
+author, a verifier MUST apply **all** those scopes, even on separate
+branches. Keep the restrictions when discarding old versions and recheck
+stored events when a conflict arrives. A later grant can't undo an earlier
+restriction. A verifier can't enforce a restriction it hasn't received.
 
 ## 2. Checking a key event
 

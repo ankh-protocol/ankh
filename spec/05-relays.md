@@ -215,7 +215,9 @@ Content-Encoding: zstd
 ```
 
 A relay MUST validate it ([04 §2](04-events.md#2-validation)) before storing
-or relaying it. If the event is unresolved because the relay lacks its key
+or relaying it. An event outside its signing key's
+[scope](03-keys.md#11-scoped-signing-keys) gets `invalid`, even if the
+signature checks. If the event is unresolved because the relay lacks its key
 event, it answers with `key-missing` (§3). If the event's key is revoked or
 past its `until`, the relay takes it only if it was made before, by its
 `updated`, or, for a compromised key, if the root endorsed it; otherwise it
@@ -787,7 +789,7 @@ Key events are what make an identity's events checkable, so relays treat them
 specially:
 
 - Relays MUST refuse deletions of key events ([04 §8](04-events.md#8-deletion)),
-  and versions that drop or soften a revocation
+  and versions that change scope or drop or soften a revocation
   ([04 §6.4](04-events.md#64-rules-for-storing-versions)).
 - Relays SHOULD store the key events of every identity whose events they keep.
 - When an event names a key the relay has no key event for, the relay answers

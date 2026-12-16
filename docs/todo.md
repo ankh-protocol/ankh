@@ -90,7 +90,7 @@ find it again when its server is gone.
   ([05 §4](../spec/05-relays.md#4-authentication)) naming the server, the
   action and the files' hashes, with scope fields so signers ask "Upload
   files to cdn.example.com?" ([08 §2.3](../spec/08-signers.md#23-sign)).
-  This is [open question 4](rationale.md#open-questions).
+  This is [open question 3](rationale.md#open-questions).
 - [ ] **Media in events.** A `media` object in the body, for what NIP-92's
   `imeta` tags say: the URL, the hash as a multihash, the type, size and
   dimensions, alt text and a placeholder, so clients can check a file and
@@ -309,7 +309,7 @@ Ankh already makes a follow one event per followed identity
 - [x] Decide how custom kinds are named: a reversed domain, then a name,
   `pub.ditto.theme` ([04 §5](../spec/04-events.md#5-kinds)), so kinds have no
   `/` and go into `ankh:` URIs as they are. Who maintains the core names is
-  still [open question 5](rationale.md#open-questions).
+  still [open question 4](rationale.md#open-questions).
 
 ### Publishing kind definitions
 
@@ -523,12 +523,9 @@ browsers, over Unix sockets, on Android and through relays
 - [ ] Scope fields for more kinds, as they're ported: whatever replaces
   NIP-98 HTTP auth and Blossom's tokens, and app data
   ([08 §2.3](../spec/08-signers.md#23-sign)).
-- [ ] **Keys for apps.** Instead of asking a signer for each event, an app
-  could hold a signing key of its own, issued by the root and limited to
-  some kinds, which relays would refuse to accept for others. Any signing key
-  signs for the whole identity today ([02 §2](../spec/02-identity.md#2-keys)),
-  so this changes key events and what relays check. See
-  [open question 3](rationale.md#open-questions).
+- [x] **Keys for apps.** The root can limit a key by kind, action, slot and
+  body fields ([03 §1.1](../spec/03-keys.md#11-scoped-signing-keys)).
+  Signers issue one with `issueScoped` ([08 §2.5](../spec/08-signers.md#25-issue-and-revoke)).
 - [ ] Test vectors for the remote transport: a pairing, its session keys, and
   a message each way, and the reference implementation to make them.
 - [ ] Try the transports in real signers: Din's for the browser and Unix

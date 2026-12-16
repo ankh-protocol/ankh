@@ -53,9 +53,9 @@ needed only to issue and revoke keys, so it can be kept offline (§5).
 
 All three are written as `did:key` DIDs ([01 §5](01-encoding.md#5-keys-and-key-digests)).
 
-Any signing key the identity has issued and not revoked signs for the whole
-identity. Only the root can issue or revoke signing keys; a signing key can't
-issue another.
+A signing key signs for the whole identity unless the root limits it to
+particular kinds, slots or body fields ([03 §1.1](03-keys.md#11-scoped-signing-keys)).
+Only the root can issue or revoke signing keys. A signing key can't issue another.
 
 ## 3. How an event proves its author
 

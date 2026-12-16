@@ -188,7 +188,8 @@ An event is **valid** when:
    - in a key event, the author's root, which `key` MUST name. Only a key
      event may name a root ([03 §1](03-keys.md#1-the-key-event));
    - otherwise, the key issued by a valid key event by `author` whose slot is
-     `key`.
+     `key`. The event MUST also match the key's scope, if present
+     ([03 §1.1](03-keys.md#11-scoped-signing-keys)), even if endorsed.
 3. For kind `key`, it follows [03 §1](03-keys.md#1-the-key-event); for kind
    `deletion`, §8.
 
@@ -206,9 +207,8 @@ whoever stores it, against what they have.
 
 `author` never changes, whatever happens to the keys. Everything that points
 at a user uses it: references in bodies, queries, follows, mentions, zaps,
-names. Every key an identity issues signs for the whole identity, so a post
-written on the phone can be edited from the laptop, and a deletion from any
-device applies to everything the identity published.
+names. An unrestricted key on a laptop can edit or delete a post written
+on the phone, even if the phone's key could only create it.
 
 ## 4. Revoked keys
 
@@ -294,6 +294,10 @@ Each kind's definition says what its slot holds. Common patterns:
 | **One per author** | `""` | profiles, settings, relay lists |
 | **Named** | a name the author chooses | articles, lists, documents |
 
+A scoped key using `create` MUST use the digest slot in
+[03 §1.1](03-keys.md#11-scoped-signing-keys) instead of a fresh ULID.
+That slot doesn't sort by time. Use `published` for chronological order.
+
 ULIDs begin with their creation time, so slots of posts sort in the order they
 were written. A client that reuses a slot by mistake doesn't overwrite
 anything: its event forks the address, and the relay says so (§6.1).
@@ -330,6 +334,7 @@ consistent:
    versions it replaces. That is the one they all have, except when a merge
    joins two first versions.
 4. A later version of a key event is accepted only if it keeps the
+   scope ([03 §1.2](03-keys.md#12-keeping-the-same-scope)) and
    revocation of every version it replaces
    ([03 §4](03-keys.md#4-changing-and-revoking-keys)); relays refuse one that
    doesn't with `invalid`.

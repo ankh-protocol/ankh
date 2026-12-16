@@ -103,6 +103,20 @@ holds the root controls the identity, and losing it is final. Signing keys,
 on the other hand, are cheap: each device can have its own, and losing a
 device means revoking one key, not losing the identity.
 
+### Keys for apps
+
+A [signer](../spec/08-signers.md) can remember that a chess app may post
+without asking. The app still needs the signer for every move. With a
+[scoped key](../spec/03-keys.md#11-scoped-signing-keys), the app signs on
+its own and readers check the limits against the same key event they
+already fetch. Those limits are public, including any tags or relay URLs.
+
+A rule like "may create posts tagged chess" needs more than a check for
+`chess` and an absent `prev`. A second first version at an existing address
+forks it, and readers could see the app's post in place of the original.
+Deriving the slot from the new post keeps the app from choosing that address.
+It also lets a reader check the grant without fetching the original.
+
 ### The root uses SLH-DSA-SHA2-128s
 
 The root can't be replaced, so its parameter set is permanent for each
@@ -609,14 +623,10 @@ the signature.
 1. **Encryption.** ML-KEM is a lattice scheme, like Falcon.
    Alternatives include a hybrid with HQC, or HQC alone, once standardized.
 2. **MLS for groups:** the cipher suite and event kinds.
-3. **Keys for apps.** Signers ([08](../spec/08-signers.md)) let apps sign
-   without holding the user's keys, but ask the signer for every event. An
-   app could instead hold a short-lived signing key of its own, limited to
-   some kinds, if key events could say so and relays enforced it.
-4. **Blossom authorization** uses Nostr-signed events and needs an Ankh
+3. **Blossom authorization** uses Nostr-signed events and needs an Ankh
    equivalent ([to do](todo.md#media-uploads)).
-5. **Kind names.** Who maintains the list of core names.
-6. **How ids are made.** Ids hash RFC 8785 canonical JSON. A Nostr-style array
+4. **Kind names.** Who maintains the list of core names.
+5. **How ids are made.** Ids hash RFC 8785 canonical JSON. A Nostr-style array
    or a length-prefixed binary layout would leave fewer edge cases between
    languages. Events stay JSON on the wire, so this is only about what is
    hashed and signed.

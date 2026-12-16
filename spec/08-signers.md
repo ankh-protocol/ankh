@@ -63,6 +63,7 @@ an error (§4). On the wire, as on the Unix socket and to remote signers:
 | `sign` | `identity`, `event` | the signed event | unless allowed (§3) |
 | `derive` | `identity`, `info` | a 32-byte secret, base64url | unless allowed (§3) |
 | `issue` | `identity`, `key`, `name?`, `until?` | a key event | always; optional |
+| `issueScoped` | `identity`, `key`, `scope`, `name?`, `until?` | a scoped key event | always; optional |
 | `revoke` | `identity`, `key`, `revoked`, `endorsed?` | a key event | always; optional |
 
 `encrypt` and `decrypt` are reserved for when private messages are specified
@@ -111,7 +112,8 @@ The signer:
 2. Fills in `author` with `identity`; `key` with the key digest of the
    signing key it signs with ([02 §3](02-identity.md#3-how-an-event-proves-its-author));
    `updated` with the time by its own clock; `slot`, if the template has
-   none, with a new lowercase ULID ([04 §6.2](04-events.md#62-choosing-a-slot));
+   none, with a new lowercase ULID (or the digest for a `create` grant,
+   [04 §6.2](04-events.md#62-choosing-a-slot));
    and `published`, if the template has none, with `updated`. A template
    with `prev` and no `published` is `invalid`, since a new version carries
    the `published` of its address ([04 §1](04-events.md#1-format)).
@@ -121,7 +123,8 @@ The signer:
    `updated`) is `invalid`.
 
 A signer that holds no usable signing key for the identity (none issued to
-it, or each revoked or past its `until`) answers `unavailable`. A signer
+it, or each revoked, past its `until` or outside its scope for this event)
+answers `unavailable`. A signer
 SHOULD make sure the key event of the key it signs with is on the identity's
 relays, so that relays and readers can check what it signs
 ([05 §3](05-relays.md#3-keys)).
@@ -172,21 +175,34 @@ Optional, for signers that hold the identity's root, or its seed. They sign
 key events ([03](03-keys.md)) with the root, and answer with the key event,
 which the client publishes.
 
-- **`issue`** `{ identity, key, name?, until? }` issues `key`, a signing key
-  as a `did:key`, with the body fields of the same names
-  ([03 §1](03-keys.md#1-the-key-event)). If the identity has already issued
-  that key, it is a new version of its key event, which changes its `name`
-  or `until`.
+- **`issue`** `{ identity, key, name?, until? }` issues an unrestricted
+  signing key as a `did:key` ([03 §1](03-keys.md#1-the-key-event)).
+  A request containing `scope` is `invalid`.
+- **`issueScoped`** `{ identity, key, scope, name?, until? }` issues a key
+  with exactly the requested [scope](03-keys.md#11-scoped-signing-keys).
+  Missing or malformed scope is `invalid`. A separate method keeps a signer
+  that ignores unknown parameters from issuing an unrestricted key instead.
+  Clients MUST NOT fall back to `issue`.
 - **`revoke`** `{ identity, key, revoked, endorsed? }` revokes `key`, with
   `revoked` `retired` or `compromised`
   ([03 §4](03-keys.md#4-changing-and-revoking-keys)), endorsing the event
   ids in `endorsed` ([03 §5](03-keys.md#5-what-relays-and-clients-do)). Revoking
   a revoked key again, with the same `revoked` or `compromised`, endorses more.
 
-The signer MUST ask the user every time, and MUST NOT let a permission allow
-either. A signer without the root answers `unsupported`. A new version names
-the version it replaces in `prev`, so the signer fetches the key event's
-latest version from the identity's relays first, if it doesn't keep it.
+All three methods MUST ask every time. No permission can allow them.
+A signer without the root answers `unsupported`. The signer checks the
+current heads on the identity's relays unless it already has them. For an
+existing key, `issue` and `issueScoped` may change `name` and `until` only.
+A change of scope, including adding or removing it, is `invalid`. Every
+new version names the heads in `prev` and keeps the scope, even on revocation.
+
+For `issueScoped`, the app generates a fresh key pair and sends only the
+public key. The signer MUST show the user the kinds, actions, slots, field
+tests and lifetime before signing. It MUST distinguish a new post from
+permission to replace an existing one. The app checks the returned key
+event against its request before publishing it. The app can then sign on
+its own. Disconnecting it doesn't revoke the key. `until` limits signed
+dates, not arrival times ([03 §5](03-keys.md#5-what-relays-and-clients-do)).
 
 ### 2.6 `encrypt` and `decrypt`
 
@@ -215,7 +231,7 @@ naming a method as the client will call it:
 - **What can't be granted is ignored**, not refused, so a client asking for
   more still connects. A signer ignores: `sign` without a valid `kind`
   ([04 §5](04-events.md#5-kinds)), which would mean every kind; kind `key`;
-  `issue` and `revoke`; `connect` and `disconnect`, which need
+  `issue`, `issueScoped` and `revoke`; `connect` and `disconnect`, which need
   no permission; unknown methods; entries that aren't objects; duplicates;
   and anything past the first 100 entries.
 - **Narrowing.** `body` names values of the kind's scope fields (§2.3). An
@@ -264,6 +280,7 @@ interface AnkhSigner {
   sign(event: EventTemplate): Promise<Event>
   derive(info: string): Promise<string>
   issue(params: { key: string; name?: string; until?: string }): Promise<Event>
+  issueScoped(params: { key: string; scope: ScopeRule[]; name?: string; until?: string }): Promise<Event>
   revoke(params: { key: string; revoked: 'retired' | 'compromised'; endorsed?: string[] }): Promise<Event>
 }
 ```

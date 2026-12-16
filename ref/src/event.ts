@@ -70,6 +70,18 @@ export const MAX_PREV = 16;
 /** 03 §1: the kind of a key event. */
 export const KEY_KIND = 'key';
 export type Revocation = 'retired' | 'compromised';
+type Scalar = string | number | boolean;
+export type ScopeCondition = { path: string } & (
+  | { eq: Scalar }
+  | { in: Scalar[] }
+  | { all: Scalar[]; only?: Scalar[] }
+  | { only: Scalar[]; all?: Scalar[] }
+);
+export type ScopeRule = { kind: string } & (
+  | { action?: 'create'; where?: ScopeCondition[] }
+  | { action: 'write'; slot: string; where?: ScopeCondition[] }
+  | { action: 'delete'; slot: string }
+);
 const REVOCATIONS: readonly string[] = ['retired', 'compromised'];
 
 /** 04 §5: `post`, `encryption-key`, `pub.ditto.zap-split`. */
@@ -143,6 +155,12 @@ export function modesOf(index: Index | undefined, path: string): string[] {
   return m === undefined ? [] : Array.isArray(m) ? m : [m];
 }
 
+function isBodyPath(path: unknown): path is string {
+  if (typeof path !== 'string') return false;
+  const segments = path.split('.');
+  return segments.length < MAX_BODY_DEPTH && segments.every((s) => FIELD_NAME.test(s));
+}
+
 /** 04 §1.3: check an event's index against its body. */
 function checkIndex(index: unknown, body: Body): void {
   if (!isObject(index)) fail('invalid', 'index must be an object');
@@ -150,10 +168,7 @@ function checkIndex(index: unknown, body: Body): void {
   if (paths.length > MAX_INDEX_PATHS) fail('invalid', `index names at most ${MAX_INDEX_PATHS} paths`);
   const counted = new Set<string>();
   for (const path of paths) {
-    const segments = path.split('.');
-    if (!segments.every((s) => FIELD_NAME.test(s)) || segments.length >= MAX_BODY_DEPTH) {
-      fail('invalid', `index: not a body path: ${JSON.stringify(path)}`);
-    }
+    if (!isBodyPath(path)) fail('invalid', `index: not a body path: ${JSON.stringify(path)}`);
     const value = index[path];
     const modes = Array.isArray(value) ? value : [value];
     if (modes.length === 0 || !modes.every((m) => typeof m === 'string' && MODE.test(m))) {
@@ -233,10 +248,68 @@ export function untilOf(e: Pick<Event, 'body'>): string | undefined {
   return e.body.until as string | undefined;
 }
 
+function checkSlot(slot: unknown): void {
+  if (typeof slot !== 'string' || [...slot].length > MAX_SLOT_LENGTH) {
+    fail('invalid', `slot must be a string of at most ${MAX_SLOT_LENGTH} characters`);
+  }
+}
+
+function scalar(x: unknown): x is Scalar {
+  return typeof x === 'string' || typeof x === 'boolean' || typeof x === 'number';
+}
+
+function checkCondition(c: unknown): void {
+  if (!isObject(c) || !isBodyPath(c.path)) fail('invalid', 'scope: expected a body path');
+  if ('eq' in c) {
+    expectMembers(c, ['path', 'eq'], [], 'scope condition');
+    if (!scalar(c.eq)) fail('invalid', 'scope: eq needs a scalar');
+    return;
+  }
+  if ('in' in c) expectMembers(c, ['path', 'in'], [], 'scope condition');
+  else {
+    expectMembers(c, ['path'], ['all', 'only'], 'scope condition');
+    if (!('all' in c || 'only' in c)) fail('invalid', 'scope: missing test');
+  }
+  for (const test of ['in', 'all', 'only']) {
+    if (!(test in c)) continue;
+    const list = c[test];
+    if (!Array.isArray(list) || !list.length || !list.every((v) => scalar(v) && typeof v === typeof list[0])) {
+      fail('invalid', `scope: ${test} needs a nonempty array of scalars of one type`);
+    }
+  }
+}
+
+function checkScope(scope: unknown): void {
+  if (!Array.isArray(scope) || scope.length > 100) fail('invalid', 'scope: expected an array of at most 100 rules');
+  for (const rule of scope) {
+    if (!isObject(rule) || !isKind(rule.kind) || rule.kind === KEY_KIND || rule.kind === 'deletion') {
+      fail('invalid', 'scope: expected a kind other than key or deletion');
+    }
+    if (rule.action === 'write' || rule.action === 'delete') {
+      expectMembers(rule, ['kind', 'action', 'slot'], rule.action === 'write' ? ['where'] : [], 'scope rule');
+      checkSlot(rule.slot);
+    } else {
+      expectMembers(rule, ['kind'], ['action', 'where'], 'scope rule');
+      if ('action' in rule && rule.action !== 'create') fail('invalid', 'scope: unknown action');
+    }
+    if ('where' in rule) {
+      if (!Array.isArray(rule.where) || !rule.where.length || rule.where.length > 32) {
+        fail('invalid', 'scope: where needs 1 to 32 conditions');
+      }
+      rule.where.forEach(checkCondition);
+    }
+  }
+}
+
+export function scopeOf(e: Pick<Event, 'body'>): ScopeRule[] | undefined {
+  return e.body.scope as ScopeRule[] | undefined;
+}
+
 /** 03 §1: what makes a key event well formed. */
 function checkKeyEvent(x: Event): void {
   if (x.expires !== undefined) fail('invalid', 'a key event cannot expire; use until in its body');
-  expectMembers(x.body, ['key'], ['name', 'until', 'revoked', 'endorsed', 'content'], 'a key event\'s body');
+  expectMembers(x.body, ['key'], ['name', 'scope', 'until', 'revoked', 'endorsed', 'content'], 'a key event\'s body');
+  if ('scope' in x.body) checkScope(x.body.scope);
   if (typeof x.body.key !== 'string') fail('invalid', 'a key event\'s body has the key it issues, as a did:key, in key');
   parseKey(x.body.key, 'signing');
   if (x.slot !== keyDigest(x.body.key)) fail('invalid', 'a key event\'s slot is the key digest of its key');
@@ -268,9 +341,7 @@ export function checkEvent(x: unknown): Event {
   } else if (!isDigest(x.key)) {
     fail('invalid', 'key must be the key digest of the signing key');
   }
-  if (typeof x.slot !== 'string' || [...x.slot].length > MAX_SLOT_LENGTH) {
-    fail('invalid', `slot must be a string of at most ${MAX_SLOT_LENGTH} characters`);
-  }
+  checkSlot(x.slot);
   if ('prev' in x) {
     const p = x.prev;
     if (!Array.isArray(p) || p.length === 0 || p.length > MAX_PREV || !p.every(isDigest)) {
@@ -300,13 +371,18 @@ interface Common {
   published?: string;
   /** When this version is made. */
   updated: string;
-  slot: string;
+  /** Omit for a digest slot (03 §1.1). */
+  slot?: string;
   prev?: string[];
   body?: Body;
 }
 
 function build(fields: Record<string, unknown>, signer: Signer, context: (typeof CONTEXT)[keyof typeof CONTEXT]): Event {
   for (const k of Object.keys(fields)) if (fields[k] === undefined) delete fields[k];
+  if (!('slot' in fields)) {
+    if ('prev' in fields) fail('invalid', 'an edit needs the original slot');
+    fields.slot = digestOf(fields);
+  }
   const id = digestOf(fields);
   return { id, ...fields, sig: signer.sign(id, context) } as Event;
 }
@@ -345,9 +421,14 @@ export function createKeyEvent(o: {
   endorsed?: string[];
   until?: string;
   name?: string;
+  scope?: ScopeRule[];
   content?: string;
 }): Event {
   const body: Body = { key: o.key };
+  if (o.scope !== undefined) {
+    checkScope(o.scope);
+    body.scope = o.scope;
+  }
   if (o.name !== undefined) body.name = o.name;
   if (o.until !== undefined) body.until = o.until;
   if (o.revoked !== undefined) body.revoked = o.revoked;
