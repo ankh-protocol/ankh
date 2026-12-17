@@ -65,7 +65,7 @@ fall, SHA-256:
 beside what Ankh calls it or does instead. [Rationale](docs/rationale.md)
 explains the choices, compares Ankh with prior
 work and lists the open questions. [To do](docs/todo.md) lists the work the
-draft still needs.
+draft still needs. [Symbolism](docs/symbolism.md) counts the number.
 
 ## At a glance
 

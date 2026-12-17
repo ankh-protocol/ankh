@@ -47,6 +47,7 @@ const PAGES = [
   { src: 'docs/rationale.md', out: 'rationale.html' },
   { src: 'docs/todo.md', out: 'todo.html' },
   { src: 'ref/vectors/README.md', out: 'vectors.html', nav: 'Test vectors' },
+  { src: 'docs/symbolism.md', out: 'symbolism.html' },
 ];
 
 /** Repository paths that aren't pages but have one that stands in for them. */
