@@ -412,7 +412,7 @@ publish their definitions:
 
 | Name | Id | Storage | Defined in | Relays |
 | --- | --- | --- | --- | --- |
-| `def` | `12208a64bf2feed54ed29707cecc71d8f82d297c9fe0ef137ea78ac7845bc765b951` | regular | here | learn the kind its body defines |
+| `def` | `122010f85210733569d9e542f7caa28dc68132c265e480425b70dcf0ae11f55ceb7b` | addressable, the kind it defines | here | learn the kind its body defines, and check its slot |
 | `key` | `122061640dec4af7e3996ef24e933ff3601cfd5437b803e8143c74095723141e104a` | addressable | [03 §1](03-keys.md#1-the-key-event) | check signatures against it, and enforce revocation |
 | `deletion` | `122078973d5d154379554667899dd5d533a0238403157bb38ddcccd339d5ae993652` | regular | §8 | remove what it names |
 | `auth` | `1220f37d66290ed8ad5b2cce22d244f23199f80d76f43962376a7efd84766fb38091` | regular | [05 §4](05-relays.md#4-authentication) | authenticate the request that carries it |
@@ -424,7 +424,9 @@ included:
 ```json
 {
   "name": "def",
-  "storage": "regular",
+  "storage": "addressable",
+  "slot": { "type": "digest" },
+  "expires": "forbidden",
   "types": {
     "type": {
       "type": "object",
@@ -458,13 +460,41 @@ included:
 }
 ```
 
-A `def` event is checked as any event is, and its body as a definition
-(§5.5). A store that holds a valid `def` event knows the kind its body
-defines, and can check events of that kind. It keeps the definition as long
-as it holds events of the kind, whatever happens to the `def` event. Copies
-of one definition in several `def` events define one kind.
+A `def` event is an addressable event whose slot is the kind it defines, as
+a key event's slot is the digest of the key it issues
+([03 §1](03-keys.md#1-the-key-event)). Beyond its definition, relays enforce
+these rules:
 
-The definition of `def` indexes `name`, so definitions can be found by
+1. **Its slot is `D(body)`**: the kind its body defines (§5.1). Relays
+   refuse a `def` event whose slot is anything else.
+2. **It has no `prev`.** Every version at its address holds the same
+   definition, so there is nothing to edit. An author who signs the same
+   definition again, with another key, makes a second first version at the
+   address: a fork (§6.1) that never needs merging, since every head holds
+   the same definition.
+3. **It can't be deleted** (§8), as key events can't.
+4. Its body is a valid definition (§5.5).
+
+So whoever has a kind finds its definition with the same query that finds a
+key event, the kind and the slot, from any author:
+
+```json
+{ "where": { "kind": "<def>", "slot": "1220f00d…" } }
+```
+
+Every copy it finds holds the same definition, which the reader checks by
+hashing the body. Copies signed by different authors define one kind, so a
+definition never depends on one identity or one key: if a copy's key is
+revoked as compromised and relays refuse it, any other copy, or a new one,
+does the same job. Anyone may sign a `def` event for any definition, and apps
+ship the `def` events of the kinds they use, already signed, with the key
+events of the keys that signed them, to publish wherever they're missing.
+
+A store that holds a valid `def` event knows the kind its body defines, and
+can check events of that kind. It keeps the definition as long as it holds
+events of the kind.
+
+The definition of `def` also indexes `name`, so definitions can be found by
 name: `{"kind": "<def>", "body.name": "post"}`.
 
 The definitions of `key`, `deletion` and `auth` are in the documents that
@@ -617,11 +647,11 @@ Its definition:
   does is invalid. An id that names a version of an addressable event deletes
   nothing.
 - Each address's author MUST equal the deletion's own `author`, and
-  addresses of kind `key` can't be deleted. An id names an event the store
-  may not have, so for ids these rules apply when the store has the event,
-  or when it arrives: a deletion never removes another author's event, or
-  an event of kind `key`, `deletion` or `def`. Deletions are final, and key
-  events and definitions are what verifiers need to check other events.
+  addresses of kind `key` and `def` can't be deleted. An id names an event
+  the store may not have, so for ids these rules apply when the store has the
+  event, or when it arrives: a deletion never removes another author's
+  event, or a deletion. Deletions are final, and key events and definitions
+  are what verifiers need to check other events.
 - A store holding a valid deletion removes the events it names by id, and
   every version at each address it names whose `updated` is not later than
   the deletion's `published`. It keeps the deletion as a tombstone, and
@@ -682,7 +712,7 @@ these changes:
 
 | Name | Id | Storage, slot | Defined in |
 | --- | --- | --- | --- |
-| `def` | `12208a64bf2feed54ed29707cecc71d8f82d297c9fe0ef137ea78ac7845bc765b951` | regular | §5.7 |
+| `def` | `122010f85210733569d9e542f7caa28dc68132c265e480425b70dcf0ae11f55ceb7b` | addressable, the kind it defines | §5.7 |
 | `key` | `122061640dec4af7e3996ef24e933ff3601cfd5437b803e8143c74095723141e104a` | addressable, the key digest of the key it issues | [03 §1](03-keys.md#1-the-key-event) |
 | `deletion` | `122078973d5d154379554667899dd5d533a0238403157bb38ddcccd339d5ae993652` | regular | §8 |
 | `auth` | `1220f37d66290ed8ad5b2cce22d244f23199f80d76f43962376a7efd84766fb38091` | regular | [05 §4](05-relays.md#4-authentication) |

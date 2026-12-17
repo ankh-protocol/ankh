@@ -336,12 +336,10 @@ and index by, published in a `def` event
   any, keeping every check linear in the event's size.
 - [ ] **Which `kind-info` to believe.** Anyone can publish one for any kind.
   Decide what clients should trust by default.
-- [ ] **Finding a definition by its kind.** A `def` event's id isn't its kind,
-  and nothing indexes the digest of its body, so neither a client nor a
-  relay can ask another relay for the definition of a kind it has only the
-  id of. Options: relays index each `def` event by the kind it defines, as a
-  query field of its own; or `def` events become addressable, with the kind
-  as their slot, as key events have their key's digest.
+- [x] **Finding a definition by its kind.** A `def` event is addressable, and
+  its slot is the kind it defines, so `{"kind": <def>, "slot": <kind>}` finds
+  every copy, as key events are found
+  ([04 §5.7](../spec/04-events.md#57-core-kinds)).
 - [ ] **Relays sharing definitions**: syncing `def` events alongside the
   events that need them.
 - [ ] The cost of 68-character kinds in every event and address, and whether

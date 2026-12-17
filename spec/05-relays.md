@@ -801,7 +801,8 @@ received asks for them in a second request.
 Key events are what make an identity's events checkable, so relays treat them
 specially:
 
-- Relays MUST refuse deletions of key events ([04 §8](04-events.md#8-deletion)),
+- Relays MUST refuse deletions of key events, as of `def` events (§6)
+  ([04 §8](04-events.md#8-deletion)),
   and versions that drop or soften a revocation
   ([04 §6.4](04-events.md#64-rules-for-storing-versions)).
 - Relays SHOULD store the key events of every identity whose events they keep.
@@ -942,7 +943,8 @@ A relay checks every event against its kind's definition
 ([04 §5.6](04-events.md#56-checking-an-event-against-its-kind)), so it needs
 the definition first. It has the core kinds built in
 ([04 §5.7](04-events.md#57-core-kinds)), and learns every other kind from a
-`def` event, which is published like any event.
+`def` event, which is published like any event: an addressable event whose
+slot is the kind it defines ([04 §5.7](04-events.md#57-core-kinds)).
 
 - When an event's kind is one the relay has no definition for, it answers
   `409` with `kind-missing` and the kind. The client publishes a `def` event
@@ -952,12 +954,25 @@ the definition first. It has the core kinds built in
   { "error": "kind-missing", "message": "publish the kind's definition first", "kind": "1220f00d…" }
   ```
 
-  Clients carry the `def` events of the kinds they publish, so that they can
-  bring any relay up to date. A `def` event's body hashes to the kind it
-  defines, so whoever has a definition can check that it is the right one,
-  wherever it came from.
-- A relay refuses a `def` event whose body isn't a valid definition
-  ([04 §5.5](04-events.md#55-checking-a-definition)) with `invalid`.
+  Clients carry the `def` events of the kinds they publish, and the key
+  events of the keys that signed them, so that they can bring any relay up
+  to date. A `def` event's body hashes to the kind it defines, so whoever has
+  a definition can check that it is the right one, wherever it came from,
+  whoever signed it.
+- Anyone who has a kind and not its definition, a client that fetched an
+  event of a kind it doesn't know or a relay asked to take one, finds it by
+  the kind and the slot, as it finds a key event (§3):
+
+  ```json
+  { "where": { "kind": "<def>", "slot": "1220f00d…" } }
+  ```
+
+  A relay MAY fetch a definition this way from other relays itself, instead
+  of answering `kind-missing`.
+- A relay refuses with `invalid` a `def` event whose body isn't a valid
+  definition ([04 §5.5](04-events.md#55-checking-a-definition)), whose slot
+  isn't the digest of its body, or that has `prev`, and deletions of `def`
+  events ([04 §8](04-events.md#8-deletion)).
 - A relay MAY refuse kinds it doesn't want to carry, or definitions that
   would cost it too much to index, with `kind-refused`, whether when their
   `def` event arrives or when their events do. It says in its information
@@ -965,5 +980,6 @@ the definition first. It has the core kinds built in
 - A relay that has a kind's definition SHOULD keep a `def` event for it as
   long as it holds events of the kind, and serve it, so that clients can
   learn the kinds of what they fetch.
-- Copies of one definition in different `def` events are one kind. A relay
-  MAY keep only one of them.
+- Copies of one definition in `def` events by different authors are one kind.
+  A relay MAY keep only some of them, but SHOULD keep more than one where it
+  can, so that a definition doesn't depend on one author's key.

@@ -271,7 +271,19 @@ function keyVectors() {
   const ivyPost = createEvent({ author: ivy.identity, signer: ivy.signing(0), kind: K.post, published: at(), body: { content: 'Hi from Ivy.', topics: ['ankh'] } });
   const unknownKind: Definition = { name: 'poll', storage: 'regular', fields: { question: { type: 'string' } } };
   const cases = [
-    ...defs.map((d) => ({ name: `the def event of ${(d.body as unknown as Definition).name}, from the laptop: valid`, event: d })),
+    ...defs.map((d) => ({ name: `the def event of ${(d.body as unknown as Definition).name}, from the laptop, its slot the kind it defines: valid`, event: d })),
+    {
+      name: 'a def event whose slot is another kind: invalid',
+      event: createEvent({ author: id, signer: heidi.signing(1), kind: DEF_KIND, updated: at(1_600), slot: K.note, body: DEFINITIONS.post as unknown as Body }),
+    },
+    {
+      name: 'a later version of a def event (prev): invalid',
+      event: createEvent({ author: id, signer: heidi.signing(1), kind: DEF_KIND, published: defs[0]!.published, updated: at(1_700), slot: K.post, prev: [defs[0]!.id], body: DEFINITIONS.post as unknown as Body }),
+    },
+    {
+      name: 'a deletion of a def event\'s address: invalid',
+      event: regular(1, { at: 363_000, kind: DELETION_KIND, body: { delete: [formatAddress(id, DEF_KIND, K.post)] } }),
+    },
     {
       name: 'phone note, with topics its kind doesn\'t index: valid, but the key was later revoked as compromised, so clients warn',
       event: regular(0, { at: 60_000, kind: K.note, body: { content: 'Written before my phone was stolen.', topics: ['ankh'] } }),
@@ -335,6 +347,7 @@ function keyVectors() {
     { name: 'every version of every kind but keys and definitions, by updated: a regular event\'s is its published', query: { where: { kind: { $nin: [KEY_KIND, DEF_KIND] } }, versions: 'all' } },
     { name: 'updated in a window: regular events by their published, addressable ones by their updated', query: { where: { kind: { $nin: [KEY_KIND, DEF_KIND] }, updated: { $gte: at(195_000), $lt: at(390_000) } }, versions: 'all' } },
     { name: 'published in a window', query: { where: { kind: { $nin: [KEY_KIND, DEF_KIND] }, published: { $gte: at(150_000), $lt: at(390_000) } } } },
+    { name: 'a kind\'s definition by the kind, the slot of its def events', query: { where: { kind: DEF_KIND, slot: K.article } } },
     { name: 'definitions by name', query: { where: { kind: DEF_KIND, 'body.name': { $in: ['post', 'note'] } } } },
     { name: 'autocomplete on a profile name', query: { where: { kind: K.profile, 'body.name': { $prefix: 'hei' } } } },
     { name: 'a home feed: posts by the identities Heidi follows', query: { where: { kind: K.post, author: { $in: follows } } } },

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
 import { digestOf } from '../src/codec.ts';
-import { type Event } from '../src/event.ts';
+import { createEvent, type Body, type Event } from '../src/event.ts';
 import { ERROR_STATUS, publishResponse, type ErrorBody, type ErrorCode } from '../src/http.ts';
 import { DEF_KIND, DELETION_KIND, KEY_KIND, kindOf, type Definition } from '../src/kinds.ts';
 import { headsOf, newest, Store, type PutResult } from '../src/store.ts';
@@ -51,6 +51,32 @@ test('a store needs a kind\'s definition first, and learns it from a def event',
   // Definitions can be found by name.
   assert.deepEqual(s.query({ where: { kind: DEF_KIND, 'body.name': 'post' } }).map((e) => e.id), [def(erin, DEFINITIONS.post).id]);
   assert.deepEqual(s.query({ where: { kind: DEF_KIND, 'body.name': { $prefix: 'po' } } }).map((e) => e.id), [def(erin, DEFINITIONS.post).id]);
+});
+
+test('a definition is found by its kind, as the slot of its def events, in every author\'s copy', () => {
+  const s = store();
+  const copies = [def(erin, DEFINITIONS.post, 0), def(fred, DEFINITIONS.post, 5)];
+  // storeWith published Erin's copy; Fred's is another address, so it doesn't fork Erin's.
+  assert.deepEqual(s.publish(copies[1]), { ok: true });
+  const found = s.query({ where: { kind: DEF_KIND, slot: K.post } });
+  assert.deepEqual(found.map((e) => e.id).sort(), copies.map((e) => e.id).sort());
+  assert.deepEqual(new Set(found.map((e) => e.author)), new Set([erin.identity, fred.identity]));
+  for (const e of found) assert.equal(kindOf(e.body as unknown as Definition), K.post, 'every copy hashes to the kind');
+  assert.equal(s.count({ where: { kind: DEF_KIND, slot: K.post } }), 2, 'one address per author');
+  // A def event signed at another kind's slot, or a later version of one, is refused.
+  const at6 = { author: fred.identity, signer: fred.signing(0), kind: DEF_KIND, updated: at(6), body: DEFINITIONS.post as unknown as Body };
+  refused(s.publish(createEvent({ ...at6, slot: K.note })), 'invalid', /slot is the kind it defines/);
+  refused(s.publish(createEvent({ ...at6, slot: K.post, published: copies[1]!.published, prev: [copies[1]!.id] })), 'invalid', /has no prev/);
+});
+
+test('def events can\'t be deleted, by address or by id', () => {
+  const s = store();
+  const d = def(erin, DEFINITIONS.post);
+  refused(s.publish(ev({ kind: DELETION_KIND, at: 10, body: { delete: [formatAddress(me, DEF_KIND, K.post)] } })), 'invalid', /def events cannot be deleted/);
+  // An id names a regular event only, so a def event's id deletes nothing.
+  assert.equal(code(s.publish(ev({ kind: DELETION_KIND, at: 11, body: { delete: [d.id] } }))), 'ok');
+  assert.equal(s.get(d.id)?.id, d.id);
+  assert.deepEqual(s.query({ where: { kind: DEF_KIND, slot: K.post } }).map((e) => e.id), [d.id]);
 });
 
 test('a def event whose body isn\'t a valid definition is refused', () => {
@@ -246,7 +272,7 @@ test('deleting by id removes a regular event, and refuses it again, even before 
   assert.equal(s.count({ where: { kind: K.post } }), 0);
 });
 
-test('a deletion by id never removes another author\'s event, a key event, a deletion or a definition', () => {
+test('a deletion by id never removes another author\'s event or a deletion, and ids of key and def events, which are addressable, delete nothing', () => {
   const s = store();
   const fredsPost = event(fred, { body: text('Fred\'s') });
   const fredsLater = event(fred, { at: 1, body: text('Fred\'s, later') });

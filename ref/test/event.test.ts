@@ -244,6 +244,7 @@ test('deletions are regular, and name their author\'s events by id and addresses
   assert.match(reason(check(del({ delete: [dave.identity] }))), /not identities/);
   assert.match(reason(check(del({ delete: [`${dave.identity}:post`] }))), /must be an identity, an event id or an address/);
   assert.match(reason(check(del({ delete: [addr(KEY_KIND, dave.signing(0).id)] }))), /key events cannot be deleted/);
+  assert.match(reason(check(del({ delete: [addr(DEF_KIND, K.post)] }))), /def events cannot be deleted/);
   assert.match(reason(check(event(dave, { kind: DELETION_KIND, slot: 'd', body: { delete: [post.id] } }))), /kind deletion is regular/);
   // An id names an event the verifier may not have, so another author's event, or a key event, by id is still a valid deletion.
   assert.equal(check(del({ delete: [dave.issue(0).id] })).valid, true);
@@ -291,13 +292,24 @@ test('auth events: a relay\'s base URL, and an expires at most ten minutes after
   assert.match(reason(check(auth({}, 60_000))), /missing relay/);
 });
 
-test('def events publish definitions, checked as definitions', () => {
+test('def events are addressable, their slot the kind they define, and publish definitions', () => {
   const d = def(dave, DEFINITIONS.article);
   assert.equal(d.kind, DEF_KIND);
-  assert.equal(kindOf(d.body as unknown as Definition), K.article, 'the kind a def event defines is the digest of its body');
+  assert.equal(d.slot, K.article, 'the slot is the kind the def event defines');
+  assert.equal(kindOf(d.body as unknown as Definition), K.article, 'which is the digest of its body');
+  assert.equal(d.updated, d.published);
   assert.equal(check(d).valid, true);
-  // The definition of def is itself a valid definition, so it can be published too.
-  assert.equal(check(def(dave, testKinds(DEF_KIND)!)).valid, true);
+  // The definition of def is itself a valid definition, so it can be published too, at the slot of its own kind.
+  const ofDef = def(dave, testKinds(DEF_KIND)!);
+  assert.equal(ofDef.slot, DEF_KIND);
+  assert.equal(check(ofDef).valid, true);
+
+  // Its slot is D(body), and nothing else; it has no versions, and doesn't expire.
+  assert.match(reason(check(reid({ ...d, slot: K.post }))), /a def event's slot is the kind it defines/);
+  assert.match(reason(check(reid({ ...d, slot: 'article' }))), /slot: must be a digest/);
+  assert.match(reason(check(reid({ ...d, slot: undefined, updated: undefined }))), /kind def is addressable/);
+  assert.match(reason(check(reid({ ...d, updated: at(5), prev: [d.id] }))), /a def event has no prev/);
+  assert.match(reason(check(reid({ ...d, expires: at(1) }))), /cannot expire/);
   const bad = (body: unknown) => check(reid({ ...d, body }));
   assert.match(reason(bad({ name: 'x', storage: 'regular' })), /missing fields/);
   assert.match(reason(bad({ name: 'Post', storage: 'regular', fields: {} })), /lowercase letters and digits/);

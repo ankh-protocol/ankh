@@ -74,8 +74,11 @@ function compareSort(a: Scalar | undefined, b: Scalar | undefined): number {
   return a < b ? -1 : 1;
 }
 
-/** Kinds a deletion never removes by id (04 §8). */
-const UNDELETABLE: ReadonlySet<string> = new Set([KEY_KIND, DELETION_KIND, DEF_KIND]);
+/**
+ * Kinds a deletion never removes by id (04 §8). Ids delete only regular
+ * events, so key and `def` events, which are addressable, are never named.
+ */
+const UNDELETABLE: ReadonlySet<string> = new Set([DELETION_KIND]);
 
 export interface StoreOptions {
   /** The index modes the store supports (05 §2.4, §5). `exact` always; all three by default. */
@@ -243,7 +246,7 @@ export class Store {
       authors.add(d.author);
       this.deletedIds.set(id, authors);
       const e = this.events.get(id);
-      // An id names a regular event of the deletion's author, and never a key event, a deletion or a definition.
+      // An id names a regular event of the deletion's author, and never a deletion.
       if (e && !isAddressable(e) && e.author === d.author && !UNDELETABLE.has(e.kind)) this.events.delete(id);
     }
     for (const address of addresses) {

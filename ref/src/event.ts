@@ -13,6 +13,7 @@ import {
   FIELD_NAME,
   indexOf,
   KEY_KIND,
+  kindOf,
   MAX_INDEXED_VALUES,
   type Definition,
   type KindLookup,
@@ -155,7 +156,15 @@ function checkDeletion(x: Event): void {
     if (!a) continue;
     if (a.author !== x.author) fail('invalid', 'a deletion can only delete its author\'s events');
     if (a.kind === KEY_KIND) fail('invalid', 'key events cannot be deleted');
+    if (a.kind === DEF_KIND) fail('invalid', 'def events cannot be deleted');
   }
+}
+
+/** 04 §5.7: the rules of `def` events beyond their definition. */
+function checkDef(x: Event): void {
+  checkDefinition(x.body);
+  if (x.slot !== kindOf(x.body as unknown as Definition)) fail('invalid', 'a def event\'s slot is the kind it defines, the digest of its body');
+  if (x.prev !== undefined) fail('invalid', 'a def event has no prev: there is nothing to edit');
 }
 
 /** The signing key a key event issues. Assumes the event passed checkEvent. */
@@ -242,7 +251,7 @@ export function checkEvent(x: unknown, lookup: KindLookup = coreKinds): Event {
   checkAgainstKind(e, d);
   if (e.kind === KEY_KIND) checkKeyEvent(e);
   if (e.kind === DELETION_KIND) checkDeletion(e);
-  if (e.kind === DEF_KIND) checkDefinition(e.body);
+  if (e.kind === DEF_KIND) checkDef(e);
   return e;
 }
 
@@ -299,9 +308,19 @@ export function createEvent(o: {
   );
 }
 
-/** A `def` event (04 §5.7), publishing a definition. Its body's digest is the kind it defines. */
+/**
+ * A `def` event (04 §5.7), publishing a definition. It is addressable, and
+ * its slot is the kind it defines, the digest of its body.
+ */
 export function createDef(o: { author: string; signer: Signer; published: string; definition: Definition }): Event {
-  return createEvent({ author: o.author, signer: o.signer, kind: DEF_KIND, published: o.published, body: o.definition as unknown as Body });
+  return createEvent({
+    author: o.author,
+    signer: o.signer,
+    kind: DEF_KIND,
+    updated: o.published,
+    slot: kindOf(o.definition),
+    body: o.definition as unknown as Body,
+  });
 }
 
 /** A key event (03 §1), signed by the root. */

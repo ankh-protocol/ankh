@@ -5,7 +5,11 @@
       "name": "def (the spec's)",
       "definition": {
         "name": "def",
-        "storage": "regular",
+        "storage": "addressable",
+        "slot": {
+          "type": "digest"
+        },
+        "expires": "forbidden",
         "types": {
           "type": {
             "type": "object",
@@ -166,7 +170,7 @@
           "fields"
         ]
       },
-      "id": "12208a64bf2feed54ed29707cecc71d8f82d297c9fe0ef137ea78ac7845bc765b951",
+      "id": "122010f85210733569d9e542f7caa28dc68132c265e480425b70dcf0ae11f55ceb7b",
       "indexes": {
         "name": [
           "exact",

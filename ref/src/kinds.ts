@@ -70,7 +70,9 @@ export const FIELD_NAME = /^[a-z][a-z0-9_-]{0,63}$/;
 /** 04 §5.7: the definition of `def`, which describes every definition, itself included. */
 export const DEF_DEFINITION: Definition = {
   name: 'def',
-  storage: 'regular',
+  storage: 'addressable',
+  slot: { type: 'digest' },
+  expires: 'forbidden',
   types: {
     type: {
       type: 'object',

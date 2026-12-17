@@ -115,7 +115,7 @@
           "kind": {
             "$nin": [
               "122061640dec4af7e3996ef24e933ff3601cfd5437b803e8143c74095723141e104a",
-              "12208a64bf2feed54ed29707cecc71d8f82d297c9fe0ef137ea78ac7845bc765b951"
+              "122010f85210733569d9e542f7caa28dc68132c265e480425b70dcf0ae11f55ceb7b"
             ]
           }
         },
@@ -141,7 +141,7 @@
           "kind": {
             "$nin": [
               "122061640dec4af7e3996ef24e933ff3601cfd5437b803e8143c74095723141e104a",
-              "12208a64bf2feed54ed29707cecc71d8f82d297c9fe0ef137ea78ac7845bc765b951"
+              "122010f85210733569d9e542f7caa28dc68132c265e480425b70dcf0ae11f55ceb7b"
             ]
           },
           "updated": {
@@ -164,7 +164,7 @@
           "kind": {
             "$nin": [
               "122061640dec4af7e3996ef24e933ff3601cfd5437b803e8143c74095723141e104a",
-              "12208a64bf2feed54ed29707cecc71d8f82d297c9fe0ef137ea78ac7845bc765b951"
+              "122010f85210733569d9e542f7caa28dc68132c265e480425b70dcf0ae11f55ceb7b"
             ]
           },
           "published": {
@@ -179,10 +179,22 @@
       ]
     },
     {
+      "name": "a kind's definition by the kind, the slot of its def events",
+      "query": {
+        "where": {
+          "kind": "122010f85210733569d9e542f7caa28dc68132c265e480425b70dcf0ae11f55ceb7b",
+          "slot": "122039c84dc375979b37019e37f460b960226a37c766c8803e43ad0533982f824126"
+        }
+      },
+      "expected": [
+        "1220d0002f9b269b44a35a0957ea1083b6e2fd0b41359cbd19388d334f71027aadfa"
+      ]
+    },
+    {
       "name": "definitions by name",
       "query": {
         "where": {
-          "kind": "12208a64bf2feed54ed29707cecc71d8f82d297c9fe0ef137ea78ac7845bc765b951",
+          "kind": "122010f85210733569d9e542f7caa28dc68132c265e480425b70dcf0ae11f55ceb7b",
           "body.name": {
             "$in": [
               "post",
@@ -192,8 +204,8 @@
         }
       },
       "expected": [
-        "1220dffed5840483ff3400305545b326066c6474b22d74a26ad6afcff010411095ef",
-        "122019f1a0dda6f36a7e434b9ad6a7f695b805ac8b42a6397df4082d89c973993773"
+        "122044dbedee55b6250dd26a1c41d5a31a9e65e21b273f5664ec9d429da113d16588",
+        "1220d4be4fe2d4009daa7b834f798eede4a27f4cfb8619cff8e5c7fc3eb86da49699"
       ]
     },
     {

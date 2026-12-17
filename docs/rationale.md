@@ -194,8 +194,24 @@ That solves several problems at once:
   core kinds need no author: this specification gives their definitions, and
   their ids follow. The definition of `def` describes every definition,
   itself included, and its id is the hash of itself, which an event id
-  couldn't be. And a kind doesn't depend on one identity or one event: anyone
-  can publish its definition again, and it's the same kind.
+  couldn't be. And a kind doesn't depend on one identity, one event or one
+  key: anyone can publish its definition again, and it's the same kind. Had
+  a kind been the id of the event that defines it, a definition signed with a
+  key later revoked as compromised would be refused by relays, and every
+  event of the kind, whoever wrote it, would go with it.
+
+Definitions travel in `def` events like everything else, so an export is one
+stream of signed events, definitions and key events included, and a relay or
+client takes it in with nothing but the event machinery. A `def` event is
+addressable, and its slot is the kind it defines, which relays check, just
+as a key event's slot is the digest of the key it issues
+([04 §5.7](../spec/04-events.md#57-core-kinds)). So whoever has a kind finds
+its definition the way it finds a key: `{"kind": <def>, "slot": <kind>}`.
+Its versions would all hold the same definition, so it has none. Two other
+ways were weighed: definitions as unsigned events, whose ids would be their
+kinds, which would have been the only events without a signature; and an
+endpoint of their own, `/kinds/<id>`, which would have made definitions
+something other than events, and exports two formats.
 
 A definition holds only what relays check, plus a `name`, so that two kinds
 with the same fields but different meanings, a like and a bookmark, say,
@@ -280,9 +296,8 @@ Nostr has four storage rules chosen by kind number: regular, replaceable,
 addressable and ephemeral. An earlier draft of Ankh had one: every event
 lived at an address and could be edited. That gave editing everywhere
 ([nips#646](https://github.com/nostr-protocol/nips/issues/646)), but many
-things are better never changing: a kind definition, whose id has to name
-the same thing forever; an auth event; a deletion; a message others have
-answered. Each had to be given a throwaway slot, carried `updated` and
+things are better never changing: an auth event; a deletion; a post others
+have answered. Each had to be given a throwaway slot, carried `updated` and
 `slot` for nothing, and could still be edited by its author.
 
 So Ankh has two, chosen by the kind's definition

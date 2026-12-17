@@ -120,8 +120,9 @@ The signer:
    signing key it signs with ([02 §3](02-identity.md#3-how-an-event-proves-its-author)).
 3. For a regular kind, fills in `published` with the time by its own clock.
    For an addressable kind, fills in `updated` with the time by its own
-   clock; `slot`, if the template has none and the kind's slot is a `ulid`,
-   with a new lowercase ULID; and `published`, if the template has none,
+   clock; `slot`, if the template has none, with a new lowercase ULID if the
+   kind's slot is a `ulid`, or for kind `def` with the digest of the body
+   ([04 §5.7](04-events.md#57-core-kinds)); and `published`, if the template has none,
    with `updated`. A template with `prev` and no `published` is `invalid`,
    since a new version carries the `published` of its address
    ([04 §1](04-events.md#1-format)).
