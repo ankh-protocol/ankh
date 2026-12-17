@@ -125,6 +125,28 @@ with the app closed, need relays to push instead.
 - [ ] **Privacy and abuse.** The relay learns the push endpoint and the
   query. Limit registrations per identity, and how often a relay pushes.
 
+### Finding where people publish
+
+Ankh has no answer yet to the problem Nostr's outbox model
+([NIP-65](https://github.com/nostr-protocol/nips/blob/master/65.md)) tries
+to solve: given an identity, which relays hold its events, and where do
+replies and mentions of it go. The draft has only a `relays` kind ported
+from 10002 ([04 §9](../spec/04-events.md#9-nostrs-kinds-and-tags)) and the
+optional `relays` of a name ([07 §1](../spec/07-names.md#1-lookup)).
+
+- [ ] **Decide how a reader finds an identity's events, and how events about
+  someone reach them.** The outbox model failed in practice: finding a relay
+  list needs a relay to ask first, so a few indexers became the directory;
+  every client has to route queries itself and hold connections to hundreds
+  of relays, so most give up and read from a few large ones; lists go stale
+  and users don't keep them; and replies and mentions from strangers can't
+  be found at all. Ideas raised so far, none settled: home relays with an
+  identity's record of them stored by every relay; aggregator relays that
+  gather a home feed for the client; delivering events to the homes of the
+  identities they mention, like ActivityPub's inboxes. Decide first what
+  the answer must protect (an author no relay can hide, any client working
+  with any relay, small relays staying viable), since these pull apart.
+
 ## Queries
 
 ### One filter language
