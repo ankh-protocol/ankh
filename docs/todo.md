@@ -334,6 +334,15 @@ and index by, published in a `def` event
 - [ ] **Standard definitions** for the common kinds (posts, follows,
   reactions, reposts, articles, reports, relay lists), and who publishes
   them ([open question 5](rationale.md#open-questions)).
+- [ ] **Audit the kind flags** (`storage`, `expires`, `maxLifetime`,
+  `editable`, `deletable`, `store`, `scope`;
+  [04 §5.2](../spec/04-events.md#52-definitions)), and consider removing or
+  merging some before they're set in stone. `editable` especially: an
+  addressable kind that can't be edited is close to a regular one, and only
+  `def` uses it, to keep one copy per author at an address; `storage` and
+  `editable` might be one member with three values, or `def` might not need
+  it at all. Likewise whether `store: false` is just a short `expires`, and
+  whether `deletable` belongs to the kind or to relays' policy.
 - [ ] **Evolving the schema language.** A relay refuses a definition that uses
   a type, member or mode it doesn't know, and `def`'s own definition lists
   them, so adding one means a new core `def` kind. Decide how that happens,
