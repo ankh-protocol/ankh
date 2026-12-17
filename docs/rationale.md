@@ -12,7 +12,8 @@ long enough for Nostr to grow, and its fall now takes every account with it.
 
 Ankh keeps Nostr's simplicity where it can: the identity is still a public
 key, with nothing to register. What changes is that the identity is a key that
-does nothing but issue other keys, and it rests on SHA-256 alone.
+does nothing but issue other keys, and it rests on SHA-256 alone. Hence the
+name, if you like: **A** **N**ew **K**ey **H**ierarchy.
 
 ## Choices
 
