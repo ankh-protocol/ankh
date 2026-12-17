@@ -214,13 +214,17 @@ function overview(body) {
   const intro = body.slice(0, split);
   const rest = chapterCards(body.slice(split));
   const h1 = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(intro)?.[1] ?? TITLE;
-  const lede = intro.replace(/<h1[^>]*>[\s\S]*?<\/h1>/, '').replace(/<blockquote>[\s\S]*?<\/blockquote>/, '');
+  const tagline = /<h1[^>]*>[\s\S]*?<\/h1>\s*<p><em>([\s\S]*?)<\/em><\/p>/.exec(intro)?.[1];
+  const lede = intro
+    .replace(/<h1[^>]*>[\s\S]*?<\/h1>(\s*<p><em>[\s\S]*?<\/em><\/p>)?/, '')
+    .replace(/<blockquote>[\s\S]*?<\/blockquote>/, '');
   const note = /<blockquote>([\s\S]*?)<\/blockquote>/.exec(intro)?.[1].trim();
   const first = pages[1];
   return `<header class="hero">
   <div class="hero-mark">${ANKH}</div>
   <p class="eyebrow"><span class="pill">${STATUS}</span> Specification</p>
   <h1>${h1}</h1>
+  ${tagline ? `<p class="tagline">${tagline}</p>` : ''}
   <div class="lede">${lede}</div>
   <div class="actions">
     <a class="button primary" href="${first.out}">Read the specification ${ICONS.arrow}</a>
