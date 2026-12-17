@@ -169,9 +169,19 @@ test('the body follows its kind: required fields, no others, each of its type al
   assert.match(reason(post(text('hi', { topics: ['x'.repeat(65)] }))), /body.topics\[0\]: must be at most 64 characters/);
   assert.match(reason(post(text('hi', { topics: 'a' }))), /body.topics: must be an array/);
   assert.match(reason(post(text('hi', { media: [{ width: 3 }] }))), /body.media\[0\]: missing url/);
-  assert.match(reason(post(text('hi', { media: [{ url: 'https://example.com/a.jpg', size: 3 }] }))), /body.media\[0\]: unknown member size/);
+  assert.match(reason(post(text('hi', { media: [{ url: 'https://example.com/a.jpg', bytes: 3 }] }))), /body.media\[0\]: unknown member bytes/);
+  // Media objects (09 §3): a named type, checked all the way down.
+  const photo = { url: 'https://example.com/a.jpg', type: 'image/jpeg', hash: digestOf({ photo: 1 }), size: 48_213, width: 1200, height: 800, alt: 'A cat', placeholder: 'LEHV6nWB2yk8' };
+  assert.equal(post(text('hi', { media: [photo, { url: 'https://example.com/b.mp4', type: 'video/mp4', durationMs: 12_000 }] })).valid, true);
+  assert.match(reason(post(text('hi', { media: [{ ...photo, type: 'JPEG' }] }))), /body.media\[0\].type: must match the pattern/);
+  assert.match(reason(post(text('hi', { media: [{ ...photo, hash: 'abc' }] }))), /body.media\[0\].hash: must be a digest/);
+  // reply, root and quote are references: an event's id or an address.
+  const article = formatAddress(dave.identity, K.article, 'why-ankh');
+  assert.equal(post(text('hi', { reply: digestOf({ x: 1 }), root: article, quote: article, language: 'pt-BR', contentWarning: 'spoilers' })).valid, true);
+  assert.equal(post(text('hi', { reply: dave.identity })).valid, true, 'a reference may also be an identity, which the type allows');
+  assert.match(reason(post(text('hi', { language: 'pt_BR' }))), /body.language: must match the pattern/);
   assert.match(reason(post(text('hi', { media: [{ url: 'example.com/a.jpg' }] }))), /body.media\[0\].url: must be an absolute URL/);
-  assert.match(reason(post(text('hi', { reply: 'x' }))), /body.reply: must be an event id/);
+  assert.match(reason(post(text('hi', { reply: 'x' }))), /body.reply: must be an identity, an event id or an address/);
   assert.match(reason(post(text('x'.repeat(100_001)))), /body.content: must be at most 100000 characters/);
   assert.equal(post(text('hi', { topics: ['🦀'.repeat(64)] })).valid, true, 'lengths are in code points');
 });

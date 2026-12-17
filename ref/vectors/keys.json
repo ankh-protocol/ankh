@@ -1,7 +1,7 @@
 {
   "description": "An slh128s identity with three falcon512 keys: one revoked as compromised, one with an until time that is renewed, one retired; and another identity with one key (02, 03).",
   "identity": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
-  "key_events": [
+  "keyEvents": [
     {
       "id": "1220e01c82aabf4b3308f5e50c11ee342611e9b1ee66ba1b90e2a5c273e3f6916210",
       "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",

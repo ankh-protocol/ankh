@@ -1,0 +1,94 @@
+// The definitions and patterns the spec's own text gives, checked against this implementation.
+
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { compilePattern } from '../src/iregexp.ts';
+import { checkDefinition, kindOf, POST_DEFINITION, STANDARD_DEFINITIONS, type Definition } from '../src/kinds.ts';
+
+const SPEC = new URL('../../spec/', import.meta.url);
+const files = readdirSync(SPEC).filter((f) => f.endsWith('.md'));
+const read = (f: string) => readFileSync(new URL(f, SPEC), 'utf8');
+
+/** Every ```json block in a spec file that parses, with the section it's in. */
+function blocks(f: string): { section: string; json: unknown }[] {
+  const out: { section: string; json: unknown }[] = [];
+  let section = '';
+  const text = read(f);
+  for (const m of text.matchAll(/^(#+ .*)$|```json\n([\s\S]*?)```/gm)) {
+    if (m[1]) section = m[1];
+    else {
+      try {
+        out.push({ section, json: JSON.parse(m[2]!) });
+      } catch {
+        // Examples with … or <placeholders> aren't JSON.
+      }
+    }
+  }
+  return out;
+}
+
+const isDefinition = (x: unknown): x is Definition => typeof x === 'object' && x !== null && 'name' in x && 'storage' in x;
+
+/** Every `pattern` member anywhere in a JSON value. */
+function patternsIn(x: unknown, out: string[] = []): string[] {
+  if (Array.isArray(x)) x.forEach((v) => patternsIn(v, out));
+  else if (typeof x === 'object' && x !== null) {
+    for (const [k, v] of Object.entries(x)) {
+      if (k === 'pattern' && typeof v === 'string') out.push(v);
+      else patternsIn(v, out);
+    }
+  }
+  return out;
+}
+
+test('every definition in the spec is valid, and the ones it defines are this implementation\'s', () => {
+  const found = files.flatMap((f) => blocks(f).map((b) => b.json).filter(isDefinition).map((d) => ({ f, d })));
+  assert.ok(found.length >= 10);
+  for (const { f, d } of found) {
+    assert.doesNotThrow(() => checkDefinition(d), `${f}: ${d.name}`);
+    const mine = d.name === 'post' ? POST_DEFINITION : STANDARD_DEFINITIONS[d.name];
+    if (mine) {
+      assert.deepEqual(d, mine, `${f}: ${d.name} differs from src/kinds.ts`);
+      assert.equal(kindOf(d), kindOf(mine));
+    }
+  }
+});
+
+test('every pattern in the spec is an I-Regexp within the limits', () => {
+  const patterns = files.flatMap((f) => blocks(f).flatMap((b) => patternsIn(b.json)));
+  // And the patterns 04 §5.3 and 09 §4 give in their text, as examples of patterns and of errors.
+  const text = read('04-events.md') + read('09-conventions.md');
+  const inText = ['[a-z0-9-]+', '[0-9a-f]{40}', '[a-z]{1,64}', '[0-9a-f]{128}', '[a-z0-9]+(-[a-z0-9]+)*'];
+  for (const p of [...inText, '[z-a]', '{3,2}']) assert.ok(text.includes(`\`${p}\``), `the spec no longer says ${p}`);
+  patterns.push(...inText);
+  assert.ok(patterns.length >= 12, `found ${patterns.length}`);
+  for (const p of patterns) assert.doesNotThrow(() => compilePattern(p), p);
+  assert.equal(compilePattern('[a-z]{1,64}').atoms, 64);
+  assert.equal(compilePattern('[0-9a-f]{128}').atoms, 128);
+  assert.throws(() => compilePattern('[z-a]'), /ends before it starts/);
+  assert.throws(() => compilePattern('a{3,2}'), /smaller than its first/);
+});
+
+test('the conventions\' examples, assembled into definitions, are valid (09 §2, §3)', () => {
+  const examples = blocks('09-conventions.md');
+  const fields = examples.find((b) => b.section.includes('Common fields'))!.json as Record<string, unknown>;
+  const media = examples.find((b) => b.section.includes('Media'))!.json as Record<string, unknown>;
+  assert.ok(fields && media);
+  const common = { name: 'example', storage: 'regular', fields } as unknown as Definition;
+  const withMedia = { name: 'example', storage: 'regular', ...media } as unknown as Definition;
+  const both = { name: 'example', storage: 'regular', types: media.types, fields: { ...fields, ...(media.fields as object) } } as unknown as Definition;
+  for (const d of [common, withMedia, both]) assert.doesNotThrow(() => checkDefinition(d));
+  // Their patterns match what the conventions say they're for.
+  const p = (path: string[]) => compilePattern(path.reduce((x: any, k) => x[k], both) as string);
+  assert.ok(p(['fields', 'topics', 'of', 'pattern']).matches('ankh'));
+  assert.ok(p(['fields', 'topics', 'of', 'pattern']).matches('日本語_2'));
+  assert.ok(!p(['fields', 'topics', 'of', 'pattern']).matches('Ankh'));
+  assert.ok(!p(['fields', 'topics', 'of', 'pattern']).matches('#ankh'));
+  for (const tag of ['en', 'pt-BR', 'zh-Hant-TW', 'sr-Latn-RS']) assert.ok(p(['fields', 'language', 'pattern']).matches(tag), tag);
+  for (const tag of ['e', 'en_US', 'en-', '-en']) assert.ok(!p(['fields', 'language', 'pattern']).matches(tag), tag);
+  assert.ok(p(['fields', 'geohash', 'pattern']).matches('u4pruydqqvj'));
+  assert.ok(!p(['fields', 'geohash', 'pattern']).matches('u4pruydqqva'), 'a is not in the geohash alphabet');
+  for (const t of ['image/jpeg', 'video/mp4', 'image/svg+xml', 'application/vnd.api+json']) assert.ok(p(['types', 'media', 'fields', 'type', 'pattern']).matches(t), t);
+  for (const t of ['image', 'Image/JPEG', 'image/jpeg; q=1']) assert.ok(!p(['types', 'media', 'fields', 'type', 'pattern']).matches(t), t);
+});

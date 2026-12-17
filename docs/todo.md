@@ -91,10 +91,10 @@ find it again when its server is gone.
   action and the files' hashes, with scope fields so signers ask "Upload
   files to cdn.example.com?" ([08 §2.3](../spec/08-signers.md#23-sign)).
   This is [open question 4](rationale.md#open-questions).
-- [ ] **Media in events.** A `media` object in the body, for what NIP-92's
-  `imeta` tags say: the URL, the hash as a multihash, the type, size and
-  dimensions, alt text and a placeholder, so clients can check a file and
-  find copies of it elsewhere.
+- [x] **Media in events.** A media object, for what NIP-92's `imeta` tags
+  say: the URL, the hash as a digest, the type, size and dimensions, alt
+  text and a placeholder, so clients can check a file and find copies of it
+  elsewhere ([09 §3](../spec/09-conventions.md#3-media)).
 - [ ] **A user's servers**, as Blossom's kind 10063 lists them, so clients
   know where to upload and where else to look.
 - [ ] **Mirroring, and finding a file by its hash** when the server in its
@@ -320,7 +320,7 @@ and index by, published in a `def` event
   enforce: `def` events, and documentation in `kind-info` events
   ([04 §10.2](../spec/04-events.md#102-kind-information)), as NostrHub
   publishes NIPs for Nostr today.
-- [ ] **A conventions page**: the field names kinds share (`content`,
+- [x] **A conventions page** ([09](../spec/09-conventions.md)): the field names kinds share (`content`,
   `mentions`, `reply`, `root`, `topics`, `title`…) and their types and
   indexes, so that queries across kinds, such as notifications, work.
 - [ ] **Standard definitions** for the common kinds (posts, follows,
@@ -336,6 +336,10 @@ and index by, published in a `def` event
   package: browsers' `RegExp` backtracks, so clients that check events
   they didn't get from a relay need one. The reference implementation's
   (`ref/src/iregexp.ts`) has no dependencies and could be it.
+- [ ] **A type for "an event or an address".** `reference` also takes an
+  identity, so a post whose `reply` is an identity is valid, and a
+  deletion's `delete` needs a core rule to refuse identities. Decide whether
+  to add a type for it, or narrow `reference` to events and addresses.
 - [ ] **Rules the schema can't state**: "at least one
   of these fields" (a deletion's `delete` must not name identities, which
   only its core rules say), and rules across fields. Decide whether to add

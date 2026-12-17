@@ -28,11 +28,11 @@ test('encoding vectors verify', () => {
     assert.equal(digestOf(c.input), c.digest);
   }
   for (const t of v.timestamps) assert.equal(isTimestamp(t.input), t.valid, t.input);
-  for (const s of v.signatures) assert.ok(verify(s.key, s.deterministic_sig, s.digest, s.context as Context), s.alg);
-  assert.equal(hex(parseKey(v.identity.identity, 'root').publicKey), v.identity.public_key_hex);
+  for (const s of v.signatures) assert.ok(verify(s.key, s.deterministicSig, s.digest, s.context as Context), s.alg);
+  assert.equal(hex(parseKey(v.identity.identity, 'root').publicKey), v.identity.publicKeyHex);
   for (const k of [...v.signatures, v.kem]) {
     const { alg, publicKey } = parseKey(k.key);
-    assert.equal(hex(concat(varint(MULTICODEC[alg]), publicKey)).slice(0, 4), k.multicodec_varint_hex, k.key.slice(0, 16));
+    assert.equal(hex(concat(varint(MULTICODEC[alg]), publicKey)).slice(0, 4), k.multicodecVarintHex, k.key.slice(0, 16));
   }
   for (const a of v.addresses) {
     if (a.valid) {
@@ -55,8 +55,8 @@ test('encoding vectors verify', () => {
     assert.equal(hllEncode(r), set.hll, `${set.addresses} addresses`);
     assert.equal(hllEstimate(r), set.estimate, `${set.addresses} addresses`);
   }
-  for (const it of h.regular) assert.equal(hex(hllHash(h.regular_query, it.id)), it.hash);
-  for (const u of v.query_urls) {
+  for (const it of h.regular) assert.equal(hex(hllHash(h.regularQuery, it.id)), it.hash);
+  for (const u of v.queryUrls) {
     if (u.valid) {
       assert.equal(queryTarget('/query', u.query, u.after), u.target, u.name);
       const parsed = parseQueryString(u.target.slice('/query?'.length));
@@ -86,17 +86,17 @@ test('kind vectors: each definition hashes to its id, and the invalid ones are r
 
 test('key and event vectors verify', () => {
   const kv = read('keys.json');
-  for (const s of kv.resolved) assert.deepEqual(resolveKey(kv.identity, s.id, kv.key_events), s);
+  for (const s of kv.resolved) assert.deepEqual(resolveKey(kv.identity, s.id, kv.keyEvents), s);
   const ev = read('events.json');
   const byId = new Map<string, Definition>(read('kinds.json').valid.map((k: { id: string; definition: Definition }) => [k.id, k.definition]));
   const lookup = kinds(...Object.values(ev.kinds as Record<string, string>).map((id) => byId.get(id)!));
-  for (const c of ev.cases) assert.deepEqual(validateEvent(c.event, kv.key_events, lookup), c.expected, c.name);
+  for (const c of ev.cases) assert.deepEqual(validateEvent(c.event, kv.keyEvents, lookup), c.expected, c.name);
 });
 
 test('query vectors return the same events, in the same order', () => {
   const kv = read('keys.json');
   const store = new Store(() => Date.parse(read('queries.json').now));
-  for (const e of kv.key_events) store.put(e);
+  for (const e of kv.keyEvents) store.put(e);
   for (const c of read('events.json').cases) if (c.expected.valid) store.put(c.event);
   for (const q of read('queries.json').queries) assert.deepEqual(store.query(q.query).map((e) => e.id), q.expected, q.name);
   for (const c of read('queries.json').counts) {

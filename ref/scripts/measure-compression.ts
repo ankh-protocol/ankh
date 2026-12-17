@@ -162,7 +162,7 @@ const dictionary = utf8(
     '{"events":[',
     '{"id":"1220","author":"did:key:z4cy","key":"1220","kind":"' + POST_KIND + '","published":"2026-12-15T00:00:00.000Z",',
     '"body":{"content":"","topics":["ankh"],"reply":"1220"},"expires":"2026-12-15T00:00:00.000Z","sig":""}',
-    '"kind":"' + PROFILE_KIND + '","published":"2026-12-15T00:00:00.000Z","updated":"2026-12-15T00:00:00.000Z","slot":"","prev":["1220"],"body":{"name":"","content":"","picture":"https://"},"sig":""}',
+    '"kind":"' + PROFILE_KIND + '","published":"2026-12-15T00:00:00.000Z","updated":"2026-12-15T00:00:00.000Z","slot":"","prev":["1220"],"body":{"name":"","content":"","avatar":{"url":"https://"}},"sig":""}',
     '"kind":"' + KEY_KIND + '","slot":"1220","body":{"key":"did:key:zEAB","name":"Phone","until":"2026-12-15T00:00:00.000Z"},"sig":""}',
     '],"next":""}',
   ].join(''),

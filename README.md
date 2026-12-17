@@ -57,6 +57,7 @@ fall, SHA-256:
 | [06 Encryption](spec/06-encryption.md) | ML-KEM encryption keys, sealing payloads to them, groups |
 | [07 Names](spec/07-names.md) | Human-readable names over HTTPS |
 | [08 Signers](spec/08-signers.md) | One interface for apps to have an identity sign without holding its keys, in browsers, over Unix sockets, on Android and through relays |
+| [09 Conventions](spec/09-conventions.md) | Names, types and indexes for the fields kinds share, media, references, slots, and evolving kinds |
 
 [Rationale](docs/rationale.md) explains the choices, compares Ankh with prior
 work and lists the open questions. [To do](docs/todo.md) lists the work the

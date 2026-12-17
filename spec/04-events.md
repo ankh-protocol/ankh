@@ -126,8 +126,10 @@ paths the definition indexes (§5.4), such as `body.title` and
 4. **Limits.** At most 8 levels of nesting, counting the body itself, and the
    size limit of [01 §9](01-encoding.md#9-size-limits).
 5. **Structured data** goes in fields of its own, not as JSON or another
-   encoding inside a string. Text a person reads goes in a field named
-   `content` by convention.
+   encoding inside a string. Fields that mean the same thing in different
+   kinds share a name, a type and an index, as the conventions recommend
+   ([09](09-conventions.md)): text a person reads in `content`, the
+   identities an event names in `mentions`, and so on.
 
 ### 1.2 References
 
@@ -240,33 +242,40 @@ A definition is an object with these members:
 | `maxLifetime` | integer | no | The most seconds `expires` may be after the event's time. Not with `expires` `forbidden`. |
 | `scope` | array of strings | no | The kind's scope fields, which signers ask about ([08 §2.3](08-signers.md#23-sign)): names in `fields` of type `string` or `url`, each once, at most 8. |
 
-A definition for a short post, with replies, mentions and topics:
+A definition for a short post, with replies, quotes, mentions, topics and
+media, whose fields follow the conventions ([09](09-conventions.md)):
 
 ```json
 {
   "name": "post",
   "storage": "regular",
+  "types": {
+    "media": {
+      "type": "object",
+      "fields": {
+        "url": { "type": "url", "max": 2048 },
+        "type": { "type": "string", "max": 128, "pattern": "[a-z]+/[a-zA-Z0-9.+\\-]+" },
+        "hash": { "type": "digest" },
+        "size": { "type": "integer" },
+        "width": { "type": "integer" },
+        "height": { "type": "integer" },
+        "durationMs": { "type": "integer" },
+        "alt": { "type": "string", "max": 4000 },
+        "placeholder": { "type": "string", "max": 128 }
+      },
+      "required": ["url"]
+    }
+  },
   "fields": {
     "content": { "type": "string", "max": 100000, "index": ["text"] },
     "mentions": { "type": "array", "of": { "type": "identity" }, "max": 256, "unique": true, "index": ["exact"] },
     "topics": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 32, "unique": true, "index": ["exact"] },
-    "reply": { "type": "event", "index": ["exact"] },
-    "root": { "type": "event", "index": ["exact"] },
-    "media": {
-      "type": "array",
-      "max": 20,
-      "of": {
-        "type": "object",
-        "fields": {
-          "url": { "type": "url" },
-          "type": { "type": "string", "max": 128 },
-          "width": { "type": "integer" },
-          "height": { "type": "integer" },
-          "alt": { "type": "string", "max": 2000 }
-        },
-        "required": ["url"]
-      }
-    }
+    "reply": { "type": "reference", "index": ["exact"] },
+    "root": { "type": "reference", "index": ["exact"] },
+    "quote": { "type": "reference", "index": ["exact"] },
+    "language": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*", "index": ["exact"] },
+    "contentWarning": { "type": "string", "max": 1000 },
+    "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 }
   },
   "required": ["content"]
 }
@@ -757,8 +766,8 @@ these changes:
 | `key` | `122061640dec4af7e3996ef24e933ff3601cfd5437b803e8143c74095723141e104a` | addressable, the key digest of the key it issues | [03 §1](03-keys.md#1-the-key-event) |
 | `deletion` | `122078973d5d154379554667899dd5d533a0238403157bb38ddcccd339d5ae993652` | regular | §8 |
 | `auth` | `1220298fbea03abd29d3ed8a026be490211d3440dce423a91f1b6c3981c73314f1e3` | regular | [05 §4](05-relays.md#4-authentication) |
-| `profile` | `1220812e8389186e4f590ac02b0854c056f82797a077e3cdd55a31c55d9c5e458ce1` | addressable, `""` | §10.1 |
-| `kind-info` | `122040d1f8fb591ac78898dafdb0e3d850c890f244ceeb003a6c7cf6e73ea3d7e610` | addressable, the kind it describes | §10.2 |
+| `profile` | `12208d5c22b5c74894871522104c3efbb1024a456ab721cfbcf57462a08e031be05a` | addressable, `""` | §10.1 |
+| `kind-info` | `12206a640d822a53d6d8db84c7ea60db5c174fa971cd1dd93979ed106c7ffd6515f2` | addressable, the kind it describes | §10.2 |
 | `encryption-key` | `1220b04b4216c8de18722da10a775679f082be03d11dd4d5eb4bd325b06d34276e7a` | addressable, `""` | [06 §2](06-encryption.md#2-encryption-keys) |
 | `signer-message` | `12203b03fee574539094453eb105f3f46cef6104139ef4d77adbe9ca81839fe9fdfe` | addressable, a ULID | [08 §8.3](08-signers.md#83-messages) |
 
@@ -780,11 +789,11 @@ its fields are in the body, with the author's bio, as plain text, in
   "slot": "",
   "body": {
     "name": "Alice",
-    "picture": "https://example.com/alice.jpg",
-    "banner": "https://example.com/banner.jpg",
-    "websites": ["https://alice.example", "https://blog.alice.example"],
+    "avatar": { "url": "https://example.com/alice.jpg", "type": "image/jpeg", "width": 400, "height": 400, "alt": "Alice, smiling" },
+    "banner": { "url": "https://example.com/banner.jpg", "type": "image/jpeg", "width": 1500, "height": 500 },
+    "links": ["https://alice.example", "https://blog.alice.example"],
     "nameAddress": "alice@example.com",
-    "lud16": "alice@getalby.com",
+    "lightning": "alice@getalby.com",
     "content": "Post-quantum nerd. Building Ankh."
   },
   …
@@ -794,31 +803,49 @@ its fields are in the body, with the author's bio, as plain text, in
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `name` | string | The name to show |
-| `picture` | url | An avatar |
-| `banner` | url | A wide header image |
-| `websites` | array of urls | Websites, in the order to show them |
+| `avatar` | media ([09 §3](09-conventions.md#3-media)) | A square picture of the author |
+| `banner` | media | A wide header image |
+| `links` | array of urls | Websites, in the order to show them |
 | `nameAddress` | string | A name the author claims ([07](07-names.md)) |
-| `lud16` | string | A Lightning address for payments |
+| `lightning` | string | A Lightning address for payments, as `user@domain` |
 | `bot` | boolean | `true` if the account is automated |
 | `content` | string | The bio |
 
-Its definition indexes what people are found by: the start of their name or
-name address, and the words of names and bios:
+Its fields follow the conventions ([09](09-conventions.md)), and its
+definition indexes what people are found by: the start of their name or name
+address, and the words of names and bios:
 
 ```json
 {
   "name": "profile",
   "storage": "addressable",
   "slot": { "type": "string", "max": 0 },
+  "types": {
+    "media": {
+      "type": "object",
+      "fields": {
+        "url": { "type": "url", "max": 2048 },
+        "type": { "type": "string", "max": 128, "pattern": "[a-z]+/[a-zA-Z0-9.+\\-]+" },
+        "hash": { "type": "digest" },
+        "size": { "type": "integer" },
+        "width": { "type": "integer" },
+        "height": { "type": "integer" },
+        "durationMs": { "type": "integer" },
+        "alt": { "type": "string", "max": 4000 },
+        "placeholder": { "type": "string", "max": 128 }
+      },
+      "required": ["url"]
+    }
+  },
   "fields": {
-    "name": { "type": "string", "index": ["prefix", "text"] },
-    "picture": { "type": "url" },
-    "banner": { "type": "url" },
-    "websites": { "type": "array", "of": { "type": "url" } },
-    "nameAddress": { "type": "string", "index": ["prefix"] },
-    "lud16": { "type": "string" },
+    "name": { "type": "string", "max": 256, "index": ["prefix", "text"] },
+    "avatar": { "type": "ref", "to": "media" },
+    "banner": { "type": "ref", "to": "media" },
+    "links": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 16 },
+    "nameAddress": { "type": "string", "max": 256, "index": ["prefix"] },
+    "lightning": { "type": "string", "max": 256, "pattern": "[a-z0-9._+\\-]+@[a-z0-9\\-]+(\\.[a-z0-9\\-]+)+" },
     "bot": { "type": "boolean" },
-    "content": { "type": "string", "index": ["text"] }
+    "content": { "type": "string", "max": 10000, "index": ["text"] }
   }
 }
 ```
@@ -866,7 +893,7 @@ they describe, so each author has one for each kind:
 | `replaces` | array of digests | Kinds this one takes the place of |
 | `replacedBy` | array of digests | Kinds that take this one's place |
 | `fallback` | string | The body field to show, as text, by a client that doesn't know the kind |
-| `icon` | url | An icon for the kind |
+| `icon` | media ([09 §3](09-conventions.md#3-media)) | An icon for the kind |
 | `links` | array of urls | Where to read more, or find the source |
 
 ```json
@@ -874,6 +901,23 @@ they describe, so each author has one for each kind:
   "name": "kind-info",
   "storage": "addressable",
   "slot": { "type": "digest" },
+  "types": {
+    "media": {
+      "type": "object",
+      "fields": {
+        "url": { "type": "url", "max": 2048 },
+        "type": { "type": "string", "max": 128, "pattern": "[a-z]+/[a-zA-Z0-9.+\\-]+" },
+        "hash": { "type": "digest" },
+        "size": { "type": "integer" },
+        "width": { "type": "integer" },
+        "height": { "type": "integer" },
+        "durationMs": { "type": "integer" },
+        "alt": { "type": "string", "max": 4000 },
+        "placeholder": { "type": "string", "max": 128 }
+      },
+      "required": ["url"]
+    }
+  },
   "fields": {
     "title": { "type": "string", "max": 128, "index": ["prefix", "text"] },
     "summary": { "type": "string", "max": 1000, "index": ["text"] },
@@ -883,8 +927,8 @@ they describe, so each author has one for each kind:
     "replaces": { "type": "array", "of": { "type": "digest" }, "unique": true, "index": ["exact"] },
     "replacedBy": { "type": "array", "of": { "type": "digest" }, "unique": true, "index": ["exact"] },
     "fallback": { "type": "string", "max": 64 },
-    "icon": { "type": "url" },
-    "links": { "type": "array", "of": { "type": "url" } }
+    "icon": { "type": "ref", "to": "media" },
+    "links": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 16 }
   }
 }
 ```

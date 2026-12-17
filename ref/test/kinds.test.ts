@@ -41,10 +41,10 @@ test('the kinds the spec defines have the ids it lists (04 §5.7, §10)', () => 
   assert.equal(KEY_KIND, '122061640dec4af7e3996ef24e933ff3601cfd5437b803e8143c74095723141e104a');
   assert.equal(DELETION_KIND, '122078973d5d154379554667899dd5d533a0238403157bb38ddcccd339d5ae993652');
   assert.equal(AUTH_KIND, '1220298fbea03abd29d3ed8a026be490211d3440dce423a91f1b6c3981c73314f1e3');
-  assert.equal(PROFILE_KIND, '1220812e8389186e4f590ac02b0854c056f82797a077e3cdd55a31c55d9c5e458ce1');
+  assert.equal(PROFILE_KIND, '12208d5c22b5c74894871522104c3efbb1024a456ab721cfbcf57462a08e031be05a');
   assert.equal(ENCRYPTION_KEY_KIND, '1220b04b4216c8de18722da10a775679f082be03d11dd4d5eb4bd325b06d34276e7a');
   assert.equal(SIGNER_MESSAGE_KIND, '12203b03fee574539094453eb105f3f46cef6104139ef4d77adbe9ca81839fe9fdfe');
-  assert.equal(KIND_INFO_KIND, '122040d1f8fb591ac78898dafdb0e3d850c890f244ceeb003a6c7cf6e73ea3d7e610');
+  assert.equal(KIND_INFO_KIND, '12206a640d822a53d6d8db84c7ea60db5c174fa971cd1dd93979ed106c7ffd6515f2');
   for (const [name, d] of Object.entries(STANDARD_DEFINITIONS)) {
     assert.equal(d.name, name);
     assert.equal(kindOf(d), digestOf(d as unknown as Record<string, unknown>));
@@ -66,7 +66,10 @@ test('the spec\'s example definitions are valid, and index what they say', () =>
     topics: ['exact'],
     reply: ['exact'],
     root: ['exact'],
+    quote: ['exact'],
+    language: ['exact'],
   });
+  assert.equal(kindOf(POST_DEFINITION), '1220d69c36ee5eb83ceaec221d37ead06b0dfbdf64c0bd93b0cf5a87479204d160c9');
   const route: Definition = {
     name: 'route',
     storage: 'addressable',

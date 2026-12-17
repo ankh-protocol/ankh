@@ -158,15 +158,32 @@ export const PROFILE_DEFINITION: Definition = {
   name: 'profile',
   storage: 'addressable',
   slot: { type: 'string', max: 0 },
+  types: {
+    media: {
+      type: 'object',
+      fields: {
+        url: { type: 'url', max: 2048 },
+        type: { type: 'string', max: 128, pattern: '[a-z]+/[a-zA-Z0-9.+\\-]+' },
+        hash: { type: 'digest' },
+        size: { type: 'integer' },
+        width: { type: 'integer' },
+        height: { type: 'integer' },
+        durationMs: { type: 'integer' },
+        alt: { type: 'string', max: 4000 },
+        placeholder: { type: 'string', max: 128 },
+      },
+      required: ['url'],
+    },
+  },
   fields: {
-    name: { type: 'string', index: ['prefix', 'text'] },
-    picture: { type: 'url' },
-    banner: { type: 'url' },
-    websites: { type: 'array', of: { type: 'url' } },
-    nameAddress: { type: 'string', index: ['prefix'] },
-    lud16: { type: 'string' },
+    name: { type: 'string', max: 256, index: ['prefix', 'text'] },
+    avatar: { type: 'ref', to: 'media' },
+    banner: { type: 'ref', to: 'media' },
+    links: { type: 'array', of: { type: 'url', max: 2048 }, max: 16 },
+    nameAddress: { type: 'string', max: 256, index: ['prefix'] },
+    lightning: { type: 'string', max: 256, pattern: '[a-z0-9._+\\-]+@[a-z0-9\\-]+(\\.[a-z0-9\\-]+)+' },
     bot: { type: 'boolean' },
-    content: { type: 'string', index: ['text'] },
+    content: { type: 'string', max: 10000, index: ['text'] },
   },
 };
 
@@ -175,6 +192,23 @@ export const KIND_INFO_DEFINITION: Definition = {
   name: 'kind-info',
   storage: 'addressable',
   slot: { type: 'digest' },
+  types: {
+    media: {
+      type: 'object',
+      fields: {
+        url: { type: 'url', max: 2048 },
+        type: { type: 'string', max: 128, pattern: '[a-z]+/[a-zA-Z0-9.+\\-]+' },
+        hash: { type: 'digest' },
+        size: { type: 'integer' },
+        width: { type: 'integer' },
+        height: { type: 'integer' },
+        durationMs: { type: 'integer' },
+        alt: { type: 'string', max: 4000 },
+        placeholder: { type: 'string', max: 128 },
+      },
+      required: ['url'],
+    },
+  },
   fields: {
     title: { type: 'string', max: 128, index: ['prefix', 'text'] },
     summary: { type: 'string', max: 1000, index: ['text'] },
@@ -184,8 +218,8 @@ export const KIND_INFO_DEFINITION: Definition = {
     replaces: { type: 'array', of: { type: 'digest' }, unique: true, index: ['exact'] },
     replacedBy: { type: 'array', of: { type: 'digest' }, unique: true, index: ['exact'] },
     fallback: { type: 'string', max: 64 },
-    icon: { type: 'url' },
-    links: { type: 'array', of: { type: 'url' } },
+    icon: { type: 'ref', to: 'media' },
+    links: { type: 'array', of: { type: 'url', max: 2048 }, max: 16 },
   },
 };
 
@@ -218,27 +252,33 @@ export const SIGNER_MESSAGE_DEFINITION: Definition = {
 export const POST_DEFINITION: Definition = {
   name: 'post',
   storage: 'regular',
+  types: {
+    media: {
+      type: 'object',
+      fields: {
+        url: { type: 'url', max: 2048 },
+        type: { type: 'string', max: 128, pattern: '[a-z]+/[a-zA-Z0-9.+\\-]+' },
+        hash: { type: 'digest' },
+        size: { type: 'integer' },
+        width: { type: 'integer' },
+        height: { type: 'integer' },
+        durationMs: { type: 'integer' },
+        alt: { type: 'string', max: 4000 },
+        placeholder: { type: 'string', max: 128 },
+      },
+      required: ['url'],
+    },
+  },
   fields: {
     content: { type: 'string', max: 100000, index: ['text'] },
     mentions: { type: 'array', of: { type: 'identity' }, max: 256, unique: true, index: ['exact'] },
     topics: { type: 'array', of: { type: 'string', max: 64 }, max: 32, unique: true, index: ['exact'] },
-    reply: { type: 'event', index: ['exact'] },
-    root: { type: 'event', index: ['exact'] },
-    media: {
-      type: 'array',
-      max: 20,
-      of: {
-        type: 'object',
-        fields: {
-          url: { type: 'url' },
-          type: { type: 'string', max: 128 },
-          width: { type: 'integer' },
-          height: { type: 'integer' },
-          alt: { type: 'string', max: 2000 },
-        },
-        required: ['url'],
-      },
-    },
+    reply: { type: 'reference', index: ['exact'] },
+    root: { type: 'reference', index: ['exact'] },
+    quote: { type: 'reference', index: ['exact'] },
+    language: { type: 'string', max: 35, pattern: '[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*', index: ['exact'] },
+    contentWarning: { type: 'string', max: 1000 },
+    media: { type: 'array', of: { type: 'ref', to: 'media' }, max: 20 },
   },
   required: ['content'],
 };

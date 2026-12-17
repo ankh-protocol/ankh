@@ -292,47 +292,98 @@
           "type": "string",
           "max": 0
         },
+        "types": {
+          "media": {
+            "type": "object",
+            "fields": {
+              "url": {
+                "type": "url",
+                "max": 2048
+              },
+              "type": {
+                "type": "string",
+                "max": 128,
+                "pattern": "[a-z]+/[a-zA-Z0-9.+\\-]+"
+              },
+              "hash": {
+                "type": "digest"
+              },
+              "size": {
+                "type": "integer"
+              },
+              "width": {
+                "type": "integer"
+              },
+              "height": {
+                "type": "integer"
+              },
+              "durationMs": {
+                "type": "integer"
+              },
+              "alt": {
+                "type": "string",
+                "max": 4000
+              },
+              "placeholder": {
+                "type": "string",
+                "max": 128
+              }
+            },
+            "required": [
+              "url"
+            ]
+          }
+        },
         "fields": {
           "name": {
             "type": "string",
+            "max": 256,
             "index": [
               "prefix",
               "text"
             ]
           },
-          "picture": {
-            "type": "url"
+          "avatar": {
+            "type": "ref",
+            "to": "media"
           },
           "banner": {
-            "type": "url"
+            "type": "ref",
+            "to": "media"
           },
-          "websites": {
+          "links": {
             "type": "array",
             "of": {
-              "type": "url"
-            }
+              "type": "url",
+              "max": 2048
+            },
+            "max": 16
           },
           "nameAddress": {
             "type": "string",
+            "max": 256,
             "index": [
               "prefix"
             ]
           },
-          "lud16": {
-            "type": "string"
+          "lightning": {
+            "type": "string",
+            "max": 256,
+            "pattern": "[a-z0-9._+\\-]+@[a-z0-9\\-]+(\\.[a-z0-9\\-]+)+"
           },
           "bot": {
             "type": "boolean"
           },
           "content": {
             "type": "string",
+            "max": 10000,
             "index": [
               "text"
             ]
           }
         }
       },
-      "id": "1220812e8389186e4f590ac02b0854c056f82797a077e3cdd55a31c55d9c5e458ce1",
+      "id": "12208d5c22b5c74894871522104c3efbb1024a456ab721cfbcf57462a08e031be05a",
       "indexes": {
         "name": [
           "prefix",
@@ -353,6 +404,48 @@
         "storage": "addressable",
         "slot": {
           "type": "digest"
+        },
+        "types": {
+          "media": {
+            "type": "object",
+            "fields": {
+              "url": {
+                "type": "url",
+                "max": 2048
+              },
+              "type": {
+                "type": "string",
+                "max": 128,
+                "pattern": "[a-z]+/[a-zA-Z0-9.+\\-]+"
+              },
+              "hash": {
+                "type": "digest"
+              },
+              "size": {
+                "type": "integer"
+              },
+              "width": {
+                "type": "integer"
+              },
+              "height": {
+                "type": "integer"
+              },
+              "durationMs": {
+                "type": "integer"
+              },
+              "alt": {
+                "type": "string",
+                "max": 4000
+              },
+              "placeholder": {
+                "type": "string",
+                "max": 128
+              }
+            },
+            "required": [
+              "url"
+            ]
+          }
         },
         "fields": {
           "title": {
@@ -417,17 +510,20 @@
             "max": 64
           },
           "icon": {
-            "type": "url"
+            "type": "ref",
+            "to": "media"
           },
           "links": {
             "type": "array",
             "of": {
-              "type": "url"
-            }
+              "type": "url",
+              "max": 2048
+            },
+            "max": 16
           }
         }
       },
-      "id": "122040d1f8fb591ac78898dafdb0e3d850c890f244ceeb003a6c7cf6e73ea3d7e610",
+      "id": "12206a640d822a53d6d8db84c7ea60db5c174fa971cd1dd93979ed106c7ffd6515f2",
       "indexes": {
         "title": [
           "prefix",
@@ -509,6 +605,48 @@
       "definition": {
         "name": "post",
         "storage": "regular",
+        "types": {
+          "media": {
+            "type": "object",
+            "fields": {
+              "url": {
+                "type": "url",
+                "max": 2048
+              },
+              "type": {
+                "type": "string",
+                "max": 128,
+                "pattern": "[a-z]+/[a-zA-Z0-9.+\\-]+"
+              },
+              "hash": {
+                "type": "digest"
+              },
+              "size": {
+                "type": "integer"
+              },
+              "width": {
+                "type": "integer"
+              },
+              "height": {
+                "type": "integer"
+              },
+              "durationMs": {
+                "type": "integer"
+              },
+              "alt": {
+                "type": "string",
+                "max": 4000
+              },
+              "placeholder": {
+                "type": "string",
+                "max": 128
+              }
+            },
+            "required": [
+              "url"
+            ]
+          }
+        },
         "fields": {
           "content": {
             "type": "string",
@@ -541,52 +679,49 @@
             ]
           },
           "reply": {
-            "type": "event",
+            "type": "reference",
             "index": [
               "exact"
             ]
           },
           "root": {
-            "type": "event",
+            "type": "reference",
             "index": [
               "exact"
             ]
           },
+          "quote": {
+            "type": "reference",
+            "index": [
+              "exact"
+            ]
+          },
+          "language": {
+            "type": "string",
+            "max": 35,
+            "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*",
+            "index": [
+              "exact"
+            ]
+          },
+          "contentWarning": {
+            "type": "string",
+            "max": 1000
+          },
           "media": {
             "type": "array",
-            "max": 20,
             "of": {
-              "type": "object",
-              "fields": {
-                "url": {
-                  "type": "url"
-                },
-                "type": {
-                  "type": "string",
-                  "max": 128
-                },
-                "width": {
-                  "type": "integer"
-                },
-                "height": {
-                  "type": "integer"
-                },
-                "alt": {
-                  "type": "string",
-                  "max": 2000
-                }
-              },
-              "required": [
-                "url"
-              ]
-            }
+              "type": "ref",
+              "to": "media"
+            },
+            "max": 20
           }
         },
         "required": [
           "content"
         ]
       },
-      "id": "12205a912e1ae46b30ad1e7f894defa1423bac68871e86b36fad71957c323eb6f555",
+      "id": "1220d69c36ee5eb83ceaec221d37ead06b0dfbdf64c0bd93b0cf5a87479204d160c9",
       "indexes": {
         "content": [
           "text"
@@ -601,6 +736,12 @@
           "exact"
         ],
         "root": [
+          "exact"
+        ],
+        "quote": [
+          "exact"
+        ],
+        "language": [
           "exact"
         ]
       }

@@ -41,6 +41,7 @@ const PAGES = [
   { src: 'spec/06-encryption.md', out: '06-encryption.html' },
   { src: 'spec/07-names.md', out: '07-names.html' },
   { src: 'spec/08-signers.md', out: '08-signers.html' },
+  { src: 'spec/09-conventions.md', out: '09-conventions.html' },
   { group: 'Background' },
   { src: 'docs/rationale.md', out: 'rationale.html' },
   { src: 'docs/todo.md', out: 'todo.html' },

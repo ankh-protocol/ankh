@@ -41,23 +41,23 @@ function encodingVectors() {
   const signatures = [
     {
       alg: 'slh128s',
-      multicodec_varint_hex: prefix('slh128s'),
+      multicodecVarintHex: prefix('slh128s'),
       label: 'vector/root',
       key: r.key,
-      key_digest: r.id,
+      keyDigest: r.id,
       digest: message,
       context: CONTEXT.event,
-      deterministic_sig: r.sign(message, CONTEXT.event),
+      deterministicSig: r.sign(message, CONTEXT.event),
     },
     {
       alg: 'falcon512',
-      multicodec_varint_hex: prefix('falcon512'),
+      multicodecVarintHex: prefix('falcon512'),
       label: 'vector/falcon512',
       key: f.key,
-      key_digest: f.id,
+      keyDigest: f.id,
       digest: message,
       context: CONTEXT.event,
-      deterministic_sig: f.sign(message, CONTEXT.event),
+      deterministicSig: f.sign(message, CONTEXT.event),
     },
   ];
   const k = kem('vector');
@@ -107,17 +107,17 @@ function encodingVectors() {
   ];
   return {
     description: 'Canonical form, timestamps, keys as did:key, key digests, signatures with fixed randomness, an identity, addresses (01, 02), query URLs (05 §2.2), and HyperLogLog registers (05 §2.7).',
-    seed_derivation: 'seed(label, n) = first n bytes of SHA-256("<label>:0") || SHA-256("<label>:1") ...; keys use label "<alg>/<label>"',
+    seedDerivation: 'seed(label, n) = first n bytes of SHA-256("<label>:0") || SHA-256("<label>:1") ...; keys use label "<alg>/<label>"',
     canonical: canonicalCases,
     timestamps,
     signatures,
-    kem: { label: 'vector', multicodec_varint_hex: prefix('mlkem768'), key: k.key, key_digest: k.id },
+    kem: { label: 'vector', multicodecVarintHex: prefix('mlkem768'), key: k.key, keyDigest: k.id },
     identity: {
       identity: r.identity,
-      public_key_hex: hex(parseKey(r.identity, 'root').publicKey),
+      publicKeyHex: hex(parseKey(r.identity, 'root').publicKey),
     },
     addresses,
-    query_urls: queryUrls,
+    queryUrls: queryUrls,
     hll: hllVectors(article),
   };
 }
@@ -139,11 +139,11 @@ function hllVectors(target: string) {
   const regular = [0, 1, 2].map((i) => digestOf({ example: 'reply', i })).map((id) => ({ id, hash: hex(hllHash(regularQuery, id)) }));
   return {
     description:
-      'Registers for counts under query. Set n holds n addresses: item i is "ankh:did:key:z" + i + "/" + the reaction kind + "/" + the percent-encoded slot, for i from 0 to n - 1; items lists the first three with their hashes. The made-up identities are not valid did:key, which the registers don\'t need. regular gives the hashes of three regular events\' ids under regular_query: a regular event\'s item is its id.',
+      'Registers for counts under query. Set n holds n addresses: item i is "ankh:did:key:z" + i + "/" + the reaction kind + "/" + the percent-encoded slot, for i from 0 to n - 1; items lists the first three with their hashes. The made-up identities are not valid did:key, which the registers don\'t need. regular gives the hashes of three regular events\' ids under regularQuery: a regular event\'s item is its id.',
     query,
     items,
     sets,
-    regular_query: regularQuery,
+    regularQuery: regularQuery,
     regular,
   };
 }
@@ -362,9 +362,21 @@ function keyVectors() {
     },
     {
       name: 'profile, from the laptop: valid',
-      event: addressable(1, { at: 400_000, kind: K.profile, slot: '', body: { name: 'Heidi', websites: ['https://heidi.example', 'https://blog.heidi.example/'], content: 'Testing Ankh.' } }),
+      event: addressable(1, { at: 400_000, kind: K.profile, slot: '', body: {
+          name: 'Heidi',
+          avatar: { url: 'https://heidi.example/avatar.jpg', type: 'image/jpeg', width: 400, height: 400, alt: 'Heidi, smiling' },
+          links: ['https://heidi.example', 'https://blog.heidi.example/'],
+          lightning: 'heidi@getalby.com',
+          content: 'Testing Ankh.',
+        },
+      }),
     },
     { name: 'a profile with a field its kind doesn\'t name: invalid', event: addressable(1, { at: 401_000, kind: K.profile, slot: '', body: { name: 'Heidi', about: 'Testing Ankh.' } }) },
+    {
+      name: 'a profile whose avatar is a URL rather than a media object: invalid',
+      event: addressable(1, { at: 401_500, kind: K.profile, slot: '', body: { name: 'Heidi', avatar: 'https://heidi.example/avatar.jpg' } as unknown as Body }),
+    },
+    { name: 'a profile whose lightning address isn\'t user@domain: invalid', event: addressable(1, { at: 401_600, kind: K.profile, slot: '', body: { name: 'Heidi', lightning: 'lnurl1dp68gurn8ghj7' } }) },
     { name: 'a post with a slot, though its kind is regular: invalid', event: addressable(1, { at: 402_000, kind: K.post, slot: 'x', body: { content: 'x' } }) },
     { name: 'a post without its required content: invalid', event: regular(1, { at: 403_000, body: { topics: ['ankh'] } }) },
     { name: 'a follow: the slot is the identity followed, and the body is empty: valid', event: addressable(1, { at: 405_000, kind: K.follow, slot: ivy.identity, body: {} }) },
@@ -447,7 +459,7 @@ function keyVectors() {
     keysFile: {
       description: 'An slh128s identity with three falcon512 keys: one revoked as compromised, one with an until time that is renewed, one retired; and another identity with one key (02, 03).',
       identity: id,
-      key_events: keyEvents,
+      keyEvents: keyEvents,
       resolved: states,
     },
     eventsFile: {

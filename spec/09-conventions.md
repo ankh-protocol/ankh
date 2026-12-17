@@ -1,0 +1,173 @@
+# 09 Conventions
+
+Anyone can define a kind ([04 §5](04-events.md#5-kinds)), and nothing makes
+two kinds name the same thing the same way. This document recommends how
+they should, so that what works for one kind works for others:
+
+- **Queries across kinds.** "Everything that mentions me" is one query,
+  `{"body.mentions": <me>}`, only if every kind that mentions people calls
+  the field `mentions`, gives it the same type, and indexes it the same way
+  ([05 §2.2](05-relays.md#22-queries)).
+- **Kinds a client doesn't know.** A client that finds `title`, `content`
+  and `image` in an unfamiliar kind can still show something sensible.
+- **Porting from Nostr.** Each tag Nostr uses across many kinds has one
+  name here.
+
+Relays enforce none of this. A kind that departs from it is still valid; it
+just works with fewer apps. Definitions SHOULD follow it unless they have a
+reason not to, and the kinds this specification defines do.
+
+## 1. Names
+
+- **camelCase**, as member names must be ([04 §1.1](04-events.md#11-the-body)):
+  `replyVersion`, `contentWarning`.
+- **Plurals for arrays**, singular names for single values: `mentions`,
+  `topics`, `links`; `reply`, `image`.
+- **Units in the name** when a number has one and it isn't obvious:
+  `durationMs`, `distanceM`; a `size` is always in bytes. Ankh has no floating
+  point, so quantities are integers in their smallest unit: millisatoshis,
+  cents, milliseconds, meters.
+- **`<field>Version`** for the id of the version a reference to an address
+  pins, beside it: `reply` and `replyVersion` ([04 §6.3](04-events.md#63-references-to-events)).
+- **Kinds' `name`s** are lowercase words joined by hyphens, and the name
+  Nostr uses where there is one: `post`, `reaction`, `repost`, `article`.
+
+## 2. Common fields
+
+A kind with a field that means one of these SHOULD give it this name, type
+and index, and SHOULD NOT use these names for anything else:
+
+| Field | Type | Index | Meaning |
+| --- | --- | --- | --- |
+| `content` | `string` | `text` | The main text a person reads. Plain text, with URLs as they are, unless the kind's `kind-info` says it's Markdown. |
+| `title` | `string` | `prefix`, `text` | The title of a work: an article, a list, a gathering. |
+| `name` | `string` | `prefix`, `text` | The name of a person, group or thing. |
+| `summary` | `string` | `text` | A sentence or two about it. |
+| `mentions` | `array` of `identity`, `unique` | `exact` | Identities the event names, whom clients notify. |
+| `topics` | `array` of `string`, `unique` | `exact` | Hashtags: lowercase, without `#`. |
+| `reply` | `reference` | `exact` | The event or address this answers directly. |
+| `root` | `reference` | `exact` | The first event of the thread `reply` is in. |
+| `quote` | `reference` | `exact` | An event or address quoted. |
+| `language` | `string` | `exact` | The language of `content`, as a BCP 47 tag ([RFC 5646](https://www.rfc-editor.org/rfc/rfc5646)): `en`, `pt-BR`. |
+| `contentWarning` | `string` | | Why clients hide `content` until the reader asks; empty for no reason given. |
+| `links` | `array` of `url` | | Web pages it relates to, in order. |
+| `image` | media (§3) | | The one image that stands for it: a cover, a logo. |
+| `media` | `array` of media (§3) | | Files attached to it, in order. |
+| `start`, `end` | `timestamp` | `exact` | When something happens, in UTC ([01 §7](01-encoding.md#7-timestamps)). |
+| `timezone` | `string` | | The IANA time zone to show `start` and `end` in: `America/Chicago`. |
+| `geohash` | `string`, with a pattern | `exact`, `prefix` | Where it is, as a [geohash](https://en.wikipedia.org/wiki/Geohash), so that `$prefix` finds what's near. |
+| `amount` | `integer` | `exact` | An amount of money, in the smallest unit of `currency`. |
+| `currency` | `string` | `exact` | `msat` for bitcoin, in millisatoshis, or an ISO 4217 code: `USD`, in cents. |
+
+`reply` and `root` follow Nostr's NIP-10 markers: a reply to a reply names
+both, a reply to the first event names it as both. `reference` lets them
+name a regular event by id or an addressable one by address
+([04 §1.2](04-events.md#12-references)); a kind that only ever answers one or
+the other may use `event` or `address` instead.
+
+Typical constraints, for definitions to copy:
+
+```json
+{
+  "content": { "type": "string", "max": 100000, "index": ["text"] },
+  "title": { "type": "string", "min": 1, "max": 256, "index": ["prefix", "text"] },
+  "mentions": { "type": "array", "of": { "type": "identity" }, "max": 256, "unique": true, "index": ["exact"] },
+  "topics": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[\\p{Ll}\\p{Lo}\\p{N}_]+" }, "max": 32, "unique": true, "index": ["exact"] },
+  "reply": { "type": "reference", "index": ["exact"] },
+  "language": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*", "index": ["exact"] },
+  "geohash": { "type": "string", "min": 1, "max": 12, "pattern": "[0-9b-hjkmnp-z]+", "index": ["exact", "prefix"] }
+}
+```
+
+## 3. Media
+
+Every file an event points to, an image, a video, a sound, a document, is a
+**media object**, of one shape wherever it appears:
+
+| Member | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `url` | `url` | yes | Where to fetch it. |
+| `type` | `string` | no | Its media type: `image/jpeg`, `video/mp4`. |
+| `hash` | `digest` | no | The SHA-256 of the file, as a digest ([01 §2](01-encoding.md#2-hashing)), so that clients can check what they fetched, and find copies elsewhere, as Blossom servers name files. |
+| `size` | `integer` | no | Its size in bytes. |
+| `width`, `height` | `integer` | no | Its size in pixels, for images and video, so clients can make room before it loads. |
+| `durationMs` | `integer` | no | Its length, for sound and video. |
+| `alt` | `string` | no | A description for those who can't see or hear it. |
+| `placeholder` | `string` | no | A [BlurHash](https://blurha.sh/) to show while it loads. |
+
+Definitions declare it once, as a named type, and refer to it:
+
+```json
+{
+  "types": {
+    "media": {
+      "type": "object",
+      "fields": {
+        "url": { "type": "url", "max": 2048 },
+        "type": { "type": "string", "max": 128, "pattern": "[a-z]+/[a-zA-Z0-9.+\\-]+" },
+        "hash": { "type": "digest" },
+        "size": { "type": "integer" },
+        "width": { "type": "integer" },
+        "height": { "type": "integer" },
+        "durationMs": { "type": "integer" },
+        "alt": { "type": "string", "max": 4000 },
+        "placeholder": { "type": "string", "max": 128 }
+      },
+      "required": ["url"]
+    }
+  },
+  "fields": {
+    "image": { "type": "ref", "to": "media" },
+    "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 }
+  }
+}
+```
+
+A field that is one picture of something, a profile's avatar, a group's
+icon, is a media object too, named for what it is.
+
+## 4. References and slots
+
+- A reference names a regular event by its id, and an addressable event by
+  its address, with the version it saw in a `…Version` field beside it when
+  that matters ([04 §6.3](04-events.md#63-references-to-events)).
+- A kind that is about one thing, a follow, a reaction, a repost, puts that
+  thing in its slot, not in a field: then each author has at most one per
+  target, and deleting it undoes it ([04 §5.2](04-events.md#52-definitions)).
+- **One per author**, what Nostr calls a replaceable event, is an addressable
+  kind whose slot is `""`: profiles, settings, relay lists.
+- **Named**, what Nostr calls a parameterized replaceable or addressable
+  event, is an addressable kind whose slot the author chooses: articles,
+  lists. A slot meant to appear in links SHOULD have a pattern, such as
+  `[a-z0-9]+(-[a-z0-9]+)*`.
+- Things there can be many of that are never edited, posts, comments,
+  messages, are regular.
+
+## 5. Indexes
+
+- Index `exact` every reference that queries or joins follow: `mentions`,
+  `reply`, `root`, `quote`, and the like.
+- Index names and titles `prefix` and `text`; `content` and `summary` `text`.
+- Index what people filter or sort by, `topics`, `start`, `amount`, `exact`,
+  and nothing else. Every indexed value costs every relay that keeps the
+  event, and a kind's index can never be changed without making a new kind.
+- Don't index large arrays of numbers, binary data, or URLs nobody looks up.
+
+## 6. Patterns
+
+Use `pattern` ([04 §5.3](04-events.md#53-types)) for strings that have a
+fixed form: codes, hashes, slugs, identifiers from other systems. Don't use
+it to restrict what people write: names and text in every language belong in
+fields without one.
+
+## 7. Kinds over time
+
+- Publish a `kind-info` for every kind ([04 §10.2](04-events.md#102-kind-information)),
+  with a `title`, a `summary`, what each field means, and the `fallback`
+  field clients that don't know the kind should show.
+- A kind never changes. To fix or extend one, publish a new definition, list
+  the old kind in the new one's `replaces`, and the new kind in the old one's
+  `replacedBy`, and mark the old one `deprecated` once apps have moved.
+- Reading both while apps move costs a query on two kinds,
+  `{"kind": {"$in": [<old>, <new>]}}`, and parsing each by its own
+  definition.
