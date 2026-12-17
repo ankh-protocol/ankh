@@ -57,9 +57,13 @@ protocol later needs.
 
 Which members a record has says which it is: an addressable record has `slot`
 and `updated`, and a regular record has neither. Its kind's definition says
-which it must be (§5.2).
+which it must be (§5.2). Most kinds are addressable, so that their records
+can be edited; a kind is regular only when its records must never change, as
+a deletion (§8) or an authentication ([05 §4](05-relays.md#4-authentication))
+([09 §4](09-conventions.md#4-storage-references-and-slots)).
 
-A regular post:
+A post, as first published, its slot a ULID (§5.2), replying to one version
+of another post (§6.3):
 
 ```json
 {
@@ -68,10 +72,13 @@ A regular post:
   "key": "1220dbc6…6453",
   "kind": "<post>",
   "published": "2026-12-06T22:33:20.123Z",
+  "updated": "2026-12-06T22:33:20.123Z",
+  "slot": "01m96qtzzv8f3kx2p6r9s4t7wy",
   "body": {
     "content": "Falcon signatures are 666 bytes. Worth it.",
     "topics": ["quantum"],
-    "reply": "1220aaa1…07"
+    "reply": "ankh:did:key:z4cyRCtS…nGP4/<post>/01m96k2fgf4n8q1r5t9v3w6xzb",
+    "replyVersion": "1220aaa1…07"
   },
   "sig": "…666 bytes…"
 }
@@ -256,7 +263,8 @@ media, whose fields follow the conventions ([09](09-conventions.md)):
 ```json
 {
   "name": "post",
-  "storage": "regular",
+  "storage": "addressable",
+  "slot": { "type": "ulid" },
   "types": {
     "media": {
       "type": "object",
@@ -281,6 +289,8 @@ media, whose fields follow the conventions ([09](09-conventions.md)):
     "reply": { "type": "reference", "index": ["exact"] },
     "root": { "type": "reference", "index": ["exact"] },
     "quote": { "type": "reference", "index": ["exact"] },
+    "replyVersion": { "type": "record" },
+    "quoteVersion": { "type": "record" },
     "language": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*", "index": ["exact"] },
     "contentWarning": { "type": "string", "max": 1000 },
     "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 }
@@ -293,10 +303,10 @@ An addressable kind says what its slot holds. The common patterns:
 
 | Pattern | Slot type | For |
 | --- | --- | --- |
-| **One per target** | `reference`, `identity`, `record` or `address`: what the record is about (§1.2) | follows, reactions, reposts, so they can't be duplicated and are undone by deletion |
+| **One per target** | `reference`, `identity`, `record` or `address`: what the record is about (§1.2) | follows, reactions, reposts, reports, so they can't be duplicated and are undone by deletion |
 | **One per author** | `string` with `max` `0`: the slot is `""` | profiles, settings, relay lists |
 | **Named** | `string`, perhaps with `min` and `max` | articles, lists, documents |
-| **New each time** | `ulid` | things there can be many of that are also edited |
+| **New each time** | `ulid` | posts, comments, chat messages: things there can be many of, each of which can be edited |
 
 ### 5.3 Types
 
@@ -761,14 +771,14 @@ these changes:
   | Nostr | Ankh kind | Storage, slot |
   | --- | --- | --- |
   | `0` profile | `profile` (§10.1) | addressable, `""` |
-  | `1` note | `post` | regular |
+  | `1` note | `post` | addressable, a ULID |
   | `3` follow list | `follow`, one record per followed identity | addressable, the identity followed |
   | `5` deletion | `deletion` (§8) | regular |
   | `6`, `16` repost | `repost` | addressable, the record reposted |
   | `7` reaction | `reaction` | addressable, the record reacted to |
-  | `14` chat message | `chat` | regular |
-  | `1111` comment | `comment` | regular |
-  | `1984` report | `report` | regular |
+  | `14` chat message | `chat` | addressable, a ULID |
+  | `1111` comment | `comment` | addressable, a ULID |
+  | `1984` report | `report` | addressable, the record or identity reported |
   | `10002` relay list | `relays` | addressable, `""` |
   | `22242` relay auth | `auth` ([05 §4](05-relays.md#4-authentication)) | regular |
   | `30023` long-form article | `article` | addressable, its `d` tag |

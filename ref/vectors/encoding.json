@@ -150,7 +150,7 @@
     {
       "name": "no slot",
       "valid": false,
-      "uri": "ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/1220d69c36ee5eb83ceaec221d37ead06b0dfbdf64c0bd93b0cf5a87479204d160c9"
+      "uri": "ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/122047172a6c58a7666bbcb231e8968c97d73f032d04c0a1b38fc0f04e26026a1cef"
     },
     {
       "name": "a kind's name instead of its id",
@@ -204,12 +204,12 @@
       "valid": true,
       "query": {
         "where": {
-          "kind": "1220d69c36ee5eb83ceaec221d37ead06b0dfbdf64c0bd93b0cf5a87479204d160c9",
+          "kind": "122047172a6c58a7666bbcb231e8968c97d73f032d04c0a1b38fc0f04e26026a1cef",
           "body.topics": "ankh"
         },
         "limit": 20
       },
-      "target": "/query?q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%221220d69c36ee5eb83ceaec221d37ead06b0dfbdf64c0bd93b0cf5a87479204d160c9%22%7D%7D"
+      "target": "/query?q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22122047172a6c58a7666bbcb231e8968c97d73f032d04c0a1b38fc0f04e26026a1cef%22%7D%7D"
     },
     {
       "name": "a record by id, any version",
@@ -249,38 +249,38 @@
       "valid": true,
       "query": {
         "where": {
-          "kind": "1220d69c36ee5eb83ceaec221d37ead06b0dfbdf64c0bd93b0cf5a87479204d160c9",
+          "kind": "122047172a6c58a7666bbcb231e8968c97d73f032d04c0a1b38fc0f04e26026a1cef",
           "body.topics": "ankh"
         },
         "limit": 20
       },
       "after": "c2FtcGxl",
-      "target": "/query?q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%221220d69c36ee5eb83ceaec221d37ead06b0dfbdf64c0bd93b0cf5a87479204d160c9%22%7D%7D&after=c2FtcGxl"
+      "target": "/query?q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22122047172a6c58a7666bbcb231e8968c97d73f032d04c0a1b38fc0f04e26026a1cef%22%7D%7D&after=c2FtcGxl"
     },
     {
       "name": "members out of order",
       "valid": false,
-      "search": "q=%7B%22where%22%3A%7B%22kind%22%3A%221220d69c36ee5eb83ceaec221d37ead06b0dfbdf64c0bd93b0cf5a87479204d160c9%22%2C%22body.topics%22%3A%22ankh%22%7D%2C%22limit%22%3A20%7D"
+      "search": "q=%7B%22where%22%3A%7B%22kind%22%3A%22122047172a6c58a7666bbcb231e8968c97d73f032d04c0a1b38fc0f04e26026a1cef%22%2C%22body.topics%22%3A%22ankh%22%7D%2C%22limit%22%3A20%7D"
     },
     {
       "name": "whitespace outside strings",
       "valid": false,
-      "search": "q=%7B%22limit%22%3A%2020%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%221220d69c36ee5eb83ceaec221d37ead06b0dfbdf64c0bd93b0cf5a87479204d160c9%22%7D%7D"
+      "search": "q=%7B%22limit%22%3A%2020%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22122047172a6c58a7666bbcb231e8968c97d73f032d04c0a1b38fc0f04e26026a1cef%22%7D%7D"
     },
     {
       "name": "a colon left unescaped",
       "valid": false,
-      "search": "q=%7B%22limit%22:20%2C%22where%22:%7B%22body.topics%22:%22ankh%22%2C%22kind%22:%221220d69c36ee5eb83ceaec221d37ead06b0dfbdf64c0bd93b0cf5a87479204d160c9%22%7D%7D"
+      "search": "q=%7B%22limit%22:20%2C%22where%22:%7B%22body.topics%22:%22ankh%22%2C%22kind%22:%22122047172a6c58a7666bbcb231e8968c97d73f032d04c0a1b38fc0f04e26026a1cef%22%7D%7D"
     },
     {
       "name": "lowercase hex in an escape",
       "valid": false,
-      "search": "q=%7b%22limit%22%3A20%2C%22where%22%3A%7b%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%221220d69c36ee5eb83ceaec221d37ead06b0dfbdf64c0bd93b0cf5a87479204d160c9%22%7D%7D"
+      "search": "q=%7b%22limit%22%3A20%2C%22where%22%3A%7b%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22122047172a6c58a7666bbcb231e8968c97d73f032d04c0a1b38fc0f04e26026a1cef%22%7D%7D"
     },
     {
       "name": "an unreserved character escaped",
       "valid": false,
-      "search": "q=%7B%22%6Cimit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%221220d69c36ee5eb83ceaec221d37ead06b0dfbdf64c0bd93b0cf5a87479204d160c9%22%7D%7D"
+      "search": "q=%7B%22%6Cimit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22122047172a6c58a7666bbcb231e8968c97d73f032d04c0a1b38fc0f04e26026a1cef%22%7D%7D"
     },
     {
       "name": "a space as +",
@@ -290,12 +290,12 @@
     {
       "name": "after before q",
       "valid": false,
-      "search": "after=c2FtcGxl&q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%221220d69c36ee5eb83ceaec221d37ead06b0dfbdf64c0bd93b0cf5a87479204d160c9%22%7D%7D"
+      "search": "after=c2FtcGxl&q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22122047172a6c58a7666bbcb231e8968c97d73f032d04c0a1b38fc0f04e26026a1cef%22%7D%7D"
     },
     {
       "name": "another parameter",
       "valid": false,
-      "search": "q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%221220d69c36ee5eb83ceaec221d37ead06b0dfbdf64c0bd93b0cf5a87479204d160c9%22%7D%7D&limit=5"
+      "search": "q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22122047172a6c58a7666bbcb231e8968c97d73f032d04c0a1b38fc0f04e26026a1cef%22%7D%7D&limit=5"
     }
   ],
   "hll": {
@@ -349,22 +349,22 @@
     ],
     "regularQuery": {
       "where": {
-        "kind": "1220d69c36ee5eb83ceaec221d37ead06b0dfbdf64c0bd93b0cf5a87479204d160c9",
-        "body.reply": "12201da55bb0e40b24eae6644106b056d52865d7bb5c1cc2b1a3f74b1710609bc5f0"
+        "kind": "1220b06324d5e1df52666de2519dd6e28494780c7e66c7187f38e25b9464e2eb8d3e",
+        "body.reply": "122060cdea1af827106cf090b79c9cd0aa571bb0cacb191b4bf967ec11612ec9b55c"
       }
     },
     "regular": [
       {
         "id": "1220e263b5d17a46e0125f81f3520371cbb53aa2c587ef4a3b4a27ebb0ba5b702951",
-        "hash": "79850657f8f64ec4e20761c693aa23c37adb94c1f7e5dff19003e5df31dfac47"
+        "hash": "9fd74c87a298c0ebc7fecda735ad843c9d7bdcbe676aaea067b04ba9dd0be508"
       },
       {
         "id": "1220ab69210bbfae13c0ec799ac2853fb3b1859ac3c256974a5157858d7b007e2991",
-        "hash": "be0761808655642eca76c401877f446ac8774e74c149e406e3221f80f82973d9"
+        "hash": "bb0f2d68f789668c5b6aa1b433a8e6fdf3103798fe276c1e37cf1cfff041e41f"
       },
       {
         "id": "12208032597489666725aa62339b60628669476e6a6bbcdc42ec66ef33081e7b595d",
-        "hash": "95f2bce8f00057b249f022d6eb09caefa2710b8c06668ddb99bfd008d0ffd6d3"
+        "hash": "de4331d41b0b97f66294e52969445471de93eaafdf048e9e4decb8f6eada1b39"
       }
     ]
   }

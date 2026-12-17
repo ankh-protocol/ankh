@@ -333,14 +333,14 @@ so that queries across kinds work.
 ### Records, not events
 
 Nostr calls what users publish events, and an event is something that
-happens: done once, and never changed. That fits a post or a like, but not a
-profile, an article or a follow, which Ankh lets authors edit, version, merge
-and delete. A record is an account kept as evidence, signed and attributable,
-and records can be amended without the word getting in the way. The
-alternatives each clashed with something: "object" with JSON objects, which
-Ankh's bodies and definitions are; "document" with DID documents, which Ankh
-has none of, and with the relay's information document. "Record" also suits
-the name: Egyptians held that a person lived as long as their name stayed
+happens: done once, and never changed. That fits a deletion or a sign-in, but
+not a post, a profile, an article or a follow, which Ankh lets authors edit,
+version, merge and delete. A record is an account kept as evidence, signed
+and attributable, and records can be amended without the word getting in the
+way. The alternatives each clashed with something: "object" with JSON
+objects, which Ankh's bodies and definitions are; "document" with DID
+documents, which Ankh has none of, and with the relay's information document.
+"Record" also suits the name: Egyptians held that a person lived as long as their name stayed
 written, and *ꜥnḫ* meant an oath as well as life.
 
 ### Regular and addressable records
@@ -348,10 +348,11 @@ written, and *ꜥnḫ* meant an oath as well as life.
 Nostr has four storage rules chosen by kind number: regular, replaceable,
 addressable and ephemeral. An earlier draft of Ankh had one: every record
 lived at an address and could be edited. That gave editing everywhere
-([nips#646](https://github.com/nostr-protocol/nips/issues/646)), but many
-things are better never changing: an auth record; a deletion; a post others
-have answered. Each had to be given a throwaway slot, carried `updated` and
-`slot` for nothing, and could still be edited by its author.
+([nips#646](https://github.com/nostr-protocol/nips/issues/646)), but a few
+things must never change: an auth record, which proves something once; a
+deletion, which relays act on and has to be final. Each had to be given a
+throwaway slot, carried `updated` and `slot` for nothing, and could still be
+edited by its author.
 
 So Ankh has two, chosen by the kind's definition
 ([04 §1](../spec/04-records.md#1-format)). A **regular** record is named by its
@@ -363,6 +364,15 @@ the record itself: an addressable one has `slot` and `updated`, a regular one
 neither. Replaceable records are addressable records with an empty slot, and
 ephemeral ones are records with a short `expires`, which is signed, so nobody
 can store them permanently.
+
+Addressable is the default, and regular the exception
+([09 §4](../spec/09-conventions.md#4-storage-references-and-slots)). Posts,
+comments and chat messages, regular on Nostr, are addressable with a ULID
+slot, so their authors can fix them: a post others have answered is no reason
+to forbid it, since a reply pins the version it answered
+([04 §6.3](../spec/04-records.md#63-references-to-records)) and clients show
+that it has changed since. Reports are one per target, so a moderator can
+withdraw or revise one.
 
 ### Merges instead of last write wins
 

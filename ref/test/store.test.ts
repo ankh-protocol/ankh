@@ -37,51 +37,51 @@ test('a store needs a kind\'s definition first, and learns it from a def record'
   const s = new Store(() => T0 + 1_000_000);
   assert.deepEqual(s.publish(erin.issue(0)), { ok: true });
   const post = ev({ body: text('hi') });
-  assert.deepEqual(refused(s.publish(post), 'kind-missing', /publish the kind's definition first/).kind, K.post);
+  assert.deepEqual(refused(s.publish(post), 'kind-missing', /publish the kind's definition first/).kind, K.statement);
   assert.deepEqual(publishResponse(post.id, s.publish(post)), {
     status: 409,
-    body: { error: 'kind-missing', message: 'publish the kind\'s definition first', kind: K.post },
+    body: { error: 'kind-missing', message: 'publish the kind\'s definition first', kind: K.statement },
   });
   // Anyone's def record with the same definition defines the same kind.
-  assert.deepEqual(s.publish(def(erin, DEFINITIONS.post)), { ok: true });
-  assert.equal(s.definition(K.post)?.name, 'post');
+  assert.deepEqual(s.publish(def(erin, DEFINITIONS.statement)), { ok: true });
+  assert.equal(s.definition(K.statement)?.name, 'statement');
   assert.deepEqual(s.publish(post), { ok: true });
   // The core kinds are built in.
   for (const kind of [DEF_KIND, KEY_KIND, DELETION_KIND]) assert.ok(s.definition(kind));
   // Definitions can be found by name.
-  assert.deepEqual(s.query({ where: { kind: DEF_KIND, 'body.name': 'post' } }).map((e) => e.id), [def(erin, DEFINITIONS.post).id]);
-  assert.deepEqual(s.query({ where: { kind: DEF_KIND, 'body.name': { $prefix: 'po' } } }).map((e) => e.id), [def(erin, DEFINITIONS.post).id]);
+  assert.deepEqual(s.query({ where: { kind: DEF_KIND, 'body.name': 'statement' } }).map((e) => e.id), [def(erin, DEFINITIONS.statement).id]);
+  assert.deepEqual(s.query({ where: { kind: DEF_KIND, 'body.name': { $prefix: 'st' } } }).map((e) => e.id), [def(erin, DEFINITIONS.statement).id]);
 });
 
 test('a definition is found by its kind, as the slot of its def records, in every author\'s copy', () => {
   const s = store();
-  const copies = [def(erin, DEFINITIONS.post, 0), def(fred, DEFINITIONS.post, 5)];
+  const copies = [def(erin, DEFINITIONS.statement, 0), def(fred, DEFINITIONS.statement, 5)];
   // storeWith published Erin's copy; Fred's is another address, so it doesn't fork Erin's.
   assert.deepEqual(s.publish(copies[1]), { ok: true });
-  const found = s.query({ where: { kind: DEF_KIND, slot: K.post } });
+  const found = s.query({ where: { kind: DEF_KIND, slot: K.statement } });
   assert.deepEqual(found.map((e) => e.id).sort(), copies.map((e) => e.id).sort());
   assert.deepEqual(new Set(found.map((e) => e.author)), new Set([erin.identity, fred.identity]));
-  for (const e of found) assert.equal(kindOf(e.body as unknown as Definition), K.post, 'every copy hashes to the kind');
-  assert.equal(s.count({ where: { kind: DEF_KIND, slot: K.post } }), 2, 'one address per author');
+  for (const e of found) assert.equal(kindOf(e.body as unknown as Definition), K.statement, 'every copy hashes to the kind');
+  assert.equal(s.count({ where: { kind: DEF_KIND, slot: K.statement } }), 2, 'one address per author');
   // A def record signed at another kind's slot, or a later version of one, is refused.
-  const at6 = { author: fred.identity, signer: fred.signing(0), kind: DEF_KIND, updated: at(6), body: DEFINITIONS.post as unknown as Body };
+  const at6 = { author: fred.identity, signer: fred.signing(0), kind: DEF_KIND, updated: at(6), body: DEFINITIONS.statement as unknown as Body };
   refused(s.publish(createRecord({ ...at6, slot: K.note })), 'invalid', /slot is the kind it defines/);
-  refused(s.publish(createRecord({ ...at6, slot: K.post, published: copies[1]!.published, prev: [copies[1]!.id] })), 'invalid', /aren't editable, so they have no prev/);
+  refused(s.publish(createRecord({ ...at6, slot: K.statement, published: copies[1]!.published, prev: [copies[1]!.id] })), 'invalid', /aren't editable, so they have no prev/);
 });
 
 test('def records can\'t be deleted, by address or by id', () => {
   const s = store();
-  const d = def(erin, DEFINITIONS.post);
-  refused(s.publish(ev({ kind: DELETION_KIND, at: 10, body: { delete: [formatAddress(me, DEF_KIND, K.post)] } })), 'invalid', /records of kind def can't be deleted/);
+  const d = def(erin, DEFINITIONS.statement);
+  refused(s.publish(ev({ kind: DELETION_KIND, at: 10, body: { delete: [formatAddress(me, DEF_KIND, K.statement)] } })), 'invalid', /records of kind def can't be deleted/);
   // An id names a regular record only, so a def record's id deletes nothing.
   assert.equal(code(s.publish(ev({ kind: DELETION_KIND, at: 11, body: { delete: [d.id] } }))), 'ok');
   assert.equal(s.get(d.id)?.id, d.id);
-  assert.deepEqual(s.query({ where: { kind: DEF_KIND, slot: K.post } }).map((e) => e.id), [d.id]);
+  assert.deepEqual(s.query({ where: { kind: DEF_KIND, slot: K.statement } }).map((e) => e.id), [d.id]);
 });
 
 test('a def record whose body isn\'t a valid definition is refused', () => {
   const s = store();
-  const bad = { ...DEFINITIONS.post, fields: { ...DEFINITIONS.post.fields, n: { type: 'integer', index: ['text'] } } } as unknown as Definition;
+  const bad = { ...DEFINITIONS.statement, fields: { ...DEFINITIONS.statement.fields, n: { type: 'integer', index: ['text'] } } } as unknown as Definition;
   refused(s.publish(def(erin, bad)), 'invalid', /text indexes strings/);
   refused(s.publish(def(erin, { name: 'x', storage: 'regular' } as unknown as Definition)), 'invalid', /missing fields/);
   assert.equal(s.definition(kindOf(bad)), undefined);
@@ -114,9 +114,9 @@ test('regular records are named by their ids, with no versions', () => {
   const b = ev({ at: 5, body: text('b') });
   assert.deepEqual(s.publish(a), { ok: true });
   assert.deepEqual(s.publish(b), { ok: true }, 'no address, so nothing forks');
-  assert.deepEqual(contents(s.query({ where: { kind: K.post } })), ['b', 'a']);
-  assert.deepEqual(contents(s.query({ where: { kind: K.post }, versions: 'all' })).sort(), ['a', 'b']);
-  assert.equal(s.count({ where: { kind: K.post } }), 2);
+  assert.deepEqual(contents(s.query({ where: { kind: K.statement } })), ['b', 'a']);
+  assert.deepEqual(contents(s.query({ where: { kind: K.statement }, versions: 'all' })).sort(), ['a', 'b']);
+  assert.equal(s.count({ where: { kind: K.statement } }), 2);
 });
 
 test('concurrent edits fork instead of overwriting, and a merge closes the fork', () => {
@@ -230,8 +230,8 @@ test('counts are of regular records and addresses, so a fork counts once, and of
   assert.equal(s.count({ where: { kind: K.reaction, slot: post.id } }), 2, 'one per person reacting');
   assert.equal(s.count({ where: { kind: K.reaction, slot: post.id }, versions: 'all' }), 4);
   assert.equal(s.count({ where: { kind: K.reaction } }), 3);
-  assert.equal(s.count({ where: { kind: K.post, 'body.reply': post.id } }), 1);
-  assert.equal(s.count({ where: { kind: K.post } }), 2, 'regular records, one each');
+  assert.equal(s.count({ where: { kind: K.statement, 'body.reply': post.id } }), 1);
+  assert.equal(s.count({ where: { kind: K.statement } }), 2, 'regular records, one each');
   assert.equal(s.count({ where: { kind: digestOf({ nothing: true }) } }), 0);
   // A count is of everything that matches: it has no sort or limit.
   assert.throws(() => s.count({ where: {}, limit: 1 }), /a count has no limit/);
@@ -266,10 +266,10 @@ test('deleting by id removes a regular record, and refuses it again, even before
   const del = ev({ kind: DELETION_KIND, at: 10, body: { delete: [post.id, later.id], content: 'Posted by mistake.' } });
   assert.deepEqual(s.publish(del), { ok: true });
   assert.equal(s.get(post.id), undefined);
-  assert.deepEqual(s.query({ where: { kind: K.post } }), []);
+  assert.deepEqual(s.query({ where: { kind: K.statement } }), []);
   refused(s.publish(post), 'deleted', /was deleted/);
   refused(s.publish(later), 'deleted', /was deleted/);
-  assert.equal(s.count({ where: { kind: K.post } }), 0);
+  assert.equal(s.count({ where: { kind: K.statement } }), 0);
 });
 
 test('a deletion by id never removes another author\'s record or a deletion, and ids of key and def records, which are addressable, delete nothing', () => {

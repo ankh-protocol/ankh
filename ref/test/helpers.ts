@@ -41,12 +41,15 @@ export function at(ms = 0): string {
 }
 
 // ---------------------------------------------------------------------------
-// Kinds the tests use: `post` and `profile` as the spec gives them, and others
-// for articles, follows, reactions and so on (04 §9).
+// Kinds the tests use: `post` and `profile` as the spec gives them, a regular
+// `statement` with a post's fields, and others for articles, follows,
+// reactions and so on (04 §9).
 
 export const DEFINITIONS = {
   post: POST_DEFINITION,
   profile: PROFILE_DEFINITION,
+  /** A regular kind with the spec's post's fields: the tests' record without a slot. */
+  statement: (({ slot: _, ...post }) => ({ ...post, name: 'statement', storage: 'regular' }) as Definition)(POST_DEFINITION),
   article: {
     name: 'article',
     storage: 'addressable',
@@ -208,7 +211,7 @@ export type TestIdentity = ReturnType<typeof makeIdentity>;
 /**
  * A record signed with signing key `n` (default 0). `at` is when it's made, in
  * ms after T0. With a `slot` it is addressable, an `article` unless `kind`
- * says otherwise; without, it is regular, a `post` unless `kind` says
+ * says otherwise; without, it is regular, a `statement` unless `kind` says
  * otherwise. A later version passes the version it replaces as `prev` (or the
  * versions, for a merge), and keeps their `published`.
  */
@@ -220,7 +223,7 @@ export function record(
   return createRecord({
     author: who.identity,
     signer: o.signer ?? who.signing(o.n ?? 0),
-    kind: o.kind ?? (addressable ? K.article : K.post),
+    kind: o.kind ?? (addressable ? K.article : K.statement),
     published: addressable ? publishedOf(o.prev) : at(o.at),
     updated: addressable ? at(o.at) : undefined,
     slot: o.slot,
@@ -230,7 +233,7 @@ export function record(
   });
 }
 
-/** A post's body. */
+/** A post's or a statement's body. */
 export function text(content: string, more: Body = {}): Body {
   return { content, ...more };
 }

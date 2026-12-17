@@ -61,10 +61,13 @@ A reply with a hashtag and a mention:
   "key": "1220dbc6…6453",
   "kind": "<post>",
   "published": "2026-12-06T22:33:20.123Z",
+  "updated": "2026-12-06T22:33:20.123Z",
+  "slot": "01m96qtzzv8f3kx2p6r9s4t7wy",
   "body": {
     "content": "Bigger signatures. Worth it.",
-    "root": "1220aaa1…07",
-    "reply": "1220a9f0…3c",
+    "root": "ankh:did:key:z4cyVf6g…tppm/<post>/01m96k2fgf4n8q1r5t9v3w6xzb",
+    "reply": "ankh:did:key:z4cyRCtS…nGP4/<post>/01m96pa2c7d9e3f5g8h1j4k6mn",
+    "replyVersion": "1220a9f0…3c",
     "mentions": ["did:key:z4cyRCtS…nGP4"],
     "topics": ["quantum"]
   },
@@ -83,7 +86,7 @@ Member by member ([04 §1](../spec/04-records.md#1-format)):
 | `created_at`, Unix seconds | `published`, an ISO 8601 timestamp with milliseconds, and `updated` on addressable records | A quick reply no longer ties its parent, and an edit keeps its place in feeds ([01 §7](../spec/01-encoding.md#7-timestamps)) |
 | `kind`, a number | `kind`, a digest | `<post>` in examples stands for its 68 characters |
 | `tags`, `content` | `body` | Fields with names, which relays can query by path |
-| `d` tag | `slot` | A member relays don't have to dig out of `tags` |
+| `d` tag | `slot` | A member relays don't have to dig out of `tags`. Posts have one too, a ULID, so they can be edited |
 | `expiration` tag (NIP-40) | `expires` | Relays enforce it; it's signed, so no one can keep an ephemeral record ([04 §7](../spec/04-records.md#7-expiration)) |
 | | `prev` | The versions an edit replaces, so forks are merged, not overwritten |
 | `sig`, Schnorr, 64 bytes in hex | `sig`, FN-DSA-512 (Falcon-512 in the draft), 666 bytes in base64url | Post-quantum. A short post is about 1.3 KB, against Nostr's 0.5 KB |
@@ -131,14 +134,14 @@ ones in common use map like this
 | Nostr | Ankh kind | Storage, slot |
 | --- | --- | --- |
 | `0` profile | `profile` ([04 §10.1](../spec/04-records.md#101-profiles)) | addressable, `""` |
-| `1` note | `post` | regular |
+| `1` note | `post` | addressable, a ULID |
 | `3` follow list | `follow`, one record per followed identity | addressable, the identity followed |
 | `5` deletion | `deletion` ([04 §8](../spec/04-records.md#8-deletion)) | regular |
 | `6`, `16` repost | `repost` | addressable, the record reposted |
 | `7` reaction | `reaction` | addressable, the record reacted to |
-| `14` chat message | `chat` | regular |
-| `1111` comment | `comment` | regular |
-| `1984` report | `report` | regular |
+| `14` chat message | `chat` | addressable, a ULID |
+| `1111` comment | `comment` | addressable, a ULID |
+| `1984` report | `report` | addressable, the record or identity reported |
 | `10002` relay list | `relays` | addressable, `""` |
 | `22242` relay auth | `auth` ([05 §4](../spec/05-relays.md#4-authentication)) | regular |
 | `30023` long-form article | `article` | addressable, its `d` tag |
@@ -163,7 +166,7 @@ addressable record has `slot` and `updated`, a regular one neither
 
 | Nostr | Kinds | Ankh |
 | --- | --- | --- |
-| regular | `1`–`9999` and others | `regular`: named by its id, and never changes |
+| regular | `1`–`9999` and others | `addressable` with a `ulid` slot for posts, comments and messages, so they can be edited; `regular`, named by its id and never changing, only where that matters, as for deletions |
 | replaceable | `0`, `3`, `10000`–`19999` | `addressable`, with a slot that is always `""` |
 | addressable (parameterized replaceable) | `30000`–`39999` | `addressable`, with a slot the definition describes |
 | ephemeral | `20000`–`29999` | `store: false` in the definition, so relays only pass records on to subscribers; or a short `expires` |

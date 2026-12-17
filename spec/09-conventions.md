@@ -48,6 +48,7 @@ and index, and SHOULD NOT use these names for anything else:
 | `reply` | `reference` | `exact` | The record or address this answers directly. |
 | `root` | `reference` | `exact` | The first record of the thread `reply` is in. |
 | `quote` | `reference` | `exact` | A record or address quoted. |
+| `replyVersion`, `quoteVersion` | `record` | | The version of the address in `reply` or `quote` that the author saw ([04 §6.3](04-records.md#63-references-to-records)). |
 | `language` | `string` | `exact` | The language of `content`, as a BCP 47 tag ([RFC 5646](https://www.rfc-editor.org/rfc/rfc5646)): `en`, `pt-BR`. |
 | `contentWarning` | `string` | | Why clients hide `content` until the reader asks; empty for no reason given. |
 | `links` | `array` of `url` | | Web pages it relates to, in order. |
@@ -126,22 +127,33 @@ Definitions declare it once, as a named type, and refer to it:
 A field that is one picture of something, a profile's avatar, a group's
 icon, is a media object too, named for what it is.
 
-## 4. References and slots
+## 4. Storage, references and slots
 
+- **Kinds are addressable unless there's a good reason for them not to be.**
+  An addressable record can be fixed, rolled back, merged and deleted by
+  address, and allowing it costs nothing: a reference that mustn't move pins
+  the version it saw. A kind is regular only when its records must never
+  change: a deletion, which has to be final for relays to act on it
+  ([04 §8](04-records.md#8-deletion)), or an authentication, which proves
+  something once ([05 §4](05-relays.md#4-authentication)). Being seldom
+  edited isn't a reason: posts, comments and messages rarely change, but
+  their authors fix typos.
 - A reference names a regular record by its id, and an addressable record by
   its address, with the version it saw in a `…Version` field beside it when
   that matters ([04 §6.3](04-records.md#63-references-to-records)).
-- A kind that is about one thing, a follow, a reaction, a repost, puts that
-  thing in its slot, not in a field: then each author has at most one per
-  target, and deleting it undoes it ([04 §5.2](04-records.md#52-definitions)).
+- A kind that is about one thing, a follow, a reaction, a repost, a report,
+  puts that thing in its slot, not in a field: then each author has at most
+  one per target, and deleting it undoes it
+  ([04 §5.2](04-records.md#52-definitions)).
 - **One per author**, what Nostr calls a replaceable event, is an addressable
   kind whose slot is `""`: profiles, settings, relay lists.
 - **Named**, what Nostr calls a parameterized replaceable or addressable
   record, is an addressable kind whose slot the author chooses: articles,
   lists. A slot meant to appear in links SHOULD have a pattern, such as
   `[a-z0-9]+(-[a-z0-9]+)*`.
-- Things there can be many of that are never edited, posts, comments,
-  messages, are regular.
+- **New each time**, for things there can be many of, posts, comments, chat
+  messages, is an addressable kind whose slot is a `ulid`, made when the
+  record is first published.
 
 ## 5. Indexes
 

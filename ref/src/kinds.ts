@@ -267,7 +267,8 @@ export const SIGNER_MESSAGE_DEFINITION: Definition = {
 /** 04 §5.2: the example definition of a short post, which the tests and vectors use as `post`. */
 export const POST_DEFINITION: Definition = {
   name: 'post',
-  storage: 'regular',
+  storage: 'addressable',
+  slot: { type: 'ulid' },
   types: {
     media: {
       type: 'object',
@@ -292,6 +293,8 @@ export const POST_DEFINITION: Definition = {
     reply: { type: 'reference', index: ['exact'] },
     root: { type: 'reference', index: ['exact'] },
     quote: { type: 'reference', index: ['exact'] },
+    replyVersion: { type: 'record' },
+    quoteVersion: { type: 'record' },
     language: { type: 'string', max: 35, pattern: '[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*', index: ['exact'] },
     contentWarning: { type: 'string', max: 1000 },
     media: { type: 'array', of: { type: 'ref', to: 'media' }, max: 20 },

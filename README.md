@@ -75,7 +75,7 @@ identity  = a DID naming the root; in this draft, the root's SLH-DSA-SHA2-128s
             did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4
 
 kind:      D(definition), the digest of a schema published in a def record:
-            {"name": "post", "storage": "regular",
+            {"name": "post", "storage": "addressable", "slot": {"type": "ulid"},
              "fields": {"content": {"type": "string", "index": ["text"]}, ...}}
 
 key record: {"author": <identity>, "key": <root>, "kind": <key>, "slot": kd(signing key),
@@ -84,7 +84,8 @@ key record: {"author": <identity>, "key": <root>, "kind": <key>, "slot": kd(sign
             signed with SLH-DSA by the root; later versions renew or revoke the key
 
 record:    {"author": <identity>, "key": kd(signing key), "kind": <post>,
-            "published": "2026-12-11T21:13:20.123Z",
+            "slot": "01m9kf83fv…", "published": "2026-12-11T21:13:20.123Z",
+            "updated": "2026-12-11T21:13:20.123Z",
             "body": {"content": "Hello", "topics": ["ankh"]}, ...}
             signed by the signing key, checked against its key record and its kind
 

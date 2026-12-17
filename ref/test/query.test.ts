@@ -42,7 +42,7 @@ test('several authors and kinds: $in is OR within a field, members are ANDed', (
   const b = post(ben, { kind: K.repost, slot: a.id });
   const c = post(cat, { body: text('meow') });
   put(s, a, b, c);
-  assert.deepEqual(ids(s.query({ where: { author: { $in: [ana.identity, ben.identity] }, kind: { $in: [K.post, K.repost] } } })), ids([a, b]));
+  assert.deepEqual(ids(s.query({ where: { author: { $in: [ana.identity, ben.identity] }, kind: { $in: [K.statement, K.repost] } } })), ids([a, b]));
   assert.deepEqual(ids(s.query({ where: { kind: notCore, $or: [{ author: ana.identity }, { kind: K.repost }] } })), ids([a, b]));
   assert.deepEqual(ids(s.query({ where: { author: { $nin: [ana.identity] }, kind: notCore } })), ids([b, c]));
   assert.deepEqual(ids(s.query({ where: { $nor: [{ author: ana.identity }, { kind: KEY_KIND }] } })), ids([b, c]));
@@ -65,7 +65,7 @@ test('body values: arrays match any element, $all needs every one', () => {
   assert.deepEqual(ids(s.query({ where: { 'body.topics': 'quantum' } })), ids([both, one]));
   assert.deepEqual(ids(s.query({ where: { 'body.topics': { $all: ['quantum', 'nostr'] } } })), ids([both]));
   assert.deepEqual(ids(s.query({ where: { 'body.topics': { $in: ['nostr', 'other'] } } })), ids([both]));
-  assert.deepEqual(ids(s.query({ where: { 'body.topics': { $nin: ['nostr'] }, kind: K.post } })), ids([one]));
+  assert.deepEqual(ids(s.query({ where: { 'body.topics': { $nin: ['nostr'] }, kind: K.statement } })), ids([one]));
   assert.deepEqual(ids(s.query({ where: { $and: [{ 'body.topics': 'quantum' }, { 'body.topics': 'nostr' }] } })), ids([both]));
 });
 
@@ -161,7 +161,7 @@ test('a body path is found only in records whose kinds index it, even by negatio
   const indexed = post(ana, { body: text('a', { topics: ['nostr'] }) });
   const unindexed = post(ben, { kind: K.note, body: text('b', { topics: ['nostr'] }) });
   put(s, indexed, unindexed);
-  const kind = { $in: [K.post, K.note] };
+  const kind = { $in: [K.statement, K.note] };
   assert.deepEqual(ids(s.query({ where: { 'body.topics': 'nostr' } })), ids([indexed]));
   assert.deepEqual(s.query({ where: { kind, 'body.topics': { $ne: 'nostr' } } }), []);
   assert.deepEqual(s.query({ where: { kind, 'body.topics': { $nin: ['nostr'] } } }), []);
@@ -185,12 +185,12 @@ test('joins: a home feed from follow slots, minus mutes', () => {
 
   const follows = { $from: { kind: K.follow, author: ana.identity }, $select: 'slot' };
   const mutes = { $from: { kind: K.mute, author: ana.identity }, $select: 'slot' };
-  assert.deepEqual(ids(s.query({ where: { kind: K.post, author: { $in: follows } } })), ids([fromBen, fromCat]));
-  assert.deepEqual(ids(s.query({ where: { kind: K.post, author: { $in: follows, $nin: mutes } } })), ids([fromBen]));
+  assert.deepEqual(ids(s.query({ where: { kind: K.statement, author: { $in: follows } } })), ids([fromBen, fromCat]));
+  assert.deepEqual(ids(s.query({ where: { kind: K.statement, author: { $in: follows, $nin: mutes } } })), ids([fromBen]));
 
   // Unfollowing (a deletion of the follow's address) takes Ben out of the feed.
   put(s, post(ana, { kind: DELETION_KIND, body: { delete: [formatAddress(ana.identity, K.follow, ben.identity)] } }));
-  assert.deepEqual(ids(s.query({ where: { kind: K.post, author: { $in: follows } } })), ids([fromCat]));
+  assert.deepEqual(ids(s.query({ where: { kind: K.statement, author: { $in: follows } } })), ids([fromCat]));
 });
 
 test('joins: selecting an author, an id, a body field, and nesting', () => {
@@ -210,11 +210,11 @@ test('joins: selecting an author, an id, a body field, and nesting', () => {
   // Replies to Ana's posts, by selecting their ids.
   const reply = post(dan, { body: text('hi Ana', { reply: hello.id }) });
   put(s, reply);
-  assert.deepEqual(ids(s.query({ where: { 'body.reply': { $in: { $from: { kind: K.post, author: ana.identity }, $select: 'id' } } } })), ids([reply]));
+  assert.deepEqual(ids(s.query({ where: { 'body.reply': { $in: { $from: { kind: K.statement, author: ana.identity }, $select: 'id' } } } })), ids([reply]));
   // Web of trust: posts by people followed by people Dan follows.
   put(s, post(dan, { kind: K.follow, slot: ben.identity }), post(ben, { kind: K.follow, slot: ana.identity }));
   const wot = { $in: { $from: { kind: K.follow, author: { $in: { $from: { kind: K.follow, author: dan.identity }, $select: 'slot' } } }, $select: 'slot' } };
-  assert.deepEqual(ids(s.query({ where: { kind: K.post, author: wot } })), ids([hello]));
+  assert.deepEqual(ids(s.query({ where: { kind: K.statement, author: wot } })), ids([hello]));
 });
 
 test('subquery limits: depth, count and values, refused rather than truncated', () => {
@@ -254,6 +254,6 @@ test('invalid queries', () => {
   assert.match(bad({ where: { $text: '  !! ' } }), /at least one word/);
   assert.match(bad({ where: {}, sort: { score: -1 } }), /needs \$text/);
   assert.match(bad({ where: { $text: 'x' }, sort: { score: 1 } }), /best matches first/);
-  assert.equal(bad({ where: { kind: K.post, $text: 'x' }, sort: { score: -1 } }), 'no error');
+  assert.equal(bad({ where: { kind: K.statement, $text: 'x' }, sort: { score: -1 } }), 'no error');
   assert.equal(bad({ where: { published: { $gte: at(0) } }, sort: { 'body.start': 1 }, limit: 10, versions: 'all' }), 'no error');
 });

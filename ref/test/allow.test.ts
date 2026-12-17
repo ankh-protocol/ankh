@@ -55,7 +55,7 @@ test('a limited key signs only what a filter in its allow matches, indexed or no
   assert.equal(code(note(['go'])), 'invalid', 'missing chess');
   assert.equal(code(note(['chess', 'news'])), 'invalid', 'news is not allowed');
   assert.equal(code(record(app, { kind: K.note, body: { content: 'e4' }, signer: chess })), 'invalid', 'no topics');
-  assert.equal(code(record(app, { kind: K.post, body: { content: 'hi', topics: ['chess'] }, signer: chess })), 'invalid', 'another kind');
+  assert.equal(code(record(app, { kind: K.statement, body: { content: 'hi', topics: ['chess'] }, signer: chess })), 'invalid', 'another kind');
 
   const first = record(app, { slot: 'chess', at: 1, signer: chess });
   assert.equal(code(first), 'valid');

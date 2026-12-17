@@ -63,19 +63,19 @@ test('timestamps have one form: UTC, milliseconds, four-digit years', () => {
 
 test('a kind is the digest of its definition, which the verifier needs', () => {
   const post = record(dave, { body: text('hi') });
-  assert.equal(post.kind, POST_KIND);
-  assert.equal(post.kind, kindOf(DEFINITIONS.post));
+  assert.equal(post.kind, K.statement);
+  assert.equal(post.kind, kindOf(DEFINITIONS.statement));
   assert.equal(check(post).valid, true);
   // Without the definition, the record is neither valid nor invalid until it turns up.
   const v = validateRecord(post, keys());
-  assert.deepEqual(v, { valid: false, unresolved: true, code: 'kind-missing', reason: `need the definition of ${POST_KIND}`, kind: POST_KIND });
-  for (const kind of ['post', 'pub.ditto.zap-split', POST_KIND.toUpperCase(), POST_KIND.slice(0, -2), 1]) {
+  assert.deepEqual(v, { valid: false, unresolved: true, code: 'kind-missing', reason: `need the definition of ${K.statement}`, kind: K.statement });
+  for (const kind of ['post', 'pub.ditto.zap-split', K.statement.toUpperCase(), K.statement.slice(0, -2), 1]) {
     assert.match(reason(check(reid({ ...post, kind }))), /kind must be a digest/, String(kind));
   }
   // The same definition is the same kind, whoever publishes it and however its JSON is written.
-  const reordered = Object.fromEntries(Object.entries(DEFINITIONS.post).reverse()) as unknown as Definition;
-  assert.equal(kindOf(reordered), POST_KIND);
-  assert.notEqual(kindOf({ ...DEFINITIONS.post, name: 'short-post' }), POST_KIND, 'a change is a new kind');
+  const reordered = Object.fromEntries(Object.entries(DEFINITIONS.statement).reverse()) as unknown as Definition;
+  assert.equal(kindOf(reordered), K.statement);
+  assert.notEqual(kindOf({ ...DEFINITIONS.statement, name: 'short-statement' }), K.statement, 'a change is a new kind');
 });
 
 test('regular records have no slot, updated or prev; addressable records have slot and updated', () => {
@@ -86,12 +86,22 @@ test('regular records have no slot, updated or prev; addressable records have sl
   assert.equal(article.updated, article.published);
   assert.equal(timeOf(article), article.updated);
 
-  assert.match(reason(check(reid({ ...post, slot: 'x', updated: post.published }))), /kind post is regular/);
+  assert.match(reason(check(reid({ ...post, slot: 'x', updated: post.published }))), /kind statement is regular/);
   assert.match(reason(check(reid({ ...article, slot: undefined, updated: undefined }))), /kind article is addressable/);
   assert.match(reason(check(reid({ ...post, slot: 'x' }))), /both slot and updated/);
   assert.match(reason(check(reid({ ...post, updated: post.published }))), /both slot and updated/);
   assert.match(reason(check(reid({ ...post, prev: [article.id] }))), /both slot and updated/);
-  assert.throws(() => createRecord({ author: dave.identity, signer: dave.signing(0), kind: POST_KIND, updated: at(), body: text('') }), /regular record has no updated/);
+  assert.throws(() => createRecord({ author: dave.identity, signer: dave.signing(0), kind: K.statement, updated: at(), body: text('') }), /regular record has no updated/);
+});
+
+test('a post is addressable, at a ULID, and a reply pins the version it answers', () => {
+  const post = record(dave, { kind: POST_KIND, slot: '01m96k2fgf4n8q1r5t9v3w6xzb', body: text('hi') });
+  assert.equal(check(post).valid, true);
+  const address = formatAddress(dave.identity, POST_KIND, post.slot!);
+  const reply = record(dave, { kind: POST_KIND, slot: '01m96qtzzv8f3kx2p6r9s4t7wy', body: text('yes', { reply: address, replyVersion: post.id }) });
+  assert.equal(check(reply).valid, true);
+  assert.match(reason(check(record(dave, { kind: POST_KIND, slot: 'hello', body: text('hi') }))), /ULID/);
+  assert.match(reason(check(reid({ ...post, slot: undefined, updated: undefined }))), /kind post is addressable/);
 });
 
 test('slot is covered by the id, and holds what the kind says; prev and expires are optional', () => {
@@ -269,7 +279,7 @@ test('deletions are regular, and name their author\'s records by id and addresse
   assert.match(reason(check(del({ delete: [dave.identity] }))), /not identities/);
   assert.match(reason(check(del({ delete: [`${dave.identity}:post`] }))), /must be an identity, a record id or an address/);
   assert.match(reason(check(del({ delete: [addr(KEY_KIND, dave.signing(0).id)] }))), /records of kind key can't be deleted/);
-  assert.match(reason(check(del({ delete: [addr(DEF_KIND, K.post)] }))), /records of kind def can't be deleted/);
+  assert.match(reason(check(del({ delete: [addr(DEF_KIND, K.statement)] }))), /records of kind def can't be deleted/);
   assert.match(reason(check(record(dave, { kind: DELETION_KIND, slot: 'd', body: { delete: [post.id] } }))), /kind deletion is regular/);
   // An id names a record the verifier may not have, so another author's record, or a key record, by id is still a valid deletion.
   assert.equal(check(del({ delete: [dave.issue(0).id] })).valid, true);
@@ -330,7 +340,7 @@ test('def records are addressable, their slot the kind they define, and publish 
   assert.equal(check(ofDef).valid, true);
 
   // Its slot is D(body), and nothing else; it has no versions, and doesn't expire.
-  assert.match(reason(check(reid({ ...d, slot: K.post }))), /a def record's slot is the kind it defines/);
+  assert.match(reason(check(reid({ ...d, slot: K.statement }))), /a def record's slot is the kind it defines/);
   assert.match(reason(check(reid({ ...d, slot: 'article' }))), /slot: must be a digest/);
   assert.match(reason(check(reid({ ...d, slot: undefined, updated: undefined }))), /kind def is addressable/);
   assert.match(reason(check(reid({ ...d, updated: at(5), prev: [d.id] }))), /records of kind def aren't editable, so they have no prev/);
@@ -343,7 +353,7 @@ test('def records are addressable, their slot the kind they define, and publish 
 });
 
 test('a record can\'t be signed with the root', () => {
-  const ev = createRecord({ author: dave.identity, signer: dave.root, published: at(), kind: POST_KIND, body: text('') });
+  const ev = createRecord({ author: dave.identity, signer: dave.root, published: at(), kind: K.statement, body: text('') });
   // The root's key digest names no key record, so there's nothing to check it against.
   assert.equal(validateRecord(ev, keys(), lookup).valid, false);
 });

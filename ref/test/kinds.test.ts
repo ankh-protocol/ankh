@@ -69,7 +69,7 @@ test('the spec\'s example definitions are valid, and index what they say', () =>
     quote: ['exact'],
     language: ['exact'],
   });
-  assert.equal(kindOf(POST_DEFINITION), '1220d69c36ee5eb83ceaec221d37ead06b0dfbdf64c0bd93b0cf5a87479204d160c9');
+  assert.equal(kindOf(POST_DEFINITION), '122047172a6c58a7666bbcb231e8968c97d73f032d04c0a1b38fc0f04e26026a1cef');
   const route: Definition = {
     name: 'route',
     storage: 'addressable',

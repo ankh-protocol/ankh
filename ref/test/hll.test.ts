@@ -75,7 +75,7 @@ test('a store\'s registers match its count: a forked address counts once, a regu
   assert.deepEqual(s.hll(q), expected);
   assert.equal(hllEstimate(s.hll(q)), s.count(q));
   assert.throws(() => s.hll({ ...q, versions: 'all' }), /invalid: hll counts addresses and regular records/);
-  const posts = { where: { kind: K.post } };
+  const posts = { where: { kind: K.statement } };
   const byId = hllNew();
   hllAdd(byId, posts, post.id);
   assert.deepEqual(s.hll(posts), byId);

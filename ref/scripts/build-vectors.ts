@@ -14,7 +14,7 @@ import { validateRecord } from '../src/validate.ts';
 import { at, DEFINITIONS, kem, key, makeIdentity, root, T0 } from '../test/helpers.ts';
 
 /** The kinds the record and query vectors use, besides the core kinds. */
-const VECTOR_KINDS = ['post', 'note', 'article', 'profile', 'follow', 'reaction', 'ticket'] as const;
+const VECTOR_KINDS = ['post', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'ticket'] as const;
 const K = Object.fromEntries(VECTOR_KINDS.map((n) => [n, kindOf(DEFINITIONS[n])])) as Record<(typeof VECTOR_KINDS)[number], string>;
 
 function encodingVectors() {
@@ -135,7 +135,7 @@ function hllVectors(target: string) {
     for (let i = 0; i < n; i++) hllAdd(r, query, address(i));
     return { addresses: n, hll: hllEncode(r), estimate: hllEstimate(r) };
   });
-  const regularQuery = { where: { kind: K.post, 'body.reply': digestOf({ example: 'post' }) } };
+  const regularQuery = { where: { kind: K.statement, 'body.reply': digestOf({ example: 'statement' }) } };
   const regular = [0, 1, 2].map((i) => digestOf({ example: 'reply', i })).map((id) => ({ id, hash: hex(hllHash(regularQuery, id)) }));
   return {
     description:
@@ -317,7 +317,7 @@ function keyVectors() {
 
   /** A regular record, by Heidi with signing key n. */
   const regular = (n: number, o: { at: number; body: Body; kind?: string }): AnkhRecord =>
-    createRecord({ author: id, signer: heidi.signing(n), kind: o.kind ?? K.post, published: at(o.at), body: o.body });
+    createRecord({ author: id, signer: heidi.signing(n), kind: o.kind ?? K.statement, published: at(o.at), body: o.body });
   /** An addressable record, by Heidi with signing key n. */
   const addressable = (n: number, o: { at: number; kind: string; slot: string; body: Body; prev?: AnkhRecord | AnkhRecord[] }): AnkhRecord => {
     const prev = o.prev === undefined ? undefined : Array.isArray(o.prev) ? o.prev : [o.prev];
@@ -342,7 +342,8 @@ function keyVectors() {
   const laptopEdit = addressable(1, { at: 200_000, kind: K.article, slot, prev: fromLaptop, body: { title: 'Hello', content: 'Hello from my laptop.', topics: ['ankh'] } });
   const laptopFork = addressable(1, { at: 190_000, kind: K.article, slot, prev: fromLaptop, body: { title: 'Helo', content: 'Helo from my laptop.', topics: ['ankh', 'pq'] } });
   const wrongKey = regular(1, { at: 410_000, body: { content: 'Wrong key.' } });
-  const ivyPost = createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: K.post, published: at(), body: { content: 'Hi from Ivy.', topics: ['ankh'] } });
+  const ivyPost = createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: K.post, published: at(), updated: at(), slot: '01kbx4q3b5c7d9e1f3g5h7j9k1', body: { content: 'Hi from Ivy.', topics: ['ankh'] } });
+  const ivyPostAddress = formatAddress(ivy.identity, K.post, ivyPost.slot!);
   const unknownKind: Definition = { name: 'poll', storage: 'regular', fields: { question: { type: 'string' } } };
   const cases = [
     ...defs.map((d) => ({ name: `the def record of ${(d.body as unknown as Definition).name}, from the laptop, its slot the kind it defines: valid`, record: d })),
@@ -369,8 +370,8 @@ function keyVectors() {
       name: 'a merge of the two edits (prev names both): valid',
       record: addressable(1, { at: 210_000, kind: K.article, slot, prev: [laptopEdit, laptopFork], body: { title: 'Hello', content: 'Hello from my laptop.', topics: ['ankh', 'pq'] } }),
     },
-    { name: 'tablet post, regular: valid; the key was retired, so no warning', record: fromTablet },
-    { name: 'deletion of the tablet post by its id, from the laptop: valid', record: regular(1, { at: 360_000, kind: DELETION_KIND, body: { delete: [fromTablet.id] } }) },
+    { name: 'tablet statement, regular: valid; the key was retired, so no warning', record: fromTablet },
+    { name: 'deletion of the tablet statement by its id, from the laptop: valid', record: regular(1, { at: 360_000, kind: DELETION_KIND, body: { delete: [fromTablet.id] } }) },
     { name: 'a deletion naming an identity: invalid', record: regular(1, { at: 361_000, kind: DELETION_KIND, body: { delete: [ivy.identity] } }) },
     {
       name: 'a deletion of a key record\'s address: invalid',
@@ -393,8 +394,14 @@ function keyVectors() {
       record: addressable(1, { at: 401_500, kind: K.profile, slot: '', body: { name: 'Heidi', avatar: 'https://heidi.example/avatar.jpg' } as unknown as Body }),
     },
     { name: 'a profile whose lightning address isn\'t user@domain: invalid', record: addressable(1, { at: 401_600, kind: K.profile, slot: '', body: { name: 'Heidi', lightning: 'lnurl1dp68gurn8ghj7' } }) },
-    { name: 'a post with a slot, though its kind is regular: invalid', record: addressable(1, { at: 402_000, kind: K.post, slot: 'x', body: { content: 'x' } }) },
-    { name: 'a post without its required content: invalid', record: regular(1, { at: 403_000, body: { topics: ['ankh'] } }) },
+    { name: 'a statement with a slot, though its kind is regular: invalid', record: addressable(1, { at: 402_000, kind: K.statement, slot: 'x', body: { content: 'x' } }) },
+    { name: 'a statement without its required content: invalid', record: regular(1, { at: 403_000, body: { topics: ['ankh'] } }) },
+    {
+      name: 'a post, addressable at a ULID, replying to the version of Ivy\'s post it saw: valid',
+      record: addressable(1, { at: 403_500, kind: K.post, slot: '01kbx4w6m8n0p2q4r6s8t0v2w4', body: { content: 'Hi, Ivy.', topics: ['ankh'], reply: ivyPostAddress, replyVersion: ivyPost.id } }),
+    },
+    { name: 'a post without a slot: invalid', record: regular(1, { at: 403_600, kind: K.post, body: { content: 'x' } }) },
+    { name: 'a post whose slot isn\'t a ULID: invalid', record: addressable(1, { at: 403_700, kind: K.post, slot: 'hello', body: { content: 'x' } }) },
     { name: 'a follow: the slot is the identity followed, and the body is empty: valid', record: addressable(1, { at: 405_000, kind: K.follow, slot: ivy.identity, body: {} }) },
     {
       name: 'a ticket whose slot and fields match their patterns: valid',
@@ -410,7 +417,7 @@ function keyVectors() {
       record: addressable(1, { at: 407_300, kind: K.ticket, slot: 'ANKH-44', body: { title: 'Labels', labels: ['spec', 'Spec'] } }),
     },
     { name: 'a follow whose slot isn\'t an identity: invalid', record: addressable(1, { at: 405_500, kind: K.follow, slot: 'ivy', body: {} }) },
-    { name: 'a reaction to Ivy\'s post: the slot is its id: valid', record: addressable(1, { at: 406_000, kind: K.reaction, slot: ivyPost.id, body: { content: '+' } }) },
+    { name: 'a reaction to Ivy\'s post: the slot is its address: valid', record: addressable(1, { at: 406_000, kind: K.reaction, slot: ivyPostAddress, body: { content: '+' } }) },
     { name: 'names the laptop key but is signed by the phone key: invalid', record: { ...wrongKey, sig: heidi.signing(0).sign(wrongKey.id, CONTEXT.record) } },
     { name: 'names a key the verifier has no key record for: unresolved', record: regular(3, { at: 420_000, body: { content: 'From a key nobody has seen.' } }) },
     { name: 'of a kind the verifier has no definition for: unresolved', record: regular(1, { at: 430_000, kind: kindOf(unknownKind), body: { question: 'Tea or coffee?' } }) },
@@ -425,7 +432,7 @@ function keyVectors() {
     { name: 'a note by the chess key, tagged chess and go, which its allow matches: valid', record: chessNote(440_000, ['go', 'chess']) },
     { name: 'a note by the chess key without the chess tag: invalid', record: chessNote(441_000, ['go']) },
     { name: 'a note by the chess key with a tag its allow doesn\'t list: invalid', record: chessNote(442_000, ['chess', 'news']) },
-    { name: 'a post by the chess key, a kind its allow doesn\'t name: invalid', record: chessNote(443_000, ['chess'], K.post) },
+    { name: 'a statement by the chess key, a kind its allow doesn\'t name: invalid', record: chessNote(443_000, ['chess'], K.statement) },
     { name: 'a key record: valid, signed by the root', record: laptopRenewed },
     { name: 'the chess key\'s key record, its slot the digest of its allow and key: valid', record: chessKey },
     { name: 'another identity: valid', record: ivyPost },
@@ -442,6 +449,7 @@ function keyVectors() {
   const follows = { $from: { kind: K.follow, author: id }, $select: 'slot' };
   const queries = [
     { name: 'current posts, newest published first', query: { where: { kind: K.post } } },
+    { name: 'current statements, newest published first', query: { where: { kind: K.statement } } },
     { name: 'every version of the laptop article', query: { where: { kind: K.article, slot }, versions: 'all' } },
     { name: 'the heads of the laptop article\'s address: one, after the merge', query: { where: { author: id, kind: K.article, slot } } },
     { name: 'a body array field: only records whose kinds index it, so not the phone note', query: { where: { 'body.topics': 'ankh' } } },
@@ -464,10 +472,11 @@ function keyVectors() {
   ].map((q) => ({ ...q, expected: store.query(q.query).map((e) => e.id) }));
   // Counts over the same store (05 §2.6).
   const counts = [
-    { name: 'current posts: one per regular record', query: { where: { kind: K.post } } },
+    { name: 'current posts: one per address', query: { where: { kind: K.post } } },
+    { name: 'current statements: one per regular record', query: { where: { kind: K.statement } } },
     { name: 'articles: one per address, though it has had several heads', query: { where: { kind: K.article } } },
     { name: 'every version of the laptop article', query: { where: { kind: K.article, slot }, versions: 'all' } },
-    { name: 'reactions to Ivy\'s post', query: { where: { kind: K.reaction, slot: ivyPost.id } } },
+    { name: 'reactions to Ivy\'s post', query: { where: { kind: K.reaction, slot: ivyPostAddress } } },
     { name: 'records with the topic ankh: regular records and addresses together', query: { where: { 'body.topics': 'ankh' } } },
     { name: 'posts by the identities Heidi follows', query: { where: { kind: K.post, author: { $in: follows } } } },
   ].map((q) => {

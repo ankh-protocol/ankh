@@ -627,7 +627,10 @@
       "name": "post (the spec's example, 04 §5.2)",
       "definition": {
         "name": "post",
-        "storage": "regular",
+        "storage": "addressable",
+        "slot": {
+          "type": "ulid"
+        },
         "types": {
           "media": {
             "type": "object",
@@ -719,6 +722,12 @@
               "exact"
             ]
           },
+          "replyVersion": {
+            "type": "record"
+          },
+          "quoteVersion": {
+            "type": "record"
+          },
           "language": {
             "type": "string",
             "max": 35,
@@ -744,7 +753,7 @@
           "content"
         ]
       },
-      "id": "1220d69c36ee5eb83ceaec221d37ead06b0dfbdf64c0bd93b0cf5a87479204d160c9",
+      "id": "122047172a6c58a7666bbcb231e8968c97d73f032d04c0a1b38fc0f04e26026a1cef",
       "indexes": {
         "content": [
           "text"
@@ -915,6 +924,158 @@
       },
       "id": "12201bfffe4a3734d470beeb6aa85eb376d32ad6db5f7f935cfb650fc94e48cc96aa",
       "indexes": {}
+    },
+    {
+      "name": "statement (the vectors')",
+      "definition": {
+        "name": "statement",
+        "storage": "regular",
+        "types": {
+          "media": {
+            "type": "object",
+            "fields": {
+              "url": {
+                "type": "url",
+                "max": 2048
+              },
+              "type": {
+                "type": "string",
+                "max": 128,
+                "pattern": "[a-z]+/[a-zA-Z0-9.+\\-]+"
+              },
+              "hash": {
+                "type": "digest"
+              },
+              "size": {
+                "type": "integer"
+              },
+              "width": {
+                "type": "integer"
+              },
+              "height": {
+                "type": "integer"
+              },
+              "durationMs": {
+                "type": "integer"
+              },
+              "alt": {
+                "type": "string",
+                "max": 4000
+              },
+              "placeholder": {
+                "type": "string",
+                "max": 128
+              }
+            },
+            "required": [
+              "url"
+            ]
+          }
+        },
+        "fields": {
+          "content": {
+            "type": "string",
+            "max": 100000,
+            "index": [
+              "text"
+            ]
+          },
+          "mentions": {
+            "type": "array",
+            "of": {
+              "type": "identity"
+            },
+            "max": 256,
+            "unique": true,
+            "index": [
+              "exact"
+            ]
+          },
+          "topics": {
+            "type": "array",
+            "of": {
+              "type": "string",
+              "max": 64
+            },
+            "max": 32,
+            "unique": true,
+            "index": [
+              "exact"
+            ]
+          },
+          "reply": {
+            "type": "reference",
+            "index": [
+              "exact"
+            ]
+          },
+          "root": {
+            "type": "reference",
+            "index": [
+              "exact"
+            ]
+          },
+          "quote": {
+            "type": "reference",
+            "index": [
+              "exact"
+            ]
+          },
+          "replyVersion": {
+            "type": "record"
+          },
+          "quoteVersion": {
+            "type": "record"
+          },
+          "language": {
+            "type": "string",
+            "max": 35,
+            "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*",
+            "index": [
+              "exact"
+            ]
+          },
+          "contentWarning": {
+            "type": "string",
+            "max": 1000
+          },
+          "media": {
+            "type": "array",
+            "of": {
+              "type": "ref",
+              "to": "media"
+            },
+            "max": 20
+          }
+        },
+        "required": [
+          "content"
+        ]
+      },
+      "id": "1220b06324d5e1df52666de2519dd6e28494780c7e66c7187f38e25b9464e2eb8d3e",
+      "indexes": {
+        "content": [
+          "text"
+        ],
+        "mentions": [
+          "exact"
+        ],
+        "topics": [
+          "exact"
+        ],
+        "reply": [
+          "exact"
+        ],
+        "root": [
+          "exact"
+        ],
+        "quote": [
+          "exact"
+        ],
+        "language": [
+          "exact"
+        ]
+      }
     },
     {
       "name": "note (the vectors')",

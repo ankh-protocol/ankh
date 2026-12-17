@@ -96,13 +96,14 @@ A filter is written as a query's `where` is
 ([05 §2.2](05-relays.md#22-queries)), on the record's members and body paths,
 and is decided from the record alone: indexed or not, a body path is read
 from the body, and there is no `$text`, `$prefix` or subquery. For example,
-a chess app that may publish posts tagged `chess`, and `go` if it likes,
+a chess app that may publish new posts tagged `chess`, and `go` if it likes,
 authenticate to one relay, and keep one settings record:
 
 ```json
 [
   {
     "kind": "<post>",
+    "prev": { "$exists": false },
     "body.topics": { "$all": ["chess"], "$not": { "$elemMatch": { "$nin": ["chess", "go"] } } }
   },
   { "kind": "<auth>", "body.relay": "https://relay.example.com" },
@@ -112,7 +113,8 @@ authenticate to one relay, and keep one settings record:
 
 `$all` asks for every tag it lists, and `$not` with `$elemMatch` and `$nin`
 refuses any tag it doesn't, so `["go", "chess"]` matches and
-`["chess", "news"]` doesn't. Neither looks at what the text says.
+`["chess", "news"]` doesn't. Neither looks at what the text says. `prev`
+keeps the key to first versions, so it can't edit the user's other posts.
 
 Filters match what a record says, so:
 
@@ -122,7 +124,10 @@ Filters match what a record says, so:
   touch anything else the user published.
 - **Addressable records.** A filter on `slot` gives the key that address,
   including versions other keys made there: it may edit them, fork them or
-  merge them. `"prev": {"$exists": false}` limits it to first versions.
+  merge them. A filter on a kind without `slot`, as for posts, gives it every
+  address of that kind. `"prev": {"$exists": false}` limits it to first
+  versions, which can still fork an address the user already has, by
+  publishing a first version at its slot.
 - **Deletions.** A key may sign a deletion only if a filter matches it, by
   the ids and addresses in its `delete`, as
   `{"kind": "<deletion>", "body.delete": {"$not": {"$elemMatch": {"$nin": [...]}}}}`

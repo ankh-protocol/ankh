@@ -324,7 +324,7 @@ Ankh already makes a follow one record per followed identity
 
 ### Reports
 
-- [ ] Make reports one per target (the slot is the reported record or
+- [x] Make reports one per target (the slot is the reported record or
   identity), so a moderator's report can be edited or withdrawn and
   moderation joins select `slot`, as for follows and approvals.
 
@@ -611,6 +611,14 @@ browsers, over Unix sockets, on Android and through relays
   the user's other keys wrote there. Decide whether relays should check
   either against the targets they hold, and what a verifier without them
   does.
+- [ ] **Keys limited to their own addresses.** Posts, comments and chat
+  messages are addressable with ULID slots, so a key allowed to publish posts
+  can edit any of the user's posts, and one limited to first versions
+  (`"prev": {"$exists": false}`) can still fork one by publishing a first
+  version at its slot, which clients then show as the newest head
+  ([03 §1.1](../spec/03-keys.md#11-limited-keys)). Decide whether a limited
+  key should only touch addresses it started, and how a verifier would know
+  that.
 - [ ] **Showing limits to people.** Signers have to put a key's filters in
   words before the user approves them ([08 §2.5](../spec/08-signers.md#25-issue-and-revoke)).
   Work out how in a real signer, and whether filters need a form that's
