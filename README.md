@@ -60,6 +60,7 @@ fall, SHA-256:
 | [07 Names](spec/07-names.md) | Human-readable names over HTTPS |
 | [08 Signers](spec/08-signers.md) | One interface for apps to have an identity sign without holding its keys, in browsers, over Unix sockets, on Android and through relays |
 | [09 Conventions](spec/09-conventions.md) | Names, types and indexes for the fields kinds share, media, references, slots, and evolving kinds |
+| [10 Channels](spec/10-channels.md) | Encrypted requests, responses and notifications between two programs through relays, which remote signers and other protocols use, and pairing them |
 
 [Coming from Nostr](docs/from-nostr.md) sets what Nostr developers know
 beside what Ankh calls it or does instead. [Rationale](docs/rationale.md)

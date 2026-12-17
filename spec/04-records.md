@@ -803,7 +803,9 @@ these changes:
 - These NIPs don't apply, because Ankh replaces them: NIP-04 and NIP-44
   encryption ([06](06-encryption.md) replaces them), NIP-09 deletion (§8), NIP-16 and NIP-33 replaceable events
   (§6), NIP-40 expiration (§7), NIP-26 delegation, and NIP-05 (replaced by
-  [07](07-names.md)). NIP-46 remote signing may come back in a new form.
+  [07](07-names.md)). NIP-46 remote signing is a protocol over channels
+  ([08 §8](08-signers.md#8-remote-signers)), and NIP-47 wallets and other
+  kinds for requests and responses would be too ([10](10-channels.md)).
 
 ## 10. Kinds this specification defines
 
@@ -816,7 +818,7 @@ these changes:
 | `profile` | `12208d5c22b5c74894871522104c3efbb1024a456ab721cfbcf57462a08e031be05a` | addressable, `""` | §10.1 |
 | `kind-info` | `12206a640d822a53d6d8db84c7ea60db5c174fa971cd1dd93979ed106c7ffd6515f2` | addressable, the kind it describes | §10.2 |
 | `encryption-key` | `1220b04b4216c8de18722da10a775679f082be03d11dd4d5eb4bd325b06d34276e7a` | addressable, `""` | [06 §2](06-encryption.md#2-encryption-keys) |
-| `signer-message` | `12203b03fee574539094453eb105f3f46cef6104139ef4d77adbe9ca81839fe9fdfe` | addressable, a ULID | [08 §8.3](08-signers.md#83-messages) |
+| `channel-message` | `1220c0c8ea18ff1035c88971236a284708b62730e1f3d6714c887d68c070a22d495a` | regular | [10 §2](10-channels.md#2-the-channel-message-kind) |
 
 The first four are core (§5.7). The others are ordinary kinds, which
 relays know only once someone publishes their definitions; clients that use

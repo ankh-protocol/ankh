@@ -144,6 +144,7 @@ ones in common use map like this
 | `1984` report | `report` | addressable, the record or identity reported |
 | `10002` relay list | `relays` | addressable, `""` |
 | `22242` relay auth | `auth` ([05 §4](../spec/05-relays.md#4-authentication)) | regular |
+| `24133` remote signing, `23194` and `23195` wallet requests and responses | `channel-message`, for every protocol of requests and responses ([10 §2](../spec/10-channels.md#2-the-channel-message-kind)) | regular |
 | `30023` long-form article | `article` | addressable, its `d` tag |
 
 A Nostr relay can't check a kind it doesn't know, and guesses which tags to
@@ -377,7 +378,7 @@ of methods, permissions and errors, carried by four transports
 | Nostr | Ankh |
 | --- | --- |
 | NIP-07, `window.nostr` | `window.ankh` ([08 §5](../spec/08-signers.md#5-browsers)) |
-| NIP-46, `bunker://` and `nostrconnect://` | `ankh+signer:` and `ankh+connect:` ([08 §8](../spec/08-signers.md#8-remote-signers)) |
+| NIP-46, `bunker://` and `nostrconnect://` | `ankh+signer:` and `ankh+connect:?protocol=signer` ([08 §8](../spec/08-signers.md#8-remote-signers)), over a channel |
 | NIP-55, Android | Android intents and a content provider ([08 §7](../spec/08-signers.md#7-android)) |
 | NIP-5F, Unix sockets | Unix sockets ([08 §6](../spec/08-signers.md#6-unix-sockets)) |
 | `getPublicKey()`, the signer's current account | No current account: `connect()` gives the client an identity, and every call names one |
@@ -408,3 +409,5 @@ Some things Nostr has, Ankh doesn't yet:
 - **Media uploads.** Blossom's authorization uses Nostr events
   ([to do](todo.md#media-uploads)).
 - **Direct messages**, above, and zaps.
+- **Wallets**, as Nostr Wallet Connect (NIP-47) gives apps: they'd be a
+  protocol over channels ([10](../spec/10-channels.md)), not defined yet.

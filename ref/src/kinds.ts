@@ -250,11 +250,10 @@ export const ENCRYPTION_KEY_DEFINITION: Definition = {
   required: ['kem'],
 };
 
-/** 08 §8.3: messages between a client and a remote signer. */
-export const SIGNER_MESSAGE_DEFINITION: Definition = {
-  name: 'signer-message',
-  storage: 'addressable',
-  slot: { type: 'ulid' },
+/** 10 §2: a channel's messages, such as those between a client and a remote signer. */
+export const CHANNEL_MESSAGE_DEFINITION: Definition = {
+  name: 'channel-message',
+  storage: 'regular',
   expires: 'required',
   maxLifetime: 86400,
   fields: {
@@ -317,7 +316,7 @@ export const AUTH_KIND = kindOf(AUTH_DEFINITION);
 export const PROFILE_KIND = kindOf(PROFILE_DEFINITION);
 export const KIND_INFO_KIND = kindOf(KIND_INFO_DEFINITION);
 export const ENCRYPTION_KEY_KIND = kindOf(ENCRYPTION_KEY_DEFINITION);
-export const SIGNER_MESSAGE_KIND = kindOf(SIGNER_MESSAGE_DEFINITION);
+export const CHANNEL_MESSAGE_KIND = kindOf(CHANNEL_MESSAGE_DEFINITION);
 export const POST_KIND = kindOf(POST_DEFINITION);
 
 export const CORE_DEFINITIONS: readonly Definition[] = [DEF_DEFINITION, KEY_DEFINITION, DELETION_DEFINITION, AUTH_DEFINITION];
@@ -330,7 +329,7 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   profile: PROFILE_DEFINITION,
   'kind-info': KIND_INFO_DEFINITION,
   'encryption-key': ENCRYPTION_KEY_DEFINITION,
-  'signer-message': SIGNER_MESSAGE_DEFINITION,
+  'channel-message': CHANNEL_MESSAGE_DEFINITION,
 };
 
 /** Finds a kind's definition, or undefined when the verifier has none (04 §2). */

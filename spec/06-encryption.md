@@ -4,8 +4,8 @@ Messages already sent with Nostr's NIP-04 and NIP-44 used elliptic-curve key
 agreement. Anyone who recorded them can decrypt them once the curves fall, and
 nothing can fix that now. Ankh encrypts with ML-KEM only.
 
-> **Status:** sealing (§3) is how remote signers encrypt
-> ([08 §8](08-signers.md#8-remote-signers)). How private messages are
+> **Status:** sealing (§3) is how channels encrypt
+> ([10 §4](10-channels.md#4-encryption)), and so remote signers. How private messages are
 > encrypted and delivered is not yet specified
 > ([to do](../docs/todo.md#direct-messages-and-giftwraps)). Groups (§4) are less settled than the
 > rest of the draft.
@@ -85,8 +85,8 @@ seal(ek, context, aad, m) = c ‖ box(HKDF-SHA256(ikm = ss, salt = "", info = UT
   tag.
 - `ek` is an encryption key ([§2](#2-encryption-keys)), `c` its 1,088-byte
   ML-KEM ciphertext, and `ss` the 32-byte shared secret. The sealer keeps
-  `ss` too, for protocols that make keys from it, such as remote signers'
-  sessions ([08 §8.4](08-signers.md#84-encryption)).
+  `ss` too, for protocols that make keys from it, such as channels'
+  sessions ([10 §4](10-channels.md#4-encryption)).
 - `context` separates the uses of sealing, as context strings separate
   signatures ([01 §6](01-encoding.md#6-signatures)): a payload sealed in one
   context never opens in another.
@@ -104,7 +104,7 @@ of its plaintext.
 
 | Context (ASCII) | Used for |
 | --- | --- |
-| `ankh/v1/signer` | each side's first message on a remote signer's connection ([08 §8.4](08-signers.md#84-encryption)) |
+| `ankh/v1/channel` | each side's first message on a channel ([10 §4](10-channels.md#4-encryption)) |
 
 ## 4. Groups
 

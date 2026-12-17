@@ -30,7 +30,7 @@ by changing how it sends a request, nothing else.
   | Browser (§5) | the origin of the page or worker, such as `https://example.com` |
   | Unix socket (§6) | the secret it was given at its first connection |
   | Android (§7) | the package name, such as `com.example.app` |
-  | Remote (§8) | the connection |
+  | Remote (§8) | the channel |
 
 - For each client and each identity it holds, the signer keeps what the
   client may do without asking (§3), and asks the user about the rest.
@@ -40,7 +40,8 @@ by changing how it sends a request, nothing else.
 ## 2. Methods
 
 A request is a method and its parameters, and is answered with a result or
-an error (§4). On the wire, as on the Unix socket and to remote signers:
+an error (§4). On the wire, on the Unix socket and to remote signers, these
+are a channel's messages ([10 §3](10-channels.md#3-messages)):
 
 ```json
 { "id": "7", "method": "sign", "params": { "identity": "did:key:z4cyRCtS…nGP4", "record": { … } } }
@@ -82,10 +83,10 @@ client already holds is not an error. If the user declines, it is
 | --- | --- |
 | `permissions` | An array of what the client would like to do without asking (§3). |
 | `client` | `{ "name", "url", "image" }`, each optional: the client's name, its web address, and an icon's URL, for the signer to show. They are the client's own words, so the signer shows them as such, beneath the client name the transport gives. In a browser the origin says who the client is, and the signer MAY ignore them. |
-| `secret` | The pairing secret, on the remote transport only (§8.5). |
+| `secret` | The pairing secret, on the remote transport only (§8.2). |
 
 The one exception to asking is on the remote transport, where pairing with a
-URI the user made counts as their answer (§8.5).
+URI the user made counts as their answer (§8.2).
 
 ### 2.2 `disconnect`
 
@@ -413,180 +414,46 @@ several, and keeps the package of the one it connected through.
 ## 8. Remote signers
 
 A signer elsewhere, on a phone, a server or another computer, is reached
-through Ankh relays. Each side makes an identity of its own for the
-connection, and they send each other encrypted requests and responses as
-records, which they subscribe to on the connection's relays
-([05 §2.5](05-relays.md#25-subscriptions)). Because the relays carry the
-messages, the signer needs no address of its own, and can sit behind NAT or
-on a phone.
+over a channel ([10](10-channels.md)): its protocol is `signer`, the signer
+is the service, and the client is the client. Requests and responses are
+§2's, as the channel's messages. The signer never sends requests, and
+neither side sends notifications.
+
+The channel is the client name (§1), and a signer serves every identity it
+holds for the client through the one channel. Connection identities are
+never the user's identities.
 
 ### 8.1 Pairing URIs
 
-Pairing starts from one side showing the other a URI, as a link or a QR
-code. A signer shows an **`ankh+signer:`** URI to a client:
+A signer shows the client an **`ankh+signer:`** URI, and a client shows the
+signer an **`ankh+connect:`** URI with `protocol=signer`
+([10 §5](10-channels.md#5-pairing)):
 
 ```
 ankh+signer:<the signer's connection identity>?relay=<relay>&secret=<secret>
-```
-
-and a client shows an **`ankh+connect:`** URI to a signer:
-
-```
-ankh+connect:<the client's connection identity>?relay=<relay>&secret=<secret>&name=…&url=…&image=…&permissions=…
+ankh+connect:<the client's connection identity>?protocol=signer&relay=<relay>&secret=<secret>&name=…&url=…&image=…&permissions=…
 ```
 
 | Parameter | Means |
 | --- | --- |
-| `relay` | A relay's base URL ([05 §1.1](05-relays.md#11-relay-urls)). One or more: the connection's relays. |
-| `secret` | 32 random bytes, base64url. It pairs once, and is never used again. |
 | `name`, `url`, `image` | `ankh+connect:` only, each optional: the `client` of §2.1. |
 | `permissions` | `ankh+connect:` only, optional: §3's array, as JSON. |
 
-- Values are percent-encoded as slots are in `ankh:` URIs
-  ([01 §8](01-encoding.md#8-uris)). Parameters may come in any order.
-- The URI carries the identity, not its encryption key, which would make it
-  too long for a QR code. The other side fetches the key from the relays.
-- A pairing URI lets whoever sees it first pair, so it is shown only to the
-  user, and stops working once used.
-- Apps MAY register the schemes, so that opening a link starts pairing.
+### 8.2 Pairing
 
-### 8.2 Connection identities
+The opening request is `connect` (§2.1).
 
-Before it shows a pairing URI, or answers one, each side makes, for this
-connection alone:
-
-- a new identity ([02 §1](02-identity.md#1-the-identity));
-- one signing key, issued by a key record ([03](03-keys.md));
-- an encryption key, published in an `encryption-key` record
-  ([06 §2](06-encryption.md#2-encryption-keys));
-
-and publishes the key record and the `encryption-key` record to each of the
-connection's relays. These stay the same for the life of the connection: a
-side MUST NOT publish a new version of its `encryption-key` record during it.
-Neither is ever the user's identity, and a signer serves every identity it
-holds for the client through the one connection.
-
-A side keeps its connection's root, so that when the connection ends it can
-revoke its key as `retired` ([03 §4](03-keys.md#4-changing-and-revoking-keys)),
-after which relays refuse its messages. It SHOULD do so.
-
-Making an identity takes a fraction of a second, and its key record is about
-12 KB, but this happens once per connection, not once per message.
-
-### 8.3 Messages
-
-Each request and response is a record of kind `signer-message`
-([04 §10](04-records.md#10-kinds-this-specification-defines)), signed with
-the sender's connection identity:
-
-```json
-{
-  "author": "did:key:z4cyVf6g…tppm",
-  "kind": "<signer-message>",
-  "slot": "01kcf2h7r9x4c3m8v0t5w2b6qd",
-  "expires": "2026-12-14T18:10:00.000Z",
-  "body": {
-    "to": "did:key:z4cyRCtS…nGP4",
-    "ciphertext": "…"
-  },
-  …
-}
-```
-
-```json
-{
-  "name": "signer-message",
-  "storage": "addressable",
-  "slot": { "type": "ulid" },
-  "expires": "required",
-  "maxLifetime": 86400,
-  "fields": {
-    "to": { "type": "identity", "index": ["exact"] },
-    "ciphertext": { "type": "base64url" }
-  },
-  "required": ["to", "ciphertext"]
-}
-```
-
-- `slot` is a new ULID for each message.
-- `expires` SHOULD be ten minutes after `updated`, and MUST be no more than
-  a day after it. A request that expires unanswered is lost; the client sends
-  it again as a new message.
-- `to` is the recipient's connection identity, and `ciphertext` the
-  request or response (§2), encrypted (§8.4).
-- Each side publishes the kind's `def` record to the connection's relays with
-  its key record, if they don't have it ([05 §6](05-relays.md#6-kinds)).
-
-Each side publishes each message to every relay of the connection, and
-subscribes on each to the messages for it:
-
-```json
-{"where": {"kind": <signer-message>, "body.to": <its connection identity>, "author": <the other side's>}}
-```
-
-leaving out `author` while it doesn't yet know the other side. It handles
-each message once, by its slot, since several relays deliver it, and ignores
-messages from any identity but the other side's, and any that don't decrypt.
-A relay that answers `key-missing` gets the sender's key record, and one that
-asks for authentication ([05 §4](05-relays.md#4-authentication)) gets an
-`auth` record signed by the connection identity.
-
-### 8.4 Encryption
-
-Each side's **first** message is sealed to the other side's encryption key
-([06 §3](06-encryption.md#3-sealing)), in context `ankh/v1/signer`. Every
-message after that is a box under a **session key** made from both:
-
-```
-ciphertext = seal(ek of the recipient, "ankh/v1/signer", UTF-8(slot), message)   ; first message
-ciphertext = box(k of the sender, UTF-8(slot), message)                          ; every later one
-
-k_client ‖ k_signer = HKDF-SHA256(ikm  = ss_client ‖ ss_signer,
-                                  salt = "",
-                                  info = "ankh/v1/signer/session",
-                                  length = 64)
-```
-
-- `ss_client` and `ss_signer` are the shared secrets from the client's and
-  the signer's first messages. Messages from the client are boxed with
-  `k_client`, and from the signer with `k_signer`.
-- `message` is the request or response's JSON, in UTF-8. The slot is the
-  associated data, so a ciphertext can't be moved into another message.
-- **A side sends only its first message until it has received the other
-  side's.** After that it has both shared secrets. Relays don't promise
-  order, so a box that arrives before the sealed message it depends on is
-  held until it arrives.
-- The session key needs both shared secrets, and so both sides'
-  decapsulation keys: an attacker holding one of them reads the first
-  message sealed to it, and nothing after.
-
-### 8.5 Pairing
-
-From an **`ankh+signer:`** URI:
-
-1. The client makes its connection identity (§8.2), fetches the signer's
-   `encryption-key` record from the URI's relays, and sends a `connect`
-   request with the URI's `secret` in its params. It is the client's first
-   message, so it's sealed.
-2. The signer checks that the secret is the URI's and unused. If it isn't,
-   it ignores the message and answers nothing. Otherwise it asks the user
-   (§2.1), unless the user made the URI for one identity and set its
-   permissions then, which counts as their answer, and answers the request:
-   its first message, sealed to the client's encryption key.
-
-From an **`ankh+connect:`** URI, which stands for a `connect` request with
-`id` `connect` and the URI's `client` and `permissions`:
-
-1. The signer shows the request and asks the user (§2.1). With their answer,
-   it makes its connection identity and answers that request, with the URI's
-   `secret` added to the result, `{ "identity": …, "secret": … }`: its first
-   message, sealed to the client's encryption key.
-2. The client checks the secret, and ignores the message if it isn't its
-   URI's. Its first request after it is sealed to the signer's key, and
-   completes the session.
+- From an `ankh+signer:` URI, the client sends `connect` with the URI's
+  `secret` in its params. If the secret is right, the signer asks the user
+  (§2.1), unless the user made the URI for one identity and set its
+  permissions then, which counts as their answer.
+- An `ankh+connect:` URI stands for a `connect` request with the URI's
+  `client` and `permissions`. The signer shows it and asks the user, and
+  with their answer makes its connection identity and answers
+  `{ "identity": …, "secret": … }`.
 
 After pairing, the client holds the identity the user chose, and connects
-others with `connect` over the same connection, without a secret.
+others with `connect` over the same channel, without a secret.
 
 ## 9. Asking the user (non-normative)
 
@@ -623,9 +490,5 @@ serves web pages, programs and Nostr Connect clients:
   that claims another's `url` gets that app's derived secrets once the user
   connects it, so signers SHOULD show such a name as unverified, and ask
   before `derive` unless the user allowed it.
-- On the remote transport, relays see that two identities exchange messages,
-  and when, and how large, but not what they say, or which of the user's
-  identities they are about. Connection identities are new for each
-  connection, so they link one connection's messages and no more.
-- A pairing URI pairs whoever uses it first: it is as secret as a password
-  until it's used.
+- On the remote transport, what relays see, and what a pairing URI gives
+  away, are a channel's ([10 §6](10-channels.md#6-security-considerations)).

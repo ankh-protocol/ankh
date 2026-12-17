@@ -591,13 +591,10 @@
       "indexes": {}
     },
     {
-      "name": "signer-message (the spec's)",
+      "name": "channel-message (the spec's)",
       "definition": {
-        "name": "signer-message",
-        "storage": "addressable",
-        "slot": {
-          "type": "ulid"
-        },
+        "name": "channel-message",
+        "storage": "regular",
         "expires": "required",
         "maxLifetime": 86400,
         "fields": {
@@ -616,7 +613,7 @@
           "ciphertext"
         ]
       },
-      "id": "12203b03fee574539094453eb105f3f46cef6104139ef4d77adbe9ca81839fe9fdfe",
+      "id": "1220c0c8ea18ff1035c88971236a284708b62730e1f3d6714c887d68c070a22d495a",
       "indexes": {
         "to": [
           "exact"

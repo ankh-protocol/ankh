@@ -16,7 +16,7 @@ import {
   kindOf,
   POST_DEFINITION,
   PROFILE_KIND,
-  SIGNER_MESSAGE_KIND,
+  CHANNEL_MESSAGE_KIND,
   STANDARD_DEFINITIONS,
   textPaths,
   unindexedOf,
@@ -43,7 +43,7 @@ test('the kinds the spec defines have the ids it lists (04 §5.7, §10)', () => 
   assert.equal(AUTH_KIND, '1220298fbea03abd29d3ed8a026be490211d3440dce423a91f1b6c3981c73314f1e3');
   assert.equal(PROFILE_KIND, '12208d5c22b5c74894871522104c3efbb1024a456ab721cfbcf57462a08e031be05a');
   assert.equal(ENCRYPTION_KEY_KIND, '1220b04b4216c8de18722da10a775679f082be03d11dd4d5eb4bd325b06d34276e7a');
-  assert.equal(SIGNER_MESSAGE_KIND, '12203b03fee574539094453eb105f3f46cef6104139ef4d77adbe9ca81839fe9fdfe');
+  assert.equal(CHANNEL_MESSAGE_KIND, '1220c0c8ea18ff1035c88971236a284708b62730e1f3d6714c887d68c070a22d495a');
   assert.equal(KIND_INFO_KIND, '12206a640d822a53d6d8db84c7ea60db5c174fa971cd1dd93979ed106c7ffd6515f2');
   for (const [name, d] of Object.entries(STANDARD_DEFINITIONS)) {
     assert.equal(d.name, name);

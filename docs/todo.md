@@ -125,6 +125,22 @@ with the app closed, need relays to push instead.
 - [ ] **Privacy and abuse.** The relay learns the push endpoint and the
   query. Limit registrations per identity, and how often a relay pushes.
 
+### Channels
+
+Programs that ask each other things through relays, such as an app and a
+remote signer, use a channel: connection identities, `channel-message` records, one
+envelope for requests, responses and notifications, sealing and session
+keys, and pairing URIs ([10](../spec/10-channels.md)).
+
+- [x] **One channel for every protocol**, rather than Nostr's separate kinds
+  and encryption for NIP-46, NIP-47 and NIP-90, with remote signers as the
+  first protocol ([08 §8](../spec/08-signers.md#8-remote-signers)). `channel-message`
+  records are regular, with the recipient as the associated data.
+- [ ] **More protocols**: wallets, as NIP-47 gives apps, and perhaps a push
+  service that subscribes for the user (above).
+- [ ] **Test vectors**: a pairing, its session keys, and a message each way,
+  and the reference implementation to make them.
+
 ### Finding where people publish
 
 Ankh has no answer yet to the problem Nostr's outbox model
@@ -251,7 +267,7 @@ the relay who is connected; nothing uses it to decide who may read what.
   is a different kind from a public one, which clients then can't confuse;
   and it hides records from other users, not from the relay, so it
   complements encryption rather than replacing it. Direct messages, drafts,
-  moderators' reports and remote signers' `signer-message` would use it.
+  moderators' reports and channels' `channel-message` records would use it.
 - [ ] **Rules as queries.** A rule could be a filter evaluated against the
   connected identity, reusing joins: "readers are the slots of my `reader`
   records", or "members are the identities a group's `membership` records
@@ -623,12 +639,6 @@ browsers, over Unix sockets, on Android and through relays
   words before the user approves them ([08 §2.5](../spec/08-signers.md#25-issue-and-revoke)).
   Work out how in a real signer, and whether filters need a form that's
   easier to describe.
-- [ ] **Make `signer-message` regular.** It is a message, never edited, but
-  it is addressable with a ULID slot because its encryption uses the slot as
-  associated data ([08 §8.4](../spec/08-signers.md#84-encryption)). A regular
-  one needs other associated data, such as its recipient and `published`.
-- [ ] Test vectors for the remote transport: a pairing, its session keys, and
-  a message each way, and the reference implementation to make them.
 - [ ] Try the transports in real signers: Din's for the browser and Unix
   socket (as nostrd), an Android app, and a remote signer.
 

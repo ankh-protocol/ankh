@@ -760,16 +760,31 @@ Making Din's signer serve all four showed what else to leave behind:
   `derive` gives each client its own, the same on every signer for the
   identity.
 
-**Remote signers make identities of their own.** NIP-46 sends its messages
+**Remote signers use a channel, which isn't theirs alone.** Nostr's
+request and response protocols over relays each came with their own kinds,
+encryption and pairing: NIP-46 for signers, NIP-47 for wallets, NIP-90 for
+services, each solving the same problem again, and a library supports them
+one by one. Ankh has channels ([10](../spec/10-channels.md)) from the start:
+one `channel-message` kind, one envelope for requests, responses and notifications, one
+way to encrypt and one way to pair, with the signer as the first protocol
+over them and others to follow. Relays see only `channel-message` records between
+identities they can't link, so they can't tell a signer's channel from a
+wallet's.
+
+A channel's sides make identities of their own. NIP-46 sends its messages
 as records signed by keys made for the connection. An Ankh identity costs a
 root and a 12 KB key record, which makes a new one per message, as giftwraps
-would need, too expensive. A connection needs only one per side, made at
-pairing and kept until it ends, so remote signers can use records like any
+would need, too expensive. A channel needs only one per side, made at
+pairing and kept until it ends, so channels can use records like any
 other, checked like any other, through relays that know nothing about them.
-Each side seals its first message to the other's encryption key, and the
-session key is made from both, so neither side's key alone reads the
-connection. An HTTPS endpoint on the signer would be simpler, but a signer on
-a phone, or behind NAT, has no address to reach; relays already do.
+Once paired, the other side's identity is like a host name: it does one
+thing, so messages don't need to say which protocol they speak. Each side
+seals its first message to the other's encryption key, and the session key
+is made from both, so neither side's key alone reads the channel. The
+messages are regular records: none is ever edited, and the sender's
+signature binds each ciphertext to its record, so they need no slot. An
+HTTPS endpoint on the service would be simpler, but a signer or wallet on a
+phone, or behind NAT, has no address to reach; relays already do.
 
 ## Sizes
 
