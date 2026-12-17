@@ -132,8 +132,10 @@ paths the definition indexes (§5.4), such as `body.title` and
 3. **Only what the definition allows.** Every field has the type the
    definition gives it, and an object has no member its definition doesn't
    name (§5.6).
-4. **Limits.** At most 8 levels of nesting, counting the body itself, and the
-   size limit of [01 §9](01-encoding.md#9-size-limits).
+4. **Limits.** At most 8 levels of nesting, counting the body itself
+   ([01 §9](01-encoding.md#9-limits)). Ankh sets no limit on a record's
+   size; each relay sets its own
+   ([05 §5](05-relays.md#5-relay-information)).
 5. **Structured data** goes in fields of its own, not as JSON or another
    encoding inside a string. Fields that mean the same thing in different
    kinds share a name, a type and an index, as the conventions recommend

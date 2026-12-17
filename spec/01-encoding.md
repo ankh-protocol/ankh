@@ -264,13 +264,16 @@ colons. So these are valid URIs, which generic parsers, and the
 [WHATWG URL Standard](https://url.spec.whatwg.org/)'s, accept as they are;
 implementations still check them by the rules above.
 
-## 9. Size limits
+## 9. Limits
 
 | Object | Maximum |
 | --- | --- |
-| Record | 131,072 bytes of canonical form (relays MAY set a lower limit) |
 | Record body | 8 levels of nesting, counting the body itself ([04 §1.1](04-records.md#11-the-body)) |
 | Indexed values in a record | 256 values indexed `exact` or `prefix` ([04 §5.4](04-records.md#54-indexes)) |
 | Kind definition | 32 indexed paths ([04 §5.4](04-records.md#54-indexes)) |
 
 Implementations MUST reject objects over these limits.
+
+Ankh sets no limit on a record's size. Each relay sets its own, and says
+what it is in its relay information
+([05 §5](05-relays.md#5-relay-information)).

@@ -924,6 +924,13 @@ opens it again with a new one.
 }
 ```
 
+- `maxRecordBytes` is the largest record the relay accepts, in bytes of
+  its canonical form ([01 §1](01-encoding.md#1-json-and-canonical-form)).
+  It refuses larger ones with `too-large`. Without it, the relay doesn't say, and a client
+  learns its limit only by being refused. A key record is about 12 KB
+  ([03 §1](03-keys.md#1-the-key-record)), so a relay whose limit is below
+  that can't hold any identity's keys, and can't check any record signed by
+  them.
 - `defaultLimit` is how many records a query returns without a `limit`, and
   `maxLimit` the most it returns with one (§2.2).
 - `maxSubscriptions` is how many subscriptions one client may have open at

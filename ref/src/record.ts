@@ -3,7 +3,7 @@
 
 import { formatAddress, MAX_SLOT_LENGTH, parseAddress } from './address.ts';
 import { CONTEXT, isIdentity, keyDigest, parseKey, rootOf, type RootSigner, type Signer } from './algs.ts';
-import { AnkhError, byteLength, digestOf, expectMembers, expectTimestamp, fail, isDigest, isObject, isTimestamp } from './codec.ts';
+import { AnkhError, digestOf, expectMembers, expectTimestamp, fail, isDigest, isObject, isTimestamp } from './codec.ts';
 import {
   checkDefinition,
   checkValue,
@@ -19,8 +19,6 @@ import {
   type KindLookup,
 } from './kinds.ts';
 import type { Filter } from './query.ts';
-
-export const MAX_RECORD_BYTES = 131_072;
 
 /** A body value (04 §1.1): no null, no floats. */
 export type Value = string | number | boolean | Value[] | Body;
@@ -265,7 +263,6 @@ export function checkEnvelope(x: unknown): AnkhRecord {
   if (!isObject(x.body)) fail('invalid', 'body must be an object');
   checkBody(x.body, 'body', 1);
   if (typeof x.sig !== 'string') fail('invalid', 'sig must be a string');
-  if (byteLength(x) > MAX_RECORD_BYTES) fail('invalid', 'record too large');
   if (!isDigest(x.id) || x.id !== digestOf(x, 'id', 'sig')) fail('invalid', 'wrong id');
   return x as unknown as AnkhRecord;
 }
