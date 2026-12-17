@@ -1,5 +1,5 @@
 {
-  "description": "Kind definitions (04 §5): each valid definition with its id, the digest of its canonical form (04 §5.1), and the body paths it indexes with their modes (04 §5.4); and definitions that are invalid (04 §5.5), each with the reason this implementation gives.",
+  "description": "Kind definitions (04 §5): each valid definition with its id, the digest of its canonical form (04 §5.1), and the body paths it indexes with their modes (04 §5.4); definitions that are invalid (04 §5.5), each with the reason this implementation gives; and patterns (04 §5.3), I-Regexps (RFC 9485) that are and aren't allowed, each allowed one with how many atoms it has written out and strings it matches as a whole or doesn't, each refused one with the reason.",
   "valid": [
     {
       "name": "def (the spec's)",
@@ -79,6 +79,11 @@
               "to": {
                 "type": "string",
                 "max": 64
+              },
+              "pattern": {
+                "type": "string",
+                "min": 1,
+                "max": 256
               },
               "index": {
                 "type": "array",
@@ -170,7 +175,7 @@
           "fields"
         ]
       },
-      "id": "122010f85210733569d9e542f7caa28dc68132c265e480425b70dcf0ae11f55ceb7b",
+      "id": "122065ba804d90fad6d13f845d448f0496ad6c030fce98593c933249d31fc217f84d",
       "indexes": {
         "name": [
           "exact",
@@ -869,6 +874,40 @@
       },
       "id": "122077a011c77a1066af66907a07fd90b87b8e8deaf3283095dff7a67aa2d878156d",
       "indexes": {}
+    },
+    {
+      "name": "ticket (the vectors')",
+      "definition": {
+        "name": "ticket",
+        "storage": "addressable",
+        "slot": {
+          "type": "string",
+          "pattern": "[A-Z]{2,5}-[0-9]{1,6}"
+        },
+        "fields": {
+          "title": {
+            "type": "string",
+            "max": 200,
+            "pattern": ".+"
+          },
+          "commit": {
+            "type": "string",
+            "pattern": "[0-9a-f]{40}"
+          },
+          "labels": {
+            "type": "array",
+            "of": {
+              "type": "string",
+              "pattern": "\\p{Ll}+(-\\p{Ll}+)*"
+            }
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "id": "1220271d17507969f5c9f998589dfe4d363529211c9131947809986d68a4d533ae17",
+      "indexes": {}
     }
   ],
   "invalid": [
@@ -1501,6 +1540,536 @@
         }
       },
       "reason": "definition: indexes 33 paths, more than 32"
+    },
+    {
+      "name": "a pattern on a type that isn't a string",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "u": {
+            "type": "url",
+            "pattern": "https://.*"
+          }
+        }
+      },
+      "reason": "definition.fields.u: a url takes no pattern"
+    },
+    {
+      "name": "a pattern with \\d, which isn't an I-Regexp",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "s": {
+            "type": "string",
+            "pattern": "\\d+"
+          }
+        }
+      },
+      "reason": "definition.fields.s.pattern: \\d isn't an I-Regexp escape at character 2"
+    },
+    {
+      "name": "a pattern with a range quantifier inside another",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "s": {
+            "type": "string",
+            "pattern": "([0-9]{3}-){2}"
+          }
+        }
+      },
+      "reason": "definition.fields.s.pattern: a range quantifier can't quantify one inside it at character 12"
+    },
+    {
+      "name": "a pattern of more than 256 atoms, written out",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "s": {
+            "type": "string",
+            "pattern": "[a-z]{1,128}-[a-z]{1,128}"
+          }
+        }
+      },
+      "reason": "definition.fields.s.pattern: written out, it has 257 atoms, more than 256"
+    },
+    {
+      "name": "a pattern of [^]",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "s": {
+            "type": "string",
+            "pattern": "[^]"
+          }
+        }
+      },
+      "reason": "definition.fields.s.pattern: [^] isn't allowed at character 2"
+    },
+    {
+      "name": "a slot whose pattern doesn't parse",
+      "definition": {
+        "name": "example",
+        "storage": "addressable",
+        "slot": {
+          "type": "string",
+          "pattern": "(a"
+        },
+        "fields": {}
+      },
+      "reason": "definition.slot.pattern: expected \")\", found the end at character 3"
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "[a-z0-9]+(-[a-z0-9]+)*",
+      "valid": true,
+      "atoms": 3,
+      "matches": [
+        {
+          "string": "why-ankh",
+          "match": true
+        },
+        {
+          "string": "Why-ankh",
+          "match": false
+        },
+        {
+          "string": "why-",
+          "match": false
+        },
+        {
+          "string": "",
+          "match": false
+        }
+      ]
+    },
+    {
+      "pattern": "[0-9a-f]{40}",
+      "valid": true,
+      "atoms": 40,
+      "matches": [
+        {
+          "string": "a94a8fe5ccb19ba61c4c0873d391e987982fbbd3",
+          "match": true
+        },
+        {
+          "string": "a94a8fe5ccb19ba61c4c0873d391e987982fbbd",
+          "match": false
+        }
+      ]
+    },
+    {
+      "pattern": "b",
+      "valid": true,
+      "atoms": 1,
+      "matches": [
+        {
+          "string": "b",
+          "match": true
+        },
+        {
+          "string": "abc",
+          "match": false
+        }
+      ]
+    },
+    {
+      "pattern": "a|bc",
+      "valid": true,
+      "atoms": 3,
+      "matches": [
+        {
+          "string": "a",
+          "match": true
+        },
+        {
+          "string": "bc",
+          "match": true
+        },
+        {
+          "string": "abc",
+          "match": false
+        }
+      ]
+    },
+    {
+      "pattern": ".",
+      "valid": true,
+      "atoms": 1,
+      "matches": [
+        {
+          "string": "x",
+          "match": true
+        },
+        {
+          "string": "🦀",
+          "match": true
+        },
+        {
+          "string": "\n",
+          "match": false
+        },
+        {
+          "string": "\r",
+          "match": false
+        },
+        {
+          "string": " ",
+          "match": true
+        }
+      ]
+    },
+    {
+      "pattern": "[^a-c]+",
+      "valid": true,
+      "atoms": 1,
+      "matches": [
+        {
+          "string": "xyz",
+          "match": true
+        },
+        {
+          "string": "xbz",
+          "match": false
+        },
+        {
+          "string": "\n",
+          "match": true
+        }
+      ]
+    },
+    {
+      "pattern": "[-a]+|[a-]",
+      "valid": true,
+      "atoms": 2,
+      "matches": [
+        {
+          "string": "-a-",
+          "match": true
+        },
+        {
+          "string": "-",
+          "match": true
+        }
+      ]
+    },
+    {
+      "pattern": "\\p{Lu}\\p{Ll}+",
+      "valid": true,
+      "atoms": 2,
+      "matches": [
+        {
+          "string": "Ånkh",
+          "match": true
+        },
+        {
+          "string": "ånkh",
+          "match": false
+        }
+      ]
+    },
+    {
+      "pattern": "\\P{L}+",
+      "valid": true,
+      "atoms": 1,
+      "matches": [
+        {
+          "string": "123",
+          "match": true
+        },
+        {
+          "string": "a1",
+          "match": false
+        }
+      ]
+    },
+    {
+      "pattern": "\\p{Nd}+",
+      "valid": true,
+      "atoms": 1,
+      "matches": [
+        {
+          "string": "٣٤٥",
+          "match": true
+        },
+        {
+          "string": "12",
+          "match": true
+        }
+      ]
+    },
+    {
+      "pattern": "[\\p{So}\\p{Zs}]+",
+      "valid": true,
+      "atoms": 1,
+      "matches": [
+        {
+          "string": "🦀 🦉",
+          "match": true
+        },
+        {
+          "string": "🦀a",
+          "match": false
+        }
+      ]
+    },
+    {
+      "pattern": "\\.\\*\\+\\?\\(\\)\\[\\]\\{\\}\\|\\\\\\^\\-\\t",
+      "valid": true,
+      "atoms": 15,
+      "matches": [
+        {
+          "string": ".*+?()[]{}|\\^-\t",
+          "match": true
+        }
+      ]
+    },
+    {
+      "pattern": "^a$",
+      "valid": true,
+      "atoms": 3,
+      "matches": [
+        {
+          "string": "^a$",
+          "match": true
+        },
+        {
+          "string": "a",
+          "match": false
+        }
+      ]
+    },
+    {
+      "pattern": "a{2,3}",
+      "valid": true,
+      "atoms": 3,
+      "matches": [
+        {
+          "string": "a",
+          "match": false
+        },
+        {
+          "string": "aa",
+          "match": true
+        },
+        {
+          "string": "aaa",
+          "match": true
+        },
+        {
+          "string": "aaaa",
+          "match": false
+        }
+      ]
+    },
+    {
+      "pattern": "a{2,}",
+      "valid": true,
+      "atoms": 3,
+      "matches": [
+        {
+          "string": "a",
+          "match": false
+        },
+        {
+          "string": "aa",
+          "match": true
+        },
+        {
+          "string": "aaaaaaaa",
+          "match": true
+        }
+      ]
+    },
+    {
+      "pattern": "(a+)+b",
+      "valid": true,
+      "atoms": 2,
+      "matches": [
+        {
+          "string": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "match": false
+        },
+        {
+          "string": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab",
+          "match": true
+        }
+      ]
+    },
+    {
+      "pattern": "\\d",
+      "valid": false,
+      "reason": "pattern: \\d isn't an I-Regexp escape at character 2"
+    },
+    {
+      "pattern": "\\w+",
+      "valid": false,
+      "reason": "pattern: \\w isn't an I-Regexp escape at character 2"
+    },
+    {
+      "pattern": "\\s",
+      "valid": false,
+      "reason": "pattern: \\s isn't an I-Regexp escape at character 2"
+    },
+    {
+      "pattern": "[^]",
+      "valid": false,
+      "reason": "pattern: [^] isn't allowed at character 2"
+    },
+    {
+      "pattern": "[]",
+      "valid": false,
+      "reason": "pattern: \"]\" must be escaped in a character class at character 2"
+    },
+    {
+      "pattern": "[a-b-c]",
+      "valid": false,
+      "reason": "pattern: a - in a character class is first, last or in a range at character 5"
+    },
+    {
+      "pattern": "[z-a]",
+      "valid": false,
+      "reason": "pattern: a range in a character class ends before it starts at character 2"
+    },
+    {
+      "pattern": "\\p{IsBasicLatin}",
+      "valid": false,
+      "reason": "pattern: \\p{IsBasicLatin} isn't a Unicode general category I-Regexp has at character 4"
+    },
+    {
+      "pattern": "(?:a)",
+      "valid": false,
+      "reason": "pattern: unexpected \"?\" at character 2"
+    },
+    {
+      "pattern": "a{3,2}",
+      "valid": false,
+      "reason": "pattern: a range quantifier's second number is smaller than its first at character 2"
+    },
+    {
+      "pattern": "a{257}",
+      "valid": false,
+      "reason": "pattern: written out, it has 257 atoms, more than 256"
+    },
+    {
+      "pattern": ".{0,256}a",
+      "valid": false,
+      "reason": "pattern: written out, it has 257 atoms, more than 256"
+    },
+    {
+      "pattern": "a{256,}",
+      "valid": false,
+      "reason": "pattern: written out, it has 257 atoms, more than 256"
+    },
+    {
+      "pattern": "(ab|cd){0,65}",
+      "valid": false,
+      "reason": "pattern: written out, it has 260 atoms, more than 256"
+    },
+    {
+      "pattern": "(.{0,256})(.{0,256})",
+      "valid": false,
+      "reason": "pattern: written out, it has 512 atoms, more than 256"
+    },
+    {
+      "pattern": "(){300}",
+      "valid": false,
+      "reason": "pattern: written out, it has 300 atoms, more than 256"
+    },
+    {
+      "pattern": "a{3}b{4}c{248,}",
+      "valid": true,
+      "atoms": 256,
+      "matches": [
+        {
+          "string": "aaabbbbcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "match": true
+        },
+        {
+          "string": "aaabbbbccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "match": false
+        }
+      ]
+    },
+    {
+      "pattern": ".{0,256}",
+      "valid": true,
+      "atoms": 256,
+      "matches": [
+        {
+          "string": "",
+          "match": true
+        },
+        {
+          "string": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "match": true
+        },
+        {
+          "string": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "match": false
+        }
+      ]
+    },
+    {
+      "pattern": "[0-9a-f]{128}",
+      "valid": true,
+      "atoms": 128,
+      "matches": [
+        {
+          "string": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "match": true
+        },
+        {
+          "string": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "match": false
+        }
+      ]
+    },
+    {
+      "pattern": "(){5}",
+      "valid": true,
+      "atoms": 5,
+      "matches": [
+        {
+          "string": "",
+          "match": true
+        },
+        {
+          "string": "a",
+          "match": false
+        }
+      ]
+    },
+    {
+      "pattern": "(x){0}",
+      "valid": true,
+      "atoms": 0,
+      "matches": [
+        {
+          "string": "",
+          "match": true
+        },
+        {
+          "string": "x",
+          "match": false
+        }
+      ]
+    },
+    {
+      "pattern": "(a{2}){3}",
+      "valid": false,
+      "reason": "pattern: a range quantifier can't quantify one inside it at character 7"
+    },
+    {
+      "pattern": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "valid": false,
+      "reason": "pattern: more than 256 characters"
     }
   ]
 }

@@ -37,7 +37,7 @@ const defErr = (d: unknown) => err(() => checkDefinition(d));
 const regular = (fields: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ name: 'x', storage: 'regular', fields, ...more });
 
 test('the kinds the spec defines have the ids it lists (04 §5.7, §10)', () => {
-  assert.equal(DEF_KIND, '122010f85210733569d9e542f7caa28dc68132c265e480425b70dcf0ae11f55ceb7b');
+  assert.equal(DEF_KIND, '122065ba804d90fad6d13f845d448f0496ad6c030fce98593c933249d31fc217f84d');
   assert.equal(KEY_KIND, '122061640dec4af7e3996ef24e933ff3601cfd5437b803e8143c74095723141e104a');
   assert.equal(DELETION_KIND, '122078973d5d154379554667899dd5d533a0238403157bb38ddcccd339d5ae993652');
   assert.equal(AUTH_KIND, '1220f37d66290ed8ad5b2cce22d244f23199f80d76f43962376a7efd84766fb38091');
@@ -145,6 +145,18 @@ test('types take only the members the table gives them (04 §5.3)', () => {
   ];
   for (const t of ok) assert.equal(field(t), 'no error', JSON.stringify(t));
   assert.match(field({ type: 'boolean', max: 1 }), /a boolean takes no max/);
+  assert.equal(field({ type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*' }), 'no error');
+  for (const type of ['url', 'integer', 'ulid', 'identity', 'base64url']) assert.match(field({ type, pattern: 'a' }), /takes no pattern/, type);
+  assert.match(field({ type: 'array', of: { type: 'string', pattern: '\\d+' } }), /fields.f.of.pattern: \\d isn't an I-Regexp escape/);
+  assert.match(field({ type: 'string', pattern: '(a{2}){2}' }), /fields.f.pattern: a range quantifier can't quantify one inside it/);
+  assert.match(field({ type: 'string', pattern: 'a{257}' }), /fields.f.pattern: written out, it has 257 atoms, more than 256/);
+  assert.equal(field({ type: 'string', pattern: '.{0,256}' }), 'no error');
+  assert.match(field({ type: 'string', pattern: '' }), /pattern: must be at least 1 characters/);
+  assert.match(field({ type: 'string', pattern: 'x'.repeat(257) }), /pattern: must be at most 256 characters/);
+  assert.match(field({ type: 'string', pattern: '[^]' }), /\[\^\] isn't allowed/);
+  // A slot that's a string may take a pattern too.
+  assert.equal(defErr({ name: 'x', storage: 'addressable', slot: { type: 'string', pattern: '[a-z]{2}-[0-9]{4}' }, fields: {} }), 'no error');
+  assert.match(defErr({ name: 'x', storage: 'addressable', slot: { type: 'string', pattern: '\\w' }, fields: {} }), /definition.slot.pattern: \\w isn't/);
   assert.match(field({ type: 'integer', values: ['1'] }), /an? integer takes no values/);
   assert.match(field({ type: 'url', min: 1 }), /a url takes no min/);
   assert.match(field({ type: 'map', of: { type: 'string' }, unique: true }), /a map takes no unique/);
@@ -233,6 +245,9 @@ test('values of each type (04 §5.3)', () => {
   const ok = (type: Type, v: unknown) => assert.equal(err(() => checkValue(type, v, 'v')), 'no error', `${type.type} ${JSON.stringify(v)?.slice(0, 40)}`);
   const bad = (type: Type, v: unknown, re: RegExp) => assert.match(err(() => checkValue(type, v, 'v')), re, `${type.type} ${JSON.stringify(v)?.slice(0, 40)}`);
   ok({ type: 'string' }, '');
+  ok({ type: 'string', pattern: '[a-z]+' }, 'abc');
+  bad({ type: 'string', pattern: '[a-z]+' }, 'abc1', /must match the pattern "\[a-z\]\+"/);
+  bad({ type: 'string', pattern: '.+' }, 'a\nb', /must match the pattern/);
   ok({ type: 'string', min: 2, max: 2 }, '🦀é');
   bad({ type: 'string', max: 1 }, 'ab', /at most 1 characters/);
   bad({ type: 'string', min: 1 }, '', /at least 1 characters/);

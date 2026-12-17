@@ -458,6 +458,25 @@ Conventions alone, such as indexing every field that holds a reference,
 were considered too, but they can't say that a price wants ranges and a bio
 full-text search, and every relay would have to agree on the list forever.
 
+### Patterns, but only safe ones
+
+A definition can require a string to match a regular expression
+([04 §5.3](../spec/04-events.md#53-types)), which is JSON Schema's most useful
+check: a slug, a hash, a currency code. But a relay runs the patterns of
+anyone who publishes a kind against the strings of anyone who publishes an
+event, and in a backtracking engine, which most languages have built in, a
+short pattern can take exponential time. So patterns are I-Regexps
+([RFC 9485](https://www.rfc-editor.org/rfc/rfc9485)), a subset designed for
+interoperability that every engine reads the same way, bounded in length and
+in how far they expand, and implementations must match them in linear time,
+as RE2 and Rust's `regex` do: 256 atoms written out, so that the costliest
+pattern against an event's longest string is tens of millions of steps. JSON Schema itself was weighed and left
+out: its patterns are full ECMAScript regular expressions, its combinators
+(`anyOf`, `oneOf`, `not`) can make validation search, and its dialects
+disagree. JSON Type Definition ([RFC 8927](https://www.rfc-editor.org/rfc/rfc8927))
+was too: it describes shapes for code generation, with no lengths, ranges or
+patterns, which are most of what Ankh's definitions check.
+
 ### Full text across fields
 
 MongoDB's `$text` searches every text-indexed field of a collection at once,

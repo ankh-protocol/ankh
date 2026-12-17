@@ -172,6 +172,16 @@ test('the body follows its kind: required fields, no others, each of its type al
   assert.equal(post(text('hi', { topics: ['🦀'.repeat(64)] })).valid, true, 'lengths are in code points');
 });
 
+test('strings and slots match their patterns, whole', () => {
+  const ticket = (slot: string, body: Body) => check(event(dave, { kind: K.ticket, slot, body }));
+  assert.equal(ticket('ANKH-42', { title: 'Patterns', commit: 'a94a8fe5ccb19ba61c4c0873d391e987982fbbd3', labels: ['spec', 'linear-time', 'čeština'] }).valid, true);
+  assert.match(reason(ticket('ankh-42', { title: 'x' })), /slot: must match the pattern/);
+  assert.match(reason(ticket('ANKH-42 ', { title: 'x' })), /slot: must match the pattern/, 'the whole slot');
+  assert.match(reason(ticket('ANKH-42', { title: 'two\nlines' })), /body.title: must match the pattern ".\+"/);
+  assert.match(reason(ticket('ANKH-42', { title: 'x', commit: 'A94A8FE5CCB19BA61C4C0873D391E987982FBBD3' })), /body.commit: must match/);
+  assert.match(reason(ticket('ANKH-42', { title: 'x', labels: ['ok', 'Not-ok'] })), /body.labels\[1\]: must match/);
+});
+
 test('an event indexes at most 256 values exact or prefix, each distinct value at a path once', () => {
   const ok = (body: Body) => check(event(dave, { kind: kindOf(TAGS), body }));
   const values = (n: number, p = 't') => Array.from({ length: n }, (_, i) => `${p}${i}`);

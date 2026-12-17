@@ -8,12 +8,13 @@ import { hllAdd, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
 import { percentEncode, queryTarget } from '../src/http.ts';
 import { resolveKey } from '../src/keys.ts';
 import { AUTH_KIND, checkDefinition, DEF_KIND, DELETION_KIND, KEY_KIND, kindOf, kinds, STANDARD_DEFINITIONS, type Definition } from '../src/kinds.ts';
+import { compilePattern } from '../src/iregexp.ts';
 import { Store } from '../src/store.ts';
 import { validateEvent } from '../src/validate.ts';
 import { at, DEFINITIONS, kem, key, makeIdentity, root, T0 } from '../test/helpers.ts';
 
 /** The kinds the event and query vectors use, besides the core kinds. */
-const VECTOR_KINDS = ['post', 'note', 'article', 'profile', 'follow', 'reaction'] as const;
+const VECTOR_KINDS = ['post', 'note', 'article', 'profile', 'follow', 'reaction', 'ticket'] as const;
 const K = Object.fromEntries(VECTOR_KINDS.map((n) => [n, kindOf(DEFINITIONS[n])])) as Record<(typeof VECTOR_KINDS)[number], string>;
 
 function encodingVectors() {
@@ -209,6 +210,12 @@ function kindVectors() {
     { name: 'index on a named type', definition: regular({ r: { type: 'ref', to: 't' } }, { types: { t: { type: 'string', index: ['exact'] } } }) },
     { name: 'index on a slot', definition: { name: 'example', storage: 'addressable', slot: { type: 'string', index: ['exact'] }, fields: {} } },
     { name: '33 indexed paths', definition: regular(many) },
+    { name: 'a pattern on a type that isn\'t a string', definition: regular({ u: { type: 'url', pattern: 'https://.*' } }) },
+    { name: 'a pattern with \\d, which isn\'t an I-Regexp', definition: regular({ s: { type: 'string', pattern: '\\d+' } }) },
+    { name: 'a pattern with a range quantifier inside another', definition: regular({ s: { type: 'string', pattern: '([0-9]{3}-){2}' } }) },
+    { name: 'a pattern of more than 256 atoms, written out', definition: regular({ s: { type: 'string', pattern: '[a-z]{1,128}-[a-z]{1,128}' } }) },
+    { name: 'a pattern of [^]', definition: regular({ s: { type: 'string', pattern: '[^]' } }) },
+    { name: 'a slot whose pattern doesn\'t parse', definition: { name: 'example', storage: 'addressable', slot: { type: 'string', pattern: '(a' }, fields: {} } },
   ].map((c) => {
     try {
       checkDefinition(c.definition);
@@ -217,11 +224,62 @@ function kindVectors() {
     }
     throw new Error(`${c.name}: valid`);
   });
+  // Patterns (04 §5.3): I-Regexps (RFC 9485) that match whole strings, within Ankh's limits.
+  const pattern = (source: string, strings: string[]) => {
+    try {
+      const p = compilePattern(source);
+      return { pattern: source, valid: true, atoms: p.atoms, matches: strings.map((s) => ({ string: s, match: p.matches(s) })) };
+    } catch (e) {
+      return { pattern: source, valid: false, reason: (e as Error).message.replace(/^invalid: /, '') };
+    }
+  };
+  const patterns = [
+    pattern('[a-z0-9]+(-[a-z0-9]+)*', ['why-ankh', 'Why-ankh', 'why-', '']),
+    pattern('[0-9a-f]{40}', ['a94a8fe5ccb19ba61c4c0873d391e987982fbbd3', 'a94a8fe5ccb19ba61c4c0873d391e987982fbbd']),
+    pattern('b', ['b', 'abc']),
+    pattern('a|bc', ['a', 'bc', 'abc']),
+    pattern('.', ['x', '🦀', '\n', '\r', '\u2028']),
+    pattern('[^a-c]+', ['xyz', 'xbz', '\n']),
+    pattern('[-a]+|[a-]', ['-a-', '-']),
+    pattern('\\p{Lu}\\p{Ll}+', ['Ånkh', 'ånkh']),
+    pattern('\\P{L}+', ['123', 'a1']),
+    pattern('\\p{Nd}+', ['٣٤٥', '12']),
+    pattern('[\\p{So}\\p{Zs}]+', ['🦀 🦉', '🦀a']),
+    pattern('\\.\\*\\+\\?\\(\\)\\[\\]\\{\\}\\|\\\\\\^\\-\\t', ['.*+?()[]{}|\\^-\t']),
+    pattern('^a$', ['^a$', 'a']),
+    pattern('a{2,3}', ['a', 'aa', 'aaa', 'aaaa']),
+    pattern('a{2,}', ['a', 'aa', 'aaaaaaaa']),
+    pattern('(a+)+b', ['a'.repeat(5_000), `${'a'.repeat(5_000)}b`]),
+    pattern('\\d', []),
+    pattern('\\w+', []),
+    pattern('\\s', []),
+    pattern('[^]', []),
+    pattern('[]', []),
+    pattern('[a-b-c]', []),
+    pattern('[z-a]', []),
+    pattern('\\p{IsBasicLatin}', []),
+    pattern('(?:a)', []),
+    pattern('a{3,2}', []),
+    pattern('a{257}', []),
+    pattern('.{0,256}a', []),
+    pattern('a{256,}', []),
+    pattern('(ab|cd){0,65}', []),
+    pattern('(.{0,256})'.repeat(2), []),
+    pattern('(){300}', []),
+    pattern('a{3}b{4}c{248,}', ['aaabbbb' + 'c'.repeat(248), 'aaabbbb' + 'c'.repeat(247)]),
+    pattern('.{0,256}', ['', 'x'.repeat(256), 'x'.repeat(257)]),
+    pattern('[0-9a-f]{128}', ['0'.repeat(128), '0'.repeat(127)]),
+    pattern('(){5}', ['', 'a']),
+    pattern('(x){0}', ['', 'x']),
+    pattern('(a{2}){3}', []),
+    pattern('x'.repeat(257), []),
+  ];
   return {
     description:
-      'Kind definitions (04 §5): each valid definition with its id, the digest of its canonical form (04 §5.1), and the body paths it indexes with their modes (04 §5.4); and definitions that are invalid (04 §5.5), each with the reason this implementation gives.',
+      'Kind definitions (04 §5): each valid definition with its id, the digest of its canonical form (04 §5.1), and the body paths it indexes with their modes (04 §5.4); definitions that are invalid (04 §5.5), each with the reason this implementation gives; and patterns (04 §5.3), I-Regexps (RFC 9485) that are and aren\'t allowed, each allowed one with how many atoms it has written out and strings it matches as a whole or doesn\'t, each refused one with the reason.',
     valid,
     invalid,
+    patterns,
   };
 }
 
@@ -310,6 +368,19 @@ function keyVectors() {
     { name: 'a post with a slot, though its kind is regular: invalid', event: addressable(1, { at: 402_000, kind: K.post, slot: 'x', body: { content: 'x' } }) },
     { name: 'a post without its required content: invalid', event: regular(1, { at: 403_000, body: { topics: ['ankh'] } }) },
     { name: 'a follow: the slot is the identity followed, and the body is empty: valid', event: addressable(1, { at: 405_000, kind: K.follow, slot: ivy.identity, body: {} }) },
+    {
+      name: 'a ticket whose slot and fields match their patterns: valid',
+      event: addressable(1, { at: 407_000, kind: K.ticket, slot: 'ANKH-42', body: { title: 'Patterns', commit: 'a94a8fe5ccb19ba61c4c0873d391e987982fbbd3', labels: ['spec', 'linear-time'] } }),
+    },
+    { name: 'a ticket whose slot doesn\'t match its pattern: invalid', event: addressable(1, { at: 407_100, kind: K.ticket, slot: 'ankh-42', body: { title: 'Patterns' } }) },
+    {
+      name: 'a ticket whose title has a line feed, which . doesn\'t match: invalid',
+      event: addressable(1, { at: 407_200, kind: K.ticket, slot: 'ANKH-43', body: { title: 'Two\nlines' } }),
+    },
+    {
+      name: 'a ticket with a label in uppercase, against \\p{Ll}: invalid',
+      event: addressable(1, { at: 407_300, kind: K.ticket, slot: 'ANKH-44', body: { title: 'Labels', labels: ['spec', 'Spec'] } }),
+    },
     { name: 'a follow whose slot isn\'t an identity: invalid', event: addressable(1, { at: 405_500, kind: K.follow, slot: 'ivy', body: {} }) },
     { name: 'a reaction to Ivy\'s post: the slot is its id: valid', event: addressable(1, { at: 406_000, kind: K.reaction, slot: ivyPost.id, body: { content: '+' } }) },
     { name: 'names the laptop key but is signed by the phone key: invalid', event: { ...wrongKey, sig: heidi.signing(0).sign(wrongKey.id, CONTEXT.event) } },

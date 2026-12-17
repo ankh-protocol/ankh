@@ -115,13 +115,14 @@
           "kind": {
             "$nin": [
               "122061640dec4af7e3996ef24e933ff3601cfd5437b803e8143c74095723141e104a",
-              "122010f85210733569d9e542f7caa28dc68132c265e480425b70dcf0ae11f55ceb7b"
+              "122065ba804d90fad6d13f845d448f0496ad6c030fce98593c933249d31fc217f84d"
             ]
           }
         },
         "versions": "all"
       },
       "expected": [
+        "12200402452db2dd4c7d2f61dbf5c18f4cfa5c6fe7508abbbfe8c332391f724fe31a",
         "122018b8b0db1a0334748f9bfcba6956907a60e0be1d7960085d2324adfce211712a",
         "12209ccc26215489ba0f3bdf82489fcd3f2c2aca5849db82618402f369fbc87a50f6",
         "1220f44a005dbe854c658639e34b0227f54850146d56e98aedc460b7f307b0e465fd",
@@ -141,7 +142,7 @@
           "kind": {
             "$nin": [
               "122061640dec4af7e3996ef24e933ff3601cfd5437b803e8143c74095723141e104a",
-              "122010f85210733569d9e542f7caa28dc68132c265e480425b70dcf0ae11f55ceb7b"
+              "122065ba804d90fad6d13f845d448f0496ad6c030fce98593c933249d31fc217f84d"
             ]
           },
           "updated": {
@@ -164,7 +165,7 @@
           "kind": {
             "$nin": [
               "122061640dec4af7e3996ef24e933ff3601cfd5437b803e8143c74095723141e104a",
-              "122010f85210733569d9e542f7caa28dc68132c265e480425b70dcf0ae11f55ceb7b"
+              "122065ba804d90fad6d13f845d448f0496ad6c030fce98593c933249d31fc217f84d"
             ]
           },
           "published": {
@@ -182,19 +183,19 @@
       "name": "a kind's definition by the kind, the slot of its def events",
       "query": {
         "where": {
-          "kind": "122010f85210733569d9e542f7caa28dc68132c265e480425b70dcf0ae11f55ceb7b",
+          "kind": "122065ba804d90fad6d13f845d448f0496ad6c030fce98593c933249d31fc217f84d",
           "slot": "122039c84dc375979b37019e37f460b960226a37c766c8803e43ad0533982f824126"
         }
       },
       "expected": [
-        "1220d0002f9b269b44a35a0957ea1083b6e2fd0b41359cbd19388d334f71027aadfa"
+        "122047e44f028e1cc8b73807c889b71acb29688068ec98fef1b44f7b41a11c408899"
       ]
     },
     {
       "name": "definitions by name",
       "query": {
         "where": {
-          "kind": "122010f85210733569d9e542f7caa28dc68132c265e480425b70dcf0ae11f55ceb7b",
+          "kind": "122065ba804d90fad6d13f845d448f0496ad6c030fce98593c933249d31fc217f84d",
           "body.name": {
             "$in": [
               "post",
@@ -204,8 +205,8 @@
         }
       },
       "expected": [
-        "122044dbedee55b6250dd26a1c41d5a31a9e65e21b273f5664ec9d429da113d16588",
-        "1220d4be4fe2d4009daa7b834f798eede4a27f4cfb8619cff8e5c7fc3eb86da49699"
+        "12209089af51e5d4d40c03d32319938386700fbaa18509e65aacf9835f8ff3c2c78b",
+        "122057f65d3f737373154ed70ebb184040f2489816cb6b50dc245f616d6b6abc787e"
       ]
     },
     {

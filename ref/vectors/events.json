@@ -1,21 +1,22 @@
 {
-  "description": "Events validated against the key events in keys.json (04), knowing the core kinds and these kinds from kinds.json: post, note, article, profile, follow, reaction.",
+  "description": "Events validated against the key events in keys.json (04), knowing the core kinds and these kinds from kinds.json: post, note, article, profile, follow, reaction, ticket.",
   "kinds": {
     "post": "12205a912e1ae46b30ad1e7f894defa1423bac68871e86b36fad71957c323eb6f555",
     "note": "12203d41690db700a99a072c7e26153dcb99ad5868781fb4c82711eec647a90b178a",
     "article": "122039c84dc375979b37019e37f460b960226a37c766c8803e43ad0533982f824126",
     "profile": "1220d1e8e48a8cac7253e904e1418f7f4390ef232704f536390f2ba2cc3bbc32b412",
     "follow": "12207c0ffa0ed5a34c1a434d690ad6e34f2c4d7d42fbb11bb7bdaf85f07080e9f11a",
-    "reaction": "122077a011c77a1066af66907a07fd90b87b8e8deaf3283095dff7a67aa2d878156d"
+    "reaction": "122077a011c77a1066af66907a07fd90b87b8e8deaf3283095dff7a67aa2d878156d",
+    "ticket": "1220271d17507969f5c9f998589dfe4d363529211c9131947809986d68a4d533ae17"
   },
   "cases": [
     {
       "name": "the def event of post, from the laptop, its slot the kind it defines: valid",
       "event": {
-        "id": "1220d4be4fe2d4009daa7b834f798eede4a27f4cfb8619cff8e5c7fc3eb86da49699",
+        "id": "122057f65d3f737373154ed70ebb184040f2489816cb6b50dc245f616d6b6abc787e",
         "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
         "key": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
-        "kind": "122010f85210733569d9e542f7caa28dc68132c265e480425b70dcf0ae11f55ceb7b",
+        "kind": "122065ba804d90fad6d13f845d448f0496ad6c030fce98593c933249d31fc217f84d",
         "published": "2025-12-07T00:00:01.500Z",
         "updated": "2025-12-07T00:00:01.500Z",
         "slot": "12205a912e1ae46b30ad1e7f894defa1423bac68871e86b36fad71957c323eb6f555",
@@ -99,7 +100,7 @@
             "content"
           ]
         },
-        "sig": "OU2XkhTeq_pqwf_Az9zDHnTHlmyhEBPIMgzWdilItQ28ZSn5ng_7GGiyqTpal_79ukO98UQ9IC-OMzEDJdGIUa6gn6JpRkTTtGNNoE-c4hlR3ClSSWop4JKRN89zksmI13HZubEmkim7gM8dX6oRRyN6BbY5m41rnp87VUju3myzN7eRd9ykCWUhDZNF8dARtdUpTf44QOnMWuXaTz9IHlljhhIJlQyEm2SjOqxAHY5dY5MuOwm1ag00UbgsMotvfr5uIs_zYtHEPTmYC5cdRi-efKfPkwyx9Wpv1k5YjVrQNkMxgH50eLIec-LwWRYgr12fF9kbZdusuxC3obP_tbOX7NpMGXuyZ4oQUR9PaCKstAl2QqQuj5DDJHq__VPk4qHofdky62VPDmYWkEeTp6aCnURPZEmY50ubA4j56SZtM_W5Unva1hxwMFs7Rnljnuqowxrb03XVTlqXs1fGjz5IXJXN7VSyKJZmlaROn17H7ph9_yYTe81pnIHXZioXdBVxgnH25jjGNa0j1nc2fIavrOoaBO7KqWDxU2aM5bSzjLmBPZbOgzeAZc0Uod6bJFjISuKF4vlob3ejAIQL7M8wW2HHNxTEbVHeP1mXlUkjf08X50sJVbO5_bdgzHjZVwqzMpXmolEUtOZZ5n4IP8K3FhI2J0Mp3eesY3LRSYjHYnl4MtijKp6lPFStxYBwJg6iuOB5GRQRuEB-SYXKuJVr9G_0GpVNZJFIoInw-bI04JkhNTxUUhTYJy0rDUap9baYrTHb0CAczpciWly50W97TdjENtUsqpNo6VJ7GGnKkOwpybpVZDnqOq-4GRpmf68yLz9ly58S1aesdK6kknT3SLPHHSGeOzEzTpaHU2SAAAAAAAAAAAAA"
+        "sig": "OU8CYV1V3ZzduuEAupD4KTSZmYGrEFXoVj0xorBUXfZlzxeP4shjLnDS1_tX5bfPvrluTD2REBkopLHzy9G93mp3-UOD51ec3VsfsiEwY_bFnD8z0o_mErwKp7goYx85q2LVMyhCLihhuczJoQ2ya3ekJln47Jp3qeKVzubuXbNgWeVvOxN-S5eNX0rzbdRpSseiGa9sWVV_d62WzIHL-Qi-kYZh1u9-twP2YVm94uMqRk9D-9JbI5a9cg9q4s-pqtz2NPv2mrTI_zIX314U9GXt013KXnv28Hcp071uHFe-XbRNmEWq_a3jZPZlYZmDsvlGYZ6k6PPweJMrAo6qqJwDSsoe_J5GlonCGrUytehOMHvEQM7-b_PqdQNXHRKlooHUW9GHXQbvQ8hHL-2V6WQdPhxtTPjp3C9tVxraUbPRZDPVkiCayYWHO5mp5kVDkmf4jtQ_KscnftxDunqxOQIQn7NwAq3Yr6Ew9EURUQaqjtQtVM1gTSYJIpG2gXkwaFzqJzxK504rwqqi3oUVhP1xFKyV8-SoGGhLO-6Dm4odN1uV6dcjhL8S20TiiPQhL2Vp1lmuB63OdV2Eqi8I0B98-vz-bEc6nd3p6Z6lTGOK07eUMJ0E6GBKhLnvPWy2dQyg_5-9Y0-psnbcpoYOjW7ZLJ4f8_ZFWHIEQ9tuLO457bwj74J9pGcyUZUtnJs0KgGEhEPqzsMkUDPkxxJQm9RvQ9OSQpDEHg61_fEVnNR1zmhMqKlPEefllfM4uQNasDHlNEJwiCbhxRvEeaXJya82NKk1-ya_jrX2EqaxVAn3mmzzVzbmxxQ60rszo_iDO_KHk6yYRiYsZgyxJRrqfFXuWZYLbLxLmz4rX2C9wAAAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": true,
@@ -110,10 +111,10 @@
     {
       "name": "the def event of note, from the laptop, its slot the kind it defines: valid",
       "event": {
-        "id": "122044dbedee55b6250dd26a1c41d5a31a9e65e21b273f5664ec9d429da113d16588",
+        "id": "12209089af51e5d4d40c03d32319938386700fbaa18509e65aacf9835f8ff3c2c78b",
         "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
         "key": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
-        "kind": "122010f85210733569d9e542f7caa28dc68132c265e480425b70dcf0ae11f55ceb7b",
+        "kind": "122065ba804d90fad6d13f845d448f0496ad6c030fce98593c933249d31fc217f84d",
         "published": "2025-12-07T00:00:01.501Z",
         "updated": "2025-12-07T00:00:01.501Z",
         "slot": "12203d41690db700a99a072c7e26153dcb99ad5868781fb4c82711eec647a90b178a",
@@ -132,7 +133,7 @@
             }
           }
         },
-        "sig": "OQXbJDqQ34SGUQHW5NrjnnsczkDtItXE3Y_85igr4Q-WkNr_lUG0hLXTT234lBLAphrEXH2V2JV8kZ-vjhlHU295ZBtG6CWYtsei62XeBHp0jMmw-3hyEIgnyMoKTMriSqGlTEGC2SAa37zLz81B0JSbpmHKFozv5x52tuum5SXJT01B78zu2hXjfyJe4L2ikPFq5fjJtlegtBsMsq0rJ6isvfbChD94564kCWBrombvGlcNFXMwp_rEh4326PE7G5EolX41WgYjGI7FMbt9Q6Nsl5LOrm9lCao2OgcZyNwwRosKYzOYa8ZZZc-jpmJHEom0yYsprEVy-NSSCoI70jdPOuSriSJ03ksiTyx-NWdHYFkphQ7MbtzTwK9vMtQY0LNgrJ6ckzuZxyRFxx-MTXlpWxyg71q41JJigyzLWxJfYg7eseFnMD24u0s90U2d7-_VqdEl54Jaz6OZW95EsCweNnkAmqCUF2OJUErxpSdyoHV8-tzhrWCpyXQUS5HXOJjyFa5H3njl91wC_6VFsbtONSHCJGQaRuiwvNZqda022oO2jmepMKfbPy9G3tvlMzB1ZOlFi0jJkfqODy6lHBYlr8zmiybabYgVC7v6_6sZ-s4vGyZmSvRyWf1XcDSKFu0wz99sTvRRwc22HziXSOj2DxdMlJRk_wKqY9N2XvpERCLG4m1sPlZFEIRDULp8hQBcctZul6fwhvB9GTg7ZP0Rg-9rT5GEuQjImWQ7VpJyGnJeo-KTl1YNdk7yphmE0bckKWeB3eXXRfDS34mu1riUTnCLMzj7dLAr2yLSjkMPzMjh_bkw0KTxpzrK_zSWxFq1DikJFhVDquj2SXQxgB_cblsVIcqhOSyb64tVIXsoAAAAAAAAAAAA"
+        "sig": "Od_HpA8Y_vw1WbYZQ3Oxvsazl-Mu1T4ext_bCr9UuLhOW5kvM_FXZMoBkiYa7h61dfU1rSJC7O4-XhWmxoM9KacGgdSFcfPpIk9JjL9bFA2Fir8SHRL1TTbtcmq4T-FcZCo3Jpu5ax9CyJzxY2RiDJx4M-mlJh6RSRv3LwJ5tVxnqtb4smenJVN_4RTjFprtTBvRBptzKRqlvbZxDQJe6Wfo-ii6Q6RyK4ufF0O7K2hDx8BcYVCX9SRTdNf8wThtHu-2lKei0_8FqmODW4zb15ljm-pOfhbsf3bQ9cETh1d6T1vvmeO2SrTr8zZJmT25TKbp9ZrtUh_hTOgRqgqkZ8i-29iV_-xdJtlQrmot_3LTndRZ-HBUvLu42oVjmiZM7OG__O-_uhhDEHeXLIfujwpNkPSLcTt1MuhDGwrLlglSzYVpUxQUZ9ItNyZTE_HUVex6gNm1dCZFn5tzTw99VVbhSk49Cy4Oo_NVV9Z8qhrdt-z_30cku6MzxrmqqFUuQu8_5MUVGocfEo5BiBsmjxPrivaGMS1ZxyCo0-evxT4cR286kTs6PaN_W-M_OOSZFzpqrF_XcH6He8E0WmGMiuUbiJjnl8rv-PlPz32j0eXObwYgkGWdGHIFgG66GCUzWlqNzObM-bnIL_ejuuugAi-bzKdSga6gTIk8JULTfR1U4vkEaFl0nNJNJpObc5pdzo7hOl4OWnGjtGm2BzIKMSncaqOYruLyvuU-OSjA7ehrlNajAt9ocw91p2eGgRL0LTObUat5bXIu0zg325mSV1nVpfKM5z7swfR6LcV-Ecr7wtx2xuVAuTbYm8QBe_GlWbXtC37iE4zD2ppjJ4nJ_mqMZTeVBMTLkGVOJ-2AAAAAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": true,
@@ -143,10 +144,10 @@
     {
       "name": "the def event of article, from the laptop, its slot the kind it defines: valid",
       "event": {
-        "id": "1220d0002f9b269b44a35a0957ea1083b6e2fd0b41359cbd19388d334f71027aadfa",
+        "id": "122047e44f028e1cc8b73807c889b71acb29688068ec98fef1b44f7b41a11c408899",
         "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
         "key": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
-        "kind": "122010f85210733569d9e542f7caa28dc68132c265e480425b70dcf0ae11f55ceb7b",
+        "kind": "122065ba804d90fad6d13f845d448f0496ad6c030fce98593c933249d31fc217f84d",
         "published": "2025-12-07T00:00:01.502Z",
         "updated": "2025-12-07T00:00:01.502Z",
         "slot": "122039c84dc375979b37019e37f460b960226a37c766c8803e43ad0533982f824126",
@@ -230,7 +231,7 @@
             }
           }
         },
-        "sig": "OTYZuRgs2PNObGHzkUPx_bjXL8a6C4yTe3Owe8Quelbao6WUdvtojqMs1pUVDeGZ8n2cJnVGQjNVG9oO3Ju2nkTWFTIEkkMhjP5KyjZ9Wk_Cz6iFpZqsyIw9C0dDyu8ibQb_lptgmoRQtuXQIkAjLHoRP4FXYUzHE-cd0s3-lMI6dGk1gm00ePxxp_fhhi2GorLLwFvD5cFN3eRE-HuRH2wDayhQyzqLQWP40EarIQlhWFd_kRWLsgYrVbSAzXJqW6KOznYOSaA-8IqFVOA8F1j9jgi4SaJyfJsSvO6_WqSpgDk2N114Hu-Lxs0d1LOc2_kiZ0WLRx8KyxkOVrH6PlqOvVayRiZA9_fYMwa8YBPlVsFt1kaSRcFmy1Sko88dnkF5JATC_co8qgvfenJpjByjT3F3b0zRk-2myJoL-5Ew2WfDPx1deVX19MonjhvaUPr6hCtfk_tGS-2rMeiWoE_Ga424VKDqsp3XrTKVfZYV6ejQj8VCApavhh2EpERzWRTamEanfSj2fPakrbmXmRf5GVv-IwMVBETlJnsSkDq2iVqAibDdp04lnETJ4mkm1NX4G2Z2lc9b6FUPjA5eYr3cdULyTFAcxHm6cbIMO4N0nQzM_GSQtOYM4TkqNSOc7Mz48zNQ8sCqgwVmYGYruXFqTPM58OyuNKS5kztWZM7W67hIc4eEYrGwnO21no9qI3jpwZ1tnJZNmUjE7tvYzrqSKQrW0eNzrE_WQ9EokdtECcgi7HKcWzC6m0RffEjzkqgGisFOQmQNryU5jWBTedvb6aD_lypn0wBApE6Nu2j-uP2mWQPb51I4ZEi6ZqCVHr4I1sE6E8x07hPz1DjPW8EQaVSP7ybJDHU7DBLMviAAAAAAAAAAAAAA"
+        "sig": "OR_ruwKtdu4STv3FataH0xmvS6Ub7AMsoruuPW1XB9JRkfR75eMFIRqEhcg7UhwkmxMCW_K6rFzhUDiR3IrxXCjxGBdqDIRseJjDuRJCs6nbXF2KE9aU9m2r1GE4i3UXnzxHLsVQ7DDZ_fpIWLDK7kPBwpQnRPJuazS2Lqu-0WQ_tEcpEVw008Y0t65Ie19Ef0wk4kOVc04fIrlJ0Ceb6w3-7eH6VpiLrYOJG3RqcovE30Sh6GR8bS5_t6B6GCKGVqFlmRxTlh2ho_Nz8jgTcStjnl8cKRfuYhaEptGMw5QQ-pjV5YFn0B5iKococbw--yNRj9DqMAV5UshQ2zMoUnO1WbOf9cIbkelC_XCvbtZW9OfjayoD6s0gbLvEXg8MCyZOenrlJfQnT4Qio4j_SgWVYL5dOjLphcdcQyY66z8Y52O5MKZ2B5agQtnkOh8mhaKM88-WMUzhNMKQB2I4G09e8EAmz2Zh4jPMrSOB3em92F8tC7-jnVem0ExZprs1L15x1c42kqkbwrAbtT-SgpUozVUE15a9e5FZxFEQZNLUSyAdJgRCzHmxd-ltlt_hImumTfuIQuXfOsmh2M1aflJfAUk3himg_WFvsPHfQtMMLgdtOLz44WQJi9DtkgItsmrufDOZtozArzipwy-JpiIwmCETYlQvNPzaRGXaJSrpBPLnaLTJ06r74tqGdgL_VNoxH7-4i3vxiEcREkzQfiTS3E_qveZ55d_ollYzocgyiBpCrZGF3xxqmNV416jtMVfaRBiJ4gSTvw0CtkCQLm-H255vGlR6jJJ130bvNY1lCV6xkcvP1NSeK8qjT_BEWmnr7mISCAzeRSfU_ku_amHLzS6Lgf_L2T38bXCAAAAAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": true,
@@ -241,10 +242,10 @@
     {
       "name": "the def event of profile, from the laptop, its slot the kind it defines: valid",
       "event": {
-        "id": "12201bacc9b96e77e3c2649c27bb00fea04d78f3f0c67bb104d03e91cc138bdebff5",
+        "id": "12202ad1c8259c5957a19b93b42801c869b0abdce527afde137f2264761ca09bbdad",
         "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
         "key": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
-        "kind": "122010f85210733569d9e542f7caa28dc68132c265e480425b70dcf0ae11f55ceb7b",
+        "kind": "122065ba804d90fad6d13f845d448f0496ad6c030fce98593c933249d31fc217f84d",
         "published": "2025-12-07T00:00:01.503Z",
         "updated": "2025-12-07T00:00:01.503Z",
         "slot": "1220d1e8e48a8cac7253e904e1418f7f4390ef232704f536390f2ba2cc3bbc32b412",
@@ -295,7 +296,7 @@
             }
           }
         },
-        "sig": "OXp64tgdoN0nISx8Lw7z-8aDpgNabihADFqO3qkC7iAE-Dcg-G5ri5p2fJOJH4TMp2k9XzbNfFcFxLSv2CQrIUuKtinaSTJz92lPa1aVkWxDFrypNuW6y0S4He98LRiPqV30wi8AsP0rVYhcIuTNFs4fJOrGvj2WkNz5UJzkjV-Khy6XiGmKxKyfWFladDMQw7Y8mWtVj3QkpSEJo3YWu0ddbujPGOZFnzU3aDsstDrPQrLMpaiETppqxxb7Lb6ymYxLML9Ma0ZCyptkmZ1UHrWS1RuKHJ6WkpcmKg0gmFW3E_oFC4iCkMgpXEzt0-dcj_I2fLV9sEgXXUYTW8jfjm4JOkLKI9maYLA5ZQbPKERVqzTao-bbchvdqgYvK8dzkzZALCOrN2f3Ll1TUxH_yZHIrrWOjnD6UYSXOnLwWh40HRvy6ttU-1fa1Fmz1FwpnE6aCH5qj7Olcay7hyqLKFSyu8nWHWFb1QZyVN_QmqwStNBqMc6SzZ7YM-7KfNC3KyZjAuLG0tGQYmCpzgiVx6m7JS0w2bQz3hcnG3CTJrujbNWTOgdeeRDMLMuFBIjV6V-LmxFNaGI9UxBJIQZv2-OEwjjR6avf1XmXOqdJYOGvUb9zUyJPmm9KAVMrknI-VTLRtSEHMsgNa8CEaHPE812NX9YX1R59tHjtbcUUWeWtXHWYr4hVUzhEIlWoBgF1k-efZGmgokUSUuODoebc3bk3o9CPiw3Qushb-NNNiv9H1ln6_0TSMKuJMFpTyIn40aNuhMICnEOMaiVW4goak57jTIxl6jSaUqIHAQJ16exSZQSt0PQY52LT1ZNpKPgvTl8li6LgXJZCowKQx0v_KLJX2H0hDaTpsYe97oAAAAAAAAAAAAAAAAAA"
+        "sig": "OblO0xbvhvzXHY0r5rUI8OAK5Y555QHclvir6cubYpkuF0jYklZHcO1hnPwyTI1V5IvTaw5Dz3eSsnMHL0NN8ictPF2GT96WMhyQHe7Lq6BNJe00SrPBQ6HaCDeMKZztM7-OYfBQyFV6gVvg_KJdWQ49FhYfs4i8vFHNYUhLU3KOz85bhI8d4CnKu4LzRfTOV1Ygwe4hXOk9cwsWdy2Oog2lc2VRnbNFFk7maxtLkXlgrWvE20pVFLLFXubs7M4ETW1Na47_E-Ucw0-dhDHkSZF5zWNJr4SQJvMSoUsiGHxeq9LI4A9dGMYZLezyBYFU2peT-878UKOEWSdJzLz1um4Ys3NbiZGobS-rZ2VxkLMdEUsbmO7nUqC_2XejHzfiyHBdzOeNPkvHyQAok7cNsDfGqgooP1nMFwvoKrlMD2NNp9p2l6ldG1F7SbVOnJlGakwcSK30-_wHARQpERtpz5HTvpW8zdkP5w3p3cTOOBp6N19OptMWeOHBPOqiHFGyXNrvTRpGUup-rF3QDIM7DmNy7wX9coSjswYs1H29S70EtDqwJG7cn_4MKkJa9_nk9dIxhHv07PUFklkYM0sU78rYvrpS9UDopZJ8CWVSSdYSD5FykrOJN9x6U_spo_ZxGM09yfU5MtUtPUG4Nn2q5WnFZ9Hfjg4zEModpjSPsGwReUG03GhrtouI9NeHTjHDUwQ9NUZ1xWiy4kLxQHFsDPxuSY6WKJ_8NgVtZrSwKPIti4BDGAfU37B0a4UXAL1FoVGpJj9d_lPQsizP5IzWjw6UEfTgQ_SfBn4R_0xxTtouzKsV4yp4Mcs-mQxcDJ59aHheFJXJUIzWG4-yQLleLq6o4hQjmwMz5McUzCOENgh5YAAAAAAAAAAA"
       },
       "expected": {
         "valid": true,
@@ -306,10 +307,10 @@
     {
       "name": "the def event of follow, from the laptop, its slot the kind it defines: valid",
       "event": {
-        "id": "1220b8ea432780aafaa0d9fcc2e303096527445a680736e106fdeaaa82e3d35b5e7c",
+        "id": "12201ad836c205a68a1238e69b1e4176a97a649a5892c31d8c633bf4536e78a450c7",
         "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
         "key": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
-        "kind": "122010f85210733569d9e542f7caa28dc68132c265e480425b70dcf0ae11f55ceb7b",
+        "kind": "122065ba804d90fad6d13f845d448f0496ad6c030fce98593c933249d31fc217f84d",
         "published": "2025-12-07T00:00:01.504Z",
         "updated": "2025-12-07T00:00:01.504Z",
         "slot": "12207c0ffa0ed5a34c1a434d690ad6e34f2c4d7d42fbb11bb7bdaf85f07080e9f11a",
@@ -326,7 +327,7 @@
             }
           }
         },
-        "sig": "Oe8X-oqbH7PFYUhvIc1xms5_uHEOsBotXKpgCLhwH1XT2r3DuQ6VYTlhYqZMY8-lcXYHUpn5cL3ch6HQmggyAzxIzePxS2eemcaagUFvexcMjaLLOsHT2h4H9yL5YXdnfp9bvym1uKNi1v6ctrLukvhcXil73CJwOzNpH2dyCa-DJP_IkZLprHPPS86zrIPJj0og6m33DaoobasJmmWlAp7Slguy--JDY7PDnteS7GzLR_-j8Bk9lOyU7W21TYtlE5pTOq2BfMGQHcd6KqNomrspt6DiYD2brMCZslgn48zdTRMXEW_U6lt3vajFkNRhy4uppJ_Rx6B-fS5OTbl1digMO7eeMygfk7_67yPaTLeusvW4G8HGLNGbTsmeYYx0hdc-3Mr3Td5buS2braCZP4oy2nOVc6kV0fObxi18YODwOMsAtWzxcX5nZkYWhF2wZZ39t7s3tuhwa7hLyuqCrH8yyQRizAmRRrM3CiynWdB24k127YEp0qiyU88jawe0-mCUJLGImJ90sYIGCIDsKtjE5cdfY6ilW9EjN_ypHn6ExJpBluYqe1zCls34IdFZ6YXSN2t7F4Guzhbur9pNf6zctVWmrUGVnMftx4SjDdWWK_aHSYgOxpsiN9DoZf8ibDUqYMKY2hbI5VUxcSUQgLbEeubXxvIWrCkUTzTL9ecjztZiywa5qTYpairnrpJ0oN4TyDvpst-wMEgbI02t3oos8IcVB3DFod36sbN46JuInLnbb6lYIiinXusILGPrb800TAoYlTIR_DdxvGyjx9CzqzjFF2iZc-E9psYZCnaPf2Jn4ZWgKYyhwXQnf88VEmzmzonK7WGkOBj7DdqiRsRDWVQxAqV4WWus5L_vCIOgAAAAAAAAAAAA"
+        "sig": "OTng-sjMFvo-oxpFIHJVZXDLvheVZ9oYsRr0PH8bxMw3NBMRYk_0waKOnSRInME_p0PQc_vYe3TKfA19gyiUE6NlSifw8q_M0djolbRpnlUl_j0pJvJq2z-Rxtfyl5I3g7NKF4av8IA3r4Cje-b3jGvRiMRXXpQKFrzkz7Ulop5MknI6ZFF_FFod8P4xmpNKQfhwKg2mqdmCCZ9Kg8-FZ1h0Guh0f7LmV9V1kuZJ_q_TGxj0mJdFn1Yv2_3f0eSsw4OtlqQQjfUmbaGbN6uFyTwzRxbe6bYzZdSV6JQeHqO4aaFtMyr1bTLjedvPRtqcy1U1whvRLM9k5rQvO1DGIalsk0KraXAN54OV8cJCXa8543C39b6Xel_vVzD3jSGSNJ4ch0jD1bUle5X15Z-d5iH_jLkGcny3c5kXnntCqvrTSR6B1n_ZnyRbOnBQDb6YvWSm3Lt-eM9BGiQNWMWUWXZ9Q1rkbh-mZWfdTc8Gy9TIOpEWHNRPKWI2a9-PlCp3Cy_wQu-eCWubaEIVbMLy7MzQBJzRYe-bVeOTjIe6EKivbSeBIBb6HhRWI-kjrWqDL413ggDgtNE6V44BnOp_61Cpyj4vsU_FmXuKaxNrn8veTaBP9TyxYtt46z6fQJxYMpbWFnx1N8-JSqBnukjuReb0Ff7JVN979LWuoRslbpWE-ltODh1m-2fWmjsjCkc9SSEPRaZEGQGv1bx2HUln41qgl_9Ge1K74ZiopbydpqS36zfTzNslnmqFrNc4r7oyn33l0ZkjWYt4u7EDdyJlcjYqTh4azpP2RLjUsrLMmvX-2OIYR5powaTM_5ufD_LRKwopEdFxJhUG6IFKKUxeMWLOyfTTnQvP9FQpqAAAAAAAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": true,
@@ -337,10 +338,10 @@
     {
       "name": "the def event of reaction, from the laptop, its slot the kind it defines: valid",
       "event": {
-        "id": "12206ee2bc1d1fe228cf148f535372409a181934dc635e30033c024d35edae62c1c9",
+        "id": "12201a8c55fe99ad52d91ae8f8ade216309c7f57cc65b92153066cbbc4cc60ec8625",
         "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
         "key": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
-        "kind": "122010f85210733569d9e542f7caa28dc68132c265e480425b70dcf0ae11f55ceb7b",
+        "kind": "122065ba804d90fad6d13f845d448f0496ad6c030fce98593c933249d31fc217f84d",
         "published": "2025-12-07T00:00:01.505Z",
         "updated": "2025-12-07T00:00:01.505Z",
         "slot": "122077a011c77a1066af66907a07fd90b87b8e8deaf3283095dff7a67aa2d878156d",
@@ -358,7 +359,54 @@
             }
           }
         },
-        "sig": "OcoEi1PGTMTKLlEW5Ga8DBWzeFogvae50DigWvQpE4GkVHalJ-J5kBdlfPiZdsFXlOPjmVwU1o0wfGQaVQrdo_0zPO-2y_HM8cNWOwRRKpz51dmVNthbePJvvicZEdrr60fxwJykl8QbI8o0DS2DVr7omWnTP1qiuswWO0Nj0zNx709L0nWQtADBbGTVSqbB_-J48lLUjyGkeQa512r3mGokTK2024pftOf9C1c_dFLsDBbC7RypT-NwjJc9nUQU5aPbkVVUTSkdWBtihK6x1KyKbWe44I7CGlTn0eXpx-M9ic6XR6J8fjl_DhSCE7JExbyzvzY-O6FuLBUdIkLOmK5sZZdJqa2URYdFc9C0UaY6sIlssq-Ibvz2zY5SUulPrtO2FmJpsDleocfsEfM_jZVep9MetOWtipN_e90mvkQ0nbyKDfbl6pQ9x_IcjhY7_yaWwye0JycD1cxEGikG5TgaMos2Ounm1qskK6ytEVNFLNspGWPgyf1pIjSbJhA50xEbvnWjZskHyZTTL40s2edXg5zxXWfa3v7WGFP7ueNrTIyp0K5x0GRx2a7LF1GEXLJ3WIeqhsOyTL7LSoYc97GKNLMaf3cDsm3zGcUGtb-R0EksomG5dZkbvVluYdgopCtht7pOoKozK2S33mxamCMNolrm0cR5JKeZO8aCBERKthY0Ld5EzfgyDoziB8t-OmjRm6zASVIFGuP10kk_Q7EVw-SfT462wsOZExygxyUel2r92lIPBPWJJjTUMs3Xip5JfpEs5N7TtBXrl74kIxcpUtG2cy3gwRP3rbBruOhKIN0k-TvuGyhKy5VJiJW-WOwgb7M9ehXCGkYjUEKE5a0wCgJQoCFn-yUAAAAAAAAAAAAAAAAAAAAA"
+        "sig": "OdbSEsi75D2sYp2hQKuwLfKZlXTBOT0eSeE3M9hMc-F0vc33RnFMC-UC-WGSla2pa9HA93yiutkMj1bOOtoYQU2Su4iMVZtmMJ3DkOArlYLQc2bx-WobgmE0243GuL3CWNUhxlC5O-SnEIT2PCR0rsld2aeFN7BLyDOKgi4t91bIvEFL86bBpZntE03K_6qdTv-3AKNn9jF3Ye2K2GDtdScTm3S2aDdHrFIgJpkycdOVX6pPvztee8fUbGWlg1rOmxwmpSXPwRydu53gcGRsglXxySIONnnIEr6CtqdkTPfCQtncnChvzPcnivrjAlEhRJM8dBmd2-HHiadayIcffxLpcmrdxWY6nLnOp8llRie39ZszAjiI9tmYQAIHrmg2O3OEUYj9GZoZZtT6RslyYQ0iqNJvTIDJWVn0R625heJ57kFhjud5hGmbX5hlsZA7OgRVO5Pa7nfFuinRm_XpMCE9Y2jbD3vWaZJ1T9MC2jvexx6v2aKQQaciJMCpvFTnnaNMEGl0csuxPI3zTbuff9hTl6_zs4I0OQtbRyMyFqaFAx0UE2_PnmHXirSMbMrN93SGct9MerlEIo5_01SKwxm0Cc8k72R6LqO2xuzA38wq0MZD0Jk0vaPzomSSTshHzopyUjmy7CsqQho9nGWAPnt-V5K1aeTNT7pJTEOTXDMZlP7oW0ziJElquywJT3xyDaq_Xfi6yMxqNPgW1plhtTMrqsnLiEuZYl7MmAe7T_f1qXnie6d-1E7i_6AcNE-h2Oe9tsah4U0SOR4iSV1SmBZTDYHpyvTj7tvj0ocPlwKb4NTB-1xm3ha5EalbUGJHqMXE5Up5J92qqA4BDbHCTf4vc55AWEXShkshs7fb16roM5KIAAAAAAAA"
+      },
+      "expected": {
+        "valid": true,
+        "signer": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
+        "warn": false
+      }
+    },
+    {
+      "name": "the def event of ticket, from the laptop, its slot the kind it defines: valid",
+      "event": {
+        "id": "12201011fb6fc261df7c75b4629a55ecc807c907a4e2306055bd4da4074508c3499a",
+        "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
+        "key": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
+        "kind": "122065ba804d90fad6d13f845d448f0496ad6c030fce98593c933249d31fc217f84d",
+        "published": "2025-12-07T00:00:01.506Z",
+        "updated": "2025-12-07T00:00:01.506Z",
+        "slot": "1220271d17507969f5c9f998589dfe4d363529211c9131947809986d68a4d533ae17",
+        "body": {
+          "name": "ticket",
+          "storage": "addressable",
+          "slot": {
+            "type": "string",
+            "pattern": "[A-Z]{2,5}-[0-9]{1,6}"
+          },
+          "fields": {
+            "title": {
+              "type": "string",
+              "max": 200,
+              "pattern": ".+"
+            },
+            "commit": {
+              "type": "string",
+              "pattern": "[0-9a-f]{40}"
+            },
+            "labels": {
+              "type": "array",
+              "of": {
+                "type": "string",
+                "pattern": "\\p{Ll}+(-\\p{Ll}+)*"
+              }
+            }
+          },
+          "required": [
+            "title"
+          ]
+        },
+        "sig": "OfAn8igGscrFkck0YZ43X_WVPy4nf5WiLVdSDMmZt3vYvHl0LrXdGkch5dHSZdcn48JO8NrTXeCPswcBkkrt-lcKVt423O5nAmkL6laq1tzHZWxpNSbKkx--K6oq6QSDcv303SUg3Wu6ECWiO5BmKChNkJDUooJzDZnbaswtPvngZxzWU_SRl24pi3Lqh_Fk2OYYns-Xhnp3AvsQvHGz85SdqENZ6lRyvVK6cPGRB3o9FWzRdCGJcKcZTT1zeEot3Lxk8yWTs5SyfTEafv58liRLArXCy_0wbg2AiXAbHLU0z3bNSqSCmq481eLqq8mnd4kkJuRhfU_wLXUZ87XffLV9mRQ3keU9pXgQ8gkAUf_s3h02qXx9EhaSfPZAEpY9iDNYww-YnnWaaW6HdQ9Ckgeea-7Xju2SDU6UpO1zLnSxN5oZwlSN6mGZPhx29XuPc1Fk_7VbczMU6bejv7_eQXvlpvLepHrHvhUIXN0mVwsUT1fZVa0cRWvRZtWi2zRLjKZ3GK3bIWuU4mOtVhC81iXrJvTt6NBVsAn1Cb6a_GtZmZ9qFDUxpod2a6nULzqLPWClvkgBcSDp7RXDadzZhOUsZzR4Xfz6OydedpTE2JxldlV_PrtgyGfOr3U76WqfXoSRDpXOq1xNsgrAMO0lBJnyPlUZIhhguSTdO5mhS8V9pqBg_Z00ewOLirAyJ35C2TUsA676dCucqresufCe7a_Hb8mVKa7ieISk-Q7lI7LvtHMMiUxPin-J_cJ12dQ10UUn0yyl_aKIbuD7owb0Oq72IcZH_LEngcNhDNSnat9pv3O6G_xt0Bdmc86G75vIm-KZ0HL8RGHL_jIZiALeiWaeItI8r6zkVX6WiAAAAAAAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": true,
@@ -369,10 +417,10 @@
     {
       "name": "a def event whose slot is another kind: invalid",
       "event": {
-        "id": "1220fefd4b338d88a990383de7e6c0a09bfc20efa174d1e4512cfeaf293b5e9a1424",
+        "id": "1220473219e5ca0d73a569a246dac131d587722c97ff8c2db03fdd4a13d19ec325ed",
         "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
         "key": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
-        "kind": "122010f85210733569d9e542f7caa28dc68132c265e480425b70dcf0ae11f55ceb7b",
+        "kind": "122065ba804d90fad6d13f845d448f0496ad6c030fce98593c933249d31fc217f84d",
         "published": "2025-12-07T00:00:01.600Z",
         "updated": "2025-12-07T00:00:01.600Z",
         "slot": "12203d41690db700a99a072c7e26153dcb99ad5868781fb4c82711eec647a90b178a",
@@ -456,7 +504,7 @@
             "content"
           ]
         },
-        "sig": "OXKtAmeRlJpWHZBRNLTYf5y-RoJlAyv72rIpsMEWqYPxrs8v8VxF7uHJ6yFqLTVc9exye2kD1QtrIHvb1vOm_bzukxFkEOv_wjLIVx3dowWmiG4qkY0Yy-tm-imfwsj9Sdgm9mykaaGSjMp26Wt4m5WGc6uynNgc74R6GC-KF0LHG4zGSIZrTNumrWEx7St5sUtydH2DCZDe3FX4CgeYWykLZvcy6JyYVEGxnbOoCo9IQnJJbibSUVg8QQ-CUhE0f-uE4PYmzMkDZSoTnZzGBHIdt0D9zAuPZV1vDTcVSjp0RCHH_K7N7jF02es81HXtbIOaZ5oGZud1JNrda5ShVIllraWdN2xUcOxo2uZCqxmXT_87Uh-YksSaFMkYx_u1fH-0CQ4RFPG-Y8mVryliW3MyCQYVv0F6PlnaKn_ZKjzTxcOK4rTKsVTGGd6Rg854LbrJql3abV0UcjSzU7ukUS5xqJoViYxtrc10KYGnspUvT0Oqw_qp728vJQ8-Ohkf6uezmqNUGHS1hcFE7moGGzSOIFWENNTjLHu0rySIUmGYrojfRWafBwkskENzv3cpBRFN_mcva2iVzX4hDX_4hY33OU4Kpue2Ygr5ymXaT34ZFMAzBsapBk3oWAfCsbeweSlu4kmmYKLbvN4KduBqnv0btUtzjKmMiqOHCJYJKpf0VCcEOgJnSMz5-WVtOzTFNdzpND0VDoHZIQx9yjDIn52ttyM4iTEsI4aAukXBKzMECIgcWzFbtXW2eZSxDxo6hw731U3XDOWrsV165ur22TiKsas8YnrnTFT2Npd7k3_7664pYsTCcDFaujuqYRBiYYztGc6Fe-8HcKqTdw8jBFOaqb93lKJOJpu2LgAAAAAAAAAAAAAAAAAA"
+        "sig": "Od8GKJ1qxJHOhg90EuQ6n4mMn1Ajqg2N8J8JVY4zCVfjqBl1NpDpcxGL03fPJClSLdIqX4qVB_hK8IjSxngYbKrV9b4y-JoDBqx-up44OkpsZR636Zwm-YS9lPpCH9ZOq9k8Uzt7n3Zz1llGDy_G4WBfDL663Z72xuLqdMu-gOpx_b8fYUzapzK63Vksvmcruai1-1KTQ0jS5OuwjF1Fo2p6LnGh5-4UQbYZxTVLs8ZxlXl0lK2ifE46xsyW-hJKU_iS1tJVZ9nylHtvFIembOuqzi_WSBoahkJ5jt40nZHzjojo_5ZOILDaGyYxN2x7cPmmEgTRmK2P_OwsB6m5g6PrEq_JIxGBCoigRrCOUZvI2wfco0CYt9qY5DMtviMQr9OsLrbV-nOJcMkgih43BFBmpGSWVXTG2SvsWFWOlqdbL1CzkSdXC7l2cZmtVGHdbsjHMYZI_Rs3AwrLIsiiId4SSA0uJ35qGZXH80pqFJy2fw7mUDrwNr6Fn2RIZCnFsSWQBUautlGo6z6FqdkvAvqGYbjNNwoYwXeTsguQw3mhWcyEYTLl9PCtCsrF1Hjs4uXG1lo1zj7NQk-RrDkSIRwo3AnoSb1Ud5Mjh9rGy56hHqyyafXU3qAMDsqDv4tMpPzGaJXo8Fcbt4mpyUDZBXObXGYpBuEMRFSb5jZrkMVJ5Lu5Okxad57pskEFwCp_hX-TSNUnMhVts-CW-cJbUaGokSPBFYdCEHMM4EEJ1jLVrrDZEukCjMTQRjY-PX6ZDYUKkL5RnwsRA1uJa9U_2OKT1BMg_7WCMfyrdfyTFuYnsINP8DjkssE9zHbXN8rTfYRWejA1yVao4-ejmu5ZIAtEwUSaoKkciqiYjxwAAAAAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": false,
@@ -468,15 +516,15 @@
     {
       "name": "a later version of a def event (prev): invalid",
       "event": {
-        "id": "122075ed85c43651cad287c43c1685fbf77e8d8f1f7f51022cad0e1d5d8c90105613",
+        "id": "1220c4239a85dcdc2fde1718fa5355636355f987a19c3569dc1c39c394846051064c",
         "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
         "key": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
-        "kind": "122010f85210733569d9e542f7caa28dc68132c265e480425b70dcf0ae11f55ceb7b",
+        "kind": "122065ba804d90fad6d13f845d448f0496ad6c030fce98593c933249d31fc217f84d",
         "published": "2025-12-07T00:00:01.500Z",
         "updated": "2025-12-07T00:00:01.700Z",
         "slot": "12205a912e1ae46b30ad1e7f894defa1423bac68871e86b36fad71957c323eb6f555",
         "prev": [
-          "1220d4be4fe2d4009daa7b834f798eede4a27f4cfb8619cff8e5c7fc3eb86da49699"
+          "122057f65d3f737373154ed70ebb184040f2489816cb6b50dc245f616d6b6abc787e"
         ],
         "body": {
           "name": "post",
@@ -558,7 +606,7 @@
             "content"
           ]
         },
-        "sig": "OaS52YPIlbq0iXn2kY2EKJnOKIdg52Rnqr8lz9YQ261NKo2zu7z0t_QrfM6RGNIjjSbdllCpZlL5jdAfrIvP7ox7CqRanyAPhJrsz8IODSWqUuveIdhL1KwZxO1yPzNNwfL79xi8tdI3Mp7peILJFyaI_cpz2SL6AteBNdakOuX-hqk8jMnihCh77u5as5GYoPq9eiczuSOMMsBV8XXcfJ5JruDUMuSo3pXTLd_i1fB0RUpjIsOK9GexVLFK4uTZ4GR6Rtadk8czB94VlSIb3TrN2pUhCPJlRMCmqg6kgV00dRZFvlK7vqFX-EIqdyjDcoYjhttW2bRlr3nVjLqy7a6jk5JDernUPwZhsqipCHkuTXwfFOdJ2p5tbJCip6VMJW3UzYAcis1xJpPjoXz7rMIVaD5an1dGWNV9ztPC2UBtCWSzJRMV_MIpbCYb2-4OHdAkH6l0XibHz96uzolOStUdocTzGox-Oi7iFT2j68opGPb2BmJQV-4owWdrBhBApariWLtD2IpVg2kZpfiy3as9iS7HejFrJdKA9afFwt8Udv75WjJhy2Sq0idH6nO_U12Ftn16Sn9QnHOFMTyL9mZFHnRewrtY9pBvvWGHZifGwuGAV-roj9tphlHZHLONj2ORyCvVB36q_3gzR-RDsE0EOPMYj0GFcZoFdsj66ZsIol_yU9WNIIFjMMpDXEhK_v3q1sH29i932_kaI3qkygrEsmP1qpHG73R2Rnf6nHuQBrFiYKr8eG0m9b9-PHq9HJ5XIChlYlUg5LORFmDexUpCCLfKEpPeb47KgXBsJzndXHUcK31SNQKZoTeG5S6hsJy46mZfNCW1E5UhDBuNa4WGUQgirbHPbNQmef7JZaAAAAAAAAAAAAAA"
+        "sig": "OXKI1XzYqXudxwoM7e9nVTzPDH-4ZHfaF_GVY7efMklS-8UDArPZU1IcXpcoN4z-OVpFmRJpSmbZPYkkuYUdfMl1ONh_RL0RiziIEtrn0GNG1cdXKXLKJCoHY43Pbi17UIc8-bJLu6vh0wfehbwzrWe-akIhrSRwiL47xKYQeKZ3CQvP3DkfHW0h31uS6p8yNwQ-PUQKwzlQ-1vUlYJ71hbWF8NmVlOnElgnMdmp7vU3-hOMqoqOdbeQNqxWWjJtZygI8Rss5j9n0rbpdWcW41fQJ5ts0PLDWiGxWlzOB4Nkvag1tWyx5lr8h5W-jqVZg280e_y_vB4FR4X6Hv6WziaBvIuzkOdbzmpBEj6w3OoVoM4fDeFu70B2N-yiCw_HsESc4kITKPodqJSbfnm6zH1Rh-Y3MsOcjYkFvW67dzbGdUI1ktwzJz7ZEC9SYap4mMzSzNo25k3Qh0BkElPrIipViOYdXEiRDWbbpTL39CEN-3_6vM2jTF8uSi241oEVOvlkoXxrebNkQ8gjt_lToET0_lv9l6LtOPN3APW5cfaKm9NloVNt6c9l0iVSondoOZOQMNiUhTEzSanfS-94eh1RqYZ-qYYZJ3UYwkhsM_rt9XdcgRRZ5wyAUfmIyoxJtnkk-tsMSl1bBNWhODnzI3tUiomkQlg32e_zIMs9z_kw0NC0MApbwMWgyT7D8RT6avnut6fpPn40XDX5QCR9PU51o1_1cwN5gx2WSI6RpDtGWjwVaKIHyWmLV_0tg4myMRYp1drTvxg9Mx2UBJXwoKYugYktVWl70qfb3Iy01c6oS-CK1OkIbdoLomvccfQ13p3DGKCxeISk18kSGsb3nwQobFz3gkjkRifbijfjureVIgAAAAAAAAAA"
       },
       "expected": {
         "valid": false,
@@ -570,17 +618,17 @@
     {
       "name": "a deletion of a def event's address: invalid",
       "event": {
-        "id": "12201e468e06f39c5ffe76992b2ff8ac2e04e9d5842e494804fede8c3dc48ce3a78d",
+        "id": "12207b036d1e625799b7298f4fa518694dff002ef8fc88450a31827bf83e0ba0681b",
         "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
         "key": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
         "kind": "122078973d5d154379554667899dd5d533a0238403157bb38ddcccd339d5ae993652",
         "published": "2025-12-07T00:06:03.000Z",
         "body": {
           "delete": [
-            "ankh:did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm/122010f85210733569d9e542f7caa28dc68132c265e480425b70dcf0ae11f55ceb7b/12205a912e1ae46b30ad1e7f894defa1423bac68871e86b36fad71957c323eb6f555"
+            "ankh:did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm/122065ba804d90fad6d13f845d448f0496ad6c030fce98593c933249d31fc217f84d/12205a912e1ae46b30ad1e7f894defa1423bac68871e86b36fad71957c323eb6f555"
           ]
         },
-        "sig": "Oct6bjLfA6GrN0QRHJ6zTeNQ8gO4t1QapetinVCGt0Mdx__8VnAHqpznw07YNknVb-OwJ64Oo2bijZxw8HRUzAHnQI4EM0jXulns6YgziU-OlLNYLhAE_R6hcXd4Z2mZkWzqAtMx-yZbWBw0yxUs8z-aQ7NGhoPjQJEKtOClyyDxePsrAb7PMH8zMtxXcrUX7dF9b7rFGUE_Fnx7s5-aFyQ6RkKceToea4xmh7pgfPFWRwLIMgws4Mum7ZtKnaLefBFVOHfc4lED5CIV1LKpL_hXqdgHEy_wcVuVFUMkfBa9CKo613rlAlnVm9hwQ_lOz7K4ZJ4ejG1IUxslgBkqugAyaoLUwS7o-1vB3hudywO_czhT_k0XSNrVucWH_N01Wh0nQwCZ1jdV59EfU0tmHMQ-MMo39OQgxujza5eND0X12FTnOKmJqn6in_Q5pKUiX_GaJQvtvbFoptCZQlaYbtnFBeFw_tGOXXLChpSf0sKjNlLp6s0lJbJII0r7ZRxlyNiavOnRcbeIp2bairbSAjx6jOuQzTjKY2EzPxc8GcqPYvDRPItqggtSAI9c481SpHzZD1QqK29W8b94ShrFGqJ1t1OmcTZbOT3oV8t1tZLaJXpKs8xjZ46RAetkJok3UmCmXtE9jU38eRAGAaD0SHxbQ5R73-SaVnj5tGuLv-O29Rg0JSW0rDocx0XwfP1oO38sTvf8pITEZBkEqOymqfyjSskhpMPlxc4i0F1bXpnrmRR94fPsJCjasRd3sI6ezscmPBCfLdZLH3lxh9FXzuHQuVQ-_2Lj6p0cYr27cI477Qbl2booNamxa8qSAd9qW88zIpGWN0qFYWOQI0c77eEfE6JkyRIbEoU3eGdPeOisZAAAAAAAAAAA"
+        "sig": "OSvfYKIA568Y26NVigjmkNpyGxMRdfZMLahVe9HO0lVrhZhruJHhiY7Iyia70np0oiZDezAkKCDEKbYmuc_Yo5j6JjluQDBbXNKeb-GdTB5BIaE4srM95GeTVIHks8CfLEoVrKIxWvxSGLcjbSIPu51FIhI1KWLvPXHKIaTSZmlyhCZhjj5bVPI6srXv0i3ngGr7vl-vPxLJtWmZ0E_0LQEW1TZGfGcNGuMIblCOjmDk-sr_ETLpKCw_V9-2Zd3mzlGjXRJmImzKd9mzRPoQvh8cgJJ-MsaGmmd60T-5x6mS6UUgyD8w7s5mLJfQdLH7ZgkcwaiptkzSawhuZLdtrplxei_0ppZcwKlontTC-ySVhb8YkBWJNsUGIPhWhwN85ys5a41sRZyZE1DGJf6q3YJQQugUmJJHUUZT9y_bXUISPP-x_6Fs-bw0_zsk_WJRq7yydz4u05O1kPDyKG3qd6NsnctmB8jHm4vto0JKICS9oV9oM-jlj6TwvJKKDoEkwX_OpHNItPMxqI6PYwx4_GlvLOLO9KfzM12CtAzkZdaStpqM3pWm_ikkPcnArEicU01fs86YdBfJgT-SQvKh1XwKLjJDAfuWKR63TzLSUpeOLSUDlJ1Xn0TX0tBMjkt-cIwbS82S7Xy0KoSHOPziiXJfl6qwJjEA4cSUn1npfpGlzvs87nP9HSlrmtOkz0ctAmGRhVnedWJoojFk1MCrKq-kKKn8owPZjwwjUX3n9NG8RHUMzNM2_sssbrpBsLWODEYPVs0vFIujnz6MVPI0Z6kYrfwlqvLGS9Xu46bZtbtIvhMV119V2JHO1-eXPqT_MaGuOLuko-p3m8-8K82nQP7utXNWlij6q9RupwAAAAAAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": false,
@@ -919,6 +967,102 @@
         "valid": true,
         "signer": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
         "warn": false
+      }
+    },
+    {
+      "name": "a ticket whose slot and fields match their patterns: valid",
+      "event": {
+        "id": "12200402452db2dd4c7d2f61dbf5c18f4cfa5c6fe7508abbbfe8c332391f724fe31a",
+        "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
+        "key": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
+        "kind": "1220271d17507969f5c9f998589dfe4d363529211c9131947809986d68a4d533ae17",
+        "published": "2025-12-07T00:06:47.000Z",
+        "updated": "2025-12-07T00:06:47.000Z",
+        "slot": "ANKH-42",
+        "body": {
+          "title": "Patterns",
+          "commit": "a94a8fe5ccb19ba61c4c0873d391e987982fbbd3",
+          "labels": [
+            "spec",
+            "linear-time"
+          ]
+        },
+        "sig": "Obch_Ce0XiVkmkRA79Rz_FpPKVpohfNYuyEvc9chz9LNCkod2Bu2c8dz0aJwBxp84sLR6Tw6A9RfffxMuk7TU_mvSiPkyFFQqYyLI8zbYSpKgdGCUTaa6ENqpt_0kYtiSWaab1K0r0Pyyoq8u83oLcLNRuXz61IjMoXzldTOu4mRVDjJ2lNZV1PTbvtd2DPHBZy4ugIW28njuYRKKRTcTBKw1MLodDl-tczzqOobdO7iK650kX5y2zmcLcxSYFj2q6ePPtXHrlKh1dwUIYdhTKwjD5LErOZMrCR5znb5MjR9x0EFzRpuQm2VjOnaHMQixMoradkLaF0es6ymSd6oeXaAaWkZworqcY--fLI4VM4zysrH0w2UTN1KElMS3UJwBx0tk67v9INRHthiFFmXldr96fqKanO9OroVvlbtfp__4QDDpBcPgnOEpMskEMwmaPvo3aiyUoMobirvEF2RHPSbo0Xmy_gPxDq-c3iYBEoFCm-yk6LXDHQ7F3VZpW7ViQkJQfHruYWttvFzrZPr3yhbzb9myeW77t2HTTXlbrnIzdKLUNUYkzbIcyyKYSmUHVW6DDs8iPJe1ekmEDQVkGVZeOzZts_G6mZ1VVWbjXoJ87_47m2Nirf5zjGFCZqJnsl7Q_LCkw5bfkn6XNwLiMjnoo2EozdGjF89UfNimZol-X709vP4cWfnzWMxz3PLOL96c2izByk3lv-6s6hfs9u67sLFrZhGYMncj-C6lFQCjcFjScHvvFYJK8EJWJoJ1krKUVmdWvlM2hcyHxbuQ84ec5-1vEf9lFWDPLr5oXkIY6kiSuiOVXZBlWaXWOChuHTF8oUJn69NN0-xTb1xsEoNmuRA6lnUofJsIAAAAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": true,
+        "signer": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
+        "warn": false
+      }
+    },
+    {
+      "name": "a ticket whose slot doesn't match its pattern: invalid",
+      "event": {
+        "id": "1220763fac48d894f30c8b6ab26ff9da75654b87d85f3692469d87bcebc9da53020c",
+        "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
+        "key": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
+        "kind": "1220271d17507969f5c9f998589dfe4d363529211c9131947809986d68a4d533ae17",
+        "published": "2025-12-07T00:06:47.100Z",
+        "updated": "2025-12-07T00:06:47.100Z",
+        "slot": "ankh-42",
+        "body": {
+          "title": "Patterns"
+        },
+        "sig": "OR49hWLf8b99Vbw55H6fFh4xc2xQJYUA60_gBdzftM303JNHcZrIBuJMhnddhD_3soQYZ5uk2UDSe_E0J96kc42_kelYzAkM-WRY_70LLsdRMmzCbmjWCd7PdcVtjW4yL_nEEUKjLXTpmNPhYPjBF9YtyYQ7XXvr0GSWB6Uhku3eVhV7WPVPnSj2wun4BDkEVmpWTT4JRYo_vhagyk47qLUqbTlDrKQN8uFc8XgrXbX8te5wyciESOos45PEomlwNX8VSYpRNtH67bM2WWrNCwazpTWOnCcwTvvZmHZBqpyl3Be9DxCqZMr8x-3wfjR5tueeXrtTDvTvVZsXyytbIOyDQIoej7PHrrHR9nbK25jqUB5u1bFBcleKA07XQi7RVRlIR-w8up1DMnbwJnWTZ1Ts6uyK6squQeRMj5Fq1B_YhyFC8TbPhE3IV_qbzZNHWIg9sqYEeeu6U3-Hls1TWICSVuqoXlsUw2VSdcZw0sqUHctytufoitqBx1CiURbuCOrpMO36W328ZC8YW2iPx9MJY0usfFC-HzExRGMpN1PvqZXvJM10IMEV0rJNoMMk7MivesIy1VpfOUoPpVFibgOGvetjbysJnEZKkx0SLxT0blfwNtpDapbxc-hi8vVC-bRBd2CQvVF77_ojjApXHzBpRmOuktqvyFJ6rXTe6mPtHlSJ9Sfj7_rAG-xU4Swzow9AIkcEgLwQnq3_R3DjYJG9UQ9vaVQI4jBp-Onb8QRtn9TGHbb4I_FuGhy4wKoTc31YYuku_tSRpJC4BOdUhH5RZ8ZxIEKwBhUk4zA8VD9rEKV8Wfx9naiT-qcKjNtftMTo5ktvgOliFqR9YqUwdWsSHuA7CcKOeqdyr0neQAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": false,
+        "code": "invalid",
+        "reason": "invalid: slot: must match the pattern \"[A-Z]{2,5}-[0-9]{1,6}\"",
+        "unresolved": false
+      }
+    },
+    {
+      "name": "a ticket whose title has a line feed, which . doesn't match: invalid",
+      "event": {
+        "id": "1220361a4655b227a4e3899c1b0b5760fe4a6c8572b845e7f898797d4025cc49b35a",
+        "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
+        "key": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
+        "kind": "1220271d17507969f5c9f998589dfe4d363529211c9131947809986d68a4d533ae17",
+        "published": "2025-12-07T00:06:47.200Z",
+        "updated": "2025-12-07T00:06:47.200Z",
+        "slot": "ANKH-43",
+        "body": {
+          "title": "Two\nlines"
+        },
+        "sig": "OQ85cbu_DjQ453H5iJ9rNnfhGisVUmGkmwq3US585MyiMuwo1ivdbeRaS1J_fOEW3Op-KZzqkblU_un-Y4jbbnPIs7cCwjtmLhJeYCkKxPpObLiTcSG0ZRq4f47xm00McijcbSvm9vgULiROcoQMbopG2XJorSVz0qxY7ZmNT9WEMD2SnJOtykzHpJrzZSYZZSCGgWs3TGohA9JOMN--_prVQ95SXjXZQ9R43Jk9wuOTSNjzSkAaQJI66i1783V4Eaa2AafOvtmSnrLyDfzwgEl8TYZ5t5_Zz1Pt8SU3HcNTyW-RmKyU3Ox3Wv73M91N-X6e6Y7XcvnT77NI5vIRfiMY5zYDUk7lJeNHc8XFPLUIe9We0bIIPLFXPdi2jGh2HBn6U6lFnI62qJVdpLld-_qfxa1xiSxOSkYLYYFHu1nSSswqfXve8Ti00qNMcne7k0emytR_koFN0ufCgyhGWtzMYzOlT2r49K0U_tJfODIJ11T2Gccp7oNoP9S49acq-whrF7BCYPmLFuMrtX-tOLUVkYFTMm9LAytLTvPovWVWJNH9_iQHsh2xZN7pDpE0op2rVMdT3U4O-bmEdRKXBVLG8pjoiSHNGdfvn1rnwyZ_GXt7U3VazVSKcmUo1equWilLqsYd6ZS_UPT4Pap2gx1pucGojj5dvLxufuhbl3mcpSv24Xl1WIECJfL4Y6tK65LXZbideO2W5j8CT_6aq0kI_dIo9X7Wm5qRuEn1U4kCZhlBYuxEcyrFKmHZjE-o3Re1zzGvNgXn6zDjqTRJ9tAyzz7z6uiYFpZ81B3PHufPWlAZjQ_SyS3oxOeVJB7pixYp6rDAwFsOikNym8hxzoRVfMvY8RMIThUAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": false,
+        "code": "invalid",
+        "reason": "invalid: body.title: must match the pattern \".+\"",
+        "unresolved": false
+      }
+    },
+    {
+      "name": "a ticket with a label in uppercase, against \\p{Ll}: invalid",
+      "event": {
+        "id": "1220fdab490ff684d14169746686a8fba8acb90b1d99abf6ac8d98964c19abe306f0",
+        "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
+        "key": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
+        "kind": "1220271d17507969f5c9f998589dfe4d363529211c9131947809986d68a4d533ae17",
+        "published": "2025-12-07T00:06:47.300Z",
+        "updated": "2025-12-07T00:06:47.300Z",
+        "slot": "ANKH-44",
+        "body": {
+          "title": "Labels",
+          "labels": [
+            "spec",
+            "Spec"
+          ]
+        },
+        "sig": "OWUKjYEGXF052ATJop8dG9Zz7Z-_qfPXbBG0kn4JGyuVco0JdNquCdlVljRRWhbnWdH0NPQog1aR6OdNG05XHRrsjIhhzUT4-SWNjmLDceVryX_KKM8my_IatG4gOqMexTNEktUCIjTsDOpjWN0kCLoE3xpa_j8MxDkdNLkEkmrxqPlDpW-k-o3iHaGD5hG2n87d_jNlJqELvio4Z0IoQXOY91usjsGK1U1OyGAK9lhWk3qeYh0Uq9KjOGhyX1mJtktNLoFSyBaII-OWsFuoX-NQ7rJnr65PJwZF21NcxHRDcTz8nhjT6zdJ7JNFF-P5VViy6d_JsxdoYyGmX3RdLbShyrkym12nmRtAff54hViRwquf3w4tfp1-CHmwvNF4Nfy-vbSVZ6LzbCM68Ugfn_3_pNTtkFxGuYItjDy9QHfgoz-fu6a7EqyoIxiITrYKSzFsQncP1rYxlQPVhmiSJZObjvS-T_d3v0lraOcV9foU3LOP0oEMlHcsuEmkKKvl48enMUI5nkvTPocS3VKpEjyE2UNghxGiZC3_LP6aTaUhSTbEdnLma56heXunMkiPElRO3U3OrMiSX_JsJ0wS7fSWJfh06mUZcHbyN0JTjcEgtNcKMbj_ovHU0RjGalas_lTk-OrlgikERNqilv4iUTze_Me1csoH4R2SKXfsagKlq1Vlfy8Q0Ty7uYoJLVory1tBGtdFUp9mDYRB8JLyo86WqhlBJSEcXJWelY6FqdxMel2Q4FbhCwYLDIgXTumqoGLQRqNZzib-056MqphSmX7o8uCejx7V405oaXNTxdnroXA1LdO8Vp7Xo20-YjERhbFH-bOzFirmqZIMndrjemSRU9s9NgcX71zAIAAAAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": false,
+        "code": "invalid",
+        "reason": "invalid: body.labels[1]: must match the pattern \"\\\\p{Ll}+(-\\\\p{Ll}+)*\"",
+        "unresolved": false
       }
     },
     {

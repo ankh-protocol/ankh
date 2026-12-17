@@ -230,7 +230,7 @@ A definition is an object with these members:
 | --- | --- | --- | --- |
 | `name` | string | yes | A short name for people and code: lowercase letters and digits, in words joined by single hyphens, at most 64 characters, as `post` or `encryption-key`. It need not be unique: the id names the kind. |
 | `storage` | string | yes | `regular` or `addressable` (§1). |
-| `slot` | type | if addressable | What the slot holds (§5.3), for an addressable kind only. It may be `string` (with `min`, `max` or `values`), `ulid`, `identity`, `event`, `address`, `reference` or `digest`. |
+| `slot` | type | if addressable | What the slot holds (§5.3), for an addressable kind only. It may be `string` (with `min`, `max`, `values` or `pattern`), `ulid`, `identity`, `event`, `address`, `reference` or `digest`. |
 | `fields` | map of types | yes | The body's fields: each field's name and type (§5.3). May be empty. |
 | `required` | array of strings | no | The fields every event has. Each is a name in `fields`, once. |
 | `types` | map of types | no | Named types, which `ref` types name, so a type can contain itself. |
@@ -285,7 +285,7 @@ A type is an object whose member `type` names it:
 
 | `type` | Holds | Also takes |
 | --- | --- | --- |
-| `string` | a string | `min`, `max`: its length in characters (Unicode code points); `values`: the only strings allowed |
+| `string` | a string | `min`, `max`: its length in characters (Unicode code points); `values`: the only strings allowed; `pattern`: a regular expression the whole string matches (below) |
 | `integer` | an integer ([01 §1](01-encoding.md#1-json-and-canonical-form)) | `min`, `max`: its least and greatest values |
 | `boolean` | `true` or `false` | |
 | `timestamp` | a timestamp ([01 §7](01-encoding.md#7-timestamps)) | |
@@ -309,6 +309,43 @@ A type takes no member the table doesn't give it: `max` on a `boolean`, or
 `values` on an `integer`, makes the definition invalid. `min` is no greater
 than `max`. A `ref`'s `to` names a type in the definition's `types`, which
 may itself contain `ref`s to any of them, but not be only a `ref`.
+
+**Patterns.** A `pattern` is an I-Regexp
+([RFC 9485](https://www.rfc-editor.org/rfc/rfc9485)), the interoperable
+subset of regular expressions: no backreferences, no lookaround, no captures,
+only whether a string matches. It matches the whole string, as if anchored at
+both ends, and `.` matches any character but a line feed or a carriage
+return. So `[a-z0-9-]+` allows a lowercase slug, and
+`[0-9a-f]{40}` a git commit's hash:
+
+```json
+"slug": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }
+```
+
+Relays match patterns written by strangers against strings written by
+strangers, so:
+
+- A pattern is at most 256 characters (code points). A range quantifier
+  (`{n}`, `{n,}`, `{n,m}`) is never nested inside another, and neither a
+  range quantifier nor a range in a class runs backwards: `{3,2}` and
+  `[z-a]` are errors.
+- Written out, a pattern has at most 256 atoms. Count each character or
+  character class as 1, a group as the sum of what's in it but at least 1,
+  and a quantified atom as its count times the most copies the quantifier
+  needs: 1 for `?`, `*` and `+`, `n` for `{n}`, `n + 1` for `{n,}`, and `m`
+  for `{n,m}`. So `[a-z]{1,64}` counts 64, `[0-9a-f]{128}` 128, and
+  `.{0,256}` the whole budget. This bounds the work each character of a
+  string can cost: matching an event's longest string against the costliest
+  pattern takes tens of millions of steps, a fraction of a second in a
+  compiled automaton. Relays MAY still refuse kinds whose patterns cost them
+  too much, with `kind-refused` ([05 §6](05-relays.md#6-kinds)).
+- Which characters `\p{…}` categories hold is the Unicode version's the
+  implementation has, so relays may disagree about characters assigned
+  recently. Patterns that matter SHOULD NOT depend on them.
+- Implementations MUST match patterns in time linear in the length of the
+  string, with an automaton, as RE2 and Rust's `regex` do, and not with a
+  backtracking engine, such as JavaScript's `RegExp` or PCRE, which a pattern
+  like `(a+)+b` keeps busy for hours on a string of a few dozen characters.
 
 ### 5.4 Indexes
 
@@ -378,7 +415,8 @@ which describes definitions in the same language, and also:
 2. An addressable kind has `slot`, of a type §5.2 allows; a regular kind
    doesn't.
 3. Every type follows §5.3: no member its type doesn't take, `min` no greater
-   than `max`, and every `ref` naming a type in `types`.
+   than `max`, every `ref` naming a type in `types`, and every `pattern` an
+   I-Regexp within the limits of §5.3.
 4. Every name in `required` is in `fields`, and in an object type, in its
    `fields`. Every name in `scope` is a field of type `string` or `url`.
 5. `max_lifetime` doesn't appear when `expires` is `forbidden`.
@@ -412,7 +450,7 @@ publish their definitions:
 
 | Name | Id | Storage | Defined in | Relays |
 | --- | --- | --- | --- | --- |
-| `def` | `122010f85210733569d9e542f7caa28dc68132c265e480425b70dcf0ae11f55ceb7b` | addressable, the kind it defines | here | learn the kind its body defines, and check its slot |
+| `def` | `122065ba804d90fad6d13f845d448f0496ad6c030fce98593c933249d31fc217f84d` | addressable, the kind it defines | here | learn the kind its body defines, and check its slot |
 | `key` | `122061640dec4af7e3996ef24e933ff3601cfd5437b803e8143c74095723141e104a` | addressable | [03 §1](03-keys.md#1-the-key-event) | check signatures against it, and enforce revocation |
 | `deletion` | `122078973d5d154379554667899dd5d533a0238403157bb38ddcccd339d5ae993652` | regular | §8 | remove what it names |
 | `auth` | `1220f37d66290ed8ad5b2cce22d244f23199f80d76f43962376a7efd84766fb38091` | regular | [05 §4](05-relays.md#4-authentication) | authenticate the request that carries it |
@@ -440,6 +478,7 @@ included:
         "required": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 64, "unique": true },
         "unique": { "type": "boolean" },
         "to": { "type": "string", "max": 64 },
+        "pattern": { "type": "string", "min": 1, "max": 256 },
         "index": { "type": "array", "of": { "type": "string", "min": 1, "max": 32 }, "min": 1, "unique": true }
       },
       "required": ["type"]
@@ -712,7 +751,7 @@ these changes:
 
 | Name | Id | Storage, slot | Defined in |
 | --- | --- | --- | --- |
-| `def` | `122010f85210733569d9e542f7caa28dc68132c265e480425b70dcf0ae11f55ceb7b` | addressable, the kind it defines | §5.7 |
+| `def` | `122065ba804d90fad6d13f845d448f0496ad6c030fce98593c933249d31fc217f84d` | addressable, the kind it defines | §5.7 |
 | `key` | `122061640dec4af7e3996ef24e933ff3601cfd5437b803e8143c74095723141e104a` | addressable, the key digest of the key it issues | [03 §1](03-keys.md#1-the-key-event) |
 | `deletion` | `122078973d5d154379554667899dd5d533a0238403157bb38ddcccd339d5ae993652` | regular | §8 |
 | `auth` | `1220f37d66290ed8ad5b2cce22d244f23199f80d76f43962376a7efd84766fb38091` | regular | [05 §4](05-relays.md#4-authentication) |

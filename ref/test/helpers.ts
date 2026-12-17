@@ -120,6 +120,18 @@ export const DEFINITIONS = {
     storage: 'regular',
     fields: { scores: { type: 'array', of: { type: 'integer' } } },
   },
+  /** A ticket in a tracker: its slot and fields take patterns (04 §5.3). */
+  ticket: {
+    name: 'ticket',
+    storage: 'addressable',
+    slot: { type: 'string', pattern: '[A-Z]{2,5}-[0-9]{1,6}' },
+    fields: {
+      title: { type: 'string', max: 200, pattern: '.+' },
+      commit: { type: 'string', pattern: '[0-9a-f]{40}' },
+      labels: { type: 'array', of: { type: 'string', pattern: '\\p{Ll}+(-\\p{Ll}+)*' } },
+    },
+    required: ['title'],
+  },
   /** A post that indexes nothing. */
   note: {
     name: 'note',

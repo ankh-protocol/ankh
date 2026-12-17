@@ -330,7 +330,13 @@ and index by, published in a `def` event
   a type, member or mode it doesn't know, and `def`'s own definition lists
   them, so adding one means a new core `def` kind. Decide how that happens,
   and whether `def` should carry a version instead.
-- [ ] **Rules the schema can't state**: patterns for strings, "at least one
+- [x] **Patterns for strings**: I-Regexp, matched in linear time
+  ([04 §5.3](../spec/04-events.md#53-types)).
+- [ ] **A linear-time I-Regexp matcher for JavaScript**, published as a
+  package: browsers' `RegExp` backtracks, so clients that check events
+  they didn't get from a relay need one. The reference implementation's
+  (`ref/src/iregexp.ts`) has no dependencies and could be it.
+- [ ] **Rules the schema can't state**: "at least one
   of these fields" (a deletion's `delete` must not name identities, which
   only its core rules say), and rules across fields. Decide whether to add
   any, keeping every check linear in the event's size.

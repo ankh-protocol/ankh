@@ -7,6 +7,7 @@ import { canonical, concat, digestOf, hex, isTimestamp, varint } from '../src/co
 import { hllAdd, hllDecode, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
 import { parseQueryString, queryTarget } from '../src/http.ts';
 import { resolveKey } from '../src/keys.ts';
+import { compilePattern } from '../src/iregexp.ts';
 import { checkDefinition, kindOf, kinds, type Definition } from '../src/kinds.ts';
 import { Store } from '../src/store.ts';
 import { validateEvent } from '../src/validate.ts';
@@ -73,6 +74,14 @@ test('kind vectors: each definition hashes to its id, and the invalid ones are r
     assert.deepEqual(Object.fromEntries(checkDefinition(k.definition)), k.indexes, k.name);
   }
   for (const k of v.invalid) assert.throws(() => checkDefinition(k.definition), (e: Error) => e.message === `invalid: ${k.reason}`, k.name);
+  for (const p of v.patterns) {
+    if (!p.valid) {
+      assert.throws(() => compilePattern(p.pattern), (e: Error) => e.message === `invalid: ${p.reason}`, p.pattern);
+      continue;
+    }
+    assert.equal(compilePattern(p.pattern).atoms, p.atoms, p.pattern);
+    for (const m of p.matches) assert.equal(compilePattern(p.pattern).matches(m.string), m.match, `${p.pattern} against ${JSON.stringify(m.string).slice(0, 40)}`);
+  }
 });
 
 test('key and event vectors verify', () => {

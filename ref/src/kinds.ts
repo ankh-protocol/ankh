@@ -5,6 +5,7 @@
 import { isAddress } from './address.ts';
 import { isIdentity, parseKey } from './algs.ts';
 import { b64u, canonical, digestOf, fail, isDigest, isObject, isTimestamp } from './codec.ts';
+import { compilePattern } from './iregexp.ts';
 
 export const TYPE_NAMES = [
   'string',
@@ -38,6 +39,8 @@ export interface Type {
   required?: string[];
   unique?: boolean;
   to?: string;
+  /** An I-Regexp the whole string matches (04 §5.3). */
+  pattern?: string;
   index?: string[];
 }
 
@@ -89,6 +92,7 @@ export const DEF_DEFINITION: Definition = {
         required: { type: 'array', of: { type: 'string', max: 64 }, max: 64, unique: true },
         unique: { type: 'boolean' },
         to: { type: 'string', max: 64 },
+        pattern: { type: 'string', min: 1, max: 256 },
         index: { type: 'array', of: { type: 'string', min: 1, max: 32 }, min: 1, unique: true },
       },
       required: ['type'],
@@ -320,6 +324,7 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
       if (t.min !== undefined && n < t.min) no(`must be at least ${t.min} characters`);
       if (t.max !== undefined && n > t.max) no(`must be at most ${t.max} characters`);
       if (t.values !== undefined && !t.values.includes(v as string)) no(`must be one of ${t.values.map((x) => JSON.stringify(x)).join(', ')}`);
+      if (t.pattern !== undefined && !compilePattern(t.pattern).matches(v as string)) no(`must match the pattern ${JSON.stringify(t.pattern)}`);
       return;
     }
     case 'integer':
@@ -404,7 +409,7 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
 
 /** The members each type takes besides `type` and `index` (04 §5.3), and those it requires. */
 const TAKES: Record<TypeName, { optional: string[]; required?: string[] }> = {
-  string: { optional: ['min', 'max', 'values'] },
+  string: { optional: ['min', 'max', 'values', 'pattern'] },
   integer: { optional: ['min', 'max'] },
   boolean: { optional: [] },
   timestamp: { optional: [] },
@@ -460,6 +465,13 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
   }
   for (const k of takes.required ?? []) if (!(k in t)) fail('invalid', `${where}: ${a(t.type)} needs ${k}`);
   if (t.min !== undefined && t.max !== undefined && t.min > t.max) fail('invalid', `${where}: min is greater than max`);
+  if (t.pattern !== undefined) {
+    try {
+      compilePattern(t.pattern);
+    } catch (e) {
+      fail('invalid', `${where}.${(e as Error).message.replace(/^invalid: /, '')}`);
+    }
+  }
   if (t.type === 'ref' && !(d.types && Object.hasOwn(d.types, t.to!))) fail('invalid', `${where}: no type named ${JSON.stringify(t.to)} in types`);
   if (t.index !== undefined) {
     if (!indexable || !reachable) {
