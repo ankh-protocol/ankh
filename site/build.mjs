@@ -32,6 +32,7 @@ const DESCRIPTION = 'Ankh is a post-quantum protocol for decentralized social me
 /** Pages in reading order. `src` is relative to the repository root. */
 const PAGES = [
   { src: 'README.md', out: 'index.html', nav: 'Overview' },
+  { src: 'docs/from-nostr.md', out: 'from-nostr.html', nav: 'Coming from Nostr' },
   { group: 'Specification' },
   { src: 'spec/01-encoding.md', out: '01-encoding.html' },
   { src: 'spec/02-identity.md', out: '02-identity.html' },
@@ -106,6 +107,22 @@ function frameCode(html) {
   });
 }
 
+/**
+ * Sets a pair of code blocks in a `<div class="rosetta">` side by side, the
+ * first labelled Nostr and the second Ankh.
+ */
+function rosetta(html) {
+  const block = '<div class="code[^"]*"><div class="code-head">[\\s\\S]*?</pre></div>';
+  const pair = new RegExp(`<div class="rosetta">\\s*(${block})\\s*(${block})\\s*</div>`, 'g');
+  const label = (code, name) =>
+    code
+      .replace(/^<div class="code plain">/, '<div class="code">')
+      .replace(/<div class="code-head"><span>([^<]*)<\/span>/, (_, lang) =>
+        `<div class="code-head"><span>${name}${lang ? ` <em>${lang}</em>` : ''}</span>`,
+      );
+  return html.replace(pair, (_, nostr, ankh) => `<div class="rosetta">${label(nostr, 'Nostr')}${label(ankh, 'Ankh')}</div>`);
+}
+
 /** Adds a link to each section heading, and sets its number apart. */
 function decorateHeadings(html) {
   return html.replace(/<h([2-4]) id="([^"]+)">([\s\S]*?)<\/h\1>/g, (_, level, id, inner) => {
@@ -146,7 +163,7 @@ const marked = new Marked(gfmHeadingId(), highlight, {
     postprocess: (html) =>
       markKeywords(
         decorateHeadings(
-          frameCode(html.replaceAll('<table>', '<div class="table-wrap"><table>').replaceAll('</table>', '</table></div>')),
+          rosetta(frameCode(html.replaceAll('<table>', '<div class="table-wrap"><table>').replaceAll('</table>', '</table></div>'))),
         ),
       ),
   },
@@ -219,7 +236,7 @@ function overview(body) {
     .replace(/<h1[^>]*>[\s\S]*?<\/h1>(\s*<p><em>[\s\S]*?<\/em><\/p>)?/, '')
     .replace(/<blockquote>[\s\S]*?<\/blockquote>/, '');
   const note = /<blockquote>([\s\S]*?)<\/blockquote>/.exec(intro)?.[1].trim();
-  const first = pages[1];
+  const first = pages.find((p) => p.src.startsWith('spec/'));
   return `<header class="hero">
   <div class="hero-mark">${ANKH}</div>
   <p class="eyebrow"><span class="pill">${STATUS}</span> Specification</p>
@@ -228,6 +245,7 @@ function overview(body) {
   <div class="lede">${lede}</div>
   <div class="actions">
     <a class="button primary" href="${first.out}">Read the specification ${ICONS.arrow}</a>
+    <a class="button" href="from-nostr.html">Coming from Nostr</a>
     <a class="button" href="rationale.html">Why it works this way</a>
   </div>
   ${note ? `<div class="hero-note">${note}</div>` : ''}

@@ -61,7 +61,9 @@ fall, SHA-256:
 | [08 Signers](spec/08-signers.md) | One interface for apps to have an identity sign without holding its keys, in browsers, over Unix sockets, on Android and through relays |
 | [09 Conventions](spec/09-conventions.md) | Names, types and indexes for the fields kinds share, media, references, slots, and evolving kinds |
 
-[Rationale](docs/rationale.md) explains the choices, compares Ankh with prior
+[Coming from Nostr](docs/from-nostr.md) sets what Nostr developers know
+beside what Ankh calls it or does instead. [Rationale](docs/rationale.md)
+explains the choices, compares Ankh with prior
 work and lists the open questions. [To do](docs/todo.md) lists the work the
 draft still needs.
 
