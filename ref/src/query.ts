@@ -42,7 +42,9 @@ export const DEFAULT_LIMITS: QueryLimits = {
 export const SCORE = 'score';
 const TIMESTAMP_FIELDS = new Set(['published', 'updated', 'expires']);
 /** Members with one value, where `$all` could never match. `prev` is an array. */
-const SINGLE_VALUED = new Set(HEADER.filter((m) => m !== 'prev'));
+// Made on first use: kinds.ts checks filters with this module, so it may load before event.ts has finished.
+let singleValued: ReadonlySet<string> | undefined;
+const isSingleValued = (field: string) => (singleValued ??= new Set(HEADER.filter((m) => m !== 'prev'))).has(field);
 const LOGIC = new Set(['$and', '$or', '$nor']);
 const RANGE = new Set(['$gt', '$gte', '$lt', '$lte']);
 
@@ -71,6 +73,8 @@ interface Check {
   limits: QueryLimits;
   depth: number;
   subqueries: { count: number };
+  /** A filter on one event by itself (04 §5.3): no `$text`, `$prefix` or subqueries. */
+  standalone?: boolean;
 }
 
 function checkValue(field: string, op: string, v: unknown): void {
@@ -95,6 +99,7 @@ function checkOperators(field: string, ops: Record<string, unknown>, c: Check, i
       case '$in':
       case '$nin':
         if (isSubquery(v)) {
+          if (c.standalone) fail('invalid', `${field}: a filter on one event has no subqueries`);
           if (inElement) fail('invalid', `${field}: subqueries can't be used inside $elemMatch`);
           checkSubquery(v, c);
           break;
@@ -104,7 +109,7 @@ function checkOperators(field: string, ops: Record<string, unknown>, c: Check, i
         v.forEach((x) => checkValue(field, op, x));
         break;
       case '$all':
-        if (!inElement && SINGLE_VALUED.has(field)) fail('invalid', `${field} has one value, so $all could never match`);
+        if (!inElement && isSingleValued(field)) fail('invalid', `${field} has one value, so $all could never match`);
         if (!Array.isArray(v)) fail('invalid', `${field}: $all takes an array`);
         if (v.length > c.limits.maxQueryValues) fail('unsupported', `${field}: more than ${c.limits.maxQueryValues} values`);
         v.forEach((x) => checkValue(field, op, x));
@@ -124,6 +129,7 @@ function checkOperators(field: string, ops: Record<string, unknown>, c: Check, i
         else checkFilter(v, c, true);
         break;
       case '$prefix':
+        if (c.standalone) fail('invalid', `${field}: a filter on one event has no $prefix`);
         if (typeof v !== 'string' || words(v).length === 0) fail('invalid', `${field}: $prefix takes text`);
         break;
       case '$text':
@@ -143,6 +149,7 @@ function checkFilter(f: unknown, c: Check, inElement = false, top = false): void
       continue;
     }
     if (k === '$text') {
+      if (c.standalone) fail('invalid', 'a filter on one event has no $text');
       if (!top) fail('invalid', '$text goes at the top level of where, not in a subquery or $and, $or, $nor or $elemMatch');
       if (typeof v !== 'string') fail('invalid', '$text takes text');
       parseSearch(v);
@@ -194,6 +201,16 @@ export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS): Qu
   if ('limit' in q && (!Number.isSafeInteger(q.limit) || (q.limit as number) < 0)) fail('invalid', 'limit is a whole number');
   if ('versions' in q && q.versions !== 'heads' && q.versions !== 'all') fail('invalid', 'versions is "heads" or "all"');
   return q as unknown as Query;
+}
+
+/**
+ * Validate a filter on one event by itself (04 §5.3), as a key event's
+ * `allow` is (03 §1.1): a query's `where` without `$text`, `$prefix` or
+ * subqueries, which a verifier decides from the event alone. Throws `invalid:`.
+ */
+export function checkEventFilter(f: unknown): Filter {
+  checkFilter(f, { limits: DEFAULT_LIMITS, depth: 0, subqueries: { count: 0 }, standalone: true }, false, true);
+  return f as Filter;
 }
 
 /** A query for `/count` (05 §2.6): `where` and `versions`, with no `sort` or `limit`. */
@@ -368,12 +385,14 @@ interface Context {
   index: IndexMap;
   /** The body path (without `body.`) whose index decides the condition; undefined for header members. */
   path?: string;
+  /** Decide every condition from the event itself, whatever its kind indexes (04 §5.3). */
+  whole?: boolean;
 }
 
 function applyOperators(values: unknown[], ops: Record<string, unknown>, c: Context): Tri {
   const ls = leaves(values);
   const eq = (x: unknown) => ls.some((l) => l === x);
-  const known = (mode: IndexMode) => c.path === undefined || indexes(c.index, c.path, mode);
+  const known = (mode: IndexMode) => c.whole === true || c.path === undefined || indexes(c.index, c.path, mode);
   return and(
     Object.entries(ops).map(([op, v]): Tri => {
       switch (op) {
@@ -382,11 +401,11 @@ function applyOperators(values: unknown[], ops: Record<string, unknown>, c: Cont
         case '$elemMatch': {
           const f = v as Filter;
           const operatorForm = Object.keys(f).every((k) => k.startsWith('$') && !LOGIC.has(k));
-          if (c.path !== undefined && !indexesUnder(c.index, c.path)) return undefined;
+          if (!c.whole && c.path !== undefined && !indexesUnder(c.index, c.path)) return undefined;
           const elements = values.flatMap((arr) => (Array.isArray(arr) ? arr : []));
           return or(
             elements.map((el) =>
-              operatorForm ? applyOperators([el], f, c) : isObject(el) ? matchDoc(el, f, { event: c.event, index: c.index, path: c.path }, true) : false,
+              operatorForm ? applyOperators([el], f, c) : isObject(el) ? matchDoc(el, f, { event: c.event, index: c.index, path: c.path, whole: c.whole }, true) : false,
             ),
           );
         }
@@ -440,7 +459,7 @@ function matchDoc(doc: Event | Doc, f: Filter, c: Context, inElement: boolean): 
       if (k === '$text') return matchesText(c.event, c.index, v as string);
       const values = valuesOf(doc, k, inElement);
       const path = inElement ? `${c.path}.${k}` : k.startsWith('body.') ? k.slice('body.'.length) : undefined;
-      return applyOperators(values, isObject(v) ? v : { $eq: v }, { event: c.event, index: c.index, path });
+      return applyOperators(values, isObject(v) ? v : { $eq: v }, { event: c.event, index: c.index, path, whole: c.whole });
     }),
   );
 }
@@ -451,6 +470,14 @@ function matchDoc(doc: Event | Doc, f: Filter, c: Context, inElement: boolean): 
  */
 export function matches(e: Event, f: Filter, index: IndexMap): boolean {
   return matchDoc(e, f, { event: e, index }, false) === true;
+}
+
+/**
+ * Does an event match a filter on one event by itself (`checkEventFilter`)?
+ * Every condition is decided from the event, indexed or not (04 §5.3).
+ */
+export function matchesEvent(e: Event, f: Filter): boolean {
+  return matchDoc(e, f, { event: e, index: new Map(), whole: true }, false) === true;
 }
 
 /**

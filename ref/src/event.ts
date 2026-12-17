@@ -10,7 +10,6 @@ import {
   coreKinds,
   DEF_KIND,
   DELETION_KIND,
-  FIELD_NAME,
   indexOf,
   isDeletable,
   KEY_KIND,
@@ -19,6 +18,7 @@ import {
   type Definition,
   type KindLookup,
 } from './kinds.ts';
+import type { Filter } from './query.ts';
 
 export const MAX_EVENT_BYTES = 131_072;
 
@@ -82,7 +82,11 @@ export function addressOf(e: Pick<Event, 'author' | 'kind' | 'slot'>): string {
   return formatAddress(e.author, e.kind, e.slot);
 }
 
-/** 04 §1.1: check a body's values, names and depth. Its types are its definition's to check. */
+/**
+ * 04 §1.1: check a body's values and depth. Its member names and types are
+ * its definition's to check (04 §5.6): every name a definition gives is a
+ * member name, and only a `filter` holds others, its operators and paths.
+ */
 function checkBody(x: unknown, path: string, depth: number): void {
   if (depth > MAX_BODY_DEPTH) fail('invalid', `${path}: more than ${MAX_BODY_DEPTH} levels of nesting`);
   if (typeof x === 'string' || typeof x === 'boolean') return;
@@ -93,10 +97,7 @@ function checkBody(x: unknown, path: string, depth: number): void {
     return;
   }
   if (isObject(x)) {
-    for (const [k, v] of Object.entries(x)) {
-      if (!FIELD_NAME.test(k)) fail('invalid', `${path}: field names are a lowercase letter, then letters and digits (${JSON.stringify(k)})`);
-      checkBody(v, `${path}.${k}`, depth + 1);
-    }
+    for (const [k, v] of Object.entries(x)) checkBody(v, `${path}.${k}`, depth + 1);
     return;
   }
   fail('invalid', `${path}: not a body value`);
@@ -193,10 +194,35 @@ export function untilOf(e: Pick<Event, 'body'>): string | undefined {
   return e.body.until as string | undefined;
 }
 
+/** The filters a key event's `allow` limits its key to (03 §1.1), if any. Assumes the event passed checkEvent. */
+export function allowOf(e: Pick<Event, 'body'>): Filter[] | undefined {
+  return e.body.allow as Filter[] | undefined;
+}
+
+/**
+ * 03 §1: the slot of the key event that issues `key`, which events signed
+ * with it name in `key`: its key digest, or with `allow`, the digest of
+ * both, so a key event's limits can't change from version to version (03 §1.1).
+ */
+export function keySlot(key: string, allow?: Filter[]): string {
+  return allow === undefined ? keyDigest(key) : digestOf({ allow, key });
+}
+
+/**
+ * A signing key limited by `allow` (03 §1.1): the same key, named in events
+ * by the slot of the key event that limits it.
+ */
+export function limitedSigner(signer: Signer, allow: Filter[]): Signer {
+  const id = keySlot(signer.key, allow);
+  return { key: signer.key, id, sign: (digest, context) => signer.sign(digest, context) };
+}
+
 /** 03 §1: the rules of key events beyond their definition. */
 function checkKeyEvent(x: Event): void {
   parseKey(x.body.key, 'signing');
-  if (x.slot !== keyDigest(x.body.key as string)) fail('invalid', 'a key event\'s slot is the key digest of its key');
+  if (x.slot !== keySlot(x.body.key as string, allowOf(x))) {
+    fail('invalid', 'a key event\'s slot is the key digest of its key, or with allow, the digest of allow and key');
+  }
 }
 
 /**
@@ -344,8 +370,11 @@ export function createKeyEvent(o: {
   until?: string;
   name?: string;
   content?: string;
+  /** What the key may sign (03 §1.1); every version of its key event has the same. */
+  allow?: Filter[];
 }): Event {
   const body: Body = { key: o.key };
+  if (o.allow !== undefined) body.allow = o.allow as Body[];
   if (o.name !== undefined) body.name = o.name;
   if (o.until !== undefined) body.until = o.until;
   if (o.revoked !== undefined) body.revoked = o.revoked;
@@ -358,7 +387,7 @@ export function createKeyEvent(o: {
       kind: KEY_KIND,
       published: o.published ?? o.updated,
       updated: o.updated,
-      slot: keyDigest(o.key),
+      slot: keySlot(o.key, o.allow),
       prev: o.prev,
       body,
     },

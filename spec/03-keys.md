@@ -14,7 +14,7 @@ other events:
 | Member | In a key event |
 | --- | --- |
 | `key` | The author's root ([02 §1](02-identity.md#1-the-identity)), as a `did:key`: the root signs key events. For a `did:key` identity it is the same string as the `author`. No other event may name a root. |
-| `slot` | The key digest ([01 §5](01-encoding.md#5-keys-and-key-digests)) of the signing key it issues. |
+| `slot` | The key digest ([01 §5](01-encoding.md#5-keys-and-key-digests)) of the signing key it issues; for a limited key, `D({"allow": allow, "key": key})`, the digest ([01 §2](01-encoding.md#2-hashing)) of its `allow` and its key (§1.1). Events signed with the key name this in their `key`. |
 | `expires` | Not allowed: events signed with the key have to stay checkable. A key's lifetime is its `until` field. |
 
 `sig` follows the rule for every event: it is made by the key `key` names,
@@ -24,7 +24,8 @@ Its body:
 
 | Field | Required | Meaning |
 | --- | --- | --- |
-| `key` | yes | The signing key it issues, as a `did:key` ([01 §5](01-encoding.md#5-keys-and-key-digests)) of a signing algorithm ([01 §4](01-encoding.md#4-algorithms)). Its key digest MUST equal `slot`. |
+| `key` | yes | The signing key it issues, as a `did:key` ([01 §5](01-encoding.md#5-keys-and-key-digests)) of a signing algorithm ([01 §4](01-encoding.md#4-algorithms)). Its key digest MUST equal `slot`, unless the event has `allow`. |
+| `allow` | no | Limits the key to the events these filters match (§1.1): 1 to 8 of them. Absent, the key signs anything but key events. |
 | `name` | no | A label for people, such as the device the key is on. |
 | `until` | no | A timestamp ([01 §7](01-encoding.md#7-timestamps)). After it, relays stop accepting new events signed with the key (§5). |
 | `revoked` | no | The key is revoked (§4): `retired` or `compromised`. |
@@ -32,8 +33,8 @@ Its body:
 | `content` | no | A description of the key. |
 
 Its definition ([04 §5.2](04-events.md#52-definitions)) says the same, except
-that the key is a signing key and that its digest is the slot, which relays
-check as rules of the core kind:
+that the key is a signing key and what the slot is, which relays check as
+rules of the core kind:
 
 ```json
 {
@@ -44,6 +45,7 @@ check as rules of the core kind:
   "deletable": false,
   "fields": {
     "key": { "type": "key" },
+    "allow": { "type": "array", "of": { "type": "filter", "max": 1024 }, "min": 1, "max": 8 },
     "name": { "type": "string" },
     "until": { "type": "timestamp" },
     "revoked": { "type": "string", "values": ["retired", "compromised"] },
@@ -74,9 +76,68 @@ An example:
 }
 ```
 
-Because the slot is the key digest of the key, every version of a key event
-issues the same key, and an identity can't issue one key twice at different
-addresses.
+Because the slot is the key digest of the key, or the digest of its `allow`
+and key, every version of a key event issues the same key with the same
+limits. An identity can issue one key at two addresses only by limiting it
+differently, which §1.1 says not to do.
+
+### 1.1 Limited keys
+
+An app can hold a signing key of its own, limited to what the app does, and
+sign without asking the user's signer ([08](08-signers.md)) each time. The
+root signs the limits once, in the key event's `allow`, and every relay and
+client checks them against that key event, which it fetches anyway to check
+the signature.
+
+`allow` is an array of 1 to 8 filters ([04 §5.3](04-events.md#53-types)),
+each at most 1,024 bytes in canonical form. An event signed with the key is
+valid only if one of them matches it ([04 §2](04-events.md#2-validation)).
+A filter is written as a query's `where` is
+([05 §2.2](05-relays.md#22-queries)), on the event's members and body paths,
+and is decided from the event alone: indexed or not, a body path is read
+from the body, and there is no `$text`, `$prefix` or subquery. For example,
+a chess app that may publish posts tagged `chess`, and `go` if it likes,
+authenticate to one relay, and keep one settings record:
+
+```json
+[
+  {
+    "kind": "<post>",
+    "body.topics": { "$all": ["chess"], "$not": { "$elemMatch": { "$nin": ["chess", "go"] } } }
+  },
+  { "kind": "<auth>", "body.relay": "https://relay.example.com" },
+  { "kind": "<settings>", "slot": "chess" }
+]
+```
+
+`$all` asks for every tag it lists, and `$not` with `$elemMatch` and `$nin`
+refuses any tag it doesn't, so `["go", "chess"]` matches and
+`["chess", "news"]` doesn't. Neither looks at what the text says.
+
+Filters match what an event says, so:
+
+- **Kinds.** A filter without `kind` matches events of every kind. Name the
+  kinds.
+- **Regular events** have no address, so a key that may create them can't
+  touch anything else the user published.
+- **Addressable events.** A filter on `slot` gives the key that address,
+  including versions other keys made there: it may edit them, fork them or
+  merge them. `"prev": {"$exists": false}` limits it to first versions.
+- **Deletions.** A key may sign a deletion only if a filter matches it, by
+  the ids and addresses in its `delete`, as
+  `{"kind": "<deletion>", "body.delete": {"$not": {"$elemMatch": {"$nin": [...]}}}}`
+  does for a list of them. A filter can't say "what this key signed", since
+  a deletion can name events its verifier doesn't have.
+- **Endorsements** don't widen it. An event the root endorsed
+  (§5) is still valid only if `allow` matches it.
+
+`allow` is part of the slot, so it can't change: a version with another
+`allow`, or none, is at another address, and a version at this one that
+differs is invalid. To give an app more or less, the root issues it a new
+key and revokes the old one. The root SHOULD issue each limited key once,
+to a key pair made for it: whoever holds a key may sign under any key event
+that issues it, so a key issued twice, or issued earlier without limits,
+signs whatever either allows.
 
 ## 2. Checking a key event
 
@@ -92,6 +153,7 @@ The versions of a key event (04 §6) say what has happened to its key. From the
 valid versions a verifier has at the address:
 
 - **The key** is the one in their `key` fields (always the same, by §1).
+- **Allow:** the filters in their `allow`, if any (always the same, by §1.1).
 - **Revoked:** the key is revoked if any version has a `revoked` field:
   `compromised` if any of them says so, otherwise `retired`. It was revoked
   at the earliest `updated` among those versions.
@@ -106,7 +168,8 @@ with it. They are **unresolved** ([04 §2](04-events.md#2-validation)).
 ## 4. Changing and revoking keys
 
 To change a key's name or `until`, or to revoke it, the root publishes a new
-version of its key event, with the current heads as `prev`.
+version of its key event, with the current heads as `prev`. A new version
+keeps the key's `allow`: its limits never change (§1.1).
 
 Revocation is permanent:
 

@@ -35,7 +35,8 @@
                   "array",
                   "object",
                   "map",
-                  "ref"
+                  "ref",
+                  "filter"
                 ]
               },
               "min": {
@@ -186,7 +187,7 @@
           "fields"
         ]
       },
-      "id": "1220ba9cf9beee188daf7855776afb1ee630b5af4ccf12b830a305321e41b7cb40a3",
+      "id": "12202f80b2355ed718a1d0074a44cab30c46c3e57a22cfc9f9441d587827bcaeecc2",
       "indexes": {
         "name": [
           "exact",
@@ -207,6 +208,15 @@
         "fields": {
           "key": {
             "type": "key"
+          },
+          "allow": {
+            "type": "array",
+            "of": {
+              "type": "filter",
+              "max": 1024
+            },
+            "min": 1,
+            "max": 8
           },
           "name": {
             "type": "string"
@@ -237,7 +247,7 @@
           "key"
         ]
       },
-      "id": "1220368348422facd48ca942ba0a34c30aa61c48730b713d3b7ebf54edda25027acf",
+      "id": "1220e6140a03934402cf358183e65add9e471f10aa8613f4a4d4dd24e89cfee1c0d2",
       "indexes": {}
     },
     {
@@ -1196,7 +1206,7 @@
           }
         }
       },
-      "reason": "definition.fields.f.type: must be one of \"string\", \"integer\", \"boolean\", \"timestamp\", \"ulid\", \"identity\", \"event\", \"address\", \"reference\", \"digest\", \"key\", \"url\", \"base64url\", \"array\", \"object\", \"map\", \"ref\""
+      "reason": "definition.fields.f.type: must be one of \"string\", \"integer\", \"boolean\", \"timestamp\", \"ulid\", \"identity\", \"event\", \"address\", \"reference\", \"digest\", \"key\", \"url\", \"base64url\", \"array\", \"object\", \"map\", \"ref\", \"filter\""
     },
     {
       "name": "a member its type doesn't take: max on a boolean",
@@ -1839,6 +1849,22 @@
         "fields": {}
       },
       "reason": "definition.slot.pattern: expected \")\", found the end at character 3"
+    },
+    {
+      "name": "exact on a filter, which isn't a scalar",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "f": {
+            "type": "filter",
+            "index": [
+              "exact"
+            ]
+          }
+        }
+      },
+      "reason": "definition.fields.f: exact indexes string, integer, boolean, timestamp, ulid, identity, event, address, reference, digest, key, url and arrays of them"
     }
   ],
   "patterns": [

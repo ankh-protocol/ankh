@@ -188,7 +188,7 @@ saying why:
 | `key-expired` | `403` | The event was made after its key's `until` time ([03 §5](03-keys.md#5-what-relays-and-clients-do)). |
 | `kind-refused` | `403` | The relay doesn't take events of this kind, or this definition (§6). |
 | `missing` | `409` | The event replaces versions the relay doesn't have (§2.1). `missing` lists their ids. |
-| `key-missing` | `409` | The relay doesn't have the key event for the event's key (§3). `key` is its key digest. |
+| `key-missing` | `409` | The relay doesn't have the key event for the event's key (§3). `key` is the event's `key`, the key event's slot. |
 | `kind-missing` | `409` | The relay doesn't have the definition of the event's kind (§6). `kind` is the kind. |
 | `deleted` | `410` | The event was deleted, or its address was deleted after it was made ([04 §8](04-events.md#8-deletion)). |
 | `expired` | `410` | The event has expired ([04 §7](04-events.md#7-expiration)). |
@@ -220,7 +220,9 @@ A relay MUST validate it ([04 §2](04-events.md#2-validation)) before storing
 or relaying it. If the event is unresolved because the relay lacks the
 definition of its kind, it answers with `kind-missing` (§6); if it lacks its
 key event, with `key-missing` (§3). If it lacks both, it answers
-`kind-missing` first. If the event's key is revoked or
+`kind-missing` first. An event its key's `allow` doesn't match is invalid
+([03 §1.1](03-keys.md#11-limited-keys)), and gets `invalid` like any other,
+even if its signature checks. If the event's key is revoked or
 past its `until`, the relay takes it only if it was made before, by its
 time ([04 §1](04-events.md#1-format)), or, for a compromised key, if the root endorsed it; otherwise it
 answers `key-revoked` or `key-expired`
@@ -790,7 +792,7 @@ in its information document whether it gives registers (§5).
 ## 3. Keys
 
 Key events ([03](03-keys.md)) are events like any other: each key's versions
-are at the address (author, the kind `key`, the key's digest). To check an event, a
+are at the address (author, the kind `key`, the key's digest, or for a limited key the digest of its limits and key). To check an event, a
 client fetches every version of the key event its `key` names, since a key's
 state comes from all of them ([03 §3](03-keys.md#3-a-keys-state)):
 

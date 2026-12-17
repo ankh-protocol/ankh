@@ -63,7 +63,8 @@ an error (§4). On the wire, as on the Unix socket and to remote signers:
 | `sign` | `identity`, `event`, `definition?` | the signed event | unless allowed (§3) |
 | `derive` | `identity`, `info` | a 32-byte secret, base64url | unless allowed (§3) |
 | `issue` | `identity`, `key`, `name?`, `until?` | a key event | always; optional |
-| `revoke` | `identity`, `key`, `revoked`, `endorsed?` | a key event | always; optional |
+| `issueLimited` | `identity`, `key`, `allow`, `name?`, `until?` | a key event | always; optional |
+| `revoke` | `identity`, `key`, `allow?`, `revoked`, `endorsed?` | a key event | always; optional |
 
 `encrypt` and `decrypt` are reserved for when private messages are specified
 (§2.6). A method the signer doesn't support, or doesn't know, is
@@ -116,8 +117,9 @@ The signer:
 
 1. Refuses, with `invalid`, a template with a member it doesn't allow, or of
    kind `key`, whose events only the root signs (§2.5).
-2. Fills in `author` with `identity`, and `key` with the key digest of the
-   signing key it signs with ([02 §3](02-identity.md#3-how-an-event-proves-its-author)).
+2. Fills in `author` with `identity`, and `key` with the slot of the key
+   event of the signing key it signs with: its key digest, or for a limited
+   key the digest of its limits and key ([02 §3](02-identity.md#3-how-an-event-proves-its-author)).
 3. For a regular kind, fills in `published` with the time by its own clock.
    For an addressable kind, fills in `updated` with the time by its own
    clock; `slot`, if the template has none, with a new lowercase ULID if the
@@ -133,7 +135,8 @@ The signer:
    `invalid`.
 
 A signer that holds no usable signing key for the identity (none issued to
-it, or each revoked or past its `until`) answers `unavailable`. A signer
+it, or each revoked, past its `until`, or limited to events other than this
+one, [03 §1.1](03-keys.md#11-limited-keys)) answers `unavailable`. A signer
 SHOULD make sure the key event of the key it signs with is on the identity's
 relays, so that relays and readers can check what it signs
 ([05 §3](05-relays.md#3-keys)).
@@ -186,16 +189,31 @@ which the client publishes.
   ([03 §1](03-keys.md#1-the-key-event)). If the identity has already issued
   that key, it is a new version of its key event, which changes its `name`
   or `until`.
-- **`revoke`** `{ identity, key, revoked, endorsed? }` revokes `key`, with
+- **`issueLimited`** `{ identity, key, allow, name?, until? }` issues `key`
+  limited to what the filters in `allow` match
+  ([03 §1.1](03-keys.md#11-limited-keys)), for an app that keeps a key of
+  its own. The app makes a new key pair for it and sends only the public
+  key. The signer shows the user what the filters allow, in words: the kinds,
+  the slots, the values they require or refuse, and whether the key may
+  replace or delete what's already published. A malformed `allow` is
+  `invalid`. It is a method of its own, not a parameter of `issue`, so that
+  a signer that doesn't know it answers `unsupported` rather than ignore
+  `allow` and issue a key without limits; a client MUST NOT fall back to
+  `issue`. The client checks that the key event it gets back has the `allow`
+  it asked for before publishing it.
+- **`revoke`** `{ identity, key, allow?, revoked, endorsed? }` revokes `key`,
+  or with `allow`, the key as limited by it, with
   `revoked` `retired` or `compromised`
   ([03 §4](03-keys.md#4-changing-and-revoking-keys)), endorsing the event
   ids in `endorsed` ([03 §5](03-keys.md#5-what-relays-and-clients-do)). Revoking
   a revoked key again, with the same `revoked` or `compromised`, endorses more.
 
 The signer MUST ask the user every time, and MUST NOT let a permission allow
-either. A signer without the root answers `unsupported`. A new version names
+any of them. A signer without the root answers `unsupported`. A new version names
 the version it replaces in `prev`, so the signer fetches the key event's
 latest version from the identity's relays first, if it doesn't keep it.
+Disconnecting an app doesn't revoke a limited key it holds; revoking it
+does.
 
 ### 2.6 `encrypt` and `decrypt`
 
@@ -226,7 +244,7 @@ naming a method as the client will call it:
   ([04 §5.1](04-events.md#51-kind-ids)), which would mean every kind; kind
   `key`; `sign` for a kind it has no definition for, which it couldn't show
   the user;
-  `issue` and `revoke`; `connect` and `disconnect`, which need
+  `issue`, `issueLimited` and `revoke`; `connect` and `disconnect`, which need
   no permission; unknown methods; entries that aren't objects; duplicates;
   and anything past the first 100 entries.
 - **Narrowing.** `body` names values of the kind's scope fields (§2.3). An
@@ -275,7 +293,8 @@ interface AnkhSigner {
   sign(event: EventTemplate, definition?: KindDefinition): Promise<Event>
   derive(info: string): Promise<string>
   issue(params: { key: string; name?: string; until?: string }): Promise<Event>
-  revoke(params: { key: string; revoked: 'retired' | 'compromised'; endorsed?: string[] }): Promise<Event>
+  issueLimited(params: { key: string; allow: Filter[]; name?: string; until?: string }): Promise<Event>
+  revoke(params: { key: string; allow?: Filter[]; revoked: 'retired' | 'compromised'; endorsed?: string[] }): Promise<Event>
 }
 ```
 

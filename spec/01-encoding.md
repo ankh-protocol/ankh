@@ -161,7 +161,9 @@ written as a digest (§2). Because it covers the code, the same
 bytes under a different algorithm have a different digest. An event names the
 signing key that signed it by its key digest ([04 §1](04-events.md#1-format)),
 and a key event's slot is the key digest of the key it issues
-([03 §1](03-keys.md#1-the-key-event)).
+([03 §1](03-keys.md#1-the-key-event)), unless the key event limits the key,
+when both are the digest of its limits and the key
+([03 §1.1](03-keys.md#11-limited-keys)).
 
 A `did:key` resolves to a DID document made from the key alone, with that key
 as its only verification method. Ankh doesn't use these documents: which keys
@@ -236,7 +238,7 @@ ankh:<identity>/<kind>/<slot>
 
 ```
 ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/12208d5c22b5c74894871522104c3efbb1024a456ab721cfbcf57462a08e031be05a/
-ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/1220368348422facd48ca942ba0a34c30aa61c48730b713d3b7ebf54edda25027acf/1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453
+ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/1220e6140a03934402cf358183e65add9e471f10aa8613f4a4d4dd24e89cfee1c0d2/1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453
 ```
 
 The first is the identity's profile, whose slot is empty; the second, one of

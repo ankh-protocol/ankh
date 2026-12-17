@@ -1,7 +1,8 @@
 import { kemKeyPair, SEED_LENGTH, signer, type RootSigner, type Signer } from '../src/algs.ts';
 import { concat, H, timestamp, utf8 } from '../src/codec.ts';
-import { createDef, createEvent, createKeyEvent, type Body, type Event, type Revocation } from '../src/event.ts';
+import { createDef, createEvent, createKeyEvent, limitedSigner, type Body, type Event, type Revocation } from '../src/event.ts';
 import { kindOf, kinds, POST_DEFINITION, PROFILE_DEFINITION, type Definition } from '../src/kinds.ts';
+import type { Filter } from '../src/query.ts';
 import { Store, type StoreOptions } from '../src/store.ts';
 
 /** Deterministic bytes from a label. */
@@ -175,9 +176,9 @@ export function makeIdentity(name: string) {
   /** The key event issuing signing key n, or a later version of it. `until` is in ms after T0. */
   const issue = (
     n: number,
-    o: { at?: number; prev?: Event | Event[]; revoked?: Revocation; endorsed?: Event[]; until?: number; name?: string } = {},
+    o: { at?: number; prev?: Event | Event[]; revoked?: Revocation; endorsed?: Event[]; until?: number; name?: string; allow?: Filter[] } = {},
   ) => {
-    const cacheKey = JSON.stringify([name, n, o.at, prevOf(o.prev), o.revoked, o.endorsed?.map((e) => e.id), o.until, o.name]);
+    const cacheKey = JSON.stringify([name, n, o.at, prevOf(o.prev), o.revoked, o.endorsed?.map((e) => e.id), o.until, o.name, o.allow]);
     if (!keyEvents.has(cacheKey)) {
       keyEvents.set(
         cacheKey,
@@ -191,12 +192,15 @@ export function makeIdentity(name: string) {
           endorsed: o.endorsed?.map((e) => e.id),
           until: o.until === undefined ? undefined : at(o.until),
           name: o.name,
+          allow: o.allow,
         }),
       );
     }
     return keyEvents.get(cacheKey)!;
   };
-  return { name, identity: r.identity, root: r, signing, issue };
+  /** Signing key n as a key limited by `allow` names itself in events (03 §1.1). */
+  const limited = (n: number, allow: Filter[]) => limitedSigner(signing(n), allow);
+  return { name, identity: r.identity, root: r, signing, limited, issue };
 }
 
 export type TestIdentity = ReturnType<typeof makeIdentity>;
@@ -210,12 +214,12 @@ export type TestIdentity = ReturnType<typeof makeIdentity>;
  */
 export function event(
   who: TestIdentity,
-  o: { kind?: string; slot?: string; at?: number; prev?: Event | Event[]; body?: Body; expires?: number; n?: number } = {},
+  o: { kind?: string; slot?: string; at?: number; prev?: Event | Event[]; body?: Body; expires?: number; n?: number; signer?: Signer } = {},
 ): Event {
   const addressable = o.slot !== undefined;
   return createEvent({
     author: who.identity,
-    signer: who.signing(o.n ?? 0),
+    signer: o.signer ?? who.signing(o.n ?? 0),
     kind: o.kind ?? (addressable ? K.article : K.post),
     published: addressable ? publishedOf(o.prev) : at(o.at),
     updated: addressable ? at(o.at) : undefined,

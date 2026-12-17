@@ -1,0 +1,140 @@
+// 03 §1.1: keys limited by `allow`, filters one of which every event they sign must match.
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { keyDigest } from '../src/algs.ts';
+import { canonical, digestOf } from '../src/codec.ts';
+import { formatAddress } from '../src/address.ts';
+import { checkEvent, createEvent, keySlot } from '../src/event.ts';
+import { checkDefinition, DELETION_KIND } from '../src/kinds.ts';
+import { resolveKey } from '../src/keys.ts';
+import type { Filter } from '../src/query.ts';
+import { validateEvent } from '../src/validate.ts';
+import { at, event, K, makeIdentity, storeWith, T0, testKinds } from './helpers.ts';
+
+const app = makeIdentity('allow');
+const chessArticle = formatAddress(app.identity, K.article, 'chess');
+/**
+ * New notes tagged chess, and go if they like; the article at slot `chess`;
+ * and deleting that article. `note` indexes nothing, so this also checks that
+ * a key's allow is decided from the event itself.
+ */
+const allow: Filter[] = [
+  { kind: K.note, 'body.topics': { $all: ['chess'], $not: { $elemMatch: { $nin: ['chess', 'go'] } } } },
+  { kind: K.article, slot: 'chess' },
+  { kind: DELETION_KIND, 'body.delete': { $not: { $elemMatch: { $nin: [chessArticle] } } } },
+];
+const grant = app.issue(1, { name: 'Chess', allow });
+const chess = app.limited(1, allow);
+const note = (topics: string[], ms = 1) => event(app, { kind: K.note, at: ms, body: { content: 'e4', topics }, signer: chess });
+const code = (e: unknown, keyEvents: unknown[] = [grant]) => {
+  const v = validateEvent(e, keyEvents, testKinds);
+  return v.valid ? 'valid' : v.code;
+};
+/** A copy of the grant with another allow, at the slot that allow gives, re-hashed but not re-signed. */
+const withAllow = (a: unknown) => {
+  const e = { ...grant, body: { ...grant.body, allow: a } } as Record<string, unknown>;
+  e.slot = digestOf({ allow: a, key: grant.body.key });
+  e.id = digestOf(e, 'id', 'sig');
+  return () => checkEvent(e, testKinds);
+};
+
+test('a limited key\'s key event is at the digest of its allow and key, which its events name', () => {
+  const key = app.signing(1).key;
+  assert.equal(grant.slot, digestOf({ allow, key }));
+  assert.equal(grant.slot, keySlot(key, allow));
+  assert.notEqual(grant.slot, keyDigest(key));
+  assert.equal(chess.id, grant.slot);
+  assert.equal(note(['chess']).key, grant.slot);
+  assert.deepEqual(resolveKey(app.identity, grant.slot, [grant])?.allow, allow);
+});
+
+test('a limited key signs only what a filter in its allow matches, indexed or not', () => {
+  assert.equal(code(note(['chess'])), 'valid');
+  assert.equal(code(note(['go', 'chess'])), 'valid');
+  assert.equal(code(note(['go'])), 'invalid', 'missing chess');
+  assert.equal(code(note(['chess', 'news'])), 'invalid', 'news is not allowed');
+  assert.equal(code(event(app, { kind: K.note, body: { content: 'e4' }, signer: chess })), 'invalid', 'no topics');
+  assert.equal(code(event(app, { kind: K.post, body: { content: 'hi', topics: ['chess'] }, signer: chess })), 'invalid', 'another kind');
+
+  const first = event(app, { slot: 'chess', at: 1, signer: chess });
+  assert.equal(code(first), 'valid');
+  assert.equal(code(event(app, { slot: 'chess', at: 2, prev: first, signer: chess })), 'valid', 'edits at its slot');
+  assert.equal(code(event(app, { slot: 'other', at: 1, signer: chess })), 'invalid');
+
+  const deletion = (targets: string[]) => createEvent({ author: app.identity, signer: chess, kind: DELETION_KIND, published: at(3), body: { delete: targets } });
+  assert.equal(code(deletion([chessArticle])), 'valid');
+  assert.equal(code(deletion([chessArticle, formatAddress(app.identity, K.article, 'other')])), 'invalid', 'every target must be allowed');
+});
+
+test('the same key issued without allow is another grant, at its key digest', () => {
+  assert.equal(code(event(app, { kind: K.note, body: { content: 'e4', topics: ['news'] } }), [app.issue(0)]), 'valid');
+  const plain = app.issue(1);
+  assert.equal(plain.slot, keyDigest(app.signing(1).key));
+  assert.equal(code(event(app, { kind: K.note, body: { content: 'e4', topics: ['news'] }, n: 1 }), [grant, plain]), 'valid');
+  assert.equal(code(note(['news']), [grant, plain]), 'invalid', 'naming the limited grant');
+});
+
+test('allow can\'t change between versions, since the slot covers it', () => {
+  // The same slot with another allow, or none, breaks the slot rule.
+  const forged = { ...grant, body: { ...grant.body, allow: [{ kind: K.note }] } };
+  forged.id = digestOf(forged, 'id', 'sig');
+  assert.throws(() => checkEvent(forged, testKinds), /slot/);
+  const dropped = { ...grant, body: { key: grant.body.key } };
+  dropped.id = digestOf(dropped, 'id', 'sig');
+  assert.throws(() => checkEvent(dropped, testKinds), /slot/);
+
+  // Renewing keeps it.
+  const renewed = app.issue(1, { at: 5, prev: grant, until: 1_000_000, allow });
+  assert.equal(renewed.slot, grant.slot);
+  assert.equal(code(note(['chess']), [grant, renewed]), 'valid');
+});
+
+test('endorsing an event doesn\'t let a key sign what its allow doesn\'t match', () => {
+  const outside = note(['news']);
+  const revoked = app.issue(1, { at: 5, prev: grant, revoked: 'compromised', endorsed: [outside, note(['chess'])], allow });
+  assert.equal(code(outside, [grant, revoked]), 'invalid');
+  assert.equal(code(note(['chess']), [grant, revoked]), 'valid');
+});
+
+test('allow is 1 to 8 filters on one event: no $text, $prefix or subqueries, each at most 1,024 bytes', () => {
+  assert.doesNotThrow(withAllow([{ kind: K.note, prev: { $exists: false } }]));
+  assert.throws(withAllow([{ $text: 'chess' }]), /no \$text/);
+  assert.throws(withAllow([{ 'body.topics': { $prefix: 'che' } }]), /no \$prefix/);
+  assert.throws(withAllow([{ author: { $in: { $from: { kind: K.follow }, $select: 'slot' } } }]), /no subqueries/);
+  assert.throws(withAllow([{ 'body.topics': { $regex: 'c' } }]), /unknown operator/);
+  assert.throws(withAllow([{ topics: 'chess' }]), /unknown field/);
+  assert.throws(withAllow([['chess']]), /must be a filter/);
+  assert.throws(withAllow({ kind: K.note }), /must be an array/);
+  assert.throws(withAllow([]), /at least 1/);
+  const big = { 'body.topics': { $in: Array.from({ length: 100 }, (_, i) => 'topic-' + i) } };
+  assert.ok(canonical(big).length > 1024);
+  assert.throws(withAllow([big]), /1024 bytes/);
+  assert.doesNotThrow(withAllow(Array.from({ length: 8 }, (_, i) => ({ kind: K.note, 'body.content': String(i) }))));
+  assert.throws(withAllow(Array.from({ length: 9 }, (_, i) => ({ kind: K.note, 'body.content': String(i) }))), /at most 8/);
+});
+
+test('names in a filter are exempt from the rule on member names, and nowhere else', () => {
+  const k0 = [app.issue(0)];
+  // Outside a filter, the definition decides: a name with $ or . is no field of it.
+  assert.equal(code(event(app, { kind: K.note, body: { content: 'x', $or: 'y' } as never }), k0), 'invalid');
+  assert.equal(code(event(app, { kind: K.note, body: { content: 'x', 'a.b': 'y' } as never }), k0), 'invalid');
+  // Nor is a name inherited from Object.prototype.
+  assert.equal(code(event(app, { kind: K.note, body: { content: 'x', constructor: 'y' } as never }), k0), 'invalid');
+});
+
+test('a definition can give a field the type filter, with max, but not index it exact', () => {
+  assert.doesNotThrow(() => checkDefinition({ name: 'x', storage: 'regular', fields: { rule: { type: 'filter', max: 512 } } }));
+  assert.throws(() => checkDefinition({ name: 'x', storage: 'regular', fields: { rule: { type: 'filter', min: 1 } } }), /takes no min/);
+  assert.throws(() => checkDefinition({ name: 'x', storage: 'regular', fields: { rule: { type: 'filter', index: ['exact'] } } }), /exact indexes/);
+});
+
+test('a relay refuses what a limited key\'s allow doesn\'t match with invalid', () => {
+  const s = storeWith(T0 + 10_000, [app]);
+  const early = s.publish(note(['chess']));
+  assert.ok(!early.ok && early.code === 'key-missing');
+  assert.ok(s.publish(grant).ok);
+  assert.ok(s.publish(note(['chess'])).ok);
+  const refused = s.publish(note(['news']));
+  assert.ok(!refused.ok && refused.code === 'invalid', JSON.stringify(refused));
+});

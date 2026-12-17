@@ -3,7 +3,7 @@
 import { CONTEXT, verify, verifyRoot } from './algs.ts';
 import { checkEvent, KindMissing, type Event, type Revocation } from './event.ts';
 import { coreKinds, KEY_KIND, type KindLookup } from './kinds.ts';
-import { resolveKey } from './keys.ts';
+import { keyAllows, resolveKey } from './keys.ts';
 
 export type Validity =
   /** A key event, signed by its author's root. */
@@ -44,6 +44,7 @@ export function validateEvent(input: unknown, keyEvents: unknown[] = [], lookup:
   const state = resolveKey(ev.author, ev.key, keyEvents);
   if (!state) return no('key-missing', `need the key event for ${ev.key}`, true);
   if (!verify(state.key, ev.sig, ev.id, CONTEXT.event)) return no('invalid', 'bad signature');
+  if (!keyAllows(state, ev)) return no('invalid', 'the key\'s allow doesn\'t match the event');
   const result: Validity = { valid: true, signer: state.id, warn: state.revoked === 'compromised' && !state.endorsed?.includes(ev.id) };
   if (state.revoked) result.revoked = state.revoked;
   return result;

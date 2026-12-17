@@ -37,8 +37,8 @@ const defErr = (d: unknown) => err(() => checkDefinition(d));
 const regular = (fields: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ name: 'x', storage: 'regular', fields, ...more });
 
 test('the kinds the spec defines have the ids it lists (04 §5.7, §10)', () => {
-  assert.equal(DEF_KIND, '1220ba9cf9beee188daf7855776afb1ee630b5af4ccf12b830a305321e41b7cb40a3');
-  assert.equal(KEY_KIND, '1220368348422facd48ca942ba0a34c30aa61c48730b713d3b7ebf54edda25027acf');
+  assert.equal(DEF_KIND, '12202f80b2355ed718a1d0074a44cab30c46c3e57a22cfc9f9441d587827bcaeecc2');
+  assert.equal(KEY_KIND, '1220e6140a03934402cf358183e65add9e471f10aa8613f4a4d4dd24e89cfee1c0d2');
   assert.equal(DELETION_KIND, '12200cf2cd69439dee26fe1a8fd7b97e1f18f2bca20fbba1c38fc1895408eed409ec');
   assert.equal(AUTH_KIND, '1220298fbea03abd29d3ed8a026be490211d3440dce423a91f1b6c3981c73314f1e3');
   assert.equal(PROFILE_KIND, '12208d5c22b5c74894871522104c3efbb1024a456ab721cfbcf57462a08e031be05a');

@@ -4,8 +4,9 @@
 
 import { isAddress } from './address.ts';
 import { isIdentity, parseKey } from './algs.ts';
-import { b64u, canonical, digestOf, fail, isDigest, isObject, isTimestamp } from './codec.ts';
+import { AnkhError, b64u, canonical, digestOf, fail, isDigest, isObject, isTimestamp, utf8 } from './codec.ts';
 import { compilePattern } from './iregexp.ts';
+import { checkEventFilter } from './query.ts';
 
 export const TYPE_NAMES = [
   'string',
@@ -25,6 +26,7 @@ export const TYPE_NAMES = [
   'object',
   'map',
   'ref',
+  'filter',
 ] as const;
 export type TypeName = (typeof TYPE_NAMES)[number];
 
@@ -90,7 +92,7 @@ export const DEF_DEFINITION: Definition = {
       fields: {
         type: {
           type: 'string',
-          values: ['string', 'integer', 'boolean', 'timestamp', 'ulid', 'identity', 'event', 'address', 'reference', 'digest', 'key', 'url', 'base64url', 'array', 'object', 'map', 'ref'],
+          values: ['string', 'integer', 'boolean', 'timestamp', 'ulid', 'identity', 'event', 'address', 'reference', 'digest', 'key', 'url', 'base64url', 'array', 'object', 'map', 'ref', 'filter'],
         },
         min: { type: 'integer' },
         max: { type: 'integer' },
@@ -132,6 +134,7 @@ export const KEY_DEFINITION: Definition = {
   deletable: false,
   fields: {
     key: { type: 'key' },
+    allow: { type: 'array', of: { type: 'filter', max: 1024 }, min: 1, max: 8 },
     name: { type: 'string' },
     until: { type: 'timestamp' },
     revoked: { type: 'string', values: ['retired', 'compromised'] },
@@ -444,9 +447,9 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
     case 'object': {
       if (!isObject(v)) no('must be an object');
       const o = v as Record<string, unknown>;
-      for (const r of t.required ?? []) if (!(r in o)) no(`missing ${r}`);
+      for (const r of t.required ?? []) if (!Object.hasOwn(o, r)) no(`missing ${r}`);
       for (const [k, x] of Object.entries(o)) {
-        const ft = t.fields![k];
+        const ft = Object.hasOwn(t.fields!, k) ? t.fields![k] : undefined;
         if (!ft) no(`unknown member ${k}`);
         checkValue(ft!, x, `${path}.${k}`, types);
       }
@@ -464,6 +467,15 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
     }
     case 'ref':
       return checkValue(types[t.to!]!, v, path, types);
+    case 'filter':
+      if (!isObject(v)) no('must be a filter, an object');
+      try {
+        checkEventFilter(v);
+      } catch (e) {
+        no(e instanceof AnkhError ? e.message.slice(e.code.length + 2) : (e as Error).message);
+      }
+      if (t.max !== undefined && utf8(canonical(v)).length > t.max) no(`must be at most ${t.max} bytes in canonical form`);
+      return;
   }
 }
 
@@ -489,6 +501,7 @@ const TAKES: Record<TypeName, { optional: string[]; required?: string[] }> = {
   object: { optional: ['required'], required: ['fields'] },
   map: { optional: ['max'], required: ['of'] },
   ref: { optional: [], required: ['to'] },
+  filter: { optional: ['max'] },
 };
 
 /** 04 §5.4: the types `exact` indexes, alone or in an array. */

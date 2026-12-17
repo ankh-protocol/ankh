@@ -90,7 +90,7 @@ find it again when its server is gone.
   ([05 §4](../spec/05-relays.md#4-authentication)) naming the server, the
   action and the files' hashes, with scope fields so signers ask "Upload
   files to cdn.example.com?" ([08 §2.3](../spec/08-signers.md#23-sign)).
-  This is [open question 4](rationale.md#open-questions).
+  This is [open question 3](rationale.md#open-questions).
 - [x] **Media in events.** A media object, for what NIP-92's `imeta` tags
   say: the URL, the hash as a digest, the type, size and dimensions, alt
   text and a placeholder, so clients can check a file and find copies of it
@@ -333,7 +333,7 @@ and index by, published in a `def` event
   indexes, so that queries across kinds, such as notifications, work.
 - [ ] **Standard definitions** for the common kinds (posts, follows,
   reactions, reposts, articles, reports, relay lists), and who publishes
-  them ([open question 5](rationale.md#open-questions)).
+  them ([open question 4](rationale.md#open-questions)).
 - [ ] **Audit the kind flags** (`storage`, `expires`, `maxLifetime`,
   `editable`, `deletable`, `store`, `scope`;
   [04 §5.2](../spec/04-events.md#52-definitions)), and consider removing or
@@ -576,12 +576,23 @@ browsers, over Unix sockets, on Android and through relays
 - [ ] Scope fields for more kinds, as they're ported: whatever replaces
   NIP-98 HTTP auth and Blossom's tokens, and app data
   ([08 §2.3](../spec/08-signers.md#23-sign)).
-- [ ] **Keys for apps.** Instead of asking a signer for each event, an app
-  could hold a signing key of its own, issued by the root and limited to
-  some kinds, which relays would refuse to accept for others. Any signing key
-  signs for the whole identity today ([02 §2](../spec/02-identity.md#2-keys)),
-  so this changes key events and what relays check. See
-  [open question 3](rationale.md#open-questions).
+- [x] **Keys for apps.** The root can limit a key with `allow`, filters one
+  of which every event it signs must match, in the key event's slot so they
+  never change ([03 §1.1](../spec/03-keys.md#11-limited-keys)); signers
+  issue one with `issueLimited`
+  ([08 §2.5](../spec/08-signers.md#25-issue-and-revoke)). From Danny M's
+  [#20](https://github.com/ankh-protocol/ankh/pull/20).
+- [ ] **What a limited key signed itself.** A filter can't say "deletions of
+  what this key signed" or "edits of versions this key made", since a
+  deletion can name events its verifier doesn't have, and a filter sees one
+  event. Today an app's key that may edit an address may also replace what
+  the user's other keys wrote there. Decide whether relays should check
+  either against the targets they hold, and what a verifier without them
+  does.
+- [ ] **Showing limits to people.** Signers have to put a key's filters in
+  words before the user approves them ([08 §2.5](../spec/08-signers.md#25-issue-and-revoke)).
+  Work out how in a real signer, and whether filters need a form that's
+  easier to describe.
 - [ ] **Make `signer-message` regular.** It is a message, never edited, but
   it is addressable with a ULID slot because its encryption uses the slot as
   associated data ([08 §8.4](../spec/08-signers.md#84-encryption)). A regular

@@ -146,8 +146,9 @@ test('the body: named fields with no null, at most 8 levels deep', () => {
   assert.match(reason(tree('hi')), /body must be an object/);
   assert.match(reason(tree({ leaf: null })), /null/);
   assert.match(reason(check({ ...event(dave, { kind: kindOf(TREE), body: {} }), body: { n: 1.5 } })), /integers/);
+  // Every name a definition gives is camelCase, so a name that isn't is no member of it, and a map's names are checked as such.
   for (const name of ['Title', 'a.b', '$or', '_x', '1x', '', 'x'.repeat(65), 'reply_version', 'reply-version', 'replyVersion!']) {
-    assert.match(reason(tree({ [name]: 'v' })), /field names/, JSON.stringify(name));
+    assert.match(reason(tree({ [name]: 'v' })), /unknown member/, JSON.stringify(name));
   }
   // Member names are camelCase: a lowercase letter, then letters and digits.
   for (const name of ['replyVersion', 'x', 'distanceM', 'h2', 'a'.repeat(64)]) assert.ok(FIELD_NAME.test(name), name);

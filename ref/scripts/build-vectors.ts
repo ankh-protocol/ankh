@@ -226,6 +226,7 @@ function kindVectors() {
     { name: 'a pattern of more than 256 atoms, written out', definition: regular({ s: { type: 'string', pattern: '[a-z]{1,128}-[a-z]{1,128}' } }) },
     { name: 'a pattern of [^]', definition: regular({ s: { type: 'string', pattern: '[^]' } }) },
     { name: 'a slot whose pattern doesn\'t parse', definition: { name: 'example', storage: 'addressable', slot: { type: 'string', pattern: '(a' }, fields: {} } },
+    { name: 'exact on a filter, which isn\'t a scalar', definition: regular({ f: { type: 'filter', index: ['exact'] } }) },
   ].map((c) => {
     try {
       checkDefinition(c.definition);
@@ -307,7 +308,12 @@ function keyVectors() {
   const tabletRetired = heidi.issue(2, { at: 300_000, prev: tablet, name: 'Tablet', revoked: 'retired' });
   const ivy = makeIdentity('vector/ivy');
   const ivyKey = ivy.issue(0, { name: 'Ivy\'s phone' });
-  const keyEvents = [phone, laptop, tablet, phoneLost, laptopRenewed, tabletRetired, ivyKey];
+  // Key 4 is a chess app's, limited to notes tagged chess, and go if they like (03 §1.1). Key 3 is never issued.
+  const chessAllow = [{ kind: K.note, 'body.topics': { $all: ['chess'], $not: { $elemMatch: { $nin: ['chess', 'go'] } } } }];
+  const chessKey = heidi.issue(4, { at: 3_000, name: 'Chess', allow: chessAllow });
+  const chess = heidi.limited(4, chessAllow);
+  const chessNote = (ms: number, topics: string[], kind = K.note) => createEvent({ author: id, signer: chess, kind, published: at(ms), body: { content: '1. e4', topics } });
+  const keyEvents = [phone, laptop, tablet, phoneLost, laptopRenewed, tabletRetired, ivyKey, chessKey];
 
   /** A regular event, by Heidi with signing key n. */
   const regular = (n: number, o: { at: number; body: Body; kind?: string }): Event =>
@@ -416,13 +422,18 @@ function keyVectors() {
       name: 'an auth event expiring more than ten minutes after it was made: invalid',
       event: createEvent({ author: id, signer: heidi.signing(1), kind: AUTH_KIND, published: at(500_000), expires: at(1_100_001), body: { relay: 'https://relay.example.com' } }),
     },
+    { name: 'a note by the chess key, tagged chess and go, which its allow matches: valid', event: chessNote(440_000, ['go', 'chess']) },
+    { name: 'a note by the chess key without the chess tag: invalid', event: chessNote(441_000, ['go']) },
+    { name: 'a note by the chess key with a tag its allow doesn\'t list: invalid', event: chessNote(442_000, ['chess', 'news']) },
+    { name: 'a post by the chess key, a kind its allow doesn\'t name: invalid', event: chessNote(443_000, ['chess'], K.post) },
     { name: 'a key event: valid, signed by the root', event: laptopRenewed },
+    { name: 'the chess key\'s key event, its slot the digest of its allow and key: valid', event: chessKey },
     { name: 'another identity: valid', event: ivyPost },
   ];
   const lookup = kinds(...VECTOR_KINDS.map((n) => DEFINITIONS[n] as Definition));
   const checked = cases.map((c) => ({ ...c, expected: validateEvent(c.event, keyEvents, lookup) }));
 
-  const states = [heidi.signing(0), heidi.signing(1), heidi.signing(2)].map((k) => resolveKey(id, k.id, keyEvents)!);
+  const states = [heidi.signing(0), heidi.signing(1), heidi.signing(2), chess].map((k) => resolveKey(id, k.id, keyEvents)!);
 
   // Queries over the valid events above, as a store holds them (05 §2.2–2.3).
   const store = new Store(() => T0 + 20_000_000_000);
@@ -467,7 +478,7 @@ function keyVectors() {
   });
   return {
     keysFile: {
-      description: 'An slh128s identity with three falcon512 keys: one revoked as compromised, one with an until time that is renewed, one retired; and another identity with one key (02, 03).',
+      description: 'An slh128s identity with four falcon512 keys: one revoked as compromised, one with an until time that is renewed, one retired, and one limited by allow to notes tagged chess (03 §1.1); and another identity with one key (02, 03).',
       identity: id,
       keyEvents: keyEvents,
       resolved: states,

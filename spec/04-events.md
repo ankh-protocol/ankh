@@ -30,7 +30,7 @@ defines and no kind can change:
 | --- | --- | --- | --- | --- |
 | `id` | digest | required | required | `D(event; id, sig)`. |
 | `author` | identity | required | required | The author's identity, a DID: in this draft its root key, as a `did:key` ([02 §1](02-identity.md#1-the-identity)). |
-| `key` | digest or key | required | required | The key that made `sig`: the key digest of a signing key the author issued ([02 §3](02-identity.md#3-how-an-event-proves-its-author)), or, in a key event and only there, the author's root, as a `did:key` ([03 §1](03-keys.md#1-the-key-event)). |
+| `key` | digest or key | required | required | The key that made `sig`: the slot of the key event that issued it, the key digest of a signing key the author issued or, for a limited key, the digest of its `allow` and key ([02 §3](02-identity.md#3-how-an-event-proves-its-author), [03 §1](03-keys.md#1-the-key-event)); or, in a key event and only there, the author's root, as a `did:key`. |
 | `kind` | digest | required | required | What the event is: the digest of its kind's definition (§5). |
 | `published` | timestamp | required | required | When the event was made, or for an addressable event, when its address was first published ([01 §7](01-encoding.md#7-timestamps)). The same in every version, but for a merge of two first versions (§6.4). |
 | `updated` | timestamp | not allowed | required | When this version was made. Equal to `published` on a first version, and never earlier. |
@@ -119,7 +119,9 @@ paths the definition indexes (§5.4), such as `body.title` and
    then letters and digits, as `name`, `replyVersion` or `durationMs`. So
    every name of several words is written one way, in every kind. Names
    can't contain `.`, which separates path segments in queries, or start
-   with `$`, which marks query operators.
+   with `$`, which marks query operators. The one exception is inside a
+   value of type `filter` (§5.3), a query filter, whose names are its
+   operators and paths: no query can reach into it.
 3. **Only what the definition allows.** Every field has the type the
    definition gives it, and an object has no member its definition doesn't
    name (§5.6).
@@ -162,7 +164,9 @@ An event is **valid** when:
    - in a key event, the author's root, which `key` MUST name. Only a key
      event may name a root ([03 §1](03-keys.md#1-the-key-event));
    - otherwise, the key issued by a valid key event by `author` whose slot is
-     `key`.
+     `key`. If that key event limits the key with `allow`, the event MUST
+     match one of its filters ([03 §1.1](03-keys.md#11-limited-keys)), even
+     if the root endorsed it.
 4. For the core kinds, it follows their rules (§5.7).
 
 If the verifier has no key event for `key`, or no definition for `kind`, the
@@ -181,9 +185,10 @@ against what they have.
 
 `author` never changes, whatever happens to the keys. Everything that points
 at a user uses it: references in bodies, queries, follows, mentions, zaps,
-names. Every key an identity issues signs for the whole identity, so a note
-written on the phone can be edited from the laptop, and a deletion from any
-device applies to everything the identity published.
+names. Every key an identity issues signs for the whole identity, unless the
+root limited it ([03 §1.1](03-keys.md#11-limited-keys)), so a note written on
+the phone can be edited from the laptop, and a deletion from any device
+applies to everything the identity published.
 
 ## 4. Revoked keys
 
@@ -316,6 +321,7 @@ A type is an object whose member `type` names it:
 | `object` | an object with the members `fields` names, each of its type, and no others | `fields` (required); `required`: the members it must have |
 | `map` | an object whose member names are any member names (§1.1), each holding a value of type `of` | `of` (required); `max`: how many members |
 | `ref` | a value of the type `types` names `to` | `to` (required) |
+| `filter` | a filter on one event: a query's `where` ([05 §2.2](05-relays.md#22-queries)) without `$text`, `$prefix` or subqueries, which a verifier decides from the event alone, indexed or not (below) | `max`: its size in bytes, in canonical form |
 
 The type of a field, or of an object's member, may also take `index`
 (§5.4); no other type does, not an array's or a map's `of`, nor a named type.
@@ -360,6 +366,17 @@ strangers, so:
   string, with an automaton, as RE2 and Rust's `regex` do, and not with a
   backtracking engine, such as JavaScript's `RegExp` or PCRE, which a pattern
   like `(a+)+b` keeps busy for hours on a string of a few dozen characters.
+
+**Filters.** A `filter` holds a condition on an event, written as a query's
+`where` is ([05 §2.2](05-relays.md#22-queries)): conditions on the event's
+members and body paths, with the same operators, `$and`, `$or` and `$nor`.
+It is decided from one event by itself, so it has no `$text`, `$prefix` or
+subqueries ([05 §2.3](05-relays.md#23-joins)), which depend on a relay's
+indexes and other events. A condition on a body path is decided from the
+body, whether or not the event's kind indexes the path: where a query
+leaves an unindexed path unknown, a filter reads it. A filter can't be
+indexed, and is the only value whose member names don't follow §1.1. A key
+event's `allow` is one ([03 §1.1](03-keys.md#11-limited-keys)).
 
 ### 5.4 Indexes
 
@@ -466,8 +483,8 @@ publish their definitions:
 
 | Name | Id | Storage | Defined in | Relays |
 | --- | --- | --- | --- | --- |
-| `def` | `1220ba9cf9beee188daf7855776afb1ee630b5af4ccf12b830a305321e41b7cb40a3` | addressable, the kind it defines | here | learn the kind its body defines, and check its slot |
-| `key` | `1220368348422facd48ca942ba0a34c30aa61c48730b713d3b7ebf54edda25027acf` | addressable | [03 §1](03-keys.md#1-the-key-event) | check signatures against it, and enforce revocation |
+| `def` | `12202f80b2355ed718a1d0074a44cab30c46c3e57a22cfc9f9441d587827bcaeecc2` | addressable, the kind it defines | here | learn the kind its body defines, and check its slot |
+| `key` | `1220e6140a03934402cf358183e65add9e471f10aa8613f4a4d4dd24e89cfee1c0d2` | addressable | [03 §1](03-keys.md#1-the-key-event) | check signatures against it, and enforce revocation |
 | `deletion` | `12200cf2cd69439dee26fe1a8fd7b97e1f18f2bca20fbba1c38fc1895408eed409ec` | regular | §8 | remove what it names |
 | `auth` | `1220298fbea03abd29d3ed8a026be490211d3440dce423a91f1b6c3981c73314f1e3` | regular | [05 §4](05-relays.md#4-authentication) | authenticate the request that carries it |
 
@@ -487,7 +504,7 @@ included:
     "type": {
       "type": "object",
       "fields": {
-        "type": { "type": "string", "values": ["string", "integer", "boolean", "timestamp", "ulid", "identity", "event", "address", "reference", "digest", "key", "url", "base64url", "array", "object", "map", "ref"] },
+        "type": { "type": "string", "values": ["string", "integer", "boolean", "timestamp", "ulid", "identity", "event", "address", "reference", "digest", "key", "url", "base64url", "array", "object", "map", "ref", "filter"] },
         "min": { "type": "integer" },
         "max": { "type": "integer" },
         "values": { "type": "array", "of": { "type": "string", "max": 256 }, "min": 1, "max": 64, "unique": true },
@@ -780,8 +797,8 @@ these changes:
 
 | Name | Id | Storage, slot | Defined in |
 | --- | --- | --- | --- |
-| `def` | `1220ba9cf9beee188daf7855776afb1ee630b5af4ccf12b830a305321e41b7cb40a3` | addressable, the kind it defines | §5.7 |
-| `key` | `1220368348422facd48ca942ba0a34c30aa61c48730b713d3b7ebf54edda25027acf` | addressable, the key digest of the key it issues | [03 §1](03-keys.md#1-the-key-event) |
+| `def` | `12202f80b2355ed718a1d0074a44cab30c46c3e57a22cfc9f9441d587827bcaeecc2` | addressable, the kind it defines | §5.7 |
+| `key` | `1220e6140a03934402cf358183e65add9e471f10aa8613f4a4d4dd24e89cfee1c0d2` | addressable, the key digest of the key it issues, or the digest of its `allow` and key | [03 §1](03-keys.md#1-the-key-event) |
 | `deletion` | `12200cf2cd69439dee26fe1a8fd7b97e1f18f2bca20fbba1c38fc1895408eed409ec` | regular | §8 |
 | `auth` | `1220298fbea03abd29d3ed8a026be490211d3440dce423a91f1b6c3981c73314f1e3` | regular | [05 §4](05-relays.md#4-authentication) |
 | `profile` | `12208d5c22b5c74894871522104c3efbb1024a456ab721cfbcf57462a08e031be05a` | addressable, `""` | §10.1 |

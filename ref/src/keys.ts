@@ -1,15 +1,18 @@
 // 02 Identities and keys, 03 Key events.
 
 import { CONTEXT, verifyRoot } from './algs.ts';
-import { checkEvent, endorsedOf, issuedKey, revocationOf, timeOf, untilOf, type Event, type Revocation } from './event.ts';
+import { allowOf, checkEvent, endorsedOf, issuedKey, revocationOf, timeOf, untilOf, type Event, type Revocation } from './event.ts';
 import { KEY_KIND } from './kinds.ts';
+import { matchesEvent, type Filter } from './query.ts';
 
 /** What the author's key events say about one signing key (03 §3). */
 export interface KeyState {
   /** The typed signing key. */
   key: string;
-  /** Its key digest, which is also the slot of its key events. */
+  /** The slot of its key events, which events signed with it name in `key`: its key digest, or with `allow`, the digest of both (03 §1). */
   id: string;
+  /** What the key may sign, if its key event limits it (03 §1.1). The same in every version. */
+  allow?: Filter[];
   /** Set once any version revoked it; `compromised` wins over `retired`. */
   revoked?: Revocation;
   /** When it was revoked: the earliest `updated` among the versions that revoke it. */
@@ -51,6 +54,8 @@ export function resolveKey(author: string, id: string, events: unknown[]): KeySt
   const untils = heads.map(untilOf).filter((u) => u !== undefined);
   const newest = [...heads].sort((a, b) => (timeOf(a) !== timeOf(b) ? (timeOf(a) < timeOf(b) ? 1 : -1) : a.id < b.id ? -1 : 1))[0]!;
   const state: KeyState = { key: issuedKey(newest), id };
+  const allow = allowOf(newest);
+  if (allow !== undefined) state.allow = allow;
   if (revocations.includes('compromised')) state.revoked = 'compromised';
   else if (revocations.includes('retired')) state.revoked = 'retired';
   if (revokedAt !== undefined) state.revokedAt = revokedAt;
@@ -60,6 +65,11 @@ export function resolveKey(author: string, id: string, events: unknown[]): KeySt
   const name = newest.body.name;
   if (typeof name === 'string') state.name = name;
   return state;
+}
+
+/** 03 §1.1: may this key sign event `e`? Always, unless its key event limits it: then if a filter in `allow` matches. */
+export function keyAllows(state: KeyState, e: Event): boolean {
+  return state.allow === undefined || state.allow.some((f) => matchesEvent(e, f));
 }
 
 /**

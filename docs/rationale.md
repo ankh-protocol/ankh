@@ -104,6 +104,44 @@ holds the root controls the identity, and losing it is final. Signing keys,
 on the other hand, are cheap: each device can have its own, and losing a
 device means revoking one key, not losing the identity.
 
+### Keys for apps
+
+A signer ([08](../spec/08-signers.md)) lets an app sign without holding the
+user's keys, but the app asks it for every event, and a permission that
+signs without asking still sends each one through the signer. A chess app
+that posts every move, or a bot, wants a key of its own, and no key of an
+identity should be able to do everything the identity can. So the root can
+limit a key with `allow` ([03 §1.1](../spec/03-keys.md#11-limited-keys)),
+filters one of which every event the key signs must match. The app signs on
+its own, and relays and readers check the limits against the key event they
+already fetch to check its signature: nothing else to look up, and an app
+that oversteps its key is refused everywhere, not just by a well-behaved
+client.
+
+**Filters, not a language of their own.** The limits are written as queries'
+`where` is ([05 §2.2](../spec/05-relays.md#22-queries)), less what needs a
+relay's indexes or other events, so whoever writes a query can write a
+limit, and every implementation already has the code. A body's member names
+can't start with `$` or contain `.`, which a filter needs, so `filter` is a
+type of its own ([04 §5.3](../spec/04-events.md#53-types)) whose contents are
+exempt: no query reaches inside it, so its names can't be mistaken for paths.
+The same type can hold other rules on events later, such as who may read
+them. A body is at most 8 levels deep, and an `allow` that says "tagged
+chess, and nothing but chess or go" uses all eight, so `allow` is a list of
+filters, any of which may match, rather than one filter with `$or`, which
+would need a ninth.
+
+**The limits are part of the key's address.** A key event's slot is the
+digest of its `allow` and its key, so every version has the same limits and
+no verifier can see a different set from another. Otherwise the root could
+sign two versions with different limits, and a relay that had seen only the
+looser one would take what the stricter forbids. Changing what an app may do
+takes a new key, which a revocation of the old one follows.
+
+**Limits are public.** They are in a key event anyone can fetch, so they say
+which apps a user runs and what each may do. A key event's `name` tells
+much of that already.
+
 ### The root uses SLH-DSA-SHA2-128s
 
 The root can't be replaced, so its parameter set is permanent for each
@@ -736,16 +774,12 @@ the signature.
 1. **Encryption.** ML-KEM is a lattice scheme, like Falcon.
    Alternatives include a hybrid with HQC, or HQC alone, once standardized.
 2. **MLS for groups:** the cipher suite and event kinds.
-3. **Keys for apps.** Signers ([08](../spec/08-signers.md)) let apps sign
-   without holding the user's keys, but ask the signer for every event. An
-   app could instead hold a short-lived signing key of its own, limited to
-   some kinds, if key events could say so and relays enforced it.
-4. **Blossom authorization** uses Nostr-signed events and needs an Ankh
+3. **Blossom authorization** uses Nostr-signed events and needs an Ankh
    equivalent ([to do](todo.md#media-uploads)).
-5. **Standard kinds.** Who publishes the definitions of common kinds, such as
+4. **Standard kinds.** Who publishes the definitions of common kinds, such as
    posts, follows and reactions, and the conventions for the field names
    kinds share, so that apps agree on them.
-6. **How ids are made.** Ids hash RFC 8785 canonical JSON. A Nostr-style array
+5. **How ids are made.** Ids hash RFC 8785 canonical JSON. A Nostr-style array
    or a length-prefixed binary layout would leave fewer edge cases between
    languages. Events stay JSON on the wire, so this is only about what is
    hashed and signed.

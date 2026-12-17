@@ -53,7 +53,7 @@ fall, SHA-256:
 | --- | --- |
 | [01 Encoding and cryptography](spec/01-encoding.md) | JSON canonicalization, hashes, algorithms, keys as `did:key`, signatures, timestamps, `ankh:` URIs |
 | [02 Identities and keys](spec/02-identity.md) | The root key, signing and encryption keys, how events prove their author |
-| [03 Key events](spec/03-keys.md) | Issuing, renewing and revoking signing keys, and what relays and clients do with revoked keys |
+| [03 Key events](spec/03-keys.md) | Issuing, renewing and revoking signing keys, limiting a key to some events for an app to hold, and what relays and clients do with revoked keys |
 | [04 Events](spec/04-events.md) | The event format and its body, references, kinds and their definitions (schemas, indexes, core kinds), regular and addressable events, addresses and versions, expiration, deletion, revocation |
 | [05 Relays](spec/05-relays.md) | The HTTP API: endpoints, CORS, caching and errors; publishing, forks and merges, queries and joins, indexes, subscriptions over Server-Sent Events, key events, auth, relay info, kind definitions |
 | [06 Encryption](spec/06-encryption.md) | ML-KEM encryption keys, sealing payloads to them, groups |

@@ -114,14 +114,15 @@
         "where": {
           "kind": {
             "$nin": [
-              "1220368348422facd48ca942ba0a34c30aa61c48730b713d3b7ebf54edda25027acf",
-              "1220ba9cf9beee188daf7855776afb1ee630b5af4ccf12b830a305321e41b7cb40a3"
+              "1220e6140a03934402cf358183e65add9e471f10aa8613f4a4d4dd24e89cfee1c0d2",
+              "12202f80b2355ed718a1d0074a44cab30c46c3e57a22cfc9f9441d587827bcaeecc2"
             ]
           }
         },
         "versions": "all"
       },
       "expected": [
+        "12207019e97a8c0c10ba3fee87e493d74b56406c232f98d31e5509e315c7a42a03f5",
         "12200402452db2dd4c7d2f61dbf5c18f4cfa5c6fe7508abbbfe8c332391f724fe31a",
         "12205622f9231ab1741b33a6b770929bb1ae6d75de130a3282361c40c622f1c84548",
         "12209ccc26215489ba0f3bdf82489fcd3f2c2aca5849db82618402f369fbc87a50f6",
@@ -141,8 +142,8 @@
         "where": {
           "kind": {
             "$nin": [
-              "1220368348422facd48ca942ba0a34c30aa61c48730b713d3b7ebf54edda25027acf",
-              "1220ba9cf9beee188daf7855776afb1ee630b5af4ccf12b830a305321e41b7cb40a3"
+              "1220e6140a03934402cf358183e65add9e471f10aa8613f4a4d4dd24e89cfee1c0d2",
+              "12202f80b2355ed718a1d0074a44cab30c46c3e57a22cfc9f9441d587827bcaeecc2"
             ]
           },
           "updated": {
@@ -164,8 +165,8 @@
         "where": {
           "kind": {
             "$nin": [
-              "1220368348422facd48ca942ba0a34c30aa61c48730b713d3b7ebf54edda25027acf",
-              "1220ba9cf9beee188daf7855776afb1ee630b5af4ccf12b830a305321e41b7cb40a3"
+              "1220e6140a03934402cf358183e65add9e471f10aa8613f4a4d4dd24e89cfee1c0d2",
+              "12202f80b2355ed718a1d0074a44cab30c46c3e57a22cfc9f9441d587827bcaeecc2"
             ]
           },
           "published": {
@@ -183,19 +184,19 @@
       "name": "a kind's definition by the kind, the slot of its def events",
       "query": {
         "where": {
-          "kind": "1220ba9cf9beee188daf7855776afb1ee630b5af4ccf12b830a305321e41b7cb40a3",
+          "kind": "12202f80b2355ed718a1d0074a44cab30c46c3e57a22cfc9f9441d587827bcaeecc2",
           "slot": "1220b28fbbaa3753c85805a18fd69cc20379cce2bcaeef793f809bda3c66f12db700"
         }
       },
       "expected": [
-        "122019f8088f2fa6ece94c3a179e803bb18828f3cb79e2a3b44e63c720cc3b5b4787"
+        "1220ba59ae14db2b1bfd4e1764be833ad2fad9d532a2854dcd8d63f19aa9d9734e0b"
       ]
     },
     {
       "name": "definitions by name",
       "query": {
         "where": {
-          "kind": "1220ba9cf9beee188daf7855776afb1ee630b5af4ccf12b830a305321e41b7cb40a3",
+          "kind": "12202f80b2355ed718a1d0074a44cab30c46c3e57a22cfc9f9441d587827bcaeecc2",
           "body.name": {
             "$in": [
               "post",
@@ -205,8 +206,8 @@
         }
       },
       "expected": [
-        "12204ac6066bc8f11e4fe1c46b691fe4b91a59897a7dea9c06991f35f3eb9fd1a9f5",
-        "1220fb5343c3efd3c2a902f6a9440bbd5b86460d7a95571719969fee849abc5816fc"
+        "122001024acc11ab208026f0144fde2e6cf85c8bcc58c29d6ff4a14e6adfd636dc8d",
+        "1220ca9e9e85e067acd49f77686585af6e7babab96d009d9f17d4075db41e7197021"
       ]
     },
     {

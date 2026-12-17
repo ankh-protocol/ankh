@@ -54,8 +54,9 @@ needed only to issue and revoke keys, so it can be kept offline (§5).
 All three are written as `did:key` DIDs ([01 §5](01-encoding.md#5-keys-and-key-digests)).
 
 Any signing key the identity has issued and not revoked signs for the whole
-identity. Only the root can issue or revoke signing keys; a signing key can't
-issue another.
+identity, unless the root limited it to some events, as for a key an app
+holds ([03 §1.1](03-keys.md#11-limited-keys)). Only the root can issue or
+revoke signing keys; a signing key can't issue another.
 
 ## 3. How an event proves its author
 
@@ -66,7 +67,8 @@ its `key` is the author's root, as a `did:key`
 same string as the `author`.
 
 Every other event carries in `key` the key digest of the signing key that
-signed it:
+signed it, or for a limited key, the digest of its limits and key
+([03 §1.1](03-keys.md#11-limited-keys)):
 
 ```json
 {
@@ -78,10 +80,11 @@ signed it:
 ```
 
 The signing key itself is in the key event at the address (`author`, `key`,
-the key digest): its slot is the key digest of the key it issues
-([03 §1](03-keys.md#1-the-key-event)). A verifier fetches that key event once
-([05 §3](05-relays.md#3-keys)), checks it, and checks the event's signature
-with the key it issues. It caches the key event, so later events signed with
+the key digest): its slot is the key digest of the key it issues, or that
+digest of a limited key ([03 §1](03-keys.md#1-the-key-event)). A verifier
+fetches that key event once ([05 §3](05-relays.md#3-keys)), checks it, and
+checks the event's signature with the key it issues, and that the event is
+within the key's limits if it has any. It caches the key event, so later events signed with
 the same key need nothing more.
 
 ## 4. What Ankh does not do
