@@ -119,9 +119,9 @@
       "name": "a key event: the slot is a key digest",
       "valid": true,
       "author": "did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4",
-      "kind": "122061640dec4af7e3996ef24e933ff3601cfd5437b803e8143c74095723141e104a",
+      "kind": "1220368348422facd48ca942ba0a34c30aa61c48730b713d3b7ebf54edda25027acf",
       "slot": "12202f66cb8a95b8bdf284bd1fd3f2d983c6cb2bcdb9ac1065624a44b11f2de27ac5",
-      "uri": "ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/122061640dec4af7e3996ef24e933ff3601cfd5437b803e8143c74095723141e104a/12202f66cb8a95b8bdf284bd1fd3f2d983c6cb2bcdb9ac1065624a44b11f2de27ac5"
+      "uri": "ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/1220368348422facd48ca942ba0a34c30aa61c48730b713d3b7ebf54edda25027acf/12202f66cb8a95b8bdf284bd1fd3f2d983c6cb2bcdb9ac1065624a44b11f2de27ac5"
     },
     {
       "name": "a follow: an identity in the slot, whose colons stay as they are",

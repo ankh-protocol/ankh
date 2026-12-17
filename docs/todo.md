@@ -218,10 +218,18 @@ the relay who is connected; nothing uses it to decide who may read what.
 
 - [ ] **Who can read an event.** Let authors say which authenticated
   identities a relay may serve an event to: a list of identities, the members
-  of a group, the author's followers. Relays have to act on it, so by the
-  rule for header fields it belongs in the header, not the body, and a relay
-  that doesn't understand it has to refuse the event rather than serve it to
-  everyone.
+  of a group, the author's followers. A relay that doesn't understand it has
+  to refuse the event rather than serve it to everyone. **Proposal: private
+  kinds.** A kind's definition names a body field as its readers, such as
+  `"readers": "to"`, an array of identities, and relays serve events of the
+  kind only to authenticated requests from the author or a reader: in
+  answers, counts, subqueries and subscriptions, and never in a `forked` or
+  `missing` answer to anyone else. A relay that can't enforce it refuses the
+  kind with `kind-refused`. It is per kind, not per event, so a private post
+  is a different kind from a public one, which clients then can't confuse;
+  and it hides events from other users, not from the relay, so it
+  complements encryption rather than replacing it. Direct messages, drafts,
+  moderators' reports and remote signers' `signer-message` would use it.
 - [ ] **Rules as queries.** A rule could be a filter evaluated against the
   connected identity, reusing joins: "readers are the slots of my `reader`
   events", or "members are the identities a group's `membership` events
@@ -565,6 +573,10 @@ browsers, over Unix sockets, on Android and through relays
   signs for the whole identity today ([02 §2](../spec/02-identity.md#2-keys)),
   so this changes key events and what relays check. See
   [open question 3](rationale.md#open-questions).
+- [ ] **Make `signer-message` regular.** It is a message, never edited, but
+  it is addressable with a ULID slot because its encryption uses the slot as
+  associated data ([08 §8.4](../spec/08-signers.md#84-encryption)). A regular
+  one needs other associated data, such as its recipient and `published`.
 - [ ] Test vectors for the remote transport: a pairing, its session keys, and
   a message each way, and the reference implementation to make them.
 - [ ] Try the transports in real signers: Din's for the browser and Unix

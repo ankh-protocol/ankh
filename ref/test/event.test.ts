@@ -68,7 +68,7 @@ test('a kind is the digest of its definition, which the verifier needs', () => {
   assert.equal(check(post).valid, true);
   // Without the definition, the event is neither valid nor invalid until it turns up.
   const v = validateEvent(post, keys());
-  assert.deepEqual(v, { valid: false, unresolved: true, code: 'kind-missing', reason: `need the definition of ${POST_KIND}` });
+  assert.deepEqual(v, { valid: false, unresolved: true, code: 'kind-missing', reason: `need the definition of ${POST_KIND}`, kind: POST_KIND });
   for (const kind of ['post', 'pub.ditto.zap-split', POST_KIND.toUpperCase(), POST_KIND.slice(0, -2), 1]) {
     assert.match(reason(check(reid({ ...post, kind }))), /kind must be a digest/, String(kind));
   }
@@ -267,8 +267,8 @@ test('deletions are regular, and name their author\'s events by id and addresses
   assert.match(reason(check(del({ delete: [addr(K.article, 'x', makeIdentity('dave-impostor').identity)] }))), /its author/);
   assert.match(reason(check(del({ delete: [dave.identity] }))), /not identities/);
   assert.match(reason(check(del({ delete: [`${dave.identity}:post`] }))), /must be an identity, an event id or an address/);
-  assert.match(reason(check(del({ delete: [addr(KEY_KIND, dave.signing(0).id)] }))), /key events cannot be deleted/);
-  assert.match(reason(check(del({ delete: [addr(DEF_KIND, K.post)] }))), /def events cannot be deleted/);
+  assert.match(reason(check(del({ delete: [addr(KEY_KIND, dave.signing(0).id)] }))), /events of kind key can't be deleted/);
+  assert.match(reason(check(del({ delete: [addr(DEF_KIND, K.post)] }))), /events of kind def can't be deleted/);
   assert.match(reason(check(event(dave, { kind: DELETION_KIND, slot: 'd', body: { delete: [post.id] } }))), /kind deletion is regular/);
   // An id names an event the verifier may not have, so another author's event, or a key event, by id is still a valid deletion.
   assert.equal(check(del({ delete: [dave.issue(0).id] })).valid, true);
@@ -332,7 +332,7 @@ test('def events are addressable, their slot the kind they define, and publish d
   assert.match(reason(check(reid({ ...d, slot: K.post }))), /a def event's slot is the kind it defines/);
   assert.match(reason(check(reid({ ...d, slot: 'article' }))), /slot: must be a digest/);
   assert.match(reason(check(reid({ ...d, slot: undefined, updated: undefined }))), /kind def is addressable/);
-  assert.match(reason(check(reid({ ...d, updated: at(5), prev: [d.id] }))), /a def event has no prev/);
+  assert.match(reason(check(reid({ ...d, updated: at(5), prev: [d.id] }))), /events of kind def aren't editable, so they have no prev/);
   assert.match(reason(check(reid({ ...d, expires: at(1) }))), /cannot expire/);
   const bad = (body: unknown) => check(reid({ ...d, body }));
   assert.match(reason(bad({ name: 'x', storage: 'regular' })), /missing fields/);

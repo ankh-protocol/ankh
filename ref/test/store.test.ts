@@ -66,13 +66,13 @@ test('a definition is found by its kind, as the slot of its def events, in every
   // A def event signed at another kind's slot, or a later version of one, is refused.
   const at6 = { author: fred.identity, signer: fred.signing(0), kind: DEF_KIND, updated: at(6), body: DEFINITIONS.post as unknown as Body };
   refused(s.publish(createEvent({ ...at6, slot: K.note })), 'invalid', /slot is the kind it defines/);
-  refused(s.publish(createEvent({ ...at6, slot: K.post, published: copies[1]!.published, prev: [copies[1]!.id] })), 'invalid', /has no prev/);
+  refused(s.publish(createEvent({ ...at6, slot: K.post, published: copies[1]!.published, prev: [copies[1]!.id] })), 'invalid', /aren't editable, so they have no prev/);
 });
 
 test('def events can\'t be deleted, by address or by id', () => {
   const s = store();
   const d = def(erin, DEFINITIONS.post);
-  refused(s.publish(ev({ kind: DELETION_KIND, at: 10, body: { delete: [formatAddress(me, DEF_KIND, K.post)] } })), 'invalid', /def events cannot be deleted/);
+  refused(s.publish(ev({ kind: DELETION_KIND, at: 10, body: { delete: [formatAddress(me, DEF_KIND, K.post)] } })), 'invalid', /events of kind def can't be deleted/);
   // An id names a regular event only, so a def event's id deletes nothing.
   assert.equal(code(s.publish(ev({ kind: DELETION_KIND, at: 11, body: { delete: [d.id] } }))), 'ok');
   assert.equal(s.get(d.id)?.id, d.id);
@@ -287,7 +287,71 @@ test('a deletion by id never removes another author\'s event or a deletion, and 
   assert.equal(code(s.publish(fredsLater)), 'ok');
   for (const id of [erin.issue(0).id, first.id, d.id]) assert.equal(s.get(id)?.id, id);
   // Key events can't be deleted by address either.
-  refused(s.publish(ev({ kind: DELETION_KIND, at: 11, body: { delete: [formatAddress(me, KEY_KIND, erin.signing(0).id)] } })), 'invalid', /key events cannot be deleted/);
+  refused(s.publish(ev({ kind: DELETION_KIND, at: 11, body: { delete: [formatAddress(me, KEY_KIND, erin.signing(0).id)] } })), 'invalid', /events of kind key can't be deleted/);
+});
+
+/** Kinds whose definitions set editable, deletable or store (04 §5.2). */
+const PIN: Definition = { name: 'pin', storage: 'addressable', slot: { type: 'string' }, editable: false, fields: { content: { type: 'string' } } };
+const RECEIPT: Definition = { name: 'receipt', storage: 'regular', deletable: false, fields: { content: { type: 'string' } } };
+const BADGE: Definition = { name: 'badge', storage: 'addressable', slot: { type: 'string' }, deletable: false, fields: { content: { type: 'string' } } };
+const PRESENCE: Definition = { name: 'presence', storage: 'regular', store: false, fields: { status: { type: 'string', values: ['online', 'away'] } } };
+const PIN_KIND = kindOf(PIN);
+const RECEIPT_KIND = kindOf(RECEIPT);
+const BADGE_KIND = kindOf(BADGE);
+const PRESENCE_KIND = kindOf(PRESENCE);
+function flagged() {
+  const s = store();
+  for (const d of [PIN, RECEIPT, BADGE, PRESENCE]) assert.deepEqual(s.publish(def(erin, d)), { ok: true });
+  return s;
+}
+
+test('a kind that isn\'t editable: no prev, though a second first version still forks', () => {
+  const s = flagged();
+  const v1 = ev({ kind: PIN_KIND, slot: 'top', body: { content: 'first' } });
+  assert.deepEqual(s.publish(v1), { ok: true });
+  refused(s.publish(ev({ kind: PIN_KIND, slot: 'top', at: 5, prev: v1, body: { content: 'edit' } })), 'invalid', /events of kind pin aren't editable, so they have no prev/);
+  assert.deepEqual(s.publish(ev({ kind: PIN_KIND, slot: 'top', at: 6, body: { content: 'again' } })), { ok: true, forked: [v1.id] });
+});
+
+test('a kind that isn\'t deletable: deletions can\'t name its addresses, and its ids delete nothing', () => {
+  const s = flagged();
+  const badge = ev({ kind: BADGE_KIND, slot: 'early-adopter', body: { content: '🏅' } });
+  const receipt = ev({ kind: RECEIPT_KIND, body: { content: 'paid' } });
+  const later = ev({ kind: RECEIPT_KIND, at: 1, body: { content: 'paid again' } });
+  for (const e of [badge, receipt]) assert.deepEqual(s.publish(e), { ok: true });
+  refused(s.publish(ev({ kind: DELETION_KIND, at: 10, body: { delete: [formatAddress(me, BADGE_KIND, 'early-adopter')] } })), 'invalid', /events of kind badge can't be deleted/);
+  // By id, the deletion is valid, since the verifier may not have the event, but it removes nothing, now or when it arrives.
+  assert.equal(code(s.publish(ev({ kind: DELETION_KIND, at: 11, body: { delete: [receipt.id, later.id] } }))), 'ok');
+  assert.equal(s.get(receipt.id)?.id, receipt.id);
+  assert.equal(code(s.publish(later)), 'ok');
+  // Deletions themselves aren't deletable.
+  const first = ev({ kind: DELETION_KIND, at: 12, body: { delete: [ev({ body: text('x') }).id] } });
+  s.publish(first);
+  s.publish(ev({ kind: DELETION_KIND, at: 13, body: { delete: [first.id] } }));
+  assert.equal(s.get(first.id)?.id, first.id);
+});
+
+test('a deletion naming an address of a kind the store doesn\'t know is unresolved', () => {
+  const s = store();
+  const unknown = kindOf({ name: 'mystery', storage: 'addressable', slot: { type: 'string' }, fields: {} });
+  const r = s.publish(ev({ kind: DELETION_KIND, at: 10, body: { delete: [formatAddress(me, unknown, 'x')] } }));
+  assert.equal(refused(r, 'kind-missing').kind, unknown, 'the kind it needs is the address\'s, not the deletion\'s');
+});
+
+test('a kind that isn\'t stored: validated and accepted, but never stored or returned', () => {
+  const s = flagged();
+  const online = ev({ kind: PRESENCE_KIND, body: { status: 'online' } });
+  const r = s.publish(online);
+  assert.deepEqual(r, { ok: true, stored: false });
+  assert.deepEqual(publishResponse(online.id, r), { status: 202, body: { id: online.id } });
+  assert.deepEqual(s.query({ where: { kind: PRESENCE_KIND } }), []);
+  assert.deepEqual(s.query({ where: { kind: PRESENCE_KIND }, versions: 'all' }), []);
+  assert.equal(s.count({ where: { kind: PRESENCE_KIND } }), 0);
+  assert.equal(s.get(online.id), undefined);
+  // It is still checked like any event.
+  refused(s.publish(ev({ kind: PRESENCE_KIND, body: { status: 'busy' } })), 'invalid', /body.status: must be one of/);
+  // Sent again, it is accepted again, not a duplicate: nothing was kept.
+  assert.deepEqual(s.publish(online), { ok: true, stored: false });
 });
 
 test('expired events are refused and stop being served', () => {

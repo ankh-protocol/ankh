@@ -41,6 +41,7 @@ check as rules of the core kind:
   "storage": "addressable",
   "slot": { "type": "digest" },
   "expires": "forbidden",
+  "deletable": false,
   "fields": {
     "key": { "type": "key" },
     "name": { "type": "string" },

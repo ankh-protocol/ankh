@@ -12,6 +12,7 @@ import {
   DELETION_KIND,
   FIELD_NAME,
   indexOf,
+  isDeletable,
   KEY_KIND,
   kindOf,
   MAX_INDEXED_VALUES,
@@ -140,6 +141,7 @@ export function checkAgainstKind(e: Event, d: Definition): void {
   }
   checkValue({ type: 'object', fields: d.fields, ...(d.required ? { required: d.required } : {}) }, e.body, 'body', d.types);
   checkIndexedValues(e, d);
+  if (d.editable === false && e.prev !== undefined) fail('invalid', `events of kind ${d.name} aren't editable, so they have no prev`);
 }
 
 /** The ids and addresses a deletion names (04 §8). Assumes it passed checkEvent. */
@@ -148,15 +150,20 @@ export function deletedTargets(e: Pick<Event, 'body'>): { ids: string[]; address
   return { ids: targets.filter(isDigest), addresses: targets.filter((t) => !isDigest(t)) };
 }
 
-/** 04 §8: the rules of deletions beyond their definition. */
-function checkDeletion(x: Event): void {
+/**
+ * 04 §8: the rules of deletions beyond their definition. Whether an address's
+ * kind is deletable takes its definition, so a deletion naming an address of
+ * a kind the verifier doesn't know is unresolved (`kind-missing`).
+ */
+function checkDeletion(x: Event, lookup: KindLookup): void {
   for (const t of x.body.delete as string[]) {
     if (isIdentity(t)) fail('invalid', 'a deletion names events and addresses, not identities');
     const a = parseAddress(t);
     if (!a) continue;
     if (a.author !== x.author) fail('invalid', 'a deletion can only delete its author\'s events');
-    if (a.kind === KEY_KIND) fail('invalid', 'key events cannot be deleted');
-    if (a.kind === DEF_KIND) fail('invalid', 'def events cannot be deleted');
+    const d = lookup(a.kind);
+    if (!d) throw new KindMissing(a.kind);
+    if (!isDeletable(d)) fail('invalid', `events of kind ${d.name} can't be deleted`);
   }
 }
 
@@ -164,7 +171,6 @@ function checkDeletion(x: Event): void {
 function checkDef(x: Event): void {
   checkDefinition(x.body);
   if (x.slot !== kindOf(x.body as unknown as Definition)) fail('invalid', 'a def event\'s slot is the kind it defines, the digest of its body');
-  if (x.prev !== undefined) fail('invalid', 'a def event has no prev: there is nothing to edit');
 }
 
 /** The signing key a key event issues. Assumes the event passed checkEvent. */
@@ -250,7 +256,7 @@ export function checkEvent(x: unknown, lookup: KindLookup = coreKinds): Event {
   if (!d) throw new KindMissing(e.kind);
   checkAgainstKind(e, d);
   if (e.kind === KEY_KIND) checkKeyEvent(e);
-  if (e.kind === DELETION_KIND) checkDeletion(e);
+  if (e.kind === DELETION_KIND) checkDeletion(e, lookup);
   if (e.kind === DEF_KIND) checkDef(e);
   return e;
 }

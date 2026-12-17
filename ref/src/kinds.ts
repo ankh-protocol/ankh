@@ -54,6 +54,12 @@ export interface Definition {
   types?: Record<string, Type>;
   expires?: 'forbidden' | 'optional' | 'required';
   maxLifetime?: number;
+  /** `false` if an addressable kind's events never replace one another: they have no `prev`. */
+  editable?: boolean;
+  /** `false` if deletions can't remove events of the kind (04 §8). */
+  deletable?: boolean;
+  /** `false` if relays only pass events of the kind to live subscribers, and never store them (04 §7). */
+  store?: boolean;
   scope?: string[];
 }
 
@@ -76,6 +82,8 @@ export const DEF_DEFINITION: Definition = {
   storage: 'addressable',
   slot: { type: 'digest' },
   expires: 'forbidden',
+  editable: false,
+  deletable: false,
   types: {
     type: {
       type: 'object',
@@ -104,6 +112,9 @@ export const DEF_DEFINITION: Definition = {
     slot: { type: 'ref', to: 'type' },
     expires: { type: 'string', values: ['forbidden', 'optional', 'required'] },
     maxLifetime: { type: 'integer', min: 1 },
+    editable: { type: 'boolean' },
+    deletable: { type: 'boolean' },
+    store: { type: 'boolean' },
     types: { type: 'map', of: { type: 'ref', to: 'type' }, max: 64 },
     fields: { type: 'map', of: { type: 'ref', to: 'type' }, max: 64 },
     required: { type: 'array', of: { type: 'string', max: 64 }, max: 64, unique: true },
@@ -118,6 +129,7 @@ export const KEY_DEFINITION: Definition = {
   storage: 'addressable',
   slot: { type: 'digest' },
   expires: 'forbidden',
+  deletable: false,
   fields: {
     key: { type: 'key' },
     name: { type: 'string' },
@@ -133,6 +145,7 @@ export const KEY_DEFINITION: Definition = {
 export const DELETION_DEFINITION: Definition = {
   name: 'deletion',
   storage: 'regular',
+  deletable: false,
   fields: {
     delete: { type: 'array', of: { type: 'reference' }, min: 1, max: 256, unique: true, index: ['exact'] },
     content: { type: 'string' },
@@ -321,6 +334,16 @@ export type KindLookup = (kind: string) => Definition | undefined;
 export function kinds(...definitions: Definition[]): KindLookup {
   const map = new Map([...CORE_DEFINITIONS, ...definitions].map((d) => [kindOf(d), d]));
   return (kind) => map.get(kind);
+}
+
+/** Can deletions remove events of this kind (04 §5.2, §8)? */
+export function isDeletable(d: Definition): boolean {
+  return d.deletable !== false;
+}
+
+/** Do relays store events of this kind, or only pass them to live subscribers (04 §7)? */
+export function isStored(d: Definition): boolean {
+  return d.store !== false;
 }
 
 /** The core kinds alone. */
@@ -560,6 +583,7 @@ export function checkDefinition(x: unknown): IndexMap {
     fail('invalid', 'definition.slot: a regular kind has no slot');
   }
   if (d.maxLifetime !== undefined && d.expires === 'forbidden') fail('invalid', 'definition.maxLifetime: not with expires forbidden');
+  if (d.editable !== undefined && d.storage !== 'addressable') fail('invalid', 'definition.editable: only in an addressable kind');
 
   const out = new Map<string, string[]>();
   for (const [name, t] of Object.entries(d.types ?? {})) {

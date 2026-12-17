@@ -10,6 +10,8 @@
           "type": "digest"
         },
         "expires": "forbidden",
+        "editable": false,
+        "deletable": false,
         "types": {
           "type": {
             "type": "object",
@@ -134,6 +136,15 @@
             "type": "integer",
             "min": 1
           },
+          "editable": {
+            "type": "boolean"
+          },
+          "deletable": {
+            "type": "boolean"
+          },
+          "store": {
+            "type": "boolean"
+          },
           "types": {
             "type": "map",
             "of": {
@@ -175,7 +186,7 @@
           "fields"
         ]
       },
-      "id": "1220ba61e14b12b11462749ba81962631310844773e92a11bbc0ae16ca085cff5fb2",
+      "id": "1220ba9cf9beee188daf7855776afb1ee630b5af4ccf12b830a305321e41b7cb40a3",
       "indexes": {
         "name": [
           "exact",
@@ -192,6 +203,7 @@
           "type": "digest"
         },
         "expires": "forbidden",
+        "deletable": false,
         "fields": {
           "key": {
             "type": "key"
@@ -225,7 +237,7 @@
           "key"
         ]
       },
-      "id": "122061640dec4af7e3996ef24e933ff3601cfd5437b803e8143c74095723141e104a",
+      "id": "1220368348422facd48ca942ba0a34c30aa61c48730b713d3b7ebf54edda25027acf",
       "indexes": {}
     },
     {
@@ -233,6 +245,7 @@
       "definition": {
         "name": "deletion",
         "storage": "regular",
+        "deletable": false,
         "fields": {
           "delete": {
             "type": "array",
@@ -254,7 +267,7 @@
           "delete"
         ]
       },
-      "id": "122078973d5d154379554667899dd5d533a0238403157bb38ddcccd339d5ae993652",
+      "id": "12200cf2cd69439dee26fe1a8fd7b97e1f18f2bca20fbba1c38fc1895408eed409ec",
       "indexes": {
         "delete": [
           "exact"
@@ -852,6 +865,48 @@
       }
     },
     {
+      "name": "presence: not stored, only passed to live subscribers (store false)",
+      "definition": {
+        "name": "presence",
+        "storage": "regular",
+        "store": false,
+        "expires": "required",
+        "maxLifetime": 300,
+        "fields": {
+          "status": {
+            "type": "string",
+            "values": [
+              "online",
+              "away"
+            ]
+          }
+        }
+      },
+      "id": "12201d3e73438eca7c8961b7e14d109a3172fdc052230f26a51e28641ddee85e4e94",
+      "indexes": {}
+    },
+    {
+      "name": "badge: addressable, never edited or deleted (editable and deletable false)",
+      "definition": {
+        "name": "badge",
+        "storage": "addressable",
+        "slot": {
+          "type": "string",
+          "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+        },
+        "editable": false,
+        "deletable": false,
+        "fields": {
+          "title": {
+            "type": "string",
+            "max": 128
+          }
+        }
+      },
+      "id": "12201bfffe4a3734d470beeb6aa85eb376d32ad6db5f7f935cfb650fc94e48cc96aa",
+      "indexes": {}
+    },
+    {
       "name": "note (the vectors')",
       "definition": {
         "name": "note",
@@ -1289,6 +1344,26 @@
         "maxLifetime": 60
       },
       "reason": "definition.maxLifetime: not with expires forbidden"
+    },
+    {
+      "name": "editable in a regular kind",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {},
+        "editable": false
+      },
+      "reason": "definition.editable: only in an addressable kind"
+    },
+    {
+      "name": "store that isn't a boolean",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {},
+        "store": "no"
+      },
+      "reason": "definition.store: must be true or false"
     },
     {
       "name": "exact on an object",

@@ -37,9 +37,9 @@ const defErr = (d: unknown) => err(() => checkDefinition(d));
 const regular = (fields: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ name: 'x', storage: 'regular', fields, ...more });
 
 test('the kinds the spec defines have the ids it lists (04 §5.7, §10)', () => {
-  assert.equal(DEF_KIND, '1220ba61e14b12b11462749ba81962631310844773e92a11bbc0ae16ca085cff5fb2');
-  assert.equal(KEY_KIND, '122061640dec4af7e3996ef24e933ff3601cfd5437b803e8143c74095723141e104a');
-  assert.equal(DELETION_KIND, '122078973d5d154379554667899dd5d533a0238403157bb38ddcccd339d5ae993652');
+  assert.equal(DEF_KIND, '1220ba9cf9beee188daf7855776afb1ee630b5af4ccf12b830a305321e41b7cb40a3');
+  assert.equal(KEY_KIND, '1220368348422facd48ca942ba0a34c30aa61c48730b713d3b7ebf54edda25027acf');
+  assert.equal(DELETION_KIND, '12200cf2cd69439dee26fe1a8fd7b97e1f18f2bca20fbba1c38fc1895408eed409ec');
   assert.equal(AUTH_KIND, '1220298fbea03abd29d3ed8a026be490211d3440dce423a91f1b6c3981c73314f1e3');
   assert.equal(PROFILE_KIND, '12208d5c22b5c74894871522104c3efbb1024a456ab721cfbcf57462a08e031be05a');
   assert.equal(ENCRYPTION_KEY_KIND, '1220b04b4216c8de18722da10a775679f082be03d11dd4d5eb4bd325b06d34276e7a');
@@ -126,6 +126,15 @@ test('definitions: required, scope, expires and maxLifetime', () => {
   assert.equal(defErr(regular({}, { maxLifetime: 60 })), 'no error', 'no expires is optional');
   assert.match(defErr(regular({}, { expires: 'forbidden', maxLifetime: 60 })), /maxLifetime: not with expires forbidden/);
   assert.match(defErr(regular({}, { maxLifetime: 0 })), /maxLifetime: must be at least 1/);
+  // editable, deletable and store (04 §5.2): booleans; editable only in an addressable kind.
+  const addressable = (more: Record<string, unknown>) => defErr({ name: 'x', storage: 'addressable', slot: { type: 'string' }, fields: {}, ...more });
+  for (const v of [true, false]) {
+    assert.equal(addressable({ editable: v, deletable: v, store: v }), 'no error');
+    assert.equal(defErr(regular({}, { deletable: v, store: v })), 'no error');
+    assert.match(defErr(regular({}, { editable: v })), /definition.editable: only in an addressable kind/);
+  }
+  assert.match(addressable({ editable: 'no' }), /editable: must be true or false/);
+  assert.match(defErr(regular({}, { store: 0 })), /store: must be true or false/);
   assert.match(defErr(regular({}, { expires: 'never' })), /expires: must be one of/);
 });
 

@@ -17,6 +17,8 @@ import {
   DEF_KIND,
   DELETION_KIND,
   INDEX_MODES,
+  isDeletable,
+  isStored,
   KEY_KIND,
   kindOf,
   unindexedOf,
@@ -40,6 +42,9 @@ import {
 } from './query.ts';
 import { validateEvent } from './validate.ts';
 
+/** An event the store has: just stored, or already there. */
+export type Stored = { ok: true; duplicate?: boolean; unindexed?: Record<string, string[]>; forked?: string[] };
+
 export type PutResult =
   /**
    * `unindexed` is what the store leaves out of the indexes a `def` event's
@@ -47,6 +52,8 @@ export type PutResult =
    * the event didn't replace them all (04 §6.1).
    */
   | { ok: true; duplicate?: boolean; unindexed?: Record<string, string[]>; forked?: string[] }
+  /** An event of a kind that isn't stored (04 §7): valid, and passed on, but not kept. */
+  | { ok: true; stored: false }
   | { ok: false; code: 'missing'; missing: string[]; message: string }
   | { ok: false; code: 'key-missing'; key: string; message: string }
   | { ok: false; code: 'kind-missing'; kind: string; message: string }
@@ -74,11 +81,6 @@ function compareSort(a: Scalar | undefined, b: Scalar | undefined): number {
   return a < b ? -1 : 1;
 }
 
-/**
- * Kinds a deletion never removes by id (04 §8). Ids delete only regular
- * events, so key and `def` events, which are addressable, are never named.
- */
-const UNDELETABLE: ReadonlySet<string> = new Set([DELETION_KIND]);
 
 export interface StoreOptions {
   /** The index modes the store supports (05 §2.4, §5). `exact` always; all three by default. */
@@ -161,7 +163,7 @@ export class Store {
     const keyEvents = e.kind === KEY_KIND ? [] : this.versions(formatAddress(e.author, KEY_KIND, e.key));
     const v = validateEvent(e, keyEvents, (k) => this.definitions.get(k));
     if (!v.valid) {
-      if (v.code === 'kind-missing') return { ok: false, code: 'kind-missing', kind: e.kind, message: 'publish the kind\'s definition first' };
+      if (v.code === 'kind-missing') return { ok: false, code: 'kind-missing', kind: v.kind ?? e.kind, message: 'publish the kind\'s definition first' };
       if (v.code === 'key-missing') return { ok: false, code: 'key-missing', key: e.key, message: 'publish the key event first' };
       const message = v.reason.startsWith('invalid: ') ? v.reason.slice('invalid: '.length) : v.reason;
       return { ok: false, code: 'invalid', message };
@@ -180,11 +182,20 @@ export class Store {
     return this.put(e);
   }
 
+  /** Can deletions remove this event? Not if its kind says it isn't deletable (04 §8). */
+  private deletable(e: Pick<Event, 'kind'>): boolean {
+    const d = this.definitions.get(e.kind);
+    return d === undefined || isDeletable(d);
+  }
+
   /** Store an event that is already known to be valid (04 §6.4, §7, §8). */
   put(e: Event): PutResult {
     if (this.events.has(e.id)) return { ok: true, duplicate: true };
+    const d = this.definitions.get(e.kind);
+    // A kind that isn't stored is passed to live subscribers only; this store has none to pass it to (04 §7, 05 §2.5).
+    if (d && !isStored(d)) return { ok: true, stored: false };
     if (this.isExpired(e)) return { ok: false, code: 'expired', message: 'the event has expired' };
-    if (!isAddressable(e) && this.deletedIds.get(e.id)?.has(e.author) && !UNDELETABLE.has(e.kind)) {
+    if (!isAddressable(e) && this.deletedIds.get(e.id)?.has(e.author) && this.deletable(e)) {
       return { ok: false, code: 'deleted', message: 'the event was deleted' };
     }
     if (!isAddressable(e)) {
@@ -225,8 +236,8 @@ export class Store {
   }
 
   /** What follows storing an event: learning its kind, or applying its deletion. */
-  private stored(e: Event): PutResult & { ok: true } {
-    const result: PutResult & { ok: true } = { ok: true };
+  private stored(e: Event): Stored {
+    const result: Stored = { ok: true };
     if (e.kind === DEF_KIND) {
       const d = e.body as unknown as Definition;
       const kind = kindOf(d);
@@ -247,7 +258,7 @@ export class Store {
       this.deletedIds.set(id, authors);
       const e = this.events.get(id);
       // An id names a regular event of the deletion's author, and never a deletion.
-      if (e && !isAddressable(e) && e.author === d.author && !UNDELETABLE.has(e.kind)) this.events.delete(id);
+      if (e && !isAddressable(e) && e.author === d.author && this.deletable(e)) this.events.delete(id);
     }
     for (const address of addresses) {
       const was = this.tombstones.get(address);

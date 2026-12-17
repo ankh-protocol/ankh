@@ -236,7 +236,7 @@ ankh:<identity>/<kind>/<slot>
 
 ```
 ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/12208d5c22b5c74894871522104c3efbb1024a456ab721cfbcf57462a08e031be05a/
-ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/122061640dec4af7e3996ef24e933ff3601cfd5437b803e8143c74095723141e104a/1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453
+ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/1220368348422facd48ca942ba0a34c30aa61c48730b713d3b7ebf54edda25027acf/1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453
 ```
 
 The first is the identity's profile, whose slot is empty; the second, one of

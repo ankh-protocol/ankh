@@ -121,6 +121,8 @@ export function errorFrom(err: unknown): Response<ErrorBody> {
 
 /** The relay's answer to `POST /events` (05 §2.1). */
 export function publishResponse(id: string, r: PutResult): Response<PublishBody | ErrorBody> {
+  // A kind that isn't stored: accepted, with no Location, since no query would find it (05 §2.1).
+  if (r.ok && 'stored' in r) return { status: 202, body: { id } };
   if (r.ok) {
     const body: PublishBody = { id };
     if (r.duplicate) body.duplicate = true;

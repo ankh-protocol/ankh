@@ -240,6 +240,9 @@ A definition is an object with these members:
 | `types` | map of types | no | Named types, which `ref` types name, so a type can contain itself. |
 | `expires` | string | no | `forbidden`, `optional` (the default) or `required`: whether events of the kind may, or must, have `expires` (§7). |
 | `maxLifetime` | integer | no | The most seconds `expires` may be after the event's time. Not with `expires` `forbidden`. |
+| `editable` | boolean | no | `false` if an addressable kind's events never replace one another: they have no `prev`. Only for addressable kinds; `true` by default. |
+| `deletable` | boolean | no | `false` if events of the kind can't be deleted (§8). `true` by default. |
+| `store` | boolean | no | `false` if relays don't store events of the kind, but only pass them to live subscribers: typing indicators, presence. `true` by default. |
 | `scope` | array of strings | no | The kind's scope fields, which signers ask about ([08 §2.3](08-signers.md#23-sign)): names in `fields` of type `string` or `url`, each once, at most 8. |
 
 A definition for a short post, with replies, quotes, mentions, topics and
@@ -430,7 +433,8 @@ which describes definitions in the same language, and also:
    I-Regexp within the limits of §5.3.
 4. Every name in `required` is in `fields`, and in an object type, in its
    `fields`. Every name in `scope` is a field of type `string` or `url`.
-5. `maxLifetime` doesn't appear when `expires` is `forbidden`.
+5. `maxLifetime` doesn't appear when `expires` is `forbidden`, and
+   `editable` appears only in an addressable kind.
 6. Every `index` is on a path that §5.4 reaches, each of its modes is a
    word of lowercase letters, each mode this document defines is on a type it allows,
    and the definition indexes at most 32 paths.
@@ -452,6 +456,7 @@ An event **follows** its kind's definition when:
    field holds a value of its type, all the way down: every element of an
    array, every member of an object or a map.
 5. Its indexed values are within the limit of §5.4.
+6. It has no `prev` if the definition says `editable` is `false`.
 
 ### 5.7 Core kinds
 
@@ -461,9 +466,9 @@ publish their definitions:
 
 | Name | Id | Storage | Defined in | Relays |
 | --- | --- | --- | --- | --- |
-| `def` | `1220ba61e14b12b11462749ba81962631310844773e92a11bbc0ae16ca085cff5fb2` | addressable, the kind it defines | here | learn the kind its body defines, and check its slot |
-| `key` | `122061640dec4af7e3996ef24e933ff3601cfd5437b803e8143c74095723141e104a` | addressable | [03 §1](03-keys.md#1-the-key-event) | check signatures against it, and enforce revocation |
-| `deletion` | `122078973d5d154379554667899dd5d533a0238403157bb38ddcccd339d5ae993652` | regular | §8 | remove what it names |
+| `def` | `1220ba9cf9beee188daf7855776afb1ee630b5af4ccf12b830a305321e41b7cb40a3` | addressable, the kind it defines | here | learn the kind its body defines, and check its slot |
+| `key` | `1220368348422facd48ca942ba0a34c30aa61c48730b713d3b7ebf54edda25027acf` | addressable | [03 §1](03-keys.md#1-the-key-event) | check signatures against it, and enforce revocation |
+| `deletion` | `12200cf2cd69439dee26fe1a8fd7b97e1f18f2bca20fbba1c38fc1895408eed409ec` | regular | §8 | remove what it names |
 | `auth` | `1220298fbea03abd29d3ed8a026be490211d3440dce423a91f1b6c3981c73314f1e3` | regular | [05 §4](05-relays.md#4-authentication) | authenticate the request that carries it |
 
 A **`def`** event publishes a definition in its body. Its kind is the digest
@@ -476,6 +481,8 @@ included:
   "storage": "addressable",
   "slot": { "type": "digest" },
   "expires": "forbidden",
+  "editable": false,
+  "deletable": false,
   "types": {
     "type": {
       "type": "object",
@@ -501,6 +508,9 @@ included:
     "slot": { "type": "ref", "to": "type" },
     "expires": { "type": "string", "values": ["forbidden", "optional", "required"] },
     "maxLifetime": { "type": "integer", "min": 1 },
+    "editable": { "type": "boolean" },
+    "deletable": { "type": "boolean" },
+    "store": { "type": "boolean" },
     "types": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
     "fields": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
     "required": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 64, "unique": true },
@@ -512,18 +522,18 @@ included:
 
 A `def` event is an addressable event whose slot is the kind it defines, as
 a key event's slot is the digest of the key it issues
-([03 §1](03-keys.md#1-the-key-event)). Beyond its definition, relays enforce
-these rules:
+([03 §1](03-keys.md#1-the-key-event)). Its definition says that it can't be
+edited or deleted: every version at its address would hold the same
+definition, so there is nothing to edit, and other people's events depend on
+it. Beyond its definition, relays enforce two rules:
 
 1. **Its slot is `D(body)`**: the kind its body defines (§5.1). Relays
    refuse a `def` event whose slot is anything else.
-2. **It has no `prev`.** Every version at its address holds the same
-   definition, so there is nothing to edit. An author who signs the same
-   definition again, with another key, makes a second first version at the
-   address: a fork (§6.1) that never needs merging, since every head holds
-   the same definition.
-3. **It can't be deleted** (§8), as key events can't.
-4. Its body is a valid definition (§5.5).
+2. **Its body is a valid definition** (§5.5).
+
+An author who signs the same definition again, with another key, makes a
+second first version at the address: a fork (§6.1) that never needs merging,
+since every head holds the same definition.
 
 So whoever has a kind finds its definition with the same query that finds a
 key event, the kind and the slot, from any author:
@@ -653,8 +663,13 @@ an old article to the top of a feed. `updated` says when it was last edited.
 An event with `expires` is valid until that time and no longer. Stores SHOULD
 delete it then, and MUST NOT serve it afterwards. Relays MAY skip storing an
 event that expires within a minute of arriving and only pass it to live
-subscribers, which is how short-lived events like typing indicators work.
-Because `expires` is signed, nobody can make a short-lived event permanent.
+subscribers. Because `expires` is signed, nobody can make a short-lived event
+permanent.
+
+A kind whose definition says `store` is `false` is never stored at all:
+relays validate its events and pass them to live subscribers
+([05 §2.5](05-relays.md#25-subscriptions)), and queries never return them.
+That is how typing indicators and presence work.
 
 A kind's definition can forbid `expires`, require it, and bound how far off
 it is (§5.2).
@@ -684,6 +699,7 @@ Its definition:
 {
   "name": "deletion",
   "storage": "regular",
+  "deletable": false,
   "fields": {
     "delete": { "type": "array", "of": { "type": "reference" }, "min": 1, "max": 256, "unique": true, "index": ["exact"] },
     "content": { "type": "string" }
@@ -696,12 +712,14 @@ Its definition:
   which deletes every version at it. It names no identities: a deletion that
   does is invalid. An id that names a version of an addressable event deletes
   nothing.
-- Each address's author MUST equal the deletion's own `author`, and
-  addresses of kind `key` and `def` can't be deleted. An id names an event
-  the store may not have, so for ids these rules apply when the store has the
-  event, or when it arrives: a deletion never removes another author's
-  event, or a deletion. Deletions are final, and key events and definitions
-  are what verifiers need to check other events.
+- Each address's author MUST equal the deletion's own `author`, and its
+  kind MUST be deletable (§5.2): a deletion that names any other address is
+  invalid; until the verifier has the definition of an address's kind, the
+  deletion is unresolved (§2). An id names an event the store may not have, so for ids these
+  rules apply when the store has the event, or when it arrives: a deletion
+  never removes another author's event, or an event of a kind that isn't
+  deletable. Deletions are final, and key events and definitions, which
+  aren't deletable either, are what verifiers need to check other events.
 - A store holding a valid deletion removes the events it names by id, and
   every version at each address it names whose `updated` is not later than
   the deletion's `published`. It keeps the deletion as a tombstone, and
@@ -762,9 +780,9 @@ these changes:
 
 | Name | Id | Storage, slot | Defined in |
 | --- | --- | --- | --- |
-| `def` | `1220ba61e14b12b11462749ba81962631310844773e92a11bbc0ae16ca085cff5fb2` | addressable, the kind it defines | §5.7 |
-| `key` | `122061640dec4af7e3996ef24e933ff3601cfd5437b803e8143c74095723141e104a` | addressable, the key digest of the key it issues | [03 §1](03-keys.md#1-the-key-event) |
-| `deletion` | `122078973d5d154379554667899dd5d533a0238403157bb38ddcccd339d5ae993652` | regular | §8 |
+| `def` | `1220ba9cf9beee188daf7855776afb1ee630b5af4ccf12b830a305321e41b7cb40a3` | addressable, the kind it defines | §5.7 |
+| `key` | `1220368348422facd48ca942ba0a34c30aa61c48730b713d3b7ebf54edda25027acf` | addressable, the key digest of the key it issues | [03 §1](03-keys.md#1-the-key-event) |
+| `deletion` | `12200cf2cd69439dee26fe1a8fd7b97e1f18f2bca20fbba1c38fc1895408eed409ec` | regular | §8 |
 | `auth` | `1220298fbea03abd29d3ed8a026be490211d3440dce423a91f1b6c3981c73314f1e3` | regular | [05 §4](05-relays.md#4-authentication) |
 | `profile` | `12208d5c22b5c74894871522104c3efbb1024a456ab721cfbcf57462a08e031be05a` | addressable, `""` | §10.1 |
 | `kind-info` | `12206a640d822a53d6d8db84c7ea60db5c174fa971cd1dd93979ed106c7ffd6515f2` | addressable, the kind it describes | §10.2 |

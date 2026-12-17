@@ -18,7 +18,7 @@ export type Validity =
    * Invalid, or unresolved (04 §2): the verifier lacks the definition of its
    * kind (`kind-missing`) or the key event of its key (`key-missing`).
    */
-  | { valid: false; unresolved?: boolean; code: string; reason: string };
+  | { valid: false; unresolved?: boolean; code: string; reason: string; kind?: string };
 
 /**
  * Validate an event (04 §2). `keyEvents` are the author's key events the
@@ -31,7 +31,8 @@ export function validateEvent(input: unknown, keyEvents: unknown[] = [], lookup:
   try {
     ev = checkEvent(input, lookup);
   } catch (e) {
-    if (e instanceof KindMissing) return no('kind-missing', `need the definition of ${e.kind}`, true);
+    // The event's own kind, or that of an address a deletion names (04 §8).
+    if (e instanceof KindMissing) return { ...no('kind-missing', `need the definition of ${e.kind}`, true), kind: e.kind } as Validity;
     return no('invalid', (e as Error).message);
   }
 

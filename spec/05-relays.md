@@ -247,6 +247,11 @@ Content-Type: application/json
 | `forked` | The address's other heads, when the event didn't replace them all (below). |
 | `unindexed` | For a `def` event, what of the kind's indexes the relay leaves out (§2.4). |
 
+An event of a kind that isn't stored ([04 §7](04-events.md#7-expiration)) is
+validated the same way, passed to the subscriptions it matches (§2.5), and
+answered `202 Accepted`, with its `id` and no `Location`: there is no query
+that would find it.
+
 The rest of this section is about addressable events. When the event's `prev` names versions the relay doesn't have (it never
 received the earlier versions of an edit, or one branch of a merge), the
 relay answers `409` with `missing`, listing their ids:
@@ -638,7 +643,8 @@ data: {"id":"1220dd41…","author":"did:key:z4cyRCtS…nGP4",…}
 - Stored events come first, in the query's order, at most `limit` of them. A
   `limit` of `0` skips them. A subscription doesn't page; a client that wants
   older events asks `/query` for them (§2.2).
-- After `live`, the relay sends each event it stores that the query matches.
+- After `live`, the relay sends each event it stores that the query matches,
+  and each event of a kind that isn't stored as it passes through.
   With `versions: "heads"`, that is each new head. With `$text`, live events
   aren't sorted by score: they come as they arrive.
 - Each message's JSON is on one `data` line.

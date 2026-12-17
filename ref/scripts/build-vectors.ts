@@ -174,6 +174,14 @@ function kindVectors() {
     { name: 'post (the spec\'s example, 04 §5.2)', definition: DEFINITIONS.post },
     { name: 'route (the spec\'s example, 04 §5.4)', definition: route },
     { name: 'place: a mode no document defines yet, geo, which stores leave out', definition: place },
+    {
+      name: 'presence: not stored, only passed to live subscribers (store false)',
+      definition: { name: 'presence', storage: 'regular', store: false, expires: 'required', maxLifetime: 300, fields: { status: { type: 'string', values: ['online', 'away'] } } } as Definition,
+    },
+    {
+      name: 'badge: addressable, never edited or deleted (editable and deletable false)',
+      definition: { name: 'badge', storage: 'addressable', slot: { type: 'string', pattern: '[a-z0-9]+(-[a-z0-9]+)*' }, editable: false, deletable: false, fields: { title: { type: 'string', max: 128 } } } as Definition,
+    },
     ...VECTOR_KINDS.filter((n) => n !== 'post' && n !== 'profile').map((n) => ({ name: `${n} (the vectors')`, definition: DEFINITIONS[n] as Definition })),
   ].map((v) => ({ ...v, id: kindOf(v.definition), indexes: Object.fromEntries(checkDefinition(v.definition)) }));
 
@@ -199,6 +207,8 @@ function kindVectors() {
     { name: 'an object type\'s required naming a member not in its fields', definition: regular({ o: { type: 'object', fields: {}, required: ['a'] } }) },
     { name: 'scope naming a field that isn\'t a string or a url', definition: regular({ n: { type: 'integer' } }, { scope: ['n'] }) },
     { name: 'maxLifetime with expires forbidden', definition: regular({}, { expires: 'forbidden', maxLifetime: 60 }) },
+    { name: 'editable in a regular kind', definition: regular({}, { editable: false }) },
+    { name: 'store that isn\'t a boolean', definition: regular({}, { store: 'no' }) },
     { name: 'exact on an object', definition: regular({ o: { type: 'object', fields: {}, index: ['exact'] } }) },
     { name: 'exact on an array of arrays', definition: regular({ a: { type: 'array', of: { type: 'array', of: { type: 'string' } }, index: ['exact'] } }) },
     { name: 'exact on base64url', definition: regular({ b: { type: 'base64url', index: ['exact'] } }) },
