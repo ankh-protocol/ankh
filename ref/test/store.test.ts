@@ -2,26 +2,26 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
 import { digestOf } from '../src/codec.ts';
-import { createEvent, type Body, type Event } from '../src/event.ts';
+import { createRecord, type Body, type AnkhRecord } from '../src/record.ts';
 import { ERROR_STATUS, publishResponse, type ErrorBody, type ErrorCode } from '../src/http.ts';
 import { DEF_KIND, DELETION_KIND, KEY_KIND, kindOf, type Definition } from '../src/kinds.ts';
 import { headsOf, newest, Store, type PutResult } from '../src/store.ts';
-import { at, def, DEFINITIONS, event, K, makeIdentity, storeWith, T0, text } from './helpers.ts';
+import { at, def, DEFINITIONS, record, K, makeIdentity, storeWith, T0, text } from './helpers.ts';
 
 const erin = makeIdentity('erin');
 const fred = makeIdentity('fred');
 const me = erin.identity;
 
-function ev(o: Parameters<typeof event>[1]): Event {
-  return event(erin, o);
+function ev(o: Parameters<typeof record>[1]): AnkhRecord {
+  return record(erin, o);
 }
 
-/** A store that already has Erin's and Fred's first key events, and the test kinds. */
+/** A store that already has Erin's and Fred's first key records, and the test kinds. */
 function store(now = T0 + 1_000_000) {
   return storeWith(now, [erin, fred]);
 }
 
-const contents = (es: Event[]) => es.map((e) => e.body.content);
+const contents = (es: AnkhRecord[]) => es.map((e) => e.body.content);
 const code = (r: PutResult) => (r.ok ? 'ok' : r.code);
 
 /** Assert that a relay answers a publish with an error, its code's status and, if given, a message. */
@@ -33,7 +33,7 @@ function refused(r: PutResult, code: ErrorCode, message?: RegExp) {
   return body as ErrorBody;
 }
 
-test('a store needs a kind\'s definition first, and learns it from a def event', () => {
+test('a store needs a kind\'s definition first, and learns it from a def record', () => {
   const s = new Store(() => T0 + 1_000_000);
   assert.deepEqual(s.publish(erin.issue(0)), { ok: true });
   const post = ev({ body: text('hi') });
@@ -42,7 +42,7 @@ test('a store needs a kind\'s definition first, and learns it from a def event',
     status: 409,
     body: { error: 'kind-missing', message: 'publish the kind\'s definition first', kind: K.post },
   });
-  // Anyone's def event with the same definition defines the same kind.
+  // Anyone's def record with the same definition defines the same kind.
   assert.deepEqual(s.publish(def(erin, DEFINITIONS.post)), { ok: true });
   assert.equal(s.definition(K.post)?.name, 'post');
   assert.deepEqual(s.publish(post), { ok: true });
@@ -53,7 +53,7 @@ test('a store needs a kind\'s definition first, and learns it from a def event',
   assert.deepEqual(s.query({ where: { kind: DEF_KIND, 'body.name': { $prefix: 'po' } } }).map((e) => e.id), [def(erin, DEFINITIONS.post).id]);
 });
 
-test('a definition is found by its kind, as the slot of its def events, in every author\'s copy', () => {
+test('a definition is found by its kind, as the slot of its def records, in every author\'s copy', () => {
   const s = store();
   const copies = [def(erin, DEFINITIONS.post, 0), def(fred, DEFINITIONS.post, 5)];
   // storeWith published Erin's copy; Fred's is another address, so it doesn't fork Erin's.
@@ -63,23 +63,23 @@ test('a definition is found by its kind, as the slot of its def events, in every
   assert.deepEqual(new Set(found.map((e) => e.author)), new Set([erin.identity, fred.identity]));
   for (const e of found) assert.equal(kindOf(e.body as unknown as Definition), K.post, 'every copy hashes to the kind');
   assert.equal(s.count({ where: { kind: DEF_KIND, slot: K.post } }), 2, 'one address per author');
-  // A def event signed at another kind's slot, or a later version of one, is refused.
+  // A def record signed at another kind's slot, or a later version of one, is refused.
   const at6 = { author: fred.identity, signer: fred.signing(0), kind: DEF_KIND, updated: at(6), body: DEFINITIONS.post as unknown as Body };
-  refused(s.publish(createEvent({ ...at6, slot: K.note })), 'invalid', /slot is the kind it defines/);
-  refused(s.publish(createEvent({ ...at6, slot: K.post, published: copies[1]!.published, prev: [copies[1]!.id] })), 'invalid', /aren't editable, so they have no prev/);
+  refused(s.publish(createRecord({ ...at6, slot: K.note })), 'invalid', /slot is the kind it defines/);
+  refused(s.publish(createRecord({ ...at6, slot: K.post, published: copies[1]!.published, prev: [copies[1]!.id] })), 'invalid', /aren't editable, so they have no prev/);
 });
 
-test('def events can\'t be deleted, by address or by id', () => {
+test('def records can\'t be deleted, by address or by id', () => {
   const s = store();
   const d = def(erin, DEFINITIONS.post);
-  refused(s.publish(ev({ kind: DELETION_KIND, at: 10, body: { delete: [formatAddress(me, DEF_KIND, K.post)] } })), 'invalid', /events of kind def can't be deleted/);
-  // An id names a regular event only, so a def event's id deletes nothing.
+  refused(s.publish(ev({ kind: DELETION_KIND, at: 10, body: { delete: [formatAddress(me, DEF_KIND, K.post)] } })), 'invalid', /records of kind def can't be deleted/);
+  // An id names a regular record only, so a def record's id deletes nothing.
   assert.equal(code(s.publish(ev({ kind: DELETION_KIND, at: 11, body: { delete: [d.id] } }))), 'ok');
   assert.equal(s.get(d.id)?.id, d.id);
   assert.deepEqual(s.query({ where: { kind: DEF_KIND, slot: K.post } }).map((e) => e.id), [d.id]);
 });
 
-test('a def event whose body isn\'t a valid definition is refused', () => {
+test('a def record whose body isn\'t a valid definition is refused', () => {
   const s = store();
   const bad = { ...DEFINITIONS.post, fields: { ...DEFINITIONS.post.fields, n: { type: 'integer', index: ['text'] } } } as unknown as Definition;
   refused(s.publish(def(erin, bad)), 'invalid', /text indexes strings/);
@@ -87,7 +87,7 @@ test('a def event whose body isn\'t a valid definition is refused', () => {
   assert.equal(s.definition(kindOf(bad)), undefined);
 });
 
-test('modes the store doesn\'t support are left out of a kind\'s indexes, and the answer to its def event says so', () => {
+test('modes the store doesn\'t support are left out of a kind\'s indexes, and the answer to its def record says so', () => {
   const s = storeWith(T0 + 1_000_000, [erin], { indexModes: ['exact', 'text'] });
   const place: Definition = {
     name: 'place',
@@ -108,7 +108,7 @@ test('modes the store doesn\'t support are left out of a kind\'s indexes, and th
   assert.deepEqual(s.query({ where: { 'body.title': { $prefix: 'caf' } } }), []);
 });
 
-test('regular events are named by their ids, with no versions', () => {
+test('regular records are named by their ids, with no versions', () => {
   const s = store();
   const a = ev({ body: text('a') });
   const b = ev({ at: 5, body: text('b') });
@@ -152,7 +152,7 @@ test('a second first version at an address forks it too', () => {
   const merged = ev({ slot: 'x', at: 6, prev: [a, b], body: text('a and b') });
   assert.equal(merged.published, a.published);
   assert.deepEqual(s.publish(merged), { ok: true });
-  const late = event(erin, { slot: 'x', at: 7, prev: { ...merged, published: b.published } });
+  const late = record(erin, { slot: 'x', at: 7, prev: { ...merged, published: b.published } });
   refused(s.publish(late), 'invalid', /^published must stay the same/);
 });
 
@@ -161,7 +161,7 @@ test('a later version keeps the published time of the version it replaces', () =
   const v1 = ev({ slot: 'p', at: 0 });
   s.publish(v1);
   // Replaces v1, but claims the address was first published later.
-  const sneaky = event(erin, { slot: 'p', at: 60, prev: { ...v1, published: at(30) } });
+  const sneaky = record(erin, { slot: 'p', at: 60, prev: { ...v1, published: at(30) } });
   refused(s.publish(sneaky), 'invalid', /^published must stay the same/);
 });
 
@@ -213,10 +213,10 @@ test('follows are slots, so "who follows" and "whom do I follow" need no body', 
   assert.deepEqual(s.publish(again), { ok: true, forked: [follow.id] });
 });
 
-test('counts are of regular events and addresses, so a fork counts once, and of versions with versions: "all"', () => {
+test('counts are of regular records and addresses, so a fork counts once, and of versions with versions: "all"', () => {
   const s = store();
   const post = ev({ body: text('a post') });
-  const reply = event(fred, { body: text('a reply', { reply: post.id }) });
+  const reply = record(fred, { body: text('a reply', { reply: post.id }) });
   s.publish(post);
   s.publish(reply);
   const v1 = ev({ kind: K.reaction, slot: post.id, body: { content: '+' } });
@@ -224,14 +224,14 @@ test('counts are of regular events and addresses, so a fork counts once, and of 
   const a = ev({ kind: K.reaction, slot: post.id, at: 5, prev: v1, body: { content: '🔥' } });
   const b = ev({ kind: K.reaction, slot: post.id, at: 6, prev: v1, body: { content: '❤️' } });
   for (const e of [v1, a, b]) s.publish(e);
-  s.publish(event(fred, { kind: K.reaction, slot: post.id, body: { content: '+' } }));
+  s.publish(record(fred, { kind: K.reaction, slot: post.id, body: { content: '+' } }));
   s.publish(ev({ kind: K.reaction, slot: reply.id, body: { content: '+' } }));
 
   assert.equal(s.count({ where: { kind: K.reaction, slot: post.id } }), 2, 'one per person reacting');
   assert.equal(s.count({ where: { kind: K.reaction, slot: post.id }, versions: 'all' }), 4);
   assert.equal(s.count({ where: { kind: K.reaction } }), 3);
   assert.equal(s.count({ where: { kind: K.post, 'body.reply': post.id } }), 1);
-  assert.equal(s.count({ where: { kind: K.post } }), 2, 'regular events, one each');
+  assert.equal(s.count({ where: { kind: K.post } }), 2, 'regular records, one each');
   assert.equal(s.count({ where: { kind: digestOf({ nothing: true }) } }), 0);
   // A count is of everything that matches: it has no sort or limit.
   assert.throws(() => s.count({ where: {}, limit: 1 }), /a count has no limit/);
@@ -258,7 +258,7 @@ test('deleting an address removes every version, refuses them again, and allows 
   assert.equal(code(s.publish(ev({ slot: 'gone', at: 20, body: text('new start') }))), 'ok');
 });
 
-test('deleting by id removes a regular event, and refuses it again, even before it arrives', () => {
+test('deleting by id removes a regular record, and refuses it again, even before it arrives', () => {
   const s = store();
   const post = ev({ body: text('oops') });
   const later = ev({ at: 1, body: text('not yet here') });
@@ -272,22 +272,22 @@ test('deleting by id removes a regular event, and refuses it again, even before 
   assert.equal(s.count({ where: { kind: K.post } }), 0);
 });
 
-test('a deletion by id never removes another author\'s event or a deletion, and ids of key and def events, which are addressable, delete nothing', () => {
+test('a deletion by id never removes another author\'s record or a deletion, and ids of key and def records, which are addressable, delete nothing', () => {
   const s = store();
-  const fredsPost = event(fred, { body: text('Fred\'s') });
-  const fredsLater = event(fred, { at: 1, body: text('Fred\'s, later') });
+  const fredsPost = record(fred, { body: text('Fred\'s') });
+  const fredsLater = record(fred, { at: 1, body: text('Fred\'s, later') });
   s.publish(fredsPost);
   const first = ev({ kind: DELETION_KIND, at: 5, body: { delete: [ev({ body: text('x') }).id] } });
   s.publish(first);
   const d = def(erin, DEFINITIONS.note);
   const ids = [fredsPost.id, fredsLater.id, erin.issue(0).id, first.id, d.id];
   const del = ev({ kind: DELETION_KIND, at: 10, body: { delete: ids } });
-  assert.equal(code(s.publish(del)), 'ok', 'valid: the ids name events the deletion\'s rules don\'t let it remove');
+  assert.equal(code(s.publish(del)), 'ok', 'valid: the ids name records the deletion\'s rules don\'t let it remove');
   assert.equal(s.get(fredsPost.id)?.id, fredsPost.id);
   assert.equal(code(s.publish(fredsLater)), 'ok');
   for (const id of [erin.issue(0).id, first.id, d.id]) assert.equal(s.get(id)?.id, id);
-  // Key events can't be deleted by address either.
-  refused(s.publish(ev({ kind: DELETION_KIND, at: 11, body: { delete: [formatAddress(me, KEY_KIND, erin.signing(0).id)] } })), 'invalid', /events of kind key can't be deleted/);
+  // Key records can't be deleted by address either.
+  refused(s.publish(ev({ kind: DELETION_KIND, at: 11, body: { delete: [formatAddress(me, KEY_KIND, erin.signing(0).id)] } })), 'invalid', /records of kind key can't be deleted/);
 });
 
 /** Kinds whose definitions set editable, deletable or store (04 §5.2). */
@@ -309,7 +309,7 @@ test('a kind that isn\'t editable: no prev, though a second first version still 
   const s = flagged();
   const v1 = ev({ kind: PIN_KIND, slot: 'top', body: { content: 'first' } });
   assert.deepEqual(s.publish(v1), { ok: true });
-  refused(s.publish(ev({ kind: PIN_KIND, slot: 'top', at: 5, prev: v1, body: { content: 'edit' } })), 'invalid', /events of kind pin aren't editable, so they have no prev/);
+  refused(s.publish(ev({ kind: PIN_KIND, slot: 'top', at: 5, prev: v1, body: { content: 'edit' } })), 'invalid', /records of kind pin aren't editable, so they have no prev/);
   assert.deepEqual(s.publish(ev({ kind: PIN_KIND, slot: 'top', at: 6, body: { content: 'again' } })), { ok: true, forked: [v1.id] });
 });
 
@@ -319,8 +319,8 @@ test('a kind that isn\'t deletable: deletions can\'t name its addresses, and its
   const receipt = ev({ kind: RECEIPT_KIND, body: { content: 'paid' } });
   const later = ev({ kind: RECEIPT_KIND, at: 1, body: { content: 'paid again' } });
   for (const e of [badge, receipt]) assert.deepEqual(s.publish(e), { ok: true });
-  refused(s.publish(ev({ kind: DELETION_KIND, at: 10, body: { delete: [formatAddress(me, BADGE_KIND, 'early-adopter')] } })), 'invalid', /events of kind badge can't be deleted/);
-  // By id, the deletion is valid, since the verifier may not have the event, but it removes nothing, now or when it arrives.
+  refused(s.publish(ev({ kind: DELETION_KIND, at: 10, body: { delete: [formatAddress(me, BADGE_KIND, 'early-adopter')] } })), 'invalid', /records of kind badge can't be deleted/);
+  // By id, the deletion is valid, since the verifier may not have the record, but it removes nothing, now or when it arrives.
   assert.equal(code(s.publish(ev({ kind: DELETION_KIND, at: 11, body: { delete: [receipt.id, later.id] } }))), 'ok');
   assert.equal(s.get(receipt.id)?.id, receipt.id);
   assert.equal(code(s.publish(later)), 'ok');
@@ -348,13 +348,13 @@ test('a kind that isn\'t stored: validated and accepted, but never stored or ret
   assert.deepEqual(s.query({ where: { kind: PRESENCE_KIND }, versions: 'all' }), []);
   assert.equal(s.count({ where: { kind: PRESENCE_KIND } }), 0);
   assert.equal(s.get(online.id), undefined);
-  // It is still checked like any event.
+  // It is still checked like any record.
   refused(s.publish(ev({ kind: PRESENCE_KIND, body: { status: 'busy' } })), 'invalid', /body.status: must be one of/);
   // Sent again, it is accepted again, not a duplicate: nothing was kept.
   assert.deepEqual(s.publish(online), { ok: true, stored: false });
 });
 
-test('expired events are refused and stop being served', () => {
+test('expired records are refused and stop being served', () => {
   let now = T0 + 10_000;
   const live = storeWith(() => now, [erin]);
   const typing = ev({ kind: K.typing, expires: 30_000, body: {} });
@@ -366,7 +366,7 @@ test('expired events are refused and stop being served', () => {
   assert.equal(code(live.publish(ev({ kind: K.typing, at: 1, expires: 20_000, body: {} }))), 'expired');
 });
 
-test('key events: needed before the events they sign, and revocation stops events made after it', () => {
+test('key records: needed before the records they sign, and revocation stops records made after it', () => {
   let now = T0 + 1_000;
   const s = new Store(() => now);
   const k1 = erin.issue(1, { at: 50 });
@@ -381,7 +381,7 @@ test('key events: needed before the events they sign, and revocation stops event
   assert.equal(s.publish(post).ok, true);
   assert.deepEqual(s.query({ where: { author: me, kind: KEY_KIND, slot: k1.slot } }).map((e) => e.id), [k1.id]);
 
-  // The root retires the key: events the relay already has stay, and ones made since are refused.
+  // The root retires the key: records the relay already has stay, and ones made since are refused.
   const retired = erin.issue(1, { at: 70, prev: k1, revoked: 'retired' });
   assert.equal(s.publish(retired).ok, true);
   assert.equal(s.get(post.id)?.id, post.id);
@@ -401,7 +401,7 @@ test('key events: needed before the events they sign, and revocation stops event
   assert.equal(s.publish(older).ok, true);
   refused(s.publish(ev({ at: 56, n: 1, body: text('forged') })), 'key-revoked');
 
-  // A revocation can't be withdrawn, and key events can't be deleted.
+  // A revocation can't be withdrawn, and key records can't be deleted.
   assert.equal(code(s.publish(erin.issue(1, { at: 90, prev: compromised }))), 'invalid');
   const del = ev({ kind: DELETION_KIND, at: 95, body: { delete: [formatAddress(me, KEY_KIND, k1.slot!)] } });
   assert.equal(code(s.publish(del)), 'invalid');
@@ -411,7 +411,7 @@ test('key events: needed before the events they sign, and revocation stops event
   assert.equal(s.publish(k2).ok, true);
   assert.equal(s.publish(ev({ at: 110, n: 2, body: text('k2 a') })).ok, true);
   now = T0 + 2_001;
-  // Past its until, the relay still takes events made before it, but none made after.
+  // Past its until, the relay still takes records made before it, but none made after.
   assert.equal(s.publish(ev({ at: 120, n: 2, body: text('k2 b') })).ok, true);
   refused(s.publish(ev({ at: 2_001, n: 2, body: text('k2 c') })), 'key-expired');
 });

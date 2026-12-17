@@ -3,11 +3,11 @@
 *The protocol formerly known as Nostr.*
 
 Ankh is a post-quantum protocol for decentralized social media, a spiritual
-successor to Nostr. It keeps what
-works about Nostr (signed JSON events, dumb relays, the meaning of its kinds) and
-replaces the part that can't survive quantum computers: **an Ankh identity is
-a key that only issues other keys.** It is an SLH-DSA root key, which rests on
-SHA-256 alone. It signs nothing but key events, and the keys they issue sign
+successor to Nostr. It keeps what works about Nostr (signed JSON events,
+which Ankh calls records; dumb relays; the meaning of its kinds) and replaces
+the part that can't survive quantum computers: **an Ankh identity is a key
+that only issues other keys.** It is an SLH-DSA root key, which rests on
+SHA-256 alone. It signs nothing but key records, and the keys they issue sign
 everything else. Those can be revoked and replaced with new algorithms without
 the identity changing.
 
@@ -31,19 +31,19 @@ fall, SHA-256:
 - **Identity = an SLH-DSA root key** (FIPS 205), which is built from nothing
   but hashes, written as a `did:key` DID. It never changes, whatever happens
   to the keys it issues.
-- **Key events.** The root signs only key events, which issue, renew and
+- **Key records.** The root signs only key records, which issue, renew and
   revoke signing keys, one per device if you like. Only they carry the root's
   7.9 KB signature, and a client fetches each one once.
-- **Small everyday signatures.** Events are signed with FN-DSA-512 (Falcon-512
+- **Small everyday signatures.** Records are signed with FN-DSA-512 (Falcon-512
   until FIPS 206 is published) and name their key by its digest, so a short
   post is about 1.3 KB. A new algorithm is a new type of key for the root to
   issue.
-- **Nostr-shaped, with Nostr's annoyances fixed.** Signed JSON events like
-  Nostr's, but relays speak plain HTTP, so events are compressed, cached by
-  CDNs and fetched with any HTTP tool; a kind is the hash of a definition
+- **Nostr-shaped, with Nostr's annoyances fixed.** Signed JSON records like
+  Nostr's events, but relays speak plain HTTP, so records are compressed,
+  cached by CDNs and fetched with any HTTP tool; a kind is the hash of a definition
   anyone can publish, which tells relays how to validate and index its
-  events; addressable events can be edited, and updates can't overwrite each
-  other by accident (addresses are `ankh:` URIs); and an event's data is one
+  records; addressable records can be edited, and updates can't overwrite each
+  other by accident (addresses are `ankh:` URIs); and a record's data is one
   JSON object that relays query with MongoDB's syntax, joins included, so a
   relay can serve a home feed without the client sending its follow list.
 
@@ -52,10 +52,10 @@ fall, SHA-256:
 | Document | Covers |
 | --- | --- |
 | [01 Encoding and cryptography](spec/01-encoding.md) | JSON canonicalization, hashes, algorithms, keys as `did:key`, signatures, timestamps, `ankh:` URIs |
-| [02 Identities and keys](spec/02-identity.md) | The root key, signing and encryption keys, how events prove their author |
-| [03 Key events](spec/03-keys.md) | Issuing, renewing and revoking signing keys, limiting a key to some events for an app to hold, and what relays and clients do with revoked keys |
-| [04 Events](spec/04-events.md) | The event format and its body, references, kinds and their definitions (schemas, indexes, core kinds), regular and addressable events, addresses and versions, expiration, deletion, revocation |
-| [05 Relays](spec/05-relays.md) | The HTTP API: endpoints, CORS, caching and errors; publishing, forks and merges, queries and joins, indexes, subscriptions over Server-Sent Events, key events, auth, relay info, kind definitions |
+| [02 Identities and keys](spec/02-identity.md) | The root key, signing and encryption keys, how records prove their author |
+| [03 Key records](spec/03-keys.md) | Issuing, renewing and revoking signing keys, limiting a key to some records for an app to hold, and what relays and clients do with revoked keys |
+| [04 Records](spec/04-records.md) | The record format and its body, references, kinds and their definitions (schemas, indexes, core kinds), regular and addressable records, addresses and versions, expiration, deletion, revocation |
+| [05 Relays](spec/05-relays.md) | The HTTP API: endpoints, CORS, caching and errors; publishing, forks and merges, queries and joins, indexes, subscriptions over Server-Sent Events, key records, auth, relay info, kind definitions |
 | [06 Encryption](spec/06-encryption.md) | ML-KEM encryption keys, sealing payloads to them, groups |
 | [07 Names](spec/07-names.md) | Human-readable names over HTTPS |
 | [08 Signers](spec/08-signers.md) | One interface for apps to have an identity sign without holding its keys, in browsers, over Unix sockets, on Android and through relays |
@@ -72,23 +72,23 @@ identity  = a DID naming the root; in this draft, the root's SLH-DSA-SHA2-128s
             public key itself, as a did:key:
             did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4
 
-kind:      D(definition), the digest of a schema published in a def event:
+kind:      D(definition), the digest of a schema published in a def record:
             {"name": "post", "storage": "regular",
              "fields": {"content": {"type": "string", "index": ["text"]}, ...}}
 
-key event: {"author": <identity>, "key": <root>, "kind": <key>, "slot": kd(signing key),
+key record: {"author": <identity>, "key": <root>, "kind": <key>, "slot": kd(signing key),
             "published": ..., "updated": ..., "prev": [<versions replaced>],
             "body": {"key": "did:key:z<Falcon/FN-DSA key>", "until": ..., "revoked": ...}, ...}
             signed with SLH-DSA by the root; later versions renew or revoke the key
 
-event:     {"author": <identity>, "key": kd(signing key), "kind": <post>,
+record:    {"author": <identity>, "key": kd(signing key), "kind": <post>,
             "published": "2026-12-11T21:13:20.123Z",
             "body": {"content": "Hello", "topics": ["ankh"]}, ...}
-            signed by the signing key, checked against its key event and its kind
+            signed by the signing key, checked against its key record and its kind
 
-address:   ankh:<identity>/<kind>/<slot>, for addressable events
+address:   ankh:<identity>/<kind>/<slot>, for addressable records
 
-relay:     https://relay.example.com, with POST /events, GET /query?q=<query>,
+relay:     https://relay.example.com, with POST /records, GET /query?q=<query>,
             GET /subscribe?q=<query> (Server-Sent Events), GET /count?q=<query>, GET /info
 
 query:     {"where": {"kind": <post>, "author": {"$in":
@@ -98,7 +98,7 @@ query:     {"where": {"kind": <post>, "author": {"$in":
 ## Reference implementation
 
 [`ref/`](ref/) is a TypeScript implementation of the parts that have to agree
-byte for byte: canonical encoding, key events, kind definitions, events,
+byte for byte: canonical encoding, key records, kind definitions, records,
 versions, and queries. It runs on Node 24 with no build step, and generates the
 [test vectors](ref/vectors/).
 

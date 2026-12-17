@@ -43,7 +43,7 @@ A request is a method and its parameters, and is answered with a result or
 an error (§4). On the wire, as on the Unix socket and to remote signers:
 
 ```json
-{ "id": "7", "method": "sign", "params": { "identity": "did:key:z4cyRCtS…nGP4", "event": { … } } }
+{ "id": "7", "method": "sign", "params": { "identity": "did:key:z4cyRCtS…nGP4", "record": { … } } }
 { "id": "7", "result": { "id": "1220bbb2…e1", "author": "did:key:z4cyRCtS…nGP4", … } }
 { "id": "7", "error": { "code": "not-allowed", "message": "the user declined" } }
 ```
@@ -60,11 +60,11 @@ an error (§4). On the wire, as on the Unix socket and to remote signers:
 | --- | --- | --- | --- |
 | `connect` | `permissions?`, `client?`, `secret?` | `{ "identity": … }` | always |
 | `disconnect` | `identity` | `true` | never |
-| `sign` | `identity`, `event`, `definition?` | the signed event | unless allowed (§3) |
+| `sign` | `identity`, `record`, `definition?` | the signed record | unless allowed (§3) |
 | `derive` | `identity`, `info` | a 32-byte secret, base64url | unless allowed (§3) |
-| `issue` | `identity`, `key`, `name?`, `until?` | a key event | always; optional |
-| `issueLimited` | `identity`, `key`, `allow`, `name?`, `until?` | a key event | always; optional |
-| `revoke` | `identity`, `key`, `allow?`, `revoked`, `endorsed?` | a key event | always; optional |
+| `issue` | `identity`, `key`, `name?`, `until?` | a key record | always; optional |
+| `issueLimited` | `identity`, `key`, `allow`, `name?`, `until?` | a key record | always; optional |
+| `revoke` | `identity`, `key`, `allow?`, `revoked`, `endorsed?` | a key record | always; optional |
 
 `encrypt` and `decrypt` are reserved for when private messages are specified
 (§2.6). A method the signer doesn't support, or doesn't know, is
@@ -96,7 +96,7 @@ identity is `not-found` until the client connects it again.
 
 ### 2.3 `sign`
 
-Signs an event as `identity`. `event` is a **template**: an event without
+Signs a record as `identity`. `record` is a **template**: a record without
 the members the signer fills in.
 
 | Member | In the template |
@@ -106,48 +106,48 @@ the members the signer fills in.
 | `slot`, `prev`, `published` | Optional in an addressable kind; not allowed in a regular one. |
 | `id`, `author`, `key`, `updated`, `sig` | Not allowed. |
 
-The signer needs the kind's definition ([04 §5](04-events.md#5-kinds)), to
+The signer needs the kind's definition ([04 §5](04-records.md#5-kinds)), to
 check what it signs and to show it. It has the core kinds, and keeps the
 definitions it has been given. A client that signs a kind the signer may not
 have passes its definition in `definition`; the signer checks that it hashes
-to the template's `kind` ([04 §5.1](04-events.md#51-kind-ids)), and answers
+to the template's `kind` ([04 §5.1](04-records.md#51-kind-ids)), and answers
 `invalid` if it doesn't. Without either, the signer answers `unsupported`.
 
 The signer:
 
 1. Refuses, with `invalid`, a template with a member it doesn't allow, or of
-   kind `key`, whose events only the root signs (§2.5).
+   kind `key`, whose records only the root signs (§2.5).
 2. Fills in `author` with `identity`, and `key` with the slot of the key
-   event of the signing key it signs with: its key digest, or for a limited
-   key the digest of its limits and key ([02 §3](02-identity.md#3-how-an-event-proves-its-author)).
+   record of the signing key it signs with: its key digest, or for a limited
+   key the digest of its limits and key ([02 §3](02-identity.md#3-how-a-record-proves-its-author)).
 3. For a regular kind, fills in `published` with the time by its own clock.
    For an addressable kind, fills in `updated` with the time by its own
    clock; `slot`, if the template has none, with a new lowercase ULID if the
    kind's slot is a `ulid`, or for kind `def` with the digest of the body
-   ([04 §5.7](04-events.md#57-core-kinds)); and `published`, if the template has none,
+   ([04 §5.7](04-records.md#57-core-kinds)); and `published`, if the template has none,
    with `updated`. A template with `prev` and no `published` is `invalid`,
    since a new version carries the `published` of its address
-   ([04 §1](04-events.md#1-format)).
-4. Computes `id` and `sig`, and MUST check that the result is a valid event
-   that follows its kind ([04 §2](04-events.md#2-validation)) before
+   ([04 §1](04-records.md#1-format)).
+4. Computes `id` and `sig`, and MUST check that the result is a valid record
+   that follows its kind ([04 §2](04-records.md#2-validation)) before
    answering with it. A template that can't make one (a body its definition
-   doesn't allow, a missing slot, `expires` not after the event's time) is
+   doesn't allow, a missing slot, `expires` not after the record's time) is
    `invalid`.
 
 A signer that holds no usable signing key for the identity (none issued to
-it, or each revoked, past its `until`, or limited to events other than this
+it, or each revoked, past its `until`, or limited to records other than this
 one, [03 §1.1](03-keys.md#11-limited-keys)) answers `unavailable`. A signer
-SHOULD make sure the key event of the key it signs with is on the identity's
+SHOULD make sure the key record of the key it signs with is on the identity's
 relays, so that relays and readers can check what it signs
 ([05 §3](05-relays.md#3-keys)).
 
-**Scope fields.** Some events are worth only as much as one of their body
-fields says: an `auth` event lets whoever holds it act as the author at the
+**Scope fields.** Some records are worth only as much as one of their body
+fields says: an `auth` record lets whoever holds it act as the author at the
 relay in its `relay` field ([05 §4](05-relays.md#4-authentication)), so
 allowing a client to sign `auth` outright would let it act as the user at
 any relay. A kind's definition names such fields in `scope`, as its **scope
-fields** ([04 §5.2](04-events.md#52-definitions)); `auth`'s is `relay`. A
-signer asks about an event of such a kind in terms of its scope fields'
+fields** ([04 §5.2](04-records.md#52-definitions)); `auth`'s is `relay`. A
+signer asks about a record of such a kind in terms of its scope fields'
 values ("Allow example.com to sign in to relay.example.com?"), and a
 permission can be narrowed to some values of them (§3).
 
@@ -181,13 +181,13 @@ secret = HKDF-SHA256(ikm  = the identity's derivation key,
 ### 2.5 `issue` and `revoke`
 
 Optional, for signers that hold the identity's root, or its seed. They sign
-key events ([03](03-keys.md)) with the root, and answer with the key event,
+key records ([03](03-keys.md)) with the root, and answer with the key record,
 which the client publishes.
 
 - **`issue`** `{ identity, key, name?, until? }` issues `key`, a signing key
   as a `did:key`, with the body fields of the same names
-  ([03 §1](03-keys.md#1-the-key-event)). If the identity has already issued
-  that key, it is a new version of its key event, which changes its `name`
+  ([03 §1](03-keys.md#1-the-key-record)). If the identity has already issued
+  that key, it is a new version of its key record, which changes its `name`
   or `until`.
 - **`issueLimited`** `{ identity, key, allow, name?, until? }` issues `key`
   limited to what the filters in `allow` match
@@ -199,18 +199,18 @@ which the client publishes.
   `invalid`. It is a method of its own, not a parameter of `issue`, so that
   a signer that doesn't know it answers `unsupported` rather than ignore
   `allow` and issue a key without limits; a client MUST NOT fall back to
-  `issue`. The client checks that the key event it gets back has the `allow`
+  `issue`. The client checks that the key record it gets back has the `allow`
   it asked for before publishing it.
 - **`revoke`** `{ identity, key, allow?, revoked, endorsed? }` revokes `key`,
   or with `allow`, the key as limited by it, with
   `revoked` `retired` or `compromised`
-  ([03 §4](03-keys.md#4-changing-and-revoking-keys)), endorsing the event
+  ([03 §4](03-keys.md#4-changing-and-revoking-keys)), endorsing the record
   ids in `endorsed` ([03 §5](03-keys.md#5-what-relays-and-clients-do)). Revoking
   a revoked key again, with the same `revoked` or `compromised`, endorses more.
 
 The signer MUST ask the user every time, and MUST NOT let a permission allow
 any of them. A signer without the root answers `unsupported`. A new version names
-the version it replaces in `prev`, so the signer fetches the key event's
+the version it replaces in `prev`, so the signer fetches the key record's
 latest version from the identity's relays first, if it doesn't keep it.
 Disconnecting an app doesn't revoke a limited key it holds; revoking it
 does.
@@ -229,8 +229,8 @@ naming a method as the client will call it:
 
 | Permission | Allows, without asking |
 | --- | --- |
-| `{ "method": "sign", "kind": "<post>" }` | `sign` for events of that kind (one entry per kind) |
-| `{ "method": "sign", "kind": "<auth>", "body": { "relay": "https://relay.example.com" } }` | `sign` for events of that kind whose scope fields have these values |
+| `{ "method": "sign", "kind": "<post>" }` | `sign` for records of that kind (one entry per kind) |
+| `{ "method": "sign", "kind": "<auth>", "body": { "relay": "https://relay.example.com" } }` | `sign` for records of that kind whose scope fields have these values |
 | `{ "method": "derive", "info": "settings" }` | `derive` with that `info` |
 | `{ "method": "derive" }` | `derive` with any `info` |
 
@@ -241,14 +241,14 @@ naming a method as the client will call it:
   if it had never been requested.
 - **What can't be granted is ignored**, not refused, so a client asking for
   more still connects. A signer ignores: `sign` without a valid `kind`
-  ([04 §5.1](04-events.md#51-kind-ids)), which would mean every kind; kind
+  ([04 §5.1](04-records.md#51-kind-ids)), which would mean every kind; kind
   `key`; `sign` for a kind it has no definition for, which it couldn't show
   the user;
   `issue`, `issueLimited` and `revoke`; `connect` and `disconnect`, which need
   no permission; unknown methods; entries that aren't objects; duplicates;
   and anything past the first 100 entries.
-- **Narrowing.** `body` names values of the kind's scope fields (§2.3). An
-  event is allowed by such an entry when each scope field it names has the
+- **Narrowing.** `body` names values of the kind's scope fields (§2.3). A
+  record is allowed by such an entry when each scope field it names has the
   value given. An entry for a scoped kind without `body` allows every value,
   which reaches far beyond the client, so a signer SHOULD start it off rather
   than on (§9). `body` naming a field that isn't one of the kind's scope
@@ -290,11 +290,11 @@ interface Ankh {
 
 interface AnkhSigner {
   readonly identity: string
-  sign(event: EventTemplate, definition?: KindDefinition): Promise<Event>
+  sign(record: RecordTemplate, definition?: KindDefinition): Promise<AnkhRecord>
   derive(info: string): Promise<string>
-  issue(params: { key: string; name?: string; until?: string }): Promise<Event>
-  issueLimited(params: { key: string; allow: Filter[]; name?: string; until?: string }): Promise<Event>
-  revoke(params: { key: string; allow?: Filter[]; revoked: 'retired' | 'compromised'; endorsed?: string[] }): Promise<Event>
+  issue(params: { key: string; name?: string; until?: string }): Promise<AnkhRecord>
+  issueLimited(params: { key: string; allow: Filter[]; name?: string; until?: string }): Promise<AnkhRecord>
+  revoke(params: { key: string; allow?: Filter[]; revoked: 'retired' | 'compromised'; endorsed?: string[] }): Promise<AnkhRecord>
 }
 ```
 
@@ -415,7 +415,7 @@ several, and keeps the package of the one it connected through.
 A signer elsewhere, on a phone, a server or another computer, is reached
 through Ankh relays. Each side makes an identity of its own for the
 connection, and they send each other encrypted requests and responses as
-events, which they subscribe to on the connection's relays
+records, which they subscribe to on the connection's relays
 ([05 §2.5](05-relays.md#25-subscriptions)). Because the relays carry the
 messages, the signer needs no address of its own, and can sit behind NAT or
 on a phone.
@@ -456,13 +456,13 @@ Before it shows a pairing URI, or answers one, each side makes, for this
 connection alone:
 
 - a new identity ([02 §1](02-identity.md#1-the-identity));
-- one signing key, issued by a key event ([03](03-keys.md));
-- an encryption key, published in an `encryption-key` event
+- one signing key, issued by a key record ([03](03-keys.md));
+- an encryption key, published in an `encryption-key` record
   ([06 §2](06-encryption.md#2-encryption-keys));
 
-and publishes the key event and the `encryption-key` event to each of the
+and publishes the key record and the `encryption-key` record to each of the
 connection's relays. These stay the same for the life of the connection: a
-side MUST NOT publish a new version of its `encryption-key` event during it.
+side MUST NOT publish a new version of its `encryption-key` record during it.
 Neither is ever the user's identity, and a signer serves every identity it
 holds for the client through the one connection.
 
@@ -470,13 +470,13 @@ A side keeps its connection's root, so that when the connection ends it can
 revoke its key as `retired` ([03 §4](03-keys.md#4-changing-and-revoking-keys)),
 after which relays refuse its messages. It SHOULD do so.
 
-Making an identity takes a fraction of a second, and its key event is about
+Making an identity takes a fraction of a second, and its key record is about
 12 KB, but this happens once per connection, not once per message.
 
 ### 8.3 Messages
 
-Each request and response is an event of kind `signer-message`
-([04 §10](04-events.md#10-kinds-this-specification-defines)), signed with
+Each request and response is a record of kind `signer-message`
+([04 §10](04-records.md#10-kinds-this-specification-defines)), signed with
 the sender's connection identity:
 
 ```json
@@ -514,8 +514,8 @@ the sender's connection identity:
   it again as a new message.
 - `to` is the recipient's connection identity, and `ciphertext` the
   request or response (§2), encrypted (§8.4).
-- Each side publishes the kind's `def` event to the connection's relays with
-  its key event, if they don't have it ([05 §6](05-relays.md#6-kinds)).
+- Each side publishes the kind's `def` record to the connection's relays with
+  its key record, if they don't have it ([05 §6](05-relays.md#6-kinds)).
 
 Each side publishes each message to every relay of the connection, and
 subscribes on each to the messages for it:
@@ -527,9 +527,9 @@ subscribes on each to the messages for it:
 leaving out `author` while it doesn't yet know the other side. It handles
 each message once, by its slot, since several relays deliver it, and ignores
 messages from any identity but the other side's, and any that don't decrypt.
-A relay that answers `key-missing` gets the sender's key event, and one that
+A relay that answers `key-missing` gets the sender's key record, and one that
 asks for authentication ([05 §4](05-relays.md#4-authentication)) gets an
-`auth` event signed by the connection identity.
+`auth` record signed by the connection identity.
 
 ### 8.4 Encryption
 
@@ -565,7 +565,7 @@ k_client ‖ k_signer = HKDF-SHA256(ikm  = ss_client ‖ ss_signer,
 From an **`ankh+signer:`** URI:
 
 1. The client makes its connection identity (§8.2), fetches the signer's
-   `encryption-key` event from the URI's relays, and sends a `connect`
+   `encryption-key` record from the URI's relays, and sends a `connect`
    request with the URI's `secret` in its params. It is the client's first
    message, so it's sealed.
 2. The signer checks that the secret is the URI's and unused. If it isn't,

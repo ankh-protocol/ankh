@@ -31,7 +31,7 @@ export interface ErrorBody {
   message?: string;
   /** With `missing`: the versions the relay doesn't have. */
   missing?: string[];
-  /** With `key-missing`: the key digest whose key event the relay doesn't have. */
+  /** With `key-missing`: the key digest whose key record the relay doesn't have. */
   key?: string;
   /** With `kind-missing`: the kind whose definition the relay doesn't have. */
   kind?: string;
@@ -42,7 +42,7 @@ export interface PublishBody {
   id: string;
   duplicate?: true;
   forked?: string[];
-  /** For a `def` event: the body paths and modes the relay leaves out of its kind's indexes (05 §2.4). */
+  /** For a `def` record: the body paths and modes the relay leaves out of its kind's indexes (05 §2.4). */
   unindexed?: Record<string, string[]>;
 }
 
@@ -119,7 +119,7 @@ export function errorFrom(err: unknown): Response<ErrorBody> {
   return errorResponse('error', err instanceof Error ? err.message : undefined);
 }
 
-/** The relay's answer to `POST /events` (05 §2.1). */
+/** The relay's answer to `POST /records` (05 §2.1). */
 export function publishResponse(id: string, r: PutResult): Response<PublishBody | ErrorBody> {
   // A kind that isn't stored: accepted, with no Location, since no query would find it (05 §2.1).
   if (r.ok && 'stored' in r) return { status: 202, body: { id } };

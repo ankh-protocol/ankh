@@ -1,6 +1,6 @@
 import { kemKeyPair, SEED_LENGTH, signer, type RootSigner, type Signer } from '../src/algs.ts';
 import { concat, H, timestamp, utf8 } from '../src/codec.ts';
-import { createDef, createEvent, createKeyEvent, limitedSigner, type Body, type Event, type Revocation } from '../src/event.ts';
+import { createDef, createRecord, createKeyRecord, limitedSigner, type Body, type AnkhRecord, type Revocation } from '../src/record.ts';
 import { kindOf, kinds, POST_DEFINITION, PROFILE_DEFINITION, type Definition } from '../src/kinds.ts';
 import type { Filter } from '../src/query.ts';
 import { Store, type StoreOptions } from '../src/store.ts';
@@ -150,39 +150,39 @@ export const K = Object.fromEntries(Object.entries(DEFINITIONS).map(([n, d]) => 
 export const testKinds = kinds(...Object.values(DEFINITIONS));
 
 // ---------------------------------------------------------------------------
-// Identities and events.
+// Identities and records.
 
-const keyEvents = new Map<string, Event>();
+const keyRecords = new Map<string, AnkhRecord>();
 
-/** The versions a test event replaces, as `prev`: one, or several for a merge. */
-function prevOf(prev: Event | Event[] | undefined): string[] | undefined {
+/** The versions a test record replaces, as `prev`: one, or several for a merge. */
+function prevOf(prev: AnkhRecord | AnkhRecord[] | undefined): string[] | undefined {
   if (prev === undefined) return undefined;
   return (Array.isArray(prev) ? prev : [prev]).map((p) => p.id);
 }
 
 /** A later version's `published`: the earliest of the versions it replaces. */
-function publishedOf(prev: Event | Event[] | undefined): string | undefined {
+function publishedOf(prev: AnkhRecord | AnkhRecord[] | undefined): string | undefined {
   if (prev === undefined) return undefined;
   return (Array.isArray(prev) ? prev : [prev]).map((p) => p.published).sort()[0];
 }
 
 /**
  * A test identity: a root with label `<name>/root` and signing keys with labels
- * `<name>/key/<n>` (02 §5). Key events are cached, because SLH-DSA signing is slow.
+ * `<name>/key/<n>` (02 §5). Key records are cached, because SLH-DSA signing is slow.
  */
 export function makeIdentity(name: string) {
   const r = root(`${name}/root`);
   const signing = (n: number) => key(`${name}/key/${n}`);
-  /** The key event issuing signing key n, or a later version of it. `until` is in ms after T0. */
+  /** The key record issuing signing key n, or a later version of it. `until` is in ms after T0. */
   const issue = (
     n: number,
-    o: { at?: number; prev?: Event | Event[]; revoked?: Revocation; endorsed?: Event[]; until?: number; name?: string; allow?: Filter[] } = {},
+    o: { at?: number; prev?: AnkhRecord | AnkhRecord[]; revoked?: Revocation; endorsed?: AnkhRecord[]; until?: number; name?: string; allow?: Filter[] } = {},
   ) => {
     const cacheKey = JSON.stringify([name, n, o.at, prevOf(o.prev), o.revoked, o.endorsed?.map((e) => e.id), o.until, o.name, o.allow]);
-    if (!keyEvents.has(cacheKey)) {
-      keyEvents.set(
+    if (!keyRecords.has(cacheKey)) {
+      keyRecords.set(
         cacheKey,
-        createKeyEvent({
+        createKeyRecord({
           root: r,
           key: signing(n).key,
           published: publishedOf(o.prev),
@@ -196,9 +196,9 @@ export function makeIdentity(name: string) {
         }),
       );
     }
-    return keyEvents.get(cacheKey)!;
+    return keyRecords.get(cacheKey)!;
   };
-  /** Signing key n as a key limited by `allow` names itself in events (03 §1.1). */
+  /** Signing key n as a key limited by `allow` names itself in records (03 §1.1). */
   const limited = (n: number, allow: Filter[]) => limitedSigner(signing(n), allow);
   return { name, identity: r.identity, root: r, signing, limited, issue };
 }
@@ -206,18 +206,18 @@ export function makeIdentity(name: string) {
 export type TestIdentity = ReturnType<typeof makeIdentity>;
 
 /**
- * An event signed with signing key `n` (default 0). `at` is when it's made, in
+ * A record signed with signing key `n` (default 0). `at` is when it's made, in
  * ms after T0. With a `slot` it is addressable, an `article` unless `kind`
  * says otherwise; without, it is regular, a `post` unless `kind` says
  * otherwise. A later version passes the version it replaces as `prev` (or the
  * versions, for a merge), and keeps their `published`.
  */
-export function event(
+export function record(
   who: TestIdentity,
-  o: { kind?: string; slot?: string; at?: number; prev?: Event | Event[]; body?: Body; expires?: number; n?: number; signer?: Signer } = {},
-): Event {
+  o: { kind?: string; slot?: string; at?: number; prev?: AnkhRecord | AnkhRecord[]; body?: Body; expires?: number; n?: number; signer?: Signer } = {},
+): AnkhRecord {
   const addressable = o.slot !== undefined;
-  return createEvent({
+  return createRecord({
     author: who.identity,
     signer: o.signer ?? who.signing(o.n ?? 0),
     kind: o.kind ?? (addressable ? K.article : K.post),
@@ -235,30 +235,30 @@ export function text(content: string, more: Body = {}): Body {
   return { content, ...more };
 }
 
-const defEvents = new Map<string, Event>();
+const defRecords = new Map<string, AnkhRecord>();
 
-/** A `def` event for a definition, signed by an identity's key 0 at T0, cached. */
-export function def(who: TestIdentity, definition: Definition, ms = 0): Event {
+/** A `def` record for a definition, signed by an identity's key 0 at T0, cached. */
+export function def(who: TestIdentity, definition: Definition, ms = 0): AnkhRecord {
   const k = JSON.stringify([who.name, kindOf(definition), ms]);
-  if (!defEvents.has(k)) {
-    defEvents.set(k, createDef({ author: who.identity, signer: who.signing(0), published: at(ms), definition }));
+  if (!defRecords.has(k)) {
+    defRecords.set(k, createDef({ author: who.identity, signer: who.signing(0), published: at(ms), definition }));
   }
-  return defEvents.get(k)!;
+  return defRecords.get(k)!;
 }
 
 /**
- * A store at `now` (a time, or a clock) that has the first key event of each identity, and the
- * `def` events of every test kind, published by the first identity.
+ * A store at `now` (a time, or a clock) that has the first key record of each identity, and the
+ * `def` records of every test kind, published by the first identity.
  */
 export function storeWith(now: number | (() => number), people: TestIdentity[], options: StoreOptions = {}): Store {
   const s = new Store(typeof now === 'number' ? () => now : now, options);
   for (const p of people) {
     const r = s.publish(p.issue(0));
-    if (!r.ok) throw new Error(`key event refused: ${r.message}`);
+    if (!r.ok) throw new Error(`key record refused: ${r.message}`);
   }
   for (const d of Object.values(DEFINITIONS)) {
     const r = s.publish(def(people[0]!, d));
-    if (!r.ok) throw new Error(`def event refused: ${r.message}`);
+    if (!r.ok) throw new Error(`def record refused: ${r.message}`);
   }
   return s;
 }

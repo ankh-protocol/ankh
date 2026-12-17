@@ -3,11 +3,11 @@ import { test } from 'node:test';
 import { checkQuery, DEFAULT_LIMITS } from '../src/query.ts';
 import { errorFrom, parseQueryString, percentEncode, publishResponse, queryTarget } from '../src/http.ts';
 import { Store } from '../src/store.ts';
-import { def, DEFINITIONS, event, makeIdentity, T0 } from './helpers.ts';
+import { def, DEFINITIONS, record, makeIdentity, T0 } from './helpers.ts';
 
 const fay = makeIdentity('fay');
 
-test('publishing answers 201 for a new event and 200 for one the relay has', () => {
+test('publishing answers 201 for a new record and 200 for one the relay has', () => {
   const s = new Store(() => T0 + 1_000_000);
   const k = fay.issue(0);
   assert.deepEqual(publishResponse(k.id, s.publish(k)), { status: 201, body: { id: k.id } });
@@ -16,16 +16,16 @@ test('publishing answers 201 for a new event and 200 for one the relay has', () 
 
 test('retry after a lost fork acknowledgment confirms storage, not the current heads', () => {
   const store = new Store(() => T0 + 1_000_000);
-  const publish = (e: ReturnType<typeof event>) => publishResponse(e.id, store.publish(e));
+  const publish = (e: ReturnType<typeof record>) => publishResponse(e.id, store.publish(e));
   assert.equal(publish(fay.issue(0)).status, 201);
   assert.equal(publish(def(fay, DEFINITIONS.article)).status, 201);
-  const v1 = event(fay, { slot: 'fork-retry', body: { content: 'original' } });
-  const a = event(fay, { slot: v1.slot, at: 1, prev: v1, body: { content: 'edit a' } });
-  const b = event(fay, { slot: v1.slot, at: 2, prev: v1, body: { content: 'edit b' } });
+  const v1 = record(fay, { slot: 'fork-retry', body: { content: 'original' } });
+  const a = record(fay, { slot: v1.slot, at: 1, prev: v1, body: { content: 'edit a' } });
+  const b = record(fay, { slot: v1.slot, at: 2, prev: v1, body: { content: 'edit b' } });
 
   assert.equal(publish(v1).status, 201);
   // A genuinely missing predecessor is refused, rather than accepted as a fork.
-  const refused = publish(event(fay, { slot: v1.slot, at: 3, prev: [a, b], body: { content: 'too early' } }));
+  const refused = publish(record(fay, { slot: v1.slot, at: 3, prev: [a, b], body: { content: 'too early' } }));
   assert.equal(refused.status, 409);
   assert.ok('error' in refused.body && refused.body.error === 'missing');
   assert.deepEqual(new Set(refused.body.missing), new Set([a.id, b.id]));
@@ -44,7 +44,7 @@ test('retry after a lost fork acknowledgment confirms storage, not the current h
   assert.deepEqual(new Set(heads.map((e) => e.id)), new Set([a.id, b.id]));
   assert.equal(heads.length, 2);
 
-  const merged = event(fay, { slot: v1.slot, at: 4, prev: heads, body: { content: 'both edits' } });
+  const merged = record(fay, { slot: v1.slot, at: 4, prev: heads, body: { content: 'both edits' } });
   assert.deepEqual(publish(merged), { status: 201, body: { id: merged.id } });
   assert.deepEqual(publish(b), retry);
   assert.deepEqual(currentHeads().map((e) => e.id), [merged.id]);

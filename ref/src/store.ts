@@ -2,15 +2,15 @@
 // deletion, queries and counts.
 //
 // An in-memory store with the rules a relay (or a client's local database)
-// follows. It learns kinds from `def` events, and has the core kinds built in.
-// `put` stores events that have already been validated (04 §2); `publish`
+// follows. It learns kinds from `def` records, and has the core kinds built in.
+// `put` stores records that have already been validated (04 §2); `publish`
 // validates and stores in one step.
 
 import { AnkhError, fail, timestamp } from './codec.ts';
 import { hllAdd, hllNew } from './hll.ts';
 import { formatAddress } from './address.ts';
-import { addressOf, checkEnvelope, deletedTargets, isAddressable, timeOf, type Event } from './event.ts';
-import { acceptsEvent, canReplaceKeyEvent, resolveKey, type KeyState } from './keys.ts';
+import { addressOf, checkEnvelope, deletedTargets, isAddressable, timeOf, type AnkhRecord } from './record.ts';
+import { acceptsRecord, canReplaceKeyRecord, resolveKey, type KeyState } from './keys.ts';
 import {
   checkDefinition,
   CORE_DEFINITIONS,
@@ -40,19 +40,19 @@ import {
   type QueryLimits,
   type Scalar,
 } from './query.ts';
-import { validateEvent } from './validate.ts';
+import { validateRecord } from './validate.ts';
 
-/** An event the store has: just stored, or already there. */
+/** A record the store has: just stored, or already there. */
 export type Stored = { ok: true; duplicate?: boolean; unindexed?: Record<string, string[]>; forked?: string[] };
 
 export type PutResult =
   /**
-   * `unindexed` is what the store leaves out of the indexes a `def` event's
+   * `unindexed` is what the store leaves out of the indexes a `def` record's
    * kind asks for (05 §2.4). `forked` lists the address's other heads, when
-   * the event didn't replace them all (04 §6.1).
+   * the record didn't replace them all (04 §6.1).
    */
   | { ok: true; duplicate?: boolean; unindexed?: Record<string, string[]>; forked?: string[] }
-  /** An event of a kind that isn't stored (04 §7): valid, and passed on, but not kept. */
+  /** A record of a kind that isn't stored (04 §7): valid, and passed on, but not kept. */
   | { ok: true; stored: false }
   | { ok: false; code: 'missing'; missing: string[]; message: string }
   | { ok: false; code: 'key-missing'; key: string; message: string }
@@ -60,15 +60,15 @@ export type PutResult =
   | { ok: false; code: 'deleted' | 'expired' | 'invalid' | 'key-revoked' | 'key-expired'; message: string };
 
 /** The heads among some versions of one address: those no other version names in its `prev` (04 §6.1). */
-export function headsOf<T extends Pick<Event, 'id' | 'prev'>>(versions: Iterable<T>): T[] {
+export function headsOf<T extends Pick<AnkhRecord, 'id' | 'prev'>>(versions: Iterable<T>): T[] {
   const list = [...versions];
   const replaced = new Set(list.flatMap((v) => v.prev ?? []));
   return list.filter((v) => !replaced.has(v.id));
 }
 
 /** What a client shows when it can't merge several heads: the latest `updated`, then the lowest id (04 §6.1). */
-export function newest<T extends Pick<Event, 'id' | 'published' | 'updated'>>(events: T[]): T | undefined {
-  return [...events].sort((a, b) => (timeOf(a) !== timeOf(b) ? (timeOf(a) < timeOf(b) ? 1 : -1) : a.id < b.id ? -1 : 1))[0];
+export function newest<T extends Pick<AnkhRecord, 'id' | 'published' | 'updated'>>(records: T[]): T | undefined {
+  return [...records].sort((a, b) => (timeOf(a) !== timeOf(b) ? (timeOf(a) < timeOf(b) ? 1 : -1) : a.id < b.id ? -1 : 1))[0];
 }
 
 /** Order two sort values: missing first, then by type, then by value. */
@@ -90,14 +90,14 @@ export interface StoreOptions {
 export class Store {
   readonly now: () => number;
   readonly indexModes: readonly string[];
-  private readonly events = new Map<string, Event>();
+  private readonly records = new Map<string, AnkhRecord>();
   /** Live versions by address. */
   private readonly addresses = new Map<string, Set<string>>();
   /** Deleted addresses: the latest deletion's `published`. */
   private readonly tombstones = new Map<string, string>();
   /** Ids deleted, with the authors whose deletions named them (04 §8). */
   private readonly deletedIds = new Map<string, Set<string>>();
-  /** The kinds the store knows: the core kinds, and those of valid `def` events (05 §6). */
+  /** The kinds the store knows: the core kinds, and those of valid `def` records (05 §6). */
   private readonly definitions = new Map<string, Definition>(CORE_DEFINITIONS.map((d) => [kindOf(d), d]));
   /** What each kind indexes, as far as the store supports its modes. */
   private readonly indexMaps = new Map<string, IndexMap>();
@@ -112,8 +112,8 @@ export class Store {
     return this.definitions.get(kind);
   }
 
-  /** What an event's kind indexes, in the modes this store supports. */
-  readonly indexOf = (e: Pick<Event, 'kind'>): IndexMap => {
+  /** What a record's kind indexes, in the modes this store supports. */
+  readonly indexOf = (e: Pick<AnkhRecord, 'kind'>): IndexMap => {
     let m = this.indexMaps.get(e.kind);
     if (m) return m;
     const d = this.definitions.get(e.kind);
@@ -123,35 +123,35 @@ export class Store {
     return m;
   };
 
-  private versions(address: string): Event[] {
-    return [...(this.addresses.get(address) ?? [])].map((id) => this.events.get(id)!);
+  private versions(address: string): AnkhRecord[] {
+    return [...(this.addresses.get(address) ?? [])].map((id) => this.records.get(id)!);
   }
 
-  heads(address: string): Event[] {
+  heads(address: string): AnkhRecord[] {
     return headsOf(this.versions(address));
   }
 
-  get(id: string): Event | undefined {
-    const e = this.events.get(id);
+  get(id: string): AnkhRecord | undefined {
+    const e = this.records.get(id);
     return e && !this.isExpired(e) ? e : undefined;
   }
 
-  private isExpired(e: Event): boolean {
+  private isExpired(e: AnkhRecord): boolean {
     return e.expires !== undefined && e.expires <= timestamp(this.now());
   }
 
-  /** What the key events held here say about one of an author's signing keys (03 §3). */
+  /** What the key records held here say about one of an author's signing keys (03 §3). */
   keyState(author: string, id: string): KeyState | undefined {
     return resolveKey(author, id, this.versions(formatAddress(author, KEY_KIND, id)));
   }
 
   /**
-   * Validate an event against the kinds and the author's key events held
+   * Validate a record against the kinds and the author's key records held
    * here (05 §2.1, §3, §6), check that relays take it from its key (03 §5),
    * then store it.
    */
   publish(input: unknown): PutResult {
-    let e: Event;
+    let e: AnkhRecord;
     try {
       e = checkEnvelope(input);
     } catch (err) {
@@ -159,58 +159,58 @@ export class Store {
       const message = err instanceof AnkhError ? err.message.slice(err.code.length + 2) : (err as Error).message;
       return { ok: false, code: 'invalid', message };
     }
-    if (this.events.has(e.id)) return { ok: true, duplicate: true };
-    const keyEvents = e.kind === KEY_KIND ? [] : this.versions(formatAddress(e.author, KEY_KIND, e.key));
-    const v = validateEvent(e, keyEvents, (k) => this.definitions.get(k));
+    if (this.records.has(e.id)) return { ok: true, duplicate: true };
+    const keyRecords = e.kind === KEY_KIND ? [] : this.versions(formatAddress(e.author, KEY_KIND, e.key));
+    const v = validateRecord(e, keyRecords, (k) => this.definitions.get(k));
     if (!v.valid) {
       if (v.code === 'kind-missing') return { ok: false, code: 'kind-missing', kind: v.kind ?? e.kind, message: 'publish the kind\'s definition first' };
-      if (v.code === 'key-missing') return { ok: false, code: 'key-missing', key: e.key, message: 'publish the key event first' };
+      if (v.code === 'key-missing') return { ok: false, code: 'key-missing', key: e.key, message: 'publish the key record first' };
       const message = v.reason.startsWith('invalid: ') ? v.reason.slice('invalid: '.length) : v.reason;
       return { ok: false, code: 'invalid', message };
     }
     if (e.kind === KEY_KIND) {
       for (const id of e.prev ?? []) {
-        const replaced = this.events.get(id);
-        if (replaced && !canReplaceKeyEvent(e, replaced)) {
+        const replaced = this.records.get(id);
+        if (replaced && !canReplaceKeyRecord(e, replaced)) {
           return { ok: false, code: 'invalid', message: 'a revoked key stays revoked, and compromised stays compromised' };
         }
       }
     } else {
-      const accepts = acceptsEvent(this.keyState(e.author, e.key)!, e);
+      const accepts = acceptsRecord(this.keyState(e.author, e.key)!, e);
       if (!accepts.ok) return { ok: false, code: accepts.code, message: accepts.reason };
     }
     return this.put(e);
   }
 
-  /** Can deletions remove this event? Not if its kind says it isn't deletable (04 §8). */
-  private deletable(e: Pick<Event, 'kind'>): boolean {
+  /** Can deletions remove this record? Not if its kind says it isn't deletable (04 §8). */
+  private deletable(e: Pick<AnkhRecord, 'kind'>): boolean {
     const d = this.definitions.get(e.kind);
     return d === undefined || isDeletable(d);
   }
 
-  /** Store an event that is already known to be valid (04 §6.4, §7, §8). */
-  put(e: Event): PutResult {
-    if (this.events.has(e.id)) return { ok: true, duplicate: true };
+  /** Store a record that is already known to be valid (04 §6.4, §7, §8). */
+  put(e: AnkhRecord): PutResult {
+    if (this.records.has(e.id)) return { ok: true, duplicate: true };
     const d = this.definitions.get(e.kind);
     // A kind that isn't stored is passed to live subscribers only; this store has none to pass it to (04 §7, 05 §2.5).
     if (d && !isStored(d)) return { ok: true, stored: false };
-    if (this.isExpired(e)) return { ok: false, code: 'expired', message: 'the event has expired' };
+    if (this.isExpired(e)) return { ok: false, code: 'expired', message: 'the record has expired' };
     if (!isAddressable(e) && this.deletedIds.get(e.id)?.has(e.author) && this.deletable(e)) {
-      return { ok: false, code: 'deleted', message: 'the event was deleted' };
+      return { ok: false, code: 'deleted', message: 'the record was deleted' };
     }
     if (!isAddressable(e)) {
-      this.events.set(e.id, e);
+      this.records.set(e.id, e);
       return this.stored(e);
     }
 
     const address = addressOf(e);
     const deletedAt = this.tombstones.get(address);
     if (deletedAt !== undefined && e.updated <= deletedAt) {
-      return { ok: false, code: 'deleted', message: 'the address was deleted after this event was made' };
+      return { ok: false, code: 'deleted', message: 'the address was deleted after this record was made' };
     }
 
     const prev = e.prev ?? [];
-    const replaced = prev.map((id) => this.events.get(id));
+    const replaced = prev.map((id) => this.records.get(id));
     if (replaced.some((r) => r !== undefined && (!isAddressable(r) || addressOf(r) !== address))) {
       return { ok: false, code: 'invalid', message: 'prev names a version at another address' };
     }
@@ -225,7 +225,7 @@ export class Store {
       return { ok: false, code: 'invalid', message: 'published must stay the same in every version' };
     }
 
-    this.events.set(e.id, e);
+    this.records.set(e.id, e);
     const set = this.addresses.get(address) ?? new Set();
     set.add(e.id);
     this.addresses.set(address, set);
@@ -235,8 +235,8 @@ export class Store {
     return result;
   }
 
-  /** What follows storing an event: learning its kind, or applying its deletion. */
-  private stored(e: Event): Stored {
+  /** What follows storing a record: learning its kind, or applying its deletion. */
+  private stored(e: AnkhRecord): Stored {
     const result: Stored = { ok: true };
     if (e.kind === DEF_KIND) {
       const d = e.body as unknown as Definition;
@@ -250,15 +250,15 @@ export class Store {
   }
 
   /** Remove what a deletion names, and keep it as a tombstone (04 §8). */
-  private applyDeletion(d: Event): void {
+  private applyDeletion(d: AnkhRecord): void {
     const { ids, addresses } = deletedTargets(d);
     for (const id of ids) {
       const authors = this.deletedIds.get(id) ?? new Set();
       authors.add(d.author);
       this.deletedIds.set(id, authors);
-      const e = this.events.get(id);
-      // An id names a regular event of the deletion's author, and never a deletion.
-      if (e && !isAddressable(e) && e.author === d.author && this.deletable(e)) this.events.delete(id);
+      const e = this.records.get(id);
+      // An id names a regular record of the deletion's author, and never a deletion.
+      if (e && !isAddressable(e) && e.author === d.author && this.deletable(e)) this.records.delete(id);
     }
     for (const address of addresses) {
       const was = this.tombstones.get(address);
@@ -266,28 +266,28 @@ export class Store {
       const set = this.addresses.get(address);
       if (!set) continue;
       for (const id of [...set]) {
-        if (this.events.get(id)!.updated! <= d.published) {
+        if (this.records.get(id)!.updated! <= d.published) {
           set.delete(id);
-          this.events.delete(id);
+          this.records.delete(id);
         }
       }
       if (set.size === 0) this.addresses.delete(address);
     }
   }
 
-  /** The current, unexpired events matching a filter whose subqueries are resolved: regular events, and heads. */
-  private current(f: Filter): Event[] {
-    const out: Event[] = [];
-    const take = (e: Event) => {
+  /** The current, unexpired records matching a filter whose subqueries are resolved: regular records, and heads. */
+  private current(f: Filter): AnkhRecord[] {
+    const out: AnkhRecord[] = [];
+    const take = (e: AnkhRecord) => {
       if (!this.isExpired(e) && matches(e, f, this.indexOf(e))) out.push(e);
     };
-    for (const e of this.events.values()) if (!isAddressable(e)) take(e);
-    for (const ids of this.addresses.values()) for (const e of headsOf([...ids].map((id) => this.events.get(id)!))) take(e);
+    for (const e of this.records.values()) if (!isAddressable(e)) take(e);
+    for (const ids of this.addresses.values()) for (const e of headsOf([...ids].map((id) => this.records.get(id)!))) take(e);
     return out;
   }
 
-  private every(f: Filter): Event[] {
-    return [...this.events.values()].filter((e) => !this.isExpired(e) && matches(e, f, this.indexOf(e)));
+  private every(f: Filter): AnkhRecord[] {
+    return [...this.records.values()].filter((e) => !this.isExpired(e) && matches(e, f, this.indexOf(e)));
   }
 
   /**
@@ -295,14 +295,14 @@ export class Store {
    * `unsupported:` for one over the limits. This store can answer any query;
    * a relay also refuses what its indexes can't serve (05 §2.4).
    */
-  query(input: unknown, limits: QueryLimits = DEFAULT_LIMITS): Event[] {
+  query(input: unknown, limits: QueryLimits = DEFAULT_LIMITS): AnkhRecord[] {
     const q = checkQuery(input, limits);
     const where = resolveSubqueries(q.where, (f) => this.current(f), limits);
     const all = q.versions === 'all';
     const [field, dir] = Object.entries(q.sort ?? { [all ? 'updated' : 'published']: -1 })[0]!;
 
     let found = all ? this.every(where) : this.current(where);
-    // Sorting on a body path considers only events whose kinds index it exact (05 §2.2).
+    // Sorting on a body path considers only records whose kinds index it exact (05 §2.2).
     if (field.startsWith('body.')) found = found.filter((e) => indexes(this.indexOf(e), field.slice('body.'.length), 'exact'));
     const search = where.$text as string | undefined;
     return found
@@ -312,15 +312,15 @@ export class Store {
       .map(({ e }) => e);
   }
 
-  /** What a count counts (05 §2.6, §2.7): an addressable event's address, or a regular event's id. */
+  /** What a count counts (05 §2.6, §2.7): an addressable record's address, or a regular record's id. */
   private items(where: Filter): Set<string> {
     return new Set(this.current(where).map((e) => (isAddressable(e) ? addressOf(e) : e.id)));
   }
 
   /**
-   * Count what a query matches (05 §2.6): regular events, and addresses with
+   * Count what a query matches (05 §2.6): regular records, and addresses with
    * a matching head, so a forked address counts once; or with
-   * `versions: "all"`, events, every version counted.
+   * `versions: "all"`, records, every version counted.
    */
   count(input: unknown, limits: QueryLimits = DEFAULT_LIMITS): number {
     const q = checkCountQuery(input, limits);
@@ -331,12 +331,12 @@ export class Store {
 
   /**
    * HyperLogLog registers for a count (05 §2.7): each address or regular
-   * event's id the count counts, hashed with the query. Only for
+   * record's id the count counts, hashed with the query. Only for
    * `versions: "heads"`.
    */
   hll(input: unknown, limits: QueryLimits = DEFAULT_LIMITS): Uint8Array {
     const q = checkCountQuery(input, limits);
-    if (q.versions === 'all') fail('invalid', 'hll counts addresses and regular events, so not with versions: "all"');
+    if (q.versions === 'all') fail('invalid', 'hll counts addresses and regular records, so not with versions: "all"');
     const where = resolveSubqueries(q.where, (f) => this.current(f), limits);
     const registers = hllNew();
     for (const item of this.items(where)) hllAdd(registers, q, item);

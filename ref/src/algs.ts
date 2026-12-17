@@ -37,7 +37,7 @@ export const ROLES: Record<Role, readonly Alg[]> = {
 };
 
 export const CONTEXT = {
-  event: 'ankh/v1/event',
+  record: 'ankh/v1/record',
 } as const;
 export type Context = (typeof CONTEXT)[keyof typeof CONTEXT];
 

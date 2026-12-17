@@ -5,10 +5,10 @@ key**. In this draft every identity is a `did:key`, which names the key it
 holds, so the identity is its own root. It is the `author` of everything the
 user publishes, and it never changes.
 
-The root signs only one kind of event: **key events**, which issue the keys
+The root signs only one kind of record: **key records**, which issue the keys
 that sign everything else ([03](03-keys.md)). Everyday signatures are
-Falcon-sized, about 700 bytes, so ordinary events stay small. The root's
-large signatures appear only on key events, which a client fetches once per
+Falcon-sized, about 700 bytes, so ordinary records stay small. The root's
+large signatures appear only on key records, which a client fetches once per
 key and caches. There is no identity document.
 
 ## 1. The identity
@@ -28,15 +28,15 @@ That string is the identity everywhere: in `author`, in bodies, in queries, in n
 people. Implementations MUST reject an identity of any other DID method, or
 holding any other type of key.
 
-Identities are DIDs, and key events name the root apart from the `author`
-([03 §1](03-keys.md#1-the-key-event)), so that later versions of Ankh can
+Identities are DIDs, and key records name the root apart from the `author`
+([03 §1](03-keys.md#1-the-key-record)), so that later versions of Ankh can
 add other types of root key, or DID methods whose root is found by resolving
-the DID, such as `did:web`, without any identity or event changing form
+the DID, such as `did:web`, without any identity or record changing form
 ([rationale](../docs/rationale.md#identities-are-dids)).
 A `did:key` identity needs nothing resolved.
 
 Nothing is published to create an identity. It exists as soon as its first
-key event does.
+key record does.
 
 The root key can never be replaced. Whoever holds its secret controls the
 identity: if the secret is lost, the identity can never issue another key; if
@@ -47,26 +47,26 @@ needed only to issue and revoke keys, so it can be kept offline (§5).
 
 | Key | Algorithm | Public? | Does |
 | --- | --- | --- | --- |
-| **Root key** | SLH-DSA-SHA2-128s | yes: the identity names it, and a `did:key` identity is it | signs key events, and nothing else |
-| **Signing keys** | FN-DSA-512 (Falcon-512 in this draft, [01 §4](01-encoding.md#4-algorithms)) | yes, in key events | sign everything else; an identity can have any number, such as one per device |
-| **Encryption key** | ML-KEM-768 | yes, in an `encryption-key` event ([06](06-encryption.md#2-encryption-keys)) | receives private messages |
+| **Root key** | SLH-DSA-SHA2-128s | yes: the identity names it, and a `did:key` identity is it | signs key records, and nothing else |
+| **Signing keys** | FN-DSA-512 (Falcon-512 in this draft, [01 §4](01-encoding.md#4-algorithms)) | yes, in key records | sign everything else; an identity can have any number, such as one per device |
+| **Encryption key** | ML-KEM-768 | yes, in an `encryption-key` record ([06](06-encryption.md#2-encryption-keys)) | receives private messages |
 
 All three are written as `did:key` DIDs ([01 §5](01-encoding.md#5-keys-and-key-digests)).
 
 Any signing key the identity has issued and not revoked signs for the whole
-identity, unless the root limited it to some events, as for a key an app
+identity, unless the root limited it to some records, as for a key an app
 holds ([03 §1.1](03-keys.md#11-limited-keys)). Only the root can issue or
 revoke signing keys; a signing key can't issue another.
 
-## 3. How an event proves its author
+## 3. How a record proves its author
 
-Every event names in `key` the key that signed it
-([04 §1](04-events.md#1-format)). A **key event** is signed by the root, so
+Every record names in `key` the key that signed it
+([04 §1](04-records.md#1-format)). A **key record** is signed by the root, so
 its `key` is the author's root, as a `did:key`
-([03 §1](03-keys.md#1-the-key-event)). For a `did:key` identity, that is the
+([03 §1](03-keys.md#1-the-key-record)). For a `did:key` identity, that is the
 same string as the `author`.
 
-Every other event carries in `key` the key digest of the signing key that
+Every other record carries in `key` the key digest of the signing key that
 signed it, or for a limited key, the digest of its limits and key
 ([03 §1.1](03-keys.md#11-limited-keys)):
 
@@ -79,12 +79,12 @@ signed it, or for a limited key, the digest of its limits and key
 }
 ```
 
-The signing key itself is in the key event at the address (`author`, `key`,
+The signing key itself is in the key record at the address (`author`, `key`,
 the key digest): its slot is the key digest of the key it issues, or that
-digest of a limited key ([03 §1](03-keys.md#1-the-key-event)). A verifier
-fetches that key event once ([05 §3](05-relays.md#3-keys)), checks it, and
-checks the event's signature with the key it issues, and that the event is
-within the key's limits if it has any. It caches the key event, so later events signed with
+digest of a limited key ([03 §1](03-keys.md#1-the-key-record)). A verifier
+fetches that key record once ([05 §3](05-relays.md#3-keys)), checks it, and
+checks the record's signature with the key it issues, and that the record is
+within the key's limits if it has any. It caches the key record, so later records signed with
 the same key need nothing more.
 
 ## 4. What Ankh does not do
@@ -117,5 +117,5 @@ holding the seed.
 The seed only has to be at hand to issue or revoke a key. Clients SHOULD keep
 it away from everyday devices where they can: for example, a new device makes
 its own signing key and shows it, and the device that holds the seed issues it
-with a key event. Each device then has its own key, and losing one means
+with a key record. Each device then has its own key, and losing one means
 revoking that key, not the identity.

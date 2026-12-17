@@ -30,15 +30,15 @@ The server answers with:
 ```
 
 - `names` maps local parts to identities, as their DIDs. It MAY include other names.
-- `relays` is optional. It maps identities to relays where their events and
-  key events can be found, as base URLs ([05 §1.1](05-relays.md#11-relay-urls)).
+- `relays` is optional. It maps identities to relays where their records and
+  key records can be found, as base URLs ([05 §1.1](05-relays.md#11-relay-urls)).
 - The server MUST NOT redirect. Clients MUST ignore redirects.
 - The server SHOULD send `Access-Control-Allow-Origin: *` so web clients can
   read it.
 
 ## 2. Claiming a name
 
-The identity claims the name in its profile ([04 §10.1](04-events.md#101-profiles))
+The identity claims the name in its profile ([04 §10.1](04-records.md#101-profiles))
 in its `nameAddress` field:
 
 ```json
@@ -60,5 +60,5 @@ profile claims the name, and the domain maps the name to the identity.
 ## 3. Using names to find identities
 
 A name is also an easy way to find where someone publishes: the `relays`
-member gives places to ask for their events and key events
+member gives places to ask for their records and key records
 ([05 §3](05-relays.md#3-keys)).

@@ -58,7 +58,7 @@ test('every definition in the spec is valid, and the ones it defines are this im
 test('every pattern in the spec is an I-Regexp within the limits', () => {
   const patterns = files.flatMap((f) => blocks(f).flatMap((b) => patternsIn(b.json)));
   // And the patterns 04 §5.3 and 09 §4 give in their text, as examples of patterns and of errors.
-  const text = read('04-events.md') + read('09-conventions.md');
+  const text = read('04-records.md') + read('09-conventions.md');
   const inText = ['[a-z0-9-]+', '[0-9a-f]{40}', '[a-z]{1,64}', '[0-9a-f]{128}', '[a-z0-9]+(-[a-z0-9]+)*'];
   for (const p of [...inText, '[z-a]', '{3,2}']) assert.ok(text.includes(`\`${p}\``), `the spec no longer says ${p}`);
   patterns.push(...inText);

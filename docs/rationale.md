@@ -29,7 +29,7 @@ The root key is the one key that can never change, so it is SLH-DSA
 ([FIPS 205](https://csrc.nist.gov/pubs/fips/205/final)), which is built from
 nothing but hashes: one-time signatures under a tree of hashes. As long as
 SHA-256 holds, nobody can issue keys for an identity but its owner. A break of
-the algorithm the signing keys use would let someone forge events until the
+the algorithm the signing keys use would let someone forge records until the
 root revokes those keys and issues keys of another algorithm, but it couldn't
 take an identity.
 
@@ -41,11 +41,11 @@ post-quantum Nostr reached a similar split, an SLH-DSA root and faster lattice
 keys for everyday signing, with a SHA-256 identity hash and pre-committed
 rotation of the root. In Ankh the root key itself is the identity.
 
-### Key events, no identity document
+### Key records, no identity document
 
-An event carries the 32-byte digest of the key that signed it, not the key.
+A record carries the 32-byte digest of the key that signed it, not the key.
 The 897-byte Falcon key, and the root's 7.9 KB signature over it, are in the
-key event ([03](../spec/03-keys.md)), which a verifier fetches once per key and
+key record ([03](../spec/03-keys.md)), which a verifier fetches once per key and
 caches. There is no log to fetch, no directory and no witnesses.
 
 ### Identities are DIDs
@@ -62,16 +62,16 @@ by DID and Verifiable Credential tools, and the codes come from a registry
 that already lists SLH-DSA, ML-DSA and ML-KEM.
 
 Identities are DIDs, not bare keys, so that a later version of Ankh could
-admit another DID method without changing the form of any identity or event.
-A key event names the root that signed it in `key`, apart from the `author`
-([03 §1](../spec/03-keys.md#1-the-key-event)); for a `did:key` the two are
+admit another DID method without changing the form of any identity or record.
+A key record names the root that signed it in `key`, apart from the `author`
+([03 §1](../spec/03-keys.md#1-the-key-record)); for a `did:key` the two are
 the same string. This draft allows only `did:key`.
 
 A `did:key` resolves to a document made from the key alone, naming the root
 as the identity's only key. Ankh's delegation to signing keys is in key
-events, which that document can't express, so Ankh doesn't use it. If DID
+records, which that document can't express, so Ankh doesn't use it. If DID
 tools need a document listing an identity's current signing keys and relays,
-one can be built from its key events as a view of the same DID. It mustn't be
+one can be built from its key records as a view of the same DID. It mustn't be
 a second DID for the same identity: identities compare as strings, which
 joins rely on.
 
@@ -87,12 +87,12 @@ the new type, and nobody has to start a new network.
 
 ### Digests name their hash function
 
-Event ids and key digests are written as multihashes
+Record ids and key digests are written as multihashes
 ([01 §2](../spec/01-encoding.md#2-hashing)), which name the function that made
 them, from the same registry `did:key` uses. Every signature covers an id, so
 a break of SHA-256 would let content be swapped under existing signatures
 whatever the root algorithm. Naming the function lets a later version add
-another and stop accepting SHA-256 for new events without changing the form
+another and stop accepting SHA-256 for new records without changing the form
 of ids or references, as a new type of key does for identities. For SHA-256 it
 costs a fixed `1220` in front of each digest, four characters.
 
@@ -107,64 +107,64 @@ device means revoking one key, not losing the identity.
 ### Keys for apps
 
 A signer ([08](../spec/08-signers.md)) lets an app sign without holding the
-user's keys, but the app asks it for every event, and a permission that
+user's keys, but the app asks it for every record, and a permission that
 signs without asking still sends each one through the signer. A chess app
 that posts every move, or a bot, wants a key of its own, and no key of an
 identity should be able to do everything the identity can. So the root can
 limit a key with `allow` ([03 §1.1](../spec/03-keys.md#11-limited-keys)),
-filters one of which every event the key signs must match. The app signs on
-its own, and relays and readers check the limits against the key event they
+filters one of which every record the key signs must match. The app signs on
+its own, and relays and readers check the limits against the key record they
 already fetch to check its signature: nothing else to look up, and an app
 that oversteps its key is refused everywhere, not just by a well-behaved
 client.
 
 **Filters, not a language of their own.** The limits are written as queries'
 `where` is ([05 §2.2](../spec/05-relays.md#22-queries)), less what needs a
-relay's indexes or other events, so whoever writes a query can write a
+relay's indexes or other records, so whoever writes a query can write a
 limit, and every implementation already has the code. A body's member names
 can't start with `$` or contain `.`, which a filter needs, so `filter` is a
-type of its own ([04 §5.3](../spec/04-events.md#53-types)) whose contents are
+type of its own ([04 §5.3](../spec/04-records.md#53-types)) whose contents are
 exempt: no query reaches inside it, so its names can't be mistaken for paths.
-The same type can hold other rules on events later, such as who may read
+The same type can hold other rules on records later, such as who may read
 them. A body is at most 8 levels deep, and an `allow` that says "tagged
 chess, and nothing but chess or go" uses all eight, so `allow` is a list of
 filters, any of which may match, rather than one filter with `$or`, which
 would need a ninth.
 
-**The limits are part of the key's address.** A key event's slot is the
+**The limits are part of the key's address.** A key record's slot is the
 digest of its `allow` and its key, so every version has the same limits and
 no verifier can see a different set from another. Otherwise the root could
 sign two versions with different limits, and a relay that had seen only the
 looser one would take what the stricter forbids. Changing what an app may do
 takes a new key, which a revocation of the old one follows.
 
-**Limits are public.** They are in a key event anyone can fetch, so they say
-which apps a user runs and what each may do. A key event's `name` tells
+**Limits are public.** They are in a key record anyone can fetch, so they say
+which apps a user runs and what each may do. A key record's `name` tells
 much of that already.
 
 ### The root uses SLH-DSA-SHA2-128s
 
 The root can't be replaced, so its parameter set is permanent for each
 identity. SLH-DSA-SHA2-128s has 32-byte keys, the size of a Nostr key (56
-characters as a `did:key`), and makes key events of about 12 KB.
-SLH-DSA-SHA2-256s would make 64-byte keys and key events of about 40 KB,
+characters as a `did:key`), and makes key records of about 12 KB.
+SLH-DSA-SHA2-256s would make 64-byte keys and key records of about 40 KB,
 which every reader fetches for every new key they see.
 
 ### FN-DSA for signing keys
 
-Every event carries a signature, so its size is what users feel. Falcon makes
+Every record carries a signature, so its size is what users feel. Falcon makes
 666-byte signatures and verifies in well under a millisecond; ML-DSA's
 smallest are 2,420 bytes, and SLH-DSA's 7.9 KB.
 
 Ankh signs with FN-DSA, the standard NIST is making from Falcon, rather than
-Falcon as submitted to NIST's third round. Every event ever signed with an
+Falcon as submitted to NIST's third round. Every record ever signed with an
 algorithm has to stay checkable, so whatever Ankh launches with, every client
 verifies forever, and that should be the standard, not a variant that's
 about to be replaced. FIPS 206 hasn't been published yet, so the draft uses
 round 3 Falcon as a placeholder ([01 §4](../spec/01-encoding.md#4-algorithms)),
 and Ankh waits for FIPS 206 before launching. If it's late, the fallback is
 ML-DSA-44, which is final but whose signatures are 1,754 bytes larger, about
-2.3 KB more on every event in JSON.
+2.3 KB more on every record in JSON.
 
 ### Revocation, and endorsing what a compromised key signed
 
@@ -173,16 +173,16 @@ tell the owner's old posts from a thief's backdated ones. For a key revoked
 as compromised, Ankh doesn't try: relays take, and clients show without a
 warning, only what the root endorsed by id
 ([03 §5](../spec/03-keys.md#5-what-relays-and-clients-do)). Only the root
-can say which events were the owner's, and the root is the one key a thief
+can say which records were the owner's, and the root is the one key a thief
 of a device doesn't have.
 
 A retired or expired key is different: nobody else is known to have it, so
-its events are taken by the date they claim. Relays once judged them by when
-they arrived instead, but then no relay could take a retired key's events
+its records are taken by the date they claim. Relays once judged them by when
+they arrived instead, but then no relay could take a retired key's records
 from another: a user moving relays, or relays copying each other, would lose
 everything every old device signed. If a retired key turns out to have
 leaked, the owner marks it compromised, and from then on only what the root
-endorsed is taken. Revoking and endorsing are new versions of a key event,
+endorsed is taken. Revoking and endorsing are new versions of a key record,
 not deletions, so they can't be withdrawn or lost.
 
 ### Full-length hashes
@@ -196,13 +196,13 @@ Blossom use.
 ### Kinds are definitions, named by their hash
 
 Most of what makes Nostr useful is its kinds and NIPs. Ankh keeps signed JSON
-events and the meaning NIPs give each kind, but a kind is no longer a number
+records and the meaning NIPs give each kind, but a kind is no longer a number
 whose meaning lives in a document relays never read. It is the digest of a
 **definition**: a schema that says what the body holds, which fields relays
-index and how, whether events are regular or addressable, what the slot
-holds and whether events may expire
-([04 §5](../spec/04-events.md#5-kinds)). Definitions are published in `def`
-events, and relays refuse events of kinds they have no definition for.
+index and how, whether records are regular or addressable, what the slot
+holds and whether records may expire
+([04 §5](../spec/04-records.md#5-kinds)). Definitions are published in `def`
+records, and relays refuse records of kinds they have no definition for.
 
 That solves several problems at once:
 
@@ -215,52 +215,52 @@ That solves several problems at once:
   they are the same definition.
 - **Relays know what they store without knowing what it means.** A Nostr
   relay can't check a kind it doesn't know, and has to guess which fields to
-  index. An Ankh relay checks every event against its definition and indexes
+  index. An Ankh relay checks every record against its definition and indexes
   what the definition says, for kinds written after the relay was.
-- **Indexing is declared once.** An earlier draft had each event carry an
-  `index` saying which of its fields relays index. Every event of a kind
+- **Indexing is declared once.** An earlier draft had each record carry an
+  `index` saying which of its fields relays index. Every record of a kind
   repeated the same declaration, and a client that copied it wrong made its
-  own events hard to find. The definition says it once for every event of
-  the kind ([below](#kind-definitions-say-how-events-are-indexed)).
-- **A kind never changes under its events.** The id is the definition's
-  hash, so an event's kind says exactly what it was checked against, and
+  own records hard to find. The definition says it once for every record of
+  the kind ([below](#kind-definitions-say-how-records-are-indexed)).
+- **A kind never changes under its records.** The id is the definition's
+  hash, so a record's kind says exactly what it was checked against, and
   nobody, not even whoever published the definition, can change the rules
-  for events already signed. A fix is a new kind. Apps that want both query
+  for records already signed. A fix is a new kind. Apps that want both query
   both, and parse each strictly by its own definition; a definition that's
-  been replaced says so in `kind-info` events, which can be edited
-  ([04 §10.2](../spec/04-events.md#102-kind-information)).
-- **The hash is of the definition, not the event that carries it.** So the
+  been replaced says so in `kind-info` records, which can be edited
+  ([04 §10.2](../spec/04-records.md#102-kind-information)).
+- **The hash is of the definition, not the record that carries it.** So the
   core kinds need no author: this specification gives their definitions, and
   their ids follow. The definition of `def` describes every definition,
-  itself included, and its id is the hash of itself, which an event id
-  couldn't be. And a kind doesn't depend on one identity, one event or one
+  itself included, and its id is the hash of itself, which a record id
+  couldn't be. And a kind doesn't depend on one identity, one record or one
   key: anyone can publish its definition again, and it's the same kind. Had
-  a kind been the id of the event that defines it, a definition signed with a
+  a kind been the id of the record that defines it, a definition signed with a
   key later revoked as compromised would be refused by relays, and every
-  event of the kind, whoever wrote it, would go with it.
+  record of the kind, whoever wrote it, would go with it.
 
-Definitions travel in `def` events like everything else, so an export is one
-stream of signed events, definitions and key events included, and a relay or
-client takes it in with nothing but the event machinery. A `def` event is
+Definitions travel in `def` records like everything else, so an export is one
+stream of signed records, definitions and key records included, and a relay or
+client takes it in with nothing but the record machinery. A `def` record is
 addressable, and its slot is the kind it defines, which relays check, just
-as a key event's slot is the digest of the key it issues
-([04 §5.7](../spec/04-events.md#57-core-kinds)). So whoever has a kind finds
+as a key record's slot is the digest of the key it issues
+([04 §5.7](../spec/04-records.md#57-core-kinds)). So whoever has a kind finds
 its definition the way it finds a key: `{"kind": <def>, "slot": <kind>}`.
 Its versions would all hold the same definition, so it has none. Two other
-ways were weighed: definitions as unsigned events, whose ids would be their
-kinds, which would have been the only events without a signature; and an
+ways were weighed: definitions as unsigned records, whose ids would be their
+kinds, which would have been the only records without a signature; and an
 endpoint of their own, `/kinds/<id>`, which would have made definitions
-something other than events, and exports two formats.
+something other than records, and exports two formats.
 
 A definition holds only what relays check, plus a `name`, so that two kinds
 with the same fields but different meanings, a like and a bookmark, say,
 aren't one kind. Documentation, descriptions and which kind replaces which
-are in `kind-info` events, where anyone can publish them and they can change.
+are in `kind-info` records, where anyone can publish them and they can change.
 
 What this costs: a kind is 68 characters instead of a number or a word, in
-every event and in every address, though it compresses well since every event
+every record and in every address, though it compresses well since every record
 of a kind repeats it; a relay has to be given a definition before it takes a
-new kind, as it has to be given a key event before it takes a new key; and
+new kind, as it has to be given a key record before it takes a new key; and
 people and code refer to kinds by constants in their libraries, as Nostr
 developers already write `kinds.ShortTextNote`. Nothing stops two
 definitions of the same idea: that's for conventions and the apps that
@@ -272,23 +272,23 @@ NSID and resolves it through DNS, so a schema can change under its name.
 Ceramic's ComposeDB names models by stream id, and its nodes index only the
 models they choose, which Ankh's relays also may.
 
-### Eleven members, seven of them in a regular event
+### Eleven members, seven of them in a regular record
 
-A Nostr event has seven members. An Ankh event has eleven
-([04 §1](../spec/04-events.md#1-format)), of which a regular event uses
+A Nostr event has seven members. An Ankh record has eleven
+([04 §1](../spec/04-records.md#1-format)), of which a regular record uses
 seven. Nostr's seven were never the whole header, though: the `d` tag, which
-makes an event addressable, and the `expiration` tag are protocol fields that
-relays have to dig out of `tags`, and the kind number's range decides how an
-event is stored. Ankh moves those into the open, and each other change
+makes a record addressable, and the `expiration` tag are protocol fields that
+relays have to dig out of `tags`, and the kind number's range decides how a
+record is stored. Ankh moves those into the open, and each other change
 follows from something Ankh does that Nostr doesn't:
 
 | Nostr | Ankh | Why |
 | --- | --- | --- |
 | `id` | `id` | |
 | `pubkey` | `author`, `key` | The identity outlives the keys that sign for it |
-| `created_at` | `published`, and `updated` when addressable | Addressable events can be edited |
+| `created_at` | `published`, and `updated` when addressable | Addressable records can be edited |
 | `kind` | `kind` | |
-| `d` tag | `slot` | Addressable events have an address |
+| `d` tag | `slot` | Addressable records have an address |
 | `expiration` tag | `expires` | Relays enforce it |
 | | `prev` | Forks are merged, not overwritten |
 | `tags`, `content` | `body` | Relays query a structured body without knowing what it means |
@@ -296,15 +296,15 @@ follows from something Ankh does that Nostr doesn't:
 
 The members that look redundant earn their place:
 
-- **`id`** can be recomputed from the event, and every verifier does. It
+- **`id`** can be recomputed from the record, and every verifier does. It
   stays because `prev`, references, relays' answers, logs and deduplication
-  all name events by it, and nothing that only reads them should have to hash
+  all name records by it, and nothing that only reads them should have to hash
   first.
 - **`key`** saves a verifier from fetching every key the author has issued and
-  trying each. In a key event it repeats `author`; leaving it out there would
+  trying each. In a key record it repeats `author`; leaving it out there would
   move the exception from the key to the kind, not remove it.
 - **`published`** could be read from an address's first version, but a store
-  that keeps only heads ([04 §6.4](../spec/04-events.md#64-rules-for-storing-versions))
+  that keeps only heads ([04 §6.4](../spec/04-records.md#64-rules-for-storing-versions))
   doesn't have it, and feeds are sorted by it. Leaving it out of first
   versions, where it equals `updated`, would save about 40 bytes before
   compression and make every reader fall back from one member to the other.
@@ -314,14 +314,14 @@ The members that look redundant earn their place:
 
 ### A closed envelope
 
-The members of an event are the protocol's, and everything a kind adds goes
-in the body ([04 §1](../spec/04-events.md#1-format)). An earlier sketch put
+The members of a record are the protocol's, and everything a kind adds goes
+in the body ([04 §1](../spec/04-records.md#1-format)). An earlier sketch put
 common fields, a title, mentions, a reply, at the top level, ActivityStreams
 style, so that relays could index them across kinds. But a kind that names a
 top-level field takes that name from the protocol: if a later version of
 Ankh needs a member called `title` or `to`, every kind that already used it
 is in the way. With kinds in the body, the envelope can grow without
-colliding with anything. A relay refuses an event with a member it doesn't
+colliding with anything. A relay refuses a record with a member it doesn't
 know, rather than storing what it can't enforce, and lists the members it
 accepts.
 
@@ -329,25 +329,38 @@ Fields that many kinds share keep their meaning by convention, not by
 position: definitions that use `mentions` or `content` use them the same way,
 so that queries across kinds work.
 
-### Regular and addressable events
+### Records, not events
+
+Nostr calls what users publish events, and an event is something that
+happens: done once, and never changed. That fits a post or a like, but not a
+profile, an article or a follow, which Ankh lets authors edit, version, merge
+and delete. A record is an account kept as evidence, signed and attributable,
+and records can be amended without the word getting in the way. The
+alternatives each clashed with something: "object" with JSON objects, which
+Ankh's bodies and definitions are; "document" with DID documents, which Ankh
+has none of, and with the relay's information document. "Record" also suits
+the name: Egyptians held that a person lived as long as their name stayed
+written, and *ꜥnḫ* meant an oath as well as life.
+
+### Regular and addressable records
 
 Nostr has four storage rules chosen by kind number: regular, replaceable,
-addressable and ephemeral. An earlier draft of Ankh had one: every event
+addressable and ephemeral. An earlier draft of Ankh had one: every record
 lived at an address and could be edited. That gave editing everywhere
 ([nips#646](https://github.com/nostr-protocol/nips/issues/646)), but many
-things are better never changing: an auth event; a deletion; a post others
+things are better never changing: an auth record; a deletion; a post others
 have answered. Each had to be given a throwaway slot, carried `updated` and
 `slot` for nothing, and could still be edited by its author.
 
 So Ankh has two, chosen by the kind's definition
-([04 §1](../spec/04-events.md#1-format)). A **regular** event is named by its
-id, and is what it is forever, as on Nostr. An **addressable** event lives at
+([04 §1](../spec/04-records.md#1-format)). A **regular** record is named by its
+id, and is what it is forever, as on Nostr. An **addressable** record lives at
 an address (author, kind, slot), and a new version replaces it, which gives
 editing, makes follows and reactions impossible to duplicate when their slot
-is the target, and keeps one profile per author. Which an event is shows in
-the event itself: an addressable one has `slot` and `updated`, a regular one
-neither. Replaceable events are addressable events with an empty slot, and
-ephemeral ones are events with a short `expires`, which is signed, so nobody
+is the target, and keeps one profile per author. Which a record is shows in
+the record itself: an addressable one has `slot` and `updated`, a regular one
+neither. Replaceable records are addressable records with an empty slot, and
+ephemeral ones are records with a short `expires`, which is signed, so nobody
 can store them permanently.
 
 ### Merges instead of last write wins
@@ -361,7 +374,7 @@ version names the versions it replaces in `prev`. A relay that receives an
 edit of a version that was already replaced keeps it, and answers that the
 address has forked, naming the other heads; the client merges them into a
 version whose `prev` names them all, as a merge commit does in Git. Nothing is
-lost silently, and old versions are ordinary events, which gives edit history
+lost silently, and old versions are ordinary records, which gives edit history
 and rollback ([nips#1731](https://github.com/nostr-protocol/nips/issues/1731)).
 
 An earlier draft refused such an edit outright, with `prev` naming a single
@@ -370,7 +383,7 @@ history a line, but not the network's: when two relays each accept a
 different edit, neither will take the other's branch, so the merge reaches
 only one of them, and the fork never closes. Relays couldn't sync with each
 other either. Accepting every version whose predecessors the relay has, and
-naming all of them in a merge, means relays given the same events agree on
+naming all of them in a merge, means relays given the same records agree on
 the heads, in whatever order they arrive. `prev` is an array even for one
 version, so there is one way to write it.
 
@@ -398,27 +411,27 @@ AT Protocol's `public/` or `space/` after the scheme: those tell apart two
 forms of the same shape, and every form of an `ankh:` URI starts with a DID,
 so a form added later can start with anything else.
 
-Event ids stay bare hashes, not URIs. An id is self-verifying and needs no
+Record ids stay bare hashes, not URIs. An id is self-verifying and needs no
 address to look up, and putting the address in it would repeat members the
-event already signs. A reference that pins a version names the address and
-the id in two fields ([04 §6.3](../spec/04-events.md#63-references-to-events)),
+record already signs. A reference that pins a version names the address and
+the id in two fields ([04 §6.3](../spec/04-records.md#63-references-to-records)),
 as AT Protocol's strong references pair a URI with a CID.
 
 ### Slots are required
 
 If a missing slot meant `""`, a client that forgot the slot on an
-addressable event would aim it at the author's single default address.
-Requiring the member in addressable events means `""` is just a value, chosen
-on purpose, and its absence means the event is regular.
+addressable record would aim it at the author's single default address.
+Requiring the member in addressable records means `""` is just a value, chosen
+on purpose, and its absence means the record is regular.
 
 ### Kind definitions decide the rest
 
-What a kind's slot holds, whether its events are regular or addressable, and
+What a kind's slot holds, whether its records are regular or addressable, and
 whether they may expire are said by its definition, and relays enforce them.
 Whether references to it pin a version, and how to merge two edits, are for
 the clients that use it, and its `kind-info` says so. The protocol defines
 only the means, and the core kinds relays act on: definitions themselves,
-key events, deletions and authentication.
+key records, deletions and authentication.
 
 ### A body object instead of tags and content
 
@@ -426,23 +439,23 @@ Nostr's tags are arrays of strings whose meaning depends on their position, and
 anything structured ends up either spread over several tags (`imeta`, zap
 splits) or as JSON inside `content`, where relays can't see it. Ankh replaces
 tags and content with one JSON object, the body
-([04 §1.1](../spec/04-events.md#11-the-body)). Nested data is natural, every
-field has a name, and the same dotted path names a field in the event, in a
+([04 §1.1](../spec/04-records.md#11-the-body)). Nested data is natural, every
+field has a name, and the same dotted path names a field in the record, in a
 query and in an index.
 
 What keeps the body from becoming ActivityPub's free-for-all is the closed
 envelope around it, and the kind's definition, which gives every field one
 type and allows nothing else: no `null`, no floats, no JSON-LD, and
 references written exactly as the envelope writes identities and ids
-([04 §1.2](../spec/04-events.md#12-references)), so values compare across
-events with no conversion. A one-per-target event such as a follow names its
+([04 §1.2](../spec/04-records.md#12-references)), so values compare across
+records with no conversion. A one-per-target record such as a follow names its
 target in the slot and needs no body at all.
 
 ### camelCase names
 
 Every member name of several words is camelCase, in bodies, definitions,
 queries and relays' documents alike, and a body's member names can't be
-written any other way ([04 §1.1](../spec/04-events.md#11-the-body)). Neither
+written any other way ([04 §1.1](../spec/04-records.md#11-the-body)). Neither
 style dominates REST APIs: Stripe, GitHub, OAuth and Nostr's NIP-11 use
 snake_case, Google, Microsoft Graph and JSON:API camelCase. But Ankh's
 clients are mostly JavaScript talking to relays from the browser, whose own
@@ -459,8 +472,8 @@ Nostr's filters can't express "both of these topics", "a range of prices" or
 "not from these people", and every new need became a new single-letter tag.
 Ankh's queries use MongoDB's filter syntax
 ([05 §2.2](../spec/05-relays.md#22-queries)), which most developers already
-know, over the event's members and the body's paths. MongoDB's aggregation
-pipeline is left out: its results aren't signed events, its cost can't be
+know, over the record's members and the body's paths. MongoDB's aggregation
+pipeline is left out: its results aren't signed records, its cost can't be
 bounded, and it can't be kept live for a subscription.
 
 From Firestore comes the rule that makes it safe to expose to strangers: a
@@ -472,18 +485,18 @@ says why, and never scans everything it holds
 
 A home feed on Nostr means fetching a follow list and sending it back as a
 filter of thousands of authors. Ankh's queries can say "authors my follow
-events name" themselves ([05 §2.3](../spec/05-relays.md#23-joins)), and the
+records name" themselves ([05 §2.3](../spec/05-relays.md#23-joins)), and the
 same operator covers mutes, notifications and moderation: a publication's
-allow list, or the reports of moderators it trusts, are just events a query
+allow list, or the reports of moderators it trusts, are just records a query
 can depend on. MongoDB has no such operator outside its pipeline, so this one
 is Ankh's own, with limits each relay sets and advertises. A subquery that's
 too large is refused, never truncated, so a feed never silently loses people.
 
-### Kind definitions say how events are indexed
+### Kind definitions say how records are indexed
 
 If relays chose which body fields to index, no client could count on a query
 working anywhere, which is the problem the body was meant to fix. If they
-indexed everything, a large event would cost them for every value in it, most
+indexed everything, a large record would cost them for every value in it, most
 of which no one will ever search. And whether to index a field isn't the only
 question: a post's text wants full-text search, a title wants autocomplete,
 and a price wants ranges.
@@ -497,17 +510,17 @@ Every relay would write its own lists and answer the same query differently.
 
 In Ankh the kind's definition says it. Each field's type may name how it's
 indexed: `exact`, `text` or `prefix`
-([04 §5.4](../spec/04-events.md#54-indexes)). In MongoDB, whoever runs a
+([04 §5.4](../spec/04-records.md#54-indexes)). In MongoDB, whoever runs a
 collection declares its indexes. Ankh has no collections and no one who runs
 them, but a kind's definition is the next best thing: one schema for every
-event of the kind, which relays learn once. A large event indexes only what
-its kind needs, limits on paths and values bound what any event can cost, and
-a query on a body path looks only at events whose kinds index it, so relays
+record of the kind, which relays learn once. A large record indexes only what
+its kind needs, limits on paths and values bound what any record can cost, and
+a query on a body path looks only at records whose kinds index it, so relays
 never scan to find what isn't indexed.
 
-An earlier draft put the declaration in each event, as an `index` member,
-because relays didn't know kinds. It cost every event a few dozen bytes, and
-a client that copied the wrong `index` made its own events harder to find.
+An earlier draft put the declaration in each record, as an `index` member,
+because relays didn't know kinds. It cost every record a few dozen bytes, and
+a client that copied the wrong `index` made its own records harder to find.
 Conventions alone, such as indexing every field that holds a reference,
 were considered too, but they can't say that a price wants ranges and a bio
 full-text search, and every relay would have to agree on the list forever.
@@ -515,16 +528,16 @@ full-text search, and every relay would have to agree on the list forever.
 ### Patterns, but only safe ones
 
 A definition can require a string to match a regular expression
-([04 §5.3](../spec/04-events.md#53-types)), which is JSON Schema's most useful
+([04 §5.3](../spec/04-records.md#53-types)), which is JSON Schema's most useful
 check: a slug, a hash, a currency code. But a relay runs the patterns of
-anyone who publishes a kind against the strings of anyone who publishes an
-event, and in a backtracking engine, which most languages have built in, a
+anyone who publishes a kind against the strings of anyone who publishes a
+record, and in a backtracking engine, which most languages have built in, a
 short pattern can take exponential time. So patterns are I-Regexps
 ([RFC 9485](https://www.rfc-editor.org/rfc/rfc9485)), a subset designed for
 interoperability that every engine reads the same way, bounded in length and
 in how far they expand, and implementations must match them in linear time,
 as RE2 and Rust's `regex` do: 256 atoms written out, so that the costliest
-pattern against an event's longest string is tens of millions of steps. JSON Schema itself was weighed and left
+pattern against a record's longest string is tens of millions of steps. JSON Schema itself was weighed and left
 out: its patterns are full ECMAScript regular expressions, its combinators
 (`anyOf`, `oneOf`, `not`) can make validation search, and its dialects
 disagree. JSON Type Definition ([RFC 8927](https://www.rfc-editor.org/rfc/rfc8927))
@@ -534,7 +547,7 @@ patterns, which are most of what Ankh's definitions check.
 ### Full text across fields
 
 MongoDB's `$text` searches every text-indexed field of a collection at once,
-as NIP-50's `search` does. Ankh's does the same over an event's `text` paths
+as NIP-50's `search` does. Ankh's does the same over a record's `text` paths
 ([05 §2.2](../spec/05-relays.md#22-queries)), so a search finds words in a
 title or a post's body alike and can rank the two together. Autocomplete,
 which is always about one field (people whose name starts with what's been
@@ -550,17 +563,17 @@ relay could answer only by scanning, so it's refused.
 
 ### JCS for canonical form
 
-Nostr hashes a fixed array of fields. Ankh's events have optional members and
+Nostr hashes a fixed array of fields. Ankh's records have optional members and
 a free-form body, so it uses a general canonicalization standard, RFC 8785,
 which has implementations in most languages.
 
 ### Timestamps: `published` and `updated`, in ISO 8601
 
 Nostr's second precision puts a quick reply before its parent and makes
-paging skip events from the same second
+paging skip records from the same second
 ([nips#759](https://github.com/nostr-protocol/nips/issues/759)), and it has
 one timestamp, so an edited post either keeps its old date or jumps to the
-top of feeds. Ankh events carry two: `published`, the same in every version,
+top of feeds. Ankh records carry two: `published`, the same in every version,
 which places an address in a feed, and `updated`, when this version was
 made.
 
@@ -572,13 +585,13 @@ the form JavaScript's `toISOString()` produces.
 
 ### Hex for hashes, DIDs for keys, base64url for payloads
 
-Event ids and key digests are hex: it has one case and is copied whole by a
+Record ids and key digests are hex: it has one case and is copied whole by a
 double click. Where ids break ties, they're sorted lexically as strings, which
 works the same in any encoding, so the choice of encoding is open (see the
 [to-do list](todo.md#identities-and-keys-as-dids)).
 Keys, identities included, are `did:key`, which requires base58btc. Signatures
 and ciphertexts are base64url, which is a third smaller than hex; on a
-666-byte signature hex would add about 450 bytes to every event before
+666-byte signature hex would add about 450 bytes to every record before
 compression. Compressed, hex, base64url and base58btc all come within about 2%
 of the raw bytes, so on the wire the choice is about readability more than
 size.
@@ -595,18 +608,18 @@ most bytes go (`npm run measure` in `ref`):
 | --- | --- | --- | --- | --- |
 | A page of 50 posts | 69,212 | 38,213 | 47,208 | 38,434 |
 | A page of 10 profiles | 13,815 | 8,284 | 8,993 | 8,153 |
-| 10 key events | 121,982 | 89,196 | 89,930 | 89,146 |
-| One key event | 12,196 | 9,110 | 8,991 | 9,001 |
+| 10 key records | 121,982 | 89,196 | 89,930 | 89,146 |
+| One key record | 12,196 | 9,110 | 8,991 | 9,001 |
 | One post, alone | 1,378 | 1,030 | 939 | 929 |
 
 A page of answers in brotli is within about 2% of the same page in binary
 compressed, and smaller than binary uncompressed: signatures make up most of
 the bytes in both, and repeated values (authors, keys, kinds) compress away
-without a format of their own. A small event on its own is where binary wins,
+without a format of their own. A small record on its own is where binary wins,
 by about 10%, about 100 bytes; a shared dictionary of member names and kinds
 brings that to about 3%. JSON stays what
-people can read in a log, a browser or a terminal, and there's one form of an
-event rather than two with a conversion between them.
+people can read in a log, a browser or a terminal, and there's one form of a
+record rather than two with a conversion between them.
 
 HTTP already does what a binary format would have had to add: compression
 (`Content-Encoding`) and negotiation (`Accept-Encoding`) are standard.
@@ -614,7 +627,7 @@ HTTP already does what a binary format would have had to add: compression
 ### HTTP instead of WebSockets
 
 Nostr's WebSocket protocol is one of the things people complain about most.
-Every request, even fetching one event, opens a connection and a
+Every request, even fetching one record, opens a connection and a
 subscription; nothing can be cached, by a browser or a CDN; `curl` can't talk
 to a relay; and load balancers, proxies, rate limiters and logs all see one
 long connection instead of requests. Those who want HTTP build gateways that
@@ -641,7 +654,7 @@ the protocol had started there rather than translating Nostr's messages:
   nobody can make every client careful, so relays refuse every form but one:
   the canonical JSON every client already makes for signatures, escaped one
   way ([05 §2.2](../spec/05-relays.md#22-queries)). Then caching doesn't
-  depend on clients' good behavior. An event by id and the current version
+  depend on clients' good behavior. A record by id and the current version
   at an address are queries like any other, with one URL each, which a relay
   can cache for a long time and purge when it stores or deletes something
   there; they have no paths of their own, which would be second URLs for the
@@ -668,7 +681,7 @@ the protocol had started there rather than translating Nostr's messages:
   what clients act on, since several share a status; and data such as the
   ids `missing` lists is a member, not text to parse.
 - **Cursors for paging** instead of Nostr's `until`, which repeats or skips
-  events that share a timestamp.
+  records that share a timestamp.
 - **Server-Sent Events for live queries.** A subscription is one response
   that doesn't end: plain HTTP, through every proxy and CDN, multiplexed with
   other requests over HTTP/2, compressed like any other response, and resumed
@@ -676,13 +689,13 @@ the protocol had started there rather than translating Nostr's messages:
   itself. WebSockets would need their own framing, their own reconnection,
   and their own way through proxies, for a stream that only goes one way:
   clients publish and query with ordinary requests.
-- **Authentication per request**, with a signed event in `Authorization`, as
+- **Authentication per request**, with a signed record in `Authorization`, as
   [NIP-98](https://github.com/nostr-protocol/nips/blob/master/98.md) does.
   NIP-42's challenge needs a connection to hold it; over HTTP it would need a
   round trip and a store shared by every server behind the relay's load
   balancer. Naming the relay, and expiring within ten minutes, do the
-  challenge's work. Binding each auth event to one request, as NIP-98 does,
-  would mean signing every request; one auth event serves a client's
+  challenge's work. Binding each auth record to one request, as NIP-98 does,
+  would mean signing every request; one auth record serves a client's
   requests to a relay for its few minutes, as a bearer token would.
 - **CORS is required**, because web clients talk to relays directly, from any
   origin. Without it, a web client would need a server of its own between it
@@ -737,10 +750,10 @@ Making Din's signer serve all four showed what else to leave behind:
   identity.
 
 **Remote signers make identities of their own.** NIP-46 sends its messages
-as events signed by keys made for the connection. An Ankh identity costs a
-root and a 12 KB key event, which makes a new one per message, as giftwraps
+as records signed by keys made for the connection. An Ankh identity costs a
+root and a 12 KB key record, which makes a new one per message, as giftwraps
 would need, too expensive. A connection needs only one per side, made at
-pairing and kept until it ends, so remote signers can use events like any
+pairing and kept until it ends, so remote signers can use records like any
 other, checked like any other, through relays that know nothing about them.
 Each side seals its first message to the other's encryption key, and the
 session key is made from both, so neither side's key alone reads the
@@ -752,7 +765,7 @@ a phone, or behind NAT, has no address to reach; relays already do.
 | Object | Approximate size (JSON) |
 | --- | --- |
 | A short post, signed with Falcon-512 | 1.3 KB |
-| A key event, signed by the root | 12 KB, fetched once per key |
+| A key record, signed by the root | 12 KB, fetched once per key |
 | A Nostr note, for comparison | 0.5 KB |
 
 These are measured from the [test vectors](../ref/vectors/). Most of each is
@@ -766,14 +779,14 @@ the signature.
 | Changing keys | impossible | rotation keys, recovery window | pre-rotation | pre-rotation of an SLH-DSA root | the root issues and revokes signing keys |
 | Everyday signatures | Schnorr | P-256, secp256k1 | algorithm-agile | Schnorr or ML-DSA | FN-DSA-512 (Falcon-512 in the draft) |
 | Rests on | elliptic curves | elliptic curves, one server | the chosen algorithms, witnesses | SHA-256 for identity, lattices or curves for posts | SHA-256 for identity, lattices for posts (ML-KEM for encryption) |
-| Identity document to fetch | none | yes, from the directory | yes, the key log | yes, a key-state event | none; one key event per signing key |
+| Identity document to fetch | none | yes, from the directory | yes, the key log | yes, a key-state record | none; one key record per signing key |
 | Content protocol | yes | separate (AT Protocol) | none | Nostr | Nostr-shaped |
 
 ## Open questions
 
 1. **Encryption.** ML-KEM is a lattice scheme, like Falcon.
    Alternatives include a hybrid with HQC, or HQC alone, once standardized.
-2. **MLS for groups:** the cipher suite and event kinds.
+2. **MLS for groups:** the cipher suite and record kinds.
 3. **Blossom authorization** uses Nostr-signed events and needs an Ankh
    equivalent ([to do](todo.md#media-uploads)).
 4. **Standard kinds.** Who publishes the definitions of common kinds, such as
@@ -781,5 +794,5 @@ the signature.
    kinds share, so that apps agree on them.
 5. **How ids are made.** Ids hash RFC 8785 canonical JSON. A Nostr-style array
    or a length-prefixed binary layout would leave fewer edge cases between
-   languages. Events stay JSON on the wire, so this is only about what is
+   languages. Records stay JSON on the wire, so this is only about what is
    hashed and signed.

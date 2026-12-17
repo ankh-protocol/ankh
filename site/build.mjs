@@ -36,7 +36,7 @@ const PAGES = [
   { src: 'spec/01-encoding.md', out: '01-encoding.html' },
   { src: 'spec/02-identity.md', out: '02-identity.html' },
   { src: 'spec/03-keys.md', out: '03-keys.html' },
-  { src: 'spec/04-events.md', out: '04-events.html' },
+  { src: 'spec/04-records.md', out: '04-records.html' },
   { src: 'spec/05-relays.md', out: '05-relays.html' },
   { src: 'spec/06-encryption.md', out: '06-encryption.html' },
   { src: 'spec/07-names.md', out: '07-names.html' },
@@ -164,7 +164,7 @@ function render(page) {
 const rendered = new Map(pages.map((p) => [p.src, render(p)]));
 const navLabel = (p) => p.nav ?? rendered.get(p.src).title;
 
-/** Splits "04 Events" into its chapter number and name. */
+/** Splits "04 Records" into its chapter number and name. */
 const chapter = (label) => /^(\d{2}) (.+)$/.exec(label)?.slice(1) ?? [null, label];
 
 function sidebar(active) {

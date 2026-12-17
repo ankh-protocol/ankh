@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
 import { hllAdd, hllAddHash, hllDecode, hllEncode, hllEstimate, hllMerge, hllNew } from '../src/hll.ts';
-import { event, K, makeIdentity, storeWith, T0, text } from './helpers.ts';
+import { record, K, makeIdentity, storeWith, T0, text } from './helpers.ts';
 
 const query = { where: { kind: 'reaction', slot: 'ankh:did:key:z4cy/post/x' } };
 const addresses = (n: number, from = 0) => Array.from({ length: n }, (_, i) => `ankh:did:key:z${from + i}/reaction/x`);
@@ -60,21 +60,21 @@ test('registers are 342 characters of base64url, decoded strictly', () => {
   assert.throws(() => hllDecode(`${s}==`), /invalid: hll/);
 });
 
-test('a store\'s registers match its count: a forked address counts once, a regular event by its id', () => {
+test('a store\'s registers match its count: a forked address counts once, a regular record by its id', () => {
   const zoe = makeIdentity('zoe');
   const s = storeWith(T0 + 1_000_000, [zoe]);
-  const post = event(zoe, { body: text('p') });
+  const post = record(zoe, { body: text('p') });
   s.publish(post);
-  const v1 = event(zoe, { kind: K.reaction, slot: post.id, body: text('+') });
-  const a = event(zoe, { kind: K.reaction, slot: post.id, at: 5, prev: v1, body: text('a') });
-  const b = event(zoe, { kind: K.reaction, slot: post.id, at: 6, prev: v1, body: text('b') });
+  const v1 = record(zoe, { kind: K.reaction, slot: post.id, body: text('+') });
+  const a = record(zoe, { kind: K.reaction, slot: post.id, at: 5, prev: v1, body: text('a') });
+  const b = record(zoe, { kind: K.reaction, slot: post.id, at: 6, prev: v1, body: text('b') });
   for (const e of [v1, a, b]) s.publish(e);
   const q = { where: { kind: K.reaction, slot: post.id } };
   const expected = hllNew();
   hllAdd(expected, q, formatAddress(zoe.identity, K.reaction, post.id));
   assert.deepEqual(s.hll(q), expected);
   assert.equal(hllEstimate(s.hll(q)), s.count(q));
-  assert.throws(() => s.hll({ ...q, versions: 'all' }), /invalid: hll counts addresses and regular events/);
+  assert.throws(() => s.hll({ ...q, versions: 'all' }), /invalid: hll counts addresses and regular records/);
   const posts = { where: { kind: K.post } };
   const byId = hllNew();
   hllAdd(byId, posts, post.id);

@@ -1,5 +1,5 @@
 {
-  "description": "Queries (05 §2.2–2.3) over a store holding the key events in keys.json and the valid events in events.json, with the ids each returns, in order, and counts (05 §2.6) over the same store.",
+  "description": "Queries (05 §2.2–2.3) over a store holding the key records in keys.json and the valid records in records.json, with the ids each returns, in order, and counts (05 §2.6) over the same store.",
   "now": "2026-07-26T11:33:20.000Z",
   "queries": [
     {
@@ -43,7 +43,7 @@
       ]
     },
     {
-      "name": "a body array field: only events whose kinds index it, so not the phone note",
+      "name": "a body array field: only records whose kinds index it, so not the phone note",
       "query": {
         "where": {
           "body.topics": "ankh"
@@ -55,7 +55,7 @@
       ]
     },
     {
-      "name": "a negation on a body path: still only events whose kinds index it",
+      "name": "a negation on a body path: still only records whose kinds index it",
       "query": {
         "where": {
           "kind": {
@@ -109,13 +109,13 @@
       ]
     },
     {
-      "name": "every version of every kind but keys and definitions, by updated: a regular event's is its published",
+      "name": "every version of every kind but keys and definitions, by updated: a regular record's is its published",
       "query": {
         "where": {
           "kind": {
             "$nin": [
-              "1220e6140a03934402cf358183e65add9e471f10aa8613f4a4d4dd24e89cfee1c0d2",
-              "12202f80b2355ed718a1d0074a44cab30c46c3e57a22cfc9f9441d587827bcaeecc2"
+              "1220c1a933976a0cd4135198ac66045e27436772391bfc0919da845a055ea7bb2ebc",
+              "1220a2a91494dd8d1d9ad8ea654f8e15bec14cf9cc0ccd24681bd544020a115b9422"
             ]
           }
         },
@@ -137,13 +137,13 @@
       ]
     },
     {
-      "name": "updated in a window: regular events by their published, addressable ones by their updated",
+      "name": "updated in a window: regular records by their published, addressable ones by their updated",
       "query": {
         "where": {
           "kind": {
             "$nin": [
-              "1220e6140a03934402cf358183e65add9e471f10aa8613f4a4d4dd24e89cfee1c0d2",
-              "12202f80b2355ed718a1d0074a44cab30c46c3e57a22cfc9f9441d587827bcaeecc2"
+              "1220c1a933976a0cd4135198ac66045e27436772391bfc0919da845a055ea7bb2ebc",
+              "1220a2a91494dd8d1d9ad8ea654f8e15bec14cf9cc0ccd24681bd544020a115b9422"
             ]
           },
           "updated": {
@@ -165,8 +165,8 @@
         "where": {
           "kind": {
             "$nin": [
-              "1220e6140a03934402cf358183e65add9e471f10aa8613f4a4d4dd24e89cfee1c0d2",
-              "12202f80b2355ed718a1d0074a44cab30c46c3e57a22cfc9f9441d587827bcaeecc2"
+              "1220c1a933976a0cd4135198ac66045e27436772391bfc0919da845a055ea7bb2ebc",
+              "1220a2a91494dd8d1d9ad8ea654f8e15bec14cf9cc0ccd24681bd544020a115b9422"
             ]
           },
           "published": {
@@ -181,22 +181,22 @@
       ]
     },
     {
-      "name": "a kind's definition by the kind, the slot of its def events",
+      "name": "a kind's definition by the kind, the slot of its def records",
       "query": {
         "where": {
-          "kind": "12202f80b2355ed718a1d0074a44cab30c46c3e57a22cfc9f9441d587827bcaeecc2",
+          "kind": "1220a2a91494dd8d1d9ad8ea654f8e15bec14cf9cc0ccd24681bd544020a115b9422",
           "slot": "1220b28fbbaa3753c85805a18fd69cc20379cce2bcaeef793f809bda3c66f12db700"
         }
       },
       "expected": [
-        "1220ba59ae14db2b1bfd4e1764be833ad2fad9d532a2854dcd8d63f19aa9d9734e0b"
+        "12205215163418689f8e1d0c8060dc910f16841309e8bcac5a15dd23c88df08fb487"
       ]
     },
     {
       "name": "definitions by name",
       "query": {
         "where": {
-          "kind": "12202f80b2355ed718a1d0074a44cab30c46c3e57a22cfc9f9441d587827bcaeecc2",
+          "kind": "1220a2a91494dd8d1d9ad8ea654f8e15bec14cf9cc0ccd24681bd544020a115b9422",
           "body.name": {
             "$in": [
               "post",
@@ -206,8 +206,8 @@
         }
       },
       "expected": [
-        "122001024acc11ab208026f0144fde2e6cf85c8bcc58c29d6ff4a14e6adfd636dc8d",
-        "1220ca9e9e85e067acd49f77686585af6e7babab96d009d9f17d4075db41e7197021"
+        "1220f365dfc91c8c3d4b5a45934911f42a53645b08440ef9586d1156ce11c496129e",
+        "12204019c9a75ee7f7db35f2ebbe4a599c295c8a9a9d763368f2d1d03661e6a5cf0b"
       ]
     },
     {
@@ -313,7 +313,7 @@
   ],
   "counts": [
     {
-      "name": "current posts: one per regular event",
+      "name": "current posts: one per regular record",
       "query": {
         "where": {
           "kind": "1220d69c36ee5eb83ceaec221d37ead06b0dfbdf64c0bd93b0cf5a87479204d160c9"
@@ -358,7 +358,7 @@
       "estimate": 1
     },
     {
-      "name": "events with the topic ankh: regular events and addresses together",
+      "name": "records with the topic ankh: regular records and addresses together",
       "query": {
         "where": {
           "body.topics": "ankh"

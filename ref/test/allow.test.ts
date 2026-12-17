@@ -1,23 +1,23 @@
-// 03 §1.1: keys limited by `allow`, filters one of which every event they sign must match.
+// 03 §1.1: keys limited by `allow`, filters one of which every record they sign must match.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { keyDigest } from '../src/algs.ts';
 import { canonical, digestOf } from '../src/codec.ts';
 import { formatAddress } from '../src/address.ts';
-import { checkEvent, createEvent, keySlot } from '../src/event.ts';
+import { checkRecord, createRecord, keySlot } from '../src/record.ts';
 import { checkDefinition, DELETION_KIND } from '../src/kinds.ts';
 import { resolveKey } from '../src/keys.ts';
 import type { Filter } from '../src/query.ts';
-import { validateEvent } from '../src/validate.ts';
-import { at, event, K, makeIdentity, storeWith, T0, testKinds } from './helpers.ts';
+import { validateRecord } from '../src/validate.ts';
+import { at, record, K, makeIdentity, storeWith, T0, testKinds } from './helpers.ts';
 
 const app = makeIdentity('allow');
 const chessArticle = formatAddress(app.identity, K.article, 'chess');
 /**
  * New notes tagged chess, and go if they like; the article at slot `chess`;
  * and deleting that article. `note` indexes nothing, so this also checks that
- * a key's allow is decided from the event itself.
+ * a key's allow is decided from the record itself.
  */
 const allow: Filter[] = [
   { kind: K.note, 'body.topics': { $all: ['chess'], $not: { $elemMatch: { $nin: ['chess', 'go'] } } } },
@@ -26,9 +26,9 @@ const allow: Filter[] = [
 ];
 const grant = app.issue(1, { name: 'Chess', allow });
 const chess = app.limited(1, allow);
-const note = (topics: string[], ms = 1) => event(app, { kind: K.note, at: ms, body: { content: 'e4', topics }, signer: chess });
-const code = (e: unknown, keyEvents: unknown[] = [grant]) => {
-  const v = validateEvent(e, keyEvents, testKinds);
+const note = (topics: string[], ms = 1) => record(app, { kind: K.note, at: ms, body: { content: 'e4', topics }, signer: chess });
+const code = (e: unknown, keyRecords: unknown[] = [grant]) => {
+  const v = validateRecord(e, keyRecords, testKinds);
   return v.valid ? 'valid' : v.code;
 };
 /** A copy of the grant with another allow, at the slot that allow gives, re-hashed but not re-signed. */
@@ -36,10 +36,10 @@ const withAllow = (a: unknown) => {
   const e = { ...grant, body: { ...grant.body, allow: a } } as Record<string, unknown>;
   e.slot = digestOf({ allow: a, key: grant.body.key });
   e.id = digestOf(e, 'id', 'sig');
-  return () => checkEvent(e, testKinds);
+  return () => checkRecord(e, testKinds);
 };
 
-test('a limited key\'s key event is at the digest of its allow and key, which its events name', () => {
+test('a limited key\'s key record is at the digest of its allow and key, which its records name', () => {
   const key = app.signing(1).key;
   assert.equal(grant.slot, digestOf({ allow, key }));
   assert.equal(grant.slot, keySlot(key, allow));
@@ -54,24 +54,24 @@ test('a limited key signs only what a filter in its allow matches, indexed or no
   assert.equal(code(note(['go', 'chess'])), 'valid');
   assert.equal(code(note(['go'])), 'invalid', 'missing chess');
   assert.equal(code(note(['chess', 'news'])), 'invalid', 'news is not allowed');
-  assert.equal(code(event(app, { kind: K.note, body: { content: 'e4' }, signer: chess })), 'invalid', 'no topics');
-  assert.equal(code(event(app, { kind: K.post, body: { content: 'hi', topics: ['chess'] }, signer: chess })), 'invalid', 'another kind');
+  assert.equal(code(record(app, { kind: K.note, body: { content: 'e4' }, signer: chess })), 'invalid', 'no topics');
+  assert.equal(code(record(app, { kind: K.post, body: { content: 'hi', topics: ['chess'] }, signer: chess })), 'invalid', 'another kind');
 
-  const first = event(app, { slot: 'chess', at: 1, signer: chess });
+  const first = record(app, { slot: 'chess', at: 1, signer: chess });
   assert.equal(code(first), 'valid');
-  assert.equal(code(event(app, { slot: 'chess', at: 2, prev: first, signer: chess })), 'valid', 'edits at its slot');
-  assert.equal(code(event(app, { slot: 'other', at: 1, signer: chess })), 'invalid');
+  assert.equal(code(record(app, { slot: 'chess', at: 2, prev: first, signer: chess })), 'valid', 'edits at its slot');
+  assert.equal(code(record(app, { slot: 'other', at: 1, signer: chess })), 'invalid');
 
-  const deletion = (targets: string[]) => createEvent({ author: app.identity, signer: chess, kind: DELETION_KIND, published: at(3), body: { delete: targets } });
+  const deletion = (targets: string[]) => createRecord({ author: app.identity, signer: chess, kind: DELETION_KIND, published: at(3), body: { delete: targets } });
   assert.equal(code(deletion([chessArticle])), 'valid');
   assert.equal(code(deletion([chessArticle, formatAddress(app.identity, K.article, 'other')])), 'invalid', 'every target must be allowed');
 });
 
 test('the same key issued without allow is another grant, at its key digest', () => {
-  assert.equal(code(event(app, { kind: K.note, body: { content: 'e4', topics: ['news'] } }), [app.issue(0)]), 'valid');
+  assert.equal(code(record(app, { kind: K.note, body: { content: 'e4', topics: ['news'] } }), [app.issue(0)]), 'valid');
   const plain = app.issue(1);
   assert.equal(plain.slot, keyDigest(app.signing(1).key));
-  assert.equal(code(event(app, { kind: K.note, body: { content: 'e4', topics: ['news'] }, n: 1 }), [grant, plain]), 'valid');
+  assert.equal(code(record(app, { kind: K.note, body: { content: 'e4', topics: ['news'] }, n: 1 }), [grant, plain]), 'valid');
   assert.equal(code(note(['news']), [grant, plain]), 'invalid', 'naming the limited grant');
 });
 
@@ -79,10 +79,10 @@ test('allow can\'t change between versions, since the slot covers it', () => {
   // The same slot with another allow, or none, breaks the slot rule.
   const forged = { ...grant, body: { ...grant.body, allow: [{ kind: K.note }] } };
   forged.id = digestOf(forged, 'id', 'sig');
-  assert.throws(() => checkEvent(forged, testKinds), /slot/);
+  assert.throws(() => checkRecord(forged, testKinds), /slot/);
   const dropped = { ...grant, body: { key: grant.body.key } };
   dropped.id = digestOf(dropped, 'id', 'sig');
-  assert.throws(() => checkEvent(dropped, testKinds), /slot/);
+  assert.throws(() => checkRecord(dropped, testKinds), /slot/);
 
   // Renewing keeps it.
   const renewed = app.issue(1, { at: 5, prev: grant, until: 1_000_000, allow });
@@ -90,14 +90,14 @@ test('allow can\'t change between versions, since the slot covers it', () => {
   assert.equal(code(note(['chess']), [grant, renewed]), 'valid');
 });
 
-test('endorsing an event doesn\'t let a key sign what its allow doesn\'t match', () => {
+test('endorsing a record doesn\'t let a key sign what its allow doesn\'t match', () => {
   const outside = note(['news']);
   const revoked = app.issue(1, { at: 5, prev: grant, revoked: 'compromised', endorsed: [outside, note(['chess'])], allow });
   assert.equal(code(outside, [grant, revoked]), 'invalid');
   assert.equal(code(note(['chess']), [grant, revoked]), 'valid');
 });
 
-test('allow is 1 to 8 filters on one event: no $text, $prefix or subqueries, each at most 1,024 bytes', () => {
+test('allow is 1 to 8 filters on one record: no $text, $prefix or subqueries, each at most 1,024 bytes', () => {
   assert.doesNotThrow(withAllow([{ kind: K.note, prev: { $exists: false } }]));
   assert.throws(withAllow([{ $text: 'chess' }]), /no \$text/);
   assert.throws(withAllow([{ 'body.topics': { $prefix: 'che' } }]), /no \$prefix/);
@@ -117,10 +117,10 @@ test('allow is 1 to 8 filters on one event: no $text, $prefix or subqueries, eac
 test('names in a filter are exempt from the rule on member names, and nowhere else', () => {
   const k0 = [app.issue(0)];
   // Outside a filter, the definition decides: a name with $ or . is no field of it.
-  assert.equal(code(event(app, { kind: K.note, body: { content: 'x', $or: 'y' } as never }), k0), 'invalid');
-  assert.equal(code(event(app, { kind: K.note, body: { content: 'x', 'a.b': 'y' } as never }), k0), 'invalid');
+  assert.equal(code(record(app, { kind: K.note, body: { content: 'x', $or: 'y' } as never }), k0), 'invalid');
+  assert.equal(code(record(app, { kind: K.note, body: { content: 'x', 'a.b': 'y' } as never }), k0), 'invalid');
   // Nor is a name inherited from Object.prototype.
-  assert.equal(code(event(app, { kind: K.note, body: { content: 'x', constructor: 'y' } as never }), k0), 'invalid');
+  assert.equal(code(record(app, { kind: K.note, body: { content: 'x', constructor: 'y' } as never }), k0), 'invalid');
 });
 
 test('a definition can give a field the type filter, with max, but not index it exact', () => {

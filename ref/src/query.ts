@@ -1,11 +1,11 @@
 // 05 §2.2–2.3 and §2.6: queries in MongoDB's filter syntax, subqueries, and counts.
 //
 // `checkQuery` validates a query as a relay would before running it.
-// `matches` tests one event against a filter whose subqueries have already
+// `matches` tests one record against a filter whose subqueries have already
 // been replaced by the sets they produce (see Store.query).
 
 import { fail, isObject, isTimestamp } from './codec.ts';
-import { HEADER, valuesAt, type Event, type Value } from './event.ts';
+import { HEADER, valuesAt, type AnkhRecord, type Value } from './record.ts';
 import { FIELD_NAME, type IndexMap, type IndexMode } from './kinds.ts';
 
 export type Scalar = string | number | boolean;
@@ -42,7 +42,7 @@ export const DEFAULT_LIMITS: QueryLimits = {
 export const SCORE = 'score';
 const TIMESTAMP_FIELDS = new Set(['published', 'updated', 'expires']);
 /** Members with one value, where `$all` could never match. `prev` is an array. */
-// Made on first use: kinds.ts checks filters with this module, so it may load before event.ts has finished.
+// Made on first use: kinds.ts checks filters with this module, so it may load before record.ts has finished.
 let singleValued: ReadonlySet<string> | undefined;
 const isSingleValued = (field: string) => (singleValued ??= new Set(HEADER.filter((m) => m !== 'prev'))).has(field);
 const LOGIC = new Set(['$and', '$or', '$nor']);
@@ -65,7 +65,7 @@ function checkPath(path: string, inElement: boolean): void {
   if (HEADER.includes(path) && path !== 'sig') return;
   const [first, ...rest] = path.split('.');
   if (first !== 'body' || rest.length === 0 || !rest.every((s) => FIELD_NAME.test(s))) {
-    fail('invalid', `unknown field ${path}: name a member of the event or a body path like body.topics`);
+    fail('invalid', `unknown field ${path}: name a member of the record or a body path like body.topics`);
   }
 }
 
@@ -73,7 +73,7 @@ interface Check {
   limits: QueryLimits;
   depth: number;
   subqueries: { count: number };
-  /** A filter on one event by itself (04 §5.3): no `$text`, `$prefix` or subqueries. */
+  /** A filter on one record by itself (04 §5.3): no `$text`, `$prefix` or subqueries. */
   standalone?: boolean;
 }
 
@@ -99,7 +99,7 @@ function checkOperators(field: string, ops: Record<string, unknown>, c: Check, i
       case '$in':
       case '$nin':
         if (isSubquery(v)) {
-          if (c.standalone) fail('invalid', `${field}: a filter on one event has no subqueries`);
+          if (c.standalone) fail('invalid', `${field}: a filter on one record has no subqueries`);
           if (inElement) fail('invalid', `${field}: subqueries can't be used inside $elemMatch`);
           checkSubquery(v, c);
           break;
@@ -129,11 +129,11 @@ function checkOperators(field: string, ops: Record<string, unknown>, c: Check, i
         else checkFilter(v, c, true);
         break;
       case '$prefix':
-        if (c.standalone) fail('invalid', `${field}: a filter on one event has no $prefix`);
+        if (c.standalone) fail('invalid', `${field}: a filter on one record has no $prefix`);
         if (typeof v !== 'string' || words(v).length === 0) fail('invalid', `${field}: $prefix takes text`);
         break;
       case '$text':
-        fail('invalid', `${field}: $text searches the whole event, at the top level of where`);
+        fail('invalid', `${field}: $text searches the whole record, at the top level of where`);
       default:
         fail('invalid', `${field}: unknown operator ${op}`);
     }
@@ -149,7 +149,7 @@ function checkFilter(f: unknown, c: Check, inElement = false, top = false): void
       continue;
     }
     if (k === '$text') {
-      if (c.standalone) fail('invalid', 'a filter on one event has no $text');
+      if (c.standalone) fail('invalid', 'a filter on one record has no $text');
       if (!top) fail('invalid', '$text goes at the top level of where, not in a subquery or $and, $or, $nor or $elemMatch');
       if (typeof v !== 'string') fail('invalid', '$text takes text');
       parseSearch(v);
@@ -204,11 +204,11 @@ export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS): Qu
 }
 
 /**
- * Validate a filter on one event by itself (04 §5.3), as a key event's
+ * Validate a filter on one record by itself (04 §5.3), as a key record's
  * `allow` is (03 §1.1): a query's `where` without `$text`, `$prefix` or
- * subqueries, which a verifier decides from the event alone. Throws `invalid:`.
+ * subqueries, which a verifier decides from the record alone. Throws `invalid:`.
  */
-export function checkEventFilter(f: unknown): Filter {
+export function checkRecordFilter(f: unknown): Filter {
   checkFilter(f, { limits: DEFAULT_LIMITS, depth: 0, subqueries: { count: 0 }, standalone: true }, false, true);
   return f as Filter;
 }
@@ -227,9 +227,9 @@ export function checkCountQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS
 // ---------------------------------------------------------------------------
 // Matching
 //
-// A condition on a body path is decided only for events that index the path
-// in the mode it needs (05 §2.2). For other events it is unknown, as SQL's
-// NULL is, and an event matches only when the whole filter is true.
+// A condition on a body path is decided only for records that index the path
+// in the mode it needs (05 §2.2). For other records it is unknown, as SQL's
+// NULL is, and a record matches only when the whole filter is true.
 
 type Doc = Record<string, unknown>;
 /** true, false, or unknown. */
@@ -255,10 +255,10 @@ function or(parts: Iterable<Tri>): Tri {
 
 const not = (p: Tri): Tri => (p === undefined ? undefined : !p);
 
-/** The values a field has in an event: a header member, or a body path. */
-export function valuesOf(e: Event | Doc, path: string, inElement = false): unknown[] {
+/** The values a field has in a record: a header member, or a body path. */
+export function valuesOf(e: AnkhRecord | Doc, path: string, inElement = false): unknown[] {
   if (inElement) return valuesAt(e, path);
-  // A regular event has no `updated`: conditions and sorts on it use its `published` (05 §2.2).
+  // A regular record has no `updated`: conditions and sorts on it use its `published` (05 §2.2).
   if (path === 'updated' && !('updated' in e) && 'published' in e) return [(e as Doc).published];
   if (!path.includes('.')) return path in e ? [(e as Doc)[path]] : [];
   return valuesAt(e, path);
@@ -292,23 +292,23 @@ function words(s: string): string[] {
 }
 
 /**
- * The body paths an event's kind indexes, with their modes, as far as the
+ * The body paths a record's kind indexes, with their modes, as far as the
  * store indexes them (04 §5.4, 05 §2.4). Empty for a kind it doesn't know.
  */
-export type IndexOf = (e: Event) => IndexMap;
+export type IndexOf = (e: AnkhRecord) => IndexMap;
 
-/** Does an event's kind index a body path (without `body.`) in a mode? */
+/** Does a record's kind index a body path (without `body.`) in a mode? */
 export function indexes(index: IndexMap, path: string, mode: IndexMode): boolean {
   return index.get(path)?.includes(mode) ?? false;
 }
 
-/** Does an event's kind index anything at or under a body path? */
+/** Does a record's kind index anything at or under a body path? */
 function indexesUnder(index: IndexMap, path: string): boolean {
   return [...index.keys()].some((p) => p === path || p.startsWith(`${path}.`));
 }
 
-/** The strings at an event's `text` paths (04 §5.4). */
-function textOf(e: Event, index: IndexMap): string[] {
+/** The strings at a record's `text` paths (04 §5.4). */
+function textOf(e: AnkhRecord, index: IndexMap): string[] {
   const out: string[] = [];
   for (const [path, modes] of index) {
     if (modes.includes('text')) for (const v of leaves(valuesAt(e.body, path))) if (typeof v === 'string') out.push(v);
@@ -318,7 +318,7 @@ function textOf(e: Event, index: IndexMap): string[] {
 
 /**
  * A term of a `$text` search (05 §2.2): its words, whether they must appear
- * together and in order (a phrase), and whether the term excludes events.
+ * together and in order (a phrase), and whether the term excludes records.
  */
 export interface SearchTerm {
   words: string[];
@@ -352,40 +352,40 @@ export function parseSearch(search: string): SearchTerm[] {
   return terms;
 }
 
-/** Does any one of an event's texts hold these words in a row? */
+/** Does any one of a record's texts hold these words in a row? */
 function hasPhrase(texts: string[][], phrase: string[]): boolean {
   return texts.some((t) => t.some((_, i) => phrase.every((w, j) => t[i + j] === w)));
 }
 
-/** Does a term occur in an event's text, given as the words of each text value? */
+/** Does a term occur in a record's text, given as the words of each text value? */
 function hasTerm(texts: string[][], all: Set<string>, t: SearchTerm): boolean {
   return t.phrase ? hasPhrase(texts, t.words) : t.words.every((w) => all.has(w));
 }
 
-/** Does an event's text contain every term of a `$text` search, and none it excludes? */
-function matchesText(e: Event, index: IndexMap, search: string): boolean {
+/** Does a record's text contain every term of a `$text` search, and none it excludes? */
+function matchesText(e: AnkhRecord, index: IndexMap, search: string): boolean {
   const texts = textOf(e, index).map(words);
   const all = new Set(texts.flat());
   return parseSearch(search).every((t) => hasTerm(texts, all, t) !== t.exclude);
 }
 
 /**
- * How well an event matches a `$text` search: how often the words it looks
+ * How well a record matches a `$text` search: how often the words it looks
  * for occur in its text. The spec leaves relevance to each relay (05 §2.2);
  * this is one way.
  */
-export function textScore(e: Event, index: IndexMap, search: string): number {
+export function textScore(e: AnkhRecord, index: IndexMap, search: string): number {
   const want = new Set(parseSearch(search).filter((t) => !t.exclude).flatMap((t) => t.words));
   return textOf(e, index).flatMap(words).filter((w) => want.has(w)).length;
 }
 
 interface Context {
-  event: Event;
-  /** What the event's kind indexes. */
+  record: AnkhRecord;
+  /** What the record's kind indexes. */
   index: IndexMap;
   /** The body path (without `body.`) whose index decides the condition; undefined for header members. */
   path?: string;
-  /** Decide every condition from the event itself, whatever its kind indexes (04 §5.3). */
+  /** Decide every condition from the record itself, whatever its kind indexes (04 §5.3). */
   whole?: boolean;
 }
 
@@ -405,7 +405,7 @@ function applyOperators(values: unknown[], ops: Record<string, unknown>, c: Cont
           const elements = values.flatMap((arr) => (Array.isArray(arr) ? arr : []));
           return or(
             elements.map((el) =>
-              operatorForm ? applyOperators([el], f, c) : isObject(el) ? matchDoc(el, f, { event: c.event, index: c.index, path: c.path, whole: c.whole }, true) : false,
+              operatorForm ? applyOperators([el], f, c) : isObject(el) ? matchDoc(el, f, { record: c.record, index: c.index, path: c.path, whole: c.whole }, true) : false,
             ),
           );
         }
@@ -446,38 +446,38 @@ function applyOperators(values: unknown[], ops: Record<string, unknown>, c: Cont
 }
 
 /**
- * Match a document against a filter. At the top, the document is the event;
+ * Match a document against a filter. At the top, the document is the record;
  * inside `$elemMatch`, it's an element of an array of objects, and `c.path`
  * is the body path of that array.
  */
-function matchDoc(doc: Event | Doc, f: Filter, c: Context, inElement: boolean): Tri {
+function matchDoc(doc: AnkhRecord | Doc, f: Filter, c: Context, inElement: boolean): Tri {
   return and(
     Object.entries(f).map(([k, v]): Tri => {
       if (k === '$and') return and((v as Filter[]).map((x) => matchDoc(doc, x, c, inElement)));
       if (k === '$or') return or((v as Filter[]).map((x) => matchDoc(doc, x, c, inElement)));
       if (k === '$nor') return not(or((v as Filter[]).map((x) => matchDoc(doc, x, c, inElement))));
-      if (k === '$text') return matchesText(c.event, c.index, v as string);
+      if (k === '$text') return matchesText(c.record, c.index, v as string);
       const values = valuesOf(doc, k, inElement);
       const path = inElement ? `${c.path}.${k}` : k.startsWith('body.') ? k.slice('body.'.length) : undefined;
-      return applyOperators(values, isObject(v) ? v : { $eq: v }, { event: c.event, index: c.index, path, whole: c.whole });
+      return applyOperators(values, isObject(v) ? v : { $eq: v }, { record: c.record, index: c.index, path, whole: c.whole });
     }),
   );
 }
 
 /**
- * Does an event match a filter? Subqueries must already be replaced by
- * arrays. `index` is what the event's kind indexes (04 §5.4).
+ * Does a record match a filter? Subqueries must already be replaced by
+ * arrays. `index` is what the record's kind indexes (04 §5.4).
  */
-export function matches(e: Event, f: Filter, index: IndexMap): boolean {
-  return matchDoc(e, f, { event: e, index }, false) === true;
+export function matches(e: AnkhRecord, f: Filter, index: IndexMap): boolean {
+  return matchDoc(e, f, { record: e, index }, false) === true;
 }
 
 /**
- * Does an event match a filter on one event by itself (`checkEventFilter`)?
- * Every condition is decided from the event, indexed or not (04 §5.3).
+ * Does a record match a filter on one record by itself (`checkRecordFilter`)?
+ * Every condition is decided from the record, indexed or not (04 §5.3).
  */
-export function matchesEvent(e: Event, f: Filter): boolean {
-  return matchDoc(e, f, { event: e, index: new Map(), whole: true }, false) === true;
+export function matchesRecord(e: AnkhRecord, f: Filter): boolean {
+  return matchDoc(e, f, { record: e, index: new Map(), whole: true }, false) === true;
 }
 
 /**
@@ -485,7 +485,7 @@ export function matchesEvent(e: Event, f: Filter): boolean {
  * (05 §2.3). `run` returns the current versions matching a filter, and is
  * called with filters whose own subqueries are already replaced.
  */
-export function resolveSubqueries(f: Filter, run: (f: Filter) => Event[], limits: QueryLimits, budget = { values: 0 }): Filter {
+export function resolveSubqueries(f: Filter, run: (f: Filter) => AnkhRecord[], limits: QueryLimits, budget = { values: 0 }): Filter {
   const resolveOps = (ops: Record<string, unknown>): Record<string, unknown> => {
     const out: Record<string, unknown> = {};
     for (const [op, v] of Object.entries(ops)) {
@@ -514,8 +514,8 @@ export function resolveSubqueries(f: Filter, run: (f: Filter) => Event[], limits
   return out;
 }
 
-/** The value an event sorts by: the first of a field's values (05 §2.2). */
-export function sortValue(e: Event, field: string): Scalar | undefined {
+/** The value a record sorts by: the first of a field's values (05 §2.2). */
+export function sortValue(e: AnkhRecord, field: string): Scalar | undefined {
   const v = leaves(valuesOf(e, field))[0];
   return isScalar(v) ? v : undefined;
 }

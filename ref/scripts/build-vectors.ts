@@ -3,17 +3,17 @@
 import { formatAddress } from '../src/address.ts';
 import { CONTEXT, MULTICODEC, parseKey, type Alg } from '../src/algs.ts';
 import { canonical, digest, digestOf, encodeSlot, hex, isTimestamp, utf8, varint } from '../src/codec.ts';
-import { createDef, createEvent, type Body, type Event } from '../src/event.ts';
+import { createDef, createRecord, type Body, type AnkhRecord } from '../src/record.ts';
 import { hllAdd, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
 import { percentEncode, queryTarget } from '../src/http.ts';
 import { resolveKey } from '../src/keys.ts';
 import { AUTH_KIND, checkDefinition, DEF_KIND, DELETION_KIND, KEY_KIND, kindOf, kinds, STANDARD_DEFINITIONS, type Definition } from '../src/kinds.ts';
 import { compilePattern } from '../src/iregexp.ts';
 import { Store } from '../src/store.ts';
-import { validateEvent } from '../src/validate.ts';
+import { validateRecord } from '../src/validate.ts';
 import { at, DEFINITIONS, kem, key, makeIdentity, root, T0 } from '../test/helpers.ts';
 
-/** The kinds the event and query vectors use, besides the core kinds. */
+/** The kinds the record and query vectors use, besides the core kinds. */
 const VECTOR_KINDS = ['post', 'note', 'article', 'profile', 'follow', 'reaction', 'ticket'] as const;
 const K = Object.fromEntries(VECTOR_KINDS.map((n) => [n, kindOf(DEFINITIONS[n])])) as Record<(typeof VECTOR_KINDS)[number], string>;
 
@@ -46,8 +46,8 @@ function encodingVectors() {
       key: r.key,
       keyDigest: r.id,
       digest: message,
-      context: CONTEXT.event,
-      deterministicSig: r.sign(message, CONTEXT.event),
+      context: CONTEXT.record,
+      deterministicSig: r.sign(message, CONTEXT.record),
     },
     {
       alg: 'falcon512',
@@ -56,8 +56,8 @@ function encodingVectors() {
       key: f.key,
       keyDigest: f.id,
       digest: message,
-      context: CONTEXT.event,
-      deterministicSig: f.sign(message, CONTEXT.event),
+      context: CONTEXT.record,
+      deterministicSig: f.sign(message, CONTEXT.record),
     },
   ];
   const k = kem('vector');
@@ -70,7 +70,7 @@ function encodingVectors() {
   const addresses = [
     address('an article, its slot a name', K.article, 'why-ankh'),
     address('a profile: the empty slot', K.profile, ''),
-    address('a key event: the slot is a key digest', KEY_KIND, f.id),
+    address('a key record: the slot is a key digest', KEY_KIND, f.id),
     address('a follow: an identity in the slot, whose colons stay as they are', K.follow, r.identity),
     address('a reaction to an article: an address in the slot', K.reaction, article),
     address('a slot with a space, a slash and non-ASCII', K.article, 'a b/é🦀'),
@@ -92,7 +92,7 @@ function encodingVectors() {
   const topics = { where: { kind: post, 'body.topics': 'ankh' }, limit: 20 };
   const queryUrls = [
     queryUrl('members sorted, no whitespace, and only unreserved characters left as they are', topics),
-    queryUrl('an event by id, any version', { where: { id: digestOf({ example: 'event' }) }, versions: 'all' }),
+    queryUrl('a record by id, any version', { where: { id: digestOf({ example: 'record' }) }, versions: 'all' }),
     queryUrl('an address: the slot is itself an address, so its colons and slashes are escaped', { where: { author: r.identity, kind: K.reaction, slot: article } }),
     queryUrl('non-ASCII text and a space', { where: { $text: 'café 🦀' } }),
     queryUrl('the next page', topics, 'c2FtcGxl'),
@@ -124,7 +124,7 @@ function encodingVectors() {
 
 /**
  * HyperLogLog registers (05 §2.7): item hashes, registers and estimates for
- * counts of made-up addresses, and the hashes of regular events' ids.
+ * counts of made-up addresses, and the hashes of regular records' ids.
  */
 function hllVectors(target: string) {
   const query = { where: { kind: K.reaction, slot: target } };
@@ -139,7 +139,7 @@ function hllVectors(target: string) {
   const regular = [0, 1, 2].map((i) => digestOf({ example: 'reply', i })).map((id) => ({ id, hash: hex(hllHash(regularQuery, id)) }));
   return {
     description:
-      'Registers for counts under query. Set n holds n addresses: item i is "ankh:did:key:z" + i + "/" + the reaction kind + "/" + the percent-encoded slot, for i from 0 to n - 1; items lists the first three with their hashes. The made-up identities are not valid did:key, which the registers don\'t need. regular gives the hashes of three regular events\' ids under regularQuery: a regular event\'s item is its id.',
+      'Registers for counts under query. Set n holds n addresses: item i is "ankh:did:key:z" + i + "/" + the reaction kind + "/" + the percent-encoded slot, for i from 0 to n - 1; items lists the first three with their hashes. The made-up identities are not valid did:key, which the registers don\'t need. regular gives the hashes of three regular records\' ids under regularQuery: a regular record\'s item is its id.',
     query,
     items,
     sets,
@@ -312,16 +312,16 @@ function keyVectors() {
   const chessAllow = [{ kind: K.note, 'body.topics': { $all: ['chess'], $not: { $elemMatch: { $nin: ['chess', 'go'] } } } }];
   const chessKey = heidi.issue(4, { at: 3_000, name: 'Chess', allow: chessAllow });
   const chess = heidi.limited(4, chessAllow);
-  const chessNote = (ms: number, topics: string[], kind = K.note) => createEvent({ author: id, signer: chess, kind, published: at(ms), body: { content: '1. e4', topics } });
-  const keyEvents = [phone, laptop, tablet, phoneLost, laptopRenewed, tabletRetired, ivyKey, chessKey];
+  const chessNote = (ms: number, topics: string[], kind = K.note) => createRecord({ author: id, signer: chess, kind, published: at(ms), body: { content: '1. e4', topics } });
+  const keyRecords = [phone, laptop, tablet, phoneLost, laptopRenewed, tabletRetired, ivyKey, chessKey];
 
-  /** A regular event, by Heidi with signing key n. */
-  const regular = (n: number, o: { at: number; body: Body; kind?: string }): Event =>
-    createEvent({ author: id, signer: heidi.signing(n), kind: o.kind ?? K.post, published: at(o.at), body: o.body });
-  /** An addressable event, by Heidi with signing key n. */
-  const addressable = (n: number, o: { at: number; kind: string; slot: string; body: Body; prev?: Event | Event[] }): Event => {
+  /** A regular record, by Heidi with signing key n. */
+  const regular = (n: number, o: { at: number; body: Body; kind?: string }): AnkhRecord =>
+    createRecord({ author: id, signer: heidi.signing(n), kind: o.kind ?? K.post, published: at(o.at), body: o.body });
+  /** An addressable record, by Heidi with signing key n. */
+  const addressable = (n: number, o: { at: number; kind: string; slot: string; body: Body; prev?: AnkhRecord | AnkhRecord[] }): AnkhRecord => {
     const prev = o.prev === undefined ? undefined : Array.isArray(o.prev) ? o.prev : [o.prev];
-    return createEvent({
+    return createRecord({
       author: id,
       signer: heidi.signing(n),
       kind: o.kind,
@@ -342,43 +342,43 @@ function keyVectors() {
   const laptopEdit = addressable(1, { at: 200_000, kind: K.article, slot, prev: fromLaptop, body: { title: 'Hello', content: 'Hello from my laptop.', topics: ['ankh'] } });
   const laptopFork = addressable(1, { at: 190_000, kind: K.article, slot, prev: fromLaptop, body: { title: 'Helo', content: 'Helo from my laptop.', topics: ['ankh', 'pq'] } });
   const wrongKey = regular(1, { at: 410_000, body: { content: 'Wrong key.' } });
-  const ivyPost = createEvent({ author: ivy.identity, signer: ivy.signing(0), kind: K.post, published: at(), body: { content: 'Hi from Ivy.', topics: ['ankh'] } });
+  const ivyPost = createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: K.post, published: at(), body: { content: 'Hi from Ivy.', topics: ['ankh'] } });
   const unknownKind: Definition = { name: 'poll', storage: 'regular', fields: { question: { type: 'string' } } };
   const cases = [
-    ...defs.map((d) => ({ name: `the def event of ${(d.body as unknown as Definition).name}, from the laptop, its slot the kind it defines: valid`, event: d })),
+    ...defs.map((d) => ({ name: `the def record of ${(d.body as unknown as Definition).name}, from the laptop, its slot the kind it defines: valid`, record: d })),
     {
-      name: 'a def event whose slot is another kind: invalid',
-      event: createEvent({ author: id, signer: heidi.signing(1), kind: DEF_KIND, updated: at(1_600), slot: K.note, body: DEFINITIONS.post as unknown as Body }),
+      name: 'a def record whose slot is another kind: invalid',
+      record: createRecord({ author: id, signer: heidi.signing(1), kind: DEF_KIND, updated: at(1_600), slot: K.note, body: DEFINITIONS.post as unknown as Body }),
     },
     {
-      name: 'a later version of a def event (prev): invalid',
-      event: createEvent({ author: id, signer: heidi.signing(1), kind: DEF_KIND, published: defs[0]!.published, updated: at(1_700), slot: K.post, prev: [defs[0]!.id], body: DEFINITIONS.post as unknown as Body }),
+      name: 'a later version of a def record (prev): invalid',
+      record: createRecord({ author: id, signer: heidi.signing(1), kind: DEF_KIND, published: defs[0]!.published, updated: at(1_700), slot: K.post, prev: [defs[0]!.id], body: DEFINITIONS.post as unknown as Body }),
     },
     {
-      name: 'a deletion of a def event\'s address: invalid',
-      event: regular(1, { at: 363_000, kind: DELETION_KIND, body: { delete: [formatAddress(id, DEF_KIND, K.post)] } }),
+      name: 'a deletion of a def record\'s address: invalid',
+      record: regular(1, { at: 363_000, kind: DELETION_KIND, body: { delete: [formatAddress(id, DEF_KIND, K.post)] } }),
     },
     {
       name: 'phone note, with topics its kind doesn\'t index: valid, but the key was later revoked as compromised, so clients warn',
-      event: regular(0, { at: 60_000, kind: K.note, body: { content: 'Written before my phone was stolen.', topics: ['ankh'] } }),
+      record: regular(0, { at: 60_000, kind: K.note, body: { content: 'Written before my phone was stolen.', topics: ['ankh'] } }),
     },
-    { name: 'laptop article, addressable: valid', event: fromLaptop },
-    { name: 'an edit of the laptop article (prev, the same published): valid', event: laptopEdit },
-    { name: 'another edit of the laptop article, made without seeing the first, so the address forks: valid', event: laptopFork },
+    { name: 'laptop article, addressable: valid', record: fromLaptop },
+    { name: 'an edit of the laptop article (prev, the same published): valid', record: laptopEdit },
+    { name: 'another edit of the laptop article, made without seeing the first, so the address forks: valid', record: laptopFork },
     {
       name: 'a merge of the two edits (prev names both): valid',
-      event: addressable(1, { at: 210_000, kind: K.article, slot, prev: [laptopEdit, laptopFork], body: { title: 'Hello', content: 'Hello from my laptop.', topics: ['ankh', 'pq'] } }),
+      record: addressable(1, { at: 210_000, kind: K.article, slot, prev: [laptopEdit, laptopFork], body: { title: 'Hello', content: 'Hello from my laptop.', topics: ['ankh', 'pq'] } }),
     },
-    { name: 'tablet post, regular: valid; the key was retired, so no warning', event: fromTablet },
-    { name: 'deletion of the tablet post by its id, from the laptop: valid', event: regular(1, { at: 360_000, kind: DELETION_KIND, body: { delete: [fromTablet.id] } }) },
-    { name: 'a deletion naming an identity: invalid', event: regular(1, { at: 361_000, kind: DELETION_KIND, body: { delete: [ivy.identity] } }) },
+    { name: 'tablet post, regular: valid; the key was retired, so no warning', record: fromTablet },
+    { name: 'deletion of the tablet post by its id, from the laptop: valid', record: regular(1, { at: 360_000, kind: DELETION_KIND, body: { delete: [fromTablet.id] } }) },
+    { name: 'a deletion naming an identity: invalid', record: regular(1, { at: 361_000, kind: DELETION_KIND, body: { delete: [ivy.identity] } }) },
     {
-      name: 'a deletion of a key event\'s address: invalid',
-      event: regular(1, { at: 362_000, kind: DELETION_KIND, body: { delete: [formatAddress(id, KEY_KIND, phone.slot!)] } }),
+      name: 'a deletion of a key record\'s address: invalid',
+      record: regular(1, { at: 362_000, kind: DELETION_KIND, body: { delete: [formatAddress(id, KEY_KIND, phone.slot!)] } }),
     },
     {
       name: 'profile, from the laptop: valid',
-      event: addressable(1, { at: 400_000, kind: K.profile, slot: '', body: {
+      record: addressable(1, { at: 400_000, kind: K.profile, slot: '', body: {
           name: 'Heidi',
           avatar: { url: 'https://heidi.example/avatar.jpg', type: 'image/jpeg', width: 400, height: 400, alt: 'Heidi, smiling' },
           links: ['https://heidi.example', 'https://blog.heidi.example/'],
@@ -387,71 +387,71 @@ function keyVectors() {
         },
       }),
     },
-    { name: 'a profile with a field its kind doesn\'t name: invalid', event: addressable(1, { at: 401_000, kind: K.profile, slot: '', body: { name: 'Heidi', about: 'Testing Ankh.' } }) },
+    { name: 'a profile with a field its kind doesn\'t name: invalid', record: addressable(1, { at: 401_000, kind: K.profile, slot: '', body: { name: 'Heidi', about: 'Testing Ankh.' } }) },
     {
       name: 'a profile whose avatar is a URL rather than a media object: invalid',
-      event: addressable(1, { at: 401_500, kind: K.profile, slot: '', body: { name: 'Heidi', avatar: 'https://heidi.example/avatar.jpg' } as unknown as Body }),
+      record: addressable(1, { at: 401_500, kind: K.profile, slot: '', body: { name: 'Heidi', avatar: 'https://heidi.example/avatar.jpg' } as unknown as Body }),
     },
-    { name: 'a profile whose lightning address isn\'t user@domain: invalid', event: addressable(1, { at: 401_600, kind: K.profile, slot: '', body: { name: 'Heidi', lightning: 'lnurl1dp68gurn8ghj7' } }) },
-    { name: 'a post with a slot, though its kind is regular: invalid', event: addressable(1, { at: 402_000, kind: K.post, slot: 'x', body: { content: 'x' } }) },
-    { name: 'a post without its required content: invalid', event: regular(1, { at: 403_000, body: { topics: ['ankh'] } }) },
-    { name: 'a follow: the slot is the identity followed, and the body is empty: valid', event: addressable(1, { at: 405_000, kind: K.follow, slot: ivy.identity, body: {} }) },
+    { name: 'a profile whose lightning address isn\'t user@domain: invalid', record: addressable(1, { at: 401_600, kind: K.profile, slot: '', body: { name: 'Heidi', lightning: 'lnurl1dp68gurn8ghj7' } }) },
+    { name: 'a post with a slot, though its kind is regular: invalid', record: addressable(1, { at: 402_000, kind: K.post, slot: 'x', body: { content: 'x' } }) },
+    { name: 'a post without its required content: invalid', record: regular(1, { at: 403_000, body: { topics: ['ankh'] } }) },
+    { name: 'a follow: the slot is the identity followed, and the body is empty: valid', record: addressable(1, { at: 405_000, kind: K.follow, slot: ivy.identity, body: {} }) },
     {
       name: 'a ticket whose slot and fields match their patterns: valid',
-      event: addressable(1, { at: 407_000, kind: K.ticket, slot: 'ANKH-42', body: { title: 'Patterns', commit: 'a94a8fe5ccb19ba61c4c0873d391e987982fbbd3', labels: ['spec', 'linear-time'] } }),
+      record: addressable(1, { at: 407_000, kind: K.ticket, slot: 'ANKH-42', body: { title: 'Patterns', commit: 'a94a8fe5ccb19ba61c4c0873d391e987982fbbd3', labels: ['spec', 'linear-time'] } }),
     },
-    { name: 'a ticket whose slot doesn\'t match its pattern: invalid', event: addressable(1, { at: 407_100, kind: K.ticket, slot: 'ankh-42', body: { title: 'Patterns' } }) },
+    { name: 'a ticket whose slot doesn\'t match its pattern: invalid', record: addressable(1, { at: 407_100, kind: K.ticket, slot: 'ankh-42', body: { title: 'Patterns' } }) },
     {
       name: 'a ticket whose title has a line feed, which . doesn\'t match: invalid',
-      event: addressable(1, { at: 407_200, kind: K.ticket, slot: 'ANKH-43', body: { title: 'Two\nlines' } }),
+      record: addressable(1, { at: 407_200, kind: K.ticket, slot: 'ANKH-43', body: { title: 'Two\nlines' } }),
     },
     {
       name: 'a ticket with a label in uppercase, against \\p{Ll}: invalid',
-      event: addressable(1, { at: 407_300, kind: K.ticket, slot: 'ANKH-44', body: { title: 'Labels', labels: ['spec', 'Spec'] } }),
+      record: addressable(1, { at: 407_300, kind: K.ticket, slot: 'ANKH-44', body: { title: 'Labels', labels: ['spec', 'Spec'] } }),
     },
-    { name: 'a follow whose slot isn\'t an identity: invalid', event: addressable(1, { at: 405_500, kind: K.follow, slot: 'ivy', body: {} }) },
-    { name: 'a reaction to Ivy\'s post: the slot is its id: valid', event: addressable(1, { at: 406_000, kind: K.reaction, slot: ivyPost.id, body: { content: '+' } }) },
-    { name: 'names the laptop key but is signed by the phone key: invalid', event: { ...wrongKey, sig: heidi.signing(0).sign(wrongKey.id, CONTEXT.event) } },
-    { name: 'names a key the verifier has no key event for: unresolved', event: regular(3, { at: 420_000, body: { content: 'From a key nobody has seen.' } }) },
-    { name: 'of a kind the verifier has no definition for: unresolved', event: regular(1, { at: 430_000, kind: kindOf(unknownKind), body: { question: 'Tea or coffee?' } }) },
+    { name: 'a follow whose slot isn\'t an identity: invalid', record: addressable(1, { at: 405_500, kind: K.follow, slot: 'ivy', body: {} }) },
+    { name: 'a reaction to Ivy\'s post: the slot is its id: valid', record: addressable(1, { at: 406_000, kind: K.reaction, slot: ivyPost.id, body: { content: '+' } }) },
+    { name: 'names the laptop key but is signed by the phone key: invalid', record: { ...wrongKey, sig: heidi.signing(0).sign(wrongKey.id, CONTEXT.record) } },
+    { name: 'names a key the verifier has no key record for: unresolved', record: regular(3, { at: 420_000, body: { content: 'From a key nobody has seen.' } }) },
+    { name: 'of a kind the verifier has no definition for: unresolved', record: regular(1, { at: 430_000, kind: kindOf(unknownKind), body: { question: 'Tea or coffee?' } }) },
     {
-      name: 'an auth event for a relay\'s bare base URL, expiring ten minutes after it was made: valid',
-      event: createEvent({ author: id, signer: heidi.signing(1), kind: AUTH_KIND, published: at(500_000), expires: at(1_100_000), body: { relay: 'https://relay.example.com' } }),
+      name: 'an auth record for a relay\'s bare base URL, expiring ten minutes after it was made: valid',
+      record: createRecord({ author: id, signer: heidi.signing(1), kind: AUTH_KIND, published: at(500_000), expires: at(1_100_000), body: { relay: 'https://relay.example.com' } }),
     },
     {
-      name: 'an auth event expiring more than ten minutes after it was made: invalid',
-      event: createEvent({ author: id, signer: heidi.signing(1), kind: AUTH_KIND, published: at(500_000), expires: at(1_100_001), body: { relay: 'https://relay.example.com' } }),
+      name: 'an auth record expiring more than ten minutes after it was made: invalid',
+      record: createRecord({ author: id, signer: heidi.signing(1), kind: AUTH_KIND, published: at(500_000), expires: at(1_100_001), body: { relay: 'https://relay.example.com' } }),
     },
-    { name: 'a note by the chess key, tagged chess and go, which its allow matches: valid', event: chessNote(440_000, ['go', 'chess']) },
-    { name: 'a note by the chess key without the chess tag: invalid', event: chessNote(441_000, ['go']) },
-    { name: 'a note by the chess key with a tag its allow doesn\'t list: invalid', event: chessNote(442_000, ['chess', 'news']) },
-    { name: 'a post by the chess key, a kind its allow doesn\'t name: invalid', event: chessNote(443_000, ['chess'], K.post) },
-    { name: 'a key event: valid, signed by the root', event: laptopRenewed },
-    { name: 'the chess key\'s key event, its slot the digest of its allow and key: valid', event: chessKey },
-    { name: 'another identity: valid', event: ivyPost },
+    { name: 'a note by the chess key, tagged chess and go, which its allow matches: valid', record: chessNote(440_000, ['go', 'chess']) },
+    { name: 'a note by the chess key without the chess tag: invalid', record: chessNote(441_000, ['go']) },
+    { name: 'a note by the chess key with a tag its allow doesn\'t list: invalid', record: chessNote(442_000, ['chess', 'news']) },
+    { name: 'a post by the chess key, a kind its allow doesn\'t name: invalid', record: chessNote(443_000, ['chess'], K.post) },
+    { name: 'a key record: valid, signed by the root', record: laptopRenewed },
+    { name: 'the chess key\'s key record, its slot the digest of its allow and key: valid', record: chessKey },
+    { name: 'another identity: valid', record: ivyPost },
   ];
   const lookup = kinds(...VECTOR_KINDS.map((n) => DEFINITIONS[n] as Definition));
-  const checked = cases.map((c) => ({ ...c, expected: validateEvent(c.event, keyEvents, lookup) }));
+  const checked = cases.map((c) => ({ ...c, expected: validateRecord(c.record, keyRecords, lookup) }));
 
-  const states = [heidi.signing(0), heidi.signing(1), heidi.signing(2), chess].map((k) => resolveKey(id, k.id, keyEvents)!);
+  const states = [heidi.signing(0), heidi.signing(1), heidi.signing(2), chess].map((k) => resolveKey(id, k.id, keyRecords)!);
 
-  // Queries over the valid events above, as a store holds them (05 §2.2–2.3).
+  // Queries over the valid records above, as a store holds them (05 §2.2–2.3).
   const store = new Store(() => T0 + 20_000_000_000);
-  const stored = [...keyEvents, ...checked.filter((c) => c.expected.valid).map((c) => c.event as Event)];
+  const stored = [...keyRecords, ...checked.filter((c) => c.expected.valid).map((c) => c.record as AnkhRecord)];
   for (const e of stored) store.put(e);
   const follows = { $from: { kind: K.follow, author: id }, $select: 'slot' };
   const queries = [
     { name: 'current posts, newest published first', query: { where: { kind: K.post } } },
     { name: 'every version of the laptop article', query: { where: { kind: K.article, slot }, versions: 'all' } },
     { name: 'the heads of the laptop article\'s address: one, after the merge', query: { where: { author: id, kind: K.article, slot } } },
-    { name: 'a body array field: only events whose kinds index it, so not the phone note', query: { where: { 'body.topics': 'ankh' } } },
-    { name: 'a negation on a body path: still only events whose kinds index it', query: { where: { kind: { $in: [K.post, K.note] }, 'body.topics': { $ne: 'nostr' } } } },
+    { name: 'a body array field: only records whose kinds index it, so not the phone note', query: { where: { 'body.topics': 'ankh' } } },
+    { name: 'a negation on a body path: still only records whose kinds index it', query: { where: { kind: { $in: [K.post, K.note] }, 'body.topics': { $ne: 'nostr' } } } },
     { name: 'a path indexed only text: conditions on it are never decided', query: { where: { 'body.content': 'Hi from Ivy.' } } },
     { name: 'several authors and kinds', query: { where: { author: { $in: [id, ivy.identity] }, kind: { $in: [K.post, K.profile] } }, sort: { published: 1 } } },
-    { name: 'every version of every kind but keys and definitions, by updated: a regular event\'s is its published', query: { where: { kind: { $nin: [KEY_KIND, DEF_KIND] } }, versions: 'all' } },
-    { name: 'updated in a window: regular events by their published, addressable ones by their updated', query: { where: { kind: { $nin: [KEY_KIND, DEF_KIND] }, updated: { $gte: at(195_000), $lt: at(390_000) } }, versions: 'all' } },
+    { name: 'every version of every kind but keys and definitions, by updated: a regular record\'s is its published', query: { where: { kind: { $nin: [KEY_KIND, DEF_KIND] } }, versions: 'all' } },
+    { name: 'updated in a window: regular records by their published, addressable ones by their updated', query: { where: { kind: { $nin: [KEY_KIND, DEF_KIND] }, updated: { $gte: at(195_000), $lt: at(390_000) } }, versions: 'all' } },
     { name: 'published in a window', query: { where: { kind: { $nin: [KEY_KIND, DEF_KIND] }, published: { $gte: at(150_000), $lt: at(390_000) } } } },
-    { name: 'a kind\'s definition by the kind, the slot of its def events', query: { where: { kind: DEF_KIND, slot: K.article } } },
+    { name: 'a kind\'s definition by the kind, the slot of its def records', query: { where: { kind: DEF_KIND, slot: K.article } } },
     { name: 'definitions by name', query: { where: { kind: DEF_KIND, 'body.name': { $in: ['post', 'note'] } } } },
     { name: 'autocomplete on a profile name', query: { where: { kind: K.profile, 'body.name': { $prefix: 'hei' } } } },
     { name: 'a home feed: posts by the identities Heidi follows', query: { where: { kind: K.post, author: { $in: follows } } } },
@@ -464,11 +464,11 @@ function keyVectors() {
   ].map((q) => ({ ...q, expected: store.query(q.query).map((e) => e.id) }));
   // Counts over the same store (05 §2.6).
   const counts = [
-    { name: 'current posts: one per regular event', query: { where: { kind: K.post } } },
+    { name: 'current posts: one per regular record', query: { where: { kind: K.post } } },
     { name: 'articles: one per address, though it has had several heads', query: { where: { kind: K.article } } },
     { name: 'every version of the laptop article', query: { where: { kind: K.article, slot }, versions: 'all' } },
     { name: 'reactions to Ivy\'s post', query: { where: { kind: K.reaction, slot: ivyPost.id } } },
-    { name: 'events with the topic ankh: regular events and addresses together', query: { where: { 'body.topics': 'ankh' } } },
+    { name: 'records with the topic ankh: regular records and addresses together', query: { where: { 'body.topics': 'ankh' } } },
     { name: 'posts by the identities Heidi follows', query: { where: { kind: K.post, author: { $in: follows } } } },
   ].map((q) => {
     const expected = store.count(q.query);
@@ -480,17 +480,17 @@ function keyVectors() {
     keysFile: {
       description: 'An slh128s identity with four falcon512 keys: one revoked as compromised, one with an until time that is renewed, one retired, and one limited by allow to notes tagged chess (03 §1.1); and another identity with one key (02, 03).',
       identity: id,
-      keyEvents: keyEvents,
+      keyRecords: keyRecords,
       resolved: states,
     },
-    eventsFile: {
-      description: `Events validated against the key events in keys.json (04), knowing the core kinds and these kinds from kinds.json: ${VECTOR_KINDS.join(', ')}.`,
+    recordsFile: {
+      description: `Records validated against the key records in keys.json (04), knowing the core kinds and these kinds from kinds.json: ${VECTOR_KINDS.join(', ')}.`,
       kinds: Object.fromEntries(VECTOR_KINDS.map((n) => [n, K[n]])),
       cases: checked,
     },
     queriesFile: {
       description:
-        'Queries (05 §2.2–2.3) over a store holding the key events in keys.json and the valid events in events.json, with the ids each returns, in order, and counts (05 §2.6) over the same store.',
+        'Queries (05 §2.2–2.3) over a store holding the key records in keys.json and the valid records in records.json, with the ids each returns, in order, and counts (05 §2.6) over the same store.',
       now: at(20_000_000_000),
       queries,
       counts,
@@ -499,12 +499,12 @@ function keyVectors() {
 }
 
 export function buildVectors(): Record<string, unknown> {
-  const { keysFile, eventsFile, queriesFile } = keyVectors();
+  const { keysFile, recordsFile, queriesFile } = keyVectors();
   return {
     'encoding.json': encodingVectors(),
     'kinds.json': kindVectors(),
     'keys.json': keysFile,
-    'events.json': eventsFile,
+    'records.json': recordsFile,
     'queries.json': queriesFile,
   };
 }

@@ -41,7 +41,7 @@ A **digest** is `H` of some bytes written as a
 function that made it: the function's
 [multicodec](https://github.com/multiformats/multicodec) code and the hash's
 length in bytes, each as an unsigned varint, then the hash, all in lowercase
-hexadecimal. Event ids, kinds and key digests are digests.
+hexadecimal. Record ids, kinds and key digests are digests.
 
 | Function | Multicodec | Length | Prefix |
 | --- | --- | --- | --- |
@@ -56,7 +56,7 @@ followed by the 64 hex characters of the hash, 68 characters in all:
 
 Implementations MUST reject a digest with any other function or length, and
 uppercase hex. Because every digest names its function, a later version can
-add another and stop accepting SHA-256 for new events, without changing the
+add another and stop accepting SHA-256 for new records, without changing the
 form of ids or references
 ([rationale](../docs/rationale.md#digests-name-their-hash-function)).
 
@@ -70,7 +70,7 @@ D(x; m...) = digest of UTF-8(C(x without members m...))
 
 Ankh writes binary values in three ways, by what they're for:
 
-- **Hashes** (event ids, kinds, key digests), which people and software compare,
+- **Hashes** (record ids, kinds, key digests), which people and software compare,
   sort, index and copy, are multihashes in lowercase hex (§2). Hex has one
   case and is selected whole by a double click. Wherever ids are ordered,
   they are sorted lexically as strings.
@@ -95,7 +95,7 @@ keys of the new type ([03](03-keys.md)).
 The **root key**, which the identity names, is SLH-DSA, whose security rests on
 nothing but its hash function, SHA-256, because it can never be replaced
 ([rationale](../docs/rationale.md#the-root-rests-on-sha-256)). **Signing keys**
-can be revoked and reissued at any time, and sign every event, so they use
+can be revoked and reissued at any time, and sign every record, so they use
 Falcon, whose signatures are small. There is no hash-based way to encrypt, so
 encryption uses ML-KEM.
 
@@ -143,7 +143,7 @@ did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4
 ```
 
 Every `did:key` identity is 56 characters and starts with `did:key:z4cy`. A signing key
-is about 1,240 characters and an encryption key about 1,630, so events name
+is about 1,240 characters and an encryption key about 1,630, so records name
 those by digest instead.
 
 Implementations MUST reject a key that isn't in this one form: another DID
@@ -158,16 +158,16 @@ kd(k) = H(UTF-8(k))
 ```
 
 written as a digest (§2). Because it covers the code, the same
-bytes under a different algorithm have a different digest. An event names the
-signing key that signed it by its key digest ([04 §1](04-events.md#1-format)),
-and a key event's slot is the key digest of the key it issues
-([03 §1](03-keys.md#1-the-key-event)), unless the key event limits the key,
+bytes under a different algorithm have a different digest. A record names the
+signing key that signed it by its key digest ([04 §1](04-records.md#1-format)),
+and a key record's slot is the key digest of the key it issues
+([03 §1](03-keys.md#1-the-key-record)), unless the key record limits the key,
 when both are the digest of its limits and the key
 ([03 §1.1](03-keys.md#11-limited-keys)).
 
 A `did:key` resolves to a DID document made from the key alone, with that key
 as its only verification method. Ankh doesn't use these documents: which keys
-sign for an identity is said by its key events ([03](03-keys.md)), which the
+sign for an identity is said by its key records ([03](03-keys.md)), which the
 document can't express ([rationale](../docs/rationale.md#identities-are-dids)).
 
 ## 6. Signatures
@@ -185,7 +185,7 @@ string** for domain separation:
 
 | Context (ASCII) | Signed object | Signed by |
 | --- | --- | --- |
-| `ankh/v1/event` | the id of an event | the key its `key` member names ([04 §2](04-events.md#2-validation)): a signing key, or the root in a key event |
+| `ankh/v1/record` | the id of a record | the key its `key` member names ([04 §2](04-records.md#2-validation)): a signing key, or the root in a key record |
 
 A signature made in one context never verifies in another.
 
@@ -228,7 +228,7 @@ and dates for calendar events; those aren't bound by this profile.
 An identity is its DID (§5) everywhere: on the wire, in links and shown to
 people. There is no other form.
 
-An **address** ([04 §6.1](04-events.md#61-addresses)), and an identity where
+An **address** ([04 §6.1](04-records.md#61-addresses)), and an identity where
 a link is wanted, are written as `ankh:` URIs:
 
 ```
@@ -238,13 +238,13 @@ ankh:<identity>/<kind>/<slot>
 
 ```
 ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/12208d5c22b5c74894871522104c3efbb1024a456ab721cfbcf57462a08e031be05a/
-ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/1220e6140a03934402cf358183e65add9e471f10aa8613f4a4d4dd24e89cfee1c0d2/1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453
+ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/1220c1a933976a0cd4135198ac66045e27436772391bfc0919da845a055ea7bb2ebc/1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453
 ```
 
 The first is the identity's profile, whose slot is empty; the second, one of
-its key events ([04 §10](04-events.md#10-kinds-this-specification-defines)).
+its key records ([04 §10](04-records.md#10-kinds-this-specification-defines)).
 
-- The identity and the kind, a digest ([04 §5.1](04-events.md#51-kind-ids)),
+- The identity and the kind, a digest ([04 §5.1](04-records.md#51-kind-ids)),
   are written as they are: neither contains `/`.
 - The slot is **percent-encoded**: each UTF-8 byte of it is written as
   itself if it is one of `A`–`Z`, `a`–`z`, `0`–`9`, `-`, `.`, `_`, `~` and
@@ -268,9 +268,9 @@ implementations still check them by the rules above.
 
 | Object | Maximum |
 | --- | --- |
-| Event | 131,072 bytes of canonical form (relays MAY set a lower limit) |
-| Event body | 8 levels of nesting, counting the body itself ([04 §1.1](04-events.md#11-the-body)) |
-| Indexed values in an event | 256 values indexed `exact` or `prefix` ([04 §5.4](04-events.md#54-indexes)) |
-| Kind definition | 32 indexed paths ([04 §5.4](04-events.md#54-indexes)) |
+| Record | 131,072 bytes of canonical form (relays MAY set a lower limit) |
+| Record body | 8 levels of nesting, counting the body itself ([04 §1.1](04-records.md#11-the-body)) |
+| Indexed values in a record | 256 values indexed `exact` or `prefix` ([04 §5.4](04-records.md#54-indexes)) |
+| Kind definition | 32 indexed paths ([04 §5.4](04-records.md#54-indexes)) |
 
 Implementations MUST reject objects over these limits.

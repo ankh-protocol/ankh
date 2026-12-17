@@ -13,7 +13,7 @@ nothing can fix that now. Ankh encrypts with ML-KEM only.
 ## 1. Principles
 
 - Encryption keys are separate from signing keys, and published in an
-  ordinary event, so they can change often without a key event.
+  ordinary record, so they can change often without a key record.
 - There is no hash-based way to encrypt, so encryption is the one place Ankh
   relies on something other than SHA-256. It uses ML-KEM-768, NIST's
   standard. Which algorithm to use long-term is an
@@ -23,8 +23,8 @@ nothing can fix that now. Ankh encrypts with ML-KEM only.
 
 ## 2. Encryption keys
 
-An addressable event of kind `encryption-key`
-([04 §10](04-events.md#10-kinds-this-specification-defines)), with slot
+An addressable record of kind `encryption-key`
+([04 §10](04-records.md#10-kinds-this-specification-defines)), with slot
 `""`, publishes an identity's encryption key:
 
 ```json
@@ -59,7 +59,7 @@ An addressable event of kind `encryption-key`
   decapsulation keys only as long as they need to read old messages.
 - All of the identity's devices share the decapsulation key.
 
-To send to an identity, a sender fetches its `encryption-key` event.
+To send to an identity, a sender fetches its `encryption-key` record.
 
 ## 3. Sealing
 
@@ -112,6 +112,6 @@ Group messaging uses MLS ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420)),
 as [Marmot](https://github.com/marmot-protocol/marmot) already does on Nostr,
 with an MLS cipher suite that uses ML-KEM-768 for HPKE and the signing
 algorithm of [01 §4](01-encoding.md#4-algorithms) for signatures. A member's credential carries their identity and one of its
-signing keys, which other members check against its key event as they check
-any event's key. The cipher suite and the event kinds that carry MLS messages
+signing keys, which other members check against its key record as they check
+any record's key. The cipher suite and the record kinds that carry MLS messages
 are not yet specified.

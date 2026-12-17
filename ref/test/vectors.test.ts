@@ -10,7 +10,7 @@ import { resolveKey } from '../src/keys.ts';
 import { compilePattern } from '../src/iregexp.ts';
 import { checkDefinition, kindOf, kinds, type Definition } from '../src/kinds.ts';
 import { Store } from '../src/store.ts';
-import { validateEvent } from '../src/validate.ts';
+import { validateRecord } from '../src/validate.ts';
 import { buildVectors } from '../scripts/build-vectors.ts';
 
 const read = (name: string) => JSON.parse(readFileSync(new URL(`../vectors/${name}`, import.meta.url), 'utf8'));
@@ -84,20 +84,20 @@ test('kind vectors: each definition hashes to its id, and the invalid ones are r
   }
 });
 
-test('key and event vectors verify', () => {
+test('key and record vectors verify', () => {
   const kv = read('keys.json');
-  for (const s of kv.resolved) assert.deepEqual(resolveKey(kv.identity, s.id, kv.keyEvents), s);
-  const ev = read('events.json');
+  for (const s of kv.resolved) assert.deepEqual(resolveKey(kv.identity, s.id, kv.keyRecords), s);
+  const ev = read('records.json');
   const byId = new Map<string, Definition>(read('kinds.json').valid.map((k: { id: string; definition: Definition }) => [k.id, k.definition]));
   const lookup = kinds(...Object.values(ev.kinds as Record<string, string>).map((id) => byId.get(id)!));
-  for (const c of ev.cases) assert.deepEqual(validateEvent(c.event, kv.keyEvents, lookup), c.expected, c.name);
+  for (const c of ev.cases) assert.deepEqual(validateRecord(c.record, kv.keyRecords, lookup), c.expected, c.name);
 });
 
-test('query vectors return the same events, in the same order', () => {
+test('query vectors return the same records, in the same order', () => {
   const kv = read('keys.json');
   const store = new Store(() => Date.parse(read('queries.json').now));
-  for (const e of kv.keyEvents) store.put(e);
-  for (const c of read('events.json').cases) if (c.expected.valid) store.put(c.event);
+  for (const e of kv.keyRecords) store.put(e);
+  for (const c of read('records.json').cases) if (c.expected.valid) store.put(c.record);
   for (const q of read('queries.json').queries) assert.deepEqual(store.query(q.query).map((e) => e.id), q.expected, q.name);
   for (const c of read('queries.json').counts) {
     assert.equal(store.count(c.query), c.expected, c.name);

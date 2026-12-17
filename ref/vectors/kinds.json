@@ -25,7 +25,7 @@
                   "timestamp",
                   "ulid",
                   "identity",
-                  "event",
+                  "record",
                   "address",
                   "reference",
                   "digest",
@@ -187,7 +187,7 @@
           "fields"
         ]
       },
-      "id": "12202f80b2355ed718a1d0074a44cab30c46c3e57a22cfc9f9441d587827bcaeecc2",
+      "id": "1220a2a91494dd8d1d9ad8ea654f8e15bec14cf9cc0ccd24681bd544020a115b9422",
       "indexes": {
         "name": [
           "exact",
@@ -234,7 +234,7 @@
           "endorsed": {
             "type": "array",
             "of": {
-              "type": "event"
+              "type": "record"
             },
             "min": 1,
             "unique": true
@@ -247,7 +247,7 @@
           "key"
         ]
       },
-      "id": "1220e6140a03934402cf358183e65add9e471f10aa8613f4a4d4dd24e89cfee1c0d2",
+      "id": "1220c1a933976a0cd4135198ac66045e27436772391bfc0919da845a055ea7bb2ebc",
       "indexes": {}
     },
     {
@@ -1193,7 +1193,7 @@
         },
         "fields": {}
       },
-      "reason": "definition.slot: a slot holds a string, a ulid, an identity, an event, an address, a reference, a digest, not an integer"
+      "reason": "definition.slot: a slot holds a string, a ulid, an identity, a record, an address, a reference, a digest, not an integer"
     },
     {
       "name": "an unknown type",
@@ -1206,7 +1206,7 @@
           }
         }
       },
-      "reason": "definition.fields.f.type: must be one of \"string\", \"integer\", \"boolean\", \"timestamp\", \"ulid\", \"identity\", \"event\", \"address\", \"reference\", \"digest\", \"key\", \"url\", \"base64url\", \"array\", \"object\", \"map\", \"ref\", \"filter\""
+      "reason": "definition.fields.f.type: must be one of \"string\", \"integer\", \"boolean\", \"timestamp\", \"ulid\", \"identity\", \"record\", \"address\", \"reference\", \"digest\", \"key\", \"url\", \"base64url\", \"array\", \"object\", \"map\", \"ref\", \"filter\""
     },
     {
       "name": "a member its type doesn't take: max on a boolean",
@@ -1390,7 +1390,7 @@
           }
         }
       },
-      "reason": "definition.fields.o: exact indexes string, integer, boolean, timestamp, ulid, identity, event, address, reference, digest, key, url and arrays of them"
+      "reason": "definition.fields.o: exact indexes string, integer, boolean, timestamp, ulid, identity, record, address, reference, digest, key, url and arrays of them"
     },
     {
       "name": "exact on an array of arrays",
@@ -1412,7 +1412,7 @@
           }
         }
       },
-      "reason": "definition.fields.a: exact indexes string, integer, boolean, timestamp, ulid, identity, event, address, reference, digest, key, url and arrays of them"
+      "reason": "definition.fields.a: exact indexes string, integer, boolean, timestamp, ulid, identity, record, address, reference, digest, key, url and arrays of them"
     },
     {
       "name": "exact on base64url",
@@ -1428,7 +1428,7 @@
           }
         }
       },
-      "reason": "definition.fields.b: exact indexes string, integer, boolean, timestamp, ulid, identity, event, address, reference, digest, key, url and arrays of them"
+      "reason": "definition.fields.b: exact indexes string, integer, boolean, timestamp, ulid, identity, record, address, reference, digest, key, url and arrays of them"
     },
     {
       "name": "text on an integer",
@@ -1864,7 +1864,7 @@
           }
         }
       },
-      "reason": "definition.fields.f: exact indexes string, integer, boolean, timestamp, ulid, identity, event, address, reference, digest, key, url and arrays of them"
+      "reason": "definition.fields.f: exact indexes string, integer, boolean, timestamp, ulid, identity, record, address, reference, digest, key, url and arrays of them"
     }
   ],
   "patterns": [

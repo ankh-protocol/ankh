@@ -1,12 +1,12 @@
 // 04 §5: kinds. A kind is the digest of its definition, a schema in the
-// language of 04 §5.2–5.4 that says what an event's body holds, how relays
-// index it, and whether its events are regular or addressable.
+// language of 04 §5.2–5.4 that says what a record's body holds, how relays
+// index it, and whether its records are regular or addressable.
 
 import { isAddress } from './address.ts';
 import { isIdentity, parseKey } from './algs.ts';
 import { AnkhError, b64u, canonical, digestOf, fail, isDigest, isObject, isTimestamp, utf8 } from './codec.ts';
 import { compilePattern } from './iregexp.ts';
-import { checkEventFilter } from './query.ts';
+import { checkRecordFilter } from './query.ts';
 
 export const TYPE_NAMES = [
   'string',
@@ -15,7 +15,7 @@ export const TYPE_NAMES = [
   'timestamp',
   'ulid',
   'identity',
-  'event',
+  'record',
   'address',
   'reference',
   'digest',
@@ -56,11 +56,11 @@ export interface Definition {
   types?: Record<string, Type>;
   expires?: 'forbidden' | 'optional' | 'required';
   maxLifetime?: number;
-  /** `false` if an addressable kind's events never replace one another: they have no `prev`. */
+  /** `false` if an addressable kind's records never replace one another: they have no `prev`. */
   editable?: boolean;
-  /** `false` if deletions can't remove events of the kind (04 §8). */
+  /** `false` if deletions can't remove records of the kind (04 §8). */
   deletable?: boolean;
-  /** `false` if relays only pass events of the kind to live subscribers, and never store them (04 §7). */
+  /** `false` if relays only pass records of the kind to live subscribers, and never store them (04 §7). */
   store?: boolean;
   scope?: string[];
 }
@@ -70,7 +70,7 @@ export const INDEX_MODES = ['exact', 'text', 'prefix'] as const;
 export type IndexMode = (typeof INDEX_MODES)[number];
 /** 04 §5.4: the most paths a definition indexes. */
 export const MAX_INDEX_PATHS = 32;
-/** 04 §5.4: the most values an event indexes `exact` or `prefix`. */
+/** 04 §5.4: the most values a record indexes `exact` or `prefix`. */
 export const MAX_INDEXED_VALUES = 256;
 /** 04 §1.1: member names in a body. */
 export const FIELD_NAME = /^[a-z][a-zA-Z0-9]{0,63}$/;
@@ -92,7 +92,7 @@ export const DEF_DEFINITION: Definition = {
       fields: {
         type: {
           type: 'string',
-          values: ['string', 'integer', 'boolean', 'timestamp', 'ulid', 'identity', 'event', 'address', 'reference', 'digest', 'key', 'url', 'base64url', 'array', 'object', 'map', 'ref', 'filter'],
+          values: ['string', 'integer', 'boolean', 'timestamp', 'ulid', 'identity', 'record', 'address', 'reference', 'digest', 'key', 'url', 'base64url', 'array', 'object', 'map', 'ref', 'filter'],
         },
         min: { type: 'integer' },
         max: { type: 'integer' },
@@ -125,7 +125,7 @@ export const DEF_DEFINITION: Definition = {
   required: ['name', 'storage', 'fields'],
 };
 
-/** 03 §1: key events. */
+/** 03 §1: key records. */
 export const KEY_DEFINITION: Definition = {
   name: 'key',
   storage: 'addressable',
@@ -138,7 +138,7 @@ export const KEY_DEFINITION: Definition = {
     name: { type: 'string' },
     until: { type: 'timestamp' },
     revoked: { type: 'string', values: ['retired', 'compromised'] },
-    endorsed: { type: 'array', of: { type: 'event' }, min: 1, unique: true },
+    endorsed: { type: 'array', of: { type: 'record' }, min: 1, unique: true },
     content: { type: 'string' },
   },
   required: ['key'],
@@ -339,12 +339,12 @@ export function kinds(...definitions: Definition[]): KindLookup {
   return (kind) => map.get(kind);
 }
 
-/** Can deletions remove events of this kind (04 §5.2, §8)? */
+/** Can deletions remove records of this kind (04 §5.2, §8)? */
 export function isDeletable(d: Definition): boolean {
   return d.deletable !== false;
 }
 
-/** Do relays store events of this kind, or only pass them to live subscribers (04 §7)? */
+/** Do relays store records of this kind, or only pass them to live subscribers (04 §7)? */
 export function isStored(d: Definition): boolean {
   return d.store !== false;
 }
@@ -410,15 +410,15 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
     case 'identity':
       if (!isIdentity(v)) no('must be an identity');
       return;
-    case 'event':
+    case 'record':
     case 'digest':
-      if (!isDigest(v)) no(t.type === 'event' ? 'must be an event id' : 'must be a digest');
+      if (!isDigest(v)) no(t.type === 'record' ? 'must be a record id' : 'must be a digest');
       return;
     case 'address':
       if (!isAddress(v)) no('must be an address, ankh:<identity>/<kind>/<slot>');
       return;
     case 'reference':
-      if (!isIdentity(v) && !isDigest(v) && !isAddress(v)) no('must be an identity, an event id or an address');
+      if (!isIdentity(v) && !isDigest(v) && !isAddress(v)) no('must be an identity, a record id or an address');
       return;
     case 'key':
       if (!isKey(v)) no('must be a key, as a did:key');
@@ -470,7 +470,7 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
     case 'filter':
       if (!isObject(v)) no('must be a filter, an object');
       try {
-        checkEventFilter(v);
+        checkRecordFilter(v);
       } catch (e) {
         no(e instanceof AnkhError ? e.message.slice(e.code.length + 2) : (e as Error).message);
       }
@@ -490,7 +490,7 @@ const TAKES: Record<TypeName, { optional: string[]; required?: string[] }> = {
   timestamp: { optional: [] },
   ulid: { optional: [] },
   identity: { optional: [] },
-  event: { optional: [] },
+  record: { optional: [] },
   address: { optional: [] },
   reference: { optional: [] },
   digest: { optional: [] },
@@ -505,9 +505,9 @@ const TAKES: Record<TypeName, { optional: string[]; required?: string[] }> = {
 };
 
 /** 04 §5.4: the types `exact` indexes, alone or in an array. */
-const SCALARS: ReadonlySet<string> = new Set(['string', 'integer', 'boolean', 'timestamp', 'ulid', 'identity', 'event', 'address', 'reference', 'digest', 'key', 'url']);
+const SCALARS: ReadonlySet<string> = new Set(['string', 'integer', 'boolean', 'timestamp', 'ulid', 'identity', 'record', 'address', 'reference', 'digest', 'key', 'url']);
 /** 04 §5.2: what a slot may hold. */
-const SLOT_TYPES: ReadonlySet<string> = new Set(['string', 'ulid', 'identity', 'event', 'address', 'reference', 'digest']);
+const SLOT_TYPES: ReadonlySet<string> = new Set(['string', 'ulid', 'identity', 'record', 'address', 'reference', 'digest']);
 const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** 04 §5.4: a mode is a lowercase word. */
 const MODE = /^[a-z]+$/;

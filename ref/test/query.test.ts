@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
 import { AnkhError } from '../src/codec.ts';
-import { type Event } from '../src/event.ts';
+import { type AnkhRecord } from '../src/record.ts';
 import { DEF_KIND, DELETION_KIND, KEY_KIND } from '../src/kinds.ts';
 import { checkQuery, DEFAULT_LIMITS } from '../src/query.ts';
-import { at, event, K, makeIdentity, storeWith, T0, text, type TestIdentity } from './helpers.ts';
+import { at, record, K, makeIdentity, storeWith, T0, text, type TestIdentity } from './helpers.ts';
 
 const ana = makeIdentity('q/ana');
 const ben = makeIdentity('q/ben');
@@ -14,8 +14,8 @@ const dan = makeIdentity('q/dan');
 const people = [ana, ben, cat, dan];
 
 let clock = 0;
-function post(who: TestIdentity, o: Omit<Parameters<typeof event>[1], 'at'>): Event {
-  return event(who, { ...o, at: (clock += 1_000) });
+function post(who: TestIdentity, o: Omit<Parameters<typeof record>[1], 'at'>): AnkhRecord {
+  return record(who, { ...o, at: (clock += 1_000) });
 }
 
 /** A store with all four people's keys, and the test kinds, defined by Ana. */
@@ -23,8 +23,8 @@ function world() {
   return storeWith(T0 + 10_000_000, people);
 }
 
-const put = (s: ReturnType<typeof world>, ...es: Event[]) => es.forEach((e) => assert.deepEqual(s.publish(e), { ok: true }, JSON.stringify(e.body)));
-const ids = (es: Event[]) => es.map((e) => e.id).sort();
+const put = (s: ReturnType<typeof world>, ...es: AnkhRecord[]) => es.forEach((e) => assert.deepEqual(s.publish(e), { ok: true }, JSON.stringify(e.body)));
+const ids = (es: AnkhRecord[]) => es.map((e) => e.id).sort();
 const err = (f: () => unknown) => {
   try {
     f();
@@ -33,7 +33,7 @@ const err = (f: () => unknown) => {
   }
   return 'no error';
 };
-/** Neither key events nor definitions. */
+/** Neither key records nor definitions. */
 const notCore = { $nin: [KEY_KIND, DEF_KIND] };
 
 test('several authors and kinds: $in is OR within a field, members are ANDed', () => {
@@ -46,14 +46,14 @@ test('several authors and kinds: $in is OR within a field, members are ANDed', (
   assert.deepEqual(ids(s.query({ where: { kind: notCore, $or: [{ author: ana.identity }, { kind: K.repost }] } })), ids([a, b]));
   assert.deepEqual(ids(s.query({ where: { author: { $nin: [ana.identity] }, kind: notCore } })), ids([b, c]));
   assert.deepEqual(ids(s.query({ where: { $nor: [{ author: ana.identity }, { kind: KEY_KIND }] } })), ids([b, c]));
-  // A regular event has no slot or updated, so conditions on them don't match it.
+  // A regular record has no slot or updated, so conditions on them don't match it.
   assert.deepEqual(ids(s.query({ where: { kind: notCore, slot: { $exists: true } } })), ids([b]));
-  // ...except updated, which in a regular event is its published (05 §2.2).
+  // ...except updated, which in a regular record is its published (05 §2.2).
   assert.deepEqual(ids(s.query({ where: { kind: notCore, updated: { $exists: false } } })), []);
   assert.deepEqual(ids(s.query({ where: { kind: notCore, updated: c.published } })), ids([c]));
   assert.deepEqual(ids(s.query({ where: { kind: notCore, updated: { $gte: b.published } } })), ids([b, c]));
   const all = s.query({ where: { kind: notCore }, versions: 'all' });
-  assert.deepEqual(all.map((e) => e.id), [c, b, a].map((e) => e.id), 'sorted by updated, which is published in a regular event');
+  assert.deepEqual(all.map((e) => e.id), [c, b, a].map((e) => e.id), 'sorted by updated, which is published in a regular record');
   assert.deepEqual(s.query({ where: { kind: notCore }, sort: { updated: 1 } }).map((e) => e.id), [a, b, c].map((e) => e.id));
 });
 
@@ -102,13 +102,13 @@ test('$elemMatch keeps conditions on the same element', () => {
   assert.equal(s.query({ where: { 'body.scores': { $elemMatch: { $gt: 3, $lt: 9 } } } }).length, 0);
   // Without $elemMatch, each condition finds its own element (05 §2.2).
   assert.equal(s.query({ where: { 'body.scores': { $gt: 3, $lt: 9 } } }).length, 1);
-  // The same filters on an event whose kind doesn't index the paths are never decided.
+  // The same filters on a record whose kind doesn't index the paths are never decided.
   put(s, post(ben, { kind: K.tally, body: { scores: [3, 9] } }));
   assert.equal(s.query({ where: { 'body.scores': { $elemMatch: { $gt: 5, $lt: 10 } } } }).length, 1);
   assert.equal(s.query({ where: { kind: { $in: [K.scores, K.tally] }, 'body.scores': { $not: { $elemMatch: { $gt: 3, $lt: 9 } } } } }).length, 1);
 });
 
-test('$prefix on a path, and $text over every text path of an event\'s kind', () => {
+test('$prefix on a path, and $text over every text path of a record\'s kind', () => {
   const s = world();
   const art = post(ana, { slot: 'pq', body: text('Post-quantum signatures are big.', { title: 'Why Ankh' }) });
   const prof = post(ben, { kind: K.profile, slot: '', body: { name: 'Alexandra', content: '' } });
@@ -156,7 +156,7 @@ test('sorting by score puts the best matches first', () => {
   assert.deepEqual(found.map((e) => e.id), [thrice.id, once.id]);
 });
 
-test('a body path is found only in events whose kinds index it, even by negations', () => {
+test('a body path is found only in records whose kinds index it, even by negations', () => {
   const s = world();
   const indexed = post(ana, { body: text('a', { topics: ['nostr'] }) });
   const unindexed = post(ben, { kind: K.note, body: text('b', { topics: ['nostr'] }) });
@@ -168,9 +168,9 @@ test('a body path is found only in events whose kinds index it, even by negation
   assert.deepEqual(s.query({ where: { kind, 'body.topics': { $exists: false } } }), []);
   assert.deepEqual(s.query({ where: { kind, $nor: [{ 'body.topics': 'nostr' }] } }), []);
   assert.deepEqual(s.query({ where: { kind, 'body.topics': { $not: { $eq: 'quantum' } } } }).map((e) => e.id), [indexed.id]);
-  // $or is true if any part is true, so a header condition can carry an event.
+  // $or is true if any part is true, so a header condition can carry a record.
   assert.deepEqual(ids(s.query({ where: { kind, $or: [{ 'body.topics': 'nostr' }, { author: ben.identity }] } })), ids([indexed, unindexed]));
-  // Sorting on a body path keeps only events whose kinds index it.
+  // Sorting on a body path keeps only records whose kinds index it.
   assert.deepEqual(s.query({ where: { kind }, sort: { 'body.topics': 1 } }).map((e) => e.id), [indexed.id]);
 });
 

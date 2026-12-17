@@ -1,5 +1,5 @@
-// 04 Events: the envelope and its body, checking an event against its kind,
-// the rules of the core kinds, and building events, key events and `def` events.
+// 04 Records: the envelope and its body, checking a record against its kind,
+// the rules of the core kinds, and building records, key records and `def` records.
 
 import { formatAddress, MAX_SLOT_LENGTH, parseAddress } from './address.ts';
 import { CONTEXT, isIdentity, keyDigest, parseKey, rootOf, type RootSigner, type Signer } from './algs.ts';
@@ -20,7 +20,7 @@ import {
 } from './kinds.ts';
 import type { Filter } from './query.ts';
 
-export const MAX_EVENT_BYTES = 131_072;
+export const MAX_RECORD_BYTES = 131_072;
 
 /** A body value (04 §1.1): no null, no floats. */
 export type Value = string | number | boolean | Value[] | Body;
@@ -29,21 +29,21 @@ export interface Body {
 }
 
 /**
- * An event (04 §1). A regular event has no `updated`, `slot` or `prev`; an
- * addressable event has `updated` and `slot`, and `prev` on later versions.
+ * A record (04 §1). A regular record has no `updated`, `slot` or `prev`; an
+ * addressable record has `updated` and `slot`, and `prev` on later versions.
  */
-export interface Event {
+export interface AnkhRecord {
   id: string;
   author: string;
-  /** The key that made `sig`: a signing key's key digest, or in a key event the author's root, as a did:key. */
+  /** The key that made `sig`: a signing key's key digest, or in a key record the author's root, as a did:key. */
   key: string;
   /** The digest of the kind's definition (04 §5.1). */
   kind: string;
-  /** When the event was made; for an addressable event, when its address was first published. */
+  /** When the record was made; for an addressable record, when its address was first published. */
   published: string;
-  /** When this version was made. Addressable events only. */
+  /** When this version was made. Addressable records only. */
   updated?: string;
-  /** Which instance of the kind. Addressable events only. */
+  /** Which instance of the kind. Addressable records only. */
   slot?: string;
   /** The versions this one replaces: one for an edit, several for a merge (04 §6.1). */
   prev?: string[];
@@ -52,12 +52,12 @@ export interface Event {
   sig: string;
 }
 
-/** An addressable event (04 §6). */
-export type AddressableEvent = Event & { updated: string; slot: string };
+/** An addressable record (04 §6). */
+export type AddressableRecord = AnkhRecord & { updated: string; slot: string };
 
 export const MEMBERS = ['id', 'author', 'key', 'kind', 'published', 'updated', 'slot', 'prev', 'expires', 'body', 'sig'];
 const REQUIRED = ['id', 'author', 'key', 'kind', 'published', 'body', 'sig'];
-/** The members of an event other than its body, which queries name directly (05 §2.2). */
+/** The members of a record other than its body, which queries name directly (05 §2.2). */
 export const HEADER = MEMBERS.filter((m) => m !== 'body');
 
 export const MAX_BODY_DEPTH = 8;
@@ -66,19 +66,19 @@ export const MAX_PREV = 16;
 
 export type Revocation = 'retired' | 'compromised';
 
-/** Is this event addressable: does it have a slot (04 §1)? */
-export function isAddressable(e: Pick<Event, 'slot'>): e is AddressableEvent {
+/** Is this record addressable: does it have a slot (04 §1)? */
+export function isAddressable(e: Pick<AnkhRecord, 'slot'>): e is AddressableRecord {
   return e.slot !== undefined;
 }
 
-/** 04 §1: an event's time, `updated` in an addressable event and `published` in a regular one. */
-export function timeOf(e: Pick<Event, 'published' | 'updated'>): string {
+/** 04 §1: a record's time, `updated` in an addressable record and `published` in a regular one. */
+export function timeOf(e: Pick<AnkhRecord, 'published' | 'updated'>): string {
   return e.updated ?? e.published;
 }
 
-/** The address of an addressable event (04 §6.1). */
-export function addressOf(e: Pick<Event, 'author' | 'kind' | 'slot'>): string {
-  if (e.slot === undefined) fail('invalid', 'a regular event has no address');
+/** The address of an addressable record (04 §6.1). */
+export function addressOf(e: Pick<AnkhRecord, 'author' | 'kind' | 'slot'>): string {
+  if (e.slot === undefined) fail('invalid', 'a regular record has no address');
   return formatAddress(e.author, e.kind, e.slot);
 }
 
@@ -118,8 +118,8 @@ export function valuesAt(body: unknown, path: string): unknown[] {
   return current;
 }
 
-/** 04 §5.4: the distinct values an event indexes `exact` or `prefix`, at most 256. */
-function checkIndexedValues(e: Event, d: Definition): void {
+/** 04 §5.4: the distinct values a record indexes `exact` or `prefix`, at most 256. */
+function checkIndexedValues(e: AnkhRecord, d: Definition): void {
   const counted = new Set<string>();
   for (const [path, modes] of indexOf(d)) {
     if (!modes.includes('exact') && !modes.includes('prefix')) continue;
@@ -128,25 +128,25 @@ function checkIndexedValues(e: Event, d: Definition): void {
   if (counted.size > MAX_INDEXED_VALUES) fail('invalid', `body: more than ${MAX_INDEXED_VALUES} values indexed exact or prefix`);
 }
 
-/** 04 §5.6: does an event follow its kind's definition? Throws `invalid:` if not. */
-export function checkAgainstKind(e: Event, d: Definition): void {
+/** 04 §5.6: does a record follow its kind's definition? Throws `invalid:` if not. */
+export function checkAgainstKind(e: AnkhRecord, d: Definition): void {
   const addressable = isAddressable(e);
-  if (d.storage === 'addressable' && !addressable) fail('invalid', `kind ${d.name} is addressable, so its events have slot and updated`);
-  if (d.storage === 'regular' && addressable) fail('invalid', `kind ${d.name} is regular, so its events have no slot, updated or prev`);
+  if (d.storage === 'addressable' && !addressable) fail('invalid', `kind ${d.name} is addressable, so its records have slot and updated`);
+  if (d.storage === 'regular' && addressable) fail('invalid', `kind ${d.name} is regular, so its records have no slot, updated or prev`);
   if (addressable) checkValue(d.slot!, e.slot, 'slot', d.types);
   const expires = d.expires ?? 'optional';
-  if (expires === 'forbidden' && e.expires !== undefined) fail('invalid', `events of kind ${d.name} cannot expire`);
-  if (expires === 'required' && e.expires === undefined) fail('invalid', `events of kind ${d.name} must have expires`);
+  if (expires === 'forbidden' && e.expires !== undefined) fail('invalid', `records of kind ${d.name} cannot expire`);
+  if (expires === 'required' && e.expires === undefined) fail('invalid', `records of kind ${d.name} must have expires`);
   if (d.maxLifetime !== undefined && e.expires !== undefined && Date.parse(e.expires) - Date.parse(timeOf(e)) > d.maxLifetime * 1000) {
-    fail('invalid', `expires is more than ${d.maxLifetime} seconds after the event's time`);
+    fail('invalid', `expires is more than ${d.maxLifetime} seconds after the record's time`);
   }
   checkValue({ type: 'object', fields: d.fields, ...(d.required ? { required: d.required } : {}) }, e.body, 'body', d.types);
   checkIndexedValues(e, d);
-  if (d.editable === false && e.prev !== undefined) fail('invalid', `events of kind ${d.name} aren't editable, so they have no prev`);
+  if (d.editable === false && e.prev !== undefined) fail('invalid', `records of kind ${d.name} aren't editable, so they have no prev`);
 }
 
-/** The ids and addresses a deletion names (04 §8). Assumes it passed checkEvent. */
-export function deletedTargets(e: Pick<Event, 'body'>): { ids: string[]; addresses: string[] } {
+/** The ids and addresses a deletion names (04 §8). Assumes it passed checkRecord. */
+export function deletedTargets(e: Pick<AnkhRecord, 'body'>): { ids: string[]; addresses: string[] } {
   const targets = e.body.delete as string[];
   return { ids: targets.filter(isDigest), addresses: targets.filter((t) => !isDigest(t)) };
 }
@@ -156,86 +156,86 @@ export function deletedTargets(e: Pick<Event, 'body'>): { ids: string[]; address
  * kind is deletable takes its definition, so a deletion naming an address of
  * a kind the verifier doesn't know is unresolved (`kind-missing`).
  */
-function checkDeletion(x: Event, lookup: KindLookup): void {
+function checkDeletion(x: AnkhRecord, lookup: KindLookup): void {
   for (const t of x.body.delete as string[]) {
-    if (isIdentity(t)) fail('invalid', 'a deletion names events and addresses, not identities');
+    if (isIdentity(t)) fail('invalid', 'a deletion names records and addresses, not identities');
     const a = parseAddress(t);
     if (!a) continue;
-    if (a.author !== x.author) fail('invalid', 'a deletion can only delete its author\'s events');
+    if (a.author !== x.author) fail('invalid', 'a deletion can only delete its author\'s records');
     const d = lookup(a.kind);
     if (!d) throw new KindMissing(a.kind);
-    if (!isDeletable(d)) fail('invalid', `events of kind ${d.name} can't be deleted`);
+    if (!isDeletable(d)) fail('invalid', `records of kind ${d.name} can't be deleted`);
   }
 }
 
-/** 04 §5.7: the rules of `def` events beyond their definition. */
-function checkDef(x: Event): void {
+/** 04 §5.7: the rules of `def` records beyond their definition. */
+function checkDef(x: AnkhRecord): void {
   checkDefinition(x.body);
-  if (x.slot !== kindOf(x.body as unknown as Definition)) fail('invalid', 'a def event\'s slot is the kind it defines, the digest of its body');
+  if (x.slot !== kindOf(x.body as unknown as Definition)) fail('invalid', 'a def record\'s slot is the kind it defines, the digest of its body');
 }
 
-/** The signing key a key event issues. Assumes the event passed checkEvent. */
-export function issuedKey(e: Pick<Event, 'body'>): string {
+/** The signing key a key record issues. Assumes the record passed checkRecord. */
+export function issuedKey(e: Pick<AnkhRecord, 'body'>): string {
   return e.body.key as string;
 }
 
-/** A key event's revocation, if it has one. Assumes the event passed checkEvent. */
-export function revocationOf(e: Pick<Event, 'body'>): Revocation | undefined {
+/** A key record's revocation, if it has one. Assumes the record passed checkRecord. */
+export function revocationOf(e: Pick<AnkhRecord, 'body'>): Revocation | undefined {
   return e.body.revoked as Revocation | undefined;
 }
 
-/** The event ids a key event endorses (03 §5). Assumes the event passed checkEvent. */
-export function endorsedOf(e: Pick<Event, 'body'>): string[] {
+/** The record ids a key record endorses (03 §5). Assumes the record passed checkRecord. */
+export function endorsedOf(e: Pick<AnkhRecord, 'body'>): string[] {
   return (e.body.endorsed as string[] | undefined) ?? [];
 }
 
-/** A key event's `until`, if it has one. Assumes the event passed checkEvent. */
-export function untilOf(e: Pick<Event, 'body'>): string | undefined {
+/** A key record's `until`, if it has one. Assumes the record passed checkRecord. */
+export function untilOf(e: Pick<AnkhRecord, 'body'>): string | undefined {
   return e.body.until as string | undefined;
 }
 
-/** The filters a key event's `allow` limits its key to (03 §1.1), if any. Assumes the event passed checkEvent. */
-export function allowOf(e: Pick<Event, 'body'>): Filter[] | undefined {
+/** The filters a key record's `allow` limits its key to (03 §1.1), if any. Assumes the record passed checkRecord. */
+export function allowOf(e: Pick<AnkhRecord, 'body'>): Filter[] | undefined {
   return e.body.allow as Filter[] | undefined;
 }
 
 /**
- * 03 §1: the slot of the key event that issues `key`, which events signed
+ * 03 §1: the slot of the key record that issues `key`, which records signed
  * with it name in `key`: its key digest, or with `allow`, the digest of
- * both, so a key event's limits can't change from version to version (03 §1.1).
+ * both, so a key record's limits can't change from version to version (03 §1.1).
  */
 export function keySlot(key: string, allow?: Filter[]): string {
   return allow === undefined ? keyDigest(key) : digestOf({ allow, key });
 }
 
 /**
- * A signing key limited by `allow` (03 §1.1): the same key, named in events
- * by the slot of the key event that limits it.
+ * A signing key limited by `allow` (03 §1.1): the same key, named in records
+ * by the slot of the key record that limits it.
  */
 export function limitedSigner(signer: Signer, allow: Filter[]): Signer {
   const id = keySlot(signer.key, allow);
   return { key: signer.key, id, sign: (digest, context) => signer.sign(digest, context) };
 }
 
-/** 03 §1: the rules of key events beyond their definition. */
-function checkKeyEvent(x: Event): void {
+/** 03 §1: the rules of key records beyond their definition. */
+function checkKeyRecord(x: AnkhRecord): void {
   parseKey(x.body.key, 'signing');
   if (x.slot !== keySlot(x.body.key as string, allowOf(x))) {
-    fail('invalid', 'a key event\'s slot is the key digest of its key, or with allow, the digest of allow and key');
+    fail('invalid', 'a key record\'s slot is the key digest of its key, or with allow, the digest of allow and key');
   }
 }
 
 /**
- * Check an event's envelope and id (04 §1): its members, their forms, regular
+ * Check a record's envelope and id (04 §1): its members, their forms, regular
  * or addressable, and the body's names and depth. Does not need its kind.
  */
-export function checkEnvelope(x: unknown): Event {
-  if (!isObject(x)) fail('invalid', 'event must be an object');
-  expectMembers(x, REQUIRED, MEMBERS.filter((m) => !REQUIRED.includes(m)), 'event');
+export function checkEnvelope(x: unknown): AnkhRecord {
+  if (!isObject(x)) fail('invalid', 'record must be an object');
+  expectMembers(x, REQUIRED, MEMBERS.filter((m) => !REQUIRED.includes(m)), 'record');
   if (!isIdentity(x.author)) fail('invalid', 'author must be an identity: the did:key of an SLH-DSA-SHA2-128s key');
   if (!isDigest(x.kind)) fail('invalid', 'kind must be a digest: the id of its definition');
   if (x.kind === KEY_KIND) {
-    if (x.key !== rootOf(x.author)) fail('invalid', 'a key event is signed by the author\'s root, so its key is that root');
+    if (x.key !== rootOf(x.author)) fail('invalid', 'a key record is signed by the author\'s root, so its key is that root');
   } else if (!isDigest(x.key)) {
     fail('invalid', 'key must be the key digest of the signing key');
   }
@@ -243,7 +243,7 @@ export function checkEnvelope(x: unknown): Event {
   const addressable = 'slot' in x || 'updated' in x || 'prev' in x;
   let time = published;
   if (addressable) {
-    if (!('slot' in x) || !('updated' in x)) fail('invalid', 'an addressable event has both slot and updated, and a regular event neither');
+    if (!('slot' in x) || !('updated' in x)) fail('invalid', 'an addressable record has both slot and updated, and a regular record neither');
     time = expectTimestamp(x.updated, 'updated');
     if (time < published) fail('invalid', 'updated cannot be earlier than published');
     if (typeof x.slot !== 'string' || [...x.slot].length > MAX_SLOT_LENGTH) {
@@ -260,34 +260,34 @@ export function checkEnvelope(x: unknown): Event {
     }
   }
   if ('expires' in x) {
-    if (!isTimestamp(x.expires) || x.expires <= time) fail('invalid', 'expires must be a timestamp later than the event\'s time');
+    if (!isTimestamp(x.expires) || x.expires <= time) fail('invalid', 'expires must be a timestamp later than the record\'s time');
   }
   if (!isObject(x.body)) fail('invalid', 'body must be an object');
   checkBody(x.body, 'body', 1);
   if (typeof x.sig !== 'string') fail('invalid', 'sig must be a string');
-  if (byteLength(x) > MAX_EVENT_BYTES) fail('invalid', 'event too large');
+  if (byteLength(x) > MAX_RECORD_BYTES) fail('invalid', 'record too large');
   if (!isDigest(x.id) || x.id !== digestOf(x, 'id', 'sig')) fail('invalid', 'wrong id');
-  return x as unknown as Event;
+  return x as unknown as AnkhRecord;
 }
 
 /**
- * Check an event's structure and id (04 §1), that it follows its kind's
+ * Check a record's structure and id (04 §1), that it follows its kind's
  * definition (04 §5.6), and the rules of the core kinds (04 §5.7). Does not
  * check signatures. Throws `kind-missing:` if `lookup` has no definition for
- * its kind, and `invalid:` if the event is invalid.
+ * its kind, and `invalid:` if the record is invalid.
  */
-export function checkEvent(x: unknown, lookup: KindLookup = coreKinds): Event {
+export function checkRecord(x: unknown, lookup: KindLookup = coreKinds): AnkhRecord {
   const e = checkEnvelope(x);
   const d = lookup(e.kind);
   if (!d) throw new KindMissing(e.kind);
   checkAgainstKind(e, d);
-  if (e.kind === KEY_KIND) checkKeyEvent(e);
+  if (e.kind === KEY_KIND) checkKeyRecord(e);
   if (e.kind === DELETION_KIND) checkDeletion(e, lookup);
   if (e.kind === DEF_KIND) checkDef(e);
   return e;
 }
 
-/** Thrown when the verifier has no definition for an event's kind (04 §2). */
+/** Thrown when the verifier has no definition for a record's kind (04 §2). */
 export class KindMissing extends AnkhError {
   readonly kind: string;
   constructor(kind: string) {
@@ -296,19 +296,19 @@ export class KindMissing extends AnkhError {
   }
 }
 
-function build(fields: Record<string, unknown>, signer: Signer): Event {
+function build(fields: Record<string, unknown>, signer: Signer): AnkhRecord {
   for (const k of Object.keys(fields)) if (fields[k] === undefined) delete fields[k];
   const id = digestOf(fields);
-  return { id, ...fields, sig: signer.sign(id, CONTEXT.event) } as Event;
+  return { id, ...fields, sig: signer.sign(id, CONTEXT.record) } as AnkhRecord;
 }
 
 /**
- * An event signed by a signing key the author issued (04 §1). With `slot`
+ * A record signed by a signing key the author issued (04 §1). With `slot`
  * it is addressable: `updated` is when this version is made, and
  * `published` defaults to it, as on a first version. Without, it is regular,
  * made at `published`.
  */
-export function createEvent(o: {
+export function createRecord(o: {
   author: string;
   signer: Signer;
   kind: string;
@@ -318,12 +318,12 @@ export function createEvent(o: {
   prev?: string[];
   expires?: string;
   body?: Body;
-}): Event {
+}): AnkhRecord {
   const addressable = o.slot !== undefined;
-  if (!addressable && (o.updated !== undefined || o.prev !== undefined)) fail('invalid', 'a regular event has no updated or prev');
-  if (addressable && o.updated === undefined) fail('invalid', 'an addressable event needs updated');
+  if (!addressable && (o.updated !== undefined || o.prev !== undefined)) fail('invalid', 'a regular record has no updated or prev');
+  if (addressable && o.updated === undefined) fail('invalid', 'an addressable record needs updated');
   const published = o.published ?? o.updated;
-  if (published === undefined) fail('invalid', 'a regular event needs published');
+  if (published === undefined) fail('invalid', 'a regular record needs published');
   return build(
     {
       author: o.author,
@@ -341,11 +341,11 @@ export function createEvent(o: {
 }
 
 /**
- * A `def` event (04 §5.7), publishing a definition. It is addressable, and
+ * A `def` record (04 §5.7), publishing a definition. It is addressable, and
  * its slot is the kind it defines, the digest of its body.
  */
-export function createDef(o: { author: string; signer: Signer; published: string; definition: Definition }): Event {
-  return createEvent({
+export function createDef(o: { author: string; signer: Signer; published: string; definition: Definition }): AnkhRecord {
+  return createRecord({
     author: o.author,
     signer: o.signer,
     kind: DEF_KIND,
@@ -355,8 +355,8 @@ export function createDef(o: { author: string; signer: Signer; published: string
   });
 }
 
-/** A key event (03 §1), signed by the root. */
-export function createKeyEvent(o: {
+/** A key record (03 §1), signed by the root. */
+export function createKeyRecord(o: {
   root: RootSigner;
   /** The signing key it issues, as a did:key. */
   key: string;
@@ -365,14 +365,14 @@ export function createKeyEvent(o: {
   /** The versions it replaces, to revoke the key or change its until or name. */
   prev?: string[];
   revoked?: Revocation;
-  /** Ids of events signed with the key that the root vouches for (03 §5). */
+  /** Ids of records signed with the key that the root vouches for (03 §5). */
   endorsed?: string[];
   until?: string;
   name?: string;
   content?: string;
-  /** What the key may sign (03 §1.1); every version of its key event has the same. */
+  /** What the key may sign (03 §1.1); every version of its key record has the same. */
   allow?: Filter[];
-}): Event {
+}): AnkhRecord {
   const body: Body = { key: o.key };
   if (o.allow !== undefined) body.allow = o.allow as Body[];
   if (o.name !== undefined) body.name = o.name;

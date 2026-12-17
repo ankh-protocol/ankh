@@ -1,16 +1,16 @@
-// Measures how close compressed JSON comes to a binary layout for events
+// Measures how close compressed JSON comes to a binary layout for records
 // (rationale, "JSON over HTTP, compressed"). The binary layout is the one
-// proposed in #13, adapted to today's events: kinds as digests, regular and
-// addressable events, and several `prev`.
+// proposed in #13, adapted to today's records: kinds as digests, regular and
+// addressable records, and several `prev`.
 //
 //   node scripts/measure-compression.ts
 
 import { brotliCompressSync, constants, gzipSync, zstdCompressSync } from 'node:zlib';
 import { parseKey } from '../src/algs.ts';
 import { b64u, concat, digestBytes, utf8 } from '../src/codec.ts';
-import { type Event } from '../src/event.ts';
+import { type AnkhRecord } from '../src/record.ts';
 import { KEY_KIND, POST_KIND, PROFILE_KIND } from '../src/kinds.ts';
-import { event, K, makeIdentity, text } from '../test/helpers.ts';
+import { record, K, makeIdentity, text } from '../test/helpers.ts';
 
 // --- The binary layout -----------------------------------------------------
 
@@ -73,11 +73,11 @@ const field = (bytes: Uint8Array) => concat(uleb(bytes.length), bytes);
 const raw32 = (d: string) => digestBytes(d).slice(2);
 
 /**
- * An event in #13's layout: fixed-size raw fields (the kind a raw digest),
- * then for an addressable event its `updated` and length-prefixed slot, then
- * the body. A key event's body has the key it issues as raw bytes.
+ * A record in #13's layout: fixed-size raw fields (the kind a raw digest),
+ * then for an addressable record its `updated` and length-prefixed slot, then
+ * the body. A key record's body has the key it issues as raw bytes.
  */
-function binary(e: Event): Uint8Array {
+function binary(e: AnkhRecord): Uint8Array {
   const body = e.kind === KEY_KIND ? { ...e.body, key: parseKey(e.body.key, 'signing').publicKey } : e.body;
   const addressable = e.slot !== undefined;
   const flags = (addressable ? 1 : 0) | (e.prev !== undefined ? 2 : 0) | (e.expires !== undefined ? 4 : 0);
@@ -100,7 +100,7 @@ function binary(e: Event): Uint8Array {
 
 // --- A corpus --------------------------------------------------------------
 
-/** A deterministic generator, so every run measures the same events. */
+/** A deterministic generator, so every run measures the same records. */
 function rng(seed: number) {
   return () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
 }
@@ -116,16 +116,16 @@ function sentence(r: () => number, words: number): string {
 
 const r = rng(7);
 const people = Array.from({ length: 10 }, (_, i) => makeIdentity(`measure/${i}`));
-const keyEvents = people.map((p) => p.issue(0, { name: 'Phone' }));
-const posts: Event[] = [];
+const keyRecords = people.map((p) => p.issue(0, { name: 'Phone' }));
+const posts: AnkhRecord[] = [];
 for (let n = 0; n < 50; n++) {
   const who = people[n % people.length]!;
   const words = 5 + Math.floor(r() * 45);
   const body = r() < 0.3 ? text(sentence(r, words), { topics: ['ankh'] }) : text(sentence(r, words));
-  posts.push(event(who, { at: n * 60_000, body }));
+  posts.push(record(who, { at: n * 60_000, body }));
 }
 const profiles = people.map((p, i) =>
-  event(p, { kind: K.profile, slot: '', at: 1_000 + i, body: { name: `Person ${i}`, content: sentence(r, 12) } }),
+  record(p, { kind: K.profile, slot: '', at: 1_000 + i, body: { name: `Person ${i}`, content: sentence(r, 12) } }),
 );
 
 // --- Measuring -------------------------------------------------------------
@@ -153,13 +153,13 @@ function measure(name: string, json: Uint8Array, bin: Uint8Array) {
 }
 
 /**
- * A shared dictionary (RFC 9842) of what every event has: member names, the
+ * A shared dictionary (RFC 9842) of what every record has: member names, the
  * ids of common kinds, and the start of ids, keys and timestamps. Nothing
- * from the events measured.
+ * from the records measured.
  */
 const dictionary = utf8(
   [
-    '{"events":[',
+    '{"records":[',
     '{"id":"1220","author":"did:key:z4cy","key":"1220","kind":"' + POST_KIND + '","published":"2026-12-15T00:00:00.000Z",',
     '"body":{"content":"","topics":["ankh"],"reply":"1220"},"expires":"2026-12-15T00:00:00.000Z","sig":""}',
     '"kind":"' + PROFILE_KIND + '","published":"2026-12-15T00:00:00.000Z","updated":"2026-12-15T00:00:00.000Z","slot":"","prev":["1220"],"body":{"name":"","content":"","avatar":{"url":"https://"}},"sig":""}',
@@ -170,23 +170,23 @@ const dictionary = utf8(
 const zd = (b: Uint8Array) =>
   zstdCompressSync(b, { dictionary, params: { [constants.ZSTD_c_compressionLevel]: level.zstd } } as object).length;
 
-const one = (e: Event) => [utf8(JSON.stringify(e)), binary(e)] as const;
-const page = (es: Event[]) =>
-  [utf8(JSON.stringify({ events: es })), concat(...es.map((e) => field(binary(e))))] as const;
-/** The median of the measurements of each event alone. */
-function median(name: string, es: Event[]) {
+const one = (e: AnkhRecord) => [utf8(JSON.stringify(e)), binary(e)] as const;
+const page = (es: AnkhRecord[]) =>
+  [utf8(JSON.stringify({ records: es })), concat(...es.map((e) => field(binary(e))))] as const;
+/** The median of the measurements of each record alone. */
+function median(name: string, es: AnkhRecord[]) {
   const rows = es.map((e) => measure(name, ...one(e)));
   const key = (row: ReturnType<typeof measure>) => row.binary;
   return rows.sort((a, b) => key(a) - key(b))[Math.floor(rows.length / 2)]!;
 }
 
-console.log(`Each event alone and in pages; gzip -${level.gzip}, brotli -q ${level.br}, zstd -${level.zstd}; sizes in bytes.`);
+console.log(`Each record alone and in pages; gzip -${level.gzip}, brotli -q ${level.br}, zstd -${level.zstd}; sizes in bytes.`);
 console.table([
   median('one post (median)', posts),
   median('one profile (median)', profiles),
-  measure('one key event', ...one(keyEvents[0]!)),
+  measure('one key record', ...one(keyRecords[0]!)),
   measure('20 posts', ...page(posts.slice(0, 20))),
   measure('50 posts', ...page(posts)),
-  measure('10 key events', ...page(keyEvents)),
+  measure('10 key records', ...page(keyRecords)),
   measure('10 profiles', ...page(profiles)),
 ]);
