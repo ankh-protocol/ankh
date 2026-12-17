@@ -39,7 +39,7 @@ The server answers with:
 ## 2. Claiming a name
 
 The identity claims the name in its profile ([04 §10.1](04-events.md#101-profiles))
-in its `name_address` field:
+in its `nameAddress` field:
 
 ```json
 {
@@ -47,7 +47,7 @@ in its `name_address` field:
   "slot": "",
   "body": {
     "name": "Alice",
-    "name_address": "alice@example.com",
+    "nameAddress": "alice@example.com",
     "content": "Post-quantum nerd."
   },
   …

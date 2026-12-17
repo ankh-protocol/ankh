@@ -93,7 +93,7 @@ function checkBody(x: unknown, path: string, depth: number): void {
   }
   if (isObject(x)) {
     for (const [k, v] of Object.entries(x)) {
-      if (!FIELD_NAME.test(k)) fail('invalid', `${path}: field names are a lowercase letter, then a-z, 0-9, - and _ (${JSON.stringify(k)})`);
+      if (!FIELD_NAME.test(k)) fail('invalid', `${path}: field names are a lowercase letter, then letters and digits (${JSON.stringify(k)})`);
       checkBody(v, `${path}.${k}`, depth + 1);
     }
     return;
@@ -135,8 +135,8 @@ export function checkAgainstKind(e: Event, d: Definition): void {
   const expires = d.expires ?? 'optional';
   if (expires === 'forbidden' && e.expires !== undefined) fail('invalid', `events of kind ${d.name} cannot expire`);
   if (expires === 'required' && e.expires === undefined) fail('invalid', `events of kind ${d.name} must have expires`);
-  if (d.max_lifetime !== undefined && e.expires !== undefined && Date.parse(e.expires) - Date.parse(timeOf(e)) > d.max_lifetime * 1000) {
-    fail('invalid', `expires is more than ${d.max_lifetime} seconds after the event's time`);
+  if (d.maxLifetime !== undefined && e.expires !== undefined && Date.parse(e.expires) - Date.parse(timeOf(e)) > d.maxLifetime * 1000) {
+    fail('invalid', `expires is more than ${d.maxLifetime} seconds after the event's time`);
   }
   checkValue({ type: 'object', fields: d.fields, ...(d.required ? { required: d.required } : {}) }, e.body, 'body', d.types);
   checkIndexedValues(e, d);

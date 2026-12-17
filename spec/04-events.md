@@ -115,9 +115,11 @@ paths the definition indexes (§5.4), such as `body.title` and
 1. **Values** are strings, integers, booleans, objects and arrays. There is no
    `null` and no floating point; integers are as in [01 §1](01-encoding.md#1-json-and-canonical-form).
    Amounts with fractions are integers in their smallest unit.
-2. **Member names** are 1 to 64 characters: a lowercase letter, then lowercase
-   letters, digits, `-` and `_`. They can't contain `.`, which separates
-   path segments in queries, or start with `$`, which marks query operators.
+2. **Member names** are camelCase: 1 to 64 characters, a lowercase letter,
+   then letters and digits, as `name`, `replyVersion` or `durationMs`. So
+   every name of several words is written one way, in every kind. Names
+   can't contain `.`, which separates path segments in queries, or start
+   with `$`, which marks query operators.
 3. **Only what the definition allows.** Every field has the type the
    definition gives it, and an object has no member its definition doesn't
    name (§5.6).
@@ -235,7 +237,7 @@ A definition is an object with these members:
 | `required` | array of strings | no | The fields every event has. Each is a name in `fields`, once. |
 | `types` | map of types | no | Named types, which `ref` types name, so a type can contain itself. |
 | `expires` | string | no | `forbidden`, `optional` (the default) or `required`: whether events of the kind may, or must, have `expires` (§7). |
-| `max_lifetime` | integer | no | The most seconds `expires` may be after the event's time. Not with `expires` `forbidden`. |
+| `maxLifetime` | integer | no | The most seconds `expires` may be after the event's time. Not with `expires` `forbidden`. |
 | `scope` | array of strings | no | The kind's scope fields, which signers ask about ([08 §2.3](08-signers.md#23-sign)): names in `fields` of type `string` or `url`, each once, at most 8. |
 
 A definition for a short post, with replies, mentions and topics:
@@ -374,8 +376,8 @@ autocompleted, and its words count in a full-text search alongside the body's
   "fields": {
     "title": { "type": "string", "max": 200, "index": ["prefix", "text"] },
     "region": { "type": "string", "max": 64, "index": ["exact"] },
-    "distance_m": { "type": "integer", "index": ["exact"] },
-    "elevation_m": { "type": "array", "of": { "type": "integer" } },
+    "distanceM": { "type": "integer", "index": ["exact"] },
+    "elevationM": { "type": "array", "of": { "type": "integer" } },
     "content": { "type": "string", "index": ["text"] }
   },
   "required": ["title"]
@@ -419,7 +421,7 @@ which describes definitions in the same language, and also:
    I-Regexp within the limits of §5.3.
 4. Every name in `required` is in `fields`, and in an object type, in its
    `fields`. Every name in `scope` is a field of type `string` or `url`.
-5. `max_lifetime` doesn't appear when `expires` is `forbidden`.
+5. `maxLifetime` doesn't appear when `expires` is `forbidden`.
 6. Every `index` is on a path that §5.4 reaches, each of its modes is a
    word of lowercase letters, each mode this document defines is on a type it allows,
    and the definition indexes at most 32 paths.
@@ -435,7 +437,7 @@ An event **follows** its kind's definition when:
 2. In an addressable event, the slot holds what `slot` says. Every slot is a
    string of at most 512 characters.
 3. `expires` is absent if the definition says `forbidden`, present if it says
-   `required`, and, with `max_lifetime`, no more than that many seconds after
+   `required`, and, with `maxLifetime`, no more than that many seconds after
    the event's time.
 4. The body has every field in `required`, no field not in `fields`, and each
    field holds a value of its type, all the way down: every element of an
@@ -450,10 +452,10 @@ publish their definitions:
 
 | Name | Id | Storage | Defined in | Relays |
 | --- | --- | --- | --- | --- |
-| `def` | `122065ba804d90fad6d13f845d448f0496ad6c030fce98593c933249d31fc217f84d` | addressable, the kind it defines | here | learn the kind its body defines, and check its slot |
+| `def` | `1220ba61e14b12b11462749ba81962631310844773e92a11bbc0ae16ca085cff5fb2` | addressable, the kind it defines | here | learn the kind its body defines, and check its slot |
 | `key` | `122061640dec4af7e3996ef24e933ff3601cfd5437b803e8143c74095723141e104a` | addressable | [03 §1](03-keys.md#1-the-key-event) | check signatures against it, and enforce revocation |
 | `deletion` | `122078973d5d154379554667899dd5d533a0238403157bb38ddcccd339d5ae993652` | regular | §8 | remove what it names |
-| `auth` | `1220f37d66290ed8ad5b2cce22d244f23199f80d76f43962376a7efd84766fb38091` | regular | [05 §4](05-relays.md#4-authentication) | authenticate the request that carries it |
+| `auth` | `1220298fbea03abd29d3ed8a026be490211d3440dce423a91f1b6c3981c73314f1e3` | regular | [05 §4](05-relays.md#4-authentication) | authenticate the request that carries it |
 
 A **`def`** event publishes a definition in its body. Its kind is the digest
 of the definition of `def` below, which describes every definition, itself
@@ -489,7 +491,7 @@ included:
     "storage": { "type": "string", "values": ["regular", "addressable"] },
     "slot": { "type": "ref", "to": "type" },
     "expires": { "type": "string", "values": ["forbidden", "optional", "required"] },
-    "max_lifetime": { "type": "integer", "min": 1 },
+    "maxLifetime": { "type": "integer", "min": 1 },
     "types": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
     "fields": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
     "required": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 64, "unique": true },
@@ -592,7 +594,7 @@ A reference to an addressable event names its address (§1.2), and MAY also
 name one version of it, in a separate field:
 
 ```json
-{ "reply": "ankh:did:key:z4cyRCtS…nGP4/<article>/why-ankh", "reply_version": "1220aaa1…07" }
+{ "reply": "ankh:did:key:z4cyRCtS…nGP4/<article>/why-ankh", "replyVersion": "1220aaa1…07" }
 ```
 
 An address alone means "whatever the current version is"; with a version it
@@ -751,14 +753,14 @@ these changes:
 
 | Name | Id | Storage, slot | Defined in |
 | --- | --- | --- | --- |
-| `def` | `122065ba804d90fad6d13f845d448f0496ad6c030fce98593c933249d31fc217f84d` | addressable, the kind it defines | §5.7 |
+| `def` | `1220ba61e14b12b11462749ba81962631310844773e92a11bbc0ae16ca085cff5fb2` | addressable, the kind it defines | §5.7 |
 | `key` | `122061640dec4af7e3996ef24e933ff3601cfd5437b803e8143c74095723141e104a` | addressable, the key digest of the key it issues | [03 §1](03-keys.md#1-the-key-event) |
 | `deletion` | `122078973d5d154379554667899dd5d533a0238403157bb38ddcccd339d5ae993652` | regular | §8 |
-| `auth` | `1220f37d66290ed8ad5b2cce22d244f23199f80d76f43962376a7efd84766fb38091` | regular | [05 §4](05-relays.md#4-authentication) |
-| `profile` | `1220d1e8e48a8cac7253e904e1418f7f4390ef232704f536390f2ba2cc3bbc32b412` | addressable, `""` | §10.1 |
-| `kind-info` | `12205b758d21bb60c7d0ccdc2f1f1785936b205e0a2356d495eddf5a5bce1cd20fdc` | addressable, the kind it describes | §10.2 |
+| `auth` | `1220298fbea03abd29d3ed8a026be490211d3440dce423a91f1b6c3981c73314f1e3` | regular | [05 §4](05-relays.md#4-authentication) |
+| `profile` | `1220812e8389186e4f590ac02b0854c056f82797a077e3cdd55a31c55d9c5e458ce1` | addressable, `""` | §10.1 |
+| `kind-info` | `122040d1f8fb591ac78898dafdb0e3d850c890f244ceeb003a6c7cf6e73ea3d7e610` | addressable, the kind it describes | §10.2 |
 | `encryption-key` | `1220b04b4216c8de18722da10a775679f082be03d11dd4d5eb4bd325b06d34276e7a` | addressable, `""` | [06 §2](06-encryption.md#2-encryption-keys) |
-| `signer-message` | `122055c3794727a51830c63e2e9f287a9aadd59ccdbeb58be07ae01aa34c74a8f052` | addressable, a ULID | [08 §8.3](08-signers.md#83-messages) |
+| `signer-message` | `12203b03fee574539094453eb105f3f46cef6104139ef4d77adbe9ca81839fe9fdfe` | addressable, a ULID | [08 §8.3](08-signers.md#83-messages) |
 
 The first four are core (§5.7). The others are ordinary kinds, which
 relays know only once someone publishes their definitions; clients that use
@@ -781,7 +783,7 @@ its fields are in the body, with the author's bio, as plain text, in
     "picture": "https://example.com/alice.jpg",
     "banner": "https://example.com/banner.jpg",
     "websites": ["https://alice.example", "https://blog.alice.example"],
-    "name_address": "alice@example.com",
+    "nameAddress": "alice@example.com",
     "lud16": "alice@getalby.com",
     "content": "Post-quantum nerd. Building Ankh."
   },
@@ -795,7 +797,7 @@ its fields are in the body, with the author's bio, as plain text, in
 | `picture` | url | An avatar |
 | `banner` | url | A wide header image |
 | `websites` | array of urls | Websites, in the order to show them |
-| `name_address` | string | A name the author claims ([07](07-names.md)) |
+| `nameAddress` | string | A name the author claims ([07](07-names.md)) |
 | `lud16` | string | A Lightning address for payments |
 | `bot` | boolean | `true` if the account is automated |
 | `content` | string | The bio |
@@ -813,7 +815,7 @@ name address, and the words of names and bios:
     "picture": { "type": "url" },
     "banner": { "type": "url" },
     "websites": { "type": "array", "of": { "type": "url" } },
-    "name_address": { "type": "string", "index": ["prefix"] },
+    "nameAddress": { "type": "string", "index": ["prefix"] },
     "lud16": { "type": "string" },
     "bot": { "type": "boolean" },
     "content": { "type": "string", "index": ["text"] }
@@ -862,7 +864,7 @@ they describe, so each author has one for each kind:
 | `fields` | map of strings | What each body field means |
 | `status` | string | `active`, or `deprecated` when it shouldn't be used for new events |
 | `replaces` | array of digests | Kinds this one takes the place of |
-| `replaced_by` | array of digests | Kinds that take this one's place |
+| `replacedBy` | array of digests | Kinds that take this one's place |
 | `fallback` | string | The body field to show, as text, by a client that doesn't know the kind |
 | `icon` | url | An icon for the kind |
 | `links` | array of urls | Where to read more, or find the source |
@@ -879,7 +881,7 @@ they describe, so each author has one for each kind:
     "fields": { "type": "map", "of": { "type": "string" } },
     "status": { "type": "string", "values": ["active", "deprecated"], "index": ["exact"] },
     "replaces": { "type": "array", "of": { "type": "digest" }, "unique": true, "index": ["exact"] },
-    "replaced_by": { "type": "array", "of": { "type": "digest" }, "unique": true, "index": ["exact"] },
+    "replacedBy": { "type": "array", "of": { "type": "digest" }, "unique": true, "index": ["exact"] },
     "fallback": { "type": "string", "max": 64 },
     "icon": { "type": "url" },
     "links": { "type": "array", "of": { "type": "url" } }
@@ -891,6 +893,6 @@ Anyone can publish `kind-info` for any kind, so a kind can have several,
 which may disagree. Clients choose whose to believe: the authors of the
 kinds they already use, the people the user follows, or their own
 developers'. A definition can't name the kinds that replace it, since it
-never changes; `replaced_by` can, once they exist. A client that finds an
+never changes; `replacedBy` can, once they exist. A client that finds an
 event of a kind it doesn't know can look for its `kind-info` to show its
 `title` and `fallback` field, rather than nothing.

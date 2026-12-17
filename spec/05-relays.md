@@ -347,7 +347,7 @@ A query is a JSON object:
 | --- | --- | --- |
 | `where` | yes | Which events match: a filter in MongoDB's syntax, below. `{}` matches everything. |
 | `sort` | no | One field and a direction, `1` (ascending) or `-1` (descending), or `{"score": -1}`, best matches first, with `$text`. The default is `{"published": -1}`, or `{"updated": -1}` with `versions: "all"`. |
-| `limit` | no | At most this many events. A relay returns no more than its own `max_limit`, and `default_limit` when `limit` is absent (§5). |
+| `limit` | no | At most this many events. A relay returns no more than its own `maxLimit`, and `defaultLimit` when `limit` is absent (§5). |
 | `versions` | no | `"heads"` (the default) or `"all"`. |
 
 No other members are allowed.
@@ -484,7 +484,7 @@ fetch edit history:
 Relays MUST NOT return deleted or expired events.
 
 **Paging.** When more events match than an answer holds, because of `limit`
-or the relay's `max_limit`, the answer has `next`, a cursor. The client gets
+or the relay's `maxLimit`, the answer has `next`, a cursor. The client gets
 the next page by repeating the request with the cursor in the URL parameter
 `after`, with either method:
 
@@ -850,7 +850,7 @@ Its definition, whose `scope` is what signers ask about
   "name": "auth",
   "storage": "regular",
   "expires": "required",
-  "max_lifetime": 600,
+  "maxLifetime": 600,
   "fields": {
     "relay": { "type": "url" }
   },
@@ -897,44 +897,44 @@ opens it again with a new one.
   "version": "0.1.0",
   "ankh": 1,
   "limits": {
-    "max_event_bytes": 65536,
-    "default_limit": 100,
-    "max_limit": 500,
-    "max_subscriptions": 50,
-    "max_query_values": 1000,
-    "max_subquery_depth": 2,
-    "max_subqueries": 4,
-    "max_subquery_values": 10000,
-    "auth_required": false
+    "maxEventBytes": 65536,
+    "defaultLimit": 100,
+    "maxLimit": 500,
+    "maxSubscriptions": 50,
+    "maxQueryValues": 1000,
+    "maxSubqueryDepth": 2,
+    "maxSubqueries": 4,
+    "maxSubqueryValues": 10000,
+    "authRequired": false
   },
-  "request_encodings": ["zstd", "br", "gzip"],
-  "count_hll": true,
-  "index_modes": ["exact", "text", "prefix"],
-  "keeps_versions": true,
+  "requestEncodings": ["zstd", "br", "gzip"],
+  "countHll": true,
+  "indexModes": ["exact", "text", "prefix"],
+  "keepsVersions": true,
   "members": ["id", "author", "key", "kind", "published", "updated", "slot", "prev", "expires", "body", "sig"],
   "kinds": "any"
 }
 ```
 
-- `default_limit` is how many events a query returns without a `limit`, and
-  `max_limit` the most it returns with one (§2.2).
-- `max_subscriptions` is how many subscriptions one client may have open at
+- `defaultLimit` is how many events a query returns without a `limit`, and
+  `maxLimit` the most it returns with one (§2.2).
+- `maxSubscriptions` is how many subscriptions one client may have open at
   once (§2.5).
-- `max_query_values` is the most values `$in`, `$nin` or `$all` may list.
-- `max_subquery_depth`, `max_subqueries` and `max_subquery_values` are the
+- `maxQueryValues` is the most values `$in`, `$nin` or `$all` may list.
+- `maxSubqueryDepth`, `maxSubqueries` and `maxSubqueryValues` are the
   limits of §2.3: the deepest nesting, the number of subqueries in a query,
   and the number of values all of them together may produce.
-- `request_encodings` lists the `Content-Encoding`s the relay accepts in
+- `requestEncodings` lists the `Content-Encoding`s the relay accepts in
   request bodies (§1.3). Without it, the relay accepts none.
-- `index_modes` lists the modes of [04 §5.4](04-events.md#54-indexes) the
+- `indexModes` lists the modes of [04 §5.4](04-events.md#54-indexes) the
   relay indexes. `exact` is always among them.
 - `members` lists the members of an event the relay accepts
   ([04 §1](04-events.md#1-format)). It refuses events with any other.
 - `kinds` is `"any"` if the relay takes any valid kind definition within its
   limits, or an array of the kinds it takes (§6).
-- `keeps_versions` says whether the relay keeps replaced versions (edit
+- `keepsVersions` says whether the relay keeps replaced versions (edit
   history) or only heads.
-- `count_hll` says whether the relay gives HyperLogLog registers with counts
+- `countHll` says whether the relay gives HyperLogLog registers with counts
   (§2.7).
 
 ## 6. Kinds

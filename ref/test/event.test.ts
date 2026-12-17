@@ -4,7 +4,7 @@ import { formatAddress, parseAddress } from '../src/address.ts';
 import { CONTEXT, keyDigest, type Context } from '../src/algs.ts';
 import { digestOf, isTimestamp, timestamp } from '../src/codec.ts';
 import { checkEnvelope, createEvent, deletedTargets, timeOf, type Body } from '../src/event.ts';
-import { AUTH_KIND, DEF_KIND, DELETION_KIND, KEY_KIND, kindOf, kinds, POST_KIND, type Definition } from '../src/kinds.ts';
+import { AUTH_KIND, DEF_KIND, DELETION_KIND, FIELD_NAME, KEY_KIND, kindOf, kinds, POST_KIND, type Definition } from '../src/kinds.ts';
 import { validateEvent } from '../src/validate.ts';
 import { at, def, DEFINITIONS, event, K, makeIdentity, testKinds, text } from './helpers.ts';
 
@@ -117,7 +117,7 @@ test('slot is covered by the id, and holds what the kind says; prev and expires 
 test('expires: later than the event\'s time, and as the kind allows', () => {
   const typing = (expires: number | undefined, at = 0) => event(dave, { kind: K.typing, at, expires, body: {} });
   assert.equal(check(typing(30_000)).valid, true);
-  assert.equal(check(typing(60_000)).valid, true, 'max_lifetime 60: exactly a minute is allowed');
+  assert.equal(check(typing(60_000)).valid, true, 'maxLifetime 60: exactly a minute is allowed');
   assert.match(reason(check(typing(60_001))), /more than 60 seconds/);
   assert.match(reason(check(typing(0))), /expires must be a timestamp later than the event's time/);
   assert.match(reason(check(typing(undefined))), /must have expires/);
@@ -146,9 +146,13 @@ test('the body: named fields with no null, at most 8 levels deep', () => {
   assert.match(reason(tree('hi')), /body must be an object/);
   assert.match(reason(tree({ leaf: null })), /null/);
   assert.match(reason(check({ ...event(dave, { kind: kindOf(TREE), body: {} }), body: { n: 1.5 } })), /integers/);
-  for (const name of ['Title', 'a.b', '$or', '_x', '1x', '', 'x'.repeat(65)]) {
+  for (const name of ['Title', 'a.b', '$or', '_x', '1x', '', 'x'.repeat(65), 'reply_version', 'reply-version', 'replyVersion!']) {
     assert.match(reason(tree({ [name]: 'v' })), /field names/, JSON.stringify(name));
   }
+  // Member names are camelCase: a lowercase letter, then letters and digits.
+  for (const name of ['replyVersion', 'x', 'distanceM', 'h2', 'a'.repeat(64)]) assert.ok(FIELD_NAME.test(name), name);
+  for (const name of ['reply_version', 'reply-version', 'ReplyVersion']) assert.equal(FIELD_NAME.test(name), false, name);
+  assert.match(reason(tree({ replyVersion: 'v' })), /body: unknown member replyVersion/, 'a valid name, which the kind doesn\'t have');
   let deep: Body = { leaf: 'x' };
   for (let i = 0; i < 6; i++) deep = { d: deep };
   assert.equal(tree(deep).valid, true, '8 levels, counting the body and the leaf');

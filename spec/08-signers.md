@@ -480,7 +480,7 @@ the sender's connection identity:
   "storage": "addressable",
   "slot": { "type": "ulid" },
   "expires": "required",
-  "max_lifetime": 86400,
+  "maxLifetime": 86400,
   "fields": {
     "to": { "type": "identity", "index": ["exact"] },
     "ciphertext": { "type": "base64url" }

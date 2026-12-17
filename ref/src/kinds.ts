@@ -53,7 +53,7 @@ export interface Definition {
   required?: string[];
   types?: Record<string, Type>;
   expires?: 'forbidden' | 'optional' | 'required';
-  max_lifetime?: number;
+  maxLifetime?: number;
   scope?: string[];
 }
 
@@ -65,7 +65,7 @@ export const MAX_INDEX_PATHS = 32;
 /** 04 §5.4: the most values an event indexes `exact` or `prefix`. */
 export const MAX_INDEXED_VALUES = 256;
 /** 04 §1.1: member names in a body. */
-export const FIELD_NAME = /^[a-z][a-z0-9_-]{0,63}$/;
+export const FIELD_NAME = /^[a-z][a-zA-Z0-9]{0,63}$/;
 
 // ---------------------------------------------------------------------------
 // The definitions this specification gives, exactly as it writes them.
@@ -103,7 +103,7 @@ export const DEF_DEFINITION: Definition = {
     storage: { type: 'string', values: ['regular', 'addressable'] },
     slot: { type: 'ref', to: 'type' },
     expires: { type: 'string', values: ['forbidden', 'optional', 'required'] },
-    max_lifetime: { type: 'integer', min: 1 },
+    maxLifetime: { type: 'integer', min: 1 },
     types: { type: 'map', of: { type: 'ref', to: 'type' }, max: 64 },
     fields: { type: 'map', of: { type: 'ref', to: 'type' }, max: 64 },
     required: { type: 'array', of: { type: 'string', max: 64 }, max: 64, unique: true },
@@ -145,7 +145,7 @@ export const AUTH_DEFINITION: Definition = {
   name: 'auth',
   storage: 'regular',
   expires: 'required',
-  max_lifetime: 600,
+  maxLifetime: 600,
   fields: {
     relay: { type: 'url' },
   },
@@ -163,7 +163,7 @@ export const PROFILE_DEFINITION: Definition = {
     picture: { type: 'url' },
     banner: { type: 'url' },
     websites: { type: 'array', of: { type: 'url' } },
-    name_address: { type: 'string', index: ['prefix'] },
+    nameAddress: { type: 'string', index: ['prefix'] },
     lud16: { type: 'string' },
     bot: { type: 'boolean' },
     content: { type: 'string', index: ['text'] },
@@ -182,7 +182,7 @@ export const KIND_INFO_DEFINITION: Definition = {
     fields: { type: 'map', of: { type: 'string' } },
     status: { type: 'string', values: ['active', 'deprecated'], index: ['exact'] },
     replaces: { type: 'array', of: { type: 'digest' }, unique: true, index: ['exact'] },
-    replaced_by: { type: 'array', of: { type: 'digest' }, unique: true, index: ['exact'] },
+    replacedBy: { type: 'array', of: { type: 'digest' }, unique: true, index: ['exact'] },
     fallback: { type: 'string', max: 64 },
     icon: { type: 'url' },
     links: { type: 'array', of: { type: 'url' } },
@@ -206,7 +206,7 @@ export const SIGNER_MESSAGE_DEFINITION: Definition = {
   storage: 'addressable',
   slot: { type: 'ulid' },
   expires: 'required',
-  max_lifetime: 86400,
+  maxLifetime: 86400,
   fields: {
     to: { type: 'identity', index: ['exact'] },
     ciphertext: { type: 'base64url' },
@@ -394,7 +394,7 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
       const entries = Object.entries(v as Record<string, unknown>);
       if (t.max !== undefined && entries.length > t.max) no(`must have at most ${t.max} members`);
       for (const [k, x] of entries) {
-        if (!FIELD_NAME.test(k)) no(`member names are a lowercase letter, then a-z, 0-9, - and _ (${JSON.stringify(k)})`);
+        if (!FIELD_NAME.test(k)) no(`member names are a lowercase letter, then letters and digits (${JSON.stringify(k)})`);
         checkValue(t.of!, x, `${path}.${k}`, types);
       }
       return;
@@ -519,7 +519,7 @@ export function checkDefinition(x: unknown): IndexMap {
   } else if (d.slot !== undefined) {
     fail('invalid', 'definition.slot: a regular kind has no slot');
   }
-  if (d.max_lifetime !== undefined && d.expires === 'forbidden') fail('invalid', 'definition.max_lifetime: not with expires forbidden');
+  if (d.maxLifetime !== undefined && d.expires === 'forbidden') fail('invalid', 'definition.maxLifetime: not with expires forbidden');
 
   const out = new Map<string, string[]>();
   for (const [name, t] of Object.entries(d.types ?? {})) {

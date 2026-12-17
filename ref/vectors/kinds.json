@@ -130,7 +130,7 @@
               "required"
             ]
           },
-          "max_lifetime": {
+          "maxLifetime": {
             "type": "integer",
             "min": 1
           },
@@ -175,7 +175,7 @@
           "fields"
         ]
       },
-      "id": "122065ba804d90fad6d13f845d448f0496ad6c030fce98593c933249d31fc217f84d",
+      "id": "1220ba61e14b12b11462749ba81962631310844773e92a11bbc0ae16ca085cff5fb2",
       "indexes": {
         "name": [
           "exact",
@@ -267,7 +267,7 @@
         "name": "auth",
         "storage": "regular",
         "expires": "required",
-        "max_lifetime": 600,
+        "maxLifetime": 600,
         "fields": {
           "relay": {
             "type": "url"
@@ -280,7 +280,7 @@
           "relay"
         ]
       },
-      "id": "1220f37d66290ed8ad5b2cce22d244f23199f80d76f43962376a7efd84766fb38091",
+      "id": "1220298fbea03abd29d3ed8a026be490211d3440dce423a91f1b6c3981c73314f1e3",
       "indexes": {}
     },
     {
@@ -312,7 +312,7 @@
               "type": "url"
             }
           },
-          "name_address": {
+          "nameAddress": {
             "type": "string",
             "index": [
               "prefix"
@@ -332,13 +332,13 @@
           }
         }
       },
-      "id": "1220d1e8e48a8cac7253e904e1418f7f4390ef232704f536390f2ba2cc3bbc32b412",
+      "id": "1220812e8389186e4f590ac02b0854c056f82797a077e3cdd55a31c55d9c5e458ce1",
       "indexes": {
         "name": [
           "prefix",
           "text"
         ],
-        "name_address": [
+        "nameAddress": [
           "prefix"
         ],
         "content": [
@@ -402,7 +402,7 @@
               "exact"
             ]
           },
-          "replaced_by": {
+          "replacedBy": {
             "type": "array",
             "of": {
               "type": "digest"
@@ -427,7 +427,7 @@
           }
         }
       },
-      "id": "12205b758d21bb60c7d0ccdc2f1f1785936b205e0a2356d495eddf5a5bce1cd20fdc",
+      "id": "122040d1f8fb591ac78898dafdb0e3d850c890f244ceeb003a6c7cf6e73ea3d7e610",
       "indexes": {
         "title": [
           "prefix",
@@ -445,7 +445,7 @@
         "replaces": [
           "exact"
         ],
-        "replaced_by": [
+        "replacedBy": [
           "exact"
         ]
       }
@@ -480,7 +480,7 @@
           "type": "ulid"
         },
         "expires": "required",
-        "max_lifetime": 86400,
+        "maxLifetime": 86400,
         "fields": {
           "to": {
             "type": "identity",
@@ -497,7 +497,7 @@
           "ciphertext"
         ]
       },
-      "id": "122055c3794727a51830c63e2e9f287a9aadd59ccdbeb58be07ae01aa34c74a8f052",
+      "id": "12203b03fee574539094453eb105f3f46cef6104139ef4d77adbe9ca81839fe9fdfe",
       "indexes": {
         "to": [
           "exact"
@@ -631,13 +631,13 @@
               "exact"
             ]
           },
-          "distance_m": {
+          "distanceM": {
             "type": "integer",
             "index": [
               "exact"
             ]
           },
-          "elevation_m": {
+          "elevationM": {
             "type": "array",
             "of": {
               "type": "integer"
@@ -654,7 +654,7 @@
           "title"
         ]
       },
-      "id": "12204ef7bbdda4f3e3bec8c7ada58f642ad63c36135a8e6790e5e4ab13384f23d410",
+      "id": "12201dbe3984d7facd2a7abb7141df88928cea1508e82aca40837421234a9d73494e",
       "indexes": {
         "title": [
           "prefix",
@@ -663,7 +663,7 @@
         "region": [
           "exact"
         ],
-        "distance_m": [
+        "distanceM": [
           "exact"
         ],
         "content": [
@@ -797,7 +797,7 @@
               "exact"
             ]
           },
-          "content-warning": {
+          "contentWarning": {
             "type": "string",
             "max": 200,
             "index": [
@@ -812,7 +812,7 @@
           }
         }
       },
-      "id": "122039c84dc375979b37019e37f460b960226a37c766c8803e43ad0533982f824126",
+      "id": "1220b28fbbaa3753c85805a18fd69cc20379cce2bcaeef793f809bda3c66f12db700",
       "indexes": {
         "title": [
           "prefix",
@@ -830,7 +830,7 @@
         "topics": [
           "exact"
         ],
-        "content-warning": [
+        "contentWarning": [
           "exact"
         ],
         "content": [
@@ -1139,15 +1139,15 @@
       "reason": "definition.scope: n is not a field of type string or url"
     },
     {
-      "name": "max_lifetime with expires forbidden",
+      "name": "maxLifetime with expires forbidden",
       "definition": {
         "name": "example",
         "storage": "regular",
         "fields": {},
         "expires": "forbidden",
-        "max_lifetime": 60
+        "maxLifetime": 60
       },
-      "reason": "definition.max_lifetime: not with expires forbidden"
+      "reason": "definition.maxLifetime: not with expires forbidden"
     },
     {
       "name": "exact on an object",

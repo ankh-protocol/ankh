@@ -64,7 +64,7 @@ export const DEFINITIONS = {
       },
       mentions: { type: 'array', of: { type: 'identity' }, max: 256, unique: true, index: ['exact'] },
       topics: { type: 'array', of: { type: 'string', max: 64 }, max: 32, unique: true, index: ['exact'] },
-      'content-warning': { type: 'string', max: 200, index: ['exact'] },
+      contentWarning: { type: 'string', max: 200, index: ['exact'] },
       content: { type: 'string', index: ['text'] },
     },
   },
@@ -96,7 +96,7 @@ export const DEFINITIONS = {
     name: 'typing',
     storage: 'regular',
     expires: 'required',
-    max_lifetime: 60,
+    maxLifetime: 60,
     fields: { to: { type: 'identity', index: ['exact'] } },
   },
   'zap-goal': {

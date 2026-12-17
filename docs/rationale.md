@@ -399,6 +399,21 @@ references written exactly as the envelope writes identities and ids
 events with no conversion. A one-per-target event such as a follow names its
 target in the slot and needs no body at all.
 
+### camelCase names
+
+Every member name of several words is camelCase, in bodies, definitions,
+queries and relays' documents alike, and a body's member names can't be
+written any other way ([04 §1.1](../spec/04-events.md#11-the-body)). Neither
+style dominates REST APIs: Stripe, GitHub, OAuth and Nostr's NIP-11 use
+snake_case, Google, Microsoft Graph and JSON:API camelCase. But Ankh's
+clients are mostly JavaScript talking to relays from the browser, whose own
+APIs are camelCase, and so is what Ankh borrows from: ActivityStreams, AT
+Protocol's Lexicons, DID documents and MongoDB's operators. Making it the
+grammar rather than a recommendation means fields of different kinds match
+without anyone agreeing to it. Values, such as kind names, error codes and
+index modes, stay lowercase words joined by hyphens: they are never part of
+a path.
+
 ### MongoDB-style queries
 
 Nostr's filters can't express "both of these topics", "a range of prices" or

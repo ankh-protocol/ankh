@@ -37,14 +37,14 @@ const defErr = (d: unknown) => err(() => checkDefinition(d));
 const regular = (fields: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ name: 'x', storage: 'regular', fields, ...more });
 
 test('the kinds the spec defines have the ids it lists (04 §5.7, §10)', () => {
-  assert.equal(DEF_KIND, '122065ba804d90fad6d13f845d448f0496ad6c030fce98593c933249d31fc217f84d');
+  assert.equal(DEF_KIND, '1220ba61e14b12b11462749ba81962631310844773e92a11bbc0ae16ca085cff5fb2');
   assert.equal(KEY_KIND, '122061640dec4af7e3996ef24e933ff3601cfd5437b803e8143c74095723141e104a');
   assert.equal(DELETION_KIND, '122078973d5d154379554667899dd5d533a0238403157bb38ddcccd339d5ae993652');
-  assert.equal(AUTH_KIND, '1220f37d66290ed8ad5b2cce22d244f23199f80d76f43962376a7efd84766fb38091');
-  assert.equal(PROFILE_KIND, '1220d1e8e48a8cac7253e904e1418f7f4390ef232704f536390f2ba2cc3bbc32b412');
+  assert.equal(AUTH_KIND, '1220298fbea03abd29d3ed8a026be490211d3440dce423a91f1b6c3981c73314f1e3');
+  assert.equal(PROFILE_KIND, '1220812e8389186e4f590ac02b0854c056f82797a077e3cdd55a31c55d9c5e458ce1');
   assert.equal(ENCRYPTION_KEY_KIND, '1220b04b4216c8de18722da10a775679f082be03d11dd4d5eb4bd325b06d34276e7a');
-  assert.equal(SIGNER_MESSAGE_KIND, '122055c3794727a51830c63e2e9f287a9aadd59ccdbeb58be07ae01aa34c74a8f052');
-  assert.equal(KIND_INFO_KIND, '12205b758d21bb60c7d0ccdc2f1f1785936b205e0a2356d495eddf5a5bce1cd20fdc');
+  assert.equal(SIGNER_MESSAGE_KIND, '12203b03fee574539094453eb105f3f46cef6104139ef4d77adbe9ca81839fe9fdfe');
+  assert.equal(KIND_INFO_KIND, '122040d1f8fb591ac78898dafdb0e3d850c890f244ceeb003a6c7cf6e73ea3d7e610');
   for (const [name, d] of Object.entries(STANDARD_DEFINITIONS)) {
     assert.equal(d.name, name);
     assert.equal(kindOf(d), digestOf(d as unknown as Record<string, unknown>));
@@ -74,13 +74,13 @@ test('the spec\'s example definitions are valid, and index what they say', () =>
     fields: {
       title: { type: 'string', max: 200, index: ['prefix', 'text'] },
       region: { type: 'string', max: 64, index: ['exact'] },
-      distance_m: { type: 'integer', index: ['exact'] },
-      elevation_m: { type: 'array', of: { type: 'integer' } },
+      distanceM: { type: 'integer', index: ['exact'] },
+      elevationM: { type: 'array', of: { type: 'integer' } },
       content: { type: 'string', index: ['text'] },
     },
     required: ['title'],
   };
-  assert.deepEqual(Object.fromEntries(indexOf(route)), { title: ['prefix', 'text'], region: ['exact'], distance_m: ['exact'], content: ['text'] });
+  assert.deepEqual(Object.fromEntries(indexOf(route)), { title: ['prefix', 'text'], region: ['exact'], distanceM: ['exact'], content: ['text'] });
   assert.deepEqual(textPaths(route), ['title', 'content']);
   // A path goes through objects and arrays, into each element.
   const media = regular({ media: { type: 'array', of: { type: 'object', fields: { url: { type: 'url', index: ['exact'] }, meta: { type: 'object', fields: { w: { type: 'integer', index: ['exact'] } } } } } } });
@@ -92,6 +92,9 @@ test('definitions: their members, name, storage and slot (04 §5.2, §5.5)', () 
   assert.match(defErr([]), /a definition is an object/);
   assert.match(defErr({ name: 'x', storage: 'regular' }), /definition: missing fields/);
   assert.match(defErr(regular({}, { title: 'X' })), /unknown member title/);
+  assert.match(defErr(regular({}, { max_lifetime: 60 })), /unknown member max_lifetime/, 'the old snake_case name');
+  assert.match(defErr(regular({ reply_version: { type: 'event' } })), /member names/);
+  assert.equal(defErr(regular({ replyVersion: { type: 'event', index: ['exact'] } })), 'no error');
   for (const name of ['Post', 'post-', '-post', 'two--words', 'a_b', 'a.b', '']) assert.match(defErr({ ...regular({}), name }), /name/, name);
   assert.match(defErr({ ...regular({}), name: 'x'.repeat(65) }), /at most 64 characters/);
   assert.equal(defErr({ ...regular({}), name: 'encryption-key2' }), 'no error');
@@ -108,7 +111,7 @@ test('definitions: their members, name, storage and slot (04 §5.2, §5.5)', () 
   assert.match(defErr({ name: 'x', storage: 'addressable', slot: { type: 'ulid', max: 3 }, fields: {} }), /a ulid takes no max/);
 });
 
-test('definitions: required, scope, expires and max_lifetime', () => {
+test('definitions: required, scope, expires and maxLifetime', () => {
   assert.equal(defErr(regular({ a: { type: 'string' } }, { required: ['a'] })), 'no error');
   assert.match(defErr(regular({ a: { type: 'string' } }, { required: ['b'] })), /required: b is not in fields/);
   assert.match(defErr(regular({ a: { type: 'string' } }, { required: ['a', 'a'] })), /twice/);
@@ -116,10 +119,10 @@ test('definitions: required, scope, expires and max_lifetime', () => {
   assert.match(defErr(regular({ n: { type: 'integer' } }, { scope: ['n'] })), /scope: n is not a field of type string or url/);
   assert.match(defErr(regular({}, { scope: ['missing'] })), /scope: missing is not a field/);
   assert.match(defErr(regular({ a: { type: 'string' } }, { scope: Array(9).fill('a') })), /at most 8 elements/);
-  for (const expires of ['optional', 'required']) assert.equal(defErr(regular({}, { expires, max_lifetime: 60 })), 'no error');
-  assert.equal(defErr(regular({}, { max_lifetime: 60 })), 'no error', 'no expires is optional');
-  assert.match(defErr(regular({}, { expires: 'forbidden', max_lifetime: 60 })), /max_lifetime: not with expires forbidden/);
-  assert.match(defErr(regular({}, { max_lifetime: 0 })), /max_lifetime: must be at least 1/);
+  for (const expires of ['optional', 'required']) assert.equal(defErr(regular({}, { expires, maxLifetime: 60 })), 'no error');
+  assert.equal(defErr(regular({}, { maxLifetime: 60 })), 'no error', 'no expires is optional');
+  assert.match(defErr(regular({}, { expires: 'forbidden', maxLifetime: 60 })), /maxLifetime: not with expires forbidden/);
+  assert.match(defErr(regular({}, { maxLifetime: 0 })), /maxLifetime: must be at least 1/);
   assert.match(defErr(regular({}, { expires: 'never' })), /expires: must be one of/);
 });
 
@@ -297,8 +300,11 @@ test('values of each type (04 §5.3)', () => {
   bad({ type: 'object', fields: { a: { type: 'integer' } }, required: ['a'] }, {}, /missing a/);
   bad({ type: 'object', fields: {} }, { a: 1 }, /unknown member a/);
   bad({ type: 'object', fields: {} }, [], /must be an object/);
-  ok({ type: 'map', of: { type: 'string' }, max: 2 }, { content: 'x', 'kind-2': 'y' });
+  ok({ type: 'map', of: { type: 'string' }, max: 2 }, { content: 'x', kind2: 'y' });
   bad({ type: 'map', of: { type: 'string' }, max: 1 }, { a: 'x', b: 'y' }, /at most 1 members/);
   bad({ type: 'map', of: { type: 'string' } }, { a: 1 }, /v.a: must be a string/);
   bad({ type: 'map', of: { type: 'string' } }, { A: 'x' }, /member names/);
+  ok({ type: 'map', of: { type: 'string' } }, { replyVersion: 'x' });
+  bad({ type: 'map', of: { type: 'string' } }, { reply_version: 'x' }, /member names are a lowercase letter, then letters and digits/);
+  bad({ type: 'map', of: { type: 'string' } }, { 'reply-version': 'x' }, /member names/);
 });
