@@ -165,34 +165,22 @@ optional `relays` of a name ([07 §1](../spec/07-names.md#1-lookup)).
 
 ### Proof of work
 
-Nothing in the draft lets a record show that work went into it. Nostr has
-[NIP-13](https://github.com/nostr-protocol/nips/blob/master/13.md): leading
-zero bits of the event id, a `nonce` tag, and a committed target, which
-relays and clients use against spam. Ankh's members are closed
-([04 §1](../spec/04-records.md#1-format)), so a nonce can't be a tag a kind
-adds; it has to be part of the protocol.
+Records can carry work: a `nonce` member, and the leading zero bits of the
+id ([04 §1.3](../spec/04-records.md#13-proof-of-work)), which relays ask for
+by kind and can filter on ([05 §5](../spec/05-relays.md#5-relay-information)).
+What's left:
 
-- [ ] **Where the work goes.** A new envelope member, such as `pow` with a
-  nonce and a committed target, covered by the id. A record's id leaves out
-  `sig` ([04 §1](../spec/04-records.md#1-format)), so the work is done on the
-  id and the record is signed once at the end, as on Nostr. Decide whether
-  the work counts leading zero bits of the id itself, or of a separate digest
-  so that it doesn't depend on the id's multihash.
-- [ ] **What it proves, and for whom.** Whether a committed target is enough,
-  or the work should also bind to a relay or a time, so one record's work
-  isn't reused everywhere forever. Whether edits of an addressable record
-  each need their own work.
-- [ ] **Relays asking for it.** A minimum difficulty in relay information
-  ([05 §5](../spec/05-relays.md#5-relay-information)), perhaps per kind, and an
-  error code with the difficulty needed in the answer, so clients retry with
-  more work rather than guess.
-- [ ] **Queries by it.** Whether relays index the difficulty, so clients can
-  ask for only records above some amount of work, as a spam filter.
-- [ ] **Cost on weak devices.** Measure SHA-256 work in browser JS and WASM on
-  cheap phones, and say how long a sensible target takes, next to the
-  signature's own cost.
-- [ ] **Other kinds of work**: work on an authentication or a request rather
-  than a record, so a relay can ask anonymous readers for it too.
+- [ ] **Cost on real phones.** The rationale's numbers are a laptop's
+  ([rationale](rationale.md#proof-of-work-on-the-id)). Measure JavaScript and
+  WASM SHA-256 on cheap Android phones and older iPhones, in a browser and
+  in a web worker, and say what targets relays should ask of everyone.
+- [ ] **Work on requests**: work on an authentication or a query rather
+  than a record, so a relay can ask it of anonymous readers too. An auth
+  record ([05 §4](../spec/05-relays.md#4-authentication)) already takes a
+  `nonce`, but anonymous requests have none.
+- [ ] **Work that rises with load.** Whether a relay can raise what it asks
+  while it is flooded, and how clients learn the new number without
+  being refused first.
 
 ### Paid and gated relays
 

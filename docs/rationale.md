@@ -273,9 +273,9 @@ NSID and resolves it through DNS, so a schema can change under its name.
 Ceramic's ComposeDB names models by stream id, and its nodes index only the
 models they choose, which Ankh's relays also may.
 
-### Eleven members, seven of them in a regular record
+### Twelve members, seven of them in a regular record
 
-A Nostr event has seven members. An Ankh record has eleven
+A Nostr event has seven members. An Ankh record has twelve
 ([04 §1](../spec/04-records.md#1-format)), of which a regular record uses
 seven. Nostr's seven were never the whole header, though: the `d` tag, which
 makes a record addressable, and the `expiration` tag are protocol fields that
@@ -292,6 +292,7 @@ follows from something Ankh does that Nostr doesn't:
 | `d` tag | `slot` | Addressable records have an address |
 | `expiration` tag | `expires` | Relays enforce it |
 | | `prev` | Forks are merged, not overwritten |
+| `nonce` tag (NIP-13) | `nonce` | Relays count work without reading tags |
 | `tags`, `content` | `body` | Relays query a structured body without knowing what it means |
 | `sig` | `sig` | |
 
@@ -329,6 +330,49 @@ accepts.
 Fields that many kinds share keep their meaning by convention, not by
 position: definitions that use `mentions` or `content` use them the same way,
 so that queries across kinds work.
+
+### Proof of work on the id
+
+[NIP-13](https://github.com/nostr-protocol/nips/blob/master/13.md) made
+spam cost something: a `nonce` tag varied until the event id has enough
+leading zero bits. Ankh keeps the idea and the measure, and moves the nonce
+into the envelope, since the body is the kind's
+([04 §1.3](../spec/04-records.md#13-proof-of-work)). What changed:
+
+- **No committed target.** NIP-13's `nonce` tag names the difficulty its
+  author aimed for, so that a lucky event can't count for more than was
+  meant. But a spammer's lucky records cost the same work on average as
+  anyone's, and spam is a matter of averages. A record's work is just what
+  its id shows, with one member instead of two numbers.
+- **The client does the work.** The id covers the author, the key and the
+  time, so whoever does the work has to know them first. That is why a
+  signer now signs the record the client wrote, instead of filling in the
+  time and key itself ([below](#one-interface-for-signers)).
+- **Bound to the record, not to a relay or a moment.** Work that names a
+  relay would have to be done again for each one, though a record is meant
+  to go to many. The id covers the record's time, and relays refuse records
+  dated ahead of their clocks, so work can't be stocked up for the future;
+  old records keep the work they were made with, as they should, since
+  relays copy them from one another.
+- **Relays say what they ask, and the refusal says it again.** A relay
+  lists its minimum by kind in its information document, and `work-required`
+  names the number, so a client never has to guess, and never does more
+  work than the relay asks.
+- **Queries can ask for it.** A relay that indexes work lets a client ask
+  for records above a threshold, a spam filter that needs no list of whom
+  to trust.
+
+**The cost.** The canonical form sorts `nonce` after the body, so each try
+hashes only what follows it, about 120 bytes, however long the body. In
+JavaScript on a laptop (`npm run measure:work` in the reference
+implementation), that is about 350,000 tries a second against 115,000 when
+rehashing a short post each time, and 17,000 for a post of 10,000
+characters; 16 bits take about 0.2 seconds, 20 bits 3 seconds, and 24 bits
+48 seconds, against 2 ms for the Falcon signature. A cheap phone is several
+times slower, so 16 to 20 bits is where a relay can ask everyone for work.
+A member sorting last would hash one block per try instead of three, but
+in JavaScript the overhead of each call is most of the cost, and it measured
+only about 1.5 times faster: not worth a name that says less than `nonce`.
 
 ### Records, not events
 
@@ -755,11 +799,12 @@ Making Din's signer serve all four showed what else to leave behind:
   a post next year to head every feed. But a signer guards only its own
   clients, and anyone can sign a record with any time. Meanwhile the client
   couldn't know the id until the signer answered, so it couldn't do work on
-  it (proof of work), show it, or link to it before signing. Now the client
-  writes every member but `id` and `sig`, learns which key to name from
-  `connect`, and relays refuse records dated more than ten minutes ahead of
-  their clocks ([05 §2.1](../spec/05-relays.md#21-publishing-forks-and-merges)),
-  which stops future-dating for everyone.
+  it ([proof of work](#proof-of-work-on-the-id)), show it, or link to it
+  before signing. Now the client writes every member but `id` and `sig`,
+  learns which key to name from `connect`, and relays refuse records dated
+  more than ten minutes ahead of their clocks
+  ([05 §2.1](../spec/05-relays.md#21-publishing-forks-and-merges)), which
+  stops future-dating for everyone.
 - **No encryption retrofits.** NIP-04 and NIP-44 are separate methods because
   they came at different times, and both rest on elliptic curves. Ankh's
   `encrypt` and `decrypt` wait for private messages to be specified, and

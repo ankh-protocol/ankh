@@ -89,6 +89,7 @@ Member by member ([04 §1](../spec/04-records.md#1-format)):
 | `d` tag | `slot` | A member relays don't have to dig out of `tags`. Posts have one too, a ULID, so they can be edited |
 | `expiration` tag (NIP-40) | `expires` | Relays enforce it; it's signed, so no one can keep an ephemeral record ([04 §7](../spec/04-records.md#7-expiration)) |
 | | `prev` | The versions an edit replaces, so forks are merged, not overwritten |
+| `nonce` tag (NIP-13) | `nonce` | Work is the id's leading zero bits, as in NIP-13, with no committed target ([04 §1.3](../spec/04-records.md#13-proof-of-work)) |
 | `sig`, Schnorr, 64 bytes in hex | `sig`, FN-DSA-512 (Falcon-512 in the draft), 666 bytes in base64url | Post-quantum. A short post is about 1.3 KB, against Nostr's 0.5 KB |
 
 A record may hold no member but these: everything a kind adds goes in the
