@@ -59,7 +59,7 @@ are a channel's messages ([10 §3](10-channels.md#3-messages)):
 
 | Method | Params | Result | Asks the user |
 | --- | --- | --- | --- |
-| `connect` | `permissions?`, `client?`, `secret?` | `{ "identity": … }` | always |
+| `connect` | `permissions?`, `client?`, `secret?` | `{ "identity": …, "key": … }` | always |
 | `disconnect` | `identity` | `true` | never |
 | `sign` | `identity`, `record`, `definition?` | the signed record | unless allowed (§3) |
 | `derive` | `identity`, `info` | a 32-byte secret, base64url | unless allowed (§3) |
@@ -75,8 +75,10 @@ are a channel's messages ([10 §3](10-channels.md#3-messages)):
 
 Asks the user to give the client an identity. The signer MUST ask, even if
 the client already holds identities, and the user chooses which. It answers
-`{ "identity": <the identity> }`, which the client now holds. Choosing one the
-client already holds is not an error. If the user declines, it is
+`{ "identity": <the identity>, "key": <the key> }`: the identity, which the
+client now holds, and the `key` the client's records name (§2.3), the slot
+of the key record of the signing key the signer signs with for it. Choosing
+one the client already holds is not an error. If the user declines, it is
 `not-allowed`.
 
 | Param | Means |
@@ -97,49 +99,45 @@ identity is `not-found` until the client connects it again.
 
 ### 2.3 `sign`
 
-Signs a record as `identity`. `record` is a **template**: a record without
-the members the signer fills in.
-
-| Member | In the template |
-| --- | --- |
-| `kind`, `body` | Required. |
-| `expires` | Optional. |
-| `slot`, `prev`, `published` | Optional in an addressable kind; not allowed in a regular one. |
-| `id`, `author`, `key`, `updated`, `sig` | Not allowed. |
+Signs a record as `identity`. `record` is the record without `id` and
+`sig`: the client writes every other member, `author`, `key`, the time and
+the slot included, so that it knows the id before it asks. The signer adds
+`id` and `sig` and changes nothing else.
 
 The signer needs the kind's definition ([04 §5](04-records.md#5-kinds)), to
 check what it signs and to show it. It has the core kinds, and keeps the
 definitions it has been given. A client that signs a kind the signer may not
 have passes its definition in `definition`; the signer checks that it hashes
-to the template's `kind` ([04 §5.1](04-records.md#51-kind-ids)), and answers
+to the record's `kind` ([04 §5.1](04-records.md#51-kind-ids)), and answers
 `invalid` if it doesn't. Without either, the signer answers `unsupported`.
 
 The signer:
 
-1. Refuses, with `invalid`, a template with a member it doesn't allow, or of
-   kind `key`, whose records only the root signs (§2.5).
-2. Fills in `author` with `identity`, and `key` with the slot of the key
-   record of the signing key it signs with: its key digest, or for a limited
-   key the digest of its limits and key ([02 §3](02-identity.md#3-how-a-record-proves-its-author)).
-3. For a regular kind, fills in `published` with the time by its own clock.
-   For an addressable kind, fills in `updated` with the time by its own
-   clock; `slot`, if the template has none, with a new lowercase ULID if the
-   kind's slot is a `ulid`, or for kind `def` with the digest of the body
-   ([04 §5.7](04-records.md#57-core-kinds)); and `published`, if the template has none,
-   with `updated`. A template with `prev` and no `published` is `invalid`,
-   since a new version carries the `published` of its address
-   ([04 §1](04-records.md#1-format)).
-4. Computes `id` and `sig`, and MUST check that the result is a valid record
+1. Refuses, with `invalid`, a record with `id` or `sig`, one whose `author`
+   isn't `identity`, or one of kind `key`, whose records only the root signs
+   (§2.5).
+2. Checks that `key` names a signing key it holds for the identity and will
+   sign this record with: issued to it, not revoked, not past its `until`,
+   and, if limited, limited to records such as this one
+   ([03 §1.1](03-keys.md#11-limited-keys)). If it names any other, the
+   signer answers `key-changed` with the key it signs with now (§4), or
+   `unavailable` if it has none.
+3. Computes `id` and `sig`, and MUST check that the result is a valid record
    that follows its kind ([04 §2](04-records.md#2-validation)) before
-   answering with it. A template that can't make one (a body its definition
+   answering with it. A record that can't be one (a body its definition
    doesn't allow, a missing slot, `expires` not after the record's time) is
    `invalid`.
 
-A signer that holds no usable signing key for the identity (none issued to
-it, or each revoked, past its `until`, or limited to records other than this
-one, [03 §1.1](03-keys.md#11-limited-keys)) answers `unavailable`. A signer
-SHOULD make sure the key record of the key it signs with is on the identity's
-relays, so that relays and readers can check what it signs
+A client learns the key to name from `connect` (§2.1), and again from
+`key-changed` when the signer changes keys. It makes the record's time from
+its own clock, and a new lowercase ULID for a slot that is one. The signer
+doesn't check the time, which isn't its to guard: anyone can sign a record
+with any time, and relays refuse records dated after their own clock
+([05 §2.1](05-relays.md#21-publishing-forks-and-merges)). It may show the
+user a time far from now when it asks (§9).
+
+A signer SHOULD make sure the key record of the key it signs with is on the
+identity's relays, so that relays and readers can check what it signs
 ([05 §3](05-relays.md#3-keys)).
 
 **Scope fields.** Some records are worth only as much as one of their body
@@ -263,12 +261,13 @@ whole kind, so a client can be allowed one relay and refused every other.
 
 ## 4. Errors
 
-Every transport reports the same errors, as an object with a `code` and,
-optionally, a `message` for people:
+Every transport reports the same errors, as an object with a `code`,
+optionally a `message` for people, and the members some codes add:
 
 | Code | Means | The client should |
 | --- | --- | --- |
-| `invalid` | A malformed request: a missing or mistyped param, a template the signer won't sign | Fix the call |
+| `invalid` | A malformed request: a missing or mistyped param, a record the signer won't sign | Fix the call |
+| `key-changed` | The record names a key the signer no longer signs with. `key` is the one it does | Name `key`, and make the record again |
 | `not-found` | The client doesn't hold that identity: never given, disconnected, or removed from the signer | Forget the identity |
 | `not-allowed` | The user, or what they remembered, said no; or nobody answered | Keep the identity; only this call failed |
 | `unsupported` | The signer doesn't do this method, or can't for this identity | Do without it |
@@ -450,7 +449,7 @@ The opening request is `connect` (§2.1).
 - An `ankh+connect:` URI stands for a `connect` request with the URI's
   `client` and `permissions`. The signer shows it and asks the user, and
   with their answer makes its connection identity and answers
-  `{ "identity": …, "secret": … }`.
+  `{ "identity": …, "key": …, "secret": … }`.
 
 After pairing, the client holds the identity the user chose, and connects
 others with `connect` over the same channel, without a secret.
@@ -476,7 +475,8 @@ serves web pages, programs and Nostr Connect clients:
   no that wasn't remembered.
 - **Show what is signed.** The kind's name, and the body, as the kind is
   shown in the signer's own client where it knows the kind, and the raw JSON
-  where it doesn't.
+  where it doesn't. Mention the time when it is far from now, such as a post
+  dated last year or a deletion dated next week.
 
 ## 10. Security considerations
 

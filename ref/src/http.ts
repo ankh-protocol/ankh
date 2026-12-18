@@ -11,6 +11,7 @@ export const ERROR_STATUS = {
   restricted: 403,
   'key-revoked': 403,
   'key-expired': 403,
+  future: 403,
   'kind-refused': 403,
   missing: 409,
   'key-missing': 409,

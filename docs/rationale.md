@@ -750,6 +750,16 @@ Making Din's signer serve all four showed what else to leave behind:
   learned each one's tags so it could ask "sign in to relay.example.com?"
   rather than "sign kind 22242?". Ankh's kind definitions name these fields
   instead, so one rule covers them all, and kinds yet to be written.
+- **The client writes the whole record.** An earlier draft had the signer
+  fill in the time, the key and a post's ULID, so that an app couldn't date
+  a post next year to head every feed. But a signer guards only its own
+  clients, and anyone can sign a record with any time. Meanwhile the client
+  couldn't know the id until the signer answered, so it couldn't do work on
+  it (proof of work), show it, or link to it before signing. Now the client
+  writes every member but `id` and `sig`, learns which key to name from
+  `connect`, and relays refuse records dated more than ten minutes ahead of
+  their clocks ([05 §2.1](../spec/05-relays.md#21-publishing-forks-and-merges)),
+  which stops future-dating for everyone.
 - **No encryption retrofits.** NIP-04 and NIP-44 are separate methods because
   they came at different times, and both rest on elliptic curves. Ankh's
   `encrypt` and `decrypt` wait for private messages to be specified, and

@@ -57,7 +57,7 @@ export type PutResult =
   | { ok: false; code: 'missing'; missing: string[]; message: string }
   | { ok: false; code: 'key-missing'; key: string; message: string }
   | { ok: false; code: 'kind-missing'; kind: string; message: string }
-  | { ok: false; code: 'deleted' | 'expired' | 'invalid' | 'key-revoked' | 'key-expired'; message: string };
+  | { ok: false; code: 'deleted' | 'expired' | 'future' | 'invalid' | 'key-revoked' | 'key-expired'; message: string };
 
 /** The heads among some versions of one address: those no other version names in its `prev` (04 §6.1). */
 export function headsOf<T extends Pick<AnkhRecord, 'id' | 'prev'>>(versions: Iterable<T>): T[] {
@@ -81,6 +81,9 @@ function compareSort(a: Scalar | undefined, b: Scalar | undefined): number {
   return a < b ? -1 : 1;
 }
 
+
+/** 05 §2.1: how far after the relay's clock a record's time may be, in milliseconds. */
+export const MAX_FUTURE_MS = 10 * 60 * 1000;
 
 export interface StoreOptions {
   /** The index modes the store supports (05 §2.4, §5). `exact` always; all three by default. */
@@ -178,6 +181,9 @@ export class Store {
     } else {
       const accepts = acceptsRecord(this.keyState(e.author, e.key)!, e);
       if (!accepts.ok) return { ok: false, code: accepts.code, message: accepts.reason };
+    }
+    if (timeOf(e) > timestamp(this.now() + MAX_FUTURE_MS)) {
+      return { ok: false, code: 'future', message: 'the record is dated more than ten minutes from now' };
     }
     return this.put(e);
   }

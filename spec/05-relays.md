@@ -186,6 +186,7 @@ saying why:
 | `restricted` | `403` | The authenticated identity isn't allowed to do this. |
 | `key-revoked` | `403` | The record's key has been revoked, and the record was made after, or the key was compromised and the root didn't endorse the record ([03 §5](03-keys.md#5-what-relays-and-clients-do)). |
 | `key-expired` | `403` | The record was made after its key's `until` time ([03 §5](03-keys.md#5-what-relays-and-clients-do)). |
+| `future` | `403` | The record's time is more than ten minutes after the relay's clock (§2.1). |
 | `kind-refused` | `403` | The relay doesn't take records of this kind, or this definition (§6). |
 | `missing` | `409` | The record replaces versions the relay doesn't have (§2.1). `missing` lists their ids. |
 | `key-missing` | `409` | The relay doesn't have the key record for the record's key (§3). `key` is the record's `key`, the key record's slot. |
@@ -228,6 +229,15 @@ time ([04 §1](04-records.md#1-format)), or, for a compromised key, if the root 
 answers `key-revoked` or `key-expired`
 ([03 §5](03-keys.md#5-what-relays-and-clients-do)). Records copied from
 another relay are judged the same way as new ones.
+
+A relay refuses a record whose time ([04 §1](04-records.md#1-format)) is more
+than ten minutes after its own clock, with `future`. Whoever signs a record
+chooses its time, and nothing but the relays' clocks stops a record dated
+next year from heading every feed sorted by time until then, or a deletion
+dated next week from removing every version its address gets meanwhile
+([04 §8](04-records.md#8-deletion)). The record isn't invalid: once its time
+comes, the relay takes it. Records dated in the past are taken, as imports
+and copies from other relays are.
 
 A relay then applies the rules for storing versions
 ([04 §6.4](04-records.md#64-rules-for-storing-versions)). When it stores the

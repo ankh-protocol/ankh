@@ -366,6 +366,18 @@ test('expired records are refused and stop being served', () => {
   assert.equal(code(live.publish(ev({ kind: K.typing, at: 1, expires: 20_000, body: {} }))), 'expired');
 });
 
+test('records dated more than ten minutes after the store\'s clock are refused until their time comes', () => {
+  let now = T0 + 10_000;
+  const s = storeWith(() => now, [erin]);
+  const soon = ev({ at: 10_000 + 10 * 60_000, body: text('just in time') });
+  const later = ev({ at: 10_000 + 10 * 60_000 + 1, body: text('too early') });
+  assert.equal(code(s.publish(soon)), 'ok');
+  refused(s.publish(later), 'future', /more than ten minutes from now/);
+  // Nothing is wrong with the record: once its time is near, it is taken.
+  now += 1;
+  assert.equal(code(s.publish(later)), 'ok');
+});
+
 test('key records: needed before the records they sign, and revocation stops records made after it', () => {
   let now = T0 + 1_000;
   const s = new Store(() => now);
