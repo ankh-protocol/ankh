@@ -76,8 +76,8 @@ are a channel's messages ([10 §3](10-channels.md#3-messages)):
 Asks the user to give the client an identity. The signer MUST ask, even if
 the client already holds identities, and the user chooses which. It answers
 `{ "identity": <the identity>, "key": <the key> }`: the identity, which the
-client now holds, and the `key` the client's records name (§2.3), the slot
-of the key record of the signing key the signer signs with for it. Choosing
+client now holds, and the slot of the key record of the signing key the
+signer signs with for it, which records it signs name in `key` (§2.3). Choosing
 one the client already holds is not an error. If the user declines, it is
 `not-allowed`.
 
@@ -99,41 +99,53 @@ identity is `not-found` until the client connects it again.
 
 ### 2.3 `sign`
 
-Signs a record as `identity`. `record` is the record without `id` and
-`sig`: the client writes every other member, `author`, `key`, the time and
-the slot included, so that it knows the id before it asks, and can do work
-on it with `nonce` ([04 §1.3](04-records.md#13-proof-of-work)). The signer
-adds `id` and `sig` and changes nothing else.
+Signs a record as `identity`. `record` is a **template**: the record without
+`id` and `sig`, and, if the client likes, without `author` and `key`, which
+the signer fills in, as NIP-07's signer fills in `pubkey`.
+
+| Member | In the template |
+| --- | --- |
+| `kind`, `published`, `body` | Required. |
+| `updated`, `slot` | Required in an addressable kind; not allowed in a regular one. |
+| `prev`, `expires`, `nonce` | As the record has them. |
+| `author`, `key` | Optional: filled in by the signer when absent, checked when present. |
+| `id`, `sig` | Not allowed. |
+
+The client writes everything the record says, its time and slot included:
+the time from its own clock, as NIP-07's `created_at`, and a new lowercase
+ULID for a slot that is one. A client that needs to know the id before it
+asks, to do work on it with `nonce` ([04 §1.3](04-records.md#13-proof-of-work)),
+writes `author` and `key` too, so that the signer adds only `id` and `sig`.
+It learns the key from `connect` (§2.1).
 
 The signer needs the kind's definition ([04 §5](04-records.md#5-kinds)), to
 check what it signs and to show it. It has the core kinds, and keeps the
 definitions it has been given. A client that signs a kind the signer may not
 have passes its definition in `definition`; the signer checks that it hashes
-to the record's `kind` ([04 §5.1](04-records.md#51-kind-ids)), and answers
+to the template's `kind` ([04 §5.1](04-records.md#51-kind-ids)), and answers
 `invalid` if it doesn't. Without either, the signer answers `unsupported`.
 
 The signer:
 
-1. Refuses, with `invalid`, a record with `id` or `sig`, one whose `author`
-   isn't `identity`, or one of kind `key`, whose records only the root signs
-   (§2.5).
-2. Checks that `key` names a signing key it holds for the identity and will
-   sign this record with: issued to it, not revoked, not past its `until`,
-   and, if limited, limited to records such as this one
-   ([03 §1.1](03-keys.md#11-limited-keys)). If it names any other, the
-   signer answers `key-changed` with the key it signs with now (§4), or
-   `unavailable` if it has none.
-3. Computes `id` and `sig`, and MUST check that the result is a valid record
+1. Refuses, with `invalid`, a template with a member it doesn't allow, one
+   whose `author` isn't `identity`, or one of kind `key`, whose records only
+   the root signs (§2.5).
+2. Fills in `author` with `identity`, if the template has none.
+3. Chooses the signing key it signs with: one it holds for the identity,
+   issued to it, not revoked, not past its `until`, and, if limited, limited
+   to records such as this one ([03 §1.1](03-keys.md#11-limited-keys)). It
+   answers `unavailable` if it has none. If the template has no `key`, it
+   fills in the slot of that key's key record. If the template names
+   another key, it answers `key-changed` with the one it signs with now
+   (§4), and the client makes the record again.
+4. Computes `id` and `sig`, and MUST check that the result is a valid record
    that follows its kind ([04 §2](04-records.md#2-validation)) before
-   answering with it. A record that can't be one (a body its definition
-   doesn't allow, a missing slot, `expires` not after the record's time) is
-   `invalid`.
+   answering with it. A template that can't make one (a body its definition
+   doesn't allow, `expires` not after the record's time) is `invalid`.
 
-A client learns the key to name from `connect` (§2.1), and again from
-`key-changed` when the signer changes keys. It makes the record's time from
-its own clock, and a new lowercase ULID for a slot that is one. The signer
-doesn't check the time, which isn't its to guard: anyone can sign a record
-with any time, and relays refuse records dated after their own clock
+The signer changes nothing the template has. It doesn't check the time,
+which isn't its to guard: anyone can sign a record with any time, and relays
+refuse records dated after their own clock
 ([05 §2.1](05-relays.md#21-publishing-forks-and-merges)). It may show the
 user a time far from now when it asks (§9).
 
@@ -267,8 +279,8 @@ optionally a `message` for people, and the members some codes add:
 
 | Code | Means | The client should |
 | --- | --- | --- |
-| `invalid` | A malformed request: a missing or mistyped param, a record the signer won't sign | Fix the call |
-| `key-changed` | The record names a key the signer no longer signs with. `key` is the one it does | Name `key`, and make the record again |
+| `invalid` | A malformed request: a missing or mistyped param, a template the signer won't sign | Fix the call |
+| `key-changed` | The template names a key the signer doesn't sign with. `key` is the one it does | Name `key`, and make the record again |
 | `not-found` | The client doesn't hold that identity: never given, disconnected, or removed from the signer | Forget the identity |
 | `not-allowed` | The user, or what they remembered, said no; or nobody answered | Keep the identity; only this call failed |
 | `unsupported` | The signer doesn't do this method, or can't for this identity | Do without it |

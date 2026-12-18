@@ -345,9 +345,9 @@ into the envelope, since the body is the kind's
   anyone's, and spam is a matter of averages. A record's work is just what
   its id shows, with one member instead of two numbers.
 - **The client does the work.** The id covers the author, the key and the
-  time, so whoever does the work has to know them first. That is why a
-  signer now signs the record the client wrote, instead of filling in the
-  time and key itself ([below](#one-interface-for-signers)).
+  time, so whoever does the work has to know them first. As with NIP-07,
+  the client sets the time; a client doing work also names the key, which
+  it learns from the signer ([below](#one-interface-for-signers)).
 - **Bound to the record, not to a relay or a moment.** Work that names a
   relay would have to be done again for each one, though a record is meant
   to go to many. The id covers the record's time, and relays refuse records
@@ -794,17 +794,21 @@ Making Din's signer serve all four showed what else to leave behind:
   learned each one's tags so it could ask "sign in to relay.example.com?"
   rather than "sign kind 22242?". Ankh's kind definitions name these fields
   instead, so one rule covers them all, and kinds yet to be written.
-- **The client writes the whole record.** An earlier draft had the signer
-  fill in the time, the key and a post's ULID, so that an app couldn't date
-  a post next year to head every feed. But a signer guards only its own
-  clients, and anyone can sign a record with any time. Meanwhile the client
-  couldn't know the id until the signer answered, so it couldn't do work on
-  it ([proof of work](#proof-of-work-on-the-id)), show it, or link to it
-  before signing. Now the client writes every member but `id` and `sig`,
-  learns which key to name from `connect`, and relays refuse records dated
+- **The client writes the record, as on Nostr.** NIP-07's `signEvent`
+  takes `created_at`, `kind`, `tags` and `content`, and the signer adds only
+  `pubkey`, which the client already knows, so a Nostr client knows every
+  byte of the id before it asks. An earlier draft had the signer fill in the
+  time and a post's ULID as well, so that an app couldn't date a post next
+  year to head every feed. But a signer guards only its own clients, and
+  anyone can sign a record with any time, so relays now refuse records dated
   more than ten minutes ahead of their clocks
   ([05 §2.1](../spec/05-relays.md#21-publishing-forks-and-merges)), which
-  stops future-dating for everyone.
+  stops future-dating for everyone. The signer still fills in `author` and
+  `key` when the template leaves them out, as NIP-07's fills in `pubkey`.
+  But `key`, unlike `pubkey`, is the signer's choice, so a client that has
+  to know the id first, to do [work](#proof-of-work-on-the-id) on it, names
+  the key it learned from `connect`, and hears `key-changed` if the signer
+  has moved on.
 - **No encryption retrofits.** NIP-04 and NIP-44 are separate methods because
   they came at different times, and both rest on elliptic curves. Ankh's
   `encrypt` and `decrypt` wait for private messages to be specified, and
