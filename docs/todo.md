@@ -163,6 +163,73 @@ optional `relays` of a name ([07 §1](../spec/07-names.md#1-lookup)).
   the answer must protect (an author no relay can hide, any client working
   with any relay, small relays staying viable), since these pull apart.
 
+### Proof of work
+
+Nothing in the draft lets a record show that work went into it. Nostr has
+[NIP-13](https://github.com/nostr-protocol/nips/blob/master/13.md): leading
+zero bits of the event id, a `nonce` tag, and a committed target, which
+relays and clients use against spam. Ankh's members are closed
+([04 §1](../spec/04-records.md#1-format)), so a nonce can't be a tag a kind
+adds; it has to be part of the protocol.
+
+- [ ] **Where the work goes.** A new envelope member, such as `pow` with a
+  nonce and a committed target, covered by the id. A record's id leaves out
+  `sig` ([04 §1](../spec/04-records.md#1-format)), so the work is done on the
+  id and the record is signed once at the end, as on Nostr. Decide whether
+  the work counts leading zero bits of the id itself, or of a separate digest
+  so that it doesn't depend on the id's multihash.
+- [ ] **What it proves, and for whom.** Whether a committed target is enough,
+  or the work should also bind to a relay or a time, so one record's work
+  isn't reused everywhere forever. Whether edits of an addressable record
+  each need their own work.
+- [ ] **Relays asking for it.** A minimum difficulty in relay information
+  ([05 §5](../spec/05-relays.md#5-relay-information)), perhaps per kind, and an
+  error code with the difficulty needed in the answer, so clients retry with
+  more work rather than guess.
+- [ ] **Queries by it.** Whether relays index the difficulty, so clients can
+  ask for only records above some amount of work, as a spam filter.
+- [ ] **Cost on weak devices.** Measure SHA-256 work in browser JS and WASM on
+  cheap phones, and say how long a sensible target takes, next to the
+  signature's own cost.
+- [ ] **Other kinds of work**: work on an authentication or a request rather
+  than a record, so a relay can ask anonymous readers for it too.
+
+### Paid and gated relays
+
+Relays may refuse what they like (`blocked`, `restricted`, `rate-limited`;
+[05 §1.6](../spec/05-relays.md#16-errors)), but there is no standard way for
+one to say what it would take to be let in: payment, membership, an invite,
+a captcha, proof of work. On Nostr, NIP-11's `limitation` and `fees` describe
+paid relays loosely, and each paid relay has its own sign-up page.
+
+- [ ] **Saying what a relay requires.** Relay information
+  ([05 §5](../spec/05-relays.md#5-relay-information)) lists its gates, for
+  reading and for writing, per kind where it differs: what each costs and for
+  how long, and where to satisfy it. Clients show this before a user picks a
+  relay.
+- [ ] **Answering a gated request.** An error that says which gate applies
+  and how to pass it, perhaps `402 Payment Required` with a code such as
+  `payment-required` and a body naming the price and a payment endpoint, as
+  `401` with `auth-required` does for authentication
+  ([05 §4](../spec/05-relays.md#4-authentication)).
+- [ ] **Paying.** Which methods to standardize (Lightning invoices, Cashu
+  tokens sent with the request, [L402](https://docs.lightning.engineering/the-lightning-network/l402)
+  macaroons, card checkout on a web page) and whether payment is per
+  identity (a subscription bound to the authenticated identity), per request,
+  or per record. A wallet over a channel ([10](../spec/10-channels.md)) could
+  let clients pay without leaving the app.
+- [ ] **Proving access afterwards.** Once paid, how the relay recognizes the
+  user: membership tied to the authenticated identity, a token or receipt the
+  client presents, or a record the relay publishes, such as a membership
+  record a join could check.
+- [ ] **Gates other than payment**: invites, captchas, proof of work (above),
+  approval by a publication (see Moderation), and how a relay combines them
+  ("pay, or be invited").
+- [ ] **Privacy.** Payment and authentication link a user's identity to what
+  they read; consider gates satisfied anonymously, such as blinded tokens
+  (Cashu, Privacy Pass), so a reader can pay without the relay learning who
+  they are.
+
 ## Queries
 
 ### One filter language
