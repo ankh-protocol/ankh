@@ -314,11 +314,11 @@
       "expected": []
     },
     {
-      "name": "records with at least 16 bits of work, read from their ids",
+      "name": "records with at least 16 bits of work: ids below 12200001",
       "query": {
         "where": {
-          "work": {
-            "$gte": 16
+          "id": {
+            "$lt": "12200001"
           }
         }
       },
@@ -327,12 +327,12 @@
       ]
     },
     {
-      "name": "posts with less than 16 bits of work",
+      "name": "posts with less than 16 bits of work: ids from 12200001 up",
       "query": {
         "where": {
           "kind": "122047172a6c58a7666bbcb231e8968c97d73f032d04c0a1b38fc0f04e26026a1cef",
-          "work": {
-            "$lt": 16
+          "id": {
+            "$gte": "12200001"
           }
         }
       },

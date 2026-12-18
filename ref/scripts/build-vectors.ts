@@ -11,6 +11,7 @@ import { AUTH_KIND, checkDefinition, DEF_KIND, DELETION_KIND, KEY_KIND, kindOf, 
 import { compilePattern } from '../src/iregexp.ts';
 import { Store } from '../src/store.ts';
 import { validateRecord } from '../src/validate.ts';
+import { workBound } from '../src/work.ts';
 import { at, DEFINITIONS, kem, key, makeIdentity, root, T0 } from '../test/helpers.ts';
 
 /** The kinds the record and query vectors use, besides the core kinds. */
@@ -478,8 +479,8 @@ function keyVectors() {
     { name: 'full text: the same words in another order are not the phrase', query: { where: { $text: '"ankh testing"' } } },
     { name: 'full text: a word excluded with -, here the typo of an earlier version', query: { where: { $text: 'laptop -helo' } } },
     { name: 'full text: a phrase excluded', query: { where: { $text: 'laptop -"hello from"' } } },
-    { name: 'records with at least 16 bits of work, read from their ids', query: { where: { work: { $gte: 16 } } } },
-    { name: 'posts with less than 16 bits of work', query: { where: { kind: K.post, work: { $lt: 16 } } } },
+    { name: 'records with at least 16 bits of work: ids below 12200001', query: { where: { id: { $lt: workBound(16) } } } },
+    { name: 'posts with less than 16 bits of work: ids from 12200001 up', query: { where: { kind: K.post, id: { $gte: workBound(16) } } } },
     { name: 'full text, with an exact condition, best matches first', query: { where: { 'body.topics': 'ankh', $text: 'laptop hello' }, sort: { score: -1 } } },
   ].map((q) => ({ ...q, expected: store.query(q.query).map((e) => e.id) }));
   // Counts over the same store (05 §2.6).

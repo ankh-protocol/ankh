@@ -33,6 +33,19 @@ export function workOf(id: string): number {
 }
 
 /**
+ * 04 §1.3: the id every record with at least `bits` of work sorts below, so
+ * that `{"id": {"$lt": workBound(bits)}}` finds them: `1220` and the hash
+ * 2^(256 - bits) in 64 hex digits, without its trailing zeros. With 0 bits,
+ * every id is below it.
+ */
+export function workBound(bits: number): string {
+  if (!Number.isInteger(bits) || bits < 0 || bits > 256) fail('invalid', 'work is from 0 to 256 bits');
+  if (bits === 0) return SHA256_MULTIHASH_PREFIX.slice(0, -1) + '1';
+  const h = (1n << BigInt(256 - bits)).toString(16).padStart(64, '0');
+  return SHA256_MULTIHASH_PREFIX + h.replace(/0+$/, '');
+}
+
+/**
  * Find a `nonce` that gives a record at least `bits` of work (04 §1.3).
  * `fields` is the record without `id` and `sig`; any `nonce` it has is
  * replaced. Tries `start`, `start + 1` and so on, up to `limit` tries.

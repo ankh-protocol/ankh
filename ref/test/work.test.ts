@@ -6,7 +6,7 @@ import { canonical, digestOf } from '../src/codec.ts';
 import { checkEnvelope } from '../src/record.ts';
 import { checkQuery } from '../src/query.ts';
 import { ERROR_STATUS, publishResponse, type ErrorBody } from '../src/http.ts';
-import { mine, splitAtNonce, workOf } from '../src/work.ts';
+import { mine, splitAtNonce, workBound, workOf } from '../src/work.ts';
 import { at, K, makeIdentity, record, storeWith, T0, text } from './helpers.ts';
 
 const ivy = makeIdentity('work/ivy');
@@ -90,16 +90,32 @@ test('a relay that asks for work refuses records with less, says how much, and t
   assert.equal(s.workFor(K.article), 0);
 });
 
-test('queries filter on work, which isn\'t a member, and can\'t sort on it or name the nonce', () => {
+test('the id bound for b bits is 2^(256 - b) in hex without trailing zeros, as the spec\'s table gives', () => {
+  const table: [number, string][] = [[8, '122001'], [16, '12200001'], [17, '122000008'], [18, '122000004'], [19, '122000002'], [20, '122000001'], [24, '1220000001']];
+  for (const [bits, bound] of table) assert.equal(workBound(bits), bound, `${bits} bits`);
+  assert.equal(workBound(256), '1220' + zero(63) + '1');
+  assert.equal(workBound(1), '12208');
+  // Every id with b bits is below the bound, and every id with fewer is not.
+  for (let bits = 1; bits <= 64; bits++) {
+    const at = '1220' + ((1n << BigInt(256 - bits)) - 1n).toString(16).padStart(64, '0'); // the largest id with `bits` bits
+    const below = workBound(bits);
+    assert.equal(workOf(at), bits, at);
+    assert.ok(at < below, `${at} < ${below}`);
+    const fewer = workBound(bits).padEnd(68, '0'); // 2^(256 - bits) itself, with one bit fewer
+    assert.equal(workOf(fewer), bits - 1);
+    assert.ok(!(fewer < below));
+  }
+  assert.match(err(() => workBound(257)), /work is from 0 to 256 bits/);
+  assert.ok('1220' + 'f'.repeat(64) < workBound(0));
+});
+
+test('a range on id finds records by their work, and the nonce can\'t be queried', () => {
   const s = storeWith(T0 + 1_000_000, [ivy]);
   const cheap = [1, 2, 3].map((i) => record(ivy, { at: i, body: text(`cheap ${i}`), nonce: 0 })).filter((r) => workOf(r.id) < 8);
   const costly = record(ivy, { at: 4, body: text('costly'), work: 8 });
   for (const r of [...cheap, costly]) assert.deepEqual(s.publish(r), { ok: true });
-  assert.deepEqual(s.query({ where: { work: { $gte: 8 } } }).map((r) => r.id), [costly.id]);
-  assert.deepEqual(s.query({ where: { kind: K.statement, work: { $lt: 8 } } }).map((r) => r.id).sort(), cheap.map((r) => r.id).sort());
-  assert.equal(s.count({ where: { work: { $gte: 0 } }, versions: 'all' }) >= 4, true);
-  assert.match(err(() => checkQuery({ where: {}, sort: { work: -1 } })), /work can't be sorted on/);
-  assert.match(err(() => checkQuery({ where: { work: '8' } })), /work: compare it with an integer/);
-  assert.match(err(() => checkQuery({ where: { work: { $all: [8] } } })), /\$all could never match/);
+  assert.deepEqual(s.query({ where: { kind: K.statement, id: { $lt: workBound(8) } } }).map((r) => r.id), [costly.id]);
+  assert.deepEqual(s.query({ where: { kind: K.statement, id: { $gte: workBound(8) } } }).map((r) => r.id).sort(), cheap.map((r) => r.id).sort());
   assert.match(err(() => checkQuery({ where: { nonce: 1 } })), /unknown field nonce/);
+  assert.match(err(() => checkQuery({ where: { work: { $gte: 8 } } })), /unknown field work/);
 });

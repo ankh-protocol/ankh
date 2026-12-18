@@ -358,9 +358,11 @@ into the envelope, since the body is the kind's
   lists its minimum by kind in its information document, and `work-required`
   names the number, so a client never has to guess, and never does more
   work than the relay asks.
-- **Queries can ask for it.** A relay that indexes work lets a client ask
-  for records above a threshold, a spam filter that needs no list of whom
-  to trust.
+- **Queries ask for it with a range on `id`.** Ids sort in the order of
+  their hashes, so records with at least 16 bits are those whose ids sort
+  below `12200001`. Every relay already answers a range on `id`, so a spam
+  filter that needs no list of whom to trust costs relays nothing new, and
+  there is no `work` field that a reader might expect in the record.
 
 **The cost.** The canonical form sorts `nonce` after the body, so each try
 hashes only what follows it, about 120 bytes, however long the body. In

@@ -378,11 +378,9 @@ records whose kind indexes it ([04 §5.4](04-records.md#54-indexes)), as below.
 Examples write kinds as `<post>` for the id of a kind named `post`
 ([04 §1](04-records.md#1-format)).
 
-**Work.** `work` is a record's work, an integer from 0 to 256 read from its
-id ([04 §1.3](04-records.md#13-proof-of-work)), which isn't a member but can
-be filtered on as one, so that a client can leave out records that cost
-little to make: `{"work": {"$gte": 16}}`. It can't be sorted on, and relays
-needn't support it (§2.4).
+**Work.** A range on `id` finds the records with at least some work, such
+as `{"id": {"$lt": "12200001"}}` for 16 bits
+([04 §1.3](04-records.md#13-proof-of-work)).
 
 **Matching.** A filter is an object. Its members are ANDed. A member whose
 value is a string, integer or boolean matches records where the field equals
@@ -483,13 +481,12 @@ Rules:
   are strings, so they compare as times. A range never matches a value of
   another type.
 - A comparison of `published`, `updated` or `expires` with anything but a
-  timestamp, or of `work` with anything but an integer, makes the query
-  invalid.
+  timestamp makes the query invalid.
 - A regular record has no `updated`. Conditions and sorts on `updated` treat
   its `published` as its `updated`, so that a query over every version of
   many kinds sorts them all by when they were made.
-- `$all` on `work`, or on a member with one value (`id`, `author`, `kind`,
-  `slot`…), makes the query invalid: it could never match.
+- `$all` on a member with one value (`id`, `author`, `kind`, `slot`…)
+  makes the query invalid: it could never match.
 - Not supported: `$regex`, `$where`, `$expr`, `$size`, `$type`, and
   MongoDB's aggregation pipeline.
 
@@ -591,9 +588,7 @@ Rules:
 
 Relays index what each kind's definition says ([04 §5.4](04-records.md#54-indexes)),
 and every member of the envelope but `sig` and `nonce`. Nobody has to guess
-what a kind's fields hold: its definition says. A relay MAY index records'
-work, and says so in its information document (§5); one that doesn't
-refuses conditions on `work` with `unsupported`.
+what a kind's fields hold: its definition says.
 
 - A relay MUST index the paths a kind marks `exact`.
 - A relay SHOULD index the paths marked `text` and `prefix`, and says in its
@@ -936,7 +931,6 @@ opens it again with a new one.
     "authRequired": false
   },
   "work": { "default": 0, "kinds": { "<post>": 16, "<reaction>": 8 } },
-  "workQueries": true,
   "requestEncodings": ["zstd", "br", "gzip"],
   "countHll": true,
   "indexModes": ["exact", "text", "prefix"],
@@ -963,8 +957,6 @@ opens it again with a new one.
   `def` records and deletions holds back what other records need: a
   revocation or a deletion a relay refuses leaves what it would stop in
   place there.
-- `workQueries` says whether queries can have conditions on `work` (§2.2,
-  §2.4).
 - `defaultLimit` is how many records a query returns without a `limit`, and
   `maxLimit` the most it returns with one (§2.2).
 - `maxSubscriptions` is how many subscriptions one client may have open at
