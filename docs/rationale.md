@@ -358,11 +358,15 @@ into the envelope, since the body is the kind's
   lists its minimum by kind in its information document, and `work-required`
   names the number, so a client never has to guess, and never does more
   work than the relay asks.
-- **Queries ask for it with a range on `id`.** Ids sort in the order of
-  their hashes, so records with at least 16 bits are those whose ids sort
-  below `12200001`. Every relay already answers a range on `id`, so a spam
-  filter that needs no list of whom to trust costs relays nothing new, and
-  there is no `work` field that a reader might expect in the record.
+- **Queries ask for it with `$work` on `id`.** Work is a property of the
+  id, not a member, so a `work` field in queries would promise readers a
+  field the record doesn't have. Ids do sort in the order of their hashes,
+  so a range on `id` (below `12200001` for 16 bits) would find the same
+  records with no new syntax, but relays index ids to look them up, not to
+  scan ranges of them, and a relay couldn't tell such a range from any
+  other to serve it from an index of work. `$work` says what is meant, so
+  a relay that keeps each record's work beside its id can answer it, and
+  one that doesn't refuses it plainly.
 
 **The cost.** The canonical form sorts `nonce` after the body, so each try
 hashes only what follows it, about 120 bytes, however long the body. In

@@ -200,8 +200,8 @@ zero bits as it wants, and only then has the record signed
 - **It isn't validity.** A record is valid with any work. Relays say how
   much they ask for ([05 §5](05-relays.md#5-relay-information)), refuse
   records with less with `work-required`
-  ([05 §1.6](05-relays.md#16-errors)), and answer queries for records with
-  at least some (below).
+  ([05 §1.6](05-relays.md#16-errors)), and may answer queries for records
+  with at least some (below).
 - **It belongs to the record.** The id covers every member, so the work
   can't be moved to another record, and is the same at every relay. Each
   version of an addressable record has its own id, and so needs its own
@@ -215,30 +215,13 @@ zero bits as it wants, and only then has the record signed
   those once, keeps SHA-256's state, and hashes only the rest of the record
   for each try, however long its body.
 
-**Finding records by their work.** Ids are hex digits of one length, and
-compare as strings in the order of their hashes, so the records with at
-least `b` bits of work are those whose ids sort below `1220` followed by
-2^(256 − `b`) in 64 hex digits, without its trailing zeros. A query asks for
-them with a range on `id` ([05 §2.2](05-relays.md#22-queries)), which every
-relay answers:
+**Finding records by their work.** Queries ask for records with at least
+some work with `$work` on `id` ([05 §2.2](05-relays.md#22-queries)), on
+relays that support it:
 
 ```json
-{ "where": { "kind": "<post>", "id": { "$lt": "12200001" } } }
+{ "where": { "kind": "<post>", "id": { "$work": 16 } } }
 ```
-
-| At least | `id` below |
-| --- | --- |
-| 8 bits | `122001` |
-| 16 bits | `12200001` |
-| 17 bits | `122000008` |
-| 18 bits | `122000004` |
-| 19 bits | `122000002` |
-| 20 bits | `122000001` |
-| 24 bits | `1220000001` |
-
-`$gte` finds the records with less, and `$or` mixes the two with other
-conditions, such as records by the people a user follows, whatever their
-work.
 
 A later version that adds a hash function to digests
 ([01 §2](01-encoding.md#2-hashing)) says how work is counted for it.

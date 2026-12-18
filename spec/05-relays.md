@@ -378,10 +378,6 @@ records whose kind indexes it ([04 §5.4](04-records.md#54-indexes)), as below.
 Examples write kinds as `<post>` for the id of a kind named `post`
 ([04 §1](04-records.md#1-format)).
 
-**Work.** A range on `id` finds the records with at least some work, such
-as `{"id": {"$lt": "12200001"}}` for 16 bits
-([04 §1.3](04-records.md#13-proof-of-work)).
-
 **Matching.** A filter is an object. Its members are ANDed. A member whose
 value is a string, integer or boolean matches records where the field equals
 it; a member whose value is an object of operators applies them all:
@@ -398,9 +394,27 @@ it; a member whose value is an object of operators applies them all:
 | `$elemMatch` | is an array with at least one element matching the filter given, so that several conditions hold for the same element |
 | `$not` | doesn't match the operators given |
 | `$prefix` | contains a word starting with the given text, for autocomplete |
+| `$work` | is a record's `id` with at least the given number of bits of work, an integer from 0 to 256 ([04 §1.3](04-records.md#13-proof-of-work)) |
 
 Full-text search is `$text`, which applies to a whole record rather than to
 one field, so it goes at the top level of `where` (Full text, below).
+
+**Work.** A record's work is read from its id, so `$work` goes on `id` and
+nowhere else: `{"id": {"$work": 16}}` finds records with at least 16 bits
+([04 §1.3](04-records.md#13-proof-of-work)), and
+`{"id": {"$not": {"$work": 16}}}` those with less. A spam filter that lets
+through the people a user follows whatever their work, and strangers only
+with some:
+
+```json
+{ "where": { "kind": "<post>", "$or": [
+    { "author": { "$in": { "$from": { "kind": "<follow>", "author": "did:key:z4cyVf6g…tppm" }, "$select": "slot" } } },
+    { "id": { "$work": 20 } } ] } }
+```
+
+Relays that answer `$work` say so with `workQueries` (§5), and others refuse
+it with `unsupported`. A relay that does keeps each record's work as a small
+integer beside its id, and indexes it with whatever it sorts by.
 
 At the top level of a filter, and inside `$elemMatch`, `$and`, `$or` and
 `$nor` take arrays of filters.
@@ -618,10 +632,11 @@ branches in `$or`, subqueries too deep or too large.
 
 **What every relay answers.** A relay MUST answer a query whose `where` has,
 besides conditions on `author` and `kind`, at most one condition: on a header
-member, or on a body path with `$eq`, `$in`, `$all`, a range or `$exists`, and
+member (on `id`, only `$eq` or `$in`), or on a body path with `$eq`, `$in`,
+`$all`, a range or `$exists`, and
 that is sorted by `published` or `updated`. Anything more (conditions on
-several body paths, other sorts, negations, `$text`, `$prefix`) is up to the
-relay, which refuses what it can't serve.
+several body paths, other sorts, negations, `$text`, `$prefix`, `$work`) is
+up to the relay, which refuses what it can't serve.
 
 ### 2.5 Subscriptions
 
@@ -931,6 +946,7 @@ opens it again with a new one.
     "authRequired": false
   },
   "work": { "default": 0, "kinds": { "<post>": 16, "<reaction>": 8 } },
+  "workQueries": true,
   "requestEncodings": ["zstd", "br", "gzip"],
   "countHll": true,
   "indexModes": ["exact", "text", "prefix"],
@@ -957,6 +973,7 @@ opens it again with a new one.
   `def` records and deletions holds back what other records need: a
   revocation or a deletion a relay refuses leaves what it would stop in
   place there.
+- `workQueries` says whether the relay answers `$work` (§2.2).
 - `defaultLimit` is how many records a query returns without a `limit`, and
   `maxLimit` the most it returns with one (§2.2).
 - `maxSubscriptions` is how many subscriptions one client may have open at

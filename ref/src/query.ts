@@ -4,9 +4,10 @@
 // `matches` tests one record against a filter whose subqueries have already
 // been replaced by the sets they produce (see Store.query).
 
-import { fail, isObject, isTimestamp } from './codec.ts';
+import { fail, isDigest, isObject, isTimestamp } from './codec.ts';
 import { HEADER, valuesAt, type AnkhRecord, type Value } from './record.ts';
 import { FIELD_NAME, type IndexMap, type IndexMode } from './kinds.ts';
+import { workOf } from './work.ts';
 
 export type Scalar = string | number | boolean;
 export type Filter = { [key: string]: unknown };
@@ -129,6 +130,10 @@ function checkOperators(field: string, ops: Record<string, unknown>, c: Check, i
         if (!isObject(v)) fail('invalid', `${field}: $elemMatch takes a filter`);
         if (Object.keys(v).every((k) => k.startsWith('$') && !LOGIC.has(k))) checkOperators(field, v, c, true);
         else checkFilter(v, c, true);
+        break;
+      case '$work':
+        if (inElement || field !== 'id') fail('invalid', `${field}: $work applies to id, whose hash shows the work`);
+        if (!Number.isInteger(v) || (v as number) < 0 || (v as number) > 256) fail('invalid', `${field}: $work takes a number of bits from 0 to 256`);
         break;
       case '$prefix':
         if (c.standalone) fail('invalid', `${field}: a filter on one record has no $prefix`);
@@ -411,6 +416,8 @@ function applyOperators(values: unknown[], ops: Record<string, unknown>, c: Cont
             ),
           );
         }
+        case '$work':
+          return ls.some((l) => isDigest(l) && workOf(l) >= (v as number));
         case '$prefix': {
           if (!known('prefix')) return undefined;
           const want = words(v as string).join(' ');
