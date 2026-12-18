@@ -344,6 +344,14 @@ function keyVectors() {
   const wrongKey = regular(1, { at: 410_000, body: { content: 'Wrong key.' } });
   const ivyPost = createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: K.post, published: at(), updated: at(), slot: '01kbx4q3b5c7d9e1f3g5h7j9k1', body: { content: 'Hi from Ivy.', topics: ['ankh'] } });
   const ivyPostAddress = formatAddress(ivy.identity, K.post, ivyPost.slot!);
+  // A post with 16 bits of work (04 §1.3), and a statement whose nonce is a string, signed as it is.
+  const worked = createRecord({ author: id, signer: heidi.signing(1), kind: K.post, published: at(404_000), updated: at(404_000), slot: '01kbx4x0a2b4c6d8e0f2g4h6j8', work: 16, body: { content: 'Worth 16 bits.' } });
+  const stringNonce = (() => {
+    const { id: _, sig: __, ...fields } = regular(1, { at: 404_500, body: { content: 'A nonce in quotes.' } });
+    const withNonce = { ...fields, nonce: '7' };
+    const recordId = digestOf(withNonce);
+    return { id: recordId, ...withNonce, sig: heidi.signing(1).sign(recordId, CONTEXT.record) } as unknown as AnkhRecord;
+  })();
   const unknownKind: Definition = { name: 'poll', storage: 'regular', fields: { question: { type: 'string' } } };
   const cases = [
     ...defs.map((d) => ({ name: `the def record of ${(d.body as unknown as Definition).name}, from the laptop, its slot the kind it defines: valid`, record: d })),
@@ -400,6 +408,8 @@ function keyVectors() {
       name: 'a post, addressable at a ULID, replying to the version of Ivy\'s post it saw: valid',
       record: addressable(1, { at: 403_500, kind: K.post, slot: '01kbx4w6m8n0p2q4r6s8t0v2w4', body: { content: 'Hi, Ivy.', topics: ['ankh'], reply: ivyPostAddress, replyVersion: ivyPost.id } }),
     },
+    { name: 'a post with a nonce that gives its id at least 16 bits of work (17, its hash starting 00004): valid', record: worked },
+    { name: 'a statement whose nonce is a string: invalid', record: stringNonce },
     { name: 'a post without a slot: invalid', record: regular(1, { at: 403_600, kind: K.post, body: { content: 'x' } }) },
     { name: 'a post whose slot isn\'t a ULID: invalid', record: addressable(1, { at: 403_700, kind: K.post, slot: 'hello', body: { content: 'x' } }) },
     { name: 'a follow: the slot is the identity followed, and the body is empty: valid', record: addressable(1, { at: 405_000, kind: K.follow, slot: ivy.identity, body: {} }) },
@@ -468,6 +478,8 @@ function keyVectors() {
     { name: 'full text: the same words in another order are not the phrase', query: { where: { $text: '"ankh testing"' } } },
     { name: 'full text: a word excluded with -, here the typo of an earlier version', query: { where: { $text: 'laptop -helo' } } },
     { name: 'full text: a phrase excluded', query: { where: { $text: 'laptop -"hello from"' } } },
+    { name: 'records with at least 16 bits of work, read from their ids', query: { where: { work: { $gte: 16 } } } },
+    { name: 'posts with less than 16 bits of work', query: { where: { kind: K.post, work: { $lt: 16 } } } },
     { name: 'full text, with an exact condition, best matches first', query: { where: { 'body.topics': 'ankh', $text: 'laptop hello' }, sort: { score: -1 } } },
   ].map((q) => ({ ...q, expected: store.query(q.query).map((e) => e.id) }));
   // Counts over the same store (05 §2.6).

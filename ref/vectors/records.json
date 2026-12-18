@@ -1370,6 +1370,49 @@
       }
     },
     {
+      "name": "a post with a nonce that gives its id at least 16 bits of work (17, its hash starting 00004): valid",
+      "record": {
+        "id": "122000004062558308e5042004ae8a1211e8c538caaee07aca8d35ea96061f1e7208",
+        "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
+        "key": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
+        "kind": "122047172a6c58a7666bbcb231e8968c97d73f032d04c0a1b38fc0f04e26026a1cef",
+        "published": "2025-12-07T00:06:44.000Z",
+        "updated": "2025-12-07T00:06:44.000Z",
+        "slot": "01kbx4x0a2b4c6d8e0f2g4h6j8",
+        "body": {
+          "content": "Worth 16 bits."
+        },
+        "nonce": 41315,
+        "sig": "OWX4WuRh9aJPkvXBJsEviaVFjLt0HA_i3af6Wy4Mx9Y0WzrCbx71OTCVhTr8FVTpaLw2BA1Un-TR9YW-jWeVJ3obwbTlkiQTzQW-fbpy5LZsg8gyJXzi-xPqTruK6tMttDck-dPgMJpx6IDeVZZ3HNts2WeSh5n2Nk0zGU9m8mv68_fV3j7d6eQGZmnf9_MQ8WYz5N0EIcmFNJpeGERLS4fp56qpsw7woSUigpGUhIonyjdNcjZPLXQ-j5HCqcLU-zyTYfPDbik1m5KMXq4bbQlZ3PVhRTb9WD7i2Q1ZKe32RIxNFEuLourpkAe8Zt_UkaLmqrlfYRVFNOxpm8zQ80yOk91WRzPqmx2EaqGPGXPruJ3pKVSHpCn9aX2Y_VtbZSNYYKJUDduWr8jcNlocsl6b651hvE_YfoKbqTG00oMNvEvM9SaLUGi1MXMS0tT67blQZ1fo1iVkvcUjEd5NQiUdWf6w4oiDsEJoiCo6TVLhZlKYFuJ8nRgy-jwVJjhjM9IlEFZb5320c2-MzjKhB4lpG7gmak7QMQMvG5XPJlnSG2QkzXoJ2mbXhqcSyTSQ1P1W9Xy_qJ3_hwPbI4la1wmHQVTP-gLTGyPNPdixD-tyLHKqt_G_uHWxKWSODSWDXP9Ucr9Fw16ipaFrkC8Q9ndg9ygodypkweq7i4NniM5Ii9QaAkKmM5sZK1O0rkJXpnhOqeOYDtuNMBvOaZ9ovi4nAjRRlU2bXajLnj0nWg1YE4qfciBD1oljsMg39P4UH6A70weCfYYnXg3-KwpvaXBIiWYg_Uh9NXH2Rmyt5lr71cptnjVS0cv-qLo2XNzf8oRx424dhkruzDAJinbQpmTKVcqjwl2U3i3DhmR5vbgAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": true,
+        "signer": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
+        "warn": false
+      }
+    },
+    {
+      "name": "a statement whose nonce is a string: invalid",
+      "record": {
+        "id": "1220cf5985b9942948f58341eececc50675ed4fa8bd78694fdcd99d89d4feb8396f7",
+        "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
+        "key": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
+        "kind": "1220b06324d5e1df52666de2519dd6e28494780c7e66c7187f38e25b9464e2eb8d3e",
+        "published": "2025-12-07T00:06:44.500Z",
+        "body": {
+          "content": "A nonce in quotes."
+        },
+        "nonce": "7",
+        "sig": "OWjwHQYsn7uhKZhLT2djxkaiRDeFHzaMCmxsY6EZXKdqis4Sz7cOq9-BeKgP_IN3KigigQnmkxTxH2JU3s_1yZdRlo-xafZssQ1kEK2yUqYIwkmqSg_3-sKwddw2SQV7Gun00UzCofX7yzyBbF5JzjmGuvezKg6Ku500xyDPp_msfVrG5zjut4oBPNVPcCzvY-TCIQorsF9a2W_FZ3cl3K7tIRT-3vlk8eSkNkQwvjZ9xVdbeEwSkg9Ry1M4OLaV0yDIu37FU29-mnaP2xBT3z1Lh8-kx1TMAlGu-3klVr5PVqpV1aNuWmH0rNnrwRfH0yvJ41uZcmikal-GTa5TEoQdyXTgTrlNZRPNegKbLIbiP-iW3-A4NNu01mIwlpU96fujKBQKeMtICycmptqjtBZA1SPpz1MPPaaTnoaVKqomfSXJjZy33Tg5N6P8mcldtoXZo6yycjCNMTIKJV6T78Wqbmpn_M7bdzHYhatu5d7dxFHRVqa5XUcvSbj9z_R6LW4x12QJKyTFIlN9-UfuwMgP_g7ptwRVuWo33VWxKouYRED3nE9LWOrTXYUJmTp1fkvdQpE7Qj1lTzCu3zWi6pdtUymCE9eCDYmvvIl2SozGpJKsHXIhi8X-HO2hUttxGE7U3S3KGr3MPV1v6gzkcxMChX-07xKBDJEOrjb7Y8P2WGQKGWp1ta3JL0aZuZUl_uN4G5-WDx1qTvAp_WWjORecpPsiYnuUUJEyjdelA091siQHSTFtjLuimmJ88fln1iXK4bk0R4pkj67USUcHTTf-s2Vxi14Z42tLVb2NismyJITSgT4czXR7x5FOCWWVtvF0aeuhpo-IkV6MyvSp0WxjWtl8bzr_bx4XlnriQAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": false,
+        "code": "invalid",
+        "reason": "invalid: nonce must be an integer from 0 to 2^53 - 1",
+        "unresolved": false
+      }
+    },
+    {
       "name": "a post without a slot: invalid",
       "record": {
         "id": "12207bacd1eb3525b326647035e5fedfe4b817dfd7c04a1ec37c5c7418a4c25f3a25",

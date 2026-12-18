@@ -14,7 +14,8 @@
     "test": "node --test test/*.test.ts",
     "check": "tsc --noEmit",
     "vectors": "node scripts/gen-vectors.ts",
-    "measure": "node scripts/measure-compression.ts"
+    "measure": "node scripts/measure-compression.ts",
+    "measure:work": "node scripts/measure-work.ts"
   },
   "dependencies": {
     "@noble/hashes": "^2.5.0",

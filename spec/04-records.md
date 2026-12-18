@@ -37,6 +37,7 @@ defines and no kind can change:
 | `slot` | string | not allowed | required | Which instance of the kind (§6). At most 512 characters; may be empty. |
 | `prev` | array of digests | not allowed | optional | The `id`s of the versions this one replaces (§6): one for an edit, several for a merge. 1 to 16 of them, each once. Absent on an address's first version. |
 | `expires` | timestamp | optional | optional | When the record stops being valid (§7). MUST be later than the record's time. |
+| `nonce` | integer | optional | optional | Varied to give the id work (§1.3). |
 | `body` | object | required | required | What the record says (§1.1), as its kind's definition describes. May be empty. |
 | `sig` | base64url | required | required | The signature over `id` by the key `key` names, in context `ankh/v1/record` ([01 §6](01-encoding.md#6-signatures)). |
 
@@ -162,6 +163,60 @@ them and still be told apart.
 Each has exactly one string form, so values compare as strings. A reference
 to one version of an address puts the version's id in a separate field
 (§6.3).
+
+### 1.3 Proof of work
+
+A record can show that work went into it, which makes spam cost something.
+Its **work** is the number of leading zero bits of its id's hash: the 32
+bytes of SHA-256 after the multihash prefix `1220`
+([01 §2](01-encoding.md#2-hashing)). An id that begins `12200000`, sixteen
+zero bits, has at least 16; each bit more takes, on average, twice the
+tries.
+
+To do work, a client writes the whole record but `id` and `sig`, then tries
+values of `nonce`, an integer from `0` to `2^53 - 1`, until the id has as many
+zero bits as it wants, and only then has the record signed
+([08 §2.3](08-signers.md#23-sign)):
+
+```json
+{
+  "id": "12200000071f…c2",
+  "author": "did:key:z4cyVf6g…tppm",
+  "key": "1220dbc6…6453",
+  "kind": "<post>",
+  "published": "2026-12-06T22:33:20.123Z",
+  "updated": "2026-12-06T22:33:20.123Z",
+  "slot": "01m96qtzzv8f3kx2p6r9s4t7wy",
+  "nonce": 2097447,
+  "body": { "content": "Worth 21 bits." },
+  "sig": "…666 bytes…"
+}
+```
+
+- **Work is what the id shows.** A record doesn't say how much work it meant
+  to do, and one that comes out with more than it aimed for, by luck, has
+  more. A record without `nonce` has whatever work its id shows, usually
+  none.
+- **It isn't validity.** A record is valid with any work. Relays say how
+  much they ask for ([05 §5](05-relays.md#5-relay-information)), refuse
+  records with less with `work-required`
+  ([05 §1.6](05-relays.md#16-errors)), and may let queries ask for records
+  with at least some ([05 §2.2](05-relays.md#22-queries)).
+- **It belongs to the record.** The id covers every member, so the work
+  can't be moved to another record, and is the same at every relay. Each
+  version of an addressable record has its own id, and so needs its own
+  work. The record's time is under the id as well, and relays refuse records
+  dated ahead of their clocks
+  ([05 §2.1](05-relays.md#21-publishing-forks-and-merges)), so work can't be
+  piled up in advance for records dated later.
+- **The work is all in the end of the record.** The canonical form sorts
+  `nonce` after `author`, `body`, `expires`, `key` and `kind`
+  ([01 §1](01-encoding.md#1-json-and-canonical-form)), so a client hashes
+  those once, keeps SHA-256's state, and hashes only the rest of the record
+  for each try, however long its body.
+
+A later version that adds a hash function to digests
+([01 §2](01-encoding.md#2-hashing)) says how work is counted for it.
 
 ## 2. Validation
 

@@ -41,6 +41,7 @@ import {
   type Scalar,
 } from './query.ts';
 import { validateRecord } from './validate.ts';
+import { workOf } from './work.ts';
 
 /** A record the store has: just stored, or already there. */
 export type Stored = { ok: true; duplicate?: boolean; unindexed?: Record<string, string[]>; forked?: string[] };
@@ -57,6 +58,7 @@ export type PutResult =
   | { ok: false; code: 'missing'; missing: string[]; message: string }
   | { ok: false; code: 'key-missing'; key: string; message: string }
   | { ok: false; code: 'kind-missing'; kind: string; message: string }
+  | { ok: false; code: 'work-required'; work: number; message: string }
   | { ok: false; code: 'deleted' | 'expired' | 'future' | 'invalid' | 'key-revoked' | 'key-expired'; message: string };
 
 /** The heads among some versions of one address: those no other version names in its `prev` (04 §6.1). */
@@ -88,11 +90,23 @@ export const MAX_FUTURE_MS = 10 * 60 * 1000;
 export interface StoreOptions {
   /** The index modes the store supports (05 §2.4, §5). `exact` always; all three by default. */
   indexModes?: readonly string[];
+  /**
+   * The work the store asks of records (04 §1.3, 05 §5): `default` bits of
+   * every record, and of those of the kinds in `kinds`, the number given.
+   */
+  work?: WorkRequirement;
+}
+
+/** What a relay asks in work, as its information document gives it (05 §5). */
+export interface WorkRequirement {
+  default?: number;
+  kinds?: Record<string, number>;
 }
 
 export class Store {
   readonly now: () => number;
   readonly indexModes: readonly string[];
+  readonly work: WorkRequirement;
   private readonly records = new Map<string, AnkhRecord>();
   /** Live versions by address. */
   private readonly addresses = new Map<string, Set<string>>();
@@ -108,6 +122,7 @@ export class Store {
   constructor(now: () => number = () => Date.now(), options: StoreOptions = {}) {
     this.now = now;
     this.indexModes = options.indexModes ?? INDEX_MODES;
+    this.work = options.work ?? {};
   }
 
   /** The definition of a kind, if the store knows it. */
@@ -185,7 +200,14 @@ export class Store {
     if (timeOf(e) > timestamp(this.now() + MAX_FUTURE_MS)) {
       return { ok: false, code: 'future', message: 'the record is dated more than ten minutes from now' };
     }
+    const work = this.workFor(e.kind);
+    if (workOf(e.id) < work) return { ok: false, code: 'work-required', work, message: `this relay asks for ${work} bits of work` };
     return this.put(e);
+  }
+
+  /** The bits of work the store asks of a record of a kind (05 §5). */
+  workFor(kind: string): number {
+    return this.work.kinds?.[kind] ?? this.work.default ?? 0;
   }
 
   /** Can deletions remove this record? Not if its kind says it isn't deletable (04 §8). */

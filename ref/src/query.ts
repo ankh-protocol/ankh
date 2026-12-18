@@ -7,6 +7,7 @@
 import { fail, isObject, isTimestamp } from './codec.ts';
 import { HEADER, valuesAt, type AnkhRecord, type Value } from './record.ts';
 import { FIELD_NAME, type IndexMap, type IndexMode } from './kinds.ts';
+import { workOf } from './work.ts';
 
 export type Scalar = string | number | boolean;
 export type Filter = { [key: string]: unknown };
@@ -41,10 +42,14 @@ export const DEFAULT_LIMITS: QueryLimits = {
 /** The sort for relevance, with `$text` (05 §2.2). */
 export const SCORE = 'score';
 const TIMESTAMP_FIELDS = new Set(['published', 'updated', 'expires']);
+/** A record's work (04 §1.3), which isn't a member but is filtered on as one (05 §2.2). */
+export const WORK = 'work';
+/** Members a filter can't name: `sig` and `nonce` aren't indexed (05 §2.4). */
+const UNINDEXED = new Set(['sig', 'nonce']);
 /** Members with one value, where `$all` could never match. `prev` is an array. */
 // Made on first use: kinds.ts checks filters with this module, so it may load before record.ts has finished.
 let singleValued: ReadonlySet<string> | undefined;
-const isSingleValued = (field: string) => (singleValued ??= new Set(HEADER.filter((m) => m !== 'prev'))).has(field);
+const isSingleValued = (field: string) => (singleValued ??= new Set([...HEADER.filter((m) => m !== 'prev'), WORK])).has(field);
 const LOGIC = new Set(['$and', '$or', '$nor']);
 const RANGE = new Set(['$gt', '$gte', '$lt', '$lte']);
 
@@ -62,7 +67,7 @@ function checkPath(path: string, inElement: boolean): void {
     if (!path.split('.').every((s) => FIELD_NAME.test(s))) fail('invalid', `not a field path: ${path}`);
     return;
   }
-  if (HEADER.includes(path) && path !== 'sig') return;
+  if ((HEADER.includes(path) && !UNINDEXED.has(path)) || path === WORK) return;
   const [first, ...rest] = path.split('.');
   if (first !== 'body' || rest.length === 0 || !rest.every((s) => FIELD_NAME.test(s))) {
     fail('invalid', `unknown field ${path}: name a member of the record or a body path like body.topics`);
@@ -80,6 +85,7 @@ interface Check {
 function checkValue(field: string, op: string, v: unknown): void {
   if (!isScalar(v)) fail('invalid', `${field}: ${op} takes a string, integer or boolean`);
   if (TIMESTAMP_FIELDS.has(field) && !isTimestamp(v)) fail('invalid', `${field}: compare it with a timestamp`);
+  if (field === WORK && typeof v !== 'number') fail('invalid', `${field}: compare it with an integer`);
 }
 
 function checkOperators(field: string, ops: Record<string, unknown>, c: Check, inElement: boolean): void {
@@ -195,6 +201,7 @@ export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS): Qu
       if (dir !== -1) fail('invalid', 'score sorts -1: best matches first');
     } else {
       checkPath(field, false);
+      if (field === WORK) fail('invalid', 'work can\'t be sorted on');
       if (dir !== 1 && dir !== -1) fail('invalid', 'sort is 1 (ascending) or -1 (descending)');
     }
   }
@@ -260,6 +267,7 @@ export function valuesOf(e: AnkhRecord | Doc, path: string, inElement = false): 
   if (inElement) return valuesAt(e, path);
   // A regular record has no `updated`: conditions and sorts on it use its `published` (05 §2.2).
   if (path === 'updated' && !('updated' in e) && 'published' in e) return [(e as Doc).published];
+  if (path === WORK) return typeof (e as Doc).id === 'string' ? [workOf((e as Doc).id as string)] : [];
   if (!path.includes('.')) return path in e ? [(e as Doc)[path]] : [];
   return valuesAt(e, path);
 }

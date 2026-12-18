@@ -10,6 +10,7 @@
         }
       },
       "expected": [
+        "122000004062558308e5042004ae8a1211e8c538caaee07aca8d35ea96061f1e7208",
         "1220d5d19c04b8a2770a0676aaad3e27e653046eeb34823e797e0550fd7788ed4b39",
         "1220bb16db8fb921c639a0e8776dff04cfa60596b454d8e3eac1e02c4bd338367441"
       ]
@@ -81,6 +82,7 @@
         }
       },
       "expected": [
+        "122000004062558308e5042004ae8a1211e8c538caaee07aca8d35ea96061f1e7208",
         "1220d5d19c04b8a2770a0676aaad3e27e653046eeb34823e797e0550fd7788ed4b39",
         "1220bb16db8fb921c639a0e8776dff04cfa60596b454d8e3eac1e02c4bd338367441"
       ]
@@ -118,7 +120,8 @@
       "expected": [
         "1220bb16db8fb921c639a0e8776dff04cfa60596b454d8e3eac1e02c4bd338367441",
         "122065a569d24f20145ee4618decb6bd6dfbf12fce110c4510eadcf175303061a730",
-        "1220d5d19c04b8a2770a0676aaad3e27e653046eeb34823e797e0550fd7788ed4b39"
+        "1220d5d19c04b8a2770a0676aaad3e27e653046eeb34823e797e0550fd7788ed4b39",
+        "122000004062558308e5042004ae8a1211e8c538caaee07aca8d35ea96061f1e7208"
       ]
     },
     {
@@ -139,6 +142,7 @@
         "12200402452db2dd4c7d2f61dbf5c18f4cfa5c6fe7508abbbfe8c332391f724fe31a",
         "1220fd46301b6d5f1ca9074b55c6d1becb1efbd48d8b3fa290426b42de2c4a5211e9",
         "12209ccc26215489ba0f3bdf82489fcd3f2c2aca5849db82618402f369fbc87a50f6",
+        "122000004062558308e5042004ae8a1211e8c538caaee07aca8d35ea96061f1e7208",
         "1220d5d19c04b8a2770a0676aaad3e27e653046eeb34823e797e0550fd7788ed4b39",
         "122065a569d24f20145ee4618decb6bd6dfbf12fce110c4510eadcf175303061a730",
         "12207c9b4173e2dedbd22ec2a464e08a9847f331dff478befeb1ff7a491157bbb799",
@@ -310,6 +314,34 @@
       "expected": []
     },
     {
+      "name": "records with at least 16 bits of work, read from their ids",
+      "query": {
+        "where": {
+          "work": {
+            "$gte": 16
+          }
+        }
+      },
+      "expected": [
+        "122000004062558308e5042004ae8a1211e8c538caaee07aca8d35ea96061f1e7208"
+      ]
+    },
+    {
+      "name": "posts with less than 16 bits of work",
+      "query": {
+        "where": {
+          "kind": "122047172a6c58a7666bbcb231e8968c97d73f032d04c0a1b38fc0f04e26026a1cef",
+          "work": {
+            "$lt": 16
+          }
+        }
+      },
+      "expected": [
+        "1220d5d19c04b8a2770a0676aaad3e27e653046eeb34823e797e0550fd7788ed4b39",
+        "1220bb16db8fb921c639a0e8776dff04cfa60596b454d8e3eac1e02c4bd338367441"
+      ]
+    },
+    {
       "name": "full text, with an exact condition, best matches first",
       "query": {
         "where": {
@@ -333,9 +365,9 @@
           "kind": "122047172a6c58a7666bbcb231e8968c97d73f032d04c0a1b38fc0f04e26026a1cef"
         }
       },
-      "expected": 2,
-      "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-      "estimate": 2
+      "expected": 3,
+      "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "estimate": 3
     },
     {
       "name": "current statements: one per regular record",

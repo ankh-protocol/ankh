@@ -187,6 +187,7 @@ saying why:
 | `key-revoked` | `403` | The record's key has been revoked, and the record was made after, or the key was compromised and the root didn't endorse the record ([03 §5](03-keys.md#5-what-relays-and-clients-do)). |
 | `key-expired` | `403` | The record was made after its key's `until` time ([03 §5](03-keys.md#5-what-relays-and-clients-do)). |
 | `future` | `403` | The record's time is more than ten minutes after the relay's clock (§2.1). |
+| `work-required` | `403` | The record has less work than the relay asks for its kind ([04 §1.3](04-records.md#13-proof-of-work), §5). `work` is the number of bits it asks for. |
 | `kind-refused` | `403` | The relay doesn't take records of this kind, or this definition (§6). |
 | `missing` | `409` | The record replaces versions the relay doesn't have (§2.1). `missing` lists their ids. |
 | `key-missing` | `409` | The relay doesn't have the key record for the record's key (§3). `key` is the record's `key`, the key record's slot. |
@@ -377,6 +378,12 @@ records whose kind indexes it ([04 §5.4](04-records.md#54-indexes)), as below.
 Examples write kinds as `<post>` for the id of a kind named `post`
 ([04 §1](04-records.md#1-format)).
 
+**Work.** `work` is a record's work, an integer from 0 to 256 read from its
+id ([04 §1.3](04-records.md#13-proof-of-work)), which isn't a member but can
+be filtered on as one, so that a client can leave out records that cost
+little to make: `{"work": {"$gte": 16}}`. It can't be sorted on, and relays
+needn't support it (§2.4).
+
 **Matching.** A filter is an object. Its members are ANDed. A member whose
 value is a string, integer or boolean matches records where the field equals
 it; a member whose value is an object of operators applies them all:
@@ -476,12 +483,13 @@ Rules:
   are strings, so they compare as times. A range never matches a value of
   another type.
 - A comparison of `published`, `updated` or `expires` with anything but a
-  timestamp makes the query invalid.
+  timestamp, or of `work` with anything but an integer, makes the query
+  invalid.
 - A regular record has no `updated`. Conditions and sorts on `updated` treat
   its `published` as its `updated`, so that a query over every version of
   many kinds sorts them all by when they were made.
-- `$all` on a member with one value (`id`, `author`, `kind`, `slot`…) makes
-  the query invalid: it could never match.
+- `$all` on `work`, or on a member with one value (`id`, `author`, `kind`,
+  `slot`…), makes the query invalid: it could never match.
 - Not supported: `$regex`, `$where`, `$expr`, `$size`, `$type`, and
   MongoDB's aggregation pipeline.
 
@@ -582,8 +590,10 @@ Rules:
 ### 2.4 What relays index
 
 Relays index what each kind's definition says ([04 §5.4](04-records.md#54-indexes)),
-and every member of the envelope but `sig`. Nobody has to guess what a kind's
-fields hold: its definition says.
+and every member of the envelope but `sig` and `nonce`. Nobody has to guess
+what a kind's fields hold: its definition says. A relay MAY index records'
+work, and says so in its information document (§5); one that doesn't
+refuses conditions on `work` with `unsupported`.
 
 - A relay MUST index the paths a kind marks `exact`.
 - A relay SHOULD index the paths marked `text` and `prefix`, and says in its
@@ -925,11 +935,13 @@ opens it again with a new one.
     "maxSubqueryValues": 10000,
     "authRequired": false
   },
+  "work": { "default": 0, "kinds": { "<post>": 16, "<reaction>": 8 } },
+  "workQueries": true,
   "requestEncodings": ["zstd", "br", "gzip"],
   "countHll": true,
   "indexModes": ["exact", "text", "prefix"],
   "keepsVersions": true,
-  "members": ["id", "author", "key", "kind", "published", "updated", "slot", "prev", "expires", "body", "sig"],
+  "members": ["id", "author", "key", "kind", "published", "updated", "slot", "prev", "expires", "nonce", "body", "sig"],
   "kinds": "any"
 }
 ```
@@ -941,6 +953,18 @@ opens it again with a new one.
   ([03 §1](03-keys.md#1-the-key-record)), so a relay whose limit is below
   that can't hold any identity's keys, and can't check any record signed by
   them.
+- `work` is how much work the relay asks of the records it takes
+  ([04 §1.3](04-records.md#13-proof-of-work)): `default` bits of every
+  record, and of those of the kinds in `kinds`, the number given there. A
+  relay refuses records with less with `work-required` (§1.6), so a client
+  that didn't read this learns from the answer, does the work and publishes
+  again. Without `work`, the relay asks none. A relay MAY ask less of
+  identities it knows, such as its members. Asking work of key records,
+  `def` records and deletions holds back what other records need: a
+  revocation or a deletion a relay refuses leaves what it would stop in
+  place there.
+- `workQueries` says whether queries can have conditions on `work` (§2.2,
+  §2.4).
 - `defaultLimit` is how many records a query returns without a `limit`, and
   `maxLimit` the most it returns with one (§2.2).
 - `maxSubscriptions` is how many subscriptions one client may have open at

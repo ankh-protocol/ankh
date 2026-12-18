@@ -12,6 +12,7 @@ export const ERROR_STATUS = {
   'key-revoked': 403,
   'key-expired': 403,
   future: 403,
+  'work-required': 403,
   'kind-refused': 403,
   missing: 409,
   'key-missing': 409,
@@ -36,6 +37,8 @@ export interface ErrorBody {
   key?: string;
   /** With `kind-missing`: the kind whose definition the relay doesn't have. */
   kind?: string;
+  /** With `work-required`: the bits of work the relay asks for (04 §1.3). */
+  work?: number;
 }
 
 /** The body of a successful publish (05 §2.1). */
@@ -134,5 +137,6 @@ export function publishResponse(id: string, r: PutResult): Response<PublishBody 
   if (r.code === 'missing') return errorResponse('missing', r.message, { missing: r.missing });
   if (r.code === 'key-missing') return errorResponse('key-missing', r.message, { key: r.key });
   if (r.code === 'kind-missing') return errorResponse('kind-missing', r.message, { kind: r.kind });
+  if (r.code === 'work-required') return errorResponse('work-required', r.message, { work: r.work });
   return errorResponse(r.code, r.message);
 }

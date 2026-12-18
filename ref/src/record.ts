@@ -19,6 +19,7 @@ import {
   type KindLookup,
 } from './kinds.ts';
 import type { Filter } from './query.ts';
+import { isNonce, mine } from './work.ts';
 
 /** A body value (04 §1.1): no null, no floats. */
 export type Value = string | number | boolean | Value[] | Body;
@@ -46,6 +47,8 @@ export interface AnkhRecord {
   /** The versions this one replaces: one for an edit, several for a merge (04 §6.1). */
   prev?: string[];
   expires?: string;
+  /** Varied to give the id work (04 §1.3). */
+  nonce?: number;
   body: Body;
   sig: string;
 }
@@ -53,7 +56,7 @@ export interface AnkhRecord {
 /** An addressable record (04 §6). */
 export type AddressableRecord = AnkhRecord & { updated: string; slot: string };
 
-export const MEMBERS = ['id', 'author', 'key', 'kind', 'published', 'updated', 'slot', 'prev', 'expires', 'body', 'sig'];
+export const MEMBERS = ['id', 'author', 'key', 'kind', 'published', 'updated', 'slot', 'prev', 'expires', 'nonce', 'body', 'sig'];
 const REQUIRED = ['id', 'author', 'key', 'kind', 'published', 'body', 'sig'];
 /** The members of a record other than its body, which queries name directly (05 §2.2). */
 export const HEADER = MEMBERS.filter((m) => m !== 'body');
@@ -260,6 +263,7 @@ export function checkEnvelope(x: unknown): AnkhRecord {
   if ('expires' in x) {
     if (!isTimestamp(x.expires) || x.expires <= time) fail('invalid', 'expires must be a timestamp later than the record\'s time');
   }
+  if ('nonce' in x && !isNonce(x.nonce)) fail('invalid', 'nonce must be an integer from 0 to 2^53 - 1');
   if (!isObject(x.body)) fail('invalid', 'body must be an object');
   checkBody(x.body, 'body', 1);
   if (typeof x.sig !== 'string') fail('invalid', 'sig must be a string');
@@ -293,8 +297,9 @@ export class KindMissing extends AnkhError {
   }
 }
 
-function build(fields: Record<string, unknown>, signer: Signer): AnkhRecord {
+function build(fields: Record<string, unknown>, signer: Signer, work?: number): AnkhRecord {
   for (const k of Object.keys(fields)) if (fields[k] === undefined) delete fields[k];
+  if (work !== undefined) fields.nonce = mine(fields, work).nonce;
   const id = digestOf(fields);
   return { id, ...fields, sig: signer.sign(id, CONTEXT.record) } as AnkhRecord;
 }
@@ -303,7 +308,8 @@ function build(fields: Record<string, unknown>, signer: Signer): AnkhRecord {
  * A record signed by a signing key the author issued (04 §1). With `slot`
  * it is addressable: `updated` is when this version is made, and
  * `published` defaults to it, as on a first version. Without, it is regular,
- * made at `published`.
+ * made at `published`. With `work`, it finds a `nonce` that gives the id at
+ * least that many bits of work before signing (04 §1.3); or `nonce` gives one.
  */
 export function createRecord(o: {
   author: string;
@@ -314,6 +320,8 @@ export function createRecord(o: {
   slot?: string;
   prev?: string[];
   expires?: string;
+  nonce?: number;
+  work?: number;
   body?: Body;
 }): AnkhRecord {
   const addressable = o.slot !== undefined;
@@ -331,9 +339,11 @@ export function createRecord(o: {
       slot: o.slot,
       prev: o.prev,
       expires: o.expires,
+      nonce: o.nonce,
       body: o.body ?? {},
     },
     o.signer,
+    o.work,
   );
 }
 

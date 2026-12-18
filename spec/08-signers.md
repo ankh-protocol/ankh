@@ -101,8 +101,9 @@ identity is `not-found` until the client connects it again.
 
 Signs a record as `identity`. `record` is the record without `id` and
 `sig`: the client writes every other member, `author`, `key`, the time and
-the slot included, so that it knows the id before it asks. The signer adds
-`id` and `sig` and changes nothing else.
+the slot included, so that it knows the id before it asks, and can do work
+on it with `nonce` ([04 §1.3](04-records.md#13-proof-of-work)). The signer
+adds `id` and `sig` and changes nothing else.
 
 The signer needs the kind's definition ([04 §5](04-records.md#5-kinds)), to
 check what it signs and to show it. It has the core kinds, and keeps the
