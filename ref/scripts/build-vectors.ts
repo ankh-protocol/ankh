@@ -3,7 +3,7 @@
 import { formatAddress } from '../src/address.ts';
 import { CONTEXT, MULTICODEC, parseKey, type Alg } from '../src/algs.ts';
 import { canonical, digest, digestOf, encodeSlot, hex, isTimestamp, utf8, varint } from '../src/codec.ts';
-import { createDef, createRecord, type Body, type AnkhRecord } from '../src/record.ts';
+import { createDef, createRecord, uriOf, type Body, type AnkhRecord } from '../src/record.ts';
 import { hllAdd, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
 import { percentEncode, queryTarget } from '../src/http.ts';
 import { resolveKey } from '../src/keys.ts';
@@ -85,6 +85,15 @@ function encodingVectors() {
     invalid('the old <author>:<kind>:<slot> form', `${r.identity}:${K.article}:x`),
     invalid('the old ankh:// form, with a //', `ankh://${r.identity}/${K.article}/x`),
   ];
+  // Regular records by id (01 §8): ankh:<author>/<id>.
+  const recordId = digestOf({ example: 'record' });
+  const recordUris = [
+    { name: 'a regular record by its author and id', valid: true, author: r.identity, id: recordId, uri: `${base}/${recordId}` },
+    invalid('a bare id, without ankh:', recordId),
+    invalid('an id without its author', `ankh:${recordId}`),
+    invalid('an id in uppercase hex', `${base}/${recordId.toUpperCase()}`),
+    invalid('an identity alone, which names no record', base),
+  ];
 
   // The one URL of each query (05 §2.2), as the query string after `/query?`.
   const queryUrl = (name: string, query: unknown, after?: string) => ({ name, valid: true, query, ...(after ? { after } : {}), target: queryTarget('/query', query, after) });
@@ -106,7 +115,7 @@ function encodingVectors() {
     badUrl('another parameter', `q=${percentEncode(canonical(topics))}&limit=5`),
   ];
   return {
-    description: 'Canonical form, timestamps, keys as did:key, key digests, signatures with fixed randomness, an identity, addresses (01, 02), query URLs (05 §2.2), and HyperLogLog registers (05 §2.7).',
+    description: 'Canonical form, timestamps, keys as did:key, key digests, signatures with fixed randomness, an identity, addresses and records\' URIs by id (01, 02), query URLs (05 §2.2), and HyperLogLog registers (05 §2.7).',
     seedDerivation: 'seed(label, n) = first n bytes of SHA-256("<label>:0") || SHA-256("<label>:1") ...; keys use label "<alg>/<label>"',
     canonical: canonicalCases,
     timestamps,
@@ -117,6 +126,7 @@ function encodingVectors() {
       publicKeyHex: hex(parseKey(r.identity, 'root').publicKey),
     },
     addresses,
+    recordUris,
     queryUrls: queryUrls,
     hll: hllVectors(article),
   };
@@ -135,7 +145,7 @@ function hllVectors(target: string) {
     for (let i = 0; i < n; i++) hllAdd(r, query, address(i));
     return { addresses: n, hll: hllEncode(r), estimate: hllEstimate(r) };
   });
-  const regularQuery = { where: { kind: K.statement, 'body.reply': digestOf({ example: 'statement' }) } };
+  const regularQuery = { where: { kind: K.statement, 'body.reply.uri': `${target.split('/')[0]}/${digestOf({ example: 'statement' })}` } };
   const regular = [0, 1, 2].map((i) => digestOf({ example: 'reply', i })).map((id) => ({ id, hash: hex(hllHash(regularQuery, id)) }));
   return {
     description:
@@ -379,8 +389,10 @@ function keyVectors() {
       record: addressable(1, { at: 210_000, kind: K.article, slot, prev: [laptopEdit, laptopFork], body: { title: 'Hello', content: 'Hello from my laptop.', topics: ['ankh', 'pq'] } }),
     },
     { name: 'tablet statement, regular: valid; the key was retired, so no warning', record: fromTablet },
-    { name: 'deletion of the tablet statement by its id, from the laptop: valid', record: regular(1, { at: 360_000, kind: DELETION_KIND, body: { delete: [fromTablet.id] } }) },
+    { name: 'deletion of the tablet statement by its id, from the laptop: valid', record: regular(1, { at: 360_000, kind: DELETION_KIND, body: { delete: [uriOf(fromTablet)] } }) },
     { name: 'a deletion naming an identity: invalid', record: regular(1, { at: 361_000, kind: DELETION_KIND, body: { delete: [ivy.identity] } }) },
+    { name: 'a deletion naming a record by its bare id: invalid', record: regular(1, { at: 361_500, kind: DELETION_KIND, body: { delete: [fromTablet.id] } }) },
+    { name: 'a deletion naming Ivy\'s post: invalid, since it isn\'t its author\'s', record: regular(1, { at: 361_700, kind: DELETION_KIND, body: { delete: [ivyPostAddress] } }) },
     {
       name: 'a deletion of a key record\'s address: invalid',
       record: regular(1, { at: 362_000, kind: DELETION_KIND, body: { delete: [formatAddress(id, KEY_KIND, phone.slot!)] } }),
@@ -406,7 +418,7 @@ function keyVectors() {
     { name: 'a statement without its required content: invalid', record: regular(1, { at: 403_000, body: { topics: ['ankh'] } }) },
     {
       name: 'a post, addressable at a ULID, replying to the version of Ivy\'s post it saw: valid',
-      record: addressable(1, { at: 403_500, kind: K.post, slot: '01kbx4w6m8n0p2q4r6s8t0v2w4', body: { content: 'Hi, Ivy.', topics: ['ankh'], reply: ivyPostAddress, replyVersion: ivyPost.id } }),
+      record: addressable(1, { at: 403_500, kind: K.post, slot: '01kbx4w6m8n0p2q4r6s8t0v2w4', body: { content: 'Hi, Ivy.', topics: ['ankh'], reply: { uri: ivyPostAddress, version: ivyPost.id } } }),
     },
     { name: 'a post with a nonce that gives its id at least 16 bits of work (17, its hash starting 00004): valid', record: worked },
     { name: 'a statement whose nonce is a string: invalid', record: stringNonce },

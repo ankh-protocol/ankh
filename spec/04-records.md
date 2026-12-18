@@ -78,8 +78,7 @@ of another post (§6.3):
   "body": {
     "content": "Falcon signatures are 666 bytes. Worth it.",
     "topics": ["quantum"],
-    "reply": "ankh:did:key:z4cyRCtS…nGP4/<post>/01m96k2fgf4n8q1r5t9v3w6xzb",
-    "replyVersion": "1220aaa1…07"
+    "reply": { "uri": "ankh:did:key:z4cyRCtS…nGP4/<post>/01m96k2fgf4n8q1r5t9v3w6xzb", "version": "1220aaa1…07" }
   },
   "sig": "…666 bytes…"
 }
@@ -124,7 +123,7 @@ paths the definition indexes (§5.4), such as `body.title` and
    `null` and no floating point; integers are as in [01 §1](01-encoding.md#1-json-and-canonical-form).
    Amounts with fractions are integers in their smallest unit.
 2. **Member names** are camelCase: 1 to 64 characters, a lowercase letter,
-   then letters and digits, as `name`, `replyVersion` or `durationMs`. So
+   then letters and digits, as `name`, `contentWarning` or `durationMs`. So
    every name of several words is written one way, in every kind. Names
    can't contain `.`, which separates path segments in queries, or start
    with `$`, which marks query operators. The one exception is inside a
@@ -145,24 +144,23 @@ paths the definition indexes (§5.4), such as `body.title` and
 
 ### 1.2 References
 
-A body refers to identities, records and addresses with the same values the
-envelope uses, so a value taken from one record compares equal to the same value
-anywhere else ([05 §2.3](05-relays.md#23-joins)):
+A body refers to people by their identity, and to records by their `ankh:`
+URI ([01 §8](01-encoding.md#8-uris)):
 
 | Refers to | Written as | Example |
 | --- | --- | --- |
 | An identity | its DID, as `author` | `"did:key:z4cyVf6g…tppm"` |
-| A record (a regular record, or one version of an addressable one) | its digest, as `id` | `"1220bbb2…e1"` |
-| An address | an `ankh:` URI ([01 §8](01-encoding.md#8-uris)) | `"ankh:did:key:z4cyVf6g…tppm/<article>/why-ankh"` |
+| An addressable record | its address | `"ankh:did:key:z4cyVf6g…tppm/<article>/why-ankh"` |
+| A regular record | its author and id | `"ankh:did:key:z4cyVf6g…tppm/1220bbb2…e1"` |
+| One version of an addressable record | its id, beside the address (§6.3) | `"1220aaa1…07"` |
 | Anything on the web | an absolute URL | `"https://example.com/post"` |
 
-The three have different shapes (`did:`, `1220…`, `ankh:`), and the types
-of §5.3 check them, so a value in a field of type `reference` can be any of
-them and still be told apart.
-
-Each has exactly one string form, so values compare as strings. A reference
-to one version of an address puts the version's id in a separate field
-(§6.3).
+A field refers to one or the other, people or records, and its type says
+which (§5.3): `identity`, or `record`, which takes a record's URI of either
+form. Each has exactly one string form, so values compare as strings, with
+`author` for identities and with a record's URI, which queries name `uri`
+([05 §2.2](05-relays.md#22-queries)), for records. That is what joins rely on
+([05 §2.3](05-relays.md#23-joins)).
 
 ### 1.3 Proof of work
 
@@ -311,7 +309,7 @@ A definition is an object with these members:
 | --- | --- | --- | --- |
 | `name` | string | yes | A short name for people and code: lowercase letters and digits, in words joined by single hyphens, at most 64 characters, as `post` or `encryption-key`. It need not be unique: the id names the kind. |
 | `storage` | string | yes | `regular` or `addressable` (§1). |
-| `slot` | type | if addressable | What the slot holds (§5.3), for an addressable kind only. It may be `string` (with `min`, `max`, `values` or `pattern`), `ulid`, `identity`, `record`, `address`, `reference` or `digest`. |
+| `slot` | type | if addressable | What the slot holds (§5.3), for an addressable kind only. It may be `string` (with `min`, `max`, `values` or `pattern`), `ulid`, `identity`, `id`, `record`, `address` or `digest`. |
 | `fields` | map of types | yes | The body's fields: each field's name and type (§5.3). May be empty. |
 | `required` | array of strings | no | The fields every record has. Each is a name in `fields`, once. |
 | `types` | map of types | no | Named types, which `ref` types name, so a type can contain itself. |
@@ -351,11 +349,9 @@ media, whose fields follow the conventions ([09](09-conventions.md)):
     "content": { "type": "string", "max": 100000, "index": ["text"] },
     "mentions": { "type": "array", "of": { "type": "identity" }, "max": 256, "unique": true, "index": ["exact"] },
     "topics": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 32, "unique": true, "index": ["exact"] },
-    "reply": { "type": "reference", "index": ["exact"] },
-    "root": { "type": "reference", "index": ["exact"] },
-    "quote": { "type": "reference", "index": ["exact"] },
-    "replyVersion": { "type": "record" },
-    "quoteVersion": { "type": "record" },
+    "reply": { "type": "object", "fields": { "uri": { "type": "record", "index": ["exact"] }, "version": { "type": "id" } }, "required": ["uri"] },
+    "root": { "type": "object", "fields": { "uri": { "type": "record", "index": ["exact"] }, "version": { "type": "id" } }, "required": ["uri"] },
+    "quote": { "type": "object", "fields": { "uri": { "type": "record", "index": ["exact"] }, "version": { "type": "id" } }, "required": ["uri"] },
     "language": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*", "index": ["exact"] },
     "contentWarning": { "type": "string", "max": 1000 },
     "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 }
@@ -368,7 +364,7 @@ An addressable kind says what its slot holds. The common patterns:
 
 | Pattern | Slot type | For |
 | --- | --- | --- |
-| **One per target** | `reference`, `identity`, `record` or `address`: what the record is about (§1.2) | follows, reactions, reposts, reports, so they can't be duplicated and are undone by deletion |
+| **One per target** | `identity`, `record` or `address`: what the record is about (§1.2) | follows, reactions, reposts, reports, so they can't be duplicated and are undone by deletion |
 | **One per author** | `string` with `max` `0`: the slot is `""` | profiles, settings, relay lists |
 | **Named** | `string`, perhaps with `min` and `max` | articles, lists, documents |
 | **New each time** | `ulid` | posts, comments, chat messages: things there can be many of, each of which can be edited |
@@ -385,9 +381,9 @@ A type is an object whose member `type` names it:
 | `timestamp` | a timestamp ([01 §7](01-encoding.md#7-timestamps)) | |
 | `ulid` | a ULID ([spec](https://github.com/ulid/spec)) in lowercase: 26 characters of Crockford's base32, the first `0` to `7` | |
 | `identity` | an identity ([02 §1](02-identity.md#1-the-identity)) | |
-| `record` | a record's id: a digest ([01 §2](01-encoding.md#2-hashing)) | |
-| `address` | an address, as an `ankh:` URI ([01 §8](01-encoding.md#8-uris)) | |
-| `reference` | an identity, a record's id or an address (§1.2) | |
+| `id` | a record's id: a digest ([01 §2](01-encoding.md#2-hashing)) | |
+| `record` | a record, as its `ankh:` URI ([01 §8](01-encoding.md#8-uris)): an address, or `ankh:<identity>/<id>` (§1.2) | |
+| `address` | an address, as an `ankh:` URI | |
 | `digest` | any digest | |
 | `key` | a key as a `did:key`, of an algorithm in [01 §4](01-encoding.md#4-algorithms) | |
 | `url` | an absolute URL, with a scheme, that the [WHATWG URL Standard](https://url.spec.whatwg.org/) can parse | `max`: its length in characters |
@@ -462,7 +458,7 @@ of **modes**:
 
 | Mode | For | Relays answer |
 | --- | --- | --- |
-| `exact` | `string`, `integer`, `boolean`, `timestamp`, `ulid`, `identity`, `record`, `address`, `reference`, `digest`, `key` and `url`, and arrays of them | `$eq`, `$ne`, `$in`, `$nin`, `$all`, ranges, `$exists` and joins ([05 §2.2](05-relays.md#22-queries)) |
+| `exact` | `string`, `integer`, `boolean`, `timestamp`, `ulid`, `identity`, `id`, `record`, `address`, `digest`, `key` and `url`, and arrays of them | `$eq`, `$ne`, `$in`, `$nin`, `$all`, ranges, `$exists` and joins ([05 §2.2](05-relays.md#22-queries)) |
 | `text` | `string`, and arrays of them | `$text`: full-text search, over all of a record's `text` paths at once |
 | `prefix` | `string`, and arrays of them | `$prefix`: words beginning with what someone has typed, for autocomplete |
 
@@ -558,9 +554,9 @@ publish their definitions:
 
 | Name | Id | Storage | Defined in | Relays |
 | --- | --- | --- | --- | --- |
-| `def` | `1220a2a91494dd8d1d9ad8ea654f8e15bec14cf9cc0ccd24681bd544020a115b9422` | addressable, the kind it defines | here | learn the kind its body defines, and check its slot |
-| `key` | `1220c1a933976a0cd4135198ac66045e27436772391bfc0919da845a055ea7bb2ebc` | addressable | [03 §1](03-keys.md#1-the-key-record) | check signatures against it, and enforce revocation |
-| `deletion` | `12200cf2cd69439dee26fe1a8fd7b97e1f18f2bca20fbba1c38fc1895408eed409ec` | regular | §8 | remove what it names |
+| `def` | `12207eb5ecc3e3899b026f1d53322d399c6cd1d09e6af92729914420a8017932b42c` | addressable, the kind it defines | here | learn the kind its body defines, and check its slot |
+| `key` | `12201b1ce285a482e717a84a0820714304f6d52b7e529b50053b4965c73f548d332d` | addressable | [03 §1](03-keys.md#1-the-key-record) | check signatures against it, and enforce revocation |
+| `deletion` | `12206c9948949cfefa49941bdafcd757c41aa4ca7a56e3c4b4b7b241bc3464e013a8` | regular | §8 | remove what it names |
 | `auth` | `1220298fbea03abd29d3ed8a026be490211d3440dce423a91f1b6c3981c73314f1e3` | regular | [05 §4](05-relays.md#4-authentication) | authenticate the request that carries it |
 
 A **`def`** record publishes a definition in its body. Its kind is the digest
@@ -579,7 +575,7 @@ included:
     "type": {
       "type": "object",
       "fields": {
-        "type": { "type": "string", "values": ["string", "integer", "boolean", "timestamp", "ulid", "identity", "record", "address", "reference", "digest", "key", "url", "base64url", "array", "object", "map", "ref", "filter"] },
+        "type": { "type": "string", "values": ["string", "integer", "boolean", "timestamp", "ulid", "identity", "id", "record", "address", "digest", "key", "url", "base64url", "array", "object", "map", "ref", "filter"] },
         "min": { "type": "integer" },
         "max": { "type": "integer" },
         "values": { "type": "array", "of": { "type": "string", "max": 256 }, "min": 1, "max": 64, "unique": true },
@@ -701,20 +697,26 @@ petname.
 
 ### 6.3 References to records
 
-A reference to an addressable record names its address (§1.2), and MAY also
-name one version of it, in a separate field:
+A field that refers to a record holds a **reference**: an object with the
+record's URI (§1.2) in `uri`, and for an address, the id of one version of it
+in `version` if the referrer wants to pin it
+([09 §4](09-conventions.md#4-storage-references-and-slots)):
 
 ```json
-{ "reply": "ankh:did:key:z4cyRCtS…nGP4/<article>/why-ankh", "replyVersion": "1220aaa1…07" }
+{ "reply": { "uri": "ankh:did:key:z4cyRCtS…nGP4/<article>/why-ankh", "version": "1220aaa1…07" } }
 ```
 
 An address alone means "whatever the current version is"; with a version it
-points at exactly what the referrer saw. A kind's definition says which its
-references use. Replies, quotes and reports usually name the version, so
-something can't be edited into something else after people have answered
-it; clients SHOULD show when the referenced version has since been replaced.
+points at exactly what the referrer saw. Replies and quotes usually name the
+version, so something can't be edited into something else after people have
+answered it; clients SHOULD show when the referenced version has since been
+replaced.
 
-A reference to a regular record is its id, which never changes.
+A regular record never changes, so a reference to one is its URI by id,
+`ankh:<author>/<id>`, without `version`.
+
+A slot is a string, so a one-per-target record about a record (§5.2) puts
+its URI there, without a version.
 
 ### 6.4 Rules for storing versions
 
@@ -778,7 +780,7 @@ lists in `delete` the records and addresses of the same author to delete:
   "kind": "<deletion>",
   "published": "2026-12-08T10:00:00.000Z",
   "body": {
-    "delete": ["1220bbb2…e1", "ankh:did:key:z4cyVf6g…tppm/<article>/why-ankh"],
+    "delete": ["ankh:did:key:z4cyVf6g…tppm/1220bbb2…e1", "ankh:did:key:z4cyVf6g…tppm/<article>/why-ankh"],
     "content": "Posted by mistake."
   },
   …
@@ -793,25 +795,29 @@ Its definition:
   "storage": "regular",
   "deletable": false,
   "fields": {
-    "delete": { "type": "array", "of": { "type": "reference" }, "min": 1, "max": 256, "unique": true, "index": ["exact"] },
+    "delete": { "type": "array", "of": { "type": "record" }, "min": 1, "max": 256, "unique": true, "index": ["exact"] },
     "content": { "type": "string" }
   },
   "required": ["delete"]
 }
 ```
 
-- `delete` names regular records by id, and addressable records by address,
-  which deletes every version at it. It names no identities: a deletion that
-  does is invalid. An id that names a version of an addressable record deletes
-  nothing.
-- Each address's author MUST equal the deletion's own `author`, and its
-  kind MUST be deletable (§5.2): a deletion that names any other address is
-  invalid; until the verifier has the definition of an address's kind, the
-  deletion is unresolved (§2). An id names a record the store may not have, so for ids these
-  rules apply when the store has the record, or when it arrives: a deletion
-  never removes another author's record, or a record of a kind that isn't
-  deletable. Deletions are final, and key records and definitions, which
-  aren't deletable either, are what verifiers need to check other records.
+- `delete` names records by their URIs ([01 §8](01-encoding.md#8-uris)):
+  regular records by id, `ankh:<author>/<id>`, and addressable records by
+  address, which deletes every version at it. An id that names a version of
+  an addressable record deletes nothing. A deletion's URIs are records, not
+  references, since it never pins a version, so a key's `allow` can list
+  them ([03 §1.1](03-keys.md#11-limited-keys)).
+- The author in each URI MUST equal the deletion's own `author`: a deletion
+  that names another author's record is invalid. Each address's kind MUST
+  be deletable (§5.2); until the verifier has the definition of an address's
+  kind, the deletion is unresolved (§2). A URI by id names a record the store
+  may not have, so whether its kind is deletable is decided when the store
+  has the record, or when it arrives, and a record whose `author` isn't the
+  URI's is not the record it names: a deletion never removes another
+  author's record, or a record of a kind that isn't deletable. Deletions are
+  final, and key records and definitions, which aren't deletable either, are
+  what verifiers need to check other records.
 - A store holding a valid deletion removes the records it names by id, and
   every version at each address it names whose `updated` is not later than
   the deletion's `published`. It keeps the deletion as a tombstone, and
@@ -843,7 +849,7 @@ these changes:
   | `7` reaction | `reaction` | addressable, the record reacted to |
   | `14` chat message | `chat` | addressable, a ULID |
   | `1111` comment | `comment` | addressable, a ULID |
-  | `1984` report | `report` | addressable, the record or identity reported |
+  | `1984` report | `report` of a record, and `identity-report` of an identity | addressable, the record or the identity reported |
   | `10002` relay list | `relays` | addressable, `""` |
   | `22242` relay auth | `auth` ([05 §4](05-relays.md#4-authentication)) | regular |
   | `30023` long-form article | `article` | addressable, its `d` tag |
@@ -851,8 +857,9 @@ these changes:
 - **Tags become body fields named for what they mean**, and `content` becomes
   the body's `content` field. A NIP's `p` mentions become a `mentions` array
   of identities, `t` tags a `topics` array, `e` tags with `root` and `reply`
-  markers become `root` and `reply` fields, `a` tags become `ankh:`
-  addresses (§1.2), and tags with several values become objects (`imeta` becomes an
+  markers become `root` and `reply` fields, which hold references to records
+  (§6.3), and the records an `e` or an `a` tag names are written as their
+  `ankh:` URIs (§1.2). Tags with several values become objects (`imeta` becomes an
   object with `url`, `alt`, `dim` and so on). Each kind's definition names its
   fields.
 - Single-letter tags, which Nostr relays index, become fields the kind's
@@ -874,9 +881,9 @@ these changes:
 
 | Name | Id | Storage, slot | Defined in |
 | --- | --- | --- | --- |
-| `def` | `1220a2a91494dd8d1d9ad8ea654f8e15bec14cf9cc0ccd24681bd544020a115b9422` | addressable, the kind it defines | §5.7 |
-| `key` | `1220c1a933976a0cd4135198ac66045e27436772391bfc0919da845a055ea7bb2ebc` | addressable, the key digest of the key it issues, or the digest of its `allow` and key | [03 §1](03-keys.md#1-the-key-record) |
-| `deletion` | `12200cf2cd69439dee26fe1a8fd7b97e1f18f2bca20fbba1c38fc1895408eed409ec` | regular | §8 |
+| `def` | `12207eb5ecc3e3899b026f1d53322d399c6cd1d09e6af92729914420a8017932b42c` | addressable, the kind it defines | §5.7 |
+| `key` | `12201b1ce285a482e717a84a0820714304f6d52b7e529b50053b4965c73f548d332d` | addressable, the key digest of the key it issues, or the digest of its `allow` and key | [03 §1](03-keys.md#1-the-key-record) |
+| `deletion` | `12206c9948949cfefa49941bdafcd757c41aa4ca7a56e3c4b4b7b241bc3464e013a8` | regular | §8 |
 | `auth` | `1220298fbea03abd29d3ed8a026be490211d3440dce423a91f1b6c3981c73314f1e3` | regular | [05 §4](05-relays.md#4-authentication) |
 | `profile` | `12208d5c22b5c74894871522104c3efbb1024a456ab721cfbcf57462a08e031be05a` | addressable, `""` | §10.1 |
 | `kind-info` | `12206a640d822a53d6d8db84c7ea60db5c174fa971cd1dd93979ed106c7ffd6515f2` | addressable, the kind it describes | §10.2 |

@@ -25,9 +25,9 @@
                   "timestamp",
                   "ulid",
                   "identity",
+                  "id",
                   "record",
                   "address",
-                  "reference",
                   "digest",
                   "key",
                   "url",
@@ -187,7 +187,7 @@
           "fields"
         ]
       },
-      "id": "1220a2a91494dd8d1d9ad8ea654f8e15bec14cf9cc0ccd24681bd544020a115b9422",
+      "id": "12207eb5ecc3e3899b026f1d53322d399c6cd1d09e6af92729914420a8017932b42c",
       "indexes": {
         "name": [
           "exact",
@@ -234,7 +234,7 @@
           "endorsed": {
             "type": "array",
             "of": {
-              "type": "record"
+              "type": "id"
             },
             "min": 1,
             "unique": true
@@ -247,7 +247,7 @@
           "key"
         ]
       },
-      "id": "1220c1a933976a0cd4135198ac66045e27436772391bfc0919da845a055ea7bb2ebc",
+      "id": "12201b1ce285a482e717a84a0820714304f6d52b7e529b50053b4965c73f548d332d",
       "indexes": {}
     },
     {
@@ -260,7 +260,7 @@
           "delete": {
             "type": "array",
             "of": {
-              "type": "reference"
+              "type": "record"
             },
             "min": 1,
             "max": 256,
@@ -277,7 +277,7 @@
           "delete"
         ]
       },
-      "id": "12200cf2cd69439dee26fe1a8fd7b97e1f18f2bca20fbba1c38fc1895408eed409ec",
+      "id": "12206c9948949cfefa49941bdafcd757c41aa4ca7a56e3c4b4b7b241bc3464e013a8",
       "indexes": {
         "delete": [
           "exact"
@@ -702,28 +702,55 @@
             ]
           },
           "reply": {
-            "type": "reference",
-            "index": [
-              "exact"
+            "type": "object",
+            "fields": {
+              "uri": {
+                "type": "record",
+                "index": [
+                  "exact"
+                ]
+              },
+              "version": {
+                "type": "id"
+              }
+            },
+            "required": [
+              "uri"
             ]
           },
           "root": {
-            "type": "reference",
-            "index": [
-              "exact"
+            "type": "object",
+            "fields": {
+              "uri": {
+                "type": "record",
+                "index": [
+                  "exact"
+                ]
+              },
+              "version": {
+                "type": "id"
+              }
+            },
+            "required": [
+              "uri"
             ]
           },
           "quote": {
-            "type": "reference",
-            "index": [
-              "exact"
+            "type": "object",
+            "fields": {
+              "uri": {
+                "type": "record",
+                "index": [
+                  "exact"
+                ]
+              },
+              "version": {
+                "type": "id"
+              }
+            },
+            "required": [
+              "uri"
             ]
-          },
-          "replyVersion": {
-            "type": "record"
-          },
-          "quoteVersion": {
-            "type": "record"
           },
           "language": {
             "type": "string",
@@ -750,7 +777,7 @@
           "content"
         ]
       },
-      "id": "122047172a6c58a7666bbcb231e8968c97d73f032d04c0a1b38fc0f04e26026a1cef",
+      "id": "12200def6db47883bbb43c20b00bd5c9482b53a311d7b9ab0f4837d68e6881dc2274",
       "indexes": {
         "content": [
           "text"
@@ -761,13 +788,13 @@
         "topics": [
           "exact"
         ],
-        "reply": [
+        "reply.uri": [
           "exact"
         ],
-        "root": [
+        "root.uri": [
           "exact"
         ],
-        "quote": [
+        "quote.uri": [
           "exact"
         ],
         "language": [
@@ -1001,28 +1028,55 @@
             ]
           },
           "reply": {
-            "type": "reference",
-            "index": [
-              "exact"
+            "type": "object",
+            "fields": {
+              "uri": {
+                "type": "record",
+                "index": [
+                  "exact"
+                ]
+              },
+              "version": {
+                "type": "id"
+              }
+            },
+            "required": [
+              "uri"
             ]
           },
           "root": {
-            "type": "reference",
-            "index": [
-              "exact"
+            "type": "object",
+            "fields": {
+              "uri": {
+                "type": "record",
+                "index": [
+                  "exact"
+                ]
+              },
+              "version": {
+                "type": "id"
+              }
+            },
+            "required": [
+              "uri"
             ]
           },
           "quote": {
-            "type": "reference",
-            "index": [
-              "exact"
+            "type": "object",
+            "fields": {
+              "uri": {
+                "type": "record",
+                "index": [
+                  "exact"
+                ]
+              },
+              "version": {
+                "type": "id"
+              }
+            },
+            "required": [
+              "uri"
             ]
-          },
-          "replyVersion": {
-            "type": "record"
-          },
-          "quoteVersion": {
-            "type": "record"
           },
           "language": {
             "type": "string",
@@ -1049,7 +1103,7 @@
           "content"
         ]
       },
-      "id": "1220b06324d5e1df52666de2519dd6e28494780c7e66c7187f38e25b9464e2eb8d3e",
+      "id": "1220758cbfaaa3b5c1c8290ca1b146d7092ac68d2710011581d045c72f9942b40e77",
       "indexes": {
         "content": [
           "text"
@@ -1060,13 +1114,13 @@
         "topics": [
           "exact"
         ],
-        "reply": [
+        "reply.uri": [
           "exact"
         ],
-        "root": [
+        "root.uri": [
           "exact"
         ],
-        "quote": [
+        "quote.uri": [
           "exact"
         ],
         "language": [
@@ -1226,7 +1280,7 @@
         "name": "reaction",
         "storage": "addressable",
         "slot": {
-          "type": "reference"
+          "type": "record"
         },
         "fields": {
           "content": {
@@ -1236,7 +1290,7 @@
           }
         }
       },
-      "id": "122077a011c77a1066af66907a07fd90b87b8e8deaf3283095dff7a67aa2d878156d",
+      "id": "1220ef6031514ee7a58c4b312c82b3e9f3cc1b7ee8a78e771e6db352fac2eb0cf0da",
       "indexes": {}
     },
     {
@@ -1351,7 +1405,7 @@
         },
         "fields": {}
       },
-      "reason": "definition.slot: a slot holds a string, a ulid, an identity, a record, an address, a reference, a digest, not an integer"
+      "reason": "definition.slot: a slot holds a string, a ulid, an identity, an id, a record, an address, a digest, not an integer"
     },
     {
       "name": "an unknown type",
@@ -1364,7 +1418,7 @@
           }
         }
       },
-      "reason": "definition.fields.f.type: must be one of \"string\", \"integer\", \"boolean\", \"timestamp\", \"ulid\", \"identity\", \"record\", \"address\", \"reference\", \"digest\", \"key\", \"url\", \"base64url\", \"array\", \"object\", \"map\", \"ref\", \"filter\""
+      "reason": "definition.fields.f.type: must be one of \"string\", \"integer\", \"boolean\", \"timestamp\", \"ulid\", \"identity\", \"id\", \"record\", \"address\", \"digest\", \"key\", \"url\", \"base64url\", \"array\", \"object\", \"map\", \"ref\", \"filter\""
     },
     {
       "name": "a member its type doesn't take: max on a boolean",
@@ -1548,7 +1602,7 @@
           }
         }
       },
-      "reason": "definition.fields.o: exact indexes string, integer, boolean, timestamp, ulid, identity, record, address, reference, digest, key, url and arrays of them"
+      "reason": "definition.fields.o: exact indexes string, integer, boolean, timestamp, ulid, identity, id, record, address, digest, key, url and arrays of them"
     },
     {
       "name": "exact on an array of arrays",
@@ -1570,7 +1624,7 @@
           }
         }
       },
-      "reason": "definition.fields.a: exact indexes string, integer, boolean, timestamp, ulid, identity, record, address, reference, digest, key, url and arrays of them"
+      "reason": "definition.fields.a: exact indexes string, integer, boolean, timestamp, ulid, identity, id, record, address, digest, key, url and arrays of them"
     },
     {
       "name": "exact on base64url",
@@ -1586,7 +1640,7 @@
           }
         }
       },
-      "reason": "definition.fields.b: exact indexes string, integer, boolean, timestamp, ulid, identity, record, address, reference, digest, key, url and arrays of them"
+      "reason": "definition.fields.b: exact indexes string, integer, boolean, timestamp, ulid, identity, id, record, address, digest, key, url and arrays of them"
     },
     {
       "name": "text on an integer",
@@ -2022,7 +2076,7 @@
           }
         }
       },
-      "reason": "definition.fields.f: exact indexes string, integer, boolean, timestamp, ulid, identity, record, address, reference, digest, key, url and arrays of them"
+      "reason": "definition.fields.f: exact indexes string, integer, boolean, timestamp, ulid, identity, id, record, address, digest, key, url and arrays of them"
     }
   ],
   "patterns": [

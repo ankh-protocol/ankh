@@ -446,14 +446,16 @@ and index by, published in a `def` record
   package: browsers' `RegExp` backtracks, so clients that check records
   they didn't get from a relay need one. The reference implementation's
   (`ref/src/iregexp.ts`) has no dependencies and could be it.
-- [ ] **A type for "a record or an address".** `reference` also takes an
-  identity, so a post whose `reply` is an identity is valid, and a
-  deletion's `delete` needs a core rule to refuse identities. Decide whether
-  to add a type for it, or narrow `reference` to records and addresses.
-- [ ] **Rules the schema can't state**: "at least one
-  of these fields" (a deletion's `delete` must not name identities, which
-  only its core rules say), and rules across fields. Decide whether to add
-  any, keeping every check linear in the record's size.
+- [x] **A type for "a record or an address".** `reference`, which also took
+  an identity, is gone: a field refers to records or to people. `record`
+  takes a record's URI, an address or `ankh:<author>/<id>`
+  ([01 §8](../spec/01-encoding.md#8-uris)), `id` a bare id, and a reference
+  that pins a version is an object, `{uri, version}`
+  ([09 §4](../spec/09-conventions.md#4-storage-references-and-slots)).
+- [ ] **Rules the schema can't state**: "at least one of these fields", and
+  rules across fields, such as a reference's `version` only with an
+  address. Decide whether to add any, keeping every check linear in the
+  record's size.
 - [ ] **Which `kind-info` to believe.** Anyone can publish one for any kind.
   Decide what clients should trust by default.
 - [x] **Finding a definition by its kind.** A `def` record is addressable, and

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { formatAddress, parseAddress } from '../src/address.ts';
+import { formatAddress, formatRecordUri, isRecordUri, parseAddress, parseRecordUri } from '../src/address.ts';
 import { MULTICODEC, parseKey, verify, type Context } from '../src/algs.ts';
 import { canonical, concat, digestOf, hex, isTimestamp, varint } from '../src/codec.ts';
 import { hllAdd, hllDecode, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
@@ -40,6 +40,14 @@ test('encoding vectors verify', () => {
       assert.deepEqual(parseAddress(a.uri), { author: a.author, kind: a.kind, slot: a.slot }, a.name);
     } else {
       assert.equal(parseAddress(a.uri), undefined, a.name);
+    }
+  }
+  for (const u of v.recordUris) {
+    if (u.valid) {
+      assert.equal(formatRecordUri(u.author, u.id), u.uri, u.name);
+      assert.deepEqual(parseRecordUri(u.uri), { author: u.author, id: u.id }, u.name);
+    } else {
+      assert.equal(isRecordUri(u.uri), false, u.name);
     }
   }
   const h = v.hll;

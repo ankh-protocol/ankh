@@ -6,20 +6,20 @@
       "name": "current posts, newest published first",
       "query": {
         "where": {
-          "kind": "122047172a6c58a7666bbcb231e8968c97d73f032d04c0a1b38fc0f04e26026a1cef"
+          "kind": "12200def6db47883bbb43c20b00bd5c9482b53a311d7b9ab0f4837d68e6881dc2274"
         }
       },
       "expected": [
-        "122000004062558308e5042004ae8a1211e8c538caaee07aca8d35ea96061f1e7208",
-        "1220d5d19c04b8a2770a0676aaad3e27e653046eeb34823e797e0550fd7788ed4b39",
-        "1220bb16db8fb921c639a0e8776dff04cfa60596b454d8e3eac1e02c4bd338367441"
+        "12200000f2cfe630286407aab5cae5672af4cc17cb21982bd88863d0e261850dd4ee",
+        "12203a601bae61b54aba2411ab2512b29f4b5576fd77f0b6783c4f0e018c1de0a4d7",
+        "12201ae2a1a674e6b760d74ce7880c5aeaabddc4817f93bc1aabeacca70ace6856a8"
       ]
     },
     {
       "name": "current statements, newest published first",
       "query": {
         "where": {
-          "kind": "1220b06324d5e1df52666de2519dd6e28494780c7e66c7187f38e25b9464e2eb8d3e"
+          "kind": "1220758cbfaaa3b5c1c8290ca1b146d7092ac68d2710011581d045c72f9942b40e77"
         }
       },
       "expected": []
@@ -61,9 +61,9 @@
         }
       },
       "expected": [
-        "1220d5d19c04b8a2770a0676aaad3e27e653046eeb34823e797e0550fd7788ed4b39",
+        "12203a601bae61b54aba2411ab2512b29f4b5576fd77f0b6783c4f0e018c1de0a4d7",
         "1220ab301791dbfcc0f65a12d63116bfdfe2aa912c9b78ee0215c835234069e369bf",
-        "1220bb16db8fb921c639a0e8776dff04cfa60596b454d8e3eac1e02c4bd338367441"
+        "12201ae2a1a674e6b760d74ce7880c5aeaabddc4817f93bc1aabeacca70ace6856a8"
       ]
     },
     {
@@ -72,7 +72,7 @@
         "where": {
           "kind": {
             "$in": [
-              "122047172a6c58a7666bbcb231e8968c97d73f032d04c0a1b38fc0f04e26026a1cef",
+              "12200def6db47883bbb43c20b00bd5c9482b53a311d7b9ab0f4837d68e6881dc2274",
               "12203d41690db700a99a072c7e26153dcb99ad5868781fb4c82711eec647a90b178a"
             ]
           },
@@ -82,9 +82,9 @@
         }
       },
       "expected": [
-        "122000004062558308e5042004ae8a1211e8c538caaee07aca8d35ea96061f1e7208",
-        "1220d5d19c04b8a2770a0676aaad3e27e653046eeb34823e797e0550fd7788ed4b39",
-        "1220bb16db8fb921c639a0e8776dff04cfa60596b454d8e3eac1e02c4bd338367441"
+        "12200000f2cfe630286407aab5cae5672af4cc17cb21982bd88863d0e261850dd4ee",
+        "12203a601bae61b54aba2411ab2512b29f4b5576fd77f0b6783c4f0e018c1de0a4d7",
+        "12201ae2a1a674e6b760d74ce7880c5aeaabddc4817f93bc1aabeacca70ace6856a8"
       ]
     },
     {
@@ -108,7 +108,7 @@
           },
           "kind": {
             "$in": [
-              "122047172a6c58a7666bbcb231e8968c97d73f032d04c0a1b38fc0f04e26026a1cef",
+              "12200def6db47883bbb43c20b00bd5c9482b53a311d7b9ab0f4837d68e6881dc2274",
               "12208d5c22b5c74894871522104c3efbb1024a456ab721cfbcf57462a08e031be05a"
             ]
           }
@@ -118,10 +118,10 @@
         }
       },
       "expected": [
-        "1220bb16db8fb921c639a0e8776dff04cfa60596b454d8e3eac1e02c4bd338367441",
+        "12201ae2a1a674e6b760d74ce7880c5aeaabddc4817f93bc1aabeacca70ace6856a8",
         "122065a569d24f20145ee4618decb6bd6dfbf12fce110c4510eadcf175303061a730",
-        "1220d5d19c04b8a2770a0676aaad3e27e653046eeb34823e797e0550fd7788ed4b39",
-        "122000004062558308e5042004ae8a1211e8c538caaee07aca8d35ea96061f1e7208"
+        "12203a601bae61b54aba2411ab2512b29f4b5576fd77f0b6783c4f0e018c1de0a4d7",
+        "12200000f2cfe630286407aab5cae5672af4cc17cb21982bd88863d0e261850dd4ee"
       ]
     },
     {
@@ -130,8 +130,8 @@
         "where": {
           "kind": {
             "$nin": [
-              "1220c1a933976a0cd4135198ac66045e27436772391bfc0919da845a055ea7bb2ebc",
-              "1220a2a91494dd8d1d9ad8ea654f8e15bec14cf9cc0ccd24681bd544020a115b9422"
+              "12201b1ce285a482e717a84a0820714304f6d52b7e529b50053b4965c73f548d332d",
+              "12207eb5ecc3e3899b026f1d53322d399c6cd1d09e6af92729914420a8017932b42c"
             ]
           }
         },
@@ -140,18 +140,18 @@
       "expected": [
         "12207019e97a8c0c10ba3fee87e493d74b56406c232f98d31e5509e315c7a42a03f5",
         "12200402452db2dd4c7d2f61dbf5c18f4cfa5c6fe7508abbbfe8c332391f724fe31a",
-        "1220fd46301b6d5f1ca9074b55c6d1becb1efbd48d8b3fa290426b42de2c4a5211e9",
+        "1220d9e41bd36241d7a0ab4d09852e27fc2dfe29446998a23a98310015a9a660abfd",
         "12209ccc26215489ba0f3bdf82489fcd3f2c2aca5849db82618402f369fbc87a50f6",
-        "122000004062558308e5042004ae8a1211e8c538caaee07aca8d35ea96061f1e7208",
-        "1220d5d19c04b8a2770a0676aaad3e27e653046eeb34823e797e0550fd7788ed4b39",
+        "12200000f2cfe630286407aab5cae5672af4cc17cb21982bd88863d0e261850dd4ee",
+        "12203a601bae61b54aba2411ab2512b29f4b5576fd77f0b6783c4f0e018c1de0a4d7",
         "122065a569d24f20145ee4618decb6bd6dfbf12fce110c4510eadcf175303061a730",
-        "12207c9b4173e2dedbd22ec2a464e08a9847f331dff478befeb1ff7a491157bbb799",
+        "12209c0907c3564fdb29c9e55e25cdda17f6353fa334f3cfc38ddcc0691cd586bd20",
         "1220ab301791dbfcc0f65a12d63116bfdfe2aa912c9b78ee0215c835234069e369bf",
         "1220c82593d599c7e81d9ab4512f18f7bac47e74ca98f90ab40bd4ec2009d93c9248",
         "12202e0ce7ab71865f65e1047d1c3442c655757de0fd994a5eec7bfd8ad52ad17a5e",
         "1220a611b866cd8fde345d3337901c0e4c1162c36cbf06a2c745636f7cfa8c415c3c",
         "1220d238d06ebd3d9c85da3fb1805869a7c5a99fcd16ceac880d6d0103dc6b307115",
-        "1220bb16db8fb921c639a0e8776dff04cfa60596b454d8e3eac1e02c4bd338367441"
+        "12201ae2a1a674e6b760d74ce7880c5aeaabddc4817f93bc1aabeacca70ace6856a8"
       ]
     },
     {
@@ -160,8 +160,8 @@
         "where": {
           "kind": {
             "$nin": [
-              "1220c1a933976a0cd4135198ac66045e27436772391bfc0919da845a055ea7bb2ebc",
-              "1220a2a91494dd8d1d9ad8ea654f8e15bec14cf9cc0ccd24681bd544020a115b9422"
+              "12201b1ce285a482e717a84a0820714304f6d52b7e529b50053b4965c73f548d332d",
+              "12207eb5ecc3e3899b026f1d53322d399c6cd1d09e6af92729914420a8017932b42c"
             ]
           },
           "updated": {
@@ -172,7 +172,7 @@
         "versions": "all"
       },
       "expected": [
-        "12207c9b4173e2dedbd22ec2a464e08a9847f331dff478befeb1ff7a491157bbb799",
+        "12209c0907c3564fdb29c9e55e25cdda17f6353fa334f3cfc38ddcc0691cd586bd20",
         "1220ab301791dbfcc0f65a12d63116bfdfe2aa912c9b78ee0215c835234069e369bf",
         "1220c82593d599c7e81d9ab4512f18f7bac47e74ca98f90ab40bd4ec2009d93c9248"
       ]
@@ -183,8 +183,8 @@
         "where": {
           "kind": {
             "$nin": [
-              "1220c1a933976a0cd4135198ac66045e27436772391bfc0919da845a055ea7bb2ebc",
-              "1220a2a91494dd8d1d9ad8ea654f8e15bec14cf9cc0ccd24681bd544020a115b9422"
+              "12201b1ce285a482e717a84a0820714304f6d52b7e529b50053b4965c73f548d332d",
+              "12207eb5ecc3e3899b026f1d53322d399c6cd1d09e6af92729914420a8017932b42c"
             ]
           },
           "published": {
@@ -194,7 +194,7 @@
         }
       },
       "expected": [
-        "12207c9b4173e2dedbd22ec2a464e08a9847f331dff478befeb1ff7a491157bbb799",
+        "12209c0907c3564fdb29c9e55e25cdda17f6353fa334f3cfc38ddcc0691cd586bd20",
         "1220ab301791dbfcc0f65a12d63116bfdfe2aa912c9b78ee0215c835234069e369bf"
       ]
     },
@@ -202,19 +202,19 @@
       "name": "a kind's definition by the kind, the slot of its def records",
       "query": {
         "where": {
-          "kind": "1220a2a91494dd8d1d9ad8ea654f8e15bec14cf9cc0ccd24681bd544020a115b9422",
+          "kind": "12207eb5ecc3e3899b026f1d53322d399c6cd1d09e6af92729914420a8017932b42c",
           "slot": "1220b28fbbaa3753c85805a18fd69cc20379cce2bcaeef793f809bda3c66f12db700"
         }
       },
       "expected": [
-        "12203018a804efd315a30226925841aec152d20a5bb23b60b3d6b56ac34447c53669"
+        "1220304b748c96e8de86231f4444e25392ac42bed43b52ba548094f40290a3308a20"
       ]
     },
     {
       "name": "definitions by name",
       "query": {
         "where": {
-          "kind": "1220a2a91494dd8d1d9ad8ea654f8e15bec14cf9cc0ccd24681bd544020a115b9422",
+          "kind": "12207eb5ecc3e3899b026f1d53322d399c6cd1d09e6af92729914420a8017932b42c",
           "body.name": {
             "$in": [
               "post",
@@ -224,8 +224,8 @@
         }
       },
       "expected": [
-        "12200a74dc3bf625a34999a91997132ba225bac0c1bc0d81ca0573b9ef5c6475c50f",
-        "1220ed25ff7c4df6134ab967a60018bc3a40c86d77220b5f58d3f3b20e0b3f21fed0"
+        "12202d6f1a912ffa2588db8e11a4c6ddc44d26e561ba884e8fa8939efa5a0f17f95a",
+        "122009e14d3af0932160e8d556ddde89affabb8482387958ab25e233769f0d4d4156"
       ]
     },
     {
@@ -246,7 +246,7 @@
       "name": "a home feed: posts by the identities Heidi follows",
       "query": {
         "where": {
-          "kind": "122047172a6c58a7666bbcb231e8968c97d73f032d04c0a1b38fc0f04e26026a1cef",
+          "kind": "12200def6db47883bbb43c20b00bd5c9482b53a311d7b9ab0f4837d68e6881dc2274",
           "author": {
             "$in": {
               "$from": {
@@ -259,7 +259,7 @@
         }
       },
       "expected": [
-        "1220bb16db8fb921c639a0e8776dff04cfa60596b454d8e3eac1e02c4bd338367441"
+        "12201ae2a1a674e6b760d74ce7880c5aeaabddc4817f93bc1aabeacca70ace6856a8"
       ]
     },
     {
@@ -323,14 +323,14 @@
         }
       },
       "expected": [
-        "122000004062558308e5042004ae8a1211e8c538caaee07aca8d35ea96061f1e7208"
+        "12200000f2cfe630286407aab5cae5672af4cc17cb21982bd88863d0e261850dd4ee"
       ]
     },
     {
       "name": "posts with less than 16 bits of work: $not and $work",
       "query": {
         "where": {
-          "kind": "122047172a6c58a7666bbcb231e8968c97d73f032d04c0a1b38fc0f04e26026a1cef",
+          "kind": "12200def6db47883bbb43c20b00bd5c9482b53a311d7b9ab0f4837d68e6881dc2274",
           "id": {
             "$not": {
               "$work": 16
@@ -339,8 +339,8 @@
         }
       },
       "expected": [
-        "1220d5d19c04b8a2770a0676aaad3e27e653046eeb34823e797e0550fd7788ed4b39",
-        "1220bb16db8fb921c639a0e8776dff04cfa60596b454d8e3eac1e02c4bd338367441"
+        "12203a601bae61b54aba2411ab2512b29f4b5576fd77f0b6783c4f0e018c1de0a4d7",
+        "12201ae2a1a674e6b760d74ce7880c5aeaabddc4817f93bc1aabeacca70ace6856a8"
       ]
     },
     {
@@ -364,18 +364,18 @@
       "name": "current posts: one per address",
       "query": {
         "where": {
-          "kind": "122047172a6c58a7666bbcb231e8968c97d73f032d04c0a1b38fc0f04e26026a1cef"
+          "kind": "12200def6db47883bbb43c20b00bd5c9482b53a311d7b9ab0f4837d68e6881dc2274"
         }
       },
       "expected": 3,
-      "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "hll": "AAAAAAAAAAAAAAAAAAADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
       "estimate": 3
     },
     {
       "name": "current statements: one per regular record",
       "query": {
         "where": {
-          "kind": "1220b06324d5e1df52666de2519dd6e28494780c7e66c7187f38e25b9464e2eb8d3e"
+          "kind": "1220758cbfaaa3b5c1c8290ca1b146d7092ac68d2710011581d045c72f9942b40e77"
         }
       },
       "expected": 0,
@@ -408,12 +408,12 @@
       "name": "reactions to Ivy's post",
       "query": {
         "where": {
-          "kind": "122077a011c77a1066af66907a07fd90b87b8e8deaf3283095dff7a67aa2d878156d",
-          "slot": "ankh:did:key:z4cyNki5dq24MRBDemtSRsf4YkNmnhxi42RGVDaWYfdFSpaZ/122047172a6c58a7666bbcb231e8968c97d73f032d04c0a1b38fc0f04e26026a1cef/01kbx4q3b5c7d9e1f3g5h7j9k1"
+          "kind": "1220ef6031514ee7a58c4b312c82b3e9f3cc1b7ee8a78e771e6db352fac2eb0cf0da",
+          "slot": "ankh:did:key:z4cyNki5dq24MRBDemtSRsf4YkNmnhxi42RGVDaWYfdFSpaZ/12200def6db47883bbb43c20b00bd5c9482b53a311d7b9ab0f4837d68e6881dc2274/01kbx4q3b5c7d9e1f3g5h7j9k1"
         }
       },
       "expected": 1,
-      "hll": "AAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
       "estimate": 1
     },
     {
@@ -424,14 +424,14 @@
         }
       },
       "expected": 3,
-      "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-      "estimate": 2
+      "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "estimate": 3
     },
     {
       "name": "posts by the identities Heidi follows",
       "query": {
         "where": {
-          "kind": "122047172a6c58a7666bbcb231e8968c97d73f032d04c0a1b38fc0f04e26026a1cef",
+          "kind": "12200def6db47883bbb43c20b00bd5c9482b53a311d7b9ab0f4837d68e6881dc2274",
           "author": {
             "$in": {
               "$from": {
@@ -444,7 +444,7 @@
         }
       },
       "expected": 1,
-      "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
       "estimate": 1
     }
   ]

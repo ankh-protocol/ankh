@@ -24,7 +24,7 @@ function post(content: string): Record<string, unknown> {
     published: at(1),
     updated: at(1),
     slot: '01m96qtzzv8f3kx2p6r9s4t7wy',
-    body: { content, topics: ['quantum'], reply: `ankh:${ivy.identity}/${K.post}/01m96k2fgf4n8q1r5t9v3w6xzb`, replyVersion: digestOf({ x: 1 }) },
+    body: { content, topics: ['quantum'], reply: { uri: `ankh:${ivy.identity}/${K.post}/01m96k2fgf4n8q1r5t9v3w6xzb`, version: digestOf({ x: 1 }) } },
   };
 }
 

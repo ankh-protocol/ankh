@@ -1,6 +1,6 @@
 import { kemKeyPair, SEED_LENGTH, signer, type RootSigner, type Signer } from '../src/algs.ts';
 import { concat, H, timestamp, utf8 } from '../src/codec.ts';
-import { createDef, createRecord, createKeyRecord, limitedSigner, type Body, type AnkhRecord, type Revocation } from '../src/record.ts';
+import { createDef, createRecord, createKeyRecord, limitedSigner, uriOf, type Body, type AnkhRecord, type Revocation } from '../src/record.ts';
 import { kindOf, kinds, POST_DEFINITION, PROFILE_DEFINITION, type Definition } from '../src/kinds.ts';
 import type { Filter } from '../src/query.ts';
 import { Store, type StoreOptions } from '../src/store.ts';
@@ -87,13 +87,13 @@ export const DEFINITIONS = {
   reaction: {
     name: 'reaction',
     storage: 'addressable',
-    slot: { type: 'reference' },
+    slot: { type: 'record' },
     fields: { content: { type: 'string', min: 1, max: 64 } },
   },
   repost: {
     name: 'repost',
     storage: 'addressable',
-    slot: { type: 'reference' },
+    slot: { type: 'record' },
     fields: {},
   },
   typing: {
@@ -236,6 +236,17 @@ export function record(
 }
 
 /** A post's or a statement's body. */
+/** A record's URI (01 §8), or a URI as it is. */
+export function uri(to: AnkhRecord | string): string {
+  return typeof to === 'string' ? to : uriOf(to);
+}
+
+/** A reference object (09 §4): a record's URI, or a URI as it is, and the version it pins. */
+export function ref(to: AnkhRecord | string, version?: AnkhRecord): Body {
+  const uri = typeof to === 'string' ? to : uriOf(to);
+  return version ? { uri, version: version.id } : { uri };
+}
+
 export function text(content: string, more: Body = {}): Body {
   return { content, ...more };
 }

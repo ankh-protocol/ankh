@@ -1,7 +1,7 @@
 // 04 Records: the envelope and its body, checking a record against its kind,
 // the rules of the core kinds, and building records, key records and `def` records.
 
-import { formatAddress, MAX_SLOT_LENGTH, parseAddress } from './address.ts';
+import { formatAddress, formatRecordUri, MAX_SLOT_LENGTH, parseAddress, parseRecordUri } from './address.ts';
 import { CONTEXT, isIdentity, keyDigest, parseKey, rootOf, type RootSigner, type Signer } from './algs.ts';
 import { AnkhError, digestOf, expectMembers, expectTimestamp, fail, isDigest, isObject, isTimestamp } from './codec.ts';
 import {
@@ -84,6 +84,14 @@ export function addressOf(e: Pick<AnkhRecord, 'author' | 'kind' | 'slot'>): stri
 }
 
 /**
+ * 01 §8: a record's URI: its address if it's addressable, and
+ * `ankh:<author>/<id>` if it's regular. Queries name it as `uri` (05 §2.2).
+ */
+export function uriOf(e: Pick<AnkhRecord, 'author' | 'kind' | 'slot' | 'id'>): string {
+  return e.slot === undefined ? formatRecordUri(e.author, e.id) : formatAddress(e.author, e.kind, e.slot);
+}
+
+/**
  * 04 §1.1: check a body's values and depth. Its member names and types are
  * its definition's to check (04 §5.6): every name a definition gives is a
  * member name, and only a `filter` holds others, its operators and paths.
@@ -148,21 +156,25 @@ export function checkAgainstKind(e: AnkhRecord, d: Definition): void {
 
 /** The ids and addresses a deletion names (04 §8). Assumes it passed checkRecord. */
 export function deletedTargets(e: Pick<AnkhRecord, 'body'>): { ids: string[]; addresses: string[] } {
-  const targets = e.body.delete as string[];
-  return { ids: targets.filter(isDigest), addresses: targets.filter((t) => !isDigest(t)) };
+  const uris = e.body.delete as string[];
+  return {
+    ids: uris.flatMap((u) => parseRecordUri(u)?.id ?? []),
+    addresses: uris.filter((u) => parseAddress(u) !== undefined),
+  };
 }
 
 /**
- * 04 §8: the rules of deletions beyond their definition. Whether an address's
- * kind is deletable takes its definition, so a deletion naming an address of
- * a kind the verifier doesn't know is unresolved (`kind-missing`).
+ * 04 §8: the rules of deletions beyond their definition. Every record it
+ * names is its author's, which each URI shows. Whether an address's kind is
+ * deletable takes its definition, so a deletion naming an address of a kind
+ * the verifier doesn't know is unresolved (`kind-missing`).
  */
 function checkDeletion(x: AnkhRecord, lookup: KindLookup): void {
-  for (const t of x.body.delete as string[]) {
-    if (isIdentity(t)) fail('invalid', 'a deletion names records and addresses, not identities');
-    const a = parseAddress(t);
+  for (const uri of x.body.delete as string[]) {
+    const a = parseAddress(uri);
+    const author = a?.author ?? parseRecordUri(uri)?.author;
+    if (author !== x.author) fail('invalid', 'a deletion can only delete its author\'s records');
     if (!a) continue;
-    if (a.author !== x.author) fail('invalid', 'a deletion can only delete its author\'s records');
     const d = lookup(a.kind);
     if (!d) throw new KindMissing(a.kind);
     if (!isDeletable(d)) fail('invalid', `records of kind ${d.name} can't be deleted`);

@@ -20,15 +20,13 @@ reason not to, and the kinds this specification defines do.
 ## 1. Names
 
 - **camelCase**, as member names must be ([04 §1.1](04-records.md#11-the-body)):
-  `replyVersion`, `contentWarning`.
+  `contentWarning`, `durationMs`.
 - **Plurals for arrays**, singular names for single values: `mentions`,
   `topics`, `links`; `reply`, `image`.
 - **Units in the name** when a number has one and it isn't obvious:
   `durationMs`, `distanceM`; a `size` is always in bytes. Ankh has no floating
   point, so quantities are integers in their smallest unit: millisatoshis,
   cents, milliseconds, meters.
-- **`<field>Version`** for the id of the version a reference to an address
-  pins, beside it: `reply` and `replyVersion` ([04 §6.3](04-records.md#63-references-to-records)).
 - **Kinds' `name`s** are lowercase words joined by hyphens, and the name
   Nostr uses where there is one: `post`, `reaction`, `repost`, `article`.
 
@@ -45,10 +43,9 @@ and index, and SHOULD NOT use these names for anything else:
 | `summary` | `string` | `text` | A sentence or two about it. |
 | `mentions` | `array` of `identity`, `unique` | `exact` | Identities the record names, whom clients notify. |
 | `topics` | `array` of `string`, `unique` | `exact` | Hashtags: lowercase, without `#`. |
-| `reply` | `reference` | `exact` | The record or address this answers directly. |
-| `root` | `reference` | `exact` | The first record of the thread `reply` is in. |
-| `quote` | `reference` | `exact` | A record or address quoted. |
-| `replyVersion`, `quoteVersion` | `record` | | The version of the address in `reply` or `quote` that the author saw ([04 §6.3](04-records.md#63-references-to-records)). |
+| `reply` | reference (§4) | `exact` on `uri` | The record this answers directly. |
+| `root` | reference | `exact` on `uri` | The first record of the thread `reply` is in. |
+| `quote` | reference | `exact` on `uri` | A record quoted. |
 | `language` | `string` | `exact` | The language of `content`, as a BCP 47 tag ([RFC 5646](https://www.rfc-editor.org/rfc/rfc5646)): `en`, `pt-BR`. |
 | `contentWarning` | `string` | | Why clients hide `content` until the reader asks; empty for no reason given. |
 | `links` | `array` of `url` | | Web pages it relates to, in order. |
@@ -61,10 +58,10 @@ and index, and SHOULD NOT use these names for anything else:
 | `currency` | `string` | `exact` | `msat` for bitcoin, in millisatoshis, or an ISO 4217 code: `USD`, in cents. |
 
 `reply` and `root` follow Nostr's NIP-10 markers: a reply to a reply names
-both, a reply to the first record names it as both. `reference` lets them
-name a regular record by id or an addressable one by address
-([04 §1.2](04-records.md#12-references)); a kind that only ever answers one or
-the other may use `record` or `address` instead.
+both, a reply to the first record names it as both. A reference's `uri`
+names a regular record by id or an addressable one by address
+([04 §1.2](04-records.md#12-references)); a kind that only ever answers
+addressable records may type it `address` instead.
 
 Typical constraints, for definitions to copy:
 
@@ -74,7 +71,7 @@ Typical constraints, for definitions to copy:
   "title": { "type": "string", "min": 1, "max": 256, "index": ["prefix", "text"] },
   "mentions": { "type": "array", "of": { "type": "identity" }, "max": 256, "unique": true, "index": ["exact"] },
   "topics": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[\\p{Ll}\\p{Lo}\\p{N}_]+" }, "max": 32, "unique": true, "index": ["exact"] },
-  "reply": { "type": "reference", "index": ["exact"] },
+  "reply": { "type": "object", "fields": { "uri": { "type": "record", "index": ["exact"] }, "version": { "type": "id" } }, "required": ["uri"] },
   "language": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*", "index": ["exact"] },
   "geohash": { "type": "string", "min": 1, "max": 12, "pattern": "[0-9b-hjkmnp-z]+", "index": ["exact", "prefix"] }
 }
@@ -138,13 +135,30 @@ icon, is a media object too, named for what it is.
   something once ([05 §4](05-relays.md#4-authentication)). Being seldom
   edited isn't a reason: posts, comments and messages rarely change, but
   their authors fix typos.
-- A reference names a regular record by its id, and an addressable record by
-  its address, with the version it saw in a `…Version` field beside it when
-  that matters ([04 §6.3](04-records.md#63-references-to-records)).
+- A field that refers to a record is a **reference**, an object of one shape
+  wherever it appears, as AT Protocol's strong references pair a URI with a
+  hash ([04 §6.3](04-records.md#63-references-to-records)):
+
+  | Member | Type | Required | Meaning |
+  | --- | --- | --- | --- |
+  | `uri` | `record` | yes | The record's URI: its address, or `ankh:<author>/<id>` for a regular record ([01 §8](01-encoding.md#8-uris)). |
+  | `version` | `id` | no | With an address, the version the author saw, when that matters. |
+
+  Definitions write it out in each field, since an index can't be reached
+  through a named type ([04 §5.4](04-records.md#54-indexes)):
+
+  ```json
+  "reply": { "type": "object", "fields": { "uri": { "type": "record", "index": ["exact"] }, "version": { "type": "id" } }, "required": ["uri"] }
+  ```
+
+  A field refers to records or to people, never either: references for
+  records, `identity` for people, as `mentions` does.
 - A kind that is about one thing, a follow, a reaction, a repost, a report,
   puts that thing in its slot, not in a field: then each author has at most
   one per target, and deleting it undoes it
-  ([04 §5.2](04-records.md#52-definitions)).
+  ([04 §5.2](04-records.md#52-definitions)). The slot is the identity or the
+  record's URI, without a version. A kind is about people or about records:
+  a report of a record and a report of an identity are two kinds.
 - **One per author**, what Nostr calls a replaceable event, is an addressable
   kind whose slot is `""`: profiles, settings, relay lists.
 - **Named**, what Nostr calls a parameterized replaceable or addressable
@@ -158,7 +172,7 @@ icon, is a media object too, named for what it is.
 ## 5. Indexes
 
 - Index `exact` every reference that queries or joins follow: `mentions`,
-  `reply`, `root`, `quote`, and the like.
+  and the `uri` of `reply`, `root`, `quote` and the like.
 - Index names and titles `prefix` and `text`; `content` and `summary` `text`.
 - Index what people filter or sort by, `topics`, `start`, `amount`, `exact`,
   and nothing else. Every indexed value costs every relay that keeps the

@@ -37,9 +37,9 @@ const defErr = (d: unknown) => err(() => checkDefinition(d));
 const regular = (fields: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ name: 'x', storage: 'regular', fields, ...more });
 
 test('the kinds the spec defines have the ids it lists (04 §5.7, §10)', () => {
-  assert.equal(DEF_KIND, '1220a2a91494dd8d1d9ad8ea654f8e15bec14cf9cc0ccd24681bd544020a115b9422');
-  assert.equal(KEY_KIND, '1220c1a933976a0cd4135198ac66045e27436772391bfc0919da845a055ea7bb2ebc');
-  assert.equal(DELETION_KIND, '12200cf2cd69439dee26fe1a8fd7b97e1f18f2bca20fbba1c38fc1895408eed409ec');
+  assert.equal(DEF_KIND, '12207eb5ecc3e3899b026f1d53322d399c6cd1d09e6af92729914420a8017932b42c');
+  assert.equal(KEY_KIND, '12201b1ce285a482e717a84a0820714304f6d52b7e529b50053b4965c73f548d332d');
+  assert.equal(DELETION_KIND, '12206c9948949cfefa49941bdafcd757c41aa4ca7a56e3c4b4b7b241bc3464e013a8');
   assert.equal(AUTH_KIND, '1220298fbea03abd29d3ed8a026be490211d3440dce423a91f1b6c3981c73314f1e3');
   assert.equal(PROFILE_KIND, '12208d5c22b5c74894871522104c3efbb1024a456ab721cfbcf57462a08e031be05a');
   assert.equal(ENCRYPTION_KEY_KIND, '1220b04b4216c8de18722da10a775679f082be03d11dd4d5eb4bd325b06d34276e7a');
@@ -64,12 +64,12 @@ test('the spec\'s example definitions are valid, and index what they say', () =>
     content: ['text'],
     mentions: ['exact'],
     topics: ['exact'],
-    reply: ['exact'],
-    root: ['exact'],
-    quote: ['exact'],
+    'reply.uri': ['exact'],
+    'root.uri': ['exact'],
+    'quote.uri': ['exact'],
     language: ['exact'],
   });
-  assert.equal(kindOf(POST_DEFINITION), '122047172a6c58a7666bbcb231e8968c97d73f032d04c0a1b38fc0f04e26026a1cef');
+  assert.equal(kindOf(POST_DEFINITION), '12200def6db47883bbb43c20b00bd5c9482b53a311d7b9ab0f4837d68e6881dc2274');
   const route: Definition = {
     name: 'route',
     storage: 'addressable',
@@ -96,15 +96,15 @@ test('definitions: their members, name, storage and slot (04 §5.2, §5.5)', () 
   assert.match(defErr({ name: 'x', storage: 'regular' }), /definition: missing fields/);
   assert.match(defErr(regular({}, { title: 'X' })), /unknown member title/);
   assert.match(defErr(regular({}, { max_lifetime: 60 })), /unknown member max_lifetime/, 'the old snake_case name');
-  assert.match(defErr(regular({ reply_version: { type: 'record' } })), /member names/);
-  assert.equal(defErr(regular({ replyVersion: { type: 'record', index: ['exact'] } })), 'no error');
+  assert.match(defErr(regular({ reply_version: { type: 'id' } })), /member names/);
+  assert.equal(defErr(regular({ replyVersion: { type: 'id', index: ['exact'] } })), 'no error');
   for (const name of ['Post', 'post-', '-post', 'two--words', 'a_b', 'a.b', '']) assert.match(defErr({ ...regular({}), name }), /name/, name);
   assert.match(defErr({ ...regular({}), name: 'x'.repeat(65) }), /at most 64 characters/);
   assert.equal(defErr({ ...regular({}), name: 'encryption-key2' }), 'no error');
   assert.match(defErr({ ...regular({}), storage: 'replaceable' }), /storage: must be one of/);
   assert.match(defErr({ ...regular({}), storage: 'addressable' }), /says what its slot holds/);
   assert.match(defErr(regular({}, { slot: { type: 'string' } })), /a regular kind has no slot/);
-  for (const type of ['string', 'ulid', 'identity', 'record', 'address', 'reference', 'digest']) {
+  for (const type of ['string', 'ulid', 'identity', 'id', 'record', 'address', 'digest']) {
     assert.equal(defErr({ name: 'x', storage: 'addressable', slot: { type }, fields: {} }), 'no error', type);
   }
   for (const type of ['integer', 'boolean', 'timestamp', 'key', 'url', 'base64url']) {
@@ -147,9 +147,9 @@ test('types take only the members the table gives them (04 §5.3)', () => {
     { type: 'timestamp' },
     { type: 'ulid' },
     { type: 'identity' },
+    { type: 'id' },
     { type: 'record' },
     { type: 'address' },
-    { type: 'reference' },
     { type: 'digest' },
     { type: 'key' },
     { type: 'url', max: 2000 },
@@ -202,7 +202,7 @@ test('ref types name types in types, which may contain themselves but not be onl
 
 test('index: only on a field\'s or an object member\'s type, on a path queries reach, in a mode its type allows (04 §5.4)', () => {
   const idx = (t: unknown, more = {}) => defErr(regular({ f: t }, more));
-  for (const type of ['string', 'integer', 'boolean', 'timestamp', 'ulid', 'identity', 'record', 'address', 'reference', 'digest', 'key', 'url']) {
+  for (const type of ['string', 'integer', 'boolean', 'timestamp', 'ulid', 'identity', 'id', 'record', 'address', 'digest', 'key', 'url']) {
     assert.equal(idx({ type, index: ['exact'] }), 'no error', type);
     assert.equal(idx({ type: 'array', of: { type }, index: ['exact'] }), 'no error', `array of ${type}`);
   }
@@ -283,14 +283,18 @@ test('values of each type (04 §5.3)', () => {
   bad({ type: 'ulid' }, '01kbx4m2qzc2v8d0h7w3n5r9t', /lowercase ULID/);
   ok({ type: 'identity' }, ann.identity);
   bad({ type: 'identity' }, ann.signing(0).key, /identity/);
-  ok({ type: 'record' }, id);
-  bad({ type: 'record' }, id.toUpperCase(), /record id/);
+  ok({ type: 'id' }, id);
+  bad({ type: 'id' }, id.toUpperCase(), /record id/);
   ok({ type: 'digest' }, id);
   bad({ type: 'digest' }, `1620${id.slice(4)}`, /digest/);
   ok({ type: 'address' }, address);
   bad({ type: 'address' }, address.replace('%20', ' '), /address/);
-  for (const v of [ann.identity, id, address]) ok({ type: 'reference' }, v);
-  bad({ type: 'reference' }, 'https://example.com/', /identity, a record id or an address/);
+  // A record is named by its address, or by its author and id (01 §8), never by an identity or a bare id.
+  for (const v of [address, `ankh:${ann.identity}/${id}`]) ok({ type: 'record' }, v);
+  for (const v of [ann.identity, `ankh:${ann.identity}`, id, `ankh:${id}`, `ankh:${ann.identity}/${id.toUpperCase()}`, 'https://example.com/']) {
+    bad({ type: 'record' }, v, /must be a record/);
+  }
+  bad({ type: 'address' }, `ankh:${ann.identity}/${id}`, /address/);
   for (const v of [ann.identity, ann.signing(0).key, kem('kinds').key]) ok({ type: 'key' }, v);
   bad({ type: 'key' }, 'did:key:z6Mk', /key/);
   // Any absolute URL the URL Standard parses, whether or not it's in the form it serializes to.

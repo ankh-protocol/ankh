@@ -2,7 +2,7 @@
 // language of 04 §5.2–5.4 that says what a record's body holds, how relays
 // index it, and whether its records are regular or addressable.
 
-import { isAddress } from './address.ts';
+import { isAddress, isRecordUri } from './address.ts';
 import { isIdentity, parseKey } from './algs.ts';
 import { AnkhError, b64u, canonical, digestOf, fail, isDigest, isObject, isTimestamp, utf8 } from './codec.ts';
 import { compilePattern } from './iregexp.ts';
@@ -15,9 +15,9 @@ export const TYPE_NAMES = [
   'timestamp',
   'ulid',
   'identity',
+  'id',
   'record',
   'address',
-  'reference',
   'digest',
   'key',
   'url',
@@ -92,7 +92,7 @@ export const DEF_DEFINITION: Definition = {
       fields: {
         type: {
           type: 'string',
-          values: ['string', 'integer', 'boolean', 'timestamp', 'ulid', 'identity', 'record', 'address', 'reference', 'digest', 'key', 'url', 'base64url', 'array', 'object', 'map', 'ref', 'filter'],
+          values: ['string', 'integer', 'boolean', 'timestamp', 'ulid', 'identity', 'id', 'record', 'address', 'digest', 'key', 'url', 'base64url', 'array', 'object', 'map', 'ref', 'filter'],
         },
         min: { type: 'integer' },
         max: { type: 'integer' },
@@ -138,7 +138,7 @@ export const KEY_DEFINITION: Definition = {
     name: { type: 'string' },
     until: { type: 'timestamp' },
     revoked: { type: 'string', values: ['retired', 'compromised'] },
-    endorsed: { type: 'array', of: { type: 'record' }, min: 1, unique: true },
+    endorsed: { type: 'array', of: { type: 'id' }, min: 1, unique: true },
     content: { type: 'string' },
   },
   required: ['key'],
@@ -150,7 +150,7 @@ export const DELETION_DEFINITION: Definition = {
   storage: 'regular',
   deletable: false,
   fields: {
-    delete: { type: 'array', of: { type: 'reference' }, min: 1, max: 256, unique: true, index: ['exact'] },
+    delete: { type: 'array', of: { type: 'record' }, min: 1, max: 256, unique: true, index: ['exact'] },
     content: { type: 'string' },
   },
   required: ['delete'],
@@ -263,6 +263,17 @@ export const CHANNEL_MESSAGE_DEFINITION: Definition = {
   required: ['to', 'ciphertext'],
 };
 
+/**
+ * 09 §4: a reference to a record, by its URI, with the version the author saw
+ * when the URI is an address. Written out where it's used, since a path
+ * doesn't go through a `ref` (04 §5.4) and `uri` is indexed.
+ */
+const REFERENCE: Type = {
+  type: 'object',
+  fields: { uri: { type: 'record', index: ['exact'] }, version: { type: 'id' } },
+  required: ['uri'],
+};
+
 /** 04 §5.2: the example definition of a short post, which the tests and vectors use as `post`. */
 export const POST_DEFINITION: Definition = {
   name: 'post',
@@ -289,11 +300,9 @@ export const POST_DEFINITION: Definition = {
     content: { type: 'string', max: 100000, index: ['text'] },
     mentions: { type: 'array', of: { type: 'identity' }, max: 256, unique: true, index: ['exact'] },
     topics: { type: 'array', of: { type: 'string', max: 64 }, max: 32, unique: true, index: ['exact'] },
-    reply: { type: 'reference', index: ['exact'] },
-    root: { type: 'reference', index: ['exact'] },
-    quote: { type: 'reference', index: ['exact'] },
-    replyVersion: { type: 'record' },
-    quoteVersion: { type: 'record' },
+    reply: REFERENCE,
+    root: REFERENCE,
+    quote: REFERENCE,
     language: { type: 'string', max: 35, pattern: '[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*', index: ['exact'] },
     contentWarning: { type: 'string', max: 1000 },
     media: { type: 'array', of: { type: 'ref', to: 'media' }, max: 20 },
@@ -412,15 +421,15 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
     case 'identity':
       if (!isIdentity(v)) no('must be an identity');
       return;
-    case 'record':
+    case 'id':
     case 'digest':
-      if (!isDigest(v)) no(t.type === 'record' ? 'must be a record id' : 'must be a digest');
+      if (!isDigest(v)) no(t.type === 'id' ? 'must be a record id' : 'must be a digest');
+      return;
+    case 'record':
+      if (!isRecordUri(v)) no('must be a record, ankh:<identity>/<kind>/<slot> or ankh:<identity>/<id>');
       return;
     case 'address':
       if (!isAddress(v)) no('must be an address, ankh:<identity>/<kind>/<slot>');
-      return;
-    case 'reference':
-      if (!isIdentity(v) && !isDigest(v) && !isAddress(v)) no('must be an identity, a record id or an address');
       return;
     case 'key':
       if (!isKey(v)) no('must be a key, as a did:key');
@@ -492,9 +501,9 @@ const TAKES: Record<TypeName, { optional: string[]; required?: string[] }> = {
   timestamp: { optional: [] },
   ulid: { optional: [] },
   identity: { optional: [] },
+  id: { optional: [] },
   record: { optional: [] },
   address: { optional: [] },
-  reference: { optional: [] },
   digest: { optional: [] },
   key: { optional: [] },
   url: { optional: ['max'] },
@@ -507,9 +516,9 @@ const TAKES: Record<TypeName, { optional: string[]; required?: string[] }> = {
 };
 
 /** 04 §5.4: the types `exact` indexes, alone or in an array. */
-const SCALARS: ReadonlySet<string> = new Set(['string', 'integer', 'boolean', 'timestamp', 'ulid', 'identity', 'record', 'address', 'reference', 'digest', 'key', 'url']);
+const SCALARS: ReadonlySet<string> = new Set(['string', 'integer', 'boolean', 'timestamp', 'ulid', 'identity', 'id', 'record', 'address', 'digest', 'key', 'url']);
 /** 04 §5.2: what a slot may hold. */
-const SLOT_TYPES: ReadonlySet<string> = new Set(['string', 'ulid', 'identity', 'record', 'address', 'reference', 'digest']);
+const SLOT_TYPES: ReadonlySet<string> = new Set(['string', 'ulid', 'identity', 'id', 'record', 'address', 'digest']);
 const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** 04 §5.4: a mode is a lowercase word. */
 const MODE = /^[a-z]+$/;

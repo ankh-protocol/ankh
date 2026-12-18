@@ -49,7 +49,7 @@ rules of the core kind:
     "name": { "type": "string" },
     "until": { "type": "timestamp" },
     "revoked": { "type": "string", "values": ["retired", "compromised"] },
-    "endorsed": { "type": "array", "of": { "type": "record" }, "min": 1, "unique": true },
+    "endorsed": { "type": "array", "of": { "type": "id" }, "min": 1, "unique": true },
     "content": { "type": "string" }
   },
   "required": ["key"]
@@ -129,7 +129,7 @@ Filters match what a record says, so:
   versions, which can still fork an address the user already has, by
   publishing a first version at its slot.
 - **Deletions.** A key may sign a deletion only if a filter matches it, by
-  the ids and addresses in its `delete`, as
+  the records' URIs in its `delete`, as
   `{"kind": "<deletion>", "body.delete": {"$not": {"$elemMatch": {"$nin": [...]}}}}`
   does for a list of them. A filter can't say "what this key signed", since
   a deletion can name records its verifier doesn't have.

@@ -472,11 +472,20 @@ AT Protocol's `public/` or `space/` after the scheme: those tell apart two
 forms of the same shape, and every form of an `ankh:` URI starts with a DID,
 so a form added later can start with anything else.
 
-Record ids stay bare hashes, not URIs. An id is self-verifying and needs no
-address to look up, and putting the address in it would repeat members the
-record already signs. A reference that pins a version names the address and
-the id in two fields ([04 §6.3](../spec/04-records.md#63-references-to-records)),
-as AT Protocol's strong references pair a URI with a CID.
+Record ids stay bare hashes in the envelope, in `id` and `prev`: an id is
+self-verifying, and putting an address in it would repeat members the record
+already signs. But a body refers to a record by URI, `ankh:<author>/<id>` for
+a regular record as an address is for an addressable one
+([04 §1.2](../spec/04-records.md#12-references)). An earlier draft had a
+`reference` type that took an identity, an id or an address, so a reply could
+name a person and a deletion needed a rule of its own against identities. Now
+a field refers to records or to people, never either, and its type says
+which; a record has one form, so a reply names a regular record and an
+addressable one alike; and the author in the URI tells a reader whose relays
+to ask. A reference that pins a version is an object, its URI and the
+version's id ([09 §4](../spec/09-conventions.md#4-storage-references-and-slots)),
+as AT Protocol's strong references pair a URI with a CID. Queries name every
+record's URI `uri`, so references and slots join with the records they name.
 
 ### Slots are required
 
