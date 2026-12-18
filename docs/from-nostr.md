@@ -65,8 +65,8 @@ A reply with a hashtag and a mention:
   "slot": "01m96qtzzv8f3kx2p6r9s4t7wy",
   "body": {
     "content": "Bigger signatures. Worth it.",
-    "root": { "uri": "ankh:did:key:z4cyVf6g…tppm/<post>/01m96k2fgf4n8q1r5t9v3w6xzb" },
-    "reply": { "uri": "ankh:did:key:z4cyRCtS…nGP4/<post>/01m96pa2c7d9e3f5g8h1j4k6mn", "version": "1220a9f0…3c" },
+    "root": { "author": "did:key:z4cyVf6g…tppm", "kind": "<post>", "slot": "01m96k2fgf4n8q1r5t9v3w6xzb", "id": "1220c7d2…5e" },
+    "reply": { "author": "did:key:z4cyRCtS…nGP4", "kind": "<post>", "slot": "01m96pa2c7d9e3f5g8h1j4k6mn", "id": "1220a9f0…3c", "relays": ["https://relay.example.com"] },
     "mentions": ["did:key:z4cyRCtS…nGP4"],
     "topics": ["quantum"]
   },
@@ -105,19 +105,19 @@ definition says which fields it has
 | --- | --- | --- |
 | `p` | `mentions` | array of identities |
 | `t` | `topics` | array of strings, lowercase, no `#` |
-| `e` with `root` | `root` | reference: `{"uri": …, "version": …}`, the record's URI and the version seen |
+| `e` with `root` | `root` | reference: the record's `author`, `kind` and `id`, its `slot` if it has one, and `relays` |
 | `e` with `reply` | `reply` | reference |
 | `q` | `quote` | reference |
-| an `e` tag's id | `ankh:<author>/<id>` | the record's URI |
-| `a` | an address | `ankh:` URI |
+| `a` | an address, in a slot | `ankh:` URI |
 | `content-warning` (NIP-36) | `contentWarning` | string |
 | `title`, `summary` | `title`, `summary` | string |
 | `imeta` (NIP-92) | `media`, an array of objects with `url`, `type`, `hash`, `width`, `alt`… | media ([09 §3](../spec/09-conventions.md#3-media)) |
 | `L`, `l` language labels | `language` | a BCP 47 tag |
-| relay hints in tags | left out | They go stale once signed; clients look up where an identity publishes |
+| relay hints in tags | `relays` in a reference, and nowhere else | Hints only: they go stale once signed, and clients look up where an identity publishes first |
 
-A reference to an address can pin one version in `version`, so that a post
-can't be edited into something else after people have answered it
+A reference always names the version its author saw in `id`, and the
+address with `slot` when there is one, so that a post can't be edited into
+something else after people have answered it
 ([04 §6.3](../spec/04-records.md#63-references-to-records)). A field refers
 to people or to records, never either, so a report of a post and a report of
 a person are two kinds.
@@ -224,9 +224,9 @@ twice.
 ### Deletion
 
 NIP-09's kind `5` becomes the core kind `deletion`, which relays act on
-([04 §8](../spec/04-records.md#8-deletion)). Its body's `delete` names regular
-records by their URIs by id and addressable records by address, which deletes
-every version there. A deletion can't name another author's records, nor key records or
+([04 §8](../spec/04-records.md#8-deletion)). Its body names regular records
+in `ids` and addressable records in `addresses`, which deletes every version
+there. A deletion can't name another author's records, nor key records or
 kind definitions, which others need to check what was signed.
 
 ## Talking to relays

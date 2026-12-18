@@ -472,20 +472,45 @@ AT Protocol's `public/` or `space/` after the scheme: those tell apart two
 forms of the same shape, and every form of an `ankh:` URI starts with a DID,
 so a form added later can start with anything else.
 
-Record ids stay bare hashes in the envelope, in `id` and `prev`: an id is
-self-verifying, and putting an address in it would repeat members the record
-already signs. But a body refers to a record by URI, `ankh:<author>/<id>` for
-a regular record as an address is for an addressable one
-([04 §1.2](../spec/04-records.md#12-references)). An earlier draft had a
-`reference` type that took an identity, an id or an address, so a reply could
-name a person and a deletion needed a rule of its own against identities. Now
-a field refers to records or to people, never either, and its type says
-which; a record has one form, so a reply names a regular record and an
-addressable one alike; and the author in the URI tells a reader whose relays
-to ask. A reference that pins a version is an object, its URI and the
-version's id ([09 §4](../spec/09-conventions.md#4-storage-references-and-slots)),
-as AT Protocol's strong references pair a URI with a CID. Queries name every
-record's URI `uri`, so references and slots join with the records they name.
+Record ids stay bare hashes, not URIs. An id is self-verifying and needs no
+address to look up, and putting the address in it would repeat members the
+record already signs.
+
+### References by their parts
+
+A body refers to a record with a reference, an object of its `author`,
+`kind` and `id`, its `slot` if it's addressable, and `relays` as hints
+([04 §6.3](../spec/04-records.md#63-references-to-records)). It is NIP-19's
+`nevent` and `naddr` as fields, and AT Protocol's strong references, which
+pair a URI with a CID, with the URI taken apart.
+
+- **One field, one type.** An earlier draft had a `reference` type that took
+  an identity, an id or an address, so a reply could name a person and a
+  deletion needed a rule of its own against identities. A field now refers
+  to records or to people, never either.
+- **Parts, not a URI.** A draft had `{uri, version}`, with a URI by id,
+  `ankh:<author>/<id>`, for regular records. Its URIs never meant two things,
+  but a kind and a record id are both digests, so people couldn't tell
+  `ankh:<did>/<id>` from an address at a glance, and it needed a field
+  `version` that applies only to addresses. With parts, every member is
+  required but `slot` and `relays`, which the schema states, and each is
+  indexed: "replies to me" is `body.reply.author`, with no URI to parse.
+- **Always pinned.** `id` is required, so a reference always names the
+  version its author answered. With `slot` it is to the address as well, and
+  relays answer `author`, `kind` and `slot` together, so replies to every
+  version of a post are one query
+  ([05 §2.4](../spec/05-relays.md#24-what-relays-index)).
+- **Relay hints, at last.** Records otherwise carry no relay hints, which go
+  stale once signed. But until a reader can find where anyone publishes
+  ([to-do](todo.md#finding-where-people-publish)), the relay a reference was
+  found on is often its only lead, as NIP-10's `e` tags have. So `relays` is
+  allowed in references, as hints a client may try, never as where a record
+  lives.
+- **The cost.** A reference is about 260 characters, against 70 for a bare
+  id, and a slot still needs one string, so one-per-target kinds about
+  records name an address, and every kind they're about is addressable.
+  Queries name a record's address `address`, so slots join with what they
+  name. A URI for a regular record, for links, is still to be decided.
 
 ### Slots are required
 

@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
 import { hllAdd, hllAddHash, hllDecode, hllEncode, hllEstimate, hllMerge, hllNew } from '../src/hll.ts';
-import { uriOf } from '../src/record.ts';
 import { record, K, makeIdentity, storeWith, T0, text } from './helpers.ts';
 
 const query = { where: { kind: 'reaction', slot: 'ankh:did:key:z4cy/post/x' } };
@@ -66,7 +65,7 @@ test('a store\'s registers match its count: a forked address counts once, a regu
   const s = storeWith(T0 + 1_000_000, [zoe]);
   const post = record(zoe, { body: text('p') });
   s.publish(post);
-  const target = uriOf(post);
+  const target = formatAddress(zoe.identity, K.article, 'reacted-to');
   const v1 = record(zoe, { kind: K.reaction, slot: target, body: { content: '+' } });
   const a = record(zoe, { kind: K.reaction, slot: target, at: 5, prev: v1, body: { content: 'a' } });
   const b = record(zoe, { kind: K.reaction, slot: target, at: 6, prev: v1, body: { content: 'b' } });

@@ -22,7 +22,7 @@ const chessArticle = formatAddress(app.identity, K.article, 'chess');
 const allow: Filter[] = [
   { kind: K.note, 'body.topics': { $all: ['chess'], $not: { $elemMatch: { $nin: ['chess', 'go'] } } } },
   { kind: K.article, slot: 'chess' },
-  { kind: DELETION_KIND, 'body.delete': { $not: { $elemMatch: { $nin: [chessArticle] } } } },
+  { kind: DELETION_KIND, 'body.ids': { $exists: false }, 'body.addresses': { $not: { $elemMatch: { $nin: [chessArticle] } } } },
 ];
 const grant = app.issue(1, { name: 'Chess', allow });
 const chess = app.limited(1, allow);
@@ -62,7 +62,7 @@ test('a limited key signs only what a filter in its allow matches, indexed or no
   assert.equal(code(record(app, { slot: 'chess', at: 2, prev: first, signer: chess })), 'valid', 'edits at its slot');
   assert.equal(code(record(app, { slot: 'other', at: 1, signer: chess })), 'invalid');
 
-  const deletion = (targets: string[]) => createRecord({ author: app.identity, signer: chess, kind: DELETION_KIND, published: at(3), body: { delete: targets } });
+  const deletion = (targets: string[]) => createRecord({ author: app.identity, signer: chess, kind: DELETION_KIND, published: at(3), body: { addresses: targets } });
   assert.equal(code(deletion([chessArticle])), 'valid');
   assert.equal(code(deletion([chessArticle, formatAddress(app.identity, K.article, 'other')])), 'invalid', 'every target must be allowed');
 });

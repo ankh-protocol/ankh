@@ -228,12 +228,11 @@ and dates for calendar events; those aren't bound by this profile.
 An identity is its DID (§5) everywhere: on the wire, in links and shown to
 people. There is no other form.
 
-An **address** ([04 §6.1](04-records.md#61-addresses)), a regular record,
-and an identity where a link is wanted, are written as `ankh:` URIs:
+An **address** ([04 §6.1](04-records.md#61-addresses)), and an identity where
+a link is wanted, are written as `ankh:` URIs:
 
 ```
 ankh:<identity>
-ankh:<identity>/<id>
 ankh:<identity>/<kind>/<slot>
 ```
 
@@ -253,20 +252,15 @@ its key records ([04 §10](04-records.md#10-kinds-this-specification-defines)).
   the URI ending in `/`.
 - There is no query or fragment. `?` and `#` in a slot are encoded.
 
-A record by its id, `ankh:<identity>/<id>`, names its author and its id, a
-digest as `id` writes it: two segments, where an address has three. The id
-alone would find the record, and commits to its author, so the URI is still
-one string for each record; the author tells a reader whose relays to ask.
-Every record has a URI: an addressable record its address, and a regular one
-its URI by id, which is how other records refer to it
-([04 §1.2](04-records.md#12-references)). The id of a version of an
-addressable record makes a URI too, which names that version alone.
+Every address has exactly one URI, so addresses compare as strings, which
+joins rely on ([05 §2.3](05-relays.md#23-joins)). Implementations MUST reject
+an address in any other form: lowercase hex digits in an escape, a character
+escaped that needn't be, one unescaped that must be, escapes that aren't
+UTF-8, or a missing part.
 
-Every address and every record has exactly one URI, so they compare as
-strings, which joins rely on ([05 §2.3](05-relays.md#23-joins)).
-Implementations MUST reject a URI in any other form: lowercase hex digits in
-an escape, a character escaped that needn't be, one unescaped that must be,
-escapes that aren't UTF-8, an id in uppercase hex, or a missing part.
+A record is referred to by its parts, not by a URI
+([04 §6.3](04-records.md#63-references-to-records)). A URI for a regular
+record, for links, is still to be decided.
 
 There is no `//` and no authority: the identity is the first segment of the
 path, where [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986) allows its

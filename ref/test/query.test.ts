@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
 import { AnkhError } from '../src/codec.ts';
-import { uriOf, type AnkhRecord } from '../src/record.ts';
+import { addressOf, type AnkhRecord } from '../src/record.ts';
 import { DEF_KIND, DELETION_KIND, KEY_KIND } from '../src/kinds.ts';
 import { checkQuery, DEFAULT_LIMITS } from '../src/query.ts';
-import { at, record, K, makeIdentity, ref, storeWith, T0, text, uri, type TestIdentity } from './helpers.ts';
+import { at, record, K, makeIdentity, ref, storeWith, T0, text, type TestIdentity } from './helpers.ts';
 
 const ana = makeIdentity('q/ana');
 const ben = makeIdentity('q/ben');
@@ -39,7 +39,7 @@ const notCore = { $nin: [KEY_KIND, DEF_KIND] };
 test('several authors and kinds: $in is OR within a field, members are ANDed', () => {
   const s = world();
   const a = post(ana, { body: text('hi') });
-  const b = post(ben, { kind: K.repost, slot: uriOf(a) });
+  const b = post(ben, { kind: K.repost, slot: formatAddress(ana.identity, K.article, 'elsewhere') });
   const c = post(cat, { body: text('meow') });
   put(s, a, b, c);
   assert.deepEqual(ids(s.query({ where: { author: { $in: [ana.identity, ben.identity] }, kind: { $in: [K.statement, K.repost] } } })), ids([a, b]));
@@ -189,36 +189,38 @@ test('joins: a home feed from follow slots, minus mutes', () => {
   assert.deepEqual(ids(s.query({ where: { kind: K.statement, author: { $in: follows, $nin: mutes } } })), ids([fromBen]));
 
   // Unfollowing (a deletion of the follow's address) takes Ben out of the feed.
-  put(s, post(ana, { kind: DELETION_KIND, body: { delete: [uri(formatAddress(ana.identity, K.follow, ben.identity))] } }));
+  put(s, post(ana, { kind: DELETION_KIND, body: { addresses: [formatAddress(ana.identity, K.follow, ben.identity)] } }));
   assert.deepEqual(ids(s.query({ where: { kind: K.statement, author: { $in: follows } } })), ids([fromCat]));
 });
 
-test('joins: selecting an author, a URI, a body field, and nesting', () => {
+test('joins: selecting an author, an id, an address, a body field, and nesting', () => {
   const s = world();
-  const hello = post(ana, { body: text('hello') });
+  const hello = post(ana, { kind: K.post, slot: '01kbx4m2qzc2v8d0h7w3n5r9tf', body: text('hello') });
   put(s, hello);
-  const r1 = post(ben, { kind: K.reaction, slot: uriOf(hello), body: { content: '+' } });
-  const r2 = post(cat, { kind: K.reaction, slot: uriOf(hello), body: { content: '🔥' } });
+  const r1 = post(ben, { kind: K.reaction, slot: addressOf(hello), body: { content: '+' } });
+  const r2 = post(cat, { kind: K.reaction, slot: addressOf(hello), body: { content: '🔥' } });
   const benProfile = post(ben, { kind: K.profile, slot: '', body: { name: 'Ben' } });
   const danProfile = post(dan, { kind: K.profile, slot: '', body: { name: 'Dan' } });
   put(s, r1, r2, benProfile, danProfile);
   // Profiles of everyone who reacted to Ana's post.
   assert.deepEqual(
-    ids(s.query({ where: { kind: K.profile, author: { $in: { $from: { kind: K.reaction, slot: uriOf(hello) }, $select: 'author' } } } })),
+    ids(s.query({ where: { kind: K.profile, author: { $in: { $from: { kind: K.reaction, slot: addressOf(hello) }, $select: 'author' } } } })),
     ids([benProfile]),
   );
-  // Replies to Ana's posts, by selecting their URIs, and the posts Ana reacted to, by her reactions' slots.
+  // The posts Ben reacted to: their address is the reactions' slots.
+  assert.deepEqual(ids(s.query({ where: { address: { $in: { $from: { kind: K.reaction, author: ben.identity }, $select: 'slot' } } } })), ids([hello]));
+  // Replies to Ana: one condition. Replies to her posts, by selecting their ids.
   const reply = post(dan, { body: text('hi Ana', { reply: ref(hello) }) });
   put(s, reply);
-  assert.deepEqual(ids(s.query({ where: { 'body.reply.uri': { $in: { $from: { kind: K.statement, author: ana.identity }, $select: 'uri' } } } })), ids([reply]));
-  put(s, post(ana, { kind: K.reaction, slot: uriOf(reply), body: { content: '+' } }));
-  assert.deepEqual(ids(s.query({ where: { uri: { $in: { $from: { kind: K.reaction, author: ana.identity }, $select: 'slot' } } } })), ids([reply]));
-  // The posts Dan replied to.
-  assert.deepEqual(ids(s.query({ where: { uri: { $in: { $from: { author: dan.identity }, $select: 'body.reply.uri' } } } })), ids([hello]));
+  assert.deepEqual(ids(s.query({ where: { 'body.reply.author': ana.identity } })), ids([reply]));
+  assert.deepEqual(ids(s.query({ where: { 'body.reply.id': { $in: { $from: { kind: K.post, author: ana.identity }, $select: 'id' } } } })), ids([reply]));
+  // The posts Dan replied to, by the ids his replies saw. A regular record has no address.
+  assert.deepEqual(ids(s.query({ where: { id: { $in: { $from: { author: dan.identity }, $select: 'body.reply.id' } } } })), ids([hello]));
+  assert.deepEqual(ids(s.query({ where: { kind: K.statement, address: { $exists: true } } })), []);
   // Web of trust: posts by people followed by people Dan follows.
   put(s, post(dan, { kind: K.follow, slot: ben.identity }), post(ben, { kind: K.follow, slot: ana.identity }));
   const wot = { $in: { $from: { kind: K.follow, author: { $in: { $from: { kind: K.follow, author: dan.identity }, $select: 'slot' } } }, $select: 'slot' } };
-  assert.deepEqual(ids(s.query({ where: { kind: K.statement, author: wot } })), ids([hello]));
+  assert.deepEqual(ids(s.query({ where: { kind: K.post, author: wot } })), ids([hello]));
 });
 
 test('subquery limits: depth, count and values, refused rather than truncated', () => {

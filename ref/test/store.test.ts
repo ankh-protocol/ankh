@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
 import { digestOf } from '../src/codec.ts';
-import { createRecord, uriOf, type Body, type AnkhRecord } from '../src/record.ts';
+import { addressOf, createRecord, type Body, type AnkhRecord } from '../src/record.ts';
 import { ERROR_STATUS, publishResponse, type ErrorBody, type ErrorCode } from '../src/http.ts';
 import { DEF_KIND, DELETION_KIND, KEY_KIND, kindOf, type Definition } from '../src/kinds.ts';
 import { headsOf, newest, Store, type PutResult } from '../src/store.ts';
-import { at, def, DEFINITIONS, record, K, makeIdentity, ref, storeWith, T0, text, uri } from './helpers.ts';
+import { at, def, DEFINITIONS, record, K, makeIdentity, ref, storeWith, T0, text } from './helpers.ts';
 
 const erin = makeIdentity('erin');
 const fred = makeIdentity('fred');
@@ -72,9 +72,9 @@ test('a definition is found by its kind, as the slot of its def records, in ever
 test('def records can\'t be deleted, by address or by id', () => {
   const s = store();
   const d = def(erin, DEFINITIONS.statement);
-  refused(s.publish(ev({ kind: DELETION_KIND, at: 10, body: { delete: [uri(formatAddress(me, DEF_KIND, K.statement))] } })), 'invalid', /records of kind def can't be deleted/);
+  refused(s.publish(ev({ kind: DELETION_KIND, at: 10, body: { addresses: [formatAddress(me, DEF_KIND, K.statement)] } })), 'invalid', /records of kind def can't be deleted/);
   // An id names a regular record only, so a def record's id deletes nothing.
-  assert.equal(code(s.publish(ev({ kind: DELETION_KIND, at: 11, body: { delete: [uri(`ankh:${me}/${d.id}`)] } }))), 'ok');
+  assert.equal(code(s.publish(ev({ kind: DELETION_KIND, at: 11, body: { ids: [d.id] } }))), 'ok');
   assert.equal(s.get(d.id)?.id, d.id);
   assert.deepEqual(s.query({ where: { kind: DEF_KIND, slot: K.statement } }).map((e) => e.id), [d.id]);
 });
@@ -215,23 +215,25 @@ test('follows are slots, so "who follows" and "whom do I follow" need no body', 
 
 test('counts are of regular records and addresses, so a fork counts once, and of versions with versions: "all"', () => {
   const s = store();
-  const post = ev({ body: text('a post') });
-  const reply = record(fred, { body: text('a reply', { reply: ref(post) }) });
-  s.publish(post);
-  s.publish(reply);
-  const v1 = ev({ kind: K.reaction, slot: uriOf(post), body: { content: '+' } });
+  const post = ev({ kind: K.post, slot: '01kbx4m2qzc2v8d0h7w3n5r9tf', body: text('a post') });
+  const reply = record(fred, { kind: K.post, slot: '01kbx4m2qzc2v8d0h7w3n5r9tg', body: text('a reply', { reply: ref(post) }) });
+  const statement = ev({ body: text('a statement') });
+  for (const e of [post, reply, statement]) assert.equal(s.publish(e).ok, true);
+  const target = addressOf(post);
+  const v1 = ev({ kind: K.reaction, slot: target, body: { content: '+' } });
   // Two devices edit the same reaction without syncing: one address with two heads.
-  const a = ev({ kind: K.reaction, slot: uriOf(post), at: 5, prev: v1, body: { content: '🔥' } });
-  const b = ev({ kind: K.reaction, slot: uriOf(post), at: 6, prev: v1, body: { content: '❤️' } });
+  const a = ev({ kind: K.reaction, slot: target, at: 5, prev: v1, body: { content: '🔥' } });
+  const b = ev({ kind: K.reaction, slot: target, at: 6, prev: v1, body: { content: '❤️' } });
   for (const e of [v1, a, b]) s.publish(e);
-  s.publish(record(fred, { kind: K.reaction, slot: uriOf(post), body: { content: '+' } }));
-  s.publish(ev({ kind: K.reaction, slot: uriOf(reply), body: { content: '+' } }));
+  s.publish(record(fred, { kind: K.reaction, slot: target, body: { content: '+' } }));
+  s.publish(ev({ kind: K.reaction, slot: addressOf(reply), body: { content: '+' } }));
 
-  assert.equal(s.count({ where: { kind: K.reaction, slot: uriOf(post) } }), 2, 'one per person reacting');
-  assert.equal(s.count({ where: { kind: K.reaction, slot: uriOf(post) }, versions: 'all' }), 4);
+  assert.equal(s.count({ where: { kind: K.reaction, slot: target } }), 2, 'one per person reacting');
+  assert.equal(s.count({ where: { kind: K.reaction, slot: target }, versions: 'all' }), 4);
   assert.equal(s.count({ where: { kind: K.reaction } }), 3);
-  assert.equal(s.count({ where: { kind: K.statement, 'body.reply.uri': uriOf(post) } }), 1);
-  assert.equal(s.count({ where: { kind: K.statement } }), 2, 'regular records, one each');
+  assert.equal(s.count({ where: { kind: K.post, 'body.reply.id': post.id } }), 1);
+  assert.equal(s.count({ where: { kind: K.post, 'body.reply.author': me, 'body.reply.kind': K.post, 'body.reply.slot': post.slot! } }), 1, 'replies to the address, whatever version they saw');
+  assert.equal(s.count({ where: { kind: K.statement } }), 1, 'regular records, one each');
   assert.equal(s.count({ where: { kind: digestOf({ nothing: true }) } }), 0);
   // A count is of everything that matches: it has no sort or limit.
   assert.throws(() => s.count({ where: {}, limit: 1 }), /a count has no limit/);
@@ -243,7 +245,7 @@ test('deleting an address removes every version, refuses them again, and allows 
   const v1 = ev({ slot: 'gone', body: text('v1') });
   const v2 = ev({ slot: 'gone', at: 1, prev: v1, body: text('v2') });
   for (const e of [v1, v2]) s.publish(e);
-  const del = ev({ kind: DELETION_KIND, at: 10, body: { delete: [uri(formatAddress(me, K.article, 'gone'))] } });
+  const del = ev({ kind: DELETION_KIND, at: 10, body: { addresses: [formatAddress(me, K.article, 'gone')] } });
   assert.deepEqual(s.publish(del), { ok: true });
 
   assert.deepEqual(s.query({ where: { kind: K.article }, versions: 'all' }), []);
@@ -263,7 +265,7 @@ test('deleting by id removes a regular record, and refuses it again, even before
   const post = ev({ body: text('oops') });
   const later = ev({ at: 1, body: text('not yet here') });
   s.publish(post);
-  const del = ev({ kind: DELETION_KIND, at: 10, body: { delete: [uri(post), uri(later)], content: 'Posted by mistake.' } });
+  const del = ev({ kind: DELETION_KIND, at: 10, body: { ids: [post.id, later.id], content: 'Posted by mistake.' } });
   assert.deepEqual(s.publish(del), { ok: true });
   assert.equal(s.get(post.id), undefined);
   assert.deepEqual(s.query({ where: { kind: K.statement } }), []);
@@ -277,19 +279,17 @@ test('a deletion by id never removes another author\'s record or a deletion, and
   const fredsPost = record(fred, { body: text('Fred\'s') });
   const fredsLater = record(fred, { at: 1, body: text('Fred\'s, later') });
   s.publish(fredsPost);
-  refused(s.publish(ev({ kind: DELETION_KIND, at: 4, body: { delete: [uri(fredsPost)] } })), 'invalid', /its author's records/);
-  const first = ev({ kind: DELETION_KIND, at: 5, body: { delete: [uri(ev({ body: text('x') }))] } });
+  const first = ev({ kind: DELETION_KIND, at: 5, body: { ids: [ev({ body: text('x') }).id] } });
   s.publish(first);
   const d = def(erin, DEFINITIONS.note);
-  // Fred's ids under Erin's identity: a valid deletion, but no record of Erin's has them.
   const ids = [fredsPost.id, fredsLater.id, erin.issue(0).id, first.id, d.id];
-  const del = ev({ kind: DELETION_KIND, at: 10, body: { delete: ids.map((id) => `ankh:${me}/${id}`) } });
+  const del = ev({ kind: DELETION_KIND, at: 10, body: { ids } });
   assert.equal(code(s.publish(del)), 'ok', 'valid: the ids name records the deletion\'s rules don\'t let it remove');
   assert.equal(s.get(fredsPost.id)?.id, fredsPost.id);
   assert.equal(code(s.publish(fredsLater)), 'ok');
   for (const id of [erin.issue(0).id, first.id, d.id]) assert.equal(s.get(id)?.id, id);
   // Key records can't be deleted by address either.
-  refused(s.publish(ev({ kind: DELETION_KIND, at: 11, body: { delete: [uri(formatAddress(me, KEY_KIND, erin.signing(0).id))] } })), 'invalid', /records of kind key can't be deleted/);
+  refused(s.publish(ev({ kind: DELETION_KIND, at: 11, body: { addresses: [formatAddress(me, KEY_KIND, erin.signing(0).id)] } })), 'invalid', /records of kind key can't be deleted/);
 });
 
 /** Kinds whose definitions set editable, deletable or store (04 §5.2). */
@@ -321,22 +321,22 @@ test('a kind that isn\'t deletable: deletions can\'t name its addresses, and its
   const receipt = ev({ kind: RECEIPT_KIND, body: { content: 'paid' } });
   const later = ev({ kind: RECEIPT_KIND, at: 1, body: { content: 'paid again' } });
   for (const e of [badge, receipt]) assert.deepEqual(s.publish(e), { ok: true });
-  refused(s.publish(ev({ kind: DELETION_KIND, at: 10, body: { delete: [uri(formatAddress(me, BADGE_KIND, 'early-adopter'))] } })), 'invalid', /records of kind badge can't be deleted/);
+  refused(s.publish(ev({ kind: DELETION_KIND, at: 10, body: { addresses: [formatAddress(me, BADGE_KIND, 'early-adopter')] } })), 'invalid', /records of kind badge can't be deleted/);
   // By id, the deletion is valid, since the verifier may not have the record, but it removes nothing, now or when it arrives.
-  assert.equal(code(s.publish(ev({ kind: DELETION_KIND, at: 11, body: { delete: [uri(receipt), uri(later)] } }))), 'ok');
+  assert.equal(code(s.publish(ev({ kind: DELETION_KIND, at: 11, body: { ids: [receipt.id, later.id] } }))), 'ok');
   assert.equal(s.get(receipt.id)?.id, receipt.id);
   assert.equal(code(s.publish(later)), 'ok');
   // Deletions themselves aren't deletable.
-  const first = ev({ kind: DELETION_KIND, at: 12, body: { delete: [uri(ev({ body: text('x') }))] } });
+  const first = ev({ kind: DELETION_KIND, at: 12, body: { ids: [ev({ body: text('x') }).id] } });
   s.publish(first);
-  s.publish(ev({ kind: DELETION_KIND, at: 13, body: { delete: [uri(first)] } }));
+  s.publish(ev({ kind: DELETION_KIND, at: 13, body: { ids: [first.id] } }));
   assert.equal(s.get(first.id)?.id, first.id);
 });
 
 test('a deletion naming an address of a kind the store doesn\'t know is unresolved', () => {
   const s = store();
   const unknown = kindOf({ name: 'mystery', storage: 'addressable', slot: { type: 'string' }, fields: {} });
-  const r = s.publish(ev({ kind: DELETION_KIND, at: 10, body: { delete: [uri(formatAddress(me, unknown, 'x'))] } }));
+  const r = s.publish(ev({ kind: DELETION_KIND, at: 10, body: { addresses: [formatAddress(me, unknown, 'x')] } }));
   assert.equal(refused(r, 'kind-missing').kind, unknown, 'the kind it needs is the address\'s, not the deletion\'s');
 });
 
@@ -417,7 +417,7 @@ test('key records: needed before the records they sign, and revocation stops rec
 
   // A revocation can't be withdrawn, and key records can't be deleted.
   assert.equal(code(s.publish(erin.issue(1, { at: 90, prev: compromised }))), 'invalid');
-  const del = ev({ kind: DELETION_KIND, at: 95, body: { delete: [uri(formatAddress(me, KEY_KIND, k1.slot!))] } });
+  const del = ev({ kind: DELETION_KIND, at: 95, body: { addresses: [formatAddress(me, KEY_KIND, k1.slot!)] } });
   assert.equal(code(s.publish(del)), 'invalid');
 
   // A key past its until time is refused too.

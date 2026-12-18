@@ -1,7 +1,7 @@
 // 04 Records: the envelope and its body, checking a record against its kind,
 // the rules of the core kinds, and building records, key records and `def` records.
 
-import { formatAddress, formatRecordUri, MAX_SLOT_LENGTH, parseAddress, parseRecordUri } from './address.ts';
+import { formatAddress, MAX_SLOT_LENGTH, parseAddress } from './address.ts';
 import { CONTEXT, isIdentity, keyDigest, parseKey, rootOf, type RootSigner, type Signer } from './algs.ts';
 import { AnkhError, digestOf, expectMembers, expectTimestamp, fail, isDigest, isObject, isTimestamp } from './codec.ts';
 import {
@@ -84,11 +84,15 @@ export function addressOf(e: Pick<AnkhRecord, 'author' | 'kind' | 'slot'>): stri
 }
 
 /**
- * 01 §8: a record's URI: its address if it's addressable, and
- * `ankh:<author>/<id>` if it's regular. Queries name it as `uri` (05 §2.2).
+ * 04 §6.3: a reference to a record: its author, kind and id, and its slot if
+ * it's addressable, so that the reference is to its address and pins this
+ * version. Relays are hints of where to find it.
  */
-export function uriOf(e: Pick<AnkhRecord, 'author' | 'kind' | 'slot' | 'id'>): string {
-  return e.slot === undefined ? formatRecordUri(e.author, e.id) : formatAddress(e.author, e.kind, e.slot);
+export function referenceTo(e: Pick<AnkhRecord, 'author' | 'kind' | 'slot' | 'id'>, relays?: string[]): Body {
+  const r: Body = { author: e.author, kind: e.kind, id: e.id };
+  if (e.slot !== undefined) r.slot = e.slot;
+  if (relays !== undefined) r.relays = relays;
+  return r;
 }
 
 /**
@@ -156,25 +160,21 @@ export function checkAgainstKind(e: AnkhRecord, d: Definition): void {
 
 /** The ids and addresses a deletion names (04 §8). Assumes it passed checkRecord. */
 export function deletedTargets(e: Pick<AnkhRecord, 'body'>): { ids: string[]; addresses: string[] } {
-  const uris = e.body.delete as string[];
-  return {
-    ids: uris.flatMap((u) => parseRecordUri(u)?.id ?? []),
-    addresses: uris.filter((u) => parseAddress(u) !== undefined),
-  };
+  return { ids: (e.body.ids as string[] | undefined) ?? [], addresses: (e.body.addresses as string[] | undefined) ?? [] };
 }
 
 /**
- * 04 §8: the rules of deletions beyond their definition. Every record it
- * names is its author's, which each URI shows. Whether an address's kind is
- * deletable takes its definition, so a deletion naming an address of a kind
- * the verifier doesn't know is unresolved (`kind-missing`).
+ * 04 §8: the rules of deletions beyond their definition. It names at least
+ * one record or address, and every address is its author's. Whether an
+ * address's kind is deletable takes its definition, so a deletion naming an
+ * address of a kind the verifier doesn't know is unresolved (`kind-missing`).
  */
 function checkDeletion(x: AnkhRecord, lookup: KindLookup): void {
-  for (const uri of x.body.delete as string[]) {
-    const a = parseAddress(uri);
-    const author = a?.author ?? parseRecordUri(uri)?.author;
-    if (author !== x.author) fail('invalid', 'a deletion can only delete its author\'s records');
-    if (!a) continue;
+  const { ids, addresses } = deletedTargets(x);
+  if (ids.length + addresses.length === 0) fail('invalid', 'a deletion names at least one record in ids or addresses');
+  for (const address of addresses) {
+    const a = parseAddress(address)!;
+    if (a.author !== x.author) fail('invalid', 'a deletion can only delete its author\'s records');
     const d = lookup(a.kind);
     if (!d) throw new KindMissing(a.kind);
     if (!isDeletable(d)) fail('invalid', `records of kind ${d.name} can't be deleted`);

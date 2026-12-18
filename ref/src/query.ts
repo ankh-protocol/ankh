@@ -5,7 +5,7 @@
 // been replaced by the sets they produce (see Store.query).
 
 import { fail, isDigest, isObject, isTimestamp } from './codec.ts';
-import { HEADER, uriOf, valuesAt, type AnkhRecord, type Value } from './record.ts';
+import { addressOf, HEADER, valuesAt, type AnkhRecord, type Value } from './record.ts';
 import { FIELD_NAME, type IndexMap, type IndexMode } from './kinds.ts';
 import { workOf } from './work.ts';
 
@@ -47,9 +47,9 @@ const UNINDEXED = new Set(['sig', 'nonce']);
 /** Members with one value, where `$all` could never match. `prev` is an array. */
 // Made on first use: kinds.ts checks filters with this module, so it may load before record.ts has finished.
 let singleValued: ReadonlySet<string> | undefined;
-const isSingleValued = (field: string) => (singleValued ??= new Set([...HEADER.filter((m) => m !== 'prev'), URI])).has(field);
-/** Not a member, but what a record's URI would be: its address, or `ankh:<author>/<id>` for a regular record (05 §2.2). */
-const URI = 'uri';
+const isSingleValued = (field: string) => (singleValued ??= new Set([...HEADER.filter((m) => m !== 'prev'), ADDRESS])).has(field);
+/** Not a member, but an addressable record's address, `ankh:<author>/<kind>/<slot>` (05 §2.2). Regular records have none. */
+const ADDRESS = 'address';
 const LOGIC = new Set(['$and', '$or', '$nor']);
 const RANGE = new Set(['$gt', '$gte', '$lt', '$lte']);
 
@@ -67,7 +67,7 @@ function checkPath(path: string, inElement: boolean): void {
     if (!path.split('.').every((s) => FIELD_NAME.test(s))) fail('invalid', `not a field path: ${path}`);
     return;
   }
-  if ((HEADER.includes(path) && !UNINDEXED.has(path)) || path === URI) return;
+  if ((HEADER.includes(path) && !UNINDEXED.has(path)) || path === ADDRESS) return;
   const [first, ...rest] = path.split('.');
   if (first !== 'body' || rest.length === 0 || !rest.every((s) => FIELD_NAME.test(s))) {
     fail('invalid', `unknown field ${path}: name a member of the record or a body path like body.topics`);
@@ -267,7 +267,7 @@ const not = (p: Tri): Tri => (p === undefined ? undefined : !p);
 /** The values a field has in a record: a header member, or a body path. */
 export function valuesOf(e: AnkhRecord | Doc, path: string, inElement = false): unknown[] {
   if (inElement) return valuesAt(e, path);
-  if (path === URI) return 'id' in e && 'author' in e ? [uriOf(e as AnkhRecord)] : [];
+  if (path === ADDRESS) return 'slot' in e && 'author' in e ? [addressOf(e as AnkhRecord)] : [];
   // A regular record has no `updated`: conditions and sorts on it use its `published` (05 §2.2).
   if (path === 'updated' && !('updated' in e) && 'published' in e) return [(e as Doc).published];
   if (!path.includes('.')) return path in e ? [(e as Doc)[path]] : [];

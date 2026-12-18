@@ -447,15 +447,14 @@ and index by, published in a `def` record
   they didn't get from a relay need one. The reference implementation's
   (`ref/src/iregexp.ts`) has no dependencies and could be it.
 - [x] **A type for "a record or an address".** `reference`, which also took
-  an identity, is gone: a field refers to records or to people. `record`
-  takes a record's URI, an address or `ankh:<author>/<id>`
-  ([01 §8](../spec/01-encoding.md#8-uris)), `id` a bare id, and a reference
-  that pins a version is an object, `{uri, version}`
-  ([09 §4](../spec/09-conventions.md#4-storage-references-and-slots)).
-- [ ] **Rules the schema can't state**: "at least one of these fields", and
-  rules across fields, such as a reference's `version` only with an
-  address. Decide whether to add any, keeping every check linear in the
-  record's size.
+  an identity, is gone: a field refers to records or to people. A reference
+  to a record is an object of its `author`, `kind`, `id` and `slot`, with
+  `relays` as hints ([04 §6.3](../spec/04-records.md#63-references-to-records)),
+  and a deletion lists `ids` and `addresses` apart.
+- [ ] **Rules the schema can't state**: "at least one of these fields" (a
+  deletion's `ids` and `addresses`, which only its core rules say), and
+  rules across fields. Decide whether to add any, keeping every check
+  linear in the record's size.
 - [ ] **Which `kind-info` to believe.** Anyone can publish one for any kind.
   Decide what clients should trust by default.
 - [x] **Finding a definition by its kind.** A `def` record is addressable, and
@@ -514,12 +513,14 @@ and index by, published in a `def` record
   current signing keys and relays, for DID and Verifiable Credential tools.
   A view of the same `did:key`, never a second DID
   ([rationale](rationale.md#identities-are-dids)).
-- [ ] **Links to share, with relay hints.** Relay hints stay out of records
-  ([04 §9](../spec/04-records.md#9-nostrs-kinds-and-tags)), but a link pasted
-  outside Ankh needs somewhere to look, as NIP-19's `nprofile` and `nevent`
-  give. Decide its form, such as something added to an `ankh:` URI. It
-  must not become a second form of the identity, record id or address on the
-  wire.
+- [ ] **Links to share, with relay hints.** Relay hints appear only in
+  references ([04 §6.3](../spec/04-records.md#63-references-to-records)), but
+  a link pasted outside Ankh needs somewhere to look, as NIP-19's `nprofile`
+  and `nevent` give. Decide its form, such as something added to an `ankh:`
+  URI, and the URI of a regular record, which has none yet: `ankh:<id>`,
+  `ankh:id:<id>`, or `ankh:<identity>/<id>`, which names whose relays to ask
+  but looks like an address to people. It must not become a second form of
+  the identity, record id or address on the wire.
 - [ ] Secret keys and seeds: whether to give them a form people can copy, like
   `nsec`, or only the BIP-39 words ([02 §5](../spec/02-identity.md#5-managing-keys-non-normative)).
 

@@ -129,9 +129,9 @@ Filters match what a record says, so:
   versions, which can still fork an address the user already has, by
   publishing a first version at its slot.
 - **Deletions.** A key may sign a deletion only if a filter matches it, by
-  the records' URIs in its `delete`, as
-  `{"kind": "<deletion>", "body.delete": {"$not": {"$elemMatch": {"$nin": [...]}}}}`
-  does for a list of them. A filter can't say "what this key signed", since
+  the ids and addresses it names, as
+  `{"kind": "<deletion>", "body.ids": {"$exists": false}, "body.addresses": {"$not": {"$elemMatch": {"$nin": [...]}}}}`
+  does for a list of addresses. A filter can't say "what this key signed", since
   a deletion can name records its verifier doesn't have.
 - **Endorsements** don't widen it. A record the root endorsed
   (§5) is still valid only if `allow` matches it.

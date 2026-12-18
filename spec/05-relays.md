@@ -372,12 +372,11 @@ No other members are allowed.
 
 **Fields.** A filter names a record's members by their names (`author`,
 `kind`, `slot`, `published`…) and body fields by dotted paths from `body`
-(`body.topics`, `body.image.width`). It names a record's URI
-([01 §8](01-encoding.md#8-uris)) as `uri`, which isn't a member but every
-record has: the address of an addressable record, the same for every version
-at it, and `ankh:<author>/<id>` for a regular one. So
-`{"uri": "ankh:did:key:z4cyRCtS…nGP4/<article>/why-ankh"}` finds an address
-as its `author`, `kind` and `slot` do, and a reference's `uri` compares with
+(`body.topics`, `body.image.width`). It names an addressable record's
+address ([01 §8](01-encoding.md#8-uris)) as `address`, which isn't a member:
+the same for every version at it, and absent in a regular record. So
+`{"address": "ankh:did:key:z4cyRCtS…nGP4/<article>/why-ankh"}` finds what
+its `author`, `kind` and `slot` do, and an address in a slot compares with
 the record it names. A path through an array of objects
 reaches into each of them (`body.media.url`). A body path is found only in
 records whose kind indexes it ([04 §5.4](04-records.md#54-indexes)), as below.
@@ -578,21 +577,25 @@ uses:
 
 ```json
 { "kind": "<profile>",
-  "author": { "$in": { "$from": { "kind": "<reaction>", "slot": "ankh:did:key:z4cyRCtS…nGP4/1220bbb2…e1" }, "$select": "author" } } }
+  "author": { "$in": { "$from": { "kind": "<reaction>", "slot": "ankh:did:key:z4cyRCtS…nGP4/<post>/01m96k2fgf4n8q1r5t9v3w6xzb" }, "$select": "author" } } }
 ```
 
-A reaction's slot, and a reference's `uri`, is the URI of the record it is
-about ([04 §1.2](04-records.md#12-references)), so `uri` finds the records
-they name, and they find what names a record by its `uri`. The posts a user
-reacted to, and the replies to a user's posts:
+A reaction's slot is the address of the record it is about, and a
+reference names a record by its parts ([04 §6.3](04-records.md#63-references-to-records)).
+The posts a user reacted to; the replies to a user, with no join; and the
+replies to the versions of a user's posts that are current:
 
 ```json
-{ "uri": { "$in": { "$from": { "kind": "<reaction>", "author": "did:key:z4cyVf6g…tppm" }, "$select": "slot" } } }
+{ "address": { "$in": { "$from": { "kind": "<reaction>", "author": "did:key:z4cyVf6g…tppm" }, "$select": "slot" } } }
+```
+
+```json
+{ "kind": "<post>", "body.reply.author": "did:key:z4cyVf6g…tppm" }
 ```
 
 ```json
 { "kind": "<post>",
-  "body.reply.uri": { "$in": { "$from": { "kind": "<post>", "author": "did:key:z4cyVf6g…tppm" }, "$select": "uri" } } }
+  "body.reply.id": { "$in": { "$from": { "kind": "<post>", "author": "did:key:z4cyVf6g…tppm" }, "$select": "id" } } }
 ```
 
 Subqueries are for anything that depends on other records: feeds, mutes,
@@ -621,8 +624,8 @@ Rules:
 ### 2.4 What relays index
 
 Relays index what each kind's definition says ([04 §5.4](04-records.md#54-indexes)),
-every member of the envelope but `sig` and `nonce`, and every record's `uri`
-(§2.2). Nobody has to guess
+every member of the envelope but `sig` and `nonce`, and every addressable
+record's `address` (§2.2). Nobody has to guess
 what a kind's fields hold: its definition says.
 
 - A relay MUST index the paths a kind marks `exact`.
@@ -653,9 +656,13 @@ branches in `$or`, subqueries too deep or too large.
 
 **What every relay answers.** A relay MUST answer a query whose `where` has,
 besides conditions on `author` and `kind`, at most one condition: on a header
-member or `uri` (on `id`, only `$eq` or `$in`), or on a body path with `$eq`, `$in`,
-`$all`, a range or `$exists`, and
-that is sorted by `published` or `updated`. Anything more (conditions on
+member or `address` (on `id`, only `$eq` or `$in`), or on a body path with
+`$eq`, `$in`, `$all`, a range or `$exists`, and that is sorted by `published`
+or `updated`. It MUST also answer one reference's `author`, `kind` and `slot`
+together, each with `$eq`, as `{"body.reply.author": …, "body.reply.kind": …,
+"body.reply.slot": …}` finds the replies to an address whatever version they
+saw ([04 §6.3](04-records.md#63-references-to-records)): it looks up the
+most selective of the three, usually the slot, and checks the others. Anything more (conditions on
 several body paths, other sorts, negations, `$text`, `$prefix`, `$work`) is
 up to the relay, which refuses what it can't serve.
 
@@ -733,7 +740,7 @@ reactions to a post, an identity's followers, the replies in a thread.
 
 ```sh
 curl -G https://relay.example.com/count \
-  --data-urlencode 'q={"where":{"kind":"1220…","slot":"ankh:did:key:z4cyRCtS…nGP4/1220bbb2…e1"}}'
+  --data-urlencode 'q={"where":{"kind":"1220…","slot":"ankh:did:key:z4cyRCtS…nGP4/1220…/01m96k2fgf4n8q1r5t9v3w6xzb"}}'
 ```
 
 ```json

@@ -3,10 +3,10 @@ import { test } from 'node:test';
 import { formatAddress, parseAddress } from '../src/address.ts';
 import { CONTEXT, keyDigest, type Context } from '../src/algs.ts';
 import { digestOf, isTimestamp, timestamp } from '../src/codec.ts';
-import { checkEnvelope, createRecord, deletedTargets, timeOf, uriOf, type Body } from '../src/record.ts';
+import { checkEnvelope, createRecord, deletedTargets, timeOf, type Body } from '../src/record.ts';
 import { AUTH_KIND, DEF_KIND, DELETION_KIND, FIELD_NAME, KEY_KIND, kindOf, kinds, POST_KIND, type Definition } from '../src/kinds.ts';
 import { validateRecord } from '../src/validate.ts';
-import { at, def, DEFINITIONS, record, K, makeIdentity, ref, testKinds, text, uri } from './helpers.ts';
+import { at, def, DEFINITIONS, record, K, makeIdentity, ref, testKinds, text } from './helpers.ts';
 
 const dave = makeIdentity('dave');
 
@@ -97,11 +97,16 @@ test('regular records have no slot, updated or prev; addressable records have sl
 test('a post is addressable, at a ULID, and a reply pins the version it answers', () => {
   const post = record(dave, { kind: POST_KIND, slot: '01m96k2fgf4n8q1r5t9v3w6xzb', body: text('hi') });
   assert.equal(check(post).valid, true);
-  const address = formatAddress(dave.identity, POST_KIND, post.slot!);
-  const reply = record(dave, { kind: POST_KIND, slot: '01m96qtzzv8f3kx2p6r9s4t7wy', body: text('yes', { reply: ref(address, post) }) });
+  const reply = record(dave, { kind: POST_KIND, slot: '01m96qtzzv8f3kx2p6r9s4t7wy', body: text('yes', { reply: ref(post) }) });
+  assert.deepEqual(reply.body.reply, { author: dave.identity, kind: POST_KIND, slot: post.slot, id: post.id });
   assert.equal(check(reply).valid, true);
-  assert.match(reason(check(record(dave, { kind: POST_KIND, slot: '01m96qtzzv8f3kx2p6r9s4t7wz', body: text('yes', { reply: address, replyVersion: post.id }) }))), /body.reply: must be an object/);
-  assert.match(reason(check(record(dave, { kind: POST_KIND, slot: '01m96qtzzv8f3kx2p6r9s4t7wz', body: text('yes', { reply: { version: post.id } }) }))), /body.reply: missing uri/);
+  const replyTo = (r: unknown) => check(record(dave, { kind: POST_KIND, slot: '01m96qtzzv8f3kx2p6r9s4t7wz', body: text('yes', { reply: r as Body }) }));
+  assert.match(reason(replyTo(formatAddress(dave.identity, POST_KIND, post.slot!))), /body.reply: must be an object/);
+  assert.match(reason(replyTo({ author: dave.identity, kind: POST_KIND, slot: post.slot! })), /body.reply: missing id/, 'a reference always names the version seen');
+  assert.match(reason(replyTo({ kind: POST_KIND, id: post.id })), /body.reply: missing author/);
+  assert.equal(replyTo(ref(post, ['https://relay.example.com/'])).valid, true, 'with relays as hints');
+  assert.match(reason(replyTo(ref(post, []))), /body.reply.relays: must have at least 1/);
+  assert.match(reason(replyTo(ref(post, ['wss://a/', 'wss://b/', 'wss://c/', 'wss://d/', 'wss://e/']))), /body.reply.relays: must have at most 4/);
   assert.match(reason(check(record(dave, { kind: POST_KIND, slot: 'hello', body: text('hi') }))), /ULID/);
   assert.match(reason(check(reid({ ...post, slot: undefined, updated: undefined }))), /kind post is addressable/);
 });
@@ -116,16 +121,15 @@ test('slot is covered by the id, and holds what the kind says; prev and expires 
   for (const prev of [ev.id, [], [ev.id, ev.id], ['x'], Array.from({ length: 17 }, (_, i) => record(dave, { slot: 'a', at: i }).id)]) {
     assert.match(reason(check(reid({ ...edit, prev }))), /prev/, JSON.stringify(prev).slice(0, 40));
   }
-  // A follow's slot is an identity, a profile's is empty, a reaction's a record, by id or by address.
+  // A follow's slot is an identity, a profile's is empty, a reaction's an address.
   assert.equal(check(record(dave, { kind: K.follow, slot: makeIdentity('ed').identity })).valid, true);
   assert.match(reason(check(record(dave, { kind: K.follow, slot: 'ed' }))), /slot: must be an identity/);
   assert.equal(check(record(dave, { kind: K.profile, slot: '' })).valid, true);
   assert.match(reason(check(record(dave, { kind: K.profile, slot: 'x' }))), /slot: must be at most 0 characters/);
-  assert.equal(check(record(dave, { kind: K.reaction, slot: uriOf(record(dave, { kind: K.statement, body: text('a') })), body: { content: '+' } })).valid, true);
-  assert.match(reason(check(record(dave, { kind: K.reaction, slot: ev.id, body: { content: '+' } }))), /slot: must be a record/, 'a bare id');
-  assert.match(reason(check(record(dave, { kind: K.reaction, slot: dave.identity, body: { content: '+' } }))), /slot: must be a record/, 'an identity');
+  assert.match(reason(check(record(dave, { kind: K.reaction, slot: ev.id, body: { content: '+' } }))), /slot: must be an address/, 'a bare id');
+  assert.match(reason(check(record(dave, { kind: K.reaction, slot: dave.identity, body: { content: '+' } }))), /slot: must be an address/, 'an identity');
   assert.equal(check(record(dave, { kind: K.reaction, slot: formatAddress(dave.identity, K.article, 'a'), body: { content: '+' } })).valid, true);
-  assert.match(reason(check(record(dave, { kind: K.reaction, slot: 'https://example.com/', body: { content: '+' } }))), /slot: must be a record/);
+  assert.match(reason(check(record(dave, { kind: K.reaction, slot: 'https://example.com/', body: { content: '+' } }))), /slot: must be an address/);
 });
 
 test('expires: later than the record\'s time, and as the kind allows', () => {
@@ -190,16 +194,15 @@ test('the body follows its kind: required fields, no others, each of its type al
   assert.equal(post(text('hi', { media: [photo, { url: 'https://example.com/b.mp4', type: 'video/mp4', durationMs: 12_000 }] })).valid, true);
   assert.match(reason(post(text('hi', { media: [{ ...photo, type: 'JPEG' }] }))), /body.media\[0\].type: must match the pattern/);
   assert.match(reason(post(text('hi', { media: [{ ...photo, hash: 'abc' }] }))), /body.media\[0\].hash: must be a digest/);
-  // reply, root and quote are references (09 §4): a record's URI, by id or by address, and perhaps the version seen.
-  const article = formatAddress(dave.identity, K.article, 'why-ankh');
-  const byId = `ankh:${dave.identity}/${digestOf({ x: 1 })}`;
-  assert.equal(post(text('hi', { reply: ref(byId), root: ref(article), quote: ref(article, record(dave, { body: text('x') })), language: 'pt-BR', contentWarning: 'spoilers' })).valid, true);
-  assert.match(reason(post(text('hi', { reply: ref(dave.identity) }))), /body.reply.uri: must be a record/, 'never an identity');
-  assert.match(reason(post(text('hi', { reply: ref(digestOf({ x: 1 })) }))), /body.reply.uri: must be a record/, 'never a bare id');
-  assert.match(reason(post(text('hi', { reply: { uri: article, version: article } }))), /body.reply.version: must be a record id/);
+  // reply, root and quote are references (04 §6.3): author, kind and id, and a slot for an address.
+  const statement = record(dave, { kind: K.statement, body: text('x') });
+  const article = record(dave, { kind: K.article, slot: 'why-ankh', body: { title: 'Why' } });
+  assert.equal(post(text('hi', { reply: ref(statement), root: ref(article), quote: ref(article), language: 'pt-BR', contentWarning: 'spoilers' })).valid, true);
+  assert.match(reason(post(text('hi', { reply: { ...ref(statement), author: statement.id } }))), /body.reply.author: must be an identity/);
+  assert.match(reason(post(text('hi', { reply: { ...ref(statement), id: dave.identity } }))), /body.reply.id: must be a record id/);
+  assert.match(reason(post(text('hi', { reply: { ...ref(statement), uri: 'x' } }))), /body.reply: unknown member uri/);
   assert.match(reason(post(text('hi', { language: 'pt_BR' }))), /body.language: must match the pattern/);
   assert.match(reason(post(text('hi', { media: [{ url: 'example.com/a.jpg' }] }))), /body.media\[0\].url: must be an absolute URL/);
-  assert.match(reason(post(text('hi', { reply: ref('x') }))), /body.reply.uri: must be a record/);
   assert.match(reason(post(text('x'.repeat(100_001)))), /body.content: must be at most 100000 characters/);
   assert.equal(post(text('hi', { topics: ['🦀'.repeat(64)] })).valid, true, 'lengths are in code points');
 });
@@ -270,30 +273,33 @@ test('signatures: tampering, the wrong context and the wrong key are refused', (
   assert.match(reason(check({ ...ev, sig: dave.signing(1).sign(ev.id, CONTEXT.record) })), /bad signature/);
 });
 
-test('deletions are regular, and name their author\'s records by URI, by id or by address, never identities or key records', () => {
+test('deletions are regular, and name their author\'s records by id and addresses, never identities or key records', () => {
   const post = record(dave, { body: text('oops') });
   const addr = (kind: string, slot: string, who = dave.identity) => formatAddress(who, kind, slot);
   const del = (body: Record<string, unknown>) => record(dave, { kind: DELETION_KIND, at: 10, body: body as Body });
-  const ok = del({ delete: [uri(post), uri(addr(K.article, 'x'))], content: 'oops' });
+  const ok = del({ ids: [post.id], addresses: [addr(K.article, 'x')], content: 'oops' });
   assert.equal(check(ok).valid, true);
   assert.deepEqual(deletedTargets(ok), { ids: [post.id], addresses: [addr(K.article, 'x')] });
-  assert.match(reason(check(del({ delete: [] }))), /body.delete: must have at least 1 elements/);
-  assert.match(reason(check(del({}))), /missing delete/);
-  assert.match(reason(check(del({ delete: [uri(post)], why: 'no' }))), /unknown member why/);
-  assert.match(reason(check(del({ delete: [uri(post), uri(post)] }))), /twice/);
-  assert.match(reason(check(del({ delete: Array.from({ length: 257 }, (_, i) => uri(`ankh:${dave.identity}/${digestOf({ i })}`)) }))), /at most 256 elements/);
-  const impostor = makeIdentity('dave-impostor').identity;
-  assert.match(reason(check(del({ delete: [uri(addr(K.article, 'x', impostor))] }))), /its author/);
-  assert.match(reason(check(del({ delete: [uri(`ankh:${impostor}/${post.id}`)] }))), /its author/, 'by id, the URI names the author');
-  // The type refuses what isn't a record: an identity, a bare id, anything else.
-  for (const t of [dave.identity, `ankh:${dave.identity}`, post.id, `${dave.identity}:post`]) {
-    assert.match(reason(check(del({ delete: [uri(t)] }))), /body.delete\[0\]: must be a record/, t);
-  }
-  assert.match(reason(check(del({ delete: [uri(addr(KEY_KIND, dave.signing(0).id))] }))), /records of kind key can't be deleted/);
-  assert.match(reason(check(del({ delete: [uri(addr(DEF_KIND, K.statement))] }))), /records of kind def can't be deleted/);
-  assert.match(reason(check(record(dave, { kind: DELETION_KIND, slot: 'd', body: { delete: [uri(post)] } }))), /kind deletion is regular/);
-  // An id names a record the verifier may not have, so a key record by id is still a valid deletion; it deletes nothing (04 §8).
-  assert.equal(check(del({ delete: [uri(`ankh:${dave.identity}/${dave.issue(0).id}`)] })).valid, true);
+  assert.equal(check(del({ ids: [post.id] })).valid, true, 'ids alone');
+  assert.equal(check(del({ addresses: [addr(K.article, 'x')] })).valid, true, 'addresses alone');
+  assert.match(reason(check(del({}))), /names at least one record/);
+  assert.match(reason(check(del({ content: 'nothing' }))), /names at least one record/);
+  assert.match(reason(check(del({ ids: [] }))), /body.ids: must have at least 1 elements/);
+  assert.match(reason(check(del({ ids: [post.id], why: 'no' }))), /unknown member why/);
+  assert.match(reason(check(del({ ids: [post.id, post.id] }))), /twice/);
+  assert.match(reason(check(del({ ids: Array.from({ length: 257 }, (_, i) => digestOf({ i })) }))), /at most 256 elements/);
+  const many = (n: number) => Array.from({ length: n }, (_, i) => addr(K.article, `a${i}`));
+  assert.match(reason(check(del({ ids: Array.from({ length: 200 }, (_, i) => digestOf({ i })), addresses: many(57) }))), /more than 256 values indexed/, 'both are indexed, so the limit on indexed values bounds them together');
+  assert.match(reason(check(del({ addresses: [addr(K.article, 'x', makeIdentity('dave-impostor').identity)] }))), /its author/);
+  // Each field holds one kind of thing.
+  for (const t of [dave.identity, addr(K.article, 'x')]) assert.match(reason(check(del({ ids: [t] }))), /body.ids\[0\]: must be a record id/, t);
+  for (const t of [dave.identity, post.id]) assert.match(reason(check(del({ addresses: [t] }))), /body.addresses\[0\]: must be an address/, t);
+  assert.match(reason(check(del({ delete: [post.id] }))), /unknown member delete/);
+  assert.match(reason(check(del({ addresses: [addr(KEY_KIND, dave.signing(0).id)] }))), /records of kind key can't be deleted/);
+  assert.match(reason(check(del({ addresses: [addr(DEF_KIND, K.statement)] }))), /records of kind def can't be deleted/);
+  assert.match(reason(check(record(dave, { kind: DELETION_KIND, slot: 'd', body: { ids: [post.id] } }))), /kind deletion is regular/);
+  // An id names a record the verifier may not have, so another author's record, or a key record, by id is still a valid deletion.
+  assert.equal(check(del({ ids: [dave.issue(0).id] })).valid, true);
 });
 
 test('key records are signed by the root and checked for their shape', () => {

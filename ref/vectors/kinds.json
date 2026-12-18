@@ -26,7 +26,6 @@
                   "ulid",
                   "identity",
                   "id",
-                  "record",
                   "address",
                   "digest",
                   "key",
@@ -187,7 +186,7 @@
           "fields"
         ]
       },
-      "id": "12207eb5ecc3e3899b026f1d53322d399c6cd1d09e6af92729914420a8017932b42c",
+      "id": "1220463a6fc142491558896616c8b267bec093ec0393d9bdd47b15bc68617641778b",
       "indexes": {
         "name": [
           "exact",
@@ -257,10 +256,22 @@
         "storage": "regular",
         "deletable": false,
         "fields": {
-          "delete": {
+          "ids": {
             "type": "array",
             "of": {
-              "type": "record"
+              "type": "id"
+            },
+            "min": 1,
+            "max": 256,
+            "unique": true,
+            "index": [
+              "exact"
+            ]
+          },
+          "addresses": {
+            "type": "array",
+            "of": {
+              "type": "address"
             },
             "min": 1,
             "max": 256,
@@ -272,14 +283,14 @@
           "content": {
             "type": "string"
           }
-        },
-        "required": [
-          "delete"
-        ]
+        }
       },
-      "id": "12206c9948949cfefa49941bdafcd757c41aa4ca7a56e3c4b4b7b241bc3464e013a8",
+      "id": "1220b45c5517523ef3a588f2d21c321aedf913cf078f5e93b8e2b8adbb38661f26e0",
       "indexes": {
-        "delete": [
+        "ids": [
+          "exact"
+        ],
+        "addresses": [
           "exact"
         ]
       }
@@ -704,52 +715,136 @@
           "reply": {
             "type": "object",
             "fields": {
-              "uri": {
-                "type": "record",
+              "author": {
+                "type": "identity",
                 "index": [
                   "exact"
                 ]
               },
-              "version": {
-                "type": "id"
+              "kind": {
+                "type": "digest",
+                "index": [
+                  "exact"
+                ]
+              },
+              "slot": {
+                "type": "string",
+                "max": 512,
+                "index": [
+                  "exact"
+                ]
+              },
+              "id": {
+                "type": "id",
+                "index": [
+                  "exact"
+                ]
+              },
+              "relays": {
+                "type": "array",
+                "of": {
+                  "type": "url",
+                  "max": 2048
+                },
+                "min": 1,
+                "max": 4,
+                "unique": true
               }
             },
             "required": [
-              "uri"
+              "author",
+              "kind",
+              "id"
             ]
           },
           "root": {
             "type": "object",
             "fields": {
-              "uri": {
-                "type": "record",
+              "author": {
+                "type": "identity",
                 "index": [
                   "exact"
                 ]
               },
-              "version": {
-                "type": "id"
+              "kind": {
+                "type": "digest",
+                "index": [
+                  "exact"
+                ]
+              },
+              "slot": {
+                "type": "string",
+                "max": 512,
+                "index": [
+                  "exact"
+                ]
+              },
+              "id": {
+                "type": "id",
+                "index": [
+                  "exact"
+                ]
+              },
+              "relays": {
+                "type": "array",
+                "of": {
+                  "type": "url",
+                  "max": 2048
+                },
+                "min": 1,
+                "max": 4,
+                "unique": true
               }
             },
             "required": [
-              "uri"
+              "author",
+              "kind",
+              "id"
             ]
           },
           "quote": {
             "type": "object",
             "fields": {
-              "uri": {
-                "type": "record",
+              "author": {
+                "type": "identity",
                 "index": [
                   "exact"
                 ]
               },
-              "version": {
-                "type": "id"
+              "kind": {
+                "type": "digest",
+                "index": [
+                  "exact"
+                ]
+              },
+              "slot": {
+                "type": "string",
+                "max": 512,
+                "index": [
+                  "exact"
+                ]
+              },
+              "id": {
+                "type": "id",
+                "index": [
+                  "exact"
+                ]
+              },
+              "relays": {
+                "type": "array",
+                "of": {
+                  "type": "url",
+                  "max": 2048
+                },
+                "min": 1,
+                "max": 4,
+                "unique": true
               }
             },
             "required": [
-              "uri"
+              "author",
+              "kind",
+              "id"
             ]
           },
           "language": {
@@ -777,7 +872,7 @@
           "content"
         ]
       },
-      "id": "12200def6db47883bbb43c20b00bd5c9482b53a311d7b9ab0f4837d68e6881dc2274",
+      "id": "12202332c35b4af5717039cb038a38e1c941f5214742530230b5243bb45cc1f193fa",
       "indexes": {
         "content": [
           "text"
@@ -788,13 +883,40 @@
         "topics": [
           "exact"
         ],
-        "reply.uri": [
+        "reply.author": [
           "exact"
         ],
-        "root.uri": [
+        "reply.kind": [
           "exact"
         ],
-        "quote.uri": [
+        "reply.slot": [
+          "exact"
+        ],
+        "reply.id": [
+          "exact"
+        ],
+        "root.author": [
+          "exact"
+        ],
+        "root.kind": [
+          "exact"
+        ],
+        "root.slot": [
+          "exact"
+        ],
+        "root.id": [
+          "exact"
+        ],
+        "quote.author": [
+          "exact"
+        ],
+        "quote.kind": [
+          "exact"
+        ],
+        "quote.slot": [
+          "exact"
+        ],
+        "quote.id": [
           "exact"
         ],
         "language": [
@@ -1030,52 +1152,136 @@
           "reply": {
             "type": "object",
             "fields": {
-              "uri": {
-                "type": "record",
+              "author": {
+                "type": "identity",
                 "index": [
                   "exact"
                 ]
               },
-              "version": {
-                "type": "id"
+              "kind": {
+                "type": "digest",
+                "index": [
+                  "exact"
+                ]
+              },
+              "slot": {
+                "type": "string",
+                "max": 512,
+                "index": [
+                  "exact"
+                ]
+              },
+              "id": {
+                "type": "id",
+                "index": [
+                  "exact"
+                ]
+              },
+              "relays": {
+                "type": "array",
+                "of": {
+                  "type": "url",
+                  "max": 2048
+                },
+                "min": 1,
+                "max": 4,
+                "unique": true
               }
             },
             "required": [
-              "uri"
+              "author",
+              "kind",
+              "id"
             ]
           },
           "root": {
             "type": "object",
             "fields": {
-              "uri": {
-                "type": "record",
+              "author": {
+                "type": "identity",
                 "index": [
                   "exact"
                 ]
               },
-              "version": {
-                "type": "id"
+              "kind": {
+                "type": "digest",
+                "index": [
+                  "exact"
+                ]
+              },
+              "slot": {
+                "type": "string",
+                "max": 512,
+                "index": [
+                  "exact"
+                ]
+              },
+              "id": {
+                "type": "id",
+                "index": [
+                  "exact"
+                ]
+              },
+              "relays": {
+                "type": "array",
+                "of": {
+                  "type": "url",
+                  "max": 2048
+                },
+                "min": 1,
+                "max": 4,
+                "unique": true
               }
             },
             "required": [
-              "uri"
+              "author",
+              "kind",
+              "id"
             ]
           },
           "quote": {
             "type": "object",
             "fields": {
-              "uri": {
-                "type": "record",
+              "author": {
+                "type": "identity",
                 "index": [
                   "exact"
                 ]
               },
-              "version": {
-                "type": "id"
+              "kind": {
+                "type": "digest",
+                "index": [
+                  "exact"
+                ]
+              },
+              "slot": {
+                "type": "string",
+                "max": 512,
+                "index": [
+                  "exact"
+                ]
+              },
+              "id": {
+                "type": "id",
+                "index": [
+                  "exact"
+                ]
+              },
+              "relays": {
+                "type": "array",
+                "of": {
+                  "type": "url",
+                  "max": 2048
+                },
+                "min": 1,
+                "max": 4,
+                "unique": true
               }
             },
             "required": [
-              "uri"
+              "author",
+              "kind",
+              "id"
             ]
           },
           "language": {
@@ -1103,7 +1309,7 @@
           "content"
         ]
       },
-      "id": "1220758cbfaaa3b5c1c8290ca1b146d7092ac68d2710011581d045c72f9942b40e77",
+      "id": "1220655d16d38124ea479ce852f6e9ef42ec342e970a4cb23eb0fdbd1645d9801d15",
       "indexes": {
         "content": [
           "text"
@@ -1114,13 +1320,40 @@
         "topics": [
           "exact"
         ],
-        "reply.uri": [
+        "reply.author": [
           "exact"
         ],
-        "root.uri": [
+        "reply.kind": [
           "exact"
         ],
-        "quote.uri": [
+        "reply.slot": [
+          "exact"
+        ],
+        "reply.id": [
+          "exact"
+        ],
+        "root.author": [
+          "exact"
+        ],
+        "root.kind": [
+          "exact"
+        ],
+        "root.slot": [
+          "exact"
+        ],
+        "root.id": [
+          "exact"
+        ],
+        "quote.author": [
+          "exact"
+        ],
+        "quote.kind": [
+          "exact"
+        ],
+        "quote.slot": [
+          "exact"
+        ],
+        "quote.id": [
           "exact"
         ],
         "language": [
@@ -1280,7 +1513,7 @@
         "name": "reaction",
         "storage": "addressable",
         "slot": {
-          "type": "record"
+          "type": "address"
         },
         "fields": {
           "content": {
@@ -1290,7 +1523,7 @@
           }
         }
       },
-      "id": "1220ef6031514ee7a58c4b312c82b3e9f3cc1b7ee8a78e771e6db352fac2eb0cf0da",
+      "id": "1220a144b399ee849ed7baa8b8d33c0f6be9fa99e34845f2b13a8a55a4f2f040c6fb",
       "indexes": {}
     },
     {
@@ -1405,7 +1638,7 @@
         },
         "fields": {}
       },
-      "reason": "definition.slot: a slot holds a string, a ulid, an identity, an id, a record, an address, a digest, not an integer"
+      "reason": "definition.slot: a slot holds a string, a ulid, an identity, an id, an address, a digest, not an integer"
     },
     {
       "name": "an unknown type",
@@ -1418,7 +1651,7 @@
           }
         }
       },
-      "reason": "definition.fields.f.type: must be one of \"string\", \"integer\", \"boolean\", \"timestamp\", \"ulid\", \"identity\", \"id\", \"record\", \"address\", \"digest\", \"key\", \"url\", \"base64url\", \"array\", \"object\", \"map\", \"ref\", \"filter\""
+      "reason": "definition.fields.f.type: must be one of \"string\", \"integer\", \"boolean\", \"timestamp\", \"ulid\", \"identity\", \"id\", \"address\", \"digest\", \"key\", \"url\", \"base64url\", \"array\", \"object\", \"map\", \"ref\", \"filter\""
     },
     {
       "name": "a member its type doesn't take: max on a boolean",
@@ -1602,7 +1835,7 @@
           }
         }
       },
-      "reason": "definition.fields.o: exact indexes string, integer, boolean, timestamp, ulid, identity, id, record, address, digest, key, url and arrays of them"
+      "reason": "definition.fields.o: exact indexes string, integer, boolean, timestamp, ulid, identity, id, address, digest, key, url and arrays of them"
     },
     {
       "name": "exact on an array of arrays",
@@ -1624,7 +1857,7 @@
           }
         }
       },
-      "reason": "definition.fields.a: exact indexes string, integer, boolean, timestamp, ulid, identity, id, record, address, digest, key, url and arrays of them"
+      "reason": "definition.fields.a: exact indexes string, integer, boolean, timestamp, ulid, identity, id, address, digest, key, url and arrays of them"
     },
     {
       "name": "exact on base64url",
@@ -1640,7 +1873,7 @@
           }
         }
       },
-      "reason": "definition.fields.b: exact indexes string, integer, boolean, timestamp, ulid, identity, id, record, address, digest, key, url and arrays of them"
+      "reason": "definition.fields.b: exact indexes string, integer, boolean, timestamp, ulid, identity, id, address, digest, key, url and arrays of them"
     },
     {
       "name": "text on an integer",
@@ -2076,7 +2309,7 @@
           }
         }
       },
-      "reason": "definition.fields.f: exact indexes string, integer, boolean, timestamp, ulid, identity, id, record, address, digest, key, url and arrays of them"
+      "reason": "definition.fields.f: exact indexes string, integer, boolean, timestamp, ulid, identity, id, address, digest, key, url and arrays of them"
     }
   ],
   "patterns": [
