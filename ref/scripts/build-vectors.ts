@@ -7,7 +7,20 @@ import { createDef, createRecord, referenceTo, type Body, type AnkhRecord } from
 import { hllAdd, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
 import { percentEncode, queryTarget } from '../src/http.ts';
 import { resolveKey } from '../src/keys.ts';
-import { AUTH_KIND, checkDefinition, DEF_KIND, DELETION_KIND, KEY_KIND, kindOf, kinds, STANDARD_DEFINITIONS, type Definition } from '../src/kinds.ts';
+import {
+  AUTH_KIND,
+  checkDefinition,
+  DEF_KIND,
+  DELETION_KIND,
+  KEY_KIND,
+  kindOf,
+  kinds,
+  MEMBER_KIND,
+  REMOVAL_KIND,
+  SPACE_KIND,
+  STANDARD_DEFINITIONS,
+  type Definition,
+} from '../src/kinds.ts';
 import { compilePattern } from '../src/iregexp.ts';
 import { Store } from '../src/store.ts';
 import { validateRecord } from '../src/validate.ts';
@@ -63,7 +76,17 @@ function encodingVectors() {
   const k = kem('vector');
 
   const article = formatAddress(r.identity, K.article, 'why-ankh');
-  const address = (name: string, kind: string, slot: string) => ({ name, valid: true, author: r.identity, kind, slot, uri: formatAddress(r.identity, kind, slot) });
+  const address = (name: string, kind: string, slot: string, space?: string) => ({
+    name,
+    valid: true,
+    author: r.identity,
+    kind,
+    slot,
+    ...(space === undefined ? {} : { space }),
+    uri: formatAddress(r.identity, kind, slot, space),
+  });
+  const space = formatAddress(r.identity, SPACE_KIND, '01m98r3w0f9y2q8m5d1h6t4bzk');
+  const inSpace = formatAddress(r.identity, K.article, 'why-ankh', space);
   const invalid = (name: string, uri: string) => ({ name, valid: false, uri });
   const base = `ankh:${r.identity}`;
   const post = K.post;
@@ -74,6 +97,13 @@ function encodingVectors() {
     address('a follow: an identity in the slot, whose colons stay as they are', K.follow, r.identity),
     address('a reaction to an article: an address in the slot', K.reaction, article),
     address('a slot with a space, a slash and non-ASCII', K.article, 'a b/é🦀'),
+    address('a space: a space record\'s address, which is its own space, in the short form', SPACE_KIND, '01m98r3w0f9y2q8m5d1h6t4bzk', space),
+    address('an article in a space: the space\'s address, then the article\'s identity, kind and slot', K.article, 'why-ankh', space),
+    address('a reaction in a space to an article in it: an address in a space in the slot', K.reaction, inSpace, space),
+    invalid('five segments', `${space}/${r.identity}/${K.article}`),
+    invalid('an address in something that isn\'t a space', `${article}/${r.identity}/${K.article}/x`),
+    invalid('a space inside a space', `${space}/${r.identity}/${SPACE_KIND}/x`),
+    invalid('a space record\'s address written with its space twice', `${space}/${space.slice('ankh:'.length)}`),
     invalid('no slot', `${base}/${post}`),
     invalid('a kind\'s name instead of its id', `${base}/article/why-ankh`),
     invalid('a kind in uppercase hex', `${base}/${K.article.toUpperCase()}/why-ankh`),
@@ -106,7 +136,7 @@ function encodingVectors() {
     badUrl('another parameter', `q=${percentEncode(canonical(topics))}&limit=5`),
   ];
   return {
-    description: 'Canonical form, timestamps, keys as did:key, key digests, signatures with fixed randomness, an identity, addresses (01, 02), query URLs (05 §2.2), and HyperLogLog registers (05 §2.7).',
+    description: 'Canonical form, timestamps, keys as did:key, key digests, signatures with fixed randomness, an identity, addresses, in spaces and not (01, 02, 11 §2), query URLs (05 §2.2), and HyperLogLog registers (05 §2.7).',
     seedDerivation: 'seed(label, n) = first n bytes of SHA-256("<label>:0") || SHA-256("<label>:1") ...; keys use label "<alg>/<label>"',
     canonical: canonicalCases,
     timestamps,
@@ -353,6 +383,35 @@ function keyVectors() {
     return { id: recordId, ...withNonce, sig: heidi.signing(1).sign(recordId, CONTEXT.record) } as unknown as AnkhRecord;
   })();
   const unknownKind: Definition = { name: 'poll', storage: 'regular', fields: { question: { type: 'string' } } };
+
+  // A space Heidi owns, with Ivy a writer in it (11).
+  const clubSlot = '01kbx5a0b2c4d6e8f0g2h4j6k8';
+  const club = formatAddress(id, SPACE_KIND, clubSlot);
+  const inClub = (n: number, o: { at: number; kind: string; slot?: string; body: Body; space?: string; who?: 'heidi' | 'ivy' }): AnkhRecord => {
+    const ivyWrites = o.who === 'ivy';
+    return createRecord({
+      author: ivyWrites ? ivy.identity : id,
+      signer: ivyWrites ? ivy.signing(0) : heidi.signing(n),
+      kind: o.kind,
+      published: at(o.at),
+      updated: o.slot === undefined ? undefined : at(o.at),
+      slot: o.slot,
+      space: o.space === undefined ? club : o.space,
+      body: o.body,
+    });
+  };
+  const clubRecord = inClub(1, { at: 500_000, kind: SPACE_KIND, slot: clubSlot, body: { name: 'Book Club', type: 'forum', relays: ['https://relay.example.com'] } });
+  const ivyMember = inClub(1, { at: 500_100, kind: MEMBER_KIND, slot: ivy.identity, body: { role: 'writer' } });
+  const ivyInClub = inClub(0, { who: 'ivy', at: 500_200, kind: K.post, slot: '01kbx5a4m6n8p0q2r4s6t8v0w2', body: { content: 'Chapter 3 was the best one.' } });
+  const heidiInClub = inClub(1, {
+    at: 500_300,
+    kind: K.post,
+    slot: '01kbx5a6m8n0p2q4r6s8t0v2w4',
+    body: { content: 'Agreed. And did you see Ivy\'s public post?', reply: referenceTo(ivyInClub), quote: referenceTo(ivyPost) },
+  });
+  const clubReaction = inClub(1, { at: 500_400, kind: K.reaction, slot: formatAddress(ivy.identity, K.post, ivyInClub.slot!, club), body: { content: '+' } });
+  const ivySpam = inClub(0, { who: 'ivy', at: 500_500, kind: K.note, body: { content: 'Buy now.' } });
+  const ivyPublicPost = formatAddress(ivy.identity, K.post, ivyPost.slot!);
   const cases = [
     ...defs.map((d) => ({ name: `the def record of ${(d.body as unknown as Definition).name}, from the laptop, its slot the kind it defines: valid`, record: d })),
     {
@@ -449,6 +508,56 @@ function keyVectors() {
     { name: 'a key record: valid, signed by the root', record: laptopRenewed },
     { name: 'the chess key\'s key record, its slot the digest of its allow and key: valid', record: chessKey },
     { name: 'another identity: valid', record: ivyPost },
+    { name: 'a space record, in itself, owned by its author: valid', record: clubRecord },
+    { name: 'a member record by the owner, naming Ivy a writer: valid', record: ivyMember },
+    { name: 'Ivy\'s post in the space: valid', record: ivyInClub },
+    {
+      name: 'a post in the space replying to Ivy\'s, a reference with its space, and quoting her public post, a reference without one: valid',
+      record: heidiInClub,
+    },
+    { name: 'a reaction in the space to Ivy\'s post there, whose address in the space is the slot: valid', record: clubReaction },
+    { name: 'Ivy\'s regular note in the space: valid', record: ivySpam },
+    {
+      name: 'a removal by the owner of Ivy\'s note, by its id: valid',
+      record: inClub(1, { at: 500_600, kind: REMOVAL_KIND, body: { ids: [ivySpam.id], content: 'Spam.' } }),
+    },
+    {
+      name: 'a deletion in the space of the owner\'s address there: valid',
+      record: inClub(1, { at: 500_700, kind: DELETION_KIND, body: { addresses: [formatAddress(id, K.post, '01kbx5a8m0n2p4q6r8s0t2v4w6', club)] } }),
+    },
+    {
+      name: 'a space record in another space: invalid',
+      record: inClub(1, { at: 501_000, kind: SPACE_KIND, slot: 'other', space: club, body: { relays: ['https://relay.example.com'] } }),
+    },
+    { name: 'a space record with no space: invalid', record: createRecord({ author: id, signer: heidi.signing(1), kind: SPACE_KIND, updated: at(501_100), slot: 'nowhere', body: { relays: ['https://relay.example.com'] } }) },
+    {
+      name: 'a space record whose slot isn\'t lowercase letters, digits and hyphens: invalid',
+      record: inClub(1, { at: 501_200, kind: SPACE_KIND, slot: 'Book_Club', space: formatAddress(id, SPACE_KIND, 'Book_Club'), body: { relays: ['https://relay.example.com'] } }),
+    },
+    { name: 'a space record without relays: invalid', record: inClub(1, { at: 501_300, kind: SPACE_KIND, slot: clubSlot, body: { name: 'Book Club' } }) },
+    { name: 'a record whose space is an address that isn\'t a space\'s: invalid', record: inClub(1, { at: 501_400, kind: K.statement, space: formatAddress(id, K.article, 'x'), body: { content: 'x' } }) },
+    {
+      name: 'an auth record in a space: invalid',
+      record: inClub(1, { at: 501_500, kind: AUTH_KIND, body: { relay: 'https://relay.example.com' } }),
+    },
+    { name: 'a member record by someone who isn\'t the owner: invalid', record: inClub(0, { who: 'ivy', at: 501_600, kind: MEMBER_KIND, slot: id, body: { role: 'reader' } }) },
+    { name: 'a member record naming the owner: invalid', record: inClub(1, { at: 501_700, kind: MEMBER_KIND, slot: id, body: { role: 'reader' } }) },
+    { name: 'a member record with a role that isn\'t one: invalid', record: inClub(1, { at: 501_800, kind: MEMBER_KIND, slot: ivy.identity, body: { role: 'admin' } }) },
+    {
+      name: 'a member record outside any space: invalid',
+      record: createRecord({ author: id, signer: heidi.signing(1), kind: MEMBER_KIND, updated: at(501_900), slot: ivy.identity, body: { role: 'reader' } }),
+    },
+    {
+      name: 'a public deletion naming an address in a space: invalid',
+      record: regular(1, { at: 502_000, kind: DELETION_KIND, body: { addresses: [formatAddress(id, K.post, '01kbx5a8m0n2p4q6r8s0t2v4w6', club)] } }),
+    },
+    {
+      name: 'a deletion in a space naming a public address: invalid',
+      record: inClub(1, { at: 502_100, kind: DELETION_KIND, body: { addresses: [formatAddress(id, K.post, '01kbx5a8m0n2p4q6r8s0t2v4w6')] } }),
+    },
+    { name: 'a removal naming a public address: invalid', record: inClub(1, { at: 502_200, kind: REMOVAL_KIND, body: { addresses: [ivyPublicPost] } }) },
+    { name: 'a removal naming a member record: invalid', record: inClub(1, { at: 502_300, kind: REMOVAL_KIND, body: { addresses: [formatAddress(id, MEMBER_KIND, ivy.identity, club)] } }) },
+    { name: 'a removal naming the space record: invalid', record: inClub(1, { at: 502_400, kind: REMOVAL_KIND, body: { addresses: [club] } }) },
   ];
   const lookup = kinds(...VECTOR_KINDS.map((n) => DEFINITIONS[n] as Definition));
   const checked = cases.map((c) => ({ ...c, expected: validateRecord(c.record, keyRecords, lookup) }));
@@ -460,6 +569,8 @@ function keyVectors() {
   const stored = [...keyRecords, ...checked.filter((c) => c.expected.valid).map((c) => c.record as AnkhRecord)];
   for (const e of stored) store.put(e);
   const follows = { $from: { kind: K.follow, author: id }, $select: 'slot' };
+  /** Someone in no space, for queries asked as them. */
+  const outsider = makeIdentity('vector/judy').identity;
   const queries = [
     { name: 'current posts, newest published first', query: { where: { kind: K.post } } },
     { name: 'current statements, newest published first', query: { where: { kind: K.statement } } },
@@ -489,7 +600,14 @@ function keyVectors() {
     { name: 'records whose ids are SHA-256 digests: meta.hash', query: { where: { kind: K.post, 'meta.hash': 'sha2-256' } } },
     { name: 'an address, as meta.address', query: { where: { 'meta.address': formatAddress(id, K.article, slot) } } },
     { name: 'posts with reactions: their addresses joined with the reactions\' slots, on meta.address', query: { where: { 'meta.address': { $in: { $from: { kind: K.reaction }, $select: 'slot' } } } } },
-  ].map((q) => ({ ...q, expected: store.query(q.query).map((e) => e.id) }));
+    { name: 'posts in a space, asked by a member', query: { where: { space: club, kind: K.post } }, as: ivy.identity },
+    { name: 'posts in a space, asked anonymously: nothing, as if it didn\'t exist', query: { where: { space: club, kind: K.post } } },
+    { name: 'posts in a space, asked by someone not in it: nothing', query: { where: { space: club, kind: K.post } }, as: outsider },
+    { name: 'posts by Ivy, asked by a member of the space: a query that names no space matches only public records', query: { where: { author: ivy.identity, kind: K.post } }, as: ivy.identity },
+    { name: 'a member\'s memberships in every space: member records with its identity in the slot', query: { where: { kind: MEMBER_KIND, slot: ivy.identity, space: { $exists: true } } }, as: ivy.identity },
+    { name: 'records in a space the removal named by id are gone', query: { where: { space: club, kind: K.note } }, as: ivy.identity },
+    { name: 'replies in a space to an address in it: a reference\'s author, kind, slot and space', query: { where: { space: club, 'body.reply.author': ivy.identity, 'body.reply.kind': K.post, 'body.reply.slot': ivyInClub.slot!, 'body.reply.space': club } }, as: ivy.identity },
+  ].map((q) => ({ ...q, expected: store.query(q.query, undefined, q.as).map((e) => e.id) }));
   // What a relay sends for queries with fields (05 §2.2).
   const answers = [
     { name: 'posts without their signatures', query: { where: { kind: K.post }, fields: { sig: 0 } } },
@@ -506,10 +624,12 @@ function keyVectors() {
     { name: 'reactions to Ivy\'s post', query: { where: { kind: K.reaction, slot: ivyPostAddress } } },
     { name: 'records with the topic ankh: regular records and addresses together', query: { where: { 'body.topics': 'ankh' } } },
     { name: 'posts by the identities Heidi follows', query: { where: { kind: K.post, author: { $in: follows } } } },
-  ].map((q) => {
-    const expected = store.count(q.query);
+    { name: 'posts in a space, counted for a member', query: { where: { space: club, kind: K.post } }, as: ivy.identity },
+    { name: 'posts in a space, counted anonymously: none', query: { where: { space: club, kind: K.post } } },
+  ].map((q: { name: string; query: { where: Record<string, unknown>; versions?: string }; as?: string }) => {
+    const expected = store.count(q.query, undefined, q.as);
     if (q.query.versions === 'all') return { ...q, expected };
-    const hll = store.hll(q.query);
+    const hll = store.hll(q.query, undefined, q.as);
     return { ...q, expected, hll: hllEncode(hll), estimate: hllEstimate(hll) };
   });
   return {
@@ -526,7 +646,7 @@ function keyVectors() {
     },
     queriesFile: {
       description:
-        'Queries (05 §2.2–2.3) over a store holding the key records in keys.json and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; and counts (05 §2.6) over the same store.',
+        'Queries (05 §2.2–2.3) over a store holding the key records in keys.json and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; and counts (05 §2.6) over the same store. A query or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (11 §6.2); one without is anonymous.',
       now: at(20_000_000_000),
       queries,
       answers,

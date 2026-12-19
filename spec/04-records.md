@@ -19,7 +19,9 @@ everything else. They descend from Nostr's events, with these differences:
   can be edited (§6);
 - tags and content are replaced by one JSON object, the **body**, which the
   kind's definition describes and relays can query by path
-  ([05 §2.2](05-relays.md#22-queries)).
+  ([05 §2.2](05-relays.md#22-queries));
+- a record is public unless it is in a **space** ([11](11-spaces.md)), whose
+  relays serve it only to the space's members.
 
 ## 1. Format
 
@@ -35,6 +37,7 @@ defines and no kind can change:
 | `published` | timestamp | required | required | When the record was made, or for an addressable record, when its address was first published ([01 §7](01-encoding.md#7-timestamps)). The same in every version, but for a merge of two first versions (§6.4). |
 | `updated` | timestamp | not allowed | required | When this version was made. Equal to `published` on a first version, and never earlier. |
 | `slot` | string | not allowed | required | Which instance of the kind (§6). At most 512 characters; may be empty. |
+| `space` | address | optional | optional | The space the record is in ([11](11-spaces.md)), as the address of its space record. Absent on a public record. |
 | `prev` | array of digests | not allowed | optional | The `id`s of the versions this one replaces (§6): one for an edit, several for a merge. 1 to 16 of them, each once. Absent on an address's first version. |
 | `expires` | timestamp | optional | optional | When the record stops being valid (§7). MUST be later than the record's time. |
 | `nonce` | integer | optional | optional | Varied to give the id work (§1.3). |
@@ -154,7 +157,7 @@ value anywhere else ([05 §2.3](05-relays.md#23-joins)):
 | Refers to | Written as | Example |
 | --- | --- | --- |
 | An identity | its DID, as `author` | `"did:key:z4cyVf6g…tppm"` |
-| A record | a reference (§6.3): its `author`, `kind` and `id`, and its `slot` if it's addressable | `{"author": "did:key:z4cyVf6g…tppm", "kind": "<post>", "id": "1220bbb2…e1"}` |
+| A record | a reference (§6.3): its `author`, `kind` and `id`, its `slot` if it's addressable, and its `space` if it's in one | `{"author": "did:key:z4cyVf6g…tppm", "kind": "<post>", "id": "1220bbb2…e1"}` |
 | An address | an `ankh:` URI ([01 §8](01-encoding.md#8-uris)), where one string is needed, as in a slot | `"ankh:did:key:z4cyVf6g…tppm/<article>/why-ankh"` |
 | Anything on the web | an absolute URL | `"https://example.com/post"` |
 
@@ -239,7 +242,9 @@ A record is **valid** when:
      `key`. If that key record limits the key with `allow`, the record MUST
      match one of its filters ([03 §1.1](03-keys.md#11-limited-keys)), even
      if the root endorsed it.
-4. For the core kinds, it follows their rules (§5.7).
+4. For the core kinds, it follows their rules (§5.7), and a record with
+   `space` follows the rules for records in a space
+   ([11 §2](11-spaces.md#2-records-in-a-space)).
 
 If the verifier has no key record for `key`, or no definition for `kind`, the
 record is **unresolved**: neither valid nor invalid until it turns up. Relays
@@ -357,6 +362,7 @@ media, whose fields follow the conventions ([09](09-conventions.md)):
         "author": { "type": "identity", "index": ["exact"] },
         "kind": { "type": "digest", "index": ["exact"] },
         "slot": { "type": "string", "max": 512, "index": ["exact"] },
+        "space": { "type": "address", "index": ["exact"] },
         "id": { "type": "id", "index": ["exact"] },
         "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true }
       },
@@ -368,6 +374,7 @@ media, whose fields follow the conventions ([09](09-conventions.md)):
         "author": { "type": "identity", "index": ["exact"] },
         "kind": { "type": "digest", "index": ["exact"] },
         "slot": { "type": "string", "max": 512, "index": ["exact"] },
+        "space": { "type": "address", "index": ["exact"] },
         "id": { "type": "id", "index": ["exact"] },
         "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true }
       },
@@ -379,6 +386,7 @@ media, whose fields follow the conventions ([09](09-conventions.md)):
         "author": { "type": "identity", "index": ["exact"] },
         "kind": { "type": "digest", "index": ["exact"] },
         "slot": { "type": "string", "max": 512, "index": ["exact"] },
+        "space": { "type": "address", "index": ["exact"] },
         "id": { "type": "id", "index": ["exact"] },
         "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true }
       },
@@ -589,6 +597,9 @@ publish their definitions:
 | `key` | `12201b1ce285a482e717a84a0820714304f6d52b7e529b50053b4965c73f548d332d` | addressable | [03 §1](03-keys.md#1-the-key-record) | check signatures against it, and enforce revocation |
 | `deletion` | `1220b45c5517523ef3a588f2d21c321aedf913cf078f5e93b8e2b8adbb38661f26e0` | regular | §8 | remove what it names |
 | `auth` | `1220298fbea03abd29d3ed8a026be490211d3440dce423a91f1b6c3981c73314f1e3` | regular | [05 §4](05-relays.md#4-authentication) | authenticate the request that carries it |
+| `space` | `1220925415f13f2da91104509912026480cbf343d6eabaa93e67d28efd73044066f8` | addressable | [11 §1](11-spaces.md#1-the-space-record) | serve what is in the space only to those who may read it |
+| `member` | `1220deadd386e243bab9ac74d5d95939f6f8da51099d0a780fce4f808e6692fa8556` | addressable | [11 §3](11-spaces.md#3-members) | let the member read, and write as its role allows |
+| `removal` | `1220cd996c0bff542a38587ff51b046464b872869ebfb0365451924ffe5843046d9b` | regular | [11 §4](11-spaces.md#4-removal) | remove what it names from the space |
 
 A **`def`** record publishes a definition in its body. Its kind is the digest
 of the definition of `def` below, which describes every definition, itself
@@ -676,8 +687,8 @@ records of the kind.
 The definition of `def` also indexes `name`, so definitions can be found by
 name: `{"kind": "<def>", "body.name": "post"}`.
 
-The definitions of `key`, `deletion` and `auth` are in the documents that
-define them. The rules relays follow for each, beyond their definitions, are
+The definitions of `key`, `deletion`, `auth`, `space`, `member` and
+`removal` are in the documents that define them. The rules relays follow for each, beyond their definitions, are
 there too.
 
 ## 6. Addresses and versions
@@ -688,12 +699,15 @@ no versions: it is named by its id, can't be edited, and is deleted by its id
 
 ### 6.1 Addresses
 
-An addressable record's **address** is the triple (`author`, `kind`, `slot`),
+An addressable record's **address** is its `author`, `kind` and `slot`, and
+its `space` if it is in one ([11 §2](11-spaces.md#2-records-in-a-space)),
 written as an `ankh:` URI where one string is needed (§1.2,
 [01 §8](01-encoding.md#8-uris)). Records with the
 same address are **versions** of one thing, such as an article and its edits.
-Two records are at the same address only if all three members are equal; a
-slot of `""` is just another value.
+Two records are at the same address only if all four are equal, a missing
+`space` being equal only to another; a slot of `""` is just another value.
+So the same author, kind and slot are a different address in each space, and
+outside them all.
 
 A version with no `prev` is a **first version**. A version with `prev` names
 the versions it replaces, which MUST be at the same address. The versions at
@@ -747,6 +761,7 @@ it by its parts
 | `kind` | yes | Its kind, so a reader knows what it is before fetching it. |
 | `id` | yes | The id of the record the referrer saw: a regular record, or one version of an address. |
 | `slot` | if addressable | With it, the reference is to the address (`author`, `kind`, `slot`), and `id` is the version the referrer saw. |
+| `space` | if in a space | The space the record is in ([11 §2](11-spaces.md#2-records-in-a-space)), and with `slot`, part of its address. |
 | `relays` | no | Up to four relays' base URLs ([05 §1.1](05-relays.md#11-relay-urls)) where the record was found. |
 
 A reference always names the version its author saw, so a reply or a quote
@@ -816,7 +831,9 @@ it is (§5.2).
 
 ## 8. Deletion
 
-Deletion is the one kind relays act on to remove other records.
+Deletion is the kind authors use to remove their own records, and relays act
+on it, as they act on moderators' removals in a space
+([11 §4](11-spaces.md#4-removal)).
 
 A **deletion** is a regular record of the core kind `deletion`, whose body
 lists in `ids` and `addresses` the records and addresses of the same author to
@@ -855,13 +872,15 @@ Its definition:
   has neither is invalid. Both are indexed, so the limit on indexed values
   (§5.4) bounds them together. An id that names a version of an addressable
   record deletes nothing.
-- Each address's author MUST equal the deletion's own `author`, and its
-  kind MUST be deletable (§5.2): a deletion that names any other address is
-  invalid; until the verifier has the definition of an address's kind, the
+- Each address's author MUST equal the deletion's own `author`, its kind
+  MUST be deletable (§5.2), and it MUST be in the deletion's own space, or
+  outside every space if the deletion has no `space`
+  ([11 §2](11-spaces.md#2-records-in-a-space)): a deletion that names any
+  other address is invalid; until the verifier has the definition of an address's kind, the
   deletion is unresolved (§2). An id names a record the store may not have,
   so for ids these rules apply when the store has the record, or when it
-  arrives: a deletion never removes another author's record, or a record of
-  a kind that isn't deletable. Deletions are final, and key records and
+  arrives: a deletion never removes another author's record, a record of
+  a kind that isn't deletable, or a record in another space. Deletions are final, and key records and
   definitions, which aren't deletable either, are what verifiers need to
   check other records.
 - A store holding a valid deletion removes the records it names by id, and
@@ -922,6 +941,8 @@ these changes:
   [07](07-names.md)). NIP-46 remote signing is a protocol over channels
   ([08 §8](08-signers.md#8-remote-signers)), and NIP-47 wallets and other
   kinds for requests and responses would be too ([10](10-channels.md)).
+  NIP-29's relay-based groups are spaces ([11](11-spaces.md)), which any
+  relay can hold.
 
 ## 10. Kinds this specification defines
 
@@ -931,12 +952,15 @@ these changes:
 | `key` | `12201b1ce285a482e717a84a0820714304f6d52b7e529b50053b4965c73f548d332d` | addressable, the key digest of the key it issues, or the digest of its `allow` and key | [03 §1](03-keys.md#1-the-key-record) |
 | `deletion` | `1220b45c5517523ef3a588f2d21c321aedf913cf078f5e93b8e2b8adbb38661f26e0` | regular | §8 |
 | `auth` | `1220298fbea03abd29d3ed8a026be490211d3440dce423a91f1b6c3981c73314f1e3` | regular | [05 §4](05-relays.md#4-authentication) |
+| `space` | `1220925415f13f2da91104509912026480cbf343d6eabaa93e67d28efd73044066f8` | addressable, the owner's choice | [11 §1](11-spaces.md#1-the-space-record) |
+| `member` | `1220deadd386e243bab9ac74d5d95939f6f8da51099d0a780fce4f808e6692fa8556` | addressable, the member's identity | [11 §3](11-spaces.md#3-members) |
+| `removal` | `1220cd996c0bff542a38587ff51b046464b872869ebfb0365451924ffe5843046d9b` | regular | [11 §4](11-spaces.md#4-removal) |
 | `profile` | `12208d5c22b5c74894871522104c3efbb1024a456ab721cfbcf57462a08e031be05a` | addressable, `""` | §10.1 |
 | `kind-info` | `12206a640d822a53d6d8db84c7ea60db5c174fa971cd1dd93979ed106c7ffd6515f2` | addressable, the kind it describes | §10.2 |
 | `encryption-key` | `1220b04b4216c8de18722da10a775679f082be03d11dd4d5eb4bd325b06d34276e7a` | addressable, `""` | [06 §2](06-encryption.md#2-encryption-keys) |
 | `channel-message` | `1220c0c8ea18ff1035c88971236a284708b62730e1f3d6714c887d68c070a22d495a` | regular | [10 §2](10-channels.md#2-the-channel-message-kind) |
 
-The first four are core (§5.7). The others are ordinary kinds, which
+The first seven are core (§5.7). The others are ordinary kinds, which
 relays know only once someone publishes their definitions; clients that use
 them carry their `def` records and publish them where they're missing
 ([05 §6](05-relays.md#6-kinds)). The [test vectors](../ref/vectors/) hold

@@ -234,6 +234,7 @@ a link is wanted, are written as `ankh:` URIs:
 ```
 ankh:<identity>
 ankh:<identity>/<kind>/<slot>
+ankh:<owner>/<space>/<space slot>/<identity>/<kind>/<slot>
 ```
 
 ```
@@ -244,9 +245,16 @@ ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/12201b1ce285a482e7
 The first is the identity's profile, whose slot is empty; the second, one of
 its key records ([04 §10](04-records.md#10-kinds-this-specification-defines)).
 
+The third form is an address in a space ([11 §2](11-spaces.md#2-records-in-a-space)):
+the space's own address, an address of the core kind `space`, then the
+record's identity, kind and slot. A space record, which is in itself, is
+written in the second form. So one segment is an identity, three are an
+address, and six are an address in a space, whose first three are always of
+kind `space`.
+
 - The identity and the kind, a digest ([04 §5.1](04-records.md#51-kind-ids)),
   are written as they are: neither contains `/`.
-- The slot is **percent-encoded**: each UTF-8 byte of it is written as
+- Each slot is **percent-encoded**: each UTF-8 byte of it is written as
   itself if it is one of `A`–`Z`, `a`–`z`, `0`–`9`, `-`, `.`, `_`, `~` and
   `:`, and otherwise as `%` and two uppercase hex digits. An empty slot leaves
   the URI ending in `/`.

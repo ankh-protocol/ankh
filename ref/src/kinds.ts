@@ -168,6 +168,45 @@ export const AUTH_DEFINITION: Definition = {
   scope: ['relay'],
 };
 
+/** 11 §1: spaces, each defined by its owner's space record. */
+export const SPACE_DEFINITION: Definition = {
+  name: 'space',
+  storage: 'addressable',
+  slot: { type: 'string', min: 1, max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*' },
+  fields: {
+    name: { type: 'string', max: 256, index: ['prefix', 'text'] },
+    type: { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*', index: ['exact'] },
+    relays: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 16, unique: true },
+    read: { type: 'string', values: ['members', 'anyone'] },
+    discoverable: { type: 'boolean' },
+    content: { type: 'string', max: 10000, index: ['text'] },
+  },
+  required: ['relays'],
+};
+
+/** 11 §3: a space's members, one record each, by its owner. */
+export const MEMBER_DEFINITION: Definition = {
+  name: 'member',
+  storage: 'addressable',
+  slot: { type: 'identity' },
+  fields: {
+    role: { type: 'string', values: ['reader', 'writer', 'moderator'], index: ['exact'] },
+  },
+  required: ['role'],
+};
+
+/** 11 §4: removals, by which moderators take records out of a space. */
+export const REMOVAL_DEFINITION: Definition = {
+  name: 'removal',
+  storage: 'regular',
+  deletable: false,
+  fields: {
+    ids: { type: 'array', of: { type: 'id' }, min: 1, max: 256, unique: true, index: ['exact'] },
+    addresses: { type: 'array', of: { type: 'address' }, min: 1, max: 256, unique: true, index: ['exact'] },
+    content: { type: 'string' },
+  },
+};
+
 /** 04 §10.1: profiles. */
 export const PROFILE_DEFINITION: Definition = {
   name: 'profile',
@@ -264,7 +303,8 @@ export const CHANNEL_MESSAGE_DEFINITION: Definition = {
 
 /**
  * 04 §6.3, 09 §4: a reference to a record: its author, kind and the id of the
- * version seen, the slot when it's to an address, and relays as hints.
+ * version seen, the slot when it's to an address, its space when it's in
+ * one, and relays as hints.
  * Written out where it's used, since a path doesn't go through a `ref`
  * (04 §5.4).
  */
@@ -274,6 +314,7 @@ const REFERENCE: Type = {
     author: { type: 'identity', index: ['exact'] },
     kind: { type: 'digest', index: ['exact'] },
     slot: { type: 'string', max: 512, index: ['exact'] },
+    space: { type: 'address', index: ['exact'] },
     id: { type: 'id', index: ['exact'] },
     relays: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 4, unique: true },
   },
@@ -326,6 +367,9 @@ export const DEF_KIND = kindOf(DEF_DEFINITION);
 export const KEY_KIND = kindOf(KEY_DEFINITION);
 export const DELETION_KIND = kindOf(DELETION_DEFINITION);
 export const AUTH_KIND = kindOf(AUTH_DEFINITION);
+export const SPACE_KIND = kindOf(SPACE_DEFINITION);
+export const MEMBER_KIND = kindOf(MEMBER_DEFINITION);
+export const REMOVAL_KIND = kindOf(REMOVAL_DEFINITION);
 
 /** The other kinds this specification defines (04 §10). */
 export const PROFILE_KIND = kindOf(PROFILE_DEFINITION);
@@ -334,13 +378,24 @@ export const ENCRYPTION_KEY_KIND = kindOf(ENCRYPTION_KEY_DEFINITION);
 export const CHANNEL_MESSAGE_KIND = kindOf(CHANNEL_MESSAGE_DEFINITION);
 export const POST_KIND = kindOf(POST_DEFINITION);
 
-export const CORE_DEFINITIONS: readonly Definition[] = [DEF_DEFINITION, KEY_DEFINITION, DELETION_DEFINITION, AUTH_DEFINITION];
+export const CORE_DEFINITIONS: readonly Definition[] = [
+  DEF_DEFINITION,
+  KEY_DEFINITION,
+  DELETION_DEFINITION,
+  AUTH_DEFINITION,
+  SPACE_DEFINITION,
+  MEMBER_DEFINITION,
+  REMOVAL_DEFINITION,
+];
 /** The kinds 04 §10 lists, core and not, by name. */
 export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   def: DEF_DEFINITION,
   key: KEY_DEFINITION,
   deletion: DELETION_DEFINITION,
   auth: AUTH_DEFINITION,
+  space: SPACE_DEFINITION,
+  member: MEMBER_DEFINITION,
+  removal: REMOVAL_DEFINITION,
   profile: PROFILE_DEFINITION,
   'kind-info': KIND_INFO_DEFINITION,
   'encryption-key': ENCRYPTION_KEY_DEFINITION,

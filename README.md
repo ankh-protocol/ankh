@@ -61,6 +61,7 @@ fall, SHA-256:
 | [08 Signers](spec/08-signers.md) | One interface for apps to have an identity sign without holding its keys, in browsers, over Unix sockets, on Android and through relays |
 | [09 Conventions](spec/09-conventions.md) | Names, types and indexes for the fields kinds share, media, references, slots, and evolving kinds |
 | [10 Channels](spec/10-channels.md) | Encrypted requests, responses and notifications between two programs through relays, which remote signers and other protocols use, and pairing them |
+| [11 Spaces](spec/11-spaces.md) | Records only a space's members can read, enforced by any relay from the records alone: the owner's space record, members and roles, moderators' removals, and hiding that a space exists |
 
 [Coming from Nostr](docs/from-nostr.md) sets what Nostr developers know
 beside what Ankh calls it or does instead. [Rationale](docs/rationale.md)
@@ -90,7 +91,9 @@ record:    {"author": <identity>, "key": kd(signing key), "kind": <post>,
             "body": {"content": "Hello", "topics": ["ankh"]}, ...}
             signed by the signing key, checked against its key record and its kind
 
-address:   ankh:<identity>/<kind>/<slot>, for addressable records
+address:   ankh:<identity>/<kind>/<slot>, for addressable records, with the
+            space's address before it for those in a space:
+            ankh:<owner>/<space>/<space slot>/<identity>/<kind>/<slot>
 
 relay:     https://relay.example.com, with POST /records, GET /query?q=<query>,
             GET /subscribe?q=<query> (Server-Sent Events), GET /count?q=<query>, GET /info

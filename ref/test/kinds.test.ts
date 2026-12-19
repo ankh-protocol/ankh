@@ -67,18 +67,21 @@ test('the spec\'s example definitions are valid, and index what they say', () =>
     'reply.author': ['exact'],
     'reply.kind': ['exact'],
     'reply.slot': ['exact'],
+    'reply.space': ['exact'],
     'reply.id': ['exact'],
     'root.author': ['exact'],
     'root.kind': ['exact'],
     'root.slot': ['exact'],
+    'root.space': ['exact'],
     'root.id': ['exact'],
     'quote.author': ['exact'],
     'quote.kind': ['exact'],
     'quote.slot': ['exact'],
+    'quote.space': ['exact'],
     'quote.id': ['exact'],
     language: ['exact'],
   });
-  assert.equal(kindOf(POST_DEFINITION), '12202332c35b4af5717039cb038a38e1c941f5214742530230b5243bb45cc1f193fa');
+  assert.equal(kindOf(POST_DEFINITION), '1220af3f1fc32e50c5201892b8194188b0592486e806b7220be9b4386161abd3e3e8');
   const route: Definition = {
     name: 'route',
     storage: 'addressable',

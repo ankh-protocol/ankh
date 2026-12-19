@@ -36,8 +36,9 @@ test('encoding vectors verify', () => {
   }
   for (const a of v.addresses) {
     if (a.valid) {
-      assert.equal(formatAddress(a.author, a.kind, a.slot), a.uri, a.name);
-      assert.deepEqual(parseAddress(a.uri), { author: a.author, kind: a.kind, slot: a.slot }, a.name);
+      assert.equal(formatAddress(a.author, a.kind, a.slot, a.space), a.uri, a.name);
+      const parts = { author: a.author, kind: a.kind, slot: a.slot };
+      assert.deepEqual(parseAddress(a.uri), a.space ? { ...parts, space: a.space } : parts, a.name);
     } else {
       assert.equal(parseAddress(a.uri), undefined, a.name);
     }
@@ -98,12 +99,12 @@ test('query vectors return the same records, in the same order', () => {
   const store = new Store(() => Date.parse(read('queries.json').now));
   for (const e of kv.keyRecords) store.put(e);
   for (const c of read('records.json').cases) if (c.expected.valid) store.put(c.record);
-  for (const q of read('queries.json').queries) assert.deepEqual(store.query(q.query).map((e) => e.id), q.expected, q.name);
+  for (const q of read('queries.json').queries) assert.deepEqual(store.query(q.query, undefined, q.as).map((e) => e.id), q.expected, q.name);
   for (const q of read('queries.json').answers) assert.deepEqual(store.answer(q.query), q.expected, q.name);
   for (const c of read('queries.json').counts) {
-    assert.equal(store.count(c.query), c.expected, c.name);
+    assert.equal(store.count(c.query, undefined, c.as), c.expected, c.name);
     if (c.hll) {
-      assert.equal(hllEncode(store.hll(c.query)), c.hll, c.name);
+      assert.equal(hllEncode(store.hll(c.query, undefined, c.as)), c.hll, c.name);
       assert.equal(hllEstimate(hllDecode(c.hll)), c.estimate, c.name);
     }
   }

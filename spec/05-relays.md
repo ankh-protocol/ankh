@@ -162,7 +162,8 @@ CDNs can answer requests without reaching the relay:
   `Authorization` unless they're told they may
   ([RFC 9111 §3.5](https://www.rfc-editor.org/rfc/rfc9111#section-3.5)).
   A relay MUST NOT mark an answer `public`, or give it `s-maxage`, if it
-  depends on who asked.
+  depends on who asked, as answers that reach into a space do
+  ([11 §6.4](11-spaces.md#64-caching)).
 
 ### 1.6 Errors
 
@@ -183,7 +184,7 @@ saying why:
 | `invalid` | `400` | The request, the record or the query is malformed or invalid. |
 | `auth-required` | `401` | The request has to be authenticated, or its authentication was refused (§4). The response carries `WWW-Authenticate: Ankh`. |
 | `blocked` | `403` | The relay doesn't take records from this author, or requests from this client. |
-| `restricted` | `403` | The authenticated identity isn't allowed to do this. |
+| `restricted` | `403` | The authenticated identity, or the record's author, isn't allowed to do this. |
 | `key-revoked` | `403` | The record's key has been revoked, and the record was made after, or the key was compromised and the root didn't endorse the record ([03 §5](03-keys.md#5-what-relays-and-clients-do)). |
 | `key-expired` | `403` | The record was made after its key's `until` time ([03 §5](03-keys.md#5-what-relays-and-clients-do)). |
 | `future` | `403` | The record's time is more than ten minutes after the relay's clock (§2.1). |
@@ -192,6 +193,7 @@ saying why:
 | `missing` | `409` | The record replaces versions the relay doesn't have (§2.1). `missing` lists their ids. |
 | `key-missing` | `409` | The relay doesn't have the key record for the record's key (§3). `key` is the record's `key`, the key record's slot. |
 | `kind-missing` | `409` | The relay doesn't have the definition of the record's kind (§6). `kind` is the kind. |
+| `space-missing` | `409` | The relay doesn't have the space the record is in, or won't say it does, since the request may not see it ([11 §6.1](11-spaces.md#61-publishing)). `space` is the space's address. |
 | `deleted` | `410` | The record was deleted, or its address was deleted after it was made ([04 §8](04-records.md#8-deletion)). |
 | `expired` | `410` | The record has expired ([04 §7](04-records.md#7-expiration)). |
 | `too-large` | `413` | The record or the request is over the relay's limits (§5). |
@@ -228,7 +230,10 @@ even if its signature checks. If the record's key is revoked or
 past its `until`, the relay takes it only if it was made before, by its
 time ([04 §1](04-records.md#1-format)), or, for a compromised key, if the root endorsed it; otherwise it
 answers `key-revoked` or `key-expired`
-([03 §5](03-keys.md#5-what-relays-and-clients-do)). Records copied from
+([03 §5](03-keys.md#5-what-relays-and-clients-do)). If the record is in a
+space, the relay checks that the request may see the space and that the
+record's author may publish there
+([11 §6.1](11-spaces.md#61-publishing)). Records copied from
 another relay are judged the same way as new ones.
 
 A relay refuses a record whose time ([04 §1](04-records.md#1-format)) is more
@@ -560,6 +565,15 @@ Rules:
 - Not supported: `$regex`, `$where`, `$expr`, `$size`, `$type`, and
   MongoDB's aggregation pipeline.
 
+**Spaces.** A filter matches a record in a space ([11](11-spaces.md)) only
+when it names spaces, with a condition on `space` at its top level: an
+address, `$eq` or `$in` with addresses, or `$exists: true`. Any other filter
+matches only public records, wherever filters are used: in `where`, in a
+subquery's `$from` (§2.3), and in a key's `allow`
+([03 §1.1](03-keys.md#11-limited-keys)). A query then matches only what is in
+the spaces the client may read ([11 §6.2](11-spaces.md#62-reading)), so
+`{"space": {"$exists": true}}` is every space it may read.
+
 **Versions.** With `versions: "heads"`, the relay returns only the current
 heads at each matching address: one, or several where the address has
 forked. A regular record is its own head. Because every version carries the
@@ -771,14 +785,15 @@ queries it judges too costly: too many values in `$in` or `$all`, too many
 branches in `$or`, subqueries too deep or too large.
 
 **What every relay answers.** A relay MUST answer a query whose `where` has,
-besides conditions on `author` and `kind`, at most one condition: on a header
-member or `meta.address` (on `id`, only `$eq` or `$in`), or on a body path with
-`$eq`, `$in`, `$all`, a range or `$exists`, and that is sorted by `published`
-or `updated`. It MUST also answer one reference's `author`, `kind` and `slot`
-together, each with `$eq`, as `{"body.reply.author": …, "body.reply.kind": …,
-"body.reply.slot": …}` finds the replies to an address whatever version they
-saw ([04 §6.3](04-records.md#63-references-to-records)): it looks up the
-most selective of the three, usually the slot, and checks the others.
+besides conditions on `author`, `kind` and `space`, at most one condition: on
+a header member or `meta.address` (on `id`, only `$eq` or `$in`), or on a body
+path with `$eq`, `$in`, `$all`, a range or `$exists`, and that is sorted by
+`published` or `updated`. It MUST also answer one reference's `author`, `kind` and `slot`
+together, each with `$eq`, and its `space` with `$eq` or `$exists: false`, as
+`{"body.reply.author": …, "body.reply.kind": …, "body.reply.slot": …}` finds
+the replies to an address whatever version they saw
+([04 §6.3](04-records.md#63-references-to-records)): it looks up the most
+selective of them, usually the slot, and checks the others.
 
 To any query it answers, a relay MUST also answer conditions on `meta.bytes`
 (ranges), and on `meta.alg` and `meta.hash` (`$eq`, `$ne`, `$in` and
@@ -1065,6 +1080,9 @@ short life do what NIP-42's challenge did, without a round trip, and without
 the relay keeping state that every server behind a load balancer would have
 to share.
 
+Authentication is also how a relay knows who may read a space, and who is
+sending records into one ([11 §6](11-spaces.md#6-what-relays-do)).
+
 A request without `Authorization` is anonymous. A relay that needs to know who
 is asking answers `401` with `auth-required` and `WWW-Authenticate: Ankh`, as
 it does when an auth record fails these checks, with a message saying why. If
@@ -1109,7 +1127,7 @@ opens it again with a new one.
   "countHll": true,
   "indexModes": ["exact", "text", "prefix"],
   "keepsVersions": true,
-  "members": ["id", "author", "key", "kind", "published", "updated", "slot", "prev", "expires", "nonce", "body", "sig"],
+  "members": ["id", "author", "key", "kind", "published", "updated", "slot", "space", "prev", "expires", "nonce", "body", "sig"],
   "kinds": "any"
 }
 ```
@@ -1151,7 +1169,9 @@ opens it again with a new one.
 - `indexModes` lists the modes of [04 §5.4](04-records.md#54-indexes) the
   relay indexes. `exact` is always among them.
 - `members` lists the members of a record the relay accepts
-  ([04 §1](04-records.md#1-format)). It refuses records with any other.
+  ([04 §1](04-records.md#1-format)). It refuses records with any other. A
+  relay that lists `space` holds spaces, and enforces who may read and write
+  them ([11 §6](11-spaces.md#6-what-relays-do)).
 - `kinds` is `"any"` if the relay takes any valid kind definition within its
   limits, or an array of the kinds it takes (§6).
 - `keepsVersions` says whether the relay keeps replaced versions (edit

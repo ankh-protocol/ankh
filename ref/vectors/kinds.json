@@ -318,6 +318,158 @@
       "indexes": {}
     },
     {
+      "name": "space (the spec's)",
+      "definition": {
+        "name": "space",
+        "storage": "addressable",
+        "slot": {
+          "type": "string",
+          "min": 1,
+          "max": 64,
+          "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+        },
+        "fields": {
+          "name": {
+            "type": "string",
+            "max": 256,
+            "index": [
+              "prefix",
+              "text"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "max": 64,
+            "pattern": "[a-z0-9]+(-[a-z0-9]+)*",
+            "index": [
+              "exact"
+            ]
+          },
+          "relays": {
+            "type": "array",
+            "of": {
+              "type": "url",
+              "max": 2048
+            },
+            "min": 1,
+            "max": 16,
+            "unique": true
+          },
+          "read": {
+            "type": "string",
+            "values": [
+              "members",
+              "anyone"
+            ]
+          },
+          "discoverable": {
+            "type": "boolean"
+          },
+          "content": {
+            "type": "string",
+            "max": 10000,
+            "index": [
+              "text"
+            ]
+          }
+        },
+        "required": [
+          "relays"
+        ]
+      },
+      "id": "1220925415f13f2da91104509912026480cbf343d6eabaa93e67d28efd73044066f8",
+      "indexes": {
+        "name": [
+          "prefix",
+          "text"
+        ],
+        "type": [
+          "exact"
+        ],
+        "content": [
+          "text"
+        ]
+      }
+    },
+    {
+      "name": "member (the spec's)",
+      "definition": {
+        "name": "member",
+        "storage": "addressable",
+        "slot": {
+          "type": "identity"
+        },
+        "fields": {
+          "role": {
+            "type": "string",
+            "values": [
+              "reader",
+              "writer",
+              "moderator"
+            ],
+            "index": [
+              "exact"
+            ]
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
+      "id": "1220deadd386e243bab9ac74d5d95939f6f8da51099d0a780fce4f808e6692fa8556",
+      "indexes": {
+        "role": [
+          "exact"
+        ]
+      }
+    },
+    {
+      "name": "removal (the spec's)",
+      "definition": {
+        "name": "removal",
+        "storage": "regular",
+        "deletable": false,
+        "fields": {
+          "ids": {
+            "type": "array",
+            "of": {
+              "type": "id"
+            },
+            "min": 1,
+            "max": 256,
+            "unique": true,
+            "index": [
+              "exact"
+            ]
+          },
+          "addresses": {
+            "type": "array",
+            "of": {
+              "type": "address"
+            },
+            "min": 1,
+            "max": 256,
+            "unique": true,
+            "index": [
+              "exact"
+            ]
+          },
+          "content": {
+            "type": "string"
+          }
+        }
+      },
+      "id": "1220cd996c0bff542a38587ff51b046464b872869ebfb0365451924ffe5843046d9b",
+      "indexes": {
+        "ids": [
+          "exact"
+        ],
+        "addresses": [
+          "exact"
+        ]
+      }
+    },
+    {
       "name": "profile (the spec's)",
       "definition": {
         "name": "profile",
@@ -734,6 +886,12 @@
                   "exact"
                 ]
               },
+              "space": {
+                "type": "address",
+                "index": [
+                  "exact"
+                ]
+              },
               "id": {
                 "type": "id",
                 "index": [
@@ -779,6 +937,12 @@
                   "exact"
                 ]
               },
+              "space": {
+                "type": "address",
+                "index": [
+                  "exact"
+                ]
+              },
               "id": {
                 "type": "id",
                 "index": [
@@ -820,6 +984,12 @@
               "slot": {
                 "type": "string",
                 "max": 512,
+                "index": [
+                  "exact"
+                ]
+              },
+              "space": {
+                "type": "address",
                 "index": [
                   "exact"
                 ]
@@ -872,7 +1042,7 @@
           "content"
         ]
       },
-      "id": "12202332c35b4af5717039cb038a38e1c941f5214742530230b5243bb45cc1f193fa",
+      "id": "1220af3f1fc32e50c5201892b8194188b0592486e806b7220be9b4386161abd3e3e8",
       "indexes": {
         "content": [
           "text"
@@ -892,6 +1062,9 @@
         "reply.slot": [
           "exact"
         ],
+        "reply.space": [
+          "exact"
+        ],
         "reply.id": [
           "exact"
         ],
@@ -904,6 +1077,9 @@
         "root.slot": [
           "exact"
         ],
+        "root.space": [
+          "exact"
+        ],
         "root.id": [
           "exact"
         ],
@@ -914,6 +1090,9 @@
           "exact"
         ],
         "quote.slot": [
+          "exact"
+        ],
+        "quote.space": [
           "exact"
         ],
         "quote.id": [
@@ -1171,6 +1350,12 @@
                   "exact"
                 ]
               },
+              "space": {
+                "type": "address",
+                "index": [
+                  "exact"
+                ]
+              },
               "id": {
                 "type": "id",
                 "index": [
@@ -1216,6 +1401,12 @@
                   "exact"
                 ]
               },
+              "space": {
+                "type": "address",
+                "index": [
+                  "exact"
+                ]
+              },
               "id": {
                 "type": "id",
                 "index": [
@@ -1257,6 +1448,12 @@
               "slot": {
                 "type": "string",
                 "max": 512,
+                "index": [
+                  "exact"
+                ]
+              },
+              "space": {
+                "type": "address",
                 "index": [
                   "exact"
                 ]
@@ -1309,7 +1506,7 @@
           "content"
         ]
       },
-      "id": "1220655d16d38124ea479ce852f6e9ef42ec342e970a4cb23eb0fdbd1645d9801d15",
+      "id": "12208975d5daee7da2ce30599ce8c00a36a612efc50dbd2314c1935c958e0dc51037",
       "indexes": {
         "content": [
           "text"
@@ -1329,6 +1526,9 @@
         "reply.slot": [
           "exact"
         ],
+        "reply.space": [
+          "exact"
+        ],
         "reply.id": [
           "exact"
         ],
@@ -1341,6 +1541,9 @@
         "root.slot": [
           "exact"
         ],
+        "root.space": [
+          "exact"
+        ],
         "root.id": [
           "exact"
         ],
@@ -1351,6 +1554,9 @@
           "exact"
         ],
         "quote.slot": [
+          "exact"
+        ],
+        "quote.space": [
           "exact"
         ],
         "quote.id": [

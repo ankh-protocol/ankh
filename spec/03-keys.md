@@ -133,6 +133,12 @@ Filters match what a record says, so:
   `{"kind": "<deletion>", "body.ids": {"$exists": false}, "body.addresses": {"$not": {"$elemMatch": {"$nin": [...]}}}}`
   does for a list of addresses. A filter can't say "what this key signed", since
   a deletion can name records its verifier doesn't have.
+- **Spaces.** A filter matches a record in a space only if it names the
+  space, with a condition on `space` ([05 §2.2](05-relays.md#22-queries)),
+  so a key whose filters don't mention `space` signs nothing in any space.
+  `"space": <address>` keeps a filter to one, which is how an app is given a
+  personal space of its own ([11 §1.1](11-spaces.md#11-owners)), and
+  `"space": {"$exists": true}` lets it into every space.
 - **Endorsements** don't widen it. A record the root endorsed
   (§5) is still valid only if `allow` matches it.
 

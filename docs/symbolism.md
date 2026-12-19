@@ -228,13 +228,17 @@ stability and the *was* sceptre for dominion. Ankh has all three:
   its foot, and an app's key reaches only as far as its `allow` lets it
   ([03 §1.1](../spec/03-keys.md#11-limited-keys)).
 
-An Ankh record has twelve members and a regular record uses seven
-([rationale](rationale.md#twelve-members-seven-of-them-in-a-regular-record)).
+An Ankh record has thirteen members and a public regular record uses seven
+([rationale](rationale.md#thirteen-members-seven-of-them-in-a-public-regular-record)).
 The sun crossed the underworld in the twelve hours of the night, and in the
 *Book of Gates* each hour ends at a guarded gate that lets through only
 those who know what it asks; the twelfth member is the nonce, the work that
 gets a record through a relay's gate
-([04 §1.3](../spec/04-records.md#13-proof-of-work)). Seven was the number of
+([04 §1.3](../spec/04-records.md#13-proof-of-work)). The oldest book of
+those hours, the *Amduat*, was called in its own day the Writing of the
+Hidden Chamber, and the thirteenth member is `space`, which puts a record in
+a chamber of its own, hidden from all but those let in
+([11](../spec/11-spaces.md)). Seven was the number of
 completion, of the seven *ba* of Re and the seven Hathors who decreed a
 child's fate at its birth: everything a record needs to be one, and all it
 must have.

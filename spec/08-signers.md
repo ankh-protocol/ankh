@@ -107,7 +107,7 @@ the signer fills in, as NIP-07's signer fills in `pubkey`.
 | --- | --- |
 | `kind`, `published`, `body` | Required. |
 | `updated`, `slot` | Required in an addressable kind; not allowed in a regular one. |
-| `prev`, `expires`, `nonce` | As the record has them. |
+| `space`, `prev`, `expires`, `nonce` | As the record has them. |
 | `author`, `key` | Optional: filled in by the signer when absent, checked when present. |
 | `id`, `sig` | Not allowed. |
 
@@ -243,6 +243,7 @@ naming a method as the client will call it:
 | --- | --- |
 | `{ "method": "sign", "kind": "<post>" }` | `sign` for records of that kind (one entry per kind) |
 | `{ "method": "sign", "kind": "<auth>", "body": { "relay": "https://relay.example.com" } }` | `sign` for records of that kind whose scope fields have these values |
+| `{ "method": "sign", "kind": "<post>", "space": "ankh:…" }` | `sign` for records of that kind in that space ([11](11-spaces.md)) |
 | `{ "method": "derive", "info": "settings" }` | `derive` with that `info` |
 | `{ "method": "derive" }` | `derive` with any `info` |
 
@@ -265,6 +266,12 @@ naming a method as the client will call it:
   which reaches far beyond the client, so a signer SHOULD start it off rather
   than on (§9). `body` naming a field that isn't one of the kind's scope
   fields, or a value of the wrong type, drops the entry.
+- **Spaces.** An entry allows records outside spaces only, unless it has
+  `space`: a space's address ([11 §1](11-spaces.md#1-the-space-record)),
+  for records in that space only, or `true`, for records in any space. So a
+  client allowed to post publicly can't post into the user's spaces, as a
+  limited key can't ([03 §1.1](03-keys.md#11-limited-keys)). A `space` of
+  any other value drops the entry.
 - Members a signer doesn't know are ignored, never an error.
 - `connect` answers the same whatever the user allowed. A client finds out
   what it wasn't allowed when that call asks.

@@ -74,6 +74,7 @@ Typical constraints, for definitions to copy:
       "author": { "type": "identity", "index": ["exact"] },
       "kind": { "type": "digest", "index": ["exact"] },
       "slot": { "type": "string", "max": 512, "index": ["exact"] },
+      "space": { "type": "address", "index": ["exact"] },
       "id": { "type": "id", "index": ["exact"] },
       "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true }
     },
@@ -151,6 +152,7 @@ icon, is a media object too, named for what it is.
   | `kind` | `digest` | yes | Its kind. |
   | `id` | `id` | yes | The record seen: a regular record, or the version of an address. |
   | `slot` | `string` | if addressable | With it, the reference is to the address. |
+  | `space` | `address` | if in a space | The space it is in ([11 §2](11-spaces.md#2-records-in-a-space)). |
   | `relays` | `array` of `url` | no | Up to four relays where it was found, as hints. |
 
   Definitions write it out in each field, since an index can't be reached
@@ -163,6 +165,7 @@ icon, is a media object too, named for what it is.
       "author": { "type": "identity", "index": ["exact"] },
       "kind": { "type": "digest", "index": ["exact"] },
       "slot": { "type": "string", "max": 512, "index": ["exact"] },
+      "space": { "type": "address", "index": ["exact"] },
       "id": { "type": "id", "index": ["exact"] },
       "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true }
     },
@@ -191,8 +194,8 @@ icon, is a media object too, named for what it is.
 ## 5. Indexes
 
 - Index `exact` every reference that queries or joins follow: `mentions`,
-  and the `author`, `kind`, `slot` and `id` of `reply`, `root`, `quote` and
-  the like, so that relays can find replies to an address whatever version
+  and the `author`, `kind`, `slot`, `space` and `id` of `reply`, `root`,
+  `quote` and the like, so that relays can find replies to an address whatever version
   they saw ([05 §2.4](05-relays.md#24-what-relays-index)).
 - Index names and titles `prefix` and `text`; `content` and `summary` `text`.
 - Index what people filter or sort by, `topics`, `start`, `amount`, `exact`,

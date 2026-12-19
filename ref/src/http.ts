@@ -17,6 +17,7 @@ export const ERROR_STATUS = {
   missing: 409,
   'key-missing': 409,
   'kind-missing': 409,
+  'space-missing': 409,
   deleted: 410,
   expired: 410,
   'too-large': 413,
@@ -39,6 +40,8 @@ export interface ErrorBody {
   kind?: string;
   /** With `work-required`: the bits of work the relay asks for (04 §1.3). */
   work?: number;
+  /** With `space-missing`: the space the relay doesn't have, or won't say it has (11 §6.1). */
+  space?: string;
 }
 
 /** The body of a successful publish (05 §2.1). */
@@ -138,5 +141,6 @@ export function publishResponse(id: string, r: PutResult): Response<PublishBody 
   if (r.code === 'key-missing') return errorResponse('key-missing', r.message, { key: r.key });
   if (r.code === 'kind-missing') return errorResponse('kind-missing', r.message, { kind: r.kind });
   if (r.code === 'work-required') return errorResponse('work-required', r.message, { work: r.work });
+  if (r.code === 'space-missing') return errorResponse('space-missing', r.message, { space: r.space });
   return errorResponse(r.code, r.message);
 }

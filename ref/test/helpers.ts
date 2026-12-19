@@ -213,11 +213,12 @@ export type TestIdentity = ReturnType<typeof makeIdentity>;
  * ms after T0. With a `slot` it is addressable, an `article` unless `kind`
  * says otherwise; without, it is regular, a `statement` unless `kind` says
  * otherwise. A later version passes the version it replaces as `prev` (or the
- * versions, for a merge), and keeps their `published`.
+ * versions, for a merge), and keeps their `published`. With `space`, it is in
+ * that space (11 §2).
  */
 export function record(
   who: TestIdentity,
-  o: { kind?: string; slot?: string; at?: number; prev?: AnkhRecord | AnkhRecord[]; body?: Body; expires?: number; n?: number; signer?: Signer; nonce?: number; work?: number } = {},
+  o: { kind?: string; slot?: string; space?: string; at?: number; prev?: AnkhRecord | AnkhRecord[]; body?: Body; expires?: number; n?: number; signer?: Signer; nonce?: number; work?: number } = {},
 ): AnkhRecord {
   const addressable = o.slot !== undefined;
   return createRecord({
@@ -227,6 +228,7 @@ export function record(
     published: addressable ? publishedOf(o.prev) : at(o.at),
     updated: addressable ? at(o.at) : undefined,
     slot: o.slot,
+    space: o.space,
     prev: prevOf(o.prev),
     expires: o.expires === undefined ? undefined : at(o.expires),
     nonce: o.nonce,

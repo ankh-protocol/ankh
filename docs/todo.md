@@ -124,6 +124,11 @@ with the app closed, need relays to push instead.
   sees.
 - [ ] **Privacy and abuse.** The relay learns the push endpoint and the
   query. Limit registrations per identity, and how often a relay pushes.
+- [ ] **Spaces.** A registration matches records in a space only if its
+  query names the space, as any query does
+  ([05 §2.2](../spec/05-relays.md#22-queries)), and the relay checks that
+  the identity can still read the space each time it pushes, not only when it
+  registered.
 
 ### Channels
 
@@ -311,59 +316,80 @@ they do in their relay information. That's the start of it.
   history and has a way to serve it; start from what it does.
 - [ ] How deletions interact with history, in storage and in queries.
 
-### Access control
+### Spaces
 
-Today every record a relay accepts is served to anyone who asks.
-Authentication ([05 §4](../spec/05-relays.md#4-authentication)) only tells
-the relay who is connected; nothing uses it to decide who may read what.
+Spaces ([11](../spec/11-spaces.md)) are where records go that aren't public:
+an owner's space record says what the space is, member records say who's in
+it and with which role, and relays serve what's in a space only to those who
+may read it, and hide that it exists from everyone else.
 
-- [ ] **Who can read a record.** Let authors say which authenticated
-  identities a relay may serve a record to: a list of identities, the members
-  of a group, the author's followers. A relay that doesn't understand it has
-  to refuse the record rather than serve it to everyone. **Proposal: private
-  kinds.** A kind's definition names a body field as its readers, such as
-  `"readers": "to"`, an array of identities, and relays serve records of the
-  kind only to authenticated requests from the author or a reader: in
-  answers, counts, subqueries and subscriptions, and never in a `forked` or
-  `missing` answer to anyone else. A relay that can't enforce it refuses the
-  kind with `kind-refused`. It is per kind, not per record, so a private post
-  is a different kind from a public one, which clients then can't confuse;
-  and it hides records from other users, not from the relay, so it
-  complements encryption rather than replacing it. Direct messages, drafts,
-  moderators' reports and channels' `channel-message` records would use it.
-- [ ] **Rules as queries.** A rule could be a filter evaluated against the
-  connected identity, reusing joins: "readers are the slots of my `reader`
-  records", or "members are the identities a group's `membership` records
-  name". Then a list of readers is ordinary records that can be edited, and
-  changing it changes who can read without republishing anything.
-- [ ] **Queries respect it everywhere.** Results, subqueries
-  ([05 §2.3](../spec/05-relays.md#23-joins) rule 2 already says a subquery
-  sees only what the client could), counts, and edit history. A relay
-  shouldn't reveal that a hidden record exists, for example through
-  `missing` or `forked` answers to other identities, or a cached answer
-  ([05 §1.5](../spec/05-relays.md#15-caching)) that one identity's request put
-  in a shared cache.
-- [ ] **What it protects and what it doesn't.** Access control is enforced by
-  relays, so it hides records from other users, not from the relay, and one
-  dishonest relay can leak them. Say when to use it and when to encrypt
-  ([06](../spec/06-encryption.md)), and whether the two combine: encrypted
-  content with access-controlled metadata.
-- [ ] **Who can write.** The same mechanism might restrict writes: who may
-  reply to or react to a record at a relay, or who may post in a group's
-  space. It might also restrict the author: a record marked final, whose
-  relays refuse new versions and deletions, so a message in a community can't
-  be rewritten or withdrawn after others have answered it.
-- [ ] **Authentication itself.** Authenticating tells the relay who is
-  reading, which links an identity to everything it fetches. Each request is
-  authenticated on its own ([05 §4](../spec/05-relays.md#4-authentication)),
-  so a client can fetch public records anonymously and authenticate only where
-  it must; decide what clients should do by default.
-- [ ] Relay information says whether a relay supports access control, so
-  authors publish restricted records only to relays that will enforce them.
-
-Related: moderation (publications that restrict who can read or post), and
-Concord, where access control may cover part of what giftwraps are used for
-today.
+- [x] **Who can read a record**: the members of its space, or anyone if the
+  space says so ([11 §6.2](../spec/11-spaces.md#62-reading)), in an envelope
+  member, `space`, that relays which don't hold spaces refuse, as they
+  refuse any member they don't know.
+- [x] **Rules as records.** Members are ordinary records by the owner, so
+  changing them changes who can read without republishing anything
+  ([11 §3](../spec/11-spaces.md#3-members)).
+- [x] **Queries respect it everywhere**: results, subqueries, counts and
+  registers, and publishing's answers, with filters matching records in a
+  space only when they name it ([05 §2.2](../spec/05-relays.md#22-queries)),
+  and no shared caching of answers that depend on who asked
+  ([11 §6.4](../spec/11-spaces.md#64-caching)).
+- [x] **Who can write**: roles, and removals by moderators
+  ([11 §3](../spec/11-spaces.md#3-members), [§4](../spec/11-spaces.md#4-removal)).
+- [x] **What it protects and what it doesn't**
+  ([11 §8](../spec/11-spaces.md#8-what-spaces-dont-protect)).
+- [x] Relay information says whether a relay holds spaces: `space` among
+  its `members` ([05 §5](../spec/05-relays.md#5-relay-information)).
+- [x] **Apps.** A key limited to a space
+  ([03 §1.1](../spec/03-keys.md#11-limited-keys)), and signers' permissions
+  that name spaces ([08 §3](../spec/08-signers.md#3-permissions)).
+- [ ] **Revocation.** A removed member reads on from any relay the change
+  hasn't reached ([11 §6.5](../spec/11-spaces.md#65-when-membership-changes)).
+  Decide whether that's enough, or whether the owner should also sign
+  short-lived read credentials, as AT Protocol's authorities do, and who
+  issues them.
+- [ ] **Deniability.** Every record in a space is signed, so a leaked one
+  proves who wrote it. AT Protocol proves space records to each reader with a
+  MAC instead ([rationale](rationale.md#compared-with-at-protocols-spaces)).
+  Decide whether spaces need that, and how, when relays, not authors, serve
+  records.
+- [ ] **Who manages members.** Only the owner signs member records, with any
+  key it issues, limited to the space or not. Decide whether moderators
+  should be able to add and remove members too, and how relays would check
+  it.
+- [ ] **Records by former members.** A relay judges a record in a space by
+  the roles it holds when the record arrives
+  ([11 §6.1](../spec/11-spaces.md#61-publishing)), so a space moved to a new
+  relay leaves behind what former members wrote. Decide whether relays
+  should judge by the role the author had at the record's time, from the
+  versions of member records.
+- [ ] **Rules beyond roles**: readers drawn from a query, such as the
+  owner's follows, or a bot that decides who's in, as AT Protocol's managed
+  spaces ask an app.
+- [ ] **Final records.** A record marked final, whose relays refuse new
+  versions and deletions, so a message in a community can't be rewritten or
+  withdrawn after others have answered it.
+- [ ] **Small conversations.** A space for each direct message or channel
+  is heavy: a space record and member records before the first message.
+  Decide whether they want something lighter, such as private kinds, whose
+  definitions name a body field of readers
+  ([rationale](rationale.md#spaces-are-records)).
+- [ ] **Space types.** A space's `type` is a name anyone can use. Signers
+  granting an app access to spaces by type would need one that can't
+  collide.
+- [ ] **Authentication by default.** Reading a space needs it, and
+  authenticating links an identity to everything it fetches
+  ([05 §4](../spec/05-relays.md#4-authentication)). Decide what clients do
+  elsewhere: anonymous by default, and authenticated only where they must.
+- [ ] **Encryption inside a space**, so its relays can't read it: MLS
+  ([06 §4](../spec/06-encryption.md#4-groups)), and whether it scales to the
+  spaces that need it.
+- [ ] **Invitations**: the message or link that tells someone new where a
+  hidden space lives ([11 §7](../spec/11-spaces.md#7-finding-spaces-non-normative)).
+- [ ] **Test vectors** for what relays answer when publishing into a space:
+  `space-missing` to those who may not see it, `restricted`, and `forked`
+  only to those who may read it.
 
 ## Records and kinds
 
@@ -646,7 +672,7 @@ in NIP-59 giftwraps, and Concord (below) builds on the same giftwraps.
   an SLH-DSA root and a 12 KB key record per message, so that doesn't carry
   over as it is. Options: cheaper throwaway signers, unsigned records as a
   general feature, or not hiding the sender from the relay and relying on
-  access control (see Queries) to hide it from everyone else.
+  spaces (see Queries) to hide it from everyone else.
 - [ ] Hiding the recipient from relays too
   ([#11](https://github.com/ankh-protocol/ankh/issues/11)). A relay has to
   know whom to deliver a message to, so options include delivering by a
@@ -721,9 +747,9 @@ and is built on NIP-59 giftwraps.
 - [ ] Giftwraps: how to represent them as regular records, or
   something better than NIP-59 built into the protocol from the start, or
   something Concord itself can rest on.
-- [ ] Whether access control (see Queries) covers part of this: messages
-  only members can fetch, and messages relays won't let their authors edit or
-  delete.
+- [ ] Whether spaces (see Queries) cover part of this: messages only
+  members can fetch ([11](../spec/11-spaces.md)), and messages relays won't
+  let their authors edit or delete.
 
 ### Moderation
 
@@ -736,8 +762,8 @@ and is built on NIP-59 giftwraps.
   - Relays acting as a gate themselves (a captcha, or something else), so
     each app doesn't have to run a bot that approves users.
   - Publications installing filtering modules on relays, probably for a fee.
-- [ ] Publications that restrict who can read or post, not just whom readers
-  see, using access control (see Queries).
+- [x] Publications that restrict who can read or post, not just whom readers
+  see: spaces ([11](../spec/11-spaces.md)), with moderators' removals.
 
 ## Implementations
 

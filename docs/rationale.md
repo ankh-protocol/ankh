@@ -273,11 +273,11 @@ NSID and resolves it through DNS, so a schema can change under its name.
 Ceramic's ComposeDB names models by stream id, and its nodes index only the
 models they choose, which Ankh's relays also may.
 
-### Twelve members, seven of them in a regular record
+### Thirteen members, seven of them in a public regular record
 
-A Nostr event has seven members. An Ankh record has twelve
-([04 §1](../spec/04-records.md#1-format)), of which a regular record uses
-seven. Nostr's seven were never the whole header, though: the `d` tag, which
+A Nostr event has seven members. An Ankh record has thirteen
+([04 §1](../spec/04-records.md#1-format)), of which a public regular record
+uses seven. Nostr's seven were never the whole header, though: the `d` tag, which
 makes a record addressable, and the `expiration` tag are protocol fields that
 relays have to dig out of `tags`, and the kind number's range decides how a
 record is stored. Ankh moves those into the open, and each other change
@@ -293,6 +293,7 @@ follows from something Ankh does that Nostr doesn't:
 | `expiration` tag | `expires` | Relays enforce it |
 | | `prev` | Forks are merged, not overwritten |
 | `nonce` tag (NIP-13) | `nonce` | Relays count work without reading tags |
+| `h` tag (NIP-29) | `space` | Relays serve some records only to a space's members |
 | `tags`, `content` | `body` | Relays query a structured body without knowing what it means |
 | `sig` | `sig` | |
 
@@ -936,6 +937,137 @@ messages are regular records: none is ever edited, and the sender's
 signature binds each ciphertext to its record, so they need no slot. An
 HTTPS endpoint on the service would be simpler, but a signer or wallet on a
 phone, or behind NAT, has no address to reach; relays already do.
+
+### Spaces are records
+
+A space ([11](../spec/11-spaces.md)) is made of records signed by its
+owner: the space record, one member record per member, and moderators'
+removals. NIP-29 groups belong to one relay, which signs their metadata, so
+a group is stuck where it was made. Here the authority is an identity, so
+any relay holding the records can enforce the space, a space can live on
+several relays at once, and it moves by being published elsewhere.
+Membership is ordinary records, so it is edited, deleted, queried and joined
+against like anything else, and a relay needs nothing but what it holds to
+decide who may read.
+
+The three kinds are core ([04 §5.7](../spec/04-records.md#57-core-kinds)),
+since relays act on them, and each takes the storage its job needs. The
+space record and member records are addressable, so the owner edits the
+settings and changes a role with a new version, and deletes a member as it
+deletes anything. A removal is regular, as a deletion is: relays act on it,
+so it has to be final.
+
+`space` is a member of the envelope, not a body field. Relays have to act
+on it whatever the kind, and the envelope is closed
+([below](#a-closed-envelope)), so a relay that doesn't hold spaces doesn't
+know the member and refuses the record, rather than serving to everyone
+what was meant for a few. That is also how a relay says it holds spaces: it
+lists `space` among the members it accepts, with no flag of its own.
+
+An earlier idea was **private kinds**, whose definition names a body field
+of readers, so that a relay serves a direct message only to the identities
+in its `to`. Readers per record are lighter for a message to two people,
+but a group's readers would be copied into every record, and changing them
+would mean republishing everything. With spaces, readers are records of
+their own, and a change of membership changes who can read what is already
+there. Whether small conversations want something lighter is on the
+[to-do list](todo.md#spaces).
+
+The cost is that a change of membership has to reach every relay a space
+lives on, and until it does, a removed member can still read from a relay
+that hasn't heard ([11 §6.5](../spec/11-spaces.md#65-when-membership-changes)).
+Short-lived read credentials signed by the owner, as AT Protocol uses, would
+bound that, but need the owner, or a service holding its key, online to
+issue them.
+
+Roles are fixed (`reader`, `writer`, `moderator`) rather than rules every
+relay would evaluate on every read, such as "readers are the people the
+owner follows". Fixed roles are cheap to check and mean the same on every
+relay; rules can come later if spaces need them.
+
+### The space is part of the address
+
+A record in a space has the same author, kind and slot as it might outside,
+so the space has to be part of the address, or the two collide: following
+someone in a community and following them publicly would be one follow, the
+same address, and a profile for one space would replace the public one.
+Putting the space in the slot instead would mean a convention for each kind,
+and would break joins that compare slots with identities
+([05 §2.3](../spec/05-relays.md#23-joins)). With the space in the address,
+every kind works in a space as it does outside. For the same reason a
+reference to a record in a space names the space
+([04 §6.3](../spec/04-records.md#63-references-to-records)): a group can
+discuss a public post, and the reference has to say which it means.
+
+An address in a space is the space's address followed by the record's
+([01 §8](../spec/01-encoding.md#8-uris)), so the space's address is a prefix
+of everything in it. AT Protocol's spaces need a separate form,
+`at:space/…`, because a space and a record there have the same shape, a DID,
+an NSID and a key, and nothing in the string says which an NSID is. An Ankh
+space is itself a record, of the core kind `space`, so its address is an
+address like any other, and the number of segments tells the forms apart.
+The space record's slot is kept to lowercase letters, digits and hyphens, so
+that the address every record in the space starts with has no escapes.
+
+### Filters name their spaces
+
+A filter matches records in a space only when it names spaces, with a
+condition on `space` ([05 §2.2](../spec/05-relays.md#22-queries)). Without
+the rule, a client that asks for an author's posts would get the ones from
+every space it can read mixed in with the public ones, and show a post from
+a private group on a public profile. It is a rule of the filter language,
+not only of queries, so the same filter means the same everywhere: a key's
+`allow` ([03 §1.1](../spec/03-keys.md#11-limited-keys)) that names no space
+signs nothing in one, and a signer's permission works the same way
+([08 §3](../spec/08-signers.md#3-permissions)), so an app allowed to post
+in public can't post into the user's spaces by accident.
+
+### Spaces are hidden by default
+
+Once a relay serves a space only to its members, hiding that it exists costs
+little more: the space record and the member list are in the space too, and
+outsiders get the answers they'd get if it didn't exist, `space-missing`
+included. So hidden is the default, and `discoverable` is what a space sets
+to be found. The rest follows: a space record can't sit anywhere public, a
+member finds its spaces by asking for its own member records, publishing
+into a space needs a request that may see it, so that a copy of one leaked
+record can't be used to find which relays hold the rest, and a reference
+from outside gives a space away.
+
+### Compared with AT Protocol's spaces
+
+AT Protocol's [spaces](https://github.com/bluesky-social/proposals/tree/main/0016-permissioned-data),
+in public beta since December 2026, solve the same problem, with many of the
+same answers: an identity at the root of each space, a dedicated identity for
+a community, personal spaces, access control rather than encryption, each
+record in exactly one space, member lists private by default, and moderation
+by records inside the space. They differ in where things are kept and
+checked:
+
+- **Where records live.** In AT Protocol each member's records stay on their
+  own PDS, and apps pull a space together from every member's host. In Ankh a
+  space lives on the relays it names, which hold all of it, and clients query
+  them as they would for anything public.
+- **Who decides who reads.** AT Protocol's authority issues short-lived
+  credentials, which every host checks by signature alone, so revocation
+  takes effect within minutes everywhere and no host keeps the member list.
+  Ankh's relays keep the member records and decide themselves, so no one
+  service has to be up for a space to be read, at the cost of revocations
+  that reach relays one by one.
+- **Writes.** AT Protocol lets anyone write into any space in their own
+  repo; the authority decides whose writes to sync, and apps filter the
+  rest. Ankh's relays refuse writes from anyone who isn't a writer.
+- **Deniability.** AT Protocol's space records aren't signed: a host proves
+  them to each reader with a MAC under a secret set up for that request, so
+  a leaked record can't be proved genuine. Every Ankh record is signed, so
+  one leaked from a space proves who wrote it. Whether that should change is
+  on the [to-do list](todo.md#spaces).
+- **Apps.** AT Protocol spaces can admit only certain apps, and users grant
+  apps access by space type. In Ankh an app holds a key the root limited to
+  the spaces it may use ([03 §1.1](../spec/03-keys.md#11-limited-keys)), or
+  asks a signer, whose permissions name spaces
+  ([08 §3](../spec/08-signers.md#3-permissions)); a space's `type` is there
+  for when signers grant access by it.
 
 ## Sizes
 

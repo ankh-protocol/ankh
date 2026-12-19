@@ -581,19 +581,34 @@ function matchDoc(doc: AnkhRecord | Doc, f: Filter, c: Context, inElement: boole
 }
 
 /**
+ * 05 §2.2: does a filter name spaces, with a condition on `space` at its top
+ * level: an address, `$eq` or `$in`, or `$exists: true`? Only then does it
+ * match records in a space (11 §6.2).
+ */
+export function namesSpaces(f: Filter): boolean {
+  const v = f.space;
+  if (typeof v === 'string') return true;
+  return isObject(v) && ('$eq' in v || '$in' in v || v.$exists === true);
+}
+
+/**
  * Does a record match a filter? Subqueries must already be replaced by
  * arrays. `index` is what the record's kind indexes (04 §5.4), and `meta`
- * gives its `meta` values.
+ * gives its `meta` values. A record in a space matches only a filter that
+ * names spaces (05 §2.2).
  */
 export function matches(e: AnkhRecord, f: Filter, index: IndexMap, meta: MetaOf = recordMeta): boolean {
+  if (e.space !== undefined && !namesSpaces(f)) return false;
   return matchDoc(e, f, { record: e, index, meta }, false) === true;
 }
 
 /**
  * Does a record match a filter on one record by itself (`checkRecordFilter`)?
- * Every condition is decided from the record, indexed or not (04 §5.3).
+ * Every condition is decided from the record, indexed or not (04 §5.3), and
+ * a record in a space matches only a filter that names spaces (05 §2.2).
  */
 export function matchesRecord(e: AnkhRecord, f: Filter): boolean {
+  if (e.space !== undefined && !namesSpaces(f)) return false;
   return matchDoc(e, f, { record: e, index: new Map(), whole: true, meta: () => undefined }, false) === true;
 }
 

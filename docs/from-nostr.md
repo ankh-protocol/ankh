@@ -25,6 +25,7 @@ with its key, and the wire, which is plain HTTP.
 | `d` tag | `slot` | Which instance of an addressable kind. |
 | replaceable, addressable event | addressable record | Lives at an address; new versions replace it ([04 §6](../spec/04-records.md#6-addresses-and-versions)). |
 | `a` tag coordinate, `naddr` | address, an `ankh:` URI | `ankh:<identity>/<kind>/<slot>` ([01 §8](../spec/01-encoding.md#8-uris)). |
+| NIP-29 group | space | Records only its members can read, on any relays that hold it ([11](../spec/11-spaces.md)). |
 | event id, `note`, `nevent` | record id | `1220` and 64 hex digits, a multihash of SHA-256 ([01 §2](../spec/01-encoding.md#2-hashing)). |
 | WebSocket relay | HTTP relay | A base URL with fixed endpoints ([05](../spec/05-relays.md)). |
 | filter | query | MongoDB's filter syntax, with joins ([05 §2.2](../spec/05-relays.md#22-queries)). |
@@ -404,6 +405,28 @@ be read once the curve falls. Ankh encrypts with ML-KEM-768, to an
 | NIP-04, NIP-44 | Sealing to an ML-KEM-768 key ([06 §3](../spec/06-encryption.md#3-sealing)) |
 | NIP-17 direct messages, NIP-59 giftwraps | Not specified yet ([to do](todo.md#direct-messages-and-giftwraps)) |
 | Marmot (MLS) groups | MLS with a post-quantum cipher suite, not specified yet ([06 §4](../spec/06-encryption.md#4-groups)) |
+
+## Groups
+
+A NIP-29 group lives on one relay, which signs its metadata and member
+lists, so it can't leave. An Ankh space ([11](../spec/11-spaces.md)) is
+defined by records its owner signs, which any relay can hold and enforce,
+and it hides that it exists from everyone who isn't in it.
+
+| Nostr | Ankh |
+| --- | --- |
+| The group's relay, and its id | The space record, an addressable record whose address names the space and whose `relays` say where it lives ([11 §1](../spec/11-spaces.md#1-the-space-record)) |
+| `h` tag | `space`, a member of the envelope, and part of the address ([11 §2](../spec/11-spaces.md#2-records-in-a-space)) |
+| `39000` metadata, signed by the relay | The space record, signed by the owner |
+| `39001` admins, `39002` members, `39003` roles | `member` records by the owner, one per member, with a role: `reader`, `writer` or `moderator` ([11 §3](../spec/11-spaces.md#3-members)) |
+| `9000` put user, `9001` remove user | A new version of a member record, and its deletion |
+| `9005` delete event | `removal`, by a moderator ([11 §4](../spec/11-spaces.md#4-removal)) |
+| `9007` create group, `9008` delete group | Publishing the space record, and deleting it ([11 §5](../spec/11-spaces.md#5-deleting-a-space)) |
+| Private groups, read after NIP-42 auth | Spaces are private by default, read with `Authorization` ([11 §6.2](../spec/11-spaces.md#62-reading)), and hidden: outsiders get the answers they'd get if the space didn't exist |
+
+Queries see records in a space only when they name it, as
+`{"space": <address>, "kind": <post>}`, so a group's posts never turn up
+among an author's public ones.
 
 ## Not there yet
 
