@@ -68,6 +68,11 @@ export function isDigest(x: unknown): x is string {
   return typeof x === 'string' && DIGEST.test(x);
 }
 
+/** The multicodec name of the hash function that made a digest, as queries give it in `meta.hash` (05 §2.2). */
+export function hashName(d: string): string | undefined {
+  return isDigest(d) ? 'sha2-256' : undefined;
+}
+
 /** The digest of some bytes: the multihash of their SHA-256, in hex. */
 export function digest(bytes: Uint8Array): string {
   return SHA256_MULTIHASH_PREFIX + hex(H(bytes));

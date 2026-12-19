@@ -54,7 +54,10 @@ doesn't list. Later versions of this specification may add members; a
 relay that doesn't know one refuses the record, and says in its information
 document which members it accepts ([05 §5](05-relays.md#5-relay-information)).
 Everything a kind adds goes in the body, so no kind can take a name the
-protocol later needs.
+protocol later needs. No member will ever be named `meta`: queries use the
+name for what a relay knows about a record, and relays send it alongside a
+record when asked ([05 §2.2](05-relays.md#22-queries)). A record with `meta`
+is not a record until `meta` is removed.
 
 Which members a record has says which it is: an addressable record has `slot`
 and `updated`, and a regular record has neither. Its kind's definition says
@@ -158,7 +161,7 @@ value anywhere else ([05 §2.3](05-relays.md#23-joins)):
 A field refers to one thing, people or records, and its type says which
 (§5.3). Each value has exactly one form, so values compare as strings: a
 reference's `author` with `author`, its `id` with `id`, and an address with
-a record's address, which queries name `address`
+a record's address, which queries name `meta.address`
 ([05 §2.2](05-relays.md#22-queries)).
 
 ### 1.3 Proof of work
@@ -213,11 +216,11 @@ zero bits as it wants, and only then has the record signed
   for each try, however long its body.
 
 **Finding records by their work.** Queries ask for records with at least
-some work with `$work` on `id` ([05 §2.2](05-relays.md#22-queries)), on
-relays that support it:
+some work with `meta.work`, the work read from their ids
+([05 §2.2](05-relays.md#22-queries)), on relays that support it:
 
 ```json
-{ "where": { "kind": "<post>", "id": { "$work": 16 } } }
+{ "where": { "kind": "<post>", "meta.work": { "$gte": 16 } } }
 ```
 
 A later version that adds a hash function to digests
@@ -420,7 +423,7 @@ A type is an object whose member `type` names it:
 | `object` | an object with the members `fields` names, each of its type, and no others | `fields` (required); `required`: the members it must have |
 | `map` | an object whose member names are any member names (§1.1), each holding a value of type `of` | `of` (required); `max`: how many members |
 | `ref` | a value of the type `types` names `to` | `to` (required) |
-| `filter` | a filter on one record: a query's `where` ([05 §2.2](05-relays.md#22-queries)) without `$text`, `$prefix` or subqueries, which a verifier decides from the record alone, indexed or not (below) | `max`: its size in bytes, in canonical form |
+| `filter` | a filter on one record: a query's `where` ([05 §2.2](05-relays.md#22-queries)) without `$text`, `$prefix`, subqueries or `meta` paths, which a verifier decides from the record alone, indexed or not (below) | `max`: its size in bytes, in canonical form |
 
 The type of a field, or of an object's member, may also take `index`
 (§5.4); no other type does, not an array's or a map's `of`, nor a named type.

@@ -1,5 +1,5 @@
 {
-  "description": "Queries (05 §2.2–2.3) over a store holding the key records in keys.json and the valid records in records.json, with the ids each returns, in order, and counts (05 §2.6) over the same store.",
+  "description": "Queries (05 §2.2–2.3) over a store holding the key records in keys.json and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; and counts (05 §2.6) over the same store.",
   "now": "2026-07-26T11:33:20.000Z",
   "queries": [
     {
@@ -314,11 +314,11 @@
       "expected": []
     },
     {
-      "name": "records with at least 16 bits of work: $work on id",
+      "name": "records with at least 16 bits of work: meta.work, read from the id",
       "query": {
         "where": {
-          "id": {
-            "$work": 16
+          "meta.work": {
+            "$gte": 16
           }
         }
       },
@@ -327,14 +327,12 @@
       ]
     },
     {
-      "name": "posts with less than 16 bits of work: $not and $work",
+      "name": "posts with less than 16 bits of work",
       "query": {
         "where": {
           "kind": "12202332c35b4af5717039cb038a38e1c941f5214742530230b5243bb45cc1f193fa",
-          "id": {
-            "$not": {
-              "$work": 16
-            }
+          "meta.work": {
+            "$lt": 16
           }
         }
       },
@@ -351,11 +349,314 @@
           "$text": "laptop hello"
         },
         "sort": {
-          "score": -1
+          "meta.score": -1
         }
       },
       "expected": [
         "1220ab301791dbfcc0f65a12d63116bfdfe2aa912c9b78ee0215c835234069e369bf"
+      ]
+    },
+    {
+      "name": "records of at most 2,000 bytes in canonical form, signature and all: meta.bytes",
+      "query": {
+        "where": {
+          "meta.bytes": {
+            "$lte": 2000
+          }
+        }
+      },
+      "expected": [
+        "12207019e97a8c0c10ba3fee87e493d74b56406c232f98d31e5509e315c7a42a03f5",
+        "12200402452db2dd4c7d2f61dbf5c18f4cfa5c6fe7508abbbfe8c332391f724fe31a",
+        "122011ece7d2fc358c42192f133adda2043f1efab7ee2f1d47cc2bf93ca282eeb97a",
+        "12209ccc26215489ba0f3bdf82489fcd3f2c2aca5849db82618402f369fbc87a50f6",
+        "1220000011783d3a3e07baee52d1c2910b039e16736764f14a65675c8cb6d7501538",
+        "12209cc080f74be156216bc4e9925c2e3fe09e565ca4cdb1b26d3954340b8aa4d62f",
+        "122065a569d24f20145ee4618decb6bd6dfbf12fce110c4510eadcf175303061a730",
+        "1220f3e8544136ecadfbfef62e12d1ea46d913eaa0dcd7cb3c02bd511885f170abca",
+        "1220ab301791dbfcc0f65a12d63116bfdfe2aa912c9b78ee0215c835234069e369bf",
+        "1220d238d06ebd3d9c85da3fb1805869a7c5a99fcd16ceac880d6d0103dc6b307115",
+        "1220352350a22bde07efbf0086b4824abaf2e1c22a5496b328255d97f9c13f9f3632",
+        "1220a7e2690879416d7bfa9eb091ad096b3901cf7203ee3fa23bd5a1de05e7f859cb",
+        "1220be595787fef28828ce45240e3979bb4b23fdfac0086851042d3729f721e92c70",
+        "122055b792ec9691ba36ffa1429403a60e725577e5ae5423239a896abb26c87da59a",
+        "12206ed9fb0ad66282e525a0d38bdecbeaef675f595a7815b402d8a14cdb08b76dca"
+      ]
+    },
+    {
+      "name": "records signed with a Falcon key: meta.alg, the multicodec name of the key that signed it",
+      "query": {
+        "where": {
+          "meta.alg": {
+            "$in": [
+              "falcon-512-pub"
+            ]
+          }
+        }
+      },
+      "expected": [
+        "12207019e97a8c0c10ba3fee87e493d74b56406c232f98d31e5509e315c7a42a03f5",
+        "12200402452db2dd4c7d2f61dbf5c18f4cfa5c6fe7508abbbfe8c332391f724fe31a",
+        "122011ece7d2fc358c42192f133adda2043f1efab7ee2f1d47cc2bf93ca282eeb97a",
+        "12209ccc26215489ba0f3bdf82489fcd3f2c2aca5849db82618402f369fbc87a50f6",
+        "1220000011783d3a3e07baee52d1c2910b039e16736764f14a65675c8cb6d7501538",
+        "12209cc080f74be156216bc4e9925c2e3fe09e565ca4cdb1b26d3954340b8aa4d62f",
+        "122065a569d24f20145ee4618decb6bd6dfbf12fce110c4510eadcf175303061a730",
+        "1220f3e8544136ecadfbfef62e12d1ea46d913eaa0dcd7cb3c02bd511885f170abca",
+        "1220ab301791dbfcc0f65a12d63116bfdfe2aa912c9b78ee0215c835234069e369bf",
+        "1220d238d06ebd3d9c85da3fb1805869a7c5a99fcd16ceac880d6d0103dc6b307115",
+        "1220352350a22bde07efbf0086b4824abaf2e1c22a5496b328255d97f9c13f9f3632",
+        "1220a7e2690879416d7bfa9eb091ad096b3901cf7203ee3fa23bd5a1de05e7f859cb",
+        "1220be595787fef28828ce45240e3979bb4b23fdfac0086851042d3729f721e92c70",
+        "12203414d48c6185e12d1160d20e71cff61cbed493bf0e6da5104dcdb4045b5597b0",
+        "12208e5942a5193f274987497673fc3c891119e62d5b0432dbdf179ef75199b7dc3a",
+        "122055b792ec9691ba36ffa1429403a60e725577e5ae5423239a896abb26c87da59a",
+        "1220bf8cfe9d25218e24af8b91b339ed11dd81703a1f3004d64d1892c4c00d9093f8",
+        "12203adc5d307649c3ead28ab6d663e0927fde2e62088cd0c23113ef1b51dd12a100",
+        "12206ed9fb0ad66282e525a0d38bdecbeaef675f595a7815b402d8a14cdb08b76dca"
+      ]
+    },
+    {
+      "name": "records whose ids are SHA-256 digests: meta.hash",
+      "query": {
+        "where": {
+          "kind": "12202332c35b4af5717039cb038a38e1c941f5214742530230b5243bb45cc1f193fa",
+          "meta.hash": "sha2-256"
+        }
+      },
+      "expected": [
+        "1220000011783d3a3e07baee52d1c2910b039e16736764f14a65675c8cb6d7501538",
+        "12209cc080f74be156216bc4e9925c2e3fe09e565ca4cdb1b26d3954340b8aa4d62f",
+        "12206ed9fb0ad66282e525a0d38bdecbeaef675f595a7815b402d8a14cdb08b76dca"
+      ]
+    },
+    {
+      "name": "an address, as meta.address",
+      "query": {
+        "where": {
+          "meta.address": "ankh:did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm/1220b28fbbaa3753c85805a18fd69cc20379cce2bcaeef793f809bda3c66f12db700/01kbx4q8w2e6r0t4y8v2j6k0p4"
+        }
+      },
+      "expected": [
+        "1220ab301791dbfcc0f65a12d63116bfdfe2aa912c9b78ee0215c835234069e369bf"
+      ]
+    },
+    {
+      "name": "posts with reactions: their addresses joined with the reactions' slots, on meta.address",
+      "query": {
+        "where": {
+          "meta.address": {
+            "$in": {
+              "$from": {
+                "kind": "1220a144b399ee849ed7baa8b8d33c0f6be9fa99e34845f2b13a8a55a4f2f040c6fb"
+              },
+              "$select": "slot"
+            }
+          }
+        }
+      },
+      "expected": [
+        "12206ed9fb0ad66282e525a0d38bdecbeaef675f595a7815b402d8a14cdb08b76dca"
+      ]
+    }
+  ],
+  "answers": [
+    {
+      "name": "posts without their signatures",
+      "query": {
+        "where": {
+          "kind": "12202332c35b4af5717039cb038a38e1c941f5214742530230b5243bb45cc1f193fa"
+        },
+        "fields": {
+          "sig": 0
+        }
+      },
+      "expected": [
+        {
+          "id": "1220000011783d3a3e07baee52d1c2910b039e16736764f14a65675c8cb6d7501538",
+          "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
+          "key": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
+          "kind": "12202332c35b4af5717039cb038a38e1c941f5214742530230b5243bb45cc1f193fa",
+          "published": "2025-12-07T00:06:44.000Z",
+          "updated": "2025-12-07T00:06:44.000Z",
+          "slot": "01kbx4x0a2b4c6d8e0f2g4h6j8",
+          "body": {
+            "content": "Worth 16 bits."
+          },
+          "nonce": 59046
+        },
+        {
+          "id": "12209cc080f74be156216bc4e9925c2e3fe09e565ca4cdb1b26d3954340b8aa4d62f",
+          "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
+          "key": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
+          "kind": "12202332c35b4af5717039cb038a38e1c941f5214742530230b5243bb45cc1f193fa",
+          "published": "2025-12-07T00:06:43.500Z",
+          "updated": "2025-12-07T00:06:43.500Z",
+          "slot": "01kbx4w6m8n0p2q4r6s8t0v2w4",
+          "body": {
+            "content": "Hi, Ivy.",
+            "topics": [
+              "ankh"
+            ],
+            "reply": {
+              "author": "did:key:z4cyNki5dq24MRBDemtSRsf4YkNmnhxi42RGVDaWYfdFSpaZ",
+              "kind": "12202332c35b4af5717039cb038a38e1c941f5214742530230b5243bb45cc1f193fa",
+              "id": "12206ed9fb0ad66282e525a0d38bdecbeaef675f595a7815b402d8a14cdb08b76dca",
+              "slot": "01kbx4q3b5c7d9e1f3g5h7j9k1",
+              "relays": [
+                "https://relay.example.com"
+              ]
+            }
+          }
+        },
+        {
+          "id": "12206ed9fb0ad66282e525a0d38bdecbeaef675f595a7815b402d8a14cdb08b76dca",
+          "author": "did:key:z4cyNki5dq24MRBDemtSRsf4YkNmnhxi42RGVDaWYfdFSpaZ",
+          "key": "1220704569f44de444e5d3994c0ec737b5a54482546d6169b6d147a096757f0a331a",
+          "kind": "12202332c35b4af5717039cb038a38e1c941f5214742530230b5243bb45cc1f193fa",
+          "published": "2025-12-07T00:00:00.000Z",
+          "updated": "2025-12-07T00:00:00.000Z",
+          "slot": "01kbx4q3b5c7d9e1f3g5h7j9k1",
+          "body": {
+            "content": "Hi from Ivy.",
+            "topics": [
+              "ankh"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "the titles of articles, with their addresses",
+      "query": {
+        "where": {
+          "kind": "1220b28fbbaa3753c85805a18fd69cc20379cce2bcaeef793f809bda3c66f12db700"
+        },
+        "fields": {
+          "published": 1,
+          "body.title": 1,
+          "meta.address": 1
+        }
+      },
+      "expected": [
+        {
+          "id": "1220ab301791dbfcc0f65a12d63116bfdfe2aa912c9b78ee0215c835234069e369bf",
+          "published": "2025-12-07T00:03:00.000Z",
+          "body": {
+            "title": "Hello"
+          },
+          "meta": {
+            "address": "ankh:did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm/1220b28fbbaa3753c85805a18fd69cc20379cce2bcaeef793f809bda3c66f12db700/01kbx4q8w2e6r0t4y8v2j6k0p4"
+          }
+        }
+      ]
+    },
+    {
+      "name": "whole records with meta values: their size, algorithm and hash function",
+      "query": {
+        "where": {
+          "kind": "12202332c35b4af5717039cb038a38e1c941f5214742530230b5243bb45cc1f193fa"
+        },
+        "fields": {
+          "meta.bytes": 1,
+          "meta.alg": 1,
+          "meta.hash": 1
+        }
+      },
+      "expected": [
+        {
+          "id": "1220000011783d3a3e07baee52d1c2910b039e16736764f14a65675c8cb6d7501538",
+          "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
+          "key": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
+          "kind": "12202332c35b4af5717039cb038a38e1c941f5214742530230b5243bb45cc1f193fa",
+          "published": "2025-12-07T00:06:44.000Z",
+          "updated": "2025-12-07T00:06:44.000Z",
+          "slot": "01kbx4x0a2b4c6d8e0f2g4h6j8",
+          "body": {
+            "content": "Worth 16 bits."
+          },
+          "nonce": 59046,
+          "sig": "OTIdnLkJFLFcHWXdajZhoLj8IGdS0C62lxwj6FD5TDs9M3RR3SDydjzdPtQTlziX5FEnJw45JCY0m-O0O9rd7_PavTsTCBKZnm2_CmpipEcQboIOenEoQzxHFKU9PIgOdAM7MtbhsG2_ylOF9vQbBbUvOLYJuet5Mgj-Jy80PIw3Onr2ZBn5Vw63d7RoDy7NUJFgCDUJryk3_AOp-r4n0KTNv005T5FpkFN6eIthQUOn7j0aythdnWrBjCJHxNrrdAhjS11EKgoVL-8LXDwwTpPSthETDFEmCPaZJqQmEzR3APTOdBUTzSo-sEzRBjJXyw6-_wXFU8Vxi8WMVqoVspemzobEx29wT8EVq1v26GWCIFI_m2WOveRNWBpbhU2c-NQaKrW5WHTnITky2i5kDVWUffWcA9cH8VnQH1Nbh2XuWhd3q6QS1KLy534pHqdtoEgZw1hbZrzBAUqoeAbvNPLDaXV4aePpM8nbi_eRshppLW_owc26PB9xHe9cjOeGuJf_41E1Sx6E-88EKzpvNgUyKqClUGI8rjNo0eLMLdQ8LHWwT2Cr2h3aqM40LmaNAiSpIgKm66897tMaTKQqbqS1-fW1Enf08lgzytIJBln2liyKDRd7_rR5l2Iek_z7hMlSV6bO0gXvEvgjXG2aM0Kgzk3DQ4ibKdjp1sC5NpjOch6VN6YZL9XG9QxjoJxvfZfXMoD9XbYo48ESnl6ySNIeTn0dTJDFCJiHezKUWpvwgujVWDYtsbVB14zj0oSysesLcJNnY27NXZZUdgUJI9I2TZxA6xBsCnn4zjXuic7T4Iz-aL_pFsrbEyqf2OcWp4o2TrdXsxbu2IpzdN_qbDxuCpKY4pT_chiVWwrMEN3AAAAAAAAAAAAA",
+          "meta": {
+            "bytes": 1359,
+            "alg": "falcon-512-pub",
+            "hash": "sha2-256"
+          }
+        },
+        {
+          "id": "12209cc080f74be156216bc4e9925c2e3fe09e565ca4cdb1b26d3954340b8aa4d62f",
+          "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
+          "key": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
+          "kind": "12202332c35b4af5717039cb038a38e1c941f5214742530230b5243bb45cc1f193fa",
+          "published": "2025-12-07T00:06:43.500Z",
+          "updated": "2025-12-07T00:06:43.500Z",
+          "slot": "01kbx4w6m8n0p2q4r6s8t0v2w4",
+          "body": {
+            "content": "Hi, Ivy.",
+            "topics": [
+              "ankh"
+            ],
+            "reply": {
+              "author": "did:key:z4cyNki5dq24MRBDemtSRsf4YkNmnhxi42RGVDaWYfdFSpaZ",
+              "kind": "12202332c35b4af5717039cb038a38e1c941f5214742530230b5243bb45cc1f193fa",
+              "id": "12206ed9fb0ad66282e525a0d38bdecbeaef675f595a7815b402d8a14cdb08b76dca",
+              "slot": "01kbx4q3b5c7d9e1f3g5h7j9k1",
+              "relays": [
+                "https://relay.example.com"
+              ]
+            }
+          },
+          "sig": "OTgRc8bj42T1z7uJ-FLf-0Np54LtvZOjunPhZ6PgUoqIOG5-zPaDdD-ocbjUDRqXxfzYYjBDTmKxDLI_s_zJdDFYFGO65uSiyG4Ug35TfPVGAJ44F8mEGfCLG85NicYgOYLWpEdQwq0bawbVnmluD3qk2jmESQXoq1N1goeO2eDI3SKV2rq1DRYkn-fzDpw8o-Dw-r8xdIy6ELbHVJbq_TCoXvWkbm1x5c1WIM8ORik8YBwPn-YNnMnq3zRP3dAldhQqEEHSCEqTnbzBoyILD6T-ZONDpWPXnEK01nCjU46PeuGJ2cLJcWHk2lLGB3f4tVcgcapUGJOuJHCFJ5stA59FidLkJn1OzOSSlWVrrSFa5KiufDB2VmlK2lb5flZ6Gjo7c3LUbjcrfNYsOYudYEt9HW97wtswi1b9p7TDsbDNNo-KliTl7h5gWTTSiJpcth3O_D4OcSHsopqxIR75hbJYV7vyOH8Zq7pCpDBxP6xGG2TlGWv62aiuNlNlysDn3QdDiIPo9p1YSZZMawonrcCaUvuRRzT6yDyKw9-RiGdVUseKYP8z-LOpJzHmRbNgHhr7Z7iNbpC2UMrmeXRHKvNh1mi3us-mIe7oRiwvp_uFJIrTFlltESpXGUTNmMczcrmSzVPwa_DP8wWzSwrCuPRs_Cp9smDpwJ9LiqzPcrBEkxowqbZpzin25-Xc-vasPOIbxIZJis5bDNLkvYcJ007-n4cXE4x_cWp2Q5ONZSLGKciu5JiDh6v2VS8blCDO88srnoujLjpFSoWi8eyURlKKrH49vpTAMdgs-iqxo73tqmvQjTm9A4GNeAhZQzi1TY2dlIhDCxa9EUHWLO5ZJs2lqb_62caoxZBFIgAAAAAAAAAAAAAAAAAA",
+          "meta": {
+            "bytes": 1664,
+            "alg": "falcon-512-pub",
+            "hash": "sha2-256"
+          }
+        },
+        {
+          "id": "12206ed9fb0ad66282e525a0d38bdecbeaef675f595a7815b402d8a14cdb08b76dca",
+          "author": "did:key:z4cyNki5dq24MRBDemtSRsf4YkNmnhxi42RGVDaWYfdFSpaZ",
+          "key": "1220704569f44de444e5d3994c0ec737b5a54482546d6169b6d147a096757f0a331a",
+          "kind": "12202332c35b4af5717039cb038a38e1c941f5214742530230b5243bb45cc1f193fa",
+          "published": "2025-12-07T00:00:00.000Z",
+          "updated": "2025-12-07T00:00:00.000Z",
+          "slot": "01kbx4q3b5c7d9e1f3g5h7j9k1",
+          "body": {
+            "content": "Hi from Ivy.",
+            "topics": [
+              "ankh"
+            ]
+          },
+          "sig": "OTcfOQdau7Q_ONDSoxjrG57ez_o1cHAgWVdle4SBS21W7e38uDPmyYLPJ7qH1jCkZeKPOuRJ3B4M3gaj2BxF8iuF3bk5xWdJzk-bB3THLskKLtTvPYe7RSQtuG5h_Vln1AJEY42U8oxtEKpfUSVoE6-Owgya67MCnQCGeXpqPBlr1asw7gLTNntgvxaZAV3wml7Gi9HIhe9YOjYZVYHeP9EdtUOBKPEoRGeu8hPyRsDqxSYP-CMrdKvihFVSbS8vHUofeqZvkYLFXVJZcK_Ei8M77TfZ-69Wy9KQea9yeRJepqTRDiWjYQnjTFKFKqcrXKWwcw2MMnrVhY5gixQVi8o2co2jF47FQmgRz-TLxoogpSzmJ2ZqVCE7K6YhzjT4VrIa300Sm9WahEMIc8UaJrwo66ctRqe5ujUmPIhWuBC__zmaxzQVlISS1Xq9fMCe-ZRPK9BKaBN9DPRQulyUY2yNU6josaJFUn4SAztpXb52VOmRblRQqvdQN1zvRU3MA5TSW_H4HU-L2IQjKdwQo--5Td3p85TTUkRmZycrCOyA1SxTHGd1LEA1N2VrKnvmZiCc229J_--TmpzQD-Mbv24chsZKwtl33BTRkn181bv3zjk6XhRljozNFz3U_Lg2DVMfCoTsd9Ytju0QgjhpFIc-sO-Sw1tvR6012uJlozSNyg2BO1wnGTFDBTS0ZYRk0vhYA2HUzt0hCd9E_xJlibupqlNlckWOkCms580a2q34VM968fASw0X03nZdYn2BGHz2ZOmgjDoGvGYRSNRM2GckO5fLdaHc0r3YR0ZYe1U_Oyihblo9v_sVPa_26c3XOXdC4OnTBISLP1FE9dJuU250Ejja9RrmtVbMFANGIZAAAAAAAAAAAAAA",
+          "meta": {
+            "bytes": 1361,
+            "alg": "falcon-512-pub",
+            "hash": "sha2-256"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ids and relevance of a full-text search, best first",
+      "query": {
+        "where": {
+          "$text": "laptop hello"
+        },
+        "sort": {
+          "meta.score": -1
+        },
+        "fields": {
+          "id": 1,
+          "meta.score": 1
+        }
+      },
+      "expected": [
+        {
+          "id": "1220ab301791dbfcc0f65a12d63116bfdfe2aa912c9b78ee0215c835234069e369bf",
+          "meta": {
+            "score": 3
+          }
+        }
       ]
     }
   ],

@@ -6,6 +6,7 @@
 // `put` stores records that have already been validated (04 §2); `publish`
 // validates and stores in one step.
 
+import { MULTICODEC_NAME, parseKey } from './algs.ts';
 import { AnkhError, fail, timestamp } from './codec.ts';
 import { hllAdd, hllNew } from './hll.ts';
 import { formatAddress } from './address.ts';
@@ -29,14 +30,21 @@ import {
   checkCountQuery,
   checkQuery,
   compareStrings,
+  CORE_META,
   DEFAULT_LIMITS,
   indexes,
   matches,
+  project,
+  recordMeta,
   resolveSubqueries,
   SCORE,
   sortValue,
   textScore,
+  type Answer,
   type Filter,
+  type MetaFields,
+  type MetaOf,
+  type Query,
   type QueryLimits,
   type Scalar,
 } from './query.ts';
@@ -107,7 +115,11 @@ export class Store {
   readonly now: () => number;
   readonly indexModes: readonly string[];
   readonly work: WorkRequirement;
+  /** The `meta` fields the store gives (05 §2.2, §5): every core one. */
+  readonly meta: MetaFields = CORE_META;
   private readonly records = new Map<string, AnkhRecord>();
+  /** When the store took each record it holds: its `meta.received` (05 §2.2). */
+  private readonly received = new Map<string, string>();
   /** Live versions by address. */
   private readonly addresses = new Map<string, Set<string>>();
   /** Deleted addresses: the latest deletion's `published`. */
@@ -227,7 +239,7 @@ export class Store {
       return { ok: false, code: 'deleted', message: 'the record was deleted' };
     }
     if (!isAddressable(e)) {
-      this.records.set(e.id, e);
+      this.keep(e);
       return this.stored(e);
     }
 
@@ -253,7 +265,7 @@ export class Store {
       return { ok: false, code: 'invalid', message: 'published must stay the same in every version' };
     }
 
-    this.records.set(e.id, e);
+    this.keep(e);
     const set = this.addresses.get(address) ?? new Set();
     set.add(e.id);
     this.addresses.set(address, set);
@@ -262,6 +274,25 @@ export class Store {
     if (forked.length > 0 && result.ok) result.forked = forked.sort();
     return result;
   }
+
+  private keep(e: AnkhRecord): void {
+    this.records.set(e.id, e);
+    this.received.set(e.id, timestamp(this.now()));
+  }
+
+  /**
+   * A record's `meta` values (05 §2.2): those read from the record, the
+   * algorithm of the key that signed it, from its key record or, in a key
+   * record, the root it names, and when the store took it.
+   */
+  readonly metaOf: MetaOf = (e, name) => {
+    if (name === 'alg') {
+      const key = e.kind === KEY_KIND ? e.key : this.keyState(e.author, e.key)?.key;
+      return key === undefined ? undefined : MULTICODEC_NAME[parseKey(key).alg];
+    }
+    if (name === 'received') return this.received.get(e.id);
+    return recordMeta(e, name);
+  };
 
   /** What follows storing a record: learning its kind, or applying its deletion. */
   private stored(e: AnkhRecord): Stored {
@@ -286,7 +317,10 @@ export class Store {
       this.deletedIds.set(id, authors);
       const e = this.records.get(id);
       // An id names a regular record of the deletion's author, and never a deletion.
-      if (e && !isAddressable(e) && e.author === d.author && this.deletable(e)) this.records.delete(id);
+      if (e && !isAddressable(e) && e.author === d.author && this.deletable(e)) {
+        this.records.delete(id);
+        this.received.delete(id);
+      }
     }
     for (const address of addresses) {
       const was = this.tombstones.get(address);
@@ -297,6 +331,7 @@ export class Store {
         if (this.records.get(id)!.updated! <= d.published) {
           set.delete(id);
           this.records.delete(id);
+          this.received.delete(id);
         }
       }
       if (set.size === 0) this.addresses.delete(address);
@@ -307,7 +342,7 @@ export class Store {
   private current(f: Filter): AnkhRecord[] {
     const out: AnkhRecord[] = [];
     const take = (e: AnkhRecord) => {
-      if (!this.isExpired(e) && matches(e, f, this.indexOf(e))) out.push(e);
+      if (!this.isExpired(e) && matches(e, f, this.indexOf(e), this.metaOf)) out.push(e);
     };
     for (const e of this.records.values()) if (!isAddressable(e)) take(e);
     for (const ids of this.addresses.values()) for (const e of headsOf([...ids].map((id) => this.records.get(id)!))) take(e);
@@ -315,29 +350,49 @@ export class Store {
   }
 
   private every(f: Filter): AnkhRecord[] {
-    return [...this.records.values()].filter((e) => !this.isExpired(e) && matches(e, f, this.indexOf(e)));
+    return [...this.records.values()].filter((e) => !this.isExpired(e) && matches(e, f, this.indexOf(e), this.metaOf));
   }
 
   /**
-   * Answer a query (05 §2.2–2.3). Throws `invalid:` for a malformed query and
-   * `unsupported:` for one over the limits. This store can answer any query;
-   * a relay also refuses what its indexes can't serve (05 §2.4).
+   * The records a query matches, whole, in its order (05 §2.2–2.3), with the
+   * `meta` values for them: the store's, and `score` with `$text`.
    */
-  query(input: unknown, limits: QueryLimits = DEFAULT_LIMITS): AnkhRecord[] {
-    const q = checkQuery(input, limits);
-    const where = resolveSubqueries(q.where, (f) => this.current(f), limits);
+  private run(input: unknown, limits: QueryLimits): { q: Query; records: AnkhRecord[]; meta: MetaOf } {
+    const q = checkQuery(input, limits, this.meta);
+    const where = resolveSubqueries(q.where, (f) => this.current(f), limits, this.metaOf);
+    const search = where.$text as string | undefined;
+    const meta: MetaOf = (e, name) => (name === 'score' ? (search === undefined ? undefined : textScore(e, this.indexOf(e), search)) : this.metaOf(e, name));
     const all = q.versions === 'all';
     const [field, dir] = Object.entries(q.sort ?? { [all ? 'updated' : 'published']: -1 })[0]!;
 
     let found = all ? this.every(where) : this.current(where);
     // Sorting on a body path considers only records whose kinds index it exact (05 §2.2).
     if (field.startsWith('body.')) found = found.filter((e) => indexes(this.indexOf(e), field.slice('body.'.length), 'exact'));
-    const search = where.$text as string | undefined;
-    return found
-      .map((e) => ({ e, v: field === SCORE ? textScore(e, this.indexOf(e), search!) : sortValue(e, field) }))
+    const records = found
+      .map((e) => ({ e, v: field === SCORE ? meta(e, 'score') : sortValue(e, field, meta) }))
       .sort((a, b) => dir * compareSort(a.v, b.v) || (a.e.id < b.e.id ? -1 : 1))
       .slice(0, q.limit ?? Infinity)
       .map(({ e }) => e);
+    return { q, records, meta };
+  }
+
+  /**
+   * The records a query matches, whole, in its order (05 §2.2–2.3), whatever
+   * its `fields`. Throws `invalid:` for a malformed query and `unsupported:`
+   * for one over the limits. This store can answer any query; a relay also
+   * refuses what its indexes can't serve (05 §2.4).
+   */
+  query(input: unknown, limits: QueryLimits = DEFAULT_LIMITS): AnkhRecord[] {
+    return this.run(input, limits).records;
+  }
+
+  /**
+   * What a relay sends for a query (05 §2.2): its records, in order, shaped
+   * by its `fields`, with the `meta` values they ask for.
+   */
+  answer(input: unknown, limits: QueryLimits = DEFAULT_LIMITS): Answer[] {
+    const { q, records, meta } = this.run(input, limits);
+    return records.map((e) => project(e, q.fields, meta));
   }
 
   /** What a count counts (05 §2.6, §2.7): an addressable record's address, or a regular record's id. */
@@ -351,8 +406,8 @@ export class Store {
    * `versions: "all"`, records, every version counted.
    */
   count(input: unknown, limits: QueryLimits = DEFAULT_LIMITS): number {
-    const q = checkCountQuery(input, limits);
-    const where = resolveSubqueries(q.where, (f) => this.current(f), limits);
+    const q = checkCountQuery(input, limits, this.meta);
+    const where = resolveSubqueries(q.where, (f) => this.current(f), limits, this.metaOf);
     if (q.versions === 'all') return this.every(where).length;
     return this.items(where).size;
   }
@@ -363,9 +418,9 @@ export class Store {
    * `versions: "heads"`.
    */
   hll(input: unknown, limits: QueryLimits = DEFAULT_LIMITS): Uint8Array {
-    const q = checkCountQuery(input, limits);
+    const q = checkCountQuery(input, limits, this.meta);
     if (q.versions === 'all') fail('invalid', 'hll counts addresses and regular records, so not with versions: "all"');
-    const where = resolveSubqueries(q.where, (f) => this.current(f), limits);
+    const where = resolveSubqueries(q.where, (f) => this.current(f), limits, this.metaOf);
     const registers = hllNew();
     for (const item of this.items(where)) hllAdd(registers, q, item);
     return registers;

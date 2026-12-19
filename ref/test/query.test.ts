@@ -152,8 +152,10 @@ test('sorting by score puts the best matches first', () => {
   const thrice = post(ben, { slot: 'b', body: text('Why Ankh? Ankh survives.', { title: 'Ankh', topics: ['nostr'] }) });
   const other = post(cat, { slot: 'c', body: text('Ankh, elsewhere.', { title: 'Elsewhere', topics: ['other'] }) });
   put(s, once, thrice, other);
-  const found = s.query({ where: { kind: K.article, 'body.topics': 'nostr', $text: 'ankh' }, sort: { score: -1 } });
+  const found = s.query({ where: { kind: K.article, 'body.topics': 'nostr', $text: 'ankh' }, sort: { 'meta.score': -1 } });
   assert.deepEqual(found.map((e) => e.id), [thrice.id, once.id]);
+  const scored = s.answer({ where: { kind: K.article, 'body.topics': 'nostr', $text: 'ankh' }, sort: { 'meta.score': -1 }, fields: { id: 1, 'meta.score': 1 } });
+  assert.deepEqual(scored, [{ id: thrice.id, meta: { score: 3 } }, { id: once.id, meta: { score: 1 } }]);
 });
 
 test('a body path is found only in records whose kinds index it, even by negations', () => {
@@ -208,7 +210,9 @@ test('joins: selecting an author, an id, an address, a body field, and nesting',
     ids([benProfile]),
   );
   // The posts Ben reacted to: their address is the reactions' slots.
-  assert.deepEqual(ids(s.query({ where: { address: { $in: { $from: { kind: K.reaction, author: ben.identity }, $select: 'slot' } } } })), ids([hello]));
+  assert.deepEqual(ids(s.query({ where: { 'meta.address': { $in: { $from: { kind: K.reaction, author: ben.identity }, $select: 'slot' } } } })), ids([hello]));
+  // ...and the reactions to the posts Ana wrote, by selecting their addresses.
+  assert.deepEqual(ids(s.query({ where: { kind: K.reaction, slot: { $in: { $from: { kind: K.post, author: ana.identity }, $select: 'meta.address' } } } })), ids([r1, r2]));
   // Replies to Ana: one condition. Replies to her posts, by selecting their ids.
   const reply = post(dan, { body: text('hi Ana', { reply: ref(hello) }) });
   put(s, reply);
@@ -216,7 +220,7 @@ test('joins: selecting an author, an id, an address, a body field, and nesting',
   assert.deepEqual(ids(s.query({ where: { 'body.reply.id': { $in: { $from: { kind: K.post, author: ana.identity }, $select: 'id' } } } })), ids([reply]));
   // The posts Dan replied to, by the ids his replies saw. A regular record has no address.
   assert.deepEqual(ids(s.query({ where: { id: { $in: { $from: { author: dan.identity }, $select: 'body.reply.id' } } } })), ids([hello]));
-  assert.deepEqual(ids(s.query({ where: { kind: K.statement, address: { $exists: true } } })), []);
+  assert.deepEqual(ids(s.query({ where: { kind: K.statement, 'meta.address': { $exists: true } } })), []);
   // Web of trust: posts by people followed by people Dan follows.
   put(s, post(dan, { kind: K.follow, slot: ben.identity }), post(ben, { kind: K.follow, slot: ana.identity }));
   const wot = { $in: { $from: { kind: K.follow, author: { $in: { $from: { kind: K.follow, author: dan.identity }, $select: 'slot' } } }, $select: 'slot' } };
@@ -258,8 +262,10 @@ test('invalid queries', () => {
   assert.match(bad({ where: { $or: [{ $text: 'x' }] } }), /top level of where/);
   assert.match(bad({ where: { author: { $in: { $from: { $text: 'x' }, $select: 'author' } } } }), /top level of where/);
   assert.match(bad({ where: { $text: '  !! ' } }), /at least one word/);
-  assert.match(bad({ where: {}, sort: { score: -1 } }), /needs \$text/);
-  assert.match(bad({ where: { $text: 'x' }, sort: { score: 1 } }), /best matches first/);
-  assert.equal(bad({ where: { kind: K.statement, $text: 'x' }, sort: { score: -1 } }), 'no error');
+  assert.match(bad({ where: {}, sort: { 'meta.score': -1 } }), /needs \$text/);
+  assert.match(bad({ where: { $text: 'x' }, sort: { 'meta.score': 1 } }), /best matches first/);
+  assert.equal(bad({ where: { kind: K.statement, $text: 'x' }, sort: { 'meta.score': -1 } }), 'no error');
+  assert.match(bad({ where: { $text: 'x' }, sort: { score: -1 } }), /unknown field score/);
+  assert.match(bad({ where: { address: 'x' } }), /unknown field address/);
   assert.equal(bad({ where: { published: { $gte: at(0) } }, sort: { 'body.start': 1 }, limit: 10, versions: 'all' }), 'no error');
 });

@@ -99,6 +99,7 @@ test('query vectors return the same records, in the same order', () => {
   for (const e of kv.keyRecords) store.put(e);
   for (const c of read('records.json').cases) if (c.expected.valid) store.put(c.record);
   for (const q of read('queries.json').queries) assert.deepEqual(store.query(q.query).map((e) => e.id), q.expected, q.name);
+  for (const q of read('queries.json').answers) assert.deepEqual(store.answer(q.query), q.expected, q.name);
   for (const c of read('queries.json').counts) {
     assert.equal(store.count(c.query), c.expected, c.name);
     if (c.hll) {

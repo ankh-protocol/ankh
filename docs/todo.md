@@ -285,12 +285,20 @@ in the modes it names ([04 §5.4](../spec/04-records.md#54-indexes),
   Elasticsearch, or kind definitions say which, as in Typesense. Kind
   definitions say which, and relays check it
   ([04 §5.3](../spec/04-records.md#53-types)).
-- [ ] Filtering by signature algorithm. Identities may sign with algorithms
+- [x] Filtering by signature algorithm. Identities may sign with algorithms
   that some clients can't verify, and those clients should be able to ask for
-  only the records they can. A record names its key only by digest
-  ([01 §5](../spec/01-encoding.md#5-keys-and-key-digests)), so either the
-  relay answers from the key records it already holds to verify signatures, or
-  records carry their algorithm where it can be seen.
+  only the records they can. Relays answer it from the key records they hold
+  to check signatures, as `meta.alg`, and every relay must
+  ([05 §2.2](../spec/05-relays.md#22-queries)).
+- [ ] Sizes of single fields, such as a body's `content` or a record's
+  `sig`, in queries. `meta.bytes` limits a whole record; a limit on one path
+  would need an index of its own, or a check of every record against paths
+  its kind may not index. Wait for a use that the whole record's size
+  doesn't serve.
+- [ ] Which `meta` fields relays commonly give (a language, a spam score,
+  counts of replies and reactions), so that relays that give one name it and
+  type it the same way. A registry of names, or conventions
+  ([09](../spec/09-conventions.md)), as for body fields.
 
 ### Edit history and deletions
 

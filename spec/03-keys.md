@@ -95,7 +95,7 @@ valid only if one of them matches it ([04 §2](04-records.md#2-validation)).
 A filter is written as a query's `where` is
 ([05 §2.2](05-relays.md#22-queries)), on the record's members and body paths,
 and is decided from the record alone: indexed or not, a body path is read
-from the body, and there is no `$text`, `$prefix` or subquery. For example,
+from the body, and there is no `$text`, `$prefix`, subquery or `meta` path. For example,
 a chess app that may publish new posts tagged `chess`, and `go` if it likes,
 authenticate to one relay, and keep one settings record:
 

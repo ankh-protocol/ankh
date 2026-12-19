@@ -481,10 +481,22 @@ function keyVectors() {
     { name: 'full text: the same words in another order are not the phrase', query: { where: { $text: '"ankh testing"' } } },
     { name: 'full text: a word excluded with -, here the typo of an earlier version', query: { where: { $text: 'laptop -helo' } } },
     { name: 'full text: a phrase excluded', query: { where: { $text: 'laptop -"hello from"' } } },
-    { name: 'records with at least 16 bits of work: $work on id', query: { where: { id: { $work: 16 } } } },
-    { name: 'posts with less than 16 bits of work: $not and $work', query: { where: { kind: K.post, id: { $not: { $work: 16 } } } } },
-    { name: 'full text, with an exact condition, best matches first', query: { where: { 'body.topics': 'ankh', $text: 'laptop hello' }, sort: { score: -1 } } },
+    { name: 'records with at least 16 bits of work: meta.work, read from the id', query: { where: { 'meta.work': { $gte: 16 } } } },
+    { name: 'posts with less than 16 bits of work', query: { where: { kind: K.post, 'meta.work': { $lt: 16 } } } },
+    { name: 'full text, with an exact condition, best matches first', query: { where: { 'body.topics': 'ankh', $text: 'laptop hello' }, sort: { 'meta.score': -1 } } },
+    { name: 'records of at most 2,000 bytes in canonical form, signature and all: meta.bytes', query: { where: { 'meta.bytes': { $lte: 2_000 } } } },
+    { name: 'records signed with a Falcon key: meta.alg, the multicodec name of the key that signed it', query: { where: { 'meta.alg': { $in: ['falcon-512-pub'] } } } },
+    { name: 'records whose ids are SHA-256 digests: meta.hash', query: { where: { kind: K.post, 'meta.hash': 'sha2-256' } } },
+    { name: 'an address, as meta.address', query: { where: { 'meta.address': formatAddress(id, K.article, slot) } } },
+    { name: 'posts with reactions: their addresses joined with the reactions\' slots, on meta.address', query: { where: { 'meta.address': { $in: { $from: { kind: K.reaction }, $select: 'slot' } } } } },
   ].map((q) => ({ ...q, expected: store.query(q.query).map((e) => e.id) }));
+  // What a relay sends for queries with fields (05 §2.2).
+  const answers = [
+    { name: 'posts without their signatures', query: { where: { kind: K.post }, fields: { sig: 0 } } },
+    { name: 'the titles of articles, with their addresses', query: { where: { kind: K.article }, fields: { published: 1, 'body.title': 1, 'meta.address': 1 } } },
+    { name: 'whole records with meta values: their size, algorithm and hash function', query: { where: { kind: K.post }, fields: { 'meta.bytes': 1, 'meta.alg': 1, 'meta.hash': 1 } } },
+    { name: 'ids and relevance of a full-text search, best first', query: { where: { $text: 'laptop hello' }, sort: { 'meta.score': -1 }, fields: { id: 1, 'meta.score': 1 } } },
+  ].map((q) => ({ ...q, expected: store.answer(q.query) }));
   // Counts over the same store (05 §2.6).
   const counts = [
     { name: 'current posts: one per address', query: { where: { kind: K.post } } },
@@ -514,9 +526,10 @@ function keyVectors() {
     },
     queriesFile: {
       description:
-        'Queries (05 §2.2–2.3) over a store holding the key records in keys.json and the valid records in records.json, with the ids each returns, in order, and counts (05 §2.6) over the same store.',
+        'Queries (05 §2.2–2.3) over a store holding the key records in keys.json and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; and counts (05 §2.6) over the same store.',
       now: at(20_000_000_000),
       queries,
+      answers,
       counts,
     },
   };

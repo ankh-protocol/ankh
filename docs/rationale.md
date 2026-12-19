@@ -358,15 +358,16 @@ into the envelope, since the body is the kind's
   lists its minimum by kind in its information document, and `work-required`
   names the number, so a client never has to guess, and never does more
   work than the relay asks.
-- **Queries ask for it with `$work` on `id`.** Work is a property of the
-  id, not a member, so a `work` field in queries would promise readers a
-  field the record doesn't have. Ids do sort in the order of their hashes,
-  so a range on `id` (below `12200001` for 16 bits) would find the same
-  records with no new syntax, but relays index ids to look them up, not to
-  scan ranges of them, and a relay couldn't tell such a range from any
-  other to serve it from an index of work. `$work` says what is meant, so
-  a relay that keeps each record's work beside its id can answer it, and
-  one that doesn't refuses it plainly.
+- **Queries ask for it as `meta.work`.** Work is a property of the id, not
+  a member, so it lives with the other things a relay knows about a record
+  ([`meta`](#what-relays-know-goes-in-meta)), where nobody mistakes it for a
+  field of the record, and ranges and `$not` work on it as on anything else.
+  Ids do sort in the order of their hashes, so a range on `id` (below
+  `12200001` for 16 bits) would find the same records with no new syntax,
+  but relays index ids to look them up, not to scan ranges of them, and a
+  relay couldn't tell such a range from any other to serve it from an index
+  of work. A relay that keeps each record's work beside its id answers
+  `meta.work`, and one that doesn't refuses it plainly.
 
 **The cost.** The canonical form sorts `nonce` after the body, so each try
 hashes only what follows it, about 120 bytes, however long the body. In
@@ -509,8 +510,8 @@ pair a URI with a CID, with the URI taken apart.
 - **The cost.** A reference is about 260 characters, against 70 for a bare
   id, and a slot still needs one string, so one-per-target kinds about
   records name an address, and every kind they're about is addressable.
-  Queries name a record's address `address`, so slots join with what they
-  name. A URI for a regular record, for links, is still to be decided.
+  Queries name a record's address `meta.address`, so slots join with what
+  they name. A URI for a regular record, for links, is still to be decided.
 
 ### Slots are required
 
@@ -575,6 +576,57 @@ From Firestore comes the rule that makes it safe to expose to strangers: a
 relay answers only what its indexes can serve, refuses the rest at once and
 says why, and never scans everything it holds
 ([05 §2.4](../spec/05-relays.md#24-what-relays-index)).
+
+### What relays know goes in `meta`
+
+Queries keep needing values that aren't members of a record: its address,
+its work, how well it matches a search, and now its size and the algorithm
+that signed it. Relays have more: Ditto's knows each post's language and
+sentiment, and ranks posts by who engaged with them. On Nostr these became
+words inside NIP-50's `search` (`language:en`, `sort:hot`) or separate signed
+events, and a client could filter on a post's language but never see it.
+Ankh first gave each its own exception, a pseudo-member `address`, a sort key
+`score` and an operator `$work`, which is how such things pile up.
+
+MongoDB's keys are paths in the document, and it reaches values that aren't
+stored only through operators (`$size`, `$type`), `$expr` (a document's size
+is `$bsonSize` of `$$ROOT`) and `$meta`, its name for computed values such as
+a text score. Elasticsearch marks its own fields with `_`: `_id`, `_score`,
+`_size` (the source's size in bytes), next to `_source`, the document. Both
+keep the document's names and the server's apart. Ankh does it with one name
+rather than a second sigil: the query runs over each record as if it had a
+member `meta` holding what the relay knows, and `meta.bytes` is a path like
+`body.title` ([05 §2.2](../spec/05-relays.md#22-queries)). Nothing new is
+needed to filter, sort or join on it, a record can never have a member that
+collides with it, since the envelope is closed and `meta` reserved, and the
+same path names the value when a relay sends it.
+
+A wrapper around each record, `{record, info}` as AT Protocol's
+`listRecords` gives `{uri, cid, value}`, would have put the relay's values
+beside the record too, but every answer and every subscription would change
+shape for values most queries never ask for. `meta` is sent only when
+`fields` asks, attached to the record and removed in one step.
+
+**Clients limit what they download.** Ankh sets no limit on a record's
+size, and a key's algorithm can be any a root may issue, so a client has to
+be able to say what it can take. `meta.bytes` and `meta.alg` are what every
+relay must answer, on top of any query, so that no relay can push a client a
+record too large for it or signed in a way it can't check by not supporting
+the question. They cost a relay little: it checks them as it reads each
+record, and a page may come back short. A cap on each record bounds a page
+too, at `limit` records, so there is no second cap for a page's bytes.
+
+### Fields
+
+A client that shows a list of titles doesn't need the bodies, and one that
+trusts its relay doesn't need the signatures, which are half of a short post
+and most of anything signed with SLH-DSA. `fields` is MongoDB's projection
+([05 §2.2](../spec/05-relays.md#22-queries)), `1` to send only some paths
+and `0` to send all but some, with `meta` paths attaching the relay's values
+as MongoDB's `$meta` does, so one member says both what to leave out and what
+to add. What comes back with members left out isn't a record and can't be
+checked, so it is for relays a client trusts, and never stored or passed on
+as a record. Without `fields`, answers are records, as they always were.
 
 ### Joins
 

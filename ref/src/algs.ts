@@ -28,6 +28,13 @@ export const MULTICODEC: Record<Alg, number> = {
   mlkem768: 0x120c, // mlkem-768-pub
 };
 
+/** 01 §4: each algorithm's multicodec name, as queries give a record's in `meta.alg` (05 §2.2). */
+export const MULTICODEC_NAME: Record<Alg, string> = {
+  slh128s: 'slhdsa-sha2-128s-pub',
+  falcon512: 'falcon-512-pub',
+  mlkem768: 'mlkem-768-pub',
+};
+
 export const SEED_LENGTH: Record<SigAlg, number> = { slh128s: 48, falcon512: 48 };
 
 export const ROLES: Record<Role, readonly Alg[]> = {

@@ -90,19 +90,19 @@ test('a relay that asks for work refuses records with less, says how much, and t
   assert.equal(s.workFor(K.article), 0);
 });
 
-test('$work on id finds records by their work, and nowhere else; the nonce can\'t be queried', () => {
+test('meta.work finds records by their work, read from their ids; the nonce can\'t be queried', () => {
   const s = storeWith(T0 + 1_000_000, [ivy]);
   const cheap = [1, 2, 3].map((i) => record(ivy, { at: i, body: text(`cheap ${i}`), nonce: 0 })).filter((r) => workOf(r.id) < 8);
   const costly = record(ivy, { at: 4, body: text('costly'), work: 8 });
   for (const r of [...cheap, costly]) assert.deepEqual(s.publish(r), { ok: true });
-  assert.deepEqual(s.query({ where: { kind: K.statement, id: { $work: 8 } } }).map((r) => r.id), [costly.id]);
-  assert.deepEqual(s.query({ where: { kind: K.statement, id: { $not: { $work: 8 } } } }).map((r) => r.id).sort(), cheap.map((r) => r.id).sort());
+  assert.deepEqual(s.query({ where: { kind: K.statement, 'meta.work': { $gte: 8 } } }).map((r) => r.id), [costly.id]);
+  assert.deepEqual(s.query({ where: { kind: K.statement, 'meta.work': { $lt: 8 } } }).map((r) => r.id).sort(), cheap.map((r) => r.id).sort());
+  assert.deepEqual(s.query({ where: { kind: K.statement, 'meta.work': { $not: { $gte: 8 } } } }).map((r) => r.id).sort(), cheap.map((r) => r.id).sort());
   const first = cheap.filter((r) => r.published === at(1));
-  assert.deepEqual(s.query({ where: { kind: K.statement, $or: [{ id: { $work: 8 } }, { published: at(1) }] } }).map((r) => r.id).sort(), [costly, ...first].map((r) => r.id).sort());
-  assert.equal(s.query({ where: { kind: K.statement, id: { $work: 0 } } }).length, cheap.length + 1);
-  assert.match(err(() => checkQuery({ where: { author: { $work: 8 } } })), /\$work applies to id/);
-  assert.match(err(() => checkQuery({ where: { 'body.media': { $elemMatch: { id: { $work: 8 } } } } })), /\$work applies to id/);
-  for (const v of [-1, 257, 1.5, '8']) assert.match(err(() => checkQuery({ where: { id: { $work: v } } })), /\$work takes a number of bits/, String(v));
+  assert.deepEqual(s.query({ where: { kind: K.statement, $or: [{ 'meta.work': { $gte: 8 } }, { published: at(1) }] } }).map((r) => r.id).sort(), [costly, ...first].map((r) => r.id).sort());
+  assert.equal(s.query({ where: { kind: K.statement, 'meta.work': { $gte: 0 } } }).length, cheap.length + 1);
+  assert.deepEqual(s.answer({ where: { id: costly.id }, fields: { id: 1, 'meta.work': 1 } }), [{ id: costly.id, meta: { work: workOf(costly.id) } }]);
+  assert.match(err(() => checkQuery({ where: { id: { $work: 8 } } })), /unknown operator \$work/);
   assert.match(err(() => checkQuery({ where: { nonce: 1 } })), /unknown field nonce/);
   assert.match(err(() => checkQuery({ where: { work: { $gte: 8 } } })), /unknown field work/);
 });

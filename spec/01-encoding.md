@@ -280,4 +280,7 @@ Implementations MUST reject objects over these limits.
 
 Ankh sets no limit on a record's size. Each relay sets its own, and says
 what it is in its relay information
-([05 §5](05-relays.md#5-relay-information)).
+([05 §5](05-relays.md#5-relay-information)). Clients set theirs in queries,
+asking only for records up to a size with `meta.bytes`, and signed with
+algorithms they can check with `meta.alg`
+([05 §2.2](05-relays.md#22-queries)).

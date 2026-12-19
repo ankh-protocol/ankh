@@ -364,24 +364,74 @@ A query is a JSON object:
 | Member | Required | Meaning |
 | --- | --- | --- |
 | `where` | yes | Which records match: a filter in MongoDB's syntax, below. `{}` matches everything. |
-| `sort` | no | One field and a direction, `1` (ascending) or `-1` (descending), or `{"score": -1}`, best matches first, with `$text`. The default is `{"published": -1}`, or `{"updated": -1}` with `versions: "all"`. |
+| `sort` | no | One field and a direction, `1` (ascending) or `-1` (descending), or `{"meta.score": -1}`, best matches first, with `$text`. The default is `{"published": -1}`, or `{"updated": -1}` with `versions: "all"`. |
 | `limit` | no | At most this many records. A relay returns no more than its own `maxLimit`, and `defaultLimit` when `limit` is absent (§5). |
 | `versions` | no | `"heads"` (the default) or `"all"`. |
+| `fields` | no | What to send of each record, and which `meta` values to send with it (Fields, below). Without it, each record is sent whole. |
 
 No other members are allowed.
 
-**Fields.** A filter names a record's members by their names (`author`,
-`kind`, `slot`, `published`…) and body fields by dotted paths from `body`
-(`body.topics`, `body.image.width`). It names an addressable record's
-address ([01 §8](01-encoding.md#8-uris)) as `address`, which isn't a member:
-the same for every version at it, and absent in a regular record. So
-`{"address": "ankh:did:key:z4cyRCtS…nGP4/<article>/why-ankh"}` finds what
-its `author`, `kind` and `slot` do, and an address in a slot compares with
-the record it names. A path through an array of objects
-reaches into each of them (`body.media.url`). A body path is found only in
-records whose kind indexes it ([04 §5.4](04-records.md#54-indexes)), as below.
-Examples write kinds as `<post>` for the id of a kind named `post`
+**Paths.** A filter names a record's members by their names (`author`,
+`kind`, `slot`, `published`…), body fields by dotted paths from `body`
+(`body.topics`, `body.image.width`), and what the relay knows about the
+record by dotted paths from `meta` (`meta.bytes`, below). A path through an
+array of objects reaches into each of them (`body.media.url`). A body path is
+found only in records whose kind indexes it
+([04 §5.4](04-records.md#54-indexes)), as below. Examples write kinds as
+`<post>` for the id of a kind named `post`
 ([04 §1](04-records.md#1-format)).
+
+**Meta.** A query runs over each record as if it had one more member,
+`meta`, holding what the relay knows about it: what can be read from the
+record, such as its size, and what only the relay can say, such as when it
+received it. No record has a member named `meta`
+([04 §1](04-records.md#1-format)), so the name is the relay's, and its paths
+work wherever a record's do: in conditions, in `sort`, in `$select`
+(§2.3) and in `fields`, where they ask the relay to send the values (below).
+This specification defines these:
+
+| Path | Type | Value | Given by |
+| --- | --- | --- | --- |
+| `meta.address` | string | An addressable record's address, as its `ankh:` URI ([01 §8](01-encoding.md#8-uris)): the same for every version at it. Absent in a regular record. | every relay |
+| `meta.bytes` | integer | The record's size in bytes of its canonical form ([01 §1](01-encoding.md#1-json-and-canonical-form)), `sig` and all, as `maxRecordBytes` measures it (§5). | every relay |
+| `meta.alg` | string | The algorithm of the key that signed the record, as its multicodec name ([01 §4](01-encoding.md#4-algorithms)): `falcon-512-pub`, or `slhdsa-sha2-128s-pub` for a key record, signed by the root. | every relay |
+| `meta.hash` | string | The hash function of the record's id, as its multicodec name ([01 §2](01-encoding.md#2-hashing)): `sha2-256`. | every relay |
+| `meta.work` | integer | The record's work, the leading zero bits of its id's hash ([04 §1.3](04-records.md#13-proof-of-work)). | relays that list it (§5) |
+| `meta.received` | timestamp | When this relay stored the record. | relays that list it |
+| `meta.score` | integer | How well the record matches the query's `$text`, higher better: for `sort` and `fields` only, with `$text` (Full text, below). | relays that answer `$text` |
+
+A relay may give fields of its own, such as the language it detects in a
+record's text or how likely it judges a record to be spam, and lists them in
+its information document with their types (§5). Their names follow the
+rules for body fields ([04 §1.1](04-records.md#11-the-body)). A query that
+names a `meta` field the relay doesn't give is refused with `unsupported`.
+
+A client can check the first five itself, from the record and the key record
+it needs anyway to check the signature. The others are the relay's claims, as
+counts are (§2.6). None of them is part of the record or its signature, and
+filters on one record by itself, such as a key's `allow`
+([03 §1.1](03-keys.md#11-limited-keys)), can't use them.
+
+`meta.address` makes an address something a query can compare: so
+`{"meta.address": "ankh:did:key:z4cyRCtS…nGP4/<article>/why-ankh"}` finds what
+its `author`, `kind` and `slot` do, and an address in a slot compares with
+the record it names (§2.3).
+
+**Sizes and algorithms.** Ankh sets no limit on a record's size
+([01 §9](01-encoding.md#9-limits)), and a record can be signed with any
+algorithm a key can have, so a client protects itself by asking only for
+what it can take. A client that wants records of at most 4 KB, signed with
+an algorithm it can check:
+
+```json
+{ "where": { "kind": "<post>", "meta.bytes": { "$lte": 4096 }, "meta.alg": { "$in": ["falcon-512-pub"] } } }
+```
+
+`meta.alg` and `meta.hash` are best asked for with `$in` and the values the
+client knows, so that it never receives records signed with an algorithm, or
+hashed with a function, added to Ankh after it was written. A relay can
+ignore what it was asked, so a client still checks what it receives, and
+stops reading an answer that runs past what it expected.
 
 **Matching.** A filter is an object. Its members are ANDed. A member whose
 value is a string, integer or boolean matches records where the field equals
@@ -399,27 +449,27 @@ it; a member whose value is an object of operators applies them all:
 | `$elemMatch` | is an array with at least one element matching the filter given, so that several conditions hold for the same element |
 | `$not` | doesn't match the operators given |
 | `$prefix` | contains a word starting with the given text, for autocomplete |
-| `$work` | is a record's `id` with at least the given number of bits of work, an integer from 0 to 256 ([04 §1.3](04-records.md#13-proof-of-work)) |
 
 Full-text search is `$text`, which applies to a whole record rather than to
 one field, so it goes at the top level of `where` (Full text, below).
 
-**Work.** A record's work is read from its id, so `$work` goes on `id` and
-nowhere else: `{"id": {"$work": 16}}` finds records with at least 16 bits
+**Work.** A record's work is read from its id, as `meta.work`:
+`{"meta.work": {"$gte": 16}}` finds records with at least 16 bits
 ([04 §1.3](04-records.md#13-proof-of-work)), and
-`{"id": {"$not": {"$work": 16}}}` those with less. A spam filter that lets
+`{"meta.work": {"$lt": 16}}` those with less. A spam filter that lets
 through the people a user follows whatever their work, and strangers only
 with some:
 
 ```json
 { "where": { "kind": "<post>", "$or": [
     { "author": { "$in": { "$from": { "kind": "<follow>", "author": "did:key:z4cyVf6g…tppm" }, "$select": "slot" } } },
-    { "id": { "$work": 20 } } ] } }
+    { "meta.work": { "$gte": 20 } } ] } }
 ```
 
-Relays that answer `$work` say so with `workQueries` (§5), and others refuse
-it with `unsupported`. A relay that does keeps each record's work as a small
-integer beside its id, and indexes it with whatever it sorts by.
+Relays that answer conditions on `meta.work` list it in their information
+document (§5), and others refuse them with `unsupported`. A relay that does
+keeps each record's work as a small integer beside its id, and indexes it
+with whatever it sorts by.
 
 At the top level of a filter, and inside `$elemMatch`, `$and`, `$or` and
 `$nor` take arrays of filters.
@@ -459,7 +509,7 @@ rather than one field: every path its kind's definition marks `text`
 
 ```json
 { "where": { "kind": "<article>", "body.topics": "nostr", "$text": "post-quantum signatures" },
-  "sort": { "score": -1 } }
+  "sort": { "meta.score": -1 } }
 ```
 
 A search is terms separated by spaces, as in MongoDB's `$text` and search
@@ -483,10 +533,11 @@ a word.
 
 Case, how text splits into words, and whether a word also matches its other
 forms (stemming) are up to the relay, as is tolerating typos: they only make
-more records match. `{"score": -1}` sorts the best matches first: how well a
-record matches is the relay's judgment, as NIP-45 counts are its claim, so
-relays may order the same results differently. Without `$text`, `score` can't
-be sorted on.
+more records match. `{"meta.score": -1}` sorts the best matches first: how
+well a record matches is the relay's judgment, as NIP-45 counts are its
+claim, so relays may order the same results differently, and give their own
+numbers, which `fields` can ask for. Without `$text`, `meta.score` can't be
+sorted on or sent, and it is never a condition.
 
 A `$text` query can be a subscription (§2.5), which sends each new record that
 matches as it arrives, or a count (§2.6).
@@ -534,12 +585,77 @@ GET  /query?q=<query>&after=<cursor>
 POST /query?after=<cursor>
 ```
 
-An answer without `next` is the last page. A cursor is the relay's own
+An answer without `next` is the last page. A page may hold fewer records
+than `limit`, or none, and still have `next`: a relay that checks some
+conditions record by record as it reads them, such as those on `meta.bytes`,
+may stop reading for one page before it has found enough. A cursor is the relay's own
 string of unreserved characters, written in the URL as it is, which clients
 don't interpret, and it goes only with the query that
 produced it. Relays SHOULD make it a position in the query's order (the last
 record's sort value and id), not a count of records to skip, so that records
 arriving between requests don't make a page repeat or skip records.
+
+**Fields.** `fields` says what to send of each record, as MongoDB's
+projection does. It names paths, each with `1` or `0`:
+
+- Record paths, members and body paths, are all `1`, to send only those, or
+  all `0`, to send all but those. A mix is `invalid`, as in MongoDB, since it
+  would be ambiguous.
+- `id` is always sent, so `{"id": 0}` is `invalid`. `{"id": 1}` sends ids
+  alone.
+- `meta` paths are `1`, and attach their values to what is sent, as a member
+  `meta`, whichever record paths there are. That is how MongoDB treats its
+  `$meta` values in a projection. `meta` is never sent unless asked for, so
+  a `meta` path with `0` is `invalid`.
+- Any body path can be named, indexed or not, and a path through an array of
+  objects names the field in each of them. A path the record doesn't have is
+  left out, as is an object or array left empty.
+- Paths that overlap, such as `body` and `body.title`, are `invalid`.
+
+A search, sending each record whole with its score and, from a relay that
+gives `meta.lang`, its language:
+
+```json
+{ "where": { "kind": "<post>", "$text": "post-quantum" },
+  "sort": { "meta.score": -1 },
+  "fields": { "meta.lang": 1, "meta.score": 1 } }
+```
+
+```json
+{ "id": "1220bbb2…e1", "author": "did:key:z4cyVf6g…tppm", "key": "1220dbc6…6453", "kind": "<post>",
+  "published": "2026-12-06T22:33:20.123Z", "updated": "2026-12-06T22:33:20.123Z", "slot": "01m96qtzzv8f3kx2p6r9s4t7wy",
+  "body": { "content": "Falcon signatures are 666 bytes. Worth it." },
+  "sig": "…666 bytes…",
+  "meta": { "lang": "en", "score": 7 } }
+```
+
+The titles of an author's articles, with their addresses, and nothing else:
+
+```json
+{ "where": { "kind": "<article>", "author": "did:key:z4cyVf6g…tppm" },
+  "fields": { "published": 1, "body.title": 1, "body.image.url": 1, "meta.address": 1 } }
+```
+
+```json
+{ "id": "1220c4d1…9a", "published": "2026-12-06T22:33:20.123Z",
+  "body": { "title": "Why Ankh", "image": { "url": "https://example.com/cover.jpg" } },
+  "meta": { "address": "ankh:did:key:z4cyVf6g…tppm/<article>/why-ankh" } }
+```
+
+A feed without signatures, from a relay the client trusts, which saves half
+of each short post: `{"sig": 0}`. Or everything but long text:
+`{"body.content": 0}`.
+
+**What is sent with `fields` isn't a record.** With a member left out, it
+can't be checked: without `sig`, a client can still recompute `id` from what
+it received, which catches corruption, but not who wrote it. So it is only as
+good as the relay that sent it. A client asks for less than whole records only
+from relays it trusts, and never stores, passes on or publishes what it
+receives as a record: it fetches the whole record by its id (§1.2) when it
+needs one. Relays refuse such a thing if it is published, since it lacks
+members a record has, or has `meta`, which no record has. `meta` values are
+the relay's, attached to a whole record without changing it: removing `meta`
+gives the record back as it was signed.
 
 ### 2.3 Joins
 
@@ -586,7 +702,7 @@ The posts a user reacted to; the replies to a user, with no join; and the
 replies to the versions of a user's posts that are current:
 
 ```json
-{ "address": { "$in": { "$from": { "kind": "<reaction>", "author": "did:key:z4cyVf6g…tppm" }, "$select": "slot" } } }
+{ "meta.address": { "$in": { "$from": { "kind": "<reaction>", "author": "did:key:z4cyVf6g…tppm" }, "$select": "slot" } } }
 ```
 
 ```json
@@ -625,7 +741,7 @@ Rules:
 
 Relays index what each kind's definition says ([04 §5.4](04-records.md#54-indexes)),
 every member of the envelope but `sig` and `nonce`, and every addressable
-record's `address` (§2.2). Nobody has to guess
+record's `meta.address` (§2.2). Nobody has to guess
 what a kind's fields hold: its definition says.
 
 - A relay MUST index the paths a kind marks `exact`.
@@ -656,15 +772,24 @@ branches in `$or`, subqueries too deep or too large.
 
 **What every relay answers.** A relay MUST answer a query whose `where` has,
 besides conditions on `author` and `kind`, at most one condition: on a header
-member or `address` (on `id`, only `$eq` or `$in`), or on a body path with
+member or `meta.address` (on `id`, only `$eq` or `$in`), or on a body path with
 `$eq`, `$in`, `$all`, a range or `$exists`, and that is sorted by `published`
 or `updated`. It MUST also answer one reference's `author`, `kind` and `slot`
 together, each with `$eq`, as `{"body.reply.author": …, "body.reply.kind": …,
 "body.reply.slot": …}` finds the replies to an address whatever version they
 saw ([04 §6.3](04-records.md#63-references-to-records)): it looks up the
-most selective of the three, usually the slot, and checks the others. Anything more (conditions on
-several body paths, other sorts, negations, `$text`, `$prefix`, `$work`) is
-up to the relay, which refuses what it can't serve.
+most selective of the three, usually the slot, and checks the others.
+
+To any query it answers, a relay MUST also answer conditions on `meta.bytes`
+(ranges), and on `meta.alg` and `meta.hash` (`$eq`, `$ne`, `$in` and
+`$nin`), at the top level of `where`, and any `fields`. These it checks on
+each record as it reads it, rather than from an index: a client's only
+protection against records too large to take or signed in ways it can't
+check is to ask for what it can, so a relay can't refuse to be asked. A page
+may then come back short (§2.2). Anything more (conditions on several body
+paths, other sorts, negations, `$text`, `$prefix`, other `meta` fields, and
+conditions on `meta` inside `$or`, `$nor` or `$not`) is up to the relay,
+which refuses what it can't serve.
 
 ### 2.5 Subscriptions
 
@@ -696,7 +821,7 @@ data: {"id":"1220dd41…","author":"did:key:z4cyRCtS…nGP4",…}
 
 | Event | `data` | Meaning |
 | --- | --- | --- |
-| `record` | A record | A record that matches the query. |
+| `record` | A record | A record that matches the query, shaped by its `fields` (§2.2). |
 | `live` | `{}` | The stored records have all been sent. What follows arrives live. |
 | `closed` | An error (§1.6) | The relay has ended the subscription, and says why. The response ends after it. |
 
@@ -706,7 +831,7 @@ data: {"id":"1220dd41…","author":"did:key:z4cyRCtS…nGP4",…}
 - After `live`, the relay sends each record it stores that the query matches,
   and each record of a kind that isn't stored as it passes through.
   With `versions: "heads"`, that is each new head. With `$text`, live records
-  aren't sorted by score: they come as they arrive.
+  aren't sorted by `meta.score`: they come as they arrive.
 - Each message's JSON is on one `data` line.
 - The relay SHOULD send a comment (a line starting with `:`) after 30 seconds
   with nothing to send, so that proxies don't close the connection as idle.
@@ -751,7 +876,7 @@ The query is sent as to `/query` (§2.2): with `GET` in its one URL, or with
 `POST` if it's too long, and the relay refuses what its indexes can't serve
 with `unsupported` (§2.4), as it would the same query. Joins are allowed, so
 a client can count reactions from the people it follows. A count query has
-no `sort` or `limit`, which make it `invalid`, and its answer has no pages.
+no `sort`, `limit` or `fields`, which make it `invalid`, and its answer has no pages.
 
 **What is counted.** With `versions: "heads"`, the default, a count is of
 regular records that match, and of addresses with a head that matches, so an
@@ -974,7 +1099,12 @@ opens it again with a new one.
     "authRequired": false
   },
   "work": { "default": 0, "kinds": { "<post>": 16, "<reaction>": 8 } },
-  "workQueries": true,
+  "meta": {
+    "work": { "type": "integer" },
+    "received": { "type": "timestamp" },
+    "lang": { "type": "string", "description": "The language of the record's text, as a BCP 47 tag, when the relay can tell" },
+    "spam": { "type": "integer", "description": "How likely the relay judges the record to be spam, from 0 to 100" }
+  },
   "requestEncodings": ["zstd", "br", "gzip"],
   "countHll": true,
   "indexModes": ["exact", "text", "prefix"],
@@ -985,8 +1115,8 @@ opens it again with a new one.
 ```
 
 - `maxRecordBytes` is the largest record the relay accepts, in bytes of
-  its canonical form ([01 §1](01-encoding.md#1-json-and-canonical-form)).
-  It refuses larger ones with `too-large`. Without it, the relay doesn't say, and a client
+  its canonical form ([01 §1](01-encoding.md#1-json-and-canonical-form)), as
+  `meta.bytes` gives it (§2.2). It refuses larger ones with `too-large`. Without it, the relay doesn't say, and a client
   learns its limit only by being refused. A key record is about 12 KB
   ([03 §1](03-keys.md#1-the-key-record)), so a relay whose limit is below
   that can't hold any identity's keys, and can't check any record signed by
@@ -1001,7 +1131,13 @@ opens it again with a new one.
   `def` records and deletions holds back what other records need: a
   revocation or a deletion a relay refuses leaves what it would stop in
   place there.
-- `workQueries` says whether the relay answers `$work` (§2.2).
+- `meta` lists the `meta` fields the relay gives (§2.2) besides those every
+  relay gives, `meta.address`, `meta.bytes`, `meta.alg` and `meta.hash`, and
+  besides `meta.score`, which comes with `$text`: each with its `type`
+  (`integer`, `string`, `boolean` or `timestamp`), and for fields of its own,
+  a `description` for people. The relay answers conditions on them at the top
+  level of `where`, and sends them with `fields`. Without `meta`, it gives
+  none.
 - `defaultLimit` is how many records a query returns without a `limit`, and
   `maxLimit` the most it returns with one (§2.2).
 - `maxSubscriptions` is how many subscriptions one client may have open at
