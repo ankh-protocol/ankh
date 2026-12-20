@@ -391,6 +391,37 @@ may read it, and hide that it exists from everyone else.
   `space-missing` to those who may not see it, `restricted`, and `forked`
   only to those who may read it.
 
+### Friends
+
+Decentralized protocols mostly copy Twitter: everything is public, and a
+follow is one-way and asks no one. Most people's social lives look more like
+Facebook: friends, who both agree to it, and posts only they can see. Ankh
+should make that as natural as posting in public, not a community bolted on.
+
+- [ ] **Friendship.** A mutual relationship: a request, an acceptance, and
+  either side ending it. Decide whether it's two records, one by each, which
+  relays pair up, and how it relates to follows.
+- [ ] **Audiences.** Who a post is for: public, friends, friends of friends,
+  a list of the author's (close friends, family), or only some. Decide
+  whether each audience is a space ([11](../spec/11-spaces.md)) whose
+  members follow from friendship records, or whether relays check readers
+  against friendships directly, as **rules beyond roles** under spaces asks.
+  Friends of friends is a join over both people's friends; decide whether
+  relays can afford it.
+- [ ] **Permissions for friends.** What friends may do that others may not:
+  reply, react, tag you, see your friends list, see parts of your profile,
+  post to your profile. Per friend, per list, and per post, with defaults.
+- [ ] **Changing an audience.** Unfriending someone takes away what they
+  could read; posting to a list that changes later. Decide whether an
+  audience is fixed when a post is published or follows the list as it is
+  now, and what revocation (under spaces) means here.
+- [ ] **Your friends on many relays.** Friends' posts live on their relays,
+  which must know who your friends are to serve you. Decide where friendship
+  records go and how a relay learns them.
+- [ ] **Privacy of the graph.** A friends list can itself be private, and a
+  relay that checks friendships sees it. Decide what relays learn, and
+  whether friendship records are in a space of their own.
+
 ## Records and kinds
 
 ### Timestamps
