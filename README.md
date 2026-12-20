@@ -44,8 +44,9 @@ fall, SHA-256:
   anyone can publish, which tells relays how to validate and index its
   records; addressable records can be edited, and updates can't overwrite each
   other by accident (addresses are `ankh:` URIs); and a record's data is one
-  JSON object that relays query with MongoDB's syntax, joins included, so a
-  relay can serve a home feed without the client sending its follow list.
+  JSON object that relays query with a syntax modeled on MongoDB's, joins
+  included, so a relay can serve a home feed without the client sending its
+  follow list.
 
 ## The specification
 

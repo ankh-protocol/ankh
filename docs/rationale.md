@@ -563,13 +563,16 @@ without anyone agreeing to it. Values, such as kind names, error codes and
 index modes, stay lowercase words joined by hyphens: they are never part of
 a path.
 
-### MongoDB-style queries
+### Queries modeled on MongoDB's
 
 Nostr's filters can't express "both of these topics", "a range of prices" or
 "not from these people", and every new need became a new single-letter tag.
-Ankh's queries use MongoDB's filter syntax
+Ankh's queries are modeled on MongoDB's filter syntax
 ([05 §2.2](../spec/05-relays.md#22-queries)), which most developers already
-know, over the record's members and the body's paths. MongoDB's aggregation
+know, over the record's members and the body's paths. Modeled on, not the
+same: the spec says what every filter means, and where it departs from
+MongoDB it says so, so nobody has to know MongoDB's rules, or follow them
+where they don't fit. MongoDB's aggregation
 pipeline is left out: its results aren't signed records, its cost can't be
 bounded, and it can't be kept live for a subscription.
 
@@ -723,7 +726,7 @@ title or a post's body alike and can rank the two together. Autocomplete,
 which is always about one field (people whose name starts with what's been
 typed), stays an operator on a path.
 
-The search string takes MongoDB's syntax too: `"quoted phrases"` and
+The search string is modeled on MongoDB's too: `"quoted phrases"` and
 `-excluded` words, which every full-text engine (SQLite's FTS5, Postgres,
 Tantivy, Elasticsearch) already supports, so relays don't have to translate
 much. Every word must match, as on NIP-50 relays and most search boxes,

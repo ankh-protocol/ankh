@@ -28,7 +28,7 @@ with its key, and the wire, which is plain HTTP.
 | NIP-29 group | space | Records only its members can read, on any relays that hold it ([11](../spec/11-spaces.md)). |
 | event id, `note`, `nevent` | record id | `1220` and 64 hex digits, a multihash of SHA-256 ([01 §2](../spec/01-encoding.md#2-hashing)). |
 | WebSocket relay | HTTP relay | A base URL with fixed endpoints ([05](../spec/05-relays.md)). |
-| filter | query | MongoDB's filter syntax, with joins ([05 §2.2](../spec/05-relays.md#22-queries)). |
+| filter | query | A filter syntax modeled on MongoDB's, with joins ([05 §2.2](../spec/05-relays.md#22-queries)). |
 | subscription | subscription | A query kept open, over Server-Sent Events ([05 §2.5](../spec/05-relays.md#25-subscriptions)). |
 | signer, bunker | signer | One interface on every transport ([08](../spec/08-signers.md)). |
 
@@ -290,7 +290,7 @@ allow requests from any origin, so web clients talk to them directly
 
 ### Filters and queries
 
-A query is a JSON object whose `where` is a filter in MongoDB's syntax, over
+A query is a JSON object whose `where` is a filter modeled on MongoDB's, over
 the record's members and dotted paths into its body. It goes in the URL in
 one canonical form, so every client asking the same question shares one
 cached answer ([05 §2.2](../spec/05-relays.md#22-queries)).

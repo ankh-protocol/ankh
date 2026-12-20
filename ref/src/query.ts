@@ -1,5 +1,5 @@
-// 05 §2.2–2.3 and §2.6: queries in MongoDB's filter syntax, `meta`, `fields`,
-// subqueries, and counts.
+// 05 §2.2–2.3 and §2.6: queries in a filter syntax modeled on MongoDB's,
+// `meta`, `fields`, subqueries, and counts.
 //
 // `checkQuery` validates a query as a relay would before running it.
 // `matches` tests one record against a filter whose subqueries have already

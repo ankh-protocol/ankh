@@ -3,8 +3,8 @@
 Relays speak HTTP. A relay is a base URL with a fixed set of endpoints under
 it: clients publish records with `POST`, fetch them by id or by query with
 `GET`, and follow a query live as a stream of Server-Sent Events. Requests
-and responses are JSON, compressed on the wire, and queries use MongoDB's
-filter syntax (§2.2).
+and responses are JSON, compressed on the wire, and queries use a filter
+syntax modeled on MongoDB's (§2.2).
 
 Being plain HTTP, relays work with what the web already has: `fetch` in
 browsers, `curl`, CDNs and caches, load balancers, and any web server's logs.
@@ -334,7 +334,7 @@ A query is a JSON object:
 
 | Member | Required | Meaning |
 | --- | --- | --- |
-| `where` | yes | Which records match: a filter in MongoDB's syntax, below. `{}` matches everything. |
+| `where` | yes | Which records match: a filter, modeled on MongoDB's, below. `{}` matches everything. |
 | `sort` | no | One field and a direction, `1` (ascending) or `-1` (descending): `published`, `updated`, or a body path the kinds index `sort` ([04 §5.4](04-records.md#54-indexes)); or `{"meta.score": -1}`, best matches first, with `$text`. Any other is `invalid`. The default is `{"published": -1}`, or `{"updated": -1}` with `versions: "all"`. |
 | `limit` | no | At most this many records. A relay returns no more than its own `maxLimit`, and `defaultLimit` when `limit` is absent (§5). |
 | `versions` | no | `"heads"` (the default) or `"all"`. |
@@ -423,6 +423,14 @@ it; a member whose value is an object of operators applies them all:
 
 Full-text search is `$text`, which applies to a whole record rather than to
 one field, so it goes at the top level of `where` (Full text, below).
+
+The syntax is modeled on MongoDB's, so it reads as developers expect, but
+this section, not MongoDB, says what a filter means. Where they differ:
+`$in` and `$nin` take subqueries (§2.3); a condition on a body path a
+record's kind doesn't index is unknown, not false (Unindexed paths, below);
+the bounds of a range in one condition are met by one value (below);
+`$text` goes only at the top level, and `$prefix` is Ankh's own; and much of
+MongoDB isn't supported (Rules, below).
 
 **Work.** A record's work is read from its id, as `meta.work`:
 `{"meta.work": {"$gte": 16}}` finds records with at least 16 bits
