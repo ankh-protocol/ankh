@@ -163,7 +163,7 @@ saying why:
 | `deleted` | `410` | The record was deleted, or its address was deleted after it was made ([04 §8](04-records.md#8-deletion)). |
 | `expired` | `410` | The record has expired ([04 §7](04-records.md#7-expiration)). |
 | `too-large` | `413` | The record or the request is over the relay's limits (§5). |
-| `unsupported` | `422` | The relay can't answer the query from its indexes, or it's over the relay's limits (§2.4). |
+| `unsupported` | `422` | The relay won't answer the query, or it's over the relay's limits (§2.4). |
 | `rate-limited` | `429` | Too many requests, or too many open subscriptions. `Retry-After` says when to try again. |
 | `error` | `500` | The relay failed. With `503` and `Retry-After`, it's unavailable for a while. |
 
@@ -438,9 +438,7 @@ with some:
 ```
 
 Relays that answer conditions on `meta.work` list it in their information
-document (§5), and others refuse them with `unsupported`. A relay that does
-keeps each record's work as a small integer beside its id, and indexes it
-with whatever it sorts by.
+document (§5), and others refuse them with `unsupported`.
 
 At the top level of a filter, and inside `$elemMatch`, `$and`, `$or` and
 `$nor` take arrays of filters.
@@ -566,9 +564,8 @@ POST /query?after=<cursor>
 ```
 
 An answer without `next` is the last page. A page may hold fewer records
-than `limit`, or none, and still have `next`: a relay that checks some
-conditions record by record as it reads them, such as those on `meta.bytes`,
-may stop reading for one page before it has found enough. A cursor is the relay's own
+than `limit`, or none, and still have `next`: a relay may stop reading for
+one page before it has found enough. A cursor is the relay's own
 string of unreserved characters, written in the URL as it is, which clients
 don't interpret, and it goes only with the query that
 produced it. Relays SHOULD make it a position in the query's order (the last
@@ -722,11 +719,11 @@ Rules:
 Relays index what each kind's definition says ([04 §5.4](04-records.md#54-indexes)),
 every member of the envelope but `sig` and `nonce`, and every addressable
 record's `meta.address` (§2.2). Nobody has to guess
-what a kind's fields hold: its definition says.
+what a kind's fields hold: its definition says. An index says what a query
+can ask about a record (§2.2), not how a relay keeps it.
 
-- A relay MUST index the paths a kind marks `exact`.
-- A relay SHOULD index the paths marked `text` and `prefix`, and says in its
-  information document which modes it supports (§5).
+- A relay MUST support the mode `exact`, and SHOULD support `text` and
+  `prefix`. It says in its information document which modes it supports (§5).
 - When a relay accepts a kind's definition without indexing everything it
   asks, because it doesn't support a mode or doesn't know it, it lists what
   it leaves out in its answer to the `def` record (§2.1), as body paths and
@@ -736,41 +733,21 @@ what a kind's fields hold: its definition says.
   { "id": "1220c0de…71", "unindexed": { "title": ["prefix"] } }
   ```
 
-How a relay stores its indexes is up to it. It may, for example, key long
-values by their hash, as long as conditions match as §2.2 says.
-
-A relay answers only queries its indexes can serve. It refuses any other
-query at once, with `422` and `unsupported`, and a reason:
+A relay MAY refuse any query, with `422` and `unsupported`, and a reason:
 
 ```json
-{ "error": "unsupported", "message": "no index on body.price sorted by updated" }
+{ "error": "unsupported", "message": "too many branches in $or" }
 ```
 
-A relay never scans every record it holds to answer a query, and MAY refuse
-queries it judges too costly: too many values in `$in` or `$all`, too many
-branches in `$or`, subqueries too deep or too large.
+Which queries it answers, and how, are up to it. A page may come back short,
+or empty, with `next` (§2.2), so a relay can bound what one request costs it
+without refusing.
 
-**What every relay answers.** A relay MUST answer a query whose `where` has,
-besides conditions on `author`, `kind` and `space`, at most one condition: on
-a header member or `meta.address` (on `id`, only `$eq` or `$in`), or on a body
-path with `$eq`, `$in`, `$all`, a range or `$exists`, and that is sorted by
-`published` or `updated`. It MUST also answer one reference's `author`, `kind` and `slot`
-together, each with `$eq`, and its `space` with `$eq` or `$exists: false`, as
-`{"body.reply.author": …, "body.reply.kind": …, "body.reply.slot": …}` finds
-the replies to an address whatever version they saw
-([04 §6.3](04-records.md#63-references-to-records)): it looks up the most
-selective of them, usually the slot, and checks the others.
-
-To any query it answers, a relay MUST also answer conditions on `meta.bytes`
+To any query it answers, a relay MUST also apply conditions on `meta.bytes`
 (ranges), and on `meta.alg` and `meta.hash` (`$eq`, `$ne`, `$in` and
-`$nin`), at the top level of `where`, and any `fields`. These it checks on
-each record as it reads it, rather than from an index: a client's only
+`$nin`), at the top level of `where`, and any `fields`. A client's only
 protection against records too large to take or signed in ways it can't
-check is to ask for what it can, so a relay can't refuse to be asked. A page
-may then come back short (§2.2). Anything more (conditions on several body
-paths, other sorts, negations, `$text`, `$prefix`, other `meta` fields, and
-conditions on `meta` inside `$or`, `$nor` or `$not`) is up to the relay,
-which refuses what it can't serve.
+check is to ask for what it can, so a relay can't refuse to be asked.
 
 ### 2.5 Subscriptions
 
@@ -854,8 +831,8 @@ curl -G https://relay.example.com/count \
 ```
 
 The query is sent as to `/query` (§2.2): with `GET` in its one URL, or with
-`POST` if it's too long, and the relay refuses what its indexes can't serve
-with `unsupported` (§2.4), as it would the same query. Joins are allowed, so
+`POST` if it's too long, and the relay may refuse it with `unsupported`
+(§2.4), as it may the same query. Joins are allowed, so
 a client can count reactions from the people it follows. A count query has
 no `sort`, `limit` or `fields`, which make it `invalid`, and its answer has no pages.
 

@@ -498,10 +498,10 @@ pair a URI with a CID, with the URI taken apart.
   required but `slot` and `relays`, which the schema states, and each is
   indexed: "replies to me" is `body.reply.author`, with no URI to parse.
 - **Always pinned.** `id` is required, so a reference always names the
-  version its author answered. With `slot` it is to the address as well, and
-  relays answer `author`, `kind` and `slot` together, so replies to every
-  version of a post are one query
-  ([05 §2.4](../spec/05-relays.md#24-what-relays-index)).
+  version its author answered. With `slot` it is to the address as well, so
+  replies to every version of a post are one query, on `author`, `kind` and
+  `slot` together
+  ([04 §6.3](../spec/04-records.md#63-references-to-records)).
 - **Relay hints, at last.** Records otherwise carry no relay hints, which go
   stale once signed. But until a reader can find where anyone publishes
   ([to-do](todo.md#finding-where-people-publish)), the relay a reference was
@@ -573,10 +573,14 @@ know, over the record's members and the body's paths. MongoDB's aggregation
 pipeline is left out: its results aren't signed records, its cost can't be
 bounded, and it can't be kept live for a subscription.
 
-From Firestore comes the rule that makes it safe to expose to strangers: a
-relay answers only what its indexes can serve, refuses the rest at once and
-says why, and never scans everything it holds
-([05 §2.4](../spec/05-relays.md#24-what-relays-index)).
+What makes it safe to expose to strangers is that a relay owes no one an
+answer: it may refuse any query and say why, as Firestore does, and it may
+send a short page with a cursor rather than read on, so no one request costs
+it more than it chooses
+([05 §2.4](../spec/05-relays.md#24-what-relays-index)). The protocol says what
+a right answer is, and each relay decides which it can afford to give. A list
+of queries every relay must answer would have fixed one way of indexing for
+all of them.
 
 ### What relays know goes in `meta`
 
@@ -611,10 +615,10 @@ shape for values most queries never ask for. `meta` is sent only when
 **Clients limit what they download.** Ankh sets no limit on a record's
 size, and a key's algorithm can be any a root may issue, so a client has to
 be able to say what it can take. `meta.bytes` and `meta.alg` are what every
-relay must answer, on top of any query, so that no relay can push a client a
-record too large for it or signed in a way it can't check by not supporting
-the question. They cost a relay little: it checks them as it reads each
-record, and a page may come back short. A cap on each record bounds a page
+relay must apply, on top of any query it answers, so that no relay can push
+a client a record too large for it or signed in a way it can't check by not
+supporting the question. They cost a relay little: it can check them as it
+reads each record, and a page may come back short. A cap on each record bounds a page
 too, at `limit` records, so there is no second cap for a page's bytes.
 
 ### Fields

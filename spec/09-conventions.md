@@ -196,7 +196,7 @@ icon, is a media object too, named for what it is.
 - Index `exact` every reference that queries or joins follow: `mentions`,
   and the `author`, `kind`, `slot`, `space` and `id` of `reply`, `root`,
   `quote` and the like, so that relays can find replies to an address whatever version
-  they saw ([05 §2.4](05-relays.md#24-what-relays-index)).
+  they saw ([04 §6.3](04-records.md#63-references-to-records)).
 - Index names and titles `prefix` and `text`; `content` and `summary` `text`.
 - Index what people filter or sort by, `topics`, `start`, `amount`, `exact`,
   and nothing else. Every indexed value costs every relay that keeps the

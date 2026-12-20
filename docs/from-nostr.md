@@ -344,9 +344,9 @@ cached answer ([05 §2.2](../spec/05-relays.md#22-queries)).
 | paging back with `until` | the `next` cursor, sent back as `after` |
 | no way to say "both tags", "not these", "a range" | `$all`, `$nin`, `$ne`, `$not`, `$gt`, `$lt`, `$exists`, `$elemMatch`, and `$prefix` for autocomplete |
 
-The newest come first by default, as on Nostr. A relay answers only what its
-indexes can serve, and refuses anything else at once with `unsupported`
-rather than scanning ([05 §2.4](../spec/05-relays.md#24-what-relays-index)).
+The newest come first by default, as on Nostr. A relay may refuse any query
+with `unsupported`, saying why, and may send a short page with a cursor
+rather than read on ([05 §2.4](../spec/05-relays.md#24-what-relays-index)).
 
 ### Joins
 

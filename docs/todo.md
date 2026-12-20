@@ -276,10 +276,9 @@ in the modes it names ([04 §5.4](../spec/04-records.md#54-indexes),
   developers ask for an index. Whether a hint is a request or a contract.
   Kind definitions say it, once for every record of the kind, and `exact` is
   a contract while `text` and `prefix` are what relays SHOULD do.
-- [ ] Compound indexes. Relays must answer one condition on a body path
-  besides `author` and `kind`; anything more is up to each relay
+- [ ] Compound indexes. Which queries a relay answers is up to it
   ([05 §2.4](../spec/05-relays.md#24-what-relays-index)). Decide whether
-  kind definitions should name compound indexes too, as MongoDB
+  kind definitions should name compound indexes as hints, as MongoDB
   and Firestore let developers do, and whether relays should advertise the
   ones they keep.
 - [ ] More modes: geographic search for places, and perhaps others.
