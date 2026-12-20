@@ -335,7 +335,7 @@ A query is a JSON object:
 | Member | Required | Meaning |
 | --- | --- | --- |
 | `where` | yes | Which records match: a filter in MongoDB's syntax, below. `{}` matches everything. |
-| `sort` | no | One field and a direction, `1` (ascending) or `-1` (descending), or `{"meta.score": -1}`, best matches first, with `$text`. The default is `{"published": -1}`, or `{"updated": -1}` with `versions: "all"`. |
+| `sort` | no | One field and a direction, `1` (ascending) or `-1` (descending): `published`, `updated`, or a body path the kinds index `sort` ([04 §5.4](04-records.md#54-indexes)); or `{"meta.score": -1}`, best matches first, with `$text`. Any other is `invalid`. The default is `{"published": -1}`, or `{"updated": -1}` with `versions: "all"`. |
 | `limit` | no | At most this many records. A relay returns no more than its own `maxLimit`, and `defaultLimit` when `limit` is absent (§5). |
 | `versions` | no | `"heads"` (the default) or `"all"`. |
 | `fields` | no | What to send of each record, and which `meta` values to send with it (Fields, below). Without it, each record is sent whole. |
@@ -357,7 +357,7 @@ found only in records whose kind indexes it
 record, such as its size, and what only the relay can say, such as when it
 received it. No record has a member named `meta`
 ([04 §1](04-records.md#1-format)), so the name is the relay's, and its paths
-work wherever a record's do: in conditions, in `sort`, in `$select`
+work wherever a record's do: in conditions, in `$select`
 (§2.3) and in `fields`, where they ask the relay to send the values (below).
 This specification defines these:
 
@@ -473,7 +473,8 @@ relay never has to look through records whose kinds don't index a path to
 answer a condition on it. Conditions on paths inside `$elemMatch` need the path they
 make, `body.media.url` for `{"body.media": {"$elemMatch": {"url": …}}}`, to be
 indexed. Sorting on a body path considers only records whose kinds index it
-`exact`.
+`sort` and that have a value there. Values of different types, from
+different kinds, sort integers before strings.
 
 **Full text.** `$text` searches a record's text, as in MongoDB and NIP-50,
 rather than one field: every path its kind's definition marks `text`
@@ -731,8 +732,8 @@ record's `meta.address` (§2.2). Nobody has to guess
 what a kind's fields hold: its definition says. An index says what a query
 can ask about a record (§2.2), not how a relay keeps it.
 
-- A relay MUST support the mode `exact`, and SHOULD support `text` and
-  `prefix`. It says in its information document which modes it supports (§5).
+- A relay MUST support the mode `exact`, and SHOULD support `text`, `prefix`
+  and `sort`. It says in its information document which modes it supports (§5).
 - When a relay accepts a kind's definition without indexing everything it
   asks, because it doesn't support a mode or doesn't know it, it lists what
   it leaves out in its answer to the `def` record (§2.1), as body paths and
@@ -1077,7 +1078,7 @@ opens it again with a new one.
   },
   "requestEncodings": ["zstd", "br", "gzip"],
   "countHll": true,
-  "indexModes": ["exact", "text", "prefix"],
+  "indexModes": ["exact", "text", "prefix", "sort"],
   "keepsVersions": true,
   "members": ["id", "author", "key", "kind", "published", "updated", "slot", "space", "prev", "expires", "nonce", "body", "sig"],
   "kinds": "any"

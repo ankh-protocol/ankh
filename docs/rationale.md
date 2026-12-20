@@ -611,7 +611,7 @@ keep the document's names and the server's apart. Ankh does it with one name
 rather than a second sigil: the query runs over each record as if it had a
 member `meta` holding what the relay knows, and `meta.bytes` is a path like
 `body.title` ([05 §2.2](../spec/05-relays.md#22-queries)). Nothing new is
-needed to filter, sort or join on it, a record can never have a member that
+needed to filter or join on it, a record can never have a member that
 collides with it, since the envelope is closed and `meta` reserved, and the
 same path names the value when a relay sends it.
 
@@ -678,6 +678,15 @@ record of the kind, which relays learn once. A large record indexes only what
 its kind needs, limits on paths and values bound what any record can cost, and
 a query on a body path looks only at records whose kinds index it, so relays
 never scan to find what isn't indexed.
+
+A kind says what it can be sorted by the same way, with `sort`, on fields
+that hold one value. A relay can answer the first page of a sorted query
+only by reading in that order, so it has to know ahead which orders to keep;
+a sort on anything else, an author or a field no kind declared, would mean
+reading every match to send twenty. Records sort by `published` and
+`updated` whatever their kinds, and a search by `meta.score`. A relay that
+won't keep an order a kind asks for says so when it takes the definition, or
+refuses the kind.
 
 An earlier draft put the declaration in each record, as an `index` member,
 because relays didn't know kinds. It cost every record a few dozen bytes, and

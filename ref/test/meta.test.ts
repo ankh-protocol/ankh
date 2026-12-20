@@ -52,7 +52,7 @@ test('meta.alg is the multicodec name of the key that signed a record; meta.hash
   assert.deepEqual(s.answer({ where: { id: e.id }, fields: { id: 1, 'meta.alg': 1, 'meta.hash': 1 } }), [{ id: e.id, meta: { alg: 'falcon-512-pub', hash: 'sha2-256' } }]);
 });
 
-test('meta.received is when the store took a record, and sorts by it', () => {
+test('meta.received is when the store took a record, which conditions compare, but not a sort', () => {
   const { s, later, now } = world();
   // Made first, received last: a backdated record can't place itself.
   const late = record(ana, { at: 1, body: text('backdated') });
@@ -62,7 +62,7 @@ test('meta.received is when the store took a record, and sorts by it', () => {
   assert.deepEqual(s.publish(late), { ok: true });
   const where = { kind: K.statement };
   assert.deepEqual(s.query({ where }).map((e) => e.id), [early.id, late.id]);
-  assert.deepEqual(s.query({ where, sort: { 'meta.received': -1 } }).map((e) => e.id), [late.id, early.id]);
+  assert.match(err(() => checkQuery({ where, sort: { 'meta.received': -1 } })), /sort is by published, updated, a body path/);
   assert.deepEqual(ids(s.query({ where: { ...where, 'meta.received': { $gte: timestamp(now()) } } })), ids([late]));
   assert.match(err(() => checkQuery({ where: { 'meta.received': { $gt: 5 } } })), /compare it with a timestamp/);
 });

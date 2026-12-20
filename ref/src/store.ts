@@ -464,8 +464,8 @@ export class Store {
   /** Does a candidate the backend found belong in the answer? */
   private admits(e: AnkhRecord, r: Read): boolean {
     if (this.isExpired(e) || !matches(e, r.where, this.indexOf(e), r.meta) || !this.visible(e, r.viewer)) return false;
-    // Sorting on a body path considers only records whose kinds index it exact (05 §2.2).
-    return !r.sort.startsWith('body.') || indexes(this.indexOf(e), r.sort.slice('body.'.length), 'exact');
+    // Sorting on a body path considers only records whose kinds index it sort, and that have a value there (05 §2.2).
+    return !r.sort.startsWith('body.') || (indexes(this.indexOf(e), r.sort.slice('body.'.length), 'sort') && sortValue(e, r.sort, r.meta) !== undefined);
   }
 
   private position(row: Row, r: Read): Position {

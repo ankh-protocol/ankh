@@ -1132,7 +1132,8 @@
           "distanceM": {
             "type": "integer",
             "index": [
-              "exact"
+              "exact",
+              "sort"
             ]
           },
           "elevationM": {
@@ -1152,7 +1153,7 @@
           "title"
         ]
       },
-      "id": "12201dbe3984d7facd2a7abb7141df88928cea1508e82aca40837421234a9d73494e",
+      "id": "1220ba87c118c30891b75bfb15e775ab8d808f35a9e08b6e01c2fad48181e76781c6",
       "indexes": {
         "title": [
           "prefix",
@@ -1162,7 +1163,8 @@
           "exact"
         ],
         "distanceM": [
-          "exact"
+          "exact",
+          "sort"
         ],
         "content": [
           "text"
@@ -1765,6 +1767,36 @@
       },
       "id": "1220271d17507969f5c9f998589dfe4d363529211c9131947809986d68a4d533ae17",
       "indexes": {}
+    },
+    {
+      "name": "listing (the vectors')",
+      "definition": {
+        "name": "listing",
+        "storage": "addressable",
+        "slot": {
+          "type": "string"
+        },
+        "fields": {
+          "title": {
+            "type": "string",
+            "max": 200
+          },
+          "price": {
+            "type": "integer",
+            "index": [
+              "exact",
+              "sort"
+            ]
+          }
+        }
+      },
+      "id": "1220dad43e6b0854fabb44a535aa9db48da1fee6eb3afbecb32d3223baa4e6ba7736",
+      "indexes": {
+        "price": [
+          "exact",
+          "sort"
+        ]
+      }
     }
   ],
   "invalid": [
@@ -2096,6 +2128,65 @@
         }
       },
       "reason": "definition.fields.n: text indexes strings and arrays of strings"
+    },
+    {
+      "name": "sort on an array, which holds several values",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "a": {
+            "type": "array",
+            "of": {
+              "type": "integer"
+            },
+            "index": [
+              "sort"
+            ]
+          }
+        }
+      },
+      "reason": "definition.fields.a: sort indexes one value of string, integer, timestamp, ulid, identity, id, address, digest, key, url, not an array"
+    },
+    {
+      "name": "sort on a field of the objects in an array",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "a": {
+            "type": "array",
+            "of": {
+              "type": "object",
+              "fields": {
+                "n": {
+                  "type": "integer",
+                  "index": [
+                    "sort"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "reason": "definition.fields.a.of.fields.n: sort indexes a path with one value, not one through an array"
+    },
+    {
+      "name": "sort on a boolean",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "b": {
+            "type": "boolean",
+            "index": [
+              "sort"
+            ]
+          }
+        }
+      },
+      "reason": "definition.fields.b: sort indexes one value of string, integer, timestamp, ulid, identity, id, address, digest, key, url, not a boolean"
     },
     {
       "name": "a mode that isn't a lowercase word",

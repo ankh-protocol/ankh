@@ -68,6 +68,7 @@ CREATE TABLE IF NOT EXISTS terms (
 CREATE INDEX IF NOT EXISTS terms_published ON terms (field, value, published, tie, seq, head);
 CREATE INDEX IF NOT EXISTS terms_updated ON terms (field, value, updated, tie, seq, head);
 CREATE INDEX IF NOT EXISTS terms_seq ON terms (seq, field, value);
+CREATE INDEX IF NOT EXISTS terms_sorted ON terms (field, value, tie, seq, head) WHERE substr(field, -1) = '~';
 CREATE VIRTUAL TABLE IF NOT EXISTS fts USING fts5 (content, tokenize = "unicode61 remove_diacritics 0");
 CREATE TABLE IF NOT EXISTS tombstones (address TEXT PRIMARY KEY, time TEXT NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS deleted (id TEXT NOT NULL, by TEXT NOT NULL, PRIMARY KEY (id, by)) WITHOUT ROWID;
@@ -83,6 +84,8 @@ const COLUMNS = new Set(['author', 'kind', 'key', 'slot', 'space']);
 const TIMES = new Set(['published', 'updated', 'expires']);
 const AUTHOR_KIND = 'author+kind';
 const PREFIX = '^';
+/** After a body path, the terms of a path indexed `sort`, read in value order (04 §5.4). */
+const SORTED = '~';
 /** The most values one condition may look up as separate ordered runs, merged. */
 const MAX_RUNS = 1_000;
 /** Counted up to this many when choosing which condition to read a query by. */
@@ -103,7 +106,7 @@ const LEAST = new Uint8Array(0);
 const GREATEST = new Uint8Array([0xff]);
 
 /** Changed whenever the schema is, so that an older database is refused rather than misread. */
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 const TRUE = new Uint8Array([1]);
 const FALSE = new Uint8Array([0]);
@@ -394,6 +397,8 @@ export class SqliteBackend implements Backend {
           for (const p of ps) terms.push([`body.${path}${PREFIX}`, p]);
         }
         if (modes.includes('text')) for (const v of values) if (typeof v === 'string') text.push(v);
+        // One value, since a path indexed sort goes through no array.
+        if (modes.includes('sort') && (typeof values[0] === 'string' || typeof values[0] === 'number')) terms.push([`body.${path}${SORTED}`, values[0]]);
       }
       const ins = this.st('INSERT INTO terms (field, value, seq, published, updated, tie, head) VALUES (?, ?, ?, ?, ?, ?, 1)');
       const tie = tieOf(e.id);
@@ -605,6 +610,10 @@ export class SqliteBackend implements Backend {
 
     // The fewest records first; a set read in any order only if it is small, since it is read whole.
     plans.sort((a, b) => a.estimate - b.estimate);
+    // Sorted by a body path: its values in order, unless a condition finds few enough records to sort.
+    if (o.sort.startsWith('body.') && !(plans[0] && plans[0].estimate < ESTIMATE_CAP)) {
+      return { rows: this.sortedByValue(`${o.sort}${SORTED}`, o, w), sorted: true };
+    }
     const ordered = timeColumn ? plans.find((p) => p.type !== 'set') : undefined;
     let plan = plans[0];
     if (plan?.type === 'set' && plan.estimate >= ESTIMATE_CAP && ordered) plan = ordered;
@@ -680,7 +689,7 @@ export class SqliteBackend implements Backend {
   }
 
   /** A run of rows in order, fetched a few at a time, growing: `first` rows, then four times as many, up to 1,024. */
-  private *run(sql: string, key: SQLInputValue[], o: ScanOptions, w: Where, first: number, start: [string | number, Uint8Array]): Generator<DbRow> {
+  private *run(sql: string, key: SQLInputValue[], o: ScanOptions, w: Where, first: number, start: [SQLInputValue, Uint8Array]): Generator<DbRow> {
     let [sv, tie] = start;
     for (let size = first; ; size = Math.min(size * 4, 1_024)) {
       const rows = this.st(sql).all(...key, sv, sv, tie, ...w.params, size) as unknown as DbRow[];
@@ -701,6 +710,17 @@ export class SqliteBackend implements Backend {
   /** All of `records` in order. */
   private *ordered(column: string, o: ScanOptions, w: Where): Generator<Row> {
     for (const r of this.run(this.orderedSql('records', column, o.dir, w), [], o, w, 16, SqliteBackend.start(o))) yield this.row(r as { seq: number; json: string })!;
+  }
+
+  /** Records with a value at a path indexed `sort`, in order of the value and then the id (05 §2.2). */
+  private *sortedByValue(field: string, o: ScanOptions, w: Where): Generator<Row> {
+    const cmp = o.dir === -1 ? '<' : '>';
+    const order = o.dir === -1 ? 'DESC' : 'ASC';
+    const head = w.parts.includes('r.head = 1') ? ' AND t.head = 1' : '';
+    const sql = `SELECT r.seq, r.json, t.value AS sv, t.tie FROM terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND substr(t.field, -1) = '${SORTED}'${head} AND (t.value ${cmp} ? OR (t.value = ? AND t.tie ${cmp} ?))${w.sql} ORDER BY t.value ${order}, t.tie ${order} LIMIT ?`;
+    // Numbers sort before text, and text before blobs, which no sorted value is.
+    const start: [SQLInputValue, Uint8Array] = o.after ? [o.after.value as string | number, tieOf(o.after.id)] : o.dir === -1 ? [GREATEST, GREATEST] : [-Infinity, LEAST];
+    for (const r of this.run(sql, [field], o, w, 16, start)) yield this.row(r as { seq: number; json: string })!;
   }
 
   /** The record of a row whose JSON was left out. */

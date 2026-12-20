@@ -337,7 +337,7 @@ cached answer ([05 §2.2](../spec/05-relays.md#22-queries)).
 | `limit` | `limit`, beside `where` |
 | whole events, always | whole records by default; `fields`, beside `where`, sends only some paths or all but some (`sig`, from a relay the client trusts), with `meta` values attached |
 | `search` (NIP-50) | `"$text"`, with `"quoted phrases"` and `-excluded` words, and `"sort": {"meta.score": -1}` for the best matches first |
-| search extensions (`language:en`, `pow:20`, `sort:hot`) | conditions and sorts on what the relay knows, under `meta`: `"meta.lang": "en"`, `"meta.work": {"$gte": 20}`, on relays that give them |
+| search extensions (`language:en`, `pow:20`) | conditions on what the relay knows, under `meta`: `"meta.lang": "en"`, `"meta.work": {"$gte": 20}`, on relays that give them |
 | NIP-13 difficulty in a filter | `"meta.work": {"$gte": …}` |
 | no way to refuse large events | `"meta.bytes": {"$lte": …}`, and `"meta.alg"` for the algorithms a client can check |
 | several filters, ORed | `"$or": [...]` |

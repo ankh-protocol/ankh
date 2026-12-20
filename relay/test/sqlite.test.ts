@@ -41,6 +41,11 @@ function world(): { mem: Store; sql: Store; records: AnkhRecord[] } {
     if (i % 3 === 0) publish(record(who, { slot: `article-${i}`, at: at(), prev: v1, body: { title: `Title ${i}, edited`, topics: [pick(TOPICS, i + 1)] } }));
     if (i % 4 === 0) publish(record(who, { slot: `article-${i}`, at: at(), prev: v1, body: { title: `Title ${i}, forked` } }));
   }
+  // Listings, priced with ties, some without a price.
+  for (let i = 0; i < 40; i++) {
+    const who = pick(people, i * 3);
+    publish(record(who, { kind: K.listing, slot: `listing-${i}`, at: at(), body: { title: `Listing ${i}`, ...(i % 9 === 0 ? {} : { price: (i % 7) * 100 }) } }));
+  }
   for (let i = 0; i < 30; i++) {
     const who = pick(people, i * 5 + 1);
     const target = pick(articles, i * 7);
@@ -72,6 +77,14 @@ const QUERIES: unknown[] = [
   { where: { kind: K.article, 'body.image.width': { $exists: false } } },
   { where: { kind: K.article }, versions: 'all' },
   { where: { kind: K.article }, versions: 'all', sort: { updated: 1 } },
+  { where: { kind: K.listing }, sort: { 'body.price': 1 } },
+  // Nothing to look up: read in the order of the sorted path.
+  { where: {}, sort: { 'body.price': 1 } },
+  { where: { 'meta.bytes': { $lte: 100_000 } }, sort: { 'body.price': -1 } },
+  { where: {}, sort: { 'body.price': -1 }, versions: 'all' },
+  { where: { kind: { $in: [K.listing, K.article] } }, sort: { 'body.price': -1 } },
+  { where: { kind: K.listing, 'body.price': { $gte: 200, $lte: 400 } }, sort: { 'body.price': -1 } },
+  { where: { author: people[0]!.identity, kind: K.listing }, sort: { 'body.price': 1 } },
   { where: { kind: K.article }, sort: { 'body.image.width': -1 } },
   { where: { kind: K.article, 'body.title': { $prefix: 'tit' } } },
   { where: { $text: 'statement quantum' } },

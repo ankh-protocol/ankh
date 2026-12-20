@@ -500,6 +500,7 @@ of **modes**:
 | `exact` | `string`, `integer`, `boolean`, `timestamp`, `ulid`, `identity`, `id`, `address`, `digest`, `key` and `url`, and arrays of them | `$eq`, `$ne`, `$in`, `$nin`, `$all`, ranges, `$exists` and joins ([05 §2.2](05-relays.md#22-queries)) |
 | `text` | `string`, and arrays of them | `$text`: full-text search, over all of a record's `text` paths at once |
 | `prefix` | `string`, and arrays of them | `$prefix`: words beginning with what someone has typed, for autocomplete |
+| `sort` | one `string`, `integer`, `timestamp`, `ulid`, `identity`, `id`, `address`, `digest`, `key` or `url`, on a path through no array | `sort` on the path ([05 §2.2](05-relays.md#22-queries)) |
 
 `text` keeps an entry for each word, which suits long text. `prefix` keeps one
 for each beginning of each word, so it suits short strings: names and titles.
@@ -515,7 +516,7 @@ autocompleted, and its words count in a full-text search alongside the body's
   "fields": {
     "title": { "type": "string", "max": 200, "index": ["prefix", "text"] },
     "region": { "type": "string", "max": 64, "index": ["exact"] },
-    "distanceM": { "type": "integer", "index": ["exact"] },
+    "distanceM": { "type": "integer", "index": ["exact", "sort"] },
     "elevationM": { "type": "array", "of": { "type": "integer" } },
     "content": { "type": "string", "index": ["text"] }
   },
@@ -523,8 +524,13 @@ autocompleted, and its words count in a full-text search alongside the body's
 }
 ```
 
-Here thousands of elevation samples are stored and served, but cost the
-relay's indexes nothing.
+Here routes can be found by their distance and sorted by it, the shortest
+or longest first, and thousands of elevation samples are stored and served,
+but cost the relay's indexes nothing.
+
+`sort` is for one value: a path that can hold several, an array or a field
+of the objects in one, has no single place in an order. Booleans aren't
+sorted. Records sort by `published` and `updated` whatever their kinds.
 
 1. **Paths.** Each indexed type has a path: the names of the fields and
    members that lead to it, joined by `.`, as in queries. A path goes through

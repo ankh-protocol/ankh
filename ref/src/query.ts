@@ -303,6 +303,10 @@ export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, met
       if (!('$text' in (q.where as Filter))) fail('invalid', `sort by ${SCORE} needs $text`);
       if (dir !== -1) fail('invalid', `${SCORE} sorts -1: best matches first`);
     } else {
+      // Only what can be read in order: the times, and body paths kinds index `sort` (05 §2.2).
+      if (field !== 'published' && field !== 'updated' && !field.startsWith('body.')) {
+        fail('invalid', `sort is by published, updated, a body path, or ${SCORE} with $text, not ${field}`);
+      }
       checkPath(field, false, { meta });
       if (dir !== 1 && dir !== -1) fail('invalid', 'sort is 1 (ascending) or -1 (descending)');
     }
@@ -650,7 +654,7 @@ export function resolveSubqueries(f: Filter, run: (f: Filter) => AnkhRecord[], l
   return out;
 }
 
-/** The value a record sorts by: the first of a field's values (05 §2.2). */
+/** The value a record sorts by (05 §2.2): its one value at the field, or the first of several. */
 export function sortValue(e: AnkhRecord, field: string, meta: MetaOf = recordMeta): Scalar | undefined {
   const v = leaves(valuesOf(e, field, false, meta))[0];
   return isScalar(v) ? v : undefined;

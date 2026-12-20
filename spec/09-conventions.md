@@ -198,9 +198,10 @@ icon, is a media object too, named for what it is.
   `quote` and the like, so that relays can find replies to an address whatever version
   they saw ([04 §6.3](04-records.md#63-references-to-records)).
 - Index names and titles `prefix` and `text`; `content` and `summary` `text`.
-- Index what people filter or sort by, `topics`, `start`, `amount`, `exact`,
-  and nothing else. Every indexed value costs every relay that keeps the
-  record, and a kind's index can never be changed without making a new kind.
+- Index what people filter by, `topics`, `start`, `amount`, `exact`, and
+  what they sort by, a `start` or a `price`, `sort` too, and nothing else.
+  Every indexed value costs every relay that keeps the record, and a kind's
+  index can never be changed without making a new kind.
 - Don't index large arrays of numbers, binary data, or URLs nobody looks up.
 
 ## 6. Patterns

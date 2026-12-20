@@ -175,8 +175,34 @@ test('a body path is found only in records whose kinds index it, even by negatio
   assert.deepEqual(s.query({ where: { kind, 'body.topics': { $not: { $eq: 'quantum' } } } }).map((e) => e.id), [indexed.id]);
   // $or is true if any part is true, so a header condition can carry a record.
   assert.deepEqual(ids(s.query({ where: { kind, $or: [{ 'body.topics': 'nostr' }, { author: ben.identity }] } })), ids([indexed, unindexed]));
-  // Sorting on a body path keeps only records whose kinds index it.
-  assert.deepEqual(s.query({ where: { kind }, sort: { 'body.topics': 1 } }).map((e) => e.id), [indexed.id]);
+  // A sort on a body path is only on one its kinds index sort.
+  assert.equal(s.query({ where: { kind }, sort: { 'body.topics': 1 } }).length, 0);
+});
+
+test('sorting on a body path its kind indexes sort: records without a value there, or of kinds that don\'t, are left out', () => {
+  const s = world();
+  const listing = (who: typeof ana, slot: string, price?: number) => post(who, { kind: K.listing, slot, body: { title: slot, ...(price === undefined ? {} : { price }) } });
+  const cheap = listing(ana, 'cheap', 300);
+  const dear = listing(ben, 'dear', 1200);
+  const middle = listing(cat, 'middle', 800);
+  const tied = listing(ana, 'tied', 800);
+  const unpriced = listing(ben, 'unpriced');
+  // An article is in the answer to the same filter, but its kind doesn't index price.
+  put(s, cheap, dear, middle, tied, unpriced, post(cat, { slot: 'x', body: text('x') }));
+  const where = { kind: { $in: [K.listing, K.article] } };
+  const byPrice = (dir: 1 | -1) => s.query({ where, sort: { 'body.price': dir } }).map((e) => e.id);
+  const mid = [middle.id, tied.id].sort();
+  assert.deepEqual(byPrice(1), [cheap.id, ...mid, dear.id]);
+  assert.deepEqual(byPrice(-1), [dear.id, ...[...mid].reverse(), cheap.id]);
+  // Pages go on where the last ended, through the tie.
+  const seen: string[] = [];
+  let after: string | undefined;
+  do {
+    const page = s.page({ where, sort: { 'body.price': 1 }, limit: 1 }, after === undefined ? {} : { after });
+    seen.push(...page.records.map((e) => e.id));
+    after = page.next;
+  } while (after);
+  assert.deepEqual(seen, byPrice(1));
 });
 
 test('joins: a home feed from follow slots, minus mutes', () => {
@@ -268,7 +294,8 @@ test('invalid queries', () => {
   assert.match(bad({ where: {}, sort: { 'meta.score': -1 } }), /needs \$text/);
   assert.match(bad({ where: { $text: 'x' }, sort: { 'meta.score': 1 } }), /best matches first/);
   assert.equal(bad({ where: { kind: K.statement, $text: 'x' }, sort: { 'meta.score': -1 } }), 'no error');
-  assert.match(bad({ where: { $text: 'x' }, sort: { score: -1 } }), /unknown field score/);
+  assert.match(bad({ where: { $text: 'x' }, sort: { score: -1 } }), /sort is by published, updated, a body path/);
+  for (const field of ['author', 'kind', 'slot', 'expires', 'id', 'meta.bytes']) assert.match(bad({ where: {}, sort: { [field]: 1 } }), /sort is by/, field);
   assert.match(bad({ where: { address: 'x' } }), /unknown field address/);
   assert.equal(bad({ where: { published: { $gte: at(0) } }, sort: { 'body.start': 1 }, limit: 10, versions: 'all' }), 'no error');
 });

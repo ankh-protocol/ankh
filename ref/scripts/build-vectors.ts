@@ -27,7 +27,7 @@ import { validateRecord } from '../src/validate.ts';
 import { at, DEFINITIONS, kem, key, makeIdentity, root, T0 } from '../test/helpers.ts';
 
 /** The kinds the record and query vectors use, besides the core kinds. */
-const VECTOR_KINDS = ['post', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'ticket'] as const;
+const VECTOR_KINDS = ['post', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'ticket', 'listing'] as const;
 const K = Object.fromEntries(VECTOR_KINDS.map((n) => [n, kindOf(DEFINITIONS[n])])) as Record<(typeof VECTOR_KINDS)[number], string>;
 
 function encodingVectors() {
@@ -187,7 +187,7 @@ function kindVectors() {
     fields: {
       title: { type: 'string', max: 200, index: ['prefix', 'text'] },
       region: { type: 'string', max: 64, index: ['exact'] },
-      distanceM: { type: 'integer', index: ['exact'] },
+      distanceM: { type: 'integer', index: ['exact', 'sort'] },
       elevationM: { type: 'array', of: { type: 'integer' } },
       content: { type: 'string', index: ['text'] },
     },
@@ -243,6 +243,9 @@ function kindVectors() {
     { name: 'exact on an array of arrays', definition: regular({ a: { type: 'array', of: { type: 'array', of: { type: 'string' } }, index: ['exact'] } }) },
     { name: 'exact on base64url', definition: regular({ b: { type: 'base64url', index: ['exact'] } }) },
     { name: 'text on an integer', definition: regular({ n: { type: 'integer', index: ['text'] } }) },
+    { name: 'sort on an array, which holds several values', definition: regular({ a: { type: 'array', of: { type: 'integer' }, index: ['sort'] } }) },
+    { name: 'sort on a field of the objects in an array', definition: regular({ a: { type: 'array', of: { type: 'object', fields: { n: { type: 'integer', index: ['sort'] } } } } }) },
+    { name: 'sort on a boolean', definition: regular({ b: { type: 'boolean', index: ['sort'] } }) },
     { name: 'a mode that isn\'t a lowercase word', definition: regular({ s: { type: 'string', index: ['Geo'] } }) },
     { name: 'a mode twice', definition: regular({ s: { type: 'string', index: ['text', 'text'] } }) },
     { name: 'index on an array\'s of', definition: regular({ a: { type: 'array', of: { type: 'string', index: ['exact'] } } }) },
@@ -558,6 +561,9 @@ function keyVectors() {
     { name: 'a removal naming a public address: invalid', record: inClub(1, { at: 502_200, kind: REMOVAL_KIND, body: { addresses: [ivyPublicPost] } }) },
     { name: 'a removal naming a member record: invalid', record: inClub(1, { at: 502_300, kind: REMOVAL_KIND, body: { addresses: [formatAddress(id, MEMBER_KIND, ivy.identity, club)] } }) },
     { name: 'a removal naming the space record: invalid', record: inClub(1, { at: 502_400, kind: REMOVAL_KIND, body: { addresses: [club] } }) },
+    { name: 'a listing priced 1200: valid', record: addressable(1, { at: 610_000, kind: K.listing, slot: 'bike', body: { title: 'A bike', price: 1200 } }) },
+    { name: 'a listing priced 300: valid', record: addressable(1, { at: 611_000, kind: K.listing, slot: 'lamp', body: { title: 'A lamp', price: 300 } }) },
+    { name: 'a listing with no price: valid', record: addressable(1, { at: 612_000, kind: K.listing, slot: 'free', body: { title: 'Free to a good home' } }) },
     { name: 'a statement made at the same moment as the next: valid', record: regular(1, { at: 600_000, kind: K.statement, body: { content: 'At the same moment, one.' } }) },
     { name: 'a statement made at the same moment as the last: valid', record: regular(1, { at: 600_000, kind: K.statement, body: { content: 'At the same moment, two.' } }) },
   ];
@@ -588,6 +594,7 @@ function keyVectors() {
     { name: 'updated in a window: regular records by their published, addressable ones by their updated', query: { where: { kind: { $nin: [KEY_KIND, DEF_KIND] }, updated: { $gte: at(195_000), $lt: at(390_000) } }, versions: 'all' } },
     { name: 'records published at the same moment: ties go by id, in the direction of the sort, the greatest first here', query: { where: { kind: K.statement, published: at(600_000) } } },
     { name: 'the same, oldest first: ties by id, the least first', query: { where: { kind: K.statement, published: at(600_000) }, sort: { published: 1 } } },
+    { name: 'sorted by a body path its kind indexes sort, the cheapest first; a listing with no price is left out', query: { where: { kind: K.listing }, sort: { 'body.price': 1 } } },
     { name: 'published in a window', query: { where: { kind: { $nin: [KEY_KIND, DEF_KIND] }, published: { $gte: at(150_000), $lt: at(390_000) } } } },
     { name: 'a kind\'s definition by the kind, the slot of its def records', query: { where: { kind: DEF_KIND, slot: K.article } } },
     { name: 'definitions by name', query: { where: { kind: DEF_KIND, 'body.name': { $in: ['post', 'note'] } } } },

@@ -1,5 +1,5 @@
 {
-  "description": "Records validated against the key records in keys.json (04), knowing the core kinds and these kinds from kinds.json: post, statement, note, article, profile, follow, reaction, ticket.",
+  "description": "Records validated against the key records in keys.json (04), knowing the core kinds and these kinds from kinds.json: post, statement, note, article, profile, follow, reaction, ticket, listing.",
   "kinds": {
     "post": "1220af3f1fc32e50c5201892b8194188b0592486e806b7220be9b4386161abd3e3e8",
     "statement": "12208975d5daee7da2ce30599ce8c00a36a612efc50dbd2314c1935c958e0dc51037",
@@ -8,7 +8,8 @@
     "profile": "12208d5c22b5c74894871522104c3efbb1024a456ab721cfbcf57462a08e031be05a",
     "follow": "12207c0ffa0ed5a34c1a434d690ad6e34f2c4d7d42fbb11bb7bdaf85f07080e9f11a",
     "reaction": "1220a144b399ee849ed7baa8b8d33c0f6be9fa99e34845f2b13a8a55a4f2f040c6fb",
-    "ticket": "1220271d17507969f5c9f998589dfe4d363529211c9131947809986d68a4d533ae17"
+    "ticket": "1220271d17507969f5c9f998589dfe4d363529211c9131947809986d68a4d533ae17",
+    "listing": "1220dad43e6b0854fabb44a535aa9db48da1fee6eb3afbecb32d3223baa4e6ba7736"
   },
   "cases": [
     {
@@ -908,6 +909,44 @@
           ]
         },
         "sig": "OfdNQI15sl8YvB6UhPyZi4jRnMhQxV3HRpvDTBVh30btJUa7_tfCAJ64bUjhLOHAlSzVizakuy37sOwp2QvUfYiL7GPJ_AmJZEsJJqCjPBiCXYR5mfXbrVqk4WFNs0vi8EjIq2Wdd0q-tqYqJCHg8qtd1L00UFI3oWffdewPYZ9L7TjtfXqbX7jVeGw1a2V8mX_yrEKs7cJJEkxGJXFPfV_0615uR4pVf60yaI1RC6_-kErbm77YfD32ExnUXvadaU3baRb07aMoXjGGQdiEru-6jMRZDNIdNmJmUxLNDDsy_2JfJtIfvewxYZDnphvulN5cpXBOCj9IzFhwi_fnHGHkZl4WZ5vH84ejq1swN8ZhzPllrBwqXf2RVNC-1HVZl-Yusa3k3cto6z_8VldCnOXhJIs3qkfK37N0_GiVTBO8XHsZrgulgVHxGenu75y5c_IyXrchx6NALRr3-S1USHa-Z4SErfjcr0EXK6rc6VcgxEO7YosRxmzFxFHl8OityWx47tIz6SxR0TjNtw9ElKCYOxMNPZVi7Ss1-yy2bvZerVcuwZWHLbK7BjWy5TVvZCJrobTWsb2EPgrXmLi1XgmB6EznZxvnlhotr5pr58WpKNLRu2PIYnvfaVZMZJJiRvdRt01iukq1seXTwrFTsMYKnY5U9wyRljKnnz8TcKpaI2NldOqzjeCt1IzNjQDA7Kbd3D5bQcV0kt1HAykROU-S7MmS40QS59ThYObTpUpPDnBXy-YOfTaqM-ky30PVurfnZ0NTgDhrowmOkPNmGQhHEcpONKbyBNRPkVEphd2nFFwlK9MJh1qncmbzJG-UjWyNMm3pb-LogaBo1SixqVhyjtSS6c3T2QQgAAAAAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": true,
+        "signer": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
+        "warn": false
+      }
+    },
+    {
+      "name": "the def record of listing, from the laptop, its slot the kind it defines: valid",
+      "record": {
+        "id": "122046d674464596650f922efddd02e57ef610a0ff03f6ef527b25d56695197f771a",
+        "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
+        "key": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
+        "kind": "1220463a6fc142491558896616c8b267bec093ec0393d9bdd47b15bc68617641778b",
+        "published": "2025-12-07T00:00:01.508Z",
+        "updated": "2025-12-07T00:00:01.508Z",
+        "slot": "1220dad43e6b0854fabb44a535aa9db48da1fee6eb3afbecb32d3223baa4e6ba7736",
+        "body": {
+          "name": "listing",
+          "storage": "addressable",
+          "slot": {
+            "type": "string"
+          },
+          "fields": {
+            "title": {
+              "type": "string",
+              "max": 200
+            },
+            "price": {
+              "type": "integer",
+              "index": [
+                "exact",
+                "sort"
+              ]
+            }
+          }
+        },
+        "sig": "OWe2gYFSdhCaIB6Nl2DSuLVSa8JWX7JWgF_GC95bHqf8WxxsaTCLNzFKyNo_DfodJpjyMsmHp5ynTyszTI22NKFvcvVcOwN0JV5GQRfft437gypL18bZvMl5kQMdLDaLuo1TixhvPF5mV_Parj2Aw0C3lA4d7aBvMWRahK7aTMZOinr0TLp0r8F3RG8J0f35XrWvBeuuNzCshq79RZjWng1UUZyJ01-VU5iDTbceKNom-PKxGKjbVI88vwn-5IrHqqZ1qsfW9jAGG3jAHtYR48Ims-pXDOP34_K0L3ch561XA8MD9zzttqpJwi0pe0OOffcXtTJjLOgnWnd28GQZlfrFG0GteE5MViyxxFsZtXSCz1FPXwZlxqGiW-wCLoOVXsIkj14rnKwOWRjBqdKks5UgslcYFFp576t2tSnF--db6yyzPYLk-XR8tcbRC1KFhnBrXfWI2bW4FSTyy3Ou3LSe2HRk_5blRww9v5ZnOnQ7rUlhRyCMmoTgxhTPHQ5CpLSLS6teUZj2wqVkTyTRFD-535d-kAdhe9hmmNUu4wuBi2PrV24ZtbPMp7m6JJOsVabZLl4pD1ZeKgJxvTMPE3mzkEuQzNIBRpFeHk5ivb1Dapy0FIl6_xMpYrJI5j9LvnzutSVbN7syPCSbbcxUF_xsTKv5EtRMuMuwsgRdY1jrzqNm9RhYB0EQ_3T00gxhY6IwmjdEjcvglabVQZy23Y6igPp_ZhvYlPIGiLxwomMP_1dV2mKlnr3ppenqw1LhzFBLs4hGms1bU5BCncuSu5WWXPRkCYxHk0TRyHu_y8KpmH0dRFpTomPyaT9eTXyNk4IOwCqVNH7PsFqWfpa3cQ3QxvTFzzxrEMysAAAAAAAAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": true,
@@ -3014,6 +3053,71 @@
         "code": "invalid",
         "reason": "invalid: a removal can't remove the space record or member records",
         "unresolved": false
+      }
+    },
+    {
+      "name": "a listing priced 1200: valid",
+      "record": {
+        "id": "122072f56142340f869f47ec90ff0b57291844dddc97a642d6b9de3fb7974d6b2ea8",
+        "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
+        "key": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
+        "kind": "1220dad43e6b0854fabb44a535aa9db48da1fee6eb3afbecb32d3223baa4e6ba7736",
+        "published": "2025-12-07T00:10:10.000Z",
+        "updated": "2025-12-07T00:10:10.000Z",
+        "slot": "bike",
+        "body": {
+          "title": "A bike",
+          "price": 1200
+        },
+        "sig": "OS7_uUbzWiCVaJHjg9AGt0xHA6-ojo6veOOZ8MqVq9tmHShbqG4K52eq7m07-NeJyfU2xiZ8cyJ4nAoF_8vtEZLZMlJZKgn2hPBIfQ37xSx1t79XrmcjH0Qkgp18YoUNnmqsRVXThZSPduY4wBJ4-3SFJog3qxNh1HYZqJsk-fO4zT9Pzthy6I0tuMb9ldoc4rUiYl-sQex4-6fRJkMvN7ULd79Vy0EYZkuyJxnVRKSqDv10xup9xKpiwV1e87tGSVsMvI1dX6wGYgpOlxMlo0aQSSaO6v0pqdfSoRTFMDud-1LaNHYJTgSkVL1KB2US7ew8f7ssEOWU7oqPWaw0vbf5h2MgM35JwN05KzFtYtlJqppF8qXXpXxGmclx16Jv2I1LafbSuVfskFYsR9vfC_78woDFRO5sbf3PiI29Cs5A2xuSh5nC--E4HgMoZq9EIhB0rhsMdzV1udR_yqwW5Ycmxg3ow8FRh641FF30y9yV2GcTK2zHlZVkrW3BFTuwJ9ul0sbz3hZVzkhQWKrpwmg1rOq7de1nLvkkvlvbr1avrxdIgVrebmmHjJTlScxjDnsMmipPI_PSRHNTL0OGwsSVBOSm863LRgDcVngzqqG4dGMeKXo-gdpnjGoSa9IDEKgRJojJpZ35cMimdTy-dFUbJiFNjm98_161CscV_q28Vs9s2KkPGnZIe-Ypva__qLOYPPV50MU_JuM65ZgmRHHVaTtiXGfoF6KBAC5SOp268oggLQ4tkLF22Is1-3EYbz0U73dpmOKRjHnxQu-xEuz_ccnCVrFx5onzD2JY8k2DRWX513-4tXY_U9_EiGUt0y80JE1IaPYT3HbNXoK6iG5Ru6r5GZq1s6vfhS2QiAwAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": true,
+        "signer": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
+        "warn": false
+      }
+    },
+    {
+      "name": "a listing priced 300: valid",
+      "record": {
+        "id": "12206193431773f97205ab50831d658ea79d912a2bd254af07cb4a7f773ca3e5e0e2",
+        "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
+        "key": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
+        "kind": "1220dad43e6b0854fabb44a535aa9db48da1fee6eb3afbecb32d3223baa4e6ba7736",
+        "published": "2025-12-07T00:10:11.000Z",
+        "updated": "2025-12-07T00:10:11.000Z",
+        "slot": "lamp",
+        "body": {
+          "title": "A lamp",
+          "price": 300
+        },
+        "sig": "OdfU1B0TltGPKrSC9mBm7kcZg1LNMpigMFpmMebjZGw9jKJXD2LqonSTJk_O8hmwvHb8ttpkMNHnLjGYbO6JC3Lad0Vc3S9UtZKtkubnSPZR1uC7_zt1ofWqqmURebA4dJIZFafkCxxztdqnJb3iqSGoYlZNV4prI3rq-v8HOTf2T7FT3mMH1r4T_QJOpu0075evyZb-PhdIU8vhnJRbYmM1gK91Jr55KE6wKJ6pwM5AT9Qdl4Gq2QXflvCqG7TKobJCC1sHCT2M3WOXn5_BU-eDXr02DnTDHo0vzKbOL4qXPMw2iuLcZxR9mbPEIm4WWRiCoswDsx05sKO9RkOQApTMzhCFyzdktw-0LYAOPdk0dCMI2wckjFhyCltHBFRI_vtiWCHrdr2qgJ4vCU1COBm2OcTP-uGIVhPuY6DxRg4IzFAuRskhNX2M94HwXrITJHyL2SwMoiizdw81akuLnRap_c4Q0KdWp5kpP26ylMKsy8Ko1qLNoJm53KTHQTd2u4jptzXIXefmnk4pzwmbRWFdhATHmh_eRg60CTMx3V0mK9QO4e9YX-bQ88f6OJweCLB9tHlSV_Rko0XKnoPRRCttYh1Hkm0byC_WvBU1IF15_LNExMWZ40CUT-oevgeXNLs5WndvIrD1o61dgzwnKbNS86NHPqbb4o3RjieZfnGuR90Mo-HRSwk1C3C8zL9kbnmt07ssK3TfJCRxndHVFva3l9J2FZohJ80zT3-R2G4n9Wntdg7vwRGGeM2mcY582nGQIvTE2kSV-wymZizsK5LnEg_IE39pr1I6NRtbdMJJeQiaWp5pHcMyla1m6nGbqWaHjRlBdPspx8t9_MRA5phWUbIwWh4PJUraTTmpLv0AAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": true,
+        "signer": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
+        "warn": false
+      }
+    },
+    {
+      "name": "a listing with no price: valid",
+      "record": {
+        "id": "1220b3df1c85c81071846a5f07822b0d440b06cdd74634a89c4d4aa8217748bbf49d",
+        "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
+        "key": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
+        "kind": "1220dad43e6b0854fabb44a535aa9db48da1fee6eb3afbecb32d3223baa4e6ba7736",
+        "published": "2025-12-07T00:10:12.000Z",
+        "updated": "2025-12-07T00:10:12.000Z",
+        "slot": "free",
+        "body": {
+          "title": "Free to a good home"
+        },
+        "sig": "OW3ZH5nXnpoE5dYYKsI2cmMG9nen5nT3sPlqQ2I7DkdygfKWLURelQtolCzVlsOB4YGzKcur8OD8vHO44v6S59JoKU3mZcsuNbZCTipPSWaRA7KXWEj6GxXUmDFPNJ_Y36ibIwRknRt20NOghn-DBZk7BfZWlcvxPgybeIgSn3H9sD_K1dKgkKjFpadPNIzdVXj0t0-vXR9vKtFDybNmdl-f_nKcUrPEUzCa9pZ2r2UqLRNt4uTceqMJxaGpmRH4Kl2P01zWTiZqgoWRZQ22wLDSJpMiRzQU4dyWbI9CFI5zblt58hBXXGRkvKH5idx3GGkn3K77UoBN01OVQN6LZWp3z9dCM26DJE5gTy5PyQ43h_NNJmF8lQ0zvMG0BP502KYtYTuRbFrPLwYOLgrCx7SKsQvdXZKhdciT57E87g-8fGFuWyd9NrEJUiCQ0OD92VHlbOdGUZzv7uAQMZure1X7qLXieQP21OGwKQIlrTIQqYn5UxQXKkCIXWr3yKpf3vO0FAhEVpUi7PkMgjTvVJpLtkvnbeD1EiWe0iEuHl-Uo0yixmJE7nmltlsasHqpX_yLCvjMetFK1ys8ycCW4Y1unC2rloE5Y6OkWta1zu9K7jYO9wrrw8JACBAouyi0bw3v_rmQRJxXWzymrVsmO57EtalE6B1K37nMi8iGLkKseZZWV43LIx7NpUzLT-34aG518IHPptYJTYFwqEAejivFiyvQ3kmNaJyEoawrrOx101FLXwWe7PaYTj0D1k0RnMYIX1gupzZf-zKxSsTJ0mst6aLs-08sfTnVsTCwsrVNflGc6EwMbCrXV4AZtnZWnrQvrQ3YY5S0J_nTglotqg43n5E0EpU-1OjTYRJliRpiUAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": true,
+        "signer": "1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453",
+        "warn": false
       }
     },
     {

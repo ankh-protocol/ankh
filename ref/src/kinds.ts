@@ -65,7 +65,7 @@ export interface Definition {
 }
 
 /** The modes 04 §5.4 defines. Definitions may name others, which stores leave out (05 §2.4). */
-export const INDEX_MODES = ['exact', 'text', 'prefix'] as const;
+export const INDEX_MODES = ['exact', 'text', 'prefix', 'sort'] as const;
 export type IndexMode = (typeof INDEX_MODES)[number];
 /** 04 §5.4: the most paths a definition indexes. */
 export const MAX_INDEX_PATHS = 32;
@@ -574,6 +574,8 @@ const TAKES: Record<TypeName, { optional: string[]; required?: string[] }> = {
 
 /** 04 §5.4: the types `exact` indexes, alone or in an array. */
 const SCALARS: ReadonlySet<string> = new Set(['string', 'integer', 'boolean', 'timestamp', 'ulid', 'identity', 'id', 'address', 'digest', 'key', 'url']);
+/** 04 §5.4: the types `sort` indexes, one value at a path. Not booleans: nothing is sorted true or false. */
+const SORTABLE: ReadonlySet<string> = new Set(['string', 'integer', 'timestamp', 'ulid', 'identity', 'id', 'address', 'digest', 'key', 'url']);
 /** 04 §5.2: what a slot may hold. */
 const SLOT_TYPES: ReadonlySet<string> = new Set(['string', 'ulid', 'identity', 'id', 'address', 'digest']);
 const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -585,12 +587,19 @@ const a = (name: string) => (/^[aeio]/.test(name) ? `an ${name}` : `a ${name}`);
 /** Body paths, without `body.`, to the modes a kind indexes them in. */
 export type IndexMap = ReadonlyMap<string, readonly string[]>;
 
-/** Can a type with these modes be indexed (04 §5.4)? Undefined if so, else why not. */
-function modeProblem(t: Type, mode: string): string | undefined {
+/**
+ * Can a type with these modes be indexed (04 §5.4)? Undefined if so, else why
+ * not. `single` says whether its path holds one value, going through no array.
+ */
+function modeProblem(t: Type, mode: string, single: boolean): string | undefined {
   const elem = t.type === 'array' ? t.of!.type : t.type;
   const scalar = SCALARS.has(elem) && (t.type !== 'array' || SCALARS.has(t.of!.type));
   if (mode === 'exact') return scalar ? undefined : `exact indexes ${[...SCALARS].join(', ')} and arrays of them`;
   if (mode === 'text' || mode === 'prefix') return elem === 'string' ? undefined : `${mode} indexes strings and arrays of strings`;
+  if (mode === 'sort') {
+    if (!SORTABLE.has(t.type)) return `sort indexes one value of ${[...SORTABLE].join(', ')}, not ${a(t.type)}`;
+    return single ? undefined : 'sort indexes a path with one value, not one through an array';
+  }
   // A mode this document doesn't define: allowed on any type, if it is a lowercase word (04 §5.5).
   return MODE.test(mode) ? undefined : `modes are lowercase words, not ${JSON.stringify(mode)}`;
 }
@@ -600,7 +609,7 @@ function modeProblem(t: Type, mode: string): string | undefined {
  * `reachable` says whether a path reaches it (04 §5.4), and `indexable`
  * whether it is the type of a field or an object's member.
  */
-function walk(t: Type, where: string, path: string, reachable: boolean, indexable: boolean, d: Definition, out: Map<string, string[]>): void {
+function walk(t: Type, where: string, path: string, reachable: boolean, indexable: boolean, d: Definition, out: Map<string, string[]>, single = true): void {
   const takes = TAKES[t.type];
   for (const k of Object.keys(t)) {
     if (k !== 'type' && k !== 'index' && !takes.optional.includes(k) && !takes.required?.includes(k)) {
@@ -622,14 +631,14 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
       fail('invalid', `${where}: only the type of a field or an object's member, on a path that a query can reach, takes index`);
     }
     for (const mode of t.index) {
-      const problem = modeProblem(t, mode);
+      const problem = modeProblem(t, mode, single);
       if (problem) fail('invalid', `${where}: ${problem}`);
     }
     out.set(path, [...t.index]);
   }
   switch (t.type) {
     case 'array':
-      walk(t.of!, `${where}.of`, path, reachable, false, d, out);
+      walk(t.of!, `${where}.of`, path, reachable, false, d, out, false);
       break;
     case 'map':
       walk(t.of!, `${where}.of`, path, false, false, d, out);
@@ -637,7 +646,7 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
     case 'object': {
       const fields = t.fields!;
       for (const r of t.required ?? []) if (!Object.hasOwn(fields, r)) fail('invalid', `${where}: required names ${r}, which is not in its fields`);
-      for (const [name, ft] of Object.entries(fields)) walk(ft, `${where}.fields.${name}`, path ? `${path}.${name}` : name, reachable, true, d, out);
+      for (const [name, ft] of Object.entries(fields)) walk(ft, `${where}.fields.${name}`, path ? `${path}.${name}` : name, reachable, true, d, out, single);
       break;
     }
   }

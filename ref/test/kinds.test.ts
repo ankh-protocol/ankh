@@ -228,6 +228,15 @@ test('index: only on a field\'s or an object member\'s type, on a path queries r
   assert.match(idx({ type: 'integer', index: ['text'] }), /text indexes strings/);
   assert.match(idx({ type: 'url', index: ['prefix'] }), /prefix indexes strings/);
   assert.match(idx({ type: 'array', of: { type: 'integer' }, index: ['prefix'] }), /prefix indexes strings/);
+  // sort: one value of a type that orders, on a path through no array.
+  for (const type of ['string', 'integer', 'timestamp', 'ulid', 'identity', 'id', 'address', 'digest', 'key', 'url']) {
+    assert.equal(idx({ type, index: ['sort'] }), 'no error', type);
+  }
+  assert.equal(idx({ type: 'integer', index: ['exact', 'sort'] }), 'no error');
+  assert.equal(idx({ type: 'object', fields: { w: { type: 'integer', index: ['sort'] } } }), 'no error');
+  assert.match(idx({ type: 'boolean', index: ['sort'] }), /sort indexes one value of .*, not a boolean/);
+  assert.match(idx({ type: 'array', of: { type: 'integer' }, index: ['sort'] }), /not an array/);
+  assert.match(idx({ type: 'array', of: { type: 'object', fields: { w: { type: 'integer', index: ['sort'] } } } }), /a path with one value, not one through an array/);
   // Modes this document doesn't define are allowed, on any type, if they are lowercase words.
   assert.equal(idx({ type: 'string', index: ['exact', 'geo'] }), 'no error');
   assert.equal(idx({ type: 'object', fields: {}, index: ['geo'] }), 'no error');

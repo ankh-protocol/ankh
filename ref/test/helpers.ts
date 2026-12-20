@@ -120,6 +120,16 @@ export const DEFINITIONS = {
     storage: 'regular',
     fields: { scores: { type: 'array', of: { type: 'integer' }, index: ['exact'] } },
   },
+  /** Something for sale, sorted by its price (04 §5.4). */
+  listing: {
+    name: 'listing',
+    storage: 'addressable',
+    slot: { type: 'string' },
+    fields: {
+      title: { type: 'string', max: 200 },
+      price: { type: 'integer', index: ['exact', 'sort'] },
+    },
+  },
   /** Scores again, unindexed. */
   tally: {
     name: 'tally',
