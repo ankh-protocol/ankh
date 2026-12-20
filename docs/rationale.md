@@ -803,9 +803,8 @@ the protocol had started there rather than translating Nostr's messages:
   the canonical JSON every client already makes for signatures, escaped one
   way ([05 §2.2](../spec/05-relays.md#22-queries)). Then caching doesn't
   depend on clients' good behavior. A record by id and the current version
-  at an address are queries like any other, with one URL each, which a relay
-  can cache for a long time and purge when it stores or deletes something
-  there; they have no paths of their own, which would be second URLs for the
+  at an address are queries like any other, with one URL each, cached like
+  any other; they have no paths of their own, which would be second URLs for the
   same answers, and ones clients might not use. The query stays a URL parameter, not a path segment, because most
   queries hold `/` (every `ankh:` address does), which servers and proxies
   decode, refuse or merge when it's escaped in a path.

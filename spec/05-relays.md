@@ -47,8 +47,8 @@ for example for a web page about the relay.
 
 There is no endpoint for a record by id, or for an address. Each is a query
 (§2.2), `{"versions": "all", "where": {"id": <id>}}` or
-`{"where": {"author": …, "kind": …, "slot": …}}`, with one URL like any
-other, which relays cache for a long time (§1.5). A second path for the same
+`{"where": {"author": …, "kind": …, "slot": …}}`, with one URL, cached like
+any other answer (§1.5). A second path for the same
 answer would be a second cache entry, and a path clients would have to know
 to use.
 
@@ -116,54 +116,20 @@ caching (§1.5), is why queries are made with `GET` (§2.2).
 
 ### 1.5 Caching
 
-Relays say what can be cached with ordinary `Cache-Control`
-([RFC 9111](https://www.rfc-editor.org/rfc/rfc9111)), so that browsers and
-CDNs can answer requests without reaching the relay:
+Answers can be cached with ordinary HTTP caching
+([RFC 9111](https://www.rfc-editor.org/rfc/rfc9111)), by browsers and CDNs, so
+that many clients asking the same thing needn't all reach the relay. Each
+query has one URL (§2.2), so every client that asks the same question shares
+a cached answer. Relays say what may be cached, and for how long, with
+`Cache-Control`, and may give answers an `ETag`, so that clients and caches
+can check whether an answer has changed with `If-None-Match`. How long an
+answer stays fresh is the relay's choice.
 
-- **Queries** (§2.2) have one URL each, so every client that asks the same
-  question shares a cached answer, whether or not it meant to. Answers change
-  as records arrive, and they carry an `ETag`, so that clients and caches can
-  check whether an answer has changed with `If-None-Match` and get
-  `304 Not Modified` if it hasn't. How long one stays fresh depends on what
-  the relay can tell about it:
-  - A query for one record by `id`, with `versions: "all"`, changes only
-    when the record expires or is deleted, so its answer can be cached for a
-    long time. A relay SHOULD NOT let it be cached past the record's
-    `expires`, and SHOULD purge it from its CDN when it deletes the record. A
-    deletion can't recall copies already in other caches, any more than
-    copies on other relays and clients.
-  - A query for one address, its `author`, `kind` and `slot` and nothing
-    else, changes only when a version is stored at that address or it's
-    deleted. The relay knows that query's URL, so it can purge it from its CDN
-    when that happens and let caches keep it for a long time meanwhile, with
-    `s-maxage`. Key records (§3) are fetched this way by every client that
-    checks an identity's records, and purging on write is what brings a
-    revocation to readers quickly.
-  - Any other answer can change with any record that arrives, so relays
-    SHOULD give it a short `max-age`, a few seconds, with
-    `stale-while-revalidate`. That's still enough for a CDN to absorb
-    thousands of clients asking for the same popular thread or profile at
-    once.
-
-  A relay MAY go further with its CDN's own tags, such as Fastly's
-  `Surrogate-Key` or Cloudflare's `Cache-Tag`, marking each answer with the
-  authors or addresses it depends on and purging by tag. Those aren't
-  standard HTTP, so the protocol doesn't require them.
-- **Counts** (§2.6) change with every matching record, but a count a minute
-  old is as good as a fresh one, so relays SHOULD give them a `max-age` of
-  about a minute, with `stale-while-revalidate`.
-- **CDNs** have to be set up for this: to cache JSON, which some don't by
-  default, and to keep the whole query string in the cache key. A relay MUST
-  NOT let a cache ignore or reorder the query string.
-- **The information document** (§5) can be cached for minutes or hours.
-- **Subscriptions** (§2.5) are sent with `Cache-Control: no-store`.
-- **Authenticated requests** (§4) can be answered differently for each
-  identity. Shared caches don't reuse answers to requests with
-  `Authorization` unless they're told they may
-  ([RFC 9111 §3.5](https://www.rfc-editor.org/rfc/rfc9111#section-3.5)).
-  A relay MUST NOT mark an answer `public`, or give it `s-maxage`, if it
-  depends on who asked, as answers that reach into a space do
-  ([11 §6.4](11-spaces.md#64-caching)).
+An answer that depends on who asked, as answers that reach into a space do
+([11 §6.4](11-spaces.md#64-caching)), MUST NOT be marked for shared caches:
+not `public`, and without `s-maxage`. Shared caches don't reuse answers to
+requests with `Authorization` unless they're told they may
+([RFC 9111 §3.5](https://www.rfc-editor.org/rfc/rfc9111#section-3.5)).
 
 ### 1.6 Errors
 

@@ -17,8 +17,7 @@ nobody can rely on go unused.
   may refuse ([05 §2.4](../spec/05-relays.md#24-what-relays-index)), keeping
   old versions, compression, resuming subscriptions, exact counts and
   HyperLogLog registers ([05 §2.6](../spec/05-relays.md#26-counts),
-  [§2.7](../spec/05-relays.md#27-merging-counts-across-relays)), and caching
-  and purging ([05 §1.5](../spec/05-relays.md#15-caching)). For each, decide
+  [§2.7](../spec/05-relays.md#27-merging-counts-across-relays)). For each, decide
   whether it's needed for clients to work everywhere, whether it's cheap
   enough to require of every relay, and if it stays optional, how clients
   learn whether a relay supports it.
