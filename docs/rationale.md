@@ -573,6 +573,15 @@ know, over the record's members and the body's paths. MongoDB's aggregation
 pipeline is left out: its results aren't signed records, its cost can't be
 bounded, and it can't be kept live for a subscription.
 
+One rule differs on purpose. In MongoDB, each bound of a range finds its own
+element of an array, so `{"$gte": 10, "$lte": 20}` matches `[5, 25]`. That
+surprises people, and it means an index can use only one bound: a relay
+reading values from 10 to 20 never sees that record. In Ankh the bounds in
+one condition are met by the same value, which is what a range is read to
+mean and what an index finds by reading from one bound to the other; bounds
+written as separate conditions in `$and` still find their own elements
+([05 §2.2](../spec/05-relays.md#22-queries)).
+
 What makes it safe to expose to strangers is that a relay owes no one an
 answer: it may refuse any query and say why, as Firestore does, and it may
 send a short page with a cursor rather than read on, so no one request costs

@@ -509,8 +509,18 @@ function applyOperators(values: unknown[], ops: Record<string, unknown>, c: Cont
   const ls = leaves(values);
   const eq = (x: unknown) => ls.some((l) => l === x);
   const known = (mode: IndexMode) => c.whole === true || c.path === undefined || indexes(c.index, c.path, mode);
+  // The bounds of a range in one condition are met by the same value (05 §2.2).
+  const bounds = Object.entries(ops).filter(([op]) => RANGE.has(op));
+  const inRange = (l: unknown) =>
+    bounds.every(([op, v]) => {
+      const r = compare(l, v as Scalar);
+      if (r === undefined) return false;
+      return op === '$gt' ? r > 0 : op === '$gte' ? r >= 0 : op === '$lt' ? r < 0 : r <= 0;
+    });
+  const entries = Object.entries(ops).filter(([op]) => !RANGE.has(op));
+  if (bounds.length > 0) entries.push(['$range', undefined]);
   return and(
-    Object.entries(ops).map(([op, v]): Tri => {
+    entries.map(([op, v]): Tri => {
       switch (op) {
         case '$not':
           return not(applyOperators(values, v as Record<string, unknown>, c));
@@ -544,14 +554,8 @@ function applyOperators(values: unknown[], ops: Record<string, unknown>, c: Cont
           return !(v as unknown[]).some(eq);
         case '$all':
           return (v as unknown[]).length > 0 && (v as unknown[]).every(eq);
-        case '$gt':
-          return ls.some((l) => { const r = compare(l, v as Scalar); return r !== undefined && r > 0; });
-        case '$gte':
-          return ls.some((l) => { const r = compare(l, v as Scalar); return r !== undefined && r >= 0; });
-        case '$lt':
-          return ls.some((l) => { const r = compare(l, v as Scalar); return r !== undefined && r < 0; });
-        case '$lte':
-          return ls.some((l) => { const r = compare(l, v as Scalar); return r !== undefined && r <= 0; });
+        case '$range':
+          return ls.some(inRange);
         case '$exists':
           return (values.length > 0) === v;
         default:

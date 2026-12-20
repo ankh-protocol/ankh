@@ -415,7 +415,7 @@ it; a member whose value is an object of operators applies them all:
 | `$in` | equals any of the values in an array, or of a subquery (§2.3) |
 | `$nin` | equals none of them, or is absent |
 | `$all` | is an array containing every one of the values |
-| `$gt`, `$gte`, `$lt`, `$lte` | is greater or less than the value |
+| `$gt`, `$gte`, `$lt`, `$lte` | is greater or less than the value; the bounds in one condition are met by the same value |
 | `$exists` | is present (`true`) or absent (`false`) |
 | `$elemMatch` | is an array with at least one element matching the filter given, so that several conditions hold for the same element |
 | `$not` | doesn't match the operators given |
@@ -452,10 +452,14 @@ element matches it, so `{"body.topics": "quantum"}` finds every record whose
   "published": { "$gte": "2026-12-01T00:00:00.000Z" } }
 ```
 
-Each condition finds its own element. Against `"scores": [5, 25]`,
-`{"body.scores": {"$gte": 10, "$lte": 20}}` matches, because 25 is at least 10
-and 5 is at most 20. To make one element meet both, use `$elemMatch`:
-`{"body.scores": {"$elemMatch": {"$gte": 10, "$lte": 20}}}`.
+Each condition finds its own element, except that the bounds of a range in
+one condition are met by the same value: against `"scores": [5, 25]`,
+`{"body.scores": {"$gte": 10, "$lte": 20}}` doesn't match, since no score is
+from 10 to 20, while `{"$and": [{"body.scores": {"$gte": 10}}, {"body.scores": {"$lte": 20}}]}`
+does. This is where Ankh differs from MongoDB, whose bounds each find their
+own element. To make one element of an array of objects meet conditions on
+several of its fields, use `$elemMatch`:
+`{"body.media": {"$elemMatch": {"type": "image/png", "width": {"$gte": 1000}}}}`.
 
 **Unindexed paths.** A condition on a body path is decided only for records
 whose kind indexes the path in the mode it needs: `prefix` for `$prefix`, and

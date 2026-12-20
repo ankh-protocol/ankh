@@ -566,9 +566,9 @@ export class SqliteBackend implements Backend {
       const field = termField(c.field);
       if (field === undefined || !field.startsWith('body.')) continue;
       if ('range' in c) {
-        // One bound only: in an array, each bound may be met by a different element (05 §2.2).
-        const r = c.range[0]!;
-        plans.push(this.termSet(field, `t.value ${SQL_OP[r.op]} ?`, [r.v], w));
+        // Every bound, since one value meets them all (05 §2.2).
+        const cond = c.range.map((r) => `t.value ${SQL_OP[r.op]} ?`).join(' AND ');
+        plans.push(this.termSet(field, cond, c.range.map((r) => r.v), w));
       }
       if ('exists' in c) plans.push(this.termSet(field, '1', [], w));
       if ('prefix' in c && c.prefix !== '') plans.push(this.termSet(`${field}${PREFIX}`, 't.value >= ? AND t.value < ?', [c.prefix, `${c.prefix}\u{10FFFF}`], w));

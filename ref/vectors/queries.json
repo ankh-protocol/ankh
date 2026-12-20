@@ -88,6 +88,40 @@
       ]
     },
     {
+      "name": "a range on an array: both bounds met by one element, so not [\"ankh\", \"pq\"], whose elements each meet only one",
+      "query": {
+        "where": {
+          "body.topics": {
+            "$gt": "b",
+            "$lt": "p"
+          }
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "the same bounds as separate conditions: each finds its own element",
+      "query": {
+        "where": {
+          "$and": [
+            {
+              "body.topics": {
+                "$gt": "b"
+              }
+            },
+            {
+              "body.topics": {
+                "$lt": "p"
+              }
+            }
+          ]
+        }
+      },
+      "expected": [
+        "1220ab301791dbfcc0f65a12d63116bfdfe2aa912c9b78ee0215c835234069e369bf"
+      ]
+    },
+    {
       "name": "a path indexed only text: conditions on it are never decided",
       "query": {
         "where": {

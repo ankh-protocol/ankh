@@ -578,6 +578,8 @@ function keyVectors() {
     { name: 'the heads of the laptop article\'s address: one, after the merge', query: { where: { author: id, kind: K.article, slot } } },
     { name: 'a body array field: only records whose kinds index it, so not the phone note', query: { where: { 'body.topics': 'ankh' } } },
     { name: 'a negation on a body path: still only records whose kinds index it', query: { where: { kind: { $in: [K.post, K.note] }, 'body.topics': { $ne: 'nostr' } } } },
+    { name: 'a range on an array: both bounds met by one element, so not ["ankh", "pq"], whose elements each meet only one', query: { where: { 'body.topics': { $gt: 'b', $lt: 'p' } } } },
+    { name: 'the same bounds as separate conditions: each finds its own element', query: { where: { $and: [{ 'body.topics': { $gt: 'b' } }, { 'body.topics': { $lt: 'p' } }] } } },
     { name: 'a path indexed only text: conditions on it are never decided', query: { where: { 'body.content': 'Hi from Ivy.' } } },
     { name: 'several authors and kinds', query: { where: { author: { $in: [id, ivy.identity] }, kind: { $in: [K.post, K.profile] } }, sort: { published: 1 } } },
     { name: 'every version of every kind but keys and definitions, by updated: a regular record\'s is its published', query: { where: { kind: { $nin: [KEY_KIND, DEF_KIND] } }, versions: 'all' } },

@@ -67,6 +67,8 @@ const QUERIES: unknown[] = [
   { where: { 'body.topics': { $all: ['ankh', 'quantum'] } } },
   { where: { 'body.topics': { $nin: ['ankh'] }, kind: K.statement } },
   { where: { kind: K.article, 'body.image.width': { $gte: 300, $lt: 900 } } },
+  { where: { 'body.topics': { $gt: 'b', $lt: 'p' } } },
+  { where: { $and: [{ 'body.topics': { $gt: 'b' } }, { 'body.topics': { $lt: 'p' } }] } },
   { where: { kind: K.article, 'body.image.width': { $exists: false } } },
   { where: { kind: K.article }, versions: 'all' },
   { where: { kind: K.article }, versions: 'all', sort: { updated: 1 } },

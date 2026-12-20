@@ -100,8 +100,11 @@ test('$elemMatch keeps conditions on the same element', () => {
   put(s, scores);
   assert.equal(s.query({ where: { 'body.scores': { $elemMatch: { $gt: 5, $lt: 10 } } } }).length, 1);
   assert.equal(s.query({ where: { 'body.scores': { $elemMatch: { $gt: 3, $lt: 9 } } } }).length, 0);
-  // Without $elemMatch, each condition finds its own element (05 §2.2).
-  assert.equal(s.query({ where: { 'body.scores': { $gt: 3, $lt: 9 } } }).length, 1);
+  // A range's bounds in one condition are met by the same value, without $elemMatch (05 §2.2)...
+  assert.equal(s.query({ where: { 'body.scores': { $gt: 3, $lt: 9 } } }).length, 0);
+  assert.equal(s.query({ where: { 'body.scores': { $gt: 3, $lt: 10 } } }).length, 1);
+  // ...while separate conditions each find their own element.
+  assert.equal(s.query({ where: { $and: [{ 'body.scores': { $gt: 3 } }, { 'body.scores': { $lt: 9 } }] } }).length, 1);
   // The same filters on a record whose kind doesn't index the paths are never decided.
   put(s, post(ben, { kind: K.tally, body: { scores: [3, 9] } }));
   assert.equal(s.query({ where: { 'body.scores': { $elemMatch: { $gt: 5, $lt: 10 } } } }).length, 1);
