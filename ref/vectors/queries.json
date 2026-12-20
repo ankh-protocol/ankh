@@ -22,7 +22,10 @@
           "kind": "12208975d5daee7da2ce30599ce8c00a36a612efc50dbd2314c1935c958e0dc51037"
         }
       },
-      "expected": []
+      "expected": [
+        "1220733c5d95aa6a65e89db66fa06f44e3226af3d0d230758d2eebf3061c6075392a",
+        "122017eee7c9a25dd9a3d9c3963ecaa52bf933d990bae32729d746ab65fdbdf3ed49"
+      ]
     },
     {
       "name": "every version of the laptop article",
@@ -172,6 +175,8 @@
         "versions": "all"
       },
       "expected": [
+        "1220733c5d95aa6a65e89db66fa06f44e3226af3d0d230758d2eebf3061c6075392a",
+        "122017eee7c9a25dd9a3d9c3963ecaa52bf933d990bae32729d746ab65fdbdf3ed49",
         "12207019e97a8c0c10ba3fee87e493d74b56406c232f98d31e5509e315c7a42a03f5",
         "12200402452db2dd4c7d2f61dbf5c18f4cfa5c6fe7508abbbfe8c332391f724fe31a",
         "122067c52cd1d0114aa16159bf874300fd64e6439dad1b3fa634b25469acd67c07e7",
@@ -209,6 +214,35 @@
         "12206b4935d77b6b133b63d2219c340c853e003bc0323de571e7d3e44599a2a64beb",
         "1220ab301791dbfcc0f65a12d63116bfdfe2aa912c9b78ee0215c835234069e369bf",
         "1220c82593d599c7e81d9ab4512f18f7bac47e74ca98f90ab40bd4ec2009d93c9248"
+      ]
+    },
+    {
+      "name": "records published at the same moment: ties go by id, in the direction of the sort, the greatest first here",
+      "query": {
+        "where": {
+          "kind": "12208975d5daee7da2ce30599ce8c00a36a612efc50dbd2314c1935c958e0dc51037",
+          "published": "2025-12-07T00:10:00.000Z"
+        }
+      },
+      "expected": [
+        "1220733c5d95aa6a65e89db66fa06f44e3226af3d0d230758d2eebf3061c6075392a",
+        "122017eee7c9a25dd9a3d9c3963ecaa52bf933d990bae32729d746ab65fdbdf3ed49"
+      ]
+    },
+    {
+      "name": "the same, oldest first: ties by id, the least first",
+      "query": {
+        "where": {
+          "kind": "12208975d5daee7da2ce30599ce8c00a36a612efc50dbd2314c1935c958e0dc51037",
+          "published": "2025-12-07T00:10:00.000Z"
+        },
+        "sort": {
+          "published": 1
+        }
+      },
+      "expected": [
+        "122017eee7c9a25dd9a3d9c3963ecaa52bf933d990bae32729d746ab65fdbdf3ed49",
+        "1220733c5d95aa6a65e89db66fa06f44e3226af3d0d230758d2eebf3061c6075392a"
       ]
     },
     {
@@ -400,6 +434,8 @@
         }
       },
       "expected": [
+        "1220733c5d95aa6a65e89db66fa06f44e3226af3d0d230758d2eebf3061c6075392a",
+        "122017eee7c9a25dd9a3d9c3963ecaa52bf933d990bae32729d746ab65fdbdf3ed49",
         "12207019e97a8c0c10ba3fee87e493d74b56406c232f98d31e5509e315c7a42a03f5",
         "12200402452db2dd4c7d2f61dbf5c18f4cfa5c6fe7508abbbfe8c332391f724fe31a",
         "122067c52cd1d0114aa16159bf874300fd64e6439dad1b3fa634b25469acd67c07e7",
@@ -429,6 +465,8 @@
         }
       },
       "expected": [
+        "1220733c5d95aa6a65e89db66fa06f44e3226af3d0d230758d2eebf3061c6075392a",
+        "122017eee7c9a25dd9a3d9c3963ecaa52bf933d990bae32729d746ab65fdbdf3ed49",
         "12207019e97a8c0c10ba3fee87e493d74b56406c232f98d31e5509e315c7a42a03f5",
         "12200402452db2dd4c7d2f61dbf5c18f4cfa5c6fe7508abbbfe8c332391f724fe31a",
         "122067c52cd1d0114aa16159bf874300fd64e6439dad1b3fa634b25469acd67c07e7",
@@ -804,9 +842,9 @@
           "kind": "12208975d5daee7da2ce30599ce8c00a36a612efc50dbd2314c1935c958e0dc51037"
         }
       },
-      "expected": 0,
-      "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-      "estimate": 0
+      "expected": 2,
+      "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "estimate": 2
     },
     {
       "name": "articles: one per address, though it has had several heads",

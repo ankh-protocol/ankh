@@ -8,7 +8,7 @@ import { addressOf, isAddressable, type AnkhRecord } from './record.ts';
 import { compareStrings, type Filter, type Scalar } from './query.ts';
 import type { Definition, IndexMap } from './kinds.ts';
 
-/** A record as a backend holds it, with its `seq`: the order the backend took records in. */
+/** A record as a backend holds it, with its `seq`: the order the backend took records in, which subscriptions resume by (05 §2.5). */
 export interface Row {
   record: AnkhRecord;
   seq: number;
@@ -16,17 +16,17 @@ export interface Row {
   score?: number;
 }
 
-/** Where a page ends: the last record's sort value, and its `seq` to break ties. */
+/** Where a page ends: the last record's sort value, and its id, which breaks ties (05 §2.2). */
 export interface Position {
   value: Scalar | undefined;
-  seq: number;
+  id: string;
 }
 
 export interface ScanOptions {
   /** The filter, its subqueries already replaced by the sets they produce. */
   where: Filter;
   versions: 'heads' | 'all';
-  /** A field to sort by, and its direction. Ties go by `seq`, in the same direction. */
+  /** A field to sort by, and its direction. Ties go by id, in the same direction (05 §2.2). */
   sort: string;
   dir: 1 | -1;
   /** Start after this position, in a sorted scan. */
@@ -97,9 +97,9 @@ export function compareSort(a: Scalar | undefined, b: Scalar | undefined): numbe
   return a < b ? -1 : 1;
 }
 
-/** Order two positions in a query's direction: by value, then by `seq`. */
+/** Order two positions in a query's direction: by value, then by id (05 §2.2). */
 export function comparePositions(a: Position, b: Position, dir: 1 | -1): number {
-  return dir * (compareSort(a.value, b.value) || a.seq - b.seq);
+  return dir * (compareSort(a.value, b.value) || compareStrings(a.id, b.id));
 }
 
 /** The heads among some versions of one address: those no other version names in its `prev` (04 §6.1). */

@@ -558,6 +558,8 @@ function keyVectors() {
     { name: 'a removal naming a public address: invalid', record: inClub(1, { at: 502_200, kind: REMOVAL_KIND, body: { addresses: [ivyPublicPost] } }) },
     { name: 'a removal naming a member record: invalid', record: inClub(1, { at: 502_300, kind: REMOVAL_KIND, body: { addresses: [formatAddress(id, MEMBER_KIND, ivy.identity, club)] } }) },
     { name: 'a removal naming the space record: invalid', record: inClub(1, { at: 502_400, kind: REMOVAL_KIND, body: { addresses: [club] } }) },
+    { name: 'a statement made at the same moment as the next: valid', record: regular(1, { at: 600_000, kind: K.statement, body: { content: 'At the same moment, one.' } }) },
+    { name: 'a statement made at the same moment as the last: valid', record: regular(1, { at: 600_000, kind: K.statement, body: { content: 'At the same moment, two.' } }) },
   ];
   const lookup = kinds(...VECTOR_KINDS.map((n) => DEFINITIONS[n] as Definition));
   const checked = cases.map((c) => ({ ...c, expected: validateRecord(c.record, keyRecords, lookup) }));
@@ -584,6 +586,8 @@ function keyVectors() {
     { name: 'several authors and kinds', query: { where: { author: { $in: [id, ivy.identity] }, kind: { $in: [K.post, K.profile] } }, sort: { published: 1 } } },
     { name: 'every version of every kind but keys and definitions, by updated: a regular record\'s is its published', query: { where: { kind: { $nin: [KEY_KIND, DEF_KIND] } }, versions: 'all' } },
     { name: 'updated in a window: regular records by their published, addressable ones by their updated', query: { where: { kind: { $nin: [KEY_KIND, DEF_KIND] }, updated: { $gte: at(195_000), $lt: at(390_000) } }, versions: 'all' } },
+    { name: 'records published at the same moment: ties go by id, in the direction of the sort, the greatest first here', query: { where: { kind: K.statement, published: at(600_000) } } },
+    { name: 'the same, oldest first: ties by id, the least first', query: { where: { kind: K.statement, published: at(600_000) }, sort: { published: 1 } } },
     { name: 'published in a window', query: { where: { kind: { $nin: [KEY_KIND, DEF_KIND] }, published: { $gte: at(150_000), $lt: at(390_000) } } } },
     { name: 'a kind\'s definition by the kind, the slot of its def records', query: { where: { kind: DEF_KIND, slot: K.article } } },
     { name: 'definitions by name', query: { where: { kind: DEF_KIND, 'body.name': { $in: ['post', 'note'] } } } },

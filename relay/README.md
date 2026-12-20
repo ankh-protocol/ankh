@@ -26,7 +26,7 @@ with `--config`, over the defaults in [`src/config.ts`](src/config.ts):
 | --- | --- | --- | --- |
 | `url` | `--url` | `http://<host>:<port>` | The relay's base URL ([05 §1.1](../spec/05-relays.md#11-relay-urls)), which auth records must name. Set it to the public URL behind a proxy. |
 | `host`, `port` | `--host`, `--port` | `127.0.0.1`, `8787` | Where it listens. |
-| `database` | `--database` | `relay.db` | The SQLite file, or `:memory:`. |
+| `database` | `--database` | `relay.db` | The SQLite file, or `:memory:`. A file made by a relay with another schema is refused. |
 | `limits` | | | `maxRecordBytes`, `defaultLimit`, `maxLimit`, `maxSubscriptions`, the subquery limits, and `authRequired`, as its information document gives them ([05 §5](../spec/05-relays.md#5-relay-information)). |
 | `maxRead` | | `{ "page": 5000, "set": 50000 }` | The most records read for one page, after which it sends a short page with a cursor, and for a set (a subquery's, a count's, or a page sorted by something it can't read in order), after which it refuses the query with `unsupported` ([05 §2.4](../spec/05-relays.md#24-what-relays-index)). |
 | `work` | | none | Proof of work asked of records, by kind ([04 §1.3](../spec/04-records.md#13-proof-of-work)). |
@@ -47,15 +47,15 @@ keeps the whole query string in its cache key, and doesn't buffer
 - **Indexes.** Every value a query can look up is a row of `terms`: the
   envelope's members, the address, an author with a kind, the body paths each
   kind's definition indexes `exact`, and the words of those it indexes
-  `prefix`. Terms are indexed by field and value, then by time, so a query
+  `prefix`. Terms are indexed by field and value, then by time and id, so a query
   reads each value's records already in order, several values merged, and
   stops after a page. The value with the fewest records, counted up to a
   thousand, decides what a query reads; other conditions on columns and body
   values are checked in SQL, the rest by the store. Text paths go in FTS5, and
   searches sorted best first come in BM25's order.
 - **Pages** are positions in the query's order, the last sort value and the
-  order records arrived in, so records arriving between pages never make one
-  repeat or skip. A page that reads `maxRead.page` records without filling up
+  record's id, which breaks ties as on every relay (05 §2.2), so records
+  arriving between pages never make one repeat or skip. A page that reads `maxRead.page` records without filling up
   comes back short, with a cursor.
 - **Counts** that SQL can decide exactly (conditions on members, times,
   addresses and body values, ANDed) are counted in SQL; others read the

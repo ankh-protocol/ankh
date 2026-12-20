@@ -25,7 +25,7 @@ function world(): { mem: Store; sql: Store; records: AnkhRecord[] } {
   for (const p of people) publish(p.issue(0));
   for (const d of Object.values(DEFINITIONS)) publish(def(people[0]!, d));
   let ms = 0;
-  // Times repeat, so that ties are broken by arrival.
+  // Times repeat, so that ties are broken by id.
   const at = () => 1_000 * Math.floor((ms += 700) / 1_000);
   const pick = <T>(xs: T[], i: number) => xs[i % xs.length]!;
   for (let i = 0; i < 60; i++) {

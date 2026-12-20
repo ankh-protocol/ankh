@@ -129,14 +129,14 @@ export interface Page {
 
 /** A cursor (05 §2.2): a position in a query's order, as base64url of its canonical JSON. */
 export function encodeCursor(p: Position): string {
-  return b64u.encode(utf8(canonical([p.value ?? null, p.seq])));
+  return b64u.encode(utf8(canonical([p.value ?? null, p.id])));
 }
 
 export function decodeCursor(s: string): Position {
   try {
-    const [value, seq] = JSON.parse(new TextDecoder().decode(b64u.decode(s))) as [Scalar | null, number];
-    if (!Number.isSafeInteger(seq) || (value !== null && !['string', 'number', 'boolean'].includes(typeof value))) throw new Error();
-    return { value: value ?? undefined, seq };
+    const [value, id] = JSON.parse(new TextDecoder().decode(b64u.decode(s))) as [Scalar | null, string];
+    if (typeof id !== 'string' || !/^[0-9a-f]+$/.test(id) || (value !== null && !['string', 'number', 'boolean'].includes(typeof value))) throw new Error();
+    return { value: value ?? undefined, id };
   } catch {
     fail('invalid', 'not a cursor this relay made');
   }
@@ -469,7 +469,7 @@ export class Store {
   }
 
   private position(row: Row, r: Read): Position {
-    return { value: r.sort === SCORE ? r.meta(row.record, 'score') : sortValue(row.record, r.sort, r.meta), seq: row.seq };
+    return { value: r.sort === SCORE ? r.meta(row.record, 'score') : sortValue(row.record, r.sort, r.meta), id: row.record.id };
   }
 
   /**

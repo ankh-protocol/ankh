@@ -276,13 +276,13 @@ test('invalid queries', () => {
 test('pages: a cursor goes on where the last page ended, ties included', () => {
   const s = world();
   const es = [post(ana, { body: text('one') }), post(ben, { body: text('two') }), post(cat, { body: text('three') })];
-  // Three records at the same time, which go by the order the store took them in.
+  // Three records at the same time, which go by their ids.
   const tied = [ana, ben, cat].map((who, i) => record(who, { at: 9_000_000, body: text(`tied ${i}`) }));
   put(s, ...es, ...tied);
   const where = { kind: K.statement };
   const all = s.query({ where }).map((e) => e.id);
   assert.equal(all.length, 6);
-  assert.deepEqual(all.slice(0, 3), tied.map((e) => e.id).reverse(), 'ties go by arrival, latest first in a descending sort');
+  assert.deepEqual(all.slice(0, 3), tied.map((e) => e.id).sort().reverse(), 'ties go by id, the greatest first in a descending sort');
   const seen: string[] = [];
   let after: string | undefined;
   for (let i = 0; i < 10; i++) {

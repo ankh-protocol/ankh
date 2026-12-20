@@ -567,13 +567,17 @@ GET  /query?q=<query>&after=<cursor>
 POST /query?after=<cursor>
 ```
 
+Records with the same sort value are ordered by `id`, compared as strings,
+in the sort's direction, so that every relay puts the same records in the
+same order and a client can merge or compare their answers.
+
 An answer without `next` is the last page. A page may hold fewer records
 than `limit`, or none, and still have `next`: a relay may stop reading for
 one page before it has found enough. A cursor is the relay's own
 string of unreserved characters, written in the URL as it is, which clients
 don't interpret, and it goes only with the query that
 produced it. Relays SHOULD make it a position in the query's order (the last
-record's sort value and id), not a count of records to skip, so that records
+record's sort value and `id`), not a count of records to skip, so that records
 arriving between requests don't make a page repeat or skip records.
 
 **Fields.** `fields` says what to send of each record, as MongoDB's
