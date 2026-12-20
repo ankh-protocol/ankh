@@ -5,7 +5,7 @@ import { CONTEXT, MULTICODEC, parseKey, type Alg } from '../src/algs.ts';
 import { canonical, digest, digestOf, encodeSlot, hex, isTimestamp, utf8, varint } from '../src/codec.ts';
 import { createDef, createRecord, referenceTo, type Body, type AnkhRecord } from '../src/record.ts';
 import { hllAdd, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
-import { percentEncode, queryTarget } from '../src/http.ts';
+import { percentEncode, publishResponse, queryTarget } from '../src/http.ts';
 import { resolveKey } from '../src/keys.ts';
 import {
   AUTH_KIND,
@@ -632,6 +632,58 @@ function keyVectors() {
     const hll = store.hll(q.query, undefined, q.as);
     return { ...q, expected, hll: hllEncode(hll), estimate: hllEstimate(hll) };
   });
+  // Publishing into spaces (11 §6.1), step by step, to a store holding the
+  // key records above, Judy's, and the def records: a hidden space and a
+  // discoverable one, each owned by Heidi, with Ivy a writer in both.
+  const judy = makeIdentity('vector/judy');
+  const judyKey = judy.issue(0, { name: 'Judy\'s phone' });
+  const spaceRelays = ['https://relay.example.com'];
+  const den = formatAddress(id, SPACE_KIND, 'den');
+  const lounge = formatAddress(id, SPACE_KIND, 'lounge');
+  const byHeidi = (ms: number, kind: string, slot: string, space: string, body: Body) =>
+    createRecord({ author: id, signer: heidi.signing(1), kind, updated: at(ms), slot, space, body });
+  const byIvy = (ms: number, slot: string, space: string, content: string, prev?: AnkhRecord) =>
+    createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: K.post, published: prev?.published, updated: at(ms), slot, space, prev: prev && [prev.id], body: { content } });
+  const denRecord = byHeidi(600_000, SPACE_KIND, 'den', den, { name: 'Den', relays: spaceRelays });
+  const denMember = byHeidi(600_100, MEMBER_KIND, ivy.identity, den, { role: 'writer' });
+  const ivyDen = byIvy(600_200, '01kbx6a0m2n4p6q8r0s2t4v6w8', den, 'Only the den sees this.');
+  const loungeRecord = byHeidi(600_300, SPACE_KIND, 'lounge', lounge, { name: 'Lounge', discoverable: true, relays: spaceRelays });
+  const loungeMember = byHeidi(600_400, MEMBER_KIND, ivy.identity, lounge, { role: 'writer' });
+  const judyLounge = createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.post, updated: at(600_500), slot: '01kbx6a2m4n6p8q0r2s4t6v8w0', space: lounge, body: { content: 'Can I join?' } });
+  const v1 = byIvy(600_600, '01kbx6a4m6n8p0q2r4s6t8v0w2', lounge, 'First.');
+  const v2a = byIvy(600_700, v1.slot!, lounge, 'First, edited.', v1);
+  const v2b = byIvy(600_800, v1.slot!, lounge, 'First, edited elsewhere.', v1);
+  const v2c = byIvy(600_900, v1.slot!, lounge, 'First, edited a third time.', v1);
+  const judyNote = createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.note, published: at(601_000), space: den, body: { content: 'Never mind.' } });
+  const judyDeletes = createRecord({ author: judy.identity, signer: judy.signing(0), kind: DELETION_KIND, published: at(601_100), space: den, body: { ids: [judyNote.id] } });
+  const publisher = new Store(() => T0 + 20_000_000_000);
+  for (const e of [...keyRecords, judyKey, ...defs]) publisher.put(e);
+  const step = (name: string, record: AnkhRecord, as?: string) => ({
+    name,
+    record,
+    ...(as === undefined ? {} : { as }),
+    expected: publishResponse(record.id, publisher.publish(record, as)),
+  });
+  const publishing = [
+    step('a post in a space the relay doesn\'t hold: space-missing', ivyDen, ivy.identity),
+    step('the hidden space\'s record, which needs nothing before it, from anyone', denRecord),
+    step('the post again, sent anonymously: the request may not see the space, so the same space-missing', ivyDen),
+    step('the post again, sent by the owner, who may see the space: restricted, since Ivy has no role in it yet', ivyDen, id),
+    step('Ivy\'s member record, sent anonymously: space-missing, though the owner signed it', denMember),
+    step('Ivy\'s member record, sent by the owner', denMember, id),
+    step('the post, sent by Ivy, a writer now', ivyDen, ivy.identity),
+    step('the same post sent by someone who may not see the space: space-missing, not duplicate', ivyDen, judy.identity),
+    step('the same post sent by Ivy: duplicate', ivyDen, ivy.identity),
+    step('a deletion in the hidden space by Judy, who has no role and may not see it, sent as Judy: taken', judyDeletes, judy.identity),
+    step('a discoverable space\'s record', loungeRecord),
+    step('Ivy\'s member record in it, sent anonymously: anyone may see the space', loungeMember),
+    step('a post in it by Judy, who has no role: restricted', judyLounge),
+    step('Ivy\'s post in it, sent anonymously', v1),
+    step('an edit of it', v2a, ivy.identity),
+    step('another edit of the first version, sent anonymously, who may see the space but not read it: no forked', v2b),
+    step('a third edit of the first version, sent by Ivy, who may read it: forked lists the other heads', v2c, ivy.identity),
+  ];
+
   return {
     keysFile: {
       description: 'An slh128s identity with four falcon512 keys: one revoked as compromised, one with an until time that is renewed, one retired, and one limited by allow to notes tagged chess (03 §1.1); and another identity with one key (02, 03).',
@@ -646,11 +698,13 @@ function keyVectors() {
     },
     queriesFile: {
       description:
-        'Queries (05 §2.2–2.3) over a store holding the key records in keys.json and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; and counts (05 §2.6) over the same store. A query or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (11 §6.2); one without is anonymous.',
+        'Queries (05 §2.2–2.3) over a store holding the key records in keys.json and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; and counts (05 §2.6) over the same store; and publishing into spaces (11 §6.1): steps published in order to a fresh store holding the key records in keys.json, judyKey and the def records in records.json, each sent as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers. A query or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (11 §6.2); one without is anonymous.',
       now: at(20_000_000_000),
       queries,
       answers,
       counts,
+      judyKey,
+      publishing,
     },
   };
 }

@@ -5,10 +5,10 @@ import { formatAddress, parseAddress } from '../src/address.ts';
 import { MULTICODEC, parseKey, verify, type Context } from '../src/algs.ts';
 import { canonical, concat, digestOf, hex, isTimestamp, varint } from '../src/codec.ts';
 import { hllAdd, hllDecode, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
-import { parseQueryString, queryTarget } from '../src/http.ts';
+import { parseQueryString, publishResponse, queryTarget } from '../src/http.ts';
 import { resolveKey } from '../src/keys.ts';
 import { compilePattern } from '../src/iregexp.ts';
-import { checkDefinition, kindOf, kinds, type Definition } from '../src/kinds.ts';
+import { checkDefinition, DEF_KIND, kindOf, kinds, type Definition } from '../src/kinds.ts';
 import { validateRecord } from '../src/validate.ts';
 import { buildVectors } from '../scripts/build-vectors.ts';
 import { newStore } from './helpers.ts';
@@ -92,6 +92,15 @@ test('key and record vectors verify', () => {
   const byId = new Map<string, Definition>(read('kinds.json').valid.map((k: { id: string; definition: Definition }) => [k.id, k.definition]));
   const lookup = kinds(...Object.values(ev.kinds as Record<string, string>).map((id) => byId.get(id)!));
   for (const c of ev.cases) assert.deepEqual(validateRecord(c.record, kv.keyRecords, lookup), c.expected, c.name);
+});
+
+test('publishing vectors answer the same, step by step', () => {
+  const kv = read('keys.json');
+  const qv = read('queries.json');
+  const store = newStore(() => Date.parse(qv.now));
+  for (const e of [...kv.keyRecords, qv.judyKey]) store.put(e);
+  for (const c of read('records.json').cases) if (c.expected.valid && c.record.kind === DEF_KIND) store.put(c.record);
+  for (const step of qv.publishing) assert.deepEqual(publishResponse(step.record.id, store.publish(step.record, step.as)), step.expected, step.name);
 });
 
 test('query vectors return the same records, in the same order', () => {

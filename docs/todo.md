@@ -387,9 +387,9 @@ may read it, and hide that it exists from everyone else.
   spaces that need it.
 - [ ] **Invitations**: the message or link that tells someone new where a
   hidden space lives ([11 §7](../spec/11-spaces.md#7-finding-spaces-non-normative)).
-- [ ] **Test vectors** for what relays answer when publishing into a space:
+- [x] **Test vectors** for what relays answer when publishing into a space:
   `space-missing` to those who may not see it, `restricted`, and `forked`
-  only to those who may read it.
+  only to those who may read it (`publishing` in `queries.json`).
 
 ### Friends
 
