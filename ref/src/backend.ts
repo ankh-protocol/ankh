@@ -6,7 +6,7 @@
 
 import { addressOf, isAddressable, type AnkhRecord } from './record.ts';
 import { compareStrings, type Filter, type Scalar } from './query.ts';
-import type { Definition } from './kinds.ts';
+import type { Definition, IndexMap } from './kinds.ts';
 
 /** A record as a backend holds it, with its `seq`: the order the backend took records in. */
 export interface Row {
@@ -51,7 +51,8 @@ export interface Backend {
   received(id: string): string | undefined;
   /** Every version held at an address. */
   versions(address: string): AnkhRecord[];
-  insert(e: AnkhRecord, received: string): void;
+  /** Keep a record. `index` is what its kind indexes, as far as the store supports its modes (05 §2.4). */
+  insert(e: AnkhRecord, received: string, index: IndexMap): void;
   delete(id: string): void;
   /** Delete everything in a space but the records of the kinds in `keep` (11 §5). */
   deleteSpace(space: string, keep: readonly string[]): void;
@@ -122,7 +123,7 @@ export class MemoryBackend implements Backend {
     return [...(this.addresses.get(address) ?? [])].map((id) => this.records.get(id)!.record);
   }
 
-  insert(e: AnkhRecord, received: string): void {
+  insert(e: AnkhRecord, received: string, _index?: IndexMap): void {
     this.records.set(e.id, { record: e, seq: ++this.seq });
     this.receivedAt.set(e.id, received);
     if (!isAddressable(e)) return;

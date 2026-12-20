@@ -274,7 +274,7 @@ test('pages: a cursor goes on where the last page ended, ties included', () => {
   const s = world();
   const es = [post(ana, { body: text('one') }), post(ben, { body: text('two') }), post(cat, { body: text('three') })];
   // Three records at the same time, which go by the order the store took them in.
-  const tied = [ana, ben, cat].map((who, i) => record(who, { at: 9_000_000, body: text(`tied `) }));
+  const tied = [ana, ben, cat].map((who, i) => record(who, { at: 9_000_000, body: text(`tied ${i}`) }));
   put(s, ...es, ...tied);
   const where = { kind: K.statement };
   const all = s.query({ where }).map((e) => e.id);
@@ -290,7 +290,15 @@ test('pages: a cursor goes on where the last page ended, ties included', () => {
   }
   assert.deepEqual(seen, all, 'pages of two give every record once, in order');
   assert.throws(() => s.page({ where, limit: 2 }, { after: 'nonsense' }), /invalid/);
-  // A store that reads every record to answer a query refuses one when there are more than it may read.
+  // A store that may read only five records for an answer: one that reads in order sends a short page with a
+  // cursor; one that has to read everything to sort it (as the reference does) refuses.
   const small = storeWith(T0 + 10_000_000, people, { maxRead: { page: 5, set: 5 } });
-  assert.throws(() => small.page({ where }), /unsupported/);
+  put(small, ...es, ...tied);
+  let short;
+  try {
+    short = small.page({ where });
+  } catch (e) {
+    assert.match((e as Error).message, /unsupported/);
+  }
+  if (short) assert.ok(short.next !== undefined && short.records.length < all.length);
 });

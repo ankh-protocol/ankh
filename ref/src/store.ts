@@ -381,7 +381,7 @@ export class Store {
 
   /** Keep a record, then learn its kind or apply its deletion. */
   private keep(e: AnkhRecord): Stored {
-    this.backend.insert(e, timestamp(this.now()));
+    this.backend.insert(e, timestamp(this.now()), this.indexOf(e));
     const result: Stored = { ok: true };
     if (e.kind === DEF_KIND) {
       const d = e.body as unknown as Definition;

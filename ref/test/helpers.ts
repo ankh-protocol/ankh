@@ -1,3 +1,5 @@
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { kemKeyPair, SEED_LENGTH, signer, type RootSigner, type Signer } from '../src/algs.ts';
 import { concat, H, timestamp, utf8 } from '../src/codec.ts';
 import { createDef, createRecord, createKeyRecord, limitedSigner, referenceTo, type Body, type AnkhRecord, type Revocation } from '../src/record.ts';
@@ -262,7 +264,7 @@ export function def(who: TestIdentity, definition: Definition, ms = 0): AnkhReco
  * export makes a new, empty one.
  */
 const makeBackend: (() => Backend) | undefined = process.env.ANKH_BACKEND
-  ? ((await import(process.env.ANKH_BACKEND)) as { default: () => Backend }).default
+  ? ((await import(pathToFileURL(resolve(process.env.ANKH_BACKEND)).href)) as { default: () => Backend }).default
   : undefined;
 
 /** A new, empty store at `now`, on ANKH_BACKEND's backend if it names one. */

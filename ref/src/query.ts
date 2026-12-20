@@ -401,7 +401,7 @@ function compare(a: unknown, b: Scalar): number | undefined {
 }
 
 /** Words for $text and $prefix: lowercase runs of letters and digits. */
-function words(s: string): string[] {
+export function words(s: string): string[] {
   return s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 }
 

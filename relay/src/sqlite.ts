@@ -1,0 +1,585 @@
+// A Store backend in SQLite (node:sqlite), for a relay.
+//
+// Records are rows, with the members queries use most as columns. Every value
+// a query can look up is also a row of `terms`: the envelope's members, the
+// address, the body paths each kind indexes `exact` (and the words of those
+// it indexes `prefix`), and an author with a kind together, since that is
+// what most queries ask. `terms` is indexed by (field, value) and then by
+// time, so a query that names a value reads its records already in order and
+// stops after a page. Text a kind indexes `text` goes in an FTS5 table.
+//
+// The backend only finds candidates. The Store checks each one with the
+// reference implementation's matching, so the SQL here never decides what a
+// query means: it narrows, and orders.
+
+import { DatabaseSync, type StatementSync, type SQLInputValue } from 'node:sqlite';
+import {
+  addressOf,
+  headsOf,
+  isAddressable,
+  isObject,
+  namesSpaces,
+  parseSearch,
+  valuesAt,
+  words,
+  type AnkhRecord,
+  type Backend,
+  type Definition,
+  type Filter,
+  type IndexMap,
+  type Position,
+  type Row,
+  type Scan,
+  type ScanOptions,
+} from '../../ref/src/index.ts';
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS records (
+  seq INTEGER PRIMARY KEY,
+  id TEXT NOT NULL UNIQUE,
+  author TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  key TEXT NOT NULL,
+  slot TEXT,
+  space TEXT,
+  address TEXT,
+  published TEXT NOT NULL,
+  updated TEXT NOT NULL,
+  expires TEXT,
+  received TEXT NOT NULL,
+  head INTEGER NOT NULL,
+  json TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS records_address ON records (address) WHERE address IS NOT NULL;
+CREATE INDEX IF NOT EXISTS records_space ON records (space) WHERE space IS NOT NULL;
+CREATE INDEX IF NOT EXISTS records_expires ON records (expires) WHERE expires IS NOT NULL;
+CREATE INDEX IF NOT EXISTS records_published ON records (published, seq);
+CREATE INDEX IF NOT EXISTS records_updated ON records (updated, seq);
+CREATE TABLE IF NOT EXISTS terms (
+  field TEXT NOT NULL,
+  value NOT NULL,
+  seq INTEGER NOT NULL,
+  published TEXT NOT NULL,
+  updated TEXT NOT NULL,
+  head INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS terms_published ON terms (field, value, published, seq, head);
+CREATE INDEX IF NOT EXISTS terms_updated ON terms (field, value, updated, seq, head);
+CREATE INDEX IF NOT EXISTS terms_seq ON terms (seq);
+CREATE VIRTUAL TABLE IF NOT EXISTS fts USING fts5 (content, tokenize = "unicode61 remove_diacritics 0");
+CREATE TABLE IF NOT EXISTS tombstones (address TEXT PRIMARY KEY, time TEXT NOT NULL) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS deleted (id TEXT NOT NULL, by TEXT NOT NULL, PRIMARY KEY (id, by)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS removed (id TEXT NOT NULL, space TEXT NOT NULL, PRIMARY KEY (id, space)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS definitions (kind TEXT PRIMARY KEY, json TEXT NOT NULL) WITHOUT ROWID;
+`;
+
+/** Members kept as terms, looked up by value. */
+const TERM_MEMBERS = ['author', 'kind', 'key', 'slot', 'space', 'prev'] as const;
+/** Members kept as columns of `records`, which a condition can be checked on in SQL. */
+const COLUMNS = new Set(['author', 'kind', 'key', 'slot', 'space']);
+/** Timestamps kept as columns, whose ranges SQL checks. */
+const TIMES = new Set(['published', 'updated', 'expires']);
+const AUTHOR_KIND = 'author+kind';
+const PREFIX = '^';
+/** The most values one condition may look up as separate ordered runs, merged. */
+const MAX_RUNS = 1_000;
+/** Counted up to this many when choosing which condition to read a query by. */
+const ESTIMATE_CAP = 1_000;
+
+type Value = string | number;
+
+/** A value as `terms` keeps it: booleans as integers, since SQLite has none. */
+function termValue(v: unknown): Value | undefined {
+  if (typeof v === 'string' || typeof v === 'number') return v;
+  if (typeof v === 'boolean') return v ? 1 : 0;
+  return undefined;
+}
+
+function scalars(values: unknown[]): unknown[] {
+  return values.flatMap((v) => (Array.isArray(v) ? v : [v]));
+}
+
+/** A condition at the top level of a filter (or in its `$and`), which SQL can look up or check. */
+type Cond =
+  | { field: string; eq: Value[] }
+  | { field: string; range: { op: '$gt' | '$gte' | '$lt' | '$lte'; v: Value }[] }
+  | { field: string; exists: true }
+  | { field: string; prefix: string };
+
+/** The conditions every matching record meets: the filter's top-level members and its `$and`s. */
+function conditions(f: Filter, out: Cond[] = [], text: { search?: string } = {}): { conds: Cond[]; search?: string } {
+  for (const [k, v] of Object.entries(f)) {
+    if (k === '$and') {
+      for (const x of v as Filter[]) conditions(x, out, text);
+      continue;
+    }
+    if (k === '$text') {
+      text.search = v as string;
+      continue;
+    }
+    if (k.startsWith('$')) continue;
+    if (!isObject(v)) {
+      const t = termValue(v);
+      if (t !== undefined) out.push({ field: k, eq: [t] });
+      continue;
+    }
+    const range: { op: '$gt' | '$gte' | '$lt' | '$lte'; v: Value }[] = [];
+    for (const [op, x] of Object.entries(v)) {
+      if (op === '$eq') {
+        const t = termValue(x);
+        if (t !== undefined) out.push({ field: k, eq: [t] });
+      } else if (op === '$in' && Array.isArray(x)) {
+        out.push({ field: k, eq: x.map(termValue).filter((t): t is Value => t !== undefined) });
+      } else if (op === '$all' && Array.isArray(x) && x.length > 0) {
+        // Every value is there, so any one of them is: the first narrows as well as any.
+        const t = termValue(x[0]);
+        if (t !== undefined) out.push({ field: k, eq: [t] });
+      } else if ((op === '$gt' || op === '$gte' || op === '$lt' || op === '$lte') && (typeof x === 'string' || typeof x === 'number')) {
+        range.push({ op, v: x });
+      } else if (op === '$exists' && x === true) {
+        out.push({ field: k, exists: true });
+      } else if (op === '$prefix' && typeof x === 'string') {
+        out.push({ field: k, prefix: words(x).join(' ') });
+      }
+    }
+    if (range.length > 0) out.push({ field: k, range });
+  }
+  return { conds: out, search: text.search };
+}
+
+const SQL_OP = { $gt: '>', $gte: '>=', $lt: '<', $lte: '<=' } as const;
+
+/** The field a condition is looked up by in `terms`, or undefined if it isn't kept there. */
+function termField(field: string): string | undefined {
+  if ((TERM_MEMBERS as readonly string[]).includes(field) || field.startsWith('body.')) return field;
+  if (field === 'meta.address') return 'address';
+  return undefined;
+}
+
+/** SQL conditions on `records` (as `r`), with their parameters. */
+class Where {
+  readonly parts: string[] = [];
+  readonly params: SQLInputValue[] = [];
+  add(sql: string, ...params: SQLInputValue[]): void {
+    this.parts.push(sql);
+    this.params.push(...params);
+  }
+  in(column: string, values: Value[]): void {
+    this.add(`${column} IN (${values.map(() => '?').join(', ')})`, ...values);
+  }
+  get sql(): string {
+    return this.parts.length === 0 ? '' : ` AND ${this.parts.join(' AND ')}`;
+  }
+}
+
+/** How a scan reads: one value of one field of `terms` in order, all of `records` in order, or a set of rows in any order. */
+type Plan =
+  | { type: 'terms'; field: string; values: Value[]; estimate: number }
+  | { type: 'records'; estimate: number }
+  | { type: 'set'; sql: string; params: SQLInputValue[]; estimate: number };
+
+/** A min-heap of ordered runs, by their next row's position. */
+class Heap<T> {
+  private readonly items: T[] = [];
+  private readonly less: (a: T, b: T) => boolean;
+  constructor(less: (a: T, b: T) => boolean) {
+    this.less = less;
+  }
+  get size(): number {
+    return this.items.length;
+  }
+  push(x: T): void {
+    const a = this.items;
+    a.push(x);
+    let i = a.length - 1;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (!this.less(a[i]!, a[p]!)) break;
+      [a[i], a[p]] = [a[p]!, a[i]!];
+      i = p;
+    }
+  }
+  pop(): T | undefined {
+    const a = this.items;
+    const top = a[0];
+    const last = a.pop();
+    if (a.length > 0 && last !== undefined) {
+      a[0] = last;
+      let i = 0;
+      for (;;) {
+        const l = 2 * i + 1;
+        const r = l + 1;
+        let m = i;
+        if (l < a.length && this.less(a[l]!, a[m]!)) m = l;
+        if (r < a.length && this.less(a[r]!, a[m]!)) m = r;
+        if (m === i) break;
+        [a[i], a[m]] = [a[m]!, a[i]!];
+        i = m;
+      }
+    }
+    return top;
+  }
+}
+
+interface DbRow {
+  seq: number;
+  json: string;
+  sv: string;
+}
+
+export interface SqliteOptions {
+  /** A file, or `:memory:`. */
+  path: string;
+}
+
+export class SqliteBackend implements Backend {
+  readonly db: DatabaseSync;
+  private readonly statements = new Map<string, StatementSync>();
+  private depth = 0;
+
+  constructor(o: SqliteOptions | string = ':memory:') {
+    const path = typeof o === 'string' ? o : o.path;
+    this.db = new DatabaseSync(path);
+    this.db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA temp_store = MEMORY; PRAGMA cache_size = -65536;');
+    this.db.exec(SCHEMA);
+  }
+
+  close(): void {
+    this.db.close();
+  }
+
+  /** A prepared statement, made once for each SQL text. */
+  private st(sql: string): StatementSync {
+    let s = this.statements.get(sql);
+    if (!s) {
+      s = this.db.prepare(sql);
+      this.statements.set(sql, s);
+    }
+    return s;
+  }
+
+  private row(r: { seq: number; json: string } | undefined): Row | undefined {
+    return r && { seq: Number(r.seq), record: JSON.parse(r.json) as AnkhRecord };
+  }
+
+  get(id: string): Row | undefined {
+    return this.row(this.st('SELECT seq, json FROM records WHERE id = ?').get(id) as { seq: number; json: string } | undefined);
+  }
+
+  received(id: string): string | undefined {
+    return (this.st('SELECT received FROM records WHERE id = ?').get(id) as { received: string } | undefined)?.received;
+  }
+
+  versions(address: string): AnkhRecord[] {
+    return (this.st('SELECT json FROM records WHERE address = ?').all(address) as { json: string }[]).map((r) => JSON.parse(r.json) as AnkhRecord);
+  }
+
+  insert(e: AnkhRecord, received: string, index: IndexMap): void {
+    this.transaction(() => {
+      const address = isAddressable(e) ? addressOf(e) : null;
+      const updated = e.updated ?? e.published;
+      const { lastInsertRowid } = this.st(
+        'INSERT INTO records (id, author, kind, key, slot, space, address, published, updated, expires, received, head, json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)',
+      ).run(e.id, e.author, e.kind, e.key, e.slot ?? null, e.space ?? null, address, e.published, updated, e.expires ?? null, received, JSON.stringify(e));
+      const seq = Number(lastInsertRowid);
+      const terms: [string, Value][] = [[AUTHOR_KIND, `${e.author} ${e.kind}`]];
+      for (const m of TERM_MEMBERS) {
+        const v = (e as unknown as Record<string, unknown>)[m];
+        for (const x of Array.isArray(v) ? v : v === undefined ? [] : [v]) terms.push([m, x as string]);
+      }
+      if (address !== null) terms.push(['address', address]);
+      const text: string[] = [];
+      for (const [path, modes] of index) {
+        const values = scalars(valuesAt(e.body, path));
+        if (modes.includes('exact')) {
+          for (const v of new Set(values.map(termValue))) if (v !== undefined) terms.push([`body.${path}`, v]);
+        }
+        if (modes.includes('prefix')) {
+          const ps = new Set<string>();
+          for (const v of values) {
+            if (typeof v !== 'string') continue;
+            ps.add(words(v).join(' '));
+            for (const w of words(v)) ps.add(w);
+          }
+          for (const p of ps) terms.push([`body.${path}${PREFIX}`, p]);
+        }
+        if (modes.includes('text')) for (const v of values) if (typeof v === 'string') text.push(v);
+      }
+      const ins = this.st('INSERT INTO terms (field, value, seq, published, updated, head) VALUES (?, ?, ?, ?, ?, 1)');
+      for (const [f, v] of terms) ins.run(f, v, seq, e.published, updated);
+      if (text.length > 0) this.st('INSERT INTO fts (rowid, content) VALUES (?, ?)').run(seq, text.join('\n'));
+      if (address !== null) this.updateHeads(address);
+    });
+  }
+
+  /** Mark which versions at an address are heads (04 §6.1), in `records` and `terms`. */
+  private updateHeads(address: string): void {
+    const rows = this.st('SELECT seq, head, json FROM records WHERE address = ?').all(address) as { seq: number; head: number; json: string }[];
+    const versions = rows.map((r) => ({ ...(JSON.parse(r.json) as AnkhRecord), seq: r.seq, head: r.head }));
+    const heads = new Set(headsOf(versions).map((v) => v.seq));
+    for (const v of versions) {
+      const head = heads.has(v.seq) ? 1 : 0;
+      if (head === v.head) continue;
+      this.st('UPDATE records SET head = ? WHERE seq = ?').run(head, v.seq);
+      this.st('UPDATE terms SET head = ? WHERE seq = ?').run(head, v.seq);
+    }
+  }
+
+  private deleteSeq(seq: number): void {
+    this.st('DELETE FROM records WHERE seq = ?').run(seq);
+    this.st('DELETE FROM terms WHERE seq = ?').run(seq);
+    this.st('DELETE FROM fts WHERE rowid = ?').run(seq);
+  }
+
+  delete(id: string): void {
+    this.transaction(() => {
+      const r = this.st('SELECT seq, address FROM records WHERE id = ?').get(id) as { seq: number; address: string | null } | undefined;
+      if (!r) return;
+      this.deleteSeq(r.seq);
+      if (r.address !== null) this.updateHeads(r.address);
+    });
+  }
+
+  deleteSpace(space: string, keep: readonly string[]): void {
+    this.transaction(() => {
+      const rows = this.st('SELECT seq, kind FROM records WHERE space = ?').all(space) as { seq: number; kind: string }[];
+      for (const r of rows) if (!keep.includes(r.kind)) this.deleteSeq(r.seq);
+    });
+  }
+
+  /** Delete records that have expired (04 §7), a batch at a time. Returns how many. */
+  purgeExpired(now: string, batch = 1_000): number {
+    const ids = (this.st('SELECT id FROM records WHERE expires IS NOT NULL AND expires <= ? LIMIT ?').all(now, batch) as { id: string }[]).map((r) => r.id);
+    this.transaction(() => ids.forEach((id) => this.delete(id)));
+    return ids.length;
+  }
+
+  tombstone(address: string): string | undefined {
+    return (this.st('SELECT time FROM tombstones WHERE address = ?').get(address) as { time: string } | undefined)?.time;
+  }
+
+  setTombstone(address: string, time: string): void {
+    this.st('INSERT INTO tombstones (address, time) VALUES (?, ?) ON CONFLICT (address) DO UPDATE SET time = excluded.time').run(address, time);
+  }
+
+  isDeleted(id: string, by: string): boolean {
+    return this.st('SELECT 1 FROM deleted WHERE id = ? AND by = ?').get(id, by) !== undefined;
+  }
+
+  addDeleted(id: string, by: string): void {
+    this.st('INSERT OR IGNORE INTO deleted (id, by) VALUES (?, ?)').run(id, by);
+  }
+
+  isRemoved(id: string, space: string): boolean {
+    return this.st('SELECT 1 FROM removed WHERE id = ? AND space = ?').get(id, space) !== undefined;
+  }
+
+  addRemoved(id: string, space: string): void {
+    this.st('INSERT OR IGNORE INTO removed (id, space) VALUES (?, ?)').run(id, space);
+  }
+
+  definition(kind: string): Definition | undefined {
+    const r = this.st('SELECT json FROM definitions WHERE kind = ?').get(kind) as { json: string } | undefined;
+    return r && (JSON.parse(r.json) as Definition);
+  }
+
+  addDefinition(kind: string, d: Definition): void {
+    this.st('INSERT OR IGNORE INTO definitions (kind, json) VALUES (?, ?)').run(kind, JSON.stringify(d));
+  }
+
+  *since(seq: number): Iterable<Row> {
+    for (let after = seq; ; ) {
+      const rows = this.st('SELECT seq, json FROM records WHERE seq > ? ORDER BY seq LIMIT 256').all(after) as { seq: number; json: string }[];
+      for (const r of rows) yield this.row(r)!;
+      if (rows.length < 256) return;
+      after = Number(rows.at(-1)!.seq);
+    }
+  }
+
+  lastSeq(): number {
+    return Number((this.st('SELECT max(seq) AS seq FROM records').get() as { seq: number | null }).seq ?? 0);
+  }
+
+  transaction<T>(fn: () => T): T {
+    if (this.depth > 0) {
+      this.depth++;
+      try {
+        return fn();
+      } finally {
+        this.depth--;
+      }
+    }
+    this.db.exec('BEGIN IMMEDIATE');
+    this.depth = 1;
+    try {
+      const out = fn();
+      this.db.exec('COMMIT');
+      return out;
+    } catch (err) {
+      this.db.exec('ROLLBACK');
+      throw err;
+    } finally {
+      this.depth = 0;
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Queries
+
+  /** How many rows `terms` has for a value, counted up to ESTIMATE_CAP. */
+  private estimate(field: string, values: Value[]): number {
+    const sample = values.slice(0, 16);
+    let n = 0;
+    for (const v of sample) n += (this.st(`SELECT count(*) AS n FROM (SELECT 1 FROM terms WHERE field = ? AND value = ? LIMIT ${ESTIMATE_CAP})`).get(field, v) as { n: number }).n;
+    return Math.round((n * values.length) / sample.length);
+  }
+
+  scan(o: ScanOptions): Scan {
+    const { conds, search } = conditions(o.where);
+    const timeColumn = o.sort === 'published' || o.sort === 'updated' ? o.sort : undefined;
+
+    // What SQL checks of every candidate, on `records` as r.
+    const w = new Where();
+    w.add('(r.expires IS NULL OR r.expires > ?)', o.now);
+    if (!namesSpaces(o.where)) w.add('r.space IS NULL');
+    for (const c of conds) {
+      if ('eq' in c && COLUMNS.has(c.field) && c.eq.length <= 1_000) w.in(`r.${c.field}`, c.eq);
+      if ('eq' in c && TIMES.has(c.field)) w.in(`r.${c.field}`, c.eq);
+      if ('range' in c && TIMES.has(c.field)) for (const r of c.range) w.add(`r.${c.field} ${SQL_OP[r.op]} ?`, r.v);
+      if ('exists' in c && (COLUMNS.has(c.field) || c.field === 'expires')) w.add(`r.${c.field} IS NOT NULL`);
+    }
+    if (o.versions === 'heads') w.add('r.head = 1');
+
+    // An id is a lookup, whatever else the query asks.
+    const ids = conds.find((c): c is Cond & { eq: Value[] } => c.field === 'id' && 'eq' in c);
+    if (ids) {
+      return this.set(`SELECT r.seq, r.json FROM records r WHERE r.id IN (${ids.eq.map(() => '?').join(', ')})${w.sql}`, [...ids.eq, ...w.params]);
+    }
+
+    // Which condition to read by: the one with the fewest records.
+    const plans: Plan[] = [];
+    const author = conds.find((c): c is Cond & { eq: Value[] } => c.field === 'author' && 'eq' in c);
+    const kind = conds.find((c): c is Cond & { eq: Value[] } => c.field === 'kind' && 'eq' in c);
+    if (author && kind && author.eq.length * kind.eq.length <= MAX_RUNS) {
+      const values = author.eq.flatMap((a) => kind.eq.map((k) => `${a} ${k}`));
+      plans.push({ type: 'terms', field: AUTHOR_KIND, values, estimate: this.estimate(AUTHOR_KIND, values) });
+    }
+    for (const c of conds) {
+      const field = termField(c.field);
+      if (field === undefined) continue;
+      if ('eq' in c && c.eq.length <= MAX_RUNS) plans.push({ type: 'terms', field, values: c.eq, estimate: c.eq.length === 0 ? 0 : this.estimate(field, c.eq) });
+      if ('range' in c && field.startsWith('body.')) {
+        // One bound only: in an array, each bound may be met by a different element (05 §2.2).
+        const r = c.range[0]!;
+        plans.push(this.termSet(field, `t.value ${SQL_OP[r.op]} ?`, [r.v], w));
+      }
+      if ('exists' in c && field.startsWith('body.')) plans.push(this.termSet(field, '1', [], w));
+      if ('prefix' in c && c.prefix !== '') plans.push(this.termSet(`${field}${PREFIX}`, 't.value >= ? AND t.value < ?', [c.prefix, `${c.prefix}\u{10FFFF}`], w));
+    }
+    if (search !== undefined) {
+      const match = parseSearch(search)
+        .filter((t) => !t.exclude)
+        .map((t) => (t.phrase ? `"${t.words.join(' ')}"` : t.words.map((x) => `"${x}"`).join(' AND ')))
+        .join(' AND ');
+      const n = (this.st(`SELECT count(*) AS n FROM (SELECT 1 FROM fts WHERE fts MATCH ? LIMIT ${ESTIMATE_CAP})`).get(match) as { n: number }).n;
+      plans.push({ type: 'set', sql: `SELECT r.seq, r.json FROM fts JOIN records r ON r.seq = fts.rowid WHERE fts MATCH ?${w.sql}`, params: [match, ...w.params], estimate: n });
+    }
+    if (timeColumn) plans.push({ type: 'records', estimate: Infinity });
+
+    // The fewest records first; a set read in any order only if it is small, since it is read whole.
+    plans.sort((a, b) => a.estimate - b.estimate);
+    const ordered = timeColumn ? plans.find((p) => p.type !== 'set') : undefined;
+    let plan = plans[0];
+    if (plan?.type === 'set' && plan.estimate >= ESTIMATE_CAP && ordered) plan = ordered;
+    if (plan?.type === 'terms' && !timeColumn) {
+      const sql = `SELECT DISTINCT r.seq, r.json FROM terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND t.value IN (${plan.values.map(() => '?').join(', ')})${w.sql}`;
+      return this.set(sql, [plan.field, ...plan.values, ...w.params]);
+    }
+    if (plan?.type === 'terms') return { rows: this.merge(plan.field, plan.values, timeColumn!, o, w), sorted: true };
+    if (plan?.type === 'records') return { rows: this.ordered(timeColumn!, o, w), sorted: true };
+    if (plan?.type === 'set') return this.set(plan.sql, plan.params);
+    return this.set(`SELECT r.seq, r.json FROM records r WHERE 1${w.sql}`, w.params);
+  }
+
+  /** A plan that reads the rows of `terms` for a field that meet a condition, in any order. */
+  private termSet(field: string, cond: string, params: SQLInputValue[], w: Where): Plan {
+    const n = (this.st(`SELECT count(*) AS n FROM (SELECT 1 FROM terms t WHERE t.field = ? AND ${cond} LIMIT ${ESTIMATE_CAP})`).get(field, ...params) as { n: number }).n;
+    return {
+      type: 'set',
+      sql: `SELECT DISTINCT r.seq, r.json FROM terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND ${cond}${w.sql}`,
+      params: [field, ...params, ...w.params],
+      estimate: n,
+    };
+  }
+
+  /** Rows in any order. */
+  private set(sql: string, params: SQLInputValue[]): Scan {
+    const st = this.st(sql);
+    const self = this;
+    return {
+      sorted: false,
+      rows: {
+        *[Symbol.iterator]() {
+          // Read lazily, so that a store that stops reading early doesn't fetch the rest.
+          for (const r of st.iterate(...params) as Iterable<{ seq: number; json: string }>) yield self.row(r)!;
+        },
+      },
+    };
+  }
+
+  /** The SQL that pages through records in order after a position, reading from `terms` or `records`. */
+  private orderedSql(from: 'terms' | 'records', column: string, dir: 1 | -1, w: Where): string {
+    const t = from === 'terms' ? 't' : 'r';
+    const cmp = dir === -1 ? '<' : '>';
+    const order = dir === -1 ? 'DESC' : 'ASC';
+    const head = from === 'terms' && w.parts.includes('r.head = 1') ? ' AND t.head = 1' : '';
+    const source = from === 'terms' ? 'terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND t.value = ?' : 'records r WHERE 1';
+    return `SELECT r.seq, r.json, ${t}.${column} AS sv FROM ${source}${head} AND (${t}.${column} ${cmp} ? OR (${t}.${column} = ? AND ${t}.seq ${cmp} ?))${w.sql} ORDER BY ${t}.${column} ${order}, ${t}.seq ${order} LIMIT ?`;
+  }
+
+  /** A run of rows in order from one value of `terms`, or from all of `records`, fetched a few at a time. */
+  private *run(sql: string, key: SQLInputValue[], o: ScanOptions, w: Where, after: Position | undefined): Generator<DbRow> {
+    // Before anything: a time after every timestamp, or before, and a seq past every seq.
+    let sv: string = after?.value !== undefined ? String(after.value) : o.dir === -1 ? '\u{10FFFF}' : '';
+    let seq = after ? after.seq : o.dir === -1 ? Number.MAX_SAFE_INTEGER : 0;
+    for (let size = 16; ; size = Math.min(size * 4, 1_024)) {
+      const rows = this.st(sql).all(...key, sv, sv, seq, ...w.params, size) as unknown as DbRow[];
+      yield* rows;
+      if (rows.length < size) return;
+      sv = rows.at(-1)!.sv;
+      seq = Number(rows.at(-1)!.seq);
+    }
+  }
+
+  /** All of `records` in order. */
+  private *ordered(column: string, o: ScanOptions, w: Where): Generator<Row> {
+    for (const r of this.run(this.orderedSql('records', column, o.dir, w), [], o, w, o.after)) yield this.row(r)!;
+  }
+
+  /** The runs of each value merged in order, each record once. */
+  private *merge(field: string, values: Value[], column: string, o: ScanOptions, w: Where): Generator<Row> {
+    const sql = this.orderedSql('terms', column, o.dir, w);
+    type Run = { it: Generator<DbRow>; cur: DbRow };
+    const before = (a: DbRow, b: DbRow) => (a.sv !== b.sv ? (a.sv < b.sv) === (o.dir === 1) : (Number(a.seq) < Number(b.seq)) === (o.dir === 1));
+    const heap = new Heap<Run>((a, b) => before(a.cur, b.cur));
+    for (const v of new Set(values)) {
+      const it = this.run(sql, [field, v], o, w, o.after);
+      const first = it.next();
+      if (!first.done) heap.push({ it, cur: first.value });
+    }
+    let last = -1;
+    while (heap.size > 0) {
+      const run = heap.pop()!;
+      const seq = Number(run.cur.seq);
+      if (seq !== last) yield this.row(run.cur)!;
+      last = seq;
+      const next = run.it.next();
+      if (!next.done) heap.push({ it: run.it, cur: next.value });
+    }
+  }
+}
+
+/** For ref's tests (ANKH_BACKEND): a new backend in memory. */
+export default function create(): SqliteBackend {
+  return new SqliteBackend(':memory:');
+}
