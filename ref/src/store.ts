@@ -9,7 +9,7 @@
 
 import { MULTICODEC_NAME, parseKey } from './algs.ts';
 import { AnkhError, b64u, canonical, fail, timestamp, utf8 } from './codec.ts';
-import { hllAdd, hllNew } from './hll.ts';
+import { hllOf } from './hll.ts';
 import { formatAddress, parseSpace } from './address.ts';
 import { addressOf, checkEnvelope, deletedTargets, isAddressable, timeOf, type AnkhRecord } from './record.ts';
 import { acceptsRecord, canReplaceKeyRecord, resolveKey, type KeyState } from './keys.ts';
@@ -150,6 +150,8 @@ interface Read {
   dir: 1 | -1;
   viewer: string | undefined;
   meta: MetaOf;
+  /** Scores a backend's own search gave, by record id, which are their `meta.score`. */
+  scores: Map<string, number>;
 }
 
 export class Store {
@@ -482,6 +484,7 @@ export class Store {
     if (scan.sorted) {
       let last: Row | undefined;
       for (const row of scan.rows) {
+        if (row.score !== undefined) r.scores.set(row.record.id, row.score);
         if (++read > this.maxRead.page) return { rows: out, next: this.position(last!, r) };
         last = row;
         if (!this.admits(row.record, r)) continue;
@@ -502,7 +505,7 @@ export class Store {
 
   /** Every record a filter matches, for a subquery or a count, which can't be cut short (05 §2.3, §2.6). */
   private readAll(where: Filter, versions: 'heads' | 'all', viewer: string | undefined, meta: MetaOf = this.metaOf): AnkhRecord[] {
-    const r: Read = { where, versions, sort: versions === 'all' ? 'updated' : 'published', dir: -1, viewer, meta };
+    const r: Read = { where, versions, sort: versions === 'all' ? 'updated' : 'published', dir: -1, viewer, meta, scores: new Map() };
     const scan = this.backend.scan({ where, versions, sort: r.sort, dir: r.dir, now: timestamp(this.now()) });
     const out: AnkhRecord[] = [];
     let read = 0;
@@ -517,10 +520,14 @@ export class Store {
   private prepare(q: Query, limits: QueryLimits, viewer: string | undefined): Read {
     const where = resolveSubqueries(q.where, (f) => this.readAll(f, 'heads', viewer), limits, this.metaOf);
     const search = where.$text as string | undefined;
-    const meta: MetaOf = (e, name) => (name === 'score' ? (search === undefined ? undefined : textScore(e, this.indexOf(e), search)) : this.metaOf(e, name));
+    const scores = new Map<string, number>();
+    const meta: MetaOf = (e, name) => {
+      if (name !== 'score') return this.metaOf(e, name);
+      return search === undefined ? undefined : (scores.get(e.id) ?? textScore(e, this.indexOf(e), search));
+    };
     const versions = q.versions ?? 'heads';
     const [sort, dir] = Object.entries(q.sort ?? { [versions === 'all' ? 'updated' : 'published']: -1 })[0]!;
-    return { where, versions, sort, dir: dir as 1 | -1, viewer, meta };
+    return { where, versions, sort, dir: dir as 1 | -1, viewer, meta, scores };
   }
 
   /**
@@ -581,11 +588,12 @@ export class Store {
   tally(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): { count: number; hll?: Uint8Array } {
     const q = checkCountQuery(input, limits, this.meta);
     const where = resolveSubqueries(q.where, (f) => this.readAll(f, 'heads', viewer), limits, this.metaOf);
-    if (q.versions === 'all') return { count: this.readAll(where, 'all', viewer).length };
-    const items = this.items(where, viewer);
-    const hll = hllNew();
-    for (const item of items) hllAdd(hll, q, item);
-    return { count: items.size, hll };
+    const versions = q.versions ?? 'heads';
+    // A backend that can decide the filter exactly counts without reading the records.
+    const counted = this.backend.count?.({ where, versions, now: timestamp(this.now()) });
+    if (versions === 'all') return { count: counted?.count ?? this.readAll(where, 'all', viewer).length };
+    const items = counted?.items ? new Set(counted.items) : this.items(where, viewer);
+    return { count: items.size, hll: hllOf(q, items) };
   }
 
   /** The count alone (see tally). */

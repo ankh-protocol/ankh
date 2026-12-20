@@ -1,5 +1,6 @@
 // 05 §2.7: HyperLogLog registers for counts, which clients merge across relays.
 
+import { sha256 } from '@noble/hashes/sha2.js';
 import { b64u, canonical, concat, fail, H, utf8 } from './codec.ts';
 
 /** The number of registers, one byte each. */
@@ -37,6 +38,17 @@ export function hllAddHash(registers: Uint8Array, hash: Uint8Array): void {
 /** Add an address counted by a query. */
 export function hllAdd(registers: Uint8Array, query: unknown, address: string): void {
   hllAddHash(registers, hllHash(query, address));
+}
+
+/**
+ * Registers for many items counted by one query: the hash of the query's
+ * canonical form is begun once, and each item finishes a copy of it.
+ */
+export function hllOf(query: unknown, items: Iterable<string>): Uint8Array {
+  const registers = hllNew();
+  const prefix = sha256.create().update(utf8(canonical(query)));
+  for (const item of items) hllAddHash(registers, prefix.clone().update(utf8(item)).digest());
+  return registers;
 }
 
 /** Merge registers from several relays: the largest value of each register. */

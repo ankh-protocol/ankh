@@ -12,6 +12,8 @@ import type { Definition, IndexMap } from './kinds.ts';
 export interface Row {
   record: AnkhRecord;
   seq: number;
+  /** How well it matches a `$text` search, as the backend's own search ranks it, if it does: its `meta.score` (05 §2.2). */
+  score?: number;
 }
 
 /** Where a page ends: the last record's sort value, and its `seq` to break ties. */
@@ -69,6 +71,14 @@ export interface Backend {
   definition(kind: string): Definition | undefined;
   addDefinition(kind: string, d: Definition): void;
   scan(o: ScanOptions): Scan;
+  /**
+   * Optionally, count what a filter (its subqueries resolved) matches without
+   * the Store reading the records, when the backend can decide the filter
+   * exactly: with `versions: "heads"`, the distinct items a count counts,
+   * addresses and regular records' ids (05 §2.6); with `"all"`, the count
+   * alone. Undefined when it can't, and the Store reads the records.
+   */
+  count?(o: { where: Filter; versions: 'heads' | 'all'; now: string }): { count: number; items?: string[] } | undefined;
   /** Records taken after `seq`, in the order taken, for resuming a subscription (05 §2.5). */
   since(seq: number): Iterable<Row>;
   /** The latest `seq`. */

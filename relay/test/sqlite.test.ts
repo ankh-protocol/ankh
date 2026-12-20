@@ -100,7 +100,9 @@ test('every query: the same records in the same order, and the same pages', () =
         if (!page.next) break;
         after = page.next;
       }
-      assert.deepEqual(seen, expected, `${name}, pages of ${limit ?? 'any size'}`);
+      // How well a record matches a search is each relay's judgment (05 §2.2): SQLite ranks by BM25, so best-first orders may differ.
+      const ranked = name.includes('meta.score');
+      assert.deepEqual(ranked ? [...seen].sort() : seen, ranked ? [...expected].sort() : expected, `${name}, pages of ${limit ?? 'any size'}`);
     }
     if (!('sort' in (q as object)) && !(JSON.stringify(q).includes('$text'))) {
       const cq = { where: (q as { where: unknown }).where, ...((q as { versions?: string }).versions ? { versions: (q as { versions: string }).versions } : {}) };
