@@ -3,7 +3,7 @@ import { concat, H, timestamp, utf8 } from '../src/codec.ts';
 import { createDef, createRecord, createKeyRecord, limitedSigner, referenceTo, type Body, type AnkhRecord, type Revocation } from '../src/record.ts';
 import { kindOf, kinds, POST_DEFINITION, PROFILE_DEFINITION, type Definition } from '../src/kinds.ts';
 import type { Filter } from '../src/query.ts';
-import { Store, type StoreOptions } from '../src/store.ts';
+import { Store, type Backend, type StoreOptions } from '../src/store.ts';
 
 /** Deterministic bytes from a label. */
 export function seed(label: string, length: number): Uint8Array {
@@ -257,11 +257,25 @@ export function def(who: TestIdentity, definition: Definition, ms = 0): AnkhReco
 }
 
 /**
+ * A module that makes backends, named by ANKH_BACKEND, so that the tests can
+ * run against another backend than the reference's in memory: its default
+ * export makes a new, empty one.
+ */
+const makeBackend: (() => Backend) | undefined = process.env.ANKH_BACKEND
+  ? ((await import(process.env.ANKH_BACKEND)) as { default: () => Backend }).default
+  : undefined;
+
+/** A new, empty store at `now`, on ANKH_BACKEND's backend if it names one. */
+export function newStore(now: () => number, options: StoreOptions = {}): Store {
+  return new Store(now, makeBackend ? { backend: makeBackend(), ...options } : options);
+}
+
+/**
  * A store at `now` (a time, or a clock) that has the first key record of each identity, and the
  * `def` records of every test kind, published by the first identity.
  */
 export function storeWith(now: number | (() => number), people: TestIdentity[], options: StoreOptions = {}): Store {
-  const s = new Store(typeof now === 'number' ? () => now : now, options);
+  const s = newStore(typeof now === 'number' ? () => now : now, options);
   for (const p of people) {
     const r = s.publish(p.issue(0));
     if (!r.ok) throw new Error(`key record refused: ${r.message}`);

@@ -9,9 +9,9 @@ import { parseQueryString, queryTarget } from '../src/http.ts';
 import { resolveKey } from '../src/keys.ts';
 import { compilePattern } from '../src/iregexp.ts';
 import { checkDefinition, kindOf, kinds, type Definition } from '../src/kinds.ts';
-import { Store } from '../src/store.ts';
 import { validateRecord } from '../src/validate.ts';
 import { buildVectors } from '../scripts/build-vectors.ts';
+import { newStore } from './helpers.ts';
 
 const read = (name: string) => JSON.parse(readFileSync(new URL(`../vectors/${name}`, import.meta.url), 'utf8'));
 
@@ -96,7 +96,7 @@ test('key and record vectors verify', () => {
 
 test('query vectors return the same records, in the same order', () => {
   const kv = read('keys.json');
-  const store = new Store(() => Date.parse(read('queries.json').now));
+  const store = newStore(() => Date.parse(read('queries.json').now));
   for (const e of kv.keyRecords) store.put(e);
   for (const c of read('records.json').cases) if (c.expected.valid) store.put(c.record);
   for (const q of read('queries.json').queries) assert.deepEqual(store.query(q.query, undefined, q.as).map((e) => e.id), q.expected, q.name);

@@ -269,3 +269,28 @@ test('invalid queries', () => {
   assert.match(bad({ where: { address: 'x' } }), /unknown field address/);
   assert.equal(bad({ where: { published: { $gte: at(0) } }, sort: { 'body.start': 1 }, limit: 10, versions: 'all' }), 'no error');
 });
+
+test('pages: a cursor goes on where the last page ended, ties included', () => {
+  const s = world();
+  const es = [post(ana, { body: text('one') }), post(ben, { body: text('two') }), post(cat, { body: text('three') })];
+  // Three records at the same time, which go by the order the store took them in.
+  const tied = [ana, ben, cat].map((who, i) => record(who, { at: 9_000_000, body: text(`tied `) }));
+  put(s, ...es, ...tied);
+  const where = { kind: K.statement };
+  const all = s.query({ where }).map((e) => e.id);
+  assert.equal(all.length, 6);
+  assert.deepEqual(all.slice(0, 3), tied.map((e) => e.id).reverse(), 'ties go by arrival, latest first in a descending sort');
+  const seen: string[] = [];
+  let after: string | undefined;
+  for (let i = 0; i < 10; i++) {
+    const page = s.page({ where, limit: 2 }, after === undefined ? {} : { after });
+    seen.push(...page.records.map((e) => e.id));
+    if (!page.next) break;
+    after = page.next;
+  }
+  assert.deepEqual(seen, all, 'pages of two give every record once, in order');
+  assert.throws(() => s.page({ where, limit: 2 }, { after: 'nonsense' }), /invalid/);
+  // A store that reads every record to answer a query refuses one when there are more than it may read.
+  const small = storeWith(T0 + 10_000_000, people, { maxRead: { page: 5, set: 5 } });
+  assert.throws(() => small.page({ where }), /unsupported/);
+});

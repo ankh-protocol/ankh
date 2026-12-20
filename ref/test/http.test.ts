@@ -2,20 +2,19 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checkQuery, DEFAULT_LIMITS } from '../src/query.ts';
 import { errorFrom, parseQueryString, percentEncode, publishResponse, queryTarget } from '../src/http.ts';
-import { Store } from '../src/store.ts';
-import { def, DEFINITIONS, record, makeIdentity, T0 } from './helpers.ts';
+import { def, DEFINITIONS, record, makeIdentity, newStore, T0 } from './helpers.ts';
 
 const fay = makeIdentity('fay');
 
 test('publishing answers 201 for a new record and 200 for one the relay has', () => {
-  const s = new Store(() => T0 + 1_000_000);
+  const s = newStore(() => T0 + 1_000_000);
   const k = fay.issue(0);
   assert.deepEqual(publishResponse(k.id, s.publish(k)), { status: 201, body: { id: k.id } });
   assert.deepEqual(publishResponse(k.id, s.publish(k)), { status: 200, body: { id: k.id, duplicate: true } });
 });
 
 test('retry after a lost fork acknowledgment confirms storage, not the current heads', () => {
-  const store = new Store(() => T0 + 1_000_000);
+  const store = newStore(() => T0 + 1_000_000);
   const publish = (e: ReturnType<typeof record>) => publishResponse(e.id, store.publish(e));
   assert.equal(publish(fay.issue(0)).status, 201);
   assert.equal(publish(def(fay, DEFINITIONS.article)).status, 201);

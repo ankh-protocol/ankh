@@ -1,0 +1,207 @@
+// Where a Store keeps what it holds. The rules for storing, deleting and
+// reading records (04 §6–8, 05 §2, 11 §6) are the Store's; a backend only
+// keeps records and the few facts the rules need, and finds candidates for a
+// query, which the Store checks one by one. `MemoryBackend` keeps everything
+// in maps; a relay keeps it in a database (see relay/).
+
+import { addressOf, isAddressable, type AnkhRecord } from './record.ts';
+import { compareStrings, type Filter, type Scalar } from './query.ts';
+import type { Definition } from './kinds.ts';
+
+/** A record as a backend holds it, with its `seq`: the order the backend took records in. */
+export interface Row {
+  record: AnkhRecord;
+  seq: number;
+}
+
+/** Where a page ends: the last record's sort value, and its `seq` to break ties. */
+export interface Position {
+  value: Scalar | undefined;
+  seq: number;
+}
+
+export interface ScanOptions {
+  /** The filter, its subqueries already replaced by the sets they produce. */
+  where: Filter;
+  versions: 'heads' | 'all';
+  /** A field to sort by, and its direction. Ties go by `seq`, in the same direction. */
+  sort: string;
+  dir: 1 | -1;
+  /** Start after this position, in a sorted scan. */
+  after?: Position;
+  /** Records that expire at or before this time may be left out. */
+  now: string;
+}
+
+/**
+ * Candidates for a query: every record the filter matches, and perhaps others,
+ * which the Store checks. `sorted` means they come in the query's order from
+ * `after` on, so the Store can stop reading after a page; otherwise they come
+ * in any order, and the Store reads them all and sorts them itself.
+ */
+export interface Scan {
+  rows: Iterable<Row>;
+  sorted: boolean;
+}
+
+export interface Backend {
+  /** A record by id, expired or not. */
+  get(id: string): Row | undefined;
+  /** When the backend took a record: its `meta.received` (05 §2.2). */
+  received(id: string): string | undefined;
+  /** Every version held at an address. */
+  versions(address: string): AnkhRecord[];
+  insert(e: AnkhRecord, received: string): void;
+  delete(id: string): void;
+  /** Delete everything in a space but the records of the kinds in `keep` (11 §5). */
+  deleteSpace(space: string, keep: readonly string[]): void;
+  /** When an address was last deleted: the `published` of the latest deletion of it. */
+  tombstone(address: string): string | undefined;
+  setTombstone(address: string, time: string): void;
+  /** Whether a deletion by `by` (its author and space) named this id (04 §8). */
+  isDeleted(id: string, by: string): boolean;
+  addDeleted(id: string, by: string): void;
+  /** Whether a removal in this space named this id (11 §4). */
+  isRemoved(id: string, space: string): boolean;
+  addRemoved(id: string, space: string): void;
+  /** Kinds learned from `def` records (05 §6). */
+  definition(kind: string): Definition | undefined;
+  addDefinition(kind: string, d: Definition): void;
+  scan(o: ScanOptions): Scan;
+  /** Records taken after `seq`, in the order taken, for resuming a subscription (05 §2.5). */
+  since(seq: number): Iterable<Row>;
+  /** The latest `seq`. */
+  lastSeq(): number;
+  /** Run `fn` so that what it writes is kept all together or not at all. */
+  transaction<T>(fn: () => T): T;
+}
+
+/** Order two sort values: missing first, then by type, then by value. */
+export function compareSort(a: Scalar | undefined, b: Scalar | undefined): number {
+  if (a === b) return 0;
+  if (a === undefined) return -1;
+  if (b === undefined) return 1;
+  if (typeof a !== typeof b) return typeof a < typeof b ? -1 : 1;
+  if (typeof a === 'string') return compareStrings(a, b as string);
+  return a < b ? -1 : 1;
+}
+
+/** Order two positions in a query's direction: by value, then by `seq`. */
+export function comparePositions(a: Position, b: Position, dir: 1 | -1): number {
+  return dir * (compareSort(a.value, b.value) || a.seq - b.seq);
+}
+
+/** The heads among some versions of one address: those no other version names in its `prev` (04 §6.1). */
+export function headsOf<T extends Pick<AnkhRecord, 'id' | 'prev'>>(versions: Iterable<T>): T[] {
+  const list = [...versions];
+  const replaced = new Set(list.flatMap((v) => v.prev ?? []));
+  return list.filter((v) => !replaced.has(v.id));
+}
+
+/** Everything in maps. It reads every record for every query, which is fine for tests and clients' own copies. */
+export class MemoryBackend implements Backend {
+  private readonly records = new Map<string, Row>();
+  private readonly receivedAt = new Map<string, string>();
+  /** Versions by address. */
+  private readonly addresses = new Map<string, Set<string>>();
+  private readonly tombstones = new Map<string, string>();
+  private readonly deleted = new Set<string>();
+  private readonly removed = new Set<string>();
+  private readonly definitions = new Map<string, Definition>();
+  private seq = 0;
+
+  get(id: string): Row | undefined {
+    return this.records.get(id);
+  }
+
+  received(id: string): string | undefined {
+    return this.receivedAt.get(id);
+  }
+
+  versions(address: string): AnkhRecord[] {
+    return [...(this.addresses.get(address) ?? [])].map((id) => this.records.get(id)!.record);
+  }
+
+  insert(e: AnkhRecord, received: string): void {
+    this.records.set(e.id, { record: e, seq: ++this.seq });
+    this.receivedAt.set(e.id, received);
+    if (!isAddressable(e)) return;
+    const address = addressOf(e);
+    const set = this.addresses.get(address) ?? new Set();
+    set.add(e.id);
+    this.addresses.set(address, set);
+  }
+
+  delete(id: string): void {
+    const row = this.records.get(id);
+    if (!row) return;
+    this.records.delete(id);
+    this.receivedAt.delete(id);
+    if (!isAddressable(row.record)) return;
+    const address = addressOf(row.record);
+    const set = this.addresses.get(address);
+    set?.delete(id);
+    if (set?.size === 0) this.addresses.delete(address);
+  }
+
+  deleteSpace(space: string, keep: readonly string[]): void {
+    for (const { record: e } of [...this.records.values()]) {
+      if (e.space === space && !keep.includes(e.kind)) this.delete(e.id);
+    }
+  }
+
+  tombstone(address: string): string | undefined {
+    return this.tombstones.get(address);
+  }
+
+  setTombstone(address: string, time: string): void {
+    this.tombstones.set(address, time);
+  }
+
+  isDeleted(id: string, by: string): boolean {
+    return this.deleted.has(`${id} ${by}`);
+  }
+
+  addDeleted(id: string, by: string): void {
+    this.deleted.add(`${id} ${by}`);
+  }
+
+  isRemoved(id: string, space: string): boolean {
+    return this.removed.has(`${id} ${space}`);
+  }
+
+  addRemoved(id: string, space: string): void {
+    this.removed.add(`${id} ${space}`);
+  }
+
+  definition(kind: string): Definition | undefined {
+    return this.definitions.get(kind);
+  }
+
+  addDefinition(kind: string, d: Definition): void {
+    this.definitions.set(kind, d);
+  }
+
+  scan(o: ScanOptions): Scan {
+    if (o.versions === 'all') return { rows: this.records.values(), sorted: false };
+    const rows: Row[] = [];
+    for (const row of this.records.values()) if (!isAddressable(row.record)) rows.push(row);
+    for (const ids of this.addresses.values()) {
+      for (const e of headsOf([...ids].map((id) => this.records.get(id)!.record))) rows.push(this.records.get(e.id)!);
+    }
+    return { rows, sorted: false };
+  }
+
+  *since(seq: number): Iterable<Row> {
+    const rows = [...this.records.values()].filter((r) => r.seq > seq).sort((a, b) => a.seq - b.seq);
+    yield* rows;
+  }
+
+  lastSeq(): number {
+    return this.seq;
+  }
+
+  transaction<T>(fn: () => T): T {
+    return fn();
+  }
+}

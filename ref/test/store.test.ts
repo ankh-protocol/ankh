@@ -5,8 +5,8 @@ import { digestOf } from '../src/codec.ts';
 import { addressOf, createRecord, type Body, type AnkhRecord } from '../src/record.ts';
 import { ERROR_STATUS, publishResponse, type ErrorBody, type ErrorCode } from '../src/http.ts';
 import { DEF_KIND, DELETION_KIND, KEY_KIND, kindOf, type Definition } from '../src/kinds.ts';
-import { headsOf, newest, Store, type PutResult } from '../src/store.ts';
-import { at, def, DEFINITIONS, record, K, makeIdentity, ref, storeWith, T0, text } from './helpers.ts';
+import { headsOf, newest, type PutResult } from '../src/store.ts';
+import { at, def, DEFINITIONS, record, K, makeIdentity, newStore, ref, storeWith, T0, text } from './helpers.ts';
 
 const erin = makeIdentity('erin');
 const fred = makeIdentity('fred');
@@ -34,7 +34,7 @@ function refused(r: PutResult, code: ErrorCode, message?: RegExp) {
 }
 
 test('a store needs a kind\'s definition first, and learns it from a def record', () => {
-  const s = new Store(() => T0 + 1_000_000);
+  const s = newStore(() => T0 + 1_000_000);
   assert.deepEqual(s.publish(erin.issue(0)), { ok: true });
   const post = ev({ body: text('hi') });
   assert.deepEqual(refused(s.publish(post), 'kind-missing', /publish the kind's definition first/).kind, K.statement);
@@ -382,7 +382,7 @@ test('records dated more than ten minutes after the store\'s clock are refused u
 
 test('key records: needed before the records they sign, and revocation stops records made after it', () => {
   let now = T0 + 1_000;
-  const s = new Store(() => now);
+  const s = newStore(() => now);
   const k1 = erin.issue(1, { at: 50 });
   const post = ev({ at: 60, n: 1, body: text('after') });
   refused(s.publish(post), 'kind-missing');
