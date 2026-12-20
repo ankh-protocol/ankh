@@ -798,5 +798,9 @@ and is built on NIP-59 giftwraps.
 
 ## Implementations
 
-- [ ] A prototype relay.
+- [x] A relay ([`relay/`](../relay/)): the HTTP API over the reference's
+  rules, in SQLite, with a benchmark.
+- [ ] Run it behind a CDN, with web clients on other origins, and measure what
+  the items above wait on: per-post counts over HTTP/2, publishing several
+  records at once, sync, and limits by bandwidth.
 - [ ] A prototype client.

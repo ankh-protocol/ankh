@@ -117,6 +117,19 @@ npm run check     # type check
 npm run vectors   # regenerate ref/vectors/*.json
 ```
 
+## Relay
+
+[`relay/`](relay/) is a relay: the HTTP API of [05](spec/05-relays.md) over
+`ref/`'s rules, in SQLite, with paging, subscriptions, counts, auth and
+spaces, fast enough to measure the protocol with.
+
+```sh
+cd relay
+npm start -- --port 8787 --database relay.db
+npm test && npm run test:ref   # its tests, and ref's on its backend
+npm run bench                  # timings on 100,000 records
+```
+
 ## Website
 
 [`site/`](site/) builds this specification into a static website with
