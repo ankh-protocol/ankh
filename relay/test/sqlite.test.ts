@@ -1,0 +1,142 @@
+// The SQLite backend answers every query as the reference's memory backend
+// does: the same records, in the same order, page by page.
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { DELETION_KIND, formatAddress, MemoryBackend, Store, type AnkhRecord } from '../../ref/src/index.ts';
+import { def, DEFINITIONS, K, makeIdentity, record, T0, text, type TestIdentity } from '../../ref/test/helpers.ts';
+import { SqliteBackend } from '../src/sqlite.ts';
+
+const people = ['a', 'b', 'c', 'd'].map((n) => makeIdentity(`sqlite/${n}`));
+const NOW = T0 + 100_000_000;
+const TOPICS = ['ankh', 'nostr', 'quantum', 'chess', 'go'];
+
+/** The same records, published to a store on each backend in the same order. */
+function world(): { mem: Store; sql: Store; records: AnkhRecord[] } {
+  const mem = new Store(() => NOW, { backend: new MemoryBackend() });
+  const sql = new Store(() => NOW, { backend: new SqliteBackend(':memory:'), maxRead: { page: 25, set: 100_000 } });
+  const records: AnkhRecord[] = [];
+  const publish = (e: AnkhRecord) => {
+    const a = mem.publish(e);
+    const b = sql.publish(e);
+    assert.deepEqual(b, a, JSON.stringify(e.body));
+    records.push(e);
+  };
+  for (const p of people) publish(p.issue(0));
+  for (const d of Object.values(DEFINITIONS)) publish(def(people[0]!, d));
+  let ms = 0;
+  // Times repeat, so that ties are broken by arrival.
+  const at = () => 1_000 * Math.floor((ms += 700) / 1_000);
+  const pick = <T>(xs: T[], i: number) => xs[i % xs.length]!;
+  for (let i = 0; i < 60; i++) {
+    const who = pick(people, i * 7);
+    publish(record(who, { at: at(), body: text(`statement ${i} about ${pick(TOPICS, i)} and ${pick(TOPICS, i * 3)}`, { topics: [...new Set([pick(TOPICS, i), pick(TOPICS, i * 3)])] }) }));
+  }
+  const articles: AnkhRecord[] = [];
+  for (let i = 0; i < 12; i++) {
+    const who = pick(people, i);
+    const v1 = record(who, { slot: `article-${i}`, at: at(), body: { title: `Title ${i} on ${pick(TOPICS, i)}`, topics: [pick(TOPICS, i)], content: `Body ${i}`, image: { url: `https://example.com/${i}.png`, width: 100 * i } } });
+    publish(v1);
+    articles.push(v1);
+    if (i % 3 === 0) publish(record(who, { slot: `article-${i}`, at: at(), prev: v1, body: { title: `Title ${i}, edited`, topics: [pick(TOPICS, i + 1)] } }));
+    if (i % 4 === 0) publish(record(who, { slot: `article-${i}`, at: at(), prev: v1, body: { title: `Title ${i}, forked` } }));
+  }
+  for (let i = 0; i < 30; i++) {
+    const who = pick(people, i * 5 + 1);
+    const target = pick(articles, i * 7);
+    publish(record(who, { kind: K.reaction, slot: formatAddress(target.author, K.article, target.slot!), at: at(), body: { content: pick(['+', '-', '🔥'], i) } }));
+  }
+  for (let i = 0; i < 6; i++) publish(record(people[0]!, { kind: K.follow, slot: pick(people, i + 1).identity, at: at(), body: {} }));
+  // Delete some statements and an article.
+  const own = records.filter((e) => e.kind === K.statement && e.author === people[1]!.identity).slice(0, 3);
+  publish(record(people[1]!, { kind: DELETION_KIND, at: at(), body: { ids: own.map((e) => e.id) } }));
+  const art = articles.find((e) => e.author === people[2]!.identity)!;
+  publish(record(people[2]!, { kind: DELETION_KIND, at: at(), body: { addresses: [formatAddress(art.author, K.article, art.slot!)] } }));
+  return { mem, sql, records };
+}
+
+const QUERIES: unknown[] = [
+  { where: {} },
+  { where: { kind: K.statement } },
+  { where: { kind: K.statement }, sort: { published: 1 } },
+  { where: { kind: { $in: [K.statement, K.article] } }, sort: { updated: -1 } },
+  { where: { author: people[0]!.identity, kind: K.statement } },
+  { where: { author: { $in: [people[0]!.identity, people[2]!.identity] }, kind: { $in: [K.statement, K.reaction] } } },
+  { where: { 'body.topics': 'quantum' } },
+  { where: { 'body.topics': { $in: ['chess', 'go'] } } },
+  { where: { 'body.topics': { $all: ['ankh', 'quantum'] } } },
+  { where: { 'body.topics': { $nin: ['ankh'] }, kind: K.statement } },
+  { where: { kind: K.article, 'body.image.width': { $gte: 300, $lt: 900 } } },
+  { where: { kind: K.article, 'body.image.width': { $exists: false } } },
+  { where: { kind: K.article }, versions: 'all' },
+  { where: { kind: K.article }, versions: 'all', sort: { updated: 1 } },
+  { where: { kind: K.article }, sort: { 'body.image.width': -1 } },
+  { where: { kind: K.article, 'body.title': { $prefix: 'tit' } } },
+  { where: { $text: 'statement quantum' } },
+  { where: { $text: 'statement -chess' }, sort: { 'meta.score': -1 } },
+  { where: { $text: '"about ankh"' } },
+  { where: { kind: K.reaction, slot: formatAddress(people[0]!.identity, K.article, 'article-0') } },
+  { where: { 'meta.address': { $in: { $from: { kind: K.reaction, author: people[1]!.identity }, $select: 'slot' } } } },
+  { where: { kind: K.statement, author: { $in: { $from: { kind: K.follow, author: people[0]!.identity }, $select: 'slot' } } } },
+  { where: { kind: K.statement, $or: [{ author: people[3]!.identity }, { 'body.topics': 'go' }] } },
+  { where: { $nor: [{ kind: K.statement }, { kind: K.reaction }] } },
+  { where: { kind: K.statement, published: { $gte: new Date(T0 + 10_000).toISOString(), $lt: new Date(T0 + 30_000).toISOString() } } },
+  { where: { kind: K.statement, 'meta.bytes': { $lte: 2_000 } } },
+  { where: { slot: { $exists: true }, kind: { $ne: K.reaction } } },
+  { where: { prev: { $exists: true } }, versions: 'all' },
+];
+
+test('every query: the same records in the same order, and the same pages', () => {
+  const { mem, sql } = world();
+  for (const q of QUERIES) {
+    const name = JSON.stringify(q);
+    const expected = mem.query(q).map((e) => e.id);
+    for (const limit of [undefined, 1, 7]) {
+      const seen: string[] = [];
+      let after: string | undefined;
+      for (let i = 0; i < 500; i++) {
+        const page = sql.page(limit === undefined ? q : { ...(q as object), limit }, after === undefined ? {} : { after });
+        seen.push(...page.records.map((e) => e.id));
+        if (!page.next) break;
+        after = page.next;
+      }
+      assert.deepEqual(seen, expected, `${name}, pages of ${limit ?? 'any size'}`);
+    }
+    if (!('sort' in (q as object)) && !(JSON.stringify(q).includes('$text'))) {
+      const cq = { where: (q as { where: unknown }).where, ...((q as { versions?: string }).versions ? { versions: (q as { versions: string }).versions } : {}) };
+      assert.deepEqual(sql.tally(cq), mem.tally(cq), `count ${name}`);
+    }
+  }
+});
+
+test('a page that reads its limit of records without finding enough ends short, with a cursor', () => {
+  const { sql, mem } = world();
+  // The rarest topic among statements: few match, and reading by time finds them slowly.
+  const q = { where: { kind: K.statement, $or: [{ author: people[3]!.identity, 'body.topics': 'go' }] }, limit: 50 };
+  const first = sql.page(q);
+  assert.ok(first.next !== undefined, 'more to read');
+  const all: string[] = [...first.records.map((e) => e.id)];
+  for (let after: string | undefined = first.next; after; ) {
+    const p = sql.page(q, { after });
+    all.push(...p.records.map((e) => e.id));
+    after = p.next;
+  }
+  assert.deepEqual(all, mem.query(q).map((e) => e.id));
+});
+
+test('a deleted address can\'t come back, and heads are kept as versions arrive and go', () => {
+  const { sql, mem } = world();
+  for (const s of [mem, sql]) {
+    const heads = s.query({ where: { kind: K.article, slot: 'article-0' } });
+    assert.equal(heads.length, 2, 'article-0 forked');
+  }
+  const who: TestIdentity = people[0]!;
+  const v1 = record(who, { slot: 'later', at: 50_000_000, body: { title: 'x' } });
+  const v2 = record(who, { slot: 'later', at: 50_000_001, prev: v1, body: { title: 'y' } });
+  for (const s of [mem, sql]) {
+    s.publish(v1);
+    s.publish(v2);
+    assert.deepEqual(s.query({ where: { slot: 'later' } }).map((e) => e.id), [v2.id]);
+    assert.deepEqual(s.query({ where: { slot: 'later' }, versions: 'all' }).map((e) => e.id), [v2.id, v1.id]);
+  }
+});

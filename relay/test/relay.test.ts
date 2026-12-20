@@ -1,0 +1,285 @@
+// The relay over HTTP (05), on SQLite.
+
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, test } from 'node:test';
+import * as zlib from 'node:zlib';
+import { authHeader, canonical, createAuth, DELETION_KIND, formatAddress, hllDecode, hllEstimate, MEMBER_KIND, percentEncode, queryTarget, SPACE_KIND, type AnkhRecord } from '../../ref/src/index.ts';
+import { def, DEFINITIONS, K, makeIdentity, record, T0, text, type TestIdentity } from '../../ref/test/helpers.ts';
+import { createRelay, type Relay } from '../src/server.ts';
+
+const kim = makeIdentity('relay/kim');
+const lev = makeIdentity('relay/lev');
+const max = makeIdentity('relay/max');
+const NOW = T0 + 100_000_000;
+
+const dir = mkdtempSync(join(tmpdir(), 'ankh-relay-'));
+after(() => rmSync(dir, { recursive: true, force: true }));
+
+async function freePort(): Promise<number> {
+  return new Promise((resolve) => {
+    const s = createServer().listen(0, '127.0.0.1', () => {
+      const { port } = s.address() as { port: number };
+      s.close(() => resolve(port));
+    });
+  });
+}
+
+/** A relay on a free port, with a database of its own unless given one, holding the people's keys and the test kinds. */
+async function start(o: { database?: string; people?: TestIdentity[]; config?: Parameters<typeof createRelay>[0] } = {}) {
+  const port = await freePort();
+  const url = `http://127.0.0.1:${port}`;
+  const relay = createRelay({ port, url, database: o.database ?? join(dir, `${port}.db`), ...o.config }, () => NOW);
+  await relay.listen();
+  const r = client(relay, url);
+  for (const p of o.people ?? [kim, lev, max]) await r.publish(p.issue(0));
+  for (const d of Object.values(DEFINITIONS)) await r.publish(def(kim, d));
+  return r;
+}
+
+function client(relay: Relay, url: string) {
+  const call = async (path: string, init: RequestInit & { as?: TestIdentity } = {}) => {
+    const headers = new Headers(init.headers);
+    if (init.as) headers.set('Authorization', authHeader(createAuth({ author: init.as.identity, signer: init.as.signing(0), relay: url, now: NOW })));
+    const res = await fetch(url + path, { ...init, headers });
+    const body = res.status !== 304 && res.headers.get('content-type')?.startsWith('application/json') ? await res.json() : await res.text();
+    return { status: res.status, headers: res.headers, body: body as Record<string, unknown> & { records: AnkhRecord[] } };
+  };
+  return {
+    relay,
+    url,
+    call,
+    publish: (e: AnkhRecord, as?: TestIdentity) => call('/records', { method: 'POST', body: JSON.stringify(e), headers: { 'Content-Type': 'application/json' }, as }),
+    query: (q: unknown, o: { as?: TestIdentity; after?: string } = {}) => call(queryTarget('/query', q, o.after), { as: o.as }),
+    count: (q: unknown, as?: TestIdentity) => call(queryTarget('/count', q), { as }),
+    close: () => relay.close(),
+  };
+}
+
+let clock = 0;
+const post = (who: TestIdentity, content: string, more: Parameters<typeof record>[1] = {}) => record(who, { at: (clock += 1_000), body: text(content), ...more });
+const ids = (es: { id: string }[]) => es.map((e) => e.id);
+
+test('the information document, CORS, preflights, and endpoints that aren\'t there', async () => {
+  const r = await start({ people: [] });
+  try {
+    const info = await r.call('/info');
+    assert.equal(info.status, 200);
+    assert.equal(info.headers.get('access-control-allow-origin'), '*');
+    assert.equal(info.body.countHll, true);
+    assert.ok((info.body.members as string[]).includes('space'));
+    const pre = await r.call('/query', { method: 'OPTIONS' });
+    assert.equal(pre.status, 204);
+    assert.match(pre.headers.get('access-control-allow-headers')!, /Authorization/);
+    assert.equal((await r.call('/nothing')).status, 404);
+    const wrong = await r.call('/records');
+    assert.equal(wrong.status, 405);
+    assert.equal(wrong.body.error, 'invalid');
+  } finally {
+    await r.close();
+  }
+});
+
+test('publishing: 201 with the record\'s query in Location, 200 for a duplicate, 409 for a missing kind, and the record by id cached long', async () => {
+  const r = await start({ people: [kim] });
+  try {
+    const e = post(kim, 'hello');
+    const created = await r.publish(e);
+    assert.equal(created.status, 201);
+    assert.deepEqual(created.body, { id: e.id });
+    const location = created.headers.get('location')!;
+    assert.equal(location, r.url + queryTarget('/query', { versions: 'all', where: { id: e.id } }));
+    assert.equal((await r.publish(e)).body.duplicate, true);
+    const byId = await r.call(location.slice(r.url.length));
+    assert.deepEqual(ids(byId.body.records), [e.id]);
+    assert.match(byId.headers.get('cache-control')!, /public, max-age=31536000/);
+    const again = await r.call(location.slice(r.url.length), { headers: { 'If-None-Match': byId.headers.get('etag')! } });
+    assert.equal(again.status, 304);
+    const unknown = await r.publish(record(lev, { body: text('who?') }));
+    assert.equal(unknown.status, 409);
+    assert.equal(unknown.body.error, 'key-missing');
+  } finally {
+    await r.close();
+  }
+});
+
+test('queries: one URL each, POST for long ones, pages with cursors, and the relay\'s maxLimit', async () => {
+  const r = await start({ config: { limits: { maxLimit: 3 } as never } });
+  try {
+    const es = Array.from({ length: 7 }, (_, i) => post([kim, lev, max][i % 3]!, `post ${i}`));
+    for (const e of es) assert.equal((await r.publish(e)).status, 201);
+    const q = { where: { kind: K.statement } };
+    // The same query in another form is refused.
+    assert.equal((await r.call(`/query?q=${encodeURIComponent(JSON.stringify({ where: { kind: K.statement }, limit: 2 }))}`)).status, 400);
+    assert.equal((await r.call(`/query?q=${percentEncode(canonical(q))}&x=1`)).status, 400);
+    const seen: string[] = [];
+    let after: string | undefined;
+    for (let i = 0; i < 5; i++) {
+      const page = await r.query(q, { after });
+      assert.equal(page.status, 200);
+      assert.ok(page.body.records.length <= 3, 'maxLimit caps a page');
+      seen.push(...ids(page.body.records));
+      after = page.body.next as string | undefined;
+      if (!after) break;
+    }
+    assert.deepEqual(seen, ids([...es].reverse()));
+    const posted = await r.call('/query', { method: 'POST', body: JSON.stringify({ where: { author: { $in: [kim.identity, lev.identity] }, kind: K.statement }, limit: 10 }) });
+    assert.equal(posted.status, 200);
+    assert.equal(posted.body.records.length, 3, 'a POSTed query still gets maxLimit');
+    const bad = await r.query({ where: { kind: K.statement, nope: 1 } });
+    assert.equal(bad.status, 400);
+  } finally {
+    await r.close();
+  }
+});
+
+test('counts, with HyperLogLog registers', async () => {
+  const r = await start();
+  try {
+    const target = formatAddress(kim.identity, K.article, 'counted');
+    for (const who of [kim, lev, max]) assert.equal((await r.publish(record(who, { kind: K.reaction, slot: target, at: (clock += 1_000), body: { content: '+' } }))).status, 201);
+    const c = await r.count({ where: { kind: K.reaction, slot: target } });
+    assert.equal(c.body.count, 3);
+    assert.equal(hllEstimate(hllDecode(c.body.hll)), 3);
+    assert.match(c.headers.get('cache-control')!, /max-age=60/);
+  } finally {
+    await r.close();
+  }
+});
+
+test('compressed responses and request bodies', async () => {
+  const r = await start({ people: [kim] });
+  try {
+    const e = post(kim, 'squeezed');
+    const body = zlib.zstdCompressSync(Buffer.from(JSON.stringify(e)));
+    const res = await r.call('/records', { method: 'POST', body, headers: { 'Content-Type': 'application/json', 'Content-Encoding': 'zstd' } });
+    assert.equal(res.status, 201);
+    const odd = await r.call('/records', { method: 'POST', body: Buffer.from('x'), headers: { 'Content-Encoding': 'compress' } });
+    assert.equal(odd.status, 415);
+    // fetch asks for compressed responses and decodes them.
+    const raw = await fetch(r.url + queryTarget('/query', { where: { kind: { $exists: true } } }), { headers: { 'Accept-Encoding': 'br' } });
+    assert.equal(raw.headers.get('content-encoding'), 'br');
+    assert.ok(((await raw.json()) as { records: unknown[] }).records.length > 0);
+  } finally {
+    await r.close();
+  }
+});
+
+test('authentication: spaces read only by members, answers to authenticated requests kept from shared caches, bad auth refused', async () => {
+  const r = await start();
+  try {
+    const SLOT = 'club';
+    const SPACE = formatAddress(kim.identity, SPACE_KIND, SLOT);
+    assert.equal((await r.publish(record(kim, { kind: SPACE_KIND, slot: SLOT, space: SPACE, at: 1, body: { relays: [r.url] } }))).status, 201);
+    assert.equal((await r.publish(record(kim, { kind: MEMBER_KIND, slot: lev.identity, space: SPACE, at: 2, body: { role: 'writer' } }), kim)).status, 201);
+    const inside = record(lev, { kind: K.post, slot: '01kbx7a0m2n4p6q8r0s2t4v6w8', space: SPACE, at: 3, body: text('members only') });
+    assert.equal((await r.publish(inside)).body.error, 'space-missing', 'anonymously, the space is hidden');
+    assert.equal((await r.publish(inside, lev)).status, 201);
+    const q = { where: { space: SPACE, kind: K.post } };
+    assert.deepEqual(ids((await r.query(q, { as: lev })).body.records), [inside.id]);
+    assert.deepEqual((await r.query(q)).body.records, []);
+    assert.deepEqual((await r.query(q, { as: max })).body.records, []);
+    const asLev = await r.query(q, { as: lev });
+    assert.match(asLev.headers.get('cache-control')!, /^private/);
+    assert.equal((await r.count(q, lev)).body.count, 1);
+    const bad = await r.call('/query?' + queryTarget('', q).slice(1), { headers: { Authorization: 'Ankh nope' } });
+    assert.equal(bad.status, 401);
+    assert.equal(bad.headers.get('www-authenticate'), 'Ankh');
+    const elsewhere = authHeader(createAuth({ author: lev.identity, signer: lev.signing(0), relay: 'https://elsewhere.example.com', now: NOW }));
+    assert.equal((await r.call(queryTarget('/query', q), { headers: { Authorization: elsewhere } })).status, 401);
+  } finally {
+    await r.close();
+  }
+});
+
+/** Read Server-Sent Events from a response until `until` says stop. */
+async function events(res: Response, until: (all: { event: string; id?: string; data: unknown }[]) => boolean) {
+  const all: { event: string; id?: string; data: unknown }[] = [];
+  const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = '';
+  while (!until(all)) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += value;
+    let i: number;
+    while ((i = buffer.indexOf('\n\n')) >= 0) {
+      const block = buffer.slice(0, i);
+      buffer = buffer.slice(i + 2);
+      if (block.startsWith(':')) continue;
+      const e: { event: string; id?: string; data: unknown } = { event: 'message', data: undefined };
+      for (const line of block.split('\n')) {
+        const [k, ...v] = line.split(': ');
+        if (k === 'event') e.event = v.join(': ');
+        if (k === 'id') e.id = v.join(': ');
+        if (k === 'data') e.data = JSON.parse(v.join(': '));
+      }
+      all.push(e);
+    }
+  }
+  await reader.cancel();
+  return all;
+}
+
+test('subscriptions: stored records, live, new ones as they arrive, joins kept up to date, and resuming', async () => {
+  const r = await start();
+  try {
+    const first = post(lev, 'before');
+    await r.publish(first);
+    const follow = record(kim, { kind: K.follow, slot: max.identity, at: (clock += 1_000), body: {} });
+    const q = { where: { kind: K.statement, author: { $in: { $from: { kind: K.follow, author: kim.identity }, $select: 'slot' } } } };
+    const qLev = { where: { kind: K.statement, author: lev.identity } };
+    const ac = new AbortController();
+    const res = await fetch(r.url + queryTarget('/subscribe', q), { signal: ac.signal, headers: { 'Accept-Encoding': 'gzip' } });
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('content-type'), 'text/event-stream');
+    const resLev = await fetch(r.url + queryTarget('/subscribe', qLev));
+    const fromMax = post(max, 'after the follow');
+    const flowing = events(res, (all) => all.some((e) => e.event === 'record' && (e.data as AnkhRecord).id === fromMax.id));
+    const levFlowing = events(resLev, (all) => all.filter((e) => e.event === 'record').length >= 2);
+    // Nothing is followed yet: max's posts don't match until the follow arrives.
+    await new Promise((ok) => setTimeout(ok, 50));
+    await r.publish(post(max, 'before the follow'));
+    await r.publish(follow);
+    await r.publish(fromMax);
+    const second = post(lev, 'live');
+    await r.publish(second);
+    const got = await flowing;
+    assert.deepEqual(got.map((e) => e.event), ['live', 'record']);
+    assert.deepEqual((got[1]!.data as AnkhRecord).id, fromMax.id);
+    ac.abort();
+    const levGot = await levFlowing;
+    assert.deepEqual(levGot.map((e) => e.event), ['record', 'live', 'record']);
+    assert.deepEqual(levGot.map((e) => (e.data as AnkhRecord).id).filter(Boolean), [first.id, second.id]);
+    // Resuming after the stored record: only what arrived since, then live.
+    const third = post(lev, 'while away');
+    await r.publish(third);
+    const resumed = await fetch(r.url + queryTarget('/subscribe', qLev), { headers: { 'Last-Event-ID': levGot[0]!.id! } });
+    const back = await events(resumed, (all) => all.some((e) => e.event === 'live'));
+    assert.deepEqual(back.filter((e) => e.event === 'record').map((e) => (e.data as AnkhRecord).id), [second.id, third.id]);
+  } finally {
+    await r.close();
+  }
+});
+
+test('the database keeps records, kinds and deletions across restarts', async () => {
+  const database = join(dir, 'kept.db');
+  const r = await start({ database });
+  const e = post(kim, 'kept');
+  const gone = post(kim, 'gone');
+  await r.publish(e);
+  await r.publish(gone);
+  await r.publish(record(kim, { kind: DELETION_KIND, at: (clock += 1_000), body: { ids: [gone.id] } }));
+  await r.close();
+  const again = await start({ database, people: [] });
+  try {
+    assert.deepEqual(ids((await again.query({ where: { kind: K.statement, author: kim.identity } })).body.records), [e.id]);
+    assert.equal((await again.publish(gone)).body.error, 'deleted');
+    // Kinds learned from def records are still known: a new record of one is taken.
+    assert.equal((await again.publish(post(kim, 'still known'))).status, 201);
+  } finally {
+    await again.close();
+  }
+});

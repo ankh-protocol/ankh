@@ -529,12 +529,13 @@ export class Store {
    * be more. Throws `invalid:` for a malformed query and `unsupported:` for
    * one over the limits. `viewer` is who the request is authenticated as, if
    * anyone, which decides what it may read in spaces (11 §6.2). `limit`
-   * applies when the query has none.
+   * applies when the query has none, and `maxLimit` caps either (05 §5).
    */
-  page(input: unknown, o: { limits?: QueryLimits; viewer?: string; after?: string; limit?: number } = {}): Page {
+  page(input: unknown, o: { limits?: QueryLimits; viewer?: string; after?: string; limit?: number; maxLimit?: number } = {}): Page {
     const q = checkQuery(input, o.limits ?? DEFAULT_LIMITS, this.meta);
     const r = this.prepare(q, o.limits ?? DEFAULT_LIMITS, o.viewer);
-    const { rows, next } = this.readPage(r, q.limit ?? o.limit ?? Infinity, o.after === undefined ? undefined : decodeCursor(o.after));
+    const limit = Math.min(q.limit ?? o.limit ?? Infinity, o.maxLimit ?? Infinity);
+    const { rows, next } = this.readPage(r, limit, o.after === undefined ? undefined : decodeCursor(o.after));
     const records = rows.map((row) => project(row.record, q.fields, r.meta));
     return next ? { records, next: encodeCursor(next) } : { records };
   }
@@ -573,27 +574,30 @@ export class Store {
   /**
    * Count what a query matches (05 §2.6): regular records, and addresses with
    * a matching head, so a forked address counts once; or with
-   * `versions: "all"`, records, every version counted.
+   * `versions: "all"`, records, every version counted. With `versions:
+   * "heads"`, also HyperLogLog registers for the count (05 §2.7): each
+   * address or regular record's id counted, hashed with the query.
    */
-  count(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): number {
+  tally(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): { count: number; hll?: Uint8Array } {
     const q = checkCountQuery(input, limits, this.meta);
     const where = resolveSubqueries(q.where, (f) => this.readAll(f, 'heads', viewer), limits, this.metaOf);
-    if (q.versions === 'all') return this.readAll(where, 'all', viewer).length;
-    return this.items(where, viewer).size;
+    if (q.versions === 'all') return { count: this.readAll(where, 'all', viewer).length };
+    const items = this.items(where, viewer);
+    const hll = hllNew();
+    for (const item of items) hllAdd(hll, q, item);
+    return { count: items.size, hll };
   }
 
-  /**
-   * HyperLogLog registers for a count (05 §2.7): each address or regular
-   * record's id the count counts, hashed with the query. Only for
-   * `versions: "heads"`.
-   */
+  /** The count alone (see tally). */
+  count(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): number {
+    return this.tally(input, limits, viewer).count;
+  }
+
+  /** The registers alone (see tally): only for `versions: "heads"`. */
   hll(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): Uint8Array {
-    const q = checkCountQuery(input, limits, this.meta);
-    if (q.versions === 'all') fail('invalid', 'hll counts addresses and regular records, so not with versions: "all"');
-    const where = resolveSubqueries(q.where, (f) => this.readAll(f, 'heads', viewer), limits, this.metaOf);
-    const registers = hllNew();
-    for (const item of this.items(where, viewer)) hllAdd(registers, q, item);
-    return registers;
+    const t = this.tally(input, limits, viewer);
+    if (!t.hll) fail('invalid', 'hll counts addresses and regular records, so not with versions: "all"');
+    return t.hll;
   }
 }
 
