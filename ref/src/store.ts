@@ -568,7 +568,11 @@ export class Store {
     return new LiveQuery(this, q, viewer, (q2) => this.prepare(q2, limits, viewer));
   }
 
-  /** Does a record belong in what a prepared query reads? For live queries. */
+  /**
+   * Does a record that just arrived belong in what a prepared query reads? For
+   * live queries. A version just stored is always a head, since a store takes
+   * one only once it holds every version it replaces (04 §6.4).
+   */
   admitsLive(e: AnkhRecord, r: Read): boolean {
     return this.admits(e, r);
   }
