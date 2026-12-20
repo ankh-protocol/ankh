@@ -369,7 +369,7 @@ This specification defines these:
 | `meta.hash` | string | The hash function of the record's id, as its multicodec name ([01 §2](01-encoding.md#2-hashing)): `sha2-256`. | every relay |
 | `meta.work` | integer | The record's work, the leading zero bits of its id's hash ([04 §1.3](04-records.md#13-proof-of-work)). | relays that list it (§5) |
 | `meta.received` | timestamp | When this relay stored the record. | relays that list it |
-| `meta.score` | integer | How well the record matches the query's `$text`, higher better: for `sort` and `fields` only, with `$text` (Full text, below). | relays that answer `$text` |
+| `meta.score` | integer | How well the record matches the query's `$text`, higher better, on the relay's own scale: for `sort` and `fields` only, with `$text` (Full text, below). | relays that answer `$text` |
 
 A relay may give fields of its own, such as the language it detects in a
 record's text or how likely it judges a record to be spam, and lists them in
@@ -509,7 +509,8 @@ forms (stemming) are up to the relay, as is tolerating typos: they only make
 more records match. `{"meta.score": -1}` sorts the best matches first: how
 well a record matches is the relay's judgment, as NIP-45 counts are its
 claim, so relays may order the same results differently, and give their own
-numbers, which `fields` can ask for. Without `$text`, `meta.score` can't be
+numbers, which `fields` can ask for. The scale is each relay's own: a score
+orders that relay's results, and means nothing beside another relay's. Without `$text`, `meta.score` can't be
 sorted on or sent, and it is never a condition.
 
 A `$text` query can be a subscription (§2.5), which sends each new record that
