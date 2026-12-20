@@ -1065,9 +1065,9 @@ Its definition, whose `scope` is what signers ask about
 }
 ```
 
-The relay validates it as any record, checks that `relay` is its own base URL,
-that it hasn't expired, and that its `published` is within ten minutes of the
-relay's own clock, and treats the request as made by the record's `author`. A
+The relay validates it as any record it is sent, refusing it if it is dated
+in the future (§2.1), checks that `relay` is its own base URL and that it
+hasn't expired, and treats the request as made by the record's `author`. A
 client uses one auth record for every request to a relay until it nears its
 `expires`, then signs another, so it signs once every few minutes, not once
 a request. Signed with a signing key, an auth record is about 1.3 KB, and its

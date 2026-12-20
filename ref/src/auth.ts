@@ -7,9 +7,9 @@ import { AUTH_KIND, KEY_KIND } from './kinds.ts';
 import { checkEnvelope, createRecord, type AnkhRecord } from './record.ts';
 import { formatAddress } from './address.ts';
 import { validateRecord } from './validate.ts';
-import type { Store } from './store.ts';
+import { MAX_FUTURE_MS, type Store } from './store.ts';
 
-/** How far an auth record's `published` may be from the relay's clock, in milliseconds (05 §4). */
+/** How long an auth record lasts unless asked otherwise: the most its kind allows, ten minutes (05 §4). */
 export const AUTH_WINDOW_MS = 10 * 60 * 1000;
 
 /** An auth record for a relay, good for `lifetime` milliseconds, at most ten minutes (05 §4). */
@@ -38,8 +38,8 @@ export type AuthResult =
 /**
  * Check the Authorization header of a request to the relay at `relay`, its
  * base URL, against the key records `store` holds (05 §4): an auth record,
- * valid, naming this relay, unexpired, and published within ten minutes of
- * the store's clock. Undefined for a request without the header.
+ * valid, naming this relay, and unexpired. Like any record it is refused if
+ * it is dated in the future (05 §2.1). Undefined for a request without the header.
  */
 export function checkAuth(header: string | undefined, store: Store, relay: string): AuthResult | undefined {
   if (header === undefined) return undefined;
@@ -65,6 +65,6 @@ export function checkAuth(header: string | undefined, store: Store, relay: strin
   if (e.body.relay !== relay) return no(`the auth record is for ${String(e.body.relay)}, not ${relay}`);
   const now = store.now();
   if (e.expires! <= timestamp(now)) return no('the auth record has expired');
-  if (Math.abs(Date.parse(e.published) - now) > AUTH_WINDOW_MS) return no('the auth record\'s published is more than ten minutes from the relay\'s clock');
+  if (e.published > timestamp(now + MAX_FUTURE_MS)) return no('the auth record is dated more than ten minutes from now');
   return { ok: true, author: e.author, record: e };
 }

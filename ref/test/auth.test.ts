@@ -21,7 +21,7 @@ test('an auth record authenticates a request to the relay it names, for its life
   assert.ok(!expired!.ok && /expired/.test(expired!.message));
 });
 
-test('an auth record is refused when it is malformed, too far from the clock, or its key is unknown', () => {
+test('an auth record is refused when it is malformed, dated in the future, or its key is unknown', () => {
   const now = T0 + 1_000_000;
   const s = storeWith(() => now, [gus]);
   const no = (h: string) => {
@@ -32,7 +32,7 @@ test('an auth record is refused when it is malformed, too far from the clock, or
   assert.equal(no('Bearer abc').code, 'auth-required');
   assert.equal(no('Ankh !!!').code, 'auth-required');
   assert.equal(no(`Ankh ${Buffer.from('{"kind":"x"}').toString('base64url')}`).code, 'auth-required');
-  // Signed for a clock an hour ahead: published is too far from the relay's.
+  // Signed for a clock an hour ahead: dated in the future, as no record may be.
   const ahead = createAuth({ author: gus.identity, signer: gus.signing(0), relay: RELAY, now: now + 3_600_000 });
   assert.match(no(authHeader(ahead)).message, /ten minutes/);
   // Hal's key record isn't held here.
