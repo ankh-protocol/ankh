@@ -139,14 +139,14 @@ test('definitions: required, scope, expires and maxLifetime', () => {
   assert.equal(defErr(regular({}, { maxLifetime: 60 })), 'no error', 'no expires is optional');
   assert.match(defErr(regular({}, { expires: 'forbidden', maxLifetime: 60 })), /maxLifetime: not with expires forbidden/);
   assert.match(defErr(regular({}, { maxLifetime: 0 })), /maxLifetime: must be at least 1/);
-  // editable, deletable and store (04 §5.2): booleans; editable only in an addressable kind.
+  // deletable and store (04 §5.2): booleans. There is no editable: an addressable record can always be replaced.
   const addressable = (more: Record<string, unknown>) => defErr({ name: 'x', storage: 'addressable', slot: { type: 'string' }, fields: {}, ...more });
   for (const v of [true, false]) {
-    assert.equal(addressable({ editable: v, deletable: v, store: v }), 'no error');
+    assert.equal(addressable({ deletable: v, store: v }), 'no error');
     assert.equal(defErr(regular({}, { deletable: v, store: v })), 'no error');
-    assert.match(defErr(regular({}, { editable: v })), /definition.editable: only in an addressable kind/);
+    assert.match(addressable({ editable: v }), /unknown member editable/);
   }
-  assert.match(addressable({ editable: 'no' }), /editable: must be true or false/);
+  assert.match(addressable({ deletable: 'no' }), /deletable: must be true or false/);
   assert.match(defErr(regular({}, { store: 0 })), /store: must be true or false/);
   assert.match(defErr(regular({}, { expires: 'never' })), /expires: must be one of/);
 });

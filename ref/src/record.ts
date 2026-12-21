@@ -159,7 +159,6 @@ export function checkAgainstKind(e: AnkhRecord, d: Definition): void {
   }
   checkValue({ type: 'object', fields: d.fields, ...(d.required ? { required: d.required } : {}) }, e.body, 'body', d.types);
   checkIndexedValues(e, d);
-  if (d.editable === false && e.prev !== undefined) fail('invalid', `records of kind ${d.name} aren't editable, so they have no prev`);
 }
 
 /** The ids and addresses a deletion names (04 §8). Assumes it passed checkRecord. */

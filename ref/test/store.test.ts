@@ -307,28 +307,18 @@ test('a deletion by id never removes another author\'s record or a deletion, and
   refused(s.publish(ev({ kind: DELETION_KIND, at: 11, body: { addresses: [formatAddress(me, KEY_KIND, erin.signing(0).id)] } })), 'invalid', /records of kind key can't be deleted/);
 });
 
-/** Kinds whose definitions set editable, deletable or store (04 §5.2). */
-const PIN: Definition = { name: 'pin', storage: 'addressable', slot: { type: 'string' }, editable: false, fields: { content: { type: 'string' } } };
+/** Kinds whose definitions set deletable or store (04 §5.2). */
 const RECEIPT: Definition = { name: 'receipt', storage: 'regular', deletable: false, fields: { content: { type: 'string' } } };
 const BADGE: Definition = { name: 'badge', storage: 'addressable', slot: { type: 'string' }, deletable: false, fields: { content: { type: 'string' } } };
 const PRESENCE: Definition = { name: 'presence', storage: 'regular', store: false, fields: { status: { type: 'string', values: ['online', 'away'] } } };
-const PIN_KIND = kindOf(PIN);
 const RECEIPT_KIND = kindOf(RECEIPT);
 const BADGE_KIND = kindOf(BADGE);
 const PRESENCE_KIND = kindOf(PRESENCE);
 function flagged() {
   const s = store();
-  for (const d of [PIN, RECEIPT, BADGE, PRESENCE]) assert.deepEqual(teach(s, d), { ok: true });
+  for (const d of [RECEIPT, BADGE, PRESENCE]) assert.deepEqual(teach(s, d), { ok: true });
   return s;
 }
-
-test('a kind that isn\'t editable: no prev, though a second first version still forks', () => {
-  const s = flagged();
-  const v1 = ev({ kind: PIN_KIND, slot: 'top', body: { content: 'first' } });
-  assert.deepEqual(s.publish(v1), { ok: true });
-  refused(s.publish(ev({ kind: PIN_KIND, slot: 'top', at: 5, prev: v1, body: { content: 'edit' } })), 'invalid', /records of kind pin aren't editable, so they have no prev/);
-  assert.deepEqual(s.publish(ev({ kind: PIN_KIND, slot: 'top', at: 6, body: { content: 'again' } })), { ok: true, forked: [v1.id] });
-});
 
 test('a kind that isn\'t deletable: deletions can\'t name its addresses, and its ids delete nothing', () => {
   const s = flagged();

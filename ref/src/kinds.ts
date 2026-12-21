@@ -55,8 +55,6 @@ export interface Definition {
   types?: Record<string, Type>;
   expires?: 'forbidden' | 'optional' | 'required';
   maxLifetime?: number;
-  /** `false` if an addressable kind's records never replace one another: they have no `prev`. */
-  editable?: boolean;
   /** `false` if deletions can't remove records of the kind (04 §8). */
   deletable?: boolean;
   /** `false` if relays only pass records of the kind to live subscribers, and never store them (04 §7). */
@@ -111,7 +109,6 @@ export const DEFINITION_SCHEMA: { types: Record<string, Type>; fields: Record<st
     slot: { type: 'ref', to: 'type' },
     expires: { type: 'string', values: ['forbidden', 'optional', 'required'] },
     maxLifetime: { type: 'integer', min: 1 },
-    editable: { type: 'boolean' },
     deletable: { type: 'boolean' },
     store: { type: 'boolean' },
     types: { type: 'map', of: { type: 'ref', to: 'type' }, max: 64 },
@@ -670,7 +667,6 @@ export function checkDefinition(x: unknown): IndexMap {
     fail('invalid', 'definition.slot: a regular kind has no slot');
   }
   if (d.maxLifetime !== undefined && d.expires === 'forbidden') fail('invalid', 'definition.maxLifetime: not with expires forbidden');
-  if (d.editable !== undefined && d.storage !== 'addressable') fail('invalid', 'definition.editable: only in an addressable kind');
 
   const out = new Map<string, string[]>();
   for (const [name, t] of Object.entries(d.types ?? {})) {

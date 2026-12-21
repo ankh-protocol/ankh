@@ -502,14 +502,13 @@ and index by, which relays serve and take at `/ipfs/<kind>`
   reactions, reposts, articles, reports, relay lists), and who publishes
   them ([open question 4](rationale.md#open-questions)).
 - [ ] **Audit the kind flags** (`storage`, `expires`, `maxLifetime`,
-  `editable`, `deletable`, `store`, `scope`;
+  `deletable`, `store`, `scope`;
   [04 §5.2](../spec/04-records.md#52-definitions)), and consider removing or
-  merging some before they're set in stone. `editable` especially: an
-  addressable kind that can't be edited is close to a regular one, and no
-  kind this specification defines uses it now that definitions aren't
-  records; `storage` and `editable` might be one member with three values,
-  or `editable` might go. Likewise whether `store: false` is just a short `expires`, and
-  whether `deletable` belongs to the kind or to relays' policy.
+  merging some before they're set in stone. `editable` is gone: an
+  addressable kind that can't be edited was close to a regular one, and
+  only `def` records used it. Still open: whether `store: false` is just a
+  short `expires`, and whether `deletable` belongs to the kind or to
+  relays' policy.
 - [ ] **Evolving the schema language.** A relay refuses a definition that uses
   a type or member it doesn't know, which the schema of definitions lists
   ([04 §5.5](../spec/04-records.md#55-checking-a-definition)), so adding one

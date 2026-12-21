@@ -321,7 +321,6 @@ A definition is an object with these members:
 | `types` | map of types | no | Named types, which `ref` types name, so a type can contain itself. |
 | `expires` | string | no | `forbidden`, `optional` (the default) or `required`: whether records of the kind may, or must, have `expires` (§7). |
 | `maxLifetime` | integer | no | The most seconds `expires` may be after the record's time. Not with `expires` `forbidden`. |
-| `editable` | boolean | no | `false` if an addressable kind's records never replace one another: they have no `prev`. Only for addressable kinds; `true` by default. |
 | `deletable` | boolean | no | `false` if records of the kind can't be deleted (§8). `true` by default. |
 | `store` | boolean | no | `false` if relays don't store records of the kind, but only pass them to live subscribers: typing indicators, presence. `true` by default. |
 | `scope` | array of strings | no | The kind's scope fields, which signers ask about ([08 §2.3](08-signers.md#23-sign)): names in `fields` of type `string` or `url`, each once, at most 8. |
@@ -567,8 +566,7 @@ checked as a body is checked against its kind's `fields`, `required` and
    I-Regexp within the limits of §5.3.
 4. Every name in `required` is in `fields`, and in an object type, in its
    `fields`. Every name in `scope` is a field of type `string` or `url`.
-5. `maxLifetime` doesn't appear when `expires` is `forbidden`, and
-   `editable` appears only in an addressable kind.
+5. `maxLifetime` doesn't appear when `expires` is `forbidden`.
 6. Every `index` is on a path that §5.4 reaches, each of its modes is a
    word of lowercase letters, each mode this document defines is on a type it allows,
    and the definition indexes at most 32 paths.
@@ -602,7 +600,6 @@ The schema of definitions:
     "slot": { "type": "ref", "to": "type" },
     "expires": { "type": "string", "values": ["forbidden", "optional", "required"] },
     "maxLifetime": { "type": "integer", "min": 1 },
-    "editable": { "type": "boolean" },
     "deletable": { "type": "boolean" },
     "store": { "type": "boolean" },
     "types": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
@@ -631,7 +628,6 @@ A record **follows** its kind's definition when:
    field holds a value of its type, all the way down: every element of an
    array, every member of an object or a map.
 5. Its indexed values are within the limit of §5.4.
-6. It has no `prev` if the definition says `editable` is `false`.
 
 ### 5.7 Core kinds
 

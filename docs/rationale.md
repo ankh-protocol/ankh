@@ -275,7 +275,8 @@ kind's, whoever sent it, and it cost a good deal:
 - The same definition signed by two authors was a fork that never needed
   merging, and `def` had rules of its own: its slot was the digest of its
   body, it couldn't be edited or deleted, and it was never in a space. It
-  was the only kind that needed `editable: false`.
+  was the only kind that needed `editable: false`, a flag that went with
+  it.
 - Clients shipped the key records of whoever signed their kinds'
   definitions, so that relays would take a schema.
 

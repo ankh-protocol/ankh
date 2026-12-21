@@ -1039,7 +1039,7 @@
       "indexes": {}
     },
     {
-      "name": "badge: addressable, never edited or deleted (editable and deletable false)",
+      "name": "badge: addressable, never deleted (deletable false)",
       "definition": {
         "name": "badge",
         "storage": "addressable",
@@ -1047,7 +1047,6 @@
           "type": "string",
           "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
         },
-        "editable": false,
         "deletable": false,
         "fields": {
           "title": {
@@ -1056,7 +1055,7 @@
           }
         }
       },
-      "id": "z3v8AuaUyFkEzqgDNnSfnxMNd4PTchCzTHbKh9qcfbkNiNQNeyo",
+      "id": "z3v8AuaTS7BxjxtRUMQmU6ZwinKakv7KE8MXzMXxC9GXyRdDwig",
       "indexes": {}
     },
     {
@@ -1846,14 +1845,17 @@
       "reason": "definition.maxLifetime: not with expires forbidden"
     },
     {
-      "name": "editable in a regular kind",
+      "name": "editable, which definitions no longer have",
       "definition": {
         "name": "example",
-        "storage": "regular",
-        "fields": {},
-        "editable": false
+        "storage": "addressable",
+        "slot": {
+          "type": "string"
+        },
+        "editable": false,
+        "fields": {}
       },
-      "reason": "definition.editable: only in an addressable kind"
+      "reason": "definition: unknown member editable"
     },
     {
       "name": "store that isn't a boolean",
