@@ -42,7 +42,7 @@ for (const d of [statement, reaction, follow]) {
 
 // Identities: real did:keys aren't needed to store, only distinct strings in their form.
 const AUTHORS = 2_000;
-const authors = Array.from({ length: AUTHORS }, (_, i) => `did:key:z4cy${String(i).padStart(52, 'x')}`);
+const authors = Array.from({ length: AUTHORS }, (_, i) => `did:key:uoC${String(i).padStart(44, 'x')}`);
 const KEY = rawCid(new Uint8Array(0));
 const SIG = 'A'.repeat(888);
 const WORDS = 'ankh nostr relay quantum lattice falcon signature chess go music film garden coffee rust typescript sqlite index query feed home'.split(' ');

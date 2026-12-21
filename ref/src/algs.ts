@@ -3,7 +3,8 @@
 import { falcon512padded } from '@noble/post-quantum/falcon.js';
 import { ml_kem768 } from '@noble/post-quantum/ml-kem.js';
 import { slh_dsa_sha2_128s } from '@noble/post-quantum/slh-dsa.js';
-import { b58, b64u, concat, rawCid, cidBytes, fail, H, utf8, varint } from './codec.ts';
+import { base58 } from '@scure/base';
+import { b64u, concat, rawCid, cidBytes, fail, H, utf8, varint } from './codec.ts';
 
 /**
  * The algorithms, by this implementation's own short names. `falcon512` is
@@ -53,19 +54,43 @@ export interface TypedKey {
   publicKey: Uint8Array;
 }
 
-const DID_KEY = 'did:key:z';
+const DID_KEY = 'did:key:';
 
 /** 01 §5: the most bytes of public key a well-formed did:key of a type this version doesn't support holds. */
 export const MAX_KEY_BYTES = 4096;
 
-/** A did:key's multicodec code and public key, if it is well-formed (01 §5), of a type this version supports or not. */
-function decodeKey(k: unknown): { code: number; publicKey: Uint8Array } | undefined {
-  // 9 bytes of code and 4,096 of key, which base58btc writes in at most 5,606 characters.
-  if (typeof k !== 'string' || !k.startsWith(DID_KEY) || k.length > DID_KEY.length + 5_606) return undefined;
+/** 01 §5: the most bytes, code and key, of a well-formed did:key in base58btc, which did:key gives only classical keys. */
+export const MAX_BASE58_KEY_BYTES = 256;
+
+/**
+ * A did:key's multibase, multicodec code and public key, if it is
+ * well-formed (01 §5), of a type this version supports or not: `u` and
+ * base64url, or `z` and base58btc, the two did:key allows, each the one
+ * string of its bytes.
+ */
+function decodeKey(k: unknown): { base: 'u' | 'z'; code: number; publicKey: Uint8Array } | undefined {
+  if (typeof k !== 'string' || !k.startsWith(DID_KEY)) return undefined;
+  const base = k[DID_KEY.length];
+  const value = k.slice(DID_KEY.length + 1);
   let bytes: Uint8Array;
-  try {
-    bytes = b58.decode(k.slice(DID_KEY.length), 'did:key');
-  } catch {
+  if (base === 'u') {
+    // 9 bytes of code and 4,096 of key, which base64url writes in at most 5,474 characters.
+    if (value.length > 5_474) return undefined;
+    try {
+      bytes = b64u.decode(value, 'did:key');
+    } catch {
+      return undefined;
+    }
+  } else if (base === 'z') {
+    // 256 bytes, which base58btc writes in at most 350 characters.
+    if (value.length > 350 || !/^[1-9A-HJ-NP-Za-km-z]+$/.test(value)) return undefined;
+    try {
+      bytes = base58.decode(value);
+    } catch {
+      return undefined;
+    }
+    if (bytes.length > MAX_BASE58_KEY_BYTES || base58.encode(bytes) !== value) return undefined;
+  } else {
     return undefined;
   }
   let code = 0;
@@ -75,7 +100,7 @@ function decodeKey(k: unknown): { code: number; publicKey: Uint8Array } | undefi
     if (b & 0x80) continue;
     if ((b === 0 && i > 0) || !Number.isSafeInteger(code)) return undefined;
     const publicKey = bytes.slice(i + 1);
-    return publicKey.length >= 1 && publicKey.length <= MAX_KEY_BYTES ? { code, publicKey } : undefined;
+    return publicKey.length >= 1 && publicKey.length <= MAX_KEY_BYTES ? { base, code, publicKey } : undefined;
   }
   return undefined;
 }
@@ -86,27 +111,21 @@ function algOf(code: number): Alg | undefined {
 }
 
 /**
- * 01 §5: parse a key written as `did:key:z<base58btc(varint(code) ‖ key)>`,
+ * 01 §5: parse a key written as `did:key:u<base64url(varint(code) ‖ key)>`,
  * checking its code, its length, that it is in its one canonical form and,
  * if given, its role. Throws `unsupported:` for a well-formed key of a type
  * this version doesn't have (01 §4), which a later version may add, and
  * `invalid:` for anything else.
  */
 export function parseKey(k: unknown, role?: Role): TypedKey {
-  if (typeof k !== 'string' || !k.startsWith(DID_KEY)) fail('invalid', 'a key must be a did:key with base58btc (did:key:z…)');
-  const bytes = b58.decode(k.slice(DID_KEY.length), 'did:key');
-  const alg = (Object.keys(MULTICODEC) as Alg[]).find((a) => {
-    const prefix = varint(MULTICODEC[a]);
-    return prefix.every((b, i) => bytes[i] === b);
-  });
-  if (!alg) {
-    if (decodeKey(k)) fail('unsupported', `a key of a type this version doesn't support, in ${k.slice(0, 16)}…`);
-    fail('invalid', `not a did:key in its one form: ${k.slice(0, 16)}…`);
-  }
+  const d = decodeKey(k);
+  if (typeof k !== 'string' || !d) fail('invalid', 'a key must be a did:key in its one form (did:key:u…)');
+  const alg = algOf(d.code);
+  if (!alg) fail('unsupported', `a key of a type this version doesn't support, in ${k.slice(0, 16)}…`);
+  if (d.base !== 'u') fail('invalid', `a ${alg} did:key is written in base64url (did:key:u…)`);
   if (role && !ROLES[role].includes(alg)) fail('invalid', `${alg} is not allowed for ${role} keys`);
-  const publicKey = bytes.slice(varint(MULTICODEC[alg]).length);
-  if (publicKey.length !== PUBLIC_KEY_LENGTH[alg]) fail('invalid', `${alg} key must be ${PUBLIC_KEY_LENGTH[alg]} bytes`);
-  return { alg, publicKey };
+  if (d.publicKey.length !== PUBLIC_KEY_LENGTH[alg]) fail('invalid', `${alg} key must be ${PUBLIC_KEY_LENGTH[alg]} bytes`);
+  return { alg, publicKey: d.publicKey };
 }
 
 /**
@@ -118,7 +137,7 @@ export function isWellFormedKey(k: unknown, role?: Role): k is string {
   if (!d) return false;
   const alg = algOf(d.code);
   if (alg === undefined) return true;
-  return d.publicKey.length === PUBLIC_KEY_LENGTH[alg] && (role === undefined || ROLES[role].includes(alg));
+  return d.base === 'u' && d.publicKey.length === PUBLIC_KEY_LENGTH[alg] && (role === undefined || ROLES[role].includes(alg));
 }
 
 /**
@@ -129,7 +148,7 @@ export function isWellFormedKey(k: unknown, role?: Role): k is string {
 export function keyTypeName(k: string): string | undefined {
   const d = decodeKey(k);
   const alg = d && algOf(d.code);
-  return alg && d.publicKey.length === PUBLIC_KEY_LENGTH[alg] ? MULTICODEC_NAME[alg] : undefined;
+  return alg && d.base === 'u' && d.publicKey.length === PUBLIC_KEY_LENGTH[alg] ? MULTICODEC_NAME[alg] : undefined;
 }
 
 /**
@@ -153,7 +172,7 @@ export function didMethod(identity: string): string | undefined {
 
 /** 01 §5: a public key as a did:key. */
 export function formatKey(alg: Alg, publicKey: Uint8Array): string {
-  return DID_KEY + b58.encode(concat(varint(MULTICODEC[alg]), publicKey));
+  return DID_KEY + 'u' + b64u.encode(concat(varint(MULTICODEC[alg]), publicKey));
 }
 
 /** 02 §1: is this an identity, the did:key of an slh128s root key? */

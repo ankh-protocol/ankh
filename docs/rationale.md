@@ -109,8 +109,9 @@ that names what it hashed and with which function, which IPFS tools read
 ([01 §2](../spec/01-encoding.md#2-hashing)). "Hash" would be no better, as
 it too reads as hex.
 
-Ankh writes CIDs in only one form, base58btc CIDv1, and supports only `raw`
-with SHA-256, so a `bafy…` or `Qm…` CID of the same bytes is
+Ankh writes CIDs in only one form, lowercase base32 CIDv1, as IPFS writes
+them, and supports only `raw`
+with SHA-256, so a `zb2rh…` or `Qm…` CID of the same bytes is
 refused, and one of another codec or hash function is a value that names
 what this version can't check. That is a
 narrower `cid` than IPFS's, as Ankh's `did:key` is narrower than the method,
@@ -167,7 +168,7 @@ much of that already.
 ### The root uses SLH-DSA-SHA2-128s
 
 The root can't be replaced, so its parameter set is permanent for each
-identity. SLH-DSA-SHA2-128s has 32-byte keys, the size of a Nostr key (56
+identity. SLH-DSA-SHA2-128s has 32-byte keys, the size of a Nostr key (55
 characters as a `did:key`), and makes key records of about 12 KB.
 SLH-DSA-SHA2-256s would make 64-byte keys and key records of about 40 KB,
 which every reader fetches for every new key they see.
@@ -267,7 +268,7 @@ with the same fields but different meanings, a like and a bookmark, say,
 aren't one kind. Documentation, descriptions and which kind replaces which
 are in `kind-info` records, where anyone can publish them and they can change.
 
-What this costs: a kind is 49 characters instead of a number or a word, in
+What this costs: a kind is 59 characters instead of a number or a word, in
 every record and in every address, though it compresses well since every record
 of a kind repeats it; a relay has to be given a definition before it takes a
 new kind, as it has to be given a key record before it takes a new key; and
@@ -523,12 +524,12 @@ to forbid it, since a reply pins the version it answered
 that it has changed since. Reports are one per target, so a moderator can
 withdraw or revise one.
 
-A post's slot is any string; 09 suggests 11 random base58btc characters, but
+A post's slot is any string; 09 suggests 13 random base32 characters, but
 no kind enforces it. An earlier draft had a `ulid` type for these slots, a
 timestamp and 80 random bits, so that slots sorted in the order they were
 made. Nothing sorts by slot, though: relays order by `published` and
 `updated`, which the ULID's time only repeated, and nobody checked the two
-agreed. Nor need a slot be unique beyond its author and kind, so 64 random
+agreed. Nor need a slot be unique beyond its author and kind, so 65 random
 bits are plenty, and a slot repeated by mistake forks the address rather than
 overwriting it. A pattern would only have made a convention into a rule.
 
@@ -748,7 +749,7 @@ a CID names its hash function, an identity is a DID so that another method
 can be added. Each of those is a record an older client can't check, and
 the relays it reads from may already hold them. So each query says what the
 client can check, in `accept`: the DID methods, types of root and signing
-key, and CID prefixes it supports
+key, and types of CID it supports
 ([05 §2.2](../spec/05-relays.md#22-queries)). It is how HTTP's `Accept`
 works, and how TLS's client hello lists the cipher suites a client has.
 
@@ -781,14 +782,19 @@ would have every older relay refuse queries that carry it: the member has to
 be in the first version for later ones to extend it, and only its own
 members are open.
 
-**Prefixes, not hash functions.** A CID is a version, a codec, a hash
-function and a length ([01 §2](../spec/01-encoding.md#2-hashing)), and any of
-them can change: a binary form of records would be a new codec with
-SHA-256 still, a truncated hash a new length. A client that can't read one
-of them can't check the record, so `accept` names whole prefixes, in the hex
-01 §2 already writes them in, rather than hash functions, or names Ankh
-would have to make up. The multibase isn't part of it, since it never
-changes (Base58btc is permanent, below).
+**Types of CID, by name.** A CID is a version, a codec, a hash function and
+a length ([01 §2](../spec/01-encoding.md#2-hashing)), and any of them can
+change: a binary form of records would be a new codec with SHA-256 still, a
+truncated hash a new length. A client that can't read one of them can't
+check the record, so `accept.cid` names a codec and a hash function
+together, `raw/sha2-256`, not hash functions alone, and a length when it
+isn't the function's whole output. They are multicodec names, as `root` and
+`alg` name types of key, so every member of `accept` names what it accepts
+the same way and none holds bytes: the bytes before a CID's hash, in hex,
+would have been a third encoding, and in base32 they aren't the start of the
+CID's string, since five bits don't divide a byte. Only a version can't be
+named, and there is only one. The multibase isn't part of it either, since
+it never changes ([Base32 is permanent](#base32-is-permanent)).
 
 ### Unsupported, not invalid
 
@@ -997,32 +1003,76 @@ to be mistaken for seconds, and, because every timestamp has the same shape,
 comparable as plain strings, which is what queries and indexes need. It's
 the form JavaScript's `toISOString()` produces.
 
-### Base58btc for identifiers, base64url for payloads
+### Base32 for CIDs, base64url for payloads
 
-Ankh has two encodings. Identifiers (record ids, kinds, key CIDs and
-keys) are base58btc with the multibase prefix `z`, and payloads (signatures
-and ciphertexts) are base64url with none.
+Ankh writes its own binary values in two encodings. CIDs (record ids, kinds
+and key CIDs) are lowercase base32 with the multibase prefix `b`, and
+payloads (signatures and ciphertexts) are base64url with none. Keys are
+`did:key`, which writes them as that method says.
 
-Keys are `did:key`, which requires base58btc, so CIDs use it too, rather
-than adding hex as a third encoding. A SHA-256 id is 49 characters instead
-of hex's 68, which matters most in kinds, which are in every record and
-every address: a key record's address is 153 characters instead of 199.
-Base58btc is letters and digits, without the ones that look alike, so an id
-is selected whole by a double click; base64url's `-` and `_` would split it,
-and an id could start with `-`, which command lines read as an option.
-Base32 has one case, like hex, but is 55 characters for the same CID. Ids
-are case-sensitive, so they're compared byte for byte, never folded to one
-case, and don't go where case is lost, such as DNS names.
+Base32 is how IPFS writes a CIDv1, and what its tools print and take: `ipfs
+add --cid-version=1` of a kind's definition gives the kind, the same string,
+and a gateway's `/ipfs/<kind>` is the kind as it is. It has one case, so a
+CID survives where case is lost or folded: a hostname, as subdomain gateways
+put CIDs (`<cid>.ipfs.dweb.link`), a file name on a case-insensitive file
+system, a CID read aloud or typed from a screen. It is letters and digits, so
+an id is selected whole by a double click; base64url's `-` and `_` would
+split it, and an id could start with `-`, which command lines read as an
+option. And it cuts bytes into characters five bits at a time, so its time to
+encode grows only with a value's length.
 
-Ankh's CIDs are CIDv1s rather than bare multihashes. In base58btc a bare
-SHA-256 multihash starts `Qm`, which is IPFS's CIDv0, a dag-pb block, so
-IPFS tools would take every Ankh id for a link to something it isn't. A
-CIDv1 says what was hashed instead: `raw`, the bytes as they are, a
-permanent code in the multicodec table, so Ankh registers nothing. It costs
-three characters over a bare multihash, and every CID starts `zb2rh`
-([`raw`, not `json`](#raw-not-json)). The `z` is part of how a CID is
-written, as it is of a `did:key`, so every identifier in Ankh starts with
-`z`.
+What it costs is length: a SHA-256 CID is 59 characters, against 49 in
+base58btc and 68 in hex, and every record has three or more, its id, its
+kind and its key. Compressed, the difference is gone: hashes are random, and
+a compressor's entropy coding wins back what each encoding spends beyond its
+bits, so hex, base32, base64url and base58btc all come within about 2% of
+the raw bytes, and on the wire the choice is about readability and speed
+more than size. Base32's alphabet isn't in ASCII order, so CIDs sorted as
+strings aren't sorted as bytes; nothing needs them to be, only that every
+implementation sorts them the same way.
+
+Ankh wrote CIDs in base58btc first, because `did:key` was thought to require
+it and one encoding for every identifier seemed simpler than two. Neither
+held. `did:key` allows base64url too, and its current draft gives each type
+of key one of the two, base64url for the post-quantum keys, so that each key
+has one DID ([01 §5](../spec/01-encoding.md#5-keys-and-key-cids)). And
+base58btc is slow for long values. Base 58 isn't a power of two, so a value
+can't be cut into characters a few bits at a time: it is converted as one
+large number, and the time grows with the square of the length. Measured in
+JavaScript (`@scure/base`), a 36-byte CID takes about 10 µs, a 666-byte
+Falcon signature 2 ms, a 7,856-byte SLH-DSA signature 280 ms and 16 KB over
+a second, where base32 and base64url take microseconds for all of them, and
+the library refuses values over 2 KB, which a later version's keys may be.
+
+Ankh's CIDs are CIDv1s rather than bare multihashes. A bare SHA-256
+multihash is IPFS's CIDv0, a dag-pb block, so IPFS tools would take every
+Ankh id for a link to something it isn't. A CIDv1 says what was hashed
+instead: `raw`, the bytes as they are, a permanent code in the multicodec
+table, so Ankh registers nothing. Every CID starts `bafkrei`
+([`raw`, not `json`](#raw-not-json)), the start of every `raw` CID of SHA-256
+IPFS gives.
+
+Signatures and ciphertexts are base64url, and carry no prefix: their
+encoding is given by where they appear, and other formats (JOSE, WebAuthn)
+write base64url bare too.
+
+### Keys as `did:key` writes them
+
+An identity is a DID ([Identities are DIDs](#identities-are-dids)), and
+software that reads DIDs reads a `did:key` by its method's rules. So Ankh's
+keys are written exactly as `did:key` writes them, base64url with the
+multibase `u` for SLH-DSA, as for ML-DSA, and Ankh's own types, Falcon and
+ML-KEM, which `did:key` doesn't list, take `u` as the post-quantum keys it
+lists do. Writing them in base32, to match CIDs, would have made Ankh's
+identities DIDs that no `did:key` resolver takes; giving up `did:key` for a
+method of Ankh's own would have been honest about it, and cost the same. So
+an identity and its addresses mix two alphabets, a base64url key and base32
+CIDs, which is how they look, not how they work.
+
+A key of a type Ankh doesn't support is well-formed in either of `did:key`'s
+multibases, since a later version may add one `did:key` writes in base58btc,
+as it does Ed25519; base58btc keys are limited to 256 bytes, which every
+classical key fits and no post-quantum key needs.
 
 ### `raw`, not `json`
 
@@ -1035,7 +1085,7 @@ to follow. Ankh's objects have none, and its ids are only compared and
 checked by hashing, so the codec does one thing for Ankh: it decides which
 CID the bytes have. `raw` is the one other tools give them.
 `ipfs add --cid-version=1` of a definition writes it as one `raw` block, and
-gives its kind (in base32, as Kubo writes CIDs). AT Protocol's blobs are
+gives its kind, the same string. AT Protocol's blobs are
 `raw` CIDs of SHA-256, and a Blossom server's hash of a file is the same
 SHA-256 in hex. With `json`, only code written to give that codec would find
 an Ankh id: IPFS's tools make a `json` CID only when asked to
@@ -1052,39 +1102,23 @@ CID's place says what it names, as when ids were hashes in hex. A binary form
 of records, if one comes, would have a codec of its own, and `raw` would go on
 meaning the bytes as they are.
 
-Base58btc is slow for long values. Base 58 isn't a power of two, so a value
-can't be cut into characters a few bits at a time, as in hex and base64: it
-is converted as one large number, and the time grows with the square of the
-length. Measured in JavaScript (`@scure/base`), a 34-byte CID takes about
-10 µs, a 666-byte Falcon signature 2 ms, a 7,856-byte SLH-DSA signature
-280 ms and 16 KB over a second, where base64url takes microseconds for all
-of them. CIDs have a fixed length, so their cost is fixed: checking a
-record's id, key and kind adds under 2% to verifying its Falcon signature,
-and verification still takes a third of the time of Nostr's Schnorr in the
-same libraries. Signatures and ciphertexts would pay for it on every record,
-so they're base64url, and carry no prefix: their encoding is given by where
-they appear, and other formats (JOSE, WebAuthn) write base64url bare too.
-
-Compressed, hex, base32, base64url and base58btc all come within about 2% of
-the raw bytes: hashes are random, and a compressor's entropy coding wins
-back what each encoding spends beyond its bits, so on the wire the choice is
-about readability and speed more than size.
-
-### Base58btc is permanent
+### Base32 is permanent
 
 Hash functions and algorithms can be broken, and Ankh can add others
 ([Clients say what they can check](#clients-say-what-they-can-check)). An
-encoding can't be: base58btc says nothing about how safe what it writes is,
-so nothing would make Ankh change it but taste. And changing it would cost
-what one string per value buys. The same CID in base32 is another string, so
-a reply written in it wouldn't equal its parent's id, and joins, `$in`,
+encoding can't be: base32 says nothing about how safe what it writes is, so
+nothing would make Ankh change it but taste. And changing it would cost what
+one string per value buys. The same CID in base58btc is another string, so a
+reply written in it wouldn't equal its parent's id, and joins, `$in`,
 sorting by id and cache URLs, which all compare strings, would each have to
 decode CIDs first. Nor could a relay write them back for a client in the
 other base: the CIDs in a record are part of its signed bytes. So a query's
-`accept` names CID prefixes, the bytes, and not a multibase, and 01 says the
-multibase never changes ([01 §2](../spec/01-encoding.md#2-hashing)). A
-`did:key` is base58btc for the same reason, and because its method requires
-it.
+`accept` names types of CID, not a multibase, and 01 says the multibase
+never changes ([01 §2](../spec/01-encoding.md#2-hashing)). This draft
+changed it once, from base58btc
+([Base32 for CIDs](#base32-for-cids-base64url-for-payloads)), while nothing
+was published in it. A `did:key`'s multibase is its method's, fixed for each
+type of key.
 
 ### JSON over HTTP, compressed
 

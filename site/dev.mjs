@@ -109,7 +109,7 @@ async function definition(req, res, rest) {
     return;
   }
   // No paths under a CID, and nothing that isn't one.
-  if (!/^z[1-9A-HJ-NP-Za-km-z]+$/.test(rest)) {
+  if (!/^b[a-z2-7]+$/.test(rest)) {
     fail(res, 404, 'not-found', 'no such definition');
     return;
   }

@@ -53,7 +53,7 @@
           "key"
         ]
       },
-      "id": "zb2rhhuTECT6qj2fko4xJ1PeQ9vHxSKkj3jrCTe4xAnGnnWh4",
+      "id": "bafkreifhkooxi4s2lygoss4csjuh7tk2kvnizsc2nx2zxgpvysjebwdad4",
       "indexes": {}
     },
     {
@@ -92,7 +92,7 @@
           }
         }
       },
-      "id": "zb2rhinLEm9m3qkiWb8PvNzZ5hYixNznVtHV2GvcJ9RxUTnLX",
+      "id": "bafkreifulrkrour66osyr4wsdqzbv3pzcphqpd26so4ofofnxm4gmhzg4a",
       "indexes": {
         "ids": [
           "exact"
@@ -121,7 +121,7 @@
           "relay"
         ]
       },
-      "id": "zb2rhZSX37sHJaM9hxYndxBMaGVJFektnjxrZ8d7mAQd5XJNE",
+      "id": "bafkreibjr67kaov5fhj63cqcnpsjaii5granzzbdveprw3bzqhdtgfhr4m",
       "indexes": {}
     },
     {
@@ -184,7 +184,7 @@
           "relays"
         ]
       },
-      "id": "zb2rhgVV5mK3kQPMJ8CSPhJTBbGDKRF96uZoSnRAL96YfQEsy",
+      "id": "bafkreieskqk7cpznveiqiuezcibgjagl6nb5n2v2ve7gpuuo7vzqiqdg7a",
       "indexes": {
         "name": [
           "prefix",
@@ -223,7 +223,7 @@
           "role"
         ]
       },
-      "id": "zb2rhmdXSBaHckDJdwci2JjDRCoLTstSjidtPEXZfR3gYVYDK",
+      "id": "bafkreig6vxjynysdxk42y5gv3fmtt5xy3jiqthikpah44t4arztjf6ufky",
       "indexes": {
         "role": [
           "exact"
@@ -266,7 +266,7 @@
           }
         }
       },
-      "id": "zb2rhkUrTYmuE74xbhiL7SFJmv45XUjZjJb16Erxr5471CBge",
+      "id": "bafkreigntfwax72ufi4fq77vdmcgizfyokdj5p5qgzkfdesp7zmegbdntm",
       "indexes": {
         "ids": [
           "exact"
@@ -376,7 +376,7 @@
           }
         }
       },
-      "id": "zb2rhXhJq18QHMMcKKgntJdwcENx4ACqWWasj3Xp9fXBtUajq",
+      "id": "bafkreiapujdtzhpao7fmoqlc2ouhjhbls6bj2qogho3xx7lybwcm64yqqa",
       "indexes": {
         "name": [
           "prefix",
@@ -516,7 +516,7 @@
           }
         }
       },
-      "id": "zb2rhhvEGUUKYnAnHTmztmh9WjjqPqQJjPpfr8tRyzFhQFAyt",
+      "id": "bafkreifhq2fikndnmxuvuan7cwj2dbnlmjgpf2sxdh2knno7ncqy6qjiy4",
       "indexes": {
         "title": [
           "prefix",
@@ -557,7 +557,7 @@
           "kem"
         ]
       },
-      "id": "zb2rhiWTWLyh1AWZbrfKXoM6uXxL1tfBk5QbZPqdZCbWiYqAh",
+      "id": "bafkreifqjnbbnsg6dbzc3iiko5lht4ecxyb5chou2xvuxuzfwbwtij3opi",
       "indexes": {}
     },
     {
@@ -583,7 +583,7 @@
           "ciphertext"
         ]
       },
-      "id": "zb2rhjcqAHmaLVDxz1sVzYok6Qc8CVfPG24XUJvRUYcmpzg6d",
+      "id": "bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli",
       "indexes": {
         "to": [
           "exact"
@@ -849,7 +849,7 @@
           "content"
         ]
       },
-      "id": "zb2rhfw5gYq4aHvWvQhas8raNvu34TBcyQVC7Vb4Di2tkjT9p",
+      "id": "bafkreieka4fif6kohwjt65it2vfm2urps4ympg4jnqm4zxyao7s4xcdzq4",
       "indexes": {
         "content": [
           "text"
@@ -960,7 +960,7 @@
           "title"
         ]
       },
-      "id": "zb2rhjCR5zHddfD5Lqh4yvPLziCABrJbxBqPeV5kMtfqAGfss",
+      "id": "bafkreif2q7arrqyisg3vx6yv4522xdmar422tyelnya4f6wuqga6oz4byy",
       "indexes": {
         "title": [
           "prefix",
@@ -1005,7 +1005,7 @@
           "geohash"
         ]
       },
-      "id": "zb2rhg3faeTAQFMDMkwuTvwAoq69YtmA2TyvEydf4amv7fT3X",
+      "id": "bafkreielw3nnc44ywdxrx2sq3ytpawtegyt3rohjxafvcxslvupjemxnfi",
       "indexes": {
         "title": [
           "prefix",
@@ -1035,7 +1035,7 @@
           }
         }
       },
-      "id": "zb2rhYcSFKs4TAQvJLVjA7VH8Z9BvR6c2Nt8mFyee1S1cVk4B",
+      "id": "bafkreia5hzzuhdwkpsewdn7bjuijumls7xafeiype2sr4kdedxpoqxsosq",
       "indexes": {}
     },
     {
@@ -1055,7 +1055,7 @@
           }
         }
       },
-      "id": "zb2rhWzS3e5yTVtpJzxag32jbooYwVos9wbpkSYPizPsr79kC",
+      "id": "bafkreiaffgqfviclqe4zefw7u2lpv5rzsg2wfzc7m6fixextviud4jwcfe",
       "indexes": {}
     },
     {
@@ -1314,7 +1314,7 @@
           "content"
         ]
       },
-      "id": "zb2rhfHmh7J39q88zjRFgwUSBK3DUCCqw1KYgxBwk7VX6krNd",
+      "id": "bafkreieapa2zs3zb6l4dbbdl26j4gc53nzc7mm7ib3raben6tqnh6w34si",
       "indexes": {
         "content": [
           "text"
@@ -1392,7 +1392,7 @@
           }
         }
       },
-      "id": "zb2rhamPurU5yb9gnnyZ8B86UEBR6uziiJgeoV3YHfK7udvqP",
+      "id": "bafkreib5ifuq3nyavgnaold6eykt3s4zvvmgq6a7wtecoepoyzd2scyxri",
       "indexes": {}
     },
     {
@@ -1477,7 +1477,7 @@
           }
         }
       },
-      "id": "zb2rhifJt6JpSSJbd4NPh18Z7vPhT1MRgByFKQoYZ8RiAL8du",
+      "id": "bafkreifsr652un2tzbmalimp22omea3zztrlzlxppe7ybg62hrtpclnxaa",
       "indexes": {
         "title": [
           "prefix",
@@ -1518,7 +1518,7 @@
           }
         }
       },
-      "id": "zb2rhezZsrvc5ccWbTbormrke488QhY4wJmj4pfKeC3xx9SoT",
+      "id": "bafkreid4b75a5vndjqnegtljbllogtzmjv6uf65rdo333l4f6byib2prdi",
       "indexes": {}
     },
     {
@@ -1537,7 +1537,7 @@
           }
         }
       },
-      "id": "zb2rhhVobKn2RJzxgnCTLZMbhzTNV1iuDTruS1yo3PUDVq8Lr",
+      "id": "bafkreifbiszzt3uet3l3vkfy2m6a627j7km6gscf6kytvcsvutzpaqgg7m",
       "indexes": {}
     },
     {
@@ -1571,7 +1571,7 @@
           "title"
         ]
       },
-      "id": "zb2rhZGxpcdtyAFq6wzWo7sFiAvhrgx9W43wsMCLhychjQtc6",
+      "id": "bafkreibhdulva6lj6xe7tgcytx7e2nrvfeqrzejrsr4atgdnncsnkm5oc4",
       "indexes": {}
     },
     {
@@ -1596,7 +1596,7 @@
           }
         }
       },
-      "id": "zb2rhmNVnF7WhZ5UrUagNxnxp683JqA5URnijbNasYKrPnsKK",
+      "id": "bafkreig22q7gwccu7k5ujjjvvko3jdnb73towox35szs2mrdxksonotxgy",
       "indexes": {
         "price": [
           "exact",
@@ -1752,7 +1752,7 @@
           }
         }
       },
-      "id": "zb2rhnL1H1bbLGtsh5b1sVP8Bi88gBd2RNvPRGBMLacr3KJRK",
+      "id": "bafkreihjbsfb5wkxz57u3cyu2kja5x4pihil327bcsc2q2g2qaz76sejwy",
       "indexes": {
         "content": [
           "text"
@@ -2929,7 +2929,7 @@
   "uploads": [
     {
       "name": "the definition of note as application/json: refused, as the type doesn't say it is a definition",
-      "cid": "zb2rhamPurU5yb9gnnyZ8B86UEBR6uziiJgeoV3YHfK7udvqP",
+      "cid": "bafkreib5ifuq3nyavgnaold6eykt3s4zvvmgq6a7wtecoepoyzd2scyxri",
       "type": "application/json",
       "bytes": "eyJmaWVsZHMiOnsiY29udGVudCI6eyJ0eXBlIjoic3RyaW5nIn0sInRvcGljcyI6eyJvZiI6eyJ0eXBlIjoic3RyaW5nIn0sInR5cGUiOiJhcnJheSJ9fSwibmFtZSI6Im5vdGUiLCJzdG9yYWdlIjoicmVndWxhciJ9",
       "expected": {
@@ -2942,7 +2942,7 @@
     },
     {
       "name": "the definition of note without a Content-Type: refused",
-      "cid": "zb2rhamPurU5yb9gnnyZ8B86UEBR6uziiJgeoV3YHfK7udvqP",
+      "cid": "bafkreib5ifuq3nyavgnaold6eykt3s4zvvmgq6a7wtecoepoyzd2scyxri",
       "type": null,
       "bytes": "eyJmaWVsZHMiOnsiY29udGVudCI6eyJ0eXBlIjoic3RyaW5nIn0sInRvcGljcyI6eyJvZiI6eyJ0eXBlIjoic3RyaW5nIn0sInR5cGUiOiJhcnJheSJ9fSwibmFtZSI6Im5vdGUiLCJzdG9yYWdlIjoicmVndWxhciJ9",
       "expected": {
@@ -2955,51 +2955,51 @@
     },
     {
       "name": "the definition of note, at its kind: learned",
-      "cid": "zb2rhamPurU5yb9gnnyZ8B86UEBR6uziiJgeoV3YHfK7udvqP",
+      "cid": "bafkreib5ifuq3nyavgnaold6eykt3s4zvvmgq6a7wtecoepoyzd2scyxri",
       "type": "application/vnd.ankh.kind+json",
       "bytes": "eyJmaWVsZHMiOnsiY29udGVudCI6eyJ0eXBlIjoic3RyaW5nIn0sInRvcGljcyI6eyJvZiI6eyJ0eXBlIjoic3RyaW5nIn0sInR5cGUiOiJhcnJheSJ9fSwibmFtZSI6Im5vdGUiLCJzdG9yYWdlIjoicmVndWxhciJ9",
       "expected": {
         "status": 201,
         "body": {
-          "cid": "zb2rhamPurU5yb9gnnyZ8B86UEBR6uziiJgeoV3YHfK7udvqP"
+          "cid": "bafkreib5ifuq3nyavgnaold6eykt3s4zvvmgq6a7wtecoepoyzd2scyxri"
         }
       }
     },
     {
       "name": "the same again: already known",
-      "cid": "zb2rhamPurU5yb9gnnyZ8B86UEBR6uziiJgeoV3YHfK7udvqP",
+      "cid": "bafkreib5ifuq3nyavgnaold6eykt3s4zvvmgq6a7wtecoepoyzd2scyxri",
       "type": "application/vnd.ankh.kind+json",
       "bytes": "eyJmaWVsZHMiOnsiY29udGVudCI6eyJ0eXBlIjoic3RyaW5nIn0sInRvcGljcyI6eyJvZiI6eyJ0eXBlIjoic3RyaW5nIn0sInR5cGUiOiJhcnJheSJ9fSwibmFtZSI6Im5vdGUiLCJzdG9yYWdlIjoicmVndWxhciJ9",
       "expected": {
         "status": 200,
         "body": {
-          "cid": "zb2rhamPurU5yb9gnnyZ8B86UEBR6uziiJgeoV3YHfK7udvqP",
+          "cid": "bafkreib5ifuq3nyavgnaold6eykt3s4zvvmgq6a7wtecoepoyzd2scyxri",
           "duplicate": true
         }
       }
     },
     {
       "name": "the definition of key, a core kind: already known",
-      "cid": "zb2rhhuTECT6qj2fko4xJ1PeQ9vHxSKkj3jrCTe4xAnGnnWh4",
+      "cid": "bafkreifhkooxi4s2lygoss4csjuh7tk2kvnizsc2nx2zxgpvysjebwdad4",
       "type": "application/vnd.ankh.kind+json",
       "bytes": "eyJkZWxldGFibGUiOmZhbHNlLCJleHBpcmVzIjoiZm9yYmlkZGVuIiwiZmllbGRzIjp7ImFsbG93Ijp7Im1heCI6OCwibWluIjoxLCJvZiI6eyJtYXgiOjEwMjQsInR5cGUiOiJmaWx0ZXIifSwidHlwZSI6ImFycmF5In0sImNvbnRlbnQiOnsidHlwZSI6InN0cmluZyJ9LCJlbmRvcnNlZCI6eyJtaW4iOjEsIm9mIjp7InR5cGUiOiJpZCJ9LCJ0eXBlIjoiYXJyYXkiLCJ1bmlxdWUiOnRydWV9LCJrZXkiOnsidHlwZSI6ImtleSJ9LCJuYW1lIjp7InR5cGUiOiJzdHJpbmcifSwicmV2b2tlZCI6eyJ0eXBlIjoic3RyaW5nIiwidmFsdWVzIjpbInJldGlyZWQiLCJjb21wcm9taXNlZCJdfSwidW50aWwiOnsidHlwZSI6InRpbWVzdGFtcCJ9fSwibmFtZSI6ImtleSIsInJlcXVpcmVkIjpbImtleSJdLCJzbG90Ijp7InR5cGUiOiJjaWQifSwic3RvcmFnZSI6ImFkZHJlc3NhYmxlIn0",
       "expected": {
         "status": 200,
         "body": {
-          "cid": "zb2rhhuTECT6qj2fko4xJ1PeQ9vHxSKkj3jrCTe4xAnGnnWh4",
+          "cid": "bafkreifhkooxi4s2lygoss4csjuh7tk2kvnizsc2nx2zxgpvysjebwdad4",
           "duplicate": true
         }
       }
     },
     {
       "name": "place, with a mode no document defines: learned, with what is left out of its indexes",
-      "cid": "zb2rhg3faeTAQFMDMkwuTvwAoq69YtmA2TyvEydf4amv7fT3X",
+      "cid": "bafkreielw3nnc44ywdxrx2sq3ytpawtegyt3rohjxafvcxslvupjemxnfi",
       "type": "application/vnd.ankh.kind+json",
       "bytes": "eyJmaWVsZHMiOnsiZ2VvaGFzaCI6eyJpbmRleCI6WyJleGFjdCIsImdlbyJdLCJtYXgiOjEyLCJ0eXBlIjoic3RyaW5nIn0sInRpdGxlIjp7ImluZGV4IjpbInByZWZpeCIsInRleHQiXSwibWF4IjoyMDAsInR5cGUiOiJzdHJpbmcifX0sIm5hbWUiOiJwbGFjZSIsInJlcXVpcmVkIjpbImdlb2hhc2giXSwic3RvcmFnZSI6InJlZ3VsYXIifQ",
       "expected": {
         "status": 201,
         "body": {
-          "cid": "zb2rhg3faeTAQFMDMkwuTvwAoq69YtmA2TyvEydf4amv7fT3X",
+          "cid": "bafkreielw3nnc44ywdxrx2sq3ytpawtegyt3rohjxafvcxslvupjemxnfi",
           "unindexed": {
             "geohash": [
               "geo"
@@ -3010,7 +3010,7 @@
     },
     {
       "name": "note's definition at another kind: refused",
-      "cid": "zb2rhXhJq18QHMMcKKgntJdwcENx4ACqWWasj3Xp9fXBtUajq",
+      "cid": "bafkreiapujdtzhpao7fmoqlc2ouhjhbls6bj2qogho3xx7lybwcm64yqqa",
       "type": "application/vnd.ankh.kind+json",
       "bytes": "eyJmaWVsZHMiOnsiY29udGVudCI6eyJ0eXBlIjoic3RyaW5nIn0sInRvcGljcyI6eyJvZiI6eyJ0eXBlIjoic3RyaW5nIn0sInR5cGUiOiJhcnJheSJ9fSwibmFtZSI6Im5vdGUiLCJzdG9yYWdlIjoicmVndWxhciJ9",
       "expected": {
@@ -3023,7 +3023,7 @@
     },
     {
       "name": "note's definition indented, at note's kind: refused, as the bytes aren't its canonical form",
-      "cid": "zb2rhamPurU5yb9gnnyZ8B86UEBR6uziiJgeoV3YHfK7udvqP",
+      "cid": "bafkreib5ifuq3nyavgnaold6eykt3s4zvvmgq6a7wtecoepoyzd2scyxri",
       "type": "application/vnd.ankh.kind+json",
       "bytes": "ewogICJuYW1lIjogIm5vdGUiLAogICJzdG9yYWdlIjogInJlZ3VsYXIiLAogICJmaWVsZHMiOiB7CiAgICAiY29udGVudCI6IHsKICAgICAgInR5cGUiOiAic3RyaW5nIgogICAgfSwKICAgICJ0b3BpY3MiOiB7CiAgICAgICJ0eXBlIjogImFycmF5IiwKICAgICAgIm9mIjogewogICAgICAgICJ0eXBlIjogInN0cmluZyIKICAgICAgfQogICAgfQogIH0KfQ",
       "expected": {
@@ -3036,7 +3036,7 @@
     },
     {
       "name": "note's definition indented, at the CID of those bytes: refused, as they aren't its canonical form, and the CID is no kind's",
-      "cid": "zb2rhcCrV8JBbSTpfsGnU57wp7JYzgXUjKY7uzaEptxfQGQUf",
+      "cid": "bafkreicsukvbuvozlon25jtovjktfkmeev4biyou6fecdd332sp3m4i3ja",
       "type": "application/vnd.ankh.kind+json",
       "bytes": "ewogICJuYW1lIjogIm5vdGUiLAogICJzdG9yYWdlIjogInJlZ3VsYXIiLAogICJmaWVsZHMiOiB7CiAgICAiY29udGVudCI6IHsKICAgICAgInR5cGUiOiAic3RyaW5nIgogICAgfSwKICAgICJ0b3BpY3MiOiB7CiAgICAgICJ0eXBlIjogImFycmF5IiwKICAgICAgIm9mIjogewogICAgICAgICJ0eXBlIjogInN0cmluZyIKICAgICAgfQogICAgfQogIH0KfQ",
       "expected": {
@@ -3049,7 +3049,7 @@
     },
     {
       "name": "note's definition with a member twice, at the CID of those bytes: refused, as they aren't the canonical form of what they parse to",
-      "cid": "zb2rhfPSaySvPpivoM4cSWJoJsaQTP3j8fdsUpXq8E9ckcJYG",
+      "cid": "bafkreieb5qlvyrbi2xm6pvmvvc7txqeraay6whqd7j5xlhiuytz6mvrcae",
       "type": "application/vnd.ankh.kind+json",
       "bytes": "eyJuYW1lIjoib3RoZXIiLCJmaWVsZHMiOnsiY29udGVudCI6eyJ0eXBlIjoic3RyaW5nIn0sInRvcGljcyI6eyJvZiI6eyJ0eXBlIjoic3RyaW5nIn0sInR5cGUiOiJhcnJheSJ9fSwibmFtZSI6Im5vdGUiLCJzdG9yYWdlIjoicmVndWxhciJ9",
       "expected": {
@@ -3062,7 +3062,7 @@
     },
     {
       "name": "an invalid definition at its own CID: refused",
-      "cid": "zb2rhfpcXHHrpS8iG66kPrUZtNruSBHY4MiQiPnemxjN3g8bE",
+      "cid": "bafkreieil3mlmxduehrbgvtzsup6abt5da7k6pivptswxdxqvomxdshkcu",
       "type": "application/vnd.ankh.kind+json",
       "bytes": "eyJuYW1lIjoiZXhhbXBsZSIsInN0b3JhZ2UiOiJyZWd1bGFyIn0",
       "expected": {
@@ -3075,7 +3075,7 @@
     },
     {
       "name": "bytes that aren't JSON, at their CID: refused, as they are no definition",
-      "cid": "zb2rhZfjRh2FHHB2RkHVEvL2vJnCTcu7kwRqgVsf9gpkLgteo",
+      "cid": "bafkreibm6jg3ux5qumhcn2b3flc3tyu6dmlb4xa7u5bf44yegnrjhc4yeq",
       "type": "application/vnd.ankh.kind+json",
       "bytes": "aGVsbG8",
       "expected": {
@@ -3088,7 +3088,7 @@
     },
     {
       "name": "the definition of note at its CID of the json codec: refused, as this version doesn't support the codec",
-      "cid": "z3v8AuaXD54B85QWjDtZV525p9C18nGjQyuu5BazhHqCtfgkios",
+      "cid": "bagaaierahvawsdnxacuzubzmpytbkpoltgwvq2dyd62mqjyr53depkilc6fa",
       "type": "application/vnd.ankh.kind+json",
       "bytes": "eyJmaWVsZHMiOnsiY29udGVudCI6eyJ0eXBlIjoic3RyaW5nIn0sInRvcGljcyI6eyJvZiI6eyJ0eXBlIjoic3RyaW5nIn0sInR5cGUiOiJhcnJheSJ9fSwibmFtZSI6Im5vdGUiLCJzdG9yYWdlIjoicmVndWxhciJ9",
       "expected": {

@@ -20,7 +20,7 @@ SLH-DSA-SHA2-128s public key
 ([01 §5](01-encoding.md#5-keys-and-key-cids)):
 
 ```
-did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4
+did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw
 ```
 
 Its root is that same key, so the identity and its root are the same string.
@@ -101,8 +101,8 @@ signed it, or for a limited key, the CID of its limits and key
 
 ```json
 {
-  "author": "did:key:z4cyVf6g…tppm",
-  "key": "zb2rhmSCK…ByGE",
+  "author": "did:key:uoCQVf6g…tppm",
+  "key": "bafkreig3y…3ekm",
   "sig": "…666 bytes…",
   …
 }

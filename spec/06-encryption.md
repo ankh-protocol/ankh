@@ -33,7 +33,7 @@ An addressable record of kind `encryption-key`
   "slot": "",
   "prev": ["…"],
   "body": {
-    "kem": "did:key:z9LY…"
+    "kem": "did:key:ujCQ…"
   },
   …
 }

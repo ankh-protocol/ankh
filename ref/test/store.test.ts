@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
-import { b58, canonical, rawCid, cidFromHash, cidOf, H, utf8 } from '../src/codec.ts';
+import { b32, canonical, rawCid, cidFromHash, cidOf, H, utf8 } from '../src/codec.ts';
 import { addressOf, createRecord, type Body, type AnkhRecord } from '../src/record.ts';
 import { definitionResponse, ERROR_STATUS, publishResponse, type ErrorBody, type ErrorCode } from '../src/http.ts';
 import { definitionBytes, DELETION_KIND, KEY_DEFINITION, KEY_KIND, kindOf, type Definition } from '../src/kinds.ts';
@@ -63,7 +63,7 @@ test('a store serves the bytes of every definition it has, core or learned, at i
   }
   // A CID of other bytes, or of an object that isn't a definition it has, or of the json codec, names nothing it serves.
   assert.equal(s.block(rawCid(utf8('hello'))), undefined);
-  assert.equal(s.block('z' + b58.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...H(definitionBytes(KEY_DEFINITION))]))), undefined);
+  assert.equal(s.block('b' + b32.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...H(definitionBytes(KEY_DEFINITION))]))), undefined);
   assert.equal(s.block(cidOf({ a: 1 })), undefined);
   assert.equal(s.block('not a cid'), undefined);
 });
@@ -79,9 +79,9 @@ test('a definition is refused unless its bytes hash to the kind and are a valid 
   assert.deepEqual(error(put(K.statement, loose)), [400, 'invalid', 'the bytes don\'t hash to the CID']);
   assert.deepEqual(error(put('nope', note)), [400, 'invalid', 'not a CID in the form 01 §2 allows']);
   // A CID of a codec or hash function it doesn't support is one it can't check the bytes against.
-  const json = 'z' + b58.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...H(note)]));
+  const json = 'b' + b32.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...H(note)]));
   assert.deepEqual(error(put(json, note)), [422, 'unsupported', 'this relay supports only raw CIDs of SHA-256, which it can check the bytes against']);
-  const sha3 = 'z' + b58.encode(new Uint8Array([0x01, 0x55, 0x16, 0x20, ...H(note)]));
+  const sha3 = 'b' + b32.encode(new Uint8Array([0x01, 0x55, 0x16, 0x20, ...H(note)]));
   assert.deepEqual(error(put(sha3, note)), [422, 'unsupported', 'this relay supports only raw CIDs of SHA-256, which it can check the bytes against']);
   // Bytes at their CID that aren't JSON are no definition.
   assert.deepEqual(error(put(rawCid(utf8('hello')), utf8('hello'))), [400, 'invalid', 'the bytes aren\'t JSON']);
@@ -237,8 +237,8 @@ test('follows are slots, so "who follows" and "whom do I follow" need no body', 
 
 test('counts are of regular records and addresses, so a fork counts once, and of versions with versions: "all"', () => {
   const s = store();
-  const post = ev({ kind: K.post, slot: 'YRcbyBoonut', body: text('a post') });
-  const reply = record(fred, { kind: K.post, slot: 'gUBrBMygiSn', body: text('a reply', { reply: ref(post) }) });
+  const post = ev({ kind: K.post, slot: 'u5j4prqazvigh', body: text('a post') });
+  const reply = record(fred, { kind: K.post, slot: '54dcbsar33igy', body: text('a reply', { reply: ref(post) }) });
   const statement = ev({ body: text('a statement') });
   for (const e of [post, reply, statement]) assert.equal(s.publish(e).ok, true);
   const target = addressOf(post);
@@ -471,11 +471,11 @@ test('a fork between relays closes once each relay has both branches and the mer
 test('a record in forms a later version adds is refused as unsupported, not invalid; one that only names them is taken (05 §2.1)', () => {
   const s = store();
   const web = 'did:web:alice.example';
-  const sha3 = 'z' + b58.encode(new Uint8Array([0x01, 0x55, 0x16, 0x20, ...new Array(32).fill(7)]));
+  const sha3 = 'b' + b32.encode(new Uint8Array([0x01, 0x55, 0x16, 0x20, ...new Array(32).fill(7)]));
   const byWeb = createRecord({ author: web, signer: erin.signing(0), kind: K.statement, published: at(), body: text('hi') });
   refused(s.publish(byWeb), 'unsupported', /did:web:alice\.example/);
   assert.equal(publishResponse(byWeb.id, s.publish(byWeb)).status, 422);
-  refused(s.publish(ev({ kind: sha3, body: text('hi') })), 'unsupported', /01551620/);
+  refused(s.publish(ev({ kind: sha3, body: text('hi') })), 'unsupported', /raw\/sha3-256/);
   const mentions = ev({ body: text('hi', { mentions: [web], reply: { author: web, kind: sha3, id: sha3 } }) });
   assert.deepEqual(s.publish(mentions), { ok: true });
   assert.deepEqual(s.query({ where: { 'body.mentions': web } }), [mentions], 'queried by as any other identity');

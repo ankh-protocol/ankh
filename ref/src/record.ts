@@ -3,7 +3,7 @@
 
 import { formatAddress, MAX_SLOT_LENGTH, parseAddress, parseSpace } from './address.ts';
 import { CONTEXT, isIdentity, isWellFormedIdentity, isWellFormedKey, keyCid, keyTypeName, parseKey, rootOf, type RootSigner, type Signer } from './algs.ts';
-import { AnkhError, cidOf, cidPrefix, expectMembers, expectTimestamp, fail, isCid, isObject, isTimestamp, isWellFormedCid } from './codec.ts';
+import { AnkhError, cidOf, describeCid, expectMembers, expectTimestamp, fail, isCid, isObject, isTimestamp, isWellFormedCid } from './codec.ts';
 import {
   checkValue,
   coreKinds,
@@ -230,7 +230,7 @@ function checkSpace(x: Record<string, unknown>): void {
     if (!space) {
       const a = parseAddress(x.space);
       // A space whose kind may be a later version's `space` (01 §8).
-      if (a && a.space === undefined && !isCid(a.kind)) fail('unsupported', `space: this version doesn't support the CID prefix ${cidPrefix(a.kind)}`);
+      if (a && a.space === undefined && !isCid(a.kind)) fail('unsupported', `space: this version doesn't support CIDs of ${describeCid(a.kind)}`);
       fail('invalid', 'space must be the address of a space record');
     }
     if (!isIdentity(space.owner)) fail('unsupported', `space: this version doesn't support the identity ${space.owner}`);
@@ -352,7 +352,7 @@ export function checkEnvelope(x: unknown): AnkhRecord {
  */
 function checkSupportedCid(v: unknown, member: string, what: string): void {
   if (isCid(v)) return;
-  if (isWellFormedCid(v)) fail('unsupported', `${member}: this version doesn't support the CID prefix ${cidPrefix(v)}`);
+  if (isWellFormedCid(v)) fail('unsupported', `${member}: this version doesn't support CIDs of ${describeCid(v)}`);
   fail('invalid', `${member} must be ${what}`);
 }
 

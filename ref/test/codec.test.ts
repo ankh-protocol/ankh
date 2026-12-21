@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { b58, b64u, canonical, cidPrefix, decodeSlot, rawCid, cidBytes, cidHash, cidOf, encodeSlot, H, isCid, isWellFormedCid, utf8 } from '../src/codec.ts';
+import { base58 } from '@scure/base';
+import { b32, b64u, canonical, cidType, decodeSlot, rawCid, cidBytes, cidHash, cidOf, encodeSlot, H, isCid, isWellFormedCid, utf8 } from '../src/codec.ts';
 import { didMethod, formatKey, isIdentity, isWellFormedIdentity, isWellFormedKey, keyCid, keyTypeName, parseKey } from '../src/algs.ts';
 import { key, root } from './helpers.ts';
 
@@ -18,52 +19,56 @@ test('canonical form rejects non-integers, negatives and lone surrogates', () =>
 
 test('CIDs of objects ignore member order and leave out the named members', () => {
   assert.equal(cidOf({ a: 1, b: 2, sig: 'x' }, 'sig'), cidOf({ b: 2, a: 1 }));
-  assert.match(cidOf({}), /^zb2rh[1-9A-HJ-NP-Za-km-z]{44}$/);
+  assert.match(cidOf({}), /^bafkrei[a-z2-7]{52}$/);
 });
 
-test('CIDs are raw CIDv1s of SHA-256 in base58btc, for objects and other bytes alike, and nothing else', () => {
+test('CIDs are raw CIDv1s of SHA-256 in lowercase base32, for objects and other bytes alike, and nothing else', () => {
   const d = cidOf({ hello: 'world' });
   const hash = H(utf8(canonical({ hello: 'world' })));
-  assert.equal(d, 'z' + b58.encode(new Uint8Array([0x01, 0x55, 0x12, 0x20, ...hash])));
+  assert.equal(d, 'b' + b32.encode(new Uint8Array([0x01, 0x55, 0x12, 0x20, ...hash])));
   assert.equal(d, rawCid(utf8(canonical({ hello: 'world' }))), 'the CID of an object is the CID of its canonical form\'s bytes');
-  assert.equal(d.length, 49);
+  assert.equal(d.length, 59);
   assert.ok(isCid(d));
   assert.deepEqual(cidBytes(d), new Uint8Array([0x01, 0x55, 0x12, 0x20, ...hash]));
   assert.equal(cidBytes(d).length, 36);
   assert.deepEqual(cidHash(d), hash);
 
   const r = rawCid(utf8('hello'));
-  assert.equal(r, 'z' + b58.encode(new Uint8Array([0x01, 0x55, 0x12, 0x20, ...H(utf8('hello'))])));
-  assert.match(r, /^zb2rh[1-9A-HJ-NP-Za-km-z]{44}$/);
+  assert.equal(r, 'b' + b32.encode(new Uint8Array([0x01, 0x55, 0x12, 0x20, ...H(utf8('hello'))])));
+  // What IPFS's own tools give the bytes `hello`: `ipfs add --cid-version=1`, or `ipfs block put`.
+  assert.equal(r, 'bafkreibm6jg3ux5qumhcn2b3flc3tyu6dmlb4xa7u5bf44yegnrjhc4yeq');
+  assert.match(r, /^bafkrei[a-z2-7]{52}$/);
   assert.ok(isCid(r));
 
-  const cid = (...bytes: number[]) => 'z' + b58.encode(new Uint8Array(bytes));
+  const cid = (...bytes: number[]) => 'b' + b32.encode(new Uint8Array(bytes));
   // Well-formed, of a codec, hash function or length a later version may add (01 §2): values, not supported.
-  for (const [later, prefix] of [
-    [cid(0x01, 0x71, 0x12, 0x20, ...hash), '01711220'], // dag-cbor
-    [cid(0x01, 0x80, 0x04, 0x12, 0x20, ...hash), '0180041220'], // json
-    [cid(0x01, 0x55, 0x13, 0x40, ...hash, ...hash), '01551340'], // sha2-512
-    [cid(0x01, 0x55, 0x16, 0x20, ...hash), '01551620'], // sha3-256
-    [cid(0x01, 0x55, 0x12, 0x1f, ...hash.slice(1)), '0155121f'], // a shorter hash
+  for (const [later, type] of [
+    [cid(0x01, 0x71, 0x12, 0x20, ...hash), undefined], // dag-cbor, a codec this implementation has no name for
+    [cid(0x01, 0x80, 0x04, 0x12, 0x20, ...hash), 'json/sha2-256'],
+    [cid(0x01, 0x55, 0x13, 0x40, ...hash, ...hash), undefined], // sha2-512
+    [cid(0x01, 0x55, 0x16, 0x20, ...hash), 'raw/sha3-256'],
+    [cid(0x01, 0x55, 0x12, 0x14, ...hash.slice(12)), 'raw/sha2-256/20'], // a hash shorter than the function gives
   ] as const) {
     assert.equal(isCid(later), false, later);
     assert.ok(isWellFormedCid(later), later);
-    assert.equal(cidPrefix(later), prefix);
+    assert.equal(cidType(later), type);
   }
-  assert.equal(cidPrefix(d), '01551220');
-  assert.equal(cidPrefix(r), '01551220');
+  assert.equal(cidType(d), 'raw/sha2-256');
+  assert.equal(cidType(r), 'raw/sha2-256');
   for (const bad of [
     d.slice(1), // no multibase prefix
-    'Qm' + b58.encode(new Uint8Array([0x12, 0x20, ...hash])).slice(2), // a bare multihash, CIDv0
-    cid(0x12, 0x20, ...hash), // a bare multihash with z
+    base58.encode(new Uint8Array([0x12, 0x20, ...hash])), // a bare multihash, CIDv0, Qm…
+    cid(0x12, 0x20, ...hash), // a bare multihash with b
     cid(0x00, 0x01, 0x55, 0x12, 0x20, ...hash), // a leading zero byte
     cid(0x01, 0x55, 0x12, 0x21, ...hash), // a length the hash doesn't have
     cid(0x01, 0xd5, 0x00, 0x12, 0x20, ...hash), // a codec in a longer varint than it needs
     cid(0x01, 0x55, 0x12, 0x41, ...hash, ...hash, 0), // a hash of more than 64 bytes
     cid(0x01, 0x55, 0x12, 0x00), // an empty hash
     cid(0x02, 0x55, 0x12, 0x20, ...hash), // CIDv2
-    'b' + d.slice(1), // another multibase
-    `${d}1`,
+    'z' + base58.encode(cidBytes(d)), // base58btc, as before
+    'B' + d.slice(1).toUpperCase(), // base32 in uppercase, another multibase
+    d.slice(0, -1) + 'r', // unused low bits set
+    `${d}a`,
     '1220' + Buffer.from(hash).toString('hex'), // hex, as before
   ]) {
     assert.equal(isCid(bad), false, bad);
@@ -78,31 +83,19 @@ test('base64url decoding is strict', () => {
   assert.throws(() => b64u.decode('AA+'), /base64url/);
 });
 
-test('base58btc of long values, past what @scure/base takes, round-trips and agrees with it where it does', () => {
-  for (const n of [1, 33, 897, 2048]) {
-    const bytes = new Uint8Array(n).map((_, i) => (i * 37 + n) % 256);
-    bytes[0] = 0; // a leading zero byte is a leading 1
-    const s = b58.encode(bytes);
-    assert.deepEqual(b58.decode(s), bytes);
-    // 2,049 bytes and more go through the BigInt path; shift a short value past the threshold by adding zero bytes in front.
-    const long = new Uint8Array([...new Array(2049).fill(0), ...bytes]);
-    assert.equal(b58.encode(long), '1'.repeat(2049) + s);
-    assert.deepEqual(b58.decode(b58.encode(long)), long);
-  }
-  const big = new Uint8Array(4096).map((_, i) => (i * 101 + 7) % 256);
-  assert.deepEqual(b58.decode(b58.encode(big)), big);
-});
-
-test('base58btc decoding is strict', () => {
-  assert.deepEqual(b58.decode('5R'), new Uint8Array([1, 0]));
-  assert.throws(() => b58.decode('0OIl'), /base58btc/);
-  assert.throws(() => b58.decode(''), /base58btc/);
+test('base32 decoding is strict: lowercase, no padding, canonical trailing bits', () => {
+  assert.deepEqual(b32.decode('aaaq'), new Uint8Array([0, 1]));
+  assert.equal(b32.encode(new Uint8Array([0, 1])), 'aaaq');
+  assert.throws(() => b32.decode('AAAQ'), /base32/);
+  assert.throws(() => b32.decode('aaaq===='), /base32/);
+  assert.throws(() => b32.decode('aaar'), /base32/); // unused low bits set
+  assert.throws(() => b32.decode('aa1q'), /base32/);
 });
 
 test('slots are percent-encoded in exactly one way', () => {
   assert.equal(encodeSlot(''), '');
-  assert.equal(encodeSlot('YRcbyBoonut'), 'YRcbyBoonut');
-  assert.equal(encodeSlot('did:key:z4cy'), 'did:key:z4cy');
+  assert.equal(encodeSlot('u5j4prqazvigh'), 'u5j4prqazvigh');
+  assert.equal(encodeSlot('did:key:uoCR'), 'did:key:uoCR');
   assert.equal(encodeSlot('a/b c%é🦀'), 'a%2Fb%20c%25%C3%A9%F0%9F%A6%80');
   for (const s of ['', 'a/b c%é🦀', 'ankh:x/y/z', '~._-:']) assert.equal(decodeSlot(encodeSlot(s)), s);
   for (const s of ['a%2fb', '%41', 'a b', '%', '%C3', 'é']) assert.equal(decodeSlot(s), undefined, s);
@@ -111,7 +104,7 @@ test('slots are percent-encoded in exactly one way', () => {
 test('keys are did:keys, checked for type, length, role and canonical form', () => {
   const d = key('codec');
   const r = root('codec');
-  assert.match(r.key, /^did:key:z4cy[1-9A-HJ-NP-Za-km-z]{44}$/, 'slhdsa-sha2-128s-pub, 0x1220');
+  assert.match(r.key, /^did:key:uoC[A-Za-z0-9_-]{44}$/, 'slhdsa-sha2-128s-pub, 0x1220, as did:key writes it');
   assert.equal(r.identity, r.key);
   assert.ok(isIdentity(r.identity));
   assert.equal(isIdentity(d.key), false);
@@ -120,13 +113,17 @@ test('keys are did:keys, checked for type, length, role and canonical form', () 
   assert.equal(parseKey(r.key, 'root').publicKey.length, 32);
   assert.throws(() => parseKey(r.key, 'signing'), /not allowed/);
   assert.throws(() => parseKey(formatKey('slh128s', new Uint8Array(31))), /32 bytes/);
-  const did = (bytes: number[]) => `did:key:z${b58.encode(new Uint8Array(bytes))}`;
-  // Keys of types 01 §4 doesn't list are well-formed and unsupported, not invalid: a later version may add them.
-  const ed25519 = did([0xed, 0x01, ...new Array(32).fill(1)]);
+  const did = (bytes: number[]) => `did:key:u${b64u.encode(new Uint8Array(bytes))}`;
+  const didz = (bytes: number[]) => `did:key:z${base58.encode(new Uint8Array(bytes))}`;
+  // Keys of types 01 §4 doesn't list are well-formed and unsupported, not invalid: a later version may add them,
+  // in either of did:key's multibases, as did:key writes Ed25519 in base58btc and ML-DSA in base64url.
+  const ed25519 = didz([0xed, 0x01, ...new Array(32).fill(1)]);
   const mldsa = did([0x90, 0x24, ...new Array(1312).fill(1)]);
   assert.throws(() => parseKey(ed25519), /^Error: unsupported: /, 'Ed25519');
   assert.throws(() => parseKey(mldsa), /^Error: unsupported: /, 'ML-DSA-44');
-  for (const k of [ed25519, mldsa, d.key, r.key]) assert.ok(isWellFormedKey(k), k.slice(0, 20));
+  for (const k of [ed25519, did([0xed, 0x01, ...new Array(32).fill(1)]), mldsa, did([0x90, 0x24, ...new Array(4096).fill(1)]), d.key, r.key]) {
+    assert.ok(isWellFormedKey(k), k.slice(0, 20));
+  }
   assert.equal(keyTypeName(mldsa), undefined);
   assert.equal(keyTypeName(d.key), 'falcon-512-pub');
   assert.equal(keyTypeName(r.key), 'slhdsa-sha2-128s-pub');
@@ -136,12 +133,16 @@ test('keys are did:keys, checked for type, length, role and canonical form', () 
     did([0xed, 0x01]), // no key
     did([0xed, 0x81, 0x00, ...new Array(32).fill(1)]), // a code in a longer varint than it needs
     did([0x90, 0x24, ...new Array(4097).fill(1)]), // more than 4,096 bytes of key
+    didz([0x90, 0x24, ...new Array(255).fill(1)]), // more than 256 bytes in base58btc
+    didz([0xa0, 0x24, ...parseKey(r.key).publicKey]), // a type this version knows, in base58btc rather than as did:key writes it
     formatKey('slh128s', new Uint8Array(31)), // a type this version knows, of another length
+    r.key + '=', // padding
   ]) {
     assert.equal(isWellFormedKey(bad), false, bad.slice(0, 20));
   }
   assert.throws(() => parseKey(did([0xed, 0x01])), /^Error: invalid: /);
-  assert.throws(() => parseKey(r.key.replace('did:key:z', 'did:key:u')), /did:key/);
+  assert.throws(() => parseKey(didz([0xa0, 0x24, ...parseKey(r.key).publicKey])), /^Error: invalid: .*base64url/);
+  assert.throws(() => parseKey(r.key.replace('did:key:u', 'did:key:z')), /did:key/);
   assert.throws(() => parseKey(r.key.replace('did:key:', 'did:web:')), /did:key/);
   assert.throws(() => parseKey(`slh128s:${b64u.encode(parseKey(r.key).publicKey)}`), /did:key/);
   assert.equal(d.id, keyCid(d.key));
@@ -152,7 +153,7 @@ test('identities are well-formed DIDs, and supported only as did:keys of root ke
   const d = key('codec');
   assert.ok(isIdentity(r.identity) && isWellFormedIdentity(r.identity));
   assert.equal(didMethod(r.identity), 'key');
-  const ed25519 = `did:key:z${b58.encode(new Uint8Array([0xed, 0x01, ...new Array(32).fill(1)]))}`;
+  const ed25519 = `did:key:z${base58.encode(new Uint8Array([0xed, 0x01, ...new Array(32).fill(1)]))}`;
   for (const later of ['did:web:alice.example', 'did:web:alice.example%3A8443:users:alice', 'did:plc:ewvi7nxzyoun6zhxrhs64oiz', 'did:example:a::b', ed25519]) {
     assert.ok(isWellFormedIdentity(later), later);
     assert.equal(isIdentity(later), false, later);

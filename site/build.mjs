@@ -85,19 +85,23 @@ function canonical(x) {
   return JSON.stringify(x);
 }
 
-const BASE58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+const BASE32 = 'abcdefghijklmnopqrstuvwxyz234567';
 
-/** The bytes of a base58btc CID (01 §2), `z` and all. */
+/** The bytes of a base32 CID (01 §2), `b` and all. */
 function cidBytes(cid) {
-  if (!cid.startsWith('z')) throw new Error(`${cid}: not base58btc`);
-  let n = 0n;
+  if (!/^b[a-z2-7]+$/.test(cid)) throw new Error(`${cid}: not base32`);
+  const out = [];
+  let bits = 0;
+  let value = 0;
   for (const c of cid.slice(1)) {
-    const d = BASE58.indexOf(c);
-    if (d < 0) throw new Error(`${cid}: not base58btc`);
-    n = n * 58n + BigInt(d);
+    value = (value << 5) | BASE32.indexOf(c);
+    bits += 5;
+    if (bits >= 8) {
+      bits -= 8;
+      out.push((value >> bits) & 0xff);
+    }
   }
-  const hex = n.toString(16);
-  return Buffer.from(hex.length % 2 ? `0${hex}` : hex, 'hex');
+  return Buffer.from(out);
 }
 
 /** The heading id marked-gfm-heading-id gives a heading. */
@@ -122,7 +126,7 @@ function officialKinds() {
   const headings = new Map(
     [...records.matchAll(/^#{2,4} ((\d+(?:\.\d+)*)\.? .+)$/gm)].map(([, text, num]) => [num, slug(text)]),
   );
-  const rows = [...section.matchAll(/^\| `([a-z-]+)` \| `(z\w+)` \| (.+?) \| (.+?) \|$/gm)];
+  const rows = [...section.matchAll(/^\| `([a-z-]+)` \| `(b[a-z2-7]+)` \| (.+?) \| (.+?) \|$/gm)];
   if (!rows.length) throw new Error('spec/04-records.md: §10 table has no kinds');
   const core = /The first (\w+) are core/.exec(section)?.[1];
   const coreCount = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 }[core] ?? 0;

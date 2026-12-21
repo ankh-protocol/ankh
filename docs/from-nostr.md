@@ -16,7 +16,7 @@ with its key, and the wire, which is plain HTTP.
 | Nostr | Ankh | |
 | --- | --- | --- |
 | event | record | Records can be edited and versioned, which events never were ([rationale](rationale.md#records-not-events)). |
-| pubkey, npub | identity: a DID, `did:key:z4cy…` | An SLH-DSA root key that only issues other keys ([02](../spec/02-identity.md)). One form everywhere, no bech32. |
+| pubkey, npub | identity: a DID, `did:key:uoC…` | An SLH-DSA root key that only issues other keys ([02](../spec/02-identity.md)). One form everywhere, no bech32. |
 | nsec | the root's seed | Kept offline if you can; devices hold signing keys of their own ([02 §5](../spec/02-identity.md#5-managing-keys-non-normative)). |
 | the key that signs | a signing key, issued in a key record | One per device or app, revocable ([03](../spec/03-keys.md)). |
 | kind number | kind: the CID of a definition | Anyone can define one; relays check records against it ([04 §5](../spec/04-records.md#5-kinds)). |
@@ -26,7 +26,7 @@ with its key, and the wire, which is plain HTTP.
 | replaceable, addressable event | addressable record | Lives at an address; new versions replace it ([04 §6](../spec/04-records.md#6-addresses-and-versions)). |
 | `a` tag coordinate, `naddr` | address, an `ankh:` URI | `ankh:<identity>/<kind>/<slot>` ([01 §8](../spec/01-encoding.md#8-uris)). |
 | NIP-29 group | space | Records only its members can read, on any relays that hold it ([11](../spec/11-spaces.md)). |
-| event id, `note`, `nevent` | record id | `zb2rh` and 44 more base58btc characters, a CID of the SHA-256 of its canonical JSON ([01 §2](../spec/01-encoding.md#2-hashing)). |
+| event id, `note`, `nevent` | record id | `bafkrei` and 52 more base32 characters, a CID of the SHA-256 of its canonical JSON ([01 §2](../spec/01-encoding.md#2-hashing)). |
 | WebSocket relay | HTTP relay | A base URL with fixed endpoints ([05](../spec/05-relays.md)). |
 | filter | query | A filter syntax modeled on MongoDB's, with joins ([05 §2.2](../spec/05-relays.md#22-queries)). |
 | subscription | subscription | A query kept open, over Server-Sent Events ([05 §2.5](../spec/05-relays.md#25-subscriptions)). |
@@ -57,18 +57,18 @@ A reply with a hashtag and a mention:
 
 ```json
 {
-  "id": "zb2rhBbb2…e1",
-  "author": "did:key:z4cyVf6g…tppm",
-  "key": "zb2rhmSCK…ByGE",
+  "id": "bafkreibbb2…e3",
+  "author": "did:key:uoCQVf6g…tppm",
+  "key": "bafkreig3y…3ekm",
   "kind": "<post>",
   "published": "2026-12-06T22:33:20.123Z",
   "updated": "2026-12-06T22:33:20.123Z",
-  "slot": "p9yQCUEApK9",
+  "slot": "p6yqcueapkm3x",
   "body": {
     "content": "Bigger signatures. Worth it.",
-    "root": { "author": "did:key:z4cyVf6g…tppm", "kind": "<post>", "slot": "NhtBEBcwHoz", "id": "zb2rhC7d2…5e" },
-    "reply": { "author": "did:key:z4cyRCtS…nGP4", "kind": "<post>", "slot": "YHYykXfpCX1", "id": "zb2rhA9fz…3c", "relays": ["https://relay.example.com"] },
-    "mentions": ["did:key:z4cyRCtS…nGP4"],
+    "root": { "author": "did:key:uoCQVf6g…tppm", "kind": "<post>", "slot": "nhtbebcwhozq4", "id": "bafkreic7d2…5e" },
+    "reply": { "author": "did:key:uoCQ1CJy…dKsw", "kind": "<post>", "slot": "yhyykxfpcx3d7", "id": "bafkreia6fz…3c", "relays": ["https://relay.example.com"] },
+    "mentions": ["did:key:uoCQ1CJy…dKsw"],
     "topics": ["quantum"]
   },
   "sig": "…666 bytes…"
@@ -84,7 +84,7 @@ Member by member ([04 §1](../spec/04-records.md#1-format)):
 | `id`: SHA-256 of `[0, pubkey, created_at, kind, tags, content]`, in hex | `id`: the CID of the record's canonical JSON ([RFC 8785](https://www.rfc-editor.org/rfc/rfc8785)) without `id` and `sig` | Records have optional members and a free-form body, so they're hashed as JSON, not as a fixed array |
 | `pubkey` | `author`, the identity, and `key`, the CID of the signing key | The identity outlives the keys that sign for it |
 | `created_at`, Unix seconds | `published`, an ISO 8601 timestamp with milliseconds, and `updated` on addressable records | A quick reply no longer ties its parent, and an edit keeps its place in feeds ([01 §7](../spec/01-encoding.md#7-timestamps)) |
-| `kind`, a number | `kind`, a CID | `<post>` in examples stands for its 49 characters |
+| `kind`, a number | `kind`, a CID | `<post>` in examples stands for its 59 characters |
 | `tags`, `content` | `body` | Fields with names, which relays can query by path |
 | `d` tag | `slot` | A member relays don't have to dig out of `tags`. Posts have one too, a random string, so they can be edited |
 | `expiration` tag (NIP-40) | `expires` | Relays enforce it; it's signed, so no one can keep an ephemeral record ([04 §7](../spec/04-records.md#7-expiration)) |
@@ -210,7 +210,7 @@ at its own address, so following someone touches nothing else.
 ```json
 {
   "kind": "<follow>",
-  "slot": "did:key:z4cyRCtS…nGP4",
+  "slot": "did:key:uoCQ1CJy…dKsw",
   "published": "2026-12-06T22:33:20.123Z",
   "updated": "2026-12-06T22:33:20.123Z",
   "body": {},
@@ -255,8 +255,8 @@ the same query asked for as a stream, a response that doesn't end:
 ```
 
 ```
-→ POST /records {"id": "zb2rhBbb2…e1", …}
-← 201 Created   {"id": "zb2rhBbb2…e1"}
+→ POST /records {"id": "bafkreibbb2…e3", …}
+← 201 Created   {"id": "bafkreibbb2…e3"}
 
 → GET /query?q={"where":
       {"body.topics":"quantum",
@@ -316,8 +316,8 @@ cached answer ([05 §2.2](../spec/05-relays.md#22-queries)).
   "where": {
     "kind": "<post>",
     "author": { "$in": [
-      "did:key:z4cyVf6g…tppm",
-      "did:key:z4cyRCtS…nGP4"
+      "did:key:uoCQVf6g…tppm",
+      "did:key:uoCQ1CJy…dKsw"
     ] },
     "body.topics": "quantum",
     "published": {
@@ -361,8 +361,8 @@ subquery in `$in` or `$nin` ([05 §2.3](../spec/05-relays.md#23-joins)):
 ```json
 { "kind": "<post>",
   "author": {
-    "$in":  { "$from": { "kind": "<follow>", "author": "did:key:z4cyVf6g…tppm" }, "$select": "slot" },
-    "$nin": { "$from": { "kind": "<mute>",   "author": "did:key:z4cyVf6g…tppm" }, "$select": "slot" } } }
+    "$in":  { "$from": { "kind": "<follow>", "author": "did:key:uoCQVf6g…tppm" }, "$select": "slot" },
+    "$nin": { "$from": { "kind": "<mute>",   "author": "did:key:uoCQVf6g…tppm" }, "$select": "slot" } } }
 ```
 
 ## Keys and identity

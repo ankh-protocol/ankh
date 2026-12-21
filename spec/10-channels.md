@@ -51,11 +51,11 @@ the sender's connection identity:
 
 ```json
 {
-  "author": "did:key:z4cyVf6g…tppm",
+  "author": "did:key:uoCQVf6g…tppm",
   "kind": "<channel-message>",
   "expires": "2026-12-14T18:10:00.000Z",
   "body": {
-    "to": "did:key:z4cyRCtS…nGP4",
+    "to": "did:key:uoCQ1CJy…dKsw",
     "ciphertext": "…"
   },
   …

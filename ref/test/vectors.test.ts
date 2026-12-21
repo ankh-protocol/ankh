@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { formatAddress, parseAddress } from '../src/address.ts';
 import { didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keyTypeName, MULTICODEC, parseKey, verify, type Context } from '../src/algs.ts';
-import { b64u, canonical, cidOf, cidPrefix, concat, hex, isCid, isTimestamp, isWellFormedCid, varint } from '../src/codec.ts';
+import { b64u, canonical, cidOf, cidType, concat, hex, isCid, isTimestamp, isWellFormedCid, varint } from '../src/codec.ts';
 import { hllAdd, hllDecode, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
 import { definitionResponse, parseQueryString, publishResponse, putTypeRefusal, queryTarget } from '../src/http.ts';
 import { resolveKey } from '../src/keys.ts';
@@ -47,7 +47,7 @@ test('encoding vectors verify', () => {
   for (const c of v.cids) {
     assert.equal(isWellFormedCid(c.cid), c.wellFormed, c.name);
     assert.equal(isCid(c.cid), c.supported, c.name);
-    assert.equal(cidPrefix(c.cid), c.prefix, c.name);
+    assert.equal(cidType(c.cid) ?? null, c.type, c.name);
   }
   for (const c of v.identities) {
     assert.equal(isWellFormedIdentity(c.identity), c.wellFormed, c.name);
@@ -59,8 +59,8 @@ test('encoding vectors verify', () => {
     assert.equal(keyTypeName(c.key) ?? null, c.type, c.name);
   }
   const h = v.hll;
-  const prefix = 'ankh:did:key:z0/';
-  const item = (i: number) => `ankh:did:key:z${i}/${h.items[0].address.slice(prefix.length)}`;
+  const prefix = 'ankh:did:key:u0/';
+  const item = (i: number) => `ankh:did:key:u${i}/${h.items[0].address.slice(prefix.length)}`;
   for (const [i, it] of h.items.entries()) {
     assert.equal(item(i), it.address);
     assert.equal(hex(hllHash(h.query, it.address)), it.hash);

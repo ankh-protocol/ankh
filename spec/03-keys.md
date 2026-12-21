@@ -60,15 +60,15 @@ An example:
 
 ```json
 {
-  "id": "zb2rh5eQd…91b3",
-  "author": "did:key:z4cyVf6g…tppm",
-  "key": "did:key:z4cyVf6g…tppm",
+  "id": "bafkrei5eqd…63b3",
+  "author": "did:key:uoCQVf6g…tppm",
+  "key": "did:key:uoCQVf6g…tppm",
   "kind": "<key>",
   "published": "2026-12-07T01:13:20.000Z",
   "updated": "2026-12-07T01:13:20.000Z",
-  "slot": "zb2rhmSCK…ByGE",
+  "slot": "bafkreig3y…3ekm",
   "body": {
-    "key": "did:key:zEAB…",
+    "key": "did:key:usCQ…",
     "name": "Phone",
     "until": "2027-03-07T01:13:20.000Z"
   },

@@ -8,7 +8,7 @@
 // `publish` validates and stores in one step.
 
 import { MULTICODEC_NAME, parseKey } from './algs.ts';
-import { AnkhError, b64u, canonical, cidPrefix, fail, isCid, timestamp, utf8 } from './codec.ts';
+import { AnkhError, b64u, canonical, cidType, fail, isCid, timestamp, utf8 } from './codec.ts';
 import { hllOf } from './hll.ts';
 import { formatAddress, parseSpace } from './address.ts';
 import { addressOf, checkEnvelope, deletedTargets, isAddressable, timeOf, type AnkhRecord } from './record.ts';
@@ -547,14 +547,14 @@ export class Store {
   /**
    * Does a query's `accept` let a record through (05 §2.2)? Its author's DID
    * method and type of root, the type of key that signed it unless it is a
-   * key record, which its root signed, and the prefixes of its id, its kind
+   * key record, which its root signed, and the types of CID of its id, its kind
    * and its key, or in a key record its slot, must each be named.
    */
   accepts(e: AnkhRecord, accept: Accept): boolean {
     const has = (m: keyof Accept, v: string | number | boolean | undefined) => typeof v === 'string' && accept[m].has(v);
     if (!has('did', this.metaOf(e, 'did')) || !has('root', this.metaOf(e, 'root'))) return false;
     if (e.kind !== KEY_KIND && !has('alg', this.metaOf(e, 'alg'))) return false;
-    return [e.id, e.kind, e.kind === KEY_KIND ? e.slot! : e.key].every((cid) => has('cid', cidPrefix(cid)));
+    return [e.id, e.kind, e.kind === KEY_KIND ? e.slot! : e.key].every((cid) => has('cid', cidType(cid)));
   }
 
   /** Every record a filter matches, for a subquery or a count, which can't be cut short (05 §2.3, §2.6). */

@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import * as zlib from 'node:zlib';
-import { authHeader, b58, canonical, createAuth, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, KEY_DEFINITION, KEY_KIND, KIND_TYPE, kindOf, MEMBER_KIND, percentEncode, queryTarget, SPACE_KIND, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
+import { authHeader, b32, canonical, createAuth, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, KEY_DEFINITION, KEY_KIND, KIND_TYPE, kindOf, MEMBER_KIND, percentEncode, queryTarget, SPACE_KIND, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
 import { DEFINITIONS, K, makeIdentity, record, T0, text, type TestIdentity } from '../../ref/test/helpers.ts';
 import { createRelay, type Relay } from '../src/server.ts';
 
@@ -76,7 +76,7 @@ test('the information document, CORS, preflights, and endpoints that aren\'t the
     assert.equal(info.body.countHll, true);
     assert.equal(info.body.queryMethod, true);
     assert.ok((info.body.members as string[]).includes('space'));
-    assert.deepEqual(info.body.accept, { did: ['key'], root: ['slhdsa-sha2-128s-pub'], alg: ['falcon-512-pub'], cid: ['01551220'] });
+    assert.deepEqual(info.body.accept, { did: ['key'], root: ['slhdsa-sha2-128s-pub'], alg: ['falcon-512-pub'], cid: ['raw/sha2-256'] });
     const pre = await r.call('/query', { method: 'OPTIONS' });
     assert.equal(pre.status, 204);
     assert.match(pre.headers.get('access-control-allow-headers')!, /Authorization/);
@@ -159,7 +159,7 @@ test('definitions at /ipfs/: kind-missing, PUT the bytes, then the kind is taken
     const other = await r.put(rawCid(raw), raw, KIND_TYPE);
     assert.deepEqual([other.status, other.body.error, other.body.message], [400, 'invalid', 'the bytes aren\'t JSON']);
     // A CID of the json codec is one this version doesn't support, though it names the same bytes.
-    const json = `z${b58.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...H(definitionBytes(poll))]))}`;
+    const json = `b${b32.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...H(definitionBytes(poll))]))}`;
     assert.deepEqual([(await r.put(json, definitionBytes(poll), KIND_TYPE)).status], [422]);
     // The same definition written another way, at the CID of those bytes: no kind's.
     const indented = utf8(JSON.stringify(poll, null, 2));
@@ -272,7 +272,7 @@ test('authentication: spaces read only by members, answers to authenticated requ
     const SPACE = formatAddress(kim.identity, SPACE_KIND, SLOT);
     assert.equal((await r.publish(record(kim, { kind: SPACE_KIND, slot: SLOT, space: SPACE, at: 1, body: { relays: [r.url] } }))).status, 201);
     assert.equal((await r.publish(record(kim, { kind: MEMBER_KIND, slot: lev.identity, space: SPACE, at: 2, body: { role: 'writer' } }), kim)).status, 201);
-    const inside = record(lev, { kind: K.post, slot: 'cYAgGBYVt5i', space: SPACE, at: 3, body: text('members only') });
+    const inside = record(lev, { kind: K.post, slot: 'lfmy66ekqgeio', space: SPACE, at: 3, body: text('members only') });
     assert.equal((await r.publish(inside)).body.error, 'space-missing', 'anonymously, the space is hidden');
     assert.equal((await r.publish(inside, lev)).status, 201);
     const q = { where: { space: SPACE, kind: K.post } };

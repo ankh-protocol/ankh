@@ -11,7 +11,7 @@ const code = (v: ReturnType<typeof validateRecord>) => (v.valid ? 'valid' : v.co
 const validate = (e: unknown, keyRecords: unknown[] = []) => validateRecord(e, keyRecords, testKinds);
 
 test('the identity is the root public key, as a did:key', () => {
-  assert.match(alice.identity, /^did:key:z4cy/);
+  assert.match(alice.identity, /^did:key:uoC/);
   assert.equal(alice.root.key, alice.identity);
   assert.equal(formatKey('slh128s', parseKey(alice.identity, 'root').publicKey), alice.identity);
 });

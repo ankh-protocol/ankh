@@ -15,7 +15,7 @@ npm start -- --port 8787 --database relay.db
 ```sh
 curl http://127.0.0.1:8787/info
 curl -G http://127.0.0.1:8787/query --data-urlencode 'q={"where":{}}'   # curl's encoding isn't the one form, so: 400
-curl http://127.0.0.1:8787/ipfs/zb2rhhuTECT6qj2fko4xJ1PeQ9vHxSKkj3jrCTe4xAnGnnWh4   # the definition of key
+curl http://127.0.0.1:8787/ipfs/bafkreifhkooxi4s2lygoss4csjuh7tk2kvnizsc2nx2zxgpvysjebwdad4   # the definition of key
 ```
 
 ## Configuration

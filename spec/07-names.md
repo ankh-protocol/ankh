@@ -21,10 +21,10 @@ The server answers with:
 ```json
 {
   "names": {
-    "alice": "did:key:z4cyRCtS…nGP4"
+    "alice": "did:key:uoCQ1CJy…dKsw"
   },
   "relays": {
-    "did:key:z4cyRCtS…nGP4": ["https://relay.example.com", "https://example.org/ankh"]
+    "did:key:uoCQ1CJy…dKsw": ["https://relay.example.com", "https://example.org/ankh"]
   }
 }
 ```

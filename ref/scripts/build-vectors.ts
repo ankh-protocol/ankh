@@ -2,7 +2,8 @@
 
 import { formatAddress } from '../src/address.ts';
 import { CONTEXT, didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keyCid, keyTypeName, MULTICODEC, parseKey, type Alg } from '../src/algs.ts';
-import { b58, b64u, canonical, cidOf, cidPrefix, concat, encodeSlot, H, hex, isCid, isTimestamp, isWellFormedCid, rawCid, utf8, varint } from '../src/codec.ts';
+import { base58 } from '@scure/base';
+import { b32, b64u, canonical, cidOf, cidType, concat, encodeSlot, H, hex, isCid, isTimestamp, isWellFormedCid, rawCid, utf8, varint } from '../src/codec.ts';
 import { createKeyRecord, createRecord, referenceTo, type Body, type AnkhRecord } from '../src/record.ts';
 import { hllAdd, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
 import { definitionResponse, KIND_TYPE, percentEncode, publishResponse, putTypeRefusal, queryTarget } from '../src/http.ts';
@@ -32,17 +33,17 @@ const K = Object.fromEntries(VECTOR_KINDS.map((n) => [n, kindOf(DEFINITIONS[n])]
 
 // Forms a later version may add (01 §2, §4, 02 §1), which this one reads as values and can't check.
 /** A well-formed CID of these prefix bytes and a hash of 32 bytes of 7. */
-const later = (...prefix: number[]) => 'z' + b58.encode(new Uint8Array([...prefix, ...new Array(32).fill(7)]));
+const later = (...prefix: number[]) => 'b' + b32.encode(new Uint8Array([...prefix, ...new Array(32).fill(7)]));
 /** A CID SHA3-256 made: raw, sha3-256 (0x16), 32 bytes. */
 const SHA3_CID = later(0x01, 0x55, 0x16, 0x20);
 /** The CID of the json codec (0x0200) of some bytes, which this version doesn't support. */
-const jsonCidOf = (bytes: Uint8Array) => 'z' + b58.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...H(bytes)]));
+const jsonCidOf = (bytes: Uint8Array) => 'b' + b32.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...H(bytes)]));
 /** A CID of the json codec, SHA-256. */
 const JSON_CID = later(0x01, 0x80, 0x04, 0x12, 0x20);
 /** A did:web identity, with a port and a path, as DIDs write them: no /. */
 const WEB_ALICE = 'did:web:alice.example%3A8443:users:alice';
 /** An ML-DSA-44 public key (mldsa-44-pub, 0x1210), 1,312 bytes of SHA-256("vector/mldsa:<i>") blocks: a type this version doesn't support. */
-const MLDSA_KEY = `did:key:z${b58.encode(concat(varint(0x1210), ...Array.from({ length: 41 }, (_, i) => H(utf8(`vector/mldsa:${i}`)))))}`;
+const MLDSA_KEY = `did:key:u${b64u.encode(concat(varint(0x1210), ...Array.from({ length: 41 }, (_, i) => H(utf8(`vector/mldsa:${i}`)))))}`;
 
 function encodingVectors() {
   const canonicalCases = [
@@ -129,27 +130,30 @@ function encodingVectors() {
     invalid('the old <author>:<kind>:<slot> form', `${r.identity}:${K.article}:x`),
     invalid('the old ankh:// form, with a //', `ankh://${r.identity}/${K.article}/x`),
     // Well-formed forms a later version may add (01 §8): addresses all the same.
-    { name: 'a did:web identity with a port and a path, which DIDs write without a /', valid: true, author: WEB_ALICE, kind: K.post, slot: 'NhtBEBcwHoz', uri: formatAddress(WEB_ALICE, K.post, 'NhtBEBcwHoz') },
+    { name: 'a did:web identity with a port and a path, which DIDs write without a /', valid: true, author: WEB_ALICE, kind: K.post, slot: 'nhtbebcwhozq4', uri: formatAddress(WEB_ALICE, K.post, 'nhtbebcwhozq4') },
     { name: 'a kind SHA3-256 made', valid: true, author: r.identity, kind: SHA3_CID, slot: 'x', uri: formatAddress(r.identity, SHA3_CID, 'x') },
     { name: 'a kind of the json codec, which this version doesn\'t support', valid: true, author: r.identity, kind: JSON_CID, slot: 'x', uri: formatAddress(r.identity, JSON_CID, 'x') },
     invalid('a DID method in uppercase', `ankh:did:Web:alice.example/${K.post}/x`),
   ];
 
   // CIDs (01 §2): supported, well-formed in forms a later version may add, and malformed.
-  const cidCase = (name: string, cid: string) => ({ name, cid, wellFormed: isWellFormedCid(cid), supported: isCid(cid), ...(isWellFormedCid(cid) ? { prefix: cidPrefix(cid) } : {}) });
+  const cidCase = (name: string, cid: string) => ({ name, cid, wellFormed: isWellFormedCid(cid), supported: isCid(cid), type: cidType(cid) ?? null });
   const someHash = H(utf8('ankh'));
   const cids = [
     cidCase('a CID of an object: raw, sha2-256', cidOf({ example: 'record' })),
     cidCase('a CID of other bytes: raw, sha2-256', message),
     cidCase('raw, sha3-256', SHA3_CID),
     cidCase('json, sha2-256', JSON_CID),
-    cidCase('dag-cbor, sha2-256', 'z' + b58.encode(new Uint8Array([0x01, 0x71, 0x12, 0x20, ...someHash]))),
-    cidCase('raw, sha2-512', 'z' + b58.encode(new Uint8Array([0x01, 0x55, 0x13, 0x40, ...someHash, ...someHash]))),
-    cidCase('a CIDv0, a bare multihash: malformed', 'Qm' + b58.encode(new Uint8Array([0x12, 0x20, ...someHash])).slice(2)),
-    cidCase('base32: malformed', 'bafkreib' + 'a'.repeat(51)),
-    cidCase('a length the hash doesn\'t have: malformed', 'z' + b58.encode(new Uint8Array([0x01, 0x55, 0x12, 0x21, ...someHash]))),
-    cidCase('a codec written in a longer varint than it needs: malformed', 'z' + b58.encode(new Uint8Array([0x01, 0xd5, 0x00, 0x12, 0x20, ...someHash]))),
-    cidCase('a hash of 65 bytes: malformed', 'z' + b58.encode(new Uint8Array([0x01, 0x55, 0x12, 0x41, ...someHash, ...someHash, 0]))),
+    cidCase('dag-cbor, sha2-256', 'b' + b32.encode(new Uint8Array([0x01, 0x71, 0x12, 0x20, ...someHash]))),
+    cidCase('raw, sha2-512, a function this implementation has no name for', 'b' + b32.encode(new Uint8Array([0x01, 0x55, 0x13, 0x40, ...someHash, ...someHash]))),
+    cidCase('raw, sha2-256 truncated to 20 bytes', 'b' + b32.encode(new Uint8Array([0x01, 0x55, 0x12, 0x14, ...someHash.slice(0, 20)]))),
+    cidCase('a CIDv0, a bare multihash: malformed', base58.encode(new Uint8Array([0x12, 0x20, ...someHash]))),
+    cidCase('base58btc, as Ankh wrote CIDs before: malformed', 'z' + base58.encode(new Uint8Array([0x01, 0x55, 0x12, 0x20, ...someHash]))),
+    cidCase('base32 in uppercase: malformed', 'B' + b32.encode(new Uint8Array([0x01, 0x55, 0x12, 0x20, ...someHash])).toUpperCase()),
+    cidCase('base32 with padding: malformed', 'b' + b32.encode(new Uint8Array([0x01, 0x55, 0x12, 0x20, ...someHash])) + '======'),
+    cidCase('a length the hash doesn\'t have: malformed', 'b' + b32.encode(new Uint8Array([0x01, 0x55, 0x12, 0x21, ...someHash]))),
+    cidCase('a codec written in a longer varint than it needs: malformed', 'b' + b32.encode(new Uint8Array([0x01, 0xd5, 0x00, 0x12, 0x20, ...someHash]))),
+    cidCase('a hash of 65 bytes: malformed', 'b' + b32.encode(new Uint8Array([0x01, 0x55, 0x12, 0x41, ...someHash, ...someHash, 0]))),
   ];
   // Identities (02 §1): supported, well-formed in forms a later version may add, and malformed.
   const identityCase = (name: string, identity: string) => ({
@@ -164,7 +168,7 @@ function encodingVectors() {
     identityCase('a did:web', 'did:web:alice.example'),
     identityCase('a did:web with a port and a path', WEB_ALICE),
     identityCase('a did:plc', 'did:plc:ewvi7nxzyoun6zhxrhs64oiz'),
-    identityCase('a did:key of a type this version doesn\'t support (Ed25519), which a later version could make a root', `did:key:z${b58.encode(new Uint8Array([0xed, 0x01, ...someHash]))}`),
+    identityCase('a did:key of a type this version doesn\'t support (Ed25519), which a later version could make a root, in base58btc as did:key writes it', `did:key:z${base58.encode(new Uint8Array([0xed, 0x01, ...someHash]))}`),
     identityCase('a did:key of a signing key: malformed, as no identity', f.key),
     identityCase('a method in uppercase: malformed', 'did:Web:alice.example'),
     identityCase('a path: malformed', 'did:web:alice.example/users/alice'),
@@ -176,9 +180,12 @@ function encodingVectors() {
   const keys = [
     keyCase('a Falcon-512 key', f.key),
     keyCase('an ML-DSA-44 key, mldsa-44-pub, a type this version doesn\'t support', MLDSA_KEY),
-    keyCase('an Ed25519 key, a type this version doesn\'t support', `did:key:z${b58.encode(new Uint8Array([0xed, 0x01, ...someHash]))}`),
-    keyCase('a code and no key: malformed', `did:key:z${b58.encode(new Uint8Array([0xed, 0x01]))}`),
-    keyCase('an SLH-DSA-SHA2-128s key of 31 bytes: malformed', `did:key:z${b58.encode(new Uint8Array([0xa0, 0x24, ...someHash.slice(1)]))}`),
+    keyCase('an Ed25519 key, a type this version doesn\'t support, in base58btc as did:key writes it', `did:key:z${base58.encode(new Uint8Array([0xed, 0x01, ...someHash]))}`),
+    keyCase('an Ed25519 key in base64url, the other multibase did:key allows', `did:key:u${b64u.encode(new Uint8Array([0xed, 0x01, ...someHash]))}`),
+    keyCase('a code and no key: malformed', `did:key:u${b64u.encode(new Uint8Array([0xed, 0x01]))}`),
+    keyCase('an SLH-DSA-SHA2-128s key of 31 bytes: malformed', `did:key:u${b64u.encode(new Uint8Array([0xa0, 0x24, ...someHash.slice(1)]))}`),
+    keyCase('an SLH-DSA-SHA2-128s key in base58btc, not as did:key writes it: malformed', `did:key:z${base58.encode(new Uint8Array([0xa0, 0x24, ...someHash]))}`),
+    keyCase('a did:key in base32, which did:key doesn\'t allow: malformed', `did:key:b${b32.encode(new Uint8Array([0xa0, 0x24, ...someHash]))}`),
   ];
 
   // The one URL of each query (05 §2.2), as the query string after `/query?`.
@@ -227,7 +234,7 @@ function encodingVectors() {
  */
 function hllVectors(target: string) {
   const query = { where: { kind: K.reaction, slot: target } };
-  const address = (i: number) => `ankh:did:key:z${i}/${K.reaction}/${encodeSlot(target)}`;
+  const address = (i: number) => `ankh:did:key:u${i}/${K.reaction}/${encodeSlot(target)}`;
   const items = [0, 1, 2].map((i) => ({ address: address(i), hash: hex(hllHash(query, address(i))) }));
   const sets = [0, 1, 100, 1_000, 10_000].map((n) => {
     const r = hllNew();
@@ -238,7 +245,7 @@ function hllVectors(target: string) {
   const regular = [0, 1, 2].map((i) => cidOf({ example: 'reply', i })).map((id) => ({ id, hash: hex(hllHash(regularQuery, id)) }));
   return {
     description:
-      'Registers for counts under query. Set n holds n addresses: item i is "ankh:did:key:z" + i + "/" + the reaction kind + "/" + the percent-encoded slot, for i from 0 to n - 1; items lists the first three with their hashes. The made-up identities are not valid did:key, which the registers don\'t need. regular gives the hashes of three regular records\' ids under regularQuery: a regular record\'s item is its id.',
+      'Registers for counts under query. Set n holds n addresses: item i is "ankh:did:key:u" + i + "/" + the reaction kind + "/" + the percent-encoded slot, for i from 0 to n - 1; items lists the first three with their hashes. The made-up identities are not valid did:key, which the registers don\'t need. regular gives the hashes of three regular records\' ids under regularQuery: a regular record\'s item is its id.',
     query,
     items,
     sets,
@@ -494,16 +501,16 @@ function keyVectors() {
     for (const n of VECTOR_KINDS) s.addDefinition(K[n], definitionBytes(DEFINITIONS[n] as Definition));
   };
 
-  const slot = 'CZgpJTPAGbT';
+  const slot = 'g243da44qftve';
   const fromLaptop = addressable(1, { at: 180_000, kind: K.article, slot, body: { title: 'Helo', content: 'Helo from my laptop.', topics: ['ankh'] } });
   const fromTablet = regular(2, { at: 200_000, body: { content: 'Written on the tablet before I retired it.' } });
   const laptopEdit = addressable(1, { at: 200_000, kind: K.article, slot, prev: fromLaptop, body: { title: 'Hello', content: 'Hello from my laptop.', topics: ['ankh'] } });
   const laptopFork = addressable(1, { at: 190_000, kind: K.article, slot, prev: fromLaptop, body: { title: 'Helo', content: 'Helo from my laptop.', topics: ['ankh', 'pq'] } });
   const wrongKey = regular(1, { at: 410_000, body: { content: 'Wrong key.' } });
-  const ivyPost = createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: K.post, published: at(), updated: at(), slot: '2ysbVr15v6j', body: { content: 'Hi from Ivy.', topics: ['ankh'] } });
+  const ivyPost = createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: K.post, published: at(), updated: at(), slot: 'dl4h5ttapvxwb', body: { content: 'Hi from Ivy.', topics: ['ankh'] } });
   const ivyPostAddress = formatAddress(ivy.identity, K.post, ivyPost.slot!);
   // A post with 16 bits of work (04 §1.3), and a statement whose nonce is a string, signed as it is.
-  const worked = createRecord({ author: id, signer: heidi.signing(1), kind: K.post, published: at(404_000), updated: at(404_000), slot: 'E4bvfCBD3Fe', work: 16, body: { content: 'Worth 16 bits.' } });
+  const worked = createRecord({ author: id, signer: heidi.signing(1), kind: K.post, published: at(404_000), updated: at(404_000), slot: 'p6cqveylwlvmb', work: 16, body: { content: 'Worth 16 bits.' } });
   const stringNonce = (() => {
     const { id: _, sig: __, ...fields } = regular(1, { at: 404_500, body: { content: 'A nonce in quotes.' } });
     const withNonce = { ...fields, nonce: '7' };
@@ -513,7 +520,7 @@ function keyVectors() {
   const unknownKind: Definition = { name: 'poll', storage: 'regular', fields: { question: { type: 'string' } } };
 
   // A space Heidi owns, with Ivy a writer in it (11).
-  const clubSlot = '8v1U5xTQ61c';
+  const clubSlot = '5hh7n7mhubqn6';
   const club = formatAddress(id, SPACE_KIND, clubSlot);
   const inClub = (n: number, o: { at: number; kind: string; slot?: string; body: Body; space?: string; who?: 'heidi' | 'ivy' }): AnkhRecord => {
     const ivyWrites = o.who === 'ivy';
@@ -530,11 +537,11 @@ function keyVectors() {
   };
   const clubRecord = inClub(1, { at: 500_000, kind: SPACE_KIND, slot: clubSlot, body: { name: 'Book Club', type: 'forum', relays: ['https://relay.example.com'] } });
   const ivyMember = inClub(1, { at: 500_100, kind: MEMBER_KIND, slot: ivy.identity, body: { role: 'writer' } });
-  const ivyInClub = inClub(0, { who: 'ivy', at: 500_200, kind: K.post, slot: 'YPGdY6vgV2m', body: { content: 'Chapter 3 was the best one.' } });
+  const ivyInClub = inClub(0, { who: 'ivy', at: 500_200, kind: K.post, slot: 'wdjwanastf3tu', body: { content: 'Chapter 3 was the best one.' } });
   const heidiInClub = inClub(1, {
     at: 500_300,
     kind: K.post,
-    slot: 'cZW3t7cU5SN',
+    slot: '24g3twyjioqj7',
     body: { content: 'Agreed. And did you see Ivy\'s public post?', reply: referenceTo(ivyInClub), quote: referenceTo(ivyPost) },
   });
   const clubReaction = inClub(1, { at: 500_400, kind: K.reaction, slot: formatAddress(ivy.identity, K.post, ivyInClub.slot!, club), body: { content: '+' } });
@@ -583,7 +590,7 @@ function keyVectors() {
     { name: 'a statement without its required content: invalid', record: regular(1, { at: 403_000, body: { topics: ['ankh'] } }) },
     {
       name: 'a post, addressable at a random slot, replying to the version of Ivy\'s post it saw: valid',
-      record: addressable(1, { at: 403_500, kind: K.post, slot: 'Z42spsttbTD', body: { content: 'Hi, Ivy.', topics: ['ankh'], reply: referenceTo(ivyPost, ['https://relay.example.com']) } }),
+      record: addressable(1, { at: 403_500, kind: K.post, slot: 'c5tpicofjxfrj', body: { content: 'Hi, Ivy.', topics: ['ankh'], reply: referenceTo(ivyPost, ['https://relay.example.com']) } }),
     },
     { name: 'a post with a nonce that gives its id at least 16 bits of work (17, its hash starting 00004): valid', record: worked },
     { name: 'a statement whose nonce is a string: invalid', record: stringNonce },
@@ -637,7 +644,7 @@ function keyVectors() {
     },
     {
       name: 'a deletion in the space of the owner\'s address there: valid',
-      record: inClub(1, { at: 500_700, kind: DELETION_KIND, body: { addresses: [formatAddress(id, K.post, 'qtavKYks3cN', club)] } }),
+      record: inClub(1, { at: 500_700, kind: DELETION_KIND, body: { addresses: [formatAddress(id, K.post, 'jzqpskmqxvsoc', club)] } }),
     },
     {
       name: 'a space record in another space: invalid',
@@ -663,11 +670,11 @@ function keyVectors() {
     },
     {
       name: 'a public deletion naming an address in a space: invalid',
-      record: regular(1, { at: 502_000, kind: DELETION_KIND, body: { addresses: [formatAddress(id, K.post, 'qtavKYks3cN', club)] } }),
+      record: regular(1, { at: 502_000, kind: DELETION_KIND, body: { addresses: [formatAddress(id, K.post, 'jzqpskmqxvsoc', club)] } }),
     },
     {
       name: 'a deletion in a space naming a public address: invalid',
-      record: inClub(1, { at: 502_100, kind: DELETION_KIND, body: { addresses: [formatAddress(id, K.post, 'qtavKYks3cN')] } }),
+      record: inClub(1, { at: 502_100, kind: DELETION_KIND, body: { addresses: [formatAddress(id, K.post, 'jzqpskmqxvsoc')] } }),
     },
     { name: 'a removal naming a public address: invalid', record: inClub(1, { at: 502_200, kind: REMOVAL_KIND, body: { addresses: [ivyPublicPost] } }) },
     { name: 'a removal naming a member record: invalid', record: inClub(1, { at: 502_300, kind: REMOVAL_KIND, body: { addresses: [formatAddress(id, MEMBER_KIND, ivy.identity, club)] } }) },
@@ -681,7 +688,7 @@ function keyVectors() {
     { name: 'the key record issuing an ML-DSA-44 key, a type this version doesn\'t support: valid, signed by the root', record: mldsaKeyRecord },
     {
       name: 'a post mentioning a did:web identity and replying to its record, whose kind and id SHA3-256 made: valid, since what a body names is a value',
-      record: addressable(1, { at: 620_000, kind: K.post, slot: 'Vd2zMcDqk1R', body: { content: 'Hi, Alice.', mentions: [WEB_ALICE], reply: { author: WEB_ALICE, kind: SHA3_CID, id: SHA3_CID } } }),
+      record: addressable(1, { at: 620_000, kind: K.post, slot: '4unqoouqxyh6y', body: { content: 'Hi, Alice.', mentions: [WEB_ALICE], reply: { author: WEB_ALICE, kind: SHA3_CID, id: SHA3_CID } } }),
     },
     { name: 'a follow of a did:web identity: valid', record: addressable(1, { at: 621_000, kind: K.follow, slot: WEB_ALICE, body: {} }) },
     // Unions, and members a kind doesn't name (04 §5.3).
@@ -703,7 +710,7 @@ function keyVectors() {
     { name: 'a card with a member its kind doesn\'t name, in snake_case: invalid, as it isn\'t a member name', record: regular(1, { at: 652_000, kind: K.card, body: { content: 'x', client_version: 3 } }) },
     { name: 'a card with a member its kind doesn\'t name, holding a name that starts with $: invalid', record: regular(1, { at: 653_000, kind: K.card, body: { content: 'x', extra: { query: { $gt: 1 } } } }) },
     { name: 'a card with a member its kind doesn\'t name, holding null: invalid', record: regular(1, { at: 654_000, kind: K.card, body: { content: 'x', note: null } as unknown as Body }) },
-    { name: 'a post mentioning a DID whose method is in uppercase: invalid, as it isn\'t well-formed', record: addressable(1, { at: 622_000, kind: K.post, slot: 'e4EvbDm9x2Q', body: { content: 'Hi.', mentions: ['did:Web:alice.example'] } }) },
+    { name: 'a post mentioning a DID whose method is in uppercase: invalid, as it isn\'t well-formed', record: addressable(1, { at: 622_000, kind: K.post, slot: 'fcuztjzia25gr', body: { content: 'Hi.', mentions: ['did:Web:alice.example'] } }) },
     { name: 'a statement whose author is a did:web identity: unsupported', record: createRecord({ author: WEB_ALICE, signer: heidi.signing(1), kind: K.statement, published: at(623_000), body: { content: 'From the web.' } }) },
     { name: 'a statement of a kind SHA3-256 made: unsupported', record: regular(1, { at: 624_000, kind: SHA3_CID, body: { content: 'A later kind.' } }) },
     {
@@ -759,7 +766,7 @@ function keyVectors() {
     { name: 'full text, with an exact condition, best matches first', query: { where: { 'body.topics': 'ankh', $text: 'laptop hello' }, sort: { 'meta.score': -1 } } },
     { name: 'records of at most 2,000 bytes in canonical form, signature and all: meta.bytes', query: { where: { 'meta.bytes': { $lte: 2_000 } } } },
     { name: 'records signed with a Falcon key: meta.alg, the multicodec name of the key that signed it', query: { where: { 'meta.alg': { $in: ['falcon-512-pub'] } } } },
-    { name: 'posts whose ids are raw CIDs of SHA-256: meta.cid, the prefix of the id', query: { where: { kind: K.post, 'meta.cid': '01551220' } } },
+    { name: 'posts whose ids are raw CIDs of SHA-256: meta.cid, the type of the id', query: { where: { kind: K.post, 'meta.cid': 'raw/sha2-256' } } },
     { name: 'posts by did:key identities of SLH-DSA-SHA2-128s roots: meta.did and meta.root', query: { where: { kind: K.post, 'meta.did': 'key', 'meta.root': 'slhdsa-sha2-128s-pub' } } },
     { name: 'posts mentioning a did:web identity, a value like any other identity', query: { where: { kind: K.post, 'body.mentions': WEB_ALICE } } },
     { name: 'cards with a poll: a tagged union\'s tag, indexed exact', query: { where: { kind: K.card, 'body.attachment.variant': 'poll' } } },
@@ -767,14 +774,14 @@ function keyVectors() {
     { name: 'cards that are free or cost 1200: an untagged union\'s values, of either variant', query: { where: { kind: K.card, 'body.price': { $in: ['free', 1200] } } } },
     { name: 'cards by a member their kind doesn\'t name: never decided, as nothing indexes it', query: { where: { kind: K.card, 'body.mood': 'happy' } } },
     // What a client can check (05 §2.2).
-    { name: 'accept with the defaults written out: the same as without', query: { where: { kind: K.post }, accept: { did: ['key'], root: ['slhdsa-sha2-128s-pub'], alg: ['falcon-512-pub'], cid: ['01551220'] } } },
+    { name: 'accept with the defaults written out: the same as without', query: { where: { kind: K.post }, accept: { did: ['key'], root: ['slhdsa-sha2-128s-pub'], alg: ['falcon-512-pub'], cid: ['raw/sha2-256'] } } },
     {
       name: 'accept with values and a member the relay doesn\'t know: ignored, so the same again',
-      query: { where: { kind: K.post }, accept: { alg: ['falcon-512-pub', 'mldsa-44-pub'], cid: ['01551220', '01551620'], enc: ['mlkem-1024-pub'] } },
+      query: { where: { kind: K.post }, accept: { alg: ['falcon-512-pub', 'mldsa-44-pub'], cid: ['raw/sha2-256', 'raw/sha3-256'], enc: ['mlkem-1024-pub'] } },
     },
     { name: 'accept naming only a type of signing key the relay doesn\'t know: of Heidi\'s, only her key records, which her root signs', query: { where: { author: id }, accept: { alg: ['mldsa-44-pub'] } } },
     { name: 'accept naming only did:web: nothing', query: { where: { kind: K.post }, accept: { did: ['web'] } } },
-    { name: 'accept naming only the prefix of CIDs SHA3-256 makes: nothing, as every record has CIDs of SHA-256', query: { where: { author: id }, accept: { cid: ['01551620'] } } },
+    { name: 'accept naming only raw CIDs of SHA3-256: nothing, as every record has CIDs of SHA-256', query: { where: { author: id }, accept: { cid: ['raw/sha3-256'] } } },
     { name: 'a home feed asked with an accept that lets no record a signing key signed through: nothing', query: { where: { kind: K.post, author: { $in: follows } }, accept: { alg: [] } } },
     { name: 'an address, as meta.address', query: { where: { 'meta.address': formatAddress(id, K.article, slot) } } },
     { name: 'posts with reactions: their addresses joined with the reactions\' slots, on meta.address', query: { where: { 'meta.address': { $in: { $from: { kind: K.reaction }, $select: 'slot' } } } } },
@@ -791,7 +798,7 @@ function keyVectors() {
     { name: 'posts without their signatures', query: { where: { kind: K.post }, fields: { sig: 0 } } },
     { name: 'the titles of articles, with their addresses', query: { where: { kind: K.article }, fields: { published: 1, 'body.title': 1, 'meta.address': 1 } } },
     {
-      name: 'whole records with meta values: their size, DID method, root, the key that signed them, and their id\'s prefix',
+      name: 'whole records with meta values: their size, DID method, root, the key that signed them, and their id\'s type of CID',
       query: { where: { kind: K.post }, fields: { 'meta.bytes': 1, 'meta.did': 1, 'meta.root': 1, 'meta.alg': 1, 'meta.cid': 1 } },
     },
     { name: 'key records with meta.alg: signed by the root, so the root\'s', query: { where: { kind: KEY_KIND, author: id }, fields: { id: 1, 'meta.alg': 1, 'meta.root': 1 } } },
@@ -809,7 +816,7 @@ function keyVectors() {
     { name: 'posts in a space, counted for a member', query: { where: { space: club, kind: K.post } }, as: ivy.identity },
     { name: 'posts in a space, counted anonymously: none', query: { where: { space: club, kind: K.post } } },
     { name: 'posts, counted with an accept that lets no record a signing key signed through: none', query: { where: { kind: K.post }, accept: { alg: [] } } },
-    { name: 'notes, counted with an accept naming only the prefix of CIDs SHA3-256 makes: none', query: { where: { kind: K.note }, accept: { cid: ['01551620'] } } },
+    { name: 'notes, counted with an accept naming only raw CIDs of SHA3-256: none', query: { where: { kind: K.note }, accept: { cid: ['raw/sha3-256'] } } },
   ].map((q: { name: string; query: { where: Record<string, unknown>; versions?: string; accept?: Record<string, string[] | undefined> }; as?: string }) => {
     const expected = store.count(q.query, undefined, q.as);
     if (q.query.versions === 'all') return { ...q, expected };
@@ -830,11 +837,11 @@ function keyVectors() {
     createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: K.post, published: prev?.published, updated: at(ms), slot, space, prev: prev && [prev.id], body: { content } });
   const denRecord = byHeidi(600_000, SPACE_KIND, 'den', den, { name: 'Den', relays: spaceRelays });
   const denMember = byHeidi(600_100, MEMBER_KIND, ivy.identity, den, { role: 'writer' });
-  const ivyDen = byIvy(600_200, '1mgudCsxrTB', den, 'Only the den sees this.');
+  const ivyDen = byIvy(600_200, 'jq5j4yh55uszx', den, 'Only the den sees this.');
   const loungeRecord = byHeidi(600_300, SPACE_KIND, 'lounge', lounge, { name: 'Lounge', discoverable: true, relays: spaceRelays });
   const loungeMember = byHeidi(600_400, MEMBER_KIND, ivy.identity, lounge, { role: 'writer' });
-  const judyLounge = createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.post, updated: at(600_500), slot: 'MjLZjYqnY28', space: lounge, body: { content: 'Can I join?' } });
-  const v1 = byIvy(600_600, 'gr8S3Ekv534', lounge, 'First.');
+  const judyLounge = createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.post, updated: at(600_500), slot: 'gc5mzyuas22nx', space: lounge, body: { content: 'Can I join?' } });
+  const v1 = byIvy(600_600, '4pp53btbahumd', lounge, 'First.');
   const v2a = byIvy(600_700, v1.slot!, lounge, 'First, edited.', v1);
   const v2b = byIvy(600_800, v1.slot!, lounge, 'First, edited elsewhere.', v1);
   const v2c = byIvy(600_900, v1.slot!, lounge, 'First, edited a third time.', v1);

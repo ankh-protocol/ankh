@@ -160,10 +160,10 @@ function measure(name: string, json: Uint8Array, bin: Uint8Array) {
 const dictionary = utf8(
   [
     '{"records":[',
-    '{"id":"zb2rh","author":"did:key:z4cy","key":"zb2rh","kind":"' + POST_KIND + '","published":"2026-12-15T00:00:00.000Z",',
-    '"body":{"content":"","topics":["ankh"],"reply":"zb2rh"},"expires":"2026-12-15T00:00:00.000Z","sig":""}',
-    '"kind":"' + PROFILE_KIND + '","published":"2026-12-15T00:00:00.000Z","updated":"2026-12-15T00:00:00.000Z","slot":"","prev":["zb2rh"],"body":{"name":"","content":"","avatar":{"url":"https://"}},"sig":""}',
-    '"kind":"' + KEY_KIND + '","slot":"zb2rh","body":{"key":"did:key:zEAB","name":"Phone","until":"2026-12-15T00:00:00.000Z"},"sig":""}',
+    '{"id":"bafkrei","author":"did:key:uoC","key":"bafkrei","kind":"' + POST_KIND + '","published":"2026-12-15T00:00:00.000Z",',
+    '"body":{"content":"","topics":["ankh"],"reply":"bafkrei"},"expires":"2026-12-15T00:00:00.000Z","sig":""}',
+    '"kind":"' + PROFILE_KIND + '","published":"2026-12-15T00:00:00.000Z","updated":"2026-12-15T00:00:00.000Z","slot":"","prev":["bafkrei"],"body":{"name":"","content":"","avatar":{"url":"https://"}},"sig":""}',
+    '"kind":"' + KEY_KIND + '","slot":"bafkrei","body":{"key":"did:key:usCQ","name":"Phone","until":"2026-12-15T00:00:00.000Z"},"sig":""}',
     '],"next":""}',
   ].join(''),
 );

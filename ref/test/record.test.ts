@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAddress, parseAddress } from '../src/address.ts';
 import { CONTEXT, keyCid, type Context } from '../src/algs.ts';
-import { b58, cidOf, isTimestamp, timestamp } from '../src/codec.ts';
+import { b32, b64u, cidOf, isTimestamp, timestamp } from '../src/codec.ts';
 import { checkEnvelope, createKeyRecord, createRecord, deletedTargets, timeOf, type Body } from '../src/record.ts';
 import { AUTH_KIND, DELETION_KIND, FIELD_NAME, KEY_KIND, kindOf, kinds, POST_KIND, SPACE_KIND, type Definition } from '../src/kinds.ts';
 import { validateRecord } from '../src/validate.ts';
@@ -97,12 +97,12 @@ test('regular records have no slot, updated or prev; addressable records have sl
 });
 
 test('a post is addressable, at a random slot, and a reply pins the version it answers', () => {
-  const post = record(dave, { kind: POST_KIND, slot: 'NhtBEBcwHoz', body: text('hi') });
+  const post = record(dave, { kind: POST_KIND, slot: 'nhtbebcwhozq4', body: text('hi') });
   assert.equal(check(post).valid, true);
-  const reply = record(dave, { kind: POST_KIND, slot: 'p9yQCUEApK9', body: text('yes', { reply: ref(post) }) });
+  const reply = record(dave, { kind: POST_KIND, slot: 'p6yqcueapkm3x', body: text('yes', { reply: ref(post) }) });
   assert.deepEqual(reply.body.reply, { author: dave.identity, kind: POST_KIND, slot: post.slot, id: post.id });
   assert.equal(check(reply).valid, true);
-  const replyTo = (r: unknown) => check(record(dave, { kind: POST_KIND, slot: 'AyXyiePbtSE', body: text('yes', { reply: r as Body }) }));
+  const replyTo = (r: unknown) => check(record(dave, { kind: POST_KIND, slot: 'jjspjlyblwqvr', body: text('yes', { reply: r as Body }) }));
   assert.match(reason(replyTo(formatAddress(dave.identity, POST_KIND, post.slot!))), /body.reply: must be an object/);
   assert.match(reason(replyTo({ author: dave.identity, kind: POST_KIND, slot: post.slot! })), /body.reply: missing id/, 'a reference always names the version seen');
   assert.match(reason(replyTo({ kind: POST_KIND, id: post.id })), /body.reply: missing author/);
@@ -345,11 +345,11 @@ test('auth records: a relay\'s base URL, and an expires at most ten minutes afte
 });
 
 test('forms a later version adds: values in a body, and a record unsupported, not invalid, in its own members (04 §2, §5.3)', () => {
-  const later = (...prefix: number[]) => 'z' + b58.encode(new Uint8Array([...prefix, ...new Array(32).fill(7)]));
+  const later = (...prefix: number[]) => 'b' + b32.encode(new Uint8Array([...prefix, ...new Array(32).fill(7)]));
   const sha3 = later(0x01, 0x55, 0x16, 0x20);
   const json = later(0x01, 0x80, 0x04, 0x12, 0x20);
   const web = 'did:web:alice.example';
-  const mldsa = `did:key:z${b58.encode(new Uint8Array([0x90, 0x24, ...new Array(1312).fill(1)]))}`;
+  const mldsa = `did:key:u${b64u.encode(new Uint8Array([0x90, 0x24, ...new Array(1312).fill(1)]))}`;
   const code = (v: ReturnType<typeof validateRecord>) => (v.valid ? 'valid' : v.code);
 
   // In a body, what a later version adds is a value like any other.
@@ -370,7 +370,7 @@ test('forms a later version adds: values in a body, and a record unsupported, no
   assert.equal(code(check(record(dave, { kind: json, body: text('hi') }))), 'unsupported', 'a kind of the json codec');
   assert.equal(code(check(record(dave, { signer: { ...signer, id: sha3 }, body: text('hi') }))), 'unsupported', 'a key CID SHA3-256 made');
   const ev = record(dave, { body: text('hi') });
-  assert.match(reason(check({ ...ev, id: sha3 })), /^unsupported: id: .*01551620/);
+  assert.match(reason(check({ ...ev, id: sha3 })), /^unsupported: id: .*raw\/sha3-256/);
   const art = record(dave, { slot: 'a', at: 1 });
   assert.equal(code(check(reid({ ...art, prev: [sha3] }))), 'unsupported');
   assert.equal(code(check(record(dave, { space: formatAddress(web, SPACE_KIND, 'club'), body: text('hi') }))), 'unsupported', 'a space a did:web identity owns');

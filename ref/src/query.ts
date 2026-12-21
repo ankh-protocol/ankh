@@ -7,7 +7,7 @@
 // shapes a record as `fields` asks (see Store.answer).
 
 import { didMethod, keyTypeName } from './algs.ts';
-import { byteLength, CID_PREFIXES, cidPrefix, fail, isObject, isTimestamp } from './codec.ts';
+import { byteLength, CID_TYPES, cidType, fail, isObject, isTimestamp } from './codec.ts';
 import { addressOf, HEADER, MEMBERS, valuesAt, type AnkhRecord, type Value } from './record.ts';
 import { FIELD_NAME, type IndexMap, type IndexMode } from './kinds.ts';
 import { workOf } from './work.ts';
@@ -34,7 +34,7 @@ export interface Query {
 
 /**
  * What a client can check (05 §2.2): the DID methods, types of root and
- * signing key, and CID prefixes of the records it can take. Members a later
+ * signing key, and types of CID of the records it can take. Members a later
  * version adds are allowed, and ignored.
  */
 export type AcceptQuery = Partial<Record<AcceptMember, string[]>> & Record<string, unknown>;
@@ -55,7 +55,7 @@ export const DEFAULT_ACCEPT: Readonly<Record<AcceptMember, readonly string[]>> =
   did: ['key'],
   root: ['slhdsa-sha2-128s-pub'],
   alg: ['falcon-512-pub'],
-  cid: CID_PREFIXES,
+  cid: CID_TYPES,
 };
 
 /** What a query's `accept` lets through, its absent members the defaults (05 §2.2). Assumes it passed checkQuery. */
@@ -104,7 +104,7 @@ export type MetaOf = (e: AnkhRecord, name: string) => Scalar | undefined;
 /**
  * The `meta` values read from the record alone: its address, its size in
  * bytes of canonical form, its author's DID method and type of root, its
- * id's prefix, and its work (05 §2.2). `alg` needs the key that signed it,
+ * id's type of CID, and its work (05 §2.2). `alg` needs the key that signed it,
  * and `received` and `score` the relay.
  */
 export function recordMeta(e: AnkhRecord, name: string): Scalar | undefined {
@@ -114,7 +114,7 @@ export function recordMeta(e: AnkhRecord, name: string): Scalar | undefined {
     case 'bytes':
       return byteLength(e);
     case 'cid':
-      return cidPrefix(e.id);
+      return cidType(e.id);
     case 'did':
       return didMethod(e.author);
     case 'root':

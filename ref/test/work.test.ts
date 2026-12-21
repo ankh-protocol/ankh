@@ -23,7 +23,7 @@ const err = (f: () => unknown) => {
   return 'no error';
 };
 
-test('work is the leading zero bits of the hash in the id, after its CID prefix', () => {
+test('work is the leading zero bits of the hash in the id, after the prefix of its CID', () => {
   assert.equal(workOf(id('f' + zero(63))), 0);
   assert.equal(workOf(id('8' + zero(63))), 0);
   assert.equal(workOf(id('4' + zero(63))), 1);

@@ -23,8 +23,8 @@ function post(content: string): Record<string, unknown> {
     kind: K.post,
     published: at(1),
     updated: at(1),
-    slot: 'p9yQCUEApK9',
-    body: { content, topics: ['quantum'], reply: { author: ivy.identity, kind: K.post, slot: 'NhtBEBcwHoz', id: cidOf({ x: 1 }) } },
+    slot: 'p6yqcueapkm3x',
+    body: { content, topics: ['quantum'], reply: { author: ivy.identity, kind: K.post, slot: 'nhtbebcwhozq4', id: cidOf({ x: 1 }) } },
   };
 }
 

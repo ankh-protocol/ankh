@@ -202,9 +202,10 @@ icon, is a media object too, named for what it is.
   from the author's other slots of that kind, and a client that repeats one
   forks the address rather than overwriting it
   ([04 §6.1](04-records.md#61-addresses)). Clients SHOULD
-  use 11 characters drawn at random from base58btc's alphabet
-  ([01 §3](01-encoding.md#3-binary-values)), 64 bits, which even an author
-  of a million posts is unlikely ever to repeat.
+  use 13 characters drawn at random from base32's alphabet in lowercase,
+  `a`–`z` and `2`–`7` ([01 §2](01-encoding.md#2-hashing)), 65 bits, which
+  even an author of a million posts is unlikely ever to repeat, and which
+  an address writes as they are ([01 §8](01-encoding.md#8-uris)).
 
 ## 5. Indexes
 

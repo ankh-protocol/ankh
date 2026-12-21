@@ -305,7 +305,7 @@ in the modes it names ([04 §5.4](../spec/04-records.md#54-indexes),
   to check signatures, as `meta.alg`, and every relay must
   ([05 §2.2](../spec/05-relays.md#22-queries)).
 - [x] Clients declare what they can check, in a query's `accept`: DID
-  methods, types of root and signing key, and CID prefixes, with defaults
+  methods, types of root and signing key, and types of CID, with defaults
   fixed at what this version defines, unknown values and members ignored,
   and applied to joins, subscriptions and counts; `meta.did`, `meta.root`
   and `meta.cid` beside `meta.alg`, `meta.cid` in place of `meta.hash`
@@ -590,14 +590,26 @@ and index by, which relays serve and take at `/ipfs/<kind>`
   ([01 §2](../spec/01-encoding.md#2-hashing)).
 - [x] Write digests as CIDv1s in base58btc, `json` for objects and `raw`
   for other bytes, so Ankh has two encodings: base58btc for identifiers and
-  base64url for payloads ([01 §2](../spec/01-encoding.md#2-hashing),
-  [rationale](rationale.md#base58btc-for-identifiers-base64url-for-payloads)).
+  base64url for payloads ([01 §2](../spec/01-encoding.md#2-hashing)), since
+  replaced by base32.
 - [x] Call them CIDs rather than digests, and the type that holds one `cid`,
   since a digest reads as a SHA-256 in hex
   ([rationale](rationale.md#cids-not-digests)).
 - [x] Make every CID `raw`, objects' too, the CID IPFS's own tools give the
   same bytes, rather than `json` for objects
   ([rationale](rationale.md#raw-not-json)).
+- [x] Write CIDs in lowercase base32, as IPFS does, rather than base58btc,
+  and keys as `did:key` writes them, base64url for SLH-DSA and the other
+  post-quantum keys; name types of CID in `accept` and `meta.cid`,
+  `raw/sha2-256`, as `root` and `alg` name types of key, rather than their
+  prefixes in hex ([01 §2](../spec/01-encoding.md#2-hashing),
+  [rationale](rationale.md#base32-for-cids-base64url-for-payloads)).
+- [ ] Ask `did:key`'s editors to list Falcon (FN-DSA, once FIPS 206 is out)
+  and ML-KEM with the multibase `u`, as the draft does ML-DSA and SLH-DSA
+  ([01 §5](../spec/01-encoding.md#5-keys-and-key-cids)).
+- [ ] Ask multicodec's maintainers whether `/` may ever appear in a codec's
+  or hash function's name, which types of CID use between them
+  ([01 §2](../spec/01-encoding.md#2-hashing)).
 - [ ] A multicodec code of Ankh's own for a binary form of records, if
   there is one, beside `raw`.
 - [x] Name the author's root in a key record's `key`, apart from the

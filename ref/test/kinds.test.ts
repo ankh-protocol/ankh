@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
-import { b58, cidOf } from '../src/codec.ts';
+import { b32, b64u, cidOf } from '../src/codec.ts';
 import {
   AUTH_KIND,
   checkDefinition,
@@ -36,13 +36,13 @@ const defErr = (d: unknown) => err(() => checkDefinition(d));
 const regular = (fields: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ name: 'x', storage: 'regular', fields, ...more });
 
 test('the kinds the spec defines have the ids it lists (04 §5.7, §10)', () => {
-  assert.equal(KEY_KIND, 'zb2rhhuTECT6qj2fko4xJ1PeQ9vHxSKkj3jrCTe4xAnGnnWh4');
-  assert.equal(DELETION_KIND, 'zb2rhinLEm9m3qkiWb8PvNzZ5hYixNznVtHV2GvcJ9RxUTnLX');
-  assert.equal(AUTH_KIND, 'zb2rhZSX37sHJaM9hxYndxBMaGVJFektnjxrZ8d7mAQd5XJNE');
-  assert.equal(PROFILE_KIND, 'zb2rhXhJq18QHMMcKKgntJdwcENx4ACqWWasj3Xp9fXBtUajq');
-  assert.equal(ENCRYPTION_KEY_KIND, 'zb2rhiWTWLyh1AWZbrfKXoM6uXxL1tfBk5QbZPqdZCbWiYqAh');
-  assert.equal(CHANNEL_MESSAGE_KIND, 'zb2rhjcqAHmaLVDxz1sVzYok6Qc8CVfPG24XUJvRUYcmpzg6d');
-  assert.equal(KIND_INFO_KIND, 'zb2rhhvEGUUKYnAnHTmztmh9WjjqPqQJjPpfr8tRyzFhQFAyt');
+  assert.equal(KEY_KIND, 'bafkreifhkooxi4s2lygoss4csjuh7tk2kvnizsc2nx2zxgpvysjebwdad4');
+  assert.equal(DELETION_KIND, 'bafkreifulrkrour66osyr4wsdqzbv3pzcphqpd26so4ofofnxm4gmhzg4a');
+  assert.equal(AUTH_KIND, 'bafkreibjr67kaov5fhj63cqcnpsjaii5granzzbdveprw3bzqhdtgfhr4m');
+  assert.equal(PROFILE_KIND, 'bafkreiapujdtzhpao7fmoqlc2ouhjhbls6bj2qogho3xx7lybwcm64yqqa');
+  assert.equal(ENCRYPTION_KEY_KIND, 'bafkreifqjnbbnsg6dbzc3iiko5lht4ecxyb5chou2xvuxuzfwbwtij3opi');
+  assert.equal(CHANNEL_MESSAGE_KIND, 'bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli');
+  assert.equal(KIND_INFO_KIND, 'bafkreifhq2fikndnmxuvuan7cwj2dbnlmjgpf2sxdh2knno7ncqy6qjiy4');
   for (const [name, d] of Object.entries(STANDARD_DEFINITIONS)) {
     assert.equal(d.name, name);
     assert.equal(kindOf(d), cidOf(d as unknown as Record<string, unknown>));
@@ -82,7 +82,7 @@ test('the spec\'s example definitions are valid, and index what they say', () =>
     'quote.id': ['exact'],
     language: ['exact'],
   });
-  assert.equal(kindOf(POST_DEFINITION), 'zb2rhfw5gYq4aHvWvQhas8raNvu34TBcyQVC7Vb4Di2tkjT9p');
+  assert.equal(kindOf(POST_DEFINITION), 'bafkreieka4fif6kohwjt65it2vfm2urps4ympg4jnqm4zxyao7s4xcdzq4');
   const route: Definition = {
     name: 'route',
     storage: 'addressable',
@@ -308,11 +308,11 @@ test('values of each type (04 §5.3)', () => {
   assert.match(defErr(regular({ f: { type: 'record' } })), /type: must be one of/, 'no type takes a record by URI');
   assert.match(defErr(regular({ f: { type: 'reference' } })), /type: must be one of/);
   for (const v of [ann.identity, ann.signing(0).key, kem('kinds').key]) ok({ type: 'key' }, v);
-  bad({ type: 'key' }, 'did:key:z1', /key/);
+  bad({ type: 'key' }, 'did:key:u1', /key/);
   // What a later version may add, an identity of another DID method, a CID of another hash function, a key of
   // another type, need only be well-formed in a body (04 §5.3).
-  const sha3 = 'z' + b58.encode(new Uint8Array([0x01, 0x55, 0x16, 0x20, ...new Array(32).fill(7)]));
-  const json = 'z' + b58.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...new Array(32).fill(7)]));
+  const sha3 = 'b' + b32.encode(new Uint8Array([0x01, 0x55, 0x16, 0x20, ...new Array(32).fill(7)]));
+  const json = 'b' + b32.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...new Array(32).fill(7)]));
   ok({ type: 'identity' }, 'did:web:alice.example');
   bad({ type: 'identity' }, 'did:Web:alice.example', /identity/);
   ok({ type: 'id' }, sha3);
@@ -322,7 +322,7 @@ test('values of each type (04 §5.3)', () => {
   ok({ type: 'address' }, formatAddress('did:web:alice.example%3A8443:users:alice', id, 'a b'));
   ok({ type: 'address' }, formatAddress(ann.identity, sha3, 'a b'));
   ok({ type: 'address' }, formatAddress(ann.identity, json, 'a b'));
-  ok({ type: 'key' }, `did:key:z${b58.encode(new Uint8Array([0x90, 0x24, ...new Array(1312).fill(1)]))}`);
+  ok({ type: 'key' }, `did:key:u${b64u.encode(new Uint8Array([0x90, 0x24, ...new Array(1312).fill(1)]))}`);
   // Any absolute URL the URL Standard parses, whether or not it's in the form it serializes to.
   for (const v of ['https://relay.example.com', 'https://example.com/', 'https://example.com/ankh', 'mailto:a@example.com', 'https://example.com/a?b=c#d', 'HTTPS://EXAMPLE.com']) {
     ok({ type: 'url' }, v);

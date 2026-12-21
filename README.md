@@ -75,7 +75,7 @@ draft still needs. [Symbolism](docs/symbolism.md) counts the number.
 ```
 identity  = a DID naming the root; in this draft, the root's SLH-DSA-SHA2-128s
             public key itself, as a did:key:
-            did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4
+            did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw
 
 kind:      D(definition), the CID of a schema, which relays serve at /ipfs/<kind>:
             {"name": "post", "storage": "addressable", "slot": {"type": "string"},
@@ -83,11 +83,11 @@ kind:      D(definition), the CID of a schema, which relays serve at /ipfs/<kind
 
 key record: {"author": <identity>, "key": <root>, "kind": <key>, "slot": kc(signing key),
             "published": ..., "updated": ..., "prev": [<versions replaced>],
-            "body": {"key": "did:key:z<Falcon/FN-DSA key>", "until": ..., "revoked": ...}, ...}
+            "body": {"key": "did:key:u<Falcon/FN-DSA key>", "until": ..., "revoked": ...}, ...}
             signed with SLH-DSA by the root; later versions renew or revoke the key
 
 record:    {"author": <identity>, "key": kc(signing key), "kind": <post>,
-            "slot": "p9yQCUEApK9", "published": "2026-12-11T21:13:20.123Z",
+            "slot": "p6yqcueapkm3x", "published": "2026-12-11T21:13:20.123Z",
             "updated": "2026-12-11T21:13:20.123Z",
             "body": {"content": "Hello", "topics": ["ankh"]}, ...}
             signed by the signing key, checked against its key record and its kind

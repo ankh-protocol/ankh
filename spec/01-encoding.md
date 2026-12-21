@@ -38,11 +38,12 @@ running Grover's algorithm, which is the margin Ankh relies on.
 
 A **CID** is `H` of some bytes written as a
 [CIDv1](https://github.com/multiformats/cid), which says what was hashed and
-with which function, in the one form Ankh allows, base58btc with the
-[multibase](https://github.com/multiformats/multibase) prefix `z`:
+with which function, in the one form Ankh allows, lowercase base32 with the
+[multibase](https://github.com/multiformats/multibase) prefix `b`, as IPFS
+writes CIDv1s:
 
 ```
-z<base58btc(0x01 ‖ varint(codec) ‖ varint(hash function) ‖ varint(length) ‖ hash)>
+b<base32(0x01 ‖ varint(codec) ‖ varint(hash function) ‖ varint(length) ‖ hash)>
 ```
 
 - `0x01` is the CID version.
@@ -55,8 +56,9 @@ z<base58btc(0x01 ‖ varint(codec) ‖ varint(hash function) ‖ varint(length) 
   followed by the hash, are its
   [multihash](https://github.com/multiformats/multihash).
 - Each code and length is an unsigned varint
-  ([multiformats unsigned-varint](https://github.com/multiformats/unsigned-varint)),
-  and base58btc is the Bitcoin alphabet, as in keys (§5).
+  ([multiformats unsigned-varint](https://github.com/multiformats/unsigned-varint)).
+- base32 is [RFC 4648 §6](https://www.rfc-editor.org/rfc/rfc4648#section-6)'s
+  alphabet in lowercase, `a`–`z` and `2`–`7`, without padding.
 
 | Function | Multicodec | Length |
 | --- | --- | --- |
@@ -67,34 +69,36 @@ has the same length and starts the same way:
 
 | CID of | Bytes before the hash | Characters | Starts |
 | --- | --- | --- | --- |
-| an object (record ids, kinds, limited keys), or other bytes (key CIDs) | `01 55 12 20` | 49 | `zb2rh` |
+| an object (record ids, kinds, limited keys), or other bytes (key CIDs) | `01 55 12 20` | 59 | `bafkrei` |
 
 ```
-zb2rhhuTECT6qj2fko4xJ1PeQ9vHxSKkj3jrCTe4xAnGnnWh4
-zb2rhmSCKbc3dexEcHa9qa1yQAr2fjVFbBqnaSCJGBv1tByGE
+bafkreifhkooxi4s2lygoss4csjuh7tk2kvnizsc2nx2zxgpvysjebwdad4
+bafkreig3y3jvx3gnyt4z3lq7omgs4yndvhguq4nadrga3ch3sn6l5j3ekm
 ```
 
 The first is the kind `key`, the CID of its definition; the second, the
 key CID of a signing key (§5).
 
-Those bytes before the hash are a CID's **prefix**, which queries write in
-lowercase hex: `01551220`. A query's `accept` names the
-prefixes a client can check, and `meta.cid` gives a record's
-([05 §2.2](05-relays.md#22-queries)).
+A CID's **type** is its codec and hash function, named by their multicodec
+names with `/` between them: every CID this version supports is
+`raw/sha2-256`. A hash shorter than its function gives adds `/` and its
+length in bytes, as `raw/sha2-256/20` for SHA-256 cut to 20 bytes. A query's
+`accept` names the types a client can check, and `meta.cid` gives a
+record's ([05 §2.2](05-relays.md#22-queries)).
 
-Base58btc is permanent. The multibase is part of how a CID is written, not of
+Base32 is permanent. The multibase is part of how a CID is written, not of
 what it names, and Ankh never changes it, so that every CID has exactly one
-string and CIDs compare and sort as strings
-([rationale](../docs/rationale.md#base58btc-is-permanent)).
+string and CIDs compare as strings
+([rationale](../docs/rationale.md#base32-is-permanent)).
 
 **Well-formed CIDs.** A later version may add codecs and hash functions, so
 an implementation tells a CID it can't check from one that is malformed. A
-CID is **well-formed** when it is `z` and the base58btc of
+CID is **well-formed** when it is `b` and the base32 of
 `0x01 ‖ varint(codec) ‖ varint(hash function) ‖ varint(length) ‖ hash`, each
 varint the shortest that writes its number and at most 9 bytes, `length`
 from 1 to 64, and the hash exactly `length` bytes, written as the one
-base58btc string of those bytes. A well-formed CID is **supported** when its
-prefix is the one this version defines, above.
+base32 string of those bytes. A well-formed CID is **supported** when its
+type is the one this version defines, above.
 
 - Where a record's own CIDs are, its `id`, `kind` and `key`, and `prev`
   ([04 §1](04-records.md#1-format)), a CID must be supported: a verifier can't
@@ -105,18 +109,19 @@ prefix is the one this version defines, above.
   ([04 §5.3](04-records.md#53-types)).
 
 Implementations MUST reject a CID that isn't well-formed: another multibase,
-such as base32's `bafy…`, a CIDv0 (`Qm…`) or other bare multihash, or
-base58btc that doesn't decode to exactly such bytes. A CID of the `json`
-codec (`0x0200`) is well-formed, and unsupported, though it may name the same
-bytes as one this version supports.
+such as base58btc's `zb2rh…` or base32 in uppercase, a CIDv0 (`Qm…`) or other
+bare multihash, or base32 that doesn't decode to exactly such bytes, has
+padding or has unused low bits set in its last character. A CID of the
+`json` codec (`0x0200`) is well-formed, and unsupported, though it may name
+the same bytes as one this version supports.
 
 Because every CID names its function, a later version can add another and
 stop accepting SHA-256 for new records, without changing the form of ids or
 references
 ([rationale](../docs/rationale.md#cids-name-their-hash-function)). IPFS and
-other CID tools understand these CIDs: the SHA-256 of these bytes, the CID
-they give a file of them
-([rationale](../docs/rationale.md#base58btc-for-identifiers-base64url-for-payloads)).
+other CID tools understand these CIDs as they are: they are the CIDs `ipfs
+add --cid-version=1` gives a file of the same bytes, in the same string
+([rationale](../docs/rationale.md#base32-for-cids-base64url-for-payloads)).
 So relays serve kind definitions at `/ipfs/<kind>`, as IPFS gateways serve
 what a CID names ([05 §6](05-relays.md#6-kinds)).
 
@@ -130,17 +135,18 @@ D(x; m...) = the CID of UTF-8(C(x without members m...))
 
 Ankh writes binary values in two encodings, by what they're for:
 
-- **Identifiers**, which people and software compare, sort, index and copy,
-  are base58btc with the multibase prefix `z`: CIDs (record ids, kinds,
-  key CIDs, §2), and public keys, identities among them, as
-  `did:key` DIDs (§5), which say what type of key they hold. Base58btc has
-  only letters and digits, leaves out those that look alike (`0`, `O`, `I`,
-  `l`), and is selected whole by a double click. Wherever ids are ordered,
-  they are sorted lexically as strings.
+- **CIDs** (record ids, kinds, key CIDs, §2), which people and software
+  compare, index and copy, are lowercase base32 with the multibase prefix
+  `b`, as IPFS writes them. Base32 has one case and only letters and digits,
+  so a CID is the same string wherever it goes, in a hostname or a file name
+  as in a record, and is selected whole by a double click. Wherever ids are
+  ordered, they are sorted lexically as strings.
 - **Payloads** (signatures, ciphertexts), which only software reads, are
-  base64url, with no prefix. Unlike base58btc's, its time to encode grows
-  only with a value's length, which matters for signatures of hundreds or
-  thousands of bytes.
+  base64url, with no prefix.
+
+Keys, identities among them, are `did:key` DIDs (§5), written as that
+method writes them: base64url, with the multibase prefix `u`, for every type
+of key this version has.
 
 Signatures and ciphertexts are written as base64url without padding
 ([RFC 4648 §5](https://www.rfc-editor.org/rfc/rfc4648#section-5)).
@@ -195,7 +201,7 @@ Every public key, identities included, is written as a
 [`did:key`](https://w3c-ccg.github.io/did-key-spec/) DID:
 
 ```
-did:key:z<base58btc(varint(code) ‖ public key)>
+did:key:u<base64url(varint(code) ‖ public key)>
 ```
 
 - `code` is the key's [multicodec](https://github.com/multiformats/multicodec)
@@ -203,27 +209,34 @@ did:key:z<base58btc(varint(code) ‖ public key)>
   ([multiformats unsigned-varint](https://github.com/multiformats/unsigned-varint)):
   `a0 24` for SLH-DSA-SHA2-128s, `b0 24` for the Falcon placeholder, `8c 24`
   for ML-KEM-768.
-- `z` is the multibase prefix for base58btc, the Bitcoin alphabet, which
-  `did:key` requires. It is the only one allowed.
+- `u` is the multibase prefix for base64url without padding (§3).
+  `did:key` allows two multibases, `u` and `z`, base58btc, and gives each
+  type of key one of them, so that each key has one DID: `u` for SLH-DSA,
+  as for the other post-quantum keys it lists. It doesn't list Falcon or
+  ML-KEM, which are `u` here too
+  ([rationale](../docs/rationale.md#keys-as-didkey-writes-them)).
 - The public key MUST have the length the table gives for its code.
 
 For example, an identity:
 
 ```
-did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4
+did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw
 ```
 
-Every `did:key` identity is 56 characters and starts with `did:key:z4cy`. A signing key
-is about 1,240 characters and an encryption key about 1,630, so records name
+Every `did:key` identity is 55 characters and starts with `did:key:uoC`. A
+signing key is 1,208 characters and an encryption key 1,591, so records name
 those by their CIDs instead.
 
 Implementations MUST reject a key that isn't in this one form: another DID
 method or multibase, a code not written as the shortest varint or longer than
-9 bytes, a key of a type in the table with another length, or base58btc that
-doesn't re-encode to the same string. A code the table doesn't list is a key
-of a type this version doesn't support (§4), well-formed if its public key is
-1 to 4,096 bytes. Every key has exactly one string, so keys compare as
-strings.
+9 bytes, a key of a type in the table with another length or in base58btc,
+or base64url that doesn't re-encode to the same string (§3). A code the
+table doesn't list is a key of a type this version doesn't support (§4),
+well-formed if its public key is 1 to 4,096 bytes and it is written in
+either of `did:key`'s multibases: `u`, or `z` and base58btc, the Bitcoin
+alphabet, in at most 256 bytes, code and key, which `did:key` uses only for
+classical keys, as `did:key:z6Mk…` for Ed25519. Every key of a type this
+version supports has exactly one string, so keys compare as strings.
 
 The **key CID** of a key `k`, written as its DID, is:
 
@@ -309,8 +322,8 @@ ankh:<owner>/<space>/<space slot>/<identity>/<kind>/<slot>
 ```
 
 ```
-ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/zb2rhXhJq18QHMMcKKgntJdwcENx4ACqWWasj3Xp9fXBtUajq/
-ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/zb2rhhuTECT6qj2fko4xJ1PeQ9vHxSKkj3jrCTe4xAnGnnWh4/zb2rhmSCKbc3dexEcHa9qa1yQAr2fjVFbBqnaSCJGBv1tByGE
+ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreiapujdtzhpao7fmoqlc2ouhjhbls6bj2qogho3xx7lybwcm64yqqa/
+ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreifhkooxi4s2lygoss4csjuh7tk2kvnizsc2nx2zxgpvysjebwdad4/bafkreig3y3jvx3gnyt4z3lq7omgs4yndvhguq4nadrga3ch3sn6l5j3ekm
 ```
 
 The first is the identity's profile, whose slot is empty; the second, one of
@@ -327,7 +340,7 @@ kind `space`.
   are written as they are: neither contains `/`. A DID never does, whatever
   its method ([02 §1](02-identity.md#1-the-identity)): `did:web` writes a
   port as `%3A` and a path with `:`, so
-  `ankh:did:web:alice.example%3A8443:users:alice/<post>/NhtBEBcwHoz` splits
+  `ankh:did:web:alice.example%3A8443:users:alice/<post>/nhtbebcwhozq4` splits
   into the same three parts. An address is well-formed when its identities
   are ([02 §1](02-identity.md#1-the-identity)) and its kinds are well-formed
   CIDs (§2), and implementations read it, compare it

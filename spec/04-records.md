@@ -74,17 +74,17 @@ of another post (§6.3):
 
 ```json
 {
-  "id": "zb2rhBbb2…e1",
-  "author": "did:key:z4cyVf6g…tppm",
-  "key": "zb2rhmSCK…ByGE",
+  "id": "bafkreibbb2…e3",
+  "author": "did:key:uoCQVf6g…tppm",
+  "key": "bafkreig3y…3ekm",
   "kind": "<post>",
   "published": "2026-12-06T22:33:20.123Z",
   "updated": "2026-12-06T22:33:20.123Z",
-  "slot": "p9yQCUEApK9",
+  "slot": "p6yqcueapkm3x",
   "body": {
     "content": "Falcon signatures are 666 bytes. Worth it.",
     "topics": ["quantum"],
-    "reply": { "author": "did:key:z4cyRCtS…nGP4", "kind": "<post>", "slot": "NhtBEBcwHoz", "id": "zb2rhAaa1…a7" }
+    "reply": { "author": "did:key:uoCQ1CJy…dKsw", "kind": "<post>", "slot": "nhtbebcwhozq4", "id": "bafkreiaaa3…a7" }
   },
   "sig": "…666 bytes…"
 }
@@ -94,18 +94,18 @@ An addressable article, edited once:
 
 ```json
 {
-  "id": "zb2rhC4d1…9a",
-  "author": "did:key:z4cyVf6g…tppm",
-  "key": "zb2rhmSCK…ByGE",
+  "id": "bafkreic4d3…6a",
+  "author": "did:key:uoCQVf6g…tppm",
+  "key": "bafkreig3y…3ekm",
   "kind": "<article>",
   "published": "2026-12-06T22:33:20.123Z",
   "updated": "2026-12-07T04:06:40.456Z",
   "slot": "why-ankh",
-  "prev": ["zb2rhAaa1…a7"],
+  "prev": ["bafkreiaaa3…a7"],
   "body": {
     "title": "Why Ankh",
     "image": { "url": "https://example.com/cover.jpg", "alt": "An ankh in circuitry", "width": 1200, "height": 630 },
-    "mentions": ["did:key:z4cyRCtS…nGP4"],
+    "mentions": ["did:key:uoCQ1CJy…dKsw"],
     "topics": ["quantum", "nostr"],
     "content": "# Why Ankh\n\nPost-quantum signatures are big…"
   },
@@ -157,9 +157,9 @@ value anywhere else ([05 §2.3](05-relays.md#23-joins)):
 
 | Refers to | Written as | Example |
 | --- | --- | --- |
-| An identity | its DID, as `author` | `"did:key:z4cyVf6g…tppm"` |
-| A record | a reference (§6.3): its `author`, `kind` and `id`, its `slot` if it's addressable, and its `space` if it's in one | `{"author": "did:key:z4cyVf6g…tppm", "kind": "<post>", "id": "zb2rhBbb2…e1"}` |
-| An address | an `ankh:` URI ([01 §8](01-encoding.md#8-uris)), where one string is needed, as in a slot | `"ankh:did:key:z4cyVf6g…tppm/<article>/why-ankh"` |
+| An identity | its DID, as `author` | `"did:key:uoCQVf6g…tppm"` |
+| A record | a reference (§6.3): its `author`, `kind` and `id`, its `slot` if it's addressable, and its `space` if it's in one | `{"author": "did:key:uoCQVf6g…tppm", "kind": "<post>", "id": "bafkreibbb2…e3"}` |
+| An address | an `ankh:` URI ([01 §8](01-encoding.md#8-uris)), where one string is needed, as in a slot | `"ankh:did:key:uoCQVf6g…tppm/<article>/why-ankh"` |
 | Anything on the web | an absolute URL | `"https://example.com/post"` |
 
 A field refers to one thing, people or records, and its type says which
@@ -173,7 +173,7 @@ a record's address, which queries name `meta.address`
 A record can show that work went into it, which makes spam cost something.
 Its **work** is the number of leading zero bits of its id's hash: the 32
 bytes of SHA-256 that end the id's CID ([01 §2](01-encoding.md#2-hashing)),
-counted after base58btc is decoded. A hash that begins `0000` in hex has
+counted after base32 is decoded. A hash whose first two bytes are zero has
 sixteen zero bits; each bit more takes, on average, twice the tries.
 
 To do work, a client writes the whole record but `id` and `sig`, then tries
@@ -183,13 +183,13 @@ zero bits as it wants, and only then has the record signed
 
 ```json
 {
-  "id": "zb2rhT5xMun…TYe",
-  "author": "did:key:z4cyVf6g…tppm",
-  "key": "zb2rhmSCK…ByGE",
+  "id": "bafkreit5xmun…tye",
+  "author": "did:key:uoCQVf6g…tppm",
+  "key": "bafkreig3y…3ekm",
   "kind": "<post>",
   "published": "2026-12-06T22:33:20.123Z",
   "updated": "2026-12-06T22:33:20.123Z",
-  "slot": "p9yQCUEApK9",
+  "slot": "p6yqcueapkm3x",
   "nonce": 2097447,
   "body": { "content": "Worth 21 bits." },
   "sig": "…666 bytes…"
@@ -253,7 +253,7 @@ and clients SHOULD fetch what's missing ([05 §3](05-relays.md#3-keys),
 
 A record is **unsupported** by a verifier when it is written in forms a later
 version may add, which this one can't check: its `id`, `kind`, `key` or an
-element of `prev` is a well-formed CID whose prefix the verifier doesn't
+element of `prev` is a well-formed CID of a type the verifier doesn't
 support ([01 §2](01-encoding.md#2-hashing)), or its `space` an address of a
 kind it doesn't support, which a later version's `space` may be
 ([01 §8](01-encoding.md#8-uris)); its `author`, or the owner of its `space`,
@@ -749,12 +749,12 @@ give relays their definitions, which relays serve like any other
 
 | Name | Id | Storage | Defined in | Relays |
 | --- | --- | --- | --- | --- |
-| `key` | `zb2rhhuTECT6qj2fko4xJ1PeQ9vHxSKkj3jrCTe4xAnGnnWh4` | addressable | [03 §1](03-keys.md#1-the-key-record) | check signatures against it, and enforce revocation |
-| `deletion` | `zb2rhinLEm9m3qkiWb8PvNzZ5hYixNznVtHV2GvcJ9RxUTnLX` | regular | §8 | remove what it names |
-| `auth` | `zb2rhZSX37sHJaM9hxYndxBMaGVJFektnjxrZ8d7mAQd5XJNE` | regular | [05 §4](05-relays.md#4-authentication) | authenticate the request that carries it |
-| `space` | `zb2rhgVV5mK3kQPMJ8CSPhJTBbGDKRF96uZoSnRAL96YfQEsy` | addressable | [11 §1](11-spaces.md#1-the-space-record) | serve what is in the space only to those who may read it |
-| `member` | `zb2rhmdXSBaHckDJdwci2JjDRCoLTstSjidtPEXZfR3gYVYDK` | addressable | [11 §3](11-spaces.md#3-members) | let the member read, and write as its role allows |
-| `removal` | `zb2rhkUrTYmuE74xbhiL7SFJmv45XUjZjJb16Erxr5471CBge` | regular | [11 §4](11-spaces.md#4-removal) | remove what it names from the space |
+| `key` | `bafkreifhkooxi4s2lygoss4csjuh7tk2kvnizsc2nx2zxgpvysjebwdad4` | addressable | [03 §1](03-keys.md#1-the-key-record) | check signatures against it, and enforce revocation |
+| `deletion` | `bafkreifulrkrour66osyr4wsdqzbv3pzcphqpd26so4ofofnxm4gmhzg4a` | regular | §8 | remove what it names |
+| `auth` | `bafkreibjr67kaov5fhj63cqcnpsjaii5granzzbdveprw3bzqhdtgfhr4m` | regular | [05 §4](05-relays.md#4-authentication) | authenticate the request that carries it |
+| `space` | `bafkreieskqk7cpznveiqiuezcibgjagl6nb5n2v2ve7gpuuo7vzqiqdg7a` | addressable | [11 §1](11-spaces.md#1-the-space-record) | serve what is in the space only to those who may read it |
+| `member` | `bafkreig6vxjynysdxk42y5gv3fmtt5xy3jiqthikpah44t4arztjf6ufky` | addressable | [11 §3](11-spaces.md#3-members) | let the member read, and write as its role allows |
+| `removal` | `bafkreigntfwax72ufi4fq77vdmcgizfyokdj5p5qgzkfdesp7zmegbdntm` | regular | [11 §4](11-spaces.md#4-removal) | remove what it names from the space |
 
 Their definitions are in the documents that define them, with the rules
 relays follow for each beyond its definition.
@@ -815,10 +815,10 @@ it by its parts
 
 ```json
 { "reply": {
-    "author": "did:key:z4cyRCtS…nGP4",
+    "author": "did:key:uoCQ1CJy…dKsw",
     "kind": "<article>",
     "slot": "why-ankh",
-    "id": "zb2rhAaa1…a7",
+    "id": "bafkreiaaa3…a7",
     "relays": ["https://relay.example.com"] } }
 ```
 
@@ -911,8 +911,8 @@ delete:
   "kind": "<deletion>",
   "published": "2026-12-08T10:00:00.000Z",
   "body": {
-    "ids": ["zb2rhBbb2…e1"],
-    "addresses": ["ankh:did:key:z4cyVf6g…tppm/<article>/why-ankh"],
+    "ids": ["bafkreibbb2…e3"],
+    "addresses": ["ankh:did:key:uoCQVf6g…tppm/<article>/why-ankh"],
     "content": "Posted by mistake."
   },
   …
@@ -1015,16 +1015,16 @@ these changes:
 
 | Name | Id | Storage, slot | Defined in |
 | --- | --- | --- | --- |
-| `key` | `zb2rhhuTECT6qj2fko4xJ1PeQ9vHxSKkj3jrCTe4xAnGnnWh4` | addressable, the key CID of the key it issues, or the CID of its `allow` and key | [03 §1](03-keys.md#1-the-key-record) |
-| `deletion` | `zb2rhinLEm9m3qkiWb8PvNzZ5hYixNznVtHV2GvcJ9RxUTnLX` | regular | §8 |
-| `auth` | `zb2rhZSX37sHJaM9hxYndxBMaGVJFektnjxrZ8d7mAQd5XJNE` | regular | [05 §4](05-relays.md#4-authentication) |
-| `space` | `zb2rhgVV5mK3kQPMJ8CSPhJTBbGDKRF96uZoSnRAL96YfQEsy` | addressable, the owner's choice | [11 §1](11-spaces.md#1-the-space-record) |
-| `member` | `zb2rhmdXSBaHckDJdwci2JjDRCoLTstSjidtPEXZfR3gYVYDK` | addressable, the member's identity | [11 §3](11-spaces.md#3-members) |
-| `removal` | `zb2rhkUrTYmuE74xbhiL7SFJmv45XUjZjJb16Erxr5471CBge` | regular | [11 §4](11-spaces.md#4-removal) |
-| `profile` | `zb2rhXhJq18QHMMcKKgntJdwcENx4ACqWWasj3Xp9fXBtUajq` | addressable, `""` | §10.1 |
-| `kind-info` | `zb2rhhvEGUUKYnAnHTmztmh9WjjqPqQJjPpfr8tRyzFhQFAyt` | addressable, the kind it describes | §10.2 |
-| `encryption-key` | `zb2rhiWTWLyh1AWZbrfKXoM6uXxL1tfBk5QbZPqdZCbWiYqAh` | addressable, `""` | [06 §2](06-encryption.md#2-encryption-keys) |
-| `channel-message` | `zb2rhjcqAHmaLVDxz1sVzYok6Qc8CVfPG24XUJvRUYcmpzg6d` | regular | [10 §2](10-channels.md#2-the-channel-message-kind) |
+| `key` | `bafkreifhkooxi4s2lygoss4csjuh7tk2kvnizsc2nx2zxgpvysjebwdad4` | addressable, the key CID of the key it issues, or the CID of its `allow` and key | [03 §1](03-keys.md#1-the-key-record) |
+| `deletion` | `bafkreifulrkrour66osyr4wsdqzbv3pzcphqpd26so4ofofnxm4gmhzg4a` | regular | §8 |
+| `auth` | `bafkreibjr67kaov5fhj63cqcnpsjaii5granzzbdveprw3bzqhdtgfhr4m` | regular | [05 §4](05-relays.md#4-authentication) |
+| `space` | `bafkreieskqk7cpznveiqiuezcibgjagl6nb5n2v2ve7gpuuo7vzqiqdg7a` | addressable, the owner's choice | [11 §1](11-spaces.md#1-the-space-record) |
+| `member` | `bafkreig6vxjynysdxk42y5gv3fmtt5xy3jiqthikpah44t4arztjf6ufky` | addressable, the member's identity | [11 §3](11-spaces.md#3-members) |
+| `removal` | `bafkreigntfwax72ufi4fq77vdmcgizfyokdj5p5qgzkfdesp7zmegbdntm` | regular | [11 §4](11-spaces.md#4-removal) |
+| `profile` | `bafkreiapujdtzhpao7fmoqlc2ouhjhbls6bj2qogho3xx7lybwcm64yqqa` | addressable, `""` | §10.1 |
+| `kind-info` | `bafkreifhq2fikndnmxuvuan7cwj2dbnlmjgpf2sxdh2knno7ncqy6qjiy4` | addressable, the kind it describes | §10.2 |
+| `encryption-key` | `bafkreifqjnbbnsg6dbzc3iiko5lht4ecxyb5chou2xvuxuzfwbwtij3opi` | addressable, `""` | [06 §2](06-encryption.md#2-encryption-keys) |
+| `channel-message` | `bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli` | regular | [10 §2](10-channels.md#2-the-channel-message-kind) |
 
 The first six are core (§5.7). The others are ordinary kinds, which relays
 know only once someone gives them their definitions; clients that use them
@@ -1130,7 +1130,7 @@ they describe, so each author has one for each kind:
       "reply": "The post this one answers."
     },
     "status": "active",
-    "replaces": ["zb2rhBe9f…41"],
+    "replaces": ["bafkreibe6f…43"],
     "fallback": "content",
     "links": ["https://example.com/kinds/post"]
   },
