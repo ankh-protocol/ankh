@@ -235,7 +235,7 @@ kind definitions, which others need to check what was signed.
 An Ankh relay is a base URL, and speaks HTTP and nothing else
 ([rationale](rationale.md#http-instead-of-websockets)). Publishing is a
 `POST`, a query a `GET` that browsers and CDNs can cache, and a subscription
-a response that doesn't end:
+the same query asked for as a stream, a response that doesn't end:
 
 <div class="rosetta">
 
@@ -255,9 +255,10 @@ a response that doesn't end:
 → POST /records {"id": "1220bbb2…e1", …}
 ← 201 Created   {"id": "1220bbb2…e1"}
 
-→ GET /subscribe?q={"where":
+→ GET /query?q={"where":
       {"body.topics":"quantum",
        "kind":"<post>"}}
+  Accept: text/event-stream
 ← event: record  {…}
 ← event: live    {}
 ← event: record  {…}
@@ -272,7 +273,7 @@ a response that doesn't end:
 | `["OK", id, true, ""]` | `201 Created`, or `200` with `duplicate` if the relay had it already |
 | `["OK", id, false, "blocked: …"]` | An HTTP status, and a JSON body whose `error` is a code such as `blocked` or `rate-limited` ([05 §1.6](../spec/05-relays.md#16-errors)) |
 | `["REQ", id, filter]`, then `["CLOSE", id]` once stored events arrive | `GET /query?q=<query>`, answered with records and a cursor for the next page ([05 §2.2](../spec/05-relays.md#22-queries)) |
-| `["REQ", id, filter]`, kept open | `GET /subscribe?q=<query>`, Server-Sent Events ([05 §2.5](../spec/05-relays.md#25-subscriptions)) |
+| `["REQ", id, filter]`, kept open | `GET /query?q=<query>` with `Accept: text/event-stream`, answered with Server-Sent Events ([05 §2.5](../spec/05-relays.md#25-subscriptions)) |
 | `["EVENT", id, event]` | `event: record` |
 | `["EOSE", id]` | `event: live` |
 | `["CLOSE", id]` | The client closes the response |

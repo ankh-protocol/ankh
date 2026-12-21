@@ -1,4 +1,4 @@
-// 05 §1.6, §2.1 and §2.2: what a relay answers over HTTP, and the one URL of each query.
+// 05 §1.6, §2.1, §2.2 and §2.5: what a relay answers over HTTP, the one URL of each query, and whether it is asked for as a stream.
 
 import { AnkhError, canonical, fail, utf8 } from './codec.ts';
 import type { PutResult } from './store.ts';
@@ -79,7 +79,7 @@ const CURSOR = /^[A-Za-z0-9._~-]+$/;
 /**
  * The one request target for a query (05 §2.2): its canonical form,
  * percent-encoded, in `q`, and the cursor of the page wanted, if any, in
- * `after`. `path` is the endpoint's, as `/query` or `/subscribe`, after the
+ * `after`. `path` is the endpoint's, as `/query` or `/count`, after the
  * relay's base URL.
  */
 export function queryTarget(path: string, query: unknown, after?: string): string {
@@ -88,7 +88,7 @@ export function queryTarget(path: string, query: unknown, after?: string): strin
 }
 
 /**
- * Read the query string of a request to `/query` or `/subscribe`, without the
+ * Read the query string of a request to `/query` or `/count`, without the
  * `?`, exactly as it arrived. Throws `invalid:` unless it is in the one form
  * `queryTarget` makes, so that every request for a query has the same URL.
  * Checking the query itself is `checkQuery`'s job.
@@ -143,4 +143,21 @@ export function publishResponse(id: string, r: PutResult): Response<PublishBody 
   if (r.code === 'work-required') return errorResponse('work-required', r.message, { work: r.work });
   if (r.code === 'space-missing') return errorResponse('space-missing', r.message, { space: r.space });
   return errorResponse(r.code, r.message);
+}
+
+/**
+ * Does a request with this `Accept` ask for its query's answer as a stream
+ * (05 §2.5)? Only when it names `text/event-stream` with a `q` other than 0:
+ * wildcards, such as `text/*` and the one that matches anything, and no
+ * header at all get JSON, so the client decides, not the relay.
+ */
+export function wantsStream(accept: string | undefined): boolean {
+  if (!accept) return false;
+  for (const part of accept.split(',')) {
+    const [type, ...params] = part.split(';').map((x) => x.trim().toLowerCase());
+    if (type !== 'text/event-stream') continue;
+    const q = params.map((p) => /^q=([\d.]+)$/.exec(p)?.[1]).find((x) => x !== undefined);
+    if (q === undefined || Number(q) > 0) return true;
+  }
+  return false;
 }

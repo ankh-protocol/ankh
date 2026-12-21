@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checkQuery, DEFAULT_LIMITS } from '../src/query.ts';
-import { errorFrom, parseQueryString, percentEncode, publishResponse, queryTarget } from '../src/http.ts';
+import { errorFrom, parseQueryString, percentEncode, publishResponse, queryTarget, wantsStream } from '../src/http.ts';
 import { def, DEFINITIONS, record, makeIdentity, newStore, T0 } from './helpers.ts';
 
 const fay = makeIdentity('fay');
@@ -77,7 +77,19 @@ test('a query has one URL: its canonical form, percent-encoded byte by byte', ()
   // encodeURIComponent leaves !'()* as they are, which the one form escapes.
   assert.equal(percentEncode("it's (fine)!*"), 'it%27s%20%28fine%29%21%2A');
   assert.deepEqual(parseQueryString(target.slice('/query?'.length)), { query });
-  assert.deepEqual(parseQueryString(queryTarget('/subscribe', query, 'x.1').slice('/subscribe?'.length)), { query, after: 'x.1' });
+  assert.deepEqual(parseQueryString(queryTarget('/count', query, 'x.1').slice('/count?'.length)), { query, after: 'x.1' });
+});
+
+test('a query is answered as a stream only when Accept names text/event-stream (05 §2.5)', () => {
+  assert.equal(wantsStream('text/event-stream'), true);
+  assert.equal(wantsStream('application/json, text/event-stream;q=0.5'), true);
+  assert.equal(wantsStream('Text/Event-Stream ; q=1'), true);
+  assert.equal(wantsStream('text/event-stream;q=0'), false);
+  assert.equal(wantsStream('*/*'), false);
+  assert.equal(wantsStream('text/*'), false);
+  assert.equal(wantsStream('application/json'), false);
+  assert.equal(wantsStream(''), false);
+  assert.equal(wantsStream(undefined), false);
 });
 
 test('any other form of the same query is refused, so it can\'t miss the cache', () => {

@@ -814,12 +814,15 @@ the protocol had started there rather than translating Nostr's messages:
 - **A base URL and fixed endpoints**, so a relay can live under a path next to
   a website, and its URL alone says where everything is. The information
   document has its own path instead of NIP-11's `Accept` header, so a relay's
-  front page stays the operator's and nothing depends on content negotiation.
+  front page stays the operator's.
 - **Queries with `GET`**, the query in the URL. A `GET` can be cached, by the
   browser and by a CDN, and a `GET` without `Authorization` needs no CORS
   preflight, which saves a round trip. `POST` is
-  there for queries too long for a URL. HTTP's proposed `QUERY` method would
-  give both, a body and caching, once browsers and CDNs support it.
+  there for queries too long for a URL. HTTP's `QUERY` method
+  ([RFC 10008](https://www.rfc-editor.org/info/rfc10008)) says what such a
+  `POST` means, a safe query that can be repeated, and relays may take it,
+  but it doesn't replace `POST` until the proxies between clients and relays
+  all pass it, and gives no caching until CDNs key answers by their bodies.
 - **One URL for each query.** A cache keys answers by the exact bytes of the
   URL, so if clients could write the same query in several ways (members in
   another order, spaces, other escapes), each would be its own cache entry,
@@ -854,13 +857,15 @@ the protocol had started there rather than translating Nostr's messages:
   ids `missing` lists is a member, not text to parse.
 - **Cursors for paging** instead of Nostr's `until`, which repeats or skips
   records that share a timestamp.
-- **Server-Sent Events for live queries.** A subscription is one response
-  that doesn't end: plain HTTP, through every proxy and CDN, multiplexed with
-  other requests over HTTP/2, compressed like any other response, and resumed
-  after a drop with `Last-Event-ID`, which browsers' `EventSource` sends by
-  itself. WebSockets would need their own framing, their own reconnection,
-  and their own way through proxies, for a stream that only goes one way:
-  clients publish and query with ordinary requests.
+- **Server-Sent Events for live queries.** A subscription is a query whose
+  answer doesn't end (below): plain HTTP, through every proxy and CDN,
+  multiplexed with other requests over HTTP/2, compressed like any other
+  response, and resumed after a drop with `Last-Event-ID`, which browsers'
+  `EventSource` sends by itself. WebSockets would need their own framing,
+  their own reconnection, their own way through proxies, and their own
+  authentication, since browsers can't set headers on them either, for a
+  stream that only goes one way: clients publish and query with ordinary
+  requests.
 - **Authentication per request**, with a signed record in `Authorization`, as
   [NIP-98](https://github.com/nostr-protocol/nips/blob/master/98.md) does.
   NIP-42's challenge needs a connection to hold it; over HTTP it would need a
@@ -876,6 +881,56 @@ the protocol had started there rather than translating Nostr's messages:
 It costs little: a client that subscribes and publishes makes several
 requests where it had one socket, but over HTTP/2 they share one connection
 anyway.
+
+### Subscriptions are queries
+
+A subscription isn't an endpoint of its own: it is `/query` asked for its
+answer as a stream, with `Accept: text/event-stream`
+([05 §2.5](../spec/05-relays.md#25-subscriptions)). It sends what the JSON
+answer would, then `live`, then each new record that matches, so it does
+everything a query does and more, and a client that wants to follow a feed
+has one request to make.
+
+Splitting them, so that a stream sends only what's new, would keep stored
+records in answers caches can hold, but it opens a gap: a record that arrives
+between the query's answer and the stream's start is in neither. Closing it
+takes a position in the relay's order of arrival, handed from one to the
+other, or a client that opens the stream first, waits for it, queries, and
+merges, then queries again past what a cache served it. Every client would
+have to get that right, and the ones that didn't would lose records without
+noticing. Nostr's `REQ` sends stored events, `EOSE`, then new ones, and has no
+gap; so does Ankh's stream.
+
+What the split would have saved isn't worth that. Caches help where many
+clients ask the very same thing: a record everyone is opening, a profile, a
+count on a post that's spreading. A feed is a query over the authors one
+person follows, which no one else asks, and an answer in a space depends on
+who asked ([11 §6.4](../spec/11-spaces.md#64-caching)). Divine built
+[a gateway](https://github.com/divinevideo/divine-rest-gateway) that answers
+Nostr filters over HTTP and caches them, and its apps stopped reading through
+it; what they read instead is an API of their own, whose URLs the server
+chooses and everyone shares, cached for seconds in front of aggregates that
+are costly to compute. Nor does a stream compress worse than an answer: it is
+one response with one compression context, so its stored records compress
+together as an answer's do, and the relay flushes only once they are sent
+([05 §1.3](../spec/05-relays.md#13-requests-and-responses)).
+
+Others came to the same place. MCP's first HTTP transport had an endpoint for
+its stream and another for requests; its second has one endpoint, answering
+JSON or a stream. OpenAI's and Anthropic's APIs, which nearly every client of
+a language model speaks, stream the same endpoint's answer when asked.
+Kubernetes clients listed, then watched from the list's version, and its API
+servers now send the list in the watch, because answering the lists cost too
+much.
+
+The client asks for a stream with `Accept`, rather than a member of the
+query or a parameter, because that is what the header is for, and because
+browsers' `EventSource` sends `Accept: text/event-stream` by itself, while
+`fetch` and `curl` send `*/*`: each gets the form it can read without being
+told. Relays send `Vary: Accept`, so that caches keep the two apart, and
+streams aren't stored. A CDN told to cache everything by URL ignores `Vary`,
+and a relay behind one doesn't let it cache queries
+([05 §1.5](../spec/05-relays.md#15-caching)).
 
 ### One interface for signers
 

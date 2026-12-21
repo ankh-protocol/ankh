@@ -33,8 +33,8 @@ with `--config`, over the defaults in [`src/config.ts`](src/config.ts):
 
 It speaks HTTP/1.1. In production, put it behind a proxy or CDN that speaks
 HTTP/2 or HTTP/3 to clients ([05 §1.3](../spec/05-relays.md#13-requests-and-responses)),
-keeps the whole query string in its cache key, and doesn't buffer
-`text/event-stream`.
+keeps the whole query string in its cache key, honors `Vary: Accept` (or
+doesn't cache `/query`), and doesn't buffer `text/event-stream`.
 
 ## How it works
 
@@ -60,7 +60,8 @@ keeps the whole query string in its cache key, and doesn't buffer
 - **Counts** that SQL can decide exactly (conditions on members, times,
   addresses and body values, ANDed) are counted in SQL; others read the
   records. Both give HyperLogLog registers.
-- **Subscriptions** are Server-Sent Events. Records are checked as they arrive;
+- **Subscriptions** are `/query` asked for with `Accept: text/event-stream`,
+  answered with Server-Sent Events. Records are checked as they arrive;
   subqueries are resolved again when a record of a kind they read arrives.
   Each event's `id` is the order the relay took the record in, so a client
   that comes back with `Last-Event-ID` gets what arrived since.

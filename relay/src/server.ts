@@ -25,6 +25,7 @@ import {
   type ErrorBody,
   type LiveQuery,
   type Response,
+  wantsStream,
 } from '../../ref/src/index.ts';
 import { DEFAULTS, type Config } from './config.ts';
 import { SqliteBackend } from './sqlite.ts';
@@ -46,7 +47,7 @@ const CORS = {
 
 const PREFLIGHT = {
   ...CORS,
-  'Access-Control-Allow-Methods': 'GET, POST',
+  'Access-Control-Allow-Methods': 'GET, POST, QUERY',
   'Access-Control-Allow-Headers': 'Authorization, Content-Type, Content-Encoding, Last-Event-ID',
   'Access-Control-Max-Age': '86400',
 };
@@ -90,7 +91,7 @@ function decompress(body: Buffer, e: string, max: number): Buffer {
   throw new Refusal({ status: 415, body: { error: 'invalid', message: `this relay takes request bodies in ${ENCODINGS.join(', ')}` } });
 }
 
-/** A stream that compresses an event stream, flushing after each message (05 §1.3). */
+/** A stream that compresses an event stream; the relay flushes it at `live` and after each message that follows (05 §1.3). */
 function compressor(e: Encoding): Transform & { flush(cb?: () => void): void } {
   if (e === 'zstd') return zlib.createZstdCompress() as never;
   if (e === 'br') return zlib.createBrotliCompress({ params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 } }) as never;
@@ -167,6 +168,7 @@ export function createRelay(config: Partial<Config> = {}, now: () => number = ()
     meta: { work: { type: 'integer' }, received: { type: 'timestamp' } },
     requestEncodings: [...ENCODINGS],
     countHll: true,
+    queryMethod: true,
     indexModes: [...c.indexModes],
     keepsVersions: true,
     members: [...MEMBERS],
@@ -219,12 +221,12 @@ export function createRelay(config: Partial<Config> = {}, now: () => number = ()
     }
   }
 
-  /** The query a request carries (05 §2.2): in `q` for GET, in the body for POST; and the cursor in `after`. */
+  /** The query a request carries (05 §2.2): in `q` for GET and HEAD, in the body for POST and QUERY; and the cursor in `after`. */
   async function readQuery(req: IncomingMessage, url: URL): Promise<{ query: unknown; after?: string }> {
     const search = url.search.slice(1);
-    if (req.method === 'GET') return parseQueryString(search);
+    if (req.method === 'GET' || req.method === 'HEAD') return parseQueryString(search);
     const after = /^after=([A-Za-z0-9._~-]+)$/.exec(search)?.[1];
-    if (search !== '' && after === undefined) throw refuse('invalid', 'a POSTed query takes only after in its URL');
+    if (search !== '' && after === undefined) throw refuse('invalid', `a query sent with ${req.method} takes only after in its URL`);
     const query = await readBody(req, MAX_QUERY_BYTES);
     return after === undefined ? { query } : { query, after };
   }
@@ -232,7 +234,7 @@ export function createRelay(config: Partial<Config> = {}, now: () => number = ()
   function send(req: IncomingMessage, res: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}): void {
     let bytes: Buffer = Buffer.from(JSON.stringify(body));
     const out: Record<string, string> = { ...CORS, 'Content-Type': 'application/json', Vary: 'Accept-Encoding', ...headers };
-    if (status === 200 && req.method === 'GET') {
+    if (status === 200 && (req.method === 'GET' || req.method === 'HEAD')) {
       const etag = `"${createHash('sha256').update(bytes).digest('base64url').slice(0, 22)}"`;
       out.ETag = etag;
       if (req.headers['if-none-match']?.split(',').some((t) => t.trim().replace(/^W\//, '') === etag)) {
@@ -300,7 +302,8 @@ export function createRelay(config: Partial<Config> = {}, now: () => number = ()
       const expires = (page.records[0] as { expires?: string }).expires;
       maxAge = expires === undefined ? LONG : Math.max(0, Math.min(LONG, Math.floor((Date.parse(expires) - now()) / 1000)));
     }
-    send(req, res, 200, page, { 'Cache-Control': cacheControl(viewer, maxAge, maxAge === 2 ? 30 : 0) });
+    // The same URL answers with a stream for Accept: text/event-stream, so caches keep the two apart (05 §1.5).
+    send(req, res, 200, page, { 'Cache-Control': cacheControl(viewer, maxAge, maxAge === 2 ? 30 : 0), Vary: 'Accept, Accept-Encoding' });
   }
 
   async function count(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
@@ -312,10 +315,11 @@ export function createRelay(config: Partial<Config> = {}, now: () => number = ()
     send(req, res, 200, body, { 'Cache-Control': cacheControl(viewer, 60, 60) });
   }
 
+  /** A query asked for as a stream (05 §2.5): its stored records, `live`, then new ones as they arrive. */
   async function subscribe(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
     const viewer = viewerOf(req);
     const { query, after } = await readQuery(req, url);
-    if (after !== undefined) throw refuse('invalid', 'a subscription doesn\'t page');
+    if (after !== undefined) throw refuse('invalid', 'a stream doesn\'t page: page the JSON answer');
     const client = viewer ?? req.socket.remoteAddress ?? '?';
     let open = 0;
     for (const s of subscriptions) if (s.client === client) open++;
@@ -340,17 +344,20 @@ export function createRelay(config: Partial<Config> = {}, now: () => number = ()
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-store',
       'X-Accel-Buffering': 'no',
-      ...(encoding ? { 'Content-Encoding': encoding, Vary: 'Accept-Encoding' } : {}),
+      Vary: 'Accept, Accept-Encoding',
+      ...(encoding ? { 'Content-Encoding': encoding } : {}),
     });
     const z = encoding ? compressor(encoding) : undefined;
     if (z) z.pipe(res);
     const out = z ?? res;
     let closed = false;
     let idle: NodeJS.Timeout | undefined;
+    // Stored records go out in one compressed run, flushed at live (05 §1.3).
+    let flushing = false;
     const write = (text: string) => {
       if (closed) return;
       out.write(text);
-      if (z) z.flush();
+      if (z && flushing) z.flush();
       clearTimeout(idle);
       idle = setTimeout(() => write(': nothing new for a while\n\n'), c.heartbeat * 1000);
     };
@@ -377,6 +384,7 @@ export function createRelay(config: Partial<Config> = {}, now: () => number = ()
     req.on('close', finish);
     res.on('close', finish);
     for (const s of stored) sub.send('record', s.record, s.id);
+    flushing = true;
     sub.send('live', {});
     subscriptions.add(sub);
     // An authenticated subscription ends when its auth record expires (05 §4).
@@ -394,7 +402,7 @@ export function createRelay(config: Partial<Config> = {}, now: () => number = ()
       res.end();
       return;
     }
-    const methods: Record<string, string[]> = { '/info': ['GET', 'HEAD'], '/records': ['POST'], '/query': ['GET', 'HEAD', 'POST'], '/count': ['GET', 'HEAD', 'POST'], '/subscribe': ['GET', 'POST'], '/': ['GET', 'HEAD'] };
+    const methods: Record<string, string[]> = { '/info': ['GET', 'HEAD'], '/records': ['POST'], '/query': ['GET', 'HEAD', 'POST', 'QUERY'], '/count': ['GET', 'HEAD', 'POST', 'QUERY'], '/': ['GET', 'HEAD'] };
     const allowed = methods[path];
     if (!allowed) throw new Refusal({ status: 404, body: { error: 'invalid', message: 'no such endpoint' } });
     if (!allowed.includes(req.method ?? '')) throw new Refusal({ status: 405, body: { error: 'invalid', message: `${path} takes ${allowed.join(', ')}` } }, { Allow: allowed.join(', ') });
@@ -404,11 +412,9 @@ export function createRelay(config: Partial<Config> = {}, now: () => number = ()
       case '/records':
         return publish(req, res);
       case '/query':
-        return query(req, res, url);
+        return req.method !== 'HEAD' && wantsStream(req.headers.accept) ? subscribe(req, res, url) : query(req, res, url);
       case '/count':
         return count(req, res, url);
-      case '/subscribe':
-        return subscribe(req, res, url);
       default: {
         const text = `${c.name}\n\n${c.description}\n\nAn Ankh relay. Its information document is at ${c.url}/info.\n`;
         res.writeHead(200, { ...CORS, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=300' });

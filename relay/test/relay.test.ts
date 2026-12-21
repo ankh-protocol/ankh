@@ -70,11 +70,15 @@ test('the information document, CORS, preflights, and endpoints that aren\'t the
     assert.equal(info.status, 200);
     assert.equal(info.headers.get('access-control-allow-origin'), '*');
     assert.equal(info.body.countHll, true);
+    assert.equal(info.body.queryMethod, true);
     assert.ok((info.body.members as string[]).includes('space'));
     const pre = await r.call('/query', { method: 'OPTIONS' });
     assert.equal(pre.status, 204);
     assert.match(pre.headers.get('access-control-allow-headers')!, /Authorization/);
+    assert.match(pre.headers.get('access-control-allow-methods')!, /QUERY/);
     assert.equal((await r.call('/nothing')).status, 404);
+    // A subscription is a query asked for as a stream, with no endpoint of its own (05 §2.5).
+    assert.equal((await r.call(queryTarget('/subscribe', { where: {} }))).status, 404);
     const wrong = await r.call('/records');
     assert.equal(wrong.status, 405);
     assert.equal(wrong.body.error, 'invalid');
@@ -129,6 +133,15 @@ test('queries: one URL each, POST for long ones, pages with cursors, and the rel
     const posted = await r.call('/query', { method: 'POST', body: JSON.stringify({ where: { author: { $in: [kim.identity, lev.identity] }, kind: K.statement }, limit: 10 }) });
     assert.equal(posted.status, 200);
     assert.equal(posted.body.records.length, 3, 'a POSTed query still gets maxLimit');
+    const queried = await r.call('/query', { method: 'QUERY', body: JSON.stringify(q), headers: { 'Content-Type': 'application/json' } });
+    assert.equal(queried.status, 200);
+    assert.deepEqual(ids(queried.body.records), ids([...es].reverse().slice(0, 3)), 'QUERY means what POST does');
+    // The same URL answers JSON or a stream by Accept, so caches are told it varies (05 §1.5).
+    const plain = await r.call(queryTarget('/query', q), { headers: { Accept: '*/*' } });
+    assert.match(plain.headers.get('content-type')!, /^application\/json/);
+    assert.match(plain.headers.get('vary')!, /\bAccept\b/);
+    const pagedStream = await r.call(queryTarget('/query', q, after ?? 'x'), { headers: { Accept: 'text/event-stream' } });
+    assert.equal(pagedStream.status, 400, 'a stream doesn\'t page');
     const bad = await r.query({ where: { kind: K.statement, nope: 1 } });
     assert.equal(bad.status, 400);
   } finally {
@@ -223,7 +236,7 @@ async function events(res: Response, until: (all: { event: string; id?: string; 
   return all;
 }
 
-test('subscriptions: stored records, live, new ones as they arrive, joins kept up to date, and resuming', async () => {
+test('subscriptions: a query asked for as a stream, with stored records, live, new ones as they arrive, joins kept up to date, and resuming', async () => {
   const r = await start();
   try {
     const first = post(lev, 'before');
@@ -232,10 +245,13 @@ test('subscriptions: stored records, live, new ones as they arrive, joins kept u
     const q = { where: { kind: K.statement, author: { $in: { $from: { kind: K.follow, author: kim.identity }, $select: 'slot' } } } };
     const qLev = { where: { kind: K.statement, author: lev.identity } };
     const ac = new AbortController();
-    const res = await fetch(r.url + queryTarget('/subscribe', q), { signal: ac.signal, headers: { 'Accept-Encoding': 'gzip' } });
+    const stream = { Accept: 'text/event-stream' };
+    const res = await fetch(r.url + queryTarget('/query', q), { signal: ac.signal, headers: { ...stream, 'Accept-Encoding': 'gzip' } });
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('content-type'), 'text/event-stream');
-    const resLev = await fetch(r.url + queryTarget('/subscribe', qLev));
+    assert.equal(res.headers.get('cache-control'), 'no-store');
+    assert.match(res.headers.get('vary')!, /\bAccept\b/);
+    const resLev = await fetch(r.url + queryTarget('/query', qLev), { headers: stream });
     const fromMax = post(max, 'after the follow');
     const flowing = events(res, (all) => all.some((e) => e.event === 'record' && (e.data as AnkhRecord).id === fromMax.id));
     const levFlowing = events(resLev, (all) => all.filter((e) => e.event === 'record').length >= 2);
@@ -256,7 +272,7 @@ test('subscriptions: stored records, live, new ones as they arrive, joins kept u
     // Resuming after the stored record: only what arrived since, then live.
     const third = post(lev, 'while away');
     await r.publish(third);
-    const resumed = await fetch(r.url + queryTarget('/subscribe', qLev), { headers: { 'Last-Event-ID': levGot[0]!.id! } });
+    const resumed = await fetch(r.url + queryTarget('/query', qLev), { headers: { ...stream, 'Last-Event-ID': levGot[0]!.id! } });
     const back = await events(resumed, (all) => all.some((e) => e.event === 'live'));
     assert.deepEqual(back.filter((e) => e.event === 'record').map((e) => (e.data as AnkhRecord).id), [second.id, third.id]);
   } finally {

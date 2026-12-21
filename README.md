@@ -96,8 +96,9 @@ address:   ankh:<identity>/<kind>/<slot>, for addressable records, with the
             space's address before it for those in a space:
             ankh:<owner>/<space>/<space slot>/<identity>/<kind>/<slot>
 
-relay:     https://relay.example.com, with POST /records, GET /query?q=<query>,
-            GET /subscribe?q=<query> (Server-Sent Events), GET /count?q=<query>, GET /info
+relay:     https://relay.example.com, with POST /records, GET /query?q=<query>
+            (JSON, or with Accept: text/event-stream, Server-Sent Events that stay
+            open for new records), GET /count?q=<query>, GET /info
 
 query:     {"where": {"kind": <post>, "author": {"$in":
               {"$from": {"kind": <follow>, "author": <me>}, "$select": "slot"}}}}

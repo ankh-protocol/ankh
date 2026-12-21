@@ -40,9 +40,17 @@ subscriptions as Server-Sent Events, CORS, and compressed JSON
   ([05 §2.2](../spec/05-relays.md#22-queries)).
 - [x] **No paths for a record by id or an address.** Each is a query with
   one URL, cached for a long time ([05 §1.2](../spec/05-relays.md#12-endpoints)).
-- [x] **Live subscriptions.** Server-Sent Events from `/subscribe`, with
-  `live` where stored records end, and resuming with `Last-Event-ID`
-  ([05 §2.5](../spec/05-relays.md#25-subscriptions)).
+- [x] **Live subscriptions.** `/query` with `Accept: text/event-stream`
+  answers with Server-Sent Events: the stored records, `live` where they end,
+  then new ones, resuming with `Last-Event-ID`; no endpoint of their own, so
+  nothing falls between a query and its stream
+  ([05 §2.5](../spec/05-relays.md#25-subscriptions),
+  [rationale](rationale.md#subscriptions-are-queries)).
+- [ ] **`QUERY` in place of `POST`.** Relays may take queries with `QUERY`
+  ([RFC 10008](https://www.rfc-editor.org/info/rfc10008)) and say so in their
+  information document ([05 §2.2](../spec/05-relays.md#22-queries)). Once
+  proxies and serverless platforms pass it and CDNs cache it, make it the way
+  to send a query in a body, and `POST` the fallback.
 - [x] **Compression.** `Content-Encoding` on responses, and on requests with
   the encodings a relay lists ([05 §1.3](../spec/05-relays.md#13-requests-and-responses)).
 - [x] **Authentication.** A signed `auth` record in `Authorization`, naming

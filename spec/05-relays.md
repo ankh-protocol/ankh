@@ -2,7 +2,8 @@
 
 Relays speak HTTP. A relay is a base URL with a fixed set of endpoints under
 it: clients publish records with `POST`, fetch them by id or by query with
-`GET`, and follow a query live as a stream of Server-Sent Events. Requests
+`GET`, and follow a query live by asking for its answer as a stream of
+Server-Sent Events. Requests
 and responses are JSON, compressed on the wire, and queries use a filter
 syntax modeled on MongoDB's (§2.2).
 
@@ -36,8 +37,7 @@ The URL of each endpoint is the base URL followed by its path:
 | --- | --- | --- |
 | `GET` | `/info` | The relay's information document (§5). |
 | `POST` | `/records` | Publish a record (§2.1). |
-| `GET`, `POST` | `/query` | The stored records that match a query (§2.2). |
-| `GET`, `POST` | `/subscribe` | The stored records that match a query, then new ones as they arrive (§2.5). |
+| `GET`, `POST` | `/query` | The stored records that match a query (§2.2), and, asked for as a stream, then new ones as they arrive (§2.5). |
 | `GET`, `POST` | `/count` | How many records match a query (§2.6). |
 
 So the relay at `https://example.com/ankh` takes records at
@@ -55,8 +55,8 @@ to use.
 ### 1.3 Requests and responses
 
 Request and response bodies are JSON objects ([01 §1](01-encoding.md#1-json-and-canonical-form))
-with `Content-Type: application/json`, except subscriptions, which stream
-`text/event-stream` (§2.5).
+with `Content-Type: application/json`, except the answer to a query asked for
+as a stream, which is `text/event-stream` (§2.5).
 
 **Compression.** Records are large, mostly because of their signatures
 ([Sizes](../docs/rationale.md#sizes)), and much of what's in them (authors,
@@ -70,8 +70,11 @@ well.
   request, so a relay lists them in its information document (§5). Clients
   SHOULD compress request bodies with one of them, with `Content-Encoding`.
   A relay answers `415` to an encoding it doesn't accept.
-- A relay that compresses a subscription flushes after each message, so the
-  compression doesn't hold records back.
+- Relays SHOULD compress streams (§2.5) too. A stream is one response, with
+  one compression context, so its records compress together as an answer's
+  do. A relay that compresses one flushes at `live` and after each message
+  that follows, so the compression doesn't hold records back; the stored
+  records before `live` need no flush between them.
 
 **Versions of HTTP.** Relays SHOULD serve HTTP/2 or HTTP/3. Over HTTP/1.1 each
 open subscription holds a connection, and browsers open at most six to a
@@ -103,7 +106,8 @@ cross-origin requests to every endpoint, by the
   `Access-Control-Expose-Headers: Location, ETag, Retry-After, WWW-Authenticate`.
 - A preflight request (`OPTIONS`) is answered with `204` and
   `Access-Control-Allow-Origin: *`,
-  `Access-Control-Allow-Methods: GET, POST`,
+  `Access-Control-Allow-Methods: GET, POST`, with `QUERY` for a relay that
+  takes it (§2.2),
   `Access-Control-Allow-Headers: Authorization, Content-Type, Content-Encoding, Last-Event-ID`
   and `Access-Control-Max-Age: 86400`. The headers are listed by name,
   because `*` doesn't cover `Authorization`.
@@ -123,7 +127,17 @@ query has one URL (§2.2), so every client that asks the same question shares
 a cached answer. Relays say what may be cached, and for how long, with
 `Cache-Control`, and may give answers an `ETag`, so that clients and caches
 can check whether an answer has changed with `If-None-Match`. How long an
-answer stays fresh is the relay's choice.
+answer stays fresh is the relay's choice. A record never changes, but an
+answer holding it can: a relay stops returning a record once it is deleted
+or expires (§2.2), and caches keep serving it until the answer goes stale. So
+freshness is as long as the relay is willing to see a deletion take effect.
+
+A query is answered as JSON or as a stream depending on the request's
+`Accept` (§2.5), so relays send `Vary: Accept` with every answer to a query,
+and streams with `Cache-Control: no-store`. A cache that ignores `Vary`, as
+CDNs configured to cache everything by URL do, can serve a cached JSON answer
+to a client that asked for a stream, so a relay behind one doesn't let it
+cache answers to queries.
 
 An answer that depends on who asked, as answers that reach into a space do
 ([11 §6.4](11-spaces.md#64-caching)), MUST NOT be marked for shared caches:
@@ -310,7 +324,14 @@ Content-Type: application/json
 {"where": {"kind": "<post>", "author": {"$in": ["did:key:z4cyVf6g…tppm", …]}}}
 ```
 
-Both are answered the same way, but only a `GET` can be cached (§1.5), and
+A relay MAY also take the query in the body with `QUERY`
+([RFC 10008](https://www.rfc-editor.org/info/rfc10008)), which means what this
+`POST` does, a query that is safe and can be repeated, and is answered the same
+way. It is new, and not every proxy passes it, so a relay that takes it says
+so in its information document, with `queryMethod` (§5), clients use it only
+with those, and relays take `POST` all the same.
+
+All are answered the same way, but only a `GET` can be cached (§1.5), and
 only a `GET` without `Authorization` is made without a CORS preflight
 (§1.4). The relay answers `200` with the matching records in order, and a
 cursor if there are more (below):
@@ -320,7 +341,9 @@ cursor if there are more (below):
 ```
 
 or refuses the query with an error (§1.6), such as `invalid` or
-`unsupported` (§2.4).
+`unsupported` (§2.4). A client that asks for the answer as a stream, with
+`Accept: text/event-stream`, gets the same records and then each new one that
+matches as it arrives (§2.5).
 
 A query is a JSON object:
 
@@ -570,11 +593,12 @@ Relays MUST NOT return deleted or expired records.
 **Paging.** When more records match than an answer holds, because of `limit`
 or the relay's `maxLimit`, the answer has `next`, a cursor. The client gets
 the next page by repeating the request with the cursor in the URL parameter
-`after`, with either method:
+`after`, with any method:
 
 ```
-GET  /query?q=<query>&after=<cursor>
-POST /query?after=<cursor>
+GET   /query?q=<query>&after=<cursor>
+POST  /query?after=<cursor>
+QUERY /query?after=<cursor>
 ```
 
 Records with the same sort value are ordered by `id`, compared as strings,
@@ -586,9 +610,12 @@ than `limit`, or none, and still have `next`: a relay may stop reading for
 one page before it has found enough. A cursor is the relay's own
 string of unreserved characters, written in the URL as it is, which clients
 don't interpret, and it goes only with the query that
-produced it. Relays SHOULD make it a position in the query's order (the last
+produced it. Relays MUST make it a position in the query's order (the last
 record's sort value and `id`), not a count of records to skip, so that records
-arriving between requests don't make a page repeat or skip records.
+arriving between requests don't make a page repeat or skip records. Records
+that arrive meanwhile and sort before that position aren't on any later page;
+a client that must miss nothing reads the query as a stream (§2.5), which
+sends them as they arrive.
 
 **Fields.** `fields` says what to send of each record, as MongoDB's
 projection does. It names paths, each with `1` or `0`:
@@ -769,16 +796,28 @@ check is to ask for what it can, so a relay can't refuse to be asked.
 
 ### 2.5 Subscriptions
 
-A **subscription** is a query kept open. The relay sends the stored records
-that match, marks where they end, and then sends each new record that matches
-as it arrives, until either side closes it. A client opens one at
-`/subscribe`, with the query as for `/query` (§2.2): `GET /subscribe?q=<query>`,
-or a `POST` with the query as the body.
+A **subscription** is a query kept open: everything `/query` answers, and
+then more. The relay sends the stored records that match, marks where they
+end, and then sends each new record that matches as it arrives, until either
+side closes it. A client opens one by asking `/query` (§2.2) for its answer as
+a stream, with `text/event-stream` in `Accept`, by any method:
+
+```sh
+curl -N -H 'Accept: text/event-stream' -G https://relay.example.com/query \
+  --data-urlencode 'q={"where":{"kind":"1220…"}}'
+```
+
+A relay answers with a stream when `Accept` names `text/event-stream` (with
+a `q` other than `0`), and as JSON otherwise, `*/*` included, so `fetch` and
+`curl` get JSON unless they ask, and browsers' `EventSource`, which sends that
+header by itself, gets a stream. It doesn't choose between them as it likes:
+the client decides.
 
 The relay checks the query before it starts. If it refuses the query, it
-answers with an error (§1.6), as `/query` would. Otherwise it answers `200`
-with `Content-Type: text/event-stream` and `Cache-Control: no-store`, and
-sends [Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html):
+answers with an error (§1.6), as it would for JSON. Otherwise it answers `200`
+with `Content-Type: text/event-stream`, `Cache-Control: no-store` and
+`Vary: Accept` (§1.5), and sends
+[Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html):
 
 ```
 event: record
@@ -801,16 +840,19 @@ data: {"id":"1220dd41…","author":"did:key:z4cyRCtS…nGP4",…}
 | `live` | `{}` | The stored records have all been sent. What follows arrives live. |
 | `closed` | An error (§1.6) | The relay has ended the subscription, and says why. The response ends after it. |
 
-- Stored records come first, in the query's order, at most `limit` of them. A
-  `limit` of `0` skips them. A subscription doesn't page; a client that wants
-  older records asks `/query` for them (§2.2).
+- Stored records come first, in the query's order, at most `limit` of them,
+  as the first page of the JSON answer would hold. A `limit` of `0` skips
+  them. A stream doesn't page, so a stream with `after` is `invalid`; a client
+  that wants older records pages the JSON answer (§2.2).
 - After `live`, the relay sends each record it stores that the query matches,
   and each record of a kind that isn't stored as it passes through.
   With `versions: "heads"`, that is each new head. With `$text`, live records
   aren't sorted by `meta.score`: they come as they arrive.
 - Each message's JSON is on one `data` line.
 - The relay SHOULD send a comment (a line starting with `:`) after 30 seconds
-  with nothing to send, so that proxies don't close the connection as idle.
+  with nothing to send, so that proxies don't close the connection as idle,
+  and SHOULD send `X-Accel-Buffering: no`, so that proxies that buffer
+  responses, as nginx does, pass each message on as it comes.
 - A client ends a subscription by closing the response.
 - A relay may end one at any time. With `closed` (a subquery that has grown
   past the relay's limits, for example, or an expired authentication), the
@@ -819,17 +861,20 @@ data: {"id":"1220dd41…","author":"did:key:z4cyRCtS…nGP4",…}
   again and resumes it (below).
 
 **Resuming.** A relay MAY give each `record` message an `id`, a cursor of its
-own. A client that opens a subscription again sends the last one it received
-in `Last-Event-ID`, and the relay resumes after it: it sends only the records
-that matched since, then `live`. A relay that can't resume from that cursor
-(it's too old, or the relay doesn't keep them) answers as to a new
-subscription. Either way, clients drop records they already have, by id.
+own, which means something only on a stream of the same query. A client that
+opens a subscription again sends the last one it received in `Last-Event-ID`,
+and the relay resumes after it: it sends only the records that matched since,
+then `live`. A relay that can't resume from that cursor (it's too old, or the
+relay doesn't keep them) answers as to a new subscription. Either way,
+clients drop records they already have, by id.
 
 **In browsers.** `EventSource` opens a `GET` subscription, reopens it after
-it drops, and sends `Last-Event-ID` itself, but it can't send headers. A
-client that has to authenticate (§4), or send its query with `POST`, reads
-the stream from `fetch` instead. A client using `EventSource` calls `close()`
-when it receives `closed`, since `EventSource` would otherwise reopen it.
+it drops, and sends `Last-Event-ID` itself, but it can't send headers, so it
+serves only queries anyone may make. A client that has to authenticate (§4),
+or send its query in the body, reads the stream from `fetch` instead, and
+reopens it itself, with `Last-Event-ID`. A client using `EventSource` calls
+`close()` when it receives `closed`, since `EventSource` would otherwise
+reopen it.
 
 A relay limits how many subscriptions one client may have open at once
 (§5), and refuses more with `rate-limited`.
@@ -849,7 +894,7 @@ curl -G https://relay.example.com/count \
 ```
 
 The query is sent as to `/query` (§2.2): with `GET` in its one URL, or with
-`POST` if it's too long, and the relay may refuse it with `unsupported`
+`POST` (or `QUERY`) if it's too long, and the relay may refuse it with `unsupported`
 (§2.4), as it may the same query. Joins are allowed, so
 a client can count reactions from the people it follows. A count query has
 no `sort`, `limit` or `fields`, which make it `invalid`, and its answer has no pages.
@@ -1086,6 +1131,7 @@ opens it again with a new one.
   },
   "requestEncodings": ["zstd", "br", "gzip"],
   "countHll": true,
+  "queryMethod": true,
   "indexModes": ["exact", "text", "prefix", "sort"],
   "keepsVersions": true,
   "members": ["id", "author", "key", "kind", "published", "updated", "slot", "space", "prev", "expires", "nonce", "body", "sig"],
@@ -1139,6 +1185,8 @@ opens it again with a new one.
   history) or only heads.
 - `countHll` says whether the relay gives HyperLogLog registers with counts
   (§2.7).
+- `queryMethod` says whether the relay takes queries and counts with `QUERY`
+  (§2.2). Without it, it doesn't.
 
 ## 6. Kinds
 
