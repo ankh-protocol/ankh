@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import * as zlib from 'node:zlib';
-import { authHeader, canonical, createAuth, definitionBytes, DELETION_KIND, digest, digestFromHash, digestOf, formatAddress, H, hllDecode, hllEstimate, KEY_DEFINITION, KEY_KIND, KIND_TYPE, kindOf, MEMBER_KIND, percentEncode, queryTarget, SPACE_KIND, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
+import { authHeader, canonical, createAuth, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, KEY_DEFINITION, KEY_KIND, KIND_TYPE, kindOf, MEMBER_KIND, percentEncode, queryTarget, SPACE_KIND, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
 import { DEFINITIONS, K, makeIdentity, record, T0, text, type TestIdentity } from '../../ref/test/helpers.ts';
 import { createRelay, type Relay } from '../src/server.ts';
 
@@ -139,7 +139,7 @@ test('definitions at /ipfs/: kind-missing, PUT the bytes, then the kind is taken
     assert.equal(res.headers.get('etag'), `"${kind}"`);
     assert.equal(res.headers.get('access-control-allow-origin'), '*');
     assert.deepEqual(bytes, definitionBytes(poll));
-    assert.equal(digestOf(JSON.parse(new TextDecoder().decode(bytes))), kind);
+    assert.equal(cidOf(JSON.parse(new TextDecoder().decode(bytes))), kind);
     assert.equal((await r.call(`/ipfs/${kind}`, { headers: { 'If-None-Match': `"${kind}"` } })).status, 304);
     // As a raw block, the same bytes, for IPFS tools that verify them.
     for (const [path, accept] of [[`/ipfs/${kind}?format=raw`, ''], [`/ipfs/${kind}`, 'application/vnd.ipld.raw']] as const) {
@@ -155,11 +155,11 @@ test('definitions at /ipfs/: kind-missing, PUT the bytes, then the kind is taken
     const wrong = await r.put(K.note, definitionBytes(poll), KIND_TYPE);
     assert.deepEqual([wrong.status, wrong.body.error, wrong.body.message], [400, 'invalid', 'the bytes don\'t hash to the CID']);
     const raw = utf8('hello');
-    const other = await r.put(digest(raw), raw, KIND_TYPE);
+    const other = await r.put(rawCid(raw), raw, KIND_TYPE);
     assert.deepEqual([other.status, other.body.error], [422, 'unsupported']);
     // The same definition written another way, at the CID of those bytes: no kind's.
     const indented = utf8(JSON.stringify(poll, null, 2));
-    const loose = await r.put(digestFromHash(H(indented), 'json'), indented, KIND_TYPE);
+    const loose = await r.put(cidFromHash(H(indented), 'json'), indented, KIND_TYPE);
     assert.deepEqual([loose.status, loose.body.error, loose.body.message], [400, 'invalid', 'the bytes aren\'t the definition\'s canonical form']);
     // The media type says the bytes are a definition: without it, or as plain JSON, they're refused before anything else.
     for (const type of [undefined, 'application/json', 'text/plain']) {

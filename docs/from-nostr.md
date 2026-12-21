@@ -19,7 +19,7 @@ with its key, and the wire, which is plain HTTP.
 | pubkey, npub | identity: a DID, `did:key:z4cy…` | An SLH-DSA root key that only issues other keys ([02](../spec/02-identity.md)). One form everywhere, no bech32. |
 | nsec | the root's seed | Kept offline if you can; devices hold signing keys of their own ([02 §5](../spec/02-identity.md#5-managing-keys-non-normative)). |
 | the key that signs | a signing key, issued in a key record | One per device or app, revocable ([03](../spec/03-keys.md)). |
-| kind number | kind: the digest of a definition | Anyone can define one; relays check records against it ([04 §5](../spec/04-records.md#5-kinds)). |
+| kind number | kind: the CID of a definition | Anyone can define one; relays check records against it ([04 §5](../spec/04-records.md#5-kinds)). |
 | NIP | definition, and `kind-info` | The definition is what relays check; `kind-info` is the documentation, which anyone can publish and edit ([04 §10.2](../spec/04-records.md#102-kind-information)). |
 | `tags` and `content` | `body` | One JSON object, with named fields ([04 §1.1](../spec/04-records.md#11-the-body)). |
 | `d` tag | `slot` | Which instance of an addressable kind. |
@@ -81,10 +81,10 @@ Member by member ([04 §1](../spec/04-records.md#1-format)):
 
 | Nostr | Ankh | Why |
 | --- | --- | --- |
-| `id`: SHA-256 of `[0, pubkey, created_at, kind, tags, content]`, in hex | `id`: the digest of the record's canonical JSON ([RFC 8785](https://www.rfc-editor.org/rfc/rfc8785)) without `id` and `sig`, as a CID | Records have optional members and a free-form body, so they're hashed as JSON, not as a fixed array |
-| `pubkey` | `author`, the identity, and `key`, the digest of the signing key | The identity outlives the keys that sign for it |
+| `id`: SHA-256 of `[0, pubkey, created_at, kind, tags, content]`, in hex | `id`: the CID of the record's canonical JSON ([RFC 8785](https://www.rfc-editor.org/rfc/rfc8785)) without `id` and `sig` | Records have optional members and a free-form body, so they're hashed as JSON, not as a fixed array |
+| `pubkey` | `author`, the identity, and `key`, the CID of the signing key | The identity outlives the keys that sign for it |
 | `created_at`, Unix seconds | `published`, an ISO 8601 timestamp with milliseconds, and `updated` on addressable records | A quick reply no longer ties its parent, and an edit keeps its place in feeds ([01 §7](../spec/01-encoding.md#7-timestamps)) |
-| `kind`, a number | `kind`, a digest | `<post>` in examples stands for its 51 characters |
+| `kind`, a number | `kind`, a CID | `<post>` in examples stands for its 51 characters |
 | `tags`, `content` | `body` | Fields with names, which relays can query by path |
 | `d` tag | `slot` | A member relays don't have to dig out of `tags`. Posts have one too, a random string, so they can be edited |
 | `expiration` tag (NIP-40) | `expires` | Relays enforce it; it's signed, so no one can keep an ephemeral record ([04 §7](../spec/04-records.md#7-expiration)) |

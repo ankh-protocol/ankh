@@ -1,13 +1,13 @@
 // Measures how close compressed JSON comes to a binary layout for records
 // (rationale, "JSON over HTTP, compressed"). The binary layout is the one
-// proposed in #13, adapted to today's records: kinds as digests, regular and
+// proposed in #13, adapted to today's records: kinds as CIDs, regular and
 // addressable records, and several `prev`.
 //
 //   node scripts/measure-compression.ts
 
 import { brotliCompressSync, constants, gzipSync, zstdCompressSync } from 'node:zlib';
 import { parseKey } from '../src/algs.ts';
-import { b64u, concat, digestHash, utf8 } from '../src/codec.ts';
+import { b64u, concat, cidHash, utf8 } from '../src/codec.ts';
 import { type AnkhRecord } from '../src/record.ts';
 import { KEY_KIND, POST_KIND, PROFILE_KIND } from '../src/kinds.ts';
 import { record, K, makeIdentity, text } from '../test/helpers.ts';
@@ -70,10 +70,10 @@ function ms(t: string): Uint8Array {
 }
 
 const field = (bytes: Uint8Array) => concat(uleb(bytes.length), bytes);
-const raw32 = (d: string) => digestHash(d);
+const raw32 = (d: string) => cidHash(d);
 
 /**
- * A record in #13's layout: fixed-size raw fields (the kind a raw digest),
+ * A record in #13's layout: fixed-size raw fields (the kind a raw hash),
  * then for an addressable record its `updated` and length-prefixed slot, then
  * the body. A key record's body has the key it issues as raw bytes.
  */

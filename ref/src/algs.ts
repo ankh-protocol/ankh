@@ -1,9 +1,9 @@
-// 01 §4–6: algorithms, keys as did:key DIDs, key digests and signatures.
+// 01 §4–6: algorithms, keys as did:key DIDs, key CIDs and signatures.
 
 import { falcon512padded } from '@noble/post-quantum/falcon.js';
 import { ml_kem768 } from '@noble/post-quantum/ml-kem.js';
 import { slh_dsa_sha2_128s } from '@noble/post-quantum/slh-dsa.js';
-import { b58, b64u, concat, digest, digestBytes, fail, H, utf8, varint } from './codec.ts';
+import { b58, b64u, concat, rawCid, cidBytes, fail, H, utf8, varint } from './codec.ts';
 
 /**
  * The algorithms, by this implementation's own short names. `falcon512` is
@@ -97,17 +97,17 @@ export function rootOf(identity: string): string | undefined {
   return isIdentity(identity) ? identity : undefined;
 }
 
-/** kd(k) = H(UTF-8(k)), where k is the key's did:key. */
-export function keyDigest(k: string): string {
-  return digest(utf8(k));
+/** kc(k) = H(UTF-8(k)), where k is the key's did:key. */
+export function keyCid(k: string): string {
+  return rawCid(utf8(k));
 }
 
-/** 01 §6: what Falcon signs, since it has no context parameter: context ‖ 0x00 ‖ digest. */
-function falconMessage(digest: string, context: Context): Uint8Array {
-  return concat(utf8(context), new Uint8Array([0]), digestBytes(digest));
+/** 01 §6: what Falcon signs, since it has no context parameter: context ‖ 0x00 ‖ CID. */
+function falconMessage(cid: string, context: Context): Uint8Array {
+  return concat(utf8(context), new Uint8Array([0]), cidBytes(cid));
 }
 
-function verifyBytes(alg: SigAlg, publicKey: Uint8Array, sig: unknown, digest: string, context: Context): boolean {
+function verifyBytes(alg: SigAlg, publicKey: Uint8Array, sig: unknown, cid: string, context: Context): boolean {
   let sigBytes: Uint8Array;
   try {
     sigBytes = b64u.decode(sig, 'signature');
@@ -115,38 +115,38 @@ function verifyBytes(alg: SigAlg, publicKey: Uint8Array, sig: unknown, digest: s
     return false;
   }
   try {
-    if (alg === 'slh128s') return slh_dsa_sha2_128s.verify(sigBytes, digestBytes(digest), publicKey, { context: utf8(context) });
-    return falcon512padded.verify(sigBytes, falconMessage(digest, context), publicKey);
+    if (alg === 'slh128s') return slh_dsa_sha2_128s.verify(sigBytes, cidBytes(cid), publicKey, { context: utf8(context) });
+    return falcon512padded.verify(sigBytes, falconMessage(cid, context), publicKey);
   } catch {
     return false;
   }
 }
 
 /** Verify a signature by a typed signing key. */
-export function verify(key: string, sig: unknown, digest: string, context: Context): boolean {
+export function verify(key: string, sig: unknown, cid: string, context: Context): boolean {
   const { alg, publicKey } = parseKey(key);
   if (alg === 'mlkem768') fail('invalid', 'ML-KEM keys cannot sign');
-  return verifyBytes(alg, publicKey, sig, digest, context);
+  return verifyBytes(alg, publicKey, sig, cid, context);
 }
 
 /** Verify a signature by a root key, written as its did:key (02 §1). */
-export function verifyRoot(root: string, sig: unknown, digest: string, context: Context): boolean {
+export function verifyRoot(root: string, sig: unknown, cid: string, context: Context): boolean {
   let publicKey: Uint8Array;
   try {
     publicKey = parseKey(root, 'root').publicKey;
   } catch {
     return false;
   }
-  return verifyBytes('slh128s', publicKey, sig, digest, context);
+  return verifyBytes('slh128s', publicKey, sig, cid, context);
 }
 
 /** A key that can sign. `deterministic` is for test vectors only; real signers use fresh randomness. */
 export interface Signer {
   /** The key, as a did:key. */
   readonly key: string;
-  /** Its key digest. */
+  /** Its key CID. */
   readonly id: string;
-  sign(digest: string, context: Context): string;
+  sign(cid: string, context: Context): string;
 }
 
 /** A root key. A did:key identity is its own root, so `identity` and `key` are the same string. */
@@ -168,11 +168,11 @@ export function signer(alg: SigAlg, seed?: Uint8Array, opts: { deterministic?: b
     const key = formatKey(alg, publicKey);
     return {
       key,
-      id: keyDigest(key),
+      id: keyCid(key),
       identity: key,
-      sign(digest, context) {
+      sign(cid, context) {
         return b64u.encode(
-          slh_dsa_sha2_128s.sign(digestBytes(digest), secretKey, {
+          slh_dsa_sha2_128s.sign(cidBytes(cid), secretKey, {
             context: utf8(context),
             ...(opts.deterministic ? { extraEntropy: false } : {}),
           }),
@@ -184,9 +184,9 @@ export function signer(alg: SigAlg, seed?: Uint8Array, opts: { deterministic?: b
   const key = formatKey(alg, publicKey);
   return {
     key,
-    id: keyDigest(key),
-    sign(digest, context) {
-      const msg = falconMessage(digest, context);
+    id: keyCid(key),
+    sign(cid, context) {
+      const msg = falconMessage(cid, context);
       if (!opts.deterministic) return b64u.encode(falcon512padded.sign(msg, secretKey));
       let counter = 0;
       const random = (n = 0) => {
@@ -210,7 +210,7 @@ export interface KemKeyPair {
 export function kemKeyPair(seed?: Uint8Array): KemKeyPair {
   const { publicKey, secretKey } = ml_kem768.keygen(seed);
   const key = formatKey('mlkem768', publicKey);
-  return { key, id: keyDigest(key), secretKey };
+  return { key, id: keyCid(key), secretKey };
 }
 
 export { ml_kem768 };

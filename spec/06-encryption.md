@@ -52,7 +52,7 @@ An addressable record of kind `encryption-key`
 ```
 
 - The body has exactly one field, `kem`, with an ML-KEM-768 key as a `did:key`
-  ([01 §5](01-encoding.md#5-keys-and-key-digests)). Clients refuse to
+  ([01 §5](01-encoding.md#5-keys-and-key-cids)). Clients refuse to
   encrypt to a key of another algorithm.
 - To change the key, the identity publishes a new version at the same
   address. Clients SHOULD change it at least monthly, and keep old

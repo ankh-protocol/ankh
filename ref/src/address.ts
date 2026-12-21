@@ -2,7 +2,7 @@
 // space (11 §2), the space's address followed by `/<identity>/<kind>/<slot>`.
 
 import { isIdentity } from './algs.ts';
-import { decodeSlot, encodeSlot, isObjectDigest } from './codec.ts';
+import { decodeSlot, encodeSlot, isObjectCid } from './codec.ts';
 // Used only inside functions: kinds.ts imports this module too.
 import { SPACE_KIND } from './kinds.ts';
 
@@ -36,13 +36,13 @@ export function formatAddress(author: string, kind: string, slot: string, space?
 function parseTriple(parts: string[]): Address | undefined {
   const [author, kind, encoded] = parts as [string, string, string];
   const slot = decodeSlot(encoded);
-  if (!isIdentity(author) || !isObjectDigest(kind) || slot === undefined || [...slot].length > MAX_SLOT_LENGTH) return undefined;
+  if (!isIdentity(author) || !isObjectCid(kind) || slot === undefined || [...slot].length > MAX_SLOT_LENGTH) return undefined;
   return { author, kind, slot };
 }
 
 /**
  * 01 §8: the parts of an address in its one canonical form: an identity, a
- * kind (a digest, 04 §5.1) and a slot, and the space it is in, if any (11 §2).
+ * kind (a CID, 04 §5.1) and a slot, and the space it is in, if any (11 §2).
  * A space record's address is its own space. Undefined if it isn't one.
  */
 export function parseAddress(s: unknown): Address | undefined {

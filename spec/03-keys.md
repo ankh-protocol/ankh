@@ -14,7 +14,7 @@ other records:
 | Member | In a key record |
 | --- | --- |
 | `key` | The author's root ([02 §1](02-identity.md#1-the-identity)), as a `did:key`: the root signs key records. For a `did:key` identity it is the same string as the `author`. No other record may name a root. |
-| `slot` | The key digest ([01 §5](01-encoding.md#5-keys-and-key-digests)) of the signing key it issues; for a limited key, `D({"allow": allow, "key": key})`, the digest ([01 §2](01-encoding.md#2-hashing)) of its `allow` and its key (§1.1). Records signed with the key name this in their `key`. |
+| `slot` | The key CID ([01 §5](01-encoding.md#5-keys-and-key-cids)) of the signing key it issues; for a limited key, `D({"allow": allow, "key": key})`, the CID ([01 §2](01-encoding.md#2-hashing)) of its `allow` and its key (§1.1). Records signed with the key name this in their `key`. |
 | `expires` | Not allowed: records signed with the key have to stay checkable. A key's lifetime is its `until` field. |
 
 `sig` follows the rule for every record: it is made by the key `key` names,
@@ -24,12 +24,12 @@ Its body:
 
 | Field | Required | Meaning |
 | --- | --- | --- |
-| `key` | yes | The signing key it issues, as a `did:key` ([01 §5](01-encoding.md#5-keys-and-key-digests)) of a signing algorithm ([01 §4](01-encoding.md#4-algorithms)). Its key digest MUST equal `slot`, unless the record has `allow`. |
+| `key` | yes | The signing key it issues, as a `did:key` ([01 §5](01-encoding.md#5-keys-and-key-cids)) of a signing algorithm ([01 §4](01-encoding.md#4-algorithms)). Its key CID MUST equal `slot`, unless the record has `allow`. |
 | `allow` | no | Limits the key to the records these filters match (§1.1): 1 to 8 of them. Absent, the key signs anything but key records. |
 | `name` | no | A label for people, such as the device the key is on. |
 | `until` | no | A timestamp ([01 §7](01-encoding.md#7-timestamps)). After it, relays stop accepting new records signed with the key (§5). |
 | `revoked` | no | The key is revoked (§4): `retired` or `compromised`. |
-| `endorsed` | no | The ids of records signed with the key that the root vouches for (§5): an array of digests, each once. |
+| `endorsed` | no | The ids of records signed with the key that the root vouches for (§5): an array of CIDs, each once. |
 | `content` | no | A description of the key. |
 
 Its definition ([04 §5.2](04-records.md#52-definitions)) says the same, except
@@ -40,7 +40,7 @@ rules of the core kind:
 {
   "name": "key",
   "storage": "addressable",
-  "slot": { "type": "digest" },
+  "slot": { "type": "cid" },
   "expires": "forbidden",
   "deletable": false,
   "fields": {
@@ -76,7 +76,7 @@ An example:
 }
 ```
 
-Because the slot is the key digest of the key, or the digest of its `allow`
+Because the slot is the key CID of the key, or the CID of its `allow`
 and key, every version of a key record issues the same key with the same
 limits. An identity can issue one key at two addresses only by limiting it
 differently, which §1.1 says not to do.

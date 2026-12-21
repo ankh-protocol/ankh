@@ -72,7 +72,7 @@ Typical constraints, for definitions to copy:
     "type": "object",
     "fields": {
       "author": { "type": "identity", "index": ["exact"] },
-      "kind": { "type": "digest", "index": ["exact"] },
+      "kind": { "type": "cid", "index": ["exact"] },
       "slot": { "type": "string", "max": 512, "index": ["exact"] },
       "space": { "type": "address", "index": ["exact"] },
       "id": { "type": "id", "index": ["exact"] },
@@ -94,7 +94,7 @@ Every file a record points to, an image, a video, a sound, a document, is a
 | --- | --- | --- | --- |
 | `url` | `url` | yes | Where to fetch it. |
 | `type` | `string` | no | Its media type: `image/jpeg`, `video/mp4`. |
-| `hash` | `digest` | no | The SHA-256 of the file, as a digest of bytes, `raw` ([01 §2](01-encoding.md#2-hashing)), so that clients can check what they fetched, and find copies elsewhere: Blossom servers name files by the same hash in hex. |
+| `hash` | `cid` | no | The SHA-256 of the file, as a CID of bytes, `raw` ([01 §2](01-encoding.md#2-hashing)), so that clients can check what they fetched, and find copies elsewhere: Blossom servers name files by the same hash in hex. |
 | `size` | `integer` | no | Its size in bytes. |
 | `width`, `height` | `integer` | no | Its size in pixels, for images and video, so clients can make room before it loads. |
 | `durationMs` | `integer` | no | Its length, for sound and video. |
@@ -111,7 +111,7 @@ Definitions declare it once, as a named type, and refer to it:
       "fields": {
         "url": { "type": "url", "max": 2048 },
         "type": { "type": "string", "max": 128, "pattern": "[a-z]+/[a-zA-Z0-9.+\\-]+" },
-        "hash": { "type": "digest" },
+        "hash": { "type": "cid" },
         "size": { "type": "integer" },
         "width": { "type": "integer" },
         "height": { "type": "integer" },
@@ -149,7 +149,7 @@ icon, is a media object too, named for what it is.
   | Member | Type | Required | Meaning |
   | --- | --- | --- | --- |
   | `author` | `identity` | yes | Whose record it is. |
-  | `kind` | `digest` | yes | Its kind. |
+  | `kind` | `cid` | yes | Its kind. |
   | `id` | `id` | yes | The record seen: a regular record, or the version of an address. |
   | `slot` | `string` | if addressable | With it, the reference is to the address. |
   | `space` | `address` | if in a space | The space it is in ([11 §2](11-spaces.md#2-records-in-a-space)). |
@@ -163,7 +163,7 @@ icon, is a media object too, named for what it is.
     "type": "object",
     "fields": {
       "author": { "type": "identity", "index": ["exact"] },
-      "kind": { "type": "digest", "index": ["exact"] },
+      "kind": { "type": "cid", "index": ["exact"] },
       "slot": { "type": "string", "max": 512, "index": ["exact"] },
       "space": { "type": "address", "index": ["exact"] },
       "id": { "type": "id", "index": ["exact"] },

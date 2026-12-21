@@ -65,7 +65,7 @@ subscriptions as Server-Sent Events, CORS, and compressed JSON
   `ref/scripts/measure-compression.ts`).
 - [ ] **A shared dictionary** ([RFC 9842](https://www.rfc-editor.org/rfc/rfc9842))
   of common members and kinds. In zstd it brings a lone post from
-  about 10% over binary to about 3%, now that kinds are digests, and does nothing for pages; decide
+  about 10% over binary to about 3%, now that kinds are CIDs, and does nothing for pages; decide
   whether that's worth defining one.
 - [ ] **Publishing several records at once**, for a merge whose branches a
   relay lacks, and for relays syncing with each other. HTTP/2 makes many
@@ -99,7 +99,7 @@ find it again when its server is gone.
   files to cdn.example.com?" ([08 §2.3](../spec/08-signers.md#23-sign)).
   This is [open question 3](rationale.md#open-questions).
 - [x] **Media in records.** A media object, for what NIP-92's `imeta` tags
-  say: the URL, the hash as a digest, the type, size and dimensions, alt
+  say: the URL, the hash as a CID, the type, size and dimensions, alt
   text and a placeholder, so clients can check a file and find copies of it
   elsewhere ([09 §3](../spec/09-conventions.md#3-media)).
 - [ ] **A user's servers**, as Blossom's kind 10063 lists them, so clients
@@ -460,7 +460,7 @@ Ankh already makes a follow one record per followed identity
 - [x] A one-per-target record about an address (a reaction to an article)
   puts the address in its slot ([04 §5.2](../spec/04-records.md#52-definitions)).
   An `ankh:` address with a random slot is about 125 characters, now that its
-  kind is a digest. Slots are up to 512 characters
+  kind is a CID. Slots are up to 512 characters
   ([04 §1](../spec/04-records.md#1-format)), as AT Protocol allows for its
   space keys, which fits that.
 - [ ] An address with a long slot still won't fit in another's slot, its
@@ -483,13 +483,13 @@ Ankh already makes a follow one record per followed identity
 
 ### Kind definitions
 
-A kind is the digest of its definition, a schema relays check records against
+A kind is the CID of its definition, a schema relays check records against
 and index by, which relays serve and take at `/ipfs/<kind>`
 ([04 §5](../spec/04-records.md#5-kinds), [05 §6](../spec/05-relays.md#6-kinds),
 [rationale](rationale.md#kinds-are-definitions-named-by-their-hash)).
 
 - [x] Decide how custom kinds are named. Earlier drafts used a reversed
-  domain and a name, `pub.ditto.theme`; a kind is now the digest of its
+  domain and a name, `pub.ditto.theme`; a kind is now the CID of its
   definition, so no names need allocating.
 - [x] A way for people to publish their own kind definitions, which relays
   enforce: `PUT /ipfs/<kind>`, and documentation in `kind-info` records
@@ -557,7 +557,7 @@ and index by, which relays serve and take at `/ipfs/<kind>`
 ### Identities and keys as DIDs
 
 - [x] Write identities and every other key as `did:key`
-  ([01 §5](../spec/01-encoding.md#5-keys-and-key-digests)), and addresses as
+  ([01 §5](../spec/01-encoding.md#5-keys-and-key-cids)), and addresses as
   `ankh:` URIs ([01 §8](../spec/01-encoding.md#8-uris)).
 - [x] Write digests as multihashes, so they name their hash function
   ([01 §2](../spec/01-encoding.md#2-hashing)).
@@ -565,6 +565,9 @@ and index by, which relays serve and take at `/ipfs/<kind>`
   for other bytes, so Ankh has two encodings: base58btc for identifiers and
   base64url for payloads ([01 §2](../spec/01-encoding.md#2-hashing),
   [rationale](rationale.md#base58btc-for-identifiers-base64url-for-payloads)).
+- [x] Call them CIDs rather than digests, and the type that holds one `cid`,
+  since a digest reads as a SHA-256 in hex
+  ([rationale](rationale.md#cids-not-digests)).
 - [ ] A multicodec code of Ankh's own for a binary form of records, if
   there is one, beside `json`.
 - [x] Name the author's root in a key record's `key`, apart from the

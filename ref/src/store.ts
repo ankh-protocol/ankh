@@ -8,7 +8,7 @@
 // `publish` validates and stores in one step.
 
 import { MULTICODEC_NAME, parseKey } from './algs.ts';
-import { AnkhError, b64u, canonical, fail, isObjectDigest, timestamp, utf8 } from './codec.ts';
+import { AnkhError, b64u, canonical, fail, isObjectCid, timestamp, utf8 } from './codec.ts';
 import { hllOf } from './hll.ts';
 import { formatAddress, parseSpace } from './address.ts';
 import { addressOf, checkEnvelope, deletedTargets, isAddressable, timeOf, type AnkhRecord } from './record.ts';
@@ -141,7 +141,7 @@ export function encodeCursor(p: Position): string {
 export function decodeCursor(s: string): Position {
   try {
     const [value, id] = JSON.parse(new TextDecoder().decode(b64u.decode(s))) as [Scalar | null, string];
-    if (typeof id !== 'string' || !isObjectDigest(id) || (value !== null && !['string', 'number', 'boolean'].includes(typeof value))) throw new Error();
+    if (typeof id !== 'string' || !isObjectCid(id) || (value !== null && !['string', 'number', 'boolean'].includes(typeof value))) throw new Error();
     return { value: value ?? undefined, id };
   } catch {
     fail('invalid', 'not a cursor this relay made');
@@ -222,7 +222,7 @@ export class Store {
    * of the definition of a kind it knows, core or learned.
    */
   block(cid: string): Uint8Array | undefined {
-    if (!isObjectDigest(cid)) return undefined;
+    if (!isObjectCid(cid)) return undefined;
     const d = this.definition(cid);
     return d && definitionBytes(d);
   }

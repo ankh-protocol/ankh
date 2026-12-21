@@ -17,7 +17,7 @@ The identity is a DID, and its **root** is the key the DID names. This draft
 defines one DID method for identities, `did:key`: the identity is an
 SLH-DSA-SHA2-128s public key
 ([01 §4](01-encoding.md#4-algorithms)), 32 bytes, written as its `did:key`
-([01 §5](01-encoding.md#5-keys-and-key-digests)):
+([01 §5](01-encoding.md#5-keys-and-key-cids)):
 
 ```
 did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4
@@ -51,7 +51,7 @@ needed only to issue and revoke keys, so it can be kept offline (§5).
 | **Signing keys** | FN-DSA-512 (Falcon-512 in this draft, [01 §4](01-encoding.md#4-algorithms)) | yes, in key records | sign everything else; an identity can have any number, such as one per device |
 | **Encryption key** | ML-KEM-768 | yes, in an `encryption-key` record ([06](06-encryption.md#2-encryption-keys)) | receives private messages |
 
-All three are written as `did:key` DIDs ([01 §5](01-encoding.md#5-keys-and-key-digests)).
+All three are written as `did:key` DIDs ([01 §5](01-encoding.md#5-keys-and-key-cids)).
 
 Any signing key the identity has issued and not revoked signs for the whole
 identity, unless the root limited it to some records, as for a key an app
@@ -66,8 +66,8 @@ its `key` is the author's root, as a `did:key`
 ([03 §1](03-keys.md#1-the-key-record)). For a `did:key` identity, that is the
 same string as the `author`.
 
-Every other record carries in `key` the key digest of the signing key that
-signed it, or for a limited key, the digest of its limits and key
+Every other record carries in `key` the key CID of the signing key that
+signed it, or for a limited key, the CID of its limits and key
 ([03 §1.1](03-keys.md#11-limited-keys)):
 
 ```json
@@ -80,8 +80,8 @@ signed it, or for a limited key, the digest of its limits and key
 ```
 
 The signing key itself is in the key record at the address (`author`, `key`,
-the key digest): its slot is the key digest of the key it issues, or that
-digest of a limited key ([03 §1](03-keys.md#1-the-key-record)). A verifier
+the key CID): its slot is the key CID of the key it issues, or the CID
+of a limited key ([03 §1](03-keys.md#1-the-key-record)). A verifier
 fetches that key record once ([05 §3](05-relays.md#3-keys)), checks it, and
 checks the record's signature with the key it issues, and that the record is
 within the key's limits if it has any. It caches the key record, so later records signed with

@@ -9,7 +9,7 @@ import { matchesRecord, type Filter } from './query.ts';
 export interface KeyState {
   /** The typed signing key. */
   key: string;
-  /** The slot of its key records, which records signed with it name in `key`: its key digest, or with `allow`, the digest of both (03 §1). */
+  /** The slot of its key records, which records signed with it name in `key`: its key CID, or with `allow`, the CID of both (03 §1). */
   id: string;
   /** What the key may sign, if its key record limits it (03 §1.1). The same in every version. */
   allow?: Filter[];

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { b58, b64u, canonical, decodeSlot, digest, digestBytes, digestHash, digestOf, encodeSlot, H, isDigest, isObjectDigest, utf8 } from '../src/codec.ts';
-import { formatKey, isIdentity, keyDigest, parseKey } from '../src/algs.ts';
+import { b58, b64u, canonical, decodeSlot, rawCid, cidBytes, cidHash, cidOf, encodeSlot, H, isCid, isObjectCid, utf8 } from '../src/codec.ts';
+import { formatKey, isIdentity, keyCid, parseKey } from '../src/algs.ts';
 import { key, root } from './helpers.ts';
 
 test('canonical form sorts members and strips whitespace (RFC 8785)', () => {
@@ -16,25 +16,25 @@ test('canonical form rejects non-integers, negatives and lone surrogates', () =>
   assert.throws(() => canonical({ s: '\ud800' }), /surrogate/);
 });
 
-test('digests ignore member order and leave out the named members', () => {
-  assert.equal(digestOf({ a: 1, b: 2, sig: 'x' }, 'sig'), digestOf({ b: 2, a: 1 }));
-  assert.match(digestOf({}), /^z3v8Aua[1-9A-HJ-NP-Za-km-z]{44}$/);
+test('CIDs of objects ignore member order and leave out the named members', () => {
+  assert.equal(cidOf({ a: 1, b: 2, sig: 'x' }, 'sig'), cidOf({ b: 2, a: 1 }));
+  assert.match(cidOf({}), /^z3v8Aua[1-9A-HJ-NP-Za-km-z]{44}$/);
 });
 
-test('digests are CIDv1s of SHA-256 in base58btc, json for objects and raw for other bytes, and nothing else', () => {
-  const d = digestOf({ hello: 'world' });
+test('CIDs are CIDv1s of SHA-256 in base58btc, json for objects and raw for other bytes, and nothing else', () => {
+  const d = cidOf({ hello: 'world' });
   const hash = H(utf8(canonical({ hello: 'world' })));
   assert.equal(d, 'z' + b58.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...hash])));
   assert.equal(d.length, 51);
-  assert.ok(isDigest(d) && isObjectDigest(d));
-  assert.deepEqual(digestBytes(d), new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...hash]));
-  assert.deepEqual(digestHash(d), hash);
+  assert.ok(isCid(d) && isObjectCid(d));
+  assert.deepEqual(cidBytes(d), new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...hash]));
+  assert.deepEqual(cidHash(d), hash);
 
-  const r = digest(utf8('hello'));
+  const r = rawCid(utf8('hello'));
   assert.equal(r, 'z' + b58.encode(new Uint8Array([0x01, 0x55, 0x12, 0x20, ...H(utf8('hello'))])));
   assert.match(r, /^zb2rh[1-9A-HJ-NP-Za-km-z]{44}$/);
-  assert.ok(isDigest(r) && !isObjectDigest(r));
-  assert.equal(digestBytes(r).length, 36);
+  assert.ok(isCid(r) && !isObjectCid(r));
+  assert.equal(cidBytes(r).length, 36);
 
   const cid = (...bytes: number[]) => 'z' + b58.encode(new Uint8Array(bytes));
   for (const bad of [
@@ -49,7 +49,7 @@ test('digests are CIDv1s of SHA-256 in base58btc, json for objects and raw for o
     `${d}1`,
     '1220' + Buffer.from(hash).toString('hex'), // hex, as before
   ]) {
-    assert.equal(isDigest(bad), false, bad);
+    assert.equal(isCid(bad), false, bad);
   }
 });
 
@@ -93,5 +93,5 @@ test('keys are did:keys, checked for type, length, role and canonical form', () 
   assert.throws(() => parseKey(r.key.replace('did:key:z', 'did:key:u')), /did:key/);
   assert.throws(() => parseKey(r.key.replace('did:key:', 'did:web:')), /did:key/);
   assert.throws(() => parseKey(`slh128s:${b64u.encode(parseKey(r.key).publicKey)}`), /did:key/);
-  assert.equal(d.id, keyDigest(d.key));
+  assert.equal(d.id, keyCid(d.key));
 });

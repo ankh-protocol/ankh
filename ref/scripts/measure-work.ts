@@ -10,7 +10,7 @@
 import { createHash } from 'node:crypto';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { CONTEXT, signer } from '../src/algs.ts';
-import { canonical, digestOf, utf8 } from '../src/codec.ts';
+import { canonical, cidOf, utf8 } from '../src/codec.ts';
 import { at, K, makeIdentity } from '../test/helpers.ts';
 
 const ivy = makeIdentity('measure/ivy');
@@ -24,7 +24,7 @@ function post(content: string): Record<string, unknown> {
     published: at(1),
     updated: at(1),
     slot: 'p9yQCUEApK9',
-    body: { content, topics: ['quantum'], reply: { author: ivy.identity, kind: K.post, slot: 'NhtBEBcwHoz', id: digestOf({ x: 1 }) } },
+    body: { content, topics: ['quantum'], reply: { author: ivy.identity, kind: K.post, slot: 'NhtBEBcwHoz', id: cidOf({ x: 1 }) } },
   };
 }
 
@@ -78,6 +78,6 @@ measure('a short post', post('Falcon signatures are 666 bytes. Worth it.'));
 measure('a post of 10,000 characters', post('x'.repeat(10_000)));
 
 const falcon = signer('falcon512');
-const id = digestOf(post('x'));
+const id = cidOf(post('x'));
 const signs = rate(() => falcon.sign(id, CONTEXT.record), 1500);
 console.log(`\nFalcon-512 signature: ${(1000 / signs).toFixed(2)} ms`);

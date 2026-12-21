@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
-import { canonical, digest, digestFromHash, digestOf, H, utf8 } from '../src/codec.ts';
+import { canonical, rawCid, cidFromHash, cidOf, H, utf8 } from '../src/codec.ts';
 import { addressOf, createRecord, type Body, type AnkhRecord } from '../src/record.ts';
 import { definitionResponse, ERROR_STATUS, publishResponse, type ErrorBody, type ErrorCode } from '../src/http.ts';
 import { definitionBytes, DELETION_KIND, KEY_DEFINITION, KEY_KIND, kindOf, type Definition } from '../src/kinds.ts';
@@ -59,11 +59,11 @@ test('a store serves the bytes of every definition it has, core or learned, at i
   for (const d of [KEY_DEFINITION, DEFINITIONS.statement]) {
     const bytes = s.block(kindOf(d))!;
     assert.equal(new TextDecoder().decode(bytes), canonical(d));
-    assert.equal(digestFromHash(H(bytes), 'json'), kindOf(d), 'the bytes are what the CID names');
+    assert.equal(cidFromHash(H(bytes), 'json'), kindOf(d), 'the bytes are what the CID names');
   }
-  // A digest of other bytes, or of an object that isn't a definition it has, names nothing it serves.
-  assert.equal(s.block(digest(utf8('hello'))), undefined);
-  assert.equal(s.block(digestOf({ a: 1 })), undefined);
+  // A CID of other bytes, or of an object that isn't a definition it has, names nothing it serves.
+  assert.equal(s.block(rawCid(utf8('hello'))), undefined);
+  assert.equal(s.block(cidOf({ a: 1 })), undefined);
   assert.equal(s.block('not a cid'), undefined);
 });
 
@@ -78,20 +78,20 @@ test('a definition is refused unless its bytes hash to the kind and are a valid 
   assert.deepEqual(error(put(K.statement, loose)), [400, 'invalid', 'the bytes don\'t hash to the CID']);
   assert.deepEqual(error(put('nope', note)), [400, 'invalid', 'not a CID in the form 01 §2 allows']);
   // A CID of other bytes is one a relay takes nothing for.
-  assert.deepEqual(error(put(digest(note), note)), [422, 'unsupported', 'this relay takes only kind definitions, CIDs of the json codec']);
+  assert.deepEqual(error(put(rawCid(note), note)), [422, 'unsupported', 'this relay takes only kind definitions, CIDs of the json codec']);
   const invalid = (d: unknown) => {
     const bytes = utf8(canonical(d));
-    return error(put(digestOf(d as Record<string, unknown>), bytes));
+    return error(put(cidOf(d as Record<string, unknown>), bytes));
   };
   const bad = { ...DEFINITIONS.statement, fields: { ...DEFINITIONS.statement.fields, n: { type: 'integer', index: ['text'] } } };
   assert.match(String(invalid(bad)[2]), /text indexes strings/);
   assert.match(String(invalid({ name: 'x', storage: 'regular' })[2]), /missing fields/);
-  assert.equal(s.definition(digestOf(bad)), undefined);
+  assert.equal(s.definition(cidOf(bad)), undefined);
   // JSON that hashes to its CID but isn't an object, or isn't UTF-8, is no definition either.
   const array = utf8('[1]');
-  assert.deepEqual(error(put(digestFromHash(H(array), 'json'), array))[0], 400);
+  assert.deepEqual(error(put(cidFromHash(H(array), 'json'), array))[0], 400);
   const latin1 = new Uint8Array([0x22, 0xe9, 0x22]);
-  assert.deepEqual(error(put(digestFromHash(H(latin1), 'json'), latin1)), [400, 'invalid', 'the bytes aren\'t JSON']);
+  assert.deepEqual(error(put(cidFromHash(H(latin1), 'json'), latin1)), [400, 'invalid', 'the bytes aren\'t JSON']);
 });
 
 test('a store may refuse kinds it doesn\'t want, with kind-refused, and keeps taking those it knows', () => {
@@ -250,7 +250,7 @@ test('counts are of regular records and addresses, so a fork counts once, and of
   assert.equal(s.count({ where: { kind: K.post, 'body.reply.id': post.id } }), 1);
   assert.equal(s.count({ where: { kind: K.post, 'body.reply.author': me, 'body.reply.kind': K.post, 'body.reply.slot': post.slot! } }), 1, 'replies to the address, whatever version they saw');
   assert.equal(s.count({ where: { kind: K.statement } }), 1, 'regular records, one each');
-  assert.equal(s.count({ where: { kind: digestOf({ nothing: true }) } }), 0);
+  assert.equal(s.count({ where: { kind: cidOf({ nothing: true }) } }), 0);
   // A count is of everything that matches: it has no sort or limit.
   assert.throws(() => s.count({ where: {}, limit: 1 }), /a count has no limit/);
   assert.throws(() => s.count({ where: {}, sort: { published: -1 } }), /a count has no sort/);

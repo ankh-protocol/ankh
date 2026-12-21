@@ -2,8 +2,8 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { keyDigest } from '../src/algs.ts';
-import { canonical, digestOf } from '../src/codec.ts';
+import { keyCid } from '../src/algs.ts';
+import { canonical, cidOf } from '../src/codec.ts';
 import { formatAddress } from '../src/address.ts';
 import { checkRecord, createRecord, keySlot } from '../src/record.ts';
 import { checkDefinition, DELETION_KIND } from '../src/kinds.ts';
@@ -34,16 +34,16 @@ const code = (e: unknown, keyRecords: unknown[] = [grant]) => {
 /** A copy of the grant with another allow, at the slot that allow gives, re-hashed but not re-signed. */
 const withAllow = (a: unknown) => {
   const e = { ...grant, body: { ...grant.body, allow: a } } as Record<string, unknown>;
-  e.slot = digestOf({ allow: a, key: grant.body.key });
-  e.id = digestOf(e, 'id', 'sig');
+  e.slot = cidOf({ allow: a, key: grant.body.key });
+  e.id = cidOf(e, 'id', 'sig');
   return () => checkRecord(e, testKinds);
 };
 
-test('a limited key\'s key record is at the digest of its allow and key, which its records name', () => {
+test('a limited key\'s key record is at the CID of its allow and key, which its records name', () => {
   const key = app.signing(1).key;
-  assert.equal(grant.slot, digestOf({ allow, key }));
+  assert.equal(grant.slot, cidOf({ allow, key }));
   assert.equal(grant.slot, keySlot(key, allow));
-  assert.notEqual(grant.slot, keyDigest(key));
+  assert.notEqual(grant.slot, keyCid(key));
   assert.equal(chess.id, grant.slot);
   assert.equal(note(['chess']).key, grant.slot);
   assert.deepEqual(resolveKey(app.identity, grant.slot, [grant])?.allow, allow);
@@ -67,10 +67,10 @@ test('a limited key signs only what a filter in its allow matches, indexed or no
   assert.equal(code(deletion([chessArticle, formatAddress(app.identity, K.article, 'other')])), 'invalid', 'every target must be allowed');
 });
 
-test('the same key issued without allow is another grant, at its key digest', () => {
+test('the same key issued without allow is another grant, at its key CID', () => {
   assert.equal(code(record(app, { kind: K.note, body: { content: 'e4', topics: ['news'] } }), [app.issue(0)]), 'valid');
   const plain = app.issue(1);
-  assert.equal(plain.slot, keyDigest(app.signing(1).key));
+  assert.equal(plain.slot, keyCid(app.signing(1).key));
   assert.equal(code(record(app, { kind: K.note, body: { content: 'e4', topics: ['news'] }, n: 1 }), [grant, plain]), 'valid');
   assert.equal(code(note(['news']), [grant, plain]), 'invalid', 'naming the limited grant');
 });
@@ -78,10 +78,10 @@ test('the same key issued without allow is another grant, at its key digest', ()
 test('allow can\'t change between versions, since the slot covers it', () => {
   // The same slot with another allow, or none, breaks the slot rule.
   const forged = { ...grant, body: { ...grant.body, allow: [{ kind: K.note }] } };
-  forged.id = digestOf(forged, 'id', 'sig');
+  forged.id = cidOf(forged, 'id', 'sig');
   assert.throws(() => checkRecord(forged, testKinds), /slot/);
   const dropped = { ...grant, body: { key: grant.body.key } };
-  dropped.id = digestOf(dropped, 'id', 'sig');
+  dropped.id = cidOf(dropped, 'id', 'sig');
   assert.throws(() => checkRecord(dropped, testKinds), /slot/);
 
   // Renewing keeps it.

@@ -27,7 +27,7 @@ Rules for every Ankh object:
   members are allowed.
 
 The hash of an object always covers its canonical form, so two
-serializations of the same object have the same digest. Implementations MAY
+serializations of the same object have the same CID (§2). Implementations MAY
 send non-canonical JSON on the wire.
 
 ## 2. Hashing
@@ -36,9 +36,9 @@ send non-canonical JSON on the wire.
 SHA-256 keeps about 128 bits of preimage resistance against a quantum adversary
 running Grover's algorithm, which is the margin Ankh relies on.
 
-A **digest** is `H` of some bytes written as a
+A **CID** is `H` of some bytes written as a
 [CIDv1](https://github.com/multiformats/cid), which says what was hashed and
-with which function, in base58btc with the
+with which function, in the one form Ankh allows, base58btc with the
 [multibase](https://github.com/multiformats/multibase) prefix `z`:
 
 ```
@@ -60,43 +60,44 @@ z<base58btc(0x01 ‖ varint(codec) ‖ varint(hash function) ‖ varint(length) 
 | --- | --- | --- |
 | SHA-256 | `sha2-256`, `0x12` | 32 bytes (`0x20`) |
 
-SHA-256 is the only function this version allows, so every digest has one of
+SHA-256 is the only function this version allows, so every CID has one of
 two lengths and starts the same way:
 
-| Digest of | Bytes before the hash | Characters | Starts |
+| CID of | Bytes before the hash | Characters | Starts |
 | --- | --- | --- | --- |
 | an object (record ids, kinds, limited keys) | `01 80 04 12 20` | 51 | `z3v8Aua` |
-| other bytes (key digests) | `01 55 12 20` | 49 | `zb2rh` |
+| other bytes (key CIDs) | `01 55 12 20` | 49 | `zb2rh` |
 
 ```
-z3v8AuaUuntbpGQbgBReM2QJBx85AAvbgKDwkYksiQwFsgNKYuA
+z3v8AuaeM8NX76GecCrZaUBv5h7vsf8Fk1ve8NyyHpViMpZuJfY
 zb2rhmSCKbc3dexEcHa9qa1yQAr2fjVFbBqnaSCJGBv1tByGE
 ```
 
-The first is the kind `key`, the digest of its definition; the second, the
-key digest of a signing key (§5).
+The first is the kind `key`, the CID of its definition; the second, the
+key CID of a signing key (§5).
 
-Implementations MUST reject a digest in any other form: another multibase,
-CID version, codec, hash function or length, a bare multihash, or base58btc
-that doesn't decode to exactly these bytes. Where a digest of an object is
-required, as for a record's `id` and `kind`, a digest of other bytes is
-invalid. Every digest has exactly one string, so digests compare and sort as
+Implementations MUST reject a CID in any other form, though it names the
+same bytes: another multibase, such as base32's `bafy…`, a CIDv0 (`Qm…`) or
+other bare multihash, another codec, hash function or length, or base58btc
+that doesn't decode to exactly these bytes. Where a CID of an object is
+required, as for a record's `id` and `kind`, a CID of other bytes is
+invalid. Every CID has exactly one string, so CIDs compare and sort as
 strings.
 
-Because every digest names its function, a later version can add another and
+Because every CID names its function, a later version can add another and
 stop accepting SHA-256 for new records, without changing the form of ids or
 references
-([rationale](../docs/rationale.md#digests-name-their-hash-function)). A
-digest is a CID that IPFS and other CID tools understand: the SHA-256 of
-these JSON bytes, or these bytes
+([rationale](../docs/rationale.md#cids-name-their-hash-function)). IPFS and
+other CID tools understand these CIDs: the SHA-256 of these JSON bytes, or
+these bytes
 ([rationale](../docs/rationale.md#base58btc-for-identifiers-base64url-for-payloads)).
 So relays serve kind definitions at `/ipfs/<kind>`, as IPFS gateways serve
 what a CID names ([05 §6](05-relays.md#6-kinds)).
 
-The **digest of an object** `x`, leaving out some members `m...`, is:
+The **CID of an object** `x`, leaving out some members `m...`, is:
 
 ```
-D(x; m...) = the json digest of UTF-8(C(x without members m...))
+D(x; m...) = the json CID of UTF-8(C(x without members m...))
 ```
 
 ## 3. Binary values
@@ -104,8 +105,8 @@ D(x; m...) = the json digest of UTF-8(C(x without members m...))
 Ankh writes binary values in two encodings, by what they're for:
 
 - **Identifiers**, which people and software compare, sort, index and copy,
-  are base58btc with the multibase prefix `z`: digests (record ids, kinds,
-  key digests) as CIDs (§2), and public keys, identities among them, as
+  are base58btc with the multibase prefix `z`: CIDs (record ids, kinds,
+  key CIDs, §2), and public keys, identities among them, as
   `did:key` DIDs (§5), which say what type of key they hold. Base58btc has
   only letters and digits, leaves out those that look alike (`0`, `O`, `I`,
   `l`), and is selected whole by a double click. Wherever ids are ordered,
@@ -120,7 +121,7 @@ Signatures and ciphertexts are written as base64url without padding
 Decoders MUST reject padding characters, characters outside the base64url
 alphabet, and non-canonical encodings (where the unused low bits of the last
 character are not zero). Every value has exactly one valid encoding, so
-objects cannot be altered without changing their digest.
+objects cannot be altered without changing their CID.
 
 ## 4. Algorithms
 
@@ -154,7 +155,7 @@ table and the placeholder is removed, not kept alongside it. The code
 Implementations MUST support every algorithm in the table, and MUST reject a
 key of any other type, or used in a role the table doesn't allow it.
 
-## 5. Keys and key digests
+## 5. Keys and key CIDs
 
 Every public key, identities included, is written as a
 [`did:key`](https://w3c-ccg.github.io/did-key-spec/) DID:
@@ -180,25 +181,24 @@ did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4
 
 Every `did:key` identity is 56 characters and starts with `did:key:z4cy`. A signing key
 is about 1,240 characters and an encryption key about 1,630, so records name
-those by digest instead.
+those by their CIDs instead.
 
 Implementations MUST reject a key that isn't in this one form: another DID
 method or multibase, an unknown code, a code not written as the shortest
 varint, or base58btc that doesn't re-encode to the same string. Every key has
 exactly one string, so keys compare as strings.
 
-The **key digest** of a key `k`, written as its DID, is:
+The **key CID** of a key `k`, written as its DID, is:
 
 ```
-kd(k) = H(UTF-8(k))
+kc(k) = H(UTF-8(k)), as a CID of bytes, `raw` (§2)
 ```
 
-written as a digest of bytes, `raw` (§2). Because it covers the code, the same
-bytes under a different algorithm have a different digest. A record names the
-signing key that signed it by its key digest ([04 §1](04-records.md#1-format)),
-and a key record's slot is the key digest of the key it issues
-([03 §1](03-keys.md#1-the-key-record)), unless the key record limits the key,
-when both are the digest of its limits and the key
+Because it covers the code, the same bytes under a different algorithm have
+a different CID. A record names the signing key that signed it by its key CID
+([04 §1](04-records.md#1-format)), and a key record's slot is the key CID of
+the key it issues ([03 §1](03-keys.md#1-the-key-record)), unless the key
+record limits the key, when both are the CID of its limits and the key
 ([03 §1.1](03-keys.md#11-limited-keys)).
 
 A `did:key` resolves to a DID document made from the key alone, with that key
@@ -208,14 +208,13 @@ document can't express ([rationale](../docs/rationale.md#identities-are-dids)).
 
 ## 6. Signatures
 
-Every signature is over the bytes of a digest's CID (37 bytes for a SHA-256
-digest of an object), so it covers what was hashed and which hash function
-was used, with a **context string** for domain separation:
+Every signature is over the bytes of a CID (37 bytes for a SHA-256 CID of an
+object), so it covers what was hashed and which hash function was used, with a **context string** for domain separation:
 
-- **SLH-DSA** signs the digest with the pure (not pre-hash) form and the
+- **SLH-DSA** signs those bytes with the pure (not pre-hash) form and the
   context string, as FIPS 205 allows.
 - **Falcon** (the placeholder, §4) has no context parameter, so it signs the
-  message `UTF-8(context) ‖ 0x00 ‖ digest`. How FN-DSA signs will be set when
+  message `UTF-8(context) ‖ 0x00 ‖ CID bytes`. How FN-DSA signs will be set when
   FIPS 206 is published; if it takes a context string, as ML-DSA and SLH-DSA
   do, it will be used as SLH-DSA's is.
 
@@ -274,8 +273,8 @@ ankh:<owner>/<space>/<space slot>/<identity>/<kind>/<slot>
 ```
 
 ```
-ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/z3v8AuacbmJmyspChfF15Vm4PkkEtMrrPrBf3GduKDcZizUFgzu/
-ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/z3v8AuaUuntbpGQbgBReM2QJBx85AAvbgKDwkYksiQwFsgNKYuA/zb2rhmSCKbc3dexEcHa9qa1yQAr2fjVFbBqnaSCJGBv1tByGE
+ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/z3v8AuaU8yyKnPiGw9R6CJnDKzL1LKDyd6i6yQWZBZhD6jfbNiK/
+ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/z3v8AuaeM8NX76GecCrZaUBv5h7vsf8Fk1ve8NyyHpViMpZuJfY/zb2rhmSCKbc3dexEcHa9qa1yQAr2fjVFbBqnaSCJGBv1tByGE
 ```
 
 The first is the identity's profile, whose slot is empty; the second, one of
@@ -288,7 +287,7 @@ written in the second form. So one segment is an identity, three are an
 address, and six are an address in a space, whose first three are always of
 kind `space`.
 
-- The identity and the kind, a digest ([04 §5.1](04-records.md#51-kind-ids)),
+- The identity and the kind, a CID ([04 §5.1](04-records.md#51-kind-ids)),
   are written as they are: neither contains `/`.
 - Each slot is **percent-encoded**: each UTF-8 byte of it is written as
   itself if it is one of `A`–`Z`, `a`–`z`, `0`–`9`, `-`, `.`, `_`, `~` and

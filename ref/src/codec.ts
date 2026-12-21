@@ -1,4 +1,4 @@
-// 01 Encoding: canonical JSON, digests, base64url, base58btc and percent-encoding.
+// 01 Encoding: canonical JSON, CIDs, base64url, base58btc and percent-encoding.
 
 import canonicalize from 'canonicalize';
 import { sha256 } from '@noble/hashes/sha2.js';
@@ -57,12 +57,12 @@ export function hex(bytes: Uint8Array): string {
 }
 
 /**
- * 01 §2: a digest is a CIDv1 in base58btc with the multibase prefix `z`:
+ * 01 §2: a CID is a CIDv1 in base58btc with the multibase prefix `z`:
  * `z` ‖ base58btc(0x01 ‖ varint(codec) ‖ multihash). The codec says what was
- * hashed: `json` (0x0200) for canonical JSON, the digest of an object, and
+ * hashed: `json` (0x0200) for canonical JSON, the CID of an object, and
  * `raw` (0x55) for other bytes. SHA-256 (`sha2-256`, 0x12, 32 bytes) is the
- * only hash function allowed, so a digest of an object is 51 characters and
- * starts `z3v8Aua`, and a digest of other bytes is 49 and starts `zb2rh`.
+ * only hash function allowed, so a CID of an object is 51 characters and
+ * starts `z3v8Aua`, and a CID of other bytes is 49 and starts `zb2rh`.
  */
 export type Codec = 'json' | 'raw';
 
@@ -74,8 +74,8 @@ const PREFIX: Record<Codec, Uint8Array> = {
 const LENGTH: Record<Codec, number> = { json: 51, raw: 49 };
 const BASE58 = /^z[1-9A-HJ-NP-Za-km-z]+$/;
 
-/** A digest's codec and hash, or undefined if it isn't a digest in the one form 01 §2 allows. */
-function parseDigest(x: unknown): { codec: Codec; hash: Uint8Array } | undefined {
+/** A CID's codec and hash, or undefined if it isn't a CID in the one form 01 §2 allows. */
+function parseCid(x: unknown): { codec: Codec; hash: Uint8Array } | undefined {
   if (typeof x !== 'string' || !BASE58.test(x)) return undefined;
   const codec: Codec | undefined = x.length === LENGTH.json ? 'json' : x.length === LENGTH.raw ? 'raw' : undefined;
   if (codec === undefined) return undefined;
@@ -86,50 +86,50 @@ function parseDigest(x: unknown): { codec: Codec; hash: Uint8Array } | undefined
   return { codec, hash: bytes.subarray(prefix.length) };
 }
 
-/** Is this a digest (01 §2), of an object or of other bytes? */
-export function isDigest(x: unknown): x is string {
-  return parseDigest(x) !== undefined;
+/** Is this a CID (01 §2), of an object or of other bytes? */
+export function isCid(x: unknown): x is string {
+  return parseCid(x) !== undefined;
 }
 
-/** Is this the digest of an object, as record ids and kinds are (01 §2)? */
-export function isObjectDigest(x: unknown): x is string {
-  return parseDigest(x)?.codec === 'json';
+/** Is this the CID of an object, as record ids and kinds are (01 §2)? */
+export function isObjectCid(x: unknown): x is string {
+  return parseCid(x)?.codec === 'json';
 }
 
-/** The multicodec name of the hash function that made a digest, as queries give it in `meta.hash` (05 §2.2). */
+/** The multicodec name of the hash function that made a CID, as queries give it in `meta.hash` (05 §2.2). */
 export function hashName(d: string): string | undefined {
-  return isDigest(d) ? 'sha2-256' : undefined;
+  return isCid(d) ? 'sha2-256' : undefined;
 }
 
-/** Write a SHA-256 hash as a digest of what it hashed: canonical JSON, or other bytes. */
-export function digestFromHash(hash: Uint8Array, codec: Codec): string {
+/** Write a SHA-256 hash as a CID of what it hashed: canonical JSON, or other bytes. */
+export function cidFromHash(hash: Uint8Array, codec: Codec): string {
   return 'z' + base58.encode(concat(PREFIX[codec], hash));
 }
 
-/** The digest of some bytes that aren't canonical JSON, such as a key's did:key. */
-export function digest(bytes: Uint8Array): string {
-  return digestFromHash(H(bytes), 'raw');
+/** The CID of some bytes that aren't canonical JSON, such as a key's did:key. */
+export function rawCid(bytes: Uint8Array): string {
+  return cidFromHash(H(bytes), 'raw');
 }
 
-/** The bytes of a digest's CID (37 for an object, 36 for other bytes), which signatures cover. */
-export function digestBytes(d: string): Uint8Array {
-  const p = parseDigest(d);
-  if (p === undefined) fail('invalid', `not a digest: ${d}`);
+/** The bytes of a CID (37 for an object, 36 for other bytes), which signatures cover. */
+export function cidBytes(d: string): Uint8Array {
+  const p = parseCid(d);
+  if (p === undefined) fail('invalid', `not a CID: ${d}`);
   return concat(PREFIX[p.codec], p.hash);
 }
 
-/** The 32-byte SHA-256 hash in a digest. */
-export function digestHash(d: string): Uint8Array {
-  const p = parseDigest(d);
-  if (p === undefined) fail('invalid', `not a digest: ${d}`);
+/** The 32-byte SHA-256 hash in a CID. */
+export function cidHash(d: string): Uint8Array {
+  const p = parseCid(d);
+  if (p === undefined) fail('invalid', `not a CID: ${d}`);
   return p.hash;
 }
 
-/** D(x; omit...): the digest of an object's canonical form without some members. */
-export function digestOf(obj: Record<string, unknown>, ...omit: string[]): string {
+/** D(x; omit...): the CID of an object's canonical form without some members. */
+export function cidOf(obj: Record<string, unknown>, ...omit: string[]): string {
   const copy: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(obj)) if (!omit.includes(k)) copy[k] = v;
-  return digestFromHash(H(utf8ToBytes(canonical(copy))), 'json');
+  return cidFromHash(H(utf8ToBytes(canonical(copy))), 'json');
 }
 
 export function utf8(s: string): Uint8Array {

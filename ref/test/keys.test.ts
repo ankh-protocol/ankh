@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CONTEXT, formatKey, keyDigest, parseKey } from '../src/algs.ts';
+import { CONTEXT, formatKey, keyCid, parseKey } from '../src/algs.ts';
 import { acceptsRecord, canReplaceKeyRecord, resolveKey } from '../src/keys.ts';
 import { validateRecord } from '../src/validate.ts';
 import { at, record, makeIdentity, testKinds, text } from './helpers.ts';
@@ -121,8 +121,8 @@ test('relays take what a key signed while in use, by its time, and from a compro
   assert.deepEqual(state(k0, renewed, retired, compromised, endorsed, more).endorsed, [kept.id, made(50).id].sort());
 });
 
-test('the key digest in a record is the slot of its key record', () => {
+test('the key CID in a record is the slot of its key record', () => {
   const ev = record(alice, { body: text('x'), n: 1 });
-  assert.equal(ev.key, keyDigest(alice.signing(1).key));
+  assert.equal(ev.key, keyCid(alice.signing(1).key));
   assert.equal(ev.key, alice.issue(1).slot);
 });

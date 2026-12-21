@@ -9,7 +9,7 @@ everything else. They descend from Nostr's events, with these differences:
   ([03](03-keys.md));
 - signatures are FN-DSA-512 (Falcon-512 in this draft, 666 bytes), except on
   key records;
-- **a kind is the digest of its definition** (§5): a signed schema that says
+- **a kind is the CID of its definition** (§5): a signed schema that says
   what the body holds, how relays validate and index it, and whether its
   records are regular or addressable. Anyone can publish one, and relays
   refuse records of kinds they have no definition for;
@@ -30,22 +30,22 @@ defines and no kind can change:
 
 | Member | Type | Regular | Addressable | Description |
 | --- | --- | --- | --- | --- |
-| `id` | digest | required | required | `D(record; id, sig)`. |
+| `id` | CID | required | required | `D(record; id, sig)`. |
 | `author` | identity | required | required | The author's identity, a DID: in this draft its root key, as a `did:key` ([02 §1](02-identity.md#1-the-identity)). |
-| `key` | digest or key | required | required | The key that made `sig`: the slot of the key record that issued it, the key digest of a signing key the author issued or, for a limited key, the digest of its `allow` and key ([02 §3](02-identity.md#3-how-a-record-proves-its-author), [03 §1](03-keys.md#1-the-key-record)); or, in a key record and only there, the author's root, as a `did:key`. |
-| `kind` | digest | required | required | What the record is: the digest of its kind's definition (§5). |
+| `key` | CID or key | required | required | The key that made `sig`: the slot of the key record that issued it, the key CID of a signing key the author issued or, for a limited key, the CID of its `allow` and key ([02 §3](02-identity.md#3-how-a-record-proves-its-author), [03 §1](03-keys.md#1-the-key-record)); or, in a key record and only there, the author's root, as a `did:key`. |
+| `kind` | CID | required | required | What the record is: the CID of its kind's definition (§5). |
 | `published` | timestamp | required | required | When the record was made, or for an addressable record, when its address was first published ([01 §7](01-encoding.md#7-timestamps)). The same in every version, but for a merge of two first versions (§6.4). |
 | `updated` | timestamp | not allowed | required | When this version was made. Equal to `published` on a first version, and never earlier. |
 | `slot` | string | not allowed | required | Which instance of the kind (§6). At most 512 characters; may be empty. |
 | `space` | address | optional | optional | The space the record is in ([11](11-spaces.md)), as the address of its space record. Absent on a public record. |
-| `prev` | array of digests | not allowed | optional | The `id`s of the versions this one replaces (§6): one for an edit, several for a merge. 1 to 16 of them, each once. Absent on an address's first version. |
+| `prev` | array of CIDs | not allowed | optional | The `id`s of the versions this one replaces (§6): one for an edit, several for a merge. 1 to 16 of them, each once. Absent on an address's first version. |
 | `expires` | timestamp | optional | optional | When the record stops being valid (§7). MUST be later than the record's time. |
 | `nonce` | integer | optional | optional | Varied to give the id work (§1.3). |
 | `body` | object | required | required | What the record says (§1.1), as its kind's definition describes. May be empty. |
 | `sig` | base64url | required | required | The signature over `id` by the key `key` names, in context `ankh/v1/record` ([01 §6](01-encoding.md#6-signatures)). |
 
 Everything except `id` and `sig` is covered by the id and the signature, so
-the id of a record with members added later is still the digest of what it
+the id of a record with members added later is still the CID of what it
 holds.
 
 A record's **time** is when it was made: `updated` in an addressable record,
@@ -114,7 +114,7 @@ An addressable article, edited once:
 ```
 
 In examples, `<post>` stands for the id of a kind named `post`, and so on for
-other names: kinds are 51-character digests (§5.1), which would make examples
+other names: kinds are 51-character CIDs (§5.1), which would make examples
 hard to read. The kinds this specification defines have their ids listed in
 §10.
 
@@ -225,7 +225,7 @@ some work with `meta.work`, the work read from their ids
 { "where": { "kind": "<post>", "meta.work": { "$gte": 16 } } }
 ```
 
-A later version that adds a hash function to digests
+A later version that adds a hash function to CIDs
 ([01 §2](01-encoding.md#2-hashing)) says how work is counted for it.
 
 ## 2. Validation
@@ -277,9 +277,8 @@ warning ([03 §5](03-keys.md#5-what-relays-and-clients-do)).
 
 A kind is defined by a **definition**: a JSON object that names the kind and
 describes its records, in the language of §5.2 to §5.4. The kind's id is the
-digest of the definition, so it is a CID of the definition's canonical form,
-and relays serve the definition, and take it, at `/ipfs/<kind>`
-([05 §6](05-relays.md#6-kinds)).
+CID of the definition's canonical form, and relays serve the definition,
+and take it, at `/ipfs/<kind>` ([05 §6](05-relays.md#6-kinds)).
 
 ### 5.1 Kind ids
 
@@ -287,7 +286,7 @@ and relays serve the definition, and take it, at `/ipfs/<kind>`
 kind = D(definition)
 ```
 
-`D` is the digest of an object ([01 §2](01-encoding.md#2-hashing)), here of
+`D` gives the CID of an object ([01 §2](01-encoding.md#2-hashing)), here of
 the definition itself. So:
 
 - **A kind never changes.** Its id is its definition. A record's kind says
@@ -315,7 +314,7 @@ A definition is an object with these members:
 | --- | --- | --- | --- |
 | `name` | string | yes | A short name for people and code: lowercase letters and digits, in words joined by single hyphens, at most 64 characters, as `post` or `encryption-key`. It need not be unique: the id names the kind. |
 | `storage` | string | yes | `regular` or `addressable` (§1). |
-| `slot` | type | if addressable | What the slot holds (§5.3), for an addressable kind only. It may be `string` (with `min`, `max`, `values` or `pattern`), `identity`, `id`, `address` or `digest`. |
+| `slot` | type | if addressable | What the slot holds (§5.3), for an addressable kind only. It may be `string` (with `min`, `max`, `values` or `pattern`), `identity`, `id`, `address` or `cid`. |
 | `fields` | map of types | yes | The body's fields: each field's name and type (§5.3). May be empty. |
 | `required` | array of strings | no | The fields every record has. Each is a name in `fields`, once. |
 | `types` | map of types | no | Named types, which `ref` types name, so a type can contain itself. |
@@ -339,7 +338,7 @@ media, whose fields follow the conventions ([09](09-conventions.md)):
       "fields": {
         "url": { "type": "url", "max": 2048 },
         "type": { "type": "string", "max": 128, "pattern": "[a-z]+/[a-zA-Z0-9.+\\-]+" },
-        "hash": { "type": "digest" },
+        "hash": { "type": "cid" },
         "size": { "type": "integer" },
         "width": { "type": "integer" },
         "height": { "type": "integer" },
@@ -358,7 +357,7 @@ media, whose fields follow the conventions ([09](09-conventions.md)):
       "type": "object",
       "fields": {
         "author": { "type": "identity", "index": ["exact"] },
-        "kind": { "type": "digest", "index": ["exact"] },
+        "kind": { "type": "cid", "index": ["exact"] },
         "slot": { "type": "string", "max": 512, "index": ["exact"] },
         "space": { "type": "address", "index": ["exact"] },
         "id": { "type": "id", "index": ["exact"] },
@@ -370,7 +369,7 @@ media, whose fields follow the conventions ([09](09-conventions.md)):
       "type": "object",
       "fields": {
         "author": { "type": "identity", "index": ["exact"] },
-        "kind": { "type": "digest", "index": ["exact"] },
+        "kind": { "type": "cid", "index": ["exact"] },
         "slot": { "type": "string", "max": 512, "index": ["exact"] },
         "space": { "type": "address", "index": ["exact"] },
         "id": { "type": "id", "index": ["exact"] },
@@ -382,7 +381,7 @@ media, whose fields follow the conventions ([09](09-conventions.md)):
       "type": "object",
       "fields": {
         "author": { "type": "identity", "index": ["exact"] },
-        "kind": { "type": "digest", "index": ["exact"] },
+        "kind": { "type": "cid", "index": ["exact"] },
         "slot": { "type": "string", "max": 512, "index": ["exact"] },
         "space": { "type": "address", "index": ["exact"] },
         "id": { "type": "id", "index": ["exact"] },
@@ -418,9 +417,9 @@ A type is an object whose member `type` names it:
 | `boolean` | `true` or `false` | |
 | `timestamp` | a timestamp ([01 §7](01-encoding.md#7-timestamps)) | |
 | `identity` | an identity ([02 §1](02-identity.md#1-the-identity)) | |
-| `id` | a record's id: a digest of an object ([01 §2](01-encoding.md#2-hashing)) | |
+| `id` | a record's id: a CID of an object ([01 §2](01-encoding.md#2-hashing)) | |
 | `address` | an address, as an `ankh:` URI ([01 §8](01-encoding.md#8-uris)) | |
-| `digest` | any digest | |
+| `cid` | any CID, of an object or of other bytes ([01 §2](01-encoding.md#2-hashing)) | |
 | `key` | a key as a `did:key`, of an algorithm in [01 §4](01-encoding.md#4-algorithms) | |
 | `url` | an absolute URL, with a scheme, that the [WHATWG URL Standard](https://url.spec.whatwg.org/) can parse | `max`: its length in characters |
 | `base64url` | base64url without padding ([01 §3](01-encoding.md#3-binary-values)) | `max`: its length in characters |
@@ -494,10 +493,10 @@ of **modes**:
 
 | Mode | For | Relays answer |
 | --- | --- | --- |
-| `exact` | `string`, `integer`, `boolean`, `timestamp`, `identity`, `id`, `address`, `digest`, `key` and `url`, and arrays of them | `$eq`, `$ne`, `$in`, `$nin`, `$all`, ranges, `$exists` and joins ([05 §2.2](05-relays.md#22-queries)) |
+| `exact` | `string`, `integer`, `boolean`, `timestamp`, `identity`, `id`, `address`, `cid`, `key` and `url`, and arrays of them | `$eq`, `$ne`, `$in`, `$nin`, `$all`, ranges, `$exists` and joins ([05 §2.2](05-relays.md#22-queries)) |
 | `text` | `string`, and arrays of them | `$text`: full-text search, over all of a record's `text` paths at once |
 | `prefix` | `string`, and arrays of them | `$prefix`: words beginning with what someone has typed, for autocomplete |
-| `sort` | one `string`, `integer`, `timestamp`, `identity`, `id`, `address`, `digest`, `key` or `url`, on a path through no array | `sort` on the path ([05 §2.2](05-relays.md#22-queries)) |
+| `sort` | one `string`, `integer`, `timestamp`, `identity`, `id`, `address`, `cid`, `key` or `url`, on a path through no array | `sort` on the path ([05 §2.2](05-relays.md#22-queries)) |
 
 `text` keeps an entry for each word, which suits long text. `prefix` keeps one
 for each beginning of each word, so it suits short strings: names and titles.
@@ -578,7 +577,7 @@ The schema of definitions:
     "type": {
       "type": "object",
       "fields": {
-        "type": { "type": "string", "values": ["string", "integer", "boolean", "timestamp", "identity", "id", "address", "digest", "key", "url", "base64url", "array", "object", "map", "ref", "filter"] },
+        "type": { "type": "string", "values": ["string", "integer", "boolean", "timestamp", "identity", "id", "address", "cid", "key", "url", "base64url", "array", "object", "map", "ref", "filter"] },
         "min": { "type": "integer" },
         "max": { "type": "integer" },
         "values": { "type": "array", "of": { "type": "string", "max": 256 }, "min": 1, "max": 64, "unique": true },
@@ -637,7 +636,7 @@ give relays their definitions, which relays serve like any other
 
 | Name | Id | Storage | Defined in | Relays |
 | --- | --- | --- | --- | --- |
-| `key` | `z3v8AuaUuntbpGQbgBReM2QJBx85AAvbgKDwkYksiQwFsgNKYuA` | addressable | [03 §1](03-keys.md#1-the-key-record) | check signatures against it, and enforce revocation |
+| `key` | `z3v8AuaeM8NX76GecCrZaUBv5h7vsf8Fk1ve8NyyHpViMpZuJfY` | addressable | [03 §1](03-keys.md#1-the-key-record) | check signatures against it, and enforce revocation |
 | `deletion` | `z3v8AuafE1P5okUmLFcMdupHgboUW68CR3hUg1onaMqh1WFaaK1` | regular | §8 | remove what it names |
 | `auth` | `z3v8AuaVtCBSXGjVvgoj4JXrsQJ3SfRUB9zLMPLeGsJhzAre6Li` | regular | [05 §4](05-relays.md#4-authentication) | authenticate the request that carries it |
 | `space` | `z3v8AuacwAE5y3BKxtPthxHbzVuNDaVEfQJVxLEJ4usgg6SX2rT` | addressable | [11 §1](11-spaces.md#1-the-space-record) | serve what is in the space only to those who may read it |
@@ -903,14 +902,14 @@ these changes:
 
 | Name | Id | Storage, slot | Defined in |
 | --- | --- | --- | --- |
-| `key` | `z3v8AuaUuntbpGQbgBReM2QJBx85AAvbgKDwkYksiQwFsgNKYuA` | addressable, the key digest of the key it issues, or the digest of its `allow` and key | [03 §1](03-keys.md#1-the-key-record) |
+| `key` | `z3v8AuaeM8NX76GecCrZaUBv5h7vsf8Fk1ve8NyyHpViMpZuJfY` | addressable, the key CID of the key it issues, or the CID of its `allow` and key | [03 §1](03-keys.md#1-the-key-record) |
 | `deletion` | `z3v8AuafE1P5okUmLFcMdupHgboUW68CR3hUg1onaMqh1WFaaK1` | regular | §8 |
 | `auth` | `z3v8AuaVtCBSXGjVvgoj4JXrsQJ3SfRUB9zLMPLeGsJhzAre6Li` | regular | [05 §4](05-relays.md#4-authentication) |
 | `space` | `z3v8AuacwAE5y3BKxtPthxHbzVuNDaVEfQJVxLEJ4usgg6SX2rT` | addressable, the owner's choice | [11 §1](11-spaces.md#1-the-space-record) |
 | `member` | `z3v8Auai5CaWEH3fnqji8DvDRG8ykhdhJhwK2RAkBKCxdEKcLBo` | addressable, the member's identity | [11 §3](11-spaces.md#3-members) |
 | `removal` | `z3v8AuagvXbsRtf2eVhUDr1LwMVh1ShJ9pvtyXskWiPcdenJyf8` | regular | [11 §4](11-spaces.md#4-removal) |
-| `profile` | `z3v8AuacbmJmyspChfF15Vm4PkkEtMrrPrBf3GduKDcZizUFgzu` | addressable, `""` | §10.1 |
-| `kind-info` | `z3v8AuaaFG3GMmNKhA4AuD7ZxAoJ2479chMWzyYYrBb3EjF4X9K` | addressable, the kind it describes | §10.2 |
+| `profile` | `z3v8AuaU8yyKnPiGw9R6CJnDKzL1LKDyd6i6yQWZBZhD6jfbNiK` | addressable, `""` | §10.1 |
+| `kind-info` | `z3v8AuaeMuQo8JyhkKPEHWngPCEWhCZepZvzDCdeYBXXqFBMxxN` | addressable, the kind it describes | §10.2 |
 | `encryption-key` | `z3v8Auaex8efdgS666hdAqRi39dJuhBi5Swfo8LuVP6kB4Vfd9B` | addressable, `""` | [06 §2](06-encryption.md#2-encryption-keys) |
 | `channel-message` | `z3v8Auag4WJcRZmQoW5nP1tTVnpBZVNK5eTcT4FpaB26CKc7U57` | regular | [10 §2](10-channels.md#2-the-channel-message-kind) |
 
@@ -969,7 +968,7 @@ address, and the words of names and bios:
       "fields": {
         "url": { "type": "url", "max": 2048 },
         "type": { "type": "string", "max": 128, "pattern": "[a-z]+/[a-zA-Z0-9.+\\-]+" },
-        "hash": { "type": "digest" },
+        "hash": { "type": "cid" },
         "size": { "type": "integer" },
         "width": { "type": "integer" },
         "height": { "type": "integer" },
@@ -1033,8 +1032,8 @@ they describe, so each author has one for each kind:
 | `content` | string | Documentation, in Markdown |
 | `fields` | map of strings | What each body field means |
 | `status` | string | `active`, or `deprecated` when it shouldn't be used for new records |
-| `replaces` | array of digests | Kinds this one takes the place of |
-| `replacedBy` | array of digests | Kinds that take this one's place |
+| `replaces` | array of CIDs | Kinds this one takes the place of |
+| `replacedBy` | array of CIDs | Kinds that take this one's place |
 | `fallback` | string | The body field to show, as text, by a client that doesn't know the kind |
 | `icon` | media ([09 §3](09-conventions.md#3-media)) | An icon for the kind |
 | `links` | array of urls | Where to read more, or find the source |
@@ -1043,14 +1042,14 @@ they describe, so each author has one for each kind:
 {
   "name": "kind-info",
   "storage": "addressable",
-  "slot": { "type": "digest" },
+  "slot": { "type": "cid" },
   "types": {
     "media": {
       "type": "object",
       "fields": {
         "url": { "type": "url", "max": 2048 },
         "type": { "type": "string", "max": 128, "pattern": "[a-z]+/[a-zA-Z0-9.+\\-]+" },
-        "hash": { "type": "digest" },
+        "hash": { "type": "cid" },
         "size": { "type": "integer" },
         "width": { "type": "integer" },
         "height": { "type": "integer" },
@@ -1067,8 +1066,8 @@ they describe, so each author has one for each kind:
     "content": { "type": "string", "index": ["text"] },
     "fields": { "type": "map", "of": { "type": "string" } },
     "status": { "type": "string", "values": ["active", "deprecated"], "index": ["exact"] },
-    "replaces": { "type": "array", "of": { "type": "digest" }, "unique": true, "index": ["exact"] },
-    "replacedBy": { "type": "array", "of": { "type": "digest" }, "unique": true, "index": ["exact"] },
+    "replaces": { "type": "array", "of": { "type": "cid" }, "unique": true, "index": ["exact"] },
+    "replacedBy": { "type": "array", "of": { "type": "cid" }, "unique": true, "index": ["exact"] },
     "fallback": { "type": "string", "max": 64 },
     "icon": { "type": "ref", "to": "media" },
     "links": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 16 }

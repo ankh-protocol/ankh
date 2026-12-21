@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { formatAddress, parseAddress } from '../src/address.ts';
 import { MULTICODEC, parseKey, verify, type Context } from '../src/algs.ts';
-import { b64u, canonical, concat, digestOf, hex, isTimestamp, varint } from '../src/codec.ts';
+import { b64u, canonical, concat, cidOf, hex, isTimestamp, varint } from '../src/codec.ts';
 import { hllAdd, hllDecode, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
 import { definitionResponse, parseQueryString, publishResponse, putTypeRefusal, queryTarget } from '../src/http.ts';
 import { resolveKey } from '../src/keys.ts';
@@ -26,10 +26,10 @@ test('encoding vectors verify', () => {
   const v = read('encoding.json');
   for (const c of v.canonical) {
     assert.equal(canonical(c.input), c.canonical);
-    assert.equal(digestOf(c.input), c.digest);
+    assert.equal(cidOf(c.input), c.cid);
   }
   for (const t of v.timestamps) assert.equal(isTimestamp(t.input), t.valid, t.input);
-  for (const s of v.signatures) assert.ok(verify(s.key, s.deterministicSig, s.digest, s.context as Context), s.alg);
+  for (const s of v.signatures) assert.ok(verify(s.key, s.deterministicSig, s.cid, s.context as Context), s.alg);
   assert.equal(hex(parseKey(v.identity.identity, 'root').publicKey), v.identity.publicKeyHex);
   for (const k of [...v.signatures, v.kem]) {
     const { alg, publicKey } = parseKey(k.key);

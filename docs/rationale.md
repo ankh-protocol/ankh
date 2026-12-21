@@ -44,7 +44,7 @@ rotation of the root. In Ankh the root key itself is the identity.
 
 ### Key records, no identity document
 
-A record carries the 32-byte digest of the key that signed it, not the key.
+A record carries the key CID of the key that signed it, 36 bytes, not the key.
 The 897-byte Falcon key, and the root's 7.9 KB signature over it, are in the
 key record ([03](../spec/03-keys.md)), which a verifier fetches once per key and
 caches. There is no log to fetch, no directory and no witnesses.
@@ -54,7 +54,7 @@ caches. There is no log to fetch, no directory and no witnesses.
 An identity is a public key, which is exactly what a
 [`did:key`](https://w3c-ccg.github.io/did-key-spec/) is: a DID that holds a
 key and needs nothing looked up. Writing identities, and every other key, as
-`did:key` ([01 §5](../spec/01-encoding.md#5-keys-and-key-digests)) puts the
+`did:key` ([01 §5](../spec/01-encoding.md#5-keys-and-key-cids)) puts the
 key's type in the key, as a [multicodec](https://github.com/multiformats/multicodec)
 code, so a later version of Ankh can add another type of root key, such as
 SLH-DSA with other parameters, without any existing identity changing form or
@@ -86,16 +86,32 @@ forger can sign one too, and a move prepared before a break can be forged
 after it with any date. What survives is the protocol: clients and relays add
 the new type, and nobody has to start a new network.
 
-### Digests name their hash function
+### CIDs name their hash function
 
-Record ids and key digests are written as CIDs around a multihash
+Record ids and key CIDs are CIDs around a multihash
 ([01 §2](../spec/01-encoding.md#2-hashing)), which names the function that made
 them, from the same registry `did:key` uses. Every signature covers an id, so
 a break of SHA-256 would let content be swapped under existing signatures
 whatever the root algorithm. Naming the function lets a later version add
 another and stop accepting SHA-256 for new records without changing the form
 of ids or references, as a new type of key does for identities. For SHA-256 it
-costs two bytes in each digest.
+costs two bytes in each CID.
+
+### CIDs, not digests
+
+Ankh called these digests, and the type that holds one `digest`. But a
+digest reads as a SHA-256 in hex, as Blossom writes a file's hash, and
+someone filling a `digest` field would write that. A CID says what it is: a hash
+that names what it hashed and with which function, which IPFS tools read
+([01 §2](../spec/01-encoding.md#2-hashing)). "Hash" would be no better, as
+it too reads as hex.
+
+Ankh allows CIDs in only one form, base58btc CIDv1 of `json` or `raw` with
+SHA-256, so a `bafy…` or `Qm…` CID of the same bytes is refused. That is a
+narrower `cid` than IPFS's, as Ankh's `did:key` is narrower than the method,
+allowing only the algorithms of [01 §4](../spec/01-encoding.md#4-algorithms):
+a familiar name with one allowed form, which 01 states, rather than a name of
+Ankh's own that people have to learn.
 
 ### One root, many signing keys
 
@@ -133,7 +149,7 @@ filters, any of which may match, rather than one filter with `$or`, which
 would need a ninth.
 
 **The limits are part of the key's address.** A key record's slot is the
-digest of its `allow` and its key, so every version has the same limits and
+CID of its `allow` and its key, so every version has the same limits and
 no verifier can see a different set from another. Otherwise the root could
 sign two versions with different limits, and a relay that had seen only the
 looser one would take what the stricter forbids. Changing what an app may do
@@ -189,7 +205,7 @@ not deletions, so they can't be withdrawn or lost.
 ### Full-length hashes
 
 did:plc truncates its identifiers to 120 bits, which Grover's algorithm would
-cut to 60. Ankh's ids and key digests are full 256-bit SHA-256 hashes, and
+cut to 60. Ankh's ids and key CIDs are full 256-bit SHA-256 hashes, and
 identities full public keys. SHA-256
 rather than SHA-3 or BLAKE3 because it's everywhere, and already what Nostr and
 Blossom use.
@@ -198,7 +214,7 @@ Blossom use.
 
 Most of what makes Nostr useful is its kinds and NIPs. Ankh keeps signed JSON
 records and the meaning NIPs give each kind, but a kind is no longer a number
-whose meaning lives in a document relays never read. It is the digest of a
+whose meaning lives in a document relays never read. It is the CID of a
 **definition**: a schema that says what the body holds, which fields relays
 index and how, whether records are regular or addressable, what the slot
 holds and whether records may expire
@@ -273,7 +289,7 @@ kind's, whoever sent it, and it cost a good deal:
   compromised was refused, so relays were asked to keep copies by several
   authors.
 - The same definition signed by two authors was a fork that never needed
-  merging, and `def` had rules of its own: its slot was the digest of its
+  merging, and `def` had rules of its own: its slot was the CID of its
   body, it couldn't be edited or deleted, and it was never in a space. It
   was the only kind that needed `editable: false`, a flag that went with
   it.
@@ -577,7 +593,7 @@ pair a URI with a CID, with the URI taken apart.
   to records or to people, never either.
 - **Parts, not a URI.** A draft had `{uri, version}`, with a URI by id,
   `ankh:<author>/<id>`, for regular records. Its URIs never meant two things,
-  but a kind and a record id are both digests, so people couldn't tell
+  but a kind and a record id are both CIDs, so people couldn't tell
   `ankh:<did>/<id>` from an address at a glance, and it needed a field
   `version` that applies only to addresses. With parts, every member is
   required but `slot` and `relays`, which the schema states, and each is
@@ -843,29 +859,29 @@ the form JavaScript's `toISOString()` produces.
 
 ### Base58btc for identifiers, base64url for payloads
 
-Ankh has two encodings. Identifiers (record ids, kinds, key digests and
+Ankh has two encodings. Identifiers (record ids, kinds, key CIDs and
 keys) are base58btc with the multibase prefix `z`, and payloads (signatures
 and ciphertexts) are base64url with none.
 
-Keys are `did:key`, which requires base58btc, so digests use it too, rather
+Keys are `did:key`, which requires base58btc, so CIDs use it too, rather
 than adding hex as a third encoding. A SHA-256 id is 51 characters instead
 of hex's 68, which matters most in kinds, which are in every record and
 every address: a key record's address is 155 characters instead of 199.
 Base58btc is letters and digits, without the ones that look alike, so an id
 is selected whole by a double click; base64url's `-` and `_` would split it,
 and an id could start with `-`, which command lines read as an option.
-Base32 has one case, like hex, but is 55 characters for the same digest. Ids
+Base32 has one case, like hex, but is 55 characters for the same CID. Ids
 are case-sensitive, so they're compared byte for byte, never folded to one
 case, and don't go where case is lost, such as DNS names.
 
-A digest is a CIDv1 rather than a bare multihash. In base58btc a bare
+Ankh's CIDs are CIDv1s rather than bare multihashes. In base58btc a bare
 SHA-256 multihash starts `Qm`, which is IPFS's CIDv0, a dag-pb block, so
 IPFS tools would take every Ankh id for a link to something it isn't. A
 CIDv1 says what was hashed instead: `json` for the canonical form of an
 object and `raw` for other bytes, both permanent codes in the multicodec
 table, so Ankh registers nothing, and an id is a true CID of the JSON it
-hashes. It costs five characters over a bare multihash, and gives a digest
-of an object and a key digest prefixes of their own (`z3v8Aua`, `zb2rh`).
+hashes. It costs five characters over a bare multihash, and gives a CID
+of an object and a key CID prefixes of their own (`z3v8Aua`, `zb2rh`).
 A binary form of records could have a code of its own later, beside these.
 The `z` is part of how a CID is written, as it is of a `did:key`, so every
 identifier in Ankh starts with `z`.
@@ -873,10 +889,10 @@ identifier in Ankh starts with `z`.
 Base58btc is slow for long values. Base 58 isn't a power of two, so a value
 can't be cut into characters a few bits at a time, as in hex and base64: it
 is converted as one large number, and the time grows with the square of the
-length. Measured in JavaScript (`@scure/base`), a 34-byte digest takes about
+length. Measured in JavaScript (`@scure/base`), a 34-byte CID takes about
 10 µs, a 666-byte Falcon signature 2 ms, a 7,856-byte SLH-DSA signature
 280 ms and 16 KB over a second, where base64url takes microseconds for all
-of them. Digests have a fixed length, so their cost is fixed: checking a
+of them. CIDs have a fixed length, so their cost is fixed: checking a
 record's id, key and kind adds under 2% to verifying its Falcon signature,
 and verification still takes a third of the time of Nostr's Schnorr in the
 same libraries. Signatures and ciphertexts would pay for it on every record,

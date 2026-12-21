@@ -2,7 +2,7 @@
 // of its id's hash, and a client does work by trying values of `nonce`.
 
 import { sha256 } from '@noble/hashes/sha2.js';
-import { canonical, digestFromHash, digestHash, fail, isDigest, utf8 } from './codec.ts';
+import { canonical, cidFromHash, cidHash, fail, isCid, utf8 } from './codec.ts';
 
 /** The largest `nonce`: numbers are integers from 0 to 2^53 - 1 (01 §1). */
 export const MAX_NONCE = Number.MAX_SAFE_INTEGER;
@@ -27,8 +27,8 @@ function zeroBits(h: Uint8Array): number {
 
 /** 04 §1.3: a record's work, the leading zero bits of the SHA-256 hash in its id. */
 export function workOf(id: string): number {
-  if (!isDigest(id)) fail('invalid', `not a digest: ${id}`);
-  return zeroBits(digestHash(id));
+  if (!isCid(id)) fail('invalid', `not a CID: ${id}`);
+  return zeroBits(cidHash(id));
 }
 
 /**
@@ -48,7 +48,7 @@ export function mine(fields: Record<string, unknown>, bits: number, o: { start?:
   const head = sha256.create().update(prefix);
   for (let tries = 1, nonce = start; tries <= limit && nonce <= MAX_NONCE; tries++, nonce++) {
     const h = head.clone().update(utf8(String(nonce))).update(suffix).digest();
-    if (zeroBits(h) >= bits) return { nonce, id: digestFromHash(h, 'json'), tries };
+    if (zeroBits(h) >= bits) return { nonce, id: cidFromHash(h, 'json'), tries };
   }
   fail('unsupported', `no nonce gives ${bits} bits of work within the tries allowed`);
 }
@@ -63,7 +63,7 @@ export function splitAtNonce(fields: Record<string, unknown>): { prefix: Uint8Ar
   copy.nonce = 0;
   const c = canonical(copy);
   // The last `"nonce":` is the record's own: a body's members come before it,
-  // and what follows (prev, published, slot, updated) is digests, timestamps
+  // and what follows (prev, published, slot, updated) is CIDs, timestamps
   // and a slot, whose quotes are escaped.
   const marker = '"nonce":';
   const at = c.lastIndexOf(marker) + marker.length;

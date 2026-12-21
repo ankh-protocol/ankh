@@ -35,7 +35,7 @@ fall, SHA-256:
   revoke signing keys, one per device if you like. Only they carry the root's
   7.9 KB signature, and a client fetches each one once.
 - **Small everyday signatures.** Records are signed with FN-DSA-512 (Falcon-512
-  until FIPS 206 is published) and name their key by its digest, so a short
+  until FIPS 206 is published) and name their key by its CID, so a short
   post is about 1.3 KB. A new algorithm is a new type of key for the root to
   issue.
 - **Nostr-shaped, with Nostr's annoyances fixed.** Signed JSON records like
@@ -81,12 +81,12 @@ kind:      D(definition), the CID of a schema, which relays serve at /ipfs/<kind
             {"name": "post", "storage": "addressable", "slot": {"type": "string"},
              "fields": {"content": {"type": "string", "index": ["text"]}, ...}}
 
-key record: {"author": <identity>, "key": <root>, "kind": <key>, "slot": kd(signing key),
+key record: {"author": <identity>, "key": <root>, "kind": <key>, "slot": kc(signing key),
             "published": ..., "updated": ..., "prev": [<versions replaced>],
             "body": {"key": "did:key:z<Falcon/FN-DSA key>", "until": ..., "revoked": ...}, ...}
             signed with SLH-DSA by the root; later versions renew or revoke the key
 
-record:    {"author": <identity>, "key": kd(signing key), "kind": <post>,
+record:    {"author": <identity>, "key": kc(signing key), "kind": <post>,
             "slot": "p9yQCUEApK9", "published": "2026-12-11T21:13:20.123Z",
             "updated": "2026-12-11T21:13:20.123Z",
             "body": {"content": "Hello", "topics": ["ankh"]}, ...}

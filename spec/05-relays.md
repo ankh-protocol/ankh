@@ -43,7 +43,7 @@ The URL of each endpoint is the base URL followed by its path:
 
 So the relay at `https://example.com/ankh` takes records at
 `https://example.com/ankh/records`, and serves the definition of the kind
-`z3v8AuaUuntb…` at `https://example.com/ankh/ipfs/z3v8AuaUuntb…`. Relays MUST serve every endpoint. The base
+`z3v8AuaeM8NX…` at `https://example.com/ankh/ipfs/z3v8AuaeM8NX…`. Relays MUST serve every endpoint. The base
 URL itself, and every other path, are the operator's to use as they like,
 for example for a web page about the relay.
 
@@ -143,8 +143,8 @@ CDNs configured to cache everything by URL do, can serve a cached JSON answer
 to a client that asked for a stream, so a relay behind one doesn't let it
 cache answers to queries.
 
-What a relay serves at `/ipfs/<cid>` never changes, since the CID is the
-digest of it, so relays mark it `public, max-age=29030400, immutable`, as
+What a relay serves at `/ipfs/<cid>` never changes, since the CID is a hash
+of it, so relays mark it `public, max-age=29030400, immutable`, as
 IPFS gateways do, with the CID as its `ETag` (§6).
 
 An answer that depends on who asked, as answers that reach into a space do
@@ -1006,7 +1006,7 @@ in its information document whether it gives registers (§5).
 ## 3. Keys
 
 Key records ([03](03-keys.md)) are records like any other: each key's versions
-are at the address (author, the kind `key`, the key's digest, or for a limited key the digest of its limits and key). To check a record, a
+are at the address (author, the kind `key`, the key's CID, or for a limited key the CID of its limits and key). To check a record, a
 client fetches every version of the key record its `key` names, since a key's
 state comes from all of them ([03 §3](03-keys.md#3-a-keys-state)):
 
@@ -1029,7 +1029,7 @@ specially:
   ([04 §6.4](04-records.md#64-rules-for-storing-versions)).
 - Relays SHOULD store the key records of every identity whose records they keep.
 - When a record names a key the relay has no key record for, the relay answers
-  `409` with `key-missing` and the key's digest, and the client publishes the
+  `409` with `key-missing` and the key's CID, and the client publishes the
   key record and tries again. A relay MAY fetch it itself from other relays
   instead.
 
@@ -1217,13 +1217,13 @@ definition's canonical form ([01 §1](01-encoding.md#1-json-and-canonical-form))
 in UTF-8.
 
 ```http
-GET /ankh/ipfs/z3v8AuaUuntbpGQbgBReM2QJBx85AAvbgKDwkYksiQwFsgNKYuA HTTP/1.1
+GET /ankh/ipfs/z3v8AuaeM8NX76GecCrZaUBv5h7vsf8Fk1ve8NyyHpViMpZuJfY HTTP/1.1
 Host: example.com
 
 HTTP/1.1 200 OK
 Content-Type: application/json
 Cache-Control: public, max-age=29030400, immutable
-ETag: "z3v8AuaUuntbpGQbgBReM2QJBx85AAvbgKDwkYksiQwFsgNKYuA"
+ETag: "z3v8AuaeM8NX76GecCrZaUBv5h7vsf8Fk1ve8NyyHpViMpZuJfY"
 
 {"deletable":false,"expires":"forbidden","fields":{…},"name":"key",…}
 ```

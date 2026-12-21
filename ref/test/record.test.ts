@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAddress, parseAddress } from '../src/address.ts';
-import { CONTEXT, keyDigest, type Context } from '../src/algs.ts';
-import { digestOf, isTimestamp, timestamp } from '../src/codec.ts';
+import { CONTEXT, keyCid, type Context } from '../src/algs.ts';
+import { cidOf, isTimestamp, timestamp } from '../src/codec.ts';
 import { checkEnvelope, createRecord, deletedTargets, timeOf, type Body } from '../src/record.ts';
 import { AUTH_KIND, DELETION_KIND, FIELD_NAME, KEY_KIND, kindOf, kinds, POST_KIND, type Definition } from '../src/kinds.ts';
 import { validateRecord } from '../src/validate.ts';
@@ -37,7 +37,7 @@ const reid = (e: Record<string, unknown>) => {
   void id;
   void sig;
   for (const k of Object.keys(rest)) if (rest[k] === undefined) delete rest[k];
-  const newId = digestOf(rest);
+  const newId = cidOf(rest);
   return { ...rest, id: newId, sig: dave.signing(0).sign(newId, CONTEXT.record) };
 };
 
@@ -61,7 +61,7 @@ test('timestamps have one form: UTC, milliseconds, four-digit years', () => {
   assert.ok(timestamp(999) < timestamp(1_000) && timestamp(9_999_999_999) < timestamp(10_000_000_000));
 });
 
-test('a kind is the digest of its definition, which the verifier needs', () => {
+test('a kind is the CID of its definition, which the verifier needs', () => {
   const post = record(dave, { body: text('hi') });
   assert.equal(post.kind, K.statement);
   assert.equal(post.kind, kindOf(DEFINITIONS.statement));
@@ -69,8 +69,8 @@ test('a kind is the digest of its definition, which the verifier needs', () => {
   // Without the definition, the record is neither valid nor invalid until it turns up.
   const v = validateRecord(post, keys());
   assert.deepEqual(v, { valid: false, unresolved: true, code: 'kind-missing', reason: `need the definition of ${K.statement}`, kind: K.statement });
-  for (const kind of ['post', 'pub.ditto.zap-split', K.statement.toUpperCase(), K.statement.slice(0, -2), keyDigest(dave.identity), 1]) {
-    assert.match(reason(check(reid({ ...post, kind }))), /kind must be the digest of an object/, String(kind));
+  for (const kind of ['post', 'pub.ditto.zap-split', K.statement.toUpperCase(), K.statement.slice(0, -2), keyCid(dave.identity), 1]) {
+    assert.match(reason(check(reid({ ...post, kind }))), /kind must be the CID of an object/, String(kind));
   }
   // The same definition is the same kind, whoever publishes it and however its JSON is written.
   const reordered = Object.fromEntries(Object.entries(DEFINITIONS.statement).reverse()) as unknown as Definition;
@@ -189,10 +189,10 @@ test('the body follows its kind: required fields, no others, each of its type al
   assert.match(reason(post(text('hi', { media: [{ width: 3 }] }))), /body.media\[0\]: missing url/);
   assert.match(reason(post(text('hi', { media: [{ url: 'https://example.com/a.jpg', bytes: 3 }] }))), /body.media\[0\]: unknown member bytes/);
   // Media objects (09 §3): a named type, checked all the way down.
-  const photo = { url: 'https://example.com/a.jpg', type: 'image/jpeg', hash: digestOf({ photo: 1 }), size: 48_213, width: 1200, height: 800, alt: 'A cat', placeholder: 'LEHV6nWB2yk8' };
+  const photo = { url: 'https://example.com/a.jpg', type: 'image/jpeg', hash: cidOf({ photo: 1 }), size: 48_213, width: 1200, height: 800, alt: 'A cat', placeholder: 'LEHV6nWB2yk8' };
   assert.equal(post(text('hi', { media: [photo, { url: 'https://example.com/b.mp4', type: 'video/mp4', durationMs: 12_000 }] })).valid, true);
   assert.match(reason(post(text('hi', { media: [{ ...photo, type: 'JPEG' }] }))), /body.media\[0\].type: must match the pattern/);
-  assert.match(reason(post(text('hi', { media: [{ ...photo, hash: 'abc' }] }))), /body.media\[0\].hash: must be a digest/);
+  assert.match(reason(post(text('hi', { media: [{ ...photo, hash: 'abc' }] }))), /body.media\[0\].hash: must be a CID/);
   // reply, root and quote are references (04 §6.3): author, kind and id, and a slot for an address.
   const statement = record(dave, { kind: K.statement, body: text('x') });
   const article = record(dave, { kind: K.article, slot: 'why-ankh', body: { title: 'Why' } });
@@ -239,7 +239,7 @@ test('addresses are ankh: URIs of an identity, a kind and a slot percent-encoded
     `ankh:${dave.identity}/${k}`,
     `ankh://${dave.identity}/${k}/x`, // the old form, with //
     `ankh:${dave.identity}/${k}/x/y`,
-    `ankh:${dave.identity}/article/x`, // a kind is a digest, not a name
+    `ankh:${dave.identity}/article/x`, // a kind is a CID, not a name
     `ankh:${dave.identity}/${k.toUpperCase()}/x`,
     `ankh:DAVE/${k}/x`,
     `ankh:${dave.signing(0).key}/${k}/x`, // a signing key isn't an identity
@@ -253,15 +253,15 @@ test('addresses are ankh: URIs of an identity, a kind and a slot percent-encoded
   }
 });
 
-test('an ordinary record names its signing key by digest', () => {
+test('an ordinary record names its signing key by its key CID', () => {
   const ev = record(dave, { body: text('hi') });
   assert.equal(ev.key, dave.signing(0).id);
   const { key, ...noKey } = ev;
   void key;
   assert.match(reason(check(noKey)), /missing key/);
-  assert.match(reason(check({ ...ev, key: dave.signing(0).key })), /key must be the key digest/);
+  assert.match(reason(check({ ...ev, key: dave.signing(0).key })), /key must be the key CID/);
   // Only a key record may name the root.
-  assert.match(reason(check(reid({ ...ev, key: dave.identity }))), /key must be the key digest/);
+  assert.match(reason(check(reid({ ...ev, key: dave.identity }))), /key must be the key CID/);
 });
 
 test('signatures: tampering, the wrong context and the wrong key are refused', () => {
@@ -286,9 +286,9 @@ test('deletions are regular, and name their author\'s records by id and addresse
   assert.match(reason(check(del({ ids: [] }))), /body.ids: must have at least 1 elements/);
   assert.match(reason(check(del({ ids: [post.id], why: 'no' }))), /unknown member why/);
   assert.match(reason(check(del({ ids: [post.id, post.id] }))), /twice/);
-  assert.match(reason(check(del({ ids: Array.from({ length: 257 }, (_, i) => digestOf({ i })) }))), /at most 256 elements/);
+  assert.match(reason(check(del({ ids: Array.from({ length: 257 }, (_, i) => cidOf({ i })) }))), /at most 256 elements/);
   const many = (n: number) => Array.from({ length: n }, (_, i) => addr(K.article, `a${i}`));
-  assert.match(reason(check(del({ ids: Array.from({ length: 200 }, (_, i) => digestOf({ i })), addresses: many(57) }))), /more than 256 values indexed/, 'both are indexed, so the limit on indexed values bounds them together');
+  assert.match(reason(check(del({ ids: Array.from({ length: 200 }, (_, i) => cidOf({ i })), addresses: many(57) }))), /more than 256 values indexed/, 'both are indexed, so the limit on indexed values bounds them together');
   assert.match(reason(check(del({ addresses: [addr(K.article, 'x', makeIdentity('dave-impostor').identity)] }))), /its author/);
   // Each field holds one kind of thing.
   for (const t of [dave.identity, addr(K.article, 'x')]) assert.match(reason(check(del({ ids: [t] }))), /body.ids\[0\]: must be a record id/, t);
@@ -304,7 +304,7 @@ test('key records are signed by the root and checked for their shape', () => {
   const k = dave.issue(0);
   assert.deepEqual(validateRecord(k), { valid: true, signer: 'root' });
   assert.equal(k.kind, KEY_KIND);
-  assert.equal(k.slot, keyDigest(dave.signing(0).key));
+  assert.equal(k.slot, keyCid(dave.signing(0).key));
   assert.equal(k.key, dave.root.key, 'the key that signs a key record is the author\'s root');
   assert.equal(dave.root.key, dave.identity, 'a did:key identity is its own root');
   assert.deepEqual(k.body, { key: dave.signing(0).key });
@@ -318,13 +318,13 @@ test('key records are signed by the root and checked for their shape', () => {
 
   // Shape is checked before the signature, so the signature doesn't matter here.
   const shaped = (patch: Record<string, unknown>) => validateRecord(reid({ ...k, ...patch }));
-  assert.match(reason(shaped({ slot: 'phone' })), /slot: must be a digest/);
-  assert.match(reason(shaped({ slot: dave.signing(1).id })), /slot is the key digest/);
+  assert.match(reason(shaped({ slot: 'phone' })), /slot: must be a CID/);
+  assert.match(reason(shaped({ slot: dave.signing(1).id })), /slot is the key CID/);
   assert.match(reason(shaped({ key: dave.signing(0).id })), /its key is that root/);
   assert.match(reason(shaped({ key: other.identity })), /its key is that root/);
   assert.match(reason(shaped({ expires: at(1) })), /cannot expire/);
   assert.match(reason(shaped({ body: {} })), /missing key/);
-  assert.match(reason(shaped({ slot: keyDigest(dave.root.key), body: { key: dave.root.key } })), /not allowed for signing keys/);
+  assert.match(reason(shaped({ slot: keyCid(dave.root.key), body: { key: dave.root.key } })), /not allowed for signing keys/);
   assert.match(reason(shaped({ body: { key: typed, revoked: 'lost' } })), /body.revoked: must be one of "retired", "compromised"/);
   assert.match(reason(shaped({ body: { key: typed, until: '2026' } })), /body.until: must be a timestamp/);
   assert.match(reason(shaped({ body: { key: typed, endorsed: [] } })), /body.endorsed: must have at least 1/);
@@ -344,6 +344,6 @@ test('auth records: a relay\'s base URL, and an expires at most ten minutes afte
 
 test('a record can\'t be signed with the root', () => {
   const ev = createRecord({ author: dave.identity, signer: dave.root, published: at(), kind: K.statement, body: text('') });
-  // The root's key digest names no key record, so there's nothing to check it against.
+  // The root's key CID names no key record, so there's nothing to check it against.
   assert.equal(validateRecord(ev, keys(), lookup).valid, false);
 });

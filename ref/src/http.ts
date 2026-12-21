@@ -35,7 +35,7 @@ export interface ErrorBody {
   message?: string;
   /** With `missing`: the versions the relay doesn't have. */
   missing?: string[];
-  /** With `key-missing`: the key digest whose key record the relay doesn't have. */
+  /** With `key-missing`: the key CID whose key record the relay doesn't have. */
   key?: string;
   /** With `kind-missing`: the kind whose definition the relay doesn't have. */
   kind?: string;

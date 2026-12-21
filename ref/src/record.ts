@@ -2,8 +2,8 @@
 // the rules of the core kinds, and building records and key records.
 
 import { formatAddress, MAX_SLOT_LENGTH, parseAddress, parseSpace } from './address.ts';
-import { CONTEXT, isIdentity, keyDigest, parseKey, rootOf, type RootSigner, type Signer } from './algs.ts';
-import { AnkhError, digestOf, expectMembers, expectTimestamp, fail, isDigest, isObject, isObjectDigest, isTimestamp } from './codec.ts';
+import { CONTEXT, isIdentity, keyCid, parseKey, rootOf, type RootSigner, type Signer } from './algs.ts';
+import { AnkhError, cidOf, expectMembers, expectTimestamp, fail, isCid, isObject, isObjectCid, isTimestamp } from './codec.ts';
 import {
   checkValue,
   coreKinds,
@@ -35,9 +35,9 @@ export interface Body {
 export interface AnkhRecord {
   id: string;
   author: string;
-  /** The key that made `sig`: a signing key's key digest, or in a key record the author's root, as a did:key. */
+  /** The key that made `sig`: a signing key's key CID, or in a key record the author's root, as a did:key. */
   key: string;
-  /** The digest of the kind's definition (04 §5.1). */
+  /** The CID of the kind's definition (04 §5.1). */
   kind: string;
   /** When the record was made; for an addressable record, when its address was first published. */
   published: string;
@@ -252,11 +252,11 @@ export function allowOf(e: Pick<AnkhRecord, 'body'>): Filter[] | undefined {
 
 /**
  * 03 §1: the slot of the key record that issues `key`, which records signed
- * with it name in `key`: its key digest, or with `allow`, the digest of
+ * with it name in `key`: its key CID, or with `allow`, the CID of
  * both, so a key record's limits can't change from version to version (03 §1.1).
  */
 export function keySlot(key: string, allow?: Filter[]): string {
-  return allow === undefined ? keyDigest(key) : digestOf({ allow, key });
+  return allow === undefined ? keyCid(key) : cidOf({ allow, key });
 }
 
 /**
@@ -265,14 +265,14 @@ export function keySlot(key: string, allow?: Filter[]): string {
  */
 export function limitedSigner(signer: Signer, allow: Filter[]): Signer {
   const id = keySlot(signer.key, allow);
-  return { key: signer.key, id, sign: (digest, context) => signer.sign(digest, context) };
+  return { key: signer.key, id, sign: (cid, context) => signer.sign(cid, context) };
 }
 
 /** 03 §1: the rules of key records beyond their definition. */
 function checkKeyRecord(x: AnkhRecord): void {
   parseKey(x.body.key, 'signing');
   if (x.slot !== keySlot(x.body.key as string, allowOf(x))) {
-    fail('invalid', 'a key record\'s slot is the key digest of its key, or with allow, the digest of allow and key');
+    fail('invalid', 'a key record\'s slot is the key CID of its key, or with allow, the CID of allow and key');
   }
 }
 
@@ -284,11 +284,11 @@ export function checkEnvelope(x: unknown): AnkhRecord {
   if (!isObject(x)) fail('invalid', 'record must be an object');
   expectMembers(x, REQUIRED, MEMBERS.filter((m) => !REQUIRED.includes(m)), 'record');
   if (!isIdentity(x.author)) fail('invalid', 'author must be an identity: the did:key of an SLH-DSA-SHA2-128s key');
-  if (!isObjectDigest(x.kind)) fail('invalid', 'kind must be the digest of an object: the id of its definition');
+  if (!isObjectCid(x.kind)) fail('invalid', 'kind must be the CID of an object: the id of its definition');
   if (x.kind === KEY_KIND) {
     if (x.key !== rootOf(x.author)) fail('invalid', 'a key record is signed by the author\'s root, so its key is that root');
-  } else if (!isDigest(x.key)) {
-    fail('invalid', 'key must be the key digest of the signing key');
+  } else if (!isCid(x.key)) {
+    fail('invalid', 'key must be the key CID of the signing key');
   }
   const published = expectTimestamp(x.published, 'published');
   const addressable = 'slot' in x || 'updated' in x || 'prev' in x;
@@ -302,7 +302,7 @@ export function checkEnvelope(x: unknown): AnkhRecord {
     }
     if ('prev' in x) {
       const p = x.prev;
-      if (!Array.isArray(p) || p.length === 0 || p.length > MAX_PREV || !p.every(isObjectDigest)) {
+      if (!Array.isArray(p) || p.length === 0 || p.length > MAX_PREV || !p.every(isObjectCid)) {
         fail('invalid', `prev must be an array of 1 to ${MAX_PREV} record ids`);
       }
       if (new Set(p).size !== p.length) fail('invalid', 'prev names each version once');
@@ -318,7 +318,7 @@ export function checkEnvelope(x: unknown): AnkhRecord {
   if (!isObject(x.body)) fail('invalid', 'body must be an object');
   checkBody(x.body, 'body', 1);
   if (typeof x.sig !== 'string') fail('invalid', 'sig must be a string');
-  if (!isObjectDigest(x.id) || x.id !== digestOf(x, 'id', 'sig')) fail('invalid', 'wrong id');
+  if (!isObjectCid(x.id) || x.id !== cidOf(x, 'id', 'sig')) fail('invalid', 'wrong id');
   return x as unknown as AnkhRecord;
 }
 
@@ -352,7 +352,7 @@ export class KindMissing extends AnkhError {
 function build(fields: Record<string, unknown>, signer: Signer, work?: number): AnkhRecord {
   for (const k of Object.keys(fields)) if (fields[k] === undefined) delete fields[k];
   if (work !== undefined) fields.nonce = mine(fields, work).nonce;
-  const id = digestOf(fields);
+  const id = cidOf(fields);
   return { id, ...fields, sig: signer.sign(id, CONTEXT.record) } as AnkhRecord;
 }
 

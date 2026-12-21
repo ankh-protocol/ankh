@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
-import { digestOf } from '../src/codec.ts';
+import { cidOf } from '../src/codec.ts';
 import {
   AUTH_KIND,
   checkDefinition,
@@ -36,16 +36,16 @@ const defErr = (d: unknown) => err(() => checkDefinition(d));
 const regular = (fields: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ name: 'x', storage: 'regular', fields, ...more });
 
 test('the kinds the spec defines have the ids it lists (04 §5.7, §10)', () => {
-  assert.equal(KEY_KIND, 'z3v8AuaUuntbpGQbgBReM2QJBx85AAvbgKDwkYksiQwFsgNKYuA');
+  assert.equal(KEY_KIND, 'z3v8AuaeM8NX76GecCrZaUBv5h7vsf8Fk1ve8NyyHpViMpZuJfY');
   assert.equal(DELETION_KIND, 'z3v8AuafE1P5okUmLFcMdupHgboUW68CR3hUg1onaMqh1WFaaK1');
   assert.equal(AUTH_KIND, 'z3v8AuaVtCBSXGjVvgoj4JXrsQJ3SfRUB9zLMPLeGsJhzAre6Li');
-  assert.equal(PROFILE_KIND, 'z3v8AuacbmJmyspChfF15Vm4PkkEtMrrPrBf3GduKDcZizUFgzu');
+  assert.equal(PROFILE_KIND, 'z3v8AuaU8yyKnPiGw9R6CJnDKzL1LKDyd6i6yQWZBZhD6jfbNiK');
   assert.equal(ENCRYPTION_KEY_KIND, 'z3v8Auaex8efdgS666hdAqRi39dJuhBi5Swfo8LuVP6kB4Vfd9B');
   assert.equal(CHANNEL_MESSAGE_KIND, 'z3v8Auag4WJcRZmQoW5nP1tTVnpBZVNK5eTcT4FpaB26CKc7U57');
-  assert.equal(KIND_INFO_KIND, 'z3v8AuaaFG3GMmNKhA4AuD7ZxAoJ2479chMWzyYYrBb3EjF4X9K');
+  assert.equal(KIND_INFO_KIND, 'z3v8AuaeMuQo8JyhkKPEHWngPCEWhCZepZvzDCdeYBXXqFBMxxN');
   for (const [name, d] of Object.entries(STANDARD_DEFINITIONS)) {
     assert.equal(d.name, name);
-    assert.equal(kindOf(d), digestOf(d as unknown as Record<string, unknown>));
+    assert.equal(kindOf(d), cidOf(d as unknown as Record<string, unknown>));
     assert.equal(defErr(d), 'no error', name);
   }
 });
@@ -82,7 +82,7 @@ test('the spec\'s example definitions are valid, and index what they say', () =>
     'quote.id': ['exact'],
     language: ['exact'],
   });
-  assert.equal(kindOf(POST_DEFINITION), 'z3v8AuaWnrnAHaAmimTyj6xnnn4u89uCPcRsCCDBEnMRXMwYT4z');
+  assert.equal(kindOf(POST_DEFINITION), 'z3v8AuacNkpsV41DW42BD6m3Yd6hrQEGbtAzsiu1EomFcSXrF8J');
   const route: Definition = {
     name: 'route',
     storage: 'addressable',
@@ -117,7 +117,7 @@ test('definitions: their members, name, storage and slot (04 §5.2, §5.5)', () 
   assert.match(defErr({ ...regular({}), storage: 'replaceable' }), /storage: must be one of/);
   assert.match(defErr({ ...regular({}), storage: 'addressable' }), /says what its slot holds/);
   assert.match(defErr(regular({}, { slot: { type: 'string' } })), /a regular kind has no slot/);
-  for (const type of ['string', 'identity', 'id', 'address', 'digest']) {
+  for (const type of ['string', 'identity', 'id', 'address', 'cid']) {
     assert.equal(defErr({ name: 'x', storage: 'addressable', slot: { type }, fields: {} }), 'no error', type);
   }
   for (const type of ['integer', 'boolean', 'timestamp', 'key', 'url', 'base64url']) {
@@ -161,7 +161,7 @@ test('types take only the members the table gives them (04 §5.3)', () => {
     { type: 'identity' },
     { type: 'id' },
     { type: 'address' },
-    { type: 'digest' },
+    { type: 'cid' },
     { type: 'key' },
     { type: 'url', max: 2000 },
     { type: 'base64url', max: 1000 },
@@ -213,7 +213,7 @@ test('ref types name types in types, which may contain themselves but not be onl
 
 test('index: only on a field\'s or an object member\'s type, on a path queries reach, in a mode its type allows (04 §5.4)', () => {
   const idx = (t: unknown, more = {}) => defErr(regular({ f: t }, more));
-  for (const type of ['string', 'integer', 'boolean', 'timestamp', 'identity', 'id', 'address', 'digest', 'key', 'url']) {
+  for (const type of ['string', 'integer', 'boolean', 'timestamp', 'identity', 'id', 'address', 'cid', 'key', 'url']) {
     assert.equal(idx({ type, index: ['exact'] }), 'no error', type);
     assert.equal(idx({ type: 'array', of: { type }, index: ['exact'] }), 'no error', `array of ${type}`);
   }
@@ -229,7 +229,7 @@ test('index: only on a field\'s or an object member\'s type, on a path queries r
   assert.match(idx({ type: 'url', index: ['prefix'] }), /prefix indexes strings/);
   assert.match(idx({ type: 'array', of: { type: 'integer' }, index: ['prefix'] }), /prefix indexes strings/);
   // sort: one value of a type that orders, on a path through no array.
-  for (const type of ['string', 'integer', 'timestamp', 'identity', 'id', 'address', 'digest', 'key', 'url']) {
+  for (const type of ['string', 'integer', 'timestamp', 'identity', 'id', 'address', 'cid', 'key', 'url']) {
     assert.equal(idx({ type, index: ['sort'] }), 'no error', type);
   }
   assert.equal(idx({ type: 'integer', index: ['exact', 'sort'] }), 'no error');
@@ -275,7 +275,7 @@ test('what a store that supports only some modes leaves out (05 §2.4)', () => {
 
 test('values of each type (04 §5.3)', () => {
   const ann = makeIdentity('kinds/ann');
-  const id = digestOf({ x: 1 });
+  const id = cidOf({ x: 1 });
   const address = formatAddress(ann.identity, id, 'a b');
   const ok = (type: Type, v: unknown) => assert.equal(err(() => checkValue(type, v, 'v')), 'no error', `${type.type} ${JSON.stringify(v)?.slice(0, 40)}`);
   const bad = (type: Type, v: unknown, re: RegExp) => assert.match(err(() => checkValue(type, v, 'v')), re, `${type.type} ${JSON.stringify(v)?.slice(0, 40)}`);
@@ -300,8 +300,8 @@ test('values of each type (04 §5.3)', () => {
   bad({ type: 'identity' }, ann.signing(0).key, /identity/);
   ok({ type: 'id' }, id);
   bad({ type: 'id' }, id.toUpperCase(), /record id/);
-  ok({ type: 'digest' }, id);
-  bad({ type: 'digest' }, `1620${id.slice(4)}`, /digest/);
+  ok({ type: 'cid' }, id);
+  bad({ type: 'cid' }, `1620${id.slice(4)}`, /CID/);
   ok({ type: 'address' }, address);
   bad({ type: 'address' }, address.replace('%20', ' '), /address/);
   bad({ type: 'address' }, `ankh:${ann.identity}/${id}`, /address/);

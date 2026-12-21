@@ -1,10 +1,10 @@
-// 04 §5: kinds. A kind is the digest of its definition, a schema in the
+// 04 §5: kinds. A kind is the CID of its definition, a schema in the
 // language of 04 §5.2–5.4 that says what a record's body holds, how relays
 // index it, and whether its records are regular or addressable.
 
 import { isAddress } from './address.ts';
 import { isIdentity, parseKey } from './algs.ts';
-import { AnkhError, b64u, canonical, digestFromHash, digestOf, fail, H, isDigest, isObject, isObjectDigest, isTimestamp, utf8 } from './codec.ts';
+import { AnkhError, b64u, canonical, cidFromHash, cidOf, fail, H, isCid, isObject, isObjectCid, isTimestamp, utf8 } from './codec.ts';
 import { compilePattern } from './iregexp.ts';
 import { checkRecordFilter } from './query.ts';
 
@@ -16,7 +16,7 @@ export const TYPE_NAMES = [
   'identity',
   'id',
   'address',
-  'digest',
+  'cid',
   'key',
   'url',
   'base64url',
@@ -86,7 +86,7 @@ export const DEFINITION_SCHEMA: { types: Record<string, Type>; fields: Record<st
       fields: {
         type: {
           type: 'string',
-          values: ['string', 'integer', 'boolean', 'timestamp', 'identity', 'id', 'address', 'digest', 'key', 'url', 'base64url', 'array', 'object', 'map', 'ref', 'filter'],
+          values: ['string', 'integer', 'boolean', 'timestamp', 'identity', 'id', 'address', 'cid', 'key', 'url', 'base64url', 'array', 'object', 'map', 'ref', 'filter'],
         },
         min: { type: 'integer' },
         max: { type: 'integer' },
@@ -122,7 +122,7 @@ export const DEFINITION_SCHEMA: { types: Record<string, Type>; fields: Record<st
 export const KEY_DEFINITION: Definition = {
   name: 'key',
   storage: 'addressable',
-  slot: { type: 'digest' },
+  slot: { type: 'cid' },
   expires: 'forbidden',
   deletable: false,
   fields: {
@@ -212,7 +212,7 @@ export const PROFILE_DEFINITION: Definition = {
       fields: {
         url: { type: 'url', max: 2048 },
         type: { type: 'string', max: 128, pattern: '[a-z]+/[a-zA-Z0-9.+\\-]+' },
-        hash: { type: 'digest' },
+        hash: { type: 'cid' },
         size: { type: 'integer' },
         width: { type: 'integer' },
         height: { type: 'integer' },
@@ -239,14 +239,14 @@ export const PROFILE_DEFINITION: Definition = {
 export const KIND_INFO_DEFINITION: Definition = {
   name: 'kind-info',
   storage: 'addressable',
-  slot: { type: 'digest' },
+  slot: { type: 'cid' },
   types: {
     media: {
       type: 'object',
       fields: {
         url: { type: 'url', max: 2048 },
         type: { type: 'string', max: 128, pattern: '[a-z]+/[a-zA-Z0-9.+\\-]+' },
-        hash: { type: 'digest' },
+        hash: { type: 'cid' },
         size: { type: 'integer' },
         width: { type: 'integer' },
         height: { type: 'integer' },
@@ -263,8 +263,8 @@ export const KIND_INFO_DEFINITION: Definition = {
     content: { type: 'string', index: ['text'] },
     fields: { type: 'map', of: { type: 'string' } },
     status: { type: 'string', values: ['active', 'deprecated'], index: ['exact'] },
-    replaces: { type: 'array', of: { type: 'digest' }, unique: true, index: ['exact'] },
-    replacedBy: { type: 'array', of: { type: 'digest' }, unique: true, index: ['exact'] },
+    replaces: { type: 'array', of: { type: 'cid' }, unique: true, index: ['exact'] },
+    replacedBy: { type: 'array', of: { type: 'cid' }, unique: true, index: ['exact'] },
     fallback: { type: 'string', max: 64 },
     icon: { type: 'ref', to: 'media' },
     links: { type: 'array', of: { type: 'url', max: 2048 }, max: 16 },
@@ -306,7 +306,7 @@ const REFERENCE: Type = {
   type: 'object',
   fields: {
     author: { type: 'identity', index: ['exact'] },
-    kind: { type: 'digest', index: ['exact'] },
+    kind: { type: 'cid', index: ['exact'] },
     slot: { type: 'string', max: 512, index: ['exact'] },
     space: { type: 'address', index: ['exact'] },
     id: { type: 'id', index: ['exact'] },
@@ -326,7 +326,7 @@ export const POST_DEFINITION: Definition = {
       fields: {
         url: { type: 'url', max: 2048 },
         type: { type: 'string', max: 128, pattern: '[a-z]+/[a-zA-Z0-9.+\\-]+' },
-        hash: { type: 'digest' },
+        hash: { type: 'cid' },
         size: { type: 'integer' },
         width: { type: 'integer' },
         height: { type: 'integer' },
@@ -351,9 +351,9 @@ export const POST_DEFINITION: Definition = {
   required: ['content'],
 };
 
-/** 04 §5.1: a kind's id, the digest of its definition. */
+/** 04 §5.1: a kind's id, the CID of its definition. */
 export function kindOf(definition: Definition): string {
-  return digestOf(definition as unknown as Record<string, unknown>);
+  return cidOf(definition as unknown as Record<string, unknown>);
 }
 
 /** The core kinds (04 §5.7), which relays and clients have built in. */
@@ -464,10 +464,10 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
       if (!isIdentity(v)) no('must be an identity');
       return;
     case 'id':
-      if (!isObjectDigest(v)) no('must be a record id');
+      if (!isObjectCid(v)) no('must be a record id');
       return;
-    case 'digest':
-      if (!isDigest(v)) no('must be a digest');
+    case 'cid':
+      if (!isCid(v)) no('must be a CID');
       return;
     case 'address':
       if (!isAddress(v)) no('must be an address, ankh:<identity>/<kind>/<slot>');
@@ -543,7 +543,7 @@ const TAKES: Record<TypeName, { optional: string[]; required?: string[] }> = {
   identity: { optional: [] },
   id: { optional: [] },
   address: { optional: [] },
-  digest: { optional: [] },
+  cid: { optional: [] },
   key: { optional: [] },
   url: { optional: ['max'] },
   base64url: { optional: ['max'] },
@@ -555,11 +555,11 @@ const TAKES: Record<TypeName, { optional: string[]; required?: string[] }> = {
 };
 
 /** 04 §5.4: the types `exact` indexes, alone or in an array. */
-const SCALARS: ReadonlySet<string> = new Set(['string', 'integer', 'boolean', 'timestamp', 'identity', 'id', 'address', 'digest', 'key', 'url']);
+const SCALARS: ReadonlySet<string> = new Set(['string', 'integer', 'boolean', 'timestamp', 'identity', 'id', 'address', 'cid', 'key', 'url']);
 /** 04 §5.4: the types `sort` indexes, one value at a path. Not booleans: nothing is sorted true or false. */
-const SORTABLE: ReadonlySet<string> = new Set(['string', 'integer', 'timestamp', 'identity', 'id', 'address', 'digest', 'key', 'url']);
+const SORTABLE: ReadonlySet<string> = new Set(['string', 'integer', 'timestamp', 'identity', 'id', 'address', 'cid', 'key', 'url']);
 /** 04 §5.2: what a slot may hold. */
-const SLOT_TYPES: ReadonlySet<string> = new Set(['string', 'identity', 'id', 'address', 'digest']);
+const SLOT_TYPES: ReadonlySet<string> = new Set(['string', 'identity', 'id', 'address', 'cid']);
 const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** 04 §5.4: a mode is a lowercase word. */
 const MODE = /^[a-z]+$/;
@@ -695,12 +695,12 @@ export function definitionBytes(definition: Definition): Uint8Array {
  * 05 §6: the definition some bytes hold, given as those of a kind: they hash
  * to it, they are a valid definition, and they are its canonical form.
  * Throws `invalid:` saying why not, and `unsupported:` for a CID that isn't
- * the digest of an object, which relays take no bytes for.
+ * the CID of an object, which relays take no bytes for.
  */
 export function definitionFromBytes(kind: string, bytes: Uint8Array): Definition {
-  if (!isDigest(kind)) fail('invalid', 'not a CID in the form 01 §2 allows');
-  if (!isObjectDigest(kind)) fail('unsupported', 'this relay takes only kind definitions, CIDs of the json codec');
-  if (digestFromHash(H(bytes), 'json') !== kind) fail('invalid', 'the bytes don\'t hash to the CID');
+  if (!isCid(kind)) fail('invalid', 'not a CID in the form 01 §2 allows');
+  if (!isObjectCid(kind)) fail('unsupported', 'this relay takes only kind definitions, CIDs of the json codec');
+  if (cidFromHash(H(bytes), 'json') !== kind) fail('invalid', 'the bytes don\'t hash to the CID');
   let x: unknown;
   try {
     x = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));

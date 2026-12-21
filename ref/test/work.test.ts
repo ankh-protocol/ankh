@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canonical, digestFromHash, digestOf } from '../src/codec.ts';
+import { canonical, cidFromHash, cidOf } from '../src/codec.ts';
 import { checkEnvelope } from '../src/record.ts';
 import { checkQuery } from '../src/query.ts';
 import { ERROR_STATUS, publishResponse, type ErrorBody } from '../src/http.ts';
@@ -12,7 +12,7 @@ import { at, K, makeIdentity, record, storeWith, T0, text } from './helpers.ts';
 const ivy = makeIdentity('work/ivy');
 const zero = (n: number) => '0'.repeat(n);
 /** The id with this hash, given in hex. */
-const id = (hash: string) => digestFromHash(Buffer.from(hash, 'hex'), 'json');
+const id = (hash: string) => cidFromHash(Buffer.from(hash, 'hex'), 'json');
 
 const err = (f: () => unknown) => {
   try {
@@ -32,20 +32,20 @@ test('work is the leading zero bits of the hash in the id, after its CID prefix'
   // The spec's example: a hash starting 0000071f… is 21 bits.
   assert.equal(workOf(id('0000071f' + zero(56))), 21);
   assert.equal(workOf(id(zero(64))), 256);
-  assert.equal(workOf(digestFromHash(Buffer.from('0000071f' + zero(56), 'hex'), 'raw')), 21, 'of any digest');
-  assert.throws(() => workOf('1220' + zero(64)), /not a digest/);
+  assert.equal(workOf(cidFromHash(Buffer.from('0000071f' + zero(56), 'hex'), 'raw')), 21, 'of any CID');
+  assert.throws(() => workOf('1220' + zero(64)), /not a CID/);
 });
 
 test('mining finds a nonce whose id has the work, and the record is signed after', () => {
   const r = record(ivy, { at: 1, body: text('worth it'), work: 12 });
   assert.ok(workOf(r.id) >= 12, r.id);
   assert.equal(typeof r.nonce, 'number');
-  assert.equal(r.id, digestOf(r as unknown as Record<string, unknown>, 'id', 'sig'));
+  assert.equal(r.id, cidOf(r as unknown as Record<string, unknown>, 'id', 'sig'));
   assert.deepEqual(storeWith(T0 + 1_000_000, [ivy]).publish(r), { ok: true }, 'valid, signature and all');
 });
 
 test('the midstate split puts the nonce\'s digits exactly where the canonical form has them, even with a body member called nonce', () => {
-  const fields = { author: ivy.identity, key: digestFromHash(new Uint8Array(32), 'raw'), kind: K.statement, published: at(1), body: { nonce: 'not this one', z: { nonce: 7 } }, nonce: 12345 };
+  const fields = { author: ivy.identity, key: cidFromHash(new Uint8Array(32), 'raw'), kind: K.statement, published: at(1), body: { nonce: 'not this one', z: { nonce: 7 } }, nonce: 12345 };
   const { prefix, suffix } = splitAtNonce(fields);
   const dec = new TextDecoder();
   assert.equal(dec.decode(prefix) + '0' + dec.decode(suffix), canonical({ ...fields, nonce: 0 }));
@@ -55,7 +55,7 @@ test('the midstate split puts the nonce\'s digits exactly where the canonical fo
   const split = splitAtNonce(addressable);
   assert.equal(dec.decode(split.prefix) + '0' + dec.decode(split.suffix), canonical({ ...addressable, nonce: 0 }));
   const found = mine(addressable, 8);
-  assert.equal(found.id, digestOf({ ...addressable, nonce: found.nonce }));
+  assert.equal(found.id, cidOf({ ...addressable, nonce: found.nonce }));
   assert.ok(workOf(found.id) >= 8);
 });
 

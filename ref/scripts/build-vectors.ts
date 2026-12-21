@@ -2,7 +2,7 @@
 
 import { formatAddress } from '../src/address.ts';
 import { CONTEXT, MULTICODEC, parseKey, type Alg } from '../src/algs.ts';
-import { b64u, canonical, digest, digestFromHash, digestOf, encodeSlot, H, hex, isTimestamp, utf8, varint } from '../src/codec.ts';
+import { b64u, canonical, rawCid, cidFromHash, cidOf, encodeSlot, H, hex, isTimestamp, utf8, varint } from '../src/codec.ts';
 import { createRecord, referenceTo, type Body, type AnkhRecord } from '../src/record.ts';
 import { hllAdd, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
 import { definitionResponse, KIND_TYPE, percentEncode, publishResponse, putTypeRefusal, queryTarget } from '../src/http.ts';
@@ -35,7 +35,7 @@ function encodingVectors() {
     { b: 2, a: 1 },
     { body: { topics: ['x'], content: 'é 🦀 "quoted" \\  ' }, n: 9007199254740991 },
     { nested: { z: [], y: {}, x: null, w: true } },
-  ].map((input) => ({ input, canonical: canonical(input), digest: digestOf(input) }));
+  ].map((input) => ({ input, canonical: canonical(input), cid: cidOf(input) }));
 
   const timestamps = [
     '2026-12-11T21:13:20.123Z',
@@ -47,7 +47,7 @@ function encodingVectors() {
     '2026-12-31T23:59:60.000Z',
   ].map((input) => ({ input, valid: isTimestamp(input) }));
 
-  const message = digest(utf8('ankh test message'));
+  const message = rawCid(utf8('ankh test message'));
   const r = root('vector/root');
   const f = key('vector/falcon512');
   const prefix = (alg: Alg) => hex(varint(MULTICODEC[alg]));
@@ -57,8 +57,8 @@ function encodingVectors() {
       multicodecVarintHex: prefix('slh128s'),
       label: 'vector/root',
       key: r.key,
-      keyDigest: r.id,
-      digest: message,
+      keyCid: r.id,
+      cid: message,
       context: CONTEXT.record,
       deterministicSig: r.sign(message, CONTEXT.record),
     },
@@ -67,8 +67,8 @@ function encodingVectors() {
       multicodecVarintHex: prefix('falcon512'),
       label: 'vector/falcon512',
       key: f.key,
-      keyDigest: f.id,
-      digest: message,
+      keyCid: f.id,
+      cid: message,
       context: CONTEXT.record,
       deterministicSig: f.sign(message, CONTEXT.record),
     },
@@ -93,7 +93,7 @@ function encodingVectors() {
   const addresses = [
     address('an article, its slot a name', K.article, 'why-ankh'),
     address('a profile: the empty slot', K.profile, ''),
-    address('a key record: the slot is a key digest', KEY_KIND, f.id),
+    address('a key record: the slot is a key CID', KEY_KIND, f.id),
     address('a follow: an identity in the slot, whose colons stay as they are', K.follow, r.identity),
     address('a reaction to an article: an address in the slot', K.reaction, article),
     address('a slot with a space, a slash and non-ASCII', K.article, 'a b/é🦀'),
@@ -122,7 +122,7 @@ function encodingVectors() {
   const topics = { where: { kind: post, 'body.topics': 'ankh' }, limit: 20 };
   const queryUrls = [
     queryUrl('members sorted, no whitespace, and only unreserved characters left as they are', topics),
-    queryUrl('a record by id, any version', { where: { id: digestOf({ example: 'record' }) }, versions: 'all' }),
+    queryUrl('a record by id, any version', { where: { id: cidOf({ example: 'record' }) }, versions: 'all' }),
     queryUrl('an address: the slot is itself an address, so its colons and slashes are escaped', { where: { author: r.identity, kind: K.reaction, slot: article } }),
     queryUrl('non-ASCII text and a space', { where: { $text: 'café 🦀' } }),
     queryUrl('the next page', topics, 'c2FtcGxl'),
@@ -136,12 +136,12 @@ function encodingVectors() {
     badUrl('another parameter', `q=${percentEncode(canonical(topics))}&limit=5`),
   ];
   return {
-    description: 'Canonical form, timestamps, keys as did:key, key digests, signatures with fixed randomness, an identity, addresses, in spaces and not (01, 02, 11 §2), query URLs (05 §2.2), and HyperLogLog registers (05 §2.7).',
+    description: 'Canonical form, timestamps, keys as did:key, key CIDs, signatures with fixed randomness, an identity, addresses, in spaces and not (01, 02, 11 §2), query URLs (05 §2.2), and HyperLogLog registers (05 §2.7).',
     seedDerivation: 'seed(label, n) = first n bytes of SHA-256("<label>:0") || SHA-256("<label>:1") ...; keys use label "<alg>/<label>"',
     canonical: canonicalCases,
     timestamps,
     signatures,
-    kem: { label: 'vector', multicodecVarintHex: prefix('mlkem768'), key: k.key, keyDigest: k.id },
+    kem: { label: 'vector', multicodecVarintHex: prefix('mlkem768'), key: k.key, keyCid: k.id },
     identity: {
       identity: r.identity,
       publicKeyHex: hex(parseKey(r.identity, 'root').publicKey),
@@ -165,8 +165,8 @@ function hllVectors(target: string) {
     for (let i = 0; i < n; i++) hllAdd(r, query, address(i));
     return { addresses: n, hll: hllEncode(r), estimate: hllEstimate(r) };
   });
-  const regularQuery = { where: { kind: K.statement, 'body.reply.id': digestOf({ example: 'statement' }) } };
-  const regular = [0, 1, 2].map((i) => digestOf({ example: 'reply', i })).map((id) => ({ id, hash: hex(hllHash(regularQuery, id)) }));
+  const regularQuery = { where: { kind: K.statement, 'body.reply.id': cidOf({ example: 'statement' }) } };
+  const regular = [0, 1, 2].map((i) => cidOf({ example: 'reply', i })).map((id) => ({ id, hash: hex(hllHash(regularQuery, id)) }));
   return {
     description:
       'Registers for counts under query. Set n holds n addresses: item i is "ankh:did:key:z" + i + "/" + the reaction kind + "/" + the percent-encoded slot, for i from 0 to n - 1; items lists the first three with their hashes. The made-up identities are not valid did:key, which the registers don\'t need. regular gives the hashes of three regular records\' ids under regularQuery: a regular record\'s item is its id.',
@@ -321,7 +321,7 @@ function kindVectors() {
   // Definitions given to a relay with PUT /ipfs/<cid> (05 §6), in order, to a store that knows only the core kinds.
   const note = DEFINITIONS.note as Definition;
   const json = (x: unknown) => utf8(canonical(x));
-  const jsonCid = (bytes: Uint8Array) => digestFromHash(H(bytes), 'json');
+  const jsonCid = (bytes: Uint8Array) => cidFromHash(H(bytes), 'json');
   const notADefinition = json({ name: 'example', storage: 'regular' });
   const indented = utf8(JSON.stringify(note, null, 2));
   const hello = utf8('hello');
@@ -339,7 +339,7 @@ function kindVectors() {
     { name: 'note\'s definition indented, at the CID of those bytes: refused, as they aren\'t its canonical form, and the CID is no kind\'s', cid: jsonCid(indented), bytes: indented },
     { name: 'note\'s definition with a member twice, at the CID of those bytes: refused, as they aren\'t the canonical form of what they parse to', cid: jsonCid(twice), bytes: twice },
     { name: 'an invalid definition at its own CID: refused', cid: jsonCid(notADefinition), bytes: notADefinition },
-    { name: 'bytes at a CID of the raw codec: refused, as relays take only definitions', cid: digest(hello), bytes: hello },
+    { name: 'bytes at a CID of the raw codec: refused, as relays take only definitions', cid: rawCid(hello), bytes: hello },
   ].map((u) => {
     // Each is put as a definition unless it says otherwise; null is no Content-Type at all.
     const type: string | null = 'type' in u ? (u.type as string | null) : KIND_TYPE;
@@ -348,7 +348,7 @@ function kindVectors() {
   });
   return {
     description:
-      'Kind definitions (04 §5): each valid definition with its id, the digest of its canonical form (04 §5.1), and the body paths it indexes with their modes (04 §5.4); definitions that are invalid (04 §5.5), each with the reason this implementation gives; definitions given to a relay with PUT /ipfs/<cid> (05 §6), in order, to a relay that knows only the core kinds and every index mode 04 §5.4 defines, each with its bytes in base64url, the Content-Type it is put with (null for none) and what the relay answers; and patterns (04 §5.3), I-Regexps (RFC 9485) that are and aren\'t allowed, each allowed one with how many atoms it has written out and strings it matches as a whole or doesn\'t, each refused one with the reason.',
+      'Kind definitions (04 §5): each valid definition with its id, the CID of its canonical form (04 §5.1), and the body paths it indexes with their modes (04 §5.4); definitions that are invalid (04 §5.5), each with the reason this implementation gives; definitions given to a relay with PUT /ipfs/<cid> (05 §6), in order, to a relay that knows only the core kinds and every index mode 04 §5.4 defines, each with its bytes in base64url, the Content-Type it is put with (null for none) and what the relay answers; and patterns (04 §5.3), I-Regexps (RFC 9485) that are and aren\'t allowed, each allowed one with how many atoms it has written out and strings it matches as a whole or doesn\'t, each refused one with the reason.',
     valid,
     invalid,
     uploads,
@@ -413,7 +413,7 @@ function keyVectors() {
   const stringNonce = (() => {
     const { id: _, sig: __, ...fields } = regular(1, { at: 404_500, body: { content: 'A nonce in quotes.' } });
     const withNonce = { ...fields, nonce: '7' };
-    const recordId = digestOf(withNonce);
+    const recordId = cidOf(withNonce);
     return { id: recordId, ...withNonce, sig: heidi.signing(1).sign(recordId, CONTEXT.record) } as unknown as AnkhRecord;
   })();
   const unknownKind: Definition = { name: 'poll', storage: 'regular', fields: { question: { type: 'string' } } };
@@ -526,7 +526,7 @@ function keyVectors() {
     { name: 'a note by the chess key with a tag its allow doesn\'t list: invalid', record: chessNote(442_000, ['chess', 'news']) },
     { name: 'a statement by the chess key, a kind its allow doesn\'t name: invalid', record: chessNote(443_000, ['chess'], K.statement) },
     { name: 'a key record: valid, signed by the root', record: laptopRenewed },
-    { name: 'the chess key\'s key record, its slot the digest of its allow and key: valid', record: chessKey },
+    { name: 'the chess key\'s key record, its slot the CID of its allow and key: valid', record: chessKey },
     { name: 'another identity: valid', record: ivyPost },
     { name: 'a space record, in itself, owned by its author: valid', record: clubRecord },
     { name: 'a member record by the owner, naming Ivy a writer: valid', record: ivyMember },
@@ -626,7 +626,7 @@ function keyVectors() {
     { name: 'full text, with an exact condition, best matches first', query: { where: { 'body.topics': 'ankh', $text: 'laptop hello' }, sort: { 'meta.score': -1 } } },
     { name: 'records of at most 2,000 bytes in canonical form, signature and all: meta.bytes', query: { where: { 'meta.bytes': { $lte: 2_000 } } } },
     { name: 'records signed with a Falcon key: meta.alg, the multicodec name of the key that signed it', query: { where: { 'meta.alg': { $in: ['falcon-512-pub'] } } } },
-    { name: 'records whose ids are SHA-256 digests: meta.hash', query: { where: { kind: K.post, 'meta.hash': 'sha2-256' } } },
+    { name: 'records whose ids are SHA-256 CIDs: meta.hash', query: { where: { kind: K.post, 'meta.hash': 'sha2-256' } } },
     { name: 'an address, as meta.address', query: { where: { 'meta.address': formatAddress(id, K.article, slot) } } },
     { name: 'posts with reactions: their addresses joined with the reactions\' slots, on meta.address', query: { where: { 'meta.address': { $in: { $from: { kind: K.reaction }, $select: 'slot' } } } } },
     { name: 'posts in a space, asked by a member', query: { where: { space: club, kind: K.post } }, as: ivy.identity },

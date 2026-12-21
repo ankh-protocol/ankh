@@ -9,8 +9,8 @@ import { rmSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import {
   definitionBytes,
-  digest,
-  digestOf,
+  rawCid,
+  cidOf,
   formatAddress,
   kindOf,
   POST_DEFINITION,
@@ -43,7 +43,7 @@ for (const d of [statement, reaction, follow]) {
 // Identities: real did:keys aren't needed to store, only distinct strings in their form.
 const AUTHORS = 2_000;
 const authors = Array.from({ length: AUTHORS }, (_, i) => `did:key:z4cy${String(i).padStart(52, 'x')}`);
-const KEY = digest(new Uint8Array(0));
+const KEY = rawCid(new Uint8Array(0));
 const SIG = 'A'.repeat(888);
 const WORDS = 'ankh nostr relay quantum lattice falcon signature chess go music film garden coffee rust typescript sqlite index query feed home'.split(' ');
 // mulberry32: deterministic, and even enough.
@@ -60,7 +60,7 @@ const author = () => authors[Math.floor(AUTHORS * random() ** 3)]!;
 
 function make(fields: Omit<AnkhRecord, 'id' | 'sig' | 'key'>): AnkhRecord {
   const f = { ...fields, key: KEY } as Record<string, unknown>;
-  return { id: digestOf(f), ...f, sig: SIG } as unknown as AnkhRecord;
+  return { id: cidOf(f), ...f, sig: SIG } as unknown as AnkhRecord;
 }
 
 let t = T0;
