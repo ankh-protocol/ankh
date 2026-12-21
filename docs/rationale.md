@@ -363,11 +363,9 @@ into the envelope, since the body is the kind's
   a member, so it lives with the other things a relay knows about a record
   ([`meta`](#what-relays-know-goes-in-meta)), where nobody mistakes it for a
   field of the record, and ranges and `$not` work on it as on anything else.
-  Ids do sort in the order of their hashes, so a range on `id` (below
-  `z3v8AuaT5yDn9GDu…` for 16 bits) would find the same records with no new syntax,
-  but relays index ids to look them up, not to scan ranges of them, and a
-  relay couldn't tell such a range from any other to serve it from an index
-  of work. A relay that keeps each record's work beside its id answers
+  Work is counted on the decoded hash, not read off the id's string, and
+  ids are ordered only as strings, for ties, so no range on `id` asks for
+  it; and relays index ids to look them up, not to scan ranges of them. A relay that keeps each record's work beside its id answers
   `meta.work`, and one that doesn't refuses it plainly.
 
 **The cost.** The canonical form sorts `nonce` after the body, so each try

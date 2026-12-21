@@ -603,7 +603,9 @@ QUERY /query?after=<cursor>
 
 Records with the same sort value are ordered by `id`, compared as strings,
 in the sort's direction, so that every relay puts the same records in the
-same order and a client can merge or compare their answers.
+same order and a client can merge or compare their answers. The order means
+nothing else: it isn't the order of ids' bytes or hashes, and needn't be,
+only the same everywhere.
 
 An answer without `next` is the last page. A page may hold fewer records
 than `limit`, or none, and still have `next`: a relay may stop reading for

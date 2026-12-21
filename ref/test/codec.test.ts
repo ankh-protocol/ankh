@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { b58, b64u, canonical, decodeSlot, digest, digestBytes, digestFromHash, digestHash, digestOf, encodeSlot, H, isDigest, isObjectDigest, utf8 } from '../src/codec.ts';
+import { b58, b64u, canonical, decodeSlot, digest, digestBytes, digestHash, digestOf, encodeSlot, H, isDigest, isObjectDigest, utf8 } from '../src/codec.ts';
 import { formatKey, isIdentity, keyDigest, parseKey } from '../src/algs.ts';
 import { key, root } from './helpers.ts';
 
@@ -51,19 +51,6 @@ test('digests are CIDv1s of SHA-256 in base58btc, json for objects and raw for o
   ]) {
     assert.equal(isDigest(bad), false, bad);
   }
-});
-
-test('every digest of a codec has the same length, so digests sort as their bytes do', () => {
-  for (const codec of ['json', 'raw'] as const) {
-    const lo = digestFromHash(new Uint8Array(32), codec);
-    const hi = digestFromHash(new Uint8Array(32).fill(0xff), codec);
-    assert.equal(lo.length, hi.length, codec);
-    assert.ok(lo < hi);
-  }
-  const ds = Array.from({ length: 200 }, (_, i) => digestOf({ i }));
-  const byString = [...ds].sort();
-  const byBytes = [...ds].sort((a, b) => Buffer.compare(digestBytes(a), digestBytes(b)));
-  assert.deepEqual(byString, byBytes);
 });
 
 test('base64url decoding is strict', () => {

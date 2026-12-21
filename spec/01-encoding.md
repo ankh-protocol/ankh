@@ -80,9 +80,8 @@ Implementations MUST reject a digest in any other form: another multibase,
 CID version, codec, hash function or length, a bare multihash, or base58btc
 that doesn't decode to exactly these bytes. Where a digest of an object is
 required, as for a record's `id` and `kind`, a digest of other bytes is
-invalid. Every digest has exactly one string, so digests compare as strings,
-and because every digest of a kind has the same length and the base58btc
-alphabet is in ASCII order, they sort as strings in the order of their bytes.
+invalid. Every digest has exactly one string, so digests compare and sort as
+strings.
 
 Because every digest names its function, a later version can add another and
 stop accepting SHA-256 for new records, without changing the form of ids or

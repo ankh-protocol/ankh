@@ -173,10 +173,7 @@ A record can show that work went into it, which makes spam cost something.
 Its **work** is the number of leading zero bits of its id's hash: the 32
 bytes of SHA-256 that end the id's CID ([01 §2](01-encoding.md#2-hashing)),
 counted after base58btc is decoded. A hash that begins `0000` in hex has
-sixteen zero bits; each bit more takes, on average, twice the tries. Ids
-sort in the order of their hashes, so the ids with 16 bits or more are
-those below `z3v8AuaT5yDn9GDuATaSiJQ595BgQQzwnicmibUxFGvVWQYFnT9`, and all
-start `z3v8AuaT5x` or `z3v8AuaT5y`.
+sixteen zero bits; each bit more takes, on average, twice the tries.
 
 To do work, a client writes the whole record but `id` and `sig`, then tries
 values of `nonce`, an integer from `0` to `2^53 - 1`, until the id has as many

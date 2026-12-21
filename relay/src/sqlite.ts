@@ -15,7 +15,6 @@
 import { DatabaseSync, type StatementSync, type SQLInputValue } from 'node:sqlite';
 import {
   addressOf,
-  digestBytes,
   headsOf,
   isAddressable,
   isObject,
@@ -49,7 +48,7 @@ CREATE TABLE IF NOT EXISTS records (
   expires TEXT,
   received TEXT NOT NULL,
   head INTEGER NOT NULL,
-  tie BLOB NOT NULL,
+  tie TEXT NOT NULL,
   json TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS records_address ON records (address) WHERE address IS NOT NULL;
@@ -63,7 +62,7 @@ CREATE TABLE IF NOT EXISTS terms (
   seq INTEGER NOT NULL,
   published TEXT NOT NULL,
   updated TEXT NOT NULL,
-  tie BLOB NOT NULL,
+  tie TEXT NOT NULL,
   head INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS terms_published ON terms (field, value, published, tie, seq, head);
@@ -95,21 +94,18 @@ const ESTIMATE_CAP = 1_000;
 type Value = string | number | Uint8Array;
 
 /**
- * What breaks ties between records with the same sort value: the bytes of
- * the id's CID, which SQLite compares as the id compares as a string (05
- * §2.2): every id has the same length, and base58btc's alphabet is in ASCII
- * order.
+ * Ties between records with the same sort value are broken by their ids,
+ * compared as strings (05 §2.2). Ids are ASCII, so SQLite's comparison of
+ * text, byte by byte, is the same as comparing them as strings anywhere.
+ * `LEAST` and `GREATEST` are before every tie and after every one.
  */
-function tieOf(id: string): Uint8Array {
-  return digestBytes(id);
-}
-
-/** Before every tie, and after every one: ids are CIDv1s, so every one begins with 0x01. */
-const LEAST = new Uint8Array(0);
-const GREATEST = new Uint8Array([0xff]);
+const LEAST = '';
+const GREATEST = '\u{10FFFF}';
+/** Above every sorted value: SQLite sorts numbers before text, and text before blobs, which no sorted value is. */
+const ABOVE_VALUES = new Uint8Array([0xff]);
 
 /** Changed whenever the schema is, so that an older database is refused rather than misread. */
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 5;
 
 const TRUE = new Uint8Array([1]);
 const FALSE = new Uint8Array([0]);
@@ -274,7 +270,7 @@ class Heap<T> {
 interface DbRow {
   seq: number;
   sv: string | number;
-  tie: Uint8Array;
+  tie: string;
   json?: string;
 }
 
@@ -376,7 +372,7 @@ export class SqliteBackend implements Backend {
       const updated = e.updated ?? e.published;
       const { lastInsertRowid } = this.st(
         'INSERT INTO records (id, author, kind, key, slot, space, address, published, updated, expires, received, head, tie, json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)',
-      ).run(e.id, e.author, e.kind, e.key, e.slot ?? null, e.space ?? null, address, e.published, updated, e.expires ?? null, received, tieOf(e.id), JSON.stringify(e));
+      ).run(e.id, e.author, e.kind, e.key, e.slot ?? null, e.space ?? null, address, e.published, updated, e.expires ?? null, received, e.id, JSON.stringify(e));
       const seq = Number(lastInsertRowid);
       const terms: [string, Value][] = [[AUTHOR_KIND, `${e.author} ${e.kind}`]];
       for (const m of TERM_MEMBERS) {
@@ -404,8 +400,7 @@ export class SqliteBackend implements Backend {
         if (modes.includes('sort') && (typeof values[0] === 'string' || typeof values[0] === 'number')) terms.push([`body.${path}${SORTED}`, values[0]]);
       }
       const ins = this.st('INSERT INTO terms (field, value, seq, published, updated, tie, head) VALUES (?, ?, ?, ?, ?, ?, 1)');
-      const tie = tieOf(e.id);
-      for (const [f, v] of terms) ins.run(f, v, seq, e.published, updated, tie);
+      for (const [f, v] of terms) ins.run(f, v, seq, e.published, updated, e.id);
       if (text.length > 0) this.st('INSERT INTO fts (rowid, content) VALUES (?, ?)').run(seq, text.join('\n'));
       if (address !== null) this.updateHeads(address);
     });
@@ -692,7 +687,7 @@ export class SqliteBackend implements Backend {
   }
 
   /** A run of rows in order, fetched a few at a time, growing: `first` rows, then four times as many, up to 1,024. */
-  private *run(sql: string, key: SQLInputValue[], o: ScanOptions, w: Where, first: number, start: [SQLInputValue, Uint8Array]): Generator<DbRow> {
+  private *run(sql: string, key: SQLInputValue[], o: ScanOptions, w: Where, first: number, start: [SQLInputValue, string]): Generator<DbRow> {
     let [sv, tie] = start;
     for (let size = first; ; size = Math.min(size * 4, 1_024)) {
       const rows = this.st(sql).all(...key, sv, sv, tie, ...w.params, size) as unknown as DbRow[];
@@ -704,8 +699,8 @@ export class SqliteBackend implements Backend {
   }
 
   /** Where a run starts: after the position, or before everything. */
-  private static start(o: ScanOptions): [string, Uint8Array] {
-    if (o.after) return [String(o.after.value), tieOf(o.after.id)];
+  private static start(o: ScanOptions): [string, string] {
+    if (o.after) return [String(o.after.value), o.after.id];
     // A time after every timestamp, or before, and a tie past every tie.
     return o.dir === -1 ? ['\u{10FFFF}', GREATEST] : ['', LEAST];
   }
@@ -721,8 +716,7 @@ export class SqliteBackend implements Backend {
     const order = o.dir === -1 ? 'DESC' : 'ASC';
     const head = w.parts.includes('r.head = 1') ? ' AND t.head = 1' : '';
     const sql = `SELECT r.seq, r.json, t.value AS sv, t.tie FROM terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND substr(t.field, -1) = '${SORTED}'${head} AND (t.value ${cmp} ? OR (t.value = ? AND t.tie ${cmp} ?))${w.sql} ORDER BY t.value ${order}, t.tie ${order} LIMIT ?`;
-    // Numbers sort before text, and text before blobs, which no sorted value is.
-    const start: [SQLInputValue, Uint8Array] = o.after ? [o.after.value as string | number, tieOf(o.after.id)] : o.dir === -1 ? [GREATEST, GREATEST] : [-Infinity, LEAST];
+    const start: [SQLInputValue, string] = o.after ? [o.after.value as string | number, o.after.id] : o.dir === -1 ? [ABOVE_VALUES, GREATEST] : [-Infinity, LEAST];
     for (const r of this.run(sql, [field], o, w, 16, start)) yield this.row(r as { seq: number; json: string })!;
   }
 
@@ -735,7 +729,7 @@ export class SqliteBackend implements Backend {
   private *merge(field: string, values: Value[], column: string, o: ScanOptions, w: Where): Generator<Row> {
     const sql = this.orderedSql('terms', column, o.dir, w);
     type Run = { it: Generator<DbRow>; cur: DbRow };
-    const before = (a: DbRow, b: DbRow) => (a.sv !== b.sv ? (a.sv < b.sv) === (o.dir === 1) : Buffer.compare(a.tie, b.tie) * o.dir < 0);
+    const before = (a: DbRow, b: DbRow) => (a.sv !== b.sv ? (a.sv < b.sv) === (o.dir === 1) : (a.tie < b.tie) === (o.dir === 1));
     const heap = new Heap<Run>((a, b) => before(a.cur, b.cur));
     const distinct = [...new Set(values)];
     // Many runs read a few rows each to start: most of them never reach the page.
@@ -763,7 +757,7 @@ export class SqliteBackend implements Backend {
    */
   private *ranked(match: string, o: ScanOptions, w: Where): Generator<Row> {
     const sql = `SELECT r.seq, r.json, f.s AS sv, r.tie FROM (SELECT rowid, CAST(round(-bm25(fts) * 1000) AS INTEGER) AS s FROM fts WHERE fts MATCH ?) f JOIN records r ON r.seq = f.rowid WHERE (f.s < ? OR (f.s = ? AND r.tie < ?))${w.sql} ORDER BY f.s DESC, r.tie DESC LIMIT ?`;
-    const start: [number, Uint8Array] = o.after && typeof o.after.value === 'number' ? [o.after.value, tieOf(o.after.id)] : [Number.MAX_SAFE_INTEGER, GREATEST];
+    const start: [number, string] = o.after && typeof o.after.value === 'number' ? [o.after.value, o.after.id] : [Number.MAX_SAFE_INTEGER, GREATEST];
     for (const r of this.run(sql, [match], o, w, 64, start)) yield { ...this.row(r as { seq: number; json: string })!, score: Number(r.sv) };
   }
 }
