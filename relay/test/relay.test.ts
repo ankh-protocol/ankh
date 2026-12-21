@@ -356,6 +356,43 @@ test('subscriptions: a query asked for as a stream, with stored records, live, n
   }
 });
 
+test('keys: a page brings the key records of its records, and a stream sends each key before the first record it signed, and its new versions (05 §2.5, §3)', async () => {
+  const r = await start();
+  try {
+    const first = post(lev, 'before');
+    await r.publish(first);
+    const q = { where: { kind: K.statement, author: { $in: [kim.identity, lev.identity] } }, keys: true };
+    const page = await r.query(q);
+    assert.deepEqual(ids(page.body.records), [first.id]);
+    assert.deepEqual(ids(page.body.keys as AnkhRecord[]), [lev.issue(0).id]);
+    assert.equal((await r.query({ where: q.where })).body.keys, undefined, 'none unless asked');
+    assert.equal((await r.query({ ...q, fields: { sig: 0 } })).status, 400);
+    assert.equal((await r.count(q)).status, 400);
+
+    const res = await fetch(r.url + queryTarget('/query', q), { headers: { Accept: 'text/event-stream' } });
+    const fromKim = post(kim, 'live, with a key not sent yet');
+    const again = post(lev, 'live, with a key already sent');
+    const renewed = lev.issue(0, { at: 500, prev: lev.issue(0), name: 'Lev\'s laptop' });
+    const flowing = events(res, (all) => all.some((e) => e.event === 'key' && (e.data as AnkhRecord).id === renewed.id));
+    await new Promise((ok) => setTimeout(ok, 50));
+    await r.publish(fromKim);
+    await r.publish(again);
+    await r.publish(renewed);
+    const got = (await flowing).map((e) => [e.event, (e.data as AnkhRecord).id]);
+    assert.deepEqual(got, [
+      ['key', lev.issue(0).id],
+      ['record', first.id],
+      ['live', undefined],
+      ['key', kim.issue(0).id],
+      ['record', fromKim.id],
+      ['record', again.id],
+      ['key', renewed.id],
+    ]);
+  } finally {
+    await r.close();
+  }
+});
+
 test('the database keeps records, kinds and deletions across restarts', async () => {
   const database = join(dir, 'kept.db');
   const r = await start({ database });

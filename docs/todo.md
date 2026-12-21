@@ -256,6 +256,16 @@ operator for joins ([05 §2.3](../spec/05-relays.md#23-joins)).
   counting records doesn't give.
 - [ ] Counts for a whole feed in one request. They'd save requests but rarely
   hit a cache; measure per-post counts over HTTP/2 in a prototype first.
+- [x] Key records with a page, asked for with `keys`
+  ([05 §3.1](../spec/05-relays.md#31-keys-with-a-page)).
+- [ ] Other records with a page, such as the profiles of its authors or the
+  posts its replies answer: perhaps an `include` of named filters, each with
+  a `$page` operator that takes values from the page's records as a subquery
+  takes them from the records it matches, `{"kind": "<profile>", "author":
+  {"$in": {"$page": "author"}}}`. Needs limits, an order, and an answer to how
+  it combines with joins and streams.
+- [ ] Measure `keys` against a second request on real feeds: how often clients
+  have the keys they need, and what the repeated key records cost caches.
 - [ ] Aggregates: trending topics and other groupings. Probably a separate,
   optional endpoint with a few stages (`$match`, `$group` with counts,
   `$sort`, `$limit`), no live updates, and results marked as the relay's

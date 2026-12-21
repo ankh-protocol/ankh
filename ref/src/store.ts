@@ -35,6 +35,7 @@ import {
   acceptOf,
   checkCountQuery,
   checkQuery,
+  compareStrings,
   ACCEPT_MEMBERS,
   CORE_META,
   DEFAULT_ACCEPT,
@@ -133,9 +134,13 @@ export interface WorkRequirement {
   kinds?: Record<string, number>;
 }
 
-/** A page of a query's answer (05 §2.2): what it sends, and a cursor if there may be more. */
+/**
+ * A page of a query's answer (05 §2.2): what it sends, a cursor if there may
+ * be more, and with `keys`, the key records to check its records with (05 §3).
+ */
 export interface Page {
   records: Answer[];
+  keys?: AnkhRecord[];
   next?: string;
 }
 
@@ -607,7 +612,33 @@ export class Store {
     const limit = Math.min(q.limit ?? o.limit ?? Infinity, o.maxLimit ?? Infinity);
     const { rows, next } = this.readPage(r, limit, o.after === undefined ? undefined : decodeCursor(o.after));
     const records = rows.map((row) => project(row.record, q.fields, r.meta));
-    return next ? { records, next: encodeCursor(next) } : { records };
+    const keys = q.keys ? { keys: this.keysFor(rows.map((row) => row.record), r.accept) } : {};
+    return next ? { records, ...keys, next: encodeCursor(next) } : { records, ...keys };
+  }
+
+  /**
+   * Every version of the key record of a record's key, as `accept` lets them
+   * through (05 §3), oldest first, by `updated` and then `id`; none for a key
+   * record, which its author's root signed.
+   */
+  keyVersions(e: AnkhRecord, accept: Accept): AnkhRecord[] {
+    if (e.kind === KEY_KIND) return [];
+    return this.versions(formatAddress(e.author, KEY_KIND, e.key))
+      .filter((k) => this.accepts(k, accept))
+      .sort((a, b) => compareStrings(a.updated!, b.updated!) || compareStrings(a.id, b.id));
+  }
+
+  /**
+   * The key records a page sends with `keys` (05 §3): every version of the key
+   * record of each key that signed one of its records, each key once, by
+   * author, then slot, then `updated` and `id`.
+   */
+  keysFor(records: AnkhRecord[], accept: Accept): AnkhRecord[] {
+    const seen = new Map<string, AnkhRecord>();
+    for (const e of records) if (e.kind !== KEY_KIND) seen.set(formatAddress(e.author, KEY_KIND, e.key), e);
+    return [...seen.values()]
+      .sort((a, b) => compareStrings(a.author, b.author) || compareStrings(a.key, b.key))
+      .flatMap((e) => this.keyVersions(e, accept));
   }
 
   /** The records of a query's first page, whole, whatever its `fields`. */
@@ -716,5 +747,20 @@ export class LiveQuery {
   /** What to send of it. */
   project(e: AnkhRecord): Answer {
     return project(e, this.query.fields, this.read.meta);
+  }
+
+  /** With `keys`, every version of the key record of its key (05 §2.5, §3); otherwise none. */
+  keysOf(e: AnkhRecord): AnkhRecord[] {
+    return this.query.keys ? this.store.keyVersions(e, this.read.accept) : [];
+  }
+
+  /** Does the query send key records, and so a version of a key record that arrives, once it has sent that key (05 §2.5)? */
+  get keys(): boolean {
+    return this.query.keys === true;
+  }
+
+  /** Does the query's `accept` let a key record through (05 §2.2)? */
+  acceptsKey(e: AnkhRecord): boolean {
+    return this.store.accepts(e, this.read.accept);
   }
 }

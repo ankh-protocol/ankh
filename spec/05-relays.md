@@ -350,7 +350,8 @@ with those, and relays take `POST` all the same.
 All are answered the same way, but only a `GET` can be cached (§1.5), and
 only a `GET` without `Authorization` is made without a CORS preflight
 (§1.4). The relay answers `200` with the matching records in order, and a
-cursor if there are more (below):
+cursor if there are more (below), and with `keys`, the key records to check
+them (§3.1):
 
 ```json
 { "records": [{ "id": "bafkreiccc3…", … }, { "id": "bafkreibbb2…44", … }], "next": "c2FtcGxl" }
@@ -379,6 +380,7 @@ A query is a JSON object:
 | `versions` | no | `"heads"` (the default) or `"all"`. |
 | `fields` | no | What to send of each record, and which `meta` values to send with it (Fields, below). Without it, each record is sent whole. |
 | `accept` | no | What the client can check: the DID methods, types of key and CIDs of the records it can take (Accept, below). Without it, what this version of Ankh defines. |
+| `keys` | no | `true` to send with the page the key records that check its records (§3.1), in a member `keys` of the answer. The default is `false`. |
 
 No other members are allowed.
 
@@ -417,7 +419,8 @@ it names ([04 §2](04-records.md#2-validation)):
   any other value is `invalid`.
 - **It applies to everything the query reads**: the records it returns, the
   records its subqueries select from (§2.3), the records a subscription sends
-  (§2.5) and those a count counts (§2.6).
+  (§2.5), those a count counts (§2.6) and the key records sent with `keys`
+  (§3.1).
 
 A key record is signed by its author's root, so `root` decides it, not
 `alg`: a client that names only `"alg": ["falcon-512-pub"]` still gets the
@@ -697,6 +700,8 @@ projection does. It names paths, each with `1` or `0`:
   objects names the field in each of them. A path the record doesn't have is
   left out, as is an object or array left empty.
 - Paths that overlap, such as `body` and `body.title`, are `invalid`.
+- With `keys` (§3.1), any `fields` is `invalid`: what it sends can't be
+  checked, so the key records to check it would be of no use.
 
 A search, sending each record whole with its score and, from a relay that
 gives `meta.lang`, its language:
@@ -903,6 +908,7 @@ data: {"id":"bafkreidd43…","author":"did:key:uoCQ1CJy…dKsw",…}
 | Event | `data` | Meaning |
 | --- | --- | --- |
 | `record` | A record | A record that matches the query, shaped by its `fields` (§2.2). |
+| `key` | A key record | With `keys` (§3.1), a version of the key record that checks a record the stream sends. |
 | `live` | `{}` | The stored records have all been sent. What follows arrives live. |
 | `closed` | An error (§1.6) | The relay has ended the subscription, and says why. The response ends after it. |
 
@@ -915,6 +921,11 @@ data: {"id":"bafkreidd43…","author":"did:key:uoCQ1CJy…dKsw",…}
   those its `accept` lets through (§2.2).
   With `versions: "heads"`, that is each new head. With `$text`, live records
   aren't sorted by `meta.score`: they come as they arrive.
+- With `keys` (§3.1), before the first record a key signed, stored or live,
+  the relay sends every version of its key record, a `key` message each,
+  oldest first, and it sends each key's versions only once in a stream. After that, it
+  sends each new version of a key record it has sent as it arrives, such as a
+  revocation, in a `key` message too. `key` messages have no `id`.
 - Each message's JSON is on one `data` line.
 - The relay SHOULD send a comment (a line starting with `:`) after 30 seconds
   with nothing to send, so that proxies don't close the connection as idle,
@@ -933,7 +944,9 @@ opens a subscription again sends the last one it received in `Last-Event-ID`,
 and the relay resumes after it: it sends only the records that matched since,
 then `live`. A relay that can't resume from that cursor (it's too old, or the
 relay doesn't keep them) answers as to a new subscription. Either way,
-clients drop records they already have, by id.
+clients drop records they already have, by id. A resumed stream is a new
+stream, so with `keys` it sends the key records again before the records
+they check, and the client drops those it has too.
 
 **In browsers.** `EventSource` opens a `GET` subscription, reopens it after
 it drops, and sends `Last-Event-ID` itself, but it can't send headers, so it
@@ -964,7 +977,7 @@ The query is sent as to `/query` (§2.2): with `GET` in its one URL, or with
 `POST` (or `QUERY`) if it's too long, and the relay may refuse it with `unsupported`
 (§2.4), as it may the same query. Joins are allowed, so
 a client can count reactions from the people it follows. A count query has
-no `sort`, `limit` or `fields`, which make it `invalid`, and its answer has no pages.
+no `sort`, `limit`, `fields` or `keys`, which make it `invalid`, and its answer has no pages.
 It counts only what its `accept` lets through (§2.2), so a client written
 for a later version, which names more, may get a larger count than one
 that doesn't.
@@ -1077,8 +1090,60 @@ state comes from all of them ([03 §3](03-keys.md#3-a-keys-state)):
 or every key record of an identity, with `"where": {"author": …, "kind": "<key>"}`.
 
 A relay sends only what a query asks for. It doesn't add key records to an
-answer on its own, so a client that lacks the key records for the records it
-received asks for them in a second request.
+answer on its own: a client asks for them with `keys` (§3.1), or in a
+request of their own.
+
+### 3.1 Keys with a page
+
+A query with `"keys": true` (§2.2) asks the relay to send, with the page,
+every version of the key record of each key that signed a record on it, in a
+member `keys` of the answer:
+
+```json
+{ "records": [{ "id": "bafkreiccc3…", "key": "bafkreig3y…3ekm", … }, …],
+  "keys": [{ "id": "bafkreih7k…2q", "kind": "<key>", "slot": "bafkreig3y…3ekm", … }, …],
+  "next": "c2FtcGxl" }
+```
+
+- **Matched by address.** A record's key record is the one at its `author`,
+  the kind `key`, and its `key` as the slot, never one found by the slot
+  alone, which another identity's key record may have too.
+- **Every version.** A key's state comes from all of them
+  ([03 §3](03-keys.md#3-a-keys-state)), so a relay sends them all, not only
+  the heads, whatever the query's `versions`.
+- **Each page stands alone.** A page carries the key records of its own
+  records, though an earlier page sent them, so that each page can be
+  checked by itself, from a cache or not, and the relay remembers nothing
+  between them.
+- **In one order.** Each key's versions are sent once, keys in order of
+  `author` and then slot, and each key's versions oldest first, by `updated`
+  and then `id`, all compared as strings, as ids are (§2.2), so that every
+  relay sends the same page the same way.
+- **What is checked by the root brings nothing.** A key record is signed by
+  its author's root, so key records on the page add none to `keys`. A page
+  with nothing on it, or only key records, has `keys` empty.
+- **What `accept` lets through** (§2.2): a record the client can't check isn't
+  sent, and nor is its key record; a key record the client can't check isn't
+  sent either.
+- `keys` sends whole records to check, so a query with `keys` and `fields` is
+  `invalid`, as is a count with `keys` (§2.6). A stream sends key records as
+  messages of their own (§2.5).
+
+Relays MUST answer `keys`: they hold the key record of every record they
+take (below), and finding it is a lookup by address.
+
+**When to ask.** A key record is about 12 KB, signed by the root
+([Sizes](../docs/rationale.md#sizes)), and a short post about 1.3 KB, so a
+page of 20 posts by 20 people carries some 240 KB of key records. A client
+keeps the key records it has checked, and each key's query has one URL, cached
+for everyone who reads that identity (§1.5), while a page's keys are cached
+again with every page that holds them. So a client asks with `keys` when it
+has few of the keys a page will need, as when it starts with nothing, opens a
+feed or a profile it hasn't seen, or follows a link to a record, which saves
+a round trip before anything can be checked. Otherwise it asks without, and
+fetches the key records it lacks with the query above.
+
+### 3.2 What relays do with key records
 
 Key records are what make an identity's records checkable, so relays treat them
 specially:

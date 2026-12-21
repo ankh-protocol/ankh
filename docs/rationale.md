@@ -837,6 +837,37 @@ can depend on. MongoDB has no such operator outside its pipeline, so this one
 is Ankh's own, with limits each relay sets and advertises. A subquery that's
 too large is refused, never truncated, so a feed never silently loses people.
 
+### Keys with a page, by choice
+
+A client can't check a record without its key record, so a client with
+nothing cached waits a round trip after each page for the keys to check it.
+`keys` sends them with the page instead
+([05 §3.1](../spec/05-relays.md#31-keys-with-a-page)). It is something a
+query asks for, not what relays always do, because key records are large: a
+key record is about 12 KB, most of it the root's signature, against 1.3 KB for
+a short post, so sending them every time would make a feed of posts by
+different people about ten times larger, for clients that kept the keys from
+the page before. They would cost caches too. Each key's own query has one URL,
+cached once for everyone who reads that identity, and key records sent with
+pages are cached again in every page that holds them. So clients ask with
+`keys` when they have little, and fetch the keys they lack one query each
+the rest of the time, which suits HTTP/2's many small requests
+([05 §1.3](../spec/05-relays.md#13-requests-and-responses)).
+
+A page brings every version of each key, as a key's state needs them all, and
+the keys of its own records even when an earlier page sent them, so that any
+page, cached or not, can be checked by itself and the relay keeps nothing
+between pages. Key records are found by address, author and key, so another
+identity's key record for the same key is never sent. Not considered further:
+a query listing the keys the client has, which would give each client its
+own URL and keep its answers out of shared caches; `Link` headers or 103
+Early Hints naming the keys' queries, which save nothing, as the client finds
+the keys in the records as soon as it reads them; and the relay sending keys
+only once per client, which would make answers depend on what the relay
+remembers of each client. Profiles of a page's authors are the same problem,
+and a general way to send records with a page, an `include`, is on the to-do
+list; keys come first because nothing on a page can be checked without them.
+
 ### Kind definitions say how records are indexed
 
 If relays chose which body fields to index, no client could count on a query

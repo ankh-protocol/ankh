@@ -798,6 +798,17 @@ function keyVectors() {
     { name: 'key records with meta.alg: signed by the root, so the root\'s', query: { where: { kind: KEY_KIND, author: id }, fields: { id: 1, 'meta.alg': 1, 'meta.root': 1 } } },
     { name: 'ids and relevance of a full-text search, best first', query: { where: { $text: 'laptop hello' }, sort: { 'meta.score': -1 }, fields: { id: 1, 'meta.score': 1 } } },
   ].map((q) => ({ ...q, expected: store.answer(q.query) }));
+  // Pages with the key records of their records (05 §3), as ids: the records', and the key records' in the order sent.
+  const pages = [
+    { name: 'current posts with keys: every version of each key that signed one, by author, then slot, then updated', query: { where: { kind: K.post }, keys: true } },
+    { name: 'one post with keys: only the key that signed it, both its versions', query: { where: { kind: K.post }, limit: 1, keys: true } },
+    { name: 'the laptop article\'s every version with keys: a key renewed, its two versions', query: { where: { kind: K.article, slot }, versions: 'all', keys: true } },
+    { name: 'Heidi\'s key records with keys: none, as her root signed them', query: { where: { kind: KEY_KIND, author: id }, keys: true } },
+    { name: 'a home feed with keys', query: { where: { kind: K.post, author: { $in: follows } }, keys: true } },
+  ].map((q) => {
+    const page = store.page(q.query);
+    return { ...q, expected: { records: page.records.map((e) => e.id), keys: page.keys!.map((e) => e.id) } };
+  });
   // Counts over the same store (05 §2.6).
   const counts = [
     { name: 'current posts: one per address', query: { where: { kind: K.post } } },
@@ -884,10 +895,11 @@ function keyVectors() {
     },
     queriesFile: {
       description:
-        'Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; and counts (05 §2.6) over the same store; and publishing into spaces (11 §6.1): steps published in order to a fresh store holding the key records in keys.json, judyKey and the definitions of the kinds records.json lists, each sent as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers. A query or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (11 §6.2); one without is anonymous.',
+        'Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with keys (05 §3), as the ids of their records and of the key records sent with them, in order; and counts (05 §2.6) over the same store; and publishing into spaces (11 §6.1): steps published in order to a fresh store holding the key records in keys.json, judyKey and the definitions of the kinds records.json lists, each sent as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers. A query or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (11 §6.2); one without is anonymous.',
       now: at(20_000_000_000),
       queries,
       answers,
+      pages,
       counts,
       judyKey,
       publishing,

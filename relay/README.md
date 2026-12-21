@@ -66,7 +66,10 @@ doesn't cache `/query`), and doesn't buffer `text/event-stream`.
   answered with Server-Sent Events. Records are checked as they arrive;
   subqueries are resolved again when a record of a kind they read arrives.
   Each event's `id` is the order the relay took the record in, so a client
-  that comes back with `Last-Event-ID` gets what arrived since.
+  that comes back with `Last-Event-ID` gets what arrived since. With `keys`
+  (05 §3.1), each stream remembers the key records it has sent: a key's
+  versions go out as `key` events before the first record it signed, and
+  new versions of them as they arrive.
 - **Auth records** are checked once, then remembered until they expire.
 - **Definitions** are kept in `definitions`, by kind, and served at
   `/kinds/<kind>` in their canonical form, made again from what is kept, so
