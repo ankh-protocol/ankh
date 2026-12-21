@@ -68,7 +68,7 @@ test('base58btc decoding is strict', () => {
 
 test('slots are percent-encoded in exactly one way', () => {
   assert.equal(encodeSlot(''), '');
-  assert.equal(encodeSlot('01kbx4m2qzc2v8d0h7w3n5r9tf'), '01kbx4m2qzc2v8d0h7w3n5r9tf');
+  assert.equal(encodeSlot('YRcbyBoonut'), 'YRcbyBoonut');
   assert.equal(encodeSlot('did:key:z4cy'), 'did:key:z4cy');
   assert.equal(encodeSlot('a/b c%é🦀'), 'a%2Fb%20c%25%C3%A9%F0%9F%A6%80');
   for (const s of ['', 'a/b c%é🦀', 'ankh:x/y/z', '~._-:']) assert.equal(decodeSlot(encodeSlot(s)), s);

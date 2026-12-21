@@ -256,7 +256,7 @@ test('authentication: spaces read only by members, answers to authenticated requ
     const SPACE = formatAddress(kim.identity, SPACE_KIND, SLOT);
     assert.equal((await r.publish(record(kim, { kind: SPACE_KIND, slot: SLOT, space: SPACE, at: 1, body: { relays: [r.url] } }))).status, 201);
     assert.equal((await r.publish(record(kim, { kind: MEMBER_KIND, slot: lev.identity, space: SPACE, at: 2, body: { role: 'writer' } }), kim)).status, 201);
-    const inside = record(lev, { kind: K.post, slot: '01kbx7a0m2n4p6q8r0s2t4v6w8', space: SPACE, at: 3, body: text('members only') });
+    const inside = record(lev, { kind: K.post, slot: 'cYAgGBYVt5i', space: SPACE, at: 3, body: text('members only') });
     assert.equal((await r.publish(inside)).body.error, 'space-missing', 'anonymously, the space is hidden');
     assert.equal((await r.publish(inside, lev)).status, 201);
     const q = { where: { space: SPACE, kind: K.post } };

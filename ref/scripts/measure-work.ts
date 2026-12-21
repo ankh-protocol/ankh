@@ -15,7 +15,7 @@ import { at, K, makeIdentity } from '../test/helpers.ts';
 
 const ivy = makeIdentity('measure/ivy');
 
-/** A post as 04 §1 shows it, at a ULID, replying to another, without id and sig. */
+/** A post as 04 §1 shows it, at a random slot, replying to another, without id and sig. */
 function post(content: string): Record<string, unknown> {
   return {
     author: ivy.identity,
@@ -23,8 +23,8 @@ function post(content: string): Record<string, unknown> {
     kind: K.post,
     published: at(1),
     updated: at(1),
-    slot: '01m96qtzzv8f3kx2p6r9s4t7wy',
-    body: { content, topics: ['quantum'], reply: { author: ivy.identity, kind: K.post, slot: '01m96k2fgf4n8q1r5t9v3w6xzb', id: digestOf({ x: 1 }) } },
+    slot: 'p9yQCUEApK9',
+    body: { content, topics: ['quantum'], reply: { author: ivy.identity, kind: K.post, slot: 'NhtBEBcwHoz', id: digestOf({ x: 1 }) } },
   };
 }
 

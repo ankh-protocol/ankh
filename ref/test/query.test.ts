@@ -226,7 +226,7 @@ test('joins: a home feed from follow slots, minus mutes', () => {
 
 test('joins: selecting an author, an id, an address, a body field, and nesting', () => {
   const s = world();
-  const hello = post(ana, { kind: K.post, slot: '01kbx4m2qzc2v8d0h7w3n5r9tf', body: text('hello') });
+  const hello = post(ana, { kind: K.post, slot: 'YRcbyBoonut', body: text('hello') });
   put(s, hello);
   const r1 = post(ben, { kind: K.reaction, slot: addressOf(hello), body: { content: '+' } });
   const r2 = post(cat, { kind: K.reaction, slot: addressOf(hello), body: { content: '🔥' } });

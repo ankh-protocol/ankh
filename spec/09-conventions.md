@@ -188,8 +188,14 @@ icon, is a media object too, named for what it is.
   lists. A slot meant to appear in links SHOULD have a pattern, such as
   `[a-z0-9]+(-[a-z0-9]+)*`.
 - **New each time**, for things there can be many of, posts, comments, chat
-  messages, is an addressable kind whose slot is a `ulid`, made when the
-  record is first published.
+  messages, is an addressable kind whose slot is a `string` the client makes
+  up at random when the record is first published. It needs only to differ
+  from the author's other slots of that kind, and a client that repeats one
+  forks the address rather than overwriting it
+  ([04 §6.1](04-records.md#61-addresses)). Clients SHOULD
+  use 11 characters drawn at random from base58btc's alphabet
+  ([01 §3](01-encoding.md#3-binary-values)), 64 bits, which even an author
+  of a million posts is unlikely ever to repeat.
 
 ## 5. Indexes
 

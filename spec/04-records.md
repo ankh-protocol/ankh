@@ -69,7 +69,7 @@ can be edited; a kind is regular only when its records must never change, as
 a deletion (§8) or an authentication ([05 §4](05-relays.md#4-authentication))
 ([09 §4](09-conventions.md#4-storage-references-and-slots)).
 
-A post, as first published, its slot a ULID (§5.2), replying to one version
+A post, as first published, its slot a random string (§5.2), replying to one version
 of another post (§6.3):
 
 ```json
@@ -80,11 +80,11 @@ of another post (§6.3):
   "kind": "<post>",
   "published": "2026-12-06T22:33:20.123Z",
   "updated": "2026-12-06T22:33:20.123Z",
-  "slot": "01m96qtzzv8f3kx2p6r9s4t7wy",
+  "slot": "p9yQCUEApK9",
   "body": {
     "content": "Falcon signatures are 666 bytes. Worth it.",
     "topics": ["quantum"],
-    "reply": { "author": "did:key:z4cyRCtS…nGP4", "kind": "<post>", "slot": "01m96k2fgf4n8q1r5t9v3w6xzb", "id": "z3v8AuaAaa1…a7" }
+    "reply": { "author": "did:key:z4cyRCtS…nGP4", "kind": "<post>", "slot": "NhtBEBcwHoz", "id": "z3v8AuaAaa1…a7" }
   },
   "sig": "…666 bytes…"
 }
@@ -188,7 +188,7 @@ zero bits as it wants, and only then has the record signed
   "kind": "<post>",
   "published": "2026-12-06T22:33:20.123Z",
   "updated": "2026-12-06T22:33:20.123Z",
-  "slot": "01m96qtzzv8f3kx2p6r9s4t7wy",
+  "slot": "p9yQCUEApK9",
   "nonce": 2097447,
   "body": { "content": "Worth 21 bits." },
   "sig": "…666 bytes…"
@@ -315,7 +315,7 @@ A definition is an object with these members:
 | --- | --- | --- | --- |
 | `name` | string | yes | A short name for people and code: lowercase letters and digits, in words joined by single hyphens, at most 64 characters, as `post` or `encryption-key`. It need not be unique: the id names the kind. |
 | `storage` | string | yes | `regular` or `addressable` (§1). |
-| `slot` | type | if addressable | What the slot holds (§5.3), for an addressable kind only. It may be `string` (with `min`, `max`, `values` or `pattern`), `ulid`, `identity`, `id`, `address` or `digest`. |
+| `slot` | type | if addressable | What the slot holds (§5.3), for an addressable kind only. It may be `string` (with `min`, `max`, `values` or `pattern`), `identity`, `id`, `address` or `digest`. |
 | `fields` | map of types | yes | The body's fields: each field's name and type (§5.3). May be empty. |
 | `required` | array of strings | no | The fields every record has. Each is a name in `fields`, once. |
 | `types` | map of types | no | Named types, which `ref` types name, so a type can contain itself. |
@@ -332,7 +332,7 @@ media, whose fields follow the conventions ([09](09-conventions.md)):
 {
   "name": "post",
   "storage": "addressable",
-  "slot": { "type": "ulid" },
+  "slot": { "type": "string" },
   "types": {
     "media": {
       "type": "object",
@@ -405,7 +405,7 @@ An addressable kind says what its slot holds. The common patterns:
 | **One per target** | `identity` or `address`: who or what the record is about (§1.2) | follows, reactions, reposts, reports, so they can't be duplicated and are undone by deletion |
 | **One per author** | `string` with `max` `0`: the slot is `""` | profiles, settings, relay lists |
 | **Named** | `string`, perhaps with `min` and `max` | articles, lists, documents |
-| **New each time** | `ulid` | posts, comments, chat messages: things there can be many of, each of which can be edited |
+| **New each time** | `string`, made up at random ([09 §4](09-conventions.md#4-storage-references-and-slots)) | posts, comments, chat messages: things there can be many of, each of which can be edited |
 
 ### 5.3 Types
 
@@ -417,7 +417,6 @@ A type is an object whose member `type` names it:
 | `integer` | an integer ([01 §1](01-encoding.md#1-json-and-canonical-form)) | `min`, `max`: its least and greatest values |
 | `boolean` | `true` or `false` | |
 | `timestamp` | a timestamp ([01 §7](01-encoding.md#7-timestamps)) | |
-| `ulid` | a ULID ([spec](https://github.com/ulid/spec)) in lowercase: 26 characters of Crockford's base32, the first `0` to `7` | |
 | `identity` | an identity ([02 §1](02-identity.md#1-the-identity)) | |
 | `id` | a record's id: a digest of an object ([01 §2](01-encoding.md#2-hashing)) | |
 | `address` | an address, as an `ankh:` URI ([01 §8](01-encoding.md#8-uris)) | |
@@ -495,10 +494,10 @@ of **modes**:
 
 | Mode | For | Relays answer |
 | --- | --- | --- |
-| `exact` | `string`, `integer`, `boolean`, `timestamp`, `ulid`, `identity`, `id`, `address`, `digest`, `key` and `url`, and arrays of them | `$eq`, `$ne`, `$in`, `$nin`, `$all`, ranges, `$exists` and joins ([05 §2.2](05-relays.md#22-queries)) |
+| `exact` | `string`, `integer`, `boolean`, `timestamp`, `identity`, `id`, `address`, `digest`, `key` and `url`, and arrays of them | `$eq`, `$ne`, `$in`, `$nin`, `$all`, ranges, `$exists` and joins ([05 §2.2](05-relays.md#22-queries)) |
 | `text` | `string`, and arrays of them | `$text`: full-text search, over all of a record's `text` paths at once |
 | `prefix` | `string`, and arrays of them | `$prefix`: words beginning with what someone has typed, for autocomplete |
-| `sort` | one `string`, `integer`, `timestamp`, `ulid`, `identity`, `id`, `address`, `digest`, `key` or `url`, on a path through no array | `sort` on the path ([05 §2.2](05-relays.md#22-queries)) |
+| `sort` | one `string`, `integer`, `timestamp`, `identity`, `id`, `address`, `digest`, `key` or `url`, on a path through no array | `sort` on the path ([05 §2.2](05-relays.md#22-queries)) |
 
 `text` keeps an entry for each word, which suits long text. `prefix` keeps one
 for each beginning of each word, so it suits short strings: names and titles.
@@ -579,7 +578,7 @@ The schema of definitions:
     "type": {
       "type": "object",
       "fields": {
-        "type": { "type": "string", "values": ["string", "integer", "boolean", "timestamp", "ulid", "identity", "id", "address", "digest", "key", "url", "base64url", "array", "object", "map", "ref", "filter"] },
+        "type": { "type": "string", "values": ["string", "integer", "boolean", "timestamp", "identity", "id", "address", "digest", "key", "url", "base64url", "array", "object", "map", "ref", "filter"] },
         "min": { "type": "integer" },
         "max": { "type": "integer" },
         "values": { "type": "array", "of": { "type": "string", "max": 256 }, "min": 1, "max": 64, "unique": true },
@@ -690,8 +689,7 @@ as one thing, not one per head.
 
 Each kind's definition says what its slot holds (§5.2). A client that reuses
 a slot by mistake doesn't overwrite anything: its record forks the address,
-and the relay says so (§6.1). ULIDs begin with their creation time, so slots
-of kind `ulid` sort in the order they were made.
+and the relay says so (§6.1).
 
 A one-per-target record often needs no body at all: a follow's slot is the
 identity followed, and its body is `{}` unless it carries extras such as a
@@ -864,13 +862,13 @@ these changes:
   | Nostr | Ankh kind | Storage, slot |
   | --- | --- | --- |
   | `0` profile | `profile` (§10.1) | addressable, `""` |
-  | `1` note | `post` | addressable, a ULID |
+  | `1` note | `post` | addressable, a random slot |
   | `3` follow list | `follow`, one record per followed identity | addressable, the identity followed |
   | `5` deletion | `deletion` (§8) | regular |
   | `6`, `16` repost | `repost` | addressable, the record reposted |
   | `7` reaction | `reaction` | addressable, the record reacted to |
-  | `14` chat message | `chat` | addressable, a ULID |
-  | `1111` comment | `comment` | addressable, a ULID |
+  | `14` chat message | `chat` | addressable, a random slot |
+  | `1111` comment | `comment` | addressable, a random slot |
   | `1984` report | `report` of a record, and `identity-report` of an identity | addressable, the address or the identity reported |
   | `10002` relay list | `relays` | addressable, `""` |
   | `22242` relay auth | `auth` ([05 §4](05-relays.md#4-authentication)) | regular |

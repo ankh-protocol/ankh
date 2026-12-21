@@ -82,7 +82,7 @@ test('the spec\'s example definitions are valid, and index what they say', () =>
     'quote.id': ['exact'],
     language: ['exact'],
   });
-  assert.equal(kindOf(POST_DEFINITION), 'z3v8Auaet3WbYTS8sHPDPCeXTfHbSaCNKocNXJrszSNPhSJi7TM');
+  assert.equal(kindOf(POST_DEFINITION), 'z3v8AuaWnrnAHaAmimTyj6xnnn4u89uCPcRsCCDBEnMRXMwYT4z');
   const route: Definition = {
     name: 'route',
     storage: 'addressable',
@@ -117,14 +117,14 @@ test('definitions: their members, name, storage and slot (04 §5.2, §5.5)', () 
   assert.match(defErr({ ...regular({}), storage: 'replaceable' }), /storage: must be one of/);
   assert.match(defErr({ ...regular({}), storage: 'addressable' }), /says what its slot holds/);
   assert.match(defErr(regular({}, { slot: { type: 'string' } })), /a regular kind has no slot/);
-  for (const type of ['string', 'ulid', 'identity', 'id', 'address', 'digest']) {
+  for (const type of ['string', 'identity', 'id', 'address', 'digest']) {
     assert.equal(defErr({ name: 'x', storage: 'addressable', slot: { type }, fields: {} }), 'no error', type);
   }
   for (const type of ['integer', 'boolean', 'timestamp', 'key', 'url', 'base64url']) {
     assert.match(defErr({ name: 'x', storage: 'addressable', slot: { type }, fields: {} }), /a slot holds/, type);
   }
   assert.match(defErr({ name: 'x', storage: 'addressable', slot: { type: 'string', index: ['exact'] }, fields: {} }), /takes index/);
-  assert.match(defErr({ name: 'x', storage: 'addressable', slot: { type: 'ulid', max: 3 }, fields: {} }), /a ulid takes no max/);
+  assert.match(defErr({ name: 'x', storage: 'addressable', slot: { type: 'identity', max: 3 }, fields: {} }), /an identity takes no max/);
 });
 
 test('definitions: required, scope, expires and maxLifetime', () => {
@@ -158,7 +158,6 @@ test('types take only the members the table gives them (04 §5.3)', () => {
     { type: 'integer', min: 0, max: 9 },
     { type: 'boolean' },
     { type: 'timestamp' },
-    { type: 'ulid' },
     { type: 'identity' },
     { type: 'id' },
     { type: 'address' },
@@ -173,7 +172,7 @@ test('types take only the members the table gives them (04 §5.3)', () => {
   for (const t of ok) assert.equal(field(t), 'no error', JSON.stringify(t));
   assert.match(field({ type: 'boolean', max: 1 }), /a boolean takes no max/);
   assert.equal(field({ type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*' }), 'no error');
-  for (const type of ['url', 'integer', 'ulid', 'identity', 'base64url']) assert.match(field({ type, pattern: 'a' }), /takes no pattern/, type);
+  for (const type of ['url', 'integer', 'identity', 'base64url']) assert.match(field({ type, pattern: 'a' }), /takes no pattern/, type);
   assert.match(field({ type: 'array', of: { type: 'string', pattern: '\\d+' } }), /fields.f.of.pattern: \\d isn't an I-Regexp escape/);
   assert.match(field({ type: 'string', pattern: '(a{2}){2}' }), /fields.f.pattern: a range quantifier can't quantify one inside it/);
   assert.match(field({ type: 'string', pattern: 'a{257}' }), /fields.f.pattern: written out, it has 257 atoms, more than 256/);
@@ -214,7 +213,7 @@ test('ref types name types in types, which may contain themselves but not be onl
 
 test('index: only on a field\'s or an object member\'s type, on a path queries reach, in a mode its type allows (04 §5.4)', () => {
   const idx = (t: unknown, more = {}) => defErr(regular({ f: t }, more));
-  for (const type of ['string', 'integer', 'boolean', 'timestamp', 'ulid', 'identity', 'id', 'address', 'digest', 'key', 'url']) {
+  for (const type of ['string', 'integer', 'boolean', 'timestamp', 'identity', 'id', 'address', 'digest', 'key', 'url']) {
     assert.equal(idx({ type, index: ['exact'] }), 'no error', type);
     assert.equal(idx({ type: 'array', of: { type }, index: ['exact'] }), 'no error', `array of ${type}`);
   }
@@ -230,7 +229,7 @@ test('index: only on a field\'s or an object member\'s type, on a path queries r
   assert.match(idx({ type: 'url', index: ['prefix'] }), /prefix indexes strings/);
   assert.match(idx({ type: 'array', of: { type: 'integer' }, index: ['prefix'] }), /prefix indexes strings/);
   // sort: one value of a type that orders, on a path through no array.
-  for (const type of ['string', 'integer', 'timestamp', 'ulid', 'identity', 'id', 'address', 'digest', 'key', 'url']) {
+  for (const type of ['string', 'integer', 'timestamp', 'identity', 'id', 'address', 'digest', 'key', 'url']) {
     assert.equal(idx({ type, index: ['sort'] }), 'no error', type);
   }
   assert.equal(idx({ type: 'integer', index: ['exact', 'sort'] }), 'no error');
@@ -297,11 +296,6 @@ test('values of each type (04 §5.3)', () => {
   bad({ type: 'boolean' }, 'true', /true or false/);
   ok({ type: 'timestamp' }, '2026-12-11T21:13:20.123Z');
   bad({ type: 'timestamp' }, '2026-12-11T21:13:20Z', /timestamp/);
-  ok({ type: 'ulid' }, '01kbx4m2qzc2v8d0h7w3n5r9tf');
-  bad({ type: 'ulid' }, '01KBX4M2QZC2V8D0H7W3N5R9TF', /lowercase ULID/);
-  bad({ type: 'ulid' }, '01kbx4m2qzc2v8d0h7w3n5r9ti', /lowercase ULID/); // i is not in Crockford's base32
-  bad({ type: 'ulid' }, '81kbx4m2qzc2v8d0h7w3n5r9tf', /lowercase ULID/); // past the largest ULID
-  bad({ type: 'ulid' }, '01kbx4m2qzc2v8d0h7w3n5r9t', /lowercase ULID/);
   ok({ type: 'identity' }, ann.identity);
   bad({ type: 'identity' }, ann.signing(0).key, /identity/);
   ok({ type: 'id' }, id);

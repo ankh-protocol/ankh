@@ -13,7 +13,6 @@ export const TYPE_NAMES = [
   'integer',
   'boolean',
   'timestamp',
-  'ulid',
   'identity',
   'id',
   'address',
@@ -87,7 +86,7 @@ export const DEFINITION_SCHEMA: { types: Record<string, Type>; fields: Record<st
       fields: {
         type: {
           type: 'string',
-          values: ['string', 'integer', 'boolean', 'timestamp', 'ulid', 'identity', 'id', 'address', 'digest', 'key', 'url', 'base64url', 'array', 'object', 'map', 'ref', 'filter'],
+          values: ['string', 'integer', 'boolean', 'timestamp', 'identity', 'id', 'address', 'digest', 'key', 'url', 'base64url', 'array', 'object', 'map', 'ref', 'filter'],
         },
         min: { type: 'integer' },
         max: { type: 'integer' },
@@ -320,7 +319,7 @@ const REFERENCE: Type = {
 export const POST_DEFINITION: Definition = {
   name: 'post',
   storage: 'addressable',
-  slot: { type: 'ulid' },
+  slot: { type: 'string' },
   types: {
     media: {
       type: 'object',
@@ -419,13 +418,6 @@ export const coreKinds: KindLookup = kinds();
 // ---------------------------------------------------------------------------
 // Values against types (04 §5.3, §5.6).
 
-/** 04 §5.3: a ULID in lowercase, 26 characters of Crockford's base32; the first at most 7, as the ULID spec's largest. */
-const ULID = /^[0-7][0-9a-hjkmnp-tv-z]{25}$/;
-
-export function isUlid(x: unknown): x is string {
-  return typeof x === 'string' && ULID.test(x);
-}
-
 /** 04 §5.3: an absolute URL, with a scheme, that the WHATWG URL Standard can parse. */
 export function isUrl(x: unknown): x is string {
   // Without a base, the URL Standard parses only absolute URLs, which have a scheme.
@@ -467,9 +459,6 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
       return;
     case 'timestamp':
       if (!isTimestamp(v)) no('must be a timestamp');
-      return;
-    case 'ulid':
-      if (!isUlid(v)) no('must be a lowercase ULID');
       return;
     case 'identity':
       if (!isIdentity(v)) no('must be an identity');
@@ -551,7 +540,6 @@ const TAKES: Record<TypeName, { optional: string[]; required?: string[] }> = {
   integer: { optional: ['min', 'max'] },
   boolean: { optional: [] },
   timestamp: { optional: [] },
-  ulid: { optional: [] },
   identity: { optional: [] },
   id: { optional: [] },
   address: { optional: [] },
@@ -567,11 +555,11 @@ const TAKES: Record<TypeName, { optional: string[]; required?: string[] }> = {
 };
 
 /** 04 §5.4: the types `exact` indexes, alone or in an array. */
-const SCALARS: ReadonlySet<string> = new Set(['string', 'integer', 'boolean', 'timestamp', 'ulid', 'identity', 'id', 'address', 'digest', 'key', 'url']);
+const SCALARS: ReadonlySet<string> = new Set(['string', 'integer', 'boolean', 'timestamp', 'identity', 'id', 'address', 'digest', 'key', 'url']);
 /** 04 §5.4: the types `sort` indexes, one value at a path. Not booleans: nothing is sorted true or false. */
-const SORTABLE: ReadonlySet<string> = new Set(['string', 'integer', 'timestamp', 'ulid', 'identity', 'id', 'address', 'digest', 'key', 'url']);
+const SORTABLE: ReadonlySet<string> = new Set(['string', 'integer', 'timestamp', 'identity', 'id', 'address', 'digest', 'key', 'url']);
 /** 04 §5.2: what a slot may hold. */
-const SLOT_TYPES: ReadonlySet<string> = new Set(['string', 'ulid', 'identity', 'id', 'address', 'digest']);
+const SLOT_TYPES: ReadonlySet<string> = new Set(['string', 'identity', 'id', 'address', 'digest']);
 const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** 04 §5.4: a mode is a lowercase word. */
 const MODE = /^[a-z]+$/;

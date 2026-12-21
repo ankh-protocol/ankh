@@ -94,20 +94,19 @@ test('regular records have no slot, updated or prev; addressable records have sl
   assert.throws(() => createRecord({ author: dave.identity, signer: dave.signing(0), kind: K.statement, updated: at(), body: text('') }), /regular record has no updated/);
 });
 
-test('a post is addressable, at a ULID, and a reply pins the version it answers', () => {
-  const post = record(dave, { kind: POST_KIND, slot: '01m96k2fgf4n8q1r5t9v3w6xzb', body: text('hi') });
+test('a post is addressable, at a random slot, and a reply pins the version it answers', () => {
+  const post = record(dave, { kind: POST_KIND, slot: 'NhtBEBcwHoz', body: text('hi') });
   assert.equal(check(post).valid, true);
-  const reply = record(dave, { kind: POST_KIND, slot: '01m96qtzzv8f3kx2p6r9s4t7wy', body: text('yes', { reply: ref(post) }) });
+  const reply = record(dave, { kind: POST_KIND, slot: 'p9yQCUEApK9', body: text('yes', { reply: ref(post) }) });
   assert.deepEqual(reply.body.reply, { author: dave.identity, kind: POST_KIND, slot: post.slot, id: post.id });
   assert.equal(check(reply).valid, true);
-  const replyTo = (r: unknown) => check(record(dave, { kind: POST_KIND, slot: '01m96qtzzv8f3kx2p6r9s4t7wz', body: text('yes', { reply: r as Body }) }));
+  const replyTo = (r: unknown) => check(record(dave, { kind: POST_KIND, slot: 'AyXyiePbtSE', body: text('yes', { reply: r as Body }) }));
   assert.match(reason(replyTo(formatAddress(dave.identity, POST_KIND, post.slot!))), /body.reply: must be an object/);
   assert.match(reason(replyTo({ author: dave.identity, kind: POST_KIND, slot: post.slot! })), /body.reply: missing id/, 'a reference always names the version seen');
   assert.match(reason(replyTo({ kind: POST_KIND, id: post.id })), /body.reply: missing author/);
   assert.equal(replyTo(ref(post, ['https://relay.example.com/'])).valid, true, 'with relays as hints');
   assert.match(reason(replyTo(ref(post, []))), /body.reply.relays: must have at least 1/);
   assert.match(reason(replyTo(ref(post, ['wss://a/', 'wss://b/', 'wss://c/', 'wss://d/', 'wss://e/']))), /body.reply.relays: must have at most 4/);
-  assert.match(reason(check(record(dave, { kind: POST_KIND, slot: 'hello', body: text('hi') }))), /ULID/);
   assert.match(reason(check(reid({ ...post, slot: undefined, updated: undefined }))), /kind post is addressable/);
 });
 

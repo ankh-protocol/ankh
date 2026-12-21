@@ -654,7 +654,7 @@ gives `meta.lang`, its language:
 
 ```json
 { "id": "z3v8AuaBbb2…e1", "author": "did:key:z4cyVf6g…tppm", "key": "zb2rhmSCK…ByGE", "kind": "<post>",
-  "published": "2026-12-06T22:33:20.123Z", "updated": "2026-12-06T22:33:20.123Z", "slot": "01m96qtzzv8f3kx2p6r9s4t7wy",
+  "published": "2026-12-06T22:33:20.123Z", "updated": "2026-12-06T22:33:20.123Z", "slot": "p9yQCUEApK9",
   "body": { "content": "Falcon signatures are 666 bytes. Worth it." },
   "sig": "…666 bytes…",
   "meta": { "lang": "en", "score": 7 } }
@@ -724,7 +724,7 @@ uses:
 
 ```json
 { "kind": "<profile>",
-  "author": { "$in": { "$from": { "kind": "<reaction>", "slot": "ankh:did:key:z4cyRCtS…nGP4/<post>/01m96k2fgf4n8q1r5t9v3w6xzb" }, "$select": "author" } } }
+  "author": { "$in": { "$from": { "kind": "<reaction>", "slot": "ankh:did:key:z4cyRCtS…nGP4/<post>/NhtBEBcwHoz" }, "$select": "author" } } }
 ```
 
 A reaction's slot is the address of the record it is about, and a
@@ -895,7 +895,7 @@ reactions to a post, an identity's followers, the replies in a thread.
 
 ```sh
 curl -G https://relay.example.com/count \
-  --data-urlencode 'q={"where":{"kind":"z3v8Aua…","slot":"ankh:did:key:z4cyRCtS…nGP4/z3v8Aua…/01m96k2fgf4n8q1r5t9v3w6xzb"}}'
+  --data-urlencode 'q={"where":{"kind":"z3v8Aua…","slot":"ankh:did:key:z4cyRCtS…nGP4/z3v8Aua…/NhtBEBcwHoz"}}'
 ```
 
 ```json

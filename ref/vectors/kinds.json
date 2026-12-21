@@ -596,7 +596,7 @@
         "name": "post",
         "storage": "addressable",
         "slot": {
-          "type": "ulid"
+          "type": "string"
         },
         "types": {
           "media": {
@@ -849,7 +849,7 @@
           "content"
         ]
       },
-      "id": "z3v8Auaet3WbYTS8sHPDPCeXTfHbSaCNKocNXJrszSNPhSJi7TM",
+      "id": "z3v8AuaWnrnAHaAmimTyj6xnnn4u89uCPcRsCCDBEnMRXMwYT4z",
       "indexes": {
         "content": [
           "text"
@@ -1682,7 +1682,7 @@
         },
         "fields": {}
       },
-      "reason": "definition.slot: a slot holds a string, a ulid, an identity, an id, an address, a digest, not an integer"
+      "reason": "definition.slot: a slot holds a string, an identity, an id, an address, a digest, not an integer"
     },
     {
       "name": "an unknown type",
@@ -1695,7 +1695,7 @@
           }
         }
       },
-      "reason": "definition.fields.f.type: must be one of \"string\", \"integer\", \"boolean\", \"timestamp\", \"ulid\", \"identity\", \"id\", \"address\", \"digest\", \"key\", \"url\", \"base64url\", \"array\", \"object\", \"map\", \"ref\", \"filter\""
+      "reason": "definition.fields.f.type: must be one of \"string\", \"integer\", \"boolean\", \"timestamp\", \"identity\", \"id\", \"address\", \"digest\", \"key\", \"url\", \"base64url\", \"array\", \"object\", \"map\", \"ref\", \"filter\""
     },
     {
       "name": "a member its type doesn't take: max on a boolean",
@@ -1882,7 +1882,7 @@
           }
         }
       },
-      "reason": "definition.fields.o: exact indexes string, integer, boolean, timestamp, ulid, identity, id, address, digest, key, url and arrays of them"
+      "reason": "definition.fields.o: exact indexes string, integer, boolean, timestamp, identity, id, address, digest, key, url and arrays of them"
     },
     {
       "name": "exact on an array of arrays",
@@ -1904,7 +1904,7 @@
           }
         }
       },
-      "reason": "definition.fields.a: exact indexes string, integer, boolean, timestamp, ulid, identity, id, address, digest, key, url and arrays of them"
+      "reason": "definition.fields.a: exact indexes string, integer, boolean, timestamp, identity, id, address, digest, key, url and arrays of them"
     },
     {
       "name": "exact on base64url",
@@ -1920,7 +1920,7 @@
           }
         }
       },
-      "reason": "definition.fields.b: exact indexes string, integer, boolean, timestamp, ulid, identity, id, address, digest, key, url and arrays of them"
+      "reason": "definition.fields.b: exact indexes string, integer, boolean, timestamp, identity, id, address, digest, key, url and arrays of them"
     },
     {
       "name": "text on an integer",
@@ -1955,7 +1955,7 @@
           }
         }
       },
-      "reason": "definition.fields.a: sort indexes one value of string, integer, timestamp, ulid, identity, id, address, digest, key, url, not an array"
+      "reason": "definition.fields.a: sort indexes one value of string, integer, timestamp, identity, id, address, digest, key, url, not an array"
     },
     {
       "name": "sort on a field of the objects in an array",
@@ -1995,7 +1995,7 @@
           }
         }
       },
-      "reason": "definition.fields.b: sort indexes one value of string, integer, timestamp, ulid, identity, id, address, digest, key, url, not a boolean"
+      "reason": "definition.fields.b: sort indexes one value of string, integer, timestamp, identity, id, address, digest, key, url, not a boolean"
     },
     {
       "name": "a mode that isn't a lowercase word",
@@ -2415,7 +2415,7 @@
           }
         }
       },
-      "reason": "definition.fields.f: exact indexes string, integer, boolean, timestamp, ulid, identity, id, address, digest, key, url and arrays of them"
+      "reason": "definition.fields.f: exact indexes string, integer, boolean, timestamp, identity, id, address, digest, key, url and arrays of them"
     }
   ],
   "uploads": [

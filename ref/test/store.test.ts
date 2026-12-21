@@ -231,8 +231,8 @@ test('follows are slots, so "who follows" and "whom do I follow" need no body', 
 
 test('counts are of regular records and addresses, so a fork counts once, and of versions with versions: "all"', () => {
   const s = store();
-  const post = ev({ kind: K.post, slot: '01kbx4m2qzc2v8d0h7w3n5r9tf', body: text('a post') });
-  const reply = record(fred, { kind: K.post, slot: '01kbx4m2qzc2v8d0h7w3n5r9tg', body: text('a reply', { reply: ref(post) }) });
+  const post = ev({ kind: K.post, slot: 'YRcbyBoonut', body: text('a post') });
+  const reply = record(fred, { kind: K.post, slot: 'gUBrBMygiSn', body: text('a reply', { reply: ref(post) }) });
   const statement = ev({ body: text('a statement') });
   for (const e of [post, reply, statement]) assert.equal(s.publish(e).ok, true);
   const target = addressOf(post);

@@ -63,11 +63,11 @@ A reply with a hashtag and a mention:
   "kind": "<post>",
   "published": "2026-12-06T22:33:20.123Z",
   "updated": "2026-12-06T22:33:20.123Z",
-  "slot": "01m96qtzzv8f3kx2p6r9s4t7wy",
+  "slot": "p9yQCUEApK9",
   "body": {
     "content": "Bigger signatures. Worth it.",
-    "root": { "author": "did:key:z4cyVf6g…tppm", "kind": "<post>", "slot": "01m96k2fgf4n8q1r5t9v3w6xzb", "id": "z3v8AuaC7d2…5e" },
-    "reply": { "author": "did:key:z4cyRCtS…nGP4", "kind": "<post>", "slot": "01m96pa2c7d9e3f5g8h1j4k6mn", "id": "z3v8AuaA9fz…3c", "relays": ["https://relay.example.com"] },
+    "root": { "author": "did:key:z4cyVf6g…tppm", "kind": "<post>", "slot": "NhtBEBcwHoz", "id": "z3v8AuaC7d2…5e" },
+    "reply": { "author": "did:key:z4cyRCtS…nGP4", "kind": "<post>", "slot": "YHYykXfpCX1", "id": "z3v8AuaA9fz…3c", "relays": ["https://relay.example.com"] },
     "mentions": ["did:key:z4cyRCtS…nGP4"],
     "topics": ["quantum"]
   },
@@ -86,7 +86,7 @@ Member by member ([04 §1](../spec/04-records.md#1-format)):
 | `created_at`, Unix seconds | `published`, an ISO 8601 timestamp with milliseconds, and `updated` on addressable records | A quick reply no longer ties its parent, and an edit keeps its place in feeds ([01 §7](../spec/01-encoding.md#7-timestamps)) |
 | `kind`, a number | `kind`, a digest | `<post>` in examples stands for its 51 characters |
 | `tags`, `content` | `body` | Fields with names, which relays can query by path |
-| `d` tag | `slot` | A member relays don't have to dig out of `tags`. Posts have one too, a ULID, so they can be edited |
+| `d` tag | `slot` | A member relays don't have to dig out of `tags`. Posts have one too, a random string, so they can be edited |
 | `expiration` tag (NIP-40) | `expires` | Relays enforce it; it's signed, so no one can keep an ephemeral record ([04 §7](../spec/04-records.md#7-expiration)) |
 | | `prev` | The versions an edit replaces, so forks are merged, not overwritten |
 | `nonce` tag (NIP-13) | `nonce` | Work is the id's leading zero bits, as in NIP-13, with no committed target ([04 §1.3](../spec/04-records.md#13-proof-of-work)) |
@@ -138,13 +138,13 @@ ones in common use map like this
 | Nostr | Ankh kind | Storage, slot |
 | --- | --- | --- |
 | `0` profile | `profile` ([04 §10.1](../spec/04-records.md#101-profiles)) | addressable, `""` |
-| `1` note | `post` | addressable, a ULID |
+| `1` note | `post` | addressable, a random slot |
 | `3` follow list | `follow`, one record per followed identity | addressable, the identity followed |
 | `5` deletion | `deletion` ([04 §8](../spec/04-records.md#8-deletion)) | regular |
 | `6`, `16` repost | `repost` | addressable, the record reposted |
 | `7` reaction | `reaction` | addressable, the record reacted to |
-| `14` chat message | `chat` | addressable, a ULID |
-| `1111` comment | `comment` | addressable, a ULID |
+| `14` chat message | `chat` | addressable, a random slot |
+| `1111` comment | `comment` | addressable, a random slot |
 | `1984` report | `report` | addressable, the record or identity reported |
 | `10002` relay list | `relays` | addressable, `""` |
 | `22242` relay auth | `auth` ([05 §4](../spec/05-relays.md#4-authentication)) | regular |
@@ -173,7 +173,7 @@ addressable record has `slot` and `updated`, a regular one neither
 
 | Nostr | Kinds | Ankh |
 | --- | --- | --- |
-| regular | `1`–`9999` and others | `addressable` with a `ulid` slot for posts, comments and messages, so they can be edited; `regular`, named by its id and never changing, only where that matters, as for deletions |
+| regular | `1`–`9999` and others | `addressable` with a random slot for posts, comments and messages, so they can be edited; `regular`, named by its id and never changing, only where that matters, as for deletions |
 | replaceable | `0`, `3`, `10000`–`19999` | `addressable`, with a slot that is always `""` |
 | addressable (parameterized replaceable) | `30000`–`39999` | `addressable`, with a slot the definition describes |
 | ephemeral | `20000`–`29999` | `store: false` in the definition, so relays only pass records on to subscribers; or a short `expires` |

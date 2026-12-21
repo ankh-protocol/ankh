@@ -390,16 +390,16 @@ function keyVectors() {
     for (const n of VECTOR_KINDS) s.addDefinition(K[n], definitionBytes(DEFINITIONS[n] as Definition));
   };
 
-  const slot = '01kbx4q8w2e6r0t4y8v2j6k0p4';
+  const slot = 'CZgpJTPAGbT';
   const fromLaptop = addressable(1, { at: 180_000, kind: K.article, slot, body: { title: 'Helo', content: 'Helo from my laptop.', topics: ['ankh'] } });
   const fromTablet = regular(2, { at: 200_000, body: { content: 'Written on the tablet before I retired it.' } });
   const laptopEdit = addressable(1, { at: 200_000, kind: K.article, slot, prev: fromLaptop, body: { title: 'Hello', content: 'Hello from my laptop.', topics: ['ankh'] } });
   const laptopFork = addressable(1, { at: 190_000, kind: K.article, slot, prev: fromLaptop, body: { title: 'Helo', content: 'Helo from my laptop.', topics: ['ankh', 'pq'] } });
   const wrongKey = regular(1, { at: 410_000, body: { content: 'Wrong key.' } });
-  const ivyPost = createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: K.post, published: at(), updated: at(), slot: '01kbx4q3b5c7d9e1f3g5h7j9k1', body: { content: 'Hi from Ivy.', topics: ['ankh'] } });
+  const ivyPost = createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: K.post, published: at(), updated: at(), slot: '2ysbVr15v6j', body: { content: 'Hi from Ivy.', topics: ['ankh'] } });
   const ivyPostAddress = formatAddress(ivy.identity, K.post, ivyPost.slot!);
   // A post with 16 bits of work (04 §1.3), and a statement whose nonce is a string, signed as it is.
-  const worked = createRecord({ author: id, signer: heidi.signing(1), kind: K.post, published: at(404_000), updated: at(404_000), slot: '01kbx4x0a2b4c6d8e0f2g4h6j8', work: 16, body: { content: 'Worth 16 bits.' } });
+  const worked = createRecord({ author: id, signer: heidi.signing(1), kind: K.post, published: at(404_000), updated: at(404_000), slot: 'E4bvfCBD3Fe', work: 16, body: { content: 'Worth 16 bits.' } });
   const stringNonce = (() => {
     const { id: _, sig: __, ...fields } = regular(1, { at: 404_500, body: { content: 'A nonce in quotes.' } });
     const withNonce = { ...fields, nonce: '7' };
@@ -409,7 +409,7 @@ function keyVectors() {
   const unknownKind: Definition = { name: 'poll', storage: 'regular', fields: { question: { type: 'string' } } };
 
   // A space Heidi owns, with Ivy a writer in it (11).
-  const clubSlot = '01kbx5a0b2c4d6e8f0g2h4j6k8';
+  const clubSlot = '8v1U5xTQ61c';
   const club = formatAddress(id, SPACE_KIND, clubSlot);
   const inClub = (n: number, o: { at: number; kind: string; slot?: string; body: Body; space?: string; who?: 'heidi' | 'ivy' }): AnkhRecord => {
     const ivyWrites = o.who === 'ivy';
@@ -426,11 +426,11 @@ function keyVectors() {
   };
   const clubRecord = inClub(1, { at: 500_000, kind: SPACE_KIND, slot: clubSlot, body: { name: 'Book Club', type: 'forum', relays: ['https://relay.example.com'] } });
   const ivyMember = inClub(1, { at: 500_100, kind: MEMBER_KIND, slot: ivy.identity, body: { role: 'writer' } });
-  const ivyInClub = inClub(0, { who: 'ivy', at: 500_200, kind: K.post, slot: '01kbx5a4m6n8p0q2r4s6t8v0w2', body: { content: 'Chapter 3 was the best one.' } });
+  const ivyInClub = inClub(0, { who: 'ivy', at: 500_200, kind: K.post, slot: 'YPGdY6vgV2m', body: { content: 'Chapter 3 was the best one.' } });
   const heidiInClub = inClub(1, {
     at: 500_300,
     kind: K.post,
-    slot: '01kbx5a6m8n0p2q4r6s8t0v2w4',
+    slot: 'cZW3t7cU5SN',
     body: { content: 'Agreed. And did you see Ivy\'s public post?', reply: referenceTo(ivyInClub), quote: referenceTo(ivyPost) },
   });
   const clubReaction = inClub(1, { at: 500_400, kind: K.reaction, slot: formatAddress(ivy.identity, K.post, ivyInClub.slot!, club), body: { content: '+' } });
@@ -478,13 +478,12 @@ function keyVectors() {
     { name: 'a statement with a slot, though its kind is regular: invalid', record: addressable(1, { at: 402_000, kind: K.statement, slot: 'x', body: { content: 'x' } }) },
     { name: 'a statement without its required content: invalid', record: regular(1, { at: 403_000, body: { topics: ['ankh'] } }) },
     {
-      name: 'a post, addressable at a ULID, replying to the version of Ivy\'s post it saw: valid',
-      record: addressable(1, { at: 403_500, kind: K.post, slot: '01kbx4w6m8n0p2q4r6s8t0v2w4', body: { content: 'Hi, Ivy.', topics: ['ankh'], reply: referenceTo(ivyPost, ['https://relay.example.com']) } }),
+      name: 'a post, addressable at a random slot, replying to the version of Ivy\'s post it saw: valid',
+      record: addressable(1, { at: 403_500, kind: K.post, slot: 'Z42spsttbTD', body: { content: 'Hi, Ivy.', topics: ['ankh'], reply: referenceTo(ivyPost, ['https://relay.example.com']) } }),
     },
     { name: 'a post with a nonce that gives its id at least 16 bits of work (17, its hash starting 00004): valid', record: worked },
     { name: 'a statement whose nonce is a string: invalid', record: stringNonce },
     { name: 'a post without a slot: invalid', record: regular(1, { at: 403_600, kind: K.post, body: { content: 'x' } }) },
-    { name: 'a post whose slot isn\'t a ULID: invalid', record: addressable(1, { at: 403_700, kind: K.post, slot: 'hello', body: { content: 'x' } }) },
     { name: 'a follow: the slot is the identity followed, and the body is empty: valid', record: addressable(1, { at: 405_000, kind: K.follow, slot: ivy.identity, body: {} }) },
     {
       name: 'a ticket whose slot and fields match their patterns: valid',
@@ -534,7 +533,7 @@ function keyVectors() {
     },
     {
       name: 'a deletion in the space of the owner\'s address there: valid',
-      record: inClub(1, { at: 500_700, kind: DELETION_KIND, body: { addresses: [formatAddress(id, K.post, '01kbx5a8m0n2p4q6r8s0t2v4w6', club)] } }),
+      record: inClub(1, { at: 500_700, kind: DELETION_KIND, body: { addresses: [formatAddress(id, K.post, 'qtavKYks3cN', club)] } }),
     },
     {
       name: 'a space record in another space: invalid',
@@ -560,11 +559,11 @@ function keyVectors() {
     },
     {
       name: 'a public deletion naming an address in a space: invalid',
-      record: regular(1, { at: 502_000, kind: DELETION_KIND, body: { addresses: [formatAddress(id, K.post, '01kbx5a8m0n2p4q6r8s0t2v4w6', club)] } }),
+      record: regular(1, { at: 502_000, kind: DELETION_KIND, body: { addresses: [formatAddress(id, K.post, 'qtavKYks3cN', club)] } }),
     },
     {
       name: 'a deletion in a space naming a public address: invalid',
-      record: inClub(1, { at: 502_100, kind: DELETION_KIND, body: { addresses: [formatAddress(id, K.post, '01kbx5a8m0n2p4q6r8s0t2v4w6')] } }),
+      record: inClub(1, { at: 502_100, kind: DELETION_KIND, body: { addresses: [formatAddress(id, K.post, 'qtavKYks3cN')] } }),
     },
     { name: 'a removal naming a public address: invalid', record: inClub(1, { at: 502_200, kind: REMOVAL_KIND, body: { addresses: [ivyPublicPost] } }) },
     { name: 'a removal naming a member record: invalid', record: inClub(1, { at: 502_300, kind: REMOVAL_KIND, body: { addresses: [formatAddress(id, MEMBER_KIND, ivy.identity, club)] } }) },
@@ -666,11 +665,11 @@ function keyVectors() {
     createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: K.post, published: prev?.published, updated: at(ms), slot, space, prev: prev && [prev.id], body: { content } });
   const denRecord = byHeidi(600_000, SPACE_KIND, 'den', den, { name: 'Den', relays: spaceRelays });
   const denMember = byHeidi(600_100, MEMBER_KIND, ivy.identity, den, { role: 'writer' });
-  const ivyDen = byIvy(600_200, '01kbx6a0m2n4p6q8r0s2t4v6w8', den, 'Only the den sees this.');
+  const ivyDen = byIvy(600_200, '1mgudCsxrTB', den, 'Only the den sees this.');
   const loungeRecord = byHeidi(600_300, SPACE_KIND, 'lounge', lounge, { name: 'Lounge', discoverable: true, relays: spaceRelays });
   const loungeMember = byHeidi(600_400, MEMBER_KIND, ivy.identity, lounge, { role: 'writer' });
-  const judyLounge = createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.post, updated: at(600_500), slot: '01kbx6a2m4n6p8q0r2s4t6v8w0', space: lounge, body: { content: 'Can I join?' } });
-  const v1 = byIvy(600_600, '01kbx6a4m6n8p0q2r4s6t8v0w2', lounge, 'First.');
+  const judyLounge = createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.post, updated: at(600_500), slot: 'MjLZjYqnY28', space: lounge, body: { content: 'Can I join?' } });
+  const v1 = byIvy(600_600, 'gr8S3Ekv534', lounge, 'First.');
   const v2a = byIvy(600_700, v1.slot!, lounge, 'First, edited.', v1);
   const v2b = byIvy(600_800, v1.slot!, lounge, 'First, edited elsewhere.', v1);
   const v2c = byIvy(600_900, v1.slot!, lounge, 'First, edited a third time.', v1);

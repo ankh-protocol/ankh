@@ -112,8 +112,8 @@ the signer fills in, as NIP-07's signer fills in `pubkey`.
 | `id`, `sig` | Not allowed. |
 
 The client writes everything the record says, its time and slot included:
-the time from its own clock, as NIP-07's `created_at`, and a new lowercase
-ULID for a slot that is one. A client that needs to know the id before it
+the time from its own clock, as NIP-07's `created_at`, and a new random slot
+for a kind whose slot is new each time ([09 §4](09-conventions.md#4-storage-references-and-slots)). A client that needs to know the id before it
 asks, to do work on it with `nonce` ([04 §1.3](04-records.md#13-proof-of-work)),
 writes `author` and `key` too, so that the signer adds only `id` and `sig`.
 It learns the key from `connect` (§2.1).

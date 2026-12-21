@@ -467,12 +467,21 @@ can store them permanently.
 
 Addressable is the default, and regular the exception
 ([09 §4](../spec/09-conventions.md#4-storage-references-and-slots)). Posts,
-comments and chat messages, regular on Nostr, are addressable with a ULID
+comments and chat messages, regular on Nostr, are addressable with a random
 slot, so their authors can fix them: a post others have answered is no reason
 to forbid it, since a reply pins the version it answered
 ([04 §6.3](../spec/04-records.md#63-references-to-records)) and clients show
 that it has changed since. Reports are one per target, so a moderator can
 withdraw or revise one.
+
+A post's slot is any string; 09 suggests 11 random base58btc characters, but
+no kind enforces it. An earlier draft had a `ulid` type for these slots, a
+timestamp and 80 random bits, so that slots sorted in the order they were
+made. Nothing sorts by slot, though: relays order by `published` and
+`updated`, which the ULID's time only repeated, and nobody checked the two
+agreed. Nor need a slot be unique beyond its author and kind, so 64 random
+bits are plenty, and a slot repeated by mistake forks the address rather than
+overwriting it. A pattern would only have made a convention into a rule.
 
 ### Merges instead of last write wins
 
@@ -1052,7 +1061,7 @@ Making Din's signer serve all four showed what else to leave behind:
   takes `created_at`, `kind`, `tags` and `content`, and the signer adds only
   `pubkey`, which the client already knows, so a Nostr client knows every
   byte of the id before it asks. An earlier draft had the signer fill in the
-  time and a post's ULID as well, so that an app couldn't date a post next
+  time and a post's slot as well, so that an app couldn't date a post next
   year to head every feed. But a signer guards only its own clients, and
   anyone can sign a record with any time, so relays now refuse records dated
   more than ten minutes ahead of their clocks

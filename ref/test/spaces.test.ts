@@ -35,7 +35,7 @@ function post(who: TestIdentity, slot: string, content: string, o: { at?: number
   return record(who, { kind: K.post, slot, space: o.space === null ? undefined : (o.space ?? SPACE), at: o.at, prev: o.prev, body: text(content) });
 }
 
-const ulid = (n: number) => `01m98s0a2b3c4d5e6f7g8h9j${String(n).padStart(2, '0')}`;
+const postSlot = (n: number) => `UruisWEHRz${n}`;
 
 /** A store with everyone's key records and the test kinds. */
 function store(): Store {
@@ -93,7 +93,7 @@ test('the space record, members and removals are checked as their definitions an
   };
   assert.equal(reason(spaceRecord()), 'valid');
   assert.equal(reason(member(alice, 'writer')), 'valid');
-  assert.equal(reason(post(alice, ulid(1), 'hi')), 'valid');
+  assert.equal(reason(post(alice, postSlot(1), 'hi')), 'valid');
 
   assert.match(reason(spaceRecord({ body: { relays: [] } })), /relays/);
   assert.match(reason(spaceRecord({ body: { read: 'friends' } })), /read/);
@@ -106,12 +106,12 @@ test('the space record, members and removals are checked as their definitions an
 
   // A removal by anyone is well formed; whether its author may remove is the relay's to check.
   const removal = (body: Body) => record(alice, { kind: REMOVAL_KIND, space: SPACE, body });
-  assert.equal(reason(removal({ addresses: [formatAddress(bob.identity, K.post, ulid(1), SPACE)] })), 'valid');
+  assert.equal(reason(removal({ addresses: [formatAddress(bob.identity, K.post, postSlot(1), SPACE)] })), 'valid');
   assert.match(reason(removal({ content: 'nothing' })), /at least one/);
-  assert.match(reason(removal({ addresses: [formatAddress(bob.identity, K.post, ulid(1))] })), /own space/);
+  assert.match(reason(removal({ addresses: [formatAddress(bob.identity, K.post, postSlot(1))] })), /own space/);
   assert.match(reason(removal({ addresses: [formatAddress(club.identity, MEMBER_KIND, bob.identity, SPACE)] })), /space record or member records/);
   // A deletion of an address in a space is in that space too.
-  const deletion = (space?: string) => record(alice, { kind: DELETION_KIND, space, body: { addresses: [formatAddress(alice.identity, K.post, ulid(1), SPACE)] } });
+  const deletion = (space?: string) => record(alice, { kind: DELETION_KIND, space, body: { addresses: [formatAddress(alice.identity, K.post, postSlot(1), SPACE)] } });
   assert.equal(reason(deletion(SPACE)), 'valid');
   assert.match(reason(deletion()), /same space/);
 });
@@ -119,7 +119,7 @@ test('the space record, members and removals are checked as their definitions an
 test('only writers publish in a space, and those who may not see it can\'t tell it exists', () => {
   const s = store();
   // Before the relay has the space, everyone is told to publish it first.
-  const early = refused(s.publish(post(alice, ulid(1), 'early'), alice.identity), 'space-missing');
+  const early = refused(s.publish(post(alice, postSlot(1), 'early'), alice.identity), 'space-missing');
   assert.equal(early.space, SPACE);
   // Only the owner names members, so a member record can't come first either.
   refused(s.publish(member(alice, 'writer'), alice.identity), 'space-missing');
@@ -131,19 +131,19 @@ test('only writers publish in a space, and those who may not see it can\'t tell 
   assert.deepEqual(s.publish(member(alice, 'writer'), club.identity), { ok: true });
   assert.deepEqual(s.publish(member(bob, 'reader'), alice.identity), { ok: true });
 
-  assert.deepEqual(s.publish(post(alice, ulid(1), 'Chapter 3 was the best one.'), alice.identity), { ok: true });
-  assert.deepEqual(s.publish(post(club, ulid(2), 'Next month: Dune.'), club.identity), { ok: true }, 'the owner writes without a member record');
+  assert.deepEqual(s.publish(post(alice, postSlot(1), 'Chapter 3 was the best one.'), alice.identity), { ok: true });
+  assert.deepEqual(s.publish(post(club, postSlot(2), 'Next month: Dune.'), club.identity), { ok: true }, 'the owner writes without a member record');
   // What a record may do depends on its author, not on who sends it.
-  assert.deepEqual(s.publish(post(alice, ulid(3), 'sent by Bob'), bob.identity), { ok: true });
-  refused(s.publish(post(bob, ulid(4), 'I only read'), bob.identity), 'restricted');
+  assert.deepEqual(s.publish(post(alice, postSlot(3), 'sent by Bob'), bob.identity), { ok: true });
+  refused(s.publish(post(bob, postSlot(4), 'I only read'), bob.identity), 'restricted');
   refused(s.publish(record(bob, { kind: MEMBER_KIND, slot: mallory.identity, space: SPACE, body: { role: 'writer' } }), bob.identity), 'invalid');
 
   // Someone who may not see the space gets the same answer as for a space the relay doesn't have.
-  const outsider = refused(s.publish(post(mallory, ulid(5), 'let me in'), mallory.identity), 'space-missing');
-  const nowhere = refused(s.publish(post(mallory, ulid(5), 'let me in', { space: formatAddress(club.identity, SPACE_KIND, 'nope') }), mallory.identity), 'space-missing');
+  const outsider = refused(s.publish(post(mallory, postSlot(5), 'let me in'), mallory.identity), 'space-missing');
+  const nowhere = refused(s.publish(post(mallory, postSlot(5), 'let me in', { space: formatAddress(club.identity, SPACE_KIND, 'nope') }), mallory.identity), 'space-missing');
   assert.equal(outsider.message, nowhere.message);
   // Even a record the relay already has, sent by someone who may not see the space, isn't told apart.
-  const held = post(alice, ulid(1), 'Chapter 3 was the best one.');
+  const held = post(alice, postSlot(1), 'Chapter 3 was the best one.');
   refused(s.publish(held), 'space-missing');
   refused(s.publish(held, mallory.identity), 'space-missing');
   assert.deepEqual(s.publish(held, bob.identity), { ok: true, duplicate: true });
@@ -151,8 +151,8 @@ test('only writers publish in a space, and those who may not see it can\'t tell 
 
 test('a query reaches into a space only when it names it, and only for those who may read it', () => {
   const s = clubStore();
-  s.publish(post(alice, ulid(1), 'in the club'), alice.identity);
-  s.publish(post(alice, ulid(2), 'in public', { space: null }));
+  s.publish(post(alice, postSlot(1), 'in the club'), alice.identity);
+  s.publish(post(alice, postSlot(2), 'in public', { space: null }));
 
   // Without a condition on space, only public records, whoever asks.
   for (const viewer of [undefined, alice.identity, mallory.identity]) {
@@ -198,17 +198,17 @@ test('the same author, kind and slot are different addresses in a space and in p
 
 test('a reference to a record in a space names the space, and replies to it are found by it', () => {
   const s = clubStore();
-  const inside = post(alice, ulid(1), 'in the club');
-  const outside = post(alice, ulid(1), 'in public', { space: null });
+  const inside = post(alice, postSlot(1), 'in the club');
+  const outside = post(alice, postSlot(1), 'in public', { space: null });
   s.publish(inside, alice.identity);
   s.publish(outside);
   assert.equal(referenceTo(inside).space, SPACE);
   assert.equal(referenceTo(outside).space, undefined);
   // A reply in the club to each: the same author, kind and slot, told apart by space.
-  const reply = (n: number, to: AnkhRecord) => record(bob, { kind: K.post, slot: ulid(n), space: SPACE, body: text('re', { reply: referenceTo(to) }) });
+  const reply = (n: number, to: AnkhRecord) => record(bob, { kind: K.post, slot: postSlot(n), space: SPACE, body: text('re', { reply: referenceTo(to) }) });
   s.publish(member(bob, 'writer', { at: 1, prev: s.heads(formatAddress(club.identity, MEMBER_KIND, bob.identity, SPACE))[0] }), club.identity);
   for (const r of [reply(2, inside), reply(3, outside)]) assert.deepEqual(s.publish(r, bob.identity), { ok: true });
-  const to = { 'body.reply.author': alice.identity, 'body.reply.kind': K.post, 'body.reply.slot': ulid(1) };
+  const to = { 'body.reply.author': alice.identity, 'body.reply.kind': K.post, 'body.reply.slot': postSlot(1) };
   assert.equal(s.query(inClub(to), undefined, bob.identity).length, 2);
   assert.equal(s.query(inClub({ ...to, 'body.reply.space': SPACE }), undefined, bob.identity).length, 1);
   assert.equal(s.query(inClub({ ...to, 'body.reply.space': { $exists: false } }), undefined, bob.identity).length, 1);
@@ -216,30 +216,30 @@ test('a reference to a record in a space names the space, and replies to it are 
 
 test('a discoverable space shows its space record to anyone, and nothing else', () => {
   const s = clubStore({ discoverable: true, type: 'forum' });
-  s.publish(post(alice, ulid(1), 'members only'), alice.identity);
+  s.publish(post(alice, postSlot(1), 'members only'), alice.identity);
   const found = s.query({ where: { kind: SPACE_KIND, space: { $exists: true } } });
   assert.deepEqual(found.map((e) => e.body.type), ['forum']);
   assert.deepEqual(s.query(inClub({ kind: K.post })), []);
   assert.deepEqual(s.query(inClub({ kind: MEMBER_KIND })), []);
   // Anyone may tell it exists, so an outsider is told they may not write, not that it's missing.
-  refused(s.publish(post(mallory, ulid(2), 'hello?'), mallory.identity), 'restricted');
+  refused(s.publish(post(mallory, postSlot(2), 'hello?'), mallory.identity), 'restricted');
 });
 
 test('a space anyone may read is read anonymously, and written only by its writers', () => {
   const s = clubStore({ read: 'anyone' });
-  s.publish(post(alice, ulid(1), 'open to all'), alice.identity);
+  s.publish(post(alice, postSlot(1), 'open to all'), alice.identity);
   assert.deepEqual(contents(s.query(inClub({ kind: K.post }))), ['open to all']);
-  refused(s.publish(post(mallory, ulid(2), 'me too')), 'restricted');
+  refused(s.publish(post(mallory, postSlot(2), 'me too')), 'restricted');
 });
 
 test('moderators remove records from a space, by address and by id, and members can be removed', () => {
   const s = clubStore();
-  const spam = post(alice, ulid(1), 'spam');
+  const spam = post(alice, postSlot(1), 'spam');
   const note = record(alice, { kind: K.statement, space: SPACE, at: 1, body: text('more spam') });
   s.publish(spam, alice.identity);
   s.publish(note, alice.identity);
   const removal = (who: TestIdentity, at: number) =>
-    record(who, { kind: REMOVAL_KIND, space: SPACE, at, body: { ids: [note.id], addresses: [formatAddress(alice.identity, K.post, ulid(1), SPACE)] } });
+    record(who, { kind: REMOVAL_KIND, space: SPACE, at, body: { ids: [note.id], addresses: [formatAddress(alice.identity, K.post, postSlot(1), SPACE)] } });
   refused(s.publish(removal(alice, 10), alice.identity), 'restricted');
   refused(s.publish(removal(bob, 10), bob.identity), 'restricted');
 
@@ -252,13 +252,13 @@ test('moderators remove records from a space, by address and by id, and members 
   refused(s.publish(note, alice.identity), 'deleted');
 
   // The owner removes Alice by deleting her member record; she can no longer read or write.
-  s.publish(post(club, ulid(2), 'after'), club.identity);
+  s.publish(post(club, postSlot(2), 'after'), club.identity);
   const aliceMember = formatAddress(club.identity, MEMBER_KIND, alice.identity, SPACE);
   assert.deepEqual(s.publish(record(club, { kind: DELETION_KIND, space: SPACE, at: 20, body: { addresses: [aliceMember] } }), club.identity), { ok: true });
   assert.deepEqual(s.query(inClub({ kind: K.post }), undefined, alice.identity), []);
-  refused(s.publish(post(alice, ulid(3), 'still here?', { at: 30 }), alice.identity), 'space-missing');
+  refused(s.publish(post(alice, postSlot(3), 'still here?', { at: 30 }), alice.identity), 'space-missing');
   // She can still delete what she wrote there, as its author, though she may not see the space.
-  const own = formatAddress(alice.identity, K.post, ulid(1), SPACE);
+  const own = formatAddress(alice.identity, K.post, postSlot(1), SPACE);
   const deletion = record(alice, { kind: DELETION_KIND, space: SPACE, at: 40, body: { addresses: [own] } });
   refused(s.publish(deletion, mallory.identity), 'space-missing');
   assert.deepEqual(s.publish(deletion, alice.identity), { ok: true });
@@ -277,26 +277,26 @@ test('a deletion by id removes only its author\'s records in its own space', () 
 
 test('deleting the space record deletes the space', () => {
   const s = clubStore();
-  s.publish(post(alice, ulid(1), 'in the club'), alice.identity);
+  s.publish(post(alice, postSlot(1), 'in the club'), alice.identity);
   assert.deepEqual(s.publish(record(club, { kind: DELETION_KIND, space: SPACE, at: 10, body: { addresses: [SPACE] } }), club.identity), { ok: true });
   assert.equal(s.spaceRecord(SPACE), undefined);
   assert.deepEqual(s.query(inClub({ kind: K.post }), undefined, club.identity), []);
-  refused(s.publish(post(alice, ulid(2), 'anyone?', { at: 20 }), alice.identity), 'space-missing');
+  refused(s.publish(post(alice, postSlot(2), 'anyone?', { at: 20 }), alice.identity), 'space-missing');
   // A first version after the deletion starts the space again, empty.
   assert.deepEqual(s.publish(spaceRecord({ at: 30 }), club.identity), { ok: true });
   assert.deepEqual(s.query(inClub({ kind: K.post }), undefined, club.identity), []);
-  refused(s.publish(post(alice, ulid(2), 'anyone?', { at: 40 }), alice.identity), 'space-missing');
+  refused(s.publish(post(alice, postSlot(2), 'anyone?', { at: 40 }), alice.identity), 'space-missing');
 });
 
 test('a publish answer lists forked heads in a space only to those who may read it', () => {
   // A discoverable space, so that someone who may not read it can still send a writer's records.
   const s = clubStore({ discoverable: true });
-  const v1 = post(alice, ulid(1), 'v1');
+  const v1 = post(alice, postSlot(1), 'v1');
   s.publish(v1, alice.identity);
-  s.publish(post(alice, ulid(1), 'v2', { at: 10, prev: v1 }), alice.identity);
-  const fromMallory = s.publish(post(alice, ulid(1), 'v3', { at: 11, prev: v1 }), mallory.identity);
+  s.publish(post(alice, postSlot(1), 'v2', { at: 10, prev: v1 }), alice.identity);
+  const fromMallory = s.publish(post(alice, postSlot(1), 'v3', { at: 11, prev: v1 }), mallory.identity);
   assert.deepEqual(fromMallory, { ok: true }, 'no forked heads for someone who may not read the space');
-  const fromBob = s.publish(post(alice, ulid(1), 'v4', { at: 12, prev: v1 }), bob.identity);
+  const fromBob = s.publish(post(alice, postSlot(1), 'v4', { at: 12, prev: v1 }), bob.identity);
   assert.equal(fromBob.ok && 'forked' in fromBob && fromBob.forked?.length, 2);
 });
 
@@ -309,7 +309,7 @@ test('a key\'s allow that names no space signs nothing in one', () => {
     const v = validateRecord(e, keys, testKinds);
     return v.valid ? 'valid' : v.code;
   };
-  const by = (n: number, allow: Filter[], space?: string) => record(app, { kind: K.post, slot: ulid(1), space, body: text('x'), signer: app.limited(n, allow) });
+  const by = (n: number, allow: Filter[], space?: string) => record(app, { kind: K.post, slot: postSlot(1), space, body: text('x'), signer: app.limited(n, allow) });
   assert.equal(code(by(1, publicOnly)), 'valid');
   assert.equal(code(by(1, publicOnly, SPACE)), 'invalid');
   assert.equal(code(by(2, oneSpace, SPACE)), 'valid');

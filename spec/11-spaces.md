@@ -83,7 +83,7 @@ Its definition:
   in the short form above, never with the space twice.
 - **The slot** is the owner's choice, of lowercase letters, digits and
   hyphens, so that a space's address needs no escapes. A hidden space SHOULD
-  have a ULID, or another slot that says nothing, so that a link to it
+  have a random slot, or another that says nothing, so that a link to it
   doesn't hint at what it's about.
 - **No nesting.** A space is never inside another space.
 
@@ -118,7 +118,7 @@ A record in a space carries the space's address in the envelope member
   "kind": "<post>",
   "published": "2026-12-15T18:30:00.000Z",
   "updated": "2026-12-15T18:30:00.000Z",
-  "slot": "01m98s0a2b3c4d5e6f7g8h9j0k",
+  "slot": "UruisWEHRzL",
   "space": "ankh:did:key:z4cyQb8w…k2lu/<space>/01m98r3w0f9y2q8m5d1h6t4bzk",
   "body": { "content": "Chapter 3 was the best one." },
   …

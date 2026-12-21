@@ -459,7 +459,7 @@ Ankh already makes a follow one record per followed identity
 
 - [x] A one-per-target record about an address (a reaction to an article)
   puts the address in its slot ([04 §5.2](../spec/04-records.md#52-definitions)).
-  An `ankh:` address with a ULID slot is about 160 characters, now that its
+  An `ankh:` address with a random slot is about 125 characters, now that its
   kind is a digest. Slots are up to 512 characters
   ([04 §1](../spec/04-records.md#1-format)), as AT Protocol allows for its
   space keys, which fits that.
@@ -753,7 +753,7 @@ browsers, over Unix sockets, on Android and through relays
   either against the targets they hold, and what a verifier without them
   does.
 - [ ] **Keys limited to their own addresses.** Posts, comments and chat
-  messages are addressable with ULID slots, so a key allowed to publish posts
+  messages are addressable with random slots, so a key allowed to publish posts
   can edit any of the user's posts, and one limited to first versions
   (`"prev": {"$exists": false}`) can still fork one by publishing a first
   version at its slot, which clients then show as the newest head
