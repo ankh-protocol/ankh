@@ -1,20 +1,17 @@
 // 04 Records: the envelope and its body, checking a record against its kind,
-// the rules of the core kinds, and building records, key records and `def` records.
+// the rules of the core kinds, and building records and key records.
 
 import { formatAddress, MAX_SLOT_LENGTH, parseAddress, parseSpace } from './address.ts';
 import { CONTEXT, isIdentity, keyDigest, parseKey, rootOf, type RootSigner, type Signer } from './algs.ts';
 import { AnkhError, digestOf, expectMembers, expectTimestamp, fail, isDigest, isObject, isObjectDigest, isTimestamp } from './codec.ts';
 import {
-  checkDefinition,
   checkValue,
   coreKinds,
   AUTH_KIND,
-  DEF_KIND,
   DELETION_KIND,
   indexOf,
   isDeletable,
   KEY_KIND,
-  kindOf,
   MAX_INDEXED_VALUES,
   MEMBER_KIND,
   REMOVAL_KIND,
@@ -220,19 +217,13 @@ function checkMember(x: AnkhRecord): void {
 function checkSpace(x: Record<string, unknown>): void {
   if ('space' in x) {
     if (!parseSpace(x.space)) fail('invalid', 'space must be the address of a space record');
-    if (x.kind === DEF_KIND || x.kind === KEY_KIND || x.kind === AUTH_KIND) fail('invalid', 'def, key and auth records are never in a space');
+    if (x.kind === KEY_KIND || x.kind === AUTH_KIND) fail('invalid', 'key and auth records are never in a space');
     if (x.kind === SPACE_KIND && x.space !== formatAddress(x.author as string, SPACE_KIND, x.slot as string)) {
       fail('invalid', 'a space record is in itself: its space is its own address');
     }
   } else if (x.kind === SPACE_KIND || x.kind === MEMBER_KIND || x.kind === REMOVAL_KIND) {
     fail('invalid', 'space, member and removal records are in a space');
   }
-}
-
-/** 04 §5.7: the rules of `def` records beyond their definition. */
-function checkDef(x: AnkhRecord): void {
-  checkDefinition(x.body);
-  if (x.slot !== kindOf(x.body as unknown as Definition)) fail('invalid', 'a def record\'s slot is the kind it defines, the digest of its body');
 }
 
 /** The signing key a key record issues. Assumes the record passed checkRecord. */
@@ -345,7 +336,6 @@ export function checkRecord(x: unknown, lookup: KindLookup = coreKinds): AnkhRec
   checkAgainstKind(e, d);
   if (e.kind === KEY_KIND) checkKeyRecord(e);
   if (e.kind === DELETION_KIND) checkDeletion(e, lookup);
-  if (e.kind === DEF_KIND) checkDef(e);
   if (e.kind === REMOVAL_KIND) checkRemoval(e, lookup);
   if (e.kind === MEMBER_KIND) checkMember(e);
   return e;
@@ -410,21 +400,6 @@ export function createRecord(o: {
     o.signer,
     o.work,
   );
-}
-
-/**
- * A `def` record (04 §5.7), publishing a definition. It is addressable, and
- * its slot is the kind it defines, the digest of its body.
- */
-export function createDef(o: { author: string; signer: Signer; published: string; definition: Definition }): AnkhRecord {
-  return createRecord({
-    author: o.author,
-    signer: o.signer,
-    kind: DEF_KIND,
-    updated: o.published,
-    slot: kindOf(o.definition),
-    body: o.definition as unknown as Body,
-  });
 }
 
 /** A key record (03 §1), signed by the root. */

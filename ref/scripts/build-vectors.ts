@@ -2,15 +2,15 @@
 
 import { formatAddress } from '../src/address.ts';
 import { CONTEXT, MULTICODEC, parseKey, type Alg } from '../src/algs.ts';
-import { canonical, digest, digestOf, encodeSlot, hex, isTimestamp, utf8, varint } from '../src/codec.ts';
-import { createDef, createRecord, referenceTo, type Body, type AnkhRecord } from '../src/record.ts';
+import { b64u, canonical, digest, digestFromHash, digestOf, encodeSlot, H, hex, isTimestamp, utf8, varint } from '../src/codec.ts';
+import { createRecord, referenceTo, type Body, type AnkhRecord } from '../src/record.ts';
 import { hllAdd, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
-import { percentEncode, publishResponse, queryTarget } from '../src/http.ts';
+import { definitionResponse, percentEncode, publishResponse, queryTarget } from '../src/http.ts';
 import { resolveKey } from '../src/keys.ts';
 import {
   AUTH_KIND,
   checkDefinition,
-  DEF_KIND,
+  definitionBytes,
   DELETION_KIND,
   KEY_KIND,
   kindOf,
@@ -318,11 +318,30 @@ function kindVectors() {
     pattern('(a{2}){3}', []),
     pattern('x'.repeat(257), []),
   ];
+  // Definitions given to a relay with PUT /ipfs/<cid> (05 §6), in order, to a store that knows only the core kinds.
+  const note = DEFINITIONS.note as Definition;
+  const json = (x: unknown) => utf8(canonical(x));
+  const jsonCid = (bytes: Uint8Array) => digestFromHash(H(bytes), 'json');
+  const notADefinition = json({ name: 'example', storage: 'regular' });
+  const indented = utf8(JSON.stringify(note, null, 2));
+  const hello = utf8('hello');
+  const uploadStore = new Store(() => T0);
+  const uploads = [
+    { name: 'the definition of note, at its kind: learned', cid: kindOf(note), bytes: definitionBytes(note) },
+    { name: 'the same again: already known', cid: kindOf(note), bytes: definitionBytes(note) },
+    { name: 'the definition of key, a core kind: already known', cid: KEY_KIND, bytes: definitionBytes(STANDARD_DEFINITIONS.key!) },
+    { name: 'place, with a mode no document defines: learned, with what is left out of its indexes', cid: kindOf(place), bytes: definitionBytes(place) },
+    { name: 'note\'s definition at another kind: refused', cid: kindOf(STANDARD_DEFINITIONS.profile!), bytes: definitionBytes(note) },
+    { name: 'note\'s definition indented, at note\'s kind: refused, as the bytes aren\'t its canonical form', cid: kindOf(note), bytes: indented },
+    { name: 'an invalid definition at its own CID: refused', cid: jsonCid(notADefinition), bytes: notADefinition },
+    { name: 'bytes at a CID of the raw codec: refused, as relays take only definitions', cid: digest(hello), bytes: hello },
+  ].map((u) => ({ name: u.name, cid: u.cid, bytes: b64u.encode(u.bytes), expected: definitionResponse(u.cid, uploadStore.addDefinition(u.cid, u.bytes)) }));
   return {
     description:
-      'Kind definitions (04 §5): each valid definition with its id, the digest of its canonical form (04 §5.1), and the body paths it indexes with their modes (04 §5.4); definitions that are invalid (04 §5.5), each with the reason this implementation gives; and patterns (04 §5.3), I-Regexps (RFC 9485) that are and aren\'t allowed, each allowed one with how many atoms it has written out and strings it matches as a whole or doesn\'t, each refused one with the reason.',
+      'Kind definitions (04 §5): each valid definition with its id, the digest of its canonical form (04 §5.1), and the body paths it indexes with their modes (04 §5.4); definitions that are invalid (04 §5.5), each with the reason this implementation gives; definitions given to a relay with PUT /ipfs/<cid> (05 §6), in order, to a relay that knows only the core kinds and every index mode 04 §5.4 defines, each with its bytes in base64url and what the relay answers; and patterns (04 §5.3), I-Regexps (RFC 9485) that are and aren\'t allowed, each allowed one with how many atoms it has written out and strings it matches as a whole or doesn\'t, each refused one with the reason.',
     valid,
     invalid,
+    uploads,
     patterns,
   };
 }
@@ -366,8 +385,10 @@ function keyVectors() {
     });
   };
 
-  // The laptop publishes the definitions of the kinds it uses, before anything of them.
-  const defs = VECTOR_KINDS.map((n, i) => createDef({ author: id, signer: heidi.signing(1), published: at(1_500 + i), definition: DEFINITIONS[n] as Definition }));
+  /** Teach a store the kinds the vectors use, as `PUT /ipfs/<kind>` does (05 §6). */
+  const teach = (s: Store) => {
+    for (const n of VECTOR_KINDS) s.addDefinition(K[n], definitionBytes(DEFINITIONS[n] as Definition));
+  };
 
   const slot = '01kbx4q8w2e6r0t4y8v2j6k0p4';
   const fromLaptop = addressable(1, { at: 180_000, kind: K.article, slot, body: { title: 'Helo', content: 'Helo from my laptop.', topics: ['ankh'] } });
@@ -416,19 +437,6 @@ function keyVectors() {
   const ivySpam = inClub(0, { who: 'ivy', at: 500_500, kind: K.note, body: { content: 'Buy now.' } });
   const ivyPublicPost = formatAddress(ivy.identity, K.post, ivyPost.slot!);
   const cases = [
-    ...defs.map((d) => ({ name: `the def record of ${(d.body as unknown as Definition).name}, from the laptop, its slot the kind it defines: valid`, record: d })),
-    {
-      name: 'a def record whose slot is another kind: invalid',
-      record: createRecord({ author: id, signer: heidi.signing(1), kind: DEF_KIND, updated: at(1_600), slot: K.note, body: DEFINITIONS.post as unknown as Body }),
-    },
-    {
-      name: 'a later version of a def record (prev): invalid',
-      record: createRecord({ author: id, signer: heidi.signing(1), kind: DEF_KIND, published: defs[0]!.published, updated: at(1_700), slot: K.post, prev: [defs[0]!.id], body: DEFINITIONS.post as unknown as Body }),
-    },
-    {
-      name: 'a deletion of a def record\'s address: invalid',
-      record: regular(1, { at: 363_000, kind: DELETION_KIND, body: { addresses: [formatAddress(id, DEF_KIND, K.post)] } }),
-    },
     {
       name: 'phone note, with topics its kind doesn\'t index: valid, but the key was later revoked as compromised, so clients warn',
       record: regular(0, { at: 60_000, kind: K.note, body: { content: 'Written before my phone was stolen.', topics: ['ankh'] } }),
@@ -574,6 +582,7 @@ function keyVectors() {
 
   // Queries over the valid records above, as a store holds them (05 §2.2–2.3).
   const store = new Store(() => T0 + 20_000_000_000);
+  teach(store);
   const stored = [...keyRecords, ...checked.filter((c) => c.expected.valid).map((c) => c.record as AnkhRecord)];
   for (const e of stored) store.put(e);
   const follows = { $from: { kind: K.follow, author: id }, $select: 'slot' };
@@ -590,14 +599,12 @@ function keyVectors() {
     { name: 'the same bounds as separate conditions: each finds its own element', query: { where: { $and: [{ 'body.topics': { $gt: 'b' } }, { 'body.topics': { $lt: 'p' } }] } } },
     { name: 'a path indexed only text: conditions on it are never decided', query: { where: { 'body.content': 'Hi from Ivy.' } } },
     { name: 'several authors and kinds', query: { where: { author: { $in: [id, ivy.identity] }, kind: { $in: [K.post, K.profile] } }, sort: { published: 1 } } },
-    { name: 'every version of every kind but keys and definitions, by updated: a regular record\'s is its published', query: { where: { kind: { $nin: [KEY_KIND, DEF_KIND] } }, versions: 'all' } },
-    { name: 'updated in a window: regular records by their published, addressable ones by their updated', query: { where: { kind: { $nin: [KEY_KIND, DEF_KIND] }, updated: { $gte: at(195_000), $lt: at(390_000) } }, versions: 'all' } },
+    { name: 'every version of every kind but keys, by updated: a regular record\'s is its published', query: { where: { kind: { $nin: [KEY_KIND] } }, versions: 'all' } },
+    { name: 'updated in a window: regular records by their published, addressable ones by their updated', query: { where: { kind: { $nin: [KEY_KIND] }, updated: { $gte: at(195_000), $lt: at(390_000) } }, versions: 'all' } },
     { name: 'records published at the same moment: ties go by id, in the direction of the sort, the greatest first here', query: { where: { kind: K.statement, published: at(600_000) } } },
     { name: 'the same, oldest first: ties by id, the least first', query: { where: { kind: K.statement, published: at(600_000) }, sort: { published: 1 } } },
     { name: 'sorted by a body path its kind indexes sort, the cheapest first; a listing with no price is left out', query: { where: { kind: K.listing }, sort: { 'body.price': 1 } } },
-    { name: 'published in a window', query: { where: { kind: { $nin: [KEY_KIND, DEF_KIND] }, published: { $gte: at(150_000), $lt: at(390_000) } } } },
-    { name: 'a kind\'s definition by the kind, the slot of its def records', query: { where: { kind: DEF_KIND, slot: K.article } } },
-    { name: 'definitions by name', query: { where: { kind: DEF_KIND, 'body.name': { $in: ['post', 'note'] } } } },
+    { name: 'published in a window', query: { where: { kind: { $nin: [KEY_KIND] }, published: { $gte: at(150_000), $lt: at(390_000) } } } },
     { name: 'autocomplete on a profile name', query: { where: { kind: K.profile, 'body.name': { $prefix: 'hei' } } } },
     { name: 'a home feed: posts by the identities Heidi follows', query: { where: { kind: K.post, author: { $in: follows } } } },
     { name: 'full text over every kind\'s text paths: words in a profile\'s bio', query: { where: { $text: 'testing ankh' } } },
@@ -646,7 +653,7 @@ function keyVectors() {
     return { ...q, expected, hll: hllEncode(hll), estimate: hllEstimate(hll) };
   });
   // Publishing into spaces (11 §6.1), step by step, to a store holding the
-  // key records above, Judy's, and the def records: a hidden space and a
+  // key records above, Judy's, and the vectors' kinds: a hidden space and a
   // discoverable one, each owned by Heidi, with Ivy a writer in both.
   const judy = makeIdentity('vector/judy');
   const judyKey = judy.issue(0, { name: 'Judy\'s phone' });
@@ -670,7 +677,8 @@ function keyVectors() {
   const judyNote = createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.note, published: at(601_000), space: den, body: { content: 'Never mind.' } });
   const judyDeletes = createRecord({ author: judy.identity, signer: judy.signing(0), kind: DELETION_KIND, published: at(601_100), space: den, body: { ids: [judyNote.id] } });
   const publisher = new Store(() => T0 + 20_000_000_000);
-  for (const e of [...keyRecords, judyKey, ...defs]) publisher.put(e);
+  teach(publisher);
+  for (const e of [...keyRecords, judyKey]) publisher.put(e);
   const step = (name: string, record: AnkhRecord, as?: string) => ({
     name,
     record,
@@ -711,7 +719,7 @@ function keyVectors() {
     },
     queriesFile: {
       description:
-        'Queries (05 §2.2–2.3) over a store holding the key records in keys.json and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; and counts (05 §2.6) over the same store; and publishing into spaces (11 §6.1): steps published in order to a fresh store holding the key records in keys.json, judyKey and the def records in records.json, each sent as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers. A query or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (11 §6.2); one without is anonymous.',
+        'Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; and counts (05 §2.6) over the same store; and publishing into spaces (11 §6.1): steps published in order to a fresh store holding the key records in keys.json, judyKey and the definitions of the kinds records.json lists, each sent as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers. A query or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (11 §6.2); one without is anonymous.',
       now: at(20_000_000_000),
       queries,
       answers,

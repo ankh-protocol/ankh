@@ -120,10 +120,11 @@ It learns the key from `connect` (§2.1).
 
 The signer needs the kind's definition ([04 §5](04-records.md#5-kinds)), to
 check what it signs and to show it. It has the core kinds, and keeps the
-definitions it has been given. A client that signs a kind the signer may not
-have passes its definition in `definition`; the signer checks that it hashes
-to the template's `kind` ([04 §5.1](04-records.md#51-kind-ids)), and answers
-`invalid` if it doesn't. Without either, the signer answers `unsupported`.
+definitions it has been given or fetched from relays
+([05 §6.1](05-relays.md#61-serving-definitions)). A client that signs a kind
+the signer may not have passes its definition in `definition`; the signer
+checks that it hashes to the template's `kind`
+([04 §5.1](04-records.md#51-kind-ids)), and answers `invalid` if it doesn't. Without either, the signer answers `unsupported`.
 
 The signer:
 

@@ -4,7 +4,7 @@
 
 import { isAddress } from './address.ts';
 import { isIdentity, parseKey } from './algs.ts';
-import { AnkhError, b64u, canonical, digestOf, fail, isDigest, isObject, isObjectDigest, isTimestamp, utf8 } from './codec.ts';
+import { AnkhError, b64u, canonical, digestFromHash, digestOf, fail, H, isDigest, isObject, isObjectDigest, isTimestamp, utf8 } from './codec.ts';
 import { compilePattern } from './iregexp.ts';
 import { checkRecordFilter } from './query.ts';
 
@@ -77,14 +77,12 @@ export const FIELD_NAME = /^[a-z][a-zA-Z0-9]{0,63}$/;
 // ---------------------------------------------------------------------------
 // The definitions this specification gives, exactly as it writes them.
 
-/** 04 §5.7: the definition of `def`, which describes every definition, itself included. */
-export const DEF_DEFINITION: Definition = {
-  name: 'def',
-  storage: 'addressable',
-  slot: { type: 'digest' },
-  expires: 'forbidden',
-  editable: false,
-  deletable: false,
+/**
+ * The schema of definitions (04 §5.5): what every definition holds, in the
+ * language definitions describe records in, so that a definition is checked
+ * the way a body is.
+ */
+export const DEFINITION_SCHEMA: { types: Record<string, Type>; fields: Record<string, Type>; required: string[] } = {
   types: {
     type: {
       type: 'object',
@@ -108,7 +106,7 @@ export const DEF_DEFINITION: Definition = {
     },
   },
   fields: {
-    name: { type: 'string', min: 1, max: 64, index: ['exact', 'prefix'] },
+    name: { type: 'string', min: 1, max: 64 },
     storage: { type: 'string', values: ['regular', 'addressable'] },
     slot: { type: 'ref', to: 'type' },
     expires: { type: 'string', values: ['forbidden', 'optional', 'required'] },
@@ -363,7 +361,6 @@ export function kindOf(definition: Definition): string {
 }
 
 /** The core kinds (04 §5.7), which relays and clients have built in. */
-export const DEF_KIND = kindOf(DEF_DEFINITION);
 export const KEY_KIND = kindOf(KEY_DEFINITION);
 export const DELETION_KIND = kindOf(DELETION_DEFINITION);
 export const AUTH_KIND = kindOf(AUTH_DEFINITION);
@@ -379,7 +376,6 @@ export const CHANNEL_MESSAGE_KIND = kindOf(CHANNEL_MESSAGE_DEFINITION);
 export const POST_KIND = kindOf(POST_DEFINITION);
 
 export const CORE_DEFINITIONS: readonly Definition[] = [
-  DEF_DEFINITION,
   KEY_DEFINITION,
   DELETION_DEFINITION,
   AUTH_DEFINITION,
@@ -389,7 +385,6 @@ export const CORE_DEFINITIONS: readonly Definition[] = [
 ];
 /** The kinds 04 §10 lists, core and not, by name. */
 export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
-  def: DEF_DEFINITION,
   key: KEY_DEFINITION,
   deletion: DELETION_DEFINITION,
   auth: AUTH_DEFINITION,
@@ -657,7 +652,7 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
 const checked = new WeakMap<object, IndexMap>();
 
 /**
- * Check a definition (04 §5.5): that it follows the definition of `def`, and
+ * Check a definition (04 §5.5): that it follows the schema of definitions, and
  * the rules beyond it. Returns the paths it indexes, with their modes.
  * Throws `invalid:` saying why not.
  */
@@ -665,7 +660,7 @@ export function checkDefinition(x: unknown): IndexMap {
   if (isObject(x) && checked.has(x)) return checked.get(x)!;
   if (!isObject(x)) fail('invalid', 'a definition is an object');
   canonical(x); // JSON with integers only (01 §1)
-  checkValue({ type: 'object', fields: DEF_DEFINITION.fields, required: DEF_DEFINITION.required }, x, 'definition', DEF_DEFINITION.types);
+  checkValue({ type: 'object', fields: DEFINITION_SCHEMA.fields, required: DEFINITION_SCHEMA.required }, x, 'definition', DEFINITION_SCHEMA.types);
   const d = x as unknown as Definition;
   if (!NAME.test(d.name)) fail('invalid', 'definition.name: lowercase letters and digits, in words joined by single hyphens');
   if (d.storage === 'addressable') {
@@ -702,6 +697,34 @@ export function isDefinition(x: unknown): x is Definition {
   } catch {
     return false;
   }
+}
+
+/**
+ * The bytes of a definition as relays serve it at `/ipfs/<kind>` (05 §6): its
+ * canonical form in UTF-8, the bytes its kind is the CID of (04 §5.1).
+ */
+export function definitionBytes(definition: Definition): Uint8Array {
+  return utf8(canonical(definition));
+}
+
+/**
+ * 05 §6: the definition some bytes hold, given as those of a kind: they hash
+ * to it, so they are its canonical form, and they are a valid definition.
+ * Throws `invalid:` saying why not, and `unsupported:` for a CID that isn't
+ * the digest of an object, which relays take no bytes for.
+ */
+export function definitionFromBytes(kind: string, bytes: Uint8Array): Definition {
+  if (!isDigest(kind)) fail('invalid', 'not a CID in the form 01 §2 allows');
+  if (!isObjectDigest(kind)) fail('unsupported', 'this relay takes only kind definitions, CIDs of the json codec');
+  if (digestFromHash(H(bytes), 'json') !== kind) fail('invalid', 'the bytes don\'t hash to the CID');
+  let x: unknown;
+  try {
+    x = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+  } catch {
+    fail('invalid', 'the bytes aren\'t JSON');
+  }
+  checkDefinition(x);
+  return x as Definition;
 }
 
 /** The body paths a valid definition indexes, without `body.`, each with its modes (04 §5.4). */

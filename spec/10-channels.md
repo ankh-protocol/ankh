@@ -82,8 +82,8 @@ the sender's connection identity:
   it again in a new message.
 - `to` is the recipient's connection identity, and `ciphertext` the message
   (§3), encrypted (§4).
-- Each side publishes the kind's `def` record to the channel's relays with
-  its key record, if they don't have it ([05 §6](05-relays.md#6-kinds)).
+- Each side gives the channel's relays the kind's definition, if they don't
+  have it ([05 §6](05-relays.md#6-kinds)).
 
 Each side publishes each message to every relay of the channel, and
 subscribes on each to the messages for it:

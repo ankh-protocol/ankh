@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AnkhError, byteLength, timestamp } from '../src/codec.ts';
-import { DEF_KIND, KEY_KIND } from '../src/kinds.ts';
+import { KEY_KIND } from '../src/kinds.ts';
 import { addressOf, type AnkhRecord } from '../src/record.ts';
 import { checkCountQuery, checkQuery, checkRecordFilter, CORE_META, DEFAULT_LIMITS, project } from '../src/query.ts';
 import { record, K, makeIdentity, storeWith, T0, text } from './helpers.ts';
@@ -43,7 +43,7 @@ test('meta.alg is the multicodec name of the key that signed a record; meta.hash
   const { s } = world();
   const e = record(ana, { at: 1, body: text('hi') });
   assert.deepEqual(s.publish(e), { ok: true });
-  const falcon = { kind: { $nin: [KEY_KIND, DEF_KIND] }, 'meta.alg': { $in: ['falcon-512-pub'] } };
+  const falcon = { kind: { $nin: [KEY_KIND] }, 'meta.alg': { $in: ['falcon-512-pub'] } };
   assert.deepEqual(ids(s.query({ where: falcon })), ids([e]));
   // Key records are signed by the root.
   assert.equal(s.query({ where: { kind: KEY_KIND, 'meta.alg': 'slhdsa-sha2-128s-pub' } }).length, 2);

@@ -1,199 +1,6 @@
 {
-  "description": "Kind definitions (04 §5): each valid definition with its id, the digest of its canonical form (04 §5.1), and the body paths it indexes with their modes (04 §5.4); definitions that are invalid (04 §5.5), each with the reason this implementation gives; and patterns (04 §5.3), I-Regexps (RFC 9485) that are and aren't allowed, each allowed one with how many atoms it has written out and strings it matches as a whole or doesn't, each refused one with the reason.",
+  "description": "Kind definitions (04 §5): each valid definition with its id, the digest of its canonical form (04 §5.1), and the body paths it indexes with their modes (04 §5.4); definitions that are invalid (04 §5.5), each with the reason this implementation gives; definitions given to a relay with PUT /ipfs/<cid> (05 §6), in order, to a relay that knows only the core kinds and every index mode 04 §5.4 defines, each with its bytes in base64url and what the relay answers; and patterns (04 §5.3), I-Regexps (RFC 9485) that are and aren't allowed, each allowed one with how many atoms it has written out and strings it matches as a whole or doesn't, each refused one with the reason.",
   "valid": [
-    {
-      "name": "def (the spec's)",
-      "definition": {
-        "name": "def",
-        "storage": "addressable",
-        "slot": {
-          "type": "digest"
-        },
-        "expires": "forbidden",
-        "editable": false,
-        "deletable": false,
-        "types": {
-          "type": {
-            "type": "object",
-            "fields": {
-              "type": {
-                "type": "string",
-                "values": [
-                  "string",
-                  "integer",
-                  "boolean",
-                  "timestamp",
-                  "ulid",
-                  "identity",
-                  "id",
-                  "address",
-                  "digest",
-                  "key",
-                  "url",
-                  "base64url",
-                  "array",
-                  "object",
-                  "map",
-                  "ref",
-                  "filter"
-                ]
-              },
-              "min": {
-                "type": "integer"
-              },
-              "max": {
-                "type": "integer"
-              },
-              "values": {
-                "type": "array",
-                "of": {
-                  "type": "string",
-                  "max": 256
-                },
-                "min": 1,
-                "max": 64,
-                "unique": true
-              },
-              "of": {
-                "type": "ref",
-                "to": "type"
-              },
-              "fields": {
-                "type": "map",
-                "of": {
-                  "type": "ref",
-                  "to": "type"
-                },
-                "max": 64
-              },
-              "required": {
-                "type": "array",
-                "of": {
-                  "type": "string",
-                  "max": 64
-                },
-                "max": 64,
-                "unique": true
-              },
-              "unique": {
-                "type": "boolean"
-              },
-              "to": {
-                "type": "string",
-                "max": 64
-              },
-              "pattern": {
-                "type": "string",
-                "min": 1,
-                "max": 256
-              },
-              "index": {
-                "type": "array",
-                "of": {
-                  "type": "string",
-                  "min": 1,
-                  "max": 32
-                },
-                "min": 1,
-                "unique": true
-              }
-            },
-            "required": [
-              "type"
-            ]
-          }
-        },
-        "fields": {
-          "name": {
-            "type": "string",
-            "min": 1,
-            "max": 64,
-            "index": [
-              "exact",
-              "prefix"
-            ]
-          },
-          "storage": {
-            "type": "string",
-            "values": [
-              "regular",
-              "addressable"
-            ]
-          },
-          "slot": {
-            "type": "ref",
-            "to": "type"
-          },
-          "expires": {
-            "type": "string",
-            "values": [
-              "forbidden",
-              "optional",
-              "required"
-            ]
-          },
-          "maxLifetime": {
-            "type": "integer",
-            "min": 1
-          },
-          "editable": {
-            "type": "boolean"
-          },
-          "deletable": {
-            "type": "boolean"
-          },
-          "store": {
-            "type": "boolean"
-          },
-          "types": {
-            "type": "map",
-            "of": {
-              "type": "ref",
-              "to": "type"
-            },
-            "max": 64
-          },
-          "fields": {
-            "type": "map",
-            "of": {
-              "type": "ref",
-              "to": "type"
-            },
-            "max": 64
-          },
-          "required": {
-            "type": "array",
-            "of": {
-              "type": "string",
-              "max": 64
-            },
-            "max": 64,
-            "unique": true
-          },
-          "scope": {
-            "type": "array",
-            "of": {
-              "type": "string",
-              "max": 64
-            },
-            "max": 8,
-            "unique": true
-          }
-        },
-        "required": [
-          "name",
-          "storage",
-          "fields"
-        ]
-      },
-      "id": "z3v8AuaXp6ZGVPR5oqewvtzvvjBShM6Y8uQgVKaPaZXPoTxQSw4",
-      "indexes": {
-        "name": [
-          "exact",
-          "prefix"
-        ]
-      }
-    },
     {
       "name": "key (the spec's)",
       "definition": {
@@ -2607,6 +2414,107 @@
         }
       },
       "reason": "definition.fields.f: exact indexes string, integer, boolean, timestamp, ulid, identity, id, address, digest, key, url and arrays of them"
+    }
+  ],
+  "uploads": [
+    {
+      "name": "the definition of note, at its kind: learned",
+      "cid": "z3v8AuaXD54B85QWjDtZV525p9C18nGjQyuu5BazhHqCtfgkios",
+      "bytes": "eyJmaWVsZHMiOnsiY29udGVudCI6eyJ0eXBlIjoic3RyaW5nIn0sInRvcGljcyI6eyJvZiI6eyJ0eXBlIjoic3RyaW5nIn0sInR5cGUiOiJhcnJheSJ9fSwibmFtZSI6Im5vdGUiLCJzdG9yYWdlIjoicmVndWxhciJ9",
+      "expected": {
+        "status": 201,
+        "body": {
+          "cid": "z3v8AuaXD54B85QWjDtZV525p9C18nGjQyuu5BazhHqCtfgkios"
+        }
+      }
+    },
+    {
+      "name": "the same again: already known",
+      "cid": "z3v8AuaXD54B85QWjDtZV525p9C18nGjQyuu5BazhHqCtfgkios",
+      "bytes": "eyJmaWVsZHMiOnsiY29udGVudCI6eyJ0eXBlIjoic3RyaW5nIn0sInRvcGljcyI6eyJvZiI6eyJ0eXBlIjoic3RyaW5nIn0sInR5cGUiOiJhcnJheSJ9fSwibmFtZSI6Im5vdGUiLCJzdG9yYWdlIjoicmVndWxhciJ9",
+      "expected": {
+        "status": 200,
+        "body": {
+          "cid": "z3v8AuaXD54B85QWjDtZV525p9C18nGjQyuu5BazhHqCtfgkios",
+          "duplicate": true
+        }
+      }
+    },
+    {
+      "name": "the definition of key, a core kind: already known",
+      "cid": "z3v8AuaUuntbpGQbgBReM2QJBx85AAvbgKDwkYksiQwFsgNKYuA",
+      "bytes": "eyJkZWxldGFibGUiOmZhbHNlLCJleHBpcmVzIjoiZm9yYmlkZGVuIiwiZmllbGRzIjp7ImFsbG93Ijp7Im1heCI6OCwibWluIjoxLCJvZiI6eyJtYXgiOjEwMjQsInR5cGUiOiJmaWx0ZXIifSwidHlwZSI6ImFycmF5In0sImNvbnRlbnQiOnsidHlwZSI6InN0cmluZyJ9LCJlbmRvcnNlZCI6eyJtaW4iOjEsIm9mIjp7InR5cGUiOiJpZCJ9LCJ0eXBlIjoiYXJyYXkiLCJ1bmlxdWUiOnRydWV9LCJrZXkiOnsidHlwZSI6ImtleSJ9LCJuYW1lIjp7InR5cGUiOiJzdHJpbmcifSwicmV2b2tlZCI6eyJ0eXBlIjoic3RyaW5nIiwidmFsdWVzIjpbInJldGlyZWQiLCJjb21wcm9taXNlZCJdfSwidW50aWwiOnsidHlwZSI6InRpbWVzdGFtcCJ9fSwibmFtZSI6ImtleSIsInJlcXVpcmVkIjpbImtleSJdLCJzbG90Ijp7InR5cGUiOiJkaWdlc3QifSwic3RvcmFnZSI6ImFkZHJlc3NhYmxlIn0",
+      "expected": {
+        "status": 200,
+        "body": {
+          "cid": "z3v8AuaUuntbpGQbgBReM2QJBx85AAvbgKDwkYksiQwFsgNKYuA",
+          "duplicate": true
+        }
+      }
+    },
+    {
+      "name": "place, with a mode no document defines: learned, with what is left out of its indexes",
+      "cid": "z3v8AuacVLiy79qAvkTXTRMqdDXc3WiiBRE4NT2VHQc8MTtnF21",
+      "bytes": "eyJmaWVsZHMiOnsiZ2VvaGFzaCI6eyJpbmRleCI6WyJleGFjdCIsImdlbyJdLCJtYXgiOjEyLCJ0eXBlIjoic3RyaW5nIn0sInRpdGxlIjp7ImluZGV4IjpbInByZWZpeCIsInRleHQiXSwibWF4IjoyMDAsInR5cGUiOiJzdHJpbmcifX0sIm5hbWUiOiJwbGFjZSIsInJlcXVpcmVkIjpbImdlb2hhc2giXSwic3RvcmFnZSI6InJlZ3VsYXIifQ",
+      "expected": {
+        "status": 201,
+        "body": {
+          "cid": "z3v8AuacVLiy79qAvkTXTRMqdDXc3WiiBRE4NT2VHQc8MTtnF21",
+          "unindexed": {
+            "geohash": [
+              "geo"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "note's definition at another kind: refused",
+      "cid": "z3v8AuacbmJmyspChfF15Vm4PkkEtMrrPrBf3GduKDcZizUFgzu",
+      "bytes": "eyJmaWVsZHMiOnsiY29udGVudCI6eyJ0eXBlIjoic3RyaW5nIn0sInRvcGljcyI6eyJvZiI6eyJ0eXBlIjoic3RyaW5nIn0sInR5cGUiOiJhcnJheSJ9fSwibmFtZSI6Im5vdGUiLCJzdG9yYWdlIjoicmVndWxhciJ9",
+      "expected": {
+        "status": 400,
+        "body": {
+          "error": "invalid",
+          "message": "the bytes don't hash to the CID"
+        }
+      }
+    },
+    {
+      "name": "note's definition indented, at note's kind: refused, as the bytes aren't its canonical form",
+      "cid": "z3v8AuaXD54B85QWjDtZV525p9C18nGjQyuu5BazhHqCtfgkios",
+      "bytes": "ewogICJuYW1lIjogIm5vdGUiLAogICJzdG9yYWdlIjogInJlZ3VsYXIiLAogICJmaWVsZHMiOiB7CiAgICAiY29udGVudCI6IHsKICAgICAgInR5cGUiOiAic3RyaW5nIgogICAgfSwKICAgICJ0b3BpY3MiOiB7CiAgICAgICJ0eXBlIjogImFycmF5IiwKICAgICAgIm9mIjogewogICAgICAgICJ0eXBlIjogInN0cmluZyIKICAgICAgfQogICAgfQogIH0KfQ",
+      "expected": {
+        "status": 400,
+        "body": {
+          "error": "invalid",
+          "message": "the bytes don't hash to the CID"
+        }
+      }
+    },
+    {
+      "name": "an invalid definition at its own CID: refused",
+      "cid": "z3v8AuacGHfbwrFMiFMrcGHmAcc9pGbzhoFx6wVuSQKWJupnvZi",
+      "bytes": "eyJuYW1lIjoiZXhhbXBsZSIsInN0b3JhZ2UiOiJyZWd1bGFyIn0",
+      "expected": {
+        "status": 400,
+        "body": {
+          "error": "invalid",
+          "message": "definition: missing fields"
+        }
+      }
+    },
+    {
+      "name": "bytes at a CID of the raw codec: refused, as relays take only definitions",
+      "cid": "zb2rhZfjRh2FHHB2RkHVEvL2vJnCTcu7kwRqgVsf9gpkLgteo",
+      "bytes": "aGVsbG8",
+      "expected": {
+        "status": 422,
+        "body": {
+          "error": "unsupported",
+          "message": "this relay takes only kind definitions, CIDs of the json codec"
+        }
+      }
     }
   ],
   "patterns": [

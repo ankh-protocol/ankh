@@ -11,6 +11,8 @@ export interface Limits extends QueryLimits {
   /** Open subscriptions per client: per identity when authenticated, per address otherwise. */
   maxSubscriptions: number;
   authRequired: boolean;
+  /** Whether definitions given with `PUT /ipfs/<kind>` must be authenticated, though other requests needn't be (05 §6). */
+  definitionAuthRequired: boolean;
 }
 
 export interface Config {
@@ -47,6 +49,7 @@ export const DEFAULTS: Config = {
     maxLimit: 500,
     maxSubscriptions: 50,
     authRequired: false,
+    definitionAuthRequired: false,
   },
   maxRead: { page: 5_000, set: 50_000 },
   indexModes: INDEX_MODES,

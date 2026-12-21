@@ -1,5 +1,5 @@
 {
-  "description": "Queries (05 §2.2–2.3) over a store holding the key records in keys.json and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; and counts (05 §2.6) over the same store; and publishing into spaces (11 §6.1): steps published in order to a fresh store holding the key records in keys.json, judyKey and the def records in records.json, each sent as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers. A query or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (11 §6.2); one without is anonymous.",
+  "description": "Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; and counts (05 §2.6) over the same store; and publishing into spaces (11 §6.1): steps published in order to a fresh store holding the key records in keys.json, judyKey and the definitions of the kinds records.json lists, each sent as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers. A query or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (11 §6.2); one without is anonymous.",
   "now": "2026-07-26T11:33:20.000Z",
   "queries": [
     {
@@ -162,13 +162,12 @@
       ]
     },
     {
-      "name": "every version of every kind but keys and definitions, by updated: a regular record's is its published",
+      "name": "every version of every kind but keys, by updated: a regular record's is its published",
       "query": {
         "where": {
           "kind": {
             "$nin": [
-              "z3v8AuaUuntbpGQbgBReM2QJBx85AAvbgKDwkYksiQwFsgNKYuA",
-              "z3v8AuaXp6ZGVPR5oqewvtzvvjBShM6Y8uQgVKaPaZXPoTxQSw4"
+              "z3v8AuaUuntbpGQbgBReM2QJBx85AAvbgKDwkYksiQwFsgNKYuA"
             ]
           }
         },
@@ -202,8 +201,7 @@
         "where": {
           "kind": {
             "$nin": [
-              "z3v8AuaUuntbpGQbgBReM2QJBx85AAvbgKDwkYksiQwFsgNKYuA",
-              "z3v8AuaXp6ZGVPR5oqewvtzvvjBShM6Y8uQgVKaPaZXPoTxQSw4"
+              "z3v8AuaUuntbpGQbgBReM2QJBx85AAvbgKDwkYksiQwFsgNKYuA"
             ]
           },
           "updated": {
@@ -269,8 +267,7 @@
         "where": {
           "kind": {
             "$nin": [
-              "z3v8AuaUuntbpGQbgBReM2QJBx85AAvbgKDwkYksiQwFsgNKYuA",
-              "z3v8AuaXp6ZGVPR5oqewvtzvvjBShM6Y8uQgVKaPaZXPoTxQSw4"
+              "z3v8AuaUuntbpGQbgBReM2QJBx85AAvbgKDwkYksiQwFsgNKYuA"
             ]
           },
           "published": {
@@ -282,36 +279,6 @@
       "expected": [
         "z3v8AuadQMVQdCU4Tft28kQbh2wq5rULMokUiKXBpZLicjtCUPf",
         "z3v8AuaiJk3t9uQT1VYJQZnCgsLhSsiY92gyH7hqpdW5wbMF5Qr"
-      ]
-    },
-    {
-      "name": "a kind's definition by the kind, the slot of its def records",
-      "query": {
-        "where": {
-          "kind": "z3v8AuaXp6ZGVPR5oqewvtzvvjBShM6Y8uQgVKaPaZXPoTxQSw4",
-          "slot": "z3v8Auaf6z2QxosMt8ipsuaupbqhM4cpmgsnMn6vTJ6g1FwSvcP"
-        }
-      },
-      "expected": [
-        "z3v8AuaaVe6JudEENQqBCG76YWUn7KjhzZeTGEyrqvGjvcSUDUp"
-      ]
-    },
-    {
-      "name": "definitions by name",
-      "query": {
-        "where": {
-          "kind": "z3v8AuaXp6ZGVPR5oqewvtzvvjBShM6Y8uQgVKaPaZXPoTxQSw4",
-          "body.name": {
-            "$in": [
-              "post",
-              "note"
-            ]
-          }
-        }
-      },
-      "expected": [
-        "z3v8AuadkitGs2avLdkJoJRPw6TmyzhDny1HbEkcgJbAy7n9skm",
-        "z3v8AuaTm9rbpsS1197FiXRBFJuadwTdfqCRvCWfz9C6eQhScvB"
       ]
     },
     {
@@ -467,12 +434,6 @@
         "z3v8AuadQMVQdCU4Tft28kQbh2wq5rULMokUiKXBpZLicjtCUPf",
         "z3v8AuaiJk3t9uQT1VYJQZnCgsLhSsiY92gyH7hqpdW5wbMF5Qr",
         "z3v8AuaVZG6fWrqwwficsasLjHZK1NxVesCk7q8EXbP2QmfZST3",
-        "z3v8AuadU8bjEUiV7e2KrHxZ3psUW5W5QroXEbYbnSXeKAUEJmM",
-        "z3v8AuaYqDtaTqCYhCaTFsHkvqoK2LU8XLhDFTVv7tiYAJEP3Fz",
-        "z3v8AuagCvxGpkWspQb93Z9U5BDaBmXJN3s3DyFLHa6Ku8yrPr2",
-        "z3v8AuaiA1YK3YRkzRN8AnjUWorBQbDQ9Qyp3UCpBuEgGnpMNF2",
-        "z3v8AuaaVe6JudEENQqBCG76YWUn7KjhzZeTGEyrqvGjvcSUDUp",
-        "z3v8AuadkitGs2avLdkJoJRPw6TmyzhDny1HbEkcgJbAy7n9skm",
         "z3v8AuahgSFKwaSZqk8gsYBR7kUnXiy3mkjETCJVpyNjDTwAd7g"
       ]
     },
@@ -503,15 +464,6 @@
         "z3v8AuadQMVQdCU4Tft28kQbh2wq5rULMokUiKXBpZLicjtCUPf",
         "z3v8AuaiJk3t9uQT1VYJQZnCgsLhSsiY92gyH7hqpdW5wbMF5Qr",
         "z3v8AuaVZG6fWrqwwficsasLjHZK1NxVesCk7q8EXbP2QmfZST3",
-        "z3v8AuadU8bjEUiV7e2KrHxZ3psUW5W5QroXEbYbnSXeKAUEJmM",
-        "z3v8AuaYqDtaTqCYhCaTFsHkvqoK2LU8XLhDFTVv7tiYAJEP3Fz",
-        "z3v8AuagCvxGpkWspQb93Z9U5BDaBmXJN3s3DyFLHa6Ku8yrPr2",
-        "z3v8AuaiA1YK3YRkzRN8AnjUWorBQbDQ9Qyp3UCpBuEgGnpMNF2",
-        "z3v8Auadm2KYPg36vtwf6c2LeFH58M93HuBf7dpu54zV9BPpn1R",
-        "z3v8AuaaVe6JudEENQqBCG76YWUn7KjhzZeTGEyrqvGjvcSUDUp",
-        "z3v8AuadkitGs2avLdkJoJRPw6TmyzhDny1HbEkcgJbAy7n9skm",
-        "z3v8AuacGoiD6KBS8kZtgnRre3Raz71QLCVCNNP3pA2W2VLMzET",
-        "z3v8AuaTm9rbpsS1197FiXRBFJuadwTdfqCRvCWfz9C6eQhScvB",
         "z3v8AuahgSFKwaSZqk8gsYBR7kUnXiy3mkjETCJVpyNjDTwAd7g"
       ]
     },

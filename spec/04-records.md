@@ -276,9 +276,10 @@ warning ([03 §5](03-keys.md#5-what-relays-and-clients-do)).
 ## 5. Kinds
 
 A kind is defined by a **definition**: a JSON object that names the kind and
-describes its records, in the language of §5.2 to §5.4. A definition is
-published as the body of a `def` record (§5.7), and the kind's id is the
-digest of that body.
+describes its records, in the language of §5.2 to §5.4. The kind's id is the
+digest of the definition, so it is a CID of the definition's canonical form,
+and relays serve the definition, and take it, at `/ipfs/<kind>`
+([05 §6](05-relays.md#6-kinds)).
 
 ### 5.1 Kind ids
 
@@ -287,15 +288,14 @@ kind = D(definition)
 ```
 
 `D` is the digest of an object ([01 §2](01-encoding.md#2-hashing)), here of
-the definition itself, the body of the `def` record that carries it. So:
+the definition itself. So:
 
 - **A kind never changes.** Its id is its definition. A record's kind says
   exactly what it was checked against, and anyone can check that a
   definition is the one an id names.
-- **A kind belongs to nobody.** Whoever publishes a definition first, anyone
-  can publish the same one again in a `def` record of their own, and it is the
-  same kind. A kind doesn't depend on any identity, or on any one record
-  staying available.
+- **A kind belongs to nobody.** A definition isn't signed: whoever has it can
+  give it to any relay, and anyone can check it is the kind's by hashing it.
+  A kind doesn't depend on any identity, key or record.
 - **The same definition is the same kind**, whoever wrote it. Two kinds that
   mean different things differ in their `name`, at least.
 - **A change is a new kind.** To fix or extend a kind, its authors publish a
@@ -554,8 +554,10 @@ in the mode its operator needs ([05 §2.2](05-relays.md#22-queries)).
 
 ### 5.5 Checking a definition
 
-A definition is **valid** when it follows the definition of `def` (§5.7),
-which describes definitions in the same language, and also:
+A definition is **valid** when it follows the **schema of definitions**
+below, which describes definitions in the language they describe records in,
+checked as a body is checked against its kind's `fields`, `required` and
+`types` (§5.6 rule 4), and also:
 
 1. `name` is lowercase letters and digits, in words joined by single hyphens.
 2. An addressable kind has `slot`, of a type §5.2 allows; a regular kind
@@ -571,8 +573,49 @@ which describes definitions in the same language, and also:
    word of lowercase letters, each mode this document defines is on a type it allows,
    and the definition indexes at most 32 paths.
 
-A relay that receives a `def` record checks its body this way, and refuses it
-if it is invalid.
+The schema of definitions:
+
+```json
+{
+  "types": {
+    "type": {
+      "type": "object",
+      "fields": {
+        "type": { "type": "string", "values": ["string", "integer", "boolean", "timestamp", "ulid", "identity", "id", "address", "digest", "key", "url", "base64url", "array", "object", "map", "ref", "filter"] },
+        "min": { "type": "integer" },
+        "max": { "type": "integer" },
+        "values": { "type": "array", "of": { "type": "string", "max": 256 }, "min": 1, "max": 64, "unique": true },
+        "of": { "type": "ref", "to": "type" },
+        "fields": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
+        "required": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 64, "unique": true },
+        "unique": { "type": "boolean" },
+        "to": { "type": "string", "max": 64 },
+        "pattern": { "type": "string", "min": 1, "max": 256 },
+        "index": { "type": "array", "of": { "type": "string", "min": 1, "max": 32 }, "min": 1, "unique": true }
+      },
+      "required": ["type"]
+    }
+  },
+  "fields": {
+    "name": { "type": "string", "min": 1, "max": 64 },
+    "storage": { "type": "string", "values": ["regular", "addressable"] },
+    "slot": { "type": "ref", "to": "type" },
+    "expires": { "type": "string", "values": ["forbidden", "optional", "required"] },
+    "maxLifetime": { "type": "integer", "min": 1 },
+    "editable": { "type": "boolean" },
+    "deletable": { "type": "boolean" },
+    "store": { "type": "boolean" },
+    "types": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
+    "fields": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
+    "required": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 64, "unique": true },
+    "scope": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 8, "unique": true }
+  },
+  "required": ["name", "storage", "fields"]
+}
+```
+
+A relay that is given a definition checks it this way, and refuses it if it
+is invalid ([05 §6](05-relays.md#6-kinds)).
 
 ### 5.6 Checking a record against its kind
 
@@ -594,11 +637,11 @@ A record **follows** its kind's definition when:
 
 The **core kinds** are those relays act on themselves. This specification
 defines them, relays and clients have them built in, and nobody needs to
-publish their definitions:
+give relays their definitions, which relays serve like any other
+([05 §6](05-relays.md#6-kinds)):
 
 | Name | Id | Storage | Defined in | Relays |
 | --- | --- | --- | --- | --- |
-| `def` | `z3v8AuaXp6ZGVPR5oqewvtzvvjBShM6Y8uQgVKaPaZXPoTxQSw4` | addressable, the kind it defines | here | learn the kind its body defines, and check its slot |
 | `key` | `z3v8AuaUuntbpGQbgBReM2QJBx85AAvbgKDwkYksiQwFsgNKYuA` | addressable | [03 §1](03-keys.md#1-the-key-record) | check signatures against it, and enforce revocation |
 | `deletion` | `z3v8AuafE1P5okUmLFcMdupHgboUW68CR3hUg1onaMqh1WFaaK1` | regular | §8 | remove what it names |
 | `auth` | `z3v8AuaVtCBSXGjVvgoj4JXrsQJ3SfRUB9zLMPLeGsJhzAre6Li` | regular | [05 §4](05-relays.md#4-authentication) | authenticate the request that carries it |
@@ -606,95 +649,8 @@ publish their definitions:
 | `member` | `z3v8Auai5CaWEH3fnqji8DvDRG8ykhdhJhwK2RAkBKCxdEKcLBo` | addressable | [11 §3](11-spaces.md#3-members) | let the member read, and write as its role allows |
 | `removal` | `z3v8AuagvXbsRtf2eVhUDr1LwMVh1ShJ9pvtyXskWiPcdenJyf8` | regular | [11 §4](11-spaces.md#4-removal) | remove what it names from the space |
 
-A **`def`** record publishes a definition in its body. Its kind is the digest
-of the definition of `def` below, which describes every definition, itself
-included:
-
-```json
-{
-  "name": "def",
-  "storage": "addressable",
-  "slot": { "type": "digest" },
-  "expires": "forbidden",
-  "editable": false,
-  "deletable": false,
-  "types": {
-    "type": {
-      "type": "object",
-      "fields": {
-        "type": { "type": "string", "values": ["string", "integer", "boolean", "timestamp", "ulid", "identity", "id", "address", "digest", "key", "url", "base64url", "array", "object", "map", "ref", "filter"] },
-        "min": { "type": "integer" },
-        "max": { "type": "integer" },
-        "values": { "type": "array", "of": { "type": "string", "max": 256 }, "min": 1, "max": 64, "unique": true },
-        "of": { "type": "ref", "to": "type" },
-        "fields": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
-        "required": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 64, "unique": true },
-        "unique": { "type": "boolean" },
-        "to": { "type": "string", "max": 64 },
-        "pattern": { "type": "string", "min": 1, "max": 256 },
-        "index": { "type": "array", "of": { "type": "string", "min": 1, "max": 32 }, "min": 1, "unique": true }
-      },
-      "required": ["type"]
-    }
-  },
-  "fields": {
-    "name": { "type": "string", "min": 1, "max": 64, "index": ["exact", "prefix"] },
-    "storage": { "type": "string", "values": ["regular", "addressable"] },
-    "slot": { "type": "ref", "to": "type" },
-    "expires": { "type": "string", "values": ["forbidden", "optional", "required"] },
-    "maxLifetime": { "type": "integer", "min": 1 },
-    "editable": { "type": "boolean" },
-    "deletable": { "type": "boolean" },
-    "store": { "type": "boolean" },
-    "types": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
-    "fields": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
-    "required": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 64, "unique": true },
-    "scope": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 8, "unique": true }
-  },
-  "required": ["name", "storage", "fields"]
-}
-```
-
-A `def` record is an addressable record whose slot is the kind it defines, as
-a key record's slot is the digest of the key it issues
-([03 §1](03-keys.md#1-the-key-record)). Its definition says that it can't be
-edited or deleted: every version at its address would hold the same
-definition, so there is nothing to edit, and other people's records depend on
-it. Beyond its definition, relays enforce two rules:
-
-1. **Its slot is `D(body)`**: the kind its body defines (§5.1). Relays
-   refuse a `def` record whose slot is anything else.
-2. **Its body is a valid definition** (§5.5).
-
-An author who signs the same definition again, with another key, makes a
-second first version at the address: a fork (§6.1) that never needs merging,
-since every head holds the same definition.
-
-So whoever has a kind finds its definition with the same query that finds a
-key record, the kind and the slot, from any author:
-
-```json
-{ "where": { "kind": "<def>", "slot": "z3v8AuaF33d…" } }
-```
-
-Every copy it finds holds the same definition, which the reader checks by
-hashing the body. Copies signed by different authors define one kind, so a
-definition never depends on one identity or one key: if a copy's key is
-revoked as compromised and relays refuse it, any other copy, or a new one,
-does the same job. Anyone may sign a `def` record for any definition, and apps
-ship the `def` records of the kinds they use, already signed, with the key
-records of the keys that signed them, to publish wherever they're missing.
-
-A store that holds a valid `def` record knows the kind its body defines, and
-can check records of that kind. It keeps the definition as long as it holds
-records of the kind.
-
-The definition of `def` also indexes `name`, so definitions can be found by
-name: `{"kind": "<def>", "body.name": "post"}`.
-
-The definitions of `key`, `deletion`, `auth`, `space`, `member` and
-`removal` are in the documents that define them. The rules relays follow for each, beyond their definitions, are
-there too.
+Their definitions are in the documents that define them, with the rules
+relays follow for each beyond its definition.
 
 ## 6. Addresses and versions
 
@@ -953,7 +909,6 @@ these changes:
 
 | Name | Id | Storage, slot | Defined in |
 | --- | --- | --- | --- |
-| `def` | `z3v8AuaXp6ZGVPR5oqewvtzvvjBShM6Y8uQgVKaPaZXPoTxQSw4` | addressable, the kind it defines | §5.7 |
 | `key` | `z3v8AuaUuntbpGQbgBReM2QJBx85AAvbgKDwkYksiQwFsgNKYuA` | addressable, the key digest of the key it issues, or the digest of its `allow` and key | [03 §1](03-keys.md#1-the-key-record) |
 | `deletion` | `z3v8AuafE1P5okUmLFcMdupHgboUW68CR3hUg1onaMqh1WFaaK1` | regular | §8 |
 | `auth` | `z3v8AuaVtCBSXGjVvgoj4JXrsQJ3SfRUB9zLMPLeGsJhzAre6Li` | regular | [05 §4](05-relays.md#4-authentication) |
@@ -965,9 +920,9 @@ these changes:
 | `encryption-key` | `z3v8Auaex8efdgS666hdAqRi39dJuhBi5Swfo8LuVP6kB4Vfd9B` | addressable, `""` | [06 §2](06-encryption.md#2-encryption-keys) |
 | `channel-message` | `z3v8Auag4WJcRZmQoW5nP1tTVnpBZVNK5eTcT4FpaB26CKc7U57` | regular | [10 §2](10-channels.md#2-the-channel-message-kind) |
 
-The first seven are core (§5.7). The others are ordinary kinds, which
-relays know only once someone publishes their definitions; clients that use
-them carry their `def` records and publish them where they're missing
+The first six are core (§5.7). The others are ordinary kinds, which relays
+know only once someone gives them their definitions; clients that use them
+carry their definitions and give them to relays that don't have them
 ([05 §6](05-relays.md#6-kinds)). The [test vectors](../ref/vectors/) hold
 each definition with its id.
 
@@ -1134,3 +1089,9 @@ developers'. A definition can't name the kinds that replace it, since it
 never changes; `replacedBy` can, once they exist. A client that finds a
 record of a kind it doesn't know can look for its `kind-info` to show its
 `title` and `fallback` field, rather than nothing.
+
+Definitions aren't records, so queries don't find them. Kinds are found by
+their `kind-info`: by title, `{"where": {"kind": <kind-info>, "body.title":
+{"$prefix": "Post"}}}`, or by text with `$text`. The slot of each record
+found is a kind, whose definition is at `/ipfs/<kind>` on the relay
+([05 §6](05-relays.md#6-kinds)).

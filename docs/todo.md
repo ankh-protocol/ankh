@@ -484,15 +484,15 @@ Ankh already makes a follow one record per followed identity
 ### Kind definitions
 
 A kind is the digest of its definition, a schema relays check records against
-and index by, published in a `def` record
-([04 §5](../spec/04-records.md#5-kinds),
+and index by, which relays serve and take at `/ipfs/<kind>`
+([04 §5](../spec/04-records.md#5-kinds), [05 §6](../spec/05-relays.md#6-kinds),
 [rationale](rationale.md#kinds-are-definitions-named-by-their-hash)).
 
 - [x] Decide how custom kinds are named. Earlier drafts used a reversed
   domain and a name, `pub.ditto.theme`; a kind is now the digest of its
   definition, so no names need allocating.
 - [x] A way for people to publish their own kind definitions, which relays
-  enforce: `def` records, and documentation in `kind-info` records
+  enforce: `PUT /ipfs/<kind>`, and documentation in `kind-info` records
   ([04 §10.2](../spec/04-records.md#102-kind-information)), as NostrHub
   publishes NIPs for Nostr today.
 - [x] **A conventions page** ([09](../spec/09-conventions.md)): the field names kinds share (`content`,
@@ -505,15 +505,17 @@ and index by, published in a `def` record
   `editable`, `deletable`, `store`, `scope`;
   [04 §5.2](../spec/04-records.md#52-definitions)), and consider removing or
   merging some before they're set in stone. `editable` especially: an
-  addressable kind that can't be edited is close to a regular one, and only
-  `def` uses it, to keep one copy per author at an address; `storage` and
-  `editable` might be one member with three values, or `def` might not need
-  it at all. Likewise whether `store: false` is just a short `expires`, and
+  addressable kind that can't be edited is close to a regular one, and no
+  kind this specification defines uses it now that definitions aren't
+  records; `storage` and `editable` might be one member with three values,
+  or `editable` might go. Likewise whether `store: false` is just a short `expires`, and
   whether `deletable` belongs to the kind or to relays' policy.
 - [ ] **Evolving the schema language.** A relay refuses a definition that uses
-  a type, member or mode it doesn't know, and `def`'s own definition lists
-  them, so adding one means a new core `def` kind. Decide how that happens,
-  and whether `def` should carry a version instead.
+  a type or member it doesn't know, which the schema of definitions lists
+  ([04 §5.5](../spec/04-records.md#55-checking-a-definition)), so adding one
+  changes what relays accept. Decide how that happens: a version in
+  definitions, or relays saying in their information document which
+  schema they check.
 - [x] **Patterns for strings**: I-Regexp, matched in linear time
   ([04 §5.3](../spec/04-records.md#53-types)).
 - [ ] **A linear-time I-Regexp matcher for JavaScript**, published as a
@@ -531,12 +533,14 @@ and index by, published in a `def` record
   linear in the record's size.
 - [ ] **Which `kind-info` to believe.** Anyone can publish one for any kind.
   Decide what clients should trust by default.
-- [x] **Finding a definition by its kind.** A `def` record is addressable, and
-  its slot is the kind it defines, so `{"kind": <def>, "slot": <kind>}` finds
-  every copy, as key records are found
-  ([04 §5.7](../spec/04-records.md#57-core-kinds)).
-- [ ] **Relays sharing definitions**: syncing `def` records alongside the
-  records that need them.
+- [x] **Finding a definition by its kind.** `GET /ipfs/<kind>` on any relay
+  that has it, or any IPFS gateway, as a trustless gateway serves a block
+  ([05 §6.1](../spec/05-relays.md#61-serving-definitions)).
+- [x] **Relays sharing definitions**: a relay fetches a definition it lacks
+  from other relays' `/ipfs/`, as clients do, and checks it by hashing.
+- [ ] **Definitions on IPFS**: who pins the standard definitions, so that any
+  public gateway serves them, and whether relays should announce what they
+  have to IPFS's routing (IPNI or the DHT) so that IPFS can find it there.
 - [ ] The cost of 51-character kinds in every record and address, and whether
   compression and a shared dictionary make it negligible.
 

@@ -144,10 +144,10 @@ asks:
 
 1. `space` is the address of a space record: an address of the core kind
    `space`, in the short form.
-2. Its kind isn't `def`, `key` or `auth`. Kinds, keys and authentication
-   belong to everyone: anyone who checks an author's records needs their key
-   records and the definitions of their kinds, and an `auth` record is never
-   stored.
+2. Its kind isn't `key` or `auth`. Keys and authentication belong to
+   everyone: anyone who checks an author's records needs their key records,
+   and an `auth` record is never stored. (Definitions aren't records, and are
+   never in a space: [05 §6](05-relays.md#6-kinds).)
 3. In a record of kind `space`, it is the record's own address (§1).
 
 Records of the kinds `space`, `member` and `removal` are always in a space:

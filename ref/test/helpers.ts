@@ -2,10 +2,10 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { kemKeyPair, SEED_LENGTH, signer, type RootSigner, type Signer } from '../src/algs.ts';
 import { concat, H, timestamp, utf8 } from '../src/codec.ts';
-import { createDef, createRecord, createKeyRecord, limitedSigner, referenceTo, type Body, type AnkhRecord, type Revocation } from '../src/record.ts';
-import { kindOf, kinds, POST_DEFINITION, PROFILE_DEFINITION, type Definition } from '../src/kinds.ts';
+import { createRecord, createKeyRecord, limitedSigner, referenceTo, type Body, type AnkhRecord, type Revocation } from '../src/record.ts';
+import { definitionBytes, kindOf, kinds, POST_DEFINITION, PROFILE_DEFINITION, type Definition } from '../src/kinds.ts';
 import type { Filter } from '../src/query.ts';
-import { Store, type Backend, type StoreOptions } from '../src/store.ts';
+import { Store, type Backend, type DefinitionResult, type StoreOptions } from '../src/store.ts';
 
 /** Deterministic bytes from a label. */
 export function seed(label: string, length: number): Uint8Array {
@@ -257,15 +257,9 @@ export function text(content: string, more: Body = {}): Body {
   return { content, ...more };
 }
 
-const defRecords = new Map<string, AnkhRecord>();
-
-/** A `def` record for a definition, signed by an identity's key 0 at T0, cached. */
-export function def(who: TestIdentity, definition: Definition, ms = 0): AnkhRecord {
-  const k = JSON.stringify([who.name, kindOf(definition), ms]);
-  if (!defRecords.has(k)) {
-    defRecords.set(k, createDef({ author: who.identity, signer: who.signing(0), published: at(ms), definition }));
-  }
-  return defRecords.get(k)!;
+/** Give a store a kind's definition, as `PUT /ipfs/<kind>` does (05 §6). */
+export function teach(s: Store, definition: Definition): DefinitionResult {
+  return s.addDefinition(kindOf(definition), definitionBytes(definition));
 }
 
 /**
@@ -284,7 +278,7 @@ export function newStore(now: () => number, options: StoreOptions = {}): Store {
 
 /**
  * A store at `now` (a time, or a clock) that has the first key record of each identity, and the
- * `def` records of every test kind, published by the first identity.
+ * definitions of every test kind.
  */
 export function storeWith(now: number | (() => number), people: TestIdentity[], options: StoreOptions = {}): Store {
   const s = newStore(typeof now === 'number' ? () => now : now, options);
@@ -293,8 +287,8 @@ export function storeWith(now: number | (() => number), people: TestIdentity[], 
     if (!r.ok) throw new Error(`key record refused: ${r.message}`);
   }
   for (const d of Object.values(DEFINITIONS)) {
-    const r = s.publish(def(people[0]!, d));
-    if (!r.ok) throw new Error(`def record refused: ${r.message}`);
+    const r = teach(s, d);
+    if (!r.ok) throw new Error(`definition refused: ${r.message}`);
   }
   return s;
 }

@@ -39,9 +39,11 @@ The URL of each endpoint is the base URL followed by its path:
 | `POST` | `/records` | Publish a record (§2.1). |
 | `GET`, `POST` | `/query` | The stored records that match a query (§2.2), and, asked for as a stream, then new ones as they arrive (§2.5). |
 | `GET`, `POST` | `/count` | How many records match a query (§2.6). |
+| `GET`, `PUT` | `/ipfs/<cid>` | The definition of a kind, at the kind, as an IPFS gateway serves it; and giving the relay one (§6). |
 
 So the relay at `https://example.com/ankh` takes records at
-`https://example.com/ankh/records`. Relays MUST serve every endpoint. The base
+`https://example.com/ankh/records`, and serves the definition of the kind
+`z3v8AuaUuntb…` at `https://example.com/ankh/ipfs/z3v8AuaUuntb…`. Relays MUST serve every endpoint. The base
 URL itself, and every other path, are the operator's to use as they like,
 for example for a web page about the relay.
 
@@ -56,7 +58,8 @@ to use.
 
 Request and response bodies are JSON objects ([01 §1](01-encoding.md#1-json-and-canonical-form))
 with `Content-Type: application/json`, except the answer to a query asked for
-as a stream, which is `text/event-stream` (§2.5).
+as a stream, which is `text/event-stream` (§2.5), and the bytes at `/ipfs/`,
+which are what the CID names (§6).
 
 **Compression.** Records are large, mostly because of their signatures
 ([Sizes](../docs/rationale.md#sizes)), and much of what's in them (authors,
@@ -106,8 +109,8 @@ cross-origin requests to every endpoint, by the
   `Access-Control-Expose-Headers: Location, ETag, Retry-After, WWW-Authenticate`.
 - A preflight request (`OPTIONS`) is answered with `204` and
   `Access-Control-Allow-Origin: *`,
-  `Access-Control-Allow-Methods: GET, POST`, with `QUERY` for a relay that
-  takes it (§2.2),
+  `Access-Control-Allow-Methods: GET, POST, PUT`, with `QUERY` for a relay
+  that takes it (§2.2),
   `Access-Control-Allow-Headers: Authorization, Content-Type, Content-Encoding, Last-Event-ID`
   and `Access-Control-Max-Age: 86400`. The headers are listed by name,
   because `*` doesn't cover `Authorization`.
@@ -138,6 +141,10 @@ and streams with `Cache-Control: no-store`. A cache that ignores `Vary`, as
 CDNs configured to cache everything by URL do, can serve a cached JSON answer
 to a client that asked for a stream, so a relay behind one doesn't let it
 cache answers to queries.
+
+What a relay serves at `/ipfs/<cid>` never changes, since the CID is the
+digest of it, so relays mark it `public, max-age=29030400, immutable`, as
+IPFS gateways do, with the CID as its `ETag` (§6).
 
 An answer that depends on who asked, as answers that reach into a space do
 ([11 §6.4](11-spaces.md#64-caching)), MUST NOT be marked for shared caches:
@@ -173,11 +180,12 @@ saying why:
 | `missing` | `409` | The record replaces versions the relay doesn't have (§2.1). `missing` lists their ids. |
 | `key-missing` | `409` | The relay doesn't have the key record for the record's key (§3). `key` is the record's `key`, the key record's slot. |
 | `kind-missing` | `409` | The relay doesn't have the definition of the record's kind (§6). `kind` is the kind. |
+| `not-found` | `404` | The relay doesn't have what the CID names (§6). |
 | `space-missing` | `409` | The relay doesn't have the space the record is in, or won't say it does, since the request may not see it ([11 §6.1](11-spaces.md#61-publishing)). `space` is the space's address. |
 | `deleted` | `410` | The record was deleted, or its address was deleted after it was made ([04 §8](04-records.md#8-deletion)). |
 | `expired` | `410` | The record has expired ([04 §7](04-records.md#7-expiration)). |
 | `too-large` | `413` | The record or the request is over the relay's limits (§5). |
-| `unsupported` | `422` | The relay won't answer the query, or it's over the relay's limits (§2.4). |
+| `unsupported` | `422` | The relay won't answer the query, or it's over the relay's limits (§2.4); or it takes nothing at a CID of this codec (§6). |
 | `rate-limited` | `429` | Too many requests, or too many open subscriptions. `Retry-After` says when to try again. |
 | `error` | `500` | The relay failed. With `503` and `Retry-After`, it's unavailable for a while. |
 
@@ -243,7 +251,6 @@ Content-Type: application/json
 | `id` | The record's id. Always present. |
 | `duplicate` | `true` if the relay already had the record. The status is then `200`. |
 | `forked` | The address's other heads, when the record didn't replace them all (below). |
-| `unindexed` | For a `def` record, what of the kind's indexes the relay leaves out (§2.4). |
 
 A record of a kind that isn't stored ([04 §7](04-records.md#7-expiration)) is
 validated the same way, passed to the subscriptions it matches (§2.5), and
@@ -773,11 +780,11 @@ can ask about a record (§2.2), not how a relay keeps it.
   and `sort`. It says in its information document which modes it supports (§5).
 - When a relay accepts a kind's definition without indexing everything it
   asks, because it doesn't support a mode or doesn't know it, it lists what
-  it leaves out in its answer to the `def` record (§2.1), as body paths and
+  it leaves out in its answer to the definition (§6), as body paths and
   modes:
 
   ```json
-  { "id": "z3v8AuaCxde…71", "unindexed": { "title": ["prefix"] } }
+  { "cid": "z3v8AuaCxde…71", "unindexed": { "title": ["prefix"] } }
   ```
 
 A relay MAY refuse any query, with `422` and `unsupported`, and a reason:
@@ -1015,7 +1022,7 @@ received asks for them in a second request.
 Key records are what make an identity's records checkable, so relays treat them
 specially:
 
-- Relays MUST refuse deletions of key records, as of `def` records (§6)
+- Relays MUST refuse deletions of key records
   ([04 §8](04-records.md#8-deletion)),
   and versions that drop or soften a revocation
   ([04 §6.4](04-records.md#64-rules-for-storing-versions)).
@@ -1154,8 +1161,8 @@ opens it again with a new one.
   relay refuses records with less with `work-required` (§1.6), so a client
   that didn't read this learns from the answer, does the work and publishes
   again. Without `work`, the relay asks none. A relay MAY ask less of
-  identities it knows, such as its members. Asking work of key records,
-  `def` records and deletions holds back what other records need: a
+  identities it knows, such as its members. Asking work of key records and
+  deletions holds back what other records need: a
   revocation or a deletion a relay refuses leaves what it would stop in
   place there.
 - `meta` lists the `meta` fields the relay gives (§2.2) besides those every
@@ -1195,44 +1202,112 @@ opens it again with a new one.
 A relay checks every record against its kind's definition
 ([04 §5.6](04-records.md#56-checking-a-record-against-its-kind)), so it needs
 the definition first. It has the core kinds built in
-([04 §5.7](04-records.md#57-core-kinds)), and learns every other kind from a
-`def` record, which is published like any record: an addressable record whose
-slot is the kind it defines ([04 §5.7](04-records.md#57-core-kinds)).
+([04 §5.7](04-records.md#57-core-kinds)), and learns every other kind when
+someone gives it the definition. A kind is a CID of its definition's
+canonical form ([04 §5.1](04-records.md#51-kind-ids)), so relays serve
+definitions, and take them, where IPFS gateways serve content by its CID:
+at `/ipfs/<cid>`.
 
-- When a record's kind is one the relay has no definition for, it answers
-  `409` with `kind-missing` and the kind. The client publishes a `def` record
-  whose body is the kind's definition, and tries again:
+### 6.1 Serving definitions
 
-  ```json
-  { "error": "kind-missing", "message": "publish the kind's definition first", "kind": "z3v8AuaF33d…" }
-  ```
+A relay MUST serve the definition of every kind it has, the core kinds
+included, at `/ipfs/<kind>`: the exact bytes the CID names, which are the
+definition's canonical form ([01 §1](01-encoding.md#1-json-and-canonical-form))
+in UTF-8.
 
-  Clients carry the `def` records of the kinds they publish, and the key
-  records of the keys that signed them, so that they can bring any relay up
-  to date. A `def` record's body hashes to the kind it defines, so whoever has
-  a definition can check that it is the right one, wherever it came from,
-  whoever signed it.
-- Anyone who has a kind and not its definition, a client that fetched a
-  record of a kind it doesn't know or a relay asked to take one, finds it by
-  the kind and the slot, as it finds a key record (§3):
+```http
+GET /ankh/ipfs/z3v8AuaUuntbpGQbgBReM2QJBx85AAvbgKDwkYksiQwFsgNKYuA HTTP/1.1
+Host: example.com
 
-  ```json
-  { "where": { "kind": "<def>", "slot": "z3v8AuaF33d…" } }
-  ```
+HTTP/1.1 200 OK
+Content-Type: application/json
+Cache-Control: public, max-age=29030400, immutable
+ETag: "z3v8AuaUuntbpGQbgBReM2QJBx85AAvbgKDwkYksiQwFsgNKYuA"
 
-  A relay MAY fetch a definition this way from other relays itself, instead
-  of answering `kind-missing`.
-- A relay refuses with `invalid` a `def` record whose body isn't a valid
-  definition ([04 §5.5](04-records.md#55-checking-a-definition)), whose slot
-  isn't the digest of its body, or that has `prev`, and deletions of `def`
-  records ([04 §8](04-records.md#8-deletion)).
+{"deletable":false,"expires":"forbidden","fields":{…},"name":"key",…}
+```
+
+- It answers as an IPFS
+  [trustless gateway](https://specs.ipfs.tech/http-gateways/trustless-gateway/)
+  answers for a block. With `?format=raw`, or an `Accept` that names
+  `application/vnd.ipld.raw`, the `Content-Type` is
+  `application/vnd.ipld.raw`, which IPFS tools that fetch blocks over HTTP
+  ask for and check by hashing. Otherwise it is `application/json`. The
+  bytes are the same either way, and may be compressed like any answer
+  (§1.3).
+- What the relay serves there never changes, so it marks it
+  `Cache-Control: public, max-age=29030400, immutable`, gives the CID in
+  quotes as its `ETag`, and answers `If-None-Match` with `304` (§1.5).
+- It answers a CID it doesn't have with `404` and `not-found`. It never
+  fetches from IPFS, or from anywhere else, to answer: it serves what it has.
+  It resolves no paths under a CID (`/ipfs/<cid>/<path>`), answering them
+  with `not-found` too, and serves no other format, such as CAR, answering
+  `406` with `invalid`.
+- A relay SHOULD keep a kind's definition as long as it holds records of the
+  kind, so that whoever fetches them can learn their kind.
+
+Anyone who has a kind and not its definition, such as a client that fetched a
+record of a kind it doesn't know, a signer
+([08 §2.3](08-signers.md#23-sign)) or a relay asked to take one, fetches it
+from the relay the record came from, from any other, or from any IPFS gateway
+that has it, and checks that its bytes hash to the kind. Wherever they came
+from, bytes that hash to the kind are its definition. A relay MAY fetch a
+definition this way itself, instead of answering `kind-missing`.
+
+### 6.2 Giving a relay a definition
+
+When a record's kind is one the relay has no definition for, it answers
+`409` with `kind-missing` and the kind:
+
+```json
+{ "error": "kind-missing", "message": "publish the kind's definition first", "kind": "z3v8AuaZLbLJmGkC5ae1Bbenxjt8Hf9gUMSuVqMthKnXGsZqoM9" }
+```
+
+The client puts the definition's bytes at the kind's URL, and publishes the
+record again:
+
+```http
+PUT /ankh/ipfs/z3v8AuaZLbLJmGkC5ae1Bbenxjt8Hf9gUMSuVqMthKnXGsZqoM9 HTTP/1.1
+Host: example.com
+Content-Type: application/json
+
+{"fields":{"question":{"max":280,"type":"string"}},"name":"poll","storage":"regular"}
+
+HTTP/1.1 201 Created
+Content-Type: application/json
+Location: https://example.com/ankh/ipfs/z3v8AuaZLbLJmGkC5ae1Bbenxjt8Hf9gUMSuVqMthKnXGsZqoM9
+
+{ "cid": "z3v8AuaZLbLJmGkC5ae1Bbenxjt8Hf9gUMSuVqMthKnXGsZqoM9" }
+```
+
+- The body is the bytes the CID names: the definition's canonical form. The
+  same definition written another way, indented or with its members in
+  another order, is other bytes, with another CID. It may be compressed
+  like any request body (§1.3), and is at most `maxRecordBytes` (§5).
+- The relay hashes the body, and refuses with `invalid` bytes that don't
+  hash to the CID, and bytes that aren't a valid definition
+  ([04 §5.5](04-records.md#55-checking-a-definition)). It refuses with
+  `unsupported` a CID of any codec but `json`
+  ([01 §2](01-encoding.md#2-hashing)): it takes definitions, and keeps no
+  bytes it has no use for.
+- It answers `201` with a `Location` for a kind it learned, and `200` with
+  `duplicate` for one it had already:
+
+  | Member | Meaning |
+  | --- | --- |
+  | `cid` | The CID. Always present. |
+  | `duplicate` | `true` if the relay already had the definition. The status is then `200`. |
+  | `unindexed` | What of the kind's indexes the relay leaves out (§2.4). |
+
+- A definition carries no signature and needs none: its CID shows that it
+  is the kind's, whoever sent it. A relay MAY take definitions only from
+  authenticated requests (§4), to know who sends them and limit how many,
+  and answers others with `auth-required`.
 - A relay MAY refuse kinds it doesn't want to carry, or definitions that
   would cost it too much to index, with `kind-refused`, whether when their
-  `def` record arrives or when their records do. It says in its information
+  definition arrives or when their records do. It says in its information
   document whether it takes any kind or only some (§5).
-- A relay that has a kind's definition SHOULD keep a `def` record for it as
-  long as it holds records of the kind, and serve it, so that clients can
-  learn the kinds of what they fetch.
-- Copies of one definition in `def` records by different authors are one kind.
-  A relay MAY keep only some of them, but SHOULD keep more than one where it
-  can, so that a definition doesn't depend on one author's key.
+
+Clients carry the definitions of the kinds they publish, as they carry the
+key records of the keys that signed them, so that they can bring any relay
+up to date.

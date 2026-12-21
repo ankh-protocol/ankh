@@ -3,13 +3,14 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { formatAddress, parseAddress } from '../src/address.ts';
 import { MULTICODEC, parseKey, verify, type Context } from '../src/algs.ts';
-import { canonical, concat, digestOf, hex, isTimestamp, varint } from '../src/codec.ts';
+import { b64u, canonical, concat, digestOf, hex, isTimestamp, varint } from '../src/codec.ts';
 import { hllAdd, hllDecode, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
-import { parseQueryString, publishResponse, queryTarget } from '../src/http.ts';
+import { definitionResponse, parseQueryString, publishResponse, queryTarget } from '../src/http.ts';
 import { resolveKey } from '../src/keys.ts';
 import { compilePattern } from '../src/iregexp.ts';
-import { checkDefinition, DEF_KIND, kindOf, kinds, type Definition } from '../src/kinds.ts';
+import { checkDefinition, definitionBytes, kindOf, kinds, type Definition } from '../src/kinds.ts';
 import { validateRecord } from '../src/validate.ts';
+import type { Store } from '../src/store.ts';
 import { buildVectors } from '../scripts/build-vectors.ts';
 import { newStore } from './helpers.ts';
 
@@ -75,6 +76,8 @@ test('kind vectors: each definition hashes to its id, and the invalid ones are r
     assert.deepEqual(Object.fromEntries(checkDefinition(k.definition)), k.indexes, k.name);
   }
   for (const k of v.invalid) assert.throws(() => checkDefinition(k.definition), (e: Error) => e.message === `invalid: ${k.reason}`, k.name);
+  const store = newStore(() => 0);
+  for (const u of v.uploads) assert.deepEqual(definitionResponse(u.cid, store.addDefinition(u.cid, b64u.decode(u.bytes))), u.expected, u.name);
   for (const p of v.patterns) {
     if (!p.valid) {
       assert.throws(() => compilePattern(p.pattern), (e: Error) => e.message === `invalid: ${p.reason}`, p.pattern);
@@ -94,18 +97,25 @@ test('key and record vectors verify', () => {
   for (const c of ev.cases) assert.deepEqual(validateRecord(c.record, kv.keyRecords, lookup), c.expected, c.name);
 });
 
+/** Teach a store the kinds records.json lists, from kinds.json, as `PUT /ipfs/<kind>` does (05 §6). */
+function teachKinds(store: Store): void {
+  const byId = new Map<string, Definition>(read('kinds.json').valid.map((k: { id: string; definition: Definition }) => [k.id, k.definition]));
+  for (const id of Object.values(read('records.json').kinds as Record<string, string>)) assert.equal(store.addDefinition(id, definitionBytes(byId.get(id)!)).ok, true);
+}
+
 test('publishing vectors answer the same, step by step', () => {
   const kv = read('keys.json');
   const qv = read('queries.json');
   const store = newStore(() => Date.parse(qv.now));
+  teachKinds(store);
   for (const e of [...kv.keyRecords, qv.judyKey]) store.put(e);
-  for (const c of read('records.json').cases) if (c.expected.valid && c.record.kind === DEF_KIND) store.put(c.record);
   for (const step of qv.publishing) assert.deepEqual(publishResponse(step.record.id, store.publish(step.record, step.as)), step.expected, step.name);
 });
 
 test('query vectors return the same records, in the same order', () => {
   const kv = read('keys.json');
   const store = newStore(() => Date.parse(read('queries.json').now));
+  teachKinds(store);
   for (const e of kv.keyRecords) store.put(e);
   for (const c of read('records.json').cases) if (c.expected.valid) store.put(c.record);
   for (const q of read('queries.json').queries) assert.deepEqual(store.query(q.query, undefined, q.as).map((e) => e.id), q.expected, q.name);

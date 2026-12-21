@@ -202,8 +202,10 @@ whose meaning lives in a document relays never read. It is the digest of a
 **definition**: a schema that says what the body holds, which fields relays
 index and how, whether records are regular or addressable, what the slot
 holds and whether records may expire
-([04 §5](../spec/04-records.md#5-kinds)). Definitions are published in `def`
-records, and relays refuse records of kinds they have no definition for.
+([04 §5](../spec/04-records.md#5-kinds)). Relays serve definitions at
+`/ipfs/<kind>` and take them there
+([below](#definitions-at-ipfs-not-in-records)), and refuse records of kinds
+they have no definition for.
 
 That solves several problems at once:
 
@@ -230,28 +232,14 @@ That solves several problems at once:
   both, and parse each strictly by its own definition; a definition that's
   been replaced says so in `kind-info` records, which can be edited
   ([04 §10.2](../spec/04-records.md#102-kind-information)).
-- **The hash is of the definition, not the record that carries it.** So the
+- **The hash is of the definition, not a record that carries it.** So the
   core kinds need no author: this specification gives their definitions, and
-  their ids follow. The definition of `def` describes every definition,
-  itself included, and its id is the hash of itself, which a record id
-  couldn't be. And a kind doesn't depend on one identity, one record or one
-  key: anyone can publish its definition again, and it's the same kind. Had
-  a kind been the id of the record that defines it, a definition signed with a
-  key later revoked as compromised would be refused by relays, and every
-  record of the kind, whoever wrote it, would go with it.
-
-Definitions travel in `def` records like everything else, so an export is one
-stream of signed records, definitions and key records included, and a relay or
-client takes it in with nothing but the record machinery. A `def` record is
-addressable, and its slot is the kind it defines, which relays check, just
-as a key record's slot is the digest of the key it issues
-([04 §5.7](../spec/04-records.md#57-core-kinds)). So whoever has a kind finds
-its definition the way it finds a key: `{"kind": <def>, "slot": <kind>}`.
-Its versions would all hold the same definition, so it has none. Two other
-ways were weighed: definitions as unsigned records, whose ids would be their
-kinds, which would have been the only records without a signature; and an
-endpoint of their own, `/kinds/<id>`, which would have made definitions
-something other than records, and exports two formats.
+  their ids follow. And a kind doesn't depend on any identity, record or
+  key: a definition isn't signed, and whoever has it can give it to a relay,
+  which checks it by hashing it. Had a kind been the id of the record that
+  defines it, a definition signed with a key later revoked as compromised
+  would be refused by relays, and every record of the kind, whoever wrote
+  it, would go with it.
 
 A definition holds only what relays check, plus a `name`, so that two kinds
 with the same fields but different meanings, a like and a bookmark, say,
@@ -272,6 +260,67 @@ published in repositories, but AT Protocol names a Lexicon by a domain-based
 NSID and resolves it through DNS, so a schema can change under its name.
 Ceramic's ComposeDB names models by stream id, and its nodes index only the
 models they choose, which Ankh's relays also may.
+
+### Definitions at `/ipfs/`, not in records
+
+An earlier draft carried definitions in `def` records: addressable, each at
+the slot of the kind it defined, so a definition was found with the query
+that finds a key record, and an export was one stream of signed records. The
+signature did nothing, since a definition's hash already shows it is the
+kind's, whoever sent it, and it cost a good deal:
+
+- A definition depended on keys. A copy signed with a key later revoked as
+  compromised was refused, so relays were asked to keep copies by several
+  authors.
+- The same definition signed by two authors was a fork that never needed
+  merging, and `def` had rules of its own: its slot was the digest of its
+  body, it couldn't be edited or deleted, and it was never in a space. It
+  was the only kind that needed `editable: false`.
+- Clients shipped the key records of whoever signed their kinds'
+  definitions, so that relays would take a schema.
+
+A kind is a CID of its definition's canonical form
+([01 §2](../spec/01-encoding.md#2-hashing)), so definitions belong where
+content is served by its CID: `/ipfs/<cid>`, as IPFS gateways serve it
+([05 §6](../spec/05-relays.md#6-kinds)). The bytes are what the CID names, so
+anyone checks them by hashing; they never change, so they're cached for good;
+and IPFS tools see an ordinary
+[trustless gateway](https://specs.ipfs.tech/http-gateways/trustless-gateway/),
+which they ask for `application/vnd.ipld.raw` and check. A definition pinned
+on IPFS can be fetched from any public gateway, with no Ankh software, and
+relays share definitions by fetching them from each other the same way. A
+relay serves only what it has, and fetches nothing from IPFS to answer.
+
+A relay takes a definition with `PUT` at the same URL. HTTP's `PUT` asks that
+the resource at the URL take the state the body gives it
+([RFC 9110 §9.3.4](https://www.rfc-editor.org/rfc/rfc9110#section-9.3.4)).
+At a URL named by a hash, that state is fixed by the URL, so exactly one
+body is acceptable, sending it twice changes nothing, and what is put is
+what `GET` returns. `POST` would be the odd choice, since the client already
+knows the URL. IPFS has no standard way to write to a gateway: Kubo's
+writable gateway took `POST` and `PUT` under `/ipfs/` until it was removed
+in v0.20 ([kubo#9743](https://github.com/ipfs/kubo/pull/9743)), and the
+design meant to replace it
+([ipfs/specs#375](https://github.com/ipfs/specs/issues/375)) has
+`PUT /ipfs/{cid}` import content and check it is all there, but in four
+years no one has written it. One block put at its own CID is the narrowest
+case of that design. `/cid/` or `/blob/` would have fitted as well, but lost
+what makes `/ipfs/` worth having, tools that recognize a gateway; and `GET`
+at `/ipfs/` with `PUT` somewhere else would split one resource across two
+URLs.
+
+A relay takes only definitions there, and isn't a store for files, which
+Blossom is for. Writes anyone can make are abused, so a relay may take
+definitions only from authenticated requests, as its own policy, and refuse
+kinds it doesn't want to carry.
+
+What this costs: definitions can't be found by a query. Kinds are found by
+their `kind-info` records
+([04 §10.2](../spec/04-records.md#102-kind-information)), which anyone can
+publish, with titles and text to search, whereas a definition's `name` was
+never unique anyway. And an export is records and the definitions of their
+kinds, rather than one stream of records; CAR files already package content
+by CID, if a format is ever needed.
 
 ### Thirteen members, seven of them in a public regular record
 

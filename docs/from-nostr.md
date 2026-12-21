@@ -155,8 +155,10 @@ A Nostr relay can't check a kind it doesn't know, and guesses which tags to
 index. An Ankh relay refuses a record until it has the definition of its
 kind, then checks every record against it, and indexes the fields it marks
 `exact`, `text` or `prefix` ([04 §5.4](../spec/04-records.md#54-indexes)). A
-client that publishes a kind a relay hasn't seen sends its `def` record first,
-when the relay answers `kind-missing` ([05 §6](../spec/05-relays.md#6-kinds)).
+client that publishes a kind a relay hasn't seen puts its definition at
+`/ipfs/<kind>` first, when the relay answers `kind-missing`, and anyone
+fetches a kind's definition from the same URL
+([05 §6](../spec/05-relays.md#6-kinds)).
 
 A kind never changes, since it is the hash of what it says. A NIP that
 changes over time becomes a series of kinds, and `kind-info` records say
@@ -227,8 +229,9 @@ twice.
 NIP-09's kind `5` becomes the core kind `deletion`, which relays act on
 ([04 §8](../spec/04-records.md#8-deletion)). Its body names regular records
 in `ids` and addressable records in `addresses`, which deletes every version
-there. A deletion can't name another author's records, nor key records or
-kind definitions, which others need to check what was signed.
+there. A deletion can't name another author's records, nor key records, which
+others need to check what was signed. Kind definitions aren't records, so
+there is nothing of theirs to delete.
 
 ## Talking to relays
 

@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DELETION_KIND, formatAddress, MemoryBackend, Store, type AnkhRecord } from '../../ref/src/index.ts';
-import { def, DEFINITIONS, K, makeIdentity, record, T0, text, type TestIdentity } from '../../ref/test/helpers.ts';
+import { DEFINITIONS, teach, K, makeIdentity, record, T0, text, type TestIdentity } from '../../ref/test/helpers.ts';
 import { SqliteBackend } from '../src/sqlite.ts';
 
 const people = ['a', 'b', 'c', 'd'].map((n) => makeIdentity(`sqlite/${n}`));
@@ -23,7 +23,7 @@ function world(): { mem: Store; sql: Store; records: AnkhRecord[] } {
     records.push(e);
   };
   for (const p of people) publish(p.issue(0));
-  for (const d of Object.values(DEFINITIONS)) publish(def(people[0]!, d));
+  for (const d of Object.values(DEFINITIONS)) assert.deepEqual(teach(sql, d), teach(mem, d));
   let ms = 0;
   // Times repeat, so that ties are broken by id.
   const at = () => 1_000 * Math.floor((ms += 700) / 1_000);

@@ -8,7 +8,7 @@
 import { rmSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import {
-  createDef,
+  definitionBytes,
   digest,
   digestOf,
   formatAddress,
@@ -36,8 +36,8 @@ const store = new Store(() => T0 + 1e12, { backend, maxRead: { page: 5_000, set:
 const owner = makeIdentity('bench/owner');
 store.publish(owner.issue(0));
 for (const d of [statement, reaction, follow]) {
-  const r = store.publish(createDef({ author: owner.identity, signer: owner.signing(0), published: timestamp(T0), definition: d }));
-  if (!r.ok) throw new Error(`def refused: ${JSON.stringify(r)}`);
+  const r = store.addDefinition(kindOf(d), definitionBytes(d));
+  if (!r.ok) throw new Error(`definition refused: ${JSON.stringify(r)}`);
 }
 
 // Identities: real did:keys aren't needed to store, only distinct strings in their form.

@@ -1,7 +1,7 @@
-// 05 §1.6, §2.1, §2.2 and §2.5: what a relay answers over HTTP, the one URL of each query, and whether it is asked for as a stream.
+// 05 §1.6, §2.1, §2.2, §2.5 and §6: what a relay answers over HTTP, the one URL of each query, whether it is asked for as a stream, and what it answers at /ipfs/.
 
 import { AnkhError, canonical, fail, utf8 } from './codec.ts';
-import type { PutResult } from './store.ts';
+import type { DefinitionResult, PutResult } from './store.ts';
 
 /** Each error code's HTTP status (05 §1.6). */
 export const ERROR_STATUS = {
@@ -18,6 +18,7 @@ export const ERROR_STATUS = {
   'key-missing': 409,
   'kind-missing': 409,
   'space-missing': 409,
+  'not-found': 404,
   deleted: 410,
   expired: 410,
   'too-large': 413,
@@ -49,7 +50,13 @@ export interface PublishBody {
   id: string;
   duplicate?: true;
   forked?: string[];
-  /** For a `def` record: the body paths and modes the relay leaves out of its kind's indexes (05 §2.4). */
+}
+
+/** The body of a definition taken at `PUT /ipfs/<kind>` (05 §6). */
+export interface DefinitionBody {
+  cid: string;
+  duplicate?: true;
+  /** The body paths and modes the relay leaves out of the kind's indexes (05 §2.4). */
   unindexed?: Record<string, string[]>;
 }
 
@@ -134,7 +141,6 @@ export function publishResponse(id: string, r: PutResult): Response<PublishBody 
     const body: PublishBody = { id };
     if (r.duplicate) body.duplicate = true;
     if (r.forked) body.forked = r.forked;
-    if (r.unindexed) body.unindexed = r.unindexed;
     return { status: r.duplicate ? 200 : 201, body };
   }
   if (r.code === 'missing') return errorResponse('missing', r.message, { missing: r.missing });
@@ -143,6 +149,34 @@ export function publishResponse(id: string, r: PutResult): Response<PublishBody 
   if (r.code === 'work-required') return errorResponse('work-required', r.message, { work: r.work });
   if (r.code === 'space-missing') return errorResponse('space-missing', r.message, { space: r.space });
   return errorResponse(r.code, r.message);
+}
+
+/** The relay's answer to `PUT /ipfs/<kind>` (05 §6): `201` for a kind it learned, `200` for one it knew. */
+export function definitionResponse(cid: string, r: DefinitionResult): Response<DefinitionBody | ErrorBody> {
+  if (!r.ok) return errorResponse(r.code, r.message);
+  const body: DefinitionBody = { cid };
+  if (r.duplicate) body.duplicate = true;
+  if (r.unindexed) body.unindexed = r.unindexed;
+  return { status: r.duplicate ? 200 : 201, body };
+}
+
+/** The media type of a block's bytes as a gateway serves them (05 §6): JSON for the json codec. */
+export const RAW_BLOCK = 'application/vnd.ipld.raw';
+
+/**
+ * 05 §6: does a request to `/ipfs/<cid>` ask for the block's raw bytes, as
+ * IPFS's trustless gateways answer (`?format=raw`, or an `Accept` naming
+ * `application/vnd.ipld.raw`), rather than JSON? The bytes are the same
+ * either way; only `Content-Type` differs.
+ */
+export function wantsRawBlock(accept: string | undefined, format: string | null): boolean {
+  if (format === 'raw') return true;
+  if (!accept) return false;
+  return accept.split(',').some((part) => {
+    const [type, ...params] = part.split(';').map((x) => x.trim().toLowerCase());
+    const q = params.map((p) => /^q=([\d.]+)$/.exec(p)?.[1]).find((x) => x !== undefined);
+    return type === RAW_BLOCK && (q === undefined || Number(q) > 0);
+  });
 }
 
 /**

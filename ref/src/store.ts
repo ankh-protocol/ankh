@@ -3,8 +3,8 @@
 //
 // A store with the rules a relay (or a client's local database) follows. It
 // keeps what it holds in a backend (see backend.ts): in memory by default, or
-// a database. It learns kinds from `def` records, and has the core kinds
-// built in. `put` stores records that have already been validated (04 §2);
+// a database. It has the core kinds built in, and learns others from their
+// definitions, given by their CIDs (05 §6). `put` stores records that have already been validated (04 §2);
 // `publish` validates and stores in one step.
 
 import { MULTICODEC_NAME, parseKey } from './algs.ts';
@@ -16,7 +16,8 @@ import { acceptsRecord, canReplaceKeyRecord, resolveKey, type KeyState } from '.
 import {
   checkDefinition,
   CORE_DEFINITIONS,
-  DEF_KIND,
+  definitionBytes,
+  definitionFromBytes,
   DELETION_KIND,
   INDEX_MODES,
   isDeletable,
@@ -58,15 +59,11 @@ import { comparePositions, headsOf, MemoryBackend, type Backend, type Position, 
 export { compareSort, headsOf, MemoryBackend, type Backend, type Position, type Row, type Scan, type ScanOptions } from './backend.ts';
 
 /** A record the store has: just stored, or already there. */
-export type Stored = { ok: true; duplicate?: boolean; unindexed?: Record<string, string[]>; forked?: string[] };
+export type Stored = { ok: true; duplicate?: boolean; forked?: string[] };
 
 export type PutResult =
-  /**
-   * `unindexed` is what the store leaves out of the indexes a `def` record's
-   * kind asks for (05 §2.4). `forked` lists the address's other heads, when
-   * the record didn't replace them all (04 §6.1).
-   */
-  | { ok: true; duplicate?: boolean; unindexed?: Record<string, string[]>; forked?: string[] }
+  /** `forked` lists the address's other heads, when the record didn't replace them all (04 §6.1). */
+  | { ok: true; duplicate?: boolean; forked?: string[] }
   /** A record of a kind that isn't stored (04 §7): valid, and passed on, but not kept. */
   | { ok: true; stored: false }
   | { ok: false; code: 'missing'; missing: string[]; message: string }
@@ -75,6 +72,15 @@ export type PutResult =
   | { ok: false; code: 'work-required'; work: number; message: string }
   | { ok: false; code: 'space-missing'; space: string; message: string }
   | { ok: false; code: 'deleted' | 'expired' | 'future' | 'invalid' | 'key-revoked' | 'key-expired' | 'restricted'; message: string };
+
+/**
+ * What the store answers a definition given by its kind (05 §6): taken, or
+ * already known (`duplicate`), with what it leaves out of the indexes the
+ * definition asks for (05 §2.4); or refused.
+ */
+export type DefinitionResult =
+  | { ok: true; duplicate?: boolean; unindexed?: Record<string, string[]> }
+  | { ok: false; code: 'invalid' | 'unsupported' | 'kind-refused'; message: string };
 
 /** Who may act in a space (11 §3): its owner, or a member in a role. */
 export type SpaceRole = 'owner' | 'reader' | 'writer' | 'moderator';
@@ -162,7 +168,7 @@ export class Store {
   readonly maxRead: { page: number; set: number };
   /** The `meta` fields the store gives (05 §2.2, §5): every core one. */
   readonly meta: MetaFields = CORE_META;
-  /** The kinds the store knows: the core kinds, and those of valid `def` records, once looked up (05 §6). */
+  /** The kinds the store knows: the core kinds, and those it was given definitions of, once looked up (05 §6). */
   private readonly definitions = new Map<string, Definition | null>(CORE_DEFINITIONS.map((d) => [kindOf(d), d]));
   /** What each kind indexes, as far as the store supports its modes. */
   private readonly indexMaps = new Map<string, IndexMap>();
@@ -186,6 +192,39 @@ export class Store {
       if (d) this.definitions.set(kind, d);
     }
     return d ?? undefined;
+  }
+
+  /**
+   * Learn a kind from its definition's bytes, given with the kind (05 §6):
+   * they must hash to it and be a valid definition. `accept` decides which
+   * valid definitions the store takes; all of them by default.
+   */
+  addDefinition(kind: string, bytes: Uint8Array, accept: (kind: string, d: Definition) => boolean = () => true): DefinitionResult {
+    let d: Definition;
+    try {
+      d = definitionFromBytes(kind, bytes);
+    } catch (err) {
+      if (!(err instanceof AnkhError)) throw err;
+      return { ok: false, code: err.code === 'unsupported' ? 'unsupported' : 'invalid', message: err.message.slice(err.code.length + 2) };
+    }
+    const known = this.definition(kind) !== undefined;
+    if (!known && !accept(kind, d)) return { ok: false, code: 'kind-refused', message: 'this relay doesn\'t take this kind' };
+    if (!known) {
+      this.backend.addDefinition(kind, d);
+      this.definitions.set(kind, d);
+    }
+    const unindexed = unindexedOf(d, this.indexModes);
+    return { ok: true, ...(known ? { duplicate: true } : {}), ...(unindexed ? { unindexed } : {}) };
+  }
+
+  /**
+   * The bytes a CID names, if the store has them (05 §6): the canonical form
+   * of the definition of a kind it knows, core or learned.
+   */
+  block(cid: string): Uint8Array | undefined {
+    if (!isObjectDigest(cid)) return undefined;
+    const d = this.definition(cid);
+    return d && definitionBytes(d);
   }
 
   /** What a record's kind indexes, in the modes this store supports. */
@@ -381,20 +420,10 @@ export class Store {
     return result;
   }
 
-  /** Keep a record, then learn its kind or apply its deletion. */
+  /** Keep a record, then apply it if it's a deletion or a removal. */
   private keep(e: AnkhRecord): Stored {
     this.backend.insert(e, timestamp(this.now()), this.indexOf(e));
     const result: Stored = { ok: true };
-    if (e.kind === DEF_KIND) {
-      const d = e.body as unknown as Definition;
-      const kind = kindOf(d);
-      if (!this.definition(kind)) {
-        this.backend.addDefinition(kind, d);
-        this.definitions.set(kind, d);
-      }
-      const unindexed = unindexedOf(d, this.indexModes);
-      if (unindexed) result.unindexed = unindexed;
-    }
     if (e.kind === DELETION_KIND) this.applyDeletion(e);
     if (e.kind === REMOVAL_KIND) this.applyRemoval(e);
     return result;

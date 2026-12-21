@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
 import { AnkhError } from '../src/codec.ts';
 import { addressOf, type AnkhRecord } from '../src/record.ts';
-import { DEF_KIND, DELETION_KIND, KEY_KIND } from '../src/kinds.ts';
+import { DELETION_KIND, KEY_KIND } from '../src/kinds.ts';
 import { checkQuery, DEFAULT_LIMITS } from '../src/query.ts';
 import { at, record, K, makeIdentity, ref, storeWith, T0, text, type TestIdentity } from './helpers.ts';
 
@@ -34,7 +34,7 @@ const err = (f: () => unknown) => {
   return 'no error';
 };
 /** Neither key records nor definitions. */
-const notCore = { $nin: [KEY_KIND, DEF_KIND] };
+const notCore = { $nin: [KEY_KIND] };
 
 test('several authors and kinds: $in is OR within a field, members are ANDed', () => {
   const s = world();

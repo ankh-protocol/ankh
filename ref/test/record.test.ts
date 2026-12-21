@@ -4,9 +4,9 @@ import { formatAddress, parseAddress } from '../src/address.ts';
 import { CONTEXT, keyDigest, type Context } from '../src/algs.ts';
 import { digestOf, isTimestamp, timestamp } from '../src/codec.ts';
 import { checkEnvelope, createRecord, deletedTargets, timeOf, type Body } from '../src/record.ts';
-import { AUTH_KIND, DEF_KIND, DELETION_KIND, FIELD_NAME, KEY_KIND, kindOf, kinds, POST_KIND, type Definition } from '../src/kinds.ts';
+import { AUTH_KIND, DELETION_KIND, FIELD_NAME, KEY_KIND, kindOf, kinds, POST_KIND, type Definition } from '../src/kinds.ts';
 import { validateRecord } from '../src/validate.ts';
-import { at, def, DEFINITIONS, record, K, makeIdentity, ref, testKinds, text } from './helpers.ts';
+import { at, DEFINITIONS, record, K, makeIdentity, ref, testKinds, text } from './helpers.ts';
 
 const dave = makeIdentity('dave');
 
@@ -296,7 +296,6 @@ test('deletions are regular, and name their author\'s records by id and addresse
   for (const t of [dave.identity, post.id]) assert.match(reason(check(del({ addresses: [t] }))), /body.addresses\[0\]: must be an address/, t);
   assert.match(reason(check(del({ delete: [post.id] }))), /unknown member delete/);
   assert.match(reason(check(del({ addresses: [addr(KEY_KIND, dave.signing(0).id)] }))), /records of kind key can't be deleted/);
-  assert.match(reason(check(del({ addresses: [addr(DEF_KIND, K.statement)] }))), /records of kind def can't be deleted/);
   assert.match(reason(check(record(dave, { kind: DELETION_KIND, slot: 'd', body: { ids: [post.id] } }))), /kind deletion is regular/);
   // An id names a record the verifier may not have, so another author's record, or a key record, by id is still a valid deletion.
   assert.equal(check(del({ ids: [dave.issue(0).id] })).valid, true);
@@ -342,31 +341,6 @@ test('auth records: a relay\'s base URL, and an expires at most ten minutes afte
   assert.match(reason(check(auth({ relay: 'https://relay.example.com' }))), /must have expires/);
   assert.match(reason(check(auth({ relay: 'relay.example.com' }, 60_000))), /body.relay: must be an absolute URL/);
   assert.match(reason(check(auth({}, 60_000))), /missing relay/);
-});
-
-test('def records are addressable, their slot the kind they define, and publish definitions', () => {
-  const d = def(dave, DEFINITIONS.article);
-  assert.equal(d.kind, DEF_KIND);
-  assert.equal(d.slot, K.article, 'the slot is the kind the def record defines');
-  assert.equal(kindOf(d.body as unknown as Definition), K.article, 'which is the digest of its body');
-  assert.equal(d.updated, d.published);
-  assert.equal(check(d).valid, true);
-  // The definition of def is itself a valid definition, so it can be published too, at the slot of its own kind.
-  const ofDef = def(dave, testKinds(DEF_KIND)!);
-  assert.equal(ofDef.slot, DEF_KIND);
-  assert.equal(check(ofDef).valid, true);
-
-  // Its slot is D(body), and nothing else; it has no versions, and doesn't expire.
-  assert.match(reason(check(reid({ ...d, slot: K.statement }))), /a def record's slot is the kind it defines/);
-  assert.match(reason(check(reid({ ...d, slot: 'article' }))), /slot: must be a digest/);
-  assert.match(reason(check(reid({ ...d, slot: undefined, updated: undefined }))), /kind def is addressable/);
-  assert.match(reason(check(reid({ ...d, updated: at(5), prev: [d.id] }))), /records of kind def aren't editable, so they have no prev/);
-  assert.match(reason(check(reid({ ...d, expires: at(1) }))), /cannot expire/);
-  const bad = (body: unknown) => check(reid({ ...d, body }));
-  assert.match(reason(bad({ name: 'x', storage: 'regular' })), /missing fields/);
-  assert.match(reason(bad({ name: 'Post', storage: 'regular', fields: {} })), /lowercase letters and digits/);
-  assert.match(reason(bad({ name: 'x', storage: 'addressable', fields: {} })), /says what its slot holds/);
-  assert.match(reason(bad({ name: 'x', storage: 'regular', fields: { n: { type: 'boolean', max: 1 } } })), /a boolean takes no max/);
 });
 
 test('a record can\'t be signed with the root', () => {

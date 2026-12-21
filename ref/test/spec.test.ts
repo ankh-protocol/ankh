@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { compilePattern } from '../src/iregexp.ts';
-import { checkDefinition, kindOf, POST_DEFINITION, STANDARD_DEFINITIONS, type Definition } from '../src/kinds.ts';
+import { checkDefinition, DEFINITION_SCHEMA, kindOf, POST_DEFINITION, STANDARD_DEFINITIONS, type Definition } from '../src/kinds.ts';
 
 const SPEC = new URL('../../spec/', import.meta.url);
 const files = readdirSync(SPEC).filter((f) => f.endsWith('.md'));
@@ -53,6 +53,12 @@ test('every definition in the spec is valid, and the ones it defines are this im
       assert.equal(kindOf(d), kindOf(mine));
     }
   }
+});
+
+test('the schema of definitions 04 §5.5 gives is this implementation\'s', () => {
+  const schemas = blocks('04-records.md').filter((b) => b.section.startsWith('### 5.5') && typeof b.json === 'object' && b.json !== null && 'types' in b.json && !('name' in b.json));
+  assert.equal(schemas.length, 1);
+  assert.deepEqual(schemas[0]!.json, DEFINITION_SCHEMA);
 });
 
 test('every pattern in the spec is an I-Regexp within the limits', () => {

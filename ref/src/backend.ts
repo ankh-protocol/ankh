@@ -67,7 +67,7 @@ export interface Backend {
   /** Whether a removal in this space named this id (11 §4). */
   isRemoved(id: string, space: string): boolean;
   addRemoved(id: string, space: string): void;
-  /** Kinds learned from `def` records (05 §6). */
+  /** Kinds learned from their definitions (05 §6). */
   definition(kind: string): Definition | undefined;
   addDefinition(kind: string, d: Definition): void;
   scan(o: ScanOptions): Scan;

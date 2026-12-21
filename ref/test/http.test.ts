@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checkQuery, DEFAULT_LIMITS } from '../src/query.ts';
 import { errorFrom, parseQueryString, percentEncode, publishResponse, queryTarget, wantsStream } from '../src/http.ts';
-import { def, DEFINITIONS, record, makeIdentity, newStore, T0 } from './helpers.ts';
+import { DEFINITIONS, record, makeIdentity, newStore, T0, teach } from './helpers.ts';
 
 const fay = makeIdentity('fay');
 
@@ -17,7 +17,7 @@ test('retry after a lost fork acknowledgment confirms storage, not the current h
   const store = newStore(() => T0 + 1_000_000);
   const publish = (e: ReturnType<typeof record>) => publishResponse(e.id, store.publish(e));
   assert.equal(publish(fay.issue(0)).status, 201);
-  assert.equal(publish(def(fay, DEFINITIONS.article)).status, 201);
+  assert.equal(teach(store, DEFINITIONS.article).ok, true);
   const v1 = record(fay, { slot: 'fork-retry', body: { content: 'original' } });
   const a = record(fay, { slot: v1.slot, at: 1, prev: v1, body: { content: 'edit a' } });
   const b = record(fay, { slot: v1.slot, at: 2, prev: v1, body: { content: 'edit b' } });

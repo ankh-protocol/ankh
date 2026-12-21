@@ -99,7 +99,7 @@ test('the space record, members and removals are checked as their definitions an
   assert.match(reason(spaceRecord({ body: { read: 'friends' } })), /read/);
   assert.match(reason(spaceRecord({ body: { type: 'Forum' } })), /type/);
   assert.match(reason(record(club, { kind: SPACE_KIND, slot: SLOT, space: formatAddress(club.identity, SPACE_KIND, 'other'), body: { relays: RELAYS } })), /in itself/);
-  // Kinds, keys and authentication belong to everyone: def, key and auth records are never in a space.
+  // Keys and authentication belong to everyone: key and auth records are never in a space.
   const auth = createRecord({ author: alice.identity, signer: alice.signing(0), kind: AUTH_KIND, published: at(), expires: at(60_000), space: SPACE, body: { relay: RELAYS[0]! } });
   assert.match(reason(auth), /never in a space/);
   assert.match(reason(record(alice, { kind: K.statement, space: SPACE.replace(SPACE_KIND, K.article), body: text('x') })), /space must be/);

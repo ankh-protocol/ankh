@@ -90,6 +90,8 @@ references
 digest is a CID that IPFS and other CID tools understand: the SHA-256 of
 these JSON bytes, or these bytes
 ([rationale](../docs/rationale.md#base58btc-for-identifiers-base64url-for-payloads)).
+So relays serve kind definitions at `/ipfs/<kind>`, as IPFS gateways serve
+what a CID names ([05 §6](05-relays.md#6-kinds)).
 
 The **digest of an object** `x`, leaving out some members `m...`, is:
 

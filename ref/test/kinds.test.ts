@@ -6,8 +6,7 @@ import {
   AUTH_KIND,
   checkDefinition,
   checkValue,
-  DEF_DEFINITION,
-  DEF_KIND,
+  DEFINITION_SCHEMA,
   DELETION_KIND,
   ENCRYPTION_KEY_KIND,
   indexOf,
@@ -37,7 +36,6 @@ const defErr = (d: unknown) => err(() => checkDefinition(d));
 const regular = (fields: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ name: 'x', storage: 'regular', fields, ...more });
 
 test('the kinds the spec defines have the ids it lists (04 §5.7, §10)', () => {
-  assert.equal(DEF_KIND, 'z3v8AuaXp6ZGVPR5oqewvtzvvjBShM6Y8uQgVKaPaZXPoTxQSw4');
   assert.equal(KEY_KIND, 'z3v8AuaUuntbpGQbgBReM2QJBx85AAvbgKDwkYksiQwFsgNKYuA');
   assert.equal(DELETION_KIND, 'z3v8AuafE1P5okUmLFcMdupHgboUW68CR3hUg1onaMqh1WFaaK1');
   assert.equal(AUTH_KIND, 'z3v8AuaVtCBSXGjVvgoj4JXrsQJ3SfRUB9zLMPLeGsJhzAre6Li');
@@ -52,11 +50,14 @@ test('the kinds the spec defines have the ids it lists (04 §5.7, §10)', () => 
   }
 });
 
-test('the definition of def describes every definition, itself included', () => {
-  assert.equal(defErr(DEF_DEFINITION), 'no error');
-  // As a body checked against def's own fields, all the way down.
-  checkValue({ type: 'object', fields: DEF_DEFINITION.fields, required: DEF_DEFINITION.required! }, DEF_DEFINITION, 'body', DEF_DEFINITION.types);
-  assert.deepEqual([...indexOf(DEF_DEFINITION)], [['name', ['exact', 'prefix']]]);
+test('the schema of definitions describes every definition the spec gives, and is in the language it describes', () => {
+  for (const d of Object.values(STANDARD_DEFINITIONS)) {
+    checkValue({ type: 'object', fields: DEFINITION_SCHEMA.fields, required: DEFINITION_SCHEMA.required }, d, 'definition', DEFINITION_SCHEMA.types);
+  }
+  // Its types are types, as a definition's are: the schema checks its own named type.
+  checkValue({ type: 'ref', to: 'type' }, DEFINITION_SCHEMA.types.type, 'type', DEFINITION_SCHEMA.types);
+  // A definition of a kind whose records were definitions, with the schema's fields, is valid.
+  assert.equal(defErr({ name: 'definition', storage: 'regular', ...DEFINITION_SCHEMA }), 'no error');
 });
 
 test('the spec\'s example definitions are valid, and index what they say', () => {

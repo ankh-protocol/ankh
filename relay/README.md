@@ -15,6 +15,7 @@ npm start -- --port 8787 --database relay.db
 ```sh
 curl http://127.0.0.1:8787/info
 curl -G http://127.0.0.1:8787/query --data-urlencode 'q={"where":{}}'   # curl's encoding isn't the one form, so: 400
+curl http://127.0.0.1:8787/ipfs/z3v8AuaUuntbpGQbgBReM2QJBx85AAvbgKDwkYksiQwFsgNKYuA   # the definition of key
 ```
 
 ## Configuration
@@ -27,7 +28,7 @@ with `--config`, over the defaults in [`src/config.ts`](src/config.ts):
 | `url` | `--url` | `http://<host>:<port>` | The relay's base URL ([05 §1.1](../spec/05-relays.md#11-relay-urls)), which auth records must name. Set it to the public URL behind a proxy. |
 | `host`, `port` | `--host`, `--port` | `127.0.0.1`, `8787` | Where it listens. |
 | `database` | `--database` | `relay.db` | The SQLite file, or `:memory:`. A file made by a relay with another schema is refused. |
-| `limits` | | | `maxRecordBytes`, `defaultLimit`, `maxLimit`, `maxSubscriptions`, the subquery limits, and `authRequired`, as its information document gives them ([05 §5](../spec/05-relays.md#5-relay-information)). |
+| `limits` | | | `maxRecordBytes`, `defaultLimit`, `maxLimit`, `maxSubscriptions`, the subquery limits, and `authRequired`, as its information document gives them ([05 §5](../spec/05-relays.md#5-relay-information)); and `definitionAuthRequired`, to take definitions at `PUT /ipfs/<kind>` only from authenticated requests ([05 §6.2](../spec/05-relays.md#62-giving-a-relay-a-definition)). |
 | `maxRead` | | `{ "page": 5000, "set": 50000 }` | The most records read for one page, after which it sends a short page with a cursor, and for a set (a subquery's, a count's, or a page sorted by something it can't read in order), after which it refuses the query with `unsupported` ([05 §2.4](../spec/05-relays.md#24-what-relays-index)). |
 | `work` | | none | Proof of work asked of records, by kind ([04 §1.3](../spec/04-records.md#13-proof-of-work)). |
 
@@ -66,6 +67,9 @@ doesn't cache `/query`), and doesn't buffer `text/event-stream`.
   Each event's `id` is the order the relay took the record in, so a client
   that comes back with `Last-Event-ID` gets what arrived since.
 - **Auth records** are checked once, then remembered until they expire.
+- **Definitions** are kept in `definitions`, by kind, and served at
+  `/ipfs/<kind>` in their canonical form, made again from what is kept, so
+  the bytes always hash to the CID.
 
 ## Tests and measurements
 
