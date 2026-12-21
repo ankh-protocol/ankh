@@ -385,7 +385,9 @@ No other members are allowed.
 **Accept.** A later version of Ankh may add types of key, hash functions,
 codecs and DID methods ([01](01-encoding.md), [02 §1](02-identity.md#1-the-identity)),
 and a client written before it can't check records that use them. So a
-query says what the client can check, and a relay sends only records it can:
+query says what the client can check, and a relay sends only records it can,
+leaving out each record that would be unsupported to the client for what
+it names ([04 §2](04-records.md#2-validation)):
 
 ```json
 { "where": { "kind": "<post>" },
@@ -394,10 +396,10 @@ query says what the client can check, and a relay sends only records it can:
 
 | Member | Holds | A record is sent only if | Without it |
 | --- | --- | --- | --- |
-| `did` | DID methods, as the DID writes them | its `author`'s method is one of them | `["key"]` |
-| `root` | types of root key, as multicodec names ([01 §4](01-encoding.md#4-algorithms)) | its `author`'s root is of one of them | `["slhdsa-sha2-128s-pub"]` |
+| `did` | DID methods, as the DID writes them | its `author`'s method, and its `space`'s owner's, is one of them | `["key"]` |
+| `root` | types of root key, as multicodec names ([01 §4](01-encoding.md#4-algorithms)) | its `author`'s root, and its `space`'s owner's, is of one of them | `["slhdsa-sha2-128s-pub"]` |
 | `alg` | types of signing key, as multicodec names | the key that signed it is of one of them, unless it is a key record, which its root signed | `["falcon-512-pub"]` |
-| `cid` | types of CID, codec and hash function ([01 §2](01-encoding.md#2-hashing)) | its `id`, its `kind`, and its `key` (the slot, in a key record) are of one of them | `["raw/sha2-256"]` |
+| `cid` | types of CID, codec, hash function and any length ([01 §2](01-encoding.md#2-hashing)) | its `id`, its `kind`, its `key` (the slot, in a key record), each element of its `prev` and its `space`'s kind are of one of them | `["raw/sha2-256"]` |
 
 - **The defaults are fixed.** A member that is absent means what this
   version of Ankh defines, the values in the table, and always will: a

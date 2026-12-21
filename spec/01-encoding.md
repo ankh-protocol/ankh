@@ -100,9 +100,10 @@ from 1 to 64, and the hash exactly `length` bytes, written as the one
 base32 string of those bytes. A well-formed CID is **supported** when its
 type is the one this version defines, above.
 
-- Where a record's own CIDs are, its `id`, `kind` and `key`, and `prev`
-  ([04 §1](04-records.md#1-format)), a CID must be supported: a verifier can't
-  check a record otherwise ([04 §2](04-records.md#2-validation)).
+- Where a record's own CIDs are, its `id`, `kind` and `key`, `prev`, and the
+  kind in its `space` ([04 §1](04-records.md#1-format)), a CID must be
+  supported: a verifier can't check a record otherwise
+  ([04 §2](04-records.md#2-validation)).
 - Everywhere else, as in a body's references, a CID need only be
   well-formed: it is a value, compared as a string, that names something a
   client may not be able to fetch or check

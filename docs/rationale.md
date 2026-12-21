@@ -756,8 +756,10 @@ client was asked to add with `$in`. A filter is the wrong place for it:
 - **Reach.** A condition applies to the records a filter returns, not to the
   follows a subquery selects from or the reactions a count counts, which a
   client can't check either. `accept` applies to everything a query reads.
-- **All, not any.** A record holds several CIDs, its id, its kind and its
-  key's, and a client must support each. On an array, `$in` matches when any
+- **All, not any.** A record holds several CIDs, its id, its kind, its
+  key's, those of the versions it replaces and its space's kind, and names
+  as many as two identities, its author and its space's owner, and a client
+  must support each. On an array, `$in` matches when any
   one value does.
 - **Each part apart.** The root and the signing key are separate choices: a
   key record is signed by the root, so `"meta.alg": {"$in":

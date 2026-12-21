@@ -7,10 +7,10 @@
 // definitions, given by their CIDs (05 §6). `put` stores records that have already been validated (04 §2);
 // `publish` validates and stores in one step.
 
-import { MULTICODEC_NAME, parseKey } from './algs.ts';
+import { didMethod, keyTypeName, MULTICODEC_NAME, parseKey } from './algs.ts';
 import { AnkhError, b64u, canonical, cidType, fail, isCid, timestamp, utf8 } from './codec.ts';
 import { hllOf } from './hll.ts';
-import { formatAddress, parseSpace } from './address.ts';
+import { formatAddress, parseAddress, parseSpace } from './address.ts';
 import { addressOf, checkEnvelope, deletedTargets, isAddressable, timeOf, type AnkhRecord } from './record.ts';
 import { acceptsRecord, canReplaceKeyRecord, resolveKey, type KeyState } from './keys.ts';
 import {
@@ -545,16 +545,24 @@ export class Store {
   }
 
   /**
-   * Does a query's `accept` let a record through (05 §2.2)? Its author's DID
-   * method and type of root, the type of key that signed it unless it is a
-   * key record, which its root signed, and the types of CID of its id, its kind
-   * and its key, or in a key record its slot, must each be named.
+   * Does a query's `accept` let a record through (05 §2.2)? What makes a
+   * record unsupported (04 §2) must each be named: the DID method and type of
+   * root of its author and of its space's owner, the type of key that signed
+   * it unless it is a key record, which its root signed, and the types of CID
+   * of its id, its kind, its key, or in a key record its slot, each element of
+   * its prev, and its space's kind.
    */
   accepts(e: AnkhRecord, accept: Accept): boolean {
     const has = (m: keyof Accept, v: string | number | boolean | undefined) => typeof v === 'string' && accept[m].has(v);
-    if (!has('did', this.metaOf(e, 'did')) || !has('root', this.metaOf(e, 'root'))) return false;
+    const space = e.space === undefined ? undefined : parseAddress(e.space);
+    for (const identity of space ? [e.author, space.author] : [e.author]) {
+      const method = didMethod(identity);
+      // A did:key identity is its own root (02 §1).
+      if (!has('did', method) || !has('root', method === 'key' ? keyTypeName(identity) : undefined)) return false;
+    }
     if (e.kind !== KEY_KIND && !has('alg', this.metaOf(e, 'alg'))) return false;
-    return [e.id, e.kind, e.kind === KEY_KIND ? e.slot! : e.key].every((cid) => has('cid', cidType(cid)));
+    const cids = [e.id, e.kind, e.kind === KEY_KIND ? e.slot! : e.key, ...(e.prev ?? []), ...(space ? [space.kind] : [])];
+    return cids.every((cid) => has('cid', cidType(cid)));
   }
 
   /** Every record a filter matches, for a subquery or a count, which can't be cut short (05 §2.3, §2.6). */
