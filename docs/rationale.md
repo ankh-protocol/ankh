@@ -1015,7 +1015,7 @@ option. And it cuts bytes into characters five bits at a time, so its time to
 encode grows only with a value's length.
 
 What it costs is length: a SHA-256 CID is 59 characters, against 49 in
-base58btc and 68 in hex, and every record has three or more, its id, its
+base58btc and 72 in hex, and every record has three or more, its id, its
 kind and its key. Compressed, the difference is gone: hashes are random, and
 a compressor's entropy coding wins back what each encoding spends beyond its
 bits, so hex, base32, base64url and base58btc all come within about 2% of
@@ -1123,18 +1123,18 @@ most bytes go (`npm run measure` in `ref`):
 
 | | JSON | JSON, brotli | Binary | Binary, zstd |
 | --- | --- | --- | --- | --- |
-| A page of 50 posts | 66,363 | 38,015 | 47,208 | 38,438 |
-| A page of 10 profiles | 13,246 | 8,156 | 8,993 | 8,147 |
-| 10 key records | 121,413 | 88,940 | 89,740 | 88,873 |
-| One key record | 12,139 | 9,090 | 8,972 | 8,982 |
-| One post, alone | 1,321 | 987 | 939 | 929 |
+| A page of 50 posts | 67,813 | 38,396 | 47,208 | 38,462 |
+| A page of 10 profiles | 13,536 | 8,283 | 8,993 | 8,161 |
+| 10 key records | 121,403 | 89,207 | 89,840 | 88,966 |
+| One key record | 12,138 | 9,086 | 8,982 | 8,992 |
+| One post, alone | 1,350 | 1,003 | 939 | 920 |
 
-A page of answers in brotli is within about 1% of the same page in binary
+A page of answers in brotli is within about 1.5% of the same page in binary
 compressed, and smaller than binary uncompressed: signatures make up most of
 the bytes in both, and repeated values (authors, keys, kinds) compress away
 without a format of their own. A small record on its own is where binary wins,
-by about 7%, about 60 bytes; a shared dictionary of member names and kinds
-brings that to 1–4%. JSON stays what
+by 9 to 10%, 80 to 90 bytes; a shared dictionary of member names and kinds
+brings that to 3–6%. JSON stays what
 people can read in a log, a browser or a terminal, and there's one form of a
 record rather than two with a conversion between them.
 

@@ -1,6 +1,6 @@
 # 07 Names
 
-Identities are 56-character DIDs, which people can't remember. A **name**
+Identities are 55-character DIDs, which people can't remember. A **name**
 binds an address like `alice@example.com` to an identity, the way NIP-05 does
 on Nostr. Ankh identities never change when they issue or revoke keys, so a
 name has to be set up only once.

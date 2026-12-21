@@ -478,7 +478,7 @@
       }
     },
     {
-      "name": "a post with a nonce that gives its id at least 16 bits of work (17, its hash starting 00004): valid",
+      "name": "a post with a nonce that gives its id at least 16 bits of work (18, its hash starting 000023a9): valid",
       "record": {
         "id": "bafkreiaaaar2swkir2ebqyhcv4ug5woqdclz7ewf5ew4scej6idr2sprhi",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",

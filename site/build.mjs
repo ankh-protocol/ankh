@@ -136,7 +136,9 @@ function officialKinds() {
     const bytes = Buffer.from(canonical(definition), 'utf8');
     const cid = cidBytes(id);
     const hash = createHash('sha256').update(bytes).digest();
-    if (!cid.subarray(-32).equals(hash)) throw new Error(`${name}: its definition doesn't hash to ${id}`);
+    // A kind is the raw SHA-256 CID of its definition (01 §2): 0x01 0x55 0x12 0x20, then the hash.
+    const expected = Buffer.concat([Buffer.from([0x01, 0x55, 0x12, 0x20]), hash]);
+    if (!cid.equals(expected)) throw new Error(`${name}: ${id} isn't the raw SHA-256 CID of its definition`);
     const where = definedIn.replace(/^§(\d+(?:\.\d+)*)$/, (s, num) => `[04 ${s}](04-records.md#${headings.get(num)})`);
     return { name, id, storage, where, core: i < coreCount, definition, bytes };
   });

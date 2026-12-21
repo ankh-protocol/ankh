@@ -3,7 +3,7 @@
 import { formatAddress } from '../src/address.ts';
 import { CONTEXT, didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keyCid, keyTypeName, MULTICODEC, parseKey, type Alg } from '../src/algs.ts';
 import { base58 } from '@scure/base';
-import { b32, b64u, canonical, cidOf, cidType, concat, encodeSlot, H, hex, isCid, isTimestamp, isWellFormedCid, rawCid, utf8, varint } from '../src/codec.ts';
+import { b32, b64u, canonical, cidHash, cidOf, cidType, concat, encodeSlot, H, hex, isCid, isTimestamp, isWellFormedCid, rawCid, utf8, varint } from '../src/codec.ts';
 import { createKeyRecord, createRecord, referenceTo, type Body, type AnkhRecord } from '../src/record.ts';
 import { hllAdd, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
 import { definitionResponse, percentEncode, publishResponse, queryTarget } from '../src/http.ts';
@@ -24,6 +24,7 @@ import {
 } from '../src/kinds.ts';
 import { compilePattern } from '../src/iregexp.ts';
 import { Store } from '../src/store.ts';
+import { workOf } from '../src/work.ts';
 import { validateRecord } from '../src/validate.ts';
 import { at, DEFINITIONS, kem, key, makeIdentity, root, T0 } from '../test/helpers.ts';
 
@@ -121,7 +122,7 @@ function encodingVectors() {
     invalid('a space record\'s address written with its space twice', `${space}/${space.slice('ankh:'.length)}`),
     invalid('no slot', `${base}/${post}`),
     invalid('a kind\'s name instead of its id', `${base}/article/why-ankh`),
-    invalid('a kind in uppercase hex', `${base}/${K.article.toUpperCase()}/why-ankh`),
+    invalid('a kind in uppercase base32', `${base}/${K.article.toUpperCase()}/why-ankh`),
     invalid('lowercase hex in an escape', `${base}/${K.article}/a%2fb`),
     invalid('an unreserved character escaped', `${base}/${K.article}/%61`),
     invalid('a character that must be escaped, unescaped', `${base}/${K.article}/a b`),
@@ -209,7 +210,7 @@ function encodingVectors() {
   ];
   return {
     description:
-      'Canonical form, timestamps, keys as did:key, key CIDs, signatures with fixed randomness, an identity, addresses, in spaces and not, and with an identity and a kind of forms a later version may add (01, 02, 11 §2), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its prefix, DID method or type (01 §2, §4, §5, 02 §1), query URLs (05 §2.2), and HyperLogLog registers (05 §2.7).',
+      'Canonical form, timestamps, keys as did:key, key CIDs, signatures with fixed randomness, an identity, addresses, in spaces and not, and with an identity and a kind of forms a later version may add (01, 02, 11 §2), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its type of CID, DID method or type of key (01 §2, §4, §5, 02 §1), query URLs (05 §2.2), and HyperLogLog registers (05 §2.7).',
     seedDerivation: 'seed(label, n) = first n bytes of SHA-256("<label>:0") || SHA-256("<label>:1") ...; keys use label "<alg>/<label>"',
     canonical: canonicalCases,
     timestamps,
@@ -585,7 +586,7 @@ function keyVectors() {
       name: 'a post, addressable at a random slot, replying to the version of Ivy\'s post it saw: valid',
       record: addressable(1, { at: 403_500, kind: K.post, slot: 'c5tpicofjxfrj', body: { content: 'Hi, Ivy.', topics: ['ankh'], reply: referenceTo(ivyPost, ['https://relay.example.com']) } }),
     },
-    { name: 'a post with a nonce that gives its id at least 16 bits of work (17, its hash starting 00004): valid', record: worked },
+    { name: `a post with a nonce that gives its id at least 16 bits of work (${workOf(worked.id)}, its hash starting ${hex(cidHash(worked.id)).slice(0, 8)}): valid`, record: worked },
     { name: 'a statement whose nonce is a string: invalid', record: stringNonce },
     { name: 'a post without a slot: invalid', record: regular(1, { at: 403_600, kind: K.post, body: { content: 'x' } }) },
     { name: 'a follow: the slot is the identity followed, and the body is empty: valid', record: addressable(1, { at: 405_000, kind: K.follow, slot: ivy.identity, body: {} }) },

@@ -59,13 +59,13 @@ subscriptions as Server-Sent Events, CORS, and compressed JSON
   [§1.5](../spec/05-relays.md#15-caching)).
 - [x] **Measure compression** against the binary layout proposed in
   [#13](https://github.com/ankh-protocol/ankh/pull/13): pages of answers in
-  brotli come within about 2% of binary compressed, but a small record on its
-  own is 8 to 11% larger, about 70 to 100 bytes
+  brotli come within about 1.5% of binary compressed, but a small record on
+  its own is 9 to 10% larger, 80 to 90 bytes
   ([rationale](rationale.md#json-over-http-compressed),
   `ref/scripts/measure-compression.ts`).
 - [ ] **A shared dictionary** ([RFC 9842](https://www.rfc-editor.org/rfc/rfc9842))
   of common members and kinds. In zstd it brings a lone post from
-  about 10% over binary to about 3%, now that kinds are CIDs, and does nothing for pages; decide
+  about 10% over binary to 3 to 6%, now that kinds are CIDs, and does nothing for pages; decide
   whether that's worth defining one.
 - [ ] **Publishing several records at once**, for a merge whose branches a
   relay lacks, and for relays syncing with each other. HTTP/2 makes many
@@ -179,7 +179,8 @@ optional `relays` of a name ([07 §1](../spec/07-names.md#1-lookup)).
 
 Records can carry work: a `nonce` member, and the leading zero bits of the
 id ([04 §1.3](../spec/04-records.md#13-proof-of-work)), which relays ask for
-by kind and can filter on ([05 §5](../spec/05-relays.md#5-relay-information)).
+by kind ([05 §5](../spec/05-relays.md#5-relay-information)) and can
+filter on ([05 §2.2](../spec/05-relays.md#22-queries)).
 What's left:
 
 - [ ] **Cost on real phones.** The rationale's numbers are a laptop's
@@ -586,8 +587,8 @@ and index by, which relays serve and take at `/kinds/<kind>`
   ([01 §2](../spec/01-encoding.md#2-hashing)).
 - [x] Write digests as CIDv1s in base58btc, `json` for objects and `raw`
   for other bytes, so Ankh has two encodings: base58btc for identifiers and
-  base64url for payloads ([01 §2](../spec/01-encoding.md#2-hashing)), since
-  replaced by base32.
+  base64url for payloads ([01 §3](../spec/01-encoding.md#3-binary-values)),
+  since replaced by `raw` for every CID, and base32.
 - [x] Call them CIDs rather than digests, and the type that holds one `cid`,
   since a digest reads as a SHA-256 in hex
   ([rationale](rationale.md#cids-not-digests)).

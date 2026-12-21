@@ -232,7 +232,7 @@ in `ids` and `addresses` what to remove, as a deletion's does
   "published": "2026-12-16T09:00:00.000Z",
   "space": "ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk",
   "body": {
-    "addresses": ["ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk/did:key:uoCQM4LL…0ryg/<post>/01m98t1q2w3e4r5t6y7u8i9o0p"],
+    "addresses": ["ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk/did:key:uoCQM4LL…0ryg/<post>/qk4ftwz7hd2ne"],
     "content": "Spam."
   },
   …

@@ -175,7 +175,7 @@ saying why:
 | `key-revoked` | `403` | The record's key has been revoked, and the record was made after, or the key was compromised and the root didn't endorse the record ([03 §5](03-keys.md#5-what-relays-and-clients-do)). |
 | `key-expired` | `403` | The record was made after its key's `until` time ([03 §5](03-keys.md#5-what-relays-and-clients-do)). |
 | `future` | `403` | The record's time is more than ten minutes after the relay's clock (§2.1). |
-| `work-required` | `403` | The record has less work than the relay asks for its kind ([04 §1.3](04-records.md#13-proof-of-work), §5). `work` is the number of bits it asks for. |
+| `work-required` | `403` | The record has less work ([04 §1.3](04-records.md#13-proof-of-work)) than the relay asks for its kind (§5). `work` is the number of bits it asks for. |
 | `kind-refused` | `403` | The relay doesn't take records of this kind, or this definition (§6). |
 | `missing` | `409` | The record replaces versions the relay doesn't have (§2.1). `missing` lists their ids. |
 | `key-missing` | `409` | The relay doesn't have the key record for the record's key (§3). `key` is the record's `key`, the key record's slot. |
@@ -1106,7 +1106,7 @@ Each request is authenticated on its own, by an `auth` record in its
 ```http
 GET /query?q=… HTTP/2
 Host: relay.example.com
-Authorization: Ankh eyJhdXRob3IiOiJkaWQ6a2V5Ono0Y3lWZjZn…
+Authorization: Ankh eyJhdXRob3IiOiJkaWQ6a2V5OnVvQ1FWZjZn…
 ```
 
 The record is a regular record of the core kind `auth`

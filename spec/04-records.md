@@ -183,7 +183,7 @@ zero bits as it wants, and only then has the record signed
 
 ```json
 {
-  "id": "bafkreid5xmun…tye",
+  "id": "bafkreiaaaad5xmu…tye",
   "author": "did:key:uoCQVf6g…tppw",
   "key": "bafkreig3y…3ekm",
   "kind": "<post>",
@@ -455,6 +455,7 @@ A type is an object whose member `type` names it:
 The type of a field, or of an object's member, may also take `index`
 (§5.4); no other type does, not an array's or a map's `of`, nor a union's
 variant, nor a named type.
+
 **Values from later versions.** `identity`, `id`, `address`, `cid` and
 `key` take the well-formed forms of [01](01-encoding.md) and
 [02 §1](02-identity.md#1-the-identity), not only those this version
@@ -578,14 +579,14 @@ record's `allow` is one ([03 §1.1](03-keys.md#11-limited-keys)).
 
 ### 5.4 Indexes
 
-Relays index every member of the envelope but `sig`. In the body they index
+Relays index every member of the envelope but `sig` and `nonce`. In the body they index
 only what the kind's definition marks, in the ways it says, so a large record
 indexes the few fields that matter and no more. A type's `index` is an array
 of **modes**:
 
 | Mode | For | Relays answer |
 | --- | --- | --- |
-| `exact` | `string`, `integer`, `boolean`, `timestamp`, `identity`, `id`, `address`, `cid`, `key` and `url`, and arrays of them | `$eq`, `$ne`, `$in`, `$nin`, `$all`, ranges, `$exists` and joins ([05 §2.2](05-relays.md#22-queries)) |
+| `exact` | `string`, `integer`, `boolean`, `timestamp`, `identity`, `id`, `address`, `cid`, `key` and `url`, and arrays of them | `$eq`, `$ne`, `$in`, `$nin`, `$all`, ranges, `$exists` ([05 §2.2](05-relays.md#22-queries)) and joins ([05 §2.3](05-relays.md#23-joins)) |
 | `text` | `string`, and arrays of them | `$text`: full-text search, over all of a record's `text` paths at once |
 | `prefix` | `string`, and arrays of them | `$prefix`: words beginning with what someone has typed, for autocomplete |
 | `sort` | one `string`, `integer`, `timestamp`, `identity`, `id`, `address`, `cid`, `key` or `url`, on a path through no array | `sort` on the path ([05 §2.2](05-relays.md#22-queries)) |

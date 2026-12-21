@@ -239,7 +239,7 @@ fields without one.
   `{"kind": {"$in": [<old>, <new>]}}`, and parsing each by its own
   definition.
 - To let apps add to a kind's records without a new kind, leave the body, or
-  an object in it, not closed, or a tagged union of variants not closed
-  ([04 §5.3](04-records.md#53-types)). What they add is stored and served
+  an object in it, not closed, or a tagged union not closed, which takes
+  variants it doesn't name ([04 §5.3](04-records.md#53-types)). What they add is stored and served
   but neither checked nor indexed. A member that catches on belongs in the
   next version of the kind, named, typed and perhaps indexed.

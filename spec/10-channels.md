@@ -77,8 +77,8 @@ the sender's connection identity:
 ```
 
 - It is regular: a message is never edited.
-- `expires` SHOULD be ten minutes after `updated`, and MUST be no more than
-  a day after it. A request that expires unanswered is lost; the client sends
+- `expires` SHOULD be ten minutes after `published`, and MUST be no more
+  than a day after it. A request that expires unanswered is lost; the client sends
   it again in a new message.
 - `to` is the recipient's connection identity, and `ciphertext` the message
   (§3), encrypted (§4).
