@@ -82,7 +82,9 @@ key CID of a signing key (§5).
 A CID's **type** is its codec and hash function, named by their multicodec
 names with `/` between them: every CID this version supports is
 `raw/sha2-256`. A hash shorter than its function gives adds `/` and its
-length in bytes, as `raw/sha2-256/20` for SHA-256 cut to 20 bytes. A query's
+length in bytes, as `raw/sha2-256/20` for SHA-256 cut to 20 bytes. A hash
+longer than its function gives, which the function never makes, leaves a
+CID with no type: it is well-formed, and no `accept` names it. A query's
 `accept` names the types a client can check, and `meta.cid` gives a
 record's ([05 §2.2](05-relays.md#22-queries)).
 
@@ -95,7 +97,8 @@ string and CIDs compare as strings
 an implementation tells a CID it can't check from one that is malformed. A
 CID is **well-formed** when it is `b` and the base32 of
 `0x01 ‖ varint(codec) ‖ varint(hash function) ‖ varint(length) ‖ hash`, each
-varint the shortest that writes its number and at most 9 bytes, `length`
+varint the shortest that writes its number and at most 9 bytes (a number
+up to 2^63 − 1, whether or not JSON could hold it), `length`
 from 1 to 64, and the hash exactly `length` bytes, written as the one
 base32 string of those bytes. A well-formed CID is **supported** when its
 type is the one this version defines, above.

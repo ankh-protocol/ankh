@@ -130,7 +130,10 @@ function readVarint(bytes: Uint8Array, at: number): { n: number; next: number } 
     if (b & 0x80) continue;
     // A last byte of 0 after others is a longer varint than the number needs.
     if (b === 0 && i > 0) return undefined;
-    return Number.isSafeInteger(n) ? { n, next: at + i + 1 } : undefined;
+    // Nine bytes write up to 2^63 - 1, all well-formed. A number past 2^53 is
+    // kept only roughly, which can't make it any code a table names, nor a
+    // length from 1 to 64.
+    return { n, next: at + i + 1 };
   }
   return undefined;
 }

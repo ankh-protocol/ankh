@@ -98,7 +98,9 @@ function decodeKey(k: unknown): { base: 'u' | 'z'; code: number; publicKey: Uint
     const b = bytes[i]!;
     code += (b & 0x7f) * 2 ** (7 * i);
     if (b & 0x80) continue;
-    if ((b === 0 && i > 0) || !Number.isSafeInteger(code)) return undefined;
+    // Nine bytes write up to 2^63 - 1, all well-formed; a code past 2^53 is kept
+    // only roughly, which can't make it one the table names (01 §5).
+    if (b === 0 && i > 0) return undefined;
     const publicKey = bytes.slice(i + 1);
     return publicKey.length >= 1 && publicKey.length <= MAX_KEY_BYTES ? { base, code, publicKey } : undefined;
   }

@@ -48,6 +48,8 @@ test('CIDs are raw CIDv1s of SHA-256 in lowercase base32, for objects and other 
     [cid(0x01, 0x55, 0x13, 0x40, ...hash, ...hash), undefined], // sha2-512
     [cid(0x01, 0x55, 0x16, 0x20, ...hash), 'raw/sha3-256'],
     [cid(0x01, 0x55, 0x12, 0x14, ...hash.slice(12)), 'raw/sha2-256/20'], // a hash shorter than the function gives
+    [cid(0x01, 0x55, 0x12, 0x21, ...hash, 0), undefined], // a hash longer than the function gives: of no type
+    [cid(0x01, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x7f, 0x12, 0x20, ...hash), undefined], // a codec of 9 bytes, 2^62 and more
   ] as const) {
     assert.equal(isCid(later), false, later);
     assert.ok(isWellFormedCid(later), later);
@@ -121,7 +123,9 @@ test('keys are did:keys, checked for type, length, role and canonical form', () 
   const mldsa = did([0x90, 0x24, ...new Array(1312).fill(1)]);
   assert.throws(() => parseKey(ed25519), /^Error: unsupported: /, 'Ed25519');
   assert.throws(() => parseKey(mldsa), /^Error: unsupported: /, 'ML-DSA-44');
-  for (const k of [ed25519, did([0xed, 0x01, ...new Array(32).fill(1)]), mldsa, did([0x90, 0x24, ...new Array(4096).fill(1)]), d.key, r.key]) {
+  const huge = did([0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x7f, ...new Array(32).fill(1)]); // a code of 9 bytes, past 2^53
+  assert.equal(keyTypeName(huge), undefined);
+  for (const k of [huge, ed25519, did([0xed, 0x01, ...new Array(32).fill(1)]), mldsa, did([0x90, 0x24, ...new Array(4096).fill(1)]), d.key, r.key]) {
     assert.ok(isWellFormedKey(k), k.slice(0, 20));
   }
   assert.equal(keyTypeName(mldsa), undefined);
