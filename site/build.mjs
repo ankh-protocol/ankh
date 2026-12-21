@@ -48,9 +48,9 @@ const PAGES = [
   { src: 'spec/09-conventions.md', out: '09-conventions.html' },
   { src: 'spec/10-channels.md', out: '10-channels.html' },
   { src: 'spec/11-spaces.md', out: '11-spaces.html' },
+  { group: 'Background' },
   // Made from 04 §10's table and the definitions in the vectors (kindsPage).
   { src: 'spec/04-records.md#10-kinds-this-specification-defines', out: 'kinds.html', nav: 'Kinds', generate: () => kindsPage() },
-  { group: 'Background' },
   { src: 'docs/rationale.md', out: 'rationale.html' },
   { src: 'docs/todo.md', out: 'todo.html' },
   { src: 'ref/vectors/README.md', out: 'vectors.html', nav: 'Test vectors' },
