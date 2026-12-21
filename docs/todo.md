@@ -570,7 +570,7 @@ and index by, which relays serve and take at `/ipfs/<kind>`
 - [ ] **Definitions on IPFS**: who pins the standard definitions, so that any
   public gateway serves them, and whether relays should announce what they
   have to IPFS's routing (IPNI or the DHT) so that IPFS can find it there.
-- [ ] The cost of 51-character kinds in every record and address, and whether
+- [ ] The cost of 49-character kinds in every record and address, and whether
   compression and a shared dictionary make it negligible.
 
 ### Porting existing kinds
@@ -595,8 +595,11 @@ and index by, which relays serve and take at `/ipfs/<kind>`
 - [x] Call them CIDs rather than digests, and the type that holds one `cid`,
   since a digest reads as a SHA-256 in hex
   ([rationale](rationale.md#cids-not-digests)).
+- [x] Make every CID `raw`, objects' too, the CID IPFS's own tools give the
+  same bytes, rather than `json` for objects
+  ([rationale](rationale.md#raw-not-json)).
 - [ ] A multicodec code of Ankh's own for a binary form of records, if
-  there is one, beside `json`.
+  there is one, beside `raw`.
 - [x] Name the author's root in a key record's `key`, apart from the
   `author`, so another DID method would change rules, not the format
   ([03 §1](../spec/03-keys.md#1-the-key-record)).

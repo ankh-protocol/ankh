@@ -36,13 +36,13 @@ const defErr = (d: unknown) => err(() => checkDefinition(d));
 const regular = (fields: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ name: 'x', storage: 'regular', fields, ...more });
 
 test('the kinds the spec defines have the ids it lists (04 §5.7, §10)', () => {
-  assert.equal(KEY_KIND, 'z3v8AuaeM8NX76GecCrZaUBv5h7vsf8Fk1ve8NyyHpViMpZuJfY');
-  assert.equal(DELETION_KIND, 'z3v8AuafE1P5okUmLFcMdupHgboUW68CR3hUg1onaMqh1WFaaK1');
-  assert.equal(AUTH_KIND, 'z3v8AuaVtCBSXGjVvgoj4JXrsQJ3SfRUB9zLMPLeGsJhzAre6Li');
-  assert.equal(PROFILE_KIND, 'z3v8AuaU8yyKnPiGw9R6CJnDKzL1LKDyd6i6yQWZBZhD6jfbNiK');
-  assert.equal(ENCRYPTION_KEY_KIND, 'z3v8Auaex8efdgS666hdAqRi39dJuhBi5Swfo8LuVP6kB4Vfd9B');
-  assert.equal(CHANNEL_MESSAGE_KIND, 'z3v8Auag4WJcRZmQoW5nP1tTVnpBZVNK5eTcT4FpaB26CKc7U57');
-  assert.equal(KIND_INFO_KIND, 'z3v8AuaeMuQo8JyhkKPEHWngPCEWhCZepZvzDCdeYBXXqFBMxxN');
+  assert.equal(KEY_KIND, 'zb2rhhuTECT6qj2fko4xJ1PeQ9vHxSKkj3jrCTe4xAnGnnWh4');
+  assert.equal(DELETION_KIND, 'zb2rhinLEm9m3qkiWb8PvNzZ5hYixNznVtHV2GvcJ9RxUTnLX');
+  assert.equal(AUTH_KIND, 'zb2rhZSX37sHJaM9hxYndxBMaGVJFektnjxrZ8d7mAQd5XJNE');
+  assert.equal(PROFILE_KIND, 'zb2rhXhJq18QHMMcKKgntJdwcENx4ACqWWasj3Xp9fXBtUajq');
+  assert.equal(ENCRYPTION_KEY_KIND, 'zb2rhiWTWLyh1AWZbrfKXoM6uXxL1tfBk5QbZPqdZCbWiYqAh');
+  assert.equal(CHANNEL_MESSAGE_KIND, 'zb2rhjcqAHmaLVDxz1sVzYok6Qc8CVfPG24XUJvRUYcmpzg6d');
+  assert.equal(KIND_INFO_KIND, 'zb2rhhvEGUUKYnAnHTmztmh9WjjqPqQJjPpfr8tRyzFhQFAyt');
   for (const [name, d] of Object.entries(STANDARD_DEFINITIONS)) {
     assert.equal(d.name, name);
     assert.equal(kindOf(d), cidOf(d as unknown as Record<string, unknown>));
@@ -82,7 +82,7 @@ test('the spec\'s example definitions are valid, and index what they say', () =>
     'quote.id': ['exact'],
     language: ['exact'],
   });
-  assert.equal(kindOf(POST_DEFINITION), 'z3v8AuacNkpsV41DW42BD6m3Yd6hrQEGbtAzsiu1EomFcSXrF8J');
+  assert.equal(kindOf(POST_DEFINITION), 'zb2rhfw5gYq4aHvWvQhas8raNvu34TBcyQVC7Vb4Di2tkjT9p');
   const route: Definition = {
     name: 'route',
     storage: 'addressable',
@@ -311,16 +311,17 @@ test('values of each type (04 §5.3)', () => {
   bad({ type: 'key' }, 'did:key:z1', /key/);
   // What a later version may add, an identity of another DID method, a CID of another hash function, a key of
   // another type, need only be well-formed in a body (04 §5.3).
-  const sha3 = 'z' + b58.encode(new Uint8Array([0x01, 0x80, 0x04, 0x16, 0x20, ...new Array(32).fill(7)]));
-  const rawSha3 = 'z' + b58.encode(new Uint8Array([0x01, 0x55, 0x16, 0x20, ...new Array(32).fill(7)]));
+  const sha3 = 'z' + b58.encode(new Uint8Array([0x01, 0x55, 0x16, 0x20, ...new Array(32).fill(7)]));
+  const json = 'z' + b58.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...new Array(32).fill(7)]));
   ok({ type: 'identity' }, 'did:web:alice.example');
   bad({ type: 'identity' }, 'did:Web:alice.example', /identity/);
   ok({ type: 'id' }, sha3);
-  bad({ type: 'id' }, rawSha3, /record id/);
-  ok({ type: 'cid' }, rawSha3);
+  ok({ type: 'id' }, json);
+  bad({ type: 'id' }, 'z3v8Aua', /record id/);
+  ok({ type: 'cid' }, sha3);
   ok({ type: 'address' }, formatAddress('did:web:alice.example%3A8443:users:alice', id, 'a b'));
   ok({ type: 'address' }, formatAddress(ann.identity, sha3, 'a b'));
-  bad({ type: 'address' }, formatAddress(ann.identity, rawSha3, 'a b'), /address/);
+  ok({ type: 'address' }, formatAddress(ann.identity, json, 'a b'));
   ok({ type: 'key' }, `did:key:z${b58.encode(new Uint8Array([0x90, 0x24, ...new Array(1312).fill(1)]))}`);
   // Any absolute URL the URL Standard parses, whether or not it's in the form it serializes to.
   for (const v of ['https://relay.example.com', 'https://example.com/', 'https://example.com/ankh', 'mailto:a@example.com', 'https://example.com/a?b=c#d', 'HTTPS://EXAMPLE.com']) {

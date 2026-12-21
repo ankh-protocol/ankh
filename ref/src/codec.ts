@@ -58,49 +58,32 @@ export function hex(bytes: Uint8Array): string {
 
 /**
  * 01 §2: a CID is a CIDv1 in base58btc with the multibase prefix `z`:
- * `z` ‖ base58btc(0x01 ‖ varint(codec) ‖ multihash). The codec says what was
- * hashed: `json` (0x0200) for canonical JSON, the CID of an object, and
- * `raw` (0x55) for other bytes. SHA-256 (`sha2-256`, 0x12, 32 bytes) is the
- * only hash function allowed, so a CID of an object is 51 characters and
- * starts `z3v8Aua`, and a CID of other bytes is 49 and starts `zb2rh`.
+ * `z` ‖ base58btc(0x01 ‖ varint(codec) ‖ multihash), of the `raw` codec
+ * (0x55), whatever the bytes are, canonical JSON or not: the CID IPFS's own
+ * tools give the same bytes. SHA-256 (`sha2-256`, 0x12, 32 bytes) is the only
+ * hash function this version supports, so every CID it supports is 49
+ * characters and starts `zb2rh`.
  */
-export type Codec = 'json' | 'raw';
-
-/** Each codec's bytes before the hash: CIDv1, the codec, then sha2-256 and its length. */
-const PREFIX: Record<Codec, Uint8Array> = {
-  json: new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20]),
-  raw: new Uint8Array([0x01, 0x55, 0x12, 0x20]),
-};
-const LENGTH: Record<Codec, number> = { json: 51, raw: 49 };
+const PREFIX = new Uint8Array([0x01, 0x55, 0x12, 0x20]);
+const LENGTH = 49;
 const BASE58 = /^z[1-9A-HJ-NP-Za-km-z]+$/;
 
-/** A CID's codec and hash, or undefined if it isn't a CID in the one form 01 §2 allows. */
-function parseCid(x: unknown): { codec: Codec; hash: Uint8Array } | undefined {
-  if (typeof x !== 'string' || !BASE58.test(x)) return undefined;
-  const codec: Codec | undefined = x.length === LENGTH.json ? 'json' : x.length === LENGTH.raw ? 'raw' : undefined;
-  if (codec === undefined) return undefined;
+/** A CID's hash, or undefined if it isn't a CID this version supports (01 §2). */
+function parseCid(x: unknown): Uint8Array | undefined {
+  if (typeof x !== 'string' || x.length !== LENGTH || !BASE58.test(x)) return undefined;
   const bytes = base58.decode(x.slice(1));
-  const prefix = PREFIX[codec];
-  if (bytes.length !== prefix.length + 32 || !prefix.every((b, i) => bytes[i] === b)) return undefined;
+  if (bytes.length !== PREFIX.length + 32 || !PREFIX.every((b, i) => bytes[i] === b)) return undefined;
   // A base58btc string of the right length and bytes is the one encoding of them.
-  return { codec, hash: bytes.subarray(prefix.length) };
+  return bytes.subarray(PREFIX.length);
 }
 
-/** Is this a CID (01 §2), of an object or of other bytes? */
+/** Is this a CID this version supports (01 §2): `raw`, of SHA-256? */
 export function isCid(x: unknown): x is string {
   return parseCid(x) !== undefined;
 }
 
-/** Is this the CID of an object, as record ids and kinds are (01 §2)? */
-export function isObjectCid(x: unknown): x is string {
-  return parseCid(x)?.codec === 'json';
-}
-
 /** The prefixes of the CIDs this version supports (01 §2), in lowercase hex, as a query's `accept` names them (05 §2.2). */
-export const CID_PREFIXES: readonly string[] = [hex(PREFIX.json), hex(PREFIX.raw)];
-
-/** The `raw` codec (01 §2), whose CIDs name bytes that are no object, so never a record. */
-const RAW = 0x55;
+export const CID_PREFIXES: readonly string[] = [hex(PREFIX)];
 
 /** Read an unsigned varint at `at`: the shortest that writes its number, at most 9 bytes (01 §2). */
 function readVarint(bytes: Uint8Array, at: number): { n: number; next: number } | undefined {
@@ -139,46 +122,40 @@ export function isWellFormedCid(x: unknown): x is string {
   return parseWellFormedCid(x) !== undefined;
 }
 
-/** Is this a well-formed CID that could be a record's id: any codec but `raw` (04 §5.3)? */
-export function isWellFormedObjectCid(x: unknown): x is string {
-  const p = parseWellFormedCid(x);
-  return p !== undefined && p.codec !== RAW;
-}
-
 /** A well-formed CID's prefix in lowercase hex, as queries give a record's id's in `meta.cid` (05 §2.2). */
 export function cidPrefix(d: string): string | undefined {
   return parseWellFormedCid(d)?.prefix;
 }
 
-/** Write a SHA-256 hash as a CID of what it hashed: canonical JSON, or other bytes. */
-export function cidFromHash(hash: Uint8Array, codec: Codec): string {
-  return 'z' + base58.encode(concat(PREFIX[codec], hash));
+/** Write a SHA-256 hash as the CID of what it hashed. */
+export function cidFromHash(hash: Uint8Array): string {
+  return 'z' + base58.encode(concat(PREFIX, hash));
 }
 
-/** The CID of some bytes that aren't canonical JSON, such as a key's did:key. */
+/** The CID of some bytes, such as a key's did:key or a definition's canonical form. */
 export function rawCid(bytes: Uint8Array): string {
-  return cidFromHash(H(bytes), 'raw');
+  return cidFromHash(H(bytes));
 }
 
-/** The bytes of a CID (37 for an object, 36 for other bytes), which signatures cover. */
+/** The 36 bytes of a CID, which signatures cover. */
 export function cidBytes(d: string): Uint8Array {
-  const p = parseCid(d);
-  if (p === undefined) fail('invalid', `not a CID: ${d}`);
-  return concat(PREFIX[p.codec], p.hash);
+  const hash = parseCid(d);
+  if (hash === undefined) fail('invalid', `not a CID: ${d}`);
+  return concat(PREFIX, hash);
 }
 
 /** The 32-byte SHA-256 hash in a CID. */
 export function cidHash(d: string): Uint8Array {
-  const p = parseCid(d);
-  if (p === undefined) fail('invalid', `not a CID: ${d}`);
-  return p.hash;
+  const hash = parseCid(d);
+  if (hash === undefined) fail('invalid', `not a CID: ${d}`);
+  return hash;
 }
 
 /** D(x; omit...): the CID of an object's canonical form without some members. */
 export function cidOf(obj: Record<string, unknown>, ...omit: string[]): string {
   const copy: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(obj)) if (!omit.includes(k)) copy[k] = v;
-  return cidFromHash(H(utf8ToBytes(canonical(copy))), 'json');
+  return rawCid(utf8ToBytes(canonical(copy)));
 }
 
 export function utf8(s: string): Uint8Array {

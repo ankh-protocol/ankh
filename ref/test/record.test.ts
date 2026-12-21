@@ -69,9 +69,11 @@ test('a kind is the CID of its definition, which the verifier needs', () => {
   // Without the definition, the record is neither valid nor invalid until it turns up.
   const v = validateRecord(post, keys());
   assert.deepEqual(v, { valid: false, unresolved: true, code: 'kind-missing', reason: `need the definition of ${K.statement}`, kind: K.statement });
-  for (const kind of ['post', 'pub.ditto.zap-split', K.statement.toUpperCase(), K.statement.slice(0, -2), keyCid(dave.identity), 1]) {
-    assert.match(reason(check(reid({ ...post, kind }))), /kind must be the CID of an object/, String(kind));
+  for (const kind of ['post', 'pub.ditto.zap-split', K.statement.toUpperCase(), K.statement.slice(0, -2), 1]) {
+    assert.match(reason(check(reid({ ...post, kind }))), /kind must be a CID/, String(kind));
   }
+  // A CID of other bytes, such as a key CID, has the form of a kind, but no definition hashes to it.
+  assert.equal((validateRecord(reid({ ...post, kind: keyCid(dave.identity) }), keys()) as { code?: string }).code, 'kind-missing');
   // The same definition is the same kind, whoever publishes it and however its JSON is written.
   const reordered = Object.fromEntries(Object.entries(DEFINITIONS.statement).reverse()) as unknown as Definition;
   assert.equal(kindOf(reordered), K.statement);
@@ -344,8 +346,8 @@ test('auth records: a relay\'s base URL, and an expires at most ten minutes afte
 
 test('forms a later version adds: values in a body, and a record unsupported, not invalid, in its own members (04 §2, §5.3)', () => {
   const later = (...prefix: number[]) => 'z' + b58.encode(new Uint8Array([...prefix, ...new Array(32).fill(7)]));
-  const sha3 = later(0x01, 0x80, 0x04, 0x16, 0x20);
-  const rawSha3 = later(0x01, 0x55, 0x16, 0x20);
+  const sha3 = later(0x01, 0x55, 0x16, 0x20);
+  const json = later(0x01, 0x80, 0x04, 0x12, 0x20);
   const web = 'did:web:alice.example';
   const mldsa = `did:key:z${b58.encode(new Uint8Array([0x90, 0x24, ...new Array(1312).fill(1)]))}`;
   const code = (v: ReturnType<typeof validateRecord>) => (v.valid ? 'valid' : v.code);
@@ -357,17 +359,18 @@ test('forms a later version adds: values in a body, and a record unsupported, no
   assert.equal(code(check(record(dave, { kind: K.reaction, slot: formatAddress(web, sha3, 'x'), body: { content: '+' } }))), 'valid');
   // What isn't well-formed is still invalid.
   assert.equal(code(check(record(dave, { body: text('hi', { mentions: ['did:Web:alice.example'] }) }))), 'invalid');
-  assert.equal(code(check(record(dave, { body: text('hi', { reply: { author: dave.identity, kind: K.statement, id: rawSha3 } }) }))), 'invalid', 'raw is never a record');
+  assert.equal(code(check(record(dave, { body: text('hi', { reply: { author: dave.identity, kind: K.statement, id: json } }) }))), 'valid', 'a reply to a record whose id is of the json codec');
+  assert.equal(code(check(record(dave, { body: text('hi', { reply: { author: dave.identity, kind: K.statement, id: 'z3v8Aua' } }) }))), 'invalid', 'an id that isn\'t a CID');
 
   // In a record's own members, it can't be checked: unsupported.
   const signer = dave.signing(0);
   assert.match(reason(check(createRecord({ author: web, signer, kind: K.statement, published: at(), body: text('hi') }))), /^unsupported: .*did:web:alice\.example/);
   assert.equal(code(check(createRecord({ author: 'did:Web:alice.example', signer, kind: K.statement, published: at(), body: text('hi') }))), 'invalid');
   assert.equal(code(check(record(dave, { kind: sha3, body: text('hi') }))), 'unsupported', 'a kind SHA3-256 made');
-  assert.equal(code(check(record(dave, { kind: rawSha3, body: text('hi') }))), 'invalid', 'a kind of the raw codec');
-  assert.equal(code(check(record(dave, { signer: { ...signer, id: rawSha3 }, body: text('hi') }))), 'unsupported', 'a key CID SHA3-256 made');
+  assert.equal(code(check(record(dave, { kind: json, body: text('hi') }))), 'unsupported', 'a kind of the json codec');
+  assert.equal(code(check(record(dave, { signer: { ...signer, id: sha3 }, body: text('hi') }))), 'unsupported', 'a key CID SHA3-256 made');
   const ev = record(dave, { body: text('hi') });
-  assert.match(reason(check({ ...ev, id: sha3 })), /^unsupported: id: .*0180041620/);
+  assert.match(reason(check({ ...ev, id: sha3 })), /^unsupported: id: .*01551620/);
   const art = record(dave, { slot: 'a', at: 1 });
   assert.equal(code(check(reid({ ...art, prev: [sha3] }))), 'unsupported');
   assert.equal(code(check(record(dave, { space: formatAddress(web, SPACE_KIND, 'club'), body: text('hi') }))), 'unsupported', 'a space a did:web identity owns');

@@ -109,8 +109,8 @@ that names what it hashed and with which function, which IPFS tools read
 ([01 §2](../spec/01-encoding.md#2-hashing)). "Hash" would be no better, as
 it too reads as hex.
 
-Ankh writes CIDs in only one form, base58btc CIDv1, and supports only `json`
-or `raw` with SHA-256, so a `bafy…` or `Qm…` CID of the same bytes is
+Ankh writes CIDs in only one form, base58btc CIDv1, and supports only `raw`
+with SHA-256, so a `bafy…` or `Qm…` CID of the same bytes is
 refused, and one of another codec or hash function is a value that names
 what this version can't check. That is a
 narrower `cid` than IPFS's, as Ankh's `did:key` is narrower than the method,
@@ -267,7 +267,7 @@ with the same fields but different meanings, a like and a bookmark, say,
 aren't one kind. Documentation, descriptions and which kind replaces which
 are in `kind-info` records, where anyone can publish them and they can change.
 
-What this costs: a kind is 51 characters instead of a number or a word, in
+What this costs: a kind is 49 characters instead of a number or a word, in
 every record and in every address, though it compresses well since every record
 of a kind repeats it; a relay has to be given a definition before it takes a
 new kind, as it has to be given a key record before it takes a new key; and
@@ -337,8 +337,8 @@ definitions only from authenticated requests, as its own policy, and refuse
 kinds it doesn't want to carry.
 
 **The media type says what the bytes are.** `/ipfs/` is generic so that other
-documents can be given there later, and a CID can't tell them apart: its
-codec says the bytes are JSON, not that they are a definition. But a relay
+documents can be given there later, and a CID can't tell them apart: it
+names bytes, not what they are for. But a relay
 has to know, since it refuses a definition that is invalid or that it won't
 index, and learns the kind of one it takes. So a definition is put with
 `Content-Type: application/vnd.ankh.kind+json`
@@ -1004,9 +1004,9 @@ keys) are base58btc with the multibase prefix `z`, and payloads (signatures
 and ciphertexts) are base64url with none.
 
 Keys are `did:key`, which requires base58btc, so CIDs use it too, rather
-than adding hex as a third encoding. A SHA-256 id is 51 characters instead
+than adding hex as a third encoding. A SHA-256 id is 49 characters instead
 of hex's 68, which matters most in kinds, which are in every record and
-every address: a key record's address is 155 characters instead of 199.
+every address: a key record's address is 153 characters instead of 199.
 Base58btc is letters and digits, without the ones that look alike, so an id
 is selected whole by a double click; base64url's `-` and `_` would split it,
 and an id could start with `-`, which command lines read as an option.
@@ -1017,14 +1017,40 @@ case, and don't go where case is lost, such as DNS names.
 Ankh's CIDs are CIDv1s rather than bare multihashes. In base58btc a bare
 SHA-256 multihash starts `Qm`, which is IPFS's CIDv0, a dag-pb block, so
 IPFS tools would take every Ankh id for a link to something it isn't. A
-CIDv1 says what was hashed instead: `json` for the canonical form of an
-object and `raw` for other bytes, both permanent codes in the multicodec
-table, so Ankh registers nothing, and an id is a true CID of the JSON it
-hashes. It costs five characters over a bare multihash, and gives a CID
-of an object and a key CID prefixes of their own (`z3v8Aua`, `zb2rh`).
-A binary form of records could have a code of its own later, beside these.
-The `z` is part of how a CID is written, as it is of a `did:key`, so every
-identifier in Ankh starts with `z`.
+CIDv1 says what was hashed instead: `raw`, the bytes as they are, a
+permanent code in the multicodec table, so Ankh registers nothing. It costs
+three characters over a bare multihash, and every CID starts `zb2rh`
+([`raw`, not `json`](#raw-not-json)). The `z` is part of how a CID is
+written, as it is of a `did:key`, so every identifier in Ankh starts with
+`z`.
+
+### `raw`, not `json`
+
+Every CID in Ankh is `raw`, a record's id and a kind as well as a key CID,
+though most of them hash JSON. The multicodec table has `json` (`0x0200`),
+and Ankh used it for the CID of an object.
+
+A codec tells IPFS software how to decode a block, and so which links in it
+to follow. Ankh's objects have none, and its ids are only compared and
+checked by hashing, so the codec does one thing for Ankh: it decides which
+CID the bytes have. `raw` is the one other tools give them.
+`ipfs add --cid-version=1` of a definition writes it as one `raw` block, and
+gives its kind (in base32, as Kubo writes CIDs). AT Protocol's blobs are
+`raw` CIDs of SHA-256, and a Blossom server's hash of a file is the same
+SHA-256 in hex. With `json`, only code written to give that codec would find
+an Ankh id: IPFS's tools make a `json` CID only when asked to
+(`ipfs dag put --store-codec=json`, `ipfs block put --cid-codec=json`), and
+few systems use one. The code was added to the table with no stated purpose
+([multicodec#141](https://github.com/multiformats/multicodec/pull/141)).
+
+What `json` would add is a type a gateway serves the bytes with, and that
+comes anyway: IPFS gateways serve a `raw` block of JSON as
+`application/json`, finding the type from the bytes, and relays set their
+own headers at `/ipfs/` ([05 §6.1](../spec/05-relays.md#61-serving-definitions)).
+The codec doesn't tell an id from a key CID either, which nothing needed: a
+CID's place says what it names, as when ids were hashes in hex. A binary form
+of records, if one comes, would have a codec of its own, and `raw` would go on
+meaning the bytes as they are.
 
 Base58btc is slow for long values. Base 58 isn't a power of two, so a value
 can't be cut into characters a few bits at a time, as in hex and base64: it
@@ -1070,11 +1096,11 @@ most bytes go (`npm run measure` in `ref`):
 
 | | JSON | JSON, brotli | Binary | Binary, zstd |
 | --- | --- | --- | --- | --- |
-| A page of 50 posts | 66,563 | 38,057 | 47,208 | 38,468 |
-| A page of 10 profiles | 13,286 | 8,177 | 8,993 | 8,157 |
-| 10 key records | 121,453 | 88,961 | 89,740 | 88,884 |
-| One key record | 12,143 | 9,094 | 8,972 | 8,982 |
-| One post, alone | 1,325 | 983 | 939 | 920 |
+| A page of 50 posts | 66,363 | 38,015 | 47,208 | 38,438 |
+| A page of 10 profiles | 13,246 | 8,156 | 8,993 | 8,147 |
+| 10 key records | 121,413 | 88,940 | 89,740 | 88,873 |
+| One key record | 12,139 | 9,090 | 8,972 | 8,982 |
+| One post, alone | 1,321 | 987 | 939 | 929 |
 
 A page of answers in brotli is within about 1% of the same page in binary
 compressed, and smaller than binary uncompressed: signatures make up most of

@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import * as zlib from 'node:zlib';
-import { authHeader, canonical, createAuth, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, KEY_DEFINITION, KEY_KIND, KIND_TYPE, kindOf, MEMBER_KIND, percentEncode, queryTarget, SPACE_KIND, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
+import { authHeader, b58, canonical, createAuth, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, KEY_DEFINITION, KEY_KIND, KIND_TYPE, kindOf, MEMBER_KIND, percentEncode, queryTarget, SPACE_KIND, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
 import { DEFINITIONS, K, makeIdentity, record, T0, text, type TestIdentity } from '../../ref/test/helpers.ts';
 import { createRelay, type Relay } from '../src/server.ts';
 
@@ -76,7 +76,7 @@ test('the information document, CORS, preflights, and endpoints that aren\'t the
     assert.equal(info.body.countHll, true);
     assert.equal(info.body.queryMethod, true);
     assert.ok((info.body.members as string[]).includes('space'));
-    assert.deepEqual(info.body.accept, { did: ['key'], root: ['slhdsa-sha2-128s-pub'], alg: ['falcon-512-pub'], cid: ['0180041220', '01551220'] });
+    assert.deepEqual(info.body.accept, { did: ['key'], root: ['slhdsa-sha2-128s-pub'], alg: ['falcon-512-pub'], cid: ['01551220'] });
     const pre = await r.call('/query', { method: 'OPTIONS' });
     assert.equal(pre.status, 204);
     assert.match(pre.headers.get('access-control-allow-headers')!, /Authorization/);
@@ -157,10 +157,13 @@ test('definitions at /ipfs/: kind-missing, PUT the bytes, then the kind is taken
     assert.deepEqual([wrong.status, wrong.body.error, wrong.body.message], [400, 'invalid', 'the bytes don\'t hash to the CID']);
     const raw = utf8('hello');
     const other = await r.put(rawCid(raw), raw, KIND_TYPE);
-    assert.deepEqual([other.status, other.body.error], [422, 'unsupported']);
+    assert.deepEqual([other.status, other.body.error, other.body.message], [400, 'invalid', 'the bytes aren\'t JSON']);
+    // A CID of the json codec is one this version doesn't support, though it names the same bytes.
+    const json = `z${b58.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...H(definitionBytes(poll))]))}`;
+    assert.deepEqual([(await r.put(json, definitionBytes(poll), KIND_TYPE)).status], [422]);
     // The same definition written another way, at the CID of those bytes: no kind's.
     const indented = utf8(JSON.stringify(poll, null, 2));
-    const loose = await r.put(cidFromHash(H(indented), 'json'), indented, KIND_TYPE);
+    const loose = await r.put(cidFromHash(H(indented)), indented, KIND_TYPE);
     assert.deepEqual([loose.status, loose.body.error, loose.body.message], [400, 'invalid', 'the bytes aren\'t the definition\'s canonical form']);
     // The media type says the bytes are a definition: without it, or as plain JSON, they're refused before anything else.
     for (const type of [undefined, 'application/json', 'text/plain']) {

@@ -60,7 +60,7 @@ An example:
 
 ```json
 {
-  "id": "z3v8Aua5eQd…91b3",
+  "id": "zb2rh5eQd…91b3",
   "author": "did:key:z4cyVf6g…tppm",
   "key": "did:key:z4cyVf6g…tppm",
   "kind": "<key>",

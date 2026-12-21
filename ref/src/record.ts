@@ -3,7 +3,7 @@
 
 import { formatAddress, MAX_SLOT_LENGTH, parseAddress, parseSpace } from './address.ts';
 import { CONTEXT, isIdentity, isWellFormedIdentity, isWellFormedKey, keyCid, keyTypeName, parseKey, rootOf, type RootSigner, type Signer } from './algs.ts';
-import { AnkhError, cidOf, cidPrefix, expectMembers, expectTimestamp, fail, isCid, isObject, isObjectCid, isTimestamp, isWellFormedCid, isWellFormedObjectCid } from './codec.ts';
+import { AnkhError, cidOf, cidPrefix, expectMembers, expectTimestamp, fail, isCid, isObject, isTimestamp, isWellFormedCid } from './codec.ts';
 import {
   checkValue,
   coreKinds,
@@ -210,7 +210,7 @@ function checkRemoval(x: AnkhRecord, lookup: KindLookup): void {
  * (04 §2), whose definition it couldn't check.
  */
 function lookupAddressed(kind: string, lookup: KindLookup): Definition {
-  if (!isObjectCid(kind)) fail('unsupported', 'an address of a kind whose CID this version doesn\'t support: ' + kind);
+  if (!isCid(kind)) fail('unsupported', 'an address of a kind whose CID this version doesn\'t support: ' + kind);
   const d = lookup(kind);
   if (!d) throw new KindMissing(kind);
   return d;
@@ -230,7 +230,7 @@ function checkSpace(x: Record<string, unknown>): void {
     if (!space) {
       const a = parseAddress(x.space);
       // A space whose kind may be a later version's `space` (01 §8).
-      if (a && a.space === undefined && !isObjectCid(a.kind)) fail('unsupported', `space: this version doesn't support the CID prefix ${cidPrefix(a.kind)}`);
+      if (a && a.space === undefined && !isCid(a.kind)) fail('unsupported', `space: this version doesn't support the CID prefix ${cidPrefix(a.kind)}`);
       fail('invalid', 'space must be the address of a space record');
     }
     if (!isIdentity(space.owner)) fail('unsupported', `space: this version doesn't support the identity ${space.owner}`);
@@ -307,11 +307,11 @@ export function checkEnvelope(x: unknown): AnkhRecord {
     if (isWellFormedIdentity(x.author)) fail('unsupported', `this version doesn't support the identity ${x.author}: it supports did:key identities of SLH-DSA-SHA2-128s keys`);
     fail('invalid', 'author must be an identity: the did:key of an SLH-DSA-SHA2-128s key');
   }
-  checkSupportedCid(x.kind, 'kind', isObjectCid, isWellFormedObjectCid, 'the CID of an object: the id of its definition');
+  checkSupportedCid(x.kind, 'kind', 'a CID: the id of its definition');
   if (x.kind === KEY_KIND) {
     if (x.key !== rootOf(x.author)) fail('invalid', 'a key record is signed by the author\'s root, so its key is that root');
   } else {
-    checkSupportedCid(x.key, 'key', isCid, isWellFormedCid, 'the key CID of the signing key');
+    checkSupportedCid(x.key, 'key', 'the key CID of the signing key');
   }
   const published = expectTimestamp(x.published, 'published');
   const addressable = 'slot' in x || 'updated' in x || 'prev' in x;
@@ -326,7 +326,7 @@ export function checkEnvelope(x: unknown): AnkhRecord {
     if ('prev' in x) {
       const p = x.prev;
       if (!Array.isArray(p) || p.length === 0 || p.length > MAX_PREV) fail('invalid', `prev must be an array of 1 to ${MAX_PREV} record ids`);
-      for (const v of p) checkSupportedCid(v, 'prev', isObjectCid, isWellFormedObjectCid, 'an array of record ids');
+      for (const v of p) checkSupportedCid(v, 'prev', 'an array of record ids');
       if (new Set(p).size !== p.length) fail('invalid', 'prev names each version once');
     } else if (time !== published) {
       fail('invalid', 'a first version is updated when it is published');
@@ -340,19 +340,19 @@ export function checkEnvelope(x: unknown): AnkhRecord {
   if (!isObject(x.body)) fail('invalid', 'body must be an object');
   checkBody(x.body, 'body', 1);
   if (typeof x.sig !== 'string') fail('invalid', 'sig must be a string');
-  checkSupportedCid(x.id, 'id', isObjectCid, isWellFormedObjectCid, 'the CID of the record');
+  checkSupportedCid(x.id, 'id', 'the CID of the record');
   if (x.id !== cidOf(x, 'id', 'sig')) fail('invalid', 'wrong id');
   return x as unknown as AnkhRecord;
 }
 
 /**
- * One of a record's own CIDs (04 §2): one this version supports, as
- * `supported` says, or else `unsupported:` for a CID `wellFormed` takes, of
- * another codec or hash function (01 §2), and `invalid:` for anything else.
+ * One of a record's own CIDs (04 §2): one this version supports, or else
+ * `unsupported:` for a well-formed CID, of another codec or hash function
+ * (01 §2), and `invalid:` for anything else.
  */
-function checkSupportedCid(v: unknown, member: string, supported: (v: unknown) => boolean, wellFormed: (v: unknown) => v is string, what: string): void {
-  if (supported(v)) return;
-  if (wellFormed(v)) fail('unsupported', `${member}: this version doesn't support the CID prefix ${cidPrefix(v)}`);
+function checkSupportedCid(v: unknown, member: string, what: string): void {
+  if (isCid(v)) return;
+  if (isWellFormedCid(v)) fail('unsupported', `${member}: this version doesn't support the CID prefix ${cidPrefix(v)}`);
   fail('invalid', `${member} must be ${what}`);
 }
 

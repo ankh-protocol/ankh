@@ -47,8 +47,10 @@ z<base58btc(0x01 ‖ varint(codec) ‖ varint(hash function) ‖ varint(length) 
 
 - `0x01` is the CID version.
 - `codec` is the [multicodec](https://github.com/multiformats/multicodec)
-  code of what was hashed: `json` (`0x0200`) for the canonical form of an
-  object, and `raw` (`0x55`) for other bytes.
+  code of what was hashed: `raw` (`0x55`), the bytes as they are, whether
+  they are the canonical form of an object or other bytes. It is the CID
+  IPFS's own tools give the same bytes
+  ([rationale](../docs/rationale.md#raw-not-json)).
 - The hash function's multicodec code and the hash's length in bytes,
   followed by the hash, are its
   [multihash](https://github.com/multiformats/multihash).
@@ -61,15 +63,14 @@ z<base58btc(0x01 ‖ varint(codec) ‖ varint(hash function) ‖ varint(length) 
 | SHA-256 | `sha2-256`, `0x12` | 32 bytes (`0x20`) |
 
 SHA-256 is the only function this version defines, so every CID it supports
-has one of two lengths and starts the same way:
+has the same length and starts the same way:
 
 | CID of | Bytes before the hash | Characters | Starts |
 | --- | --- | --- | --- |
-| an object (record ids, kinds, limited keys) | `01 80 04 12 20` | 51 | `z3v8Aua` |
-| other bytes (key CIDs) | `01 55 12 20` | 49 | `zb2rh` |
+| an object (record ids, kinds, limited keys), or other bytes (key CIDs) | `01 55 12 20` | 49 | `zb2rh` |
 
 ```
-z3v8AuaeM8NX76GecCrZaUBv5h7vsf8Fk1ve8NyyHpViMpZuJfY
+zb2rhhuTECT6qj2fko4xJ1PeQ9vHxSKkj3jrCTe4xAnGnnWh4
 zb2rhmSCKbc3dexEcHa9qa1yQAr2fjVFbBqnaSCJGBv1tByGE
 ```
 
@@ -77,7 +78,7 @@ The first is the kind `key`, the CID of its definition; the second, the
 key CID of a signing key (§5).
 
 Those bytes before the hash are a CID's **prefix**, which queries write in
-lowercase hex: `0180041220` and `01551220`. A query's `accept` names the
+lowercase hex: `01551220`. A query's `accept` names the
 prefixes a client can check, and `meta.cid` gives a record's
 ([05 §2.2](05-relays.md#22-queries)).
 
@@ -93,7 +94,7 @@ CID is **well-formed** when it is `z` and the base58btc of
 varint the shortest that writes its number and at most 9 bytes, `length`
 from 1 to 64, and the hash exactly `length` bytes, written as the one
 base58btc string of those bytes. A well-formed CID is **supported** when its
-prefix is one this version defines, the two above.
+prefix is the one this version defines, above.
 
 - Where a record's own CIDs are, its `id`, `kind` and `key`, and `prev`
   ([04 §1](04-records.md#1-format)), a CID must be supported: a verifier can't
@@ -105,16 +106,16 @@ prefix is one this version defines, the two above.
 
 Implementations MUST reject a CID that isn't well-formed: another multibase,
 such as base32's `bafy…`, a CIDv0 (`Qm…`) or other bare multihash, or
-base58btc that doesn't decode to exactly such bytes. Where a CID of an object
-is required, as for a record's `id` and `kind`, a CID of the `raw` codec is
-invalid.
+base58btc that doesn't decode to exactly such bytes. A CID of the `json`
+codec (`0x0200`) is well-formed, and unsupported, though it may name the same
+bytes as one this version supports.
 
 Because every CID names its function, a later version can add another and
 stop accepting SHA-256 for new records, without changing the form of ids or
 references
 ([rationale](../docs/rationale.md#cids-name-their-hash-function)). IPFS and
-other CID tools understand these CIDs: the SHA-256 of these JSON bytes, or
-these bytes
+other CID tools understand these CIDs: the SHA-256 of these bytes, the CID
+they give a file of them
 ([rationale](../docs/rationale.md#base58btc-for-identifiers-base64url-for-payloads)).
 So relays serve kind definitions at `/ipfs/<kind>`, as IPFS gateways serve
 what a CID names ([05 §6](05-relays.md#6-kinds)).
@@ -122,7 +123,7 @@ what a CID names ([05 §6](05-relays.md#6-kinds)).
 The **CID of an object** `x`, leaving out some members `m...`, is:
 
 ```
-D(x; m...) = the json CID of UTF-8(C(x without members m...))
+D(x; m...) = the CID of UTF-8(C(x without members m...))
 ```
 
 ## 3. Binary values
@@ -227,7 +228,7 @@ strings.
 The **key CID** of a key `k`, written as its DID, is:
 
 ```
-kc(k) = H(UTF-8(k)), as a CID of bytes, `raw` (§2)
+kc(k) = H(UTF-8(k)), as a CID (§2)
 ```
 
 Because it covers the code, the same bytes under a different algorithm have
@@ -244,8 +245,7 @@ document can't express ([rationale](../docs/rationale.md#identities-are-dids)).
 
 ## 6. Signatures
 
-Every signature is over the bytes of a CID (37 bytes for a SHA-256 CID of an
-object), so it covers what was hashed and which hash function was used, with a **context string** for domain separation:
+Every signature is over the bytes of a CID (36 bytes for a SHA-256 CID), so it covers what was hashed and which hash function was used, with a **context string** for domain separation:
 
 - **SLH-DSA** signs those bytes with the pure (not pre-hash) form and the
   context string, as FIPS 205 allows.
@@ -309,8 +309,8 @@ ankh:<owner>/<space>/<space slot>/<identity>/<kind>/<slot>
 ```
 
 ```
-ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/z3v8AuaU8yyKnPiGw9R6CJnDKzL1LKDyd6i6yQWZBZhD6jfbNiK/
-ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/z3v8AuaeM8NX76GecCrZaUBv5h7vsf8Fk1ve8NyyHpViMpZuJfY/zb2rhmSCKbc3dexEcHa9qa1yQAr2fjVFbBqnaSCJGBv1tByGE
+ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/zb2rhXhJq18QHMMcKKgntJdwcENx4ACqWWasj3Xp9fXBtUajq/
+ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/zb2rhhuTECT6qj2fko4xJ1PeQ9vHxSKkj3jrCTe4xAnGnnWh4/zb2rhmSCKbc3dexEcHa9qa1yQAr2fjVFbBqnaSCJGBv1tByGE
 ```
 
 The first is the identity's profile, whose slot is empty; the second, one of
@@ -330,7 +330,7 @@ kind `space`.
   `ankh:did:web:alice.example%3A8443:users:alice/<post>/NhtBEBcwHoz` splits
   into the same three parts. An address is well-formed when its identities
   are ([02 §1](02-identity.md#1-the-identity)) and its kinds are well-formed
-  CIDs, not of the `raw` codec (§2), and implementations read it, compare it
+  CIDs (§2), and implementations read it, compare it
   and query by it whether or not they support them. In the six-segment form,
   the space's kind is `space`, or a kind the implementation doesn't support,
   which a later version's `space` may be.

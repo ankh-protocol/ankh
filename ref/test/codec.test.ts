@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { b58, b64u, canonical, cidPrefix, decodeSlot, rawCid, cidBytes, cidHash, cidOf, encodeSlot, H, isCid, isObjectCid, isWellFormedCid, isWellFormedObjectCid, utf8 } from '../src/codec.ts';
+import { b58, b64u, canonical, cidPrefix, decodeSlot, rawCid, cidBytes, cidHash, cidOf, encodeSlot, H, isCid, isWellFormedCid, utf8 } from '../src/codec.ts';
 import { didMethod, formatKey, isIdentity, isWellFormedIdentity, isWellFormedKey, keyCid, keyTypeName, parseKey } from '../src/algs.ts';
 import { key, root } from './helpers.ts';
 
@@ -18,51 +18,50 @@ test('canonical form rejects non-integers, negatives and lone surrogates', () =>
 
 test('CIDs of objects ignore member order and leave out the named members', () => {
   assert.equal(cidOf({ a: 1, b: 2, sig: 'x' }, 'sig'), cidOf({ b: 2, a: 1 }));
-  assert.match(cidOf({}), /^z3v8Aua[1-9A-HJ-NP-Za-km-z]{44}$/);
+  assert.match(cidOf({}), /^zb2rh[1-9A-HJ-NP-Za-km-z]{44}$/);
 });
 
-test('CIDs are CIDv1s of SHA-256 in base58btc, json for objects and raw for other bytes, and nothing else', () => {
+test('CIDs are raw CIDv1s of SHA-256 in base58btc, for objects and other bytes alike, and nothing else', () => {
   const d = cidOf({ hello: 'world' });
   const hash = H(utf8(canonical({ hello: 'world' })));
-  assert.equal(d, 'z' + b58.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...hash])));
-  assert.equal(d.length, 51);
-  assert.ok(isCid(d) && isObjectCid(d));
-  assert.deepEqual(cidBytes(d), new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...hash]));
+  assert.equal(d, 'z' + b58.encode(new Uint8Array([0x01, 0x55, 0x12, 0x20, ...hash])));
+  assert.equal(d, rawCid(utf8(canonical({ hello: 'world' }))), 'the CID of an object is the CID of its canonical form\'s bytes');
+  assert.equal(d.length, 49);
+  assert.ok(isCid(d));
+  assert.deepEqual(cidBytes(d), new Uint8Array([0x01, 0x55, 0x12, 0x20, ...hash]));
+  assert.equal(cidBytes(d).length, 36);
   assert.deepEqual(cidHash(d), hash);
 
   const r = rawCid(utf8('hello'));
   assert.equal(r, 'z' + b58.encode(new Uint8Array([0x01, 0x55, 0x12, 0x20, ...H(utf8('hello'))])));
   assert.match(r, /^zb2rh[1-9A-HJ-NP-Za-km-z]{44}$/);
-  assert.ok(isCid(r) && !isObjectCid(r));
-  assert.equal(cidBytes(r).length, 36);
+  assert.ok(isCid(r));
 
   const cid = (...bytes: number[]) => 'z' + b58.encode(new Uint8Array(bytes));
   // Well-formed, of a codec, hash function or length a later version may add (01 §2): values, not supported.
   for (const [later, prefix] of [
     [cid(0x01, 0x71, 0x12, 0x20, ...hash), '01711220'], // dag-cbor
-    [cid(0x01, 0x80, 0x04, 0x13, 0x40, ...hash, ...hash), '0180041340'], // sha2-512
-    [cid(0x01, 0x80, 0x04, 0x16, 0x20, ...hash), '0180041620'], // sha3-256
-    [cid(0x01, 0x55, 0x16, 0x20, ...hash), '01551620'], // a raw CID of sha3-256
-    [cid(0x01, 0x80, 0x04, 0x12, 0x1f, ...hash.slice(1)), '018004121f'], // a shorter hash
+    [cid(0x01, 0x80, 0x04, 0x12, 0x20, ...hash), '0180041220'], // json
+    [cid(0x01, 0x55, 0x13, 0x40, ...hash, ...hash), '01551340'], // sha2-512
+    [cid(0x01, 0x55, 0x16, 0x20, ...hash), '01551620'], // sha3-256
+    [cid(0x01, 0x55, 0x12, 0x1f, ...hash.slice(1)), '0155121f'], // a shorter hash
   ] as const) {
     assert.equal(isCid(later), false, later);
     assert.ok(isWellFormedCid(later), later);
     assert.equal(cidPrefix(later), prefix);
   }
-  assert.ok(isWellFormedObjectCid(cid(0x01, 0x80, 0x04, 0x16, 0x20, ...hash)));
-  assert.equal(isWellFormedObjectCid(cid(0x01, 0x55, 0x16, 0x20, ...hash)), false, 'raw is never a record');
-  assert.equal(cidPrefix(d), '0180041220');
+  assert.equal(cidPrefix(d), '01551220');
   assert.equal(cidPrefix(r), '01551220');
   for (const bad of [
     d.slice(1), // no multibase prefix
     'Qm' + b58.encode(new Uint8Array([0x12, 0x20, ...hash])).slice(2), // a bare multihash, CIDv0
     cid(0x12, 0x20, ...hash), // a bare multihash with z
-    cid(0x00, 0x01, 0x80, 0x04, 0x12, 0x20, ...hash), // a leading zero byte
-    cid(0x01, 0x80, 0x04, 0x12, 0x21, ...hash), // a length the hash doesn't have
-    cid(0x01, 0x80, 0x84, 0x00, 0x12, 0x20, ...hash), // a codec in a longer varint than it needs
-    cid(0x01, 0x80, 0x04, 0x12, 0x41, ...hash, ...hash, 0), // a hash of more than 64 bytes
-    cid(0x01, 0x80, 0x04, 0x12, 0x00), // an empty hash
-    cid(0x02, 0x80, 0x04, 0x12, 0x20, ...hash), // CIDv2
+    cid(0x00, 0x01, 0x55, 0x12, 0x20, ...hash), // a leading zero byte
+    cid(0x01, 0x55, 0x12, 0x21, ...hash), // a length the hash doesn't have
+    cid(0x01, 0xd5, 0x00, 0x12, 0x20, ...hash), // a codec in a longer varint than it needs
+    cid(0x01, 0x55, 0x12, 0x41, ...hash, ...hash, 0), // a hash of more than 64 bytes
+    cid(0x01, 0x55, 0x12, 0x00), // an empty hash
+    cid(0x02, 0x55, 0x12, 0x20, ...hash), // CIDv2
     'b' + d.slice(1), // another multibase
     `${d}1`,
     '1220' + Buffer.from(hash).toString('hex'), // hex, as before

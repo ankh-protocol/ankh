@@ -4,7 +4,7 @@
 
 import { isAddress } from './address.ts';
 import { isWellFormedIdentity, isWellFormedKey } from './algs.ts';
-import { AnkhError, b64u, canonical, cidFromHash, cidOf, fail, H, isObject, isObjectCid, isTimestamp, isWellFormedCid, isWellFormedObjectCid, utf8 } from './codec.ts';
+import { AnkhError, b64u, canonical, cidOf, fail, isCid, isObject, isTimestamp, isWellFormedCid, rawCid, utf8 } from './codec.ts';
 import { compilePattern } from './iregexp.ts';
 import { checkRecordFilter } from './query.ts';
 
@@ -469,7 +469,7 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
       if (!isWellFormedIdentity(v)) no('must be an identity, a DID');
       return;
     case 'id':
-      if (!isWellFormedObjectCid(v)) no('must be a record id');
+      if (!isWellFormedCid(v)) no('must be a record id');
       return;
     case 'cid':
       if (!isWellFormedCid(v)) no('must be a CID');
@@ -847,17 +847,13 @@ export function definitionBytes(definition: Definition): Uint8Array {
 /**
  * 05 §6: the definition some bytes hold, given as those of a kind: they hash
  * to it, they are a valid definition, and they are its canonical form.
- * Throws `invalid:` saying why not, and `unsupported:` for a CID that isn't
- * the CID of an object, which relays take no bytes for, or is of a hash
- * function this version doesn't support.
+ * Throws `invalid:` saying why not, and `unsupported:` for a CID of a codec
+ * or hash function this version doesn't support.
  */
 export function definitionFromBytes(kind: string, bytes: Uint8Array): Definition {
   if (!isWellFormedCid(kind)) fail('invalid', 'not a CID in the form 01 §2 allows');
-  if (!isObjectCid(kind)) {
-    if (isWellFormedObjectCid(kind)) fail('unsupported', 'this relay supports only CIDs of SHA-256, which it can check the bytes against');
-    fail('unsupported', 'this relay takes only kind definitions, CIDs of the json codec');
-  }
-  if (cidFromHash(H(bytes), 'json') !== kind) fail('invalid', 'the bytes don\'t hash to the CID');
+  if (!isCid(kind)) fail('unsupported', 'this relay supports only raw CIDs of SHA-256, which it can check the bytes against');
+  if (rawCid(bytes) !== kind) fail('invalid', 'the bytes don\'t hash to the CID');
   let x: unknown;
   try {
     x = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));

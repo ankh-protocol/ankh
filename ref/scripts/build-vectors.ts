@@ -2,7 +2,7 @@
 
 import { formatAddress } from '../src/address.ts';
 import { CONTEXT, didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keyCid, keyTypeName, MULTICODEC, parseKey, type Alg } from '../src/algs.ts';
-import { b58, b64u, canonical, cidFromHash, cidOf, cidPrefix, concat, encodeSlot, H, hex, isCid, isTimestamp, isWellFormedCid, rawCid, utf8, varint } from '../src/codec.ts';
+import { b58, b64u, canonical, cidOf, cidPrefix, concat, encodeSlot, H, hex, isCid, isTimestamp, isWellFormedCid, rawCid, utf8, varint } from '../src/codec.ts';
 import { createKeyRecord, createRecord, referenceTo, type Body, type AnkhRecord } from '../src/record.ts';
 import { hllAdd, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
 import { definitionResponse, KIND_TYPE, percentEncode, publishResponse, putTypeRefusal, queryTarget } from '../src/http.ts';
@@ -33,8 +33,12 @@ const K = Object.fromEntries(VECTOR_KINDS.map((n) => [n, kindOf(DEFINITIONS[n])]
 // Forms a later version may add (01 §2, §4, 02 §1), which this one reads as values and can't check.
 /** A well-formed CID of these prefix bytes and a hash of 32 bytes of 7. */
 const later = (...prefix: number[]) => 'z' + b58.encode(new Uint8Array([...prefix, ...new Array(32).fill(7)]));
-/** A CID of an object, SHA3-256: json, sha3-256 (0x16), 32 bytes. */
-const SHA3_CID = later(0x01, 0x80, 0x04, 0x16, 0x20);
+/** A CID SHA3-256 made: raw, sha3-256 (0x16), 32 bytes. */
+const SHA3_CID = later(0x01, 0x55, 0x16, 0x20);
+/** The CID of the json codec (0x0200) of some bytes, which this version doesn't support. */
+const jsonCidOf = (bytes: Uint8Array) => 'z' + b58.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...H(bytes)]));
+/** A CID of the json codec, SHA-256. */
+const JSON_CID = later(0x01, 0x80, 0x04, 0x12, 0x20);
 /** A did:web identity, with a port and a path, as DIDs write them: no /. */
 const WEB_ALICE = 'did:web:alice.example%3A8443:users:alice';
 /** An ML-DSA-44 public key (mldsa-44-pub, 0x1210), 1,312 bytes of SHA-256("vector/mldsa:<i>") blocks: a type this version doesn't support. */
@@ -127,7 +131,7 @@ function encodingVectors() {
     // Well-formed forms a later version may add (01 §8): addresses all the same.
     { name: 'a did:web identity with a port and a path, which DIDs write without a /', valid: true, author: WEB_ALICE, kind: K.post, slot: 'NhtBEBcwHoz', uri: formatAddress(WEB_ALICE, K.post, 'NhtBEBcwHoz') },
     { name: 'a kind SHA3-256 made', valid: true, author: r.identity, kind: SHA3_CID, slot: 'x', uri: formatAddress(r.identity, SHA3_CID, 'x') },
-    invalid('a kind of the raw codec, which is never a definition', `${base}/${later(0x01, 0x55, 0x16, 0x20)}/x`),
+    { name: 'a kind of the json codec, which this version doesn\'t support', valid: true, author: r.identity, kind: JSON_CID, slot: 'x', uri: formatAddress(r.identity, JSON_CID, 'x') },
     invalid('a DID method in uppercase', `ankh:did:Web:alice.example/${K.post}/x`),
   ];
 
@@ -135,17 +139,17 @@ function encodingVectors() {
   const cidCase = (name: string, cid: string) => ({ name, cid, wellFormed: isWellFormedCid(cid), supported: isCid(cid), ...(isWellFormedCid(cid) ? { prefix: cidPrefix(cid) } : {}) });
   const someHash = H(utf8('ankh'));
   const cids = [
-    cidCase('a CID of an object: json, sha2-256', cidOf({ example: 'record' })),
+    cidCase('a CID of an object: raw, sha2-256', cidOf({ example: 'record' })),
     cidCase('a CID of other bytes: raw, sha2-256', message),
-    cidCase('json, sha3-256', SHA3_CID),
-    cidCase('raw, sha3-256', later(0x01, 0x55, 0x16, 0x20)),
+    cidCase('raw, sha3-256', SHA3_CID),
+    cidCase('json, sha2-256', JSON_CID),
     cidCase('dag-cbor, sha2-256', 'z' + b58.encode(new Uint8Array([0x01, 0x71, 0x12, 0x20, ...someHash]))),
-    cidCase('json, sha2-512', 'z' + b58.encode(new Uint8Array([0x01, 0x80, 0x04, 0x13, 0x40, ...someHash, ...someHash]))),
+    cidCase('raw, sha2-512', 'z' + b58.encode(new Uint8Array([0x01, 0x55, 0x13, 0x40, ...someHash, ...someHash]))),
     cidCase('a CIDv0, a bare multihash: malformed', 'Qm' + b58.encode(new Uint8Array([0x12, 0x20, ...someHash])).slice(2)),
     cidCase('base32: malformed', 'bafkreib' + 'a'.repeat(51)),
-    cidCase('a length the hash doesn\'t have: malformed', 'z' + b58.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x21, ...someHash]))),
-    cidCase('a codec written in a longer varint than it needs: malformed', 'z' + b58.encode(new Uint8Array([0x01, 0x80, 0x84, 0x00, 0x12, 0x20, ...someHash]))),
-    cidCase('a hash of 65 bytes: malformed', 'z' + b58.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x41, ...someHash, ...someHash, 0]))),
+    cidCase('a length the hash doesn\'t have: malformed', 'z' + b58.encode(new Uint8Array([0x01, 0x55, 0x12, 0x21, ...someHash]))),
+    cidCase('a codec written in a longer varint than it needs: malformed', 'z' + b58.encode(new Uint8Array([0x01, 0xd5, 0x00, 0x12, 0x20, ...someHash]))),
+    cidCase('a hash of 65 bytes: malformed', 'z' + b58.encode(new Uint8Array([0x01, 0x55, 0x12, 0x41, ...someHash, ...someHash, 0]))),
   ];
   // Identities (02 §1): supported, well-formed in forms a later version may add, and malformed.
   const identityCase = (name: string, identity: string) => ({
@@ -408,7 +412,6 @@ function kindVectors() {
   // Definitions given to a relay with PUT /ipfs/<cid> (05 §6), in order, to a store that knows only the core kinds.
   const note = DEFINITIONS.note as Definition;
   const json = (x: unknown) => utf8(canonical(x));
-  const jsonCid = (bytes: Uint8Array) => cidFromHash(H(bytes), 'json');
   const notADefinition = json({ name: 'example', storage: 'regular' });
   const indented = utf8(JSON.stringify(note, null, 2));
   const hello = utf8('hello');
@@ -423,10 +426,11 @@ function kindVectors() {
     { name: 'place, with a mode no document defines: learned, with what is left out of its indexes', cid: kindOf(place), bytes: definitionBytes(place) },
     { name: 'note\'s definition at another kind: refused', cid: kindOf(STANDARD_DEFINITIONS.profile!), bytes: definitionBytes(note) },
     { name: 'note\'s definition indented, at note\'s kind: refused, as the bytes aren\'t its canonical form', cid: kindOf(note), bytes: indented },
-    { name: 'note\'s definition indented, at the CID of those bytes: refused, as they aren\'t its canonical form, and the CID is no kind\'s', cid: jsonCid(indented), bytes: indented },
-    { name: 'note\'s definition with a member twice, at the CID of those bytes: refused, as they aren\'t the canonical form of what they parse to', cid: jsonCid(twice), bytes: twice },
-    { name: 'an invalid definition at its own CID: refused', cid: jsonCid(notADefinition), bytes: notADefinition },
-    { name: 'bytes at a CID of the raw codec: refused, as relays take only definitions', cid: rawCid(hello), bytes: hello },
+    { name: 'note\'s definition indented, at the CID of those bytes: refused, as they aren\'t its canonical form, and the CID is no kind\'s', cid: rawCid(indented), bytes: indented },
+    { name: 'note\'s definition with a member twice, at the CID of those bytes: refused, as they aren\'t the canonical form of what they parse to', cid: rawCid(twice), bytes: twice },
+    { name: 'an invalid definition at its own CID: refused', cid: rawCid(notADefinition), bytes: notADefinition },
+    { name: 'bytes that aren\'t JSON, at their CID: refused, as they are no definition', cid: rawCid(hello), bytes: hello },
+    { name: 'the definition of note at its CID of the json codec: refused, as this version doesn\'t support the codec', cid: jsonCidOf(definitionBytes(note)), bytes: definitionBytes(note) },
   ].map((u) => {
     // Each is put as a definition unless it says otherwise; null is no Content-Type at all.
     const type: string | null = 'type' in u ? (u.type as string | null) : KIND_TYPE;
@@ -704,7 +708,7 @@ function keyVectors() {
     { name: 'a statement of a kind SHA3-256 made: unsupported', record: regular(1, { at: 624_000, kind: SHA3_CID, body: { content: 'A later kind.' } }) },
     {
       name: 'a statement whose key is a key CID SHA3-256 made: unsupported',
-      record: createRecord({ author: id, signer: { ...heidi.signing(1), id: later(0x01, 0x55, 0x16, 0x20) }, kind: K.statement, published: at(625_000), body: { content: 'A later key CID.' } }),
+      record: createRecord({ author: id, signer: { ...heidi.signing(1), id: SHA3_CID }, kind: K.statement, published: at(625_000), body: { content: 'A later key CID.' } }),
     },
     {
       name: 'a statement whose id is a CID SHA3-256 made: unsupported',
@@ -755,7 +759,7 @@ function keyVectors() {
     { name: 'full text, with an exact condition, best matches first', query: { where: { 'body.topics': 'ankh', $text: 'laptop hello' }, sort: { 'meta.score': -1 } } },
     { name: 'records of at most 2,000 bytes in canonical form, signature and all: meta.bytes', query: { where: { 'meta.bytes': { $lte: 2_000 } } } },
     { name: 'records signed with a Falcon key: meta.alg, the multicodec name of the key that signed it', query: { where: { 'meta.alg': { $in: ['falcon-512-pub'] } } } },
-    { name: 'posts whose ids are CIDs of objects, SHA-256: meta.cid, the prefix of the id', query: { where: { kind: K.post, 'meta.cid': '0180041220' } } },
+    { name: 'posts whose ids are raw CIDs of SHA-256: meta.cid, the prefix of the id', query: { where: { kind: K.post, 'meta.cid': '01551220' } } },
     { name: 'posts by did:key identities of SLH-DSA-SHA2-128s roots: meta.did and meta.root', query: { where: { kind: K.post, 'meta.did': 'key', 'meta.root': 'slhdsa-sha2-128s-pub' } } },
     { name: 'posts mentioning a did:web identity, a value like any other identity', query: { where: { kind: K.post, 'body.mentions': WEB_ALICE } } },
     { name: 'cards with a poll: a tagged union\'s tag, indexed exact', query: { where: { kind: K.card, 'body.attachment.variant': 'poll' } } },
@@ -763,17 +767,14 @@ function keyVectors() {
     { name: 'cards that are free or cost 1200: an untagged union\'s values, of either variant', query: { where: { kind: K.card, 'body.price': { $in: ['free', 1200] } } } },
     { name: 'cards by a member their kind doesn\'t name: never decided, as nothing indexes it', query: { where: { kind: K.card, 'body.mood': 'happy' } } },
     // What a client can check (05 §2.2).
-    { name: 'accept with the defaults written out: the same as without', query: { where: { kind: K.post }, accept: { did: ['key'], root: ['slhdsa-sha2-128s-pub'], alg: ['falcon-512-pub'], cid: ['0180041220', '01551220'] } } },
+    { name: 'accept with the defaults written out: the same as without', query: { where: { kind: K.post }, accept: { did: ['key'], root: ['slhdsa-sha2-128s-pub'], alg: ['falcon-512-pub'], cid: ['01551220'] } } },
     {
       name: 'accept with values and a member the relay doesn\'t know: ignored, so the same again',
-      query: { where: { kind: K.post }, accept: { alg: ['falcon-512-pub', 'mldsa-44-pub'], cid: ['0180041220', '01551220', '0180041620'], enc: ['mlkem-1024-pub'] } },
+      query: { where: { kind: K.post }, accept: { alg: ['falcon-512-pub', 'mldsa-44-pub'], cid: ['01551220', '01551620'], enc: ['mlkem-1024-pub'] } },
     },
     { name: 'accept naming only a type of signing key the relay doesn\'t know: of Heidi\'s, only her key records, which her root signs', query: { where: { author: id }, accept: { alg: ['mldsa-44-pub'] } } },
     { name: 'accept naming only did:web: nothing', query: { where: { kind: K.post }, accept: { did: ['web'] } } },
-    {
-      name: 'accept naming only the prefix of CIDs of objects: of Heidi\'s, the chess key\'s key record and what it signed, whose key CIDs are CIDs of objects (03 §1.1)',
-      query: { where: { author: id }, accept: { cid: ['0180041220'] } },
-    },
+    { name: 'accept naming only the prefix of CIDs SHA3-256 makes: nothing, as every record has CIDs of SHA-256', query: { where: { author: id }, accept: { cid: ['01551620'] } } },
     { name: 'a home feed asked with an accept that lets no record a signing key signed through: nothing', query: { where: { kind: K.post, author: { $in: follows } }, accept: { alg: [] } } },
     { name: 'an address, as meta.address', query: { where: { 'meta.address': formatAddress(id, K.article, slot) } } },
     { name: 'posts with reactions: their addresses joined with the reactions\' slots, on meta.address', query: { where: { 'meta.address': { $in: { $from: { kind: K.reaction }, $select: 'slot' } } } } },
@@ -808,7 +809,7 @@ function keyVectors() {
     { name: 'posts in a space, counted for a member', query: { where: { space: club, kind: K.post } }, as: ivy.identity },
     { name: 'posts in a space, counted anonymously: none', query: { where: { space: club, kind: K.post } } },
     { name: 'posts, counted with an accept that lets no record a signing key signed through: none', query: { where: { kind: K.post }, accept: { alg: [] } } },
-    { name: 'notes, counted with an accept naming only the prefix of CIDs of objects: those the chess key signed', query: { where: { kind: K.note }, accept: { cid: ['0180041220'] } } },
+    { name: 'notes, counted with an accept naming only the prefix of CIDs SHA3-256 makes: none', query: { where: { kind: K.note }, accept: { cid: ['01551620'] } } },
   ].map((q: { name: string; query: { where: Record<string, unknown>; versions?: string; accept?: Record<string, string[] | undefined> }; as?: string }) => {
     const expected = store.count(q.query, undefined, q.as);
     if (q.query.versions === 'all') return { ...q, expected };

@@ -160,7 +160,7 @@ export function definitionResponse(cid: string, r: DefinitionResult): Response<D
   return { status: r.duplicate ? 200 : 201, body };
 }
 
-/** The media type of a block's bytes as a gateway serves them (05 §6): JSON for the json codec. */
+/** The media type of a block's bytes, as a trustless gateway serves them when asked for the block (05 §6.1). */
 export const RAW_BLOCK = 'application/vnd.ipld.raw';
 
 /**

@@ -48,11 +48,11 @@ test('meta.did, meta.root, meta.alg and meta.cid: the author\'s DID method and r
   // Key records are signed by the root.
   assert.equal(s.query({ where: { kind: KEY_KIND, 'meta.alg': 'slhdsa-sha2-128s-pub' } }).length, 2);
   assert.equal(s.query({ where: { kind: KEY_KIND, 'meta.alg': { $ne: 'slhdsa-sha2-128s-pub' } } }).length, 0);
-  assert.equal(s.query({ where: { 'meta.cid': { $nin: ['0180041220'] } } }).length, 0);
+  assert.equal(s.query({ where: { 'meta.cid': { $nin: ['01551220'] } } }).length, 0);
   assert.equal(s.query({ where: { 'meta.did': { $ne: 'key' } } }).length, 0);
   assert.equal(s.query({ where: { 'meta.root': 'slhdsa-sha2-128s-pub' } }).length, 3);
   assert.deepEqual(s.answer({ where: { id: e.id }, fields: { id: 1, 'meta.did': 1, 'meta.root': 1, 'meta.alg': 1, 'meta.cid': 1 } }), [
-    { id: e.id, meta: { did: 'key', root: 'slhdsa-sha2-128s-pub', alg: 'falcon-512-pub', cid: '0180041220' } },
+    { id: e.id, meta: { did: 'key', root: 'slhdsa-sha2-128s-pub', alg: 'falcon-512-pub', cid: '01551220' } },
   ]);
   assert.match(err(() => checkQuery({ where: { 'meta.hash': 'sha2-256' } })), /^unsupported: this relay doesn't give meta.hash/, 'meta.cid took its place');
 });
@@ -63,7 +63,7 @@ test('accept: what a client can check, the defaults what this version defines (0
   assert.deepEqual(s.publish(e), { ok: true });
   const all = ids(s.query({ where: {} }));
   assert.equal(all.length, 3, 'a statement and two key records');
-  const defaults = { did: ['key'], root: ['slhdsa-sha2-128s-pub'], alg: ['falcon-512-pub'], cid: ['0180041220', '01551220'] };
+  const defaults = { did: ['key'], root: ['slhdsa-sha2-128s-pub'], alg: ['falcon-512-pub'], cid: ['01551220'] };
   const q = (accept: unknown, where: object = {}) => ids(s.query({ where, accept }));
   assert.deepEqual(q(defaults), all, 'the defaults written out are no accept at all');
   assert.deepEqual(q({}), all);
@@ -74,9 +74,9 @@ test('accept: what a client can check, the defaults what this version defines (0
   assert.deepEqual(q({ alg: [] }), ids(s.query({ where: { kind: KEY_KIND } })));
   assert.deepEqual(q({ root: ['slhdsa-sha2-256s-pub'] }), []);
   assert.deepEqual(q({ did: ['web'] }), []);
-  // A record's id and kind are CIDs of objects, and its key a key CID: a client must read both prefixes.
-  assert.deepEqual(q({ cid: ['0180041220'] }), []);
-  assert.deepEqual(q({ cid: ['01551220'] }), []);
+  // Every CID here is raw, of SHA-256: a client that reads only another prefix checks none of these.
+  assert.deepEqual(q({ cid: ['01551620'] }), []);
+  assert.deepEqual(q({ cid: ['0180041220'] }), [], 'the json codec\'s, which this version doesn\'t support');
   // Counts count what accept lets through.
   assert.equal(s.count({ where: {}, accept: { alg: [] } }), 2);
   assert.equal(s.count({ where: {}, accept: { did: ['web'] } }), 0);
@@ -163,8 +163,8 @@ test('fields: the record without them; its id and only the paths given 1; all bu
   assert.deepEqual(one({ expires: 1, 'body.title': 1 }), { id: split.id });
   assert.deepEqual(one({ id: 1 }), { id: split.id });
   // meta values go with either mode.
-  assert.deepEqual(one({ sig: 0, 'meta.cid': 1 }), { ...unsigned, meta: { cid: '0180041220' } });
-  assert.deepEqual(one({ 'meta.cid': 1 }), { ...split, meta: { cid: '0180041220' } });
+  assert.deepEqual(one({ sig: 0, 'meta.cid': 1 }), { ...unsigned, meta: { cid: '01551220' } });
+  assert.deepEqual(one({ 'meta.cid': 1 }), { ...split, meta: { cid: '01551220' } });
   // query() finds the whole records, whatever fields says.
   assert.deepEqual(s.query({ where, fields: { id: 1 } }), [split]);
 });

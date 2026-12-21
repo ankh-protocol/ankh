@@ -12,7 +12,7 @@ import { at, K, makeIdentity, record, storeWith, T0, text } from './helpers.ts';
 const ivy = makeIdentity('work/ivy');
 const zero = (n: number) => '0'.repeat(n);
 /** The id with this hash, given in hex. */
-const id = (hash: string) => cidFromHash(Buffer.from(hash, 'hex'), 'json');
+const id = (hash: string) => cidFromHash(Buffer.from(hash, 'hex'));
 
 const err = (f: () => unknown) => {
   try {
@@ -32,7 +32,7 @@ test('work is the leading zero bits of the hash in the id, after its CID prefix'
   // The spec's example: a hash starting 0000071f… is 21 bits.
   assert.equal(workOf(id('0000071f' + zero(56))), 21);
   assert.equal(workOf(id(zero(64))), 256);
-  assert.equal(workOf(cidFromHash(Buffer.from('0000071f' + zero(56), 'hex'), 'raw')), 21, 'of any CID');
+  assert.equal(workOf(cidFromHash(Buffer.from('0000071f' + zero(56), 'hex'))), 21, 'of any CID');
   assert.throws(() => workOf('1220' + zero(64)), /not a CID/);
 });
 
@@ -45,7 +45,7 @@ test('mining finds a nonce whose id has the work, and the record is signed after
 });
 
 test('the midstate split puts the nonce\'s digits exactly where the canonical form has them, even with a body member called nonce', () => {
-  const fields = { author: ivy.identity, key: cidFromHash(new Uint8Array(32), 'raw'), kind: K.statement, published: at(1), body: { nonce: 'not this one', z: { nonce: 7 } }, nonce: 12345 };
+  const fields = { author: ivy.identity, key: cidFromHash(new Uint8Array(32)), kind: K.statement, published: at(1), body: { nonce: 'not this one', z: { nonce: 7 } }, nonce: 12345 };
   const { prefix, suffix } = splitAtNonce(fields);
   const dec = new TextDecoder();
   assert.equal(dec.decode(prefix) + '0' + dec.decode(suffix), canonical({ ...fields, nonce: 0 }));

@@ -26,7 +26,7 @@ with its key, and the wire, which is plain HTTP.
 | replaceable, addressable event | addressable record | Lives at an address; new versions replace it ([04 §6](../spec/04-records.md#6-addresses-and-versions)). |
 | `a` tag coordinate, `naddr` | address, an `ankh:` URI | `ankh:<identity>/<kind>/<slot>` ([01 §8](../spec/01-encoding.md#8-uris)). |
 | NIP-29 group | space | Records only its members can read, on any relays that hold it ([11](../spec/11-spaces.md)). |
-| event id, `note`, `nevent` | record id | `z3v8Aua` and 44 more base58btc characters, a CID of the SHA-256 of its canonical JSON ([01 §2](../spec/01-encoding.md#2-hashing)). |
+| event id, `note`, `nevent` | record id | `zb2rh` and 44 more base58btc characters, a CID of the SHA-256 of its canonical JSON ([01 §2](../spec/01-encoding.md#2-hashing)). |
 | WebSocket relay | HTTP relay | A base URL with fixed endpoints ([05](../spec/05-relays.md)). |
 | filter | query | A filter syntax modeled on MongoDB's, with joins ([05 §2.2](../spec/05-relays.md#22-queries)). |
 | subscription | subscription | A query kept open, over Server-Sent Events ([05 §2.5](../spec/05-relays.md#25-subscriptions)). |
@@ -57,7 +57,7 @@ A reply with a hashtag and a mention:
 
 ```json
 {
-  "id": "z3v8AuaBbb2…e1",
+  "id": "zb2rhBbb2…e1",
   "author": "did:key:z4cyVf6g…tppm",
   "key": "zb2rhmSCK…ByGE",
   "kind": "<post>",
@@ -66,8 +66,8 @@ A reply with a hashtag and a mention:
   "slot": "p9yQCUEApK9",
   "body": {
     "content": "Bigger signatures. Worth it.",
-    "root": { "author": "did:key:z4cyVf6g…tppm", "kind": "<post>", "slot": "NhtBEBcwHoz", "id": "z3v8AuaC7d2…5e" },
-    "reply": { "author": "did:key:z4cyRCtS…nGP4", "kind": "<post>", "slot": "YHYykXfpCX1", "id": "z3v8AuaA9fz…3c", "relays": ["https://relay.example.com"] },
+    "root": { "author": "did:key:z4cyVf6g…tppm", "kind": "<post>", "slot": "NhtBEBcwHoz", "id": "zb2rhC7d2…5e" },
+    "reply": { "author": "did:key:z4cyRCtS…nGP4", "kind": "<post>", "slot": "YHYykXfpCX1", "id": "zb2rhA9fz…3c", "relays": ["https://relay.example.com"] },
     "mentions": ["did:key:z4cyRCtS…nGP4"],
     "topics": ["quantum"]
   },
@@ -84,7 +84,7 @@ Member by member ([04 §1](../spec/04-records.md#1-format)):
 | `id`: SHA-256 of `[0, pubkey, created_at, kind, tags, content]`, in hex | `id`: the CID of the record's canonical JSON ([RFC 8785](https://www.rfc-editor.org/rfc/rfc8785)) without `id` and `sig` | Records have optional members and a free-form body, so they're hashed as JSON, not as a fixed array |
 | `pubkey` | `author`, the identity, and `key`, the CID of the signing key | The identity outlives the keys that sign for it |
 | `created_at`, Unix seconds | `published`, an ISO 8601 timestamp with milliseconds, and `updated` on addressable records | A quick reply no longer ties its parent, and an edit keeps its place in feeds ([01 §7](../spec/01-encoding.md#7-timestamps)) |
-| `kind`, a number | `kind`, a CID | `<post>` in examples stands for its 51 characters |
+| `kind`, a number | `kind`, a CID | `<post>` in examples stands for its 49 characters |
 | `tags`, `content` | `body` | Fields with names, which relays can query by path |
 | `d` tag | `slot` | A member relays don't have to dig out of `tags`. Posts have one too, a random string, so they can be edited |
 | `expiration` tag (NIP-40) | `expires` | Relays enforce it; it's signed, so no one can keep an ephemeral record ([04 §7](../spec/04-records.md#7-expiration)) |
@@ -255,8 +255,8 @@ the same query asked for as a stream, a response that doesn't end:
 ```
 
 ```
-→ POST /records {"id": "z3v8AuaBbb2…e1", …}
-← 201 Created   {"id": "z3v8AuaBbb2…e1"}
+→ POST /records {"id": "zb2rhBbb2…e1", …}
+← 201 Created   {"id": "zb2rhBbb2…e1"}
 
 → GET /query?q={"where":
       {"body.topics":"quantum",

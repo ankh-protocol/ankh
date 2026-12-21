@@ -43,7 +43,7 @@ The URL of each endpoint is the base URL followed by its path:
 
 So the relay at `https://example.com/ankh` takes records at
 `https://example.com/ankh/records`, and serves the definition of the kind
-`z3v8AuaeM8NX…` at `https://example.com/ankh/ipfs/z3v8AuaeM8NX…`. Relays MUST serve every endpoint. The base
+`zb2rhhuTECT6…` at `https://example.com/ankh/ipfs/zb2rhhuTECT6…`. Relays MUST serve every endpoint. The base
 URL itself, and every other path, are the operator's to use as they like,
 for example for a web page about the relay.
 
@@ -159,7 +159,7 @@ A relay that refuses a request answers with an error status and a JSON body
 saying why:
 
 ```json
-{ "error": "missing", "message": "publish the versions it replaces first", "missing": ["z3v8AuaBbb2…41"] }
+{ "error": "missing", "message": "publish the versions it replaces first", "missing": ["zb2rhBbb2…41"] }
 ```
 
 - `error` is a code from the table below, for software. Clients act on the
@@ -206,7 +206,7 @@ Host: relay.example.com
 Content-Type: application/json
 Content-Encoding: zstd
 
-{"id": "z3v8AuaCcc3…", "author": "did:key:z4cyVf6g…tppm", …}
+{"id": "zb2rhCcc3…", "author": "did:key:z4cyVf6g…tppm", …}
 ```
 
 A relay MUST validate it ([04 §2](04-records.md#2-validation)) before storing
@@ -251,10 +251,10 @@ its id (§2.2) in `Location`:
 
 ```http
 HTTP/2 201
-Location: https://relay.example.com/query?q=%7B%22versions%22%3A%22all%22%2C%22where%22%3A%7B%22id%22%3A%22z3v8AuaCcc3…%22%7D%7D
+Location: https://relay.example.com/query?q=%7B%22versions%22%3A%22all%22%2C%22where%22%3A%7B%22id%22%3A%22zb2rhCcc3…%22%7D%7D
 Content-Type: application/json
 
-{ "id": "z3v8AuaCcc3…" }
+{ "id": "zb2rhCcc3…" }
 ```
 
 | Member | Meaning |
@@ -273,7 +273,7 @@ received the earlier versions of an edit, or one branch of a merge), the
 relay answers `409` with `missing`, listing their ids:
 
 ```json
-{ "error": "missing", "message": "publish the versions it replaces first", "missing": ["z3v8AuaBbb2…41"] }
+{ "error": "missing", "message": "publish the versions it replaces first", "missing": ["zb2rhBbb2…41"] }
 ```
 
 The client publishes those versions, oldest first, fetching them from other
@@ -285,7 +285,7 @@ version), the address forks ([04 §6.1](04-records.md#61-addresses)). The relay
 says so with `forked`, the ids of the address's other heads:
 
 ```json
-{ "id": "z3v8AuaCcc3…", "forked": ["z3v8AuaBbb2…41"] }
+{ "id": "zb2rhCcc3…", "forked": ["zb2rhBbb2…41"] }
 ```
 
 The client fetches those heads, merges its change with theirs, and publishes
@@ -305,7 +305,7 @@ parameter `q`:
 
 ```sh
 curl -G https://relay.example.com/query \
-  --data-urlencode 'q={"limit":20,"where":{"body.topics":"ankh","kind":"z3v8Aua…"}}'
+  --data-urlencode 'q={"limit":20,"where":{"body.topics":"ankh","kind":"zb2rh…"}}'
 ```
 
 **One URL for each query.** A cache finds an answer by the exact bytes of its
@@ -355,7 +355,7 @@ only a `GET` without `Authorization` is made without a CORS preflight
 cursor if there are more (below):
 
 ```json
-{ "records": [{ "id": "z3v8AuaCcc3…", … }, { "id": "z3v8AuaBbb2…41", … }], "next": "c2FtcGxl" }
+{ "records": [{ "id": "zb2rhCcc3…", … }, { "id": "zb2rhBbb2…41", … }], "next": "c2FtcGxl" }
 ```
 
 or refuses the query with an error (§1.6), such as `invalid` or
@@ -391,7 +391,7 @@ query says what the client can check, and a relay sends only records it can:
 
 ```json
 { "where": { "kind": "<post>" },
-  "accept": { "did": ["key"], "root": ["slhdsa-sha2-128s-pub"], "alg": ["falcon-512-pub"], "cid": ["0180041220", "01551220"] } }
+  "accept": { "did": ["key"], "root": ["slhdsa-sha2-128s-pub"], "alg": ["falcon-512-pub"], "cid": ["01551220"] } }
 ```
 
 | Member | Holds | A record is sent only if | Without it |
@@ -399,7 +399,7 @@ query says what the client can check, and a relay sends only records it can:
 | `did` | DID methods, as the DID writes them | its `author`'s method is one of them | `["key"]` |
 | `root` | types of root key, as multicodec names ([01 §4](01-encoding.md#4-algorithms)) | its `author`'s root is of one of them | `["slhdsa-sha2-128s-pub"]` |
 | `alg` | types of signing key, as multicodec names | the key that signed it is of one of them, unless it is a key record, which its root signed | `["falcon-512-pub"]` |
-| `cid` | CID prefixes, in lowercase hex ([01 §2](01-encoding.md#2-hashing)) | its `id`, its `kind`, and its `key` (the slot, in a key record) have one of them | `["0180041220", "01551220"]` |
+| `cid` | CID prefixes, in lowercase hex ([01 §2](01-encoding.md#2-hashing)) | its `id`, its `kind`, and its `key` (the slot, in a key record) have one of them | `["01551220"]` |
 
 - **The defaults are fixed.** A member that is absent means what this
   version of Ankh defines, the values in the table, and always will: a
@@ -451,7 +451,7 @@ This specification defines these:
 | `meta.did` | string | The DID method of the record's `author` ([02 §1](02-identity.md#1-the-identity)): `key`. | every relay |
 | `meta.root` | string | The type of the author's root key, as its multicodec name ([01 §4](01-encoding.md#4-algorithms)): `slhdsa-sha2-128s-pub`. | every relay |
 | `meta.alg` | string | The type of the key that signed the record, as its multicodec name: `falcon-512-pub`, or for a key record, signed by the root, the root's, `slhdsa-sha2-128s-pub`. | every relay |
-| `meta.cid` | string | The prefix of the record's id, in lowercase hex ([01 §2](01-encoding.md#2-hashing)): `0180041220`. | every relay |
+| `meta.cid` | string | The prefix of the record's id, in lowercase hex ([01 §2](01-encoding.md#2-hashing)): `01551220`. | every relay |
 | `meta.work` | integer | The record's work, the leading zero bits of its id's hash ([04 §1.3](04-records.md#13-proof-of-work)). | relays that list it (§5) |
 | `meta.received` | timestamp | When this relay stored the record. | relays that list it |
 | `meta.score` | integer | How well the record matches the query's `$text`, higher better, on the relay's own scale: for `sort` and `fields` only, with `$text` (Full text, below). | relays that answer `$text` |
@@ -708,7 +708,7 @@ gives `meta.lang`, its language:
 ```
 
 ```json
-{ "id": "z3v8AuaBbb2…e1", "author": "did:key:z4cyVf6g…tppm", "key": "zb2rhmSCK…ByGE", "kind": "<post>",
+{ "id": "zb2rhBbb2…e1", "author": "did:key:z4cyVf6g…tppm", "key": "zb2rhmSCK…ByGE", "kind": "<post>",
   "published": "2026-12-06T22:33:20.123Z", "updated": "2026-12-06T22:33:20.123Z", "slot": "p9yQCUEApK9",
   "body": { "content": "Falcon signatures are 666 bytes. Worth it." },
   "sig": "…666 bytes…",
@@ -723,7 +723,7 @@ The titles of an author's articles, with their addresses, and nothing else:
 ```
 
 ```json
-{ "id": "z3v8AuaC4d1…9a", "published": "2026-12-06T22:33:20.123Z",
+{ "id": "zb2rhC4d1…9a", "published": "2026-12-06T22:33:20.123Z",
   "body": { "title": "Why Ankh", "image": { "url": "https://example.com/cover.jpg" } },
   "meta": { "address": "ankh:did:key:z4cyVf6g…tppm/<article>/why-ankh" } }
 ```
@@ -840,7 +840,7 @@ can ask about a record (§2.2), not how a relay keeps it.
   modes:
 
   ```json
-  { "cid": "z3v8AuaCxde…71", "unindexed": { "title": ["prefix"] } }
+  { "cid": "zb2rhCxde…71", "unindexed": { "title": ["prefix"] } }
   ```
 
 A relay MAY refuse any query, with `422` and `unsupported`, and a reason:
@@ -870,7 +870,7 @@ a stream, with `text/event-stream` in `Accept`, by any method:
 
 ```sh
 curl -N -H 'Accept: text/event-stream' -G https://relay.example.com/query \
-  --data-urlencode 'q={"where":{"kind":"z3v8Aua…"}}'
+  --data-urlencode 'q={"where":{"kind":"zb2rh…"}}'
 ```
 
 A relay answers with a stream when `Accept` names `text/event-stream` (with
@@ -888,7 +888,7 @@ with `Content-Type: text/event-stream`, `Cache-Control: no-store` and
 ```
 event: record
 id: 8f2k1
-data: {"id":"z3v8AuaCcc3…","author":"did:key:z4cyVf6g…tppm",…}
+data: {"id":"zb2rhCcc3…","author":"did:key:z4cyVf6g…tppm",…}
 
 event: live
 data: {}
@@ -897,7 +897,7 @@ data: {}
 
 event: record
 id: 8f2kq
-data: {"id":"z3v8AuaDd41…","author":"did:key:z4cyRCtS…nGP4",…}
+data: {"id":"zb2rhDd41…","author":"did:key:z4cyRCtS…nGP4",…}
 ```
 
 | Event | `data` | Meaning |
@@ -953,7 +953,7 @@ reactions to a post, an identity's followers, the replies in a thread.
 
 ```sh
 curl -G https://relay.example.com/count \
-  --data-urlencode 'q={"where":{"kind":"z3v8Aua…","slot":"ankh:did:key:z4cyRCtS…nGP4/z3v8Aua…/NhtBEBcwHoz"}}'
+  --data-urlencode 'q={"where":{"kind":"zb2rh…","slot":"ankh:did:key:z4cyRCtS…nGP4/zb2rh…/NhtBEBcwHoz"}}'
 ```
 
 ```json
@@ -1205,7 +1205,7 @@ opens it again with a new one.
   "indexModes": ["exact", "text", "prefix", "sort"],
   "keepsVersions": true,
   "members": ["id", "author", "key", "kind", "published", "updated", "slot", "space", "prev", "expires", "nonce", "body", "sig"],
-  "accept": { "did": ["key"], "root": ["slhdsa-sha2-128s-pub"], "alg": ["falcon-512-pub"], "cid": ["0180041220", "01551220"] },
+  "accept": { "did": ["key"], "root": ["slhdsa-sha2-128s-pub"], "alg": ["falcon-512-pub"], "cid": ["01551220"] },
   "kinds": "any"
 }
 ```
@@ -1284,13 +1284,13 @@ definition's canonical form ([01 §1](01-encoding.md#1-json-and-canonical-form))
 in UTF-8.
 
 ```http
-GET /ankh/ipfs/z3v8AuaeM8NX76GecCrZaUBv5h7vsf8Fk1ve8NyyHpViMpZuJfY HTTP/1.1
+GET /ankh/ipfs/zb2rhhuTECT6qj2fko4xJ1PeQ9vHxSKkj3jrCTe4xAnGnnWh4 HTTP/1.1
 Host: example.com
 
 HTTP/1.1 200 OK
 Content-Type: application/json
 Cache-Control: public, max-age=29030400, immutable
-ETag: "z3v8AuaeM8NX76GecCrZaUBv5h7vsf8Fk1ve8NyyHpViMpZuJfY"
+ETag: "zb2rhhuTECT6qj2fko4xJ1PeQ9vHxSKkj3jrCTe4xAnGnnWh4"
 
 {"deletable":false,"expires":"forbidden","fields":{…},"name":"key",…}
 ```
@@ -1328,14 +1328,14 @@ When a record's kind is one the relay has no definition for, it answers
 `409` with `kind-missing` and the kind:
 
 ```json
-{ "error": "kind-missing", "message": "publish the kind's definition first", "kind": "z3v8AuaZLbLJmGkC5ae1Bbenxjt8Hf9gUMSuVqMthKnXGsZqoM9" }
+{ "error": "kind-missing", "message": "publish the kind's definition first", "kind": "zb2rhctvBz7HKGW3YEg5ktGhAMLHys46FK7JaP3aEyhKnj1Nf" }
 ```
 
 The client puts the definition's bytes at the kind's URL, and publishes the
 record again:
 
 ```http
-PUT /ankh/ipfs/z3v8AuaZLbLJmGkC5ae1Bbenxjt8Hf9gUMSuVqMthKnXGsZqoM9 HTTP/1.1
+PUT /ankh/ipfs/zb2rhctvBz7HKGW3YEg5ktGhAMLHys46FK7JaP3aEyhKnj1Nf HTTP/1.1
 Host: example.com
 Content-Type: application/vnd.ankh.kind+json
 
@@ -1343,9 +1343,9 @@ Content-Type: application/vnd.ankh.kind+json
 
 HTTP/1.1 201 Created
 Content-Type: application/json
-Location: https://example.com/ankh/ipfs/z3v8AuaZLbLJmGkC5ae1Bbenxjt8Hf9gUMSuVqMthKnXGsZqoM9
+Location: https://example.com/ankh/ipfs/zb2rhctvBz7HKGW3YEg5ktGhAMLHys46FK7JaP3aEyhKnj1Nf
 
-{ "cid": "z3v8AuaZLbLJmGkC5ae1Bbenxjt8Hf9gUMSuVqMthKnXGsZqoM9" }
+{ "cid": "zb2rhctvBz7HKGW3YEg5ktGhAMLHys46FK7JaP3aEyhKnj1Nf" }
 ```
 
 - The `Content-Type` is `application/vnd.ankh.kind+json`. A CID says how to
@@ -1366,10 +1366,10 @@ Location: https://example.com/ankh/ipfs/z3v8AuaZLbLJmGkC5ae1Bbenxjt8Hf9gUMSuVqMt
   hash to the CID, bytes that aren't a valid definition
   ([04 §5.5](04-records.md#55-checking-a-definition)), and a valid
   definition that isn't in canonical form, even at the CID of its own bytes.
-  It refuses with `unsupported` a well-formed CID of any codec but `json`
-  ([01 §2](01-encoding.md#2-hashing)): it takes definitions, and keeps no
-  bytes it has no use for. It refuses a CID of a hash function it doesn't
-  support the same way, since it can't check that the bytes hash to it.
+  It refuses with `unsupported` a well-formed CID of a codec or hash
+  function this version doesn't support
+  ([01 §2](01-encoding.md#2-hashing)), such as `json`, since it can't check
+  that the bytes hash to it in the form 01 allows.
 - It answers `201` with a `Location` for a kind it learned, and `200` with
   `duplicate` for one it had already:
 

@@ -2,7 +2,7 @@
 // space (11 §2), the space's address followed by `/<identity>/<kind>/<slot>`.
 
 import { isWellFormedIdentity } from './algs.ts';
-import { decodeSlot, encodeSlot, isObjectCid, isWellFormedObjectCid } from './codec.ts';
+import { decodeSlot, encodeSlot, isCid, isWellFormedCid } from './codec.ts';
 // Used only inside functions: kinds.ts imports this module too.
 import { SPACE_KIND } from './kinds.ts';
 
@@ -40,12 +40,12 @@ export function formatAddress(author: string, kind: string, slot: string, space?
 function parseTriple(parts: string[]): Address | undefined {
   const [author, kind, encoded] = parts as [string, string, string];
   const slot = decodeSlot(encoded);
-  if (!isWellFormedIdentity(author) || !isWellFormedObjectCid(kind) || slot === undefined || [...slot].length > MAX_SLOT_LENGTH) return undefined;
+  if (!isWellFormedIdentity(author) || !isWellFormedCid(kind) || slot === undefined || [...slot].length > MAX_SLOT_LENGTH) return undefined;
   return { author, kind, slot };
 }
 
 /** Could this kind be `space`: is it the kind, or one this version doesn't support, which a later version's may be (01 §8)? */
-const maybeSpace = (kind: string) => kind === SPACE_KIND || !isObjectCid(kind);
+const maybeSpace = (kind: string) => kind === SPACE_KIND || !isCid(kind);
 
 /**
  * 01 §8: the parts of an address in its one canonical form: an identity, a

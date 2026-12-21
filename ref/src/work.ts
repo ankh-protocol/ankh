@@ -48,7 +48,7 @@ export function mine(fields: Record<string, unknown>, bits: number, o: { start?:
   const head = sha256.create().update(prefix);
   for (let tries = 1, nonce = start; tries <= limit && nonce <= MAX_NONCE; tries++, nonce++) {
     const h = head.clone().update(utf8(String(nonce))).update(suffix).digest();
-    if (zeroBits(h) >= bits) return { nonce, id: cidFromHash(h, 'json'), tries };
+    if (zeroBits(h) >= bits) return { nonce, id: cidFromHash(h), tries };
   }
   fail('unsupported', `no nonce gives ${bits} bits of work within the tries allowed`);
 }

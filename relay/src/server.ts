@@ -14,7 +14,7 @@ import {
   errorFrom,
   errorResponse,
   hllEncode,
-  isCid,
+  isWellFormedCid,
   isObject,
   MEMBERS,
   parseQueryString,
@@ -412,7 +412,7 @@ export function createRelay(config: Partial<Config> = {}, now: () => number = ()
   async function ipfs(req: IncomingMessage, res: ServerResponse, url: URL, rest: string): Promise<void> {
     const [cid, ...path] = rest.split('/');
     if (path.length > 0) throw new Refusal(errorResponse('not-found', 'this relay doesn\'t resolve paths under a CID'));
-    if (!isCid(cid)) throw refuse('invalid', 'not a CID in the form 01 §2 allows');
+    if (!isWellFormedCid(cid)) throw refuse('invalid', 'not a CID in the form 01 §2 allows');
     if (req.method === 'PUT') {
       if (viewerOf(req) === undefined && c.limits.definitionAuthRequired) {
         throw new Refusal(errorResponse('auth-required', 'this relay takes definitions only from authenticated requests'), { 'WWW-Authenticate': 'Ankh' });
