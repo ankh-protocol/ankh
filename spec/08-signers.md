@@ -45,7 +45,7 @@ are a channel's messages ([10 §3](10-channels.md#3-messages)):
 
 ```json
 { "id": "7", "method": "sign", "params": { "identity": "did:key:uoCQ1CJy…dKsw", "record": { … } } }
-{ "id": "7", "result": { "id": "bafkreibbb2…e3", "author": "did:key:uoCQ1CJy…dKsw", … } }
+{ "id": "7", "result": { "id": "bafkreibbb2…e4", "author": "did:key:uoCQ1CJy…dKsw", … } }
 { "id": "7", "error": { "code": "not-allowed", "message": "the user declined" } }
 ```
 

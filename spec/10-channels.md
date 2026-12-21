@@ -51,7 +51,7 @@ the sender's connection identity:
 
 ```json
 {
-  "author": "did:key:uoCQVf6g…tppm",
+  "author": "did:key:uoCQVf6g…tppw",
   "kind": "<channel-message>",
   "expires": "2026-12-14T18:10:00.000Z",
   "body": {

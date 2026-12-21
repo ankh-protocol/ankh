@@ -74,8 +74,8 @@ of another post (§6.3):
 
 ```json
 {
-  "id": "bafkreibbb2…e3",
-  "author": "did:key:uoCQVf6g…tppm",
+  "id": "bafkreibbb2…e4",
+  "author": "did:key:uoCQVf6g…tppw",
   "key": "bafkreig3y…3ekm",
   "kind": "<post>",
   "published": "2026-12-06T22:33:20.123Z",
@@ -84,7 +84,7 @@ of another post (§6.3):
   "body": {
     "content": "Falcon signatures are 666 bytes. Worth it.",
     "topics": ["quantum"],
-    "reply": { "author": "did:key:uoCQ1CJy…dKsw", "kind": "<post>", "slot": "nhtbebcwhozq4", "id": "bafkreiaaa3…a7" }
+    "reply": { "author": "did:key:uoCQ1CJy…dKsw", "kind": "<post>", "slot": "nhtbebcwhozq4", "id": "bafkreiaaa3…a4" }
   },
   "sig": "…666 bytes…"
 }
@@ -95,13 +95,13 @@ An addressable article, edited once:
 ```json
 {
   "id": "bafkreic4d3…6a",
-  "author": "did:key:uoCQVf6g…tppm",
+  "author": "did:key:uoCQVf6g…tppw",
   "key": "bafkreig3y…3ekm",
   "kind": "<article>",
   "published": "2026-12-06T22:33:20.123Z",
   "updated": "2026-12-07T04:06:40.456Z",
   "slot": "why-ankh",
-  "prev": ["bafkreiaaa3…a7"],
+  "prev": ["bafkreiaaa3…a4"],
   "body": {
     "title": "Why Ankh",
     "image": { "url": "https://example.com/cover.jpg", "alt": "An ankh in circuitry", "width": 1200, "height": 630 },
@@ -157,9 +157,9 @@ value anywhere else ([05 §2.3](05-relays.md#23-joins)):
 
 | Refers to | Written as | Example |
 | --- | --- | --- |
-| An identity | its DID, as `author` | `"did:key:uoCQVf6g…tppm"` |
-| A record | a reference (§6.3): its `author`, `kind` and `id`, its `slot` if it's addressable, and its `space` if it's in one | `{"author": "did:key:uoCQVf6g…tppm", "kind": "<post>", "id": "bafkreibbb2…e3"}` |
-| An address | an `ankh:` URI ([01 §8](01-encoding.md#8-uris)), where one string is needed, as in a slot | `"ankh:did:key:uoCQVf6g…tppm/<article>/why-ankh"` |
+| An identity | its DID, as `author` | `"did:key:uoCQVf6g…tppw"` |
+| A record | a reference (§6.3): its `author`, `kind` and `id`, its `slot` if it's addressable, and its `space` if it's in one | `{"author": "did:key:uoCQVf6g…tppw", "kind": "<post>", "id": "bafkreibbb2…e4"}` |
+| An address | an `ankh:` URI ([01 §8](01-encoding.md#8-uris)), where one string is needed, as in a slot | `"ankh:did:key:uoCQVf6g…tppw/<article>/why-ankh"` |
 | Anything on the web | an absolute URL | `"https://example.com/post"` |
 
 A field refers to one thing, people or records, and its type says which
@@ -183,8 +183,8 @@ zero bits as it wants, and only then has the record signed
 
 ```json
 {
-  "id": "bafkreit5xmun…tye",
-  "author": "did:key:uoCQVf6g…tppm",
+  "id": "bafkreid5xmun…tye",
+  "author": "did:key:uoCQVf6g…tppw",
   "key": "bafkreig3y…3ekm",
   "kind": "<post>",
   "published": "2026-12-06T22:33:20.123Z",
@@ -818,7 +818,7 @@ it by its parts
     "author": "did:key:uoCQ1CJy…dKsw",
     "kind": "<article>",
     "slot": "why-ankh",
-    "id": "bafkreiaaa3…a7",
+    "id": "bafkreiaaa3…a4",
     "relays": ["https://relay.example.com"] } }
 ```
 
@@ -911,8 +911,8 @@ delete:
   "kind": "<deletion>",
   "published": "2026-12-08T10:00:00.000Z",
   "body": {
-    "ids": ["bafkreibbb2…e3"],
-    "addresses": ["ankh:did:key:uoCQVf6g…tppm/<article>/why-ankh"],
+    "ids": ["bafkreibbb2…e4"],
+    "addresses": ["ankh:did:key:uoCQVf6g…tppw/<article>/why-ankh"],
     "content": "Posted by mistake."
   },
   …
@@ -1130,7 +1130,7 @@ they describe, so each author has one for each kind:
       "reply": "The post this one answers."
     },
     "status": "active",
-    "replaces": ["bafkreibe6f…43"],
+    "replaces": ["bafkreibe6f…44"],
     "fallback": "content",
     "links": ["https://example.com/kinds/post"]
   },

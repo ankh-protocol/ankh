@@ -57,8 +57,8 @@ A reply with a hashtag and a mention:
 
 ```json
 {
-  "id": "bafkreibbb2…e3",
-  "author": "did:key:uoCQVf6g…tppm",
+  "id": "bafkreibbb2…e4",
+  "author": "did:key:uoCQVf6g…tppw",
   "key": "bafkreig3y…3ekm",
   "kind": "<post>",
   "published": "2026-12-06T22:33:20.123Z",
@@ -66,8 +66,8 @@ A reply with a hashtag and a mention:
   "slot": "p6yqcueapkm3x",
   "body": {
     "content": "Bigger signatures. Worth it.",
-    "root": { "author": "did:key:uoCQVf6g…tppm", "kind": "<post>", "slot": "nhtbebcwhozq4", "id": "bafkreic7d2…5e" },
-    "reply": { "author": "did:key:uoCQ1CJy…dKsw", "kind": "<post>", "slot": "yhyykxfpcx3d7", "id": "bafkreia6fz…3c", "relays": ["https://relay.example.com"] },
+    "root": { "author": "did:key:uoCQVf6g…tppw", "kind": "<post>", "slot": "nhtbebcwhozq4", "id": "bafkreic7d2…5e" },
+    "reply": { "author": "did:key:uoCQ1CJy…dKsw", "kind": "<post>", "slot": "yhyykxfpcx3d7", "id": "bafkreia6fz…3a", "relays": ["https://relay.example.com"] },
     "mentions": ["did:key:uoCQ1CJy…dKsw"],
     "topics": ["quantum"]
   },
@@ -255,8 +255,8 @@ the same query asked for as a stream, a response that doesn't end:
 ```
 
 ```
-→ POST /records {"id": "bafkreibbb2…e3", …}
-← 201 Created   {"id": "bafkreibbb2…e3"}
+→ POST /records {"id": "bafkreibbb2…e4", …}
+← 201 Created   {"id": "bafkreibbb2…e4"}
 
 → GET /query?q={"where":
       {"body.topics":"quantum",
@@ -316,7 +316,7 @@ cached answer ([05 §2.2](../spec/05-relays.md#22-queries)).
   "where": {
     "kind": "<post>",
     "author": { "$in": [
-      "did:key:uoCQVf6g…tppm",
+      "did:key:uoCQVf6g…tppw",
       "did:key:uoCQ1CJy…dKsw"
     ] },
     "body.topics": "quantum",
@@ -361,8 +361,8 @@ subquery in `$in` or `$nin` ([05 §2.3](../spec/05-relays.md#23-joins)):
 ```json
 { "kind": "<post>",
   "author": {
-    "$in":  { "$from": { "kind": "<follow>", "author": "did:key:uoCQVf6g…tppm" }, "$select": "slot" },
-    "$nin": { "$from": { "kind": "<mute>",   "author": "did:key:uoCQVf6g…tppm" }, "$select": "slot" } } }
+    "$in":  { "$from": { "kind": "<follow>", "author": "did:key:uoCQVf6g…tppw" }, "$select": "slot" },
+    "$nin": { "$from": { "kind": "<mute>",   "author": "did:key:uoCQVf6g…tppw" }, "$select": "slot" } } }
 ```
 
 ## Keys and identity

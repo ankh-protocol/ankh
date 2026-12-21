@@ -101,7 +101,7 @@ signed it, or for a limited key, the CID of its limits and key
 
 ```json
 {
-  "author": "did:key:uoCQVf6g…tppm",
+  "author": "did:key:uoCQVf6g…tppw",
   "key": "bafkreig3y…3ekm",
   "sig": "…666 bytes…",
   …

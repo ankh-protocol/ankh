@@ -60,9 +60,9 @@ An example:
 
 ```json
 {
-  "id": "bafkrei5eqd…63b3",
-  "author": "did:key:uoCQVf6g…tppm",
-  "key": "did:key:uoCQVf6g…tppm",
+  "id": "bafkreie5eq…63bq",
+  "author": "did:key:uoCQVf6g…tppw",
+  "key": "did:key:uoCQVf6g…tppw",
   "kind": "<key>",
   "published": "2026-12-07T01:13:20.000Z",
   "updated": "2026-12-07T01:13:20.000Z",

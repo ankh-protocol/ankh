@@ -29,17 +29,17 @@ author is the space's owner. Its address names the space
 ([01 §8](01-encoding.md#8-uris)):
 
 ```
-ankh:did:key:uoCQQb8w…k2lu/<space>/01m98r3w0f9y2q8m5d1h6t4bzk
+ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk
 ```
 
 ```json
 {
-  "author": "did:key:uoCQQb8w…k2lu",
+  "author": "did:key:uoCQQb8w…k2lQ",
   "kind": "<space>",
   "published": "2026-12-15T16:00:00.000Z",
   "updated": "2026-12-15T16:00:00.000Z",
   "slot": "01m98r3w0f9y2q8m5d1h6t4bzk",
-  "space": "ankh:did:key:uoCQQb8w…k2lu/<space>/01m98r3w0f9y2q8m5d1h6t4bzk",
+  "space": "ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk",
   "body": {
     "name": "Book Club",
     "type": "forum",
@@ -114,12 +114,12 @@ A record in a space carries the space's address in the envelope member
 
 ```json
 {
-  "author": "did:key:uoCQVf6g…tppm",
+  "author": "did:key:uoCQVf6g…tppw",
   "kind": "<post>",
   "published": "2026-12-15T18:30:00.000Z",
   "updated": "2026-12-15T18:30:00.000Z",
   "slot": "uruiswehrzl5a",
-  "space": "ankh:did:key:uoCQQb8w…k2lu/<space>/01m98r3w0f9y2q8m5d1h6t4bzk",
+  "space": "ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk",
   "body": { "content": "Chapter 3 was the best one." },
   …
 }
@@ -133,7 +133,7 @@ of Bob in the Book Club are two follows:
 
 ```
 ankh:<alice>/<follow>/<bob>
-ankh:did:key:uoCQQb8w…k2lu/<space>/01m98r3w0f9y2q8m5d1h6t4bzk/<alice>/<follow>/<bob>
+ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk/<alice>/<follow>/<bob>
 ```
 
 The space's own address is a prefix of the address of everything in it
@@ -173,10 +173,10 @@ records of the core kind `member`, one per member, in the space:
 
 ```json
 {
-  "author": "did:key:uoCQQb8w…k2lu",
+  "author": "did:key:uoCQQb8w…k2lQ",
   "kind": "<member>",
-  "slot": "did:key:uoCQVf6g…tppm",
-  "space": "ankh:did:key:uoCQQb8w…k2lu/<space>/01m98r3w0f9y2q8m5d1h6t4bzk",
+  "slot": "did:key:uoCQVf6g…tppw",
+  "space": "ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk",
   "body": { "role": "writer" },
   …
 }
@@ -230,9 +230,9 @@ in `ids` and `addresses` what to remove, as a deletion's does
   "author": "did:key:uoCQ1CJy…dKsw",
   "kind": "<removal>",
   "published": "2026-12-16T09:00:00.000Z",
-  "space": "ankh:did:key:uoCQQb8w…k2lu/<space>/01m98r3w0f9y2q8m5d1h6t4bzk",
+  "space": "ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk",
   "body": {
-    "addresses": ["ankh:did:key:uoCQQb8w…k2lu/<space>/01m98r3w0f9y2q8m5d1h6t4bzk/did:key:uoCQM4LL…0ry7/<post>/01m98t1q2w3e4r5t6y7u8i9o0p"],
+    "addresses": ["ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk/did:key:uoCQM4LL…0ryg/<post>/01m98t1q2w3e4r5t6y7u8i9o0p"],
     "content": "Spam."
   },
   …
@@ -311,7 +311,7 @@ or `deleted`. It asks two things:
    `409` with `space-missing`, naming the space:
 
    ```json
-   { "error": "space-missing", "message": "publish the space record first", "space": "ankh:did:key:uoCQQb8w…k2lu/<space>/01m98r3w0f9y2q8m5d1h6t4bzk" }
+   { "error": "space-missing", "message": "publish the space record first", "space": "ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk" }
    ```
 
    The same answer for both, so that publishing never tells someone outside a
@@ -358,7 +358,7 @@ addresses, or `$exists: true` for every space the asker may read. Any other
 filter matches only public records.
 
 ```json
-{ "where": { "space": "ankh:did:key:uoCQQb8w…k2lu/<space>/01m98r3w0f9y2q8m5d1h6t4bzk", "kind": "<post>" } }
+{ "where": { "space": "ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk", "kind": "<post>" } }
 ```
 
 So a client that asks for an author's posts gets their public posts, never

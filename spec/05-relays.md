@@ -158,7 +158,7 @@ A relay that refuses a request answers with an error status and a JSON body
 saying why:
 
 ```json
-{ "error": "missing", "message": "publish the versions it replaces first", "missing": ["bafkreibbb2…43"] }
+{ "error": "missing", "message": "publish the versions it replaces first", "missing": ["bafkreibbb2…44"] }
 ```
 
 - `error` is a code from the table below, for software. Clients act on the
@@ -204,7 +204,7 @@ Host: relay.example.com
 Content-Type: application/json
 Content-Encoding: zstd
 
-{"id": "bafkreiccc3…", "author": "did:key:uoCQVf6g…tppm", …}
+{"id": "bafkreiccc3…", "author": "did:key:uoCQVf6g…tppw", …}
 ```
 
 A relay MUST validate it ([04 §2](04-records.md#2-validation)) before storing
@@ -271,7 +271,7 @@ received the earlier versions of an edit, or one branch of a merge), the
 relay answers `409` with `missing`, listing their ids:
 
 ```json
-{ "error": "missing", "message": "publish the versions it replaces first", "missing": ["bafkreibbb2…43"] }
+{ "error": "missing", "message": "publish the versions it replaces first", "missing": ["bafkreibbb2…44"] }
 ```
 
 The client publishes those versions, oldest first, fetching them from other
@@ -283,7 +283,7 @@ version), the address forks ([04 §6.1](04-records.md#61-addresses)). The relay
 says so with `forked`, the ids of the address's other heads:
 
 ```json
-{ "id": "bafkreiccc3…", "forked": ["bafkreibbb2…43"] }
+{ "id": "bafkreiccc3…", "forked": ["bafkreibbb2…44"] }
 ```
 
 The client fetches those heads, merges its change with theirs, and publishes
@@ -337,7 +337,7 @@ POST /query HTTP/2
 Host: relay.example.com
 Content-Type: application/json
 
-{"where": {"kind": "<post>", "author": {"$in": ["did:key:uoCQVf6g…tppm", …]}}}
+{"where": {"kind": "<post>", "author": {"$in": ["did:key:uoCQVf6g…tppw", …]}}}
 ```
 
 A relay MAY also take the query in the body with `QUERY`
@@ -353,7 +353,7 @@ only a `GET` without `Authorization` is made without a CORS preflight
 cursor if there are more (below):
 
 ```json
-{ "records": [{ "id": "bafkreiccc3…", … }, { "id": "bafkreibbb2…43", … }], "next": "c2FtcGxl" }
+{ "records": [{ "id": "bafkreiccc3…", … }, { "id": "bafkreibbb2…44", … }], "next": "c2FtcGxl" }
 ```
 
 or refuses the query with an error (§1.6), such as `invalid` or
@@ -365,7 +365,7 @@ A query is a JSON object:
 
 ```json
 {
-  "where": { "kind": { "$in": ["<post>", "<repost>"] }, "author": { "$in": ["did:key:uoCQVf6g…tppm", "did:key:uoCQ1CJy…dKsw"] } },
+  "where": { "kind": { "$in": ["<post>", "<repost>"] }, "author": { "$in": ["did:key:uoCQVf6g…tppw", "did:key:uoCQ1CJy…dKsw"] } },
   "sort": { "published": -1 },
   "limit": 50
 }
@@ -524,7 +524,7 @@ with some:
 
 ```json
 { "where": { "kind": "<post>", "$or": [
-    { "author": { "$in": { "$from": { "kind": "<follow>", "author": "did:key:uoCQVf6g…tppm" }, "$select": "slot" } } },
+    { "author": { "$in": { "$from": { "kind": "<follow>", "author": "did:key:uoCQVf6g…tppw" }, "$select": "slot" } } },
     { "meta.work": { "$gte": 20 } } ] } }
 ```
 
@@ -706,7 +706,7 @@ gives `meta.lang`, its language:
 ```
 
 ```json
-{ "id": "bafkreibbb2…e3", "author": "did:key:uoCQVf6g…tppm", "key": "bafkreig3y…3ekm", "kind": "<post>",
+{ "id": "bafkreibbb2…e4", "author": "did:key:uoCQVf6g…tppw", "key": "bafkreig3y…3ekm", "kind": "<post>",
   "published": "2026-12-06T22:33:20.123Z", "updated": "2026-12-06T22:33:20.123Z", "slot": "p6yqcueapkm3x",
   "body": { "content": "Falcon signatures are 666 bytes. Worth it." },
   "sig": "…666 bytes…",
@@ -716,14 +716,14 @@ gives `meta.lang`, its language:
 The titles of an author's articles, with their addresses, and nothing else:
 
 ```json
-{ "where": { "kind": "<article>", "author": "did:key:uoCQVf6g…tppm" },
+{ "where": { "kind": "<article>", "author": "did:key:uoCQVf6g…tppw" },
   "fields": { "published": 1, "body.title": 1, "body.image.url": 1, "meta.address": 1 } }
 ```
 
 ```json
 { "id": "bafkreic4d3…6a", "published": "2026-12-06T22:33:20.123Z",
   "body": { "title": "Why Ankh", "image": { "url": "https://example.com/cover.jpg" } },
-  "meta": { "address": "ankh:did:key:uoCQVf6g…tppm/<article>/why-ankh" } }
+  "meta": { "address": "ankh:did:key:uoCQVf6g…tppw/<article>/why-ankh" } }
 ```
 
 A feed without signatures, from a relay the client trusts, which saves half
@@ -762,8 +762,8 @@ accounts:
 ```json
 { "kind": "<post>",
   "author": {
-    "$in":  { "$from": { "kind": "<follow>", "author": "did:key:uoCQVf6g…tppm" }, "$select": "slot" },
-    "$nin": { "$from": { "kind": "<mute>",   "author": "did:key:uoCQVf6g…tppm" }, "$select": "slot" } } }
+    "$in":  { "$from": { "kind": "<follow>", "author": "did:key:uoCQVf6g…tppw" }, "$select": "slot" },
+    "$nin": { "$from": { "kind": "<mute>",   "author": "did:key:uoCQVf6g…tppw" }, "$select": "slot" } } }
 ```
 
 A follow's slot is the identity it follows, written as `author` is
@@ -786,16 +786,16 @@ The posts a user reacted to; the replies to a user, with no join; and the
 replies to the versions of a user's posts that are current:
 
 ```json
-{ "meta.address": { "$in": { "$from": { "kind": "<reaction>", "author": "did:key:uoCQVf6g…tppm" }, "$select": "slot" } } }
+{ "meta.address": { "$in": { "$from": { "kind": "<reaction>", "author": "did:key:uoCQVf6g…tppw" }, "$select": "slot" } } }
 ```
 
 ```json
-{ "kind": "<post>", "body.reply.author": "did:key:uoCQVf6g…tppm" }
+{ "kind": "<post>", "body.reply.author": "did:key:uoCQVf6g…tppw" }
 ```
 
 ```json
 { "kind": "<post>",
-  "body.reply.id": { "$in": { "$from": { "kind": "<post>", "author": "did:key:uoCQVf6g…tppm" }, "$select": "id" } } }
+  "body.reply.id": { "$in": { "$from": { "kind": "<post>", "author": "did:key:uoCQVf6g…tppw" }, "$select": "id" } } }
 ```
 
 Subqueries are for anything that depends on other records: feeds, mutes,
@@ -838,7 +838,7 @@ can ask about a record (§2.2), not how a relay keeps it.
   modes:
 
   ```json
-  { "cid": "bafkreicxde…73", "unindexed": { "title": ["prefix"] } }
+  { "cid": "bafkreicxde…74", "unindexed": { "title": ["prefix"] } }
   ```
 
 A relay MAY refuse any query, with `422` and `unsupported`, and a reason:
@@ -886,7 +886,7 @@ with `Content-Type: text/event-stream`, `Cache-Control: no-store` and
 ```
 event: record
 id: 8f2k1
-data: {"id":"bafkreiccc3…","author":"did:key:uoCQVf6g…tppm",…}
+data: {"id":"bafkreiccc3…","author":"did:key:uoCQVf6g…tppw",…}
 
 event: live
 data: {}
@@ -1069,7 +1069,7 @@ client fetches every version of the key record its `key` names, since a key's
 state comes from all of them ([03 §3](03-keys.md#3-a-keys-state)):
 
 ```json
-{ "versions": "all", "where": { "author": "did:key:uoCQVf6g…tppm", "kind": "<key>", "slot": "bafkreig3y…3ekm" } }
+{ "versions": "all", "where": { "author": "did:key:uoCQVf6g…tppw", "kind": "<key>", "slot": "bafkreig3y…3ekm" } }
 ```
 
 or every key record of an identity, with `"where": {"author": …, "kind": "<key>"}`.
