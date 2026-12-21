@@ -4,6 +4,7 @@
 //
 // npm run dev serves it, rebuilding on changes (dev.mjs).
 
+import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, posix, relative } from 'node:path';
@@ -47,6 +48,8 @@ const PAGES = [
   { src: 'spec/09-conventions.md', out: '09-conventions.html' },
   { src: 'spec/10-channels.md', out: '10-channels.html' },
   { src: 'spec/11-spaces.md', out: '11-spaces.html' },
+  // Made from 04 §10's table and the definitions in the vectors (kindsPage).
+  { src: 'spec/04-records.md#10-kinds-this-specification-defines', out: 'kinds.html', nav: 'Kinds', generate: () => kindsPage() },
   { group: 'Background' },
   { src: 'docs/rationale.md', out: 'rationale.html' },
   { src: 'docs/todo.md', out: 'todo.html' },
@@ -64,6 +67,109 @@ const FONTS = [
   '@fontsource-variable/inter/files/inter-latin-opsz-italic.woff2',
   '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2',
 ];
+
+/** A generated page's Markdown, or a page's file. */
+const source = (page) => (page.generate ? page.generate() : readFileSync(join(root, page.src), 'utf8'));
+
+/**
+ * JSON in canonical form (01 §1, RFC 8785): members sorted by their names'
+ * UTF-16 code units, no whitespace. Definitions hold only strings, integers,
+ * booleans, arrays and objects, which JSON.stringify writes as JCS does.
+ */
+function canonical(x) {
+  if (Array.isArray(x)) return `[${x.map(canonical).join(',')}]`;
+  if (x && typeof x === 'object') {
+    const keys = Object.keys(x).sort();
+    return `{${keys.map((k) => `${JSON.stringify(k)}:${canonical(x[k])}`).join(',')}}`;
+  }
+  return JSON.stringify(x);
+}
+
+const BASE58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+
+/** The bytes of a base58btc CID (01 §2), `z` and all. */
+function cidBytes(cid) {
+  if (!cid.startsWith('z')) throw new Error(`${cid}: not base58btc`);
+  let n = 0n;
+  for (const c of cid.slice(1)) {
+    const d = BASE58.indexOf(c);
+    if (d < 0) throw new Error(`${cid}: not base58btc`);
+    n = n * 58n + BigInt(d);
+  }
+  const hex = n.toString(16);
+  return Buffer.from(hex.length % 2 ? `0${hex}` : hex, 'hex');
+}
+
+/** The heading id marked-gfm-heading-id gives a heading. */
+const slug = (text) =>
+  text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\p{M}\s_-]/gu, '')
+    .replace(/\s/g, '-');
+
+/**
+ * The official kinds, from the table in 04 §10, each with its definition from
+ * the vectors, checked against its id, and the canonical bytes served at
+ * /ipfs/<kind>. Fails the build if a definition doesn't hash to its kind.
+ */
+function officialKinds() {
+  const records = readFileSync(join(root, 'spec/04-records.md'), 'utf8');
+  const section = /^## 10\. Kinds this specification defines\n([\s\S]*?)(?=^## |^### )/m.exec(records)?.[1];
+  if (!section) throw new Error('spec/04-records.md: no §10 table of kinds');
+  const vectors = JSON.parse(readFileSync(join(root, 'ref/vectors/kinds.json'), 'utf8'));
+  const byId = new Map(vectors.valid.map((v) => [v.id, v.definition]));
+  // Headings in 04, by section number, for the table's bare "§8".
+  const headings = new Map(
+    [...records.matchAll(/^#{2,4} ((\d+(?:\.\d+)*)\.? .+)$/gm)].map(([, text, num]) => [num, slug(text)]),
+  );
+  const rows = [...section.matchAll(/^\| `([a-z-]+)` \| `(z\w+)` \| (.+?) \| (.+?) \|$/gm)];
+  if (!rows.length) throw new Error('spec/04-records.md: §10 table has no kinds');
+  const core = /The first (\w+) are core/.exec(section)?.[1];
+  const coreCount = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 }[core] ?? 0;
+  return rows.map(([, name, id, storage, definedIn], i) => {
+    const definition = byId.get(id);
+    if (!definition) throw new Error(`ref/vectors/kinds.json: no definition for ${name} (${id})`);
+    const bytes = Buffer.from(canonical(definition), 'utf8');
+    const cid = cidBytes(id);
+    const hash = createHash('sha256').update(bytes).digest();
+    if (!cid.subarray(-32).equals(hash)) throw new Error(`${name}: its definition doesn't hash to ${id}`);
+    const where = definedIn.replace(/^§(\d+(?:\.\d+)*)$/, (s, num) => `[04 ${s}](04-records.md#${headings.get(num)})`);
+    return { name, id, storage, where, core: i < coreCount, definition, bytes };
+  });
+}
+
+/** The page of official kinds, in Markdown, linked as if it were in spec/. */
+function kindsPage() {
+  const kinds = officialKinds();
+  const sections = kinds.map(
+    (k) => `## \`${k.name}\`
+
+- **Id:** \`${k.id}\`
+- **Storage, slot:** ${k.storage}
+- **Core:** ${k.core ? 'yes, every relay has it ([04 §5.7](04-records.md#57-core-kinds))' : 'no, relays learn it when given its definition ([05 §6.2](05-relays.md#62-giving-a-relay-a-definition))'}
+- **Defined in:** ${k.where}
+- **Served at:** <a href="ipfs/${k.id}"><code>/ipfs/${k.id}</code></a>
+
+\`\`\`json
+${JSON.stringify(k.definition, null, 2)}
+\`\`\`
+`,
+  );
+  return `# Kinds
+
+The kinds this specification defines
+([04 §10](04-records.md#10-kinds-this-specification-defines)), each with its
+definition. A kind is the CID of its definition's canonical form
+([04 §5.1](04-records.md#51-kind-ids)), so anyone can check a definition by
+hashing it, wherever it came from.
+
+This site serves each one as relays do
+([05 §6.1](05-relays.md#61-serving-definitions)), at \`/ipfs/<kind>\`: the
+exact bytes the CID names, on one line, rather than indented as they are
+shown here. It is not a relay, and takes no definitions.
+
+${sections.join('\n')}`;
+}
 
 const pages = PAGES.filter((p) => p.src);
 const bySrc = new Map(pages.map((p) => [p.src, p]));
@@ -176,8 +282,7 @@ const marked = new Marked(gfmHeadingId(), highlight, {
 
 function render(page) {
   currentSrc = page.src;
-  const md = readFileSync(join(root, page.src), 'utf8');
-  const body = marked.parse(md);
+  const body = marked.parse(source(page));
   const headings = [...getHeadingList()];
   const h1 = headings.find((h) => h.level === 1);
   return { body, headings, title: h1 ? h1.raw : page.src };
@@ -305,7 +410,7 @@ ${content}
     ${pager(i)}
     <footer class="footer">
       <span>${ANKH} ${escape(TITLE)} · ${STATUS}</span>
-      <span>Source: <code>${escape(page.src)}</code></span>
+      <span>Source: ${(page.generate ? ['spec/04-records.md', 'ref/vectors/kinds.json'] : [page.src]).map((s) => `<code>${escape(s)}</code>`).join(', ')}</span>
     </footer>
   </main>
   ${toc(headings)}
@@ -321,13 +426,16 @@ pages.forEach((p, i) => writeFileSync(join(dist, p.out), html(p, i)));
 copyFileSync(join(here, 'style.css'), join(dist, 'style.css'));
 copyFileSync(join(here, 'site.js'), join(dist, 'site.js'));
 writeFileSync(join(dist, 'favicon.svg'), FAVICON);
+// Each official kind's definition at /ipfs/<kind>, as relays serve it (05 §6.1).
+mkdirSync(join(dist, 'ipfs'));
+for (const k of officialKinds()) writeFileSync(join(dist, 'ipfs', k.id), k.bytes);
 for (const font of FONTS) copyFileSync(require.resolve(font), join(dist, 'fonts', posix.basename(font)));
 
 // Report links that lead nowhere, so they get fixed in the Markdown.
 const byOut = new Map(pages.map((p) => [p.out, p]));
 let broken = 0;
 for (const p of pages) {
-  const md = readFileSync(join(root, p.src), 'utf8');
+  const md = source(p);
   for (const [, href] of md.matchAll(/\]\(([^)\s]+)\)/g)) {
     const to = resolveLink(href, p.src);
     if (to === null) {

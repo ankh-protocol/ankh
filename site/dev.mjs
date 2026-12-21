@@ -21,7 +21,7 @@ const host = process.env.HOST ?? '127.0.0.1';
 const WATCH = [
   { dir: join(root, 'spec'), recursive: true },
   { dir: join(root, 'docs'), recursive: true },
-  { dir: join(root, 'ref', 'vectors') },
+  { dir: join(root, 'ref', 'vectors'), also: ['kinds.json'] },
   { dir: root, only: ['README.md'] },
   { dir: here, only: ['build.mjs', 'style.css', 'site.js'] },
 ];
@@ -75,9 +75,72 @@ for (const w of WATCH) {
   watch(w.dir, { recursive: w.recursive ?? false }, (_, name) => {
     if (!name) return;
     const file = join(w.dir, name.toString());
-    if (w.only ? !w.only.includes(name.toString()) : extname(file) !== '.md') return;
+    const wanted = w.only ? w.only.includes(name.toString()) : extname(file) === '.md' || w.also?.includes(name.toString());
+    if (!wanted) return;
     changed(file);
   });
+}
+
+/** An error as relays answer one (05 §1.6). */
+function fail(res, status, code, message, headers = {}) {
+  res
+    .writeHead(status, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', ...headers })
+    .end(JSON.stringify({ error: code, message }));
+}
+
+/**
+ * GET /ipfs/<kind>, as relays serve a definition (05 §6.1): the bytes the
+ * build wrote, as JSON or, asked for, a raw block, immutable, with the CID as
+ * the ETag. The site takes no definitions, so PUT is refused.
+ */
+async function definition(req, res, rest) {
+  const cors = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Expose-Headers': 'ETag',
+  };
+  if (req.method === 'OPTIONS') {
+    res
+      .writeHead(204, { ...cors, 'Access-Control-Allow-Methods': 'GET, HEAD', 'Access-Control-Allow-Headers': 'Accept, If-None-Match', 'Access-Control-Max-Age': '86400' })
+      .end();
+    return;
+  }
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    fail(res, 405, 'invalid', 'this site serves definitions and takes none; give them to a relay', { Allow: 'GET, HEAD' });
+    return;
+  }
+  // No paths under a CID, and nothing that isn't one.
+  if (!/^z[1-9A-HJ-NP-Za-km-z]+$/.test(rest)) {
+    fail(res, 404, 'not-found', 'no such definition');
+    return;
+  }
+  let body;
+  try {
+    body = await readFile(join(dist, 'ipfs', rest));
+  } catch {
+    fail(res, 404, 'not-found', 'no such definition');
+    return;
+  }
+  const url = new URL(req.url ?? '/', 'http://dev');
+  const format = url.searchParams.get('format');
+  if (format && format !== 'raw') {
+    fail(res, 406, 'invalid', `no format ${format}; only raw`);
+    return;
+  }
+  const raw = format === 'raw' || /application\/vnd\.ipld\.raw/i.test(req.headers.accept ?? '');
+  const etag = `"${rest}"`;
+  const headers = {
+    ...cors,
+    'Content-Type': raw ? 'application/vnd.ipld.raw' : 'application/json',
+    'Cache-Control': 'public, max-age=29030400, immutable',
+    ETag: etag,
+    Vary: 'Accept',
+  };
+  const match = req.headers['if-none-match'];
+  if (match && match.split(',').some((t) => t.trim() === etag || t.trim() === '*')) {
+    res.writeHead(304, headers).end();
+    return;
+  }
+  res.writeHead(200, { ...headers, 'Content-Length': body.length }).end(req.method === 'HEAD' ? undefined : body);
 }
 
 const server = createServer(async (req, res) => {
@@ -87,6 +150,10 @@ const server = createServer(async (req, res) => {
     res.write(': waiting for builds\n\n');
     clients.add(res);
     req.on('close', () => clients.delete(res));
+    return;
+  }
+  if (path.startsWith('/ipfs/')) {
+    await definition(req, res, path.slice('/ipfs/'.length));
     return;
   }
   const file = normalize(join(dist, path.endsWith('/') ? path + 'index.html' : path));

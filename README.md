@@ -144,6 +144,12 @@ npm run build     # also warns about links to headings that don't exist
 npm run dev       # serves it at http://localhost:8642, rebuilding and reloading on changes
 ```
 
+Its Kinds page lists the kinds [04 §10](spec/04-records.md#10-kinds-this-specification-defines)
+defines with their definitions, taken from the [test vectors](ref/vectors/)
+and checked against their ids, and the site serves each definition at
+`/ipfs/<kind>` as relays do ([05 §6.1](spec/05-relays.md#61-serving-definitions)).
+`npm run dev` sends the headers relays send there; a static host sends its own.
+
 ## Conventions
 
 The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as described
