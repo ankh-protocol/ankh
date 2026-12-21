@@ -1,0 +1,108 @@
+// Serves site/dist, rebuilds it when the Markdown or the site's own files
+// change, and reloads open pages when a build finishes.
+//
+//   cd site && npm ci && npm run dev        # http://localhost:8642
+//   PORT=9000 npm run dev
+
+import { spawn } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
+import { watch } from 'node:fs';
+import { createServer } from 'node:http';
+import { dirname, extname, join, normalize, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, '..');
+const dist = join(here, 'dist');
+const port = Number(process.env.PORT ?? 8642);
+const host = process.env.HOST ?? '127.0.0.1';
+
+/** What to watch: directories of Markdown, and the files the build reads besides. */
+const WATCH = [
+  { dir: join(root, 'spec'), recursive: true },
+  { dir: join(root, 'docs'), recursive: true },
+  { dir: join(root, 'ref', 'vectors') },
+  { dir: root, only: ['README.md'] },
+  { dir: here, only: ['build.mjs', 'style.css', 'site.js'] },
+];
+
+const TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
+};
+
+/** Added to every page: reload when a build finishes. */
+const RELOAD = `<script>new EventSource('/__reload').addEventListener('reload', () => location.reload());</script>`;
+
+/** Pages open in a browser, waiting to be told to reload. */
+const clients = new Set();
+
+let building = false;
+let again = false;
+
+/** Run build.mjs in a process of its own, so every build reads the files afresh. */
+function build() {
+  if (building) {
+    again = true;
+    return;
+  }
+  building = true;
+  const started = Date.now();
+  const child = spawn(process.execPath, [join(here, 'build.mjs')], { cwd: here, stdio: 'inherit' });
+  child.on('exit', (code) => {
+    building = false;
+    console.log(code === 0 ? `  in ${Date.now() - started} ms` : `  build failed (exit ${code})`);
+    if (again) {
+      again = false;
+      build();
+      return;
+    }
+    for (const res of clients) res.write('event: reload\ndata: {}\n\n');
+  });
+}
+
+let timer;
+function changed(file) {
+  console.log(`changed: ${relative(root, file)}`);
+  clearTimeout(timer);
+  timer = setTimeout(build, 50);
+}
+
+for (const w of WATCH) {
+  watch(w.dir, { recursive: w.recursive ?? false }, (_, name) => {
+    if (!name) return;
+    const file = join(w.dir, name.toString());
+    if (w.only ? !w.only.includes(name.toString()) : extname(file) !== '.md') return;
+    changed(file);
+  });
+}
+
+const server = createServer(async (req, res) => {
+  const path = decodeURIComponent(new URL(req.url ?? '/', 'http://dev').pathname);
+  if (path === '/__reload') {
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' });
+    res.write(': waiting for builds\n\n');
+    clients.add(res);
+    req.on('close', () => clients.delete(res));
+    return;
+  }
+  const file = normalize(join(dist, path.endsWith('/') ? path + 'index.html' : path));
+  if (!file.startsWith(dist)) {
+    res.writeHead(403).end();
+    return;
+  }
+  try {
+    let body = await readFile(file);
+    const type = TYPES[extname(file)] ?? 'application/octet-stream';
+    if (extname(file) === '.html') body = Buffer.from(body.toString('utf8').replace('</body>', `${RELOAD}</body>`));
+    res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' }).end(body);
+  } catch {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end(`no ${path} in site/dist\n`);
+  }
+});
+
+build();
+server.listen(port, host, () => console.log(`serving site/dist at http://${host === '127.0.0.1' ? 'localhost' : host}:${port}, rebuilding on changes`));

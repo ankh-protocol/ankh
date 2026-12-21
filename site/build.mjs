@@ -1,6 +1,8 @@
 // Builds the spec into a static website in site/dist.
 //
 //   cd site && npm ci && npm run build
+//
+// npm run dev serves it, rebuilding on changes (dev.mjs).
 
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';

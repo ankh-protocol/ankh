@@ -141,6 +141,7 @@ navigation, in `site/dist`:
 cd site
 npm ci
 npm run build     # also warns about links to headings that don't exist
+npm run dev       # serves it at http://localhost:8642, rebuilding and reloading on changes
 ```
 
 ## Conventions
