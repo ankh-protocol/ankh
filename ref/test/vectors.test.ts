@@ -5,7 +5,7 @@ import { formatAddress, parseAddress } from '../src/address.ts';
 import { MULTICODEC, parseKey, verify, type Context } from '../src/algs.ts';
 import { b64u, canonical, concat, digestOf, hex, isTimestamp, varint } from '../src/codec.ts';
 import { hllAdd, hllDecode, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
-import { definitionResponse, parseQueryString, publishResponse, queryTarget } from '../src/http.ts';
+import { definitionResponse, parseQueryString, publishResponse, putTypeRefusal, queryTarget } from '../src/http.ts';
 import { resolveKey } from '../src/keys.ts';
 import { compilePattern } from '../src/iregexp.ts';
 import { checkDefinition, definitionBytes, kindOf, kinds, type Definition } from '../src/kinds.ts';
@@ -77,7 +77,10 @@ test('kind vectors: each definition hashes to its id, and the invalid ones are r
   }
   for (const k of v.invalid) assert.throws(() => checkDefinition(k.definition), (e: Error) => e.message === `invalid: ${k.reason}`, k.name);
   const store = newStore(() => 0);
-  for (const u of v.uploads) assert.deepEqual(definitionResponse(u.cid, store.addDefinition(u.cid, b64u.decode(u.bytes))), u.expected, u.name);
+  for (const u of v.uploads) {
+    const answer = putTypeRefusal(u.type ?? undefined) ?? definitionResponse(u.cid, store.addDefinition(u.cid, b64u.decode(u.bytes)));
+    assert.deepEqual(answer, u.expected, u.name);
+  }
   for (const p of v.patterns) {
     if (!p.valid) {
       assert.throws(() => compilePattern(p.pattern), (e: Error) => e.message === `invalid: ${p.reason}`, p.pattern);

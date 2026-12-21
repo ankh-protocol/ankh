@@ -19,6 +19,7 @@ import {
   MEMBERS,
   parseQueryString,
   publishResponse,
+  putTypeRefusal,
   queryTarget,
   RAW_BLOCK,
   REMOVAL_KIND,
@@ -416,6 +417,9 @@ export function createRelay(config: Partial<Config> = {}, now: () => number = ()
         throw new Refusal(errorResponse('auth-required', 'this relay takes definitions only from authenticated requests'), { 'WWW-Authenticate': 'Ankh' });
       }
       if (url.search !== '') throw refuse('invalid', 'a PUT to /ipfs/ takes nothing in its URL but the CID');
+      // The media type says what the bytes are for: today only a kind's definition (05 §6.2).
+      const typeRefusal = putTypeRefusal(req.headers['content-type']);
+      if (typeRefusal) throw new Refusal(typeRefusal);
       const bytes = await readBytes(req, c.limits.maxRecordBytes);
       const r = definitionResponse(cid, store.addDefinition(cid, new Uint8Array(bytes)));
       return send(req, res, r.status, r.body, r.status === 201 ? { Location: `${c.url}/ipfs/${cid}` } : {});

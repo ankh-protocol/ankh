@@ -1,5 +1,5 @@
 {
-  "description": "Kind definitions (04 §5): each valid definition with its id, the digest of its canonical form (04 §5.1), and the body paths it indexes with their modes (04 §5.4); definitions that are invalid (04 §5.5), each with the reason this implementation gives; definitions given to a relay with PUT /ipfs/<cid> (05 §6), in order, to a relay that knows only the core kinds and every index mode 04 §5.4 defines, each with its bytes in base64url and what the relay answers; and patterns (04 §5.3), I-Regexps (RFC 9485) that are and aren't allowed, each allowed one with how many atoms it has written out and strings it matches as a whole or doesn't, each refused one with the reason.",
+  "description": "Kind definitions (04 §5): each valid definition with its id, the digest of its canonical form (04 §5.1), and the body paths it indexes with their modes (04 §5.4); definitions that are invalid (04 §5.5), each with the reason this implementation gives; definitions given to a relay with PUT /ipfs/<cid> (05 §6), in order, to a relay that knows only the core kinds and every index mode 04 §5.4 defines, each with its bytes in base64url, the Content-Type it is put with (null for none) and what the relay answers; and patterns (04 §5.3), I-Regexps (RFC 9485) that are and aren't allowed, each allowed one with how many atoms it has written out and strings it matches as a whole or doesn't, each refused one with the reason.",
   "valid": [
     {
       "name": "key (the spec's)",
@@ -2420,8 +2420,35 @@
   ],
   "uploads": [
     {
+      "name": "the definition of note as application/json: refused, as the type doesn't say it is a definition",
+      "cid": "z3v8AuaXD54B85QWjDtZV525p9C18nGjQyuu5BazhHqCtfgkios",
+      "type": "application/json",
+      "bytes": "eyJmaWVsZHMiOnsiY29udGVudCI6eyJ0eXBlIjoic3RyaW5nIn0sInRvcGljcyI6eyJvZiI6eyJ0eXBlIjoic3RyaW5nIn0sInR5cGUiOiJhcnJheSJ9fSwibmFtZSI6Im5vdGUiLCJzdG9yYWdlIjoicmVndWxhciJ9",
+      "expected": {
+        "status": 415,
+        "body": {
+          "error": "invalid",
+          "message": "this relay takes application/vnd.ankh.kind+json at /ipfs/, and the request is application/json"
+        }
+      }
+    },
+    {
+      "name": "the definition of note without a Content-Type: refused",
+      "cid": "z3v8AuaXD54B85QWjDtZV525p9C18nGjQyuu5BazhHqCtfgkios",
+      "type": null,
+      "bytes": "eyJmaWVsZHMiOnsiY29udGVudCI6eyJ0eXBlIjoic3RyaW5nIn0sInRvcGljcyI6eyJvZiI6eyJ0eXBlIjoic3RyaW5nIn0sInR5cGUiOiJhcnJheSJ9fSwibmFtZSI6Im5vdGUiLCJzdG9yYWdlIjoicmVndWxhciJ9",
+      "expected": {
+        "status": 415,
+        "body": {
+          "error": "invalid",
+          "message": "this relay takes application/vnd.ankh.kind+json at /ipfs/, and the request is without a Content-Type"
+        }
+      }
+    },
+    {
       "name": "the definition of note, at its kind: learned",
       "cid": "z3v8AuaXD54B85QWjDtZV525p9C18nGjQyuu5BazhHqCtfgkios",
+      "type": "application/vnd.ankh.kind+json",
       "bytes": "eyJmaWVsZHMiOnsiY29udGVudCI6eyJ0eXBlIjoic3RyaW5nIn0sInRvcGljcyI6eyJvZiI6eyJ0eXBlIjoic3RyaW5nIn0sInR5cGUiOiJhcnJheSJ9fSwibmFtZSI6Im5vdGUiLCJzdG9yYWdlIjoicmVndWxhciJ9",
       "expected": {
         "status": 201,
@@ -2433,6 +2460,7 @@
     {
       "name": "the same again: already known",
       "cid": "z3v8AuaXD54B85QWjDtZV525p9C18nGjQyuu5BazhHqCtfgkios",
+      "type": "application/vnd.ankh.kind+json",
       "bytes": "eyJmaWVsZHMiOnsiY29udGVudCI6eyJ0eXBlIjoic3RyaW5nIn0sInRvcGljcyI6eyJvZiI6eyJ0eXBlIjoic3RyaW5nIn0sInR5cGUiOiJhcnJheSJ9fSwibmFtZSI6Im5vdGUiLCJzdG9yYWdlIjoicmVndWxhciJ9",
       "expected": {
         "status": 200,
@@ -2445,6 +2473,7 @@
     {
       "name": "the definition of key, a core kind: already known",
       "cid": "z3v8AuaUuntbpGQbgBReM2QJBx85AAvbgKDwkYksiQwFsgNKYuA",
+      "type": "application/vnd.ankh.kind+json",
       "bytes": "eyJkZWxldGFibGUiOmZhbHNlLCJleHBpcmVzIjoiZm9yYmlkZGVuIiwiZmllbGRzIjp7ImFsbG93Ijp7Im1heCI6OCwibWluIjoxLCJvZiI6eyJtYXgiOjEwMjQsInR5cGUiOiJmaWx0ZXIifSwidHlwZSI6ImFycmF5In0sImNvbnRlbnQiOnsidHlwZSI6InN0cmluZyJ9LCJlbmRvcnNlZCI6eyJtaW4iOjEsIm9mIjp7InR5cGUiOiJpZCJ9LCJ0eXBlIjoiYXJyYXkiLCJ1bmlxdWUiOnRydWV9LCJrZXkiOnsidHlwZSI6ImtleSJ9LCJuYW1lIjp7InR5cGUiOiJzdHJpbmcifSwicmV2b2tlZCI6eyJ0eXBlIjoic3RyaW5nIiwidmFsdWVzIjpbInJldGlyZWQiLCJjb21wcm9taXNlZCJdfSwidW50aWwiOnsidHlwZSI6InRpbWVzdGFtcCJ9fSwibmFtZSI6ImtleSIsInJlcXVpcmVkIjpbImtleSJdLCJzbG90Ijp7InR5cGUiOiJkaWdlc3QifSwic3RvcmFnZSI6ImFkZHJlc3NhYmxlIn0",
       "expected": {
         "status": 200,
@@ -2457,6 +2486,7 @@
     {
       "name": "place, with a mode no document defines: learned, with what is left out of its indexes",
       "cid": "z3v8AuacVLiy79qAvkTXTRMqdDXc3WiiBRE4NT2VHQc8MTtnF21",
+      "type": "application/vnd.ankh.kind+json",
       "bytes": "eyJmaWVsZHMiOnsiZ2VvaGFzaCI6eyJpbmRleCI6WyJleGFjdCIsImdlbyJdLCJtYXgiOjEyLCJ0eXBlIjoic3RyaW5nIn0sInRpdGxlIjp7ImluZGV4IjpbInByZWZpeCIsInRleHQiXSwibWF4IjoyMDAsInR5cGUiOiJzdHJpbmcifX0sIm5hbWUiOiJwbGFjZSIsInJlcXVpcmVkIjpbImdlb2hhc2giXSwic3RvcmFnZSI6InJlZ3VsYXIifQ",
       "expected": {
         "status": 201,
@@ -2473,6 +2503,7 @@
     {
       "name": "note's definition at another kind: refused",
       "cid": "z3v8AuacbmJmyspChfF15Vm4PkkEtMrrPrBf3GduKDcZizUFgzu",
+      "type": "application/vnd.ankh.kind+json",
       "bytes": "eyJmaWVsZHMiOnsiY29udGVudCI6eyJ0eXBlIjoic3RyaW5nIn0sInRvcGljcyI6eyJvZiI6eyJ0eXBlIjoic3RyaW5nIn0sInR5cGUiOiJhcnJheSJ9fSwibmFtZSI6Im5vdGUiLCJzdG9yYWdlIjoicmVndWxhciJ9",
       "expected": {
         "status": 400,
@@ -2485,6 +2516,7 @@
     {
       "name": "note's definition indented, at note's kind: refused, as the bytes aren't its canonical form",
       "cid": "z3v8AuaXD54B85QWjDtZV525p9C18nGjQyuu5BazhHqCtfgkios",
+      "type": "application/vnd.ankh.kind+json",
       "bytes": "ewogICJuYW1lIjogIm5vdGUiLAogICJzdG9yYWdlIjogInJlZ3VsYXIiLAogICJmaWVsZHMiOiB7CiAgICAiY29udGVudCI6IHsKICAgICAgInR5cGUiOiAic3RyaW5nIgogICAgfSwKICAgICJ0b3BpY3MiOiB7CiAgICAgICJ0eXBlIjogImFycmF5IiwKICAgICAgIm9mIjogewogICAgICAgICJ0eXBlIjogInN0cmluZyIKICAgICAgfQogICAgfQogIH0KfQ",
       "expected": {
         "status": 400,
@@ -2495,8 +2527,35 @@
       }
     },
     {
+      "name": "note's definition indented, at the CID of those bytes: refused, as they aren't its canonical form, and the CID is no kind's",
+      "cid": "z3v8AuaYeXdSxB2N3MmdnJMyozXtFvAVwjvuvehWDzNSYDBPCT9",
+      "type": "application/vnd.ankh.kind+json",
+      "bytes": "ewogICJuYW1lIjogIm5vdGUiLAogICJzdG9yYWdlIjogInJlZ3VsYXIiLAogICJmaWVsZHMiOiB7CiAgICAiY29udGVudCI6IHsKICAgICAgInR5cGUiOiAic3RyaW5nIgogICAgfSwKICAgICJ0b3BpY3MiOiB7CiAgICAgICJ0eXBlIjogImFycmF5IiwKICAgICAgIm9mIjogewogICAgICAgICJ0eXBlIjogInN0cmluZyIKICAgICAgfQogICAgfQogIH0KfQ",
+      "expected": {
+        "status": 400,
+        "body": {
+          "error": "invalid",
+          "message": "the bytes aren't the definition's canonical form"
+        }
+      }
+    },
+    {
+      "name": "note's definition with a member twice, at the CID of those bytes: refused, as they aren't the canonical form of what they parse to",
+      "cid": "z3v8Auabq7jJ6upkJTu7a8LQzr2eXmdCTzLG2QGLBafmjAXj6Wk",
+      "type": "application/vnd.ankh.kind+json",
+      "bytes": "eyJuYW1lIjoib3RoZXIiLCJmaWVsZHMiOnsiY29udGVudCI6eyJ0eXBlIjoic3RyaW5nIn0sInRvcGljcyI6eyJvZiI6eyJ0eXBlIjoic3RyaW5nIn0sInR5cGUiOiJhcnJheSJ9fSwibmFtZSI6Im5vdGUiLCJzdG9yYWdlIjoicmVndWxhciJ9",
+      "expected": {
+        "status": 400,
+        "body": {
+          "error": "invalid",
+          "message": "the bytes aren't the definition's canonical form"
+        }
+      }
+    },
+    {
       "name": "an invalid definition at its own CID: refused",
       "cid": "z3v8AuacGHfbwrFMiFMrcGHmAcc9pGbzhoFx6wVuSQKWJupnvZi",
+      "type": "application/vnd.ankh.kind+json",
       "bytes": "eyJuYW1lIjoiZXhhbXBsZSIsInN0b3JhZ2UiOiJyZWd1bGFyIn0",
       "expected": {
         "status": 400,
@@ -2509,6 +2568,7 @@
     {
       "name": "bytes at a CID of the raw codec: refused, as relays take only definitions",
       "cid": "zb2rhZfjRh2FHHB2RkHVEvL2vJnCTcu7kwRqgVsf9gpkLgteo",
+      "type": "application/vnd.ankh.kind+json",
       "bytes": "aGVsbG8",
       "expected": {
         "status": 422,

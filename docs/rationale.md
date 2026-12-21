@@ -310,10 +310,38 @@ what makes `/ipfs/` worth having, tools that recognize a gateway; and `GET`
 at `/ipfs/` with `PUT` somewhere else would split one resource across two
 URLs.
 
-A relay takes only definitions there, and isn't a store for files, which
-Blossom is for. Writes anyone can make are abused, so a relay may take
+A relay takes only definitions there today, and isn't a store for files,
+which Blossom is for. Writes anyone can make are abused, so a relay may take
 definitions only from authenticated requests, as its own policy, and refuse
 kinds it doesn't want to carry.
+
+**The media type says what the bytes are.** `/ipfs/` is generic so that other
+documents can be given there later, and a CID can't tell them apart: its
+codec says the bytes are JSON, not that they are a definition. But a relay
+has to know, since it refuses a definition that is invalid or that it won't
+index, and learns the kind of one it takes. So a definition is put with
+`Content-Type: application/vnd.ankh.kind+json`
+([05 §6.2](../spec/05-relays.md#62-giving-a-relay-a-definition)), which is
+what the header is for, and a relay answers `415` to a type it doesn't take.
+The alternatives were worse:
+
+- **Guessing from the bytes**, taking whatever parses as a definition as one,
+  is ambiguous exactly where it matters: a document that is almost a
+  definition might be an invalid one, to refuse, or some other document.
+- **A marker in the definition**, such as `"type": "kind"`, would make the
+  role part of the content, but change every kind, lengthen every
+  definition, and need a marker in every later kind of document: sniffing,
+  by convention.
+- **A path of its own** for putting definitions, such as `/kinds/<cid>`,
+  would split one resource across two URLs, as `PUT` elsewhere would.
+- **`application/json` with a `profile`** needs no registration, but clients
+  and proxies drop parameters, and matching on one is fiddly.
+
+A vendor type is registered with IANA, first come first served, which Ankh
+hasn't done yet. Being a kind is still a role more than a property of the
+bytes, and the type only lets the client say so up front: the same bytes are
+the same block, whatever type they came with. `GET` serves them as
+`application/json` or as a raw block, as a gateway does.
 
 What this costs: definitions can't be found by a query. Kinds are found by
 their `kind-info` records

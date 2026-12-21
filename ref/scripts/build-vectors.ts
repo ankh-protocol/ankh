@@ -5,7 +5,7 @@ import { CONTEXT, MULTICODEC, parseKey, type Alg } from '../src/algs.ts';
 import { b64u, canonical, digest, digestFromHash, digestOf, encodeSlot, H, hex, isTimestamp, utf8, varint } from '../src/codec.ts';
 import { createRecord, referenceTo, type Body, type AnkhRecord } from '../src/record.ts';
 import { hllAdd, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
-import { definitionResponse, percentEncode, publishResponse, queryTarget } from '../src/http.ts';
+import { definitionResponse, KIND_TYPE, percentEncode, publishResponse, putTypeRefusal, queryTarget } from '../src/http.ts';
 import { resolveKey } from '../src/keys.ts';
 import {
   AUTH_KIND,
@@ -325,20 +325,30 @@ function kindVectors() {
   const notADefinition = json({ name: 'example', storage: 'regular' });
   const indented = utf8(JSON.stringify(note, null, 2));
   const hello = utf8('hello');
+  const twice = utf8(canonical(note).replace('{', '{"name":"other",'));
   const uploadStore = new Store(() => T0);
   const uploads = [
+    { name: 'the definition of note as application/json: refused, as the type doesn\'t say it is a definition', cid: kindOf(note), bytes: definitionBytes(note), type: 'application/json' },
+    { name: 'the definition of note without a Content-Type: refused', cid: kindOf(note), bytes: definitionBytes(note), type: null },
     { name: 'the definition of note, at its kind: learned', cid: kindOf(note), bytes: definitionBytes(note) },
     { name: 'the same again: already known', cid: kindOf(note), bytes: definitionBytes(note) },
     { name: 'the definition of key, a core kind: already known', cid: KEY_KIND, bytes: definitionBytes(STANDARD_DEFINITIONS.key!) },
     { name: 'place, with a mode no document defines: learned, with what is left out of its indexes', cid: kindOf(place), bytes: definitionBytes(place) },
     { name: 'note\'s definition at another kind: refused', cid: kindOf(STANDARD_DEFINITIONS.profile!), bytes: definitionBytes(note) },
     { name: 'note\'s definition indented, at note\'s kind: refused, as the bytes aren\'t its canonical form', cid: kindOf(note), bytes: indented },
+    { name: 'note\'s definition indented, at the CID of those bytes: refused, as they aren\'t its canonical form, and the CID is no kind\'s', cid: jsonCid(indented), bytes: indented },
+    { name: 'note\'s definition with a member twice, at the CID of those bytes: refused, as they aren\'t the canonical form of what they parse to', cid: jsonCid(twice), bytes: twice },
     { name: 'an invalid definition at its own CID: refused', cid: jsonCid(notADefinition), bytes: notADefinition },
     { name: 'bytes at a CID of the raw codec: refused, as relays take only definitions', cid: digest(hello), bytes: hello },
-  ].map((u) => ({ name: u.name, cid: u.cid, bytes: b64u.encode(u.bytes), expected: definitionResponse(u.cid, uploadStore.addDefinition(u.cid, u.bytes)) }));
+  ].map((u) => {
+    // Each is put as a definition unless it says otherwise; null is no Content-Type at all.
+    const type: string | null = 'type' in u ? (u.type as string | null) : KIND_TYPE;
+    const expected = putTypeRefusal(type ?? undefined) ?? definitionResponse(u.cid, uploadStore.addDefinition(u.cid, u.bytes));
+    return { name: u.name, cid: u.cid, type, bytes: b64u.encode(u.bytes), expected };
+  });
   return {
     description:
-      'Kind definitions (04 §5): each valid definition with its id, the digest of its canonical form (04 §5.1), and the body paths it indexes with their modes (04 §5.4); definitions that are invalid (04 §5.5), each with the reason this implementation gives; definitions given to a relay with PUT /ipfs/<cid> (05 §6), in order, to a relay that knows only the core kinds and every index mode 04 §5.4 defines, each with its bytes in base64url and what the relay answers; and patterns (04 §5.3), I-Regexps (RFC 9485) that are and aren\'t allowed, each allowed one with how many atoms it has written out and strings it matches as a whole or doesn\'t, each refused one with the reason.',
+      'Kind definitions (04 §5): each valid definition with its id, the digest of its canonical form (04 §5.1), and the body paths it indexes with their modes (04 §5.4); definitions that are invalid (04 §5.5), each with the reason this implementation gives; definitions given to a relay with PUT /ipfs/<cid> (05 §6), in order, to a relay that knows only the core kinds and every index mode 04 §5.4 defines, each with its bytes in base64url, the Content-Type it is put with (null for none) and what the relay answers; and patterns (04 §5.3), I-Regexps (RFC 9485) that are and aren\'t allowed, each allowed one with how many atoms it has written out and strings it matches as a whole or doesn\'t, each refused one with the reason.',
     valid,
     invalid,
     uploads,

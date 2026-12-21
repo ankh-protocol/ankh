@@ -537,6 +537,9 @@ and index by, which relays serve and take at `/ipfs/<kind>`
   ([05 §6.1](../spec/05-relays.md#61-serving-definitions)).
 - [x] **Relays sharing definitions**: a relay fetches a definition it lacks
   from other relays' `/ipfs/`, as clients do, and checks it by hashing.
+- [ ] **Register `application/vnd.ankh.kind+json`** with IANA, the media type
+  a definition is given in at `PUT /ipfs/<kind>`
+  ([05 §6.2](../spec/05-relays.md#62-giving-a-relay-a-definition)).
 - [ ] **Definitions on IPFS**: who pins the standard definitions, so that any
   public gateway serves them, and whether relays should announce what they
   have to IPFS's routing (IPNI or the DHT) so that IPFS can find it there.

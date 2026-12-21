@@ -693,7 +693,7 @@ export function definitionBytes(definition: Definition): Uint8Array {
 
 /**
  * 05 §6: the definition some bytes hold, given as those of a kind: they hash
- * to it, so they are its canonical form, and they are a valid definition.
+ * to it, they are a valid definition, and they are its canonical form.
  * Throws `invalid:` saying why not, and `unsupported:` for a CID that isn't
  * the digest of an object, which relays take no bytes for.
  */
@@ -708,7 +708,13 @@ export function definitionFromBytes(kind: string, bytes: Uint8Array): Definition
     fail('invalid', 'the bytes aren\'t JSON');
   }
   checkDefinition(x);
+  // Other bytes for the same definition, indented, reordered or with a member twice, hash to a CID that is no kind (04 §5.1).
+  if (!equalBytes(bytes, definitionBytes(x as Definition))) fail('invalid', 'the bytes aren\'t the definition\'s canonical form');
   return x as Definition;
+}
+
+function equalBytes(a: Uint8Array, b: Uint8Array): boolean {
+  return a.length === b.length && a.every((x, i) => x === b[i]);
 }
 
 /** The body paths a valid definition indexes, without `body.`, each with its modes (04 §5.4). */

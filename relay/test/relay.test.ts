@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import * as zlib from 'node:zlib';
-import { authHeader, canonical, createAuth, definitionBytes, DELETION_KIND, digest, digestOf, formatAddress, hllDecode, hllEstimate, KEY_DEFINITION, KEY_KIND, kindOf, MEMBER_KIND, percentEncode, queryTarget, SPACE_KIND, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
+import { authHeader, canonical, createAuth, definitionBytes, DELETION_KIND, digest, digestFromHash, digestOf, formatAddress, H, hllDecode, hllEstimate, KEY_DEFINITION, KEY_KIND, KIND_TYPE, kindOf, MEMBER_KIND, percentEncode, queryTarget, SPACE_KIND, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
 import { DEFINITIONS, K, makeIdentity, record, T0, text, type TestIdentity } from '../../ref/test/helpers.ts';
 import { createRelay, type Relay } from '../src/server.ts';
 
@@ -54,7 +54,9 @@ function client(relay: Relay, url: string) {
     call,
     publish: (e: AnkhRecord, as?: TestIdentity) => call('/records', { method: 'POST', body: JSON.stringify(e), headers: { 'Content-Type': 'application/json' }, as }),
     /** Give the relay a kind's definition (05 §6). */
-    define: (d: Definition, as?: TestIdentity) => call(`/ipfs/${kindOf(d)}`, { method: 'PUT', body: Buffer.from(definitionBytes(d)), as }),
+    define: (d: Definition, as?: TestIdentity) => call(`/ipfs/${kindOf(d)}`, { method: 'PUT', body: Buffer.from(definitionBytes(d)), headers: { 'Content-Type': KIND_TYPE }, as }),
+    /** Put bytes at a CID, as `type` if given (05 §6.2). */
+    put: (cid: string, bytes: Uint8Array, type?: string) => call(`/ipfs/${cid}`, { method: 'PUT', body: Buffer.from(bytes), headers: type ? { 'Content-Type': type } : {} }),
     query: (q: unknown, o: { as?: TestIdentity; after?: string } = {}) => call(queryTarget('/query', q, o.after), { as: o.as }),
     count: (q: unknown, as?: TestIdentity) => call(queryTarget('/count', q), { as }),
     close: () => relay.close(),
@@ -150,11 +152,21 @@ test('definitions at /ipfs/: kind-missing, PUT the bytes, then the kind is taken
     assert.deepEqual(new Uint8Array(await (await fetch(`${r.url}/ipfs/${KEY_KIND}`)).arrayBuffer()), definitionBytes(KEY_DEFINITION));
 
     // What isn't a definition, or isn't what the CID names, is refused.
-    const wrong = await r.call(`/ipfs/${K.note}`, { method: 'PUT', body: Buffer.from(definitionBytes(poll)) });
+    const wrong = await r.put(K.note, definitionBytes(poll), KIND_TYPE);
     assert.deepEqual([wrong.status, wrong.body.error, wrong.body.message], [400, 'invalid', 'the bytes don\'t hash to the CID']);
     const raw = utf8('hello');
-    const other = await r.call(`/ipfs/${digest(raw)}`, { method: 'PUT', body: Buffer.from(raw) });
+    const other = await r.put(digest(raw), raw, KIND_TYPE);
     assert.deepEqual([other.status, other.body.error], [422, 'unsupported']);
+    // The same definition written another way, at the CID of those bytes: no kind's.
+    const indented = utf8(JSON.stringify(poll, null, 2));
+    const loose = await r.put(digestFromHash(H(indented), 'json'), indented, KIND_TYPE);
+    assert.deepEqual([loose.status, loose.body.error, loose.body.message], [400, 'invalid', 'the bytes aren\'t the definition\'s canonical form']);
+    // The media type says the bytes are a definition: without it, or as plain JSON, they're refused before anything else.
+    for (const type of [undefined, 'application/json', 'text/plain']) {
+      const untyped = await r.put(kind, definitionBytes(poll), type);
+      assert.deepEqual([untyped.status, untyped.body.error], [415, 'invalid'], type);
+    }
+    assert.equal((await r.put(kind, definitionBytes(poll), `${KIND_TYPE.toUpperCase()}; charset=utf-8`)).status, 200);
     assert.deepEqual([(await r.call('/ipfs/nope')).status, (await r.call('/ipfs/nope')).body.error], [400, 'invalid']);
     assert.deepEqual([(await r.call(`/ipfs/${kind}/fields`)).status, (await r.call(`/ipfs/${kind}/fields`)).body.error], [404, 'not-found']);
     assert.equal((await r.call(`/ipfs/${kind}`, { method: 'POST' })).status, 405);

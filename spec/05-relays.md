@@ -59,7 +59,8 @@ to use.
 Request and response bodies are JSON objects ([01 §1](01-encoding.md#1-json-and-canonical-form))
 with `Content-Type: application/json`, except the answer to a query asked for
 as a stream, which is `text/event-stream` (§2.5), and the bytes at `/ipfs/`,
-which are what the CID names (§6).
+which are what the CID names, and are given with a media type that says what
+they are: `application/vnd.ankh.kind+json` for a kind's definition (§6).
 
 **Compression.** Records are large, mostly because of their signatures
 ([Sizes](../docs/rationale.md#sizes)), and much of what's in them (authors,
@@ -190,8 +191,8 @@ saying why:
 | `error` | `500` | The relay failed. With `503` and `Retry-After`, it's unavailable for a while. |
 
 Errors HTTP defines for itself, such as `405` for a method an endpoint doesn't
-take and `415` for an encoding the relay doesn't accept, carry the code
-`invalid`. A client treats a code it doesn't know by its status.
+take and `415` for an encoding the relay doesn't accept or a media type it
+doesn't take at `/ipfs/` (§6.2), carry the code `invalid`. A client treats a code it doesn't know by its status.
 
 ## 2. Records and queries
 
@@ -1269,7 +1270,7 @@ record again:
 ```http
 PUT /ankh/ipfs/z3v8AuaZLbLJmGkC5ae1Bbenxjt8Hf9gUMSuVqMthKnXGsZqoM9 HTTP/1.1
 Host: example.com
-Content-Type: application/json
+Content-Type: application/vnd.ankh.kind+json
 
 {"fields":{"question":{"max":280,"type":"string"}},"name":"poll","storage":"regular"}
 
@@ -1280,14 +1281,25 @@ Location: https://example.com/ankh/ipfs/z3v8AuaZLbLJmGkC5ae1Bbenxjt8Hf9gUMSuVqMt
 { "cid": "z3v8AuaZLbLJmGkC5ae1Bbenxjt8Hf9gUMSuVqMthKnXGsZqoM9" }
 ```
 
+- The `Content-Type` is `application/vnd.ankh.kind+json`. A CID says how to
+  read the bytes it names, as JSON, but not what they are for, and a
+  definition is JSON like any other document, so the media type says that
+  the bytes are a kind's definition, to be checked as one and learned. A
+  relay compares the type without its parameters, and in any case, and
+  answers any other type, `application/json` included, or none, with `415`
+  and `invalid`, before it reads the body. `/ipfs/` holds content by its
+  CID, so that other documents may be given there later, each with a media
+  type of its own; a relay takes only the types it knows.
 - The body is the bytes the CID names: the definition's canonical form. The
   same definition written another way, indented or with its members in
-  another order, is other bytes, with another CID. It may be compressed
-  like any request body (§1.3), and is at most `maxRecordBytes` (§5).
+  another order, is other bytes, with another CID, which is no kind's. It
+  may be compressed like any request body (§1.3), and is at most
+  `maxRecordBytes` (§5).
 - The relay hashes the body, and refuses with `invalid` bytes that don't
-  hash to the CID, and bytes that aren't a valid definition
-  ([04 §5.5](04-records.md#55-checking-a-definition)). It refuses with
-  `unsupported` a CID of any codec but `json`
+  hash to the CID, bytes that aren't a valid definition
+  ([04 §5.5](04-records.md#55-checking-a-definition)), and a valid
+  definition that isn't in canonical form, even at the CID of its own bytes.
+  It refuses with `unsupported` a CID of any codec but `json`
   ([01 §2](01-encoding.md#2-hashing)): it takes definitions, and keeps no
   bytes it has no use for.
 - It answers `201` with a `Location` for a kind it learned, and `200` with
