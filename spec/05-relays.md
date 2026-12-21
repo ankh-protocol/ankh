@@ -186,7 +186,7 @@ saying why:
 | `deleted` | `410` | The record was deleted, or its address was deleted after it was made ([04 §8](04-records.md#8-deletion)). |
 | `expired` | `410` | The record has expired ([04 §7](04-records.md#7-expiration)). |
 | `too-large` | `413` | The record or the request is over the relay's limits (§5). |
-| `unsupported` | `422` | The relay won't answer the query, or it's over the relay's limits (§2.4); or it takes nothing at a CID of this codec (§6). |
+| `unsupported` | `422` | The relay won't answer the query, or it's over the relay's limits (§2.4); or the record is in forms the relay doesn't support, such as another hash function or DID method (§2.1); or it takes nothing at a CID of this codec or hash function (§6). |
 | `rate-limited` | `429` | Too many requests, or too many open subscriptions. `Retry-After` says when to try again. |
 | `error` | `500` | The relay failed. With `503` and `Retry-After`, it's unavailable for a while. |
 
@@ -210,7 +210,17 @@ Content-Encoding: zstd
 ```
 
 A relay MUST validate it ([04 §2](04-records.md#2-validation)) before storing
-or relaying it. If the record is unresolved because the relay lacks the
+or relaying it. If the record is unsupported, written in forms a later
+version adds that the relay can't check, such as an id of another hash
+function, an author of another DID method or a key of another algorithm, it
+answers `unsupported`, not `invalid`, so that the client knows the relay is
+older than the record rather than the record malformed:
+
+```json
+{ "error": "unsupported", "message": "this relay doesn't support the DID method web" }
+```
+
+If the record is unresolved because the relay lacks the
 definition of its kind, it answers with `kind-missing` (§6); if it lacks its
 key record, with `key-missing` (§3). If it lacks both, it answers
 `kind-missing` first. A record its key's `allow` doesn't match is invalid
@@ -370,8 +380,50 @@ A query is a JSON object:
 | `limit` | no | At most this many records. A relay returns no more than its own `maxLimit`, and `defaultLimit` when `limit` is absent (§5). |
 | `versions` | no | `"heads"` (the default) or `"all"`. |
 | `fields` | no | What to send of each record, and which `meta` values to send with it (Fields, below). Without it, each record is sent whole. |
+| `accept` | no | What the client can check: the DID methods, types of key and CIDs of the records it can take (Accept, below). Without it, what this version of Ankh defines. |
 
 No other members are allowed.
+
+**Accept.** A later version of Ankh may add types of key, hash functions,
+codecs and DID methods ([01](01-encoding.md), [02 §1](02-identity.md#1-the-identity)),
+and a client written before it can't check records that use them. So a
+query says what the client can check, and a relay sends only records it can:
+
+```json
+{ "where": { "kind": "<post>" },
+  "accept": { "did": ["key"], "root": ["slhdsa-sha2-128s-pub"], "alg": ["falcon-512-pub"], "cid": ["0180041220", "01551220"] } }
+```
+
+| Member | Holds | A record is sent only if | Without it |
+| --- | --- | --- | --- |
+| `did` | DID methods, as the DID writes them | its `author`'s method is one of them | `["key"]` |
+| `root` | types of root key, as multicodec names ([01 §4](01-encoding.md#4-algorithms)) | its `author`'s root is of one of them | `["slhdsa-sha2-128s-pub"]` |
+| `alg` | types of signing key, as multicodec names | the key that signed it is of one of them, unless it is a key record, which its root signed | `["falcon-512-pub"]` |
+| `cid` | CID prefixes, in lowercase hex ([01 §2](01-encoding.md#2-hashing)) | its `id`, its `kind`, and its `key` (the slot, in a key record) have one of them | `["0180041220", "01551220"]` |
+
+- **The defaults are fixed.** A member that is absent means what this
+  version of Ankh defines, the values in the table, and always will: a
+  later version that adds a type of key doesn't add it to them. So a client
+  that never says `accept` gets only what it was written to check, and a
+  client that wants more names everything it can check, old and new.
+- **Unknown values are ignored.** A relay drops the values it doesn't know,
+  and answers as if the client had named only the rest, so a client written
+  after it still gets what both know. A member left empty, or with only
+  values the relay doesn't know, lets no record through that it decides: an
+  empty `alg` leaves only key records.
+- **Unknown members are ignored.** `accept` is the one object in a query
+  whose members a later version may add to without old relays refusing the
+  query. Each member this specification defines is an array of strings, and
+  any other value is `invalid`.
+- **It applies to everything the query reads**: the records it returns, the
+  records its subqueries select from (§2.3), the records a subscription sends
+  (§2.5) and those a count counts (§2.6).
+
+A key record is signed by its author's root, so `root` decides it, not
+`alg`: a client that names only `"alg": ["falcon-512-pub"]` still gets the
+key records it needs to check what it receives. A key record that issues a
+key of a type the client can't check is sent all the same, since the client
+can check the key record, but the records the key signs aren't sent.
 
 **Paths.** A filter names a record's members by their names (`author`,
 `kind`, `slot`, `published`…), body fields by dotted paths from `body`
@@ -396,8 +448,10 @@ This specification defines these:
 | --- | --- | --- | --- |
 | `meta.address` | string | An addressable record's address, as its `ankh:` URI ([01 §8](01-encoding.md#8-uris)): the same for every version at it. Absent in a regular record. | every relay |
 | `meta.bytes` | integer | The record's size in bytes of its canonical form ([01 §1](01-encoding.md#1-json-and-canonical-form)), `sig` and all, as `maxRecordBytes` measures it (§5). | every relay |
-| `meta.alg` | string | The algorithm of the key that signed the record, as its multicodec name ([01 §4](01-encoding.md#4-algorithms)): `falcon-512-pub`, or `slhdsa-sha2-128s-pub` for a key record, signed by the root. | every relay |
-| `meta.hash` | string | The hash function of the record's id, as its multicodec name ([01 §2](01-encoding.md#2-hashing)): `sha2-256`. | every relay |
+| `meta.did` | string | The DID method of the record's `author` ([02 §1](02-identity.md#1-the-identity)): `key`. | every relay |
+| `meta.root` | string | The type of the author's root key, as its multicodec name ([01 §4](01-encoding.md#4-algorithms)): `slhdsa-sha2-128s-pub`. | every relay |
+| `meta.alg` | string | The type of the key that signed the record, as its multicodec name: `falcon-512-pub`, or for a key record, signed by the root, the root's, `slhdsa-sha2-128s-pub`. | every relay |
+| `meta.cid` | string | The prefix of the record's id, in lowercase hex ([01 §2](01-encoding.md#2-hashing)): `0180041220`. | every relay |
 | `meta.work` | integer | The record's work, the leading zero bits of its id's hash ([04 §1.3](04-records.md#13-proof-of-work)). | relays that list it (§5) |
 | `meta.received` | timestamp | When this relay stored the record. | relays that list it |
 | `meta.score` | integer | How well the record matches the query's `$text`, higher better, on the relay's own scale: for `sort` and `fields` only, with `$text` (Full text, below). | relays that answer `$text` |
@@ -408,7 +462,7 @@ its information document with their types (§5). Their names follow the
 rules for body fields ([04 §1.1](04-records.md#11-the-body)). A query that
 names a `meta` field the relay doesn't give is refused with `unsupported`.
 
-A client can check the first five itself, from the record and the key record
+A client can check the first seven itself, from the record and the key record
 it needs anyway to check the signature. The others are the relay's claims, as
 counts are (§2.6). None of them is part of the record or its signature, and
 filters on one record by itself, such as a key's `allow`
@@ -419,21 +473,21 @@ filters on one record by itself, such as a key's `allow`
 its `author`, `kind` and `slot` do, and an address in a slot compares with
 the record it names (§2.3).
 
-**Sizes and algorithms.** Ankh sets no limit on a record's size
-([01 §9](01-encoding.md#9-limits)), and a record can be signed with any
-algorithm a key can have, so a client protects itself by asking only for
-what it can take. A client that wants records of at most 4 KB, signed with
-an algorithm it can check:
+**Sizes.** Ankh sets no limit on a record's size
+([01 §9](01-encoding.md#9-limits)), so a client protects itself by asking
+only for what it can take. A client that wants records of at most 4 KB:
 
 ```json
-{ "where": { "kind": "<post>", "meta.bytes": { "$lte": 4096 }, "meta.alg": { "$in": ["falcon-512-pub"] } } }
+{ "where": { "kind": "<post>", "meta.bytes": { "$lte": 4096 } } }
 ```
 
-`meta.alg` and `meta.hash` are best asked for with `$in` and the values the
-client knows, so that it never receives records signed with an algorithm, or
-hashed with a function, added to Ankh after it was written. A relay can
-ignore what it was asked, so a client still checks what it receives, and
-stops reading an answer that runs past what it expected.
+What it can check it says with `accept` (above), and `meta.did`,
+`meta.root`, `meta.alg` and `meta.cid` say which forms a record has, for
+filters and `fields`: a client listing the profiles that use a newer DID
+method asks for `{"kind": "<profile>", "meta.did": {"$ne": "key"}}`, with an
+`accept` that names it. A relay can ignore what it was asked, so a client
+still checks what it receives, and stops reading an answer that runs past
+what it expected.
 
 **Matching.** A filter is an object. Its members are ANDed. A member whose
 value is a string, integer or boolean matches records where the field equals
@@ -755,7 +809,8 @@ Rules:
 1. A subquery is only a set: it has no `sort`, `limit` or `versions`, and it
    matches current, undeleted, unexpired versions.
 2. A subquery sees only what the relay would return to this client for the
-   same filter.
+   same filter, with the query's `accept` (§2.2): a follow the client couldn't
+   check never chooses what its feed holds.
 3. Subqueries may contain subqueries. Each relay sets the deepest nesting, the
    number of subqueries in a query, and the number of values they may
    produce, and advertises them (§5). A suggested default depth of 2 covers
@@ -798,11 +853,12 @@ Which queries it answers, and how, are up to it. A page may come back short,
 or empty, with `next` (§2.2), so a relay can bound what one request costs it
 without refusing.
 
-To any query it answers, a relay MUST also apply conditions on `meta.bytes`
-(ranges), and on `meta.alg` and `meta.hash` (`$eq`, `$ne`, `$in` and
-`$nin`), at the top level of `where`, and any `fields`. A client's only
-protection against records too large to take or signed in ways it can't
-check is to ask for what it can, so a relay can't refuse to be asked.
+To any query it answers, a relay MUST also apply its `accept` (§2.2),
+conditions on `meta.bytes` (ranges), and on `meta.did`, `meta.root`,
+`meta.alg` and `meta.cid` (`$eq`, `$ne`, `$in` and `$nin`), at the top level
+of `where`, and any `fields`. A client's only protection against records too
+large to take or written in ways it can't check is to ask for what it can,
+so a relay can't refuse to be asked.
 
 ### 2.5 Subscriptions
 
@@ -855,7 +911,8 @@ data: {"id":"z3v8AuaDd41…","author":"did:key:z4cyRCtS…nGP4",…}
   them. A stream doesn't page, so a stream with `after` is `invalid`; a client
   that wants older records pages the JSON answer (§2.2).
 - After `live`, the relay sends each record it stores that the query matches,
-  and each record of a kind that isn't stored as it passes through.
+  and each record of a kind that isn't stored as it passes through, but only
+  those its `accept` lets through (§2.2).
   With `versions: "heads"`, that is each new head. With `$text`, live records
   aren't sorted by `meta.score`: they come as they arrive.
 - Each message's JSON is on one `data` line.
@@ -908,6 +965,9 @@ The query is sent as to `/query` (§2.2): with `GET` in its one URL, or with
 (§2.4), as it may the same query. Joins are allowed, so
 a client can count reactions from the people it follows. A count query has
 no `sort`, `limit` or `fields`, which make it `invalid`, and its answer has no pages.
+It counts only what its `accept` lets through (§2.2), so a client written
+for a later version, which names more, may get a larger count than one
+that doesn't.
 
 **What is counted.** With `versions: "heads"`, the default, a count is of
 regular records that match, and of addresses with a head that matches, so an
@@ -1145,6 +1205,7 @@ opens it again with a new one.
   "indexModes": ["exact", "text", "prefix", "sort"],
   "keepsVersions": true,
   "members": ["id", "author", "key", "kind", "published", "updated", "slot", "space", "prev", "expires", "nonce", "body", "sig"],
+  "accept": { "did": ["key"], "root": ["slhdsa-sha2-128s-pub"], "alg": ["falcon-512-pub"], "cid": ["0180041220", "01551220"] },
   "kinds": "any"
 }
 ```
@@ -1167,7 +1228,8 @@ opens it again with a new one.
   revocation or a deletion a relay refuses leaves what it would stop in
   place there.
 - `meta` lists the `meta` fields the relay gives (§2.2) besides those every
-  relay gives, `meta.address`, `meta.bytes`, `meta.alg` and `meta.hash`, and
+  relay gives, `meta.address`, `meta.bytes`, `meta.did`, `meta.root`,
+  `meta.alg` and `meta.cid`, and
   besides `meta.score`, which comes with `$text`: each with its `type`
   (`integer`, `string`, `boolean` or `timestamp`), and for fields of its own,
   a `description` for people. The relay answers conditions on them at the top
@@ -1189,6 +1251,11 @@ opens it again with a new one.
   ([04 §1](04-records.md#1-format)). It refuses records with any other. A
   relay that lists `space` holds spaces, and enforces who may read and write
   them ([11 §6](11-spaces.md#6-what-relays-do)).
+- `accept` lists what the relay supports, in the members of a query's
+  `accept` (§2.2): the DID methods, types of root and signing key, and CID
+  prefixes of the records it takes and can check. It refuses records in
+  other forms with `unsupported` (§2.1), and holds none, so a client that
+  names others in a query gets none of them from it.
 - `kinds` is `"any"` if the relay takes any valid kind definition within its
   limits, or an array of the kinds it takes (§6).
 - `keepsVersions` says whether the relay keeps replaced versions (edit
@@ -1299,9 +1366,10 @@ Location: https://example.com/ankh/ipfs/z3v8AuaZLbLJmGkC5ae1Bbenxjt8Hf9gUMSuVqMt
   hash to the CID, bytes that aren't a valid definition
   ([04 §5.5](04-records.md#55-checking-a-definition)), and a valid
   definition that isn't in canonical form, even at the CID of its own bytes.
-  It refuses with `unsupported` a CID of any codec but `json`
+  It refuses with `unsupported` a well-formed CID of any codec but `json`
   ([01 §2](01-encoding.md#2-hashing)): it takes definitions, and keeps no
-  bytes it has no use for.
+  bytes it has no use for. It refuses a CID of a hash function it doesn't
+  support the same way, since it can't check that the bytes hash to it.
 - It answers `201` with a `Location` for a kind it learned, and `200` with
   `duplicate` for one it had already:
 

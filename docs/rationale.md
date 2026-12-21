@@ -66,7 +66,10 @@ Identities are DIDs, not bare keys, so that a later version of Ankh could
 admit another DID method without changing the form of any identity or record.
 A key record names the root that signed it in `key`, apart from the `author`
 ([03 §1](../spec/03-keys.md#1-the-key-record)); for a `did:key` the two are
-the same string. This draft allows only `did:key`.
+the same string. This draft supports only `did:key`, and reads any other
+method's identity as a value it can show and compare but not check records
+by ([02 §1](../spec/02-identity.md#1-the-identity),
+[Unsupported, not invalid](#unsupported-not-invalid)).
 
 A `did:key` resolves to a document made from the key alone, naming the root
 as the identity's only key. Ankh's delegation to signing keys is in key
@@ -106,8 +109,10 @@ that names what it hashed and with which function, which IPFS tools read
 ([01 §2](../spec/01-encoding.md#2-hashing)). "Hash" would be no better, as
 it too reads as hex.
 
-Ankh allows CIDs in only one form, base58btc CIDv1 of `json` or `raw` with
-SHA-256, so a `bafy…` or `Qm…` CID of the same bytes is refused. That is a
+Ankh writes CIDs in only one form, base58btc CIDv1, and supports only `json`
+or `raw` with SHA-256, so a `bafy…` or `Qm…` CID of the same bytes is
+refused, and one of another codec or hash function is a value that names
+what this version can't check. That is a
 narrower `cid` than IPFS's, as Ankh's `did:key` is narrower than the method,
 allowing only the algorithms of [01 §4](../spec/01-encoding.md#4-algorithms):
 a familiar name with one allowed form, which 01 states, rather than a name of
@@ -726,13 +731,87 @@ shape for values most queries never ask for. `meta` is sent only when
 `fields` asks, attached to the record and removed in one step.
 
 **Clients limit what they download.** Ankh sets no limit on a record's
-size, and a key's algorithm can be any a root may issue, so a client has to
-be able to say what it can take. `meta.bytes` and `meta.alg` are what every
-relay must apply, on top of any query it answers, so that no relay can push
-a client a record too large for it or signed in a way it can't check by not
-supporting the question. They cost a relay little: it can check them as it
-reads each record, and a page may come back short. A cap on each record bounds a page
-too, at `limit` records, so there is no second cap for a page's bytes.
+size, so a client has to be able to say what it can take. `meta.bytes` is
+what every relay must apply, on top of any query it answers, with `accept`
+(below), so that no relay can push a client a record too large for it or
+written in a way it can't check by not supporting the question. They cost a
+relay little: it can check them as it reads each record, and a page may come
+back short. A cap on each record bounds a page too, at `limit` records, so
+there is no second cap for a page's bytes.
+
+### Clients say what they can check
+
+Ankh is built to change its algorithms: a root can issue keys of a new type,
+a CID names its hash function, an identity is a DID so that another method
+can be added. Each of those is a record an older client can't check, and
+the relays it reads from may already hold them. So each query says what the
+client can check, in `accept`: the DID methods, types of root and signing
+key, and CID prefixes it supports
+([05 §2.2](../spec/05-relays.md#22-queries)). It is how HTTP's `Accept`
+works, and how TLS's client hello lists the cipher suites a client has.
+
+It was first `meta.alg` and `meta.hash` conditions in `where`, which a
+client was asked to add with `$in`. A filter is the wrong place for it:
+
+- **Defaults.** A client that leaves a condition out gets everything. Old
+  clients, which never knew to add one for a hash function added after them,
+  are exactly the ones a condition is for. `accept` has defaults, the forms
+  this version defines, fixed forever, so a client that says nothing is
+  treated as knowing only what it was written for, and a client written
+  later names everything it can check, old and new.
+- **Reach.** A condition applies to the records a filter returns, not to the
+  follows a subquery selects from or the reactions a count counts, which a
+  client can't check either. `accept` applies to everything a query reads.
+- **All, not any.** A record holds several CIDs, its id, its kind and its
+  key's, and a client must support each. On an array, `$in` matches when any
+  one value does.
+- **Each part apart.** The root and the signing key are separate choices: a
+  key record is signed by the root, so `"meta.alg": {"$in":
+  ["falcon-512-pub"]}` left out every key record, which a client needs to
+  check anything. A new type of root, or a DID method, changes the identity
+  itself, which no signing key's algorithm shows.
+
+**Unknown values and members are ignored, and `accept` exists from the
+start.** A relay that refused a query naming a type of key it doesn't know
+would break every client newer than it; one that drops the name answers what
+both can check. And a query's members are closed, so a member added later
+would have every older relay refuse queries that carry it: the member has to
+be in the first version for later ones to extend it, and only its own
+members are open.
+
+**Prefixes, not hash functions.** A CID is a version, a codec, a hash
+function and a length ([01 §2](../spec/01-encoding.md#2-hashing)), and any of
+them can change: a binary form of records would be a new codec with
+SHA-256 still, a truncated hash a new length. A client that can't read one
+of them can't check the record, so `accept` names whole prefixes, in the hex
+01 §2 already writes them in, rather than hash functions, or names Ankh
+would have to make up. The multibase isn't part of it, since it never
+changes (Base58btc is permanent, below).
+
+### Unsupported, not invalid
+
+When Ankh adds a form, records in it reach implementations that don't know
+it. If they were invalid there, a later version's every record would be
+malformed to an earlier one, and a post that only mentioned a `did:web`
+identity, or replied to a record hashed another way, would be invalid
+everywhere older. So the documents tell what is well-formed, which an
+implementation can parse, from what it supports, which it can check
+([01 §2](../spec/01-encoding.md#2-hashing),
+[02 §1](../spec/02-identity.md#1-the-identity)), and use the second only
+where checking is needed: a record's own id, kind, key, author, `prev` and
+space. A record
+with a form there that its verifier doesn't support is unsupported, neither
+valid nor invalid ([04 §2](../spec/04-records.md#2-validation)), and a relay
+answers it `unsupported`, so the client learns the relay is older, not the
+record wrong. Anywhere else a value need only be well-formed, and is compared
+as a string, as Nostr clients show a `p` tag of a pubkey they know nothing
+about.
+
+The well-formed forms are bounded, so that a value no implementation can
+check still costs little to read: an identity is a DID of at most 256
+characters, a CID a hash of at most 64 bytes, a key at most 4 KB. DIDs have no `/`, so an
+`ankh:` URI holds any method's ([01 §8](../spec/01-encoding.md#8-uris)), as
+`did:web` writes a port as `%3A` and a path with `:`.
 
 ### Fields
 
@@ -903,6 +982,22 @@ Compressed, hex, base32, base64url and base58btc all come within about 2% of
 the raw bytes: hashes are random, and a compressor's entropy coding wins
 back what each encoding spends beyond its bits, so on the wire the choice is
 about readability and speed more than size.
+
+### Base58btc is permanent
+
+Hash functions and algorithms can be broken, and Ankh can add others
+([Clients say what they can check](#clients-say-what-they-can-check)). An
+encoding can't be: base58btc says nothing about how safe what it writes is,
+so nothing would make Ankh change it but taste. And changing it would cost
+what one string per value buys. The same CID in base32 is another string, so
+a reply written in it wouldn't equal its parent's id, and joins, `$in`,
+sorting by id and cache URLs, which all compare strings, would each have to
+decode CIDs first. Nor could a relay write them back for a client in the
+other base: the CIDs in a record are part of its signed bytes. So a query's
+`accept` names CID prefixes, the bytes, and not a multibase, and 01 says the
+multibase never changes ([01 §2](../spec/01-encoding.md#2-hashing)). A
+`did:key` is base58btc for the same reason, and because its method requires
+it.
 
 ### JSON over HTTP, compressed
 

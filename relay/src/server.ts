@@ -177,6 +177,7 @@ export function createRelay(config: Partial<Config> = {}, now: () => number = ()
     indexModes: [...c.indexModes],
     keepsVersions: true,
     members: [...MEMBERS],
+    accept: store.supports,
     kinds: 'any',
   };
 

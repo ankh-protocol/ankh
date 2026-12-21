@@ -343,7 +343,7 @@ cached answer ([05 §2.2](../spec/05-relays.md#22-queries)).
 | `search` (NIP-50) | `"$text"`, with `"quoted phrases"` and `-excluded` words, and `"sort": {"meta.score": -1}` for the best matches first |
 | search extensions (`language:en`, `pow:20`) | conditions on what the relay knows, under `meta`: `"meta.lang": "en"`, `"meta.work": {"$gte": 20}`, on relays that give them |
 | NIP-13 difficulty in a filter | `"meta.work": {"$gte": …}` |
-| no way to refuse large events | `"meta.bytes": {"$lte": …}`, and `"meta.alg"` for the algorithms a client can check |
+| no way to refuse large events | `"meta.bytes": {"$lte": …}`, and a query's `accept` for the algorithms, hash functions and DID methods a client can check |
 | several filters, ORed | `"$or": [...]` |
 | paging back with `until` | the `next` cursor, sent back as `after` |
 | no way to say "both tags", "not these", "a range" | `$all`, `$nin`, `$ne`, `$not`, `$gt`, `$lt`, `$exists`, `$elemMatch`, and `$prefix` for autocomplete |

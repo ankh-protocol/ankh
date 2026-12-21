@@ -1,6 +1,7 @@
 // 04 §2: validating a record against its kind and its author's keys.
 
-import { CONTEXT, verify, verifyRoot } from './algs.ts';
+import { CONTEXT, keyTypeName, verify, verifyRoot } from './algs.ts';
+import { AnkhError } from './codec.ts';
 import { checkRecord, KindMissing, type AnkhRecord, type Revocation } from './record.ts';
 import { coreKinds, KEY_KIND, type KindLookup } from './kinds.ts';
 import { keyAllows, resolveKey } from './keys.ts';
@@ -15,8 +16,11 @@ export type Validity =
    */
   | { valid: true; signer: string; revoked?: Revocation; warn: boolean }
   /**
-   * Invalid, or unresolved (04 §2): the verifier lacks the definition of its
-   * kind (`kind-missing`) or the key record of its key (`key-missing`).
+   * Invalid, unresolved (04 §2): the verifier lacks the definition of its
+   * kind (`kind-missing`) or the key record of its key (`key-missing`), or
+   * unsupported (`unsupported`): written in forms a later version adds, an
+   * author of another DID method, a CID of another hash function, a key of
+   * another type, which this version can't check.
    */
   | { valid: false; unresolved?: boolean; code: string; reason: string; kind?: string };
 
@@ -33,6 +37,7 @@ export function validateRecord(input: unknown, keyRecords: unknown[] = [], looku
   } catch (e) {
     // The record's own kind, or that of an address a deletion names (04 §8).
     if (e instanceof KindMissing) return { ...no('kind-missing', `need the definition of ${e.kind}`, true), kind: e.kind } as Validity;
+    if (e instanceof AnkhError && e.code === 'unsupported') return no('unsupported', e.message);
     return no('invalid', (e as Error).message);
   }
 
@@ -43,9 +48,16 @@ export function validateRecord(input: unknown, keyRecords: unknown[] = [], looku
 
   const state = resolveKey(ev.author, ev.key, keyRecords);
   if (!state) return no('key-missing', `need the key record for ${ev.key}`, true);
+  // A key record may issue a key of a type this version doesn't support (03 §1); what it signs can't be checked here.
+  if (!isSupportedKey(state.key)) return no('unsupported', `unsupported: the key is of a type this version doesn't support`);
   if (!verify(state.key, ev.sig, ev.id, CONTEXT.record)) return no('invalid', 'bad signature');
   if (!keyAllows(state, ev)) return no('invalid', 'the key\'s allow doesn\'t match the record');
   const result: Validity = { valid: true, signer: state.id, warn: state.revoked === 'compromised' && !state.endorsed?.includes(ev.id) };
   if (state.revoked) result.revoked = state.revoked;
   return result;
+}
+
+/** Is this a key of a type this version supports (01 §4)? */
+function isSupportedKey(key: string): boolean {
+  return keyTypeName(key) !== undefined;
 }

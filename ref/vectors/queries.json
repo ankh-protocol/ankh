@@ -10,6 +10,7 @@
         }
       },
       "expected": [
+        "z3v8AuafZpCN5jv3n5UbyWMqBpfUzsv75VGTikMfQxoiqeWNxvY",
         "z3v8AuaT5xWBY7eoKcA95QP41SRXzptCCC6NJAcW7YPiHKLEzUG",
         "z3v8AuahgynUT8UxTTQq8aLNar3S31s92uCMb1gSfF6qdtevJyo",
         "z3v8AuaVv2cWimHHHc3RLs9E8h5qUwEDvzWnhF3vbKXfkE6g2yc"
@@ -85,6 +86,7 @@
         }
       },
       "expected": [
+        "z3v8AuafZpCN5jv3n5UbyWMqBpfUzsv75VGTikMfQxoiqeWNxvY",
         "z3v8AuaT5xWBY7eoKcA95QP41SRXzptCCC6NJAcW7YPiHKLEzUG",
         "z3v8AuahgynUT8UxTTQq8aLNar3S31s92uCMb1gSfF6qdtevJyo",
         "z3v8AuaVv2cWimHHHc3RLs9E8h5qUwEDvzWnhF3vbKXfkE6g2yc"
@@ -158,7 +160,8 @@
         "z3v8AuaVv2cWimHHHc3RLs9E8h5qUwEDvzWnhF3vbKXfkE6g2yc",
         "z3v8AuaYWfDz5eFkiQheSYbAXtPf8EXj9KgvexMb4rjaMh3PJbY",
         "z3v8AuahgynUT8UxTTQq8aLNar3S31s92uCMb1gSfF6qdtevJyo",
-        "z3v8AuaT5xWBY7eoKcA95QP41SRXzptCCC6NJAcW7YPiHKLEzUG"
+        "z3v8AuaT5xWBY7eoKcA95QP41SRXzptCCC6NJAcW7YPiHKLEzUG",
+        "z3v8AuafZpCN5jv3n5UbyWMqBpfUzsv75VGTikMfQxoiqeWNxvY"
       ]
     },
     {
@@ -174,6 +177,8 @@
         "versions": "all"
       },
       "expected": [
+        "z3v8Auahht4stGp4BDwYRNRT85uNBZNgjiouc94BqMa6eU18M4k",
+        "z3v8AuafZpCN5jv3n5UbyWMqBpfUzsv75VGTikMfQxoiqeWNxvY",
         "z3v8Auaf5LBbMPKCvcqK4PL2ocHo2QnRQ7bexNYyCciujCpJmZ6",
         "z3v8AuaX2Ys9kXa3z9gLe41szCCcRiZDwwePRGsduGe4D5VtD2D",
         "z3v8AuaZ7gGMkuB76Hww5KSpUYuNTArnfZ5RWsWSEJoBt3qBrwy",
@@ -390,6 +395,7 @@
         }
       },
       "expected": [
+        "z3v8AuafZpCN5jv3n5UbyWMqBpfUzsv75VGTikMfQxoiqeWNxvY",
         "z3v8AuahgynUT8UxTTQq8aLNar3S31s92uCMb1gSfF6qdtevJyo",
         "z3v8AuaVv2cWimHHHc3RLs9E8h5qUwEDvzWnhF3vbKXfkE6g2yc"
       ]
@@ -419,6 +425,8 @@
         }
       },
       "expected": [
+        "z3v8Auahht4stGp4BDwYRNRT85uNBZNgjiouc94BqMa6eU18M4k",
+        "z3v8AuafZpCN5jv3n5UbyWMqBpfUzsv75VGTikMfQxoiqeWNxvY",
         "z3v8Auaf5LBbMPKCvcqK4PL2ocHo2QnRQ7bexNYyCciujCpJmZ6",
         "z3v8AuaX2Ys9kXa3z9gLe41szCCcRiZDwwePRGsduGe4D5VtD2D",
         "z3v8AuaZ7gGMkuB76Hww5KSpUYuNTArnfZ5RWsWSEJoBt3qBrwy",
@@ -449,6 +457,8 @@
         }
       },
       "expected": [
+        "z3v8Auahht4stGp4BDwYRNRT85uNBZNgjiouc94BqMa6eU18M4k",
+        "z3v8AuafZpCN5jv3n5UbyWMqBpfUzsv75VGTikMfQxoiqeWNxvY",
         "z3v8Auaf5LBbMPKCvcqK4PL2ocHo2QnRQ7bexNYyCciujCpJmZ6",
         "z3v8AuaX2Ys9kXa3z9gLe41szCCcRiZDwwePRGsduGe4D5VtD2D",
         "z3v8AuaZ7gGMkuB76Hww5KSpUYuNTArnfZ5RWsWSEJoBt3qBrwy",
@@ -468,18 +478,176 @@
       ]
     },
     {
-      "name": "records whose ids are SHA-256 CIDs: meta.hash",
+      "name": "posts whose ids are CIDs of objects, SHA-256: meta.cid, the prefix of the id",
       "query": {
         "where": {
           "kind": "z3v8AuacNkpsV41DW42BD6m3Yd6hrQEGbtAzsiu1EomFcSXrF8J",
-          "meta.hash": "sha2-256"
+          "meta.cid": "0180041220"
         }
       },
       "expected": [
+        "z3v8AuafZpCN5jv3n5UbyWMqBpfUzsv75VGTikMfQxoiqeWNxvY",
         "z3v8AuaT5xWBY7eoKcA95QP41SRXzptCCC6NJAcW7YPiHKLEzUG",
         "z3v8AuahgynUT8UxTTQq8aLNar3S31s92uCMb1gSfF6qdtevJyo",
         "z3v8AuaVv2cWimHHHc3RLs9E8h5qUwEDvzWnhF3vbKXfkE6g2yc"
       ]
+    },
+    {
+      "name": "posts by did:key identities of SLH-DSA-SHA2-128s roots: meta.did and meta.root",
+      "query": {
+        "where": {
+          "kind": "z3v8AuacNkpsV41DW42BD6m3Yd6hrQEGbtAzsiu1EomFcSXrF8J",
+          "meta.did": "key",
+          "meta.root": "slhdsa-sha2-128s-pub"
+        }
+      },
+      "expected": [
+        "z3v8AuafZpCN5jv3n5UbyWMqBpfUzsv75VGTikMfQxoiqeWNxvY",
+        "z3v8AuaT5xWBY7eoKcA95QP41SRXzptCCC6NJAcW7YPiHKLEzUG",
+        "z3v8AuahgynUT8UxTTQq8aLNar3S31s92uCMb1gSfF6qdtevJyo",
+        "z3v8AuaVv2cWimHHHc3RLs9E8h5qUwEDvzWnhF3vbKXfkE6g2yc"
+      ]
+    },
+    {
+      "name": "posts mentioning a did:web identity, a value like any other identity",
+      "query": {
+        "where": {
+          "kind": "z3v8AuacNkpsV41DW42BD6m3Yd6hrQEGbtAzsiu1EomFcSXrF8J",
+          "body.mentions": "did:web:alice.example%3A8443:users:alice"
+        }
+      },
+      "expected": [
+        "z3v8AuafZpCN5jv3n5UbyWMqBpfUzsv75VGTikMfQxoiqeWNxvY"
+      ]
+    },
+    {
+      "name": "accept with the defaults written out: the same as without",
+      "query": {
+        "where": {
+          "kind": "z3v8AuacNkpsV41DW42BD6m3Yd6hrQEGbtAzsiu1EomFcSXrF8J"
+        },
+        "accept": {
+          "did": [
+            "key"
+          ],
+          "root": [
+            "slhdsa-sha2-128s-pub"
+          ],
+          "alg": [
+            "falcon-512-pub"
+          ],
+          "cid": [
+            "0180041220",
+            "01551220"
+          ]
+        }
+      },
+      "expected": [
+        "z3v8AuafZpCN5jv3n5UbyWMqBpfUzsv75VGTikMfQxoiqeWNxvY",
+        "z3v8AuaT5xWBY7eoKcA95QP41SRXzptCCC6NJAcW7YPiHKLEzUG",
+        "z3v8AuahgynUT8UxTTQq8aLNar3S31s92uCMb1gSfF6qdtevJyo",
+        "z3v8AuaVv2cWimHHHc3RLs9E8h5qUwEDvzWnhF3vbKXfkE6g2yc"
+      ]
+    },
+    {
+      "name": "accept with values and a member the relay doesn't know: ignored, so the same again",
+      "query": {
+        "where": {
+          "kind": "z3v8AuacNkpsV41DW42BD6m3Yd6hrQEGbtAzsiu1EomFcSXrF8J"
+        },
+        "accept": {
+          "alg": [
+            "falcon-512-pub",
+            "mldsa-44-pub"
+          ],
+          "cid": [
+            "0180041220",
+            "01551220",
+            "0180041620"
+          ],
+          "enc": [
+            "mlkem-1024-pub"
+          ]
+        }
+      },
+      "expected": [
+        "z3v8AuafZpCN5jv3n5UbyWMqBpfUzsv75VGTikMfQxoiqeWNxvY",
+        "z3v8AuaT5xWBY7eoKcA95QP41SRXzptCCC6NJAcW7YPiHKLEzUG",
+        "z3v8AuahgynUT8UxTTQq8aLNar3S31s92uCMb1gSfF6qdtevJyo",
+        "z3v8AuaVv2cWimHHHc3RLs9E8h5qUwEDvzWnhF3vbKXfkE6g2yc"
+      ]
+    },
+    {
+      "name": "accept naming only a type of signing key the relay doesn't know: of Heidi's, only her key records, which her root signs",
+      "query": {
+        "where": {
+          "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm"
+        },
+        "accept": {
+          "alg": [
+            "mldsa-44-pub"
+          ]
+        }
+      },
+      "expected": [
+        "z3v8Auag8PgSrDHt3LLoQt9jr8Vev1WNpwsiCtphwCka1sfSkeG",
+        "z3v8Auagd1q2nYEWddtgbEzmBn7t8GNWQErdnQPiZ9c96TE4gLq",
+        "z3v8AuadsNQa9Dyw4bMKZW9SFuNL2HtTXffhKmZw8NWYTL6KCWB",
+        "z3v8AuafdKGL1PJERtHnevPC7AaWhwDSaXfMRMUfoXHNxW88xqq",
+        "z3v8AuagHrpD1hJzg4oXx4b9RDudo8rQkL9WRwJVJKHG3tHn7rk"
+      ]
+    },
+    {
+      "name": "accept naming only did:web: nothing",
+      "query": {
+        "where": {
+          "kind": "z3v8AuacNkpsV41DW42BD6m3Yd6hrQEGbtAzsiu1EomFcSXrF8J"
+        },
+        "accept": {
+          "did": [
+            "web"
+          ]
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "accept naming only the prefix of CIDs of objects: of Heidi's, the chess key's key record and what it signed, whose key CIDs are CIDs of objects (03 §1.1)",
+      "query": {
+        "where": {
+          "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm"
+        },
+        "accept": {
+          "cid": [
+            "0180041220"
+          ]
+        }
+      },
+      "expected": [
+        "z3v8AuadP4tT7aFe7Drnws4d8Ca53FqgC6oPVBqtYu31PY5Ve52",
+        "z3v8Auagd1q2nYEWddtgbEzmBn7t8GNWQErdnQPiZ9c96TE4gLq"
+      ]
+    },
+    {
+      "name": "a home feed asked with an accept that lets no record a signing key signed through: nothing",
+      "query": {
+        "where": {
+          "kind": "z3v8AuacNkpsV41DW42BD6m3Yd6hrQEGbtAzsiu1EomFcSXrF8J",
+          "author": {
+            "$in": {
+              "$from": {
+                "kind": "z3v8AuabSF2BabWYC3hE7KkgYoMq5VaWxL8uAFrLK5BjdWjGEmw",
+                "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm"
+              },
+              "$select": "slot"
+            }
+          }
+        },
+        "accept": {
+          "alg": []
+        }
+      },
+      "expected": []
     },
     {
       "name": "an address, as meta.address",
@@ -608,6 +776,26 @@
       },
       "expected": [
         {
+          "id": "z3v8AuafZpCN5jv3n5UbyWMqBpfUzsv75VGTikMfQxoiqeWNxvY",
+          "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
+          "key": "zb2rhmSCKbc3dexEcHa9qa1yQAr2fjVFbBqnaSCJGBv1tByGE",
+          "kind": "z3v8AuacNkpsV41DW42BD6m3Yd6hrQEGbtAzsiu1EomFcSXrF8J",
+          "published": "2025-12-07T00:10:20.000Z",
+          "updated": "2025-12-07T00:10:20.000Z",
+          "slot": "Vd2zMcDqk1R",
+          "body": {
+            "content": "Hi, Alice.",
+            "mentions": [
+              "did:web:alice.example%3A8443:users:alice"
+            ],
+            "reply": {
+              "author": "did:web:alice.example%3A8443:users:alice",
+              "kind": "z3v8AzpefivksFA518QGnXTNxX5xjbqeDFe8L6oY3WeuFJWLNYe",
+              "id": "z3v8AzpefivksFA518QGnXTNxX5xjbqeDFe8L6oY3WeuFJWLNYe"
+            }
+          }
+        },
+        {
           "id": "z3v8AuaT5xWBY7eoKcA95QP41SRXzptCCC6NJAcW7YPiHKLEzUG",
           "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
           "key": "zb2rhmSCKbc3dexEcHa9qa1yQAr2fjVFbBqnaSCJGBv1tByGE",
@@ -687,18 +875,48 @@
       ]
     },
     {
-      "name": "whole records with meta values: their size, algorithm and hash function",
+      "name": "whole records with meta values: their size, DID method, root, the key that signed them, and their id's prefix",
       "query": {
         "where": {
           "kind": "z3v8AuacNkpsV41DW42BD6m3Yd6hrQEGbtAzsiu1EomFcSXrF8J"
         },
         "fields": {
           "meta.bytes": 1,
+          "meta.did": 1,
+          "meta.root": 1,
           "meta.alg": 1,
-          "meta.hash": 1
+          "meta.cid": 1
         }
       },
       "expected": [
+        {
+          "id": "z3v8AuafZpCN5jv3n5UbyWMqBpfUzsv75VGTikMfQxoiqeWNxvY",
+          "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
+          "key": "zb2rhmSCKbc3dexEcHa9qa1yQAr2fjVFbBqnaSCJGBv1tByGE",
+          "kind": "z3v8AuacNkpsV41DW42BD6m3Yd6hrQEGbtAzsiu1EomFcSXrF8J",
+          "published": "2025-12-07T00:10:20.000Z",
+          "updated": "2025-12-07T00:10:20.000Z",
+          "slot": "Vd2zMcDqk1R",
+          "body": {
+            "content": "Hi, Alice.",
+            "mentions": [
+              "did:web:alice.example%3A8443:users:alice"
+            ],
+            "reply": {
+              "author": "did:web:alice.example%3A8443:users:alice",
+              "kind": "z3v8AzpefivksFA518QGnXTNxX5xjbqeDFe8L6oY3WeuFJWLNYe",
+              "id": "z3v8AzpefivksFA518QGnXTNxX5xjbqeDFe8L6oY3WeuFJWLNYe"
+            }
+          },
+          "sig": "OfB0yBRbvCivEJ_KBCkWrUMk4bsOZcDm4wz5gVZl27z24C_pFBrxJDYm3E0JFFIszzoaGn4hKeku_Yqbe_F2q_6rzhPDluY8-0uT01RGZFU5bB0K2KBO38PBAZo9hBTD-fzzeD2VunNSVXUDU_ACM4NReaKbXCzV3CFjt5nJBYyqyRwE_ciTwt0dnSKEw7cuEjTLOnb9v41ih2yhcHjSRMAxWVej0wlB9Hx6hLvoyxkj6SnjFXSjPIY_0UN7q0BaGvbjoRSHURuCaeFI4N9vHBXDgc09XexHfpne6XRSFSEaWrJ-Z4dlyjHXprLUmvOrdkLAYO_UP9RA7nLYw4Dgxph42zso0DNFzvbo1aEO4gR8IvaozTEsjUZaGIZogGgQZyWTVQz7xc7eIHrqmxx3IGadG5ZYdBtmINosDPWxzuTs04w0KXWJaOUDnNmyeyZDvz14fAlNBQ9fNijRHynWqSQmLEbddKYM5ObhGftej6h5JD4WdbWgburdP6ILzNmq-aYmXm5X8meL999NLsPtGdD3rEkE66UhSPFnZ5efU3Gsa7CEIdb2T3PJ8WQjDqYtS5LLyGN_2Z6enp2a4QXuLspXZysCTEpfswpB9uPFBPwsvXangJZITJXPYl7naDm9yjsuey_PxJQXqyvyrGRMor2gSPKzDJJhni2PXq-qgj5igdR4WADRYAzkjk-YyMtzCQXWnJh4o43aMt1mJbl0WOxgTrLt1XHnKcE5ilj4aGT5cdqiupi7XLJHGi-6dyyH4qQ0XB9ehtQ8lag-5YWAxkbmCW0czvKWdrBtFo3VRS4SGm4lF_dopX5rFE4ir_6hnNWRqXRn13kt1XHAxv5vPunohco4ujUYmix9tAAAAAAAAAAAAAAAAAAA",
+          "meta": {
+            "bytes": 1511,
+            "did": "key",
+            "root": "slhdsa-sha2-128s-pub",
+            "alg": "falcon-512-pub",
+            "cid": "0180041220"
+          }
+        },
         {
           "id": "z3v8AuaT5xWBY7eoKcA95QP41SRXzptCCC6NJAcW7YPiHKLEzUG",
           "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm",
@@ -714,8 +932,10 @@
           "sig": "OSuNEz2N4jnNeQGxSNvxa9bcff1pYnRdVd0IbVW4G2Ny9esebp-qhrvQfXO5Mu5s9hoHXnLuWbgfbt7BtmmvKWPVCHTaRW8DkiAmGM9v9Ot70fj2vqMPKDS_4kPbZxFdzGldxRwRyV6tXQWyib1qDDR5jfapxQ1indQZKxHX0E2vmLrVFGtsWzgLaLl105mii67R59c0g0imwrGRiIdh6361yZw20WKFNa_NDmnuQtB6jK4crjOL8hKA9TBphhHOpO4RshUHHHSzObXn3ThuFvLDAVngT4x_OyDzo9b_JmW8jNzsSMZxKKr7cg6P_odrVu6WTir1WOxXWmRolOxxO6Qxq68bcazBiHNdzqw4UmSsrPbRrYM6p-pu7g8FTzEdJpfe5Wde-gMVTGUqDK_GkXFp6vHmIZwpuUYGTldwb9IpR0XNNYeNif8sn8ll6iySXages1lHmcdt6UILhcRRvUgCfyhhEmqnuwmajmpIfL2F8icTBnvSTWia9x6Ux4gteQdnj1XKj6iZTTa4bfdS7wf4IK5WYn8-2-HjUlSTItie7AyYniDSVVME3zIk-NXdyuImfzN9pqtpPzCILP2IVPFpIyj622BnFhJU8duKx9UVSo92QyOdMvA3k6qR8mzqUvCNwzIizcokDTZCKNjZl7n3k6SQnc7iOqrl9ScaQxThLcrNix-y4mpStiG1udEgBt4IlpLVRjBPU1zKWxqBcqEW0qJxT9QHJzrMJS3ncNV9ti22pZ45qBLn5oJllquL_qQWVYEqiiRRDMLupPj8tvTeKomluPgx69kNEmeBpCgEeKDZrfHIwoG0JFZJfUaCzv_7CenJQlRDDIBK0P0BCE4ak6x4VFgOH7mWpSr42AAAAAAAAAAAAAAA",
           "meta": {
             "bytes": 1291,
+            "did": "key",
+            "root": "slhdsa-sha2-128s-pub",
             "alg": "falcon-512-pub",
-            "hash": "sha2-256"
+            "cid": "0180041220"
           }
         },
         {
@@ -744,8 +964,10 @@
           "sig": "OS2yY9nHnbqT4azPhXLdQXO7fAFjJmqovvsEJ6hKNNsSrqv3TPVwzIZBa072rsuqybksWm8ukRauX2t2hjBlgSeAFG9mHa3ix76cXBoroIeiz9dGXRaIiNT_BKZtMUr1-scptSfPtGXNKC7yXopjCFEHMLD2Q0MAZ2OPmxyO9jdORBKh7IVr-1IUgTbEdG1WAkwQCNdrj_P42HIL-xLuN_IKikiwkj6TKpe3T9GSIL3G6TX8Nm6KljGO7OW560A9Sy4vtPxH0a3KAUD-wIQqLp2k2fHbNQO5EI-iMZcHRKRvehD3fcDm1FOYrMeNKNsrM2VSntopkDldE7zM8yf2eRGBhfDiI2m_iVQw3Y1MOVx3Lk8Ngkdz9S6yl74gp2SZappMy9IcJwXGg5DGdlqBs8mFHuuZ09NiUqwXojxA4EYPU8eMs8_tGqSlyu-aZUWU4C8K0lDDpNA02zOni0xyqU3zbrFP8l0HUVij1TbVimmxmDjM4icGUeuNLgUiW4sPbnxHPNv2nssB3PKkRqpxlFqOO6dxa_c1Hlzq5USkt9D9WQilMPrWVgqvrl96qhzBrho2W9sJmnBf7dSx7r-00B96Ap9m62ruosjrp_HUtJmnQzZG5w4TTmqk73aQrs3ikba3UlehaO9TUcC965FM-bW9Jnede932i8gW9ArP2qrh0Ad2cQsnymM358dS45faPE33WdRXxym9M48a9s08ov8lir6zHUqTeIHuNLO0IO1jT4Jm4cTWJqVHQFApv_JgSKwVusvhbsSmqqLftkjvEwtTLcFaIVw-7ODWtVlHpdZkyeMIxDZtJ_YvnFBmpLbryji0BacRGP9M2Z2ETgZY9WmRi3buKzMYr0pU9TIAAAAAAAAAAAAAAAAA",
           "meta": {
             "bytes": 1547,
+            "did": "key",
+            "root": "slhdsa-sha2-128s-pub",
             "alg": "falcon-512-pub",
-            "hash": "sha2-256"
+            "cid": "0180041220"
           }
         },
         {
@@ -765,8 +987,61 @@
           "sig": "OTiMPWTbZa6tLXYPk2jPxMt1-kJ3YR66qDknQE6XawFK1veiTWknLKTq1qQbY9vzdPvcqftTLYjsyZZacV6VMvvZMpzY-fc__jXypR2Dd6O2LosH-e0w1nz5dFWdLxavBC9JOe2iKNbm_2sjFjgBjKQWU0akbJi7bItRBOB6m7jlBVnjStC8alLjEFURuMgk6kIztXZWf65JR1oKATX3-7cdSXrD0u83l_OPpzNcq3szyks8l90bHz6T6_VFep2cSPp9ZIEX0mbVC71S0maaHmZi1f3ZHYhONnCb7LW01DH3QMhUBscpRxHpzfZFjEJLOgTycZEhTnrUy-c_85TXe_c1Z_57CUpsUES_nEEI4htTnD1QJry2iZmt_7FKLWOslm0v29cDb_rTqCRND4-0DpFTZSqxx8oISuAd0-jo9tTDEEN4Fb9_4STWJe0TeaWS85kZEQ6fO96Uog-gYBaYKWpHIYNl3Mm82rcWvOIxC5yPBQ-0UNTqzsas_1cRibS2MX3Zz3ra1XEUmPUkvFZVfeb23BSeF_2f0qKeFAmcnVnkDSzL7zVp3TeCLXrx2vNtkybm9bNC9XN08j5dliYxprEvcT02TuSfaqrVUgNM-mFyPm-kV3HEzdo0Xy-hg70bRptk83FmSHWue-WWHuqJB2C2FsjMDnjnm8zemnWlRflc7eVvLUMgSsYpHsdXfJFNnW67zmBrtL6ZEqAkT8tW91l5r6wAjHe6FDj1AzeUMpCLChBbt7ly4SJ0J59aUZVh0luM81ESN7GnpoNIlp_kQs24CHQbqqpwotJEFOu4xEohLSXJhw09HE0lbtNlWikIJ8dyQuU3buQZLpiWA4LVRppM8hFBiZja6WaAAAAAAAAAAAAAAAAAAAAA",
           "meta": {
             "bytes": 1293,
+            "did": "key",
+            "root": "slhdsa-sha2-128s-pub",
             "alg": "falcon-512-pub",
-            "hash": "sha2-256"
+            "cid": "0180041220"
+          }
+        }
+      ]
+    },
+    {
+      "name": "key records with meta.alg: signed by the root, so the root's",
+      "query": {
+        "where": {
+          "kind": "z3v8AuaeM8NX76GecCrZaUBv5h7vsf8Fk1ve8NyyHpViMpZuJfY",
+          "author": "did:key:z4cyVf6g6G142qUdfwxtU4YhuE3zsYZTs3cVWVTCgY6atppm"
+        },
+        "fields": {
+          "id": 1,
+          "meta.alg": 1,
+          "meta.root": 1
+        }
+      },
+      "expected": [
+        {
+          "id": "z3v8Auag8PgSrDHt3LLoQt9jr8Vev1WNpwsiCtphwCka1sfSkeG",
+          "meta": {
+            "alg": "slhdsa-sha2-128s-pub",
+            "root": "slhdsa-sha2-128s-pub"
+          }
+        },
+        {
+          "id": "z3v8Auagd1q2nYEWddtgbEzmBn7t8GNWQErdnQPiZ9c96TE4gLq",
+          "meta": {
+            "alg": "slhdsa-sha2-128s-pub",
+            "root": "slhdsa-sha2-128s-pub"
+          }
+        },
+        {
+          "id": "z3v8AuadsNQa9Dyw4bMKZW9SFuNL2HtTXffhKmZw8NWYTL6KCWB",
+          "meta": {
+            "alg": "slhdsa-sha2-128s-pub",
+            "root": "slhdsa-sha2-128s-pub"
+          }
+        },
+        {
+          "id": "z3v8AuafdKGL1PJERtHnevPC7AaWhwDSaXfMRMUfoXHNxW88xqq",
+          "meta": {
+            "alg": "slhdsa-sha2-128s-pub",
+            "root": "slhdsa-sha2-128s-pub"
+          }
+        },
+        {
+          "id": "z3v8AuagHrpD1hJzg4oXx4b9RDudo8rQkL9WRwJVJKHG3tHn7rk",
+          "meta": {
+            "alg": "slhdsa-sha2-128s-pub",
+            "root": "slhdsa-sha2-128s-pub"
           }
         }
       ]
@@ -803,9 +1078,9 @@
           "kind": "z3v8AuacNkpsV41DW42BD6m3Yd6hrQEGbtAzsiu1EomFcSXrF8J"
         }
       },
-      "expected": 3,
-      "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-      "estimate": 3
+      "expected": 4,
+      "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "estimate": 4
     },
     {
       "name": "current statements: one per regular record",
@@ -907,6 +1182,36 @@
       "expected": 0,
       "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
       "estimate": 0
+    },
+    {
+      "name": "posts, counted with an accept that lets no record a signing key signed through: none",
+      "query": {
+        "where": {
+          "kind": "z3v8AuacNkpsV41DW42BD6m3Yd6hrQEGbtAzsiu1EomFcSXrF8J"
+        },
+        "accept": {
+          "alg": []
+        }
+      },
+      "expected": 0,
+      "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "estimate": 0
+    },
+    {
+      "name": "notes, counted with an accept naming only the prefix of CIDs of objects: those the chess key signed",
+      "query": {
+        "where": {
+          "kind": "z3v8AuaXD54B85QWjDtZV525p9C18nGjQyuu5BazhHqCtfgkios"
+        },
+        "accept": {
+          "cid": [
+            "0180041220"
+          ]
+        }
+      },
+      "expected": 1,
+      "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "estimate": 1
     }
   ],
   "judyKey": {

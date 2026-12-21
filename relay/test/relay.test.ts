@@ -76,6 +76,7 @@ test('the information document, CORS, preflights, and endpoints that aren\'t the
     assert.equal(info.body.countHll, true);
     assert.equal(info.body.queryMethod, true);
     assert.ok((info.body.members as string[]).includes('space'));
+    assert.deepEqual(info.body.accept, { did: ['key'], root: ['slhdsa-sha2-128s-pub'], alg: ['falcon-512-pub'], cid: ['0180041220', '01551220'] });
     const pre = await r.call('/query', { method: 'OPTIONS' });
     assert.equal(pre.status, 204);
     assert.match(pre.headers.get('access-control-allow-headers')!, /Authorization/);

@@ -250,6 +250,26 @@ record is **unresolved**: neither valid nor invalid until it turns up. Relays
 and clients SHOULD fetch what's missing ([05 §3](05-relays.md#3-keys),
 [05 §6](05-relays.md#6-kinds)).
 
+A record is **unsupported** by a verifier when it is written in forms a later
+version may add, which this one can't check: its `id`, `kind`, `key` or an
+element of `prev` is a well-formed CID whose prefix the verifier doesn't
+support ([01 §2](01-encoding.md#2-hashing)), or its `space` an address of a
+kind it doesn't support, which a later version's `space` may be
+([01 §8](01-encoding.md#8-uris)); its `author`, or the owner of its `space`,
+is an identity it doesn't support
+([02 §1](02-identity.md#1-the-identity)); or `key` names a signing key of a
+type it doesn't support ([01 §4](01-encoding.md#4-algorithms)). It is
+neither valid nor invalid to that verifier, and stays so until the verifier
+supports what it needs. Relays refuse it with `unsupported`
+([05 §2.1](05-relays.md#21-publishing-forks-and-merges)), and clients set it
+aside, as they do a record they can't check for want of a key record. A
+record with a value that isn't even well-formed is invalid.
+
+What a record's body names doesn't make it unsupported: a post that mentions
+an identity of another DID method, or replies to a record whose id another
+hash function made, is checked like any other
+([§5.3](#53-types)).
+
 Validity is a property of the record, its kind's definition and its author's
 key records. A record signed with a key that was later revoked is still valid;
 [03 §5](03-keys.md#5-what-relays-and-clients-do) says how relays and clients
@@ -416,11 +436,11 @@ A type is an object whose member `type` names it:
 | `integer` | an integer ([01 §1](01-encoding.md#1-json-and-canonical-form)) | `min`, `max`: its least and greatest values |
 | `boolean` | `true` or `false` | |
 | `timestamp` | a timestamp ([01 §7](01-encoding.md#7-timestamps)) | |
-| `identity` | an identity ([02 §1](02-identity.md#1-the-identity)) | |
-| `id` | a record's id: a CID of an object ([01 §2](01-encoding.md#2-hashing)) | |
-| `address` | an address, as an `ankh:` URI ([01 §8](01-encoding.md#8-uris)) | |
-| `cid` | any CID, of an object or of other bytes ([01 §2](01-encoding.md#2-hashing)) | |
-| `key` | a key as a `did:key`, of an algorithm in [01 §4](01-encoding.md#4-algorithms) | |
+| `identity` | a well-formed identity ([02 §1](02-identity.md#1-the-identity)) | |
+| `id` | a record's id: a well-formed CID ([01 §2](01-encoding.md#2-hashing)), not of the `raw` codec | |
+| `address` | a well-formed address, as an `ankh:` URI ([01 §8](01-encoding.md#8-uris)) | |
+| `cid` | any well-formed CID, of an object or of other bytes ([01 §2](01-encoding.md#2-hashing)) | |
+| `key` | a key as a `did:key` ([01 §5](01-encoding.md#5-keys-and-key-cids)), of an algorithm in [01 §4](01-encoding.md#4-algorithms) or of a type this version doesn't support | |
 | `url` | an absolute URL, with a scheme, that the [WHATWG URL Standard](https://url.spec.whatwg.org/) can parse | `max`: its length in characters |
 | `base64url` | base64url without padding ([01 §3](01-encoding.md#3-binary-values)) | `max`: its length in characters |
 | `array` | an array whose elements are all of type `of` | `of` (required); `min`, `max`: how many elements; `unique`: `true` if no two may be equal, by their canonical forms |
@@ -431,6 +451,15 @@ A type is an object whose member `type` names it:
 
 The type of a field, or of an object's member, may also take `index`
 (§5.4); no other type does, not an array's or a map's `of`, nor a named type.
+**Values from later versions.** `identity`, `id`, `address`, `cid` and
+`key` take the well-formed forms of [01](01-encoding.md) and
+[02 §1](02-identity.md#1-the-identity), not only those this version
+supports, so that a record can name what a later version adds: a mention of
+a `did:web` identity, a reply to a record whose id another hash function
+made, a key of another algorithm. Each is compared as a string, as any
+other is, and a client that can't follow one shows it as it is, or as
+something it can't open. A value that isn't well-formed is invalid.
+
 A type takes no member the table doesn't give it: `max` on a `boolean`, or
 `values` on an `integer`, makes the definition invalid. `min` is no greater
 than `max`. A `ref`'s `to` names a type in the definition's `types`, which

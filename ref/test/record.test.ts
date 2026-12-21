@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAddress, parseAddress } from '../src/address.ts';
 import { CONTEXT, keyCid, type Context } from '../src/algs.ts';
-import { cidOf, isTimestamp, timestamp } from '../src/codec.ts';
-import { checkEnvelope, createRecord, deletedTargets, timeOf, type Body } from '../src/record.ts';
-import { AUTH_KIND, DELETION_KIND, FIELD_NAME, KEY_KIND, kindOf, kinds, POST_KIND, type Definition } from '../src/kinds.ts';
+import { b58, cidOf, isTimestamp, timestamp } from '../src/codec.ts';
+import { checkEnvelope, createKeyRecord, createRecord, deletedTargets, timeOf, type Body } from '../src/record.ts';
+import { AUTH_KIND, DELETION_KIND, FIELD_NAME, KEY_KIND, kindOf, kinds, POST_KIND, SPACE_KIND, type Definition } from '../src/kinds.ts';
 import { validateRecord } from '../src/validate.ts';
 import { at, DEFINITIONS, record, K, makeIdentity, ref, testKinds, text } from './helpers.ts';
 
@@ -340,6 +340,44 @@ test('auth records: a relay\'s base URL, and an expires at most ten minutes afte
   assert.match(reason(check(auth({ relay: 'https://relay.example.com' }))), /must have expires/);
   assert.match(reason(check(auth({ relay: 'relay.example.com' }, 60_000))), /body.relay: must be an absolute URL/);
   assert.match(reason(check(auth({}, 60_000))), /missing relay/);
+});
+
+test('forms a later version adds: values in a body, and a record unsupported, not invalid, in its own members (04 §2, §5.3)', () => {
+  const later = (...prefix: number[]) => 'z' + b58.encode(new Uint8Array([...prefix, ...new Array(32).fill(7)]));
+  const sha3 = later(0x01, 0x80, 0x04, 0x16, 0x20);
+  const rawSha3 = later(0x01, 0x55, 0x16, 0x20);
+  const web = 'did:web:alice.example';
+  const mldsa = `did:key:z${b58.encode(new Uint8Array([0x90, 0x24, ...new Array(1312).fill(1)]))}`;
+  const code = (v: ReturnType<typeof validateRecord>) => (v.valid ? 'valid' : v.code);
+
+  // In a body, what a later version adds is a value like any other.
+  assert.equal(code(check(record(dave, { body: text('hi', { mentions: [web] }) }))), 'valid', 'a mention of a did:web identity');
+  assert.equal(code(check(record(dave, { body: text('hi', { reply: { author: web, kind: sha3, id: sha3 } }) }))), 'valid', 'a reply to a record SHA3-256 made');
+  assert.equal(code(check(record(dave, { kind: K.follow, slot: web, body: {} }))), 'valid', 'a follow of a did:web identity');
+  assert.equal(code(check(record(dave, { kind: K.reaction, slot: formatAddress(web, sha3, 'x'), body: { content: '+' } }))), 'valid');
+  // What isn't well-formed is still invalid.
+  assert.equal(code(check(record(dave, { body: text('hi', { mentions: ['did:Web:alice.example'] }) }))), 'invalid');
+  assert.equal(code(check(record(dave, { body: text('hi', { reply: { author: dave.identity, kind: K.statement, id: rawSha3 } }) }))), 'invalid', 'raw is never a record');
+
+  // In a record's own members, it can't be checked: unsupported.
+  const signer = dave.signing(0);
+  assert.match(reason(check(createRecord({ author: web, signer, kind: K.statement, published: at(), body: text('hi') }))), /^unsupported: .*did:web:alice\.example/);
+  assert.equal(code(check(createRecord({ author: 'did:Web:alice.example', signer, kind: K.statement, published: at(), body: text('hi') }))), 'invalid');
+  assert.equal(code(check(record(dave, { kind: sha3, body: text('hi') }))), 'unsupported', 'a kind SHA3-256 made');
+  assert.equal(code(check(record(dave, { kind: rawSha3, body: text('hi') }))), 'invalid', 'a kind of the raw codec');
+  assert.equal(code(check(record(dave, { signer: { ...signer, id: rawSha3 }, body: text('hi') }))), 'unsupported', 'a key CID SHA3-256 made');
+  const ev = record(dave, { body: text('hi') });
+  assert.match(reason(check({ ...ev, id: sha3 })), /^unsupported: id: .*0180041620/);
+  const art = record(dave, { slot: 'a', at: 1 });
+  assert.equal(code(check(reid({ ...art, prev: [sha3] }))), 'unsupported');
+  assert.equal(code(check(record(dave, { space: formatAddress(web, SPACE_KIND, 'club'), body: text('hi') }))), 'unsupported', 'a space a did:web identity owns');
+  assert.equal(code(check(record(dave, { space: formatAddress(dave.identity, sha3, 'club'), body: text('hi') }))), 'unsupported', 'a space of a kind a later version may call space');
+  // A key record may issue a key of a type a later version adds (03 §1): valid, and what the key signs unsupported.
+  const issuesMldsa = createKeyRecord({ root: dave.root, key: mldsa, updated: at() });
+  assert.deepEqual(validateRecord(issuesMldsa), { valid: true, signer: 'root' });
+  const byMldsa = record(dave, { signer: { key: mldsa, id: keyCid(mldsa), sign: () => 'AAAA' }, body: text('hi') });
+  assert.equal(code(validateRecord(byMldsa, [issuesMldsa], lookup)), 'unsupported');
+  assert.equal(code(validateRecord(reid({ ...issuesMldsa, body: { key: dave.identity } }))), 'invalid', 'a root key, of a type this version knows, is no signing key');
 });
 
 test('a record can\'t be signed with the root', () => {

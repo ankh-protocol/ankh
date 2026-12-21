@@ -24,7 +24,7 @@ Its body:
 
 | Field | Required | Meaning |
 | --- | --- | --- |
-| `key` | yes | The signing key it issues, as a `did:key` ([01 §5](01-encoding.md#5-keys-and-key-cids)) of a signing algorithm ([01 §4](01-encoding.md#4-algorithms)). Its key CID MUST equal `slot`, unless the record has `allow`. |
+| `key` | yes | The signing key it issues, as a `did:key` ([01 §5](01-encoding.md#5-keys-and-key-cids)) of a signing algorithm ([01 §4](01-encoding.md#4-algorithms)), or of a type the verifier doesn't support, which a later version may add: the key record is valid all the same, and records signed with the key can't be validated until the verifier supports it ([04 §2](04-records.md#2-validation)). Its key CID MUST equal `slot`, unless the record has `allow`. |
 | `allow` | no | Limits the key to the records these filters match (§1.1): 1 to 8 of them. Absent, the key signs anything but key records. |
 | `name` | no | A label for people, such as the device the key is on. |
 | `until` | no | A timestamp ([01 §7](01-encoding.md#7-timestamps)). After it, relays stop accepting new records signed with the key (§5). |

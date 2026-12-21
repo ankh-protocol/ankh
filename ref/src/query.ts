@@ -6,7 +6,8 @@
 // been replaced by the sets they produce (see Store.query), and `project`
 // shapes a record as `fields` asks (see Store.answer).
 
-import { byteLength, fail, hashName, isObject, isTimestamp } from './codec.ts';
+import { didMethod, keyTypeName } from './algs.ts';
+import { byteLength, CID_PREFIXES, cidPrefix, fail, isObject, isTimestamp } from './codec.ts';
 import { addressOf, HEADER, MEMBERS, valuesAt, type AnkhRecord, type Value } from './record.ts';
 import { FIELD_NAME, type IndexMap, type IndexMode } from './kinds.ts';
 import { workOf } from './work.ts';
@@ -28,6 +29,49 @@ export interface Query {
   limit?: number;
   versions?: 'heads' | 'all';
   fields?: Fields;
+  accept?: AcceptQuery;
+}
+
+/**
+ * What a client can check (05 §2.2): the DID methods, types of root and
+ * signing key, and CID prefixes of the records it can take. Members a later
+ * version adds are allowed, and ignored.
+ */
+export type AcceptQuery = Partial<Record<AcceptMember, string[]>> & Record<string, unknown>;
+
+/** The members of `accept` this version defines (05 §2.2). */
+export const ACCEPT_MEMBERS = ['did', 'root', 'alg', 'cid'] as const;
+export type AcceptMember = (typeof ACCEPT_MEMBERS)[number];
+
+/** What `accept` lets through, each member a set; values a relay doesn't know match nothing, as if dropped. */
+export type Accept = Readonly<Record<AcceptMember, ReadonlySet<string>>>;
+
+/**
+ * What this version defines, which a query without `accept`, or without one
+ * of its members, asks for (05 §2.2). Fixed: a later version that adds a form
+ * doesn't add it here.
+ */
+export const DEFAULT_ACCEPT: Readonly<Record<AcceptMember, readonly string[]>> = {
+  did: ['key'],
+  root: ['slhdsa-sha2-128s-pub'],
+  alg: ['falcon-512-pub'],
+  cid: CID_PREFIXES,
+};
+
+/** What a query's `accept` lets through, its absent members the defaults (05 §2.2). Assumes it passed checkQuery. */
+export function acceptOf(q: Pick<Query, 'accept'>): Accept {
+  const a = q.accept ?? {};
+  return Object.fromEntries(ACCEPT_MEMBERS.map((m) => [m, new Set((a[m] as string[] | undefined) ?? DEFAULT_ACCEPT[m])])) as unknown as Accept;
+}
+
+/** Validate `accept` (05 §2.2): an object whose members this version defines are arrays of strings, and whose others it ignores. */
+function checkAccept(a: unknown): void {
+  if (!isObject(a)) fail('invalid', 'accept is an object');
+  for (const m of ACCEPT_MEMBERS) {
+    if (!(m in a)) continue;
+    const v = a[m];
+    if (!Array.isArray(v) || !v.every((x) => typeof x === 'string')) fail('invalid', `accept: ${m} is an array of strings`);
+  }
 }
 
 /** What a relay knows about a record, by name, which queries reach as `meta.<name>` (05 §2.2). */
@@ -36,14 +80,16 @@ export type MetaType = 'integer' | 'string' | 'boolean' | 'timestamp';
 
 /**
  * The `meta` fields this specification defines (05 §2.2), and their types.
- * `address`, `alg`, `bytes` and `hash` every relay gives; the others, relays
- * that say so (05 §5). A relay may give fields of its own besides.
+ * `address`, `bytes`, `did`, `root`, `alg` and `cid` every relay gives; the
+ * others, relays that say so (05 §5). A relay may give fields of its own besides.
  */
 export const CORE_META: Readonly<Record<string, MetaType>> = {
   address: 'string',
   alg: 'string',
   bytes: 'integer',
-  hash: 'string',
+  cid: 'string',
+  did: 'string',
+  root: 'string',
   received: 'timestamp',
   score: 'integer',
   work: 'integer',
@@ -57,8 +103,9 @@ export type MetaOf = (e: AnkhRecord, name: string) => Scalar | undefined;
 
 /**
  * The `meta` values read from the record alone: its address, its size in
- * bytes of canonical form, its id's hash function, and its work (05 §2.2).
- * `alg` needs the key that signed it, and `received` and `score` the relay.
+ * bytes of canonical form, its author's DID method and type of root, its
+ * id's prefix, and its work (05 §2.2). `alg` needs the key that signed it,
+ * and `received` and `score` the relay.
  */
 export function recordMeta(e: AnkhRecord, name: string): Scalar | undefined {
   switch (name) {
@@ -66,8 +113,13 @@ export function recordMeta(e: AnkhRecord, name: string): Scalar | undefined {
       return e.slot !== undefined ? addressOf(e) : undefined;
     case 'bytes':
       return byteLength(e);
-    case 'hash':
-      return hashName(e.id);
+    case 'cid':
+      return cidPrefix(e.id);
+    case 'did':
+      return didMethod(e.author);
+    case 'root':
+      // A did:key identity is its own root (02 §1).
+      return didMethod(e.author) === 'key' ? keyTypeName(e.author) : undefined;
     case 'work':
       return workOf(e.id);
   }
@@ -293,8 +345,9 @@ function checkFields(fields: unknown, where: Filter, meta: MetaFields): void {
 export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, meta: MetaFields = CORE_META): Query {
   if (!isObject(q)) fail('invalid', 'a query is an object');
   for (const k of Object.keys(q)) {
-    if (!['where', 'sort', 'limit', 'versions', 'fields'].includes(k)) fail('invalid', `unknown query member ${k}`);
+    if (!['where', 'sort', 'limit', 'versions', 'fields', 'accept'].includes(k)) fail('invalid', `unknown query member ${k}`);
   }
+  if ('accept' in q) checkAccept(q.accept);
   checkFilter(q.where, { limits, meta, depth: 0, subqueries: { count: 0 } }, false, true);
   if ('sort' in q) {
     if (!isObject(q.sort) || Object.keys(q.sort).length !== 1) fail('invalid', 'sort names one field');
@@ -327,8 +380,8 @@ export function checkRecordFilter(f: unknown): Filter {
   return f as Filter;
 }
 
-/** A query for `/count` (05 §2.6): `where` and `versions`, with no `sort`, `limit` or `fields`. */
-export type CountQuery = Pick<Query, 'where' | 'versions'>;
+/** A query for `/count` (05 §2.6): `where`, `versions` and `accept`, with no `sort`, `limit` or `fields`. */
+export type CountQuery = Pick<Query, 'where' | 'versions' | 'accept'>;
 
 /** Validate a count query (05 §2.6). Throws `invalid:` or `unsupported:` errors. */
 export function checkCountQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, meta: MetaFields = CORE_META): CountQuery {

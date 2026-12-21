@@ -25,8 +25,7 @@ did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4
 
 Its root is that same key, so the identity and its root are the same string.
 That string is the identity everywhere: in `author`, in bodies, in queries, in names and shown to
-people. Implementations MUST reject an identity of any other DID method, or
-holding any other type of key.
+people.
 
 Identities are DIDs, and key records name the root apart from the `author`
 ([03 §1](03-keys.md#1-the-key-record)), so that later versions of Ankh can
@@ -34,6 +33,36 @@ add other types of root key, or DID methods whose root is found by resolving
 the DID, such as `did:web`, without any identity or record changing form
 ([rationale](../docs/rationale.md#identities-are-dids)).
 A `did:key` identity needs nothing resolved.
+
+**Identities this version doesn't support.** So that records written by
+later versions still make sense to this one, an identity is **well-formed**
+when it is a DID as [DID Core](https://www.w3.org/TR/did-core/#did-syntax)
+writes one, of at most 256 characters:
+
+```
+did:<method>:<method-specific id>
+```
+
+- `method` is one or more lowercase letters and digits.
+- The method-specific id is one or more of letters, digits, `.`, `-`, `_`
+  and percent-escapes (`%` and two hex digits), in segments separated by
+  `:`, the last of them not empty. There is no `/`, `?` or `#`.
+- A `did:key` is a key in the one form of
+  [01 §5](01-encoding.md#5-keys-and-key-cids), of a type allowed for root keys
+  or of one this version doesn't support
+  ([01 §4](01-encoding.md#4-algorithms)): a `did:key` holding a signing key
+  or an encryption key is no identity.
+
+A well-formed identity is **supported** when it is a `did:key` holding an
+SLH-DSA-SHA2-128s key. An implementation can't check a record whose author
+is an identity it doesn't support: it can't find its root, or check what the
+root signs. Such a record isn't invalid, but neither can it be validated
+([04 §2](04-records.md#2-validation)). Anywhere else, in a body, a slot, an
+address or a query, an identity need only be well-formed: it is a value,
+compared as a string, that a client can show and ask relays about but not
+check records by. A query's `accept` names the methods and types of root a
+client can check ([05 §2.2](05-relays.md#22-queries)). Implementations MUST
+reject an identity that isn't well-formed.
 
 Nothing is published to create an identity. It exists as soon as its first
 key record does.

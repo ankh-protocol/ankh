@@ -60,8 +60,8 @@ z<base58btc(0x01 ‖ varint(codec) ‖ varint(hash function) ‖ varint(length) 
 | --- | --- | --- |
 | SHA-256 | `sha2-256`, `0x12` | 32 bytes (`0x20`) |
 
-SHA-256 is the only function this version allows, so every CID has one of
-two lengths and starts the same way:
+SHA-256 is the only function this version defines, so every CID it supports
+has one of two lengths and starts the same way:
 
 | CID of | Bytes before the hash | Characters | Starts |
 | --- | --- | --- | --- |
@@ -76,13 +76,38 @@ zb2rhmSCKbc3dexEcHa9qa1yQAr2fjVFbBqnaSCJGBv1tByGE
 The first is the kind `key`, the CID of its definition; the second, the
 key CID of a signing key (§5).
 
-Implementations MUST reject a CID in any other form, though it names the
-same bytes: another multibase, such as base32's `bafy…`, a CIDv0 (`Qm…`) or
-other bare multihash, another codec, hash function or length, or base58btc
-that doesn't decode to exactly these bytes. Where a CID of an object is
-required, as for a record's `id` and `kind`, a CID of other bytes is
-invalid. Every CID has exactly one string, so CIDs compare and sort as
-strings.
+Those bytes before the hash are a CID's **prefix**, which queries write in
+lowercase hex: `0180041220` and `01551220`. A query's `accept` names the
+prefixes a client can check, and `meta.cid` gives a record's
+([05 §2.2](05-relays.md#22-queries)).
+
+Base58btc is permanent. The multibase is part of how a CID is written, not of
+what it names, and Ankh never changes it, so that every CID has exactly one
+string and CIDs compare and sort as strings
+([rationale](../docs/rationale.md#base58btc-is-permanent)).
+
+**Well-formed CIDs.** A later version may add codecs and hash functions, so
+an implementation tells a CID it can't check from one that is malformed. A
+CID is **well-formed** when it is `z` and the base58btc of
+`0x01 ‖ varint(codec) ‖ varint(hash function) ‖ varint(length) ‖ hash`, each
+varint the shortest that writes its number and at most 9 bytes, `length`
+from 1 to 64, and the hash exactly `length` bytes, written as the one
+base58btc string of those bytes. A well-formed CID is **supported** when its
+prefix is one this version defines, the two above.
+
+- Where a record's own CIDs are, its `id`, `kind` and `key`, and `prev`
+  ([04 §1](04-records.md#1-format)), a CID must be supported: a verifier can't
+  check a record otherwise ([04 §2](04-records.md#2-validation)).
+- Everywhere else, as in a body's references, a CID need only be
+  well-formed: it is a value, compared as a string, that names something a
+  client may not be able to fetch or check
+  ([04 §5.3](04-records.md#53-types)).
+
+Implementations MUST reject a CID that isn't well-formed: another multibase,
+such as base32's `bafy…`, a CIDv0 (`Qm…`) or other bare multihash, or
+base58btc that doesn't decode to exactly such bytes. Where a CID of an object
+is required, as for a record's `id` and `kind`, a CID of the `raw` codec is
+invalid.
 
 Because every CID names its function, a later version can add another and
 stop accepting SHA-256 for new records, without changing the form of ids or
@@ -153,7 +178,15 @@ table and the placeholder is removed, not kept alongside it. The code
 [multicodec#419](https://github.com/multiformats/multicodec/pull/419).
 
 Implementations MUST support every algorithm in the table, and MUST reject a
-key of any other type, or used in a role the table doesn't allow it.
+key of a type in the table used in a role the table doesn't allow it. A key
+of a type the table doesn't list is **unsupported**: a later version may add
+it, so it is well-formed if written as §5 says, but nothing it signs can be
+checked. A record signed with one, or whose author holds one, can't be
+validated ([04 §2](04-records.md#2-validation)); anywhere else, as a value in
+a body, it is a key like any other
+([04 §5.3](04-records.md#53-types)). A query's `accept` names the types a
+client can check, and `meta.alg` and `meta.root` give a record's
+([05 §2.2](05-relays.md#22-queries)).
 
 ## 5. Keys and key CIDs
 
@@ -184,9 +217,12 @@ is about 1,240 characters and an encryption key about 1,630, so records name
 those by their CIDs instead.
 
 Implementations MUST reject a key that isn't in this one form: another DID
-method or multibase, an unknown code, a code not written as the shortest
-varint, or base58btc that doesn't re-encode to the same string. Every key has
-exactly one string, so keys compare as strings.
+method or multibase, a code not written as the shortest varint or longer than
+9 bytes, a key of a type in the table with another length, or base58btc that
+doesn't re-encode to the same string. A code the table doesn't list is a key
+of a type this version doesn't support (§4), well-formed if its public key is
+1 to 4,096 bytes. Every key has exactly one string, so keys compare as
+strings.
 
 The **key CID** of a key `k`, written as its DID, is:
 
@@ -288,7 +324,16 @@ address, and six are an address in a space, whose first three are always of
 kind `space`.
 
 - The identity and the kind, a CID ([04 §5.1](04-records.md#51-kind-ids)),
-  are written as they are: neither contains `/`.
+  are written as they are: neither contains `/`. A DID never does, whatever
+  its method ([02 §1](02-identity.md#1-the-identity)): `did:web` writes a
+  port as `%3A` and a path with `:`, so
+  `ankh:did:web:alice.example%3A8443:users:alice/<post>/NhtBEBcwHoz` splits
+  into the same three parts. An address is well-formed when its identities
+  are ([02 §1](02-identity.md#1-the-identity)) and its kinds are well-formed
+  CIDs, not of the `raw` codec (§2), and implementations read it, compare it
+  and query by it whether or not they support them. In the six-segment form,
+  the space's kind is `space`, or a kind the implementation doesn't support,
+  which a later version's `space` may be.
 - Each slot is **percent-encoded**: each UTF-8 byte of it is written as
   itself if it is one of `A`–`Z`, `a`–`z`, `0`–`9`, `-`, `.`, `_`, `~` and
   `:`, and otherwise as `%` and two uppercase hex digits. An empty slot leaves
@@ -324,6 +369,5 @@ Implementations MUST reject objects over these limits.
 Ankh sets no limit on a record's size. Each relay sets its own, and says
 what it is in its relay information
 ([05 §5](05-relays.md#5-relay-information)). Clients set theirs in queries,
-asking only for records up to a size with `meta.bytes`, and signed with
-algorithms they can check with `meta.alg`
+asking only for records up to a size with `meta.bytes`
 ([05 §2.2](05-relays.md#22-queries)).

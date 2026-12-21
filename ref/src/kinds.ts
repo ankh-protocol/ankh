@@ -3,8 +3,8 @@
 // index it, and whether its records are regular or addressable.
 
 import { isAddress } from './address.ts';
-import { isIdentity, parseKey } from './algs.ts';
-import { AnkhError, b64u, canonical, cidFromHash, cidOf, fail, H, isCid, isObject, isObjectCid, isTimestamp, utf8 } from './codec.ts';
+import { isWellFormedIdentity, isWellFormedKey } from './algs.ts';
+import { AnkhError, b64u, canonical, cidFromHash, cidOf, fail, H, isObject, isObjectCid, isTimestamp, isWellFormedCid, isWellFormedObjectCid, utf8 } from './codec.ts';
 import { compilePattern } from './iregexp.ts';
 import { checkRecordFilter } from './query.ts';
 
@@ -424,15 +424,6 @@ export function isUrl(x: unknown): x is string {
   return typeof x === 'string' && URL.canParse(x);
 }
 
-function isKey(x: unknown): boolean {
-  try {
-    parseKey(x);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 const chars = (s: string) => [...s].length;
 
 /** Check a value against a type, all the way down (04 §5.6). Throws `invalid:` naming the path. */
@@ -460,20 +451,21 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
     case 'timestamp':
       if (!isTimestamp(v)) no('must be a timestamp');
       return;
+    // Values a later version may write, an identity of another DID method, a CID of another hash function, need only be well-formed (04 §5.3).
     case 'identity':
-      if (!isIdentity(v)) no('must be an identity');
+      if (!isWellFormedIdentity(v)) no('must be an identity, a DID');
       return;
     case 'id':
-      if (!isObjectCid(v)) no('must be a record id');
+      if (!isWellFormedObjectCid(v)) no('must be a record id');
       return;
     case 'cid':
-      if (!isCid(v)) no('must be a CID');
+      if (!isWellFormedCid(v)) no('must be a CID');
       return;
     case 'address':
       if (!isAddress(v)) no('must be an address, ankh:<identity>/<kind>/<slot>');
       return;
     case 'key':
-      if (!isKey(v)) no('must be a key, as a did:key');
+      if (!isWellFormedKey(v)) no('must be a key, as a did:key');
       return;
     case 'url':
       if (!isUrl(v)) no('must be an absolute URL in the form the URL Standard serializes it');
@@ -695,11 +687,15 @@ export function definitionBytes(definition: Definition): Uint8Array {
  * 05 §6: the definition some bytes hold, given as those of a kind: they hash
  * to it, they are a valid definition, and they are its canonical form.
  * Throws `invalid:` saying why not, and `unsupported:` for a CID that isn't
- * the CID of an object, which relays take no bytes for.
+ * the CID of an object, which relays take no bytes for, or is of a hash
+ * function this version doesn't support.
  */
 export function definitionFromBytes(kind: string, bytes: Uint8Array): Definition {
-  if (!isCid(kind)) fail('invalid', 'not a CID in the form 01 §2 allows');
-  if (!isObjectCid(kind)) fail('unsupported', 'this relay takes only kind definitions, CIDs of the json codec');
+  if (!isWellFormedCid(kind)) fail('invalid', 'not a CID in the form 01 §2 allows');
+  if (!isObjectCid(kind)) {
+    if (isWellFormedObjectCid(kind)) fail('unsupported', 'this relay supports only CIDs of SHA-256, which it can check the bytes against');
+    fail('unsupported', 'this relay takes only kind definitions, CIDs of the json codec');
+  }
   if (cidFromHash(H(bytes), 'json') !== kind) fail('invalid', 'the bytes don\'t hash to the CID');
   let x: unknown;
   try {

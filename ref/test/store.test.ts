@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
-import { canonical, rawCid, cidFromHash, cidOf, H, utf8 } from '../src/codec.ts';
+import { b58, canonical, rawCid, cidFromHash, cidOf, H, utf8 } from '../src/codec.ts';
 import { addressOf, createRecord, type Body, type AnkhRecord } from '../src/record.ts';
 import { definitionResponse, ERROR_STATUS, publishResponse, type ErrorBody, type ErrorCode } from '../src/http.ts';
 import { definitionBytes, DELETION_KIND, KEY_DEFINITION, KEY_KIND, kindOf, type Definition } from '../src/kinds.ts';
@@ -79,6 +79,9 @@ test('a definition is refused unless its bytes hash to the kind and are a valid 
   assert.deepEqual(error(put('nope', note)), [400, 'invalid', 'not a CID in the form 01 §2 allows']);
   // A CID of other bytes is one a relay takes nothing for.
   assert.deepEqual(error(put(rawCid(note), note)), [422, 'unsupported', 'this relay takes only kind definitions, CIDs of the json codec']);
+  // A CID of a hash function it doesn't support is one it can't check the bytes against.
+  const sha3 = 'z' + b58.encode(new Uint8Array([0x01, 0x80, 0x04, 0x16, 0x20, ...H(note)]));
+  assert.deepEqual(error(put(sha3, note)), [422, 'unsupported', 'this relay supports only CIDs of SHA-256, which it can check the bytes against']);
   const invalid = (d: unknown) => {
     const bytes = utf8(canonical(d));
     return error(put(cidOf(d as Record<string, unknown>), bytes));
@@ -460,4 +463,17 @@ test('a fork between relays closes once each relay has both branches and the mer
     assert.deepEqual(relay.publish(merged), { ok: true });
     assert.deepEqual(contents(relay.query({ where: { slot: 'fork' } })), ['phone and laptop']);
   }
+});
+
+test('a record in forms a later version adds is refused as unsupported, not invalid; one that only names them is taken (05 §2.1)', () => {
+  const s = store();
+  const web = 'did:web:alice.example';
+  const sha3 = 'z' + b58.encode(new Uint8Array([0x01, 0x80, 0x04, 0x16, 0x20, ...new Array(32).fill(7)]));
+  const byWeb = createRecord({ author: web, signer: erin.signing(0), kind: K.statement, published: at(), body: text('hi') });
+  refused(s.publish(byWeb), 'unsupported', /did:web:alice\.example/);
+  assert.equal(publishResponse(byWeb.id, s.publish(byWeb)).status, 422);
+  refused(s.publish(ev({ kind: sha3, body: text('hi') })), 'unsupported', /0180041620/);
+  const mentions = ev({ body: text('hi', { mentions: [web], reply: { author: web, kind: sha3, id: sha3 } }) });
+  assert.deepEqual(s.publish(mentions), { ok: true });
+  assert.deepEqual(s.query({ where: { 'body.mentions': web } }), [mentions], 'queried by as any other identity');
 });

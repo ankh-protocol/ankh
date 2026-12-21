@@ -304,6 +304,19 @@ in the modes it names ([04 §5.4](../spec/04-records.md#54-indexes),
   only the records they can. Relays answer it from the key records they hold
   to check signatures, as `meta.alg`, and every relay must
   ([05 §2.2](../spec/05-relays.md#22-queries)).
+- [x] Clients declare what they can check, in a query's `accept`: DID
+  methods, types of root and signing key, and CID prefixes, with defaults
+  fixed at what this version defines, unknown values and members ignored,
+  and applied to joins, subscriptions and counts; `meta.did`, `meta.root`
+  and `meta.cid` beside `meta.alg`, `meta.cid` in place of `meta.hash`
+  ([05 §2.2](../spec/05-relays.md#22-queries),
+  [rationale](rationale.md#clients-say-what-they-can-check)).
+- [x] Tell well-formed from supported: identities of other DID methods, CIDs
+  of other codecs and hash functions, and keys of other types are values in
+  bodies, and make a record unsupported, not invalid, only in its own id,
+  kind, key, author, `prev` and space
+  ([04 §2](../spec/04-records.md#2-validation),
+  [rationale](rationale.md#unsupported-not-invalid)).
 - [ ] Sizes of single fields, such as a body's `content` or a record's
   `sig`, in queries. `meta.bytes` limits a whole record; a limit on one path
   would need an index of its own, or a check of every record against paths
@@ -580,8 +593,10 @@ and index by, which relays serve and take at `/ipfs/<kind>`
   signing keys at the same addresses and old records still check. Decide:
   whether to admit them at all; which methods; whether relays may refuse
   them; how a document names an Ankh root; how long a resolution is cached;
-  CORS for `did:web` in browsers; and how `ankh:` holds a `did:web` with a
-  port or path ([rationale](rationale.md#identities-are-dids)).
+  and CORS for `did:web` in browsers
+  ([rationale](rationale.md#identities-are-dids)). Records already carry
+  them as values, and `ankh:` URIs already hold them, since DIDs have no `/`
+  ([01 §8](../spec/01-encoding.md#8-uris)).
 - [ ] A DID document for an identity built from its key records, listing its
   current signing keys and relays, for DID and Verifiable Credential tools.
   A view of the same `did:key`, never a second DID

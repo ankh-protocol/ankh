@@ -39,7 +39,7 @@ test('meta.bytes is a record\'s size in canonical form, signature and all', () =
   assert.deepEqual(s.answer({ where: { id: long.id }, fields: { sig: 0, 'body.content': 0, 'meta.bytes': 1 } })[0]!.meta, { bytes: byteLength(long) });
 });
 
-test('meta.alg is the multicodec name of the key that signed a record; meta.hash its id\'s hash function', () => {
+test('meta.did, meta.root, meta.alg and meta.cid: the author\'s DID method and root, the key that signed a record, and its id\'s prefix', () => {
   const { s } = world();
   const e = record(ana, { at: 1, body: text('hi') });
   assert.deepEqual(s.publish(e), { ok: true });
@@ -48,8 +48,61 @@ test('meta.alg is the multicodec name of the key that signed a record; meta.hash
   // Key records are signed by the root.
   assert.equal(s.query({ where: { kind: KEY_KIND, 'meta.alg': 'slhdsa-sha2-128s-pub' } }).length, 2);
   assert.equal(s.query({ where: { kind: KEY_KIND, 'meta.alg': { $ne: 'slhdsa-sha2-128s-pub' } } }).length, 0);
-  assert.equal(s.query({ where: { 'meta.hash': { $nin: ['sha2-256'] } } }).length, 0);
-  assert.deepEqual(s.answer({ where: { id: e.id }, fields: { id: 1, 'meta.alg': 1, 'meta.hash': 1 } }), [{ id: e.id, meta: { alg: 'falcon-512-pub', hash: 'sha2-256' } }]);
+  assert.equal(s.query({ where: { 'meta.cid': { $nin: ['0180041220'] } } }).length, 0);
+  assert.equal(s.query({ where: { 'meta.did': { $ne: 'key' } } }).length, 0);
+  assert.equal(s.query({ where: { 'meta.root': 'slhdsa-sha2-128s-pub' } }).length, 3);
+  assert.deepEqual(s.answer({ where: { id: e.id }, fields: { id: 1, 'meta.did': 1, 'meta.root': 1, 'meta.alg': 1, 'meta.cid': 1 } }), [
+    { id: e.id, meta: { did: 'key', root: 'slhdsa-sha2-128s-pub', alg: 'falcon-512-pub', cid: '0180041220' } },
+  ]);
+  assert.match(err(() => checkQuery({ where: { 'meta.hash': 'sha2-256' } })), /^unsupported: this relay doesn't give meta.hash/, 'meta.cid took its place');
+});
+
+test('accept: what a client can check, the defaults what this version defines (05 §2.2)', () => {
+  const { s } = world();
+  const e = record(ana, { at: 1, body: text('hi') });
+  assert.deepEqual(s.publish(e), { ok: true });
+  const all = ids(s.query({ where: {} }));
+  assert.equal(all.length, 3, 'a statement and two key records');
+  const defaults = { did: ['key'], root: ['slhdsa-sha2-128s-pub'], alg: ['falcon-512-pub'], cid: ['0180041220', '01551220'] };
+  const q = (accept: unknown, where: object = {}) => ids(s.query({ where, accept }));
+  assert.deepEqual(q(defaults), all, 'the defaults written out are no accept at all');
+  assert.deepEqual(q({}), all);
+  // Values the relay doesn't know are dropped, and members it doesn't know ignored.
+  assert.deepEqual(q({ ...defaults, alg: ['falcon-512-pub', 'mldsa-44-pub'], enc: ['mlkem-1024-pub'], later: { any: 'thing' } }), all);
+  // Only names it doesn't know: no record signed by a signing key, but key records, which the root signs.
+  assert.deepEqual(q({ alg: ['mldsa-44-pub'] }), ids(s.query({ where: { kind: KEY_KIND } })));
+  assert.deepEqual(q({ alg: [] }), ids(s.query({ where: { kind: KEY_KIND } })));
+  assert.deepEqual(q({ root: ['slhdsa-sha2-256s-pub'] }), []);
+  assert.deepEqual(q({ did: ['web'] }), []);
+  // A record's id and kind are CIDs of objects, and its key a key CID: a client must read both prefixes.
+  assert.deepEqual(q({ cid: ['0180041220'] }), []);
+  assert.deepEqual(q({ cid: ['01551220'] }), []);
+  // Counts count what accept lets through.
+  assert.equal(s.count({ where: {}, accept: { alg: [] } }), 2);
+  assert.equal(s.count({ where: {}, accept: { did: ['web'] } }), 0);
+  assert.equal(s.count({ where: {} }), 3);
+  // Subqueries select only from what accept lets through. Every record here is in this version's forms, so
+  // pretend the client can't check key records, and nothing else, to see a join lose what it selects from.
+  const joined = { kind: K.statement, key: { $in: { $from: { kind: KEY_KIND }, $select: 'slot' } } };
+  assert.deepEqual(ids(s.query({ where: joined })), ids([e]));
+  const accepts = s.accepts.bind(s);
+  s.accepts = (x, a) => (a.alg.has('pretend') ? x.kind !== KEY_KIND : true) && accepts(x, a);
+  const pretend = { alg: ['falcon-512-pub', 'pretend'] };
+  assert.deepEqual(ids(s.query({ where: { kind: K.statement }, accept: pretend })), ids([e]));
+  assert.deepEqual(ids(s.query({ where: joined, accept: pretend })), []);
+  s.accepts = accepts;
+  // So do subscriptions.
+  const live = s.live({ where: { kind: K.statement }, accept: { alg: ['mldsa-44-pub'] } });
+  assert.equal(live.matches(e), false);
+  assert.equal(s.live({ where: { kind: K.statement } }).matches(e), true);
+});
+
+test('accept: what is refused', () => {
+  assert.equal(err(() => checkQuery({ where: {}, accept: { did: ['key'], later: 5 } })), 'no error', 'a member a later version adds');
+  assert.equal(err(() => checkCountQuery({ where: {}, accept: { alg: [] } })), 'no error');
+  assert.match(err(() => checkQuery({ where: {}, accept: ['key'] })), /^invalid: accept is an object/);
+  assert.match(err(() => checkQuery({ where: {}, accept: { did: 'key' } })), /^invalid: accept: did is an array of strings/);
+  assert.match(err(() => checkQuery({ where: {}, accept: { cid: [1] } })), /^invalid: accept: cid is an array of strings/);
 });
 
 test('meta.received is when the store took a record, which conditions compare, but not a sort', () => {
@@ -110,8 +163,8 @@ test('fields: the record without them; its id and only the paths given 1; all bu
   assert.deepEqual(one({ expires: 1, 'body.title': 1 }), { id: split.id });
   assert.deepEqual(one({ id: 1 }), { id: split.id });
   // meta values go with either mode.
-  assert.deepEqual(one({ sig: 0, 'meta.hash': 1 }), { ...unsigned, meta: { hash: 'sha2-256' } });
-  assert.deepEqual(one({ 'meta.hash': 1 }), { ...split, meta: { hash: 'sha2-256' } });
+  assert.deepEqual(one({ sig: 0, 'meta.cid': 1 }), { ...unsigned, meta: { cid: '0180041220' } });
+  assert.deepEqual(one({ 'meta.cid': 1 }), { ...split, meta: { cid: '0180041220' } });
   // query() finds the whole records, whatever fields says.
   assert.deepEqual(s.query({ where, fields: { id: 1 } }), [split]);
 });

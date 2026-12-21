@@ -8,7 +8,7 @@
 // `publish` validates and stores in one step.
 
 import { MULTICODEC_NAME, parseKey } from './algs.ts';
-import { AnkhError, b64u, canonical, fail, isObjectCid, timestamp, utf8 } from './codec.ts';
+import { AnkhError, b64u, canonical, cidPrefix, fail, isObjectCid, timestamp, utf8 } from './codec.ts';
 import { hllOf } from './hll.ts';
 import { formatAddress, parseSpace } from './address.ts';
 import { addressOf, checkEnvelope, deletedTargets, isAddressable, timeOf, type AnkhRecord } from './record.ts';
@@ -32,9 +32,12 @@ import {
   type IndexMap,
 } from './kinds.ts';
 import {
+  acceptOf,
   checkCountQuery,
   checkQuery,
+  ACCEPT_MEMBERS,
   CORE_META,
+  DEFAULT_ACCEPT,
   DEFAULT_LIMITS,
   indexes,
   matches,
@@ -44,6 +47,8 @@ import {
   SCORE,
   sortValue,
   textScore,
+  type Accept,
+  type AcceptMember,
   type Answer,
   type Filter,
   type MetaFields,
@@ -71,7 +76,8 @@ export type PutResult =
   | { ok: false; code: 'kind-missing'; kind: string; message: string }
   | { ok: false; code: 'work-required'; work: number; message: string }
   | { ok: false; code: 'space-missing'; space: string; message: string }
-  | { ok: false; code: 'deleted' | 'expired' | 'future' | 'invalid' | 'key-revoked' | 'key-expired' | 'restricted'; message: string };
+  /** `unsupported`: in forms a later version adds, which this one can't check (04 §2, 05 §2.1). */
+  | { ok: false; code: 'deleted' | 'expired' | 'future' | 'invalid' | 'key-revoked' | 'key-expired' | 'restricted' | 'unsupported'; message: string };
 
 /**
  * What the store answers a definition given by its kind (05 §6): taken, or
@@ -156,6 +162,8 @@ interface Read {
   dir: 1 | -1;
   viewer: string | undefined;
   meta: MetaOf;
+  /** What the query's `accept` lets through (05 §2.2). */
+  accept: Accept;
   /** Scores a backend's own search gave, by record id, which are their `meta.score`. */
   scores: Map<string, number>;
 }
@@ -168,6 +176,8 @@ export class Store {
   readonly maxRead: { page: number; set: number };
   /** The `meta` fields the store gives (05 §2.2, §5): every core one. */
   readonly meta: MetaFields = CORE_META;
+  /** What the store supports (05 §5), as a query's `accept` names it: what this version defines, and nothing else. */
+  readonly supports: Readonly<Record<AcceptMember, readonly string[]>> = DEFAULT_ACCEPT;
   /** The kinds the store knows: the core kinds, and those it was given definitions of, once looked up (05 §6). */
   private readonly definitions = new Map<string, Definition | null>(CORE_DEFINITIONS.map((d) => [kindOf(d), d]));
   /** What each kind indexes, as far as the store supports its modes. */
@@ -325,7 +335,8 @@ export class Store {
     } catch (err) {
       // AnkhError's message starts with its code, which the error's own code repeats.
       const message = err instanceof AnkhError ? err.message.slice(err.code.length + 2) : (err as Error).message;
-      return { ok: false, code: 'invalid', message };
+      // A record in forms this version doesn't support may be valid, so it isn't refused as invalid (04 §2, 05 §2.1).
+      return { ok: false, code: err instanceof AnkhError && err.code === 'unsupported' ? 'unsupported' : 'invalid', message };
     }
     // In a space, whether the relay has the record is told only to those who may see the space (11 §6.1).
     if (e.space === undefined && this.backend.get(e.id)) return { ok: true, duplicate: true };
@@ -334,8 +345,9 @@ export class Store {
     if (!v.valid) {
       if (v.code === 'kind-missing') return { ok: false, code: 'kind-missing', kind: v.kind ?? e.kind, message: 'publish the kind\'s definition first' };
       if (v.code === 'key-missing') return { ok: false, code: 'key-missing', key: e.key, message: 'publish the key record first' };
-      const message = v.reason.startsWith('invalid: ') ? v.reason.slice('invalid: '.length) : v.reason;
-      return { ok: false, code: 'invalid', message };
+      const code = v.code === 'unsupported' ? 'unsupported' : 'invalid';
+      const message = v.reason.startsWith(`${code}: `) ? v.reason.slice(code.length + 2) : v.reason;
+      return { ok: false, code, message };
     }
     if (e.kind === KEY_KIND) {
       for (const id of e.prev ?? []) {
@@ -492,7 +504,7 @@ export class Store {
 
   /** Does a candidate the backend found belong in the answer? */
   private admits(e: AnkhRecord, r: Read): boolean {
-    if (this.isExpired(e) || !matches(e, r.where, this.indexOf(e), r.meta) || !this.visible(e, r.viewer)) return false;
+    if (this.isExpired(e) || !this.accepts(e, r.accept) || !matches(e, r.where, this.indexOf(e), r.meta) || !this.visible(e, r.viewer)) return false;
     // Sorting on a body path considers only records whose kinds index it sort, and that have a value there (05 §2.2).
     return !r.sort.startsWith('body.') || (indexes(this.indexOf(e), r.sort.slice('body.'.length), 'sort') && sortValue(e, r.sort, r.meta) !== undefined);
   }
@@ -532,9 +544,22 @@ export class Store {
     return { rows: page.map((x) => x.row), next: sorted.length > limit ? page.at(-1)!.p : undefined };
   }
 
+  /**
+   * Does a query's `accept` let a record through (05 §2.2)? Its author's DID
+   * method and type of root, the type of key that signed it unless it is a
+   * key record, which its root signed, and the prefixes of its id, its kind
+   * and its key, or in a key record its slot, must each be named.
+   */
+  accepts(e: AnkhRecord, accept: Accept): boolean {
+    const has = (m: keyof Accept, v: string | number | boolean | undefined) => typeof v === 'string' && accept[m].has(v);
+    if (!has('did', this.metaOf(e, 'did')) || !has('root', this.metaOf(e, 'root'))) return false;
+    if (e.kind !== KEY_KIND && !has('alg', this.metaOf(e, 'alg'))) return false;
+    return [e.id, e.kind, e.kind === KEY_KIND ? e.slot! : e.key].every((cid) => has('cid', cidPrefix(cid)));
+  }
+
   /** Every record a filter matches, for a subquery or a count, which can't be cut short (05 §2.3, §2.6). */
-  private readAll(where: Filter, versions: 'heads' | 'all', viewer: string | undefined, meta: MetaOf = this.metaOf): AnkhRecord[] {
-    const r: Read = { where, versions, sort: versions === 'all' ? 'updated' : 'published', dir: -1, viewer, meta, scores: new Map() };
+  private readAll(where: Filter, versions: 'heads' | 'all', viewer: string | undefined, accept: Accept, meta: MetaOf = this.metaOf): AnkhRecord[] {
+    const r: Read = { where, versions, sort: versions === 'all' ? 'updated' : 'published', dir: -1, viewer, meta, accept, scores: new Map() };
     const scan = this.backend.scan({ where, versions, sort: r.sort, dir: r.dir, now: timestamp(this.now()) });
     const out: AnkhRecord[] = [];
     let read = 0;
@@ -545,9 +570,10 @@ export class Store {
     return out;
   }
 
-  /** A query checked, its subqueries resolved as `viewer` may see (05 §2.3 rule 2), and how to read it. */
+  /** A query checked, its subqueries resolved as `viewer` may see, with its `accept` (05 §2.3 rule 2), and how to read it. */
   private prepare(q: Query, limits: QueryLimits, viewer: string | undefined): Read {
-    const where = resolveSubqueries(q.where, (f) => this.readAll(f, 'heads', viewer), limits, this.metaOf);
+    const accept = acceptOf(q);
+    const where = resolveSubqueries(q.where, (f) => this.readAll(f, 'heads', viewer, accept), limits, this.metaOf);
     const search = where.$text as string | undefined;
     const scores = new Map<string, number>();
     const meta: MetaOf = (e, name) => {
@@ -556,7 +582,7 @@ export class Store {
     };
     const versions = q.versions ?? 'heads';
     const [sort, dir] = Object.entries(q.sort ?? { [versions === 'all' ? 'updated' : 'published']: -1 })[0]!;
-    return { where, versions, sort, dir: dir as 1 | -1, viewer, meta, scores };
+    return { where, versions, sort, dir: dir as 1 | -1, viewer, meta, accept, scores };
   }
 
   /**
@@ -607,8 +633,8 @@ export class Store {
   }
 
   /** What a count counts (05 §2.6, §2.7): an addressable record's address, or a regular record's id. */
-  private items(where: Filter, viewer: string | undefined): Set<string> {
-    return new Set(this.readAll(where, 'heads', viewer).map((e) => (isAddressable(e) ? addressOf(e) : e.id)));
+  private items(where: Filter, viewer: string | undefined, accept: Accept): Set<string> {
+    return new Set(this.readAll(where, 'heads', viewer, accept).map((e) => (isAddressable(e) ? addressOf(e) : e.id)));
   }
 
   /**
@@ -620,13 +646,19 @@ export class Store {
    */
   tally(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): { count: number; hll?: Uint8Array } {
     const q = checkCountQuery(input, limits, this.meta);
-    const where = resolveSubqueries(q.where, (f) => this.readAll(f, 'heads', viewer), limits, this.metaOf);
+    const accept = acceptOf(q);
+    const where = resolveSubqueries(q.where, (f) => this.readAll(f, 'heads', viewer, accept), limits, this.metaOf);
     const versions = q.versions ?? 'heads';
-    // A backend that can decide the filter exactly counts without reading the records.
-    const counted = this.backend.count?.({ where, versions, now: timestamp(this.now()) });
-    if (versions === 'all') return { count: counted?.count ?? this.readAll(where, 'all', viewer).length };
-    const items = counted?.items ? new Set(counted.items) : this.items(where, viewer);
+    // A backend that can decide the filter exactly counts without reading the records; it can't apply an `accept` that leaves out what the store holds.
+    const counted = this.acceptsAll(accept) ? this.backend.count?.({ where, versions, now: timestamp(this.now()) }) : undefined;
+    if (versions === 'all') return { count: counted?.count ?? this.readAll(where, 'all', viewer, accept).length };
+    const items = counted?.items ? new Set(counted.items) : this.items(where, viewer, accept);
     return { count: items.size, hll: hllOf(q, items) };
+  }
+
+  /** Does an `accept` let through every form the store supports, and so every record it holds (05 §5)? */
+  private acceptsAll(accept: Accept): boolean {
+    return ACCEPT_MEMBERS.every((m) => this.supports[m].every((v) => accept[m].has(v)));
   }
 
   /** The count alone (see tally). */

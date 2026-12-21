@@ -59,7 +59,8 @@ doesn't cache `/query`), and doesn't buffer `text/event-stream`.
   arriving between pages never make one repeat or skip. A page that reads `maxRead.page` records without filling up
   comes back short, with a cursor.
 - **Counts** that SQL can decide exactly (conditions on members, times,
-  addresses and body values, ANDed) are counted in SQL; others read the
+  addresses and body values, ANDed) are counted in SQL; others, and those
+  whose `accept` leaves out forms the relay holds (05 §2.2), read the
   records. Both give HyperLogLog registers.
 - **Subscriptions** are `/query` asked for with `Accept: text/event-stream`,
   answered with Server-Sent Events. Records are checked as they arrive;

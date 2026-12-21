@@ -55,10 +55,42 @@ export interface TypedKey {
 
 const DID_KEY = 'did:key:z';
 
+/** 01 §5: the most bytes of public key a well-formed did:key of a type this version doesn't support holds. */
+export const MAX_KEY_BYTES = 4096;
+
+/** A did:key's multicodec code and public key, if it is well-formed (01 §5), of a type this version supports or not. */
+function decodeKey(k: unknown): { code: number; publicKey: Uint8Array } | undefined {
+  // 9 bytes of code and 4,096 of key, which base58btc writes in at most 5,606 characters.
+  if (typeof k !== 'string' || !k.startsWith(DID_KEY) || k.length > DID_KEY.length + 5_606) return undefined;
+  let bytes: Uint8Array;
+  try {
+    bytes = b58.decode(k.slice(DID_KEY.length), 'did:key');
+  } catch {
+    return undefined;
+  }
+  let code = 0;
+  for (let i = 0; i < 9 && i < bytes.length; i++) {
+    const b = bytes[i]!;
+    code += (b & 0x7f) * 2 ** (7 * i);
+    if (b & 0x80) continue;
+    if ((b === 0 && i > 0) || !Number.isSafeInteger(code)) return undefined;
+    const publicKey = bytes.slice(i + 1);
+    return publicKey.length >= 1 && publicKey.length <= MAX_KEY_BYTES ? { code, publicKey } : undefined;
+  }
+  return undefined;
+}
+
+/** This version's algorithm for a multicodec code, if it has one. */
+function algOf(code: number): Alg | undefined {
+  return (Object.keys(MULTICODEC) as Alg[]).find((a) => MULTICODEC[a] === code);
+}
+
 /**
  * 01 §5: parse a key written as `did:key:z<base58btc(varint(code) ‖ key)>`,
  * checking its code, its length, that it is in its one canonical form and,
- * if given, its role.
+ * if given, its role. Throws `unsupported:` for a well-formed key of a type
+ * this version doesn't have (01 §4), which a later version may add, and
+ * `invalid:` for anything else.
  */
 export function parseKey(k: unknown, role?: Role): TypedKey {
   if (typeof k !== 'string' || !k.startsWith(DID_KEY)) fail('invalid', 'a key must be a did:key with base58btc (did:key:z…)');
@@ -67,11 +99,56 @@ export function parseKey(k: unknown, role?: Role): TypedKey {
     const prefix = varint(MULTICODEC[a]);
     return prefix.every((b, i) => bytes[i] === b);
   });
-  if (!alg) fail('invalid', `unknown key type in ${k.slice(0, 16)}…`);
+  if (!alg) {
+    if (decodeKey(k)) fail('unsupported', `a key of a type this version doesn't support, in ${k.slice(0, 16)}…`);
+    fail('invalid', `not a did:key in its one form: ${k.slice(0, 16)}…`);
+  }
   if (role && !ROLES[role].includes(alg)) fail('invalid', `${alg} is not allowed for ${role} keys`);
   const publicKey = bytes.slice(varint(MULTICODEC[alg]).length);
   if (publicKey.length !== PUBLIC_KEY_LENGTH[alg]) fail('invalid', `${alg} key must be ${PUBLIC_KEY_LENGTH[alg]} bytes`);
   return { alg, publicKey };
+}
+
+/**
+ * 01 §5: is this a well-formed key: a did:key of a type in 01 §4, in its
+ * role if one is given, or of a type this version doesn't support?
+ */
+export function isWellFormedKey(k: unknown, role?: Role): k is string {
+  const d = decodeKey(k);
+  if (!d) return false;
+  const alg = algOf(d.code);
+  if (alg === undefined) return true;
+  return d.publicKey.length === PUBLIC_KEY_LENGTH[alg] && (role === undefined || ROLES[role].includes(alg));
+}
+
+/**
+ * A key's type as its multicodec name (01 §4), as queries give it in
+ * `meta.alg` and `meta.root` (05 §2.2); undefined for a type this version
+ * doesn't support, whose name it doesn't know, or a value that isn't a key.
+ */
+export function keyTypeName(k: string): string | undefined {
+  const d = decodeKey(k);
+  const alg = d && algOf(d.code);
+  return alg && d.publicKey.length === PUBLIC_KEY_LENGTH[alg] ? MULTICODEC_NAME[alg] : undefined;
+}
+
+/**
+ * 02 §1: a well-formed identity, a DID as DID Core writes one, of at most
+ * 256 characters: a method of lowercase letters and digits, and a
+ * method-specific id of letters, digits, `.`, `-`, `_` and percent-escapes,
+ * in segments separated by `:`, the last not empty.
+ */
+const DID = /^did:[a-z0-9]+:(?:[A-Za-z0-9._-]|%[0-9A-Fa-f]{2})*(?::(?:[A-Za-z0-9._-]|%[0-9A-Fa-f]{2})*)*$/;
+
+/** 02 §1: is this a well-formed identity, supported or not? A did:key holds a root key, or one of a type this version doesn't support. */
+export function isWellFormedIdentity(x: unknown): x is string {
+  if (typeof x !== 'string' || x.length > 256 || !DID.test(x) || x.endsWith(':')) return false;
+  return didMethod(x) !== 'key' || isWellFormedKey(x, 'root');
+}
+
+/** 02 §1: the DID method of an identity, as `meta.did` gives it (05 §2.2): `key` for a did:key. */
+export function didMethod(identity: string): string | undefined {
+  return /^did:([a-z0-9]+):/.exec(identity)?.[1];
 }
 
 /** 01 §5: a public key as a did:key. */

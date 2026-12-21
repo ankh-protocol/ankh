@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { formatAddress, parseAddress } from '../src/address.ts';
-import { MULTICODEC, parseKey, verify, type Context } from '../src/algs.ts';
-import { b64u, canonical, concat, cidOf, hex, isTimestamp, varint } from '../src/codec.ts';
+import { didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keyTypeName, MULTICODEC, parseKey, verify, type Context } from '../src/algs.ts';
+import { b64u, canonical, cidOf, cidPrefix, concat, hex, isCid, isTimestamp, isWellFormedCid, varint } from '../src/codec.ts';
 import { hllAdd, hllDecode, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
 import { definitionResponse, parseQueryString, publishResponse, putTypeRefusal, queryTarget } from '../src/http.ts';
 import { resolveKey } from '../src/keys.ts';
@@ -43,6 +43,20 @@ test('encoding vectors verify', () => {
     } else {
       assert.equal(parseAddress(a.uri), undefined, a.name);
     }
+  }
+  for (const c of v.cids) {
+    assert.equal(isWellFormedCid(c.cid), c.wellFormed, c.name);
+    assert.equal(isCid(c.cid), c.supported, c.name);
+    assert.equal(cidPrefix(c.cid), c.prefix, c.name);
+  }
+  for (const c of v.identities) {
+    assert.equal(isWellFormedIdentity(c.identity), c.wellFormed, c.name);
+    assert.equal(isIdentity(c.identity), c.supported, c.name);
+    if (c.wellFormed) assert.equal(didMethod(c.identity), c.method, c.name);
+  }
+  for (const c of v.keys) {
+    assert.equal(isWellFormedKey(c.key), c.wellFormed, c.name);
+    assert.equal(keyTypeName(c.key) ?? null, c.type, c.name);
   }
   const h = v.hll;
   const prefix = 'ankh:did:key:z0/';

@@ -1,5 +1,5 @@
 {
-  "description": "Canonical form, timestamps, keys as did:key, key CIDs, signatures with fixed randomness, an identity, addresses, in spaces and not (01, 02, 11 §2), query URLs (05 §2.2), and HyperLogLog registers (05 §2.7).",
+  "description": "Canonical form, timestamps, keys as did:key, key CIDs, signatures with fixed randomness, an identity, addresses, in spaces and not, and with an identity and a kind of forms a later version may add (01, 02, 11 §2), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its prefix, DID method or type (01 §2, §4, §5, 02 §1), query URLs (05 §2.2), and HyperLogLog registers (05 §2.7).",
   "seedDerivation": "seed(label, n) = first n bytes of SHA-256(\"<label>:0\") || SHA-256(\"<label>:1\") ...; keys use label \"<alg>/<label>\"",
   "canonical": [
     {
@@ -243,6 +243,205 @@
       "name": "the old ankh:// form, with a //",
       "valid": false,
       "uri": "ankh://did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/z3v8Auaf6z2QxosMt8ipsuaupbqhM4cpmgsnMn6vTJ6g1FwSvcP/x"
+    },
+    {
+      "name": "a did:web identity with a port and a path, which DIDs write without a /",
+      "valid": true,
+      "author": "did:web:alice.example%3A8443:users:alice",
+      "kind": "z3v8AuacNkpsV41DW42BD6m3Yd6hrQEGbtAzsiu1EomFcSXrF8J",
+      "slot": "NhtBEBcwHoz",
+      "uri": "ankh:did:web:alice.example%3A8443:users:alice/z3v8AuacNkpsV41DW42BD6m3Yd6hrQEGbtAzsiu1EomFcSXrF8J/NhtBEBcwHoz"
+    },
+    {
+      "name": "a kind SHA3-256 made",
+      "valid": true,
+      "author": "did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4",
+      "kind": "z3v8AzpefivksFA518QGnXTNxX5xjbqeDFe8L6oY3WeuFJWLNYe",
+      "slot": "x",
+      "uri": "ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/z3v8AzpefivksFA518QGnXTNxX5xjbqeDFe8L6oY3WeuFJWLNYe/x"
+    },
+    {
+      "name": "a kind of the raw codec, which is never a definition",
+      "valid": false,
+      "uri": "ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/zb2wwiE3nSDFj9RbJWH1ZUGUNBnEfpnzSXwa22Pm7MfkjDaaA/x"
+    },
+    {
+      "name": "a DID method in uppercase",
+      "valid": false,
+      "uri": "ankh:did:Web:alice.example/z3v8AuacNkpsV41DW42BD6m3Yd6hrQEGbtAzsiu1EomFcSXrF8J/x"
+    }
+  ],
+  "cids": [
+    {
+      "name": "a CID of an object: json, sha2-256",
+      "cid": "z3v8Auajx8rMZLt2G6LaAEFapjcQuVYfKhLvnYVxivdxAfRmMD1",
+      "wellFormed": true,
+      "supported": true,
+      "prefix": "0180041220"
+    },
+    {
+      "name": "a CID of other bytes: raw, sha2-256",
+      "cid": "zb2rhm1JYxVfUeJKDoSk4JkqdbPo24VjW1D4bQfAhcKHNUTiE",
+      "wellFormed": true,
+      "supported": true,
+      "prefix": "01551220"
+    },
+    {
+      "name": "json, sha3-256",
+      "cid": "z3v8AzpefivksFA518QGnXTNxX5xjbqeDFe8L6oY3WeuFJWLNYe",
+      "wellFormed": true,
+      "supported": false,
+      "prefix": "0180041620"
+    },
+    {
+      "name": "raw, sha3-256",
+      "cid": "zb2wwiE3nSDFj9RbJWH1ZUGUNBnEfpnzSXwa22Pm7MfkjDaaA",
+      "wellFormed": true,
+      "supported": false,
+      "prefix": "01551620"
+    },
+    {
+      "name": "dag-cbor, sha2-256",
+      "cid": "zdpuApU7721MXpFB5TbooL58LJbmisdDC2BvYo3uusYr824oZ",
+      "wellFormed": true,
+      "supported": false,
+      "prefix": "01711220"
+    },
+    {
+      "name": "json, sha2-512",
+      "cid": "zsEw5yeBKcCaBZuM7rB1ZEiqdCwqQxb75V6waskmT2jAGPKfBJ6yyjWBKcmvMT5XkfKoKtAaNxAFnA2upZ4ZVMpT5HAaQo",
+      "wellFormed": true,
+      "supported": false,
+      "prefix": "0180041340"
+    },
+    {
+      "name": "a CIDv0, a bare multihash: malformed",
+      "cid": "QmSPKLCedLBatuF9C2zYzXpZ1Dczs8R7W6mqbp22SCAqtj",
+      "wellFormed": false,
+      "supported": false
+    },
+    {
+      "name": "base32: malformed",
+      "cid": "bafkreibaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "wellFormed": false,
+      "supported": false
+    },
+    {
+      "name": "a length the hash doesn't have: malformed",
+      "cid": "z3v8AuapMwL5JcDAE7xSHUSthuTBBwBQQV95T1kZccMK7B1mmKD",
+      "wellFormed": false,
+      "supported": false
+    },
+    {
+      "name": "a codec written in a longer varint than it needs: malformed",
+      "cid": "zDtSzWhJQSqEKv9YoG35QZptRRgTEshLWDtqy5P2xTchGNRr621u",
+      "wellFormed": false,
+      "supported": false
+    },
+    {
+      "name": "a hash of 65 bytes: malformed",
+      "cid": "z4pkVhFgQYYjTdUnPntBaL1gduin13rvukeZFmuJ9LCsxkkSo83KeYRWK1GwwEzS4hKJRhAkRgM2LaH2xnVyhrSEi8egFSVd",
+      "wellFormed": false,
+      "supported": false
+    }
+  ],
+  "identities": [
+    {
+      "name": "a did:key of an SLH-DSA-SHA2-128s key",
+      "identity": "did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4",
+      "wellFormed": true,
+      "supported": true,
+      "method": "key"
+    },
+    {
+      "name": "a did:web",
+      "identity": "did:web:alice.example",
+      "wellFormed": true,
+      "supported": false,
+      "method": "web"
+    },
+    {
+      "name": "a did:web with a port and a path",
+      "identity": "did:web:alice.example%3A8443:users:alice",
+      "wellFormed": true,
+      "supported": false,
+      "method": "web"
+    },
+    {
+      "name": "a did:plc",
+      "identity": "did:plc:ewvi7nxzyoun6zhxrhs64oiz",
+      "wellFormed": true,
+      "supported": false,
+      "method": "plc"
+    },
+    {
+      "name": "a did:key of a type this version doesn't support (Ed25519), which a later version could make a root",
+      "identity": "did:key:z6MkiVvfgktFk8ujkzcZdvEu1UqDw6HPBMBmPYVtA8zttNc7",
+      "wellFormed": true,
+      "supported": false,
+      "method": "key"
+    },
+    {
+      "name": "a did:key of a signing key: malformed, as no identity",
+      "identity": "did:key:zEABcCaFd4BkNV8X567hhWJTANVpKxfSNihDWeAD21fH3bj6AteggjWNQnPaZQnqguh9aPuZ2menqzRzSobQz6hMFZFW2aLHJ4wEw9FnHqvprhHw6Je3TR15erjjvoGTXbkdey6kPtwLR2SJEHAEQwDHzxG223xJvHf2nKTPRQaUaBjbH2XM8CUkPkg1GBk4yoEEzQQB9ZPErK1k2emMpiBQZB1riWQZdE8G5J9SJwUqLN5CfudjFMrh5otHSH6cXNSDvBuLQdpUtkXxJ3hMhaDTsqJJboQ1dqW7DvwWWHdnusSjjWxtUBu6eUo9dQetckdprfgzyob4FqpfZG4Zoy1fCDFx1hMEqFTiUU7zefmyECxNsG3EyrViJLeEuqxcwJMxrP4Pvig6PPi8uecD1aaWzN4KmVyq7XCjBBUh5ykbPW2wGUgoM4JF6ne1mwV2vug67G17tGPsmdW8p7Tf8aUZFNtb1S2UP2keApcgn6Jkf4E9gKx9T83o1rFtQVyLbNtaMJUugSGhLEf8mkv8EbRUJE27DqUJCZaJkZz9nj2cvDpKubWYSUdMS1j9EPHN72cW5XXN5Fe1ZPbq33UYRaZnXs6CpQb8kX5nRCLF42JyfK7uX5shzcZxqev97GrGMfUtbyj2PU1HJWL3RnYCVkiMCDEJfXphL7Hs2pEmWwM5L1EbWTNzUnQJTXqHuVJsNREWKyiCjhzBshqAN5skhjJW8w2bErnG9MXoCxsDUdJsY6h5GEveeK5NhKQizrw3xjRbotCcvBw4ZvyAkPRX2fDFS2Wpp65yMx7SfVSWt7ssSzGY7itw483fQio3tCSJx6dNqVmdiq5VLcdLRG4yoL5JkotXkaC9PSpSmm54ftvmHqzuqhRHJZQZzhvJ1ocy9GLagFeDybbmySQ3AdFxjtycU4FbQUyWKNVGKXgeBDEWeiZKLWCKFe6yX82yZXgBEsN4CCVZdZWH9bpZRrnDLueoFvt9tm1fUs6W1vBUo5V9GrY9U7Pjc9Y5ULC2PWXvBvMsHAGkDcPnKRmXsjDSHje8DF68NaML3o4c9cbk8gngbEsNWdEy2XrRtBggUQZxLCyxJppPjmJ25Z5N3MfsY4dqtd3d5FowqwPqVTCHAJreofiUnK4PQUNzEdtaAfGaVq8kAz5eDonZSL4Uv1KXwPapqn9o9cy7pKpSStwjWsUn2hctdNYoeDj6CaHtgagfN4k5ymFabfV1m",
+      "wellFormed": false,
+      "supported": false
+    },
+    {
+      "name": "a method in uppercase: malformed",
+      "identity": "did:Web:alice.example",
+      "wellFormed": false,
+      "supported": false
+    },
+    {
+      "name": "a path: malformed",
+      "identity": "did:web:alice.example/users/alice",
+      "wellFormed": false,
+      "supported": false
+    },
+    {
+      "name": "an empty last segment: malformed",
+      "identity": "did:web:alice.example:",
+      "wellFormed": false,
+      "supported": false
+    },
+    {
+      "name": "257 characters: malformed",
+      "identity": "did:web:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "wellFormed": false,
+      "supported": false
+    }
+  ],
+  "keys": [
+    {
+      "name": "a Falcon-512 key",
+      "key": "did:key:zEABcCaFd4BkNV8X567hhWJTANVpKxfSNihDWeAD21fH3bj6AteggjWNQnPaZQnqguh9aPuZ2menqzRzSobQz6hMFZFW2aLHJ4wEw9FnHqvprhHw6Je3TR15erjjvoGTXbkdey6kPtwLR2SJEHAEQwDHzxG223xJvHf2nKTPRQaUaBjbH2XM8CUkPkg1GBk4yoEEzQQB9ZPErK1k2emMpiBQZB1riWQZdE8G5J9SJwUqLN5CfudjFMrh5otHSH6cXNSDvBuLQdpUtkXxJ3hMhaDTsqJJboQ1dqW7DvwWWHdnusSjjWxtUBu6eUo9dQetckdprfgzyob4FqpfZG4Zoy1fCDFx1hMEqFTiUU7zefmyECxNsG3EyrViJLeEuqxcwJMxrP4Pvig6PPi8uecD1aaWzN4KmVyq7XCjBBUh5ykbPW2wGUgoM4JF6ne1mwV2vug67G17tGPsmdW8p7Tf8aUZFNtb1S2UP2keApcgn6Jkf4E9gKx9T83o1rFtQVyLbNtaMJUugSGhLEf8mkv8EbRUJE27DqUJCZaJkZz9nj2cvDpKubWYSUdMS1j9EPHN72cW5XXN5Fe1ZPbq33UYRaZnXs6CpQb8kX5nRCLF42JyfK7uX5shzcZxqev97GrGMfUtbyj2PU1HJWL3RnYCVkiMCDEJfXphL7Hs2pEmWwM5L1EbWTNzUnQJTXqHuVJsNREWKyiCjhzBshqAN5skhjJW8w2bErnG9MXoCxsDUdJsY6h5GEveeK5NhKQizrw3xjRbotCcvBw4ZvyAkPRX2fDFS2Wpp65yMx7SfVSWt7ssSzGY7itw483fQio3tCSJx6dNqVmdiq5VLcdLRG4yoL5JkotXkaC9PSpSmm54ftvmHqzuqhRHJZQZzhvJ1ocy9GLagFeDybbmySQ3AdFxjtycU4FbQUyWKNVGKXgeBDEWeiZKLWCKFe6yX82yZXgBEsN4CCVZdZWH9bpZRrnDLueoFvt9tm1fUs6W1vBUo5V9GrY9U7Pjc9Y5ULC2PWXvBvMsHAGkDcPnKRmXsjDSHje8DF68NaML3o4c9cbk8gngbEsNWdEy2XrRtBggUQZxLCyxJppPjmJ25Z5N3MfsY4dqtd3d5FowqwPqVTCHAJreofiUnK4PQUNzEdtaAfGaVq8kAz5eDonZSL4Uv1KXwPapqn9o9cy7pKpSStwjWsUn2hctdNYoeDj6CaHtgagfN4k5ymFabfV1m",
+      "wellFormed": true,
+      "type": "falcon-512-pub"
+    },
+    {
+      "name": "an ML-DSA-44 key, mldsa-44-pub, a type this version doesn't support",
+      "key": "did:key:z4sdcQWUJHjvGXacMabkhvSsmfPFUyV1Bkm9vY81rGfbvUPaGWjxkz6W5u9KharQ7R6yvMxFrLfFRJKtsZ8rcDRruJQ8rc2cJ2uXy9yVgLBMKng1AHxonVDcMLrmTdnJJNHCT38GuSLHShBxVfL4GwRxEoVuBjWTC36rZ8ea5NNLHFVyiFDS5XK7qx8oK4tjLCNjiKnmba8pYkjXZu6Y2b8uC9ehTri6GTQKUTi5gipYaRkB6aCQGfabW6D26ECoggjGSMrALZUmTcH7Kzes78EiNd5bqMFHzYSSpeaRX1cvmdbewq5nXpziE2nhiKLocwjDBE1XagSYmvGnqKrNnX19DxbT3YaEdNprUDac5vaqY5VSHL7Ysx1e45z4qK9njoTjJN7TCU6mPahVFfxNf2S5ksszNgUqZ69uqM9nmC3np4moeinSLDZBEx7Nr4E2U9BTTp7VNa3UWnBWk6kavu8d8tTHQ8rQuiy2YcnXoM2QT1AadMuQqoFFrKPLuTrE2Gf16zi7ke3YzQC6ZxTqb7JhRUSffo2qh1pJmmZxoR6H73X5ei7SWDLtcui2LG6n6vWWeFnFzrVLpYMATVHQfnm1YVHLDGjAMf8HC4RBstJns1wkpAuvcotukpfp6cUCj7QPjLEdZ2dZ6iKjSwKeoQeyToxRcTgYft2fBCsdAfYTK4ogF8dEvf3ggiSwYEDFENEiLDYRZAFEqGVGzHoiXVvnFHn3KpKRFwrtb1G1nEex8p59riSnEyewaHGWn7dPLSq8vsp2LE24mR667qwNwVEMJLEy7yyMUorhumz5RQUjREyAsKbqAnLJAApAYe8PcSWrE6fS95xHqsEW2dXFmARKnpG3JuGqjusSCKRLWWj1f27RbNfADPtdvRYh9gqS5gJEzgtBoZ6h9Gu4QXiCEuXp3Uzj6SbyLWnMpoPPEwSihmhMwNihq2JjaeNXWvoenr6GBX9xbbedJJbgycfrAcResthhPnYbj9q1VK2VivRDNcP149wWeLDPijx4u3KqbRZ9Km9pp5jWajZTeBs9zFVacN8D7FWmpr6t1d1mKX91J92HiHdoWcowQLtXg8fNGiyDDQtfFhg1bwXm5x1zWDZyu3Ric4H3MntPcdwE8L2BUWRcpwLaKRS73tJeBDzcj2pdJzmzeNNjj9qmuwrWHonmpPWoaCfmU4EBn181iZ2WHDMWxdR3zFUjhJ86HsrGM1QqtyQNcAPueDYF3Fcjk6wTPEPjAGygjVBs6hApB6C5bqzHc6SMAFfXWBXUym4RLDDCT5zV8nD6erTJhM1yQdzCKAMNEBkAQWZmFYEwzWkgqLrVSuXJtY1fMxATjqiCqLXYqwisKrYvbKyz8DArXgvUFpuSHuprgz5K3xn8BNmzjae1FdAaXiddekcADPR3yjeY4w9TR3mnvyDyxs4KXxrQaXN13vZCsF2RtyFvtNpoHwuiWUdVQvDr31iefuErQ78aY4y6xKtbA6Q64Zo2xEjcwuUn9tYeHpt1MJKp8VD3GQwjrDqwV8B3gTv9GmcvvVnMXdcZhSuDnxyZiFRXcFNky1W7DLnRGavfpngQXj8vwq9WFJLY1vmbzGP6jTCkeTXXRerzfEAh3Sxr21nJMrmthKqaguoRdVLyYWrDpgVhteoXA4Wi9gfrnDdgXNU8eHLzVsvPbxdfVGVN47LmtRdanmb8U8SmqA3HufMTqECzEt2gxd5XJL4snizWhMK264cMSQuhT5YVrEXCXWmzEyrRgv82TsUbFFJEjC5iPmrFovk8RqEG2VkUhzfhnSUYTkjr",
+      "wellFormed": true,
+      "type": null
+    },
+    {
+      "name": "an Ed25519 key, a type this version doesn't support",
+      "key": "did:key:z6MkiVvfgktFk8ujkzcZdvEu1UqDw6HPBMBmPYVtA8zttNc7",
+      "wellFormed": true,
+      "type": null
+    },
+    {
+      "name": "a code and no key: malformed",
+      "key": "did:key:zK36",
+      "wellFormed": false,
+      "type": null
+    },
+    {
+      "name": "an SLH-DSA-SHA2-128s key of 31 bytes: malformed",
+      "key": "did:key:zpaAf8zqVmz5X676BK6KHmdTjBtJQk1xnn4rofxZuoJFLb",
+      "wellFormed": false,
+      "type": null
     }
   ],
   "queryUrls": [

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
-import { cidOf } from '../src/codec.ts';
+import { b58, cidOf } from '../src/codec.ts';
 import {
   AUTH_KIND,
   checkDefinition,
@@ -308,7 +308,20 @@ test('values of each type (04 §5.3)', () => {
   assert.match(defErr(regular({ f: { type: 'record' } })), /type: must be one of/, 'no type takes a record by URI');
   assert.match(defErr(regular({ f: { type: 'reference' } })), /type: must be one of/);
   for (const v of [ann.identity, ann.signing(0).key, kem('kinds').key]) ok({ type: 'key' }, v);
-  bad({ type: 'key' }, 'did:key:z6Mk', /key/);
+  bad({ type: 'key' }, 'did:key:z1', /key/);
+  // What a later version may add, an identity of another DID method, a CID of another hash function, a key of
+  // another type, need only be well-formed in a body (04 §5.3).
+  const sha3 = 'z' + b58.encode(new Uint8Array([0x01, 0x80, 0x04, 0x16, 0x20, ...new Array(32).fill(7)]));
+  const rawSha3 = 'z' + b58.encode(new Uint8Array([0x01, 0x55, 0x16, 0x20, ...new Array(32).fill(7)]));
+  ok({ type: 'identity' }, 'did:web:alice.example');
+  bad({ type: 'identity' }, 'did:Web:alice.example', /identity/);
+  ok({ type: 'id' }, sha3);
+  bad({ type: 'id' }, rawSha3, /record id/);
+  ok({ type: 'cid' }, rawSha3);
+  ok({ type: 'address' }, formatAddress('did:web:alice.example%3A8443:users:alice', id, 'a b'));
+  ok({ type: 'address' }, formatAddress(ann.identity, sha3, 'a b'));
+  bad({ type: 'address' }, formatAddress(ann.identity, rawSha3, 'a b'), /address/);
+  ok({ type: 'key' }, `did:key:z${b58.encode(new Uint8Array([0x90, 0x24, ...new Array(1312).fill(1)]))}`);
   // Any absolute URL the URL Standard parses, whether or not it's in the form it serializes to.
   for (const v of ['https://relay.example.com', 'https://example.com/', 'https://example.com/ankh', 'mailto:a@example.com', 'https://example.com/a?b=c#d', 'HTTPS://EXAMPLE.com']) {
     ok({ type: 'url' }, v);
