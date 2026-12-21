@@ -74,9 +74,9 @@ of another post (§6.3):
 
 ```json
 {
-  "id": "1220bbb2…e1",
+  "id": "z3v8AuaBbb2…e1",
   "author": "did:key:z4cyVf6g…tppm",
-  "key": "1220dbc6…6453",
+  "key": "zb2rhmSCK…ByGE",
   "kind": "<post>",
   "published": "2026-12-06T22:33:20.123Z",
   "updated": "2026-12-06T22:33:20.123Z",
@@ -84,7 +84,7 @@ of another post (§6.3):
   "body": {
     "content": "Falcon signatures are 666 bytes. Worth it.",
     "topics": ["quantum"],
-    "reply": { "author": "did:key:z4cyRCtS…nGP4", "kind": "<post>", "slot": "01m96k2fgf4n8q1r5t9v3w6xzb", "id": "1220aaa1…07" }
+    "reply": { "author": "did:key:z4cyRCtS…nGP4", "kind": "<post>", "slot": "01m96k2fgf4n8q1r5t9v3w6xzb", "id": "z3v8AuaAaa1…a7" }
   },
   "sig": "…666 bytes…"
 }
@@ -94,14 +94,14 @@ An addressable article, edited once:
 
 ```json
 {
-  "id": "1220c4d1…9a",
+  "id": "z3v8AuaC4d1…9a",
   "author": "did:key:z4cyVf6g…tppm",
-  "key": "1220dbc6…6453",
+  "key": "zb2rhmSCK…ByGE",
   "kind": "<article>",
   "published": "2026-12-06T22:33:20.123Z",
   "updated": "2026-12-07T04:06:40.456Z",
   "slot": "why-ankh",
-  "prev": ["1220aaa1…07"],
+  "prev": ["z3v8AuaAaa1…a7"],
   "body": {
     "title": "Why Ankh",
     "image": { "url": "https://example.com/cover.jpg", "alt": "An ankh in circuitry", "width": 1200, "height": 630 },
@@ -114,7 +114,7 @@ An addressable article, edited once:
 ```
 
 In examples, `<post>` stands for the id of a kind named `post`, and so on for
-other names: kinds are 68-character digests (§5.1), which would make examples
+other names: kinds are 51-character digests (§5.1), which would make examples
 hard to read. The kinds this specification defines have their ids listed in
 §10.
 
@@ -157,7 +157,7 @@ value anywhere else ([05 §2.3](05-relays.md#23-joins)):
 | Refers to | Written as | Example |
 | --- | --- | --- |
 | An identity | its DID, as `author` | `"did:key:z4cyVf6g…tppm"` |
-| A record | a reference (§6.3): its `author`, `kind` and `id`, its `slot` if it's addressable, and its `space` if it's in one | `{"author": "did:key:z4cyVf6g…tppm", "kind": "<post>", "id": "1220bbb2…e1"}` |
+| A record | a reference (§6.3): its `author`, `kind` and `id`, its `slot` if it's addressable, and its `space` if it's in one | `{"author": "did:key:z4cyVf6g…tppm", "kind": "<post>", "id": "z3v8AuaBbb2…e1"}` |
 | An address | an `ankh:` URI ([01 §8](01-encoding.md#8-uris)), where one string is needed, as in a slot | `"ankh:did:key:z4cyVf6g…tppm/<article>/why-ankh"` |
 | Anything on the web | an absolute URL | `"https://example.com/post"` |
 
@@ -171,10 +171,12 @@ a record's address, which queries name `meta.address`
 
 A record can show that work went into it, which makes spam cost something.
 Its **work** is the number of leading zero bits of its id's hash: the 32
-bytes of SHA-256 after the multihash prefix `1220`
-([01 §2](01-encoding.md#2-hashing)). An id that begins `12200000`, sixteen
-zero bits, has at least 16; each bit more takes, on average, twice the
-tries.
+bytes of SHA-256 that end the id's CID ([01 §2](01-encoding.md#2-hashing)),
+counted after base58btc is decoded. A hash that begins `0000` in hex has
+sixteen zero bits; each bit more takes, on average, twice the tries. Ids
+sort in the order of their hashes, so the ids with 16 bits or more are
+those below `z3v8AuaT5yDn9GDuATaSiJQ595BgQQzwnicmibUxFGvVWQYFnT9`, and all
+start `z3v8AuaT5x` or `z3v8AuaT5y`.
 
 To do work, a client writes the whole record but `id` and `sig`, then tries
 values of `nonce`, an integer from `0` to `2^53 - 1`, until the id has as many
@@ -183,9 +185,9 @@ zero bits as it wants, and only then has the record signed
 
 ```json
 {
-  "id": "12200000071f…c2",
+  "id": "z3v8AuaT5xMun…TYe",
   "author": "did:key:z4cyVf6g…tppm",
-  "key": "1220dbc6…6453",
+  "key": "zb2rhmSCK…ByGE",
   "kind": "<post>",
   "published": "2026-12-06T22:33:20.123Z",
   "updated": "2026-12-06T22:33:20.123Z",
@@ -421,7 +423,7 @@ A type is an object whose member `type` names it:
 | `timestamp` | a timestamp ([01 §7](01-encoding.md#7-timestamps)) | |
 | `ulid` | a ULID ([spec](https://github.com/ulid/spec)) in lowercase: 26 characters of Crockford's base32, the first `0` to `7` | |
 | `identity` | an identity ([02 §1](02-identity.md#1-the-identity)) | |
-| `id` | a record's id: a digest ([01 §2](01-encoding.md#2-hashing)) | |
+| `id` | a record's id: a digest of an object ([01 §2](01-encoding.md#2-hashing)) | |
 | `address` | an address, as an `ankh:` URI ([01 §8](01-encoding.md#8-uris)) | |
 | `digest` | any digest | |
 | `key` | a key as a `did:key`, of an algorithm in [01 §4](01-encoding.md#4-algorithms) | |
@@ -599,13 +601,13 @@ publish their definitions:
 
 | Name | Id | Storage | Defined in | Relays |
 | --- | --- | --- | --- | --- |
-| `def` | `1220463a6fc142491558896616c8b267bec093ec0393d9bdd47b15bc68617641778b` | addressable, the kind it defines | here | learn the kind its body defines, and check its slot |
-| `key` | `12201b1ce285a482e717a84a0820714304f6d52b7e529b50053b4965c73f548d332d` | addressable | [03 §1](03-keys.md#1-the-key-record) | check signatures against it, and enforce revocation |
-| `deletion` | `1220b45c5517523ef3a588f2d21c321aedf913cf078f5e93b8e2b8adbb38661f26e0` | regular | §8 | remove what it names |
-| `auth` | `1220298fbea03abd29d3ed8a026be490211d3440dce423a91f1b6c3981c73314f1e3` | regular | [05 §4](05-relays.md#4-authentication) | authenticate the request that carries it |
-| `space` | `1220925415f13f2da91104509912026480cbf343d6eabaa93e67d28efd73044066f8` | addressable | [11 §1](11-spaces.md#1-the-space-record) | serve what is in the space only to those who may read it |
-| `member` | `1220deadd386e243bab9ac74d5d95939f6f8da51099d0a780fce4f808e6692fa8556` | addressable | [11 §3](11-spaces.md#3-members) | let the member read, and write as its role allows |
-| `removal` | `1220cd996c0bff542a38587ff51b046464b872869ebfb0365451924ffe5843046d9b` | regular | [11 §4](11-spaces.md#4-removal) | remove what it names from the space |
+| `def` | `z3v8AuaXp6ZGVPR5oqewvtzvvjBShM6Y8uQgVKaPaZXPoTxQSw4` | addressable, the kind it defines | here | learn the kind its body defines, and check its slot |
+| `key` | `z3v8AuaUuntbpGQbgBReM2QJBx85AAvbgKDwkYksiQwFsgNKYuA` | addressable | [03 §1](03-keys.md#1-the-key-record) | check signatures against it, and enforce revocation |
+| `deletion` | `z3v8AuafE1P5okUmLFcMdupHgboUW68CR3hUg1onaMqh1WFaaK1` | regular | §8 | remove what it names |
+| `auth` | `z3v8AuaVtCBSXGjVvgoj4JXrsQJ3SfRUB9zLMPLeGsJhzAre6Li` | regular | [05 §4](05-relays.md#4-authentication) | authenticate the request that carries it |
+| `space` | `z3v8AuacwAE5y3BKxtPthxHbzVuNDaVEfQJVxLEJ4usgg6SX2rT` | addressable | [11 §1](11-spaces.md#1-the-space-record) | serve what is in the space only to those who may read it |
+| `member` | `z3v8Auai5CaWEH3fnqji8DvDRG8ykhdhJhwK2RAkBKCxdEKcLBo` | addressable | [11 §3](11-spaces.md#3-members) | let the member read, and write as its role allows |
+| `removal` | `z3v8AuagvXbsRtf2eVhUDr1LwMVh1ShJ9pvtyXskWiPcdenJyf8` | regular | [11 §4](11-spaces.md#4-removal) | remove what it names from the space |
 
 A **`def`** record publishes a definition in its body. Its kind is the digest
 of the definition of `def` below, which describes every definition, itself
@@ -675,7 +677,7 @@ So whoever has a kind finds its definition with the same query that finds a
 key record, the kind and the slot, from any author:
 
 ```json
-{ "where": { "kind": "<def>", "slot": "1220f00d…" } }
+{ "where": { "kind": "<def>", "slot": "z3v8AuaF33d…" } }
 ```
 
 Every copy it finds holds the same definition, which the reader checks by
@@ -757,7 +759,7 @@ it by its parts
     "author": "did:key:z4cyRCtS…nGP4",
     "kind": "<article>",
     "slot": "why-ankh",
-    "id": "1220aaa1…07",
+    "id": "z3v8AuaAaa1…a7",
     "relays": ["https://relay.example.com"] } }
 ```
 
@@ -850,7 +852,7 @@ delete:
   "kind": "<deletion>",
   "published": "2026-12-08T10:00:00.000Z",
   "body": {
-    "ids": ["1220bbb2…e1"],
+    "ids": ["z3v8AuaBbb2…e1"],
     "addresses": ["ankh:did:key:z4cyVf6g…tppm/<article>/why-ankh"],
     "content": "Posted by mistake."
   },
@@ -954,17 +956,17 @@ these changes:
 
 | Name | Id | Storage, slot | Defined in |
 | --- | --- | --- | --- |
-| `def` | `1220463a6fc142491558896616c8b267bec093ec0393d9bdd47b15bc68617641778b` | addressable, the kind it defines | §5.7 |
-| `key` | `12201b1ce285a482e717a84a0820714304f6d52b7e529b50053b4965c73f548d332d` | addressable, the key digest of the key it issues, or the digest of its `allow` and key | [03 §1](03-keys.md#1-the-key-record) |
-| `deletion` | `1220b45c5517523ef3a588f2d21c321aedf913cf078f5e93b8e2b8adbb38661f26e0` | regular | §8 |
-| `auth` | `1220298fbea03abd29d3ed8a026be490211d3440dce423a91f1b6c3981c73314f1e3` | regular | [05 §4](05-relays.md#4-authentication) |
-| `space` | `1220925415f13f2da91104509912026480cbf343d6eabaa93e67d28efd73044066f8` | addressable, the owner's choice | [11 §1](11-spaces.md#1-the-space-record) |
-| `member` | `1220deadd386e243bab9ac74d5d95939f6f8da51099d0a780fce4f808e6692fa8556` | addressable, the member's identity | [11 §3](11-spaces.md#3-members) |
-| `removal` | `1220cd996c0bff542a38587ff51b046464b872869ebfb0365451924ffe5843046d9b` | regular | [11 §4](11-spaces.md#4-removal) |
-| `profile` | `12208d5c22b5c74894871522104c3efbb1024a456ab721cfbcf57462a08e031be05a` | addressable, `""` | §10.1 |
-| `kind-info` | `12206a640d822a53d6d8db84c7ea60db5c174fa971cd1dd93979ed106c7ffd6515f2` | addressable, the kind it describes | §10.2 |
-| `encryption-key` | `1220b04b4216c8de18722da10a775679f082be03d11dd4d5eb4bd325b06d34276e7a` | addressable, `""` | [06 §2](06-encryption.md#2-encryption-keys) |
-| `channel-message` | `1220c0c8ea18ff1035c88971236a284708b62730e1f3d6714c887d68c070a22d495a` | regular | [10 §2](10-channels.md#2-the-channel-message-kind) |
+| `def` | `z3v8AuaXp6ZGVPR5oqewvtzvvjBShM6Y8uQgVKaPaZXPoTxQSw4` | addressable, the kind it defines | §5.7 |
+| `key` | `z3v8AuaUuntbpGQbgBReM2QJBx85AAvbgKDwkYksiQwFsgNKYuA` | addressable, the key digest of the key it issues, or the digest of its `allow` and key | [03 §1](03-keys.md#1-the-key-record) |
+| `deletion` | `z3v8AuafE1P5okUmLFcMdupHgboUW68CR3hUg1onaMqh1WFaaK1` | regular | §8 |
+| `auth` | `z3v8AuaVtCBSXGjVvgoj4JXrsQJ3SfRUB9zLMPLeGsJhzAre6Li` | regular | [05 §4](05-relays.md#4-authentication) |
+| `space` | `z3v8AuacwAE5y3BKxtPthxHbzVuNDaVEfQJVxLEJ4usgg6SX2rT` | addressable, the owner's choice | [11 §1](11-spaces.md#1-the-space-record) |
+| `member` | `z3v8Auai5CaWEH3fnqji8DvDRG8ykhdhJhwK2RAkBKCxdEKcLBo` | addressable, the member's identity | [11 §3](11-spaces.md#3-members) |
+| `removal` | `z3v8AuagvXbsRtf2eVhUDr1LwMVh1ShJ9pvtyXskWiPcdenJyf8` | regular | [11 §4](11-spaces.md#4-removal) |
+| `profile` | `z3v8AuacbmJmyspChfF15Vm4PkkEtMrrPrBf3GduKDcZizUFgzu` | addressable, `""` | §10.1 |
+| `kind-info` | `z3v8AuaaFG3GMmNKhA4AuD7ZxAoJ2479chMWzyYYrBb3EjF4X9K` | addressable, the kind it describes | §10.2 |
+| `encryption-key` | `z3v8Auaex8efdgS666hdAqRi39dJuhBi5Swfo8LuVP6kB4Vfd9B` | addressable, `""` | [06 §2](06-encryption.md#2-encryption-keys) |
+| `channel-message` | `z3v8Auag4WJcRZmQoW5nP1tTVnpBZVNK5eTcT4FpaB26CKc7U57` | regular | [10 §2](10-channels.md#2-the-channel-message-kind) |
 
 The first seven are core (§5.7). The others are ordinary kinds, which
 relays know only once someone publishes their definitions; clients that use
@@ -1070,7 +1072,7 @@ they describe, so each author has one for each kind:
       "reply": "The post this one answers."
     },
     "status": "active",
-    "replaces": ["1220be0f…41"],
+    "replaces": ["z3v8AuaBe9f…41"],
     "fallback": "content",
     "links": ["https://example.com/kinds/post"]
   },

@@ -3,7 +3,7 @@
 
 import { formatAddress, MAX_SLOT_LENGTH, parseAddress, parseSpace } from './address.ts';
 import { CONTEXT, isIdentity, keyDigest, parseKey, rootOf, type RootSigner, type Signer } from './algs.ts';
-import { AnkhError, digestOf, expectMembers, expectTimestamp, fail, isDigest, isObject, isTimestamp } from './codec.ts';
+import { AnkhError, digestOf, expectMembers, expectTimestamp, fail, isDigest, isObject, isObjectDigest, isTimestamp } from './codec.ts';
 import {
   checkDefinition,
   checkValue,
@@ -294,7 +294,7 @@ export function checkEnvelope(x: unknown): AnkhRecord {
   if (!isObject(x)) fail('invalid', 'record must be an object');
   expectMembers(x, REQUIRED, MEMBERS.filter((m) => !REQUIRED.includes(m)), 'record');
   if (!isIdentity(x.author)) fail('invalid', 'author must be an identity: the did:key of an SLH-DSA-SHA2-128s key');
-  if (!isDigest(x.kind)) fail('invalid', 'kind must be a digest: the id of its definition');
+  if (!isObjectDigest(x.kind)) fail('invalid', 'kind must be the digest of an object: the id of its definition');
   if (x.kind === KEY_KIND) {
     if (x.key !== rootOf(x.author)) fail('invalid', 'a key record is signed by the author\'s root, so its key is that root');
   } else if (!isDigest(x.key)) {
@@ -312,8 +312,8 @@ export function checkEnvelope(x: unknown): AnkhRecord {
     }
     if ('prev' in x) {
       const p = x.prev;
-      if (!Array.isArray(p) || p.length === 0 || p.length > MAX_PREV || !p.every(isDigest)) {
-        fail('invalid', `prev must be an array of 1 to ${MAX_PREV} digests`);
+      if (!Array.isArray(p) || p.length === 0 || p.length > MAX_PREV || !p.every(isObjectDigest)) {
+        fail('invalid', `prev must be an array of 1 to ${MAX_PREV} record ids`);
       }
       if (new Set(p).size !== p.length) fail('invalid', 'prev names each version once');
     } else if (time !== published) {
@@ -328,7 +328,7 @@ export function checkEnvelope(x: unknown): AnkhRecord {
   if (!isObject(x.body)) fail('invalid', 'body must be an object');
   checkBody(x.body, 'body', 1);
   if (typeof x.sig !== 'string') fail('invalid', 'sig must be a string');
-  if (!isDigest(x.id) || x.id !== digestOf(x, 'id', 'sig')) fail('invalid', 'wrong id');
+  if (!isObjectDigest(x.id) || x.id !== digestOf(x, 'id', 'sig')) fail('invalid', 'wrong id');
   return x as unknown as AnkhRecord;
 }
 

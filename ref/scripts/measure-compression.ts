@@ -7,7 +7,7 @@
 
 import { brotliCompressSync, constants, gzipSync, zstdCompressSync } from 'node:zlib';
 import { parseKey } from '../src/algs.ts';
-import { b64u, concat, digestBytes, utf8 } from '../src/codec.ts';
+import { b64u, concat, digestHash, utf8 } from '../src/codec.ts';
 import { type AnkhRecord } from '../src/record.ts';
 import { KEY_KIND, POST_KIND, PROFILE_KIND } from '../src/kinds.ts';
 import { record, K, makeIdentity, text } from '../test/helpers.ts';
@@ -70,7 +70,7 @@ function ms(t: string): Uint8Array {
 }
 
 const field = (bytes: Uint8Array) => concat(uleb(bytes.length), bytes);
-const raw32 = (d: string) => digestBytes(d).slice(2);
+const raw32 = (d: string) => digestHash(d);
 
 /**
  * A record in #13's layout: fixed-size raw fields (the kind a raw digest),
@@ -160,10 +160,10 @@ function measure(name: string, json: Uint8Array, bin: Uint8Array) {
 const dictionary = utf8(
   [
     '{"records":[',
-    '{"id":"1220","author":"did:key:z4cy","key":"1220","kind":"' + POST_KIND + '","published":"2026-12-15T00:00:00.000Z",',
-    '"body":{"content":"","topics":["ankh"],"reply":"1220"},"expires":"2026-12-15T00:00:00.000Z","sig":""}',
-    '"kind":"' + PROFILE_KIND + '","published":"2026-12-15T00:00:00.000Z","updated":"2026-12-15T00:00:00.000Z","slot":"","prev":["1220"],"body":{"name":"","content":"","avatar":{"url":"https://"}},"sig":""}',
-    '"kind":"' + KEY_KIND + '","slot":"1220","body":{"key":"did:key:zEAB","name":"Phone","until":"2026-12-15T00:00:00.000Z"},"sig":""}',
+    '{"id":"z3v8Aua","author":"did:key:z4cy","key":"zb2rh","kind":"' + POST_KIND + '","published":"2026-12-15T00:00:00.000Z",',
+    '"body":{"content":"","topics":["ankh"],"reply":"z3v8Aua"},"expires":"2026-12-15T00:00:00.000Z","sig":""}',
+    '"kind":"' + PROFILE_KIND + '","published":"2026-12-15T00:00:00.000Z","updated":"2026-12-15T00:00:00.000Z","slot":"","prev":["z3v8Aua"],"body":{"name":"","content":"","avatar":{"url":"https://"}},"sig":""}',
+    '"kind":"' + KEY_KIND + '","slot":"zb2rh","body":{"key":"did:key:zEAB","name":"Phone","until":"2026-12-15T00:00:00.000Z"},"sig":""}',
     '],"next":""}',
   ].join(''),
 );

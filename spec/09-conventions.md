@@ -94,7 +94,7 @@ Every file a record points to, an image, a video, a sound, a document, is a
 | --- | --- | --- | --- |
 | `url` | `url` | yes | Where to fetch it. |
 | `type` | `string` | no | Its media type: `image/jpeg`, `video/mp4`. |
-| `hash` | `digest` | no | The SHA-256 of the file, as a digest ([01 §2](01-encoding.md#2-hashing)), so that clients can check what they fetched, and find copies elsewhere, as Blossom servers name files. |
+| `hash` | `digest` | no | The SHA-256 of the file, as a digest of bytes, `raw` ([01 §2](01-encoding.md#2-hashing)), so that clients can check what they fetched, and find copies elsewhere: Blossom servers name files by the same hash in hex. |
 | `size` | `integer` | no | Its size in bytes. |
 | `width`, `height` | `integer` | no | Its size in pixels, for images and video, so clients can make room before it loads. |
 | `durationMs` | `integer` | no | Its length, for sound and video. |

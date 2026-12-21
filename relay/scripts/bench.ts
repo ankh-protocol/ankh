@@ -9,6 +9,7 @@ import { rmSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import {
   createDef,
+  digest,
   digestOf,
   formatAddress,
   kindOf,
@@ -42,7 +43,7 @@ for (const d of [statement, reaction, follow]) {
 // Identities: real did:keys aren't needed to store, only distinct strings in their form.
 const AUTHORS = 2_000;
 const authors = Array.from({ length: AUTHORS }, (_, i) => `did:key:z4cy${String(i).padStart(52, 'x')}`);
-const KEY = '1220' + '00'.repeat(32);
+const KEY = digest(new Uint8Array(0));
 const SIG = 'A'.repeat(888);
 const WORDS = 'ankh nostr relay quantum lattice falcon signature chess go music film garden coffee rust typescript sqlite index query feed home'.split(' ');
 // mulberry32: deterministic, and even enough.

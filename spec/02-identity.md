@@ -73,7 +73,7 @@ signed it, or for a limited key, the digest of its limits and key
 ```json
 {
   "author": "did:key:z4cyVf6g…tppm",
-  "key": "1220dbc6…6453",
+  "key": "zb2rhmSCK…ByGE",
   "sig": "…666 bytes…",
   …
 }

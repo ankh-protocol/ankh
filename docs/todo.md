@@ -537,7 +537,7 @@ and index by, published in a `def` record
   ([04 §5.7](../spec/04-records.md#57-core-kinds)).
 - [ ] **Relays sharing definitions**: syncing `def` records alongside the
   records that need them.
-- [ ] The cost of 68-character kinds in every record and address, and whether
+- [ ] The cost of 51-character kinds in every record and address, and whether
   compression and a shared dictionary make it negligible.
 
 ### Porting existing kinds
@@ -555,22 +555,12 @@ and index by, published in a `def` record
   `ankh:` URIs ([01 §8](../spec/01-encoding.md#8-uris)).
 - [x] Write digests as multihashes, so they name their hash function
   ([01 §2](../spec/01-encoding.md#2-hashing)).
-- [ ] **How ids and key digests are encoded.** Probably drop hex for
-  base58btc, which keys already use, so Ankh has two encodings: base58btc
-  for identifiers and base64url for payloads. Ids sort lexically as strings,
-  so nothing depends on hex. A SHA-256 id would be 46 characters instead of
-  68. The options:
-  - A bare multihash, 46 characters starting `Qm`. That is IPFS's CIDv0
-    syntax, which means a dag-pb block, so IPFS tools would take Ankh ids for
-    IPFS links.
-  - A CIDv1 with a multicodec code registered for Ankh records, about 52
-    characters with a fixed prefix of its own. It says what was hashed, and a
-    binary form of records could get its own code alongside it.
-
-  Base58btc's encoding time grows with the square of the length, so it suits
-  identifiers but not payloads: about 0.1 ms for an id, 100 ms for an
-  SLH-DSA signature, 30 s for a 128 KB payload. With brotli, hex, base64url
-  and base58btc all compress to within about 2% of the raw bytes.
+- [x] Write digests as CIDv1s in base58btc, `json` for objects and `raw`
+  for other bytes, so Ankh has two encodings: base58btc for identifiers and
+  base64url for payloads ([01 §2](../spec/01-encoding.md#2-hashing),
+  [rationale](rationale.md#base58btc-for-identifiers-base64url-for-payloads)).
+- [ ] A multicodec code of Ankh's own for a binary form of records, if
+  there is one, beside `json`.
 - [x] Name the author's root in a key record's `key`, apart from the
   `author`, so another DID method would change rules, not the format
   ([03 §1](../spec/03-keys.md#1-the-key-record)).

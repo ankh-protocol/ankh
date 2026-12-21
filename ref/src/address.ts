@@ -2,7 +2,7 @@
 // space (11 §2), the space's address followed by `/<identity>/<kind>/<slot>`.
 
 import { isIdentity } from './algs.ts';
-import { decodeSlot, encodeSlot, isDigest } from './codec.ts';
+import { decodeSlot, encodeSlot, isObjectDigest } from './codec.ts';
 // Used only inside functions: kinds.ts imports this module too.
 import { SPACE_KIND } from './kinds.ts';
 
@@ -36,7 +36,7 @@ export function formatAddress(author: string, kind: string, slot: string, space?
 function parseTriple(parts: string[]): Address | undefined {
   const [author, kind, encoded] = parts as [string, string, string];
   const slot = decodeSlot(encoded);
-  if (!isIdentity(author) || !isDigest(kind) || slot === undefined || [...slot].length > MAX_SLOT_LENGTH) return undefined;
+  if (!isIdentity(author) || !isObjectDigest(kind) || slot === undefined || [...slot].length > MAX_SLOT_LENGTH) return undefined;
   return { author, kind, slot };
 }
 

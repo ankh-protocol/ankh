@@ -2,7 +2,7 @@
 // of its id's hash, and a client does work by trying values of `nonce`.
 
 import { sha256 } from '@noble/hashes/sha2.js';
-import { canonical, fail, hex, isDigest, SHA256_MULTIHASH_PREFIX, utf8 } from './codec.ts';
+import { canonical, digestFromHash, digestHash, fail, isDigest, utf8 } from './codec.ts';
 
 /** The largest `nonce`: numbers are integers from 0 to 2^53 - 1 (01 §1). */
 export const MAX_NONCE = Number.MAX_SAFE_INTEGER;
@@ -12,24 +12,23 @@ export function isNonce(x: unknown): x is number {
   return typeof x === 'number' && Number.isSafeInteger(x) && x >= 0;
 }
 
-/** The leading zero bits of a hash, given in hex. */
-function zeroBits(h: string): number {
+/** The leading zero bits of a hash. */
+function zeroBits(h: Uint8Array): number {
   let bits = 0;
-  for (const c of h) {
-    const n = parseInt(c, 16);
-    if (n === 0) {
-      bits += 4;
+  for (const b of h) {
+    if (b === 0) {
+      bits += 8;
       continue;
     }
-    return bits + Math.clz32(n) - 28;
+    return bits + Math.clz32(b) - 24;
   }
   return bits;
 }
 
-/** 04 §1.3: a record's work, the leading zero bits of its id's SHA-256 hash, after the multihash prefix. */
+/** 04 §1.3: a record's work, the leading zero bits of the SHA-256 hash in its id. */
 export function workOf(id: string): number {
   if (!isDigest(id)) fail('invalid', `not a digest: ${id}`);
-  return zeroBits(id.slice(SHA256_MULTIHASH_PREFIX.length));
+  return zeroBits(digestHash(id));
 }
 
 /**
@@ -48,8 +47,8 @@ export function mine(fields: Record<string, unknown>, bits: number, o: { start?:
   const { prefix, suffix } = splitAtNonce(fields);
   const head = sha256.create().update(prefix);
   for (let tries = 1, nonce = start; tries <= limit && nonce <= MAX_NONCE; tries++, nonce++) {
-    const h = hex(head.clone().update(utf8(String(nonce))).update(suffix).digest());
-    if (zeroBits(h) >= bits) return { nonce, id: SHA256_MULTIHASH_PREFIX + h, tries };
+    const h = head.clone().update(utf8(String(nonce))).update(suffix).digest();
+    if (zeroBits(h) >= bits) return { nonce, id: digestFromHash(h, 'json'), tries };
   }
   fail('unsupported', `no nonce gives ${bits} bits of work within the tries allowed`);
 }

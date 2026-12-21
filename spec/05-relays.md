@@ -151,7 +151,7 @@ A relay that refuses a request answers with an error status and a JSON body
 saying why:
 
 ```json
-{ "error": "missing", "message": "publish the versions it replaces first", "missing": ["1220bbb2…41"] }
+{ "error": "missing", "message": "publish the versions it replaces first", "missing": ["z3v8AuaBbb2…41"] }
 ```
 
 - `error` is a code from the table below, for software. Clients act on the
@@ -197,7 +197,7 @@ Host: relay.example.com
 Content-Type: application/json
 Content-Encoding: zstd
 
-{"id": "1220ccc3…", "author": "did:key:z4cyVf6g…tppm", …}
+{"id": "z3v8AuaCcc3…", "author": "did:key:z4cyVf6g…tppm", …}
 ```
 
 A relay MUST validate it ([04 §2](04-records.md#2-validation)) before storing
@@ -232,10 +232,10 @@ its id (§2.2) in `Location`:
 
 ```http
 HTTP/2 201
-Location: https://relay.example.com/query?q=%7B%22versions%22%3A%22all%22%2C%22where%22%3A%7B%22id%22%3A%221220ccc3…%22%7D%7D
+Location: https://relay.example.com/query?q=%7B%22versions%22%3A%22all%22%2C%22where%22%3A%7B%22id%22%3A%22z3v8AuaCcc3…%22%7D%7D
 Content-Type: application/json
 
-{ "id": "1220ccc3…" }
+{ "id": "z3v8AuaCcc3…" }
 ```
 
 | Member | Meaning |
@@ -255,7 +255,7 @@ received the earlier versions of an edit, or one branch of a merge), the
 relay answers `409` with `missing`, listing their ids:
 
 ```json
-{ "error": "missing", "message": "publish the versions it replaces first", "missing": ["1220bbb2…41"] }
+{ "error": "missing", "message": "publish the versions it replaces first", "missing": ["z3v8AuaBbb2…41"] }
 ```
 
 The client publishes those versions, oldest first, fetching them from other
@@ -267,7 +267,7 @@ version), the address forks ([04 §6.1](04-records.md#61-addresses)). The relay
 says so with `forked`, the ids of the address's other heads:
 
 ```json
-{ "id": "1220ccc3…", "forked": ["1220bbb2…41"] }
+{ "id": "z3v8AuaCcc3…", "forked": ["z3v8AuaBbb2…41"] }
 ```
 
 The client fetches those heads, merges its change with theirs, and publishes
@@ -287,7 +287,7 @@ parameter `q`:
 
 ```sh
 curl -G https://relay.example.com/query \
-  --data-urlencode 'q={"limit":20,"where":{"body.topics":"ankh","kind":"1220…"}}'
+  --data-urlencode 'q={"limit":20,"where":{"body.topics":"ankh","kind":"z3v8Aua…"}}'
 ```
 
 **One URL for each query.** A cache finds an answer by the exact bytes of its
@@ -337,7 +337,7 @@ only a `GET` without `Authorization` is made without a CORS preflight
 cursor if there are more (below):
 
 ```json
-{ "records": [{ "id": "1220ccc3…", … }, { "id": "1220bbb2…41", … }], "next": "c2FtcGxl" }
+{ "records": [{ "id": "z3v8AuaCcc3…", … }, { "id": "z3v8AuaBbb2…41", … }], "next": "c2FtcGxl" }
 ```
 
 or refuses the query with an error (§1.6), such as `invalid` or
@@ -644,7 +644,7 @@ gives `meta.lang`, its language:
 ```
 
 ```json
-{ "id": "1220bbb2…e1", "author": "did:key:z4cyVf6g…tppm", "key": "1220dbc6…6453", "kind": "<post>",
+{ "id": "z3v8AuaBbb2…e1", "author": "did:key:z4cyVf6g…tppm", "key": "zb2rhmSCK…ByGE", "kind": "<post>",
   "published": "2026-12-06T22:33:20.123Z", "updated": "2026-12-06T22:33:20.123Z", "slot": "01m96qtzzv8f3kx2p6r9s4t7wy",
   "body": { "content": "Falcon signatures are 666 bytes. Worth it." },
   "sig": "…666 bytes…",
@@ -659,7 +659,7 @@ The titles of an author's articles, with their addresses, and nothing else:
 ```
 
 ```json
-{ "id": "1220c4d1…9a", "published": "2026-12-06T22:33:20.123Z",
+{ "id": "z3v8AuaC4d1…9a", "published": "2026-12-06T22:33:20.123Z",
   "body": { "title": "Why Ankh", "image": { "url": "https://example.com/cover.jpg" } },
   "meta": { "address": "ankh:did:key:z4cyVf6g…tppm/<article>/why-ankh" } }
 ```
@@ -775,7 +775,7 @@ can ask about a record (§2.2), not how a relay keeps it.
   modes:
 
   ```json
-  { "id": "1220c0de…71", "unindexed": { "title": ["prefix"] } }
+  { "id": "z3v8AuaCxde…71", "unindexed": { "title": ["prefix"] } }
   ```
 
 A relay MAY refuse any query, with `422` and `unsupported`, and a reason:
@@ -804,7 +804,7 @@ a stream, with `text/event-stream` in `Accept`, by any method:
 
 ```sh
 curl -N -H 'Accept: text/event-stream' -G https://relay.example.com/query \
-  --data-urlencode 'q={"where":{"kind":"1220…"}}'
+  --data-urlencode 'q={"where":{"kind":"z3v8Aua…"}}'
 ```
 
 A relay answers with a stream when `Accept` names `text/event-stream` (with
@@ -822,7 +822,7 @@ with `Content-Type: text/event-stream`, `Cache-Control: no-store` and
 ```
 event: record
 id: 8f2k1
-data: {"id":"1220ccc3…","author":"did:key:z4cyVf6g…tppm",…}
+data: {"id":"z3v8AuaCcc3…","author":"did:key:z4cyVf6g…tppm",…}
 
 event: live
 data: {}
@@ -831,7 +831,7 @@ data: {}
 
 event: record
 id: 8f2kq
-data: {"id":"1220dd41…","author":"did:key:z4cyRCtS…nGP4",…}
+data: {"id":"z3v8AuaDd41…","author":"did:key:z4cyRCtS…nGP4",…}
 ```
 
 | Event | `data` | Meaning |
@@ -886,7 +886,7 @@ reactions to a post, an identity's followers, the replies in a thread.
 
 ```sh
 curl -G https://relay.example.com/count \
-  --data-urlencode 'q={"where":{"kind":"1220…","slot":"ankh:did:key:z4cyRCtS…nGP4/1220…/01m96k2fgf4n8q1r5t9v3w6xzb"}}'
+  --data-urlencode 'q={"where":{"kind":"z3v8Aua…","slot":"ankh:did:key:z4cyRCtS…nGP4/z3v8Aua…/01m96k2fgf4n8q1r5t9v3w6xzb"}}'
 ```
 
 ```json
@@ -1001,7 +1001,7 @@ client fetches every version of the key record its `key` names, since a key's
 state comes from all of them ([03 §3](03-keys.md#3-a-keys-state)):
 
 ```json
-{ "versions": "all", "where": { "author": "did:key:z4cyVf6g…tppm", "kind": "<key>", "slot": "1220dbc6…6453" } }
+{ "versions": "all", "where": { "author": "did:key:z4cyVf6g…tppm", "kind": "<key>", "slot": "zb2rhmSCK…ByGE" } }
 ```
 
 or every key record of an identity, with `"where": {"author": …, "kind": "<key>"}`.
@@ -1024,7 +1024,7 @@ specially:
   instead.
 
   ```json
-  { "error": "key-missing", "message": "publish the key record first", "key": "1220dbc6…6453" }
+  { "error": "key-missing", "message": "publish the key record first", "key": "zb2rhmSCK…ByGE" }
   ```
 
 ## 4. Authentication
@@ -1202,7 +1202,7 @@ slot is the kind it defines ([04 §5.7](04-records.md#57-core-kinds)).
   whose body is the kind's definition, and tries again:
 
   ```json
-  { "error": "kind-missing", "message": "publish the kind's definition first", "kind": "1220f00d…" }
+  { "error": "kind-missing", "message": "publish the kind's definition first", "kind": "z3v8AuaF33d…" }
   ```
 
   Clients carry the `def` records of the kinds they publish, and the key
@@ -1215,7 +1215,7 @@ slot is the kind it defines ([04 §5.7](04-records.md#57-core-kinds)).
   the kind and the slot, as it finds a key record (§3):
 
   ```json
-  { "where": { "kind": "<def>", "slot": "1220f00d…" } }
+  { "where": { "kind": "<def>", "slot": "z3v8AuaF33d…" } }
   ```
 
   A relay MAY fetch a definition this way from other relays itself, instead

@@ -8,7 +8,7 @@
 // `publish` validates and stores in one step.
 
 import { MULTICODEC_NAME, parseKey } from './algs.ts';
-import { AnkhError, b64u, canonical, fail, timestamp, utf8 } from './codec.ts';
+import { AnkhError, b64u, canonical, fail, isObjectDigest, timestamp, utf8 } from './codec.ts';
 import { hllOf } from './hll.ts';
 import { formatAddress, parseSpace } from './address.ts';
 import { addressOf, checkEnvelope, deletedTargets, isAddressable, timeOf, type AnkhRecord } from './record.ts';
@@ -135,7 +135,7 @@ export function encodeCursor(p: Position): string {
 export function decodeCursor(s: string): Position {
   try {
     const [value, id] = JSON.parse(new TextDecoder().decode(b64u.decode(s))) as [Scalar | null, string];
-    if (typeof id !== 'string' || !/^[0-9a-f]+$/.test(id) || (value !== null && !['string', 'number', 'boolean'].includes(typeof value))) throw new Error();
+    if (typeof id !== 'string' || !isObjectDigest(id) || (value !== null && !['string', 'number', 'boolean'].includes(typeof value))) throw new Error();
     return { value: value ?? undefined, id };
   } catch {
     fail('invalid', 'not a cursor this relay made');

@@ -4,7 +4,7 @@
 
 import { isAddress } from './address.ts';
 import { isIdentity, parseKey } from './algs.ts';
-import { AnkhError, b64u, canonical, digestOf, fail, isDigest, isObject, isTimestamp, utf8 } from './codec.ts';
+import { AnkhError, b64u, canonical, digestOf, fail, isDigest, isObject, isObjectDigest, isTimestamp, utf8 } from './codec.ts';
 import { compilePattern } from './iregexp.ts';
 import { checkRecordFilter } from './query.ts';
 
@@ -483,8 +483,10 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
       if (!isIdentity(v)) no('must be an identity');
       return;
     case 'id':
+      if (!isObjectDigest(v)) no('must be a record id');
+      return;
     case 'digest':
-      if (!isDigest(v)) no(t.type === 'id' ? 'must be a record id' : 'must be a digest');
+      if (!isDigest(v)) no('must be a digest');
       return;
     case 'address':
       if (!isAddress(v)) no('must be an address, ankh:<identity>/<kind>/<slot>');

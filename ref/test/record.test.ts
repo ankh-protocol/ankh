@@ -69,8 +69,8 @@ test('a kind is the digest of its definition, which the verifier needs', () => {
   // Without the definition, the record is neither valid nor invalid until it turns up.
   const v = validateRecord(post, keys());
   assert.deepEqual(v, { valid: false, unresolved: true, code: 'kind-missing', reason: `need the definition of ${K.statement}`, kind: K.statement });
-  for (const kind of ['post', 'pub.ditto.zap-split', K.statement.toUpperCase(), K.statement.slice(0, -2), 1]) {
-    assert.match(reason(check(reid({ ...post, kind }))), /kind must be a digest/, String(kind));
+  for (const kind of ['post', 'pub.ditto.zap-split', K.statement.toUpperCase(), K.statement.slice(0, -2), keyDigest(dave.identity), 1]) {
+    assert.match(reason(check(reid({ ...post, kind }))), /kind must be the digest of an object/, String(kind));
   }
   // The same definition is the same kind, whoever publishes it and however its JSON is written.
   const reordered = Object.fromEntries(Object.entries(DEFINITIONS.statement).reverse()) as unknown as Definition;

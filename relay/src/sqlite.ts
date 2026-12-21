@@ -15,6 +15,7 @@
 import { DatabaseSync, type StatementSync, type SQLInputValue } from 'node:sqlite';
 import {
   addressOf,
+  digestBytes,
   headsOf,
   isAddressable,
   isObject,
@@ -95,18 +96,20 @@ type Value = string | number | Uint8Array;
 
 /**
  * What breaks ties between records with the same sort value: the bytes of
- * the id, which SQLite compares as the id's hex compares (05 §2.2).
+ * the id's CID, which SQLite compares as the id compares as a string (05
+ * §2.2): every id has the same length, and base58btc's alphabet is in ASCII
+ * order.
  */
 function tieOf(id: string): Uint8Array {
-  return Buffer.from(id, 'hex');
+  return digestBytes(id);
 }
 
-/** Before every tie, and after every one: ids are multihashes, so none begins with 0xff. */
+/** Before every tie, and after every one: ids are CIDv1s, so every one begins with 0x01. */
 const LEAST = new Uint8Array(0);
 const GREATEST = new Uint8Array([0xff]);
 
 /** Changed whenever the schema is, so that an older database is refused rather than misread. */
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 
 const TRUE = new Uint8Array([1]);
 const FALSE = new Uint8Array([0]);

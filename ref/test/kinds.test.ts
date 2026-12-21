@@ -37,14 +37,14 @@ const defErr = (d: unknown) => err(() => checkDefinition(d));
 const regular = (fields: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ name: 'x', storage: 'regular', fields, ...more });
 
 test('the kinds the spec defines have the ids it lists (04 §5.7, §10)', () => {
-  assert.equal(DEF_KIND, '1220463a6fc142491558896616c8b267bec093ec0393d9bdd47b15bc68617641778b');
-  assert.equal(KEY_KIND, '12201b1ce285a482e717a84a0820714304f6d52b7e529b50053b4965c73f548d332d');
-  assert.equal(DELETION_KIND, '1220b45c5517523ef3a588f2d21c321aedf913cf078f5e93b8e2b8adbb38661f26e0');
-  assert.equal(AUTH_KIND, '1220298fbea03abd29d3ed8a026be490211d3440dce423a91f1b6c3981c73314f1e3');
-  assert.equal(PROFILE_KIND, '12208d5c22b5c74894871522104c3efbb1024a456ab721cfbcf57462a08e031be05a');
-  assert.equal(ENCRYPTION_KEY_KIND, '1220b04b4216c8de18722da10a775679f082be03d11dd4d5eb4bd325b06d34276e7a');
-  assert.equal(CHANNEL_MESSAGE_KIND, '1220c0c8ea18ff1035c88971236a284708b62730e1f3d6714c887d68c070a22d495a');
-  assert.equal(KIND_INFO_KIND, '12206a640d822a53d6d8db84c7ea60db5c174fa971cd1dd93979ed106c7ffd6515f2');
+  assert.equal(DEF_KIND, 'z3v8AuaXp6ZGVPR5oqewvtzvvjBShM6Y8uQgVKaPaZXPoTxQSw4');
+  assert.equal(KEY_KIND, 'z3v8AuaUuntbpGQbgBReM2QJBx85AAvbgKDwkYksiQwFsgNKYuA');
+  assert.equal(DELETION_KIND, 'z3v8AuafE1P5okUmLFcMdupHgboUW68CR3hUg1onaMqh1WFaaK1');
+  assert.equal(AUTH_KIND, 'z3v8AuaVtCBSXGjVvgoj4JXrsQJ3SfRUB9zLMPLeGsJhzAre6Li');
+  assert.equal(PROFILE_KIND, 'z3v8AuacbmJmyspChfF15Vm4PkkEtMrrPrBf3GduKDcZizUFgzu');
+  assert.equal(ENCRYPTION_KEY_KIND, 'z3v8Auaex8efdgS666hdAqRi39dJuhBi5Swfo8LuVP6kB4Vfd9B');
+  assert.equal(CHANNEL_MESSAGE_KIND, 'z3v8Auag4WJcRZmQoW5nP1tTVnpBZVNK5eTcT4FpaB26CKc7U57');
+  assert.equal(KIND_INFO_KIND, 'z3v8AuaaFG3GMmNKhA4AuD7ZxAoJ2479chMWzyYYrBb3EjF4X9K');
   for (const [name, d] of Object.entries(STANDARD_DEFINITIONS)) {
     assert.equal(d.name, name);
     assert.equal(kindOf(d), digestOf(d as unknown as Record<string, unknown>));
@@ -81,7 +81,7 @@ test('the spec\'s example definitions are valid, and index what they say', () =>
     'quote.id': ['exact'],
     language: ['exact'],
   });
-  assert.equal(kindOf(POST_DEFINITION), '1220af3f1fc32e50c5201892b8194188b0592486e806b7220be9b4386161abd3e3e8');
+  assert.equal(kindOf(POST_DEFINITION), 'z3v8Auaet3WbYTS8sHPDPCeXTfHbSaCNKocNXJrszSNPhSJi7TM');
   const route: Definition = {
     name: 'route',
     storage: 'addressable',

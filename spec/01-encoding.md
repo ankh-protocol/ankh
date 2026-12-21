@@ -37,47 +37,82 @@ SHA-256 keeps about 128 bits of preimage resistance against a quantum adversary
 running Grover's algorithm, which is the margin Ankh relies on.
 
 A **digest** is `H` of some bytes written as a
-[multihash](https://github.com/multiformats/multihash), which names the hash
-function that made it: the function's
-[multicodec](https://github.com/multiformats/multicodec) code and the hash's
-length in bytes, each as an unsigned varint, then the hash, all in lowercase
-hexadecimal. Record ids, kinds and key digests are digests.
+[CIDv1](https://github.com/multiformats/cid), which says what was hashed and
+with which function, in base58btc with the
+[multibase](https://github.com/multiformats/multibase) prefix `z`:
 
-| Function | Multicodec | Length | Prefix |
+```
+z<base58btc(0x01 ‖ varint(codec) ‖ varint(hash function) ‖ varint(length) ‖ hash)>
+```
+
+- `0x01` is the CID version.
+- `codec` is the [multicodec](https://github.com/multiformats/multicodec)
+  code of what was hashed: `json` (`0x0200`) for the canonical form of an
+  object, and `raw` (`0x55`) for other bytes.
+- The hash function's multicodec code and the hash's length in bytes,
+  followed by the hash, are its
+  [multihash](https://github.com/multiformats/multihash).
+- Each code and length is an unsigned varint
+  ([multiformats unsigned-varint](https://github.com/multiformats/unsigned-varint)),
+  and base58btc is the Bitcoin alphabet, as in keys (§5).
+
+| Function | Multicodec | Length |
+| --- | --- | --- |
+| SHA-256 | `sha2-256`, `0x12` | 32 bytes (`0x20`) |
+
+SHA-256 is the only function this version allows, so every digest has one of
+two lengths and starts the same way:
+
+| Digest of | Bytes before the hash | Characters | Starts |
 | --- | --- | --- | --- |
-| SHA-256 | `sha2-256`, `0x12` | 32 bytes (`0x20`) | `1220` |
-
-SHA-256 is the only function this version allows, so every digest is `1220`
-followed by the 64 hex characters of the hash, 68 characters in all:
+| an object (record ids, kinds, limited keys) | `01 80 04 12 20` | 51 | `z3v8Aua` |
+| other bytes (key digests) | `01 55 12 20` | 49 | `zb2rh` |
 
 ```
-1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453
+z3v8AuaUuntbpGQbgBReM2QJBx85AAvbgKDwkYksiQwFsgNKYuA
+zb2rhmSCKbc3dexEcHa9qa1yQAr2fjVFbBqnaSCJGBv1tByGE
 ```
 
-Implementations MUST reject a digest with any other function or length, and
-uppercase hex. Because every digest names its function, a later version can
-add another and stop accepting SHA-256 for new records, without changing the
-form of ids or references
-([rationale](../docs/rationale.md#digests-name-their-hash-function)).
+The first is the kind `key`, the digest of its definition; the second, the
+key digest of a signing key (§5).
+
+Implementations MUST reject a digest in any other form: another multibase,
+CID version, codec, hash function or length, a bare multihash, or base58btc
+that doesn't decode to exactly these bytes. Where a digest of an object is
+required, as for a record's `id` and `kind`, a digest of other bytes is
+invalid. Every digest has exactly one string, so digests compare as strings,
+and because every digest of a kind has the same length and the base58btc
+alphabet is in ASCII order, they sort as strings in the order of their bytes.
+
+Because every digest names its function, a later version can add another and
+stop accepting SHA-256 for new records, without changing the form of ids or
+references
+([rationale](../docs/rationale.md#digests-name-their-hash-function)). A
+digest is a CID that IPFS and other CID tools understand: the SHA-256 of
+these JSON bytes, or these bytes
+([rationale](../docs/rationale.md#base58btc-for-identifiers-base64url-for-payloads)).
 
 The **digest of an object** `x`, leaving out some members `m...`, is:
 
 ```
-D(x; m...) = digest of UTF-8(C(x without members m...))
+D(x; m...) = the json digest of UTF-8(C(x without members m...))
 ```
 
 ## 3. Binary values
 
-Ankh writes binary values in three ways, by what they're for:
+Ankh writes binary values in two encodings, by what they're for:
 
-- **Hashes** (record ids, kinds, key digests), which people and software compare,
-  sort, index and copy, are multihashes in lowercase hex (§2). Hex has one
-  case and is selected whole by a double click. Wherever ids are ordered,
+- **Identifiers**, which people and software compare, sort, index and copy,
+  are base58btc with the multibase prefix `z`: digests (record ids, kinds,
+  key digests) as CIDs (§2), and public keys, identities among them, as
+  `did:key` DIDs (§5), which say what type of key they hold. Base58btc has
+  only letters and digits, leaves out those that look alike (`0`, `O`, `I`,
+  `l`), and is selected whole by a double click. Wherever ids are ordered,
   they are sorted lexically as strings.
-- **Public keys**, identities among them, are `did:key` DIDs (§5), which say
-  what type of key they hold.
 - **Payloads** (signatures, ciphertexts), which only software reads, are
-  base64url, which is a third smaller than hex.
+  base64url, with no prefix. Unlike base58btc's, its time to encode grows
+  only with a value's length, which matters for signatures of hundreds or
+  thousands of bytes.
 
 Signatures and ciphertexts are written as base64url without padding
 ([RFC 4648 §5](https://www.rfc-editor.org/rfc/rfc4648#section-5)).
@@ -157,7 +192,7 @@ The **key digest** of a key `k`, written as its DID, is:
 kd(k) = H(UTF-8(k))
 ```
 
-written as a digest (§2). Because it covers the code, the same
+written as a digest of bytes, `raw` (§2). Because it covers the code, the same
 bytes under a different algorithm have a different digest. A record names the
 signing key that signed it by its key digest ([04 §1](04-records.md#1-format)),
 and a key record's slot is the key digest of the key it issues
@@ -172,9 +207,9 @@ document can't express ([rationale](../docs/rationale.md#identities-are-dids)).
 
 ## 6. Signatures
 
-Every signature is over the bytes of a digest's multihash (34 bytes for
-SHA-256), so it covers which hash function was used, with a **context
-string** for domain separation:
+Every signature is over the bytes of a digest's CID (37 bytes for a SHA-256
+digest of an object), so it covers what was hashed and which hash function
+was used, with a **context string** for domain separation:
 
 - **SLH-DSA** signs the digest with the pure (not pre-hash) form and the
   context string, as FIPS 205 allows.
@@ -238,8 +273,8 @@ ankh:<owner>/<space>/<space slot>/<identity>/<kind>/<slot>
 ```
 
 ```
-ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/12208d5c22b5c74894871522104c3efbb1024a456ab721cfbcf57462a08e031be05a/
-ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/12201b1ce285a482e717a84a0820714304f6d52b7e529b50053b4965c73f548d332d/1220dbc6d35beccdc4f99dae1f730d2e61a3a9cd4871a01c4c0d88fb937cbea76453
+ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/z3v8AuacbmJmyspChfF15Vm4PkkEtMrrPrBf3GduKDcZizUFgzu/
+ankh:did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4/z3v8AuaUuntbpGQbgBReM2QJBx85AAvbgKDwkYksiQwFsgNKYuA/zb2rhmSCKbc3dexEcHa9qa1yQAr2fjVFbBqnaSCJGBv1tByGE
 ```
 
 The first is the identity's profile, whose slot is empty; the second, one of

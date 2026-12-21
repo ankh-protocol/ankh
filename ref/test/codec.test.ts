@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { b58, b64u, canonical, decodeSlot, digestBytes, digestOf, encodeSlot, H, isDigest, utf8 } from '../src/codec.ts';
+import { b58, b64u, canonical, decodeSlot, digest, digestBytes, digestFromHash, digestHash, digestOf, encodeSlot, H, isDigest, isObjectDigest, utf8 } from '../src/codec.ts';
 import { formatKey, isIdentity, keyDigest, parseKey } from '../src/algs.ts';
 import { key, root } from './helpers.ts';
 
@@ -18,17 +18,52 @@ test('canonical form rejects non-integers, negatives and lone surrogates', () =>
 
 test('digests ignore member order and leave out the named members', () => {
   assert.equal(digestOf({ a: 1, b: 2, sig: 'x' }, 'sig'), digestOf({ b: 2, a: 1 }));
-  assert.match(digestOf({}), /^1220[0-9a-f]{64}$/);
+  assert.match(digestOf({}), /^z3v8Aua[1-9A-HJ-NP-Za-km-z]{44}$/);
 });
 
-test('digests are SHA-256 multihashes in lowercase hex, and nothing else', () => {
+test('digests are CIDv1s of SHA-256 in base58btc, json for objects and raw for other bytes, and nothing else', () => {
   const d = digestOf({ hello: 'world' });
-  assert.equal(d.slice(4), Buffer.from(H(utf8(canonical({ hello: 'world' })))).toString('hex'));
-  assert.ok(isDigest(d));
-  assert.equal(digestBytes(d).length, 34);
-  for (const bad of [d.slice(4), `1620${d.slice(4)}`, `1e20${d.slice(4)}`, `1221${d.slice(4)}00`, d.toUpperCase(), `${d}00`]) {
+  const hash = H(utf8(canonical({ hello: 'world' })));
+  assert.equal(d, 'z' + b58.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...hash])));
+  assert.equal(d.length, 51);
+  assert.ok(isDigest(d) && isObjectDigest(d));
+  assert.deepEqual(digestBytes(d), new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...hash]));
+  assert.deepEqual(digestHash(d), hash);
+
+  const r = digest(utf8('hello'));
+  assert.equal(r, 'z' + b58.encode(new Uint8Array([0x01, 0x55, 0x12, 0x20, ...H(utf8('hello'))])));
+  assert.match(r, /^zb2rh[1-9A-HJ-NP-Za-km-z]{44}$/);
+  assert.ok(isDigest(r) && !isObjectDigest(r));
+  assert.equal(digestBytes(r).length, 36);
+
+  const cid = (...bytes: number[]) => 'z' + b58.encode(new Uint8Array(bytes));
+  for (const bad of [
+    d.slice(1), // no multibase prefix
+    'Qm' + b58.encode(new Uint8Array([0x12, 0x20, ...hash])).slice(2), // a bare multihash, CIDv0
+    cid(0x12, 0x20, ...hash), // a bare multihash with z
+    cid(0x01, 0x71, 0x12, 0x20, ...hash), // dag-cbor
+    cid(0x01, 0x80, 0x04, 0x13, 0x40, ...hash, ...hash), // sha2-512's code
+    cid(0x01, 0x80, 0x04, 0x12, 0x1f, ...hash.slice(1)), // a shorter hash
+    cid(0x00, 0x01, 0x80, 0x04, 0x12, 0x20, ...hash), // a leading zero byte
+    'b' + d.slice(1), // another multibase
+    `${d}1`,
+    '1220' + Buffer.from(hash).toString('hex'), // hex, as before
+  ]) {
     assert.equal(isDigest(bad), false, bad);
   }
+});
+
+test('every digest of a codec has the same length, so digests sort as their bytes do', () => {
+  for (const codec of ['json', 'raw'] as const) {
+    const lo = digestFromHash(new Uint8Array(32), codec);
+    const hi = digestFromHash(new Uint8Array(32).fill(0xff), codec);
+    assert.equal(lo.length, hi.length, codec);
+    assert.ok(lo < hi);
+  }
+  const ds = Array.from({ length: 200 }, (_, i) => digestOf({ i }));
+  const byString = [...ds].sort();
+  const byBytes = [...ds].sort((a, b) => Buffer.compare(digestBytes(a), digestBytes(b)));
+  assert.deepEqual(byString, byBytes);
 });
 
 test('base64url decoding is strict', () => {

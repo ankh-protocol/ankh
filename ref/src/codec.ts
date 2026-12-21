@@ -2,7 +2,7 @@
 
 import canonicalize from 'canonicalize';
 import { sha256 } from '@noble/hashes/sha2.js';
-import { bytesToHex, hexToBytes, utf8ToBytes } from '@noble/hashes/utils.js';
+import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
 import { base58, base64urlnopad } from '@scure/base';
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
@@ -57,15 +57,43 @@ export function hex(bytes: Uint8Array): string {
 }
 
 /**
- * 01 §2: a digest is a multihash in lowercase hex: varint(code) ‖ varint(length)
- * ‖ hash. SHA-256 (`sha2-256`, 0x12, 32 bytes) is the only function allowed,
- * so every digest is `1220` and 64 hex characters.
+ * 01 §2: a digest is a CIDv1 in base58btc with the multibase prefix `z`:
+ * `z` ‖ base58btc(0x01 ‖ varint(codec) ‖ multihash). The codec says what was
+ * hashed: `json` (0x0200) for canonical JSON, the digest of an object, and
+ * `raw` (0x55) for other bytes. SHA-256 (`sha2-256`, 0x12, 32 bytes) is the
+ * only hash function allowed, so a digest of an object is 51 characters and
+ * starts `z3v8Aua`, and a digest of other bytes is 49 and starts `zb2rh`.
  */
-export const SHA256_MULTIHASH_PREFIX = '1220';
-const DIGEST = /^1220[0-9a-f]{64}$/;
+export type Codec = 'json' | 'raw';
 
+/** Each codec's bytes before the hash: CIDv1, the codec, then sha2-256 and its length. */
+const PREFIX: Record<Codec, Uint8Array> = {
+  json: new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20]),
+  raw: new Uint8Array([0x01, 0x55, 0x12, 0x20]),
+};
+const LENGTH: Record<Codec, number> = { json: 51, raw: 49 };
+const BASE58 = /^z[1-9A-HJ-NP-Za-km-z]+$/;
+
+/** A digest's codec and hash, or undefined if it isn't a digest in the one form 01 §2 allows. */
+function parseDigest(x: unknown): { codec: Codec; hash: Uint8Array } | undefined {
+  if (typeof x !== 'string' || !BASE58.test(x)) return undefined;
+  const codec: Codec | undefined = x.length === LENGTH.json ? 'json' : x.length === LENGTH.raw ? 'raw' : undefined;
+  if (codec === undefined) return undefined;
+  const bytes = base58.decode(x.slice(1));
+  const prefix = PREFIX[codec];
+  if (bytes.length !== prefix.length + 32 || !prefix.every((b, i) => bytes[i] === b)) return undefined;
+  // A base58btc string of the right length and bytes is the one encoding of them.
+  return { codec, hash: bytes.subarray(prefix.length) };
+}
+
+/** Is this a digest (01 §2), of an object or of other bytes? */
 export function isDigest(x: unknown): x is string {
-  return typeof x === 'string' && DIGEST.test(x);
+  return parseDigest(x) !== undefined;
+}
+
+/** Is this the digest of an object, as record ids and kinds are (01 §2)? */
+export function isObjectDigest(x: unknown): x is string {
+  return parseDigest(x)?.codec === 'json';
 }
 
 /** The multicodec name of the hash function that made a digest, as queries give it in `meta.hash` (05 §2.2). */
@@ -73,22 +101,35 @@ export function hashName(d: string): string | undefined {
   return isDigest(d) ? 'sha2-256' : undefined;
 }
 
-/** The digest of some bytes: the multihash of their SHA-256, in hex. */
-export function digest(bytes: Uint8Array): string {
-  return SHA256_MULTIHASH_PREFIX + hex(H(bytes));
+/** Write a SHA-256 hash as a digest of what it hashed: canonical JSON, or other bytes. */
+export function digestFromHash(hash: Uint8Array, codec: Codec): string {
+  return 'z' + base58.encode(concat(PREFIX[codec], hash));
 }
 
-/** The bytes of a digest's multihash (34 for SHA-256), which signatures use. */
+/** The digest of some bytes that aren't canonical JSON, such as a key's did:key. */
+export function digest(bytes: Uint8Array): string {
+  return digestFromHash(H(bytes), 'raw');
+}
+
+/** The bytes of a digest's CID (37 for an object, 36 for other bytes), which signatures cover. */
 export function digestBytes(d: string): Uint8Array {
-  if (!isDigest(d)) fail('invalid', `not a digest: ${d}`);
-  return hexToBytes(d);
+  const p = parseDigest(d);
+  if (p === undefined) fail('invalid', `not a digest: ${d}`);
+  return concat(PREFIX[p.codec], p.hash);
+}
+
+/** The 32-byte SHA-256 hash in a digest. */
+export function digestHash(d: string): Uint8Array {
+  const p = parseDigest(d);
+  if (p === undefined) fail('invalid', `not a digest: ${d}`);
+  return p.hash;
 }
 
 /** D(x; omit...): the digest of an object's canonical form without some members. */
 export function digestOf(obj: Record<string, unknown>, ...omit: string[]): string {
   const copy: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(obj)) if (!omit.includes(k)) copy[k] = v;
-  return digest(utf8ToBytes(canonical(copy)));
+  return digestFromHash(H(utf8ToBytes(canonical(copy))), 'json');
 }
 
 export function utf8(s: string): Uint8Array {

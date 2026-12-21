@@ -60,13 +60,13 @@ An example:
 
 ```json
 {
-  "id": "12205e0d…91b3",
+  "id": "z3v8Aua5eQd…91b3",
   "author": "did:key:z4cyVf6g…tppm",
   "key": "did:key:z4cyVf6g…tppm",
   "kind": "<key>",
   "published": "2026-12-07T01:13:20.000Z",
   "updated": "2026-12-07T01:13:20.000Z",
-  "slot": "1220dbc6…6453",
+  "slot": "zb2rhmSCK…ByGE",
   "body": {
     "key": "did:key:zEAB…",
     "name": "Phone",

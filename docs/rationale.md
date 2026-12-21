@@ -88,14 +88,14 @@ the new type, and nobody has to start a new network.
 
 ### Digests name their hash function
 
-Record ids and key digests are written as multihashes
-([01 §2](../spec/01-encoding.md#2-hashing)), which name the function that made
+Record ids and key digests are written as CIDs around a multihash
+([01 §2](../spec/01-encoding.md#2-hashing)), which names the function that made
 them, from the same registry `did:key` uses. Every signature covers an id, so
 a break of SHA-256 would let content be swapped under existing signatures
 whatever the root algorithm. Naming the function lets a later version add
 another and stop accepting SHA-256 for new records without changing the form
 of ids or references, as a new type of key does for identities. For SHA-256 it
-costs a fixed `1220` in front of each digest, four characters.
+costs two bytes in each digest.
 
 ### One root, many signing keys
 
@@ -258,7 +258,7 @@ with the same fields but different meanings, a like and a bookmark, say,
 aren't one kind. Documentation, descriptions and which kind replaces which
 are in `kind-info` records, where anyone can publish them and they can change.
 
-What this costs: a kind is 68 characters instead of a number or a word, in
+What this costs: a kind is 51 characters instead of a number or a word, in
 every record and in every address, though it compresses well since every record
 of a kind repeats it; a relay has to be given a definition before it takes a
 new kind, as it has to be given a key record before it takes a new key; and
@@ -364,7 +364,7 @@ into the envelope, since the body is the kind's
   ([`meta`](#what-relays-know-goes-in-meta)), where nobody mistakes it for a
   field of the record, and ranges and `$not` work on it as on anything else.
   Ids do sort in the order of their hashes, so a range on `id` (below
-  `12200001` for 16 bits) would find the same records with no new syntax,
+  `z3v8AuaT5yDn9GDu…` for 16 bits) would find the same records with no new syntax,
   but relays index ids to look them up, not to scan ranges of them, and a
   relay couldn't tell such a range from any other to serve it from an index
   of work. A relay that keeps each record's work beside its id answers
@@ -756,18 +756,52 @@ to be mistaken for seconds, and, because every timestamp has the same shape,
 comparable as plain strings, which is what queries and indexes need. It's
 the form JavaScript's `toISOString()` produces.
 
-### Hex for hashes, DIDs for keys, base64url for payloads
+### Base58btc for identifiers, base64url for payloads
 
-Record ids and key digests are hex: it has one case and is copied whole by a
-double click. Where ids break ties, they're sorted lexically as strings, which
-works the same in any encoding, so the choice of encoding is open (see the
-[to-do list](todo.md#identities-and-keys-as-dids)).
-Keys, identities included, are `did:key`, which requires base58btc. Signatures
-and ciphertexts are base64url, which is a third smaller than hex; on a
-666-byte signature hex would add about 450 bytes to every record before
-compression. Compressed, hex, base64url and base58btc all come within about 2%
-of the raw bytes, so on the wire the choice is about readability more than
-size.
+Ankh has two encodings. Identifiers (record ids, kinds, key digests and
+keys) are base58btc with the multibase prefix `z`, and payloads (signatures
+and ciphertexts) are base64url with none.
+
+Keys are `did:key`, which requires base58btc, so digests use it too, rather
+than adding hex as a third encoding. A SHA-256 id is 51 characters instead
+of hex's 68, which matters most in kinds, which are in every record and
+every address: a key record's address is 155 characters instead of 199.
+Base58btc is letters and digits, without the ones that look alike, so an id
+is selected whole by a double click; base64url's `-` and `_` would split it,
+and an id could start with `-`, which command lines read as an option.
+Base32 has one case, like hex, but is 55 characters for the same digest. Ids
+are case-sensitive, so they're compared byte for byte, never folded to one
+case, and don't go where case is lost, such as DNS names.
+
+A digest is a CIDv1 rather than a bare multihash. In base58btc a bare
+SHA-256 multihash starts `Qm`, which is IPFS's CIDv0, a dag-pb block, so
+IPFS tools would take every Ankh id for a link to something it isn't. A
+CIDv1 says what was hashed instead: `json` for the canonical form of an
+object and `raw` for other bytes, both permanent codes in the multicodec
+table, so Ankh registers nothing, and an id is a true CID of the JSON it
+hashes. It costs five characters over a bare multihash, and gives a digest
+of an object and a key digest prefixes of their own (`z3v8Aua`, `zb2rh`).
+A binary form of records could have a code of its own later, beside these.
+The `z` is part of how a CID is written, as it is of a `did:key`, so every
+identifier in Ankh starts with `z`.
+
+Base58btc is slow for long values. Base 58 isn't a power of two, so a value
+can't be cut into characters a few bits at a time, as in hex and base64: it
+is converted as one large number, and the time grows with the square of the
+length. Measured in JavaScript (`@scure/base`), a 34-byte digest takes about
+10 µs, a 666-byte Falcon signature 2 ms, a 7,856-byte SLH-DSA signature
+280 ms and 16 KB over a second, where base64url takes microseconds for all
+of them. Digests have a fixed length, so their cost is fixed: checking a
+record's id, key and kind adds under 2% to verifying its Falcon signature,
+and verification still takes a third of the time of Nostr's Schnorr in the
+same libraries. Signatures and ciphertexts would pay for it on every record,
+so they're base64url, and carry no prefix: their encoding is given by where
+they appear, and other formats (JOSE, WebAuthn) write base64url bare too.
+
+Compressed, hex, base32, base64url and base58btc all come within about 2% of
+the raw bytes: hashes are random, and a compressor's entropy coding wins
+back what each encoding spends beyond its bits, so on the wire the choice is
+about readability and speed more than size.
 
 ### JSON over HTTP, compressed
 
@@ -779,18 +813,18 @@ most bytes go (`npm run measure` in `ref`):
 
 | | JSON | JSON, brotli | Binary | Binary, zstd |
 | --- | --- | --- | --- | --- |
-| A page of 50 posts | 69,212 | 38,213 | 47,208 | 38,434 |
-| A page of 10 profiles | 13,815 | 8,284 | 8,993 | 8,153 |
-| 10 key records | 121,982 | 89,196 | 89,930 | 89,146 |
-| One key record | 12,196 | 9,110 | 8,991 | 9,001 |
-| One post, alone | 1,378 | 1,030 | 939 | 929 |
+| A page of 50 posts | 66,563 | 38,057 | 47,208 | 38,468 |
+| A page of 10 profiles | 13,286 | 8,177 | 8,993 | 8,157 |
+| 10 key records | 121,453 | 88,961 | 89,740 | 88,884 |
+| One key record | 12,143 | 9,094 | 8,972 | 8,982 |
+| One post, alone | 1,325 | 983 | 939 | 920 |
 
-A page of answers in brotli is within about 2% of the same page in binary
+A page of answers in brotli is within about 1% of the same page in binary
 compressed, and smaller than binary uncompressed: signatures make up most of
 the bytes in both, and repeated values (authors, keys, kinds) compress away
 without a format of their own. A small record on its own is where binary wins,
-by about 10%, about 100 bytes; a shared dictionary of member names and kinds
-brings that to about 3%. JSON stays what
+by about 7%, about 60 bytes; a shared dictionary of member names and kinds
+brings that to 1–4%. JSON stays what
 people can read in a log, a browser or a terminal, and there's one form of a
 record rather than two with a conversion between them.
 
