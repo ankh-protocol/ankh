@@ -566,7 +566,7 @@ and index by, which relays serve and take at `/kinds/<kind>`
   from other relays' `/kinds/`, as clients do, and checks it by hashing.
 - [ ] **Definitions on IPFS**: who pins the standard definitions, so that any
   public gateway serves them.
-- [ ] The cost of 49-character kinds in every record and address, and whether
+- [ ] The cost of 59-character kinds in every record and address, and whether
   compression and a shared dictionary make it negligible.
 
 ### Porting existing kinds

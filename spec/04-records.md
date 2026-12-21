@@ -114,7 +114,7 @@ An addressable article, edited once:
 ```
 
 In examples, `<post>` stands for the id of a kind named `post`, and so on for
-other names: kinds are 49-character CIDs (§5.1), which would make examples
+other names: kinds are 59-character CIDs (§5.1), which would make examples
 hard to read. The kinds this specification defines have their ids listed in
 §10.
 

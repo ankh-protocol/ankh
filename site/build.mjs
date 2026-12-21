@@ -167,10 +167,11 @@ definition. A kind is the CID of its definition's canonical form
 ([04 §5.1](04-records.md#51-kind-ids)), so anyone can check a definition by
 hashing it, wherever it came from.
 
-This site serves each one as relays do
-([05 §6.1](05-relays.md#61-serving-definitions)), at \`/kinds/<kind>\`: the
+This site serves each one at the path relays do
+([05 §6.1](05-relays.md#61-serving-definitions)), \`/kinds/<kind>\`: the
 exact bytes the CID names, on one line, rather than indented as they are
-shown here. It is not a relay, and takes no definitions.
+shown here. Whatever headers the host sends with them, the bytes hash to the
+kind. It is not a relay, and takes no definitions.
 
 ${sections.join('\n')}`;
 }

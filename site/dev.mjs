@@ -81,10 +81,16 @@ for (const w of WATCH) {
   });
 }
 
+/** The CORS headers relays send with every response (05 §1.4). */
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Expose-Headers': 'Location, ETag, Retry-After, WWW-Authenticate',
+};
+
 /** An error as relays answer one (05 §1.6). */
 function fail(res, status, code, message, headers = {}) {
   res
-    .writeHead(status, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', ...headers })
+    .writeHead(status, { ...CORS, 'Content-Type': 'application/json', ...headers })
     .end(JSON.stringify({ error: code, message }));
 }
 
@@ -94,13 +100,14 @@ function fail(res, status, code, message, headers = {}) {
  * no definitions, so PUT is refused.
  */
 async function definition(req, res, rest) {
-  const cors = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Expose-Headers': 'ETag',
-  };
   if (req.method === 'OPTIONS') {
     res
-      .writeHead(204, { ...cors, 'Access-Control-Allow-Methods': 'GET, HEAD', 'Access-Control-Allow-Headers': 'Accept, If-None-Match', 'Access-Control-Max-Age': '86400' })
+      .writeHead(204, {
+        ...CORS,
+        'Access-Control-Allow-Methods': 'GET, POST, PUT',
+        'Access-Control-Allow-Headers': 'Authorization, Content-Type, Content-Encoding, Last-Event-ID',
+        'Access-Control-Max-Age': '86400',
+      })
       .end();
     return;
   }
@@ -108,31 +115,36 @@ async function definition(req, res, rest) {
     fail(res, 405, 'invalid', 'this site serves definitions and takes none; give them to a relay', { Allow: 'GET, HEAD' });
     return;
   }
-  // No paths under a CID, and nothing that isn't one.
-  if (!/^b[a-z2-7]+$/.test(rest)) {
-    fail(res, 404, 'not-found', 'no such definition');
+  // In the relay's order: paths under a kind, then a kind that isn't a CID,
+  // then a query string, then a kind it doesn't have.
+  if (rest.includes('/')) {
+    fail(res, 404, 'not-found', 'this site serves only a kind\'s definition, at the kind');
     return;
   }
-  let body;
-  try {
-    body = await readFile(join(dist, 'kinds', rest));
-  } catch {
-    fail(res, 404, 'not-found', 'no such definition');
+  if (!/^b[a-z2-7]+$/.test(rest)) {
+    fail(res, 400, 'invalid', 'not a CID in the form 01 §2 allows');
     return;
   }
   if (new URL(req.url ?? '/', 'http://dev').search !== '') {
     fail(res, 400, 'invalid', '/kinds/ takes nothing in its URL but the kind');
     return;
   }
+  let body;
+  try {
+    body = await readFile(join(dist, 'kinds', rest));
+  } catch {
+    fail(res, 404, 'not-found', 'this site doesn\'t have the kind', { 'Cache-Control': 'no-cache' });
+    return;
+  }
   const etag = `"${rest}"`;
   const headers = {
-    ...cors,
+    ...CORS,
     'Content-Type': 'application/json',
     'Cache-Control': 'public, max-age=29030400, immutable',
     ETag: etag,
   };
   const match = req.headers['if-none-match'];
-  if (match && match.split(',').some((t) => t.trim() === etag || t.trim() === '*')) {
+  if (match && match.split(',').some((t) => t.trim().replace(/^W\//, '') === etag || t.trim() === '*')) {
     res.writeHead(304, headers).end();
     return;
   }

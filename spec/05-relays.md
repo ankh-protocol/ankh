@@ -180,7 +180,7 @@ saying why:
 | `missing` | `409` | The record replaces versions the relay doesn't have (§2.1). `missing` lists their ids. |
 | `key-missing` | `409` | The relay doesn't have the key record for the record's key (§3). `key` is the record's `key`, the key record's slot. |
 | `kind-missing` | `409` | The relay doesn't have the definition of the record's kind (§6). `kind` is the kind. |
-| `not-found` | `404` | The relay doesn't have the kind's definition (§6). |
+| `not-found` | `404` | No definition is at this path: the relay doesn't have the kind, or the path goes under one (§6.1). |
 | `space-missing` | `409` | The relay doesn't have the space the record is in, or won't say it does, since the request may not see it ([11 §6.1](11-spaces.md#61-publishing)). `space` is the space's address. |
 | `deleted` | `410` | The record was deleted, or its address was deleted after it was made ([04 §8](04-records.md#8-deletion)). |
 | `expired` | `410` | The record has expired ([04 §7](04-records.md#7-expiration)). |
@@ -1299,8 +1299,9 @@ ETag: "bafkreifhkooxi4s2lygoss4csjuh7tk2kvnizsc2nx2zxgpvysjebwdad4"
   quotes as its `ETag`, and answers `If-None-Match` with `304` (§1.5).
 - It answers a kind it doesn't have with `404` and `not-found`. It never
   fetches from anywhere else to answer: it serves what it has. Each kind has
-  one URL, so it answers a query string with `invalid`, and paths under a
-  kind (`/kinds/<kind>/<path>`) with `not-found`.
+  one URL, so it answers paths under a kind (`/kinds/<kind>/<path>`) with
+  `not-found`, and a query string, or a `<kind>` that isn't a well-formed
+  CID ([01 §2](01-encoding.md#2-hashing)), with `invalid`.
 - A relay SHOULD keep a kind's definition as long as it holds records of the
   kind, so that whoever fetches them can learn their kind.
 
