@@ -539,6 +539,20 @@ and index by, which relays serve and take at `/ipfs/<kind>`
   to a record is an object of its `author`, `kind`, `id` and `slot`, with
   `relays` as hints ([04 §6.3](../spec/04-records.md#63-references-to-records)),
   and a deletion lists `ids` and `addresses` apart.
+- [x] **Unions**, tagged and untagged, neither of which searches, and
+  **objects, bodies and tagged unions that aren't closed** (`closed`
+  `false`), so apps can add to a kind's records without a new kind
+  ([04 §5.3](../spec/04-records.md#53-types),
+  [rationale](rationale.md#unions-and-kinds-that-arent-closed)).
+- [ ] **Which standard kinds aren't closed.** Profiles gather fields nobody
+  planned, as Nostr's do; key records, deletions and `auth`, which relays
+  act on, should stay closed. Decide before launch, as `closed` `false`
+  gives a kind a new id.
+- [ ] **Definitions as JSON Schema and TypeScript**: the reference
+  implementation could write a definition out as JSON Schema, for editors
+  and form builders, and as TypeScript types, one way only, with Ankh's
+  types as `format`s and patterns noted as I-Regexps, so tools get what
+  they can use without relays ever reading JSON Schema.
 - [ ] **Rules the schema can't state**: "at least one of these fields" (a
   deletion's `ids` and `addresses`, which only its core rules say), and
   rules across fields. Decide whether to add any, keeping every check

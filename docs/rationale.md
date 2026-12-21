@@ -648,7 +648,9 @@ query and in an index.
 
 What keeps the body from becoming ActivityPub's free-for-all is the closed
 envelope around it, and the kind's definition, which gives every field one
-type and allows nothing else: no `null`, no floats, no JSON-LD, and
+type and, unless it says otherwise
+([below](#unions-and-kinds-that-arent-closed)), allows nothing else: no
+`null`, no floats, no JSON-LD anywhere, and
 references written exactly as the envelope writes identities and ids
 ([04 §1.2](../spec/04-records.md#12-references)), so values compare across
 records with no conversion. A one-per-target record such as a follow names its
@@ -893,9 +895,68 @@ as RE2 and Rust's `regex` do: 256 atoms written out, so that the costliest
 pattern against a record's longest string is tens of millions of steps. JSON Schema itself was weighed and left
 out: its patterns are full ECMAScript regular expressions, its combinators
 (`anyOf`, `oneOf`, `not`) can make validation search, and its dialects
-disagree. JSON Type Definition ([RFC 8927](https://www.rfc-editor.org/rfc/rfc8927))
+disagree. A subset of it would also look more compatible than it is:
+validators that take JSON Schema take `format` as a note rather than a check
+unless told otherwise, so an identity or a CID written as a format would pass
+unchecked, and an `integer` there takes `1.0`. Every tool that reads JSON
+Schema would accept records Ankh's relays refuse, and Ankh's own types,
+`identity`, `id`, `address`, `cid`, `key` and `filter`, and its indexes, would
+be extensions in any case. JSON Type Definition ([RFC 8927](https://www.rfc-editor.org/rfc/rfc8927))
 was too: it describes shapes for code generation, with no lengths, ranges or
 patterns, which are most of what Ankh's definitions check.
+
+### Unions, and kinds that aren't closed
+
+A definition said exactly what every record holds, and two things it
+couldn't say were common: a value that is one of several shapes, an
+attachment that is an image or a poll, a price that is a number or `free`;
+and a kind whose records apps can add to, as Nostr's profiles gather fields
+nobody planned. Without the first, a kind spread one value over several
+optional fields, and nothing said only one may be set; without the second,
+every addition was a new kind, and a client read every version of it.
+
+**Unions that never search.** JSON Schema's `anyOf` and `oneOf` try each
+branch, and nested, the tries multiply. Ankh has two unions in which a
+value names its variant itself, so checking one costs what checking its
+variant does ([04 §5.3](../spec/04-records.md#53-types)). A tagged union's
+values carry their variant in a member, as JSON Type Definition's
+discriminators ([RFC 8927](https://www.rfc-editor.org/rfc/rfc8927)) and AT
+Protocol's Lexicon unions do; Lexicon's tag is `$type`, which a body's names
+can't be, so the kind names the tag, and the conventions say `variant`
+([09 §1](../spec/09-conventions.md#1-names)). An untagged union's variants
+hold different JSON types, so the value's own type is the tag: a number or a
+string, a URL or a list of them. Unions of two objects without a tag, or two
+strings, would need a search, or rules about which branch wins, and are left
+out. The variants are named, though only the tag writes a name in a record,
+so code generated from a definition has names for them, as a Rust enum
+needs.
+
+**A path is a path, whichever variant.** Relays index paths, not types, so
+an index on `attachment.url` indexes the image's and the video's URL alike.
+So a path reached through several variants is indexed one way in all of them
+([04 §5.4](../spec/04-records.md#54-indexes)): a definition can't say one
+variant's URLs are indexed and another's aren't, which relays wouldn't do.
+A tagged union's tag is indexed as a string, so records can be found by
+variant; an untagged union isn't sorted, as its values have no one order.
+
+**Closed by default, open by choice.** Zod's `looseObject`, JSON Schema's
+`additionalProperties` and Lexicon's open unions each let a schema take what
+it doesn't name, and so does Ankh's `closed` `false`, on an object, a body
+or a tagged union. Being open is part of the definition, so part of the
+kind: a kind's records are all checked by the same rule, closed or not,
+forever ([above](#kinds-are-definitions-named-by-their-hash)).
+What an open kind lets in still follows the body's rules
+([04 §1.1](../spec/04-records.md#11-the-body)): member names, no `null`, no
+floats, at most 8 levels; a body that isn't closed holds JSON, not
+anything. It has no type, so relays don't index it, and two apps may use one
+name for different things, which is why kinds are closed unless they say
+otherwise, and why a member that catches on belongs, named and typed, in the
+next version of the kind ([09 §7](../spec/09-conventions.md#7-kinds-over-time)).
+The name follows the protocol's other booleans, `deletable` and `store`,
+which are `true` unless a kind says `false`, and the closed envelope's word
+for the same rule. Definitions themselves stay closed: a member a later
+version adds to definitions may forbid what an older relay would take, and a
+relay that refuses a definition it doesn't understand fails safe.
 
 ### Full text across fields
 

@@ -157,7 +157,7 @@ export function checkAgainstKind(e: AnkhRecord, d: Definition): void {
   if (d.maxLifetime !== undefined && e.expires !== undefined && Date.parse(e.expires) - Date.parse(timeOf(e)) > d.maxLifetime * 1000) {
     fail('invalid', `expires is more than ${d.maxLifetime} seconds after the record's time`);
   }
-  checkValue({ type: 'object', fields: d.fields, ...(d.required ? { required: d.required } : {}) }, e.body, 'body', d.types);
+  checkValue({ type: 'object', fields: d.fields, ...(d.required ? { required: d.required } : {}), ...(d.closed === false ? { closed: false } : {}) }, e.body, 'body', d.types);
   checkIndexedValues(e, d);
 }
 

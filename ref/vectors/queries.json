@@ -177,6 +177,13 @@
         "versions": "all"
       },
       "expected": [
+        "z3v8Auad3e3NgMEKcCjHSJvZrzZufUBYFBrY6MVLqR1Ff37HNwe",
+        "z3v8AuadfEbMFTNee76uBp6Etit9p3BK3Won8m8a9A3Y5ndtYoc",
+        "z3v8AuaYx3vXHsUkWH3YSfBYJcCUA3kTFEAiT95E5UX7HgbmtCC",
+        "z3v8AuaXhbwcF4vvj5V1WJTWtWkMuuQFvxrfkmyeeXBQDkXoKFT",
+        "z3v8AuagQaMx5QABN9bGYXmUtsqTfBuFkaWLH2obSwx5p2gK1Yr",
+        "z3v8Auab5s4GgipiemXC9SZGL4QN55bih9URMPwLyUjHiZ1nLAq",
+        "z3v8AuaU8TYismk3GMYeDT517WdcjT2kCJBB3DTwZCqWc3ncpxE",
         "z3v8Auahht4stGp4BDwYRNRT85uNBZNgjiouc94BqMa6eU18M4k",
         "z3v8AuafZpCN5jv3n5UbyWMqBpfUzsv75VGTikMfQxoiqeWNxvY",
         "z3v8Auaf5LBbMPKCvcqK4PL2ocHo2QnRQ7bexNYyCciujCpJmZ6",
@@ -425,6 +432,13 @@
         }
       },
       "expected": [
+        "z3v8Auad3e3NgMEKcCjHSJvZrzZufUBYFBrY6MVLqR1Ff37HNwe",
+        "z3v8AuadfEbMFTNee76uBp6Etit9p3BK3Won8m8a9A3Y5ndtYoc",
+        "z3v8AuaYx3vXHsUkWH3YSfBYJcCUA3kTFEAiT95E5UX7HgbmtCC",
+        "z3v8AuaXhbwcF4vvj5V1WJTWtWkMuuQFvxrfkmyeeXBQDkXoKFT",
+        "z3v8AuagQaMx5QABN9bGYXmUtsqTfBuFkaWLH2obSwx5p2gK1Yr",
+        "z3v8Auab5s4GgipiemXC9SZGL4QN55bih9URMPwLyUjHiZ1nLAq",
+        "z3v8AuaU8TYismk3GMYeDT517WdcjT2kCJBB3DTwZCqWc3ncpxE",
         "z3v8Auahht4stGp4BDwYRNRT85uNBZNgjiouc94BqMa6eU18M4k",
         "z3v8AuafZpCN5jv3n5UbyWMqBpfUzsv75VGTikMfQxoiqeWNxvY",
         "z3v8Auaf5LBbMPKCvcqK4PL2ocHo2QnRQ7bexNYyCciujCpJmZ6",
@@ -457,6 +471,13 @@
         }
       },
       "expected": [
+        "z3v8Auad3e3NgMEKcCjHSJvZrzZufUBYFBrY6MVLqR1Ff37HNwe",
+        "z3v8AuadfEbMFTNee76uBp6Etit9p3BK3Won8m8a9A3Y5ndtYoc",
+        "z3v8AuaYx3vXHsUkWH3YSfBYJcCUA3kTFEAiT95E5UX7HgbmtCC",
+        "z3v8AuaXhbwcF4vvj5V1WJTWtWkMuuQFvxrfkmyeeXBQDkXoKFT",
+        "z3v8AuagQaMx5QABN9bGYXmUtsqTfBuFkaWLH2obSwx5p2gK1Yr",
+        "z3v8Auab5s4GgipiemXC9SZGL4QN55bih9URMPwLyUjHiZ1nLAq",
+        "z3v8AuaU8TYismk3GMYeDT517WdcjT2kCJBB3DTwZCqWc3ncpxE",
         "z3v8Auahht4stGp4BDwYRNRT85uNBZNgjiouc94BqMa6eU18M4k",
         "z3v8AuafZpCN5jv3n5UbyWMqBpfUzsv75VGTikMfQxoiqeWNxvY",
         "z3v8Auaf5LBbMPKCvcqK4PL2ocHo2QnRQ7bexNYyCciujCpJmZ6",
@@ -519,6 +540,58 @@
       "expected": [
         "z3v8AuafZpCN5jv3n5UbyWMqBpfUzsv75VGTikMfQxoiqeWNxvY"
       ]
+    },
+    {
+      "name": "cards with a poll: a tagged union's tag, indexed exact",
+      "query": {
+        "where": {
+          "kind": "z3v8AuaimgRLFamCUQnr6XmQ5AuV5Vr13HcyJvCmq6t8CPpS6Po",
+          "body.attachment.variant": "poll"
+        }
+      },
+      "expected": [
+        "z3v8Auab5s4GgipiemXC9SZGL4QN55bih9URMPwLyUjHiZ1nLAq"
+      ]
+    },
+    {
+      "name": "cards whose attachment is at a URL: a path through the variants that have it",
+      "query": {
+        "where": {
+          "kind": "z3v8AuaimgRLFamCUQnr6XmQ5AuV5Vr13HcyJvCmq6t8CPpS6Po",
+          "body.attachment.url": "https://example.com/a.jpg"
+        }
+      },
+      "expected": [
+        "z3v8AuaU8TYismk3GMYeDT517WdcjT2kCJBB3DTwZCqWc3ncpxE"
+      ]
+    },
+    {
+      "name": "cards that are free or cost 1200: an untagged union's values, of either variant",
+      "query": {
+        "where": {
+          "kind": "z3v8AuaimgRLFamCUQnr6XmQ5AuV5Vr13HcyJvCmq6t8CPpS6Po",
+          "body.price": {
+            "$in": [
+              "free",
+              1200
+            ]
+          }
+        }
+      },
+      "expected": [
+        "z3v8AuaYx3vXHsUkWH3YSfBYJcCUA3kTFEAiT95E5UX7HgbmtCC",
+        "z3v8AuaXhbwcF4vvj5V1WJTWtWkMuuQFvxrfkmyeeXBQDkXoKFT"
+      ]
+    },
+    {
+      "name": "cards by a member their kind doesn't name: never decided, as nothing indexes it",
+      "query": {
+        "where": {
+          "kind": "z3v8AuaimgRLFamCUQnr6XmQ5AuV5Vr13HcyJvCmq6t8CPpS6Po",
+          "body.mood": "happy"
+        }
+      },
+      "expected": []
     },
     {
       "name": "accept with the defaults written out: the same as without",

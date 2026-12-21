@@ -29,6 +29,15 @@ reason not to, and the kinds this specification defines do.
   cents, milliseconds, meters.
 - **Kinds' `name`s** are lowercase words joined by hyphens, and the name
   Nostr uses where there is one: `post`, `reaction`, `repost`, `article`.
+- **`variant` for tags.** A tagged union's tag
+  ([04 §5.3](04-records.md#53-types)) is `variant`, so a client can tell
+  which variant a value is without knowing its kind, and variants are named
+  for what they hold: `image`, `poll`, `link`.
+- **Names that won't collide** for members a kind doesn't name, in a body or
+  object that isn't closed ([04 §5.3](04-records.md#53-types)). Other apps
+  may add the same name to the same records, meaning something else, and
+  nothing checks either: a name that says whose it is or exactly what it
+  holds, `dittoTheme` rather than `theme`, is less likely to be taken.
 
 ## 2. Common fields
 
@@ -228,3 +237,8 @@ fields without one.
 - Reading both while apps move costs a query on two kinds,
   `{"kind": {"$in": [<old>, <new>]}}`, and parsing each by its own
   definition.
+- To let apps add to a kind's records without a new kind, leave the body, or
+  an object in it, not closed, or a tagged union of variants not closed
+  ([04 §5.3](04-records.md#53-types)). What they add is stored and served
+  but neither checked nor indexed. A member that catches on belongs in the
+  next version of the kind, named, typed and perhaps indexed.

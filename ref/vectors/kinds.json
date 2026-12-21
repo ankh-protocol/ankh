@@ -1603,6 +1603,170 @@
           "sort"
         ]
       }
+    },
+    {
+      "name": "card (the vectors')",
+      "definition": {
+        "name": "card",
+        "storage": "regular",
+        "closed": false,
+        "types": {
+          "link": {
+            "type": "object",
+            "fields": {
+              "url": {
+                "type": "url",
+                "max": 2048
+              },
+              "title": {
+                "type": "string",
+                "max": 200
+              }
+            },
+            "required": [
+              "url"
+            ]
+          }
+        },
+        "fields": {
+          "content": {
+            "type": "string",
+            "max": 10000,
+            "index": [
+              "text"
+            ]
+          },
+          "attachment": {
+            "type": "union",
+            "tag": "variant",
+            "index": [
+              "exact"
+            ],
+            "variants": {
+              "image": {
+                "type": "object",
+                "fields": {
+                  "url": {
+                    "type": "url",
+                    "max": 2048,
+                    "index": [
+                      "exact"
+                    ]
+                  },
+                  "alt": {
+                    "type": "string",
+                    "max": 4000
+                  }
+                },
+                "required": [
+                  "url"
+                ]
+              },
+              "video": {
+                "type": "object",
+                "fields": {
+                  "url": {
+                    "type": "url",
+                    "max": 2048,
+                    "index": [
+                      "exact"
+                    ]
+                  },
+                  "durationMs": {
+                    "type": "integer",
+                    "min": 0
+                  }
+                },
+                "required": [
+                  "url"
+                ]
+              },
+              "poll": {
+                "type": "object",
+                "fields": {
+                  "options": {
+                    "type": "array",
+                    "of": {
+                      "type": "string",
+                      "max": 100
+                    },
+                    "min": 2,
+                    "max": 10
+                  }
+                },
+                "required": [
+                  "options"
+                ]
+              },
+              "link": {
+                "type": "ref",
+                "to": "link"
+              }
+            }
+          },
+          "price": {
+            "type": "union",
+            "index": [
+              "exact"
+            ],
+            "variants": {
+              "amount": {
+                "type": "integer",
+                "min": 0
+              },
+              "free": {
+                "type": "string",
+                "values": [
+                  "free"
+                ]
+              }
+            }
+          },
+          "embed": {
+            "type": "union",
+            "tag": "variant",
+            "closed": false,
+            "variants": {
+              "record": {
+                "type": "object",
+                "fields": {
+                  "id": {
+                    "type": "id"
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          },
+          "extra": {
+            "type": "object",
+            "closed": false,
+            "fields": {
+              "source": {
+                "type": "url",
+                "max": 2048
+              }
+            }
+          }
+        }
+      },
+      "id": "z3v8AuaimgRLFamCUQnr6XmQ5AuV5Vr13HcyJvCmq6t8CPpS6Po",
+      "indexes": {
+        "content": [
+          "text"
+        ],
+        "attachment.variant": [
+          "exact"
+        ],
+        "attachment.url": [
+          "exact"
+        ],
+        "price": [
+          "exact"
+        ]
+      }
     }
   ],
   "invalid": [
@@ -1695,7 +1859,7 @@
           }
         }
       },
-      "reason": "definition.fields.f.type: must be one of \"string\", \"integer\", \"boolean\", \"timestamp\", \"identity\", \"id\", \"address\", \"cid\", \"key\", \"url\", \"base64url\", \"array\", \"object\", \"map\", \"ref\", \"filter\""
+      "reason": "definition.fields.f.type: must be one of \"string\", \"integer\", \"boolean\", \"timestamp\", \"identity\", \"id\", \"address\", \"cid\", \"key\", \"url\", \"base64url\", \"array\", \"object\", \"map\", \"ref\", \"union\", \"filter\""
     },
     {
       "name": "a member its type doesn't take: max on a boolean",
@@ -2416,6 +2580,350 @@
         }
       },
       "reason": "definition.fields.f: exact indexes string, integer, boolean, timestamp, identity, id, address, cid, key, url and arrays of them"
+    },
+    {
+      "name": "closed on a string",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "s": {
+            "type": "string",
+            "closed": false
+          }
+        }
+      },
+      "reason": "definition.fields.s: a string takes no closed"
+    },
+    {
+      "name": "closed on a map, which is open already",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "m": {
+            "type": "map",
+            "of": {
+              "type": "string"
+            },
+            "closed": false
+          }
+        }
+      },
+      "reason": "definition.fields.m: a map takes no closed"
+    },
+    {
+      "name": "closed that isn't a boolean",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {},
+        "closed": "no"
+      },
+      "reason": "definition.closed: must be true or false"
+    },
+    {
+      "name": "a union without variants",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "u": {
+            "type": "union",
+            "tag": "variant"
+          }
+        }
+      },
+      "reason": "definition.fields.u: a union needs variants"
+    },
+    {
+      "name": "a union with no variants",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "u": {
+            "type": "union",
+            "tag": "variant",
+            "variants": {}
+          }
+        }
+      },
+      "reason": "definition.fields.u: a union has at least one variant"
+    },
+    {
+      "name": "a tagged union with a variant that isn't an object",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "u": {
+            "type": "union",
+            "tag": "variant",
+            "variants": {
+              "n": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      },
+      "reason": "definition.fields.u.variants.n: a tagged union's variants are objects, or refs to named objects"
+    },
+    {
+      "name": "a tagged union with a variant that names its tag",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "u": {
+            "type": "union",
+            "tag": "variant",
+            "variants": {
+              "a": {
+                "type": "object",
+                "fields": {
+                  "variant": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "reason": "definition.fields.u.variants.a: names variant, which is the union's tag"
+    },
+    {
+      "name": "a tag that isn't a member name",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "u": {
+            "type": "union",
+            "tag": "the-variant",
+            "variants": {
+              "a": {
+                "type": "object",
+                "fields": {}
+              }
+            }
+          }
+        }
+      },
+      "reason": "definition.fields.u.tag: a member name, a lowercase letter, then letters and digits"
+    },
+    {
+      "name": "an untagged union with two variants that are strings",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "u": {
+            "type": "union",
+            "variants": {
+              "s": {
+                "type": "string"
+              },
+              "u": {
+                "type": "url"
+              }
+            }
+          }
+        }
+      },
+      "reason": "definition.fields.u.variants.u: holds a string, as s does, so without a tag nothing tells them apart"
+    },
+    {
+      "name": "an untagged union with an untagged union as a variant",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "u": {
+            "type": "union",
+            "variants": {
+              "n": {
+                "type": "integer"
+              },
+              "v": {
+                "type": "union",
+                "variants": {
+                  "s": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "reason": "definition.fields.u.variants.v: an untagged union's variants are no untagged unions"
+    },
+    {
+      "name": "closed on an untagged union",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "u": {
+            "type": "union",
+            "closed": false,
+            "variants": {
+              "n": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      },
+      "reason": "definition.fields.u: only a tagged union takes closed"
+    },
+    {
+      "name": "sort on an untagged union",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "u": {
+            "type": "union",
+            "index": [
+              "sort"
+            ],
+            "variants": {
+              "n": {
+                "type": "integer"
+              },
+              "s": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "reason": "definition.fields.u: sort indexes one type, not an untagged union"
+    },
+    {
+      "name": "text on an untagged union with an integer variant",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "u": {
+            "type": "union",
+            "index": [
+              "text"
+            ],
+            "variants": {
+              "n": {
+                "type": "integer"
+              },
+              "s": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "reason": "definition.fields.u.variants.n: text indexes strings and arrays of strings"
+    },
+    {
+      "name": "index on a variant",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "u": {
+            "type": "union",
+            "variants": {
+              "n": {
+                "type": "integer",
+                "index": [
+                  "exact"
+                ]
+              },
+              "s": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "reason": "definition.fields.u.variants.n: only the type of a field or an object's member, on a path that a query can reach, takes index"
+    },
+    {
+      "name": "a path indexed in one variant and not in another",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "u": {
+            "type": "union",
+            "tag": "variant",
+            "variants": {
+              "a": {
+                "type": "object",
+                "fields": {
+                  "url": {
+                    "type": "url",
+                    "index": [
+                      "exact"
+                    ]
+                  }
+                }
+              },
+              "b": {
+                "type": "object",
+                "fields": {
+                  "url": {
+                    "type": "url"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "reason": "definition.fields.u.variants.b.fields.url: u.url is indexed in exact elsewhere in its union, and a path is indexed one way"
+    },
+    {
+      "name": "a path sorted as an integer in one variant and as a string in another",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "u": {
+            "type": "union",
+            "tag": "variant",
+            "variants": {
+              "a": {
+                "type": "object",
+                "fields": {
+                  "n": {
+                    "type": "integer",
+                    "index": [
+                      "sort"
+                    ]
+                  }
+                }
+              },
+              "b": {
+                "type": "object",
+                "fields": {
+                  "n": {
+                    "type": "string",
+                    "index": [
+                      "sort"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "reason": "definition.fields.u.variants.b.fields.n: u.n is sorted as an integer elsewhere in its union, so it can't be sorted as a string"
     }
   ],
   "uploads": [

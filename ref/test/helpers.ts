@@ -148,6 +148,44 @@ export const DEFINITIONS = {
     },
     required: ['title'],
   },
+  /**
+   * A card: unions and members the kind doesn't name (04 §5.3). Its body
+   * isn't closed, nor is `extra`, nor the union `embed`.
+   */
+  card: {
+    name: 'card',
+    storage: 'regular',
+    closed: false,
+    types: {
+      link: { type: 'object', fields: { url: { type: 'url', max: 2048 }, title: { type: 'string', max: 200 } }, required: ['url'] },
+    },
+    fields: {
+      content: { type: 'string', max: 10000, index: ['text'] },
+      attachment: {
+        type: 'union',
+        tag: 'variant',
+        index: ['exact'],
+        variants: {
+          image: { type: 'object', fields: { url: { type: 'url', max: 2048, index: ['exact'] }, alt: { type: 'string', max: 4000 } }, required: ['url'] },
+          video: { type: 'object', fields: { url: { type: 'url', max: 2048, index: ['exact'] }, durationMs: { type: 'integer', min: 0 } }, required: ['url'] },
+          poll: { type: 'object', fields: { options: { type: 'array', of: { type: 'string', max: 100 }, min: 2, max: 10 } }, required: ['options'] },
+          link: { type: 'ref', to: 'link' },
+        },
+      },
+      price: {
+        type: 'union',
+        index: ['exact'],
+        variants: { amount: { type: 'integer', min: 0 }, free: { type: 'string', values: ['free'] } },
+      },
+      embed: {
+        type: 'union',
+        tag: 'variant',
+        closed: false,
+        variants: { record: { type: 'object', fields: { id: { type: 'id' } }, required: ['id'] } },
+      },
+      extra: { type: 'object', closed: false, fields: { source: { type: 'url', max: 2048 } } },
+    },
+  },
   /** A post that indexes nothing. */
   note: {
     name: 'note',

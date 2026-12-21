@@ -137,7 +137,8 @@ paths the definition indexes (§5.4), such as `body.title` and
    operators and paths: no query can reach into it.
 3. **Only what the definition allows.** Every field has the type the
    definition gives it, and an object has no member its definition doesn't
-   name (§5.6).
+   name (§5.6), unless the definition says it isn't closed (§5.3). Members
+   it doesn't name follow this section all the same.
 4. **Limits.** At most 8 levels of nesting, counting the body itself
    ([01 §9](01-encoding.md#9-limits)). Ankh sets no limit on a record's
    size; each relay sets its own
@@ -337,6 +338,7 @@ A definition is an object with these members:
 | `slot` | type | if addressable | What the slot holds (§5.3), for an addressable kind only. It may be `string` (with `min`, `max`, `values` or `pattern`), `identity`, `id`, `address` or `cid`. |
 | `fields` | map of types | yes | The body's fields: each field's name and type (§5.3). May be empty. |
 | `required` | array of strings | no | The fields every record has. Each is a name in `fields`, once. |
+| `closed` | boolean | no | `false` if the body may have members `fields` doesn't name, as an object that isn't closed may (§5.3). `true` by default. |
 | `types` | map of types | no | Named types, which `ref` types name, so a type can contain itself. |
 | `expires` | string | no | `forbidden`, `optional` (the default) or `required`: whether records of the kind may, or must, have `expires` (§7). |
 | `maxLifetime` | integer | no | The most seconds `expires` may be after the record's time. Not with `expires` `forbidden`. |
@@ -444,13 +446,15 @@ A type is an object whose member `type` names it:
 | `url` | an absolute URL, with a scheme, that the [WHATWG URL Standard](https://url.spec.whatwg.org/) can parse | `max`: its length in characters |
 | `base64url` | base64url without padding ([01 §3](01-encoding.md#3-binary-values)) | `max`: its length in characters |
 | `array` | an array whose elements are all of type `of` | `of` (required); `min`, `max`: how many elements; `unique`: `true` if no two may be equal, by their canonical forms |
-| `object` | an object with the members `fields` names, each of its type, and no others | `fields` (required); `required`: the members it must have |
+| `object` | an object with the members `fields` names, each of its type, and no others unless it isn't closed (below) | `fields` (required); `required`: the members it must have; `closed`: `false` if it may have members `fields` doesn't name |
 | `map` | an object whose member names are any member names (§1.1), each holding a value of type `of` | `of` (required); `max`: how many members |
 | `ref` | a value of the type `types` names `to` | `to` (required) |
+| `union` | a value of one of the types `variants` names (below) | `variants` (required): its variants, by name; `tag`: the member that names a value's variant; `closed`: `false` if, with `tag`, it may hold variants it doesn't name |
 | `filter` | a filter on one record: a query's `where` ([05 §2.2](05-relays.md#22-queries)) without `$text`, `$prefix`, subqueries or `meta` paths, which a verifier decides from the record alone, indexed or not (below) | `max`: its size in bytes, in canonical form |
 
 The type of a field, or of an object's member, may also take `index`
-(§5.4); no other type does, not an array's or a map's `of`, nor a named type.
+(§5.4); no other type does, not an array's or a map's `of`, nor a union's
+variant, nor a named type.
 **Values from later versions.** `identity`, `id`, `address`, `cid` and
 `key` take the well-formed forms of [01](01-encoding.md) and
 [02 §1](02-identity.md#1-the-identity), not only those this version
@@ -464,6 +468,65 @@ A type takes no member the table doesn't give it: `max` on a `boolean`, or
 `values` on an `integer`, makes the definition invalid. `min` is no greater
 than `max`. A `ref`'s `to` names a type in the definition's `types`, which
 may itself contain `ref`s to any of them, but not be only a `ref`.
+
+**Objects that aren't closed.** An object is closed: it has no member its
+`fields` doesn't name. With `closed` `false`, it may have others, and so may
+a body whose definition says `closed` `false` (§5.2). The members it names
+keep their types, and `required` holds. A member it doesn't name may hold any
+value §1.1 allows, whose member names, all the way down, are member names:
+no `null`, no floating point, no `$`, at most 8 levels deep. Such a member has
+no type, so nothing indexes it (§5.4), and apps that add members of the
+same name to a kind's records needn't agree on what they mean
+([09 §1](09-conventions.md#1-names)). A kind that isn't closed lets apps add
+to its records without a new kind; one that is closed says what all of its
+records hold.
+
+```json
+"extra": { "type": "object", "closed": false, "fields": { "source": { "type": "url", "max": 2048 } } }
+```
+
+**Unions.** A `union` holds a value of one of its `variants`, named in a
+map. With `tag`, it is **tagged**: each variant is an `object`, or a `ref` to
+a named `object`, and a value is an object whose member `tag` is a string
+naming its variant, checked against that variant as if the tag weren't
+there. A variant doesn't name the tag in its `fields`, and the tag is a
+member name (§1.1). So a card's attachment is an image or a poll:
+
+```json
+"attachment": {
+  "type": "union",
+  "tag": "variant",
+  "index": ["exact"],
+  "variants": {
+    "image": { "type": "object", "fields": { "url": { "type": "url", "max": 2048, "index": ["exact"] }, "alt": { "type": "string", "max": 4000 } }, "required": ["url"] },
+    "poll": { "type": "object", "fields": { "options": { "type": "array", "of": { "type": "string", "max": 100 }, "min": 2, "max": 10 } }, "required": ["options"] }
+  }
+}
+```
+
+and holds `{ "variant": "poll", "options": ["tea", "coffee"] }`. A value
+whose tag names no variant is invalid, unless the union says `closed`
+`false`: then it holds any members, as an object that isn't closed does, and
+later kinds can add variants that readers of this one pass over. Each
+variant is closed or not as it says.
+
+Without `tag`, a union is **untagged**, and its variants hold different JSON
+types: at most one string (`string`, `timestamp`, `identity`, `id`,
+`address`, `cid`, `key`, `url` or `base64url`), one `integer`, one
+`boolean`, one `array` and one object (`object`, `map`, `filter` or a tagged
+`union`), each of which may be a `ref` to one. A value's own JSON type says
+which variant to check it against, so a price is a number of cents or the
+word `free`:
+
+```json
+"price": { "type": "union", "variants": { "amount": { "type": "integer", "min": 0 }, "free": { "type": "string", "values": ["free"] } } }
+```
+
+No variant of an untagged union is an untagged union, and only a tagged one
+takes `closed`. Either way a union has at least one variant, and a value
+matches one variant at most, found without trying the others: checking a
+union costs what checking that variant does. Variants' names are member
+names, for the code that reads them, and only a tag holds them in a record.
 
 **Patterns.** A `pattern` is an I-Regexp
 ([RFC 9485](https://www.rfc-editor.org/rfc/rfc9485)), the interoperable
@@ -560,16 +623,28 @@ sorted. Records sort by `published` and `updated` whatever their kinds.
 1. **Paths.** Each indexed type has a path: the names of the fields and
    members that lead to it, joined by `.`, as in queries. A path goes through
    `object`s and through `array`s, into each element (`media.url`), but not
-   through a `map` or a `ref`, whose types can't be indexed. An indexed array
+   through a `map` or a `ref`, whose types can't be indexed, nor into a
+   member a definition doesn't name (§5.3), which has no type. An indexed array
    indexes each of its elements, so a condition on it matches if any element
    matches
    ([05 §2.2](05-relays.md#22-queries)).
-2. **Limits.** A definition indexes at most 32 paths. In a record, the values
+2. **Unions.** A path goes through a `union` into each of its variants, as
+   if each were the union: a card's `attachment.url` is an image's `url`,
+   and a video's, if the union had a video variant with one. A tagged union's `index` is its tag's, as a string, at
+   the path to the tag (`attachment.variant`), so queries find records by
+   variant. An untagged union's `index` is its value's, in modes every
+   variant allows and never `sort`, so a condition on `price` matches a
+   number or `free`. A path reached through several variants is one path:
+   every variant that reaches it indexes it in the same modes, or none
+   does, and sorts it as one type. An index is on a path, not a
+   variant: relays index the values at it whichever variant holds them, a
+   variant that is a `ref` included.
+3. **Limits.** A definition indexes at most 32 paths. In a record, the values
    indexed `exact` or `prefix`, each distinct value at a path counted once,
    number at most 256: these are the entries that cost relays the most. A
    record over that limit is invalid. `text` is bounded by the size of the
    record.
-3. **Modes.** Modes are words of lowercase letters. Future documents may define more,
+4. **Modes.** Modes are words of lowercase letters. Future documents may define more,
    so a definition may name modes this one doesn't define; a relay that
    doesn't know or support one leaves it out, and says so
    ([05 §2.4](05-relays.md#24-what-relays-index)). A mode appears at most once
@@ -589,14 +664,17 @@ checked as a body is checked against its kind's `fields`, `required` and
 2. An addressable kind has `slot`, of a type §5.2 allows; a regular kind
    doesn't.
 3. Every type follows §5.3: no member its type doesn't take, `min` no greater
-   than `max`, every `ref` naming a type in `types`, and every `pattern` an
-   I-Regexp within the limits of §5.3.
+   than `max`, every `ref` naming a type in `types`, every `pattern` an
+   I-Regexp within the limits of §5.3, and every `union` with at least one
+   variant, of the types §5.3 allows a tagged or an untagged union, and
+   `closed` only with `tag`.
 4. Every name in `required` is in `fields`, and in an object type, in its
    `fields`. Every name in `scope` is a field of type `string` or `url`.
 5. `maxLifetime` doesn't appear when `expires` is `forbidden`.
 6. Every `index` is on a path that §5.4 reaches, each of its modes is a
    word of lowercase letters, each mode this document defines is on a type it allows,
-   and the definition indexes at most 32 paths.
+   a path reached through several variants of a union is indexed one way
+   (§5.4), and the definition indexes at most 32 paths.
 
 The schema of definitions:
 
@@ -606,7 +684,7 @@ The schema of definitions:
     "type": {
       "type": "object",
       "fields": {
-        "type": { "type": "string", "values": ["string", "integer", "boolean", "timestamp", "identity", "id", "address", "cid", "key", "url", "base64url", "array", "object", "map", "ref", "filter"] },
+        "type": { "type": "string", "values": ["string", "integer", "boolean", "timestamp", "identity", "id", "address", "cid", "key", "url", "base64url", "array", "object", "map", "ref", "union", "filter"] },
         "min": { "type": "integer" },
         "max": { "type": "integer" },
         "values": { "type": "array", "of": { "type": "string", "max": 256 }, "min": 1, "max": 64, "unique": true },
@@ -616,6 +694,9 @@ The schema of definitions:
         "unique": { "type": "boolean" },
         "to": { "type": "string", "max": 64 },
         "pattern": { "type": "string", "min": 1, "max": 256 },
+        "variants": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
+        "tag": { "type": "string", "max": 64 },
+        "closed": { "type": "boolean" },
         "index": { "type": "array", "of": { "type": "string", "min": 1, "max": 32 }, "min": 1, "unique": true }
       },
       "required": ["type"]
@@ -632,6 +713,7 @@ The schema of definitions:
     "types": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
     "fields": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
     "required": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 64, "unique": true },
+    "closed": { "type": "boolean" },
     "scope": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 8, "unique": true }
   },
   "required": ["name", "storage", "fields"]
@@ -651,9 +733,11 @@ A record **follows** its kind's definition when:
 3. `expires` is absent if the definition says `forbidden`, present if it says
    `required`, and, with `maxLifetime`, no more than that many seconds after
    the record's time.
-4. The body has every field in `required`, no field not in `fields`, and each
-   field holds a value of its type, all the way down: every element of an
-   array, every member of an object or a map.
+4. The body has every field in `required`, no field not in `fields` unless
+   the definition says `closed` `false`, and each field holds a value of its
+   type, all the way down: every element of an array, every member of an
+   object or a map, the variant of a union. Every member a definition
+   doesn't name follows §5.3.
 5. Its indexed values are within the limit of §5.4.
 
 ### 5.7 Core kinds

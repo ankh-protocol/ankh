@@ -349,3 +349,110 @@ test('values of each type (04 §5.3)', () => {
   bad({ type: 'map', of: { type: 'string' } }, { reply_version: 'x' }, /member names are a lowercase letter, then letters and digits/);
   bad({ type: 'map', of: { type: 'string' } }, { 'reply-version': 'x' }, /member names/);
 });
+
+test('objects and bodies that aren\'t closed take members their fields don\'t name (04 §5.3)', () => {
+  const open: Type = { type: 'object', closed: false, fields: { a: { type: 'integer' } }, required: ['a'] };
+  assert.equal(err(() => checkValue(open, { a: 1, b: 'x', c: { dE: [1, { f: true }] } }, 'v')), 'no error');
+  // The members it names keep their types, and required still holds.
+  assert.match(err(() => checkValue(open, { a: 'x' }, 'v')), /v\.a: must be an integer/);
+  assert.match(err(() => checkValue(open, { b: 1 }, 'v')), /missing a/);
+  // Names it doesn't give are member names all the way down.
+  assert.match(err(() => checkValue(open, { a: 1, b_c: 1 }, 'v')), /v\.b_c: member names/);
+  assert.match(err(() => checkValue(open, { a: 1, b: [{ $c: 1 }] }, 'v')), /v\.b\[0\]\.\$c: member names/);
+  assert.match(err(() => checkValue({ ...open, closed: true }, { a: 1, b: 1 }, 'v')), /unknown member b/);
+  // closed is for objects and definitions, and is a boolean.
+  assert.equal(defErr(regular({ o: open }, { closed: false })), 'no error');
+  assert.match(defErr(regular({ s: { type: 'string', closed: false } })), /a string takes no closed/);
+  assert.match(defErr(regular({ m: { type: 'map', of: { type: 'string' }, closed: false } })), /a map takes no closed/);
+  assert.match(defErr(regular({}, { closed: 'no' })), /definition\.closed: must be true or false/);
+  // A path into a member the definition doesn't name has no type, so nothing indexes it.
+  assert.deepEqual(Object.fromEntries(indexOf(regular({ o: { ...open, fields: { a: { type: 'integer', index: ['exact'] } } } }, { closed: false }) as Definition)), { 'o.a': ['exact'] });
+});
+
+test('tagged unions: an object whose tag names its variant (04 §5.3)', () => {
+  const types = { link: { type: 'object', fields: { url: { type: 'url' } }, required: ['url'] } } satisfies Record<string, Type>;
+  const u: Type = {
+    type: 'union',
+    tag: 'variant',
+    variants: {
+      image: { type: 'object', fields: { url: { type: 'url' }, alt: { type: 'string' } }, required: ['url'] },
+      poll: { type: 'object', fields: { options: { type: 'array', of: { type: 'string' }, min: 2 } }, required: ['options'] },
+      link: { type: 'ref', to: 'link' },
+    },
+  };
+  const check = (v: unknown, t = u) => err(() => checkValue(t, v, 'v', types));
+  assert.equal(check({ variant: 'image', url: 'https://example.com/a.png', alt: 'A' }), 'no error');
+  assert.equal(check({ variant: 'poll', options: ['yes', 'no'] }), 'no error');
+  assert.equal(check({ variant: 'link', url: 'https://example.com/' }), 'no error');
+  assert.match(check({ variant: 'poll', options: ['yes'] }), /v\.options: must have at least 2 elements/);
+  assert.match(check({ variant: 'poll', options: ['a', 'b'], url: 'https://example.com/' }), /unknown member url/);
+  assert.match(check({ variant: 'image' }), /missing url/);
+  assert.match(check({ url: 'https://example.com/' }), /missing variant, which names its variant/);
+  assert.match(check({ variant: 1 }), /missing variant/);
+  assert.match(check({ variant: 'audio', url: 'https://example.com/a.mp3' }), /variant must be one of "image", "poll", "link"/);
+  assert.match(check('image'), /must be an object/);
+  // A union that isn't closed takes variants it doesn't name, with any members.
+  const open: Type = { ...u, closed: false };
+  assert.equal(check({ variant: 'audio', url: 'https://example.com/a.mp3', durationMs: 1000 }, open), 'no error');
+  assert.match(check({ variant: 'audio', bit_rate: 1 }, open), /v\.bit_rate: member names/);
+  // The variants it names are checked as before.
+  assert.match(check({ variant: 'poll', options: [] }, open), /at least 2/);
+
+  const def = (t: Type, more: Record<string, unknown> = {}) => defErr(regular({ u: t }, { types, ...more }));
+  assert.equal(def(u), 'no error');
+  assert.equal(def(open), 'no error');
+  assert.match(def({ type: 'union', tag: 'variant' } as Type), /a union needs variants/);
+  assert.match(def({ type: 'union', tag: 'variant', variants: {} }), /a union has at least one variant/);
+  assert.match(def({ type: 'union', tag: 'variant', variants: { n: { type: 'integer' } } }), /variants\.n: a tagged union's variants are objects, or refs to named objects/);
+  assert.match(def({ type: 'union', tag: 'variant', variants: { m: { type: 'map', of: { type: 'string' } } } }), /are objects/);
+  assert.match(def({ type: 'union', tag: 'url', variants: { link: { type: 'ref', to: 'link' } } }), /variants\.link: names url, which is the union's tag/);
+  assert.match(def({ type: 'union', tag: 'my-tag', variants: { a: { type: 'object', fields: {} } } }), /tag: a member name/);
+  assert.match(def({ type: 'union', tag: 'variant', variants: { Big: { type: 'object', fields: {} } } }), /member names/);
+});
+
+test('untagged unions: variants of different JSON types (04 §5.3)', () => {
+  const price: Type = { type: 'union', variants: { amount: { type: 'integer', min: 0 }, free: { type: 'string', values: ['free'] } } };
+  const check = (v: unknown, t = price) => err(() => checkValue(t, v, 'v'));
+  assert.equal(check(100), 'no error');
+  assert.equal(check('free'), 'no error');
+  assert.match(check(-1), /at least 0/);
+  assert.match(check('cheap'), /one of "free"/);
+  assert.match(check(true), /must be an integer or a string/);
+  // An object and an array can be variants too, one of each.
+  const either: Type = { type: 'union', variants: { one: { type: 'url' }, many: { type: 'array', of: { type: 'url' } }, named: { type: 'object', fields: { url: { type: 'url' } } } } };
+  for (const v of ['https://a.example/', ['https://a.example/'], { url: 'https://a.example/' }]) assert.equal(check(v, either), 'no error');
+
+  assert.equal(defErr(regular({ p: price })), 'no error');
+  assert.match(defErr(regular({ p: { type: 'union', variants: { a: { type: 'string' }, b: { type: 'url' } } } })), /variants\.b: holds a string, as a does, so without a tag nothing tells them apart/);
+  assert.match(defErr(regular({ p: { type: 'union', variants: { a: { type: 'object', fields: {} }, b: { type: 'map', of: { type: 'string' } } } } })), /holds an object, as a does/);
+  assert.match(defErr(regular({ p: { type: 'union', variants: { a: { type: 'integer' }, b: price } } })), /variants\.b: an untagged union's variants are no untagged unions/);
+  assert.match(defErr(regular({ p: { ...price, closed: false } })), /only a tagged union takes closed/);
+  // Its variants are told apart through refs to named types.
+  assert.match(defErr(regular({ p: { type: 'union', variants: { a: { type: 'string' }, b: { type: 'ref', to: 't' } } } }, { types: { t: { type: 'cid' } } })), /holds a string, as a does/);
+});
+
+test('indexes through unions: a tagged union\'s tag, an untagged union\'s value, and paths through variants (04 §5.4)', () => {
+  const index = (fields: Record<string, unknown>) => Object.fromEntries(indexOf(regular(fields) as Definition));
+  const image = { type: 'object', fields: { url: { type: 'url', index: ['exact'] }, width: { type: 'integer', index: ['exact', 'sort'] } } };
+  const video = { type: 'object', fields: { url: { type: 'url', index: ['exact'] }, width: { type: 'integer', index: ['exact', 'sort'] } } };
+  assert.deepEqual(index({ a: { type: 'union', tag: 'variant', index: ['exact', 'sort'], variants: { image, video } } }), { 'a.variant': ['exact', 'sort'], 'a.url': ['exact'], 'a.width': ['exact', 'sort'] });
+  assert.deepEqual(index({ p: { type: 'union', index: ['exact'], variants: { n: { type: 'integer' }, s: { type: 'string' } } } }), { p: ['exact'] });
+  assert.deepEqual(index({ t: { type: 'union', index: ['text'], variants: { one: { type: 'string' }, many: { type: 'array', of: { type: 'string' } } } } }), { t: ['text'] });
+  // A path through several variants is one path: indexed the same way in each, or in none, and sorted as one type.
+  const unindexed = { type: 'object', fields: { url: { type: 'url' } } };
+  const sorted = { type: 'object', fields: { url: { type: 'url', index: ['exact', 'sort'] } } };
+  assert.match(defErr(regular({ a: { type: 'union', tag: 'variant', variants: { image, unindexed } } })), /variants\.unindexed\.fields\.url: a\.url is indexed in exact elsewhere in its union, and a path is indexed one way/);
+  assert.match(defErr(regular({ a: { type: 'union', tag: 'variant', variants: { unindexed, image } } })), /a\.url is indexed not at all elsewhere in its union/);
+  assert.match(defErr(regular({ a: { type: 'union', tag: 'variant', variants: { image: { ...image, fields: { url: image.fields.url } }, sorted } } })), /a\.url is indexed in exact elsewhere/);
+  assert.match(defErr(regular({ a: { type: 'union', tag: 'variant', variants: { image, video: { ...video, fields: { ...video.fields, width: { type: 'string', index: ['exact', 'sort'] } } } } } })), /a\.width is sorted as an integer elsewhere in its union, so it can't be sorted as a string/);
+  assert.equal(defErr(regular({ a: { type: 'union', tag: 'variant', variants: { image, unindexed: { type: 'object', fields: { alt: { type: 'string' } } } } } })), 'no error', 'a path only one variant has');
+  // An untagged union is indexed in modes every variant takes, and never sorted.
+  assert.match(defErr(regular({ p: { type: 'union', index: ['text'], variants: { n: { type: 'integer' }, s: { type: 'string' } } } })), /variants\.n: text indexes strings/);
+  assert.match(defErr(regular({ p: { type: 'union', index: ['sort'], variants: { n: { type: 'integer' }, s: { type: 'string' } } } })), /sort indexes one type, not an untagged union/);
+  // A variant isn't a field's type, so takes no index; its members do.
+  assert.match(defErr(regular({ p: { type: 'union', variants: { n: { type: 'integer', index: ['exact'] }, s: { type: 'string' } } } })), /only the type of a field or an object's member/);
+  // Paths don't go through a ref, a named variant's included.
+  assert.deepEqual(Object.fromEntries(indexOf(regular({ a: { type: 'union', tag: 'variant', variants: { image: { type: 'ref', to: 'image' } } } }, { types: { image: { type: 'object', fields: { url: { type: 'url' } } } } }) as Definition)), {});
+  // A tagged union's tag indexes as a string, so not where a string can't be.
+  assert.match(defErr(regular({ l: { type: 'array', of: { type: 'object', fields: { a: { type: 'union', tag: 'variant', index: ['sort'], variants: { image } } } } } })), /sort indexes a path with one value/);
+});

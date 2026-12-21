@@ -27,7 +27,7 @@ import { validateRecord } from '../src/validate.ts';
 import { at, DEFINITIONS, kem, key, makeIdentity, root, T0 } from '../test/helpers.ts';
 
 /** The kinds the record and query vectors use, besides the core kinds. */
-const VECTOR_KINDS = ['post', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'ticket', 'listing'] as const;
+const VECTOR_KINDS = ['post', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'ticket', 'listing', 'card'] as const;
 const K = Object.fromEntries(VECTOR_KINDS.map((n) => [n, kindOf(DEFINITIONS[n])])) as Record<(typeof VECTOR_KINDS)[number], string>;
 
 // Forms a later version may add (01 §2, §4, 02 §1), which this one reads as values and can't check.
@@ -325,6 +325,28 @@ function kindVectors() {
     { name: 'a pattern of [^]', definition: regular({ s: { type: 'string', pattern: '[^]' } }) },
     { name: 'a slot whose pattern doesn\'t parse', definition: { name: 'example', storage: 'addressable', slot: { type: 'string', pattern: '(a' }, fields: {} } },
     { name: 'exact on a filter, which isn\'t a scalar', definition: regular({ f: { type: 'filter', index: ['exact'] } }) },
+    { name: 'closed on a string', definition: regular({ s: { type: 'string', closed: false } }) },
+    { name: 'closed on a map, which is open already', definition: regular({ m: { type: 'map', of: { type: 'string' }, closed: false } }) },
+    { name: 'closed that isn\'t a boolean', definition: regular({}, { closed: 'no' }) },
+    { name: 'a union without variants', definition: regular({ u: { type: 'union', tag: 'variant' } }) },
+    { name: 'a union with no variants', definition: regular({ u: { type: 'union', tag: 'variant', variants: {} } }) },
+    { name: 'a tagged union with a variant that isn\'t an object', definition: regular({ u: { type: 'union', tag: 'variant', variants: { n: { type: 'integer' } } } }) },
+    { name: 'a tagged union with a variant that names its tag', definition: regular({ u: { type: 'union', tag: 'variant', variants: { a: { type: 'object', fields: { variant: { type: 'string' } } } } } }) },
+    { name: 'a tag that isn\'t a member name', definition: regular({ u: { type: 'union', tag: 'the-variant', variants: { a: { type: 'object', fields: {} } } } }) },
+    { name: 'an untagged union with two variants that are strings', definition: regular({ u: { type: 'union', variants: { s: { type: 'string' }, u: { type: 'url' } } } }) },
+    { name: 'an untagged union with an untagged union as a variant', definition: regular({ u: { type: 'union', variants: { n: { type: 'integer' }, v: { type: 'union', variants: { s: { type: 'string' } } } } } }) },
+    { name: 'closed on an untagged union', definition: regular({ u: { type: 'union', closed: false, variants: { n: { type: 'integer' } } } }) },
+    { name: 'sort on an untagged union', definition: regular({ u: { type: 'union', index: ['sort'], variants: { n: { type: 'integer' }, s: { type: 'string' } } } }) },
+    { name: 'text on an untagged union with an integer variant', definition: regular({ u: { type: 'union', index: ['text'], variants: { n: { type: 'integer' }, s: { type: 'string' } } } }) },
+    { name: 'index on a variant', definition: regular({ u: { type: 'union', variants: { n: { type: 'integer', index: ['exact'] }, s: { type: 'string' } } } }) },
+    {
+      name: 'a path indexed in one variant and not in another',
+      definition: regular({ u: { type: 'union', tag: 'variant', variants: { a: { type: 'object', fields: { url: { type: 'url', index: ['exact'] } } }, b: { type: 'object', fields: { url: { type: 'url' } } } } } }),
+    },
+    {
+      name: 'a path sorted as an integer in one variant and as a string in another',
+      definition: regular({ u: { type: 'union', tag: 'variant', variants: { a: { type: 'object', fields: { n: { type: 'integer', index: ['sort'] } } }, b: { type: 'object', fields: { n: { type: 'string', index: ['sort'] } } } } } }),
+    },
   ].map((c) => {
     try {
       checkDefinition(c.definition);
@@ -658,6 +680,25 @@ function keyVectors() {
       record: addressable(1, { at: 620_000, kind: K.post, slot: 'Vd2zMcDqk1R', body: { content: 'Hi, Alice.', mentions: [WEB_ALICE], reply: { author: WEB_ALICE, kind: SHA3_CID, id: SHA3_CID } } }),
     },
     { name: 'a follow of a did:web identity: valid', record: addressable(1, { at: 621_000, kind: K.follow, slot: WEB_ALICE, body: {} }) },
+    // Unions, and members a kind doesn't name (04 §5.3).
+    { name: 'a card with an image, its variant named by its tag: valid', record: regular(1, { at: 640_000, kind: K.card, body: { content: 'A photo.', attachment: { variant: 'image', url: 'https://example.com/a.jpg', alt: 'A dog' } } }) },
+    { name: 'a card with a poll: valid', record: regular(1, { at: 641_000, kind: K.card, body: { content: 'Which?', attachment: { variant: 'poll', options: ['tea', 'coffee'] } } }) },
+    { name: 'a card with a link, a variant that is a named type: valid', record: regular(1, { at: 642_000, kind: K.card, body: { content: 'Read this.', attachment: { variant: 'link', url: 'https://example.com/', title: 'Example' } } }) },
+    { name: 'a card whose price is an integer: valid', record: regular(1, { at: 643_000, kind: K.card, body: { content: 'For sale.', price: 1200 } }) },
+    { name: 'a card whose price is the string free: valid', record: regular(1, { at: 644_000, kind: K.card, body: { content: 'Free to a good home.', price: 'free' } }) },
+    {
+      name: 'a card with members its kind doesn\'t name, in its body and in extra, which aren\'t closed: valid',
+      record: regular(1, { at: 645_000, kind: K.card, body: { content: 'Extras.', mood: 'happy', ratings: [{ stars: 5 }], extra: { source: 'https://example.com/', clientVersion: 3 } } }),
+    },
+    { name: 'a card embedding a variant embed doesn\'t name, as it isn\'t closed: valid', record: regular(1, { at: 646_000, kind: K.card, body: { content: 'Embedded.', embed: { variant: 'song', title: 'Ankh', durationMs: 180000 } } }) },
+    { name: 'a card with an attachment of a variant attachment doesn\'t name: invalid, as it is closed', record: regular(1, { at: 647_000, kind: K.card, body: { content: 'x', attachment: { variant: 'audio', url: 'https://example.com/a.mp3' } } }) },
+    { name: 'a card with an attachment without its tag: invalid', record: regular(1, { at: 648_000, kind: K.card, body: { content: 'x', attachment: { url: 'https://example.com/a.jpg' } } }) },
+    { name: 'a card with a poll that has a member of an image: invalid, as each variant is closed', record: regular(1, { at: 649_000, kind: K.card, body: { content: 'x', attachment: { variant: 'poll', options: ['a', 'b'], url: 'https://example.com/' } } }) },
+    { name: 'a card whose price is true: invalid, as no variant is a boolean', record: regular(1, { at: 650_000, kind: K.card, body: { content: 'x', price: true } }) },
+    { name: 'a card whose price is a string other than free: invalid', record: regular(1, { at: 651_000, kind: K.card, body: { content: 'x', price: 'cheap' } }) },
+    { name: 'a card with a member its kind doesn\'t name, in snake_case: invalid, as it isn\'t a member name', record: regular(1, { at: 652_000, kind: K.card, body: { content: 'x', client_version: 3 } }) },
+    { name: 'a card with a member its kind doesn\'t name, holding a name that starts with $: invalid', record: regular(1, { at: 653_000, kind: K.card, body: { content: 'x', extra: { query: { $gt: 1 } } } }) },
+    { name: 'a card with a member its kind doesn\'t name, holding null: invalid', record: regular(1, { at: 654_000, kind: K.card, body: { content: 'x', note: null } as unknown as Body }) },
     { name: 'a post mentioning a DID whose method is in uppercase: invalid, as it isn\'t well-formed', record: addressable(1, { at: 622_000, kind: K.post, slot: 'e4EvbDm9x2Q', body: { content: 'Hi.', mentions: ['did:Web:alice.example'] } }) },
     { name: 'a statement whose author is a did:web identity: unsupported', record: createRecord({ author: WEB_ALICE, signer: heidi.signing(1), kind: K.statement, published: at(623_000), body: { content: 'From the web.' } }) },
     { name: 'a statement of a kind SHA3-256 made: unsupported', record: regular(1, { at: 624_000, kind: SHA3_CID, body: { content: 'A later kind.' } }) },
@@ -717,6 +758,10 @@ function keyVectors() {
     { name: 'posts whose ids are CIDs of objects, SHA-256: meta.cid, the prefix of the id', query: { where: { kind: K.post, 'meta.cid': '0180041220' } } },
     { name: 'posts by did:key identities of SLH-DSA-SHA2-128s roots: meta.did and meta.root', query: { where: { kind: K.post, 'meta.did': 'key', 'meta.root': 'slhdsa-sha2-128s-pub' } } },
     { name: 'posts mentioning a did:web identity, a value like any other identity', query: { where: { kind: K.post, 'body.mentions': WEB_ALICE } } },
+    { name: 'cards with a poll: a tagged union\'s tag, indexed exact', query: { where: { kind: K.card, 'body.attachment.variant': 'poll' } } },
+    { name: 'cards whose attachment is at a URL: a path through the variants that have it', query: { where: { kind: K.card, 'body.attachment.url': 'https://example.com/a.jpg' } } },
+    { name: 'cards that are free or cost 1200: an untagged union\'s values, of either variant', query: { where: { kind: K.card, 'body.price': { $in: ['free', 1200] } } } },
+    { name: 'cards by a member their kind doesn\'t name: never decided, as nothing indexes it', query: { where: { kind: K.card, 'body.mood': 'happy' } } },
     // What a client can check (05 §2.2).
     { name: 'accept with the defaults written out: the same as without', query: { where: { kind: K.post }, accept: { did: ['key'], root: ['slhdsa-sha2-128s-pub'], alg: ['falcon-512-pub'], cid: ['0180041220', '01551220'] } } },
     {
