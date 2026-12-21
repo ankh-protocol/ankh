@@ -299,7 +299,7 @@ warning ([03 §5](03-keys.md#5-what-relays-and-clients-do)).
 A kind is defined by a **definition**: a JSON object that names the kind and
 describes its records, in the language of §5.2 to §5.4. The kind's id is the
 CID of the definition's canonical form, and relays serve the definition,
-and take it, at `/ipfs/<kind>` ([05 §6](05-relays.md#6-kinds)).
+and take it, at `/kinds/<kind>` ([05 §6](05-relays.md#6-kinds)).
 
 ### 5.1 Kind ids
 
@@ -1199,5 +1199,5 @@ record of a kind it doesn't know can look for its `kind-info` to show its
 Definitions aren't records, so queries don't find them. Kinds are found by
 their `kind-info`: by title, `{"where": {"kind": <kind-info>, "body.title":
 {"$prefix": "Post"}}}`, or by text with `$text`. The slot of each record
-found is a kind, whose definition is at `/ipfs/<kind>` on the relay
+found is a kind, whose definition is at `/kinds/<kind>` on the relay
 ([05 §6](05-relays.md#6-kinds)).

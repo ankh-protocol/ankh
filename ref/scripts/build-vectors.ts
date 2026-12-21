@@ -6,7 +6,7 @@ import { base58 } from '@scure/base';
 import { b32, b64u, canonical, cidOf, cidType, concat, encodeSlot, H, hex, isCid, isTimestamp, isWellFormedCid, rawCid, utf8, varint } from '../src/codec.ts';
 import { createKeyRecord, createRecord, referenceTo, type Body, type AnkhRecord } from '../src/record.ts';
 import { hllAdd, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
-import { definitionResponse, KIND_TYPE, percentEncode, publishResponse, putTypeRefusal, queryTarget } from '../src/http.ts';
+import { definitionResponse, percentEncode, publishResponse, queryTarget } from '../src/http.ts';
 import { resolveKey } from '../src/keys.ts';
 import {
   AUTH_KIND,
@@ -416,7 +416,7 @@ function kindVectors() {
     pattern('(a{2}){3}', []),
     pattern('x'.repeat(257), []),
   ];
-  // Definitions given to a relay with PUT /ipfs/<cid> (05 §6), in order, to a store that knows only the core kinds.
+  // Definitions given to a relay with PUT /kinds/<kind> (05 §6), in order, to a store that knows only the core kinds.
   const note = DEFINITIONS.note as Definition;
   const json = (x: unknown) => utf8(canonical(x));
   const notADefinition = json({ name: 'example', storage: 'regular' });
@@ -425,8 +425,6 @@ function kindVectors() {
   const twice = utf8(canonical(note).replace('{', '{"name":"other",'));
   const uploadStore = new Store(() => T0);
   const uploads = [
-    { name: 'the definition of note as application/json: refused, as the type doesn\'t say it is a definition', cid: kindOf(note), bytes: definitionBytes(note), type: 'application/json' },
-    { name: 'the definition of note without a Content-Type: refused', cid: kindOf(note), bytes: definitionBytes(note), type: null },
     { name: 'the definition of note, at its kind: learned', cid: kindOf(note), bytes: definitionBytes(note) },
     { name: 'the same again: already known', cid: kindOf(note), bytes: definitionBytes(note) },
     { name: 'the definition of key, a core kind: already known', cid: KEY_KIND, bytes: definitionBytes(STANDARD_DEFINITIONS.key!) },
@@ -438,15 +436,10 @@ function kindVectors() {
     { name: 'an invalid definition at its own CID: refused', cid: rawCid(notADefinition), bytes: notADefinition },
     { name: 'bytes that aren\'t JSON, at their CID: refused, as they are no definition', cid: rawCid(hello), bytes: hello },
     { name: 'the definition of note at its CID of the json codec: refused, as this version doesn\'t support the codec', cid: jsonCidOf(definitionBytes(note)), bytes: definitionBytes(note) },
-  ].map((u) => {
-    // Each is put as a definition unless it says otherwise; null is no Content-Type at all.
-    const type: string | null = 'type' in u ? (u.type as string | null) : KIND_TYPE;
-    const expected = putTypeRefusal(type ?? undefined) ?? definitionResponse(u.cid, uploadStore.addDefinition(u.cid, u.bytes));
-    return { name: u.name, cid: u.cid, type, bytes: b64u.encode(u.bytes), expected };
-  });
+  ].map((u) => ({ name: u.name, cid: u.cid, bytes: b64u.encode(u.bytes), expected: definitionResponse(u.cid, uploadStore.addDefinition(u.cid, u.bytes)) }));
   return {
     description:
-      'Kind definitions (04 §5): each valid definition with its id, the CID of its canonical form (04 §5.1), and the body paths it indexes with their modes (04 §5.4); definitions that are invalid (04 §5.5), each with the reason this implementation gives; definitions given to a relay with PUT /ipfs/<cid> (05 §6), in order, to a relay that knows only the core kinds and every index mode 04 §5.4 defines, each with its bytes in base64url, the Content-Type it is put with (null for none) and what the relay answers; and patterns (04 §5.3), I-Regexps (RFC 9485) that are and aren\'t allowed, each allowed one with how many atoms it has written out and strings it matches as a whole or doesn\'t, each refused one with the reason.',
+      'Kind definitions (04 §5): each valid definition with its id, the CID of its canonical form (04 §5.1), and the body paths it indexes with their modes (04 §5.4); definitions that are invalid (04 §5.5), each with the reason this implementation gives; definitions given to a relay with PUT /kinds/<kind> (05 §6), in order, to a relay that knows only the core kinds and every index mode 04 §5.4 defines, each with its bytes in base64url and what the relay answers; and patterns (04 §5.3), I-Regexps (RFC 9485) that are and aren\'t allowed, each allowed one with how many atoms it has written out and strings it matches as a whole or doesn\'t, each refused one with the reason.',
     valid,
     invalid,
     uploads,
@@ -496,7 +489,7 @@ function keyVectors() {
     });
   };
 
-  /** Teach a store the kinds the vectors use, as `PUT /ipfs/<kind>` does (05 §6). */
+  /** Teach a store the kinds the vectors use, as `PUT /kinds/<kind>` does (05 §6). */
   const teach = (s: Store) => {
     for (const n of VECTOR_KINDS) s.addDefinition(K[n], definitionBytes(DEFINITIONS[n] as Definition));
   };

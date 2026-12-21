@@ -228,10 +228,10 @@ export class Store {
   }
 
   /**
-   * The bytes a CID names, if the store has them (05 §6): the canonical form
-   * of the definition of a kind it knows, core or learned.
+   * The bytes a relay serves at `/kinds/<kind>` (05 §6), if the store knows
+   * the kind, core or learned: the canonical form of its definition.
    */
-  block(cid: string): Uint8Array | undefined {
+  kindBytes(cid: string): Uint8Array | undefined {
     if (!isCid(cid)) return undefined;
     const d = this.definition(cid);
     return d && definitionBytes(d);

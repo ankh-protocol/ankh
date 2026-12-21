@@ -1,4 +1,4 @@
-// 05: the relay's HTTP API, around a Store kept in SQLite, and the definitions it has at /ipfs/ (05 §6).
+// 05: the relay's HTTP API, around a Store kept in SQLite, and the definitions it has at /kinds/ (05 §6).
 
 import { createHash } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
@@ -19,9 +19,7 @@ import {
   MEMBERS,
   parseQueryString,
   publishResponse,
-  putTypeRefusal,
   queryTarget,
-  RAW_BLOCK,
   REMOVAL_KIND,
   Store,
   timestamp,
@@ -29,7 +27,6 @@ import {
   type ErrorBody,
   type LiveQuery,
   type Response,
-  wantsRawBlock,
   wantsStream,
 } from '../../ref/src/index.ts';
 import { DEFAULTS, type Config } from './config.ts';
@@ -405,40 +402,33 @@ export function createRelay(config: Partial<Config> = {}, now: () => number = ()
   }
 
   /**
-   * `/ipfs/<cid>` (05 §6): the bytes a CID names, as an IPFS trustless
-   * gateway serves a block, for every definition the relay has; and, with
-   * `PUT`, a kind's definition, given as those bytes.
+   * `/kinds/<kind>` (05 §6): the definition of every kind the relay has, as
+   * the bytes the kind is the CID of; and, with `PUT`, a kind's definition,
+   * given as those bytes.
    */
-  async function ipfs(req: IncomingMessage, res: ServerResponse, url: URL, rest: string): Promise<void> {
+  async function kinds(req: IncomingMessage, res: ServerResponse, url: URL, rest: string): Promise<void> {
     const [cid, ...path] = rest.split('/');
-    if (path.length > 0) throw new Refusal(errorResponse('not-found', 'this relay doesn\'t resolve paths under a CID'));
+    if (path.length > 0) throw new Refusal(errorResponse('not-found', 'this relay serves only a kind\'s definition, at the kind'));
     if (!isWellFormedCid(cid)) throw refuse('invalid', 'not a CID in the form 01 §2 allows');
+    if (url.search !== '') throw refuse('invalid', '/kinds/ takes nothing in its URL but the kind');
     if (req.method === 'PUT') {
       if (viewerOf(req) === undefined && c.limits.definitionAuthRequired) {
         throw new Refusal(errorResponse('auth-required', 'this relay takes definitions only from authenticated requests'), { 'WWW-Authenticate': 'Ankh' });
       }
-      if (url.search !== '') throw refuse('invalid', 'a PUT to /ipfs/ takes nothing in its URL but the CID');
-      // The media type says what the bytes are for: today only a kind's definition (05 §6.2).
-      const typeRefusal = putTypeRefusal(req.headers['content-type']);
-      if (typeRefusal) throw new Refusal(typeRefusal);
       const bytes = await readBytes(req, c.limits.maxRecordBytes);
       const r = definitionResponse(cid, store.addDefinition(cid, new Uint8Array(bytes)));
-      return send(req, res, r.status, r.body, r.status === 201 ? { Location: `${c.url}/ipfs/${cid}` } : {});
+      return send(req, res, r.status, r.body, r.status === 201 ? { Location: `${c.url}/kinds/${cid}` } : {});
     }
-    const format = url.searchParams.get('format');
-    if ([...url.searchParams.keys()].some((k) => k !== 'format') || (format !== null && format !== 'raw' && format !== 'json')) {
-      throw new Refusal({ status: 406, body: { error: 'invalid', message: 'this relay serves a block as its bytes, raw or as JSON, and nothing else' } });
-    }
-    const block = store.block(cid);
-    if (!block) throw new Refusal(errorResponse('not-found', 'this relay doesn\'t have it'), { 'Cache-Control': 'no-cache' });
+    const block = store.kindBytes(cid);
+    if (!block) throw new Refusal(errorResponse('not-found', 'this relay doesn\'t have the kind'), { 'Cache-Control': 'no-cache' });
     const etag = `"${cid}"`;
     const headers: Record<string, string> = {
       ...CORS,
-      'Content-Type': format !== 'json' && wantsRawBlock(req.headers.accept, format) ? RAW_BLOCK : 'application/json',
+      'Content-Type': 'application/json',
       'Cache-Control': 'public, max-age=29030400, immutable',
       ETag: etag,
       'X-Content-Type-Options': 'nosniff',
-      Vary: 'Accept, Accept-Encoding',
+      Vary: 'Accept-Encoding',
     };
     if (req.headers['if-none-match']?.split(',').some((t) => t.trim().replace(/^W\//, '') === etag)) {
       res.writeHead(304, headers);
@@ -467,10 +457,10 @@ export function createRelay(config: Partial<Config> = {}, now: () => number = ()
       return;
     }
     const methods: Record<string, string[]> = { '/info': ['GET', 'HEAD'], '/records': ['POST'], '/query': ['GET', 'HEAD', 'POST', 'QUERY'], '/count': ['GET', 'HEAD', 'POST', 'QUERY'], '/': ['GET', 'HEAD'] };
-    if (path.startsWith('/ipfs/')) {
+    if (path.startsWith('/kinds/')) {
       const allowed = ['GET', 'HEAD', 'PUT'];
-      if (!allowed.includes(req.method ?? '')) throw new Refusal({ status: 405, body: { error: 'invalid', message: `/ipfs/ takes ${allowed.join(', ')}` } }, { Allow: allowed.join(', ') });
-      return ipfs(req, res, url, path.slice('/ipfs/'.length));
+      if (!allowed.includes(req.method ?? '')) throw new Refusal({ status: 405, body: { error: 'invalid', message: `/kinds/ takes ${allowed.join(', ')}` } }, { Allow: allowed.join(', ') });
+      return kinds(req, res, url, path.slice('/kinds/'.length));
     }
     const allowed = methods[path];
     if (!allowed) throw new Refusal({ status: 404, body: { error: 'invalid', message: 'no such endpoint' } });

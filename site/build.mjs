@@ -114,7 +114,7 @@ const slug = (text) =>
 /**
  * The official kinds, from the table in 04 §10, each with its definition from
  * the vectors, checked against its id, and the canonical bytes served at
- * /ipfs/<kind>. Fails the build if a definition doesn't hash to its kind.
+ * /kinds/<kind>. Fails the build if a definition doesn't hash to its kind.
  */
 function officialKinds() {
   const records = readFileSync(join(root, 'spec/04-records.md'), 'utf8');
@@ -152,7 +152,7 @@ function kindsPage() {
 - **Storage, slot:** ${k.storage}
 - **Core:** ${k.core ? 'yes, every relay has it ([04 §5.7](04-records.md#57-core-kinds))' : 'no, relays learn it when given its definition ([05 §6.2](05-relays.md#62-giving-a-relay-a-definition))'}
 - **Defined in:** ${k.where}
-- **Served at:** <a href="ipfs/${k.id}"><code>/ipfs/${k.id}</code></a>
+- **Served at:** <a href="kinds/${k.id}"><code>/kinds/${k.id}</code></a>
 
 \`\`\`json
 ${JSON.stringify(k.definition, null, 2)}
@@ -168,7 +168,7 @@ definition. A kind is the CID of its definition's canonical form
 hashing it, wherever it came from.
 
 This site serves each one as relays do
-([05 §6.1](05-relays.md#61-serving-definitions)), at \`/ipfs/<kind>\`: the
+([05 §6.1](05-relays.md#61-serving-definitions)), at \`/kinds/<kind>\`: the
 exact bytes the CID names, on one line, rather than indented as they are
 shown here. It is not a relay, and takes no definitions.
 
@@ -430,9 +430,9 @@ pages.forEach((p, i) => writeFileSync(join(dist, p.out), html(p, i)));
 copyFileSync(join(here, 'style.css'), join(dist, 'style.css'));
 copyFileSync(join(here, 'site.js'), join(dist, 'site.js'));
 writeFileSync(join(dist, 'favicon.svg'), FAVICON);
-// Each official kind's definition at /ipfs/<kind>, as relays serve it (05 §6.1).
-mkdirSync(join(dist, 'ipfs'));
-for (const k of officialKinds()) writeFileSync(join(dist, 'ipfs', k.id), k.bytes);
+// Each official kind's definition at /kinds/<kind>, as relays serve it (05 §6.1).
+mkdirSync(join(dist, 'kinds'));
+for (const k of officialKinds()) writeFileSync(join(dist, 'kinds', k.id), k.bytes);
 for (const font of FONTS) copyFileSync(require.resolve(font), join(dist, 'fonts', posix.basename(font)));
 
 // Report links that lead nowhere, so they get fixed in the Markdown.

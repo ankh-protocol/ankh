@@ -156,7 +156,7 @@ index. An Ankh relay refuses a record until it has the definition of its
 kind, then checks every record against it, and indexes the fields it marks
 `exact`, `text` or `prefix` ([04 §5.4](../spec/04-records.md#54-indexes)). A
 client that publishes a kind a relay hasn't seen puts its definition at
-`/ipfs/<kind>` first, when the relay answers `kind-missing`, and anyone
+`/kinds/<kind>` first, when the relay answers `kind-missing`, and anyone
 fetches a kind's definition from the same URL
 ([05 §6](../spec/05-relays.md#6-kinds)).
 

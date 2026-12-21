@@ -497,7 +497,7 @@ Ankh already makes a follow one record per followed identity
 ### Kind definitions
 
 A kind is the CID of its definition, a schema relays check records against
-and index by, which relays serve and take at `/ipfs/<kind>`
+and index by, which relays serve and take at `/kinds/<kind>`
 ([04 §5](../spec/04-records.md#5-kinds), [05 §6](../spec/05-relays.md#6-kinds),
 [rationale](rationale.md#kinds-are-definitions-named-by-their-hash)).
 
@@ -505,7 +505,7 @@ and index by, which relays serve and take at `/ipfs/<kind>`
   domain and a name, `pub.ditto.theme`; a kind is now the CID of its
   definition, so no names need allocating.
 - [x] A way for people to publish their own kind definitions, which relays
-  enforce: `PUT /ipfs/<kind>`, and documentation in `kind-info` records
+  enforce: `PUT /kinds/<kind>`, and documentation in `kind-info` records
   ([04 §10.2](../spec/04-records.md#102-kind-information)), as NostrHub
   publishes NIPs for Nostr today.
 - [x] **A conventions page** ([09](../spec/09-conventions.md)): the field names kinds share (`content`,
@@ -559,17 +559,13 @@ and index by, which relays serve and take at `/ipfs/<kind>`
   linear in the record's size.
 - [ ] **Which `kind-info` to believe.** Anyone can publish one for any kind.
   Decide what clients should trust by default.
-- [x] **Finding a definition by its kind.** `GET /ipfs/<kind>` on any relay
-  that has it, or any IPFS gateway, as a trustless gateway serves a block
+- [x] **Finding a definition by its kind.** `GET /kinds/<kind>` on any relay
+  that has it, or `/ipfs/<kind>` on any IPFS gateway that does
   ([05 §6.1](../spec/05-relays.md#61-serving-definitions)).
 - [x] **Relays sharing definitions**: a relay fetches a definition it lacks
-  from other relays' `/ipfs/`, as clients do, and checks it by hashing.
-- [ ] **Register `application/vnd.ankh.kind+json`** with IANA, the media type
-  a definition is given in at `PUT /ipfs/<kind>`
-  ([05 §6.2](../spec/05-relays.md#62-giving-a-relay-a-definition)).
+  from other relays' `/kinds/`, as clients do, and checks it by hashing.
 - [ ] **Definitions on IPFS**: who pins the standard definitions, so that any
-  public gateway serves them, and whether relays should announce what they
-  have to IPFS's routing (IPNI or the DHT) so that IPFS can find it there.
+  public gateway serves them.
 - [ ] The cost of 49-character kinds in every record and address, and whether
   compression and a shared dictionary make it negligible.
 

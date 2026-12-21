@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import * as zlib from 'node:zlib';
-import { authHeader, b32, canonical, createAuth, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, KEY_DEFINITION, KEY_KIND, KIND_TYPE, kindOf, MEMBER_KIND, percentEncode, queryTarget, SPACE_KIND, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
+import { authHeader, b32, canonical, createAuth, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, KEY_DEFINITION, KEY_KIND, kindOf, MEMBER_KIND, percentEncode, queryTarget, SPACE_KIND, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
 import { DEFINITIONS, K, makeIdentity, record, T0, text, type TestIdentity } from '../../ref/test/helpers.ts';
 import { createRelay, type Relay } from '../src/server.ts';
 
@@ -54,9 +54,9 @@ function client(relay: Relay, url: string) {
     call,
     publish: (e: AnkhRecord, as?: TestIdentity) => call('/records', { method: 'POST', body: JSON.stringify(e), headers: { 'Content-Type': 'application/json' }, as }),
     /** Give the relay a kind's definition (05 §6). */
-    define: (d: Definition, as?: TestIdentity) => call(`/ipfs/${kindOf(d)}`, { method: 'PUT', body: Buffer.from(definitionBytes(d)), headers: { 'Content-Type': KIND_TYPE }, as }),
-    /** Put bytes at a CID, as `type` if given (05 §6.2). */
-    put: (cid: string, bytes: Uint8Array, type?: string) => call(`/ipfs/${cid}`, { method: 'PUT', body: Buffer.from(bytes), headers: type ? { 'Content-Type': type } : {} }),
+    define: (d: Definition, as?: TestIdentity) => call(`/kinds/${kindOf(d)}`, { method: 'PUT', body: Buffer.from(definitionBytes(d)), headers: { 'Content-Type': 'application/json' }, as }),
+    /** Put bytes at a CID (05 §6.2). */
+    put: (cid: string, bytes: Uint8Array) => call(`/kinds/${cid}`, { method: 'PUT', body: Buffer.from(bytes), headers: { 'Content-Type': 'application/json' } }),
     query: (q: unknown, o: { as?: TestIdentity; after?: string } = {}) => call(queryTarget('/query', q, o.after), { as: o.as }),
     count: (q: unknown, as?: TestIdentity) => call(queryTarget('/count', q), { as }),
     close: () => relay.close(),
@@ -115,7 +115,7 @@ test('publishing: 201 with the record\'s query in Location, 200 for a duplicate,
   }
 });
 
-test('definitions at /ipfs/: kind-missing, PUT the bytes, then the kind is taken and its definition served as a trustless gateway serves a block', async () => {
+test('definitions at /kinds/: kind-missing, PUT the bytes, then the kind is taken and its definition served, cached for good', async () => {
   const r = await start({ people: [kim] });
   try {
     const poll: Definition = { name: 'poll', storage: 'regular', fields: { question: { type: 'string', max: 280, index: ['text'] } } };
@@ -123,16 +123,16 @@ test('definitions at /ipfs/: kind-missing, PUT the bytes, then the kind is taken
     const ask = record(kim, { kind, at: (clock += 1_000), body: { question: 'Tea or coffee?' } });
     const missing = await r.publish(ask);
     assert.deepEqual([missing.status, missing.body.error, missing.body.kind], [409, 'kind-missing', kind]);
-    assert.equal((await r.call(`/ipfs/${kind}`)).status, 404);
+    assert.equal((await r.call(`/kinds/${kind}`)).status, 404);
 
     const put = await r.define(poll);
     assert.deepEqual([put.status, put.body], [201, { cid: kind }]);
-    assert.equal(put.headers.get('location'), `${r.url}/ipfs/${kind}`);
+    assert.equal(put.headers.get('location'), `${r.url}/kinds/${kind}`);
     assert.deepEqual([(await r.define(poll)).status, (await r.define(poll)).body], [200, { cid: kind, duplicate: true }]);
     assert.equal((await r.publish(ask)).status, 201);
 
     // GET answers the exact bytes the CID names, cached for good.
-    const res = await fetch(`${r.url}/ipfs/${kind}`);
+    const res = await fetch(`${r.url}/kinds/${kind}`);
     const bytes = new Uint8Array(await res.arrayBuffer());
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('content-type'), 'application/json');
@@ -141,40 +141,32 @@ test('definitions at /ipfs/: kind-missing, PUT the bytes, then the kind is taken
     assert.equal(res.headers.get('access-control-allow-origin'), '*');
     assert.deepEqual(bytes, definitionBytes(poll));
     assert.equal(cidOf(JSON.parse(new TextDecoder().decode(bytes))), kind);
-    assert.equal((await r.call(`/ipfs/${kind}`, { headers: { 'If-None-Match': `"${kind}"` } })).status, 304);
-    // As a raw block, the same bytes, for IPFS tools that verify them.
-    for (const [path, accept] of [[`/ipfs/${kind}?format=raw`, ''], [`/ipfs/${kind}`, 'application/vnd.ipld.raw']] as const) {
-      const raw = await fetch(r.url + path, { headers: accept ? { Accept: accept } : {} });
-      assert.equal(raw.headers.get('content-type'), 'application/vnd.ipld.raw', path);
-      assert.deepEqual(new Uint8Array(await raw.arrayBuffer()), bytes);
-    }
-    assert.equal((await r.call(`/ipfs/${kind}?format=car`)).status, 406);
+    assert.equal((await r.call(`/kinds/${kind}`, { headers: { 'If-None-Match': `"${kind}"` } })).status, 304);
     // The core kinds are served too.
-    assert.deepEqual(new Uint8Array(await (await fetch(`${r.url}/ipfs/${KEY_KIND}`)).arrayBuffer()), definitionBytes(KEY_DEFINITION));
+    assert.deepEqual(new Uint8Array(await (await fetch(`${r.url}/kinds/${KEY_KIND}`)).arrayBuffer()), definitionBytes(KEY_DEFINITION));
 
     // What isn't a definition, or isn't what the CID names, is refused.
-    const wrong = await r.put(K.note, definitionBytes(poll), KIND_TYPE);
+    const wrong = await r.put(K.note, definitionBytes(poll));
     assert.deepEqual([wrong.status, wrong.body.error, wrong.body.message], [400, 'invalid', 'the bytes don\'t hash to the CID']);
     const raw = utf8('hello');
-    const other = await r.put(rawCid(raw), raw, KIND_TYPE);
+    const other = await r.put(rawCid(raw), raw);
     assert.deepEqual([other.status, other.body.error, other.body.message], [400, 'invalid', 'the bytes aren\'t JSON']);
     // A CID of the json codec is one this version doesn't support, though it names the same bytes.
     const json = `b${b32.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...H(definitionBytes(poll))]))}`;
-    assert.deepEqual([(await r.put(json, definitionBytes(poll), KIND_TYPE)).status], [422]);
+    assert.deepEqual([(await r.put(json, definitionBytes(poll))).status], [422]);
     // The same definition written another way, at the CID of those bytes: no kind's.
     const indented = utf8(JSON.stringify(poll, null, 2));
-    const loose = await r.put(cidFromHash(H(indented)), indented, KIND_TYPE);
+    const loose = await r.put(cidFromHash(H(indented)), indented);
     assert.deepEqual([loose.status, loose.body.error, loose.body.message], [400, 'invalid', 'the bytes aren\'t the definition\'s canonical form']);
-    // The media type says the bytes are a definition: without it, or as plain JSON, they're refused before anything else.
-    for (const type of [undefined, 'application/json', 'text/plain']) {
-      const untyped = await r.put(kind, definitionBytes(poll), type);
-      assert.deepEqual([untyped.status, untyped.body.error], [415, 'invalid'], type);
-    }
-    assert.equal((await r.put(kind, definitionBytes(poll), `${KIND_TYPE.toUpperCase()}; charset=utf-8`)).status, 200);
-    assert.deepEqual([(await r.call('/ipfs/nope')).status, (await r.call('/ipfs/nope')).body.error], [400, 'invalid']);
-    assert.deepEqual([(await r.call(`/ipfs/${kind}/fields`)).status, (await r.call(`/ipfs/${kind}/fields`)).body.error], [404, 'not-found']);
-    assert.equal((await r.call(`/ipfs/${kind}`, { method: 'POST' })).status, 405);
-    assert.match((await r.call(`/ipfs/${kind}`, { method: 'OPTIONS' })).headers.get('access-control-allow-methods')!, /PUT/);
+    // The path says the bytes are a definition, so the Content-Type isn't checked.
+    assert.equal((await r.call(`/kinds/${kind}`, { method: 'PUT', body: Buffer.from(definitionBytes(poll)) })).status, 200);
+    // One URL for each kind: nothing in the query string, and nothing under it.
+    assert.deepEqual([(await r.call(`/kinds/${kind}?format=raw`)).status, (await r.call(`/kinds/${kind}?format=raw`)).body.error], [400, 'invalid']);
+    assert.deepEqual([(await r.call('/kinds/nope')).status, (await r.call('/kinds/nope')).body.error], [400, 'invalid']);
+    assert.deepEqual([(await r.call(`/kinds/${kind}/fields`)).status, (await r.call(`/kinds/${kind}/fields`)).body.error], [404, 'not-found']);
+    assert.equal((await r.call(`/ipfs/${kind}`)).status, 404);
+    assert.equal((await r.call(`/kinds/${kind}`, { method: 'POST' })).status, 405);
+    assert.match((await r.call(`/kinds/${kind}`, { method: 'OPTIONS' })).headers.get('access-control-allow-methods')!, /PUT/);
   } finally {
     await r.close();
   }
@@ -188,7 +180,7 @@ test('a relay may take definitions only from authenticated requests', async () =
     assert.deepEqual([anonymous.status, anonymous.body.error, anonymous.headers.get('www-authenticate')], [401, 'auth-required', 'Ankh']);
     assert.equal((await r.define(poll, kim)).status, 201);
     // Reading needs nothing.
-    assert.equal((await r.call(`/ipfs/${kindOf(poll)}`)).status, 200);
+    assert.equal((await r.call(`/kinds/${kindOf(poll)}`)).status, 200);
   } finally {
     await r.close();
   }
@@ -378,7 +370,7 @@ test('the database keeps records, kinds and deletions across restarts', async ()
     assert.deepEqual(ids((await again.query({ where: { kind: K.statement, author: kim.identity } })).body.records), [e.id]);
     assert.equal((await again.publish(gone)).body.error, 'deleted');
     // Kinds learned from their definitions are still known, and served: a new record of one is taken.
-    assert.equal((await again.call(`/ipfs/${K.statement}`)).status, 200);
+    assert.equal((await again.call(`/kinds/${K.statement}`)).status, 200);
     assert.equal((await again.publish(post(kim, 'still known'))).status, 201);
   } finally {
     await again.close();

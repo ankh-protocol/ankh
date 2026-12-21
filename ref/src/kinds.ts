@@ -837,7 +837,7 @@ export function isDefinition(x: unknown): x is Definition {
 }
 
 /**
- * The bytes of a definition as relays serve it at `/ipfs/<kind>` (05 §6): its
+ * The bytes of a definition as relays serve it at `/kinds/<kind>` (05 §6): its
  * canonical form in UTF-8, the bytes its kind is the CID of (04 §5.1).
  */
 export function definitionBytes(definition: Definition): Uint8Array {

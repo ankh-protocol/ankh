@@ -42,7 +42,7 @@ test('a store needs a kind\'s definition first, and learns it from the definitio
     status: 409,
     body: { error: 'kind-missing', message: 'publish the kind\'s definition first', kind: K.statement },
   });
-  assert.equal(s.block(K.statement), undefined, 'nothing to serve yet');
+  assert.equal(s.kindBytes(K.statement), undefined, 'nothing to serve yet');
   const r = teach(s, DEFINITIONS.statement);
   assert.deepEqual(r, { ok: true });
   assert.deepEqual(definitionResponse(K.statement, r), { status: 201, body: { cid: K.statement } });
@@ -57,15 +57,15 @@ test('a store needs a kind\'s definition first, and learns it from the definitio
 test('a store serves the bytes of every definition it has, core or learned, at its kind', () => {
   const s = store();
   for (const d of [KEY_DEFINITION, DEFINITIONS.statement]) {
-    const bytes = s.block(kindOf(d))!;
+    const bytes = s.kindBytes(kindOf(d))!;
     assert.equal(new TextDecoder().decode(bytes), canonical(d));
     assert.equal(rawCid(bytes), kindOf(d), 'the bytes are what the CID names');
   }
   // A CID of other bytes, or of an object that isn't a definition it has, or of the json codec, names nothing it serves.
-  assert.equal(s.block(rawCid(utf8('hello'))), undefined);
-  assert.equal(s.block('b' + b32.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...H(definitionBytes(KEY_DEFINITION))]))), undefined);
-  assert.equal(s.block(cidOf({ a: 1 })), undefined);
-  assert.equal(s.block('not a cid'), undefined);
+  assert.equal(s.kindBytes(rawCid(utf8('hello'))), undefined);
+  assert.equal(s.kindBytes('b' + b32.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...H(definitionBytes(KEY_DEFINITION))]))), undefined);
+  assert.equal(s.kindBytes(cidOf({ a: 1 })), undefined);
+  assert.equal(s.kindBytes('not a cid'), undefined);
 });
 
 test('a definition is refused unless its bytes hash to the kind and are a valid definition', () => {

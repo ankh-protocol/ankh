@@ -1,4 +1,4 @@
-// 05 §1.6, §2.1, §2.2, §2.5 and §6: what a relay answers over HTTP, the one URL of each query, whether it is asked for as a stream, and what it answers at /ipfs/.
+// 05 §1.6, §2.1, §2.2, §2.5 and §6: what a relay answers over HTTP, the one URL of each query, whether it is asked for as a stream, and what it answers at /kinds/.
 
 import { AnkhError, canonical, fail, utf8 } from './codec.ts';
 import type { DefinitionResult, PutResult } from './store.ts';
@@ -52,7 +52,7 @@ export interface PublishBody {
   forked?: string[];
 }
 
-/** The body of a definition taken at `PUT /ipfs/<kind>` (05 §6). */
+/** The body of a definition taken at `PUT /kinds/<kind>` (05 §6). */
 export interface DefinitionBody {
   cid: string;
   duplicate?: true;
@@ -151,65 +151,13 @@ export function publishResponse(id: string, r: PutResult): Response<PublishBody 
   return errorResponse(r.code, r.message);
 }
 
-/** The relay's answer to `PUT /ipfs/<kind>` (05 §6): `201` for a kind it learned, `200` for one it knew. */
+/** The relay's answer to `PUT /kinds/<kind>` (05 §6): `201` for a kind it learned, `200` for one it knew. */
 export function definitionResponse(cid: string, r: DefinitionResult): Response<DefinitionBody | ErrorBody> {
   if (!r.ok) return errorResponse(r.code, r.message);
   const body: DefinitionBody = { cid };
   if (r.duplicate) body.duplicate = true;
   if (r.unindexed) body.unindexed = r.unindexed;
   return { status: r.duplicate ? 200 : 201, body };
-}
-
-/** The media type of a block's bytes, as a trustless gateway serves them when asked for the block (05 §6.1). */
-export const RAW_BLOCK = 'application/vnd.ipld.raw';
-
-/**
- * The media type a kind's definition is given in with `PUT /ipfs/<kind>`
- * (05 §6.2): it says what the bytes are for, which the CID can't, since a
- * definition is JSON like any other document.
- */
-export const KIND_TYPE = 'application/vnd.ankh.kind+json';
-
-/** The media types a relay takes at `PUT /ipfs/<cid>` (05 §6.2): only definitions, for now. */
-export const PUT_TYPES: readonly string[] = [KIND_TYPE];
-
-/**
- * 05 §6.2: the media type of a `PUT` to `/ipfs/<cid>`, from its
- * `Content-Type`, lowercased and without parameters; undefined without one.
- */
-export function putType(contentType: string | undefined): string | undefined {
-  const type = contentType?.split(';')[0]!.trim().toLowerCase();
-  return type || undefined;
-}
-
-/**
- * 05 §6.2: the relay's refusal of a `PUT` to `/ipfs/<cid>` whose
- * `Content-Type` isn't a type it takes there, `415` with `invalid` as HTTP's
- * own errors are (05 §1.6); undefined if it takes it.
- */
-export function putTypeRefusal(contentType: string | undefined): Response<ErrorBody> | undefined {
-  const type = putType(contentType);
-  if (type !== undefined && PUT_TYPES.includes(type)) return undefined;
-  return {
-    status: 415,
-    body: { error: 'invalid', message: `this relay takes ${PUT_TYPES.join(', ')} at /ipfs/, and the request is ${type === undefined ? 'without a Content-Type' : type}` },
-  };
-}
-
-/**
- * 05 §6: does a request to `/ipfs/<cid>` ask for the block's raw bytes, as
- * IPFS's trustless gateways answer (`?format=raw`, or an `Accept` naming
- * `application/vnd.ipld.raw`), rather than JSON? The bytes are the same
- * either way; only `Content-Type` differs.
- */
-export function wantsRawBlock(accept: string | undefined, format: string | null): boolean {
-  if (format === 'raw') return true;
-  if (!accept) return false;
-  return accept.split(',').some((part) => {
-    const [type, ...params] = part.split(';').map((x) => x.trim().toLowerCase());
-    const q = params.map((p) => /^q=([\d.]+)$/.exec(p)?.[1]).find((x) => x !== undefined);
-    return type === RAW_BLOCK && (q === undefined || Number(q) > 0);
-  });
 }
 
 /**

@@ -225,8 +225,8 @@ whose meaning lives in a document relays never read. It is the CID of a
 index and how, whether records are regular or addressable, what the slot
 holds and whether records may expire
 ([04 §5](../spec/04-records.md#5-kinds)). Relays serve definitions at
-`/ipfs/<kind>` and take them there
-([below](#definitions-at-ipfs-not-in-records)), and refuse records of kinds
+`/kinds/<kind>` and take them there
+([below](#definitions-at-kinds-not-in-records)), and refuse records of kinds
 they have no definition for.
 
 That solves several problems at once:
@@ -283,7 +283,7 @@ NSID and resolves it through DNS, so a schema can change under its name.
 Ceramic's ComposeDB names models by stream id, and its nodes index only the
 models they choose, which Ankh's relays also may.
 
-### Definitions at `/ipfs/`, not in records
+### Definitions at `/kinds/`, not in records
 
 An earlier draft carried definitions in `def` records: addressable, each at
 the slot of the kind it defined, so a definition was found with the query
@@ -303,16 +303,12 @@ kind's, whoever sent it, and it cost a good deal:
   definitions, so that relays would take a schema.
 
 A kind is a CID of its definition's canonical form
-([01 §2](../spec/01-encoding.md#2-hashing)), so definitions belong where
-content is served by its CID: `/ipfs/<cid>`, as IPFS gateways serve it
-([05 §6](../spec/05-relays.md#6-kinds)). The bytes are what the CID names, so
-anyone checks them by hashing; they never change, so they're cached for good;
-and IPFS tools see an ordinary
-[trustless gateway](https://specs.ipfs.tech/http-gateways/trustless-gateway/),
-which they ask for `application/vnd.ipld.raw` and check. A definition pinned
-on IPFS can be fetched from any public gateway, with no Ankh software, and
-relays share definitions by fetching them from each other the same way. A
-relay serves only what it has, and fetches nothing from IPFS to answer.
+([01 §2](../spec/01-encoding.md#2-hashing)), so a definition has one URL on
+a relay, named by its kind: `/kinds/<kind>`
+([05 §6](../spec/05-relays.md#6-kinds)). The bytes are what the kind names,
+so anyone checks them by hashing, wherever they came from; they never
+change, so they're cached for good. A relay serves only what it has, and
+fetches nothing to answer.
 
 A relay takes a definition with `PUT` at the same URL. HTTP's `PUT` asks that
 the resource at the URL take the state the body gives it
@@ -320,50 +316,45 @@ the resource at the URL take the state the body gives it
 At a URL named by a hash, that state is fixed by the URL, so exactly one
 body is acceptable, sending it twice changes nothing, and what is put is
 what `GET` returns. `POST` would be the odd choice, since the client already
-knows the URL. IPFS has no standard way to write to a gateway: Kubo's
-writable gateway took `POST` and `PUT` under `/ipfs/` until it was removed
-in v0.20 ([kubo#9743](https://github.com/ipfs/kubo/pull/9743)), and the
-design meant to replace it
-([ipfs/specs#375](https://github.com/ipfs/specs/issues/375)) has
-`PUT /ipfs/{cid}` import content and check it is all there, but in four
-years no one has written it. One block put at its own CID is the narrowest
-case of that design. `/cid/` or `/blob/` would have fitted as well, but lost
-what makes `/ipfs/` worth having, tools that recognize a gateway; and `GET`
-at `/ipfs/` with `PUT` somewhere else would split one resource across two
-URLs.
+knows the URL.
 
-A relay takes only definitions there today, and isn't a store for files,
-which Blossom is for. Writes anyone can make are abused, so a relay may take
-definitions only from authenticated requests, as its own policy, and refuse
-kinds it doesn't want to carry.
+**Not `/ipfs/`.** An earlier draft served definitions at `/ipfs/<kind>`, as an
+IPFS [trustless gateway](https://specs.ipfs.tech/http-gateways/trustless-gateway/)
+serves a block, so that IPFS tools would see an ordinary gateway. It bought
+less than it seemed, and cost the protocol something:
 
-**The media type says what the bytes are.** `/ipfs/` is generic so that other
-documents can be given there later, and a CID can't tell them apart: it
-names bytes, not what they are for. But a relay
-has to know, since it refuses a definition that is invalid or that it won't
-index, and learns the kind of one it takes. So a definition is put with
-`Content-Type: application/vnd.ankh.kind+json`
-([05 §6.2](../spec/05-relays.md#62-giving-a-relay-a-definition)), which is
-what the header is for, and a relay answers `415` to a type it doesn't take.
-The alternatives were worse:
+- **What IPFS shares with Ankh is the CID, not the path.** A kind is the CID
+  `ipfs add --cid-version=1` gives its definition, so a definition pinned on
+  IPFS is at `/ipfs/<kind>` on every public gateway, whatever relays call
+  their own endpoint, and a client checks it by hashing as it checks one
+  from a relay.
+- **No IPFS node would have fetched from a relay.** Nothing announces what a
+  relay has to IPFS's routing, so the gateway's behaviour a relay had to
+  copy, `?format=raw`, `application/vnd.ipld.raw`, `406` for CAR and paths
+  under a CID, served almost no one.
+- **`/ipfs/` didn't say what the bytes were.** A relay has to know, since it
+  refuses an invalid definition and learns the kind of a valid one, and a
+  CID names bytes, not what they are for. So a definition was put with a
+  media type of its own, `application/vnd.ankh.kind+json`, to be registered
+  with IANA, and the same bytes as `application/json` were refused with
+  `415`. At `/kinds/` the path says it, and a definition is put as JSON like
+  any other request body.
+- **It kept room for other documents, and none came.** Files belong on
+  Blossom servers, which name a file by the same SHA-256 a `raw` CID holds
+  ([09 §3](../spec/09-conventions.md#3-media)), and a record by its id is a
+  query ([05 §1.2](../spec/05-relays.md#12-endpoints)). Should Ankh ever need
+  bytes by CID that aren't definitions, they can have a path of their own.
+- **IPFS has no standard way to write to a gateway** in any case. Kubo's
+  writable gateway took `POST` and `PUT` under `/ipfs/` until it was removed
+  in v0.20 ([kubo#9743](https://github.com/ipfs/kubo/pull/9743)), and the
+  design meant to replace it
+  ([ipfs/specs#375](https://github.com/ipfs/specs/issues/375)) has had no
+  implementation in four years.
 
-- **Guessing from the bytes**, taking whatever parses as a definition as one,
-  is ambiguous exactly where it matters: a document that is almost a
-  definition might be an invalid one, to refuse, or some other document.
-- **A marker in the definition**, such as `"type": "kind"`, would make the
-  role part of the content, but change every kind, lengthen every
-  definition, and need a marker in every later kind of document: sniffing,
-  by convention.
-- **A path of its own** for putting definitions, such as `/kinds/<cid>`,
-  would split one resource across two URLs, as `PUT` elsewhere would.
-- **`application/json` with a `profile`** needs no registration, but clients
-  and proxies drop parameters, and matching on one is fiddly.
-
-A vendor type is registered with IANA, first come first served, which Ankh
-hasn't done yet. Being a kind is still a role more than a property of the
-bytes, and the type only lets the client say so up front: the same bytes are
-the same block, whatever type they came with. `GET` serves them as
-`application/json` or as a raw block, as a gateway does.
+A relay takes only definitions there, and isn't a store for files. Writes
+anyone can make are abused, so a relay may take definitions only from
+authenticated requests, as its own policy, and refuse kinds it doesn't want
+to carry.
 
 What this costs: definitions can't be found by a query. Kinds are found by
 their `kind-info` records
@@ -1012,7 +1003,7 @@ payloads (signatures and ciphertexts) are base64url with none. Keys are
 
 Base32 is how IPFS writes a CIDv1, and what its tools print and take: `ipfs
 add --cid-version=1` of a kind's definition gives the kind, the same string,
-and a gateway's `/ipfs/<kind>` is the kind as it is. It has one case, so a
+and an IPFS gateway's `/ipfs/<kind>` is the kind as it is. It has one case, so a
 CID survives where case is lost or folded: a hostname, as subdomain gateways
 put CIDs (`<cid>.ipfs.dweb.link`), a file name on a case-insensitive file
 system, a CID read aloud or typed from a screen. It is letters and digits, so
@@ -1096,7 +1087,7 @@ few systems use one. The code was added to the table with no stated purpose
 What `json` would add is a type a gateway serves the bytes with, and that
 comes anyway: IPFS gateways serve a `raw` block of JSON as
 `application/json`, finding the type from the bytes, and relays set their
-own headers at `/ipfs/` ([05 §6.1](../spec/05-relays.md#61-serving-definitions)).
+own headers at `/kinds/` ([05 §6.1](../spec/05-relays.md#61-serving-definitions)).
 The codec doesn't tell an id from a key CID either, which nothing needed: a
 CID's place says what it names, as when ids were hashes in hex. A binary form
 of records, if one comes, would have a codec of its own, and `raw` would go on

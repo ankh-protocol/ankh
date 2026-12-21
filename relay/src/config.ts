@@ -11,7 +11,7 @@ export interface Limits extends QueryLimits {
   /** Open subscriptions per client: per identity when authenticated, per address otherwise. */
   maxSubscriptions: number;
   authRequired: boolean;
-  /** Whether definitions given with `PUT /ipfs/<kind>` must be authenticated, though other requests needn't be (05 §6). */
+  /** Whether definitions given with `PUT /kinds/<kind>` must be authenticated, though other requests needn't be (05 §6). */
   definitionAuthRequired: boolean;
 }
 

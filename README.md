@@ -56,7 +56,7 @@ fall, SHA-256:
 | [02 Identities and keys](spec/02-identity.md) | The root key, signing and encryption keys, how records prove their author |
 | [03 Key records](spec/03-keys.md) | Issuing, renewing and revoking signing keys, limiting a key to some records for an app to hold, and what relays and clients do with revoked keys |
 | [04 Records](spec/04-records.md) | The record format and its body, references, kinds and their definitions (schemas, indexes, core kinds), regular and addressable records, addresses and versions, expiration, deletion, revocation |
-| [05 Relays](spec/05-relays.md) | The HTTP API: endpoints, CORS, caching and errors; publishing, forks and merges, queries and joins, indexes, subscriptions over Server-Sent Events, key records, auth, relay info, kind definitions at `/ipfs/` |
+| [05 Relays](spec/05-relays.md) | The HTTP API: endpoints, CORS, caching and errors; publishing, forks and merges, queries and joins, indexes, subscriptions over Server-Sent Events, key records, auth, relay info, kind definitions at `/kinds/` |
 | [06 Encryption](spec/06-encryption.md) | ML-KEM encryption keys, sealing payloads to them, groups |
 | [07 Names](spec/07-names.md) | Human-readable names over HTTPS |
 | [08 Signers](spec/08-signers.md) | One interface for apps to have an identity sign without holding its keys, in browsers, over Unix sockets, on Android and through relays |
@@ -77,7 +77,7 @@ identity  = a DID naming the root; in this draft, the root's SLH-DSA-SHA2-128s
             public key itself, as a did:key:
             did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw
 
-kind:      D(definition), the CID of a schema, which relays serve at /ipfs/<kind>:
+kind:      D(definition), the CID of a schema, which relays serve at /kinds/<kind>:
             {"name": "post", "storage": "addressable", "slot": {"type": "string"},
              "fields": {"content": {"type": "string", "index": ["text"]}, ...}}
 
@@ -147,7 +147,7 @@ npm run dev       # serves it at http://localhost:8642, rebuilding and reloading
 Its Kinds page lists the kinds [04 §10](spec/04-records.md#10-kinds-this-specification-defines)
 defines with their definitions, taken from the [test vectors](ref/vectors/)
 and checked against their ids, and the site serves each definition at
-`/ipfs/<kind>` as relays do ([05 §6.1](spec/05-relays.md#61-serving-definitions)).
+`/kinds/<kind>` as relays do ([05 §6.1](spec/05-relays.md#61-serving-definitions)).
 `npm run dev` sends the headers relays send there; a static host sends its own.
 
 ## Conventions

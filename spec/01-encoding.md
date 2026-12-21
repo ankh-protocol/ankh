@@ -122,8 +122,9 @@ references
 other CID tools understand these CIDs as they are: they are the CIDs `ipfs
 add --cid-version=1` gives a file of the same bytes, in the same string
 ([rationale](../docs/rationale.md#base32-for-cids-base64url-for-payloads)).
-So relays serve kind definitions at `/ipfs/<kind>`, as IPFS gateways serve
-what a CID names ([05 §6](05-relays.md#6-kinds)).
+So a kind's definition pinned on IPFS can be fetched from any IPFS gateway at
+`/ipfs/<kind>`, and checked as one fetched from a relay
+([05 §6](05-relays.md#6-kinds)).
 
 The **CID of an object** `x`, leaving out some members `m...`, is:
 

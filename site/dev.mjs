@@ -89,9 +89,9 @@ function fail(res, status, code, message, headers = {}) {
 }
 
 /**
- * GET /ipfs/<kind>, as relays serve a definition (05 §6.1): the bytes the
- * build wrote, as JSON or, asked for, a raw block, immutable, with the CID as
- * the ETag. The site takes no definitions, so PUT is refused.
+ * GET /kinds/<kind>, as relays serve a definition (05 §6.1): the bytes the
+ * build wrote, as JSON, immutable, with the kind as the ETag. The site takes
+ * no definitions, so PUT is refused.
  */
 async function definition(req, res, rest) {
   const cors = {
@@ -115,25 +115,21 @@ async function definition(req, res, rest) {
   }
   let body;
   try {
-    body = await readFile(join(dist, 'ipfs', rest));
+    body = await readFile(join(dist, 'kinds', rest));
   } catch {
     fail(res, 404, 'not-found', 'no such definition');
     return;
   }
-  const url = new URL(req.url ?? '/', 'http://dev');
-  const format = url.searchParams.get('format');
-  if (format && format !== 'raw') {
-    fail(res, 406, 'invalid', `no format ${format}; only raw`);
+  if (new URL(req.url ?? '/', 'http://dev').search !== '') {
+    fail(res, 400, 'invalid', '/kinds/ takes nothing in its URL but the kind');
     return;
   }
-  const raw = format === 'raw' || /application\/vnd\.ipld\.raw/i.test(req.headers.accept ?? '');
   const etag = `"${rest}"`;
   const headers = {
     ...cors,
-    'Content-Type': raw ? 'application/vnd.ipld.raw' : 'application/json',
+    'Content-Type': 'application/json',
     'Cache-Control': 'public, max-age=29030400, immutable',
     ETag: etag,
-    Vary: 'Accept',
   };
   const match = req.headers['if-none-match'];
   if (match && match.split(',').some((t) => t.trim() === etag || t.trim() === '*')) {
@@ -152,8 +148,8 @@ const server = createServer(async (req, res) => {
     req.on('close', () => clients.delete(res));
     return;
   }
-  if (path.startsWith('/ipfs/')) {
-    await definition(req, res, path.slice('/ipfs/'.length));
+  if (path.startsWith('/kinds/')) {
+    await definition(req, res, path.slice('/kinds/'.length));
     return;
   }
   const file = normalize(join(dist, path.endsWith('/') ? path + 'index.html' : path));

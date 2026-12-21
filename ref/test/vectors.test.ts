@@ -5,7 +5,7 @@ import { formatAddress, parseAddress } from '../src/address.ts';
 import { didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keyTypeName, MULTICODEC, parseKey, verify, type Context } from '../src/algs.ts';
 import { b64u, canonical, cidOf, cidType, concat, hex, isCid, isTimestamp, isWellFormedCid, varint } from '../src/codec.ts';
 import { hllAdd, hllDecode, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
-import { definitionResponse, parseQueryString, publishResponse, putTypeRefusal, queryTarget } from '../src/http.ts';
+import { definitionResponse, parseQueryString, publishResponse, queryTarget } from '../src/http.ts';
 import { resolveKey } from '../src/keys.ts';
 import { compilePattern } from '../src/iregexp.ts';
 import { checkDefinition, definitionBytes, kindOf, kinds, type Definition } from '../src/kinds.ts';
@@ -92,7 +92,7 @@ test('kind vectors: each definition hashes to its id, and the invalid ones are r
   for (const k of v.invalid) assert.throws(() => checkDefinition(k.definition), (e: Error) => e.message === `invalid: ${k.reason}`, k.name);
   const store = newStore(() => 0);
   for (const u of v.uploads) {
-    const answer = putTypeRefusal(u.type ?? undefined) ?? definitionResponse(u.cid, store.addDefinition(u.cid, b64u.decode(u.bytes)));
+    const answer = definitionResponse(u.cid, store.addDefinition(u.cid, b64u.decode(u.bytes)));
     assert.deepEqual(answer, u.expected, u.name);
   }
   for (const p of v.patterns) {
@@ -114,7 +114,7 @@ test('key and record vectors verify', () => {
   for (const c of ev.cases) assert.deepEqual(validateRecord(c.record, kv.keyRecords, lookup), c.expected, c.name);
 });
 
-/** Teach a store the kinds records.json lists, from kinds.json, as `PUT /ipfs/<kind>` does (05 §6). */
+/** Teach a store the kinds records.json lists, from kinds.json, as `PUT /kinds/<kind>` does (05 §6). */
 function teachKinds(store: Store): void {
   const byId = new Map<string, Definition>(read('kinds.json').valid.map((k: { id: string; definition: Definition }) => [k.id, k.definition]));
   for (const id of Object.values(read('records.json').kinds as Record<string, string>)) assert.equal(store.addDefinition(id, definitionBytes(byId.get(id)!)).ok, true);
