@@ -366,7 +366,7 @@ export class SqliteBackend implements Backend {
     return (this.st('SELECT json FROM records WHERE address = ?').all(address) as { json: string }[]).map((r) => JSON.parse(r.json) as AnkhRecord);
   }
 
-  insert(e: AnkhRecord, received: string, index: IndexMap): void {
+  insert(e: AnkhRecord, received: string, index: IndexMap, indexed: Record<string, unknown>): void {
     this.transaction(() => {
       const address = isAddressable(e) ? addressOf(e) : null;
       const updated = e.updated ?? e.published;
@@ -382,7 +382,7 @@ export class SqliteBackend implements Backend {
       if (address !== null) terms.push(['address', address]);
       const text: string[] = [];
       for (const [path, modes] of index) {
-        const values = scalars(valuesAt(e.body, path));
+        const values = scalars(valuesAt(indexed, path));
         if (modes.includes('exact')) {
           for (const v of new Set(values.map(termValue))) if (v !== undefined) terms.push([`body.${path}`, v]);
         }

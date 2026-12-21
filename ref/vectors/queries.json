@@ -177,13 +177,17 @@
         "versions": "all"
       },
       "expected": [
-        "bafkreigeke5aowpkkdwegkmen6gtq4fqunrrm3ngwfxsbyb6r65k2tugb4",
-        "bafkreid53667rgguvgw3y72id5jp5pmitefrdl7ldfjsmvu64w2nt6mnqy",
-        "bafkreifvogphybptnn3y5eo3ugds2sqo5qfztpdsecbpaab4mfuokjmnxm",
-        "bafkreicgy22wssvqjiuzlqmvb4ocsjog5jao6fdyjw7dkeqxzklezpcggm",
-        "bafkreiatexbmy3wjk2dhmxaxxdwaa2dnj7xac4s2ziokz3wbwk36eszxqm",
-        "bafkreidzyjgdsrlwc6au7ixs7pjjonurnjmat3loyvwrlb3al75wzm7fpq",
-        "bafkreicq7eglcp5fnhpd6d6uakzmimnzpvzf3qaqe7n5ljbxcewrbr7hy4",
+        "bafkreie4q4qsjdu7xu7jjlcinx7cok6dirajqmffzcdsuleyokphhyrkwm",
+        "bafkreie2xibxbgabs7pvnrsiue5bhxs6yfukkb53du74hq7vitrgzj7fgu",
+        "bafkreib6eikds4b62suukvjjxb7zn2lz6f5rql7drfi5ksx3roqthuov5i",
+        "bafkreicc6fk3knqaebzijbcxfbopen4xmv5dpu3qdrdku2agdixpugmcvy",
+        "bafkreid6nrjtcaufxxtrj4hgdf3ryt74o5jq33kffgmb3jxphb7y57biaq",
+        "bafkreicpgwbaajedfde6ifsddaa7sbqguv7jkxysluxdhuzscnptdql5oq",
+        "bafkreihjnwghbj3brqcunlxslyizralba5i4cbbjvvfgdswzee6ciur7rq",
+        "bafkreiawseafvp7avzox7lneekklkhx4j5ibxgb74fkufdmsrzcyeajodq",
+        "bafkreigx64h7xxodtgksysdriopjlepdwdnxskgcfmanz7ikls2f6q65tq",
+        "bafkreibdtxae7fjr57qprjv2ggay7z6rkp6kpaarvishexvaqstfxrhzay",
+        "bafkreibzndwgnfnvxbb2sn6dgezvbox4gigzi4h5hevhe26uxhoxmwrdpy",
         "bafkreibtm6av6uc7f6uox2gsidkca6ddtjnljfhsimzrzd2be6id2yabme",
         "bafkreid4iiuu46ar5espl7s5wmgnbdafzpdmhs35rifqniawu32whzwnyu",
         "bafkreiatpeyezbkfims34uwmqziugqvxn7uzgacypt2gwck6nkbnm7yjle",
@@ -432,13 +436,17 @@
         }
       },
       "expected": [
-        "bafkreigeke5aowpkkdwegkmen6gtq4fqunrrm3ngwfxsbyb6r65k2tugb4",
-        "bafkreid53667rgguvgw3y72id5jp5pmitefrdl7ldfjsmvu64w2nt6mnqy",
-        "bafkreifvogphybptnn3y5eo3ugds2sqo5qfztpdsecbpaab4mfuokjmnxm",
-        "bafkreicgy22wssvqjiuzlqmvb4ocsjog5jao6fdyjw7dkeqxzklezpcggm",
-        "bafkreiatexbmy3wjk2dhmxaxxdwaa2dnj7xac4s2ziokz3wbwk36eszxqm",
-        "bafkreidzyjgdsrlwc6au7ixs7pjjonurnjmat3loyvwrlb3al75wzm7fpq",
-        "bafkreicq7eglcp5fnhpd6d6uakzmimnzpvzf3qaqe7n5ljbxcewrbr7hy4",
+        "bafkreie4q4qsjdu7xu7jjlcinx7cok6dirajqmffzcdsuleyokphhyrkwm",
+        "bafkreie2xibxbgabs7pvnrsiue5bhxs6yfukkb53du74hq7vitrgzj7fgu",
+        "bafkreib6eikds4b62suukvjjxb7zn2lz6f5rql7drfi5ksx3roqthuov5i",
+        "bafkreicc6fk3knqaebzijbcxfbopen4xmv5dpu3qdrdku2agdixpugmcvy",
+        "bafkreid6nrjtcaufxxtrj4hgdf3ryt74o5jq33kffgmb3jxphb7y57biaq",
+        "bafkreicpgwbaajedfde6ifsddaa7sbqguv7jkxysluxdhuzscnptdql5oq",
+        "bafkreihjnwghbj3brqcunlxslyizralba5i4cbbjvvfgdswzee6ciur7rq",
+        "bafkreiawseafvp7avzox7lneekklkhx4j5ibxgb74fkufdmsrzcyeajodq",
+        "bafkreigx64h7xxodtgksysdriopjlepdwdnxskgcfmanz7ikls2f6q65tq",
+        "bafkreibdtxae7fjr57qprjv2ggay7z6rkp6kpaarvishexvaqstfxrhzay",
+        "bafkreibzndwgnfnvxbb2sn6dgezvbox4gigzi4h5hevhe26uxhoxmwrdpy",
         "bafkreibtm6av6uc7f6uox2gsidkca6ddtjnljfhsimzrzd2be6id2yabme",
         "bafkreid4iiuu46ar5espl7s5wmgnbdafzpdmhs35rifqniawu32whzwnyu",
         "bafkreiatpeyezbkfims34uwmqziugqvxn7uzgacypt2gwck6nkbnm7yjle",
@@ -471,13 +479,17 @@
         }
       },
       "expected": [
-        "bafkreigeke5aowpkkdwegkmen6gtq4fqunrrm3ngwfxsbyb6r65k2tugb4",
-        "bafkreid53667rgguvgw3y72id5jp5pmitefrdl7ldfjsmvu64w2nt6mnqy",
-        "bafkreifvogphybptnn3y5eo3ugds2sqo5qfztpdsecbpaab4mfuokjmnxm",
-        "bafkreicgy22wssvqjiuzlqmvb4ocsjog5jao6fdyjw7dkeqxzklezpcggm",
-        "bafkreiatexbmy3wjk2dhmxaxxdwaa2dnj7xac4s2ziokz3wbwk36eszxqm",
-        "bafkreidzyjgdsrlwc6au7ixs7pjjonurnjmat3loyvwrlb3al75wzm7fpq",
-        "bafkreicq7eglcp5fnhpd6d6uakzmimnzpvzf3qaqe7n5ljbxcewrbr7hy4",
+        "bafkreie4q4qsjdu7xu7jjlcinx7cok6dirajqmffzcdsuleyokphhyrkwm",
+        "bafkreie2xibxbgabs7pvnrsiue5bhxs6yfukkb53du74hq7vitrgzj7fgu",
+        "bafkreib6eikds4b62suukvjjxb7zn2lz6f5rql7drfi5ksx3roqthuov5i",
+        "bafkreicc6fk3knqaebzijbcxfbopen4xmv5dpu3qdrdku2agdixpugmcvy",
+        "bafkreid6nrjtcaufxxtrj4hgdf3ryt74o5jq33kffgmb3jxphb7y57biaq",
+        "bafkreicpgwbaajedfde6ifsddaa7sbqguv7jkxysluxdhuzscnptdql5oq",
+        "bafkreihjnwghbj3brqcunlxslyizralba5i4cbbjvvfgdswzee6ciur7rq",
+        "bafkreiawseafvp7avzox7lneekklkhx4j5ibxgb74fkufdmsrzcyeajodq",
+        "bafkreigx64h7xxodtgksysdriopjlepdwdnxskgcfmanz7ikls2f6q65tq",
+        "bafkreibdtxae7fjr57qprjv2ggay7z6rkp6kpaarvishexvaqstfxrhzay",
+        "bafkreibzndwgnfnvxbb2sn6dgezvbox4gigzi4h5hevhe26uxhoxmwrdpy",
         "bafkreibtm6av6uc7f6uox2gsidkca6ddtjnljfhsimzrzd2be6id2yabme",
         "bafkreid4iiuu46ar5espl7s5wmgnbdafzpdmhs35rifqniawu32whzwnyu",
         "bafkreiatpeyezbkfims34uwmqziugqvxn7uzgacypt2gwck6nkbnm7yjle",
@@ -545,31 +557,31 @@
       "name": "cards with a poll: a tagged union's tag, indexed exact",
       "query": {
         "where": {
-          "kind": "bafkreihjbsfb5wkxz57u3cyu2kja5x4pihil327bcsc2q2g2qaz76sejwy",
+          "kind": "bafkreiae4ogsmwwqbtduvshvl7dkitiddczytjhbeaqng6gksv4qu54lfy",
           "body.attachment.variant": "poll"
         }
       },
       "expected": [
-        "bafkreidzyjgdsrlwc6au7ixs7pjjonurnjmat3loyvwrlb3al75wzm7fpq"
+        "bafkreibdtxae7fjr57qprjv2ggay7z6rkp6kpaarvishexvaqstfxrhzay"
       ]
     },
     {
       "name": "cards whose attachment is at a URL: a path through the variants that have it",
       "query": {
         "where": {
-          "kind": "bafkreihjbsfb5wkxz57u3cyu2kja5x4pihil327bcsc2q2g2qaz76sejwy",
+          "kind": "bafkreiae4ogsmwwqbtduvshvl7dkitiddczytjhbeaqng6gksv4qu54lfy",
           "body.attachment.url": "https://example.com/a.jpg"
         }
       },
       "expected": [
-        "bafkreicq7eglcp5fnhpd6d6uakzmimnzpvzf3qaqe7n5ljbxcewrbr7hy4"
+        "bafkreibzndwgnfnvxbb2sn6dgezvbox4gigzi4h5hevhe26uxhoxmwrdpy"
       ]
     },
     {
       "name": "cards that are free or cost 1200: an untagged union's values, of either variant",
       "query": {
         "where": {
-          "kind": "bafkreihjbsfb5wkxz57u3cyu2kja5x4pihil327bcsc2q2g2qaz76sejwy",
+          "kind": "bafkreiae4ogsmwwqbtduvshvl7dkitiddczytjhbeaqng6gksv4qu54lfy",
           "body.price": {
             "$in": [
               "free",
@@ -579,19 +591,102 @@
         }
       },
       "expected": [
-        "bafkreifvogphybptnn3y5eo3ugds2sqo5qfztpdsecbpaab4mfuokjmnxm",
-        "bafkreicgy22wssvqjiuzlqmvb4ocsjog5jao6fdyjw7dkeqxzklezpcggm"
+        "bafkreihjnwghbj3brqcunlxslyizralba5i4cbbjvvfgdswzee6ciur7rq",
+        "bafkreiawseafvp7avzox7lneekklkhx4j5ibxgb74fkufdmsrzcyeajodq"
       ]
     },
     {
       "name": "cards by a member their kind doesn't name: never decided, as nothing indexes it",
       "query": {
         "where": {
-          "kind": "bafkreihjbsfb5wkxz57u3cyu2kja5x4pihil327bcsc2q2g2qaz76sejwy",
+          "kind": "bafkreiae4ogsmwwqbtduvshvl7dkitiddczytjhbeaqng6gksv4qu54lfy",
           "body.mood": "happy"
         }
       },
       "expected": []
+    },
+    {
+      "name": "cards whose attachment is at the URL of a link, a variant that is a ref: none, as a path doesn't go through a ref",
+      "query": {
+        "where": {
+          "kind": "bafkreiae4ogsmwwqbtduvshvl7dkitiddczytjhbeaqng6gksv4qu54lfy",
+          "body.attachment.url": "https://example.com/"
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "cards embedding a variant: the tag is indexed, of a variant the kind doesn't name too",
+      "query": {
+        "where": {
+          "kind": "bafkreiae4ogsmwwqbtduvshvl7dkitiddczytjhbeaqng6gksv4qu54lfy",
+          "body.embed.variant": {
+            "$in": [
+              "record",
+              "later"
+            ]
+          }
+        }
+      },
+      "expected": [
+        "bafkreib6eikds4b62suukvjjxb7zn2lz6f5rql7drfi5ksx3roqthuov5i",
+        "bafkreicc6fk3knqaebzijbcxfbopen4xmv5dpu3qdrdku2agdixpugmcvy"
+      ]
+    },
+    {
+      "name": "cards by an embed's id: only the variant that names it, not one the kind doesn't name",
+      "query": {
+        "where": {
+          "kind": "bafkreiae4ogsmwwqbtduvshvl7dkitiddczytjhbeaqng6gksv4qu54lfy",
+          "body.embed.id": {
+            "$exists": true
+          }
+        }
+      },
+      "expected": [
+        "bafkreicc6fk3knqaebzijbcxfbopen4xmv5dpu3qdrdku2agdixpugmcvy"
+      ]
+    },
+    {
+      "name": "cards with a video in media: the tags of an array of a tagged union",
+      "query": {
+        "where": {
+          "kind": "bafkreiae4ogsmwwqbtduvshvl7dkitiddczytjhbeaqng6gksv4qu54lfy",
+          "body.media.variant": "video"
+        }
+      },
+      "expected": [
+        "bafkreie2xibxbgabs7pvnrsiue5bhxs6yfukkb53du74hq7vitrgzj7fgu"
+      ]
+    },
+    {
+      "name": "cards by a URL in media: a path through an array of a tagged union",
+      "query": {
+        "where": {
+          "kind": "bafkreiae4ogsmwwqbtduvshvl7dkitiddczytjhbeaqng6gksv4qu54lfy",
+          "body.media.url": "https://example.com/b.jpg"
+        }
+      },
+      "expected": [
+        "bafkreie2xibxbgabs7pvnrsiue5bhxs6yfukkb53du74hq7vitrgzj7fgu"
+      ]
+    },
+    {
+      "name": "cards labelled 7 or old: an array of an untagged union",
+      "query": {
+        "where": {
+          "kind": "bafkreiae4ogsmwwqbtduvshvl7dkitiddczytjhbeaqng6gksv4qu54lfy",
+          "body.labels": {
+            "$in": [
+              7,
+              "old"
+            ]
+          }
+        }
+      },
+      "expected": [
+        "bafkreie4q4qsjdu7xu7jjlcinx7cok6dirajqmffzcdsuleyokphhyrkwm"
+      ]
     },
     {
       "name": "accept with the defaults written out: the same as without",

@@ -966,8 +966,13 @@ an index on `attachment.url` indexes the image's and the video's URL alike.
 So a path reached through several variants is indexed one way in all of them
 ([04 §5.4](../spec/04-records.md#54-indexes)): a definition can't say one
 variant's URLs are indexed and another's aren't, which relays wouldn't do.
-A tagged union's tag is indexed as a string, so records can be found by
-variant; an untagged union isn't sorted, as its values have no one order.
+But only what a definition types is indexed: a variant that is a `ref`
+reaches no path, as a `ref` never does, and a variant the union doesn't
+name, or a member an object doesn't, has no type, so a value it holds at
+`url` is not an image's URL, unchecked and maybe not a URL at all, and
+relays leave it out. A tagged union's tag is indexed as a string, so
+records can be found by variant, an unnamed one too, and in an array of
+them; an untagged union isn't sorted, as its values have no one order.
 
 **Closed by default, open by choice.** Zod's `looseObject`, JSON Schema's
 `additionalProperties` and Lexicon's open unions each let a schema take what

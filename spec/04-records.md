@@ -453,8 +453,9 @@ A type is an object whose member `type` names it:
 | `filter` | a filter on one record: a query's `where` ([05 §2.2](05-relays.md#22-queries)) without `$text`, `$prefix`, subqueries or `meta` paths, which a verifier decides from the record alone, indexed or not (below) | `max`: its size in bytes, in canonical form |
 
 The type of a field, or of an object's member, may also take `index`
-(§5.4); no other type does, not an array's or a map's `of`, nor a union's
-variant, nor a named type.
+(§5.4), and so may a tagged union that is an array's `of`, whose `index` is
+its tag's, at a path of its own; no other type does, not an array's or a
+map's `of` otherwise, nor a union's variant, nor a named type.
 
 **Values from later versions.** `identity`, `id`, `address`, `cid` and
 `key` take the well-formed forms of [01](01-encoding.md) and
@@ -508,8 +509,9 @@ member name (§1.1). So a card's attachment is an image or a poll:
 and holds `{ "variant": "poll", "options": ["tea", "coffee"] }`. A value
 whose tag names no variant is invalid, unless the union says `closed`
 `false`: then it holds any members, as an object that isn't closed does, and
-later kinds can add variants that readers of this one pass over. Each
-variant is closed or not as it says.
+later kinds can add variants that readers of this one pass over. Its tag
+still holds a member name, as every variant's name is one, and is all of it
+that is indexed (§5.4). Each variant is closed or not as it says.
 
 Without `tag`, a union is **untagged**, and its variants hold different JSON
 types: at most one string (`string`, `timestamp`, `identity`, `id`,
@@ -625,7 +627,8 @@ sorted. Records sort by `published` and `updated` whatever their kinds.
    members that lead to it, joined by `.`, as in queries. A path goes through
    `object`s and through `array`s, into each element (`media.url`), but not
    through a `map` or a `ref`, whose types can't be indexed, nor into a
-   member a definition doesn't name (§5.3), which has no type. An indexed array
+   member a definition doesn't name (§5.3), which has no type, nor into a
+   variant a union doesn't name. An indexed array
    indexes each of its elements, so a condition on it matches if any element
    matches
    ([05 §2.2](05-relays.md#22-queries)).
@@ -633,13 +636,18 @@ sorted. Records sort by `published` and `updated` whatever their kinds.
    if each were the union: a card's `attachment.url` is an image's `url`,
    and a video's, if the union had a video variant with one. A tagged union's `index` is its tag's, as a string, at
    the path to the tag (`attachment.variant`), so queries find records by
-   variant. An untagged union's `index` is its value's, in modes every
-   variant allows and never `sort`, so a condition on `price` matches a
-   number or `free`. A path reached through several variants is one path:
-   every variant that reaches it indexes it in the same modes, or none
-   does, and sorts it as one type. An index is on a path, not a
-   variant: relays index the values at it whichever variant holds them, a
-   variant that is a `ref` included.
+   variant, of a variant the union doesn't name too. An untagged union's
+   `index` is its value's, in modes every variant allows and never `sort`,
+   so a condition on `price` matches a number or `free`; an array of one
+   takes `index` itself, in modes every variant allows as an array's
+   element, none of them an array, and never `sort`. A path reached through
+   several variants is one path: every variant that reaches it indexes it
+   in the same modes, or none does, and sorts it as one type. An index is on
+   a path, not a variant: relays index the values at it in each variant
+   that reaches it. A variant that is a `ref`, or that the union doesn't
+   name, reaches no path but its tag, so what it holds is not indexed,
+   even where another variant indexes a path of the same name; nor is
+   anything at a path a member the definition doesn't name holds.
 3. **Limits.** A definition indexes at most 32 paths. In a record, the values
    indexed `exact` or `prefix`, each distinct value at a path counted once,
    number at most 256: these are the entries that cost relays the most. A
@@ -668,14 +676,18 @@ checked as a body is checked against its kind's `fields`, `required` and
    than `max`, every `ref` naming a type in `types`, every `pattern` an
    I-Regexp within the limits of §5.3, and every `union` with at least one
    variant, of the types §5.3 allows a tagged or an untagged union, and
-   `closed` only with `tag`.
+   `closed` only with `tag`: a tagged union's `tag` is a member name, and
+   each variant an `object`, or a `ref` to one, that doesn't name the tag;
+   an untagged union's variants hold different JSON types, and none is an
+   untagged union.
 4. Every name in `required` is in `fields`, and in an object type, in its
    `fields`. Every name in `scope` is a field of type `string` or `url`.
 5. `maxLifetime` doesn't appear when `expires` is `forbidden`.
 6. Every `index` is on a path that §5.4 reaches, each of its modes is a
    word of lowercase letters, each mode this document defines is on a type it allows,
    a path reached through several variants of a union is indexed one way
-   (§5.4), and the definition indexes at most 32 paths.
+   and, if sorted, as one type (§5.4), and the definition indexes at most
+   32 paths.
 
 The schema of definitions:
 

@@ -181,8 +181,25 @@ export const DEFINITIONS = {
         type: 'union',
         tag: 'variant',
         closed: false,
-        variants: { record: { type: 'object', fields: { id: { type: 'id' } }, required: ['id'] } },
+        index: ['exact'],
+        variants: { record: { type: 'object', fields: { id: { type: 'id', index: ['exact'] } }, required: ['id'] } },
       },
+      // A tagged union as an array's elements, its tag indexed (04 §5.3).
+      media: {
+        type: 'array',
+        max: 4,
+        of: {
+          type: 'union',
+          tag: 'variant',
+          index: ['exact'],
+          variants: {
+            image: { type: 'object', fields: { url: { type: 'url', max: 2048, index: ['exact'] } }, required: ['url'] },
+            video: { type: 'object', fields: { url: { type: 'url', max: 2048, index: ['exact'] }, durationMs: { type: 'integer', min: 0 } }, required: ['url'] },
+          },
+        },
+      },
+      // An array of an untagged union, indexed in a mode each variant allows (04 §5.4).
+      labels: { type: 'array', max: 8, index: ['exact'], of: { type: 'union', variants: { word: { type: 'string', max: 64 }, number: { type: 'integer' } } } },
       extra: { type: 'object', closed: false, fields: { source: { type: 'url', max: 2048 } } },
     },
   },

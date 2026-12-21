@@ -53,8 +53,12 @@ export interface Backend {
   received(id: string): string | undefined;
   /** Every version held at an address. */
   versions(address: string): AnkhRecord[];
-  /** Keep a record. `index` is what its kind indexes, as far as the store supports its modes (05 §2.4). */
-  insert(e: AnkhRecord, received: string, index: IndexMap): void;
+  /**
+   * Keep a record. `index` is what its kind indexes, as far as the store
+   * supports its modes (05 §2.4), and `indexed` the part of its body that its
+   * kind's types name (04 §5.4), where the values to index are.
+   */
+  insert(e: AnkhRecord, received: string, index: IndexMap, indexed: Record<string, unknown>): void;
   delete(id: string): void;
   /** Delete everything in a space but the records of the kinds in `keep` (11 §5). */
   deleteSpace(space: string, keep: readonly string[]): void;
@@ -133,7 +137,7 @@ export class MemoryBackend implements Backend {
     return [...(this.addresses.get(address) ?? [])].map((id) => this.records.get(id)!.record);
   }
 
-  insert(e: AnkhRecord, received: string, _index?: IndexMap): void {
+  insert(e: AnkhRecord, received: string, _index?: IndexMap, _indexed?: Record<string, unknown>): void {
     this.records.set(e.id, { record: e, seq: ++this.seq });
     this.receivedAt.set(e.id, received);
     if (!isAddressable(e)) return;

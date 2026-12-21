@@ -523,7 +523,9 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
         const { [t.tag]: _, ...rest } = o;
         if (variant) return checkValue(variant, rest, path, types);
         if (t.closed !== false) no(`${t.tag} must be one of ${Object.keys(t.variants!).map((x) => JSON.stringify(x)).join(', ')}`);
-        // A variant the kind doesn't name, in a union that isn't closed: any members (04 §5.3).
+        // A variant the kind doesn't name, in a union that isn't closed: its name a member name, as every
+        // variant's is, and any members (04 §5.3).
+        if (!FIELD_NAME.test(name as string)) no(`${t.tag} holds a variant's name, a member name: a lowercase letter, then letters and digits`);
         for (const [k, x] of Object.entries(rest)) checkUnnamed(x, `${path}.${k}`, k);
         return;
       }
@@ -605,6 +607,52 @@ function typeKind(t: Type, types: Record<string, Type>): Kind | undefined {
   }
 }
 
+/**
+ * 04 §5.4: the part of a valid body that its kind's types name, on paths
+ * indexes reach: what relays index, and what conditions on body paths see.
+ * Members a definition doesn't name are left out, and so is what's in a
+ * variant the kind doesn't name, a `ref` or a `map`, but for a tagged
+ * union's tag, which is indexed whichever variant it names.
+ */
+export function indexedBody(body: unknown, d: Definition): Record<string, unknown> {
+  return (named({ type: 'object', fields: d.fields }, body, d.types ?? {}) as Record<string, unknown> | undefined) ?? {};
+}
+
+function named(t: Type, v: unknown, types: Record<string, Type>): unknown {
+  switch (t.type) {
+    case 'object': {
+      if (!isObject(v)) return undefined;
+      const out: Record<string, unknown> = {};
+      for (const [k, ft] of Object.entries(t.fields!)) {
+        if (!Object.hasOwn(v, k)) continue;
+        const x = named(ft, v[k], types);
+        if (x !== undefined) out[k] = x;
+      }
+      return out;
+    }
+    case 'array':
+      return Array.isArray(v) ? v.map((x) => named(t.of!, x, types)).filter((x) => x !== undefined) : undefined;
+    case 'union': {
+      if (t.tag !== undefined) {
+        if (!isObject(v) || typeof v[t.tag] !== 'string') return undefined;
+        const name = v[t.tag] as string;
+        const variant = Object.hasOwn(t.variants!, name) ? t.variants![name]! : undefined;
+        // A ref variant, like one the kind doesn't name, gives only its tag: a path doesn't go through a ref.
+        const inner = variant?.type === 'object' ? (named(variant, v, types) as Record<string, unknown>) : {};
+        return { ...inner, [t.tag]: name };
+      }
+      const kind = valueKind(v);
+      const variant = Object.values(t.variants!).find((x) => typeKind(x, types) === kind);
+      return variant ? named(variant, v, types) : undefined;
+    }
+    case 'ref':
+    case 'map':
+      return undefined;
+    default:
+      return v;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Checking a definition (04 §5.5).
 
@@ -649,6 +697,16 @@ export type IndexMap = ReadonlyMap<string, readonly string[]>;
  * not. `single` says whether its path holds one value, going through no array.
  */
 function modeProblem(t: Type, mode: string, single: boolean): string | undefined {
+  // An array of an untagged union: each element is one of its variants, so each must allow the mode, as an array's elements (04 §5.4).
+  if (t.type === 'array' && t.of!.type === 'union' && t.of!.tag === undefined && MODE.test(mode)) {
+    if (mode === 'sort') return 'sort indexes a path with one value, not one through an array';
+    for (const v of Object.values(t.of!.variants!)) {
+      if (v.type === 'array') return `${mode} indexes an array's elements, not arrays in it`;
+      const problem = modeProblem(v, mode, false);
+      if (problem) return problem;
+    }
+    return undefined;
+  }
   const elem = t.type === 'array' ? t.of!.type : t.type;
   const scalar = SCALARS.has(elem) && (t.type !== 'array' || SCALARS.has(t.of!.type));
   if (mode === 'exact') return scalar ? undefined : `exact indexes ${[...SCALARS].join(', ')} and arrays of them`;
@@ -751,7 +809,7 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
     if (reachable && indexable) out.add(at, indexed, [], where);
   } else {
     if (!indexable || !reachable) {
-      fail('invalid', `${where}: only the type of a field or an object's member, on a path that a query can reach, takes index`);
+      fail('invalid', `${where}: only the type of a field or an object's member, or a tagged union an array holds, on a path that a query can reach, takes index`);
     }
     for (const mode of t.index) {
       if (t.type === 'union' && !tagged) {
@@ -773,7 +831,8 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
       for (const [name, v] of Object.entries(t.variants!)) walk(v, `${where}.variants.${name}`, path, reachable, false, d, out, single);
       break;
     case 'array':
-      walk(t.of!, `${where}.of`, path, reachable, false, d, out, false);
+      // A tagged union's index is its tag's, at a path of its own, so one may be indexed as an array's elements too (04 §5.3).
+      walk(t.of!, `${where}.of`, path, reachable, t.of!.type === 'union' && t.of!.tag !== undefined, d, out, false);
       break;
     case 'map':
       walk(t.of!, `${where}.of`, path, false, false, d, out);

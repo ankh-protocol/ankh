@@ -351,6 +351,10 @@ function kindVectors() {
     { name: 'sort on an untagged union', definition: regular({ u: { type: 'union', index: ['sort'], variants: { n: { type: 'integer' }, s: { type: 'string' } } } }) },
     { name: 'text on an untagged union with an integer variant', definition: regular({ u: { type: 'union', index: ['text'], variants: { n: { type: 'integer' }, s: { type: 'string' } } } }) },
     { name: 'index on a variant', definition: regular({ u: { type: 'union', variants: { n: { type: 'integer', index: ['exact'] }, s: { type: 'string' } } } }) },
+    { name: 'index on an untagged union that is an array\'s of, rather than on the array', definition: regular({ a: { type: 'array', of: { type: 'union', index: ['exact'], variants: { n: { type: 'integer' }, s: { type: 'string' } } } } }) },
+    { name: 'exact on an array of an untagged union with an array variant', definition: regular({ a: { type: 'array', index: ['exact'], of: { type: 'union', variants: { n: { type: 'integer' }, l: { type: 'array', of: { type: 'string' } } } } } }) },
+    { name: 'sort on an array of an untagged union', definition: regular({ a: { type: 'array', index: ['sort'], of: { type: 'union', variants: { n: { type: 'integer' }, s: { type: 'string' } } } } }) },
+    { name: 'sort on a tagged union that is an array\'s of', definition: regular({ a: { type: 'array', of: { type: 'union', tag: 'variant', index: ['sort'], variants: { x: { type: 'object', fields: {} } } } } }) },
     {
       name: 'a path indexed in one variant and not in another',
       definition: regular({ u: { type: 'union', tag: 'variant', variants: { a: { type: 'object', fields: { url: { type: 'url', index: ['exact'] } } }, b: { type: 'object', fields: { url: { type: 'url' } } } } } }),
@@ -704,6 +708,17 @@ function keyVectors() {
     { name: 'a card with a member its kind doesn\'t name, in snake_case: invalid, as it isn\'t a member name', record: regular(1, { at: 652_000, kind: K.card, body: { content: 'x', client_version: 3 } }) },
     { name: 'a card with a member its kind doesn\'t name, holding a name that starts with $: invalid', record: regular(1, { at: 653_000, kind: K.card, body: { content: 'x', extra: { query: { $gt: 1 } } } }) },
     { name: 'a card with a member its kind doesn\'t name, holding null: invalid', record: regular(1, { at: 654_000, kind: K.card, body: { content: 'x', note: null } as unknown as Body }) },
+    { name: 'a card embedding a record: valid', record: regular(1, { at: 655_000, kind: K.card, body: { content: 'Quoting.', embed: { variant: 'record', id: cidOf({ example: 'embedded' }) } } }) },
+    {
+      name: 'a card embedding a variant embed doesn\'t name, with an id that is no CID: valid, and nothing indexes its id, as no type names it',
+      record: regular(1, { at: 656_000, kind: K.card, body: { content: 'Later.', embed: { variant: 'later', id: 'not a cid' } } }),
+    },
+    { name: 'a card embedding a variant whose name isn\'t a member name: invalid, as even a variant the kind doesn\'t name has one', record: regular(1, { at: 657_000, kind: K.card, body: { content: 'x', embed: { variant: 'Later!' } } }) },
+    {
+      name: 'a card with an image and a video in media, an array of a tagged union: valid',
+      record: regular(1, { at: 658_000, kind: K.card, body: { content: 'Two.', media: [{ variant: 'image', url: 'https://example.com/b.jpg' }, { variant: 'video', url: 'https://example.com/b.mp4', durationMs: 4000 }] } }),
+    },
+    { name: 'a card with labels that are words and numbers, an array of an untagged union: valid', record: regular(1, { at: 659_000, kind: K.card, body: { content: 'Labelled.', labels: ['new', 7] } }) },
     { name: 'a post mentioning a DID whose method is in uppercase: invalid, as it isn\'t well-formed', record: addressable(1, { at: 622_000, kind: K.post, slot: 'fcuztjzia25gr', body: { content: 'Hi.', mentions: ['did:Web:alice.example'] } }) },
     { name: 'a statement whose author is a did:web identity: unsupported', record: createRecord({ author: WEB_ALICE, signer: heidi.signing(1), kind: K.statement, published: at(623_000), body: { content: 'From the web.' } }) },
     { name: 'a statement of a kind SHA3-256 made: unsupported', record: regular(1, { at: 624_000, kind: SHA3_CID, body: { content: 'A later kind.' } }) },
@@ -767,6 +782,12 @@ function keyVectors() {
     { name: 'cards whose attachment is at a URL: a path through the variants that have it', query: { where: { kind: K.card, 'body.attachment.url': 'https://example.com/a.jpg' } } },
     { name: 'cards that are free or cost 1200: an untagged union\'s values, of either variant', query: { where: { kind: K.card, 'body.price': { $in: ['free', 1200] } } } },
     { name: 'cards by a member their kind doesn\'t name: never decided, as nothing indexes it', query: { where: { kind: K.card, 'body.mood': 'happy' } } },
+    { name: 'cards whose attachment is at the URL of a link, a variant that is a ref: none, as a path doesn\'t go through a ref', query: { where: { kind: K.card, 'body.attachment.url': 'https://example.com/' } } },
+    { name: 'cards embedding a variant: the tag is indexed, of a variant the kind doesn\'t name too', query: { where: { kind: K.card, 'body.embed.variant': { $in: ['record', 'later'] } } } },
+    { name: 'cards by an embed\'s id: only the variant that names it, not one the kind doesn\'t name', query: { where: { kind: K.card, 'body.embed.id': { $exists: true } } } },
+    { name: 'cards with a video in media: the tags of an array of a tagged union', query: { where: { kind: K.card, 'body.media.variant': 'video' } } },
+    { name: 'cards by a URL in media: a path through an array of a tagged union', query: { where: { kind: K.card, 'body.media.url': 'https://example.com/b.jpg' } } },
+    { name: 'cards labelled 7 or old: an array of an untagged union', query: { where: { kind: K.card, 'body.labels': { $in: [7, 'old'] } } } },
     // What a client can check (05 §2.2).
     { name: 'accept with the defaults written out: the same as without', query: { where: { kind: K.post }, accept: { did: ['key'], root: ['slhdsa-sha2-128s-pub'], alg: ['falcon-512-pub'], cid: ['raw/sha2-256'] } } },
     {

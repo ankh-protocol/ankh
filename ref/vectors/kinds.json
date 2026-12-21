@@ -1726,17 +1726,89 @@
             "type": "union",
             "tag": "variant",
             "closed": false,
+            "index": [
+              "exact"
+            ],
             "variants": {
               "record": {
                 "type": "object",
                 "fields": {
                   "id": {
-                    "type": "id"
+                    "type": "id",
+                    "index": [
+                      "exact"
+                    ]
                   }
                 },
                 "required": [
                   "id"
                 ]
+              }
+            }
+          },
+          "media": {
+            "type": "array",
+            "max": 4,
+            "of": {
+              "type": "union",
+              "tag": "variant",
+              "index": [
+                "exact"
+              ],
+              "variants": {
+                "image": {
+                  "type": "object",
+                  "fields": {
+                    "url": {
+                      "type": "url",
+                      "max": 2048,
+                      "index": [
+                        "exact"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "url"
+                  ]
+                },
+                "video": {
+                  "type": "object",
+                  "fields": {
+                    "url": {
+                      "type": "url",
+                      "max": 2048,
+                      "index": [
+                        "exact"
+                      ]
+                    },
+                    "durationMs": {
+                      "type": "integer",
+                      "min": 0
+                    }
+                  },
+                  "required": [
+                    "url"
+                  ]
+                }
+              }
+            }
+          },
+          "labels": {
+            "type": "array",
+            "max": 8,
+            "index": [
+              "exact"
+            ],
+            "of": {
+              "type": "union",
+              "variants": {
+                "word": {
+                  "type": "string",
+                  "max": 64
+                },
+                "number": {
+                  "type": "integer"
+                }
               }
             }
           },
@@ -1752,7 +1824,7 @@
           }
         }
       },
-      "id": "bafkreihjbsfb5wkxz57u3cyu2kja5x4pihil327bcsc2q2g2qaz76sejwy",
+      "id": "bafkreiae4ogsmwwqbtduvshvl7dkitiddczytjhbeaqng6gksv4qu54lfy",
       "indexes": {
         "content": [
           "text"
@@ -1764,6 +1836,21 @@
           "exact"
         ],
         "price": [
+          "exact"
+        ],
+        "embed.variant": [
+          "exact"
+        ],
+        "embed.id": [
+          "exact"
+        ],
+        "media.variant": [
+          "exact"
+        ],
+        "media.url": [
+          "exact"
+        ],
+        "labels": [
           "exact"
         ]
       }
@@ -2211,7 +2298,7 @@
           }
         }
       },
-      "reason": "definition.fields.a.of: only the type of a field or an object's member, on a path that a query can reach, takes index"
+      "reason": "definition.fields.a.of: only the type of a field or an object's member, or a tagged union an array holds, on a path that a query can reach, takes index"
     },
     {
       "name": "index inside a map, which paths don't reach",
@@ -2235,7 +2322,7 @@
           }
         }
       },
-      "reason": "definition.fields.m.of.fields.a: only the type of a field or an object's member, on a path that a query can reach, takes index"
+      "reason": "definition.fields.m.of.fields.a: only the type of a field or an object's member, or a tagged union an array holds, on a path that a query can reach, takes index"
     },
     {
       "name": "index on a named type",
@@ -2257,7 +2344,7 @@
           }
         }
       },
-      "reason": "definition.types.t: only the type of a field or an object's member, on a path that a query can reach, takes index"
+      "reason": "definition.types.t: only the type of a field or an object's member, or a tagged union an array holds, on a path that a query can reach, takes index"
     },
     {
       "name": "index on a slot",
@@ -2272,7 +2359,7 @@
         },
         "fields": {}
       },
-      "reason": "definition.slot: only the type of a field or an object's member, on a path that a query can reach, takes index"
+      "reason": "definition.slot: only the type of a field or an object's member, or a tagged union an array holds, on a path that a query can reach, takes index"
     },
     {
       "name": "33 indexed paths",
@@ -2850,7 +2937,117 @@
           }
         }
       },
-      "reason": "definition.fields.u.variants.n: only the type of a field or an object's member, on a path that a query can reach, takes index"
+      "reason": "definition.fields.u.variants.n: only the type of a field or an object's member, or a tagged union an array holds, on a path that a query can reach, takes index"
+    },
+    {
+      "name": "index on an untagged union that is an array's of, rather than on the array",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "a": {
+            "type": "array",
+            "of": {
+              "type": "union",
+              "index": [
+                "exact"
+              ],
+              "variants": {
+                "n": {
+                  "type": "integer"
+                },
+                "s": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "reason": "definition.fields.a.of: only the type of a field or an object's member, or a tagged union an array holds, on a path that a query can reach, takes index"
+    },
+    {
+      "name": "exact on an array of an untagged union with an array variant",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "a": {
+            "type": "array",
+            "index": [
+              "exact"
+            ],
+            "of": {
+              "type": "union",
+              "variants": {
+                "n": {
+                  "type": "integer"
+                },
+                "l": {
+                  "type": "array",
+                  "of": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "reason": "definition.fields.a: exact indexes an array's elements, not arrays in it"
+    },
+    {
+      "name": "sort on an array of an untagged union",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "a": {
+            "type": "array",
+            "index": [
+              "sort"
+            ],
+            "of": {
+              "type": "union",
+              "variants": {
+                "n": {
+                  "type": "integer"
+                },
+                "s": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "reason": "definition.fields.a: sort indexes a path with one value, not one through an array"
+    },
+    {
+      "name": "sort on a tagged union that is an array's of",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "a": {
+            "type": "array",
+            "of": {
+              "type": "union",
+              "tag": "variant",
+              "index": [
+                "sort"
+              ],
+              "variants": {
+                "x": {
+                  "type": "object",
+                  "fields": {}
+                }
+              }
+            }
+          }
+        }
+      },
+      "reason": "definition.fields.a.of: sort indexes a path with one value, not one through an array"
     },
     {
       "name": "a path indexed in one variant and not in another",

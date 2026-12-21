@@ -15,6 +15,7 @@ import { addressOf, checkEnvelope, deletedTargets, isAddressable, timeOf, type A
 import { acceptsRecord, canReplaceKeyRecord, resolveKey, type KeyState } from './keys.ts';
 import {
   checkDefinition,
+  indexedBody,
   CORE_DEFINITIONS,
   definitionBytes,
   definitionFromBytes,
@@ -242,6 +243,25 @@ export class Store {
     return d && definitionBytes(d);
   }
 
+  private readonly views = new WeakMap<AnkhRecord, AnkhRecord>();
+  private readonly wholes = new WeakMap<AnkhRecord, AnkhRecord>();
+
+  /**
+   * A record as its kind's indexes see it (04 §5.4): its body only what its
+   * kind's types name, which is what relays index and conditions on body
+   * paths match. Nothing in the body, for a kind the store doesn't know.
+   */
+  readonly indexedView = (e: AnkhRecord): AnkhRecord => {
+    const seen = this.views.get(e);
+    if (seen) return seen;
+    const d = this.definition(e.kind);
+    const v = { ...e, body: d ? indexedBody(e.body, d) : {} } as AnkhRecord;
+    this.views.set(e, v);
+    this.views.set(v, v);
+    this.wholes.set(v, e);
+    return v;
+  };
+
   /** What a record's kind indexes, in the modes this store supports. */
   readonly indexOf = (e: Pick<AnkhRecord, 'kind'>): IndexMap => {
     let m = this.indexMaps.get(e.kind);
@@ -439,7 +459,7 @@ export class Store {
 
   /** Keep a record, then apply it if it's a deletion or a removal. */
   private keep(e: AnkhRecord): Stored {
-    this.backend.insert(e, timestamp(this.now()), this.indexOf(e));
+    this.backend.insert(e, timestamp(this.now()), this.indexOf(e), this.indexedView(e).body);
     const result: Stored = { ok: true };
     if (e.kind === DELETION_KIND) this.applyDeletion(e);
     if (e.kind === REMOVAL_KIND) this.applyRemoval(e);
@@ -451,7 +471,9 @@ export class Store {
    * algorithm of the key that signed it, from its key record or, in a key
    * record, the root it names, and when the store took it.
    */
-  readonly metaOf: MetaOf = (e, name) => {
+  readonly metaOf: MetaOf = (x, name) => {
+    // A record's meta values are the whole record's, even where a filter sees only what is indexed.
+    const e = this.wholes.get(x) ?? x;
     if (name === 'alg') {
       if (e.kind === KEY_KIND) return MULTICODEC_NAME[parseKey(e.key).alg];
       const k = `${e.author} ${e.key}`;
@@ -509,13 +531,14 @@ export class Store {
 
   /** Does a candidate the backend found belong in the answer? */
   private admits(e: AnkhRecord, r: Read): boolean {
-    if (this.isExpired(e) || !this.accepts(e, r.accept) || !matches(e, r.where, this.indexOf(e), r.meta) || !this.visible(e, r.viewer)) return false;
+    const view = this.indexedView(e);
+    if (this.isExpired(e) || !this.accepts(e, r.accept) || !matches(view, r.where, this.indexOf(e), r.meta) || !this.visible(e, r.viewer)) return false;
     // Sorting on a body path considers only records whose kinds index it sort, and that have a value there (05 §2.2).
-    return !r.sort.startsWith('body.') || (indexes(this.indexOf(e), r.sort.slice('body.'.length), 'sort') && sortValue(e, r.sort, r.meta) !== undefined);
+    return !r.sort.startsWith('body.') || (indexes(this.indexOf(e), r.sort.slice('body.'.length), 'sort') && sortValue(view, r.sort, r.meta) !== undefined);
   }
 
   private position(row: Row, r: Read): Position {
-    return { value: r.sort === SCORE ? r.meta(row.record, 'score') : sortValue(row.record, r.sort, r.meta), id: row.record.id };
+    return { value: r.sort === SCORE ? r.meta(row.record, 'score') : sortValue(this.indexedView(row.record), r.sort, r.meta), id: row.record.id };
   }
 
   /**
@@ -586,12 +609,12 @@ export class Store {
   /** A query checked, its subqueries resolved as `viewer` may see, with its `accept` (05 §2.3 rule 2), and how to read it. */
   private prepare(q: Query, limits: QueryLimits, viewer: string | undefined): Read {
     const accept = acceptOf(q);
-    const where = resolveSubqueries(q.where, (f) => this.readAll(f, 'heads', viewer, accept), limits, this.metaOf);
+    const where = resolveSubqueries(q.where, (f) => this.readAll(f, 'heads', viewer, accept).map(this.indexedView), limits, this.metaOf);
     const search = where.$text as string | undefined;
     const scores = new Map<string, number>();
     const meta: MetaOf = (e, name) => {
       if (name !== 'score') return this.metaOf(e, name);
-      return search === undefined ? undefined : (scores.get(e.id) ?? textScore(e, this.indexOf(e), search));
+      return search === undefined ? undefined : (scores.get(e.id) ?? textScore(this.indexedView(e), this.indexOf(e), search));
     };
     const versions = q.versions ?? 'heads';
     const [sort, dir] = Object.entries(q.sort ?? { [versions === 'all' ? 'updated' : 'published']: -1 })[0]!;
@@ -686,7 +709,7 @@ export class Store {
   tally(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): { count: number; hll?: Uint8Array } {
     const q = checkCountQuery(input, limits, this.meta);
     const accept = acceptOf(q);
-    const where = resolveSubqueries(q.where, (f) => this.readAll(f, 'heads', viewer, accept), limits, this.metaOf);
+    const where = resolveSubqueries(q.where, (f) => this.readAll(f, 'heads', viewer, accept).map(this.indexedView), limits, this.metaOf);
     const versions = q.versions ?? 'heads';
     // A backend that can decide the filter exactly counts without reading the records; it can't apply an `accept` that leaves out what the store holds.
     const counted = this.acceptsAll(accept) ? this.backend.count?.({ where, versions, now: timestamp(this.now()) }) : undefined;
