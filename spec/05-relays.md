@@ -451,10 +451,6 @@ This specification defines these:
 | --- | --- | --- | --- |
 | `meta.address` | string | An addressable record's address, as its `ankh:` URI ([01 §8](01-encoding.md#8-uris)): the same for every version at it. Absent in a regular record. | every relay |
 | `meta.bytes` | integer | The record's size in bytes of its canonical form ([01 §1](01-encoding.md#1-json-and-canonical-form)), `sig` and all, as `maxRecordBytes` measures it (§5). | every relay |
-| `meta.did` | string | The DID method of the record's `author` ([02 §1](02-identity.md#1-the-identity)): `key`. | every relay |
-| `meta.root` | string | The type of the author's root key, as its multicodec name ([01 §4](01-encoding.md#4-algorithms)): `slhdsa-sha2-128s-pub`. | every relay |
-| `meta.alg` | string | The type of the key that signed the record, as its multicodec name: `falcon-512-pub`, or for a key record, signed by the root, the root's, `slhdsa-sha2-128s-pub`. | every relay |
-| `meta.cid` | string | The type of the record's id, its codec and hash function ([01 §2](01-encoding.md#2-hashing)): `raw/sha2-256`. | every relay |
 | `meta.work` | integer | The record's work, the leading zero bits of its id's hash ([04 §1.3](04-records.md#13-proof-of-work)). | relays that list it (§5) |
 | `meta.received` | timestamp | When this relay stored the record. | relays that list it |
 | `meta.score` | integer | How well the record matches the query's `$text`, higher better, on the relay's own scale: for `sort` and `fields` only, with `$text` (Full text, below). | relays that answer `$text` |
@@ -465,11 +461,10 @@ its information document with their types (§5). Their names follow the
 rules for body fields ([04 §1.1](04-records.md#11-the-body)). A query that
 names a `meta` field the relay doesn't give is refused with `unsupported`.
 
-A client can check the first seven itself, from the record and the key record
-it needs anyway to check the signature. The others are the relay's claims, as
-counts are (§2.6). None of them is part of the record or its signature, and
-filters on one record by itself, such as a key's `allow`
-([03 §1.1](03-keys.md#11-limited-keys)), can't use them.
+A client can check the first three itself, from the record. The others are
+the relay's claims, as counts are (§2.6). None of them is part of the record
+or its signature, and filters on one record by itself, such as a key's
+`allow` ([03 §1.1](03-keys.md#11-limited-keys)), can't use them.
 
 `meta.address` makes an address something a query can compare: so
 `{"meta.address": "ankh:did:key:uoCQ1CJy…dKsw/<article>/why-ankh"}` finds what
@@ -484,13 +479,11 @@ only for what it can take. A client that wants records of at most 4 KB:
 { "where": { "kind": "<post>", "meta.bytes": { "$lte": 4096 } } }
 ```
 
-What it can check it says with `accept` (above), and `meta.did`,
-`meta.root`, `meta.alg` and `meta.cid` say which forms a record has, for
-filters and `fields`: a client listing the profiles that use a newer DID
-method asks for `{"kind": "<profile>", "meta.did": {"$ne": "key"}}`, with an
-`accept` that names it. A relay can ignore what it was asked, so a client
-still checks what it receives, and stops reading an answer that runs past
-what it expected.
+What forms it can check it says with `accept` (above), the one way a query
+names forms: there are no `meta` paths for a record's DID method, types of
+key or types of CID. A relay can ignore what it was asked, so a client still
+checks what it receives, and stops reading an answer that runs past what it
+expected.
 
 **Matching.** A filter is an object. Its members are ANDed. A member whose
 value is a string, integer or boolean matches records where the field equals
@@ -859,9 +852,8 @@ or empty, with `next` (§2.2), so a relay can bound what one request costs it
 without refusing.
 
 To any query it answers, a relay MUST also apply its `accept` (§2.2),
-conditions on `meta.bytes` (ranges), and on `meta.did`, `meta.root`,
-`meta.alg` and `meta.cid` (`$eq`, `$ne`, `$in` and `$nin`), at the top level
-of `where`, and any `fields`. A client's only protection against records too
+conditions on `meta.bytes` (ranges) at the top level of `where`, and any
+`fields`. A client's only protection against records too
 large to take or written in ways it can't check is to ask for what it can,
 so a relay can't refuse to be asked.
 
@@ -1293,9 +1285,7 @@ opens it again with a new one.
   revocation or a deletion a relay refuses leaves what it would stop in
   place there.
 - `meta` lists the `meta` fields the relay gives (§2.2) besides those every
-  relay gives, `meta.address`, `meta.bytes`, `meta.did`, `meta.root`,
-  `meta.alg` and `meta.cid`, and
-  besides `meta.score`, which comes with `$text`: each with its `type`
+  relay gives, `meta.address` and `meta.bytes`, and besides `meta.score`, which comes with `$text`: each with its `type`
   (`integer`, `string`, `boolean` or `timestamp`), and for fields of its own,
   a `description` for people. The relay answers conditions on them at the top
   level of `where`, and sends them with `fields`. Without `meta`, it gives

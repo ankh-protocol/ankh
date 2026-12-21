@@ -774,9 +774,6 @@ function keyVectors() {
     { name: 'posts with less than 16 bits of work', query: { where: { kind: K.post, 'meta.work': { $lt: 16 } } } },
     { name: 'full text, with an exact condition, best matches first', query: { where: { 'body.topics': 'ankh', $text: 'laptop hello' }, sort: { 'meta.score': -1 } } },
     { name: 'records of at most 2,000 bytes in canonical form, signature and all: meta.bytes', query: { where: { 'meta.bytes': { $lte: 2_000 } } } },
-    { name: 'records signed with a Falcon key: meta.alg, the multicodec name of the key that signed it', query: { where: { 'meta.alg': { $in: ['falcon-512-pub'] } } } },
-    { name: 'posts whose ids are raw CIDs of SHA-256: meta.cid, the type of the id', query: { where: { kind: K.post, 'meta.cid': 'raw/sha2-256' } } },
-    { name: 'posts by did:key identities of SLH-DSA-SHA2-128s roots: meta.did and meta.root', query: { where: { kind: K.post, 'meta.did': 'key', 'meta.root': 'slhdsa-sha2-128s-pub' } } },
     { name: 'posts mentioning a did:web identity, a value like any other identity', query: { where: { kind: K.post, 'body.mentions': WEB_ALICE } } },
     { name: 'cards with a poll: a tagged union\'s tag, indexed exact', query: { where: { kind: K.card, 'body.attachment.variant': 'poll' } } },
     { name: 'cards whose attachment is at a URL: a path through the variants that have it', query: { where: { kind: K.card, 'body.attachment.url': 'https://example.com/a.jpg' } } },
@@ -812,11 +809,7 @@ function keyVectors() {
   const answers = [
     { name: 'posts without their signatures', query: { where: { kind: K.post }, fields: { sig: 0 } } },
     { name: 'the titles of articles, with their addresses', query: { where: { kind: K.article }, fields: { published: 1, 'body.title': 1, 'meta.address': 1 } } },
-    {
-      name: 'whole records with meta values: their size, DID method, root, the key that signed them, and their id\'s type of CID',
-      query: { where: { kind: K.post }, fields: { 'meta.bytes': 1, 'meta.did': 1, 'meta.root': 1, 'meta.alg': 1, 'meta.cid': 1 } },
-    },
-    { name: 'key records with meta.alg: signed by the root, so the root\'s', query: { where: { kind: KEY_KIND, author: id }, fields: { id: 1, 'meta.alg': 1, 'meta.root': 1 } } },
+    { name: 'whole records with meta values: their size and work', query: { where: { kind: K.post }, fields: { 'meta.bytes': 1, 'meta.work': 1 } } },
     { name: 'ids and relevance of a full-text search, best first', query: { where: { $text: 'laptop hello' }, sort: { 'meta.score': -1 }, fields: { id: 1, 'meta.score': 1 } } },
   ].map((q) => ({ ...q, expected: store.answer(q.query) }));
   // Pages with the key records of their records (05 §3), as ids: the records', and the key records' in the order sent.

@@ -466,28 +466,29 @@ export class Store {
     return result;
   }
 
-  /**
-   * A record's `meta` values (05 §2.2): those read from the record, the
-   * algorithm of the key that signed it, from its key record or, in a key
-   * record, the root it names, and when the store took it.
-   */
+  /** A record's `meta` values (05 §2.2): those read from the record, and when the store took it. */
   readonly metaOf: MetaOf = (x, name) => {
     // A record's meta values are the whole record's, even where a filter sees only what is indexed.
     const e = this.wholes.get(x) ?? x;
-    if (name === 'alg') {
-      if (e.kind === KEY_KIND) return MULTICODEC_NAME[parseKey(e.key).alg];
-      const k = `${e.author} ${e.key}`;
-      if (!this.algs.has(k)) {
-        const key = this.keyState(e.author, e.key)?.key;
-        if (this.algs.size > 10_000) this.algs.clear();
-        if (key !== undefined) this.algs.set(k, MULTICODEC_NAME[parseKey(key).alg]);
-        else return undefined;
-      }
-      return this.algs.get(k);
-    }
     if (name === 'received') return this.backend.received(e.id);
     return recordMeta(e, name);
   };
+
+  /**
+   * The multicodec name of the type of key that signed a record, for `accept`
+   * (05 §2.2): from its key record, or in a key record, the root it names.
+   */
+  private signingType(e: AnkhRecord): string | undefined {
+    if (e.kind === KEY_KIND) return MULTICODEC_NAME[parseKey(e.key).alg];
+    const k = `${e.author} ${e.key}`;
+    if (!this.algs.has(k)) {
+      const key = this.keyState(e.author, e.key)?.key;
+      if (key === undefined) return undefined;
+      if (this.algs.size > 10_000) this.algs.clear();
+      this.algs.set(k, MULTICODEC_NAME[parseKey(key).alg]);
+    }
+    return this.algs.get(k);
+  }
 
   /** Remove what a deletion names, and keep it as a tombstone (04 §8). */
   private applyDeletion(d: AnkhRecord): void {
@@ -588,7 +589,7 @@ export class Store {
       // A did:key identity is its own root (02 §1).
       if (!has('did', method) || !has('root', method === 'key' ? keyTypeName(identity) : undefined)) return false;
     }
-    if (e.kind !== KEY_KIND && !has('alg', this.metaOf(e, 'alg'))) return false;
+    if (e.kind !== KEY_KIND && !has('alg', this.signingType(e))) return false;
     const cids = [e.id, e.kind, e.kind === KEY_KIND ? e.slot! : e.key, ...(e.prev ?? []), ...(space ? [space.kind] : [])];
     return cids.every((cid) => has('cid', cidType(cid)));
   }

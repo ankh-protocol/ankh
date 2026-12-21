@@ -468,80 +468,6 @@
       ]
     },
     {
-      "name": "records signed with a Falcon key: meta.alg, the multicodec name of the key that signed it",
-      "query": {
-        "where": {
-          "meta.alg": {
-            "$in": [
-              "falcon-512-pub"
-            ]
-          }
-        }
-      },
-      "expected": [
-        "bafkreie4q4qsjdu7xu7jjlcinx7cok6dirajqmffzcdsuleyokphhyrkwm",
-        "bafkreie2xibxbgabs7pvnrsiue5bhxs6yfukkb53du74hq7vitrgzj7fgu",
-        "bafkreib6eikds4b62suukvjjxb7zn2lz6f5rql7drfi5ksx3roqthuov5i",
-        "bafkreicc6fk3knqaebzijbcxfbopen4xmv5dpu3qdrdku2agdixpugmcvy",
-        "bafkreid6nrjtcaufxxtrj4hgdf3ryt74o5jq33kffgmb3jxphb7y57biaq",
-        "bafkreicpgwbaajedfde6ifsddaa7sbqguv7jkxysluxdhuzscnptdql5oq",
-        "bafkreihjnwghbj3brqcunlxslyizralba5i4cbbjvvfgdswzee6ciur7rq",
-        "bafkreiawseafvp7avzox7lneekklkhx4j5ibxgb74fkufdmsrzcyeajodq",
-        "bafkreigx64h7xxodtgksysdriopjlepdwdnxskgcfmanz7ikls2f6q65tq",
-        "bafkreibdtxae7fjr57qprjv2ggay7z6rkp6kpaarvishexvaqstfxrhzay",
-        "bafkreibzndwgnfnvxbb2sn6dgezvbox4gigzi4h5hevhe26uxhoxmwrdpy",
-        "bafkreibtm6av6uc7f6uox2gsidkca6ddtjnljfhsimzrzd2be6id2yabme",
-        "bafkreid4iiuu46ar5espl7s5wmgnbdafzpdmhs35rifqniawu32whzwnyu",
-        "bafkreiatpeyezbkfims34uwmqziugqvxn7uzgacypt2gwck6nkbnm7yjle",
-        "bafkreige4cjuub3hh5v4bzrbo2eiititita7mfk5m7u5rxppco4lucspne",
-        "bafkreihuygu7vpwnqsi5jc7mhenzvynhx3zbikiffccyzetmdvbzsc5msm",
-        "bafkreid42vymouuis4xqwidq5edwqmkby6ntjcggdztmhit2hbt35eqvne",
-        "bafkreibl7thpe4mqskziek4q2wrztpucg2ycbizwtkjyn35jmfi55lvn4y",
-        "bafkreigpyb2kafmkqf2hwkmdzmi56cuko4nrs2vyootfq6anaaeugpq5ny",
-        "bafkreicfmxlsibdcsfy4sn5rnpemdouxeqfk6ljpwnnzsujhjbx3irq64u",
-        "bafkreie425dllq2dlu5xvc2ugadhe6ltdbps5ywf7mrezkhqnpvg4erpdi",
-        "bafkreigykh7zffp2r6fxhnasx7gfn6tpc26g5gb3k27qh4mkfen3nmuoke",
-        "bafkreiaaaar2swkir2ebqyhcv4ug5woqdclz7ewf5ew4scej6idr2sprhi",
-        "bafkreievliblh7lz4m6sfq2wwe4wkb6cbgvtk4i7gurjeq3y26tgbcr3oy",
-        "bafkreic537p46v4ltjnarzxvjvwbyyhjkwuie5nkcbyruozzzxxkajttai",
-        "bafkreihocatylp3zp4mxr7mgzntp36kmfktxgtywniliwocb6v4p6wmaje",
-        "bafkreiez2i7xz247gg2at3u5auogrzdtmmzbe6zza36k45klpt6vlzab4u",
-        "bafkreifap2whi5zmktjmhu2x76pjorqiscgu2voqs46pzxcc6th5fw2a7m",
-        "bafkreibamb4c6b3w72ggwdgygfx2f4klrip37heqdkdrb4mywuxp5s4yci"
-      ]
-    },
-    {
-      "name": "posts whose ids are raw CIDs of SHA-256: meta.cid, the type of the id",
-      "query": {
-        "where": {
-          "kind": "bafkreieka4fif6kohwjt65it2vfm2urps4ympg4jnqm4zxyao7s4xcdzq4",
-          "meta.cid": "raw/sha2-256"
-        }
-      },
-      "expected": [
-        "bafkreid4iiuu46ar5espl7s5wmgnbdafzpdmhs35rifqniawu32whzwnyu",
-        "bafkreiaaaar2swkir2ebqyhcv4ug5woqdclz7ewf5ew4scej6idr2sprhi",
-        "bafkreievliblh7lz4m6sfq2wwe4wkb6cbgvtk4i7gurjeq3y26tgbcr3oy",
-        "bafkreibamb4c6b3w72ggwdgygfx2f4klrip37heqdkdrb4mywuxp5s4yci"
-      ]
-    },
-    {
-      "name": "posts by did:key identities of SLH-DSA-SHA2-128s roots: meta.did and meta.root",
-      "query": {
-        "where": {
-          "kind": "bafkreieka4fif6kohwjt65it2vfm2urps4ympg4jnqm4zxyao7s4xcdzq4",
-          "meta.did": "key",
-          "meta.root": "slhdsa-sha2-128s-pub"
-        }
-      },
-      "expected": [
-        "bafkreid4iiuu46ar5espl7s5wmgnbdafzpdmhs35rifqniawu32whzwnyu",
-        "bafkreiaaaar2swkir2ebqyhcv4ug5woqdclz7ewf5ew4scej6idr2sprhi",
-        "bafkreievliblh7lz4m6sfq2wwe4wkb6cbgvtk4i7gurjeq3y26tgbcr3oy",
-        "bafkreibamb4c6b3w72ggwdgygfx2f4klrip37heqdkdrb4mywuxp5s4yci"
-      ]
-    },
-    {
       "name": "posts mentioning a did:web identity, a value like any other identity",
       "query": {
         "where": {
@@ -1045,17 +971,14 @@
       ]
     },
     {
-      "name": "whole records with meta values: their size, DID method, root, the key that signed them, and their id's type of CID",
+      "name": "whole records with meta values: their size and work",
       "query": {
         "where": {
           "kind": "bafkreieka4fif6kohwjt65it2vfm2urps4ympg4jnqm4zxyao7s4xcdzq4"
         },
         "fields": {
           "meta.bytes": 1,
-          "meta.did": 1,
-          "meta.root": 1,
-          "meta.alg": 1,
-          "meta.cid": 1
+          "meta.work": 1
         }
       },
       "expected": [
@@ -1081,10 +1004,7 @@
           "sig": "Ob6lDAvN79WCCd4bQJx52YUSuNei7VdgJ-HT7q91FSVsWNzCWjRGJZdrQm_2j8TCYXT6SZZsjY4mREN9tM0MTusM40n6Vyl7KornEFSgR5pGGKEtmHV0wPvRlh-2VLpqe7hlvUjx3p8qU6a6fDDEVvLfyk-towwmhfVJkDZ7LiNM-HZWBICmSVX6VoVRg5kJXUqaoMN-9ZXutL9mkXOPToJdPL8pJHWHvhBYd19vrm6KlVyVMEYjzZVTI-0te7lNp8zYbpw7HcOpuHCHsoIpkPLNcsP01Fh7Szsyai9WQLxOcgkKQJZZM5lJdjFLme1_LlualtQwTUHHTGEUAybIoWP9eKBM8929NQO2yH-e3OSGbwlE1Z2CTjTqxlV2lBiUBXr512-KPk61QVQ4vcisvVCc5bBQzq9loos_ttOTzTTtQ5U83Uil1ng2C4zQqEwflyiJ100fXtqRIwm3P07CxFlMggjsIO76X-OiI6U7E-U8_VJ6qu9klUtvA7sThjANAxuxVytcbUE-QAxfg8tERrNGcwUbtfWuPUXtMrbkmFj0yZ07zJxpSUCWaHlViCv16ntsqmOaXPIiJgbuW4lAja8Z4FT6769WTGUS5dKLcuci0Uc1omoygl0mhG8rqA57iUNWUQOVfeM8n1y_UKEi6sdVQvOUWw6xF85h-E327nSkbyXJCm63dmLEflqw64znhnz028wi9ogq1Ch7U7qlyEsnlP_3Jf68gTTyJcZjhOZbCVZk2dmse2dVGSgRNm0Lnc-aZFzj96rPVH9PyI41DBs5UNnVXve5yGrLjbYxvGYs0jkqTNId76qBfvGx3ISh6ZLfkFMDj2pOumMN3pPcFH8nOOt5ktoT_8-FWdzcjAAAAAAAAAAAAAAA",
           "meta": {
             "bytes": 1554,
-            "did": "key",
-            "root": "slhdsa-sha2-128s-pub",
-            "alg": "falcon-512-pub",
-            "cid": "raw/sha2-256"
+            "work": 1
           }
         },
         {
@@ -1102,10 +1022,7 @@
           "sig": "OWU9TUPNWXBn5qSq_kNRC45R8fuCAsCDcN0snW3Qyl5TWo64FxC8Pn-dtB5Glxfz5p0me8ONFuTrNGzfOefPSe9E-LEW5nliYi6wFUoLFUyuE1qfiU7Ql982xevjxhqkMu92eHMRwgL1fWKzjbwdtSOGQimmkUMr-SO300JJqS9zuUxdqsGaGGZyzG-Qx981ADrH7SRNWZUuqpeS9YJAqThM63_NwhkBdZHkp91qSs292UVTzpZeZ4AXvDHvnGE3pEZIg39zqcYVyTM8iX8CHTPRYwocM4XpaTQZjR1BUP3QtghN4kEY7LnoXG2BZYwzxMzOGfYWmRNpUydGFUTo1JX6UsaX4NS2eXtw9KwD58hy-dN80h-ywS7XdHU6mnFM457U_q2MtrFKmkAPwoTgNfF2KiFtn5LtA036PBbZBRUJQjxpY3LyleVS8Tz_iRX_RsglmKYLbR6xb-dqzGJFiCFadhHY2bVTA1VZk66uOZjq41oMM_EAfPynvYpwU0LbqN8ln2Z9jqMRgi88k6qtovUiU1vaBrKyybncRBnhzEbnmOyxqaS2RSVEvnqlkXeyIW6JtlpofLGoaWiNQ1MtmFDHMSxHEBdxloIicJVYlZGs5W2IQ-VWWY-RVF17lTLDvLCjWxmZXNrbXofdBbrxlAK0Qp4-5maqjRauKgZteuWrn7NXF4iGmXA-ykDpXuE0COmur34hKZNZBfFmYym58LJstpDmBbFyri3-TwhGTQqddSnQ2IDAN2m0fhn6sc408AZSr83CNz2pW2Szj9Sog8BRI66VnL8xtsCQRdMvw-DFU_7LG9XWNBxti7fH_kaRzHovqB457dmVY43hkMSbuTsqufqdrwoU0iUFgxcSbh6oAAAAAAAAAAAA",
           "meta": {
             "bytes": 1318,
-            "did": "key",
-            "root": "slhdsa-sha2-128s-pub",
-            "alg": "falcon-512-pub",
-            "cid": "raw/sha2-256"
+            "work": 18
           }
         },
         {
@@ -1134,10 +1051,7 @@
           "sig": "OYcEHQTidmldlt_gKYqmpq0K1Lrf-XgOVr7v0jf4DgbIP1q372C6mhGxVl7WjQgyl_my29hwMDI3QSeUz0zk22lzcvYqPrll3ubSH1cGw7d7I7WsEiXOqkKTu5UbC0iX3v0bmDMJyLFzI2d6N31xJ9xs7JaSlU7YvdZdBILWz041KWYcaREcZ5S4CoSuNvG7LtLkrPp5_u81skc8c9wzsGZZNNmGYvo6OZrXyZnIsfrLKI8jSBGqRuCOHHsWZ7bNHRo9h1S_aKGve19FQaduSaZfP7S37t3YRCY5BjyXerNpsWFkN-6rvaLkUjzyXwzpCNk2iIem0f2-oKzKOUN6u48-Sjih62yLNb_dKbg6ioPJFG1Zz7Ti_6uNJbBLZaVV-2qsSLSKLD0ylA_RB4DqPQmokhAB9YLwrA_PRzzFloY90t1RZ93eToUjYU3KreKB8LdQM5aEFabxc3ud276hgyCs0bXDQ1Hpn--3hbnk40feE6_U4t12pjrtIObc_N7paHt07RFWHmRV7DDFmS4wm7tLtGb5OpNN4HiqOjM7hv9M6NC1XdyVjjTDl4yE-mlYVxUS3cnQ_QmJiGuXCDwMTAtRAu3LuLTkudn667IFtzOzl5jmyRHU-61N3lrNIVZbFYtUlJmYs4ryI1GmTSc7fVblGU7Vd38bV2bc_zUy2feEnt8dWuGStX6MTmCizrF_i7-WvRZr89n6TA_39kxTbS6KN5mDH2c6PIZuYWyyNYRKI5DW6Rfw0dxd2uDDaF9zBJ2iGTanqo2gxSURkSK0hHvoLxYX8julLXrd0keDlfLYd5Jh7sxznff4k3OTfxW2U4g5G6l6UM_pKdCJ9DN5mVCUqbogUjJp8Z_XoAAAAAAAAAAAAAAAAAAA",
           "meta": {
             "bytes": 1591,
-            "did": "key",
-            "root": "slhdsa-sha2-128s-pub",
-            "alg": "falcon-512-pub",
-            "cid": "raw/sha2-256"
+            "work": 0
           }
         },
         {
@@ -1157,61 +1071,7 @@
           "sig": "OTFALPEz5UQkHarJSx_UGX-KLWMmFYE0JlhL3-HYs4d_oniyXegbIdjHhdox7u84haKqiqEwhIouz8Hf7nMcGTp-j4iXakCJbDYWnt46bp_lSwc5RChLLd29SWXWRaNs9NboCI_rDR2CyISiaxLx44g5vHDiJm_mobZkmzutQNrF7SGKKVeZzR6es9Z10a1z_qOgWYeXdXHTdpE5hXhBE6MK70rkf8XJSlc1uL70sclG2ztNZLzzmYa9M0rfuZ3KHKCcaoIQTdx1ytT-89KnahtUilHNkahfNuyc_xGDfbHTtpcZK4uy8cYdElZFAwfu2hn-D5scVpVerPWUrTV0G7I0jTU1efxekcB1MEIHskrY9vezH8FU7XvJlBmdQ80ZP4-Koxrt-L2rRhNkqfIb8-hQ_WY1a7Y2_MaY4AsbCP1DJlMYWg6hN-bjIz6aoAvNW-yFIk9jVlouPbHKWGg4nNr3F74qiitdb4LaOzfFtzzEkzYxnO1Bsjg8ahbqVeG2zH2Cyr9CuoWXhwhgyCYNGv3oJ_q-58a2remw7D_j45zZv56cFoIehKSXrh_PDujyu2gWF_2paQUZKBCcRjKRuteXTSHAeqPBFUJRrBT_SII2ujhGPcFa8rjZHXp7UUz1nSo9okX_RWGW-sZCTuK8-CcCi850nEl6aat1sozOXbVyZey0Tmmh8eOzncnJuXzRzTsrr-hR2I0-h05yJ-jhfKevvFbLHt89G4QXkIvmVziz0vRfFx68hctfvDL9nrrf2VB1LZNKwrANXs8iRj6-zosNq6I7EPy0Cs-xr7PmjcfMUo9v-vNj35fIWbwmBhbA-2uoc6bUjhHdLXl3-FZpKm-drGrmee1zTMvIHRgAAAAAAAAAAAAAAAAA",
           "meta": {
             "bytes": 1320,
-            "did": "key",
-            "root": "slhdsa-sha2-128s-pub",
-            "alg": "falcon-512-pub",
-            "cid": "raw/sha2-256"
-          }
-        }
-      ]
-    },
-    {
-      "name": "key records with meta.alg: signed by the root, so the root's",
-      "query": {
-        "where": {
-          "kind": "bafkreifhkooxi4s2lygoss4csjuh7tk2kvnizsc2nx2zxgpvysjebwdad4",
-          "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g"
-        },
-        "fields": {
-          "id": 1,
-          "meta.alg": 1,
-          "meta.root": 1
-        }
-      },
-      "expected": [
-        {
-          "id": "bafkreicjhbumcmfdv3dhleqg5jrlkcmulzpl6pghfo2dgxky5sh4ahzioq",
-          "meta": {
-            "alg": "slhdsa-sha2-128s-pub",
-            "root": "slhdsa-sha2-128s-pub"
-          }
-        },
-        {
-          "id": "bafkreidi4yys5ftudogkizyc6wsbjtoapeghfrpdpoi462jalblexujv3u",
-          "meta": {
-            "alg": "slhdsa-sha2-128s-pub",
-            "root": "slhdsa-sha2-128s-pub"
-          }
-        },
-        {
-          "id": "bafkreic6l35ta7xdvuaui6oqtdazoropombvc4kjkq3txqok4r6lrpwtny",
-          "meta": {
-            "alg": "slhdsa-sha2-128s-pub",
-            "root": "slhdsa-sha2-128s-pub"
-          }
-        },
-        {
-          "id": "bafkreib2rfprak2pmr7thecukv6kulm6uirnvbnstcoh6mrcmfd747wqzu",
-          "meta": {
-            "alg": "slhdsa-sha2-128s-pub",
-            "root": "slhdsa-sha2-128s-pub"
-          }
-        },
-        {
-          "id": "bafkreiameavr5w3i3ypsllbaontpl2uznq3plx76gyuk4z4gouabhkf4lm",
-          "meta": {
-            "alg": "slhdsa-sha2-128s-pub",
-            "root": "slhdsa-sha2-128s-pub"
+            "work": 2
           }
         }
       ]

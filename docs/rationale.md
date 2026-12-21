@@ -697,8 +697,7 @@ all of them.
 ### What relays know goes in `meta`
 
 Queries keep needing values that aren't members of a record: its address,
-its work, how well it matches a search, and now its size and the algorithm
-that signed it. Relays have more: Ditto's knows each post's language and
+its work, how well it matches a search, and its size. Relays have more: Ditto's knows each post's language and
 sentiment, and ranks posts by who engaged with them. On Nostr these became
 words inside NIP-50's `search` (`language:en`, `sort:hot`) or separate signed
 events, and a client could filter on a post's language but never see it.
@@ -745,7 +744,11 @@ key, and types of CID it supports
 works, and how TLS's client hello lists the cipher suites a client has.
 
 It was first `meta.alg` and `meta.hash` conditions in `where`, which a
-client was asked to add with `$in`. A filter is the wrong place for it:
+client was asked to add with `$in`, and for a while `meta.did`, `meta.root`,
+`meta.alg` and `meta.cid` stayed beside `accept`, for filters and `fields`.
+They are gone: a filter is the wrong place for it, and two ways to name
+forms, one of which leaks, are worse than one. A client reads a record's
+forms from the record itself. Why a filter can't do it:
 
 - **Defaults.** A client that leaves a condition out gets everything. Old
   clients, which never knew to add one for a hash function added after them,
@@ -763,8 +766,8 @@ client was asked to add with `$in`. A filter is the wrong place for it:
   one value does.
 - **Each part apart.** The root and the signing key are separate choices: a
   key record is signed by the root, so `"meta.alg": {"$in":
-  ["falcon-512-pub"]}` left out every key record, which a client needs to
-  check anything. A new type of root, or a DID method, changes the identity
+  ["falcon-512-pub"]}`, the spec's own example, left out every key record,
+  which a client needs to check anything. A new type of root, or a DID method, changes the identity
   itself, which no signing key's algorithm shows.
 
 **Unknown values and members are ignored, and `accept` exists from the

@@ -313,14 +313,15 @@ in the modes it names ([04 §5.4](../spec/04-records.md#54-indexes),
 - [x] Filtering by signature algorithm. Identities may sign with algorithms
   that some clients can't verify, and those clients should be able to ask for
   only the records they can. Relays answer it from the key records they hold
-  to check signatures, as `meta.alg`, and every relay must
+  to check signatures, and every relay must, by `accept`, below
   ([05 §2.2](../spec/05-relays.md#22-queries)).
 - [x] Clients declare what they can check, in a query's `accept`: DID
   methods, types of root and signing key, and types of CID, with defaults
   fixed at what this version defines, unknown values and members ignored,
-  and applied to joins, subscriptions and counts; `meta.did`, `meta.root`
-  and `meta.cid` beside `meta.alg`, `meta.cid` in place of `meta.hash`
-  ([05 §2.2](../spec/05-relays.md#22-queries),
+  and applied to joins, subscriptions and counts, the one way a query names
+  forms: no `meta` paths for them, which had done it badly, with no defaults,
+  no reach into joins and counts, and `$in` matching any one of a record's
+  CIDs rather than all ([05 §2.2](../spec/05-relays.md#22-queries),
   [rationale](rationale.md#clients-say-what-they-can-check)).
 - [x] Tell well-formed from supported: identities of other DID methods, CIDs
   of other codecs and hash functions, and keys of other types are values in
@@ -607,7 +608,7 @@ and index by, which relays serve and take at `/kinds/<kind>`
   ([rationale](rationale.md#raw-not-json)).
 - [x] Write CIDs in lowercase base32, as IPFS does, rather than base58btc,
   and keys as `did:key` writes them, base64url for SLH-DSA and the other
-  post-quantum keys; name types of CID in `accept` and `meta.cid`,
+  post-quantum keys; name types of CID in `accept`,
   `raw/sha2-256`, as `root` and `alg` name types of key, rather than their
   prefixes in hex ([01 §2](../spec/01-encoding.md#2-hashing),
   [rationale](rationale.md#base32-for-cids-base64url-for-payloads)).

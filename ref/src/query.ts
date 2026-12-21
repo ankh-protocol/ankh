@@ -6,8 +6,7 @@
 // been replaced by the sets they produce (see Store.query), and `project`
 // shapes a record as `fields` asks (see Store.answer).
 
-import { didMethod, keyTypeName } from './algs.ts';
-import { byteLength, CID_TYPES, cidType, fail, isObject, isTimestamp } from './codec.ts';
+import { byteLength, CID_TYPES, fail, isObject, isTimestamp } from './codec.ts';
 import { addressOf, HEADER, MEMBERS, valuesAt, type AnkhRecord, type Value } from './record.ts';
 import { FIELD_NAME, type IndexMap, type IndexMode } from './kinds.ts';
 import { workOf } from './work.ts';
@@ -82,16 +81,13 @@ export type MetaType = 'integer' | 'string' | 'boolean' | 'timestamp';
 
 /**
  * The `meta` fields this specification defines (05 §2.2), and their types.
- * `address`, `bytes`, `did`, `root`, `alg` and `cid` every relay gives; the
- * others, relays that say so (05 §5). A relay may give fields of its own besides.
+ * `address` and `bytes` every relay gives; the others, relays that say so
+ * (05 §5). A relay may give fields of its own besides. What forms a record
+ * has is for `accept`, not `meta` (05 §2.2).
  */
 export const CORE_META: Readonly<Record<string, MetaType>> = {
   address: 'string',
-  alg: 'string',
   bytes: 'integer',
-  cid: 'string',
-  did: 'string',
-  root: 'string',
   received: 'timestamp',
   score: 'integer',
   work: 'integer',
@@ -105,9 +101,8 @@ export type MetaOf = (e: AnkhRecord, name: string) => Scalar | undefined;
 
 /**
  * The `meta` values read from the record alone: its address, its size in
- * bytes of canonical form, its author's DID method and type of root, its
- * id's type of CID, and its work (05 §2.2). `alg` needs the key that signed it,
- * and `received` and `score` the relay.
+ * bytes of canonical form, and its work (05 §2.2). `received` and `score`
+ * need the relay.
  */
 export function recordMeta(e: AnkhRecord, name: string): Scalar | undefined {
   switch (name) {
@@ -115,13 +110,6 @@ export function recordMeta(e: AnkhRecord, name: string): Scalar | undefined {
       return e.slot !== undefined ? addressOf(e) : undefined;
     case 'bytes':
       return byteLength(e);
-    case 'cid':
-      return cidType(e.id);
-    case 'did':
-      return didMethod(e.author);
-    case 'root':
-      // A did:key identity is its own root (02 §1).
-      return didMethod(e.author) === 'key' ? keyTypeName(e.author) : undefined;
     case 'work':
       return workOf(e.id);
   }

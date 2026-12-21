@@ -85,8 +85,8 @@ names with `/` between them: every CID this version supports is
 length in bytes, as `raw/sha2-256/20` for SHA-256 cut to 20 bytes. A hash
 longer than its function gives, which the function never makes, leaves a
 CID with no type: it is well-formed, and no `accept` names it. A query's
-`accept` names the types a client can check, and `meta.cid` gives a
-record's ([05 §2.2](05-relays.md#22-queries)).
+`accept` names the types a client can check
+([05 §2.2](05-relays.md#22-queries)).
 
 Base32 is permanent. The multibase is part of how a CID is written, not of
 what it names, and Ankh never changes it, so that every CID has exactly one
@@ -197,8 +197,7 @@ checked. A record signed with one, or whose author holds one, can't be
 validated ([04 §2](04-records.md#2-validation)); anywhere else, as a value in
 a body, it is a key like any other
 ([04 §5.3](04-records.md#53-types)). A query's `accept` names the types a
-client can check, and `meta.alg` and `meta.root` give a record's
-([05 §2.2](05-relays.md#22-queries)).
+client can check ([05 §2.2](05-relays.md#22-queries)).
 
 ## 5. Keys and key CIDs
 

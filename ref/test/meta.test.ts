@@ -39,22 +39,10 @@ test('meta.bytes is a record\'s size in canonical form, signature and all', () =
   assert.deepEqual(s.answer({ where: { id: long.id }, fields: { sig: 0, 'body.content': 0, 'meta.bytes': 1 } })[0]!.meta, { bytes: byteLength(long) });
 });
 
-test('meta.did, meta.root, meta.alg and meta.cid: the author\'s DID method and root, the key that signed a record, and its id\'s type of CID', () => {
-  const { s } = world();
-  const e = record(ana, { at: 1, body: text('hi') });
-  assert.deepEqual(s.publish(e), { ok: true });
-  const falcon = { kind: { $nin: [KEY_KIND] }, 'meta.alg': { $in: ['falcon-512-pub'] } };
-  assert.deepEqual(ids(s.query({ where: falcon })), ids([e]));
-  // Key records are signed by the root.
-  assert.equal(s.query({ where: { kind: KEY_KIND, 'meta.alg': 'slhdsa-sha2-128s-pub' } }).length, 2);
-  assert.equal(s.query({ where: { kind: KEY_KIND, 'meta.alg': { $ne: 'slhdsa-sha2-128s-pub' } } }).length, 0);
-  assert.equal(s.query({ where: { 'meta.cid': { $nin: ['raw/sha2-256'] } } }).length, 0);
-  assert.equal(s.query({ where: { 'meta.did': { $ne: 'key' } } }).length, 0);
-  assert.equal(s.query({ where: { 'meta.root': 'slhdsa-sha2-128s-pub' } }).length, 3);
-  assert.deepEqual(s.answer({ where: { id: e.id }, fields: { id: 1, 'meta.did': 1, 'meta.root': 1, 'meta.alg': 1, 'meta.cid': 1 } }), [
-    { id: e.id, meta: { did: 'key', root: 'slhdsa-sha2-128s-pub', alg: 'falcon-512-pub', cid: 'raw/sha2-256' } },
-  ]);
-  assert.match(err(() => checkQuery({ where: { 'meta.hash': 'sha2-256' } })), /^unsupported: this relay doesn't give meta.hash/, 'meta.cid took its place');
+test('a record\'s forms are for accept, not meta: no meta.did, meta.root, meta.alg, meta.cid or meta.hash (05 §2.2)', () => {
+  for (const name of ['did', 'root', 'alg', 'cid', 'hash']) {
+    assert.match(err(() => checkQuery({ where: { ['meta.' + name]: 'x' } })), new RegExp('^unsupported: this relay doesn\'t give meta\\.' + name));
+  }
 });
 
 test('accept: what a client can check, the defaults what this version defines (05 §2.2)', () => {
@@ -153,7 +141,7 @@ test('meta paths: relays refuse those they don\'t give, and filters on one recor
   assert.match(err(() => checkQuery({ where: { 'meta.bytes.x': 1 } })), /^invalid: not a meta field/);
   assert.match(err(() => checkQuery({ where: { meta: 1 } })), /^invalid: unknown field meta/);
   assert.match(err(() => checkQuery({ where: { $text: 'x', 'meta.score': { $gt: 1 } } })), /only sorted on and sent/);
-  assert.match(err(() => checkQuery({ where: { 'meta.alg': { $all: ['a', 'b'] } } })), /could never match/);
+  assert.match(err(() => checkQuery({ where: { 'meta.address': { $all: ['a', 'b'] } } })), /could never match/);
   assert.match(err(() => checkRecordFilter({ 'meta.bytes': { $lt: 10 } })), /a filter on one record has no meta/);
 });
 
@@ -174,8 +162,8 @@ test('fields: the record without them; its id and only the paths given 1; all bu
   assert.deepEqual(one({ expires: 1, 'body.title': 1 }), { id: split.id });
   assert.deepEqual(one({ id: 1 }), { id: split.id });
   // meta values go with either mode.
-  assert.deepEqual(one({ sig: 0, 'meta.cid': 1 }), { ...unsigned, meta: { cid: 'raw/sha2-256' } });
-  assert.deepEqual(one({ 'meta.cid': 1 }), { ...split, meta: { cid: 'raw/sha2-256' } });
+  assert.deepEqual(one({ sig: 0, 'meta.bytes': 1 }), { ...unsigned, meta: { bytes: byteLength(split) } });
+  assert.deepEqual(one({ 'meta.bytes': 1 }), { ...split, meta: { bytes: byteLength(split) } });
   // query() finds the whole records, whatever fields says.
   assert.deepEqual(s.query({ where, fields: { id: 1 } }), [split]);
 });
@@ -201,5 +189,5 @@ test('fields: what is refused', () => {
 
 test('project without a store reads meta from the record alone', () => {
   const e: AnkhRecord = record(ana, { slot: 's', at: 1 });
-  assert.deepEqual(project(e, { id: 1, 'meta.address': 1, 'meta.alg': 1 }), { id: e.id, meta: { address: addressOf(e) } });
+  assert.deepEqual(project(e, { id: 1, 'meta.address': 1, 'meta.received': 1 }), { id: e.id, meta: { address: addressOf(e) } });
 });
