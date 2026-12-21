@@ -1,0 +1,34 @@
+// Fails the build if a page links to a page or section the site doesn't have,
+// so it gets fixed in the Markdown. Links to files with no page are already
+// text, with a warning (remarkLinks in markdown.ts).
+
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { AstroIntegration } from 'astro';
+
+export default function checkLinks(): AstroIntegration {
+  return {
+    name: 'ankh-check-links',
+    hooks: {
+      'astro:build:done': ({ dir, logger }) => {
+        const dist = fileURLToPath(dir);
+        const files = readdirSync(dist).filter((f) => f.endsWith('.html'));
+        const html = new Map(files.map((f) => [f, readFileSync(join(dist, f), 'utf8')]));
+        const ids = new Map([...html].map(([f, s]) => [f, new Set([...s.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]))]));
+        const broken: string[] = [];
+        for (const [file, source] of html) {
+          for (const [, href] of source.matchAll(/<a [^>]*href="([^"]+)"/g)) {
+            if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('/') || href.startsWith('kinds/')) continue;
+            const [path, hash] = href.split('#');
+            const target = path || file;
+            if (!html.has(target)) broken.push(`${file}: no page ${target}`);
+            else if (hash && !ids.get(target)!.has(decodeURIComponent(hash))) broken.push(`${file}: no #${hash} in ${target}`);
+          }
+        }
+        for (const b of new Set(broken)) logger.error(b);
+        if (broken.length) throw new Error(`${broken.length} broken links`);
+      },
+    },
+  };
+}

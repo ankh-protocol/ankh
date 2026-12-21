@@ -1,0 +1,83 @@
+---
+// Every page: the top bar, the sidebar of contents, the page itself with the
+// pager and footer below it, and "On this page" beside it.
+
+import type { MarkdownHeading } from 'astro';
+import frauncesUrl from '@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2?url';
+import interItalicUrl from '@fontsource-variable/inter/files/inter-latin-opsz-italic.woff2?url';
+import interUrl from '@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2?url';
+import monoUrl from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url';
+import Pager from '../components/Pager.astro';
+import Sidebar from '../components/Sidebar.astro';
+import Toc from '../components/Toc.astro';
+import { ANKH, ICONS } from '../icons';
+import { DESCRIPTION, NAME, type Page, sources, STATUS, TITLE } from '../site';
+import '../styles/style.css';
+
+interface Props {
+  page: Page;
+  title: string;
+  headings: MarkdownHeading[];
+}
+
+const { page, title, headings } = Astro.props;
+const isIndex = page.out === 'index.html';
+const pageTitle = isIndex ? TITLE : `${title} · ${TITLE}`;
+
+const face = (family: string, url: string, weight: string, style = 'normal') =>
+  `@font-face{font-family:'${family}';font-style:${style};font-display:swap;font-weight:${weight};src:url(${url}) format('woff2-variations')}`;
+const fonts = [
+  face('Inter', interUrl, '100 900'),
+  face('Inter', interItalicUrl, '100 900', 'italic'),
+  face('Fraunces', frauncesUrl, '100 900'),
+  face('JetBrains Mono', monoUrl, '100 800'),
+].join('\n');
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={DESCRIPTION} />
+    <meta name="theme-color" content="#fbf8f1" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d0f15" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href={interUrl} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={frauncesUrl} as="font" type="font/woff2" crossorigin />
+    <style is:inline set:html={fonts} />
+    <script is:inline>
+      try {
+        var t = localStorage.getItem('theme');
+        if (t) document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+  </head>
+  <body class={isIndex ? 'home' : 'doc'}>
+    <input type="checkbox" id="menu-toggle" hidden />
+    <header class="topbar">
+      <label for="menu-toggle" class="icon-button menu-button" aria-label="Menu" set:html={ICONS.menu} />
+      <a class="brand" href="index.html"><Fragment set:html={ANKH} /><span>{NAME}</span></a>
+      <span class="spacer"></span>
+      <button type="button" class="icon-button theme-toggle" aria-label="Switch between light and dark" set:html={ICONS.sun + ICONS.moon} />
+    </header>
+    <div class="layout">
+      <nav class="sidebar" aria-label="Contents">
+        <Sidebar active={page} />
+      </nav>
+      <main>
+        <article>
+          <slot />
+        </article>
+        <Pager page={page} />
+        <footer class="footer">
+          <span><Fragment set:html={ANKH} /> {TITLE} · {STATUS}</span>
+          <span>Source: {sources(page).map((s, i) => <>{i > 0 && ', '}<code>{s}</code></>)}</span>
+        </footer>
+      </main>
+      <Toc headings={headings} />
+    </div>
+    <script src="../scripts/site.ts"></script>
+  </body>
+</html>

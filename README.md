@@ -135,13 +135,14 @@ npm run bench                  # timings on 100,000 records
 ## Website
 
 [`site/`](site/) builds this specification into a static website with
-navigation, in `site/dist`:
+navigation, in `site/dist`, with [Astro](https://astro.build):
 
 ```sh
 cd site
 npm ci
-npm run build     # also warns about links to headings that don't exist
-npm run dev       # serves it at http://localhost:8642, rebuilding and reloading on changes
+npm run build     # fails on links to pages or headings that don't exist
+npm run dev       # serves it at http://localhost:8642, reloading on changes
+npm run check     # type check
 ```
 
 Its Kinds page lists the kinds [04 §10](spec/04-records.md#10-kinds-this-specification-defines)

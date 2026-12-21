@@ -1,0 +1,30 @@
+---
+// The contents: every page in reading order, under their groups.
+
+import { getCollection } from 'astro:content';
+import { chapter, type Page, PAGES } from '../site';
+
+interface Props {
+  active: Page;
+}
+
+const { active } = Astro.props;
+const titles = new Map((await getCollection('pages')).map((e) => [e.id, e.data.nav ?? e.data.title]));
+---
+
+<ul>
+  {
+    PAGES.map((p) => {
+      if ('group' in p) return <li class="group">{p.group}</li>;
+      const [num, name] = chapter(titles.get(p.out) ?? p.src);
+      return (
+        <li>
+          <a href={p.out} aria-current={p.out === active.out ? 'page' : undefined}>
+            {num && <span class="num">{num}</span>}
+            {name}
+          </a>
+        </li>
+      );
+    })
+  }
+</ul>

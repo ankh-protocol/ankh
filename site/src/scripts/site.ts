@@ -13,11 +13,11 @@ document.querySelector('.theme-toggle')?.addEventListener('click', () => {
   } catch {}
 });
 
-for (const button of document.querySelectorAll('.code .copy')) {
+for (const button of document.querySelectorAll<HTMLButtonElement>('.code .copy')) {
   button.addEventListener('click', async () => {
-    const code = button.closest('.code').querySelector('pre code');
+    const code = button.closest('.code')!.querySelector('pre code')!;
     try {
-      await navigator.clipboard.writeText(code.textContent);
+      await navigator.clipboard.writeText(code.textContent ?? '');
       button.textContent = 'Copied';
     } catch {
       button.textContent = 'Failed';
@@ -27,21 +27,21 @@ for (const button of document.querySelectorAll('.code .copy')) {
 }
 
 // Following a link in the mobile menu closes it.
-const menu = document.getElementById('menu-toggle');
+const menu = document.getElementById('menu-toggle') as HTMLInputElement;
 for (const link of document.querySelectorAll('.sidebar a')) link.addEventListener('click', () => (menu.checked = false));
 
 // The current section is the last heading above the top third of the screen.
-const links = new Map([...document.querySelectorAll('.toc a')].map((a) => [decodeURIComponent(a.hash.slice(1)), a]));
-const headings = [...links.keys()].map((id) => document.getElementById(id)).filter(Boolean);
+const links = new Map([...document.querySelectorAll<HTMLAnchorElement>('.toc a')].map((a) => [decodeURIComponent(a.hash.slice(1)), a]));
+const headings = [...links.keys()].map((id) => document.getElementById(id)).filter((h): h is HTMLElement => h !== null);
 if (headings.length) {
-  let current;
+  let current: HTMLElement | undefined;
   const update = () => {
     const line = innerHeight / 3;
     let active = headings[0];
     for (const h of headings) if (h.getBoundingClientRect().top <= line) active = h;
     if (active === current) return;
-    links.get(current?.id)?.removeAttribute('aria-current');
-    links.get(active.id).setAttribute('aria-current', 'true');
+    if (current) links.get(current.id)?.removeAttribute('aria-current');
+    links.get(active.id)!.setAttribute('aria-current', 'true');
     current = active;
   };
   addEventListener('scroll', update, { passive: true });
