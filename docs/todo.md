@@ -207,7 +207,7 @@ A kind is its definition's CID, served at `/kinds/<kind>` ([04 §3](../spec/04-r
 - [x] Publishing definitions: `PUT /kinds/<kind>`, docs in `kind-info` ([04 §7.2](../spec/04-records.md#72-kind-information)).
 - [x] Conventions page ([09](../spec/09-conventions.md)) of shared field names, types, indexes.
 - [ ] Standard definitions for common kinds, and who publishes them.
-- [ ] Audit flags (`storage`, `expires`, `maxLifetime`, `deletable`, `store`, `scope`; [04 §3.2](../spec/04-records.md#32-definitions)). `editable` is gone. Open: is `store: false` a short `expires`? Is `deletable` relay policy?
+- [ ] Audit flags (`storage`, `expires`, `maxLifetime`, `deletable`, `publish`, `spaces`, `scope`; [04 §3.2](../spec/04-records.md#32-definitions)). `editable` is gone. Open: is `publish: "pass"` a short `expires`? Is `deletable` relay policy?
 - [ ] Evolving the schema language ([04 §3.5](../spec/04-records.md#35-checking-a-definition)): a version in definitions, or relays declare which schema they check.
 - [x] String patterns: linear-time I-Regexp ([04 §3.3](../spec/04-records.md#33-types)).
 - [ ] Publish a linear-time I-Regexp matcher for JS; `ref/src/iregexp.ts` could be it.

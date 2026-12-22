@@ -153,7 +153,7 @@ The definition sets storage, not a number range
 | regular | `addressable`, random slot; `regular` where immutable |
 | replaceable | `addressable`, slot `""` |
 | parameterized replaceable | `addressable` |
-| ephemeral | `store: false`, or short `expires` |
+| ephemeral | `publish: "pass"`, or short `expires` |
 
 ### Last write wins, and says so
 

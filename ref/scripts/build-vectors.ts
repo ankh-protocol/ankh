@@ -305,8 +305,8 @@ function kindVectors() {
     { name: 'route (the spec\'s example, 04 §3.4)', definition: route },
     { name: 'place: a mode no document defines yet, geo, which stores leave out', definition: place },
     {
-      name: 'presence: not stored, only passed to live subscribers (store false)',
-      definition: { name: 'presence', storage: 'regular', store: false, expires: 'required', maxLifetime: 300, fields: { status: { type: 'string', values: ['online', 'away'] } } } as Definition,
+      name: 'presence: not stored, only passed to live subscribers (publish pass)',
+      definition: { name: 'presence', storage: 'regular', publish: 'pass', expires: 'required', maxLifetime: 300, fields: { status: { type: 'string', values: ['online', 'away'] } } } as Definition,
     },
     {
       name: 'badge: addressable, never deleted (deletable false)',
@@ -338,7 +338,8 @@ function kindVectors() {
     { name: 'scope naming a field that isn\'t a string or a url', definition: regular({ n: { type: 'integer' } }, { scope: ['n'] }) },
     { name: 'maxLifetime with expires forbidden', definition: regular({}, { expires: 'forbidden', maxLifetime: 60 }) },
     { name: 'editable, which definitions no longer have', definition: { name: 'example', storage: 'addressable', slot: { type: 'string' }, editable: false, fields: {} } },
-    { name: 'store that isn\'t a boolean', definition: regular({}, { store: 'no' }) },
+    { name: 'publish that isn\'t store, pass or refuse', definition: regular({}, { publish: 'no' }) },
+    { name: 'store, which publish replaced', definition: regular({}, { store: false }) },
     { name: 'exact on an object', definition: regular({ o: { type: 'object', fields: {}, index: ['exact'] } }) },
     { name: 'exact on an array of arrays', definition: regular({ a: { type: 'array', of: { type: 'array', of: { type: 'string' } }, index: ['exact'] } }) },
     { name: 'exact on base64url', definition: regular({ b: { type: 'base64url', index: ['exact'] } }) },

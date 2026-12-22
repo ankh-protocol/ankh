@@ -99,8 +99,9 @@ Besides [04 §2](04-records.md#2-validation), a record with `space` is valid
 only if:
 
 1. `space` is the short-form address of a record of kind `space`.
-2. Its kind isn't `key` or `auth`. (Definitions are never in a space:
-   [05 §6](05-relays.md#6-kinds).)
+2. Its kind doesn't say `spaces` `false`, as `key` and `auth` do
+   ([04 §3.2](04-records.md#32-definitions)). (Definitions are never in a
+   space: [05 §6](05-relays.md#6-kinds).)
 3. A `space` record's `space` is its own address.
 
 Records of kind `space` and `member` without `space` are invalid.

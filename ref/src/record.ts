@@ -7,7 +7,6 @@ import { AnkhError, cidOf, describeCid, expectMembers, expectTimestamp, fail, is
 import {
   checkValue,
   standardKinds,
-  AUTH_KIND,
   DELETION_KIND,
   indexedBody,
   indexOf,
@@ -160,6 +159,7 @@ export function checkAgainstKind(e: AnkhRecord, d: Definition): void {
   const addressable = isAddressable(e);
   if (d.storage === 'addressable' && !addressable) fail('invalid', `kind ${d.name} is addressable, so its records have slot and updated`);
   if (d.storage === 'regular' && addressable) fail('invalid', `kind ${d.name} is regular, so its records have no slot, updated or prev`);
+  if (d.spaces === false && e.space !== undefined) fail('invalid', `records of kind ${d.name} are never in a space`);
   if (addressable) checkValue(d.slot!, e.slot, 'slot', d.types);
   const expires = d.expires ?? 'optional';
   if (expires === 'forbidden' && e.expires !== undefined) fail('invalid', `records of kind ${d.name} cannot expire`);
@@ -249,7 +249,6 @@ function checkSpace(x: Record<string, unknown>): void {
       fail('invalid', 'space must be the address of a space record');
     }
     if (!isIdentity(space.owner)) fail('unsupported', `space: this version doesn't support the identity ${space.owner}`);
-    if (x.kind === KEY_KIND || x.kind === AUTH_KIND) fail('invalid', 'key and auth records are never in a space');
     if (x.kind === SPACE_KIND && x.space !== formatAddress(x.author as string, SPACE_KIND, x.slot as string)) {
       fail('invalid', 'a space record is in itself: its space is its own address');
     }

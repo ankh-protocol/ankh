@@ -464,6 +464,12 @@ say what it names (`target`)**
   and deletable (`target`). In a space a moderator's reach is
   `self-or-moderator`, which a kind opts into, so no kind gives moderators
   power over others' records by saying `self`.
+- `auth` needed two: never in a space (`spaces`, which `key` shares), and
+  never published (`publish` `refuse`). It's a bearer token, so a relay that
+  stored one would hand it to anyone who asked. `publish` replaced the
+  boolean `store`: kept, passed on, or refused is one choice, not two flags.
+- That an auth record names this relay stays with what `auth` does: only the
+  relay it's sent to can tell, when it's used.
 - What stays in 04 §3.7 is what a kind does to other records (revocation,
   deletion, authentication, access), not what makes one valid.
 

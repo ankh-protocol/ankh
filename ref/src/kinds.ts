@@ -85,8 +85,10 @@ export interface Definition {
   maxLifetime?: number;
   /** `false` if deletions can't remove records of the kind (04 §6). */
   deletable?: boolean;
-  /** `false` if relays only pass records of the kind to live subscribers, and never store them (04 §5). */
-  store?: boolean;
+  /** What relays do with a record of the kind published to them: `store` it (the default), only `pass` it to live subscribers, or `refuse` it (04 §3.2, §5). */
+  publish?: 'store' | 'pass' | 'refuse';
+  /** `false` if records of the kind are never in a space (04 §3.2, 11 §2). */
+  spaces?: boolean;
   scope?: string[];
 }
 
@@ -152,7 +154,8 @@ export const DEFINITION_SCHEMA: { types: Record<string, Type>; fields: Record<st
     expires: { type: 'string', values: ['forbidden', 'optional', 'required'] },
     maxLifetime: { type: 'integer', min: 1 },
     deletable: { type: 'boolean' },
-    store: { type: 'boolean' },
+    publish: { type: 'string', values: ['store', 'pass', 'refuse'] },
+    spaces: { type: 'boolean' },
     types: { type: 'map', of: { type: 'ref', to: 'type' }, max: 64 },
     fields: { type: 'map', of: { type: 'ref', to: 'type' }, max: 64 },
     required: { type: 'array', of: { type: 'string', max: 64 }, max: 64, unique: true },
@@ -170,6 +173,7 @@ export const KEY_DEFINITION: Definition = {
   slot: { type: 'cid', from: ['allow', 'key'] },
   expires: 'forbidden',
   deletable: false,
+  spaces: false,
   fields: {
     key: { type: 'key', role: 'signing' },
     allow: { type: 'array', of: { type: 'filter', max: 1024 }, min: 1, max: 8 },
@@ -202,6 +206,8 @@ export const DELETION_DEFINITION: Definition = {
 export const AUTH_DEFINITION: Definition = {
   name: 'auth',
   storage: 'regular',
+  publish: 'refuse',
+  spaces: false,
   expires: 'required',
   maxLifetime: 600,
   fields: {
@@ -498,9 +504,9 @@ export function isDeletable(d: Definition): boolean {
   return d.deletable !== false;
 }
 
-/** Do relays store records of this kind, or only pass them to live subscribers (04 §5)? */
-export function isStored(d: Definition): boolean {
-  return d.store !== false;
+/** What relays do with a record of this kind published to them (04 §3.2, §5). */
+export function publishOf(d: Definition): 'store' | 'pass' | 'refuse' {
+  return d.publish ?? 'store';
 }
 
 /** The kinds 04 §7 lists alone. */

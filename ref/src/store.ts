@@ -23,7 +23,7 @@ import {
   DELETION_KIND,
   INDEX_MODES,
   isDeletable,
-  isStored,
+  publishOf,
   KEY_KIND,
   kindOf,
   MEMBER_KIND,
@@ -375,6 +375,9 @@ export class Store {
       const message = v.reason.startsWith(`${code}: `) ? v.reason.slice(code.length + 2) : v.reason;
       return { ok: false, code, message };
     }
+    const kind = this.definition(e.kind)!;
+    // A kind used only where the protocol carries it, as auth records are in requests, is never published (04 §3.2).
+    if (publishOf(kind) === 'refuse') return { ok: false, code: 'invalid', message: `records of kind ${kind.name} are never published` };
     if (e.slot !== undefined) {
       // A version dated after another keeps each field with ratchet, at its value or a later one (04 §4.4): a revoked key stays revoked (03 §4).
       const d = this.definition(e.kind)!;
@@ -484,7 +487,7 @@ export class Store {
     if (this.backend.get(e.id)) return { ok: true, duplicate: true };
     const d = this.definition(e.kind);
     // A kind that isn't stored is passed to live subscribers only; this store has none to pass it to (04 §5, 05 §2.5).
-    if (d && !isStored(d)) return { ok: true, stored: false };
+    if (d && publishOf(d) === 'pass') return { ok: true, stored: false };
     if (this.isExpired(e)) return { ok: false, code: 'expired', message: 'the record has expired' };
     if (!isAddressable(e)) {
       if (this.deletable(e)) {

@@ -335,10 +335,10 @@ test('a deletion by id never removes another author\'s record or a deletion, and
   refused(s.publish(ev({ kind: DELETION_KIND, at: 11, body: { addresses: [formatAddress(me, KEY_KIND, erin.signing(0).id)] } })), 'invalid', /records of kind key can't be deleted/);
 });
 
-/** Kinds whose definitions set deletable or store (04 §3.2). */
+/** Kinds whose definitions set deletable or publish (04 §3.2). */
 const RECEIPT: Definition = { name: 'receipt', storage: 'regular', deletable: false, fields: { content: { type: 'string' } } };
 const BADGE: Definition = { name: 'badge', storage: 'addressable', slot: { type: 'string' }, deletable: false, fields: { content: { type: 'string' } } };
-const PRESENCE: Definition = { name: 'presence', storage: 'regular', store: false, fields: { status: { type: 'string', values: ['online', 'away'] } } };
+const PRESENCE: Definition = { name: 'presence', storage: 'regular', publish: 'pass', fields: { status: { type: 'string', values: ['online', 'away'] } } };
 const RECEIPT_KIND = kindOf(RECEIPT);
 const BADGE_KIND = kindOf(BADGE);
 const PRESENCE_KIND = kindOf(PRESENCE);

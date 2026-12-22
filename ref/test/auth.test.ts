@@ -42,3 +42,13 @@ test('an auth record is refused when it is malformed, dated in the future, or it
   const long = createAuth({ author: gus.identity, signer: gus.signing(0), relay: RELAY, now, lifetime: 3_600_000 });
   assert.equal(no(authHeader(long)).code, 'auth-required');
 });
+
+test('an auth record is a bearer token, so a relay refuses it published, and serves it to no one (04 §3.2)', () => {
+  const now = T0 + 1_000_000;
+  const s = storeWith(() => now, [gus]);
+  const auth = createAuth({ author: gus.identity, signer: gus.signing(0), relay: RELAY, now });
+  const r = s.publish(auth);
+  assert.ok(!r.ok && r.code === 'invalid' && /never published/.test(r.message), JSON.stringify(r));
+  assert.equal(s.query({ where: { kind: auth.kind } }).length, 0);
+  assert.ok(checkAuth(authHeader(auth), s, RELAY)!.ok, 'and it still authenticates');
+});

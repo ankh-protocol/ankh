@@ -15,6 +15,7 @@
         },
         "expires": "forbidden",
         "deletable": false,
+        "spaces": false,
         "fields": {
           "key": {
             "type": "key",
@@ -59,7 +60,7 @@
           "key"
         ]
       },
-      "id": "bafkreihlyvq64aol7tr7dkgmk5o5j6gda7qu6cnbfqinm26aypb35odlvm",
+      "id": "bafkreiaizzkvaoskydpikkjwxv2wps2tmwtbet7qgibd25vscd4572ot2i",
       "indexes": {}
     },
     {
@@ -127,6 +128,8 @@
       "definition": {
         "name": "auth",
         "storage": "regular",
+        "publish": "refuse",
+        "spaces": false,
         "expires": "required",
         "maxLifetime": 600,
         "fields": {
@@ -141,7 +144,7 @@
           "relay"
         ]
       },
-      "id": "bafkreibjr67kaov5fhj63cqcnpsjaii5granzzbdveprw3bzqhdtgfhr4m",
+      "id": "bafkreievfnrlpf2cqxd6yiqyjj5a2osprreh7dk57qqlfsuoff6q7psafy",
       "indexes": {}
     },
     {
@@ -1184,11 +1187,11 @@
       }
     },
     {
-      "name": "presence: not stored, only passed to live subscribers (store false)",
+      "name": "presence: not stored, only passed to live subscribers (publish pass)",
       "definition": {
         "name": "presence",
         "storage": "regular",
-        "store": false,
+        "publish": "pass",
         "expires": "required",
         "maxLifetime": 300,
         "fields": {
@@ -1201,7 +1204,7 @@
           }
         }
       },
-      "id": "bafkreia5hzzuhdwkpsewdn7bjuijumls7xafeiype2sr4kdedxpoqxsosq",
+      "id": "bafkreicmdmxzbjw7aarpyoewuvvcul4ymsekd5qfep3t6c4vhkhi2jqdxq",
       "indexes": {}
     },
     {
@@ -2229,14 +2232,24 @@
       "reason": "definition: unknown member editable"
     },
     {
-      "name": "store that isn't a boolean",
+      "name": "publish that isn't store, pass or refuse",
       "definition": {
         "name": "example",
         "storage": "regular",
         "fields": {},
-        "store": "no"
+        "publish": "no"
       },
-      "reason": "definition.store: must be true or false"
+      "reason": "definition.publish: must be one of \"store\", \"pass\", \"refuse\""
+    },
+    {
+      "name": "store, which publish replaced",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {},
+        "store": false
+      },
+      "reason": "definition: unknown member store"
     },
     {
       "name": "exact on an object",
@@ -3269,12 +3282,12 @@
     },
     {
       "name": "the definition of key, a kind 04 §7 lists: already known",
-      "cid": "bafkreihlyvq64aol7tr7dkgmk5o5j6gda7qu6cnbfqinm26aypb35odlvm",
-      "bytes": "eyJkZWxldGFibGUiOmZhbHNlLCJleHBpcmVzIjoiZm9yYmlkZGVuIiwiZmllbGRzIjp7ImFsbG93Ijp7Im1heCI6OCwibWluIjoxLCJvZiI6eyJtYXgiOjEwMjQsInR5cGUiOiJmaWx0ZXIifSwidHlwZSI6ImFycmF5In0sImNvbnRlbnQiOnsidHlwZSI6InN0cmluZyJ9LCJlbmRvcnNlZCI6eyJtaW4iOjEsIm9mIjp7InR5cGUiOiJpZCJ9LCJ0eXBlIjoiYXJyYXkiLCJ1bmlxdWUiOnRydWV9LCJrZXkiOnsicm9sZSI6InNpZ25pbmciLCJ0eXBlIjoia2V5In0sIm5hbWUiOnsidHlwZSI6InN0cmluZyJ9LCJyZXZva2VkIjp7InJhdGNoZXQiOnRydWUsInR5cGUiOiJzdHJpbmciLCJ2YWx1ZXMiOlsicmV0aXJlZCIsImNvbXByb21pc2VkIl19LCJ1bnRpbCI6eyJ0eXBlIjoidGltZXN0YW1wIn19LCJuYW1lIjoia2V5IiwicmVxdWlyZWQiOlsia2V5Il0sInNsb3QiOnsiZnJvbSI6WyJhbGxvdyIsImtleSJdLCJ0eXBlIjoiY2lkIn0sInN0b3JhZ2UiOiJhZGRyZXNzYWJsZSJ9",
+      "cid": "bafkreiaizzkvaoskydpikkjwxv2wps2tmwtbet7qgibd25vscd4572ot2i",
+      "bytes": "eyJkZWxldGFibGUiOmZhbHNlLCJleHBpcmVzIjoiZm9yYmlkZGVuIiwiZmllbGRzIjp7ImFsbG93Ijp7Im1heCI6OCwibWluIjoxLCJvZiI6eyJtYXgiOjEwMjQsInR5cGUiOiJmaWx0ZXIifSwidHlwZSI6ImFycmF5In0sImNvbnRlbnQiOnsidHlwZSI6InN0cmluZyJ9LCJlbmRvcnNlZCI6eyJtaW4iOjEsIm9mIjp7InR5cGUiOiJpZCJ9LCJ0eXBlIjoiYXJyYXkiLCJ1bmlxdWUiOnRydWV9LCJrZXkiOnsicm9sZSI6InNpZ25pbmciLCJ0eXBlIjoia2V5In0sIm5hbWUiOnsidHlwZSI6InN0cmluZyJ9LCJyZXZva2VkIjp7InJhdGNoZXQiOnRydWUsInR5cGUiOiJzdHJpbmciLCJ2YWx1ZXMiOlsicmV0aXJlZCIsImNvbXByb21pc2VkIl19LCJ1bnRpbCI6eyJ0eXBlIjoidGltZXN0YW1wIn19LCJuYW1lIjoia2V5IiwicmVxdWlyZWQiOlsia2V5Il0sInNsb3QiOnsiZnJvbSI6WyJhbGxvdyIsImtleSJdLCJ0eXBlIjoiY2lkIn0sInNwYWNlcyI6ZmFsc2UsInN0b3JhZ2UiOiJhZGRyZXNzYWJsZSJ9",
       "expected": {
         "status": 200,
         "body": {
-          "cid": "bafkreihlyvq64aol7tr7dkgmk5o5j6gda7qu6cnbfqinm26aypb35odlvm",
+          "cid": "bafkreiaizzkvaoskydpikkjwxv2wps2tmwtbet7qgibd25vscd4572ot2i",
           "duplicate": true
         }
       }

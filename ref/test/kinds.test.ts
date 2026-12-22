@@ -42,9 +42,9 @@ const defErr = (d: unknown) => err(() => checkDefinition(d));
 const regular = (fields: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ name: 'x', storage: 'regular', fields, ...more });
 
 test('the kinds the spec defines have the ids it lists (04 §3.7, §7)', () => {
-  assert.equal(KEY_KIND, 'bafkreihlyvq64aol7tr7dkgmk5o5j6gda7qu6cnbfqinm26aypb35odlvm');
+  assert.equal(KEY_KIND, 'bafkreiaizzkvaoskydpikkjwxv2wps2tmwtbet7qgibd25vscd4572ot2i');
   assert.equal(DELETION_KIND, 'bafkreigknq6yui63gtkadgef7zmgszu6gkjy2tilhzfjzqhbyn7vptndky');
-  assert.equal(AUTH_KIND, 'bafkreibjr67kaov5fhj63cqcnpsjaii5granzzbdveprw3bzqhdtgfhr4m');
+  assert.equal(AUTH_KIND, 'bafkreievfnrlpf2cqxd6yiqyjj5a2osprreh7dk57qqlfsuoff6q7psafy');
   assert.equal(PROFILE_KIND, 'bafkreiapujdtzhpao7fmoqlc2ouhjhbls6bj2qogho3xx7lybwcm64yqqa');
   assert.equal(ENCRYPTION_KEY_KIND, 'bafkreicnluua6a2vmx6hzdjhpdz77xgu7lytt6zrmhr2iatr5z2vjjgfhy');
   assert.equal(CHANNEL_MESSAGE_KIND, 'bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli');
@@ -143,15 +143,20 @@ test('definitions: required, scope, expires and maxLifetime', () => {
   assert.equal(defErr(regular({}, { maxLifetime: 60 })), 'no error', 'no expires is optional');
   assert.match(defErr(regular({}, { expires: 'forbidden', maxLifetime: 60 })), /maxLifetime: not with expires forbidden/);
   assert.match(defErr(regular({}, { maxLifetime: 0 })), /maxLifetime: must be at least 1/);
-  // deletable and store (04 §3.2): booleans. There is no editable: an addressable record can always be replaced.
+  // deletable and spaces (04 §3.2): booleans. There is no editable: an addressable record can always be replaced.
   const addressable = (more: Record<string, unknown>) => defErr({ name: 'x', storage: 'addressable', slot: { type: 'string' }, fields: {}, ...more });
   for (const v of [true, false]) {
-    assert.equal(addressable({ deletable: v, store: v }), 'no error');
-    assert.equal(defErr(regular({}, { deletable: v, store: v })), 'no error');
+    assert.equal(addressable({ deletable: v, spaces: v }), 'no error');
+    assert.equal(defErr(regular({}, { deletable: v, spaces: v })), 'no error');
     assert.match(addressable({ editable: v }), /unknown member editable/);
   }
   assert.match(addressable({ deletable: 'no' }), /deletable: must be true or false/);
-  assert.match(defErr(regular({}, { store: 0 })), /store: must be true or false/);
+  assert.match(defErr(regular({}, { spaces: 0 })), /spaces: must be true or false/);
+  // publish: store, pass or refuse. store, the boolean it replaced, is gone.
+  for (const publish of ['store', 'pass', 'refuse']) assert.equal(defErr(regular({}, { publish })), 'no error', publish);
+  assert.match(defErr(regular({}, { publish: false })), /publish: must be a string/);
+  assert.match(defErr(regular({}, { publish: 'drop' })), /publish: must be one of/);
+  assert.match(defErr(regular({}, { store: false })), /unknown member store/);
   assert.match(defErr(regular({}, { expires: 'never' })), /expires: must be one of/);
 });
 

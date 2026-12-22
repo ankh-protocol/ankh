@@ -137,8 +137,8 @@ Location: https://relay.example.com/query?q=%7B%22versions%22%3A%22all%22%2C%22w
 | `overwrote` | Previous current version, not named in `prev` |
 | `current` | Current version, when this isn't it (kept as an old version) |
 
-Unstored kinds ([04 §5](04-records.md#5-expiration)): validated, sent to
-subscriptions, `202` with `id`, no `Location`.
+Kinds with `publish` `pass` ([04 §5](04-records.md#5-expiration)): validated,
+sent to subscriptions, `202` with `id`, no `Location`.
 
 A version is taken whatever its `prev` names; the latest `updated` is current
 ([04 §4.1](04-records.md#41-addresses)). On `overwrote`, a client that cares
@@ -520,6 +520,8 @@ see [08 §2.3](08-signers.md#23-sign)):
 {
   "name": "auth",
   "storage": "regular",
+  "publish": "refuse",
+  "spaces": false,
   "expires": "required",
   "maxLifetime": 600,
   "fields": {
@@ -531,7 +533,9 @@ see [08 §2.3](08-signers.md#23-sign)):
 ```
 
 - The relay validates it as any record (`future` included), checks `relay`
-  and expiry, and treats the request as from its `author`. It isn't stored.
+  and expiry, and treats the request as from its `author`. It isn't stored,
+  and relays refuse it published (`publish` `refuse`,
+  [04 §3.2](04-records.md#32-definitions)).
 - Clients reuse it until near expiry. **It's a bearer token:** HTTPS only,
   to the relay it names.
 - It decides space access ([11 §6](11-spaces.md#6-what-relays-do)).
@@ -691,12 +695,12 @@ A relay MUST serve every kind it has, as the exact canonical UTF-8 bytes
 ([01 §1](01-encoding.md#1-json-and-canonical-form)):
 
 ```http
-GET /ankh/kinds/bafkreihlyvq64aol7tr7dkgmk5o5j6gda7qu6cnbfqinm26aypb35odlvm HTTP/1.1
+GET /ankh/kinds/bafkreiaizzkvaoskydpikkjwxv2wps2tmwtbet7qgibd25vscd4572ot2i HTTP/1.1
 
 HTTP/1.1 200 OK
 Content-Type: application/json
 Cache-Control: public, max-age=29030400, immutable
-ETag: "bafkreihlyvq64aol7tr7dkgmk5o5j6gda7qu6cnbfqinm26aypb35odlvm"
+ETag: "bafkreiaizzkvaoskydpikkjwxv2wps2tmwtbet7qgibd25vscd4572ot2i"
 
 {"deletable":false,"expires":"forbidden","fields":{…},"name":"key",…}
 ```

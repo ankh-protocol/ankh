@@ -145,7 +145,8 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
 | `expires` | string | no | `forbidden`, `optional` (default), `required` |
 | `maxLifetime` | integer | no | Max seconds to `expires` |
 | `deletable` | boolean | no | Default `true` (§6) |
-| `store` | boolean | no | `false`: live only (§5); default `true` |
+| `publish` | string | no | What relays do with one published: `store` (default), `pass` to live subscribers only (§5), or `refuse` |
+| `spaces` | boolean | no | `false`: never in a space ([11 §2](11-spaces.md#2-records-in-a-space)); default `true` |
 | `scope` | array of strings | no | ≤ 8 `string`/`url` fields for signers ([08 §2.3](08-signers.md#23-sign)) |
 
 ```json
@@ -426,7 +427,8 @@ a field of an addressable kind with `values`, `target` only on a field's
     "expires": { "type": "string", "values": ["forbidden", "optional", "required"] },
     "maxLifetime": { "type": "integer", "min": 1 },
     "deletable": { "type": "boolean" },
-    "store": { "type": "boolean" },
+    "publish": { "type": "string", "values": ["store", "pass", "refuse"] },
+    "spaces": { "type": "boolean" },
     "types": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
     "fields": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
     "required": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 64, "unique": true },
@@ -453,7 +455,7 @@ definitions:
 | --- | --- |
 | `key` | decide what its key may still sign: `until`, revocation, `endorsed` ([03 §5](03-keys.md#5-what-relays-and-clients-do)) |
 | `deletion` | remove what it names, keep it as a tombstone, refuse what it removed (§6) |
-| `auth` | authenticate the request ([05 §4](05-relays.md#4-authentication)) |
+| `auth` | authenticate a request whose `relay` is the relay's base URL ([05 §4](05-relays.md#4-authentication)) |
 | `space` | restrict reads to members ([11 §1](11-spaces.md#1-the-space-record)) |
 | `member` | grant access ([11 §3](11-spaces.md#3-members)) |
 
@@ -536,8 +538,10 @@ Sort by `published`, so edits don't bump records.
 
 - After `expires`, the record is invalid and stores MUST NOT serve it.
 - Relays MAY only pass on records expiring within a minute.
-- Kinds with `store` `false` are only passed to live subscribers
-  ([05 §2.5](05-relays.md#25-subscriptions)).
+- Kinds with `publish` `pass` are only passed to live subscribers
+  ([05 §2.5](05-relays.md#25-subscriptions)). Kinds with `publish` `refuse`
+  are used only where the protocol carries them, as `auth` records are in
+  requests: relays refuse them published, with `invalid`.
 
 ## 6. Deletion
 
@@ -579,9 +583,9 @@ space, the owner's and moderators' may name anyone's
 
 | Name | Id | Storage, slot | Defined in |
 | --- | --- | --- | --- |
-| `key` | `bafkreihlyvq64aol7tr7dkgmk5o5j6gda7qu6cnbfqinm26aypb35odlvm` | addressable, the CID of the key it issues, or of its `allow` and key | [03 §1](03-keys.md#1-the-key-record) |
+| `key` | `bafkreiaizzkvaoskydpikkjwxv2wps2tmwtbet7qgibd25vscd4572ot2i` | addressable, the CID of the key it issues, or of its `allow` and key | [03 §1](03-keys.md#1-the-key-record) |
 | `deletion` | `bafkreigknq6yui63gtkadgef7zmgszu6gkjy2tilhzfjzqhbyn7vptndky` | regular | §6 |
-| `auth` | `bafkreibjr67kaov5fhj63cqcnpsjaii5granzzbdveprw3bzqhdtgfhr4m` | regular | [05 §4](05-relays.md#4-authentication) |
+| `auth` | `bafkreievfnrlpf2cqxd6yiqyjj5a2osprreh7dk57qqlfsuoff6q7psafy` | regular | [05 §4](05-relays.md#4-authentication) |
 | `space` | `bafkreie4whvkweh7dzqh6zvjl4gbrysgz3vwbevz46s5enms2mqk4qyyfi` | addressable, the owner's choice | [11 §1](11-spaces.md#1-the-space-record) |
 | `member` | `bafkreig6vxjynysdxk42y5gv3fmtt5xy3jiqthikpah44t4arztjf6ufky` | addressable, the member's identity | [11 §3](11-spaces.md#3-members) |
 | `profile` | `bafkreiapujdtzhpao7fmoqlc2ouhjhbls6bj2qogho3xx7lybwcm64yqqa` | addressable, `""` | §7.1 |
