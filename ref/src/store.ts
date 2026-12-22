@@ -95,9 +95,8 @@ export type DefinitionResult =
 export type SpaceRole = 'owner' | 'reader' | 'writer' | 'moderator';
 
 /** 11 §1: a space record's settings, with their defaults. */
-export function spaceSettings(e: Pick<AnkhRecord, 'body'>): { read: 'members' | 'anyone'; discoverable: boolean; relays: string[] } {
-  const read = (e.body.read as 'members' | 'anyone' | undefined) ?? 'members';
-  return { read, discoverable: read === 'anyone' || e.body.discoverable === true, relays: e.body.relays as string[] };
+export function spaceSettings(e: Pick<AnkhRecord, 'body'>): { visibility: 'hidden' | 'listed' | 'public'; relays: string[] } {
+  return { visibility: (e.body.visibility as 'hidden' | 'listed' | 'public' | undefined) ?? 'hidden', relays: e.body.relays as string[] };
 }
 
 /** Who deleted a record by id: its author, in a space or outside every space (04 §8, 11 §2). */
@@ -310,19 +309,19 @@ export class Store {
   /** 11 §6: whether an identity, or anyone if undefined, may read a space. */
   canRead(space: string, who: string | undefined): boolean {
     const e = this.spaceRecord(space);
-    return e !== undefined && (spaceSettings(e).read === 'anyone' || this.roleIn(space, who) !== undefined);
+    return e !== undefined && (spaceSettings(e).visibility === 'public' || this.roleIn(space, who) !== undefined);
   }
 
   /** 11 §6: whether an identity, or anyone if undefined, may see that a space exists. */
   canSee(space: string, who: string | undefined): boolean {
     const e = this.spaceRecord(space);
-    return e !== undefined && (spaceSettings(e).discoverable || this.canRead(space, who));
+    return e !== undefined && (spaceSettings(e).visibility !== 'hidden' || this.canRead(space, who));
   }
 
   /** 11 §6.2–6.3: whether a record can be served to an identity, or to anyone if undefined. */
   visible(e: AnkhRecord, viewer: string | undefined): boolean {
     if (e.space === undefined || this.canRead(e.space, viewer)) return true;
-    // A discoverable space's record can be read by anyone; nothing else in it can.
+    // A listed space's record can be read by anyone; nothing else in it can.
     return e.kind === SPACE_KIND && this.canSee(e.space, viewer);
   }
 

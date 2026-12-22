@@ -151,10 +151,10 @@
       "name": "a space: a space record's address, which is its own space, in the short form",
       "valid": true,
       "author": "did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw",
-      "kind": "bafkreieskqk7cpznveiqiuezcibgjagl6nb5n2v2ve7gpuuo7vzqiqdg7a",
+      "kind": "bafkreie4whvkweh7dzqh6zvjl4gbrysgz3vwbevz46s5enms2mqk4qyyfi",
       "slot": "01m98r3w0f9y2q8m5d1h6t4bzk",
-      "space": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreieskqk7cpznveiqiuezcibgjagl6nb5n2v2ve7gpuuo7vzqiqdg7a/01m98r3w0f9y2q8m5d1h6t4bzk",
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreieskqk7cpznveiqiuezcibgjagl6nb5n2v2ve7gpuuo7vzqiqdg7a/01m98r3w0f9y2q8m5d1h6t4bzk"
+      "space": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreie4whvkweh7dzqh6zvjl4gbrysgz3vwbevz46s5enms2mqk4qyyfi/01m98r3w0f9y2q8m5d1h6t4bzk",
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreie4whvkweh7dzqh6zvjl4gbrysgz3vwbevz46s5enms2mqk4qyyfi/01m98r3w0f9y2q8m5d1h6t4bzk"
     },
     {
       "name": "an article in a space: the space's address, then the article's identity, kind and slot",
@@ -162,22 +162,22 @@
       "author": "did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw",
       "kind": "bafkreifsr652un2tzbmalimp22omea3zztrlzlxppe7ybg62hrtpclnxaa",
       "slot": "why-ankh",
-      "space": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreieskqk7cpznveiqiuezcibgjagl6nb5n2v2ve7gpuuo7vzqiqdg7a/01m98r3w0f9y2q8m5d1h6t4bzk",
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreieskqk7cpznveiqiuezcibgjagl6nb5n2v2ve7gpuuo7vzqiqdg7a/01m98r3w0f9y2q8m5d1h6t4bzk/did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreifsr652un2tzbmalimp22omea3zztrlzlxppe7ybg62hrtpclnxaa/why-ankh"
+      "space": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreie4whvkweh7dzqh6zvjl4gbrysgz3vwbevz46s5enms2mqk4qyyfi/01m98r3w0f9y2q8m5d1h6t4bzk",
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreie4whvkweh7dzqh6zvjl4gbrysgz3vwbevz46s5enms2mqk4qyyfi/01m98r3w0f9y2q8m5d1h6t4bzk/did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreifsr652un2tzbmalimp22omea3zztrlzlxppe7ybg62hrtpclnxaa/why-ankh"
     },
     {
       "name": "a reaction in a space to an article in it: an address in a space in the slot",
       "valid": true,
       "author": "did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw",
       "kind": "bafkreifbiszzt3uet3l3vkfy2m6a627j7km6gscf6kytvcsvutzpaqgg7m",
-      "slot": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreieskqk7cpznveiqiuezcibgjagl6nb5n2v2ve7gpuuo7vzqiqdg7a/01m98r3w0f9y2q8m5d1h6t4bzk/did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreifsr652un2tzbmalimp22omea3zztrlzlxppe7ybg62hrtpclnxaa/why-ankh",
-      "space": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreieskqk7cpznveiqiuezcibgjagl6nb5n2v2ve7gpuuo7vzqiqdg7a/01m98r3w0f9y2q8m5d1h6t4bzk",
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreieskqk7cpznveiqiuezcibgjagl6nb5n2v2ve7gpuuo7vzqiqdg7a/01m98r3w0f9y2q8m5d1h6t4bzk/did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreifbiszzt3uet3l3vkfy2m6a627j7km6gscf6kytvcsvutzpaqgg7m/ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw%2Fbafkreieskqk7cpznveiqiuezcibgjagl6nb5n2v2ve7gpuuo7vzqiqdg7a%2F01m98r3w0f9y2q8m5d1h6t4bzk%2Fdid:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw%2Fbafkreifsr652un2tzbmalimp22omea3zztrlzlxppe7ybg62hrtpclnxaa%2Fwhy-ankh"
+      "slot": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreie4whvkweh7dzqh6zvjl4gbrysgz3vwbevz46s5enms2mqk4qyyfi/01m98r3w0f9y2q8m5d1h6t4bzk/did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreifsr652un2tzbmalimp22omea3zztrlzlxppe7ybg62hrtpclnxaa/why-ankh",
+      "space": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreie4whvkweh7dzqh6zvjl4gbrysgz3vwbevz46s5enms2mqk4qyyfi/01m98r3w0f9y2q8m5d1h6t4bzk",
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreie4whvkweh7dzqh6zvjl4gbrysgz3vwbevz46s5enms2mqk4qyyfi/01m98r3w0f9y2q8m5d1h6t4bzk/did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreifbiszzt3uet3l3vkfy2m6a627j7km6gscf6kytvcsvutzpaqgg7m/ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw%2Fbafkreie4whvkweh7dzqh6zvjl4gbrysgz3vwbevz46s5enms2mqk4qyyfi%2F01m98r3w0f9y2q8m5d1h6t4bzk%2Fdid:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw%2Fbafkreifsr652un2tzbmalimp22omea3zztrlzlxppe7ybg62hrtpclnxaa%2Fwhy-ankh"
     },
     {
       "name": "five segments",
       "valid": false,
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreieskqk7cpznveiqiuezcibgjagl6nb5n2v2ve7gpuuo7vzqiqdg7a/01m98r3w0f9y2q8m5d1h6t4bzk/did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreifsr652un2tzbmalimp22omea3zztrlzlxppe7ybg62hrtpclnxaa"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreie4whvkweh7dzqh6zvjl4gbrysgz3vwbevz46s5enms2mqk4qyyfi/01m98r3w0f9y2q8m5d1h6t4bzk/did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreifsr652un2tzbmalimp22omea3zztrlzlxppe7ybg62hrtpclnxaa"
     },
     {
       "name": "an address in something that isn't a space",
@@ -187,12 +187,12 @@
     {
       "name": "a space inside a space",
       "valid": false,
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreieskqk7cpznveiqiuezcibgjagl6nb5n2v2ve7gpuuo7vzqiqdg7a/01m98r3w0f9y2q8m5d1h6t4bzk/did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreieskqk7cpznveiqiuezcibgjagl6nb5n2v2ve7gpuuo7vzqiqdg7a/x"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreie4whvkweh7dzqh6zvjl4gbrysgz3vwbevz46s5enms2mqk4qyyfi/01m98r3w0f9y2q8m5d1h6t4bzk/did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreie4whvkweh7dzqh6zvjl4gbrysgz3vwbevz46s5enms2mqk4qyyfi/x"
     },
     {
       "name": "a space record's address written with its space twice",
       "valid": false,
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreieskqk7cpznveiqiuezcibgjagl6nb5n2v2ve7gpuuo7vzqiqdg7a/01m98r3w0f9y2q8m5d1h6t4bzk/did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreieskqk7cpznveiqiuezcibgjagl6nb5n2v2ve7gpuuo7vzqiqdg7a/01m98r3w0f9y2q8m5d1h6t4bzk"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreie4whvkweh7dzqh6zvjl4gbrysgz3vwbevz46s5enms2mqk4qyyfi/01m98r3w0f9y2q8m5d1h6t4bzk/did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreie4whvkweh7dzqh6zvjl4gbrysgz3vwbevz46s5enms2mqk4qyyfi/01m98r3w0f9y2q8m5d1h6t4bzk"
     },
     {
       "name": "no slot",

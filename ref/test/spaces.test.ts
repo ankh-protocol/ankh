@@ -96,7 +96,7 @@ test('the space record, members and deletions in a space are checked as their de
   assert.equal(reason(post(alice, postSlot(1), 'hi')), 'valid');
 
   assert.match(reason(spaceRecord({ body: { relays: [] } })), /relays/);
-  assert.match(reason(spaceRecord({ body: { read: 'friends' } })), /read/);
+  assert.match(reason(spaceRecord({ body: { visibility: 'friends' } })), /visibility/);
   assert.match(reason(spaceRecord({ body: { type: 'Forum' } })), /type/);
   assert.match(reason(record(club, { kind: SPACE_KIND, slot: SLOT, space: formatAddress(club.identity, SPACE_KIND, 'other'), body: { relays: RELAYS } })), /in itself/);
   // Keys and authentication belong to everyone: key and auth records are never in a space.
@@ -216,8 +216,8 @@ test('a reference to a record in a space names the space, and replies to it are 
   assert.equal(s.query(inClub({ ...to, 'body.reply.space': { $exists: false } }), undefined, bob.identity).length, 1);
 });
 
-test('a discoverable space shows its space record to anyone, and nothing else', () => {
-  const s = clubStore({ discoverable: true, type: 'forum' });
+test('a listed space shows its space record to anyone, and nothing else', () => {
+  const s = clubStore({ visibility: 'listed', type: 'forum' });
   s.publish(post(alice, postSlot(1), 'members only'), alice.identity);
   const found = s.query({ where: { kind: SPACE_KIND, space: { $exists: true } } });
   assert.deepEqual(found.map((e) => e.body.type), ['forum']);
@@ -228,7 +228,7 @@ test('a discoverable space shows its space record to anyone, and nothing else', 
 });
 
 test('a space anyone may read is read anonymously, and written only by its writers', () => {
-  const s = clubStore({ read: 'anyone' });
+  const s = clubStore({ visibility: 'public' });
   s.publish(post(alice, postSlot(1), 'open to all'), alice.identity);
   assert.deepEqual(contents(s.query(inClub({ kind: K.post }))), ['open to all']);
   refused(s.publish(post(mallory, postSlot(2), 'me too')), 'restricted');
@@ -293,8 +293,8 @@ test('deleting the space record deletes the space', () => {
 });
 
 test('a publish answer names other versions in a space only to those who may read it', () => {
-  // A discoverable space, so that someone who may not read it can still send a writer's records.
-  const s = clubStore({ discoverable: true });
+  // A listed space, so that someone who may not read it can still send a writer's records.
+  const s = clubStore({ visibility: 'listed' });
   const v1 = post(alice, postSlot(1), 'v1');
   s.publish(v1, alice.identity);
   s.publish(post(alice, postSlot(1), 'v2', { at: 10, prev: v1 }), alice.identity);

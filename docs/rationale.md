@@ -651,7 +651,8 @@ signer permissions.
 ### Spaces are hidden by default
 
 **Outsiders get the same answers as if the space didn't exist.**
-`discoverable` opts in.
+`visibility` opts in, as `listed` (the space record) or `public` (everything): one
+field with three values, rather than two flags, one implying the other.
 
 ### Compared with AT Protocol's spaces
 

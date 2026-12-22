@@ -40,8 +40,7 @@ ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk
 | Field | Meaning |
 | --- | --- |
 | `relays` | Base URLs ([05 §1.1](05-relays.md#11-relay-urls)) of the relays holding the space. Required, at least one. |
-| `read` | `"members"` (default) or `"anyone"` (§6.2). |
-| `discoverable` | Anyone may read the space record itself (§6.3). Default `false`; implied by `read: "anyone"`. |
+| `visibility` | `"hidden"` (default): only members see it. `"listed"`: anyone may read the space record, members the rest (§6.3). `"public"`: anyone may read it all (§6.2). |
 | `name` | Display name. |
 | `type` | What it's for, e.g. `forum`, `group-chat`, `bookmarks`. Same form as a kind's `name`; need not be unique. |
 | `content` | Description. |
@@ -55,8 +54,7 @@ ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk
     "name": { "type": "string", "max": 256, "index": ["prefix", "text"] },
     "type": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*", "index": ["exact"] },
     "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 16, "unique": true },
-    "read": { "type": "string", "values": ["members", "anyone"] },
-    "discoverable": { "type": "boolean" },
+    "visibility": { "type": "string", "values": ["hidden", "listed", "public"] },
     "content": { "type": "string", "max": 10000, "index": ["text"] }
   },
   "required": ["relays"]
@@ -204,8 +202,8 @@ other relay.
 
 | An identity… | when it is… |
 | --- | --- |
-| **may read** | owner, any member, or anyone if `read: "anyone"` |
-| **may see** | able to read, or anyone if `discoverable` |
+| **may read** | owner, any member, or anyone if `public` |
+| **may see** | able to read, or anyone if `listed` |
 
 Identity comes from authentication ([05 §4](05-relays.md#4-authentication)).
 Anonymous requests count as "anyone".
@@ -268,14 +266,14 @@ Your own memberships everywhere on a relay:
 
 To someone who may not see a space, a relay answers exactly as if it never
 existed: nothing matches, and publishing gets `space-missing`.
-With `discoverable: true` or `read: "anyone"`, the space record is public;
-the rest still follows `read`.
+In a `listed` or `public` space, the space record is public; the rest of a
+`listed` space is the members'.
 
 ### 6.4 Caching
 
 Answers that depend on who asked MUST NOT be cached by shared caches
 ([05 §1.5](05-relays.md#15-caching)); any authenticated query reaching into a
-space is one. Anonymous answers are the same for everyone, so public-read
+space is one. Anonymous answers are the same for everyone, so `public`
 spaces cache normally.
 
 ### 6.5 When membership changes
@@ -290,7 +288,7 @@ removed member can still read there.
   whose record lists its relays.
 - **Invitations:** an encrypted message, or a link with relay hints.
 - **Your list of spaces:** keep it in a personal space, never in public.
-- **Discoverable spaces:** query space records by `type` or `name` with
+- **Listed spaces:** query space records by `type` or `name` with
   `space: {"$exists": true}`.
 
 ## 8. What spaces don't protect

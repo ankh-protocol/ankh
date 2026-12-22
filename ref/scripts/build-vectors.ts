@@ -847,7 +847,7 @@ function keyVectors() {
   });
   // Publishing into spaces (11 §6.1), step by step, to a store holding the
   // key records above, Judy's, and the vectors' kinds: a hidden space and a
-  // discoverable one, each owned by Heidi, with Ivy a writer in both.
+  // listed one, each owned by Heidi, with Ivy a writer in both.
   const judy = makeIdentity('vector/judy');
   const judyKey = judy.issue(0, { name: 'Judy\'s phone' });
   const spaceRelays = ['https://relay.example.com'];
@@ -860,7 +860,7 @@ function keyVectors() {
   const denRecord = byHeidi(600_000, SPACE_KIND, 'den', den, { name: 'Den', relays: spaceRelays });
   const denMember = byHeidi(600_100, MEMBER_KIND, ivy.identity, den, { role: 'writer' });
   const ivyDen = byIvy(600_200, 'jq5j4yh55uszx', den, 'Only the den sees this.');
-  const loungeRecord = byHeidi(600_300, SPACE_KIND, 'lounge', lounge, { name: 'Lounge', discoverable: true, relays: spaceRelays });
+  const loungeRecord = byHeidi(600_300, SPACE_KIND, 'lounge', lounge, { name: 'Lounge', visibility: 'listed', relays: spaceRelays });
   const loungeMember = byHeidi(600_400, MEMBER_KIND, ivy.identity, lounge, { role: 'writer' });
   const judyLounge = createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.post, updated: at(600_500), slot: 'gc5mzyuas22nx', space: lounge, body: { content: 'Can I join?' } });
   const v1 = byIvy(600_600, '4pp53btbahumd', lounge, 'First.');
@@ -890,7 +890,7 @@ function keyVectors() {
     step('the same post sent by someone who may not see the space: space-missing, not duplicate', ivyDen, judy.identity),
     step('the same post sent by Ivy: duplicate', ivyDen, ivy.identity),
     step('a deletion in the hidden space by Judy, who has no role and may not see it, sent as Judy: taken', judyDeletes, judy.identity),
-    step('a discoverable space\'s record', loungeRecord),
+    step('a listed space\'s record', loungeRecord),
     step('Ivy\'s member record in it, sent anonymously: anyone may see the space', loungeMember),
     step('a post in it by Judy, who has no role: restricted', judyLounge),
     step('Ivy\'s post in it, sent anonymously', v1),

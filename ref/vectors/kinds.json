@@ -162,15 +162,13 @@
             "max": 16,
             "unique": true
           },
-          "read": {
+          "visibility": {
             "type": "string",
             "values": [
-              "members",
-              "anyone"
+              "hidden",
+              "listed",
+              "public"
             ]
-          },
-          "discoverable": {
-            "type": "boolean"
           },
           "content": {
             "type": "string",
@@ -184,7 +182,7 @@
           "relays"
         ]
       },
-      "id": "bafkreieskqk7cpznveiqiuezcibgjagl6nb5n2v2ve7gpuuo7vzqiqdg7a",
+      "id": "bafkreie4whvkweh7dzqh6zvjl4gbrysgz3vwbevz46s5enms2mqk4qyyfi",
       "indexes": {
         "name": [
           "prefix",
