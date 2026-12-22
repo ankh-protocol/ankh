@@ -66,8 +66,8 @@ const COUNTS: Record<string, number> = {
 /** The official kinds. Throws if a definition doesn't hash to its kind. */
 export function officialKinds(): Kind[] {
   const records = readFileSync(join(REPO, 'spec/04-records.md'), 'utf8');
-  const section = /^## 10\. Kinds this specification defines\n([\s\S]*?)(?=^## |^### )/m.exec(records)?.[1];
-  if (!section) throw new Error('spec/04-records.md: no §10 table of kinds');
+  const section = /^## \d+\. Kinds this specification defines\n([\s\S]*?)(?=^## |^### )/m.exec(records)?.[1];
+  if (!section) throw new Error('spec/04-records.md: no table of kinds');
   const vectors = JSON.parse(readFileSync(join(REPO, 'ref/vectors/kinds.json'), 'utf8'));
   const byId = new Map<string, unknown>(vectors.valid.map((v: { id: string; definition: unknown }) => [v.id, v.definition]));
   // Headings in 04, by section number, for the table's bare "§8".
@@ -75,7 +75,7 @@ export function officialKinds(): Kind[] {
     [...records.matchAll(/^#{2,4} ((\d+(?:\.\d+)*)\.? .+)$/gm)].map(([, text, num]) => [num, slug(text)]),
   );
   const rows = [...section.matchAll(/^\| `([a-z-]+)` \| `(b[a-z2-7]+)` \| (.+?) \| (.+?) \|$/gm)];
-  if (!rows.length) throw new Error('spec/04-records.md: §10 table has no kinds');
+  if (!rows.length) throw new Error('spec/04-records.md: table of kinds has no kinds');
   const core = /The first (\w+) are core/.exec(section)?.[1];
   const coreCount = (core && COUNTS[core]) || 0;
   return rows.map(([, name, id, storage, definedIn], i) => {
