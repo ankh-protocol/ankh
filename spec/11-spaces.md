@@ -178,8 +178,9 @@ A moderator or the owner takes records out of a space with a deletion
 }
 ```
 
-- Its addresses may be anyone's in its space, but never the space record or
-  member records, which only the owner deletes.
+- Its addresses may be anyone's in its space, as `self-or-moderator` allows
+  ([04 §3.3](04-records.md#33-types)), but never the space record or member
+  records, which only the owner deletes.
 - Relays take one naming others' addresses only if its author is the owner
   or a `moderator` when it arrives (§6.1). From them, its ids remove anyone's
   regular records in the space; from anyone else, only the author's.

@@ -448,7 +448,9 @@ relays act on.
 ### Definitions state their kinds' own rules
 
 **A slot can be the CID of body fields (`from`), a key field can need a role
-(`role`), and a field can only move forward across versions (`ratchet`)**
+(`role`), a field can only move forward across versions (`ratchet`), a body
+can need one of several fields (`requiredAny`), and an id or address can
+say what it names (`target`)**
 ([04 §3.2](../spec/04-records.md#32-definitions),
 [§3.3](../spec/04-records.md#33-types)).
 
@@ -457,6 +459,11 @@ relays act on.
   stays revoked. Now their definition says all three.
 - `from` also makes a version's key and limits fixed: other ones hash to
   another address.
+- Deletions needed three more: at least one of `ids` and `addresses`
+  (`requiredAny`), and that what they name is the author's, in their space
+  and deletable (`target`). In a space a moderator's reach is
+  `self-or-moderator`, which a kind opts into, so no kind gives moderators
+  power over others' records by saying `self`.
 - What stays in 04 §3.7 is what a kind does to other records (revocation,
   deletion, authentication, access), not what makes one valid.
 

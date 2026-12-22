@@ -139,6 +139,7 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
 | `slot` | type | if addressable | `string`, `identity`, `id`, `address` or `cid`; a `cid` may take `from` |
 | `fields` | map of types | yes | Body fields |
 | `required` | array of strings | no | Required fields |
+| `requiredAny` | array of strings | no | 2–16 fields, at least one of which a body has |
 | `closed` | boolean | no | `false` allows unnamed members; default `true` |
 | `types` | map of types | no | Named types for `ref` |
 | `expires` | string | no | `forbidden`, `optional` (default), `required` |
@@ -239,8 +240,8 @@ slot is `D({"key": …})`, or with limits `D({"allow": …, "key": …})`
 | `boolean` | a boolean | |
 | `timestamp` | a timestamp ([01 §7](01-encoding.md#7-timestamps)) | |
 | `identity` | an identity | |
-| `id` | a record id | |
-| `address` | an `ankh:` URI | |
+| `id` | a record id | `target` |
+| `address` | an `ankh:` URI | `target` |
 | `cid` | any CID | |
 | `key` | a `did:key` | `role` |
 | `url` | an absolute [WHATWG](https://url.spec.whatwg.org/) URL | `max` |
@@ -269,6 +270,24 @@ unsupported type passes.
 with `values`, which it orders. A version `updated` after one with the field
 MUST have it, at the same value or a later one in `values` (§4.4):
 `revoked` in key records, or an order's `placed`, `shipped`, `delivered`.
+
+**Targets:** `target` goes on an `id` or `address` that is a field's type or
+its array's elements, and says what the record it names must be:
+
+| Member | Value | The record named |
+| --- | --- | --- |
+| `author` | `self` | is the author's |
+| | `self-or-moderator` | is the author's, or in a space anyone's ([11 §4](11-spaces.md#4-removal)) |
+| `space` | `same` | is in the record's space, or public with it |
+| `deletable` | `true` | is of a kind that doesn't say `deletable` `false` (§6) |
+
+An address shows its author and space, and its kind's definition says if
+it's deletable. An id's target is checked once its record is known, by
+whoever acts on it.
+
+```json
+"addresses": { "type": "array", "of": { "type": "address", "target": { "author": "self", "space": "same" } } }
+```
 
 **Unclosed objects** (`closed` `false`) may hold unnamed members, which
 follow §1.1 and are never indexed.
@@ -361,8 +380,9 @@ only what `index` marks:
 Valid when it passes this schema (as a body would) and §3.2–§3.4's rules:
 `name` is hyphenated lowercase words, `slot` is present only if
 addressable, `from` is only a slot's and names fields, `ratchet` is only on
-a field of an addressable kind with `values`, `required` and `scope` name
-real fields, and no `maxLifetime` with `expires` `forbidden`.
+a field of an addressable kind with `values`, `target` only on a field's
+`id` or `address` or its array's elements, with `deletable` only `true`,
+`required`, `requiredAny` and `scope` name real fields, and no `maxLifetime` with `expires` `forbidden`.
 
 ```json
 {
@@ -386,6 +406,14 @@ real fields, and no `maxLifetime` with `expires` `forbidden`.
         "from": { "type": "array", "of": { "type": "string", "max": 64 }, "min": 1, "max": 16, "unique": true },
         "role": { "type": "string", "values": ["root", "signing", "encryption"] },
         "ratchet": { "type": "boolean" },
+        "target": {
+          "type": "object",
+          "fields": {
+            "author": { "type": "string", "values": ["self", "self-or-moderator"] },
+            "space": { "type": "string", "values": ["same"] },
+            "deletable": { "type": "boolean" }
+          }
+        },
         "index": { "type": "array", "of": { "type": "string", "min": 1, "max": 32 }, "min": 1, "unique": true }
       },
       "required": ["type"]
@@ -402,6 +430,7 @@ real fields, and no `maxLifetime` with `expires` `forbidden`.
     "types": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
     "fields": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
     "required": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 64, "unique": true },
+    "requiredAny": { "type": "array", "of": { "type": "string", "max": 64 }, "min": 2, "max": 16, "unique": true },
     "closed": { "type": "boolean" },
     "scope": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 8, "unique": true }
   },
@@ -412,7 +441,8 @@ real fields, and no `maxLifetime` with `expires` `forbidden`.
 ### 3.6 Checking a record against its kind
 
 It matches `storage`, `slot` and its `from`, `expires`/`maxLifetime`,
-`required`, `closed`, every type all the way down, and §3.4's limits.
+`required`, `requiredAny`, `closed`, every type all the way down with the
+targets of addresses, and §3.4's limits.
 
 ### 3.7 Kinds relays act on
 
@@ -422,7 +452,7 @@ definitions:
 | Name | Relays |
 | --- | --- |
 | `key` | decide what its key may still sign: `until`, revocation, `endorsed` ([03 §5](03-keys.md#5-what-relays-and-clients-do)) |
-| `deletion` | remove what it names (§6) |
+| `deletion` | remove what it names, keep it as a tombstone, refuse what it removed (§6) |
 | `auth` | authenticate the request ([05 §4](05-relays.md#4-authentication)) |
 | `space` | restrict reads to members ([11 §1](11-spaces.md#1-the-space-record)) |
 | `member` | grant access ([11 §3](11-spaces.md#3-members)) |
@@ -512,27 +542,34 @@ Sort by `published`, so edits don't bump records.
 ## 6. Deletion
 
 A **deletion** lists the author's own regular records in `ids` and
-addresses in `addresses`; in a space, the owner's and moderators' may name
-anyone's ([11 §4](11-spaces.md#4-removal)):
+addresses in `addresses`, of deletable kinds, in its space or none; in a
+space, the owner's and moderators' may name anyone's
+([11 §4](11-spaces.md#4-removal)). Its definition says all that (§3.3):
 
 ```json
 {
   "name": "deletion",
   "storage": "regular",
   "deletable": false,
+  "requiredAny": ["ids", "addresses"],
   "fields": {
-    "ids": { "type": "array", "of": { "type": "id" }, "min": 1, "max": 256, "unique": true, "index": ["exact"] },
-    "addresses": { "type": "array", "of": { "type": "address" }, "min": 1, "max": 256, "unique": true, "index": ["exact"] },
+    "ids": {
+      "type": "array",
+      "of": { "type": "id", "target": { "author": "self-or-moderator", "space": "same", "deletable": true } },
+      "min": 1, "max": 256, "unique": true, "index": ["exact"]
+    },
+    "addresses": {
+      "type": "array",
+      "of": { "type": "address", "target": { "author": "self-or-moderator", "space": "same", "deletable": true } },
+      "min": 1, "max": 256, "unique": true, "index": ["exact"]
+    },
     "content": { "type": "string" }
   }
 }
 ```
 
-- At least one of `ids`, `addresses`. An id of an addressable version
-  deletes nothing.
-- Each address MUST be the author's (or in a space, anyone's: 11 §4), of a
-  deletable kind, in the deletion's space (or none); else invalid. Ids
-  follow the same rules once the record is known.
+- An id of an addressable version, or of a record its target doesn't
+  allow, deletes nothing.
 - **Stores remove** named ids and every version at each address with
   `published` ≤ the deletion's, keep the deletion as a tombstone, and refuse
   them again with `deleted`. A later `published` starts the address over.
@@ -543,7 +580,7 @@ anyone's ([11 §4](11-spaces.md#4-removal)):
 | Name | Id | Storage, slot | Defined in |
 | --- | --- | --- | --- |
 | `key` | `bafkreihlyvq64aol7tr7dkgmk5o5j6gda7qu6cnbfqinm26aypb35odlvm` | addressable, the CID of the key it issues, or of its `allow` and key | [03 §1](03-keys.md#1-the-key-record) |
-| `deletion` | `bafkreifulrkrour66osyr4wsdqzbv3pzcphqpd26so4ofofnxm4gmhzg4a` | regular | §6 |
+| `deletion` | `bafkreigknq6yui63gtkadgef7zmgszu6gkjy2tilhzfjzqhbyn7vptndky` | regular | §6 |
 | `auth` | `bafkreibjr67kaov5fhj63cqcnpsjaii5granzzbdveprw3bzqhdtgfhr4m` | regular | [05 §4](05-relays.md#4-authentication) |
 | `space` | `bafkreie4whvkweh7dzqh6zvjl4gbrysgz3vwbevz46s5enms2mqk4qyyfi` | addressable, the owner's choice | [11 §1](11-spaces.md#1-the-space-record) |
 | `member` | `bafkreig6vxjynysdxk42y5gv3fmtt5xy3jiqthikpah44t4arztjf6ufky` | addressable, the member's identity | [11 §3](11-spaces.md#3-members) |

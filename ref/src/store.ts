@@ -11,7 +11,7 @@ import { didMethod, keyTypeName, MULTICODEC_NAME, parseKey } from './algs.ts';
 import { AnkhError, b64u, canonical, cidType, fail, isCid, timestamp, utf8 } from './codec.ts';
 import { hllOf } from './hll.ts';
 import { formatAddress, parseAddress, parseSpace } from './address.ts';
-import { addressOf, checkEnvelope, deletedTargets, isAddressable, revocationOf, timeOf, type AnkhRecord } from './record.ts';
+import { addressOf, checkEnvelope, deletedTargets, isAddressable, namesOthers, revocationOf, timeOf, type AnkhRecord } from './record.ts';
 import { acceptsRecord, resolveKey, type KeyState } from './keys.ts';
 import {
   checkDefinition,
@@ -334,7 +334,7 @@ export class Store {
    */
   private checkSpace(e: AnkhRecord & { space: string }, viewer: string | undefined): PutResult | undefined {
     const missing: PutResult = { ok: false, code: 'space-missing', space: e.space, message: 'publish the space record first' };
-    const removes = e.kind === DELETION_KIND && deletedTargets(e).addresses.some((a) => parseAddress(a)!.author !== e.author);
+    const removes = namesOthers(e, this.definition(e.kind)!);
     // A deletion of its author's own records needs no role, and its author may send it whatever they may see (11 §6.1).
     if (e.kind === DELETION_KIND && !removes) return viewer === e.author || this.canSee(e.space, viewer) ? undefined : missing;
     const held = this.spaceRecord(e.space) !== undefined;

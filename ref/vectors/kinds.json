@@ -68,11 +68,20 @@
         "name": "deletion",
         "storage": "regular",
         "deletable": false,
+        "requiredAny": [
+          "ids",
+          "addresses"
+        ],
         "fields": {
           "ids": {
             "type": "array",
             "of": {
-              "type": "id"
+              "type": "id",
+              "target": {
+                "author": "self-or-moderator",
+                "space": "same",
+                "deletable": true
+              }
             },
             "min": 1,
             "max": 256,
@@ -84,7 +93,12 @@
           "addresses": {
             "type": "array",
             "of": {
-              "type": "address"
+              "type": "address",
+              "target": {
+                "author": "self-or-moderator",
+                "space": "same",
+                "deletable": true
+              }
             },
             "min": 1,
             "max": 256,
@@ -98,7 +112,7 @@
           }
         }
       },
-      "id": "bafkreifulrkrour66osyr4wsdqzbv3pzcphqpd26so4ofofnxm4gmhzg4a",
+      "id": "bafkreigknq6yui63gtkadgef7zmgszu6gkjy2tilhzfjzqhbyn7vptndky",
       "indexes": {
         "ids": [
           "exact"

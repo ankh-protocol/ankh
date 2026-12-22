@@ -296,8 +296,8 @@ test('deletions are regular, and name their author\'s records by id and addresse
   assert.deepEqual(deletedTargets(ok), { ids: [post.id], addresses: [addr(K.article, 'x')] });
   assert.equal(check(del({ ids: [post.id] })).valid, true, 'ids alone');
   assert.equal(check(del({ addresses: [addr(K.article, 'x')] })).valid, true, 'addresses alone');
-  assert.match(reason(check(del({}))), /names at least one record/);
-  assert.match(reason(check(del({ content: 'nothing' }))), /names at least one record/);
+  assert.match(reason(check(del({}))), /must have at least one of ids, addresses/);
+  assert.match(reason(check(del({ content: 'nothing' }))), /must have at least one of ids, addresses/);
   assert.match(reason(check(del({ ids: [] }))), /body.ids: must have at least 1 elements/);
   assert.match(reason(check(del({ ids: [post.id], why: 'no' }))), /unknown member why/);
   assert.match(reason(check(del({ ids: [post.id, post.id] }))), /twice/);

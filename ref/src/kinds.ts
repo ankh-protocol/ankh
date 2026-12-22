@@ -54,7 +54,19 @@ export interface Type {
   role?: Role;
   /** A field's of an addressable kind, a string with values: later versions keep it, at the same value or one later in values (04 §4.4). */
   ratchet?: boolean;
+  /** An id's or address's, as a field or a field's array's elements: what the record it names must be (04 §3.3). */
+  target?: Target;
   index?: string[];
+}
+
+/** 04 §3.3: what the record an id or address names must be. */
+export interface Target {
+  /** `self`: the record's author's. `self-or-moderator`: also anyone's in a space, from its owner or a moderator (11 §4). */
+  author?: 'self' | 'self-or-moderator';
+  /** `same`: in the record's space, or public with it. */
+  space?: 'same';
+  /** Of a kind whose definition doesn't say `deletable` `false` (04 §6). */
+  deletable?: true;
 }
 
 /** A definition (04 §3.2). */
@@ -64,6 +76,8 @@ export interface Definition {
   slot?: Type;
   fields: Record<string, Type>;
   required?: string[];
+  /** Fields of which a body has at least one (04 §3.2). */
+  requiredAny?: string[];
   /** `false` if the body takes members `fields` doesn't name (04 §3.2). */
   closed?: boolean;
   types?: Record<string, Type>;
@@ -118,6 +132,14 @@ export const DEFINITION_SCHEMA: { types: Record<string, Type>; fields: Record<st
         from: { type: 'array', of: { type: 'string', max: 64 }, min: 1, max: 16, unique: true },
         role: { type: 'string', values: ['root', 'signing', 'encryption'] },
         ratchet: { type: 'boolean' },
+        target: {
+          type: 'object',
+          fields: {
+            author: { type: 'string', values: ['self', 'self-or-moderator'] },
+            space: { type: 'string', values: ['same'] },
+            deletable: { type: 'boolean' },
+          },
+        },
         index: { type: 'array', of: { type: 'string', min: 1, max: 32 }, min: 1, unique: true },
       },
       required: ['type'],
@@ -134,6 +156,7 @@ export const DEFINITION_SCHEMA: { types: Record<string, Type>; fields: Record<st
     types: { type: 'map', of: { type: 'ref', to: 'type' }, max: 64 },
     fields: { type: 'map', of: { type: 'ref', to: 'type' }, max: 64 },
     required: { type: 'array', of: { type: 'string', max: 64 }, max: 64, unique: true },
+    requiredAny: { type: 'array', of: { type: 'string', max: 64 }, min: 2, max: 16, unique: true },
     closed: { type: 'boolean' },
     scope: { type: 'array', of: { type: 'string', max: 64 }, max: 8, unique: true },
   },
@@ -159,14 +182,18 @@ export const KEY_DEFINITION: Definition = {
   required: ['key'],
 };
 
+/** 04 §6: what a deletion's ids and addresses name. */
+const DELETES: Target = { author: 'self-or-moderator', space: 'same', deletable: true };
+
 /** 04 §6: deletions. */
 export const DELETION_DEFINITION: Definition = {
   name: 'deletion',
   storage: 'regular',
   deletable: false,
+  requiredAny: ['ids', 'addresses'],
   fields: {
-    ids: { type: 'array', of: { type: 'id' }, min: 1, max: 256, unique: true, index: ['exact'] },
-    addresses: { type: 'array', of: { type: 'address' }, min: 1, max: 256, unique: true, index: ['exact'] },
+    ids: { type: 'array', of: { type: 'id', target: DELETES }, min: 1, max: 256, unique: true, index: ['exact'] },
+    addresses: { type: 'array', of: { type: 'address', target: DELETES }, min: 1, max: 256, unique: true, index: ['exact'] },
     content: { type: 'string' },
   },
 };
@@ -716,8 +743,8 @@ const TAKES: Record<TypeName, { optional: string[]; required?: string[] }> = {
   boolean: { optional: [] },
   timestamp: { optional: [] },
   identity: { optional: [] },
-  id: { optional: [] },
-  address: { optional: [] },
+  id: { optional: ['target'] },
+  address: { optional: ['target'] },
   cid: { optional: ['from'] },
   key: { optional: ['role'] },
   url: { optional: ['max'] },
@@ -853,6 +880,10 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
     }
   }
   if (t.from !== undefined && where !== 'definition.slot') fail('invalid', `${where}: only a slot takes from`);
+  if (t.target !== undefined) {
+    if (!/^definition\.fields\.[^.]+(\.of)?$/.test(where)) fail('invalid', `${where}: only a field's type, or its array's elements', takes target`);
+    if ((t.target.deletable as boolean | undefined) === false) fail('invalid', `${where}.target.deletable: true, or absent`);
+  }
   if (t.ratchet !== undefined) {
     if (!/^definition\.fields\.[^.]+$/.test(where) || d.storage !== 'addressable') fail('invalid', `${where}: only a field of an addressable kind takes ratchet`);
     if (t.values === undefined) fail('invalid', `${where}: ratchet orders values, so it needs them`);
@@ -933,6 +964,7 @@ export function checkDefinition(x: unknown): IndexMap {
   }
   if (d.slot !== undefined) walk(d.slot, 'definition.slot', '', false, false, d, out);
   for (const f of d.slot?.from ?? []) if (!Object.hasOwn(d.fields, f)) fail('invalid', `definition.slot.from: ${f} is not in fields`);
+  for (const f of d.requiredAny ?? []) if (!Object.hasOwn(d.fields, f)) fail('invalid', `definition.requiredAny: ${f} is not in fields`);
   for (const r of d.required ?? []) if (!Object.hasOwn(d.fields, r)) fail('invalid', `definition.required: ${r} is not in fields`);
   for (const s of d.scope ?? []) {
     const t = Object.hasOwn(d.fields, s) ? d.fields[s] : undefined;
@@ -954,6 +986,22 @@ export function slotFrom(d: Definition, body: Record<string, unknown>): string |
   const o: Record<string, unknown> = {};
   for (const f of d.slot.from) if (Object.hasOwn(body, f)) o[f] = body[f];
   return cidOf(o);
+}
+
+/**
+ * 04 §3.3: the ids and addresses a valid body names in fields with `target`,
+ * each with its target, as a field or a field's array's elements.
+ */
+export function targetsOf(d: Definition, body: Record<string, unknown>): { value: string; type: 'id' | 'address'; target: Target }[] {
+  const out: { value: string; type: 'id' | 'address'; target: Target }[] = [];
+  for (const [name, t] of Object.entries(d.fields)) {
+    if (!Object.hasOwn(body, name)) continue;
+    const one = t.type === 'array' ? t.of! : t;
+    if (one.target === undefined || (one.type !== 'id' && one.type !== 'address')) continue;
+    const v = body[name];
+    for (const x of Array.isArray(v) ? v : [v]) out.push({ value: x as string, type: one.type, target: one.target });
+  }
+  return out;
 }
 
 /**
