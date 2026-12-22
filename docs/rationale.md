@@ -724,13 +724,20 @@ shape for values most queries never ask for. `meta` is sent only when
 `fields` asks, attached to the record and removed in one step.
 
 **Clients limit what they download.** Ankh sets no limit on a record's
-size, so a client has to be able to say what it can take. `meta.bytes` is
-what every relay must apply, on top of any query it answers, with `accept`
-(below), so that no relay can push a client a record too large for it or
-written in a way it can't check by not supporting the question. They cost a
-relay little: it can check them as it reads each record, and a page may come
-back short. A cap on each record bounds a page too, at `limit` records, so
-there is no second cap for a page's bytes.
+size, so a client has to be able to say what it can take. It says so with
+`maxBytes`, a member of the query rather than a condition on `meta.bytes`,
+for the reasons `accept` is one (below): a limit has to hold for the whole
+answer, wherever a filter's conditions are and whether the client remembers
+to write one, and a condition at the top level of `where` that relays had to
+apply, as `meta.bytes` was, is a limit written as a filter. Its reach is
+narrower than `accept`'s, though: it bounds what is sent, records and the
+key records `keys` brings, not what subqueries read to choose by, since a
+follow list too large for a client to take still says whose posts it wants,
+and leaving it out would drop people from a feed without saying so.
+`meta.bytes` stays, as a question: small records from strangers, any size
+from friends. A limit costs a relay little: it checks it as it reads each
+record, and a page may come back short. A cap on each record bounds a page
+too, at `limit` records, so there is no second cap for a page's bytes.
 
 ### Clients say what they can check
 

@@ -329,8 +329,13 @@ in the modes it names ([04 §5.4](../spec/04-records.md#54-indexes),
   kind, key, author, `prev` and space
   ([04 §2](../spec/04-records.md#2-validation),
   [rationale](rationale.md#unsupported-not-invalid)).
+- [x] A limit on the size of what is sent, `maxBytes`, a member of the
+  query rather than a condition on `meta.bytes` relays had to apply: it
+  bounds records and the key records `keys` brings, not what subqueries read
+  ([05 §2.2](../spec/05-relays.md#22-queries),
+  [rationale](rationale.md#what-relays-know-goes-in-meta)).
 - [ ] Sizes of single fields, such as a body's `content` or a record's
-  `sig`, in queries. `meta.bytes` limits a whole record; a limit on one path
+  `sig`, in queries. `maxBytes` and `meta.bytes` measure a whole record; a limit on one path
   would need an index of its own, or a check of every record against paths
   its kind may not index. Wait for a use that the whole record's size
   doesn't serve.

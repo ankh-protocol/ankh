@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
-import { AnkhError } from '../src/codec.ts';
+import { AnkhError, byteLength } from '../src/codec.ts';
 import { addressOf, type AnkhRecord } from '../src/record.ts';
 import { DELETION_KIND, KEY_KIND } from '../src/kinds.ts';
 import { checkQuery, DEFAULT_LIMITS } from '../src/query.ts';
@@ -331,6 +331,33 @@ test('pages: a cursor goes on where the last page ended, ties included', () => {
     assert.match((e as Error).message, /unsupported/);
   }
   if (short) assert.ok(short.next !== undefined && short.records.length < all.length);
+});
+
+test('maxBytes: no record sent is larger, key records with keys included, while subqueries choose from every record (05 §2.2)', () => {
+  const s = world();
+  const small = post(ana, { body: text('hi') });
+  const large = post(ana, { body: text('x'.repeat(5_000)) });
+  const bens = post(ben, { body: text('from Ben') });
+  put(s, small, large, bens);
+  const cap = byteLength(small) + 200;
+  const where = { kind: K.statement, author: ana.identity };
+  assert.deepEqual(ids(s.query({ where, maxBytes: cap })), ids([small]));
+  assert.deepEqual(ids(s.query({ where })), ids([small, large]), 'no limit unless asked');
+  // A subquery chooses from records too large to send: the large statement still names its author.
+  const byAuthorOf = { kind: K.statement, author: { $in: { $from: { id: large.id }, $select: 'author' } } };
+  assert.deepEqual(ids(s.query({ where: byAuthorOf, maxBytes: cap })), ids([small]), 'read to choose, though too large to send');
+  assert.deepEqual(ids(s.query({ where: { kind: K.statement }, maxBytes: cap })), ids([small, bens]));
+  // With keys, a record goes only with its key records, so a limit below theirs sends nothing.
+  const key = byteLength(ana.issue(0));
+  assert.deepEqual(s.page({ where, maxBytes: key - 1, keys: true }).records, []);
+  assert.ok(key > byteLength(large), 'a key record is larger than either statement');
+  const page = s.page({ where, maxBytes: key, keys: true });
+  assert.deepEqual(ids(page.records as unknown as AnkhRecord[]), ids([small, large]));
+  assert.deepEqual(page.keys!.map((k) => k.id), [ana.issue(0).id]);
+  // A whole number, and not for counts.
+  assert.match(err(() => checkQuery({ where: {}, maxBytes: -1 })), /invalid: maxBytes is a whole number/);
+  assert.match(err(() => checkQuery({ where: {}, maxBytes: 1.5 })), /invalid: maxBytes is a whole number/);
+  assert.match(err(() => s.count({ where: {}, maxBytes: 10 })), /invalid: a count has no maxBytes/);
 });
 
 test('keys: a page brings every version of the key record of each key that signed a record on it, each key once, and needs whole records (05 §3)', () => {

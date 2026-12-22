@@ -8,7 +8,7 @@
 // `publish` validates and stores in one step.
 
 import { didMethod, keyTypeName, MULTICODEC_NAME, parseKey } from './algs.ts';
-import { AnkhError, b64u, canonical, cidType, fail, isCid, timestamp, utf8 } from './codec.ts';
+import { AnkhError, b64u, byteLength, canonical, cidType, fail, isCid, timestamp, utf8 } from './codec.ts';
 import { hllOf } from './hll.ts';
 import { formatAddress, parseAddress, parseSpace } from './address.ts';
 import { addressOf, checkEnvelope, deletedTargets, isAddressable, timeOf, type AnkhRecord } from './record.ts';
@@ -171,7 +171,13 @@ interface Read {
   /** What the query's `accept` lets through (05 §2.2). */
   accept: Accept;
   /** Scores a backend's own search gave, by record id, which are their `meta.score`. */
-  scores: Map<string, number>;
+  scores: Map<string, number>;  /**
+   * The largest record the query sends, and with `keys`, the largest key
+   * record (05 §2.2): what it reads only to choose by, in subqueries, has none.
+   */
+  maxBytes?: number;
+  /** Does the query send key records (05 §3.1), so that a record goes only with every version of its key record within `maxBytes`? */
+  keys?: boolean;
 }
 
 export class Store {
@@ -534,8 +540,18 @@ export class Store {
   private admits(e: AnkhRecord, r: Read): boolean {
     const view = this.indexedView(e);
     if (this.isExpired(e) || !this.accepts(e, r.accept) || !matches(view, r.where, this.indexOf(e), r.meta) || !this.visible(e, r.viewer)) return false;
+    if (r.maxBytes !== undefined && !this.withinBytes(e, r)) return false;
     // Sorting on a body path considers only records whose kinds index it sort, and that have a value there (05 §2.2).
     return !r.sort.startsWith('body.') || (indexes(this.indexOf(e), r.sort.slice('body.'.length), 'sort') && sortValue(view, r.sort, r.meta) !== undefined);
+  }
+
+  /**
+   * Is a record within a query's `maxBytes` (05 §2.2), and with `keys`, every
+   * version of its key record too, without which it can't be checked?
+   */
+  private withinBytes(e: AnkhRecord, r: Read): boolean {
+    if (byteLength(e) > r.maxBytes!) return false;
+    return !r.keys || this.keyVersions(e, r.accept).every((k) => byteLength(k) <= r.maxBytes!);
   }
 
   private position(row: Row, r: Read): Position {
@@ -619,7 +635,7 @@ export class Store {
     };
     const versions = q.versions ?? 'heads';
     const [sort, dir] = Object.entries(q.sort ?? { [versions === 'all' ? 'updated' : 'published']: -1 })[0]!;
-    return { where, versions, sort, dir: dir as 1 | -1, viewer, meta, accept, scores };
+    return { where, versions, sort, dir: dir as 1 | -1, viewer, meta, accept, scores, maxBytes: q.maxBytes, keys: q.keys };
   }
 
   /**
@@ -783,8 +799,8 @@ export class LiveQuery {
     return this.query.keys === true;
   }
 
-  /** Does the query's `accept` let a key record through (05 §2.2)? */
+  /** Does the query send a key record that arrives: does its `accept` let it through, and is it within `maxBytes` (05 §2.2)? */
   acceptsKey(e: AnkhRecord): boolean {
-    return this.store.accepts(e, this.read.accept);
+    return this.store.accepts(e, this.read.accept) && (this.query.maxBytes === undefined || byteLength(e) <= this.query.maxBytes);
   }
 }
