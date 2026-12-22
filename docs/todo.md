@@ -211,7 +211,7 @@ A kind is its definition's CID, served at `/kinds/<kind>` ([04 §3](../spec/04-r
 - [ ] Evolving the schema language ([04 §3.5](../spec/04-records.md#35-checking-a-definition)): a version in definitions, or relays declare which schema they check.
 - [x] String patterns: linear-time I-Regexp ([04 §3.3](../spec/04-records.md#33-types)).
 - [ ] Publish a linear-time I-Regexp matcher for JS; `ref/src/iregexp.ts` could be it.
-- [x] References: `reference` gone; record refs are `author`, `kind`, `id`, `slot`, `relays` hints ([04 §4.3](../spec/04-records.md#43-references-to-records)); deletions list `ids` and `addresses`.
+- [x] References: a URI in one field, `ankh:` for records, the version seen and `relays` hints in `refs` ([04 §4.3](../spec/04-records.md#43-references-to-records), [rationale](rationale.md#references-are-uris)); deletions list `ids` and `addresses`.
 - [x] Unions, tagged and untagged; `closed` `false` objects, bodies and tagged unions ([04 §3.3](../spec/04-records.md#33-types), [rationale](rationale.md#unions-and-kinds-that-arent-closed)).
 - [ ] **Before launch:** which standard kinds aren't closed (profiles open; key records, deletions, `auth` closed). Changing it changes the id.
 - [ ] Export definitions as JSON Schema and TypeScript, one way only.
@@ -242,7 +242,8 @@ A kind is its definition's CID, served at `/kinds/<kind>` ([04 §3](../spec/04-r
 - [x] Root named in a key record's `key`, apart from `author` ([03 §1](../spec/03-keys.md#1-the-key-record)).
 - [ ] Other DID methods (`did:web`, `did:plc`)? If so: which, may relays refuse, how a document names a root, cache time, CORS. After a root change the new root reissues keys at the same addresses ([rationale](rationale.md#identities-are-dids), [01 §8](../spec/01-encoding.md#8-uris)).
 - [ ] A DID document view of an identity's key records (signing keys, relays); never a second DID.
-- [ ] Shareable links with relay hints, like `nprofile`/`nevent`, and a URI for regular records (`ankh:<id>`, `ankh:id:<id>`, `ankh:<identity>/<id>`). Never a second wire form ([04 §4.3](../spec/04-records.md#43-references-to-records)).
+- [x] A URI for regular records: `ankh:<identity>/<id>` ([01 §8](../spec/01-encoding.md#8-uris)), selected as `meta.uri` ([05 §2.2](../spec/05-relays.md#22-queries)).
+- [ ] Shareable links with relay hints, like `nprofile`/`nevent`. Never a second wire form ([04 §4.3](../spec/04-records.md#43-references-to-records)).
 - [ ] Copyable secret keys (like `nsec`), or BIP-39 words only ([02 §4](../spec/02-identity.md#4-managing-keys-non-normative)).
 
 ### Coming from Nostr

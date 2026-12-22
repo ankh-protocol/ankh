@@ -147,12 +147,15 @@ Exactly `YYYY-MM-DDTHH:MM:SS.sssZ` (`toISOString()`, years 0000–9999):
 ## 8. URIs
 
 Identities are their DIDs. **Addresses**
-([04 §4.1](04-records.md#41-addresses)) are `ankh:` URIs:
+([04 §4.1](04-records.md#41-addresses)) and regular records are `ankh:`
+URIs:
 
 ```
 ankh:<identity>
 ankh:<identity>/<kind>/<slot>
 ankh:<owner>/<space>/<space slot>/<identity>/<kind>/<slot>
+ankh:<identity>/<id>
+ankh:<owner>/<space>/<space slot>/<identity>/<id>
 ```
 
 ```
@@ -162,6 +165,8 @@ ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreifhkooxi4s2ly
 - Six segments: a space's address (kind `space` or unsupported), then the
   record's ([11 §2](11-spaces.md#2-records-in-a-space)). Space records use
   three.
+- Two segments, or five in a space: a **regular record**, by its author and
+  id. A record's URI is its address if it has one, else this.
 - Identities and kinds verbatim; DIDs never contain `/`
   ([02 §1](02-identity.md#1-the-identity)).
 - Well-formed if its identities and kind CIDs are; handle even if
@@ -169,8 +174,8 @@ ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreifhkooxi4s2ly
 - **Slots percent-encoded** per UTF-8 byte: `A-Za-z0-9-._~:` verbatim, else
   `%XX` uppercase. Empty slot: URI ends in `/`.
 - No authority, query or fragment.
-- One URI per address; MUST reject any other form.
-- Records are referenced by parts, not URIs
+- One URI per address or record; MUST reject any other form.
+- Records refer to records by these URIs
   ([04 §4.3](04-records.md#43-references-to-records)).
 
 ## 9. Limits

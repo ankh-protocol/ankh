@@ -107,9 +107,10 @@ Records of kind `space` and `member` without `space` are invalid.
 
 - Every version at an address has the same `space`. Records can't move
   between spaces; a copy is a new record.
-- A reference ([04 §4.3](04-records.md#43-references-to-records)) to a record
-  in a space names the space in `space`. A reference from outside reveals that
-  the space exists; clients SHOULD warn first.
+- A record in a space has a URI in it
+  ([04 §4.3](04-records.md#43-references-to-records)), which names the space.
+  A reference from outside reveals that the space exists; clients SHOULD warn
+  first.
 - A **deletion** ([04 §6](04-records.md#6-deletion)) is in the same space as
   what it deletes: each address it names MUST be in its space (or public if it
   has none), and an id it names is removed only if that record is in the same

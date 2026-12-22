@@ -34,21 +34,23 @@ or addressable (editable).
   "id": "bafkreibbb2…e4",
   "author": "did:key:uoCQVf6g…tppw",
   "key": "bafkreig3y…3ekm",
-  "kind": "<reply>",
+  "kind": "<comment>",
   "published": "2026-12-06T22:33:20.123Z",
   "updated": "2026-12-06T22:33:20.123Z",
   "slot": "p6yqcueapkm3x",
   "body": {
     "content": "Falcon signatures are 666 bytes. Worth it.",
     "topics": ["quantum"],
-    "reply": { "author": "did:key:uoCQ1CJy…dKsw", "kind": "<post>", "slot": "nhtbebcwhozq4", "id": "bafkreiaaa3…a4" },
-    "root": { "author": "did:key:uoCQ1CJy…dKsw", "kind": "<post>", "slot": "nhtbebcwhozq4", "id": "bafkreiaaa3…a4" }
+    "mentions": ["did:key:uoCQ1CJy…dKsw"],
+    "parent": "ankh:did:key:uoCQ1CJy…dKsw/<post>/nhtbebcwhozq4",
+    "ancestors": ["ankh:did:key:uoCQ1CJy…dKsw/<post>/nhtbebcwhozq4"],
+    "refs": [{ "uri": "ankh:did:key:uoCQ1CJy…dKsw/<post>/nhtbebcwhozq4", "id": "bafkreiaaa3…a4" }]
   },
   "sig": "…666 bytes…"
 }
 ```
 
-`<reply>` and `<post>` stand for the kinds' ids (§7).
+`<comment>` and `<post>` stand for the kinds' ids (§7).
 
 ### 1.1 The body
 
@@ -65,9 +67,8 @@ or addressable (editable).
 | Refers to | Written as |
 | --- | --- |
 | An identity | its DID |
-| A record | a reference (§4.3) |
-| An address | an `ankh:` URI ([01 §8](01-encoding.md#8-uris)) |
-| The web | an absolute URL |
+| A record or an address | its `ankh:` URI (§4.3, [01 §8](01-encoding.md#8-uris)) |
+| Anything else | its URL or URI: `https:`, `nostr:`, `urn:isbn:`… |
 
 Values compare as strings ([05 §2.3](05-relays.md#23-joins)).
 
@@ -170,21 +171,23 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
     "content": { "type": "string", "max": 100000, "index": ["text"] },
     "mentions": { "type": "array", "of": { "type": "identity" }, "max": 256, "unique": true, "index": ["exact"] },
     "topics": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 32, "unique": true, "index": ["exact"] },
-    "quote": {
-      "type": "object",
-      "fields": {
-        "author": { "type": "identity", "index": ["exact"] },
-        "kind": { "type": "cid", "index": ["exact"] },
-        "slot": { "type": "string", "max": 512, "index": ["exact"] },
-        "space": { "type": "address", "index": ["exact"] },
-        "id": { "type": "id", "index": ["exact"] },
-        "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true }
-      },
-      "required": ["author", "kind", "id"]
-    },
+    "quote": { "type": "url", "max": 2048, "index": ["exact"] },
     "language": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*", "index": ["exact"] },
     "contentWarning": { "type": "string", "max": 1000 },
-    "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 }
+    "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 },
+    "refs": {
+      "type": "array",
+      "of": {
+        "type": "object",
+        "fields": {
+          "uri": { "type": "url", "max": 2048 },
+          "id": { "type": "id" },
+          "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true }
+        },
+        "required": ["uri"]
+      },
+      "max": 64
+    }
   },
   "required": ["content"]
 }
@@ -307,9 +310,8 @@ only what `index` marks:
    (`media.url`), never through `map`, `ref` or unnamed members.
 2. **Unions:** paths enter every variant. A tagged union's `index` is its
    tag's (`attachment.variant`). An untagged union's is its value's, in modes
-   all variants but its object allow, never `sort`; an object there is no
-   value, but `$exists` sees it, and its members index themselves. A path
-   reached via several variants is indexed and sorted one way.
+   all variants allow, never `sort`. A path reached via several variants is
+   indexed and sorted one way.
 3. **Limits:** ≤ 32 indexed paths per definition; ≤ 256 distinct `exact` or
    `prefix` values per record, or it's invalid.
 4. **Unknown modes** are allowed and skipped
@@ -407,26 +409,35 @@ Reusing a slot replaces what's there (§3.2).
 
 ### 4.3 References to records
 
+**A record refers to another by its URI**
+([01 §8](01-encoding.md#8-uris)): an addressable record's address, or a
+regular record's `ankh:<identity>/<id>`. What it refers to outside Ankh, it
+names by URL or URI. One field, one string, compared as a string: queries
+and joins use it as it is (`meta.uri`,
+[05 §2.2](05-relays.md#22-queries)).
+
+What else it knows of them goes in `refs`, which isn't indexed:
+
 ```json
-{ "reply": {
-    "author": "did:key:uoCQ1CJy…dKsw",
-    "kind": "<article>",
-    "slot": "why-ankh",
-    "id": "bafkreiaaa3…a4",
-    "relays": ["https://relay.example.com"] } }
+{ "quote": "ankh:did:key:uoCQ1CJy…dKsw/<article>/why-ankh",
+  "refs": [{ "uri": "ankh:did:key:uoCQ1CJy…dKsw/<article>/why-ankh",
+             "id": "bafkreiaaa3…a4",
+             "relays": ["https://relay.example.com"] }] }
 ```
 
 | Member | Required | Meaning |
 | --- | --- | --- |
-| `author` | yes | Author |
-| `kind` | yes | Kind |
-| `id` | yes | The version seen |
-| `slot` | if addressable | Makes it an address |
-| `space` | if in a space | Part of the address |
-| `relays` | no | ≤ 4 hint URLs ([05 §1.1](05-relays.md#11-relay-urls)) |
+| `uri` | yes | A URI the body names |
+| `id` | no | The version seen |
+| `relays` | no | ≤ 4 hint URLs ([05 §1.1](05-relays.md#11-relay-urls)), Ankh relays or another protocol's |
 
-A reference whose parts don't match `id`'s record names nothing. Clients
-MUST NOT rely on `relays`.
+An entry whose `uri` the body doesn't name, or whose `id` isn't of that URI's
+record, says nothing. Clients MUST NOT rely on `relays`.
+
+URIs outside Ankh have one form each, so they compare: URLs as the URL
+Standard serializes them, without a fragment; Nostr events and addresses as
+`nostr:note1…` and `nostr:naddr1…` with no relays in them, which go in
+`refs`.
 
 ### 4.4 Rules for storing versions
 
@@ -492,8 +503,8 @@ anyone's ([11 §4](11-spaces.md#4-removal)):
 | `kind-info` | `bafkreifhq2fikndnmxuvuan7cwj2dbnlmjgpf2sxdh2knno7ncqy6qjiy4` | addressable, the kind it describes | §7.2 |
 | `encryption-key` | `bafkreifqjnbbnsg6dbzc3iiko5lht4ecxyb5chou2xvuxuzfwbwtij3opi` | addressable, `""` | [06 §1](06-encryption.md#1-encryption-keys) |
 | `channel-message` | `bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli` | regular | [10 §2](10-channels.md#2-the-channel-message-kind) |
-| `post` | `bafkreia7pxqg7vaterspd3rimsd5fn7aibesn3krfrjubn52sfg2q23ffe` | addressable, random | §7.3 |
-| `reply` | `bafkreif5izvkbul5aqypwze2y5coclmruq45hmyloh2trrs76jomy3xvuy` | addressable, random | §7.3 |
+| `post` | `bafkreidwz7wiza4svrn4eirzmptl6shraz7tgpi5rczwj5arn7zpsirhsm` | addressable, random | §7.3 |
+| `comment` | `bafkreid6rkzoypurgbh4ots2jbjuyrai4fduoeco43k3ikbsewpxhm2uyy` | addressable, random | §7.3 |
 
 Relays SHOULD ship with all of them
 ([05 §6](05-relays.md#6-kinds)), and act on the first five (§3.7). The
@@ -584,24 +595,28 @@ one. Find kinds by searching them:
 }
 ```
 
-### 7.3 Posts and replies
+### 7.3 Posts and comments
 
-A **post** starts a thread and answers nothing: §3.2 defines it, with no
-`reply` or `root`. A **reply** answers one thing, a record of any kind or
-something outside Ankh, and adds two fields to a post's:
+A **post** starts a thread and answers nothing: §3.2 defines it. A
+**comment** answers one thing, a record of any kind or something outside
+Ankh, by its URI (§4.3), and adds two fields to a post's:
 
-- `reply`, what it answers, and `root`, the first of its thread, both
-  required. A reply to the first names it as both
+- `parent`: what it answers.
+- `ancestors`: every URI above it, the first of its thread first and
+  `parent` last; ≤ 32. Deeper, keep the first and the nearest 31.
+- It SHOULD mention the author of `parent`, if a record, so they are told
   ([09 §2](09-conventions.md#2-common-fields)).
-- Each is a reference (§4.3), or for what isn't a record, its URL or URI:
-  a web page (`https://…`), a book (`urn:isbn:…`), a place (`geo:…`). A
-  record is named by a reference, never its `ankh:` URI.
-- `{"body.root": <url>}` finds a page's thread, `{"body.root.id": <id>}` a
-  record's (§3.4).
+
+| Finds | Query |
+| --- | --- |
+| A thread | `{"body.ancestors": <first>}` |
+| Replies to one thing | `{"body.parent": <uri>}` |
+| Everything under a comment, however deep | `{"body.ancestors": <comment's URI>}` |
+| Comments on someone's posts | `{"body.parent": {"$in": {"$from": {"kind": <post>, "author": …}, "$select": "meta.uri"}}}` |
 
 ```json
 {
-  "name": "reply",
+  "name": "comment",
   "storage": "addressable",
   "slot": { "type": "string" },
   "types": {
@@ -625,60 +640,26 @@ something outside Ankh, and adds two fields to a post's:
     "content": { "type": "string", "max": 100000, "index": ["text"] },
     "mentions": { "type": "array", "of": { "type": "identity" }, "max": 256, "unique": true, "index": ["exact"] },
     "topics": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 32, "unique": true, "index": ["exact"] },
-    "reply": {
-      "type": "union",
-      "index": ["exact"],
-      "variants": {
-        "record": {
-          "type": "object",
-          "fields": {
-            "author": { "type": "identity", "index": ["exact"] },
-            "kind": { "type": "cid", "index": ["exact"] },
-            "slot": { "type": "string", "max": 512, "index": ["exact"] },
-            "space": { "type": "address", "index": ["exact"] },
-            "id": { "type": "id", "index": ["exact"] },
-            "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true }
-          },
-          "required": ["author", "kind", "id"]
-        },
-        "external": { "type": "url", "max": 2048 }
-      }
-    },
-    "root": {
-      "type": "union",
-      "index": ["exact"],
-      "variants": {
-        "record": {
-          "type": "object",
-          "fields": {
-            "author": { "type": "identity", "index": ["exact"] },
-            "kind": { "type": "cid", "index": ["exact"] },
-            "slot": { "type": "string", "max": 512, "index": ["exact"] },
-            "space": { "type": "address", "index": ["exact"] },
-            "id": { "type": "id", "index": ["exact"] },
-            "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true }
-          },
-          "required": ["author", "kind", "id"]
-        },
-        "external": { "type": "url", "max": 2048 }
-      }
-    },
-    "quote": {
-      "type": "object",
-      "fields": {
-        "author": { "type": "identity", "index": ["exact"] },
-        "kind": { "type": "cid", "index": ["exact"] },
-        "slot": { "type": "string", "max": 512, "index": ["exact"] },
-        "space": { "type": "address", "index": ["exact"] },
-        "id": { "type": "id", "index": ["exact"] },
-        "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true }
-      },
-      "required": ["author", "kind", "id"]
-    },
+    "parent": { "type": "url", "max": 2048, "index": ["exact"] },
+    "ancestors": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 32, "unique": true, "index": ["exact"] },
+    "quote": { "type": "url", "max": 2048, "index": ["exact"] },
     "language": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*", "index": ["exact"] },
     "contentWarning": { "type": "string", "max": 1000 },
-    "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 }
+    "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 },
+    "refs": {
+      "type": "array",
+      "of": {
+        "type": "object",
+        "fields": {
+          "uri": { "type": "url", "max": 2048 },
+          "id": { "type": "id" },
+          "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true }
+        },
+        "required": ["uri"]
+      },
+      "max": 64
+    }
   },
-  "required": ["content", "reply", "root"]
+  "required": ["content", "parent", "ancestors"]
 }
 ```

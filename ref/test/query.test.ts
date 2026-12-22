@@ -5,7 +5,7 @@ import { AnkhError } from '../src/codec.ts';
 import { addressOf, type AnkhRecord } from '../src/record.ts';
 import { DELETION_KIND, KEY_KIND } from '../src/kinds.ts';
 import { checkQuery, DEFAULT_LIMITS } from '../src/query.ts';
-import { at, record, K, makeIdentity, ref, storeWith, T0, text, type TestIdentity } from './helpers.ts';
+import { at, record, K, makeIdentity, on, storeWith, T0, text, uri, type TestIdentity } from './helpers.ts';
 
 const ana = makeIdentity('q/ana');
 const ben = makeIdentity('q/ben');
@@ -88,25 +88,24 @@ test('ranges, nested paths, $exists and $not', () => {
   assert.deepEqual(ids(s.query({ where: { kind: K.article, published: { $gt: wide.published } } })), ids([narrow, plain]));
 });
 
-test('replies are found by the URL they answer, or by the members of the reference, and $exists sees either (04 §3.4, §7.4)', () => {
+test('comments: a thread by its first URI, replies by their parent, and what is under any comment by its URI in ancestors (04 §7.3)', () => {
   const s = world();
   const page = 'https://example.com/why-ankh';
   const hello = post(ana, { kind: K.post, slot: 'ujjpzt4egdc3m', body: text('hello') });
-  const onPost = post(ben, { kind: K.reply, slot: 'nrj5kcgxzshxo', body: text('hi', { reply: ref(hello), root: ref(hello) }) });
-  const onReply = post(cat, { kind: K.reply, slot: 'g2jnmbbqjvxvf', body: text('hi both', { reply: ref(onPost), root: ref(hello) }) });
-  const onPage = post(dan, { kind: K.reply, slot: 'e7mpwr5y4kbdy', body: text('good read', { reply: page, root: page }) });
-  const underPage = post(ana, { kind: K.reply, slot: 'i2a4w6dsqtyjc', body: text('agreed', { reply: ref(onPage), root: page }) });
-  put(s, hello, onPost, onReply, onPage, underPage);
-  assert.deepEqual(ids(s.query({ where: { 'body.root': page } })), ids([onPage, underPage]), 'a thread under a web page');
-  assert.deepEqual(ids(s.query({ where: { 'body.reply': page } })), ids([onPage]));
-  assert.deepEqual(ids(s.query({ where: { 'body.root': { $in: [page, 'https://example.com/other'] } } })), ids([onPage, underPage]));
-  assert.deepEqual(ids(s.query({ where: { 'body.root.id': hello.id } })), ids([onPost, onReply]), 'a thread under a post');
-  assert.deepEqual(ids(s.query({ where: { 'body.reply.author': ben.identity } })), ids([onReply]));
-  // An object is no value at the union's path, so no URL equals it, but it is there.
-  assert.deepEqual(ids(s.query({ where: { 'body.reply': { $gte: 'https://' } } })), ids([onPage]));
-  assert.deepEqual(ids(s.query({ where: { kind: K.reply, 'body.reply': { $exists: true } } })), ids([onPost, onReply, onPage, underPage]));
-  assert.deepEqual(ids(s.query({ where: { kind: K.reply, 'body.reply': { $ne: page } } })), ids([onPost, onReply, underPage]));
-  assert.equal(s.count({ where: { 'body.root': page } }), 2);
+  const onPost = post(ben, { kind: K.comment, slot: 'nrj5kcgxzshxo', body: text('hi', on(hello)) });
+  const onComment = post(cat, { kind: K.comment, slot: 'g2jnmbbqjvxvf', body: text('hi both', on(onPost, [hello])) });
+  const deeper = post(dan, { kind: K.comment, slot: 'xu2zqwoq5ybkc', body: text('hi all', on(onComment, [hello, onPost])) });
+  const onPage = post(dan, { kind: K.comment, slot: 'e7mpwr5y4kbdy', body: text('good read', on(page)) });
+  const underPage = post(ana, { kind: K.comment, slot: 'i2a4w6dsqtyjc', body: text('agreed', on(onPage, [page])) });
+  put(s, hello, onPost, onComment, deeper, onPage, underPage);
+  assert.deepEqual(ids(s.query({ where: { 'body.ancestors': uri(hello) } })), ids([onPost, onComment, deeper]), 'a thread under a post');
+  assert.deepEqual(ids(s.query({ where: { 'body.parent': uri(hello) } })), ids([onPost]), 'its direct replies');
+  assert.deepEqual(ids(s.query({ where: { 'body.ancestors': uri(onPost) } })), ids([onComment, deeper]), 'everything under a comment, however deep');
+  assert.deepEqual(ids(s.query({ where: { 'body.ancestors': page } })), ids([onPage, underPage]), 'a thread under a web page');
+  assert.deepEqual(ids(s.query({ where: { 'body.parent': { $in: [page, 'https://example.com/other'] } } })), ids([onPage]));
+  // Comments on Ana's posts: their parents joined with her posts' addresses, which are their URIs.
+  assert.deepEqual(ids(s.query({ where: { 'body.parent': { $in: { $from: { kind: K.post, author: ana.identity }, $select: 'meta.address' } } } })), ids([onPost]));
+  assert.equal(s.count({ where: { 'body.ancestors': page } }), 2);
 });
 
 test('$elemMatch keeps conditions on the same element', () => {
@@ -263,14 +262,15 @@ test('joins: selecting an author, an id, an address, a body field, and nesting',
   assert.deepEqual(ids(s.query({ where: { 'meta.address': { $in: { $from: { kind: K.reaction, author: ben.identity }, $select: 'slot' } } } })), ids([hello]));
   // ...and the reactions to the posts Ana wrote, by selecting their addresses.
   assert.deepEqual(ids(s.query({ where: { kind: K.reaction, slot: { $in: { $from: { kind: K.post, author: ana.identity }, $select: 'meta.address' } } } })), ids([r1, r2]));
-  // Replies to Ana: one condition. Replies to her posts, by selecting their ids.
-  const reply = post(dan, { body: text('hi Ana', { reply: ref(hello) }) });
+  // Replies to Ana: one condition on whom they mention. Replies to her posts, by selecting their URIs.
+  const reply = post(dan, { body: text('hi Ana', { parent: uri(hello), mentions: [ana.identity] }) });
   put(s, reply);
-  assert.deepEqual(ids(s.query({ where: { 'body.reply.author': ana.identity } })), ids([reply]));
-  assert.deepEqual(ids(s.query({ where: { 'body.reply.id': { $in: { $from: { kind: K.post, author: ana.identity }, $select: 'id' } } } })), ids([reply]));
-  // The posts Dan replied to, by the ids his replies saw. A regular record has no address.
-  assert.deepEqual(ids(s.query({ where: { id: { $in: { $from: { author: dan.identity }, $select: 'body.reply.id' } } } })), ids([hello]));
+  assert.deepEqual(ids(s.query({ where: { 'body.mentions': ana.identity } })), ids([reply]));
+  assert.deepEqual(ids(s.query({ where: { 'body.parent': { $in: { $from: { kind: K.post, author: ana.identity }, $select: 'meta.uri' } } } })), ids([reply]));
+  // The posts Dan replied to, by the URIs his replies name. A regular record has a URI, not an address.
+  assert.deepEqual(ids(s.query({ where: { 'meta.uri': { $in: { $from: { author: dan.identity }, $select: 'body.parent' } } } })), ids([hello]));
   assert.deepEqual(ids(s.query({ where: { kind: K.statement, 'meta.address': { $exists: true } } })), []);
+  assert.deepEqual(ids(s.query({ where: { kind: K.statement, 'meta.uri': uri(reply) } })), ids([reply]));
   // Web of trust: posts by people followed by people Dan follows.
   put(s, post(dan, { kind: K.follow, slot: ben.identity }), post(ben, { kind: K.follow, slot: ana.identity }));
   const wot = { $in: { $from: { kind: K.follow, author: { $in: { $from: { kind: K.follow, author: dan.identity }, $select: 'slot' } } }, $select: 'slot' } };

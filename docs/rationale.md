@@ -314,34 +314,41 @@ CouchDB and Riak).
 
 Rejected: `<author>:<kind>:<slot>`.
 
-### References by their parts
+### References are URIs
 
-**A reference is `{author, kind, id, slot?, relays?}`**
-([04 §4.3](../spec/04-records.md#43-references-to-records)).
+**A field that refers to something holds its URI; `refs` holds the version
+seen and relay hints** ([04 §4.3](../spec/04-records.md#43-references-to-records)).
 
-- One field refers to one type of thing: records or people, never either.
-- Parts are indexable, as in `body.reply.author`, with no URI to parse.
-- `id` is required, so a reference always pins a version. `slot` reaches the
-  address too.
+- One string, so one condition finds it, and a join compares it with
+  `meta.uri` as it is: `{"body.parent": {"$in": {…, "$select": "meta.uri"}}}`.
+- Records and the rest of the web are named the same way, so a field takes
+  either without a union.
+- A record's author isn't a value of its own, so replies notify by
+  `mentions`, as Nostr's `p` tags do.
+- A URI names an address, not a version: edits keep it. `id` in `refs` says
+  what was seen, unindexed, since no query asks for it.
 - `relays` gives hints until there is a way to find where people publish.
 
-The cost: about 260 characters. Rejected: `{uri, version}`.
+Rejected: `{author, kind, id, slot?, relays?}`, which took three conditions to
+find replies to an address and a union to also name a web page, and a map of
+hints keyed by URI, since member names are camelCase.
 
-### Posts and replies are two kinds
+### Posts and comments are two kinds
 
-**A post answers nothing; a reply answers anything**
-([04 §7.3](../spec/04-records.md#73-posts-and-replies)).
+**A post answers nothing; a comment answers anything, and lists everything
+above it** ([04 §7.3](../spec/04-records.md#73-posts-and-comments)).
 
 - A feed is `{"kind": <post>}`. Nostr's kind 1 mixes both, so relays send
   every reply and clients drop them.
 - One kind answers posts, articles, videos and web pages, as NIP-22 does,
-  so a client shows replies under any kind, even one it doesn't know.
-- `root` is required, so one query finds a whole thread.
-- What a reply answers is a reference or a URL in one field, so
-  `body.reply.id` and `body.reply` each find it.
+  so a client shows comments under any kind, even one it doesn't know.
+- `ancestors` holds the whole chain, so one query finds everything under any
+  comment, not only under the first of a thread. Queries can't ask for an
+  array's last element, so `parent` repeats it for replies alone.
+- 32 ancestors keep a deep thread under a few kilobytes.
 
-Rejected: `reply` in posts (NIP-10), and `replyUrl` beside `reply`, which no
-definition can make one or the other.
+Rejected: `reply` in posts (NIP-10), and `root` with `reply` (NIP-22), which
+find a thread only from its first record.
 
 ### Slots are required
 
@@ -498,8 +505,7 @@ which has no lengths, ranges or patterns.
 
 - Checking costs what checking one variant costs, with no search.
 - A path is indexed one way across all variants. Untyped values aren't
-  indexed. An untagged union's object isn't a value; its members are, so one
-  field can hold a URL or a reference.
+  indexed.
 - Open kinds still follow the body's rules. A member that catches on belongs
   in the next version of the kind
   ([09 §7](../spec/09-conventions.md#7-kinds-over-time)).

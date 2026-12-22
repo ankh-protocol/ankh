@@ -1,10 +1,10 @@
 // Builds the test vectors in ref/vectors deterministically. See ref/vectors/README.md.
 
-import { formatAddress } from '../src/address.ts';
+import { formatAddress, formatRecordUri } from '../src/address.ts';
 import { CONTEXT, didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keyCid, keyTypeName, MULTICODEC, parseKey, type Alg } from '../src/algs.ts';
 import { base58 } from '@scure/base';
 import { b32, b64u, canonical, cidHash, cidOf, cidType, concat, encodeSlot, H, hex, isCid, isTimestamp, isWellFormedCid, rawCid, utf8, varint } from '../src/codec.ts';
-import { createKeyRecord, createRecord, referenceTo, type Body, type AnkhRecord } from '../src/record.ts';
+import { createKeyRecord, createRecord, refOf, uriOf, type Body, type AnkhRecord } from '../src/record.ts';
 import { hllAdd, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
 import { definitionResponse, percentEncode, publishResponse, queryTarget } from '../src/http.ts';
 import { resolveKey } from '../src/keys.ts';
@@ -28,7 +28,7 @@ import { validateRecord } from '../src/validate.ts';
 import { at, DEFINITIONS, kem, key, makeIdentity, root, T0 } from '../test/helpers.ts';
 
 /** The kinds records.json lists, for verifiers that don't have them built in (05 §6). */
-const VECTOR_KINDS = ['post', 'reply', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'ticket', 'listing', 'card', 'kind-info', 'encryption-key', 'channel-message'] as const;
+const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'ticket', 'listing', 'card', 'kind-info', 'encryption-key', 'channel-message'] as const;
 /** Their definitions: the tests' kinds, and five of the spec's. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
@@ -122,11 +122,11 @@ function encodingVectors() {
     address('a space: a space record\'s address, which is its own space, in the short form', SPACE_KIND, '01m98r3w0f9y2q8m5d1h6t4bzk', space),
     address('an article in a space: the space\'s address, then the article\'s identity, kind and slot', K.article, 'why-ankh', space),
     address('a reaction in a space to an article in it: an address in a space in the slot', K.reaction, inSpace, space),
-    invalid('five segments', `${space}/${r.identity}/${K.article}`),
+    invalid('five segments: a regular record\'s URI in a space, not an address', `${space}/${r.identity}/${K.article}`),
     invalid('an address in something that isn\'t a space', `${article}/${r.identity}/${K.article}/x`),
     invalid('a space inside a space', `${space}/${r.identity}/${SPACE_KIND}/x`),
     invalid('a space record\'s address written with its space twice', `${space}/${space.slice('ankh:'.length)}`),
-    invalid('no slot', `${base}/${post}`),
+    invalid('no slot: a regular record\'s URI, not an address', `${base}/${post}`),
     invalid('a kind\'s name instead of its id', `${base}/article/why-ankh`),
     invalid('a kind in uppercase base32', `${base}/${K.article.toUpperCase()}/why-ankh`),
     invalid('lowercase hex in an escape', `${base}/${K.article}/a%2fb`),
@@ -141,6 +141,20 @@ function encodingVectors() {
     { name: 'a kind SHA3-256 made', valid: true, author: r.identity, kind: SHA3_CID, slot: 'x', uri: formatAddress(r.identity, SHA3_CID, 'x') },
     { name: 'a kind of the json codec, which this version doesn\'t support', valid: true, author: r.identity, kind: JSON_CID, slot: 'x', uri: formatAddress(r.identity, JSON_CID, 'x') },
     invalid('a DID method in uppercase', `ankh:did:Web:alice.example/${K.post}/x`),
+  ];
+
+  // Regular records' URIs (01 §8): an identity and an id, after a space's address if in one.
+  const someId = cidOf({ example: 'statement' });
+  const recordUri = (name: string, author: string, id: string, space?: string) => ({ name, valid: true, author, id, ...(space === undefined ? {} : { space }), uri: formatRecordUri(author, id, space) });
+  const recordUris = [
+    recordUri('a regular record: its author and id', r.identity, someId),
+    recordUri('a regular record in a space: the space\'s address, then its author and id', r.identity, someId, space),
+    recordUri('a regular record by a did:web identity, whose id SHA3-256 made: well-formed', WEB_ALICE, SHA3_CID),
+    invalid('an address: three segments', article),
+    invalid('a signing key as the author', `ankh:${f.key}/${someId}`),
+    invalid('an id in uppercase base32', `${base}/${someId.toUpperCase()}`),
+    invalid('in something that isn\'t a space', `${article}/${r.identity}/${someId}`),
+    invalid('the id alone', `ankh:${someId}`),
   ];
 
   // CIDs (01 §2): supported, well-formed in forms a later version may add, and malformed.
@@ -216,7 +230,7 @@ function encodingVectors() {
   ];
   return {
     description:
-      'Canonical form, timestamps, keys as did:key, key CIDs, signatures with fixed randomness, an identity, addresses, in spaces and not, and with an identity and a kind of forms a later version may add (01, 02, 11 §2), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its type of CID, DID method or type of key (01 §2, §4, §5, 02 §1), query URLs (05 §2.2), and HyperLogLog registers (05 §2.7).',
+      'Canonical form, timestamps, keys as did:key, key CIDs, signatures with fixed randomness, an identity, addresses, in spaces and not, and with an identity and a kind of forms a later version may add, regular records\' URIs (01, 02, 11 §2), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its type of CID, DID method or type of key (01 §2, §4, §5, 02 §1), query URLs (05 §2.2), and HyperLogLog registers (05 §2.7).',
     seedDerivation: 'seed(label, n) = first n bytes of SHA-256("<label>:0") || SHA-256("<label>:1") ...; keys use label "<alg>/<label>"',
     canonical: canonicalCases,
     timestamps,
@@ -227,6 +241,7 @@ function encodingVectors() {
       publicKeyHex: hex(parseKey(r.identity, 'root').publicKey),
     },
     addresses,
+    recordUris,
     cids,
     identities,
     keys,
@@ -248,7 +263,7 @@ function hllVectors(target: string) {
     for (let i = 0; i < n; i++) hllAdd(r, query, address(i));
     return { addresses: n, hll: hllEncode(r), estimate: hllEstimate(r) };
   });
-  const regularQuery = { where: { kind: K.statement, 'body.reply.id': cidOf({ example: 'statement' }) } };
+  const regularQuery = { where: { kind: K.statement, 'body.parent': formatRecordUri('did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw', cidOf({ example: 'statement' })) } };
   const regular = [0, 1, 2].map((i) => cidOf({ example: 'reply', i })).map((id) => ({ id, hash: hex(hllHash(regularQuery, id)) }));
   return {
     description:
@@ -548,9 +563,9 @@ function keyVectors() {
   const ivyInClub = inClub(0, { who: 'ivy', at: 500_200, kind: K.post, slot: 'wdjwanastf3tu', body: { content: 'Chapter 3 was the best one.' } });
   const heidiInClub = inClub(1, {
     at: 500_300,
-    kind: K.reply,
+    kind: K.comment,
     slot: '24g3twyjioqj7',
-    body: { content: 'Agreed. And did you see Ivy\'s public post?', reply: referenceTo(ivyInClub), root: referenceTo(ivyInClub), quote: referenceTo(ivyPost) },
+    body: { content: 'Agreed. And did you see Ivy\'s public post?', parent: uriOf(ivyInClub), ancestors: [uriOf(ivyInClub)], mentions: [ivy.identity], quote: uriOf(ivyPost), refs: [refOf(ivyInClub), refOf(ivyPost)] },
   });
   const clubReaction = inClub(1, { at: 500_400, kind: K.reaction, slot: formatAddress(ivy.identity, K.post, ivyInClub.slot!, club), body: { content: '+' } });
   const ivySpam = inClub(0, { who: 'ivy', at: 500_500, kind: K.note, body: { content: 'Buy now.' } });
@@ -616,23 +631,27 @@ function keyVectors() {
     { name: 'a statement with a slot, though its kind is regular: invalid', record: addressable(1, { at: 402_000, kind: K.statement, slot: 'x', body: { content: 'x' } }) },
     { name: 'a statement without its required content: invalid', record: regular(1, { at: 403_000, body: { topics: ['ankh'] } }) },
     {
-      name: 'a reply, addressable at a random slot, to the version of Ivy\'s post it saw, which is its thread\'s root too: valid',
-      record: addressable(1, { at: 403_500, kind: K.reply, slot: 'c5tpicofjxfrj', body: { content: 'Hi, Ivy.', topics: ['ankh'], reply: referenceTo(ivyPost, ['https://relay.example.com']), root: referenceTo(ivyPost) } }),
+      name: 'a comment on Ivy\'s post, addressable at a random slot, by its address, with the version it saw and a relay in refs: valid',
+      record: addressable(1, { at: 403_500, kind: K.comment, slot: 'c5tpicofjxfrj', body: { content: 'Hi, Ivy.', topics: ['ankh'], mentions: [ivy.identity], parent: ivyPostAddress, ancestors: [ivyPostAddress], refs: [refOf(ivyPost, ['https://relay.example.com'])] } }),
     },
     {
-      name: 'a post replying to Ivy\'s: invalid, as a post answers nothing',
-      record: addressable(1, { at: 403_550, kind: K.post, slot: 'x3zq5dvaktmqe', body: { content: 'Hi, Ivy.', reply: referenceTo(ivyPost), root: referenceTo(ivyPost) } }),
+      name: 'a post answering Ivy\'s: invalid, as a post answers nothing',
+      record: addressable(1, { at: 403_550, kind: K.post, slot: 'x3zq5dvaktmqe', body: { content: 'Hi, Ivy.', parent: ivyPostAddress, ancestors: [ivyPostAddress] } }),
     },
-    { name: 'a reply without a root: invalid', record: addressable(1, { at: 403_560, kind: K.reply, slot: 'ylb6bfxw2vqmo', body: { content: 'Hi, Ivy.', reply: referenceTo(ivyPost) } }) },
+    { name: 'a comment without ancestors: invalid', record: addressable(1, { at: 403_560, kind: K.comment, slot: 'ylb6bfxw2vqmo', body: { content: 'Hi, Ivy.', parent: ivyPostAddress } }) },
     {
-      name: 'a reply to a web page, by its URL, which is its thread\'s root too: valid',
-      record: addressable(1, { at: 403_570, kind: K.reply, slot: 'mhlyb7qkmzmjd', body: { content: 'Good read.', reply: 'https://example.com/why-ankh', root: 'https://example.com/why-ankh' } }),
+      name: 'a comment on a web page, by its URL, its one ancestor: valid',
+      record: addressable(1, { at: 403_570, kind: K.comment, slot: 'mhlyb7qkmzmjd', body: { content: 'Good read.', parent: 'https://example.com/why-ankh', ancestors: ['https://example.com/why-ankh'] } }),
     },
     {
-      name: 'a reply to a book, by its URN: valid, as a URI with a scheme is a URL',
-      record: addressable(1, { at: 403_580, kind: K.reply, slot: 'rbx5c4ejwsd2p', body: { content: 'Chapter 3!', reply: 'urn:isbn:9780765382030', root: 'urn:isbn:9780765382030' } }),
+      name: 'a comment on a book, by its URN: valid, as a URI with a scheme is a URL',
+      record: addressable(1, { at: 403_580, kind: K.comment, slot: 'rbx5c4ejwsd2p', body: { content: 'Chapter 3!', parent: 'urn:isbn:9780765382030', ancestors: ['urn:isbn:9780765382030'] } }),
     },
-    { name: 'a reply to a web page by a URL without a scheme: invalid', record: addressable(1, { at: 403_590, kind: K.reply, slot: 'gvcxb7x2mlvnq', body: { content: 'Good read.', reply: 'example.com/why-ankh', root: 'example.com/why-ankh' } }) },
+    {
+      name: 'a comment on a comment, its ancestors the page and the first comment: valid',
+      record: addressable(1, { at: 403_585, kind: K.comment, slot: 'qcgdf5l3x4tbo', body: { content: 'Agreed.', parent: formatAddress(id, K.comment, 'mhlyb7qkmzmjd'), ancestors: ['https://example.com/why-ankh', formatAddress(id, K.comment, 'mhlyb7qkmzmjd')] } }),
+    },
+    { name: 'a comment on a web page by a URL without a scheme: invalid', record: addressable(1, { at: 403_590, kind: K.comment, slot: 'gvcxb7x2mlvnq', body: { content: 'Good read.', parent: 'example.com/why-ankh', ancestors: ['example.com/why-ankh'] } }) },
     { name: `a post with a nonce that gives its id at least 16 bits of work (${workOf(worked.id)}, its hash starting ${hex(cidHash(worked.id)).slice(0, 8)}): valid`, record: worked },
     { name: 'a statement whose nonce is a string: invalid', record: stringNonce },
     { name: 'a post without a slot: invalid', record: regular(1, { at: 403_600, kind: K.post, body: { content: 'x' } }) },
@@ -750,7 +769,7 @@ function keyVectors() {
     { name: 'the key record issuing an ML-DSA-44 key, a type this version doesn\'t support: valid, signed by the root', record: mldsaKeyRecord },
     {
       name: 'a reply mentioning a did:web identity, to its record, whose kind and id SHA3-256 made: valid, since what a body names is a value',
-      record: addressable(1, { at: 620_000, kind: K.reply, slot: '4unqoouqxyh6y', body: { content: 'Hi, Alice.', mentions: [WEB_ALICE], reply: { author: WEB_ALICE, kind: SHA3_CID, id: SHA3_CID }, root: { author: WEB_ALICE, kind: SHA3_CID, id: SHA3_CID } } }),
+      record: addressable(1, { at: 620_000, kind: K.comment, slot: '4unqoouqxyh6y', body: { content: 'Hi, Alice.', mentions: [WEB_ALICE], parent: formatRecordUri(WEB_ALICE, SHA3_CID), ancestors: [formatRecordUri(WEB_ALICE, SHA3_CID)], refs: [{ uri: formatRecordUri(WEB_ALICE, SHA3_CID), id: SHA3_CID }] } }),
     },
     { name: 'a follow of a did:web identity: valid', record: addressable(1, { at: 621_000, kind: K.follow, slot: WEB_ALICE, body: {} }) },
     // Unions, and members a kind doesn't name (04 §3.3).
@@ -867,9 +886,12 @@ function keyVectors() {
     { name: 'posts by Ivy, asked by a member of the space: a query that names no space matches only public records', query: { where: { author: ivy.identity, kind: K.post } }, as: ivy.identity },
     { name: 'a member\'s memberships in every space: member records with its identity in the slot', query: { where: { kind: MEMBER_KIND, slot: ivy.identity, space: { $exists: true } } }, as: ivy.identity },
     { name: 'records in a space the owner\'s deletion named by id are gone', query: { where: { space: club, kind: K.note } }, as: ivy.identity },
-    { name: 'replies under a web page: its URL as their root', query: { where: { kind: K.reply, 'body.root': 'https://example.com/why-ankh' } } },
-    { name: 'replies to records, not to what is outside Ankh: an id in what they answer', query: { where: { kind: K.reply, 'body.reply.id': { $exists: true } } } },
-    { name: 'replies in a space to an address in it: a reference\'s author, kind, slot and space', query: { where: { space: club, 'body.reply.author': ivy.identity, 'body.reply.kind': K.post, 'body.reply.slot': ivyInClub.slot!, 'body.reply.space': club } }, as: ivy.identity },
+    { name: 'the thread under a web page: comments with its URL among their ancestors', query: { where: { kind: K.comment, 'body.ancestors': 'https://example.com/why-ankh' } } },
+    { name: 'direct replies to a web page: its URL as their parent', query: { where: { kind: K.comment, 'body.parent': 'https://example.com/why-ankh' } } },
+    { name: 'what is under a comment, however deep: its address among their ancestors', query: { where: { kind: K.comment, 'body.ancestors': formatAddress(id, K.comment, 'mhlyb7qkmzmjd') } } },
+    { name: 'comments on Ivy\'s posts: their parents joined with her posts\' URIs', query: { where: { kind: K.comment, 'body.parent': { $in: { $from: { kind: K.post, author: ivy.identity }, $select: 'meta.uri' } } } } },
+    { name: 'comments mentioning Ivy, as those answering her do', query: { where: { kind: K.comment, 'body.mentions': ivy.identity } } },
+    { name: 'replies in a space to an address in it: its address in the space as their parent', query: { where: { space: club, 'body.parent': uriOf(ivyInClub) } }, as: ivy.identity },
   ].map((q) => ({ ...q, expected: store.query(q.query, undefined, q.as).map((e) => e.id) }));
   // What a relay sends for queries with fields (05 §2.2).
   const answers = [

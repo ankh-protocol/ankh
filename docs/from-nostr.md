@@ -47,14 +47,18 @@ A reply with a hashtag and a mention:
   "id": "bafkreibbb2…e4",
   "author": "did:key:uoCQVf6g…tppw",
   "key": "bafkreig3y…3ekm",
-  "kind": "<reply>",
+  "kind": "<comment>",
   "published": "2026-12-06T22:33:20.123Z",
   "updated": "2026-12-06T22:33:20.123Z",
   "slot": "p6yqcueapkm3x",
   "body": {
     "content": "Bigger signatures. Worth it.",
-    "root": { "author": "did:key:uoCQVf6g…tppw", "kind": "<post>", "slot": "nhtbebcwhozq4", "id": "bafkreic7d2…5e" },
-    "reply": { "author": "did:key:uoCQ1CJy…dKsw", "kind": "<post>", "slot": "yhyykxfpcx3d7", "id": "bafkreia6fz…3a", "relays": ["https://relay.example.com"] },
+    "parent": "ankh:did:key:uoCQ1CJy…dKsw/<comment>/yhyykxfpcx3d7",
+    "ancestors": [
+      "ankh:did:key:uoCQVf6g…tppw/<post>/nhtbebcwhozq4",
+      "ankh:did:key:uoCQ1CJy…dKsw/<comment>/yhyykxfpcx3d7"
+    ],
+    "refs": [{ "uri": "ankh:did:key:uoCQ1CJy…dKsw/<comment>/yhyykxfpcx3d7", "relays": ["https://relay.example.com"] }],
     "mentions": ["did:key:uoCQ1CJy…dKsw"],
     "topics": ["quantum"]
   },
@@ -90,17 +94,19 @@ Members ([04 §1](../spec/04-records.md#1-format)):
 | --- | --- |
 | `p` | `mentions` |
 | `t` | `topics`, lowercase |
-| `e` root / reply, `q` | `root` / `reply`, `quote`: references |
-| `E` / `e`, `A` / `a`, `I` / `i` (NIP-22) | `root` / `reply`: a reference, or a URL or URI ([04 §7.3](../spec/04-records.md#73-posts-and-replies)) |
+| `e` root / reply, `q` | `ancestors` / `parent`, `quote`: URIs ([04 §4.3](../spec/04-records.md#43-references-to-records)) |
+| `E` / `e`, `A` / `a`, `I` / `i` (NIP-22) | `ancestors` / `parent`: an `ankh:` URI, or another, `nostr:` among them ([04 §7.3](../spec/04-records.md#73-posts-and-comments)) |
 | `a` | an address in a slot |
 | `content-warning` | `contentWarning` |
 | `title`, `summary` | same |
 | `imeta` | `media` ([09 §3](../spec/09-conventions.md#3-media)) |
 | `L`, `l` | `language` |
-| relay hints | `relays`, in references only |
+| relay hints | `relays`, in `refs` only |
 
-- A reference pins the version seen (`id`)
+- `refs` gives the version seen (`id`)
   ([04 §4.3](../spec/04-records.md#43-references-to-records)).
+- A comment lists every URI above it, so one query finds everything under
+  any comment. Bridged Nostr comments list only their root and parent.
 - **Values have one form everywhere**, so joins compare them directly.
 
 ## Kinds
@@ -111,13 +117,13 @@ Named by their definition's hash: no registry
 | Nostr | Ankh | Slot |
 | --- | --- | --- |
 | `0` | `profile` ([04 §7.1](../spec/04-records.md#71-profiles)) | `""` |
-| `1` | `post`, or `reply` if it has `e` tags ([04 §7.3](../spec/04-records.md#73-posts-and-replies)) | random |
+| `1` | `post`, or `comment` if it has `e` tags ([04 §7.3](../spec/04-records.md#73-posts-and-comments)) | random |
 | `3` | `follow`, one per identity | the identity |
 | `5` | `deletion` ([04 §6](../spec/04-records.md#6-deletion)) | regular |
 | `6`, `16` | `repost` | the record |
 | `7` | `reaction` | the record |
 | `14` | `chat` | random |
-| `1111` | `reply` ([04 §7.3](../spec/04-records.md#73-posts-and-replies)) | random |
+| `1111` | `comment` ([04 §7.3](../spec/04-records.md#73-posts-and-comments)) | random |
 | `1984` | `report` | the record or identity |
 | `10002` | `relays` | `""` |
 | `22242` | `auth` ([05 §4](../spec/05-relays.md#4-authentication)) | regular |
@@ -208,7 +214,7 @@ One canonical URL form, so CDNs cache shared answers
 | Nostr filter | Ankh |
 | --- | --- |
 | `ids`, `authors`, `kinds` | `id`, `author`, `kind` with `$in` |
-| `#t`, `#p`, `#e` | `body.topics`, `body.mentions`, `body.reply` |
+| `#t`, `#p`, `#e` | `body.topics`, `body.mentions`, `body.parent` or `body.ancestors` |
 | `#d` | `slot` |
 | `since`, `until` | `published` with `$gte`, `$lte` |
 | `search` | `$text`, `meta.score` |

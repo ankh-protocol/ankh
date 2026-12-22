@@ -2,8 +2,8 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { kemKeyPair, SEED_LENGTH, signer, type RootSigner, type Signer } from '../src/algs.ts';
 import { concat, H, timestamp, utf8 } from '../src/codec.ts';
-import { createRecord, createKeyRecord, limitedSigner, referenceTo, type Body, type AnkhRecord, type Revocation } from '../src/record.ts';
-import { definitionBytes, kindOf, kinds, POST_DEFINITION, PROFILE_DEFINITION, REPLY_DEFINITION, type Definition } from '../src/kinds.ts';
+import { createRecord, createKeyRecord, limitedSigner, refOf, uriOf, type Body, type AnkhRecord, type Revocation } from '../src/record.ts';
+import { definitionBytes, kindOf, kinds, COMMENT_DEFINITION, POST_DEFINITION, PROFILE_DEFINITION, type Definition } from '../src/kinds.ts';
 import type { Filter } from '../src/query.ts';
 import { Store, type Backend, type DefinitionResult, type StoreOptions } from '../src/store.ts';
 
@@ -43,16 +43,16 @@ export function at(ms = 0): string {
 }
 
 // ---------------------------------------------------------------------------
-// Kinds the tests use: `post`, `reply` and `profile` as the spec gives them,
-// a regular `statement` with a reply's fields, and others for articles,
+// Kinds the tests use: `post`, `comment` and `profile` as the spec gives them,
+// a regular `statement` with a comment's fields, and others for articles,
 // follows, reactions and so on (docs/from-nostr.md).
 
 export const DEFINITIONS = {
   post: POST_DEFINITION,
-  reply: REPLY_DEFINITION,
+  comment: COMMENT_DEFINITION,
   profile: PROFILE_DEFINITION,
-  /** A regular kind with the spec's reply's fields, only content required: the tests' record without a slot. */
-  statement: (({ slot: _, ...reply }) => ({ ...reply, name: 'statement', storage: 'regular', required: ['content'] }) as Definition)(REPLY_DEFINITION),
+  /** A regular kind with the spec's comment's fields, only content required: the tests' record without a slot. */
+  statement: (({ slot: _, ...comment }) => ({ ...comment, name: 'statement', storage: 'regular', required: ['content'] }) as Definition)(COMMENT_DEFINITION),
   article: {
     name: 'article',
     storage: 'addressable',
@@ -308,7 +308,15 @@ export function record(
 
 /** A post's or a statement's body. */
 /** A reference to a record (04 §4.3): its author, kind and id, and its slot if it has one. */
-export const ref = referenceTo;
+export const uri = uriOf;
+/** What a record says of one it refers to, in refs (04 §4.3): its URI, the id seen, and relay hints. */
+export const ref = refOf;
+
+/** A comment's body on what `to` is, and the URIs above it: its ancestors, first of the thread first, and it (04 §7.3). */
+export function on(to: AnkhRecord | string, above: (AnkhRecord | string)[] = []): Body {
+  const u = (x: AnkhRecord | string) => (typeof x === 'string' ? x : uriOf(x));
+  return { parent: u(to), ancestors: [...above.map(u), u(to)] };
+}
 
 export function text(content: string, more: Body = {}): Body {
   return { content, ...more };

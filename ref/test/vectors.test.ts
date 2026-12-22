@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { formatAddress, parseAddress } from '../src/address.ts';
+import { formatAddress, formatRecordUri, parseAddress, parseRecordUri } from '../src/address.ts';
 import { didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keyTypeName, MULTICODEC, parseKey, verify, type Context } from '../src/algs.ts';
 import { b64u, canonical, cidOf, cidType, concat, hex, isCid, isTimestamp, isWellFormedCid, varint } from '../src/codec.ts';
 import { hllAdd, hllDecode, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
@@ -42,6 +42,16 @@ test('encoding vectors verify', () => {
       assert.deepEqual(parseAddress(a.uri), a.space ? { ...parts, space: a.space } : parts, a.name);
     } else {
       assert.equal(parseAddress(a.uri), undefined, a.name);
+    }
+  }
+  for (const u of v.recordUris) {
+    if (u.valid) {
+      assert.equal(formatRecordUri(u.author, u.id, u.space), u.uri, u.name);
+      const parts = { author: u.author, id: u.id };
+      assert.deepEqual(parseRecordUri(u.uri), u.space ? { ...parts, space: u.space } : parts, u.name);
+      assert.equal(parseAddress(u.uri), undefined, `${u.name}: no address`);
+    } else {
+      assert.equal(parseRecordUri(u.uri), undefined, u.name);
     }
   }
   for (const c of v.cids) {

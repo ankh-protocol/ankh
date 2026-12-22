@@ -108,12 +108,6 @@ const SCHEMA_VERSION = 7;
 
 const TRUE = new Uint8Array([1]);
 const FALSE = new Uint8Array([0]);
-/**
- * The term of an object an untagged union holds at a path indexed `exact`
- * (04 §3.4): there for `$exists`, equal to no value a query gives. The Store
- * checks every record read, so a range it falls in finds nothing more.
- */
-const OBJECT = new Uint8Array([]);
 
 /**
  * A value as `terms` keeps it. SQLite has no booleans, so they are one-byte
@@ -389,7 +383,7 @@ export class SqliteBackend implements Backend {
       for (const [path, modes] of index) {
         const values = scalars(valuesAt(indexed, path));
         if (modes.includes('exact')) {
-          for (const v of new Set(values.map((x) => (isObject(x) ? OBJECT : termValue(x))))) if (v !== undefined) terms.push([`body.${path}`, v]);
+          for (const v of new Set(values.map(termValue))) if (v !== undefined) terms.push([`body.${path}`, v]);
         }
         if (modes.includes('prefix')) {
           const ps = new Set<string>();

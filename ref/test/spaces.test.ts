@@ -7,7 +7,7 @@ import { formatAddress, parseAddress, parseSpace } from '../src/address.ts';
 import { publishResponse, type ErrorBody, type ErrorCode } from '../src/http.ts';
 import { AUTH_KIND, DELETION_KIND, MEMBER_KIND, SPACE_KIND } from '../src/kinds.ts';
 import type { Filter } from '../src/query.ts';
-import { addressOf, createRecord, referenceTo, type AnkhRecord, type Body } from '../src/record.ts';
+import { addressOf, createRecord, uriOf, type AnkhRecord, type Body } from '../src/record.ts';
 import type { PutResult, Store } from '../src/store.ts';
 import { validateRecord } from '../src/validate.ts';
 import { at, K, makeIdentity, record, storeWith, T0, testKinds, text, type TestIdentity } from './helpers.ts';
@@ -198,22 +198,23 @@ test('the same author, kind and slot are different addresses in a space and in p
   assert.match(refused(s.publish(moved, alice.identity), 'invalid').message ?? '', /another address/);
 });
 
-test('a reference to a record in a space names the space, and replies to it are found by it', () => {
+test('a record in a space has a URI in it, and replies to it are found by it', () => {
   const s = clubStore();
   const inside = post(alice, postSlot(1), 'in the club');
   const outside = post(alice, postSlot(1), 'in public', { space: null });
   s.publish(inside, alice.identity);
   s.publish(outside);
-  assert.equal(referenceTo(inside).space, SPACE);
-  assert.equal(referenceTo(outside).space, undefined);
+  assert.equal(uriOf(inside), formatAddress(alice.identity, K.post, postSlot(1), SPACE));
+  assert.equal(uriOf(outside), formatAddress(alice.identity, K.post, postSlot(1)));
+  const note = record(alice, { kind: K.note, space: SPACE, body: { content: 'x' } });
+  assert.equal(uriOf(note), `${SPACE}/${alice.identity}/${note.id}`, 'a regular record\'s URI, after its space\'s address');
   // A reply in the club to each: the same author, kind and slot, told apart by space.
-  const reply = (n: number, to: AnkhRecord) => record(bob, { kind: K.reply, slot: postSlot(n), space: SPACE, body: text('re', { reply: referenceTo(to), root: referenceTo(to) }) });
+  const reply = (n: number, to: AnkhRecord) => record(bob, { kind: K.comment, slot: postSlot(n), space: SPACE, body: text('re', { parent: uriOf(to), ancestors: [uriOf(to)] }) });
   s.publish(member(bob, 'writer', { at: 1, prev: s.current(formatAddress(club.identity, MEMBER_KIND, bob.identity, SPACE)) }), club.identity);
   for (const r of [reply(2, inside), reply(3, outside)]) assert.deepEqual(s.publish(r, bob.identity), { ok: true });
-  const to = { 'body.reply.author': alice.identity, 'body.reply.kind': K.post, 'body.reply.slot': postSlot(1) };
-  assert.equal(s.query(inClub(to), undefined, bob.identity).length, 2);
-  assert.equal(s.query(inClub({ ...to, 'body.reply.space': SPACE }), undefined, bob.identity).length, 1);
-  assert.equal(s.query(inClub({ ...to, 'body.reply.space': { $exists: false } }), undefined, bob.identity).length, 1);
+  assert.equal(s.query(inClub({ 'body.parent': { $in: [uriOf(inside), uriOf(outside)] } }), undefined, bob.identity).length, 2);
+  assert.equal(s.query(inClub({ 'body.parent': uriOf(inside) }), undefined, bob.identity).length, 1);
+  assert.equal(s.query(inClub({ 'body.parent': uriOf(outside) }), undefined, bob.identity).length, 1);
 });
 
 test('a listed space shows its space record to anyone, and nothing else', () => {

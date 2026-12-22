@@ -11,21 +11,22 @@ import { createHash } from 'node:crypto';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { CONTEXT, signer } from '../src/algs.ts';
 import { canonical, cidOf, utf8 } from '../src/codec.ts';
+import { formatAddress } from '../src/address.ts';
 import { at, K, makeIdentity } from '../test/helpers.ts';
 
 const ivy = makeIdentity('measure/ivy');
 
-/** A reply to a post, as 04 §1 shows it, at a random slot, without id and sig. */
+/** A comment on a post, as 04 §1 shows it, at a random slot, without id and sig. */
 function post(content: string): Record<string, unknown> {
-  const to = { author: ivy.identity, kind: K.post, slot: 'nhtbebcwhozq4', id: cidOf({ x: 1 }) };
+  const to = formatAddress(ivy.identity, K.post, 'nhtbebcwhozq4');
   return {
     author: ivy.identity,
     key: ivy.signing(0).id,
-    kind: K.reply,
+    kind: K.comment,
     published: at(1),
     updated: at(1),
     slot: 'p6yqcueapkm3x',
-    body: { content, topics: ['quantum'], reply: to, root: to },
+    body: { content, topics: ['quantum'], parent: to, ancestors: [to], refs: [{ uri: to, id: cidOf({ x: 1 }) }] },
   };
 }
 

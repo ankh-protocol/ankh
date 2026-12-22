@@ -8,7 +8,7 @@ follow it.
 ## 1. Names
 
 - **camelCase** ([04 §1.1](04-records.md#11-the-body)): `contentWarning`.
-- Plurals for arrays (`mentions`, `links`), singular otherwise (`reply`).
+- Plurals for arrays (`mentions`, `ancestors`), singular otherwise (`parent`).
 - **Units in the name** when not obvious: `durationMs`, `distanceM`. `size`
   is bytes. No floats: integers in the smallest unit (msat, cents, ms, m).
 - Kind `name`s: lowercase, hyphenated, Nostr's name where there is one
@@ -30,9 +30,10 @@ Use these names, types and indexes for these meanings, and not for others:
 | `summary` | `string` | `text` | A sentence or two about it. |
 | `mentions` | `array` of `identity`, `unique` | `exact` | Identities named; clients notify them. |
 | `topics` | `array` of `string`, `unique` | `exact` | Hashtags: lowercase, no `#`. |
-| `reply` | reference (§4) | `exact` on its members | The record this directly answers. |
-| `root` | reference | `exact` on its members | First record of the thread. |
-| `quote` | reference | `exact` on its members | A quoted record. |
+| `parent` | URI (§4) | `exact` | What this directly answers. |
+| `ancestors` | `array` of URI, `unique` | `exact` | Everything above it in its thread, first first, `parent` last. |
+| `quote` | URI | `exact` | What it quotes. |
+| `refs` | `array` of `{uri, id, relays}` (§4) | | The versions seen of what it names, and where to find them. |
 | `language` | `string` | `exact` | BCP 47 tag ([RFC 5646](https://www.rfc-editor.org/rfc/rfc5646)) of `content`: `en`, `pt-BR`. |
 | `contentWarning` | `string` | | Why to hide `content`; empty for no reason. |
 | `links` | `array` of `url` | | Related web pages. |
@@ -44,9 +45,9 @@ Use these names, types and indexes for these meanings, and not for others:
 | `amount` | `integer` | `exact` | Money, in the smallest unit of `currency`. |
 | `currency` | `string` | `exact` | `msat` (millisatoshis) or ISO 4217 (`USD`, in cents). |
 
-`reply`/`root` follow NIP-10: a reply to a reply names both; a reply to the
-root names it as both. In a `reply`, either may be a URL instead, for what
-isn't a record ([04 §7.3](04-records.md#73-posts-and-replies)).
+A reply SHOULD name its parent's author in `mentions`, so they are told
+([04 §7.3](04-records.md#73-posts-and-comments)): a URI's author isn't a value
+of its own.
 
 Typical constraints:
 
@@ -56,17 +57,20 @@ Typical constraints:
   "title": { "type": "string", "min": 1, "max": 256, "index": ["prefix", "text"] },
   "mentions": { "type": "array", "of": { "type": "identity" }, "max": 256, "unique": true, "index": ["exact"] },
   "topics": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[\\p{Ll}\\p{Lo}\\p{N}_]+" }, "max": 32, "unique": true, "index": ["exact"] },
-  "reply": {
-    "type": "object",
-    "fields": {
-      "author": { "type": "identity", "index": ["exact"] },
-      "kind": { "type": "cid", "index": ["exact"] },
-      "slot": { "type": "string", "max": 512, "index": ["exact"] },
-      "space": { "type": "address", "index": ["exact"] },
-      "id": { "type": "id", "index": ["exact"] },
-      "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true }
+  "parent": { "type": "url", "max": 2048, "index": ["exact"] },
+  "ancestors": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 32, "unique": true, "index": ["exact"] },
+  "refs": {
+    "type": "array",
+    "of": {
+      "type": "object",
+      "fields": {
+        "uri": { "type": "url", "max": 2048 },
+        "id": { "type": "id" },
+        "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true }
+      },
+      "required": ["uri"]
     },
-    "required": ["author", "kind", "id"]
+    "max": 64
   },
   "language": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*", "index": ["exact"] },
   "geohash": { "type": "string", "min": 1, "max": 12, "pattern": "[0-9b-hjkmnp-z]+", "index": ["exact", "prefix"] }
@@ -123,21 +127,18 @@ Single pictures (an avatar, an icon) are media objects named for what they are.
 - **Make kinds addressable** by default. Regular only when records must
   never change: deletions ([04 §6](04-records.md#6-deletion)),
   authentications ([05 §4](05-relays.md#4-authentication)).
-- A field that refers to a record is a **reference**
-  ([04 §4.3](04-records.md#43-references-to-records)), written out in each
-  field as `reply` is in §2 (indexes can't reach through a named type,
-  [04 §3.4](04-records.md#34-indexes)):
+- A field that refers to something holds its **URI**, as a `url`
+  ([04 §4.3](04-records.md#43-references-to-records)): a record's `ankh:`
+  URI, or a web page's, a Nostr event's, a book's. The version seen and relay
+  hints go in `refs`, one entry per URI, written out as in §2.
 
   | Member | Type | Required | Meaning |
   | --- | --- | --- | --- |
-  | `author` | `identity` | yes | Whose record. |
-  | `kind` | `cid` | yes | Its kind. |
-  | `id` | `id` | yes | The record, or the version of the address, seen. |
-  | `slot` | `string` | if addressable | Makes it a reference to the address. |
-  | `space` | `address` | if in a space | Its space ([11 §2](11-spaces.md#2-records-in-a-space)). |
+  | `uri` | `url` | yes | A URI the body names. |
+  | `id` | `id` | no | The version of that record seen. |
   | `relays` | `array` of `url` | no | Up to four relay hints. |
 
-  Records get references; people get `identity`. Never one field for both.
+  Things get URIs; people get `identity`. Never one field for both.
 - **A kind about one target** (follow, reaction, repost, report) puts the
   target's identity or address in the slot, so there's one per author per
   target and deleting undoes it ([04 §3.2](04-records.md#32-definitions)).
@@ -155,8 +156,8 @@ Reusing one overwrites a record ([04 §4.1](04-records.md#41-addresses)).
 
 ## 5. Indexes
 
-- `exact`: `mentions`, and the `author`, `kind`, `slot`, `space`, `id` of
-  every reference queries follow (`reply`, `root`, `quote`…).
+- `exact`: `mentions`, and every URI queries follow (`parent`,
+  `ancestors`, `quote`…). Never `refs`.
 - `prefix` + `text`: names, titles. `text`: `content`, `summary`.
 - `exact` what people filter by (`topics`, `start`, `amount`); add `sort` for
   what they sort by. Nothing else: indexes cost every relay and can't change

@@ -201,6 +201,7 @@ reach each element. `<post>` means the kind named `post`.
 | Path | Type | Value | Given by |
 | --- | --- | --- | --- |
 | `meta.address` | string | `ankh:` URI of the address ([01 §8](01-encoding.md#8-uris)); absent if regular | all |
+| `meta.uri` | string | `ankh:` URI of the record: its address, or if regular, `ankh:<identity>/<id>` ([01 §8](01-encoding.md#8-uris)) | all |
 | `meta.bytes` | integer | Canonical size, `sig` included | all |
 | `meta.work` | integer | Work ([04 §1.3](04-records.md#13-proof-of-work)) | if listed (§5) |
 | `meta.received` | timestamp | When stored here | if listed |
@@ -344,7 +345,8 @@ current versions matching `$from` form the set. Home feed minus mutes:
 ```
 
 Slots hold identities as `author` does ([04 §1.2](04-records.md#12-references)),
-or addresses, which compare with `meta.address`
+or addresses, which compare with `meta.address`; fields that refer to
+records hold their URIs, which compare with `meta.uri`
 ([04 §4.3](04-records.md#43-references-to-records)).
 
 1. No `sort`, `limit` or `versions`. Matches current, undeleted, unexpired

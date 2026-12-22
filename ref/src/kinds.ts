@@ -295,41 +295,28 @@ export const CHANNEL_MESSAGE_DEFINITION: Definition = {
   required: ['to', 'ciphertext'],
 };
 
-/**
- * 04 §4.3, 09 §4: a reference to a record: its author, kind and the id of the
- * version seen, the slot when it's to an address, its space when it's in
- * one, and relays as hints.
- * Written out where it's used, since a path doesn't go through a `ref`
- * (04 §3.4).
- */
-const REFERENCE: Type = {
-  type: 'object',
-  fields: {
-    author: { type: 'identity', index: ['exact'] },
-    kind: { type: 'cid', index: ['exact'] },
-    slot: { type: 'string', max: 512, index: ['exact'] },
-    space: { type: 'address', index: ['exact'] },
-    id: { type: 'id', index: ['exact'] },
-    relays: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 4, unique: true },
-  },
-  required: ['author', 'kind', 'id'],
-};
+/** 04 §4.3, 09 §2: a URI that refers to something: a record's (01 §8), or a web page's, a Nostr event's, a book's. */
+const URI: Type = { type: 'url', max: 2048, index: ['exact'] };
 
 /**
- * 04 §7.4: what a reply answers, and the first of its thread: a reference to
- * a record, or the URL or URI of something outside Ankh, indexed as the URL
- * (04 §3.4).
+ * 04 §4.3, 09 §2: what a record says of those it refers to, by URI: the id of
+ * the version seen, and relays as hints. Not indexed.
  */
-const TARGET: Type = {
-  type: 'union',
-  index: ['exact'],
-  variants: {
-    record: REFERENCE,
-    external: { type: 'url', max: 2048 },
+const REFS: Type = {
+  type: 'array',
+  of: {
+    type: 'object',
+    fields: {
+      uri: { type: 'url', max: 2048 },
+      id: { type: 'id' },
+      relays: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 4, unique: true },
+    },
+    required: ['uri'],
   },
+  max: 64,
 };
 
-/** 09 §3: a media object, as the post and reply kinds name it. */
+/** 09 §3: a media object, as the post and comment kinds name it. */
 const MEDIA: Type = {
   type: 'object',
   fields: {
@@ -356,17 +343,22 @@ export const POST_DEFINITION: Definition = {
     content: { type: 'string', max: 100000, index: ['text'] },
     mentions: { type: 'array', of: { type: 'identity' }, max: 256, unique: true, index: ['exact'] },
     topics: { type: 'array', of: { type: 'string', max: 64 }, max: 32, unique: true, index: ['exact'] },
-    quote: REFERENCE,
+    quote: URI,
     language: { type: 'string', max: 35, pattern: '[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*', index: ['exact'] },
     contentWarning: { type: 'string', max: 1000 },
     media: { type: 'array', of: { type: 'ref', to: 'media' }, max: 20 },
+    refs: REFS,
   },
   required: ['content'],
 };
 
-/** 04 §7.4: a reply to a record of any kind, or to something outside Ankh. */
-export const REPLY_DEFINITION: Definition = {
-  name: 'reply',
+/**
+ * 04 §7.3: a comment on a record of any kind, or on something outside Ankh:
+ * what it answers in `parent`, and every URI above it, the first of its
+ * thread first and `parent` last, in `ancestors`.
+ */
+export const COMMENT_DEFINITION: Definition = {
+  name: 'comment',
   storage: 'addressable',
   slot: { type: 'string' },
   types: { media: MEDIA },
@@ -374,14 +366,15 @@ export const REPLY_DEFINITION: Definition = {
     content: { type: 'string', max: 100000, index: ['text'] },
     mentions: { type: 'array', of: { type: 'identity' }, max: 256, unique: true, index: ['exact'] },
     topics: { type: 'array', of: { type: 'string', max: 64 }, max: 32, unique: true, index: ['exact'] },
-    reply: TARGET,
-    root: TARGET,
-    quote: REFERENCE,
+    parent: URI,
+    ancestors: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 32, unique: true, index: ['exact'] },
+    quote: URI,
     language: { type: 'string', max: 35, pattern: '[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*', index: ['exact'] },
     contentWarning: { type: 'string', max: 1000 },
     media: { type: 'array', of: { type: 'ref', to: 'media' }, max: 20 },
+    refs: REFS,
   },
-  required: ['content', 'reply', 'root'],
+  required: ['content', 'parent', 'ancestors'],
 };
 
 /** 04 §3.1: a kind's id, the CID of its definition. */
@@ -402,7 +395,7 @@ export const KIND_INFO_KIND = kindOf(KIND_INFO_DEFINITION);
 export const ENCRYPTION_KEY_KIND = kindOf(ENCRYPTION_KEY_DEFINITION);
 export const CHANNEL_MESSAGE_KIND = kindOf(CHANNEL_MESSAGE_DEFINITION);
 export const POST_KIND = kindOf(POST_DEFINITION);
-export const REPLY_KIND = kindOf(REPLY_DEFINITION);
+export const COMMENT_KIND = kindOf(COMMENT_DEFINITION);
 
 /** The kinds 04 §7 lists, by name, which relays and verifiers here have built in (05 §6). */
 export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
@@ -416,7 +409,7 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   'encryption-key': ENCRYPTION_KEY_DEFINITION,
   'channel-message': CHANNEL_MESSAGE_DEFINITION,
   post: POST_DEFINITION,
-  reply: REPLY_DEFINITION,
+  comment: COMMENT_DEFINITION,
 };
 
 /** Finds a kind's definition, or undefined when the verifier has none (04 §2). */
@@ -709,15 +702,13 @@ export type IndexMap = ReadonlyMap<string, readonly string[]>;
  * Can a type with these modes be indexed (04 §3.4)? Undefined if so, else why
  * not. `single` says whether its path holds one value, going through no array.
  */
-function modeProblem(t: Type, mode: string, single: boolean, types: Record<string, Type>): string | undefined {
-  // An array of an untagged union: each element is one of its variants, so each but its object must allow the mode, as an array's elements (04 §3.4).
+function modeProblem(t: Type, mode: string, single: boolean): string | undefined {
+  // An array of an untagged union: each element is one of its variants, so each must allow the mode, as an array's elements (04 §3.4).
   if (t.type === 'array' && t.of!.type === 'union' && t.of!.tag === undefined && MODE.test(mode)) {
     if (mode === 'sort') return 'sort indexes a path with one value, not one through an array';
-    const values = valueVariants(t.of!, types);
-    if (values.length === 0) return `${mode} indexes a union's variants but its object, and it has no others`;
-    for (const [, v] of values) {
+    for (const v of Object.values(t.of!.variants!)) {
       if (v.type === 'array') return `${mode} indexes an array's elements, not arrays in it`;
-      const problem = modeProblem(v, mode, false, types);
+      const problem = modeProblem(v, mode, false);
       if (problem) return problem;
     }
     return undefined;
@@ -732,14 +723,6 @@ function modeProblem(t: Type, mode: string, single: boolean, types: Record<strin
   }
   // A mode this document doesn't define: allowed on any type, if it is a lowercase word (04 §3.5).
   return MODE.test(mode) ? undefined : `modes are lowercase words, not ${JSON.stringify(mode)}`;
-}
-
-/**
- * 04 §3.4: the variants of an untagged union its index applies to: all but
- * its object, whose members a path reaches, indexed by their own types.
- */
-function valueVariants(t: Type, types: Record<string, Type>): [string, Type][] {
-  return Object.entries(t.variants!).filter(([, v]) => typeKind(v, types) !== 'object');
 }
 
 /**
@@ -824,7 +807,7 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
   }
   if (t.type === 'ref' && !(d.types && Object.hasOwn(d.types, t.to!))) fail('invalid', `${where}: no type named ${JSON.stringify(t.to)} in types`);
   if (t.type === 'union') checkUnion(t, where, d);
-  // A tagged union's index is its tag's, a string; an untagged union's is its value's, whichever variant but its object holds it (04 §3.4).
+  // A tagged union's index is its tag's, a string; an untagged union's is its value's, whichever variant holds it (04 §3.4).
   const tagged = t.type === 'union' && t.tag !== undefined;
   const at = tagged ? `${path}.${t.tag}` : path;
   const indexed: Type = tagged ? { type: 'string' } : t;
@@ -837,14 +820,12 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
     for (const mode of t.index) {
       if (t.type === 'union' && !tagged) {
         if (mode === 'sort') fail('invalid', `${where}: sort indexes one type, not an untagged union`);
-        const values = valueVariants(t, d.types ?? {});
-        if (values.length === 0) fail('invalid', `${where}: ${mode} indexes a union's variants but its object, and it has no others`);
-        for (const [name, v] of values) {
-          const problem = modeProblem(v, mode, single, d.types ?? {});
+        for (const [name, v] of Object.entries(t.variants!)) {
+          const problem = modeProblem(v, mode, single);
           if (problem) fail('invalid', `${where}.variants.${name}: ${problem}`);
         }
       } else {
-        const problem = modeProblem(indexed, mode, single, d.types ?? {});
+        const problem = modeProblem(indexed, mode, single);
         if (problem) fail('invalid', `${where}: ${problem}`);
       }
     }

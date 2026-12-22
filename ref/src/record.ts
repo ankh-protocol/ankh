@@ -1,7 +1,7 @@
 // 04 Records: the envelope and its body, checking a record against its kind,
 // the rules of the kinds relays act on, and building records and key records.
 
-import { formatAddress, MAX_SLOT_LENGTH, parseAddress, parseSpace } from './address.ts';
+import { formatAddress, formatRecordUri, MAX_SLOT_LENGTH, parseAddress, parseSpace } from './address.ts';
 import { CONTEXT, isIdentity, isWellFormedIdentity, isWellFormedKey, keyCid, keyTypeName, parseKey, rootOf, type RootSigner, type Signer } from './algs.ts';
 import { AnkhError, cidOf, describeCid, expectMembers, expectTimestamp, fail, isCid, isObject, isTimestamp, isWellFormedCid } from './codec.ts';
 import {
@@ -87,14 +87,20 @@ export function addressOf(e: Pick<AnkhRecord, 'author' | 'kind' | 'slot' | 'spac
 }
 
 /**
- * 04 §4.3: a reference to a record: its author, kind and id, its slot if
- * it's addressable, so that the reference is to its address and pins this
- * version, and its space if it's in one. Relays are hints of where to find it.
+ * 01 §8, 04 §4.3: a record's URI, by which other records refer to it: its
+ * address if it's addressable, else `ankh:<author>/<id>`, in its space if
+ * it's in one.
  */
-export function referenceTo(e: Pick<AnkhRecord, 'author' | 'kind' | 'slot' | 'space' | 'id'>, relays?: string[]): Body {
-  const r: Body = { author: e.author, kind: e.kind, id: e.id };
-  if (e.slot !== undefined) r.slot = e.slot;
-  if (e.space !== undefined) r.space = e.space;
+export function uriOf(e: Pick<AnkhRecord, 'author' | 'kind' | 'slot' | 'space' | 'id'>): string {
+  return e.slot !== undefined ? addressOf(e) : formatRecordUri(e.author, e.id, e.space);
+}
+
+/**
+ * 04 §4.3, 09 §2: what a record says of one it refers to, in `refs`: its URI,
+ * the id of the version seen, and relays as hints of where to find it.
+ */
+export function refOf(e: Pick<AnkhRecord, 'author' | 'kind' | 'slot' | 'space' | 'id'>, relays?: string[]): Body {
+  const r: Body = { uri: uriOf(e), id: e.id };
   if (relays !== undefined) r.relays = relays;
   return r;
 }
@@ -142,8 +148,7 @@ function checkIndexedValues(e: AnkhRecord, d: Definition): void {
   const body = indexedBody(e.body, d);
   for (const [path, modes] of indexOf(d)) {
     if (!modes.includes('exact') && !modes.includes('prefix')) continue;
-    // An object an untagged union holds is no value: its members are, at their own paths.
-    for (const v of valuesAt(body, path)) for (const l of Array.isArray(v) ? v : [v]) if (!isObject(l)) counted.add(JSON.stringify([path, l]));
+    for (const v of valuesAt(body, path)) for (const l of Array.isArray(v) ? v : [v]) counted.add(JSON.stringify([path, l]));
   }
   if (counted.size > MAX_INDEXED_VALUES) fail('invalid', `body: more than ${MAX_INDEXED_VALUES} values indexed exact or prefix`);
 }

@@ -7,7 +7,7 @@
 // shapes a record as `fields` asks (see Store.answer).
 
 import { byteLength, CID_TYPES, fail, isObject, isTimestamp } from './codec.ts';
-import { addressOf, HEADER, MEMBERS, valuesAt, type AnkhRecord, type Value } from './record.ts';
+import { addressOf, HEADER, MEMBERS, uriOf, valuesAt, type AnkhRecord, type Value } from './record.ts';
 import { FIELD_NAME, type IndexMap, type IndexMode } from './kinds.ts';
 import { workOf } from './work.ts';
 
@@ -81,7 +81,7 @@ export type MetaType = 'integer' | 'string' | 'boolean' | 'timestamp';
 
 /**
  * The `meta` fields this specification defines (05 §2.2), and their types.
- * `address` and `bytes` every relay gives; the others, relays that say so
+ * `address`, `uri` and `bytes` every relay gives; the others, relays that say so
  * (05 §5). A relay may give fields of its own besides. What forms a record
  * has is for `accept`, not `meta` (05 §2.2).
  */
@@ -90,6 +90,7 @@ export const CORE_META: Readonly<Record<string, MetaType>> = {
   bytes: 'integer',
   received: 'timestamp',
   score: 'integer',
+  uri: 'string',
   work: 'integer',
 };
 
@@ -100,7 +101,7 @@ export type MetaFields = Readonly<Record<string, MetaType>>;
 export type MetaOf = (e: AnkhRecord, name: string) => Scalar | undefined;
 
 /**
- * The `meta` values read from the record alone: its address, its size in
+ * The `meta` values read from the record alone: its address and URI, its size in
  * bytes of canonical form, and its work (05 §2.2). `received` and `score`
  * need the relay.
  */
@@ -108,6 +109,8 @@ export function recordMeta(e: AnkhRecord, name: string): Scalar | undefined {
   switch (name) {
     case 'address':
       return e.slot !== undefined ? addressOf(e) : undefined;
+    case 'uri':
+      return uriOf(e);
     case 'bytes':
       return byteLength(e);
     case 'work':

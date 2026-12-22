@@ -1,5 +1,7 @@
 // 01 §8 and 04 §4.1: addresses, `ankh:<identity>/<kind>/<slot>`, and in a
-// space (11 §2), the space's address followed by `/<identity>/<kind>/<slot>`.
+// space (11 §2), the space's address followed by `/<identity>/<kind>/<slot>`;
+// and regular records' URIs, `ankh:<identity>/<id>`, in a space after its
+// address.
 
 import { isWellFormedIdentity } from './algs.ts';
 import { decodeSlot, encodeSlot, isCid, isWellFormedCid } from './codec.ts';
@@ -66,6 +68,35 @@ export function parseAddress(s: unknown): Address | undefined {
   // A space is never inside another (11 §1).
   if (!space || !maybeSpace(space.kind) || !a || a.kind === SPACE_KIND) return undefined;
   return { ...a, space: SCHEME + parts.slice(0, 3).join('/') };
+}
+
+/** The parts of a regular record's URI (01 §8). `space` is absent for a record outside every space. */
+export interface RecordUri {
+  space?: string;
+  author: string;
+  id: string;
+}
+
+/** 01 §8: a regular record's URI, `ankh:<author>/<id>`, or in a space, the space's address followed by `/<author>/<id>`. */
+export function formatRecordUri(author: string, id: string, space?: string): string {
+  return space === undefined ? `${SCHEME}${author}/${id}` : `${space}/${author}/${id}`;
+}
+
+/**
+ * 01 §8: the parts of a regular record's URI in its one form: an identity and
+ * an id, both well-formed, after the address of the space it is in, if any.
+ * Undefined if it isn't one.
+ */
+export function parseRecordUri(s: unknown): RecordUri | undefined {
+  if (typeof s !== 'string' || !s.startsWith(SCHEME)) return undefined;
+  const parts = s.slice(SCHEME.length).split('/');
+  if (parts.length !== 2 && parts.length !== 5) return undefined;
+  const [author, id] = parts.slice(-2) as [string, string];
+  if (!isWellFormedIdentity(author) || !isWellFormedCid(id)) return undefined;
+  if (parts.length === 2) return { author, id };
+  const space = parseTriple(parts.slice(0, 3));
+  if (!space || !maybeSpace(space.kind)) return undefined;
+  return { author, id, space: SCHEME + parts.slice(0, 3).join('/') };
 }
 
 /** Is this a well-formed address in its one form (01 §8)? */

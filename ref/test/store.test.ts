@@ -6,7 +6,7 @@ import { addressOf, createRecord, type Body, type AnkhRecord } from '../src/reco
 import { definitionResponse, ERROR_STATUS, publishResponse, type ErrorBody, type ErrorCode } from '../src/http.ts';
 import { definitionBytes, DELETION_KIND, KEY_DEFINITION, KEY_KIND, kindOf, STANDARD_DEFINITIONS, type Definition } from '../src/kinds.ts';
 import { currentOf, type PutResult } from '../src/store.ts';
-import { at, DEFINITIONS, record, K, makeIdentity, newStore, ref, storeWith, T0, teach, text } from './helpers.ts';
+import { at, DEFINITIONS, record, K, makeIdentity, newStore, on, storeWith, T0, teach, text } from './helpers.ts';
 
 const erin = makeIdentity('erin');
 const fred = makeIdentity('fred');
@@ -260,7 +260,7 @@ test('follows are slots, so "who follows" and "whom do I follow" need no body', 
 test('counts are of regular records and addresses, so an edited address counts once, and of versions with versions: "all"', () => {
   const s = store();
   const post = ev({ kind: K.post, slot: 'u5j4prqazvigh', body: text('a post') });
-  const reply = record(fred, { kind: K.reply, slot: '54dcbsar33igy', body: text('a reply', { reply: ref(post), root: ref(post) }) });
+  const reply = record(fred, { kind: K.comment, slot: '54dcbsar33igy', body: text('a reply', on(post)) });
   const statement = ev({ body: text('a statement') });
   for (const e of [post, reply, statement]) assert.equal(s.publish(e).ok, true);
   const target = addressOf(post);
@@ -275,8 +275,7 @@ test('counts are of regular records and addresses, so an edited address counts o
   assert.equal(s.count({ where: { kind: K.reaction, slot: target } }), 2, 'one per person reacting');
   assert.equal(s.count({ where: { kind: K.reaction, slot: target }, versions: 'all' }), 4);
   assert.equal(s.count({ where: { kind: K.reaction } }), 3);
-  assert.equal(s.count({ where: { kind: K.reply, 'body.reply.id': post.id } }), 1);
-  assert.equal(s.count({ where: { kind: K.reply, 'body.reply.author': me, 'body.reply.kind': K.post, 'body.reply.slot': post.slot! } }), 1, 'replies to the address, whatever version they saw');
+  assert.equal(s.count({ where: { kind: K.comment, 'body.parent': target } }), 1, 'replies to the address, whatever version they saw');
   assert.equal(s.count({ where: { kind: K.statement } }), 1, 'regular records, one each');
   assert.equal(s.count({ where: { kind: cidOf({ nothing: true }) } }), 0);
   // A count is of everything that matches: it has no sort or limit.
@@ -493,7 +492,7 @@ test('a record in forms a later version adds is refused as unsupported, not inva
   refused(s.publish(byWeb), 'unsupported', /did:web:alice\.example/);
   assert.equal(publishResponse(byWeb.id, s.publish(byWeb)).status, 422);
   refused(s.publish(ev({ kind: sha3, body: text('hi') })), 'unsupported', /raw\/sha3-256/);
-  const mentions = ev({ body: text('hi', { mentions: [web], reply: { author: web, kind: sha3, id: sha3 } }) });
+  const mentions = ev({ body: text('hi', { mentions: [web], ...on(`ankh:${web}/${sha3}`) }) });
   assert.deepEqual(s.publish(mentions), { ok: true });
   assert.deepEqual(s.query({ where: { 'body.mentions': web } }), [mentions], 'queried by as any other identity');
 });

@@ -624,54 +624,10 @@
             ]
           },
           "quote": {
-            "type": "object",
-            "fields": {
-              "author": {
-                "type": "identity",
-                "index": [
-                  "exact"
-                ]
-              },
-              "kind": {
-                "type": "cid",
-                "index": [
-                  "exact"
-                ]
-              },
-              "slot": {
-                "type": "string",
-                "max": 512,
-                "index": [
-                  "exact"
-                ]
-              },
-              "space": {
-                "type": "address",
-                "index": [
-                  "exact"
-                ]
-              },
-              "id": {
-                "type": "id",
-                "index": [
-                  "exact"
-                ]
-              },
-              "relays": {
-                "type": "array",
-                "of": {
-                  "type": "url",
-                  "max": 2048
-                },
-                "min": 1,
-                "max": 4,
-                "unique": true
-              }
-            },
-            "required": [
-              "author",
-              "kind",
-              "id"
+            "type": "url",
+            "max": 2048,
+            "index": [
+              "exact"
             ]
           },
           "language": {
@@ -693,13 +649,42 @@
               "to": "media"
             },
             "max": 20
+          },
+          "refs": {
+            "type": "array",
+            "of": {
+              "type": "object",
+              "fields": {
+                "uri": {
+                  "type": "url",
+                  "max": 2048
+                },
+                "id": {
+                  "type": "id"
+                },
+                "relays": {
+                  "type": "array",
+                  "of": {
+                    "type": "url",
+                    "max": 2048
+                  },
+                  "min": 1,
+                  "max": 4,
+                  "unique": true
+                }
+              },
+              "required": [
+                "uri"
+              ]
+            },
+            "max": 64
           }
         },
         "required": [
           "content"
         ]
       },
-      "id": "bafkreia7pxqg7vaterspd3rimsd5fn7aibesn3krfrjubn52sfg2q23ffe",
+      "id": "bafkreidwz7wiza4svrn4eirzmptl6shraz7tgpi5rczwj5arn7zpsirhsm",
       "indexes": {
         "content": [
           "text"
@@ -710,19 +695,7 @@
         "topics": [
           "exact"
         ],
-        "quote.author": [
-          "exact"
-        ],
-        "quote.kind": [
-          "exact"
-        ],
-        "quote.slot": [
-          "exact"
-        ],
-        "quote.space": [
-          "exact"
-        ],
-        "quote.id": [
+        "quote": [
           "exact"
         ],
         "language": [
@@ -731,9 +704,9 @@
       }
     },
     {
-      "name": "reply (the spec's)",
+      "name": "comment (the spec's)",
       "definition": {
-        "name": "reply",
+        "name": "comment",
         "storage": "addressable",
         "slot": {
           "type": "string"
@@ -811,181 +784,31 @@
               "exact"
             ]
           },
-          "reply": {
-            "type": "union",
+          "parent": {
+            "type": "url",
+            "max": 2048,
             "index": [
               "exact"
-            ],
-            "variants": {
-              "record": {
-                "type": "object",
-                "fields": {
-                  "author": {
-                    "type": "identity",
-                    "index": [
-                      "exact"
-                    ]
-                  },
-                  "kind": {
-                    "type": "cid",
-                    "index": [
-                      "exact"
-                    ]
-                  },
-                  "slot": {
-                    "type": "string",
-                    "max": 512,
-                    "index": [
-                      "exact"
-                    ]
-                  },
-                  "space": {
-                    "type": "address",
-                    "index": [
-                      "exact"
-                    ]
-                  },
-                  "id": {
-                    "type": "id",
-                    "index": [
-                      "exact"
-                    ]
-                  },
-                  "relays": {
-                    "type": "array",
-                    "of": {
-                      "type": "url",
-                      "max": 2048
-                    },
-                    "min": 1,
-                    "max": 4,
-                    "unique": true
-                  }
-                },
-                "required": [
-                  "author",
-                  "kind",
-                  "id"
-                ]
-              },
-              "external": {
-                "type": "url",
-                "max": 2048
-              }
-            }
+            ]
           },
-          "root": {
-            "type": "union",
+          "ancestors": {
+            "type": "array",
+            "of": {
+              "type": "url",
+              "max": 2048
+            },
+            "min": 1,
+            "max": 32,
+            "unique": true,
             "index": [
               "exact"
-            ],
-            "variants": {
-              "record": {
-                "type": "object",
-                "fields": {
-                  "author": {
-                    "type": "identity",
-                    "index": [
-                      "exact"
-                    ]
-                  },
-                  "kind": {
-                    "type": "cid",
-                    "index": [
-                      "exact"
-                    ]
-                  },
-                  "slot": {
-                    "type": "string",
-                    "max": 512,
-                    "index": [
-                      "exact"
-                    ]
-                  },
-                  "space": {
-                    "type": "address",
-                    "index": [
-                      "exact"
-                    ]
-                  },
-                  "id": {
-                    "type": "id",
-                    "index": [
-                      "exact"
-                    ]
-                  },
-                  "relays": {
-                    "type": "array",
-                    "of": {
-                      "type": "url",
-                      "max": 2048
-                    },
-                    "min": 1,
-                    "max": 4,
-                    "unique": true
-                  }
-                },
-                "required": [
-                  "author",
-                  "kind",
-                  "id"
-                ]
-              },
-              "external": {
-                "type": "url",
-                "max": 2048
-              }
-            }
+            ]
           },
           "quote": {
-            "type": "object",
-            "fields": {
-              "author": {
-                "type": "identity",
-                "index": [
-                  "exact"
-                ]
-              },
-              "kind": {
-                "type": "cid",
-                "index": [
-                  "exact"
-                ]
-              },
-              "slot": {
-                "type": "string",
-                "max": 512,
-                "index": [
-                  "exact"
-                ]
-              },
-              "space": {
-                "type": "address",
-                "index": [
-                  "exact"
-                ]
-              },
-              "id": {
-                "type": "id",
-                "index": [
-                  "exact"
-                ]
-              },
-              "relays": {
-                "type": "array",
-                "of": {
-                  "type": "url",
-                  "max": 2048
-                },
-                "min": 1,
-                "max": 4,
-                "unique": true
-              }
-            },
-            "required": [
-              "author",
-              "kind",
-              "id"
+            "type": "url",
+            "max": 2048,
+            "index": [
+              "exact"
             ]
           },
           "language": {
@@ -1007,15 +830,44 @@
               "to": "media"
             },
             "max": 20
+          },
+          "refs": {
+            "type": "array",
+            "of": {
+              "type": "object",
+              "fields": {
+                "uri": {
+                  "type": "url",
+                  "max": 2048
+                },
+                "id": {
+                  "type": "id"
+                },
+                "relays": {
+                  "type": "array",
+                  "of": {
+                    "type": "url",
+                    "max": 2048
+                  },
+                  "min": 1,
+                  "max": 4,
+                  "unique": true
+                }
+              },
+              "required": [
+                "uri"
+              ]
+            },
+            "max": 64
           }
         },
         "required": [
           "content",
-          "reply",
-          "root"
+          "parent",
+          "ancestors"
         ]
       },
-      "id": "bafkreif5izvkbul5aqypwze2y5coclmruq45hmyloh2trrs76jomy3xvuy",
+      "id": "bafkreid6rkzoypurgbh4ots2jbjuyrai4fduoeco43k3ikbsewpxhm2uyy",
       "indexes": {
         "content": [
           "text"
@@ -1026,55 +878,13 @@
         "topics": [
           "exact"
         ],
-        "reply": [
+        "parent": [
           "exact"
         ],
-        "reply.author": [
+        "ancestors": [
           "exact"
         ],
-        "reply.kind": [
-          "exact"
-        ],
-        "reply.slot": [
-          "exact"
-        ],
-        "reply.space": [
-          "exact"
-        ],
-        "reply.id": [
-          "exact"
-        ],
-        "root": [
-          "exact"
-        ],
-        "root.author": [
-          "exact"
-        ],
-        "root.kind": [
-          "exact"
-        ],
-        "root.slot": [
-          "exact"
-        ],
-        "root.space": [
-          "exact"
-        ],
-        "root.id": [
-          "exact"
-        ],
-        "quote.author": [
-          "exact"
-        ],
-        "quote.kind": [
-          "exact"
-        ],
-        "quote.slot": [
-          "exact"
-        ],
-        "quote.space": [
-          "exact"
-        ],
-        "quote.id": [
+        "quote": [
           "exact"
         ],
         "language": [
@@ -1308,181 +1118,31 @@
               "exact"
             ]
           },
-          "reply": {
-            "type": "union",
+          "parent": {
+            "type": "url",
+            "max": 2048,
             "index": [
               "exact"
-            ],
-            "variants": {
-              "record": {
-                "type": "object",
-                "fields": {
-                  "author": {
-                    "type": "identity",
-                    "index": [
-                      "exact"
-                    ]
-                  },
-                  "kind": {
-                    "type": "cid",
-                    "index": [
-                      "exact"
-                    ]
-                  },
-                  "slot": {
-                    "type": "string",
-                    "max": 512,
-                    "index": [
-                      "exact"
-                    ]
-                  },
-                  "space": {
-                    "type": "address",
-                    "index": [
-                      "exact"
-                    ]
-                  },
-                  "id": {
-                    "type": "id",
-                    "index": [
-                      "exact"
-                    ]
-                  },
-                  "relays": {
-                    "type": "array",
-                    "of": {
-                      "type": "url",
-                      "max": 2048
-                    },
-                    "min": 1,
-                    "max": 4,
-                    "unique": true
-                  }
-                },
-                "required": [
-                  "author",
-                  "kind",
-                  "id"
-                ]
-              },
-              "external": {
-                "type": "url",
-                "max": 2048
-              }
-            }
+            ]
           },
-          "root": {
-            "type": "union",
+          "ancestors": {
+            "type": "array",
+            "of": {
+              "type": "url",
+              "max": 2048
+            },
+            "min": 1,
+            "max": 32,
+            "unique": true,
             "index": [
               "exact"
-            ],
-            "variants": {
-              "record": {
-                "type": "object",
-                "fields": {
-                  "author": {
-                    "type": "identity",
-                    "index": [
-                      "exact"
-                    ]
-                  },
-                  "kind": {
-                    "type": "cid",
-                    "index": [
-                      "exact"
-                    ]
-                  },
-                  "slot": {
-                    "type": "string",
-                    "max": 512,
-                    "index": [
-                      "exact"
-                    ]
-                  },
-                  "space": {
-                    "type": "address",
-                    "index": [
-                      "exact"
-                    ]
-                  },
-                  "id": {
-                    "type": "id",
-                    "index": [
-                      "exact"
-                    ]
-                  },
-                  "relays": {
-                    "type": "array",
-                    "of": {
-                      "type": "url",
-                      "max": 2048
-                    },
-                    "min": 1,
-                    "max": 4,
-                    "unique": true
-                  }
-                },
-                "required": [
-                  "author",
-                  "kind",
-                  "id"
-                ]
-              },
-              "external": {
-                "type": "url",
-                "max": 2048
-              }
-            }
+            ]
           },
           "quote": {
-            "type": "object",
-            "fields": {
-              "author": {
-                "type": "identity",
-                "index": [
-                  "exact"
-                ]
-              },
-              "kind": {
-                "type": "cid",
-                "index": [
-                  "exact"
-                ]
-              },
-              "slot": {
-                "type": "string",
-                "max": 512,
-                "index": [
-                  "exact"
-                ]
-              },
-              "space": {
-                "type": "address",
-                "index": [
-                  "exact"
-                ]
-              },
-              "id": {
-                "type": "id",
-                "index": [
-                  "exact"
-                ]
-              },
-              "relays": {
-                "type": "array",
-                "of": {
-                  "type": "url",
-                  "max": 2048
-                },
-                "min": 1,
-                "max": 4,
-                "unique": true
-              }
-            },
-            "required": [
-              "author",
-              "kind",
-              "id"
+            "type": "url",
+            "max": 2048,
+            "index": [
+              "exact"
             ]
           },
           "language": {
@@ -1504,13 +1164,42 @@
               "to": "media"
             },
             "max": 20
+          },
+          "refs": {
+            "type": "array",
+            "of": {
+              "type": "object",
+              "fields": {
+                "uri": {
+                  "type": "url",
+                  "max": 2048
+                },
+                "id": {
+                  "type": "id"
+                },
+                "relays": {
+                  "type": "array",
+                  "of": {
+                    "type": "url",
+                    "max": 2048
+                  },
+                  "min": 1,
+                  "max": 4,
+                  "unique": true
+                }
+              },
+              "required": [
+                "uri"
+              ]
+            },
+            "max": 64
           }
         },
         "required": [
           "content"
         ]
       },
-      "id": "bafkreihtlvkgrdzrb26ze5yzp64rhidci6lmvssxfxg43u4se3lr5icvnq",
+      "id": "bafkreihemr7q5hz3mfkeqilseocobfcaf76c4mogyo36asev44pb5ifoiu",
       "indexes": {
         "content": [
           "text"
@@ -1521,55 +1210,13 @@
         "topics": [
           "exact"
         ],
-        "reply": [
+        "parent": [
           "exact"
         ],
-        "reply.author": [
+        "ancestors": [
           "exact"
         ],
-        "reply.kind": [
-          "exact"
-        ],
-        "reply.slot": [
-          "exact"
-        ],
-        "reply.space": [
-          "exact"
-        ],
-        "reply.id": [
-          "exact"
-        ],
-        "root": [
-          "exact"
-        ],
-        "root.author": [
-          "exact"
-        ],
-        "root.kind": [
-          "exact"
-        ],
-        "root.slot": [
-          "exact"
-        ],
-        "root.space": [
-          "exact"
-        ],
-        "root.id": [
-          "exact"
-        ],
-        "quote.author": [
-          "exact"
-        ],
-        "quote.kind": [
-          "exact"
-        ],
-        "quote.slot": [
-          "exact"
-        ],
-        "quote.space": [
-          "exact"
-        ],
-        "quote.id": [
+        "quote": [
           "exact"
         ],
         "language": [

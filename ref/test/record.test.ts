@@ -4,9 +4,9 @@ import { formatAddress, parseAddress } from '../src/address.ts';
 import { CONTEXT, keyCid, type Context } from '../src/algs.ts';
 import { b32, b64u, cidOf, isTimestamp, timestamp } from '../src/codec.ts';
 import { checkEnvelope, createKeyRecord, createRecord, deletedTargets, timeOf, type Body } from '../src/record.ts';
-import { AUTH_KIND, DELETION_KIND, FIELD_NAME, KEY_KIND, kindOf, kinds, POST_KIND, REPLY_KIND, SPACE_KIND, type Definition } from '../src/kinds.ts';
+import { AUTH_KIND, DELETION_KIND, FIELD_NAME, KEY_KIND, kindOf, kinds, COMMENT_KIND, POST_KIND, SPACE_KIND, type Definition } from '../src/kinds.ts';
 import { validateRecord } from '../src/validate.ts';
-import { at, DEFINITIONS, record, K, makeIdentity, ref, testKinds, text } from './helpers.ts';
+import { at, DEFINITIONS, record, K, makeIdentity, on, ref, testKinds, text, uri } from './helpers.ts';
 
 const dave = makeIdentity('dave');
 
@@ -96,25 +96,30 @@ test('regular records have no slot, updated or prev; addressable records have sl
   assert.throws(() => createRecord({ author: dave.identity, signer: dave.signing(0), kind: K.statement, updated: at(), body: text('') }), /regular record has no updated/);
 });
 
-test('a post is addressable, at a random slot, and answers nothing; a reply pins the version it answers (04 §7.3, §7.4)', () => {
+test('a post is addressable, at a random slot, and answers nothing; a comment names what it answers and what is above it by URI (04 §7.3)', () => {
   const post = record(dave, { kind: POST_KIND, slot: 'nhtbebcwhozq4', body: text('hi') });
   assert.equal(check(post).valid, true);
-  assert.match(reason(check(record(dave, { kind: POST_KIND, slot: 'xwq3d6cfhzcfu', body: text('yes', { reply: ref(post), root: ref(post) }) }))), /body: unknown member reply/, 'a post is never a reply');
-  const reply = record(dave, { kind: REPLY_KIND, slot: 'p6yqcueapkm3x', body: text('yes', { reply: ref(post), root: ref(post) }) });
-  assert.deepEqual(reply.body.reply, { author: dave.identity, kind: POST_KIND, slot: post.slot, id: post.id });
-  assert.equal(check(reply).valid, true);
-  const replyTo = (r: unknown) => check(record(dave, { kind: REPLY_KIND, slot: 'jjspjlyblwqvr', body: text('yes', { reply: r as Body, root: ref(post) }) }));
-  assert.match(reason(check(record(dave, { kind: REPLY_KIND, slot: 'lrcvzjwq7gxtc', body: text('yes', { reply: ref(post) }) }))), /body: missing root/, 'a reply names its thread\'s first record');
-  // Or what it answers is outside Ankh: a web page, a book, a place, by its URL or URI.
-  for (const url of ['https://example.com/article', 'urn:isbn:9780765382030', 'geo:41.88,-87.62']) assert.equal(replyTo(url).valid, true, url);
-  assert.match(reason(replyTo('example.com/article')), /body.reply: must be an absolute URL/);
-  assert.match(reason(replyTo(['https://example.com/'])), /body.reply: must be an object or a string/);
-  assert.equal(replyTo(formatAddress(dave.identity, POST_KIND, post.slot!)).valid, true, 'an ankh: URI is a URI, though a record is answered by a reference');
-  assert.match(reason(replyTo({ author: dave.identity, kind: POST_KIND, slot: post.slot! })), /body.reply: missing id/, 'a reference always names the version seen');
-  assert.match(reason(replyTo({ kind: POST_KIND, id: post.id })), /body.reply: missing author/);
-  assert.equal(replyTo(ref(post, ['https://relay.example.com/'])).valid, true, 'with relays as hints');
-  assert.match(reason(replyTo(ref(post, []))), /body.reply.relays: must have at least 1/);
-  assert.match(reason(replyTo(ref(post, ['wss://a/', 'wss://b/', 'wss://c/', 'wss://d/', 'wss://e/']))), /body.reply.relays: must have at most 4/);
+  assert.match(reason(check(record(dave, { kind: POST_KIND, slot: 'xwq3d6cfhzcfu', body: text('yes', on(post)) }))), /body: unknown member parent/, 'a post is never a comment');
+  const comment = record(dave, { kind: COMMENT_KIND, slot: 'p6yqcueapkm3x', body: text('yes', { ...on(post), refs: [ref(post, ['https://relay.example.com/'])] }) });
+  assert.equal(comment.body.parent, formatAddress(dave.identity, POST_KIND, post.slot!));
+  assert.deepEqual(comment.body.ancestors, [comment.body.parent]);
+  assert.deepEqual(comment.body.refs, [{ uri: comment.body.parent, id: post.id, relays: ['https://relay.example.com/'] }], 'refs pin the version seen, with relays as hints');
+  assert.equal(check(comment).valid, true);
+  const commentOn = (b: Body) => check(record(dave, { kind: COMMENT_KIND, slot: 'jjspjlyblwqvr', body: text('yes', b) }));
+  assert.match(reason(commentOn({ parent: uri(post) })), /body: missing ancestors/, 'a comment names its thread');
+  assert.match(reason(commentOn({ ancestors: [uri(post)] })), /body: missing parent/);
+  assert.match(reason(commentOn({ ...on(post), ancestors: [] })), /body.ancestors: must have at least 1/);
+  assert.match(reason(commentOn({ ...on(post), ancestors: [uri(post), uri(post)] })), /body.ancestors: has an element twice/);
+  assert.match(reason(commentOn({ ...on(post), ancestors: Array.from({ length: 33 }, (_, i) => `https://example.com/${i}`) })), /body.ancestors: must have at most 32/);
+  // What it answers is a record's URI (01 §8), regular records' too, or something outside Ankh: a web page, a book, a Nostr event.
+  const statement = record(dave, { kind: K.statement, body: text('x') });
+  assert.equal(uri(statement), `ankh:${dave.identity}/${statement.id}`);
+  for (const u of [uri(statement), 'https://example.com/article', 'urn:isbn:9780765382030', 'geo:41.88,-87.62', 'nostr:note1qqqsyqcyq5rqwzqfpg9scrgwpugpzysnzs23v9ccrydpk8qarc0jqgcm73f']) assert.equal(commentOn(on(u)).valid, true, u);
+  assert.match(reason(commentOn(on('example.com/article'))), /body.parent: must be an absolute URL/);
+  assert.match(reason(commentOn({ ...on(post), parent: ref(post) })), /body.parent: must be an absolute URL/, 'a URI, not a reference');
+  assert.match(reason(commentOn({ ...on(post), refs: [ref(post, [])] })), /body.refs\[0\].relays: must have at least 1/);
+  assert.match(reason(commentOn({ ...on(post), refs: [ref(post, ['wss://a/', 'wss://b/', 'wss://c/', 'wss://d/', 'wss://e/'])] })), /body.refs\[0\].relays: must have at most 4/);
+  assert.match(reason(commentOn({ ...on(post), refs: [{ id: post.id }] })), /body.refs\[0\]: missing uri/);
   assert.match(reason(check(reid({ ...post, slot: undefined, updated: undefined }))), /kind post is addressable/);
 });
 
@@ -201,13 +206,12 @@ test('the body follows its kind: required fields, no others, each of its type al
   assert.equal(post(text('hi', { media: [photo, { url: 'https://example.com/b.mp4', type: 'video/mp4', durationMs: 12_000 }] })).valid, true);
   assert.match(reason(post(text('hi', { media: [{ ...photo, type: 'JPEG' }] }))), /body.media\[0\].type: must match the pattern/);
   assert.match(reason(post(text('hi', { media: [{ ...photo, hash: 'abc' }] }))), /body.media\[0\].hash: must be a CID/);
-  // reply, root and quote are references (04 §4.3): author, kind and id, and a slot for an address.
+  // parent, ancestors and quote are URIs, and refs say what version was seen (04 §4.3).
   const statement = record(dave, { kind: K.statement, body: text('x') });
   const article = record(dave, { kind: K.article, slot: 'why-ankh', body: { title: 'Why' } });
-  assert.equal(post(text('hi', { reply: ref(statement), root: ref(article), quote: ref(article), language: 'pt-BR', contentWarning: 'spoilers' })).valid, true);
-  assert.match(reason(post(text('hi', { reply: { ...ref(statement), author: statement.id } }))), /body.reply.author: must be an identity/);
-  assert.match(reason(post(text('hi', { reply: { ...ref(statement), id: dave.identity } }))), /body.reply.id: must be a record id/);
-  assert.match(reason(post(text('hi', { reply: { ...ref(statement), uri: 'x' } }))), /body.reply: unknown member uri/);
+  assert.equal(post(text('hi', { ...on(statement, [article]), quote: uri(article), refs: [ref(statement), ref(article)], language: 'pt-BR', contentWarning: 'spoilers' })).valid, true);
+  assert.match(reason(post(text('hi', { refs: [{ ...ref(statement), id: dave.identity }] }))), /body.refs\[0\].id: must be a record id/);
+  assert.match(reason(post(text('hi', { refs: [{ ...ref(statement), author: dave.identity }] }))), /body.refs\[0\]: unknown member author/);
   assert.match(reason(post(text('hi', { language: 'pt_BR' }))), /body.language: must match the pattern/);
   assert.match(reason(post(text('hi', { media: [{ url: 'example.com/a.jpg' }] }))), /body.media\[0\].url: must be an absolute URL/);
   assert.match(reason(post(text('x'.repeat(100_001)))), /body.content: must be at most 100000 characters/);
@@ -360,13 +364,13 @@ test('forms a later version adds: values in a body, and a record unsupported, no
 
   // In a body, what a later version adds is a value like any other.
   assert.equal(code(check(record(dave, { body: text('hi', { mentions: [web] }) }))), 'valid', 'a mention of a did:web identity');
-  assert.equal(code(check(record(dave, { body: text('hi', { reply: { author: web, kind: sha3, id: sha3 } }) }))), 'valid', 'a reply to a record SHA3-256 made');
+  assert.equal(code(check(record(dave, { body: text('hi', { ...on(`ankh:${web}/${sha3}`), refs: [{ uri: `ankh:${web}/${sha3}`, id: sha3 }] }) }))), 'valid', 'a reply to a record SHA3-256 made');
   assert.equal(code(check(record(dave, { kind: K.follow, slot: web, body: {} }))), 'valid', 'a follow of a did:web identity');
   assert.equal(code(check(record(dave, { kind: K.reaction, slot: formatAddress(web, sha3, 'x'), body: { content: '+' } }))), 'valid');
   // What isn't well-formed is still invalid.
   assert.equal(code(check(record(dave, { body: text('hi', { mentions: ['did:Web:alice.example'] }) }))), 'invalid');
-  assert.equal(code(check(record(dave, { body: text('hi', { reply: { author: dave.identity, kind: K.statement, id: json } }) }))), 'valid', 'a reply to a record whose id is of the json codec');
-  assert.equal(code(check(record(dave, { body: text('hi', { reply: { author: dave.identity, kind: K.statement, id: 'z3v8Aua' } }) }))), 'invalid', 'an id that isn\'t a CID');
+  assert.equal(code(check(record(dave, { body: text('hi', { refs: [{ uri: `ankh:${dave.identity}/${json}`, id: json }] }) }))), 'valid', 'a reply to a record whose id is of the json codec');
+  assert.equal(code(check(record(dave, { body: text('hi', { refs: [{ uri: `ankh:${dave.identity}/${json}`, id: 'z3v8Aua' }] }) }))), 'invalid', 'an id that isn\'t a CID');
 
   // In a record's own members, it can't be checked: unsupported.
   const signer = dave.signing(0);

@@ -13,11 +13,11 @@ import {
   KEY_KIND,
   KIND_INFO_KIND,
   kindOf,
+  COMMENT_DEFINITION,
+  COMMENT_KIND,
   POST_DEFINITION,
   POST_KIND,
   PROFILE_KIND,
-  REPLY_DEFINITION,
-  REPLY_KIND,
   CHANNEL_MESSAGE_KIND,
   STANDARD_DEFINITIONS,
   textPaths,
@@ -46,8 +46,8 @@ test('the kinds the spec defines have the ids it lists (04 §3.7, §7)', () => {
   assert.equal(ENCRYPTION_KEY_KIND, 'bafkreifqjnbbnsg6dbzc3iiko5lht4ecxyb5chou2xvuxuzfwbwtij3opi');
   assert.equal(CHANNEL_MESSAGE_KIND, 'bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli');
   assert.equal(KIND_INFO_KIND, 'bafkreifhq2fikndnmxuvuan7cwj2dbnlmjgpf2sxdh2knno7ncqy6qjiy4');
-  assert.equal(POST_KIND, 'bafkreia7pxqg7vaterspd3rimsd5fn7aibesn3krfrjubn52sfg2q23ffe');
-  assert.equal(REPLY_KIND, 'bafkreif5izvkbul5aqypwze2y5coclmruq45hmyloh2trrs76jomy3xvuy');
+  assert.equal(POST_KIND, 'bafkreidwz7wiza4svrn4eirzmptl6shraz7tgpi5rczwj5arn7zpsirhsm');
+  assert.equal(COMMENT_KIND, 'bafkreid6rkzoypurgbh4ots2jbjuyrai4fduoeco43k3ikbsewpxhm2uyy');
   for (const [name, d] of Object.entries(STANDARD_DEFINITIONS)) {
     assert.equal(d.name, name);
     assert.equal(kindOf(d), cidOf(d as unknown as Record<string, unknown>));
@@ -70,26 +70,17 @@ test('the spec\'s example definitions are valid, and index what they say', () =>
     content: ['text'],
     mentions: ['exact'],
     topics: ['exact'],
-    'quote.author': ['exact'],
-    'quote.kind': ['exact'],
-    'quote.slot': ['exact'],
-    'quote.space': ['exact'],
-    'quote.id': ['exact'],
+    quote: ['exact'],
     language: ['exact'],
   });
-  // A reply's targets are URLs, or references whose members are indexed (04 §3.4).
-  const target = (name: string) => Object.fromEntries([name, ...['author', 'kind', 'slot', 'space', 'id'].map((m) => `${name}.${m}`)].map((p) => [p, ['exact']]));
-  assert.deepEqual(Object.fromEntries(indexOf(REPLY_DEFINITION)), {
+  // What a comment answers and what is above it are URIs; refs isn't indexed (04 §4.3, §7.3).
+  assert.deepEqual(Object.fromEntries(indexOf(COMMENT_DEFINITION)), {
     content: ['text'],
     mentions: ['exact'],
     topics: ['exact'],
-    ...target('reply'),
-    ...target('root'),
-    'quote.author': ['exact'],
-    'quote.kind': ['exact'],
-    'quote.slot': ['exact'],
-    'quote.space': ['exact'],
-    'quote.id': ['exact'],
+    parent: ['exact'],
+    ancestors: ['exact'],
+    quote: ['exact'],
     language: ['exact'],
   });
   const route: Definition = {
@@ -459,13 +450,6 @@ test('indexes through unions: a tagged union\'s tag, an untagged union\'s value,
   // An untagged union is indexed in modes every variant takes, and never sorted.
   assert.match(defErr(regular({ p: { type: 'union', index: ['text'], variants: { n: { type: 'integer' }, s: { type: 'string' } } } })), /variants\.n: text indexes strings/);
   assert.match(defErr(regular({ p: { type: 'union', index: ['sort'], variants: { n: { type: 'integer' }, s: { type: 'string' } } } })), /sort indexes one type, not an untagged union/);
-  // Its object is no value: its index is the other variants', and the object's members index themselves.
-  const target = { type: 'object', fields: { id: { type: 'id', index: ['exact'] }, note: { type: 'string' } } };
-  assert.deepEqual(index({ p: { type: 'union', index: ['exact'], variants: { url: { type: 'url' }, record: target } } }), { p: ['exact'], 'p.id': ['exact'] });
-  assert.deepEqual(index({ p: { type: 'array', index: ['exact'], of: { type: 'union', variants: { url: { type: 'url' }, record: target } } } }), { p: ['exact'], 'p.id': ['exact'] });
-  assert.match(defErr(regular({ p: { type: 'union', index: ['text'], variants: { n: { type: 'integer' }, record: target } } })), /variants\.n: text indexes strings/);
-  assert.match(defErr(regular({ p: { type: 'union', index: ['exact'], variants: { record: target } } })), /exact indexes a union's variants but its object, and it has no others/);
-  assert.match(defErr(regular({ p: { type: 'array', index: ['exact'], of: { type: 'union', variants: { record: target } } } })), /exact indexes a union's variants but its object/);
   // A variant isn't a field's type, so takes no index; its members do.
   assert.match(defErr(regular({ p: { type: 'union', variants: { n: { type: 'integer', index: ['exact'] }, s: { type: 'string' } } } })), /only the type of a field or an object's member/);
   // Paths don't go through a ref, a named variant's included.
