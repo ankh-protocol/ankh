@@ -35,12 +35,13 @@ Use these names, types and indexes for these meanings, and not for others:
 | `ancestors` | `array` of URI, `unique` | `exact` | Everything above it in its thread, first first, `parent` last. |
 | `depth` | `integer`, `min` 1 | `exact`, `sort` | How far below the first of its thread: 1 for a reply to it. |
 | `quote` | URI | `exact` | What it quotes. |
-| `refs` | `array` of `{uri, id, relays}` (§4) | | The versions seen of what it names, and where to find them. |
+| `refs` | `array` of `{uri, id, relays, protocol}` (§4) | | The versions seen of what it names, and where to find them. |
 | `language` | `string` | `exact` | BCP 47 tag ([RFC 5646](https://www.rfc-editor.org/rfc/rfc5646)) of `content`: `en`, `pt-BR`. |
 | `contentWarning` | `string` | | Why to hide `content`; empty for no reason. |
+| `website` | `url` | | The one web page of a person or thing. |
 | `links` | `array` of `url` | | Related web pages. |
-| `image` | media (§3) | | The one image that stands for it. |
-| `media` | `array` of media (§3) | | Attached files, in order. |
+| `image` | `image` (§3) | | The one image that stands for it. |
+| `media` | `array` of `media` (§3) | | Attached files, in order. |
 | `start`, `end` | `timestamp` | `exact` | When, in UTC ([01 §7](01-encoding.md#7-timestamps)). |
 | `timezone` | `string` | | IANA zone to show times in: `America/Chicago`. |
 | `geohash` | `string`, with a pattern | `exact`, `prefix` | [Geohash](https://en.wikipedia.org/wiki/Geohash); `$prefix` finds what's near. |
@@ -82,16 +83,17 @@ Typical constraints:
 
 ## 3. Media
 
-Every file a record points to is an **image**, a **video** or a **sound**:
+Every file a record points to is an image, a video or a sound: the
+variants `image`, `video` and `audio`.
 
-| Member | Type | Of | Required | Meaning |
+| Member | Type | Variants | Required | Meaning |
 | --- | --- | --- | --- | --- |
 | `url` | `url` | all | yes | Where to fetch it. |
 | `type` | `string` | all | no | Media type, of its own top-level type: `image/webp`, `video/mp4`, `audio/ogg`. |
 | `cid` | `cid` | all | no | SHA-256 of the file as a `raw` CID ([01 §2](01-encoding.md#2-hashing)); the hash Blossom writes in hex. |
 | `size` | `integer` | all | no | Bytes. |
 | `width`, `height` | `integer` | image, video | no | Pixels. |
-| `durationMs` | `integer` | video, sound | no | Length. |
+| `durationMs` | `integer` | video, audio | no | Length. |
 | `alt` | `string` | all | no | Description for those who can't see or hear it. |
 | `thumbhash` | `base64url` | image | no | A [ThumbHash](https://evanw.github.io/thumbhash/) to show while it loads. |
 | `poster` | image | video | no | The picture to show before it plays; its `thumbhash` stands for the video's. |

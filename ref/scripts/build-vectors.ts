@@ -667,7 +667,7 @@ function keyVectors() {
     },
     { name: 'a profile with a field its kind doesn\'t name: invalid', record: addressable(1, { at: 401_000, kind: K.profile, slot: '', body: { name: 'Heidi', about: 'Testing Ankh.' } }) },
     {
-      name: 'a profile whose avatar is a URL rather than a media object: invalid',
+      name: 'a profile whose avatar is a URL rather than an image: invalid',
       record: addressable(1, { at: 401_500, kind: K.profile, slot: '', body: { name: 'Heidi', avatar: 'https://heidi.example/avatar.jpg' } as unknown as Body }),
     },
     { name: 'a profile whose website is no absolute URL: invalid', record: addressable(1, { at: 401_600, kind: K.profile, slot: '', body: { name: 'Heidi', website: 'heidi.example' } }) },

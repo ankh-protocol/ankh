@@ -68,7 +68,12 @@ and publishes both records to every channel relay.
 - Dedupe by record id. Ignore other authors and anything that won't decrypt.
 - On `key-missing`, send the key record; on an auth challenge
   ([05 §4](05-relays.md#4-authentication)), an `auth` record signed by the
-  connection identity.
+  connection identity; on `challenge-required`
+  ([05 §4.1](05-relays.md#41-challenges)), meet one, showing the user a `url`
+  challenge. Expect one when publishing §1's records: relays challenge a new
+  identity's key record hardest
+  ([05 §4.2](05-relays.md#42-identities-for-one-relay)), and every connection
+  identity is new.
 
 ## 3. Messages
 

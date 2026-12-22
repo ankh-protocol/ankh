@@ -115,10 +115,12 @@ other relays included.
 | Unsupported forms (hash, DID method, key algorithm) | `unsupported`, not `invalid` |
 | No definition (checked first) | `kind-missing` |
 | No key record | `key-missing` |
+| Its kind says `publish` `refuse` ([04 §5](04-records.md#5-expiration)) | `invalid` |
 | Key's `allow` doesn't match ([03 §1.1](03-keys.md#11-limited-keys)) | `invalid` |
 | Made after revocation or `until`; compromised and not root-endorsed | `key-revoked` / `key-expired` |
 | Space checks fail | [10 §6.1](10-spaces.md#61-publishing) |
 | Time >10 min in the future | `future` (taken once its time comes) |
+| The author must meet a challenge | `challenge-required` (§4.1) |
 
 Then [04 §4.4](04-records.md#44-rules-for-storing-versions) applies. Stored:
 `201`, `Location` = the query for its id (§2.2):

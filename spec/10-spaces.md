@@ -253,7 +253,7 @@ To anyone who may not read a space, its records don't exist:
 
 - **Queries, subscriptions, counts** ([05 §2](05-relays.md#2-records-and-queries)),
   subqueries ([05 §2.3](05-relays.md#23-joins) rule 2) and HyperLogLog
-  registers match only what the asker may read. Unstored kinds
+  registers match only what the asker may read. Records of kinds with `publish` `pass`
   ([04 §5](04-records.md#5-expiration)) go only to subscriptions that may
   read their space.
 - **Publish answers** omit `overwrote` and `current`

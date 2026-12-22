@@ -184,17 +184,12 @@ export function deletedTargets(e: Pick<AnkhRecord, 'body'>): { ids: string[]; ad
 }
 
 /**
- * 04 §6, 10 §4: the rules of deletions beyond their definition. It names at
- * least one record or address, and every address is in its own space (10 §2)
- * and its author's, or, in a space, anyone's but the space record and member
- * records, which are the owner's alone; whether its author may name others'
- * is the store's to decide, from the roles it holds. Whether an address's
- * kind is deletable takes its definition, so a deletion naming an address of
- * a kind the verifier doesn't know is unresolved (`kind-missing`).
- */
-/**
  * 04 §3.3: the addresses in fields with `target` name what it allows. An id's
- * target is checked once its record is known, by whoever acts on it.
+ * target is checked once its record is known, by whoever acts on it. Whether
+ * the author may name others' records in a space is the store's to decide,
+ * from the roles it holds. What an address's kind allows takes its
+ * definition, so naming an address of a kind the verifier doesn't know is
+ * unresolved (`kind-missing`).
  */
 function checkTargets(x: AnkhRecord, d: Definition, lookup: KindLookup): void {
   for (const { value, type, target } of targetsOf(d, x.body)) {
@@ -202,7 +197,8 @@ function checkTargets(x: AnkhRecord, d: Definition, lookup: KindLookup): void {
     const a = parseAddress(value)!;
     if (target.space === 'same' && a.space !== x.space) fail('invalid', `${value}: must be in the same space as the record`);
     if (target.author !== undefined && a.author !== x.author) {
-      if (target.author === 'self' || x.space === undefined) fail('invalid', `${value}: outside spaces, must be its author's`);
+      if (target.author === 'self') fail('invalid', `${value}: must be its author's`);
+      if (x.space === undefined) fail('invalid', `${value}: outside spaces, must be its author's`);
       // A moderator's reach in a space never covers what only the owner writes (10 §4).
       const t = lookupAddressed(a.kind, lookup);
       if (isOwnerOnly(t)) fail('invalid', `${value}: only the owner names records of kind ${t.name}`);

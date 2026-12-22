@@ -10,7 +10,7 @@ or addressable (editable).
 | --- | --- | --- | --- | --- |
 | `id` | CID | required | required | `D(record; id, sig)` |
 | `author` | identity | required | required | A DID ([02 §1](02-identity.md#1-the-identity)) |
-| `key` | CID or key | required | required | The issuing key record's slot: the CID of its key, or for a limited key of its `allow` and key ([03 §1](03-keys.md#1-the-key-record)); the root `did:key` in key records only |
+| `key` | CID or key | required | required | The issuing key record's slot: `D({"key": …})`, or for a limited key `D({"allow": …, "key": …})` ([03 §1](03-keys.md#1-the-key-record)); the root `did:key` in key records only |
 | `kind` | CID | required | required | CID of the definition (§3) |
 | `published` | timestamp | required | required | First publication, kept across versions (§4.4) ([01 §7](01-encoding.md#7-timestamps)) |
 | `updated` | timestamp | not allowed | required | This version; ≥ `published` |
@@ -311,7 +311,7 @@ its array's elements, and says what the record it names must be:
 | Member | Value | The record named |
 | --- | --- | --- |
 | `author` | `self` | is the author's |
-| | `self-or-moderator` | is the author's, or in a space anyone's but of a kind with `author` `owner` or `space` `self` ([10 §4](10-spaces.md#4-removal)) |
+| | `self-or-moderator` | is the author's, or, when the author is the space's owner or a moderator, anyone's in the space but of a kind with `author` `owner` or `space` `self` ([10 §4](10-spaces.md#4-removal)) |
 | `space` | `same` | is in the record's space, or public with it |
 | `deletable` | `true` | is of a kind that doesn't say `deletable` `false` (§6) |
 
@@ -416,7 +416,9 @@ Valid when it passes this schema (as a body would) and §3.2–§3.4's rules:
 addressable, `from` is only a slot's and names fields, `ratchet` is only on
 a field of an addressable kind with `values`, `target` only on a field's
 `id` or `address` or its array's elements, with `deletable` only `true`,
-`required`, `requiredAny` and `scope` name real fields, and no `maxLifetime` with `expires` `forbidden`.
+`required`, `requiredAny` and `scope` name real fields, `space` `self` is
+only in an addressable kind, `author` `owner` only with `space` `required`
+or `self`, and no `maxLifetime` with `expires` `forbidden`.
 
 ```json
 {
@@ -618,7 +620,7 @@ space, the owner's and moderators' may name anyone's
 
 | Name | Id | Storage, slot | Defined in |
 | --- | --- | --- | --- |
-| `key` | `bafkreicaoech2qfyjyfg53i2sr4e26di7cjlijqtf4hkfum4smfj2llvpe` | addressable, the CID of the key it issues, or of its `allow` and key | [03 §1](03-keys.md#1-the-key-record) |
+| `key` | `bafkreicaoech2qfyjyfg53i2sr4e26di7cjlijqtf4hkfum4smfj2llvpe` | addressable, `D` of the key it issues, with its `allow` if limited | [03 §1](03-keys.md#1-the-key-record) |
 | `deletion` | `bafkreigknq6yui63gtkadgef7zmgszu6gkjy2tilhzfjzqhbyn7vptndky` | regular | §6 |
 | `auth` | `bafkreif64jqbahyzjuwlagzsvwi67o2c6a33qca4jh35dkuwnrbv7u75h4` | regular | [05 §4](05-relays.md#4-authentication) |
 | `space` | `bafkreiclx4arprsafe4w2kodmggllxcjmuyfwv4k27vkrzquuwlrxv6yp4` | addressable, the owner's choice | [10 §1](10-spaces.md#1-the-space-record) |
@@ -872,7 +874,7 @@ address or an LNURL, `bitcoin:` ([BIP 21](https://github.com/bitcoin/bips/blob/m
 - Methods are public and stay put, so an on-chain one SHOULD be an address
   that can be paid many times unlinked: a silent-payment address (`sp1…`,
   [BIP 352](https://github.com/bitcoin/bips/blob/master/bip-0352.mediawiki)),
-  not one an address is reused at.
+  not an address every payment would reuse.
 - A wallet's key can be limited to this kind
   ([03 §1.1](03-keys.md#11-limited-keys)), so it keeps them current and can't
   touch the rest.

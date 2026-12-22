@@ -488,8 +488,10 @@ relays act on.
 
 **A slot can be the CID of body fields (`from`), a key field can need a role
 (`role`), a field can only move forward across versions (`ratchet`), a body
-can need one of several fields (`requiredAny`), and an id or address can
-say what it names (`target`)**
+can need one of several fields (`requiredAny`), an id or address can say
+what it names (`target`), and a kind can say what relays do with its records
+published (`publish`), how they relate to spaces (`space`) and that only the
+space's owner writes them (`author`)**
 ([04 §3.2](../spec/04-records.md#32-definitions),
 [§3.3](../spec/04-records.md#33-types)).
 
@@ -504,10 +506,10 @@ say what it names (`target`)**
   `self-or-moderator`, which a kind opts into, so no kind gives moderators
   power over others' records by saying `self`.
 - `auth` needed two: never in a space (`space` `forbidden`, which `key`
-  shares), and
-  never published (`publish` `refuse`). It's a bearer token, so a relay that
-  stored one would hand it to anyone who asked. `publish` replaced the
-  boolean `store`: kept, passed on, or refused is one choice, not two flags.
+  shares), and never published (`publish` `refuse`). It's a bearer token, so
+  a relay that stored one would hand it to anyone who asked. `publish`
+  replaced the boolean `store`: kept, passed on, or refused is one choice,
+  not two flags.
 - That an auth record names this relay stays with what `auth` does: only the
   relay it's sent to can tell, when it's used.
 - Spaces and members needed three: in a space (`space` `required`), in

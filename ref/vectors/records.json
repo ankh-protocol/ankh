@@ -382,7 +382,7 @@
       }
     },
     {
-      "name": "a profile whose avatar is a URL rather than a media object: invalid",
+      "name": "a profile whose avatar is a URL rather than an image: invalid",
       "record": {
         "id": "bafkreigjuj47v2zatukjvi2k2rutewvh455axjckij2u4oolanvbem644m",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",

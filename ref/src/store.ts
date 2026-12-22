@@ -381,9 +381,8 @@ export class Store {
     if (publishOf(kind) === 'refuse') return { ok: false, code: 'invalid', message: `records of kind ${kind.name} are never published` };
     if (e.slot !== undefined) {
       // A version dated after another keeps each field with ratchet, at its value or a later one (04 §4.4): a revoked key stays revoked (03 §4).
-      const d = this.definition(e.kind)!;
       for (const earlier of this.versions(addressOf(e))) {
-        const field = isLater(e, earlier) ? brokenRatchet(d, e.body, earlier.body) : undefined;
+        const field = isLater(e, earlier) ? brokenRatchet(kind, e.body, earlier.body) : undefined;
         if (field !== undefined) {
           return { ok: false, code: 'invalid', message: `a later version keeps ${field}, at its value or one after it in its kind's values` };
         }
