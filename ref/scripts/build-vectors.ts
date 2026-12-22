@@ -545,9 +545,13 @@ function keyVectors() {
     facets: [
       { ...facetAt('@ivy'), feature: { variant: 'mention', uri: ivy.identity } },
       { ...facetAt('@fiatjaf'), feature: { variant: 'mention', uri: FIATJAF } },
-      { ...facetAt('@Gargron@mastodon.social'), feature: { variant: 'mention', uri: GARGRON, protocol: 'activitypub' } },
+      { ...facetAt('@Gargron@mastodon.social'), feature: { variant: 'mention', uri: GARGRON } },
       { ...facetAt('ankh.dev/why'), feature: { variant: 'link', uri: 'https://ankh.dev/why-ankh-uses-falcon' } },
       { ...facetAt('#Quantum'), feature: { variant: 'topic', topic: 'quantum' } },
+    ],
+    refs: [
+      { uri: FIATJAF, relays: ['wss://relay.example.com'] },
+      { uri: GARGRON, protocol: 'activitypub' },
     ],
   };
   const droppedBody: Body = {
@@ -695,7 +699,8 @@ function keyVectors() {
     { name: `a post with a nonce that gives its id at least 16 bits of work (${workOf(worked.id)}, its hash starting ${hex(cidHash(worked.id)).slice(0, 8)}): valid`, record: worked },
     { name: 'a statement whose nonce is a string: invalid', record: stringNonce },
     { name: 'a post without a slot: invalid', record: regular(1, { at: 403_600, kind: K.post, body: { content: 'x' } }) },
-    { name: 'a post with facets: an emoji, a mention of Ivy, of a Nostr account and of an ActivityPub actor, a link and a topic: valid', record: addressable(1, { at: 403_610, kind: K.post, slot: 'f4cetsk7wq2ma', body: facetedBody }) },
+    { name: 'a post with a mention facet giving its protocol: invalid, as a protocol goes in refs', record: addressable(1, { at: 403_612, kind: K.post, slot: 'pr6tocolfacet', body: { content: '@Gargron', mentions: [GARGRON], facets: [{ start: 0, end: 8, feature: { variant: 'mention', uri: GARGRON, protocol: 'activitypub' } }] } }) },
+    { name: 'a post with facets: an emoji, a mention of Ivy, of a Nostr account with a relay in refs and of an ActivityPub actor, its protocol in refs, a link and a topic: valid', record: addressable(1, { at: 403_610, kind: K.post, slot: 'f4cetsk7wq2ma', body: facetedBody }) },
     { name: 'a post mentioning a Nostr account by its nostr: URI, with no facet: valid, as a mention is a URI', record: addressable(1, { at: 403_615, kind: K.post, slot: 'n6strmzq3xkfa', body: { content: 'Thanks, fiatjaf.', mentions: [FIATJAF] } }) },
     { name: 'a post with a facet whose feature is of a variant no definition names: invalid, as the union is closed', record: addressable(1, { at: 403_620, kind: K.post, slot: 'b6oldfacetxyz', body: { content: 'hi', facets: [{ start: 0, end: 2, feature: { variant: 'bold' } }] } }) },
     { name: 'a post with a facet without its feature: invalid', record: addressable(1, { at: 403_630, kind: K.post, slot: 'nofeaturefact', body: { content: 'hi', facets: [{ start: 0, end: 2 }] } }) },

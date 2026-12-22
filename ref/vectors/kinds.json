@@ -620,11 +620,6 @@
                       "uri": {
                         "type": "url",
                         "max": 2048
-                      },
-                      "protocol": {
-                        "type": "string",
-                        "max": 64,
-                        "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
                       }
                     },
                     "required": [
@@ -745,6 +740,11 @@
                   "min": 1,
                   "max": 4,
                   "unique": true
+                },
+                "protocol": {
+                  "type": "string",
+                  "max": 64,
+                  "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
                 }
               },
               "required": [
@@ -766,7 +766,7 @@
           "content"
         ]
       },
-      "id": "bafkreie3yytta5j6weqtoglups7z4yajayxw4nqtaescl5aqv6nq5nz5hy",
+      "id": "bafkreiazbk7jcmmvjwetibcil2cfntd4eoityay3h7lxwstlo47ltdbnae",
       "indexes": {
         "content": [
           "text"
@@ -856,11 +856,6 @@
                       "uri": {
                         "type": "url",
                         "max": 2048
-                      },
-                      "protocol": {
-                        "type": "string",
-                        "max": 64,
-                        "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
                       }
                     },
                     "required": [
@@ -1009,6 +1004,11 @@
                   "min": 1,
                   "max": 4,
                   "unique": true
+                },
+                "protocol": {
+                  "type": "string",
+                  "max": 64,
+                  "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
                 }
               },
               "required": [
@@ -1033,7 +1033,7 @@
           "depth"
         ]
       },
-      "id": "bafkreicbot7gttpi7i27bgax6jdqg2wvgitafx6ya65fnpgs33lfav2nz4",
+      "id": "bafkreifes23pvqu5vm5kzekzjsbttxp5b4hnrfxkakav5ibbtizningqjy",
       "indexes": {
         "content": [
           "text"
@@ -1278,11 +1278,6 @@
                       "uri": {
                         "type": "url",
                         "max": 2048
-                      },
-                      "protocol": {
-                        "type": "string",
-                        "max": 64,
-                        "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
                       }
                     },
                     "required": [
@@ -1431,6 +1426,11 @@
                   "min": 1,
                   "max": 4,
                   "unique": true
+                },
+                "protocol": {
+                  "type": "string",
+                  "max": 64,
+                  "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
                 }
               },
               "required": [
@@ -1452,7 +1452,7 @@
           "content"
         ]
       },
-      "id": "bafkreiavrku2sl7ousrl4ayh7vvquonvbkrr2cxhm2ant4ugk2oq2koscy",
+      "id": "bafkreigdfxcff3peq6z7zncewyl67gqnfyhqqvyyb2lotqzlnqdkwijlri",
       "indexes": {
         "content": [
           "text"

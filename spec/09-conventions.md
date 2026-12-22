@@ -68,7 +68,8 @@ Typical constraints:
       "fields": {
         "uri": { "type": "url", "max": 2048 },
         "id": { "type": "id" },
-        "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true }
+        "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true },
+        "protocol": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }
       },
       "required": ["uri"]
     },
@@ -131,14 +132,16 @@ Single pictures (an avatar, an icon) are media objects named for what they are.
   authentications ([05 §4](05-relays.md#4-authentication)).
 - A field that refers to something holds its **URI**, as a `url`
   ([04 §4.3](04-records.md#43-references-to-records)): a record's `ankh:`
-  URI, or a web page's, a Nostr event's, a book's. The version seen and relay
-  hints go in `refs`, one entry per URI, written out as in §2.
+  URI, or a web page's, a Nostr event's, a book's. What else the record knows
+  of a URI (the version seen, relay hints, its protocol) goes in `refs`, one
+  entry per URI wherever the body names it, written out as in §2.
 
   | Member | Type | Required | Meaning |
   | --- | --- | --- | --- |
   | `uri` | `url` | yes | A URI the body names. |
   | `id` | `id` | no | The version of that record seen. |
   | `relays` | `array` of `url` | no | Up to four relay hints. |
+  | `protocol` | `string` | no | What an https URI speaks besides the web: `activitypub`. |
 
   A record's own people (its author, a space's members, the identity a
   follow is of) are `identity`. The people a body talks about are URIs, in
@@ -197,7 +200,7 @@ as it is.
 
 | Variant | Members | Means |
 | --- | --- | --- |
-| `mention` | `uri`; `protocol` | A person, by the URI in `mentions`. |
+| `mention` | `uri` | A person, by the URI in `mentions`. |
 | `link` | `uri` | A link: a web page, or a record by its `ankh:` URI. |
 | `topic` | `topic` | A hashtag, as in `topics`. |
 
@@ -220,8 +223,10 @@ breaks them is valid.
   ([02 §1](02-identity.md#1-the-identity)); Nostr `nostr:npub1…`, with no
   relays; ActivityPub the actor's id; Bluesky the DID; else the profile's URL
   ([04 §4.3](04-records.md#43-references-to-records)).
-- **`protocol`** says what more an https URI is, for clients to fetch it so:
-  `activitypub`, for an actor's id. Without one, or one a client doesn't
-  know, it's a profile to open. A `nostr:` or `did:` URI needs none.
+- **Facets only place a URI in the text.** What else is known of it goes in
+  its `refs` entry (§4), as for a URI in any field: relay hints for a
+  `nostr:npub1…`, and `protocol` for an https URI that is more than a web
+  page, as an ActivityPub actor's id is. Without one, or with one a client
+  doesn't know, an https mention is a profile to open.
 - New features are new variants, and so a new kind
   ([04 §3.1](04-records.md#31-kind-ids)).

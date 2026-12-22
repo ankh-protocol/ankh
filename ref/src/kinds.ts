@@ -308,8 +308,9 @@ export const CHANNEL_MESSAGE_DEFINITION: Definition = {
 const URI: Type = { type: 'url', max: 2048, index: ['exact'] };
 
 /**
- * 04 §4.3, 09 §2: what a record says of those it refers to, by URI: the id of
- * the version seen, and relays as hints. Not indexed.
+ * 04 §4.3, 09 §2: what a record says of the URIs its body names: of a record,
+ * the id of the version seen; relays as hints; and of an https URI, the
+ * protocol it speaks. Not indexed.
  */
 const REFS: Type = {
   type: 'array',
@@ -319,6 +320,7 @@ const REFS: Type = {
       uri: { type: 'url', max: 2048 },
       id: { type: 'id' },
       relays: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 4, unique: true },
+      protocol: { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*' },
     },
     required: ['uri'],
   },
@@ -361,14 +363,7 @@ const FACET: Type = {
       type: 'union',
       tag: 'variant',
       variants: {
-        mention: {
-          type: 'object',
-          fields: {
-            uri: { type: 'url', max: 2048 },
-            protocol: { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*' },
-          },
-          required: ['uri'],
-        },
+        mention: { type: 'object', fields: { uri: { type: 'url', max: 2048 } }, required: ['uri'] },
         link: { type: 'object', fields: { uri: { type: 'url', max: 2048 } }, required: ['uri'] },
         topic: { type: 'object', fields: { topic: { type: 'string', max: 64 } }, required: ['topic'] },
       },

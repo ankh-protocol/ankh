@@ -404,7 +404,12 @@ actor's id, a Bluesky DID** ([09 §2](../spec/09-conventions.md#2-common-fields)
 - A bridge finds posts mentioning someone elsewhere, to tell them, by the
   same index.
 - A mention facet is one variant for all of them, not one for Ankh and one
-  for the rest; `protocol` says what an https URI is when its host can't.
+  for the rest. What its host can't say of an https URI, `refs` does:
+  `"protocol": "activitypub"`.
+- `refs` describes a URI once, wherever the body names it: a mention with no
+  facet, as a comment's of its parent's author, and a link to a Mastodon
+  post, get a protocol as a faceted mention does, and an `npub1…` gets the
+  relay hints an `nprofile1…` held.
 
 The cost: `url` doesn't check that a `did:key:` mention is a well-formed
 identity, so a malformed one is valid and notifies no one. Rejected: a

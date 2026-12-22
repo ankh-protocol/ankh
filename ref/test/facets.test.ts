@@ -25,9 +25,10 @@ test('a mention is a URI: an Ankh identity or an account elsewhere, in mentions 
   const facets: Body[] = [
     { start: 0, end: 4, feature: { variant: 'mention', uri: ivy } },
     { start: 5, end: 13, feature: { variant: 'mention', uri: npub } },
-    { start: 14, end: 22, feature: { variant: 'mention', uri: actor, protocol: 'activitypub' } },
+    { start: 14, end: 22, feature: { variant: 'mention', uri: actor } },
   ];
-  const body = text(content, { mentions: [ivy, npub, actor], facets });
+  const refs: Body[] = [{ uri: npub, relays: ['wss://relay.example.com'] }, { uri: actor, protocol: 'activitypub' }];
+  const body = text(content, { mentions: [ivy, npub, actor], facets, refs });
   assert.equal(check(record(dan, { kind: K.post, slot: 'kq3vnfz2xw7ma', body })).valid, true);
   assert.deepEqual(facetsOf(body), facets);
   assert.deepEqual(facetsOf({ ...body, mentions: [ivy] }), facets.slice(0, 1), 'a mention not in mentions is dropped');
@@ -49,6 +50,9 @@ test('a facet is checked as its kind defines it: a closed union of mention, link
   assert.equal(post([{ start: 0, end: 2, feature: { variant: 'link', uri: 'https://example.com/' } }]).valid, true);
   assert.equal(post([{ start: 0, end: 2, feature: { variant: 'bold' } }]).valid, false);
   assert.equal(post([{ start: 0, end: 100001, feature: { variant: 'link', uri: 'https://example.com/' } }]).valid, false, 'no further than content can reach');
-  assert.equal(post([{ start: 0, end: 2, feature: { variant: 'mention', uri: ivy, protocol: 'Activity Pub' } }]).valid, false, 'a protocol is lowercase words');
+  assert.equal(post([{ start: 0, end: 2, feature: { variant: 'mention', uri: actor, protocol: 'activitypub' } }]).valid, false, 'a protocol goes in refs, not the facet');
+  const withRef = (r: Body) => check(record(dan, { kind: K.post, slot: 'zq7vnfz2xw7mc', body: text('hi', { mentions: [actor], refs: [r] }) }));
+  assert.equal(withRef({ uri: actor, protocol: 'activitypub' }).valid, true, 'of a mention with no facet, too');
+  assert.equal(withRef({ uri: actor, protocol: 'Activity Pub' }).valid, false, 'a protocol is lowercase words');
   assert.equal(post([{ start: 0, end: 2, feature: { variant: 'link', uri: 'example.com' } }]).valid, false, 'a link is an absolute URI');
 });

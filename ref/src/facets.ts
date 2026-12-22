@@ -7,7 +7,7 @@ import type { Body } from './record.ts';
 export interface Facet {
   start: number;
   end: number;
-  feature: { variant: 'mention'; uri: string; protocol?: string } | { variant: 'link'; uri: string } | { variant: 'topic'; topic: string };
+  feature: { variant: 'mention'; uri: string } | { variant: 'link'; uri: string } | { variant: 'topic'; topic: string };
 }
 
 /** The code points of `content` that a facet covers, `start` up to `end`. */

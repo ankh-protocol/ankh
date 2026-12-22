@@ -177,14 +177,7 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
           "type": "union",
           "tag": "variant",
           "variants": {
-            "mention": {
-              "type": "object",
-              "fields": {
-                "uri": { "type": "url", "max": 2048 },
-                "protocol": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }
-              },
-              "required": ["uri"]
-            },
+            "mention": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
             "link": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
             "topic": { "type": "object", "fields": { "topic": { "type": "string", "max": 64 } }, "required": ["topic"] }
           }
@@ -208,7 +201,8 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
         "fields": {
           "uri": { "type": "url", "max": 2048 },
           "id": { "type": "id" },
-          "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true }
+          "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true },
+          "protocol": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }
         },
         "required": ["uri"]
       },
@@ -479,14 +473,18 @@ What else it knows of them goes in `refs`, which isn't indexed:
 | `uri` | yes | A URI the body names |
 | `id` | no | The version seen |
 | `relays` | no | ≤ 4 hint URLs ([05 §1.1](05-relays.md#11-relay-urls)), Ankh relays or another protocol's |
+| `protocol` | no | What an https URI speaks besides the web, so clients fetch it so: `activitypub` |
+
+`refs` describes a URI wherever the body names it, in any field or facet
+([09 §8](09-conventions.md#8-facets)), once.
 
 An entry whose `uri` the body doesn't name, or whose `id` isn't of that URI's
 record, says nothing. Clients MUST NOT rely on `relays`.
 
 URIs outside Ankh have one form each, so they compare: URLs as the URL
-Standard serializes them, without a fragment; Nostr events and addresses as
-`nostr:note1…` and `nostr:naddr1…` with no relays in them, which go in
-`refs`.
+Standard serializes them, without a fragment; Nostr events, addresses and people as
+`nostr:note1…`, `nostr:naddr1…` and `nostr:npub1…`, with no relays in them
+(not `nevent1…` or `nprofile1…`): the relays go in `refs`.
 
 ### 4.4 Rules for storing versions
 
@@ -553,8 +551,8 @@ anyone's ([11 §4](11-spaces.md#4-removal)):
 | `kind-info` | `bafkreifhq2fikndnmxuvuan7cwj2dbnlmjgpf2sxdh2knno7ncqy6qjiy4` | addressable, the kind it describes | §7.2 |
 | `encryption-key` | `bafkreicnluua6a2vmx6hzdjhpdz77xgu7lytt6zrmhr2iatr5z2vjjgfhy` | addressable, `""` | [06 §1](06-encryption.md#1-encryption-keys) |
 | `channel-message` | `bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli` | regular | [10 §2](10-channels.md#2-the-channel-message-kind) |
-| `post` | `bafkreie3yytta5j6weqtoglups7z4yajayxw4nqtaescl5aqv6nq5nz5hy` | addressable, random | §7.3 |
-| `comment` | `bafkreicbot7gttpi7i27bgax6jdqg2wvgitafx6ya65fnpgs33lfav2nz4` | addressable, random | §7.3 |
+| `post` | `bafkreiazbk7jcmmvjwetibcil2cfntd4eoityay3h7lxwstlo47ltdbnae` | addressable, random | §7.3 |
+| `comment` | `bafkreifes23pvqu5vm5kzekzjsbttxp5b4hnrfxkakav5ibbtizningqjy` | addressable, random | §7.3 |
 
 Relays SHOULD ship with all of them
 ([05 §6](05-relays.md#6-kinds)), and act on the first five (§3.7). The
@@ -717,14 +715,7 @@ elsewhere, and `mentions` and `topics` stay what queries find:
           "type": "union",
           "tag": "variant",
           "variants": {
-            "mention": {
-              "type": "object",
-              "fields": {
-                "uri": { "type": "url", "max": 2048 },
-                "protocol": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }
-              },
-              "required": ["uri"]
-            },
+            "mention": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
             "link": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
             "topic": { "type": "object", "fields": { "topic": { "type": "string", "max": 64 } }, "required": ["topic"] }
           }
@@ -751,7 +742,8 @@ elsewhere, and `mentions` and `topics` stay what queries find:
         "fields": {
           "uri": { "type": "url", "max": 2048 },
           "id": { "type": "id" },
-          "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true }
+          "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true },
+          "protocol": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }
         },
         "required": ["uri"]
       },

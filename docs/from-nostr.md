@@ -112,6 +112,8 @@ Members ([04 §1](../spec/04-records.md#1-format)):
 - `nostr:npub1…` and `nostr:nprofile1…` in `content` become `mention`
   facets, `#hashtags` `topic` facets, and URLs `link` facets
   ([09 §8](../spec/09-conventions.md#8-facets)); the text stays.
+- An `nprofile1…` or `nevent1…` becomes `npub1…` or `note1…`, its relays in
+  `refs` ([04 §4.3](../spec/04-records.md#43-references-to-records)).
 
 ## Kinds
 
