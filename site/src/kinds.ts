@@ -100,7 +100,7 @@ export function kindsPage(): string {
 - **Storage, slot:** ${k.storage}
 - **Core:** ${k.core ? 'yes, every relay has it ([04 §5.7](04-records.md#57-core-kinds))' : 'no, relays learn it when given its definition ([05 §6.2](05-relays.md#62-giving-a-relay-a-definition))'}
 - **Defined in:** ${k.where}
-- **Served at:** <a href="kinds/${k.id}"><code>/kinds/${k.id}</code></a>
+- **Served at:** <a href="/kinds/${k.id}"><code>/kinds/${k.id}</code></a>
 
 \`\`\`json
 ${JSON.stringify(k.definition, null, 2)}

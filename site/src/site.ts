@@ -14,8 +14,8 @@ export const DESCRIPTION =
 export interface Page {
   /** The source, relative to the repository root. */
   src: string;
-  /** The file it becomes in dist. */
-  out: string;
+  /** Where it is on the site: / or /<name>/, built as <name>/index.html. */
+  path: string;
   /** Its name in the sidebar and pager, if not its title. */
   nav?: string;
   /** Made by the site rather than read from `src` (see kinds.ts). */
@@ -28,28 +28,28 @@ export interface Group {
 
 /** Pages in reading order, with the sidebar's group headings among them. */
 export const PAGES: (Page | Group)[] = [
-  { src: 'README.md', out: 'index.html', nav: 'Overview' },
-  { src: 'docs/from-nostr.md', out: 'from-nostr.html', nav: 'Coming from Nostr' },
+  { src: 'README.md', path: '/', nav: 'Overview' },
+  { src: 'docs/from-nostr.md', path: '/from-nostr/', nav: 'Coming from Nostr' },
   { group: 'Specification' },
-  { src: 'spec/01-encoding.md', out: '01-encoding.html' },
-  { src: 'spec/02-identity.md', out: '02-identity.html' },
-  { src: 'spec/03-keys.md', out: '03-keys.html' },
-  { src: 'spec/04-records.md', out: '04-records.html' },
-  { src: 'spec/05-relays.md', out: '05-relays.html' },
-  { src: 'spec/06-encryption.md', out: '06-encryption.html' },
-  { src: 'spec/07-names.md', out: '07-names.html' },
-  { src: 'spec/08-signers.md', out: '08-signers.html' },
-  { src: 'spec/09-conventions.md', out: '09-conventions.html' },
-  { src: 'spec/10-channels.md', out: '10-channels.html' },
-  { src: 'spec/11-spaces.md', out: '11-spaces.html' },
+  { src: 'spec/01-encoding.md', path: '/01-encoding/' },
+  { src: 'spec/02-identity.md', path: '/02-identity/' },
+  { src: 'spec/03-keys.md', path: '/03-keys/' },
+  { src: 'spec/04-records.md', path: '/04-records/' },
+  { src: 'spec/05-relays.md', path: '/05-relays/' },
+  { src: 'spec/06-encryption.md', path: '/06-encryption/' },
+  { src: 'spec/07-names.md', path: '/07-names/' },
+  { src: 'spec/08-signers.md', path: '/08-signers/' },
+  { src: 'spec/09-conventions.md', path: '/09-conventions/' },
+  { src: 'spec/10-channels.md', path: '/10-channels/' },
+  { src: 'spec/11-spaces.md', path: '/11-spaces/' },
   { group: 'Background' },
   // Made from 04 §10's table and the definitions in the vectors; its links are
   // written as if it were in spec/.
-  { src: 'spec/kinds.md', out: 'kinds.html', nav: 'Kinds', generated: 'kinds' },
-  { src: 'docs/rationale.md', out: 'rationale.html' },
-  { src: 'docs/todo.md', out: 'todo.html' },
-  { src: 'ref/vectors/README.md', out: 'vectors.html', nav: 'Test vectors' },
-  { src: 'docs/symbolism.md', out: 'symbolism.html' },
+  { src: 'spec/kinds.md', path: '/official-kinds/', nav: 'Kinds', generated: 'kinds' },
+  { src: 'docs/rationale.md', path: '/rationale/' },
+  { src: 'docs/todo.md', path: '/todo/' },
+  { src: 'ref/vectors/README.md', path: '/vectors/', nav: 'Test vectors' },
+  { src: 'docs/symbolism.md', path: '/symbolism/' },
 ];
 
 export const pages = PAGES.filter((p): p is Page => 'src' in p);
@@ -58,11 +58,11 @@ export const pages = PAGES.filter((p): p is Page => 'src' in p);
 export const sources = (page: Page) =>
   page.generated === 'kinds' ? ['spec/04-records.md', 'ref/vectors/kinds.json'] : [page.src];
 
-/** A page's route parameter: its file without .html, or undefined for the index. */
-export const slugOf = (page: Page) => (page.out === 'index.html' ? undefined : page.out.replace(/\.html$/, ''));
+/** A page's route parameter: its path without slashes, or undefined for the index. */
+export const slugOf = (page: Page) => page.path.replace(/^\/|\/$/g, '') || undefined;
 
 /** Repository paths that aren't pages but have one that stands in for them. */
-const ALIASES: Record<string, string> = { 'ref/vectors': 'vectors.html', 'ref/vectors/': 'vectors.html' };
+const ALIASES: Record<string, string> = { 'ref/vectors': '/vectors/', 'ref/vectors/': '/vectors/' };
 
 const bySrc = new Map(pages.map((p) => [p.src, p]));
 
@@ -71,9 +71,9 @@ export function resolveLink(href: string, fromSrc: string): string | null {
   if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('#')) return href;
   const [path, hash] = href.split('#');
   const target = posix.normalize(posix.join(posix.dirname(fromSrc), path));
-  const out = bySrc.get(target)?.out ?? ALIASES[target];
-  if (!out) return null;
-  return out + (hash ? `#${hash}` : '');
+  const to = bySrc.get(target)?.path ?? ALIASES[target];
+  if (!to) return null;
+  return to + (hash ? `#${hash}` : '');
 }
 
 /** Splits "04 Records" into its chapter number and name. */

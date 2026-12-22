@@ -16,10 +16,10 @@ const titles = new Map((await getCollection('pages')).map((e) => [e.id, e.data.n
   {
     PAGES.map((p) => {
       if ('group' in p) return <li class="group">{p.group}</li>;
-      const [num, name] = chapter(titles.get(p.out) ?? p.src);
+      const [num, name] = chapter(titles.get(p.path) ?? p.src);
       return (
         <li>
-          <a href={p.out} aria-current={p.out === active.out ? 'page' : undefined}>
+          <a href={p.path} aria-current={p.path === active.path ? 'page' : undefined}>
             {num && <span class="num">{num}</span>}
             {name}
           </a>

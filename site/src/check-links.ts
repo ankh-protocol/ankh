@@ -13,17 +13,18 @@ export default function checkLinks(): AstroIntegration {
     hooks: {
       'astro:build:done': ({ dir, logger }) => {
         const dist = fileURLToPath(dir);
-        const files = readdirSync(dist).filter((f) => f.endsWith('.html'));
-        const html = new Map(files.map((f) => [f, readFileSync(join(dist, f), 'utf8')]));
-        const ids = new Map([...html].map(([f, s]) => [f, new Set([...s.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]))]));
+        // Each page's path, from dist/index.html and dist/<name>/index.html.
+        const files = readdirSync(dist, { recursive: true, encoding: 'utf8' }).filter((f) => /^([^/]+\/)?index\.html$/.test(f));
+        const html = new Map(files.map((f) => [`/${f.replace(/index\.html$/, '')}`, readFileSync(join(dist, f), 'utf8')]));
+        const ids = new Map([...html].map(([p, s]) => [p, new Set([...s.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]))]));
         const broken: string[] = [];
-        for (const [file, source] of html) {
+        for (const [page, source] of html) {
           for (const [, href] of source.matchAll(/<a [^>]*href="([^"]+)"/g)) {
-            if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('/') || href.startsWith('kinds/')) continue;
+            if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('/kinds/')) continue;
             const [path, hash] = href.split('#');
-            const target = path || file;
-            if (!html.has(target)) broken.push(`${file}: no page ${target}`);
-            else if (hash && !ids.get(target)!.has(decodeURIComponent(hash))) broken.push(`${file}: no #${hash} in ${target}`);
+            const target = path || page;
+            if (!html.has(target)) broken.push(`${page}: no page ${target}`);
+            else if (hash && !ids.get(target)!.has(decodeURIComponent(hash))) broken.push(`${page}: no #${hash} in ${target}`);
           }
         }
         for (const b of new Set(broken)) logger.error(b);

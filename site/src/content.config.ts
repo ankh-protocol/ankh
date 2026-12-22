@@ -24,7 +24,7 @@ const loader: Loader = {
         const body = page.generated === 'kinds' ? kindsPage() : readFileSync(file, 'utf8');
         const rendered = await renderMarkdown(body, { fileURL: pathToFileURL(file) });
         const h1 = rendered.metadata?.headings?.find((h) => h.depth === 1);
-        store.set({ id: page.out, data: { ...page, title: h1?.text ?? page.src }, rendered });
+        store.set({ id: page.path, data: { ...page, title: h1?.text ?? page.src }, rendered });
       }
     };
     await loadAll();
@@ -44,7 +44,7 @@ export const collections = {
     loader,
     schema: z.object({
       src: z.string(),
-      out: z.string(),
+      path: z.string(),
       nav: z.string().optional(),
       generated: z.literal('kinds').optional(),
       title: z.string(),

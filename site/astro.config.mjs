@@ -20,8 +20,9 @@ import { rehypeChapters, rehypeCode, rehypeProse, remarkLinks } from './src/mark
 const root = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
 
 export default defineConfig({
-  // Pages are files like 04-records.html, as the Markdown's links become.
-  build: { format: 'file' },
+  // Pages are at paths like /04-records/, built as 04-records/index.html, which
+  // every static host serves there; the Markdown's links become those paths.
+  build: { format: 'directory' },
   server: { port: 8642 },
   devToolbar: { enabled: false },
   vite: { define: { __REPO__: JSON.stringify(root) } },

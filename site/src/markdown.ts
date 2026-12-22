@@ -172,9 +172,9 @@ function hero(tree: Root) {
     tagline ? h('p', { className: ['tagline'] }, (tagline.children.find((c) => c.type === 'element') as Element).children) : null,
     h('div', { className: ['lede'] }, lede),
     h('div', { className: ['actions'] }, [
-      h('a', { className: ['button', 'primary'], href: first.out }, ['Read the specification ', svg(ICONS.arrow)]),
-      h('a', { className: ['button'], href: 'from-nostr.html' }, 'Coming from Nostr'),
-      h('a', { className: ['button'], href: 'rationale.html' }, 'Why it works this way'),
+      h('a', { className: ['button', 'primary'], href: first.path }, ['Read the specification ', svg(ICONS.arrow)]),
+      h('a', { className: ['button'], href: '/from-nostr/' }, 'Coming from Nostr'),
+      h('a', { className: ['button'], href: '/rationale/' }, 'Why it works this way'),
     ]),
     note ? h('div', { className: ['hero-note'] }, note.children) : null,
   ]);
