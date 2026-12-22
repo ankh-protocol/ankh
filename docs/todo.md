@@ -1,7 +1,6 @@
 # To do
 
-TL;DR: what the draft still needs, grouped. `[x]` done, `[ ]` open. Smaller
-versions of some live in the [open questions](rationale.md#open-questions).
+TL;DR: what the draft still needs, grouped. `[x]` done, `[ ]` open.
 
 ## Across the spec
 
@@ -42,7 +41,7 @@ Base URL, fixed endpoints, `GET` queries, SSE subscriptions, CORS, compressed JS
 No way yet to upload a file or find it when its server is gone.
 
 - [ ] Where files go: Blossom, a relay upload endpoint, or both. Authorized by Ankh records, not kind 24242.
-- [ ] Authorization: an `auth`-like record ([05 §4](../spec/05-relays.md#4-authentication)) naming server, action and hashes, with scope fields for signers ([08 §2.3](../spec/08-signers.md#23-sign)). [Open question 3](rationale.md#open-questions).
+- [ ] Authorization: an `auth`-like record ([05 §4](../spec/05-relays.md#4-authentication)) naming server, action and hashes, with scope fields for signers ([08 §2.3](../spec/08-signers.md#23-sign)).
 - [x] Media object, like `imeta`: URL, CID, type, size, dimensions, alt, placeholder ([09 §3](../spec/09-conventions.md#3-media)).
 - [ ] A user's media servers, like Blossom's kind 10063.
 - [ ] Mirroring, and finding a file by hash.
@@ -193,6 +192,10 @@ One record per followed identity ([from-nostr](from-nostr.md#kinds)) fixes Nostr
 - [x] Home feeds via joins ([05 §2.3](../spec/05-relays.md#23-joins)).
 - [ ] Cost of fetching thousands of Falcon-signed follows, and keeping them in sync.
 
+### How ids are made
+
+- [ ] Ids hash RFC 8785 JSON ([01 §1](../spec/01-encoding.md#1-json-and-canonical-form)). A Nostr-style array or a binary layout would leave fewer edge cases between languages; it would change only what is hashed.
+
 ### Slots that hold addresses
 
 - [x] One-per-target records about an address put it in the slot ([04 §3.2](../spec/04-records.md#32-definitions)); ~125 chars, slots up to 512 ([04 §1](../spec/04-records.md#1-format)).
@@ -213,7 +216,7 @@ A kind is its definition's CID, served at `/kinds/<kind>` ([04 §3](../spec/04-r
 - [x] Naming: CIDs, no allocation (was `pub.ditto.theme`).
 - [x] Publishing definitions: `PUT /kinds/<kind>`, docs in `kind-info` ([04 §7.2](../spec/04-records.md#72-kind-information)).
 - [x] Conventions page ([09](../spec/09-conventions.md)) of shared field names, types, indexes.
-- [ ] Standard definitions for common kinds, and who publishes them ([open question 4](rationale.md#open-questions)).
+- [ ] Standard definitions for common kinds, and who publishes them.
 - [ ] Audit flags (`storage`, `expires`, `maxLifetime`, `deletable`, `store`, `scope`; [04 §3.2](../spec/04-records.md#32-definitions)). `editable` is gone. Open: is `store: false` a short `expires`? Is `deletable` relay policy?
 - [ ] Evolving the schema language ([04 §3.5](../spec/04-records.md#35-checking-a-definition)): a version in definitions, or relays declare which schema they check.
 - [x] String patterns: linear-time I-Regexp ([04 §3.3](../spec/04-records.md#33-types)).
@@ -301,6 +304,7 @@ From Danny M's [#16](https://github.com/ankh-protocol/ankh/pull/16).
 
 One shared ML-KEM key per identity in `encryption-key` ([06 §2](../spec/06-encryption.md#2-encryption-keys)).
 
+- [ ] ML-KEM is a lattice scheme, like Falcon: a hybrid with HQC, or HQC alone, once standardized?
 - [ ] Issue encryption keys by key records from the root, like signing keys?
 - [ ] Which key to encrypt to, and encrypting to yourself.
 

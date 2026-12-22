@@ -687,16 +687,3 @@ Measured from the [test vectors](../ref/vectors/).
 | Rests on | elliptic curves | elliptic curves, one server | the chosen algorithms, witnesses | SHA-256 for identity, lattices or curves for posts | SHA-256 for identity, lattices for posts (ML-KEM for encryption) |
 | Identity document to fetch | none | yes, from the directory | yes, the key log | yes, a key-state record | none; one key record per signing key |
 | Content protocol | yes | separate (AT Protocol) | none | Nostr | Nostr-shaped |
-
-## Open questions
-
-1. **Encryption.** ML-KEM is a lattice scheme, like Falcon. A hybrid with
-   HQC, or HQC alone, once standardized?
-2. **MLS for groups:** the cipher suite and record kinds.
-3. **Blossom authorization** uses Nostr-signed events and needs an Ankh
-   equivalent ([to do](todo.md#media-uploads)).
-4. **Standard kinds.** Who publishes the common definitions (posts, follows,
-   reactions) and the shared field-name conventions?
-5. **How ids are made.** Ids hash RFC 8785 JSON. A Nostr-style array or a
-   binary layout would leave fewer edge cases between languages. This
-   affects only what is hashed.

@@ -11,7 +11,7 @@ encryption key; `seal` encrypts to it, `box` encrypts under a shared key.
 
 - Encryption keys are separate from signing keys, in an ordinary record.
 - ML-KEM-768, with no hybrid. Long-term choice:
-  [open question](../docs/rationale.md#open-questions).
+  [to do](../docs/todo.md#encryption-keys).
 
 ## 2. Encryption keys
 
