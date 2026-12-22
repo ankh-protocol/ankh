@@ -54,11 +54,10 @@ export interface Kind {
   storage: string;
   /** Where it is defined, as Markdown linked from spec/. */
   where: string;
-  definition: unknown;
   /** Its definition's canonical bytes, which its id names. */
   bytes: Buffer;
-  /** The first valid record of it in the record vectors, and what they call it. */
-  example: { name: string; record: unknown };
+  /** The first valid record of it in the record vectors. */
+  example: unknown;
 }
 
 /** The official kinds. Throws if a definition doesn't hash to its kind. */
@@ -88,9 +87,7 @@ export function officialKinds(): Kind[] {
     const example = cases.find((c) => c.expected.valid && c.record.kind === id);
     if (!example) throw new Error(`ref/vectors/records.json: no valid record of ${name} (${id})`);
     const where = definedIn.replace(/^§(\d+(?:\.\d+)*)$/, (s, num) => `[04 ${s}](04-records.md#${headings.get(num)})`);
-    // The vectors' names end with what a verifier makes of the record: ": valid", and sometimes more.
-    const exampleName = example.name.replace(/: valid$/, '').replace(/: valid([,;] )/, '$1');
-    return { name, id, storage, where, definition, bytes, example: { name: exampleName, record: example.record } };
+    return { name, id, storage, where, bytes, example: example.record };
   });
 }
 
@@ -102,36 +99,28 @@ export function kindsPage(): string {
 - **Id:** \`${k.id}\`
 - **Storage, slot:** ${k.storage}
 - **Defined in:** ${k.where}
-- **Served at:** <a href="/kinds/${k.id}"><code>/kinds/${k.id}</code></a>
-
-Its definition:
+- **Definition:** <a href="/kinds/${k.id}"><code>/kinds/${k.id}</code></a>
 
 \`\`\`json
-${JSON.stringify(k.definition, null, 2)}
-\`\`\`
-
-An example, from the [test vectors](../ref/vectors/): ${k.example.name}.
-
-\`\`\`json
-${JSON.stringify(k.example.record, null, 2)}
+${JSON.stringify(k.example, null, 2)}
 \`\`\`
 `,
   );
   return `# Kinds
 
 The kinds this specification defines
-([04 §7](04-records.md#7-kinds-this-specification-defines)), each with its
-definition and an example of a record of it, signed and checked as every
-record in the test vectors is. A kind is the CID of its definition's
-canonical form ([04 §3.1](04-records.md#31-kind-ids)), so anyone can check a
-definition by hashing it, wherever it came from. Relays SHOULD ship with
-all of them ([05 §6](05-relays.md#6-kinds)).
+([04 §7](04-records.md#7-kinds-this-specification-defines)), each with an
+example of a record of it from the [test vectors](../ref/vectors/), signed
+and checked as every record there is. Relays SHOULD ship with all of them
+([05 §6](05-relays.md#6-kinds)).
 
-This site serves each one at the path relays do
-([05 §6.1](05-relays.md#61-serving-definitions)), \`/kinds/<kind>\`: the
-exact bytes the CID names, on one line, rather than indented as they are
-shown here. Whatever headers the host sends with them, the bytes hash to the
-kind. It is not a relay, and takes no definitions.
+A kind is the CID of its definition's canonical form
+([04 §3.1](04-records.md#31-kind-ids)), so anyone can check a definition by
+hashing it, wherever it came from. This site serves each one at the path
+relays do ([05 §6.1](05-relays.md#61-serving-definitions)),
+\`/kinds/<kind>\`: the exact bytes the CID names. Whatever headers the host
+sends with them, the bytes hash to the kind. It is not a relay, and takes no
+definitions.
 
 ${sections.join('\n')}`;
 }
