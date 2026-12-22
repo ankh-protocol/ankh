@@ -90,7 +90,7 @@ Member by member ([04 §1](../spec/04-records.md#1-format)):
 | `expiration` tag (NIP-40) | `expires` | Relays enforce it; it's signed, so no one can keep an ephemeral record ([04 §7](../spec/04-records.md#7-expiration)) |
 | | `prev` | The versions an edit replaces, so forks are merged, not overwritten |
 | `nonce` tag (NIP-13) | `nonce` | Work is the id's leading zero bits, as in NIP-13, with no committed target ([04 §1.3](../spec/04-records.md#13-proof-of-work)) |
-| `sig`, Schnorr, 64 bytes in hex | `sig`, FN-DSA-512 (Falcon-512 in the draft), 666 bytes in base64url | Post-quantum. A short post is about 1.3 KB, against Nostr's 0.5 KB |
+| `sig`, Schnorr, 64 bytes in hex | `sig`, Falcon-512, 666 bytes in base64url | Post-quantum. A short post is about 1.3 KB, against Nostr's 0.5 KB |
 
 A record may hold no member but these: everything a kind adds goes in the
 body ([rationale](rationale.md#a-closed-envelope)).
@@ -374,7 +374,7 @@ everything else ([02](../spec/02-identity.md), [03](../spec/03-keys.md)).
 
 | Nostr | Ankh |
 | --- | --- |
-| One secp256k1 key, forever | An SLH-DSA root, which rests on SHA-256 alone, and FN-DSA signing keys it issues and revokes |
+| One secp256k1 key, forever | An SLH-DSA root, which rests on SHA-256 alone, and Falcon signing keys it issues and revokes |
 | A leaked nsec ends the account | Revoke the leaked key as `compromised`; the root endorses, by id, the records that were really yours ([03 §5](../spec/03-keys.md#5-what-relays-and-clients-do)) |
 | The same nsec on every device | A key per device, each revoked on its own |
 | NIP-26 delegation | Key records ([03 §1](../spec/03-keys.md#1-the-key-record)), and limited keys whose `allow` filters say what an app may sign ([03 §1.1](../spec/03-keys.md#11-limited-keys)) |

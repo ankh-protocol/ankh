@@ -8,8 +8,7 @@ import { b64u, concat, rawCid, cidBytes, fail, H, utf8, varint } from './codec.t
 
 /**
  * The algorithms, by this implementation's own short names. `falcon512` is
- * Falcon-512 as submitted to NIST's third round: a placeholder for FN-DSA-512
- * until FIPS 206 is published (01 §4).
+ * Falcon-512 as submitted to NIST's third round (01 §4).
  */
 export type SigAlg = 'slh128s' | 'falcon512';
 export type KemAlg = 'mlkem768';

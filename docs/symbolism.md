@@ -209,11 +209,11 @@ bits.
 Every hundred years, Egypt opens. The next opening is due in 2122, and the
 root is built to see it.
 
-Falcon's standard will be FIPS 206, and Ankh won't launch until it is
-published ([rationale](rationale.md#fn-dsa-for-signing-keys)). An adult
-human has 206 bones. Osiris's backbone was the *djed* pillar, the sign of
-stability, and Isis put the god back together before he could live again.
-Ankh waits for the bones.
+Falcon's standard will be FIPS 206, and Ankh didn't wait for it
+([rationale](rationale.md#falcon-512-for-signing-keys)). An adult human has
+206 bones. Osiris's backbone was the *djed* pillar, the sign of stability,
+and Isis put the god back together before he could live again. The bones
+can come later; the key is already alive.
 
 ## Life, stability, dominion
 

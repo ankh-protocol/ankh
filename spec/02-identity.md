@@ -77,7 +77,7 @@ needed only to issue and revoke keys, so it can be kept offline (§5).
 | Key | Algorithm | Public? | Does |
 | --- | --- | --- | --- |
 | **Root key** | SLH-DSA-SHA2-128s | yes: the identity names it, and a `did:key` identity is it | signs key records, and nothing else |
-| **Signing keys** | FN-DSA-512 (Falcon-512 in this draft, [01 §4](01-encoding.md#4-algorithms)) | yes, in key records | sign everything else; an identity can have any number, such as one per device |
+| **Signing keys** | Falcon-512 ([01 §4](01-encoding.md#4-algorithms)) | yes, in key records | sign everything else; an identity can have any number, such as one per device |
 | **Encryption key** | ML-KEM-768 | yes, in an `encryption-key` record ([06](06-encryption.md#2-encryption-keys)) | receives private messages |
 
 All three are written as `did:key` DIDs ([01 §5](01-encoding.md#5-keys-and-key-cids)).
@@ -133,7 +133,7 @@ mnemonic, so the seed is the only thing to back up:
 
 ```
 root key     = SLH-DSA.keygen( HKDF-SHA256(seed, info = "ankh/v1/root") )
-signing n    = FN-DSA.keygen(  HKDF-SHA256(seed, info = "ankh/v1/key/"        ‖ n) )
+signing n    = Falcon.keygen(  HKDF-SHA256(seed, info = "ankh/v1/key/"        ‖ n) )
 encryption n = ML-KEM.keygen(  HKDF-SHA256(seed, info = "ankh/v1/encryption/" ‖ n) )
 derivation   =                 HKDF-SHA256(seed, info = "ankh/v1/derive")
 ```

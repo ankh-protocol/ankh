@@ -173,21 +173,29 @@ characters as a `did:key`), and makes key records of about 12 KB.
 SLH-DSA-SHA2-256s would make 64-byte keys and key records of about 40 KB,
 which every reader fetches for every new key they see.
 
-### FN-DSA for signing keys
+### Falcon-512 for signing keys
 
 Every record carries a signature, so its size is what users feel. Falcon makes
 666-byte signatures and verifies in well under a millisecond; ML-DSA's
-smallest are 2,420 bytes, and SLH-DSA's 7.9 KB.
+smallest are 2,420 bytes, and SLH-DSA's 7.9 KB. ML-DSA-44 would add about
+2.3 KB to every record in JSON, nearly tripling a short post.
 
-Ankh signs with FN-DSA, the standard NIST is making from Falcon, rather than
-Falcon as submitted to NIST's third round. Every record ever signed with an
-algorithm has to stay checkable, so whatever Ankh launches with, every client
-verifies forever, and that should be the standard, not a variant that's
-about to be replaced. FIPS 206 hasn't been published yet, so the draft uses
-round 3 Falcon as a placeholder ([01 §4](../spec/01-encoding.md#4-algorithms)),
-and Ankh waits for FIPS 206 before launching. If it's late, the fallback is
-ML-DSA-44, which is final but whose signatures are 1,754 bytes larger, about
-2.3 KB more on every record in JSON.
+Ankh signs with Falcon-512 as submitted to NIST's third round, not FN-DSA,
+the standard NIST is making from it, because FIPS 206 hasn't been published,
+not even as a draft, and Ankh can't wait for it. Round 3 Falcon is what is
+deployed: Tidecoin has signed with it for years, and it is in liboqs, PQClean,
+Bouncy Castle and `@noble/post-quantum`, which the reference implementation
+uses. FN-DSA isn't expected to be compatible with it, so when FIPS 206 is out
+it becomes another type of signing key, with a code of its own, which roots
+issue beside Falcon-512 or instead of it, as the key hierarchy was built to
+allow. Falcon-512 stays in [01 §4](../spec/01-encoding.md#4-algorithms), and
+every client checks it for as long as records it signed are read.
+
+Falcon's signing is harder to get right than its verifying: it samples
+with floating-point arithmetic, and a signer that isn't constant-time can leak
+its key through timing. That is a risk to the signing key alone, which the
+root can revoke, and it falls on signers, few and replaceable, rather than on
+every verifier.
 
 ### Revocation, and endorsing what a compromised key signed
 
@@ -1555,7 +1563,7 @@ the signature.
 | --- | --- | --- | --- | --- | --- |
 | Identity | public key | truncated hash of genesis | hash of inception | SHA-256 hash | SLH-DSA root key, as a `did:key` |
 | Changing keys | impossible | rotation keys, recovery window | pre-rotation | pre-rotation of an SLH-DSA root | the root issues and revokes signing keys |
-| Everyday signatures | Schnorr | P-256, secp256k1 | algorithm-agile | Schnorr or ML-DSA | FN-DSA-512 (Falcon-512 in the draft) |
+| Everyday signatures | Schnorr | P-256, secp256k1 | algorithm-agile | Schnorr or ML-DSA | Falcon-512 |
 | Rests on | elliptic curves | elliptic curves, one server | the chosen algorithms, witnesses | SHA-256 for identity, lattices or curves for posts | SHA-256 for identity, lattices for posts (ML-KEM for encryption) |
 | Identity document to fetch | none | yes, from the directory | yes, the key log | yes, a key-state record | none; one key record per signing key |
 | Content protocol | yes | separate (AT Protocol) | none | Nostr | Nostr-shaped |

@@ -176,16 +176,17 @@ encryption uses ML-KEM.
 | Algorithm | Multicodec | Public key | Signature or ciphertext | Allowed for |
 | --- | --- | --- | --- | --- |
 | SLH-DSA-SHA2-128s ([FIPS 205](https://csrc.nist.gov/pubs/fips/205/final)) | `slhdsa-sha2-128s-pub`, `0x1220` | 32 B | 7,856 B signature | root keys |
-| Falcon-512, round 3 ([specification v1.2](https://falcon-sign.info/falcon.pdf)), padded signatures: **a placeholder** | `falcon-512-pub`, `0x1230` (requested) | 897 B | 666 B signature | signing keys |
+| Falcon-512, round 3 ([specification v1.2](https://falcon-sign.info/falcon.pdf)), padded signatures | `falcon-512-pub`, `0x1230` (requested) | 897 B | 666 B signature | signing keys |
 | ML-KEM-768 ([FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)) | `mlkem-768-pub`, `0x120c` | 1,184 B | 1,088 B ciphertext | encryption keys |
 
-**Signing keys will be FN-DSA-512**, the standard NIST is making from Falcon
-(FIPS 206). FIPS 206 hasn't been published, not even as a draft, so FN-DSA
-can't be specified yet, and isn't expected to be compatible with Falcon as
-submitted. Until it is published, this draft uses round 3 Falcon in its place,
-so that implementations and test vectors can exist. The placeholder is for
-drafts only: when FN-DSA is specified, it replaces the placeholder in this
-table and the placeholder is removed, not kept alongside it. The code
+**Signing keys are Falcon-512 as submitted to NIST's third round**, the
+version already deployed and in common libraries, with signatures padded to
+a fixed 666 bytes. FN-DSA, the standard NIST is making from Falcon (FIPS 206),
+hasn't been published and isn't expected to be compatible with it. When it is,
+a later version can add it as another type of signing key, with a code of its
+own, for roots to issue beside Falcon-512, which stays in the table: records
+it signed stay checkable
+([rationale](../docs/rationale.md#falcon-512-for-signing-keys)). The code
 `0x1230` is requested in
 [multicodec#419](https://github.com/multiformats/multicodec/pull/419).
 
@@ -211,7 +212,7 @@ did:key:u<base64url(varint(code) ‖ public key)>
 - `code` is the key's [multicodec](https://github.com/multiformats/multicodec)
   code from the table in §4, as an unsigned varint
   ([multiformats unsigned-varint](https://github.com/multiformats/unsigned-varint)):
-  `a0 24` for SLH-DSA-SHA2-128s, `b0 24` for the Falcon placeholder, `8c 24`
+  `a0 24` for SLH-DSA-SHA2-128s, `b0 24` for Falcon-512, `8c 24`
   for ML-KEM-768.
 - `u` is the multibase prefix for base64url without padding (§3).
   `did:key` allows two multibases, `u` and `z`, base58btc, and gives each
@@ -266,10 +267,9 @@ Every signature is over the bytes of a CID (36 bytes for a SHA-256 CID), so it c
 
 - **SLH-DSA** signs those bytes with the pure (not pre-hash) form and the
   context string, as FIPS 205 allows.
-- **Falcon** (the placeholder, §4) has no context parameter, so it signs the
-  message `UTF-8(context) ‖ 0x00 ‖ CID bytes`. How FN-DSA signs will be set when
-  FIPS 206 is published; if it takes a context string, as ML-DSA and SLH-DSA
-  do, it will be used as SLH-DSA's is.
+- **Falcon-512** has no context parameter, so it signs the message
+  `UTF-8(context) ‖ 0x00 ‖ CID bytes`. An algorithm added later that takes a
+  context string, as ML-DSA and SLH-DSA do, uses it as SLH-DSA does.
 
 | Context (ASCII) | Signed object | Signed by |
 | --- | --- | --- |

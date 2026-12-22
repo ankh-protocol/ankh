@@ -28,7 +28,7 @@ the reference implementation's key generation), and 64 bytes for `mlkem768`
 SLH-DSA signatures use the deterministic variant (`opt_rand` = PK.seed). Real
 signers should use hedged signing; verifiers accept both.
 
-Falcon-512 is round 3 Falcon, the draft's placeholder for FN-DSA-512
+Falcon-512 is round 3 Falcon
 ([01 §4](../../spec/01-encoding.md#4-algorithms)). Its signatures are
 randomized, so the vectors fix the randomness. Block
 `c` is `SHA-256(m ‖ sk ‖ c)`, where `m` is the signed message

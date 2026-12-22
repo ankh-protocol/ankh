@@ -617,7 +617,7 @@ and index by, which relays serve and take at `/kinds/<kind>`
   `raw/sha2-256`, as `root` and `alg` name types of key, rather than their
   prefixes in hex ([01 §2](../spec/01-encoding.md#2-hashing),
   [rationale](rationale.md#base32-for-cids-base64url-for-payloads)).
-- [ ] Ask `did:key`'s editors to list Falcon (FN-DSA, once FIPS 206 is out)
+- [ ] Ask `did:key`'s editors to list Falcon (and FN-DSA, once FIPS 206 is out)
   and ML-KEM with the multibase `u`, as the draft does ML-DSA and SLH-DSA
   ([01 §5](../spec/01-encoding.md#5-keys-and-key-cids)).
 - [ ] Ask multicodec's maintainers whether `/` may ever appear in a codec's
@@ -656,23 +656,22 @@ and index by, which relays serve and take at `/kinds/<kind>`
 
 ### Signing algorithm
 
-Signing keys are to be FN-DSA-512; the draft uses round 3 Falcon-512 in its
-place until FIPS 206 is published ([01 §4](../spec/01-encoding.md#4-algorithms)).
+Signing keys are round 3 Falcon-512 ([01 §4](../spec/01-encoding.md#4-algorithms),
+[rationale](rationale.md#falcon-512-for-signing-keys)).
 
-- [ ] **Before launch:** once FIPS 206 is final, specify FN-DSA-512 in
-  [01 §4](../spec/01-encoding.md#4-algorithms) and §6, including how it takes
-  the context string, replace the placeholder in the reference
-  implementation and test vectors, and remove the placeholder.
-- [ ] Use FN-DSA's multicodec code once it has one. Greg Bernstein, who added
-  the ML-DSA and SLH-DSA codes, plans to add FN-DSA's when FIPS 206 is
-  published ([multicodec#394](https://github.com/multiformats/multicodec/pull/394)).
-- [ ] The placeholder's code, `falcon-512-pub` (`0x1230`), is requested in
-  [multicodec#419](https://github.com/multiformats/multicodec/pull/419). If
-  it's refused, use a code from the private-use range, `0x300000` to
-  `0x3FFFFF`, since nothing signed with the placeholder outlives the draft.
-- [ ] If FIPS 206 is still not published when Ankh is otherwise ready, decide
-  whether to wait or launch with ML-DSA-44 (`mldsa-44-pub`, `0x1210`):
-  final, but 2,420-byte signatures instead of 666.
+- [x] Launch with round 3 Falcon-512 rather than waiting for FIPS 206 or
+  falling back to ML-DSA-44, whose signatures are 1,754 bytes larger.
+- [ ] **Before launch:** get `falcon-512-pub` (`0x1230`) merged in
+  [multicodec#419](https://github.com/multiformats/multicodec/pull/419). It
+  is now permanent: records signed with it are checked for as long as they
+  are read, so a code from the private-use range is a poor fallback.
+- [ ] Once FIPS 206 is published, specify FN-DSA-512 as another type of
+  signing key in [01 §4](../spec/01-encoding.md#4-algorithms) and §6,
+  including how it takes the context string, with FN-DSA's multicodec code.
+  Greg Bernstein, who added the ML-DSA and SLH-DSA codes, plans to add it
+  then ([multicodec#394](https://github.com/multiformats/multicodec/pull/394)).
+- [ ] Recommend Falcon signers that are constant-time, and say in 02 §5 that
+  signing with a variable-time one can leak the signing key.
 
 ### Root key parameters
 

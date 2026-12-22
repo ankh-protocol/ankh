@@ -7,7 +7,7 @@ everything else. They descend from Nostr's events, with these differences:
   draft, the root key itself as a `did:key` ([02](02-identity.md)). The
   record names the key that signed it, which the root issued in a key record
   ([03](03-keys.md));
-- signatures are FN-DSA-512 (Falcon-512 in this draft, 666 bytes), except on
+- signatures are Falcon-512 (666 bytes), except on
   key records;
 - **a kind is the CID of its definition** (§5): a signed schema that says
   what the body holds, how relays validate and index it, and whether its
