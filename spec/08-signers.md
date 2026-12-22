@@ -123,7 +123,7 @@ secret = HKDF-SHA256(ikm  = the identity's derivation key,
                      length = 32)
 ```
 
-- Derivation key: [02 §5](02-identity.md#5-managing-keys-non-normative).
+- Derivation key: [02 §4](02-identity.md#4-managing-keys-non-normative).
   None: `unsupported`.
 - `info`: 1 to 256 characters, no NUL; else `invalid`.
 

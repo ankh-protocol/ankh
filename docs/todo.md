@@ -250,11 +250,11 @@ A kind is its definition's CID, served at `/kinds/<kind>` ([04 §3](../spec/04-r
 - [ ] Other DID methods (`did:web`, `did:plc`)? If so: which, may relays refuse, how a document names a root, cache time, CORS. After a root change the new root reissues keys at the same addresses ([rationale](rationale.md#identities-are-dids), [01 §8](../spec/01-encoding.md#8-uris)).
 - [ ] A DID document view of an identity's key records (signing keys, relays); never a second DID.
 - [ ] Shareable links with relay hints, like `nprofile`/`nevent`, and a URI for regular records (`ankh:<id>`, `ankh:id:<id>`, `ankh:<identity>/<id>`). Never a second wire form ([04 §4.3](../spec/04-records.md#43-references-to-records)).
-- [ ] Copyable secret keys (like `nsec`), or BIP-39 words only ([02 §5](../spec/02-identity.md#5-managing-keys-non-normative)).
+- [ ] Copyable secret keys (like `nsec`), or BIP-39 words only ([02 §4](../spec/02-identity.md#4-managing-keys-non-normative)).
 
 ### Coming from Nostr
 
-- [x] Kind `2026` Nostr event names the Ankh identity; face value unless a key names several ([02 §6](../spec/02-identity.md#6-coming-from-nostr), [rationale](rationale.md#coming-from-nostr-by-attestation)).
+- [x] Kind `2026` Nostr event names the Ankh identity; face value unless a key names several ([02 §5](../spec/02-identity.md#5-coming-from-nostr), [rationale](rationale.md#coming-from-nostr-by-attestation)).
 - [ ] **Before launch:** submit as a NIP; add `2026` to the [registry of kinds](https://github.com/nostr-protocol/registry-of-kinds).
 - [ ] A tool to sign one (NIP-07, NIP-46), and client import of kind `3` follows.
 - [ ] Should profiles list former Nostr keys?
@@ -266,7 +266,7 @@ Round 3 Falcon-512 ([01 §4](../spec/01-encoding.md#4-algorithms), [rationale](r
 - [x] Launch with it, not waiting for FIPS 206 nor using ML-DSA-44 (+1,754 B).
 - [ ] **Before launch:** merge `falcon-512-pub` (`0x1230`) in [multicodec#419](https://github.com/multiformats/multicodec/pull/419). Permanent; private-use is a poor fallback.
 - [ ] After FIPS 206: FN-DSA-512 as another key type in 01 §4 and §6, with its context string and code ([multicodec#394](https://github.com/multiformats/multicodec/pull/394), Greg Bernstein).
-- [ ] Recommend constant-time signers; warn in 02 §5 that variable-time ones can leak the key.
+- [ ] Recommend constant-time signers; warn in 02 §4 that variable-time ones can leak the key.
 
 ### Root key parameters
 

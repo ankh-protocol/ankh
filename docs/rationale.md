@@ -67,7 +67,7 @@ Rejected: migrating identities to a new root.
 ### Coming from Nostr by attestation
 
 **A Nostr key signs a regular event naming its Ankh identity, and clients
-take it at face value** ([02 §6](../spec/02-identity.md#6-coming-from-nostr)).
+take it at face value** ([02 §5](../spec/02-identity.md#5-coming-from-nostr)).
 
 - Breaks are targeted, one key at a time, so most keys are never anyone's
   target.

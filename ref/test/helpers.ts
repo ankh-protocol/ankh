@@ -238,7 +238,7 @@ function publishedOf(prev: AnkhRecord | AnkhRecord[] | undefined): string | unde
 
 /**
  * A test identity: a root with label `<name>/root` and signing keys with labels
- * `<name>/key/<n>` (02 §5). Key records are cached, because SLH-DSA signing is slow.
+ * `<name>/key/<n>` (02 §4). Key records are cached, because SLH-DSA signing is slow.
  */
 export function makeIdentity(name: string) {
   const r = root(`${name}/root`);

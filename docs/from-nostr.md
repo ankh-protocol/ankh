@@ -9,7 +9,7 @@ keys, and the wire is plain HTTP. Examples: Nostr first.
 | --- | --- |
 | event | record ([rationale](rationale.md#records-not-events)) |
 | pubkey, npub | identity, `did:key:uoC…` ([02](../spec/02-identity.md)) |
-| nsec | root seed, kept offline ([02 §5](../spec/02-identity.md#5-managing-keys-non-normative)) |
+| nsec | root seed, kept offline ([02 §4](../spec/02-identity.md#4-managing-keys-non-normative)) |
 | signing key | per-device key in a key record ([03](../spec/03-keys.md)) |
 | kind number | CID of a definition ([04 §3](../spec/04-records.md#3-kinds)) |
 | NIP | definition + `kind-info` ([04 §7.2](../spec/04-records.md#72-kind-information)) |
@@ -243,7 +243,7 @@ The root signs only **key records**
 | leaked nsec | revoke as `compromised` ([03 §5](../spec/03-keys.md#5-what-relays-and-clients-do)) |
 | NIP-26 | limited keys, `allow` ([03 §1.1](../spec/03-keys.md#11-limited-keys)) |
 | `pubkey` | key record, fetched once ([05 §3](../spec/05-relays.md#3-keys)) or with `keys` ([05 §3.1](../spec/05-relays.md#31-keys-with-a-page)) |
-| old npub | kind `2026` event naming the identity ([02 §6](../spec/02-identity.md#6-coming-from-nostr)) |
+| old npub | kind `2026` event naming the identity ([02 §5](../spec/02-identity.md#5-coming-from-nostr)) |
 | NIP-05 | `/.well-known/ankh.json` ([07](../spec/07-names.md)) |
 
 ### Signers

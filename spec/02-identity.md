@@ -53,13 +53,7 @@ Verify: fetch the key record at (`author`, `key`, the key CID)
 ([05 §3](05-relays.md#3-keys)), check it, check the signature and limits.
 Cache it.
 
-## 4. What Ankh does not do
-
-No recovery, no thresholds, witnesses or key chains, and **no moving
-identities** ([rationale](../docs/rationale.md#identities-never-move)): only
-a Nostr key can point to one (§6).
-
-## 5. Managing keys (non-normative)
+## 4. Managing keys (non-normative)
 
 Derive everything from one seed (e.g. BIP-39):
 
@@ -74,7 +68,7 @@ Every signer gets the same derivation key
 ([08 §2.4](08-signers.md#24-derive)). Keep the seed offline; each device
 gets its own signing key.
 
-## 6. Coming from Nostr
+## 5. Coming from Nostr
 
 A Nostr key names its Ankh identity in a regular kind `2026` event:
 
