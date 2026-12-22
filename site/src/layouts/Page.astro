@@ -60,6 +60,22 @@ const fonts = [
       <label for="menu-toggle" class="icon-button menu-button" aria-label="Menu" set:html={ICONS.menu} />
       <a class="brand" href="/"><Fragment set:html={ANKH} /><span>{NAME}</span></a>
       <span class="spacer"></span>
+      <form class="search" role="search" hidden>
+        <Fragment set:html={ICONS.search} />
+        <input
+          type="search"
+          placeholder="Search"
+          aria-label="Search the specification"
+          role="combobox"
+          aria-expanded="false"
+          aria-controls="search-results"
+          aria-autocomplete="list"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <kbd>/</kbd>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Results" hidden></ul>
+      </form>
       <button type="button" class="icon-button theme-toggle" aria-label="Switch between light and dark" set:html={ICONS.sun + ICONS.moon} />
     </header>
     <div class="layout">
@@ -79,5 +95,6 @@ const fonts = [
       <Toc headings={headings} />
     </div>
     <script src="../scripts/site.ts"></script>
+    <script src="../scripts/search.ts"></script>
   </body>
 </html>
