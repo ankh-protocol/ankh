@@ -450,6 +450,13 @@ test('indexes through unions: a tagged union\'s tag, an untagged union\'s value,
   // An untagged union is indexed in modes every variant takes, and never sorted.
   assert.match(defErr(regular({ p: { type: 'union', index: ['text'], variants: { n: { type: 'integer' }, s: { type: 'string' } } } })), /variants\.n: text indexes strings/);
   assert.match(defErr(regular({ p: { type: 'union', index: ['sort'], variants: { n: { type: 'integer' }, s: { type: 'string' } } } })), /sort indexes one type, not an untagged union/);
+  // Its object is no value: its index is the other variants', and the object's members index themselves.
+  const target = { type: 'object', fields: { id: { type: 'id', index: ['exact'] }, note: { type: 'string' } } };
+  assert.deepEqual(index({ p: { type: 'union', index: ['exact'], variants: { url: { type: 'url' }, record: target } } }), { p: ['exact'], 'p.id': ['exact'] });
+  assert.deepEqual(index({ p: { type: 'array', index: ['exact'], of: { type: 'union', variants: { url: { type: 'url' }, record: target } } } }), { p: ['exact'], 'p.id': ['exact'] });
+  assert.match(defErr(regular({ p: { type: 'union', index: ['text'], variants: { n: { type: 'integer' }, record: target } } })), /variants\.n: text indexes strings/);
+  assert.match(defErr(regular({ p: { type: 'union', index: ['exact'], variants: { record: target } } })), /exact indexes a union's variants but its object, and it has no others/);
+  assert.match(defErr(regular({ p: { type: 'array', index: ['exact'], of: { type: 'union', variants: { record: target } } } })), /exact indexes a union's variants but its object/);
   // A variant isn't a field's type, so takes no index; its members do.
   assert.match(defErr(regular({ p: { type: 'union', variants: { n: { type: 'integer', index: ['exact'] }, s: { type: 'string' } } } })), /only the type of a field or an object's member/);
   // Paths don't go through a ref, a named variant's included.

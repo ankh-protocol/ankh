@@ -142,7 +142,8 @@ function checkIndexedValues(e: AnkhRecord, d: Definition): void {
   const body = indexedBody(e.body, d);
   for (const [path, modes] of indexOf(d)) {
     if (!modes.includes('exact') && !modes.includes('prefix')) continue;
-    for (const v of valuesAt(body, path)) for (const l of Array.isArray(v) ? v : [v]) counted.add(JSON.stringify([path, l]));
+    // An object an untagged union holds is no value: its members are, at their own paths.
+    for (const v of valuesAt(body, path)) for (const l of Array.isArray(v) ? v : [v]) if (!isObject(l)) counted.add(JSON.stringify([path, l]));
   }
   if (counted.size > MAX_INDEXED_VALUES) fail('invalid', `body: more than ${MAX_INDEXED_VALUES} values indexed exact or prefix`);
 }

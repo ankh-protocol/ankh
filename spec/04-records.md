@@ -330,8 +330,9 @@ only what `index` marks:
    (`media.url`), never through `map`, `ref` or unnamed members.
 2. **Unions:** paths enter every variant. A tagged union's `index` is its
    tag's (`attachment.variant`). An untagged union's is its value's, in modes
-   all variants allow, never `sort`. A path reached via several variants is
-   indexed and sorted one way.
+   all variants but its object allow, never `sort`; an object there is no
+   value, but `$exists` sees it, and its members index themselves. A path
+   reached via several variants is indexed and sorted one way.
 3. **Limits:** ≤ 32 indexed paths per definition; ≤ 256 distinct `exact` or
    `prefix` values per record, or it's invalid.
 4. **Unknown modes** are allowed and skipped

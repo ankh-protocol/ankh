@@ -673,13 +673,15 @@ export type IndexMap = ReadonlyMap<string, readonly string[]>;
  * Can a type with these modes be indexed (04 §3.4)? Undefined if so, else why
  * not. `single` says whether its path holds one value, going through no array.
  */
-function modeProblem(t: Type, mode: string, single: boolean): string | undefined {
-  // An array of an untagged union: each element is one of its variants, so each must allow the mode, as an array's elements (04 §3.4).
+function modeProblem(t: Type, mode: string, single: boolean, types: Record<string, Type>): string | undefined {
+  // An array of an untagged union: each element is one of its variants, so each but its object must allow the mode, as an array's elements (04 §3.4).
   if (t.type === 'array' && t.of!.type === 'union' && t.of!.tag === undefined && MODE.test(mode)) {
     if (mode === 'sort') return 'sort indexes a path with one value, not one through an array';
-    for (const v of Object.values(t.of!.variants!)) {
+    const values = valueVariants(t.of!, types);
+    if (values.length === 0) return `${mode} indexes a union's variants but its object, and it has no others`;
+    for (const [, v] of values) {
       if (v.type === 'array') return `${mode} indexes an array's elements, not arrays in it`;
-      const problem = modeProblem(v, mode, false);
+      const problem = modeProblem(v, mode, false, types);
       if (problem) return problem;
     }
     return undefined;
@@ -694,6 +696,14 @@ function modeProblem(t: Type, mode: string, single: boolean): string | undefined
   }
   // A mode this document doesn't define: allowed on any type, if it is a lowercase word (04 §3.5).
   return MODE.test(mode) ? undefined : `modes are lowercase words, not ${JSON.stringify(mode)}`;
+}
+
+/**
+ * 04 §3.4: the variants of an untagged union its index applies to: all but
+ * its object, whose members a path reaches, indexed by their own types.
+ */
+function valueVariants(t: Type, types: Record<string, Type>): [string, Type][] {
+  return Object.entries(t.variants!).filter(([, v]) => typeKind(v, types) !== 'object');
 }
 
 /**
@@ -778,7 +788,7 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
   }
   if (t.type === 'ref' && !(d.types && Object.hasOwn(d.types, t.to!))) fail('invalid', `${where}: no type named ${JSON.stringify(t.to)} in types`);
   if (t.type === 'union') checkUnion(t, where, d);
-  // A tagged union's index is its tag's, a string; an untagged union's is its value's, whichever variant holds it (04 §3.4).
+  // A tagged union's index is its tag's, a string; an untagged union's is its value's, whichever variant but its object holds it (04 §3.4).
   const tagged = t.type === 'union' && t.tag !== undefined;
   const at = tagged ? `${path}.${t.tag}` : path;
   const indexed: Type = tagged ? { type: 'string' } : t;
@@ -791,12 +801,14 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
     for (const mode of t.index) {
       if (t.type === 'union' && !tagged) {
         if (mode === 'sort') fail('invalid', `${where}: sort indexes one type, not an untagged union`);
-        for (const [name, v] of Object.entries(t.variants!)) {
-          const problem = modeProblem(v, mode, single);
+        const values = valueVariants(t, d.types ?? {});
+        if (values.length === 0) fail('invalid', `${where}: ${mode} indexes a union's variants but its object, and it has no others`);
+        for (const [name, v] of values) {
+          const problem = modeProblem(v, mode, single, d.types ?? {});
           if (problem) fail('invalid', `${where}.variants.${name}: ${problem}`);
         }
       } else {
-        const problem = modeProblem(indexed, mode, single);
+        const problem = modeProblem(indexed, mode, single, d.types ?? {});
         if (problem) fail('invalid', `${where}: ${problem}`);
       }
     }
