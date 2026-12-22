@@ -67,35 +67,3 @@ derivation   =                 HKDF-SHA256(seed, info = "ankh/v1/derive")
 Every signer gets the same derivation key
 ([08 §2.4](08-signers.md#24-derive)). Keep the seed offline; each device
 gets its own signing key.
-
-## 5. Coming from Nostr
-
-A Nostr key names its Ankh identity in a regular kind `2026` event:
-
-```json
-{
-  "kind": 2026,
-  "pubkey": "6e468422…",
-  "created_at": 1797811200,
-  "tags": [
-    ["ankh", "did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw"],
-    ["r", "https://relay.example.com"]
-  ],
-  "content": "",
-  "id": "…",
-  "sig": "…"
-}
-```
-
-- Exactly one `ankh` tag, a valid `did:key`; else ignore.
-- `r`: optional relay hints. `content` SHOULD be empty.
-
-Fetch `{"kinds": [2026], "authors": [<pubkey>]}` and verify:
-
-| Valid events name | Client |
-| --- | --- |
-| one identity | MAY move follows to it, show the Nostr key on its profile ([04 §7.1](04-records.md#71-profiles)) |
-| several | **conflict**: MUST NOT move follows; SHOULD show them all |
-
-**Can't be withdrawn:** ignore NIP-09 deletions
-([rationale](../docs/rationale.md#coming-from-nostr-by-attestation)).

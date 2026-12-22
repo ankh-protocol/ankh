@@ -64,23 +64,6 @@ because joins compare identities as strings.
 
 Rejected: migrating identities to a new root.
 
-### Coming from Nostr by attestation
-
-**A Nostr key signs a regular event naming its Ankh identity, and clients
-take it at face value** ([02 §5](../spec/02-identity.md#5-coming-from-nostr)).
-
-- Breaks are targeted, one key at a time, so most keys are never anyone's
-  target.
-- When one key names two identities, clients show the conflict. Trusting the
-  first lets a backdated theft win. Trusting the last gives every key's
-  followers to a thief.
-- The event is regular and deletions don't withdraw it, so a thief can't
-  erase the owner's.
-- It lives on Nostr, because the Nostr key is what vouches.
-
-Rejected: timestamps or proofs that the event predates the break. They cost
-every user a step, and a forger can still make one that looks old.
-
 ### CIDs name their hash function
 
 **Ids and key CIDs are CIDs around a multihash**

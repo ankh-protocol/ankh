@@ -247,13 +247,6 @@ A kind is its definition's CID, served at `/kinds/<kind>` ([04 §3](../spec/04-r
 - [ ] Shareable links with relay hints, like `nprofile`/`nevent`. Never a second wire form ([04 §4.3](../spec/04-records.md#43-references-to-records)).
 - [ ] Copyable secret keys (like `nsec`), or BIP-39 words only ([02 §4](../spec/02-identity.md#4-managing-keys-non-normative)).
 
-### Coming from Nostr
-
-- [x] Kind `2026` Nostr event names the Ankh identity; face value unless a key names several ([02 §5](../spec/02-identity.md#5-coming-from-nostr), [rationale](rationale.md#coming-from-nostr-by-attestation)).
-- [ ] **Before launch:** submit as a NIP; add `2026` to the [registry of kinds](https://github.com/nostr-protocol/registry-of-kinds).
-- [ ] A tool to sign one (NIP-07, NIP-46), and client import of kind `3` follows.
-- [ ] Should profiles list former Nostr keys?
-
 ### Signing algorithm
 
 Round 3 Falcon-512 ([01 §4](../spec/01-encoding.md#4-algorithms), [rationale](rationale.md#falcon-512-for-signing-keys)).

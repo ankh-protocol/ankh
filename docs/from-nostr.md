@@ -254,7 +254,6 @@ The root signs only **key records**
 | leaked nsec | revoke as `compromised` ([03 §5](../spec/03-keys.md#5-what-relays-and-clients-do)) |
 | NIP-26 | limited keys, `allow` ([03 §1.1](../spec/03-keys.md#11-limited-keys)) |
 | `pubkey` | key record, fetched once ([05 §3](../spec/05-relays.md#3-keys)) or with `keys` ([05 §3.1](../spec/05-relays.md#31-keys-with-a-page)) |
-| old npub | kind `2026` event naming the identity ([02 §5](../spec/02-identity.md#5-coming-from-nostr)) |
 | NIP-05 | `/.well-known/ankh.json` ([07](../spec/07-names.md)) |
 
 ### Signers

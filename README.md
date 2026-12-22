@@ -32,7 +32,7 @@ is gone. Ankh fixes that:
 | Document | Covers |
 | --- | --- |
 | [01 Encoding and cryptography](spec/01-encoding.md) | JSON canonicalization, hashes, algorithms, `did:key`, signatures, timestamps, `ankh:` URIs |
-| [02 Identities and keys](spec/02-identity.md) | The root key, signing and encryption keys, proving authorship, moving from a Nostr key |
+| [02 Identities and keys](spec/02-identity.md) | The root key, signing and encryption keys, proving authorship |
 | [03 Key records](spec/03-keys.md) | Issuing, renewing, revoking and limiting signing keys |
 | [04 Records](spec/04-records.md) | The record format, kinds and their definitions, addresses and versions, expiration, deletion |
 | [05 Relays](spec/05-relays.md) | The HTTP API: publishing, queries and joins, indexes, subscriptions, counts, auth, `/kinds/` |
