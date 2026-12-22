@@ -34,20 +34,21 @@ or addressable (editable).
   "id": "bafkreibbb2…e4",
   "author": "did:key:uoCQVf6g…tppw",
   "key": "bafkreig3y…3ekm",
-  "kind": "<post>",
+  "kind": "<reply>",
   "published": "2026-12-06T22:33:20.123Z",
   "updated": "2026-12-06T22:33:20.123Z",
   "slot": "p6yqcueapkm3x",
   "body": {
     "content": "Falcon signatures are 666 bytes. Worth it.",
     "topics": ["quantum"],
-    "reply": { "author": "did:key:uoCQ1CJy…dKsw", "kind": "<post>", "slot": "nhtbebcwhozq4", "id": "bafkreiaaa3…a4" }
+    "reply": { "author": "did:key:uoCQ1CJy…dKsw", "kind": "<post>", "slot": "nhtbebcwhozq4", "id": "bafkreiaaa3…a4" },
+    "root": { "author": "did:key:uoCQ1CJy…dKsw", "kind": "<post>", "slot": "nhtbebcwhozq4", "id": "bafkreiaaa3…a4" }
   },
   "sig": "…666 bytes…"
 }
 ```
 
-`<post>` stands for the kind's id (§7).
+`<reply>` and `<post>` stand for the kinds' ids (§7).
 
 ### 1.1 The body
 
@@ -169,30 +170,6 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
     "content": { "type": "string", "max": 100000, "index": ["text"] },
     "mentions": { "type": "array", "of": { "type": "identity" }, "max": 256, "unique": true, "index": ["exact"] },
     "topics": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 32, "unique": true, "index": ["exact"] },
-    "reply": {
-      "type": "object",
-      "fields": {
-        "author": { "type": "identity", "index": ["exact"] },
-        "kind": { "type": "cid", "index": ["exact"] },
-        "slot": { "type": "string", "max": 512, "index": ["exact"] },
-        "space": { "type": "address", "index": ["exact"] },
-        "id": { "type": "id", "index": ["exact"] },
-        "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true }
-      },
-      "required": ["author", "kind", "id"]
-    },
-    "root": {
-      "type": "object",
-      "fields": {
-        "author": { "type": "identity", "index": ["exact"] },
-        "kind": { "type": "cid", "index": ["exact"] },
-        "slot": { "type": "string", "max": 512, "index": ["exact"] },
-        "space": { "type": "address", "index": ["exact"] },
-        "id": { "type": "id", "index": ["exact"] },
-        "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true }
-      },
-      "required": ["author", "kind", "id"]
-    },
     "quote": {
       "type": "object",
       "fields": {
@@ -515,6 +492,8 @@ anyone's ([11 §4](11-spaces.md#4-removal)):
 | `kind-info` | `bafkreifhq2fikndnmxuvuan7cwj2dbnlmjgpf2sxdh2knno7ncqy6qjiy4` | addressable, the kind it describes | §7.2 |
 | `encryption-key` | `bafkreifqjnbbnsg6dbzc3iiko5lht4ecxyb5chou2xvuxuzfwbwtij3opi` | addressable, `""` | [06 §1](06-encryption.md#1-encryption-keys) |
 | `channel-message` | `bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli` | regular | [10 §2](10-channels.md#2-the-channel-message-kind) |
+| `post` | `bafkreia7pxqg7vaterspd3rimsd5fn7aibesn3krfrjubn52sfg2q23ffe` | addressable, random | §7.3 |
+| `reply` | `bafkreif5izvkbul5aqypwze2y5coclmruq45hmyloh2trrs76jomy3xvuy` | addressable, random | §7.3 |
 
 Relays SHOULD ship with all of them
 ([05 §6](05-relays.md#6-kinds)), and act on the first five (§3.7). The
@@ -602,5 +581,104 @@ one. Find kinds by searching them:
     "icon": { "type": "ref", "to": "media" },
     "links": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 16 }
   }
+}
+```
+
+### 7.3 Posts and replies
+
+A **post** starts a thread and answers nothing: §3.2 defines it, with no
+`reply` or `root`. A **reply** answers one thing, a record of any kind or
+something outside Ankh, and adds two fields to a post's:
+
+- `reply`, what it answers, and `root`, the first of its thread, both
+  required. A reply to the first names it as both
+  ([09 §2](09-conventions.md#2-common-fields)).
+- Each is a reference (§4.3), or for what isn't a record, its URL or URI:
+  a web page (`https://…`), a book (`urn:isbn:…`), a place (`geo:…`). A
+  record is named by a reference, never its `ankh:` URI.
+- `{"body.root": <url>}` finds a page's thread, `{"body.root.id": <id>}` a
+  record's (§3.4).
+
+```json
+{
+  "name": "reply",
+  "storage": "addressable",
+  "slot": { "type": "string" },
+  "types": {
+    "media": {
+      "type": "object",
+      "fields": {
+        "url": { "type": "url", "max": 2048 },
+        "type": { "type": "string", "max": 128, "pattern": "[a-z]+/[a-zA-Z0-9.+\\-]+" },
+        "hash": { "type": "cid" },
+        "size": { "type": "integer" },
+        "width": { "type": "integer" },
+        "height": { "type": "integer" },
+        "durationMs": { "type": "integer" },
+        "alt": { "type": "string", "max": 4000 },
+        "placeholder": { "type": "string", "max": 128 }
+      },
+      "required": ["url"]
+    }
+  },
+  "fields": {
+    "content": { "type": "string", "max": 100000, "index": ["text"] },
+    "mentions": { "type": "array", "of": { "type": "identity" }, "max": 256, "unique": true, "index": ["exact"] },
+    "topics": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 32, "unique": true, "index": ["exact"] },
+    "reply": {
+      "type": "union",
+      "index": ["exact"],
+      "variants": {
+        "record": {
+          "type": "object",
+          "fields": {
+            "author": { "type": "identity", "index": ["exact"] },
+            "kind": { "type": "cid", "index": ["exact"] },
+            "slot": { "type": "string", "max": 512, "index": ["exact"] },
+            "space": { "type": "address", "index": ["exact"] },
+            "id": { "type": "id", "index": ["exact"] },
+            "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true }
+          },
+          "required": ["author", "kind", "id"]
+        },
+        "external": { "type": "url", "max": 2048 }
+      }
+    },
+    "root": {
+      "type": "union",
+      "index": ["exact"],
+      "variants": {
+        "record": {
+          "type": "object",
+          "fields": {
+            "author": { "type": "identity", "index": ["exact"] },
+            "kind": { "type": "cid", "index": ["exact"] },
+            "slot": { "type": "string", "max": 512, "index": ["exact"] },
+            "space": { "type": "address", "index": ["exact"] },
+            "id": { "type": "id", "index": ["exact"] },
+            "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true }
+          },
+          "required": ["author", "kind", "id"]
+        },
+        "external": { "type": "url", "max": 2048 }
+      }
+    },
+    "quote": {
+      "type": "object",
+      "fields": {
+        "author": { "type": "identity", "index": ["exact"] },
+        "kind": { "type": "cid", "index": ["exact"] },
+        "slot": { "type": "string", "max": 512, "index": ["exact"] },
+        "space": { "type": "address", "index": ["exact"] },
+        "id": { "type": "id", "index": ["exact"] },
+        "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true }
+      },
+      "required": ["author", "kind", "id"]
+    },
+    "language": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*", "index": ["exact"] },
+    "contentWarning": { "type": "string", "max": 1000 },
+    "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 }
+  },
+  "required": ["content", "reply", "root"]
 }
 ```

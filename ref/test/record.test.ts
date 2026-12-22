@@ -4,7 +4,7 @@ import { formatAddress, parseAddress } from '../src/address.ts';
 import { CONTEXT, keyCid, type Context } from '../src/algs.ts';
 import { b32, b64u, cidOf, isTimestamp, timestamp } from '../src/codec.ts';
 import { checkEnvelope, createKeyRecord, createRecord, deletedTargets, timeOf, type Body } from '../src/record.ts';
-import { AUTH_KIND, DELETION_KIND, FIELD_NAME, KEY_KIND, kindOf, kinds, POST_KIND, SPACE_KIND, type Definition } from '../src/kinds.ts';
+import { AUTH_KIND, DELETION_KIND, FIELD_NAME, KEY_KIND, kindOf, kinds, POST_KIND, REPLY_KIND, SPACE_KIND, type Definition } from '../src/kinds.ts';
 import { validateRecord } from '../src/validate.ts';
 import { at, DEFINITIONS, record, K, makeIdentity, ref, testKinds, text } from './helpers.ts';
 
@@ -96,14 +96,20 @@ test('regular records have no slot, updated or prev; addressable records have sl
   assert.throws(() => createRecord({ author: dave.identity, signer: dave.signing(0), kind: K.statement, updated: at(), body: text('') }), /regular record has no updated/);
 });
 
-test('a post is addressable, at a random slot, and a reply pins the version it answers', () => {
+test('a post is addressable, at a random slot, and answers nothing; a reply pins the version it answers (04 §7.3, §7.4)', () => {
   const post = record(dave, { kind: POST_KIND, slot: 'nhtbebcwhozq4', body: text('hi') });
   assert.equal(check(post).valid, true);
-  const reply = record(dave, { kind: POST_KIND, slot: 'p6yqcueapkm3x', body: text('yes', { reply: ref(post) }) });
+  assert.match(reason(check(record(dave, { kind: POST_KIND, slot: 'xwq3d6cfhzcfu', body: text('yes', { reply: ref(post), root: ref(post) }) }))), /body: unknown member reply/, 'a post is never a reply');
+  const reply = record(dave, { kind: REPLY_KIND, slot: 'p6yqcueapkm3x', body: text('yes', { reply: ref(post), root: ref(post) }) });
   assert.deepEqual(reply.body.reply, { author: dave.identity, kind: POST_KIND, slot: post.slot, id: post.id });
   assert.equal(check(reply).valid, true);
-  const replyTo = (r: unknown) => check(record(dave, { kind: POST_KIND, slot: 'jjspjlyblwqvr', body: text('yes', { reply: r as Body }) }));
-  assert.match(reason(replyTo(formatAddress(dave.identity, POST_KIND, post.slot!))), /body.reply: must be an object/);
+  const replyTo = (r: unknown) => check(record(dave, { kind: REPLY_KIND, slot: 'jjspjlyblwqvr', body: text('yes', { reply: r as Body, root: ref(post) }) }));
+  assert.match(reason(check(record(dave, { kind: REPLY_KIND, slot: 'lrcvzjwq7gxtc', body: text('yes', { reply: ref(post) }) }))), /body: missing root/, 'a reply names its thread\'s first record');
+  // Or what it answers is outside Ankh: a web page, a book, a place, by its URL or URI.
+  for (const url of ['https://example.com/article', 'urn:isbn:9780765382030', 'geo:41.88,-87.62']) assert.equal(replyTo(url).valid, true, url);
+  assert.match(reason(replyTo('example.com/article')), /body.reply: must be an absolute URL/);
+  assert.match(reason(replyTo(['https://example.com/'])), /body.reply: must be an object or a string/);
+  assert.equal(replyTo(formatAddress(dave.identity, POST_KIND, post.slot!)).valid, true, 'an ankh: URI is a URI, though a record is answered by a reference');
   assert.match(reason(replyTo({ author: dave.identity, kind: POST_KIND, slot: post.slot! })), /body.reply: missing id/, 'a reference always names the version seen');
   assert.match(reason(replyTo({ kind: POST_KIND, id: post.id })), /body.reply: missing author/);
   assert.equal(replyTo(ref(post, ['https://relay.example.com/'])).valid, true, 'with relays as hints');

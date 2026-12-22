@@ -15,16 +15,17 @@ import { at, K, makeIdentity } from '../test/helpers.ts';
 
 const ivy = makeIdentity('measure/ivy');
 
-/** A post as 04 §1 shows it, at a random slot, replying to another, without id and sig. */
+/** A reply to a post, as 04 §1 shows it, at a random slot, without id and sig. */
 function post(content: string): Record<string, unknown> {
+  const to = { author: ivy.identity, kind: K.post, slot: 'nhtbebcwhozq4', id: cidOf({ x: 1 }) };
   return {
     author: ivy.identity,
     key: ivy.signing(0).id,
-    kind: K.post,
+    kind: K.reply,
     published: at(1),
     updated: at(1),
     slot: 'p6yqcueapkm3x',
-    body: { content, topics: ['quantum'], reply: { author: ivy.identity, kind: K.post, slot: 'nhtbebcwhozq4', id: cidOf({ x: 1 }) } },
+    body: { content, topics: ['quantum'], reply: to, root: to },
   };
 }
 

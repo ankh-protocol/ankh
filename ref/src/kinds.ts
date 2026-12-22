@@ -315,40 +315,73 @@ const REFERENCE: Type = {
   required: ['author', 'kind', 'id'],
 };
 
-/** 04 §3.2: the example definition of a short post, which the tests and vectors use as `post`. */
+/**
+ * 04 §7.4: what a reply answers, and the first of its thread: a reference to
+ * a record, or the URL or URI of something outside Ankh, indexed as the URL
+ * (04 §3.4).
+ */
+const TARGET: Type = {
+  type: 'union',
+  index: ['exact'],
+  variants: {
+    record: REFERENCE,
+    external: { type: 'url', max: 2048 },
+  },
+};
+
+/** 09 §3: a media object, as the post and reply kinds name it. */
+const MEDIA: Type = {
+  type: 'object',
+  fields: {
+    url: { type: 'url', max: 2048 },
+    type: { type: 'string', max: 128, pattern: '[a-z]+/[a-zA-Z0-9.+\\-]+' },
+    hash: { type: 'cid' },
+    size: { type: 'integer' },
+    width: { type: 'integer' },
+    height: { type: 'integer' },
+    durationMs: { type: 'integer' },
+    alt: { type: 'string', max: 4000 },
+    placeholder: { type: 'string', max: 128 },
+  },
+  required: ['url'],
+};
+
+/** 04 §7.3: a short post, which starts a thread and answers nothing. */
 export const POST_DEFINITION: Definition = {
   name: 'post',
   storage: 'addressable',
   slot: { type: 'string' },
-  types: {
-    media: {
-      type: 'object',
-      fields: {
-        url: { type: 'url', max: 2048 },
-        type: { type: 'string', max: 128, pattern: '[a-z]+/[a-zA-Z0-9.+\\-]+' },
-        hash: { type: 'cid' },
-        size: { type: 'integer' },
-        width: { type: 'integer' },
-        height: { type: 'integer' },
-        durationMs: { type: 'integer' },
-        alt: { type: 'string', max: 4000 },
-        placeholder: { type: 'string', max: 128 },
-      },
-      required: ['url'],
-    },
-  },
+  types: { media: MEDIA },
   fields: {
     content: { type: 'string', max: 100000, index: ['text'] },
     mentions: { type: 'array', of: { type: 'identity' }, max: 256, unique: true, index: ['exact'] },
     topics: { type: 'array', of: { type: 'string', max: 64 }, max: 32, unique: true, index: ['exact'] },
-    reply: REFERENCE,
-    root: REFERENCE,
     quote: REFERENCE,
     language: { type: 'string', max: 35, pattern: '[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*', index: ['exact'] },
     contentWarning: { type: 'string', max: 1000 },
     media: { type: 'array', of: { type: 'ref', to: 'media' }, max: 20 },
   },
   required: ['content'],
+};
+
+/** 04 §7.4: a reply to a record of any kind, or to something outside Ankh. */
+export const REPLY_DEFINITION: Definition = {
+  name: 'reply',
+  storage: 'addressable',
+  slot: { type: 'string' },
+  types: { media: MEDIA },
+  fields: {
+    content: { type: 'string', max: 100000, index: ['text'] },
+    mentions: { type: 'array', of: { type: 'identity' }, max: 256, unique: true, index: ['exact'] },
+    topics: { type: 'array', of: { type: 'string', max: 64 }, max: 32, unique: true, index: ['exact'] },
+    reply: TARGET,
+    root: TARGET,
+    quote: REFERENCE,
+    language: { type: 'string', max: 35, pattern: '[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*', index: ['exact'] },
+    contentWarning: { type: 'string', max: 1000 },
+    media: { type: 'array', of: { type: 'ref', to: 'media' }, max: 20 },
+  },
+  required: ['content', 'reply', 'root'],
 };
 
 /** 04 §3.1: a kind's id, the CID of its definition. */
@@ -369,6 +402,7 @@ export const KIND_INFO_KIND = kindOf(KIND_INFO_DEFINITION);
 export const ENCRYPTION_KEY_KIND = kindOf(ENCRYPTION_KEY_DEFINITION);
 export const CHANNEL_MESSAGE_KIND = kindOf(CHANNEL_MESSAGE_DEFINITION);
 export const POST_KIND = kindOf(POST_DEFINITION);
+export const REPLY_KIND = kindOf(REPLY_DEFINITION);
 
 /** The kinds 04 §7 lists, by name, which relays and verifiers here have built in (05 §6). */
 export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
@@ -381,6 +415,8 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   'kind-info': KIND_INFO_DEFINITION,
   'encryption-key': ENCRYPTION_KEY_DEFINITION,
   'channel-message': CHANNEL_MESSAGE_DEFINITION,
+  post: POST_DEFINITION,
+  reply: REPLY_DEFINITION,
 };
 
 /** Finds a kind's definition, or undefined when the verifier has none (04 §2). */

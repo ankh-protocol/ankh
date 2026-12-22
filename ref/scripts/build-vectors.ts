@@ -28,8 +28,8 @@ import { validateRecord } from '../src/validate.ts';
 import { at, DEFINITIONS, kem, key, makeIdentity, root, T0 } from '../test/helpers.ts';
 
 /** The kinds records.json lists, for verifiers that don't have them built in (05 §6). */
-const VECTOR_KINDS = ['post', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'ticket', 'listing', 'card', 'kind-info', 'encryption-key', 'channel-message'] as const;
-/** Their definitions: the tests' kinds, and three of the spec's. */
+const VECTOR_KINDS = ['post', 'reply', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'ticket', 'listing', 'card', 'kind-info', 'encryption-key', 'channel-message'] as const;
+/** Their definitions: the tests' kinds, and five of the spec's. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
   'kind-info': STANDARD_DEFINITIONS['kind-info']!,
@@ -284,7 +284,6 @@ function kindVectors() {
   };
   const valid = [
     ...Object.entries(STANDARD_DEFINITIONS).map(([name, d]) => ({ name: `${name} (the spec's)`, definition: d })),
-    { name: 'post (the spec\'s example, 04 §3.2)', definition: DEFINITIONS.post },
     { name: 'route (the spec\'s example, 04 §3.4)', definition: route },
     { name: 'place: a mode no document defines yet, geo, which stores leave out', definition: place },
     {
@@ -295,7 +294,7 @@ function kindVectors() {
       name: 'badge: addressable, never deleted (deletable false)',
       definition: { name: 'badge', storage: 'addressable', slot: { type: 'string', pattern: '[a-z0-9]+(-[a-z0-9]+)*' }, deletable: false, fields: { title: { type: 'string', max: 128 } } } as Definition,
     },
-    ...VECTOR_KINDS.filter((n) => n !== 'post' && !(n in STANDARD_DEFINITIONS)).map((n) => ({ name: `${n} (the vectors')`, definition: VECTOR_DEFINITIONS[n] })),
+    ...VECTOR_KINDS.filter((n) => !(n in STANDARD_DEFINITIONS)).map((n) => ({ name: `${n} (the vectors')`, definition: VECTOR_DEFINITIONS[n] })),
   ].map((v) => ({ ...v, id: kindOf(v.definition), indexes: Object.fromEntries(checkDefinition(v.definition)) }));
 
   const regular = (fields: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ name: 'example', storage: 'regular', fields, ...more });
@@ -549,9 +548,9 @@ function keyVectors() {
   const ivyInClub = inClub(0, { who: 'ivy', at: 500_200, kind: K.post, slot: 'wdjwanastf3tu', body: { content: 'Chapter 3 was the best one.' } });
   const heidiInClub = inClub(1, {
     at: 500_300,
-    kind: K.post,
+    kind: K.reply,
     slot: '24g3twyjioqj7',
-    body: { content: 'Agreed. And did you see Ivy\'s public post?', reply: referenceTo(ivyInClub), quote: referenceTo(ivyPost) },
+    body: { content: 'Agreed. And did you see Ivy\'s public post?', reply: referenceTo(ivyInClub), root: referenceTo(ivyInClub), quote: referenceTo(ivyPost) },
   });
   const clubReaction = inClub(1, { at: 500_400, kind: K.reaction, slot: formatAddress(ivy.identity, K.post, ivyInClub.slot!, club), body: { content: '+' } });
   const ivySpam = inClub(0, { who: 'ivy', at: 500_500, kind: K.note, body: { content: 'Buy now.' } });
@@ -617,9 +616,23 @@ function keyVectors() {
     { name: 'a statement with a slot, though its kind is regular: invalid', record: addressable(1, { at: 402_000, kind: K.statement, slot: 'x', body: { content: 'x' } }) },
     { name: 'a statement without its required content: invalid', record: regular(1, { at: 403_000, body: { topics: ['ankh'] } }) },
     {
-      name: 'a post, addressable at a random slot, replying to the version of Ivy\'s post it saw: valid',
-      record: addressable(1, { at: 403_500, kind: K.post, slot: 'c5tpicofjxfrj', body: { content: 'Hi, Ivy.', topics: ['ankh'], reply: referenceTo(ivyPost, ['https://relay.example.com']) } }),
+      name: 'a reply, addressable at a random slot, to the version of Ivy\'s post it saw, which is its thread\'s root too: valid',
+      record: addressable(1, { at: 403_500, kind: K.reply, slot: 'c5tpicofjxfrj', body: { content: 'Hi, Ivy.', topics: ['ankh'], reply: referenceTo(ivyPost, ['https://relay.example.com']), root: referenceTo(ivyPost) } }),
     },
+    {
+      name: 'a post replying to Ivy\'s: invalid, as a post answers nothing',
+      record: addressable(1, { at: 403_550, kind: K.post, slot: 'x3zq5dvaktmqe', body: { content: 'Hi, Ivy.', reply: referenceTo(ivyPost), root: referenceTo(ivyPost) } }),
+    },
+    { name: 'a reply without a root: invalid', record: addressable(1, { at: 403_560, kind: K.reply, slot: 'ylb6bfxw2vqmo', body: { content: 'Hi, Ivy.', reply: referenceTo(ivyPost) } }) },
+    {
+      name: 'a reply to a web page, by its URL, which is its thread\'s root too: valid',
+      record: addressable(1, { at: 403_570, kind: K.reply, slot: 'mhlyb7qkmzmjd', body: { content: 'Good read.', reply: 'https://example.com/why-ankh', root: 'https://example.com/why-ankh' } }),
+    },
+    {
+      name: 'a reply to a book, by its URN: valid, as a URI with a scheme is a URL',
+      record: addressable(1, { at: 403_580, kind: K.reply, slot: 'rbx5c4ejwsd2p', body: { content: 'Chapter 3!', reply: 'urn:isbn:9780765382030', root: 'urn:isbn:9780765382030' } }),
+    },
+    { name: 'a reply to a web page by a URL without a scheme: invalid', record: addressable(1, { at: 403_590, kind: K.reply, slot: 'gvcxb7x2mlvnq', body: { content: 'Good read.', reply: 'example.com/why-ankh', root: 'example.com/why-ankh' } }) },
     { name: `a post with a nonce that gives its id at least 16 bits of work (${workOf(worked.id)}, its hash starting ${hex(cidHash(worked.id)).slice(0, 8)}): valid`, record: worked },
     { name: 'a statement whose nonce is a string: invalid', record: stringNonce },
     { name: 'a post without a slot: invalid', record: regular(1, { at: 403_600, kind: K.post, body: { content: 'x' } }) },
@@ -661,7 +674,7 @@ function keyVectors() {
     { name: 'a member record by the owner, naming Ivy a writer: valid', record: ivyMember },
     { name: 'Ivy\'s post in the space: valid', record: ivyInClub },
     {
-      name: 'a post in the space replying to Ivy\'s, a reference with its space, and quoting her public post, a reference without one: valid',
+      name: 'a reply in the space to Ivy\'s post, a reference with its space, and quoting her public post, a reference without one: valid',
       record: heidiInClub,
     },
     { name: 'a reaction in the space to Ivy\'s post there, whose address in the space is the slot: valid', record: clubReaction },
@@ -736,8 +749,8 @@ function keyVectors() {
     // Forms a later version may add (04 §2, §3.3): values in a body; in a record's own members, unsupported.
     { name: 'the key record issuing an ML-DSA-44 key, a type this version doesn\'t support: valid, signed by the root', record: mldsaKeyRecord },
     {
-      name: 'a post mentioning a did:web identity and replying to its record, whose kind and id SHA3-256 made: valid, since what a body names is a value',
-      record: addressable(1, { at: 620_000, kind: K.post, slot: '4unqoouqxyh6y', body: { content: 'Hi, Alice.', mentions: [WEB_ALICE], reply: { author: WEB_ALICE, kind: SHA3_CID, id: SHA3_CID } } }),
+      name: 'a reply mentioning a did:web identity, to its record, whose kind and id SHA3-256 made: valid, since what a body names is a value',
+      record: addressable(1, { at: 620_000, kind: K.reply, slot: '4unqoouqxyh6y', body: { content: 'Hi, Alice.', mentions: [WEB_ALICE], reply: { author: WEB_ALICE, kind: SHA3_CID, id: SHA3_CID }, root: { author: WEB_ALICE, kind: SHA3_CID, id: SHA3_CID } } }),
     },
     { name: 'a follow of a did:web identity: valid', record: addressable(1, { at: 621_000, kind: K.follow, slot: WEB_ALICE, body: {} }) },
     // Unions, and members a kind doesn't name (04 §3.3).
@@ -854,6 +867,8 @@ function keyVectors() {
     { name: 'posts by Ivy, asked by a member of the space: a query that names no space matches only public records', query: { where: { author: ivy.identity, kind: K.post } }, as: ivy.identity },
     { name: 'a member\'s memberships in every space: member records with its identity in the slot', query: { where: { kind: MEMBER_KIND, slot: ivy.identity, space: { $exists: true } } }, as: ivy.identity },
     { name: 'records in a space the owner\'s deletion named by id are gone', query: { where: { space: club, kind: K.note } }, as: ivy.identity },
+    { name: 'replies under a web page: its URL as their root', query: { where: { kind: K.reply, 'body.root': 'https://example.com/why-ankh' } } },
+    { name: 'replies to records, not to what is outside Ankh: an id in what they answer', query: { where: { kind: K.reply, 'body.reply.id': { $exists: true } } } },
     { name: 'replies in a space to an address in it: a reference\'s author, kind, slot and space', query: { where: { space: club, 'body.reply.author': ivy.identity, 'body.reply.kind': K.post, 'body.reply.slot': ivyInClub.slot!, 'body.reply.space': club } }, as: ivy.identity },
   ].map((q) => ({ ...q, expected: store.query(q.query, undefined, q.as).map((e) => e.id) }));
   // What a relay sends for queries with fields (05 §2.2).

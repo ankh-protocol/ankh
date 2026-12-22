@@ -207,7 +207,7 @@ test('a reference to a record in a space names the space, and replies to it are 
   assert.equal(referenceTo(inside).space, SPACE);
   assert.equal(referenceTo(outside).space, undefined);
   // A reply in the club to each: the same author, kind and slot, told apart by space.
-  const reply = (n: number, to: AnkhRecord) => record(bob, { kind: K.post, slot: postSlot(n), space: SPACE, body: text('re', { reply: referenceTo(to) }) });
+  const reply = (n: number, to: AnkhRecord) => record(bob, { kind: K.reply, slot: postSlot(n), space: SPACE, body: text('re', { reply: referenceTo(to), root: referenceTo(to) }) });
   s.publish(member(bob, 'writer', { at: 1, prev: s.current(formatAddress(club.identity, MEMBER_KIND, bob.identity, SPACE)) }), club.identity);
   for (const r of [reply(2, inside), reply(3, outside)]) assert.deepEqual(s.publish(r, bob.identity), { ok: true });
   const to = { 'body.reply.author': alice.identity, 'body.reply.kind': K.post, 'body.reply.slot': postSlot(1) };

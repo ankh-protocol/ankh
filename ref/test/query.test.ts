@@ -88,6 +88,27 @@ test('ranges, nested paths, $exists and $not', () => {
   assert.deepEqual(ids(s.query({ where: { kind: K.article, published: { $gt: wide.published } } })), ids([narrow, plain]));
 });
 
+test('replies are found by the URL they answer, or by the members of the reference, and $exists sees either (04 §3.4, §7.4)', () => {
+  const s = world();
+  const page = 'https://example.com/why-ankh';
+  const hello = post(ana, { kind: K.post, slot: 'ujjpzt4egdc3m', body: text('hello') });
+  const onPost = post(ben, { kind: K.reply, slot: 'nrj5kcgxzshxo', body: text('hi', { reply: ref(hello), root: ref(hello) }) });
+  const onReply = post(cat, { kind: K.reply, slot: 'g2jnmbbqjvxvf', body: text('hi both', { reply: ref(onPost), root: ref(hello) }) });
+  const onPage = post(dan, { kind: K.reply, slot: 'e7mpwr5y4kbdy', body: text('good read', { reply: page, root: page }) });
+  const underPage = post(ana, { kind: K.reply, slot: 'i2a4w6dsqtyjc', body: text('agreed', { reply: ref(onPage), root: page }) });
+  put(s, hello, onPost, onReply, onPage, underPage);
+  assert.deepEqual(ids(s.query({ where: { 'body.root': page } })), ids([onPage, underPage]), 'a thread under a web page');
+  assert.deepEqual(ids(s.query({ where: { 'body.reply': page } })), ids([onPage]));
+  assert.deepEqual(ids(s.query({ where: { 'body.root': { $in: [page, 'https://example.com/other'] } } })), ids([onPage, underPage]));
+  assert.deepEqual(ids(s.query({ where: { 'body.root.id': hello.id } })), ids([onPost, onReply]), 'a thread under a post');
+  assert.deepEqual(ids(s.query({ where: { 'body.reply.author': ben.identity } })), ids([onReply]));
+  // An object is no value at the union's path, so no URL equals it, but it is there.
+  assert.deepEqual(ids(s.query({ where: { 'body.reply': { $gte: 'https://' } } })), ids([onPage]));
+  assert.deepEqual(ids(s.query({ where: { kind: K.reply, 'body.reply': { $exists: true } } })), ids([onPost, onReply, onPage, underPage]));
+  assert.deepEqual(ids(s.query({ where: { kind: K.reply, 'body.reply': { $ne: page } } })), ids([onPost, onReply, underPage]));
+  assert.equal(s.count({ where: { 'body.root': page } }), 2);
+});
+
 test('$elemMatch keeps conditions on the same element', () => {
   const s = world();
   const split = post(ana, { kind: K['zap-goal'], body: { zap: [{ to: ben.identity, weight: 1 }, { to: cat.identity, weight: 3 }] } });

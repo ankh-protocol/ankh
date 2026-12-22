@@ -45,7 +45,8 @@ Use these names, types and indexes for these meanings, and not for others:
 | `currency` | `string` | `exact` | `msat` (millisatoshis) or ISO 4217 (`USD`, in cents). |
 
 `reply`/`root` follow NIP-10: a reply to a reply names both; a reply to the
-root names it as both.
+root names it as both. In a `reply`, either may be a URL instead, for what
+isn't a record ([04 §7.3](04-records.md#73-posts-and-replies)).
 
 Typical constraints:
 

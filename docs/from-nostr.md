@@ -47,7 +47,7 @@ A reply with a hashtag and a mention:
   "id": "bafkreibbb2…e4",
   "author": "did:key:uoCQVf6g…tppw",
   "key": "bafkreig3y…3ekm",
-  "kind": "<post>",
+  "kind": "<reply>",
   "published": "2026-12-06T22:33:20.123Z",
   "updated": "2026-12-06T22:33:20.123Z",
   "slot": "p6yqcueapkm3x",
@@ -91,6 +91,7 @@ Members ([04 §1](../spec/04-records.md#1-format)):
 | `p` | `mentions` |
 | `t` | `topics`, lowercase |
 | `e` root / reply, `q` | `root` / `reply`, `quote`: references |
+| `E` / `e`, `A` / `a`, `I` / `i` (NIP-22) | `root` / `reply`: a reference, or a URL or URI ([04 §7.3](../spec/04-records.md#73-posts-and-replies)) |
 | `a` | an address in a slot |
 | `content-warning` | `contentWarning` |
 | `title`, `summary` | same |
@@ -110,13 +111,13 @@ Named by their definition's hash: no registry
 | Nostr | Ankh | Slot |
 | --- | --- | --- |
 | `0` | `profile` ([04 §7.1](../spec/04-records.md#71-profiles)) | `""` |
-| `1` | `post` | random |
+| `1` | `post`, or `reply` if it has `e` tags ([04 §7.3](../spec/04-records.md#73-posts-and-replies)) | random |
 | `3` | `follow`, one per identity | the identity |
 | `5` | `deletion` ([04 §6](../spec/04-records.md#6-deletion)) | regular |
 | `6`, `16` | `repost` | the record |
 | `7` | `reaction` | the record |
 | `14` | `chat` | random |
-| `1111` | `comment` | random |
+| `1111` | `reply` ([04 §7.3](../spec/04-records.md#73-posts-and-replies)) | random |
 | `1984` | `report` | the record or identity |
 | `10002` | `relays` | `""` |
 | `22242` | `auth` ([05 §4](../spec/05-relays.md#4-authentication)) | regular |

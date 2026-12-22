@@ -327,6 +327,22 @@ Rejected: `<author>:<kind>:<slot>`.
 
 The cost: about 260 characters. Rejected: `{uri, version}`.
 
+### Posts and replies are two kinds
+
+**A post answers nothing; a reply answers anything**
+([04 §7.3](../spec/04-records.md#73-posts-and-replies)).
+
+- A feed is `{"kind": <post>}`. Nostr's kind 1 mixes both, so relays send
+  every reply and clients drop them.
+- One kind answers posts, articles, videos and web pages, as NIP-22 does,
+  so a client shows replies under any kind, even one it doesn't know.
+- `root` is required, so one query finds a whole thread.
+- What a reply answers is a reference or a URL in one field, so
+  `body.reply.id` and `body.reply` each find it.
+
+Rejected: `reply` in posts (NIP-10), and `replyUrl` beside `reply`, which no
+definition can make one or the other.
+
 ### Slots are required
 
 **Addressable records always carry `slot`.** If a missing slot meant `""`, a
@@ -482,7 +498,8 @@ which has no lengths, ranges or patterns.
 
 - Checking costs what checking one variant costs, with no search.
 - A path is indexed one way across all variants. Untyped values aren't
-  indexed.
+  indexed. An untagged union's object isn't a value; its members are, so one
+  field can hold a URL or a reference.
 - Open kinds still follow the body's rules. A member that catches on belongs
   in the next version of the kind
   ([09 §7](../spec/09-conventions.md#7-kinds-over-time)).

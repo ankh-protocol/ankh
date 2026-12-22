@@ -14,7 +14,10 @@ import {
   KIND_INFO_KIND,
   kindOf,
   POST_DEFINITION,
+  POST_KIND,
   PROFILE_KIND,
+  REPLY_DEFINITION,
+  REPLY_KIND,
   CHANNEL_MESSAGE_KIND,
   STANDARD_DEFINITIONS,
   textPaths,
@@ -43,6 +46,8 @@ test('the kinds the spec defines have the ids it lists (04 §3.7, §7)', () => {
   assert.equal(ENCRYPTION_KEY_KIND, 'bafkreifqjnbbnsg6dbzc3iiko5lht4ecxyb5chou2xvuxuzfwbwtij3opi');
   assert.equal(CHANNEL_MESSAGE_KIND, 'bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli');
   assert.equal(KIND_INFO_KIND, 'bafkreifhq2fikndnmxuvuan7cwj2dbnlmjgpf2sxdh2knno7ncqy6qjiy4');
+  assert.equal(POST_KIND, 'bafkreia7pxqg7vaterspd3rimsd5fn7aibesn3krfrjubn52sfg2q23ffe');
+  assert.equal(REPLY_KIND, 'bafkreif5izvkbul5aqypwze2y5coclmruq45hmyloh2trrs76jomy3xvuy');
   for (const [name, d] of Object.entries(STANDARD_DEFINITIONS)) {
     assert.equal(d.name, name);
     assert.equal(kindOf(d), cidOf(d as unknown as Record<string, unknown>));
@@ -65,16 +70,6 @@ test('the spec\'s example definitions are valid, and index what they say', () =>
     content: ['text'],
     mentions: ['exact'],
     topics: ['exact'],
-    'reply.author': ['exact'],
-    'reply.kind': ['exact'],
-    'reply.slot': ['exact'],
-    'reply.space': ['exact'],
-    'reply.id': ['exact'],
-    'root.author': ['exact'],
-    'root.kind': ['exact'],
-    'root.slot': ['exact'],
-    'root.space': ['exact'],
-    'root.id': ['exact'],
     'quote.author': ['exact'],
     'quote.kind': ['exact'],
     'quote.slot': ['exact'],
@@ -82,7 +77,21 @@ test('the spec\'s example definitions are valid, and index what they say', () =>
     'quote.id': ['exact'],
     language: ['exact'],
   });
-  assert.equal(kindOf(POST_DEFINITION), 'bafkreieka4fif6kohwjt65it2vfm2urps4ympg4jnqm4zxyao7s4xcdzq4');
+  // A reply's targets are URLs, or references whose members are indexed (04 §3.4).
+  const target = (name: string) => Object.fromEntries([name, ...['author', 'kind', 'slot', 'space', 'id'].map((m) => `${name}.${m}`)].map((p) => [p, ['exact']]));
+  assert.deepEqual(Object.fromEntries(indexOf(REPLY_DEFINITION)), {
+    content: ['text'],
+    mentions: ['exact'],
+    topics: ['exact'],
+    ...target('reply'),
+    ...target('root'),
+    'quote.author': ['exact'],
+    'quote.kind': ['exact'],
+    'quote.slot': ['exact'],
+    'quote.space': ['exact'],
+    'quote.id': ['exact'],
+    language: ['exact'],
+  });
   const route: Definition = {
     name: 'route',
     storage: 'addressable',

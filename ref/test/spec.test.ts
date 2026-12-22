@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { compilePattern } from '../src/iregexp.ts';
-import { checkDefinition, DEFINITION_SCHEMA, kindOf, POST_DEFINITION, STANDARD_DEFINITIONS, type Definition } from '../src/kinds.ts';
+import { checkDefinition, DEFINITION_SCHEMA, kindOf, STANDARD_DEFINITIONS, type Definition } from '../src/kinds.ts';
 
 const SPEC = new URL('../../spec/', import.meta.url);
 const files = readdirSync(SPEC).filter((f) => f.endsWith('.md'));
@@ -47,7 +47,7 @@ test('every definition in the spec is valid, and the ones it defines are this im
   assert.ok(found.length >= 10);
   for (const { f, d } of found) {
     assert.doesNotThrow(() => checkDefinition(d), `${f}: ${d.name}`);
-    const mine = d.name === 'post' ? POST_DEFINITION : STANDARD_DEFINITIONS[d.name];
+    const mine = STANDARD_DEFINITIONS[d.name];
     if (mine) {
       assert.deepEqual(d, mine, `${f}: ${d.name} differs from src/kinds.ts`);
       assert.equal(kindOf(d), kindOf(mine));

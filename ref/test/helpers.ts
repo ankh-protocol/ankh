@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { kemKeyPair, SEED_LENGTH, signer, type RootSigner, type Signer } from '../src/algs.ts';
 import { concat, H, timestamp, utf8 } from '../src/codec.ts';
 import { createRecord, createKeyRecord, limitedSigner, referenceTo, type Body, type AnkhRecord, type Revocation } from '../src/record.ts';
-import { definitionBytes, kindOf, kinds, POST_DEFINITION, PROFILE_DEFINITION, type Definition } from '../src/kinds.ts';
+import { definitionBytes, kindOf, kinds, POST_DEFINITION, PROFILE_DEFINITION, REPLY_DEFINITION, type Definition } from '../src/kinds.ts';
 import type { Filter } from '../src/query.ts';
 import { Store, type Backend, type DefinitionResult, type StoreOptions } from '../src/store.ts';
 
@@ -43,15 +43,16 @@ export function at(ms = 0): string {
 }
 
 // ---------------------------------------------------------------------------
-// Kinds the tests use: `post` and `profile` as the spec gives them, a regular
-// `statement` with a post's fields, and others for articles, follows,
-// reactions and so on (docs/from-nostr.md).
+// Kinds the tests use: `post`, `reply` and `profile` as the spec gives them,
+// a regular `statement` with a reply's fields, and others for articles,
+// follows, reactions and so on (docs/from-nostr.md).
 
 export const DEFINITIONS = {
   post: POST_DEFINITION,
+  reply: REPLY_DEFINITION,
   profile: PROFILE_DEFINITION,
-  /** A regular kind with the spec's post's fields: the tests' record without a slot. */
-  statement: (({ slot: _, ...post }) => ({ ...post, name: 'statement', storage: 'regular' }) as Definition)(POST_DEFINITION),
+  /** A regular kind with the spec's reply's fields, only content required: the tests' record without a slot. */
+  statement: (({ slot: _, ...reply }) => ({ ...reply, name: 'statement', storage: 'regular', required: ['content'] }) as Definition)(REPLY_DEFINITION),
   article: {
     name: 'article',
     storage: 'addressable',

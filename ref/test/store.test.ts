@@ -260,7 +260,7 @@ test('follows are slots, so "who follows" and "whom do I follow" need no body', 
 test('counts are of regular records and addresses, so an edited address counts once, and of versions with versions: "all"', () => {
   const s = store();
   const post = ev({ kind: K.post, slot: 'u5j4prqazvigh', body: text('a post') });
-  const reply = record(fred, { kind: K.post, slot: '54dcbsar33igy', body: text('a reply', { reply: ref(post) }) });
+  const reply = record(fred, { kind: K.reply, slot: '54dcbsar33igy', body: text('a reply', { reply: ref(post), root: ref(post) }) });
   const statement = ev({ body: text('a statement') });
   for (const e of [post, reply, statement]) assert.equal(s.publish(e).ok, true);
   const target = addressOf(post);
@@ -275,8 +275,8 @@ test('counts are of regular records and addresses, so an edited address counts o
   assert.equal(s.count({ where: { kind: K.reaction, slot: target } }), 2, 'one per person reacting');
   assert.equal(s.count({ where: { kind: K.reaction, slot: target }, versions: 'all' }), 4);
   assert.equal(s.count({ where: { kind: K.reaction } }), 3);
-  assert.equal(s.count({ where: { kind: K.post, 'body.reply.id': post.id } }), 1);
-  assert.equal(s.count({ where: { kind: K.post, 'body.reply.author': me, 'body.reply.kind': K.post, 'body.reply.slot': post.slot! } }), 1, 'replies to the address, whatever version they saw');
+  assert.equal(s.count({ where: { kind: K.reply, 'body.reply.id': post.id } }), 1);
+  assert.equal(s.count({ where: { kind: K.reply, 'body.reply.author': me, 'body.reply.kind': K.post, 'body.reply.slot': post.slot! } }), 1, 'replies to the address, whatever version they saw');
   assert.equal(s.count({ where: { kind: K.statement } }), 1, 'regular records, one each');
   assert.equal(s.count({ where: { kind: cidOf({ nothing: true }) } }), 0);
   // A count is of everything that matches: it has no sort or limit.
