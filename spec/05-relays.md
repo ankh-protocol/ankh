@@ -66,7 +66,7 @@ freshness is the relay's choice.
 - Query answers carry `Vary: Accept`; streams `Cache-Control: no-store`.
   Behind a cache that ignores `Vary`, don't let it cache queries.
 - `/kinds/<kind>`: `public, max-age=29030400, immutable`, `ETag` = the kind.
-- Answers that depend on who asked (spaces, [11 §6.4](11-spaces.md#64-caching))
+- Answers that depend on who asked (spaces, [10 §6.4](10-spaces.md#64-caching))
   MUST NOT be marked for shared caches: no `public`, no `s-maxage`.
 
 ### 1.6 Errors
@@ -91,7 +91,7 @@ Clients act on `error`. `message` is optional.
 | `key-missing` | `409` | No key record (§3); `key`: the record's `key` |
 | `kind-missing` | `409` | No definition (§6); `kind`: the kind |
 | `not-found` | `404` | No definition at this path (§6.1) |
-| `space-missing` | `409` | Space unknown or hidden ([11 §6.1](11-spaces.md#61-publishing)); `space`: its address |
+| `space-missing` | `409` | Space unknown or hidden ([10 §6.1](10-spaces.md#61-publishing)); `space`: its address |
 | `deleted` | `410` | Record, or its address after first publication, deleted ([04 §6](04-records.md#6-deletion)) |
 | `expired` | `410` | Expired ([04 §5](04-records.md#5-expiration)) |
 | `too-large` | `413` | Over limits (§5) |
@@ -117,7 +117,7 @@ other relays included.
 | No key record | `key-missing` |
 | Key's `allow` doesn't match ([03 §1.1](03-keys.md#11-limited-keys)) | `invalid` |
 | Made after revocation or `until`; compromised and not root-endorsed | `key-revoked` / `key-expired` |
-| Space checks fail | [11 §6.1](11-spaces.md#61-publishing) |
+| Space checks fail | [10 §6.1](10-spaces.md#61-publishing) |
 | Time >10 min in the future | `future` (taken once its time comes) |
 
 Then [04 §4.4](04-records.md#44-rules-for-storing-versions) applies. Stored:
@@ -280,11 +280,11 @@ strings.
 - `$all` on single-valued members (`id`, `author`, `kind`, `slot`…): `invalid`.
 - Unsupported: `$regex`, `$where`, `$expr`, `$size`, `$type`, aggregation.
 
-**Spaces.** Records in a space ([11](11-spaces.md)) match only a filter with
+**Spaces.** Records in a space ([10](10-spaces.md)) match only a filter with
 a top-level `space` condition: an address, `$eq`/`$in` of addresses, or
 `$exists: true`. Otherwise only public records match, in `where`, `$from`
 and a key's `allow` ([03 §1.1](03-keys.md#11-limited-keys)). Results are
-limited to readable spaces ([11 §6.2](11-spaces.md#62-reading)).
+limited to readable spaces ([10 §6.2](10-spaces.md#62-reading)).
 
 **Versions.** `"current"` returns an address's current version
 ([04 §4.1](04-records.md#41-addresses)) only if it matches; older ones aren't
@@ -514,7 +514,7 @@ Authorization: Ankh eyJhdXRob3IiOiJkaWQ6a2V5OnVvQ1FWZjZn…
 It's a regular record of kind `auth`
 ([04 §3.7](04-records.md#37-kinds-relays-act-on)): `expires` at most 10 minutes after
 `published`, body `relay` = the base URL (§1.1). Its definition (`scope`:
-see [08 §2.3](08-signers.md#23-sign)):
+see [07 §2.3](07-signers.md#23-sign)):
 
 ```json
 {
@@ -538,7 +538,7 @@ see [08 §2.3](08-signers.md#23-sign)):
   [04 §3.2](04-records.md#32-definitions)).
 - Clients reuse it until near expiry. **It's a bearer token:** HTTPS only,
   to the relay it names.
-- It decides space access ([11 §6](11-spaces.md#6-what-relays-do)).
+- It decides space access ([10 §6](10-spaces.md#6-what-relays-do)).
 - Its work ([04 §1.3](04-records.md#13-proof-of-work)) is the request's.
 
 | Situation | Answer |
@@ -754,7 +754,7 @@ A relay claiming `"ankh": 1` supports all of this, or MUST NOT claim it
 §1 (endpoints, HTTPS, CORS, caching), §2.1 and §6.2 (publishing), every
 query member, operator and index mode (§2.2, §2.4), joins, subscriptions,
 counts with HyperLogLog, `keys`, authentication (§4) and spaces
-([11 §6](11-spaces.md#6-what-relays-do)).
+([10 §6](10-spaces.md#6-what-relays-do)).
 
 Within its limits it MUST answer any such query (§2.4). Limits are at least:
 

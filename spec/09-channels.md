@@ -1,9 +1,9 @@
-# 10 Channels
+# 09 Channels
 
 **TL;DR:** an encrypted request/response pipe between two programs (app ↔
 signer, app ↔ wallet, client ↔ service), carried as records on relays, so
 neither side needs a public address. One mechanism for every **protocol**;
-remote signers are the first ([08 §8](08-signers.md#8-remote-signers)).
+remote signers are the first ([07 §8](07-signers.md#8-remote-signers)).
 
 The **client** opens the channel and asks; the **service** answers.
 

@@ -89,7 +89,7 @@ Members ([04 §1](../spec/04-records.md#1-format)):
 
 ## Tags become fields
 
-[09 §2](../spec/09-conventions.md#2-common-fields):
+[08 §2](../spec/08-conventions.md#2-common-fields):
 
 | Nostr tag | Ankh field |
 | --- | --- |
@@ -100,7 +100,7 @@ Members ([04 §1](../spec/04-records.md#1-format)):
 | `a` | an address in a slot |
 | `content-warning` | `contentWarning` |
 | `title`, `summary` | same |
-| `imeta` | `media`, its `variant` from `m` ([09 §3](../spec/09-conventions.md#3-media)): `x` as a `cid`, `dim` as `width` and `height`, `image` as a video's `poster`; `blurhash` is dropped |
+| `imeta` | `media`, its `variant` from `m` ([08 §3](../spec/08-conventions.md#3-media)): `x` as a `cid`, `dim` as `width` and `height`, `image` as a video's `poster`; `blurhash` is dropped |
 | `L`, `l` | `language` |
 | relay hints | `relays`, in `refs` only |
 
@@ -111,7 +111,7 @@ Members ([04 §1](../spec/04-records.md#1-format)):
 - **Values have one form everywhere**, so joins compare them directly.
 - `nostr:npub1…` and `nostr:nprofile1…` in `content` become `mention`
   facets, `#hashtags` `topic` facets, and URLs `link` facets
-  ([09 §8](../spec/09-conventions.md#8-facets)); the text stays.
+  ([08 §8](../spec/08-conventions.md#8-facets)); the text stays.
 - An `nprofile1…` or `nevent1…` becomes `npub1…` or `note1…`, its relays in
   `refs` ([04 §4.3](../spec/04-records.md#43-references-to-records)).
 
@@ -122,7 +122,8 @@ Named by their definition's hash: no registry
 
 | Nostr | Ankh | Slot |
 | --- | --- | --- |
-| `0` | `profile` ([04 §7.1](../spec/04-records.md#71-profiles)) | `""` |
+| `0` | `profile` ([04 §7.1](../spec/04-records.md#71-profiles)): `display_name` or `name` as `name`, `picture` and `banner` as images, `about` as `content`, `website`, `bot`; `lud16` and `lud06` go to `payment-methods`, `nip05` nowhere yet | `""` |
+| `lud16`, `lud06`, NIP-A3's `payto:` targets | `payment-methods` ([04 §7.4](../spec/04-records.md#74-payment-methods)): `lightning:` with the address or LNURL, and each scheme's own URI in place of `payto:` | `""` |
 | `1` | `post`, or `comment` if it has `e` tags ([04 §7.3](../spec/04-records.md#73-posts-and-comments)) | random |
 | `3` | `follow`, one per identity | the identity |
 | `5` | `deletion` ([04 §6](../spec/04-records.md#6-deletion)) | regular |
@@ -133,15 +134,15 @@ Named by their definition's hash: no registry
 | `1984` | `report` | the record or identity |
 | `10002` | `relays` | `""` |
 | `22242` | `auth` ([05 §4](../spec/05-relays.md#4-authentication)) | regular |
-| `24133`, `23194`, `23195` | `channel-message` ([10 §2](../spec/10-channels.md#2-the-channel-message-kind)) | regular |
+| `24133`, `23194`, `23195` | `channel-message` ([09 §2](../spec/09-channels.md#2-the-channel-message-kind)) | regular |
 | `30023` | `article` | its `d` tag |
 
 - Unknown kind: `kind-missing`; the client `PUT`s it to `/kinds/<kind>`
   ([05 §6](../spec/05-relays.md#6-kinds)). Relays then validate and index by
   it ([04 §3.4](../spec/04-records.md#34-indexes)).
 - **A kind never changes.** An evolving NIP becomes a series of kinds.
-- Ankh replaces NIPs 04, 05, 09, 16, 26, 33, 40 and 44; NIP-29 groups are
-  spaces ([11](../spec/11-spaces.md)).
+- Ankh replaces NIPs 04, 09, 16, 26, 33, 40 and 44; NIP-29 groups are
+  spaces ([10](../spec/10-spaces.md)).
 
 ## Storage
 
@@ -258,18 +259,18 @@ The root signs only **key records**
 | leaked nsec | revoke as `compromised` ([03 §5](../spec/03-keys.md#5-what-relays-and-clients-do)) |
 | NIP-26 | limited keys, `allow` ([03 §1.1](../spec/03-keys.md#11-limited-keys)) |
 | `pubkey` | key record, fetched once ([05 §3](../spec/05-relays.md#3-keys)) or with `keys` ([05 §3.1](../spec/05-relays.md#31-keys-with-a-page)) |
-| NIP-05 | `/.well-known/ankh.json` ([07](../spec/07-names.md)) |
+| NIP-05 | none yet ([to do](todo.md#profiles)) |
 
 ### Signers
 
-One interface, four transports ([08](../spec/08-signers.md)):
+One interface, four transports ([07](../spec/07-signers.md)):
 
 | Nostr | Ankh |
 | --- | --- |
-| NIP-07 | `window.ankh` ([08 §5](../spec/08-signers.md#5-browsers)) |
-| NIP-46 | `ankh+signer:`, `ankh+connect:` ([08 §8](../spec/08-signers.md#8-remote-signers)) |
-| NIP-55 | Android intents ([08 §7](../spec/08-signers.md#7-android)) |
-| NIP-5F | Unix sockets ([08 §6](../spec/08-signers.md#6-unix-sockets)) |
+| NIP-07 | `window.ankh` ([07 §5](../spec/07-signers.md#5-browsers)) |
+| NIP-46 | `ankh+signer:`, `ankh+connect:` ([07 §8](../spec/07-signers.md#8-remote-signers)) |
+| NIP-55 | Android intents ([07 §7](../spec/07-signers.md#7-android)) |
+| NIP-5F | Unix sockets ([07 §6](../spec/07-signers.md#6-unix-sockets)) |
 | `getPublicKey()` | `connect()`; every call names an identity |
 | `signEvent` | `sign` |
 
@@ -283,21 +284,22 @@ One interface, four transports ([08](../spec/08-signers.md)):
 
 ## Groups
 
-A space ([11](../spec/11-spaces.md)) is records its owner signs. Any relay can
+A space ([10](../spec/10-spaces.md)) is records its owner signs. Any relay can
 enforce it; outsiders can't see it exists.
 
 | Nostr | Ankh |
 | --- | --- |
-| relay + group id | space record ([11 §1](../spec/11-spaces.md#1-the-space-record)) |
-| `h` tag | `space` ([11 §2](../spec/11-spaces.md#2-records-in-a-space)) |
-| `39001`–`39003` | `member` records ([11 §3](../spec/11-spaces.md#3-members)) |
-| `9005` | a moderator's `deletion` ([11 §4](../spec/11-spaces.md#4-removal)) |
-| `9008` | delete the space record ([11 §5](../spec/11-spaces.md#5-deleting-a-space)) |
-| NIP-42 reads | `Authorization` ([11 §6.2](../spec/11-spaces.md#62-reading)) |
+| relay + group id | space record ([10 §1](../spec/10-spaces.md#1-the-space-record)) |
+| `h` tag | `space` ([10 §2](../spec/10-spaces.md#2-records-in-a-space)) |
+| `39001`–`39003` | `member` records ([10 §3](../spec/10-spaces.md#3-members)) |
+| `9005` | a moderator's `deletion` ([10 §4](../spec/10-spaces.md#4-removal)) |
+| `9008` | delete the space record ([10 §5](../spec/10-spaces.md#5-deleting-a-space)) |
+| NIP-42 reads | `Authorization` ([10 §6.2](../spec/10-spaces.md#62-reading)) |
 
 ## Not there yet
 
 - Relay-hint links ([to do](todo.md#identities-and-keys-as-dids))
 - Outbox discovery ([to do](todo.md#finding-where-people-publish))
 - Media uploads ([to do](todo.md#media-uploads))
+- NIP-05 names ([to do](todo.md#profiles))
 - DMs, zaps, wallets

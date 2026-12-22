@@ -1,4 +1,4 @@
-# 08 Signers
+# 07 Signers
 
 **TL;DR:** A **signer** holds an identity's secrets and signs for apps (its
 **clients**). One set of methods, permissions and errors, over four
@@ -25,7 +25,7 @@ transports: browser (§5), Unix socket (§6), Android (§7), remote (§8).
 ## 2. Methods
 
 Requests and responses are channel messages
-([10 §3](10-channels.md#3-messages)):
+([09 §3](09-channels.md#3-messages)):
 
 ```json
 { "id": "7", "method": "sign", "params": { "identity": "did:key:uoCQ1CJy…dKsw", "record": { … } } }
@@ -83,7 +83,7 @@ keys it was issued stay valid until revoked.
 | `author`, `key` | Optional: filled if absent, checked if present |
 | `id`, `sig` | Forbidden |
 
-The client sets time and slot ([09 §4](09-conventions.md#4-storage-references-and-slots)).
+The client sets time and slot ([08 §4](08-conventions.md#4-storage-references-and-slots)).
 For proof of work ([04 §1.3](04-records.md#13-proof-of-work)) it sets
 `author` and `key` too, fixing the id.
 
@@ -162,7 +162,7 @@ Reserved for private messages ([06](06-encryption.md)).
 | --- | --- |
 | `{ "method": "sign", "kind": "<post>" }` | `sign`, that kind |
 | `{ "method": "sign", "kind": "<auth>", "body": { "relay": "https://relay.example.com" } }` | `sign`, that kind, these scope values |
-| `{ "method": "sign", "kind": "<post>", "space": "ankh:…" }` | `sign`, that kind, that space ([11](11-spaces.md)) |
+| `{ "method": "sign", "kind": "<post>", "space": "ankh:…" }` | `sign`, that kind, that space ([10](10-spaces.md)) |
 | `{ "method": "derive", "info": "settings" }` | `derive`, that `info` |
 | `{ "method": "derive" }` | `derive`, any `info` |
 
@@ -174,7 +174,7 @@ Reserved for private messages ([06](06-encryption.md)).
 - **`body`** must name scope fields with the right types, or the entry is
   dropped. A scoped kind without `body` allows every value.
 - **`space`**: absent means outside spaces only; a space address
-  ([11 §1](11-spaces.md#1-the-space-record)), that space; `true`, any space;
+  ([10 §1](10-spaces.md#1-the-space-record)), that space; `true`, any space;
   anything else drops the entry.
 - A rule for one scope value overrides the rule for the kind.
 
@@ -273,14 +273,14 @@ find signers with `PackageManager.queryIntentActivities`.
 
 ## 8. Remote signers
 
-Over a channel ([10](10-channels.md)) with protocol `signer`; the signer is
+Over a channel ([09](09-channels.md)) with protocol `signer`; the signer is
 the service. Only the client sends requests; no notifications. One channel
 serves every identity the client holds. Connection identities are never the
 user's.
 
 ### 8.1 Pairing URIs
 
-See [10 §5](10-channels.md#5-pairing). The signer shows `ankh+signer:`; the
+See [09 §5](09-channels.md#5-pairing). The signer shows `ankh+signer:`; the
 client shows `ankh+connect:`:
 
 ```
@@ -315,4 +315,4 @@ Later `connect`s on the channel need no secret.
   `client.url`, and so their `derive` namespace, is a claim: a program
   claiming another app's `url` gets its secrets once connected. Signers
   SHOULD show it as unverified and ask before `derive` unless allowed.
-- Remote: [10 §6](10-channels.md#6-security-considerations).
+- Remote: [09 §6](09-channels.md#6-security-considerations).

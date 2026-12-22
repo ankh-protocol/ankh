@@ -30,11 +30,12 @@ import { validateRecord } from '../src/validate.ts';
 import { at, DEFINITIONS, kem, key, makeIdentity, root, T0 } from '../test/helpers.ts';
 
 /** The kinds records.json lists, for verifiers that don't have them built in (05 §6). */
-const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'ticket', 'listing', 'card', 'kind-info', 'encryption-key', 'channel-message'] as const;
-/** Their definitions: the tests' kinds, and five of the spec's. */
+const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'ticket', 'listing', 'card', 'kind-info', 'payment-methods', 'encryption-key', 'channel-message'] as const;
+/** Their definitions: the tests' kinds, and six of the spec's. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
   'kind-info': STANDARD_DEFINITIONS['kind-info']!,
+  'payment-methods': STANDARD_DEFINITIONS['payment-methods']!,
   'encryption-key': STANDARD_DEFINITIONS['encryption-key']!,
   'channel-message': STANDARD_DEFINITIONS['channel-message']!,
 };
@@ -233,7 +234,7 @@ function encodingVectors() {
   ];
   return {
     description:
-      'Canonical form, timestamps, keys as did:key, the slots of key records issuing them, signatures with fixed randomness, an identity, addresses, in spaces and not, and with an identity and a kind of forms a later version may add, regular records\' URIs (01, 02, 11 §2), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its type of CID, DID method or type of key (01 §2, §4, §5, 02 §1), query URLs (05 §2.2), and HyperLogLog registers (05 §2.7).',
+      'Canonical form, timestamps, keys as did:key, the slots of key records issuing them, signatures with fixed randomness, an identity, addresses, in spaces and not, and with an identity and a kind of forms a later version may add, regular records\' URIs (01, 02, 10 §2), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its type of CID, DID method or type of key (01 §2, §4, §5, 02 §1), query URLs (05 §2.2), and HyperLogLog registers (05 §2.7).',
     seedDerivation: 'seed(label, n) = first n bytes of SHA-256("<label>:0") || SHA-256("<label>:1") ...; keys use label "<alg>/<label>"',
     canonical: canonicalCases,
     timestamps,
@@ -498,7 +499,7 @@ function keyVectors() {
   // A key of a type this version doesn't support, ML-DSA-44, issued all the same (03 §1): what it signs is unsupported.
   const mldsaKeyRecord = createKeyRecord({ root: heidi.root, key: MLDSA_KEY, updated: at(3_500), name: 'A key of a later version' });
   const mldsa = { key: MLDSA_KEY, id: keySlot(MLDSA_KEY), sign: () => b64u.encode(new Uint8Array(2420)) };
-  // An app and a signer, each with a connection identity of its own for one channel (10 §1).
+  // An app and a signer, each with a connection identity of its own for one channel (09 §1).
   const app = makeIdentity('vector/app');
   const appKey = app.issue(0, { at: 700_000 });
   const signer = makeIdentity('vector/signer');
@@ -534,7 +535,7 @@ function keyVectors() {
   const laptopEdit = addressable(1, { at: 200_000, kind: K.article, slot, prev: fromLaptop, body: { title: 'Hello', content: 'Hello from my laptop.', topics: ['ankh'] } });
   const laptopFork = addressable(1, { at: 190_000, kind: K.article, slot, prev: fromLaptop, body: { title: 'Helo', content: 'Helo from my laptop.', topics: ['ankh', 'pq'] } });
   const wrongKey = regular(1, { at: 410_000, body: { content: 'Wrong key.' } });
-  // Facets (09 §8): offsets in code points, so the emoji before them counts one.
+  // Facets (08 §8): offsets in code points, so the emoji before them counts one.
   const FIATJAF = 'nostr:npub180cvv07tjdrrgpa0j7j7tmnyl2yr6yr7l8j4s3evf6u64th6gkwsyjh6w6';
   const GARGRON = 'https://mastodon.social/users/Gargron';
   const facetedContent = '🚀 Thanks @ivy, @fiatjaf and @Gargron@mastodon.social: ankh.dev/why #Quantum';
@@ -585,7 +586,7 @@ function keyVectors() {
   })();
   const unknownKind: Definition = { name: 'poll', storage: 'regular', fields: { question: { type: 'string' } } };
 
-  // A space Heidi owns, with Ivy a writer in it (11).
+  // A space Heidi owns, with Ivy a writer in it (10).
   const clubSlot = '5hh7n7mhubqn6';
   const club = formatAddress(id, SPACE_KIND, clubSlot);
   const inClub = (n: number, o: { at: number; kind: string; slot?: string; body: Body; space?: string; who?: 'heidi' | 'ivy' }): AnkhRecord => {
@@ -613,7 +614,7 @@ function keyVectors() {
   const clubReaction = inClub(1, { at: 500_400, kind: K.reaction, slot: formatAddress(ivy.identity, K.post, ivyInClub.slot!, club), body: { content: '+' } });
   const ivySpam = inClub(0, { who: 'ivy', at: 500_500, kind: K.note, body: { content: 'Buy now.' } });
   const ivyPublicPost = formatAddress(ivy.identity, K.post, ivyPost.slot!);
-  // The app's first message on its channel, sealed to the signer (10 §4). This
+  // The app's first message on its channel, sealed to the signer (09 §4). This
   // implementation doesn't seal, so the ciphertext is SHA-256("vector/sealed:<i>")
   // blocks as long as a seal of the request: c (1,088), the nonce (24), the
   // request and the tag (16) (06 §2).
@@ -659,8 +660,7 @@ function keyVectors() {
       record: addressable(1, { at: 400_000, kind: K.profile, slot: '', body: {
           name: 'Heidi',
           avatar: { url: 'https://heidi.example/avatar.jpg', type: 'image/jpeg', width: 400, height: 400, alt: 'Heidi, smiling' },
-          links: ['https://heidi.example', 'https://blog.heidi.example/'],
-          lightning: 'heidi@getalby.com',
+          website: 'https://heidi.example/',
           content: 'Testing Ankh.',
         },
       }),
@@ -670,7 +670,17 @@ function keyVectors() {
       name: 'a profile whose avatar is a URL rather than a media object: invalid',
       record: addressable(1, { at: 401_500, kind: K.profile, slot: '', body: { name: 'Heidi', avatar: 'https://heidi.example/avatar.jpg' } as unknown as Body }),
     },
-    { name: 'a profile whose lightning address isn\'t user@domain: invalid', record: addressable(1, { at: 401_600, kind: K.profile, slot: '', body: { name: 'Heidi', lightning: 'lnurl1dp68gurn8ghj7' } }) },
+    { name: 'a profile whose website is no absolute URL: invalid', record: addressable(1, { at: 401_600, kind: K.profile, slot: '', body: { name: 'Heidi', website: 'heidi.example' } }) },
+    {
+      name: 'payment methods, a Lightning address first, then a silent-payment address and a Monero one: valid',
+      record: addressable(1, { at: 401_700, kind: K['payment-methods'], slot: '', body: { methods: [
+        'lightning:heidi@getalby.com',
+        'bitcoin:sp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc9pkqwv',
+        'monero:4AdUndXHHZ6cfufTMvppY6JwXNouMBzSkbLYfpAV5Usx3skxNgYeYTRj5UzqtReoS44qo9mtmXCqY45DJ852K5Jv2684Rge',
+      ] } }),
+    },
+    { name: 'payment methods with a Lightning address that is no URI: invalid', record: addressable(1, { at: 401_800, kind: K['payment-methods'], slot: '', body: { methods: ['heidi@getalby.com'] } }) },
+    { name: 'payment methods with none: invalid', record: addressable(1, { at: 401_900, kind: K['payment-methods'], slot: '', body: { methods: [] } }) },
     { name: 'a statement with a slot, though its kind is regular: invalid', record: addressable(1, { at: 402_000, kind: K.statement, slot: 'x', body: { content: 'x' } }) },
     { name: 'a statement without its required content: invalid', record: regular(1, { at: 403_000, body: { topics: ['ankh'] } }) },
     {
@@ -984,7 +994,7 @@ function keyVectors() {
     const hll = store.hll(q.query, undefined, q.as);
     return { ...q, expected, hll: hllEncode(hll), estimate: hllEstimate(hll) };
   });
-  // Publishing into spaces (11 §6.1), step by step, to a store holding the
+  // Publishing into spaces (10 §6.1), step by step, to a store holding the
   // key records above, Judy's, and the vectors' kinds: a hidden space and a
   // listed one, each owned by Heidi, with Ivy a writer in both.
   const judy = makeIdentity('vector/judy');
@@ -1067,20 +1077,20 @@ function keyVectors() {
 
   return {
     keysFile: {
-      description: 'An slh128s identity with four falcon512 keys: one revoked as compromised, one with an until time that is renewed, one retired, and one limited by allow to notes tagged chess (03 §1.1), and a key of a type this version doesn\'t support, ML-DSA-44, which what it signs can\'t be checked by (03 §1); and another identity with one key (02, 03); and the connection identities of an app and a signer, with one key each (10 §1).',
+      description: 'An slh128s identity with four falcon512 keys: one revoked as compromised, one with an until time that is renewed, one retired, and one limited by allow to notes tagged chess (03 §1.1), and a key of a type this version doesn\'t support, ML-DSA-44, which what it signs can\'t be checked by (03 §1); and another identity with one key (02, 03); and the connection identities of an app and a signer, with one key each (09 §1).',
       identity: id,
       keyRecords: keyRecords,
       resolved: states,
     },
     recordsFile: {
-      description: `Records validated against the key records in keys.json (04), knowing the kinds 04 §7 lists and these kinds from kinds.json: ${VECTOR_KINDS.join(', ')}. In facets, bodies with the facets a client shows of them (09 §8), each with the text it covers.`,
+      description: `Records validated against the key records in keys.json (04), knowing the kinds 04 §7 lists and these kinds from kinds.json: ${VECTOR_KINDS.join(', ')}. In facets, bodies with the facets a client shows of them (08 §8), each with the text it covers.`,
       kinds: Object.fromEntries(VECTOR_KINDS.map((n) => [n, K[n]])),
       cases: checked,
       facets: facetCases,
     },
     queriesFile: {
       description:
-        'Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with keys (05 §3), as the ids of their records and of the key records sent with them, in order; and counts (05 §2.6) over the same store; and publishing into spaces (11 §6.1): steps published in order to a fresh store holding the key records in keys.json, judyKey and the definitions of the kinds records.json lists, each sent as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers; and challenges (05 §4.1): steps sent in order to another fresh store with the same key records, judyKey and definitions, asking the work in challengeWork, as a record published (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (11 §6.2); one without is anonymous.',
+        'Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with keys (05 §3), as the ids of their records and of the key records sent with them, in order; and counts (05 §2.6) over the same store; and publishing into spaces (10 §6.1): steps published in order to a fresh store holding the key records in keys.json, judyKey and the definitions of the kinds records.json lists, each sent as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers; and challenges (05 §4.1): steps sent in order to another fresh store with the same key records, judyKey and definitions, asking the work in challengeWork, as a record published (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (10 §6.2); one without is anonymous.',
       now: at(20_000_000_000),
       queries,
       answers,

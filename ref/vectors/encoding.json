@@ -1,5 +1,5 @@
 {
-  "description": "Canonical form, timestamps, keys as did:key, the slots of key records issuing them, signatures with fixed randomness, an identity, addresses, in spaces and not, and with an identity and a kind of forms a later version may add, regular records' URIs (01, 02, 11 §2), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its type of CID, DID method or type of key (01 §2, §4, §5, 02 §1), query URLs (05 §2.2), and HyperLogLog registers (05 §2.7).",
+  "description": "Canonical form, timestamps, keys as did:key, the slots of key records issuing them, signatures with fixed randomness, an identity, addresses, in spaces and not, and with an identity and a kind of forms a later version may add, regular records' URIs (01, 02, 10 §2), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its type of CID, DID method or type of key (01 §2, §4, §5, 02 §1), query URLs (05 §2.2), and HyperLogLog registers (05 §2.7).",
   "seedDerivation": "seed(label, n) = first n bytes of SHA-256(\"<label>:0\") || SHA-256(\"<label>:1\") ...; keys use label \"<alg>/<label>\"",
   "canonical": [
     {
@@ -109,9 +109,9 @@
       "name": "a profile: the empty slot",
       "valid": true,
       "author": "did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw",
-      "kind": "bafkreihxyrwbcvtw53kue4rpo636pocogmubgyr6egsxvnjya5m2kil5sm",
+      "kind": "bafkreicexefplejnsc6ye3gxlc5i5anleowupumbttxzpbcgocgnz72may",
       "slot": "",
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreihxyrwbcvtw53kue4rpo636pocogmubgyr6egsxvnjya5m2kil5sm/"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicexefplejnsc6ye3gxlc5i5anleowupumbttxzpbcgocgnz72may/"
     },
     {
       "name": "a key record: the slot is the CID of its key",

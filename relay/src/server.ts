@@ -333,7 +333,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
 
   /**
    * How long an answer may be cached, and by whom (05 §1.5). An answer to an
-   * authenticated request may depend on who asked (11 §6.4), so it is never
+   * authenticated request may depend on who asked (10 §6.4), so it is never
    * for shared caches.
    */
   function cacheControl(viewer: string | undefined, maxAge: number, swr = 30): string {

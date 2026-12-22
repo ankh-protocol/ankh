@@ -39,7 +39,7 @@ export interface ErrorBody {
   kind?: string;
   /** With `challenge-required`: what would let the request through, any one of them (05 §4.1). */
   challenges?: Challenge[];
-  /** With `space-missing`: the space the relay doesn't have, or won't say it has (11 §6.1). */
+  /** With `space-missing`: the space the relay doesn't have, or won't say it has (10 §6.1). */
   space?: string;
 }
 

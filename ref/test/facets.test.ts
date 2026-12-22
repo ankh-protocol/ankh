@@ -12,7 +12,7 @@ const ivy = makeIdentity('test/facets/ivy').identity;
 const npub = 'nostr:npub180cvv07tjdrrgpa0j7j7tmnyl2yr6yr7l8j4s3evf6u64th6gkwsyjh6w6';
 const actor = 'https://mastodon.social/users/Gargron';
 
-test('facets count code points, so an emoji before one is one, not two UTF-16 units (09 §8)', () => {
+test('facets count code points, so an emoji before one is one, not two UTF-16 units (08 §8)', () => {
   const content = '🚀 hi @ivy';
   const f = { start: 5, end: 9, feature: { variant: 'mention', uri: ivy } };
   assert.equal(facetText(content, f), '@ivy');
@@ -20,7 +20,7 @@ test('facets count code points, so an emoji before one is one, not two UTF-16 un
   assert.deepEqual(facetsOf({ content, mentions: [ivy], facets: [f] }), [f]);
 });
 
-test('a mention is a URI: an Ankh identity or an account elsewhere, in mentions as in its facet (09 §2, §8)', () => {
+test('a mention is a URI: an Ankh identity or an account elsewhere, in mentions as in its facet (08 §2, §8)', () => {
   const content = '@ivy @fiatjaf @Gargron';
   const facets: Body[] = [
     { start: 0, end: 4, feature: { variant: 'mention', uri: ivy } },
@@ -34,7 +34,7 @@ test('a mention is a URI: an Ankh identity or an account elsewhere, in mentions 
   assert.deepEqual(facetsOf({ ...body, mentions: [ivy] }), facets.slice(0, 1), 'a mention not in mentions is dropped');
 });
 
-test('a client drops facets that overlap, are out of order, are empty, end past the text, or name a topic not in topics (09 §8)', () => {
+test('a client drops facets that overlap, are out of order, are empty, end past the text, or name a topic not in topics (08 §8)', () => {
   const link = (start: number, end: number) => ({ start, end, feature: { variant: 'link', uri: 'https://example.com/' } });
   assert.deepEqual(facetsOf({ content: 'abcdef', facets: [link(0, 2), link(1, 3), link(2, 4)] }), [link(0, 2), link(2, 4)], 'one may start where the last ends');
   assert.deepEqual(facetsOf({ content: 'abcdef', facets: [link(3, 4), link(0, 1)] }), [link(3, 4)]);

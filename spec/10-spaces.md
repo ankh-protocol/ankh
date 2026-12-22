@@ -1,4 +1,4 @@
-# 11 Spaces
+# 10 Spaces
 
 **TL;DR:** a **space** holds records that aren't public. Its owner (an
 identity) lists the members; relays serve the space only to them. It lives on
@@ -79,7 +79,7 @@ part of every address in the space.
 - A **personal space** has the owner as its only member (bookmarks, drafts,
   mutes, settings). Have one per purpose; limit an app to one with a limited
   key ([03 §1.1](03-keys.md#11-limited-keys)) or a signer permission
-  ([08 §3](08-signers.md#3-permissions)).
+  ([07 §3](07-signers.md#3-permissions)).
 
 ## 2. Records in a space
 

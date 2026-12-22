@@ -1,4 +1,4 @@
-// 04 §3–8, 05 §2, §6 and 11 §6: kinds, storing versions, conflicts,
+// 04 §3–8, 05 §2, §6 and 10 §6: kinds, storing versions, conflicts,
 // expiration, deletion, spaces, queries and counts.
 //
 // A store with the rules a relay (or a client's local database) follows. It
@@ -92,15 +92,15 @@ export type DefinitionResult =
   | { ok: true; duplicate?: boolean; unindexed?: Record<string, string[]> }
   | { ok: false; code: 'invalid' | 'unsupported' | 'kind-refused'; message: string };
 
-/** Who may act in a space (11 §3): its owner, or a member in a role. */
+/** Who may act in a space (10 §3): its owner, or a member in a role. */
 export type SpaceRole = 'owner' | 'reader' | 'writer' | 'moderator';
 
-/** 11 §1: a space record's settings, with their defaults. */
+/** 10 §1: a space record's settings, with their defaults. */
 export function spaceSettings(e: Pick<AnkhRecord, 'body'>): { visibility: 'hidden' | 'listed' | 'public'; relays: string[] } {
   return { visibility: (e.body.visibility as 'hidden' | 'listed' | 'public' | undefined) ?? 'hidden', relays: e.body.relays as string[] };
 }
 
-/** Who deleted a record by id: its author, in a space or outside every space (04 §6, 11 §2). */
+/** Who deleted a record by id: its author, in a space or outside every space (04 §6, 10 §2). */
 const deleter = (author: string, space: string | undefined) => `${author} ${space ?? ''}`;
 
 /** 05 §2.1: how far after the relay's clock a record's time may be, in milliseconds. */
@@ -294,12 +294,12 @@ export class Store {
     return resolveKey(author, id, this.versions(formatAddress(author, KEY_KIND, id)));
   }
 
-  /** The current version of a space's record, or undefined if the store doesn't have the space (11 §1, §5). */
+  /** The current version of a space's record, or undefined if the store doesn't have the space (10 §1, §5). */
   spaceRecord(space: string): AnkhRecord | undefined {
     return this.current(space);
   }
 
-  /** What an identity may do in a space (11 §3), or undefined if nothing, or the store doesn't have the space. */
+  /** What an identity may do in a space (10 §3), or undefined if nothing, or the store doesn't have the space. */
   roleIn(space: string, who: string | undefined): SpaceRole | undefined {
     const owner = parseSpace(space)?.owner;
     if (who === undefined || owner === undefined || !this.spaceRecord(space)) return undefined;
@@ -308,19 +308,19 @@ export class Store {
     return member && (member.body.role as SpaceRole);
   }
 
-  /** 11 §6: whether an identity, or anyone if undefined, may read a space. */
+  /** 10 §6: whether an identity, or anyone if undefined, may read a space. */
   canRead(space: string, who: string | undefined): boolean {
     const e = this.spaceRecord(space);
     return e !== undefined && (spaceSettings(e).visibility === 'public' || this.roleIn(space, who) !== undefined);
   }
 
-  /** 11 §6: whether an identity, or anyone if undefined, may see that a space exists. */
+  /** 10 §6: whether an identity, or anyone if undefined, may see that a space exists. */
   canSee(space: string, who: string | undefined): boolean {
     const e = this.spaceRecord(space);
     return e !== undefined && (spaceSettings(e).visibility !== 'hidden' || this.canRead(space, who));
   }
 
-  /** 11 §6.2–6.3: whether a record can be served to an identity, or to anyone if undefined. */
+  /** 10 §6.2–6.3: whether a record can be served to an identity, or to anyone if undefined. */
   visible(e: AnkhRecord, viewer: string | undefined): boolean {
     if (e.space === undefined || this.canRead(e.space, viewer)) return true;
     // A listed space's record can be read by anyone; nothing else in it can.
@@ -328,14 +328,14 @@ export class Store {
   }
 
   /**
-   * 11 §6.1: whether the request may see the space a record is in, and its
+   * 10 §6.1: whether the request may see the space a record is in, and its
    * author may publish there. Someone who may not see the space gets the
    * same answer as for a space the store doesn't have.
    */
   private checkSpace(e: AnkhRecord & { space: string }, viewer: string | undefined): PutResult | undefined {
     const missing: PutResult = { ok: false, code: 'space-missing', space: e.space, message: 'publish the space record first' };
     const removes = namesOthers(e, this.definition(e.kind)!);
-    // A deletion of its author's own records needs no role, and its author may send it whatever they may see (11 §6.1).
+    // A deletion of its author's own records needs no role, and its author may send it whatever they may see (10 §6.1).
     if (e.kind === DELETION_KIND && !removes) return viewer === e.author || this.canSee(e.space, viewer) ? undefined : missing;
     const held = this.spaceRecord(e.space) !== undefined;
     // The space record is a space's first record, and needs nothing before it.
@@ -350,7 +350,7 @@ export class Store {
    * Validate a record against the kinds and the author's key records held
    * here (05 §2.1, §3, §6), check that relays take it from its key (03 §5),
    * and, in a space, that the request may see the space and the author may
-   * publish there (11 §6.1), and that it meets the gate's challenges (05
+   * publish there (10 §6.1), and that it meets the gate's challenges (05
    * §4.1), then store it. `viewer` is who the request is authenticated as, if
    * anyone (05 §4); `address`, where it came from.
    */
@@ -364,7 +364,7 @@ export class Store {
       // A record in forms this version doesn't support may be valid, so it isn't refused as invalid (04 §2, 05 §2.1).
       return { ok: false, code: err instanceof AnkhError && err.code === 'unsupported' ? 'unsupported' : 'invalid', message };
     }
-    // In a space, whether the relay has the record is told only to those who may see the space (11 §6.1).
+    // In a space, whether the relay has the record is told only to those who may see the space (10 §6.1).
     if (e.space === undefined && this.backend.get(e.id)) return { ok: true, duplicate: true };
     const keyRecords = e.kind === KEY_KIND ? [] : this.versions(formatAddress(e.author, KEY_KIND, e.key));
     const v = validateRecord(e, keyRecords, (k) => this.definition(k));
@@ -403,7 +403,7 @@ export class Store {
         if (refused) return refused;
       }
       const result = this.put(e);
-      // Which other versions an address in a space has is for those who may read it (11 §6.2).
+      // Which other versions an address in a space has is for those who may read it (10 §6.2).
       if (result.ok && !('stored' in result) && e.space !== undefined && !this.canRead(e.space, viewer)) {
         delete result.overwrote;
         delete result.current;
@@ -556,7 +556,7 @@ export class Store {
 
   /**
    * Remove what a deletion names, and keep it as a tombstone (04 §6). In a
-   * space, the owner's and moderators' remove anyone's records (11 §4).
+   * space, the owner's and moderators' remove anyone's records (10 §4).
    */
   private applyDeletion(d: AnkhRecord): void {
     const { ids, addresses } = deletedTargets(d);
@@ -579,7 +579,7 @@ export class Store {
       const versions = this.versions(address);
       if (versions.length === 0) continue;
       for (const v of versions) if (v.published <= time) this.backend.delete(v.id);
-      // A deleted space takes everything in it along, but its deletions (11 §5).
+      // A deleted space takes everything in it along, but its deletions (10 §5).
       if (this.versions(address).length === 0 && parseSpace(address)) this.backend.deleteSpace(address, [DELETION_KIND]);
     }
   }
@@ -684,7 +684,7 @@ export class Store {
    * `fields`, with the `meta` values they ask for, and a cursor if there may
    * be more. Throws `invalid:` for a malformed query and `unsupported:` for
    * one over the limits. `viewer` is who the request is authenticated as, if
-   * anyone, which decides what it may read in spaces (11 §6.2). `limit`
+   * anyone, which decides what it may read in spaces (10 §6.2). `limit`
    * applies when the query has none, and `maxLimit` caps either (05 §5).
    */
   page(input: unknown, o: { limits?: QueryLimits; viewer?: string; after?: string; limit?: number; maxLimit?: number } = {}): Page {
@@ -846,7 +846,7 @@ export class LiveQuery {
   }
 }
 
-/** Whether a role may delete others' records in a space (11 §4). */
+/** Whether a role may delete others' records in a space (10 §4). */
 function moderates(role: SpaceRole | undefined): boolean {
   return role === 'owner' || role === 'moderator';
 }

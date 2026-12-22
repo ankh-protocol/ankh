@@ -155,7 +155,7 @@ ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreiaizzkvaoskyd
 ```
 
 - Six segments: a space's address (kind `space` or unsupported), then the
-  record's ([11 §2](11-spaces.md#2-records-in-a-space)). Space records use
+  record's ([10 §2](10-spaces.md#2-records-in-a-space)). Space records use
   three.
 - Two segments, or five in a space: a **regular record**, by its author and
   id. A record's URI is its address if it has one, else this.

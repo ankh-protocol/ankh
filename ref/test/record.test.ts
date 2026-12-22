@@ -204,7 +204,7 @@ test('the body follows its kind: required fields, no others, each of its type al
   assert.match(reason(post(text('hi', { topics: 'a' }))), /body.topics: must be an array/);
   assert.match(reason(post(text('hi', { media: [{ variant: 'image', width: 3 }] }))), /body.media\[0\]: missing url/);
   assert.match(reason(post(text('hi', { media: [{ variant: 'image', url: 'https://example.com/a.jpg', bytes: 3 }] }))), /body.media\[0\]: unknown member bytes/);
-  // Media (09 §3): an image, a video or a sound, by variant, checked all the way down.
+  // Media (08 §3): an image, a video or a sound, by variant, checked all the way down.
   const photo = { variant: 'image', url: 'https://example.com/a.jpg', type: 'image/jpeg', cid: cidOf({ photo: 1 }), size: 48_213, width: 1200, height: 800, alt: 'A cat', thumbhash: '1QcSHQRnh493V4dIh4eXh1h4kJUI' };
   const poster = { url: 'https://example.com/b.jpg', type: 'image/jpeg', thumbhash: '3OcRJYB4d3h_iIeHeEh3eIhw-j3A' };
   const clip = { variant: 'video', url: 'https://example.com/b.mp4', type: 'video/mp4', width: 1920, height: 1080, durationMs: 12_000, poster };

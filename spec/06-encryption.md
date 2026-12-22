@@ -5,7 +5,7 @@
 encryption key; `seal` encrypts to it, `box` encrypts under a shared key.
 
 > **Status:** sealing (§2) is used by channels
-> ([10 §4](10-channels.md#4-encryption)) and remote signers. Private messages
+> ([09 §4](09-channels.md#4-encryption)) and remote signers. Private messages
 > and groups: [to do](../docs/todo.md#direct-messages-and-giftwraps).
 
 ## 1. Encryption keys
@@ -59,7 +59,7 @@ seal(ek, context, aad, m) = c ‖ box(HKDF-SHA256(ikm = ss, salt = "", info = UT
   ciphertext ‖ 16-byte tag.
 - `ek`: an encryption key (§1). `c`: 1,088 bytes. `ss`: 32 bytes; the sealer
   keeps it for protocols that derive keys from it
-  ([10 §4](10-channels.md#4-encryption)).
+  ([09 §4](09-channels.md#4-encryption)).
 - `context` separates uses ([01 §6](01-encoding.md#6-signatures)).
 - Encoded as base64url ([01 §3](01-encoding.md#3-binary-values)).
 
@@ -70,4 +70,4 @@ fails, and MUST NOT use any of its plaintext.
 
 | Context (ASCII) | Used for |
 | --- | --- |
-| `ankh/v1/channel` | each side's first message on a channel ([10 §4](10-channels.md#4-encryption)) |
+| `ankh/v1/channel` | each side's first message on a channel ([09 §4](09-channels.md#4-encryption)) |

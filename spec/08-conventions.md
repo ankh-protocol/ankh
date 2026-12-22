@@ -1,4 +1,4 @@
-# 09 Conventions
+# 08 Conventions
 
 **TL;DR:** how kinds SHOULD name and shape common things, so one query
 (`{"body.mentions": <me>}`) works across kinds and clients can show kinds

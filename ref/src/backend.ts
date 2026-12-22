@@ -1,5 +1,5 @@
 // Where a Store keeps what it holds. The rules for storing, deleting and
-// reading records (04 §4–8, 05 §2, 11 §6) are the Store's; a backend only
+// reading records (04 §4–8, 05 §2, 10 §6) are the Store's; a backend only
 // keeps records and the few facts the rules need, and finds candidates for a
 // query, which the Store checks one by one. `MemoryBackend` keeps everything
 // in maps; a relay keeps it in a database (see relay/).
@@ -60,7 +60,7 @@ export interface Backend {
    */
   insert(e: AnkhRecord, received: string, index: IndexMap, indexed: Record<string, unknown>): void;
   delete(id: string): void;
-  /** Delete everything in a space but the records of the kinds in `keep` (11 §5). */
+  /** Delete everything in a space but the records of the kinds in `keep` (10 §5). */
   deleteSpace(space: string, keep: readonly string[]): void;
   /** When an address was last deleted: the `published` of the latest deletion of it. */
   tombstone(address: string): string | undefined;
@@ -68,7 +68,7 @@ export interface Backend {
   /** Whether a deletion by `by` (its author and space) named this id (04 §6). */
   isDeleted(id: string, by: string): boolean;
   addDeleted(id: string, by: string): void;
-  /** Whether a deletion by this space's owner or a moderator named this id (11 §4). */
+  /** Whether a deletion by this space's owner or a moderator named this id (10 §4). */
   isRemoved(id: string, space: string): boolean;
   addRemoved(id: string, space: string): void;
   /** Kinds learned from their definitions (05 §6). */

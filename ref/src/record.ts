@@ -46,7 +46,7 @@ export interface AnkhRecord {
   updated?: string;
   /** Which instance of the kind. Addressable records only. */
   slot?: string;
-  /** The space the record is in, as its space record's address (11 §2). Absent on a public record. */
+  /** The space the record is in, as its space record's address (10 §2). Absent on a public record. */
   space?: string;
   /** The versions at the address its author had seen and this one replaces: the current one, and any others it takes in (04 §4.1). */
   prev?: string[];
@@ -81,7 +81,7 @@ export function timeOf(e: Pick<AnkhRecord, 'published' | 'updated'>): string {
   return e.updated ?? e.published;
 }
 
-/** The address of an addressable record (04 §4.1): in its space, if it's in one (11 §2). */
+/** The address of an addressable record (04 §4.1): in its space, if it's in one (10 §2). */
 export function addressOf(e: Pick<AnkhRecord, 'author' | 'kind' | 'slot' | 'space'>): string {
   if (e.slot === undefined) fail('invalid', 'a regular record has no address');
   return formatAddress(e.author, e.kind, e.slot, e.space);
@@ -97,7 +97,7 @@ export function uriOf(e: Pick<AnkhRecord, 'author' | 'kind' | 'slot' | 'space' |
 }
 
 /**
- * 04 §4.3, 09 §2: what a record says of one it refers to, in `refs`: its URI,
+ * 04 §4.3, 08 §2: what a record says of one it refers to, in `refs`: its URI,
  * the id of the version seen, and relays as hints of where to find it.
  */
 export function refOf(e: Pick<AnkhRecord, 'author' | 'kind' | 'slot' | 'space' | 'id'>, relays?: string[]): Body {
@@ -181,8 +181,8 @@ export function deletedTargets(e: Pick<AnkhRecord, 'body'>): { ids: string[]; ad
 }
 
 /**
- * 04 §6, 11 §4: the rules of deletions beyond their definition. It names at
- * least one record or address, and every address is in its own space (11 §2)
+ * 04 §6, 10 §4: the rules of deletions beyond their definition. It names at
+ * least one record or address, and every address is in its own space (10 §2)
  * and its author's, or, in a space, anyone's but the space record and member
  * records, which are the owner's alone; whether its author may name others'
  * is the store's to decide, from the roles it holds. Whether an address's
@@ -200,7 +200,7 @@ function checkTargets(x: AnkhRecord, d: Definition, lookup: KindLookup): void {
     if (target.space === 'same' && a.space !== x.space) fail('invalid', `${value}: must be in the same space as the record`);
     if (target.author !== undefined && a.author !== x.author) {
       if (target.author === 'self' || x.space === undefined) fail('invalid', `${value}: outside spaces, must be its author's`);
-      // A moderator's reach in a space never covers its space record or member records (11 §4).
+      // A moderator's reach in a space never covers its space record or member records (10 §4).
       if (a.kind === SPACE_KIND || a.kind === MEMBER_KIND) fail('invalid', `${value}: only the owner names the space record and member records`);
     }
     if (target.deletable) {
@@ -211,7 +211,7 @@ function checkTargets(x: AnkhRecord, d: Definition, lookup: KindLookup): void {
 }
 
 /**
- * 11 §4: does a record name others' records through a target that lets the
+ * 10 §4: does a record name others' records through a target that lets the
  * space's owner and moderators do so, so that it needs that role?
  */
 export function namesOthers(x: AnkhRecord, d: Definition): boolean {
@@ -231,14 +231,14 @@ function lookupAddressed(kind: string, lookup: KindLookup): Definition {
   return d;
 }
 
-/** 11 §3: a member record is the owner's, and never names the owner. */
+/** 10 §3: a member record is the owner's, and never names the owner. */
 function checkMember(x: AnkhRecord): void {
   const owner = parseSpace(x.space)!.owner;
   if (x.author !== owner) fail('invalid', 'only the space\'s owner names its members');
   if (x.slot === owner) fail('invalid', 'the owner is a member of its space without a member record');
 }
 
-/** 11 §2: the rules for `space` that need no definition. */
+/** 10 §2: the rules for `space` that need no definition. */
 function checkSpace(x: Record<string, unknown>): void {
   if ('space' in x) {
     const space = parseSpace(x.space);

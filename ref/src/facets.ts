@@ -1,5 +1,5 @@
 // Facets: ranges of a post's or a comment's text marked as a mention, a link
-// or a topic (09 §8, 04 §7.3).
+// or a topic (08 §8, 04 §7.3).
 
 import type { Body } from './record.ts';
 
@@ -18,7 +18,7 @@ export function facetText(content: string, facet: Pick<Facet, 'start' | 'end'>):
 const strings = (x: unknown): Set<string> => new Set(Array.isArray(x) ? x.filter((v): v is string => typeof v === 'string') : []);
 
 /**
- * The facets of a valid body a client shows (09 §8): those in order, each
+ * The facets of a valid body a client shows (08 §8): those in order, each
  * starting where the one before ends or later, ending after it starts and
  * within `content`, whose mention is in `mentions` or topic in `topics`. A
  * relay can't check these, since a definition relates no field to another;

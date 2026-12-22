@@ -642,7 +642,7 @@ function matchDoc(doc: AnkhRecord | Doc, f: Filter, c: Context, inElement: boole
 /**
  * 05 §2.2: does a filter name spaces, with a condition on `space` at its top
  * level: an address, `$eq` or `$in`, or `$exists: true`? Only then does it
- * match records in a space (11 §6.2).
+ * match records in a space (10 §6.2).
  */
 export function namesSpaces(f: Filter): boolean {
   const v = f.space;

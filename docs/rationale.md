@@ -292,7 +292,7 @@ number that is wrong for anyone priced on their own.
 
 **A reader with no identity makes one for the relay**
 ([05 §4.2](../spec/05-relays.md#42-identities-for-one-relay)), as each side
-of a channel does ([10 §1](../spec/10-channels.md#1-connection-identities)).
+of a channel does ([09 §1](../spec/09-channels.md#1-connection-identities)).
 
 - It costs the client a root and one signed key record, once per relay.
 - What it costs the relay is a ~12 KB key record. So that is where a relay
@@ -319,7 +319,7 @@ of a channel does ([10 §1](../spec/10-channels.md#1-connection-identities)).
   covers replaceable records (slot `""`) and ephemeral ones (a short
   `expires`).
 - Addressable is the default. Posts get random slots, so authors can fix
-  them ([09 §4](../spec/09-conventions.md#4-storage-references-and-slots)).
+  them ([08 §4](../spec/08-conventions.md#4-storage-references-and-slots)).
 
 Rejected: everything addressable (finality is lost), Nostr's four ranges,
 and a `ulid` slot type (nothing sorts by slot).
@@ -377,7 +377,7 @@ hints keyed by URI, since member names are camelCase.
 ### Facets mark plain text
 
 **`content` is plain text; `facets` mark mentions, links and topics in it by
-code points** ([09 §8](../spec/09-conventions.md#8-facets)), as Bluesky does.
+code points** ([08 §8](../spec/08-conventions.md#8-facets)), as Bluesky does.
 
 - A client that knows no facets, and `$text`, see only the words.
 - Identities are long: a Falcon-512 one is about 1,200 characters. Markdown
@@ -397,7 +397,7 @@ links, `ref:N` Markdown links, and text split into segments.
 ### Mentions are URIs
 
 **`mentions` holds URIs: an Ankh identity, `nostr:npub1…`, an ActivityPub
-actor's id, a Bluesky DID** ([09 §2](../spec/09-conventions.md#2-common-fields)).
+actor's id, a Bluesky DID** ([08 §2](../spec/08-conventions.md#2-common-fields)).
 
 - An identity is a `did:` URI, so one field names anyone, and
   `{"body.mentions": <me>}` is the same query it was.
@@ -415,10 +415,30 @@ The cost: `url` doesn't check that a `did:key:` mention is a well-formed
 identity, so a malformed one is valid and notifies no one. Rejected: a
 separate `accounts` field, and leaving accounts elsewhere unindexed.
 
+### Profiles are small; payment methods are their own kind
+
+**A profile is a name, two pictures, a website and a bio; how to pay its
+author is `payment-methods`, a list of URIs**
+([04 §7.1](../spec/04-records.md#71-profiles),
+[§7.4](../spec/04-records.md#74-payment-methods)).
+
+- Every feed fetches profiles, and few readers pay. Methods kept apart
+  leave the profile about the same size for everyone.
+- A wallet's key can be limited to the kind, so it keeps addresses current
+  without being able to change a name.
+- Each URI is its scheme's own (`lightning:`, `bitcoin:`, `monero:`), which
+  wallets already open. `payto:` (RFC 8905) wraps them in a scheme few
+  wallets know; one `lightning` field knows only one network.
+- One `website`, not a list of links: accounts elsewhere want verifying,
+  which isn't designed yet ([to do](todo.md#profiles)).
+
+Rejected for now: a name on a domain (NIP-05's), until it's decided which
+web standard names an identity ([to do](todo.md#profiles)).
+
 ### Media are images, videos and sounds
 
 **A post's media is a union by `variant`; single pictures are `image`; a
-file's hash is its `cid`** ([09 §3](../spec/09-conventions.md#3-media)).
+file's hash is its `cid`** ([08 §3](../spec/08-conventions.md#3-media)).
 
 - Each variant takes only what it has: no `durationMs` on a picture, no
   `width` on a sound, and an avatar can't be a video.
@@ -642,7 +662,7 @@ which has no lengths, ranges or patterns.
   indexed.
 - Open kinds still follow the body's rules. A member that catches on belongs
   in the next version of the kind
-  ([09 §7](../spec/09-conventions.md#7-kinds-over-time)).
+  ([08 §7](../spec/08-conventions.md#7-kinds-over-time)).
 - Definitions themselves stay closed, so relays fail safe.
 
 Rejected: `anyOf`/`oneOf`, and untagged unions of the same JSON type.
@@ -756,7 +776,7 @@ close.
 ### One interface for signers
 
 **One set of methods, permissions and errors, over every transport**
-([08](../spec/08-signers.md)).
+([07](../spec/07-signers.md)).
 
 - Nostr has four signer interfaces (NIP-07, 46, 55, 5F), each different.
 - There is no current account: every call names an identity.
@@ -764,7 +784,7 @@ close.
   definition.
 - The client writes the record. Relays stop future-dating for everyone.
 - `derive` gives apps secrets.
-- Remote signers run over channels ([10](../spec/10-channels.md)), one
+- Remote signers run over channels ([09](../spec/09-channels.md)), one
   envelope for signers, wallets and services, with one identity per side.
 
 Rejected: per-transport APIs, and the signer filling in time and slot.
@@ -772,10 +792,10 @@ Rejected: per-transport APIs, and the signer filling in time and slot.
 ### Spaces are records
 
 **A space is records signed by its owner: the space and its members**
-([11](../spec/11-spaces.md)).
+([10](../spec/10-spaces.md)).
 
 - Moderators remove records with deletions that name others' records
-  ([11 §4](../spec/11-spaces.md#4-removal)), not a kind of their own: the
+  ([10 §4](../spec/10-spaces.md#4-removal)), not a kind of their own: the
   schema and what relays do are a deletion's, and only who may name what
   differs, which comparing authors tells.
 

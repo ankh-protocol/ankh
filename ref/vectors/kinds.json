@@ -319,25 +319,9 @@
             "type": "ref",
             "to": "image"
           },
-          "links": {
-            "type": "array",
-            "of": {
-              "type": "url",
-              "max": 2048
-            },
-            "max": 16
-          },
-          "nameAddress": {
-            "type": "string",
-            "max": 256,
-            "index": [
-              "prefix"
-            ]
-          },
-          "lightning": {
-            "type": "string",
-            "max": 256,
-            "pattern": "[a-z0-9._+\\-]+@[a-z0-9\\-]+(\\.[a-z0-9\\-]+)+"
+          "website": {
+            "type": "url",
+            "max": 2048
           },
           "bot": {
             "type": "boolean"
@@ -351,19 +335,44 @@
           }
         }
       },
-      "id": "bafkreihxyrwbcvtw53kue4rpo636pocogmubgyr6egsxvnjya5m2kil5sm",
+      "id": "bafkreicexefplejnsc6ye3gxlc5i5anleowupumbttxzpbcgocgnz72may",
       "indexes": {
         "name": [
           "prefix",
           "text"
         ],
-        "nameAddress": [
-          "prefix"
-        ],
         "content": [
           "text"
         ]
       }
+    },
+    {
+      "name": "payment-methods (the spec's)",
+      "definition": {
+        "name": "payment-methods",
+        "storage": "addressable",
+        "slot": {
+          "type": "string",
+          "max": 0
+        },
+        "fields": {
+          "methods": {
+            "type": "array",
+            "of": {
+              "type": "url",
+              "max": 2048
+            },
+            "min": 1,
+            "max": 16,
+            "unique": true
+          }
+        },
+        "required": [
+          "methods"
+        ]
+      },
+      "id": "bafkreifo5usjyfok76e4bixrugwr7wkzcvygp5wz2nxnghpgqujg3j35wm",
+      "indexes": {}
     },
     {
       "name": "kind-info (the spec's)",
@@ -3568,7 +3577,7 @@
     },
     {
       "name": "note's definition at another kind: refused",
-      "cid": "bafkreihxyrwbcvtw53kue4rpo636pocogmubgyr6egsxvnjya5m2kil5sm",
+      "cid": "bafkreicexefplejnsc6ye3gxlc5i5anleowupumbttxzpbcgocgnz72may",
       "bytes": "eyJmaWVsZHMiOnsiY29udGVudCI6eyJ0eXBlIjoic3RyaW5nIn0sInRvcGljcyI6eyJvZiI6eyJ0eXBlIjoic3RyaW5nIn0sInR5cGUiOiJhcnJheSJ9fSwibmFtZSI6Im5vdGUiLCJzdG9yYWdlIjoicmVndWxhciJ9",
       "expected": {
         "status": 400,

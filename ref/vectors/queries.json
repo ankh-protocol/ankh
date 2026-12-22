@@ -1,5 +1,5 @@
 {
-  "description": "Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with keys (05 §3), as the ids of their records and of the key records sent with them, in order; and counts (05 §2.6) over the same store; and publishing into spaces (11 §6.1): steps published in order to a fresh store holding the key records in keys.json, judyKey and the definitions of the kinds records.json lists, each sent as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers; and challenges (05 §4.1): steps sent in order to another fresh store with the same key records, judyKey and definitions, asking the work in challengeWork, as a record published (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (11 §6.2); one without is anonymous.",
+  "description": "Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with keys (05 §3), as the ids of their records and of the key records sent with them, in order; and counts (05 §2.6) over the same store; and publishing into spaces (10 §6.1): steps published in order to a fresh store holding the key records in keys.json, judyKey and the definitions of the kinds records.json lists, each sent as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers; and challenges (05 §4.1): steps sent in order to another fresh store with the same key records, judyKey and definitions, asking the work in challengeWork, as a record published (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (10 §6.2); one without is anonymous.",
   "now": "2026-07-26T11:33:20.000Z",
   "queries": [
     {
@@ -151,7 +151,7 @@
           "kind": {
             "$in": [
               "bafkreidc6lc4hs6twqxrrymypw6cqkosvtfnzwyt7cibwoz7jiij7vcmsu",
-              "bafkreihxyrwbcvtw53kue4rpo636pocogmubgyr6egsxvnjya5m2kil5sm"
+              "bafkreicexefplejnsc6ye3gxlc5i5anleowupumbttxzpbcgocgnz72may"
             ]
           }
         },
@@ -161,7 +161,7 @@
       },
       "expected": [
         "bafkreig7qlmdm6ihg3buz2kgmjve7ne5juwbm7rk7nac6ftgah57iaoqym",
-        "bafkreietenk2gnhsp7ohwhrzvtlwiodimxwfvsdpmumbxn7c5v452xyw4e",
+        "bafkreig6cbpw7uz74oczeeuvnyzecm3b52vflxyxfu43lewuk2odvs5xaa",
         "bafkreicsp5cmikzbjojv6tbiov33ocbehwbwtnxfqyjvwhblsorsvpx52q",
         "bafkreiavfwoabja5loyua6kppsvn5xn6dct564hxwyhw5zxnyamtlhqktu",
         "bafkreiemobbu4imel3s6evjdsuhs7dfj5v52mjea5er3yek2byn3kvi43y",
@@ -182,7 +182,7 @@
       },
       "expected": [
         "bafkreibxfeqmywkuvgb5qwdqwxcj6hhq5uhpt5qavajva6wghn3zgryw4m",
-        "bafkreihskmwzkh5fsqswadddtkyhlhvi6kzvxbjlmcke4mn7o4yrrl2xbq",
+        "bafkreicuzqebo7mqxecy4quc336t6zii22sbxyljhhiaoqsd32wbyfp2eq",
         "bafkreici44lm6qk2hp7tvzsvblmgkvf2uxdvzxtsb36vjrcjvy3xbeeivq",
         "bafkreiasem3hotunsmou73ocpwut7ka6xqabn3mwf73uyec2gupsj7hrom",
         "bafkreiheebsdc2gmlbvffkxrzxvcloqxzz3xiu7mhyrakyrbjwchpkui7q",
@@ -213,7 +213,8 @@
         "bafkreibkb32alxokm5wlbehhtsokpegkbwmfvqzzhcllx4ubjslhetlxhu",
         "bafkreihlokzqho32ohswz3hrt4cdfilnyf6d7x5paku6zyvk7uprleyvgq",
         "bafkreieto7olwaoihwa25zsvynjnmgtwa4zxkxah3yg2yiydyrucn4mo6q",
-        "bafkreietenk2gnhsp7ohwhrzvtlwiodimxwfvsdpmumbxn7c5v452xyw4e",
+        "bafkreiheq6al3phlpq5hxa7gzfv62dr64nvvq3epammlscqncrd27sxuoi",
+        "bafkreig6cbpw7uz74oczeeuvnyzecm3b52vflxyxfu43lewuk2odvs5xaa",
         "bafkreiceup6ang2x3bliqhn3lifycnm7bbv5axnr5syk6w73py5dbfce5a",
         "bafkreifptwixtmjngufirvwursd73bswi5moa5ogpxspiyoroex6nz3rue",
         "bafkreifyazwr2d5syhyaein27lzjxyhigxlj7zcua7n22a7h445l64q2ya",
@@ -315,14 +316,14 @@
       "name": "autocomplete on a profile name",
       "query": {
         "where": {
-          "kind": "bafkreihxyrwbcvtw53kue4rpo636pocogmubgyr6egsxvnjya5m2kil5sm",
+          "kind": "bafkreicexefplejnsc6ye3gxlc5i5anleowupumbttxzpbcgocgnz72may",
           "body.name": {
             "$prefix": "hei"
           }
         }
       },
       "expected": [
-        "bafkreietenk2gnhsp7ohwhrzvtlwiodimxwfvsdpmumbxn7c5v452xyw4e"
+        "bafkreig6cbpw7uz74oczeeuvnyzecm3b52vflxyxfu43lewuk2odvs5xaa"
       ]
     },
     {
@@ -353,7 +354,7 @@
         }
       },
       "expected": [
-        "bafkreietenk2gnhsp7ohwhrzvtlwiodimxwfvsdpmumbxn7c5v452xyw4e"
+        "bafkreig6cbpw7uz74oczeeuvnyzecm3b52vflxyxfu43lewuk2odvs5xaa"
       ]
     },
     {
@@ -364,7 +365,7 @@
         }
       },
       "expected": [
-        "bafkreietenk2gnhsp7ohwhrzvtlwiodimxwfvsdpmumbxn7c5v452xyw4e"
+        "bafkreig6cbpw7uz74oczeeuvnyzecm3b52vflxyxfu43lewuk2odvs5xaa"
       ]
     },
     {
@@ -451,7 +452,7 @@
         }
       },
       "expected": [
-        "bafkreihskmwzkh5fsqswadddtkyhlhvi6kzvxbjlmcke4mn7o4yrrl2xbq",
+        "bafkreicuzqebo7mqxecy4quc336t6zii22sbxyljhhiaoqsd32wbyfp2eq",
         "bafkreici44lm6qk2hp7tvzsvblmgkvf2uxdvzxtsb36vjrcjvy3xbeeivq",
         "bafkreiasem3hotunsmou73ocpwut7ka6xqabn3mwf73uyec2gupsj7hrom",
         "bafkreiheebsdc2gmlbvffkxrzxvcloqxzz3xiu7mhyrakyrbjwchpkui7q",
@@ -481,7 +482,8 @@
         "bafkreibkb32alxokm5wlbehhtsokpegkbwmfvqzzhcllx4ubjslhetlxhu",
         "bafkreihlokzqho32ohswz3hrt4cdfilnyf6d7x5paku6zyvk7uprleyvgq",
         "bafkreieto7olwaoihwa25zsvynjnmgtwa4zxkxah3yg2yiydyrucn4mo6q",
-        "bafkreietenk2gnhsp7ohwhrzvtlwiodimxwfvsdpmumbxn7c5v452xyw4e",
+        "bafkreiheq6al3phlpq5hxa7gzfv62dr64nvvq3epammlscqncrd27sxuoi",
+        "bafkreig6cbpw7uz74oczeeuvnyzecm3b52vflxyxfu43lewuk2odvs5xaa",
         "bafkreiceup6ang2x3bliqhn3lifycnm7bbv5axnr5syk6w73py5dbfce5a",
         "bafkreifptwixtmjngufirvwursd73bswi5moa5ogpxspiyoroex6nz3rue",
         "bafkreiciruiy3mpfvzb5qfucqymddr6vrmxvc7d67m2zdrnrnqhgoasyeu",

@@ -1,5 +1,5 @@
 // 01 §8 and 04 §4.1: addresses, `ankh:<identity>/<kind>/<slot>`, and in a
-// space (11 §2), the space's address followed by `/<identity>/<kind>/<slot>`;
+// space (10 §2), the space's address followed by `/<identity>/<kind>/<slot>`;
 // and regular records' URIs, `ankh:<identity>/<id>`, in a space after its
 // address.
 
@@ -51,7 +51,7 @@ const maybeSpace = (kind: string) => kind === SPACE_KIND || !isCid(kind);
 
 /**
  * 01 §8: the parts of an address in its one canonical form: an identity, a
- * kind (a CID, 04 §3.1) and a slot, and the space it is in, if any (11 §2).
+ * kind (a CID, 04 §3.1) and a slot, and the space it is in, if any (10 §2).
  * A space record's address is its own space. Undefined if it isn't one. The
  * identity and kinds need only be well-formed (01 §8).
  */
@@ -65,7 +65,7 @@ export function parseAddress(s: unknown): Address | undefined {
   if (parts.length !== 6) return undefined;
   const space = parseTriple(parts.slice(0, 3));
   const a = parseTriple(parts.slice(3));
-  // A space is never inside another (11 §1).
+  // A space is never inside another (10 §1).
   if (!space || !maybeSpace(space.kind) || !a || a.kind === SPACE_KIND) return undefined;
   return { ...a, space: SCHEME + parts.slice(0, 3).join('/') };
 }
@@ -104,7 +104,7 @@ export function isAddress(x: unknown): x is string {
   return parseAddress(x) !== undefined;
 }
 
-/** 11 §1: the owner and slot of a space, from its address. Undefined if it isn't a space record's address. */
+/** 10 §1: the owner and slot of a space, from its address. Undefined if it isn't a space record's address. */
 export function parseSpace(s: unknown): { owner: string; slot: string } | undefined {
   const a = parseAddress(s);
   return a && a.kind === SPACE_KIND && a.space === s ? { owner: a.author, slot: a.slot } : undefined;

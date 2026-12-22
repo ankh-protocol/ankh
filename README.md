@@ -37,11 +37,10 @@ is gone. Ankh fixes that:
 | [04 Records](spec/04-records.md) | The record format, kinds and their definitions, addresses and versions, expiration, deletion |
 | [05 Relays](spec/05-relays.md) | The HTTP API: publishing, queries and joins, indexes, subscriptions, counts, auth, `/kinds/` |
 | [06 Encryption](spec/06-encryption.md) | ML-KEM keys, sealing, groups |
-| [07 Names](spec/07-names.md) | Human-readable names over HTTPS |
-| [08 Signers](spec/08-signers.md) | One signer interface for browsers, Unix sockets, Android and relays |
-| [09 Conventions](spec/09-conventions.md) | Shared fields, media, references, slots, evolving kinds |
-| [10 Channels](spec/10-channels.md) | Encrypted requests and responses between programs through relays |
-| [11 Spaces](spec/11-spaces.md) | Records only members can read, enforced by any relay |
+| [07 Signers](spec/07-signers.md) | One signer interface for browsers, Unix sockets, Android and relays |
+| [08 Conventions](spec/08-conventions.md) | Shared fields, media, references, slots, evolving kinds |
+| [09 Channels](spec/09-channels.md) | Encrypted requests and responses between programs through relays |
+| [10 Spaces](spec/10-spaces.md) | Records only members can read, enforced by any relay |
 
 Also: [Coming from Nostr](docs/from-nostr.md),
 [Rationale](docs/rationale.md), [To do](docs/todo.md).

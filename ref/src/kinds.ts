@@ -61,7 +61,7 @@ export interface Type {
 
 /** 04 §3.3: what the record an id or address names must be. */
 export interface Target {
-  /** `self`: the record's author's. `self-or-moderator`: also anyone's in a space, from its owner or a moderator (11 §4). */
+  /** `self`: the record's author's. `self-or-moderator`: also anyone's in a space, from its owner or a moderator (10 §4). */
   author?: 'self' | 'self-or-moderator';
   /** `same`: in the record's space, or public with it. */
   space?: 'same';
@@ -87,7 +87,7 @@ export interface Definition {
   deletable?: boolean;
   /** What relays do with a record of the kind published to them: `store` it (the default), only `pass` it to live subscribers, or `refuse` it (04 §3.2, §5). */
   publish?: 'store' | 'pass' | 'refuse';
-  /** `false` if records of the kind are never in a space (04 §3.2, 11 §2). */
+  /** `false` if records of the kind are never in a space (04 §3.2, 10 §2). */
   spaces?: boolean;
   scope?: string[];
 }
@@ -217,7 +217,7 @@ export const AUTH_DEFINITION: Definition = {
   scope: ['relay'],
 };
 
-/** 11 §1: spaces, each defined by its owner's space record. */
+/** 10 §1: spaces, each defined by its owner's space record. */
 export const SPACE_DEFINITION: Definition = {
   name: 'space',
   storage: 'addressable',
@@ -232,7 +232,7 @@ export const SPACE_DEFINITION: Definition = {
   required: ['relays'],
 };
 
-/** 11 §3: a space's members, one record each, by its owner. */
+/** 10 §3: a space's members, one record each, by its owner. */
 export const MEMBER_DEFINITION: Definition = {
   name: 'member',
   storage: 'addressable',
@@ -243,7 +243,7 @@ export const MEMBER_DEFINITION: Definition = {
   required: ['role'],
 };
 
-/** 09 §3: a picture: an avatar, a banner, an icon, a video's poster, or a post's image. */
+/** 08 §3: a picture: an avatar, a banner, an icon, a video's poster, or a post's image. */
 const IMAGE: Type = {
   type: 'object',
   fields: {
@@ -259,7 +259,7 @@ const IMAGE: Type = {
   required: ['url'],
 };
 
-/** 09 §3: a file a post shows, an image, a video or a sound, its `variant` saying which. */
+/** 08 §3: a file a post shows, an image, a video or a sound, its `variant` saying which. */
 const MEDIA: Type = {
   type: 'union',
   tag: 'variant',
@@ -305,12 +305,21 @@ export const PROFILE_DEFINITION: Definition = {
     name: { type: 'string', max: 256, index: ['prefix', 'text'] },
     avatar: { type: 'ref', to: 'image' },
     banner: { type: 'ref', to: 'image' },
-    links: { type: 'array', of: { type: 'url', max: 2048 }, max: 16 },
-    nameAddress: { type: 'string', max: 256, index: ['prefix'] },
-    lightning: { type: 'string', max: 256, pattern: '[a-z0-9._+\\-]+@[a-z0-9\\-]+(\\.[a-z0-9\\-]+)+' },
+    website: { type: 'url', max: 2048 },
     bot: { type: 'boolean' },
     content: { type: 'string', max: 10000, index: ['text'] },
   },
+};
+
+/** 04 §7.4: how to pay someone, as URIs of each scheme's own, the one to use first first. */
+export const PAYMENT_METHODS_DEFINITION: Definition = {
+  name: 'payment-methods',
+  storage: 'addressable',
+  slot: { type: 'string', max: 0 },
+  fields: {
+    methods: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 16, unique: true },
+  },
+  required: ['methods'],
 };
 
 /** 04 §7.2: what people need to know about a kind. */
@@ -344,7 +353,7 @@ export const ENCRYPTION_KEY_DEFINITION: Definition = {
   required: ['kem'],
 };
 
-/** 10 §2: a channel's messages, such as those between a client and a remote signer. */
+/** 09 §2: a channel's messages, such as those between a client and a remote signer. */
 export const CHANNEL_MESSAGE_DEFINITION: Definition = {
   name: 'channel-message',
   storage: 'regular',
@@ -357,11 +366,11 @@ export const CHANNEL_MESSAGE_DEFINITION: Definition = {
   required: ['to', 'ciphertext'],
 };
 
-/** 04 §4.3, 09 §2: a URI that refers to something: a record's (01 §8), or a web page's, a Nostr event's, a book's. */
+/** 04 §4.3, 08 §2: a URI that refers to something: a record's (01 §8), or a web page's, a Nostr event's, a book's. */
 const URI: Type = { type: 'url', max: 2048, index: ['exact'] };
 
 /**
- * 04 §4.3, 09 §2: what a record says of the URIs its body names: of a record,
+ * 04 §4.3, 08 §2: what a record says of the URIs its body names: of a record,
  * the id of the version seen; relays as hints; and of an https URI, the
  * protocol it speaks. Not indexed.
  */
@@ -381,13 +390,13 @@ const REFS: Type = {
 };
 
 /**
- * 09 §2: who a record names, each by a URI: an Ankh identity, or an account
+ * 08 §2: who a record names, each by a URI: an Ankh identity, or an account
  * elsewhere (`nostr:npub1…`, an ActivityPub actor's id, a Bluesky DID).
  */
 const MENTIONS: Type = { type: 'array', of: { type: 'url', max: 2048 }, max: 256, unique: true, index: ['exact'] };
 
 /**
- * 09 §8: a facet, which marks code points `start` to `end` of `content` as a
+ * 08 §8: a facet, which marks code points `start` to `end` of `content` as a
  * mention, a link or a topic. Not indexed: `mentions` and `topics` are.
  */
 const FACET: Type = {
@@ -472,6 +481,7 @@ export const MEMBER_KIND = kindOf(MEMBER_DEFINITION);
 
 /** The other kinds this specification defines (04 §7). */
 export const PROFILE_KIND = kindOf(PROFILE_DEFINITION);
+export const PAYMENT_METHODS_KIND = kindOf(PAYMENT_METHODS_DEFINITION);
 export const KIND_INFO_KIND = kindOf(KIND_INFO_DEFINITION);
 export const ENCRYPTION_KEY_KIND = kindOf(ENCRYPTION_KEY_DEFINITION);
 export const CHANNEL_MESSAGE_KIND = kindOf(CHANNEL_MESSAGE_DEFINITION);
@@ -486,6 +496,7 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   space: SPACE_DEFINITION,
   member: MEMBER_DEFINITION,
   profile: PROFILE_DEFINITION,
+  'payment-methods': PAYMENT_METHODS_DEFINITION,
   'kind-info': KIND_INFO_DEFINITION,
   'encryption-key': ENCRYPTION_KEY_DEFINITION,
   'channel-message': CHANNEL_MESSAGE_DEFINITION,

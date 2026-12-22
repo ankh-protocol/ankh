@@ -12,7 +12,7 @@ import type { PutResult, Store } from '../src/store.ts';
 import { validateRecord } from '../src/validate.ts';
 import { at, K, makeIdentity, record, storeWith, T0, testKinds, text, type TestIdentity } from './helpers.ts';
 
-// The Book Club: an identity of its own, which owns the space (11 §1.1).
+// The Book Club: an identity of its own, which owns the space (10 §1.1).
 const club = makeIdentity('club');
 const alice = makeIdentity('alice');
 const bob = makeIdentity('bob');

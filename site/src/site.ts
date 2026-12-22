@@ -37,11 +37,10 @@ export const PAGES: (Page | Group)[] = [
   { src: 'spec/04-records.md', path: '/04-records/' },
   { src: 'spec/05-relays.md', path: '/05-relays/' },
   { src: 'spec/06-encryption.md', path: '/06-encryption/' },
-  { src: 'spec/07-names.md', path: '/07-names/' },
-  { src: 'spec/08-signers.md', path: '/08-signers/' },
-  { src: 'spec/09-conventions.md', path: '/09-conventions/' },
-  { src: 'spec/10-channels.md', path: '/10-channels/' },
-  { src: 'spec/11-spaces.md', path: '/11-spaces/' },
+  { src: 'spec/07-signers.md', path: '/07-signers/' },
+  { src: 'spec/08-conventions.md', path: '/08-conventions/' },
+  { src: 'spec/09-channels.md', path: '/09-channels/' },
+  { src: 'spec/10-spaces.md', path: '/10-spaces/' },
   { group: 'Reference' },
   // Made from 04 §7's table and the definitions in the vectors; its links are
   // written as if it were in spec/.

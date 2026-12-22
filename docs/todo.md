@@ -40,8 +40,8 @@ Base URL, fixed endpoints, `GET` queries, SSE subscriptions, CORS, compressed JS
 No way yet to upload a file or find it when its server is gone.
 
 - [ ] Where files go: Blossom, a relay upload endpoint, or both. Authorized by Ankh records, not kind 24242.
-- [ ] Authorization: an `auth`-like record ([05 §4](../spec/05-relays.md#4-authentication)) naming server, action and hashes, with scope fields for signers ([08 §2.3](../spec/08-signers.md#23-sign)).
-- [x] Media, like `imeta`: images, videos and sounds by variant, with URL, CID, type, size, dimensions, duration, alt, a ThumbHash and a video's poster ([09 §3](../spec/09-conventions.md#3-media)).
+- [ ] Authorization: an `auth`-like record ([05 §4](../spec/05-relays.md#4-authentication)) naming server, action and hashes, with scope fields for signers ([07 §2.3](../spec/07-signers.md#23-sign)).
+- [x] Media, like `imeta`: images, videos and sounds by variant, with URL, CID, type, size, dimensions, duration, alt, a ThumbHash and a video's poster ([08 §3](../spec/08-conventions.md#3-media)).
 - [ ] A user's media servers, like Blossom's kind 10063.
 - [ ] Mirroring, and finding a file by hash.
 - [ ] Limits, deletion, encrypted media for private messages.
@@ -58,15 +58,15 @@ Subscriptions end with the connection ([05 §2.5](../spec/05-relays.md#25-subscr
 
 ### Channels
 
-App ↔ program over relays: connection identities, `channel-message`, one envelope, sealing, session keys, pairing URIs ([10](../spec/10-channels.md)).
+App ↔ program over relays: connection identities, `channel-message`, one envelope, sealing, session keys, pairing URIs ([09](../spec/09-channels.md)).
 
-- [x] One channel for every protocol, unlike NIP-46/47/90; remote signers first ([08 §8](../spec/08-signers.md#8-remote-signers)). Regular records, recipient as associated data.
+- [x] One channel for every protocol, unlike NIP-46/47/90; remote signers first ([07 §8](../spec/07-signers.md#8-remote-signers)). Regular records, recipient as associated data.
 - [ ] More protocols: wallets (like NIP-47), maybe a push service.
 - [ ] Test vectors: pairing, session keys, a message each way, plus ref code.
 
 ### Finding where people publish
 
-No answer yet to what [NIP-65](https://github.com/nostr-protocol/nips/blob/master/65.md) tries. Only a `relays` kind ([from-nostr](from-nostr.md#kinds)) and a name's `relays` ([07 §1](../spec/07-names.md#1-lookup)).
+No answer yet to what [NIP-65](https://github.com/nostr-protocol/nips/blob/master/65.md) tries. Only a `relays` kind ([from-nostr](from-nostr.md#kinds)).
 
 - [ ] Decide how readers find an identity's records and how records about someone reach them. Outbox failed: indexers became the directory, clients gave up routing, lists go stale, strangers' replies can't be found. Ideas: home relays recorded everywhere, aggregator relays, delivery to mentioned identities' homes (like inboxes). First decide what to protect: authors no relay can hide, any client with any relay, small relays viable.
 
@@ -84,7 +84,7 @@ A relay refuses any request with challenges, any one of which lets it through; g
 - [x] A gated refusal: `challenge-required`, listing `work` and `url` challenges.
 - [x] Other gates (invites, captchas, payment pages) as a `url` challenge, polled as JSON; alternatives in one refusal, several gates in turn.
 - [x] Relay information lists the types it may ask (`challenges`) and the least work (`work`) ([05 §5](../spec/05-relays.md#5-relay-information)). Prices and durations are the relay's, given in refusals and on its pages.
-- [ ] Paying in the client: Lightning, Cashu, [L402](https://docs.lightning.engineering/the-lightning-network/l402) as challenge types, not only a page; maybe a wallet over a channel ([10](../spec/10-channels.md)).
+- [ ] Paying in the client: Lightning, Cashu, [L402](https://docs.lightning.engineering/the-lightning-network/l402) as challenge types, not only a page; maybe a wallet over a channel ([09](../spec/09-channels.md)).
 - [ ] A publication's approval as a challenge.
 - [ ] Privacy: anonymous gates such as blinded tokens (Cashu, Privacy Pass), since a grant links an identity's requests.
 
@@ -129,7 +129,7 @@ Envelope plus body paths the definition marks ([04 §3.4](../spec/04-records.md#
 - [x] `accept`: DID methods, root and signing key types, CID types; defaults; unknowns ignored; applies to joins, subscriptions, counts; replaces `meta` paths ([05 §2.2](../spec/05-relays.md#22-queries), [rationale](rationale.md#clients-say-what-they-can-check)).
 - [x] Unsupported vs. invalid: unknown forms make a record unsupported only in its own id, kind, key, author, `prev`, space ([04 §2](../spec/04-records.md#2-validation), [rationale](rationale.md#unsupported-not-invalid)).
 - [ ] Sizes of single fields (`content`, `sig`). Wait for a use `meta.bytes` doesn't serve.
-- [ ] Common `meta` fields (language, spam score, reply/reaction counts): a registry or conventions ([09](../spec/09-conventions.md)).
+- [ ] Common `meta` fields (language, spam score, reply/reaction counts): a registry or conventions ([08](../spec/08-conventions.md)).
 
 ### Edit history and deletions
 
@@ -143,26 +143,26 @@ Old versions via `versions: "all"` ([04 §4.4](../spec/04-records.md#44-rules-fo
 
 ### Spaces
 
-Non-public records ([11](../spec/11-spaces.md)): a space record, member records with roles, relays serve only readers and hide the rest.
+Non-public records ([10](../spec/10-spaces.md)): a space record, member records with roles, relays serve only readers and hide the rest.
 
-- [x] Who reads: members, or anyone if the space says ([11 §6.2](../spec/11-spaces.md#62-reading)); envelope `space`, refused by relays without spaces.
-- [x] Members are owner's records; edits change access without republishing ([11 §3](../spec/11-spaces.md#3-members)).
-- [x] Queries respect it everywhere, filters match only when they name the space ([05 §2.2](../spec/05-relays.md#22-queries)), no shared caching ([11 §6.4](../spec/11-spaces.md#64-caching)).
-- [x] Who writes: roles, moderators' deletions of others' records ([11 §3](../spec/11-spaces.md#3-members), [§4](../spec/11-spaces.md#4-removal)).
-- [x] What it doesn't protect ([11 §8](../spec/11-spaces.md#8-what-spaces-dont-protect)).
+- [x] Who reads: members, or anyone if the space says ([10 §6.2](../spec/10-spaces.md#62-reading)); envelope `space`, refused by relays without spaces.
+- [x] Members are owner's records; edits change access without republishing ([10 §3](../spec/10-spaces.md#3-members)).
+- [x] Queries respect it everywhere, filters match only when they name the space ([05 §2.2](../spec/05-relays.md#22-queries)), no shared caching ([10 §6.4](../spec/10-spaces.md#64-caching)).
+- [x] Who writes: roles, moderators' deletions of others' records ([10 §3](../spec/10-spaces.md#3-members), [§4](../spec/10-spaces.md#4-removal)).
+- [x] What it doesn't protect ([10 §8](../spec/10-spaces.md#8-what-spaces-dont-protect)).
 - [x] Relay info: `space` in `members` ([05 §5](../spec/05-relays.md#5-relay-information)).
-- [x] Apps: space-limited keys ([03 §1.1](../spec/03-keys.md#11-limited-keys)), space permissions ([08 §3](../spec/08-signers.md#3-permissions)).
-- [ ] Revocation: removed members read on where the change hasn't reached ([11 §6.5](../spec/11-spaces.md#65-when-membership-changes)). Short-lived read credentials, like AT Protocol? Issued by whom?
+- [x] Apps: space-limited keys ([03 §1.1](../spec/03-keys.md#11-limited-keys)), space permissions ([07 §3](../spec/07-signers.md#3-permissions)).
+- [ ] Revocation: removed members read on where the change hasn't reached ([10 §6.5](../spec/10-spaces.md#65-when-membership-changes)). Short-lived read credentials, like AT Protocol? Issued by whom?
 - [ ] Deniability: signed records prove authorship; AT Protocol uses MACs ([rationale](rationale.md#compared-with-at-protocols-spaces)). Needed? How, when relays serve?
 - [ ] Should moderators manage members, and how do relays check?
-- [ ] Former members' records are lost when a space moves ([11 §6.1](../spec/11-spaces.md#61-publishing)). Judge by role at the record's time?
+- [ ] Former members' records are lost when a space moves ([10 §6.1](../spec/10-spaces.md#61-publishing)). Judge by role at the record's time?
 - [ ] Rules beyond roles: readers from a query (owner's follows) or a bot.
 - [ ] Final records: no new versions or deletions.
 - [ ] Small conversations: lighter than a space per DM, e.g. private kinds naming a readers field ([rationale](rationale.md#spaces-are-records)).
 - [ ] Space `type`s can collide; signers granting by type need one that can't.
 - [ ] Authentication by default: anonymous unless needed ([05 §4](../spec/05-relays.md#4-authentication))?
 - [ ] Encryption inside a space: MLS (Group messages, below), and whether it scales.
-- [ ] Invitations to hidden spaces ([11 §7](../spec/11-spaces.md#7-finding-spaces-non-normative)).
+- [ ] Invitations to hidden spaces ([10 §7](../spec/10-spaces.md#7-finding-spaces-non-normative)).
 - [x] Test vectors for publishing into a space: `space-missing`, `restricted`, `overwrote` (`publishing` in `queries.json`).
 
 ### Friends
@@ -170,7 +170,7 @@ Non-public records ([11](../spec/11-spaces.md)): a space record, member records 
 Make mutual friends and friends-only posts as natural as public posting.
 
 - [ ] Friendship: request, accept, either ends it. Two records relays pair? Relation to follows?
-- [ ] Audiences: public, friends, friends of friends, lists, some. A space each ([11](../spec/11-spaces.md)), or relays check friendships (see rules beyond roles)? Can relays afford friends of friends?
+- [ ] Audiences: public, friends, friends of friends, lists, some. A space each ([10](../spec/10-spaces.md)), or relays check friendships (see rules beyond roles)? Can relays afford friends of friends?
 - [ ] Friend permissions: reply, react, tag, see list or profile parts, post on profile. Per friend, list, post, with defaults.
 - [ ] Changing an audience: fixed at publish, or follows the list? What unfriending revokes.
 - [ ] Friends on many relays: where friendship records go, how relays learn them.
@@ -196,7 +196,7 @@ One record per followed identity ([from-nostr](from-nostr.md#kinds)) fixes Nostr
 
 ### Cleaner text posts
 
-- [x] Mentions, links and topics as facets, like Bluesky, by code points ([09 §8](../spec/09-conventions.md#8-facets), [rationale](rationale.md#facets-mark-plain-text)); mentions are URIs, so they name accounts elsewhere ([rationale](rationale.md#mentions-are-uris)).
+- [x] Mentions, links and topics as facets, like Bluesky, by code points ([08 §8](../spec/08-conventions.md#8-facets), [rationale](rationale.md#facets-mark-plain-text)); mentions are URIs, so they name accounts elsewhere ([rationale](rationale.md#mentions-are-uris)).
 - [ ] Media placed in the text, and formatting (bold, code), as more facet variants.
 
 ### Kind definitions
@@ -205,7 +205,7 @@ A kind is its definition's CID, served at `/kinds/<kind>` ([04 §3](../spec/04-r
 
 - [x] Naming: CIDs, no allocation (was `pub.ditto.theme`).
 - [x] Publishing definitions: `PUT /kinds/<kind>`, docs in `kind-info` ([04 §7.2](../spec/04-records.md#72-kind-information)).
-- [x] Conventions page ([09](../spec/09-conventions.md)) of shared field names, types, indexes.
+- [x] Conventions page ([08](../spec/08-conventions.md)) of shared field names, types, indexes.
 - [ ] Standard definitions for common kinds, and who publishes them.
 - [ ] Audit flags (`storage`, `expires`, `maxLifetime`, `deletable`, `publish`, `spaces`, `scope`; [04 §3.2](../spec/04-records.md#32-definitions)). `editable` is gone. Open: is `publish: "pass"` a short `expires`? Is `deletable` relay policy?
 - [ ] Evolving the schema language ([04 §3.5](../spec/04-records.md#35-checking-a-definition)): a version in definitions, or relays declare which schema they check.
@@ -223,6 +223,14 @@ A kind is its definition's CID, served at `/kinds/<kind>` ([04 §3](../spec/04-r
 - [x] Relays fetch missing definitions from others' `/kinds/` and hash-check them.
 - [ ] Who pins standard definitions on IPFS.
 - [ ] Cost of 59-char kinds everywhere; does compression or a dictionary erase it?
+
+### Profiles
+
+A profile has a name, pictures, a website and a bio ([04 §7.1](../spec/04-records.md#71-profiles)); how to pay someone is its own kind ([04 §7.4](../spec/04-records.md#74-payment-methods)).
+
+- [x] Payment methods as native URIs (`lightning:`, `bitcoin:`, `monero:`), not one Lightning address in the profile, nor `payto:`.
+- [ ] Web aliases: a domain or `alice@example.com` that names an identity, and the identity names back, as NIP-05 did. Which standard: our own file per name at `/.well-known/` (works on static hosting), WebFinger `aliases` (needs a server for more than one user), `did:web` `alsoKnownAs`, atproto-style domain handles? Where relay hints go.
+- [ ] Accounts elsewhere (a Nostr npub, a fediverse actor, a Bluesky DID) as URIs, with protocols in `refs`. How they're verified (each links back), and whether reverse lookup is worth relays indexing a kind for it.
 
 ### Porting existing kinds
 
@@ -307,17 +315,17 @@ No private messages yet ([06](../spec/06-encryption.md)); Nostr uses NIP-17 in N
 
 ### Signer interfaces
 
-One interface for browser, Unix socket, Android and relays ([08](../spec/08-signers.md), [rationale](rationale.md#one-interface-for-signers)).
+One interface for browser, Unix socket, Android and relays ([07](../spec/07-signers.md), [rationale](rationale.md#one-interface-for-signers)).
 
 - [x] One interface everywhere.
-- [x] Signers may hold the root: `issue` and `revoke`, always asking ([08 §2.5](../spec/08-signers.md#25-issue-and-revoke)).
-- [x] HKDF per client from a shared derivation key ([08 §2.4](../spec/08-signers.md#24-derive)).
-- [ ] `encrypt` and `decrypt`, once messages exist ([08 §2.6](../spec/08-signers.md#26-encrypt-and-decrypt)).
-- [ ] Scope fields for more kinds: NIP-98 and Blossom replacements, app data ([08 §2.3](../spec/08-signers.md#23-sign)).
-- [x] App keys limited by `allow` filters in the key record's slot ([03 §1.1](../spec/03-keys.md#11-limited-keys)); `issue`'s `allow` ([08 §2.5](../spec/08-signers.md#25-issue-and-revoke)). From [#20](https://github.com/ankh-protocol/ankh/pull/20).
+- [x] Signers may hold the root: `issue` and `revoke`, always asking ([07 §2.5](../spec/07-signers.md#25-issue-and-revoke)).
+- [x] HKDF per client from a shared derivation key ([07 §2.4](../spec/07-signers.md#24-derive)).
+- [ ] `encrypt` and `decrypt`, once messages exist ([07 §2.6](../spec/07-signers.md#26-encrypt-and-decrypt)).
+- [ ] Scope fields for more kinds: NIP-98 and Blossom replacements, app data ([07 §2.3](../spec/07-signers.md#23-sign)).
+- [x] App keys limited by `allow` filters in the key record's slot ([03 §1.1](../spec/03-keys.md#11-limited-keys)); `issue`'s `allow` ([07 §2.5](../spec/07-signers.md#25-issue-and-revoke)). From [#20](https://github.com/ankh-protocol/ankh/pull/20).
 - [ ] What a limited key signed itself: filters can't say "deletions or edits of my own". Should relays check against targets they hold? What do verifiers without them do?
 - [ ] Keys limited to addresses they started: a posts key can replace any post; `prev` is optional so can't stop it ([03 §1.1](../spec/03-keys.md#11-limited-keys)).
-- [ ] Showing limits in words in a real signer ([08 §2.5](../spec/08-signers.md#25-issue-and-revoke)); a friendlier filter form?
+- [ ] Showing limits in words in a real signer ([07 §2.5](../spec/07-signers.md#25-issue-and-revoke)); a friendlier filter form?
 - [ ] Try real signers: Din's browser and Unix socket (nostrd), Android, remote.
 
 ## Built on Ankh
@@ -329,13 +337,13 @@ One interface for browser, Unix socket, Android and relays ([08](../spec/08-sign
 - [ ] What Concord needs to work on Ankh.
 - [ ] How its deletions fit Ankh's.
 - [ ] Giftwraps: as regular records, something built in, or something Concord can rest on.
-- [ ] Do spaces ([11](../spec/11-spaces.md)) cover members-only messages and no edits or deletions?
+- [ ] Do spaces ([10](../spec/10-spaces.md)) cover members-only messages and no edits or deletions?
 
 ### Moderation
 
 - [x] Publications (allow and block lists) in clients, via joins ([05 §2.3](../spec/05-relays.md#23-joins)).
 - [ ] Define the kinds: a bot publishes `approval` records (slot = identity), clients join on them. Also weigh relays as gates (captcha etc.) and paid filtering modules on relays.
-- [x] Publications restricting who reads or posts: spaces ([11](../spec/11-spaces.md)) with removals.
+- [x] Publications restricting who reads or posts: spaces ([10](../spec/10-spaces.md)) with removals.
 
 ## Implementations
 

@@ -283,7 +283,7 @@ export type TestIdentity = ReturnType<typeof makeIdentity>;
  * otherwise. A later version passes the version it replaces as `prev` (or the
  * versions it takes in), and keeps their `published`; one that names none
  * gives `published`, in ms after T0, if it isn't `at`. With `space`, it is in
- * that space (11 §2).
+ * that space (10 §2).
  */
 export function record(
   who: TestIdentity,

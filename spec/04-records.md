@@ -15,7 +15,7 @@ or addressable (editable).
 | `published` | timestamp | required | required | First publication, kept across versions (§4.4) ([01 §7](01-encoding.md#7-timestamps)) |
 | `updated` | timestamp | not allowed | required | This version; ≥ `published` |
 | `slot` | string | not allowed | required | Instance of the kind; ≤ 512 chars, may be `""` |
-| `space` | address | optional | optional | Its space ([11](11-spaces.md)) |
+| `space` | address | optional | optional | Its space ([10](10-spaces.md)) |
 | `prev` | array of CIDs | not allowed | optional | Versions replaced (§4.1); 1–16, unique |
 | `expires` | timestamp | optional | optional | End of validity (§5); after the record's time |
 | `nonce` | integer | optional | optional | Proof of work (§1.3) |
@@ -27,7 +27,7 @@ or addressable (editable).
   ([05 §5](05-relays.md#5-relay-information)). `meta` is reserved for
   queries ([05 §2.2](05-relays.md#22-queries)); a record with it is invalid.
 - Regular kinds are for records that must never change
-  ([09 §4](09-conventions.md#4-storage-references-and-slots)).
+  ([08 §4](08-conventions.md#4-storage-references-and-slots)).
 
 ```json
 {
@@ -102,7 +102,7 @@ A record is **valid** when:
    record at slot `key`, whose `allow`, if any, the record MUST match
    ([03 §1.1](03-keys.md#11-limited-keys)).
 4. The kinds relays act on follow their rules (§3.7); spaces follow
-   [11 §2](11-spaces.md#2-records-in-a-space).
+   [10 §2](10-spaces.md#2-records-in-a-space).
 
 | State | When | Handling |
 | --- | --- | --- |
@@ -146,8 +146,8 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
 | `maxLifetime` | integer | no | Max seconds to `expires` |
 | `deletable` | boolean | no | Default `true` (§6) |
 | `publish` | string | no | What relays do with one published: `store` (default), `pass` to live subscribers only (§5), or `refuse` |
-| `spaces` | boolean | no | `false`: never in a space ([11 §2](11-spaces.md#2-records-in-a-space)); default `true` |
-| `scope` | array of strings | no | ≤ 8 `string`/`url` fields for signers ([08 §2.3](08-signers.md#23-sign)) |
+| `spaces` | boolean | no | `false`: never in a space ([10 §2](10-spaces.md#2-records-in-a-space)); default `true` |
+| `scope` | array of strings | no | ≤ 8 `string`/`url` fields for signers ([07 §2.3](07-signers.md#23-sign)) |
 
 ```json
 {
@@ -311,7 +311,7 @@ its array's elements, and says what the record it names must be:
 | Member | Value | The record named |
 | --- | --- | --- |
 | `author` | `self` | is the author's |
-| | `self-or-moderator` | is the author's, or in a space anyone's ([11 §4](11-spaces.md#4-removal)) |
+| | `self-or-moderator` | is the author's, or in a space anyone's ([10 §4](10-spaces.md#4-removal)) |
 | `space` | `same` | is in the record's space, or public with it |
 | `deletable` | `true` | is of a kind that doesn't say `deletable` `false` (§6) |
 
@@ -489,8 +489,8 @@ definitions:
 | `key` | decide what its key may still sign: `until`, revocation, `endorsed` ([03 §5](03-keys.md#5-what-relays-and-clients-do)) |
 | `deletion` | remove what it names, keep it as a tombstone, refuse what it removed (§6) |
 | `auth` | authenticate a request whose `relay` is the relay's base URL ([05 §4](05-relays.md#4-authentication)) |
-| `space` | restrict reads to members ([11 §1](11-spaces.md#1-the-space-record)) |
-| `member` | grant access ([11 §3](11-spaces.md#3-members)) |
+| `space` | restrict reads to members ([10 §1](10-spaces.md#1-the-space-record)) |
+| `member` | grant access ([10 §3](10-spaces.md#3-members)) |
 
 Ids are in §7.
 
@@ -541,7 +541,7 @@ What else it knows of them goes in `refs`, which isn't indexed:
 | `protocol` | no | What an https URI speaks besides the web, so clients fetch it so: `activitypub` |
 
 `refs` describes a URI wherever the body names it, in any field or facet
-([09 §8](09-conventions.md#8-facets)), once.
+([08 §8](08-conventions.md#8-facets)), once.
 
 An entry whose `uri` the body doesn't name, or whose `id` isn't of that URI's
 record, says nothing. Clients MUST NOT rely on `relays`.
@@ -581,7 +581,7 @@ Sort by `published`, so edits don't bump records.
 A **deletion** lists the author's own regular records in `ids` and
 addresses in `addresses`, of deletable kinds, in its space or none; in a
 space, the owner's and moderators' may name anyone's
-([11 §4](11-spaces.md#4-removal)). Its definition says all that (§3.3):
+([10 §4](10-spaces.md#4-removal)). Its definition says all that (§3.3):
 
 ```json
 {
@@ -619,12 +619,13 @@ space, the owner's and moderators' may name anyone's
 | `key` | `bafkreiaizzkvaoskydpikkjwxv2wps2tmwtbet7qgibd25vscd4572ot2i` | addressable, the CID of the key it issues, or of its `allow` and key | [03 §1](03-keys.md#1-the-key-record) |
 | `deletion` | `bafkreigknq6yui63gtkadgef7zmgszu6gkjy2tilhzfjzqhbyn7vptndky` | regular | §6 |
 | `auth` | `bafkreievfnrlpf2cqxd6yiqyjj5a2osprreh7dk57qqlfsuoff6q7psafy` | regular | [05 §4](05-relays.md#4-authentication) |
-| `space` | `bafkreie4whvkweh7dzqh6zvjl4gbrysgz3vwbevz46s5enms2mqk4qyyfi` | addressable, the owner's choice | [11 §1](11-spaces.md#1-the-space-record) |
-| `member` | `bafkreig6vxjynysdxk42y5gv3fmtt5xy3jiqthikpah44t4arztjf6ufky` | addressable, the member's identity | [11 §3](11-spaces.md#3-members) |
-| `profile` | `bafkreihxyrwbcvtw53kue4rpo636pocogmubgyr6egsxvnjya5m2kil5sm` | addressable, `""` | §7.1 |
+| `space` | `bafkreie4whvkweh7dzqh6zvjl4gbrysgz3vwbevz46s5enms2mqk4qyyfi` | addressable, the owner's choice | [10 §1](10-spaces.md#1-the-space-record) |
+| `member` | `bafkreig6vxjynysdxk42y5gv3fmtt5xy3jiqthikpah44t4arztjf6ufky` | addressable, the member's identity | [10 §3](10-spaces.md#3-members) |
+| `profile` | `bafkreicexefplejnsc6ye3gxlc5i5anleowupumbttxzpbcgocgnz72may` | addressable, `""` | §7.1 |
+| `payment-methods` | `bafkreifo5usjyfok76e4bixrugwr7wkzcvygp5wz2nxnghpgqujg3j35wm` | addressable, `""` | §7.4 |
 | `kind-info` | `bafkreidjgsf6jyrp4ogejo3yabczw6jiysqii35vbi6cyzezqza35imfmu` | addressable, the kind it describes | §7.2 |
 | `encryption-key` | `bafkreicnluua6a2vmx6hzdjhpdz77xgu7lytt6zrmhr2iatr5z2vjjgfhy` | addressable, `""` | [06 §1](06-encryption.md#1-encryption-keys) |
-| `channel-message` | `bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli` | regular | [10 §2](10-channels.md#2-the-channel-message-kind) |
+| `channel-message` | `bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli` | regular | [09 §2](09-channels.md#2-the-channel-message-kind) |
 | `post` | `bafkreidc6lc4hs6twqxrrymypw6cqkosvtfnzwyt7cibwoz7jiij7vcmsu` | addressable, random | §7.3 |
 | `comment` | `bafkreidpvrb7v3eq2ibfqf4hheet6qbkq74yhtxgo5p3c542rpru2uqzfm` | addressable, random | §7.3 |
 
@@ -635,8 +636,8 @@ Relays SHOULD ship with all of them
 ### 7.1 Profiles
 
 Slot `""`; bio in `content`. Fields: `name`, `avatar` and `banner` (images,
-[09 §3](09-conventions.md#3-media)), `links`, `nameAddress`
-([07](07-names.md)), `lightning`, `bot`.
+[08 §3](08-conventions.md#3-media)), `website`, `bot`. How to pay its
+author is in their payment methods (§7.4), so a profile stays small.
 
 ```json
 {
@@ -663,9 +664,7 @@ Slot `""`; bio in `content`. Fields: `name`, `avatar` and `banner` (images,
     "name": { "type": "string", "max": 256, "index": ["prefix", "text"] },
     "avatar": { "type": "ref", "to": "image" },
     "banner": { "type": "ref", "to": "image" },
-    "links": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 16 },
-    "nameAddress": { "type": "string", "max": 256, "index": ["prefix"] },
-    "lightning": { "type": "string", "max": 256, "pattern": "[a-z0-9._+\\-]+@[a-z0-9\\-]+(\\.[a-z0-9\\-]+)+" },
+    "website": { "type": "url", "max": 2048 },
     "bot": { "type": "boolean" },
     "content": { "type": "string", "max": 10000, "index": ["text"] }
   }
@@ -727,10 +726,10 @@ Ankh, by its URI (§4.3), and adds three fields to a post's:
 - `depth`: 1 if it answers the first of its thread, else its parent's plus
   1. It stays true when `ancestors` is cut.
 - It SHOULD mention the author of `parent`, if a record, so they are told
-  ([09 §2](09-conventions.md#2-common-fields)).
+  ([08 §2](08-conventions.md#2-common-fields)).
 
 Both keep `content` plain text, and mark ranges of it in `facets`
-([09 §8](09-conventions.md#8-facets)): a mention, a link or a topic, by code
+([08 §8](08-conventions.md#8-facets)): a mention, a link or a topic, by code
 points. `mentions` names people by URI, an Ankh identity or an account
 elsewhere, and `mentions` and `topics` stay what queries find:
 
@@ -857,5 +856,43 @@ elsewhere, and `mentions` and `topics` stay what queries find:
     "facets": { "type": "array", "of": { "type": "ref", "to": "facet" }, "max": 256 }
   },
   "required": ["content", "parent", "ancestors", "depth"]
+}
+```
+
+### 7.4 Payment methods
+
+Slot `""`. `methods` lists how to pay the author, each a URI of its
+scheme's own, the one to use first first: `lightning:` with a Lightning
+address or an LNURL, `bitcoin:` ([BIP 21](https://github.com/bitcoin/bips/blob/master/bip-0021.mediawiki)),
+`monero:`, `ethereum:` ([EIP-681](https://eips.ethereum.org/EIPS/eip-681)).
+
+- A client offers the first it can pay, and ignores the rest.
+- Methods are public and stay put, so an on-chain one SHOULD be an address
+  that can be paid many times unlinked: a silent-payment address (`sp1…`,
+  [BIP 352](https://github.com/bitcoin/bips/blob/master/bip-0352.mediawiki)),
+  not one an address is reused at.
+- A wallet's key can be limited to this kind
+  ([03 §1.1](03-keys.md#11-limited-keys)), so it keeps them current and can't
+  touch the rest.
+
+```json
+"body": {
+  "methods": [
+    "lightning:heidi@getalby.com",
+    "bitcoin:sp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc9pkqwv",
+    "monero:4AdUndXHHZ6cfufTMvppY6JwXNouMBzSkbLYfpAV5Usx3skxNgYeYTRj5UzqtReoS44qo9mtmXCqY45DJ852K5Jv2684Rge"
+  ]
+}
+```
+
+```json
+{
+  "name": "payment-methods",
+  "storage": "addressable",
+  "slot": { "type": "string", "max": 0 },
+  "fields": {
+    "methods": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 16, "unique": true }
+  },
+  "required": ["methods"]
 }
 ```

@@ -72,7 +72,7 @@ since the slot is their CID.
 ### 1.1 Limited keys
 
 `allow` lets an app sign with its own key without asking the user's signer
-([08](08-signers.md)).
+([07](07-signers.md)).
 
 - Each filter ≤ 1,024 bytes canonical, in `where` syntax
   ([05 §2.2](05-relays.md#22-queries)), decided from the record alone: no
@@ -100,7 +100,7 @@ settings record:
 | Addressable, with `slot` | That address, overwriting any key's versions. |
 | Addressable, no `slot` | Every matching address of the kind, whoever wrote it. |
 | Deletion | Only of the ids/addresses the filter allows. |
-| Space | Only with a condition on `space`; `{"$exists": true}` means all ([11 §1.1](11-spaces.md#11-owners)). |
+| Space | Only with a condition on `space`; `{"$exists": true}` means all ([10 §1.1](10-spaces.md#11-owners)). |
 
 Endorsement doesn't bypass `allow`. To change limits, issue a new key. The
 root SHOULD issue each limited key once, to a fresh key pair: **a key issued

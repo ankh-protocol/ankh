@@ -63,8 +63,8 @@ test('the schema of definitions 04 §3.5 gives is this implementation\'s', () =>
 
 test('every pattern in the spec is an I-Regexp within the limits', () => {
   const patterns = files.flatMap((f) => blocks(f).flatMap((b) => patternsIn(b.json)));
-  // And the patterns 04 §3.3 and 09 §4 give in their text, as examples of patterns and of errors.
-  const text = read('04-records.md') + read('09-conventions.md');
+  // And the patterns 04 §3.3 and 08 §4 give in their text, as examples of patterns and of errors.
+  const text = read('04-records.md') + read('08-conventions.md');
   const inText = ['[a-z0-9-]+', '[0-9a-f]{40}', '[a-z]{1,64}', '[0-9a-f]{128}', '[a-z0-9]+(-[a-z0-9]+)*'];
   for (const p of [...inText, '[z-a]', '{3,2}']) assert.ok(text.includes(`\`${p}\``), `the spec no longer says ${p}`);
   patterns.push(...inText);
@@ -76,8 +76,8 @@ test('every pattern in the spec is an I-Regexp within the limits', () => {
   assert.throws(() => compilePattern('a{3,2}'), /smaller than its first/);
 });
 
-test('the conventions\' examples, assembled into definitions, are valid (09 §2, §3)', () => {
-  const examples = blocks('09-conventions.md');
+test('the conventions\' examples, assembled into definitions, are valid (08 §2, §3)', () => {
+  const examples = blocks('08-conventions.md');
   const fields = examples.find((b) => b.section.includes('Common fields'))!.json as Record<string, unknown>;
   const media = examples.find((b) => b.section.includes('Media'))!.json as Record<string, unknown>;
   assert.ok(fields && media);

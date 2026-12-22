@@ -65,5 +65,5 @@ derivation   =                 HKDF-SHA256(seed, info = "ankh/v1/derive")
 ```
 
 Every signer gets the same derivation key
-([08 §2.4](08-signers.md#24-derive)). Keep the seed offline; each device
+([07 §2.4](07-signers.md#24-derive)). Keep the seed offline; each device
 gets its own signing key.
