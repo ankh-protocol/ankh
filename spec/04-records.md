@@ -166,11 +166,35 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
         "placeholder": { "type": "string", "max": 128 }
       },
       "required": ["url"]
+    },
+    "facet": {
+      "type": "object",
+      "fields": {
+        "start": { "type": "integer", "max": 100000 },
+        "end": { "type": "integer", "min": 1, "max": 100000 },
+        "feature": {
+          "type": "union",
+          "tag": "variant",
+          "variants": {
+            "mention": {
+              "type": "object",
+              "fields": {
+                "uri": { "type": "url", "max": 2048 },
+                "protocol": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }
+              },
+              "required": ["uri"]
+            },
+            "link": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
+            "topic": { "type": "object", "fields": { "topic": { "type": "string", "max": 64 } }, "required": ["topic"] }
+          }
+        }
+      },
+      "required": ["start", "end", "feature"]
     }
   },
   "fields": {
     "content": { "type": "string", "max": 100000, "index": ["text"] },
-    "mentions": { "type": "array", "of": { "type": "identity" }, "max": 256, "unique": true, "index": ["exact"] },
+    "mentions": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 256, "unique": true, "index": ["exact"] },
     "topics": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 32, "unique": true, "index": ["exact"] },
     "quote": { "type": "url", "max": 2048, "index": ["exact"] },
     "language": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*", "index": ["exact"] },
@@ -188,7 +212,8 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
         "required": ["uri"]
       },
       "max": 64
-    }
+    },
+    "facets": { "type": "array", "of": { "type": "ref", "to": "facet" }, "max": 256 }
   },
   "required": ["content"]
 }
@@ -504,8 +529,8 @@ anyone's ([11 §4](11-spaces.md#4-removal)):
 | `kind-info` | `bafkreifhq2fikndnmxuvuan7cwj2dbnlmjgpf2sxdh2knno7ncqy6qjiy4` | addressable, the kind it describes | §7.2 |
 | `encryption-key` | `bafkreifqjnbbnsg6dbzc3iiko5lht4ecxyb5chou2xvuxuzfwbwtij3opi` | addressable, `""` | [06 §1](06-encryption.md#1-encryption-keys) |
 | `channel-message` | `bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli` | regular | [10 §2](10-channels.md#2-the-channel-message-kind) |
-| `post` | `bafkreidwz7wiza4svrn4eirzmptl6shraz7tgpi5rczwj5arn7zpsirhsm` | addressable, random | §7.3 |
-| `comment` | `bafkreiakzrnlogyamenk2pz4pud2a2baq7qrfob2c67vbhp3m7nqfos33a` | addressable, random | §7.3 |
+| `post` | `bafkreie3yytta5j6weqtoglups7z4yajayxw4nqtaescl5aqv6nq5nz5hy` | addressable, random | §7.3 |
+| `comment` | `bafkreicbot7gttpi7i27bgax6jdqg2wvgitafx6ya65fnpgs33lfav2nz4` | addressable, random | §7.3 |
 
 Relays SHOULD ship with all of them
 ([05 §6](05-relays.md#6-kinds)), and act on the first five (§3.7). The
@@ -610,6 +635,25 @@ Ankh, by its URI (§4.3), and adds three fields to a post's:
 - It SHOULD mention the author of `parent`, if a record, so they are told
   ([09 §2](09-conventions.md#2-common-fields)).
 
+Both keep `content` plain text, and mark ranges of it in `facets`
+([09 §8](09-conventions.md#8-facets)): a mention, a link or a topic, by code
+points. `mentions` names people by URI, an Ankh identity or an account
+elsewhere, and `mentions` and `topics` stay what queries find:
+
+```json
+"body": {
+  "content": "🚀 Thanks @ivy and @fiatjaf: ankh.dev/why #Quantum",
+  "mentions": ["did:key:uoCQ1CJy…dKsw", "nostr:npub180cvv07t…jh6w6"],
+  "topics": ["quantum"],
+  "facets": [
+    { "start": 9, "end": 13, "feature": { "variant": "mention", "uri": "did:key:uoCQ1CJy…dKsw" } },
+    { "start": 18, "end": 26, "feature": { "variant": "mention", "uri": "nostr:npub180cvv07t…jh6w6" } },
+    { "start": 28, "end": 40, "feature": { "variant": "link", "uri": "https://ankh.dev/why-ankh-uses-falcon" } },
+    { "start": 41, "end": 49, "feature": { "variant": "topic", "topic": "quantum" } }
+  ]
+}
+```
+
 | Finds | Query |
 | --- | --- |
 | A thread | `{"body.ancestors": <first>}` |
@@ -639,11 +683,35 @@ Ankh, by its URI (§4.3), and adds three fields to a post's:
         "placeholder": { "type": "string", "max": 128 }
       },
       "required": ["url"]
+    },
+    "facet": {
+      "type": "object",
+      "fields": {
+        "start": { "type": "integer", "max": 100000 },
+        "end": { "type": "integer", "min": 1, "max": 100000 },
+        "feature": {
+          "type": "union",
+          "tag": "variant",
+          "variants": {
+            "mention": {
+              "type": "object",
+              "fields": {
+                "uri": { "type": "url", "max": 2048 },
+                "protocol": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }
+              },
+              "required": ["uri"]
+            },
+            "link": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
+            "topic": { "type": "object", "fields": { "topic": { "type": "string", "max": 64 } }, "required": ["topic"] }
+          }
+        }
+      },
+      "required": ["start", "end", "feature"]
     }
   },
   "fields": {
     "content": { "type": "string", "max": 100000, "index": ["text"] },
-    "mentions": { "type": "array", "of": { "type": "identity" }, "max": 256, "unique": true, "index": ["exact"] },
+    "mentions": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 256, "unique": true, "index": ["exact"] },
     "topics": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 32, "unique": true, "index": ["exact"] },
     "parent": { "type": "url", "max": 2048, "index": ["exact"] },
     "ancestors": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 32, "unique": true, "index": ["exact"] },
@@ -664,7 +732,8 @@ Ankh, by its URI (§4.3), and adds three fields to a post's:
         "required": ["uri"]
       },
       "max": 64
-    }
+    },
+    "facets": { "type": "array", "of": { "type": "ref", "to": "facet" }, "max": 256 }
   },
   "required": ["content", "parent", "ancestors", "depth"]
 }

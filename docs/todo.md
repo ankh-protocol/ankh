@@ -197,7 +197,8 @@ One record per followed identity ([from-nostr](from-nostr.md#kinds)) fixes Nostr
 
 ### Cleaner text posts
 
-- [ ] Mentions, links and media as facets, like Bluesky: byte ranges, segments, or `ref:N` Markdown links.
+- [x] Mentions, links and topics as facets, like Bluesky, by code points ([09 §8](../spec/09-conventions.md#8-facets), [rationale](rationale.md#facets-mark-plain-text)); mentions are URIs, so they name accounts elsewhere ([rationale](rationale.md#mentions-are-uris)).
+- [ ] Media placed in the text, and formatting (bold, code), as more facet variants.
 
 ### Kind definitions
 

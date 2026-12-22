@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { facetsOf, facetText } from '../src/facets.ts';
+import { validateRecord } from '../src/validate.ts';
+import type { Body } from '../src/record.ts';
+import { K, makeIdentity, record, testKinds, text } from './helpers.ts';
+
+const dan = makeIdentity('test/facets/dan');
+const check = (e: unknown) => validateRecord(e, [dan.issue(0)], testKinds);
+
+const ivy = makeIdentity('test/facets/ivy').identity;
+const npub = 'nostr:npub180cvv07tjdrrgpa0j7j7tmnyl2yr6yr7l8j4s3evf6u64th6gkwsyjh6w6';
+const actor = 'https://mastodon.social/users/Gargron';
+
+test('facets count code points, so an emoji before one is one, not two UTF-16 units (09 §8)', () => {
+  const content = '🚀 hi @ivy';
+  const f = { start: 5, end: 9, feature: { variant: 'mention', uri: ivy } };
+  assert.equal(facetText(content, f), '@ivy');
+  assert.equal(content.slice(6, 10), '@ivy', 'in UTF-16 units it would be one further on');
+  assert.deepEqual(facetsOf({ content, mentions: [ivy], facets: [f] }), [f]);
+});
+
+test('a mention is a URI: an Ankh identity or an account elsewhere, in mentions as in its facet (09 §2, §8)', () => {
+  const content = '@ivy @fiatjaf @Gargron';
+  const facets: Body[] = [
+    { start: 0, end: 4, feature: { variant: 'mention', uri: ivy } },
+    { start: 5, end: 13, feature: { variant: 'mention', uri: npub } },
+    { start: 14, end: 22, feature: { variant: 'mention', uri: actor, protocol: 'activitypub' } },
+  ];
+  const body = text(content, { mentions: [ivy, npub, actor], facets });
+  assert.equal(check(record(dan, { kind: K.post, slot: 'kq3vnfz2xw7ma', body })).valid, true);
+  assert.deepEqual(facetsOf(body), facets);
+  assert.deepEqual(facetsOf({ ...body, mentions: [ivy] }), facets.slice(0, 1), 'a mention not in mentions is dropped');
+});
+
+test('a client drops facets that overlap, are out of order, are empty, end past the text, or name a topic not in topics (09 §8)', () => {
+  const link = (start: number, end: number) => ({ start, end, feature: { variant: 'link', uri: 'https://example.com/' } });
+  assert.deepEqual(facetsOf({ content: 'abcdef', facets: [link(0, 2), link(1, 3), link(2, 4)] }), [link(0, 2), link(2, 4)], 'one may start where the last ends');
+  assert.deepEqual(facetsOf({ content: 'abcdef', facets: [link(3, 4), link(0, 1)] }), [link(3, 4)]);
+  assert.deepEqual(facetsOf({ content: 'abc', facets: [link(1, 1), link(2, 4)] }), []);
+  const topic = { start: 0, end: 8, feature: { variant: 'topic', topic: 'quantum' } };
+  assert.deepEqual(facetsOf({ content: '#Quantum', topics: ['quantum'], facets: [topic] }), [topic], 'its text may differ from its topic');
+  assert.deepEqual(facetsOf({ content: '#Quantum', facets: [topic] }), []);
+  assert.deepEqual(facetsOf({ content: 'no facets' }), []);
+});
+
+test('a facet is checked as its kind defines it: a closed union of mention, link and topic, no further than content reaches (04 §3.3)', () => {
+  const post = (facets: unknown[]) => check(record(dan, { kind: K.post, slot: 'zq7vnfz2xw7mb', body: text('hi', { facets: facets as never }) }));
+  assert.equal(post([{ start: 0, end: 2, feature: { variant: 'link', uri: 'https://example.com/' } }]).valid, true);
+  assert.equal(post([{ start: 0, end: 2, feature: { variant: 'bold' } }]).valid, false);
+  assert.equal(post([{ start: 0, end: 100001, feature: { variant: 'link', uri: 'https://example.com/' } }]).valid, false, 'no further than content can reach');
+  assert.equal(post([{ start: 0, end: 2, feature: { variant: 'mention', uri: ivy, protocol: 'Activity Pub' } }]).valid, false, 'a protocol is lowercase words');
+  assert.equal(post([{ start: 0, end: 2, feature: { variant: 'link', uri: 'example.com' } }]).valid, false, 'a link is an absolute URI');
+});

@@ -333,6 +333,42 @@ Rejected: `{author, kind, id, slot?, relays?}`, which took three conditions to
 find replies to an address and a union to also name a web page, and a map of
 hints keyed by URI, since member names are camelCase.
 
+### Facets mark plain text
+
+**`content` is plain text; `facets` mark mentions, links and topics in it by
+code points** ([09 §8](../spec/09-conventions.md#8-facets)), as Bluesky does.
+
+- A client that knows no facets, and `$text`, see only the words.
+- Identities are long: a Falcon-512 one is about 1,200 characters. Markdown
+  links to them would put a kilobyte in the text for each `@ivy`, and in
+  front of any client that doesn't render it. A facet costs ~80 characters.
+- No escaping, no dialect, no HTML: `5 * 3 * 2` and `my_var` stay as typed.
+- Code points are the unit `max` counts, and no offset can split a
+  character. Bluesky's UTF-8 bytes can; JavaScript's UTF-16 units are
+  JavaScript's alone.
+- `mentions` and `topics` stay the indexed lists; facets only place them.
+
+The cost: relays can't check offsets against the text, so clients drop
+facets that don't fit, and an edit means new offsets. Markdown stays for
+long-form kinds that say so in `kind-info`. Rejected: Markdown with URIs as
+links, `ref:N` Markdown links, and text split into segments.
+
+### Mentions are URIs
+
+**`mentions` holds URIs: an Ankh identity, `nostr:npub1…`, an ActivityPub
+actor's id, a Bluesky DID** ([09 §2](../spec/09-conventions.md#2-common-fields)).
+
+- An identity is a `did:` URI, so one field names anyone, and
+  `{"body.mentions": <me>}` is the same query it was.
+- A bridge finds posts mentioning someone elsewhere, to tell them, by the
+  same index.
+- A mention facet is one variant for all of them, not one for Ankh and one
+  for the rest; `protocol` says what an https URI is when its host can't.
+
+The cost: `url` doesn't check that a `did:key:` mention is a well-formed
+identity, so a malformed one is valid and notifies no one. Rejected: a
+separate `accounts` field, and leaving accounts elsewhere unindexed.
+
 ### Posts and comments are two kinds
 
 **A post answers nothing; a comment answers anything, and lists everything

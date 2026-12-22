@@ -46,8 +46,8 @@ test('the kinds the spec defines have the ids it lists (04 §3.7, §7)', () => {
   assert.equal(ENCRYPTION_KEY_KIND, 'bafkreifqjnbbnsg6dbzc3iiko5lht4ecxyb5chou2xvuxuzfwbwtij3opi');
   assert.equal(CHANNEL_MESSAGE_KIND, 'bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli');
   assert.equal(KIND_INFO_KIND, 'bafkreifhq2fikndnmxuvuan7cwj2dbnlmjgpf2sxdh2knno7ncqy6qjiy4');
-  assert.equal(POST_KIND, 'bafkreidwz7wiza4svrn4eirzmptl6shraz7tgpi5rczwj5arn7zpsirhsm');
-  assert.equal(COMMENT_KIND, 'bafkreiakzrnlogyamenk2pz4pud2a2baq7qrfob2c67vbhp3m7nqfos33a');
+  assert.equal(POST_KIND, 'bafkreie3yytta5j6weqtoglups7z4yajayxw4nqtaescl5aqv6nq5nz5hy');
+  assert.equal(COMMENT_KIND, 'bafkreicbot7gttpi7i27bgax6jdqg2wvgitafx6ya65fnpgs33lfav2nz4');
   for (const [name, d] of Object.entries(STANDARD_DEFINITIONS)) {
     assert.equal(d.name, name);
     assert.equal(kindOf(d), cidOf(d as unknown as Record<string, unknown>));

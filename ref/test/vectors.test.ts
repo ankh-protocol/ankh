@@ -10,6 +10,7 @@ import { resolveKey } from '../src/keys.ts';
 import { compilePattern } from '../src/iregexp.ts';
 import { checkDefinition, definitionBytes, kindOf, kinds, type Definition } from '../src/kinds.ts';
 import { validateRecord } from '../src/validate.ts';
+import { facetsOf, facetText, type Facet } from '../src/facets.ts';
 import type { Store } from '../src/store.ts';
 import { buildVectors } from '../scripts/build-vectors.ts';
 import { newStore } from './helpers.ts';
@@ -122,6 +123,7 @@ test('key and record vectors verify', () => {
   const byId = new Map<string, Definition>(read('kinds.json').valid.map((k: { id: string; definition: Definition }) => [k.id, k.definition]));
   const lookup = kinds(...Object.values(ev.kinds as Record<string, string>).map((id) => byId.get(id)!));
   for (const c of ev.cases) assert.deepEqual(validateRecord(c.record, kv.keyRecords, lookup), c.expected, c.name);
+  for (const c of ev.facets) assert.deepEqual(facetsOf(c.body).map((f: Facet) => ({ ...f, text: facetText(c.body.content, f) })), c.expected, c.name);
 });
 
 /** Teach a store the kinds records.json lists, from kinds.json, as `PUT /kinds/<kind>` does (05 §6). */

@@ -28,7 +28,8 @@ Use these names, types and indexes for these meanings, and not for others:
 | `title` | `string` | `prefix`, `text` | Title of a work. |
 | `name` | `string` | `prefix`, `text` | Name of a person, group or thing. |
 | `summary` | `string` | `text` | A sentence or two about it. |
-| `mentions` | `array` of `identity`, `unique` | `exact` | Identities named; clients notify them. |
+| `mentions` | `array` of URI, `unique` | `exact` | People named, by URI (§8); clients notify them. |
+| `facets` | `array` of facets (§8) | | Mentions, links and topics in `content`, by code points. |
 | `topics` | `array` of `string`, `unique` | `exact` | Hashtags: lowercase, no `#`. |
 | `parent` | URI (§4) | `exact` | What this directly answers. |
 | `ancestors` | `array` of URI, `unique` | `exact` | Everything above it in its thread, first first, `parent` last. |
@@ -56,7 +57,7 @@ Typical constraints:
 {
   "content": { "type": "string", "max": 100000, "index": ["text"] },
   "title": { "type": "string", "min": 1, "max": 256, "index": ["prefix", "text"] },
-  "mentions": { "type": "array", "of": { "type": "identity" }, "max": 256, "unique": true, "index": ["exact"] },
+  "mentions": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 256, "unique": true, "index": ["exact"] },
   "topics": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[\\p{Ll}\\p{Lo}\\p{N}_]+" }, "max": 32, "unique": true, "index": ["exact"] },
   "parent": { "type": "url", "max": 2048, "index": ["exact"] },
   "ancestors": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 32, "unique": true, "index": ["exact"] },
@@ -139,7 +140,9 @@ Single pictures (an avatar, an icon) are media objects named for what they are.
   | `id` | `id` | no | The version of that record seen. |
   | `relays` | `array` of `url` | no | Up to four relay hints. |
 
-  Things get URIs; people get `identity`. Never one field for both.
+  A record's own people (its author, a space's members, the identity a
+  follow is of) are `identity`. The people a body talks about are URIs, in
+  `mentions`, so an account elsewhere is named as an Ankh identity is.
 - **A kind about one target** (follow, reaction, repost, report) puts the
   target's identity or address in the slot, so there's one per author per
   target and deleting undoes it ([04 §3.2](04-records.md#32-definitions)).
@@ -157,7 +160,7 @@ Reusing one overwrites a record ([04 §4.1](04-records.md#41-addresses)).
 
 ## 5. Indexes
 
-- `exact`: `mentions`, and every URI queries follow (`parent`,
+- `exact`: `mentions`, `topics`, and every URI queries follow (`parent`,
   `ancestors`, `quote`…). Never `refs`.
 - `prefix` + `text`: names, titles. `text`: `content`, `summary`.
 - `exact` what people filter by (`topics`, `start`, `amount`); add `sort` for
@@ -180,3 +183,45 @@ hashes, slugs, foreign IDs. Never for human text.
 - For extensibility without a new kind, leave a body, object or tagged union
   open ([04 §3.3](04-records.md#33-types)). Extras are stored but not checked
   or indexed.
+
+## 8. Facets
+
+**`content` stays plain text; `facets` mark ranges of it**: mentions, links
+and topics, as Bluesky's facets do. A client that knows none shows the text
+as it is.
+
+| Member | Type | Meaning |
+| --- | --- | --- |
+| `start`, `end` | `integer` | Code points of `content`, `start` up to but not `end`: the unit `max` counts ([04 §3.3](04-records.md#33-types)). |
+| `feature` | tagged union (`variant`) | What the range is. |
+
+| Variant | Members | Means |
+| --- | --- | --- |
+| `mention` | `uri`; `protocol` | A person, by the URI in `mentions`. |
+| `link` | `uri` | A link: a web page, or a record by its `ankh:` URI. |
+| `topic` | `topic` | A hashtag, as in `topics`. |
+
+A client shows a facet only if, in order:
+
+1. it starts where the one before it ends or later, so facets are sorted
+   and don't overlap;
+2. it ends after it starts, and within `content`;
+3. a mention's `uri` is in `mentions`, a topic's `topic` in `topics`.
+
+It shows the text of any other as plain text. Relays can't check these
+rules, since a definition relates no field to another, so a record that
+breaks them is valid.
+
+- **The text is the author's:** `@ivy`, `Ivy Moss` and `@Ivy@ivy.example` all
+  mention her; `#Quantum` is the topic `quantum`; `ankh.dev/why` can link a
+  longer URL.
+- **A mention's URI is the account's one form**, so equal people are equal
+  strings: an Ankh identity as an identity is written
+  ([02 §1](02-identity.md#1-the-identity)); Nostr `nostr:npub1…`, with no
+  relays; ActivityPub the actor's id; Bluesky the DID; else the profile's URL
+  ([04 §4.3](04-records.md#43-references-to-records)).
+- **`protocol`** says what more an https URI is, for clients to fetch it so:
+  `activitypub`, for an actor's id. Without one, or one a client doesn't
+  know, it's a profile to open. A `nostr:` or `did:` URI needs none.
+- New features are new variants, and so a new kind
+  ([04 §3.1](04-records.md#31-kind-ids)).

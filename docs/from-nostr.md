@@ -93,7 +93,7 @@ Members ([04 §1](../spec/04-records.md#1-format)):
 
 | Nostr tag | Ankh field |
 | --- | --- |
-| `p` | `mentions` |
+| `p` | `mentions`: an identity, or `nostr:npub1…` for one not on Ankh |
 | `t` | `topics`, lowercase |
 | `e` root / reply, `q` | `ancestors` / `parent`, `quote`: URIs ([04 §4.3](../spec/04-records.md#43-references-to-records)) |
 | `E` / `e`, `A` / `a`, `I` / `i` (NIP-22) | `ancestors` / `parent`: an `ankh:` URI, or another, `nostr:` among them ([04 §7.3](../spec/04-records.md#73-posts-and-comments)) |
@@ -109,6 +109,9 @@ Members ([04 §1](../spec/04-records.md#1-format)):
 - A comment lists every URI above it, so one query finds everything under
   any comment. Bridged Nostr comments list only their root and parent.
 - **Values have one form everywhere**, so joins compare them directly.
+- `nostr:npub1…` and `nostr:nprofile1…` in `content` become `mention`
+  facets, `#hashtags` `topic` facets, and URLs `link` facets
+  ([09 §8](../spec/09-conventions.md#8-facets)); the text stays.
 
 ## Kinds
 

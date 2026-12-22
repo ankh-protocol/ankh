@@ -590,6 +590,72 @@
             "required": [
               "url"
             ]
+          },
+          "facet": {
+            "type": "object",
+            "fields": {
+              "start": {
+                "type": "integer",
+                "max": 100000
+              },
+              "end": {
+                "type": "integer",
+                "min": 1,
+                "max": 100000
+              },
+              "feature": {
+                "type": "union",
+                "tag": "variant",
+                "variants": {
+                  "mention": {
+                    "type": "object",
+                    "fields": {
+                      "uri": {
+                        "type": "url",
+                        "max": 2048
+                      },
+                      "protocol": {
+                        "type": "string",
+                        "max": 64,
+                        "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+                      }
+                    },
+                    "required": [
+                      "uri"
+                    ]
+                  },
+                  "link": {
+                    "type": "object",
+                    "fields": {
+                      "uri": {
+                        "type": "url",
+                        "max": 2048
+                      }
+                    },
+                    "required": [
+                      "uri"
+                    ]
+                  },
+                  "topic": {
+                    "type": "object",
+                    "fields": {
+                      "topic": {
+                        "type": "string",
+                        "max": 64
+                      }
+                    },
+                    "required": [
+                      "topic"
+                    ]
+                  }
+                }
+              }
+            },
+            "required": [
+              "start",
+              "end",
+              "feature"
+            ]
           }
         },
         "fields": {
@@ -603,7 +669,8 @@
           "mentions": {
             "type": "array",
             "of": {
-              "type": "identity"
+              "type": "url",
+              "max": 2048
             },
             "max": 256,
             "unique": true,
@@ -678,13 +745,21 @@
               ]
             },
             "max": 64
+          },
+          "facets": {
+            "type": "array",
+            "of": {
+              "type": "ref",
+              "to": "facet"
+            },
+            "max": 256
           }
         },
         "required": [
           "content"
         ]
       },
-      "id": "bafkreidwz7wiza4svrn4eirzmptl6shraz7tgpi5rczwj5arn7zpsirhsm",
+      "id": "bafkreie3yytta5j6weqtoglups7z4yajayxw4nqtaescl5aqv6nq5nz5hy",
       "indexes": {
         "content": [
           "text"
@@ -751,6 +826,72 @@
             "required": [
               "url"
             ]
+          },
+          "facet": {
+            "type": "object",
+            "fields": {
+              "start": {
+                "type": "integer",
+                "max": 100000
+              },
+              "end": {
+                "type": "integer",
+                "min": 1,
+                "max": 100000
+              },
+              "feature": {
+                "type": "union",
+                "tag": "variant",
+                "variants": {
+                  "mention": {
+                    "type": "object",
+                    "fields": {
+                      "uri": {
+                        "type": "url",
+                        "max": 2048
+                      },
+                      "protocol": {
+                        "type": "string",
+                        "max": 64,
+                        "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+                      }
+                    },
+                    "required": [
+                      "uri"
+                    ]
+                  },
+                  "link": {
+                    "type": "object",
+                    "fields": {
+                      "uri": {
+                        "type": "url",
+                        "max": 2048
+                      }
+                    },
+                    "required": [
+                      "uri"
+                    ]
+                  },
+                  "topic": {
+                    "type": "object",
+                    "fields": {
+                      "topic": {
+                        "type": "string",
+                        "max": 64
+                      }
+                    },
+                    "required": [
+                      "topic"
+                    ]
+                  }
+                }
+              }
+            },
+            "required": [
+              "start",
+              "end",
+              "feature"
+            ]
           }
         },
         "fields": {
@@ -764,7 +905,8 @@
           "mentions": {
             "type": "array",
             "of": {
-              "type": "identity"
+              "type": "url",
+              "max": 2048
             },
             "max": 256,
             "unique": true,
@@ -867,6 +1009,14 @@
               ]
             },
             "max": 64
+          },
+          "facets": {
+            "type": "array",
+            "of": {
+              "type": "ref",
+              "to": "facet"
+            },
+            "max": 256
           }
         },
         "required": [
@@ -876,7 +1026,7 @@
           "depth"
         ]
       },
-      "id": "bafkreiakzrnlogyamenk2pz4pud2a2baq7qrfob2c67vbhp3m7nqfos33a",
+      "id": "bafkreicbot7gttpi7i27bgax6jdqg2wvgitafx6ya65fnpgs33lfav2nz4",
       "indexes": {
         "content": [
           "text"
@@ -1098,6 +1248,72 @@
             "required": [
               "url"
             ]
+          },
+          "facet": {
+            "type": "object",
+            "fields": {
+              "start": {
+                "type": "integer",
+                "max": 100000
+              },
+              "end": {
+                "type": "integer",
+                "min": 1,
+                "max": 100000
+              },
+              "feature": {
+                "type": "union",
+                "tag": "variant",
+                "variants": {
+                  "mention": {
+                    "type": "object",
+                    "fields": {
+                      "uri": {
+                        "type": "url",
+                        "max": 2048
+                      },
+                      "protocol": {
+                        "type": "string",
+                        "max": 64,
+                        "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+                      }
+                    },
+                    "required": [
+                      "uri"
+                    ]
+                  },
+                  "link": {
+                    "type": "object",
+                    "fields": {
+                      "uri": {
+                        "type": "url",
+                        "max": 2048
+                      }
+                    },
+                    "required": [
+                      "uri"
+                    ]
+                  },
+                  "topic": {
+                    "type": "object",
+                    "fields": {
+                      "topic": {
+                        "type": "string",
+                        "max": 64
+                      }
+                    },
+                    "required": [
+                      "topic"
+                    ]
+                  }
+                }
+              }
+            },
+            "required": [
+              "start",
+              "end",
+              "feature"
+            ]
           }
         },
         "fields": {
@@ -1111,7 +1327,8 @@
           "mentions": {
             "type": "array",
             "of": {
-              "type": "identity"
+              "type": "url",
+              "max": 2048
             },
             "max": 256,
             "unique": true,
@@ -1214,13 +1431,21 @@
               ]
             },
             "max": 64
+          },
+          "facets": {
+            "type": "array",
+            "of": {
+              "type": "ref",
+              "to": "facet"
+            },
+            "max": 256
           }
         },
         "required": [
           "content"
         ]
       },
-      "id": "bafkreihrjsrcvvjmymr4zzlw6o4t6xukoj6njqyxbyfknkrhtwzt5zmip4",
+      "id": "bafkreiavrku2sl7ousrl4ayh7vvquonvbkrr2cxhm2ant4ugk2oq2koscy",
       "indexes": {
         "content": [
           "text"

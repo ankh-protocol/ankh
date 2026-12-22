@@ -333,21 +333,59 @@ const MEDIA: Type = {
   required: ['url'],
 };
 
+/**
+ * 09 §2: who a record names, each by a URI: an Ankh identity, or an account
+ * elsewhere (`nostr:npub1…`, an ActivityPub actor's id, a Bluesky DID).
+ */
+const MENTIONS: Type = { type: 'array', of: { type: 'url', max: 2048 }, max: 256, unique: true, index: ['exact'] };
+
+/**
+ * 09 §8: a facet, which marks code points `start` to `end` of `content` as a
+ * mention, a link or a topic. Not indexed: `mentions` and `topics` are.
+ */
+const FACET: Type = {
+  type: 'object',
+  fields: {
+    start: { type: 'integer', max: 100000 },
+    end: { type: 'integer', min: 1, max: 100000 },
+    feature: {
+      type: 'union',
+      tag: 'variant',
+      variants: {
+        mention: {
+          type: 'object',
+          fields: {
+            uri: { type: 'url', max: 2048 },
+            protocol: { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*' },
+          },
+          required: ['uri'],
+        },
+        link: { type: 'object', fields: { uri: { type: 'url', max: 2048 } }, required: ['uri'] },
+        topic: { type: 'object', fields: { topic: { type: 'string', max: 64 } }, required: ['topic'] },
+      },
+    },
+  },
+  required: ['start', 'end', 'feature'],
+};
+
+const FACETS: Type = { type: 'array', of: { type: 'ref', to: 'facet' }, max: 256 };
+
 /** 04 §7.3: a short post, which starts a thread and answers nothing. */
 export const POST_DEFINITION: Definition = {
   name: 'post',
   storage: 'addressable',
   slot: { type: 'string' },
-  types: { media: MEDIA },
+  types: { media: MEDIA, facet: FACET },
   fields: {
     content: { type: 'string', max: 100000, index: ['text'] },
-    mentions: { type: 'array', of: { type: 'identity' }, max: 256, unique: true, index: ['exact'] },
+    mentions: MENTIONS,
     topics: { type: 'array', of: { type: 'string', max: 64 }, max: 32, unique: true, index: ['exact'] },
     quote: URI,
     language: { type: 'string', max: 35, pattern: '[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*', index: ['exact'] },
     contentWarning: { type: 'string', max: 1000 },
     media: { type: 'array', of: { type: 'ref', to: 'media' }, max: 20 },
     refs: REFS,
+    facets: FACETS,
   },
   required: ['content'],
 };
@@ -362,10 +400,10 @@ export const COMMENT_DEFINITION: Definition = {
   name: 'comment',
   storage: 'addressable',
   slot: { type: 'string' },
-  types: { media: MEDIA },
+  types: { media: MEDIA, facet: FACET },
   fields: {
     content: { type: 'string', max: 100000, index: ['text'] },
-    mentions: { type: 'array', of: { type: 'identity' }, max: 256, unique: true, index: ['exact'] },
+    mentions: MENTIONS,
     topics: { type: 'array', of: { type: 'string', max: 64 }, max: 32, unique: true, index: ['exact'] },
     parent: URI,
     ancestors: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 32, unique: true, index: ['exact'] },
@@ -375,6 +413,7 @@ export const COMMENT_DEFINITION: Definition = {
     contentWarning: { type: 'string', max: 1000 },
     media: { type: 'array', of: { type: 'ref', to: 'media' }, max: 20 },
     refs: REFS,
+    facets: FACETS,
   },
   required: ['content', 'parent', 'ancestors', 'depth'],
 };

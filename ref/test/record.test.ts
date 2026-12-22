@@ -371,7 +371,7 @@ test('forms a later version adds: values in a body, and a record unsupported, no
   assert.equal(code(check(record(dave, { kind: K.follow, slot: web, body: {} }))), 'valid', 'a follow of a did:web identity');
   assert.equal(code(check(record(dave, { kind: K.reaction, slot: formatAddress(web, sha3, 'x'), body: { content: '+' } }))), 'valid');
   // What isn't well-formed is still invalid.
-  assert.equal(code(check(record(dave, { body: text('hi', { mentions: ['did:Web:alice.example'] }) }))), 'invalid');
+  assert.equal(code(check(record(dave, { kind: K.follow, slot: 'did:Web:alice.example', body: {} }))), 'invalid');
   assert.equal(code(check(record(dave, { body: text('hi', { refs: [{ uri: `ankh:${dave.identity}/${json}`, id: json }] }) }))), 'valid', 'a reply to a record whose id is of the json codec');
   assert.equal(code(check(record(dave, { body: text('hi', { refs: [{ uri: `ankh:${dave.identity}/${json}`, id: 'z3v8Aua' }] }) }))), 'invalid', 'an id that isn\'t a CID');
 

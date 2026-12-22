@@ -5,6 +5,7 @@ import { CONTEXT, didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, 
 import { base58 } from '@scure/base';
 import { b32, b64u, canonical, cidHash, cidOf, cidType, concat, encodeSlot, H, hex, isCid, isTimestamp, isWellFormedCid, rawCid, utf8, varint } from '../src/codec.ts';
 import { createKeyRecord, createRecord, refOf, uriOf, type Body, type AnkhRecord } from '../src/record.ts';
+import { facetsOf, facetText } from '../src/facets.ts';
 import { hllAdd, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
 import { definitionResponse, percentEncode, publishResponse, queryTarget } from '../src/http.ts';
 import { resolveKey } from '../src/keys.ts';
@@ -530,6 +531,41 @@ function keyVectors() {
   const laptopEdit = addressable(1, { at: 200_000, kind: K.article, slot, prev: fromLaptop, body: { title: 'Hello', content: 'Hello from my laptop.', topics: ['ankh'] } });
   const laptopFork = addressable(1, { at: 190_000, kind: K.article, slot, prev: fromLaptop, body: { title: 'Helo', content: 'Helo from my laptop.', topics: ['ankh', 'pq'] } });
   const wrongKey = regular(1, { at: 410_000, body: { content: 'Wrong key.' } });
+  // Facets (09 §8): offsets in code points, so the emoji before them counts one.
+  const FIATJAF = 'nostr:npub180cvv07tjdrrgpa0j7j7tmnyl2yr6yr7l8j4s3evf6u64th6gkwsyjh6w6';
+  const GARGRON = 'https://mastodon.social/users/Gargron';
+  const facetedContent = '🚀 Thanks @ivy, @fiatjaf and @Gargron@mastodon.social: ankh.dev/why #Quantum';
+  const facetAt = (text: string) => { const i = [...facetedContent.slice(0, facetedContent.indexOf(text))].length; return { start: i, end: i + [...text].length }; };
+  const facetedBody: Body = {
+    content: facetedContent,
+    mentions: [ivy.identity, FIATJAF, GARGRON],
+    topics: ['quantum'],
+    facets: [
+      { ...facetAt('@ivy'), feature: { variant: 'mention', uri: ivy.identity } },
+      { ...facetAt('@fiatjaf'), feature: { variant: 'mention', uri: FIATJAF } },
+      { ...facetAt('@Gargron@mastodon.social'), feature: { variant: 'mention', uri: GARGRON, protocol: 'activitypub' } },
+      { ...facetAt('ankh.dev/why'), feature: { variant: 'link', uri: 'https://ankh.dev/why-ankh-uses-falcon' } },
+      { ...facetAt('#Quantum'), feature: { variant: 'topic', topic: 'quantum' } },
+    ],
+  };
+  const droppedBody: Body = {
+    content: 'hi @ivy',
+    topics: [],
+    facets: [
+      { start: 0, end: 2, feature: { variant: 'link', uri: 'https://example.com/' } },
+      { start: 1, end: 3, feature: { variant: 'link', uri: 'https://example.com/' } },
+      { start: 3, end: 7, feature: { variant: 'mention', uri: ivy.identity } },
+      { start: 5, end: 40, feature: { variant: 'link', uri: 'https://example.com/' } },
+    ],
+  };
+  const facetCase = (name: string, body: Body) => ({ name, body, expected: facetsOf(body).map((f) => ({ ...f, text: facetText(body.content as string, f) })) });
+  const facetCases = [
+    facetCase('all kept: mentions in mentions, a topic in topics, in order and within the text', facetedBody),
+    facetCase('one kept: the next overlaps it, the mention isn\'t in mentions, the last ends past the text', droppedBody),
+    facetCase('none: a topic not in topics', { content: '#ankh', facets: [{ start: 0, end: 5, feature: { variant: 'topic', topic: 'ankh' } }] }),
+    facetCase('two in the wrong order: the second starts before the first ends, so is dropped', { content: 'a b', facets: [{ start: 2, end: 3, feature: { variant: 'link', uri: 'https://b.example/' } }, { start: 0, end: 1, feature: { variant: 'link', uri: 'https://a.example/' } }] }),
+    facetCase('empty: a facet ending where it starts is dropped', { content: 'ab', facets: [{ start: 1, end: 1, feature: { variant: 'link', uri: 'https://example.com/' } }] }),
+  ];
   const ivyPost = createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: K.post, published: at(), updated: at(), slot: 'dl4h5ttapvxwb', body: { content: 'Hi from Ivy.', topics: ['ankh'] } });
   const ivyPostAddress = formatAddress(ivy.identity, K.post, ivyPost.slot!);
   // A post with 16 bits of work (04 §1.3), and a statement whose nonce is a string, signed as it is.
@@ -657,6 +693,11 @@ function keyVectors() {
     { name: `a post with a nonce that gives its id at least 16 bits of work (${workOf(worked.id)}, its hash starting ${hex(cidHash(worked.id)).slice(0, 8)}): valid`, record: worked },
     { name: 'a statement whose nonce is a string: invalid', record: stringNonce },
     { name: 'a post without a slot: invalid', record: regular(1, { at: 403_600, kind: K.post, body: { content: 'x' } }) },
+    { name: 'a post with facets: an emoji, a mention of Ivy, of a Nostr account and of an ActivityPub actor, a link and a topic: valid', record: addressable(1, { at: 403_610, kind: K.post, slot: 'f4cetsk7wq2ma', body: facetedBody }) },
+    { name: 'a post mentioning a Nostr account by its nostr: URI, with no facet: valid, as a mention is a URI', record: addressable(1, { at: 403_615, kind: K.post, slot: 'n6strmzq3xkfa', body: { content: 'Thanks, fiatjaf.', mentions: [FIATJAF] } }) },
+    { name: 'a post with a facet whose feature is of a variant no definition names: invalid, as the union is closed', record: addressable(1, { at: 403_620, kind: K.post, slot: 'b6oldfacetxyz', body: { content: 'hi', facets: [{ start: 0, end: 2, feature: { variant: 'bold' } }] } }) },
+    { name: 'a post with a facet without its feature: invalid', record: addressable(1, { at: 403_630, kind: K.post, slot: 'nofeaturefact', body: { content: 'hi', facets: [{ start: 0, end: 2 }] } }) },
+    { name: 'a post with a facet past its text, overlapping another: valid, as a relay can\'t check facets against content; clients drop them', record: addressable(1, { at: 403_635, kind: K.post, slot: 'pastendfacets', body: droppedBody }) },
     { name: 'a follow: the slot is the identity followed, and the body is empty: valid', record: addressable(1, { at: 405_000, kind: K.follow, slot: ivy.identity, body: {} }) },
     {
       name: 'a ticket whose slot and fields match their patterns: valid',
@@ -804,7 +845,7 @@ function keyVectors() {
       record: regular(1, { at: 658_000, kind: K.card, body: { content: 'Two.', media: [{ variant: 'image', url: 'https://example.com/b.jpg' }, { variant: 'video', url: 'https://example.com/b.mp4', durationMs: 4000 }] } }),
     },
     { name: 'a card with labels that are words and numbers, an array of an untagged union: valid', record: regular(1, { at: 659_000, kind: K.card, body: { content: 'Labelled.', labels: ['new', 7] } }) },
-    { name: 'a post mentioning a DID whose method is in uppercase: invalid, as it isn\'t well-formed', record: addressable(1, { at: 622_000, kind: K.post, slot: 'fcuztjzia25gr', body: { content: 'Hi.', mentions: ['did:Web:alice.example'] } }) },
+    { name: 'a follow of a DID whose method is in uppercase: invalid, as it isn\'t well-formed', record: addressable(1, { at: 622_000, kind: K.follow, slot: 'did:Web:alice.example', body: {} }) },
     { name: 'a statement whose author is a did:web identity: unsupported', record: createRecord({ author: WEB_ALICE, signer: heidi.signing(1), kind: K.statement, published: at(623_000), body: { content: 'From the web.' } }) },
     { name: 'a statement of a kind SHA3-256 made: unsupported', record: regular(1, { at: 624_000, kind: SHA3_CID, body: { content: 'A later kind.' } }) },
     {
@@ -894,6 +935,7 @@ function keyVectors() {
     { name: 'the thread under a web page, a level at a time: sorted by depth', query: { where: { kind: K.comment, 'body.ancestors': 'https://example.com/why-ankh' }, sort: { 'body.depth': 1 } } },
     { name: 'what is under a comment, however deep: its address among their ancestors', query: { where: { kind: K.comment, 'body.ancestors': formatAddress(id, K.comment, 'mhlyb7qkmzmjd') } } },
     { name: 'comments on Ivy\'s posts: their parents joined with her posts\' URIs', query: { where: { kind: K.comment, 'body.parent': { $in: { $from: { kind: K.post, author: ivy.identity }, $select: 'meta.uri' } } } } },
+    { name: 'posts mentioning a Nostr account, by its nostr: URI', query: { where: { kind: K.post, 'body.mentions': FIATJAF } } },
     { name: 'comments mentioning Ivy, as those answering her do', query: { where: { kind: K.comment, 'body.mentions': ivy.identity } } },
     { name: 'replies in a space to an address in it: its address in the space as their parent', query: { where: { space: club, 'body.parent': uriOf(ivyInClub) } }, as: ivy.identity },
   ].map((q) => ({ ...q, expected: store.query(q.query, undefined, q.as).map((e) => e.id) }));
@@ -997,9 +1039,10 @@ function keyVectors() {
       resolved: states,
     },
     recordsFile: {
-      description: `Records validated against the key records in keys.json (04), knowing the kinds 04 §7 lists and these kinds from kinds.json: ${VECTOR_KINDS.join(', ')}.`,
+      description: `Records validated against the key records in keys.json (04), knowing the kinds 04 §7 lists and these kinds from kinds.json: ${VECTOR_KINDS.join(', ')}. In facets, bodies with the facets a client shows of them (09 §8), each with the text it covers.`,
       kinds: Object.fromEntries(VECTOR_KINDS.map((n) => [n, K[n]])),
       cases: checked,
+      facets: facetCases,
     },
     queriesFile: {
       description:
