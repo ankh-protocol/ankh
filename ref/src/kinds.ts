@@ -356,7 +356,7 @@ export function kindOf(definition: Definition): string {
   return cidOf(definition as unknown as Record<string, unknown>);
 }
 
-/** The core kinds (04 §3.7), which relays and clients have built in. */
+/** The kinds relays act on (04 §3.7). */
 export const KEY_KIND = kindOf(KEY_DEFINITION);
 export const DELETION_KIND = kindOf(DELETION_DEFINITION);
 export const AUTH_KIND = kindOf(AUTH_DEFINITION);
@@ -370,14 +370,7 @@ export const ENCRYPTION_KEY_KIND = kindOf(ENCRYPTION_KEY_DEFINITION);
 export const CHANNEL_MESSAGE_KIND = kindOf(CHANNEL_MESSAGE_DEFINITION);
 export const POST_KIND = kindOf(POST_DEFINITION);
 
-export const CORE_DEFINITIONS: readonly Definition[] = [
-  KEY_DEFINITION,
-  DELETION_DEFINITION,
-  AUTH_DEFINITION,
-  SPACE_DEFINITION,
-  MEMBER_DEFINITION,
-];
-/** The kinds 04 §7 lists, core and not, by name. */
+/** The kinds 04 §7 lists, by name, which relays and verifiers here have built in (05 §6). */
 export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   key: KEY_DEFINITION,
   deletion: DELETION_DEFINITION,
@@ -393,9 +386,9 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
 /** Finds a kind's definition, or undefined when the verifier has none (04 §2). */
 export type KindLookup = (kind: string) => Definition | undefined;
 
-/** A lookup for the core kinds and any others given. The definitions given must be valid. */
+/** A lookup for the kinds 04 §7 lists and any others given. The definitions given must be valid. */
 export function kinds(...definitions: Definition[]): KindLookup {
-  const map = new Map([...CORE_DEFINITIONS, ...definitions].map((d) => [kindOf(d), d]));
+  const map = new Map([...Object.values(STANDARD_DEFINITIONS), ...definitions].map((d) => [kindOf(d), d]));
   return (kind) => map.get(kind);
 }
 
@@ -409,8 +402,8 @@ export function isStored(d: Definition): boolean {
   return d.store !== false;
 }
 
-/** The core kinds alone. */
-export const coreKinds: KindLookup = kinds();
+/** The kinds 04 §7 lists alone. */
+export const standardKinds: KindLookup = kinds();
 
 // ---------------------------------------------------------------------------
 // Values against types (04 §3.3, §3.6).

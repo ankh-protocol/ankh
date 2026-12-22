@@ -508,8 +508,8 @@ Each request may carry an `auth` record, base64url
 Authorization: Ankh eyJhdXRob3IiOiJkaWQ6a2V5OnVvQ1FWZjZn…
 ```
 
-It's a regular record of core kind `auth`
-([04 §3.7](04-records.md#37-core-kinds)): `expires` at most 10 minutes after
+It's a regular record of kind `auth`
+([04 §3.7](04-records.md#37-kinds-relays-act-on)): `expires` at most 10 minutes after
 `published`, body `relay` = the base URL (§1.1). Its definition (`scope`:
 see [08 §2.3](08-signers.md#23-sign)):
 
@@ -603,9 +603,10 @@ Subscriptions are authenticated at opening. A relay MAY end one with
 
 A kind is the CID of its definition's canonical form
 ([04 §3.1](04-records.md#31-kind-ids)). Relays check records against it
-([04 §3.6](04-records.md#36-checking-a-record-against-its-kind)), know the
-core kinds ([04 §3.7](04-records.md#37-core-kinds)), and learn others at
-`/kinds/<kind>`.
+([04 §3.6](04-records.md#36-checking-a-record-against-its-kind)), SHOULD
+ship with every kind these documents define
+([04 §7](04-records.md#7-kinds-this-specification-defines)), and learn
+others at `/kinds/<kind>`.
 
 ### 6.1 Serving definitions
 

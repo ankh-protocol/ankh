@@ -3,7 +3,7 @@
 import { CONTEXT, keyTypeName, verify, verifyRoot } from './algs.ts';
 import { AnkhError } from './codec.ts';
 import { checkRecord, KindMissing, type AnkhRecord, type Revocation } from './record.ts';
-import { coreKinds, KEY_KIND, type KindLookup } from './kinds.ts';
+import { standardKinds, KEY_KIND, type KindLookup } from './kinds.ts';
 import { keyAllows, resolveKey } from './keys.ts';
 
 export type Validity =
@@ -27,9 +27,9 @@ export type Validity =
 /**
  * Validate a record (04 §2). `keyRecords` are the author's key records the
  * verifier has: at least those at the address the record's `key` names.
- * `lookup` finds the definitions of kinds it knows; the core kinds by default.
+ * `lookup` finds the definitions of kinds it knows; the kinds 04 §7 lists by default.
  */
-export function validateRecord(input: unknown, keyRecords: unknown[] = [], lookup: KindLookup = coreKinds): Validity {
+export function validateRecord(input: unknown, keyRecords: unknown[] = [], lookup: KindLookup = standardKinds): Validity {
   const no = (code: string, reason: string, unresolved = false): Validity => ({ valid: false, code, reason, unresolved });
   let ev: AnkhRecord;
   try {

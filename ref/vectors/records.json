@@ -1,5 +1,5 @@
 {
-  "description": "Records validated against the key records in keys.json (04), knowing the core kinds and these kinds from kinds.json: post, statement, note, article, profile, follow, reaction, ticket, listing, card, kind-info, encryption-key, channel-message.",
+  "description": "Records validated against the key records in keys.json (04), knowing the kinds 04 §7 lists and these kinds from kinds.json: post, statement, note, article, profile, follow, reaction, ticket, listing, card, kind-info, encryption-key, channel-message.",
   "kinds": {
     "post": "bafkreieka4fif6kohwjt65it2vfm2urps4ympg4jnqm4zxyao7s4xcdzq4",
     "statement": "bafkreieapa2zs3zb6l4dbbdl26j4gc53nzc7mm7ib3raben6tqnh6w34si",

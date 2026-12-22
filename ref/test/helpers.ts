@@ -216,7 +216,7 @@ export type KindName = keyof typeof DEFINITIONS;
 /** The id of each test kind, by name. */
 export const K = Object.fromEntries(Object.entries(DEFINITIONS).map(([n, d]) => [n, kindOf(d)])) as Record<KindName, string>;
 
-/** A lookup with the core kinds and every test kind. */
+/** A lookup with the kinds 04 §7 lists and every test kind. */
 export const testKinds = kinds(...Object.values(DEFINITIONS));
 
 // ---------------------------------------------------------------------------

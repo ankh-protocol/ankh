@@ -97,7 +97,7 @@ A record is **valid** when:
    key records may name it); otherwise the key from `author`'s valid key
    record at slot `key`, whose `allow`, if any, the record MUST match
    ([03 §1.1](03-keys.md#11-limited-keys)).
-4. Core kinds follow their rules (§3.7); spaces follow
+4. The kinds relays act on follow their rules (§3.7); spaces follow
    [11 §2](11-spaces.md#2-records-in-a-space).
 
 | State | When | Handling |
@@ -391,9 +391,10 @@ with `expires` `forbidden`.
 It matches `storage`, `slot`, `expires`/`maxLifetime`, `required`,
 `closed`, every type all the way down, and §3.4's limits.
 
-### 3.7 Core kinds
+### 3.7 Kinds relays act on
 
-Built in; relays act on them:
+Relays enforce rules for five of the kinds §7 lists, beyond their
+definitions:
 
 | Name | Relays |
 | --- | --- |
@@ -514,8 +515,9 @@ anyone's ([11 §4](11-spaces.md#4-removal)):
 | `encryption-key` | `bafkreifqjnbbnsg6dbzc3iiko5lht4ecxyb5chou2xvuxuzfwbwtij3opi` | addressable, `""` | [06 §1](06-encryption.md#1-encryption-keys) |
 | `channel-message` | `bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli` | regular | [10 §2](10-channels.md#2-the-channel-message-kind) |
 
-The first five are core (§3.7). The [test vectors](../ref/vectors/) hold
-each definition.
+Relays SHOULD ship with all of them
+([05 §6](05-relays.md#6-kinds)), and act on the first five (§3.7). The
+[test vectors](../ref/vectors/) hold each definition.
 
 ### 7.1 Profiles
 

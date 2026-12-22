@@ -192,8 +192,8 @@ index rules** ([04 §3](../spec/04-records.md#3-kinds)).
 - A kind never changes under its records. A fix is a new kind, and
   `kind-info` says what replaced what
   ([04 §7.2](../spec/04-records.md#72-kind-information)).
-- Definitions are unsigned, so no revoked key can take a kind down. Core
-  kinds need no author.
+- Definitions are unsigned, so no revoked key can take a kind down, and
+  the kinds the spec defines need no author.
 
 The cost: 59 characters per kind (they compress well), and relays must be
 given a definition before they take a kind. Rejected: Nostr's numbers, and
@@ -335,8 +335,8 @@ forgotten slot would overwrite the default address.
 ### Kind definitions decide the rest
 
 **Definitions set storage, slot and expiry. Clients and `kind-info` decide
-pinning and merging.** The protocol defines only the means, plus the core
-kinds relays act on.
+pinning and merging.** The protocol defines only the means, plus the kinds
+relays act on.
 
 ### A body object instead of tags and content
 

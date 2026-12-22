@@ -4,7 +4,7 @@ import { formatAddress } from '../src/address.ts';
 import { b32, canonical, rawCid, cidFromHash, cidOf, H, utf8 } from '../src/codec.ts';
 import { addressOf, createRecord, type Body, type AnkhRecord } from '../src/record.ts';
 import { definitionResponse, ERROR_STATUS, publishResponse, type ErrorBody, type ErrorCode } from '../src/http.ts';
-import { definitionBytes, DELETION_KIND, KEY_DEFINITION, KEY_KIND, kindOf, type Definition } from '../src/kinds.ts';
+import { definitionBytes, DELETION_KIND, KEY_DEFINITION, KEY_KIND, kindOf, STANDARD_DEFINITIONS, type Definition } from '../src/kinds.ts';
 import { currentOf, type PutResult } from '../src/store.ts';
 import { at, DEFINITIONS, record, K, makeIdentity, newStore, ref, storeWith, T0, teach, text } from './helpers.ts';
 
@@ -50,11 +50,11 @@ test('a store needs a kind\'s definition first, and learns it from the definitio
   assert.deepEqual(s.publish(post), { ok: true });
   // Given again, it is the same kind.
   assert.deepEqual(definitionResponse(K.statement, teach(s, DEFINITIONS.statement)), { status: 200, body: { cid: K.statement, duplicate: true } });
-  // The core kinds are built in.
-  for (const kind of [KEY_KIND, DELETION_KIND]) assert.ok(s.definition(kind));
+  // Every kind 04 §7 lists is built in.
+  for (const d of Object.values(STANDARD_DEFINITIONS)) assert.equal(s.definition(kindOf(d))?.name, d.name);
 });
 
-test('a store serves the bytes of every definition it has, core or learned, at its kind', () => {
+test('a store serves the bytes of every definition it has, built in or learned, at its kind', () => {
   const s = store();
   for (const d of [KEY_DEFINITION, DEFINITIONS.statement]) {
     const bytes = s.kindBytes(kindOf(d))!;

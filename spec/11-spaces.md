@@ -4,8 +4,8 @@
 identity) lists the members; relays serve the space only to them. It lives on
 whichever relays it names, and any of them enforces it from its records alone.
 
-- Two core kinds ([04 §3.7](04-records.md#37-core-kinds)): `space` and
-  `member`, both inside the space. Moderators remove records with
+- Two kinds relays act on ([04 §3.7](04-records.md#37-kinds-relays-act-on)):
+  `space` and `member`, both inside the space. Moderators remove records with
   deletions (§4).
 - Hidden by default: outsiders can't tell it exists (§6.3).
 - Spaces control **access**, not confidentiality. Relays read everything

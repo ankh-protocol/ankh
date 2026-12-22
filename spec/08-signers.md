@@ -87,9 +87,10 @@ The client sets time and slot ([09 §4](09-conventions.md#4-storage-references-a
 For proof of work ([04 §1.3](04-records.md#13-proof-of-work)) it sets
 `author` and `key` too, fixing the id.
 
-The signer needs the kind's definition ([04 §3](04-records.md#3-kinds)): the
-core kinds, any it has fetched
-([05 §6.1](05-relays.md#61-serving-definitions)), or `definition`, which
+The signer needs the kind's definition ([04 §3](04-records.md#3-kinds)): one
+it ships with (SHOULD be every kind
+[04 §7](04-records.md#7-kinds-this-specification-defines) lists), one it has
+fetched ([05 §6.1](05-relays.md#61-serving-definitions)), or `definition`, which
 must hash to `kind` ([04 §3.1](04-records.md#31-kind-ids)) or is `invalid`.
 None: `unsupported`.
 

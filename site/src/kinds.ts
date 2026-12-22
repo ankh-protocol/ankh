@@ -54,17 +54,12 @@ export interface Kind {
   storage: string;
   /** Where it is defined, as Markdown linked from spec/. */
   where: string;
-  core: boolean;
   definition: unknown;
   /** Its definition's canonical bytes, which its id names. */
   bytes: Buffer;
   /** The first valid record of it in the record vectors, and what they call it. */
   example: { name: string; record: unknown };
 }
-
-const COUNTS: Record<string, number> = {
-  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
-};
 
 /** The official kinds. Throws if a definition doesn't hash to its kind. */
 export function officialKinds(): Kind[] {
@@ -82,9 +77,7 @@ export function officialKinds(): Kind[] {
   );
   const rows = [...section.matchAll(/^\| `([a-z-]+)` \| `(b[a-z2-7]+)` \| (.+?) \| (.+?) \|$/gm)];
   if (!rows.length) throw new Error('spec/04-records.md: table of kinds has no kinds');
-  const core = /The first (\w+) are core/.exec(section)?.[1];
-  const coreCount = (core && COUNTS[core]) || 0;
-  return rows.map(([, name, id, storage, definedIn], i) => {
+  return rows.map(([, name, id, storage, definedIn]) => {
     const definition = byId.get(id);
     if (!definition) throw new Error(`ref/vectors/kinds.json: no definition for ${name} (${id})`);
     const bytes = Buffer.from(canonical(definition), 'utf8');
@@ -97,7 +90,7 @@ export function officialKinds(): Kind[] {
     const where = definedIn.replace(/^§(\d+(?:\.\d+)*)$/, (s, num) => `[04 ${s}](04-records.md#${headings.get(num)})`);
     // The vectors' names end with what a verifier makes of the record: ": valid", and sometimes more.
     const exampleName = example.name.replace(/: valid$/, '').replace(/: valid([,;] )/, '$1');
-    return { name, id, storage, where, core: i < coreCount, definition, bytes, example: { name: exampleName, record: example.record } };
+    return { name, id, storage, where, definition, bytes, example: { name: exampleName, record: example.record } };
   });
 }
 
@@ -108,7 +101,6 @@ export function kindsPage(): string {
 
 - **Id:** \`${k.id}\`
 - **Storage, slot:** ${k.storage}
-- **Core:** ${k.core ? 'yes, every relay has it ([04 §3.7](04-records.md#37-core-kinds))' : 'no, relays learn it when given its definition ([05 §6.2](05-relays.md#62-giving-a-relay-a-definition))'}
 - **Defined in:** ${k.where}
 - **Served at:** <a href="/kinds/${k.id}"><code>/kinds/${k.id}</code></a>
 
@@ -132,7 +124,8 @@ The kinds this specification defines
 definition and an example of a record of it, signed and checked as every
 record in the test vectors is. A kind is the CID of its definition's
 canonical form ([04 §3.1](04-records.md#31-kind-ids)), so anyone can check a
-definition by hashing it, wherever it came from.
+definition by hashing it, wherever it came from. Relays SHOULD ship with
+all of them ([05 §6](05-relays.md#6-kinds)).
 
 This site serves each one at the path relays do
 ([05 §6.1](05-relays.md#61-serving-definitions)), \`/kinds/<kind>\`: the

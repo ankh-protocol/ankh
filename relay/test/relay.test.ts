@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import * as zlib from 'node:zlib';
-import { authHeader, b32, canonical, createAuth, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, KEY_DEFINITION, KEY_KIND, kindOf, MEMBER_KIND, percentEncode, queryTarget, SPACE_KIND, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
+import { authHeader, b32, canonical, createAuth, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, kindOf, MEMBER_KIND, percentEncode, queryTarget, SPACE_KIND, STANDARD_DEFINITIONS, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
 import { DEFINITIONS, K, makeIdentity, record, T0, text, type TestIdentity } from '../../ref/test/helpers.ts';
 import { createRelay, type Relay } from '../src/server.ts';
 
@@ -141,8 +141,8 @@ test('definitions at /kinds/: kind-missing, PUT the bytes, then the kind is take
     assert.deepEqual(bytes, definitionBytes(poll));
     assert.equal(cidOf(JSON.parse(new TextDecoder().decode(bytes))), kind);
     assert.equal((await r.call(`/kinds/${kind}`, { headers: { 'If-None-Match': `"${kind}"` } })).status, 304);
-    // The core kinds are served too.
-    assert.deepEqual(new Uint8Array(await (await fetch(`${r.url}/kinds/${KEY_KIND}`)).arrayBuffer()), definitionBytes(KEY_DEFINITION));
+    // Every kind 04 §7 lists is served too.
+    for (const d of Object.values(STANDARD_DEFINITIONS)) assert.deepEqual(new Uint8Array(await (await fetch(`${r.url}/kinds/${kindOf(d)}`)).arrayBuffer()), definitionBytes(d));
 
     // What isn't a definition, or isn't what the CID names, is refused.
     const wrong = await r.put(K.note, definitionBytes(poll));

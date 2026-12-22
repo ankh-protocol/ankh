@@ -6,8 +6,8 @@ one signing key, which signs everything else
 
 ## 1. The key record
 
-An addressable record of core kind `key`
-([04 §3.7](04-records.md#37-core-kinds)). Its members:
+An addressable record of kind `key`, which relays act on
+([04 §3.7](04-records.md#37-kinds-relays-act-on)). Its members:
 
 | Member | Value |
 | --- | --- |

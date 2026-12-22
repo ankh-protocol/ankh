@@ -3,7 +3,7 @@
 //
 // A store with the rules a relay (or a client's local database) follows. It
 // keeps what it holds in a backend (see backend.ts): in memory by default, or
-// a database. It has the core kinds built in, and learns others from their
+// a database. It has every kind 04 §7 lists built in, and learns others from their
 // definitions, given by their CIDs (05 §6). `put` stores records that have already been validated (04 §2);
 // `publish` validates and stores in one step.
 
@@ -16,7 +16,7 @@ import { acceptsRecord, canReplaceKeyRecord, resolveKey, type KeyState } from '.
 import {
   checkDefinition,
   indexedBody,
-  CORE_DEFINITIONS,
+  STANDARD_DEFINITIONS,
   definitionBytes,
   definitionFromBytes,
   DELETION_KIND,
@@ -179,8 +179,8 @@ export class Store {
   readonly meta: MetaFields = CORE_META;
   /** What the store supports (05 §5), as a query's `accept` names it: what this version defines, and nothing else. */
   readonly supports: Readonly<Record<AcceptMember, readonly string[]>> = DEFAULT_ACCEPT;
-  /** The kinds the store knows: the core kinds, and those it was given definitions of, once looked up (05 §6). */
-  private readonly definitions = new Map<string, Definition | null>(CORE_DEFINITIONS.map((d) => [kindOf(d), d]));
+  /** The kinds the store knows: those 04 §7 lists, and those it was given definitions of, once looked up (05 §6). */
+  private readonly definitions = new Map<string, Definition | null>(Object.values(STANDARD_DEFINITIONS).map((d) => [kindOf(d), d]));
   /** What each kind indexes, as far as the store supports its modes. */
   private readonly indexMaps = new Map<string, IndexMap>();
   /** The algorithm of each signing key, by author and key (05 §2.2): a key's never changes. */
@@ -230,7 +230,7 @@ export class Store {
 
   /**
    * The bytes a relay serves at `/kinds/<kind>` (05 §6), if the store knows
-   * the kind, core or learned: the canonical form of its definition.
+   * the kind, built in or learned: the canonical form of its definition.
    */
   kindBytes(cid: string): Uint8Array | undefined {
     if (!isCid(cid)) return undefined;

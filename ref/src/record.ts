@@ -1,12 +1,12 @@
 // 04 Records: the envelope and its body, checking a record against its kind,
-// the rules of the core kinds, and building records and key records.
+// the rules of the kinds relays act on, and building records and key records.
 
 import { formatAddress, MAX_SLOT_LENGTH, parseAddress, parseSpace } from './address.ts';
 import { CONTEXT, isIdentity, isWellFormedIdentity, isWellFormedKey, keyCid, keyTypeName, parseKey, rootOf, type RootSigner, type Signer } from './algs.ts';
 import { AnkhError, cidOf, describeCid, expectMembers, expectTimestamp, fail, isCid, isObject, isTimestamp, isWellFormedCid } from './codec.ts';
 import {
   checkValue,
-  coreKinds,
+  standardKinds,
   AUTH_KIND,
   DELETION_KIND,
   indexedBody,
@@ -345,11 +345,11 @@ function checkSupportedCid(v: unknown, member: string, what: string): void {
 
 /**
  * Check a record's structure and id (04 §1), that it follows its kind's
- * definition (04 §3.6), and the rules of the core kinds (04 §3.7). Does not
+ * definition (04 §3.6), and the rules of the kinds relays act on (04 §3.7). Does not
  * check signatures. Throws `kind-missing:` if `lookup` has no definition for
  * its kind, and `invalid:` if the record is invalid.
  */
-export function checkRecord(x: unknown, lookup: KindLookup = coreKinds): AnkhRecord {
+export function checkRecord(x: unknown, lookup: KindLookup = standardKinds): AnkhRecord {
   const e = checkEnvelope(x);
   const d = lookup(e.kind);
   if (!d) throw new KindMissing(e.kind);

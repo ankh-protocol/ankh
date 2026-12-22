@@ -27,9 +27,9 @@ import { workOf } from '../src/work.ts';
 import { validateRecord } from '../src/validate.ts';
 import { at, DEFINITIONS, kem, key, makeIdentity, root, T0 } from '../test/helpers.ts';
 
-/** The kinds the record and query vectors use, besides the core kinds. */
+/** The kinds records.json lists, for verifiers that don't have them built in (05 §6). */
 const VECTOR_KINDS = ['post', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'ticket', 'listing', 'card', 'kind-info', 'encryption-key', 'channel-message'] as const;
-/** Their definitions: the tests' kinds, and the spec's kinds that aren't core. */
+/** Their definitions: the tests' kinds, and three of the spec's. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
   'kind-info': STANDARD_DEFINITIONS['kind-info']!,
@@ -427,7 +427,7 @@ function kindVectors() {
     pattern('(a{2}){3}', []),
     pattern('x'.repeat(257), []),
   ];
-  // Definitions given to a relay with PUT /kinds/<kind> (05 §6), in order, to a store that knows only the core kinds.
+  // Definitions given to a relay with PUT /kinds/<kind> (05 §6), in order, to a store that knows only the kinds 04 §7 lists.
   const note = DEFINITIONS.note as Definition;
   const json = (x: unknown) => utf8(canonical(x));
   const notADefinition = json({ name: 'example', storage: 'regular' });
@@ -438,7 +438,7 @@ function kindVectors() {
   const uploads = [
     { name: 'the definition of note, at its kind: learned', cid: kindOf(note), bytes: definitionBytes(note) },
     { name: 'the same again: already known', cid: kindOf(note), bytes: definitionBytes(note) },
-    { name: 'the definition of key, a core kind: already known', cid: KEY_KIND, bytes: definitionBytes(STANDARD_DEFINITIONS.key!) },
+    { name: 'the definition of key, a kind 04 §7 lists: already known', cid: KEY_KIND, bytes: definitionBytes(STANDARD_DEFINITIONS.key!) },
     { name: 'place, with a mode no document defines: learned, with what is left out of its indexes', cid: kindOf(place), bytes: definitionBytes(place) },
     { name: 'note\'s definition at another kind: refused', cid: kindOf(STANDARD_DEFINITIONS.profile!), bytes: definitionBytes(note) },
     { name: 'note\'s definition indented, at note\'s kind: refused, as the bytes aren\'t its canonical form', cid: kindOf(note), bytes: indented },
@@ -450,7 +450,7 @@ function kindVectors() {
   ].map((u) => ({ name: u.name, cid: u.cid, bytes: b64u.encode(u.bytes), expected: definitionResponse(u.cid, uploadStore.addDefinition(u.cid, u.bytes)) }));
   return {
     description:
-      'Kind definitions (04 §3): each valid definition with its id, the CID of its canonical form (04 §3.1), and the body paths it indexes with their modes (04 §3.4); definitions that are invalid (04 §3.5), each with the reason this implementation gives; definitions given to a relay with PUT /kinds/<kind> (05 §6), in order, to a relay that knows only the core kinds and every index mode 04 §3.4 defines, each with its bytes in base64url and what the relay answers; and patterns (04 §3.3), I-Regexps (RFC 9485) that are and aren\'t allowed, each allowed one with how many atoms it has written out and strings it matches as a whole or doesn\'t, each refused one with the reason.',
+      'Kind definitions (04 §3): each valid definition with its id, the CID of its canonical form (04 §3.1), and the body paths it indexes with their modes (04 §3.4); definitions that are invalid (04 §3.5), each with the reason this implementation gives; definitions given to a relay with PUT /kinds/<kind> (05 §6), in order, to a relay that knows only the kinds 04 §7 lists and every index mode 04 §3.4 defines, each with its bytes in base64url and what the relay answers; and patterns (04 §3.3), I-Regexps (RFC 9485) that are and aren\'t allowed, each allowed one with how many atoms it has written out and strings it matches as a whole or doesn\'t, each refused one with the reason.',
     valid,
     invalid,
     uploads,
@@ -712,7 +712,7 @@ function keyVectors() {
     { name: 'a listing with no price: valid', record: addressable(1, { at: 612_000, kind: K.listing, slot: 'free', body: { title: 'Free to a good home' } }) },
     { name: 'a statement made at the same moment as the next: valid', record: regular(1, { at: 600_000, kind: K.statement, body: { content: 'At the same moment, one.' } }) },
     { name: 'a statement made at the same moment as the last: valid', record: regular(1, { at: 600_000, kind: K.statement, body: { content: 'At the same moment, two.' } }) },
-    // The spec's kinds that aren't core (04 §7): kind information, an encryption key, a channel message.
+    // The spec's kinds that no relay acts on (04 §7): kind information, an encryption key, a channel message.
     {
       name: 'kind information for profiles, its slot the profile kind: valid',
       record: addressable(1, {
@@ -956,7 +956,7 @@ function keyVectors() {
       resolved: states,
     },
     recordsFile: {
-      description: `Records validated against the key records in keys.json (04), knowing the core kinds and these kinds from kinds.json: ${VECTOR_KINDS.join(', ')}.`,
+      description: `Records validated against the key records in keys.json (04), knowing the kinds 04 §7 lists and these kinds from kinds.json: ${VECTOR_KINDS.join(', ')}.`,
       kinds: Object.fromEntries(VECTOR_KINDS.map((n) => [n, K[n]])),
       cases: checked,
     },
