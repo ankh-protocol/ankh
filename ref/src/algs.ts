@@ -21,7 +21,7 @@ export const PUBLIC_KEY_LENGTH: Record<Alg, number> = {
   mlkem768: 1184,
 };
 
-/** 01 §4: each algorithm's multicodec code. `falcon-512-pub` is requested in multiformats/multicodec#419. */
+/** 01 §4: each algorithm's multicodec code. */
 export const MULTICODEC: Record<Alg, number> = {
   slh128s: 0x1220, // slhdsa-sha2-128s-pub
   falcon512: 0x1230, // falcon-512-pub

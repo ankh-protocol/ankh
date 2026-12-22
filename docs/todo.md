@@ -252,7 +252,7 @@ A kind is its definition's CID, served at `/kinds/<kind>` ([04 §3](../spec/04-r
 Round 3 Falcon-512 ([01 §4](../spec/01-encoding.md#4-algorithms), [rationale](rationale.md#falcon-512-for-signing-keys)).
 
 - [x] Launch with it, not waiting for FIPS 206 nor using ML-DSA-44 (+1,754 B).
-- [ ] **Before launch:** merge `falcon-512-pub` (`0x1230`) in [multicodec#419](https://github.com/multiformats/multicodec/pull/419). Permanent; private-use is a poor fallback.
+- [x] **Before launch:** merge `falcon-512-pub` (`0x1230`) in [multicodec#419](https://github.com/multiformats/multicodec/pull/419). Permanent; private-use is a poor fallback.
 - [ ] After FIPS 206: FN-DSA-512 as another key type in 01 §4 and §6, with its context string and code ([multicodec#394](https://github.com/multiformats/multicodec/pull/394), Greg Bernstein).
 - [ ] Recommend constant-time signers; warn in 02 §4 that variable-time ones can leak the key.
 
