@@ -68,7 +68,7 @@ App ↔ program over relays: connection identities, `channel-message`, one envel
 
 ### Finding where people publish
 
-No answer yet to what [NIP-65](https://github.com/nostr-protocol/nips/blob/master/65.md) tries. Only a `relays` kind ([04 §9](../spec/04-records.md#9-nostrs-kinds-and-tags)) and a name's `relays` ([07 §1](../spec/07-names.md#1-lookup)).
+No answer yet to what [NIP-65](https://github.com/nostr-protocol/nips/blob/master/65.md) tries. Only a `relays` kind ([from-nostr](from-nostr.md#kinds)) and a name's `relays` ([07 §1](../spec/07-names.md#1-lookup)).
 
 - [ ] Decide how readers find an identity's records and how records about someone reach them. Outbox failed: indexers became the directory, clients gave up routing, lists go stale, strangers' replies can't be found. Ideas: home relays recorded everywhere, aggregator relays, delivery to mentioned identities' homes (like inboxes). First decide what to protect: authors no relay can hide, any client with any relay, small relays viable.
 
@@ -120,14 +120,14 @@ MongoDB filters over members and body paths ([05 §2.2](../spec/05-relays.md#22-
 
 ### Indexing
 
-Envelope plus body paths the definition marks ([04 §5.4](../spec/04-records.md#54-indexes), [05 §2.4](../spec/05-relays.md#24-what-relays-index)).
+Envelope plus body paths the definition marks ([04 §3.4](../spec/04-records.md#34-indexes), [05 §2.4](../spec/05-relays.md#24-what-relays-index)).
 
 - [x] Index hints live in kind definitions; `exact` is a contract, `text` and `prefix` SHOULD.
-- [x] Sorts: `published`, `updated`, `meta.score` with `$text`, `sort` body paths of one value ([04 §5.4](../spec/04-records.md#54-indexes)).
+- [x] Sorts: `published`, `updated`, `meta.score` with `$text`, `sort` body paths of one value ([04 §3.4](../spec/04-records.md#34-indexes)).
 - [ ] Compound indexes: named as hints in definitions? Advertised by relays?
 - [ ] More modes, such as geographic.
 - [ ] Check the 32-path and 256-value limits while porting kinds.
-- [x] One value vs. array: definitions say which, relays check ([04 §5.3](../spec/04-records.md#53-types)).
+- [x] One value vs. array: definitions say which, relays check ([04 §3.3](../spec/04-records.md#33-types)).
 - [x] Filtering by signature algorithm: via `accept`, every relay ([05 §2.2](../spec/05-relays.md#22-queries)).
 - [x] `accept`: DID methods, root and signing key types, CID types; defaults; unknowns ignored; applies to joins, subscriptions, counts; replaces `meta` paths ([05 §2.2](../spec/05-relays.md#22-queries), [rationale](rationale.md#clients-say-what-they-can-check)).
 - [x] Unsupported vs. invalid: unknown forms make a record unsupported only in its own id, kind, key, author, `prev`, space ([04 §2](../spec/04-records.md#2-validation), [rationale](rationale.md#unsupported-not-invalid)).
@@ -136,12 +136,12 @@ Envelope plus body paths the definition marks ([04 §5.4](../spec/04-records.md#
 
 ### Edit history and deletions
 
-Old versions via `versions: "all"` ([04 §6.4](../spec/04-records.md#64-rules-for-storing-versions)), declared in relay info.
+Old versions via `versions: "all"` ([04 §4.4](../spec/04-records.md#44-rules-for-storing-versions)), declared in relay info.
 
 - [ ] Edit history as a first-class feature; start from Ditto Relay's.
 - [ ] How deletions interact with history.
-- [x] Latest `updated` wins; optional `prev` says what the author saw, for `overwrote`; versions taken without predecessors; deletion by `published` ([04 §6](../spec/04-records.md#6-addresses-and-versions), [rationale](rationale.md#the-latest-version-wins-and-says-what-it-overwrote)).
-- [ ] An expired current version ([04 §7](../spec/04-records.md#7-expiration)) brings back the one before. Should it keep hiding them, like a deletion? How does a store that dropped it know?
+- [x] Latest `updated` wins; optional `prev` says what the author saw, for `overwrote`; versions taken without predecessors; deletion by `published` ([04 §4](../spec/04-records.md#4-addresses-and-versions), [rationale](rationale.md#the-latest-version-wins-and-says-what-it-overwrote)).
+- [ ] An expired current version ([04 §5](../spec/04-records.md#5-expiration)) brings back the one before. Should it keep hiding them, like a deletion? How does a store that dropped it know?
 - [ ] Measure how often `overwrote` happens (profiles, relay lists, settings), and whether clients merge field by field or ask.
 
 ### Spaces
@@ -188,14 +188,14 @@ Make mutual friends and friends-only posts as natural as public posting.
 
 ### Follow lists
 
-One record per followed identity ([04 §9](../spec/04-records.md#9-nostrs-kinds-and-tags)) fixes Nostr's wipes and size limit ([example](https://ditto.pub/nevent1qgsqvcu68pkfcyq5y9mz9n9u7sys33835rpnuglc6mtg7j4lv40c7ugqyq8mtc7r0rm7tl43r79efg25mgr73mtk63lrqxv05lt7c7mv0vfvuch68a0)).
+One record per followed identity ([from-nostr](from-nostr.md#kinds)) fixes Nostr's wipes and size limit ([example](https://ditto.pub/nevent1qgsqvcu68pkfcyq5y9mz9n9u7sys33835rpnuglc6mtg7j4lv40c7ugqyq8mtc7r0rm7tl43r79efg25mgr73mtk63lrqxv05lt7c7mv0vfvuch68a0)).
 
 - [x] Home feeds via joins ([05 §2.3](../spec/05-relays.md#23-joins)).
 - [ ] Cost of fetching thousands of Falcon-signed follows, and keeping them in sync.
 
 ### Slots that hold addresses
 
-- [x] One-per-target records about an address put it in the slot ([04 §5.2](../spec/04-records.md#52-definitions)); ~125 chars, slots up to 512 ([04 §1](../spec/04-records.md#1-format)).
+- [x] One-per-target records about an address put it in the slot ([04 §3.2](../spec/04-records.md#32-definitions)); ~125 chars, slots up to 512 ([04 §1](../spec/04-records.md#1-format)).
 - [ ] A long-slot address won't fit in another slot. Matters? Shorter form?
 
 ### Reports
@@ -208,18 +208,18 @@ One record per followed identity ([04 §9](../spec/04-records.md#9-nostrs-kinds-
 
 ### Kind definitions
 
-A kind is its definition's CID, served at `/kinds/<kind>` ([04 §5](../spec/04-records.md#5-kinds), [05 §6](../spec/05-relays.md#6-kinds), [rationale](rationale.md#kinds-are-definitions-named-by-their-hash)).
+A kind is its definition's CID, served at `/kinds/<kind>` ([04 §3](../spec/04-records.md#3-kinds), [05 §6](../spec/05-relays.md#6-kinds), [rationale](rationale.md#kinds-are-definitions-named-by-their-hash)).
 
 - [x] Naming: CIDs, no allocation (was `pub.ditto.theme`).
-- [x] Publishing definitions: `PUT /kinds/<kind>`, docs in `kind-info` ([04 §10.2](../spec/04-records.md#102-kind-information)).
+- [x] Publishing definitions: `PUT /kinds/<kind>`, docs in `kind-info` ([04 §7.2](../spec/04-records.md#72-kind-information)).
 - [x] Conventions page ([09](../spec/09-conventions.md)) of shared field names, types, indexes.
 - [ ] Standard definitions for common kinds, and who publishes them ([open question 4](rationale.md#open-questions)).
-- [ ] Audit flags (`storage`, `expires`, `maxLifetime`, `deletable`, `store`, `scope`; [04 §5.2](../spec/04-records.md#52-definitions)). `editable` is gone. Open: is `store: false` a short `expires`? Is `deletable` relay policy?
-- [ ] Evolving the schema language ([04 §5.5](../spec/04-records.md#55-checking-a-definition)): a version in definitions, or relays declare which schema they check.
-- [x] String patterns: linear-time I-Regexp ([04 §5.3](../spec/04-records.md#53-types)).
+- [ ] Audit flags (`storage`, `expires`, `maxLifetime`, `deletable`, `store`, `scope`; [04 §3.2](../spec/04-records.md#32-definitions)). `editable` is gone. Open: is `store: false` a short `expires`? Is `deletable` relay policy?
+- [ ] Evolving the schema language ([04 §3.5](../spec/04-records.md#35-checking-a-definition)): a version in definitions, or relays declare which schema they check.
+- [x] String patterns: linear-time I-Regexp ([04 §3.3](../spec/04-records.md#33-types)).
 - [ ] Publish a linear-time I-Regexp matcher for JS; `ref/src/iregexp.ts` could be it.
-- [x] References: `reference` gone; record refs are `author`, `kind`, `id`, `slot`, `relays` hints ([04 §6.3](../spec/04-records.md#63-references-to-records)); deletions list `ids` and `addresses`.
-- [x] Unions, tagged and untagged; `closed` `false` objects, bodies and tagged unions ([04 §5.3](../spec/04-records.md#53-types), [rationale](rationale.md#unions-and-kinds-that-arent-closed)).
+- [x] References: `reference` gone; record refs are `author`, `kind`, `id`, `slot`, `relays` hints ([04 §4.3](../spec/04-records.md#43-references-to-records)); deletions list `ids` and `addresses`.
+- [x] Unions, tagged and untagged; `closed` `false` objects, bodies and tagged unions ([04 §3.3](../spec/04-records.md#33-types), [rationale](rationale.md#unions-and-kinds-that-arent-closed)).
 - [ ] **Before launch:** which standard kinds aren't closed (profiles open; key records, deletions, `auth` closed). Changing it changes the id.
 - [ ] Export definitions as JSON Schema and TypeScript, one way only.
 - [ ] Rules the schema can't state ("at least one of", cross-field), kept linear.
@@ -249,7 +249,7 @@ A kind is its definition's CID, served at `/kinds/<kind>` ([04 §5](../spec/04-r
 - [x] Root named in a key record's `key`, apart from `author` ([03 §1](../spec/03-keys.md#1-the-key-record)).
 - [ ] Other DID methods (`did:web`, `did:plc`)? If so: which, may relays refuse, how a document names a root, cache time, CORS. After a root change the new root reissues keys at the same addresses ([rationale](rationale.md#identities-are-dids), [01 §8](../spec/01-encoding.md#8-uris)).
 - [ ] A DID document view of an identity's key records (signing keys, relays); never a second DID.
-- [ ] Shareable links with relay hints, like `nprofile`/`nevent`, and a URI for regular records (`ankh:<id>`, `ankh:id:<id>`, `ankh:<identity>/<id>`). Never a second wire form ([04 §6.3](../spec/04-records.md#63-references-to-records)).
+- [ ] Shareable links with relay hints, like `nprofile`/`nevent`, and a URI for regular records (`ankh:<id>`, `ankh:id:<id>`, `ankh:<identity>/<id>`). Never a second wire form ([04 §4.3](../spec/04-records.md#43-references-to-records)).
 - [ ] Copyable secret keys (like `nsec`), or BIP-39 words only ([02 §5](../spec/02-identity.md#5-managing-keys-non-normative)).
 
 ### Coming from Nostr

@@ -92,8 +92,8 @@ Clients act on `error`. `message` is optional.
 | `kind-missing` | `409` | No definition (§6); `kind`: the kind |
 | `not-found` | `404` | No definition at this path (§6.1) |
 | `space-missing` | `409` | Space unknown or hidden ([11 §6.1](11-spaces.md#61-publishing)); `space`: its address |
-| `deleted` | `410` | Record, or its address after first publication, deleted ([04 §8](04-records.md#8-deletion)) |
-| `expired` | `410` | Expired ([04 §7](04-records.md#7-expiration)) |
+| `deleted` | `410` | Record, or its address after first publication, deleted ([04 §6](04-records.md#6-deletion)) |
+| `expired` | `410` | Expired ([04 §5](04-records.md#5-expiration)) |
 | `too-large` | `413` | Over limits (§5) |
 | `unsupported` | `422` | Query refused (§2.4); unsupported forms (§2.1); unsupported kind CID (§6) |
 | `rate-limited` | `429` | Too many requests or subscriptions; see `Retry-After` |
@@ -120,7 +120,7 @@ other relays included.
 | Space checks fail | [11 §6.1](11-spaces.md#61-publishing) |
 | Time >10 min in the future | `future` (taken once its time comes) |
 
-Then [04 §6.4](04-records.md#64-rules-for-storing-versions) applies. Stored:
+Then [04 §4.4](04-records.md#44-rules-for-storing-versions) applies. Stored:
 `201`, `Location` = the query for its id (§2.2):
 
 ```http
@@ -137,11 +137,11 @@ Location: https://relay.example.com/query?q=%7B%22versions%22%3A%22all%22%2C%22w
 | `overwrote` | Previous current version, not named in `prev` |
 | `current` | Current version, when this isn't it (kept as an old version) |
 
-Unstored kinds ([04 §7](04-records.md#7-expiration)): validated, sent to
+Unstored kinds ([04 §5](04-records.md#5-expiration)): validated, sent to
 subscriptions, `202` with `id`, no `Location`.
 
 A version is taken whatever its `prev` names; the latest `updated` is current
-([04 §6.1](04-records.md#61-addresses)). On `overwrote`, a client that cares
+([04 §4.1](04-records.md#41-addresses)). On `overwrote`, a client that cares
 publishes a merge whose `prev` names both.
 
 ### 2.2 Queries
@@ -168,7 +168,7 @@ Answer, or an error (§1.6):
 | Member | Req. | Meaning |
 | --- | --- | --- |
 | `where` | yes | Filter (below); `{}` matches all |
-| `sort` | no | One of `published`, `updated`, a `sort`-indexed body path ([04 §5.4](04-records.md#54-indexes)), or `meta.score` with `$text`; `1` or `-1`. Default `{"published": -1}`, or `{"updated": -1}` with `versions: "all"` |
+| `sort` | no | One of `published`, `updated`, a `sort`-indexed body path ([04 §3.4](04-records.md#34-indexes)), or `meta.score` with `$text`; `1` or `-1`. Default `{"published": -1}`, or `{"updated": -1}` with `versions: "all"` |
 | `limit` | no | Capped at `maxLimit`; default `defaultLimit` (§5) |
 | `versions` | no | `"current"` (default) or `"all"` |
 | `fields` | no | Projection (Fields) |
@@ -241,7 +241,7 @@ Example, follows at any work and strangers with 20 bits:
 
 **Unindexed paths.** A body-path condition is decided only where the kind
 indexes the path (`prefix` for `$prefix`, `exact` otherwise,
-[04 §5.4](04-records.md#54-indexes)); elsewhere it's **unknown**, like SQL
+[04 §3.4](04-records.md#34-indexes)); elsewhere it's **unknown**, like SQL
 `NULL` (three-valued `$and`, `$or`, `$not`, `$nor`). A record matches only
 when the filter is true, so neither `{"body.topics": "x"}` nor its `$ne`
 matches unindexed kinds. In `$elemMatch` the joined path must be indexed.
@@ -286,9 +286,9 @@ and a key's `allow` ([03 §1.1](03-keys.md#11-limited-keys)). Results are
 limited to readable spaces ([11 §6.2](11-spaces.md#62-reading)).
 
 **Versions.** `"current"` returns an address's current version
-([04 §6.1](04-records.md#61-addresses)) only if it matches; older ones aren't
+([04 §4.1](04-records.md#41-addresses)) only if it matches; older ones aren't
 substituted. Versions keep their address's `published`
-([04 §6.5](04-records.md#65-order)). `"all"` returns every version (history).
+([04 §4.5](04-records.md#45-order)). `"all"` returns every version (history).
 Relays MUST NOT return deleted or expired records.
 
 **Paging.** If more match, the answer has `next`; repeat with `after`:
@@ -345,7 +345,7 @@ current versions matching `$from` form the set. Home feed minus mutes:
 
 Slots hold identities as `author` does ([04 §1.2](04-records.md#12-references)),
 or addresses, which compare with `meta.address`
-([04 §6.3](04-records.md#63-references-to-records)).
+([04 §4.3](04-records.md#43-references-to-records)).
 
 1. No `sort`, `limit` or `versions`. Matches current, undeleted, unexpired
    versions.
@@ -357,7 +357,7 @@ or addresses, which compare with `meta.address`
 
 ### 2.4 What relays index
 
-What each kind's definition says ([04 §5.4](04-records.md#54-indexes)),
+What each kind's definition says ([04 §3.4](04-records.md#34-indexes)),
 every envelope member but `sig` and `nonce`, and `meta.address`. A relay
 MUST support every mode (`exact`, `text`, `prefix`, `sort`). If it accepts a
 definition with a mode it doesn't know, its answer (§6) lists what it skipped:
@@ -420,7 +420,7 @@ way. It answers `{"count": 42}`.
 - Counts what `accept` allows; never deleted or expired records.
 - `"current"`: regular records plus addresses whose current version matches.
   `"all"`: every version. Follows and reactions are one address per author
-  and target ([04 §5.2](04-records.md#52-definitions)), so they count people.
+  and target ([04 §3.2](04-records.md#32-definitions)), so they count people.
 - A relay MAY estimate, with `"approximate": true`.
 - Don't add counts across relays: merge `hll` (§2.7), or show the largest.
 
@@ -492,9 +492,9 @@ when lacking most of a page's keys.
 
 ### 3.2 What relays do with key records
 
-- MUST refuse deletions of key records ([04 §8](04-records.md#8-deletion))
+- MUST refuse deletions of key records ([04 §6](04-records.md#6-deletion))
   and versions that drop or soften a revocation
-  ([04 §6.4](04-records.md#64-rules-for-storing-versions)).
+  ([04 §4.4](04-records.md#44-rules-for-storing-versions)).
 - SHOULD store the key records of every identity whose records they keep.
 - Unknown key: `409 key-missing`; the client publishes the key record and
   retries. A relay MAY fetch it itself.
@@ -509,7 +509,7 @@ Authorization: Ankh eyJhdXRob3IiOiJkaWQ6a2V5OnVvQ1FWZjZn…
 ```
 
 It's a regular record of core kind `auth`
-([04 §5.7](04-records.md#57-core-kinds)): `expires` at most 10 minutes after
+([04 §3.7](04-records.md#37-core-kinds)): `expires` at most 10 minutes after
 `published`, body `relay` = the base URL (§1.1). Its definition (`scope`:
 see [08 §2.3](08-signers.md#23-sign)):
 
@@ -592,7 +592,7 @@ Subscriptions are authenticated at opening. A relay MAY end one with
 | `work` | Bits required: `default`, per-kind `kinds`. Absent: none. MAY ask less of known identities; work on key records and deletions holds back revocations |
 | `meta` | Extra `meta` fields: `type` (`integer`, `string`, `boolean`, `timestamp`), `description` for its own. Absent: none |
 | `requestEncodings` | Accepted request encodings. Absent: none |
-| `indexModes` | All of [04 §5.4](04-records.md#54-indexes), plus later ones |
+| `indexModes` | All of [04 §3.4](04-records.md#34-indexes), plus later ones |
 | `members` | Accepted record members ([04 §1](04-records.md#1-format)), all of this version's plus later ones; others refused |
 | `accept` | Forms taken, as in §2.2; others `unsupported` |
 | `kinds` | `"any"` or an array of kinds (§6) |
@@ -602,9 +602,9 @@ Subscriptions are authenticated at opening. A relay MAY end one with
 ## 6. Kinds
 
 A kind is the CID of its definition's canonical form
-([04 §5.1](04-records.md#51-kind-ids)). Relays check records against it
-([04 §5.6](04-records.md#56-checking-a-record-against-its-kind)), know the
-core kinds ([04 §5.7](04-records.md#57-core-kinds)), and learn others at
+([04 §3.1](04-records.md#31-kind-ids)). Relays check records against it
+([04 §3.6](04-records.md#36-checking-a-record-against-its-kind)), know the
+core kinds ([04 §3.7](04-records.md#37-core-kinds)), and learn others at
 `/kinds/<kind>`.
 
 ### 6.1 Serving definitions
@@ -658,7 +658,7 @@ Location: https://example.com/ankh/kinds/bafkreic44yk6dspvt5rxdj7obuhlpjwhquvtww
 | `unindexed` | Skipped indexes (§2.4) |
 
 - `invalid`: wrong hash, not a valid definition
-  ([04 §5.5](04-records.md#55-checking-a-definition)), or not canonical.
+  ([04 §3.5](04-records.md#35-checking-a-definition)), or not canonical.
 - `unsupported`: unsupported codec or hash ([01 §2](01-encoding.md#2-hashing)),
   e.g. `json`.
 - No signature needed. A relay MAY require auth (§4), and MAY refuse kinds

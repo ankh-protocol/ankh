@@ -147,7 +147,7 @@ Exactly `YYYY-MM-DDTHH:MM:SS.sssZ` (`toISOString()`, years 0000–9999):
 ## 8. URIs
 
 Identities are their DIDs. **Addresses**
-([04 §6.1](04-records.md#61-addresses)) are `ankh:` URIs:
+([04 §4.1](04-records.md#41-addresses)) are `ankh:` URIs:
 
 ```
 ankh:<identity>
@@ -171,15 +171,15 @@ ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreifhkooxi4s2ly
 - No authority, query or fragment.
 - One URI per address; MUST reject any other form.
 - Records are referenced by parts, not URIs
-  ([04 §6.3](04-records.md#63-references-to-records)).
+  ([04 §4.3](04-records.md#43-references-to-records)).
 
 ## 9. Limits
 
 | Object | Maximum |
 | --- | --- |
 | Record body | 8 levels of nesting, counting the body itself ([04 §1.1](04-records.md#11-the-body)) |
-| Indexed values in a record | 256 values indexed `exact` or `prefix` ([04 §5.4](04-records.md#54-indexes)) |
-| Kind definition | 32 indexed paths ([04 §5.4](04-records.md#54-indexes)) |
+| Indexed values in a record | 256 values indexed `exact` or `prefix` ([04 §3.4](04-records.md#34-indexes)) |
+| Kind definition | 32 indexed paths ([04 §3.4](04-records.md#34-indexes)) |
 
 MUST reject objects over these. Record size: per relay
 ([05 §5](05-relays.md#5-relay-information)).

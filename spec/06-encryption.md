@@ -16,7 +16,7 @@ encryption key; `seal` encrypts to it, `box` encrypts under a shared key.
 ## 2. Encryption keys
 
 Addressable kind `encryption-key`
-([04 §10](04-records.md#10-kinds-this-specification-defines)), slot `""`:
+([04 §7](04-records.md#7-kinds-this-specification-defines)), slot `""`:
 
 ```json
 {

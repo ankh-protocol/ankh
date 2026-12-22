@@ -186,7 +186,7 @@ interface Check {
   meta: MetaFields;
   depth: number;
   subqueries: { count: number };
-  /** A filter on one record by itself (04 §5.3): no `$text`, `$prefix`, subqueries or `meta`. */
+  /** A filter on one record by itself (04 §3.3): no `$text`, `$prefix`, subqueries or `meta`. */
   standalone?: boolean;
 }
 
@@ -366,7 +366,7 @@ export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, met
 }
 
 /**
- * Validate a filter on one record by itself (04 §5.3), as a key record's
+ * Validate a filter on one record by itself (04 §3.3), as a key record's
  * `allow` is (03 §1.1): a query's `where` without `$text`, `$prefix` or
  * subqueries, which a verifier decides from the record alone. Throws `invalid:`.
  */
@@ -459,7 +459,7 @@ export function words(s: string): string[] {
 
 /**
  * The body paths a record's kind indexes, with their modes, as far as the
- * store indexes them (04 §5.4, 05 §2.4). Empty for a kind it doesn't know.
+ * store indexes them (04 §3.4, 05 §2.4). Empty for a kind it doesn't know.
  */
 export type IndexOf = (e: AnkhRecord) => IndexMap;
 
@@ -473,7 +473,7 @@ function indexesUnder(index: IndexMap, path: string): boolean {
   return [...index.keys()].some((p) => p === path || p.startsWith(`${path}.`));
 }
 
-/** The strings at a record's `text` paths (04 §5.4). */
+/** The strings at a record's `text` paths (04 §3.4). */
 function textOf(e: AnkhRecord, index: IndexMap): string[] {
   const out: string[] = [];
   for (const [path, modes] of index) {
@@ -551,7 +551,7 @@ interface Context {
   index: IndexMap;
   /** The body path (without `body.`) whose index decides the condition; undefined for header members. */
   path?: string;
-  /** Decide every condition from the record itself, whatever its kind indexes (04 §5.3). */
+  /** Decide every condition from the record itself, whatever its kind indexes (04 §3.3). */
   whole?: boolean;
   /** The record's `meta` values. */
   meta: MetaOf;
@@ -649,7 +649,7 @@ export function namesSpaces(f: Filter): boolean {
 
 /**
  * Does a record match a filter? Subqueries must already be replaced by
- * arrays. `index` is what the record's kind indexes (04 §5.4), and `meta`
+ * arrays. `index` is what the record's kind indexes (04 §3.4), and `meta`
  * gives its `meta` values. A record in a space matches only a filter that
  * names spaces (05 §2.2).
  */
@@ -660,7 +660,7 @@ export function matches(e: AnkhRecord, f: Filter, index: IndexMap, meta: MetaOf 
 
 /**
  * Does a record match a filter on one record by itself (`checkRecordFilter`)?
- * Every condition is decided from the record, indexed or not (04 §5.3), and
+ * Every condition is decided from the record, indexed or not (04 §3.3), and
  * a record in a space matches only a filter that names spaces (05 §2.2).
  */
 export function matchesRecord(e: AnkhRecord, f: Filter): boolean {

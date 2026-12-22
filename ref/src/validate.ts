@@ -35,7 +35,7 @@ export function validateRecord(input: unknown, keyRecords: unknown[] = [], looku
   try {
     ev = checkRecord(input, lookup);
   } catch (e) {
-    // The record's own kind, or that of an address a deletion names (04 §8).
+    // The record's own kind, or that of an address a deletion names (04 §6).
     if (e instanceof KindMissing) return { ...no('kind-missing', `need the definition of ${e.kind}`, true), kind: e.kind } as Validity;
     if (e instanceof AnkhError && e.code === 'unsupported') return no('unsupported', e.message);
     return no('invalid', (e as Error).message);

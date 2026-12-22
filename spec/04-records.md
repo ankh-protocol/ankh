@@ -11,13 +11,13 @@ or addressable (editable).
 | `id` | CID | required | required | `D(record; id, sig)` |
 | `author` | identity | required | required | A DID ([02 §1](02-identity.md#1-the-identity)) |
 | `key` | CID or key | required | required | The issuing key record's slot: a key CID, or for a limited key the CID of its `allow` and key ([03 §1](03-keys.md#1-the-key-record)); the root `did:key` in key records only |
-| `kind` | CID | required | required | CID of the definition (§5) |
-| `published` | timestamp | required | required | First publication, kept across versions (§6.4) ([01 §7](01-encoding.md#7-timestamps)) |
+| `kind` | CID | required | required | CID of the definition (§3) |
+| `published` | timestamp | required | required | First publication, kept across versions (§4.4) ([01 §7](01-encoding.md#7-timestamps)) |
 | `updated` | timestamp | not allowed | required | This version; ≥ `published` |
 | `slot` | string | not allowed | required | Instance of the kind; ≤ 512 chars, may be `""` |
 | `space` | address | optional | optional | Its space ([11](11-spaces.md)) |
-| `prev` | array of CIDs | not allowed | optional | Versions replaced (§6.1); 1–16, unique |
-| `expires` | timestamp | optional | optional | End of validity (§7); after the record's time |
+| `prev` | array of CIDs | not allowed | optional | Versions replaced (§4.1); 1–16, unique |
+| `expires` | timestamp | optional | optional | End of validity (§5); after the record's time |
 | `nonce` | integer | optional | optional | Proof of work (§1.3) |
 | `body` | object | required | required | Content (§1.1); may be `{}` |
 | `sig` | base64url | required | required | Over `id`, context `ankh/v1/record` ([01 §6](01-encoding.md#6-signatures)) |
@@ -47,15 +47,15 @@ or addressable (editable).
 }
 ```
 
-`<post>` stands for the kind's id (§10).
+`<post>` stands for the kind's id (§7).
 
 ### 1.1 The body
 
 1. Values: strings, integers, booleans, objects, arrays. No `null` or floats
    ([01 §1](01-encoding.md#1-json-and-canonical-form)).
 2. **Member names are camelCase:** 1–64 chars, a lowercase letter then
-   letters and digits. Except inside a `filter` (§5.3).
-3. Only what the definition allows (§5.6).
+   letters and digits. Except inside a `filter` (§3.3).
+3. Only what the definition allows (§3.6).
 4. ≤ 8 levels deep, counting the body ([01 §9](01-encoding.md#9-limits)).
    Size limits are per relay.
 
@@ -64,7 +64,7 @@ or addressable (editable).
 | Refers to | Written as |
 | --- | --- |
 | An identity | its DID |
-| A record | a reference (§6.3) |
+| A record | a reference (§4.3) |
 | An address | an `ankh:` URI ([01 §8](01-encoding.md#8-uris)) |
 | The web | an absolute URL |
 
@@ -92,12 +92,12 @@ Values compare as strings ([05 §2.3](05-relays.md#23-joins)).
 A record is **valid** when:
 
 1. It is well formed (§1) and `id` is correct.
-2. Its definition is valid (§5.5) and it follows it (§5.6).
+2. Its definition is valid (§3.5) and it follows it (§3.6).
 3. `sig` verifies with the key `key` names: in a key record, the root (only
    key records may name it); otherwise the key from `author`'s valid key
    record at slot `key`, whose `allow`, if any, the record MUST match
    ([03 §1.1](03-keys.md#11-limited-keys)).
-4. Core kinds follow their rules (§5.7); spaces follow
+4. Core kinds follow their rules (§3.7); spaces follow
    [11 §2](11-spaces.md#2-records-in-a-space).
 
 | State | When | Handling |
@@ -106,34 +106,27 @@ A record is **valid** when:
 | **unsupported** | `id`, `kind`, `key` or a `prev` is a CID of an unsupported type; `author` or the space owner an unsupported identity; `space` of an unsupported kind; or `key` an unsupported key type | relays refuse with `unsupported` ([05 §2.1](05-relays.md#21-publishing-records)) |
 | **invalid** | malformed | refuse |
 
-Body values never make a record unsupported. Revoked keys:
-[03 §5](03-keys.md#5-what-relays-and-clients-do).
+Body values never make a record unsupported. Records signed by a revoked key
+stay valid ([03 §5](03-keys.md#5-what-relays-and-clients-do)).
 
-## 3. Identity, not keys
-
-Everything points at `author`, never at keys. Any unlimited key can edit or
+Everything points at `author`, never at keys: any unlimited key can edit or
 delete anything its identity published.
 
-## 4. Revoked keys
-
-Records signed by a revoked key stay valid; see
-[03 §5](03-keys.md#5-what-relays-and-clients-do).
-
-## 5. Kinds
+## 3. Kinds
 
 Relays serve and accept definitions at `/kinds/<kind>`
 ([05 §6](05-relays.md#6-kinds)).
 
-### 5.1 Kind ids
+### 3.1 Kind ids
 
 ```
 kind = D(definition)
 ```
 
 **A kind never changes**; a change is a new kind. Definitions aren't signed
-and belong to nobody. Docs go in `kind-info` (§10.2).
+and belong to nobody. Docs go in `kind-info` (§7.2).
 
-### 5.2 Definitions
+### 3.2 Definitions
 
 | Member | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -146,8 +139,8 @@ and belong to nobody. Docs go in `kind-info` (§10.2).
 | `types` | map of types | no | Named types for `ref` |
 | `expires` | string | no | `forbidden`, `optional` (default), `required` |
 | `maxLifetime` | integer | no | Max seconds to `expires` |
-| `deletable` | boolean | no | Default `true` (§8) |
-| `store` | boolean | no | `false`: live only (§7); default `true` |
+| `deletable` | boolean | no | Default `true` (§6) |
+| `store` | boolean | no | `false`: live only (§5); default `true` |
 | `scope` | array of strings | no | ≤ 8 `string`/`url` fields for signers ([08 §2.3](08-signers.md#23-sign)) |
 
 ```json
@@ -227,7 +220,7 @@ and belong to nobody. Docs go in `kind-info` (§10.2).
 | Named | `string` | articles, lists |
 | New each time | random `string` | posts, messages |
 
-### 5.3 Types
+### 3.3 Types
 
 | `type` | Holds | Also takes |
 | --- | --- | --- |
@@ -253,7 +246,7 @@ and belong to nobody. Docs go in `kind-info` (§10.2).
 
 - A type takes nothing else. `min` ≤ `max`. `ref`s resolve in `types`; a
   named type isn't only a `ref`.
-- `index` (§5.4) goes only on a field's or member's type, or a tagged union
+- `index` (§3.4) goes only on a field's or member's type, or a tagged union
   that is an array's `of`.
 - `identity`, `id`, `address`, `cid` and `key` accept any **well-formed**
   value, supported or not.
@@ -305,7 +298,7 @@ matching the whole string; `.` excludes LF and CR. Examples: `[a-z0-9-]+`,
 **Filters** are decided from the record alone, indexed or not. Example: a
 key record's `allow` ([03 §1.1](03-keys.md#11-limited-keys)).
 
-### 5.4 Indexes
+### 3.4 Indexes
 
 Relays index every envelope member but `sig` and `nonce`, and in the body
 only what `index` marks:
@@ -344,9 +337,9 @@ only what `index` marks:
 4. **Unknown modes** are allowed and skipped
    ([05 §2.4](05-relays.md#24-what-relays-index)).
 
-### 5.5 Checking a definition
+### 3.5 Checking a definition
 
-Valid when it passes this schema (as a body would) and §5.2–§5.4's rules:
+Valid when it passes this schema (as a body would) and §3.2–§3.4's rules:
 `name` is hyphenated lowercase words, `slot` is present only if
 addressable, `required` and `scope` name real fields, and no `maxLifetime`
 with `expires` `forbidden`.
@@ -393,28 +386,28 @@ with `expires` `forbidden`.
 }
 ```
 
-### 5.6 Checking a record against its kind
+### 3.6 Checking a record against its kind
 
 It matches `storage`, `slot`, `expires`/`maxLifetime`, `required`,
-`closed`, every type all the way down, and §5.4's limits.
+`closed`, every type all the way down, and §3.4's limits.
 
-### 5.7 Core kinds
+### 3.7 Core kinds
 
 Built in; relays act on them:
 
 | Name | Relays |
 | --- | --- |
 | `key` | check signatures, enforce revocation |
-| `deletion` | remove what it names (§8) |
+| `deletion` | remove what it names (§6) |
 | `auth` | authenticate the request ([05 §4](05-relays.md#4-authentication)) |
 | `space` | restrict reads to members ([11 §1](11-spaces.md#1-the-space-record)) |
 | `member` | grant access ([11 §3](11-spaces.md#3-members)) |
 
-Ids are in §10.
+Ids are in §7.
 
-## 6. Addresses and versions
+## 4. Addresses and versions
 
-### 6.1 Addresses
+### 4.1 Addresses
 
 **Address** = `author` + `kind` + `slot` (+ `space`), as an `ankh:` URI.
 Records at one address are versions.
@@ -429,11 +422,11 @@ Records at one address are versions.
 - `updated` MUST be later than every version `prev` names (if the clock
   isn't, use the latest plus 1 ms).
 
-### 6.2 Choosing a slot
+### 4.2 Choosing a slot
 
-Reusing a slot replaces what's there (§5.2).
+Reusing a slot replaces what's there (§3.2).
 
-### 6.3 References to records
+### 4.3 References to records
 
 ```json
 { "reply": {
@@ -456,9 +449,9 @@ Reusing a slot replaces what's there (§5.2).
 A reference whose parts don't match `id`'s record names nothing. Clients
 MUST NOT rely on `relays`.
 
-### 6.4 Rules for storing versions
+### 4.4 Rules for storing versions
 
-1. Accept any version unless deleted (§8), with or without `prev`.
+1. Accept any version unless deleted (§6), with or without `prev`.
 2. Each `prev` version the store has MUST share the address, have an
    earlier `updated`, and a `published` no earlier. Else `invalid`.
 3. Keep `published` from the version replaced (SHOULD).
@@ -467,18 +460,18 @@ MUST NOT rely on `relays`.
 5. Old versions MAY be kept; key records' SHOULD be
    ([03 §3](03-keys.md#3-a-keys-state)).
 
-### 6.5 Order
+### 4.5 Order
 
 Sort by `published`, so edits don't bump records.
 
-## 7. Expiration
+## 5. Expiration
 
 - After `expires`, the record is invalid and stores MUST NOT serve it.
 - Relays MAY only pass on records expiring within a minute.
 - Kinds with `store` `false` are only passed to live subscribers
   ([05 §2.5](05-relays.md#25-subscriptions)).
 
-## 8. Deletion
+## 6. Deletion
 
 A **deletion** lists the author's own regular records in `ids` and
 addresses in `addresses`; in a space, the owner's and moderators' may name
@@ -507,46 +500,24 @@ anyone's ([11 §4](11-spaces.md#4-removal)):
   them again with `deleted`. A later `published` starts the address over.
 - Relays SHOULD keep deletions forever and pass them on.
 
-## 9. Nostr's kinds and tags
-
-| Nostr | Ankh kind | Storage, slot |
-| --- | --- | --- |
-| `0` profile | `profile` (§10.1) | addressable, `""` |
-| `1` note | `post` | addressable, a random slot |
-| `3` follow list | `follow`, one per identity | addressable, the identity followed |
-| `5` deletion | `deletion` (§8) | regular |
-| `6`, `16` repost | `repost` | addressable, the record reposted |
-| `7` reaction | `reaction` | addressable, the record reacted to |
-| `14` chat message | `chat` | addressable, a random slot |
-| `1111` comment | `comment` | addressable, a random slot |
-| `1984` report | `report`, `identity-report` | addressable, what's reported |
-| `10002` relay list | `relays` | addressable, `""` |
-| `22242` relay auth | `auth` | regular |
-| `30023` long-form article | `article` | addressable, its `d` tag |
-
-Tags become named body fields (`p` → `mentions`, `t` → `topics`, `e` →
-`reply`/`root`, `d` → slot); see [from-nostr](../docs/from-nostr.md).
-Ankh replaces NIPs 04, 05, 09, 16, 26, 33, 40 and 44; NIP-29 groups are
-spaces ([11](11-spaces.md)).
-
-## 10. Kinds this specification defines
+## 7. Kinds this specification defines
 
 | Name | Id | Storage, slot | Defined in |
 | --- | --- | --- | --- |
 | `key` | `bafkreifhkooxi4s2lygoss4csjuh7tk2kvnizsc2nx2zxgpvysjebwdad4` | addressable, the key CID of the key it issues, or the CID of its `allow` and key | [03 §1](03-keys.md#1-the-key-record) |
-| `deletion` | `bafkreifulrkrour66osyr4wsdqzbv3pzcphqpd26so4ofofnxm4gmhzg4a` | regular | §8 |
+| `deletion` | `bafkreifulrkrour66osyr4wsdqzbv3pzcphqpd26so4ofofnxm4gmhzg4a` | regular | §6 |
 | `auth` | `bafkreibjr67kaov5fhj63cqcnpsjaii5granzzbdveprw3bzqhdtgfhr4m` | regular | [05 §4](05-relays.md#4-authentication) |
 | `space` | `bafkreie4whvkweh7dzqh6zvjl4gbrysgz3vwbevz46s5enms2mqk4qyyfi` | addressable, the owner's choice | [11 §1](11-spaces.md#1-the-space-record) |
 | `member` | `bafkreig6vxjynysdxk42y5gv3fmtt5xy3jiqthikpah44t4arztjf6ufky` | addressable, the member's identity | [11 §3](11-spaces.md#3-members) |
-| `profile` | `bafkreiapujdtzhpao7fmoqlc2ouhjhbls6bj2qogho3xx7lybwcm64yqqa` | addressable, `""` | §10.1 |
-| `kind-info` | `bafkreifhq2fikndnmxuvuan7cwj2dbnlmjgpf2sxdh2knno7ncqy6qjiy4` | addressable, the kind it describes | §10.2 |
+| `profile` | `bafkreiapujdtzhpao7fmoqlc2ouhjhbls6bj2qogho3xx7lybwcm64yqqa` | addressable, `""` | §7.1 |
+| `kind-info` | `bafkreifhq2fikndnmxuvuan7cwj2dbnlmjgpf2sxdh2knno7ncqy6qjiy4` | addressable, the kind it describes | §7.2 |
 | `encryption-key` | `bafkreifqjnbbnsg6dbzc3iiko5lht4ecxyb5chou2xvuxuzfwbwtij3opi` | addressable, `""` | [06 §2](06-encryption.md#2-encryption-keys) |
 | `channel-message` | `bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli` | regular | [10 §2](10-channels.md#2-the-channel-message-kind) |
 
-The first five are core (§5.7). The [test vectors](../ref/vectors/) hold
+The first five are core (§3.7). The [test vectors](../ref/vectors/) hold
 each definition.
 
-### 10.1 Profiles
+### 7.1 Profiles
 
 Slot `""`; bio in `content`. Fields: `name`, `avatar` and `banner` (media,
 [09 §3](09-conventions.md#3-media)), `links`, `nameAddress`
@@ -587,7 +558,7 @@ Slot `""`; bio in `content`. Fields: `name`, `avatar` and `banner` (media,
 }
 ```
 
-### 10.2 Kind information
+### 7.2 Kind information
 
 Docs for a kind, slot = the kind's id. `fallback` names the body field to
 show for unknown kinds; `replacedBy` names successors. Anyone may publish

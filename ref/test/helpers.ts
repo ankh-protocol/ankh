@@ -45,7 +45,7 @@ export function at(ms = 0): string {
 // ---------------------------------------------------------------------------
 // Kinds the tests use: `post` and `profile` as the spec gives them, a regular
 // `statement` with a post's fields, and others for articles, follows,
-// reactions and so on (04 §9).
+// reactions and so on (docs/from-nostr.md).
 
 export const DEFINITIONS = {
   post: POST_DEFINITION,
@@ -120,7 +120,7 @@ export const DEFINITIONS = {
     storage: 'regular',
     fields: { scores: { type: 'array', of: { type: 'integer' }, index: ['exact'] } },
   },
-  /** Something for sale, sorted by its price (04 §5.4). */
+  /** Something for sale, sorted by its price (04 §3.4). */
   listing: {
     name: 'listing',
     storage: 'addressable',
@@ -136,7 +136,7 @@ export const DEFINITIONS = {
     storage: 'regular',
     fields: { scores: { type: 'array', of: { type: 'integer' } } },
   },
-  /** A ticket in a tracker: its slot and fields take patterns (04 §5.3). */
+  /** A ticket in a tracker: its slot and fields take patterns (04 §3.3). */
   ticket: {
     name: 'ticket',
     storage: 'addressable',
@@ -149,7 +149,7 @@ export const DEFINITIONS = {
     required: ['title'],
   },
   /**
-   * A card: unions and members the kind doesn't name (04 §5.3). Its body
+   * A card: unions and members the kind doesn't name (04 §3.3). Its body
    * isn't closed, nor is `extra`, nor the union `embed`.
    */
   card: {
@@ -184,7 +184,7 @@ export const DEFINITIONS = {
         index: ['exact'],
         variants: { record: { type: 'object', fields: { id: { type: 'id', index: ['exact'] } }, required: ['id'] } },
       },
-      // A tagged union as an array's elements, its tag indexed (04 §5.3).
+      // A tagged union as an array's elements, its tag indexed (04 §3.3).
       media: {
         type: 'array',
         max: 4,
@@ -198,7 +198,7 @@ export const DEFINITIONS = {
           },
         },
       },
-      // An array of an untagged union, indexed in a mode each variant allows (04 §5.4).
+      // An array of an untagged union, indexed in a mode each variant allows (04 §3.4).
       labels: { type: 'array', max: 8, index: ['exact'], of: { type: 'union', variants: { word: { type: 'string', max: 64 }, number: { type: 'integer' } } } },
       extra: { type: 'object', closed: false, fields: { source: { type: 'url', max: 2048 } } },
     },
@@ -230,7 +230,7 @@ function prevOf(prev: AnkhRecord | AnkhRecord[] | undefined): string[] | undefin
   return (Array.isArray(prev) ? prev : [prev]).map((p) => p.id);
 }
 
-/** A later version's `published`: the earliest of the versions it replaces (04 §6.4). */
+/** A later version's `published`: the earliest of the versions it replaces (04 §4.4). */
 function publishedOf(prev: AnkhRecord | AnkhRecord[] | undefined): string | undefined {
   if (prev === undefined) return undefined;
   return (Array.isArray(prev) ? prev : [prev]).map((p) => p.published).sort()[0];
@@ -306,7 +306,7 @@ export function record(
 }
 
 /** A post's or a statement's body. */
-/** A reference to a record (04 §6.3): its author, kind and id, and its slot if it has one. */
+/** A reference to a record (04 §4.3): its author, kind and id, and its slot if it has one. */
 export const ref = referenceTo;
 
 export function text(content: string, more: Body = {}): Body {

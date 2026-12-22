@@ -43,7 +43,7 @@ export const PAGES: (Page | Group)[] = [
   { src: 'spec/10-channels.md', path: '/10-channels/' },
   { src: 'spec/11-spaces.md', path: '/11-spaces/' },
   { group: 'Background' },
-  // Made from 04 §10's table and the definitions in the vectors; its links are
+  // Made from 04 §7's table and the definitions in the vectors; its links are
   // written as if it were in spec/.
   { src: 'spec/kinds.md', path: '/official-kinds/', nav: 'Kinds', generated: 'kinds' },
   { src: 'docs/rationale.md', path: '/rationale/' },

@@ -1,5 +1,5 @@
-// 04 §5: kinds. A kind is the CID of its definition, a schema in the
-// language of 04 §5.2–5.4 that says what a record's body holds, how relays
+// 04 §3: kinds. A kind is the CID of its definition, a schema in the
+// language of 04 §3.2–5.4 that says what a record's body holds, how relays
 // index it, and whether its records are regular or addressable.
 
 import { isAddress } from './address.ts';
@@ -29,7 +29,7 @@ export const TYPE_NAMES = [
 ] as const;
 export type TypeName = (typeof TYPE_NAMES)[number];
 
-/** A type (04 §5.3). */
+/** A type (04 §3.3). */
 export interface Type {
   type: TypeName;
   min?: number;
@@ -40,42 +40,42 @@ export interface Type {
   required?: string[];
   unique?: boolean;
   to?: string;
-  /** An I-Regexp the whole string matches (04 §5.3). */
+  /** An I-Regexp the whole string matches (04 §3.3). */
   pattern?: string;
-  /** A union's variants, by name (04 §5.3). */
+  /** A union's variants, by name (04 §3.3). */
   variants?: Record<string, Type>;
-  /** The member of a tagged union's values that names their variant (04 §5.3). */
+  /** The member of a tagged union's values that names their variant (04 §3.3). */
   tag?: string;
-  /** `false` if an object takes members its `fields` doesn't name, or a tagged union tags it doesn't (04 §5.3). */
+  /** `false` if an object takes members its `fields` doesn't name, or a tagged union tags it doesn't (04 §3.3). */
   closed?: boolean;
   index?: string[];
 }
 
-/** A definition (04 §5.2). */
+/** A definition (04 §3.2). */
 export interface Definition {
   name: string;
   storage: 'regular' | 'addressable';
   slot?: Type;
   fields: Record<string, Type>;
   required?: string[];
-  /** `false` if the body takes members `fields` doesn't name (04 §5.2). */
+  /** `false` if the body takes members `fields` doesn't name (04 §3.2). */
   closed?: boolean;
   types?: Record<string, Type>;
   expires?: 'forbidden' | 'optional' | 'required';
   maxLifetime?: number;
-  /** `false` if deletions can't remove records of the kind (04 §8). */
+  /** `false` if deletions can't remove records of the kind (04 §6). */
   deletable?: boolean;
-  /** `false` if relays only pass records of the kind to live subscribers, and never store them (04 §7). */
+  /** `false` if relays only pass records of the kind to live subscribers, and never store them (04 §5). */
   store?: boolean;
   scope?: string[];
 }
 
-/** The modes 04 §5.4 defines. Definitions may name others, which stores leave out (05 §2.4). */
+/** The modes 04 §3.4 defines. Definitions may name others, which stores leave out (05 §2.4). */
 export const INDEX_MODES = ['exact', 'text', 'prefix', 'sort'] as const;
 export type IndexMode = (typeof INDEX_MODES)[number];
-/** 04 §5.4: the most paths a definition indexes. */
+/** 04 §3.4: the most paths a definition indexes. */
 export const MAX_INDEX_PATHS = 32;
-/** 04 §5.4: the most values a record indexes `exact` or `prefix`. */
+/** 04 §3.4: the most values a record indexes `exact` or `prefix`. */
 export const MAX_INDEXED_VALUES = 256;
 /** 04 §1.1: member names in a body. */
 export const FIELD_NAME = /^[a-z][a-zA-Z0-9]{0,63}$/;
@@ -84,7 +84,7 @@ export const FIELD_NAME = /^[a-z][a-zA-Z0-9]{0,63}$/;
 // The definitions this specification gives, exactly as it writes them.
 
 /**
- * The schema of definitions (04 §5.5): what every definition holds, in the
+ * The schema of definitions (04 §3.5): what every definition holds, in the
  * language definitions describe records in, so that a definition is checked
  * the way a body is.
  */
@@ -150,7 +150,7 @@ export const KEY_DEFINITION: Definition = {
   required: ['key'],
 };
 
-/** 04 §8: deletions. */
+/** 04 §6: deletions. */
 export const DELETION_DEFINITION: Definition = {
   name: 'deletion',
   storage: 'regular',
@@ -201,7 +201,7 @@ export const MEMBER_DEFINITION: Definition = {
   required: ['role'],
 };
 
-/** 04 §10.1: profiles. */
+/** 04 §7.1: profiles. */
 export const PROFILE_DEFINITION: Definition = {
   name: 'profile',
   storage: 'addressable',
@@ -235,7 +235,7 @@ export const PROFILE_DEFINITION: Definition = {
   },
 };
 
-/** 04 §10.2: what people need to know about a kind. */
+/** 04 §7.2: what people need to know about a kind. */
 export const KIND_INFO_DEFINITION: Definition = {
   name: 'kind-info',
   storage: 'addressable',
@@ -296,11 +296,11 @@ export const CHANNEL_MESSAGE_DEFINITION: Definition = {
 };
 
 /**
- * 04 §6.3, 09 §4: a reference to a record: its author, kind and the id of the
+ * 04 §4.3, 09 §4: a reference to a record: its author, kind and the id of the
  * version seen, the slot when it's to an address, its space when it's in
  * one, and relays as hints.
  * Written out where it's used, since a path doesn't go through a `ref`
- * (04 §5.4).
+ * (04 §3.4).
  */
 const REFERENCE: Type = {
   type: 'object',
@@ -315,7 +315,7 @@ const REFERENCE: Type = {
   required: ['author', 'kind', 'id'],
 };
 
-/** 04 §5.2: the example definition of a short post, which the tests and vectors use as `post`. */
+/** 04 §3.2: the example definition of a short post, which the tests and vectors use as `post`. */
 export const POST_DEFINITION: Definition = {
   name: 'post',
   storage: 'addressable',
@@ -351,19 +351,19 @@ export const POST_DEFINITION: Definition = {
   required: ['content'],
 };
 
-/** 04 §5.1: a kind's id, the CID of its definition. */
+/** 04 §3.1: a kind's id, the CID of its definition. */
 export function kindOf(definition: Definition): string {
   return cidOf(definition as unknown as Record<string, unknown>);
 }
 
-/** The core kinds (04 §5.7), which relays and clients have built in. */
+/** The core kinds (04 §3.7), which relays and clients have built in. */
 export const KEY_KIND = kindOf(KEY_DEFINITION);
 export const DELETION_KIND = kindOf(DELETION_DEFINITION);
 export const AUTH_KIND = kindOf(AUTH_DEFINITION);
 export const SPACE_KIND = kindOf(SPACE_DEFINITION);
 export const MEMBER_KIND = kindOf(MEMBER_DEFINITION);
 
-/** The other kinds this specification defines (04 §10). */
+/** The other kinds this specification defines (04 §7). */
 export const PROFILE_KIND = kindOf(PROFILE_DEFINITION);
 export const KIND_INFO_KIND = kindOf(KIND_INFO_DEFINITION);
 export const ENCRYPTION_KEY_KIND = kindOf(ENCRYPTION_KEY_DEFINITION);
@@ -377,7 +377,7 @@ export const CORE_DEFINITIONS: readonly Definition[] = [
   SPACE_DEFINITION,
   MEMBER_DEFINITION,
 ];
-/** The kinds 04 §10 lists, core and not, by name. */
+/** The kinds 04 §7 lists, core and not, by name. */
 export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   key: KEY_DEFINITION,
   deletion: DELETION_DEFINITION,
@@ -399,12 +399,12 @@ export function kinds(...definitions: Definition[]): KindLookup {
   return (kind) => map.get(kind);
 }
 
-/** Can deletions remove records of this kind (04 §5.2, §8)? */
+/** Can deletions remove records of this kind (04 §3.2, §6)? */
 export function isDeletable(d: Definition): boolean {
   return d.deletable !== false;
 }
 
-/** Do relays store records of this kind, or only pass them to live subscribers (04 §7)? */
+/** Do relays store records of this kind, or only pass them to live subscribers (04 §5)? */
 export function isStored(d: Definition): boolean {
   return d.store !== false;
 }
@@ -413,9 +413,9 @@ export function isStored(d: Definition): boolean {
 export const coreKinds: KindLookup = kinds();
 
 // ---------------------------------------------------------------------------
-// Values against types (04 §5.3, §5.6).
+// Values against types (04 §3.3, §3.6).
 
-/** 04 §5.3: an absolute URL, with a scheme, that the WHATWG URL Standard can parse. */
+/** 04 §3.3: an absolute URL, with a scheme, that the WHATWG URL Standard can parse. */
 export function isUrl(x: unknown): x is string {
   // Without a base, the URL Standard parses only absolute URLs, which have a scheme.
   return typeof x === 'string' && URL.canParse(x);
@@ -423,7 +423,7 @@ export function isUrl(x: unknown): x is string {
 
 const chars = (s: string) => [...s].length;
 
-/** Check a value against a type, all the way down (04 §5.6). Throws `invalid:` naming the path. */
+/** Check a value against a type, all the way down (04 §3.6). Throws `invalid:` naming the path. */
 export function checkValue(t: Type, v: unknown, path: string, types: Record<string, Type> = {}): void {
   const no = (what: string): never => fail('invalid', `${path}: ${what}`);
   const isString = typeof v === 'string';
@@ -448,7 +448,7 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
     case 'timestamp':
       if (!isTimestamp(v)) no('must be a timestamp');
       return;
-    // Values a later version may write, an identity of another DID method, a CID of another hash function, need only be well-formed (04 §5.3).
+    // Values a later version may write, an identity of another DID method, a CID of another hash function, need only be well-formed (04 §3.3).
     case 'identity':
       if (!isWellFormedIdentity(v)) no('must be an identity, a DID');
       return;
@@ -508,12 +508,12 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
         if (variant) return checkValue(variant, rest, path, types);
         if (t.closed !== false) no(`${t.tag} must be one of ${Object.keys(t.variants!).map((x) => JSON.stringify(x)).join(', ')}`);
         // A variant the kind doesn't name, in a union that isn't closed: its name a member name, as every
-        // variant's is, and any members (04 §5.3).
+        // variant's is, and any members (04 §3.3).
         if (!FIELD_NAME.test(name as string)) no(`${t.tag} holds a variant's name, a member name: a lowercase letter, then letters and digits`);
         for (const [k, x] of Object.entries(rest)) checkUnnamed(x, `${path}.${k}`, k);
         return;
       }
-      // An untagged union's variants hold different JSON types, so a value's own picks the one to check it against (04 §5.3).
+      // An untagged union's variants hold different JSON types, so a value's own picks the one to check it against (04 §3.3).
       const kind = valueKind(v);
       for (const variant of Object.values(t.variants!)) {
         if (typeKind(variant, types) === kind) return checkValue(variant, v, path, types);
@@ -546,7 +546,7 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
 
 /**
  * A member a definition doesn't name, in an object or body that isn't closed
- * (04 §5.3): any value 04 §1.1 allows, whose member names, all the way down,
+ * (04 §3.3): any value 04 §1.1 allows, whose member names, all the way down,
  * are member names. Its values and depth are checked with the body's (04 §1.1).
  */
 function checkUnnamed(v: unknown, path: string, name?: string): void {
@@ -557,7 +557,7 @@ function checkUnnamed(v: unknown, path: string, name?: string): void {
   else if (isObject(v)) for (const [k, x] of Object.entries(v)) checkUnnamed(x, `${path}.${k}`, k);
 }
 
-/** The JSON types an untagged union's variants are told apart by (04 §5.3). */
+/** The JSON types an untagged union's variants are told apart by (04 §3.3). */
 type Kind = 'string' | 'integer' | 'boolean' | 'array' | 'object';
 
 function valueKind(v: unknown): Kind | undefined {
@@ -569,7 +569,7 @@ function valueKind(v: unknown): Kind | undefined {
   return undefined;
 }
 
-/** The JSON type a type's values have; undefined for an untagged union, which can't be a variant (04 §5.3). */
+/** The JSON type a type's values have; undefined for an untagged union, which can't be a variant (04 §3.3). */
 function typeKind(t: Type, types: Record<string, Type>): Kind | undefined {
   switch (t.type) {
     case 'integer':
@@ -592,7 +592,7 @@ function typeKind(t: Type, types: Record<string, Type>): Kind | undefined {
 }
 
 /**
- * 04 §5.4: the part of a valid body that its kind's types name, on paths
+ * 04 §3.4: the part of a valid body that its kind's types name, on paths
  * indexes reach: what relays index, and what conditions on body paths see.
  * Members a definition doesn't name are left out, and so is what's in a
  * variant the kind doesn't name, a `ref` or a `map`, but for a tagged
@@ -638,9 +638,9 @@ function named(t: Type, v: unknown, types: Record<string, Type>): unknown {
 }
 
 // ---------------------------------------------------------------------------
-// Checking a definition (04 §5.5).
+// Checking a definition (04 §3.5).
 
-/** The members each type takes besides `type` and `index` (04 §5.3), and those it requires. */
+/** The members each type takes besides `type` and `index` (04 §3.3), and those it requires. */
 const TAKES: Record<TypeName, { optional: string[]; required?: string[] }> = {
   string: { optional: ['min', 'max', 'values', 'pattern'] },
   integer: { optional: ['min', 'max'] },
@@ -661,14 +661,14 @@ const TAKES: Record<TypeName, { optional: string[]; required?: string[] }> = {
   filter: { optional: ['max'] },
 };
 
-/** 04 §5.4: the types `exact` indexes, alone or in an array. */
+/** 04 §3.4: the types `exact` indexes, alone or in an array. */
 const SCALARS: ReadonlySet<string> = new Set(['string', 'integer', 'boolean', 'timestamp', 'identity', 'id', 'address', 'cid', 'key', 'url']);
-/** 04 §5.4: the types `sort` indexes, one value at a path. Not booleans: nothing is sorted true or false. */
+/** 04 §3.4: the types `sort` indexes, one value at a path. Not booleans: nothing is sorted true or false. */
 const SORTABLE: ReadonlySet<string> = new Set(['string', 'integer', 'timestamp', 'identity', 'id', 'address', 'cid', 'key', 'url']);
-/** 04 §5.2: what a slot may hold. */
+/** 04 §3.2: what a slot may hold. */
 const SLOT_TYPES: ReadonlySet<string> = new Set(['string', 'identity', 'id', 'address', 'cid']);
 const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-/** 04 §5.4: a mode is a lowercase word. */
+/** 04 §3.4: a mode is a lowercase word. */
 const MODE = /^[a-z]+$/;
 /** A type's name with its article: `a string`, `an integer`. */
 const a = (name: string) => (/^[aeio]/.test(name) ? `an ${name}` : `a ${name}`);
@@ -677,11 +677,11 @@ const a = (name: string) => (/^[aeio]/.test(name) ? `an ${name}` : `a ${name}`);
 export type IndexMap = ReadonlyMap<string, readonly string[]>;
 
 /**
- * Can a type with these modes be indexed (04 §5.4)? Undefined if so, else why
+ * Can a type with these modes be indexed (04 §3.4)? Undefined if so, else why
  * not. `single` says whether its path holds one value, going through no array.
  */
 function modeProblem(t: Type, mode: string, single: boolean): string | undefined {
-  // An array of an untagged union: each element is one of its variants, so each must allow the mode, as an array's elements (04 §5.4).
+  // An array of an untagged union: each element is one of its variants, so each must allow the mode, as an array's elements (04 §3.4).
   if (t.type === 'array' && t.of!.type === 'union' && t.of!.tag === undefined && MODE.test(mode)) {
     if (mode === 'sort') return 'sort indexes a path with one value, not one through an array';
     for (const v of Object.values(t.of!.variants!)) {
@@ -699,14 +699,14 @@ function modeProblem(t: Type, mode: string, single: boolean): string | undefined
     if (!SORTABLE.has(t.type)) return `sort indexes one value of ${[...SORTABLE].join(', ')}, not ${a(t.type)}`;
     return single ? undefined : 'sort indexes a path with one value, not one through an array';
   }
-  // A mode this document doesn't define: allowed on any type, if it is a lowercase word (04 §5.5).
+  // A mode this document doesn't define: allowed on any type, if it is a lowercase word (04 §3.5).
   return MODE.test(mode) ? undefined : `modes are lowercase words, not ${JSON.stringify(mode)}`;
 }
 
 /**
  * The paths a definition indexes, as they are found. A path reached through
  * several variants of a union is one path, indexed in the same modes in each,
- * and of one type if it is sorted (04 §5.4).
+ * and of one type if it is sorted (04 §3.4).
  */
 class Indexed {
   /** The paths indexed, with their modes. */
@@ -734,7 +734,7 @@ class Indexed {
 }
 
 /**
- * 04 §5.3: a union's variants. A tagged union's are objects, or refs to named
+ * 04 §3.3: a union's variants. A tagged union's are objects, or refs to named
  * objects, which don't name the tag; an untagged union's hold different JSON
  * types, and none is an untagged union.
  */
@@ -763,8 +763,8 @@ function checkUnion(t: Type, where: string, d: Definition): void {
 }
 
 /**
- * Walk a type: check it follows 04 §5.3, and collect the paths it indexes.
- * `reachable` says whether a path reaches it (04 §5.4), and `indexable`
+ * Walk a type: check it follows 04 §3.3, and collect the paths it indexes.
+ * `reachable` says whether a path reaches it (04 §3.4), and `indexable`
  * whether it is the type of a field or an object's member.
  */
 function walk(t: Type, where: string, path: string, reachable: boolean, indexable: boolean, d: Definition, out: Indexed, single = true): void {
@@ -785,7 +785,7 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
   }
   if (t.type === 'ref' && !(d.types && Object.hasOwn(d.types, t.to!))) fail('invalid', `${where}: no type named ${JSON.stringify(t.to)} in types`);
   if (t.type === 'union') checkUnion(t, where, d);
-  // A tagged union's index is its tag's, a string; an untagged union's is its value's, whichever variant holds it (04 §5.4).
+  // A tagged union's index is its tag's, a string; an untagged union's is its value's, whichever variant holds it (04 §3.4).
   const tagged = t.type === 'union' && t.tag !== undefined;
   const at = tagged ? `${path}.${t.tag}` : path;
   const indexed: Type = tagged ? { type: 'string' } : t;
@@ -811,11 +811,11 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
   }
   switch (t.type) {
     case 'union':
-      // A path goes through a union into each variant, as if it were the union (04 §5.4).
+      // A path goes through a union into each variant, as if it were the union (04 §3.4).
       for (const [name, v] of Object.entries(t.variants!)) walk(v, `${where}.variants.${name}`, path, reachable, false, d, out, single);
       break;
     case 'array':
-      // A tagged union's index is its tag's, at a path of its own, so one may be indexed as an array's elements too (04 §5.3).
+      // A tagged union's index is its tag's, at a path of its own, so one may be indexed as an array's elements too (04 §3.3).
       walk(t.of!, `${where}.of`, path, reachable, t.of!.type === 'union' && t.of!.tag !== undefined, d, out, false);
       break;
     case 'map':
@@ -833,7 +833,7 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
 const checked = new WeakMap<object, IndexMap>();
 
 /**
- * Check a definition (04 §5.5): that it follows the schema of definitions, and
+ * Check a definition (04 §3.5): that it follows the schema of definitions, and
  * the rules beyond it. Returns the paths it indexes, with their modes.
  * Throws `invalid:` saying why not.
  */
@@ -869,7 +869,7 @@ export function checkDefinition(x: unknown): IndexMap {
   return out.paths;
 }
 
-/** Is this a valid definition (04 §5.5)? */
+/** Is this a valid definition (04 §3.5)? */
 export function isDefinition(x: unknown): x is Definition {
   try {
     checkDefinition(x);
@@ -881,7 +881,7 @@ export function isDefinition(x: unknown): x is Definition {
 
 /**
  * The bytes of a definition as relays serve it at `/kinds/<kind>` (05 §6): its
- * canonical form in UTF-8, the bytes its kind is the CID of (04 §5.1).
+ * canonical form in UTF-8, the bytes its kind is the CID of (04 §3.1).
  */
 export function definitionBytes(definition: Definition): Uint8Array {
   return utf8(canonical(definition));
@@ -904,7 +904,7 @@ export function definitionFromBytes(kind: string, bytes: Uint8Array): Definition
     fail('invalid', 'the bytes aren\'t JSON');
   }
   checkDefinition(x);
-  // Other bytes for the same definition, indented, reordered or with a member twice, hash to a CID that is no kind (04 §5.1).
+  // Other bytes for the same definition, indented, reordered or with a member twice, hash to a CID that is no kind (04 §3.1).
   if (!equalBytes(bytes, definitionBytes(x as Definition))) fail('invalid', 'the bytes aren\'t the definition\'s canonical form');
   return x as Definition;
 }
@@ -913,7 +913,7 @@ function equalBytes(a: Uint8Array, b: Uint8Array): boolean {
   return a.length === b.length && a.every((x, i) => x === b[i]);
 }
 
-/** The body paths a valid definition indexes, without `body.`, each with its modes (04 §5.4). */
+/** The body paths a valid definition indexes, without `body.`, each with its modes (04 §3.4). */
 export function indexOf(definition: Definition): IndexMap {
   return checkDefinition(definition);
 }

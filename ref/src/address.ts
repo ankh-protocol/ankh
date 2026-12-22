@@ -1,4 +1,4 @@
-// 01 §8 and 04 §6.1: addresses, `ankh:<identity>/<kind>/<slot>`, and in a
+// 01 §8 and 04 §4.1: addresses, `ankh:<identity>/<kind>/<slot>`, and in a
 // space (11 §2), the space's address followed by `/<identity>/<kind>/<slot>`.
 
 import { isWellFormedIdentity } from './algs.ts';
@@ -11,7 +11,7 @@ export const MAX_SLOT_LENGTH = 512;
 
 const SCHEME = 'ankh:';
 
-/** The parts of an address (04 §6.1). `space` is absent for an address outside every space. */
+/** The parts of an address (04 §4.1). `space` is absent for an address outside every space. */
 export interface Address {
   space?: string;
   author: string;
@@ -49,7 +49,7 @@ const maybeSpace = (kind: string) => kind === SPACE_KIND || !isCid(kind);
 
 /**
  * 01 §8: the parts of an address in its one canonical form: an identity, a
- * kind (a CID, 04 §5.1) and a slot, and the space it is in, if any (11 §2).
+ * kind (a CID, 04 §3.1) and a slot, and the space it is in, if any (11 §2).
  * A space record's address is its own space. Undefined if it isn't one. The
  * identity and kinds need only be well-formed (01 §8).
  */

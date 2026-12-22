@@ -87,10 +87,10 @@ The client sets time and slot ([09 §4](09-conventions.md#4-storage-references-a
 For proof of work ([04 §1.3](04-records.md#13-proof-of-work)) it sets
 `author` and `key` too, fixing the id.
 
-The signer needs the kind's definition ([04 §5](04-records.md#5-kinds)): the
+The signer needs the kind's definition ([04 §3](04-records.md#3-kinds)): the
 core kinds, any it has fetched
 ([05 §6.1](05-relays.md#61-serving-definitions)), or `definition`, which
-must hash to `kind` ([04 §5.1](04-records.md#51-kind-ids)) or is `invalid`.
+must hash to `kind` ([04 §3.1](04-records.md#31-kind-ids)) or is `invalid`.
 None: `unsupported`.
 
 The signer:
@@ -108,7 +108,7 @@ It doesn't check the time. It SHOULD make sure its
 key record is on the identity's relays ([05 §3](05-relays.md#3-keys)).
 
 **Scope fields** are the body fields a definition names in `scope`
-([04 §5.2](04-records.md#52-definitions)), e.g. `auth`'s `relay`
+([04 §3.2](04-records.md#32-definitions)), e.g. `auth`'s `relay`
 ([05 §4](05-relays.md#4-authentication)). The signer asks in their terms, and
 permissions can be narrowed to their values (§3).
 

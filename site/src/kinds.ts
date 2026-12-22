@@ -1,4 +1,4 @@
-// The official kinds, from the table in 04 §10, each with its definition from
+// The official kinds, from the table in 04 §7, each with its definition from
 // the vectors, checked against its id: the Kinds page (kindsPage) and the
 // canonical bytes served at /kinds/<kind> (pages/kinds/[id].ts).
 
@@ -98,7 +98,7 @@ export function kindsPage(): string {
 
 - **Id:** \`${k.id}\`
 - **Storage, slot:** ${k.storage}
-- **Core:** ${k.core ? 'yes, every relay has it ([04 §5.7](04-records.md#57-core-kinds))' : 'no, relays learn it when given its definition ([05 §6.2](05-relays.md#62-giving-a-relay-a-definition))'}
+- **Core:** ${k.core ? 'yes, every relay has it ([04 §3.7](04-records.md#37-core-kinds))' : 'no, relays learn it when given its definition ([05 §6.2](05-relays.md#62-giving-a-relay-a-definition))'}
 - **Defined in:** ${k.where}
 - **Served at:** <a href="/kinds/${k.id}"><code>/kinds/${k.id}</code></a>
 
@@ -110,9 +110,9 @@ ${JSON.stringify(k.definition, null, 2)}
   return `# Kinds
 
 The kinds this specification defines
-([04 §10](04-records.md#10-kinds-this-specification-defines)), each with its
+([04 §7](04-records.md#7-kinds-this-specification-defines)), each with its
 definition. A kind is the CID of its definition's canonical form
-([04 §5.1](04-records.md#51-kind-ids)), so anyone can check a definition by
+([04 §3.1](04-records.md#31-kind-ids)), so anyone can check a definition by
 hashing it, wherever it came from.
 
 This site serves each one at the path relays do

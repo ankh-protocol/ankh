@@ -195,7 +195,7 @@ test('the body follows its kind: required fields, no others, each of its type al
   assert.equal(post(text('hi', { media: [photo, { url: 'https://example.com/b.mp4', type: 'video/mp4', durationMs: 12_000 }] })).valid, true);
   assert.match(reason(post(text('hi', { media: [{ ...photo, type: 'JPEG' }] }))), /body.media\[0\].type: must match the pattern/);
   assert.match(reason(post(text('hi', { media: [{ ...photo, hash: 'abc' }] }))), /body.media\[0\].hash: must be a CID/);
-  // reply, root and quote are references (04 §6.3): author, kind and id, and a slot for an address.
+  // reply, root and quote are references (04 §4.3): author, kind and id, and a slot for an address.
   const statement = record(dave, { kind: K.statement, body: text('x') });
   const article = record(dave, { kind: K.article, slot: 'why-ankh', body: { title: 'Why' } });
   assert.equal(post(text('hi', { reply: ref(statement), root: ref(article), quote: ref(article), language: 'pt-BR', contentWarning: 'spoilers' })).valid, true);
@@ -344,7 +344,7 @@ test('auth records: a relay\'s base URL, and an expires at most ten minutes afte
   assert.match(reason(check(auth({}, 60_000))), /missing relay/);
 });
 
-test('forms a later version adds: values in a body, and a record unsupported, not invalid, in its own members (04 §2, §5.3)', () => {
+test('forms a later version adds: values in a body, and a record unsupported, not invalid, in its own members (04 §2, §3.3)', () => {
   const later = (...prefix: number[]) => 'b' + b32.encode(new Uint8Array([...prefix, ...new Array(32).fill(7)]));
   const sha3 = later(0x01, 0x55, 0x16, 0x20);
   const json = later(0x01, 0x80, 0x04, 0x12, 0x20);

@@ -4,7 +4,7 @@
 identity) lists the members; relays serve the space only to them. It lives on
 whichever relays it names, and any of them enforces it from its records alone.
 
-- Two core kinds ([04 §5.7](04-records.md#57-core-kinds)): `space` and
+- Two core kinds ([04 §3.7](04-records.md#37-core-kinds)): `space` and
   `member`, both inside the space. Moderators remove records with
   deletions (§4).
 - Hidden by default: outsiders can't tell it exists (§6.3).
@@ -67,7 +67,7 @@ ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk
   topic.
 - **No nesting.** A space is never inside another.
 - The owner edits the space by publishing a new version
-  ([04 §6](04-records.md#6-addresses-and-versions)).
+  ([04 §4](04-records.md#4-addresses-and-versions)).
 
 ### 1.1 Owners
 
@@ -87,7 +87,7 @@ A record is in a space when its envelope has `space`
 ([04 §1](04-records.md#1-format)). Without it, the record is public.
 
 The space is part of an addressable record's **address**: (space, author,
-kind, slot) ([04 §6.1](04-records.md#61-addresses)). So every kind works in a
+kind, slot) ([04 §4.1](04-records.md#41-addresses)). So every kind works in a
 space, and the same follow in public and in a space are two records:
 
 ```
@@ -107,10 +107,10 @@ Records of kind `space` and `member` without `space` are invalid.
 
 - Every version at an address has the same `space`. Records can't move
   between spaces; a copy is a new record.
-- A reference ([04 §6.3](04-records.md#63-references-to-records)) to a record
+- A reference ([04 §4.3](04-records.md#43-references-to-records)) to a record
   in a space names the space in `space`. A reference from outside reveals that
   the space exists; clients SHOULD warn first.
-- A **deletion** ([04 §8](04-records.md#8-deletion)) is in the same space as
+- A **deletion** ([04 §6](04-records.md#6-deletion)) is in the same space as
   what it deletes: each address it names MUST be in its space (or public if it
   has none), and an id it names is removed only if that record is in the same
   space. The owner's and moderators' may name anyone's records (§4).
@@ -151,7 +151,7 @@ space. Slot = the member's identity.
 
 - Valid only if its author is the owner (the identity the space address
   begins with). It never names the owner, who has every role implicitly.
-- Role change = new version. `expires` ([04 §7](04-records.md#7-expiration))
+- Role change = new version. `expires` ([04 §5](04-records.md#5-expiration))
   makes a membership that ends by itself.
 - Removing a member = deleting their member record. What they wrote stays
   unless a moderator removes it.
@@ -161,7 +161,7 @@ space. Slot = the member's identity.
 ## 4. Removal
 
 A moderator or the owner takes records out of a space with a deletion
-([04 §8](04-records.md#8-deletion)) in the space that names others' records:
+([04 §6](04-records.md#6-deletion)) in the space that names others' records:
 
 ```json
 {
@@ -187,7 +187,7 @@ A moderator or the owner takes records out of a space with a deletion
 
 ## 5. Deleting a space
 
-The owner deletes the space record ([04 §8](04-records.md#8-deletion)), with
+The owner deletes the space record ([04 §6](04-records.md#6-deletion)), with
 a deletion in the space. Relays then treat the space as one they don't hold
 (§6.1): serve nothing, refuse new records, and SHOULD drop all of it except
 deletions. A space record published later restarts it empty.
@@ -244,7 +244,7 @@ To anyone who may not read a space, its records don't exist:
 - **Queries, subscriptions, counts** ([05 §2](05-relays.md#2-records-and-queries)),
   subqueries ([05 §2.3](05-relays.md#23-joins) rule 2) and HyperLogLog
   registers match only what the asker may read. Unstored kinds
-  ([04 §7](04-records.md#7-expiration)) go only to subscriptions that may
+  ([04 §5](04-records.md#5-expiration)) go only to subscriptions that may
   read their space.
 - **Publish answers** omit `overwrote` and `current`
   ([05 §2.1](05-relays.md#21-publishing-records)) unless the request may read

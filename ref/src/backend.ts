@@ -1,5 +1,5 @@
 // Where a Store keeps what it holds. The rules for storing, deleting and
-// reading records (04 §6–8, 05 §2, 11 §6) are the Store's; a backend only
+// reading records (04 §4–8, 05 §2, 11 §6) are the Store's; a backend only
 // keeps records and the few facts the rules need, and finds candidates for a
 // query, which the Store checks one by one. `MemoryBackend` keeps everything
 // in maps; a relay keeps it in a database (see relay/).
@@ -56,7 +56,7 @@ export interface Backend {
   /**
    * Keep a record. `index` is what its kind indexes, as far as the store
    * supports its modes (05 §2.4), and `indexed` the part of its body that its
-   * kind's types name (04 §5.4), where the values to index are.
+   * kind's types name (04 §3.4), where the values to index are.
    */
   insert(e: AnkhRecord, received: string, index: IndexMap, indexed: Record<string, unknown>): void;
   delete(id: string): void;
@@ -65,7 +65,7 @@ export interface Backend {
   /** When an address was last deleted: the `published` of the latest deletion of it. */
   tombstone(address: string): string | undefined;
   setTombstone(address: string, time: string): void;
-  /** Whether a deletion by `by` (its author and space) named this id (04 §8). */
+  /** Whether a deletion by `by` (its author and space) named this id (04 §6). */
   isDeleted(id: string, by: string): boolean;
   addDeleted(id: string, by: string): void;
   /** Whether a deletion by this space's owner or a moderator named this id (11 §4). */
@@ -106,14 +106,14 @@ export function comparePositions(a: Position, b: Position, dir: 1 | -1): number 
   return dir * (compareSort(a.value, b.value) || compareStrings(a.id, b.id));
 }
 
-/** The current version among some versions of one address: the latest `updated`, then the id that sorts first (04 §6.1). */
+/** The current version among some versions of one address: the latest `updated`, then the id that sorts first (04 §4.1). */
 export function currentOf<T extends Pick<AnkhRecord, 'id' | 'published' | 'updated'>>(versions: Iterable<T>): T | undefined {
   let best: T | undefined;
   for (const v of versions) if (best === undefined || isLater(v, best)) best = v;
   return best;
 }
 
-/** Does version `a` come after `b` (04 §6.1)? */
+/** Does version `a` come after `b` (04 §4.1)? */
 export function isLater(a: Pick<AnkhRecord, 'id' | 'published' | 'updated'>, b: Pick<AnkhRecord, 'id' | 'published' | 'updated'>): boolean {
   const ta = a.updated ?? a.published;
   const tb = b.updated ?? b.published;

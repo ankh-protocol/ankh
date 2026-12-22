@@ -7,7 +7,7 @@ one signing key, which signs everything else
 ## 1. The key record
 
 An addressable record of core kind `key`
-([04 §5.7](04-records.md#57-core-kinds)). Its members:
+([04 §3.7](04-records.md#37-core-kinds)). Its members:
 
 | Member | Value |
 | --- | --- |
@@ -131,7 +131,7 @@ Publish a new version, keeping `allow`. Renew by raising `until`.
 
 - A version `updated` after a revoked one MUST have `revoked`, and
   `compromised` if any earlier one does. Stores refuse others
-  ([04 §6.4](04-records.md#64-rules-for-storing-versions)).
+  ([04 §4.4](04-records.md#44-rules-for-storing-versions)).
 - Key records can't be deleted.
 
 | Reason | Meaning |

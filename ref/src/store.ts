@@ -1,4 +1,4 @@
-// 04 §5–8, 05 §2, §6 and 11 §6: kinds, storing versions, conflicts,
+// 04 §3–8, 05 §2, §6 and 11 §6: kinds, storing versions, conflicts,
 // expiration, deletion, spaces, queries and counts.
 //
 // A store with the rules a relay (or a client's local database) follows. It
@@ -73,7 +73,7 @@ export type Stored = { ok: true; duplicate?: boolean; overwrote?: string; curren
 
 export type PutResult =
   | Stored
-  /** A record of a kind that isn't stored (04 §7): valid, and passed on, but not kept. */
+  /** A record of a kind that isn't stored (04 §5): valid, and passed on, but not kept. */
   | { ok: true; stored: false }
   | { ok: false; code: 'key-missing'; key: string; message: string }
   | { ok: false; code: 'kind-missing'; kind: string; message: string }
@@ -99,7 +99,7 @@ export function spaceSettings(e: Pick<AnkhRecord, 'body'>): { visibility: 'hidde
   return { visibility: (e.body.visibility as 'hidden' | 'listed' | 'public' | undefined) ?? 'hidden', relays: e.body.relays as string[] };
 }
 
-/** Who deleted a record by id: its author, in a space or outside every space (04 §8, 11 §2). */
+/** Who deleted a record by id: its author, in a space or outside every space (04 §6, 11 §2). */
 const deleter = (author: string, space: string | undefined) => `${author} ${space ?? ''}`;
 
 /** 05 §2.1: how far after the relay's clock a record's time may be, in milliseconds. */
@@ -242,7 +242,7 @@ export class Store {
   private readonly wholes = new WeakMap<AnkhRecord, AnkhRecord>();
 
   /**
-   * A record as its kind's indexes see it (04 §5.4): its body only what its
+   * A record as its kind's indexes see it (04 §3.4): its body only what its
    * kind's types name, which is what relays index and conditions on body
    * paths match. Nothing in the body, for a kind the store doesn't know.
    */
@@ -272,7 +272,7 @@ export class Store {
     return this.backend.versions(address);
   }
 
-  /** An address's current version (04 §6.1), unless it has expired, or the store has none. */
+  /** An address's current version (04 §4.1), unless it has expired, or the store has none. */
   current(address: string): AnkhRecord | undefined {
     const e = currentOf(this.versions(address));
     return e && !this.isExpired(e) ? e : undefined;
@@ -373,7 +373,7 @@ export class Store {
       return { ok: false, code, message };
     }
     if (e.kind === KEY_KIND) {
-      // Every version dated after a revocation keeps it (03 §4, 04 §6.4).
+      // Every version dated after a revocation keeps it (03 §4, 04 §4.4).
       for (const earlier of this.versions(addressOf(e))) {
         if (isLater(e, earlier) && !canReplaceKeyRecord(e, earlier)) {
           return { ok: false, code: 'invalid', message: 'a revoked key stays revoked, and compromised stays compromised' };
@@ -408,17 +408,17 @@ export class Store {
     return this.work.kinds?.[kind] ?? this.work.default ?? 0;
   }
 
-  /** Can deletions remove this record? Not if its kind says it isn't deletable (04 §8). */
+  /** Can deletions remove this record? Not if its kind says it isn't deletable (04 §6). */
   private deletable(e: Pick<AnkhRecord, 'kind'>): boolean {
     const d = this.definition(e.kind);
     return d === undefined || isDeletable(d);
   }
 
-  /** Store a record that is already known to be valid (04 §6.4, §7, §8). */
+  /** Store a record that is already known to be valid (04 §4.4, §5, §6). */
   put(e: AnkhRecord): PutResult {
     if (this.backend.get(e.id)) return { ok: true, duplicate: true };
     const d = this.definition(e.kind);
-    // A kind that isn't stored is passed to live subscribers only; this store has none to pass it to (04 §7, 05 §2.5).
+    // A kind that isn't stored is passed to live subscribers only; this store has none to pass it to (04 §5, 05 §2.5).
     if (d && !isStored(d)) return { ok: true, stored: false };
     if (this.isExpired(e)) return { ok: false, code: 'expired', message: 'the record has expired' };
     if (!isAddressable(e)) {
@@ -431,13 +431,13 @@ export class Store {
     }
 
     const address = addressOf(e);
-    // A deletion of an address goes by when it was first published, which its edits keep (04 §8).
+    // A deletion of an address goes by when it was first published, which its edits keep (04 §6).
     const deletedAt = this.backend.tombstone(address);
     if (deletedAt !== undefined && e.published <= deletedAt) {
       return { ok: false, code: 'deleted', message: 'the address was deleted after it was first published' };
     }
 
-    // Only the versions `prev` names that the store has are checked; the others don't matter (04 §6.4).
+    // Only the versions `prev` names that the store has are checked; the others don't matter (04 §4.4).
     for (const id of e.prev ?? []) {
       const r = this.backend.get(id)?.record;
       if (r === undefined) continue;
@@ -487,7 +487,7 @@ export class Store {
   }
 
   /**
-   * Remove what a deletion names, and keep it as a tombstone (04 §8). In a
+   * Remove what a deletion names, and keep it as a tombstone (04 §6). In a
    * space, the owner's and moderators' remove anyone's records (11 §4).
    */
   private applyDeletion(d: AnkhRecord): void {
@@ -503,7 +503,7 @@ export class Store {
     this.removeAddresses(addresses, d.published);
   }
 
-  /** Remove the versions at each address first published no later than `time`, and remember the addresses as deleted (04 §8). */
+  /** Remove the versions at each address first published no later than `time`, and remember the addresses as deleted (04 §6). */
   private removeAddresses(addresses: string[], time: string): void {
     for (const address of addresses) {
       const was = this.backend.tombstone(address);

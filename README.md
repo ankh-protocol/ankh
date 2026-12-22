@@ -115,7 +115,7 @@ npm run check     # type check
 ```
 
 The Kinds page lists the kinds of
-[04 §10](spec/04-records.md#10-kinds-this-specification-defines), from the
+[04 §7](spec/04-records.md#7-kinds-this-specification-defines), from the
 vectors, and serves each at `/kinds/<kind>`
 ([05 §6.1](spec/05-relays.md#61-serving-definitions)).
 

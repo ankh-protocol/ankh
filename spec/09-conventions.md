@@ -13,7 +13,7 @@ follow it.
   is bytes. No floats: integers in the smallest unit (msat, cents, ms, m).
 - Kind `name`s: lowercase, hyphenated, Nostr's name where there is one
   (`post`, `reaction`, `repost`, `article`).
-- A tagged union's tag ([04 §5.3](04-records.md#53-types)) is `variant`;
+- A tagged union's tag ([04 §3.3](04-records.md#33-types)) is `variant`;
   variants are named for what they hold (`image`, `poll`, `link`).
 - Members added to open bodies or objects: names that won't collide
   (`dittoTheme`, not `theme`).
@@ -120,12 +120,12 @@ Single pictures (an avatar, an icon) are media objects named for what they are.
 ## 4. Storage, references and slots
 
 - **Make kinds addressable** by default. Regular only when records must
-  never change: deletions ([04 §8](04-records.md#8-deletion)),
+  never change: deletions ([04 §6](04-records.md#6-deletion)),
   authentications ([05 §4](05-relays.md#4-authentication)).
 - A field that refers to a record is a **reference**
-  ([04 §6.3](04-records.md#63-references-to-records)), written out in each
+  ([04 §4.3](04-records.md#43-references-to-records)), written out in each
   field as `reply` is in §2 (indexes can't reach through a named type,
-  [04 §5.4](04-records.md#54-indexes)):
+  [04 §3.4](04-records.md#34-indexes)):
 
   | Member | Type | Required | Meaning |
   | --- | --- | --- | --- |
@@ -139,7 +139,7 @@ Single pictures (an avatar, an icon) are media objects named for what they are.
   Records get references; people get `identity`. Never one field for both.
 - **A kind about one target** (follow, reaction, repost, report) puts the
   target's identity or address in the slot, so there's one per author per
-  target and deleting undoes it ([04 §5.2](04-records.md#52-definitions)).
+  target and deleting undoes it ([04 §3.2](04-records.md#32-definitions)).
   Targets are people or records, not both: two report kinds.
 
 | Pattern | Slot | Examples |
@@ -150,7 +150,7 @@ Single pictures (an avatar, an icon) are media objects named for what they are.
 
 **New-each-time slots** SHOULD be 13 random characters from lowercase
 base32 (`a`–`z`, `2`–`7`; [01 §2](01-encoding.md#2-hashing)), 65 bits.
-Reusing one overwrites a record ([04 §6.1](04-records.md#61-addresses)).
+Reusing one overwrites a record ([04 §4.1](04-records.md#41-addresses)).
 
 ## 5. Indexes
 
@@ -163,17 +163,17 @@ Reusing one overwrites a record ([04 §6.1](04-records.md#61-addresses)).
 
 ## 6. Patterns
 
-Use `pattern` ([04 §5.3](04-records.md#53-types)) for fixed forms: codes,
+Use `pattern` ([04 §3.3](04-records.md#33-types)) for fixed forms: codes,
 hashes, slugs, foreign IDs. Never for human text.
 
 ## 7. Kinds over time
 
 - Publish a `kind-info` for every kind
-  ([04 §10.2](04-records.md#102-kind-information)): `title`, `summary`, field
+  ([04 §7.2](04-records.md#72-kind-information)): `title`, `summary`, field
   meanings, `fallback`.
 - Kinds never change. To change one: new definition, `replaces` ↔
   `replacedBy`, then `deprecated`. Read both with
   `{"kind": {"$in": [<old>, <new>]}}`.
 - For extensibility without a new kind, leave a body, object or tagged union
-  open ([04 §5.3](04-records.md#53-types)). Extras are stored but not checked
+  open ([04 §3.3](04-records.md#33-types)). Extras are stored but not checked
   or indexed.

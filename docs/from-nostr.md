@@ -11,9 +11,9 @@ keys, and the wire is plain HTTP. Examples: Nostr first.
 | pubkey, npub | identity, `did:key:uoC…` ([02](../spec/02-identity.md)) |
 | nsec | root seed, kept offline ([02 §5](../spec/02-identity.md#5-managing-keys-non-normative)) |
 | signing key | per-device key in a key record ([03](../spec/03-keys.md)) |
-| kind number | CID of a definition ([04 §5](../spec/04-records.md#5-kinds)) |
-| NIP | definition + `kind-info` ([04 §10.2](../spec/04-records.md#102-kind-information)) |
-| replaceable event | addressable record ([04 §6](../spec/04-records.md#6-addresses-and-versions)) |
+| kind number | CID of a definition ([04 §3](../spec/04-records.md#3-kinds)) |
+| NIP | definition + `kind-info` ([04 §7.2](../spec/04-records.md#72-kind-information)) |
+| replaceable event | addressable record ([04 §4](../spec/04-records.md#4-addresses-and-versions)) |
 | `a` tag, `naddr` | `ankh:<identity>/<kind>/<slot>` ([01 §8](../spec/01-encoding.md#8-uris)) |
 | `note`, `nevent` | record id, `bafkrei…` ([01 §2](../spec/01-encoding.md#2-hashing)) |
 | WebSocket relay | HTTP relay ([05](../spec/05-relays.md)) |
@@ -74,7 +74,7 @@ Members ([04 §1](../spec/04-records.md#1-format)):
 | `kind` number | `kind` CID |
 | `tags`, `content` | `body` |
 | `d` tag | `slot` (random for posts) |
-| `expiration` | `expires` ([04 §7](../spec/04-records.md#7-expiration)) |
+| `expiration` | `expires` ([04 §5](../spec/04-records.md#5-expiration)) |
 | | `prev`: versions the author saw |
 | `nonce` | `nonce` ([04 §1.3](../spec/04-records.md#13-proof-of-work)) |
 | `sig`, 64 B Schnorr | `sig`, 666 B Falcon-512 |
@@ -84,7 +84,6 @@ Members ([04 §1](../spec/04-records.md#1-format)):
 
 ## Tags become fields
 
-[04 §9](../spec/04-records.md#9-nostrs-kinds-and-tags),
 [09 §2](../spec/09-conventions.md#2-common-fields):
 
 | Nostr tag | Ankh field |
@@ -100,7 +99,7 @@ Members ([04 §1](../spec/04-records.md#1-format)):
 | relay hints | `relays`, in references only |
 
 - A reference pins the version seen (`id`)
-  ([04 §6.3](../spec/04-records.md#63-references-to-records)).
+  ([04 §4.3](../spec/04-records.md#43-references-to-records)).
 - **Values have one form everywhere**, so joins compare them directly.
 
 ## Kinds
@@ -110,10 +109,10 @@ Named by their definition's hash: no registry
 
 | Nostr | Ankh | Slot |
 | --- | --- | --- |
-| `0` | `profile` ([04 §10.1](../spec/04-records.md#101-profiles)) | `""` |
+| `0` | `profile` ([04 §7.1](../spec/04-records.md#71-profiles)) | `""` |
 | `1` | `post` | random |
 | `3` | `follow`, one per identity | the identity |
-| `5` | `deletion` ([04 §8](../spec/04-records.md#8-deletion)) | regular |
+| `5` | `deletion` ([04 §6](../spec/04-records.md#6-deletion)) | regular |
 | `6`, `16` | `repost` | the record |
 | `7` | `reaction` | the record |
 | `14` | `chat` | random |
@@ -126,8 +125,10 @@ Named by their definition's hash: no registry
 
 - Unknown kind: `kind-missing`; the client `PUT`s it to `/kinds/<kind>`
   ([05 §6](../spec/05-relays.md#6-kinds)). Relays then validate and index by
-  it ([04 §5.4](../spec/04-records.md#54-indexes)).
+  it ([04 §3.4](../spec/04-records.md#34-indexes)).
 - **A kind never changes.** An evolving NIP becomes a series of kinds.
+- Ankh replaces NIPs 04, 05, 09, 16, 26, 33, 40 and 44; NIP-29 groups are
+  spaces ([11](../spec/11-spaces.md)).
 
 ## Storage
 
@@ -150,7 +151,7 @@ The definition sets storage, not a number range
 ### Deletion
 
 `deletion` lists `ids` and `addresses`; never others' records or key records
-([04 §8](../spec/04-records.md#8-deletion)).
+([04 §6](../spec/04-records.md#6-deletion)).
 
 ## Talking to relays
 

@@ -37,7 +37,7 @@ export interface AnkhRecord {
   author: string;
   /** The key that made `sig`: a signing key's key CID, or in a key record the author's root, as a did:key. */
   key: string;
-  /** The CID of the kind's definition (04 §5.1). */
+  /** The CID of the kind's definition (04 §3.1). */
   kind: string;
   /** When the record was made; for an addressable record, when its address was first published. */
   published: string;
@@ -47,7 +47,7 @@ export interface AnkhRecord {
   slot?: string;
   /** The space the record is in, as its space record's address (11 §2). Absent on a public record. */
   space?: string;
-  /** The versions at the address its author had seen and this one replaces: the current one, and any others it takes in (04 §6.1). */
+  /** The versions at the address its author had seen and this one replaces: the current one, and any others it takes in (04 §4.1). */
   prev?: string[];
   expires?: string;
   /** Varied to give the id work (04 §1.3). */
@@ -56,7 +56,7 @@ export interface AnkhRecord {
   sig: string;
 }
 
-/** An addressable record (04 §6). */
+/** An addressable record (04 §4). */
 export type AddressableRecord = AnkhRecord & { updated: string; slot: string };
 
 export const MEMBERS = ['id', 'author', 'key', 'kind', 'published', 'updated', 'slot', 'space', 'prev', 'expires', 'nonce', 'body', 'sig'];
@@ -80,14 +80,14 @@ export function timeOf(e: Pick<AnkhRecord, 'published' | 'updated'>): string {
   return e.updated ?? e.published;
 }
 
-/** The address of an addressable record (04 §6.1): in its space, if it's in one (11 §2). */
+/** The address of an addressable record (04 §4.1): in its space, if it's in one (11 §2). */
 export function addressOf(e: Pick<AnkhRecord, 'author' | 'kind' | 'slot' | 'space'>): string {
   if (e.slot === undefined) fail('invalid', 'a regular record has no address');
   return formatAddress(e.author, e.kind, e.slot, e.space);
 }
 
 /**
- * 04 §6.3: a reference to a record: its author, kind and id, its slot if
+ * 04 §4.3: a reference to a record: its author, kind and id, its slot if
  * it's addressable, so that the reference is to its address and pins this
  * version, and its space if it's in one. Relays are hints of where to find it.
  */
@@ -101,7 +101,7 @@ export function referenceTo(e: Pick<AnkhRecord, 'author' | 'kind' | 'slot' | 'sp
 
 /**
  * 04 §1.1: check a body's values and depth. Its member names and types are
- * its definition's to check (04 §5.6): every name a definition gives is a
+ * its definition's to check (04 §3.6): every name a definition gives is a
  * member name, and only a `filter` holds others, its operators and paths.
  */
 function checkBody(x: unknown, path: string, depth: number): void {
@@ -135,7 +135,7 @@ export function valuesAt(body: unknown, path: string): unknown[] {
   return current;
 }
 
-/** 04 §5.4: the distinct values a record indexes `exact` or `prefix`, at most 256. */
+/** 04 §3.4: the distinct values a record indexes `exact` or `prefix`, at most 256. */
 function checkIndexedValues(e: AnkhRecord, d: Definition): void {
   const counted = new Set<string>();
   // What the kind's types name, as relays index it (§5.4).
@@ -147,7 +147,7 @@ function checkIndexedValues(e: AnkhRecord, d: Definition): void {
   if (counted.size > MAX_INDEXED_VALUES) fail('invalid', `body: more than ${MAX_INDEXED_VALUES} values indexed exact or prefix`);
 }
 
-/** 04 §5.6: does a record follow its kind's definition? Throws `invalid:` if not. */
+/** 04 §3.6: does a record follow its kind's definition? Throws `invalid:` if not. */
 export function checkAgainstKind(e: AnkhRecord, d: Definition): void {
   const addressable = isAddressable(e);
   if (d.storage === 'addressable' && !addressable) fail('invalid', `kind ${d.name} is addressable, so its records have slot and updated`);
@@ -163,13 +163,13 @@ export function checkAgainstKind(e: AnkhRecord, d: Definition): void {
   checkIndexedValues(e, d);
 }
 
-/** The ids and addresses a deletion names (04 §8). Assumes it passed checkRecord. */
+/** The ids and addresses a deletion names (04 §6). Assumes it passed checkRecord. */
 export function deletedTargets(e: Pick<AnkhRecord, 'body'>): { ids: string[]; addresses: string[] } {
   return { ids: (e.body.ids as string[] | undefined) ?? [], addresses: (e.body.addresses as string[] | undefined) ?? [] };
 }
 
 /**
- * 04 §8, 11 §4: the rules of deletions beyond their definition. It names at
+ * 04 §6, 11 §4: the rules of deletions beyond their definition. It names at
  * least one record or address, and every address is in its own space (11 §2)
  * and its author's, or, in a space, anyone's but the space record and member
  * records, which are the owner's alone; whether its author may name others'
@@ -194,7 +194,7 @@ function checkDeletion(x: AnkhRecord, lookup: KindLookup): void {
 
 /**
  * The definition of the kind of an address a deletion names, which
- * says whether it is deletable (04 §8): `kind-missing` if the verifier lacks
+ * says whether it is deletable (04 §6): `kind-missing` if the verifier lacks
  * it, and `unsupported` for a kind of a CID this version doesn't support
  * (04 §2), whose definition it couldn't check.
  */
@@ -345,7 +345,7 @@ function checkSupportedCid(v: unknown, member: string, what: string): void {
 
 /**
  * Check a record's structure and id (04 §1), that it follows its kind's
- * definition (04 §5.6), and the rules of the core kinds (04 §5.7). Does not
+ * definition (04 §3.6), and the rules of the core kinds (04 §3.7). Does not
  * check signatures. Throws `kind-missing:` if `lookup` has no definition for
  * its kind, and `invalid:` if the record is invalid.
  */

@@ -100,7 +100,7 @@ Fetch `{"kinds": [2026], "authors": [<pubkey>]}` and verify:
 
 | Valid events name | Client |
 | --- | --- |
-| one identity | MAY move follows to it, show the Nostr key on its profile ([04 §10.1](04-records.md#101-profiles)) |
+| one identity | MAY move follows to it, show the Nostr key on its profile ([04 §7.1](04-records.md#71-profiles)) |
 | several | **conflict**: MUST NOT move follows; SHOULD show them all |
 
 **Can't be withdrawn:** ignore NIP-09 deletions

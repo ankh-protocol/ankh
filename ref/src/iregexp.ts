@@ -1,4 +1,4 @@
-// 04 §5.3: patterns. An I-Regexp (RFC 9485) that must match the whole
+// 04 §3.3: patterns. An I-Regexp (RFC 9485) that must match the whole
 // string, checked against the RFC's grammar and Ankh's limits, and matched
 // in time linear in the string's length by simulating a Thompson NFA, never
 // by backtracking.
@@ -8,9 +8,9 @@
 
 import { fail } from './codec.ts';
 
-/** 04 §5.3: the most characters a pattern has. */
+/** 04 §3.3: the most characters a pattern has. */
 export const MAX_PATTERN_LENGTH = 256;
-/** 04 §5.3: the most atoms a pattern has, written out. */
+/** 04 §3.3: the most atoms a pattern has, written out. */
 export const MAX_ATOMS = 256;
 
 /** Does a character, a code point, belong to a class? */
@@ -18,7 +18,7 @@ type Pred = (cp: number) => boolean;
 
 type Node =
   | { t: 'seq'; items: Node[] }
-  /** A parenthesized i-regexp, which counts at least 1 atom (04 §5.3). */
+  /** A parenthesized i-regexp, which counts at least 1 atom (04 §3.3). */
   | { t: 'group'; node: Node }
   | { t: 'alt'; alts: Node[] }
   | { t: 'char'; pred: Pred }
@@ -260,7 +260,7 @@ class Parser {
 }
 
 /**
- * 04 §5.3: how many atoms a node has, written out. A character or class
+ * 04 §3.3: how many atoms a node has, written out. A character or class
  * counts 1, a group the sum of what's in it, every branch included, but at
  * least 1, and a quantified atom its count times 1 for `?`, `*` and `+`, n
  * for `{n}`, n + 1 for `{n,}` and m for `{n,m}`.
@@ -383,7 +383,7 @@ class Nfa {
 /** A checked, compiled pattern. */
 export interface Pattern {
   readonly source: string;
-  /** How many atoms it has, written out (04 §5.3): at most 256. */
+  /** How many atoms it has, written out (04 §3.3): at most 256. */
   readonly atoms: number;
   /** Does the whole string match? In time linear in its length. */
   matches(s: string): boolean;
@@ -392,7 +392,7 @@ export interface Pattern {
 const compiled = new Map<string, Pattern>();
 
 /**
- * Check a pattern (04 §5.3): an I-Regexp (RFC 9485 §3) of at most 256
+ * Check a pattern (04 §3.3): an I-Regexp (RFC 9485 §3) of at most 256
  * characters, with no range quantifier nested in another, no quantifier or
  * class range running backwards, and at most 256 atoms written out.
  * Throws `invalid:` saying why not.
@@ -452,7 +452,7 @@ export function compilePattern(source: string): Pattern {
   return pattern;
 }
 
-/** Is this a pattern 04 §5.3 allows? */
+/** Is this a pattern 04 §3.3 allows? */
 export function isPattern(x: unknown): x is string {
   try {
     compilePattern(x as string);

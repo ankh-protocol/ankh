@@ -83,7 +83,7 @@ const COLUMNS = new Set(['author', 'kind', 'key', 'slot', 'space']);
 const TIMES = new Set(['published', 'updated', 'expires']);
 const AUTHOR_KIND = 'author+kind';
 const PREFIX = '^';
-/** After a body path, the terms of a path indexed `sort`, read in value order (04 §5.4). */
+/** After a body path, the terms of a path indexed `sort`, read in value order (04 §3.4). */
 const SORTED = '~';
 /** The most values one condition may look up as separate ordered runs, merged. */
 const MAX_RUNS = 1_000;
@@ -406,7 +406,7 @@ export class SqliteBackend implements Backend {
   }
 
   /**
-   * Mark which version at an address is current (04 §6.1), in `records` and
+   * Mark which version at an address is current (04 §4.1), in `records` and
    * `terms`: the latest `updated`, then the id that sorts first, which `tie`
    * holds and SQLite compares as strings are compared.
    */
@@ -442,7 +442,7 @@ export class SqliteBackend implements Backend {
     });
   }
 
-  /** Delete records that have expired (04 §7), a batch at a time. Returns how many. */
+  /** Delete records that have expired (04 §5), a batch at a time. Returns how many. */
   purgeExpired(now: string, batch = 1_000): number {
     const ids = (this.st('SELECT id FROM records WHERE expires IS NOT NULL AND expires <= ? LIMIT ?').all(now, batch) as { id: string }[]).map((r) => r.id);
     this.transaction(() => ids.forEach((id) => this.delete(id)));

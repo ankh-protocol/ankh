@@ -31,7 +31,7 @@ GET https://<domain>/.well-known/ankh.json?name=<local>
 
 ## 2. Claiming a name
 
-The profile ([04 §10.1](04-records.md#101-profiles)) claims it in
+The profile ([04 §7.1](04-records.md#71-profiles)) claims it in
 `nameAddress`:
 
 ```json

@@ -254,7 +254,7 @@ function hllVectors(target: string) {
   };
 }
 
-/** Definitions and their ids (04 §5), and definitions that aren't valid, with why (04 §5.5). */
+/** Definitions and their ids (04 §3), and definitions that aren't valid, with why (04 §3.5). */
 function kindVectors() {
   const route: Definition = {
     name: 'route',
@@ -277,8 +277,8 @@ function kindVectors() {
   };
   const valid = [
     ...Object.entries(STANDARD_DEFINITIONS).map(([name, d]) => ({ name: `${name} (the spec's)`, definition: d })),
-    { name: 'post (the spec\'s example, 04 §5.2)', definition: DEFINITIONS.post },
-    { name: 'route (the spec\'s example, 04 §5.4)', definition: route },
+    { name: 'post (the spec\'s example, 04 §3.2)', definition: DEFINITIONS.post },
+    { name: 'route (the spec\'s example, 04 §3.4)', definition: route },
     { name: 'place: a mode no document defines yet, geo, which stores leave out', definition: place },
     {
       name: 'presence: not stored, only passed to live subscribers (store false)',
@@ -370,7 +370,7 @@ function kindVectors() {
     }
     throw new Error(`${c.name}: valid`);
   });
-  // Patterns (04 §5.3): I-Regexps (RFC 9485) that match whole strings, within Ankh's limits.
+  // Patterns (04 §3.3): I-Regexps (RFC 9485) that match whole strings, within Ankh's limits.
   const pattern = (source: string, strings: string[]) => {
     try {
       const p = compilePattern(source);
@@ -443,7 +443,7 @@ function kindVectors() {
   ].map((u) => ({ name: u.name, cid: u.cid, bytes: b64u.encode(u.bytes), expected: definitionResponse(u.cid, uploadStore.addDefinition(u.cid, u.bytes)) }));
   return {
     description:
-      'Kind definitions (04 §5): each valid definition with its id, the CID of its canonical form (04 §5.1), and the body paths it indexes with their modes (04 §5.4); definitions that are invalid (04 §5.5), each with the reason this implementation gives; definitions given to a relay with PUT /kinds/<kind> (05 §6), in order, to a relay that knows only the core kinds and every index mode 04 §5.4 defines, each with its bytes in base64url and what the relay answers; and patterns (04 §5.3), I-Regexps (RFC 9485) that are and aren\'t allowed, each allowed one with how many atoms it has written out and strings it matches as a whole or doesn\'t, each refused one with the reason.',
+      'Kind definitions (04 §3): each valid definition with its id, the CID of its canonical form (04 §3.1), and the body paths it indexes with their modes (04 §3.4); definitions that are invalid (04 §3.5), each with the reason this implementation gives; definitions given to a relay with PUT /kinds/<kind> (05 §6), in order, to a relay that knows only the core kinds and every index mode 04 §3.4 defines, each with its bytes in base64url and what the relay answers; and patterns (04 §3.3), I-Regexps (RFC 9485) that are and aren\'t allowed, each allowed one with how many atoms it has written out and strings it matches as a whole or doesn\'t, each refused one with the reason.',
     valid,
     invalid,
     uploads,
@@ -685,14 +685,14 @@ function keyVectors() {
     { name: 'a listing with no price: valid', record: addressable(1, { at: 612_000, kind: K.listing, slot: 'free', body: { title: 'Free to a good home' } }) },
     { name: 'a statement made at the same moment as the next: valid', record: regular(1, { at: 600_000, kind: K.statement, body: { content: 'At the same moment, one.' } }) },
     { name: 'a statement made at the same moment as the last: valid', record: regular(1, { at: 600_000, kind: K.statement, body: { content: 'At the same moment, two.' } }) },
-    // Forms a later version may add (04 §2, §5.3): values in a body; in a record's own members, unsupported.
+    // Forms a later version may add (04 §2, §3.3): values in a body; in a record's own members, unsupported.
     { name: 'the key record issuing an ML-DSA-44 key, a type this version doesn\'t support: valid, signed by the root', record: mldsaKeyRecord },
     {
       name: 'a post mentioning a did:web identity and replying to its record, whose kind and id SHA3-256 made: valid, since what a body names is a value',
       record: addressable(1, { at: 620_000, kind: K.post, slot: '4unqoouqxyh6y', body: { content: 'Hi, Alice.', mentions: [WEB_ALICE], reply: { author: WEB_ALICE, kind: SHA3_CID, id: SHA3_CID } } }),
     },
     { name: 'a follow of a did:web identity: valid', record: addressable(1, { at: 621_000, kind: K.follow, slot: WEB_ALICE, body: {} }) },
-    // Unions, and members a kind doesn't name (04 §5.3).
+    // Unions, and members a kind doesn't name (04 §3.3).
     { name: 'a card with an image, its variant named by its tag: valid', record: regular(1, { at: 640_000, kind: K.card, body: { content: 'A photo.', attachment: { variant: 'image', url: 'https://example.com/a.jpg', alt: 'A dog' } } }) },
     { name: 'a card with a poll: valid', record: regular(1, { at: 641_000, kind: K.card, body: { content: 'Which?', attachment: { variant: 'poll', options: ['tea', 'coffee'] } } }) },
     { name: 'a card with a link, a variant that is a named type: valid', record: regular(1, { at: 642_000, kind: K.card, body: { content: 'Read this.', attachment: { variant: 'link', url: 'https://example.com/', title: 'Example' } } }) },

@@ -1,5 +1,5 @@
 {
-  "description": "Kind definitions (04 §5): each valid definition with its id, the CID of its canonical form (04 §5.1), and the body paths it indexes with their modes (04 §5.4); definitions that are invalid (04 §5.5), each with the reason this implementation gives; definitions given to a relay with PUT /kinds/<kind> (05 §6), in order, to a relay that knows only the core kinds and every index mode 04 §5.4 defines, each with its bytes in base64url and what the relay answers; and patterns (04 §5.3), I-Regexps (RFC 9485) that are and aren't allowed, each allowed one with how many atoms it has written out and strings it matches as a whole or doesn't, each refused one with the reason.",
+  "description": "Kind definitions (04 §3): each valid definition with its id, the CID of its canonical form (04 §3.1), and the body paths it indexes with their modes (04 §3.4); definitions that are invalid (04 §3.5), each with the reason this implementation gives; definitions given to a relay with PUT /kinds/<kind> (05 §6), in order, to a relay that knows only the core kinds and every index mode 04 §3.4 defines, each with its bytes in base64url and what the relay answers; and patterns (04 §3.3), I-Regexps (RFC 9485) that are and aren't allowed, each allowed one with how many atoms it has written out and strings it matches as a whole or doesn't, each refused one with the reason.",
   "valid": [
     {
       "name": "key (the spec's)",
@@ -543,7 +543,7 @@
       }
     },
     {
-      "name": "post (the spec's example, 04 §5.2)",
+      "name": "post (the spec's example, 04 §3.2)",
       "definition": {
         "name": "post",
         "storage": "addressable",
@@ -863,7 +863,7 @@
       }
     },
     {
-      "name": "route (the spec's example, 04 §5.4)",
+      "name": "route (the spec's example, 04 §3.4)",
       "definition": {
         "name": "route",
         "storage": "addressable",

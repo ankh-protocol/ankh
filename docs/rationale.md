@@ -185,14 +185,14 @@ Rejected: truncation, SHA-3, BLAKE3.
 ### Kinds are definitions, named by their hash
 
 **A kind is the CID of a definition: a schema plus storage, slot, expiry and
-index rules** ([04 §5](../spec/04-records.md#5-kinds)).
+index rules** ([04 §3](../spec/04-records.md#3-kinds)).
 
 - No registry and no collisions. Numbers need a registry. Domains tie a kind
   to whoever owns the domain.
 - Relays check and index kinds written after the relays were.
 - A kind never changes under its records. A fix is a new kind, and
   `kind-info` says what replaced what
-  ([04 §10.2](../spec/04-records.md#102-kind-information)).
+  ([04 §7.2](../spec/04-records.md#72-kind-information)).
 - Definitions are unsigned, so no revoked key can take a kind down. Core
   kinds need no author.
 
@@ -318,7 +318,7 @@ Rejected: `<author>:<kind>:<slot>`.
 ### References by their parts
 
 **A reference is `{author, kind, id, slot?, relays?}`**
-([04 §6.3](../spec/04-records.md#63-references-to-records)).
+([04 §4.3](../spec/04-records.md#43-references-to-records)).
 
 - One field refers to one type of thing: records or people, never either.
 - Parts are indexable, as in `body.reply.author`, with no URI to parse.
@@ -455,7 +455,7 @@ per-client memory.
 ### Kind definitions say how records are indexed
 
 **Each field may declare `exact`, `text` or `prefix`, and kinds declare
-`sort`** ([04 §5.4](../spec/04-records.md#54-indexes)).
+`sort`** ([04 §3.4](../spec/04-records.md#34-indexes)).
 
 - If relays chose, queries wouldn't work everywhere. Indexing everything
   costs too much.
@@ -479,7 +479,7 @@ which has no lengths, ranges or patterns.
 ### Unions, and kinds that aren't closed
 
 **Tagged and untagged unions where the value names its variant, and
-`closed: false` as an opt-in** ([04 §5.3](../spec/04-records.md#53-types)).
+`closed: false` as an opt-in** ([04 §3.3](../spec/04-records.md#33-types)).
 
 - Checking costs what checking one variant costs, with no search.
 - A path is indexed one way across all variants. Untyped values aren't
