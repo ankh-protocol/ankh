@@ -10,7 +10,7 @@ import { currentOf } from './backend.ts';
 export interface KeyState {
   /** The typed signing key. */
   key: string;
-  /** The slot of its key records, which records signed with it name in `key`: its key CID, or with `allow`, the CID of both (03 §1). */
+  /** The slot of its key records, which records signed with it name in `key`: D({key}), or with `allow`, D({allow, key}) (03 §1). */
   id: string;
   /** What the key may sign, if its key record limits it (03 §1.1). The same in every version. */
   allow?: Filter[];
@@ -69,18 +69,6 @@ export function resolveKey(author: string, id: string, records: unknown[]): KeyS
 /** 03 §1.1: may this key sign record `e`? Always, unless its key record limits it: then if a filter in `allow` matches. */
 export function keyAllows(state: KeyState, e: AnkhRecord): boolean {
   return state.allow === undefined || state.allow.some((f) => matchesRecord(e, f));
-}
-
-/**
- * 03 §4: may key record `next`, dated after `replaced`, come after it? A
- * revocation can't be withdrawn, and `compromised` can't be softened to
- * `retired`.
- */
-export function canReplaceKeyRecord(next: AnkhRecord, replaced: AnkhRecord): boolean {
-  const was = revocationOf(replaced);
-  const now = revocationOf(next);
-  if (was === undefined) return true;
-  return now === 'compromised' || now === was;
 }
 
 /**

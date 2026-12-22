@@ -34,7 +34,7 @@ b<base32(0x01 ‖ varint(codec) ‖ varint(hash function) ‖ varint(length) ‖
 | result | prefix `01 55 12 20`, 59 chars, starts `bafkrei`; same as `ipfs add --cid-version=1` |
 
 ```
-bafkreifhkooxi4s2lygoss4csjuh7tk2kvnizsc2nx2zxgpvysjebwdad4
+bafkreihlyvq64aol7tr7dkgmk5o5j6gda7qu6cnbfqinm26aypb35odlvm
 ```
 
 **Type:** `codec/hash`, e.g. `raw/sha2-256`; a truncated hash adds
@@ -82,7 +82,7 @@ base64url: MUST reject padding, foreign characters, nonzero unused low bits.
 - Unlisted types are **unsupported**: well-formed per §5, but what they sign
   can't be validated ([04 §2](04-records.md#2-validation)).
 
-## 5. Keys and key CIDs
+## 5. Keys
 
 Every key, identities included, is a
 [`did:key`](https://w3c-ccg.github.io/did-key-spec/):
@@ -108,12 +108,6 @@ did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw
   in `z` (base58btc, e.g. `did:key:z6Mk…`).
 - DID documents are unused
   ([rationale](../docs/rationale.md#identities-are-dids)).
-
-**Key CID**, of a key `k` as its DID string:
-
-```
-kc(k) = H(UTF-8(k)), as a CID (§2)
-```
 
 ## 6. Signatures
 
@@ -159,7 +153,7 @@ ankh:<owner>/<space>/<space slot>/<identity>/<id>
 ```
 
 ```
-ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreifhkooxi4s2lygoss4csjuh7tk2kvnizsc2nx2zxgpvysjebwdad4/bafkreig3y3jvx3gnyt4z3lq7omgs4yndvhguq4nadrga3ch3sn6l5j3ekm
+ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreihlyvq64aol7tr7dkgmk5o5j6gda7qu6cnbfqinm26aypb35odlvm/bafkreig2rff54dhdxr66d2ewqjhjn7cmgbwehsvxlvdjgr4goghhm4orqu
 ```
 
 - Six segments: a space's address (kind `space` or unsupported), then the

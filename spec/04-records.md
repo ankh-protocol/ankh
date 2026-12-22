@@ -10,7 +10,7 @@ or addressable (editable).
 | --- | --- | --- | --- | --- |
 | `id` | CID | required | required | `D(record; id, sig)` |
 | `author` | identity | required | required | A DID ([02 §1](02-identity.md#1-the-identity)) |
-| `key` | CID or key | required | required | The issuing key record's slot: a key CID, or for a limited key the CID of its `allow` and key ([03 §1](03-keys.md#1-the-key-record)); the root `did:key` in key records only |
+| `key` | CID or key | required | required | The issuing key record's slot: the CID of its key, or for a limited key of its `allow` and key ([03 §1](03-keys.md#1-the-key-record)); the root `did:key` in key records only |
 | `kind` | CID | required | required | CID of the definition (§3) |
 | `published` | timestamp | required | required | First publication, kept across versions (§4.4) ([01 §7](01-encoding.md#7-timestamps)) |
 | `updated` | timestamp | not allowed | required | This version; ≥ `published` |
@@ -136,7 +136,7 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
 | --- | --- | --- | --- |
 | `name` | string | yes | Hyphenated lowercase words, ≤ 64 chars |
 | `storage` | string | yes | `regular` or `addressable` |
-| `slot` | type | if addressable | `string`, `identity`, `id`, `address` or `cid` |
+| `slot` | type | if addressable | `string`, `identity`, `id`, `address` or `cid`; a `cid` may take `from` |
 | `fields` | map of types | yes | Body fields |
 | `required` | array of strings | no | Required fields |
 | `closed` | boolean | no | `false` allows unnamed members; default `true` |
@@ -220,6 +220,15 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
 }
 ```
 
+**`from`** names 1–16 body fields: the slot MUST be `D` of an object of
+those of them the body has, so it can't be anything else. A key record's
+slot is `D({"key": …})`, or with limits `D({"allow": …, "key": …})`
+([03 §1](03-keys.md#1-the-key-record)):
+
+```json
+"slot": { "type": "cid", "from": ["allow", "key"] }
+```
+
 | Slot pattern | Slot type | For |
 | --- | --- | --- |
 | One per target | `identity` or `address` | follows, reactions |
@@ -231,7 +240,7 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
 
 | `type` | Holds | Also takes |
 | --- | --- | --- |
-| `string` | a string | `min`, `max` (code points), `values`, `pattern` |
+| `string` | a string | `min`, `max` (code points), `values`, `pattern`, `ratchet` |
 | `integer` | an integer | `min`, `max` |
 | `boolean` | a boolean | |
 | `timestamp` | a timestamp ([01 §7](01-encoding.md#7-timestamps)) | |
@@ -239,7 +248,7 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
 | `id` | a record id | |
 | `address` | an `ankh:` URI | |
 | `cid` | any CID | |
-| `key` | a `did:key` | |
+| `key` | a `did:key` | `role` |
 | `url` | an absolute [WHATWG](https://url.spec.whatwg.org/) URL | `max` |
 | `base64url` | unpadded base64url | `max` |
 | `array` | elements of `of` | `of`*, `min`, `max`, `unique` |
@@ -257,6 +266,15 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
   that is an array's `of`.
 - `identity`, `id`, `address`, `cid` and `key` accept any **well-formed**
   value, supported or not.
+
+**Roles:** `role` is `root`, `signing` or `encryption`. A key of a type
+[01 §4](01-encoding.md#4-algorithms) lists MUST be allowed in it; a key of an
+unsupported type passes.
+
+**Ratchets:** `ratchet` `true` goes only on a field of an addressable kind
+with `values`, which it orders. A version `updated` after one with the field
+MUST have it, at the same value or a later one in `values` (§4.4):
+`revoked` in key records, or an order's `placed`, `shipped`, `delivered`.
 
 **Unclosed objects** (`closed` `false`) may hold unnamed members, which
 follow §1.1 and are never indexed.
@@ -348,8 +366,9 @@ only what `index` marks:
 
 Valid when it passes this schema (as a body would) and §3.2–§3.4's rules:
 `name` is hyphenated lowercase words, `slot` is present only if
-addressable, `required` and `scope` name real fields, and no `maxLifetime`
-with `expires` `forbidden`.
+addressable, `from` is only a slot's and names fields, `ratchet` is only on
+a field of an addressable kind with `values`, `required` and `scope` name
+real fields, and no `maxLifetime` with `expires` `forbidden`.
 
 ```json
 {
@@ -370,6 +389,9 @@ with `expires` `forbidden`.
         "variants": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
         "tag": { "type": "string", "max": 64 },
         "closed": { "type": "boolean" },
+        "from": { "type": "array", "of": { "type": "string", "max": 64 }, "min": 1, "max": 16, "unique": true },
+        "role": { "type": "string", "values": ["root", "signing", "encryption"] },
+        "ratchet": { "type": "boolean" },
         "index": { "type": "array", "of": { "type": "string", "min": 1, "max": 32 }, "min": 1, "unique": true }
       },
       "required": ["type"]
@@ -395,8 +417,8 @@ with `expires` `forbidden`.
 
 ### 3.6 Checking a record against its kind
 
-It matches `storage`, `slot`, `expires`/`maxLifetime`, `required`,
-`closed`, every type all the way down, and §3.4's limits.
+It matches `storage`, `slot` and its `from`, `expires`/`maxLifetime`,
+`required`, `closed`, every type all the way down, and §3.4's limits.
 
 ### 3.7 Kinds relays act on
 
@@ -405,7 +427,7 @@ definitions:
 
 | Name | Relays |
 | --- | --- |
-| `key` | check signatures, enforce revocation |
+| `key` | decide what its key may still sign: `until`, revocation, `endorsed` ([03 §5](03-keys.md#5-what-relays-and-clients-do)) |
 | `deletion` | remove what it names (§6) |
 | `auth` | authenticate the request ([05 §4](05-relays.md#4-authentication)) |
 | `space` | restrict reads to members ([11 §1](11-spaces.md#1-the-space-record)) |
@@ -472,7 +494,8 @@ Standard serializes them, without a fragment; Nostr events and addresses as
 2. Each `prev` version the store has MUST share the address, have an
    earlier `updated`, and a `published` no earlier. Else `invalid`.
 3. Keep `published` from the version replaced (SHOULD).
-4. A later key-record version MUST keep a stored revocation, else `invalid`
+4. A later version MUST keep each `ratchet` field a stored version has, at
+   its value or a later one (§3.3), else `invalid`: a key stays revoked
    ([03 §4](03-keys.md#4-changing-and-revoking-keys)).
 5. Old versions MAY be kept; key records' SHOULD be
    ([03 §3](03-keys.md#3-a-keys-state)).
@@ -521,14 +544,14 @@ anyone's ([11 §4](11-spaces.md#4-removal)):
 
 | Name | Id | Storage, slot | Defined in |
 | --- | --- | --- | --- |
-| `key` | `bafkreifhkooxi4s2lygoss4csjuh7tk2kvnizsc2nx2zxgpvysjebwdad4` | addressable, the key CID of the key it issues, or the CID of its `allow` and key | [03 §1](03-keys.md#1-the-key-record) |
+| `key` | `bafkreihlyvq64aol7tr7dkgmk5o5j6gda7qu6cnbfqinm26aypb35odlvm` | addressable, the CID of the key it issues, or of its `allow` and key | [03 §1](03-keys.md#1-the-key-record) |
 | `deletion` | `bafkreifulrkrour66osyr4wsdqzbv3pzcphqpd26so4ofofnxm4gmhzg4a` | regular | §6 |
 | `auth` | `bafkreibjr67kaov5fhj63cqcnpsjaii5granzzbdveprw3bzqhdtgfhr4m` | regular | [05 §4](05-relays.md#4-authentication) |
 | `space` | `bafkreie4whvkweh7dzqh6zvjl4gbrysgz3vwbevz46s5enms2mqk4qyyfi` | addressable, the owner's choice | [11 §1](11-spaces.md#1-the-space-record) |
 | `member` | `bafkreig6vxjynysdxk42y5gv3fmtt5xy3jiqthikpah44t4arztjf6ufky` | addressable, the member's identity | [11 §3](11-spaces.md#3-members) |
 | `profile` | `bafkreiapujdtzhpao7fmoqlc2ouhjhbls6bj2qogho3xx7lybwcm64yqqa` | addressable, `""` | §7.1 |
 | `kind-info` | `bafkreifhq2fikndnmxuvuan7cwj2dbnlmjgpf2sxdh2knno7ncqy6qjiy4` | addressable, the kind it describes | §7.2 |
-| `encryption-key` | `bafkreifqjnbbnsg6dbzc3iiko5lht4ecxyb5chou2xvuxuzfwbwtij3opi` | addressable, `""` | [06 §1](06-encryption.md#1-encryption-keys) |
+| `encryption-key` | `bafkreicnluua6a2vmx6hzdjhpdz77xgu7lytt6zrmhr2iatr5z2vjjgfhy` | addressable, `""` | [06 §1](06-encryption.md#1-encryption-keys) |
 | `channel-message` | `bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli` | regular | [10 §2](10-channels.md#2-the-channel-message-kind) |
 | `post` | `bafkreie3yytta5j6weqtoglups7z4yajayxw4nqtaescl5aqv6nq5nz5hy` | addressable, random | §7.3 |
 | `comment` | `bafkreicbot7gttpi7i27bgax6jdqg2wvgitafx6ya65fnpgs33lfav2nz4` | addressable, random | §7.3 |

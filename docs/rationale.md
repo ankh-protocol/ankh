@@ -66,7 +66,7 @@ Rejected: migrating identities to a new root.
 
 ### CIDs name their hash function
 
-**Ids and key CIDs are CIDs around a multihash**
+**Ids and slots of key records are CIDs around a multihash**
 ([01 §2](../spec/01-encoding.md#2-hashing)).
 
 - Every signature covers an id. If SHA-256 broke, content could be swapped
@@ -439,6 +439,24 @@ forgotten slot would overwrite the default address.
 **Definitions set storage, slot and expiry. Clients and `kind-info` decide
 pinning and merging.** The protocol defines only the means, plus the kinds
 relays act on.
+
+### Definitions state their kinds' own rules
+
+**A slot can be the CID of body fields (`from`), a key field can need a role
+(`role`), and a field can only move forward across versions (`ratchet`)**
+([04 §3.2](../spec/04-records.md#32-definitions),
+[§3.3](../spec/04-records.md#33-types)).
+
+- A rule a definition can't state is code every relay writes for one kind.
+  Key records needed three: slot matches key, key is a signing key, revoked
+  stays revoked. Now their definition says all three.
+- `from` also makes a version's key and limits fixed: other ones hash to
+  another address.
+- What stays in 04 §3.7 is what a kind does to other records (revocation,
+  deletion, authentication, access), not what makes one valid.
+
+Rejected: a key CID of its own for unlimited keys. `D({"key": …})` is the
+same rule as a limited key's, with `allow` absent.
 
 ### A body object instead of tags and content
 

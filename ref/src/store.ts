@@ -12,9 +12,10 @@ import { AnkhError, b64u, canonical, cidType, fail, isCid, timestamp, utf8 } fro
 import { hllOf } from './hll.ts';
 import { formatAddress, parseAddress, parseSpace } from './address.ts';
 import { addressOf, checkEnvelope, deletedTargets, isAddressable, revocationOf, timeOf, type AnkhRecord } from './record.ts';
-import { acceptsRecord, canReplaceKeyRecord, resolveKey, type KeyState } from './keys.ts';
+import { acceptsRecord, resolveKey, type KeyState } from './keys.ts';
 import {
   checkDefinition,
+  brokenRatchet,
   indexedBody,
   STANDARD_DEFINITIONS,
   definitionBytes,
@@ -374,14 +375,17 @@ export class Store {
       const message = v.reason.startsWith(`${code}: `) ? v.reason.slice(code.length + 2) : v.reason;
       return { ok: false, code, message };
     }
-    if (e.kind === KEY_KIND) {
-      // Every version dated after a revocation keeps it (03 §4, 04 §4.4).
+    if (e.slot !== undefined) {
+      // A version dated after another keeps each field with ratchet, at its value or a later one (04 §4.4): a revoked key stays revoked (03 §4).
+      const d = this.definition(e.kind)!;
       for (const earlier of this.versions(addressOf(e))) {
-        if (isLater(e, earlier) && !canReplaceKeyRecord(e, earlier)) {
-          return { ok: false, code: 'invalid', message: 'a revoked key stays revoked, and compromised stays compromised' };
+        const field = isLater(e, earlier) ? brokenRatchet(d, e.body, earlier.body) : undefined;
+        if (field !== undefined) {
+          return { ok: false, code: 'invalid', message: `a later version keeps ${field}, at its value or one after it in its kind's values` };
         }
       }
-    } else {
+    }
+    if (e.kind !== KEY_KIND) {
       const accepts = acceptsRecord(this.keyState(e.author, e.key)!, e);
       if (!accepts.ok) return { ok: false, code: accepts.code, message: accepts.reason };
     }

@@ -691,12 +691,12 @@ A relay MUST serve every kind it has, as the exact canonical UTF-8 bytes
 ([01 §1](01-encoding.md#1-json-and-canonical-form)):
 
 ```http
-GET /ankh/kinds/bafkreifhkooxi4s2lygoss4csjuh7tk2kvnizsc2nx2zxgpvysjebwdad4 HTTP/1.1
+GET /ankh/kinds/bafkreihlyvq64aol7tr7dkgmk5o5j6gda7qu6cnbfqinm26aypb35odlvm HTTP/1.1
 
 HTTP/1.1 200 OK
 Content-Type: application/json
 Cache-Control: public, max-age=29030400, immutable
-ETag: "bafkreifhkooxi4s2lygoss4csjuh7tk2kvnizsc2nx2zxgpvysjebwdad4"
+ETag: "bafkreihlyvq64aol7tr7dkgmk5o5j6gda7qu6cnbfqinm26aypb35odlvm"
 
 {"deletable":false,"expires":"forbidden","fields":{…},"name":"key",…}
 ```

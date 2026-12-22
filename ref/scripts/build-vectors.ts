@@ -1,7 +1,7 @@
 // Builds the test vectors in ref/vectors deterministically. See ref/vectors/README.md.
 
 import { formatAddress, formatRecordUri } from '../src/address.ts';
-import { CONTEXT, didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keyCid, keyTypeName, MULTICODEC, parseKey, type Alg } from '../src/algs.ts';
+import { CONTEXT, didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keySlot, keyTypeName, MULTICODEC, parseKey, type Alg } from '../src/algs.ts';
 import { base58 } from '@scure/base';
 import { b32, b64u, canonical, cidHash, cidOf, cidType, concat, encodeSlot, H, hex, isCid, isTimestamp, isWellFormedCid, rawCid, utf8, varint } from '../src/codec.ts';
 import { createKeyRecord, createRecord, refOf, uriOf, type Body, type AnkhRecord } from '../src/record.ts';
@@ -83,7 +83,6 @@ function encodingVectors() {
       multicodecVarintHex: prefix('slh128s'),
       label: 'vector/root',
       key: r.key,
-      keyCid: r.id,
       cid: message,
       context: CONTEXT.record,
       deterministicSig: r.sign(message, CONTEXT.record),
@@ -93,7 +92,7 @@ function encodingVectors() {
       multicodecVarintHex: prefix('falcon512'),
       label: 'vector/falcon512',
       key: f.key,
-      keyCid: f.id,
+      slot: f.id,
       cid: message,
       context: CONTEXT.record,
       deterministicSig: f.sign(message, CONTEXT.record),
@@ -119,7 +118,7 @@ function encodingVectors() {
   const addresses = [
     address('an article, its slot a name', K.article, 'why-ankh'),
     address('a profile: the empty slot', K.profile, ''),
-    address('a key record: the slot is a key CID', KEY_KIND, f.id),
+    address('a key record: the slot is the CID of its key', KEY_KIND, f.id),
     address('a follow: an identity in the slot, whose colons stay as they are', K.follow, r.identity),
     address('a reaction to an article: an address in the slot', K.reaction, article),
     address('a slot with a space, a slash and non-ASCII', K.article, 'a b/é🦀'),
@@ -234,12 +233,12 @@ function encodingVectors() {
   ];
   return {
     description:
-      'Canonical form, timestamps, keys as did:key, key CIDs, signatures with fixed randomness, an identity, addresses, in spaces and not, and with an identity and a kind of forms a later version may add, regular records\' URIs (01, 02, 11 §2), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its type of CID, DID method or type of key (01 §2, §4, §5, 02 §1), query URLs (05 §2.2), and HyperLogLog registers (05 §2.7).',
+      'Canonical form, timestamps, keys as did:key, the slots of key records issuing them, signatures with fixed randomness, an identity, addresses, in spaces and not, and with an identity and a kind of forms a later version may add, regular records\' URIs (01, 02, 11 §2), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its type of CID, DID method or type of key (01 §2, §4, §5, 02 §1), query URLs (05 §2.2), and HyperLogLog registers (05 §2.7).',
     seedDerivation: 'seed(label, n) = first n bytes of SHA-256("<label>:0") || SHA-256("<label>:1") ...; keys use label "<alg>/<label>"',
     canonical: canonicalCases,
     timestamps,
     signatures,
-    kem: { label: 'vector', multicodecVarintHex: prefix('mlkem768'), key: k.key, keyCid: k.id },
+    kem: { label: 'vector', multicodecVarintHex: prefix('mlkem768'), key: k.key },
     identity: {
       identity: r.identity,
       publicKeyHex: hex(parseKey(r.identity, 'root').publicKey),
@@ -497,7 +496,7 @@ function keyVectors() {
   const chessNote = (ms: number, topics: string[], kind = K.note) => createRecord({ author: id, signer: chess, kind, published: at(ms), body: { content: '1. e4', topics } });
   // A key of a type this version doesn't support, ML-DSA-44, issued all the same (03 §1): what it signs is unsupported.
   const mldsaKeyRecord = createKeyRecord({ root: heidi.root, key: MLDSA_KEY, updated: at(3_500), name: 'A key of a later version' });
-  const mldsa = { key: MLDSA_KEY, id: keyCid(MLDSA_KEY), sign: () => b64u.encode(new Uint8Array(2420)) };
+  const mldsa = { key: MLDSA_KEY, id: keySlot(MLDSA_KEY), sign: () => b64u.encode(new Uint8Array(2420)) };
   // An app and a signer, each with a connection identity of its own for one channel (10 §1).
   const app = makeIdentity('vector/app');
   const appKey = app.issue(0, { at: 700_000 });
@@ -852,8 +851,8 @@ function keyVectors() {
     { name: 'a statement whose author is a did:web identity: unsupported', record: createRecord({ author: WEB_ALICE, signer: heidi.signing(1), kind: K.statement, published: at(623_000), body: { content: 'From the web.' } }) },
     { name: 'a statement of a kind SHA3-256 made: unsupported', record: regular(1, { at: 624_000, kind: SHA3_CID, body: { content: 'A later kind.' } }) },
     {
-      name: 'a statement whose key is a key CID SHA3-256 made: unsupported',
-      record: createRecord({ author: id, signer: { ...heidi.signing(1), id: SHA3_CID }, kind: K.statement, published: at(625_000), body: { content: 'A later key CID.' } }),
+      name: 'a statement whose key is a key record slot SHA3-256 made: unsupported',
+      record: createRecord({ author: id, signer: { ...heidi.signing(1), id: SHA3_CID }, kind: K.statement, published: at(625_000), body: { content: 'A later slot.' } }),
     },
     {
       name: 'a statement whose id is a CID SHA3-256 made: unsupported',

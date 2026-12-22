@@ -2,7 +2,6 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { keyCid } from '../src/algs.ts';
 import { canonical, cidOf } from '../src/codec.ts';
 import { formatAddress } from '../src/address.ts';
 import { checkRecord, createRecord, keySlot } from '../src/record.ts';
@@ -43,7 +42,7 @@ test('a limited key\'s key record is at the CID of its allow and key, which its 
   const key = app.signing(1).key;
   assert.equal(grant.slot, cidOf({ allow, key }));
   assert.equal(grant.slot, keySlot(key, allow));
-  assert.notEqual(grant.slot, keyCid(key));
+  assert.notEqual(grant.slot, keySlot(key));
   assert.equal(chess.id, grant.slot);
   assert.equal(note(['chess']).key, grant.slot);
   assert.deepEqual(resolveKey(app.identity, grant.slot, [grant])?.allow, allow);
@@ -67,10 +66,11 @@ test('a limited key signs only what a filter in its allow matches, indexed or no
   assert.equal(code(deletion([chessArticle, formatAddress(app.identity, K.article, 'other')])), 'invalid', 'every target must be allowed');
 });
 
-test('the same key issued without allow is another grant, at its key CID', () => {
+test('the same key issued without allow is another grant, at the CID of its key alone', () => {
   assert.equal(code(record(app, { kind: K.note, body: { content: 'e4', topics: ['news'] } }), [app.issue(0)]), 'valid');
   const plain = app.issue(1);
-  assert.equal(plain.slot, keyCid(app.signing(1).key));
+  assert.equal(plain.slot, cidOf({ key: app.signing(1).key }));
+  assert.equal(plain.slot, keySlot(app.signing(1).key));
   assert.equal(code(record(app, { kind: K.note, body: { content: 'e4', topics: ['news'] }, n: 1 }), [grant, plain]), 'valid');
   assert.equal(code(note(['news']), [grant, plain]), 'invalid', 'naming the limited grant');
 });

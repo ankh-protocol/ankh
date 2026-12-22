@@ -33,7 +33,7 @@ export type ErrorCode = keyof typeof ERROR_STATUS;
 export interface ErrorBody {
   error: ErrorCode;
   message?: string;
-  /** With `key-missing`: the key CID whose key record the relay doesn't have. */
+  /** With `key-missing`: the slot of the key record the relay doesn't have. */
   key?: string;
   /** With `kind-missing`: the kind whose definition the relay doesn't have. */
   kind?: string;

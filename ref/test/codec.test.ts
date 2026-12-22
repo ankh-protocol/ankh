@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { base58 } from '@scure/base';
 import { b32, b64u, canonical, cidType, decodeSlot, rawCid, cidBytes, cidHash, cidOf, encodeSlot, H, isCid, isWellFormedCid, utf8 } from '../src/codec.ts';
-import { didMethod, formatKey, isIdentity, isWellFormedIdentity, isWellFormedKey, keyCid, keyTypeName, parseKey } from '../src/algs.ts';
+import { didMethod, formatKey, isIdentity, isWellFormedIdentity, isWellFormedKey, keySlot, keyTypeName, parseKey } from '../src/algs.ts';
 import { key, root } from './helpers.ts';
 
 test('canonical form sorts members and strips whitespace (RFC 8785)', () => {
@@ -149,7 +149,8 @@ test('keys are did:keys, checked for type, length, role and canonical form', () 
   assert.throws(() => parseKey(r.key.replace('did:key:u', 'did:key:z')), /did:key/);
   assert.throws(() => parseKey(r.key.replace('did:key:', 'did:web:')), /did:key/);
   assert.throws(() => parseKey(`slh128s:${b64u.encode(parseKey(r.key).publicKey)}`), /did:key/);
-  assert.equal(d.id, keyCid(d.key));
+  assert.equal(d.id, keySlot(d.key));
+  assert.equal(d.id, cidOf({ key: d.key }));
 });
 
 test('identities are well-formed DIDs, and supported only as did:keys of root keys (02 §1)', () => {

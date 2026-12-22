@@ -6,7 +6,7 @@ signs key records. It never changes.
 ## 1. The identity
 
 In this draft an identity is a `did:key` of an SLH-DSA-SHA2-128s key
-([01 §5](01-encoding.md#5-keys-and-key-cids)), and is its own root:
+([01 §5](01-encoding.md#5-keys)), and is its own root:
 
 ```
 did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw
@@ -19,7 +19,7 @@ did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw
 - `id`: `:`-separated segments of letters, digits, `.-_` and `%XX`; last
   non-empty.
 - A `did:key` must be a root or unsupported type
-  ([01 §5](01-encoding.md#5-keys-and-key-cids)), not a signing or
+  ([01 §5](01-encoding.md#5-keys)), not a signing or
   encryption key.
 
 **Supported:** a `did:key` of SLH-DSA-SHA2-128s. Records by unsupported
@@ -47,9 +47,9 @@ identity unless limited ([03 §1.1](03-keys.md#11-limited-keys)).
 | Record | `key` |
 | --- | --- |
 | key record | the root, as a `did:key` ([03 §1](03-keys.md#1-the-key-record)) |
-| other | the signing key's key CID, or a limited key's CID ([03 §1.1](03-keys.md#11-limited-keys)) |
+| other | the slot of the key record issuing its signing key ([03 §1](03-keys.md#1-the-key-record)) |
 
-Verify: fetch the key record at (`author`, `key`, the key CID)
+Verify: fetch the key record at (`author`, `key`, that slot)
 ([05 §3](05-relays.md#3-keys)), check it, check the signature and limits.
 Cache it.
 

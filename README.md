@@ -55,12 +55,12 @@ kind:       CID of a definition, served at /kinds/<kind>:
             {"name": "post", "storage": "addressable", "slot": {"type": "string"},
              "fields": {"content": {"type": "string", "index": ["text"]}, ...}}
 
-key record: {"author": <identity>, "key": <root>, "kind": <key>, "slot": kc(signing key),
+key record: {"author": <identity>, "key": <root>, "kind": <key>, "slot": D({"key": <Falcon key>}),
              "published": ..., "updated": ..., "prev": [...],
              "body": {"key": "did:key:u<Falcon key>", "until": ..., "revoked": ...}, ...}
             signed by the root
 
-record:     {"author": <identity>, "key": kc(signing key), "kind": <post>,
+record:     {"author": <identity>, "key": <key record's slot>, "kind": <post>,
              "slot": "p6yqcueapkm3x", "published": "2026-12-11T21:13:20.123Z",
              "updated": "2026-12-11T21:13:20.123Z",
              "body": {"content": "Hello", "topics": ["ankh"]}, ...}

@@ -1,10 +1,10 @@
-// 01 §4–6: algorithms, keys as did:key DIDs, key CIDs and signatures.
+// 01 §4–6: algorithms, keys as did:key DIDs, and signatures.
 
 import { falcon512padded } from '@noble/post-quantum/falcon.js';
 import { ml_kem768 } from '@noble/post-quantum/ml-kem.js';
 import { slh_dsa_sha2_128s } from '@noble/post-quantum/slh-dsa.js';
 import { base58 } from '@scure/base';
-import { b64u, concat, rawCid, cidBytes, fail, H, utf8, varint } from './codec.ts';
+import { b64u, cidBytes, cidOf, concat, fail, H, utf8, varint } from './codec.ts';
 
 /**
  * The algorithms, by this implementation's own short names. `falcon512` is
@@ -13,7 +13,7 @@ import { b64u, concat, rawCid, cidBytes, fail, H, utf8, varint } from './codec.t
 export type SigAlg = 'slh128s' | 'falcon512';
 export type KemAlg = 'mlkem768';
 export type Alg = SigAlg | KemAlg;
-export type Role = 'root' | 'signing' | 'kem';
+export type Role = 'root' | 'signing' | 'encryption';
 
 export const PUBLIC_KEY_LENGTH: Record<Alg, number> = {
   slh128s: 32,
@@ -40,7 +40,7 @@ export const SEED_LENGTH: Record<SigAlg, number> = { slh128s: 48, falcon512: 48 
 export const ROLES: Record<Role, readonly Alg[]> = {
   root: ['slh128s'],
   signing: ['falcon512'],
-  kem: ['mlkem768'],
+  encryption: ['mlkem768'],
 };
 
 export const CONTEXT = {
@@ -194,9 +194,12 @@ export function rootOf(identity: string): string | undefined {
   return isIdentity(identity) ? identity : undefined;
 }
 
-/** kc(k) = H(UTF-8(k)), where k is the key's did:key. */
-export function keyCid(k: string): string {
-  return rawCid(utf8(k));
+/**
+ * 03 §1: the slot of the key record that issues signing key `k`, which records
+ * signed with it name in `key`: D({"key": k}), or with limits, D({"allow": allow, "key": k}).
+ */
+export function keySlot(k: string, allow?: unknown[]): string {
+  return cidOf(allow === undefined ? { key: k } : { allow, key: k });
 }
 
 /** 01 §6: what Falcon signs, since it has no context parameter: context ‖ 0x00 ‖ CID. */
@@ -241,7 +244,7 @@ export function verifyRoot(root: string, sig: unknown, cid: string, context: Con
 export interface Signer {
   /** The key, as a did:key. */
   readonly key: string;
-  /** Its key CID. */
+  /** What records it signs name in `key`: the slot of the key record that issues it, unlimited (03 §1). */
   readonly id: string;
   sign(cid: string, context: Context): string;
 }
@@ -265,7 +268,7 @@ export function signer(alg: SigAlg, seed?: Uint8Array, opts: { deterministic?: b
     const key = formatKey(alg, publicKey);
     return {
       key,
-      id: keyCid(key),
+      id: keySlot(key),
       identity: key,
       sign(cid, context) {
         return b64u.encode(
@@ -281,7 +284,7 @@ export function signer(alg: SigAlg, seed?: Uint8Array, opts: { deterministic?: b
   const key = formatKey(alg, publicKey);
   return {
     key,
-    id: keyCid(key),
+    id: keySlot(key),
     sign(cid, context) {
       const msg = falconMessage(cid, context);
       if (!opts.deterministic) return b64u.encode(falcon512padded.sign(msg, secretKey));
@@ -300,14 +303,13 @@ export function signer(alg: SigAlg, seed?: Uint8Array, opts: { deterministic?: b
 
 export interface KemKeyPair {
   readonly key: string;
-  readonly id: string;
   readonly secretKey: Uint8Array;
 }
 
 export function kemKeyPair(seed?: Uint8Array): KemKeyPair {
   const { publicKey, secretKey } = ml_kem768.keygen(seed);
   const key = formatKey('mlkem768', publicKey);
-  return { key, id: keyCid(key), secretKey };
+  return { key, secretKey };
 }
 
 export { ml_kem768 };

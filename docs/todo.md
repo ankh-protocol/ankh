@@ -215,7 +215,8 @@ A kind is its definition's CID, served at `/kinds/<kind>` ([04 §3](../spec/04-r
 - [x] Unions, tagged and untagged; `closed` `false` objects, bodies and tagged unions ([04 §3.3](../spec/04-records.md#33-types), [rationale](rationale.md#unions-and-kinds-that-arent-closed)).
 - [ ] **Before launch:** which standard kinds aren't closed (profiles open; key records, deletions, `auth` closed). Changing it changes the id.
 - [ ] Export definitions as JSON Schema and TypeScript, one way only.
-- [ ] Rules the schema can't state ("at least one of", cross-field), kept linear.
+- [x] Slots as the CID of body fields (`from`), keys in a role (`role`), fields that only move forward (`ratchet`): key records' rules in their definition ([04 §3.2](../spec/04-records.md#32-definitions), [§3.3](../spec/04-records.md#33-types), [rationale](rationale.md#definitions-state-their-kinds-own-rules)).
+- [ ] Rules the schema can't state ("at least one of", other cross-field ones), kept linear.
 - [ ] Which `kind-info` clients trust by default.
 - [x] Finding a definition: `GET /kinds/<kind>` or `/ipfs/<kind>` ([05 §6.1](../spec/05-relays.md#61-serving-definitions)).
 - [x] Relays fetch missing definitions from others' `/kinds/` and hash-check them.
@@ -230,13 +231,13 @@ A kind is its definition's CID, served at `/kinds/<kind>` ([04 §3](../spec/04-r
 
 ### Identities and keys as DIDs
 
-- [x] Identities and keys as `did:key` ([01 §5](../spec/01-encoding.md#5-keys-and-key-cids)), addresses as `ankh:` URIs ([01 §8](../spec/01-encoding.md#8-uris)).
+- [x] Identities and keys as `did:key` ([01 §5](../spec/01-encoding.md#5-keys)), addresses as `ankh:` URIs ([01 §8](../spec/01-encoding.md#8-uris)).
 - [x] Digests as multihashes ([01 §2](../spec/01-encoding.md#2-hashing)).
 - [x] Digests as CIDv1 (later superseded: `raw` everywhere, base32) ([01 §3](../spec/01-encoding.md#3-binary-values)).
 - [x] Called CIDs, type `cid` ([rationale](rationale.md#cids-not-digests)).
 - [x] Every CID `raw` ([rationale](rationale.md#raw-not-json)).
 - [x] CIDs in lowercase base32; keys as `did:key` writes them (base64url for post-quantum); CID types in `accept` as `raw/sha2-256` ([01 §2](../spec/01-encoding.md#2-hashing), [rationale](rationale.md#base32-for-cids-base64url-for-payloads)).
-- [ ] Ask `did:key`'s editors to list Falcon (and FN-DSA later) and ML-KEM with multibase `u` ([01 §5](../spec/01-encoding.md#5-keys-and-key-cids)).
+- [ ] Ask `did:key`'s editors to list Falcon (and FN-DSA later) and ML-KEM with multibase `u` ([01 §5](../spec/01-encoding.md#5-keys)).
 - [ ] Ask multicodec whether `/` can ever appear in a codec or hash name ([01 §2](../spec/01-encoding.md#2-hashing)).
 - [ ] A multicodec code for a binary record form, if there is one.
 - [x] Root named in a key record's `key`, apart from `author` ([03 §1](../spec/03-keys.md#1-the-key-record)).

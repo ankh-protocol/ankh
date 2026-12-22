@@ -3,7 +3,7 @@
 // index it, and whether its records are regular or addressable.
 
 import { isAddress } from './address.ts';
-import { isWellFormedIdentity, isWellFormedKey } from './algs.ts';
+import { isWellFormedIdentity, isWellFormedKey, keyTypeName, type Role } from './algs.ts';
 import { AnkhError, b64u, canonical, cidOf, fail, isCid, isObject, isTimestamp, isWellFormedCid, rawCid, utf8 } from './codec.ts';
 import { compilePattern } from './iregexp.ts';
 import { checkRecordFilter } from './query.ts';
@@ -48,6 +48,12 @@ export interface Type {
   tag?: string;
   /** `false` if an object takes members its `fields` doesn't name, or a tagged union tags it doesn't (04 §3.3). */
   closed?: boolean;
+  /** A slot's: the body fields it is the CID of (04 §3.2). */
+  from?: string[];
+  /** A key's: the role its type must be allowed in (04 §3.3, 01 §4). */
+  role?: Role;
+  /** A field's of an addressable kind, a string with values: later versions keep it, at the same value or one later in values (04 §4.4). */
+  ratchet?: boolean;
   index?: string[];
 }
 
@@ -109,6 +115,9 @@ export const DEFINITION_SCHEMA: { types: Record<string, Type>; fields: Record<st
         variants: { type: 'map', of: { type: 'ref', to: 'type' }, max: 64 },
         tag: { type: 'string', max: 64 },
         closed: { type: 'boolean' },
+        from: { type: 'array', of: { type: 'string', max: 64 }, min: 1, max: 16, unique: true },
+        role: { type: 'string', values: ['root', 'signing', 'encryption'] },
+        ratchet: { type: 'boolean' },
         index: { type: 'array', of: { type: 'string', min: 1, max: 32 }, min: 1, unique: true },
       },
       required: ['type'],
@@ -135,15 +144,15 @@ export const DEFINITION_SCHEMA: { types: Record<string, Type>; fields: Record<st
 export const KEY_DEFINITION: Definition = {
   name: 'key',
   storage: 'addressable',
-  slot: { type: 'cid' },
+  slot: { type: 'cid', from: ['allow', 'key'] },
   expires: 'forbidden',
   deletable: false,
   fields: {
-    key: { type: 'key' },
+    key: { type: 'key', role: 'signing' },
     allow: { type: 'array', of: { type: 'filter', max: 1024 }, min: 1, max: 8 },
     name: { type: 'string' },
     until: { type: 'timestamp' },
-    revoked: { type: 'string', values: ['retired', 'compromised'] },
+    revoked: { type: 'string', values: ['retired', 'compromised'], ratchet: true },
     endorsed: { type: 'array', of: { type: 'id' }, min: 1, unique: true },
     content: { type: 'string' },
   },
@@ -277,7 +286,7 @@ export const ENCRYPTION_KEY_DEFINITION: Definition = {
   storage: 'addressable',
   slot: { type: 'string', max: 0 },
   fields: {
-    kem: { type: 'key' },
+    kem: { type: 'key', role: 'encryption' },
   },
   required: ['kem'],
 };
@@ -526,6 +535,8 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
       return;
     case 'key':
       if (!isWellFormedKey(v)) no('must be a key, as a did:key');
+      // A key of a type this version doesn't support passes: what it signs or receives is unsupported (01 §4).
+      if (t.role !== undefined && !isWellFormedKey(v, t.role)) no(`${keyTypeName(v as string)} is not allowed for ${t.role} keys`);
       return;
     case 'url':
       if (!isUrl(v)) no('must be an absolute URL in the form the URL Standard serializes it');
@@ -705,15 +716,15 @@ function named(t: Type, v: unknown, types: Record<string, Type>): unknown {
 
 /** The members each type takes besides `type` and `index` (04 §3.3), and those it requires. */
 const TAKES: Record<TypeName, { optional: string[]; required?: string[] }> = {
-  string: { optional: ['min', 'max', 'values', 'pattern'] },
+  string: { optional: ['min', 'max', 'values', 'pattern', 'ratchet'] },
   integer: { optional: ['min', 'max'] },
   boolean: { optional: [] },
   timestamp: { optional: [] },
   identity: { optional: [] },
   id: { optional: [] },
   address: { optional: [] },
-  cid: { optional: [] },
-  key: { optional: [] },
+  cid: { optional: ['from'] },
+  key: { optional: ['role'] },
   url: { optional: ['max'] },
   base64url: { optional: ['max'] },
   array: { optional: ['min', 'max', 'unique'], required: ['of'] },
@@ -846,6 +857,11 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
       fail('invalid', `${where}.${(e as Error).message.replace(/^invalid: /, '')}`);
     }
   }
+  if (t.from !== undefined && where !== 'definition.slot') fail('invalid', `${where}: only a slot takes from`);
+  if (t.ratchet !== undefined) {
+    if (!/^definition\.fields\.[^.]+$/.test(where) || d.storage !== 'addressable') fail('invalid', `${where}: only a field of an addressable kind takes ratchet`);
+    if (t.values === undefined) fail('invalid', `${where}: ratchet orders values, so it needs them`);
+  }
   if (t.type === 'ref' && !(d.types && Object.hasOwn(d.types, t.to!))) fail('invalid', `${where}: no type named ${JSON.stringify(t.to)} in types`);
   if (t.type === 'union') checkUnion(t, where, d);
   // A tagged union's index is its tag's, a string; an untagged union's is its value's, whichever variant holds it (04 §3.4).
@@ -921,6 +937,7 @@ export function checkDefinition(x: unknown): IndexMap {
     walk(t, `definition.types.${name}`, '', false, false, d, out);
   }
   if (d.slot !== undefined) walk(d.slot, 'definition.slot', '', false, false, d, out);
+  for (const f of d.slot?.from ?? []) if (!Object.hasOwn(d.fields, f)) fail('invalid', `definition.slot.from: ${f} is not in fields`);
   for (const r of d.required ?? []) if (!Object.hasOwn(d.fields, r)) fail('invalid', `definition.required: ${r} is not in fields`);
   for (const s of d.scope ?? []) {
     const t = Object.hasOwn(d.fields, s) ? d.fields[s] : undefined;
@@ -930,6 +947,32 @@ export function checkDefinition(x: unknown): IndexMap {
   if (out.paths.size > MAX_INDEX_PATHS) fail('invalid', `definition: indexes ${out.paths.size} paths, more than ${MAX_INDEX_PATHS}`);
   checked.set(x, out.paths);
   return out.paths;
+}
+
+/**
+ * 04 §3.2: the slot a kind whose slot has `from` gives a body, D of an object
+ * holding those of the fields `from` names that the body has; undefined if
+ * the slot has no `from`.
+ */
+export function slotFrom(d: Definition, body: Record<string, unknown>): string | undefined {
+  if (d.slot?.from === undefined) return undefined;
+  const o: Record<string, unknown> = {};
+  for (const f of d.slot.from) if (Object.hasOwn(body, f)) o[f] = body[f];
+  return cidOf(o);
+}
+
+/**
+ * 04 §4.4: may a version with body `next`, dated after one with body `earlier`
+ * at the same address, follow it? Undefined if so, else the field with
+ * `ratchet` that it drops or moves back.
+ */
+export function brokenRatchet(d: Definition, next: Record<string, unknown>, earlier: Record<string, unknown>): string | undefined {
+  for (const [name, t] of Object.entries(d.fields)) {
+    if (!t.ratchet || !Object.hasOwn(earlier, name)) continue;
+    const values = t.values!;
+    if (!Object.hasOwn(next, name) || values.indexOf(next[name] as string) < values.indexOf(earlier[name] as string)) return name;
+  }
+  return undefined;
 }
 
 /** Is this a valid definition (04 §3.5)? */

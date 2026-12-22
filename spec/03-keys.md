@@ -12,18 +12,18 @@ An addressable record of kind `key`, which relays act on
 | Member | Value |
 | --- | --- |
 | `key` | The author's root, as a `did:key` (equals `author` for `did:key` identities). No other record may name a root. |
-| `slot` | The issued key's key CID ([01 §5](01-encoding.md#5-keys-and-key-cids)); for a limited key, `D({"allow": allow, "key": key})`. Records signed with the key put this in their `key`. |
+| `slot` | `D({"key": key})`, or for a limited key `D({"allow": allow, "key": key})`, as its definition's `from` says ([04 §3.2](04-records.md#32-definitions)). Records signed with the key put this in their `key`. |
 | `expires` | Forbidden. |
 
 Body:
 
 | Field | Meaning |
 | --- | --- |
-| `key` | Required. The issued signing key, as a `did:key`. Its key CID MUST equal `slot` unless `allow` is present. An unsupported type is still valid; its records stay unvalidated. |
+| `key` | Required. The issued signing key, as a `did:key` (`role` `signing`). An unsupported type is still valid; its records stay unvalidated. |
 | `allow` | 1–8 filters limiting the key (§1.1). Absent: anything but key records. |
 | `name` | Label, e.g. the device. |
 | `until` | Timestamp after which relays refuse new records from the key (§5). |
-| `revoked` | `retired` or `compromised` (§4). |
+| `revoked` | `retired` or `compromised` (§4), a `ratchet`. |
 | `endorsed` | Ids of the key's records the root vouches for (§5). |
 | `content` | Description. |
 
@@ -31,23 +31,21 @@ Body:
 {
   "name": "key",
   "storage": "addressable",
-  "slot": { "type": "cid" },
+  "slot": { "type": "cid", "from": ["allow", "key"] },
   "expires": "forbidden",
   "deletable": false,
   "fields": {
-    "key": { "type": "key" },
+    "key": { "type": "key", "role": "signing" },
     "allow": { "type": "array", "of": { "type": "filter", "max": 1024 }, "min": 1, "max": 8 },
     "name": { "type": "string" },
     "until": { "type": "timestamp" },
-    "revoked": { "type": "string", "values": ["retired", "compromised"] },
+    "revoked": { "type": "string", "values": ["retired", "compromised"], "ratchet": true },
     "endorsed": { "type": "array", "of": { "type": "id" }, "min": 1, "unique": true },
     "content": { "type": "string" }
   },
   "required": ["key"]
 }
 ```
-
-Relays also check that `key` is a signing key and `slot` matches it.
 
 ```json
 {
@@ -67,7 +65,8 @@ Relays also check that `key` is a signing key and `slot` matches it.
 }
 ```
 
-**Every version at an address issues the same key with the same limits.**
+**Every version at an address issues the same key with the same limits**,
+since the slot is their CID.
 
 ### 1.1 Limited keys
 
@@ -129,8 +128,8 @@ Publish a new version, keeping `allow`. Renew by raising `until`.
 
 **Revocation is permanent:**
 
-- A version `updated` after a revoked one MUST have `revoked`, and
-  `compromised` if any earlier one does. Stores refuse others
+- `revoked` is a `ratchet`: a version `updated` after a revoked one MUST
+  have it, and `compromised` if any earlier one does. Stores refuse others
   ([04 §4.4](04-records.md#44-rules-for-storing-versions)).
 - Key records can't be deleted.
 

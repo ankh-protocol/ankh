@@ -4,6 +4,7 @@ import { formatAddress } from '../src/address.ts';
 import { b32, b64u, cidOf } from '../src/codec.ts';
 import {
   AUTH_KIND,
+  brokenRatchet,
   checkDefinition,
   checkValue,
   DEFINITION_SCHEMA,
@@ -19,6 +20,7 @@ import {
   POST_KIND,
   PROFILE_KIND,
   CHANNEL_MESSAGE_KIND,
+  slotFrom,
   STANDARD_DEFINITIONS,
   textPaths,
   unindexedOf,
@@ -39,11 +41,11 @@ const defErr = (d: unknown) => err(() => checkDefinition(d));
 const regular = (fields: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ name: 'x', storage: 'regular', fields, ...more });
 
 test('the kinds the spec defines have the ids it lists (04 §3.7, §7)', () => {
-  assert.equal(KEY_KIND, 'bafkreifhkooxi4s2lygoss4csjuh7tk2kvnizsc2nx2zxgpvysjebwdad4');
+  assert.equal(KEY_KIND, 'bafkreihlyvq64aol7tr7dkgmk5o5j6gda7qu6cnbfqinm26aypb35odlvm');
   assert.equal(DELETION_KIND, 'bafkreifulrkrour66osyr4wsdqzbv3pzcphqpd26so4ofofnxm4gmhzg4a');
   assert.equal(AUTH_KIND, 'bafkreibjr67kaov5fhj63cqcnpsjaii5granzzbdveprw3bzqhdtgfhr4m');
   assert.equal(PROFILE_KIND, 'bafkreiapujdtzhpao7fmoqlc2ouhjhbls6bj2qogho3xx7lybwcm64yqqa');
-  assert.equal(ENCRYPTION_KEY_KIND, 'bafkreifqjnbbnsg6dbzc3iiko5lht4ecxyb5chou2xvuxuzfwbwtij3opi');
+  assert.equal(ENCRYPTION_KEY_KIND, 'bafkreicnluua6a2vmx6hzdjhpdz77xgu7lytt6zrmhr2iatr5z2vjjgfhy');
   assert.equal(CHANNEL_MESSAGE_KIND, 'bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli');
   assert.equal(KIND_INFO_KIND, 'bafkreifhq2fikndnmxuvuan7cwj2dbnlmjgpf2sxdh2knno7ncqy6qjiy4');
   assert.equal(POST_KIND, 'bafkreie3yytta5j6weqtoglups7z4yajayxw4nqtaescl5aqv6nq5nz5hy');
@@ -457,4 +459,45 @@ test('indexes through unions: a tagged union\'s tag, an untagged union\'s value,
   assert.deepEqual(Object.fromEntries(indexOf(regular({ a: { type: 'union', tag: 'variant', variants: { image: { type: 'ref', to: 'image' } } } }, { types: { image: { type: 'object', fields: { url: { type: 'url' } } } } }) as Definition)), {});
   // A tagged union's tag indexes as a string, so not where a string can't be.
   assert.match(defErr(regular({ l: { type: 'array', of: { type: 'object', fields: { a: { type: 'union', tag: 'variant', index: ['sort'], variants: { image } } } } } })), /sort indexes a path with one value/);
+});
+
+test('a slot from body fields, a key in a role, and a ratchet (04 §3.2, §3.3, §4.4)', () => {
+  const addressable = (fields: Record<string, unknown>, slot: Record<string, unknown> = { type: 'cid' }) => ({ name: 'x', storage: 'addressable', slot, fields });
+  // from: only a slot's, naming fields.
+  assert.equal(defErr(addressable({ a: { type: 'string' }, b: { type: 'integer' } }, { type: 'cid', from: ['a', 'b'] })), 'no error');
+  assert.match(defErr(addressable({ a: { type: 'string' } }, { type: 'cid', from: ['a', 'c'] })), /definition.slot.from: c is not in fields/);
+  assert.match(defErr(addressable({ a: { type: 'string' } }, { type: 'string', from: ['a'] })), /a string takes no from/);
+  assert.match(defErr(addressable({ a: { type: 'string' } }, { type: 'cid', from: [] })), /at least 1/);
+  assert.match(defErr(regular({ a: { type: 'cid', from: ['a'] } })), /only a slot takes from/);
+  // role: on a key, one of three.
+  assert.equal(defErr(regular({ k: { type: 'key', role: 'encryption' } })), 'no error');
+  assert.match(defErr(regular({ k: { type: 'key', role: 'kem' } })), /role: must be one of/);
+  assert.match(defErr(regular({ k: { type: 'identity', role: 'root' } })), /an identity takes no role/);
+  const ann = makeIdentity('kinds-roles');
+  const role = (r: string, v: string) => err(() => checkValue({ type: 'key', role: r } as Type, v, 'v'));
+  assert.equal(role('signing', ann.signing(0).key), 'no error');
+  assert.match(role('signing', ann.root.key), /slhdsa-sha2-128s-pub is not allowed for signing keys/);
+  assert.match(role('signing', kem('kinds').key), /mlkem-768-pub is not allowed for signing keys/);
+  assert.equal(role('encryption', kem('kinds').key), 'no error');
+  assert.equal(role('root', ann.root.key), 'no error');
+  // A key of a type this version doesn't support passes in any role.
+  assert.equal(role('signing', 'did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK'), 'no error');
+  // ratchet: a field's of an addressable kind, a string with values.
+  const status = { type: 'string', values: ['placed', 'shipped', 'delivered'], ratchet: true };
+  assert.equal(defErr(addressable({ status }, { type: 'string' })), 'no error');
+  assert.match(defErr(regular({ status })), /only a field of an addressable kind takes ratchet/);
+  assert.match(defErr(addressable({ o: { type: 'object', fields: { status } } }, { type: 'string' })), /only a field of an addressable kind takes ratchet/);
+  assert.match(defErr(addressable({ s: { type: 'string', ratchet: true } }, { type: 'string' })), /ratchet orders values, so it needs them/);
+  assert.match(defErr(addressable({ n: { type: 'integer', ratchet: true } }, { type: 'string' })), /an integer takes no ratchet/);
+  const d = addressable({ status }, { type: 'string' }) as unknown as Definition;
+  assert.equal(brokenRatchet(d, { status: 'placed' }, {}), undefined, 'unset may become anything');
+  assert.equal(brokenRatchet(d, { status: 'shipped' }, { status: 'placed' }), undefined);
+  assert.equal(brokenRatchet(d, { status: 'shipped' }, { status: 'shipped' }), undefined);
+  assert.equal(brokenRatchet(d, { status: 'placed' }, { status: 'shipped' }), 'status', 'moved back');
+  assert.equal(brokenRatchet(d, {}, { status: 'placed' }), 'status', 'dropped');
+  // slotFrom: D of the named fields the body has.
+  const k = addressable({ a: { type: 'string' }, b: { type: 'integer' } }, { type: 'cid', from: ['a', 'b'] }) as unknown as Definition;
+  assert.equal(slotFrom(k, { a: 'x', b: 1 }), cidOf({ a: 'x', b: 1 }));
+  assert.equal(slotFrom(k, { a: 'x' }), cidOf({ a: 'x' }));
+  assert.equal(slotFrom(d, { status: 'placed' }), undefined);
 });

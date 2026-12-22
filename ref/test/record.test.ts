@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAddress, parseAddress } from '../src/address.ts';
-import { CONTEXT, keyCid, type Context } from '../src/algs.ts';
+import { CONTEXT, keySlot, type Context } from '../src/algs.ts';
 import { b32, b64u, cidOf, isTimestamp, timestamp } from '../src/codec.ts';
 import { checkEnvelope, createKeyRecord, createRecord, deletedTargets, timeOf, type Body } from '../src/record.ts';
 import { AUTH_KIND, DELETION_KIND, FIELD_NAME, KEY_KIND, kindOf, kinds, COMMENT_KIND, POST_KIND, SPACE_KIND, type Definition } from '../src/kinds.ts';
@@ -72,8 +72,8 @@ test('a kind is the CID of its definition, which the verifier needs', () => {
   for (const kind of ['post', 'pub.ditto.zap-split', K.statement.toUpperCase(), K.statement.slice(0, -2), 1]) {
     assert.match(reason(check(reid({ ...post, kind }))), /kind must be a CID/, String(kind));
   }
-  // A CID of other bytes, such as a key CID, has the form of a kind, but no definition hashes to it.
-  assert.equal((validateRecord(reid({ ...post, kind: keyCid(dave.identity) }), keys()) as { code?: string }).code, 'kind-missing');
+  // A CID of other bytes, such as a key record's slot, has the form of a kind, but no definition hashes to it.
+  assert.equal((validateRecord(reid({ ...post, kind: keySlot(dave.identity) }), keys()) as { code?: string }).code, 'kind-missing');
   // The same definition is the same kind, whoever publishes it and however its JSON is written.
   const reordered = Object.fromEntries(Object.entries(DEFINITIONS.statement).reverse()) as unknown as Definition;
   assert.equal(kindOf(reordered), K.statement);
@@ -268,15 +268,15 @@ test('addresses are ankh: URIs of an identity, a kind and a slot percent-encoded
   }
 });
 
-test('an ordinary record names its signing key by its key CID', () => {
+test('an ordinary record names its signing key by its key record\'s slot', () => {
   const ev = record(dave, { body: text('hi') });
   assert.equal(ev.key, dave.signing(0).id);
   const { key, ...noKey } = ev;
   void key;
   assert.match(reason(check(noKey)), /missing key/);
-  assert.match(reason(check({ ...ev, key: dave.signing(0).key })), /key must be the key CID/);
+  assert.match(reason(check({ ...ev, key: dave.signing(0).key })), /key must be the slot of the key record/);
   // Only a key record may name the root.
-  assert.match(reason(check(reid({ ...ev, key: dave.identity }))), /key must be the key CID/);
+  assert.match(reason(check(reid({ ...ev, key: dave.identity }))), /key must be the slot of the key record/);
 });
 
 test('signatures: tampering, the wrong context and the wrong key are refused', () => {
@@ -319,7 +319,7 @@ test('key records are signed by the root and checked for their shape', () => {
   const k = dave.issue(0);
   assert.deepEqual(validateRecord(k), { valid: true, signer: 'root' });
   assert.equal(k.kind, KEY_KIND);
-  assert.equal(k.slot, keyCid(dave.signing(0).key));
+  assert.equal(k.slot, keySlot(dave.signing(0).key));
   assert.equal(k.key, dave.root.key, 'the key that signs a key record is the author\'s root');
   assert.equal(dave.root.key, dave.identity, 'a did:key identity is its own root');
   assert.deepEqual(k.body, { key: dave.signing(0).key });
@@ -334,12 +334,12 @@ test('key records are signed by the root and checked for their shape', () => {
   // Shape is checked before the signature, so the signature doesn't matter here.
   const shaped = (patch: Record<string, unknown>) => validateRecord(reid({ ...k, ...patch }));
   assert.match(reason(shaped({ slot: 'phone' })), /slot: must be a CID/);
-  assert.match(reason(shaped({ slot: dave.signing(1).id })), /slot is the key CID/);
+  assert.match(reason(shaped({ slot: dave.signing(1).id })), /slot must be the CID of the body's allow and key/);
   assert.match(reason(shaped({ key: dave.signing(0).id })), /its key is that root/);
   assert.match(reason(shaped({ key: other.identity })), /its key is that root/);
   assert.match(reason(shaped({ expires: at(1) })), /cannot expire/);
   assert.match(reason(shaped({ body: {} })), /missing key/);
-  assert.match(reason(shaped({ slot: keyCid(dave.root.key), body: { key: dave.root.key } })), /not allowed for signing keys/);
+  assert.match(reason(shaped({ slot: keySlot(dave.root.key), body: { key: dave.root.key } })), /not allowed for signing keys/);
   assert.match(reason(shaped({ body: { key: typed, revoked: 'lost' } })), /body.revoked: must be one of "retired", "compromised"/);
   assert.match(reason(shaped({ body: { key: typed, until: '2026' } })), /body.until: must be a timestamp/);
   assert.match(reason(shaped({ body: { key: typed, endorsed: [] } })), /body.endorsed: must have at least 1/);
@@ -381,7 +381,7 @@ test('forms a later version adds: values in a body, and a record unsupported, no
   assert.equal(code(check(createRecord({ author: 'did:Web:alice.example', signer, kind: K.statement, published: at(), body: text('hi') }))), 'invalid');
   assert.equal(code(check(record(dave, { kind: sha3, body: text('hi') }))), 'unsupported', 'a kind SHA3-256 made');
   assert.equal(code(check(record(dave, { kind: json, body: text('hi') }))), 'unsupported', 'a kind of the json codec');
-  assert.equal(code(check(record(dave, { signer: { ...signer, id: sha3 }, body: text('hi') }))), 'unsupported', 'a key CID SHA3-256 made');
+  assert.equal(code(check(record(dave, { signer: { ...signer, id: sha3 }, body: text('hi') }))), 'unsupported', 'a key record slot SHA3-256 made');
   const ev = record(dave, { body: text('hi') });
   assert.match(reason(check({ ...ev, id: sha3 })), /^unsupported: id: .*raw\/sha3-256/);
   const art = record(dave, { slot: 'a', at: 1 });
@@ -391,13 +391,13 @@ test('forms a later version adds: values in a body, and a record unsupported, no
   // A key record may issue a key of a type a later version adds (03 §1): valid, and what the key signs unsupported.
   const issuesMldsa = createKeyRecord({ root: dave.root, key: mldsa, updated: at() });
   assert.deepEqual(validateRecord(issuesMldsa), { valid: true, signer: 'root' });
-  const byMldsa = record(dave, { signer: { key: mldsa, id: keyCid(mldsa), sign: () => 'AAAA' }, body: text('hi') });
+  const byMldsa = record(dave, { signer: { key: mldsa, id: keySlot(mldsa), sign: () => 'AAAA' }, body: text('hi') });
   assert.equal(code(validateRecord(byMldsa, [issuesMldsa], lookup)), 'unsupported');
   assert.equal(code(validateRecord(reid({ ...issuesMldsa, body: { key: dave.identity } }))), 'invalid', 'a root key, of a type this version knows, is no signing key');
 });
 
 test('a record can\'t be signed with the root', () => {
   const ev = createRecord({ author: dave.identity, signer: dave.root, published: at(), kind: K.statement, body: text('') });
-  // The root's key CID names no key record, so there's nothing to check it against.
+  // No key record is at the slot the root would have, so there's nothing to check it against.
   assert.equal(validateRecord(ev, keys(), lookup).valid, false);
 });

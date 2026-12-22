@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DELETION_KIND, formatAddress, MemoryBackend, Store, type AnkhRecord } from '../../ref/src/index.ts';
+import { currentOf, DELETION_KIND, formatAddress, MemoryBackend, Store, type AnkhRecord } from '../../ref/src/index.ts';
 import { DEFINITIONS, teach, K, makeIdentity, record, T0, text, type TestIdentity } from '../../ref/test/helpers.ts';
 import { SqliteBackend } from '../src/sqlite.ts';
 
@@ -150,8 +150,11 @@ test('a deleted address can\'t come back, and the current version is kept as ver
   const { sql, mem } = world();
   for (const s of [mem, sql]) {
     const current = s.query({ where: { kind: K.article, slot: 'article-0' } });
-    assert.deepEqual(current.map((e) => e.body.title), ['Title 0, edited blind'], 'the latest updated, though another arrived after it');
-    assert.equal(s.query({ where: { kind: K.article, slot: 'article-0' }, versions: 'all' }).length, 5);
+    const all = s.query({ where: { kind: K.article, slot: 'article-0' }, versions: 'all' });
+    assert.equal(all.length, 5);
+    // The blind edit and the one from elsewhere are dated alike, so the one with the lower id is current (04 §4.5).
+    assert.deepEqual(current.map((e) => e.id), [currentOf(all)!.id], 'the latest updated, though another arrived after it');
+    assert.ok(['Title 0, edited blind', 'Title 0, edited elsewhere'].includes(current[0]!.body.title as string));
   }
   // A version dated before the current one, arriving last, doesn't become current.
   const who0: TestIdentity = people[0]!;

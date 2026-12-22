@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CONTEXT, formatKey, keyCid, parseKey } from '../src/algs.ts';
-import { acceptsRecord, canReplaceKeyRecord, resolveKey } from '../src/keys.ts';
+import { CONTEXT, formatKey, keySlot, parseKey } from '../src/algs.ts';
+import { acceptsRecord, resolveKey } from '../src/keys.ts';
+import { brokenRatchet, KEY_DEFINITION } from '../src/kinds.ts';
+import type { AnkhRecord } from '../src/record.ts';
 import { validateRecord } from '../src/validate.ts';
 import { at, record, makeIdentity, testKinds, text } from './helpers.ts';
 
@@ -78,10 +80,12 @@ test('revocations are permanent', () => {
   const compromised = alice.issue(0, { at: 200, prev: retired, revoked: 'compromised' });
   const unrevoked = alice.issue(0, { at: 300, prev: retired });
   const softened = alice.issue(0, { at: 300, prev: compromised, revoked: 'retired' });
-  assert.equal(canReplaceKeyRecord(retired, k0), true);
-  assert.equal(canReplaceKeyRecord(compromised, retired), true);
-  assert.equal(canReplaceKeyRecord(unrevoked, retired), false);
-  assert.equal(canReplaceKeyRecord(softened, compromised), false);
+  // revoked is a ratchet: a later version keeps it, at its value or one after it (04 §4.4).
+  const follows = (next: AnkhRecord, earlier: AnkhRecord) => brokenRatchet(KEY_DEFINITION, next.body, earlier.body) === undefined;
+  assert.equal(follows(retired, k0), true);
+  assert.equal(follows(compromised, retired), true);
+  assert.equal(follows(unrevoked, retired), false);
+  assert.equal(follows(softened, compromised), false);
   // A verifier holding any revoked version treats the key as revoked, whatever the head says.
   assert.equal(resolveKey(alice.identity, alice.signing(0).id, [k0, retired, unrevoked])?.revoked, 'retired');
   assert.equal(resolveKey(alice.identity, alice.signing(0).id, [k0, compromised, softened])?.revoked, 'compromised');
@@ -121,8 +125,8 @@ test('relays take what a key signed while in use, by its time, and from a compro
   assert.deepEqual(state(k0, renewed, retired, compromised, endorsed, more).endorsed, [kept.id, made(50).id].sort());
 });
 
-test('the key CID in a record is the slot of its key record', () => {
+test('a record\'s key is the slot of its key record', () => {
   const ev = record(alice, { body: text('x'), n: 1 });
-  assert.equal(ev.key, keyCid(alice.signing(1).key));
+  assert.equal(ev.key, keySlot(alice.signing(1).key));
   assert.equal(ev.key, alice.issue(1).slot);
 });

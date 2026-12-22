@@ -7,13 +7,18 @@
         "name": "key",
         "storage": "addressable",
         "slot": {
-          "type": "cid"
+          "type": "cid",
+          "from": [
+            "allow",
+            "key"
+          ]
         },
         "expires": "forbidden",
         "deletable": false,
         "fields": {
           "key": {
-            "type": "key"
+            "type": "key",
+            "role": "signing"
           },
           "allow": {
             "type": "array",
@@ -35,7 +40,8 @@
             "values": [
               "retired",
               "compromised"
-            ]
+            ],
+            "ratchet": true
           },
           "endorsed": {
             "type": "array",
@@ -53,7 +59,7 @@
           "key"
         ]
       },
-      "id": "bafkreifhkooxi4s2lygoss4csjuh7tk2kvnizsc2nx2zxgpvysjebwdad4",
+      "id": "bafkreihlyvq64aol7tr7dkgmk5o5j6gda7qu6cnbfqinm26aypb35odlvm",
       "indexes": {}
     },
     {
@@ -502,14 +508,15 @@
         },
         "fields": {
           "kem": {
-            "type": "key"
+            "type": "key",
+            "role": "encryption"
           }
         },
         "required": [
           "kem"
         ]
       },
-      "id": "bafkreifqjnbbnsg6dbzc3iiko5lht4ecxyb5chou2xvuxuzfwbwtij3opi",
+      "id": "bafkreicnluua6a2vmx6hzdjhpdz77xgu7lytt6zrmhr2iatr5z2vjjgfhy",
       "indexes": {}
     },
     {
@@ -3248,12 +3255,12 @@
     },
     {
       "name": "the definition of key, a kind 04 §7 lists: already known",
-      "cid": "bafkreifhkooxi4s2lygoss4csjuh7tk2kvnizsc2nx2zxgpvysjebwdad4",
-      "bytes": "eyJkZWxldGFibGUiOmZhbHNlLCJleHBpcmVzIjoiZm9yYmlkZGVuIiwiZmllbGRzIjp7ImFsbG93Ijp7Im1heCI6OCwibWluIjoxLCJvZiI6eyJtYXgiOjEwMjQsInR5cGUiOiJmaWx0ZXIifSwidHlwZSI6ImFycmF5In0sImNvbnRlbnQiOnsidHlwZSI6InN0cmluZyJ9LCJlbmRvcnNlZCI6eyJtaW4iOjEsIm9mIjp7InR5cGUiOiJpZCJ9LCJ0eXBlIjoiYXJyYXkiLCJ1bmlxdWUiOnRydWV9LCJrZXkiOnsidHlwZSI6ImtleSJ9LCJuYW1lIjp7InR5cGUiOiJzdHJpbmcifSwicmV2b2tlZCI6eyJ0eXBlIjoic3RyaW5nIiwidmFsdWVzIjpbInJldGlyZWQiLCJjb21wcm9taXNlZCJdfSwidW50aWwiOnsidHlwZSI6InRpbWVzdGFtcCJ9fSwibmFtZSI6ImtleSIsInJlcXVpcmVkIjpbImtleSJdLCJzbG90Ijp7InR5cGUiOiJjaWQifSwic3RvcmFnZSI6ImFkZHJlc3NhYmxlIn0",
+      "cid": "bafkreihlyvq64aol7tr7dkgmk5o5j6gda7qu6cnbfqinm26aypb35odlvm",
+      "bytes": "eyJkZWxldGFibGUiOmZhbHNlLCJleHBpcmVzIjoiZm9yYmlkZGVuIiwiZmllbGRzIjp7ImFsbG93Ijp7Im1heCI6OCwibWluIjoxLCJvZiI6eyJtYXgiOjEwMjQsInR5cGUiOiJmaWx0ZXIifSwidHlwZSI6ImFycmF5In0sImNvbnRlbnQiOnsidHlwZSI6InN0cmluZyJ9LCJlbmRvcnNlZCI6eyJtaW4iOjEsIm9mIjp7InR5cGUiOiJpZCJ9LCJ0eXBlIjoiYXJyYXkiLCJ1bmlxdWUiOnRydWV9LCJrZXkiOnsicm9sZSI6InNpZ25pbmciLCJ0eXBlIjoia2V5In0sIm5hbWUiOnsidHlwZSI6InN0cmluZyJ9LCJyZXZva2VkIjp7InJhdGNoZXQiOnRydWUsInR5cGUiOiJzdHJpbmciLCJ2YWx1ZXMiOlsicmV0aXJlZCIsImNvbXByb21pc2VkIl19LCJ1bnRpbCI6eyJ0eXBlIjoidGltZXN0YW1wIn19LCJuYW1lIjoia2V5IiwicmVxdWlyZWQiOlsia2V5Il0sInNsb3QiOnsiZnJvbSI6WyJhbGxvdyIsImtleSJdLCJ0eXBlIjoiY2lkIn0sInN0b3JhZ2UiOiJhZGRyZXNzYWJsZSJ9",
       "expected": {
         "status": 200,
         "body": {
-          "cid": "bafkreifhkooxi4s2lygoss4csjuh7tk2kvnizsc2nx2zxgpvysjebwdad4",
+          "cid": "bafkreihlyvq64aol7tr7dkgmk5o5j6gda7qu6cnbfqinm26aypb35odlvm",
           "duplicate": true
         }
       }

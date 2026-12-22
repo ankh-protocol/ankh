@@ -30,13 +30,13 @@ Addressable kind `encryption-key`
   "storage": "addressable",
   "slot": { "type": "string", "max": 0 },
   "fields": {
-    "kem": { "type": "key" }
+    "kem": { "type": "key", "role": "encryption" }
   },
   "required": ["kem"]
 }
 ```
 
-- `kem`: an ML-KEM-768 `did:key` ([01 §5](01-encoding.md#5-keys-and-key-cids)).
+- `kem`: an ML-KEM-768 `did:key` ([01 §5](01-encoding.md#5-keys)).
   Clients refuse to encrypt to any other algorithm.
 - Rotate by publishing a new version. SHOULD rotate at least monthly.
 - All the identity's devices share the decapsulation key.

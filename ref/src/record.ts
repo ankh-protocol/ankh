@@ -2,7 +2,7 @@
 // the rules of the kinds relays act on, and building records and key records.
 
 import { formatAddress, formatRecordUri, MAX_SLOT_LENGTH, parseAddress, parseSpace } from './address.ts';
-import { CONTEXT, isIdentity, isWellFormedIdentity, isWellFormedKey, keyCid, keyTypeName, parseKey, rootOf, type RootSigner, type Signer } from './algs.ts';
+import { CONTEXT, isIdentity, isWellFormedIdentity, isWellFormedKey, keySlot, rootOf, type RootSigner, type Signer } from './algs.ts';
 import { AnkhError, cidOf, describeCid, expectMembers, expectTimestamp, fail, isCid, isObject, isTimestamp, isWellFormedCid } from './codec.ts';
 import {
   checkValue,
@@ -15,6 +15,7 @@ import {
   KEY_KIND,
   MAX_INDEXED_VALUES,
   MEMBER_KIND,
+  slotFrom,
   SPACE_KIND,
   type Definition,
   type KindLookup,
@@ -35,7 +36,7 @@ export interface Body {
 export interface AnkhRecord {
   id: string;
   author: string;
-  /** The key that made `sig`: a signing key's key CID, or in a key record the author's root, as a did:key. */
+  /** The key that made `sig`: the slot of the key record issuing a signing key, or in a key record the author's root, as a did:key. */
   key: string;
   /** The CID of the kind's definition (04 §3.1). */
   kind: string;
@@ -166,6 +167,9 @@ export function checkAgainstKind(e: AnkhRecord, d: Definition): void {
     fail('invalid', `expires is more than ${d.maxLifetime} seconds after the record's time`);
   }
   checkValue({ type: 'object', fields: d.fields, ...(d.required ? { required: d.required } : {}), ...(d.closed === false ? { closed: false } : {}) }, e.body, 'body', d.types);
+  // After the body, so that a slot is checked against fields of the right types.
+  const from = slotFrom(d, e.body);
+  if (addressable && from !== undefined && e.slot !== from) fail('invalid', `slot must be the CID of the body's ${d.slot!.from!.join(' and ')}`);
   checkIndexedValues(e, d);
 }
 
@@ -263,14 +267,7 @@ export function allowOf(e: Pick<AnkhRecord, 'body'>): Filter[] | undefined {
   return e.body.allow as Filter[] | undefined;
 }
 
-/**
- * 03 §1: the slot of the key record that issues `key`, which records signed
- * with it name in `key`: its key CID, or with `allow`, the CID of
- * both, so a key record's limits can't change from version to version (03 §1.1).
- */
-export function keySlot(key: string, allow?: Filter[]): string {
-  return allow === undefined ? keyCid(key) : cidOf({ allow, key });
-}
+export { keySlot };
 
 /**
  * A signing key limited by `allow` (03 §1.1): the same key, named in records
@@ -279,15 +276,6 @@ export function keySlot(key: string, allow?: Filter[]): string {
 export function limitedSigner(signer: Signer, allow: Filter[]): Signer {
   const id = keySlot(signer.key, allow);
   return { key: signer.key, id, sign: (cid, context) => signer.sign(cid, context) };
-}
-
-/** 03 §1: the rules of key records beyond their definition. */
-function checkKeyRecord(x: AnkhRecord): void {
-  // A key of a type this version doesn't support is issued all the same: what it signs is unsupported (03 §1).
-  if (!isWellFormedKey(x.body.key) || keyTypeName(x.body.key) !== undefined) parseKey(x.body.key, 'signing');
-  if (x.slot !== keySlot(x.body.key as string, allowOf(x))) {
-    fail('invalid', 'a key record\'s slot is the key CID of its key, or with allow, the CID of allow and key');
-  }
 }
 
 /**
@@ -306,7 +294,7 @@ export function checkEnvelope(x: unknown): AnkhRecord {
   if (x.kind === KEY_KIND) {
     if (x.key !== rootOf(x.author)) fail('invalid', 'a key record is signed by the author\'s root, so its key is that root');
   } else {
-    checkSupportedCid(x.key, 'key', 'the key CID of the signing key');
+    checkSupportedCid(x.key, 'key', 'the slot of the key record that issues its signing key');
   }
   const published = expectTimestamp(x.published, 'published');
   const addressable = 'slot' in x || 'updated' in x || 'prev' in x;
@@ -360,7 +348,6 @@ export function checkRecord(x: unknown, lookup: KindLookup = standardKinds): Ank
   const d = lookup(e.kind);
   if (!d) throw new KindMissing(e.kind);
   checkAgainstKind(e, d);
-  if (e.kind === KEY_KIND) checkKeyRecord(e);
   if (e.kind === DELETION_KIND) checkDeletion(e, lookup);
   if (e.kind === MEMBER_KIND) checkMember(e);
   return e;
