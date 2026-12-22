@@ -209,7 +209,7 @@ test('a record in a space has a URI in it, and replies to it are found by it', (
   const note = record(alice, { kind: K.note, space: SPACE, body: { content: 'x' } });
   assert.equal(uriOf(note), `${SPACE}/${alice.identity}/${note.id}`, 'a regular record\'s URI, after its space\'s address');
   // A reply in the club to each: the same author, kind and slot, told apart by space.
-  const reply = (n: number, to: AnkhRecord) => record(bob, { kind: K.comment, slot: postSlot(n), space: SPACE, body: text('re', { parent: uriOf(to), ancestors: [uriOf(to)] }) });
+  const reply = (n: number, to: AnkhRecord) => record(bob, { kind: K.comment, slot: postSlot(n), space: SPACE, body: text('re', { parent: uriOf(to), ancestors: [uriOf(to)], depth: 1 }) });
   s.publish(member(bob, 'writer', { at: 1, prev: s.current(formatAddress(club.identity, MEMBER_KIND, bob.identity, SPACE)) }), club.identity);
   for (const r of [reply(2, inside), reply(3, outside)]) assert.deepEqual(s.publish(r, bob.identity), { ok: true });
   assert.equal(s.query(inClub({ 'body.parent': { $in: [uriOf(inside), uriOf(outside)] } }), undefined, bob.identity).length, 2);

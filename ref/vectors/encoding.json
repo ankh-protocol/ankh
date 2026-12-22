@@ -691,22 +691,22 @@
     ],
     "regularQuery": {
       "where": {
-        "kind": "bafkreihemr7q5hz3mfkeqilseocobfcaf76c4mogyo36asev44pb5ifoiu",
+        "kind": "bafkreihrjsrcvvjmymr4zzlw6o4t6xukoj6njqyxbyfknkrhtwzt5zmip4",
         "body.parent": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreidazxvbv6bhcbwpbefxtsonbksxdoymvsyzdnf7sz7mcfqs5snvlq"
       }
     },
     "regular": [
       {
         "id": "bafkreihcmo25c6sg4ajf7aptkibxds5vhkrmlb7pji5uuj7lwc5fw4bjke",
-        "hash": "5a75ba41c361c05005e3a090cf8393beb1b54fd138b58c367c324695ee836e2f"
+        "hash": "5a5b83901f9a939158ddb2256c63b62434ea26f64aeea7b5a83ee88bbb5d6b96"
       },
       {
         "id": "bafkreiflneqqxp5ocpaoy6m2ykct7m5rqwnmhqsws5ffcv4frv5qa7rjse",
-        "hash": "fdf5d08a644afe2b3dfc32f3142e9c708cdfa3a4ec99e879b8d9f5771ff4571b"
+        "hash": "6095045b02aef8636298e8baf889ccdb6f0fba95805a832a8f35c56cd37992d1"
       },
       {
         "id": "bafkreieagjmxjclgm4s2uyrttnqgfbtji5xgu2543rboyzxpgmeb462zlu",
-        "hash": "da28d7d95be3e3a4a4cc60b091bf0375896b2d0f242fff1e05c6e084bb477f7a"
+        "hash": "a544b6a0ab200da806a9ddebc19764baa34a3eebc0705b7aafff68eaa9f1be0f"
       }
     ]
   }

@@ -32,6 +32,7 @@ Use these names, types and indexes for these meanings, and not for others:
 | `topics` | `array` of `string`, `unique` | `exact` | Hashtags: lowercase, no `#`. |
 | `parent` | URI (§4) | `exact` | What this directly answers. |
 | `ancestors` | `array` of URI, `unique` | `exact` | Everything above it in its thread, first first, `parent` last. |
+| `depth` | `integer`, `min` 1 | `exact`, `sort` | How far below the first of its thread: 1 for a reply to it. |
 | `quote` | URI | `exact` | What it quotes. |
 | `refs` | `array` of `{uri, id, relays}` (§4) | | The versions seen of what it names, and where to find them. |
 | `language` | `string` | `exact` | BCP 47 tag ([RFC 5646](https://www.rfc-editor.org/rfc/rfc5646)) of `content`: `en`, `pt-BR`. |

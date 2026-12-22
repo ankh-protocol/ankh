@@ -355,7 +355,8 @@ export const POST_DEFINITION: Definition = {
 /**
  * 04 §7.3: a comment on a record of any kind, or on something outside Ankh:
  * what it answers in `parent`, and every URI above it, the first of its
- * thread first and `parent` last, in `ancestors`.
+ * thread first and `parent` last, in `ancestors`; and how deep it is, 1 for
+ * one that answers the first, in `depth`.
  */
 export const COMMENT_DEFINITION: Definition = {
   name: 'comment',
@@ -368,13 +369,14 @@ export const COMMENT_DEFINITION: Definition = {
     topics: { type: 'array', of: { type: 'string', max: 64 }, max: 32, unique: true, index: ['exact'] },
     parent: URI,
     ancestors: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 32, unique: true, index: ['exact'] },
+    depth: { type: 'integer', min: 1, index: ['exact', 'sort'] },
     quote: URI,
     language: { type: 'string', max: 35, pattern: '[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*', index: ['exact'] },
     contentWarning: { type: 'string', max: 1000 },
     media: { type: 'array', of: { type: 'ref', to: 'media' }, max: 20 },
     refs: REFS,
   },
-  required: ['content', 'parent', 'ancestors'],
+  required: ['content', 'parent', 'ancestors', 'depth'],
 };
 
 /** 04 §3.1: a kind's id, the CID of its definition. */

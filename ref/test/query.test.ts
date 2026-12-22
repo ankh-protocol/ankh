@@ -106,6 +106,11 @@ test('comments: a thread by its first URI, replies by their parent, and what is 
   // Comments on Ana's posts: their parents joined with her posts' addresses, which are their URIs.
   assert.deepEqual(ids(s.query({ where: { 'body.parent': { $in: { $from: { kind: K.post, author: ana.identity }, $select: 'meta.address' } } } })), ids([onPost]));
   assert.equal(s.count({ where: { 'body.ancestors': page } }), 2);
+  // To a depth: two levels under the post, or one under the first comment, whose depth is 1; and a level at a time.
+  assert.deepEqual(ids(s.query({ where: { 'body.ancestors': uri(hello), 'body.depth': { $lte: 2 } } })), ids([onPost, onComment]));
+  assert.deepEqual(ids(s.query({ where: { 'body.ancestors': uri(onPost), 'body.depth': { $lte: 1 + 1 } } })), ids([onComment]));
+  assert.deepEqual(s.query({ where: { 'body.ancestors': uri(hello) }, sort: { 'body.depth': 1 } }).map((e) => e.id), [onPost, onComment, deeper].map((e) => e.id));
+  assert.deepEqual(s.query({ where: { 'body.ancestors': uri(hello) }, sort: { 'body.depth': 1 }, limit: 2 }).map((e) => e.id), [onPost, onComment].map((e) => e.id), 'the top of a thread first');
 });
 
 test('$elemMatch keeps conditions on the same element', () => {

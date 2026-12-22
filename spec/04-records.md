@@ -44,6 +44,7 @@ or addressable (editable).
     "mentions": ["did:key:uoCQ1CJy…dKsw"],
     "parent": "ankh:did:key:uoCQ1CJy…dKsw/<post>/nhtbebcwhozq4",
     "ancestors": ["ankh:did:key:uoCQ1CJy…dKsw/<post>/nhtbebcwhozq4"],
+    "depth": 1,
     "refs": [{ "uri": "ankh:did:key:uoCQ1CJy…dKsw/<post>/nhtbebcwhozq4", "id": "bafkreiaaa3…a4" }]
   },
   "sig": "…666 bytes…"
@@ -504,7 +505,7 @@ anyone's ([11 §4](11-spaces.md#4-removal)):
 | `encryption-key` | `bafkreifqjnbbnsg6dbzc3iiko5lht4ecxyb5chou2xvuxuzfwbwtij3opi` | addressable, `""` | [06 §1](06-encryption.md#1-encryption-keys) |
 | `channel-message` | `bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli` | regular | [10 §2](10-channels.md#2-the-channel-message-kind) |
 | `post` | `bafkreidwz7wiza4svrn4eirzmptl6shraz7tgpi5rczwj5arn7zpsirhsm` | addressable, random | §7.3 |
-| `comment` | `bafkreid6rkzoypurgbh4ots2jbjuyrai4fduoeco43k3ikbsewpxhm2uyy` | addressable, random | §7.3 |
+| `comment` | `bafkreiakzrnlogyamenk2pz4pud2a2baq7qrfob2c67vbhp3m7nqfos33a` | addressable, random | §7.3 |
 
 Relays SHOULD ship with all of them
 ([05 §6](05-relays.md#6-kinds)), and act on the first five (§3.7). The
@@ -599,11 +600,13 @@ one. Find kinds by searching them:
 
 A **post** starts a thread and answers nothing: §3.2 defines it. A
 **comment** answers one thing, a record of any kind or something outside
-Ankh, by its URI (§4.3), and adds two fields to a post's:
+Ankh, by its URI (§4.3), and adds three fields to a post's:
 
 - `parent`: what it answers.
 - `ancestors`: every URI above it, the first of its thread first and
   `parent` last; ≤ 32. Deeper, keep the first and the nearest 31.
+- `depth`: 1 if it answers the first of its thread, else its parent's plus
+  1. It stays true when `ancestors` is cut.
 - It SHOULD mention the author of `parent`, if a record, so they are told
   ([09 §2](09-conventions.md#2-common-fields)).
 
@@ -612,6 +615,8 @@ Ankh, by its URI (§4.3), and adds two fields to a post's:
 | A thread | `{"body.ancestors": <first>}` |
 | Replies to one thing | `{"body.parent": <uri>}` |
 | Everything under a comment, however deep | `{"body.ancestors": <comment's URI>}` |
+| A thread to depth 3 | `{"body.ancestors": <first>, "body.depth": {"$lte": 3}}`; under a comment at depth d, `d + 3` |
+| A thread a level at a time | `"sort": {"body.depth": 1}` with a `limit` |
 | Comments on someone's posts | `{"body.parent": {"$in": {"$from": {"kind": <post>, "author": …}, "$select": "meta.uri"}}}` |
 
 ```json
@@ -642,6 +647,7 @@ Ankh, by its URI (§4.3), and adds two fields to a post's:
     "topics": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 32, "unique": true, "index": ["exact"] },
     "parent": { "type": "url", "max": 2048, "index": ["exact"] },
     "ancestors": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 32, "unique": true, "index": ["exact"] },
+    "depth": { "type": "integer", "min": 1, "index": ["exact", "sort"] },
     "quote": { "type": "url", "max": 2048, "index": ["exact"] },
     "language": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*", "index": ["exact"] },
     "contentWarning": { "type": "string", "max": 1000 },
@@ -660,6 +666,6 @@ Ankh, by its URI (§4.3), and adds two fields to a post's:
       "max": 64
     }
   },
-  "required": ["content", "parent", "ancestors"]
+  "required": ["content", "parent", "ancestors", "depth"]
 }
 ```

@@ -109,6 +109,9 @@ test('a post is addressable, at a random slot, and answers nothing; a comment na
   assert.match(reason(commentOn({ parent: uri(post) })), /body: missing ancestors/, 'a comment names its thread');
   assert.match(reason(commentOn({ ancestors: [uri(post)] })), /body: missing parent/);
   assert.match(reason(commentOn({ ...on(post), ancestors: [] })), /body.ancestors: must have at least 1/);
+  assert.match(reason(commentOn({ parent: uri(post), ancestors: [uri(post)] })), /body: missing depth/);
+  assert.match(reason(commentOn({ ...on(post), depth: 0 })), /body.depth: must be at least 1/);
+  assert.equal(commentOn({ ...on(post), depth: 40 }).valid, true, 'deeper than ancestors can say, once they are cut to 32');
   assert.match(reason(commentOn({ ...on(post), ancestors: [uri(post), uri(post)] })), /body.ancestors: has an element twice/);
   assert.match(reason(commentOn({ ...on(post), ancestors: Array.from({ length: 33 }, (_, i) => `https://example.com/${i}`) })), /body.ancestors: must have at most 32/);
   // What it answers is a record's URI (01 §8), regular records' too, or something outside Ankh: a web page, a book, a Nostr event.

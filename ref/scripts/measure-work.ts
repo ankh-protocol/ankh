@@ -26,7 +26,7 @@ function post(content: string): Record<string, unknown> {
     published: at(1),
     updated: at(1),
     slot: 'p6yqcueapkm3x',
-    body: { content, topics: ['quantum'], parent: to, ancestors: [to], refs: [{ uri: to, id: cidOf({ x: 1 }) }] },
+    body: { content, topics: ['quantum'], parent: to, ancestors: [to], depth: 1, refs: [{ uri: to, id: cidOf({ x: 1 }) }] },
   };
 }
 

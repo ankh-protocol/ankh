@@ -312,10 +312,10 @@ export const uri = uriOf;
 /** What a record says of one it refers to, in refs (04 §4.3): its URI, the id seen, and relay hints. */
 export const ref = refOf;
 
-/** A comment's body on what `to` is, and the URIs above it: its ancestors, first of the thread first, and it (04 §7.3). */
+/** A comment's body on what `to` is, and the URIs above it: its ancestors, first of the thread first, and it, and its depth (04 §7.3). */
 export function on(to: AnkhRecord | string, above: (AnkhRecord | string)[] = []): Body {
   const u = (x: AnkhRecord | string) => (typeof x === 'string' ? x : uriOf(x));
-  return { parent: u(to), ancestors: [...above.map(u), u(to)] };
+  return { parent: u(to), ancestors: [...above.map(u), u(to)], depth: above.length + 1 };
 }
 
 export function text(content: string, more: Body = {}): Body {

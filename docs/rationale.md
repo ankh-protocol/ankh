@@ -345,6 +345,8 @@ above it** ([04 §7.3](../spec/04-records.md#73-posts-and-comments)).
 - `ancestors` holds the whole chain, so one query finds everything under any
   comment, not only under the first of a thread. Queries can't ask for an
   array's last element, so `parent` repeats it for replies alone.
+- Nor its length, so `depth` says how deep, to cap a thread at a depth or
+  load it a level at a time. It stays true where `ancestors` is cut.
 - 32 ancestors keep a deep thread under a few kilobytes.
 
 Rejected: `reply` in posts (NIP-10), and `root` with `reply` (NIP-22), which

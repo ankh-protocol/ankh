@@ -804,6 +804,14 @@
               "exact"
             ]
           },
+          "depth": {
+            "type": "integer",
+            "min": 1,
+            "index": [
+              "exact",
+              "sort"
+            ]
+          },
           "quote": {
             "type": "url",
             "max": 2048,
@@ -864,10 +872,11 @@
         "required": [
           "content",
           "parent",
-          "ancestors"
+          "ancestors",
+          "depth"
         ]
       },
-      "id": "bafkreid6rkzoypurgbh4ots2jbjuyrai4fduoeco43k3ikbsewpxhm2uyy",
+      "id": "bafkreiakzrnlogyamenk2pz4pud2a2baq7qrfob2c67vbhp3m7nqfos33a",
       "indexes": {
         "content": [
           "text"
@@ -883,6 +892,10 @@
         ],
         "ancestors": [
           "exact"
+        ],
+        "depth": [
+          "exact",
+          "sort"
         ],
         "quote": [
           "exact"
@@ -1138,6 +1151,14 @@
               "exact"
             ]
           },
+          "depth": {
+            "type": "integer",
+            "min": 1,
+            "index": [
+              "exact",
+              "sort"
+            ]
+          },
           "quote": {
             "type": "url",
             "max": 2048,
@@ -1199,7 +1220,7 @@
           "content"
         ]
       },
-      "id": "bafkreihemr7q5hz3mfkeqilseocobfcaf76c4mogyo36asev44pb5ifoiu",
+      "id": "bafkreihrjsrcvvjmymr4zzlw6o4t6xukoj6njqyxbyfknkrhtwzt5zmip4",
       "indexes": {
         "content": [
           "text"
@@ -1215,6 +1236,10 @@
         ],
         "ancestors": [
           "exact"
+        ],
+        "depth": [
+          "exact",
+          "sort"
         ],
         "quote": [
           "exact"

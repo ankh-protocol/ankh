@@ -565,7 +565,7 @@ function keyVectors() {
     at: 500_300,
     kind: K.comment,
     slot: '24g3twyjioqj7',
-    body: { content: 'Agreed. And did you see Ivy\'s public post?', parent: uriOf(ivyInClub), ancestors: [uriOf(ivyInClub)], mentions: [ivy.identity], quote: uriOf(ivyPost), refs: [refOf(ivyInClub), refOf(ivyPost)] },
+    body: { content: 'Agreed. And did you see Ivy\'s public post?', parent: uriOf(ivyInClub), ancestors: [uriOf(ivyInClub)], depth: 1, mentions: [ivy.identity], quote: uriOf(ivyPost), refs: [refOf(ivyInClub), refOf(ivyPost)] },
   });
   const clubReaction = inClub(1, { at: 500_400, kind: K.reaction, slot: formatAddress(ivy.identity, K.post, ivyInClub.slot!, club), body: { content: '+' } });
   const ivySpam = inClub(0, { who: 'ivy', at: 500_500, kind: K.note, body: { content: 'Buy now.' } });
@@ -632,26 +632,28 @@ function keyVectors() {
     { name: 'a statement without its required content: invalid', record: regular(1, { at: 403_000, body: { topics: ['ankh'] } }) },
     {
       name: 'a comment on Ivy\'s post, addressable at a random slot, by its address, with the version it saw and a relay in refs: valid',
-      record: addressable(1, { at: 403_500, kind: K.comment, slot: 'c5tpicofjxfrj', body: { content: 'Hi, Ivy.', topics: ['ankh'], mentions: [ivy.identity], parent: ivyPostAddress, ancestors: [ivyPostAddress], refs: [refOf(ivyPost, ['https://relay.example.com'])] } }),
+      record: addressable(1, { at: 403_500, kind: K.comment, slot: 'c5tpicofjxfrj', body: { content: 'Hi, Ivy.', topics: ['ankh'], mentions: [ivy.identity], parent: ivyPostAddress, ancestors: [ivyPostAddress], depth: 1, refs: [refOf(ivyPost, ['https://relay.example.com'])] } }),
     },
     {
       name: 'a post answering Ivy\'s: invalid, as a post answers nothing',
-      record: addressable(1, { at: 403_550, kind: K.post, slot: 'x3zq5dvaktmqe', body: { content: 'Hi, Ivy.', parent: ivyPostAddress, ancestors: [ivyPostAddress] } }),
+      record: addressable(1, { at: 403_550, kind: K.post, slot: 'x3zq5dvaktmqe', body: { content: 'Hi, Ivy.', parent: ivyPostAddress, ancestors: [ivyPostAddress], depth: 1 } }),
     },
-    { name: 'a comment without ancestors: invalid', record: addressable(1, { at: 403_560, kind: K.comment, slot: 'ylb6bfxw2vqmo', body: { content: 'Hi, Ivy.', parent: ivyPostAddress } }) },
+    { name: 'a comment without ancestors: invalid', record: addressable(1, { at: 403_560, kind: K.comment, slot: 'ylb6bfxw2vqmo', body: { content: 'Hi, Ivy.', parent: ivyPostAddress, depth: 1 } }) },
+    { name: 'a comment without its depth: invalid', record: addressable(1, { at: 403_562, kind: K.comment, slot: 'oz3jvmw4pqdkr', body: { content: 'Hi, Ivy.', parent: ivyPostAddress, ancestors: [ivyPostAddress] } }) },
+    { name: 'a comment at depth 0: invalid, as one answering the first of its thread is at 1', record: addressable(1, { at: 403_564, kind: K.comment, slot: 'w6hk2nfbyc7ta', body: { content: 'Hi, Ivy.', parent: ivyPostAddress, ancestors: [ivyPostAddress], depth: 0 } }) },
     {
       name: 'a comment on a web page, by its URL, its one ancestor: valid',
-      record: addressable(1, { at: 403_570, kind: K.comment, slot: 'mhlyb7qkmzmjd', body: { content: 'Good read.', parent: 'https://example.com/why-ankh', ancestors: ['https://example.com/why-ankh'] } }),
+      record: addressable(1, { at: 403_570, kind: K.comment, slot: 'mhlyb7qkmzmjd', body: { content: 'Good read.', parent: 'https://example.com/why-ankh', ancestors: ['https://example.com/why-ankh'], depth: 1 } }),
     },
     {
       name: 'a comment on a book, by its URN: valid, as a URI with a scheme is a URL',
-      record: addressable(1, { at: 403_580, kind: K.comment, slot: 'rbx5c4ejwsd2p', body: { content: 'Chapter 3!', parent: 'urn:isbn:9780765382030', ancestors: ['urn:isbn:9780765382030'] } }),
+      record: addressable(1, { at: 403_580, kind: K.comment, slot: 'rbx5c4ejwsd2p', body: { content: 'Chapter 3!', parent: 'urn:isbn:9780765382030', ancestors: ['urn:isbn:9780765382030'], depth: 1 } }),
     },
     {
       name: 'a comment on a comment, its ancestors the page and the first comment: valid',
-      record: addressable(1, { at: 403_585, kind: K.comment, slot: 'qcgdf5l3x4tbo', body: { content: 'Agreed.', parent: formatAddress(id, K.comment, 'mhlyb7qkmzmjd'), ancestors: ['https://example.com/why-ankh', formatAddress(id, K.comment, 'mhlyb7qkmzmjd')] } }),
+      record: addressable(1, { at: 403_585, kind: K.comment, slot: 'qcgdf5l3x4tbo', body: { content: 'Agreed.', parent: formatAddress(id, K.comment, 'mhlyb7qkmzmjd'), ancestors: ['https://example.com/why-ankh', formatAddress(id, K.comment, 'mhlyb7qkmzmjd')], depth: 2 } }),
     },
-    { name: 'a comment on a web page by a URL without a scheme: invalid', record: addressable(1, { at: 403_590, kind: K.comment, slot: 'gvcxb7x2mlvnq', body: { content: 'Good read.', parent: 'example.com/why-ankh', ancestors: ['example.com/why-ankh'] } }) },
+    { name: 'a comment on a web page by a URL without a scheme: invalid', record: addressable(1, { at: 403_590, kind: K.comment, slot: 'gvcxb7x2mlvnq', body: { content: 'Good read.', parent: 'example.com/why-ankh', ancestors: ['example.com/why-ankh'], depth: 1 } }) },
     { name: `a post with a nonce that gives its id at least 16 bits of work (${workOf(worked.id)}, its hash starting ${hex(cidHash(worked.id)).slice(0, 8)}): valid`, record: worked },
     { name: 'a statement whose nonce is a string: invalid', record: stringNonce },
     { name: 'a post without a slot: invalid', record: regular(1, { at: 403_600, kind: K.post, body: { content: 'x' } }) },
@@ -769,7 +771,7 @@ function keyVectors() {
     { name: 'the key record issuing an ML-DSA-44 key, a type this version doesn\'t support: valid, signed by the root', record: mldsaKeyRecord },
     {
       name: 'a reply mentioning a did:web identity, to its record, whose kind and id SHA3-256 made: valid, since what a body names is a value',
-      record: addressable(1, { at: 620_000, kind: K.comment, slot: '4unqoouqxyh6y', body: { content: 'Hi, Alice.', mentions: [WEB_ALICE], parent: formatRecordUri(WEB_ALICE, SHA3_CID), ancestors: [formatRecordUri(WEB_ALICE, SHA3_CID)], refs: [{ uri: formatRecordUri(WEB_ALICE, SHA3_CID), id: SHA3_CID }] } }),
+      record: addressable(1, { at: 620_000, kind: K.comment, slot: '4unqoouqxyh6y', body: { content: 'Hi, Alice.', mentions: [WEB_ALICE], parent: formatRecordUri(WEB_ALICE, SHA3_CID), ancestors: [formatRecordUri(WEB_ALICE, SHA3_CID)], depth: 1, refs: [{ uri: formatRecordUri(WEB_ALICE, SHA3_CID), id: SHA3_CID }] } }),
     },
     { name: 'a follow of a did:web identity: valid', record: addressable(1, { at: 621_000, kind: K.follow, slot: WEB_ALICE, body: {} }) },
     // Unions, and members a kind doesn't name (04 §3.3).
@@ -888,6 +890,8 @@ function keyVectors() {
     { name: 'records in a space the owner\'s deletion named by id are gone', query: { where: { space: club, kind: K.note } }, as: ivy.identity },
     { name: 'the thread under a web page: comments with its URL among their ancestors', query: { where: { kind: K.comment, 'body.ancestors': 'https://example.com/why-ankh' } } },
     { name: 'direct replies to a web page: its URL as their parent', query: { where: { kind: K.comment, 'body.parent': 'https://example.com/why-ankh' } } },
+    { name: 'the thread under a web page to depth 1: its replies alone, by depth', query: { where: { kind: K.comment, 'body.ancestors': 'https://example.com/why-ankh', 'body.depth': { $lte: 1 } } } },
+    { name: 'the thread under a web page, a level at a time: sorted by depth', query: { where: { kind: K.comment, 'body.ancestors': 'https://example.com/why-ankh' }, sort: { 'body.depth': 1 } } },
     { name: 'what is under a comment, however deep: its address among their ancestors', query: { where: { kind: K.comment, 'body.ancestors': formatAddress(id, K.comment, 'mhlyb7qkmzmjd') } } },
     { name: 'comments on Ivy\'s posts: their parents joined with her posts\' URIs', query: { where: { kind: K.comment, 'body.parent': { $in: { $from: { kind: K.post, author: ivy.identity }, $select: 'meta.uri' } } } } },
     { name: 'comments mentioning Ivy, as those answering her do', query: { where: { kind: K.comment, 'body.mentions': ivy.identity } } },

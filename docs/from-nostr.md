@@ -58,6 +58,7 @@ A reply with a hashtag and a mention:
       "ankh:did:key:uoCQVf6g…tppw/<post>/nhtbebcwhozq4",
       "ankh:did:key:uoCQ1CJy…dKsw/<comment>/yhyykxfpcx3d7"
     ],
+    "depth": 2,
     "refs": [{ "uri": "ankh:did:key:uoCQ1CJy…dKsw/<comment>/yhyykxfpcx3d7", "relays": ["https://relay.example.com"] }],
     "mentions": ["did:key:uoCQ1CJy…dKsw"],
     "topics": ["quantum"]
