@@ -12,7 +12,7 @@ import { REPO } from './paths';
 import { pages } from './site';
 
 /** The files the Kinds page is made from, besides the Markdown. */
-const KIND_SOURCES = ['spec/04-records.md', 'ref/vectors/kinds.json'].map((f) => join(REPO, f));
+const KIND_SOURCES = ['spec/04-records.md', 'ref/vectors/kinds.json', 'ref/vectors/records.json'].map((f) => join(REPO, f));
 
 const loader: Loader = {
   name: 'ankh-pages',

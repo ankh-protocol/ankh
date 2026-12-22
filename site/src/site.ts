@@ -55,7 +55,7 @@ export const pages = PAGES.filter((p): p is Page => 'src' in p);
 
 /** The files a page is made from, as its footer names them. */
 export const sources = (page: Page) =>
-  page.generated === 'kinds' ? ['spec/04-records.md', 'ref/vectors/kinds.json'] : [page.src];
+  page.generated === 'kinds' ? ['spec/04-records.md', 'ref/vectors/kinds.json', 'ref/vectors/records.json'] : [page.src];
 
 /** A page's route parameter: its path without slashes, or undefined for the index. */
 export const slugOf = (page: Page) => page.path.replace(/^\/|\/$/g, '') || undefined;
