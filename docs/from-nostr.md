@@ -379,6 +379,7 @@ everything else ([02](../spec/02-identity.md), [03](../spec/03-keys.md)).
 | The same nsec on every device | A key per device, each revoked on its own |
 | NIP-26 delegation | Key records ([03 §1](../spec/03-keys.md#1-the-key-record)), and limited keys whose `allow` filters say what an app may sign ([03 §1.1](../spec/03-keys.md#11-limited-keys)) |
 | Verify with the `pubkey` in the event | Fetch the key record the record's `key` names, once, and cache it ([05 §3](../spec/05-relays.md#3-keys)), or have it sent with the page, with `keys` ([05 §3.1](../spec/05-relays.md#31-keys-with-a-page)) |
+| An npub you've had for years | An identity of its own, which the npub names in a kind `2026` event on Nostr, so clients carry its follows over ([02 §6](../spec/02-identity.md#6-coming-from-nostr)) |
 | NIP-05, `nip05` in the profile | Names: `/.well-known/ankh.json`, and `nameAddress` in the profile ([07](../spec/07-names.md)) |
 
 ### Signers

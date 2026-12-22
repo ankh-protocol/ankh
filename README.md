@@ -52,7 +52,7 @@ fall, SHA-256:
 | Document | Covers |
 | --- | --- |
 | [01 Encoding and cryptography](spec/01-encoding.md) | JSON canonicalization, hashes, algorithms, keys as `did:key`, signatures, timestamps, `ankh:` URIs |
-| [02 Identities and keys](spec/02-identity.md) | The root key, signing and encryption keys, how records prove their author |
+| [02 Identities and keys](spec/02-identity.md) | The root key, signing and encryption keys, how records prove their author, and how a Nostr key names the identity it moved to |
 | [03 Key records](spec/03-keys.md) | Issuing, renewing and revoking signing keys, limiting a key to some records for an app to hold, and what relays and clients do with revoked keys |
 | [04 Records](spec/04-records.md) | The record format and its body, references, kinds and their definitions (schemas, indexes, core kinds), regular and addressable records, addresses and versions, expiration, deletion, revocation |
 | [05 Relays](spec/05-relays.md) | The HTTP API: endpoints, CORS, caching and errors; publishing, forks and merges, queries and joins, indexes, subscriptions over Server-Sent Events, key records and sending them with a page, auth, relay info, kind definitions at `/kinds/` |

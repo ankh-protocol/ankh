@@ -654,6 +654,21 @@ and index by, which relays serve and take at `/kinds/<kind>`
 - [ ] Secret keys and seeds: whether to give them a form people can copy, like
   `nsec`, or only the BIP-39 words ([02 §5](../spec/02-identity.md#5-managing-keys-non-normative)).
 
+### Coming from Nostr
+
+- [x] A Nostr event of kind `2026` naming the Ankh identity a Nostr key
+  moved to, taken at face value unless a key names more than one
+  ([02 §6](../spec/02-identity.md#6-coming-from-nostr),
+  [rationale](rationale.md#coming-from-nostr-by-attestation)).
+- [ ] **Before launch:** submit it as a NIP and add kind `2026` to the
+  [registry of kinds](https://github.com/nostr-protocol/registry-of-kinds),
+  so Nostr clients can offer it.
+- [ ] A tool that signs one with a Nostr signer (NIP-07, NIP-46), and an
+  import in clients that turns a kind `3` follow list into follows of the
+  identities its keys moved to.
+- [ ] Whether a profile lists the Nostr keys an identity was, for clients to
+  show its history.
+
 ### Signing algorithm
 
 Signing keys are round 3 Falcon-512 ([01 §4](../spec/01-encoding.md#4-algorithms),

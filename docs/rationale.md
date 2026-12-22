@@ -89,6 +89,41 @@ forger can sign one too, and a move prepared before a break can be forged
 after it with any date. What survives is the protocol: clients and relays add
 the new type, and nobody has to start a new network.
 
+### Coming from Nostr by attestation
+
+Nobody's Nostr account survives the fall of secp256k1, but its followers can
+come with it. A Nostr key signs an event naming the Ankh identity its owner
+moved to ([02 §6](../spec/02-identity.md#6-coming-from-nostr)), and clients
+take it at face value. It needs nothing but Nostr as it is: a regular event
+that any Nostr client can sign and any relay can store.
+
+**Face value, because breaks are targeted first.** A curve that falls the way
+SHA-1 did falls to whoever can afford the computation, one key at a time,
+long before anyone can forge every key. An attacker spending that on a key
+gets one account, and most keys will never be anyone's target, so an
+attestation from most keys is what it looks like. No timestamping, no proof
+that it was made before the break: those would cost every user a step to
+protect against an attack few of them face, and a forger with a key can
+still make an attestation that looks old.
+
+**Conflicts, rather than trusting the first or the last.** A key that has
+been taken can name an identity of the thief's. If its owner attested first,
+the two attestations conflict, and clients show both rather than choosing.
+Taking the first would make a thief's backdated event win; taking the last
+would make every key's followers the thief's to redirect. Showing the
+conflict loses one key's followers to a choice the followers make, and only
+for keys someone took the trouble to break. That is why an attestation is a
+regular event, which relays keep every one of, and why a deletion doesn't
+withdraw it: a replaceable event, or one that could be deleted, would let a
+thief erase the owner's.
+
+**On Nostr, not Ankh.** The Nostr key is what vouches, so the event is
+Nostr's, signed and checked as Nostr's are. A link the other way, from an
+identity's profile to the Nostr keys it was, would let Ankh clients show an
+identity's history, but a Nostr key pointing to an identity that doesn't
+point back would still move only that key's own followers, so it isn't
+needed for the move.
+
 ### CIDs name their hash function
 
 Record ids and key CIDs are CIDs around a multihash

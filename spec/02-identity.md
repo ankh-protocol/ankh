@@ -122,7 +122,9 @@ the same key need nothing more.
   Nostr.
 - **No moving identities.** If the root key is lost, or its type of key is
   ever broken, its owner makes a new identity
-  ([rationale](../docs/rationale.md#identities-never-move)).
+  ([rationale](../docs/rationale.md#identities-never-move)). A Nostr key can
+  point to an Ankh identity (§6), but nothing points from one Ankh identity
+  to another.
 - **No thresholds and no witnesses.** One root issues every key.
 - **No chains of keys.** Only the root issues keys.
 
@@ -148,3 +150,50 @@ it away from everyday devices where they can: for example, a new device makes
 its own signing key and shows it, and the device that holds the seed issues it
 with a key record. Each device then has its own key, and losing one means
 revoking that key, not the identity.
+
+## 6. Coming from Nostr
+
+A Nostr key can say which Ankh identity its owner moved to, so that people
+who follow it on Nostr can follow the identity on Ankh. It does so on Nostr,
+with an event of kind `2026`, a regular event, signed by the Nostr key:
+
+```json
+{
+  "kind": 2026,
+  "pubkey": "6e468422…",
+  "created_at": 1797811200,
+  "tags": [
+    ["ankh", "did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw"],
+    ["r", "https://relay.example.com"]
+  ],
+  "content": "",
+  "id": "…",
+  "sig": "…"
+}
+```
+
+- The `ankh` tag holds one identity, in the one form of
+  [01 §5](01-encoding.md#5-keys-and-key-cids). An event without exactly one,
+  or whose identity isn't in that form, is ignored.
+- `r` tags MAY name relays where the identity publishes, as hints.
+- `content` SHOULD be empty. Clients MAY show it as a message from the old
+  account.
+
+To find the identity a Nostr key moved to, a client asks Nostr relays for
+`{"kinds": [2026], "authors": [<pubkey>]}`, and checks each event's signature
+as Nostr does:
+
+- If every valid event names the same identity, the client takes it as the
+  Nostr key's identity on Ankh. It MAY turn follows of the Nostr key into
+  follows of the identity, and show the Nostr key beside the identity's
+  profile ([04 §10.1](04-records.md#101-profiles)).
+- If they name more than one identity, the Nostr key is **in conflict**: its
+  key may have been taken by someone else, who points its followers
+  elsewhere. Clients MUST NOT carry follows over to any of them, and SHOULD
+  show the conflict and every identity named, so that people can choose.
+
+Attestations can't be withdrawn: a deletion (NIP-09) of one is ignored, and
+the event still counts towards a conflict, since whoever takes a key could
+otherwise delete its owner's attestation. Owners SHOULD publish one as soon
+as they have an identity they mean to keep, while the Nostr key is theirs
+alone ([rationale](../docs/rationale.md#coming-from-nostr-by-attestation)).
