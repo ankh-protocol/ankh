@@ -5,7 +5,7 @@ import { b32, canonical, rawCid, cidFromHash, cidOf, H, utf8 } from '../src/code
 import { addressOf, createRecord, type Body, type AnkhRecord } from '../src/record.ts';
 import { definitionResponse, ERROR_STATUS, publishResponse, type ErrorBody, type ErrorCode } from '../src/http.ts';
 import { definitionBytes, DELETION_KIND, KEY_DEFINITION, KEY_KIND, kindOf, type Definition } from '../src/kinds.ts';
-import { headsOf, newest, type PutResult } from '../src/store.ts';
+import { currentOf, type PutResult } from '../src/store.ts';
 import { at, DEFINITIONS, record, K, makeIdentity, newStore, ref, storeWith, T0, teach, text } from './helpers.ts';
 
 const erin = makeIdentity('erin');
@@ -141,75 +141,96 @@ test('regular records are named by their ids, with no versions', () => {
   assert.equal(s.count({ where: { kind: K.statement } }), 2);
 });
 
-test('concurrent edits fork instead of overwriting, and a merge closes the fork', () => {
+test('the latest updated is current; an edit that didn\'t name it says what it overwrote, and one that names both takes them in', () => {
   const s = store();
   const v1 = ev({ kind: K.profile, slot: '', body: { name: 'Erin' } });
   assert.deepEqual(s.publish(v1), { ok: true });
   assert.deepEqual(s.publish(v1), { ok: true, duplicate: true });
+  const address = formatAddress(me, K.profile, '');
 
   // The phone edits; the laptop edits the same version without seeing it.
   const phoneEdit = ev({ kind: K.profile, slot: '', at: 10, prev: v1, body: { name: 'Erin', content: 'hi' } });
   const laptopEdit = ev({ kind: K.profile, slot: '', at: 11, prev: v1, body: { name: 'Erin G.' } });
   assert.deepEqual(s.publish(phoneEdit), { ok: true });
-  // Nothing is lost: the stale edit is kept, and the answer says what it forked from.
+  // The later one is current, and the answer names the version it replaced unseen.
   const r = s.publish(laptopEdit);
-  assert.deepEqual(r, { ok: true, forked: [phoneEdit.id] });
-  assert.deepEqual(publishResponse(laptopEdit.id, r), { status: 201, body: { id: laptopEdit.id, forked: [phoneEdit.id] } });
-  const address = formatAddress(me, K.profile, '');
-  assert.deepEqual(s.heads(address).map((e) => e.id).sort(), [phoneEdit.id, laptopEdit.id].sort());
+  assert.deepEqual(r, { ok: true, overwrote: phoneEdit.id });
+  assert.deepEqual(publishResponse(laptopEdit.id, r), { status: 201, body: { id: laptopEdit.id, overwrote: phoneEdit.id } });
+  assert.equal(s.current(address)?.id, laptopEdit.id);
+  // Publishing it again says nothing more.
+  assert.deepEqual(s.publish(laptopEdit), { ok: true, duplicate: true });
 
-  // The laptop merges both heads into one version.
-  const merged = ev({ kind: K.profile, slot: '', at: 12, prev: [phoneEdit, laptopEdit], body: { name: 'Erin G.', content: 'hi' } });
-  assert.deepEqual(s.publish(merged), { ok: true });
-  assert.deepEqual(s.heads(address).map((e) => e.id), [merged.id]);
+  // The laptop takes in the phone's change, naming both.
+  const both = ev({ kind: K.profile, slot: '', at: 12, prev: [phoneEdit, laptopEdit], body: { name: 'Erin G.', content: 'hi' } });
+  assert.deepEqual(s.publish(both), { ok: true });
+  assert.equal(s.current(address)?.id, both.id);
+  assert.equal(s.query({ where: { kind: K.profile }, versions: 'all' }).length, 4, 'every version is kept, as history');
 });
 
-test('a second first version at an address forks it too', () => {
+test('a version dated before the current one is kept as history, and the answer names the current one', () => {
   const s = store();
-  const a = ev({ slot: 'x', body: text('a') });
-  const b = ev({ slot: 'x', at: 5, body: text('b') });
-  s.publish(a);
-  assert.deepEqual(s.publish(b), { ok: true, forked: [a.id] });
-  // Their merge keeps the earlier published time.
-  const merged = ev({ slot: 'x', at: 6, prev: [a, b], body: text('a and b') });
-  assert.equal(merged.published, a.published);
-  assert.deepEqual(s.publish(merged), { ok: true });
-  const late = record(erin, { slot: 'x', at: 7, prev: { ...merged, published: b.published } });
-  refused(s.publish(late), 'invalid', /^published must stay the same/);
+  const v1 = ev({ slot: 'x', body: text('v1') });
+  const late = ev({ slot: 'x', at: 20, prev: v1, body: text('late') });
+  const early = ev({ slot: 'x', at: 10, prev: v1, body: text('early') });
+  for (const e of [v1, late]) s.publish(e);
+  const r = s.publish(early);
+  assert.deepEqual(r, { ok: true, current: late.id });
+  assert.deepEqual(publishResponse(early.id, r), { status: 201, body: { id: early.id, current: late.id } });
+  assert.deepEqual(contents(s.query({ where: { slot: 'x' } })), ['late']);
+  // The same time breaks by id, so every store has the same current version.
+  const a = ev({ slot: 'tie', at: 5, body: text('a') });
+  const b = ev({ slot: 'tie', at: 5, body: text('b') });
+  const [first, second] = [a, b].sort((x, y) => (x.id < y.id ? -1 : 1));
+  for (const order of [[a, b], [b, a]]) {
+    const t = store();
+    for (const e of order) t.publish(e);
+    assert.equal(t.current(addressOf(a))?.id, first!.id);
+  }
+  assert.notEqual(first!.id, second!.id);
 });
 
-test('a later version keeps the published time of the version it replaces', () => {
+test('prev is optional: a version that names nothing replaces the current one, and says so', () => {
   const s = store();
-  const v1 = ev({ slot: 'p', at: 0 });
+  const v1 = ev({ slot: 'x', body: text('v1') });
   s.publish(v1);
-  // Replaces v1, but claims the address was first published later.
-  const sneaky = record(erin, { slot: 'p', at: 60, prev: { ...v1, published: at(30) } });
-  refused(s.publish(sneaky), 'invalid', /^published must stay the same/);
+  // A client that doesn't care what's there writes anyway, keeping the published it had.
+  const blind = ev({ slot: 'x', at: 30, published: 0, body: text('blind') });
+  assert.equal(blind.prev, undefined);
+  assert.deepEqual(s.publish(blind), { ok: true, overwrote: v1.id });
+  assert.deepEqual(contents(s.query({ where: { slot: 'x' } })), ['blind']);
+  // A second record at a slot, such as a repeated random slot, replaces the first and says so.
+  const again = ev({ slot: 'x', at: 40, body: text('again') });
+  assert.deepEqual(s.publish(again), { ok: true, overwrote: blind.id });
 });
 
-test('an edit whose earlier versions the store never saw names them as missing', () => {
+test('a version is taken without the versions its prev names, and a store given them later agrees', () => {
+  const v1 = ev({ slot: 'a', body: text('v1') });
+  const v2 = ev({ slot: 'a', at: 1, prev: v1, body: text('v2') });
   const s = store();
-  const v1 = ev({ slot: 'a' });
-  const v2 = ev({ slot: 'a', at: 1, prev: v1 });
-  const r = s.publish(v2);
-  assert.deepEqual(r.ok ? [] : (r as { missing: string[] }).missing, [v1.id]);
-  assert.deepEqual(refused(r, 'missing').missing, [v1.id]);
-  assert.equal(s.publish(v1).ok, true);
   assert.deepEqual(s.publish(v2), { ok: true });
+  assert.deepEqual(s.publish(v1), { ok: true, current: v2.id });
+  const t = store();
+  for (const e of [v1, v2]) t.publish(e);
+  assert.equal(s.current(addressOf(v1))?.id, t.current(addressOf(v1))?.id);
 });
 
-test('prev names versions at the same address, each once', () => {
+test('prev names versions at the same address, each once, dated before it, and published no earlier', () => {
   const s = store();
-  const a = ev({ slot: 'a' });
+  const a = ev({ slot: 'a', at: 5 });
   const b = ev({ slot: 'b' });
   const post = ev({ body: text('regular') });
   for (const e of [a, b, post]) s.publish(e);
-  refused(s.publish(ev({ slot: 'a', at: 1, prev: b })), 'invalid', /^prev names a version at another address/);
-  refused(s.publish(ev({ slot: 'a', at: 1, prev: post })), 'invalid', /^prev names a version at another address/);
-  refused(s.publish(ev({ slot: 'a', at: 1, prev: [a, a] })), 'invalid', /^prev names each version once/);
+  refused(s.publish(ev({ slot: 'a', at: 6, prev: b })), 'invalid', /^prev names a version at another address/);
+  refused(s.publish(ev({ slot: 'a', at: 6, prev: post })), 'invalid', /^prev names a version at another address/);
+  refused(s.publish(ev({ slot: 'a', at: 6, prev: [a, a] })), 'invalid', /^prev names each version once/);
+  // A version dated at or before one it replaces could never be current.
+  refused(s.publish(ev({ slot: 'a', at: 5, published: 5, prev: a })), 'invalid', /^updated must be later than that of every version prev names/);
+  // It keeps the earlier published, never a later one.
+  refused(s.publish(ev({ slot: 'a', at: 60, published: 30, prev: a })), 'invalid', /^published must not be later than that of the versions prev names/);
+  assert.deepEqual(s.publish(ev({ slot: 'a', at: 60, published: 0, prev: a })), { ok: true }, 'earlier is allowed, as when it takes in an older first version');
 });
 
-test('queries return heads by default, ordered by published', () => {
+test('queries return current versions by default, ordered by published', () => {
   const s = store();
   const old = ev({ slot: '01a', body: text('old') });
   const newer = ev({ slot: '01b', at: 100, body: text('newer') });
@@ -230,12 +251,13 @@ test('follows are slots, so "who follows" and "whom do I follow" need no body', 
   s.publish(follow);
   assert.deepEqual(follow.body, {});
   assert.deepEqual(s.query({ where: { kind: K.follow, slot: fred.identity } }).map((e) => e.id), [follow.id]);
-  // A second follow from a device that hadn't synced is the same address, so a fork, not a duplicate.
+  // A second follow from a device that hadn't synced is the same address, so it replaces the first.
   const again = ev({ kind: K.follow, slot: fred.identity, at: 5 });
-  assert.deepEqual(s.publish(again), { ok: true, forked: [follow.id] });
+  assert.deepEqual(s.publish(again), { ok: true, overwrote: follow.id });
+  assert.equal(s.count({ where: { kind: K.follow, slot: fred.identity } }), 1);
 });
 
-test('counts are of regular records and addresses, so a fork counts once, and of versions with versions: "all"', () => {
+test('counts are of regular records and addresses, so an edited address counts once, and of versions with versions: "all"', () => {
   const s = store();
   const post = ev({ kind: K.post, slot: 'u5j4prqazvigh', body: text('a post') });
   const reply = record(fred, { kind: K.post, slot: '54dcbsar33igy', body: text('a reply', { reply: ref(post) }) });
@@ -243,7 +265,7 @@ test('counts are of regular records and addresses, so a fork counts once, and of
   for (const e of [post, reply, statement]) assert.equal(s.publish(e).ok, true);
   const target = addressOf(post);
   const v1 = ev({ kind: K.reaction, slot: target, body: { content: '+' } });
-  // Two devices edit the same reaction without syncing: one address with two heads.
+  // Two devices edit the same reaction without syncing: one address, one current version.
   const a = ev({ kind: K.reaction, slot: target, at: 5, prev: v1, body: { content: '🔥' } });
   const b = ev({ kind: K.reaction, slot: target, at: 6, prev: v1, body: { content: '❤️' } });
   for (const e of [v1, a, b]) s.publish(e);
@@ -274,10 +296,11 @@ test('deleting an address removes every version, refuses them again, and allows 
   assert.equal(s.get(v1.id), undefined);
   assert.equal(code(s.publish(v1)), 'deleted');
   assert.equal(code(s.publish(v2)), 'deleted');
-  // An edit made after the deletion, of a version it removed, can't come back either.
+  // An edit made after the deletion, by a device that hadn't seen it, keeps the address's published, so it can't come back either, with prev or without.
   assert.equal(code(s.publish(ev({ slot: 'gone', at: 20, prev: v2, body: text('v3') }))), 'deleted');
+  assert.equal(code(s.publish(ev({ slot: 'gone', at: 20, published: 0, body: text('v3, blind') }))), 'deleted');
   assert.deepEqual(s.query({ where: { kind: DELETION_KIND } }).map((e) => e.id), [del.id], 'the tombstone stays');
-  // A version made at the deletion's time is deleted with it; a first version made after starts the address again.
+  // An address first published at the deletion's time is deleted with it; one published after starts the address again.
   assert.equal(code(s.publish(ev({ slot: 'gone', at: 10, body: text('same time') }))), 'deleted');
   assert.equal(code(s.publish(ev({ slot: 'gone', at: 20, body: text('new start') }))), 'ok');
 });
@@ -428,6 +451,10 @@ test('key records: needed before the records they sign, and revocation stops rec
 
   // A revocation can't be withdrawn, and key records can't be deleted.
   assert.equal(code(s.publish(erin.issue(1, { at: 90, prev: compromised }))), 'invalid');
+  assert.equal(code(s.publish(erin.issue(1, { at: 91 }))), 'invalid', 'nor without prev');
+  // One dated before the revocations is taken, but changes nothing: they come from every version.
+  assert.deepEqual(s.publish(erin.issue(1, { at: 60, prev: k1, name: 'Laptop' })), { ok: true, current: s.current(formatAddress(me, KEY_KIND, k1.slot!))!.id });
+  assert.equal(s.keyState(me, k1.slot!)?.revoked, 'compromised');
   const del = ev({ kind: DELETION_KIND, at: 95, body: { addresses: [formatAddress(me, KEY_KIND, k1.slot!)] } });
   assert.equal(code(s.publish(del)), 'invalid');
 
@@ -441,7 +468,7 @@ test('key records: needed before the records they sign, and revocation stops rec
   refused(s.publish(ev({ at: 2_001, n: 2, body: text('k2 c') })), 'key-expired');
 });
 
-test('a fork between relays closes once each relay has both branches and the merge', () => {
+test('relays given an address\'s versions in different orders agree on its current version', () => {
   const v1 = ev({ slot: 'fork' });
   const a = ev({ slot: 'fork', at: 10, prev: v1, body: text('phone') });
   const b = ev({ slot: 'fork', at: 11, prev: v1, body: text('laptop') });
@@ -449,23 +476,13 @@ test('a fork between relays closes once each relay has both branches and the mer
   const relay2 = store();
   for (const e of [v1, a]) relay1.publish(e);
   for (const e of [v1, b]) relay2.publish(e);
-
-  // A client reading both sees two heads, and shows the newest until it merges.
-  const q = { where: { slot: 'fork' }, versions: 'all' };
-  const seen = [...relay1.query(q), ...relay2.query(q)];
-  const heads = headsOf([...new Map(seen.map((e) => [e.id, e])).values()]);
-  assert.deepEqual(contents(heads).sort(), ['laptop', 'phone']);
-  assert.equal(newest(heads)!.body.content, 'laptop');
-
-  // It merges, and gives each relay the branch it lacks when asked.
-  const merged = ev({ slot: 'fork', at: 12, prev: heads, body: text('phone and laptop') });
-  for (const relay of [relay1, relay2]) {
-    const r = relay.publish(merged);
-    assert.equal(r.ok, false);
-    for (const id of (r as { missing: string[] }).missing) assert.equal(relay.publish(seen.find((e) => e.id === id)).ok, true);
-    assert.deepEqual(relay.publish(merged), { ok: true });
-    assert.deepEqual(contents(relay.query({ where: { slot: 'fork' } })), ['phone and laptop']);
-  }
+  // Each relay is given what the other had; neither needs anything first.
+  assert.deepEqual(relay1.publish(b), { ok: true, overwrote: a.id });
+  assert.deepEqual(relay2.publish(a), { ok: true, current: b.id });
+  for (const relay of [relay1, relay2]) assert.deepEqual(contents(relay.query({ where: { slot: 'fork' } })), ['laptop']);
+  // A client that reads both picks the same version from their versions.
+  const seen = [...relay1.query({ where: { slot: 'fork' }, versions: 'all' }), ...relay2.query({ where: { slot: 'fork' }, versions: 'all' })];
+  assert.equal(currentOf(seen)!.id, b.id);
 });
 
 test('a record in forms a later version adds is refused as unsupported, not invalid; one that only names them is taken (05 §2.1)', () => {

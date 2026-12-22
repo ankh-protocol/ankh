@@ -144,14 +144,14 @@ test('expires: later than the record\'s time, and as the kind allows', () => {
   assert.match(reason(check(reid({ ...dave.issue(0), expires: at(1) }))), /cannot expire/);
 });
 
-test('published and updated: one form, and a first version is updated when published', () => {
+test('published and updated: one form, and a version is never updated before it was published', () => {
   const ev = record(dave, { slot: 'a' });
   assert.equal(ev.published, at(0));
   assert.equal(ev.updated, ev.published);
   const edit = record(dave, { slot: 'a', at: 5_000, prev: ev });
   assert.equal(edit.published, ev.published);
   assert.equal(edit.updated, at(5_000));
-  assert.match(reason(check(reid({ ...ev, updated: at(1) }))), /first version/);
+  assert.equal(check(reid({ ...ev, updated: at(1) })).valid, true, 'a version without prev may be dated after its published, as a blind edit is');
   assert.match(reason(check(reid({ ...edit, updated: at(-1) }))), /earlier than published/);
   assert.match(reason(check(reid({ ...ev, published: 1765065600000, updated: 1765065600000 }))), /published: must be a timestamp/);
   assert.match(reason(check(reid({ ...ev, created_at: 1 }))), /unknown member created_at/);

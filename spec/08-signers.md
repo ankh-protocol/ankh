@@ -147,7 +147,7 @@ The signer:
 The signer changes nothing the template has. It doesn't check the time,
 which isn't its to guard: anyone can sign a record with any time, and relays
 refuse records dated after their own clock
-([05 §2.1](05-relays.md#21-publishing-forks-and-merges)). It may show the
+([05 §2.1](05-relays.md#21-publishing-records)). It may show the
 user a time far from now when it asks (§9).
 
 A signer SHOULD make sure the key record of the key it signs with is on the
@@ -223,8 +223,10 @@ which the client publishes.
 
 The signer MUST ask the user every time, and MUST NOT let a permission allow
 any of them. A signer without the root answers `unsupported`. A new version names
-the version it replaces in `prev`, so the signer fetches the key record's
-latest version from the identity's relays first, if it doesn't keep it.
+the current version in `prev`, is dated after every version, and keeps any
+revocation one of them has ([03 §4](03-keys.md#4-changing-and-revoking-keys)),
+so the signer fetches the key record's versions from the identity's relays
+first, if it doesn't keep them.
 Disconnecting an app doesn't revoke a limited key it holds; revoking it
 does.
 

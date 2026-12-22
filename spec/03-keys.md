@@ -103,7 +103,6 @@ authenticate to one relay, and keep one settings record:
 [
   {
     "kind": "<post>",
-    "prev": { "$exists": false },
     "body.topics": { "$all": ["chess"], "$not": { "$elemMatch": { "$nin": ["chess", "go"] } } }
   },
   { "kind": "<auth>", "body.relay": "https://relay.example.com" },
@@ -113,8 +112,7 @@ authenticate to one relay, and keep one settings record:
 
 `$all` asks for every tag it lists, and `$not` with `$elemMatch` and `$nin`
 refuses any tag it doesn't, so `["go", "chess"]` matches and
-`["chess", "news"]` doesn't. Neither looks at what the text says. `prev`
-keeps the key to first versions, so it can't edit the user's other posts.
+`["chess", "news"]` doesn't. Neither looks at what the text says.
 
 Filters match what a record says, so:
 
@@ -123,11 +121,12 @@ Filters match what a record says, so:
 - **Regular records** have no address, so a key that may create them can't
   touch anything else the user published.
 - **Addressable records.** A filter on `slot` gives the key that address,
-  including versions other keys made there: it may edit them, fork them or
-  merge them. A filter on a kind without `slot`, as for posts, gives it every
-  address of that kind. `"prev": {"$exists": false}` limits it to first
-  versions, which can still fork an address the user already has, by
-  publishing a first version at its slot.
+  including what other keys wrote there: any version it signs with a later
+  `updated` replaces theirs. A filter on a kind without `slot`, as for
+  posts, gives it every address of that kind, so the chess app above can
+  replace any of the user's posts tagged `chess`, whoever wrote them. A
+  filter on `prev` doesn't help, since `prev` is optional
+  ([04 §6.1](04-records.md#61-addresses)).
 - **Deletions.** A key may sign a deletion only if a filter matches it, by
   the ids and addresses it names, as
   `{"kind": "<deletion>", "body.ids": {"$exists": false}, "body.addresses": {"$not": {"$elemMatch": {"$nin": [...]}}}}`
@@ -170,8 +169,7 @@ valid versions a verifier has at the address:
   at the earliest `updated` among those versions.
 - **Endorsed:** the ids in any version's `endorsed`. Like a revocation, an
   endorsement can't be withdrawn.
-- **Until:** the earliest `until` among the heads (04 §6.1); none if no head
-  has one.
+- **Until:** the current version's `until` (04 §6.1); none if it has none.
 
 A verifier that has no valid key record for a key can't check records signed
 with it. They are **unresolved** ([04 §2](04-records.md#2-validation)).
@@ -179,14 +177,18 @@ with it. They are **unresolved** ([04 §2](04-records.md#2-validation)).
 ## 4. Changing and revoking keys
 
 To change a key's name or `until`, or to revoke it, the root publishes a new
-version of its key record, with the current heads as `prev`. A new version
+version of its key record, with the current version as `prev`. A new version
 keeps the key's `allow`: its limits never change (§1.1).
 
 Revocation is permanent:
 
-- A version that replaces a revoked version MUST have a `revoked` field, and if
-  any version it replaces says `compromised`, so MUST it. Stores refuse
-  anything else ([04 §6.4](04-records.md#64-rules-for-storing-versions)).
+- A version whose `updated` is later than a revoked version's MUST have a
+  `revoked` field, and if any such version says `compromised`, so MUST it.
+  Stores refuse anything else, against the versions they have
+  ([04 §6.4](04-records.md#64-rules-for-storing-versions)), so the current
+  version shows the revocation. One without it that a store took before it
+  had the revocation changes nothing either: a key's state takes revocations
+  from every version (§3).
 - Key records can't be deleted ([04 §8](04-records.md#8-deletion)).
 
 The two reasons:

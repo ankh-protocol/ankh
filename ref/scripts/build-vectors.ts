@@ -480,13 +480,13 @@ function keyVectors() {
   const regular = (n: number, o: { at: number; body: Body; kind?: string }): AnkhRecord =>
     createRecord({ author: id, signer: heidi.signing(n), kind: o.kind ?? K.statement, published: at(o.at), body: o.body });
   /** An addressable record, by Heidi with signing key n. */
-  const addressable = (n: number, o: { at: number; kind: string; slot: string; body: Body; prev?: AnkhRecord | AnkhRecord[] }): AnkhRecord => {
+  const addressable = (n: number, o: { at: number; kind: string; slot: string; body: Body; prev?: AnkhRecord | AnkhRecord[]; published?: string }): AnkhRecord => {
     const prev = o.prev === undefined ? undefined : Array.isArray(o.prev) ? o.prev : [o.prev];
     return createRecord({
       author: id,
       signer: heidi.signing(n),
       kind: o.kind,
-      published: prev?.map((p) => p.published).sort()[0],
+      published: o.published ?? prev?.map((p) => p.published).sort()[0],
       updated: at(o.at),
       slot: o.slot,
       prev: prev?.map((p) => p.id),
@@ -552,10 +552,14 @@ function keyVectors() {
     },
     { name: 'laptop article, addressable: valid', record: fromLaptop },
     { name: 'an edit of the laptop article (prev, the same published): valid', record: laptopEdit },
-    { name: 'another edit of the laptop article, made without seeing the first, so the address forks: valid', record: laptopFork },
+    { name: 'another edit of the laptop article, made without seeing the first and dated before it, so an old version: valid', record: laptopFork },
     {
-      name: 'a merge of the two edits (prev names both): valid',
+      name: 'a version that takes in both edits (prev names both): valid',
       record: addressable(1, { at: 210_000, kind: K.article, slot, prev: [laptopEdit, laptopFork], body: { title: 'Hello', content: 'Hello from my laptop.', topics: ['ankh', 'pq'] } }),
+    },
+    {
+      name: 'an edit of the laptop article without prev, from a client that didn\'t look at what was there, keeping its published: valid, and current',
+      record: addressable(1, { at: 220_000, kind: K.article, slot, published: fromLaptop.published, body: { title: 'Hello', content: 'Hello from my laptop, again.', topics: ['ankh', 'pq'] } }),
     },
     { name: 'tablet statement, regular: valid; the key was retired, so no warning', record: fromTablet },
     { name: 'deletion of the tablet statement by its id, from the laptop: valid', record: regular(1, { at: 360_000, kind: DELETION_KIND, body: { ids: [fromTablet.id] } }) },
@@ -750,7 +754,7 @@ function keyVectors() {
     { name: 'current posts, newest published first', query: { where: { kind: K.post } } },
     { name: 'current statements, newest published first', query: { where: { kind: K.statement } } },
     { name: 'every version of the laptop article', query: { where: { kind: K.article, slot }, versions: 'all' } },
-    { name: 'the heads of the laptop article\'s address: one, after the merge', query: { where: { author: id, kind: K.article, slot } } },
+    { name: 'the laptop article\'s address: its current version, the one with the latest updated', query: { where: { author: id, kind: K.article, slot } } },
     { name: 'a body array field: only records whose kinds index it, so not the phone note', query: { where: { 'body.topics': 'ankh' } } },
     { name: 'a negation on a body path: still only records whose kinds index it', query: { where: { kind: { $in: [K.post, K.note] }, 'body.topics': { $ne: 'nostr' } } } },
     { name: 'a range on an array: both bounds met by one element, so not ["ankh", "pq"], whose elements each meet only one', query: { where: { 'body.topics': { $gt: 'b', $lt: 'p' } } } },
@@ -828,7 +832,7 @@ function keyVectors() {
   const counts = [
     { name: 'current posts: one per address', query: { where: { kind: K.post } } },
     { name: 'current statements: one per regular record', query: { where: { kind: K.statement } } },
-    { name: 'articles: one per address, though it has had several heads', query: { where: { kind: K.article } } },
+    { name: 'articles: one per address, though it has several versions', query: { where: { kind: K.article } } },
     { name: 'every version of the laptop article', query: { where: { kind: K.article, slot }, versions: 'all' } },
     { name: 'reactions to Ivy\'s post', query: { where: { kind: K.reaction, slot: ivyPostAddress } } },
     { name: 'records with the topic ankh: regular records and addresses together', query: { where: { 'body.topics': 'ankh' } } },
@@ -865,6 +869,7 @@ function keyVectors() {
   const v2a = byIvy(600_700, v1.slot!, lounge, 'First, edited.', v1);
   const v2b = byIvy(600_800, v1.slot!, lounge, 'First, edited elsewhere.', v1);
   const v2c = byIvy(600_900, v1.slot!, lounge, 'First, edited a third time.', v1);
+  const v2d = byIvy(600_650, v1.slot!, lounge, 'First, edited on a slow clock.', v1);
   const judyNote = createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.note, published: at(601_000), space: den, body: { content: 'Never mind.' } });
   const judyDeletes = createRecord({ author: judy.identity, signer: judy.signing(0), kind: DELETION_KIND, published: at(601_100), space: den, body: { ids: [judyNote.id] } });
   const publisher = new Store(() => T0 + 20_000_000_000);
@@ -892,8 +897,9 @@ function keyVectors() {
     step('a post in it by Judy, who has no role: restricted', judyLounge),
     step('Ivy\'s post in it, sent anonymously', v1),
     step('an edit of it', v2a, ivy.identity),
-    step('another edit of the first version, sent anonymously, who may see the space but not read it: no forked', v2b),
-    step('a third edit of the first version, sent by Ivy, who may read it: forked lists the other heads', v2c, ivy.identity),
+    step('another edit of the first version, made without seeing the first, sent anonymously, who may see the space but not read it: nothing about the version it overwrote', v2b),
+    step('a third edit of the first version, sent by Ivy, who may read it: overwrote names the version it replaced without naming it', v2c, ivy.identity),
+    step('an edit of the first version dated before the current one, sent by Ivy: kept as history, and current names the current version', v2d, ivy.identity),
   ];
 
   return {

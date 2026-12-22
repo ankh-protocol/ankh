@@ -224,13 +224,13 @@ export const testKinds = kinds(...Object.values(DEFINITIONS));
 
 const keyRecords = new Map<string, AnkhRecord>();
 
-/** The versions a test record replaces, as `prev`: one, or several for a merge. */
+/** The versions a test record replaces, as `prev`: one, or several it takes in. */
 function prevOf(prev: AnkhRecord | AnkhRecord[] | undefined): string[] | undefined {
   if (prev === undefined) return undefined;
   return (Array.isArray(prev) ? prev : [prev]).map((p) => p.id);
 }
 
-/** A later version's `published`: the earliest of the versions it replaces. */
+/** A later version's `published`: the earliest of the versions it replaces (04 §6.4). */
 function publishedOf(prev: AnkhRecord | AnkhRecord[] | undefined): string | undefined {
   if (prev === undefined) return undefined;
   return (Array.isArray(prev) ? prev : [prev]).map((p) => p.published).sort()[0];
@@ -280,19 +280,20 @@ export type TestIdentity = ReturnType<typeof makeIdentity>;
  * ms after T0. With a `slot` it is addressable, an `article` unless `kind`
  * says otherwise; without, it is regular, a `statement` unless `kind` says
  * otherwise. A later version passes the version it replaces as `prev` (or the
- * versions, for a merge), and keeps their `published`. With `space`, it is in
+ * versions it takes in), and keeps their `published`; one that names none
+ * gives `published`, in ms after T0, if it isn't `at`. With `space`, it is in
  * that space (11 §2).
  */
 export function record(
   who: TestIdentity,
-  o: { kind?: string; slot?: string; space?: string; at?: number; prev?: AnkhRecord | AnkhRecord[]; body?: Body; expires?: number; n?: number; signer?: Signer; nonce?: number; work?: number } = {},
+  o: { kind?: string; slot?: string; space?: string; at?: number; published?: number; prev?: AnkhRecord | AnkhRecord[]; body?: Body; expires?: number; n?: number; signer?: Signer; nonce?: number; work?: number } = {},
 ): AnkhRecord {
   const addressable = o.slot !== undefined;
   return createRecord({
     author: who.identity,
     signer: o.signer ?? who.signing(o.n ?? 0),
     kind: o.kind ?? (addressable ? K.article : K.statement),
-    published: addressable ? publishedOf(o.prev) : at(o.at),
+    published: addressable ? (o.published === undefined ? publishedOf(o.prev) : at(o.published)) : at(o.at),
     updated: addressable ? at(o.at) : undefined,
     slot: o.slot,
     space: o.space,

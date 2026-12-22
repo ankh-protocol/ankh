@@ -425,7 +425,7 @@ follows from something Ankh does that Nostr doesn't:
 | `kind` | `kind` | |
 | `d` tag | `slot` | Addressable records have an address |
 | `expiration` tag | `expires` | Relays enforce it |
-| | `prev` | Forks are merged, not overwritten |
+| | `prev` | A relay tells a client what its edit overwrote unseen |
 | `nonce` tag (NIP-13) | `nonce` | Relays count work without reading tags |
 | `h` tag (NIP-29) | `space` | Relays serve some records only to a space's members |
 | `tags`, `content` | `body` | Relays query a structured body without knowing what it means |
@@ -441,8 +441,9 @@ The members that look redundant earn their place:
   trying each. In a key record it repeats `author`; leaving it out there would
   move the exception from the key to the kind, not remove it.
 - **`published`** could be read from an address's first version, but a store
-  that keeps only heads ([04 §6.4](../spec/04-records.md#64-rules-for-storing-versions))
-  doesn't have it, and feeds are sorted by it. Leaving it out of first
+  that keeps only current versions ([04 §6.4](../spec/04-records.md#64-rules-for-storing-versions))
+  doesn't have it, and feeds are sorted by it, and deletions go by it
+  ([04 §8](../spec/04-records.md#8-deletion)). Leaving it out of first
   versions, where it equals `updated`, would save about 40 bytes before
   compression and make every reader fall back from one member to the other.
 - **`body`** is required even when empty, as in a follow, and **`slot`** even
@@ -519,7 +520,7 @@ only about 1.5 times faster: not worth a name that says less than `nonce`.
 Nostr calls what users publish events, and an event is something that
 happens: done once, and never changed. That fits a deletion or a sign-in, but
 not a post, a profile, an article or a follow, which Ankh lets authors edit,
-version, merge and delete. A record is an account kept as evidence, signed
+version and delete. A record is an account kept as evidence, signed
 and attributable, and records can be amended without the word getting in the
 way. The alternatives each clashed with something: "object" with JSON
 objects, which Ankh's bodies and definitions are; "document" with DID
@@ -564,32 +565,84 @@ timestamp and 80 random bits, so that slots sorted in the order they were
 made. Nothing sorts by slot, though: relays order by `published` and
 `updated`, which the ULID's time only repeated, and nobody checked the two
 agreed. Nor need a slot be unique beyond its author and kind, so 65 random
-bits are plenty, and a slot repeated by mistake forks the address rather than
-overwriting it. A pattern would only have made a convention into a rule.
+bits are plenty, and a relay tells the client when a repeated slot
+overwrote something. A pattern would only have made a convention into a
+rule.
 
-### Merges instead of last write wins
+### The latest version wins, and says what it overwrote
 
 On Nostr, a client that
 publishes a replaceable event before it has synced overwrites what it hadn't
 seen, which is how people lose all their follows
 ([nips#349](https://github.com/nostr-protocol/nips/pull/349),
-[nips#1179](https://github.com/nostr-protocol/nips/issues/1179)). In Ankh a
-version names the versions it replaces in `prev`. A relay that receives an
-edit of a version that was already replaced keeps it, and answers that the
-address has forked, naming the other heads; the client merges them into a
-version whose `prev` names them all, as a merge commit does in Git. Nothing is
-lost silently, and old versions are ordinary records, which gives edit history
-and rollback ([nips#1731](https://github.com/nostr-protocol/nips/issues/1731)).
+[nips#1179](https://github.com/nostr-protocol/nips/issues/1179)). Ankh fixes
+that by granularity: a follow is a record of its own, its slot the identity
+followed ([04 §5.2](../spec/04-records.md#52-definitions)), as are reactions,
+reposts and reports, and posts have random slots. What is left at one
+address that two devices might both edit is a profile, a relay list, an
+article, a space's settings, a key's name. For those, an address's current
+version is the one with the latest `updated`, as on Nostr, and every store
+that has the same versions agrees on it, in whatever order they came: a
+last-writer-wins register, which converges without anyone acting.
 
-An earlier draft refused such an edit outright, with `prev` naming a single
-version that had to be the relay's current head. That keeps one relay's
-history a line, but not the network's: when two relays each accept a
-different edit, neither will take the other's branch, so the merge reaches
-only one of them, and the fork never closes. Relays couldn't sync with each
-other either. Accepting every version whose predecessors the relay has, and
-naming all of them in a merge, means relays given the same records agree on
-the heads, in whatever order they arrive. `prev` is an array even for one
-version, so there is one way to write it.
+What Nostr lacks is knowing it happened. A version's `prev` names what its
+author had seen, and when it becomes current without naming the version it
+replaced, the relay answers `overwrote`
+([05 §2.1](../spec/05-relays.md#21-publishing-records)). A client that cares
+fetches that version, which is still there as an old one, and publishes
+another that takes in both. A client that doesn't care, or doesn't know what
+is there, leaves out `prev` and writes anyway: "I see it, but I don't care"
+is a version without `prev`, and needs nothing first. Old versions are
+ordinary records, which gives edit history and rollback
+([nips#1731](https://github.com/nostr-protocol/nips/issues/1731)).
+
+`prev` also keeps a slow clock from losing an edit to the version it edited:
+a version's `updated` must be later than that of every version it names, so
+a client sets it past them if its clock says otherwise. Clocks that run fast
+are bounded by relays, which refuse records dated more than ten minutes
+ahead ([05 §2.1](../spec/05-relays.md#21-publishing-records)).
+
+Two earlier drafts made `prev` decide. The first refused an edit unless its
+`prev` named the relay's current version, which kept one relay's history a
+line but not the network's: two relays that each took a different edit would
+never take the other's, and couldn't sync. The second kept a graph, as Git
+does: every version whose `prev` the relay had was taken, the versions no
+other named were the address's heads, a relay answered `forked` when there
+were several, and clients merged them in a version naming them all, showing
+the newest head meanwhile. Nothing was lost, and stores given the same
+versions agreed on the heads, but not on the value until someone merged, and
+it cost what such graphs cost elsewhere:
+
+- **History had to travel whole.** A relay refused a version with `missing`
+  until it had every version before it, back to the first, so an address
+  couldn't be published to a relay that hadn't been given its history, nor
+  at all once every relay had dropped an old version. CouchDB's revision
+  trees and Matrix's backfill of `prev_events` have the same burden.
+- **Forks waited on clients.** A client that showed the newest head and never
+  merged left the fork open, which is how conflicts pile up unseen in
+  CouchDB, and why many applications on Riak, whose siblings were kept for
+  clients to resolve, turned on last write wins instead. Two devices merging
+  the same heads made two merges, a new fork.
+- **It bought little.** Once follows were one record each, the case the graph
+  was for was rare, and where it happened, the newest head was what readers
+  saw anyway. The same takeover that a stale write is under last write wins
+  was open to any key that could publish a first version at the slot
+  ([03 §1.1](../spec/03-keys.md#11-limited-keys)).
+
+AT Protocol stopped relying on `prev` in repository commits, made optional
+in its third version of repositories, but it can: each repository has one
+host that orders its writes. Ankh has no such
+host, so it keeps `prev`, as a record of what the author saw, and lets the
+latest version win. `prev` is an array even for one version, so there is one
+way to write it.
+
+Deleting an address went by `updated` while `prev` chained versions to what
+they replaced, and a later version naming a deleted one was refused. Without
+that, an edit made after a deletion, by a device that hadn't seen it, would
+bring the address back. So a deletion goes by `published`, which every
+version of an address keeps: it removes and refuses every version of an
+address first published by then, however late each was made, and an address
+published after it starts again ([04 §8](../spec/04-records.md#8-deletion)).
 
 ### Addresses are `ankh:` URIs
 
@@ -666,7 +719,7 @@ on purpose, and its absence means the record is regular.
 
 What a kind's slot holds, whether its records are regular or addressable, and
 whether they may expire are said by its definition, and relays enforce them.
-Whether references to it pin a version, and how to merge two edits, are for
+Whether references to it pin a version, and how to combine two edits, are for
 the clients that use it, and its `kind-info` says so. The protocol defines
 only the means, and the core kinds relays act on: definitions themselves,
 key records, deletions and authentication.
@@ -1318,7 +1371,7 @@ the protocol had started there rather than translating Nostr's messages:
 - **Statuses and error codes** instead of prefixes in strings. The status is
   what HTTP software (retries, caches, monitoring) understands; the code is
   what clients act on, since several share a status; and data such as the
-  ids `missing` lists is a member, not text to parse.
+  key `key-missing` names is a member, not text to parse.
 - **Cursors for paging** instead of Nostr's `until`, which repeats or skips
   records that share a timestamp.
 - **Server-Sent Events for live queries.** A subscription is a query whose
@@ -1438,7 +1491,7 @@ Making Din's signer serve all four showed what else to leave behind:
   year to head every feed. But a signer guards only its own clients, and
   anyone can sign a record with any time, so relays now refuse records dated
   more than ten minutes ahead of their clocks
-  ([05 §2.1](../spec/05-relays.md#21-publishing-forks-and-merges)), which
+  ([05 §2.1](../spec/05-relays.md#21-publishing-records)), which
   stops future-dating for everyone. The signer still fills in `author` and
   `key` when the template leaves them out, as NIP-07's fills in `pubkey`.
   But `key`, unlike `pubkey`, is the signer's choice, so a client that has

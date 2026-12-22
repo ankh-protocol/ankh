@@ -90,7 +90,7 @@
       }
     },
     {
-      "name": "another edit of the laptop article, made without seeing the first, so the address forks: valid",
+      "name": "another edit of the laptop article, made without seeing the first and dated before it, so an old version: valid",
       "record": {
         "id": "bafkreiccad2zn7bezqmtidclxvpuwvsapnqgqek4xtutn7np4dg7fzgrcq",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
@@ -119,7 +119,7 @@
       }
     },
     {
-      "name": "a merge of the two edits (prev names both): valid",
+      "name": "a version that takes in both edits (prev names both): valid",
       "record": {
         "id": "bafkreiez2i7xz247gg2at3u5auogrzdtmmzbe6zza36k45klpt6vlzab4u",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
@@ -141,6 +141,32 @@
           ]
         },
         "sig": "OSKeNWddnzWB9qUzT6bsct7gIgwRqCuAMMfwQlLV_YdN-zbO9ddEKEIqNiQeGyjKLwn2Dv7FYlIm5RFpdrcmdrCmu_n7TnIaRhs_n2rVtcKsqD642lqpbqcUR4cH9LdrpV1xxYihhN9p_qjpD_bSYdBakFZNevBsTwrezEbYtlpd3WzJ0yT7vNV1f0hJ9I2_6xkPVuN-OFSucQBSWcX8kCYDe-OqcGISGEKXwxNEe6LLNqmdWdFD_41m3sFApsOZsZeMb7Pn3Yg3WNohsJ--fGoX7sfbYeOfLEEjMR1fN530cug5yzqVJe9JUeX4X_OaWP7FpM8g561sWTjsymiwQ1KiIcE6BH2I917G_dOhka3W50LJeN-uW8NxYPrpagn2p3q8Dd4PU2521Zi9DT5Nsh-TCIKWbFwwVyIRJzza25iY7XNTLmJkjjYEo7YYfr_fVJ9ipA3ueQM05NPrK1V2-l1VXMZ_aD-HCaJgGxeqs-5lWcdbS9eZ9GkyPZ143ndav6Mj9To4u64WM5Exb5tZabsPk9ErOS66N4p_4cs2BeDM8_4TAuNprVV3Z5rRq2DzKxr7WPn8o1H-dDeH22vYf6YNooEhi_7dKY2nHvzbZGzS_k1Rzk1JsoBKsqa03Zo1_0DSoKZFe61VMfj3WTHYFK7_f9HTV6Ibqo-CN1C84GMNOiLIIDY5S8MWvu4qDBqowk60Vosl2gxmxmiMO9ym-a126lHs5UjC8ezQ5lNqy6IMdTpem4pryEyRyCYvRv5tGjUM86GaWvqbZLRz_HLSHNAytYQtMGjPlxLynKHexgjyskvHn30EmZsoxgWUG6mNNStHu2y8FcAgOwWFhC_S2LwUdf1I7NF2LIo-6-CY4IpiAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": true,
+        "signer": "bafkreib4cgkw6okvheqpvrcxmvd2ows2w3wngosk5zmudfvfeh3xexzzvi",
+        "warn": false
+      }
+    },
+    {
+      "name": "an edit of the laptop article without prev, from a client that didn't look at what was there, keeping its published: valid, and current",
+      "record": {
+        "id": "bafkreigsnmfpyvd5tueco7ajsumrpkhsyrsstiey2b74c6hh7rm74ifq4m",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreib4cgkw6okvheqpvrcxmvd2ows2w3wngosk5zmudfvfeh3xexzzvi",
+        "kind": "bafkreifsr652un2tzbmalimp22omea3zztrlzlxppe7ybg62hrtpclnxaa",
+        "published": "2025-12-07T00:03:00.000Z",
+        "updated": "2025-12-07T00:03:40.000Z",
+        "slot": "g243da44qftve",
+        "body": {
+          "title": "Hello",
+          "content": "Hello from my laptop, again.",
+          "topics": [
+            "ankh",
+            "pq"
+          ]
+        },
+        "sig": "OZktJJxKsPcyiug4oZ4bP5F5JpZsFoHcqKyu2ScQHXe7ijYPgnmPA_3rl3bzVt-bIQvBc3NoQsUp1hQGbzb_4l0rR7cmwWgfv2sfwrFBiW4vJHRFr5_xvzWRn6SzBGUlicNvH44mRTJ5tWewBhu6lUb7tJiEWQZ9OJRZzM4Bz0DRsjzc9nB6CpM6v97pt5Ujcx5L9GeeQ0FEFPkLhJgVtrK26jy3RBaeQ3TVRXFBQXX8vDaWdrDU_qnuCiiSMedaNloxPnnSTnfk6_Jq3cdt-jJOnMUpXcyMoiJ0cY1wzBqSqFyoWUriIsniGgsBBsmIPw3Y1LVWbArv5YwtRP04zi_O5iC5sfA1ORg_Fui-AWOG9PRIj1oM8BO0o2rMMxsxxdnYIEdJa-thDV2TqNh0klqlvauHb3EJRMNZu4k_N-8NbR9jtsq5RsHS-3jLZJroThpVFlaSGXbKcdH1t704iyKENPDMcxlcRU7HJ-unnzYuBrUUcExDM4mB5QrPxZ0MXOjZ3ClKIqDPqnMOHEWIg1RZqhGP6WzjZtIulMI3m9NtpD8YwYnfUCYKt3Ck1hoZ9nvWzu3RVqmLSxs_wcP7QP-IzruVkaKOvULll-2ceUN54Fp_JU7xM9BM-kudm3dvPPEtpq5UqxzE7Rb0tt1tfpJ_hll3zFiyNNPFGMmdqW9qyZMjqF1wx7551Ay7GX5icy2JHC5N66UDQufuJYJ1mjH515Me93CSV1zEk6wSIID9tYw8tlMDOT3ony9xoMFVeeIhNs1w2NZHYsGjeqiPkxEcxcY2hUiOo9nNsgk8kvW1nC8UqR5JoDHtORnD887vtIafnhU_JV_EQpitnJzSO6lWMbytJ0_d-PLCFEqqAAAAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": true,

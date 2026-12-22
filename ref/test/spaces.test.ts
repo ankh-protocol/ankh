@@ -7,7 +7,7 @@ import { formatAddress, parseAddress, parseSpace } from '../src/address.ts';
 import { publishResponse, type ErrorBody, type ErrorCode } from '../src/http.ts';
 import { AUTH_KIND, DELETION_KIND, MEMBER_KIND, REMOVAL_KIND, SPACE_KIND } from '../src/kinds.ts';
 import type { Filter } from '../src/query.ts';
-import { createRecord, referenceTo, type AnkhRecord, type Body } from '../src/record.ts';
+import { addressOf, createRecord, referenceTo, type AnkhRecord, type Body } from '../src/record.ts';
 import type { PutResult, Store } from '../src/store.ts';
 import { validateRecord } from '../src/validate.ts';
 import { at, K, makeIdentity, record, storeWith, T0, testKinds, text, type TestIdentity } from './helpers.ts';
@@ -188,7 +188,7 @@ test('the same author, kind and slot are different addresses in a space and in p
   const publicFollow = record(alice, { kind: K.follow, slot: bob.identity, body: {} });
   const clubFollow = record(alice, { kind: K.follow, slot: bob.identity, space: SPACE, body: {} });
   assert.deepEqual(s.publish(publicFollow), { ok: true });
-  assert.deepEqual(s.publish(clubFollow, alice.identity), { ok: true }, 'not a fork of the public follow');
+  assert.deepEqual(s.publish(clubFollow, alice.identity), { ok: true }, 'not another version of the public follow');
   assert.equal(s.query({ where: { kind: K.follow, author: alice.identity } }, undefined, alice.identity).length, 1);
   assert.equal(s.query(inClub({ kind: K.follow }), undefined, alice.identity).length, 1);
   // A version can't move a record into a space.
@@ -206,7 +206,7 @@ test('a reference to a record in a space names the space, and replies to it are 
   assert.equal(referenceTo(outside).space, undefined);
   // A reply in the club to each: the same author, kind and slot, told apart by space.
   const reply = (n: number, to: AnkhRecord) => record(bob, { kind: K.post, slot: postSlot(n), space: SPACE, body: text('re', { reply: referenceTo(to) }) });
-  s.publish(member(bob, 'writer', { at: 1, prev: s.heads(formatAddress(club.identity, MEMBER_KIND, bob.identity, SPACE))[0] }), club.identity);
+  s.publish(member(bob, 'writer', { at: 1, prev: s.current(formatAddress(club.identity, MEMBER_KIND, bob.identity, SPACE)) }), club.identity);
   for (const r of [reply(2, inside), reply(3, outside)]) assert.deepEqual(s.publish(r, bob.identity), { ok: true });
   const to = { 'body.reply.author': alice.identity, 'body.reply.kind': K.post, 'body.reply.slot': postSlot(1) };
   assert.equal(s.query(inClub(to), undefined, bob.identity).length, 2);
@@ -244,7 +244,7 @@ test('moderators remove records from a space, by address and by id, and members 
   refused(s.publish(removal(bob, 10), bob.identity), 'restricted');
 
   // Bob becomes a moderator, and removes them.
-  const bobMember = s.heads(formatAddress(club.identity, MEMBER_KIND, bob.identity, SPACE))[0]!;
+  const bobMember = s.current(formatAddress(club.identity, MEMBER_KIND, bob.identity, SPACE))!;
   assert.deepEqual(s.publish(member(bob, 'moderator', { at: 5, prev: bobMember }), club.identity), { ok: true });
   assert.deepEqual(s.publish(removal(bob, 11), bob.identity), { ok: true });
   assert.deepEqual(s.query(inClub({ kind: { $in: [K.post, K.statement] } }), undefined, alice.identity), []);
@@ -288,16 +288,20 @@ test('deleting the space record deletes the space', () => {
   refused(s.publish(post(alice, postSlot(2), 'anyone?', { at: 40 }), alice.identity), 'space-missing');
 });
 
-test('a publish answer lists forked heads in a space only to those who may read it', () => {
+test('a publish answer names other versions in a space only to those who may read it', () => {
   // A discoverable space, so that someone who may not read it can still send a writer's records.
   const s = clubStore({ discoverable: true });
   const v1 = post(alice, postSlot(1), 'v1');
   s.publish(v1, alice.identity);
   s.publish(post(alice, postSlot(1), 'v2', { at: 10, prev: v1 }), alice.identity);
+  const v2 = s.current(addressOf(v1))!;
   const fromMallory = s.publish(post(alice, postSlot(1), 'v3', { at: 11, prev: v1 }), mallory.identity);
-  assert.deepEqual(fromMallory, { ok: true }, 'no forked heads for someone who may not read the space');
-  const fromBob = s.publish(post(alice, postSlot(1), 'v4', { at: 12, prev: v1 }), bob.identity);
-  assert.equal(fromBob.ok && 'forked' in fromBob && fromBob.forked?.length, 2);
+  assert.deepEqual(fromMallory, { ok: true }, 'nothing about other versions for someone who may not read the space');
+  assert.deepEqual(s.publish(post(alice, postSlot(1), 'v0', { at: 5, prev: v1 }), mallory.identity), { ok: true });
+  const v3 = s.current(addressOf(v1))!;
+  assert.notEqual(v3.id, v2.id);
+  assert.deepEqual(s.publish(post(alice, postSlot(1), 'v4', { at: 12, prev: v1 }), bob.identity), { ok: true, overwrote: v3.id });
+  assert.deepEqual(s.publish(post(alice, postSlot(1), 'v1.5', { at: 6, prev: v1 }), bob.identity), { ok: true, current: s.current(addressOf(v1))!.id });
 });
 
 test('a key\'s allow that names no space signs nothing in one', () => {

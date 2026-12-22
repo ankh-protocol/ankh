@@ -35,11 +35,16 @@ function world(): { mem: Store; sql: Store; records: AnkhRecord[] } {
   const articles: AnkhRecord[] = [];
   for (let i = 0; i < 12; i++) {
     const who = pick(people, i);
-    const v1 = record(who, { slot: `article-${i}`, at: at(), body: { title: `Title ${i} on ${pick(TOPICS, i)}`, topics: [pick(TOPICS, i)], content: `Body ${i}`, image: { url: `https://example.com/${i}.png`, width: 100 * i } } });
+    const t1 = at();
+    const v1 = record(who, { slot: `article-${i}`, at: t1, body: { title: `Title ${i} on ${pick(TOPICS, i)}`, topics: [pick(TOPICS, i)], content: `Body ${i}`, image: { url: `https://example.com/${i}.png`, width: 100 * i } } });
     publish(v1);
     articles.push(v1);
     if (i % 3 === 0) publish(record(who, { slot: `article-${i}`, at: at(), prev: v1, body: { title: `Title ${i}, edited`, topics: [pick(TOPICS, i + 1)] } }));
-    if (i % 4 === 0) publish(record(who, { slot: `article-${i}`, at: at(), prev: v1, body: { title: `Title ${i}, forked` } }));
+    if (i % 4 === 0) publish(record(who, { slot: `article-${i}`, at: at(), prev: v1, body: { title: `Title ${i}, edited elsewhere` } }));
+    // An edit that arrives last but is dated before the others: an old version as soon as it's stored.
+    if (i % 6 === 0) publish(record(who, { slot: `article-${i}`, at: t1 + 1, prev: v1, body: { title: `Title ${i}, edited on a slow clock` } }));
+    // An edit without prev, by a client that didn't look.
+    if (i % 5 === 0) publish(record(who, { slot: `article-${i}`, at: at(), published: t1, body: { title: `Title ${i}, edited blind` } }));
   }
   // Listings, priced with ties, some without a price.
   for (let i = 0; i < 40; i++) {
@@ -141,11 +146,21 @@ test('a page that reads its limit of records without finding enough ends short, 
   assert.deepEqual(all, mem.query(q).map((e) => e.id));
 });
 
-test('a deleted address can\'t come back, and heads are kept as versions arrive and go', () => {
+test('a deleted address can\'t come back, and the current version is kept as versions arrive and go', () => {
   const { sql, mem } = world();
   for (const s of [mem, sql]) {
-    const heads = s.query({ where: { kind: K.article, slot: 'article-0' } });
-    assert.equal(heads.length, 2, 'article-0 forked');
+    const current = s.query({ where: { kind: K.article, slot: 'article-0' } });
+    assert.deepEqual(current.map((e) => e.body.title), ['Title 0, edited blind'], 'the latest updated, though another arrived after it');
+    assert.equal(s.query({ where: { kind: K.article, slot: 'article-0' }, versions: 'all' }).length, 5);
+  }
+  // A version dated before the current one, arriving last, doesn't become current.
+  const who0: TestIdentity = people[0]!;
+  const late = record(who0, { slot: 'order', at: 40_000_002, body: { title: 'late' } });
+  const early = record(who0, { slot: 'order', at: 40_000_001, published: 40_000_000, body: { title: 'early' } });
+  for (const s of [mem, sql]) {
+    assert.deepEqual(s.publish(late), { ok: true });
+    assert.deepEqual(s.publish(early), { ok: true, current: late.id });
+    assert.deepEqual(s.query({ where: { slot: 'order' } }).map((e) => e.body.title), ['late']);
   }
   const who: TestIdentity = people[0]!;
   const v1 = record(who, { slot: 'later', at: 50_000_000, body: { title: 'x' } });

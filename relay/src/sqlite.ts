@@ -15,7 +15,6 @@
 import { DatabaseSync, type StatementSync, type SQLInputValue } from 'node:sqlite';
 import {
   addressOf,
-  headsOf,
   isAddressable,
   isObject,
   namesSpaces,
@@ -47,7 +46,7 @@ CREATE TABLE IF NOT EXISTS records (
   updated TEXT NOT NULL,
   expires TEXT,
   received TEXT NOT NULL,
-  head INTEGER NOT NULL,
+  current INTEGER NOT NULL,
   tie TEXT NOT NULL,
   json TEXT NOT NULL
 );
@@ -63,12 +62,12 @@ CREATE TABLE IF NOT EXISTS terms (
   published TEXT NOT NULL,
   updated TEXT NOT NULL,
   tie TEXT NOT NULL,
-  head INTEGER NOT NULL
+  current INTEGER NOT NULL
 );
-CREATE INDEX IF NOT EXISTS terms_published ON terms (field, value, published, tie, seq, head);
-CREATE INDEX IF NOT EXISTS terms_updated ON terms (field, value, updated, tie, seq, head);
+CREATE INDEX IF NOT EXISTS terms_published ON terms (field, value, published, tie, seq, current);
+CREATE INDEX IF NOT EXISTS terms_updated ON terms (field, value, updated, tie, seq, current);
 CREATE INDEX IF NOT EXISTS terms_seq ON terms (seq, field, value);
-CREATE INDEX IF NOT EXISTS terms_sorted ON terms (field, value, tie, seq, head) WHERE substr(field, -1) = '~';
+CREATE INDEX IF NOT EXISTS terms_sorted ON terms (field, value, tie, seq, current) WHERE substr(field, -1) = '~';
 CREATE VIRTUAL TABLE IF NOT EXISTS fts USING fts5 (content, tokenize = "unicode61 remove_diacritics 0");
 CREATE TABLE IF NOT EXISTS tombstones (address TEXT PRIMARY KEY, time TEXT NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS deleted (id TEXT NOT NULL, by TEXT NOT NULL, PRIMARY KEY (id, by)) WITHOUT ROWID;
@@ -105,7 +104,7 @@ const GREATEST = '\u{10FFFF}';
 const ABOVE_VALUES = new Uint8Array([0xff]);
 
 /** Changed whenever the schema is, so that an older database is refused rather than misread. */
-const SCHEMA_VERSION = 6;
+const SCHEMA_VERSION = 7;
 
 const TRUE = new Uint8Array([1]);
 const FALSE = new Uint8Array([0]);
@@ -371,7 +370,7 @@ export class SqliteBackend implements Backend {
       const address = isAddressable(e) ? addressOf(e) : null;
       const updated = e.updated ?? e.published;
       const { lastInsertRowid } = this.st(
-        'INSERT INTO records (id, author, kind, key, slot, space, address, published, updated, expires, received, head, tie, json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)',
+        'INSERT INTO records (id, author, kind, key, slot, space, address, published, updated, expires, received, current, tie, json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)',
       ).run(e.id, e.author, e.kind, e.key, e.slot ?? null, e.space ?? null, address, e.published, updated, e.expires ?? null, received, e.id, JSON.stringify(e));
       const seq = Number(lastInsertRowid);
       const terms: [string, Value][] = [[AUTHOR_KIND, `${e.author} ${e.kind}`]];
@@ -399,24 +398,26 @@ export class SqliteBackend implements Backend {
         // One value, since a path indexed sort goes through no array.
         if (modes.includes('sort') && (typeof values[0] === 'string' || typeof values[0] === 'number')) terms.push([`body.${path}${SORTED}`, values[0]]);
       }
-      const ins = this.st('INSERT INTO terms (field, value, seq, published, updated, tie, head) VALUES (?, ?, ?, ?, ?, ?, 1)');
+      const ins = this.st('INSERT INTO terms (field, value, seq, published, updated, tie, current) VALUES (?, ?, ?, ?, ?, ?, 1)');
       for (const [f, v] of terms) ins.run(f, v, seq, e.published, updated, e.id);
       if (text.length > 0) this.st('INSERT INTO fts (rowid, content) VALUES (?, ?)').run(seq, text.join('\n'));
-      if (address !== null) this.updateHeads(address);
+      if (address !== null) this.updateCurrent(address);
     });
   }
 
-  /** Mark which versions at an address are heads (04 §6.1), in `records` and `terms`. */
-  private updateHeads(address: string): void {
-    const rows = this.st('SELECT seq, head, json FROM records WHERE address = ?').all(address) as { seq: number; head: number; json: string }[];
-    const versions = rows.map((r) => ({ ...(JSON.parse(r.json) as AnkhRecord), seq: r.seq, head: r.head }));
-    const heads = new Set(headsOf(versions).map((v) => v.seq));
-    for (const v of versions) {
-      const head = heads.has(v.seq) ? 1 : 0;
-      if (head === v.head) continue;
-      this.st('UPDATE records SET head = ? WHERE seq = ?').run(head, v.seq);
-      this.st('UPDATE terms SET head = ? WHERE seq = ?').run(head, v.seq);
-    }
+  /**
+   * Mark which version at an address is current (04 §6.1), in `records` and
+   * `terms`: the latest `updated`, then the id that sorts first, which `tie`
+   * holds and SQLite compares as strings are compared.
+   */
+  private updateCurrent(address: string): void {
+    const rows = this.st('SELECT seq, current FROM records WHERE address = ? ORDER BY updated DESC, tie ASC').all(address) as { seq: number; current: number }[];
+    rows.forEach((v, i) => {
+      const current = i === 0 ? 1 : 0;
+      if (current === v.current) return;
+      this.st('UPDATE records SET current = ? WHERE seq = ?').run(current, v.seq);
+      this.st('UPDATE terms SET current = ? WHERE seq = ?').run(current, v.seq);
+    });
   }
 
   private deleteSeq(seq: number): void {
@@ -430,7 +431,7 @@ export class SqliteBackend implements Backend {
       const r = this.st('SELECT seq, address FROM records WHERE id = ?').get(id) as { seq: number; address: string | null } | undefined;
       if (!r) return;
       this.deleteSeq(r.seq);
-      if (r.address !== null) this.updateHeads(r.address);
+      if (r.address !== null) this.updateCurrent(r.address);
     });
   }
 
@@ -528,7 +529,7 @@ export class SqliteBackend implements Backend {
     return Math.round((n * values.length) / sample.length);
   }
 
-  /** What SQL checks of every candidate, on `records` as r: expiry, spaces, heads, and the conditions on columns. */
+  /** What SQL checks of every candidate, on `records` as r: expiry, spaces, current versions, and the conditions on columns. */
   private filters(o: Pick<ScanOptions, 'where' | 'versions' | 'now'>, conds: Cond[]): Where {
     const w = new Where();
     w.add('(r.expires IS NULL OR r.expires > ?)', o.now);
@@ -544,7 +545,7 @@ export class SqliteBackend implements Backend {
         w.add(`EXISTS (SELECT 1 FROM terms x WHERE x.seq = r.seq AND x.field = ? AND x.value IN (${c.eq.map(() => '?').join(', ')}))`, c.field, ...c.eq);
       }
     }
-    if (o.versions === 'heads') w.add('r.head = 1');
+    if (o.versions === 'current') w.add('r.current = 1');
     return w;
   }
 
@@ -627,12 +628,12 @@ export class SqliteBackend implements Backend {
 
   /**
    * Count in SQL alone, when SQL decides the filter exactly (see `exactly`)
-   * and one of its values can be looked up: for `versions: "heads"`, the
+   * and one of its values can be looked up: for `versions: "current"`, the
    * distinct addresses and regular records' ids, which a count counts
    * (05 §2.6); for `"all"`, how many records. Undefined otherwise, and the
    * Store reads the records.
    */
-  count(o: { where: Filter; versions: 'heads' | 'all'; now: string }): { count: number; items?: string[] } | undefined {
+  count(o: { where: Filter; versions: 'current' | 'all'; now: string }): { count: number; items?: string[] } | undefined {
     const exact = new Where();
     if (!exactly(o.where, exact)) return undefined;
     const lookup = this.lookups(conditions(o.where).conds)[0];
@@ -680,10 +681,10 @@ export class SqliteBackend implements Backend {
     const t = from === 'terms' ? 't' : 'r';
     const cmp = dir === -1 ? '<' : '>';
     const order = dir === -1 ? 'DESC' : 'ASC';
-    const head = from === 'terms' && w.parts.includes('r.head = 1') ? ' AND t.head = 1' : '';
+    const current = from === 'terms' && w.parts.includes('r.current = 1') ? ' AND t.current = 1' : '';
     const source = from === 'terms' ? 'terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND t.value = ?' : 'records r WHERE 1';
     const json = from === 'records' ? ', r.json' : '';
-    return `SELECT r.seq${json}, ${t}.${column} AS sv, ${t}.tie FROM ${source}${head} AND (${t}.${column} ${cmp} ? OR (${t}.${column} = ? AND ${t}.tie ${cmp} ?))${w.sql} ORDER BY ${t}.${column} ${order}, ${t}.tie ${order} LIMIT ?`;
+    return `SELECT r.seq${json}, ${t}.${column} AS sv, ${t}.tie FROM ${source}${current} AND (${t}.${column} ${cmp} ? OR (${t}.${column} = ? AND ${t}.tie ${cmp} ?))${w.sql} ORDER BY ${t}.${column} ${order}, ${t}.tie ${order} LIMIT ?`;
   }
 
   /** A run of rows in order, fetched a few at a time, growing: `first` rows, then four times as many, up to 1,024. */
@@ -714,8 +715,8 @@ export class SqliteBackend implements Backend {
   private *sortedByValue(field: string, o: ScanOptions, w: Where): Generator<Row> {
     const cmp = o.dir === -1 ? '<' : '>';
     const order = o.dir === -1 ? 'DESC' : 'ASC';
-    const head = w.parts.includes('r.head = 1') ? ' AND t.head = 1' : '';
-    const sql = `SELECT r.seq, r.json, t.value AS sv, t.tie FROM terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND substr(t.field, -1) = '${SORTED}'${head} AND (t.value ${cmp} ? OR (t.value = ? AND t.tie ${cmp} ?))${w.sql} ORDER BY t.value ${order}, t.tie ${order} LIMIT ?`;
+    const current = w.parts.includes('r.current = 1') ? ' AND t.current = 1' : '';
+    const sql = `SELECT r.seq, r.json, t.value AS sv, t.tie FROM terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND substr(t.field, -1) = '${SORTED}'${current} AND (t.value ${cmp} ? OR (t.value = ? AND t.tie ${cmp} ?))${w.sql} ORDER BY t.value ${order}, t.tie ${order} LIMIT ?`;
     const start: [SQLInputValue, string] = o.after ? [o.after.value as string | number, o.after.id] : o.dir === -1 ? [ABOVE_VALUES, GREATEST] : [-Infinity, LEAST];
     for (const r of this.run(sql, [field], o, w, 16, start)) yield this.row(r as { seq: number; json: string })!;
   }

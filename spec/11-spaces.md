@@ -262,7 +262,7 @@ in `ids` and `addresses` what to remove, as a deletion's does
   read like anything else in the space.
 - Relays treat a removal as they treat a deletion
   ([04 §8](04-records.md#8-deletion)): they remove the records it names by
-  id, and every version at each address it names whose `updated` is not
+  id, and every version at each address it names whose `published` is not
   later than the removal's `published`, keep the removal, and refuse those
   records if they come again. A relay takes a removal only if its author is
   the owner or a `moderator` (§3) when it arrives (§6.1).
@@ -277,8 +277,8 @@ The owner deletes a space by deleting its space record
 ([04 §8](04-records.md#8-deletion)), with a deletion in the space. Relays then
 treat the space as one they don't have (§6.1): they serve nothing in it to
 anyone, refuse new records in it, and SHOULD drop what they hold of it but
-its deletions and removals. A first version of the space record made after
-the deletion starts the space again, empty.
+its deletions and removals. A space record published after the deletion
+starts the space again, empty.
 
 ## 6. What relays do
 
@@ -300,9 +300,9 @@ the spaces anyone may read, and see only those and the discoverable ones.
 ### 6.1 Publishing
 
 A relay checks a record in a space after validating it
-([05 §2.1](05-relays.md#21-publishing-forks-and-merges)), and before anything
-that depends on what else it holds, such as `duplicate`, `missing`, `forked`
-or `deleted`. It asks two things:
+([05 §2.1](05-relays.md#21-publishing-records)), and before anything
+that depends on what else it holds, such as `duplicate`, `overwrote`,
+`current` or `deleted`. It asks two things:
 
 1. **Whether the request may see the space** (§6). If the relay doesn't hold
    the space record, or the request may not see the space, the relay answers
@@ -345,9 +345,10 @@ may not read the space:
   HyperLogLog registers. Records of kinds that aren't stored
   ([04 §7](04-records.md#7-expiration)), such as typing indicators, pass only
   to subscriptions that may read their space.
-- **Publishing.** The answer to publishing a record in a space lists no
-  `forked` heads ([05 §2.1](05-relays.md#21-publishing-forks-and-merges))
-  unless the request is authenticated as someone who may read the space.
+- **Publishing.** The answer to publishing a record in a space has no
+  `overwrote` or `current` ([05 §2.1](05-relays.md#21-publishing-records)),
+  which name other versions, unless the request is authenticated as someone
+  who may read the space.
 
 Each query also says which spaces it means. A filter matches records in a
 space only when it names spaces, with a condition on `space` at its top level

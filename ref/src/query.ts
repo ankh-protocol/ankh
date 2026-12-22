@@ -26,7 +26,7 @@ export interface Query {
   where: Filter;
   sort?: Record<string, 1 | -1>;
   limit?: number;
-  versions?: 'heads' | 'all';
+  versions?: 'current' | 'all';
   fields?: Fields;
   accept?: AcceptQuery;
   /** Send, with the page, every version of the key record of each key that signed a record on it (05 §3). */
@@ -357,7 +357,7 @@ export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, met
   }
   if ('limit' in q && (!Number.isSafeInteger(q.limit) || (q.limit as number) < 0)) fail('invalid', 'limit is a whole number');
   if ('maxBytes' in q && (!Number.isSafeInteger(q.maxBytes) || (q.maxBytes as number) < 0)) fail('invalid', 'maxBytes is a whole number');
-  if ('versions' in q && q.versions !== 'heads' && q.versions !== 'all') fail('invalid', 'versions is "heads" or "all"');
+  if ('versions' in q && q.versions !== 'current' && q.versions !== 'all') fail('invalid', 'versions is "current" or "all"');
   if ('fields' in q) checkFields(q.fields, q.where as Filter, meta);
   if ('keys' in q) {
     if (typeof q.keys !== 'boolean') fail('invalid', 'keys is true or false');

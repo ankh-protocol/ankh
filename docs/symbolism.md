@@ -160,9 +160,10 @@ healing. The restored eye is the endorsed record.
 
 Egypt was two lands, Upper and Lower, and its kings wore both crowns at once.
 The sign for their union, *sema-tawy*, shows two gods tying the papyrus and
-the lotus around a single windpipe. When an addressable record forks, Ankh
-doesn't let the last write win: the next version names both in `prev`, and
-wears both crowns ([04](../spec/04-records.md)).
+the lotus around a single windpipe. When two devices edit an addressable
+record apart, the relay tells the one that wrote last what it overwrote, and
+its next version names both in `prev`, and wears both crowns
+([04](../spec/04-records.md)).
 
 ## The true name
 

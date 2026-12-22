@@ -158,7 +158,7 @@ A relay that refuses a request answers with an error status and a JSON body
 saying why:
 
 ```json
-{ "error": "missing", "message": "publish the versions it replaces first", "missing": ["bafkreibbb2…44"] }
+{ "error": "key-missing", "message": "publish the key record first", "key": "bafkreig3y…3ekm" }
 ```
 
 - `error` is a code from the table below, for software. Clients act on the
@@ -177,12 +177,11 @@ saying why:
 | `future` | `403` | The record's time is more than ten minutes after the relay's clock (§2.1). |
 | `work-required` | `403` | The record has less work ([04 §1.3](04-records.md#13-proof-of-work)) than the relay asks for its kind (§5). `work` is the number of bits it asks for. |
 | `kind-refused` | `403` | The relay doesn't take records of this kind, or this definition (§6). |
-| `missing` | `409` | The record replaces versions the relay doesn't have (§2.1). `missing` lists their ids. |
 | `key-missing` | `409` | The relay doesn't have the key record for the record's key (§3). `key` is the record's `key`, the key record's slot. |
 | `kind-missing` | `409` | The relay doesn't have the definition of the record's kind (§6). `kind` is the kind. |
 | `not-found` | `404` | No definition is at this path: the relay doesn't have the kind, or the path goes under one (§6.1). |
 | `space-missing` | `409` | The relay doesn't have the space the record is in, or won't say it does, since the request may not see it ([11 §6.1](11-spaces.md#61-publishing)). `space` is the space's address. |
-| `deleted` | `410` | The record was deleted, or its address was deleted after it was made ([04 §8](04-records.md#8-deletion)). |
+| `deleted` | `410` | The record was deleted, or its address was deleted after it was first published ([04 §8](04-records.md#8-deletion)). |
 | `expired` | `410` | The record has expired ([04 §7](04-records.md#7-expiration)). |
 | `too-large` | `413` | The record or the request is over the relay's limits (§5). |
 | `unsupported` | `422` | The relay won't answer the query, or it's over the relay's limits (§2.4); or the record is in forms the relay doesn't support, such as another hash function or DID method (§2.1); or the kind is a CID of a codec or hash function it doesn't support (§6). |
@@ -194,7 +193,7 @@ take and `415` for an encoding the relay doesn't accept, carry the code `invalid
 
 ## 2. Records and queries
 
-### 2.1 Publishing, forks and merges
+### 2.1 Publishing records
 
 A client publishes a record by `POST`ing it to `/records`:
 
@@ -259,42 +258,40 @@ Content-Type: application/json
 | --- | --- |
 | `id` | The record's id. Always present. |
 | `duplicate` | `true` if the relay already had the record. The status is then `200`. |
-| `forked` | The address's other heads, when the record didn't replace them all (below). |
+| `overwrote` | The id of the version the record replaced as its address's current version without naming it in `prev` (below). |
+| `current` | The id of its address's current version, when the record isn't it (below). |
 
 A record of a kind that isn't stored ([04 §7](04-records.md#7-expiration)) is
 validated the same way, passed to the subscriptions it matches (§2.5), and
 answered `202 Accepted`, with its `id` and no `Location`: there is no query
 that would find it.
 
-The rest of this section is about addressable records. When the record's `prev` names versions the relay doesn't have (it never
-received the earlier versions of an edit, or one branch of a merge), the
-relay answers `409` with `missing`, listing their ids:
+The rest of this section is about addressable records. A relay takes a
+version whether or not it has the versions its `prev` names
+([04 §6.4](04-records.md#64-rules-for-storing-versions)), and the version
+with the latest `updated` becomes current
+([04 §6.1](04-records.md#61-addresses)). When it stores one, it tells the
+client what that did to the address:
 
-```json
-{ "error": "missing", "message": "publish the versions it replaces first", "missing": ["bafkreibbb2…44"] }
-```
+- **`overwrote`**, when the record became current and its `prev` doesn't
+  name the version that was current before, which its author hadn't seen,
+  or didn't say so:
 
-The client publishes those versions, oldest first, fetching them from other
-relays if it must, and tries again.
+  ```json
+  { "id": "bafkreiccc3…", "overwrote": "bafkreibbb2…44" }
+  ```
 
-When the relay accepts a record that doesn't replace every head at its
-address (an edit of a version that was already replaced, or a second first
-version), the address forks ([04 §6.1](04-records.md#61-addresses)). The relay
-says so with `forked`, the ids of the address's other heads:
+  A client that cares fetches that version, and if it has changes the
+  record lacks, publishes another version that takes in both, with `prev`
+  naming both. One that doesn't care does nothing: the record is current.
 
-```json
-{ "id": "bafkreiccc3…", "forked": ["bafkreibbb2…44"] }
-```
+- **`current`**, when the record didn't become current, because the address
+  has a version with a later `updated`. The record is kept, as an old
+  version, and the client fetches the current one to see what it missed.
 
-The client fetches those heads, merges its change with theirs, and publishes
-a version whose `prev` names them all, its own record included. Where Nostr
-lets the last write win, a client that edits without having seen the latest
-version learns so at once, and nothing either device wrote is lost meanwhile.
-
-`forked` lists the other heads when the relay stored the record, and only
-then: publishing the same record again answers `duplicate` without it. A
-client that lost the first answer can't take the missing `forked` to mean
-the address has one head; it queries the address's heads (§2.2) instead.
+Either one is given only when the relay stored the record: publishing the
+same record again answers `duplicate` without them. A client that lost the
+first answer queries the address (§2.2) instead.
 
 ### 2.2 Queries
 
@@ -377,7 +374,7 @@ A query is a JSON object:
 | `where` | yes | Which records match: a filter, modeled on MongoDB's, below. `{}` matches everything. |
 | `sort` | no | One field and a direction, `1` (ascending) or `-1` (descending): `published`, `updated`, or a body path the kinds index `sort` ([04 §5.4](04-records.md#54-indexes)); or `{"meta.score": -1}`, best matches first, with `$text`. Any other is `invalid`. The default is `{"published": -1}`, or `{"updated": -1}` with `versions: "all"`. |
 | `limit` | no | At most this many records. A relay returns no more than its own `maxLimit`, and `defaultLimit` when `limit` is absent (§5). |
-| `versions` | no | `"heads"` (the default) or `"all"`. |
+| `versions` | no | `"current"` (the default) or `"all"`. |
 | `fields` | no | What to send of each record, and which `meta` values to send with it (Fields, below). Without it, each record is sent whole. |
 | `accept` | no | What the client can check: the DID methods, types of key and CIDs of the records it can take (Accept, below). Without it, what this version of Ankh defines. |
 | `keys` | no | `true` to send with the page the key records that check its records (§3.1), in a member `keys` of the answer. The default is `false`. |
@@ -650,11 +647,13 @@ subquery's `$from` (§2.3), and in a key's `allow`
 the spaces the client may read ([11 §6.2](11-spaces.md#62-reading)), so
 `{"space": {"$exists": true}}` is every space it may read.
 
-**Versions.** With `versions: "heads"`, the relay returns only the current
-heads at each matching address: one, or several where the address has
-forked. A regular record is its own head. Because every version carries the
-address's `published` ([04 §6.5](04-records.md#65-order)), editing an old
-article doesn't bring it into a window on `published`. With
+**Versions.** With `versions: "current"`, the relay returns only the current
+version of each address ([04 §6.1](04-records.md#61-addresses)), when that
+version matches: an address whose current version doesn't match isn't
+returned for an old one that does. A regular record is its own current
+version. Because versions keep their address's `published`
+([04 §6.5](04-records.md#65-order)), editing an old article doesn't bring it
+into a window on `published`. With
 `versions: "all"`, it returns every version it has, which is how clients
 fetch edit history:
 
@@ -931,7 +930,7 @@ data: {"id":"bafkreidd43…","author":"did:key:uoCQ1CJy…dKsw",…}
 - After `live`, the relay sends each record it stores that the query matches,
   and each record of a kind that isn't stored as it passes through, but only
   those its `accept` lets through (§2.2).
-  With `versions: "heads"`, that is each new head. With `$text`, live records
+  With `versions: "current"`, that is each version that becomes current. With `$text`, live records
   aren't sorted by `meta.score`: they come as they arrive.
 - With `keys` (§3.1), before the first record a key signed, stored or live,
   the relay sends every version of its key record, a `key` message each,
@@ -994,9 +993,8 @@ It counts only what its `accept` lets through (§2.2), so a client written
 for a later version, which names more, may get a larger count than one
 that doesn't.
 
-**What is counted.** With `versions: "heads"`, the default, a count is of
-regular records that match, and of addresses with a head that matches, so an
-address that has forked counts once. With `versions: "all"`, it is of
+**What is counted.** With `versions: "current"`, the default, a count is of
+regular records that match, and of addresses whose current version matches. With `versions: "all"`, it is of
 records, every version counted. Deleted and expired records
 aren't counted. A follow, a reaction or a repost is one address per author
 and target, its slot naming the target ([04 §5.2](04-records.md#52-definitions)),
@@ -1029,7 +1027,7 @@ browsers keep preflights per URL, so every count would cost two requests.
 Each relay sees part of the network, so the count a person cares about, how
 many people reacted to a post, is the size of the union of what several
 relays hold. Adding their counts would count every record they share more than
-once. Instead a relay gives, with each count of `versions: "heads"`,
+once. Instead a relay gives, with each count of `versions: "current"`,
 **HyperLogLog** registers for it, as NIP-45's `hll` does: 256 bytes that
 estimate how many distinct things were counted, and that merge across relays
 without counting any twice.
@@ -1083,7 +1081,7 @@ nearly exact. Every client computes the same number from the same registers;
 the [test vectors](../ref/vectors/) give registers and their estimates.
 
 **Limits.** Registers estimate distinct addresses and regular records, so they count what `count`
-counts with `versions: "heads"`, and there are none with `versions: "all"`. A
+counts with `versions: "current"`, and there are none with `versions: "all"`. A
 flood of real-looking identities inflates any count, merged or not, so
 clients take counts that matter from relays that keep out spam. A relay says
 in its information document whether it gives registers (§5).
@@ -1122,7 +1120,7 @@ member `keys` of the answer:
   alone, which another identity's key record may have too.
 - **Every version.** A key's state comes from all of them
   ([03 §3](03-keys.md#3-a-keys-state)), so a relay sends them all, not only
-  the heads, whatever the query's `versions`.
+  the current one, whatever the query's `versions`.
 - **Each page stands alone.** A page carries the key records of its own
   records, though an earlier page sent them, so that each page can be
   checked by itself, from a cache or not, and the relay remembers nothing
@@ -1339,7 +1337,7 @@ opens it again with a new one.
 - `kinds` is `"any"` if the relay takes any valid kind definition within its
   limits, or an array of the kinds it takes (§6).
 - `keepsVersions` says whether the relay keeps replaced versions (edit
-  history) or only heads.
+  history) or only current ones.
 - `countHll` says whether the relay gives HyperLogLog registers with counts
   (§2.7). Every relay does (§7), so it is `true`.
 - `queryMethod` says whether the relay takes queries and counts with `QUERY`
@@ -1469,8 +1467,8 @@ it MUST NOT say it speaks this version.
 
 - **HTTP**: every endpoint (§1.2), over HTTPS, with CORS (§1.4) and the
   caching headers of §1.5.
-- **Publishing**: validating every record, the core kinds' rules, forks and
-  merges (§2.1), and taking definitions (§6.2).
+- **Publishing**: validating every record, the core kinds' rules, versions
+  and what they overwrote (§2.1), and taking definitions (§6.2).
 - **Queries**: every operator and member of a query (§2.2), on every member
   of the envelope, `meta.address`, `meta.bytes` and every body path a kind
   indexes, with `versions`, paging, `fields`, `accept`, `maxBytes` and `keys` (§3.1).

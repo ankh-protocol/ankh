@@ -144,7 +144,7 @@ icon, is a media object too, named for what it is.
 ## 4. Storage, references and slots
 
 - **Kinds are addressable unless there's a good reason for them not to be.**
-  An addressable record can be fixed, rolled back, merged and deleted by
+  An addressable record can be fixed, rolled back and deleted by
   address, and allowing it costs nothing: a reference that mustn't move pins
   the version it saw. A kind is regular only when its records must never
   change: a deletion, which has to be final for relays to act on it
@@ -200,7 +200,7 @@ icon, is a media object too, named for what it is.
   messages, is an addressable kind whose slot is a `string` the client makes
   up at random when the record is first published. It needs only to differ
   from the author's other slots of that kind, and a client that repeats one
-  forks the address rather than overwriting it
+  overwrites a record, which the relay tells it
   ([04 §6.1](04-records.md#61-addresses)). Clients SHOULD
   use 13 characters drawn at random from base32's alphabet in lowercase,
   `a`–`z` and `2`–`7` ([01 §2](01-encoding.md#2-hashing)), 65 bits, which

@@ -14,7 +14,6 @@ export const ERROR_STATUS = {
   future: 403,
   'work-required': 403,
   'kind-refused': 403,
-  missing: 409,
   'key-missing': 409,
   'kind-missing': 409,
   'space-missing': 409,
@@ -33,8 +32,6 @@ export type ErrorCode = keyof typeof ERROR_STATUS;
 export interface ErrorBody {
   error: ErrorCode;
   message?: string;
-  /** With `missing`: the versions the relay doesn't have. */
-  missing?: string[];
   /** With `key-missing`: the key CID whose key record the relay doesn't have. */
   key?: string;
   /** With `kind-missing`: the kind whose definition the relay doesn't have. */
@@ -49,7 +46,10 @@ export interface ErrorBody {
 export interface PublishBody {
   id: string;
   duplicate?: true;
-  forked?: string[];
+  /** The current version the record replaced without naming it in `prev`. */
+  overwrote?: string;
+  /** The address's current version, when the record isn't it. */
+  current?: string;
 }
 
 /** The body of a definition taken at `PUT /kinds/<kind>` (05 §6). */
@@ -140,10 +140,10 @@ export function publishResponse(id: string, r: PutResult): Response<PublishBody 
   if (r.ok) {
     const body: PublishBody = { id };
     if (r.duplicate) body.duplicate = true;
-    if (r.forked) body.forked = r.forked;
+    if (r.overwrote) body.overwrote = r.overwrote;
+    if (r.current) body.current = r.current;
     return { status: r.duplicate ? 200 : 201, body };
   }
-  if (r.code === 'missing') return errorResponse('missing', r.message, { missing: r.missing });
   if (r.code === 'key-missing') return errorResponse('key-missing', r.message, { key: r.key });
   if (r.code === 'kind-missing') return errorResponse('kind-missing', r.message, { kind: r.kind });
   if (r.code === 'work-required') return errorResponse('work-required', r.message, { work: r.work });

@@ -4,6 +4,7 @@ import { CONTEXT, verifyRoot } from './algs.ts';
 import { allowOf, checkRecord, endorsedOf, issuedKey, revocationOf, timeOf, untilOf, type AnkhRecord, type Revocation } from './record.ts';
 import { KEY_KIND } from './kinds.ts';
 import { matchesRecord, type Filter } from './query.ts';
+import { currentOf } from './backend.ts';
 
 /** What the author's key records say about one signing key (03 §3). */
 export interface KeyState {
@@ -19,9 +20,9 @@ export interface KeyState {
   revokedAt?: string;
   /** The ids of the records the root endorsed, from every version, sorted; absent if none. */
   endorsed?: string[];
-  /** The earliest `until` among the current versions, if they set one. */
+  /** The current version's `until`, if it sets one. */
   until?: string;
-  /** The `name` of the newest current version, if any. */
+  /** The current version's `name`, if any. */
   name?: string;
 }
 
@@ -47,22 +48,20 @@ export function resolveKey(author: string, id: string, records: unknown[]): KeyS
   }
   if (versions.size === 0) return undefined;
   const all = [...versions.values()];
-  const replaced = new Set(all.flatMap((v) => v.prev ?? []));
-  const heads = all.filter((v) => !replaced.has(v.id));
   const revocations = all.map(revocationOf);
   const revokedAt = all.filter((v) => revocationOf(v) !== undefined).map(timeOf).sort()[0];
-  const untils = heads.map(untilOf).filter((u) => u !== undefined);
-  const newest = [...heads].sort((a, b) => (timeOf(a) !== timeOf(b) ? (timeOf(a) < timeOf(b) ? 1 : -1) : a.id < b.id ? -1 : 1))[0]!;
-  const state: KeyState = { key: issuedKey(newest), id };
-  const allow = allowOf(newest);
+  const current = currentOf(all)!;
+  const until = untilOf(current);
+  const state: KeyState = { key: issuedKey(current), id };
+  const allow = allowOf(current);
   if (allow !== undefined) state.allow = allow;
   if (revocations.includes('compromised')) state.revoked = 'compromised';
   else if (revocations.includes('retired')) state.revoked = 'retired';
   if (revokedAt !== undefined) state.revokedAt = revokedAt;
   const endorsed = [...new Set(all.flatMap(endorsedOf))].sort();
   if (endorsed.length > 0) state.endorsed = endorsed;
-  if (untils.length > 0) state.until = untils.sort()[0];
-  const name = newest.body.name;
+  if (until !== undefined) state.until = until;
+  const name = current.body.name;
   if (typeof name === 'string') state.name = name;
   return state;
 }
@@ -73,8 +72,9 @@ export function keyAllows(state: KeyState, e: AnkhRecord): boolean {
 }
 
 /**
- * 03 §4: may key record `next` replace `replaced`? A revocation can't be
- * withdrawn, and `compromised` can't be softened to `retired`.
+ * 03 §4: may key record `next`, dated after `replaced`, come after it? A
+ * revocation can't be withdrawn, and `compromised` can't be softened to
+ * `retired`.
  */
 export function canReplaceKeyRecord(next: AnkhRecord, replaced: AnkhRecord): boolean {
   const was = revocationOf(replaced);

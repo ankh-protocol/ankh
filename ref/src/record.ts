@@ -31,7 +31,7 @@ export interface Body {
 
 /**
  * A record (04 §1). A regular record has no `updated`, `slot` or `prev`; an
- * addressable record has `updated` and `slot`, and `prev` on later versions.
+ * addressable record has `updated` and `slot`, and may have `prev`.
  */
 export interface AnkhRecord {
   id: string;
@@ -48,7 +48,7 @@ export interface AnkhRecord {
   slot?: string;
   /** The space the record is in, as its space record's address (11 §2). Absent on a public record. */
   space?: string;
-  /** The versions this one replaces: one for an edit, several for a merge (04 §6.1). */
+  /** The versions at the address its author had seen and this one replaces: the current one, and any others it takes in (04 §6.1). */
   prev?: string[];
   expires?: string;
   /** Varied to give the id work (04 §1.3). */
@@ -331,8 +331,6 @@ export function checkEnvelope(x: unknown): AnkhRecord {
       if (!Array.isArray(p) || p.length === 0 || p.length > MAX_PREV) fail('invalid', `prev must be an array of 1 to ${MAX_PREV} record ids`);
       for (const v of p) checkSupportedCid(v, 'prev', 'an array of record ids');
       if (new Set(p).size !== p.length) fail('invalid', 'prev names each version once');
-    } else if (time !== published) {
-      fail('invalid', 'a first version is updated when it is published');
     }
   }
   if ('expires' in x) {
@@ -396,7 +394,7 @@ function build(fields: Record<string, unknown>, signer: Signer, work?: number): 
 /**
  * A record signed by a signing key the author issued (04 §1). With `slot`
  * it is addressable: `updated` is when this version is made, and
- * `published` defaults to it, as on a first version. Without, it is regular,
+ * `published` defaults to it, as on an address's first version. Without, it is regular,
  * made at `published`. With `work`, it finds a `nonce` that gives the id at
  * least that many bits of work before signing (04 §1.3); or `nonce` gives one.
  */

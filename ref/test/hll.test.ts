@@ -60,7 +60,7 @@ test('registers are 342 characters of base64url, decoded strictly', () => {
   assert.throws(() => hllDecode(`${s}==`), /invalid: hll/);
 });
 
-test('a store\'s registers match its count: a forked address counts once, a regular record by its id', () => {
+test('a store\'s registers match its count: an address with several versions counts once, a regular record by its id', () => {
   const zoe = makeIdentity('zoe');
   const s = storeWith(T0 + 1_000_000, [zoe]);
   const post = record(zoe, { body: text('p') });

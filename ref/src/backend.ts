@@ -25,7 +25,7 @@ export interface Position {
 export interface ScanOptions {
   /** The filter, its subqueries already replaced by the sets they produce. */
   where: Filter;
-  versions: 'heads' | 'all';
+  versions: 'current' | 'all';
   /** A field to sort by, and its direction. Ties go by id, in the same direction (05 §2.2). */
   sort: string;
   dir: 1 | -1;
@@ -78,11 +78,11 @@ export interface Backend {
   /**
    * Optionally, count what a filter (its subqueries resolved) matches without
    * the Store reading the records, when the backend can decide the filter
-   * exactly: with `versions: "heads"`, the distinct items a count counts,
+   * exactly: with `versions: "current"`, the distinct items a count counts,
    * addresses and regular records' ids (05 §2.6); with `"all"`, the count
    * alone. Undefined when it can't, and the Store reads the records.
    */
-  count?(o: { where: Filter; versions: 'heads' | 'all'; now: string }): { count: number; items?: string[] } | undefined;
+  count?(o: { where: Filter; versions: 'current' | 'all'; now: string }): { count: number; items?: string[] } | undefined;
   /** Records taken after `seq`, in the order taken, for resuming a subscription (05 §2.5). */
   since(seq: number): Iterable<Row>;
   /** The latest `seq`. */
@@ -106,11 +106,18 @@ export function comparePositions(a: Position, b: Position, dir: 1 | -1): number 
   return dir * (compareSort(a.value, b.value) || compareStrings(a.id, b.id));
 }
 
-/** The heads among some versions of one address: those no other version names in its `prev` (04 §6.1). */
-export function headsOf<T extends Pick<AnkhRecord, 'id' | 'prev'>>(versions: Iterable<T>): T[] {
-  const list = [...versions];
-  const replaced = new Set(list.flatMap((v) => v.prev ?? []));
-  return list.filter((v) => !replaced.has(v.id));
+/** The current version among some versions of one address: the latest `updated`, then the id that sorts first (04 §6.1). */
+export function currentOf<T extends Pick<AnkhRecord, 'id' | 'published' | 'updated'>>(versions: Iterable<T>): T | undefined {
+  let best: T | undefined;
+  for (const v of versions) if (best === undefined || isLater(v, best)) best = v;
+  return best;
+}
+
+/** Does version `a` come after `b` (04 §6.1)? */
+export function isLater(a: Pick<AnkhRecord, 'id' | 'published' | 'updated'>, b: Pick<AnkhRecord, 'id' | 'published' | 'updated'>): boolean {
+  const ta = a.updated ?? a.published;
+  const tb = b.updated ?? b.published;
+  return ta !== tb ? ta > tb : compareStrings(a.id, b.id) < 0;
 }
 
 /** Everything in maps. It reads every record for every query, which is fine for tests and clients' own copies. */
@@ -202,7 +209,8 @@ export class MemoryBackend implements Backend {
     const rows: Row[] = [];
     for (const row of this.records.values()) if (!isAddressable(row.record)) rows.push(row);
     for (const ids of this.addresses.values()) {
-      for (const e of headsOf([...ids].map((id) => this.records.get(id)!.record))) rows.push(this.records.get(e.id)!);
+      const e = currentOf([...ids].map((id) => this.records.get(id)!.record));
+      if (e) rows.push(this.records.get(e.id)!);
     }
     return { rows, sorted: false };
   }

@@ -13,40 +13,41 @@ test('publishing answers 201 for a new record and 200 for one the relay has', ()
   assert.deepEqual(publishResponse(k.id, s.publish(k)), { status: 200, body: { id: k.id, duplicate: true } });
 });
 
-test('retry after a lost fork acknowledgment confirms storage, not the current heads', () => {
+test('a retry after a lost answer confirms storage, and the client queries for the current version', () => {
   const store = newStore(() => T0 + 1_000_000);
   const publish = (e: ReturnType<typeof record>) => publishResponse(e.id, store.publish(e));
   assert.equal(publish(fay.issue(0)).status, 201);
   assert.equal(teach(store, DEFINITIONS.article).ok, true);
-  const v1 = record(fay, { slot: 'fork-retry', body: { content: 'original' } });
+  const v1 = record(fay, { slot: 'retry', body: { content: 'original' } });
   const a = record(fay, { slot: v1.slot, at: 1, prev: v1, body: { content: 'edit a' } });
   const b = record(fay, { slot: v1.slot, at: 2, prev: v1, body: { content: 'edit b' } });
 
-  assert.equal(publish(v1).status, 201);
-  // A genuinely missing predecessor is refused, rather than accepted as a fork.
-  const refused = publish(record(fay, { slot: v1.slot, at: 3, prev: [a, b], body: { content: 'too early' } }));
-  assert.equal(refused.status, 409);
-  assert.ok('error' in refused.body && refused.body.error === 'missing');
-  assert.deepEqual(new Set(refused.body.missing), new Set([a.id, b.id]));
-  assert.equal(publish(a).status, 201);
+  // A version is taken without the versions its prev names.
+  const early = record(fay, { slot: 'other', at: 3, prev: [a, b], body: { content: 'without its prev' } });
+  assert.deepEqual(publish(early), { status: 201, body: { id: early.id } });
 
-  // The relay generates this first reply; the retrying client never sees it.
-  assert.deepEqual(publish(b), { status: 201, body: { id: b.id, forked: [a.id] } });
+  assert.equal(publish(v1).status, 201);
+  assert.equal(publish(a).status, 201);
+  // The relay makes this first answer; the retrying client never sees it.
+  assert.deepEqual(publish(b), { status: 201, body: { id: b.id, overwrote: a.id } });
   const retry = { status: 200, body: { id: b.id, duplicate: true } };
   assert.deepEqual(publish(b), retry);
 
-  const currentHeads = () => {
+  const current = () => {
     const target = queryTarget('/query', { where: { author: b.author, kind: b.kind, slot: b.slot } });
     return store.query(checkQuery(parseQueryString(target.slice('/query?'.length)).query));
   };
-  const heads = currentHeads();
-  assert.deepEqual(new Set(heads.map((e) => e.id)), new Set([a.id, b.id]));
-  assert.equal(heads.length, 2);
-
-  const merged = record(fay, { slot: v1.slot, at: 4, prev: heads, body: { content: 'both edits' } });
-  assert.deepEqual(publish(merged), { status: 201, body: { id: merged.id } });
+  assert.deepEqual(current().map((e) => e.id), [b.id]);
+  const all = () => {
+    const target = queryTarget('/query', { versions: 'all', where: { author: b.author, kind: b.kind, slot: b.slot } });
+    return store.query(checkQuery(parseQueryString(target.slice('/query?'.length)).query));
+  };
+  // It reads the history to find what it overwrote, and takes both edits in.
+  const both = record(fay, { slot: v1.slot, at: 4, prev: [a, b], body: { content: 'both edits' } });
+  assert.deepEqual(new Set(all().map((e) => e.id)), new Set([v1.id, a.id, b.id]));
+  assert.deepEqual(publish(both), { status: 201, body: { id: both.id } });
   assert.deepEqual(publish(b), retry);
-  assert.deepEqual(currentHeads().map((e) => e.id), [merged.id]);
+  assert.deepEqual(current().map((e) => e.id), [both.id]);
 });
 
 test('a refused query becomes an error response with its code and status', () => {

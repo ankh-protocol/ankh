@@ -34,11 +34,11 @@ defines and no kind can change:
 | `author` | identity | required | required | The author's identity, a DID: in this draft its root key, as a `did:key` ([02 §1](02-identity.md#1-the-identity)). |
 | `key` | CID or key | required | required | The key that made `sig`: the slot of the key record that issued it, the key CID of a signing key the author issued or, for a limited key, the CID of its `allow` and key ([02 §3](02-identity.md#3-how-a-record-proves-its-author), [03 §1](03-keys.md#1-the-key-record)); or, in a key record and only there, the author's root, as a `did:key`. |
 | `kind` | CID | required | required | What the record is: the CID of its kind's definition (§5). |
-| `published` | timestamp | required | required | When the record was made, or for an addressable record, when its address was first published ([01 §7](01-encoding.md#7-timestamps)). The same in every version, but for a merge of two first versions (§6.4). |
-| `updated` | timestamp | not allowed | required | When this version was made. Equal to `published` on a first version, and never earlier. |
+| `published` | timestamp | required | required | When the record was made, or for an addressable record, when its address was first published ([01 §7](01-encoding.md#7-timestamps)). Kept from version to version (§6.4). |
+| `updated` | timestamp | not allowed | required | When this version was made. Never earlier than `published`. |
 | `slot` | string | not allowed | required | Which instance of the kind (§6). At most 512 characters; may be empty. |
 | `space` | address | optional | optional | The space the record is in ([11](11-spaces.md)), as the address of its space record. Absent on a public record. |
-| `prev` | array of CIDs | not allowed | optional | The `id`s of the versions this one replaces (§6): one for an edit, several for a merge. 1 to 16 of them, each once. Absent on an address's first version. |
+| `prev` | array of CIDs | not allowed | optional | The `id`s of the versions at the address its author had seen and this one replaces (§6.1): the current one, and any others whose changes it takes in. 1 to 16 of them, each once. |
 | `expires` | timestamp | optional | optional | When the record stops being valid (§7). MUST be later than the record's time. |
 | `nonce` | integer | optional | optional | Varied to give the id work (§1.3). |
 | `body` | object | required | required | What the record says (§1.1), as its kind's definition describes. May be empty. |
@@ -50,7 +50,8 @@ holds.
 
 A record's **time** is when it was made: `updated` in an addressable record,
 and `published` in a regular one. Rules that depend on when a record was made
-(keys' revocation and expiry, deletion, expiration) use it.
+(keys' revocation and expiry, expiration) use it. Deletion goes by an
+address's `published` (§8).
 
 **The members are closed.** A record MUST NOT contain any member this table
 doesn't list. Later versions of this specification may add members; a
@@ -210,7 +211,7 @@ zero bits as it wants, and only then has the record signed
   version of an addressable record has its own id, and so needs its own
   work. The record's time is under the id as well, and relays refuse records
   dated ahead of their clocks
-  ([05 §2.1](05-relays.md#21-publishing-forks-and-merges)), so work can't be
+  ([05 §2.1](05-relays.md#21-publishing-records)), so work can't be
   piled up in advance for records dated later.
 - **The work is all in the end of the record.** The canonical form sorts
   `nonce` after `author`, `body`, `expires`, `key` and `kind`
@@ -262,7 +263,7 @@ is an identity it doesn't support
 type it doesn't support ([01 §4](01-encoding.md#4-algorithms)). It is
 neither valid nor invalid to that verifier, and stays so until the verifier
 supports what it needs. Relays refuse it with `unsupported`
-([05 §2.1](05-relays.md#21-publishing-forks-and-merges)), and clients set it
+([05 §2.1](05-relays.md#21-publishing-records)), and clients set it
 aside, as they do a record they can't check for want of a key record. A
 record with a value that isn't even well-formed is invalid.
 
@@ -790,31 +791,44 @@ Two records are at the same address only if all four are equal, a missing
 So the same author, kind and slot are a different address in each space, and
 outside them all.
 
-A version with no `prev` is a **first version**. A version with `prev` names
-the versions it replaces, which MUST be at the same address. The versions at
-an address form a graph linked by `prev`, as commits do in Git. Its **heads**
-are the versions no other version at the address names in its `prev`.
+An address's **current version** is the one with the latest `updated`, and
+of those, the one whose `id` sorts first when ids are sorted lexically as
+strings. It is what the address says: clients show it, and queries return it
+([05 §2.2](05-relays.md#22-queries)). The others are its history. Every store
+that has the same versions has the same current one, whatever order they came
+in.
 
-Normally an address has one head. It **forks**, and has several, when two
-devices edit the same version without seeing each other's edit, or both
-publish a first version at the address. Nothing is lost: every head is kept,
-and a relay that accepts a version that forks an address says so
-([05 §2.1](05-relays.md#21-publishing-forks-and-merges)).
+A version's `prev` says what its author had seen: the ids of the versions at
+the address it replaces, the current one at least. It is optional. A client
+that knows the current version SHOULD name it, and one that doesn't, or
+doesn't care what that version says, MAY leave `prev` out and publish
+anyway. Its
+version still replaces the current one if its `updated` is later; `prev`
+never decides which version is current. What it does:
 
-A client that finds several heads SHOULD **merge** them: publish one version
-whose `prev` names all of them, with their changes combined. How to combine
-them is up to the kind; for most, the client takes each field from the
-head that changed it, and asks the user when two heads changed the same field
-differently. A merge leaves one head on every store that has it. Until a fork
-is merged, clients show the newest head (latest `updated`, then the `id` that
-sorts first when ids are sorted lexically as strings), and treat the address
-as one thing, not one per head.
+- **It shows what was overwritten.** When a version becomes current without
+  naming the one it replaced, its author hadn't seen that one, or didn't say
+  so, and a relay that stores it tells the client
+  ([05 §2.1](05-relays.md#21-publishing-records)). The client can then fetch
+  that version and publish another that takes in both sets of changes,
+  naming both. How to combine them is up to the kind; for most, the client
+  takes each field from the version that changed it, and asks the user when
+  both changed the same field differently. A client that doesn't care leaves
+  the address as it is: the other version is an old one now, kept as long as
+  stores keep history (§6.4).
+- **It keeps causes ahead of their effects.** A version's `updated` MUST be
+  later than that of every version its `prev` names, so a device whose clock
+  is behind can't make an edit that loses to the version it edited. A client
+  whose clock is not later sets `updated` to a millisecond after the latest
+  of them.
+- **It links the history**, so a client showing old versions can say which
+  replaced which.
 
 ### 6.2 Choosing a slot
 
 Each kind's definition says what its slot holds (§5.2). A client that reuses
-a slot by mistake doesn't overwrite anything: its record forks the address,
-and the relay says so (§6.1).
+a slot by mistake replaces what was there, and the relay says which version
+it overwrote (§6.1), so the client can put it back in a later version.
 
 A one-per-target record often needs no body at all: a follow's slot is the
 identity followed, and its body is `{}` unless it carries extras such as a
@@ -864,34 +878,39 @@ its address there. Every kind such records are about is addressable.
 Whoever stores records (relays, and clients with a local store) keeps versions
 consistent:
 
-1. A first version is accepted unless the address is deleted for it (§8).
-2. A later version is accepted only if the store has every version its `prev`
-   names, at the same address. They need not be heads: a version that
-   replaces an older one forks the address rather than being refused.
-3. A later version's `published` is the earliest `published` among the
-   versions it replaces. That is the one they all have, except when a merge
-   joins two first versions.
-4. A later version of a key record is accepted only if it keeps the
-   revocation of every version it replaces
-   ([03 §4](03-keys.md#4-changing-and-revoking-keys)); relays refuse one that
-   doesn't with `invalid`.
+1. A version is accepted unless the address is deleted for it (§8), whether
+   or not it has `prev`, and whether or not the store has the versions `prev`
+   names.
+2. Of the versions its `prev` names that the store has, each MUST be at the
+   same address, have an `updated` earlier than this version's, and have a
+   `published` no earlier than this version's. A version that breaks any of
+   these is refused with `invalid`. The versions it names that the store
+   doesn't have don't matter: they may have been sent elsewhere, or dropped.
+3. A version SHOULD keep the `published` of the version it replaces, or the
+   earliest among them, so that every version of an address has the
+   `published` of its first (§6.5). A client that doesn't know the current
+   version, and leaves out `prev`, keeps the `published` it had, if it had
+   one.
+4. A version of a key record whose `updated` is later than that of a version
+   with a revocation, which the store has, is accepted only if it keeps the
+   revocation ([03 §4](03-keys.md#4-changing-and-revoking-keys)); relays refuse
+   one that doesn't with `invalid`.
 5. Old versions MAY be kept. They are ordinary records and can be fetched like
    any other, which gives edit history. Stores decide for themselves how long
-   to keep them, as they do for any record. A store that keeps only heads
-   still has to know which versions it has had, to accept versions that
-   replace them.
+   to keep them, as they do for any record, but SHOULD keep every version of
+   a key record, since a key's state comes from all of them
+   ([03 §3](03-keys.md#3-a-keys-state)).
 
-A version whose `prev` names versions the store doesn't have is refused with
-`missing` ([05 §2.1](05-relays.md#21-publishing-forks-and-merges)), naming them,
-and the client publishes them first. So any store can be given any branch of
-an address, and stores that are given the same versions agree on its heads,
-whatever order they came in.
+So any store can be given any versions of an address, in any order, without
+the ones before them, and stores that are given the same versions agree on
+its current version.
 
 ### 6.5 Order
 
-When records are listed by time, every record is placed by `published`. Every
-version of an address carries the same `published`, so an edit doesn't move
-an old article to the top of a feed. `updated` says when it was last edited.
+When records are listed by time, every record is placed by `published`, and
+an address by its current version's. Versions of an address keep the
+`published` of the first (§6.4), so an edit doesn't move an old article to
+the top of a feed. `updated` says when it was last edited.
 
 ## 7. Expiration
 
@@ -964,13 +983,14 @@ Its definition:
   definitions, which aren't deletable either, are what verifiers need to
   check other records.
 - A store holding a valid deletion removes the records it names by id, and
-  every version at each address it names whose `updated` is not later than
+  every version at each address it names whose `published` is not later than
   the deletion's `published`. It keeps the deletion as a tombstone, and
-  refuses those records if they come again.
-- A first version at a deleted address with an `updated` later than the
-  deletion's `published` starts the address again. A later version whose
-  `prev` names versions the deletion removed is refused with `deleted`,
-  whenever it was made.
+  refuses those records if they come again, with `deleted`.
+- So it goes by when the address was first published, not when a version was
+  made: an edit of what was deleted keeps its `published` (§6.4), and is
+  refused however late it was made, by a device that hadn't seen the
+  deletion. A version whose `published` is later than the deletion's starts
+  the address again.
 - `content` MAY give a reason.
 
 Relays SHOULD keep deletions indefinitely and pass them on to other relays,

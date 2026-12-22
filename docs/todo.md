@@ -38,7 +38,7 @@ subscriptions as Server-Sent Events, CORS, and compressed JSON
 [rationale](rationale.md#http-instead-of-websockets)).
 
 - [x] **Publishing.** `POST /records`, answered with a status, an error code
-  and members such as `missing` ([05 §2.1](../spec/05-relays.md#21-publishing-forks-and-merges)).
+  and members such as `overwrote` ([05 §2.1](../spec/05-relays.md#21-publishing-records)).
 - [x] **Queries.** `GET /query?q=`, or `POST` for long ones, with cursors for
   paging ([05 §2.2](../spec/05-relays.md#22-queries)).
 - [x] **One URL for each query**, its canonical form escaped one way, so
@@ -73,17 +73,15 @@ subscriptions as Server-Sent Events, CORS, and compressed JSON
   of common members and kinds. In zstd it brings a lone post from
   about 10% over binary to 3 to 6%, now that kinds are CIDs, and does nothing for pages; decide
   whether that's worth defining one.
-- [ ] **Publishing several records at once**, for a merge whose branches a
-  relay lacks, and for relays syncing with each other. HTTP/2 makes many
-  requests cheap, so this may not be needed.
+- [ ] **Publishing several records at once**, for relays syncing with each
+  other. HTTP/2 makes many requests cheap, so this may not be needed.
 - [ ] **A sync endpoint**, for the purpose of
   [NIP-77](https://github.com/nostr-protocol/nips/blob/master/77.md): a client
   or another relay that holds a set of records finds which ones it and the relay
   each lack, for the same query, without sending them all. Not necessarily a
   copy of NIP-77's Negentropy messages: decide whether its rounds suit HTTP
   requests (each round a request, or a session), what it compares (ids, or
-  addresses and versions, so a newer version or a fork shows as a
-  difference), and whether a simpler feed of what a relay stored since a
+  addresses and versions, so a newer version shows as a difference), and whether a simpler feed of what a relay stored since a
   cursor covers relays syncing with each other.
 - [ ] **The `QUERY` method**, once browsers and CDNs support it: a body, like
   `POST`, that can be cached, like `GET`.
@@ -254,7 +252,7 @@ operator for joins ([05 §2.3](../spec/05-relays.md#23-joins)).
   ([05 §2.4](../spec/05-relays.md#24-what-relays-index)).
 - [ ] Relays may limit queries by bandwidth over time.
 - [x] Counts: `GET /count` with the same query, one URL each, of addresses
-  so a fork counts once, estimates marked `approximate`
+  so an edited record counts once, estimates marked `approximate`
   ([05 §2.6](../spec/05-relays.md#26-counts)).
 - [x] HyperLogLog registers with counts, as in NIP-45, so clients merge counts
   from several relays ([05 §2.7](../spec/05-relays.md#27-merging-counts-across-relays)).
@@ -360,6 +358,21 @@ they do in their relay information. That's the start of it.
   beyond `versions: "all"` in queries. Ditto Relay already saves edit
   history and has a way to serve it; start from what it does.
 - [ ] How deletions interact with history, in storage and in queries.
+- [x] An address's current version is the one with the latest `updated`, and
+  `prev`, optional, says what its author had seen, so a relay can answer
+  `overwrote`; versions are taken without the ones before them, and deleting
+  an address goes by `published`
+  ([04 §6](../spec/04-records.md#6-addresses-and-versions),
+  [rationale](rationale.md#the-latest-version-wins-and-says-what-it-overwrote)).
+- [ ] **An expired current version brings back the one before it.** A store
+  that deletes a current version once it expires
+  ([04 §7](../spec/04-records.md#7-expiration)) makes the version before it
+  current again, as it did when heads were counted. Decide whether an
+  expired version should go on hiding the versions it replaced, as a
+  deletion does, and how a store that has dropped it knows.
+- [ ] **Measure how often `overwrote` comes up**, on profiles, relay lists
+  and settings edited from several devices, and whether clients should take
+  in what they overwrote on their own, field by field, or ask.
 
 ### Spaces
 
@@ -837,9 +850,8 @@ browsers, over Unix sockets, on Android and through relays
   does.
 - [ ] **Keys limited to their own addresses.** Posts, comments and chat
   messages are addressable with random slots, so a key allowed to publish posts
-  can edit any of the user's posts, and one limited to first versions
-  (`"prev": {"$exists": false}`) can still fork one by publishing a first
-  version at its slot, which clients then show as the newest head
+  can replace any of the user's posts with a later version, and a filter on
+  `prev` can't stop it, since `prev` is optional
   ([03 §1.1](../spec/03-keys.md#11-limited-keys)). Decide whether a limited
   key should only touch addresses it started, and how a verifier would know
   that.

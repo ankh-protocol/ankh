@@ -88,7 +88,7 @@ Member by member ([04 §1](../spec/04-records.md#1-format)):
 | `tags`, `content` | `body` | Fields with names, which relays can query by path |
 | `d` tag | `slot` | A member relays don't have to dig out of `tags`. Posts have one too, a random string, so they can be edited |
 | `expiration` tag (NIP-40) | `expires` | Relays enforce it; it's signed, so no one can keep an ephemeral record ([04 §7](../spec/04-records.md#7-expiration)) |
-| | `prev` | The versions an edit replaces, so forks are merged, not overwritten |
+| | `prev` | The versions an edit replaces, so a relay can say what an edit overwrote without having seen it |
 | `nonce` tag (NIP-13) | `nonce` | Work is the id's leading zero bits, as in NIP-13, with no committed target ([04 §1.3](../spec/04-records.md#13-proof-of-work)) |
 | `sig`, Schnorr, 64 bytes in hex | `sig`, Falcon-512, 666 bytes in base64url | Post-quantum. A short post is about 1.3 KB, against Nostr's 0.5 KB |
 
@@ -178,19 +178,21 @@ addressable record has `slot` and `updated`, a regular one neither
 | addressable (parameterized replaceable) | `30000`–`39999` | `addressable`, with a slot the definition describes |
 | ephemeral | `20000`–`29999` | `store: false` in the definition, so relays only pass records on to subscribers; or a short `expires` |
 
-### Last write wins, and merges
+### Last write wins, and says so
 
 On Nostr, a client that publishes a replaceable event before it has seen the
 latest overwrites it, which is how people lose their follow lists. In Ankh a
-new version names the ones it replaces in `prev`. If a relay already has
-another edit of the same version, it keeps both and answers that the address
-has `forked`, naming the other head; the client merges them in a version
-whose `prev` names both, as a merge commit does in Git
-([05 §2.1](../spec/05-relays.md#21-publishing-forks-and-merges)). Old
-versions are ordinary records, so a relay that keeps them has edit history.
+follow list is one record per followed identity, each at its own address, so
+following someone touches nothing else.
 
-Follows go further: a follow list is one record per followed identity, each
-at its own address, so following someone touches nothing else.
+Where one address is still edited from several places, as a profile is, the
+version with the latest `updated` wins, as on Nostr, but a new version names
+the ones it replaces in `prev`, and when it replaced one it didn't name, the
+relay answers `overwrote`, naming it
+([05 §2.1](../spec/05-relays.md#21-publishing-records)). The client can
+fetch that version and publish one that takes in both, or leave it. A client
+that doesn't care what's there leaves `prev` out. Old versions are ordinary
+records, so a relay that keeps them has edit history.
 
 <div class="rosetta">
 
@@ -272,7 +274,7 @@ the same query asked for as a stream, a response that doesn't end:
 
 | Nostr | Ankh |
 | --- | --- |
-| `["EVENT", event]` | `POST /records` ([05 §2.1](../spec/05-relays.md#21-publishing-forks-and-merges)) |
+| `["EVENT", event]` | `POST /records` ([05 §2.1](../spec/05-relays.md#21-publishing-records)) |
 | `["OK", id, true, ""]` | `201 Created`, or `200` with `duplicate` if the relay had it already |
 | `["OK", id, false, "blocked: …"]` | An HTTP status, and a JSON body whose `error` is a code such as `blocked` or `rate-limited` ([05 §1.6](../spec/05-relays.md#16-errors)) |
 | `["REQ", id, filter]`, then `["CLOSE", id]` once stored events arrive | `GET /query?q=<query>`, answered with records and a cursor for the next page ([05 §2.2](../spec/05-relays.md#22-queries)) |

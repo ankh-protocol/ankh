@@ -61,19 +61,21 @@ import {
 } from './query.ts';
 import { validateRecord } from './validate.ts';
 import { workOf } from './work.ts';
-import { comparePositions, headsOf, MemoryBackend, type Backend, type Position, type Row } from './backend.ts';
+import { comparePositions, currentOf, isLater, MemoryBackend, type Backend, type Position, type Row } from './backend.ts';
 
-export { compareSort, headsOf, MemoryBackend, type Backend, type Position, type Row, type Scan, type ScanOptions } from './backend.ts';
+export { compareSort, currentOf, isLater, MemoryBackend, type Backend, type Position, type Row, type Scan, type ScanOptions } from './backend.ts';
 
-/** A record the store has: just stored, or already there. */
-export type Stored = { ok: true; duplicate?: boolean; forked?: string[] };
+/**
+ * A record the store has: just stored, or already there. Of a version just
+ * stored (05 §2.1): `overwrote`, the current version it replaced without
+ * naming it in `prev`; `current`, the address's current version, if it isn't.
+ */
+export type Stored = { ok: true; duplicate?: boolean; overwrote?: string; current?: string };
 
 export type PutResult =
-  /** `forked` lists the address's other heads, when the record didn't replace them all (04 §6.1). */
-  | { ok: true; duplicate?: boolean; forked?: string[] }
+  | Stored
   /** A record of a kind that isn't stored (04 §7): valid, and passed on, but not kept. */
   | { ok: true; stored: false }
-  | { ok: false; code: 'missing'; missing: string[]; message: string }
   | { ok: false; code: 'key-missing'; key: string; message: string }
   | { ok: false; code: 'kind-missing'; kind: string; message: string }
   | { ok: false; code: 'work-required'; work: number; message: string }
@@ -101,11 +103,6 @@ export function spaceSettings(e: Pick<AnkhRecord, 'body'>): { read: 'members' | 
 
 /** Who deleted a record by id: its author, in a space or outside every space (04 §8, 11 §2). */
 const deleter = (author: string, space: string | undefined) => `${author} ${space ?? ''}`;
-
-/** What a client shows when it can't merge several heads: the latest `updated`, then the lowest id (04 §6.1). */
-export function newest<T extends Pick<AnkhRecord, 'id' | 'published' | 'updated'>>(records: T[]): T | undefined {
-  return [...records].sort((a, b) => (timeOf(a) !== timeOf(b) ? (timeOf(a) < timeOf(b) ? 1 : -1) : a.id < b.id ? -1 : 1))[0];
-}
 
 /** 05 §2.1: how far after the relay's clock a record's time may be, in milliseconds. */
 export const MAX_FUTURE_MS = 10 * 60 * 1000;
@@ -163,7 +160,7 @@ export function decodeCursor(s: string): Position {
 /** How a query is read: its filter resolved, its order, and how much may be read. */
 interface Read {
   where: Filter;
-  versions: 'heads' | 'all';
+  versions: 'current' | 'all';
   sort: string;
   dir: 1 | -1;
   viewer: string | undefined;
@@ -283,8 +280,10 @@ export class Store {
     return this.backend.versions(address);
   }
 
-  heads(address: string): AnkhRecord[] {
-    return headsOf(this.versions(address));
+  /** An address's current version (04 §6.1), unless it has expired, or the store has none. */
+  current(address: string): AnkhRecord | undefined {
+    const e = currentOf(this.versions(address));
+    return e && !this.isExpired(e) ? e : undefined;
   }
 
   get(id: string): AnkhRecord | undefined {
@@ -303,7 +302,7 @@ export class Store {
 
   /** The current version of a space's record, or undefined if the store doesn't have the space (11 §1, §5). */
   spaceRecord(space: string): AnkhRecord | undefined {
-    return newest(this.heads(space).filter((e) => !this.isExpired(e)));
+    return this.current(space);
   }
 
   /** What an identity may do in a space (11 §3), or undefined if nothing, or the store doesn't have the space. */
@@ -311,7 +310,7 @@ export class Store {
     const owner = parseSpace(space)?.owner;
     if (who === undefined || owner === undefined || !this.spaceRecord(space)) return undefined;
     if (who === owner) return 'owner';
-    const member = newest(this.heads(formatAddress(owner, MEMBER_KIND, who, space)).filter((e) => !this.isExpired(e)));
+    const member = this.current(formatAddress(owner, MEMBER_KIND, who, space));
     return member && (member.body.role as SpaceRole);
   }
 
@@ -381,9 +380,9 @@ export class Store {
       return { ok: false, code, message };
     }
     if (e.kind === KEY_KIND) {
-      for (const id of e.prev ?? []) {
-        const replaced = this.backend.get(id)?.record;
-        if (replaced && !canReplaceKeyRecord(e, replaced)) {
+      // Every version dated after a revocation keeps it (03 §4, 04 §6.4).
+      for (const earlier of this.versions(addressOf(e))) {
+        if (isLater(e, earlier) && !canReplaceKeyRecord(e, earlier)) {
           return { ok: false, code: 'invalid', message: 'a revoked key stays revoked, and compromised stays compromised' };
         }
       }
@@ -402,8 +401,11 @@ export class Store {
         if (refused) return refused;
       }
       const result = this.put(e);
-      // The heads of an address in a space are for those who may read it (11 §6.2).
-      if (result.ok && 'forked' in result && e.space !== undefined && !this.canRead(e.space, viewer)) delete result.forked;
+      // Which other versions an address in a space has is for those who may read it (11 §6.2).
+      if (result.ok && !('stored' in result) && e.space !== undefined && !this.canRead(e.space, viewer)) {
+        delete result.overwrote;
+        delete result.current;
+      }
       return result;
     });
   }
@@ -436,30 +438,26 @@ export class Store {
     }
 
     const address = addressOf(e);
+    // A deletion of an address goes by when it was first published, which its edits keep (04 §8).
     const deletedAt = this.backend.tombstone(address);
-    if (deletedAt !== undefined && e.updated <= deletedAt) {
-      return { ok: false, code: 'deleted', message: 'the address was deleted after this record was made' };
+    if (deletedAt !== undefined && e.published <= deletedAt) {
+      return { ok: false, code: 'deleted', message: 'the address was deleted after it was first published' };
     }
 
-    const prev = e.prev ?? [];
-    const replaced = prev.map((id) => this.backend.get(id)?.record);
-    if (replaced.some((r) => r !== undefined && (!isAddressable(r) || addressOf(r) !== address))) {
-      return { ok: false, code: 'invalid', message: 'prev names a version at another address' };
-    }
-    const missing = prev.filter((_, i) => replaced[i] === undefined);
-    if (missing.length > 0) {
-      if (deletedAt !== undefined) return { ok: false, code: 'deleted', message: 'the versions it replaces were deleted' };
-      return { ok: false, code: 'missing', missing, message: 'publish the versions it replaces first' };
-    }
-    // Versions of one address share `published`, except two first versions,
-    // whose merge keeps the earlier (04 §6.4).
-    if (replaced.length > 0 && e.published !== replaced.map((r) => r!.published).sort()[0]) {
-      return { ok: false, code: 'invalid', message: 'published must stay the same in every version' };
+    // Only the versions `prev` names that the store has are checked; the others don't matter (04 §6.4).
+    for (const id of e.prev ?? []) {
+      const r = this.backend.get(id)?.record;
+      if (r === undefined) continue;
+      if (!isAddressable(r) || addressOf(r) !== address) return { ok: false, code: 'invalid', message: 'prev names a version at another address' };
+      if (timeOf(r) >= e.updated) return { ok: false, code: 'invalid', message: 'updated must be later than that of every version prev names' };
+      if (r.published < e.published) return { ok: false, code: 'invalid', message: 'published must not be later than that of the versions prev names' };
     }
 
+    const before = this.current(address);
     const result = this.keep(e);
-    const forked = this.heads(address).map((h) => h.id).filter((id) => id !== e.id);
-    if (forked.length > 0 && result.ok) result.forked = forked.sort();
+    if (before === undefined) return result;
+    if (isLater(before, e)) result.current = before.id;
+    else if (!(e.prev ?? []).includes(before.id)) result.overwrote = before.id;
     return result;
   }
 
@@ -520,14 +518,14 @@ export class Store {
     this.removeAddresses(addresses, r.published);
   }
 
-  /** Remove the versions at each address made no later than `time`, and remember the addresses as deleted. */
+  /** Remove the versions at each address first published no later than `time`, and remember the addresses as deleted (04 §8). */
   private removeAddresses(addresses: string[], time: string): void {
     for (const address of addresses) {
       const was = this.backend.tombstone(address);
       if (was === undefined || was < time) this.backend.setTombstone(address, time);
       const versions = this.versions(address);
       if (versions.length === 0) continue;
-      for (const v of versions) if (v.updated! <= time) this.backend.delete(v.id);
+      for (const v of versions) if (v.published <= time) this.backend.delete(v.id);
       // A deleted space takes everything in it along, but its deletions and removals (11 §5).
       if (this.versions(address).length === 0 && parseSpace(address)) this.backend.deleteSpace(address, [DELETION_KIND, REMOVAL_KIND]);
     }
@@ -611,7 +609,7 @@ export class Store {
   }
 
   /** Every record a filter matches, for a subquery or a count, which can't be cut short (05 §2.3, §2.6). */
-  private readAll(where: Filter, versions: 'heads' | 'all', viewer: string | undefined, accept: Accept, meta: MetaOf = this.metaOf): AnkhRecord[] {
+  private readAll(where: Filter, versions: 'current' | 'all', viewer: string | undefined, accept: Accept, meta: MetaOf = this.metaOf): AnkhRecord[] {
     const r: Read = { where, versions, sort: versions === 'all' ? 'updated' : 'published', dir: -1, viewer, meta, accept, scores: new Map() };
     const scan = this.backend.scan({ where, versions, sort: r.sort, dir: r.dir, now: timestamp(this.now()) });
     const out: AnkhRecord[] = [];
@@ -626,14 +624,14 @@ export class Store {
   /** A query checked, its subqueries resolved as `viewer` may see, with its `accept` (05 §2.3 rule 2), and how to read it. */
   private prepare(q: Query, limits: QueryLimits, viewer: string | undefined): Read {
     const accept = acceptOf(q);
-    const where = resolveSubqueries(q.where, (f) => this.readAll(f, 'heads', viewer, accept).map(this.indexedView), limits, this.metaOf);
+    const where = resolveSubqueries(q.where, (f) => this.readAll(f, 'current', viewer, accept).map(this.indexedView), limits, this.metaOf);
     const search = where.$text as string | undefined;
     const scores = new Map<string, number>();
     const meta: MetaOf = (e, name) => {
       if (name !== 'score') return this.metaOf(e, name);
       return search === undefined ? undefined : (scores.get(e.id) ?? textScore(this.indexedView(e), this.indexOf(e), search));
     };
-    const versions = q.versions ?? 'heads';
+    const versions = q.versions ?? 'current';
     const [sort, dir] = Object.entries(q.sort ?? { [versions === 'all' ? 'updated' : 'published']: -1 })[0]!;
     return { where, versions, sort, dir: dir as 1 | -1, viewer, meta, accept, scores, maxBytes: q.maxBytes, keys: q.keys };
   }
@@ -704,30 +702,30 @@ export class Store {
 
   /**
    * Does a record that just arrived belong in what a prepared query reads? For
-   * live queries. A version just stored is always a head, since a store takes
-   * one only once it holds every version it replaces (04 §6.4).
+   * live queries. With `versions: "current"`, only a version that became
+   * current when it was stored (05 §2.5).
    */
   admitsLive(e: AnkhRecord, r: Read): boolean {
+    if (r.versions === 'current' && isAddressable(e) && this.current(addressOf(e))?.id !== e.id) return false;
     return this.admits(e, r);
   }
 
   /** What a count counts (05 §2.6, §2.7): an addressable record's address, or a regular record's id. */
   private items(where: Filter, viewer: string | undefined, accept: Accept): Set<string> {
-    return new Set(this.readAll(where, 'heads', viewer, accept).map((e) => (isAddressable(e) ? addressOf(e) : e.id)));
+    return new Set(this.readAll(where, 'current', viewer, accept).map((e) => (isAddressable(e) ? addressOf(e) : e.id)));
   }
 
   /**
-   * Count what a query matches (05 §2.6): regular records, and addresses with
-   * a matching head, so a forked address counts once; or with
-   * `versions: "all"`, records, every version counted. With `versions:
-   * "heads"`, also HyperLogLog registers for the count (05 §2.7): each
+   * Count what a query matches (05 §2.6): regular records, and addresses
+   * whose current version matches; or with `versions: "all"`, records, every
+   * version counted. With `versions: "current"`, also HyperLogLog registers for the count (05 §2.7): each
    * address or regular record's id counted, hashed with the query.
    */
   tally(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): { count: number; hll?: Uint8Array } {
     const q = checkCountQuery(input, limits, this.meta);
     const accept = acceptOf(q);
-    const where = resolveSubqueries(q.where, (f) => this.readAll(f, 'heads', viewer, accept).map(this.indexedView), limits, this.metaOf);
-    const versions = q.versions ?? 'heads';
+    const where = resolveSubqueries(q.where, (f) => this.readAll(f, 'current', viewer, accept).map(this.indexedView), limits, this.metaOf);
+    const versions = q.versions ?? 'current';
     // A backend that can decide the filter exactly counts without reading the records; it can't apply an `accept` that leaves out what the store holds.
     const counted = this.acceptsAll(accept) ? this.backend.count?.({ where, versions, now: timestamp(this.now()) }) : undefined;
     if (versions === 'all') return { count: counted?.count ?? this.readAll(where, 'all', viewer, accept).length };
@@ -745,7 +743,7 @@ export class Store {
     return this.tally(input, limits, viewer).count;
   }
 
-  /** The registers alone (see tally): only for `versions: "heads"`. */
+  /** The registers alone (see tally): only for `versions: "current"`. */
   hll(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): Uint8Array {
     const t = this.tally(input, limits, viewer);
     if (!t.hll) fail('invalid', 'hll counts addresses and regular records, so not with versions: "all"');
