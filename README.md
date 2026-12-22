@@ -44,8 +44,7 @@ is gone. Ankh fixes that:
 | [11 Spaces](spec/11-spaces.md) | Records only members can read, enforced by any relay |
 
 Also: [Coming from Nostr](docs/from-nostr.md),
-[Rationale](docs/rationale.md), [To do](docs/todo.md),
-[Symbolism](docs/symbolism.md).
+[Rationale](docs/rationale.md), [To do](docs/todo.md).
 
 ## At a glance
 

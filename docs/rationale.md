@@ -8,8 +8,7 @@ the reasons for it, and the main alternative it turned down.
 **On Nostr the identity is the key, so it dies with the algorithm.** When
 secp256k1 falls, every account falls with it. Ankh keeps "the identity is a
 public key, nothing to register", but that key only issues other keys, and
-it rests on SHA-256 alone: **A** **N**ew **K**ey **H**ierarchy
-([Symbolism](symbolism.md)).
+it rests on SHA-256 alone: **A** **N**ew **K**ey **H**ierarchy.
 
 ## Choices
 

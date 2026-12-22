@@ -49,7 +49,6 @@ export const PAGES: (Page | Group)[] = [
   { src: 'docs/rationale.md', path: '/rationale/' },
   { src: 'docs/todo.md', path: '/todo/' },
   { src: 'ref/vectors/README.md', path: '/vectors/', nav: 'Test vectors' },
-  { src: 'docs/symbolism.md', path: '/symbolism/' },
 ];
 
 export const pages = PAGES.filter((p): p is Page => 'src' in p);
