@@ -48,8 +48,3 @@ The profile ([04 §7.1](04-records.md#71-profiles)) claims it in
 
 **Show a name only when both agree:** the profile claims it and the domain
 maps it to the identity.
-
-## 3. Using names to find identities
-
-`relays` tells a client where to fetch someone's records and key records
-([05 §3](05-relays.md#3-keys)).
