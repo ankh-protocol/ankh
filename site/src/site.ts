@@ -42,7 +42,7 @@ export const PAGES: (Page | Group)[] = [
   { src: 'spec/09-conventions.md', path: '/09-conventions/' },
   { src: 'spec/10-channels.md', path: '/10-channels/' },
   { src: 'spec/11-spaces.md', path: '/11-spaces/' },
-  { group: 'Background' },
+  { group: 'Reference' },
   // Made from 04 §7's table and the definitions in the vectors; its links are
   // written as if it were in spec/.
   { src: 'spec/kinds.md', path: '/official-kinds/', nav: 'Kinds', generated: 'kinds' },
