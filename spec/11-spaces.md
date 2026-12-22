@@ -282,11 +282,9 @@ the deletion starts the space again, empty.
 
 ## 6. What relays do
 
-A relay that supports spaces lists `space` among the members it accepts in
-its information document ([05 §5](05-relays.md#5-relay-information)). A relay
-that doesn't refuses every record with `space`, as it refuses any member it
-doesn't know ([04 §1](04-records.md#1-format)), so it never serves one to
-anyone.
+Every relay supports spaces ([05 §7](05-relays.md#7-what-every-relay-supports)),
+and lists `space` among the members it accepts in its information document
+([05 §5](05-relays.md#5-relay-information)).
 
 A relay decides who may do what from the space record, the member records and
 the removals it holds, at the time of each request. It never needs anything

@@ -728,14 +728,45 @@ mean and what an index finds by reading from one bound to the other; bounds
 written as separate conditions in `$and` still find their own elements
 ([05 §2.2](../spec/05-relays.md#22-queries)).
 
-What makes it safe to expose to strangers is that a relay owes no one an
-answer: it may refuse any query and say why, as Firestore does, and it may
-send a short page with a cursor rather than read on, so no one request costs
-it more than it chooses
-([05 §2.4](../spec/05-relays.md#24-what-relays-index)). The protocol says what
-a right answer is, and each relay decides which it can afford to give. A list
-of queries every relay must answer would have fixed one way of indexing for
-all of them.
+What makes it safe to expose to strangers is that a relay bounds what each
+request costs it: it publishes limits on how many values and subqueries a
+query may hold, it may send a short page with a cursor rather than read on,
+and it may refuse a client that asks too much
+([05 §2.4](../spec/05-relays.md#24-what-relays-index)). Within those limits
+every relay answers every query ([05 §7](../spec/05-relays.md#7-what-every-relay-supports),
+[below](#a-high-floor)); beyond them, each decides what it can afford. The
+protocol says which queries a relay answers, not how it indexes them.
+
+### A high floor
+
+Whatever a protocol leaves optional, apps can't count on, and what apps can't
+count on goes unused: they build for what the weakest relay does. Nostr
+shows it. NIP-50 search, NIP-45 counts and NIP-29 groups each work on some
+relays, so clients treat them as extras, and the protocol's capabilities are
+in practice NIP-01's. Ankh starts with nothing deployed, and that is the one
+time a floor can be set high without leaving anyone behind.
+
+So most of what 05 describes is what an Ankh relay is
+([05 §7](../spec/05-relays.md#7-what-every-relay-supports)): every query
+operator and index mode, joins, full-text search, subscriptions, counts with
+HyperLogLog registers, authentication and spaces. A relay that says it
+speaks version 1 supports all of it, and an app written against one relay
+works on all of them. What stays optional is what an app can do without:
+`meta` fields a relay adds, edit history, `QUERY`, resuming streams.
+
+**The cost is a harder relay to write.** A relay in an afternoon is
+something Nostr got right, and Ankh gives it up. It is meant to be paid once,
+by libraries: the reference implementation and relay do everything §7 asks,
+on SQLite, and a conformance suite run against any relay over HTTP
+([to do](todo.md#whats-optional)) is what keeps the floor where it is.
+
+**Floors on limits, not just on features.** A relay that supported joins but
+let a subquery produce ten values would support them in name only, so §7
+sets the least each limit may be: enough for a home feed over a follow list
+of 10,000, a page of 100 and a record of 64 KB, which holds a key record five
+times over. Relays may allow more, and keep control of their costs with short
+pages, rate limits, authentication and work rather than by refusing what a
+query asks.
 
 ### What relays know goes in `meta`
 

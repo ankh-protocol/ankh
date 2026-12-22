@@ -847,10 +847,11 @@ record's `meta.address` (§2.2). Nobody has to guess
 what a kind's fields hold: its definition says. An index says what a query
 can ask about a record (§2.2), not how a relay keeps it.
 
-- A relay MUST support the mode `exact`, and SHOULD support `text`, `prefix`
-  and `sort`. It says in its information document which modes it supports (§5).
+- A relay MUST support every mode of [04 §5.4](04-records.md#54-indexes):
+  `exact`, `text`, `prefix` and `sort` (§7). It says in its information
+  document which modes it supports (§5), which a later version may add to.
 - When a relay accepts a kind's definition without indexing everything it
-  asks, because it doesn't support a mode or doesn't know it, it lists what
+  asks, because it doesn't know a mode, it lists what
   it leaves out in its answer to the definition (§6), as body paths and
   modes:
 
@@ -858,13 +859,16 @@ can ask about a record (§2.2), not how a relay keeps it.
   { "cid": "bafkreicxde…74", "unindexed": { "title": ["prefix"] } }
   ```
 
-A relay MAY refuse any query, with `422` and `unsupported`, and a reason:
+A relay MAY refuse a query that goes beyond what every relay answers (§7),
+or over limits of its own above the least §7 allows, with `422` and
+`unsupported`, and a reason:
 
 ```json
 { "error": "unsupported", "message": "too many branches in $or" }
 ```
 
-Which queries it answers, and how, are up to it. A page may come back short,
+Which other queries it answers, and how it answers any of them, are up to
+it. A page may come back short,
 or empty, with `next` (§2.2), so a relay can bound what one request costs it
 without refusing.
 
@@ -1025,7 +1029,7 @@ browsers keep preflights per URL, so every count would cost two requests.
 Each relay sees part of the network, so the count a person cares about, how
 many people reacted to a post, is the size of the union of what several
 relays hold. Adding their counts would count every record they share more than
-once. Instead a relay MAY give, with each count of `versions: "heads"`,
+once. Instead a relay gives, with each count of `versions: "heads"`,
 **HyperLogLog** registers for it, as NIP-45's `hll` does: 256 bytes that
 estimate how many distinct things were counted, and that merge across relays
 without counting any twice.
@@ -1285,6 +1289,8 @@ opens it again with a new one.
 }
 ```
 
+- `ankh` is the version of Ankh the relay speaks, `1` for this one. Saying
+  so says it supports everything every relay of the version supports (§7).
 - `maxRecordBytes` is the largest record the relay accepts, in bytes of
   its canonical form ([01 §1](01-encoding.md#1-json-and-canonical-form)), as
   `meta.bytes` gives it (§2.2). It refuses larger ones with `too-large`. Without it, the relay doesn't say, and a client
@@ -1319,11 +1325,12 @@ opens it again with a new one.
 - `requestEncodings` lists the `Content-Encoding`s the relay accepts in
   request bodies (§1.3). Without it, the relay accepts none.
 - `indexModes` lists the modes of [04 §5.4](04-records.md#54-indexes) the
-  relay indexes. `exact` is always among them.
+  relay indexes: every one this version defines (§7), and any a later
+  version adds that it supports.
 - `members` lists the members of a record the relay accepts
-  ([04 §1](04-records.md#1-format)). It refuses records with any other. A
-  relay that lists `space` holds spaces, and enforces who may read and write
-  them ([11 §6](11-spaces.md#6-what-relays-do)).
+  ([04 §1](04-records.md#1-format)): every member this version defines (§7),
+  `space` among them, and any a later version adds that it supports. It
+  refuses records with any other.
 - `accept` lists what the relay supports, in the members of a query's
   `accept` (§2.2): the DID methods, types of root and signing key, and types
   of CID of the records it takes and can check. It refuses records in
@@ -1334,7 +1341,7 @@ opens it again with a new one.
 - `keepsVersions` says whether the relay keeps replaced versions (edit
   history) or only heads.
 - `countHll` says whether the relay gives HyperLogLog registers with counts
-  (§2.7).
+  (§2.7). Every relay does (§7), so it is `true`.
 - `queryMethod` says whether the relay takes queries and counts with `QUERY`
   (§2.2). Without it, it doesn't.
 
@@ -1450,3 +1457,54 @@ Location: https://example.com/ankh/kinds/bafkreic44yk6dspvt5rxdj7obuhlpjwhquvtww
 Clients carry the definitions of the kinds they publish, as they carry the
 key records of the keys that signed them, so that they can bring any relay
 up to date.
+
+## 7. What every relay supports
+
+Everything below is what an Ankh relay is. A client can count on all of it
+from any relay that says it speaks this version, with `"ankh": 1` in its
+information document (§5), so an app works on every relay or on none, and
+nothing has to fall back to what the weakest relay does
+([rationale](../docs/rationale.md#a-high-floor)). A relay that lacks any of
+it MUST NOT say it speaks this version.
+
+- **HTTP**: every endpoint (§1.2), over HTTPS, with CORS (§1.4) and the
+  caching headers of §1.5.
+- **Publishing**: validating every record, the core kinds' rules, forks and
+  merges (§2.1), and taking definitions (§6.2).
+- **Queries**: every operator and member of a query (§2.2), on every member
+  of the envelope, `meta.address`, `meta.bytes` and every body path a kind
+  indexes, with `versions`, paging, `fields`, `accept`, `maxBytes` and `keys` (§3.1).
+- **Indexes**: every mode of [04 §5.4](04-records.md#54-indexes), `exact`,
+  `text`, `prefix` and `sort`, so `$text` with `meta.score`, `$prefix` and
+  sorting by any field a kind sorts by (§2.4).
+- **Joins**: subqueries in `$in` and `$nin` (§2.3).
+- **Subscriptions** over Server-Sent Events (§2.5).
+- **Counts**, with HyperLogLog registers (§2.6, §2.7).
+- **Authentication** (§4).
+- **Spaces**: records with `space`, and who may read, write and see them
+  ([11 §6](11-spaces.md#6-what-relays-do)).
+
+Within these limits, a relay MUST answer any such query, and MUST NOT
+refuse one with `unsupported` (§2.4). It lists its own limits in its
+information document (§5), each at least:
+
+| Limit | At least |
+| --- | --- |
+| `maxRecordBytes` | 65,536 |
+| `maxLimit` | 100 |
+| `maxSubscriptions` | 20 |
+| `maxQueryValues` | 1,000 |
+| `maxSubqueryDepth` | 2 |
+| `maxSubqueries` | 4 |
+| `maxSubqueryValues` | 10,000 |
+
+A relay keeps control of what it spends: it may send a short page with
+`next` rather than read on (§2.4), refuse a client that asks too much with
+`rate-limited`, ask for authentication or work (§4, §5), and refuse kinds it
+doesn't want to carry (§6.2). None of these is a refusal of what a query
+asks.
+
+What a relay MAY add is said in its information document: `meta` fields of
+its own, keeping replaced versions (`keepsVersions`), `QUERY` (`queryMethod`),
+resuming subscriptions (§2.5), compressed request bodies
+(`requestEncodings`), limits above the least, and the work it asks.

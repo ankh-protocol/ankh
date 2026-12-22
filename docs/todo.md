@@ -12,15 +12,21 @@ Much of the draft is SHOULD or MAY, and every option is something a client
 can't count on: it has to check, fall back, or do without, and features
 nobody can rely on go unused.
 
-- [ ] Review everything optional in every document and consider making it
-  required. Among them: `text` and `prefix` indexes and the queries relays
-  may refuse ([05 §2.4](../spec/05-relays.md#24-what-relays-index)), keeping
-  old versions, compression, resuming subscriptions, exact counts and
-  HyperLogLog registers ([05 §2.6](../spec/05-relays.md#26-counts),
-  [§2.7](../spec/05-relays.md#27-merging-counts-across-relays)). For each, decide
-  whether it's needed for clients to work everywhere, whether it's cheap
-  enough to require of every relay, and if it stays optional, how clients
-  learn whether a relay supports it.
+- [x] Make what 05 describes the floor every relay supports, with the
+  least each limit may be: every query operator and index mode, joins,
+  full-text search, subscriptions, counts with HyperLogLog registers,
+  authentication and spaces
+  ([05 §7](../spec/05-relays.md#7-what-every-relay-supports),
+  [rationale](rationale.md#a-high-floor)).
+- [ ] **Before launch:** a conformance suite that runs against any relay over
+  HTTP and checks everything 05 §7 requires, from the test vectors and the
+  relay's tests.
+- [ ] Tune the floors on limits in 05 §7 against real feeds and relays.
+- [ ] Review what else is optional in every document and consider making it
+  required: keeping old versions, compression, resuming subscriptions and
+  exact counts among them. For each, decide whether it's needed for clients
+  to work everywhere, whether it's cheap enough to require of every relay,
+  and if it stays optional, how clients learn whether a relay supports it.
 
 ## Wire and transport
 
