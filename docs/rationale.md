@@ -415,6 +415,25 @@ The cost: `url` doesn't check that a `did:key:` mention is a well-formed
 identity, so a malformed one is valid and notifies no one. Rejected: a
 separate `accounts` field, and leaving accounts elsewhere unindexed.
 
+### Media are images, videos and sounds
+
+**A post's media is a union by `variant`; single pictures are `image`; a
+file's hash is its `cid`** ([09 §3](../spec/09-conventions.md#3-media)).
+
+- Each variant takes only what it has: no `durationMs` on a picture, no
+  `width` on a sound, and an avatar can't be a video.
+- A video's placeholder is its `poster`, an image like any other.
+- `type` is a pattern of its variant's top-level type, not a list of
+  formats, since a list would make every kind that names media a new kind
+  when JPEG XL comes.
+- `cid`, not `hash`, as everywhere else ([CIDs, not digests](#cids-not-digests)).
+
+**ThumbHash, not BlurHash.** It keeps aspect ratio and transparency, its
+colours are truer, and at ~25 bytes it is smaller. It is bytes, so it is
+`base64url`; BlurHash needs an alphabet of its own. The cost: Nostr's
+`imeta` carries a BlurHash, and one can't be turned into the other without
+the file, so bridged media shows none.
+
 ### Posts and comments are two kinds
 
 **A post answers nothing; a comment answers anything, and lists everything

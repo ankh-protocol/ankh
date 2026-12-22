@@ -100,7 +100,7 @@ Members ([04 §1](../spec/04-records.md#1-format)):
 | `a` | an address in a slot |
 | `content-warning` | `contentWarning` |
 | `title`, `summary` | same |
-| `imeta` | `media` ([09 §3](../spec/09-conventions.md#3-media)) |
+| `imeta` | `media`, its `variant` from `m` ([09 §3](../spec/09-conventions.md#3-media)): `x` as a `cid`, `dim` as `width` and `height`, `image` as a video's `poster`; `blurhash` is dropped |
 | `L`, `l` | `language` |
 | relay hints | `relays`, in `refs` only |
 

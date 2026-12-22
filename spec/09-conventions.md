@@ -82,48 +82,92 @@ Typical constraints:
 
 ## 3. Media
 
-Every file a record points to is a **media object**:
+Every file a record points to is an **image**, a **video** or a **sound**:
 
-| Member | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `url` | `url` | yes | Where to fetch it. |
-| `type` | `string` | no | Media type: `image/jpeg`. |
-| `hash` | `cid` | no | SHA-256 of the file as a `raw` CID ([01 §2](01-encoding.md#2-hashing)); same hash Blossom uses in hex. |
-| `size` | `integer` | no | Bytes. |
-| `width`, `height` | `integer` | no | Pixels. |
-| `durationMs` | `integer` | no | Length of sound or video. |
-| `alt` | `string` | no | Description for those who can't see or hear it. |
-| `placeholder` | `string` | no | A [BlurHash](https://blurha.sh/). |
+| Member | Type | Of | Required | Meaning |
+| --- | --- | --- | --- | --- |
+| `url` | `url` | all | yes | Where to fetch it. |
+| `type` | `string` | all | no | Media type, of its own top-level type: `image/webp`, `video/mp4`, `audio/ogg`. |
+| `cid` | `cid` | all | no | SHA-256 of the file as a `raw` CID ([01 §2](01-encoding.md#2-hashing)); the hash Blossom writes in hex. |
+| `size` | `integer` | all | no | Bytes. |
+| `width`, `height` | `integer` | image, video | no | Pixels. |
+| `durationMs` | `integer` | video, sound | no | Length. |
+| `alt` | `string` | all | no | Description for those who can't see or hear it. |
+| `thumbhash` | `base64url` | image | no | A [ThumbHash](https://evanw.github.io/thumbhash/) to show while it loads. |
+| `poster` | image | video | no | The picture to show before it plays; its `thumbhash` stands for the video's. |
 
-Declare it once as a named type:
+- Clients SHOULD write images as `image/jpeg`, `image/png`, `image/webp`,
+  `image/avif` or `image/gif`, and SHOULD NOT render `image/svg+xml` from
+  others. `type` is a pattern, not a list, so new formats need no new kinds.
+
+Declare `image` for single pictures (an avatar, an icon), named for what they
+are, and `media`, a union whose `variant` says which, for a list of files:
 
 ```json
 {
   "types": {
-    "media": {
+    "image": {
       "type": "object",
       "fields": {
         "url": { "type": "url", "max": 2048 },
-        "type": { "type": "string", "max": 128, "pattern": "[a-z]+/[a-zA-Z0-9.+\\-]+" },
-        "hash": { "type": "cid" },
-        "size": { "type": "integer" },
-        "width": { "type": "integer" },
-        "height": { "type": "integer" },
-        "durationMs": { "type": "integer" },
+        "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
+        "cid": { "type": "cid" },
+        "size": { "type": "integer", "min": 0 },
+        "width": { "type": "integer", "min": 1 },
+        "height": { "type": "integer", "min": 1 },
         "alt": { "type": "string", "max": 4000 },
-        "placeholder": { "type": "string", "max": 128 }
+        "thumbhash": { "type": "base64url", "max": 48 }
       },
       "required": ["url"]
+    },
+    "media": {
+      "type": "union",
+      "tag": "variant",
+      "variants": {
+        "image": { "type": "ref", "to": "image" },
+        "video": {
+          "type": "object",
+          "fields": {
+            "url": { "type": "url", "max": 2048 },
+            "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
+            "cid": { "type": "cid" },
+            "size": { "type": "integer", "min": 0 },
+            "width": { "type": "integer", "min": 1 },
+            "height": { "type": "integer", "min": 1 },
+            "durationMs": { "type": "integer", "min": 0 },
+            "alt": { "type": "string", "max": 4000 },
+            "poster": { "type": "ref", "to": "image" }
+          },
+          "required": ["url"]
+        },
+        "audio": {
+          "type": "object",
+          "fields": {
+            "url": { "type": "url", "max": 2048 },
+            "type": { "type": "string", "max": 64, "pattern": "audio/[a-z0-9.+\\-]+" },
+            "cid": { "type": "cid" },
+            "size": { "type": "integer", "min": 0 },
+            "durationMs": { "type": "integer", "min": 0 },
+            "alt": { "type": "string", "max": 4000 }
+          },
+          "required": ["url"]
+        }
+      }
     }
   },
   "fields": {
-    "image": { "type": "ref", "to": "media" },
+    "icon": { "type": "ref", "to": "image" },
     "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 }
   }
 }
 ```
 
-Single pictures (an avatar, an icon) are media objects named for what they are.
+```json
+"media": [
+  { "variant": "image", "url": "https://blossom.example/b5f3….webp", "type": "image/webp", "width": 1600, "height": 900, "alt": "The ankh on a whiteboard", "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI" },
+  { "variant": "video", "url": "https://blossom.example/9a1c….mp4", "type": "video/mp4", "durationMs": 42000, "poster": { "url": "https://blossom.example/77e0….jpg", "thumbhash": "3OcRJYB4d3h_iIeHeEh3eIhw-j3A" } }
+]
+```
 
 ## 4. Storage, references and slots
 

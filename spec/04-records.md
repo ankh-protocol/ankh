@@ -155,20 +155,53 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
   "storage": "addressable",
   "slot": { "type": "string" },
   "types": {
-    "media": {
+    "image": {
       "type": "object",
       "fields": {
         "url": { "type": "url", "max": 2048 },
-        "type": { "type": "string", "max": 128, "pattern": "[a-z]+/[a-zA-Z0-9.+\\-]+" },
-        "hash": { "type": "cid" },
-        "size": { "type": "integer" },
-        "width": { "type": "integer" },
-        "height": { "type": "integer" },
-        "durationMs": { "type": "integer" },
+        "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
+        "cid": { "type": "cid" },
+        "size": { "type": "integer", "min": 0 },
+        "width": { "type": "integer", "min": 1 },
+        "height": { "type": "integer", "min": 1 },
         "alt": { "type": "string", "max": 4000 },
-        "placeholder": { "type": "string", "max": 128 }
+        "thumbhash": { "type": "base64url", "max": 48 }
       },
       "required": ["url"]
+    },
+    "media": {
+      "type": "union",
+      "tag": "variant",
+      "variants": {
+        "image": { "type": "ref", "to": "image" },
+        "video": {
+          "type": "object",
+          "fields": {
+            "url": { "type": "url", "max": 2048 },
+            "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
+            "cid": { "type": "cid" },
+            "size": { "type": "integer", "min": 0 },
+            "width": { "type": "integer", "min": 1 },
+            "height": { "type": "integer", "min": 1 },
+            "durationMs": { "type": "integer", "min": 0 },
+            "alt": { "type": "string", "max": 4000 },
+            "poster": { "type": "ref", "to": "image" }
+          },
+          "required": ["url"]
+        },
+        "audio": {
+          "type": "object",
+          "fields": {
+            "url": { "type": "url", "max": 2048 },
+            "type": { "type": "string", "max": 64, "pattern": "audio/[a-z0-9.+\\-]+" },
+            "cid": { "type": "cid" },
+            "size": { "type": "integer", "min": 0 },
+            "durationMs": { "type": "integer", "min": 0 },
+            "alt": { "type": "string", "max": 4000 }
+          },
+          "required": ["url"]
+        }
+      }
     },
     "facet": {
       "type": "object",
@@ -588,12 +621,12 @@ space, the owner's and moderators' may name anyone's
 | `auth` | `bafkreievfnrlpf2cqxd6yiqyjj5a2osprreh7dk57qqlfsuoff6q7psafy` | regular | [05 §4](05-relays.md#4-authentication) |
 | `space` | `bafkreie4whvkweh7dzqh6zvjl4gbrysgz3vwbevz46s5enms2mqk4qyyfi` | addressable, the owner's choice | [11 §1](11-spaces.md#1-the-space-record) |
 | `member` | `bafkreig6vxjynysdxk42y5gv3fmtt5xy3jiqthikpah44t4arztjf6ufky` | addressable, the member's identity | [11 §3](11-spaces.md#3-members) |
-| `profile` | `bafkreiapujdtzhpao7fmoqlc2ouhjhbls6bj2qogho3xx7lybwcm64yqqa` | addressable, `""` | §7.1 |
-| `kind-info` | `bafkreifhq2fikndnmxuvuan7cwj2dbnlmjgpf2sxdh2knno7ncqy6qjiy4` | addressable, the kind it describes | §7.2 |
+| `profile` | `bafkreihxyrwbcvtw53kue4rpo636pocogmubgyr6egsxvnjya5m2kil5sm` | addressable, `""` | §7.1 |
+| `kind-info` | `bafkreidjgsf6jyrp4ogejo3yabczw6jiysqii35vbi6cyzezqza35imfmu` | addressable, the kind it describes | §7.2 |
 | `encryption-key` | `bafkreicnluua6a2vmx6hzdjhpdz77xgu7lytt6zrmhr2iatr5z2vjjgfhy` | addressable, `""` | [06 §1](06-encryption.md#1-encryption-keys) |
 | `channel-message` | `bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli` | regular | [10 §2](10-channels.md#2-the-channel-message-kind) |
-| `post` | `bafkreiazbk7jcmmvjwetibcil2cfntd4eoityay3h7lxwstlo47ltdbnae` | addressable, random | §7.3 |
-| `comment` | `bafkreifes23pvqu5vm5kzekzjsbttxp5b4hnrfxkakav5ibbtizningqjy` | addressable, random | §7.3 |
+| `post` | `bafkreidc6lc4hs6twqxrrymypw6cqkosvtfnzwyt7cibwoz7jiij7vcmsu` | addressable, random | §7.3 |
+| `comment` | `bafkreidpvrb7v3eq2ibfqf4hheet6qbkq74yhtxgo5p3c542rpru2uqzfm` | addressable, random | §7.3 |
 
 Relays SHOULD ship with all of them
 ([05 §6](05-relays.md#6-kinds)), and act on the first five (§3.7). The
@@ -601,7 +634,7 @@ Relays SHOULD ship with all of them
 
 ### 7.1 Profiles
 
-Slot `""`; bio in `content`. Fields: `name`, `avatar` and `banner` (media,
+Slot `""`; bio in `content`. Fields: `name`, `avatar` and `banner` (images,
 [09 §3](09-conventions.md#3-media)), `links`, `nameAddress`
 ([07](07-names.md)), `lightning`, `bot`.
 
@@ -611,26 +644,25 @@ Slot `""`; bio in `content`. Fields: `name`, `avatar` and `banner` (media,
   "storage": "addressable",
   "slot": { "type": "string", "max": 0 },
   "types": {
-    "media": {
+    "image": {
       "type": "object",
       "fields": {
         "url": { "type": "url", "max": 2048 },
-        "type": { "type": "string", "max": 128, "pattern": "[a-z]+/[a-zA-Z0-9.+\\-]+" },
-        "hash": { "type": "cid" },
-        "size": { "type": "integer" },
-        "width": { "type": "integer" },
-        "height": { "type": "integer" },
-        "durationMs": { "type": "integer" },
+        "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
+        "cid": { "type": "cid" },
+        "size": { "type": "integer", "min": 0 },
+        "width": { "type": "integer", "min": 1 },
+        "height": { "type": "integer", "min": 1 },
         "alt": { "type": "string", "max": 4000 },
-        "placeholder": { "type": "string", "max": 128 }
+        "thumbhash": { "type": "base64url", "max": 48 }
       },
       "required": ["url"]
     }
   },
   "fields": {
     "name": { "type": "string", "max": 256, "index": ["prefix", "text"] },
-    "avatar": { "type": "ref", "to": "media" },
-    "banner": { "type": "ref", "to": "media" },
+    "avatar": { "type": "ref", "to": "image" },
+    "banner": { "type": "ref", "to": "image" },
     "links": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 16 },
     "nameAddress": { "type": "string", "max": 256, "index": ["prefix"] },
     "lightning": { "type": "string", "max": 256, "pattern": "[a-z0-9._+\\-]+@[a-z0-9\\-]+(\\.[a-z0-9\\-]+)+" },
@@ -653,18 +685,17 @@ one. Find kinds by searching them:
   "storage": "addressable",
   "slot": { "type": "cid" },
   "types": {
-    "media": {
+    "image": {
       "type": "object",
       "fields": {
         "url": { "type": "url", "max": 2048 },
-        "type": { "type": "string", "max": 128, "pattern": "[a-z]+/[a-zA-Z0-9.+\\-]+" },
-        "hash": { "type": "cid" },
-        "size": { "type": "integer" },
-        "width": { "type": "integer" },
-        "height": { "type": "integer" },
-        "durationMs": { "type": "integer" },
+        "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
+        "cid": { "type": "cid" },
+        "size": { "type": "integer", "min": 0 },
+        "width": { "type": "integer", "min": 1 },
+        "height": { "type": "integer", "min": 1 },
         "alt": { "type": "string", "max": 4000 },
-        "placeholder": { "type": "string", "max": 128 }
+        "thumbhash": { "type": "base64url", "max": 48 }
       },
       "required": ["url"]
     }
@@ -678,7 +709,7 @@ one. Find kinds by searching them:
     "replaces": { "type": "array", "of": { "type": "cid" }, "unique": true, "index": ["exact"] },
     "replacedBy": { "type": "array", "of": { "type": "cid" }, "unique": true, "index": ["exact"] },
     "fallback": { "type": "string", "max": 64 },
-    "icon": { "type": "ref", "to": "media" },
+    "icon": { "type": "ref", "to": "image" },
     "links": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 16 }
   }
 }
@@ -732,20 +763,53 @@ elsewhere, and `mentions` and `topics` stay what queries find:
   "storage": "addressable",
   "slot": { "type": "string" },
   "types": {
-    "media": {
+    "image": {
       "type": "object",
       "fields": {
         "url": { "type": "url", "max": 2048 },
-        "type": { "type": "string", "max": 128, "pattern": "[a-z]+/[a-zA-Z0-9.+\\-]+" },
-        "hash": { "type": "cid" },
-        "size": { "type": "integer" },
-        "width": { "type": "integer" },
-        "height": { "type": "integer" },
-        "durationMs": { "type": "integer" },
+        "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
+        "cid": { "type": "cid" },
+        "size": { "type": "integer", "min": 0 },
+        "width": { "type": "integer", "min": 1 },
+        "height": { "type": "integer", "min": 1 },
         "alt": { "type": "string", "max": 4000 },
-        "placeholder": { "type": "string", "max": 128 }
+        "thumbhash": { "type": "base64url", "max": 48 }
       },
       "required": ["url"]
+    },
+    "media": {
+      "type": "union",
+      "tag": "variant",
+      "variants": {
+        "image": { "type": "ref", "to": "image" },
+        "video": {
+          "type": "object",
+          "fields": {
+            "url": { "type": "url", "max": 2048 },
+            "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
+            "cid": { "type": "cid" },
+            "size": { "type": "integer", "min": 0 },
+            "width": { "type": "integer", "min": 1 },
+            "height": { "type": "integer", "min": 1 },
+            "durationMs": { "type": "integer", "min": 0 },
+            "alt": { "type": "string", "max": 4000 },
+            "poster": { "type": "ref", "to": "image" }
+          },
+          "required": ["url"]
+        },
+        "audio": {
+          "type": "object",
+          "fields": {
+            "url": { "type": "url", "max": 2048 },
+            "type": { "type": "string", "max": 64, "pattern": "audio/[a-z0-9.+\\-]+" },
+            "cid": { "type": "cid" },
+            "size": { "type": "integer", "min": 0 },
+            "durationMs": { "type": "integer", "min": 0 },
+            "alt": { "type": "string", "max": 4000 }
+          },
+          "required": ["url"]
+        }
+      }
     },
     "facet": {
       "type": "object",

@@ -95,6 +95,11 @@ test('the conventions\' examples, assembled into definitions, are valid (09 §2,
   for (const tag of ['e', 'en_US', 'en-', '-en']) assert.ok(!p(['fields', 'language', 'pattern']).matches(tag), tag);
   assert.ok(p(['fields', 'geohash', 'pattern']).matches('u4pruydqqvj'));
   assert.ok(!p(['fields', 'geohash', 'pattern']).matches('u4pruydqqva'), 'a is not in the geohash alphabet');
-  for (const t of ['image/jpeg', 'video/mp4', 'image/svg+xml', 'application/vnd.api+json']) assert.ok(p(['types', 'media', 'fields', 'type', 'pattern']).matches(t), t);
-  for (const t of ['image', 'Image/JPEG', 'image/jpeg; q=1']) assert.ok(!p(['types', 'media', 'fields', 'type', 'pattern']).matches(t), t);
+  const image = p(['types', 'image', 'fields', 'type', 'pattern']);
+  const video = p(['types', 'media', 'variants', 'video', 'fields', 'type', 'pattern']);
+  const audio = p(['types', 'media', 'variants', 'audio', 'fields', 'type', 'pattern']);
+  for (const t of ['image/jpeg', 'image/webp', 'image/svg+xml', 'image/vnd.microsoft.icon']) assert.ok(image.matches(t), t);
+  for (const t of ['image', 'Image/JPEG', 'image/jpeg; q=1', 'video/mp4', 'application/json']) assert.ok(!image.matches(t), t);
+  assert.ok(video.matches('video/mp4') && !video.matches('image/gif'));
+  assert.ok(audio.matches('audio/ogg') && !audio.matches('video/ogg'));
 });

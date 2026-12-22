@@ -45,12 +45,12 @@ test('the kinds the spec defines have the ids it lists (04 §3.7, §7)', () => {
   assert.equal(KEY_KIND, 'bafkreiaizzkvaoskydpikkjwxv2wps2tmwtbet7qgibd25vscd4572ot2i');
   assert.equal(DELETION_KIND, 'bafkreigknq6yui63gtkadgef7zmgszu6gkjy2tilhzfjzqhbyn7vptndky');
   assert.equal(AUTH_KIND, 'bafkreievfnrlpf2cqxd6yiqyjj5a2osprreh7dk57qqlfsuoff6q7psafy');
-  assert.equal(PROFILE_KIND, 'bafkreiapujdtzhpao7fmoqlc2ouhjhbls6bj2qogho3xx7lybwcm64yqqa');
+  assert.equal(PROFILE_KIND, 'bafkreihxyrwbcvtw53kue4rpo636pocogmubgyr6egsxvnjya5m2kil5sm');
   assert.equal(ENCRYPTION_KEY_KIND, 'bafkreicnluua6a2vmx6hzdjhpdz77xgu7lytt6zrmhr2iatr5z2vjjgfhy');
   assert.equal(CHANNEL_MESSAGE_KIND, 'bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli');
-  assert.equal(KIND_INFO_KIND, 'bafkreifhq2fikndnmxuvuan7cwj2dbnlmjgpf2sxdh2knno7ncqy6qjiy4');
-  assert.equal(POST_KIND, 'bafkreiazbk7jcmmvjwetibcil2cfntd4eoityay3h7lxwstlo47ltdbnae');
-  assert.equal(COMMENT_KIND, 'bafkreifes23pvqu5vm5kzekzjsbttxp5b4hnrfxkakav5ibbtizningqjy');
+  assert.equal(KIND_INFO_KIND, 'bafkreidjgsf6jyrp4ogejo3yabczw6jiysqii35vbi6cyzezqza35imfmu');
+  assert.equal(POST_KIND, 'bafkreidc6lc4hs6twqxrrymypw6cqkosvtfnzwyt7cibwoz7jiij7vcmsu');
+  assert.equal(COMMENT_KIND, 'bafkreidpvrb7v3eq2ibfqf4hheet6qbkq74yhtxgo5p3c542rpru2uqzfm');
   for (const [name, d] of Object.entries(STANDARD_DEFINITIONS)) {
     assert.equal(d.name, name);
     assert.equal(kindOf(d), cidOf(d as unknown as Record<string, unknown>));

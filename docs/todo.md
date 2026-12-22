@@ -41,7 +41,7 @@ No way yet to upload a file or find it when its server is gone.
 
 - [ ] Where files go: Blossom, a relay upload endpoint, or both. Authorized by Ankh records, not kind 24242.
 - [ ] Authorization: an `auth`-like record ([05 §4](../spec/05-relays.md#4-authentication)) naming server, action and hashes, with scope fields for signers ([08 §2.3](../spec/08-signers.md#23-sign)).
-- [x] Media object, like `imeta`: URL, CID, type, size, dimensions, alt, placeholder ([09 §3](../spec/09-conventions.md#3-media)).
+- [x] Media, like `imeta`: images, videos and sounds by variant, with URL, CID, type, size, dimensions, duration, alt, a ThumbHash and a video's poster ([09 §3](../spec/09-conventions.md#3-media)).
 - [ ] A user's media servers, like Blossom's kind 10063.
 - [ ] Mirroring, and finding a file by hash.
 - [ ] Limits, deletion, encrypted media for private messages.

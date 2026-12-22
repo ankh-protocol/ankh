@@ -195,20 +195,30 @@ test('the body: named fields with no null, at most 8 levels deep', () => {
 
 test('the body follows its kind: required fields, no others, each of its type all the way down', () => {
   const post = (body: unknown) => check(reid({ ...record(dave, { body: text('') }), body }));
-  assert.equal(post(text('hi', { topics: ['a', 'b'], media: [{ url: 'https://example.com/a.jpg', width: 3 }] })).valid, true);
+  assert.equal(post(text('hi', { topics: ['a', 'b'], media: [{ variant: 'image', url: 'https://example.com/a.jpg', width: 3 }] })).valid, true);
   assert.match(reason(post({})), /body: missing content/);
   assert.match(reason(post(text('hi', { title: 'x' }))), /body: unknown member title/);
   assert.match(reason(post({ content: 1 })), /body.content: must be a string/);
   assert.match(reason(post(text('hi', { topics: ['a', 'a'] }))), /body.topics: has an element twice/);
   assert.match(reason(post(text('hi', { topics: ['x'.repeat(65)] }))), /body.topics\[0\]: must be at most 64 characters/);
   assert.match(reason(post(text('hi', { topics: 'a' }))), /body.topics: must be an array/);
-  assert.match(reason(post(text('hi', { media: [{ width: 3 }] }))), /body.media\[0\]: missing url/);
-  assert.match(reason(post(text('hi', { media: [{ url: 'https://example.com/a.jpg', bytes: 3 }] }))), /body.media\[0\]: unknown member bytes/);
-  // Media objects (09 §3): a named type, checked all the way down.
-  const photo = { url: 'https://example.com/a.jpg', type: 'image/jpeg', hash: cidOf({ photo: 1 }), size: 48_213, width: 1200, height: 800, alt: 'A cat', placeholder: 'LEHV6nWB2yk8' };
-  assert.equal(post(text('hi', { media: [photo, { url: 'https://example.com/b.mp4', type: 'video/mp4', durationMs: 12_000 }] })).valid, true);
+  assert.match(reason(post(text('hi', { media: [{ variant: 'image', width: 3 }] }))), /body.media\[0\]: missing url/);
+  assert.match(reason(post(text('hi', { media: [{ variant: 'image', url: 'https://example.com/a.jpg', bytes: 3 }] }))), /body.media\[0\]: unknown member bytes/);
+  // Media (09 §3): an image, a video or a sound, by variant, checked all the way down.
+  const photo = { variant: 'image', url: 'https://example.com/a.jpg', type: 'image/jpeg', cid: cidOf({ photo: 1 }), size: 48_213, width: 1200, height: 800, alt: 'A cat', thumbhash: '1QcSHQRnh493V4dIh4eXh1h4kJUI' };
+  const poster = { url: 'https://example.com/b.jpg', type: 'image/jpeg', thumbhash: '3OcRJYB4d3h_iIeHeEh3eIhw-j3A' };
+  const clip = { variant: 'video', url: 'https://example.com/b.mp4', type: 'video/mp4', width: 1920, height: 1080, durationMs: 12_000, poster };
+  const song = { variant: 'audio', url: 'https://example.com/c.opus', type: 'audio/ogg', durationMs: 180_000 };
+  assert.equal(post(text('hi', { media: [photo, clip, song] })).valid, true);
   assert.match(reason(post(text('hi', { media: [{ ...photo, type: 'JPEG' }] }))), /body.media\[0\].type: must match the pattern/);
-  assert.match(reason(post(text('hi', { media: [{ ...photo, hash: 'abc' }] }))), /body.media\[0\].hash: must be a CID/);
+  assert.match(reason(post(text('hi', { media: [{ ...photo, type: 'video/mp4' }] }))), /body.media\[0\].type: must match the pattern/);
+  assert.match(reason(post(text('hi', { media: [{ ...clip, type: 'image/gif' }] }))), /body.media\[0\].type: must match the pattern/);
+  assert.match(reason(post(text('hi', { media: [{ ...photo, cid: 'abc' }] }))), /body.media\[0\].cid: must be a CID/);
+  assert.match(reason(post(text('hi', { media: [{ ...photo, thumbhash: '1QcSHQRnh493V4dIh4eXh1h4kJUI==' }] }))), /body.media\[0\].thumbhash/);
+  assert.match(reason(post(text('hi', { media: [{ ...photo, durationMs: 1000 }] }))), /body.media\[0\]: unknown member durationMs/);
+  assert.match(reason(post(text('hi', { media: [{ ...song, width: 3 }] }))), /body.media\[0\]: unknown member width/);
+  assert.match(reason(post(text('hi', { media: [{ ...clip, poster: { ...poster, type: 'video/mp4' } }] }))), /body.media\[0\].poster.type: must match the pattern/);
+  assert.match(reason(post(text('hi', { media: [{ url: 'https://example.com/a.jpg' }] }))), /body.media\[0\]/, 'media needs its variant');
   // parent, ancestors and quote are URIs, and refs say what version was seen (04 §4.3).
   const statement = record(dave, { kind: K.statement, body: text('x') });
   const article = record(dave, { kind: K.article, slot: 'why-ankh', body: { title: 'Why' } });
@@ -216,7 +226,7 @@ test('the body follows its kind: required fields, no others, each of its type al
   assert.match(reason(post(text('hi', { refs: [{ ...ref(statement), id: dave.identity }] }))), /body.refs\[0\].id: must be a record id/);
   assert.match(reason(post(text('hi', { refs: [{ ...ref(statement), author: dave.identity }] }))), /body.refs\[0\]: unknown member author/);
   assert.match(reason(post(text('hi', { language: 'pt_BR' }))), /body.language: must match the pattern/);
-  assert.match(reason(post(text('hi', { media: [{ url: 'example.com/a.jpg' }] }))), /body.media\[0\].url: must be an absolute URL/);
+  assert.match(reason(post(text('hi', { media: [{ variant: 'image', url: 'example.com/a.jpg' }] }))), /body.media\[0\].url: must be an absolute URL/);
   assert.match(reason(post(text('x'.repeat(100_001)))), /body.content: must be at most 100000 characters/);
   assert.equal(post(text('hi', { topics: ['🦀'.repeat(64)] })).valid, true, 'lengths are in code points');
 });

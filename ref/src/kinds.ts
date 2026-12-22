@@ -243,32 +243,68 @@ export const MEMBER_DEFINITION: Definition = {
   required: ['role'],
 };
 
+/** 09 §3: a picture: an avatar, a banner, an icon, a video's poster, or a post's image. */
+const IMAGE: Type = {
+  type: 'object',
+  fields: {
+    url: { type: 'url', max: 2048 },
+    type: { type: 'string', max: 64, pattern: 'image/[a-z0-9.+\\-]+' },
+    cid: { type: 'cid' },
+    size: { type: 'integer', min: 0 },
+    width: { type: 'integer', min: 1 },
+    height: { type: 'integer', min: 1 },
+    alt: { type: 'string', max: 4000 },
+    thumbhash: { type: 'base64url', max: 48 },
+  },
+  required: ['url'],
+};
+
+/** 09 §3: a file a post shows, an image, a video or a sound, its `variant` saying which. */
+const MEDIA: Type = {
+  type: 'union',
+  tag: 'variant',
+  variants: {
+    image: { type: 'ref', to: 'image' },
+    video: {
+      type: 'object',
+      fields: {
+        url: { type: 'url', max: 2048 },
+        type: { type: 'string', max: 64, pattern: 'video/[a-z0-9.+\\-]+' },
+        cid: { type: 'cid' },
+        size: { type: 'integer', min: 0 },
+        width: { type: 'integer', min: 1 },
+        height: { type: 'integer', min: 1 },
+        durationMs: { type: 'integer', min: 0 },
+        alt: { type: 'string', max: 4000 },
+        poster: { type: 'ref', to: 'image' },
+      },
+      required: ['url'],
+    },
+    audio: {
+      type: 'object',
+      fields: {
+        url: { type: 'url', max: 2048 },
+        type: { type: 'string', max: 64, pattern: 'audio/[a-z0-9.+\\-]+' },
+        cid: { type: 'cid' },
+        size: { type: 'integer', min: 0 },
+        durationMs: { type: 'integer', min: 0 },
+        alt: { type: 'string', max: 4000 },
+      },
+      required: ['url'],
+    },
+  },
+};
+
 /** 04 §7.1: profiles. */
 export const PROFILE_DEFINITION: Definition = {
   name: 'profile',
   storage: 'addressable',
   slot: { type: 'string', max: 0 },
-  types: {
-    media: {
-      type: 'object',
-      fields: {
-        url: { type: 'url', max: 2048 },
-        type: { type: 'string', max: 128, pattern: '[a-z]+/[a-zA-Z0-9.+\\-]+' },
-        hash: { type: 'cid' },
-        size: { type: 'integer' },
-        width: { type: 'integer' },
-        height: { type: 'integer' },
-        durationMs: { type: 'integer' },
-        alt: { type: 'string', max: 4000 },
-        placeholder: { type: 'string', max: 128 },
-      },
-      required: ['url'],
-    },
-  },
+  types: { image: IMAGE },
   fields: {
     name: { type: 'string', max: 256, index: ['prefix', 'text'] },
-    avatar: { type: 'ref', to: 'media' },
-    banner: { type: 'ref', to: 'media' },
+    avatar: { type: 'ref', to: 'image' },
+    banner: { type: 'ref', to: 'image' },
     links: { type: 'array', of: { type: 'url', max: 2048 }, max: 16 },
     nameAddress: { type: 'string', max: 256, index: ['prefix'] },
     lightning: { type: 'string', max: 256, pattern: '[a-z0-9._+\\-]+@[a-z0-9\\-]+(\\.[a-z0-9\\-]+)+' },
@@ -282,23 +318,7 @@ export const KIND_INFO_DEFINITION: Definition = {
   name: 'kind-info',
   storage: 'addressable',
   slot: { type: 'cid' },
-  types: {
-    media: {
-      type: 'object',
-      fields: {
-        url: { type: 'url', max: 2048 },
-        type: { type: 'string', max: 128, pattern: '[a-z]+/[a-zA-Z0-9.+\\-]+' },
-        hash: { type: 'cid' },
-        size: { type: 'integer' },
-        width: { type: 'integer' },
-        height: { type: 'integer' },
-        durationMs: { type: 'integer' },
-        alt: { type: 'string', max: 4000 },
-        placeholder: { type: 'string', max: 128 },
-      },
-      required: ['url'],
-    },
-  },
+  types: { image: IMAGE },
   fields: {
     title: { type: 'string', max: 128, index: ['prefix', 'text'] },
     summary: { type: 'string', max: 1000, index: ['text'] },
@@ -308,7 +328,7 @@ export const KIND_INFO_DEFINITION: Definition = {
     replaces: { type: 'array', of: { type: 'cid' }, unique: true, index: ['exact'] },
     replacedBy: { type: 'array', of: { type: 'cid' }, unique: true, index: ['exact'] },
     fallback: { type: 'string', max: 64 },
-    icon: { type: 'ref', to: 'media' },
+    icon: { type: 'ref', to: 'image' },
     links: { type: 'array', of: { type: 'url', max: 2048 }, max: 16 },
   },
 };
@@ -360,23 +380,6 @@ const REFS: Type = {
   max: 64,
 };
 
-/** 09 §3: a media object, as the post and comment kinds name it. */
-const MEDIA: Type = {
-  type: 'object',
-  fields: {
-    url: { type: 'url', max: 2048 },
-    type: { type: 'string', max: 128, pattern: '[a-z]+/[a-zA-Z0-9.+\\-]+' },
-    hash: { type: 'cid' },
-    size: { type: 'integer' },
-    width: { type: 'integer' },
-    height: { type: 'integer' },
-    durationMs: { type: 'integer' },
-    alt: { type: 'string', max: 4000 },
-    placeholder: { type: 'string', max: 128 },
-  },
-  required: ['url'],
-};
-
 /**
  * 09 §2: who a record names, each by a URI: an Ankh identity, or an account
  * elsewhere (`nostr:npub1…`, an ActivityPub actor's id, a Bluesky DID).
@@ -412,7 +415,7 @@ export const POST_DEFINITION: Definition = {
   name: 'post',
   storage: 'addressable',
   slot: { type: 'string' },
-  types: { media: MEDIA, facet: FACET },
+  types: { image: IMAGE, media: MEDIA, facet: FACET },
   fields: {
     content: { type: 'string', max: 100000, index: ['text'] },
     mentions: MENTIONS,
@@ -437,7 +440,7 @@ export const COMMENT_DEFINITION: Definition = {
   name: 'comment',
   storage: 'addressable',
   slot: { type: 'string' },
-  types: { media: MEDIA, facet: FACET },
+  types: { image: IMAGE, media: MEDIA, facet: FACET },
   fields: {
     content: { type: 'string', max: 100000, index: ['text'] },
     mentions: MENTIONS,
