@@ -74,13 +74,12 @@ test('the information document, CORS, preflights, and endpoints that aren\'t the
     assert.equal(info.status, 200);
     assert.equal(info.headers.get('access-control-allow-origin'), '*');
     assert.equal(info.body.countHll, true);
-    assert.equal(info.body.queryMethod, true);
     assert.ok((info.body.members as string[]).includes('space'));
     assert.deepEqual(info.body.accept, { did: ['key'], root: ['slhdsa-sha2-128s-pub'], alg: ['falcon-512-pub'], cid: ['raw/sha2-256'] });
     const pre = await r.call('/query', { method: 'OPTIONS' });
     assert.equal(pre.status, 204);
     assert.match(pre.headers.get('access-control-allow-headers')!, /Authorization/);
-    assert.match(pre.headers.get('access-control-allow-methods')!, /QUERY/);
+    assert.equal(pre.headers.get('access-control-allow-methods'), 'GET, POST, PUT');
     assert.equal((await r.call('/nothing')).status, 404);
     // A subscription is a query asked for as a stream, with no endpoint of its own (05 §2.5).
     assert.equal((await r.call(queryTarget('/subscribe', { where: {} }))).status, 404);
@@ -209,9 +208,7 @@ test('queries: one URL each, POST for long ones, pages with cursors, and the rel
     const posted = await r.call('/query', { method: 'POST', body: JSON.stringify({ where: { author: { $in: [kim.identity, lev.identity] }, kind: K.statement }, limit: 10 }) });
     assert.equal(posted.status, 200);
     assert.equal(posted.body.records.length, 3, 'a POSTed query still gets maxLimit');
-    const queried = await r.call('/query', { method: 'QUERY', body: JSON.stringify(q), headers: { 'Content-Type': 'application/json' } });
-    assert.equal(queried.status, 200);
-    assert.deepEqual(ids(queried.body.records), ids([...es].reverse().slice(0, 3)), 'QUERY means what POST does');
+    assert.equal((await r.call('/query', { method: 'QUERY', body: JSON.stringify(q), headers: { 'Content-Type': 'application/json' } })).status, 405, 'QUERY isn\'t a method relays take');
     // The same URL answers JSON or a stream by Accept, so caches are told it varies (05 §1.5).
     const plain = await r.call(queryTarget('/query', q), { headers: { Accept: '*/*' } });
     assert.match(plain.headers.get('content-type')!, /^application\/json/);

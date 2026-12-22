@@ -53,7 +53,7 @@ Relays MUST allow cross-origin requests to every endpoint
 - Every response, errors too: `Access-Control-Allow-Origin: *`,
   `Access-Control-Expose-Headers: Location, ETag, Retry-After, WWW-Authenticate`.
 - `OPTIONS` → `204` with `Access-Control-Allow-Origin: *`,
-  `Access-Control-Allow-Methods: GET, POST, PUT` (plus `QUERY` if supported),
+  `Access-Control-Allow-Methods: GET, POST, PUT`,
   `Access-Control-Allow-Headers: Authorization, Content-Type, Content-Encoding, Last-Event-ID`,
   `Access-Control-Max-Age: 86400`.
 - No cookies; auth is a header (§4). A `GET` without it needs no preflight.
@@ -157,9 +157,7 @@ publishes a merge whose `prev` names both.
 The [test vectors](../ref/vectors/) have valid and invalid URLs.
 
 Over 8,000 bytes (§1.3): `POST` the query as the body, any JSON form. A relay
-MAY refuse a `POST` that would fit in a URL (`invalid`). It MAY also take
-`QUERY` ([RFC 10008](https://www.rfc-editor.org/info/rfc10008)), meaning
-what `POST` does, if `queryMethod` (§5).
+MAY refuse a `POST` that would fit in a URL (`invalid`).
 
 Answer, or an error (§1.6):
 
@@ -296,9 +294,8 @@ Relays MUST NOT return deleted or expired records.
 **Paging.** If more match, the answer has `next`; repeat with `after`:
 
 ```
-GET   /query?q=<query>&after=<cursor>
-POST  /query?after=<cursor>
-QUERY /query?after=<cursor>
+GET  /query?q=<query>&after=<cursor>
+POST /query?after=<cursor>
 ```
 
 - Ties sort by `id` as strings, in the sort's direction, on every relay.
@@ -576,7 +573,6 @@ Subscriptions are authenticated at opening. A relay MAY end one with
   },
   "requestEncodings": ["zstd", "br", "gzip"],
   "countHll": true,
-  "queryMethod": true,
   "indexModes": ["exact", "text", "prefix", "sort"],
   "keepsVersions": true,
   "members": ["id", "author", "key", "kind", "published", "updated", "slot", "space", "prev", "expires", "nonce", "body", "sig"],
@@ -602,7 +598,6 @@ Subscriptions are authenticated at opening. A relay MAY end one with
 | `kinds` | `"any"` or an array of kinds (§6) |
 | `keepsVersions` | Keeps replaced versions |
 | `countHll` | Always `true` |
-| `queryMethod` | Takes `QUERY`. Absent: no |
 
 ## 6. Kinds
 
@@ -692,5 +687,5 @@ Within its limits it MUST answer any such query (§2.4). Limits are at least:
 | `maxSubqueryValues` | 10,000 |
 
 Not refusals: short pages, `rate-limited`, requiring auth or work, refusing
-kinds. Optional: own `meta` fields, `keepsVersions`, `QUERY`, resuming
+kinds. Optional: own `meta` fields, `keepsVersions`, resuming
 streams, `requestEncodings`, higher limits.

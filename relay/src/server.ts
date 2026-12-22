@@ -51,7 +51,7 @@ const CORS = {
 
 const PREFLIGHT = {
   ...CORS,
-  'Access-Control-Allow-Methods': 'GET, POST, PUT, QUERY',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT',
   'Access-Control-Allow-Headers': 'Authorization, Content-Type, Content-Encoding, Last-Event-ID',
   'Access-Control-Max-Age': '86400',
 };
@@ -186,7 +186,6 @@ export function createRelay(config: Partial<Config> = {}, now: () => number = ()
     meta: { work: { type: 'integer' }, received: { type: 'timestamp' } },
     requestEncodings: [...ENCODINGS],
     countHll: true,
-    queryMethod: true,
     indexModes: [...c.indexModes],
     keepsVersions: true,
     members: [...MEMBERS],
@@ -246,7 +245,7 @@ export function createRelay(config: Partial<Config> = {}, now: () => number = ()
     return body;
   }
 
-  /** The query a request carries (05 §2.2): in `q` for GET and HEAD, in the body for POST and QUERY; and the cursor in `after`. */
+  /** The query a request carries (05 §2.2): in `q` for GET and HEAD, in the body for POST; and the cursor in `after`. */
   async function readQuery(req: IncomingMessage, url: URL): Promise<{ query: unknown; after?: string }> {
     const search = url.search.slice(1);
     if (req.method === 'GET' || req.method === 'HEAD') return parseQueryString(search);
@@ -476,7 +475,7 @@ export function createRelay(config: Partial<Config> = {}, now: () => number = ()
       res.end();
       return;
     }
-    const methods: Record<string, string[]> = { '/info': ['GET', 'HEAD'], '/records': ['POST'], '/query': ['GET', 'HEAD', 'POST', 'QUERY'], '/count': ['GET', 'HEAD', 'POST', 'QUERY'], '/': ['GET', 'HEAD'] };
+    const methods: Record<string, string[]> = { '/info': ['GET', 'HEAD'], '/records': ['POST'], '/query': ['GET', 'HEAD', 'POST'], '/count': ['GET', 'HEAD', 'POST'], '/': ['GET', 'HEAD'] };
     if (path.startsWith('/kinds/')) {
       const allowed = ['GET', 'HEAD', 'PUT'];
       if (!allowed.includes(req.method ?? '')) throw new Refusal({ status: 405, body: { error: 'invalid', message: `/kinds/ takes ${allowed.join(', ')}` } }, { Allow: allowed.join(', ') });
