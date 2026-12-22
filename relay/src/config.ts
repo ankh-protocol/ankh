@@ -53,6 +53,13 @@ export interface Challenges {
   grant: number;
   /** Seconds an identity with nothing but key records here may go unused before they're dropped (05 §4.2); 0 for never. */
   idle: number;
+  /**
+   * Requests at once that make the relay busy: each minute that many were,
+   * every `work` challenge asks a bit more, and each minute they weren't, a
+   * bit less, up to `maxSurcharge` (05 §4.3). 0 for never.
+   */
+  busy: number;
+  maxSurcharge: number;
 }
 
 export const DEFAULTS: Config = {
@@ -72,7 +79,7 @@ export const DEFAULTS: Config = {
     definitionAuthRequired: false,
   },
   maxRead: { page: 5_000, set: 50_000 },
-  challenges: { newIdentity: 0, perAddress: false, url: false, urlLifetime: 600, grant: 86_400, idle: 0 },
+  challenges: { newIdentity: 0, perAddress: false, url: false, urlLifetime: 600, grant: 86_400, idle: 0, busy: 0, maxSurcharge: 8 },
   indexModes: INDEX_MODES,
   purgeInterval: 60,
   heartbeat: 30,
@@ -96,7 +103,7 @@ export function loadConfig(argv: string[] = process.argv.slice(2), env: NodeJS.P
     return i >= 0 ? argv[i + 1] : env[`ANKH_RELAY_${name.toUpperCase()}`];
   };
   const file = flag('config');
-  const fromFile = file ? (JSON.parse(readFileSync(file, 'utf8')) as Partial<Config>) : {};
+  const fromFile = file ? (JSON.parse(readFileSync(file, 'utf8')) as Partial<Omit<Config, 'challenges'>> & { challenges?: Partial<Challenges> }) : {};
   const c: Config = {
     ...DEFAULTS,
     ...fromFile,

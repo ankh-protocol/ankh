@@ -8,7 +8,7 @@ import { errorResponse, publishResponse, wantsStatus } from '../src/http.ts';
 import { AUTH_KIND, DELETION_KIND, KEY_KIND } from '../src/kinds.ts';
 import { createKeyRecord, createRecord } from '../src/record.ts';
 import { workOf } from '../src/work.ts';
-import { at, makeIdentity, record, storeWith, T0, text } from './helpers.ts';
+import { at, K, makeIdentity, record, storeWith, T0, text } from './helpers.ts';
 
 const ida = makeIdentity('challenge/ida');
 const jon = makeIdentity('challenge/jon');
@@ -53,10 +53,12 @@ test('a new identity\'s key record is asked more than one the store knows, and m
   const refused = s.publish(plain, undefined, { address: '192.0.2.1' });
   if (workOf(plain.id) < 6) assert.deepEqual(refused, { ok: false, code: 'challenge-required', challenges: [{ type: 'work', id: plain.id, bits: 6 }], message: 'this relay asks for 6 bits of work' });
   made.set('192.0.2.1', 2);
-  const worked = createKeyRecord({ root: jon.root, key: jon.signing(0).key, updated: at(1), work: 6 });
-  const r = s.publish(worked, undefined, { address: '192.0.2.1' });
-  if (workOf(worked.id) < 8) assert.ok(!r.ok && r.code === 'challenge-required' && r.challenges[0]!.type === 'work' && r.challenges[0]!.bits === 8, 'two identities made there already: 2 bits more');
-  assert.deepEqual(s.publish(createKeyRecord({ root: jon.root, key: jon.signing(0).key, updated: at(2), work: 8 }), undefined, { address: '192.0.2.1' }), { ok: true });
+  const kit = makeIdentity('challenge/kit');
+  const kitKey = createKeyRecord({ root: kit.root, key: kit.signing(0).key, updated: at(1), work: 6 });
+  const r = s.publish(kitKey, undefined, { address: '192.0.2.1' });
+  if (workOf(kitKey.id) < 8) assert.ok(!r.ok && r.code === 'challenge-required' && (r.challenges[0] as { bits?: number }).bits === 8, 'two identities made there already: 2 bits more');
+  // Jon's key record with the 6 asked of it is taken, though 8 are asked from there now (05 §4.3).
+  assert.deepEqual(s.publish(createKeyRecord({ root: jon.root, key: jon.signing(0).key, updated: at(2), work: 6 }), undefined, { address: '192.0.2.1' }), { ok: true });
   // Known now: its next key asks nothing more.
   assert.ok(s.knows(jon.identity));
   assert.deepEqual(s.publish(jon.issue(1), undefined, { address: '192.0.2.1' }), { ok: true });
@@ -130,6 +132,46 @@ test('identities with nothing but key records, unused, are dropped, unless a key
   assert.equal(r && !r.ok && r.code, 'key-missing');
   assert.deepEqual(s.publish(ida.issue(0)), { ok: true });
   assert.ok(checkAuth(authHeader(createAuth({ author: ida.identity, signer: ida.signing(0), relay: RELAY, now })), s, RELAY)?.ok);
+});
+
+test('under load what is asked rises a bit a minute at most, and work meeting what was asked of the identity for the kind in the last 10 minutes is taken (05 §4.3)', () => {
+  let now = T0 + 1_000_000;
+  const gate = new Gatekeeper(() => now, { work: { kinds: { [AUTH_KIND]: 4, [K.statement]: 4 } }, maxSurcharge: 3 });
+  const s = storeWith(() => now, [ida], { gate });
+  /** A record by ida with exactly `bits` of work. */
+  const exactly = (bits: number, content: string) => {
+    for (let n = 0; ; n++) {
+      const r = record(ida, { at: 1, body: text(content), nonce: n });
+      if (workOf(r.id) === bits) return r;
+    }
+  };
+  assert.equal(gate.adjust(true), 1);
+  assert.equal(gate.adjust(true), 1, 'not again within the minute');
+  now += MINUTE;
+  assert.equal(gate.adjust(true), 2);
+  // Asked 6 of statements, ida does the work while it rises to 7.
+  const first = s.publish(exactly(0, 'asked'));
+  assert.ok(!first.ok && first.code === 'challenge-required' && (first.challenges[0] as { bits?: number }).bits === 6);
+  now += MINUTE;
+  assert.equal(gate.adjust(true), 3);
+  assert.deepEqual(s.publish(exactly(6, 'done at 6')), { ok: true }, 'taken, though 7 is asked now');
+  // Not for another kind, which wasn't asked of 6.
+  const auth = (() => {
+    for (let lifetime = 600_000; ; lifetime -= 1_000) {
+      const a = createAuth({ author: ida.identity, signer: ida.signing(0), relay: RELAY, now, lifetime });
+      if (workOf(a.id) === 6) return a;
+    }
+  })();
+  const r = checkAuth(authHeader(auth), s, RELAY);
+  assert.ok(r && !r.ok && r.code === 'challenge-required' && (r.challenges[0] as { bits?: number }).bits === 7);
+  // Nor once 10 minutes have passed.
+  now += 10 * MINUTE;
+  const late = s.publish(exactly(6, 'done at 6, late'));
+  assert.ok(!late.ok && late.code === 'challenge-required');
+  assert.equal(gate.adjust(true), 3, 'at most maxSurcharge');
+  now += MINUTE;
+  assert.equal(gate.adjust(false), 2);
+  assert.equal(gate.surcharge, 2);
 });
 
 test('a url challenge answers JSON for application/json, and its page for a browser', () => {

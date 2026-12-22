@@ -1,6 +1,8 @@
 // 05 §4.1: challenges. A relay may refuse any request until an identity meets
 // one: work on the record it sent, or a page to finish at a URL. What passing
-// lets through, and for how long, is the relay's.
+// lets through, and for how long, is the relay's. 05 §4.3: what it asks may
+// rise under load, a bit a minute at most, and work that met what it asked
+// in the last 10 minutes is still taken.
 
 import { b32, timestamp } from './codec.ts';
 import { KEY_KIND } from './kinds.ts';
@@ -53,7 +55,14 @@ export interface GatekeeperOptions {
    * milliseconds once done.
    */
   url?: { base: string; lifetime: number; grant: number };
+  /** The most bits load may add (05 §4.3). 8 by default. */
+  maxSurcharge?: number;
 }
+
+/** 05 §4.3: how long work asked of an identity is still taken, in milliseconds. */
+export const GRACE_MS = 10 * 60 * 1000;
+/** 05 §4.3: how often what is asked may change by a bit, in milliseconds. */
+export const PACE_MS = 60 * 1000;
 
 interface Open {
   author: string;
@@ -62,8 +71,9 @@ interface Open {
 }
 
 /**
- * A gate that asks work, by kind, more of new identities, and offers a page
- * to finish instead: what the reference relay asks.
+ * A gate that asks work, by kind, more of new identities and under load,
+ * taking for 10 minutes what it asked of an identity before, and offers a
+ * page to finish instead: what the reference relay asks.
  */
 export class Gatekeeper implements Gate {
   readonly now: () => number;
@@ -72,6 +82,12 @@ export class Gatekeeper implements Gate {
   private readonly open = new Map<string, Open>();
   /** Identities let through, until when. */
   private readonly grants = new Map<string, number>();
+  /** The bits asked of each identity for each kind in the last 10 minutes, and when (05 §4.3). */
+  private readonly asked = new Map<string, { bits: number; at: number }[]>();
+  /** Bits load adds to everything asked (05 §4.3). */
+  private extraForLoad = 0;
+  /** When the surcharge last changed. */
+  private changed = -Infinity;
 
   constructor(now: () => number, options: GatekeeperOptions = {}) {
     this.now = now;
@@ -87,16 +103,56 @@ export class Gatekeeper implements Gate {
   /** The bits asked of this record now. */
   bits(a: Asking): number {
     const fresh = a.record.kind === KEY_KIND && !a.known ? (this.options.newIdentity ?? 0) : 0;
-    return this.floor(a.record.kind) + fresh + (this.options.extra?.(a) ?? 0);
+    return this.floor(a.record.kind) + fresh + (this.options.extra?.(a) ?? 0) + this.extraForLoad;
+  }
+
+  /** The bits load adds now (05 §4.3). */
+  get surcharge(): number {
+    return this.extraForLoad;
+  }
+
+  /**
+   * Tell the gate whether the relay is busy: the surcharge rises a bit if so,
+   * and falls a bit if not, at most once a minute and from 0 to
+   * `maxSurcharge` (05 §4.3). Returns the surcharge.
+   */
+  adjust(busy: boolean): number {
+    const now = this.now();
+    if (now - this.changed < PACE_MS) return this.extraForLoad;
+    const next = Math.max(0, Math.min(this.options.maxSurcharge ?? 8, this.extraForLoad + (busy ? 1 : -1)));
+    if (next !== this.extraForLoad) {
+      this.extraForLoad = next;
+      this.changed = now;
+    }
+    return next;
   }
 
   challenge(a: Asking): Challenge[] | undefined {
     if (this.granted(a.record.author)) return undefined;
     const bits = this.bits(a);
-    if (workOf(a.record.id) >= bits) return undefined;
+    const work = workOf(a.record.id);
+    if (work >= bits) return undefined;
+    // Work that meets what was asked of the identity for the kind in the last 10 minutes is taken (05 §4.3).
+    const key = `${a.record.author} ${a.record.kind}`;
+    const now = this.now();
+    const recent = (this.asked.get(key) ?? []).filter((x) => now - x.at < GRACE_MS);
+    if (recent.some((x) => work >= x.bits)) return undefined;
+    if (this.asked.size > 100_000) this.forgetAsked();
+    this.asked.set(key, [...recent.filter((x) => x.bits !== bits), { bits, at: now }]);
     const out: Challenge[] = [{ type: 'work', id: a.record.id, bits }];
     if (this.options.url) out.push(this.issue(a.record.author));
     return out;
+  }
+
+  /** Forget what was asked more than 10 minutes ago. */
+  private forgetAsked(): void {
+    const now = this.now();
+    for (const [key, list] of this.asked) {
+      const recent = list.filter((x) => now - x.at < GRACE_MS);
+      if (recent.length > 0) this.asked.set(key, recent);
+      else this.asked.delete(key);
+    }
+    if (this.asked.size > 100_000) this.asked.clear();
   }
 
   /** Whether an identity passed a `url` challenge that still lets it through. */

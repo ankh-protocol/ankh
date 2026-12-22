@@ -33,7 +33,7 @@ import {
   wantsStatus,
   wantsStream,
 } from '../../ref/src/index.ts';
-import { DEFAULTS, type Config } from './config.ts';
+import { DEFAULTS, type Challenges, type Config } from './config.ts';
 import { SqliteBackend } from './sqlite.ts';
 
 /** Encodings for request and response bodies, best first (05 §1.3). */
@@ -158,6 +158,8 @@ export interface Relay {
   readonly gate: Gatekeeper;
   /** Drop the identities idle for `challenges.idle` seconds now, rather than at the next hourly sweep (05 §4.2). */
   dropIdle(): string[];
+  /** Check the load now, as the relay does each minute (05 §4.3), and give the bits it adds. */
+  checkLoad(): number;
   readonly server: Server;
   /** The address it listens on, once listening. */
   readonly address: () => AddressInfo;
@@ -166,7 +168,7 @@ export interface Relay {
 }
 
 /** A relay with this configuration. `listen` starts it. */
-export function createRelay(config: Partial<Config> = {}, now: () => number = () => Date.now()): Relay {
+export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { challenges?: Partial<Challenges> } = {}, now: () => number = () => Date.now()): Relay {
   const c: Config = {
     ...DEFAULTS,
     ...config,
@@ -188,7 +190,18 @@ export function createRelay(config: Partial<Config> = {}, now: () => number = ()
     newIdentity: c.challenges.newIdentity,
     extra: (a) => (c.challenges.perAddress && a.record.kind === KEY_KIND && !a.known && a.address !== undefined ? madeFrom(a.address) : 0),
     url: c.challenges.url ? { base: `${c.url}/challenges`, lifetime: c.challenges.urlLifetime * 1000, grant: c.challenges.grant * 1000 } : undefined,
+    maxSurcharge: c.challenges.maxSurcharge,
   });
+  /** Requests being handled now, and the most at once since load was last checked (05 §4.3). */
+  let inFlight = 0;
+  let peak = 0;
+  /** Each minute: ask a bit more if the relay was busy, a bit less if not (05 §4.3). */
+  function checkLoad(): number {
+    if (c.challenges.busy <= 0) return gate.surcharge;
+    const busy = peak >= c.challenges.busy;
+    peak = inFlight;
+    return gate.adjust(busy);
+  }
   const store = new Store(now, { backend, indexModes: c.indexModes, work: c.work, gate, maxRead: c.maxRead });
   /** When each identity last authenticated or published, so the idle can be dropped (05 §4.2). */
   const used = new Map<string, number>();
@@ -218,7 +231,7 @@ export function createRelay(config: Partial<Config> = {}, now: () => number = ()
       authRequired: c.limits.authRequired,
     },
     ...(c.work ? { work: c.work } : {}),
-    challenges: [...(c.work || c.challenges.newIdentity > 0 || c.challenges.perAddress ? ['work'] : []), ...(c.challenges.url ? ['url'] : [])],
+    challenges: [...(c.work || c.challenges.newIdentity > 0 || c.challenges.perAddress || c.challenges.busy > 0 ? ['work'] : []), ...(c.challenges.url ? ['url'] : [])],
     meta: { work: { type: 'integer' }, received: { type: 'timestamp' } },
     requestEncodings: [...ENCODINGS],
     countHll: true,
@@ -580,7 +593,8 @@ export function createRelay(config: Partial<Config> = {}, now: () => number = ()
   }
 
   const server = createServer({ requireHostHeader: false }, (req, res) => {
-    handle(req, res).catch((err) => {
+    peak = Math.max(peak, ++inFlight);
+    handle(req, res).finally(() => inFlight--).catch((err) => {
       if (res.headersSent) {
         res.destroy();
         return;
@@ -608,7 +622,9 @@ export function createRelay(config: Partial<Config> = {}, now: () => number = ()
   }
 
   let purge: NodeJS.Timeout | undefined;
+  let load: NodeJS.Timeout | undefined;
   return {
+    checkLoad,
     config: c,
     store,
     gate,
@@ -622,11 +638,16 @@ export function createRelay(config: Partial<Config> = {}, now: () => number = ()
           dropIdle();
         }, c.purgeInterval * 1000);
         purge.unref();
+        if (c.challenges.busy > 0) {
+          load = setInterval(checkLoad, 60_000);
+          load.unref();
+        }
         server.listen(c.port, c.host, () => resolve());
       }),
     close: () =>
       new Promise((resolve) => {
         clearInterval(purge);
+        clearInterval(load);
         for (const s of subscriptions) s.close();
         server.closeAllConnections();
         server.close(() => {

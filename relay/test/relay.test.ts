@@ -286,7 +286,7 @@ test('challenges: work on auth records, a url challenge polled as JSON and finis
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
   const relay = createRelay(
-    { port, url, database: join(dir, `${port}.db`), work: { kinds: { [AUTH_KIND]: 10 } }, challenges: { newIdentity: 0, perAddress: true, url: true, urlLifetime: 600, grant: 3_600, idle: 1_800 } },
+    { port, url, database: join(dir, `${port}.db`), work: { kinds: { [AUTH_KIND]: 10 } }, challenges: { perAddress: true, url: true, grant: 3_600, idle: 1_800 } },
     () => now,
   );
   await relay.listen();
@@ -338,6 +338,23 @@ test('challenges: work on auth records, a url challenge polled as JSON and finis
     now += 15 * 60_000;
     assert.deepEqual(relay.dropIdle(), [kim.identity]);
     assert.equal((await r.call(q, { headers: auth(kim, 10) })).body.error, 'key-missing');
+  } finally {
+    await r.close();
+  }
+});
+
+test('under load every work challenge asks a bit more (05 §4.3)', async () => {
+  const r = await start({ people: [kim], config: { challenges: { busy: 1, maxSurcharge: 4 } } });
+  try {
+    assert.deepEqual((await r.call('/info')).body.challenges, ['work']);
+    // A request was in flight since the last check: busy, at a request at once.
+    assert.equal(r.relay.checkLoad(), 1);
+    let auth = createAuth({ author: kim.identity, signer: kim.signing(0), relay: r.url, now: NOW });
+    for (let lifetime = 599_000; workOf(auth.id) >= 1; lifetime -= 1_000) auth = createAuth({ author: kim.identity, signer: kim.signing(0), relay: r.url, now: NOW, lifetime });
+    const refused = await r.call(queryTarget('/query', { where: { kind: K.statement } }), { headers: { Authorization: authHeader(auth) } });
+    assert.equal(refused.status, 403);
+    assert.deepEqual(refused.body.challenges, [{ type: 'work', id: auth.id, bits: 1 }]);
+    assert.equal((await r.query({ where: { kind: K.statement } })).status, 200, 'anonymous requests carry no work to ask');
   } finally {
     await r.close();
   }

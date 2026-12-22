@@ -605,6 +605,19 @@ its key record and authenticates with it.
   there, once unused, unless one revokes a key: an older version could then
   come back. The identity gets `key-missing` and publishes it again.
 
+### 4.3 Work under load
+
+`work` (§5) is the least a relay asks. A `work` challenge may ask more: of an
+identity, from an address, or under load. Clients learn it from the refusal.
+
+- A relay MUST take work that meets any `bits` it asked of that identity for
+  that kind in the last 10 minutes, so work done while the price rose isn't
+  lost.
+- It SHOULD change what it asks by at most 1 bit a minute.
+
+Work refused costs little: each bit doubles the work, so 16 bits refused is
+a sixteenth of the 20 then done.
+
 ## 5. Relay information
 
 `GET /info`:
@@ -652,7 +665,7 @@ its key record and authenticates with it.
 | `maxSubscriptions` | Open subscriptions per client |
 | `maxQueryValues` | Values per `$in`, `$nin`, `$all` |
 | `maxSubqueryDepth`, `maxSubqueries`, `maxSubqueryValues` | Nesting, subqueries per query, total values (§2.3) |
-| `work` | The least work asked (§4.1): `default`, per-kind `kinds`; of requests, `auth`'s. Absent: none. MAY ask less of known identities |
+| `work` | The least work asked (§4.3): `default`, per-kind `kinds`; of requests, `auth`'s. Absent: none. MAY ask less of known identities |
 | `challenges` | Types of challenge it may ask (§4.1). Absent: `["work"]` with `work`, otherwise none |
 | `meta` | Extra `meta` fields: `type` (`integer`, `string`, `boolean`, `timestamp`), `description` for its own. Absent: none |
 | `requestEncodings` | Accepted request encodings. Absent: none |

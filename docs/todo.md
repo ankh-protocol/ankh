@@ -75,7 +75,7 @@ No answer yet to what [NIP-65](https://github.com/nostr-protocol/nips/blob/maste
 `nonce` and leading zero bits of the id ([04 §1.3](../spec/04-records.md#13-proof-of-work)), asked per kind ([05 §5](../spec/05-relays.md#5-relay-information)) as a challenge ([05 §4.1](../spec/05-relays.md#41-challenges)), filterable ([05 §2.2](../spec/05-relays.md#22-queries)).
 
 - [x] Work on requests: the `auth` record's own ([05 §4](../spec/05-relays.md#4-authentication)); readers without an identity make one for the relay ([05 §4.2](../spec/05-relays.md#42-identities-for-one-relay), [rationale](rationale.md#readers-make-identities)).
-- [ ] Work that rises with load, and how clients learn the new target without a refusal.
+- [x] Work that rises with load: a bit a minute at most, learned from the refusal, with 10 minutes' grace for work asked before ([05 §4.3](../spec/05-relays.md#43-work-under-load), [rationale](rationale.md#prices-move-within-a-grace-window)).
 
 ### Challenges and paid relays
 

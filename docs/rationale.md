@@ -268,6 +268,26 @@ through, and what it grants goes to an identity**
 Rejected: an unsigned work token for anonymous readers. It needs work of its
 own beside an `auth` record, and a second kind of credential everywhere.
 
+### Prices move, within a grace window
+
+**What a relay asks may rise with load, a bit a minute at most, and work
+meeting what it asked an identity in the last 10 minutes is still taken**
+([05 §4.3](../spec/05-relays.md#43-work-under-load)).
+
+- Clients learn the price from the refusal, not a header. The price differs
+  by identity and address, so no number for the whole relay would be right.
+- A refusal costs little: each bit doubles the work, so work done to the old
+  price is a small part of the new.
+- The grace window keeps a phone's minute of mining from being lost because
+  the price rose meanwhile. Ten minutes matches how long an `auth` record
+  lives and how far ahead a record may be dated.
+- A bit a minute, because each bit doubles the cost: a jump could shut out
+  phones without warning.
+
+Rejected: a header giving the surcharge on every response, so clients mine to
+the price first time. It saves a few percent of the work, at the cost of a
+number that is wrong for anyone priced on their own.
+
 ### Readers make identities
 
 **A reader with no identity makes one for the relay**
