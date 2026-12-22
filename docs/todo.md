@@ -26,7 +26,6 @@ Base URL, fixed endpoints, `GET` queries, SSE subscriptions, CORS, compressed JS
 - [x] One canonical URL per query; other forms refused ([05 §2.2](../spec/05-relays.md#22-queries)).
 - [x] No paths for a record by id or address: each is a long-cached query ([05 §1.2](../spec/05-relays.md#12-endpoints)).
 - [x] Subscriptions: `/query` with `Accept: text/event-stream`, `live`, `Last-Event-ID` ([05 §2.5](../spec/05-relays.md#25-subscriptions), [rationale](rationale.md#subscriptions-are-queries)).
-- [ ] `QUERY` ([RFC 10008](https://www.rfc-editor.org/info/rfc10008)) in place of `POST` for long queries ([05 §2.2](../spec/05-relays.md#22-queries)), once proxies, serverless platforms, browsers and CDNs support it; dropped from version 1, as `POST` does the same.
 - [x] Compression: `Content-Encoding` both ways ([05 §1.3](../spec/05-relays.md#13-requests-and-responses)).
 - [x] Authentication: signed `auth` record in `Authorization`, names the relay, 10 minutes ([05 §4](../spec/05-relays.md#4-authentication)).
 - [x] CORS and caching ([05 §1.4](../spec/05-relays.md#14-cors), [§1.5](../spec/05-relays.md#15-caching)).
