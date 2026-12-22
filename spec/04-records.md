@@ -511,7 +511,7 @@ anyone's ([11 §4](11-spaces.md#4-removal)):
 | `member` | `bafkreig6vxjynysdxk42y5gv3fmtt5xy3jiqthikpah44t4arztjf6ufky` | addressable, the member's identity | [11 §3](11-spaces.md#3-members) |
 | `profile` | `bafkreiapujdtzhpao7fmoqlc2ouhjhbls6bj2qogho3xx7lybwcm64yqqa` | addressable, `""` | §7.1 |
 | `kind-info` | `bafkreifhq2fikndnmxuvuan7cwj2dbnlmjgpf2sxdh2knno7ncqy6qjiy4` | addressable, the kind it describes | §7.2 |
-| `encryption-key` | `bafkreifqjnbbnsg6dbzc3iiko5lht4ecxyb5chou2xvuxuzfwbwtij3opi` | addressable, `""` | [06 §2](06-encryption.md#2-encryption-keys) |
+| `encryption-key` | `bafkreifqjnbbnsg6dbzc3iiko5lht4ecxyb5chou2xvuxuzfwbwtij3opi` | addressable, `""` | [06 §1](06-encryption.md#1-encryption-keys) |
 | `channel-message` | `bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli` | regular | [10 §2](10-channels.md#2-the-channel-message-kind) |
 
 The first five are core (§3.7). The [test vectors](../ref/vectors/) hold

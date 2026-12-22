@@ -1,19 +1,14 @@
 # 06 Encryption
 
-**TL;DR:** ML-KEM-768 only, no elliptic curves. An identity publishes one
+**TL;DR:** ML-KEM-768 only, with no elliptic curves and no hybrid
+([to do](../docs/todo.md#encryption-keys)). An identity publishes one
 encryption key; `seal` encrypts to it, `box` encrypts under a shared key.
 
-> **Status:** sealing (§3) is used by channels
+> **Status:** sealing (§2) is used by channels
 > ([10 §4](10-channels.md#4-encryption)) and remote signers. Private messages
 > and groups: [to do](../docs/todo.md#direct-messages-and-giftwraps).
 
-## 1. Principles
-
-- Encryption keys are separate from signing keys, in an ordinary record.
-- ML-KEM-768, with no hybrid. Long-term choice:
-  [to do](../docs/todo.md#encryption-keys).
-
-## 2. Encryption keys
+## 1. Encryption keys
 
 Addressable kind `encryption-key`
 ([04 §7](04-records.md#7-kinds-this-specification-defines)), slot `""`:
@@ -46,7 +41,7 @@ Addressable kind `encryption-key`
 - Rotate by publishing a new version. SHOULD rotate at least monthly.
 - All the identity's devices share the decapsulation key.
 
-## 3. Sealing
+## 2. Sealing
 
 Uses [HKDF](https://www.rfc-editor.org/rfc/rfc5869)-SHA256 and
 XChaCha20-Poly1305
@@ -62,7 +57,7 @@ seal(ek, context, aad, m) = c ‖ box(HKDF-SHA256(ikm = ss, salt = "", info = UT
 
 - `k`: 32 bytes. `aad`: authenticated, not carried. `Seal` returns
   ciphertext ‖ 16-byte tag.
-- `ek`: an encryption key (§2). `c`: 1,088 bytes. `ss`: 32 bytes; the sealer
+- `ek`: an encryption key (§1). `c`: 1,088 bytes. `ss`: 32 bytes; the sealer
   keeps it for protocols that derive keys from it
   ([10 §4](10-channels.md#4-encryption)).
 - `context` separates uses ([01 §6](01-encoding.md#6-signatures)).

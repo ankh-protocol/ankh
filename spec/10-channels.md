@@ -14,7 +14,7 @@ channel alone:
 
 - a new identity ([02 §1](02-identity.md#1-the-identity));
 - one signing key, in a key record ([03](03-keys.md));
-- an `encryption-key` record ([06 §2](06-encryption.md#2-encryption-keys)),
+- an `encryption-key` record ([06 §1](06-encryption.md#1-encryption-keys)),
 
 and publishes both records to every channel relay.
 
@@ -110,7 +110,7 @@ k_client ‖ k_service = HKDF-SHA256(ikm  = ss_client ‖ ss_service,
                                    length = 64)
 ```
 
-- Each side's first message is sealed ([06 §3](06-encryption.md#3-sealing));
+- Each side's first message is sealed ([06 §2](06-encryption.md#2-sealing));
   later ones are boxed with the sender's half of the **session key**.
 - `ss_client`, `ss_service`: the shared secrets of each side's first message.
 - `message` is §3's JSON in UTF-8; `to` (the record's) is associated data.

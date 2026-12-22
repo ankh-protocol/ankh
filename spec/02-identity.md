@@ -37,7 +37,7 @@ replaced**: lost means no new keys; stolen means the thief controls it.
 | --- | --- | --- | --- |
 | **Root key** | SLH-DSA-SHA2-128s | yes: the identity names it, and a `did:key` identity is it | signs key records, and nothing else |
 | **Signing keys** | Falcon-512 ([01 §4](01-encoding.md#4-algorithms)) | yes, in key records | sign everything else; an identity can have any number, such as one per device |
-| **Encryption key** | ML-KEM-768 | yes, in an `encryption-key` record ([06](06-encryption.md#2-encryption-keys)) | receives private messages |
+| **Encryption key** | ML-KEM-768 | yes, in an `encryption-key` record ([06](06-encryption.md#1-encryption-keys)) | receives private messages |
 
 Only the root issues and revokes keys. Unrevoked keys sign for the whole
 identity unless limited ([03 §1.1](03-keys.md#11-limited-keys)).

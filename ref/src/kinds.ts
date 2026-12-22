@@ -271,7 +271,7 @@ export const KIND_INFO_DEFINITION: Definition = {
   },
 };
 
-/** 06 §2: encryption keys. */
+/** 06 §1: encryption keys. */
 export const ENCRYPTION_KEY_DEFINITION: Definition = {
   name: 'encryption-key',
   storage: 'addressable',

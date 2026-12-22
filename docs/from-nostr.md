@@ -263,7 +263,7 @@ One interface, four transports ([08](../spec/08-signers.md)):
 
 | Nostr | Ankh |
 | --- | --- |
-| NIP-04, NIP-44 | ML-KEM-768 sealing ([06 §3](../spec/06-encryption.md#3-sealing)) |
+| NIP-04, NIP-44 | ML-KEM-768 sealing ([06 §2](../spec/06-encryption.md#2-sealing)) |
 | NIP-17, NIP-59 | not yet ([to do](todo.md#direct-messages-and-giftwraps)) |
 | Marmot | post-quantum MLS, not yet ([to do](todo.md#direct-messages-and-giftwraps)) |
 

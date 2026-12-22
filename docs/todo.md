@@ -52,7 +52,7 @@ No way yet to upload a file or find it when its server is gone.
 Subscriptions end with the connection ([05 §2.5](../spec/05-relays.md#25-subscriptions)); phones need push.
 
 - [ ] Registering: a query plus a target ([Web Push](https://www.rfc-editor.org/rfc/rfc8030)/VAPID, APNs, FCM). Authenticated, expiring, withdrawable.
-- [ ] Payload: Web Push uses P-256 ([RFC 8291](https://www.rfc-editor.org/rfc/rfc8291)), ~4 KB. Send a hint (an id) or an ML-KEM re-seal ([06 §3](../spec/06-encryption.md#3-sealing)), not the record.
+- [ ] Payload: Web Push uses P-256 ([RFC 8291](https://www.rfc-editor.org/rfc/rfc8291)), ~4 KB. Send a hint (an id) or an ML-KEM re-seal ([06 §2](../spec/06-encryption.md#2-sealing)), not the record.
 - [ ] Many relays: client registers with each and dedupes, or a push service subscribes for the user (and sees what?).
 - [ ] Privacy and abuse: relay learns endpoint and query. Limit registrations per identity and push rate.
 - [ ] Spaces: match only if the query names the space ([05 §2.2](../spec/05-relays.md#22-queries)); recheck read access on every push.
@@ -302,7 +302,7 @@ From Danny M's [#16](https://github.com/ankh-protocol/ankh/pull/16).
 
 ### Encryption keys
 
-One shared ML-KEM key per identity in `encryption-key` ([06 §2](../spec/06-encryption.md#2-encryption-keys)).
+One shared ML-KEM key per identity in `encryption-key` ([06 §1](../spec/06-encryption.md#1-encryption-keys)).
 
 - [ ] ML-KEM is a lattice scheme, like Falcon: a hybrid with HQC, or HQC alone, once standardized?
 - [ ] Issue encryption keys by key records from the root, like signing keys?
@@ -312,7 +312,7 @@ One shared ML-KEM key per identity in `encryption-key` ([06 §2](../spec/06-encr
 
 No private messages yet ([06](../spec/06-encryption.md)); Nostr uses NIP-17 in NIP-59, as does Concord.
 
-- [ ] Multi-recipient encryption, including the sender's devices: one payload key sealed to each ([06 §3](../spec/06-encryption.md#3-sealing) covers one).
+- [ ] Multi-recipient encryption, including the sender's devices: one payload key sealed to each ([06 §2](../spec/06-encryption.md#2-sealing) covers one).
 - [ ] Hiding the sender: a throwaway identity costs an SLH-DSA root and 12 KB key record. Cheaper throwaway signers, unsigned records, or rely on spaces?
 - [ ] Hiding the recipient ([#11](https://github.com/ankh-protocol/ankh/issues/11)): a tag only they recognize, or shared mailboxes.
 - [ ] Where messages fit: addresses, edits, deletions.
