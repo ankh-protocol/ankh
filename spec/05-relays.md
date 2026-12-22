@@ -521,7 +521,7 @@ see [07 §2.3](07-signers.md#23-sign)):
   "name": "auth",
   "storage": "regular",
   "publish": "refuse",
-  "spaces": false,
+  "space": "forbidden",
   "expires": "required",
   "maxLifetime": 600,
   "fields": {
@@ -695,12 +695,12 @@ A relay MUST serve every kind it has, as the exact canonical UTF-8 bytes
 ([01 §1](01-encoding.md#1-json-and-canonical-form)):
 
 ```http
-GET /ankh/kinds/bafkreiaizzkvaoskydpikkjwxv2wps2tmwtbet7qgibd25vscd4572ot2i HTTP/1.1
+GET /ankh/kinds/bafkreicaoech2qfyjyfg53i2sr4e26di7cjlijqtf4hkfum4smfj2llvpe HTTP/1.1
 
 HTTP/1.1 200 OK
 Content-Type: application/json
 Cache-Control: public, max-age=29030400, immutable
-ETag: "bafkreiaizzkvaoskydpikkjwxv2wps2tmwtbet7qgibd25vscd4572ot2i"
+ETag: "bafkreicaoech2qfyjyfg53i2sr4e26di7cjlijqtf4hkfum4smfj2llvpe"
 
 {"deletable":false,"expires":"forbidden","fields":{…},"name":"key",…}
 ```

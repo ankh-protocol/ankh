@@ -11,11 +11,10 @@ import {
   indexedBody,
   indexOf,
   isDeletable,
+  isOwnerOnly,
   KEY_KIND,
   MAX_INDEXED_VALUES,
-  MEMBER_KIND,
   slotFrom,
-  SPACE_KIND,
   targetsOf,
   type Definition,
   type KindLookup,
@@ -159,7 +158,11 @@ export function checkAgainstKind(e: AnkhRecord, d: Definition): void {
   const addressable = isAddressable(e);
   if (d.storage === 'addressable' && !addressable) fail('invalid', `kind ${d.name} is addressable, so its records have slot and updated`);
   if (d.storage === 'regular' && addressable) fail('invalid', `kind ${d.name} is regular, so its records have no slot, updated or prev`);
-  if (d.spaces === false && e.space !== undefined) fail('invalid', `records of kind ${d.name} are never in a space`);
+  const space = d.space ?? 'optional';
+  if (space === 'forbidden' && e.space !== undefined) fail('invalid', `records of kind ${d.name} are never in a space`);
+  if ((space === 'required' || space === 'self') && e.space === undefined) fail('invalid', `records of kind ${d.name} are in a space`);
+  if (space === 'self' && addressable && e.space !== formatAddress(e.author, e.kind, e.slot)) fail('invalid', `a record of kind ${d.name} is in itself: its space is its own address`);
+  if (d.author === 'owner' && e.space !== undefined && e.author !== parseSpace(e.space)?.owner) fail('invalid', `records of kind ${d.name} are authored by their space's owner`);
   if (addressable) checkValue(d.slot!, e.slot, 'slot', d.types);
   const expires = d.expires ?? 'optional';
   if (expires === 'forbidden' && e.expires !== undefined) fail('invalid', `records of kind ${d.name} cannot expire`);
@@ -200,8 +203,9 @@ function checkTargets(x: AnkhRecord, d: Definition, lookup: KindLookup): void {
     if (target.space === 'same' && a.space !== x.space) fail('invalid', `${value}: must be in the same space as the record`);
     if (target.author !== undefined && a.author !== x.author) {
       if (target.author === 'self' || x.space === undefined) fail('invalid', `${value}: outside spaces, must be its author's`);
-      // A moderator's reach in a space never covers its space record or member records (10 §4).
-      if (a.kind === SPACE_KIND || a.kind === MEMBER_KIND) fail('invalid', `${value}: only the owner names the space record and member records`);
+      // A moderator's reach in a space never covers what only the owner writes (10 §4).
+      const t = lookupAddressed(a.kind, lookup);
+      if (isOwnerOnly(t)) fail('invalid', `${value}: only the owner names records of kind ${t.name}`);
     }
     if (target.deletable) {
       const t = lookupAddressed(a.kind, lookup);
@@ -231,13 +235,6 @@ function lookupAddressed(kind: string, lookup: KindLookup): Definition {
   return d;
 }
 
-/** 10 §3: a member record is the owner's, and never names the owner. */
-function checkMember(x: AnkhRecord): void {
-  const owner = parseSpace(x.space)!.owner;
-  if (x.author !== owner) fail('invalid', 'only the space\'s owner names its members');
-  if (x.slot === owner) fail('invalid', 'the owner is a member of its space without a member record');
-}
-
 /** 10 §2: the rules for `space` that need no definition. */
 function checkSpace(x: Record<string, unknown>): void {
   if ('space' in x) {
@@ -249,11 +246,6 @@ function checkSpace(x: Record<string, unknown>): void {
       fail('invalid', 'space must be the address of a space record');
     }
     if (!isIdentity(space.owner)) fail('unsupported', `space: this version doesn't support the identity ${space.owner}`);
-    if (x.kind === SPACE_KIND && x.space !== formatAddress(x.author as string, SPACE_KIND, x.slot as string)) {
-      fail('invalid', 'a space record is in itself: its space is its own address');
-    }
-  } else if (x.kind === SPACE_KIND || x.kind === MEMBER_KIND) {
-    fail('invalid', 'space and member records are in a space');
   }
 }
 
@@ -364,7 +356,6 @@ export function checkRecord(x: unknown, lookup: KindLookup = standardKinds): Ank
   if (!d) throw new KindMissing(e.kind);
   checkAgainstKind(e, d);
   checkTargets(e, d, lookup);
-  if (e.kind === MEMBER_KIND) checkMember(e);
   return e;
 }
 

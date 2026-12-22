@@ -23,6 +23,7 @@ import {
   DELETION_KIND,
   INDEX_MODES,
   isDeletable,
+  isOwnerOnly,
   publishOf,
   KEY_KIND,
   kindOf,
@@ -492,7 +493,7 @@ export class Store {
     if (!isAddressable(e)) {
       if (this.deletable(e)) {
         const deleted = this.backend.isDeleted(e.id, deleter(e.author, e.space));
-        const removed = e.space !== undefined && this.backend.isRemoved(e.id, e.space);
+        const removed = e.space !== undefined && !(d && isOwnerOnly(d)) && this.backend.isRemoved(e.id, e.space);
         if (deleted || removed) return { ok: false, code: 'deleted', message: 'the record was deleted' };
       }
       return this.keep(e);
@@ -565,8 +566,9 @@ export class Store {
       this.backend.addDeleted(id, deleter(d.author, d.space));
       if (removes) this.backend.addRemoved(id, d.space!);
       const e = this.backend.get(id)?.record;
-      // An id names a regular record in the deletion's space, its author's unless it removes, and never a deletion.
-      if (e && !isAddressable(e) && (e.author === d.author || removes) && e.space === d.space && this.deletable(e)) this.backend.delete(e.id);
+      // An id names a regular record in the deletion's space, its author's unless it removes and the record isn't the owner's alone, and never a deletion.
+      const others = removes && !isOwnerOnly(this.definition(e?.kind ?? '') ?? {} as Definition);
+      if (e && !isAddressable(e) && (e.author === d.author || others) && e.space === d.space && this.deletable(e)) this.backend.delete(e.id);
     }
     this.removeAddresses(addresses, d.published);
   }

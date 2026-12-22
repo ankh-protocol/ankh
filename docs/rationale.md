@@ -503,12 +503,21 @@ say what it names (`target`)**
   and deletable (`target`). In a space a moderator's reach is
   `self-or-moderator`, which a kind opts into, so no kind gives moderators
   power over others' records by saying `self`.
-- `auth` needed two: never in a space (`spaces`, which `key` shares), and
+- `auth` needed two: never in a space (`space` `forbidden`, which `key`
+  shares), and
   never published (`publish` `refuse`). It's a bearer token, so a relay that
   stored one would hand it to anyone who asked. `publish` replaced the
   boolean `store`: kept, passed on, or refused is one choice, not two flags.
 - That an auth record names this relay stays with what `auth` does: only the
   relay it's sent to can tell, when it's used.
+- Spaces and members needed three: in a space (`space` `required`), in
+  itself (`space` `self`), and the owner's alone (`author` `owner`). One
+  member says how a kind's records relate to spaces, as `expires` does for
+  time. `author` `owner` also says what moderators can't remove, so space
+  settings or pinned posts can be kinds of their own, safe from moderators,
+  with nothing in the relay naming them.
+- A member record naming the owner isn't invalid, only meaningless: the
+  owner has every role anyway, so a rule against it would guard nothing.
 - What stays in 04 §3.7 is what a kind does to other records (revocation,
   deletion, authentication, access), not what makes one valid.
 

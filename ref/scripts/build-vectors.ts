@@ -783,7 +783,7 @@ function keyVectors() {
       record: inClub(1, { at: 501_500, kind: AUTH_KIND, body: { relay: 'https://relay.example.com' } }),
     },
     { name: 'a member record by someone who isn\'t the owner: invalid', record: inClub(0, { who: 'ivy', at: 501_600, kind: MEMBER_KIND, slot: id, body: { role: 'reader' } }) },
-    { name: 'a member record naming the owner: invalid', record: inClub(1, { at: 501_700, kind: MEMBER_KIND, slot: id, body: { role: 'reader' } }) },
+    { name: 'a member record naming the owner: valid, and meaningless, as the owner has every role', record: inClub(1, { at: 501_700, kind: MEMBER_KIND, slot: id, body: { role: 'reader' } }) },
     { name: 'a member record with a role that isn\'t one: invalid', record: inClub(1, { at: 501_800, kind: MEMBER_KIND, slot: ivy.identity, body: { role: 'admin' } }) },
     {
       name: 'a member record outside any space: invalid',

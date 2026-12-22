@@ -87,8 +87,10 @@ export interface Definition {
   deletable?: boolean;
   /** What relays do with a record of the kind published to them: `store` it (the default), only `pass` it to live subscribers, or `refuse` it (04 §3.2, §5). */
   publish?: 'store' | 'pass' | 'refuse';
-  /** `false` if records of the kind are never in a space (04 §3.2, 10 §2). */
-  spaces?: boolean;
+  /** Whether records of the kind are in a space: `optional` (the default), `forbidden`, `required`, or `self`, being the space they're in (04 §3.2, 10 §2). */
+  space?: 'optional' | 'forbidden' | 'required' | 'self';
+  /** `owner` if records of the kind are authored by the owner of their space (04 §3.2, 10 §3). */
+  author?: 'owner';
   scope?: string[];
 }
 
@@ -155,7 +157,8 @@ export const DEFINITION_SCHEMA: { types: Record<string, Type>; fields: Record<st
     maxLifetime: { type: 'integer', min: 1 },
     deletable: { type: 'boolean' },
     publish: { type: 'string', values: ['store', 'pass', 'refuse'] },
-    spaces: { type: 'boolean' },
+    space: { type: 'string', values: ['optional', 'forbidden', 'required', 'self'] },
+    author: { type: 'string', values: ['owner'] },
     types: { type: 'map', of: { type: 'ref', to: 'type' }, max: 64 },
     fields: { type: 'map', of: { type: 'ref', to: 'type' }, max: 64 },
     required: { type: 'array', of: { type: 'string', max: 64 }, max: 64, unique: true },
@@ -173,7 +176,7 @@ export const KEY_DEFINITION: Definition = {
   slot: { type: 'cid', from: ['allow', 'key'] },
   expires: 'forbidden',
   deletable: false,
-  spaces: false,
+  space: 'forbidden',
   fields: {
     key: { type: 'key', role: 'signing' },
     allow: { type: 'array', of: { type: 'filter', max: 1024 }, min: 1, max: 8 },
@@ -207,7 +210,7 @@ export const AUTH_DEFINITION: Definition = {
   name: 'auth',
   storage: 'regular',
   publish: 'refuse',
-  spaces: false,
+  space: 'forbidden',
   expires: 'required',
   maxLifetime: 600,
   fields: {
@@ -221,6 +224,7 @@ export const AUTH_DEFINITION: Definition = {
 export const SPACE_DEFINITION: Definition = {
   name: 'space',
   storage: 'addressable',
+  space: 'self',
   slot: { type: 'string', min: 1, max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*' },
   fields: {
     name: { type: 'string', max: 256, index: ['prefix', 'text'] },
@@ -236,6 +240,8 @@ export const SPACE_DEFINITION: Definition = {
 export const MEMBER_DEFINITION: Definition = {
   name: 'member',
   storage: 'addressable',
+  space: 'required',
+  author: 'owner',
   slot: { type: 'identity' },
   fields: {
     role: { type: 'string', values: ['reader', 'writer', 'moderator'], index: ['exact'] },
@@ -516,6 +522,11 @@ export function kinds(...definitions: Definition[]): KindLookup {
 /** Can deletions remove records of this kind (04 §3.2, §6)? */
 export function isDeletable(d: Definition): boolean {
   return d.deletable !== false;
+}
+
+/** Are records of this kind written by their space's owner alone, so that only the owner removes them (04 §3.2, 10 §4)? */
+export function isOwnerOnly(d: Definition): boolean {
+  return d.author === 'owner' || d.space === 'self';
 }
 
 /** What relays do with a record of this kind published to them (04 §3.2, §5). */
@@ -976,6 +987,8 @@ export function checkDefinition(x: unknown): IndexMap {
     fail('invalid', 'definition.slot: a regular kind has no slot');
   }
   if (d.maxLifetime !== undefined && d.expires === 'forbidden') fail('invalid', 'definition.maxLifetime: not with expires forbidden');
+  if (d.space === 'self' && d.storage !== 'addressable') fail('invalid', 'definition.space: self only in an addressable kind, whose records have addresses');
+  if (d.author === 'owner' && d.space !== 'required' && d.space !== 'self') fail('invalid', 'definition.author: owner only with space required or self');
 
   const out = new Indexed();
   for (const [name, t] of Object.entries(d.types ?? {})) {

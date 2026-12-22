@@ -34,7 +34,7 @@ Body:
   "slot": { "type": "cid", "from": ["allow", "key"] },
   "expires": "forbidden",
   "deletable": false,
-  "spaces": false,
+  "space": "forbidden",
   "fields": {
     "key": { "type": "key", "role": "signing" },
     "allow": { "type": "array", "of": { "type": "filter", "max": 1024 }, "min": 1, "max": 8 },

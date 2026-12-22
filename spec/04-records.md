@@ -101,8 +101,7 @@ A record is **valid** when:
    key records may name it); otherwise the key from `author`'s valid key
    record at slot `key`, whose `allow`, if any, the record MUST match
    ([03 §1.1](03-keys.md#11-limited-keys)).
-4. The kinds relays act on follow their rules (§3.7); spaces follow
-   [10 §2](10-spaces.md#2-records-in-a-space).
+4. A record in a space follows [10 §2](10-spaces.md#2-records-in-a-space).
 
 | State | When | Handling |
 | --- | --- | --- |
@@ -146,7 +145,8 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
 | `maxLifetime` | integer | no | Max seconds to `expires` |
 | `deletable` | boolean | no | Default `true` (§6) |
 | `publish` | string | no | What relays do with one published: `store` (default), `pass` to live subscribers only (§5), or `refuse` |
-| `spaces` | boolean | no | `false`: never in a space ([10 §2](10-spaces.md#2-records-in-a-space)); default `true` |
+| `space` | string | no | Whether its records are in a space ([10 §2](10-spaces.md#2-records-in-a-space)): `optional` (default), `forbidden`, `required`, or `self`: each is the space it's in, its `space` its own address (addressable kinds only) |
+| `author` | string | no | `owner`: its records are authored by their space's owner. Only with `space` `required` or `self` |
 | `scope` | array of strings | no | ≤ 8 `string`/`url` fields for signers ([07 §2.3](07-signers.md#23-sign)) |
 
 ```json
@@ -311,7 +311,7 @@ its array's elements, and says what the record it names must be:
 | Member | Value | The record named |
 | --- | --- | --- |
 | `author` | `self` | is the author's |
-| | `self-or-moderator` | is the author's, or in a space anyone's ([10 §4](10-spaces.md#4-removal)) |
+| | `self-or-moderator` | is the author's, or in a space anyone's but of a kind with `author` `owner` or `space` `self` ([10 §4](10-spaces.md#4-removal)) |
 | `space` | `same` | is in the record's space, or public with it |
 | `deletable` | `true` | is of a kind that doesn't say `deletable` `false` (§6) |
 
@@ -461,7 +461,8 @@ a field of an addressable kind with `values`, `target` only on a field's
     "maxLifetime": { "type": "integer", "min": 1 },
     "deletable": { "type": "boolean" },
     "publish": { "type": "string", "values": ["store", "pass", "refuse"] },
-    "spaces": { "type": "boolean" },
+    "space": { "type": "string", "values": ["optional", "forbidden", "required", "self"] },
+    "author": { "type": "string", "values": ["owner"] },
     "types": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
     "fields": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
     "required": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 64, "unique": true },
@@ -475,14 +476,15 @@ a field of an addressable kind with `values`, `target` only on a field's
 
 ### 3.6 Checking a record against its kind
 
-It matches `storage`, `slot` and its `from`, `expires`/`maxLifetime`,
+It matches `storage`, `slot` and its `from`, `space`, `author`, `expires`/`maxLifetime`,
 `required`, `requiredAny`, `closed`, every type all the way down with the
 targets of addresses, and §3.4's limits.
 
 ### 3.7 Kinds relays act on
 
-Relays enforce rules for five of the kinds §7 lists, beyond their
-definitions:
+Five of the kinds §7 lists do something to other records, or to requests,
+which relays carry out. What makes one valid is in its definition, as for any
+kind:
 
 | Name | Relays |
 | --- | --- |
@@ -616,11 +618,11 @@ space, the owner's and moderators' may name anyone's
 
 | Name | Id | Storage, slot | Defined in |
 | --- | --- | --- | --- |
-| `key` | `bafkreiaizzkvaoskydpikkjwxv2wps2tmwtbet7qgibd25vscd4572ot2i` | addressable, the CID of the key it issues, or of its `allow` and key | [03 §1](03-keys.md#1-the-key-record) |
+| `key` | `bafkreicaoech2qfyjyfg53i2sr4e26di7cjlijqtf4hkfum4smfj2llvpe` | addressable, the CID of the key it issues, or of its `allow` and key | [03 §1](03-keys.md#1-the-key-record) |
 | `deletion` | `bafkreigknq6yui63gtkadgef7zmgszu6gkjy2tilhzfjzqhbyn7vptndky` | regular | §6 |
-| `auth` | `bafkreievfnrlpf2cqxd6yiqyjj5a2osprreh7dk57qqlfsuoff6q7psafy` | regular | [05 §4](05-relays.md#4-authentication) |
-| `space` | `bafkreie4whvkweh7dzqh6zvjl4gbrysgz3vwbevz46s5enms2mqk4qyyfi` | addressable, the owner's choice | [10 §1](10-spaces.md#1-the-space-record) |
-| `member` | `bafkreig6vxjynysdxk42y5gv3fmtt5xy3jiqthikpah44t4arztjf6ufky` | addressable, the member's identity | [10 §3](10-spaces.md#3-members) |
+| `auth` | `bafkreif64jqbahyzjuwlagzsvwi67o2c6a33qca4jh35dkuwnrbv7u75h4` | regular | [05 §4](05-relays.md#4-authentication) |
+| `space` | `bafkreiclx4arprsafe4w2kodmggllxcjmuyfwv4k27vkrzquuwlrxv6yp4` | addressable, the owner's choice | [10 §1](10-spaces.md#1-the-space-record) |
+| `member` | `bafkreibwpjtwmwxha46kutq74bsx5ycb4ywd6fx7vi6ntrdi6eobk46gj4` | addressable, the member's identity | [10 §3](10-spaces.md#3-members) |
 | `profile` | `bafkreicexefplejnsc6ye3gxlc5i5anleowupumbttxzpbcgocgnz72may` | addressable, `""` | §7.1 |
 | `payment-methods` | `bafkreifo5usjyfok76e4bixrugwr7wkzcvygp5wz2nxnghpgqujg3j35wm` | addressable, `""` | §7.4 |
 | `kind-info` | `bafkreidjgsf6jyrp4ogejo3yabczw6jiysqii35vbi6cyzezqza35imfmu` | addressable, the kind it describes | §7.2 |

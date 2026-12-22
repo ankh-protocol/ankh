@@ -99,6 +99,12 @@ test('the space record, members and deletions in a space are checked as their de
   assert.match(reason(spaceRecord({ body: { visibility: 'friends' } })), /visibility/);
   assert.match(reason(spaceRecord({ body: { type: 'Forum' } })), /type/);
   assert.match(reason(record(club, { kind: SPACE_KIND, slot: SLOT, space: formatAddress(club.identity, SPACE_KIND, 'other'), body: { relays: RELAYS } })), /in itself/);
+  // Its definition says it's in a space, its own (space self), and member records are in one (space required) and the owner's (author owner).
+  assert.match(reason(record(club, { kind: SPACE_KIND, slot: SLOT, body: { relays: RELAYS } })), /are in a space/);
+  assert.match(reason(record(club, { kind: MEMBER_KIND, slot: alice.identity, body: { role: 'writer' } })), /are in a space/);
+  assert.match(reason(record(alice, { kind: MEMBER_KIND, slot: bob.identity, space: SPACE, body: { role: 'writer' } })), /authored by their space's owner/);
+  // A member record naming the owner is valid, and means nothing: the owner has every role.
+  assert.equal(reason(member(club, 'reader')), 'valid');
   // Keys and authentication belong to everyone: key and auth records are never in a space.
   const auth = createRecord({ author: alice.identity, signer: alice.signing(0), kind: AUTH_KIND, published: at(), expires: at(60_000), space: SPACE, body: { relay: RELAYS[0]! } });
   assert.match(reason(auth), /never in a space/);
@@ -267,6 +273,22 @@ test('moderators remove records from a space, by address and by id, and members 
   const deletion = record(alice, { kind: DELETION_KIND, space: SPACE, at: 40, body: { addresses: [own] } });
   refused(s.publish(deletion, mallory.identity), 'space-missing');
   assert.deepEqual(s.publish(deletion, alice.identity), { ok: true });
+});
+
+test('only the owner removes what only the owner writes, by id or by address (04 §3.2, 10 §4)', () => {
+  const s = clubStore();
+  assert.deepEqual(s.publish(member(club, 'reader'), club.identity), { ok: true });
+  assert.equal(s.roleIn(SPACE, club.identity), 'owner', 'a member record naming the owner changes nothing');
+  const bobMember = s.current(formatAddress(club.identity, MEMBER_KIND, bob.identity, SPACE))!;
+  assert.deepEqual(s.publish(member(bob, 'moderator', { at: 5, prev: bobMember }), club.identity), { ok: true });
+  const news = record(club, { kind: K.announcement, space: SPACE, at: 6, body: { content: 'Meeting on Friday.' } });
+  assert.deepEqual(s.publish(news, club.identity), { ok: true });
+  refused(s.publish(record(alice, { kind: K.announcement, space: SPACE, at: 6, body: { content: 'Meeting cancelled.' } }), alice.identity), 'invalid');
+  // A moderator's deletion naming it by id removes it no more than anyone's.
+  assert.deepEqual(s.publish(record(bob, { kind: DELETION_KIND, space: SPACE, at: 7, body: { ids: [news.id] } }), bob.identity), { ok: true });
+  assert.equal(s.query(inClub({ kind: K.announcement }), undefined, alice.identity).length, 1);
+  assert.deepEqual(s.publish(record(club, { kind: DELETION_KIND, space: SPACE, at: 8, body: { ids: [news.id] } }), club.identity), { ok: true });
+  assert.equal(s.query(inClub({ kind: K.announcement }), undefined, alice.identity).length, 0);
 });
 
 test('a deletion by id removes only its author\'s records in its own space', () => {

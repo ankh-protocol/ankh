@@ -49,6 +49,7 @@ ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk
 {
   "name": "space",
   "storage": "addressable",
+  "space": "self",
   "slot": { "type": "string", "min": 1, "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" },
   "fields": {
     "name": { "type": "string", "max": 256, "index": ["prefix", "text"] },
@@ -61,8 +62,9 @@ ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk
 }
 ```
 
-- **It is in itself:** its `space` is its own address, written in the short
-  form above.
+- **It is in itself** (`space` `self`,
+  [04 §3.2](04-records.md#32-definitions)): its `space` is its own address,
+  written in the short form above.
 - A hidden space SHOULD have a random slot, so a link doesn't hint at its
   topic.
 - **No nesting.** A space is never inside another.
@@ -99,12 +101,13 @@ Besides [04 §2](04-records.md#2-validation), a record with `space` is valid
 only if:
 
 1. `space` is the short-form address of a record of kind `space`.
-2. Its kind doesn't say `spaces` `false`, as `key` and `auth` do
+2. Its kind doesn't say `space` `forbidden`, as `key` and `auth` do
    ([04 §3.2](04-records.md#32-definitions)). (Definitions are never in a
    space: [05 §6](05-relays.md#6-kinds).)
-3. A `space` record's `space` is its own address.
 
-Records of kind `space` and `member` without `space` are invalid.
+A kind's definition also says if its records must be in a space (`required`,
+as `member`'s does, or `self`, as `space`'s does), and if they're the owner's
+alone (`author` `owner`).
 
 - Every version at an address has the same `space`. Records can't move
   between spaces; a copy is a new record.
@@ -137,6 +140,8 @@ space. Slot = the member's identity.
 {
   "name": "member",
   "storage": "addressable",
+  "space": "required",
+  "author": "owner",
   "slot": { "type": "identity" },
   "fields": {
     "role": { "type": "string", "values": ["reader", "writer", "moderator"], "index": ["exact"] }
@@ -151,8 +156,9 @@ space. Slot = the member's identity.
 | `writer` | read, publish |
 | `moderator` | read, publish, remove others' records (§4) |
 
-- Valid only if its author is the owner (the identity the space address
-  begins with). It never names the owner, who has every role implicitly.
+- Its author is the owner (the identity the space address begins with), as
+  `author` `owner` says. The owner has every role implicitly, so a member
+  record naming the owner means nothing.
 - Role change = new version. `expires` ([04 §5](04-records.md#5-expiration))
   makes a membership that ends by itself.
 - Removing a member = deleting their member record. What they wrote stays
@@ -180,8 +186,9 @@ A moderator or the owner takes records out of a space with a deletion
 ```
 
 - Its addresses may be anyone's in its space, as `self-or-moderator` allows
-  ([04 §3.3](04-records.md#33-types)), but never the space record or member
-  records, which only the owner deletes.
+  ([04 §3.3](04-records.md#33-types)), but never records of a kind only the
+  owner writes (`author` `owner` or `space` `self`): the space record, member
+  records, and any other. Only the owner deletes those, by address or by id.
 - Relays take one naming others' addresses only if its author is the owner
   or a `moderator` when it arrives (§6.1). From them, its ids remove anyone's
   regular records in the space; from anyone else, only the author's.
