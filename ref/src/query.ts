@@ -30,8 +30,7 @@ export interface Query {
   fields?: Fields;
   accept?: AcceptQuery;
   /** Send, with the page, every version of the key record of each key that signed a record on it (05 §3). */
-  keys?: boolean;  /** The largest record, in bytes of canonical form, to send, key records with `keys` included (05 §2.2). */
-  maxBytes?: number;
+  keys?: boolean;
 }
 
 /**
@@ -336,7 +335,7 @@ function checkFields(fields: unknown, where: Filter, meta: MetaFields): void {
 export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, meta: MetaFields = CORE_META): Query {
   if (!isObject(q)) fail('invalid', 'a query is an object');
   for (const k of Object.keys(q)) {
-    if (!['where', 'sort', 'limit', 'versions', 'fields', 'accept', 'keys', 'maxBytes'].includes(k)) fail('invalid', `unknown query member ${k}`);
+    if (!['where', 'sort', 'limit', 'versions', 'fields', 'accept', 'keys'].includes(k)) fail('invalid', `unknown query member ${k}`);
   }
   if ('accept' in q) checkAccept(q.accept);
   checkFilter(q.where, { limits, meta, depth: 0, subqueries: { count: 0 } }, false, true);
@@ -356,7 +355,6 @@ export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, met
     }
   }
   if ('limit' in q && (!Number.isSafeInteger(q.limit) || (q.limit as number) < 0)) fail('invalid', 'limit is a whole number');
-  if ('maxBytes' in q && (!Number.isSafeInteger(q.maxBytes) || (q.maxBytes as number) < 0)) fail('invalid', 'maxBytes is a whole number');
   if ('versions' in q && q.versions !== 'current' && q.versions !== 'all') fail('invalid', 'versions is "current" or "all"');
   if ('fields' in q) checkFields(q.fields, q.where as Filter, meta);
   if ('keys' in q) {
@@ -377,13 +375,13 @@ export function checkRecordFilter(f: unknown): Filter {
   return f as Filter;
 }
 
-/** A query for `/count` (05 §2.6): `where`, `versions` and `accept`, with no `sort`, `limit`, `fields`, `keys` or `maxBytes`. */
+/** A query for `/count` (05 §2.6): `where`, `versions` and `accept`, with no `sort`, `limit`, `fields` or `keys`. */
 export type CountQuery = Pick<Query, 'where' | 'versions' | 'accept'>;
 
 /** Validate a count query (05 §2.6). Throws `invalid:` or `unsupported:` errors. */
 export function checkCountQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, meta: MetaFields = CORE_META): CountQuery {
   if (isObject(q)) {
-    for (const k of ['sort', 'limit', 'fields', 'keys', 'maxBytes']) if (k in q) fail('invalid', `a count has no ${k}`);
+    for (const k of ['sort', 'limit', 'fields', 'keys']) if (k in q) fail('invalid', `a count has no ${k}`);
   }
   return checkQuery(q, limits, meta);
 }

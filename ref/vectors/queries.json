@@ -471,44 +471,6 @@
       ]
     },
     {
-      "name": "the same with maxBytes, which bounds what is sent rather than asking which records",
-      "query": {
-        "where": {},
-        "maxBytes": 2000
-      },
-      "expected": [
-        "bafkreie4q4qsjdu7xu7jjlcinx7cok6dirajqmffzcdsuleyokphhyrkwm",
-        "bafkreie2xibxbgabs7pvnrsiue5bhxs6yfukkb53du74hq7vitrgzj7fgu",
-        "bafkreib6eikds4b62suukvjjxb7zn2lz6f5rql7drfi5ksx3roqthuov5i",
-        "bafkreicc6fk3knqaebzijbcxfbopen4xmv5dpu3qdrdku2agdixpugmcvy",
-        "bafkreid6nrjtcaufxxtrj4hgdf3ryt74o5jq33kffgmb3jxphb7y57biaq",
-        "bafkreicpgwbaajedfde6ifsddaa7sbqguv7jkxysluxdhuzscnptdql5oq",
-        "bafkreihjnwghbj3brqcunlxslyizralba5i4cbbjvvfgdswzee6ciur7rq",
-        "bafkreiawseafvp7avzox7lneekklkhx4j5ibxgb74fkufdmsrzcyeajodq",
-        "bafkreigx64h7xxodtgksysdriopjlepdwdnxskgcfmanz7ikls2f6q65tq",
-        "bafkreibdtxae7fjr57qprjv2ggay7z6rkp6kpaarvishexvaqstfxrhzay",
-        "bafkreibzndwgnfnvxbb2sn6dgezvbox4gigzi4h5hevhe26uxhoxmwrdpy",
-        "bafkreibtm6av6uc7f6uox2gsidkca6ddtjnljfhsimzrzd2be6id2yabme",
-        "bafkreid4iiuu46ar5espl7s5wmgnbdafzpdmhs35rifqniawu32whzwnyu",
-        "bafkreiatpeyezbkfims34uwmqziugqvxn7uzgacypt2gwck6nkbnm7yjle",
-        "bafkreige4cjuub3hh5v4bzrbo2eiititita7mfk5m7u5rxppco4lucspne",
-        "bafkreihuygu7vpwnqsi5jc7mhenzvynhx3zbikiffccyzetmdvbzsc5msm",
-        "bafkreid42vymouuis4xqwidq5edwqmkby6ntjcggdztmhit2hbt35eqvne",
-        "bafkreibl7thpe4mqskziek4q2wrztpucg2ycbizwtkjyn35jmfi55lvn4y",
-        "bafkreigpyb2kafmkqf2hwkmdzmi56cuko4nrs2vyootfq6anaaeugpq5ny",
-        "bafkreicfmxlsibdcsfy4sn5rnpemdouxeqfk6ljpwnnzsujhjbx3irq64u",
-        "bafkreie425dllq2dlu5xvc2ugadhe6ltdbps5ywf7mrezkhqnpvg4erpdi",
-        "bafkreigykh7zffp2r6fxhnasx7gfn6tpc26g5gb3k27qh4mkfen3nmuoke",
-        "bafkreiaaaar2swkir2ebqyhcv4ug5woqdclz7ewf5ew4scej6idr2sprhi",
-        "bafkreievliblh7lz4m6sfq2wwe4wkb6cbgvtk4i7gurjeq3y26tgbcr3oy",
-        "bafkreic537p46v4ltjnarzxvjvwbyyhjkwuie5nkcbyruozzzxxkajttai",
-        "bafkreihocatylp3zp4mxr7mgzntp36kmfktxgtywniliwocb6v4p6wmaje",
-        "bafkreigsnmfpyvd5tueco7ajsumrpkhsyrsstiey2b74c6hh7rm74ifq4m",
-        "bafkreifap2whi5zmktjmhu2x76pjorqiscgu2voqs46pzxcc6th5fw2a7m",
-        "bafkreibamb4c6b3w72ggwdgygfx2f4klrip37heqdkdrb4mywuxp5s4yci"
-      ]
-    },
-    {
       "name": "posts mentioning a did:web identity, a value like any other identity",
       "query": {
         "where": {

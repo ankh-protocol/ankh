@@ -378,7 +378,6 @@ A query is a JSON object:
 | `fields` | no | What to send of each record, and which `meta` values to send with it (Fields, below). Without it, each record is sent whole. |
 | `accept` | no | What the client can check: the DID methods, types of key and CIDs of the records it can take (Accept, below). Without it, what this version of Ankh defines. |
 | `keys` | no | `true` to send with the page the key records that check its records (§3.1), in a member `keys` of the answer. The default is `false`. |
-| `maxBytes` | no | The largest record to send, in bytes of its canonical form (Sizes, below). Without it, records of any size. |
 
 No other members are allowed.
 
@@ -471,27 +470,11 @@ the record it names (§2.3).
 
 **Sizes.** Ankh sets no limit on a record's size
 ([01 §9](01-encoding.md#9-limits)), so a client protects itself by asking
-only for what it can take, with `maxBytes`: the relay sends no record larger,
-in bytes of its canonical form, `sig` and all, as `meta.bytes` measures it.
-A client that takes records of at most 16 KB:
+only for what it can take. A client that wants records of at most 4 KB:
 
 ```json
-{ "where": { "kind": "<post>" }, "maxBytes": 16384 }
+{ "where": { "kind": "<post>", "meta.bytes": { "$lte": 4096 } } }
 ```
-
-- It bounds what is **sent**: the records of an answer and of a stream, and
-  with `keys` the key records (§3.1). A record whose key records aren't all
-  within it isn't sent either, as it couldn't be checked; a key record is
-  about 12 KB, so a client asking for keys sets `maxBytes` above that.
-- It doesn't bound what a query reads to choose by: a subquery (§2.3)
-  selects from records of every size, so a follow list too large to send
-  still chooses a feed, and a feed never loses people for it.
-- A count (§2.6) sends no records, so a count with `maxBytes` is `invalid`.
-
-`meta.bytes` is the same size as a value to ask about, a condition like any
-other, where `maxBytes` is a limit on the whole answer: so
-`{"$or": [{"author": …}, {"meta.bytes": {"$lte": 2048}}]}` lets the people a
-client follows through at any size, and strangers only when small.
 
 What forms it can check it says with `accept` (above), the one way a query
 names forms: there are no `meta` paths for a record's DID method, types of
@@ -871,10 +854,11 @@ it. A page may come back short,
 or empty, with `next` (§2.2), so a relay can bound what one request costs it
 without refusing.
 
-To any query it answers, a relay MUST also apply its `accept`, `maxBytes`
-and `fields` (§2.2). A client's only protection against records too large
-to take or written in ways it can't check is to ask for what it can, so a
-relay can't refuse to be asked.
+To any query it answers, a relay MUST also apply its `accept` (§2.2),
+conditions on `meta.bytes` (ranges) at the top level of `where`, and any
+`fields`. A client's only protection against records too
+large to take or written in ways it can't check is to ask for what it can,
+so a relay can't refuse to be asked.
 
 ### 2.5 Subscriptions
 
@@ -988,7 +972,7 @@ The query is sent as to `/query` (§2.2): with `GET` in its one URL, or with
 `POST` (or `QUERY`) if it's too long, and the relay may refuse it with `unsupported`
 (§2.4), as it may the same query. Joins are allowed, so
 a client can count reactions from the people it follows. A count query has
-no `sort`, `limit`, `fields`, `keys` or `maxBytes`, which make it `invalid`, and its answer has no pages.
+no `sort`, `limit`, `fields` or `keys`, which make it `invalid`, and its answer has no pages.
 It counts only what its `accept` lets through (§2.2), so a client written
 for a later version, which names more, may get a larger count than one
 that doesn't.
@@ -1135,8 +1119,6 @@ member `keys` of the answer:
 - **What `accept` lets through** (§2.2): a record the client can't check isn't
   sent, and nor is its key record; a key record the client can't check isn't
   sent either.
-- **What `maxBytes` bounds** (§2.2): key records too. A record whose key
-  records aren't all within it isn't sent, as it couldn't be checked.
 - `keys` sends whole records to check, so a query with `keys` and `fields` is
   `invalid`, as is a count with `keys` (§2.6). A stream sends key records as
   messages of their own (§2.5).
@@ -1471,7 +1453,7 @@ it MUST NOT say it speaks this version.
   and what they overwrote (§2.1), and taking definitions (§6.2).
 - **Queries**: every operator and member of a query (§2.2), on every member
   of the envelope, `meta.address`, `meta.bytes` and every body path a kind
-  indexes, with `versions`, paging, `fields`, `accept`, `maxBytes` and `keys` (§3.1).
+  indexes, with `versions`, paging, `fields`, `accept` and `keys` (§3.1).
 - **Indexes**: every mode of [04 §5.4](04-records.md#54-indexes), `exact`,
   `text`, `prefix` and `sort`, so `$text` with `meta.score`, `$prefix` and
   sorting by any field a kind sorts by (§2.4).

@@ -393,28 +393,6 @@ test('keys: a page brings the key records of its records, and a stream sends eac
   }
 });
 
-test('maxBytes: a page and a stream send nothing larger, and a count refuses it (05 §2.2)', async () => {
-  const r = await start({ people: [kim] });
-  try {
-    const small = post(kim, 'small');
-    const large = post(kim, 'x'.repeat(5_000));
-    for (const e of [small, large]) await r.publish(e);
-    const q = { where: { kind: K.statement, author: kim.identity }, maxBytes: 4_096 };
-    assert.deepEqual(ids((await r.query(q)).body.records), [small.id]);
-    assert.equal((await r.count(q)).status, 400);
-    const res = await fetch(r.url + queryTarget('/query', q), { headers: { Accept: 'text/event-stream' } });
-    const later = post(kim, 'small, later');
-    const flowing = events(res, (all) => all.some((e) => e.event === 'record' && (e.data as AnkhRecord).id === later.id));
-    await new Promise((ok) => setTimeout(ok, 50));
-    await r.publish(post(kim, 'y'.repeat(5_000)));
-    await r.publish(later);
-    const got = (await flowing).filter((e) => e.event === 'record').map((e) => (e.data as AnkhRecord).id);
-    assert.deepEqual(got, [small.id, later.id]);
-  } finally {
-    await r.close();
-  }
-});
-
 test('the database keeps records, kinds and deletions across restarts', async () => {
   const database = join(dir, 'kept.db');
   const r = await start({ database });
