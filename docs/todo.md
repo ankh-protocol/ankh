@@ -324,7 +324,7 @@ One interface for browser, Unix socket, Android and relays ([08](../spec/08-sign
 - [x] HKDF per client from a shared derivation key ([08 §2.4](../spec/08-signers.md#24-derive)).
 - [ ] `encrypt` and `decrypt`, once messages exist ([08 §2.6](../spec/08-signers.md#26-encrypt-and-decrypt)).
 - [ ] Scope fields for more kinds: NIP-98 and Blossom replacements, app data ([08 §2.3](../spec/08-signers.md#23-sign)).
-- [x] App keys limited by `allow` filters in the key record's slot ([03 §1.1](../spec/03-keys.md#11-limited-keys)); `issueLimited` ([08 §2.5](../spec/08-signers.md#25-issue-and-revoke)). From [#20](https://github.com/ankh-protocol/ankh/pull/20).
+- [x] App keys limited by `allow` filters in the key record's slot ([03 §1.1](../spec/03-keys.md#11-limited-keys)); `issue`'s `allow` ([08 §2.5](../spec/08-signers.md#25-issue-and-revoke)). From [#20](https://github.com/ankh-protocol/ankh/pull/20).
 - [ ] What a limited key signed itself: filters can't say "deletions or edits of my own". Should relays check against targets they hold? What do verifiers without them do?
 - [ ] Keys limited to addresses they started: a posts key can replace any post; `prev` is optional so can't stop it ([03 §1.1](../spec/03-keys.md#11-limited-keys)).
 - [ ] Showing limits in words in a real signer ([08 §2.5](../spec/08-signers.md#25-issue-and-revoke)); a friendlier filter form?

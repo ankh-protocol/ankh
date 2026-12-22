@@ -44,8 +44,7 @@ Requests and responses are channel messages
 | `disconnect` | `identity` | `true` | never |
 | `sign` | `identity`, `record`, `definition?` | the signed record | unless allowed (§3) |
 | `derive` | `identity`, `info` | a 32-byte secret, base64url | unless allowed (§3) |
-| `issue` | `identity`, `key`, `name?`, `until?` | a key record | always; optional |
-| `issueLimited` | `identity`, `key`, `allow`, `name?`, `until?` | a key record | always; optional |
+| `issue` | `identity`, `key`, `allow?`, `name?`, `until?` | a key record | always; optional |
 | `revoke` | `identity`, `key`, `allow?`, `revoked`, `endorsed?` | a key record | always; optional |
 
 Unknown or unsupported methods are `unsupported`. `encrypt` and `decrypt`
@@ -140,10 +139,10 @@ Optional, for signers holding the root. They return key records
 ([03](03-keys.md)) signed by the root, for the client to publish.
 
 - **`issue`**: issues `key` (a `did:key`) with `name` and `until`
-  ([03 §1](03-keys.md#1-the-key-record)), or a new version if issued.
-- **`issueLimited`**: limited by `allow`
-  ([03 §1.1](03-keys.md#11-limited-keys)), shown to the user in words. A
-  client MUST NOT fall back to `issue`, and checks the returned `allow`.
+  ([03 §1](03-keys.md#1-the-key-record)), or a new version if issued. With
+  `allow`, the key is limited ([03 §1.1](03-keys.md#11-limited-keys)), shown
+  to the user in words. A signer that supports `issue` MUST support `allow`;
+  the client checks the returned `allow`.
 - **`revoke`**: `revoked` is `retired` or `compromised`
   ([03 §4](03-keys.md#4-changing-and-revoking-keys)); `endorsed` lists record
   ids ([03 §5](03-keys.md#5-what-relays-and-clients-do)). Revoking again
@@ -169,7 +168,7 @@ Reserved for private messages ([06](06-encryption.md)).
 - **A request, not a grant.** The user MUST be able to turn any off before
   connecting; those are asked each time.
 - **Ignored, not refused:** no valid `kind`; kind `key`; unknown kinds;
-  `issue`, `issueLimited`, `revoke`, `connect`, `disconnect`; unknown
+  `issue`, `revoke`, `connect`, `disconnect`; unknown
   methods; non-objects; duplicates; entries past 100; unknown members.
 - **`body`** must name scope fields with the right types, or the entry is
   dropped. A scoped kind without `body` allows every value.
@@ -209,8 +208,7 @@ interface AnkhSigner {
   readonly identity: string
   sign(record: RecordTemplate, definition?: KindDefinition): Promise<AnkhRecord>
   derive(info: string): Promise<string>
-  issue(params: { key: string; name?: string; until?: string }): Promise<AnkhRecord>
-  issueLimited(params: { key: string; allow: Filter[]; name?: string; until?: string }): Promise<AnkhRecord>
+  issue(params: { key: string; allow?: Filter[]; name?: string; until?: string }): Promise<AnkhRecord>
   revoke(params: { key: string; allow?: Filter[]; revoked: 'retired' | 'compromised'; endorsed?: string[] }): Promise<AnkhRecord>
 }
 ```
