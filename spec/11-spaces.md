@@ -1,32 +1,20 @@
 # 11 Spaces
 
-Everything in the other documents is public: any relay serves any record to
-anyone who asks. A **space** is where records go that aren't. It belongs to
-an identity, its **owner**, who says who its members are, and relays serve
-what is in it only to them. A space can be one person's bookmarks, a group
-chat or a community of millions.
+**TL;DR:** a **space** holds records that aren't public. Its owner (an
+identity) lists the members; relays serve the space only to them. It lives on
+whichever relays it names, and any of them enforces it from its records alone.
 
-A space is made of records ([04](04-records.md)), of three core kinds
-([04 §5.7](04-records.md#57-core-kinds)): the owner's **space** record, which
-says what the space is and where it lives; a **member** record for each
-member; and moderators' **removals**. All of them are in the space. So a
-space isn't tied to a relay, as a NIP-29 group is: it lives on whichever
-relays it names, any of them can enforce it from the records alone, and it
-moves by being published somewhere else.
-
-By default a space is **hidden**: someone who can't read it can't tell that
-it exists (§6.3).
-
-Spaces control **access**, not confidentiality. Relays read everything in the
-spaces they hold, and enforce who else may (§8). Encryption
-([06](06-encryption.md)) is what keeps content from relays, and can be added
-inside a space.
+- Three core kinds ([04 §5.7](04-records.md#57-core-kinds)): `space`,
+  `member`, `removal`. All are inside the space.
+- Hidden by default: outsiders can't tell it exists (§6.3).
+- Spaces control **access**, not confidentiality. Relays read everything
+  (§8). Use encryption ([06](06-encryption.md)) inside a space to hide
+  content from relays.
 
 ## 1. The space record
 
-A space is defined by an addressable record of the core kind `space`, whose
-author is the space's owner. Its address names the space
-([01 §8](01-encoding.md#8-uris)):
+An addressable record of kind `space`, authored by the owner. Its address
+names the space ([01 §8](01-encoding.md#8-uris)):
 
 ```
 ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk
@@ -36,8 +24,6 @@ ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk
 {
   "author": "did:key:uoCQQb8w…k2lQ",
   "kind": "<space>",
-  "published": "2026-12-15T16:00:00.000Z",
-  "updated": "2026-12-15T16:00:00.000Z",
   "slot": "01m98r3w0f9y2q8m5d1h6t4bzk",
   "space": "ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk",
   "body": {
@@ -50,16 +36,14 @@ ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk
 }
 ```
 
-| Field | Type | Meaning |
-| --- | --- | --- |
-| `relays` | array of urls | The base URLs ([05 §1.1](05-relays.md#11-relay-urls)) of the relays that hold the space, where members publish and read. At least one, in the one form a relay URL has. |
-| `read` | string | Who may read the space: `"members"`, the default, or `"anyone"` (§6.2). |
-| `discoverable` | boolean | Whether anyone may read the space record itself, so the space can be found (§6.3). Default `false`; implied by `read: "anyone"`. |
-| `name` | string | A name to show. |
-| `type` | string | What the space is for, in lowercase words joined by hyphens, as a kind's `name` is: `forum`, `group-chat`, `bookmarks`. Apps use it to show the space and to decide whether they can. Like a kind's name, it need not be unique. |
-| `content` | string | A description. |
-
-Its definition:
+| Field | Meaning |
+| --- | --- |
+| `relays` | Base URLs ([05 §1.1](05-relays.md#11-relay-urls)) of the relays holding the space. Required, at least one. |
+| `read` | `"members"` (default) or `"anyone"` (§6.2). |
+| `discoverable` | Anyone may read the space record itself (§6.3). Default `false`; implied by `read: "anyone"`. |
+| `name` | Display name. |
+| `type` | What it's for, e.g. `forum`, `group-chat`, `bookmarks`. Same form as a kind's `name`; need not be unique. |
+| `content` | Description. |
 
 ```json
 {
@@ -78,98 +62,64 @@ Its definition:
 }
 ```
 
-- **It is in itself.** A space record's `space` (§2) is its own address, so
-  it is as private as everything else in the space. Its address is written
-  in the short form above, never with the space twice.
-- **The slot** is the owner's choice, of lowercase letters, digits and
-  hyphens, so that a space's address needs no escapes. A hidden space SHOULD
-  have a random slot, or another that says nothing, so that a link to it
-  doesn't hint at what it's about.
-- **No nesting.** A space is never inside another space.
-
-The owner changes the space by publishing a new version of the space record
-([04 §6](04-records.md#6-addresses-and-versions)).
+- **It is in itself:** its `space` is its own address, written in the short
+  form above.
+- A hidden space SHOULD have a random slot, so a link doesn't hint at its
+  topic.
+- **No nesting.** A space is never inside another.
+- The owner edits the space by publishing a new version
+  ([04 §6](04-records.md#6-addresses-and-versions)).
 
 ### 1.1 Owners
 
-The owner is the space's root of trust: it signs the space record and the
-memberships (§3). It can't change, since it is part of the space's address
-and of every address in the space.
+The owner signs the space record and the memberships. It can't change: it is
+part of every address in the space.
 
-- A **community** SHOULD have an identity of its own, made for it, whose root
-  the founder keeps. The founder's own identity is then a member with the
-  `moderator` role, and the community's identity can be handed on by handing
-  on its root, without anything being republished.
-- **Personal data** (bookmarks, drafts, mutes, settings) goes in a
-  **personal space**: one whose owner is its only member. An identity can
-  have as many as it likes, one for each purpose, and the root can issue an
-  app a key limited to one of them ([03 §1.1](03-keys.md#11-limited-keys)),
-  or a signer allow it only there ([08 §3](08-signers.md#3-permissions)), so
-  that the app sees and writes nothing in the others.
+- A **community** SHOULD get an identity of its own. The founder is a
+  `moderator` member; handing on the community means handing on its root.
+- A **personal space** has the owner as its only member (bookmarks, drafts,
+  mutes, settings). Have one per purpose; limit an app to one with a limited
+  key ([03 §1.1](03-keys.md#11-limited-keys)) or a signer permission
+  ([08 §3](08-signers.md#3-permissions)).
 
 ## 2. Records in a space
 
-A record in a space carries the space's address in the envelope member
-`space` ([04 §1](04-records.md#1-format)). A record without one is public.
-
-```json
-{
-  "author": "did:key:uoCQVf6g…tppw",
-  "kind": "<post>",
-  "published": "2026-12-15T18:30:00.000Z",
-  "updated": "2026-12-15T18:30:00.000Z",
-  "slot": "uruiswehrzl5a",
-  "space": "ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk",
-  "body": { "content": "Chapter 3 was the best one." },
-  …
-}
-```
+A record is in a space when its envelope has `space`
+([04 §1](04-records.md#1-format)). Without it, the record is public.
 
 The space is part of an addressable record's **address**: (space, author,
-kind, slot) ([04 §6.1](04-records.md#61-addresses)). So the same author, kind
-and slot are different addresses in different spaces, and every kind works in
-a space just as it does outside. Alice's public follow of Bob and her follow
-of Bob in the Book Club are two follows:
+kind, slot) ([04 §6.1](04-records.md#61-addresses)). So every kind works in a
+space, and the same follow in public and in a space are two records:
 
 ```
 ankh:<alice>/<follow>/<bob>
 ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk/<alice>/<follow>/<bob>
 ```
 
-The space's own address is a prefix of the address of everything in it
-([01 §8](01-encoding.md#8-uris)).
+Besides [04 §2](04-records.md#2-validation), a record with `space` is valid
+only if:
 
-A record with `space` is valid only if, besides what [04 §2](04-records.md#2-validation)
-asks:
+1. `space` is the short-form address of a record of kind `space`.
+2. Its kind isn't `key` or `auth`. (Definitions are never in a space:
+   [05 §6](05-relays.md#6-kinds).)
+3. A `space` record's `space` is its own address.
 
-1. `space` is the address of a space record: an address of the core kind
-   `space`, in the short form.
-2. Its kind isn't `key` or `auth`. Keys and authentication belong to
-   everyone: anyone who checks an author's records needs their key records,
-   and an `auth` record is never stored. (Definitions aren't records, and are
-   never in a space: [05 §6](05-relays.md#6-kinds).)
-3. In a record of kind `space`, it is the record's own address (§1).
+Records of kind `space`, `member` and `removal` without `space` are invalid.
 
-Records of the kinds `space`, `member` and `removal` are always in a space:
-one without `space` is invalid. So:
-
-- Every version at an address has the same `space`, since it is part of the
-  address. A record can't move into, out of or between spaces; a copy
-  elsewhere is a new record.
-- A reference ([04 §6.3](04-records.md#63-references-to-records)) to a
-  record in a space names the space, in `space`. A reference into a space
-  from outside it, such as a public post quoting a hidden one, tells everyone
-  who sees it that the space exists; clients SHOULD warn before making one.
-- A deletion ([04 §8](04-records.md#8-deletion)) is in the same space as
-  what it deletes, so that what it names is as private as they are: each
-  address it names MUST be in its space, or outside every space if it has no
-  `space`, and a record it names by id is removed only if it is in the same
+- Every version at an address has the same `space`. Records can't move
+  between spaces; a copy is a new record.
+- A reference ([04 §6.3](04-records.md#63-references-to-records)) to a record
+  in a space names the space in `space`. A reference from outside reveals that
+  the space exists; clients SHOULD warn first.
+- A **deletion** ([04 §8](04-records.md#8-deletion)) is in the same space as
+  what it deletes: each address it names MUST be in its space (or public if it
+  has none), and an id it names is removed only if that record is in the same
   space.
 
 ## 3. Members
 
-The owner says who is in a space with **member** records, addressable
-records of the core kind `member`, one per member, in the space:
+One addressable `member` record per member, signed by the owner, in the
+space. Slot = the member's identity.
 
 ```json
 {
@@ -196,34 +146,24 @@ records of the core kind `member`, one per member, in the space:
 
 | Role | May |
 | --- | --- |
-| `reader` | read the space |
-| `writer` | read, and publish records in the space |
-| `moderator` | read, publish, and remove other people's records (§4) |
+| `reader` | read |
+| `writer` | read, publish |
+| `moderator` | read, publish, remove others' records (§4) |
 
-- The slot is the member's identity, so a member is listed once, and a change
-  of role is a new version.
-- A member record is valid only if it is in a space and its author is the
-  space's owner, the identity its address begins with. It never names the
-  owner, who is a member of every space it owns, with every role, without
-  one.
-- A member record with `expires` makes a membership that ends by itself
-  ([04 §7](04-records.md#7-expiration)).
-- Removing a member is deleting their member record
-  ([04 §8](04-records.md#8-deletion)). What they wrote stays, unless a
-  moderator removes it (§4).
-
-Only the owner signs the space record and member records. A space whose
-owner's root is kept offline still runs day to day, since the owner signs
-with a signing key, as for anything else, and that key can be one the root
-limited to the space ([03 §1.1](03-keys.md#11-limited-keys)). Its moderators
-remove what breaks its rules without it.
+- Valid only if its author is the owner (the identity the space address
+  begins with). It never names the owner, who has every role implicitly.
+- Role change = new version. `expires` ([04 §7](04-records.md#7-expiration))
+  makes a membership that ends by itself.
+- Removing a member = deleting their member record. What they wrote stays
+  unless a moderator removes it.
+- The owner signs with a signing key, which may be limited to the space
+  ([03 §1.1](03-keys.md#11-limited-keys)), so the root can stay offline.
 
 ## 4. Removal
 
-A moderator, or the owner, takes records out of a space with a **removal**:
-a regular record of the core kind `removal`, in the space, whose body lists
-in `ids` and `addresses` what to remove, as a deletion's does
-([04 §8](04-records.md#8-deletion)):
+A moderator or the owner takes records out of a space with a regular
+`removal` record. Its `ids` and `addresses` work as a deletion's
+([04 §8](04-records.md#8-deletion)), but may name anyone's records.
 
 ```json
 {
@@ -252,172 +192,128 @@ in `ids` and `addresses` what to remove, as a deletion's does
 }
 ```
 
-- A removal is valid by the rules of a deletion, but for whose records it
-  names: it is in a space, and every address it names is in its own space,
-  by any author. It names at least one record, and nothing of a kind that
-  isn't deletable ([04 §5.2](04-records.md#52-definitions)), nor the space
-  record or member records, which are the owner's alone. A record it names
-  by id is removed only if it is in the same space.
-- `content` MAY give a reason, which the authors of the removed records can
-  read like anything else in the space.
-- Relays treat a removal as they treat a deletion
-  ([04 §8](04-records.md#8-deletion)): they remove the records it names by
-  id, and every version at each address it names whose `published` is not
-  later than the removal's `published`, keep the removal, and refuse those
-  records if they come again. A relay takes a removal only if its author is
-  the owner or a `moderator` (§3) when it arrives (§6.1).
-
-A removal is about the space, not the author: the author can still delete
-their own records, their records elsewhere are untouched, and they can still
-write in the space unless the owner changes their role.
+- Valid by a deletion's rules, except: every address is in the removal's own
+  space, by any author. It names at least one record. It never names
+  non-deletable kinds ([04 §5.2](04-records.md#52-definitions)), the space
+  record or member records. An id is removed only if in the same space.
+- `content` MAY give a reason.
+- Relays apply it as a deletion: remove the named ids, and every version at
+  each address with `published` ≤ the removal's; keep the removal; refuse the
+  records if they return. Accept it only if its author is the owner or a
+  `moderator` when it arrives (§6.1).
+- It doesn't touch the author's role or their records elsewhere.
 
 ## 5. Deleting a space
 
-The owner deletes a space by deleting its space record
-([04 §8](04-records.md#8-deletion)), with a deletion in the space. Relays then
-treat the space as one they don't have (§6.1): they serve nothing in it to
-anyone, refuse new records in it, and SHOULD drop what they hold of it but
-its deletions and removals. A space record published after the deletion
-starts the space again, empty.
+The owner deletes the space record ([04 §8](04-records.md#8-deletion)), with
+a deletion in the space. Relays then treat the space as one they don't hold
+(§6.1): serve nothing, refuse new records, and SHOULD drop all of it except
+deletions and removals. A space record published later restarts it empty.
 
 ## 6. What relays do
 
-Every relay supports spaces ([05 §7](05-relays.md#7-what-every-relay-supports)),
-and lists `space` among the members it accepts in its information document
-([05 §5](05-relays.md#5-relay-information)).
+Every relay supports spaces ([05 §7](05-relays.md#7-what-every-relay-supports))
+and lists `space` among accepted members
+([05 §5](05-relays.md#5-relay-information)). It decides access from the space
+record, member records and removals it holds, at each request, asking no
+other relay.
 
-A relay decides who may do what from the space record, the member records and
-the removals it holds, at the time of each request. It never needs anything
-else, and no relay needs to ask any other.
+| An identity… | when it is… |
+| --- | --- |
+| **may read** | owner, any member, or anyone if `read: "anyone"` |
+| **may see** | able to read, or anyone if `discoverable` |
 
-An identity **may read** a space when it is the owner or a member, in any
-role, or when the space record says `read: "anyone"`. It **may see** the
-space when it may read it, or when the space record says `discoverable`.
-The relay learns who is asking from authentication
-([05 §4](05-relays.md#4-authentication)). An anonymous request may read only
-the spaces anyone may read, and see only those and the discoverable ones.
+Identity comes from authentication ([05 §4](05-relays.md#4-authentication)).
+Anonymous requests count as "anyone".
 
 ### 6.1 Publishing
 
-A relay checks a record in a space after validating it
-([05 §2.1](05-relays.md#21-publishing-records)), and before anything
-that depends on what else it holds, such as `duplicate`, `overwrote`,
-`current` or `deleted`. It asks two things:
+After validation ([05 §2.1](05-relays.md#21-publishing-records)) and before
+anything depending on stored state (`duplicate`, `overwrote`, `current`,
+`deleted`), a relay checks:
 
-1. **Whether the request may see the space** (§6). If the relay doesn't hold
-   the space record, or the request may not see the space, the relay answers
-   `409` with `space-missing`, naming the space:
+1. **May the request see the space?** If not, or the relay lacks the space
+   record: `409` `space-missing`. Same answer either way, so nothing leaks.
 
    ```json
    { "error": "space-missing", "message": "publish the space record first", "space": "ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk" }
    ```
 
-   The same answer for both, so that publishing never tells someone outside a
-   hidden space whether a relay holds it. A client that can read the space
-   publishes the space record and the member records, then tries again. Any
-   member can, since those records are signed by the owner, whoever sends
-   them. A space record needs nothing before it: a relay that doesn't hold
-   the space takes it from anyone, since it is the space's first record.
-2. **Whether the record's author may publish it there.** What a record may
-   do depends on its author, not on who sends it: the owner, or a member
-   whose role is `writer` or `moderator`. Member records and the space
-   record are the owner's alone, by their validity (§1, §3), and removals
-   are the owner's or a moderator's. A relay refuses any other with `403`
-   and `restricted`.
+   The client then publishes the space record and member records (any
+   member can; the owner signed them) and retries. A relay without the space
+   takes a space record from anyone.
+2. **May the record's author publish it?** Judged by the author, not the
+   sender: the owner, a `writer` or a `moderator`. Space and member records
+   are the owner's only; removals the owner's or a moderator's. Otherwise:
+   `403` `restricted`.
 
-A **deletion** is the exception. Its author needs no role, and a relay takes
-it from a request authenticated as its author even if they may not see the
-space, and even if the relay doesn't hold it. A deletion removes only its
-author's own records, so it can't harm the space, and anyone who has left or
-been removed can still take back what they wrote.
+**Exception: deletions.** A relay takes one from a request authenticated as
+its author with no role, even if they can't see the space or the relay
+doesn't hold it. Ex-members can always take back what they wrote.
 
-A record copied from another relay is judged the same way, by the roles the
-relay holds when it arrives.
+Records copied from another relay are judged by the roles held when they
+arrive.
 
 ### 6.2 Reading
 
-A relay treats every record in a space as if it didn't exist for anyone who
-may not read the space:
+To anyone who may not read a space, its records don't exist:
 
-- **Queries, subscriptions and counts** ([05 §2](05-relays.md#2-records-and-queries))
-  match only what the identity asking may read, as do subqueries, which
-  already see only that ([05 §2.3](05-relays.md#23-joins) rule 2), and
-  HyperLogLog registers. Records of kinds that aren't stored
-  ([04 §7](04-records.md#7-expiration)), such as typing indicators, pass only
-  to subscriptions that may read their space.
-- **Publishing.** The answer to publishing a record in a space has no
-  `overwrote` or `current` ([05 §2.1](05-relays.md#21-publishing-records)),
-  which name other versions, unless the request is authenticated as someone
-  who may read the space.
+- **Queries, subscriptions, counts** ([05 §2](05-relays.md#2-records-and-queries)),
+  subqueries ([05 §2.3](05-relays.md#23-joins) rule 2) and HyperLogLog
+  registers match only what the asker may read. Unstored kinds
+  ([04 §7](04-records.md#7-expiration)) go only to subscriptions that may
+  read their space.
+- **Publish answers** omit `overwrote` and `current`
+  ([05 §2.1](05-relays.md#21-publishing-records)) unless the request may read
+  the space.
 
-Each query also says which spaces it means. A filter matches records in a
-space only when it names spaces, with a condition on `space` at its top level
-([05 §2.2](05-relays.md#22-queries)): a space's address, `$eq` or `$in` with
-addresses, or `$exists: true` for every space the asker may read. Any other
-filter matches only public records.
+**A filter matches records in a space only if it names spaces** with a
+top-level condition on `space` ([05 §2.2](05-relays.md#22-queries)): an
+address, `$eq`/`$in` with addresses, or `$exists: true` (every space the
+asker may read). Any other filter matches only public records.
 
 ```json
 { "where": { "space": "ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk", "kind": "<post>" } }
 ```
 
-So a client that asks for an author's posts gets their public posts, never
-the ones from a space it happens to be in, mixed in by accident.
-
-A member finds its own memberships, in every space the relay holds, with
-`{"kind": "<member>", "slot": <its identity>, "space": {"$exists": true}}`.
+Your own memberships everywhere on a relay:
+`{"kind": "<member>", "slot": <your identity>, "space": {"$exists": true}}`.
 
 ### 6.3 Hiding
 
-By default a space is hidden. To someone who may not see it, a relay answers
-every request exactly as it would if the space had never existed: queries and
-counts as if nothing matched, and publishing with `space-missing` (§6.1).
-
-A space record with `discoverable: true`, or `read: "anyone"`, can be read by
-anyone, so the space can be found and linked to. Everything else in it is
-still served only to those who may read the space.
+To someone who may not see a space, a relay answers exactly as if it never
+existed: nothing matches, and publishing gets `space-missing`.
+With `discoverable: true` or `read: "anyone"`, the space record is public;
+the rest still follows `read`.
 
 ### 6.4 Caching
 
-An answer that depends on who asked MUST NOT be cached by shared caches
-([05 §1.5](05-relays.md#15-caching)). Any answer to an authenticated query
-that reaches into a space does. An anonymous query's answer doesn't, since it
-is the same for everyone, so a space that anyone may read can be cached like
-anything else.
+Answers that depend on who asked MUST NOT be cached by shared caches
+([05 §1.5](05-relays.md#15-caching)); any authenticated query reaching into a
+space is one. Anonymous answers are the same for everyone, so public-read
+spaces cache normally.
 
 ### 6.5 When membership changes
 
-A relay applies a membership as soon as it holds it: a new member can read
-at once, and a removed one can't from their next request. Every relay that
-holds a space has to receive the change, so the owner's client publishes it
-to every relay the space record lists. A relay that hasn't received it yet
-still lets a removed member read; how long that lasts depends on how quickly
-the change reaches it.
+A relay applies a membership change as soon as it holds it. The owner's
+client publishes it to every relay in `relays`. Until a relay gets it, a
+removed member can still read there.
 
 ## 7. Finding spaces (non-normative)
 
-A hidden space is found only from inside:
-
-- **Your own spaces.** A member asks a relay for the member records naming
-  it (§6.2). The relay returns those it may read, which are exactly its own
-  memberships, and each names its space, whose relays the space record lists.
-- **Invitations.** Someone new needs to learn which relays to ask: from an
-  encrypted message, or a link with relay hints.
-- **Your list of spaces.** A client keeps the spaces its user is in, if it
-  keeps a list at all, in one of the user's personal spaces, never in public.
-
-A discoverable space can also be found by anyone, by its space record's
-`type` or `name`, with a query on `space` with `$exists: true` (§6.2), which
-reaches the space records anyone may read.
+- **Your spaces:** query your member records (§6.2); each names its space,
+  whose record lists its relays.
+- **Invitations:** an encrypted message, or a link with relay hints.
+- **Your list of spaces:** keep it in a personal space, never in public.
+- **Discoverable spaces:** query space records by `type` or `name` with
+  `space: {"$exists": true}`.
 
 ## 8. What spaces don't protect
 
-- **The relays** that hold a space read all of it, members included, and one
-  dishonest relay can leak it all. Choose a space's relays as you would a
-  host, and encrypt what they shouldn't read.
-- **What is signed stays signed.** Every record carries its author's
-  signature, so a record leaked from a space proves who wrote it.
-- **Traffic.** Someone watching the network sees which relays a client talks
-  to and when, and relays see who reads what.
-- **The owner's identity** has public key records, like every identity's.
-  They say nothing about its spaces, but an identity made for one space and
-  changing its keys is visible to anyone.
+- **Relays** read everything in the spaces they hold. One dishonest relay can
+  leak it all. Encrypt what they shouldn't read.
+- **Signatures:** a leaked record still proves who wrote it.
+- **Traffic:** observers see which relays a client talks to; relays see who
+  reads what.
+- **The owner's key records** are public. They reveal nothing about its
+  spaces, but a single-space identity rotating keys is visible.

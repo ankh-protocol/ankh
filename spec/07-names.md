@@ -1,22 +1,16 @@
 # 07 Names
 
-Identities are 55-character DIDs, which people can't remember. A **name**
-binds an address like `alice@example.com` to an identity, the way NIP-05 does
-on Nostr. Ankh identities never change when they issue or revoke keys, so a
-name has to be set up only once.
+**TL;DR:** a name like `alice@example.com` points at an identity, as NIP-05
+does on Nostr. Set it up once; it survives key changes.
 
 ## 1. Lookup
 
-A name has the form `<local>@<domain>`. `local` is made of `a`–`z`, `0`–`9`,
-`-`, `_` and `.`. The name `_@<domain>` is written as just `<domain>`.
-
-To resolve it, a client requests:
+Form: `<local>@<domain>`, `local` from `a`–`z`, `0`–`9`, `-`, `_`, `.`.
+`_@<domain>` is written `<domain>`.
 
 ```
 GET https://<domain>/.well-known/ankh.json?name=<local>
 ```
-
-The server answers with:
 
 ```json
 {
@@ -29,17 +23,16 @@ The server answers with:
 }
 ```
 
-- `names` maps local parts to identities, as their DIDs. It MAY include other names.
-- `relays` is optional. It maps identities to relays where their records and
-  key records can be found, as base URLs ([05 §1.1](05-relays.md#11-relay-urls)).
-- The server MUST NOT redirect. Clients MUST ignore redirects.
-- The server SHOULD send `Access-Control-Allow-Origin: *` so web clients can
-  read it.
+- `names`: local part → DID. MAY list other names.
+- `relays` (optional): DID → relay base URLs
+  ([05 §1.1](05-relays.md#11-relay-urls)) holding its records and key records.
+- The server MUST NOT redirect; clients MUST ignore redirects.
+- The server SHOULD send `Access-Control-Allow-Origin: *`.
 
 ## 2. Claiming a name
 
-The identity claims the name in its profile ([04 §10.1](04-records.md#101-profiles))
-in its `nameAddress` field:
+The profile ([04 §10.1](04-records.md#101-profiles)) claims it in
+`nameAddress`:
 
 ```json
 {
@@ -47,18 +40,16 @@ in its `nameAddress` field:
   "slot": "",
   "body": {
     "name": "Alice",
-    "nameAddress": "alice@example.com",
-    "content": "Post-quantum nerd."
+    "nameAddress": "alice@example.com"
   },
   …
 }
 ```
 
-A client shows a name for an identity only when both directions agree: the
-profile claims the name, and the domain maps the name to the identity.
+**Show a name only when both agree:** the profile claims it and the domain
+maps it to the identity.
 
 ## 3. Using names to find identities
 
-A name is also an easy way to find where someone publishes: the `relays`
-member gives places to ask for their records and key records
+`relays` tells a client where to fetch someone's records and key records
 ([05 §3](05-relays.md#3-keys)).

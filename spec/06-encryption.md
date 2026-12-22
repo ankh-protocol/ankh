@@ -1,37 +1,28 @@
 # 06 Encryption
 
-Messages already sent with Nostr's NIP-04 and NIP-44 used elliptic-curve key
-agreement. Anyone who recorded them can decrypt them once the curves fall, and
-nothing can fix that now. Ankh encrypts with ML-KEM only.
+**TL;DR:** ML-KEM-768 only, no elliptic curves. An identity publishes one
+encryption key; `seal` encrypts to it, `box` encrypts under a shared key.
 
-> **Status:** sealing (§3) is how channels encrypt
-> ([10 §4](10-channels.md#4-encryption)), and so remote signers. How private messages are
-> encrypted and delivered is not yet specified
-> ([to do](../docs/todo.md#direct-messages-and-giftwraps)). Groups (§4) are less settled than the
-> rest of the draft.
+> **Status:** sealing (§3) is used by channels
+> ([10 §4](10-channels.md#4-encryption)) and remote signers. Private messages:
+> [to do](../docs/todo.md#direct-messages-and-giftwraps). Groups (§4) are
+> unsettled.
 
 ## 1. Principles
 
-- Encryption keys are separate from signing keys, and published in an
-  ordinary record, so they can change often without a key record.
-- There is no hash-based way to encrypt, so encryption is the one place Ankh
-  relies on something other than SHA-256. It uses ML-KEM-768, NIST's
-  standard. Which algorithm to use long-term is an
+- Encryption keys are separate from signing keys, in an ordinary record.
+- ML-KEM-768, with no hybrid. Long-term choice:
   [open question](../docs/rationale.md#open-questions).
-- No elliptic curves, not even in a hybrid. A hybrid with X25519 would add
-  complexity and no protection against the adversary Ankh is built for.
 
 ## 2. Encryption keys
 
-An addressable record of kind `encryption-key`
-([04 §10](04-records.md#10-kinds-this-specification-defines)), with slot
-`""`, publishes an identity's encryption key:
+Addressable kind `encryption-key`
+([04 §10](04-records.md#10-kinds-this-specification-defines)), slot `""`:
 
 ```json
 {
   "kind": "<encryption-key>",
   "slot": "",
-  "prev": ["…"],
   "body": {
     "kem": "did:key:ujCQ…"
   },
@@ -51,25 +42,16 @@ An addressable record of kind `encryption-key`
 }
 ```
 
-- The body has exactly one field, `kem`, with an ML-KEM-768 key as a `did:key`
-  ([01 §5](01-encoding.md#5-keys-and-key-cids)). Clients refuse to
-  encrypt to a key of another algorithm.
-- To change the key, the identity publishes a new version at the same
-  address. Clients SHOULD change it at least monthly, and keep old
-  decapsulation keys only as long as they need to read old messages.
-- All of the identity's devices share the decapsulation key.
-
-To send to an identity, a sender fetches its `encryption-key` record.
+- `kem`: an ML-KEM-768 `did:key` ([01 §5](01-encoding.md#5-keys-and-key-cids)).
+  Clients refuse to encrypt to any other algorithm.
+- Rotate by publishing a new version. SHOULD rotate at least monthly.
+- All the identity's devices share the decapsulation key.
 
 ## 3. Sealing
 
-**Sealing** encrypts a payload to an ML-KEM-768 key, so that only whoever
-holds its decapsulation key can read it. A **box** encrypts a payload under a
-symmetric key both sides already share. Both use
-[HKDF](https://www.rfc-editor.org/rfc/rfc5869) with SHA-256, and
+Uses [HKDF](https://www.rfc-editor.org/rfc/rfc5869)-SHA256 and
 XChaCha20-Poly1305
-([draft-irtf-cfrg-xchacha](https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-xchacha-03)),
-whose 24-byte nonces can be chosen at random without counting messages.
+([draft-irtf-cfrg-xchacha](https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-xchacha-03)).
 
 ```
 box(k, aad, m)           = n ‖ XChaCha20-Poly1305.Seal(k, n, m, aad)
@@ -79,28 +61,18 @@ seal(ek, context, aad, m) = c ‖ box(HKDF-SHA256(ikm = ss, salt = "", info = UT
                            where (ss, c) = ML-KEM-768.Encaps(ek)
 ```
 
-- `k` is a 32-byte key. `aad` is associated data: bytes that the box
-  authenticates but doesn't carry, which the reader must supply to open it.
-  `XChaCha20-Poly1305.Seal` returns the ciphertext followed by its 16-byte
-  tag.
-- `ek` is an encryption key ([§2](#2-encryption-keys)), `c` its 1,088-byte
-  ML-KEM ciphertext, and `ss` the 32-byte shared secret. The sealer keeps
-  `ss` too, for protocols that make keys from it, such as channels'
-  sessions ([10 §4](10-channels.md#4-encryption)).
-- `context` separates the uses of sealing, as context strings separate
-  signatures ([01 §6](01-encoding.md#6-signatures)): a payload sealed in one
-  context never opens in another.
-- The result is written as base64url
-  ([01 §3](01-encoding.md#3-binary-values)).
+- `k`: 32 bytes. `aad`: authenticated, not carried. `Seal` returns
+  ciphertext ‖ 16-byte tag.
+- `ek`: an encryption key (§2). `c`: 1,088 bytes. `ss`: 32 bytes; the sealer
+  keeps it for protocols that derive keys from it
+  ([10 §4](10-channels.md#4-encryption)).
+- `context` separates uses ([01 §6](01-encoding.md#6-signatures)).
+- Encoded as base64url ([01 §3](01-encoding.md#3-binary-values)).
 
-To open a box, the reader splits off the nonce, and decrypts and checks the
-tag with the key and the same `aad`. To open a sealed payload, it splits off
-the first 1,088 bytes, decapsulates them with its decapsulation key, derives
-the key the same way, and opens the box that follows. ML-KEM decapsulation
-never fails by itself (it rejects implicitly), so a payload sealed to another
-key, or altered, fails at the tag. A reader MUST reject a payload whose tag
-doesn't check, or that is too short to hold its parts, and MUST NOT use any
-of its plaintext.
+**Opening:** split off `c` (1,088 bytes), decapsulate, derive `k` the same
+way, open the box. Decapsulation never fails by itself, so a wrong key fails
+at the tag. A reader MUST reject a payload that is too short or whose tag
+fails, and MUST NOT use any of its plaintext.
 
 | Context (ASCII) | Used for |
 | --- | --- |
@@ -108,10 +80,8 @@ of its plaintext.
 
 ## 4. Groups
 
-Group messaging uses MLS ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420)),
-as [Marmot](https://github.com/marmot-protocol/marmot) already does on Nostr,
-with an MLS cipher suite that uses ML-KEM-768 for HPKE and the signing
-algorithm of [01 §4](01-encoding.md#4-algorithms) for signatures. A member's credential carries their identity and one of its
-signing keys, which other members check against its key record as they check
-any record's key. The cipher suite and the record kinds that carry MLS messages
-are not yet specified.
+MLS ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420)), as
+[Marmot](https://github.com/marmot-protocol/marmot) does on Nostr, with a
+cipher suite using ML-KEM-768 for HPKE and [01 §4](01-encoding.md#4-algorithms)
+signatures. A credential carries the identity and one signing key, checked
+against its key record. Cipher suite and record kinds: not yet specified.

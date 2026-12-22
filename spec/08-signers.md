@@ -1,47 +1,31 @@
 # 08 Signers
 
-A **signer** holds an identity's secrets and signs for apps that shouldn't
-hold them: a browser or an extension signing for web pages, a program on the
-computer signing for other programs, an app on a phone signing for other
-apps, or a service elsewhere signing for whoever it's paired with. The app it
-signs for is its **client**.
-
-Nostr grew one interface for each of these (NIP-07, NIP-46, NIP-55 and
-NIP-5F), each with its own names, parameters, account model and errors.
-Ankh has one: the same methods, parameters, permissions and errors, carried
-by four transports (§5 to §8). A client written against one moves to another
-by changing how it sends a request, nothing else.
+**TL;DR:** A **signer** holds an identity's secrets and signs for apps (its
+**clients**). One set of methods, permissions and errors, over four
+transports: browser (§5), Unix socket (§6), Android (§7), remote (§8).
 
 ## 1. Model
 
-- A client **holds** an identity once the user has connected it to that
-  identity (§2.1), and until it disconnects (§2.2) or the user takes it back.
-  A client may hold several. There is no "current" identity: every call that
-  acts as an identity names it, and a call naming one the client doesn't hold
-  fails with `not-found`, without asking anyone.
-- The client keeps the identities it was given. The signer never lists them:
-  a client finds out that it no longer holds one when a call naming it fails
-  with `not-found`, and then forgets it.
-- The signer knows each client by a **client name** that the transport gives
-  it, never by what the client says about itself:
+- A client **holds** an identity from `connect` until `disconnect` or the
+  user revokes it. It may hold several. Every call names one; one not held
+  is `not-found`, without asking.
+- The signer never lists identities; the client keeps its own.
+- The signer knows a client by the **client name** the transport gives,
+  never by the client's claims:
 
   | Transport | Client name |
   | --- | --- |
-  | Browser (§5) | the origin of the page or worker, such as `https://example.com` |
-  | Unix socket (§6) | the secret it was given at its first connection |
-  | Android (§7) | the package name, such as `com.example.app` |
+  | Browser (§5) | the origin |
+  | Unix socket (§6) | the secret from its first connection |
+  | Android (§7) | the package name |
   | Remote (§8) | the channel |
 
-- For each client and each identity it holds, the signer keeps what the
-  client may do without asking (§3), and asks the user about the rest.
-- The signer signs; it never publishes. The client publishes what it gets
-  back, to whichever relays it likes.
+- The signer signs; it never publishes.
 
 ## 2. Methods
 
-A request is a method and its parameters, and is answered with a result or
-an error (§4). On the wire, on the Unix socket and to remote signers, these
-are a channel's messages ([10 §3](10-channels.md#3-messages)):
+Requests and responses are channel messages
+([10 §3](10-channels.md#3-messages)):
 
 ```json
 { "id": "7", "method": "sign", "params": { "identity": "did:key:uoCQ1CJy…dKsw", "record": { … } } }
@@ -49,13 +33,10 @@ are a channel's messages ([10 §3](10-channels.md#3-messages)):
 { "id": "7", "error": { "code": "not-allowed", "message": "the user declined" } }
 ```
 
-- `id` is a string the client chooses, unique among its requests in flight,
-  and the response repeats it. Responses can come in any order.
-- `params` is an object. A signer ignores members it doesn't know, so a
-  client can send what a later version reads. A member it knows with the
-  wrong type is `invalid`.
-- Identities are DIDs ([02 §1](02-identity.md#1-the-identity)), and payloads
-  base64url ([01 §3](01-encoding.md#3-binary-values)), as everywhere in Ankh.
+- `id` is unique among requests in flight; responses come in any order.
+- Unknown `params` members are ignored; a known one of the wrong type is
+  `invalid`.
+- Bytes are base64url ([01 §3](01-encoding.md#3-binary-values)).
 
 | Method | Params | Result | Asks the user |
 | --- | --- | --- | --- |
@@ -67,110 +48,74 @@ are a channel's messages ([10 §3](10-channels.md#3-messages)):
 | `issueLimited` | `identity`, `key`, `allow`, `name?`, `until?` | a key record | always; optional |
 | `revoke` | `identity`, `key`, `allow?`, `revoked`, `endorsed?` | a key record | always; optional |
 
-`encrypt` and `decrypt` are reserved for when private messages are specified
-(§2.6). A method the signer doesn't support, or doesn't know, is
-`unsupported`.
+Unknown or unsupported methods are `unsupported`. `encrypt` and `decrypt`
+are reserved (§2.6).
 
 ### 2.1 `connect`
 
-Asks the user to give the client an identity. The signer MUST ask, even if
-the client already holds identities, and the user chooses which. It answers
-`{ "identity": <the identity>, "key": <the key> }`: the identity, which the
-client now holds, and the slot of the key record of the signing key the
-signer signs with for it, which records it signs name in `key` (§2.3). Choosing
-one the client already holds is not an error. If the user declines, it is
+The user picks an identity (one already held is fine). `key` is the slot of
+the key record of the signing key the signer will use. Declined:
 `not-allowed`.
 
 | Param | Means |
 | --- | --- |
-| `permissions` | An array of what the client would like to do without asking (§3). |
-| `client` | `{ "name", "url", "image" }`, each optional: the client's name, its web address, and an icon's URL, for the signer to show. They are the client's own words, so the signer shows them as such, beneath the client name the transport gives. In a browser the origin says who the client is, and the signer MAY ignore them. |
-| `secret` | The pairing secret, on the remote transport only (§8.2). |
+| `permissions` | Wanted permissions (§3) |
+| `client` | `{ "name", "url", "image" }`, all optional; the client's claim |
+| `secret` | Remote pairing only (§8.2) |
 
-The one exception to asking is on the remote transport, where pairing with a
-URI the user made counts as their answer (§8.2).
+The signer MUST ask, except for a remote pairing URI the user made (§8.2).
+It shows `client` as a claim, under the client name; a browser signer MAY
+ignore it. The answer doesn't say which permissions the user allowed.
 
 ### 2.2 `disconnect`
 
-The client stops holding `identity`, and what it was allowed to do as that
-identity without asking is forgotten. It answers `true` whether or not the
-client held it, and MUST NOT ask the user. After it, every call naming that
-identity is `not-found` until the client connects it again.
+The client stops holding `identity`; its permissions are forgotten. Limited
+keys it was issued stay valid until revoked.
 
 ### 2.3 `sign`
 
-Signs a record as `identity`. `record` is a **template**: the record without
-`id` and `sig`, and, if the client likes, without `author` and `key`, which
-the signer fills in, as NIP-07's signer fills in `pubkey`.
+`record` is a **template**:
 
 | Member | In the template |
 | --- | --- |
-| `kind`, `published`, `body` | Required. |
-| `updated`, `slot` | Required in an addressable kind; not allowed in a regular one. |
-| `space`, `prev`, `expires`, `nonce` | As the record has them. |
-| `author`, `key` | Optional: filled in by the signer when absent, checked when present. |
-| `id`, `sig` | Not allowed. |
+| `kind`, `published`, `body` | Required |
+| `updated`, `slot` | Required if addressable, else forbidden |
+| `space`, `prev`, `expires`, `nonce` | As in the record |
+| `author`, `key` | Optional: filled if absent, checked if present |
+| `id`, `sig` | Forbidden |
 
-The client writes everything the record says, its time and slot included:
-the time from its own clock, as NIP-07's `created_at`, and a new random slot
-for a kind whose slot is new each time ([09 §4](09-conventions.md#4-storage-references-and-slots)). A client that needs to know the id before it
-asks, to do work on it with `nonce` ([04 §1.3](04-records.md#13-proof-of-work)),
-writes `author` and `key` too, so that the signer adds only `id` and `sig`.
-It learns the key from `connect` (§2.1).
+The client sets time and slot ([09 §4](09-conventions.md#4-storage-references-and-slots)).
+For proof of work ([04 §1.3](04-records.md#13-proof-of-work)) it sets
+`author` and `key` too, fixing the id.
 
-The signer needs the kind's definition ([04 §5](04-records.md#5-kinds)), to
-check what it signs and to show it. It has the core kinds, and keeps the
-definitions it has been given or fetched from relays
-([05 §6.1](05-relays.md#61-serving-definitions)). A client that signs a kind
-the signer may not have passes its definition in `definition`; the signer
-checks that it hashes to the template's `kind`
-([04 §5.1](04-records.md#51-kind-ids)), and answers `invalid` if it doesn't. Without either, the signer answers `unsupported`.
+The signer needs the kind's definition ([04 §5](04-records.md#5-kinds)): the
+core kinds, any it has fetched
+([05 §6.1](05-relays.md#61-serving-definitions)), or `definition`, which
+must hash to `kind` ([04 §5.1](04-records.md#51-kind-ids)) or is `invalid`.
+None: `unsupported`.
 
 The signer:
 
-1. Refuses, with `invalid`, a template with a member it doesn't allow, one
-   whose `author` isn't `identity`, or one of kind `key`, whose records only
-   the root signs (§2.5).
-2. Fills in `author` with `identity`, if the template has none.
-3. Chooses the signing key it signs with: one it holds for the identity,
-   issued to it, not revoked, not past its `until`, and, if limited, limited
-   to records such as this one ([03 §1.1](03-keys.md#11-limited-keys)). It
-   answers `unavailable` if it has none. If the template has no `key`, it
-   fills in the slot of that key's key record. If the template names
-   another key, it answers `key-changed` with the one it signs with now
-   (§4), and the client makes the record again.
-4. Computes `id` and `sig`, and MUST check that the result is a valid record
-   that follows its kind ([04 §2](04-records.md#2-validation)) before
-   answering with it. A template that can't make one (a body its definition
-   doesn't allow, `expires` not after the record's time) is `invalid`.
+1. Refuses with `invalid` a forbidden member, `author` ≠ `identity`, or kind
+   `key` (§2.5).
+2. Picks a signing key for the identity: issued, unrevoked, before `until`,
+   and if limited, allowing this record
+   ([03 §1.1](03-keys.md#11-limited-keys)). None: `unavailable`. If the
+   template names another key: `key-changed`.
+3. Fills in `author` and `key`, computes `id` and `sig`, and MUST check the
+   result is valid ([04 §2](04-records.md#2-validation)), else `invalid`.
 
-The signer changes nothing the template has. It doesn't check the time,
-which isn't its to guard: anyone can sign a record with any time, and relays
-refuse records dated after their own clock
-([05 §2.1](05-relays.md#21-publishing-records)). It may show the
-user a time far from now when it asks (§9).
+It doesn't check the time. It SHOULD make sure its
+key record is on the identity's relays ([05 §3](05-relays.md#3-keys)).
 
-A signer SHOULD make sure the key record of the key it signs with is on the
-identity's relays, so that relays and readers can check what it signs
-([05 §3](05-relays.md#3-keys)).
-
-**Scope fields.** Some records are worth only as much as one of their body
-fields says: an `auth` record lets whoever holds it act as the author at the
-relay in its `relay` field ([05 §4](05-relays.md#4-authentication)), so
-allowing a client to sign `auth` outright would let it act as the user at
-any relay. A kind's definition names such fields in `scope`, as its **scope
-fields** ([04 §5.2](04-records.md#52-definitions)); `auth`'s is `relay`. A
-signer asks about a record of such a kind in terms of its scope fields'
-values ("Allow example.com to sign in to relay.example.com?"), and a
-permission can be narrowed to some values of them (§3).
+**Scope fields** are the body fields a definition names in `scope`
+([04 §5.2](04-records.md#52-definitions)), e.g. `auth`'s `relay`
+([05 §4](05-relays.md#4-authentication)). The signer asks in their terms, and
+permissions can be narrowed to their values (§3).
 
 ### 2.4 `derive`
 
-Answers with a 32-byte secret, base64url, that only this client can get,
-for this identity and `info`, and that is the same every time and from every
-signer for the identity. Apps use it for what they would otherwise need a
-secret of their own for: a key to encrypt their own data or settings, a seed
-for a wallet, an identifier unlinkable across apps.
+A secret stable per identity, client and `info`, across signers.
 
 ```
 secret = HKDF-SHA256(ikm  = the identity's derivation key,
@@ -179,136 +124,85 @@ secret = HKDF-SHA256(ikm  = the identity's derivation key,
                      length = 32)
 ```
 
-- The derivation key is the one [02 §5](02-identity.md#5-managing-keys-non-normative)
-  derives from the identity's seed. A signer without one answers
-  `unsupported`.
-- `info` is 1 to 256 characters, with no NUL. Anything else is `invalid`.
-- `namespace` keeps clients' secrets apart. It is the client name in a
-  browser (the origin), and `android:` followed by the package name on
-  Android. On the Unix socket and the remote transport, which can't verify
-  who a client is, it is the origin of the `url` the client gave at
-  `connect`, which the user saw when they connected it. A client there that
-  gave none can't derive, and gets `invalid`. Signers SHOULD tell the user,
-  when they ask, that such a name is the client's claim (§10).
+- Derivation key: [02 §5](02-identity.md#5-managing-keys-non-normative).
+  None: `unsupported`.
+- `info`: 1 to 256 characters, no NUL; else `invalid`.
+
+| Transport | `namespace` |
+| --- | --- |
+| Browser | the origin |
+| Android | `android:` + package name |
+| Unix socket, remote | origin of `client.url`; none: `invalid` (a claim, §10) |
 
 ### 2.5 `issue` and `revoke`
 
-Optional, for signers that hold the identity's root, or its seed. They sign
-key records ([03](03-keys.md)) with the root, and answer with the key record,
-which the client publishes.
+Optional, for signers holding the root. They return key records
+([03](03-keys.md)) signed by the root, for the client to publish.
 
-- **`issue`** `{ identity, key, name?, until? }` issues `key`, a signing key
-  as a `did:key`, with the body fields of the same names
-  ([03 §1](03-keys.md#1-the-key-record)). If the identity has already issued
-  that key, it is a new version of its key record, which changes its `name`
-  or `until`.
-- **`issueLimited`** `{ identity, key, allow, name?, until? }` issues `key`
-  limited to what the filters in `allow` match
-  ([03 §1.1](03-keys.md#11-limited-keys)), for an app that keeps a key of
-  its own. The app makes a new key pair for it and sends only the public
-  key. The signer shows the user what the filters allow, in words: the kinds,
-  the slots, the values they require or refuse, and whether the key may
-  replace or delete what's already published. A malformed `allow` is
-  `invalid`. It is a method of its own, not a parameter of `issue`, so that
-  a signer that doesn't know it answers `unsupported` rather than ignore
-  `allow` and issue a key without limits; a client MUST NOT fall back to
-  `issue`. The client checks that the key record it gets back has the `allow`
-  it asked for before publishing it.
-- **`revoke`** `{ identity, key, allow?, revoked, endorsed? }` revokes `key`,
-  or with `allow`, the key as limited by it, with
-  `revoked` `retired` or `compromised`
-  ([03 §4](03-keys.md#4-changing-and-revoking-keys)), endorsing the record
-  ids in `endorsed` ([03 §5](03-keys.md#5-what-relays-and-clients-do)). Revoking
-  a revoked key again, with the same `revoked` or `compromised`, endorses more.
+- **`issue`**: issues `key` (a `did:key`) with `name` and `until`
+  ([03 §1](03-keys.md#1-the-key-record)), or a new version if issued.
+- **`issueLimited`**: limited by `allow`
+  ([03 §1.1](03-keys.md#11-limited-keys)), shown to the user in words. A
+  client MUST NOT fall back to `issue`, and checks the returned `allow`.
+- **`revoke`**: `revoked` is `retired` or `compromised`
+  ([03 §4](03-keys.md#4-changing-and-revoking-keys)); `endorsed` lists record
+  ids ([03 §5](03-keys.md#5-what-relays-and-clients-do)). Revoking again
+  endorses more.
 
-The signer MUST ask the user every time, and MUST NOT let a permission allow
-any of them. A signer without the root answers `unsupported`. A new version names
-the current version in `prev`, is dated after every version, and keeps any
-revocation one of them has ([03 §4](03-keys.md#4-changing-and-revoking-keys)),
-so the signer fetches the key record's versions from the identity's relays
-first, if it doesn't keep them.
-Disconnecting an app doesn't revoke a limited key it holds; revoking it
-does.
+The signer MUST ask every time; no permission covers these. New versions
+follow [03 §4](03-keys.md#4-changing-and-revoking-keys).
 
 ### 2.6 `encrypt` and `decrypt`
 
-Reserved. How private messages are encrypted isn't specified yet
-([06](06-encryption.md)). When it is, the signer will hold the identity's
-decapsulation key and these will use it, so clients never hold it.
+Reserved for private messages ([06](06-encryption.md)).
 
 ## 3. Permissions
 
-A client that knows what it will do says so when it connects, so the user
-isn't asked about each post. `permissions` is an array of objects, each
-naming a method as the client will call it:
-
 | Permission | Allows, without asking |
 | --- | --- |
-| `{ "method": "sign", "kind": "<post>" }` | `sign` for records of that kind (one entry per kind) |
-| `{ "method": "sign", "kind": "<auth>", "body": { "relay": "https://relay.example.com" } }` | `sign` for records of that kind whose scope fields have these values |
-| `{ "method": "sign", "kind": "<post>", "space": "ankh:…" }` | `sign` for records of that kind in that space ([11](11-spaces.md)) |
-| `{ "method": "derive", "info": "settings" }` | `derive` with that `info` |
-| `{ "method": "derive" }` | `derive` with any `info` |
+| `{ "method": "sign", "kind": "<post>" }` | `sign`, that kind |
+| `{ "method": "sign", "kind": "<auth>", "body": { "relay": "https://relay.example.com" } }` | `sign`, that kind, these scope values |
+| `{ "method": "sign", "kind": "<post>", "space": "ankh:…" }` | `sign`, that kind, that space ([11](11-spaces.md)) |
+| `{ "method": "derive", "info": "settings" }` | `derive`, that `info` |
+| `{ "method": "derive" }` | `derive`, any `info` |
 
-- **Permissions are a request, not a grant.** The signer SHOULD show them to
-  the user once they have chosen the identity, and MUST let the user turn any
-  of them off before connecting. What the user leaves on is allowed for that
-  client and that identity. What they turn off is asked about each time, as
-  if it had never been requested.
-- **What can't be granted is ignored**, not refused, so a client asking for
-  more still connects. A signer ignores: `sign` without a valid `kind`
-  ([04 §5.1](04-records.md#51-kind-ids)), which would mean every kind; kind
-  `key`; `sign` for a kind it has no definition for, which it couldn't show
-  the user;
-  `issue`, `issueLimited` and `revoke`; `connect` and `disconnect`, which need
-  no permission; unknown methods; entries that aren't objects; duplicates;
-  and anything past the first 100 entries.
-- **Narrowing.** `body` names values of the kind's scope fields (§2.3). A
-  record is allowed by such an entry when each scope field it names has the
-  value given. An entry for a scoped kind without `body` allows every value,
-  which reaches far beyond the client, so a signer SHOULD start it off rather
-  than on (§9). `body` naming a field that isn't one of the kind's scope
-  fields, or a value of the wrong type, drops the entry.
-- **Spaces.** An entry allows records outside spaces only, unless it has
-  `space`: a space's address ([11 §1](11-spaces.md#1-the-space-record)),
-  for records in that space only, or `true`, for records in any space. So a
-  client allowed to post publicly can't post into the user's spaces, as a
-  limited key can't ([03 §1.1](03-keys.md#11-limited-keys)). A `space` of
-  any other value drops the entry.
-- Members a signer doesn't know are ignored, never an error.
-- `connect` answers the same whatever the user allowed. A client finds out
-  what it wasn't allowed when that call asks.
-
-A signer's rule for one value of a scope field comes before its rule for the
-whole kind, so a client can be allowed one relay and refused every other.
+- **A request, not a grant.** The user MUST be able to turn any off before
+  connecting; those are asked each time.
+- **Ignored, not refused:** no valid `kind`; kind `key`; unknown kinds;
+  `issue`, `issueLimited`, `revoke`, `connect`, `disconnect`; unknown
+  methods; non-objects; duplicates; entries past 100; unknown members.
+- **`body`** must name scope fields with the right types, or the entry is
+  dropped. A scoped kind without `body` allows every value.
+- **`space`**: absent means outside spaces only; a space address
+  ([11 §1](11-spaces.md#1-the-space-record)), that space; `true`, any space;
+  anything else drops the entry.
+- A rule for one scope value overrides the rule for the kind.
 
 ## 4. Errors
 
-Every transport reports the same errors, as an object with a `code`,
-optionally a `message` for people, and the members some codes add:
+`{ "code", "message"? }`:
 
 | Code | Means | The client should |
 | --- | --- | --- |
-| `invalid` | A malformed request: a missing or mistyped param, a template the signer won't sign | Fix the call |
-| `key-changed` | The template names a key the signer doesn't sign with. `key` is the one it does | Name `key`, and make the record again |
-| `not-found` | The client doesn't hold that identity: never given, disconnected, or removed from the signer | Forget the identity |
-| `not-allowed` | The user, or what they remembered, said no; or nobody answered | Keep the identity; only this call failed |
-| `unsupported` | The signer doesn't do this method, or can't for this identity | Do without it |
-| `unavailable` | The signer can't sign now: it is locked, has no usable key, or failed | Try again later |
+| `invalid` | Malformed request | Fix the call |
+| `key-changed` | Wrong key; `key` gives the right one | Remake the record |
+| `not-found` | Identity not held | Forget it |
+| `not-allowed` | Declined or unanswered | Keep the identity |
+| `unsupported` | Can't do this | Do without |
+| `unavailable` | Locked or failed | Retry later |
 
-A client treats a code it doesn't know as `unavailable`.
+Unknown codes mean `unavailable`.
 
 ## 5. Browsers
 
-A browser, or an extension, provides `window.ankh` to pages, and `self.ankh`
-to workers, in [secure contexts](https://w3c.github.io/webappsec-secure-contexts/)
-only:
+`window.ankh` in pages, `self.ankh` in workers, in
+[secure contexts](https://w3c.github.io/webappsec-secure-contexts/) only:
 
 ```ts
 interface Ankh {
-  connect(options?: { permissions?: Permission[] }): Promise<AnkhSigner> // always asks
-  signer(identity: string): AnkhSigner                                    // asks nothing
-  disconnect(identity: string): Promise<void>                             // never asks
+  connect(options?: { permissions?: Permission[] }): Promise<AnkhSigner>
+  signer(identity: string): AnkhSigner
+  disconnect(identity: string): Promise<void>
 }
 
 interface AnkhSigner {
@@ -321,197 +215,105 @@ interface AnkhSigner {
 }
 ```
 
-```ts
-const signer = await window.ankh.connect({                    // "Add account"
-  permissions: [
-    { method: 'sign', kind: POST },                           // kind ids, from the
-    { method: 'sign', kind: REACTION },                       // app's definitions
-  ],
-})
-await publish(await signer.sign({ kind: POST, body: { content: 'Hello' } }, postDefinition))
-
-save(signer.identity)                                        // keep it
-const again = window.ankh.signer(savedIdentity)               // on later loads
-await window.ankh.disconnect(signer.identity)                 // "Sign out"
-```
-
-- **Each method is the one in §2.** Methods that name an identity are a
-  signer's, which fills it in. `sign` takes `definition` as a second
-  argument. `connect()` resolves with a signer rather
-  than an identity. Every other result is §2's, unchanged. A page can't pass
-  `client`: its origin says who it is.
-- **`signer(identity)` makes a signer for an identity the page saved**,
-  without asking the signer anything, so it says nothing about whether the
-  page still holds it: that shows on first use, as `NotFoundError`. It throws
-  a `TypeError` if `identity` isn't an identity
-  ([02 §1](02-identity.md#1-the-identity)).
-- **A signer's identity never changes.** `signer.identity` is a plain
-  property, there to read whether or not the client still holds it. Once the
-  client no longer holds the identity, the signer's methods reject with
+- `signer(identity)` asks nothing, for an identity the page saved. It throws
+  `TypeError` on a non-identity; a lost one fails on use with
   `NotFoundError`.
-- **The client name is the origin** of the document or worker that calls,
-  so an iframe is its own client. A context with an opaque origin gets no
+- Each origin, iframes included, is a client. Opaque origins get no
   `window.ankh`.
-- **Errors are `DOMException`s**, except `invalid`, which is a `TypeError`:
+- A signer MAY refuse `connect` from a worker with `not-allowed`.
+- Providers SHOULD define `window.ankh` before page scripts run.
 
-  | Code | Rejects with |
-  | --- | --- |
-  | `invalid` | `TypeError` |
-  | `not-found` | `DOMException` `NotFoundError` |
-  | `not-allowed` | `DOMException` `NotAllowedError` |
-  | `unsupported` | `DOMException` `NotSupportedError` |
-  | `unavailable` | `DOMException` `InvalidStateError` |
-
-- **Workers** (service, shared and dedicated) have the same API as
-  `self.ankh`, as their origin, so a web app can sign with its windows
-  closed. A signer MAY refuse `connect` from a worker with `not-allowed`,
-  having no window of the site's to ask in front of.
-- Providers SHOULD define `window.ankh` before the page's own scripts run,
-  so a page can test for it once, with `'ankh' in window`.
+| Code | Rejects with |
+| --- | --- |
+| `invalid` | `TypeError` |
+| `not-found` | `DOMException` `NotFoundError` |
+| `not-allowed` | `DOMException` `NotAllowedError` |
+| `unsupported` | `DOMException` `NotSupportedError` |
+| `unavailable` | `DOMException` `InvalidStateError` |
 
 ## 6. Unix sockets
 
-A signer on a computer listens on a Unix stream socket. Clients find it at
-the path in the environment variable `ANKH_SIGNER_SOCKET`, or else at
-`~/.local/share/ankh/signer.sock`.
-
-Each side writes one JSON object per line, in UTF-8, at most 1 MiB with its
-newline. The signer writes first, a greeting; the client then MAY send a
-hello, once, before its first request:
+A stream socket at `$ANKH_SIGNER_SOCKET`, else
+`~/.local/share/ankh/signer.sock`. One UTF-8 JSON object per line, at most
+1 MiB with the newline. The signer greets first; the client MAY send one
+hello before its first request; then §2's messages:
 
 ```json
 {"signer":"Example Signer","methods":["connect","disconnect","sign","derive"]}
 {"secret":"m5Kq…"}
 ```
 
-After that, requests and responses are §2's, one per line, answered in any
-order.
-
-- **Secrets.** The client name is a secret. When a client without one
-  connects an identity, the signer adds `secret` to the response, beside
-  `id` and `result`: 32 random bytes, base64url. The client keeps it where
-  only its user can read it, and sends it in its hello on every later
-  connection. The signer keeps only its digest, and the user it was given
-  to. A client that sends no secret holds no identities; one that sends a
-  secret the signer doesn't know, or that was given to another user, is
-  treated as having sent none.
-- **Who connects.** The signer MUST check each connection's peer
-  credentials (`SO_PEERCRED`, `getpeereid`) and refuse users it doesn't
-  serve. It SHOULD show the user, when it asks, the program it reads from
-  them (its executable and command line), above the client's own `client`.
-- A line that isn't a JSON object, or a request without a string `id` and
-  `method`, is answered with `invalid`, with `id` `null` if it had none. A
-  line over the limit closes the connection.
+- **Secrets.** When a client without one connects an identity, the response
+  adds `secret` (32 random bytes, base64url) beside `result`. The client
+  sends it in every later hello. The signer keeps its digest and OS user. A
+  missing, unknown or other user's secret holds no identities.
+- The signer MUST check peer credentials (`SO_PEERCRED`, `getpeereid`) and
+  refuse users it doesn't serve, and SHOULD show the calling program when it asks.
+- A bad line or a request without string `id` and `method` is `invalid`
+  (`id` `null` if missing). An over-long line closes the connection.
 
 ## 7. Android
 
-A signer app handles the intent action `ankh.action.SIGNER`. A client
-declares it under `<queries>` in its manifest, finds signers with
-`PackageManager.queryIntentActivities`, lets the user choose one if there are
-several, and keeps the package of the one it connected through.
+Intent action `ankh.action.SIGNER`; clients declare it under `<queries>` and
+find signers with `PackageManager.queryIntentActivities`.
 
-- **Requests that may ask** are sent as an activity intent with that action
-  and the signer's package, with the request (§2) as JSON in the string
-  extra `request`, and started for a result. The signer finishes with
-  `RESULT_OK` and the response as JSON in the string extra `response`.
-  `RESULT_CANCELED`, or no `response`, is `not-allowed`.
-- **Without showing anything**, the client calls the signer's content
-  provider, whose authority is the package name followed by `.ankh`:
+- **May ask:** start an activity for result, JSON in string extra `request`.
+  `RESULT_OK` returns JSON in string extra `response`; `RESULT_CANCELED` or
+  no `response` is `not-allowed`.
+- **Silent:** the content provider `<package>.ankh`:
 
   ```kotlin
   contentResolver.call(Uri.parse("content://$pkg.ankh"), "request", null,
                        bundleOf("request" to json))
   ```
 
-  It answers with a `Bundle` holding `response`. When answering would mean
-  asking the user, it answers with no `response`, and the client sends the
-  same request as an intent. `disconnect` never asks, so the provider always
-  answers it.
-- **The client name is the package name**, which the signer reads from the
-  caller (`Activity.getCallingPackage`, `ContentProvider.getCallingPackage`),
-  never from the request. A signer SHOULD keep the package's signing
-  certificate with what it allowed, and treat the same package name signed
-  by another certificate as another client.
+  It returns a `Bundle` with `response`, or without one if it must ask; the
+  client then resends as an intent.
+- The client name is the caller's package (`getCallingPackage`). A signer
+  SHOULD tie permissions to its signing certificate.
 
 ## 8. Remote signers
 
-A signer elsewhere, on a phone, a server or another computer, is reached
-over a channel ([10](10-channels.md)): its protocol is `signer`, the signer
-is the service, and the client is the client. Requests and responses are
-§2's, as the channel's messages. The signer never sends requests, and
-neither side sends notifications.
-
-The channel is the client name (§1), and a signer serves every identity it
-holds for the client through the one channel. Connection identities are
-never the user's identities.
+Over a channel ([10](10-channels.md)) with protocol `signer`; the signer is
+the service. Only the client sends requests; no notifications. One channel
+serves every identity the client holds. Connection identities are never the
+user's.
 
 ### 8.1 Pairing URIs
 
-A signer shows the client an **`ankh+signer:`** URI, and a client shows the
-signer an **`ankh+connect:`** URI with `protocol=signer`
-([10 §5](10-channels.md#5-pairing)):
+See [10 §5](10-channels.md#5-pairing). The signer shows `ankh+signer:`; the
+client shows `ankh+connect:`:
 
 ```
 ankh+signer:<the signer's connection identity>?relay=<relay>&secret=<secret>
 ankh+connect:<the client's connection identity>?protocol=signer&relay=<relay>&secret=<secret>&name=…&url=…&image=…&permissions=…
 ```
 
-| Parameter | Means |
-| --- | --- |
-| `name`, `url`, `image` | `ankh+connect:` only, each optional: the `client` of §2.1. |
-| `permissions` | `ankh+connect:` only, optional: §3's array, as JSON. |
+`name`, `url` and `image` are §2.1's `client`; `permissions` is §3's array
+as JSON.
 
 ### 8.2 Pairing
 
-The opening request is `connect` (§2.1).
-
-- From an `ankh+signer:` URI, the client sends `connect` with the URI's
-  `secret` in its params. If the secret is right, the signer asks the user
-  (§2.1), unless the user made the URI for one identity and set its
-  permissions then, which counts as their answer.
-- An `ankh+connect:` URI stands for a `connect` request with the URI's
-  `client` and `permissions`. The signer shows it and asks the user, and
-  with their answer makes its connection identity and answers
+- **`ankh+signer:`**: the client sends `connect` with the URI's `secret`.
+  The signer asks, unless the user made the URI for one identity with
+  permissions set.
+- **`ankh+connect:`**: a `connect` from the URI's `client` and
+  `permissions`. The signer asks, then answers
   `{ "identity": …, "key": …, "secret": … }`.
 
-After pairing, the client holds the identity the user chose, and connects
-others with `connect` over the same channel, without a secret.
+Later `connect`s on the channel need no secret.
 
 ## 9. Asking the user (non-normative)
 
-How a signer asks is up to it. What has worked in Din, whose Nostr signer
-serves web pages, programs and Nostr Connect clients:
-
-- **Show who is asking by the name the transport gives** (the origin, the
-  package, the program), and the client's own words beneath it.
-- **Ask in place only when the user is there.** A request made right after
-  the user pressed something in the client is a dialog; any other (a page
-  on load, a background tab, a worker, a remote client) is a notification
-  first, which brings up the dialog when clicked and is a no when dismissed.
-- **Offer answers that last.** Allow once, Always allow for that kind (or
-  that relay, for a scoped kind), Don't allow. Remember them per client and
-  per identity, and let the user take them back.
-- **Start broad permissions off.** In the connect prompt, a permission for
-  a scoped kind without `body` starts off, under a disclosure, while the rest
-  start on.
-- **Limit how often a client may ask**, and stop asking for a while after a
-  no that wasn't remembered.
-- **Show what is signed.** The kind's name, and the body, as the kind is
-  shown in the signer's own client where it knows the kind, and the raw JSON
-  where it doesn't. Mention the time when it is far from now, such as a post
-  dated last year or a deletion dated next week.
+- Dialog right after a user action; otherwise a notification.
+- Offer Allow once / Always / Don't allow, revocable.
+- Start a scoped kind without `body` off.
+- Show the kind's name, body, and any far-off time.
 
 ## 10. Security considerations
 
-- A signer keeps an identity's secrets from being taken, and its use from
-  going unnoticed. It doesn't stop a client from misusing what the user
-  allowed it.
-- A browser's and Android's client names are checked by the platform. The
-  Unix socket's and the remote transport's are secrets, which say that a
-  client is the one the user connected, not what it is: its `client` is
-  only its claim, and so is the namespace `derive` uses for it. A program
-  that claims another's `url` gets that app's derived secrets once the user
-  connects it, so signers SHOULD show such a name as unverified, and ask
-  before `derive` unless the user allowed it.
-- On the remote transport, what relays see, and what a pairing URI gives
-  away, are a channel's ([10 §6](10-channels.md#6-security-considerations)).
+- Unix socket and remote client names prove continuity, not identity. Their
+  `client.url`, and so their `derive` namespace, is a claim: a program
+  claiming another app's `url` gets its secrets once connected. Signers
+  SHOULD show it as unverified and ask before `derive` unless allowed.
+- Remote: [10 §6](10-channels.md#6-security-considerations).
