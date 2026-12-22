@@ -4,9 +4,8 @@
 encryption key; `seal` encrypts to it, `box` encrypts under a shared key.
 
 > **Status:** sealing (§3) is used by channels
-> ([10 §4](10-channels.md#4-encryption)) and remote signers. Private messages:
-> [to do](../docs/todo.md#direct-messages-and-giftwraps). Groups (§4) are
-> unsettled.
+> ([10 §4](10-channels.md#4-encryption)) and remote signers. Private messages
+> and groups: [to do](../docs/todo.md#direct-messages-and-giftwraps).
 
 ## 1. Principles
 
@@ -77,11 +76,3 @@ fails, and MUST NOT use any of its plaintext.
 | Context (ASCII) | Used for |
 | --- | --- |
 | `ankh/v1/channel` | each side's first message on a channel ([10 §4](10-channels.md#4-encryption)) |
-
-## 4. Groups
-
-MLS ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420)), as
-[Marmot](https://github.com/marmot-protocol/marmot) does on Nostr, with a
-cipher suite using ML-KEM-768 for HPKE and [01 §4](01-encoding.md#4-algorithms)
-signatures. A credential carries the identity and one signing key, checked
-against its key record. Cipher suite and record kinds: not yet specified.

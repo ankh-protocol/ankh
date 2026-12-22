@@ -164,7 +164,7 @@ Non-public records ([11](../spec/11-spaces.md)): a space record, member records 
 - [ ] Small conversations: lighter than a space per DM, e.g. private kinds naming a readers field ([rationale](rationale.md#spaces-are-records)).
 - [ ] Space `type`s can collide; signers granting by type need one that can't.
 - [ ] Authentication by default: anonymous unless needed ([05 §4](../spec/05-relays.md#4-authentication))?
-- [ ] Encryption inside a space: MLS ([06 §4](../spec/06-encryption.md#4-groups)), and whether it scales.
+- [ ] Encryption inside a space: MLS (Group messages, below), and whether it scales.
 - [ ] Invitations to hidden spaces ([11 §7](../spec/11-spaces.md#7-finding-spaces-non-normative)).
 - [x] Test vectors for publishing into a space: `space-missing`, `restricted`, `overwrote` (`publishing` in `queries.json`).
 
@@ -313,7 +313,7 @@ No private messages yet ([06](../spec/06-encryption.md)); Nostr uses NIP-17 in N
 - [ ] Hiding the recipient ([#11](https://github.com/ankh-protocol/ankh/issues/11)): a tag only they recognize, or shared mailboxes.
 - [ ] Where messages fit: addresses, edits, deletions.
 - [ ] Signed or deniable (like NIP-17's unsigned inner events)?
-- [ ] Group messages: MLS ([06 §4](../spec/06-encryption.md#4-groups)) and Concord.
+- [ ] Group messages: MLS ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420)), as [Marmot](https://github.com/marmot-protocol/marmot) does on Nostr, with a cipher suite using ML-KEM-768 for HPKE and [01 §4](../spec/01-encoding.md#4-algorithms) signatures; a credential carries the identity and one signing key, checked against its key record. Cipher suite and record kinds to choose. Or Concord.
 
 ### Signer interfaces
 

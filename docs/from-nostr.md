@@ -264,7 +264,7 @@ One interface, four transports ([08](../spec/08-signers.md)):
 | --- | --- |
 | NIP-04, NIP-44 | ML-KEM-768 sealing ([06 §3](../spec/06-encryption.md#3-sealing)) |
 | NIP-17, NIP-59 | not yet ([to do](todo.md#direct-messages-and-giftwraps)) |
-| Marmot | post-quantum MLS, not yet ([06 §4](../spec/06-encryption.md#4-groups)) |
+| Marmot | post-quantum MLS, not yet ([to do](todo.md#direct-messages-and-giftwraps)) |
 
 ## Groups
 
