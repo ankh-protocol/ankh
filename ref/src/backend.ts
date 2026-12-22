@@ -68,7 +68,7 @@ export interface Backend {
   /** Whether a deletion by `by` (its author and space) named this id (04 §8). */
   isDeleted(id: string, by: string): boolean;
   addDeleted(id: string, by: string): void;
-  /** Whether a removal in this space named this id (11 §4). */
+  /** Whether a deletion by this space's owner or a moderator named this id (11 §4). */
   isRemoved(id: string, space: string): boolean;
   addRemoved(id: string, space: string): void;
   /** Kinds learned from their definitions (05 §6). */

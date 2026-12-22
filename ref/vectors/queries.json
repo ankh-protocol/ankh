@@ -835,7 +835,7 @@
       ]
     },
     {
-      "name": "records in a space the removal named by id are gone",
+      "name": "records in a space the owner's deletion named by id are gone",
       "query": {
         "where": {
           "space": "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreieskqk7cpznveiqiuezcibgjagl6nb5n2v2ve7gpuuo7vzqiqdg7a/5hh7n7mhubqn6",

@@ -231,52 +231,6 @@
       }
     },
     {
-      "name": "removal (the spec's)",
-      "definition": {
-        "name": "removal",
-        "storage": "regular",
-        "deletable": false,
-        "fields": {
-          "ids": {
-            "type": "array",
-            "of": {
-              "type": "id"
-            },
-            "min": 1,
-            "max": 256,
-            "unique": true,
-            "index": [
-              "exact"
-            ]
-          },
-          "addresses": {
-            "type": "array",
-            "of": {
-              "type": "address"
-            },
-            "min": 1,
-            "max": 256,
-            "unique": true,
-            "index": [
-              "exact"
-            ]
-          },
-          "content": {
-            "type": "string"
-          }
-        }
-      },
-      "id": "bafkreigntfwax72ufi4fq77vdmcgizfyokdj5p5qgzkfdesp7zmegbdntm",
-      "indexes": {
-        "ids": [
-          "exact"
-        ],
-        "addresses": [
-          "exact"
-        ]
-      }
-    },
-    {
       "name": "profile (the spec's)",
       "definition": {
         "name": "profile",

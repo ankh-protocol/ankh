@@ -409,7 +409,6 @@ Built in; relays act on them:
 | `auth` | authenticate the request ([05 §4](05-relays.md#4-authentication)) |
 | `space` | restrict reads to members ([11 §1](11-spaces.md#1-the-space-record)) |
 | `member` | grant access ([11 §3](11-spaces.md#3-members)) |
-| `removal` | remove from the space ([11 §4](11-spaces.md#4-removal)) |
 
 Ids are in §10.
 
@@ -482,7 +481,8 @@ Sort by `published`, so edits don't bump records.
 ## 8. Deletion
 
 A **deletion** lists the author's own regular records in `ids` and
-addresses in `addresses`:
+addresses in `addresses`; in a space, the owner's and moderators' may name
+anyone's ([11 §4](11-spaces.md#4-removal)):
 
 ```json
 {
@@ -499,9 +499,9 @@ addresses in `addresses`:
 
 - At least one of `ids`, `addresses`. An id of an addressable version
   deletes nothing.
-- Each address MUST be the author's, of a deletable kind, in the deletion's
-  space (or none); else invalid. Ids follow the same rules once the record
-  is known.
+- Each address MUST be the author's (or in a space, anyone's: 11 §4), of a
+  deletable kind, in the deletion's space (or none); else invalid. Ids
+  follow the same rules once the record is known.
 - **Stores remove** named ids and every version at each address with
   `published` ≤ the deletion's, keep the deletion as a tombstone, and refuse
   them again with `deleted`. A later `published` starts the address over.
@@ -538,13 +538,12 @@ spaces ([11](11-spaces.md)).
 | `auth` | `bafkreibjr67kaov5fhj63cqcnpsjaii5granzzbdveprw3bzqhdtgfhr4m` | regular | [05 §4](05-relays.md#4-authentication) |
 | `space` | `bafkreieskqk7cpznveiqiuezcibgjagl6nb5n2v2ve7gpuuo7vzqiqdg7a` | addressable, the owner's choice | [11 §1](11-spaces.md#1-the-space-record) |
 | `member` | `bafkreig6vxjynysdxk42y5gv3fmtt5xy3jiqthikpah44t4arztjf6ufky` | addressable, the member's identity | [11 §3](11-spaces.md#3-members) |
-| `removal` | `bafkreigntfwax72ufi4fq77vdmcgizfyokdj5p5qgzkfdesp7zmegbdntm` | regular | [11 §4](11-spaces.md#4-removal) |
 | `profile` | `bafkreiapujdtzhpao7fmoqlc2ouhjhbls6bj2qogho3xx7lybwcm64yqqa` | addressable, `""` | §10.1 |
 | `kind-info` | `bafkreifhq2fikndnmxuvuan7cwj2dbnlmjgpf2sxdh2knno7ncqy6qjiy4` | addressable, the kind it describes | §10.2 |
 | `encryption-key` | `bafkreifqjnbbnsg6dbzc3iiko5lht4ecxyb5chou2xvuxuzfwbwtij3opi` | addressable, `""` | [06 §2](06-encryption.md#2-encryption-keys) |
 | `channel-message` | `bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli` | regular | [10 §2](10-channels.md#2-the-channel-message-kind) |
 
-The first six are core (§5.7). The [test vectors](../ref/vectors/) hold
+The first five are core (§5.7). The [test vectors](../ref/vectors/) hold
 each definition.
 
 ### 10.1 Profiles

@@ -615,8 +615,13 @@ Rejected: per-transport APIs, and the signer filling in time and slot.
 
 ### Spaces are records
 
-**A space is records signed by its owner: the space, its members and
-removals** ([11](../spec/11-spaces.md)).
+**A space is records signed by its owner: the space and its members**
+([11](../spec/11-spaces.md)).
+
+- Moderators remove records with deletions that name others' records
+  ([11 §4](../spec/11-spaces.md#4-removal)), not a kind of their own: the
+  schema and what relays do are a deletion's, and only who may name what
+  differs, which comparing authors tells.
 
 - Authority is an identity, not a relay, so a space can live on several
   relays and move.
@@ -625,7 +630,7 @@ removals** ([11](../spec/11-spaces.md)).
   rather than leak it.
 - Roles are fixed: `reader`, `writer`, `moderator`.
 
-The cost: a removal reaches relays one by one. Rejected: NIP-29 groups owned
+The cost: a moderator's deletion reaches relays one by one. Rejected: NIP-29 groups owned
 by a relay, and private kinds with readers listed in each record.
 
 ### The space is part of the address

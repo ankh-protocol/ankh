@@ -26,7 +26,6 @@ import {
   KEY_KIND,
   kindOf,
   MEMBER_KIND,
-  REMOVAL_KIND,
   SPACE_KIND,
   unindexedOf,
   type Definition,
@@ -334,14 +333,15 @@ export class Store {
    */
   private checkSpace(e: AnkhRecord & { space: string }, viewer: string | undefined): PutResult | undefined {
     const missing: PutResult = { ok: false, code: 'space-missing', space: e.space, message: 'publish the space record first' };
-    // A deletion needs no role, and its author may send it whatever they may see (11 §6.1).
-    if (e.kind === DELETION_KIND) return viewer === e.author || this.canSee(e.space, viewer) ? undefined : missing;
+    const removes = e.kind === DELETION_KIND && deletedTargets(e).addresses.some((a) => parseAddress(a)!.author !== e.author);
+    // A deletion of its author's own records needs no role, and its author may send it whatever they may see (11 §6.1).
+    if (e.kind === DELETION_KIND && !removes) return viewer === e.author || this.canSee(e.space, viewer) ? undefined : missing;
     const held = this.spaceRecord(e.space) !== undefined;
     // The space record is a space's first record, and needs nothing before it.
     if (e.kind === SPACE_KIND && !held) return undefined;
     if (!held || !this.canSee(e.space, viewer)) return missing;
     const role = this.roleIn(e.space, e.author);
-    const may = e.kind === REMOVAL_KIND ? role === 'owner' || role === 'moderator' : role !== undefined && role !== 'reader';
+    const may = removes ? moderates(role) : role !== undefined && role !== 'reader';
     return may ? undefined : { ok: false, code: 'restricted', message: 'the author may not do this in the space' };
   }
 
@@ -455,12 +455,11 @@ export class Store {
     return result;
   }
 
-  /** Keep a record, then apply it if it's a deletion or a removal. */
+  /** Keep a record, then apply it if it's a deletion. */
   private keep(e: AnkhRecord): Stored {
     this.backend.insert(e, timestamp(this.now()), this.indexOf(e), this.indexedView(e).body);
     const result: Stored = { ok: true };
     if (e.kind === DELETION_KIND) this.applyDeletion(e);
-    if (e.kind === REMOVAL_KIND) this.applyRemoval(e);
     return result;
   }
 
@@ -488,28 +487,21 @@ export class Store {
     return this.algs.get(k);
   }
 
-  /** Remove what a deletion names, and keep it as a tombstone (04 §8). */
+  /**
+   * Remove what a deletion names, and keep it as a tombstone (04 §8). In a
+   * space, the owner's and moderators' remove anyone's records (11 §4).
+   */
   private applyDeletion(d: AnkhRecord): void {
     const { ids, addresses } = deletedTargets(d);
+    const removes = d.space !== undefined && moderates(this.roleIn(d.space, d.author));
     for (const id of ids) {
       this.backend.addDeleted(id, deleter(d.author, d.space));
+      if (removes) this.backend.addRemoved(id, d.space!);
       const e = this.backend.get(id)?.record;
-      // An id names a regular record of the deletion's author, in its space, and never a deletion.
-      if (e && !isAddressable(e) && e.author === d.author && e.space === d.space && this.deletable(e)) this.backend.delete(e.id);
+      // An id names a regular record in the deletion's space, its author's unless it removes, and never a deletion.
+      if (e && !isAddressable(e) && (e.author === d.author || removes) && e.space === d.space && this.deletable(e)) this.backend.delete(e.id);
     }
     this.removeAddresses(addresses, d.published);
-  }
-
-  /** Remove what a removal names from its space, and keep it as a tombstone (11 §4). */
-  private applyRemoval(r: AnkhRecord): void {
-    const { ids, addresses } = deletedTargets(r);
-    for (const id of ids) {
-      this.backend.addRemoved(id, r.space!);
-      const e = this.backend.get(id)?.record;
-      // An id names a regular record in the removal's space, by anyone, and never a deletion or removal.
-      if (e && !isAddressable(e) && e.space === r.space && this.deletable(e)) this.backend.delete(e.id);
-    }
-    this.removeAddresses(addresses, r.published);
   }
 
   /** Remove the versions at each address first published no later than `time`, and remember the addresses as deleted (04 §8). */
@@ -520,8 +512,8 @@ export class Store {
       const versions = this.versions(address);
       if (versions.length === 0) continue;
       for (const v of versions) if (v.published <= time) this.backend.delete(v.id);
-      // A deleted space takes everything in it along, but its deletions and removals (11 §5).
-      if (this.versions(address).length === 0 && parseSpace(address)) this.backend.deleteSpace(address, [DELETION_KIND, REMOVAL_KIND]);
+      // A deleted space takes everything in it along, but its deletions (11 §5).
+      if (this.versions(address).length === 0 && parseSpace(address)) this.backend.deleteSpace(address, [DELETION_KIND]);
     }
   }
 
@@ -785,4 +777,9 @@ export class LiveQuery {
   acceptsKey(e: AnkhRecord): boolean {
     return this.store.accepts(e, this.read.accept);
   }
+}
+
+/** Whether a role may delete others' records in a space (11 §4). */
+function moderates(role: SpaceRole | undefined): boolean {
+  return role === 'owner' || role === 'moderator';
 }

@@ -23,7 +23,6 @@ import {
   parseQueryString,
   publishResponse,
   queryTarget,
-  REMOVAL_KIND,
   Store,
   timestamp,
   type AnkhRecord,
@@ -293,7 +292,7 @@ export function createRelay(config: Partial<Config> = {}, now: () => number = ()
   function broadcast(e: AnkhRecord, seq: number | undefined): void {
     for (const sub of subscriptions) {
       try {
-        const changesSets = sub.joinKinds === undefined || sub.joinKinds.has(e.kind) || e.kind === DELETION_KIND || e.kind === REMOVAL_KIND;
+        const changesSets = sub.joinKinds === undefined || sub.joinKinds.has(e.kind) || e.kind === DELETION_KIND;
         if (sub.live.joins && seq !== undefined && changesSets) sub.live.refresh();
         // A new version of a key record it has sent goes out too, as a revocation may be (05 §2.5).
         if (e.kind === KEY_KIND && seq !== undefined && sub.sentKeys.has(addressOf(e)) && sub.live.acceptsKey(e)) sub.send('key', e);

@@ -1,11 +1,11 @@
 // 11: spaces. Records only a space's members can read, enforced by any relay
-// from the space record, the member records and the removals it holds.
+// from the space record, the member records and the deletions it holds.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAddress, parseAddress, parseSpace } from '../src/address.ts';
 import { publishResponse, type ErrorBody, type ErrorCode } from '../src/http.ts';
-import { AUTH_KIND, DELETION_KIND, MEMBER_KIND, REMOVAL_KIND, SPACE_KIND } from '../src/kinds.ts';
+import { AUTH_KIND, DELETION_KIND, MEMBER_KIND, SPACE_KIND } from '../src/kinds.ts';
 import type { Filter } from '../src/query.ts';
 import { addressOf, createRecord, referenceTo, type AnkhRecord, type Body } from '../src/record.ts';
 import type { PutResult, Store } from '../src/store.ts';
@@ -85,7 +85,7 @@ test('an address in a space is the space\'s address and the record\'s; a space r
   }
 });
 
-test('the space record, members and removals are checked as their definitions and 11 say', () => {
+test('the space record, members and deletions in a space are checked as their definitions and 11 say', () => {
   const keys = [club, alice, bob].map((w) => w.issue(0));
   const reason = (e: AnkhRecord) => {
     const v = validateRecord(e, keys, testKinds);
@@ -104,12 +104,14 @@ test('the space record, members and removals are checked as their definitions an
   assert.match(reason(auth), /never in a space/);
   assert.match(reason(record(alice, { kind: K.statement, space: SPACE.replace(SPACE_KIND, K.article), body: text('x') })), /space must be/);
 
-  // A removal by anyone is well formed; whether its author may remove is the relay's to check.
-  const removal = (body: Body) => record(alice, { kind: REMOVAL_KIND, space: SPACE, body });
+  // A deletion in a space naming anyone's records is well formed; whether its author may remove them is the relay's to check.
+  const removal = (body: Body, inSpace = true) => record(alice, { kind: DELETION_KIND, space: inSpace ? SPACE : undefined, body });
   assert.equal(reason(removal({ addresses: [formatAddress(bob.identity, K.post, postSlot(1), SPACE)] })), 'valid');
   assert.match(reason(removal({ content: 'nothing' })), /at least one/);
-  assert.match(reason(removal({ addresses: [formatAddress(bob.identity, K.post, postSlot(1))] })), /own space/);
-  assert.match(reason(removal({ addresses: [formatAddress(club.identity, MEMBER_KIND, bob.identity, SPACE)] })), /space record or member records/);
+  assert.match(reason(removal({ addresses: [formatAddress(bob.identity, K.post, postSlot(1))] })), /same space/);
+  assert.match(reason(removal({ addresses: [formatAddress(bob.identity, K.post, postSlot(1))] }, false)), /outside spaces/);
+  assert.match(reason(removal({ addresses: [formatAddress(club.identity, MEMBER_KIND, bob.identity, SPACE)] })), /only the owner/);
+  assert.match(reason(removal({ addresses: [SPACE] })), /only the owner/);
   // A deletion of an address in a space is in that space too.
   const deletion = (space?: string) => record(alice, { kind: DELETION_KIND, space, body: { addresses: [formatAddress(alice.identity, K.post, postSlot(1), SPACE)] } });
   assert.equal(reason(deletion(SPACE)), 'valid');
@@ -239,9 +241,11 @@ test('moderators remove records from a space, by address and by id, and members 
   s.publish(spam, alice.identity);
   s.publish(note, alice.identity);
   const removal = (who: TestIdentity, at: number) =>
-    record(who, { kind: REMOVAL_KIND, space: SPACE, at, body: { ids: [note.id], addresses: [formatAddress(alice.identity, K.post, postSlot(1), SPACE)] } });
-  refused(s.publish(removal(alice, 10), alice.identity), 'restricted');
+    record(who, { kind: DELETION_KIND, space: SPACE, at, body: { ids: [note.id], addresses: [formatAddress(alice.identity, K.post, postSlot(1), SPACE)] } });
   refused(s.publish(removal(bob, 10), bob.identity), 'restricted');
+  // A writer naming someone else's record only by id is taken, and removes nothing.
+  assert.deepEqual(s.publish(record(bob, { kind: DELETION_KIND, space: SPACE, at: 9, body: { ids: [note.id] } }), bob.identity), { ok: true });
+  assert.equal(s.query(inClub({ kind: K.statement }), undefined, alice.identity).length, 1);
 
   // Bob becomes a moderator, and removes them.
   const bobMember = s.current(formatAddress(club.identity, MEMBER_KIND, bob.identity, SPACE))!;

@@ -15,7 +15,6 @@ import {
   KEY_KIND,
   MAX_INDEXED_VALUES,
   MEMBER_KIND,
-  REMOVAL_KIND,
   SPACE_KIND,
   type Definition,
   type KindLookup,
@@ -170,44 +169,31 @@ export function deletedTargets(e: Pick<AnkhRecord, 'body'>): { ids: string[]; ad
 }
 
 /**
- * 04 §8: the rules of deletions beyond their definition. It names at least
- * one record or address, and every address is its author's, in its own
- * space (11 §2). Whether an address's kind is deletable takes its
- * definition, so a deletion naming an address of a kind the verifier doesn't
- * know is unresolved (`kind-missing`).
+ * 04 §8, 11 §4: the rules of deletions beyond their definition. It names at
+ * least one record or address, and every address is in its own space (11 §2)
+ * and its author's, or, in a space, anyone's but the space record and member
+ * records, which are the owner's alone; whether its author may name others'
+ * is the store's to decide, from the roles it holds. Whether an address's
+ * kind is deletable takes its definition, so a deletion naming an address of
+ * a kind the verifier doesn't know is unresolved (`kind-missing`).
  */
 function checkDeletion(x: AnkhRecord, lookup: KindLookup): void {
   const { ids, addresses } = deletedTargets(x);
   if (ids.length + addresses.length === 0) fail('invalid', 'a deletion names at least one record in ids or addresses');
   for (const address of addresses) {
     const a = parseAddress(address)!;
-    if (a.author !== x.author) fail('invalid', 'a deletion can only delete its author\'s records');
     if (a.space !== x.space) fail('invalid', 'a deletion is in the same space as the addresses it deletes');
+    if (a.author !== x.author) {
+      if (x.space === undefined) fail('invalid', 'outside spaces, a deletion can only delete its author\'s records');
+      if (a.kind === SPACE_KIND || a.kind === MEMBER_KIND) fail('invalid', 'only the owner deletes the space record and member records');
+    }
     const d = lookupAddressed(a.kind, lookup);
     if (!isDeletable(d)) fail('invalid', `records of kind ${d.name} can't be deleted`);
   }
 }
 
 /**
- * 11 §4: the rules of removals beyond their definition: those of a
- * deletion, but for whose records it names. Every address is in its own
- * space, by any author, and of a deletable kind, but not the space record or
- * a member record, which are the owner's alone.
- */
-function checkRemoval(x: AnkhRecord, lookup: KindLookup): void {
-  const { ids, addresses } = deletedTargets(x);
-  if (ids.length + addresses.length === 0) fail('invalid', 'a removal names at least one record in ids or addresses');
-  for (const address of addresses) {
-    const a = parseAddress(address)!;
-    if (a.space !== x.space) fail('invalid', 'a removal names addresses in its own space');
-    if (a.kind === SPACE_KIND || a.kind === MEMBER_KIND) fail('invalid', 'a removal can\'t remove the space record or member records');
-    const d = lookupAddressed(a.kind, lookup);
-    if (!isDeletable(d)) fail('invalid', `records of kind ${d.name} can't be removed`);
-  }
-}
-
-/**
- * The definition of the kind of an address a deletion or removal names, which
+ * The definition of the kind of an address a deletion names, which
  * says whether it is deletable (04 §8): `kind-missing` if the verifier lacks
  * it, and `unsupported` for a kind of a CID this version doesn't support
  * (04 §2), whose definition it couldn't check.
@@ -241,8 +227,8 @@ function checkSpace(x: Record<string, unknown>): void {
     if (x.kind === SPACE_KIND && x.space !== formatAddress(x.author as string, SPACE_KIND, x.slot as string)) {
       fail('invalid', 'a space record is in itself: its space is its own address');
     }
-  } else if (x.kind === SPACE_KIND || x.kind === MEMBER_KIND || x.kind === REMOVAL_KIND) {
-    fail('invalid', 'space, member and removal records are in a space');
+  } else if (x.kind === SPACE_KIND || x.kind === MEMBER_KIND) {
+    fail('invalid', 'space and member records are in a space');
   }
 }
 
@@ -370,7 +356,6 @@ export function checkRecord(x: unknown, lookup: KindLookup = coreKinds): AnkhRec
   checkAgainstKind(e, d);
   if (e.kind === KEY_KIND) checkKeyRecord(e);
   if (e.kind === DELETION_KIND) checkDeletion(e, lookup);
-  if (e.kind === REMOVAL_KIND) checkRemoval(e, lookup);
   if (e.kind === MEMBER_KIND) checkMember(e);
   return e;
 }

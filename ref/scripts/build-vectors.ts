@@ -17,7 +17,6 @@ import {
   kindOf,
   kinds,
   MEMBER_KIND,
-  REMOVAL_KIND,
   SPACE_KIND,
   STANDARD_DEFINITIONS,
   type Definition,
@@ -641,8 +640,8 @@ function keyVectors() {
     { name: 'a reaction in the space to Ivy\'s post there, whose address in the space is the slot: valid', record: clubReaction },
     { name: 'Ivy\'s regular note in the space: valid', record: ivySpam },
     {
-      name: 'a removal by the owner of Ivy\'s note, by its id: valid',
-      record: inClub(1, { at: 500_600, kind: REMOVAL_KIND, body: { ids: [ivySpam.id], content: 'Spam.' } }),
+      name: 'a deletion by the owner of Ivy\'s note, by its id: valid',
+      record: inClub(1, { at: 500_600, kind: DELETION_KIND, body: { ids: [ivySpam.id], content: 'Spam.' } }),
     },
     {
       name: 'a deletion in the space of the owner\'s address there: valid',
@@ -678,9 +677,9 @@ function keyVectors() {
       name: 'a deletion in a space naming a public address: invalid',
       record: inClub(1, { at: 502_100, kind: DELETION_KIND, body: { addresses: [formatAddress(id, K.post, 'jzqpskmqxvsoc')] } }),
     },
-    { name: 'a removal naming a public address: invalid', record: inClub(1, { at: 502_200, kind: REMOVAL_KIND, body: { addresses: [ivyPublicPost] } }) },
-    { name: 'a removal naming a member record: invalid', record: inClub(1, { at: 502_300, kind: REMOVAL_KIND, body: { addresses: [formatAddress(id, MEMBER_KIND, ivy.identity, club)] } }) },
-    { name: 'a removal naming the space record: invalid', record: inClub(1, { at: 502_400, kind: REMOVAL_KIND, body: { addresses: [club] } }) },
+    { name: 'a public deletion naming someone else\'s address: invalid', record: regular(1, { at: 502_200, kind: DELETION_KIND, body: { addresses: [ivyPublicPost] } }) },
+    { name: 'a deletion in the space by a member naming a member record: invalid', record: inClub(0, { who: 'ivy', at: 502_300, kind: DELETION_KIND, body: { addresses: [formatAddress(id, MEMBER_KIND, ivy.identity, club)] } }) },
+    { name: 'a deletion in the space by a member naming the space record: invalid', record: inClub(0, { who: 'ivy', at: 502_400, kind: DELETION_KIND, body: { addresses: [club] } }) },
     { name: 'a listing priced 1200: valid', record: addressable(1, { at: 610_000, kind: K.listing, slot: 'bike', body: { title: 'A bike', price: 1200 } }) },
     { name: 'a listing priced 300: valid', record: addressable(1, { at: 611_000, kind: K.listing, slot: 'lamp', body: { title: 'A lamp', price: 300 } }) },
     { name: 'a listing with no price: valid', record: addressable(1, { at: 612_000, kind: K.listing, slot: 'free', body: { title: 'Free to a good home' } }) },
@@ -806,7 +805,7 @@ function keyVectors() {
     { name: 'posts in a space, asked by someone not in it: nothing', query: { where: { space: club, kind: K.post } }, as: outsider },
     { name: 'posts by Ivy, asked by a member of the space: a query that names no space matches only public records', query: { where: { author: ivy.identity, kind: K.post } }, as: ivy.identity },
     { name: 'a member\'s memberships in every space: member records with its identity in the slot', query: { where: { kind: MEMBER_KIND, slot: ivy.identity, space: { $exists: true } } }, as: ivy.identity },
-    { name: 'records in a space the removal named by id are gone', query: { where: { space: club, kind: K.note } }, as: ivy.identity },
+    { name: 'records in a space the owner\'s deletion named by id are gone', query: { where: { space: club, kind: K.note } }, as: ivy.identity },
     { name: 'replies in a space to an address in it: a reference\'s author, kind, slot and space', query: { where: { space: club, 'body.reply.author': ivy.identity, 'body.reply.kind': K.post, 'body.reply.slot': ivyInClub.slot!, 'body.reply.space': club } }, as: ivy.identity },
   ].map((q) => ({ ...q, expected: store.query(q.query, undefined, q.as).map((e) => e.id) }));
   // What a relay sends for queries with fields (05 §2.2).

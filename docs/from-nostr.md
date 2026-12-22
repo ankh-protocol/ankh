@@ -276,7 +276,7 @@ enforce it; outsiders can't see it exists.
 | relay + group id | space record ([11 §1](../spec/11-spaces.md#1-the-space-record)) |
 | `h` tag | `space` ([11 §2](../spec/11-spaces.md#2-records-in-a-space)) |
 | `39001`–`39003` | `member` records ([11 §3](../spec/11-spaces.md#3-members)) |
-| `9005` | `removal` ([11 §4](../spec/11-spaces.md#4-removal)) |
+| `9005` | a moderator's `deletion` ([11 §4](../spec/11-spaces.md#4-removal)) |
 | `9008` | delete the space record ([11 §5](../spec/11-spaces.md#5-deleting-a-space)) |
 | NIP-42 reads | `Authorization` ([11 §6.2](../spec/11-spaces.md#62-reading)) |
 

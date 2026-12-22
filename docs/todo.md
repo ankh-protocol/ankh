@@ -151,7 +151,7 @@ Non-public records ([11](../spec/11-spaces.md)): a space record, member records 
 - [x] Who reads: members, or anyone if the space says ([11 §6.2](../spec/11-spaces.md#62-reading)); envelope `space`, refused by relays without spaces.
 - [x] Members are owner's records; edits change access without republishing ([11 §3](../spec/11-spaces.md#3-members)).
 - [x] Queries respect it everywhere, filters match only when they name the space ([05 §2.2](../spec/05-relays.md#22-queries)), no shared caching ([11 §6.4](../spec/11-spaces.md#64-caching)).
-- [x] Who writes: roles, moderator removals ([11 §3](../spec/11-spaces.md#3-members), [§4](../spec/11-spaces.md#4-removal)).
+- [x] Who writes: roles, moderators' deletions of others' records ([11 §3](../spec/11-spaces.md#3-members), [§4](../spec/11-spaces.md#4-removal)).
 - [x] What it doesn't protect ([11 §8](../spec/11-spaces.md#8-what-spaces-dont-protect)).
 - [x] Relay info: `space` in `members` ([05 §5](../spec/05-relays.md#5-relay-information)).
 - [x] Apps: space-limited keys ([03 §1.1](../spec/03-keys.md#11-limited-keys)), space permissions ([08 §3](../spec/08-signers.md#3-permissions)).

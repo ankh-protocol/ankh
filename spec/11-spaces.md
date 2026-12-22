@@ -4,8 +4,9 @@
 identity) lists the members; relays serve the space only to them. It lives on
 whichever relays it names, and any of them enforces it from its records alone.
 
-- Three core kinds ([04 §5.7](04-records.md#57-core-kinds)): `space`,
-  `member`, `removal`. All are inside the space.
+- Two core kinds ([04 §5.7](04-records.md#57-core-kinds)): `space` and
+  `member`, both inside the space. Moderators remove records with
+  deletions (§4).
 - Hidden by default: outsiders can't tell it exists (§6.3).
 - Spaces control **access**, not confidentiality. Relays read everything
   (§8). Use encryption ([06](06-encryption.md)) inside a space to hide
@@ -104,7 +105,7 @@ only if:
    [05 §6](05-relays.md#6-kinds).)
 3. A `space` record's `space` is its own address.
 
-Records of kind `space`, `member` and `removal` without `space` are invalid.
+Records of kind `space` and `member` without `space` are invalid.
 
 - Every version at an address has the same `space`. Records can't move
   between spaces; a copy is a new record.
@@ -114,7 +115,7 @@ Records of kind `space`, `member` and `removal` without `space` are invalid.
 - A **deletion** ([04 §8](04-records.md#8-deletion)) is in the same space as
   what it deletes: each address it names MUST be in its space (or public if it
   has none), and an id it names is removed only if that record is in the same
-  space.
+  space. The owner's and moderators' may name anyone's records (§4).
 
 ## 3. Members
 
@@ -161,14 +162,13 @@ space. Slot = the member's identity.
 
 ## 4. Removal
 
-A moderator or the owner takes records out of a space with a regular
-`removal` record. Its `ids` and `addresses` work as a deletion's
-([04 §8](04-records.md#8-deletion)), but may name anyone's records.
+A moderator or the owner takes records out of a space with a deletion
+([04 §8](04-records.md#8-deletion)) in the space that names others' records:
 
 ```json
 {
   "author": "did:key:uoCQ1CJy…dKsw",
-  "kind": "<removal>",
+  "kind": "<deletion>",
   "published": "2026-12-16T09:00:00.000Z",
   "space": "ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk",
   "body": {
@@ -179,28 +179,12 @@ A moderator or the owner takes records out of a space with a regular
 }
 ```
 
-```json
-{
-  "name": "removal",
-  "storage": "regular",
-  "deletable": false,
-  "fields": {
-    "ids": { "type": "array", "of": { "type": "id" }, "min": 1, "max": 256, "unique": true, "index": ["exact"] },
-    "addresses": { "type": "array", "of": { "type": "address" }, "min": 1, "max": 256, "unique": true, "index": ["exact"] },
-    "content": { "type": "string" }
-  }
-}
-```
-
-- Valid by a deletion's rules, except: every address is in the removal's own
-  space, by any author. It names at least one record. It never names
-  non-deletable kinds ([04 §5.2](04-records.md#52-definitions)), the space
-  record or member records. An id is removed only if in the same space.
+- Its addresses may be anyone's in its space, but never the space record or
+  member records, which only the owner deletes.
+- Relays take one naming others' addresses only if its author is the owner
+  or a `moderator` when it arrives (§6.1). From them, its ids remove anyone's
+  regular records in the space; from anyone else, only the author's.
 - `content` MAY give a reason.
-- Relays apply it as a deletion: remove the named ids, and every version at
-  each address with `published` ≤ the removal's; keep the removal; refuse the
-  records if they return. Accept it only if its author is the owner or a
-  `moderator` when it arrives (§6.1).
 - It doesn't touch the author's role or their records elsewhere.
 
 ## 5. Deleting a space
@@ -208,14 +192,14 @@ A moderator or the owner takes records out of a space with a regular
 The owner deletes the space record ([04 §8](04-records.md#8-deletion)), with
 a deletion in the space. Relays then treat the space as one they don't hold
 (§6.1): serve nothing, refuse new records, and SHOULD drop all of it except
-deletions and removals. A space record published later restarts it empty.
+deletions. A space record published later restarts it empty.
 
 ## 6. What relays do
 
 Every relay supports spaces ([05 §7](05-relays.md#7-what-every-relay-supports))
 and lists `space` among accepted members
 ([05 §5](05-relays.md#5-relay-information)). It decides access from the space
-record, member records and removals it holds, at each request, asking no
+record, member records and deletions it holds, at each request, asking no
 other relay.
 
 | An identity… | when it is… |
@@ -244,11 +228,12 @@ anything depending on stored state (`duplicate`, `overwrote`, `current`,
    takes a space record from anyone.
 2. **May the record's author publish it?** Judged by the author, not the
    sender: the owner, a `writer` or a `moderator`. Space and member records
-   are the owner's only; removals the owner's or a moderator's. Otherwise:
+   are the owner's only; deletions naming others' addresses the owner's or a
+   moderator's (§4). Otherwise:
    `403` `restricted`.
 
-**Exception: deletions.** A relay takes one from a request authenticated as
-its author with no role, even if they can't see the space or the relay
+**Exception: deletions** of the author's own records. A relay takes one from
+a request authenticated as its author with no role, even if they can't see the space or the relay
 doesn't hold it. Ex-members can always take back what they wrote.
 
 Records copied from another relay are judged by the roles held when they
