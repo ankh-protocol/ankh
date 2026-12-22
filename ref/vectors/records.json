@@ -1,5 +1,5 @@
 {
-  "description": "Records validated against the key records in keys.json (04), knowing the core kinds and these kinds from kinds.json: post, statement, note, article, profile, follow, reaction, ticket, listing, card.",
+  "description": "Records validated against the key records in keys.json (04), knowing the core kinds and these kinds from kinds.json: post, statement, note, article, profile, follow, reaction, ticket, listing, card, kind-info, encryption-key, channel-message.",
   "kinds": {
     "post": "bafkreieka4fif6kohwjt65it2vfm2urps4ympg4jnqm4zxyao7s4xcdzq4",
     "statement": "bafkreieapa2zs3zb6l4dbbdl26j4gc53nzc7mm7ib3raben6tqnh6w34si",
@@ -10,7 +10,10 @@
     "reaction": "bafkreifbiszzt3uet3l3vkfy2m6a627j7km6gscf6kytvcsvutzpaqgg7m",
     "ticket": "bafkreibhdulva6lj6xe7tgcytx7e2nrvfeqrzejrsr4atgdnncsnkm5oc4",
     "listing": "bafkreig22q7gwccu7k5ujjjvvko3jdnb73towox35szs2mrdxksonotxgy",
-    "card": "bafkreiae4ogsmwwqbtduvshvl7dkitiddczytjhbeaqng6gksv4qu54lfy"
+    "card": "bafkreiae4ogsmwwqbtduvshvl7dkitiddczytjhbeaqng6gksv4qu54lfy",
+    "kind-info": "bafkreifhq2fikndnmxuvuan7cwj2dbnlmjgpf2sxdh2knno7ncqy6qjiy4",
+    "encryption-key": "bafkreifqjnbbnsg6dbzc3iiko5lht4ecxyb5chou2xvuxuzfwbwtij3opi",
+    "channel-message": "bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli"
   },
   "cases": [
     {
@@ -1640,6 +1643,78 @@
       "expected": {
         "valid": true,
         "signer": "bafkreib4cgkw6okvheqpvrcxmvd2ows2w3wngosk5zmudfvfeh3xexzzvi",
+        "warn": false
+      }
+    },
+    {
+      "name": "kind information for profiles, its slot the profile kind: valid",
+      "record": {
+        "id": "bafkreiebflvfoqhrag2dtykh5jnys3fpwfobpivx5rsvttw7kn5lf24ccm",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreib4cgkw6okvheqpvrcxmvd2ows2w3wngosk5zmudfvfeh3xexzzvi",
+        "kind": "bafkreifhq2fikndnmxuvuan7cwj2dbnlmjgpf2sxdh2knno7ncqy6qjiy4",
+        "published": "2025-12-07T00:11:10.000Z",
+        "updated": "2025-12-07T00:11:10.000Z",
+        "slot": "bafkreiapujdtzhpao7fmoqlc2ouhjhbls6bj2qogho3xx7lybwcm64yqqa",
+        "body": {
+          "title": "Profile",
+          "summary": "Who an identity is: a name, pictures and a bio.",
+          "fields": {
+            "name": "The name to show.",
+            "avatar": "A square picture.",
+            "banner": "A wide picture.",
+            "content": "A bio."
+          },
+          "status": "active",
+          "fallback": "content"
+        },
+        "sig": "OTvAt5inhugSV3pzFvIuI6PqFsAIsGwhIJX3H__sInvzarDfnrZWctyDYmFU7S4SImYRn8bQUSDshxOZPrA4ZC_DN7bwos2WN85P5Rmd2jlAnECj1E0Zj-xj0I-KwOEjJxUH-33Sgzyg5qOu0nVWveJ2OrvG1w7QcFiXPWLTsR_9Z7qxUElx3KdKXt9YVfR03OmMNIE8QPYLl37xccgZGBExJlfE3XVKaw4acRGZcaeqLqCVJApSb5p2v2b2ybojWJvfZbvdseWuJC4mfdO6StyJChspsEmahOJpG1Km0kyFmgaC7PnaVLa9x7JPoSnXnbV5VCK5tmnJMhm6YdTqXmRWUokqCty98vlGTQ7OLw62602gfZ6uWQ1WsN6c2e3vNWYODXfKFKJWueDUPjyPYQfl9DylV6XMMan3gim83Fz8EJaSjZnLt1ezvYlvtqrcsdjeWiu4aSNG75N1tmaGLUgTBSFDSx9u8YRitIjyHavO2PNqbRMJ2WBld9qGOQnsJMLvntQ8tEg6jrFDIefT-OV_KzVnr3c58KHL7zdki_WJggeAGWduoxynXRsV5nMp4lA6EGhP03_sxFAk6REARej6xUEEwCy53QZks1EYFD0qmAwcvh9lfLu3BI7nYauTT1LEhnqvzDsFwZZqTBpNsPD-jZSFpoULhLuNpLV7oc0NBjJiWYwiN8lOsYNvbZAh0WcTtadgyBrmQZLfm1CpbcrmNQMz3MiQYUyjixnV-r-mUoLrMG691y-cSnq5KZxx0n6p8cOxd7Nr3lRPUers5lqXszN2iscn2WRJjmo3Ct_lMLBalLivgz2C4hmKzcdA5RFfl5fRhSsrgmh5G-IDVdRmWCRkk0mY0f370SAAAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": true,
+        "signer": "bafkreib4cgkw6okvheqpvrcxmvd2ows2w3wngosk5zmudfvfeh3xexzzvi",
+        "warn": false
+      }
+    },
+    {
+      "name": "an encryption key, from the laptop: valid",
+      "record": {
+        "id": "bafkreicakjqv26bodbjwtin5xheebaqt3zq43d5lvfrpcr2ir4feecgfuy",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreib4cgkw6okvheqpvrcxmvd2ows2w3wngosk5zmudfvfeh3xexzzvi",
+        "kind": "bafkreifqjnbbnsg6dbzc3iiko5lht4ecxyb5chou2xvuxuzfwbwtij3opi",
+        "published": "2025-12-07T00:11:20.000Z",
+        "updated": "2025-12-07T00:11:20.000Z",
+        "slot": "",
+        "body": {
+          "kem": "did:key:ujCRy83kG8MqNEQQfS5lmlJMle422I71mYHihMJxH4aVMmpX4Sy2dFKByJFqFbGkthL_2oGsCSQZ6YGrEGzKbkwBF-AQ_mYiYqHFk24vDlF95-YfhgwuCOVnvUc5-Z5Gp95mDtjnqRljGgkQr56g7Nc_v8Fy_0JGB1IC1GYQdWzWKOwRo5LB2w5RIhau7UgzWx6CVok6NV6i2-c1TnFZAizQr4cl1wYMAM4MK4l994YPAJ78PGATIgKsxxiz0gnBWwrcVq6yHsg-ZILJnSRXR-6UImw7aNp3D0UKlCsheg1CZJEgV-cnApJ4N6Q0boL7GCoTWIjo0BmGtWW4PEMe7exn9SJdSmF1KgRWphb_uhi--gQMujAw4whHtzBynaAMqF7fW5H8uyStQtZTVRcdsN5GNA4iiiYUhrJeKdS7mpDIoqSigAwCsMBEG6J1_J2l5cjnTlS_4-h_V-Ber1cxMzJegEZYtmULDs0xTVm5RwSMPN8_1Z8GgRW2JeMAsJRSqtn2wYVnKRVngxA1Z5x2YLBAtw0FjW3m9ErsOBVtkMXnq-6ZGxTNQBZ8rPC7dBbKtplZPw10HDDECGohcHJSO2DSqUJN5nAp7sJqjKapykGypMM64chtQdXAalKxfCoyb9Yw2iGDFoJFMbGBZ5QgpPIvrt2AtvFGSiTb_dBFSRGBf88YYhFwOkQP5Z7bmVIbo4sZMAz71BRg3F07cRB9BZjJM9CS2mERd8rMXAU9qZAFnuLS5a6au9haoyRHapguDQWyRS0wYXHL-5Ay9c6S2hIRQ-aZzea7Ig0MwUzb7eib-YWQqwnaygEx9o5PPPJj6MIPK-CIRxbvsJQXmQiGgZV3A4FpWSBb9arA3JF1Yx6x0c5UOF3YGt09qEbBGCgpWq6s72jqepjOC8lqbBiMJGHjus8rTmzisY2SWFn5je5jh55hJ6siizBXPpUl-bBsNlxeKRrkF7F25gxJza7xt64s34h234BUyp0u4SqHuXFVKiQkuAHSEKaD_BAQy1X_7oEHIakQ688mn4APJxQzAcQvwFyVBxRJkxVV_iA5iJVFv25XpO2TEgkeoiGlMZAVtkQ7mJ6Bg1sfwSUd2iSLUtsvuOyu6qVUvI0IiTKFpg39ZvIX9d1JHwAjC-qrG5yBPeCYMt8GW2gwf9EhZPGHEizr6B5uHKx7gIh_Vu4QgkL5M80MTUTISSFwy1bSk-bLY_H-E0wc9AT7L2EGwkB0VSbctHC2ZBkO5pBksh53NmrtZm2kNsWZOOasg2Xh75RfY0HHO4WfhJ5cbKCOJKGUdFluyEMQIiQyhmLYN-UdER414SrPEuSvqZMMa5VxwRXBuNRtGoQ6m1Bz2KzjebKvGdJzWfLU2ObRbeyl6F1t5ubjsEUkaZ1uIMYqsoLeNEIUt1TdUs3YaeRKdwGBFOgZZOrRSAnjKhsC1gMiNkCzMKkJ0QMvGWjCeIw9o7Hw4hk_380GFsJBuIwCd1FtY-mD7aIUby4sqekamUaE8yay8k5WZzHIdRqOY-whS7KQ8yGAoypPDdIVFDBjnQDyacwQOF-O1VGTD92_5uS1xpETOrXTUlg"
+        },
+        "sig": "OYq76tepBWMAB_nJM-cWfmYIQxS5AsKlZHFRJKryXD01QpQ_N40lrCdM1OvZa7PTAB3mjti3kK3Mt1GSv240OjucMQnE4VMknpLz_tVZuZBa0rUdYkjbshmQXDHmPv81xsB37FqRI5E9dSyFEXbKyOKcMrHZnqQfjN8guGsZB42qeCAyBOkXbpknco_UQZLb8ul31SdYFP23X3E7GW6FhVTifg4d2p_L-6Yuv6nAm300l_z2aUxt_bqIC5dL4fkK8pqkubMkAg1Oikc1jBWuJor3YXJ71S4CZg4zlN5WobILZnUZPL7WU5c86Op_jKZ0gqhxR72D1ni57hv9D2DaCS2s9dwrZ5MTOKRWv1FSBoeaaor8eR7iSTOU9eO7Wq-RELbhe751gIbePJkGxoElOZ7FaSBm07xoMGnPfv79ddbuSqPDwOt0rwJwija6FWYSJ_I1RQ_jSXnrqihojSaK0mqLYqS-4RwnkKFvfZh2GYSL9SIPBFJl0FDfD60KN9Pbzn-R6T2fo_81v8eFUeL32JfWW1kcyNps6EOOCQWnE40vhe-kwpulByuHrF9bFDc4OhN0CSIpC5yfjoQ-umYt2VHKvVGgucKL62L0483zHQiJu44SB2TI9J-SPVmeLiSxtMGZCuyXlcf3kCWL7KcgUpTcSBN7XJ4pfka6FLMgcqV5206XGars3xjmJqMc3jBS31KyhSGFormg-jIYNyaW22F1uAPJbX0fFmUFa0gtD6_Xr5tdpP0zJ4clyvMbtpSciEjhw1vaL8JhQm1k0of2kqw-EaypFUwRBieVrDe7ODGUVjpbfIGaNZAlaYlp1qu8J3bf8WgIc-PJhY067O6difdc_VkVHYFR9F7W3U6T1QAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": true,
+        "signer": "bafkreib4cgkw6okvheqpvrcxmvd2ows2w3wngosk5zmudfvfeh3xexzzvi",
+        "warn": false
+      }
+    },
+    {
+      "name": "a channel message from an app's connection identity to a signer's, expiring ten minutes after it was made, its ciphertext stand-in bytes the length a sealed sign request would be: valid",
+      "record": {
+        "id": "bafkreihkyeyoy2kdc65juz3dhdhnq2eqlurh7mi2jto6kw7rxjtnsqqnja",
+        "author": "did:key:uoCQwx_sMg3lIEdWg4tJ21mndc2yLyRULKPPyTi7VJswV4A",
+        "key": "bafkreiccfminmyhgf2lrrh63ujkrdrhllxwcfxhbslq5hk5xl5dlopymaa",
+        "kind": "bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli",
+        "published": "2025-12-07T00:11:40.100Z",
+        "expires": "2025-12-07T00:21:40.100Z",
+        "body": {
+          "to": "did:key:uoCQZmttdIRHoacjZucwfz47iJN5tze6SAsQbpGnWl_UpMw",
+          "ciphertext": "hunNjpkRdd5qgRHzaCQwWybKUS-eL5xj5M1PJS2fHmzQIDKdAthOobpTSZeXba4rIkbT3OChAUtdYFEoy-1yJ_Ebvdou7kSq0eeLe-bmO-Q4h_iLZAUv7rJpAIQRLvzUy64SVvSEfM2-yocuBiichZZewJOno6IQp2Sv5o10MRcWZ4d_tJ0XkenQfj67e0eGAEGpePmTNQzf2-knBbOKD0UYBgOQ82zi4sw9Zlk78m72Umf-RvDQqpI61yEU3ZHq-bdzsY6HAxmIWip0AzPmk5rHN-j8i_eIkkiAiIZbOmlKV5_PFAGPSm7Z_zXkxFXqABwORoIwqKpOCWpRzgRY_en1raJBje-etP_fXssIyeJks2ukc8ULHK7cuvw2JcQ09hj8SRkG3voCwWUGvBAejHbYK_oJv-AVQtILJbFoRzKm_pAVtRHOMBBW2sLn7vuikb4qAVwlM1pWg6j02bdOO992HwU4-wWTLMQk-lfFpG_dbFEP2Ts9Gte2ZxkPFfN96qMD9y89KdMl3DaJUHtpbFTFtrefp0R2fkvEDBfASyZB7a-UcZoLE01QCiLsAInKOqe3Us2RFUudieK7VwIM0UgQbczcPQ7LSQybg7Xi-TBPpRwuzuePSuiG-1kgfxHrOcXYxtcEfIhEmEbsSVy9E7u-lU699-6LjNm6CkR3M0PPhFEH3_GDRx1xUn1R4MB-bgiIp6J9VZak-_ztKfXms8FiiFlpu1t2RUabNz6AuDBmNYkZc6LOevR_aTChfKNBVeV7qqrTAuqXN97V3jMgltKU7kuJJ_Blt_s0Nl-jfCZlQgESU5kyGXPd-QLsOR_nD8REjj1ZVVBHnmgvheZk8BZa6b894dUfqnzkspCwV_d0FF9nE13q715eixpgSj42fqlN1xSIUdpJEabKodYXQJTeIQzY1TTNWJrjOPvttkW0aiIxt5JAsq3z0Deize3sj3Yn-w041gQj5FHFjGuDmGThj2MDwUmcBpoHI03RCigDApjCTcKY-skan_foPwGuKLV31kCgKfScUlB574DKRjlzBZiQLA_Wq7TSESGiWAvrCT-DV8J1dB4s6XSD53iW7uVEmFGFuUwpmJE8t9RAY1ZB2dvPZZF_7YEmLSbKawWTfZOUggYQsE-SDZmwSo0DVZLeZ_DA9d1cdlP8c79MXzLmtynikYNSF2EcosGX6fq1b22uzDsqm682Gpnjf38x0Hm6YLkmgaDIhhY-v7Lo13ev3Qnn5E8fdxAIYGkqsbEeND3gLroBa6DjDoSS8h9BNbvfB93YIfsfemf7qs7Wm3ci51EdfoA3H9k5pIZwqD-YoilXpz63L4oy7bmrPqqtMmcO8itJaCFfDkRThh5g34u9BVMXduGzl4fL38KoG1Wn10Fte8bWq3yXThH9Qrt7XYy1ZtAk648X9B9LXitcrIR_s3xIvclfMDpO0AEDfP136aiu5owoLR9JnmB9dKZZRTdvNdSE_PeolmR5HnE9QCoRmjkXlXV9CSItanm3LksI2Yf04lSbj63A5Vxgvkfodn_kidPh4VroC8TJ-1sDS6C89YlIkvhEaMhcIhC-FyEVKLhNzCLql521ITp3aML4OyGrpUJrr9T3N7UUBEFcxOglu2zGo6LFNEc3HOYvcj8SE-jvjIfTblwudrNh2w"
+        },
+        "sig": "OYLBqdl1OPqwWBPW27QzRH9VeqZXMZsrmk_MsyxmxN0tQ0cyt97uChrYv0JsMi_uYiPBwBjWled42uX3iHcWfnuDZEncbjy0vLLmJcSFNUzTl0zRGf9hRE9EemuyUZhGEgeJ02Db5qyLVHe-2VIx1YhRF9ql5I_CbRisOSiY0rwQZsvjkiLrC5eTVT6Y3iZvjPS3TzR5eovwmOR7xVNl7QYyRVe1qPcMamfJqeojqImSIZzjbP3mFlorq91BJDgWq3S0tnYmVSuRH8vEO0fFL5mjq6w-ZW51fdL0NIKyumqw2Tko9UMNjR8C_WmXJl8StGfkFrNv4behuB6XJQB9qFx2_jx1zolQdKA2TW3DDVYzFv6bw1VT7QXGKZhGmKOIZ-weyqwTnT_K72h52ObhljVomlMBR6qJM4DlO7-kM3svfjn4UwKImo0j9YzQUUjrLXQ5XYFnfW8JDFWe1rV57HSdGX62c0lWUT1-nKOay0id9x2NLXyUNLjx8E0O9kZQMay3lfAjbfxJbun2y4X987Kb_SqAbef3yLudfU-XykypeWPQVCYkhkI-ChKPqV_ysqx0ISOBkjlfm8kf50j5ly9fstju1bbmW9dda4uk4-m3lin502bEk2pEwpWvmcduqJG1_HnQU_tKUYQ0ziaLao-ZIYZOpWmKcCJNOjyKJBYcdjl95Lq1khqZoUaMVfPLvO0llc76k7jxX2Vy18efd4IhrjrukZ8fK_DLZ9V3K4pvkbEr40VqHkVFgepKN2rdlYok2nt_Mq3nfFM-UeHy_qAOlDZ3ExiDaf-01ApMVtOPiMidR7v027vpMyx5EHRfaHbXJoq_UUg_NxraDl590CQNwcPZupybHsp7BEU26HIAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": true,
+        "signer": "bafkreiccfminmyhgf2lrrh63ujkrdrhllxwcfxhbslq5hk5xl5dlopymaa",
         "warn": false
       }
     },

@@ -28,8 +28,15 @@ import { validateRecord } from '../src/validate.ts';
 import { at, DEFINITIONS, kem, key, makeIdentity, root, T0 } from '../test/helpers.ts';
 
 /** The kinds the record and query vectors use, besides the core kinds. */
-const VECTOR_KINDS = ['post', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'ticket', 'listing', 'card'] as const;
-const K = Object.fromEntries(VECTOR_KINDS.map((n) => [n, kindOf(DEFINITIONS[n])])) as Record<(typeof VECTOR_KINDS)[number], string>;
+const VECTOR_KINDS = ['post', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'ticket', 'listing', 'card', 'kind-info', 'encryption-key', 'channel-message'] as const;
+/** Their definitions: the tests' kinds, and the spec's kinds that aren't core. */
+const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
+  ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
+  'kind-info': STANDARD_DEFINITIONS['kind-info']!,
+  'encryption-key': STANDARD_DEFINITIONS['encryption-key']!,
+  'channel-message': STANDARD_DEFINITIONS['channel-message']!,
+};
+const K = Object.fromEntries(VECTOR_KINDS.map((n) => [n, kindOf(VECTOR_DEFINITIONS[n])])) as Record<(typeof VECTOR_KINDS)[number], string>;
 
 // Forms a later version may add (01 §2, §4, 02 §1), which this one reads as values and can't check.
 /** A well-formed CID of these prefix bytes and a hash of 32 bytes of 7. */
@@ -288,7 +295,7 @@ function kindVectors() {
       name: 'badge: addressable, never deleted (deletable false)',
       definition: { name: 'badge', storage: 'addressable', slot: { type: 'string', pattern: '[a-z0-9]+(-[a-z0-9]+)*' }, deletable: false, fields: { title: { type: 'string', max: 128 } } } as Definition,
     },
-    ...VECTOR_KINDS.filter((n) => n !== 'post' && n !== 'profile').map((n) => ({ name: `${n} (the vectors')`, definition: DEFINITIONS[n] as Definition })),
+    ...VECTOR_KINDS.filter((n) => n !== 'post' && !(n in STANDARD_DEFINITIONS)).map((n) => ({ name: `${n} (the vectors')`, definition: VECTOR_DEFINITIONS[n] })),
   ].map((v) => ({ ...v, id: kindOf(v.definition), indexes: Object.fromEntries(checkDefinition(v.definition)) }));
 
   const regular = (fields: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ name: 'example', storage: 'regular', fields, ...more });
@@ -473,7 +480,12 @@ function keyVectors() {
   // A key of a type this version doesn't support, ML-DSA-44, issued all the same (03 §1): what it signs is unsupported.
   const mldsaKeyRecord = createKeyRecord({ root: heidi.root, key: MLDSA_KEY, updated: at(3_500), name: 'A key of a later version' });
   const mldsa = { key: MLDSA_KEY, id: keyCid(MLDSA_KEY), sign: () => b64u.encode(new Uint8Array(2420)) };
-  const keyRecords = [phone, laptop, tablet, phoneLost, laptopRenewed, tabletRetired, ivyKey, chessKey, mldsaKeyRecord];
+  // An app and a signer, each with a connection identity of its own for one channel (10 §1).
+  const app = makeIdentity('vector/app');
+  const appKey = app.issue(0, { at: 700_000 });
+  const signer = makeIdentity('vector/signer');
+  const signerKey = signer.issue(0, { at: 700_000 });
+  const keyRecords = [phone, laptop, tablet, phoneLost, laptopRenewed, tabletRetired, ivyKey, chessKey, mldsaKeyRecord, appKey, signerKey];
 
   /** A regular record, by Heidi with signing key n. */
   const regular = (n: number, o: { at: number; body: Body; kind?: string }): AnkhRecord =>
@@ -495,7 +507,7 @@ function keyVectors() {
 
   /** Teach a store the kinds the vectors use, as `PUT /kinds/<kind>` does (05 §6). */
   const teach = (s: Store) => {
-    for (const n of VECTOR_KINDS) s.addDefinition(K[n], definitionBytes(DEFINITIONS[n] as Definition));
+    for (const n of VECTOR_KINDS) s.addDefinition(K[n], definitionBytes(VECTOR_DEFINITIONS[n]));
   };
 
   const slot = 'g243da44qftve';
@@ -544,6 +556,21 @@ function keyVectors() {
   const clubReaction = inClub(1, { at: 500_400, kind: K.reaction, slot: formatAddress(ivy.identity, K.post, ivyInClub.slot!, club), body: { content: '+' } });
   const ivySpam = inClub(0, { who: 'ivy', at: 500_500, kind: K.note, body: { content: 'Buy now.' } });
   const ivyPublicPost = formatAddress(ivy.identity, K.post, ivyPost.slot!);
+  // The app's first message on its channel, sealed to the signer (10 §4). This
+  // implementation doesn't seal, so the ciphertext is SHA-256("vector/sealed:<i>")
+  // blocks as long as a seal of the request: c (1,088), the nonce (24), the
+  // request and the tag (16) (06 §2).
+  const request = utf8(JSON.stringify({ id: '1', method: 'sign', params: { identity: id, record: {} } }));
+  const sealedLength = 1_088 + 24 + request.length + 16;
+  const sealed = concat(...Array.from({ length: Math.ceil(sealedLength / 32) }, (_, i) => H(utf8(`vector/sealed:${i}`)))).slice(0, sealedLength);
+  const channelMessage = createRecord({
+    author: app.identity,
+    signer: app.signing(0),
+    kind: K['channel-message'],
+    published: at(700_100),
+    expires: at(1_300_100),
+    body: { to: signer.identity, ciphertext: b64u.encode(sealed) },
+  });
   const cases = [
     {
       name: 'phone note, with topics its kind doesn\'t index: valid, but the key was later revoked as compromised, so clients warn',
@@ -685,6 +712,27 @@ function keyVectors() {
     { name: 'a listing with no price: valid', record: addressable(1, { at: 612_000, kind: K.listing, slot: 'free', body: { title: 'Free to a good home' } }) },
     { name: 'a statement made at the same moment as the next: valid', record: regular(1, { at: 600_000, kind: K.statement, body: { content: 'At the same moment, one.' } }) },
     { name: 'a statement made at the same moment as the last: valid', record: regular(1, { at: 600_000, kind: K.statement, body: { content: 'At the same moment, two.' } }) },
+    // The spec's kinds that aren't core (04 §7): kind information, an encryption key, a channel message.
+    {
+      name: 'kind information for profiles, its slot the profile kind: valid',
+      record: addressable(1, {
+        at: 670_000,
+        kind: K['kind-info'],
+        slot: K.profile,
+        body: {
+          title: 'Profile',
+          summary: 'Who an identity is: a name, pictures and a bio.',
+          fields: { name: 'The name to show.', avatar: 'A square picture.', banner: 'A wide picture.', content: 'A bio.' },
+          status: 'active',
+          fallback: 'content',
+        },
+      }),
+    },
+    { name: 'an encryption key, from the laptop: valid', record: addressable(1, { at: 680_000, kind: K['encryption-key'], slot: '', body: { kem: kem('vector/heidi').key } }) },
+    {
+      name: 'a channel message from an app\'s connection identity to a signer\'s, expiring ten minutes after it was made, its ciphertext stand-in bytes the length a sealed sign request would be: valid',
+      record: channelMessage,
+    },
     // Forms a later version may add (04 §2, §3.3): values in a body; in a record's own members, unsupported.
     { name: 'the key record issuing an ML-DSA-44 key, a type this version doesn\'t support: valid, signed by the root', record: mldsaKeyRecord },
     {
@@ -736,7 +784,7 @@ function keyVectors() {
     { name: 'a statement signed by the ML-DSA-44 key: unsupported', record: createRecord({ author: id, signer: mldsa, kind: K.statement, published: at(627_000), body: { content: 'Signed with ML-DSA.' } }) },
     { name: 'a statement in a space a did:web identity owns: unsupported', record: inClub(1, { at: 628_000, kind: K.statement, space: formatAddress(WEB_ALICE, SPACE_KIND, 'club'), body: { content: 'x' } }) },
   ];
-  const lookup = kinds(...VECTOR_KINDS.map((n) => DEFINITIONS[n] as Definition));
+  const lookup = kinds(...VECTOR_KINDS.map((n) => VECTOR_DEFINITIONS[n]));
   const checked = cases.map((c) => ({ ...c, expected: validateRecord(c.record, keyRecords, lookup) }));
 
   const states = [heidi.signing(0), heidi.signing(1), heidi.signing(2), chess].map((k) => resolveKey(id, k.id, keyRecords)!);
@@ -902,7 +950,7 @@ function keyVectors() {
 
   return {
     keysFile: {
-      description: 'An slh128s identity with four falcon512 keys: one revoked as compromised, one with an until time that is renewed, one retired, and one limited by allow to notes tagged chess (03 §1.1), and a key of a type this version doesn\'t support, ML-DSA-44, which what it signs can\'t be checked by (03 §1); and another identity with one key (02, 03).',
+      description: 'An slh128s identity with four falcon512 keys: one revoked as compromised, one with an until time that is renewed, one retired, and one limited by allow to notes tagged chess (03 §1.1), and a key of a type this version doesn\'t support, ML-DSA-44, which what it signs can\'t be checked by (03 §1); and another identity with one key (02, 03); and the connection identities of an app and a signer, with one key each (10 §1).',
       identity: id,
       keyRecords: keyRecords,
       resolved: states,
