@@ -444,6 +444,8 @@ export function createKeyRecord(o: {
   content?: string;
   /** What the key may sign (03 §1.1); every version of its key record has the same. */
   allow?: Filter[];
+  /** Bits of work to give it, as a relay may ask of a new identity's (05 §4.2). */
+  work?: number;
 }): AnkhRecord {
   const body: Body = { key: o.key };
   if (o.allow !== undefined) body.allow = o.allow as Body[];
@@ -464,5 +466,6 @@ export function createKeyRecord(o: {
       body,
     },
     o.root,
+    o.work,
   );
 }

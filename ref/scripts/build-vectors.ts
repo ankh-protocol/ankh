@@ -7,7 +7,8 @@ import { b32, b64u, canonical, cidHash, cidOf, cidType, concat, encodeSlot, H, h
 import { createKeyRecord, createRecord, refOf, uriOf, type Body, type AnkhRecord } from '../src/record.ts';
 import { facetsOf, facetText } from '../src/facets.ts';
 import { hllAdd, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
-import { definitionResponse, percentEncode, publishResponse, queryTarget } from '../src/http.ts';
+import { definitionResponse, errorResponse, percentEncode, publishResponse, queryTarget } from '../src/http.ts';
+import { authHeader, checkAuth, createAuth } from '../src/auth.ts';
 import { resolveKey } from '../src/keys.ts';
 import {
   AUTH_KIND,
@@ -47,6 +48,8 @@ const SHA3_CID = later(0x01, 0x55, 0x16, 0x20);
 /** The CID of the json codec (0x0200) of some bytes, which this version doesn't support. */
 const jsonCidOf = (bytes: Uint8Array) => 'b' + b32.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...H(bytes)]));
 /** A CID of the json codec, SHA-256. */
+/** The relay auth records in the vectors name (05 §4). */
+const VECTOR_RELAY = 'https://relay.example.com';
 const JSON_CID = later(0x01, 0x80, 0x04, 0x12, 0x20);
 /** A did:web identity, with a port and a path, as DIDs write them: no /. */
 const WEB_ALICE = 'did:web:alice.example%3A8443:users:alice';
@@ -1031,6 +1034,32 @@ function keyVectors() {
     step('an edit of the first version dated before the current one, sent by Ivy: kept as history, and current names the current version', v2d, ivy.identity),
   ];
 
+  // Challenges (05 §4.1): a relay asking 16 bits of posts, and 8 of requests, as auth records' work.
+  const gatedNow = T0 + 20_000_000_000;
+  const gated = new Store(() => gatedNow, { work: { kinds: { [K.post]: 16, [AUTH_KIND]: 8 } } });
+  teach(gated);
+  for (const e of [...keyRecords, judyKey]) gated.put(e);
+  const judyPost = (o: { nonce?: number; work?: number }) =>
+    createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.post, updated: at(19_999_000_000), slot: 'wx4qp7bnm2ckd', ...o, body: { content: 'Worth the wait.' } });
+  const judyAuth = (o: { lifetime?: number; work?: number }) => createAuth({ author: judy.identity, signer: judy.signing(0), relay: VECTOR_RELAY, now: gatedNow - 60_000, ...o });
+  let lazyPost = judyPost({ nonce: 0 });
+  for (let n = 1; workOf(lazyPost.id) >= 16; n++) lazyPost = judyPost({ nonce: n });
+  let lazyAuth = judyAuth({});
+  for (let lifetime = 599_000; workOf(lazyAuth.id) >= 8; lifetime -= 1_000) lazyAuth = judyAuth({ lifetime });
+  const judyDeletesLazily = createRecord({ author: judy.identity, signer: judy.signing(0), kind: DELETION_KIND, published: at(19_999_500_000), body: { ids: [lazyPost.id] } });
+  const publishStep = (name: string, record: AnkhRecord) => ({ name, request: 'publish', record, expected: publishResponse(record.id, gated.publish(record)) });
+  const authStep = (name: string, record: AnkhRecord) => {
+    const r = checkAuth(authHeader(record), gated, VECTOR_RELAY)!;
+    return { name, request: 'auth', record, expected: r.ok ? { author: r.author } : errorResponse(r.code, r.message, 'challenges' in r ? { challenges: r.challenges } : {}) };
+  };
+  const challenges = [
+    publishStep(`a post with ${workOf(lazyPost.id)} bits of work, to a relay asking 16 of posts: a work challenge naming it`, lazyPost),
+    publishStep(`the post remade with ${workOf(judyPost({ work: 16 }).id)} bits: taken`, judyPost({ work: 16 })),
+    publishStep(`a deletion with ${workOf(judyDeletesLazily.id)} bits: taken, since deletions aren't challenged`, judyDeletesLazily),
+    authStep(`an auth record with ${workOf(lazyAuth.id)} bits of work, to a relay asking 8 of requests: a work challenge naming it`, lazyAuth),
+    authStep(`the auth record remade with ${workOf(judyAuth({ work: 8 }).id)} bits: the request is Judy's`, judyAuth({ work: 8 })),
+  ];
+
   return {
     keysFile: {
       description: 'An slh128s identity with four falcon512 keys: one revoked as compromised, one with an until time that is renewed, one retired, and one limited by allow to notes tagged chess (03 §1.1), and a key of a type this version doesn\'t support, ML-DSA-44, which what it signs can\'t be checked by (03 §1); and another identity with one key (02, 03); and the connection identities of an app and a signer, with one key each (10 §1).',
@@ -1046,7 +1075,7 @@ function keyVectors() {
     },
     queriesFile: {
       description:
-        'Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with keys (05 §3), as the ids of their records and of the key records sent with them, in order; and counts (05 §2.6) over the same store; and publishing into spaces (11 §6.1): steps published in order to a fresh store holding the key records in keys.json, judyKey and the definitions of the kinds records.json lists, each sent as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers. A query or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (11 §6.2); one without is anonymous.',
+        'Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with keys (05 §3), as the ids of their records and of the key records sent with them, in order; and counts (05 §2.6) over the same store; and publishing into spaces (11 §6.1): steps published in order to a fresh store holding the key records in keys.json, judyKey and the definitions of the kinds records.json lists, each sent as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers; and challenges (05 §4.1): steps sent in order to another fresh store with the same key records, judyKey and definitions, asking the work in challengeWork, as a record published (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (11 §6.2); one without is anonymous.',
       now: at(20_000_000_000),
       queries,
       answers,
@@ -1054,6 +1083,9 @@ function keyVectors() {
       counts,
       judyKey,
       publishing,
+      relay: VECTOR_RELAY,
+      challengeWork: { kinds: { [K.post]: 16, [AUTH_KIND]: 8 } },
+      challenges,
     },
   };
 }

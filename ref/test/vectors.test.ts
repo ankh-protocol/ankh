@@ -5,7 +5,8 @@ import { formatAddress, formatRecordUri, parseAddress, parseRecordUri } from '..
 import { didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keyTypeName, MULTICODEC, parseKey, verify, type Context } from '../src/algs.ts';
 import { b64u, canonical, cidOf, cidType, concat, hex, isCid, isTimestamp, isWellFormedCid, varint } from '../src/codec.ts';
 import { hllAdd, hllDecode, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
-import { definitionResponse, parseQueryString, publishResponse, queryTarget } from '../src/http.ts';
+import { definitionResponse, errorResponse, parseQueryString, publishResponse, queryTarget } from '../src/http.ts';
+import { authHeader, checkAuth } from '../src/auth.ts';
 import { resolveKey } from '../src/keys.ts';
 import { compilePattern } from '../src/iregexp.ts';
 import { checkDefinition, definitionBytes, kindOf, kinds, type Definition } from '../src/kinds.ts';
@@ -139,6 +140,24 @@ test('publishing vectors answer the same, step by step', () => {
   teachKinds(store);
   for (const e of [...kv.keyRecords, qv.judyKey]) store.put(e);
   for (const step of qv.publishing) assert.deepEqual(publishResponse(step.record.id, store.publish(step.record, step.as)), step.expected, step.name);
+});
+
+test('challenge vectors answer the same, step by step (05 §4.1)', () => {
+  const kv = read('keys.json');
+  const qv = read('queries.json');
+  const store = newStore(() => Date.parse(qv.now), { work: qv.challengeWork });
+  teachKinds(store);
+  for (const e of [...kv.keyRecords, qv.judyKey]) store.put(e);
+  assert.ok(qv.challenges.length >= 5);
+  for (const step of qv.challenges) {
+    if (step.request === 'publish') {
+      assert.deepEqual(publishResponse(step.record.id, store.publish(step.record)), step.expected, step.name);
+      continue;
+    }
+    const r = checkAuth(authHeader(step.record), store, qv.relay)!;
+    const got = r.ok ? { author: r.author } : errorResponse(r.code, r.message, 'challenges' in r ? { challenges: r.challenges } : {});
+    assert.deepEqual(got, step.expected, step.name);
+  }
 });
 
 test('query vectors return the same records, in the same order', () => {

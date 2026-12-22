@@ -72,22 +72,21 @@ No answer yet to what [NIP-65](https://github.com/nostr-protocol/nips/blob/maste
 
 ### Proof of work
 
-`nonce` and leading zero bits of the id ([04 §1.3](../spec/04-records.md#13-proof-of-work)), asked per kind ([05 §5](../spec/05-relays.md#5-relay-information)), filterable ([05 §2.2](../spec/05-relays.md#22-queries)).
+`nonce` and leading zero bits of the id ([04 §1.3](../spec/04-records.md#13-proof-of-work)), asked per kind ([05 §5](../spec/05-relays.md#5-relay-information)) as a challenge ([05 §4.1](../spec/05-relays.md#41-challenges)), filterable ([05 §2.2](../spec/05-relays.md#22-queries)).
 
-- [ ] Cost on cheap Android and old iPhones, JS and WASM, main thread and worker; set targets ([rationale](rationale.md#proof-of-work-on-the-id) has laptop numbers).
-- [ ] Work on requests, so anonymous readers can be asked too (`auth` already takes a `nonce`).
+- [x] Work on requests: the `auth` record's own ([05 §4](../spec/05-relays.md#4-authentication)); readers without an identity make one for the relay ([05 §4.2](../spec/05-relays.md#42-identities-for-one-relay), [rationale](rationale.md#readers-make-identities)).
 - [ ] Work that rises with load, and how clients learn the new target without a refusal.
 
-### Paid and gated relays
+### Challenges and paid relays
 
-Relays can refuse ([05 §1.6](../spec/05-relays.md#16-errors)) but can't say what would let you in.
+A relay refuses any request with challenges, any one of which lets it through; grants go to identities ([05 §4.1](../spec/05-relays.md#41-challenges), [rationale](rationale.md#challenges-asked-of-identities)).
 
-- [ ] Relay information ([05 §5](../spec/05-relays.md#5-relay-information)) lists gates for read and write, per kind: cost, duration, where to satisfy.
-- [ ] A gated refusal: maybe `402` with `payment-required`, price and endpoint, like `401`/`auth-required`.
-- [ ] Paying: Lightning, Cashu, [L402](https://docs.lightning.engineering/the-lightning-network/l402), card page; per identity, request or record; maybe a wallet over a channel ([10](../spec/10-channels.md)).
-- [ ] Proving access later: identity-bound membership, a token, or a published membership record.
-- [ ] Other gates: invites, captchas, PoW, a publication's approval, and combining them.
-- [ ] Privacy: anonymous gates such as blinded tokens (Cashu, Privacy Pass).
+- [x] A gated refusal: `challenge-required`, listing `work` and `url` challenges.
+- [x] Other gates (invites, captchas, payment pages) as a `url` challenge, polled as JSON; alternatives in one refusal, several gates in turn.
+- [x] Relay information lists the types it may ask (`challenges`) and the least work (`work`) ([05 §5](../spec/05-relays.md#5-relay-information)). Prices and durations are the relay's, given in refusals and on its pages.
+- [ ] Paying in the client: Lightning, Cashu, [L402](https://docs.lightning.engineering/the-lightning-network/l402) as challenge types, not only a page; maybe a wallet over a channel ([10](../spec/10-channels.md)).
+- [ ] A publication's approval as a challenge.
+- [ ] Privacy: anonymous gates such as blinded tokens (Cashu, Privacy Pass), since a grant links an identity's requests.
 
 ## Queries
 
@@ -340,4 +339,5 @@ One interface for browser, Unix socket, Android and relays ([08](../spec/08-sign
 
 - [x] A relay ([`relay/`](../relay/)): HTTP API, SQLite, benchmark.
 - [ ] Run it behind a CDN with cross-origin clients; measure per-post counts over HTTP/2, batch publishing, sync, bandwidth limits.
+- [ ] Proof of work's cost on cheap Android and old iPhones, JS and WASM, main thread and worker; set targets ([rationale](rationale.md#proof-of-work-on-the-id) has laptop numbers).
 - [ ] A prototype client.

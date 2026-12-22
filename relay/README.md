@@ -26,7 +26,8 @@ Flags, env (`ANKH_RELAY_PORT`, …) or `--config <file.json>`, over
 | `database` | `--database` | `relay.db` | SQLite file or `:memory:`. Other schema versions are refused. |
 | `limits` | | | As in `/info` ([05 §5](../spec/05-relays.md#5-relay-information)), plus `definitionAuthRequired` for `PUT /kinds/<kind>` ([05 §6.2](../spec/05-relays.md#62-giving-a-relay-a-definition)). |
 | `maxRead` | | `{ "page": 5000, "set": 50000 }` | Most records read per page (then a short page with a cursor) and per set (then `unsupported`, [05 §2.4](../spec/05-relays.md#24-what-relays-index)). |
-| `work` | | none | Proof of work required, by kind ([04 §1.3](../spec/04-records.md#13-proof-of-work)). |
+| `work` | | none | The least work asked, by kind ([04 §1.3](../spec/04-records.md#13-proof-of-work)); of requests, as the `auth` kind's ([05 §4](../spec/05-relays.md#4-authentication)). |
+| `challenges` | | all off | What it asks beyond `work` ([05 §4.1](../spec/05-relays.md#41-challenges), [§4.2](../spec/05-relays.md#42-identities-for-one-relay)): `newIdentity`, bits more of a key record of an identity it doesn't know; `perAddress`, a bit more for each identity made from one address in the last hour; `url`, a page at `/challenges/` to finish instead of the work, asking only that a button be pressed (a stand-in for a captcha or a payment), open `urlLifetime` seconds and letting its identity through for `grant`; `idle`, seconds after which an identity with nothing but key records here, unused, is dropped (`0`: never). Behind a proxy, every request comes from the proxy's address. |
 
 It speaks HTTP/1.1. In production, put it behind a proxy that speaks HTTP/2+
 ([05 §1.3](../spec/05-relays.md#13-requests-and-responses)), keys its cache on

@@ -86,7 +86,7 @@ Clients act on `error`. `message` is optional.
 | `key-revoked` | `403` | Made after revocation, or compromised key without root endorsement ([03 §5](03-keys.md#5-what-relays-and-clients-do)) |
 | `key-expired` | `403` | Made after the key's `until` |
 | `future` | `403` | Time >10 min ahead of the relay's clock (§2.1) |
-| `work-required` | `403` | Too little work ([04 §1.3](04-records.md#13-proof-of-work)); `work`: bits required |
+| `challenge-required` | `403` | Meet one of `challenges` first (§4.1) |
 | `kind-refused` | `403` | Kind or definition not taken (§6) |
 | `key-missing` | `409` | No key record (§3); `key`: the record's `key` |
 | `kind-missing` | `409` | No definition (§6); `kind`: the kind |
@@ -497,7 +497,8 @@ when lacking most of a page's keys.
 - MUST refuse deletions of key records ([04 §6](04-records.md#6-deletion))
   and versions that drop or soften a revocation
   ([04 §4.4](04-records.md#44-rules-for-storing-versions)).
-- SHOULD store the key records of every identity whose records they keep.
+- SHOULD store the key records of every identity whose records they keep;
+  others they MAY drop (§4.2).
 - Unknown key: `409 key-missing`; the client publishes the key record and
   retries. A relay MAY fetch it itself.
 
@@ -534,6 +535,7 @@ see [08 §2.3](08-signers.md#23-sign)):
 - Clients reuse it until near expiry. **It's a bearer token:** HTTPS only,
   to the relay it names.
 - It decides space access ([11 §6](11-spaces.md#6-what-relays-do)).
+- Its work ([04 §1.3](04-records.md#13-proof-of-work)) is the request's.
 
 | Situation | Answer |
 | --- | --- |
@@ -541,9 +543,67 @@ see [08 §2.3](08-signers.md#23-sign)):
 | Auth needed, or checks fail | `401 auth-required` |
 | No key record for it | `key-missing` |
 | Identity not allowed | `403 restricted` |
+| Identity must meet a challenge | `403 challenge-required` (§4.1) |
 
 Subscriptions are authenticated at opening. A relay MAY end one with
 `closed` and `auth-required` on expiry.
+
+### 4.1 Challenges
+
+A relay MAY refuse any request until an identity meets a **challenge**: the
+record's `author` when publishing, otherwise the auth record's. A request
+without auth that would be challenged gets `auth-required` first.
+
+```json
+{
+  "error": "challenge-required",
+  "challenges": [
+    { "type": "work", "id": "bafkreiccc3…", "bits": 22 },
+    { "type": "url", "url": "https://relay.example.com/challenges/9f3kq2…", "expires": "2026-12-14T18:10:00.000Z" }
+  ]
+}
+```
+
+Meeting any one will do. Clients ignore types they don't know.
+
+| Type | Members | Met by |
+| --- | --- | --- |
+| `work` | `id`, the record short of work: the one published, or the auth record; `bits` | Sending the request again with that record remade to `bits` of work ([04 §1.3](04-records.md#13-proof-of-work)) |
+| `url` | `url`; `expires` | Doing what the page asks (a captcha, a payment, an invite code, the relay's rules), then sending again |
+
+A `url` challenge:
+
+- Is made for one identity; its URL is unguessable. Whoever finishes the
+  page does so for that identity.
+- Is a page for `Accept: text/html`. For `application/json` it answers
+  `{"status": "pending"}`, `"done"` or `"expired"`, with no auth,
+  `Cache-Control: no-store`, `Vary: Accept` and CORS (§1.4).
+- Is polled by the client while the page is open: every 2 s, or as
+  `Retry-After` says. On `done`, send again; on `expired` or after
+  `expires`, send again for a new challenge.
+
+What passing lets through, and for how long, is the relay's. When that ends
+it challenges again.
+
+- Subscriptions are challenged at opening. A relay MAY end one with `closed`
+  and `challenge-required` when what let it through ends.
+- Relays MUST NOT challenge a key record that revokes a key
+  ([03 §4](03-keys.md#4-changing-and-revoking-keys)) of an identity whose key
+  records they hold, and SHOULD NOT challenge deletions.
+
+### 4.2 Identities for one relay
+
+Without an identity, or not wanting to use one, a client makes one for the
+relay ([02 §1](02-identity.md#1-the-identity)) with one signing key, publishes
+its key record and authenticates with it.
+
+- Reuse it with that relay. One per relay keeps relays from linking them;
+  each costs a root and a signed key record.
+- A key record of an identity the relay doesn't know is where it SHOULD
+  challenge hardest, and where it may limit by network address.
+- A relay MAY drop the key records of an identity that has no other records
+  there, once unused, unless one revokes a key: an older version could then
+  come back. The identity gets `key-missing` and publishes it again.
 
 ## 5. Relay information
 
@@ -567,7 +627,8 @@ Subscriptions are authenticated at opening. A relay MAY end one with
     "maxSubqueryValues": 10000,
     "authRequired": false
   },
-  "work": { "default": 0, "kinds": { "<post>": 16, "<reaction>": 8 } },
+  "work": { "default": 0, "kinds": { "<post>": 16, "<reaction>": 8, "<auth>": 8 } },
+  "challenges": ["work", "url"],
   "meta": {
     "work": { "type": "integer" },
     "received": { "type": "timestamp" },
@@ -591,7 +652,8 @@ Subscriptions are authenticated at opening. A relay MAY end one with
 | `maxSubscriptions` | Open subscriptions per client |
 | `maxQueryValues` | Values per `$in`, `$nin`, `$all` |
 | `maxSubqueryDepth`, `maxSubqueries`, `maxSubqueryValues` | Nesting, subqueries per query, total values (§2.3) |
-| `work` | Bits required: `default`, per-kind `kinds`. Absent: none. MAY ask less of known identities; work on key records and deletions holds back revocations |
+| `work` | The least work asked (§4.1): `default`, per-kind `kinds`; of requests, `auth`'s. Absent: none. MAY ask less of known identities |
+| `challenges` | Types of challenge it may ask (§4.1). Absent: `["work"]` with `work`, otherwise none |
 | `meta` | Extra `meta` fields: `type` (`integer`, `string`, `boolean`, `timestamp`), `description` for its own. Absent: none |
 | `requestEncodings` | Accepted request encodings. Absent: none |
 | `indexModes` | All of [04 §3.4](04-records.md#34-indexes), plus later ones |
@@ -689,6 +751,6 @@ Within its limits it MUST answer any such query (§2.4). Limits are at least:
 | `maxSubqueries` | 4 |
 | `maxSubqueryValues` | 10,000 |
 
-Not refusals: short pages, `rate-limited`, requiring auth or work, refusing
+Not refusals: short pages, `rate-limited`, requiring auth, challenges, refusing
 kinds. Optional: own `meta` fields, `keepsVersions`, resuming
 streams, `requestEncodings`, higher limits.

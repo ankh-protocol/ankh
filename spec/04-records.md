@@ -79,8 +79,9 @@ Values compare as strings ([05 §2.3](05-relays.md#23-joins)).
 ([01 §2](01-encoding.md#2-hashing)). Clients vary `nonce` (`0` to
 `2^53 - 1`) before signing.
 
-- It isn't validity. Relays may demand some, refusing less with
-  `work-required` ([05 §1.6](05-relays.md#16-errors)).
+- It isn't validity. Relays may demand some, refusing less with a `work`
+  challenge ([05 §4.1](05-relays.md#41-challenges)). An `auth` record's work
+  is its request's.
 - Each version needs its own work. Relays refuse future-dated records.
 - `nonce` sorts after `author`, `body`, `expires`, `key` and `kind`, so the
   hash of that prefix can be reused.

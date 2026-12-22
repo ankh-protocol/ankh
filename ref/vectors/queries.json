@@ -1,5 +1,5 @@
 {
-  "description": "Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with keys (05 §3), as the ids of their records and of the key records sent with them, in order; and counts (05 §2.6) over the same store; and publishing into spaces (11 §6.1): steps published in order to a fresh store holding the key records in keys.json, judyKey and the definitions of the kinds records.json lists, each sent as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers. A query or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (11 §6.2); one without is anonymous.",
+  "description": "Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with keys (05 §3), as the ids of their records and of the key records sent with them, in order; and counts (05 §2.6) over the same store; and publishing into spaces (11 §6.1): steps published in order to a fresh store holding the key records in keys.json, judyKey and the definitions of the kinds records.json lists, each sent as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers; and challenges (05 §4.1): steps sent in order to another fresh store with the same key records, judyKey and definitions, asking the work in challengeWork, as a record published (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (11 §6.2); one without is anonymous.",
   "now": "2026-07-26T11:33:20.000Z",
   "queries": [
     {
@@ -2124,6 +2124,144 @@
           "id": "bafkreieujeahjv3s7hxep7utqvhi2fuhumq3ovphhqpzm6vtduikhhcmzu",
           "current": "bafkreif3ualwx5ej3jgrdruexnogqrgfhwgti42uzrpovgx2tttlxdrslm"
         }
+      }
+    }
+  ],
+  "relay": "https://relay.example.com",
+  "challengeWork": {
+    "kinds": {
+      "bafkreie3yytta5j6weqtoglups7z4yajayxw4nqtaescl5aqv6nq5nz5hy": 16,
+      "bafkreibjr67kaov5fhj63cqcnpsjaii5granzzbdveprw3bzqhdtgfhr4m": 8
+    }
+  },
+  "challenges": [
+    {
+      "name": "a post with 0 bits of work, to a relay asking 16 of posts: a work challenge naming it",
+      "request": "publish",
+      "record": {
+        "id": "bafkreihh5muxuak3pofqy6ucv6doadi3hyyizkgsijoiq2envmy4y6es3e",
+        "author": "did:key:uoCStKsBM_F9F_PrJcuCdW2-R6bLfbB375t6BIie08A0Oig",
+        "key": "bafkreid2zeotirw3wtfpqswckhwne5wmtrqboxmzlzihlyxxlwimeb3ana",
+        "kind": "bafkreie3yytta5j6weqtoglups7z4yajayxw4nqtaescl5aqv6nq5nz5hy",
+        "published": "2026-07-26T11:16:40.000Z",
+        "updated": "2026-07-26T11:16:40.000Z",
+        "slot": "wx4qp7bnm2ckd",
+        "nonce": 0,
+        "body": {
+          "content": "Worth the wait."
+        },
+        "sig": "OYcKycCrjSckl104qBk6kkfqm3rpB8t9l5vAZg-jQq4q2xavj0jMAOwj66_dljsIe7ku-xcFWOC-uZXYuxNoPn9BFXrdl1KC6GfZaBkfS_UpU1cUWG2wcgaZyxQJuijhS4SLPZvru8lDIzXKNIy5hXqa83KpSVXtnkL-RJXHzm1Vw6vsisi_7rQ9tXVjqkz4Mm8Xej_kjUMFli1EiL1wbMrI0ceqpRfhvoglltbhqdTt0wcJMnyRtq5xpUF42PR1LYAKE_azwqtSOEoERNdmR49tm-NIozvU2Td66TRSGErPJBouaVhfjTSEV9ukfI9pjsHaQN49ZtWJw5eVKZK_T-fMZLVGrsCzyINU1Nd-EP8R18ER3JpV6GEh6ZfKqlaJX8ZsmxiSFsJ3ICPIk2XlsLSlEGfwxt5eorkUXab4KzTOPWJNqG3SlphDujKFR37LKQ1TRZPyfXrKRI2kj6HeVHjRdeVmHDrmCFFdExEji1ltGeRJukD9jRXzlInW2HXmZ59JvQ2ZkqiprVYhVVdRvhashRM3FjJ7M0gCgsDW7sI6Q8Ib-Kqj_TnCCNdk28i6dzdH6n3UBN-mpQOZDXFuauF92OlQheX7MxwPfTcThfNJbZdmu0bUuObxyObCfjTCIGcU63SbDq_LMP1fiqbsRdGqSl9O-mKKlwnyY9SnOlEFMFREucabli9E1k1BNhc3_kGWCOLJJy40DgGJVmiU3Np2gBwlnf_nTIzjKw-3SgcSE7bHdiKd6KaKBm-KxzJPFXxZeXUXYmu4pIuTs_7l9phJ1PD_S6RQyy3PbXch07KUY0ffFNKmuHYGZEhhS5YpJljp-MbRTWtx_wVGGa5icwx9jZVlde4X85OJ2VIXgpGv8qAAAAAAAAAA"
+      },
+      "expected": {
+        "status": 403,
+        "body": {
+          "error": "challenge-required",
+          "message": "this relay asks for 16 bits of work",
+          "challenges": [
+            {
+              "type": "work",
+              "id": "bafkreihh5muxuak3pofqy6ucv6doadi3hyyizkgsijoiq2envmy4y6es3e",
+              "bits": 16
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "the post remade with 16 bits: taken",
+      "request": "publish",
+      "record": {
+        "id": "bafkreiaaacc2rh2vvlcgezh545n4xtzr2b6vyz4l5fioaxeblpc4ud44ga",
+        "author": "did:key:uoCStKsBM_F9F_PrJcuCdW2-R6bLfbB375t6BIie08A0Oig",
+        "key": "bafkreid2zeotirw3wtfpqswckhwne5wmtrqboxmzlzihlyxxlwimeb3ana",
+        "kind": "bafkreie3yytta5j6weqtoglups7z4yajayxw4nqtaescl5aqv6nq5nz5hy",
+        "published": "2026-07-26T11:16:40.000Z",
+        "updated": "2026-07-26T11:16:40.000Z",
+        "slot": "wx4qp7bnm2ckd",
+        "body": {
+          "content": "Worth the wait."
+        },
+        "nonce": 43652,
+        "sig": "OUvRSke_hAdKe-GnvQQgfNw9C7CGNh7AgC5LXYhSQWATQHNCNGNc3hJHjjuycZS10xt4tLmGbl8aroIFatE7t_czLOAJOhdLzFaEAT_c2vyOw5a9MqZBibDRDy6asTVwoLKNfwW1cjmOuhVxv8Ncfs8AhFI0sBgjloK-KIEX3HTnCpIxPrzkzQNbrUrUzDI1hIqf5la1OZfq4dbNLo7vXnKfjrRU1eY6KN70xqOaqpIrmJfCyzxQdLi5Vp7b6Pboqsdko07b6ItTSsfMef6IRVS2r1-tnQlxVm_o3J4lv-Cym3wjMXA19pmemG2OpFe5i0S9pC8MW62dPDORtm0sHwcDGSGHeZCPQnuC62jVrvVlJJI96HkQYXVR5NcRm8kj9dz2TTnTLfMqF62GwL94Aibp6N2IEffVIIt2jOOMwajrd5EYE-XIQ3h2QvGZbvGzZqzL1rP85Golss11X1kuWKLSJ7NKvUKMlBsLF8qzbdzvoqcNCpyZEgGGbg0NX1TXB6H09Ughx-qz4-ogD9tjmSob5etk1RSUK1_ZOZJKPt7mj3VVeRXF6oysjdPXWaIwStbVI4Rnco0NI8OyY0nUUEDazb1RFWzGQaHZ0BnSrL24RJyp5DscyLoj_WOc4lqtjpa7JSRslFRYrky2Jv5L2YNmIS6qUYh7Jn1VsQERmOUDJSlRPyrnV4d_xUKQomN_otewIpeWhxRRMeOk94zKmVdPMES9O2WIbI5Y9n5y64UNkZ0w8ehDNZDtI9ckq0_U00zs0vaRg25sPzvvva3q7CuT3BQVO1eqH_ubFvxjj4kN2XVgiEop1YHyKpTlHpW1IM7vQxS78Vh-M0GOwpB-nB_F6cCQR8btO_9s6vAAAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "status": 201,
+        "body": {
+          "id": "bafkreiaaacc2rh2vvlcgezh545n4xtzr2b6vyz4l5fioaxeblpc4ud44ga"
+        }
+      }
+    },
+    {
+      "name": "a deletion with 2 bits: taken, since deletions aren't challenged",
+      "request": "publish",
+      "record": {
+        "id": "bafkreibles4bn6qrgftgbxyn7crutdcikxwbniqhj4uvy6467trdlf6oku",
+        "author": "did:key:uoCStKsBM_F9F_PrJcuCdW2-R6bLfbB375t6BIie08A0Oig",
+        "key": "bafkreid2zeotirw3wtfpqswckhwne5wmtrqboxmzlzihlyxxlwimeb3ana",
+        "kind": "bafkreifulrkrour66osyr4wsdqzbv3pzcphqpd26so4ofofnxm4gmhzg4a",
+        "published": "2026-07-26T11:25:00.000Z",
+        "body": {
+          "ids": [
+            "bafkreihh5muxuak3pofqy6ucv6doadi3hyyizkgsijoiq2envmy4y6es3e"
+          ]
+        },
+        "sig": "OTOz8pplnooG7d-QHNDrkLys-ekzO5BxehLmF_rOo5BSkTYDMsIxsFT__EFIQ2-PXKMM4rkBerFLbS7uubysKcLi3WuQxKicqHPSW4g9zNPoye3UfDeCC0dNkYg-hbjsfHH08nmvTHTI5XndNytWHo_B9s438Hx7HTzrZmyMkkzzdj14TBQlgk31M34qEZibocnqeJD0mYmJfk9zsBikmr6j6j7YtTEXXRubg2ic75T_4im4xKDLJsiN5dsKc-aZxLGfWh7LWUGpM3ONbELNQ3h7GJZ2sx54UnW1mei5LOzI4aMLIg8iJhZce5WDan7YOCpClvI7Kt8_fSWGo40nhPZi9TBqpmm-3X8QRvS81qZVOHoaRp3Pd0zRG-UJXLqiIpbj0uJQPgfLEFPRmiERabaJNBVA2WF8qIFtgEeSshsNWqXwhEoMwsmQDwsu9-WmXva1GDiJyj28RByEKSqnfHSeJQ_tyK60FtVVn4DMXuQFPJ6SLJuJG6f-7BasgXWguUVVOII0hJUchCIktOWzKOkj_1egRhS_zBDts0tm17coGdg4kVdgpaxPC2euwbLkOQibPTk0NUFydVInhT9i7F1d16FCzCfn7xaXKuSd-pDNWnmTWxXGsyUOT6VGuD_vbr6S5VTjZheZg-ivFidZPeJibBHVJ6yAwrjGos2ZaCTFG7cqUU9dkQq15vewrPvEtZXuotmsIutdQ26YbNvW-pVI0C7QdhBFMCQRhP3_bkjyl-bhUNRrNJU1dk5jGMXdaY4-HPjzCAqazf5i_TS7VnsU3kMjOJW1ha4kT5p-h3km8FRSzwyewR-8cKVcyE_qU68nONYRZtDmUo0H7MS8rKKZkFxxdfruvcet4MmEAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "status": 201,
+        "body": {
+          "id": "bafkreibles4bn6qrgftgbxyn7crutdcikxwbniqhj4uvy6467trdlf6oku"
+        }
+      }
+    },
+    {
+      "name": "an auth record with 2 bits of work, to a relay asking 8 of requests: a work challenge naming it",
+      "request": "auth",
+      "record": {
+        "id": "bafkreibuy4ic5hsihg6p2l24l6cb34lhox5s3tlfbkkzhalpkb4jwsekda",
+        "author": "did:key:uoCStKsBM_F9F_PrJcuCdW2-R6bLfbB375t6BIie08A0Oig",
+        "key": "bafkreid2zeotirw3wtfpqswckhwne5wmtrqboxmzlzihlyxxlwimeb3ana",
+        "kind": "bafkreibjr67kaov5fhj63cqcnpsjaii5granzzbdveprw3bzqhdtgfhr4m",
+        "published": "2026-07-26T11:32:20.000Z",
+        "expires": "2026-07-26T11:42:20.000Z",
+        "body": {
+          "relay": "https://relay.example.com"
+        },
+        "sig": "ORlgjJCcQnTIfYFzcFQn-BVoSdypfOM9sOtTHDCsmoW02YMRRl5UI_1coOV5ntaGdn6MNla1bL-zNJyKP09tFU7W94STzFLSM6yHHURkWtgpyQCdE0zTETVKprX7Jk8wv5Uc-cRkmOez7GXRuo6lBtEp8QcmochijREOSZUcRi_XJ-c1fJ5fewiPXje49A24s_D7OSCDrTfmdjrBttW3s2ZO9W-tWjlUhuCM0lFujW7MrBsGVtWG0ZjRZBKEP3PUgdbd_gpbQSj_VD5Nall4VxwJXVcW2bQez40ZvoU9XnlVaYmtzTFZOwuBgVVV7ya2hn7tTJFA-szYpNbsgWZLJgC1Mph75HFSwmwFxsewz5HiPbHxSD5xaApY2BSHnUAjY1sX9LiVN5pRrVujtyQ5hFUgOz9klbiporSaJzkX5rXwVOs0Z9hrTxO1M2ni1qemCPlUJpzJk5kp17nOn3sxQb11OX-dr1sXiqRg26P0iDwECuLdb-hp3DOa__wjn3Y_Ylfa3wRbo_W0YKh5TFEc4_4ik-hLVzK-sqpMNGci3kRmKQORdel0NEqSysyRA-ZwcKcaoWSL5kiyvG3CBH1ivB2CnXd0tO22HMxhG5St5LBJOYoqDLeUnKd1A6Vl3fJR7uQablwVLJjlzFvilyx_hmeZ59Fz3D7xWPZ4pTMoJHPX6N3CP3ecsjPs6UhiL_xnW9QgrCYqzIbvIeQURCVIrj7ZrdMIlxKflYegrOZyrsYnWLZYpymIOIX6cASXRwmCfbixNJGLj9oj1BLRiXJKP_6Ke_kxds9Q32ihzLPtlIzv3dDNXntTExdXHInRWlG7uBoBJ389Suu_3XR3-kEbQEsUyIW49hsSQ83MlihUAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "status": 403,
+        "body": {
+          "error": "challenge-required",
+          "message": "this relay asks for 8 bits of work",
+          "challenges": [
+            {
+              "type": "work",
+              "id": "bafkreibuy4ic5hsihg6p2l24l6cb34lhox5s3tlfbkkzhalpkb4jwsekda",
+              "bits": 8
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "the auth record remade with 9 bits: the request is Judy's",
+      "request": "auth",
+      "record": {
+        "id": "bafkreiaanlgnifs4rh5maqr3kd6aryajyvnxn7okxgg6ibjtwa2awh3cpy",
+        "author": "did:key:uoCStKsBM_F9F_PrJcuCdW2-R6bLfbB375t6BIie08A0Oig",
+        "key": "bafkreid2zeotirw3wtfpqswckhwne5wmtrqboxmzlzihlyxxlwimeb3ana",
+        "kind": "bafkreibjr67kaov5fhj63cqcnpsjaii5granzzbdveprw3bzqhdtgfhr4m",
+        "published": "2026-07-26T11:32:20.000Z",
+        "expires": "2026-07-26T11:42:20.000Z",
+        "body": {
+          "relay": "https://relay.example.com"
+        },
+        "nonce": 463,
+        "sig": "OU9ZTRlXCtCRgP3MlwD8YWHUYZx6U2wiV93KoqnOIOBFd3WekDYFtS7nweYTK0sdVmqiV5V0q0vsVkIAsPL9rten26zpj2XaL5fn1fuNCY8kFCoj06uA3OOGK7vJxhdhNtNqLq5DFpxg4o0W6oBIZIvl-fjDK50zjxWU_OCJK-sj6CXdpKXv1v9i_gg89Ql2XdiqQmx0XB3bZOJHo01UC2yI77nKoT3ORCD67Osfna1pfb7nK2W5j-AUiU76S00u_h8cvQHES12Ll7oSpUS-tFxKYvohdVwbabg7WvupNaLgstu4r_ZeprmZK9eLitEMNDrAp6DQJ-Nv8GBgjsytpCxRdFbNwKAfsjU-QPHOdLkbcq6p-9DSy9-0osqpJzMUyWvn2RsGr_XcNBjm97raZJIXB-kjOCWTLOi2Lu6XzkI787pbmY5YO4YEy6AEglyV5xDy0mQ28VwyCNOYOqSCIrwOE6wzb0zgT73tWZMgNGqWM1jKbfnEeTN8E-PrL5Mh90dTX1gWjW6kuqYZGEGJcFuJWtJRO4d2IkyijHNwJh-clSMjz-WhBu7HxYLoJfhy4s1ofEzT1Lj6MteVg9bNwEvThXDhv4tahP3FWl9VIYvp5LWxXtxtl6y7iIOlbFxy7qLwMgqi-qIjMtmsa41J6HRhEfaXvaozvJ80G_1EbCmjNpFjwh22RJkyI_BvZxYFGMnOfHntx2WeWijd70TrJei_6j21PuTHzo1KkuiJBdkQoVRwIRdFriKb1vSOw_yjcd5UAo0dctpdEmJT0RennyxooKgeEaZ5tKtCBfO1SxisikjBGMkDMshA2Z9E9Yx4benaOkyaDD49hDDP7UfzqmWyLRnV97ZIMb9KyyYuIwAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "author": "did:key:uoCStKsBM_F9F_PrJcuCdW2-R6bLfbB375t6BIie08A0Oig"
       }
     }
   ]

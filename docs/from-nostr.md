@@ -206,6 +206,8 @@ HTTP only ([rationale](rationale.md#http-instead-of-websockets)):
 | `NOTICE` | none |
 | `COUNT` | `GET /count`, `hll` ([05 §2.6](../spec/05-relays.md#26-counts)) |
 | `AUTH`, NIP-98 | `Authorization: Ankh` ([05 §4](../spec/05-relays.md#4-authentication)) |
+| `pow:` in `OK` | `challenge-required`, with work or a page to finish ([05 §4.1](../spec/05-relays.md#41-challenges)) |
+| `auth-required:` | `401` `auth-required` |
 | NIP-11 | `GET /info` ([05 §5](../spec/05-relays.md#5-relay-information)) |
 | `since` on reconnect | `Last-Event-ID` |
 | | `409` `key-missing`, `kind-missing` |

@@ -237,12 +237,50 @@ Rejected: top-level common fields, in the style of ActivityStreams.
 - The client does the work, since the id covers the author, key and time.
 - The work is bound to the record, not to a relay. Records dated in the
   future are refused, so work can't be stockpiled.
-- Relays publish their minimums, and `work-required` names the number. A
+- Relays publish their minimums, and a `work` challenge names the number. A
   query filters on work with `meta.work`.
+- Requests carry work in their `auth` record, so work on requests needs
+  nothing new.
 
 The cost: `nonce` sorts last, so each try rehashes about 120 bytes. In
 JavaScript, 16 bits take about 0.2 s and 20 bits about 3 s
 (`npm run measure:work`).
+
+### Challenges, asked of identities
+
+**A relay can refuse any request with challenges, any one of which lets it
+through, and what it grants goes to an identity**
+([05 §4.1](../spec/05-relays.md#41-challenges)).
+
+- One mechanism for every gate: work, a captcha, a payment, an invite, the
+  relay's rules. A page at a URL covers all but work, so relays add gates
+  without the protocol growing a type for each.
+- Alternatives, not one gate: a phone can solve a captcha instead of
+  mining, and a bot that can't solve one has to mine.
+- Tied to an identity, so a relay limits, prices and remembers by identity.
+  The auth record already says who; a token apart from it would need work of
+  its own when a request needs both.
+- Grants are relay state. Nothing comes back to the client, so there is no
+  token to steal, share or expire.
+- The client polls a `url` challenge rather than giving a callback, which
+  would need an address the relay can reach, or more machinery.
+
+Rejected: an unsigned work token for anonymous readers. It needs work of its
+own beside an `auth` record, and a second kind of credential everywhere.
+
+### Readers make identities
+
+**A reader with no identity makes one for the relay**
+([05 §4.2](../spec/05-relays.md#42-identities-for-one-relay)), as each side
+of a channel does ([10 §1](../spec/10-channels.md#1-connection-identities)).
+
+- It costs the client a root and one signed key record, once per relay.
+- What it costs the relay is a ~12 KB key record. So that is where a relay
+  asks most, and the one place it limits by address: making identities is
+  where a scraper or spammer starts.
+- A relay may drop the key records of identities that never published
+  there, and the identity sends its key record again. One that revokes a key
+  stays, or an older version could be sent again to bring the key back.
 
 ### Records, not events
 

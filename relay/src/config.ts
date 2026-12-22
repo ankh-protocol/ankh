@@ -1,4 +1,4 @@
-// What a relay is told: where it listens, where it keeps records, and its limits (05 §5).
+// What a relay is told: where it listens, where it keeps records, its limits (05 §5) and what it challenges (05 §4.1).
 
 import { readFileSync } from 'node:fs';
 import { DEFAULT_LIMITS, INDEX_MODES, type QueryLimits, type WorkRequirement } from '../../ref/src/index.ts';
@@ -28,11 +28,31 @@ export interface Config {
   /** The most records read for one answer: for a page, and for a set (a subquery's, a count's). */
   maxRead: { page: number; set: number };
   work?: WorkRequirement;
+  /** What the relay asks beyond `work` (05 §4.1, §4.2). */
+  challenges: Challenges;
   indexModes: readonly string[];
   /** Seconds between purges of expired records. */
   purgeInterval: number;
   /** Seconds a subscription waits with nothing to send before a comment (05 §2.5). */
   heartbeat: number;
+}
+
+export interface Challenges {
+  /** Bits asked, on top of `work`, of a key record of an identity the relay doesn't know (05 §4.2). */
+  newIdentity: number;
+  /** One more bit for each identity made from the same address in the last hour. */
+  perAddress: boolean;
+  /**
+   * Offer a `url` challenge beside work: a page at /challenges/ that asks
+   * only that a button be pressed, a stand-in for a captcha or a payment.
+   */
+  url: boolean;
+  /** Seconds a `url` challenge stays open. */
+  urlLifetime: number;
+  /** Seconds passing one lets its identity through without work. */
+  grant: number;
+  /** Seconds an identity with nothing but key records here may go unused before they're dropped (05 §4.2); 0 for never. */
+  idle: number;
 }
 
 export const DEFAULTS: Config = {
@@ -52,6 +72,7 @@ export const DEFAULTS: Config = {
     definitionAuthRequired: false,
   },
   maxRead: { page: 5_000, set: 50_000 },
+  challenges: { newIdentity: 0, perAddress: false, url: false, urlLifetime: 600, grant: 86_400, idle: 0 },
   indexModes: INDEX_MODES,
   purgeInterval: 60,
   heartbeat: 30,
@@ -76,7 +97,13 @@ export function loadConfig(argv: string[] = process.argv.slice(2), env: NodeJS.P
   };
   const file = flag('config');
   const fromFile = file ? (JSON.parse(readFileSync(file, 'utf8')) as Partial<Config>) : {};
-  const c: Config = { ...DEFAULTS, ...fromFile, limits: { ...DEFAULTS.limits, ...fromFile.limits }, maxRead: { ...DEFAULTS.maxRead, ...fromFile.maxRead } };
+  const c: Config = {
+    ...DEFAULTS,
+    ...fromFile,
+    limits: { ...DEFAULTS.limits, ...fromFile.limits },
+    maxRead: { ...DEFAULTS.maxRead, ...fromFile.maxRead },
+    challenges: { ...DEFAULTS.challenges, ...fromFile.challenges },
+  };
   const port = flag('port');
   if (port) c.port = Number(port);
   c.host = flag('host') ?? c.host;

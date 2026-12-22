@@ -11,7 +11,7 @@ import { didMethod, keyTypeName, MULTICODEC_NAME, parseKey } from './algs.ts';
 import { AnkhError, b64u, canonical, cidType, fail, isCid, timestamp, utf8 } from './codec.ts';
 import { hllOf } from './hll.ts';
 import { formatAddress, parseAddress, parseSpace } from './address.ts';
-import { addressOf, checkEnvelope, deletedTargets, isAddressable, timeOf, type AnkhRecord } from './record.ts';
+import { addressOf, checkEnvelope, deletedTargets, isAddressable, revocationOf, timeOf, type AnkhRecord } from './record.ts';
 import { acceptsRecord, canReplaceKeyRecord, resolveKey, type KeyState } from './keys.ts';
 import {
   checkDefinition,
@@ -59,7 +59,7 @@ import {
   type Scalar,
 } from './query.ts';
 import { validateRecord } from './validate.ts';
-import { workOf } from './work.ts';
+import { Gatekeeper, type Asking, type Challenge, type Gate, type WorkRequirement } from './challenge.ts';
 import { comparePositions, currentOf, isLater, MemoryBackend, type Backend, type Position, type Row } from './backend.ts';
 
 export { compareSort, currentOf, isLater, MemoryBackend, type Backend, type Position, type Row, type Scan, type ScanOptions } from './backend.ts';
@@ -77,7 +77,7 @@ export type PutResult =
   | { ok: true; stored: false }
   | { ok: false; code: 'key-missing'; key: string; message: string }
   | { ok: false; code: 'kind-missing'; kind: string; message: string }
-  | { ok: false; code: 'work-required'; work: number; message: string }
+  | { ok: false; code: 'challenge-required'; challenges: Challenge[]; message: string }
   | { ok: false; code: 'space-missing'; space: string; message: string }
   /** `unsupported`: in forms a later version adds, which this one can't check (04 §2, 05 §2.1). */
   | { ok: false; code: 'deleted' | 'expired' | 'future' | 'invalid' | 'key-revoked' | 'key-expired' | 'restricted' | 'unsupported'; message: string };
@@ -113,6 +113,11 @@ export interface StoreOptions {
    * every record, and of those of the kinds in `kinds`, the number given.
    */
   work?: WorkRequirement;
+  /**
+   * What it asks before it takes a record or an auth record (05 §4.1). By
+   * default the work in `work`, and nothing else.
+   */
+  gate?: Gate;
   /** Where it keeps what it holds. In memory by default. */
   backend?: Backend;
   /**
@@ -122,12 +127,6 @@ export interface StoreOptions {
    * refused with `unsupported`. Unlimited by default.
    */
   maxRead?: { page: number; set: number };
-}
-
-/** What a relay asks in work, as its information document gives it (05 §5). */
-export interface WorkRequirement {
-  default?: number;
-  kinds?: Record<string, number>;
 }
 
 /**
@@ -173,6 +172,7 @@ export class Store {
   readonly now: () => number;
   readonly indexModes: readonly string[];
   readonly work: WorkRequirement;
+  readonly gate: Gate;
   readonly backend: Backend;
   readonly maxRead: { page: number; set: number };
   /** The `meta` fields the store gives (05 §2.2, §5): every core one. */
@@ -190,6 +190,7 @@ export class Store {
     this.now = now;
     this.indexModes = options.indexModes ?? INDEX_MODES;
     this.work = options.work ?? {};
+    this.gate = options.gate ?? new Gatekeeper(now, { work: this.work });
     this.backend = options.backend ?? new MemoryBackend();
     this.maxRead = options.maxRead ?? { page: Infinity, set: Infinity };
   }
@@ -348,10 +349,11 @@ export class Store {
    * Validate a record against the kinds and the author's key records held
    * here (05 §2.1, §3, §6), check that relays take it from its key (03 §5),
    * and, in a space, that the request may see the space and the author may
-   * publish there (11 §6.1), then store it. `viewer` is who the request is
-   * authenticated as, if anyone (05 §4).
+   * publish there (11 §6.1), and that it meets the gate's challenges (05
+   * §4.1), then store it. `viewer` is who the request is authenticated as, if
+   * anyone (05 §4); `address`, where it came from.
    */
-  publish(input: unknown, viewer?: string): PutResult {
+  publish(input: unknown, viewer?: string, o: { address?: string } = {}): PutResult {
     let e: AnkhRecord;
     try {
       e = checkEnvelope(input);
@@ -386,8 +388,8 @@ export class Store {
     if (timeOf(e) > timestamp(this.now() + MAX_FUTURE_MS)) {
       return { ok: false, code: 'future', message: 'the record is dated more than ten minutes from now' };
     }
-    const work = this.workFor(e.kind);
-    if (workOf(e.id) < work) return { ok: false, code: 'work-required', work, message: `this relay asks for ${work} bits of work` };
+    const refused = this.challenge(e, 'publish', o.address);
+    if (refused) return refused;
     return this.backend.transaction(() => {
       if (e.space !== undefined) {
         const refused = this.checkSpace(e as AnkhRecord & { space: string }, viewer);
@@ -403,9 +405,68 @@ export class Store {
     });
   }
 
-  /** The bits of work the store asks of a record of a kind (05 §5). */
+  /** The least work the store asks of a record of a kind (05 §5). */
   workFor(kind: string): number {
     return this.work.kinds?.[kind] ?? this.work.default ?? 0;
+  }
+
+  /**
+   * 05 §4.2: drop the key records of identities that have no other records
+   * here, none of whose keys is revoked, unused since `before` (milliseconds):
+   * last used when `used` says, if it knows, and otherwise when their latest
+   * key record arrived. Returns the identities dropped.
+   */
+  dropIdle(before: number, used: (author: string) => number | undefined = () => undefined): string[] {
+    const now = timestamp(this.now());
+    const byAuthor = new Map<string, AnkhRecord[]>();
+    for (const row of this.backend.scan({ where: { kind: KEY_KIND }, versions: 'all', sort: 'updated', dir: -1, now }).rows) {
+      if (row.record.kind !== KEY_KIND) continue;
+      const keys = byAuthor.get(row.record.author) ?? [];
+      keys.push(row.record);
+      byAuthor.set(row.record.author, keys);
+    }
+    const dropped: string[] = [];
+    for (const [author, keys] of byAuthor) {
+      // A revocation stays, or an older version could be published again (05 §4.2).
+      if (keys.some((k) => revocationOf(k) !== undefined)) continue;
+      const arrived = keys.map((k) => Date.parse(this.backend.received(k.id) ?? '') || 0);
+      if (Math.max(used(author) ?? 0, ...arrived) >= before) continue;
+      if (this.hasOtherRecords(author, now)) continue;
+      this.backend.transaction(() => keys.forEach((k) => this.backend.delete(k.id)));
+      dropped.push(author);
+    }
+    return dropped;
+  }
+
+  /** Does the store hold a record of this author's other than its key records? */
+  private hasOtherRecords(author: string, now: string): boolean {
+    for (const row of this.backend.scan({ where: { author, kind: { $ne: KEY_KIND } }, versions: 'all', sort: 'updated', dir: -1, now }).rows) {
+      if (row.record.author === author && row.record.kind !== KEY_KIND) return true;
+    }
+    return false;
+  }
+
+  /** Does the store hold a key record of this identity (05 §4.2)? */
+  knows(author: string): boolean {
+    const scan = this.backend.scan({ where: { author, kind: KEY_KIND }, versions: 'all', sort: 'updated', dir: -1, now: timestamp(this.now()) });
+    for (const row of scan.rows) if (row.record.author === author && row.record.kind === KEY_KIND) return true;
+    return false;
+  }
+
+  /**
+   * The gate's challenges for a record published or an auth record (05
+   * §4.1), as a refusal, or undefined to let it through. Never for a key
+   * record that revokes a key of an identity the store knows, nor for a
+   * deletion.
+   */
+  challenge(e: AnkhRecord, request: Asking['request'], address?: string): Extract<PutResult, { code: 'challenge-required' }> | undefined {
+    const known = this.knows(e.author);
+    if (e.kind === DELETION_KIND || (e.kind === KEY_KIND && known && revocationOf(e) !== undefined)) return undefined;
+    const challenges = this.gate.challenge({ record: e, request, known, ...(address === undefined ? {} : { address }) });
+    if (!challenges) return undefined;
+    const work = challenges.find((c) => c.type === 'work');
+    const message = work ? `this relay asks for ${work.bits} bits of work` : 'this relay asks for a challenge to be met';
+    return { ok: false, code: 'challenge-required', challenges, message };
   }
 
   /** Can deletions remove this record? Not if its kind says it isn't deletable (04 §6). */

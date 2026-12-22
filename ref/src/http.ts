@@ -1,7 +1,8 @@
-// 05 §1.6, §2.1, §2.2, §2.5 and §6: what a relay answers over HTTP, the one URL of each query, whether it is asked for as a stream, and what it answers at /kinds/.
+// 05 §1.6, §2.1, §2.2, §2.5, §4.1 and §6: what a relay answers over HTTP, the one URL of each query, whether it is asked for as a stream or a challenge's status, and what it answers at /kinds/.
 
 import { AnkhError, canonical, fail, utf8 } from './codec.ts';
 import type { DefinitionResult, PutResult } from './store.ts';
+import type { Challenge } from './challenge.ts';
 
 /** Each error code's HTTP status (05 §1.6). */
 export const ERROR_STATUS = {
@@ -12,7 +13,7 @@ export const ERROR_STATUS = {
   'key-revoked': 403,
   'key-expired': 403,
   future: 403,
-  'work-required': 403,
+  'challenge-required': 403,
   'kind-refused': 403,
   'key-missing': 409,
   'kind-missing': 409,
@@ -36,8 +37,8 @@ export interface ErrorBody {
   key?: string;
   /** With `kind-missing`: the kind whose definition the relay doesn't have. */
   kind?: string;
-  /** With `work-required`: the bits of work the relay asks for (04 §1.3). */
-  work?: number;
+  /** With `challenge-required`: what would let the request through, any one of them (05 §4.1). */
+  challenges?: Challenge[];
   /** With `space-missing`: the space the relay doesn't have, or won't say it has (11 §6.1). */
   space?: string;
 }
@@ -146,7 +147,7 @@ export function publishResponse(id: string, r: PutResult): Response<PublishBody 
   }
   if (r.code === 'key-missing') return errorResponse('key-missing', r.message, { key: r.key });
   if (r.code === 'kind-missing') return errorResponse('kind-missing', r.message, { kind: r.kind });
-  if (r.code === 'work-required') return errorResponse('work-required', r.message, { work: r.work });
+  if (r.code === 'challenge-required') return errorResponse('challenge-required', r.message, { challenges: r.challenges });
   if (r.code === 'space-missing') return errorResponse('space-missing', r.message, { space: r.space });
   return errorResponse(r.code, r.message);
 }
@@ -158,6 +159,31 @@ export function definitionResponse(cid: string, r: DefinitionResult): Response<D
   if (r.duplicate) body.duplicate = true;
   if (r.unindexed) body.unindexed = r.unindexed;
   return { status: r.duplicate ? 200 : 201, body };
+}
+
+/** The media types an `Accept` names with a `q` other than 0, and their `q`. */
+function accepted(accept: string): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const part of accept.split(',')) {
+    const [type, ...params] = part.split(';').map((x) => x.trim().toLowerCase());
+    const q = params.map((p) => /^q=([\d.]+)$/.exec(p)?.[1]).find((x) => x !== undefined);
+    const weight = q === undefined ? 1 : Number(q);
+    if (type && weight > 0) out.set(type, weight);
+  }
+  return out;
+}
+
+/**
+ * Does a request to a `url` challenge with this `Accept` ask for its status
+ * as JSON, not the page (05 §4.1)? When it names `application/json`, and
+ * `text/html` not above it: a browser, naming `text/html` and anything else
+ * with a wildcard, gets the page.
+ */
+export function wantsStatus(accept: string | undefined): boolean {
+  if (!accept) return false;
+  const types = accepted(accept);
+  const json = types.get('application/json');
+  return json !== undefined && json >= (types.get('text/html') ?? 0);
 }
 
 /**

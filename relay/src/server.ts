@@ -15,6 +15,7 @@ import {
   errorFrom,
   errorResponse,
   formatAddress,
+  Gatekeeper,
   hllEncode,
   isWellFormedCid,
   isObject,
@@ -29,6 +30,7 @@ import {
   type ErrorBody,
   type LiveQuery,
   type Response,
+  wantsStatus,
   wantsStream,
 } from '../../ref/src/index.ts';
 import { DEFAULTS, type Config } from './config.ts';
@@ -43,6 +45,9 @@ const COMPRESS_FROM = 1_024;
 const MAX_QUERY_BYTES = 1 << 20;
 /** How long a found record by id may be cached, in seconds: a year, unless it expires sooner. */
 const LONG = 31_536_000;
+const HOUR = 3_600_000;
+
+const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -149,6 +154,10 @@ function subqueryKinds(where: unknown): Set<string> | undefined {
 export interface Relay {
   readonly config: Config;
   readonly store: Store;
+  /** What it challenges (05 §4.1). */
+  readonly gate: Gatekeeper;
+  /** Drop the identities idle for `challenges.idle` seconds now, rather than at the next hourly sweep (05 §4.2). */
+  dropIdle(): string[];
   readonly server: Server;
   /** The address it listens on, once listening. */
   readonly address: () => AddressInfo;
@@ -158,9 +167,35 @@ export interface Relay {
 
 /** A relay with this configuration. `listen` starts it. */
 export function createRelay(config: Partial<Config> = {}, now: () => number = () => Date.now()): Relay {
-  const c: Config = { ...DEFAULTS, ...config, limits: { ...DEFAULTS.limits, ...config.limits }, maxRead: { ...DEFAULTS.maxRead, ...config.maxRead } };
+  const c: Config = {
+    ...DEFAULTS,
+    ...config,
+    limits: { ...DEFAULTS.limits, ...config.limits },
+    maxRead: { ...DEFAULTS.maxRead, ...config.maxRead },
+    challenges: { ...DEFAULTS.challenges, ...config.challenges },
+  };
   const backend = new SqliteBackend(c.database);
-  const store = new Store(now, { backend, indexModes: c.indexModes, work: c.work, maxRead: c.maxRead });
+  /** When identities were made from each address, in the last hour (05 §4.2). */
+  const made = new Map<string, number[]>();
+  const madeFrom = (address: string) => {
+    const times = (made.get(address) ?? []).filter((t) => t > now() - HOUR);
+    if (times.length > 0) made.set(address, times);
+    else made.delete(address);
+    return times.length;
+  };
+  const gate = new Gatekeeper(now, {
+    work: c.work,
+    newIdentity: c.challenges.newIdentity,
+    extra: (a) => (c.challenges.perAddress && a.record.kind === KEY_KIND && !a.known && a.address !== undefined ? madeFrom(a.address) : 0),
+    url: c.challenges.url ? { base: `${c.url}/challenges`, lifetime: c.challenges.urlLifetime * 1000, grant: c.challenges.grant * 1000 } : undefined,
+  });
+  const store = new Store(now, { backend, indexModes: c.indexModes, work: c.work, gate, maxRead: c.maxRead });
+  /** When each identity last authenticated or published, so the idle can be dropped (05 §4.2). */
+  const used = new Map<string, number>();
+  const use = (author: string) => {
+    if (used.size > 100_000) used.clear();
+    used.set(author, now());
+  };
   const subscriptions = new Set<Subscription>();
   /** Checked auth records, by header, until they expire: a signature is checked once, not on every request. */
   const auths = new Map<string, { author: string; expires: number }>();
@@ -183,6 +218,7 @@ export function createRelay(config: Partial<Config> = {}, now: () => number = ()
       authRequired: c.limits.authRequired,
     },
     ...(c.work ? { work: c.work } : {}),
+    challenges: [...(c.work || c.challenges.newIdentity > 0 || c.challenges.perAddress ? ['work'] : []), ...(c.challenges.url ? ['url'] : [])],
     meta: { work: { type: 'integer' }, received: { type: 'timestamp' } },
     requestEncodings: [...ENCODINGS],
     countHll: true,
@@ -201,16 +237,21 @@ export function createRelay(config: Partial<Config> = {}, now: () => number = ()
       return undefined;
     }
     const cached = auths.get(header);
-    if (cached && cached.expires > now()) return cached.author;
-    const r = checkAuth(header, store, c.url);
+    if (cached && cached.expires > now()) {
+      use(cached.author);
+      return cached.author;
+    }
+    const r = checkAuth(header, store, c.url, { address: req.socket.remoteAddress });
     if (!r) return undefined;
     if (!r.ok) {
       if (r.code === 'key-missing') throw refuse('key-missing', r.message, { key: r.key });
+      if (r.code === 'challenge-required') throw refuse('challenge-required', r.message, { challenges: r.challenges });
       if (r.code === 'auth-required') throw new Refusal(errorResponse('auth-required', r.message), { 'WWW-Authenticate': 'Ankh' });
       throw refuse(r.code, r.message);
     }
     if (auths.size > 10_000) auths.clear();
     auths.set(header, { author: r.author, expires: Date.parse(r.record.expires!) });
+    use(r.author);
     return r.author;
   }
 
@@ -306,7 +347,16 @@ export function createRelay(config: Partial<Config> = {}, now: () => number = ()
     const viewer = viewerOf(req);
     const input = await readBody(req, c.limits.maxRecordBytes * 2 + 4_096);
     if (byteLength(input) > c.limits.maxRecordBytes) throw refuse('too-large', `records are at most ${c.limits.maxRecordBytes} bytes in canonical form`);
-    const result = store.publish(input, viewer);
+    const address = req.socket.remoteAddress;
+    const author = isObject(input) && typeof input.author === 'string' ? input.author : undefined;
+    // A key record of an identity the relay doesn't know makes one (05 §4.2).
+    const making = isObject(input) && input.kind === KEY_KIND && author !== undefined && !store.knows(author);
+    const result = store.publish(input, viewer, { address });
+    if (result.ok && author !== undefined) use(author);
+    if (result.ok && !('duplicate' in result && result.duplicate) && making && address !== undefined) {
+      madeFrom(address);
+      made.set(address, [...(made.get(address) ?? []), now()]);
+    }
     const id = (input as { id?: string }).id ?? '';
     const r = publishResponse(id, result);
     const headers: Record<string, string> = {};
@@ -465,6 +515,29 @@ export function createRelay(config: Partial<Config> = {}, now: () => number = ()
     res.end(req.method === 'HEAD' ? undefined : bytes);
   }
 
+  /**
+   * A `url` challenge (05 §4.1): its page, which asks only that a button be
+   * pressed, standing in for a captcha or a payment; pressing it finishes the
+   * challenge; and as JSON, its status, which clients poll.
+   */
+  function challenge(req: IncomingMessage, res: ServerResponse, token: string): void {
+    if (!c.challenges.url || !/^[a-z2-7]{1,64}$/.test(token)) throw new Refusal(errorResponse('not-found', 'no such challenge'));
+    if (req.method === 'POST') gate.complete(token);
+    const status = gate.status(token);
+    if (req.method !== 'POST' && wantsStatus(req.headers.accept)) {
+      return send(req, res, 200, { status }, { 'Cache-Control': 'no-store', Vary: 'Accept, Accept-Encoding', ...(status === 'pending' ? { 'Retry-After': '2' } : {}) });
+    }
+    const body =
+      status === 'pending'
+        ? `<form method="post"><p>Press the button to go on.</p><button>I'm here</button></form>`
+        : status === 'done'
+          ? '<p>Done. You can go back now.</p>'
+          : '<p>This challenge has expired. Go back and try again.</p>';
+    const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escapeHtml(c.name)}</title><h1>${escapeHtml(c.name)}</h1>${body}\n`;
+    res.writeHead(200, { ...CORS, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', Vary: 'Accept' });
+    res.end(req.method === 'HEAD' ? undefined : html);
+  }
+
   async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const url = new URL(req.url ?? '/', 'http://relay');
     const base = new URL(c.url).pathname.replace(/\/$/, '');
@@ -480,6 +553,11 @@ export function createRelay(config: Partial<Config> = {}, now: () => number = ()
       const allowed = ['GET', 'HEAD', 'PUT'];
       if (!allowed.includes(req.method ?? '')) throw new Refusal({ status: 405, body: { error: 'invalid', message: `/kinds/ takes ${allowed.join(', ')}` } }, { Allow: allowed.join(', ') });
       return kinds(req, res, url, path.slice('/kinds/'.length));
+    }
+    if (path.startsWith('/challenges/')) {
+      const allowed = ['GET', 'HEAD', 'POST'];
+      if (!allowed.includes(req.method ?? '')) throw new Refusal({ status: 405, body: { error: 'invalid', message: `/challenges/ takes ${allowed.join(', ')}` } }, { Allow: allowed.join(', ') });
+      return challenge(req, res, path.slice('/challenges/'.length));
     }
     const allowed = methods[path];
     if (!allowed) throw new Refusal({ status: 404, body: { error: 'invalid', message: 'no such endpoint' } });
@@ -514,15 +592,35 @@ export function createRelay(config: Partial<Config> = {}, now: () => number = ()
     });
   });
 
+  /** When identities were last looked at for dropping: at most hourly, since it reads every key record. */
+  let swept = 0;
+  /** Drop identities with nothing but key records here, unused for `idle` seconds (05 §4.2). */
+  function dropIdle(force = false): string[] {
+    if (c.challenges.idle <= 0 || (!force && now() - swept < HOUR)) return [];
+    swept = now();
+    const dropped = store.dropIdle(now() - c.challenges.idle * 1000, (a) => used.get(a));
+    if (dropped.length > 0) {
+      const gone = new Set(dropped);
+      for (const [header, a] of auths) if (gone.has(a.author)) auths.delete(header);
+      for (const a of dropped) used.delete(a);
+    }
+    return dropped;
+  }
+
   let purge: NodeJS.Timeout | undefined;
   return {
     config: c,
     store,
+    gate,
+    dropIdle: () => dropIdle(true),
     server,
     address: () => server.address() as AddressInfo,
     listen: () =>
       new Promise((resolve) => {
-        purge = setInterval(() => backend.purgeExpired(timestamp(now())), c.purgeInterval * 1000);
+        purge = setInterval(() => {
+          backend.purgeExpired(timestamp(now()));
+          dropIdle();
+        }, c.purgeInterval * 1000);
         purge.unref();
         server.listen(c.port, c.host, () => resolve());
       }),

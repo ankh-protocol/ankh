@@ -7,8 +7,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import * as zlib from 'node:zlib';
-import { authHeader, b32, canonical, createAuth, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, kindOf, MEMBER_KIND, percentEncode, queryTarget, SPACE_KIND, STANDARD_DEFINITIONS, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
-import { DEFINITIONS, K, makeIdentity, record, T0, text, type TestIdentity } from '../../ref/test/helpers.ts';
+import { AUTH_KIND, authHeader, b32, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, kindOf, MEMBER_KIND, percentEncode, queryTarget, SPACE_KIND, STANDARD_DEFINITIONS, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
+import { at, DEFINITIONS, K, makeIdentity, record, T0, text, type TestIdentity } from '../../ref/test/helpers.ts';
 import { createRelay, type Relay } from '../src/server.ts';
 
 const kim = makeIdentity('relay/kim');
@@ -276,6 +276,68 @@ test('authentication: spaces read only by members, answers to authenticated requ
     assert.equal(bad.headers.get('www-authenticate'), 'Ankh');
     const elsewhere = authHeader(createAuth({ author: lev.identity, signer: lev.signing(0), relay: 'https://elsewhere.example.com', now: NOW }));
     assert.equal((await r.call(queryTarget('/query', q), { headers: { Authorization: elsewhere } })).status, 401);
+  } finally {
+    await r.close();
+  }
+});
+
+test('challenges: work on auth records, a url challenge polled as JSON and finished on its page, more work of each identity made from one address, and idle identities dropped (05 §4.1, §4.2)', async () => {
+  let now = NOW;
+  const port = await freePort();
+  const url = `http://127.0.0.1:${port}`;
+  const relay = createRelay(
+    { port, url, database: join(dir, `${port}.db`), work: { kinds: { [AUTH_KIND]: 10 } }, challenges: { newIdentity: 0, perAddress: true, url: true, urlLifetime: 600, grant: 3_600, idle: 1_800 } },
+    () => now,
+  );
+  await relay.listen();
+  const r = client(relay, url);
+  const auth = (who: TestIdentity, work?: number) => ({ Authorization: authHeader(createAuth({ author: who.identity, signer: who.signing(0), relay: url, now, work })) });
+  try {
+    const info = await r.call('/info');
+    assert.deepEqual(info.body.challenges, ['work', 'url']);
+    // Each identity made from this address costs a bit more than the last.
+    assert.equal((await r.publish(kim.issue(0))).status, 201);
+    const lev0 = lev.issue(0);
+    const levRefused = await r.publish(lev0);
+    if (workOf(lev0.id) < 1) assert.deepEqual((levRefused.body.challenges as Challenge[])[0], { type: 'work', id: lev0.id, bits: 1 });
+    assert.equal((await r.publish(createKeyRecord({ root: lev.root, key: lev.signing(0).key, updated: at(5), work: 1 }))).status, 201);
+    for (const d of Object.values(DEFINITIONS)) await r.define(d);
+    const q = queryTarget('/query', { where: { kind: K.statement } });
+    // An auth record without the work asked.
+    let lazy = auth(kim);
+    for (let n = 1; workOf(JSON.parse(Buffer.from(lazy.Authorization.slice(5), 'base64url').toString()).id) >= 10; n++) {
+      now += 1;
+      lazy = auth(kim);
+    }
+    const refused = await r.call(q, { headers: lazy });
+    assert.equal(refused.status, 403);
+    assert.equal(refused.body.error, 'challenge-required');
+    const [work, page] = refused.body.challenges as [Challenge & { type: 'work' }, Challenge & { type: 'url' }];
+    assert.equal(work.type, 'work');
+    assert.equal(work.bits, 10);
+    assert.equal(page.type, 'url');
+    assert.ok(page.url.startsWith(`${url}/challenges/`));
+    const path = page.url.slice(url.length);
+    const poll = () => r.call(path, { headers: { Accept: 'application/json' } });
+    const pending = await poll();
+    assert.deepEqual(pending.body, { status: 'pending' });
+    assert.equal(pending.headers.get('cache-control'), 'no-store');
+    assert.equal(pending.headers.get('retry-after'), '2');
+    assert.equal(pending.headers.get('access-control-allow-origin'), '*');
+    const html = await r.call(path, { headers: { Accept: 'text/html,*/*;q=0.8' } });
+    assert.match(html.headers.get('content-type')!, /^text\/html/);
+    assert.match(html.body as unknown as string, /<form method="post">/);
+    assert.equal((await r.call(path, { method: 'POST' })).status, 200);
+    assert.deepEqual((await poll()).body, { status: 'done' });
+    assert.equal((await r.call(q, { headers: lazy })).status, 200, 'kim is let through now');
+    assert.equal((await r.call(q, { headers: auth(lev, 10) })).status, 200, 'lev did the work instead');
+    assert.deepEqual((await r.call('/challenges/aaaa', { headers: { Accept: 'application/json' } })).body, { status: 'expired' });
+    // Half an hour on, kim hasn't been back and has nothing but a key record here: dropped.
+    now += 20 * 60_000;
+    assert.equal((await r.call(q, { headers: auth(lev, 10) })).status, 200);
+    now += 15 * 60_000;
+    assert.deepEqual(relay.dropIdle(), [kim.identity]);
+    assert.equal((await r.call(q, { headers: auth(kim, 10) })).body.error, 'key-missing');
   } finally {
     await r.close();
   }
