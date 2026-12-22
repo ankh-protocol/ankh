@@ -180,11 +180,6 @@ Make mutual friends and friends-only posts as natural as public posting.
 
 ## Records and kinds
 
-### Timestamps
-
-- [x] Sort by `published` (on every version); `updated` is this version ([04 §1](../spec/04-records.md#1-format)).
-- [x] `created_at` replaced; ISO 8601 in one form ([01 §7](../spec/01-encoding.md#7-timestamps)).
-
 ### Follow lists
 
 One record per followed identity ([from-nostr](from-nostr.md#kinds)) fixes Nostr's wipes and size limit ([example](https://ditto.pub/nevent1qgsqvcu68pkfcyq5y9mz9n9u7sys33835rpnuglc6mtg7j4lv40c7ugqyq8mtc7r0rm7tl43r79efg25mgr73mtk63lrqxv05lt7c7mv0vfvuch68a0)).
@@ -200,10 +195,6 @@ One record per followed identity ([from-nostr](from-nostr.md#kinds)) fixes Nostr
 
 - [x] One-per-target records about an address put it in the slot ([04 §3.2](../spec/04-records.md#32-definitions)); ~125 chars, slots up to 512 ([04 §1](../spec/04-records.md#1-format)).
 - [ ] A long-slot address won't fit in another slot. Matters? Shorter form?
-
-### Reports
-
-- [x] One per target (slot), editable and withdrawable, joinable by `slot`.
 
 ### Cleaner text posts
 
