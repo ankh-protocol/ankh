@@ -66,11 +66,14 @@ export default function relayDev(): AstroIntegration {
     name: 'ankh-relay-dev',
     hooks: {
       'astro:server:setup': ({ server }) => {
-        server.middlewares.use('/kinds/', async (req, res, next) => {
+        server.middlewares.use(async (req, res, next) => {
+          const url = new URL(req.originalUrl ?? req.url ?? '/', 'http://dev');
+          // Only what's under /kinds/: a mount at '/kinds/' would also take
+          // /kinds.html, the index, since Connect matches /kinds followed by '.'.
+          if (!url.pathname.startsWith('/kinds/')) return next();
           try {
             // Through Vite, so it reads the Markdown and vectors as they are now.
             const { officialKinds } = (await server.ssrLoadModule('/src/kinds.ts')) as typeof import('./kinds');
-            const url = new URL(req.originalUrl ?? req.url ?? '/', 'http://dev');
             const headers = new Headers(Object.entries(req.headers).flatMap(([k, v]) => (v === undefined ? [] : [[k, String(v)]])));
             const response = definition(new Request(url, { method: req.method, headers }), url, officialKinds());
             res.writeHead(response.status, Object.fromEntries(response.headers));
