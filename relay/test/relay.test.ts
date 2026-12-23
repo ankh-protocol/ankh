@@ -35,11 +35,21 @@ async function start(o: { database?: string; people?: TestIdentity[]; config?: P
   const relay = createRelay({ port, url, database: o.database ?? join(dir, `${port}.db`), ...o.config }, () => NOW);
   await relay.listen();
   const r = client(relay, url);
-  for (const p of o.people ?? [kim, lev, max]) await r.publish(p.issue(0));
+  try {
+    for (const p of o.people ?? [kim, lev, max]) await r.publish(p.issue(0));
+  } catch (err) {
+    // The test never gets this relay to close, and left listening it would keep the process alive.
+    await r.close();
+    throw err;
+  }
   return r;
 }
 
 function client(relay: Relay, url: string) {
+  // The tests sign in the relay's own process, which can hold its event loop up
+  // for longer than it keeps idle connections. It would then close one just as
+  // fetch uses it again, so it keeps them until it's closed.
+  relay.server.keepAliveTimeout = 0;
   const call = async (path: string, init: RequestInit & { as?: TestIdentity } = {}) => {
     const headers = new Headers(init.headers);
     if (init.as) headers.set('Authorization', authHeader(createAuth({ author: init.as.identity, signer: init.as.signing(0), relay: url, now: NOW })));
