@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { formatAddress, formatRecordUri, parseAddress, parseRecordUri } from '../src/address.ts';
-import { didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keyTypeName, MULTICODEC, kemKeyPair, parseKey, verify, xwing, type Context } from '../src/algs.ts';
+import { didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keyTypeName, MULTICODEC, kemKeyPair, parseKey, rootOf, verify, xwing, type Context } from '../src/algs.ts';
 import { b64u, canonical, cidOf, cidType, concat, hex, isCid, isTimestamp, isWellFormedCid, varint } from '../src/codec.ts';
 import { hllAdd, hllDecode, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
 import { definitionResponse, errorResponse, parseQueryString, publishResponse, queryTarget } from '../src/http.ts';
@@ -42,7 +42,7 @@ test('encoding vectors verify', () => {
   }
   for (const t of v.timestamps) assert.equal(isTimestamp(t.input), t.valid, t.input);
   for (const s of v.signatures) assert.ok(verify(s.key, s.deterministicSig, s.cid, s.context as Context), s.alg);
-  assert.equal(hex(parseKey(v.identity.identity, 'root').publicKey), v.identity.publicKeyHex);
+  assert.equal(hex(parseKey(rootOf(v.identity.identity), 'root').publicKey), v.identity.publicKeyHex);
   for (const k of [...v.signatures, v.kem]) {
     const { alg, publicKey } = parseKey(k.key);
     assert.equal(hex(concat(varint(MULTICODEC[alg]), publicKey)).slice(0, 4), k.multicodecVarintHex, k.key.slice(0, 16));

@@ -11,15 +11,15 @@ An addressable record of kind `key`, which relays act on
 
 | Member | Value |
 | --- | --- |
-| `key` | `D({"key": <the author's root>})`, as every record names the key that signed it ([04 §1](04-records.md#1-format)). The root is the author's own `did:key`, so nothing is fetched. No other record may name a root. |
-| `slot` | `D({"key": key})`, or for a limited key `D({"allow": allow, "key": key})`, as its definition's `from` says ([04 §3.2](04-records.md#32-definitions)). Records signed with the key put this in their `key`. |
+| `key` | `D({"publicKey": <the author's root>})`, as every record names the key that signed it ([04 §1](04-records.md#1-format)). The root is in the author's `did:key`, so nothing is fetched. No other record may name a root. |
+| `slot` | `D({"publicKey": publicKey})`, or for a limited key `D({"allow": allow, "publicKey": publicKey})`, as its definition's `from` says ([04 §3.2](04-records.md#32-definitions)). Records signed with the key put this in their `key`. |
 | `expires` | Forbidden. |
 
 Body:
 
 | Field | Meaning |
 | --- | --- |
-| `key` | Required. The issued signing key, as a `did:key` (`role` `signing`). An unsupported type is still valid; its records stay unvalidated. |
+| `publicKey` | Required. The issued signing key ([01 §5](01-encoding.md#5-keys); `role` `signing`). An unsupported type is still valid; its records stay unvalidated. |
 | `allow` | 1–8 filters limiting the key (§1.1). Absent: anything but key records. |
 | `name` | Label, e.g. the device. |
 | `until` | Timestamp after which relays refuse new records from the key (§5). |
@@ -31,12 +31,12 @@ Body:
 {
   "name": "key",
   "storage": "addressable",
-  "slot": { "type": "cid", "from": ["allow", "key"] },
+  "slot": { "type": "cid", "from": ["allow", "publicKey"] },
   "expires": "forbidden",
   "deleters": [],
   "space": "forbidden",
   "fields": {
-    "key": { "type": "key", "role": "signing" },
+    "publicKey": { "type": "key", "role": "signing" },
     "allow": { "type": "array", "of": { "type": "filter", "max": 1024 }, "min": 1, "max": 8 },
     "name": { "type": "string" },
     "until": { "type": "timestamp" },
@@ -44,7 +44,7 @@ Body:
     "endorsed": { "type": "array", "of": { "type": "id" }, "min": 1, "unique": true },
     "content": { "type": "string" }
   },
-  "required": ["key"]
+  "required": ["publicKey"]
 }
 ```
 
@@ -58,7 +58,7 @@ Body:
   "updated": "2026-12-07T01:13:20.000Z",
   "slot": "bafkreig3y…3ekm",
   "body": {
-    "key": "did:key:usCQ…",
+    "publicKey": "usCQ…",
     "name": "Phone",
     "until": "2027-03-07T01:13:20.000Z"
   },

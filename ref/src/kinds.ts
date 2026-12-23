@@ -179,12 +179,12 @@ export const DEFINITION_SCHEMA: { types: Record<string, Type>; fields: Record<st
 export const KEY_DEFINITION: Definition = {
   name: 'key',
   storage: 'addressable',
-  slot: { type: 'cid', from: ['allow', 'key'] },
+  slot: { type: 'cid', from: ['allow', 'publicKey'] },
   expires: 'forbidden',
   deleters: [],
   space: 'forbidden',
   fields: {
-    key: { type: 'key', role: 'signing' },
+    publicKey: { type: 'key', role: 'signing' },
     allow: { type: 'array', of: { type: 'filter', max: 1024 }, min: 1, max: 8 },
     name: { type: 'string' },
     until: { type: 'timestamp' },
@@ -192,7 +192,7 @@ export const KEY_DEFINITION: Definition = {
     endorsed: { type: 'array', of: { type: 'id' }, min: 1, unique: true },
     content: { type: 'string' },
   },
-  required: ['key'],
+  required: ['publicKey'],
 };
 
 /** 04 §6: the kind made only to delete. Others may too, by a field with `deletes`. */
@@ -373,15 +373,15 @@ export const KIND_INFO_DEFINITION: Definition = {
 export const ENCRYPTION_KEY_DEFINITION: Definition = {
   name: 'encryption-key',
   storage: 'addressable',
-  slot: { type: 'cid', from: ['key'] },
+  slot: { type: 'cid', from: ['publicKey'] },
   expires: 'forbidden',
   deleters: [],
   fields: {
-    key: { type: 'key', role: 'encryption' },
+    publicKey: { type: 'key', role: 'encryption' },
     name: { type: 'string' },
     revoked: { type: 'string', values: ['retired', 'compromised'], ratchet: true },
   },
-  required: ['key'],
+  required: ['publicKey'],
 };
 
 /** 09 §2: a channel's messages, such as those between a client and a remote signer. `key` is the encryption key each side's first is sealed to (06 §2). */
@@ -694,7 +694,7 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
       if (!isAddress(v)) no('must be an address, ankh:<identity>/<kind>/<slot>');
       return;
     case 'key':
-      if (!isWellFormedKey(v)) no('must be a key, as a did:key');
+      if (!isWellFormedKey(v)) no('must be a key, u… (01 §5)');
       // A key of a type this version doesn't support passes: what it signs or receives is unsupported (01 §4).
       if (t.role !== undefined && !isWellFormedKey(v, t.role)) no(`${keyTypeName(v as string)} is not allowed for ${t.role} keys`);
       return;

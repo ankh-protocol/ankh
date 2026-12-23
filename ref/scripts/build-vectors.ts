@@ -57,7 +57,7 @@ const JSON_CID = later(0x01, 0x80, 0x04, 0x12, 0x20);
 /** A did:web identity, with a port and a path, as DIDs write them: no /. */
 const WEB_ALICE = 'did:web:alice.example%3A8443:users:alice';
 /** An ML-DSA-44 public key (mldsa-44-pub, 0x1210), 1,312 bytes of SHA-256("vector/mldsa:<i>") blocks: a type this version doesn't support. */
-const MLDSA_KEY = `did:key:u${b64u.encode(concat(varint(0x1210), ...Array.from({ length: 41 }, (_, i) => H(utf8(`vector/mldsa:${i}`)))))}`;
+const MLDSA_KEY = `u${b64u.encode(concat(varint(0x1210), ...Array.from({ length: 41 }, (_, i) => H(utf8(`vector/mldsa:${i}`)))))}`;
 
 function encodingVectors() {
   const canonicalCases = [
@@ -196,7 +196,8 @@ function encodingVectors() {
     identityCase('a did:web with a port and a path', WEB_ALICE),
     identityCase('a did:plc', 'did:plc:ewvi7nxzyoun6zhxrhs64oiz'),
     identityCase('a did:key of a type this version doesn\'t support (Ed25519), which a later version could make a root, in base58btc as did:key writes it', `did:key:z${base58.encode(new Uint8Array([0xed, 0x01, ...someHash]))}`),
-    identityCase('a did:key of a signing key: malformed, as no identity', f.key),
+    identityCase('a did:key of a Falcon-512 key: malformed, as longer than 256 characters', `did:key:${f.key}`),
+    identityCase('a root key without did:key:, where an identity goes: malformed', r.key),
     identityCase('a method in uppercase: malformed', 'did:Web:alice.example'),
     identityCase('a path: malformed', 'did:web:alice.example/users/alice'),
     identityCase('an empty last segment: malformed', 'did:web:alice.example:'),
@@ -207,12 +208,13 @@ function encodingVectors() {
   const keys = [
     keyCase('a Falcon-512 key', f.key),
     keyCase('an ML-DSA-44 key, mldsa-44-pub, a type this version doesn\'t support', MLDSA_KEY),
-    keyCase('an Ed25519 key, a type this version doesn\'t support, in base58btc as did:key writes it', `did:key:z${base58.encode(new Uint8Array([0xed, 0x01, ...someHash]))}`),
-    keyCase('an Ed25519 key in base64url, the other multibase did:key allows', `did:key:u${b64u.encode(new Uint8Array([0xed, 0x01, ...someHash]))}`),
-    keyCase('a code and no key: malformed', `did:key:u${b64u.encode(new Uint8Array([0xed, 0x01]))}`),
-    keyCase('an SLH-DSA-SHA2-128s key of 31 bytes: malformed', `did:key:u${b64u.encode(new Uint8Array([0xa0, 0x24, ...someHash.slice(1)]))}`),
-    keyCase('an SLH-DSA-SHA2-128s key in base58btc, not as did:key writes it: malformed', `did:key:z${base58.encode(new Uint8Array([0xa0, 0x24, ...someHash]))}`),
-    keyCase('a did:key in base32, which did:key doesn\'t allow: malformed', `did:key:b${b32.encode(new Uint8Array([0xa0, 0x24, ...someHash]))}`),
+    keyCase('an Ed25519 key, a type this version doesn\'t support, in base58btc as did:key writes it after its prefix', `z${base58.encode(new Uint8Array([0xed, 0x01, ...someHash]))}`),
+    keyCase('an Ed25519 key in base64url, the other multibase allowed', `u${b64u.encode(new Uint8Array([0xed, 0x01, ...someHash]))}`),
+    keyCase('a code and no key: malformed', `u${b64u.encode(new Uint8Array([0xed, 0x01]))}`),
+    keyCase('an SLH-DSA-SHA2-128s key of 31 bytes: malformed', `u${b64u.encode(new Uint8Array([0xa0, 0x24, ...someHash.slice(1)]))}`),
+    keyCase('an SLH-DSA-SHA2-128s key in base58btc, not as did:key writes it after its prefix: malformed', `z${base58.encode(new Uint8Array([0xa0, 0x24, ...someHash]))}`),
+    keyCase('a key in base32: malformed', `b${b32.encode(new Uint8Array([0xa0, 0x24, ...someHash]))}`),
+    keyCase('an identity, a did:key, where a key goes: malformed', r.identity),
   ];
 
   // The one URL of each query (05 §2.2), as the query string after `/query?`.
@@ -236,7 +238,7 @@ function encodingVectors() {
   ];
   return {
     description:
-      'Canonical form, timestamps, keys as did:key, the slots of key records issuing them, signatures with fixed randomness, an identity, addresses, in spaces and not, and with an identity and a kind of forms a later version may add, regular records\' URIs (01, 02, 10 §2), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its type of CID, DID method or type of key (01 §2, §4, §5, 02 §1), query URLs (05 §2.2), and HyperLogLog registers (05 §2.7).',
+      'Canonical form, timestamps, keys, the slots of key records issuing them, signatures with fixed randomness, an identity, addresses, in spaces and not, and with an identity and a kind of forms a later version may add, regular records\' URIs (01, 02, 10 §2), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its type of CID, DID method or type of key (01 §2, §4, §5, 02 §1), query URLs (05 §2.2), and HyperLogLog registers (05 §2.7).',
     seedDerivation: 'seed(label, n) = first n bytes of SHA-256("<label>:0") || SHA-256("<label>:1") ...; keys use label "<alg>/<label>"',
     canonical: canonicalCases,
     timestamps,
@@ -244,7 +246,7 @@ function encodingVectors() {
     kem: { label: 'vector', multicodecVarintHex: prefix('xwing'), key: k.key },
     identity: {
       identity: r.identity,
-      publicKeyHex: hex(parseKey(r.identity, 'root').publicKey),
+      publicKeyHex: hex(parseKey(r.key, 'root').publicKey),
     },
     addresses,
     recordUris,
@@ -876,9 +878,9 @@ function keyVectors() {
         },
       }),
     },
-    { name: 'an encryption key, from the laptop, at its CID, which the wrap to Heidi names: valid', record: addressable(1, { at: 680_000, kind: K['encryption-key'], slot: keySlot(kem('vector/heidi').key), body: { key: kem('vector/heidi').key, name: 'December' } }) },
-    { name: 'an encryption key at another key\'s CID: invalid', record: addressable(1, { at: 681_000, kind: K['encryption-key'], slot: keySlot(kem('vector/ivy').key), body: { key: kem('vector/heidi').key } }) },
-    { name: 'a signing key as an encryption key: invalid', record: addressable(1, { at: 682_000, kind: K['encryption-key'], slot: keySlot(heidi.signing(1).key), body: { key: heidi.signing(1).key } }) },
+    { name: 'an encryption key, from the laptop, at its CID, which the wrap to Heidi names: valid', record: addressable(1, { at: 680_000, kind: K['encryption-key'], slot: keySlot(kem('vector/heidi').key), body: { publicKey: kem('vector/heidi').key, name: 'December' } }) },
+    { name: 'an encryption key at another key\'s CID: invalid', record: addressable(1, { at: 681_000, kind: K['encryption-key'], slot: keySlot(kem('vector/ivy').key), body: { publicKey: kem('vector/heidi').key } }) },
+    { name: 'a signing key as an encryption key: invalid', record: addressable(1, { at: 682_000, kind: K['encryption-key'], slot: keySlot(heidi.signing(1).key), body: { publicKey: heidi.signing(1).key } }) },
     {
       name: 'a channel message from an app\'s connection identity to a signer\'s, expiring ten minutes after it was made, naming the encryption key it\'s sealed to, its ciphertext stand-in bytes the length a sealed sign request would be: valid',
       record: channelMessage,

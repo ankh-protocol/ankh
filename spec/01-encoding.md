@@ -34,7 +34,7 @@ b<base32(0x01 ‖ varint(codec) ‖ varint(hash function) ‖ varint(length) ‖
 | result | prefix `01 55 12 20`, 59 chars, starts `bafkrei`; same as `ipfs add --cid-version=1` |
 
 ```
-bafkreiguhwrlfqb6khgozgqyc34fik4elql463dv2cs4hejfv7rvdm4kgm
+bafkreigbjg7rq4kun5ssmz3tzmq67fhf7od3yq5slfxyienjq7hcqapty4
 ```
 
 **Type:** `codec/hash`, e.g. `raw/sha2-256`; a truncated hash adds
@@ -61,7 +61,8 @@ D(x; m...) = the CID of UTF-8(C(x without members m...))
 | What | Encoding |
 | --- | --- |
 | CIDs | base32, prefix `b` (§2); sort as strings |
-| keys, identities | `did:key`, base64url, prefix `u` (§5) |
+| keys | base64url, prefix `u` (§5) |
+| identities | DIDs ([02 §1](02-identity.md#1-the-identity)) |
 | signatures, ciphertexts | base64url ([RFC 4648 §5](https://www.rfc-editor.org/rfc/rfc4648#section-5)), no prefix |
 
 base64url: MUST reject padding, foreign characters, nonzero unused low bits.
@@ -82,30 +83,33 @@ base64url: MUST reject padding, foreign characters, nonzero unused low bits.
 
 ## 5. Keys
 
-Every key, identities included, is a
-[`did:key`](https://w3c-ccg.github.io/did-key-spec/):
+A public key is a string, its type inside it, as in a
+[Multikey](https://www.w3.org/TR/cid-1.0/#Multikey)'s `publicKeyMultibase`:
 
 ```
-did:key:u<base64url(varint(code) ‖ public key)>
+u<base64url(varint(code) ‖ public key)>
 ```
 
-| Key | Varint | DID length |
-| --- | --- | --- |
-| SLH-DSA-SHA2-128s | `a0 24` | 55, starts `did:key:uoC` |
-| Falcon-512 | `b0 24` | 1,208 |
-| X-Wing | `8e 24` | 1,633 |
+| Key | Varint | Length | Starts |
+| --- | --- | --- | --- |
+| SLH-DSA-SHA2-128s | `a0 24` | 47 | `uoC` |
+| Falcon-512 | `b0 24` | 1,200 | `usC` |
+| X-Wing | `8e 24` | 1,625 | `uji` |
 
 ```
-did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw
+uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw
 ```
 
-- MUST reject: other methods or multibases, non-minimal or > 9-byte varints,
+- MUST reject: other multibases, non-minimal or > 9-byte varints,
   wrong key length, base64url that doesn't round-trip
-  ([rationale](../docs/rationale.md#keys-as-didkey-writes-them)).
+  ([rationale](../docs/rationale.md#keys-are-multibase-strings)).
 - Unsupported types: well-formed if 1–4,096 key bytes in `u`, or ≤ 256 bytes
-  in `z` (base58btc, e.g. `did:key:z6Mk…`).
-- DID documents are unused
-  ([rationale](../docs/rationale.md#identities-are-dids)).
+  in `z` (base58btc, e.g. `z6Mk…`).
+- A key isn't an identity, and MUST NOT have the `did:key:` that
+  identities have ([02 §1](02-identity.md#1-the-identity)).
+- **Names:** `publicKey` holds a key. `key` holds a CID that names one,
+  `D({"publicKey": …})` ([03 §1](03-keys.md#1-the-key-record),
+  [06 §2](06-encryption.md#2-sealing)).
 
 ## 6. Signatures
 
@@ -120,7 +124,7 @@ Later algorithms with a context parameter use it as SLH-DSA does.
 
 | Context (ASCII) | Signed object | Signed by |
 | --- | --- | --- |
-| `ankh/v1/record` | the id of a record | the key its `key` member names, as `D({"key": …})` ([04 §2](04-records.md#2-validation)): a signing key, or the root in a key record |
+| `ankh/v1/record` | the id of a record | the key its `key` member names, as `D({"publicKey": …})` ([04 §2](04-records.md#2-validation)): a signing key, or the root in a key record |
 
 ## 7. Timestamps
 
@@ -151,7 +155,7 @@ ankh:<owner>/<space>/<space slot>/<identity>/<id>
 ```
 
 ```
-ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreiguhwrlfqb6khgozgqyc34fik4elql463dv2cs4hejfv7rvdm4kgm/bafkreig2rff54dhdxr66d2ewqjhjn7cmgbwehsvxlvdjgr4goghhm4orqu
+ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigbjg7rq4kun5ssmz3tzmq67fhf7od3yq5slfxyienjq7hcqapty4/bafkreifk5whirix7kz53gfg7cxok3txkzwrgxayksvw2r7q6cnkeqmdllu
 ```
 
 - Six segments: a space's address (kind `space` or unsupported), then the

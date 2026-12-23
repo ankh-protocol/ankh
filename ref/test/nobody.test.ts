@@ -107,7 +107,7 @@ test('records are by nobody exactly when their kind says so (04 §1.4, §3.6)', 
   // A post, key record or space by nobody.
   const post = createNobodyRecord({ kind: K.statement, published: at(1), body: text('who wrote this?') });
   assert.match(err(() => checkRecord(post, (k) => (k === K.statement ? { name: 'statement', storage: 'regular', fields: { content: { type: 'string' } } } : undefined))), /only records of kinds with author null are by did:null:null/);
-  const key = createNobodyRecord({ kind: KEY_KIND, published: at(1), body: { key: ivy.signing(0).key } });
+  const key = createNobodyRecord({ kind: KEY_KIND, published: at(1), body: { publicKey: ivy.signing(0).key } });
   assert.match(err(() => checkRecord(key)), /only records of kinds with author null|slot and updated/);
   // Nothing is in a space nobody owns.
   const inSpace = { ...record(ivy, { kind: K.statement, body: text('x') }), space: `ankh:${NOBODY}/${K.statement}/s` };
@@ -317,7 +317,7 @@ test('a wrap must name the kind of the record it carries and the key it is seale
 test('the encryption key to use is the one published last, whatever is done to older ones, and a wrap\'s key names its record (06 §1, §2)', () => {
   const s = storeWith(NOW, [ivy, jon]);
   const publish = (label: string, o: { at: number; body?: Record<string, string>; prev?: AnkhRecord }) => {
-    const e = record(ivy, { kind: ENCRYPTION_KEY_KIND, slot: keyOf(label), at: o.at, prev: o.prev, body: { key: kem(label).key, ...o.body } });
+    const e = record(ivy, { kind: ENCRYPTION_KEY_KIND, slot: keyOf(label), at: o.at, prev: o.prev, body: { publicKey: kem(label).key, ...o.body } });
     assert.deepEqual(s.publish(e), { ok: true });
     return e;
   };
@@ -336,7 +336,7 @@ test('the encryption key to use is the one published last, whatever is done to o
   const del = s.publish(record(ivy, { kind: DELETION_KIND, at: 5, body: { addresses: [formatAddress(ivy.identity, ENCRYPTION_KEY_KIND, keyOf('now'))] } }));
   assert.ok(!del.ok && del.code === 'invalid', JSON.stringify(del));
   assert.equal(latest().id, off.id);
-  assert.match(err(() => checkRecord(record(ivy, { kind: ENCRYPTION_KEY_KIND, slot: keyOf('x'), at: 5, expires: 9, body: { key: kem('x').key } }))), /cannot expire/);
+  assert.match(err(() => checkRecord(record(ivy, { kind: ENCRYPTION_KEY_KIND, slot: keyOf('x'), at: 5, expires: 9, body: { publicKey: kem('x').key } }))), /cannot expire/);
   // A wrap's key is the slot of the record of the key it's sealed to.
   const w = wrap(ivy.identity, 'e1', { key: keyOf('old') });
   assert.equal(s.query({ where: { author: ivy.identity, kind: ENCRYPTION_KEY_KIND, slot: w.body.key as string } })[0]!.id, edited.id);

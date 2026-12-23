@@ -45,12 +45,12 @@ const defErr = (d: unknown) => err(() => checkDefinition(d));
 const regular = (fields: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ name: 'x', storage: 'regular', fields, ...more });
 
 test('the kinds the spec defines have the ids it lists (04 §3.7, §7)', () => {
-  assert.equal(KEY_KIND, 'bafkreiguhwrlfqb6khgozgqyc34fik4elql463dv2cs4hejfv7rvdm4kgm');
+  assert.equal(KEY_KIND, 'bafkreigbjg7rq4kun5ssmz3tzmq67fhf7od3yq5slfxyienjq7hcqapty4');
   assert.equal(DELETION_KIND, 'bafkreidzswnu5gkb6oqnykjgzhsxxh5ucsggqp55g7q4zcsfhtf4xg3nmi');
   assert.equal(AUTH_KIND, 'bafkreif64jqbahyzjuwlagzsvwi67o2c6a33qca4jh35dkuwnrbv7u75h4');
   assert.equal(PROFILE_KIND, 'bafkreicexefplejnsc6ye3gxlc5i5anleowupumbttxzpbcgocgnz72may');
   assert.equal(PAYMENT_METHODS_KIND, 'bafkreifo5usjyfok76e4bixrugwr7wkzcvygp5wz2nxnghpgqujg3j35wm');
-  assert.equal(ENCRYPTION_KEY_KIND, 'bafkreicm5diiyc3lktckqapqbxietbckhfie7nrci44nl756oh3n7az3da');
+  assert.equal(ENCRYPTION_KEY_KIND, 'bafkreifxboc2vun7f4ss545kwompozxaytxrcullkd76hqtylcezvr2t5y');
   assert.equal(CHANNEL_MESSAGE_KIND, 'bafkreia5ui6tp5qvov6r3fffrpqamtjdzfskmdgwfty7h6bxjps5wwf7ny');
   assert.equal(WRAP_KIND, 'bafkreibpnt5kolzu4xqccxa3ywiul4s5s6gplggciipkkamlddm5hq3frq');
   assert.equal(MESSAGE_KIND, 'bafkreidrblstcljap3a4xritjxczxh2szfjn3kz2saqm57a4sdhyvrv6mu');
@@ -337,8 +337,8 @@ test('values of each type (04 §3.3)', () => {
   bad({ type: 'address' }, `ankh:${ann.identity}/${id}`, /address/);
   assert.match(defErr(regular({ f: { type: 'record' } })), /type: must be one of/, 'no type takes a record by URI');
   assert.match(defErr(regular({ f: { type: 'reference' } })), /type: must be one of/);
-  for (const v of [ann.identity, ann.signing(0).key, kem('kinds').key]) ok({ type: 'key' }, v);
-  bad({ type: 'key' }, 'did:key:u1', /key/);
+  for (const v of [ann.root.key, ann.signing(0).key, kem('kinds').key]) ok({ type: 'key' }, v);
+  for (const v of ['u1', ann.identity, `did:key:${ann.signing(0).key}`]) bad({ type: 'key' }, v, /must be a key/);
   // What a later version may add, an identity of another DID method, a CID of another hash function, a key of
   // another type, need only be well-formed in a body (04 §3.3).
   const sha3 = 'b' + b32.encode(new Uint8Array([0x01, 0x55, 0x16, 0x20, ...new Array(32).fill(7)]));
@@ -352,7 +352,7 @@ test('values of each type (04 §3.3)', () => {
   ok({ type: 'address' }, formatAddress('did:web:alice.example%3A8443:users:alice', id, 'a b'));
   ok({ type: 'address' }, formatAddress(ann.identity, sha3, 'a b'));
   ok({ type: 'address' }, formatAddress(ann.identity, json, 'a b'));
-  ok({ type: 'key' }, `did:key:u${b64u.encode(new Uint8Array([0x90, 0x24, ...new Array(1312).fill(1)]))}`);
+  ok({ type: 'key' }, `u${b64u.encode(new Uint8Array([0x90, 0x24, ...new Array(1312).fill(1)]))}`);
   // Any absolute URL the URL Standard parses, whether or not it's in the form it serializes to.
   for (const v of ['https://relay.example.com', 'https://example.com/', 'https://example.com/ankh', 'mailto:a@example.com', 'https://example.com/a?b=c#d', 'HTTPS://EXAMPLE.com']) {
     ok({ type: 'url' }, v);
@@ -508,7 +508,7 @@ test('a slot from body fields, a key in a role, and a ratchet (04 §3.2, §3.3, 
   assert.equal(role('encryption', kem('kinds').key), 'no error');
   assert.equal(role('root', ann.root.key), 'no error');
   // A key of a type this version doesn't support passes in any role.
-  assert.equal(role('signing', 'did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK'), 'no error');
+  assert.equal(role('signing', 'z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK'), 'no error');
   // ratchet: a field's of an addressable kind, a string with values.
   const status = { type: 'string', values: ['placed', 'shipped', 'delivered'], ratchet: true };
   assert.equal(defErr(addressable({ status }, { type: 'string' })), 'no error');

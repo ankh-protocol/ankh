@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { base58 } from '@scure/base';
 import { b32, b64u, canonical, cidType, decodeSlot, rawCid, cidBytes, cidHash, cidOf, encodeSlot, H, isCid, isWellFormedCid, utf8 } from '../src/codec.ts';
-import { didMethod, formatKey, isIdentity, isWellFormedIdentity, isWellFormedKey, keySlot, keyTypeName, parseKey } from '../src/algs.ts';
-import { key, root } from './helpers.ts';
+import { didMethod, formatKey, isIdentity, isWellFormedIdentity, isWellFormedKey, keySlot, keyTypeName, parseKey, rootOf } from '../src/algs.ts';
+import { kem, key, root } from './helpers.ts';
 
 test('canonical form sorts members and strips whitespace (RFC 8785)', () => {
   assert.equal(canonical({ b: 1, a: [true, null, 'x'], c: { z: '', y: 0 } }), '{"a":[true,null,"x"],"b":1,"c":{"y":0,"z":""}}');
@@ -103,29 +103,28 @@ test('slots are percent-encoded in exactly one way', () => {
   for (const s of ['a%2fb', '%41', 'a b', '%', '%C3', 'é']) assert.equal(decodeSlot(s), undefined, s);
 });
 
-test('keys are did:keys, checked for type, length, role and canonical form', () => {
+test('keys are written one way, checked for type, length, role and canonical form', () => {
   const d = key('codec');
   const r = root('codec');
-  assert.match(r.key, /^did:key:uoC[A-Za-z0-9_-]{44}$/, 'slhdsa-sha2-128s-pub, 0x1220, as did:key writes it');
-  assert.equal(r.identity, r.key);
-  assert.ok(isIdentity(r.identity));
-  assert.equal(isIdentity(d.key), false);
+  assert.match(r.key, /^uoC[A-Za-z0-9_-]{44}$/, 'slhdsa-sha2-128s-pub, 0x1220');
+  assert.match(d.key, /^usC/);
+  assert.match(kem('codec').key, /^uji/);
   assert.equal(parseKey(d.key, 'signing').publicKey.length, 897);
   assert.throws(() => parseKey(d.key, 'root'), /not allowed/);
   assert.equal(parseKey(r.key, 'root').publicKey.length, 32);
   assert.throws(() => parseKey(r.key, 'signing'), /not allowed/);
   assert.throws(() => parseKey(formatKey('slh128s', new Uint8Array(31))), /32 bytes/);
-  const did = (bytes: number[]) => `did:key:u${b64u.encode(new Uint8Array(bytes))}`;
-  const didz = (bytes: number[]) => `did:key:z${base58.encode(new Uint8Array(bytes))}`;
+  const u = (bytes: number[]) => `u${b64u.encode(new Uint8Array(bytes))}`;
+  const z = (bytes: number[]) => `z${base58.encode(new Uint8Array(bytes))}`;
   // Keys of types 01 §4 doesn't list are well-formed and unsupported, not invalid: a later version may add them,
-  // in either of did:key's multibases, as did:key writes Ed25519 in base58btc and ML-DSA in base64url.
-  const ed25519 = didz([0xed, 0x01, ...new Array(32).fill(1)]);
-  const mldsa = did([0x90, 0x24, ...new Array(1312).fill(1)]);
+  // in either multibase, as did:key writes Ed25519 in base58btc and ML-DSA in base64url.
+  const ed25519 = z([0xed, 0x01, ...new Array(32).fill(1)]);
+  const mldsa = u([0x90, 0x24, ...new Array(1312).fill(1)]);
   assert.throws(() => parseKey(ed25519), /^Error: unsupported: /, 'Ed25519');
   assert.throws(() => parseKey(mldsa), /^Error: unsupported: /, 'ML-DSA-44');
-  const huge = did([0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x7f, ...new Array(32).fill(1)]); // a code of 9 bytes, past 2^53
+  const huge = u([0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x7f, ...new Array(32).fill(1)]); // a code of 9 bytes, past 2^53
   assert.equal(keyTypeName(huge), undefined);
-  for (const k of [huge, ed25519, did([0xed, 0x01, ...new Array(32).fill(1)]), mldsa, did([0x90, 0x24, ...new Array(4096).fill(1)]), d.key, r.key]) {
+  for (const k of [huge, ed25519, u([0xed, 0x01, ...new Array(32).fill(1)]), mldsa, u([0x90, 0x24, ...new Array(4096).fill(1)]), d.key, r.key]) {
     assert.ok(isWellFormedKey(k), k.slice(0, 20));
   }
   assert.equal(keyTypeName(mldsa), undefined);
@@ -134,28 +133,32 @@ test('keys are did:keys, checked for type, length, role and canonical form', () 
   assert.ok(isWellFormedKey(ed25519, 'root'), 'a type this version doesn\'t know may be any role');
   assert.equal(isWellFormedKey(d.key, 'root'), false, 'a type this version knows keeps to its role');
   for (const bad of [
-    did([0xed, 0x01]), // no key
-    did([0xed, 0x81, 0x00, ...new Array(32).fill(1)]), // a code in a longer varint than it needs
-    did([0x90, 0x24, ...new Array(4097).fill(1)]), // more than 4,096 bytes of key
-    didz([0x90, 0x24, ...new Array(255).fill(1)]), // more than 256 bytes in base58btc
-    didz([0xa0, 0x24, ...parseKey(r.key).publicKey]), // a type this version knows, in base58btc rather than as did:key writes it
+    u([0xed, 0x01]), // no key
+    u([0xed, 0x81, 0x00, ...new Array(32).fill(1)]), // a code in a longer varint than it needs
+    u([0x90, 0x24, ...new Array(4097).fill(1)]), // more than 4,096 bytes of key
+    z([0x90, 0x24, ...new Array(255).fill(1)]), // more than 256 bytes in base58btc
+    z([0xa0, 0x24, ...parseKey(r.key).publicKey]), // a type this version knows, in base58btc rather than as did:key writes it
     formatKey('slh128s', new Uint8Array(31)), // a type this version knows, of another length
     r.key + '=', // padding
+    r.identity, // an identity is no key
+    `did:key:${d.key}`,
   ]) {
     assert.equal(isWellFormedKey(bad), false, bad.slice(0, 20));
   }
-  assert.throws(() => parseKey(did([0xed, 0x01])), /^Error: invalid: /);
-  assert.throws(() => parseKey(didz([0xa0, 0x24, ...parseKey(r.key).publicKey])), /^Error: invalid: .*base64url/);
-  assert.throws(() => parseKey(r.key.replace('did:key:u', 'did:key:z')), /did:key/);
-  assert.throws(() => parseKey(r.key.replace('did:key:', 'did:web:')), /did:key/);
-  assert.throws(() => parseKey(`slh128s:${b64u.encode(parseKey(r.key).publicKey)}`), /did:key/);
+  assert.throws(() => parseKey(u([0xed, 0x01])), /^Error: invalid: /);
+  assert.throws(() => parseKey(z([0xa0, 0x24, ...parseKey(r.key).publicKey])), /^Error: invalid: .*base64url/);
+  assert.throws(() => parseKey(r.key.replace(/^u/, 'z')), /invalid/);
+  assert.throws(() => parseKey(r.identity, 'root'), /^Error: invalid: .*only identities/);
+  assert.throws(() => parseKey(`slh128s:${b64u.encode(parseKey(r.key).publicKey)}`), /one form/);
   assert.equal(d.id, keySlot(d.key));
-  assert.equal(d.id, cidOf({ key: d.key }));
+  assert.equal(d.id, cidOf({ publicKey: d.key }));
 });
 
 test('identities are well-formed DIDs, and supported only as did:keys of root keys (02 §1)', () => {
   const r = root('codec');
   const d = key('codec');
+  assert.equal(r.identity, `did:key:${r.key}`);
+  assert.equal(rootOf(r.identity), r.key);
   assert.ok(isIdentity(r.identity) && isWellFormedIdentity(r.identity));
   assert.equal(didMethod(r.identity), 'key');
   const ed25519 = `did:key:z${base58.encode(new Uint8Array([0xed, 0x01, ...new Array(32).fill(1)]))}`;
@@ -165,7 +168,10 @@ test('identities are well-formed DIDs, and supported only as did:keys of root ke
   }
   assert.equal(didMethod('did:web:alice.example'), 'web');
   for (const bad of [
-    d.key, // a signing key is no identity
+    r.key, // a key is no identity, even a root
+    d.key,
+    `did:key:${d.key}`, // more than 256 characters
+    `did:key:${formatKey('slh128s', new Uint8Array(31))}`, // not a well-formed key
     'did:Web:alice.example', // a method in uppercase
     'did:web:', // an empty id
     'did:web:alice.example:', // an empty last segment

@@ -61,7 +61,7 @@ arrived at a similar split.
 
 - The key and the root's signature over it are in a key record
   ([03](../spec/03-keys.md)). It is fetched once per key and cached.
-- A key record names its signer the same way, `D({"key": <root>})`: `key`
+- A key record names its signer the same way, `D({"publicKey": <root>})`: `key`
   is a CID of one form in every record, and only which key it stands for
   differs. The root is the author's, so nothing is fetched.
 - There is no log, directory or witness to fetch.
@@ -70,12 +70,12 @@ Rejected: an identity document or key log, as in did:plc and KERI.
 
 ### Identities are DIDs
 
-**Identities and keys are written as `did:key`.**
+**An identity is written as a `did:key`, and nothing else is.**
 
 - The multicodec code puts the key's type inside the key, so a new type of
   root can be added without any identity changing form.
-- DID and VC tools can read them. The registry already lists SLH-DSA, ML-DSA
-  and ML-KEM.
+- DID and VC tools can read them. The `did:key` specification lists
+  SLH-DSA-SHA2-128s, in the same form.
 - Being DIDs leaves room for other methods later. Today, any other method is
   a value to show and compare, not one to check records by
   ([Unsupported, not invalid](#unsupported-not-invalid)).
@@ -83,6 +83,10 @@ Rejected: an identity document or key log, as in did:plc and KERI.
 Rejected: using `did:key`'s DID document. It can't express delegation to
 signing keys. A view built from key records is fine, but never a second DID,
 because joins compare identities as strings.
+
+Rejected: calling a `did:key` of a signing or encryption key malformed. Bare
+keys ([below](#keys-are-multibase-strings)) already can't be mistaken for
+identities, and a later version might want one.
 
 ### Identities never move
 
@@ -570,7 +574,7 @@ space's owner writes them or nobody does (`author`), and who may read them
 - What stays in 04 §3.7 is what a kind does to other records or requests
   (revocation, authentication, access), not what makes one valid.
 
-Rejected: a key CID of its own for unlimited keys. `D({"key": …})` is the
+Rejected: a key CID of its own for unlimited keys. `D({"publicKey": …})` is the
 same rule as a limited key's, with `allow` absent.
 
 ### Any kind may delete
@@ -830,13 +834,28 @@ has implementations in most languages.
 
 Rejected: base58btc, Ankh's first choice.
 
-### Keys as `did:key` writes them
+### Keys are multibase strings
 
-**Base64url with multibase `u`, as `did:key` writes post-quantum keys.**
+**A key is its multicodec code and bytes in base64url, multibase `u`, with no
+`did:key:`** ([01 §5](../spec/01-encoding.md#5-keys)).
 
-- Otherwise no `did:key` resolver would take them.
+- A DID names a subject. Signing and encryption keys belong to an identity
+  and aren't one, so writing them as DIDs would make a person and their
+  phone's key look alike. Bare, neither passes where the other belongs.
+- An identity is still `did:key:` and its root, with nothing to convert.
+  `did:key` writes post-quantum keys in `u`, so its resolvers take them.
+- Signing and encryption keys need only multicodec's codes, not a place in
+  the `did:key` specification, which lists neither Falcon nor X-Wing.
 - Unsupported keys may be in either of `did:key`'s multibases, and
   base58btc is capped at 256 bytes.
+
+**`publicKey` is a key, and `key` the CID that names one.** One name for both
+would make a key record's two `key`s different things. Not `pubkey`, which in
+Nostr is the author.
+
+Rejected: JWK, the web's JSON form for keys. It has no settled names for these
+algorithms. Its optional members give a key many forms, where slots need one.
+And an identity needs a string anyway.
 
 ### `raw`, not `json`
 

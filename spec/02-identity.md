@@ -5,8 +5,9 @@ signs key records. It never changes.
 
 ## 1. The identity
 
-In this draft an identity is a `did:key` of an SLH-DSA-SHA2-128s key
-([01 §5](01-encoding.md#5-keys)), and is its own root:
+In this draft an identity is a
+[`did:key`](https://w3c-ccg.github.io/did-key-spec/): `did:key:`, then its
+root, an SLH-DSA-SHA2-128s key ([01 §5](01-encoding.md#5-keys)):
 
 ```
 did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw
@@ -18,15 +19,14 @@ did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw
 - `method`: `[a-z0-9]+`.
 - `id`: `:`-separated segments of letters, digits, `.-_` and `%XX`; last
   non-empty.
-- A `did:key` must be a root or unsupported type
-  ([01 §5](01-encoding.md#5-keys)), not a signing or
-  encryption key.
+- A `did:key`'s `id` must be a well-formed key
+  ([01 §5](01-encoding.md#5-keys)), of any type.
 
 **Supported:** a `did:key` of SLH-DSA-SHA2-128s, and `did:null:null`
 (§1.1). Records by unsupported authors can't be validated
 ([04 §2](04-records.md#2-validation)); elsewhere identities need only be
 well-formed ([rationale](../docs/rationale.md#identities-are-dids)). MUST
-reject malformed ones.
+reject malformed ones. DID documents are unused.
 
 An identity exists once its first key record does. **The root can't be
 replaced**: lost means no new keys; stolen means the thief controls it.
@@ -49,7 +49,7 @@ nothing else ([04 §1.4](04-records.md#14-records-by-nobody)).
 
 | Key | Algorithm | Public? | Does |
 | --- | --- | --- | --- |
-| **Root key** | SLH-DSA-SHA2-128s | yes: the identity names it, and a `did:key` identity is it | signs key records, and nothing else |
+| **Root key** | SLH-DSA-SHA2-128s | yes: it's what follows `did:key:` in the identity | signs key records, and nothing else |
 | **Signing keys** | Falcon-512 ([01 §4](01-encoding.md#4-algorithms)) | yes, in key records | sign everything else; an identity can have any number, such as one per device |
 | **Encryption key** | X-Wing ([01 §4](01-encoding.md#4-algorithms)) | yes, in an `encryption-key` record ([06](06-encryption.md#1-encryption-keys)) | receives private messages |
 
@@ -60,7 +60,7 @@ identity unless limited ([03 §1.1](03-keys.md#11-limited-keys)).
 
 | Record | `key` |
 | --- | --- |
-| key record | `D({"key": <the root>})`, the root its author names ([03 §1](03-keys.md#1-the-key-record)) |
+| key record | `D({"publicKey": <the root>})`, the root its author names ([03 §1](03-keys.md#1-the-key-record)) |
 | other | `D` of its signing key, the slot of the key record issuing it ([03 §1](03-keys.md#1-the-key-record)) |
 | by `did:null:null` | `null`: nothing proves who made it (§1.1) |
 

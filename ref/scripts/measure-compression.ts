@@ -6,7 +6,7 @@
 //   node scripts/measure-compression.ts
 
 import { brotliCompressSync, constants, gzipSync, zstdCompressSync } from 'node:zlib';
-import { parseKey } from '../src/algs.ts';
+import { parseKey, rootOf } from '../src/algs.ts';
 import { b64u, concat, cidHash, utf8 } from '../src/codec.ts';
 import { type AnkhRecord } from '../src/record.ts';
 import { KEY_KIND, POST_KIND, PROFILE_KIND } from '../src/kinds.ts';
@@ -78,13 +78,13 @@ const raw32 = (d: string) => cidHash(d);
  * the body. A key record's body has the key it issues as raw bytes.
  */
 function binary(e: AnkhRecord): Uint8Array {
-  const body = e.kind === KEY_KIND ? { ...e.body, key: parseKey(e.body.key, 'signing').publicKey } : e.body;
+  const body = e.kind === KEY_KIND ? { ...e.body, publicKey: parseKey(e.body.publicKey, 'signing').publicKey } : e.body;
   const addressable = e.slot !== undefined;
   const flags = (addressable ? 1 : 0) | (e.prev !== undefined ? 2 : 0) | (e.expires !== undefined ? 4 : 0);
   const key = raw32(e.key!);
   return concat(
     new Uint8Array([1, flags]),
-    parseKey(e.author, 'root').publicKey,
+    parseKey(rootOf(e.author), 'root').publicKey,
     key,
     raw32(e.kind),
     ms(e.published),
@@ -163,7 +163,7 @@ const dictionary = utf8(
     '{"id":"bafkrei","author":"did:key:uoC","key":"bafkrei","kind":"' + POST_KIND + '","published":"2026-12-15T00:00:00.000Z",',
     '"body":{"content":"","topics":["ankh"],"reply":"bafkrei"},"expires":"2026-12-15T00:00:00.000Z","sig":""}',
     '"kind":"' + PROFILE_KIND + '","published":"2026-12-15T00:00:00.000Z","updated":"2026-12-15T00:00:00.000Z","slot":"","prev":["bafkrei"],"body":{"name":"","content":"","avatar":{"url":"https://"}},"sig":""}',
-    '"kind":"' + KEY_KIND + '","slot":"bafkrei","body":{"key":"did:key:usCQ","name":"Phone","until":"2026-12-15T00:00:00.000Z"},"sig":""}',
+    '"kind":"' + KEY_KIND + '","slot":"bafkrei","body":{"publicKey":"usCQ","name":"Phone","until":"2026-12-15T00:00:00.000Z"},"sig":""}',
     '],"next":""}',
   ].join(''),
 );

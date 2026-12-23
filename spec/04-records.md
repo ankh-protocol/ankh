@@ -10,7 +10,7 @@ or addressable (editable).
 | --- | --- | --- | --- | --- |
 | `id` | CID | required | required | `D(record; id, sig)` |
 | `author` | identity | required | required | A DID ([02 §1](02-identity.md#1-the-identity)), or `did:null:null` (§1.4) |
-| `key` | CID or null | required | required | The key that signed it, as `D({"key": k})`, or for a limited key `D({"allow": …, "key": k})`: the issuing key record's slot ([03 §1](03-keys.md#1-the-key-record)), or in a key record `D({"key": <the author's root>})`; `null` by `did:null:null` (§1.4) |
+| `key` | CID or null | required | required | The key that signed it, as `D({"publicKey": k})`, or for a limited key `D({"allow": …, "publicKey": k})`: the issuing key record's slot ([03 §1](03-keys.md#1-the-key-record)), or in a key record `D({"publicKey": <the author's root>})`; `null` by `did:null:null` (§1.4) |
 | `kind` | CID | required | required | CID of the definition (§3) |
 | `published` | timestamp | required | required | First publication, kept across versions (§4.4) ([01 §7](01-encoding.md#7-timestamps)) |
 | `updated` | timestamp | not allowed | required | This version; ≥ `published` |
@@ -126,7 +126,7 @@ A record is **valid** when:
 1. It is well formed (§1) and `id` is correct.
 2. Its definition is valid (§3.5) and it follows it (§3.6).
 3. `sig` verifies with the key `key` names: in a key record, the author's
-   root, and `key` MUST be `D({"key": <root>})`, which no other record's may
+   root, and `key` MUST be `D({"publicKey": <root>})`, which no other record's may
    be; otherwise the key from `author`'s valid key record at slot `key`, whose `allow`, if any, the record MUST match
    ([03 §1.1](03-keys.md#11-limited-keys)). A record by `did:null:null`
    has no signature, so this step doesn't apply (§1.4).
@@ -304,11 +304,12 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
 
 **`from`** names 1–16 body fields: the slot MUST be `D` of an object of
 those of them the body has, so it can't be anything else. A key record's
-slot is `D({"key": …})`, or with limits `D({"allow": …, "key": …})`
+slot is `D({"publicKey": …})`, or with limits
+`D({"allow": …, "publicKey": …})`
 ([03 §1](03-keys.md#1-the-key-record)):
 
 ```json
-"slot": { "type": "cid", "from": ["allow", "key"] }
+"slot": { "type": "cid", "from": ["allow", "publicKey"] }
 ```
 
 | Slot pattern | Slot type | For |
@@ -330,7 +331,7 @@ slot is `D({"key": …})`, or with limits `D({"allow": …, "key": …})`
 | `id` | a record id | `target`, `deletes` |
 | `address` | an `ankh:` URI | `target`, `deletes` |
 | `cid` | any CID | |
-| `key` | a `did:key` | `role` |
+| `key` | a public key ([01 §5](01-encoding.md#5-keys)) | `role` |
 | `url` | an absolute [WHATWG](https://url.spec.whatwg.org/) URL | `max` |
 | `base64url` | unpadded base64url | `max` |
 | `array` | elements of `of` | `of`*, `min`, `max`, `unique` |
@@ -767,7 +768,7 @@ A deletion that names an identity deletes these, if `published` ≤ its own:
 
 | Name | Id | Storage, slot | Defined in |
 | --- | --- | --- | --- |
-| `key` | `bafkreiguhwrlfqb6khgozgqyc34fik4elql463dv2cs4hejfv7rvdm4kgm` | addressable, `D` of the key it issues, with its `allow` if limited | [03 §1](03-keys.md#1-the-key-record) |
+| `key` | `bafkreigbjg7rq4kun5ssmz3tzmq67fhf7od3yq5slfxyienjq7hcqapty4` | addressable, `D` of the key it issues, with its `allow` if limited | [03 §1](03-keys.md#1-the-key-record) |
 | `deletion` | `bafkreidzswnu5gkb6oqnykjgzhsxxh5ucsggqp55g7q4zcsfhtf4xg3nmi` | regular | §6 |
 | `auth` | `bafkreif64jqbahyzjuwlagzsvwi67o2c6a33qca4jh35dkuwnrbv7u75h4` | regular | [05 §4](05-relays.md#4-authentication) |
 | `space` | `bafkreiclx4arprsafe4w2kodmggllxcjmuyfwv4k27vkrzquuwlrxv6yp4` | addressable, the owner's choice | [10 §1](10-spaces.md#1-the-space-record) |
@@ -775,7 +776,7 @@ A deletion that names an identity deletes these, if `published` ≤ its own:
 | `profile` | `bafkreicexefplejnsc6ye3gxlc5i5anleowupumbttxzpbcgocgnz72may` | addressable, `""` | §7.1 |
 | `payment-methods` | `bafkreifo5usjyfok76e4bixrugwr7wkzcvygp5wz2nxnghpgqujg3j35wm` | addressable, `""` | §7.4 |
 | `kind-info` | `bafkreidjgsf6jyrp4ogejo3yabczw6jiysqii35vbi6cyzezqza35imfmu` | addressable, the kind it describes | §7.2 |
-| `encryption-key` | `bafkreicm5diiyc3lktckqapqbxietbckhfie7nrci44nl756oh3n7az3da` | addressable, `D` of the key | [06 §1](06-encryption.md#1-encryption-keys) |
+| `encryption-key` | `bafkreifxboc2vun7f4ss545kwompozxaytxrcullkd76hqtylcezvr2t5y` | addressable, `D` of the key | [06 §1](06-encryption.md#1-encryption-keys) |
 | `channel-message` | `bafkreia5ui6tp5qvov6r3fffrpqamtjdzfskmdgwfty7h6bxjps5wwf7ny` | regular | [09 §2](09-channels.md#2-the-channel-message-kind) |
 | `wrap` | `bafkreibpnt5kolzu4xqccxa3ywiul4s5s6gplggciipkkamlddm5hq3frq` | regular, by nobody | [06 §3](06-encryption.md#3-wraps) |
 | `message` | `bafkreidrblstcljap3a4xritjxczxh2szfjn3kz2saqm57a4sdhyvrv6mu` | regular, never published | [06 §4](06-encryption.md#4-messages) |

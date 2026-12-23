@@ -245,13 +245,13 @@ A profile has a name, pictures, a website and a bio ([04 §7.1](../spec/04-recor
 
 ### Identities and keys as DIDs
 
-- [x] Identities and keys as `did:key` ([01 §5](../spec/01-encoding.md#5-keys)), addresses as `ankh:` URIs ([01 §8](../spec/01-encoding.md#8-uris)).
+- [x] Identities as `did:key` ([02 §1](../spec/02-identity.md#1-the-identity)), keys without the `did:key:` ([01 §5](../spec/01-encoding.md#5-keys), [rationale](rationale.md#keys-are-multibase-strings)), addresses as `ankh:` URIs ([01 §8](../spec/01-encoding.md#8-uris)).
 - [x] Digests as multihashes ([01 §2](../spec/01-encoding.md#2-hashing)).
 - [x] Digests as CIDv1 (later superseded: `raw` everywhere, base32) ([01 §3](../spec/01-encoding.md#3-binary-values)).
 - [x] Called CIDs, type `cid` ([rationale](rationale.md#cids-not-digests)).
 - [x] Every CID `raw` ([rationale](rationale.md#raw-not-json)).
-- [x] CIDs in lowercase base32; keys as `did:key` writes them (base64url for post-quantum); CID types in `accept` as `raw/sha2-256` ([01 §2](../spec/01-encoding.md#2-hashing), [rationale](rationale.md#base32-for-cids-base64url-for-payloads)).
-- [ ] Ask `did:key`'s editors to list Falcon (and FN-DSA later) and X-Wing with multibase `u` ([01 §5](../spec/01-encoding.md#5-keys)).
+- [x] CIDs in lowercase base32; keys in base64url; CID types in `accept` as `raw/sha2-256` ([01 §2](../spec/01-encoding.md#2-hashing), [rationale](rationale.md#base32-for-cids-base64url-for-payloads)).
+- [ ] Should identities be allowed more than 256 characters ([02 §1](../spec/02-identity.md#1-the-identity))? A `did:key` of Falcon-512 has 1,208 and of ML-DSA-44 1,761, so neither is well-formed as an identity, and older software would refuse records by them as invalid, not unsupported. Slots (512), which hold identities and addresses, would have to grow too, and perhaps fields for URIs (2,048).
 - [ ] Ask multicodec whether `/` can ever appear in a codec or hash name ([01 §2](../spec/01-encoding.md#2-hashing)).
 - [ ] A multicodec code for a binary record form, if there is one.
 - [x] Root named in a key record's `key`, apart from `author` ([03 §1](../spec/03-keys.md#1-the-key-record)).

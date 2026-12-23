@@ -729,8 +729,8 @@ export class Store {
     const space = e.space === undefined ? undefined : parseAddress(e.space);
     for (const identity of space ? [e.author, space.author] : [e.author]) {
       const method = didMethod(identity);
-      // A did:key identity is its own root (02 §1).
-      if (!has('did', method) || !has('root', method === 'key' ? keyTypeName(identity) : undefined)) return false;
+      const root = rootOf(identity);
+      if (!has('did', method) || !has('root', root === undefined ? undefined : keyTypeName(root))) return false;
     }
     if (e.kind !== KEY_KIND && !has('alg', this.signingType(e))) return false;
     const cids = [e.id, e.kind, e.key, ...(e.prev ?? []), ...(space ? [space.kind] : [])];

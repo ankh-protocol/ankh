@@ -44,8 +44,8 @@ Requests and responses are channel messages
 | `disconnect` | `identity` | `true` | never |
 | `sign` | `identity`, `record`, `definition?` | the signed record | unless allowed (§3) |
 | `derive` | `identity`, `info` | a 32-byte secret, base64url | unless allowed (§3) |
-| `issue` | `identity`, `key`, `allow?`, `name?`, `until?` | a key record | always; optional |
-| `revoke` | `identity`, `key`, `allow?`, `revoked`, `endorsed?` | a key record | always; optional |
+| `issue` | `identity`, `publicKey`, `allow?`, `name?`, `until?` | a key record | always; optional |
+| `revoke` | `identity`, `publicKey`, `allow?`, `revoked`, `endorsed?` | a key record | always; optional |
 
 Unknown or unsupported methods are `unsupported`. `encrypt` and `decrypt`
 are reserved (§2.6).
@@ -146,7 +146,7 @@ secret = HKDF-SHA256(ikm  = the identity's derivation key,
 Optional, for signers holding the root. They return key records
 ([03](03-keys.md)) signed by the root, for the client to publish.
 
-- **`issue`**: issues `key` (a `did:key`) with `name` and `until`
+- **`issue`**: issues `publicKey` ([01 §5](01-encoding.md#5-keys)) with `name` and `until`
   ([03 §1](03-keys.md#1-the-key-record)), or a new version if issued. With
   `allow`, the key is limited ([03 §1.1](03-keys.md#11-limited-keys)), shown
   to the user in words. A signer that supports `issue` MUST support `allow`;
@@ -219,8 +219,8 @@ interface AnkhSigner {
   readonly identity: string
   sign(record: RecordTemplate, definition?: KindDefinition): Promise<AnkhRecord>
   derive(info: string): Promise<string>
-  issue(params: { key: string; allow?: Filter[]; name?: string; until?: string }): Promise<AnkhRecord>
-  revoke(params: { key: string; allow?: Filter[]; revoked: 'retired' | 'compromised'; endorsed?: string[] }): Promise<AnkhRecord>
+  issue(params: { publicKey: string; allow?: Filter[]; name?: string; until?: string }): Promise<AnkhRecord>
+  revoke(params: { publicKey: string; allow?: Filter[]; revoked: 'retired' | 'compromised'; endorsed?: string[] }): Promise<AnkhRecord>
 }
 ```
 

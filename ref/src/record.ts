@@ -277,7 +277,7 @@ function checkSpace(x: Record<string, unknown>): void {
 
 /** The signing key a key record issues. Assumes the record passed checkRecord. */
 export function issuedKey(e: Pick<AnkhRecord, 'body'>): string {
-  return e.body.key as string;
+  return e.body.publicKey as string;
 }
 
 /** A key record's revocation, if it has one. Assumes the record passed checkRecord. */
@@ -329,10 +329,10 @@ export function checkEnvelope(x: unknown): AnkhRecord {
   }
   checkSupportedCid(x.kind, 'kind', 'a CID: the id of its definition');
   if (!nobody) {
-    checkSupportedCid(x.key, 'key', 'the CID of the key that signed it: D({"key": …})');
-    // A key record names the author's root, as D({"key": root}), and nothing else does (04 §2).
+    checkSupportedCid(x.key, 'key', 'the CID of the key that signed it: D({"publicKey": …})');
+    // A key record names the author's root, as D({"publicKey": root}), and nothing else does (04 §2).
     const root = keySlot(rootOf(x.author as string)!);
-    if (x.kind === KEY_KIND && x.key !== root) fail('invalid', 'a key record is signed by the author\'s root, so its key is D({"key": root})');
+    if (x.kind === KEY_KIND && x.key !== root) fail('invalid', 'a key record is signed by the author\'s root, so its key is D({"publicKey": root})');
     if (x.kind !== KEY_KIND && x.key === root) fail('invalid', 'only a key record is signed by the root');
   }
   const published = expectTimestamp(x.published, 'published');
@@ -464,7 +464,7 @@ export function createRecord(o: {
 /** A key record (03 §1), signed by the root. */
 export function createKeyRecord(o: {
   root: RootSigner;
-  /** The signing key it issues, as a did:key. */
+  /** The signing key it issues, as its `publicKey` holds it (01 §5). */
   key: string;
   published?: string;
   updated: string;
@@ -481,7 +481,7 @@ export function createKeyRecord(o: {
   /** Bits of work to give it, as a relay may ask of a new identity's (05 §4.2). */
   work?: number;
 }): AnkhRecord {
-  const body: Body = { key: o.key };
+  const body: Body = { publicKey: o.key };
   if (o.allow !== undefined) body.allow = o.allow as Body[];
   if (o.name !== undefined) body.name = o.name;
   if (o.until !== undefined) body.until = o.until;

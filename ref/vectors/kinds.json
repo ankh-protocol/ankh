@@ -10,14 +10,14 @@
           "type": "cid",
           "from": [
             "allow",
-            "key"
+            "publicKey"
           ]
         },
         "expires": "forbidden",
         "deleters": [],
         "space": "forbidden",
         "fields": {
-          "key": {
+          "publicKey": {
             "type": "key",
             "role": "signing"
           },
@@ -57,10 +57,10 @@
           }
         },
         "required": [
-          "key"
+          "publicKey"
         ]
       },
-      "id": "bafkreiguhwrlfqb6khgozgqyc34fik4elql463dv2cs4hejfv7rvdm4kgm",
+      "id": "bafkreigbjg7rq4kun5ssmz3tzmq67fhf7od3yq5slfxyienjq7hcqapty4",
       "indexes": {}
     },
     {
@@ -550,13 +550,13 @@
         "slot": {
           "type": "cid",
           "from": [
-            "key"
+            "publicKey"
           ]
         },
         "expires": "forbidden",
         "deleters": [],
         "fields": {
-          "key": {
+          "publicKey": {
             "type": "key",
             "role": "encryption"
           },
@@ -573,10 +573,10 @@
           }
         },
         "required": [
-          "key"
+          "publicKey"
         ]
       },
-      "id": "bafkreicm5diiyc3lktckqapqbxietbckhfie7nrci44nl756oh3n7az3da",
+      "id": "bafkreifxboc2vun7f4ss545kwompozxaytxrcullkd76hqtylcezvr2t5y",
       "indexes": {}
     },
     {
@@ -4456,12 +4456,12 @@
     },
     {
       "name": "the definition of key, a kind 04 §7 lists: already known",
-      "cid": "bafkreiguhwrlfqb6khgozgqyc34fik4elql463dv2cs4hejfv7rvdm4kgm",
-      "bytes": "eyJkZWxldGVycyI6W10sImV4cGlyZXMiOiJmb3JiaWRkZW4iLCJmaWVsZHMiOnsiYWxsb3ciOnsibWF4Ijo4LCJtaW4iOjEsIm9mIjp7Im1heCI6MTAyNCwidHlwZSI6ImZpbHRlciJ9LCJ0eXBlIjoiYXJyYXkifSwiY29udGVudCI6eyJ0eXBlIjoic3RyaW5nIn0sImVuZG9yc2VkIjp7Im1pbiI6MSwib2YiOnsidHlwZSI6ImlkIn0sInR5cGUiOiJhcnJheSIsInVuaXF1ZSI6dHJ1ZX0sImtleSI6eyJyb2xlIjoic2lnbmluZyIsInR5cGUiOiJrZXkifSwibmFtZSI6eyJ0eXBlIjoic3RyaW5nIn0sInJldm9rZWQiOnsicmF0Y2hldCI6dHJ1ZSwidHlwZSI6InN0cmluZyIsInZhbHVlcyI6WyJyZXRpcmVkIiwiY29tcHJvbWlzZWQiXX0sInVudGlsIjp7InR5cGUiOiJ0aW1lc3RhbXAifX0sIm5hbWUiOiJrZXkiLCJyZXF1aXJlZCI6WyJrZXkiXSwic2xvdCI6eyJmcm9tIjpbImFsbG93Iiwia2V5Il0sInR5cGUiOiJjaWQifSwic3BhY2UiOiJmb3JiaWRkZW4iLCJzdG9yYWdlIjoiYWRkcmVzc2FibGUifQ",
+      "cid": "bafkreigbjg7rq4kun5ssmz3tzmq67fhf7od3yq5slfxyienjq7hcqapty4",
+      "bytes": "eyJkZWxldGVycyI6W10sImV4cGlyZXMiOiJmb3JiaWRkZW4iLCJmaWVsZHMiOnsiYWxsb3ciOnsibWF4Ijo4LCJtaW4iOjEsIm9mIjp7Im1heCI6MTAyNCwidHlwZSI6ImZpbHRlciJ9LCJ0eXBlIjoiYXJyYXkifSwiY29udGVudCI6eyJ0eXBlIjoic3RyaW5nIn0sImVuZG9yc2VkIjp7Im1pbiI6MSwib2YiOnsidHlwZSI6ImlkIn0sInR5cGUiOiJhcnJheSIsInVuaXF1ZSI6dHJ1ZX0sIm5hbWUiOnsidHlwZSI6InN0cmluZyJ9LCJwdWJsaWNLZXkiOnsicm9sZSI6InNpZ25pbmciLCJ0eXBlIjoia2V5In0sInJldm9rZWQiOnsicmF0Y2hldCI6dHJ1ZSwidHlwZSI6InN0cmluZyIsInZhbHVlcyI6WyJyZXRpcmVkIiwiY29tcHJvbWlzZWQiXX0sInVudGlsIjp7InR5cGUiOiJ0aW1lc3RhbXAifX0sIm5hbWUiOiJrZXkiLCJyZXF1aXJlZCI6WyJwdWJsaWNLZXkiXSwic2xvdCI6eyJmcm9tIjpbImFsbG93IiwicHVibGljS2V5Il0sInR5cGUiOiJjaWQifSwic3BhY2UiOiJmb3JiaWRkZW4iLCJzdG9yYWdlIjoiYWRkcmVzc2FibGUifQ",
       "expected": {
         "status": 200,
         "body": {
-          "cid": "bafkreiguhwrlfqb6khgozgqyc34fik4elql463dv2cs4hejfv7rvdm4kgm",
+          "cid": "bafkreigbjg7rq4kun5ssmz3tzmq67fhf7od3yq5slfxyienjq7hcqapty4",
           "duplicate": true
         }
       }

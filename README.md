@@ -31,7 +31,7 @@ is gone. Ankh fixes that:
 
 | Document | Covers |
 | --- | --- |
-| [01 Encoding and cryptography](spec/01-encoding.md) | JSON canonicalization, hashes, algorithms, `did:key`, signatures, timestamps, `ankh:` URIs |
+| [01 Encoding and cryptography](spec/01-encoding.md) | JSON canonicalization, hashes, algorithms, keys, signatures, timestamps, `ankh:` URIs |
 | [02 Identities and keys](spec/02-identity.md) | The root key, signing and encryption keys, proving authorship |
 | [03 Key records](spec/03-keys.md) | Issuing, renewing, revoking and limiting signing keys |
 | [04 Records](spec/04-records.md) | The record format, kinds and their definitions, addresses and versions, expiration, deletion |
@@ -54,9 +54,10 @@ kind:       CID of a definition, served at /kinds/<kind>:
             {"name": "post", "storage": "addressable", "slot": {"type": "string"},
              "fields": {"content": {"type": "string", "index": ["text"]}, ...}}
 
-key record: {"author": <identity>, "key": D({"key": <root>}), "kind": <key>, "slot": D({"key": <Falcon key>}),
+key record: {"author": <identity>, "key": D({"publicKey": <root>}), "kind": <key>,
+             "slot": D({"publicKey": <Falcon key>}),
              "published": ..., "updated": ..., "prev": [...],
-             "body": {"key": "did:key:u<Falcon key>", "until": ..., "revoked": ...}, ...}
+             "body": {"publicKey": <Falcon key, "usCQ…">, "until": ..., "revoked": ...}, ...}
             signed by the root
 
 record:     {"author": <identity>, "key": <key record's slot>, "kind": <post>,

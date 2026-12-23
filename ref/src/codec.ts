@@ -187,7 +187,7 @@ export function cidFromHash(hash: Uint8Array): string {
   return 'b' + b32.encode(concat(PREFIX, hash));
 }
 
-/** The CID of some bytes, such as a key's did:key or a definition's canonical form. */
+/** The CID of some bytes, such as a definition's canonical form. */
 export function rawCid(bytes: Uint8Array): string {
   return cidFromHash(H(bytes));
 }

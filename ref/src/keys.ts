@@ -10,7 +10,7 @@ import { currentOf } from './backend.ts';
 export interface KeyState {
   /** The typed signing key. */
   key: string;
-  /** The slot of its key records, which records signed with it name in `key`: D({key}), or with `allow`, D({allow, key}) (03 §1). */
+  /** The slot of its key records, which records signed with it name in `key`: D({publicKey}), or with `allow`, D({allow, publicKey}) (03 §1). */
   id: string;
   /** What the key may sign, if its key record limits it (03 §1.1). The same in every version. */
   allow?: Filter[];

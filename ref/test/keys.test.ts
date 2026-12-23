@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CONTEXT, formatKey, keySlot, parseKey } from '../src/algs.ts';
+import { CONTEXT, formatKey, keySlot, parseKey, rootOf } from '../src/algs.ts';
 import { acceptsRecord, resolveKey } from '../src/keys.ts';
 import { brokenRatchet, KEY_DEFINITION } from '../src/kinds.ts';
 import type { AnkhRecord } from '../src/record.ts';
@@ -14,8 +14,8 @@ const validate = (e: unknown, keyRecords: unknown[] = []) => validateRecord(e, k
 
 test('the identity is the root public key, as a did:key', () => {
   assert.match(alice.identity, /^did:key:uoC/);
-  assert.equal(alice.root.key, alice.identity);
-  assert.equal(formatKey('slh128s', parseKey(alice.identity, 'root').publicKey), alice.identity);
+  assert.equal(rootOf(alice.identity), alice.root.key);
+  assert.equal(`did:key:${formatKey('slh128s', parseKey(rootOf(alice.identity), 'root').publicKey)}`, alice.identity);
 });
 
 test('a record checks out against the key record that issued its key', () => {

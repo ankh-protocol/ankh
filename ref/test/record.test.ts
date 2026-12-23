@@ -73,7 +73,7 @@ test('a kind is the CID of its definition, which the verifier needs', () => {
     assert.match(reason(check(reid({ ...post, kind }))), /kind must be a CID/, String(kind));
   }
   // A CID of other bytes, such as a key record's slot, has the form of a kind, but no definition hashes to it.
-  assert.equal((validateRecord(reid({ ...post, kind: keySlot(dave.identity) }), keys()) as { code?: string }).code, 'kind-missing');
+  assert.equal((validateRecord(reid({ ...post, kind: keySlot(dave.root.key) }), keys()) as { code?: string }).code, 'kind-missing');
   // The same definition is the same kind, whoever publishes it and however its JSON is written.
   const reordered = Object.fromEntries(Object.entries(DEFINITIONS.statement).reverse()) as unknown as Definition;
   assert.equal(kindOf(reordered), K.statement);
@@ -290,7 +290,7 @@ test('an ordinary record names its signing key by its key record\'s slot', () =>
   void key;
   assert.match(reason(check(noKey)), /missing key/);
   assert.match(reason(check({ ...ev, key: dave.signing(0).key })), /key must be the CID of the key that signed it/);
-  // Only a key record may name the root, by its CID or as a did:key.
+  // Only a key record may name the root, and only by its CID.
   assert.match(reason(check(reid({ ...ev, key: keySlot(dave.root.key) }))), /only a key record is signed by the root/);
   assert.match(reason(check(reid({ ...ev, key: dave.identity }))), /key must be the CID of the key that signed it/);
 });
@@ -339,9 +339,9 @@ test('key records are signed by the root and checked for their shape', () => {
   assert.deepEqual(validateRecord(k), { valid: true, signer: 'root' });
   assert.equal(k.kind, KEY_KIND);
   assert.equal(k.slot, keySlot(dave.signing(0).key));
-  assert.equal(k.key, keySlot(dave.root.key), 'a key record names the author\'s root as any record names its key, by D({"key": …})');
-  assert.equal(dave.root.key, dave.identity, 'a did:key identity is its own root');
-  assert.deepEqual(k.body, { key: dave.signing(0).key });
+  assert.equal(k.key, keySlot(dave.root.key), 'a key record names the author\'s root as any record names its key, by D({"publicKey": …})');
+  assert.equal(`did:key:${dave.root.key}`, dave.identity, 'a did:key identity is did:key: and its root');
+  assert.deepEqual(k.body, { publicKey: dave.signing(0).key });
 
   const typed = dave.signing(0).key;
   // Signed in another context.
@@ -353,17 +353,17 @@ test('key records are signed by the root and checked for their shape', () => {
   // Shape is checked before the signature, so the signature doesn't matter here.
   const shaped = (patch: Record<string, unknown>) => validateRecord(reid({ ...k, ...patch }));
   assert.match(reason(shaped({ slot: 'phone' })), /slot: must be a CID/);
-  assert.match(reason(shaped({ slot: dave.signing(1).id })), /slot must be the CID of the body's allow and key/);
-  assert.match(reason(shaped({ key: dave.signing(0).id })), /its key is D\(\{"key": root\}\)/);
-  assert.match(reason(shaped({ key: keySlot(other.root.key) })), /its key is D\(\{"key": root\}\)/);
+  assert.match(reason(shaped({ slot: dave.signing(1).id })), /slot must be the CID of the body's allow and publicKey/);
+  assert.match(reason(shaped({ key: dave.signing(0).id })), /its key is D\(\{"publicKey": root\}\)/);
+  assert.match(reason(shaped({ key: keySlot(other.root.key) })), /its key is D\(\{"publicKey": root\}\)/);
   assert.match(reason(shaped({ key: dave.root.key })), /key must be the CID of the key that signed it/);
   assert.match(reason(shaped({ expires: at(1) })), /cannot expire/);
-  assert.match(reason(shaped({ body: {} })), /missing key/);
-  assert.match(reason(shaped({ slot: keySlot(dave.root.key), body: { key: dave.root.key } })), /not allowed for signing keys/);
-  assert.match(reason(shaped({ body: { key: typed, revoked: 'lost' } })), /body.revoked: must be one of "retired", "compromised"/);
-  assert.match(reason(shaped({ body: { key: typed, until: '2026' } })), /body.until: must be a timestamp/);
-  assert.match(reason(shaped({ body: { key: typed, endorsed: [] } })), /body.endorsed: must have at least 1/);
-  assert.match(reason(shaped({ body: { key: typed, device: 'x' } })), /unknown member device/);
+  assert.match(reason(shaped({ body: {} })), /missing publicKey/);
+  assert.match(reason(shaped({ slot: keySlot(dave.root.key), body: { publicKey: dave.root.key } })), /not allowed for signing keys/);
+  assert.match(reason(shaped({ body: { publicKey: typed, revoked: 'lost' } })), /body.revoked: must be one of "retired", "compromised"/);
+  assert.match(reason(shaped({ body: { publicKey: typed, until: '2026' } })), /body.until: must be a timestamp/);
+  assert.match(reason(shaped({ body: { publicKey: typed, endorsed: [] } })), /body.endorsed: must have at least 1/);
+  assert.match(reason(shaped({ body: { publicKey: typed, device: 'x' } })), /unknown member device/);
   // Key records are addressable.
   assert.match(reason(shaped({ slot: undefined, updated: undefined })), /kind key is addressable/);
 });
@@ -382,7 +382,7 @@ test('forms a later version adds: values in a body, and a record unsupported, no
   const sha3 = later(0x01, 0x55, 0x16, 0x20);
   const json = later(0x01, 0x80, 0x04, 0x12, 0x20);
   const web = 'did:web:alice.example';
-  const mldsa = `did:key:u${b64u.encode(new Uint8Array([0x90, 0x24, ...new Array(1312).fill(1)]))}`;
+  const mldsa = `u${b64u.encode(new Uint8Array([0x90, 0x24, ...new Array(1312).fill(1)]))}`;
   const code = (v: ReturnType<typeof validateRecord>) => (v.valid ? 'valid' : v.code);
 
   // In a body, what a later version adds is a value like any other.
@@ -413,7 +413,7 @@ test('forms a later version adds: values in a body, and a record unsupported, no
   assert.deepEqual(validateRecord(issuesMldsa), { valid: true, signer: 'root' });
   const byMldsa = record(dave, { signer: { key: mldsa, id: keySlot(mldsa), sign: () => 'AAAA' }, body: text('hi') });
   assert.equal(code(validateRecord(byMldsa, [issuesMldsa], lookup)), 'unsupported');
-  assert.equal(code(validateRecord(reid({ ...issuesMldsa, body: { key: dave.identity } }))), 'invalid', 'a root key, of a type this version knows, is no signing key');
+  assert.equal(code(validateRecord(reid({ ...issuesMldsa, body: { publicKey: dave.root.key } }))), 'invalid', 'a root key, of a type this version knows, is no signing key');
 });
 
 test('a record can\'t be signed with the root', () => {

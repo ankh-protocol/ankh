@@ -284,7 +284,7 @@ test('authentication: spaces read only by members, answers to authenticated requ
 test('wraps: by nobody, taken only authenticated, read only by whom they\'re for, kept from shared caches (05 §2.1, §2.8, 06 §3)', async () => {
   const r = await start();
   try {
-    const wrap = createNobodyRecord({ kind: WRAP_KIND, published: at(5), body: { to: lev.identity, kind: MESSAGE_KIND, key: cidOf({ key: 'an encryption key' }), ciphertext: b64u.encode(H(utf8('sealed'))) } });
+    const wrap = createNobodyRecord({ kind: WRAP_KIND, published: at(5), body: { to: lev.identity, kind: MESSAGE_KIND, key: cidOf({ publicKey: 'an encryption key' }), ciphertext: b64u.encode(H(utf8('sealed'))) } });
     const anonymous = await r.publish(wrap);
     assert.equal(anonymous.status, 401);
     assert.equal(anonymous.body.error, 'auth-required');

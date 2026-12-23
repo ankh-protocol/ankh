@@ -1,4 +1,4 @@
-// 01 §4–6: algorithms, keys as did:key DIDs, and signatures.
+// 01 §4–6: algorithms, keys, and signatures; 02 §1: identities, the DIDs that name root keys.
 
 import { falcon512padded } from '@noble/post-quantum/falcon.js';
 import { ml_kem768_x25519 } from '@noble/post-quantum/hybrid.js';
@@ -55,28 +55,28 @@ export interface TypedKey {
 
 const DID_KEY = 'did:key:';
 
-/** 01 §5: the most bytes of public key a well-formed did:key of a type this version doesn't support holds. */
+/** 01 §5: the most bytes of public key a well-formed key of a type this version doesn't support holds. */
 export const MAX_KEY_BYTES = 4096;
 
-/** 01 §5: the most bytes, code and key, of a well-formed did:key in base58btc, which did:key gives only classical keys. */
+/** 01 §5: the most bytes, code and key, of a well-formed key in base58btc, which did:key gives only classical keys. */
 export const MAX_BASE58_KEY_BYTES = 256;
 
 /**
- * A did:key's multibase, multicodec code and public key, if it is
+ * A key's multibase, multicodec code and public key, if it is
  * well-formed (01 §5), of a type this version supports or not: `u` and
- * base64url, or `z` and base58btc, the two did:key allows, each the one
+ * base64url, or `z` and base58btc, the two did:key allows after its prefix, each the one
  * string of its bytes.
  */
 function decodeKey(k: unknown): { base: 'u' | 'z'; code: number; publicKey: Uint8Array } | undefined {
-  if (typeof k !== 'string' || !k.startsWith(DID_KEY)) return undefined;
-  const base = k[DID_KEY.length];
-  const value = k.slice(DID_KEY.length + 1);
+  if (typeof k !== 'string') return undefined;
+  const base = k[0];
+  const value = k.slice(1);
   let bytes: Uint8Array;
   if (base === 'u') {
     // 9 bytes of code and 4,096 of key, which base64url writes in at most 5,474 characters.
     if (value.length > 5_474) return undefined;
     try {
-      bytes = b64u.decode(value, 'did:key');
+      bytes = b64u.decode(value, 'key');
     } catch {
       return undefined;
     }
@@ -112,7 +112,7 @@ function algOf(code: number): Alg | undefined {
 }
 
 /**
- * 01 §5: parse a key written as `did:key:u<base64url(varint(code) ‖ key)>`,
+ * 01 §5: parse a key written as `u<base64url(varint(code) ‖ key)>`,
  * checking its code, its length, that it is in its one canonical form and,
  * if given, its role. Throws `unsupported:` for a well-formed key of a type
  * this version doesn't have (01 §4), which a later version may add, and
@@ -120,17 +120,17 @@ function algOf(code: number): Alg | undefined {
  */
 export function parseKey(k: unknown, role?: Role): TypedKey {
   const d = decodeKey(k);
-  if (typeof k !== 'string' || !d) fail('invalid', 'a key must be a did:key in its one form (did:key:u…)');
+  if (typeof k !== 'string' || !d) fail('invalid', 'a key must be in its one form (u…, and no did:key:, which only identities have)');
   const alg = algOf(d.code);
   if (!alg) fail('unsupported', `a key of a type this version doesn't support, in ${k.slice(0, 16)}…`);
-  if (d.base !== 'u') fail('invalid', `a ${alg} did:key is written in base64url (did:key:u…)`);
+  if (d.base !== 'u') fail('invalid', `a ${alg} key is written in base64url (u…)`);
   if (role && !ROLES[role].includes(alg)) fail('invalid', `${alg} is not allowed for ${role} keys`);
   if (d.publicKey.length !== PUBLIC_KEY_LENGTH[alg]) fail('invalid', `${alg} key must be ${PUBLIC_KEY_LENGTH[alg]} bytes`);
   return { alg, publicKey: d.publicKey };
 }
 
 /**
- * 01 §5: is this a well-formed key: a did:key of a type in 01 §4, in its
+ * 01 §5: is this a well-formed key: one of a type in 01 §4, in its
  * role if one is given, or of a type this version doesn't support?
  */
 export function isWellFormedKey(k: unknown, role?: Role): k is string {
@@ -160,10 +160,10 @@ export function keyTypeName(k: string): string | undefined {
  */
 const DID = /^did:[a-z0-9]+:(?:[A-Za-z0-9._-]|%[0-9A-Fa-f]{2})*(?::(?:[A-Za-z0-9._-]|%[0-9A-Fa-f]{2})*)*$/;
 
-/** 02 §1: is this a well-formed identity, supported or not? A did:key holds a root key, or one of a type this version doesn't support. */
+/** 02 §1: is this a well-formed identity, supported or not? A did:key is `did:key:` and a well-formed key, of any type. */
 export function isWellFormedIdentity(x: unknown): x is string {
   if (typeof x !== 'string' || x.length > 256 || !DID.test(x) || x.endsWith(':')) return false;
-  return didMethod(x) !== 'key' || isWellFormedKey(x, 'root');
+  return didMethod(x) !== 'key' || isWellFormedKey(x.slice(DID_KEY.length));
 }
 
 /** 02 §1: the DID method of an identity, as `meta.did` gives it (05 §2.2): `key` for a did:key. */
@@ -171,15 +171,16 @@ export function didMethod(identity: string): string | undefined {
   return /^did:([a-z0-9]+):/.exec(identity)?.[1];
 }
 
-/** 01 §5: a public key as a did:key. */
+/** 01 §5: a public key as the string a `key` field holds. */
 export function formatKey(alg: Alg, publicKey: Uint8Array): string {
-  return DID_KEY + 'u' + b64u.encode(concat(varint(MULTICODEC[alg]), publicKey));
+  return 'u' + b64u.encode(concat(varint(MULTICODEC[alg]), publicKey));
 }
 
-/** 02 §1: is this an identity, the did:key of an slh128s root key? */
+/** 02 §1: is this an identity this version supports, the did:key of an slh128s root key? */
 export function isIdentity(x: unknown): x is string {
+  if (typeof x !== 'string' || !x.startsWith(DID_KEY)) return false;
   try {
-    parseKey(x, 'root');
+    parseKey(x.slice(DID_KEY.length), 'root');
     return true;
   } catch {
     return false;
@@ -193,19 +194,22 @@ export function isIdentity(x: unknown): x is string {
 export const NOBODY = 'did:null:null';
 
 /**
- * 02 §1: the root key an identity names, as a did:key. This draft defines only
- * did:key identities, each its own root; undefined for anything else.
+ * 02 §1: the root key an identity names, as keys are written (01 §5). This draft
+ * defines only did:key identities, each `did:key:` and its root; undefined for
+ * anything else.
  */
 export function rootOf(identity: string): string | undefined {
-  return isIdentity(identity) ? identity : undefined;
+  return isIdentity(identity) ? identity.slice(DID_KEY.length) : undefined;
 }
 
 /**
  * 03 §1: the slot of the key record that issues signing key `k`, which records
- * signed with it name in `key`: D({"key": k}), or with limits, D({"allow": allow, "key": k}).
+ * signed with it name in `key`: D({"publicKey": k}), or with limits,
+ * D({"allow": allow, "publicKey": k}). An encryption key's record has its slot
+ * the same way (06 §1).
  */
 export function keySlot(k: string, allow?: unknown[]): string {
-  return cidOf(allow === undefined ? { key: k } : { allow, key: k });
+  return cidOf(allow === undefined ? { publicKey: k } : { allow, publicKey: k });
 }
 
 /** 01 §6: what Falcon signs, since it has no context parameter: context ‖ 0x00 ‖ CID. */
@@ -235,7 +239,7 @@ export function verify(key: string, sig: unknown, cid: string, context: Context)
   return verifyBytes(alg, publicKey, sig, cid, context);
 }
 
-/** Verify a signature by a root key, written as its did:key (02 §1). */
+/** Verify a signature by a root key, as `rootOf` gives it (02 §1). */
 export function verifyRoot(root: string, sig: unknown, cid: string, context: Context): boolean {
   let publicKey: Uint8Array;
   try {
@@ -248,14 +252,14 @@ export function verifyRoot(root: string, sig: unknown, cid: string, context: Con
 
 /** A key that can sign. `deterministic` is for test vectors only; real signers use fresh randomness. */
 export interface Signer {
-  /** The key, as a did:key. */
+  /** The public key, as `publicKey` fields hold it (01 §5). */
   readonly key: string;
   /** What records it signs name in `key`: the slot of the key record that issues it, unlimited (03 §1). */
   readonly id: string;
   sign(cid: string, context: Context): string;
 }
 
-/** A root key. A did:key identity is its own root, so `identity` and `key` are the same string. */
+/** A root key, and the did:key identity it is the root of: `did:key:` and `key`. */
 export interface RootSigner extends Signer {
   readonly identity: string;
 }
@@ -275,7 +279,7 @@ export function signer(alg: SigAlg, seed?: Uint8Array, opts: { deterministic?: b
     return {
       key,
       id: keySlot(key),
-      identity: key,
+      identity: DID_KEY + key,
       sign(cid, context) {
         return b64u.encode(
           slh_dsa_sha2_128s.sign(cidBytes(cid), secretKey, {

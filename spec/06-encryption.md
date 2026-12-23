@@ -16,7 +16,7 @@ it.
 
 Addressable kind `encryption-key`
 ([04 §7](04-records.md#7-kinds-this-specification-defines)), one record per
-key, its slot `D({"key": <the key>})`: the CID by which records name what
+key, its slot `D({"publicKey": <the key>})`: the CID by which records name what
 they're sealed to (§2), as a key record's slot is for signing keys
 ([03 §1](03-keys.md#1-the-key-record)).
 
@@ -26,7 +26,7 @@ they're sealed to (§2), as a key record's slot is for signing keys
   "published": "2026-12-01T09:00:00.000Z",
   "slot": "bafkreid7…",
   "body": {
-    "key": "did:key:ujiQ…",
+    "publicKey": "ujiQ…",
     "name": "December"
   },
   …
@@ -37,19 +37,19 @@ they're sealed to (§2), as a key record's slot is for signing keys
 {
   "name": "encryption-key",
   "storage": "addressable",
-  "slot": { "type": "cid", "from": ["key"] },
+  "slot": { "type": "cid", "from": ["publicKey"] },
   "expires": "forbidden",
   "deleters": [],
   "fields": {
-    "key": { "type": "key", "role": "encryption" },
+    "publicKey": { "type": "key", "role": "encryption" },
     "name": { "type": "string" },
     "revoked": { "type": "string", "values": ["retired", "compromised"], "ratchet": true }
   },
-  "required": ["key"]
+  "required": ["publicKey"]
 }
 ```
 
-- `key`: an X-Wing `did:key` ([01 §5](01-encoding.md#5-keys)).
+- `publicKey`: an X-Wing key ([01 §5](01-encoding.md#5-keys)).
   Clients refuse to encrypt to any other algorithm.
 - `name`: a label.
 - `revoked`: don't encrypt to it. `compromised`: someone else may have its
@@ -113,7 +113,7 @@ seal(ek, context, aad, m) = c ‖ box(HKDF-SHA256(ikm = ss, salt = "", info = UT
 **In a record**, whatever seals or boxes:
 
 - A body with a sealed `ciphertext` MUST have **`key`**: the key it's sealed
-  to, as `D({"key": <the ek's did:key>})`, the form in which records name the
+  to, as `D({"publicKey": <the ek>})`, the form in which records name the
   key that signed them ([04 §1](04-records.md#1-format)). A boxed one has
   none.
 - `aad` is `UTF-8(C(<the body without ciphertext>))`
