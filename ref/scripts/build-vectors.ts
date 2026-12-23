@@ -1371,7 +1371,7 @@ function keyVectors() {
 const DERIVATION_KEY = seed('vector/derivation', 32);
 const nonceOf = (field: string) => seed(`vector/private/${field}`, 24);
 
-/** A wallet's template, its field encrypted (07 §2.6). */
+/** A wallet's template, its field encrypted, as a signer signs it (07 §2.3). */
 function privateWallet(identity: string) {
   const plain = { author: identity, kind: K.wallet, body: { wallet: { $encrypted: { seed: 'abandon ability able about above absent', restoreHeight: 3_300_000 } } } };
   return encryptRecord(plain, VECTOR_DEFINITIONS.wallet, identity, DERIVATION_KEY, nonceOf);

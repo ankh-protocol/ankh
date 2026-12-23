@@ -341,8 +341,8 @@ One interface for browser, Unix socket, Android and relays ([07](../spec/07-sign
 - [x] One interface everywhere.
 - [x] Signers may hold the root: `issue` and `revoke`, always asking ([07 §2.5](../spec/07-signers.md#25-issue-and-revoke)).
 - [x] HKDF per client from a shared derivation key ([07 §2.4](../spec/07-signers.md#24-derive)).
-- [x] `encrypt` and `decrypt` for what people keep for themselves, taking records and allowed by kind ([07 §2.6](../spec/07-signers.md#26-encrypt-and-decrypt), [rationale](rationale.md#encrypted-fields-have-a-schema)).
-- [ ] `encrypt` and `decrypt` for wraps ([06 §3](../spec/06-encryption.md#3-wraps)): a signer holding the decapsulation key opens them, and allows by the kind of the record inside. An `encrypted` field for someone else, or a method of its own?
+- [x] What people keep for themselves: `sign` encrypts it, `decrypt` opens it, allowed by kind ([07 §2.6](../spec/07-signers.md#26-decrypt), [rationale](rationale.md#encrypted-fields-have-a-schema)).
+- [ ] Methods to make and open wraps ([06 §3](../spec/06-encryption.md#3-wraps)): a signer holding the decapsulation key opens them, and allows by the kind of the record inside. `sign` can't make them, as nobody signs a wrap.
 - [ ] Definitions in `ankh+connect:` URIs, which are too short for them ([07 §8.1](../spec/07-signers.md#81-pairing-uris)): fetch them from the channel's relays?
 - [ ] Scope fields for more kinds: NIP-98 and Blossom replacements ([07 §2.3](../spec/07-signers.md#23-sign)).
 - [x] App keys limited by `allow` filters in the key record's slot ([03 §1.1](../spec/03-keys.md#11-limited-keys)); `issue`'s `allow` ([07 §2.5](../spec/07-signers.md#25-issue-and-revoke)). From [#20](https://github.com/ankh-protocol/ankh/pull/20).

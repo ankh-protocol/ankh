@@ -1,5 +1,5 @@
-// 06 §5, 07 §2.6: private boxes, the encrypted fields of a record (04 §3.3),
-// which only its author can open: what a signer's `encrypt` and `decrypt` do.
+// 06 §5, 07 §2.3, §2.6: private boxes, the encrypted fields of a record (04 §3.3),
+// which only its author can open: what a signer's `sign` does before signing, and its `decrypt`.
 
 import { xchacha20poly1305 } from '@noble/ciphers/chacha.js';
 import { hkdf } from '@noble/hashes/hkdf.js';
@@ -76,14 +76,16 @@ const isEncrypted = (d: Definition, field: string) => Object.hasOwn(d.fields, fi
 type Plain = { author?: string; kind: string; body: Record<string, unknown> };
 
 /**
- * 07 §2.6: a template with each `{ "$encrypted": … }` in its encrypted fields
- * put in a private box. `d` is its kind's definition.
+ * 07 §2.3: a template as it is signed, with each `{ "$encrypted": … }` in its
+ * encrypted fields put in a private box. One already encrypted stays as it
+ * is, if it opens. `d` is its kind's definition.
  */
 export function encryptRecord<T extends Plain>(record: T, d: Definition, identity: string, derivationKey: Uint8Array, nonce?: (field: string) => Uint8Array): T {
-  if (record.author !== undefined && record.author !== identity) fail('invalid', 'author: must be the identity encrypting');
+  if (record.author !== undefined && record.author !== identity) fail('invalid', 'author: must be the identity signing');
   const body: Record<string, unknown> = {};
   for (const [field, v] of Object.entries(record.body)) {
     if (!isObject(v) || !Object.hasOwn(v, ENCRYPTED)) {
+      if (isEncrypted(d, field)) checkPlain(d, field, openPrivate(derivationKey, { author: identity, kind: record.kind, field }, v));
       body[field] = v;
       continue;
     }

@@ -287,7 +287,7 @@ One interface, four transports ([07](../spec/07-signers.md)):
 | NIP-5F | Unix sockets ([07 §6](../spec/07-signers.md#6-unix-sockets)) |
 | `getPublicKey()` | `connect()`; every call names an identity |
 | `signEvent` | `sign` |
-| `nip44.encrypt`, `nip44.decrypt` to yourself | `encrypt`, `decrypt`: they take a record, and are allowed by kind ([07 §2.6](../spec/07-signers.md#26-encrypt-and-decrypt)) |
+| `nip44.encrypt`, `nip44.decrypt` to yourself | `sign` encrypts, `decrypt` takes a record and is allowed by kind ([07 §2.6](../spec/07-signers.md#26-decrypt)) |
 
 ## Encryption
 

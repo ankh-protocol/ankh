@@ -1,4 +1,4 @@
-// Encrypted fields (04 §3.3) and the private boxes they hold (06 §5), as a signer makes and opens them (07 §2.6).
+// Encrypted fields (04 §3.3) and the private boxes they hold (06 §5), as a signer makes and opens them (07 §2.3, §2.6).
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -69,6 +69,11 @@ test('fields already encrypted, and public ones, are left as they are, and only 
   assert.equal(next.body.a, first.body.a);
   assert.deepEqual(decryptRecord({ ...next, author: id }, PAIR, id, dk).body, { title: 'Two', a: { [ENCRYPTED]: 'x' }, b: { [ENCRYPTED]: 'z' } });
   assert.throws(() => decryptRecord({ ...next, author: id, body: { a: first.body.b } }, PAIR, id, dk), /doesn't open/, 'one field\'s box in another');
+  assert.throws(() => encryptRecord({ ...first, body: { a: first.body.b } }, PAIR, id, dk), /doesn't open/, 'a box from another field isn\'t signed');
+  assert.throws(() => encryptRecord(template(PAIR, { a: b64u.encode(new Uint8Array(64)) }), PAIR, id, dk), /doesn't open/, 'nor what is no box');
+  assert.throws(() => encryptRecord(template(PAIR, { a: 'plain' }), PAIR, id, dk), /invalid/, 'nor a value not marked to be encrypted');
+  const wrong = sealPrivate(dk, { author: id, kind: kindOf(PAIR), field: 'a' }, 'longer than ten');
+  assert.throws(() => encryptRecord(template(PAIR, { a: wrong }), PAIR, id, dk), /at most 10/, 'nor a box of a value the kind doesn\'t allow');
   assert.throws(() => encryptRecord(template(PAIR, { title: { [ENCRYPTED]: 'x' } }), PAIR, id, dk), /isn't encrypted/);
   assert.throws(() => encryptRecord({ ...template(PAIR, {}), author: 'did:key:x' }, PAIR, id, dk), /author/);
   assert.throws(() => decryptRecord({ ...next, author: makeIdentity('bob').identity }, PAIR, id, dk), /author/);

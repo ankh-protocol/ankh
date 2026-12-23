@@ -378,8 +378,9 @@ message it answers, `ankh:<author>/<id>`
 
 A **private box** is what an `encrypted` field holds
 ([04 §3.3](04-records.md#33-types)): a value its record's author keeps for
-themselves. The author's signers make and open them
-([07 §2.6](07-signers.md#26-encrypt-and-decrypt)):
+themselves. The author's signers make them as they sign
+([07 §2.3](07-signers.md#23-sign)), and open them
+([07 §2.6](07-signers.md#26-decrypt)):
 
 ```
 box(k, aad, UTF-8(C(value)) ‖ padding)

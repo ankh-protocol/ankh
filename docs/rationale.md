@@ -1025,7 +1025,7 @@ Rejected: per-transport APIs, and the signer filling in time and slot.
 
 **A kind says which fields are encrypted and what's in them, and permission to
 decrypt is for one kind** ([04 §3.3](../spec/04-records.md#33-types),
-[07 §2.6](../spec/07-signers.md#26-encrypt-and-decrypt)).
+[07 §2.6](../spec/07-signers.md#26-decrypt)).
 
 - On Nostr, "always decrypt" covers everything. A wallet's seed that one app
   encrypted is open to any other app its user lets read their settings, and
@@ -1045,6 +1045,8 @@ decrypt is for one kind** ([04 §3.3](../spec/04-records.md#33-types),
   records of a kind takes a key that may replace them anyway.
 - Whole records in and out, so several fields take one call and one question,
   and a client can't pass the wrong place for a box.
+- `sign` encrypts, so there's no `encrypt`. Clients make one call, and the
+  signer sees what it signs and can show it, not a ciphertext it was handed.
 - `$encrypted` isn't a member name, so a decrypted record is invalid, and can't
   be published by mistake.
 
@@ -1060,6 +1062,9 @@ Rejected:
   on, which is what a kind is.
 - NIP-44 v3's `kind` and `scope`, authenticated beside the ciphertext. It binds
   them as here, but clients pass them by hand, and nothing says what's inside.
+- An `encrypt` method. Only what's signed by someone else needs one: a client
+  with a limited key of its own must have the signer sign these kinds. It
+  needs the signer to decrypt them anyway.
 - Encrypting inside arrays and objects: a field is enough, and its name says
   where it is.
 

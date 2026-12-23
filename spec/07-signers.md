@@ -44,7 +44,6 @@ Requests and responses are channel messages
 | `disconnect` | `identity` | `true` | never |
 | `sign` | `identity`, `record`, `definition?` | the signed record | unless allowed (§3) |
 | `derive` | `identity`, `info` | a 32-byte secret, base64url | unless allowed (§3) |
-| `encrypt` | `identity`, `record`, `definition?` | the record, encrypted | never |
 | `decrypt` | `identity`, `record`, `definition?` | the record, decrypted | unless allowed (§3) |
 | `issue` | `identity`, `publicKey`, `allow?`, `name?`, `until?` | a key record | always; optional |
 | `revoke` | `identity`, `publicKey`, `allow?`, `revoked`, `endorsed?` | a key record | always; optional |
@@ -100,15 +99,36 @@ The signer:
 
 1. Refuses with `invalid` a forbidden member, `author` ≠ `identity`, or kind
    `key` (§2.5).
-2. Picks a signing key for the identity: issued, unrevoked, before `until`,
+2. Encrypts what's to be encrypted (below).
+3. Picks a signing key for the identity: issued, unrevoked, before `until`,
    and if limited, allowing this record
    ([03 §1.1](03-keys.md#11-limited-keys)). None: `unavailable`. If the
    template names another key: `key-changed`.
-3. Fills in `author` and `key`, computes `id` and `sig`, and MUST check the
+4. Fills in `author` and `key`, computes `id` and `sig`, and MUST check the
    result is valid ([04 §2](04-records.md#2-validation)), else `invalid`.
 
 It doesn't check the time. It SHOULD make sure its
 key record is on the identity's relays ([05 §3](05-relays.md#3-keys)).
+
+**Encrypted fields** ([04 §3.3](04-records.md#33-types)) come as
+`{ "$encrypted": <value> }`, and are signed and returned encrypted:
+
+```json
+"body": { "wallet": { "$encrypted": { "seed": "…" } } }
+"body": { "wallet": "kJ8x…" }
+```
+
+- The signer checks each value against the field's `of` and puts it in a
+  private box ([06 §5](06-encryption.md#5-private-boxes)). When it asks, it
+  MAY show the user the value, hidden until they choose to see it.
+- One already encrypted stays as it is, so a client can edit a record it may
+  not decrypt. The signer MUST check that it opens, and to a value the kind
+  allows.
+- `$encrypted` in any other field, or a value or box that fails: `invalid`. No
+  derivation key ([02 §4](02-identity.md#4-managing-keys-non-normative)):
+  `unsupported`.
+- For proof of work, sign once to encrypt, do the work on what comes back,
+  and sign that.
 
 **Scope fields** are the body fields a definition names in `scope`
 ([04 §3.2](04-records.md#32-definitions)), e.g. `auth`'s `relay`
@@ -161,30 +181,19 @@ Optional, for signers holding the root. They return key records
 The signer MUST ask every time; no permission covers these. New versions
 follow [03 §4](03-keys.md#4-changing-and-revoking-keys).
 
-### 2.6 `encrypt` and `decrypt`
+### 2.6 `decrypt`
 
-For `encrypted` fields ([04 §3.3](04-records.md#33-types)): what people keep
-for themselves, such as a wallet's seed or private bookmarks. Both take a whole
-record and return it with those fields changed, and nothing else:
+Opens the `encrypted` fields ([04 §3.3](04-records.md#33-types)) of a record:
+what people keep for themselves, such as a wallet's seed or private bookmarks.
+It returns the record with only those fields changed:
 
 ```json
-{ "id": "8", "method": "encrypt", "params": { "identity": "did:key:uoCQ1CJy…dKsw", "record": { "kind": "<acme-wallet>", "body": { "wallet": { "$encrypted": { "seed": "…" } } }, … } } }
-{ "id": "8", "result": { "kind": "<acme-wallet>", "body": { "wallet": "kJ8x…" }, … } }
+{ "id": "8", "method": "decrypt", "params": { "identity": "did:key:uoCQ1CJy…dKsw", "record": { "author": "did:key:uoCQ1CJy…dKsw", "kind": "<acme-wallet>", "body": { "wallet": "kJ8x…" }, … } } }
+{ "id": "8", "result": { "author": "did:key:uoCQ1CJy…dKsw", "kind": "<acme-wallet>", "body": { "wallet": { "$encrypted": { "seed": "…" } } }, … } }
 ```
 
-`decrypt` does the reverse. The signer needs the kind's definition, as `sign`
-does (§2.3).
-
-**`encrypt`** takes a template (§2.3), to give to `sign` next. The signer:
-
-1. Refuses with `invalid` an `author` ≠ `identity`, and `$encrypted` in a field
-   that isn't `encrypted`.
-2. Checks each value against the field's `of`, else `invalid`, and puts it in
-   a private box ([06 §5](06-encryption.md#5-private-boxes)). A field already
-   encrypted stays as it is.
-
-**`decrypt`** takes a record, or any object with its `author`, `kind` and
-`body`. The signer:
+`record` is a record, or any object with its `author`, `kind` and `body`. The
+signer needs the kind's definition, as for `sign` (§2.3). It:
 
 1. Refuses with `invalid` an `author` ≠ `identity`.
 2. Opens every `encrypted` field the body has, and checks each value. If one
@@ -193,14 +202,12 @@ does (§2.3).
    kind by its definition's `name`.
 
 A client can't lie about what it's opening: a box opens only as the kind and
-field it was made for.
+field it was made for ([06 §5](06-encryption.md#5-private-boxes)).
 
-- **Encrypting MUST NOT let a client decrypt.** Else it could encrypt anything
-  as another app's kind, then read what that app saved.
-- Neither checks signatures. A client SHOULD validate a record before using
+- It doesn't check signatures. A client SHOULD validate a record before using
   what's in it ([04 §2](04-records.md#2-validation)).
 - A decrypted record isn't valid. To edit it, change it, drop `id`, `key` and
-  `sig`, then `encrypt` and `sign`.
+  `sig`, and `sign` it.
 - No derivation key ([02 §4](02-identity.md#4-managing-keys-non-normative)):
   `unsupported`.
 
@@ -266,7 +273,6 @@ interface Ankh {
 interface AnkhSigner {
   readonly identity: string
   sign(record: RecordTemplate, definition?: KindDefinition): Promise<AnkhRecord>
-  encrypt(record: PlainRecordTemplate, definition?: KindDefinition): Promise<RecordTemplate>
   decrypt(record: AnkhRecord, definition?: KindDefinition): Promise<PlainRecord>
   derive(info: string): Promise<string>
   issue(params: { publicKey: string; allow?: Filter[]; name?: string; until?: string }): Promise<AnkhRecord>
@@ -274,8 +280,8 @@ interface AnkhSigner {
 }
 ```
 
-- `PlainRecordTemplate` and `PlainRecord` have `{ $encrypted: … }` in
-  `encrypted` fields.
+- `PlainRecord` has `{ $encrypted: … }` in `encrypted` fields, and
+  `RecordTemplate` may.
 - `signer(identity)` asks nothing, for an identity the page saved. It throws
   `TypeError` on a non-identity; a lost one fails on use with
   `NotFoundError`.
@@ -300,7 +306,7 @@ A stream socket at `$ANKH_SIGNER_SOCKET`, else
 hello before its first request; then §2's messages:
 
 ```json
-{"signer":"Example Signer","methods":["connect","disconnect","sign","encrypt","decrypt","derive"]}
+{"signer":"Example Signer","methods":["connect","disconnect","sign","decrypt","derive"]}
 {"secret":"m5Kq…"}
 ```
 
