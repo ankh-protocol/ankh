@@ -105,7 +105,6 @@ files at the same paths always have the same one. Shown here with spaces:
 
 ```json
 {
-  "fallback": "/index.html",
   "files": {
     "/about": { "cid": "bafkreiguhwrlfqb6khgozgqyc34fik4elql463dv2cs4hejfv7rvdm4kgm", "size": 2210, "type": "text/html" },
     "/assets/app.js": { "cid": "bafkreibpnt5kolzu4xqccxa3ywiul4s5s6gplggciipkkamlddm5hq3frq", "size": 183204, "type": "text/javascript" },
@@ -117,7 +116,6 @@ files at the same paths always have the same one. Shown here with spaces:
 | Member | Required | Meaning |
 | --- | --- | --- |
 | `files` | yes | At least one file, by path |
-| `fallback` | no | The path in `files` of the file to answer unknown paths with (§4), for a site that routes in the browser |
 
 Each file has all of:
 
@@ -178,15 +176,74 @@ percent-decode it once as UTF-8, and take the first of these that applies:
 | `files` has the path | that file, `200` |
 | It ends in `/`, and `files` has it with `index.html` added | that file, `200` |
 | It doesn't end in `/`, and `files` has it with `/index.html` added | a redirect to the path as requested with `/` added, keeping the query, `308` |
-| There is a `fallback` | that file, `200` |
-| `files` has `/404.html` | that file, `404` |
-| Otherwise | `404` |
+| `files` has `/_redirects`, and one of its rules matches | what the rule says (§4.1) |
+| Otherwise | `404`, with no file |
 
 A path that isn't valid percent-encoded UTF-8 is not found, `404`, with no
 file.
 
 Statuses are HTTP's; a client that shows sites without HTTP does the same.
 A file that is listed but can't be fetched is an error, not an unknown path.
+
+### 4.1 Redirects
+
+A site says how to answer paths it has no file for in a file at `/_redirects`,
+as IPFS gateways read it
+([Web Redirects File](https://specs.ipfs.tech/http-gateways/web-redirects-file/)).
+Its rules never apply to a path the rows above them answer.
+
+```
+# from             to                      status
+/old               /new                    308
+/posts/:year/:slug /articles/:slug-:year
+/docs/*            https://docs.example/:splat 302
+/shop/*            /closed.html            410
+/*                 /index.html             200
+```
+
+It is UTF-8, of at most 64 KiB (65,536 bytes), with one rule a line: `from`,
+`to` and optionally a status, separated by spaces or tabs. Lines end in LF or
+CRLF. Empty lines, and lines that start with `#`, are skipped, after any spaces
+and tabs before them. The first rule that matches is used, and no other.
+
+**`from`** is a path. It matches a path with the same segments, both
+percent-decoded, ignoring one `/` at the end of either.
+
+- A segment `:name` matches any one segment that isn't empty. Names are a
+  letter, then letters, digits and `_`. None is given twice, or is `splat`.
+- `*`, only as the last segment, matches all that's left, slashes included:
+  `/docs/*` matches `/docs/a` and `/docs/a/b`, but not `/docs`.
+
+**`to`** is a path in the site, if it starts with `/`, or an `http:`, `https:`,
+`ipfs:` or `ipns:` URL. In it, `:name` and `:splat` stand for what `from`
+matched, each segment percent-encoded as in
+[05 §2.2](05-relays.md#22-queries). Names `from` doesn't have are left as they
+are. A path in the site stays in it: once `.` and `..` are resolved, several
+`/` at its start are written as one.
+
+| Status | Answer |
+| --- | --- |
+| `301` (if none is given), `302`, `303`, `307`, `308` | a redirect to `to` |
+| `200` | the file at `to`, at the address asked for |
+| `404`, `410`, `451` | the file at `to`, with that status |
+
+- **For a file**, `to` is a path in the site, and its query and fragment are
+  ignored. It is looked up in `files`, also with `index.html` added if it ends
+  in `/`, but not in the rules again. If it isn't there, the answer has no
+  file, and its status is `404` for a `200` rule.
+- **A redirect keeps the query asked with.** It is added to that of `to`, whose
+  parameters of the same names are left out.
+- **A file that breaks these rules** has no rules: a path that comes to it is
+  an error, `500`, so its author notices. That includes other statuses, and
+  statuses with `!`.
+
+| For | Rule |
+| --- | --- |
+| A site that routes in the browser | `/* /index.html 200` |
+| A page for paths that aren't found | `/* /404.html 404` |
+
+There is no such page without a rule: a file at `/404.html` is a file like any
+other.
 
 ## 5. Showing a site
 

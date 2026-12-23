@@ -6,7 +6,7 @@ import { base58 } from '@scure/base';
 import { b32, b64u, canonical, cidHash, cidOf, cidType, concat, encodeSlot, H, hex, isCid, isTimestamp, isWellFormedCid, rawCid, utf8, varint } from '../src/codec.ts';
 import { createKeyRecord, createNobodyRecord, createRecord, refOf, uriOf, type Body, type AnkhRecord } from '../src/record.ts';
 import { facetsOf, facetText } from '../src/facets.ts';
-import { encodeManifest, parseManifest, resolveSitePath, type Manifest } from '../src/sites.ts';
+import { encodeManifest, parseManifest, parseRedirects, REDIRECTS_PATH, resolveSitePath, type Manifest } from '../src/sites.ts';
 import { hllAdd, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
 import { errorResponse, percentEncode, publishResponse, queryTarget } from '../src/http.ts';
 import { authHeader, checkAuth, createAuth } from '../src/auth.ts';
@@ -87,13 +87,25 @@ function siteVectors() {
   };
   const of = (name: string, x: unknown) => manifestCase(name, canonical(x));
   const at = (path: string) => of(`a file at ${JSON.stringify(path)}`, { files: { [path]: page } });
-  const requests = (name: string, manifest: Manifest, targets: string[]) => ({ name, manifest, requests: targets.map((target) => ({ target, expected: resolveSitePath(manifest, target) })) });
-  const { '/404.html': _, ...found } = SITE.files;
+  /** Requests to the site, with a redirects file if given. */
+  const requests = (name: string, targets: string[], redirects?: string) => {
+    const manifest = redirects === undefined ? SITE : { files: { ...SITE.files, [REDIRECTS_PATH]: siteFile(redirects, 'text/plain') } };
+    const bytes = redirects === undefined ? undefined : utf8(redirects);
+    return { name, manifest, ...(redirects === undefined ? {} : { redirects }), requests: targets.map((target) => ({ target, expected: resolveSitePath(manifest, target, bytes) })) };
+  };
+  const badRedirects = (name: string, text: string) => {
+    try {
+      parseRedirects(utf8(text));
+    } catch (e) {
+      return { name, text, reason: (e as Error).message.replace(/^invalid: /, '') };
+    }
+    throw new Error(`${name}: should be refused`);
+  };
   return {
-    description: 'Manifests of sites (11 §2): the text whose UTF-8 bytes were fetched, what the site\'s record says of them, and whether they are a valid manifest. And requests for paths in sites (11 §4), as they are in a URL, with the status and the path of the file each is answered with, or where it redirects.',
+    description: 'Manifests of sites (11 §2): the text whose UTF-8 bytes were fetched, what the site\'s record says of them, and whether they are a valid manifest. And requests for paths in sites (11 §4), as they are in a URL, with the status and the path of the file each is answered with, or where it redirects; redirects is the text of the site\'s /_redirects (11 §4.1). And texts that are no valid /_redirects.',
     manifests: [
       manifestCase('the site in Heidi\'s record in records.json', text),
-      of('one with a fallback, and members a later version added', { files: { '/index.html': { ...page, later: 1 } }, fallback: '/index.html', later: ['x'] }),
+      of('one with members a later version added', { files: { '/index.html': { ...page, later: 1 } }, later: ['x'] }),
       of('an empty file', { files: { '/empty.txt': siteFile('', 'text/plain') } }),
       of('a file whose CID is of a type this version doesn\'t support', { files: { '/index.html': { ...page, cid: SHA3_CID } } }),
       at('/.well-known/ankh'),
@@ -103,7 +115,6 @@ function siteVectors() {
       manifestCase('not JSON', '<!doctype html>'),
       of('no files', { files: {} }),
       of('files as an array', { files: [page] }),
-      of('a fallback that isn\'t a file', { files: { '/index.html': page }, fallback: '/app.html' }),
       at('index.html'), at('/'), at('/blog/'), at('//index.html'), at('/../index.html'), at('/a\\b'), at('/a\nb'),
       of('a file without its size', { files: { '/index.html': without(page, 'size') } }),
       of('a file without its type', { files: { '/index.html': without(page, 'type') } }),
@@ -111,9 +122,38 @@ function siteVectors() {
       of('a CID in hex', { files: { '/index.html': { ...page, cid: hex(cidHash(page.cid)) } } }),
     ],
     paths: [
-      requests('with a 404.html', SITE, ['/', '/index.html', '/about', '/about/', '/about?x=1', '/blog', '/blog?page=2', '/blog/', '/%C3%BCber%20uns.html', '/%61bout', '/About', '/none', '/%ff', '/%']),
-      requests('with a fallback', { ...SITE, fallback: '/index.html' }, ['/about', '/blog', '/none', '/none/deeper?x=1', '/%ff']),
-      requests('with neither', { files: found }, ['/', '/none']),
+      requests('with no redirects: a /404.html is only a file', ['/', '/index.html', '/about', '/about/', '/about?x=1', '/blog', '/blog?page=2', '/blog/', '/%C3%BCber%20uns.html', '/%61bout', '/About', '/none', '/404.html', '/%ff', '/%']),
+      requests('that routes in the browser', ['/about', '/blog', '/none', '/none/deeper?x=1', '/%ff', '/_redirects'], '/* /index.html 200\n'),
+      requests('with a page for paths not found', ['/', '/about', '/none', '/none/deeper'], '/* /404.html 404\n'),
+      requests('with every kind of rule, the first that matches used', [
+        '/old', '/old/', '/old?x=1', '/Old', '/temporary', '/other', '/post', '/kept',
+        '/posts/2026/hello', '/posts/2026/hello%20world', '/posts/2026', '/posts/2026/a/b', '/posts/2026/a%2Fb',
+        '/docs', '/docs/', '/docs/a', '/docs/a/b%3F?q=1', '/gone', '/law', '/lost', '/to-blog', '/%C3%BC', '/u', '/nothing',
+      ], [
+        '# from to status', '', '/old /about', '/old /never 302', '\t/temporary   /about\t302  ', '/other /about 303', '/post /about 307', '/kept /about 308\r',
+        '/posts/:year/:slug /articles/:slug-:year/:none', '/docs/* https://docs.example/en/:splat 302',
+        '/gone /404.html 410', '/law /missing.html 451', '/lost /missing.html 200', '/to-blog /blog/?x=1 200', '/%C3%BC /über', '/u /%C3%BCber%20uns.html 200',
+      ].join('\n')),
+      requests('with queries in its rules', ['/s', '/s?q=ankh', '/s?lang=de&q=a%20b', '/c/42?ref=x', '/f?a=1'], '/s /search?lang=en&all=1\n/c/:id https://shop.example/item?id=:id 302\n/f /about?b=2#top 302\n'),
+      requests('whose rule can\'t be made to go to another site', ['/x/evil.example', '/x//evil.example', '/x/%5Cevil.example', '/x/%2F%2Fevil.example', '/x/%2e%2e%2f%2fevil.example', '/x/a%3Fb%23c', '/y/evil.example'], '/x/* /:splat\n/y/* /:splat 200\n'),
+      requests('with a redirects file that isn\'t valid: an error, but not for files it has', ['/', '/about', '/blog', '/none'], '/* /index.html 200!\n'),
+      requests('with an empty redirects file', ['/', '/none'], ''),
+    ],
+    invalidRedirects: [
+      badRedirects('a rule with only a path', '/a\n'),
+      badRedirects('a rule with four parts, on the second line', '/a /b\n/a /b 301 x\n'),
+      badRedirects('a forced redirect', '/a /b 301!\n'),
+      badRedirects('a status rules can\'t have', '/a /b 500\n'),
+      badRedirects('a rule for something other than a path', 'a /b\n'),
+      badRedirects('a * before the end', '/a/*/b /c\n'),
+      badRedirects('a * that isn\'t a whole segment', '/a/b* /c\n'),
+      badRedirects('a name given twice', '/:a/:a /b\n'),
+      badRedirects('a name with a hyphen', '/:a-b /b\n'),
+      badRedirects('a segment named splat', '/:splat /b\n'),
+      badRedirects('bad percent-encoding', '/%zz /b\n'),
+      badRedirects('a URL with status 200', '/a https://example.com/ 200\n'),
+      badRedirects('a URL of another scheme', '/a javascript:alert(1)\n'),
+      badRedirects('a relative path to go to', '/a b\n'),
     ],
   };
 }

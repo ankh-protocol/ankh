@@ -367,6 +367,7 @@ One interface for browser, Unix socket, Android and relays ([07](../spec/07-sign
 Static websites: a record naming a manifest of files ([11](../spec/11-sites.md), [rationale](rationale.md#a-site-names-a-manifest)).
 
 - [x] The kind, the manifest, how paths are answered, and test vectors.
+- [x] Redirects, rewrites and pages for errors: `/_redirects`, as on IPFS ([11 §4.1](../spec/11-sites.md#41-redirects)).
 - [ ] Uploading: needs [media uploads](#media-uploads), and a key limited to one site that can also upload its files.
 - [ ] Gateways, for browsers that don't know Ankh: a host name for each site, within DNS's 63 characters a label, and one for a fixed version; what to do with long slots.
 - [ ] Domains of one's own ([web aliases](#profiles)).

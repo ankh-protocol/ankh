@@ -138,7 +138,7 @@ Named by their definition's hash: no registry
 | `22242` | `auth` ([05 §4](../spec/05-relays.md#4-authentication)) | regular |
 | `24133`, `23194`, `23195` | `channel-message` ([09 §2](../spec/09-channels.md#2-the-channel-message-kind)) | regular |
 | `30023` | `article` | its `d` tag |
-| `15128`, `35128` (NIP-5A) | `site` ([11](../spec/11-sites.md)): `path` tags go to its manifest, with each file's size and type; the `x` tag is the manifest's CID; `server` as `servers`, `description` as `summary`, `a` as `copiedFrom`; `A` and `app` are dropped | `""`, or its `d` tag |
+| `15128`, `35128` (NIP-5A) | `site` ([11](../spec/11-sites.md)): `path` tags go to its manifest, with each file's size and type; the `x` tag is the manifest's CID; `server` as `servers`, `description` as `summary`, `a` as `copiedFrom`; `A` and `app` are dropped. A `/404.html` needs a rule in `/_redirects`, `/* /404.html 404` ([11 §4.1](../spec/11-sites.md#41-redirects)) | `""`, or its `d` tag |
 | `5128` | none: a manifest's CID names a version for good ([11 §6](../spec/11-sites.md#6-publishing)) | |
 
 - Clients send the definition with every record

@@ -1,5 +1,5 @@
 {
-  "description": "Manifests of sites (11 §2): the text whose UTF-8 bytes were fetched, what the site's record says of them, and whether they are a valid manifest. And requests for paths in sites (11 §4), as they are in a URL, with the status and the path of the file each is answered with, or where it redirects.",
+  "description": "Manifests of sites (11 §2): the text whose UTF-8 bytes were fetched, what the site's record says of them, and whether they are a valid manifest. And requests for paths in sites (11 §4), as they are in a URL, with the status and the path of the file each is answered with, or where it redirects; redirects is the text of the site's /_redirects (11 §4.1). And texts that are no valid /_redirects.",
   "manifests": [
     {
       "name": "the site in Heidi's record in records.json",
@@ -11,11 +11,11 @@
       "valid": true
     },
     {
-      "name": "one with a fallback, and members a later version added",
-      "text": "{\"fallback\":\"/index.html\",\"files\":{\"/index.html\":{\"cid\":\"bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui\",\"later\":1,\"size\":35,\"type\":\"text/html\"}},\"later\":[\"x\"]}",
+      "name": "one with members a later version added",
+      "text": "{\"files\":{\"/index.html\":{\"cid\":\"bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui\",\"later\":1,\"size\":35,\"type\":\"text/html\"}},\"later\":[\"x\"]}",
       "manifest": {
-        "cid": "bafkreiagvtrywtj54h5vfjmnamykofoxih3j5iaaffciojbsimjz2qis5e",
-        "size": 173
+        "cid": "bafkreid2wgaeu7nnlhpya3eyx3vwlk3kvuli5pobd5xfhzeeeugimh5y5a",
+        "size": 148
       },
       "valid": true
     },
@@ -104,16 +104,6 @@
       },
       "valid": false,
       "reason": "manifest.files: must be an object with at least one file"
-    },
-    {
-      "name": "a fallback that isn't a file",
-      "text": "{\"fallback\":\"/app.html\",\"files\":{\"/index.html\":{\"cid\":\"bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui\",\"size\":35,\"type\":\"text/html\"}}}",
-      "manifest": {
-        "cid": "bafkreid77hzvo4jwixerpzzkknvgg5wlorces6c57sq2ukc2radscl3hom",
-        "size": 147
-      },
-      "valid": false,
-      "reason": "manifest.fallback: must be a path in files"
     },
     {
       "name": "a file at \"index.html\"",
@@ -228,7 +218,7 @@
   ],
   "paths": [
     {
-      "name": "with a 404.html",
+      "name": "with no redirects: a /404.html is only a file",
       "manifest": {
         "files": {
           "/index.html": {
@@ -288,8 +278,7 @@
         {
           "target": "/about/",
           "expected": {
-            "status": 404,
-            "path": "/404.html"
+            "status": 404
           }
         },
         {
@@ -337,14 +326,19 @@
         {
           "target": "/About",
           "expected": {
-            "status": 404,
-            "path": "/404.html"
+            "status": 404
           }
         },
         {
           "target": "/none",
           "expected": {
-            "status": 404,
+            "status": 404
+          }
+        },
+        {
+          "target": "/404.html",
+          "expected": {
+            "status": 200,
             "path": "/404.html"
           }
         },
@@ -363,7 +357,7 @@
       ]
     },
     {
-      "name": "with a fallback",
+      "name": "that routes in the browser",
       "manifest": {
         "files": {
           "/index.html": {
@@ -395,10 +389,15 @@
             "cid": "bafkreia24bck7xozwzu7bjps7oso2a4phrx373badbnoqismnppoxkkvr4",
             "size": 39,
             "type": "text/html"
+          },
+          "/_redirects": {
+            "cid": "bafkreidag2md4x6ab4awtspjhgyyc3wxohxoadrh6l6mkf5ydecbiyfz54",
+            "size": 19,
+            "type": "text/plain"
           }
-        },
-        "fallback": "/index.html"
+        }
       },
+      "redirects": "/* /index.html 200\n",
       "requests": [
         {
           "target": "/about",
@@ -433,11 +432,18 @@
           "expected": {
             "status": 404
           }
+        },
+        {
+          "target": "/_redirects",
+          "expected": {
+            "status": 200,
+            "path": "/_redirects"
+          }
         }
       ]
     },
     {
-      "name": "with neither",
+      "name": "with a page for paths not found",
       "manifest": {
         "files": {
           "/index.html": {
@@ -464,9 +470,542 @@
             "cid": "bafkreieomcn3ohbaxbmmo7yot6ilweyz3ochpmj7t6lf6gq6dbjex5iiqe",
             "size": 11,
             "type": "text/javascript"
+          },
+          "/404.html": {
+            "cid": "bafkreia24bck7xozwzu7bjps7oso2a4phrx373badbnoqismnppoxkkvr4",
+            "size": 39,
+            "type": "text/html"
+          },
+          "/_redirects": {
+            "cid": "bafkreicehwii3lgf4apkrjr2ddfpwbfyszrw5g3kticn4ltje7gcclxtjy",
+            "size": 17,
+            "type": "text/plain"
           }
         }
       },
+      "redirects": "/* /404.html 404\n",
+      "requests": [
+        {
+          "target": "/",
+          "expected": {
+            "status": 200,
+            "path": "/index.html"
+          }
+        },
+        {
+          "target": "/about",
+          "expected": {
+            "status": 200,
+            "path": "/about"
+          }
+        },
+        {
+          "target": "/none",
+          "expected": {
+            "status": 404,
+            "path": "/404.html"
+          }
+        },
+        {
+          "target": "/none/deeper",
+          "expected": {
+            "status": 404,
+            "path": "/404.html"
+          }
+        }
+      ]
+    },
+    {
+      "name": "with every kind of rule, the first that matches used",
+      "manifest": {
+        "files": {
+          "/index.html": {
+            "cid": "bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui",
+            "size": 35,
+            "type": "text/html"
+          },
+          "/about": {
+            "cid": "bafkreifhootg56y26u4dzcwwxwru7ralwburqpvxmncuv2e4rncrfqru4m",
+            "size": 35,
+            "type": "text/html"
+          },
+          "/blog/index.html": {
+            "cid": "bafkreicgb75f5ezbwo73ngleddzdyenvf63itaffo3eoclz5xynqkixsra",
+            "size": 34,
+            "type": "text/html"
+          },
+          "/über uns.html": {
+            "cid": "bafkreihbbsnnii6cwkyqvltuwdzmjsc7gej55goggmcamo2hdj7khflqkq",
+            "size": 39,
+            "type": "text/html"
+          },
+          "/app.js": {
+            "cid": "bafkreieomcn3ohbaxbmmo7yot6ilweyz3ochpmj7t6lf6gq6dbjex5iiqe",
+            "size": 11,
+            "type": "text/javascript"
+          },
+          "/404.html": {
+            "cid": "bafkreia24bck7xozwzu7bjps7oso2a4phrx373badbnoqismnppoxkkvr4",
+            "size": 39,
+            "type": "text/html"
+          },
+          "/_redirects": {
+            "cid": "bafkreihtjhmvdl7nasaqgkjvcpcm3x37ezbnuah65bcnpp7efnvnlquffi",
+            "size": 350,
+            "type": "text/plain"
+          }
+        }
+      },
+      "redirects": "# from to status\n\n/old /about\n/old /never 302\n\t/temporary   /about\t302  \n/other /about 303\n/post /about 307\n/kept /about 308\r\n/posts/:year/:slug /articles/:slug-:year/:none\n/docs/* https://docs.example/en/:splat 302\n/gone /404.html 410\n/law /missing.html 451\n/lost /missing.html 200\n/to-blog /blog/?x=1 200\n/%C3%BC /über\n/u /%C3%BCber%20uns.html 200",
+      "requests": [
+        {
+          "target": "/old",
+          "expected": {
+            "status": 301,
+            "location": "/about"
+          }
+        },
+        {
+          "target": "/old/",
+          "expected": {
+            "status": 301,
+            "location": "/about"
+          }
+        },
+        {
+          "target": "/old?x=1",
+          "expected": {
+            "status": 301,
+            "location": "/about?x=1"
+          }
+        },
+        {
+          "target": "/Old",
+          "expected": {
+            "status": 404
+          }
+        },
+        {
+          "target": "/temporary",
+          "expected": {
+            "status": 302,
+            "location": "/about"
+          }
+        },
+        {
+          "target": "/other",
+          "expected": {
+            "status": 303,
+            "location": "/about"
+          }
+        },
+        {
+          "target": "/post",
+          "expected": {
+            "status": 307,
+            "location": "/about"
+          }
+        },
+        {
+          "target": "/kept",
+          "expected": {
+            "status": 308,
+            "location": "/about"
+          }
+        },
+        {
+          "target": "/posts/2026/hello",
+          "expected": {
+            "status": 301,
+            "location": "/articles/hello-2026/:none"
+          }
+        },
+        {
+          "target": "/posts/2026/hello%20world",
+          "expected": {
+            "status": 301,
+            "location": "/articles/hello%20world-2026/:none"
+          }
+        },
+        {
+          "target": "/posts/2026",
+          "expected": {
+            "status": 404
+          }
+        },
+        {
+          "target": "/posts/2026/a/b",
+          "expected": {
+            "status": 404
+          }
+        },
+        {
+          "target": "/posts/2026/a%2Fb",
+          "expected": {
+            "status": 404
+          }
+        },
+        {
+          "target": "/docs",
+          "expected": {
+            "status": 404
+          }
+        },
+        {
+          "target": "/docs/",
+          "expected": {
+            "status": 404
+          }
+        },
+        {
+          "target": "/docs/a",
+          "expected": {
+            "status": 302,
+            "location": "https://docs.example/en/a"
+          }
+        },
+        {
+          "target": "/docs/a/b%3F?q=1",
+          "expected": {
+            "status": 302,
+            "location": "https://docs.example/en/a/b%3F?q=1"
+          }
+        },
+        {
+          "target": "/gone",
+          "expected": {
+            "status": 410,
+            "path": "/404.html"
+          }
+        },
+        {
+          "target": "/law",
+          "expected": {
+            "status": 451
+          }
+        },
+        {
+          "target": "/lost",
+          "expected": {
+            "status": 404
+          }
+        },
+        {
+          "target": "/to-blog",
+          "expected": {
+            "status": 200,
+            "path": "/blog/index.html"
+          }
+        },
+        {
+          "target": "/%C3%BC",
+          "expected": {
+            "status": 301,
+            "location": "/%C3%BCber"
+          }
+        },
+        {
+          "target": "/u",
+          "expected": {
+            "status": 200,
+            "path": "/über uns.html"
+          }
+        },
+        {
+          "target": "/nothing",
+          "expected": {
+            "status": 404
+          }
+        }
+      ]
+    },
+    {
+      "name": "with queries in its rules",
+      "manifest": {
+        "files": {
+          "/index.html": {
+            "cid": "bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui",
+            "size": 35,
+            "type": "text/html"
+          },
+          "/about": {
+            "cid": "bafkreifhootg56y26u4dzcwwxwru7ralwburqpvxmncuv2e4rncrfqru4m",
+            "size": 35,
+            "type": "text/html"
+          },
+          "/blog/index.html": {
+            "cid": "bafkreicgb75f5ezbwo73ngleddzdyenvf63itaffo3eoclz5xynqkixsra",
+            "size": 34,
+            "type": "text/html"
+          },
+          "/über uns.html": {
+            "cid": "bafkreihbbsnnii6cwkyqvltuwdzmjsc7gej55goggmcamo2hdj7khflqkq",
+            "size": 39,
+            "type": "text/html"
+          },
+          "/app.js": {
+            "cid": "bafkreieomcn3ohbaxbmmo7yot6ilweyz3ochpmj7t6lf6gq6dbjex5iiqe",
+            "size": 11,
+            "type": "text/javascript"
+          },
+          "/404.html": {
+            "cid": "bafkreia24bck7xozwzu7bjps7oso2a4phrx373badbnoqismnppoxkkvr4",
+            "size": 39,
+            "type": "text/html"
+          },
+          "/_redirects": {
+            "cid": "bafkreia7ewitpldmtnuxm7x2izc34udhebmdarf377yntl3ccf5ns22ium",
+            "size": 91,
+            "type": "text/plain"
+          }
+        }
+      },
+      "redirects": "/s /search?lang=en&all=1\n/c/:id https://shop.example/item?id=:id 302\n/f /about?b=2#top 302\n",
+      "requests": [
+        {
+          "target": "/s",
+          "expected": {
+            "status": 301,
+            "location": "/search?lang=en&all=1"
+          }
+        },
+        {
+          "target": "/s?q=ankh",
+          "expected": {
+            "status": 301,
+            "location": "/search?lang=en&all=1&q=ankh"
+          }
+        },
+        {
+          "target": "/s?lang=de&q=a%20b",
+          "expected": {
+            "status": 301,
+            "location": "/search?all=1&lang=de&q=a%20b"
+          }
+        },
+        {
+          "target": "/c/42?ref=x",
+          "expected": {
+            "status": 302,
+            "location": "https://shop.example/item?id=42&ref=x"
+          }
+        },
+        {
+          "target": "/f?a=1",
+          "expected": {
+            "status": 302,
+            "location": "/about?b=2&a=1#top"
+          }
+        }
+      ]
+    },
+    {
+      "name": "whose rule can't be made to go to another site",
+      "manifest": {
+        "files": {
+          "/index.html": {
+            "cid": "bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui",
+            "size": 35,
+            "type": "text/html"
+          },
+          "/about": {
+            "cid": "bafkreifhootg56y26u4dzcwwxwru7ralwburqpvxmncuv2e4rncrfqru4m",
+            "size": 35,
+            "type": "text/html"
+          },
+          "/blog/index.html": {
+            "cid": "bafkreicgb75f5ezbwo73ngleddzdyenvf63itaffo3eoclz5xynqkixsra",
+            "size": 34,
+            "type": "text/html"
+          },
+          "/über uns.html": {
+            "cid": "bafkreihbbsnnii6cwkyqvltuwdzmjsc7gej55goggmcamo2hdj7khflqkq",
+            "size": 39,
+            "type": "text/html"
+          },
+          "/app.js": {
+            "cid": "bafkreieomcn3ohbaxbmmo7yot6ilweyz3ochpmj7t6lf6gq6dbjex5iiqe",
+            "size": 11,
+            "type": "text/javascript"
+          },
+          "/404.html": {
+            "cid": "bafkreia24bck7xozwzu7bjps7oso2a4phrx373badbnoqismnppoxkkvr4",
+            "size": 39,
+            "type": "text/html"
+          },
+          "/_redirects": {
+            "cid": "bafkreicqsmwlhrqnmqrnbg7m6bcefxcrkvneibm6bedboavmdllhpjyafi",
+            "size": 30,
+            "type": "text/plain"
+          }
+        }
+      },
+      "redirects": "/x/* /:splat\n/y/* /:splat 200\n",
+      "requests": [
+        {
+          "target": "/x/evil.example",
+          "expected": {
+            "status": 301,
+            "location": "/evil.example"
+          }
+        },
+        {
+          "target": "/x//evil.example",
+          "expected": {
+            "status": 301,
+            "location": "/evil.example"
+          }
+        },
+        {
+          "target": "/x/%5Cevil.example",
+          "expected": {
+            "status": 301,
+            "location": "/%5Cevil.example"
+          }
+        },
+        {
+          "target": "/x/%2F%2Fevil.example",
+          "expected": {
+            "status": 301,
+            "location": "/evil.example"
+          }
+        },
+        {
+          "target": "/x/%2e%2e%2f%2fevil.example",
+          "expected": {
+            "status": 301,
+            "location": "/evil.example"
+          }
+        },
+        {
+          "target": "/x/a%3Fb%23c",
+          "expected": {
+            "status": 301,
+            "location": "/a%3Fb%23c"
+          }
+        },
+        {
+          "target": "/y/evil.example",
+          "expected": {
+            "status": 404
+          }
+        }
+      ]
+    },
+    {
+      "name": "with a redirects file that isn't valid: an error, but not for files it has",
+      "manifest": {
+        "files": {
+          "/index.html": {
+            "cid": "bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui",
+            "size": 35,
+            "type": "text/html"
+          },
+          "/about": {
+            "cid": "bafkreifhootg56y26u4dzcwwxwru7ralwburqpvxmncuv2e4rncrfqru4m",
+            "size": 35,
+            "type": "text/html"
+          },
+          "/blog/index.html": {
+            "cid": "bafkreicgb75f5ezbwo73ngleddzdyenvf63itaffo3eoclz5xynqkixsra",
+            "size": 34,
+            "type": "text/html"
+          },
+          "/über uns.html": {
+            "cid": "bafkreihbbsnnii6cwkyqvltuwdzmjsc7gej55goggmcamo2hdj7khflqkq",
+            "size": 39,
+            "type": "text/html"
+          },
+          "/app.js": {
+            "cid": "bafkreieomcn3ohbaxbmmo7yot6ilweyz3ochpmj7t6lf6gq6dbjex5iiqe",
+            "size": 11,
+            "type": "text/javascript"
+          },
+          "/404.html": {
+            "cid": "bafkreia24bck7xozwzu7bjps7oso2a4phrx373badbnoqismnppoxkkvr4",
+            "size": 39,
+            "type": "text/html"
+          },
+          "/_redirects": {
+            "cid": "bafkreicljzqawcgpoamlrvackeyksofq4isk3vecwjhceqfkepyh53y4ty",
+            "size": 20,
+            "type": "text/plain"
+          }
+        }
+      },
+      "redirects": "/* /index.html 200!\n",
+      "requests": [
+        {
+          "target": "/",
+          "expected": {
+            "status": 200,
+            "path": "/index.html"
+          }
+        },
+        {
+          "target": "/about",
+          "expected": {
+            "status": 200,
+            "path": "/about"
+          }
+        },
+        {
+          "target": "/blog",
+          "expected": {
+            "status": 308,
+            "location": "/blog/"
+          }
+        },
+        {
+          "target": "/none",
+          "expected": {
+            "status": 500
+          }
+        }
+      ]
+    },
+    {
+      "name": "with an empty redirects file",
+      "manifest": {
+        "files": {
+          "/index.html": {
+            "cid": "bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui",
+            "size": 35,
+            "type": "text/html"
+          },
+          "/about": {
+            "cid": "bafkreifhootg56y26u4dzcwwxwru7ralwburqpvxmncuv2e4rncrfqru4m",
+            "size": 35,
+            "type": "text/html"
+          },
+          "/blog/index.html": {
+            "cid": "bafkreicgb75f5ezbwo73ngleddzdyenvf63itaffo3eoclz5xynqkixsra",
+            "size": 34,
+            "type": "text/html"
+          },
+          "/über uns.html": {
+            "cid": "bafkreihbbsnnii6cwkyqvltuwdzmjsc7gej55goggmcamo2hdj7khflqkq",
+            "size": 39,
+            "type": "text/html"
+          },
+          "/app.js": {
+            "cid": "bafkreieomcn3ohbaxbmmo7yot6ilweyz3ochpmj7t6lf6gq6dbjex5iiqe",
+            "size": 11,
+            "type": "text/javascript"
+          },
+          "/404.html": {
+            "cid": "bafkreia24bck7xozwzu7bjps7oso2a4phrx373badbnoqismnppoxkkvr4",
+            "size": 39,
+            "type": "text/html"
+          },
+          "/_redirects": {
+            "cid": "bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku",
+            "size": 0,
+            "type": "text/plain"
+          }
+        }
+      },
+      "redirects": "",
       "requests": [
         {
           "target": "/",
@@ -482,6 +1021,78 @@
           }
         }
       ]
+    }
+  ],
+  "invalidRedirects": [
+    {
+      "name": "a rule with only a path",
+      "text": "/a\n",
+      "reason": "redirects, line 1: must be a path, where it goes, and optionally a status"
+    },
+    {
+      "name": "a rule with four parts, on the second line",
+      "text": "/a /b\n/a /b 301 x\n",
+      "reason": "redirects, line 2: must be a path, where it goes, and optionally a status"
+    },
+    {
+      "name": "a forced redirect",
+      "text": "/a /b 301!\n",
+      "reason": "redirects, line 1: 301! is not a status it can have"
+    },
+    {
+      "name": "a status rules can't have",
+      "text": "/a /b 500\n",
+      "reason": "redirects, line 1: 500 is not a status it can have"
+    },
+    {
+      "name": "a rule for something other than a path",
+      "text": "a /b\n",
+      "reason": "redirects, line 1: what it matches must start with /"
+    },
+    {
+      "name": "a * before the end",
+      "text": "/a/*/b /c\n",
+      "reason": "redirects, line 1: * must be the last segment"
+    },
+    {
+      "name": "a * that isn't a whole segment",
+      "text": "/a/b* /c\n",
+      "reason": "redirects, line 1: * must be the last segment"
+    },
+    {
+      "name": "a name given twice",
+      "text": "/:a/:a /b\n",
+      "reason": "redirects, line 1: :a is given twice"
+    },
+    {
+      "name": "a name with a hyphen",
+      "text": "/:a-b /b\n",
+      "reason": "redirects, line 1: :a-b is not a name it can give"
+    },
+    {
+      "name": "a segment named splat",
+      "text": "/:splat /b\n",
+      "reason": "redirects, line 1: :splat is not a name it can give"
+    },
+    {
+      "name": "bad percent-encoding",
+      "text": "/%zz /b\n",
+      "reason": "redirects, line 1: what it matches is not percent-encoded UTF-8"
+    },
+    {
+      "name": "a URL with status 200",
+      "text": "/a https://example.com/ 200\n",
+      "reason": "redirects, line 1: a rule with status 200 must go to a path in the site"
+    },
+    {
+      "name": "a URL of another scheme",
+      "text": "/a javascript:alert(1)\n",
+      "reason": "redirects, line 1: it must go to a path that starts with /, or an http, https, ipfs or ipns URL"
+    },
+    {
+      "name": "a relative path to go to",
+      "text": "/a b\n",
+      "reason": "redirects, line 1: it must go to a path that starts with /, or an http, https, ipfs or ipns URL"
     }
   ]
 }

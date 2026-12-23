@@ -1280,8 +1280,25 @@ lists them in the event.
   extension suggests. Blob servers often guess, or don't know. `/about` can be
   a page, with no `.html`.
 
-**`fallback` is said, not guessed.** Sites that route in the browser otherwise
-copy `index.html` to `404.html`, and every page is served as an error.
+**Unknown paths are answered by `_redirects`**, as on IPFS
+([11 §4.1](../spec/11-sites.md#41-redirects)), not by a file named `404.html`,
+as in NIP-5A.
+
+- Sites that route in the browser would copy `index.html` to `404.html`, and
+  every page would be served as an error. `/* /index.html 200` says what they
+  mean.
+- Moved pages can redirect, so links to them last.
+- The format is Netlify's, which site builders already write, and IPFS has
+  specified the part that needs no server. A site with one works on both.
+- It is a file, so a manifest only lists files, and the rules can grow without
+  a change to it.
+- What IPFS's document leaves open, how paths are decoded and what `*` matches,
+  is as its gateways do it. Where we are stricter: what a rule matched is
+  encoded in `to`, and can't turn a path into another site's address, as
+  `//evil.example` would; and a rule that could never work is an error.
+
+Rejected: a `fallback` member in the manifest, which does one of these things
+and would need another member for each of the others.
 
 **One origin per address**, not per author, since an author's sites may hold
 others' code, and not per version, since an update would lose what readers
