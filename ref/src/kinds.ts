@@ -56,7 +56,7 @@ export interface Type {
   ratchet?: boolean;
   /** An id's or address's, as a field or a field's array's elements: what the record it names must be (04 §3.3). */
   target?: Target;
-  /** An id's or address's with a target in the same space: publishing the record deletes what it names, which its author may delete (04 §3.3, §6). */
+  /** An id's or address's with a target in the same space, or an identity's: publishing the record deletes what it names, or an identity's records, which its author may delete (04 §3.3, §6). */
   deletes?: true;
   index?: string[];
 }
@@ -201,10 +201,11 @@ export const DELETION_DEFINITION: Definition = {
   storage: 'regular',
   expires: 'forbidden',
   deleters: [],
-  requiredAny: ['ids', 'addresses'],
+  requiredAny: ['ids', 'addresses', 'identities'],
   fields: {
     ids: { type: 'array', of: { type: 'id', target: { space: 'same' }, deletes: true }, min: 1, max: 256, unique: true, index: ['exact'] },
     addresses: { type: 'array', of: { type: 'address', target: { space: 'same' }, deletes: true }, min: 1, max: 256, unique: true, index: ['exact'] },
+    identities: { type: 'array', of: { type: 'identity', deletes: true }, min: 1, max: 256, unique: true, index: ['exact'] },
     content: { type: 'string' },
   },
 };
@@ -879,7 +880,7 @@ const TAKES: Record<TypeName, { optional: string[]; required?: string[] }> = {
   integer: { optional: ['min', 'max'] },
   boolean: { optional: [] },
   timestamp: { optional: [] },
-  identity: { optional: [] },
+  identity: { optional: ['deletes'] },
   id: { optional: ['target', 'deletes'] },
   address: { optional: ['target', 'deletes'] },
   cid: { optional: ['from'] },
@@ -1017,13 +1018,13 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
     }
   }
   if (t.from !== undefined && where !== 'definition.slot') fail('invalid', `${where}: only a slot takes from`);
-  if (t.target !== undefined) {
-    if (!/^definition\.fields\.[^.]+(\.of)?$/.test(where)) fail('invalid', `${where}: only a field's type, or its array's elements', takes target`);
-  }
+  const inField = /^definition\.fields\.[^.]+(\.of)?$/.test(where);
+  if (t.target !== undefined && !inField) fail('invalid', `${where}: only a field's type, or its array's elements', takes target`);
   if (t.deletes !== undefined) {
     if ((t.deletes as boolean) === false) fail('invalid', `${where}.deletes: true, or absent`);
-    // A deletion reaches only its own space (10 §2); a target is only on a field or its array's elements, so deletes is too.
-    if (t.target?.space !== 'same') fail('invalid', `${where}.deletes: only with a target whose space is same`);
+    if (!inField) fail('invalid', `${where}: only a field's type, or its array's elements', takes deletes`);
+    // A record named one by one is in the deletion's space (10 §2). An identity is in none.
+    if (t.type !== 'identity' && t.target?.space !== 'same') fail('invalid', `${where}.deletes: only with a target whose space is same`);
   }
   if (t.ratchet !== undefined) {
     if (!/^definition\.fields\.[^.]+$/.test(where) || d.storage !== 'addressable') fail('invalid', `${where}: only a field of an addressable kind takes ratchet`);
@@ -1159,19 +1160,27 @@ export function slotFrom(d: Definition, body: Record<string, unknown>): string |
   return cidOf(o);
 }
 
+/** What a record names in a field with `target` or `deletes` (04 §3.3). An identity has no target. */
+export interface Named {
+  value: string;
+  type: 'id' | 'address' | 'identity';
+  target: Target;
+  deletes: boolean;
+}
+
 /**
- * 04 §3.3: the ids and addresses a valid body names in fields with `target`,
- * each with its target and whether it deletes what it names, as a field or a
- * field's array's elements.
+ * 04 §3.3: what a valid body names in fields with `target` or `deletes`, each
+ * with its target and whether the record deletes it, as a field or a field's
+ * array's elements.
  */
-export function targetsOf(d: Definition, body: Record<string, unknown>): { value: string; type: 'id' | 'address'; target: Target; deletes: boolean }[] {
-  const out: { value: string; type: 'id' | 'address'; target: Target; deletes: boolean }[] = [];
+export function targetsOf(d: Definition, body: Record<string, unknown>): Named[] {
+  const out: Named[] = [];
   for (const [name, t] of Object.entries(d.fields)) {
     if (!Object.hasOwn(body, name)) continue;
     const one = t.type === 'array' ? t.of! : t;
-    if (one.target === undefined || (one.type !== 'id' && one.type !== 'address')) continue;
+    if ((one.target === undefined && one.deletes !== true) || (one.type !== 'id' && one.type !== 'address' && one.type !== 'identity')) continue;
     const v = body[name];
-    for (const x of Array.isArray(v) ? v : [v]) out.push({ value: x as string, type: one.type, target: one.target, deletes: one.deletes === true });
+    for (const x of Array.isArray(v) ? v : [v]) out.push({ value: x as string, type: one.type, target: one.target ?? {}, deletes: one.deletes === true });
   }
   return out;
 }

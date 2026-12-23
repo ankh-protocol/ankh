@@ -415,7 +415,8 @@ function kindVectors() {
     { name: 'deletes in a kind that isn\'t stored', definition: regular({ id: { type: 'id', target: { space: 'same' }, deletes: true } }, { deleters: [], expires: 'forbidden', publish: 'pass' }) },
     { name: 'deletes in a kind with readers', definition: regular({ id: { type: 'id', target: { space: 'same' }, deletes: true } }, { deleters: [], expires: 'forbidden', space: 'forbidden', readers: ['author'] }) },
     { name: 'deletes without a target in the same space', definition: regular({ id: { type: 'id', deletes: true } }, { deleters: [], expires: 'forbidden' }) },
-    { name: 'deletes on an identity', definition: regular({ who: { type: 'identity', deletes: true } }, { deleters: [], expires: 'forbidden' }) },
+    { name: 'deletes on an identity that isn\'t a field or its array\'s elements', definition: regular({ o: { type: 'object', fields: { who: { type: 'identity', deletes: true } } } }, { deleters: [], expires: 'forbidden' }) },
+    { name: 'a target on an identity', definition: regular({ who: { type: 'identity', target: { space: 'same' }, deletes: true } }, { deleters: [], expires: 'forbidden' }) },
     { name: 'target.deletable, which deletes replaced', definition: regular({ id: { type: 'id', target: { space: 'same', deletable: true } } }) },
     { name: 'the old boolean deletable', definition: regular({}, { deletable: false }) },
     { name: 'readers in a kind whose records may be in a space', definition: regular({ to: { type: 'identity', index: ['exact'] } }, { readers: ['body.to'], required: ['to'] }) },
@@ -698,6 +699,8 @@ function keyVectors() {
     { name: 'a correction, a kind with a field that deletes, naming that statement, which it deletes: valid', record: regular(1, { at: 360_600, kind: K.correction, body: { content: 'It is on Friday.', replaces: mistaken.id } }) },
     { name: 'a correction naming nothing to delete: valid', record: regular(1, { at: 360_700, kind: K.correction, body: { content: 'It is at noon.' } }) },
     { name: 'a deletion naming an identity among its addresses: invalid', record: regular(1, { at: 361_000, kind: DELETION_KIND, body: { addresses: [ivy.identity] } }) },
+    { name: 'a deletion of all its author\'s records, by their identity, dated before any of them: valid', record: regular(1, { at: -1_000, kind: DELETION_KIND, body: { identities: [id] } }) },
+    { name: 'a deletion of all Ivy\'s records, by another author: invalid', record: regular(1, { at: 361_100, kind: DELETION_KIND, body: { identities: [ivy.identity] } }) },
     { name: 'a deletion naming an address among its ids: invalid', record: regular(1, { at: 361_500, kind: DELETION_KIND, body: { ids: [formatAddress(id, K.article, slot)] } }) },
     { name: 'a deletion naming nothing: invalid', record: regular(1, { at: 361_600, kind: DELETION_KIND, body: { content: 'Nothing.' } }) },
     { name: 'a deletion naming Ivy\'s post: invalid, since it isn\'t its author\'s', record: regular(1, { at: 361_700, kind: DELETION_KIND, body: { addresses: [ivyPostAddress] } }) },
@@ -1106,6 +1109,8 @@ function keyVectors() {
   const v2d = byIvy(600_650, v1.slot!, lounge, 'First, edited on a slow clock.', v1);
   const judyNote = createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.note, published: at(601_000), space: den, body: { content: 'Never mind.' } });
   const judyDeletes = createRecord({ author: judy.identity, signer: judy.signing(0), kind: DELETION_KIND, published: at(601_100), space: den, body: { ids: [judyNote.id] } });
+  const everyone = (who: typeof judy, ms: number, whose: string, space?: string, n = 0) =>
+    createRecord({ author: who.identity, signer: who.signing(n), kind: DELETION_KIND, published: at(ms), space, body: { identities: [whose] } });
   const publisher = new Store(() => T0 + 20_000_000_000);
   teach(publisher);
   for (const e of [...keyRecords, judyKey]) publisher.put(e);
@@ -1134,6 +1139,13 @@ function keyVectors() {
     step('another edit of the first version, made without seeing the first, sent anonymously, who may see the space but not read it: nothing about the version it overwrote', v2b),
     step('a third edit of the first version, sent by Ivy, who may read it: overwrote names the version it replaced without naming it', v2c, ivy.identity),
     step('an edit of the first version dated before the current one, sent by Ivy: kept as history, and current names the current version', v2d, ivy.identity),
+    step('a deletion in the listed space of all Ivy\'s records there, by Judy, who has no role: restricted', everyone(judy, 601_200, ivy.identity, lounge), judy.identity),
+    step('the same by the owner', everyone(heidi, 601_300, ivy.identity, lounge, 1), id),
+    step('the latest of Ivy\'s edits again: deleted', v2c, ivy.identity),
+    step('a post by Ivy there published after the deletion: taken, as Ivy is still a member', byIvy(601_400, 'b7qnt2rk5wzfa', lounge, 'Sorry.'), ivy.identity),
+    step('a deletion of all Ivy\'s records, everywhere, by Ivy', everyone(ivy, 601_500, ivy.identity)),
+    step('Ivy\'s post in the hidden space again: deleted, though the deletion was public', ivyDen, ivy.identity),
+    step('a public post of Ivy\'s that the relay never had, published before the deletion: deleted', ivyPost),
   ];
 
   // Challenges (05 §4.1): a relay asking 16 bits of posts, and 8 of requests, as auth records' work.

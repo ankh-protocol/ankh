@@ -46,7 +46,7 @@ const regular = (fields: Record<string, unknown>, more: Record<string, unknown> 
 
 test('the kinds the spec defines have the ids it lists (04 §3.7, §7)', () => {
   assert.equal(KEY_KIND, 'bafkreiguhwrlfqb6khgozgqyc34fik4elql463dv2cs4hejfv7rvdm4kgm');
-  assert.equal(DELETION_KIND, 'bafkreifjvj3rxjpvx7gd4e3cl57bzrlkphud3gsgwjcpgj2dqeramwrmsa');
+  assert.equal(DELETION_KIND, 'bafkreidzswnu5gkb6oqnykjgzhsxxh5ucsggqp55g7q4zcsfhtf4xg3nmi');
   assert.equal(AUTH_KIND, 'bafkreif64jqbahyzjuwlagzsvwi67o2c6a33qca4jh35dkuwnrbv7u75h4');
   assert.equal(PROFILE_KIND, 'bafkreicexefplejnsc6ye3gxlc5i5anleowupumbttxzpbcgocgnz72may');
   assert.equal(PAYMENT_METHODS_KIND, 'bafkreifo5usjyfok76e4bixrugwr7wkzcvygp5wz2nxnghpgqujg3j35wm');

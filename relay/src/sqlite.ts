@@ -69,7 +69,7 @@ CREATE INDEX IF NOT EXISTS terms_updated ON terms (field, value, updated, tie, s
 CREATE INDEX IF NOT EXISTS terms_seq ON terms (seq, field, value);
 CREATE INDEX IF NOT EXISTS terms_sorted ON terms (field, value, tie, seq, current) WHERE substr(field, -1) = '~';
 CREATE VIRTUAL TABLE IF NOT EXISTS fts USING fts5 (content, tokenize = "unicode61 remove_diacritics 0");
-CREATE TABLE IF NOT EXISTS tombstones (address TEXT PRIMARY KEY, time TEXT NOT NULL) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS tombstones (name TEXT PRIMARY KEY, time TEXT NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS deleted (id TEXT NOT NULL, by TEXT NOT NULL, PRIMARY KEY (id, by)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS removed (id TEXT NOT NULL, space TEXT NOT NULL, PRIMARY KEY (id, space)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS definitions (kind TEXT PRIMARY KEY, json TEXT NOT NULL) WITHOUT ROWID;
@@ -84,6 +84,8 @@ const TIMES = new Set(['published', 'updated', 'expires']);
 const AUTHOR_KIND = 'author+kind';
 /** What a record deletes, its `meta.deletes` (05 §2.2). */
 const DELETES = 'deletes';
+/** Who may delete a record besides its author (04 §3.2). */
+const DELETER = 'deleter';
 const PREFIX = '^';
 /** After a body path, the terms of a path indexed `sort`, read in value order (04 §3.4). */
 const SORTED = '~';
@@ -106,7 +108,7 @@ const GREATEST = '\u{10FFFF}';
 const ABOVE_VALUES = new Uint8Array([0xff]);
 
 /** Changed whenever the schema is, so that an older database is refused rather than misread. */
-const SCHEMA_VERSION = 10;
+const SCHEMA_VERSION = 11;
 
 const TRUE = new Uint8Array([1]);
 const FALSE = new Uint8Array([0]);
@@ -368,7 +370,7 @@ export class SqliteBackend implements Backend {
     return (this.st('SELECT json FROM records WHERE address = ?').all(address) as { json: string }[]).map((r) => JSON.parse(r.json) as AnkhRecord);
   }
 
-  insert(e: AnkhRecord, received: string, index: IndexMap, indexed: Record<string, unknown>, deletes: readonly string[]): void {
+  insert(e: AnkhRecord, received: string, index: IndexMap, indexed: Record<string, unknown>, deletes: readonly string[], deleters: readonly string[]): void {
     this.transaction(() => {
       const address = isAddressable(e) ? addressOf(e) : null;
       const updated = e.updated ?? e.published;
@@ -384,6 +386,7 @@ export class SqliteBackend implements Backend {
       }
       if (address !== null) terms.push(['address', address]);
       for (const x of deletes) terms.push([DELETES, x]);
+      for (const x of new Set(deleters)) terms.push([DELETER, x]);
       const text: string[] = [];
       for (const [path, modes] of index) {
         const values = scalars(valuesAt(indexed, path));
@@ -454,12 +457,26 @@ export class SqliteBackend implements Backend {
     return ids.length;
   }
 
-  tombstone(address: string): string | undefined {
-    return (this.st('SELECT time FROM tombstones WHERE address = ?').get(address) as { time: string } | undefined)?.time;
+  /** Read a batch at a time, in the order of `terms_published`, so that the Store may delete what it's given. */
+  *involving(who: string, until: string): Iterable<AnkhRecord> {
+    for (const field of ['author', DELETER]) {
+      for (let published = LEAST, tie = LEAST; ; ) {
+        const rows = this.st(
+          'SELECT t.published, t.tie, r.json FROM terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND t.value = ? AND t.published <= ? AND (t.published, t.tie) > (?, ?) ORDER BY t.published, t.tie LIMIT 256',
+        ).all(field, who, until, published, tie) as { published: string; tie: string; json: string }[];
+        for (const r of rows) yield JSON.parse(r.json) as AnkhRecord;
+        if (rows.length < 256) break;
+        ({ published, tie } = rows.at(-1)!);
+      }
+    }
   }
 
-  setTombstone(address: string, time: string): void {
-    this.st('INSERT INTO tombstones (address, time) VALUES (?, ?) ON CONFLICT (address) DO UPDATE SET time = excluded.time').run(address, time);
+  tombstone(name: string): string | undefined {
+    return (this.st('SELECT time FROM tombstones WHERE name = ?').get(name) as { time: string } | undefined)?.time;
+  }
+
+  setTombstone(name: string, time: string): void {
+    this.st('INSERT INTO tombstones (name, time) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET time = excluded.time').run(name, time);
   }
 
   isDeleted(id: string, by: string): boolean {

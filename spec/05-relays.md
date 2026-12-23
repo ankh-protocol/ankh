@@ -93,7 +93,7 @@ Clients act on `error`. `message` is optional.
 | `kind-missing` | `409` | No definition (§6); `kind`: the kind |
 | `not-found` | `404` | No definition at this path (§6.1) |
 | `space-missing` | `409` | Space unknown or hidden ([10 §6.1](10-spaces.md#61-publishing)); `space`: its address |
-| `deleted` | `410` | Record, or its address after first publication, deleted ([04 §6](04-records.md#6-deletion)) |
+| `deleted` | `410` | Record deleted; or its address, or all its author's or a deleter's records, deleted after it was first published ([04 §6](04-records.md#6-deletion)) |
 | `expired` | `410` | Expired ([04 §5](04-records.md#5-expiration)) |
 | `too-large` | `413` | Over limits (§5) |
 | `unsupported` | `422` | Query refused (§2.4); unsupported forms (§2.1); unsupported kind CID (§6) |
@@ -218,7 +218,7 @@ reach each element. `<post>` means the kind named `post`.
 | `meta.address` | string | `ankh:` URI of the address ([01 §8](01-encoding.md#8-uris)); absent if regular | all |
 | `meta.uri` | string | `ankh:` URI of the record: its address, or if regular, `ankh:<identity>/<id>` ([01 §8](01-encoding.md#8-uris)) | all |
 | `meta.bytes` | integer | Canonical size, `sig` included | all |
-| `meta.deletes` | array of strings | The ids, then the addresses, it names in fields with `deletes` ([04 §6](04-records.md#6-deletion)), each once; absent if none | all |
+| `meta.deletes` | array of strings | The ids, then the addresses, then the identities, it names in fields with `deletes` ([04 §6](04-records.md#6-deletion)), each once; absent if none | all |
 | `meta.work` | integer | Work ([04 §1.3](04-records.md#13-proof-of-work)) | if listed (§5) |
 | `meta.received` | timestamp | When stored here | if listed |
 | `meta.score` | integer | `$text` relevance, relay's scale; `sort` and `fields` only | all, with `$text` |

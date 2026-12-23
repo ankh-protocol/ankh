@@ -118,8 +118,10 @@ alone (`author` `owner`).
 - A **deletion**, of any kind ([04 §6](04-records.md#6-deletion)), is in the
   same space as what it deletes: each address it names MUST be in its space
   (or public if it has none), and an id it names is removed only if that
-  record is in the same space. The owner's and moderators' may name anyone's
-  records (§4).
+  record is in the same space. One in a space that names an identity reaches
+  only that space; a public one, naming its author, reaches every space
+  ([04 §6.1](04-records.md#61-deleting-everything)). The owner's and
+  moderators' may name anyone's records (§4).
 
 ## 3. Members
 
@@ -192,8 +194,12 @@ reason from a list:
   `deleters` `[]` ([04 §3.2](04-records.md#32-definitions)), nor, from a
   moderator, of a kind only the owner writes (`author` `owner` or `space`
   `self`): the space record, member records, and any other.
-- Relays take one naming others' addresses only if its author is the owner
-  or a `moderator` when it arrives (§6.1). From them, its ids remove anyone's
+- It may name an identity, to remove everything they wrote in the space
+  ([04 §6.1](04-records.md#61-deleting-everything)), within the same limits.
+  A member stays one, and may write again, until the owner deletes their
+  member record.
+- Relays take one naming others' addresses, or others, only if its author is
+  the owner or a `moderator` when it arrives (§6.1). From them, its ids remove anyone's
   regular records in the space; from anyone else, only those whose kind's
   `deleters` name them ([04 §6](04-records.md#6-deletion)).
 - `content` MAY give a reason.
@@ -202,7 +208,9 @@ reason from a list:
 ## 5. Deleting a space
 
 The owner deletes the space record ([04 §6](04-records.md#6-deletion)), with
-a deletion in the space. Relays then treat the space as one they don't hold
+a deletion in the space, or all their records
+([04 §6.1](04-records.md#61-deleting-everything)). Relays then treat the space
+as one they don't hold
 (§6.1): serve nothing, refuse new records, and SHOULD drop all of it except
 deletions. A space record published later restarts it empty.
 
@@ -240,13 +248,13 @@ anything depending on stored state (`duplicate`, `overwrote`, `current`,
    takes a space record from anyone.
 2. **May the record's author publish it?** Judged by the author, not the
    sender: the owner, a `writer` or a `moderator`. Space and member records
-   are the owner's only; deletions naming others' addresses the owner's or a
-   moderator's (§4). Otherwise:
+   are the owner's only; deletions naming others' addresses, or others, the
+   owner's or a moderator's (§4). Otherwise:
    `403` `restricted`.
 
-**Exception: records of kind `deletion`** naming no one else's addresses. A
-relay takes one from a request authenticated as its author with no role, even
-if they can't see the space or the relay doesn't hold it. Ex-members can
+**Exception: records of kind `deletion`** naming no one else, nor their
+addresses. A relay takes one from a request authenticated as its author with
+no role, even if they can't see the space or the relay doesn't hold it. Ex-members can
 always take back what they wrote. Other kinds that delete may carry anything,
 so they need a role as any record does.
 

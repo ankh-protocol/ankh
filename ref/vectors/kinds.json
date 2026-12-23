@@ -72,7 +72,8 @@
         "deleters": [],
         "requiredAny": [
           "ids",
-          "addresses"
+          "addresses",
+          "identities"
         ],
         "fields": {
           "ids": {
@@ -107,17 +108,33 @@
               "exact"
             ]
           },
+          "identities": {
+            "type": "array",
+            "of": {
+              "type": "identity",
+              "deletes": true
+            },
+            "min": 1,
+            "max": 256,
+            "unique": true,
+            "index": [
+              "exact"
+            ]
+          },
           "content": {
             "type": "string"
           }
         }
       },
-      "id": "bafkreifjvj3rxjpvx7gd4e3cl57bzrlkphud3gsgwjcpgj2dqeramwrmsa",
+      "id": "bafkreidzswnu5gkb6oqnykjgzhsxxh5ucsggqp55g7q4zcsfhtf4xg3nmi",
       "indexes": {
         "ids": [
           "exact"
         ],
         "addresses": [
+          "exact"
+        ],
+        "identities": [
           "exact"
         ]
       }
@@ -4324,20 +4341,44 @@
       "reason": "definition.fields.id.deletes: only with a target whose space is same"
     },
     {
-      "name": "deletes on an identity",
+      "name": "deletes on an identity that isn't a field or its array's elements",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "o": {
+            "type": "object",
+            "fields": {
+              "who": {
+                "type": "identity",
+                "deletes": true
+              }
+            }
+          }
+        },
+        "deleters": [],
+        "expires": "forbidden"
+      },
+      "reason": "definition.fields.o.fields.who: only a field's type, or its array's elements', takes deletes"
+    },
+    {
+      "name": "a target on an identity",
       "definition": {
         "name": "example",
         "storage": "regular",
         "fields": {
           "who": {
             "type": "identity",
+            "target": {
+              "space": "same"
+            },
             "deletes": true
           }
         },
         "deleters": [],
         "expires": "forbidden"
       },
-      "reason": "definition.fields.who: an identity takes no deletes"
+      "reason": "definition.fields.who: an identity takes no target"
     },
     {
       "name": "target.deletable, which deletes replaced",

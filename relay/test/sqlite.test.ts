@@ -3,8 +3,8 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { currentOf, DELETION_KIND, formatAddress, MemoryBackend, Store, type AnkhRecord } from '../../ref/src/index.ts';
-import { DEFINITIONS, teach, K, makeIdentity, record, T0, text, type TestIdentity } from '../../ref/test/helpers.ts';
+import { createNobodyRecord, currentOf, DELETION_KIND, formatAddress, KEY_KIND, MemoryBackend, Store, WRAP_KIND, type AnkhRecord } from '../../ref/src/index.ts';
+import { at, DEFINITIONS, teach, K, makeIdentity, record, T0, text, type TestIdentity } from '../../ref/test/helpers.ts';
 import { SqliteBackend } from '../src/sqlite.ts';
 
 const people = ['a', 'b', 'c', 'd'].map((n) => makeIdentity(`sqlite/${n}`));
@@ -174,4 +174,29 @@ test('a deleted address can\'t come back, and the current version is kept as ver
     assert.deepEqual(s.query({ where: { slot: 'later' } }).map((e) => e.id), [v2.id]);
     assert.deepEqual(s.query({ where: { slot: 'later' }, versions: 'all' }).map((e) => e.id), [v2.id, v1.id]);
   }
+});
+
+test('naming an identity deletes all of their records, however many, and those they may delete, as the memory backend does (04 §6)', () => {
+  const { mem, sql, records } = world();
+  const who = people[0]!;
+  const extra: AnkhRecord[] = [];
+  // More than the backend reads at a time, many published at the same moment.
+  for (let i = 0; i < 300; i++) extra.push(record(who, { at: 60_000_000 + (i % 3), body: text(`one of many, ${i}`) }));
+  const wrap = createNobodyRecord({ kind: WRAP_KIND, published: at(60_000_000), body: { to: who.identity, kind: K.statement, key: who.issue(0).slot!, ciphertext: 'AAAA' } });
+  const vanish = record(who, { kind: DELETION_KIND, at: 60_000_002, body: { identities: [who.identity] } });
+  for (const s of [mem, sql]) {
+    // Stored without checking the signatures of each, which publish does elsewhere.
+    for (const e of [...extra, wrap]) assert.deepEqual(s.put(e), { ok: true });
+    assert.deepEqual(s.publish(vanish), { ok: true });
+    for (const e of [...extra, wrap, ...records.filter((x) => x.author === who.identity && x.kind !== KEY_KIND)]) assert.equal(s.get(e.id), undefined);
+    const again = s.put(extra[0]!);
+    assert.ok(!again.ok && again.code === 'deleted');
+    assert.deepEqual(s.query({ where: { author: who.identity } }).map((e) => e.id).sort(), [who.issue(0).id, vanish.id].sort());
+    assert.deepEqual(s.query({ where: { 'meta.deletes': who.identity } }).map((e) => e.id), [vanish.id]);
+    for (const e of records.filter((x) => x.kind === KEY_KIND)) assert.ok(s.get(e.id));
+  }
+  const left = (s: Store) => records.filter((e) => s.get(e.id) !== undefined).map((e) => e.id);
+  assert.deepEqual(left(sql), left(mem));
+  assert.ok(left(sql).length > people.length);
+  assert.equal(sql.count({ where: {} }), mem.count({ where: {} }));
 });

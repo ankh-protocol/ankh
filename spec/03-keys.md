@@ -108,7 +108,8 @@ settings record:
 | Condition | Allows |
 | --- | --- |
 | `{"meta.deletes": {"$exists": false}}` | Deleting nothing |
-| `{"meta.deletes": {"$not": {"$elemMatch": {"$nin": [<id or address>, …]}}}}` | Deleting only these, or nothing |
+| `{"meta.deletes": {"$not": {"$elemMatch": {"$nin": [<id, address or identity>, …]}}}}` | Deleting only these, or nothing |
+| `{"meta.deletes": {"$ne": <the author>}}` | Deleting, but not everything at once ([04 §6.1](04-records.md#61-deleting-everything)) |
 
 A filter that names no `kind`, or excludes some, SHOULD have one of them
 unless the key is meant to delete.
@@ -173,4 +174,11 @@ records they endorse.
 
 ## 6. Closing an identity
 
-Revoke every key, then destroy the root secret.
+1. To delete what the identity published as well, publish a deletion of all of
+   it ([04 §6.1](04-records.md#61-deleting-everything)) first, while a key can
+   still sign it.
+2. Revoke its encryption keys ([06 §1](06-encryption.md#1-encryption-keys)),
+   then every signing key.
+3. Destroy the root secret.
+
+Key records can't be deleted, so what their `name` and `content` say stays.

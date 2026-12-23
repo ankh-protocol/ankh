@@ -220,9 +220,11 @@ If any step fails, it ignores the wrap, but may say that it lacks the key
 (§2). Two wraps of the same record are one.
 
 **Deleting.** Only `to` may delete a wrap ([04 §6](04-records.md#6-deletion)),
-which takes it off relays once read. The deletion is signed and public: it
-shows that `to` deleted that id, not that it was a wrap. The sender can't
-take one back.
+which takes it off relays once read, or all of theirs at once
+([04 §6.1](04-records.md#61-deleting-everything)). As `published` is up to 48
+hours early, deleting all of theirs also stops some wraps sent in the 48 hours
+after. A deletion of one is signed and public: it shows that `to` deleted that
+id, not that it was a wrap. The sender can't take one back.
 
 **What a wrap doesn't hide:**
 

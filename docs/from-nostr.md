@@ -127,6 +127,7 @@ Named by their definition's hash: no registry
 | `1` | `post`, or `comment` if it has `e` tags ([04 §7.3](../spec/04-records.md#73-posts-and-comments)) | random |
 | `3` | `follow`, one per identity | the identity |
 | `5` | `deletion` ([04 §6](../spec/04-records.md#6-deletion)) | regular |
+| `62` | `deletion` of its author's identity ([04 §6.1](../spec/04-records.md#61-deleting-everything)) | regular |
 | `6`, `16` | `repost` | the record |
 | `7` | `reaction` | the record |
 | `14` | `chat` | random |
@@ -141,7 +142,7 @@ Named by their definition's hash: no registry
   ([05 §6](../spec/05-relays.md#6-kinds)). Relays then validate and index by
   it ([04 §3.4](../spec/04-records.md#34-indexes)).
 - **A kind never changes.** An evolving NIP becomes a series of kinds.
-- Ankh replaces NIPs 04, 09, 16, 26, 33, 40 and 44; NIP-29 groups are
+- Ankh replaces NIPs 04, 09, 16, 26, 33, 40, 44 and 62; NIP-29 groups are
   spaces ([10](../spec/10-spaces.md)).
 
 ## Storage
@@ -168,6 +169,11 @@ The definition sets storage, not a number range
 ([04 §6](../spec/04-records.md#6-deletion)). Unlike kind 5, it isn't the only
 kind that deletes: any may, by a field with `deletes`, and `meta.deletes`
 finds them all.
+
+**Vanishing (NIP-62)** is a `deletion` whose `identities` names its author
+([04 §6.1](../spec/04-records.md#61-deleting-everything)). It takes wraps to
+them along, and reaches into spaces. It is for every relay, like
+`ALL_RELAYS`; there is none for one relay. Key records stay.
 
 ## Talking to relays
 
@@ -308,6 +314,7 @@ enforce it; outsiders can't see it exists.
 | relay + group id | space record ([10 §1](../spec/10-spaces.md#1-the-space-record)) |
 | `h` tag | `space` ([10 §2](../spec/10-spaces.md#2-records-in-a-space)) |
 | `39001`–`39003` | `member` records ([10 §3](../spec/10-spaces.md#3-members)) |
+| none | a moderator's `deletion` of all someone wrote in the space ([10 §4](../spec/10-spaces.md#4-removal)) |
 | `9005` | a moderator's `deletion`, or another kind with `deletes` ([10 §4](../spec/10-spaces.md#4-removal)) |
 | `9008` | delete the space record ([10 §5](../spec/10-spaces.md#5-deleting-a-space)) |
 | NIP-42 reads | `Authorization` ([10 §6.2](../spec/10-spaces.md#62-reading)) |

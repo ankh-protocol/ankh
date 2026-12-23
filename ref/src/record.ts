@@ -18,6 +18,7 @@ import {
   targetsOf,
   type Definition,
   type KindLookup,
+  type Named,
 } from './kinds.ts';
 import type { Filter } from './query.ts';
 import { isNonce, mine } from './work.ts';
@@ -194,15 +195,23 @@ export function checkAgainstKind(e: AnkhRecord, d: Definition): void {
   checkIndexedValues(e, d);
 }
 
-/** The ids and addresses a record deletes: those in its kind's fields with `deletes` (04 §6), each once. Assumes it passed checkRecord. */
-export function deletedTargets(e: Pick<AnkhRecord, 'body'>, d: Definition): { ids: string[]; addresses: string[] } {
+/** What a record deletes (04 §6): records by id, addresses, and identities' records, each named once. */
+export interface Deleted {
+  ids: string[];
+  addresses: string[];
+  identities: string[];
+}
+
+/** What a record deletes: what its kind's fields with `deletes` name (04 §6). Assumes it passed checkRecord. */
+export function deletedTargets(e: Pick<AnkhRecord, 'body'>, d: Definition): Deleted {
   const named = targetsOf(d, e.body).filter((t) => t.deletes);
-  const of = (type: 'id' | 'address') => [...new Set(named.filter((t) => t.type === type).map((t) => t.value))];
-  return { ids: of('id'), addresses: of('address') };
+  const of = (type: Named['type']) => [...new Set(named.filter((t) => t.type === type).map((t) => t.value))];
+  return { ids: of('id'), addresses: of('address'), identities: of('identity') };
 }
 
 /**
- * 04 §3.3: the addresses in fields with `target` name what it allows. An id's
+ * 04 §3.3: the addresses in fields with `target` name what it allows, and
+ * outside spaces a record deletes no identity's records but its author's. An id's
  * target is checked once its record is known, by whoever acts on it. Whether
  * the author may name others' records in a space is the store's to decide,
  * from the roles it holds. What an address's kind allows takes its
@@ -211,6 +220,7 @@ export function deletedTargets(e: Pick<AnkhRecord, 'body'>, d: Definition): { id
  */
 function checkTargets(x: AnkhRecord, d: Definition, lookup: KindLookup): void {
   for (const { value, type, target, deletes } of targetsOf(d, x.body)) {
+    if (type === 'identity' && x.space === undefined && value !== x.author) fail('invalid', `${value}: outside spaces, a record deletes only its author's records`);
     if (type !== 'address') continue;
     const a = parseAddress(value)!;
     if (target.space === 'same' && a.space !== x.space) fail('invalid', `${value}: must be in the same space as the record`);
@@ -230,11 +240,11 @@ function checkTargets(x: AnkhRecord, d: Definition, lookup: KindLookup): void {
 }
 
 /**
- * 10 §4: does a record delete others' addresses, so that its author must be
+ * 10 §4: does a record delete others' addresses or all their records, so that its author must be
  * the space's owner or a moderator?
  */
 export function namesOthers(x: AnkhRecord, d: Definition): boolean {
-  return targetsOf(d, x.body).some(({ value, type, deletes }) => type === 'address' && deletes && parseAddress(value)!.author !== x.author);
+  return targetsOf(d, x.body).some(({ value, type, deletes }) => deletes && type !== 'id' && (type === 'address' ? parseAddress(value)!.author : value) !== x.author);
 }
 
 /**

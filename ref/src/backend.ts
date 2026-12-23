@@ -57,15 +57,22 @@ export interface Backend {
    * Keep a record. `index` is what its kind indexes, as far as the store
    * supports its modes (05 §2.4), and `indexed` the part of its body that its
    * kind's types name (04 §3.4), where the values to index are. `deletes` is
-   * the ids and addresses it deletes: its `meta.deletes` (05 §2.2).
+   * what it deletes: its `meta.deletes` (05 §2.2). `deleters` is who may
+   * delete it besides its author (04 §3.2), by whom `involving` finds it.
    */
-  insert(e: AnkhRecord, received: string, index: IndexMap, indexed: Record<string, unknown>, deletes: readonly string[]): void;
+  insert(e: AnkhRecord, received: string, index: IndexMap, indexed: Record<string, unknown>, deletes: readonly string[], deleters: readonly string[]): void;
   delete(id: string): void;
   /** Delete everything in a space but the records that delete others (10 §5). */
   deleteSpace(space: string): void;
-  /** When an address was last deleted: the `published` of the latest deletion of it. */
-  tombstone(address: string): string | undefined;
-  setTombstone(address: string, time: string): void;
+  /**
+   * Every version of the records an identity wrote, or may delete as one of
+   * their `deleters`, in spaces or not, with `published` no later than
+   * `until`. The Store may delete each as it comes.
+   */
+  involving(who: string, until: string): Iterable<AnkhRecord>;
+  /** When an address, or an identity's records, under a name the Store gives them, were last deleted: the `published` of the latest deletion. */
+  tombstone(name: string): string | undefined;
+  setTombstone(name: string, time: string): void;
   /** Whether a deletion by `by` (its author and space) named this id (04 §6). */
   isDeleted(id: string, by: string): boolean;
   addDeleted(id: string, by: string): void;
@@ -132,6 +139,8 @@ export class MemoryBackend implements Backend {
   private readonly removed = new Set<string>();
   /** The ids of the records held that delete others. */
   private readonly deletions = new Set<string>();
+  /** Who may delete each record held besides its author, if anyone. */
+  private readonly deleters = new Map<string, readonly string[]>();
   private readonly definitions = new Map<string, Definition>();
   private seq = 0;
 
@@ -147,7 +156,8 @@ export class MemoryBackend implements Backend {
     return [...(this.addresses.get(address) ?? [])].map((id) => this.records.get(id)!.record);
   }
 
-  insert(e: AnkhRecord, received: string, _index?: IndexMap, _indexed?: Record<string, unknown>, deletes: readonly string[] = []): void {
+  insert(e: AnkhRecord, received: string, _index?: IndexMap, _indexed?: Record<string, unknown>, deletes: readonly string[] = [], deleters: readonly string[] = []): void {
+    if (deleters.length > 0) this.deleters.set(e.id, deleters);
     if (deletes.length > 0) this.deletions.add(e.id);
     this.records.set(e.id, { record: e, seq: ++this.seq });
     this.receivedAt.set(e.id, received);
@@ -164,6 +174,7 @@ export class MemoryBackend implements Backend {
     this.records.delete(id);
     this.receivedAt.delete(id);
     this.deletions.delete(id);
+    this.deleters.delete(id);
     if (!isAddressable(row.record)) return;
     const address = addressOf(row.record);
     const set = this.addresses.get(address);
@@ -177,12 +188,18 @@ export class MemoryBackend implements Backend {
     }
   }
 
-  tombstone(address: string): string | undefined {
-    return this.tombstones.get(address);
+  *involving(who: string, until: string): Iterable<AnkhRecord> {
+    for (const { record: e } of [...this.records.values()]) {
+      if (e.published <= until && (e.author === who || this.deleters.get(e.id)?.includes(who))) yield e;
+    }
   }
 
-  setTombstone(address: string, time: string): void {
-    this.tombstones.set(address, time);
+  tombstone(name: string): string | undefined {
+    return this.tombstones.get(name);
+  }
+
+  setTombstone(name: string, time: string): void {
+    this.tombstones.set(name, time);
   }
 
   isDeleted(id: string, by: string): boolean {

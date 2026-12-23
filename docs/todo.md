@@ -137,6 +137,9 @@ Old versions via `versions: "all"` ([04 §4.4](../spec/04-records.md#44-rules-fo
 
 - [ ] Edit history as a first-class feature; start from Ditto Relay's.
 - [ ] How deletions interact with history.
+- [x] Deleting everything, like NIP-62: a deletion names an identity ([04 §6.1](../spec/04-records.md#61-deleting-everything), [rationale](rationale.md#deleting-everything-names-an-identity)).
+- [ ] Leaving one relay: asking it alone to delete everything. A request to it, not a record, since records mean the same everywhere?
+- [ ] A stolen key can delete everything, for good. Should it take the root, or a wait in which the root can stop it?
 - [x] Latest `updated` wins; optional `prev` says what the author saw, for `overwrote`; versions taken without predecessors; deletion by `published` ([04 §4](../spec/04-records.md#4-addresses-and-versions), [rationale](rationale.md#the-latest-version-wins-and-says-what-it-overwrote)).
 - [ ] An expired current version ([04 §5](../spec/04-records.md#5-expiration)) brings back the one before. Should it keep hiding them, like a deletion? How does a store that dropped it know?
 - [ ] Measure how often `overwrote` happens (profiles, relay lists, settings), and whether clients merge field by field or ask.
@@ -211,7 +214,7 @@ A kind is its definition's CID, served at `/kinds/<kind>` ([04 §3](../spec/04-r
 - [ ] Evolving the schema language ([04 §3.5](../spec/04-records.md#35-checking-a-definition)): a version in definitions, or relays declare which schema they check.
 - [x] String patterns: linear-time I-Regexp ([04 §3.3](../spec/04-records.md#33-types)).
 - [ ] Publish a linear-time I-Regexp matcher for JS; `ref/src/iregexp.ts` could be it.
-- [x] References: a URI in one field, `ankh:` for records, the version seen and `relays` hints in `refs` ([04 §4.3](../spec/04-records.md#43-references-to-records), [rationale](rationale.md#references-are-uris)); deletions list `ids` and `addresses`.
+- [x] References: a URI in one field, `ankh:` for records, the version seen and `relays` hints in `refs` ([04 §4.3](../spec/04-records.md#43-references-to-records), [rationale](rationale.md#references-are-uris)); deletions list `ids`, `addresses` and `identities`.
 - [x] Unions, tagged and untagged; `closed` `false` objects, bodies and tagged unions ([04 §3.3](../spec/04-records.md#33-types), [rationale](rationale.md#unions-and-kinds-that-arent-closed)).
 - [ ] **Before launch:** which standard kinds aren't closed (profiles open; key records, deletions, `auth` closed). Changing it changes the id.
 - [ ] Export definitions as JSON Schema and TypeScript, one way only.

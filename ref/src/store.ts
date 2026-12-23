@@ -11,11 +11,12 @@ import { didMethod, keyTypeName, MULTICODEC_NAME, parseKey, rootOf } from './alg
 import { AnkhError, b64u, canonical, cidType, fail, isCid, timestamp, utf8 } from './codec.ts';
 import { hllOf } from './hll.ts';
 import { formatAddress, parseAddress, parseSpace } from './address.ts';
-import { addressOf, checkEnvelope, deletedTargets, isAddressable, isSigned, namesOthers, revocationOf, timeOf, type AnkhRecord } from './record.ts';
+import { addressOf, checkEnvelope, deletedTargets, isAddressable, isSigned, namesOthers, revocationOf, timeOf, type AnkhRecord, type Deleted } from './record.ts';
 import { acceptsRecord, resolveKey, type KeyState } from './keys.ts';
 import {
   checkDefinition,
   brokenRatchet,
+  canDelete,
   indexedBody,
   STANDARD_DEFINITIONS,
   definitionBytes,
@@ -106,8 +107,11 @@ export function spaceSettings(e: Pick<AnkhRecord, 'body'>): { visibility: 'hidde
   return { visibility: (e.body.visibility as 'hidden' | 'listed' | 'public' | undefined) ?? 'hidden', relays: e.body.relays as string[] };
 }
 
-/** Who deleted a record by id: the deletion's author, in a space or outside every space (04 §6, 10 §2). */
+/** Who deleted a record by id, or all they may: the deletion's author, in a space or outside every space (04 §6, 10 §2). */
 const deleter = (author: string, space: string | undefined) => `${author} ${space ?? ''}`;
+
+/** Whose records a space's owner or a moderator removed from it (10 §4). */
+const removed = (author: string, space: string) => `${space} ${author}`;
 
 /** 05 §2.1: how far after the relay's clock a record's time may be, in milliseconds. */
 export const MAX_FUTURE_MS = 10 * 60 * 1000;
@@ -509,6 +513,19 @@ export class Store {
     return e.space !== undefined && (d === undefined || (isDeletable(d) && !isOwnerOnly(d)));
   }
 
+  /**
+   * Does deleting an identity's records, all that its deletion's author may,
+   * reach this one (04 §6)? `named` says whose were deleted: the names of the
+   * tombstones that reach it are `deleter`'s and `removed`'s.
+   */
+  private reachedBy(e: AnkhRecord, named: (name: string) => boolean): boolean {
+    const d = this.definition(e.kind);
+    if (this.deletersOf(e).some((who) => named(deleter(who, undefined)) || (e.space !== undefined && named(deleter(who, e.space))))) return true;
+    if (e.space !== undefined) return this.removable(e) && named(removed(e.author, e.space));
+    // Outside spaces, someone's deletions reach only what deleting all of their records does, so they go too.
+    return d !== undefined && canDelete(d) && named(deleter(e.author, undefined));
+  }
+
   /** Store a record that is already known to be valid (04 §4.4, §5, §6). */
   put(e: AnkhRecord): PutResult {
     if (this.backend.get(e.id)) return { ok: true, duplicate: true };
@@ -516,6 +533,11 @@ export class Store {
     // A kind that isn't stored is passed to live subscribers only; this store has none to pass it to (04 §5, 05 §2.5).
     if (d && publishOf(d) === 'pass') return { ok: true, stored: false };
     if (this.isExpired(e)) return { ok: false, code: 'expired', message: 'the record has expired' };
+    const gone = this.reachedBy(e, (name) => {
+      const at = this.backend.tombstone(name);
+      return at !== undefined && e.published <= at;
+    });
+    if (gone) return { ok: false, code: 'deleted', message: 'its author\'s records, or those of someone who may delete it, were deleted after it was published' };
     if (!isAddressable(e)) {
       // A deletion that came first counts if its author is one who may delete the record.
       const deleted = this.deletersOf(e).some((who) => this.backend.isDeleted(e.id, deleter(who, e.space)));
@@ -548,23 +570,23 @@ export class Store {
     return result;
   }
 
-  /** The ids and addresses a record deletes, by its kind's fields with `deletes` (04 §6). */
-  deletedBy(e: AnkhRecord): { ids: string[]; addresses: string[] } {
+  /** What a record deletes, by its kind's fields with `deletes` (04 §6). */
+  deletedBy(e: AnkhRecord): Deleted {
     const d = this.definition(e.kind);
-    return d ? deletedTargets(e, d) : { ids: [], addresses: [] };
+    return d ? deletedTargets(e, d) : { ids: [], addresses: [], identities: [] };
   }
 
   /** Does a record delete others (04 §6)? */
   isDeletion(e: AnkhRecord): boolean {
-    const { ids, addresses } = this.deletedBy(e);
-    return ids.length + addresses.length > 0;
+    return Object.values(this.deletedBy(e)).some((names) => names.length > 0);
   }
 
   /** Keep a record, then delete what it deletes. */
   private keep(e: AnkhRecord): Stored {
-    const { ids, addresses } = this.deletedBy(e);
-    this.backend.insert(e, timestamp(this.now()), this.indexOf(e), this.indexedView(e).body, [...ids, ...addresses]);
-    if (ids.length + addresses.length > 0) this.applyDeletion(e, ids, addresses);
+    const deleted = this.deletedBy(e);
+    const deletes = [...deleted.ids, ...deleted.addresses, ...deleted.identities];
+    this.backend.insert(e, timestamp(this.now()), this.indexOf(e), this.indexedView(e).body, deletes, this.deletersOf(e).filter((who) => who !== e.author));
+    if (deletes.length > 0) this.applyDeletion(e, deleted);
     return { ok: true };
   }
 
@@ -596,7 +618,7 @@ export class Store {
    * Remove what a deletion names, and keep it as a tombstone (04 §6). In a
    * space, the owner's and moderators' remove anyone's records (10 §4).
    */
-  private applyDeletion(d: AnkhRecord, ids: string[], addresses: string[]): void {
+  private applyDeletion(d: AnkhRecord, { ids, addresses, identities }: Deleted): void {
     const removes = d.space !== undefined && moderates(this.roleIn(d.space, d.author));
     for (const id of ids) {
       this.backend.addDeleted(id, deleter(d.author, d.space));
@@ -606,18 +628,41 @@ export class Store {
       if (e && !isAddressable(e) && e.space === d.space && (this.deletersOf(e).includes(d.author) || (removes && this.removable(e)))) this.backend.delete(e.id);
     }
     this.removeAddresses(addresses, d.published);
+    for (const who of identities) {
+      if (who === d.author) this.removeAll(d, who, deleter(who, d.space));
+      else if (removes) this.removeAll(d, who, removed(who, d.space!));
+    }
+  }
+
+  /** Remove every record that deletion `d` reaches by naming an identity, and remember that they were deleted, under `name` (04 §6). */
+  private removeAll(d: AnkhRecord, who: string, name: string): void {
+    this.bury(name, d.published);
+    for (const e of this.backend.involving(who, d.published)) {
+      if (e.id === d.id || !this.reachedBy(e, (n) => n === name)) continue;
+      this.backend.delete(e.id);
+      if (isAddressable(e)) this.dropSpace(addressOf(e));
+    }
+  }
+
+  /** Remember when an address, or an identity's records, were last deleted. */
+  private bury(name: string, time: string): void {
+    const was = this.backend.tombstone(name);
+    if (was === undefined || was < time) this.backend.setTombstone(name, time);
+  }
+
+  /** A deleted space takes everything in it along, but its deletions (10 §5). */
+  private dropSpace(address: string): void {
+    if (parseSpace(address) && this.versions(address).length === 0) this.backend.deleteSpace(address);
   }
 
   /** Remove the versions at each address first published no later than `time`, and remember the addresses as deleted (04 §6). */
   private removeAddresses(addresses: string[], time: string): void {
     for (const address of addresses) {
-      const was = this.backend.tombstone(address);
-      if (was === undefined || was < time) this.backend.setTombstone(address, time);
+      this.bury(address, time);
       const versions = this.versions(address);
       if (versions.length === 0) continue;
       for (const v of versions) if (v.published <= time) this.backend.delete(v.id);
-      // A deleted space takes everything in it along, but its deletions (10 §5).
-      if (this.versions(address).length === 0 && parseSpace(address)) this.backend.deleteSpace(address);
+      this.dropSpace(address);
     }
   }
 

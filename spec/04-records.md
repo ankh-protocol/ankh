@@ -326,7 +326,7 @@ slot is `D({"key": …})`, or with limits `D({"allow": …, "key": …})`
 | `integer` | an integer | `min`, `max` |
 | `boolean` | a boolean | |
 | `timestamp` | a timestamp ([01 §7](01-encoding.md#7-timestamps)) | |
-| `identity` | an identity | |
+| `identity` | an identity | `deletes` |
 | `id` | a record id | `target`, `deletes` |
 | `address` | an `ankh:` URI | `target`, `deletes` |
 | `cid` | any CID | |
@@ -373,9 +373,11 @@ record is known, by whoever acts on it.
 "addresses": { "type": "array", "of": { "type": "address", "target": { "author": "self", "space": "same" } } }
 ```
 
-**Deletes:** `deletes` `true` goes beside a `target` with `space` `same`.
-Publishing a record deletes what it names there, if its author may (§6). A
-record without the field deletes nothing:
+**Deletes:** `deletes` `true` goes on an `id` or `address` beside a `target`
+with `space` `same`, or on an `identity`, that is a field's type or its
+array's elements. Publishing a record deletes the records it names there, or
+all of an identity's, if its author may (§6). A record without the field
+deletes nothing:
 
 ```json
 "replaces": { "type": "id", "target": { "space": "same" }, "deletes": true }
@@ -478,8 +480,9 @@ Valid when it passes this schema (as a body would) and §3.2–§3.4's rules:
 `name` is hyphenated lowercase words, `slot` is present only if addressable,
 `from` is only a slot's and names fields, `ratchet` is only on a field of an
 addressable kind with `values`, `target` only on a field's `id` or `address`
-or its array's elements, `deletes` is only `true`, beside a `target` with
-`space` `same`, in a kind as §3.3 says, `required`, `requiredAny` and `scope`
+or its array's elements, `deletes` is only `true`, on a field's `identity` or
+its array's elements, or beside a `target` with `space` `same`, in a kind as
+§3.3 says, `required`, `requiredAny` and `scope`
 name real fields, `space` `self` is only in an addressable kind, `author`
 `owner` only with `space` `required` or `self`, `author` `null` only with
 `storage` `regular`, `space` `forbidden`, `deleters`, no `scope` and no
@@ -553,7 +556,7 @@ It matches `storage`, `slot` and its `from`, `space`, `author` (by
 `required`, `requiredAny`, `closed`, every type all the way down with the
 targets of addresses, and §3.4's limits. An address in a field with `deletes`
 is one its author may delete (§6), or in a space, one of a kind its owner or
-moderators may.
+moderators may. An identity in one is the author, or in a space, anyone.
 
 ### 3.7 Kinds relays act on
 
@@ -656,8 +659,8 @@ Sort by `published`, so edits don't bump records.
 ## 6. Deletion
 
 A **deletion** is a record that names others in a field with `deletes`
-(§3.3): regular records by id, or addresses, in its space or none. It
-deletes those its author may:
+(§3.3): regular records by id, or addresses, in its space or none; or
+identities, for all of their records (§6.1). It deletes those its author may:
 
 | Who | May delete |
 | --- | --- |
@@ -677,7 +680,7 @@ say who may. The kind `deletion` is for only deleting:
   "storage": "regular",
   "expires": "forbidden",
   "deleters": [],
-  "requiredAny": ["ids", "addresses"],
+  "requiredAny": ["ids", "addresses", "identities"],
   "fields": {
     "ids": {
       "type": "array",
@@ -687,6 +690,11 @@ say who may. The kind `deletion` is for only deleting:
     "addresses": {
       "type": "array",
       "of": { "type": "address", "target": { "space": "same" }, "deletes": true },
+      "min": 1, "max": 256, "unique": true, "index": ["exact"]
+    },
+    "identities": {
+      "type": "array",
+      "of": { "type": "identity", "deletes": true },
       "min": 1, "max": 256, "unique": true, "index": ["exact"]
     },
     "content": { "type": "string" }
@@ -704,20 +712,63 @@ say who may. The kind `deletion` is for only deleting:
 - **Stores remove** named ids and every version at each address with
   `published` ≤ the deletion's, keep the deletion as a tombstone, and refuse
   them again with `deleted`. A later `published` starts the address over.
-- Relays SHOULD keep deletions forever and pass them on. `meta.deletes`
-  finds them, of every kind ([05 §2.2](05-relays.md#22-queries)):
-  `{"meta.deletes": {"$exists": true}}`, or with an id or address, what
-  deleted it.
+- Relays SHOULD keep deletions forever, but those §6.1 removes, and pass them
+  on. `meta.deletes` finds them, of every kind
+  ([05 §2.2](05-relays.md#22-queries)): `{"meta.deletes": {"$exists": true}}`,
+  or with an id, address or identity, what deleted it.
 - Clients SHOULD use the kind `deletion` unless a record says more than that
   something is gone: relays ask less of it
   ([05 §4.1](05-relays.md#41-challenges), [10 §6.1](10-spaces.md#61-publishing)).
+
+### 6.1 Deleting everything
+
+Someone who wants to be forgotten names themselves:
+
+```json
+{
+  "author": "did:key:uoCQVf6g…tppw",
+  "kind": "<deletion>",
+  "published": "2026-12-23T12:00:00.000Z",
+  "body": { "identities": ["did:key:uoCQVf6g…tppw"] },
+  …
+}
+```
+
+A deletion that names an identity deletes these, if `published` ≤ its own:
+
+| It names | In | It deletes |
+| --- | --- | --- |
+| Its author | no space | every record they may delete, public or in any space, and their public deletions |
+| Its author | a space | every record they may delete in that space |
+| Someone else | a space | every record that identity wrote there that its author may remove, as owner or moderator ([10 §4](10-spaces.md#4-removal)) |
+| Someone else | no space | nothing: it is `invalid` (§3.6) |
+
+- **What they may delete** is every record whose kind's `deleters` name them:
+  by default all they wrote, and also what others wrote that names them, such
+  as wraps to them ([06 §3](06-encryption.md#3-wraps)). An owner's or
+  moderator's power over others' records doesn't count.
+- It goes by `published`, which edits keep: every version at an address goes,
+  or none. What they publish later is taken as usual.
+- **Stores remove** them all, remember the identity and the time, and refuse
+  with `deleted` any that arrive later, whether or not they had them.
+- **Public deletions go too**, whatever their kinds say in `deleters`: a
+  public deletion reaches only what this one does. In a space they stay, since
+  a moderator's may have removed others' records.
+- **What stays:** key records, which verify the deletion itself, and all
+  others of kinds with `deleters` `[]`; and what others wrote about them.
+- A space's record is its owner's, so an owner who deletes everything, or
+  everything in the space, deletes the space
+  ([10 §5](10-spaces.md#5-deleting-a-space)).
+- It is for every relay: it can't name some of them. Clients SHOULD send it to
+  each relay that may have the identity's records.
+- Relays that don't follow it, and people who kept copies, still have them.
 
 ## 7. Kinds this specification defines
 
 | Name | Id | Storage, slot | Defined in |
 | --- | --- | --- | --- |
 | `key` | `bafkreiguhwrlfqb6khgozgqyc34fik4elql463dv2cs4hejfv7rvdm4kgm` | addressable, `D` of the key it issues, with its `allow` if limited | [03 §1](03-keys.md#1-the-key-record) |
-| `deletion` | `bafkreifjvj3rxjpvx7gd4e3cl57bzrlkphud3gsgwjcpgj2dqeramwrmsa` | regular | §6 |
+| `deletion` | `bafkreidzswnu5gkb6oqnykjgzhsxxh5ucsggqp55g7q4zcsfhtf4xg3nmi` | regular | §6 |
 | `auth` | `bafkreif64jqbahyzjuwlagzsvwi67o2c6a33qca4jh35dkuwnrbv7u75h4` | regular | [05 §4](05-relays.md#4-authentication) |
 | `space` | `bafkreiclx4arprsafe4w2kodmggllxcjmuyfwv4k27vkrzquuwlrxv6yp4` | addressable, the owner's choice | [10 §1](10-spaces.md#1-the-space-record) |
 | `member` | `bafkreibwpjtwmwxha46kutq74bsx5ycb4ywd6fx7vi6ntrdi6eobk46gj4` | addressable, the member's identity | [10 §3](10-spaces.md#3-members) |

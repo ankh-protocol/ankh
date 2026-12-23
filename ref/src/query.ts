@@ -110,8 +110,9 @@ export type MetaOf = (e: AnkhRecord, name: string) => Scalar | string[] | undefi
 export function recordMeta(e: AnkhRecord, name: string, d: Definition | undefined = standardKinds(e.kind)): Scalar | string[] | undefined {
   switch (name) {
     case 'deletes': {
-      const { ids, addresses } = d ? deletedTargets(e, d) : { ids: [], addresses: [] };
-      return ids.length + addresses.length > 0 ? [...ids, ...addresses] : undefined;
+      const { ids, addresses, identities } = d ? deletedTargets(e, d) : { ids: [], addresses: [], identities: [] };
+      const all = [...ids, ...addresses, ...identities];
+      return all.length > 0 ? all : undefined;
     }
     case 'address':
       return e.slot !== undefined ? addressOf(e) : undefined;

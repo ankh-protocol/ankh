@@ -303,16 +303,18 @@ test('signatures: tampering, the wrong context and the wrong key are refused', (
   assert.match(reason(check({ ...ev, sig: dave.signing(1).sign(ev.id, CONTEXT.record) })), /bad signature/);
 });
 
-test('deletions are regular, and name their author\'s records by id and addresses, never identities or key records', () => {
+test('deletions are regular, and name their author\'s records by id and address, or all of them by identity, never others\' or key records', () => {
   const post = record(dave, { body: text('oops') });
   const addr = (kind: string, slot: string, who = dave.identity) => formatAddress(who, kind, slot);
   const del = (body: Record<string, unknown>) => record(dave, { kind: DELETION_KIND, at: 10, body: body as Body });
   const ok = del({ ids: [post.id], addresses: [addr(K.article, 'x')], content: 'oops' });
   assert.equal(check(ok).valid, true);
-  assert.deepEqual(deletedTargets(ok, DELETION_DEFINITION), { ids: [post.id], addresses: [addr(K.article, 'x')] });
+  assert.deepEqual(deletedTargets(ok, DELETION_DEFINITION), { ids: [post.id], addresses: [addr(K.article, 'x')], identities: [] });
   assert.equal(check(del({ ids: [post.id] })).valid, true, 'ids alone');
   assert.equal(check(del({ addresses: [addr(K.article, 'x')] })).valid, true, 'addresses alone');
-  assert.match(reason(check(del({}))), /must have at least one of ids, addresses/);
+  assert.equal(check(del({ identities: [dave.identity] })).valid, true, 'their own identity alone');
+  assert.match(reason(check(del({ identities: [makeIdentity('dave-impostor').identity] }))), /outside spaces, a record deletes only its author's records/);
+  assert.match(reason(check(del({}))), /must have at least one of ids, addresses, identities/);
   assert.match(reason(check(del({ content: 'nothing' }))), /must have at least one of ids, addresses/);
   assert.match(reason(check(del({ ids: [] }))), /body.ids: must have at least 1 elements/);
   assert.match(reason(check(del({ ids: [post.id], why: 'no' }))), /unknown member why/);
@@ -323,6 +325,7 @@ test('deletions are regular, and name their author\'s records by id and addresse
   assert.match(reason(check(del({ addresses: [addr(K.article, 'x', makeIdentity('dave-impostor').identity)] }))), /its author/);
   // Each field holds one kind of thing.
   for (const t of [dave.identity, addr(K.article, 'x')]) assert.match(reason(check(del({ ids: [t] }))), /body.ids\[0\]: must be a record id/, t);
+  for (const t of [post.id, addr(K.article, 'x')]) assert.match(reason(check(del({ identities: [t] }))), /body.identities\[0\]: must be an identity/, t);
   for (const t of [dave.identity, post.id]) assert.match(reason(check(del({ addresses: [t] }))), /body.addresses\[0\]: must be an address/, t);
   assert.match(reason(check(del({ delete: [post.id] }))), /unknown member delete/);
   assert.match(reason(check(del({ addresses: [addr(KEY_KIND, dave.signing(0).id)] }))), /records of kind key can't be deleted/);

@@ -588,7 +588,8 @@ same rule as a limited key's, with `allow` absent.
   (`deleters`), and a space who moderates, whatever kind does the deleting.
 - The condition is the field's presence. One on a value, such as
   `"status": "deleted"`, would have to say what happens when it changes back.
-  So a kind that deletes is regular, and never deleted or expired.
+  So a kind that deletes is regular, and never expires, or is deleted but
+  [with everything else](#deleting-everything-names-an-identity).
 - `meta.deletes` does what the one kind id did: finds every deletion, to copy
   or explain it, and limits keys. It is the one `meta` path `allow` takes, as
   the record and its definition fix it and every verifier has both.
@@ -601,6 +602,45 @@ The other kinds relays act on have one use each: checking any record needs
 `key`, `auth` is part of a request, and `space`'s id is in every address in
 one. `member` could become a field that grants a role, once a second kind
 needs it.
+
+### Deleting everything names an identity
+
+**`deletes` on an `identity` deletes all that identity's records, so being
+forgotten takes one record**
+([04 §6.1](../spec/04-records.md#61-deleting-everything)).
+
+- One by one, people can delete only what they find, a record they missed
+  can be published again, and the deletions list all they had.
+- A relay remembers one name and time per identity, as it does per address,
+  and refuses even what it never had. That costs a lookup per record.
+- It is no new power: it deletes what the author could one by one. So the
+  kinds deleted still say who may, and wraps, whose `deleters` is their
+  reader, go too, as NIP-62 asks for gift wraps.
+- It is a field of `deletion`, not a kind of its own, so relays neither
+  challenge it nor ask a role in a space. Someone leaving shouldn't have to
+  pay to.
+- A public one reaches into spaces. Otherwise what's left would be what was
+  most private, in spaces its author may no longer be able to read. It names
+  none of them, so it reveals none.
+- In a space, moderators can remove all someone wrote there. Without it, they
+  would list a spammer's records while more arrive.
+- Earlier public deletions go, as they do nothing more. They could carry
+  text, and they list what was deleted.
+- Key records stay: without them no one could check the deletion, or that a
+  key was revoked.
+
+The cost: a stolen key can delete everything with one record. It could
+already, 256 at a time. Signers always ask, and keys for apps can be kept from
+it ([03 §1.1](../spec/03-keys.md#11-limited-keys)).
+
+Rejected:
+
+- `deletes` on a `filter`, with `{}` for everything. It could say "my posts
+  before 2025", but relays would run every filter anyone ever published on
+  each record they wrote since, and `meta.deletes` couldn't name what it
+  deletes.
+- NIP-62's `relay` tag, to vanish from one relay. A deletion means the same
+  everywhere, and relays pass them on.
 
 ### A body object instead of tags and content
 

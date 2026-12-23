@@ -115,7 +115,10 @@ permissions can be narrowed to their values (§3).
 
 **Deletions.** When a record deletes others
 ([04 §6](04-records.md#6-deletion)), whatever its kind's name, the signer
-MUST say so when it asks, and how many.
+MUST say so when it asks, and how many. If it deletes all of an identity's
+([04 §6.1](04-records.md#61-deleting-everything)), the signer MUST ask every
+time, whatever was allowed (§3), and say that everything goes, everywhere or
+in which space, and can't be brought back.
 
 ### 2.4 `derive`
 
@@ -183,7 +186,7 @@ Reserved for private messages ([06](06-encryption.md)).
 - A rule for one scope value overrides the rule for the kind.
 - When a permission's kind has a field with `deletes`
   ([04 §3.3](04-records.md#33-types)), the signer MUST say that it lets the
-  client delete.
+  client delete. It never covers deleting all of an identity's records (§2.3).
 
 ## 4. Errors
 

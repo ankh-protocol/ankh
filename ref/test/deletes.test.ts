@@ -3,12 +3,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
-import { AnkhError } from '../src/codec.ts';
-import { canDelete, checkDefinition, DELETION_DEFINITION, DELETION_KIND, KEY_KIND, MEMBER_KIND, SPACE_KIND } from '../src/kinds.ts';
-import { checkQuery } from '../src/query.ts';
-import type { AnkhRecord, Body } from '../src/record.ts';
+import { NOBODY } from '../src/algs.ts';
+import { AnkhError, cidOf } from '../src/codec.ts';
+import { canDelete, checkDefinition, DELETION_DEFINITION, DELETION_KIND, KEY_KIND, MEMBER_KIND, SPACE_KIND, WRAP_KIND } from '../src/kinds.ts';
+import { checkQuery, matchesRecord, type Filter } from '../src/query.ts';
+import { createNobodyRecord, type AnkhRecord, type Body } from '../src/record.ts';
 import type { PutResult } from '../src/store.ts';
-import { DEFINITIONS, K, makeIdentity, record, storeWith, T0, text } from './helpers.ts';
+import { at, DEFINITIONS, K, makeIdentity, record, storeWith, T0, text } from './helpers.ts';
 
 const gina = makeIdentity('deletes-gina');
 const hugo = makeIdentity('deletes-hugo');
@@ -19,7 +20,7 @@ const ids = (rs: { id: string }[]) => rs.map((r) => r.id).sort();
 const correction = (who: typeof gina, ms: number, replaces?: string, more: { space?: string } = {}) =>
   record(who, { kind: K.correction, at: ms, body: { content: 'Friday.', ...(replaces === undefined ? {} : { replaces }) }, ...more });
 
-test('deletes goes on an id or address with a target in the same space, in a kind whose records last (04 §3.3, §3.5)', () => {
+test('deletes goes on an id or address with a target in the same space, or an identity, in a kind whose records last (04 §3.3, §3.5)', () => {
   const field = { type: 'id', target: { space: 'same' }, deletes: true };
   const kind = (more: Record<string, unknown> = {}, fields: Record<string, unknown> = { gone: field }) => {
     const d = { name: 'x', storage: 'regular', expires: 'forbidden', deleters: [], fields, ...more } as Record<string, unknown>;
@@ -45,6 +46,12 @@ test('deletes goes on an id or address with a target in the same space, in a kin
   assert.match(kind({}, { gone: { type: 'id', target: { author: 'self' }, deletes: true } }), /deletes: only with a target whose space is same/);
   assert.match(kind({}, { gone: { type: 'cid', deletes: true } }), /a cid takes no deletes/);
   assert.match(kind({}, { o: { type: 'object', fields: { gone: field } } }), /only a field's type/);
+  const who = { type: 'identity', deletes: true };
+  assert.equal(kind({}, { who }), 'no error');
+  assert.equal(kind({}, { who: { type: 'array', of: who } }), 'no error');
+  assert.match(kind({ deleters: undefined }, { who }), /has deleters \[\]/);
+  assert.match(kind({}, { o: { type: 'object', fields: { who } } }), /only a field's type, or its array's elements', takes deletes/);
+  assert.match(kind({}, { who: { ...who, target: { space: 'same' } } }), /an identity takes no target/);
   // The rules are for kinds that delete, and no others.
   assert.equal(kind({ expires: undefined, deleters: undefined }, { seen: { type: 'id', target: { space: 'same' } } }), 'no error');
   assert.equal(canDelete(DELETION_DEFINITION), true);
@@ -154,4 +161,114 @@ test('in a space: moderators delete by any kind that does; others need a role to
   assert.equal(code(s.publish(record(gina, { kind: DELETION_KIND, space: SPACE, at: 20, body: { addresses: [SPACE] } }), gina.identity)), 'ok');
   for (const e of [done, back, kept]) assert.ok(s.get(e.id), 'what deletes is kept');
   assert.equal(s.get(dropped.id), undefined, 'one that deleted nothing isn\'t');
+});
+
+test('naming its author, a public deletion deletes all they may, everywhere, and refuses it again (04 §6)', () => {
+  const s = store();
+  const SPACE = formatAddress(hugo.identity, SPACE_KIND, 'theirs');
+  const OWN = formatAddress(gina.identity, SPACE_KIND, 'mine');
+  const space = (who: typeof gina, slot: string, at: string) => record(who, { kind: SPACE_KIND, slot, space: at, body: { relays: ['https://relay.example.com'] } });
+  const member = (who: typeof gina, of: typeof gina, at: string) => record(who, { kind: MEMBER_KIND, slot: of.identity, space: at, body: { role: 'writer' } });
+  const setup = [space(hugo, 'theirs', SPACE), member(hugo, gina, SPACE), space(gina, 'mine', OWN), member(gina, hugo, OWN)];
+  for (const e of setup) assert.equal(code(s.publish(e, e.author)), 'ok');
+
+  const v1 = record(gina, { slot: 'a', at: 1, body: { title: 'one' } });
+  const v2 = record(gina, { slot: 'a', at: 2, prev: v1, body: { title: 'two' } });
+  const said = record(gina, { at: 3, body: text('Thursday.') });
+  const fixed = correction(gina, 4, said.id);
+  const inTheirs = record(gina, { space: SPACE, at: 5, body: text('in the club') });
+  const hugosInMine = record(hugo, { space: OWN, at: 6, body: text('at hers') });
+  const wrap = createNobodyRecord({ kind: WRAP_KIND, published: at(7), body: { to: gina.identity, kind: K.statement, key: cidOf({}), ciphertext: 'AAAA' } });
+  const profileLater = record(gina, { slot: 'late', at: 30, body: { title: 'late' } });
+  const gone = [v1, v2, said, fixed, inTheirs, wrap];
+  for (const e of [...gone, hugosInMine, profileLater]) if (e !== said) assert.equal(code(s.publish(e, e.author === NOBODY ? hugo.identity : e.author)), 'ok');
+  const hugos = record(hugo, { at: 8, body: text('Mine.') });
+  assert.equal(code(s.publish(hugos)), 'ok');
+  // Never held: it can't come in afterwards either.
+  const unseen = record(gina, { at: 9, body: text('elsewhere') });
+
+  const vanish = record(gina, { kind: DELETION_KIND, at: 20, body: { identities: [gina.identity] } });
+  assert.deepEqual(s.publish(vanish), { ok: true });
+  assert.deepEqual(s.publish(vanish), { ok: true, duplicate: true });
+  for (const e of [...gone, unseen]) {
+    assert.equal(s.get(e.id), undefined);
+    assert.equal(code(s.publish(e, e.author === NOBODY ? hugo.identity : e.author)), 'deleted');
+  }
+  // An edit keeps published, so it doesn't bring an address back.
+  assert.equal(code(s.publish(record(gina, { slot: 'a', at: 40, published: 1, body: { title: 'three' } }))), 'deleted');
+
+  // The space they own goes, with what others wrote in it.
+  assert.equal(s.current(OWN), undefined);
+  assert.equal(s.get(hugosInMine.id), undefined);
+  assert.equal(code(s.publish(setup[2]!, gina.identity)), 'deleted');
+
+  // What stays: others' records, what no one deletes, what was published later, and the deletion.
+  for (const e of [hugos, setup[0]!, setup[1]!, gina.issue(0), profileLater, vanish]) assert.ok(s.get(e.id));
+  assert.equal(code(s.publish(record(gina, { at: 50, body: text('Back.') }))), 'ok');
+  assert.deepEqual(ids(s.query({ where: { 'meta.deletes': gina.identity } })), [vanish.id]);
+
+  // A later one takes the earlier one's place, and an earlier one isn't taken after it.
+  const again = record(gina, { kind: DELETION_KIND, at: 60, body: { identities: [gina.identity] } });
+  assert.equal(code(s.publish(again)), 'ok');
+  assert.equal(s.get(vanish.id), undefined);
+  assert.equal(code(s.publish(vanish)), 'deleted');
+  assert.ok(s.get(again.id));
+});
+
+test('outside spaces, no one deletes another\'s records by naming them, whatever the kind', () => {
+  const s = store();
+  const r = s.publish(record(gina, { kind: DELETION_KIND, body: { identities: [gina.identity, hugo.identity] } }));
+  assert.ok(!r.ok && r.code === 'invalid' && /only its author's records/.test(r.message));
+});
+
+test('in a space, naming an identity reaches only that space; others\' takes a moderator, and spares what only the owner writes (10 §4)', () => {
+  const s = store();
+  const ivo = makeIdentity('deletes-ivo');
+  s.put(ivo.issue(0));
+  const SPACE = formatAddress(gina.identity, SPACE_KIND, 'club');
+  const own = (kind: string, slot: string, body: Body, ms = 0) => record(gina, { kind, slot, space: SPACE, at: ms, body });
+  const owners = [own(SPACE_KIND, 'club', { relays: ['https://relay.example.com'] }), own(MEMBER_KIND, hugo.identity, { role: 'moderator' }), own(MEMBER_KIND, ivo.identity, { role: 'writer' })];
+  for (const e of owners) assert.equal(code(s.publish(e, gina.identity)), 'ok');
+  const note = (who: typeof gina, ms: number, space?: string) => record(who, { at: ms, space, body: text(`note ${ms}`) });
+  const del = (who: typeof gina, ms: number, identities: string[]) => record(who, { kind: DELETION_KIND, space: SPACE, at: ms, body: { identities } });
+  const send = (e: AnkhRecord) => code(s.publish(e, e.author));
+
+  const outside = note(ivo, 1);
+  const spam = [note(ivo, 2, SPACE), note(ivo, 3, SPACE), record(ivo, { slot: 'x', at: 4, space: SPACE, body: { title: 'x' } })];
+  const ginas = note(gina, 5, SPACE);
+  for (const e of [outside, ...spam, ginas]) assert.equal(send(e), 'ok');
+
+  assert.equal(send(del(ivo, 6, [hugo.identity])), 'restricted', 'a writer');
+  assert.equal(send(del(hugo, 7, [ivo.identity])), 'ok');
+  for (const e of spam) {
+    assert.equal(s.get(e.id), undefined);
+    assert.equal(send(e), 'deleted');
+  }
+  assert.ok(s.get(outside.id));
+  const back = note(ivo, 8, SPACE);
+  assert.equal(send(back), 'ok', 'still a member');
+
+  // Of the owner's, a moderator removes only what isn't the owner's alone to write.
+  assert.equal(send(del(hugo, 9, [gina.identity])), 'ok');
+  assert.equal(s.get(ginas.id), undefined);
+  for (const e of owners) assert.ok(s.get(e.id));
+
+  // Someone with no role takes back all they wrote there, and only that.
+  assert.equal(send(record(gina, { kind: DELETION_KIND, space: SPACE, at: 10, body: { addresses: [formatAddress(gina.identity, MEMBER_KIND, ivo.identity, SPACE)] } })), 'ok');
+  assert.equal(send(del(ivo, 11, [ivo.identity])), 'ok');
+  assert.equal(s.get(back.id), undefined);
+  assert.ok(s.get(outside.id));
+
+  // The owner's own deletes the space.
+  assert.equal(send(del(gina, 12, [gina.identity])), 'ok');
+  assert.equal(s.current(SPACE), undefined);
+});
+
+test('a key\'s limits on meta.deletes cover identities (03 §1.1)', () => {
+  const e = record(gina, { kind: DELETION_KIND, body: { identities: [gina.identity] } });
+  const one = record(gina, { kind: DELETION_KIND, body: { ids: [cidOf({})] } });
+  const but: Filter = { 'meta.deletes': { $ne: gina.identity } };
+  assert.equal(matchesRecord(e, but, DELETION_DEFINITION), false);
+  assert.equal(matchesRecord(one, but, DELETION_DEFINITION), true);
+  assert.equal(matchesRecord(e, { 'meta.deletes': { $exists: false } }, DELETION_DEFINITION), false);
 });
