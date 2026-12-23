@@ -7,7 +7,7 @@
 // definitions, given by their CIDs (05 §6). `put` stores records that have already been validated (04 §2);
 // `publish` validates and stores in one step.
 
-import { didMethod, keyTypeName, MULTICODEC_NAME, parseKey } from './algs.ts';
+import { didMethod, keyTypeName, MULTICODEC_NAME, parseKey, rootOf } from './algs.ts';
 import { AnkhError, b64u, canonical, cidType, fail, isCid, timestamp, utf8 } from './codec.ts';
 import { hllOf } from './hll.ts';
 import { formatAddress, parseAddress, parseSpace } from './address.ts';
@@ -563,7 +563,7 @@ export class Store {
    * (05 §2.2): from its key record, or in a key record, the root it names.
    */
   private signingType(e: AnkhRecord & { key: string }): string | undefined {
-    if (e.kind === KEY_KIND) return MULTICODEC_NAME[parseKey(e.key).alg];
+    if (e.kind === KEY_KIND) return MULTICODEC_NAME[parseKey(rootOf(e.author)!).alg];
     const k = `${e.author} ${e.key}`;
     if (!this.algs.has(k)) {
       const key = this.keyState(e.author, e.key)?.key;
@@ -658,7 +658,7 @@ export class Store {
    * record unsupported (04 §2) must each be named: the DID method and type of
    * root of its author and of its space's owner, the type of key that signed
    * it unless it is a key record, which its root signed, and the types of CID
-   * of its id, its kind, its key, or in a key record its slot, each element of
+   * of its id, its kind, its key, each element of
    * its prev, and its space's kind. A record by nobody has only its id and
    * kind to check.
    */
@@ -672,7 +672,7 @@ export class Store {
       if (!has('did', method) || !has('root', method === 'key' ? keyTypeName(identity) : undefined)) return false;
     }
     if (e.kind !== KEY_KIND && !has('alg', this.signingType(e))) return false;
-    const cids = [e.id, e.kind, e.kind === KEY_KIND ? e.slot! : e.key, ...(e.prev ?? []), ...(space ? [space.kind] : [])];
+    const cids = [e.id, e.kind, e.key, ...(e.prev ?? []), ...(space ? [space.kind] : [])];
     return cids.every((cid) => has('cid', cidType(cid)));
   }
 

@@ -284,9 +284,10 @@ test('an ordinary record names its signing key by its key record\'s slot', () =>
   const { key, ...noKey } = ev;
   void key;
   assert.match(reason(check(noKey)), /missing key/);
-  assert.match(reason(check({ ...ev, key: dave.signing(0).key })), /key must be the slot of the key record/);
-  // Only a key record may name the root.
-  assert.match(reason(check(reid({ ...ev, key: dave.identity }))), /key must be the slot of the key record/);
+  assert.match(reason(check({ ...ev, key: dave.signing(0).key })), /key must be the CID of the key that signed it/);
+  // Only a key record may name the root, by its CID or as a did:key.
+  assert.match(reason(check(reid({ ...ev, key: keySlot(dave.root.key) }))), /only a key record is signed by the root/);
+  assert.match(reason(check(reid({ ...ev, key: dave.identity }))), /key must be the CID of the key that signed it/);
 });
 
 test('signatures: tampering, the wrong context and the wrong key are refused', () => {
@@ -330,7 +331,7 @@ test('key records are signed by the root and checked for their shape', () => {
   assert.deepEqual(validateRecord(k), { valid: true, signer: 'root' });
   assert.equal(k.kind, KEY_KIND);
   assert.equal(k.slot, keySlot(dave.signing(0).key));
-  assert.equal(k.key, dave.root.key, 'the key that signs a key record is the author\'s root');
+  assert.equal(k.key, keySlot(dave.root.key), 'a key record names the author\'s root as any record names its key, by D({"key": …})');
   assert.equal(dave.root.key, dave.identity, 'a did:key identity is its own root');
   assert.deepEqual(k.body, { key: dave.signing(0).key });
 
@@ -345,8 +346,9 @@ test('key records are signed by the root and checked for their shape', () => {
   const shaped = (patch: Record<string, unknown>) => validateRecord(reid({ ...k, ...patch }));
   assert.match(reason(shaped({ slot: 'phone' })), /slot: must be a CID/);
   assert.match(reason(shaped({ slot: dave.signing(1).id })), /slot must be the CID of the body's allow and key/);
-  assert.match(reason(shaped({ key: dave.signing(0).id })), /its key is that root/);
-  assert.match(reason(shaped({ key: other.identity })), /its key is that root/);
+  assert.match(reason(shaped({ key: dave.signing(0).id })), /its key is D\(\{"key": root\}\)/);
+  assert.match(reason(shaped({ key: keySlot(other.root.key) })), /its key is D\(\{"key": root\}\)/);
+  assert.match(reason(shaped({ key: dave.root.key })), /key must be the CID of the key that signed it/);
   assert.match(reason(shaped({ expires: at(1) })), /cannot expire/);
   assert.match(reason(shaped({ body: {} })), /missing key/);
   assert.match(reason(shaped({ slot: keySlot(dave.root.key), body: { key: dave.root.key } })), /not allowed for signing keys/);

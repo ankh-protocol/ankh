@@ -11,7 +11,7 @@ An addressable record of kind `key`, which relays act on
 
 | Member | Value |
 | --- | --- |
-| `key` | The author's root, as a `did:key` (equals `author` for `did:key` identities). No other record may name a root. |
+| `key` | `D({"key": <the author's root>})`, as every record names the key that signed it ([04 §1](04-records.md#1-format)). The root is the author's own `did:key`, so nothing is fetched. No other record may name a root. |
 | `slot` | `D({"key": key})`, or for a limited key `D({"allow": allow, "key": key})`, as its definition's `from` says ([04 §3.2](04-records.md#32-definitions)). Records signed with the key put this in their `key`. |
 | `expires` | Forbidden. |
 
@@ -52,7 +52,7 @@ Body:
 {
   "id": "bafkreie5eq…63bq",
   "author": "did:key:uoCQVf6g…tppw",
-  "key": "did:key:uoCQVf6g…tppw",
+  "key": "bafkreiacm6…4dxa",
   "kind": "<key>",
   "published": "2026-12-07T01:13:20.000Z",
   "updated": "2026-12-07T01:13:20.000Z",

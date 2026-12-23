@@ -10,7 +10,7 @@ or addressable (editable).
 | --- | --- | --- | --- | --- |
 | `id` | CID | required | required | `D(record; id, sig)` |
 | `author` | identity | required | required | A DID ([02 §1](02-identity.md#1-the-identity)), or `did:null:null` (§1.4) |
-| `key` | CID or key | required | required | The issuing key record's slot: `D({"key": …})`, or for a limited key `D({"allow": …, "key": …})` ([03 §1](03-keys.md#1-the-key-record)); the root `did:key` in key records only; `null` by `did:null:null` (§1.4) |
+| `key` | CID or null | required | required | The key that signed it, as `D({"key": k})`, or for a limited key `D({"allow": …, "key": k})`: the issuing key record's slot ([03 §1](03-keys.md#1-the-key-record)), or in a key record `D({"key": <the author's root>})`; `null` by `did:null:null` (§1.4) |
 | `kind` | CID | required | required | CID of the definition (§3) |
 | `published` | timestamp | required | required | First publication, kept across versions (§4.4) ([01 §7](01-encoding.md#7-timestamps)) |
 | `updated` | timestamp | not allowed | required | This version; ≥ `published` |
@@ -20,7 +20,7 @@ or addressable (editable).
 | `expires` | timestamp | optional | optional | End of validity (§5); after the record's time |
 | `nonce` | integer | optional | optional | Proof of work (§1.3) |
 | `body` | object | required | required | Content (§1.1); may be `{}` |
-| `sig` | base64url | required | required | Over `id`, context `ankh/v1/record` ([01 §6](01-encoding.md#6-signatures)); `null` by `did:null:null` (§1.4) |
+| `sig` | base64url or null | required | required | Over `id`, context `ankh/v1/record` ([01 §6](01-encoding.md#6-signatures)); `null` by `did:null:null` (§1.4) |
 
 - A record's **time** is `updated` if addressable, else `published`.
 - **`null` only where there's no signature:** `key` and `sig` are `null` in
@@ -125,9 +125,9 @@ A record is **valid** when:
 
 1. It is well formed (§1) and `id` is correct.
 2. Its definition is valid (§3.5) and it follows it (§3.6).
-3. `sig` verifies with the key `key` names: in a key record, the root (only
-   key records may name it); otherwise the key from `author`'s valid key
-   record at slot `key`, whose `allow`, if any, the record MUST match
+3. `sig` verifies with the key `key` names: in a key record, the author's
+   root, and `key` MUST be `D({"key": <root>})`, which no other record's may
+   be; otherwise the key from `author`'s valid key record at slot `key`, whose `allow`, if any, the record MUST match
    ([03 §1.1](03-keys.md#11-limited-keys)). A record by `did:null:null`
    has no signature, so this step doesn't apply (§1.4).
 4. A record in a space follows [10 §2](10-spaces.md#2-records-in-a-space).

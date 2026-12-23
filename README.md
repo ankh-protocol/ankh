@@ -54,7 +54,7 @@ kind:       CID of a definition, served at /kinds/<kind>:
             {"name": "post", "storage": "addressable", "slot": {"type": "string"},
              "fields": {"content": {"type": "string", "index": ["text"]}, ...}}
 
-key record: {"author": <identity>, "key": <root>, "kind": <key>, "slot": D({"key": <Falcon key>}),
+key record: {"author": <identity>, "key": D({"key": <root>}), "kind": <key>, "slot": D({"key": <Falcon key>}),
              "published": ..., "updated": ..., "prev": [...],
              "body": {"key": "did:key:u<Falcon key>", "until": ..., "revoked": ...}, ...}
             signed by the root

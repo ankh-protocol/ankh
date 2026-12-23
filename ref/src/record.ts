@@ -36,9 +36,9 @@ export interface AnkhRecord {
   id: string;
   author: string;
   /**
-   * The key that made `sig`: the slot of the key record issuing a signing
-   * key, or in a key record the author's root, as a did:key. `null` in a
-   * record by nobody, which isn't signed (04 §1.4).
+   * The key that made `sig`, as D({"key": …}) (04 §1): the slot of the key
+   * record issuing a signing key, or in a key record D of the author's root.
+   * `null` in a record by nobody, which isn't signed (04 §1.4).
    */
   key: string | null;
   /** The CID of the kind's definition (04 §3.1). */
@@ -315,12 +315,12 @@ export function checkEnvelope(x: unknown): AnkhRecord {
     fail('invalid', 'author must be an identity: the did:key of an SLH-DSA-SHA2-128s key');
   }
   checkSupportedCid(x.kind, 'kind', 'a CID: the id of its definition');
-  if (nobody) {
-    // Nothing to check: its key is null.
-  } else if (x.kind === KEY_KIND) {
-    if (x.key !== rootOf(x.author as string)) fail('invalid', 'a key record is signed by the author\'s root, so its key is that root');
-  } else {
-    checkSupportedCid(x.key, 'key', 'the slot of the key record that issues its signing key');
+  if (!nobody) {
+    checkSupportedCid(x.key, 'key', 'the CID of the key that signed it: D({"key": …})');
+    // A key record names the author's root, as D({"key": root}), and nothing else does (04 §2).
+    const root = keySlot(rootOf(x.author as string)!);
+    if (x.kind === KEY_KIND && x.key !== root) fail('invalid', 'a key record is signed by the author\'s root, so its key is D({"key": root})');
+    if (x.kind !== KEY_KIND && x.key === root) fail('invalid', 'only a key record is signed by the root');
   }
   const published = expectTimestamp(x.published, 'published');
   const addressable = 'slot' in x || 'updated' in x || 'prev' in x;
@@ -478,7 +478,7 @@ export function createKeyRecord(o: {
   return build(
     {
       author: o.root.identity,
-      key: o.root.key,
+      key: keySlot(o.root.key),
       kind: KEY_KIND,
       published: o.published ?? o.updated,
       updated: o.updated,

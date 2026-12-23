@@ -1,6 +1,6 @@
 // 04 §2: validating a record against its kind and its author's keys.
 
-import { CONTEXT, keyTypeName, verify, verifyRoot } from './algs.ts';
+import { CONTEXT, keyTypeName, rootOf, verify, verifyRoot } from './algs.ts';
 import { AnkhError } from './codec.ts';
 import { checkRecord, isSigned, KindMissing, type AnkhRecord, type Revocation } from './record.ts';
 import { standardKinds, KEY_KIND, type KindLookup } from './kinds.ts';
@@ -46,9 +46,9 @@ export function validateRecord(input: unknown, keyRecords: unknown[] = [], looku
   // A record by nobody has no signature to check (04 §1.4, §2): checkRecord has matched it to its kind.
   if (!isSigned(ev)) return { valid: true, signer: 'nobody' };
 
-  // The key `key` names (04 §2): in a key record the author's root, which checkRecord has matched to the author; otherwise a signing key.
+  // The key `key` names (04 §2): in a key record the author's root, whose CID checkRecord has matched to the author; otherwise a signing key.
   if (ev.kind === KEY_KIND) {
-    return verifyRoot(ev.key, ev.sig, ev.id, CONTEXT.record) ? { valid: true, signer: 'root' } : no('invalid', 'bad root signature');
+    return verifyRoot(rootOf(ev.author)!, ev.sig, ev.id, CONTEXT.record) ? { valid: true, signer: 'root' } : no('invalid', 'bad root signature');
   }
 
   const state = resolveKey(ev.author, ev.key, keyRecords);

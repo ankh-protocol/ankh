@@ -120,7 +120,7 @@ Later algorithms with a context parameter use it as SLH-DSA does.
 
 | Context (ASCII) | Signed object | Signed by |
 | --- | --- | --- |
-| `ankh/v1/record` | the id of a record | the key its `key` member names ([04 §2](04-records.md#2-validation)): a signing key, or the root in a key record |
+| `ankh/v1/record` | the id of a record | the key its `key` member names, as `D({"key": …})` ([04 §2](04-records.md#2-validation)): a signing key, or the root in a key record |
 
 ## 7. Timestamps
 

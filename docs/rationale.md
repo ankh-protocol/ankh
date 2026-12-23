@@ -33,6 +33,9 @@ arrived at a similar split.
 
 - The key and the root's signature over it are in a key record
   ([03](../spec/03-keys.md)). It is fetched once per key and cached.
+- A key record names its signer the same way, `D({"key": <root>})`: `key`
+  is a CID of one form in every record, and only which key it stands for
+  differs. The root is the author's, so nothing is fetched.
 - There is no log, directory or witness to fetch.
 
 Rejected: an identity document or key log, as in did:plc and KERI.

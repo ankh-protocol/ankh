@@ -60,8 +60,8 @@ identity unless limited ([03 §1.1](03-keys.md#11-limited-keys)).
 
 | Record | `key` |
 | --- | --- |
-| key record | the root, as a `did:key` ([03 §1](03-keys.md#1-the-key-record)) |
-| other | the slot of the key record issuing its signing key ([03 §1](03-keys.md#1-the-key-record)) |
+| key record | `D({"key": <the root>})`, the root its author names ([03 §1](03-keys.md#1-the-key-record)) |
+| other | `D` of its signing key, the slot of the key record issuing it ([03 §1](03-keys.md#1-the-key-record)) |
 | by `did:null:null` | `null`: nothing proves who made it (§1.1) |
 
 Verify: fetch the key record at (`author`, `key`, that slot)
