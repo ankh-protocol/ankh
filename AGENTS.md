@@ -1,0 +1,88 @@
+# Ankh Protocol
+
+A post-quantum successor to Nostr: a specification, with a reference
+implementation, a relay and a website. Start with [README.md](README.md).
+
+## Nothing is released: change anything
+
+Ankh is under active development and unreleased. It has never been deployed,
+and no outside implementation exists. Everything there is of it is in this
+repository.
+
+**So backwards compatibility and breaking changes are of no concern
+whatsoever.** The specification can and should still undergo major changes
+while it can, to be the best protocol possible for future generations. Once
+it's released, its mistakes are permanent.
+
+- Judge a design by whether it's right, never by how much it changes. Don't
+  settle for a worse one because it's already written, and propose a major
+  change where you see a better one.
+- Replace things outright: no aliases, deprecated forms, fallbacks, version
+  switches, migrations or "formerly" notes. Delete what's superseded.
+- Kind ids, record ids, wire formats and test vectors may all change. A
+  changed definition gets a new kind id; the old one is simply gone.
+- The relay's database has no migrations. When its schema changes, raise its
+  version in `relay/src/sqlite.ts`; it refuses databases of other versions.
+- Don't call anything a breaking change, or weigh it as a cost.
+
+This is about Ankh's own past, not its future. How the protocol evolves
+*after* release (new algorithms, new kinds, `unsupported` rather than
+invalid) is part of the design, and worth getting right now.
+
+## What's where
+
+| Path | |
+| --- | --- |
+| `spec/` | The specification, 01 to 10. It's the authority: where code disagrees with it, one of them is a bug. |
+| `docs/rationale.md` | Why each choice was made, and what was rejected |
+| `docs/from-nostr.md` | Ankh explained to those who know Nostr |
+| `docs/todo.md` | What's open and what's done |
+| `ref/` | Reference implementation in TypeScript: the rules, and the test vectors |
+| `relay/` | A relay: `ref/`'s rules over HTTP, in SQLite |
+| `site/` | The website, built from the Markdown and the vectors |
+
+Read the rationale for a choice before changing it. If its reasons no longer
+hold, or were only about effort, change it.
+
+## Changing the protocol
+
+A change to the protocol is one commit that leaves everything agreeing:
+
+1. **`spec/`**: the rule, in the one document it belongs to, and every other
+   place that relies on it. Search for the old name and the section numbers.
+2. **`ref/`**: the implementation and tests. Definitions in the spec's text
+   must equal those in `ref/src/kinds.ts`; `ref/test/spec.test.ts` checks.
+3. **`ref/vectors/`**: never edit the JSON by hand. Change
+   `ref/scripts/build-vectors.ts`, run `npm run vectors`, and read the diff
+   to see that only what you meant to change did. Update its README if what
+   the vectors cover changed.
+4. **`relay/`**: whatever the change touches.
+5. **`docs/`**: the rationale for the new choice, replacing the old one's;
+   `from-nostr.md` if it covers it; `todo.md`, ticking what's done and adding
+   what's now open.
+6. **`README.md`**: if its summary or examples changed.
+
+## Checks
+
+Node 24. The TypeScript in `ref/` and `relay/` runs with no build step.
+`relay/` imports from `ref/`, so install `ref/`'s dependencies first.
+
+```sh
+(cd ref && npm ci && npm test && npm run check)
+(cd relay && npm ci && npm test && npm run test:ref && npm run check)
+(cd site && npm ci && npm run build && npm run check)   # fails on broken links or headings
+```
+
+For a protocol change run all three. For Markdown alone, `site/`'s, and
+`ref/`'s tests too if it's in `spec/`, as they read its JSON blocks.
+
+## Writing
+
+- Plain, short sentences that say exactly what's required. MUST, SHOULD and
+  MAY only as in RFC 2119.
+- State each rule once and link to it elsewhere, as
+  `[05 §2.2](05-relays.md#22-queries)`. If you renumber or rename a section,
+  fix the links to it, and the section numbers in code comments.
+- The spec says what the protocol is now, not what it was. Reasons go in the
+  rationale, history in git.
+- Commit messages say what changed and why, starting with a verb.
