@@ -146,8 +146,9 @@ delete anything its identity published.
 
 ## 3. Kinds
 
-Relays serve and accept definitions at `/kinds/<kind>`
-([05 §6](05-relays.md#6-kinds)).
+Definitions are sent with every record published
+([05 §2.1](05-relays.md#21-publishing-records)), and relays serve them at
+`/kinds/<kind>` ([05 §6](05-relays.md#6-kinds)).
 
 ### 3.1 Kind ids
 

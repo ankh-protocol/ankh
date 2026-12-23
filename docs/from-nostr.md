@@ -138,9 +138,10 @@ Named by their definition's hash: no registry
 | `24133`, `23194`, `23195` | `channel-message` ([09 §2](../spec/09-channels.md#2-the-channel-message-kind)) | regular |
 | `30023` | `article` | its `d` tag |
 
-- Unknown kind: `kind-missing`; the client `PUT`s it to `/kinds/<kind>`
-  ([05 §6](../spec/05-relays.md#6-kinds)). Relays then validate and index by
-  it ([04 §3.4](../spec/04-records.md#34-indexes)).
+- Clients send the definition with every record
+  ([05 §2.1](../spec/05-relays.md#21-publishing-records)), so a new kind works
+  on every relay at once. Relays validate and index by it
+  ([04 §3.4](../spec/04-records.md#34-indexes)).
 - **A kind never changes.** An evolving NIP becomes a series of kinds.
 - Ankh replaces NIPs 04, 09, 16, 26, 33, 40, 44 and 62; NIP-29 groups are
   spaces ([10](../spec/10-spaces.md)).
@@ -194,7 +195,9 @@ HTTP only ([rationale](rationale.md#http-instead-of-websockets)):
 ```
 
 ```
-→ POST /records {"id": "bafkreibbb2…e4", …}
+→ POST /records
+      {"record": {"id": "bafkreibbb2…e4", …},
+       "definitions": [{"name": "post", …}]}
 ← 201 Created   {"id": "bafkreibbb2…e4"}
 
 → GET /query?q={"where":
@@ -221,7 +224,7 @@ HTTP only ([rationale](rationale.md#http-instead-of-websockets)):
 | `auth-required:` | `401` `auth-required` |
 | NIP-11 | `GET /info` ([05 §5](../spec/05-relays.md#5-relay-information)) |
 | `since` on reconnect | `Last-Event-ID` |
-| | `409` `key-missing`, `kind-missing` |
+| | `409` `key-missing` |
 
 ### Filters and queries
 

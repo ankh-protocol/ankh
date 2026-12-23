@@ -69,8 +69,9 @@ record:     {"author": <identity>, "key": <key record's slot>, "kind": <post>,
 address:    ankh:<identity>/<kind>/<slot>
             ankh:<owner>/<space>/<space slot>/<identity>/<kind>/<slot>  (in a space)
 
-relay:      POST /records, GET /query?q=<query> (JSON, or SSE with
-            Accept: text/event-stream), GET /count?q=<query>, GET /info
+relay:      POST /records {"record": ..., "definitions": [<its kind's>, ...]},
+            GET /query?q=<query> (JSON, or SSE with Accept: text/event-stream),
+            GET /count?q=<query>, GET /kinds/<kind>, GET /info
 
 query:      {"where": {"kind": <post>, "author": {"$in":
               {"$from": {"kind": <follow>, "author": <me>}, "$select": "slot"}}}}

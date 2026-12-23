@@ -7,8 +7,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import * as zlib from 'node:zlib';
-import { AUTH_KIND, authHeader, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, kindOf, MEMBER_KIND, MESSAGE_KIND, percentEncode, queryTarget, SPACE_KIND, STANDARD_DEFINITIONS, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
-import { at, DEFINITIONS, K, makeIdentity, record, T0, text, type TestIdentity } from '../../ref/test/helpers.ts';
+import { AUTH_KIND, authHeader, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, kindOf, MEMBER_KIND, MESSAGE_KIND, percentEncode, publishRequest, queryTarget, SPACE_KIND, STANDARD_DEFINITIONS, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
+import { at, K, makeIdentity, record, T0, testKinds, text, type TestIdentity } from '../../ref/test/helpers.ts';
 import { createRelay, type Relay } from '../src/server.ts';
 
 const kim = makeIdentity('relay/kim');
@@ -28,7 +28,7 @@ async function freePort(): Promise<number> {
   });
 }
 
-/** A relay on a free port, with a database of its own unless given one, holding the people's keys and the test kinds. */
+/** A relay on a free port, with a database of its own unless given one, holding the people's keys. */
 async function start(o: { database?: string; people?: TestIdentity[]; config?: Parameters<typeof createRelay>[0] } = {}) {
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
@@ -36,7 +36,6 @@ async function start(o: { database?: string; people?: TestIdentity[]; config?: P
   await relay.listen();
   const r = client(relay, url);
   for (const p of o.people ?? [kim, lev, max]) await r.publish(p.issue(0));
-  for (const d of Object.values(DEFINITIONS)) await r.define(d);
   return r;
 }
 
@@ -48,15 +47,15 @@ function client(relay: Relay, url: string) {
     const body = res.status !== 304 && res.headers.get('content-type')?.startsWith('application/json') ? await res.json() : await res.text();
     return { status: res.status, headers: res.headers, body: body as Record<string, unknown> & { records: AnkhRecord[] } };
   };
+  const send = (body: unknown, as?: TestIdentity) => call('/records', { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' }, as });
   return {
     relay,
     url,
     call,
-    publish: (e: AnkhRecord, as?: TestIdentity) => call('/records', { method: 'POST', body: JSON.stringify(e), headers: { 'Content-Type': 'application/json' }, as }),
-    /** Give the relay a kind's definition (05 §6). */
-    define: (d: Definition, as?: TestIdentity) => call(`/kinds/${kindOf(d)}`, { method: 'PUT', body: Buffer.from(definitionBytes(d)), headers: { 'Content-Type': 'application/json' }, as }),
-    /** Put bytes at a CID (05 §6.2). */
-    put: (cid: string, bytes: Uint8Array) => call(`/kinds/${cid}`, { method: 'PUT', body: Buffer.from(bytes), headers: { 'Content-Type': 'application/json' } }),
+    /** Publish a record of a kind the tests use, with the definitions it needs (05 §2.1). */
+    publish: (e: AnkhRecord, as?: TestIdentity) => send(publishRequest(e, testKinds), as),
+    /** Send any request to publish. */
+    send,
     query: (q: unknown, o: { as?: TestIdentity; after?: string } = {}) => call(queryTarget('/query', q, o.after), { as: o.as }),
     count: (q: unknown, as?: TestIdentity) => call(queryTarget('/count', q), { as }),
     close: () => relay.close(),
@@ -79,7 +78,7 @@ test('the information document, CORS, preflights, and endpoints that aren\'t the
     const pre = await r.call('/query', { method: 'OPTIONS' });
     assert.equal(pre.status, 204);
     assert.match(pre.headers.get('access-control-allow-headers')!, /Authorization/);
-    assert.equal(pre.headers.get('access-control-allow-methods'), 'GET, POST, PUT');
+    assert.equal(pre.headers.get('access-control-allow-methods'), 'GET, POST');
     assert.equal((await r.call('/nothing')).status, 404);
     // A subscription is a query asked for as a stream, with no endpoint of its own (05 §2.5).
     assert.equal((await r.call(queryTarget('/subscribe', { where: {} }))).status, 404);
@@ -91,7 +90,7 @@ test('the information document, CORS, preflights, and endpoints that aren\'t the
   }
 });
 
-test('publishing: 201 with the record\'s query in Location, 200 for a duplicate, 409 for a missing kind, and the record by id cached long', async () => {
+test('publishing: 201 with the record\'s query in Location, 200 for a duplicate, 409 for a missing key, and the record by id cached long', async () => {
   const r = await start({ people: [kim] });
   try {
     const e = post(kim, 'hello');
@@ -114,21 +113,28 @@ test('publishing: 201 with the record\'s query in Location, 200 for a duplicate,
   }
 });
 
-test('definitions at /kinds/: kind-missing, PUT the bytes, then the kind is taken and its definition served, cached for good', async () => {
+test('definitions come with every record, and are served at /kinds/, cached for good', async () => {
   const r = await start({ people: [kim] });
   try {
     const poll: Definition = { name: 'poll', storage: 'regular', fields: { question: { type: 'string', max: 280, index: ['text'] } } };
     const kind = kindOf(poll);
     const ask = record(kim, { kind, at: (clock += 1_000), body: { question: 'Tea or coffee?' } });
-    const missing = await r.publish(ask);
-    assert.deepEqual([missing.status, missing.body.error, missing.body.kind], [409, 'kind-missing', kind]);
+    const refused = async (body: unknown) => {
+      const res = await r.send(body);
+      assert.deepEqual([res.status, res.body.error], [400, 'invalid']);
+      return String(res.body.message);
+    };
+    assert.match(await refused({ record: ask, definitions: [] }), new RegExp(`definitions lacks that of ${kind}`));
+    assert.match(await refused(ask), /record and definitions/);
+    for (const body of [null, 'hi', [], {}, { record: null, definitions: [null] }, { record: ask, definitions: [1.5] }]) await refused(body);
+    // A record refused leaves no definition behind.
+    const forged = { ...ask, sig: record(kim, { body: text('another') }).sig };
+    assert.match(await refused({ record: forged, definitions: [poll] }), /bad signature/);
     assert.equal((await r.call(`/kinds/${kind}`)).status, 404);
 
-    const put = await r.define(poll);
-    assert.deepEqual([put.status, put.body], [201, { cid: kind }]);
-    assert.equal(put.headers.get('location'), `${r.url}/kinds/${kind}`);
-    assert.deepEqual([(await r.define(poll)).status, (await r.define(poll)).body], [200, { cid: kind, duplicate: true }]);
-    assert.equal((await r.publish(ask)).status, 201);
+    assert.equal((await r.send({ record: ask, definitions: [poll] })).status, 201);
+    assert.equal((await r.send({ record: ask, definitions: [poll] })).status, 200);
+    assert.match(await refused({ record: ask, definitions: [] }), /definitions lacks/, 'though the relay has it now');
 
     // GET answers the exact bytes the CID names, cached for good.
     const res = await fetch(`${r.url}/kinds/${kind}`);
@@ -144,42 +150,17 @@ test('definitions at /kinds/: kind-missing, PUT the bytes, then the kind is take
     // Every kind 04 §7 lists is served too.
     for (const d of Object.values(STANDARD_DEFINITIONS)) assert.deepEqual(new Uint8Array(await (await fetch(`${r.url}/kinds/${kindOf(d)}`)).arrayBuffer()), definitionBytes(d));
 
-    // What isn't a definition, or isn't what the CID names, is refused.
-    const wrong = await r.put(K.note, definitionBytes(poll));
-    assert.deepEqual([wrong.status, wrong.body.error, wrong.body.message], [400, 'invalid', 'the bytes don\'t hash to the CID']);
-    const raw = utf8('hello');
-    const other = await r.put(rawCid(raw), raw);
-    assert.deepEqual([other.status, other.body.error, other.body.message], [400, 'invalid', 'the bytes aren\'t JSON']);
-    // A CID of the json codec is one this version doesn't support, though it names the same bytes.
-    const json = `b${b32.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...H(definitionBytes(poll))]))}`;
-    assert.deepEqual([(await r.put(json, definitionBytes(poll))).status], [422]);
-    // The same definition written another way, at the CID of those bytes: no kind's.
-    const indented = utf8(JSON.stringify(poll, null, 2));
-    const loose = await r.put(cidFromHash(H(indented)), indented);
-    assert.deepEqual([loose.status, loose.body.error, loose.body.message], [400, 'invalid', 'the bytes aren\'t the definition\'s canonical form']);
-    // The path says the bytes are a definition, so the Content-Type isn't checked.
-    assert.equal((await r.call(`/kinds/${kind}`, { method: 'PUT', body: Buffer.from(definitionBytes(poll)) })).status, 200);
     // One URL for each kind: nothing in the query string, and nothing under it.
     assert.deepEqual([(await r.call(`/kinds/${kind}?format=raw`)).status, (await r.call(`/kinds/${kind}?format=raw`)).body.error], [400, 'invalid']);
     assert.deepEqual([(await r.call('/kinds/nope')).status, (await r.call('/kinds/nope')).body.error], [400, 'invalid']);
     assert.deepEqual([(await r.call(`/kinds/${kind}/fields`)).status, (await r.call(`/kinds/${kind}/fields`)).body.error], [404, 'not-found']);
     assert.equal((await r.call(`/ipfs/${kind}`)).status, 404);
-    assert.equal((await r.call(`/kinds/${kind}`, { method: 'POST' })).status, 405);
-    assert.match((await r.call(`/kinds/${kind}`, { method: 'OPTIONS' })).headers.get('access-control-allow-methods')!, /PUT/);
-  } finally {
-    await r.close();
-  }
-});
+    for (const method of ['POST', 'PUT']) assert.equal((await r.call(`/kinds/${kind}`, { method })).status, 405);
 
-test('a relay may take definitions only from authenticated requests', async () => {
-  const r = await start({ people: [kim], config: { limits: { definitionAuthRequired: true } as never } });
-  try {
-    const poll: Definition = { name: 'poll', storage: 'regular', fields: { question: { type: 'string' } } };
-    const anonymous = await r.define(poll);
-    assert.deepEqual([anonymous.status, anonymous.body.error, anonymous.headers.get('www-authenticate')], [401, 'auth-required', 'Ankh']);
-    assert.equal((await r.define(poll, kim)).status, 201);
-    // Reading needs nothing.
-    assert.equal((await r.call(`/kinds/${kindOf(poll)}`)).status, 200);
+    // Together, a request's definitions have a limit of their own.
+    const long: Definition = { name: 'long', storage: 'regular', fields: { word: { type: 'string', values: Array.from({ length: 7_000 }, (_, i) => `word-${i}`) } } };
+    const large = await r.send({ record: record(kim, { kind: kindOf(long), body: { word: 'word-1' } }), definitions: [long] });
+    assert.deepEqual([large.status, large.body.error], [413, 'too-large']);
   } finally {
     await r.close();
   }
@@ -240,7 +221,7 @@ test('compressed responses and request bodies', async () => {
   const r = await start({ people: [kim] });
   try {
     const e = post(kim, 'squeezed');
-    const body = zlib.zstdCompressSync(Buffer.from(JSON.stringify(e)));
+    const body = zlib.zstdCompressSync(Buffer.from(JSON.stringify(publishRequest(e, testKinds))));
     const res = await r.call('/records', { method: 'POST', body, headers: { 'Content-Type': 'application/json', 'Content-Encoding': 'zstd' } });
     assert.equal(res.status, 201);
     const odd = await r.call('/records', { method: 'POST', body: Buffer.from('x'), headers: { 'Content-Encoding': 'compress' } });
@@ -327,7 +308,6 @@ test('challenges: work on auth records, a url challenge polled as JSON and finis
     const levRefused = await r.publish(lev0);
     if (workOf(lev0.id) < 1) assert.deepEqual((levRefused.body.challenges as Challenge[])[0], { type: 'work', id: lev0.id, bits: 1 });
     assert.equal((await r.publish(createKeyRecord({ root: lev.root, key: lev.signing(0).key, updated: at(5), work: 1 }))).status, 201);
-    for (const d of Object.values(DEFINITIONS)) await r.define(d);
     const q = queryTarget('/query', { where: { kind: K.statement } });
     // An auth record without the work asked.
     let lazy = auth(kim);

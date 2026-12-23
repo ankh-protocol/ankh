@@ -207,7 +207,7 @@ One record per followed identity ([from-nostr](from-nostr.md#kinds)) fixes Nostr
 A kind is its definition's CID, served at `/kinds/<kind>` ([04 §3](../spec/04-records.md#3-kinds), [05 §6](../spec/05-relays.md#6-kinds), [rationale](rationale.md#kinds-are-definitions-named-by-their-hash)).
 
 - [x] Naming: CIDs, no allocation (was `pub.ditto.theme`).
-- [x] Publishing definitions: `PUT /kinds/<kind>`, docs in `kind-info` ([04 §7.2](../spec/04-records.md#72-kind-information)).
+- [x] Publishing definitions: with every record, always ([05 §2.1](../spec/05-relays.md#21-publishing-records), [rationale](rationale.md#definitions-travel-with-every-record)); docs in `kind-info` ([04 §7.2](../spec/04-records.md#72-kind-information)).
 - [x] Conventions page ([08](../spec/08-conventions.md)) of shared field names, types, indexes.
 - [ ] Standard definitions for common kinds, and who publishes them.
 - [ ] Audit flags (`storage`, `expires`, `maxLifetime`, `deleters`, `publish`, `space`, `author`, `readers`, `scope`; [04 §3.2](../spec/04-records.md#32-definitions)). `editable` is gone. Open: is `publish: "pass"` a short `expires`? Is `deleters` relay policy?
@@ -225,7 +225,6 @@ A kind is its definition's CID, served at `/kinds/<kind>` ([04 §3](../spec/04-r
 - [ ] Other rules the schema can't state (cross-field ones), kept linear.
 - [ ] Which `kind-info` clients trust by default.
 - [x] Finding a definition: `GET /kinds/<kind>` or `/ipfs/<kind>` ([05 §6.1](../spec/05-relays.md#61-serving-definitions)).
-- [x] Relays fetch missing definitions from others' `/kinds/` and hash-check them.
 - [ ] Who pins standard definitions on IPFS.
 - [ ] Cost of 59-char kinds everywhere; does compression or a dictionary erase it?
 

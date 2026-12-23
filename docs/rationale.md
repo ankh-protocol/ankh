@@ -213,23 +213,55 @@ index rules** ([04 §3](../spec/04-records.md#3-kinds)).
 - Definitions are unsigned, so no revoked key can take a kind down, and
   the kinds the spec defines need no author.
 
-The cost: 59 characters per kind (they compress well), and relays must be
-given a definition before they take a kind. Rejected: Nostr's numbers, and
+The cost: 59 characters per kind (they compress well), and a definition sent
+with every record
+([below](#definitions-travel-with-every-record)). Rejected: Nostr's numbers, and
 AT Protocol's NSIDs, which resolve through DNS and so can change.
+
+### Definitions travel with every record
+
+**A request to publish carries every definition its record is checked against,
+and is refused without them, even by a relay that has them**
+([05 §2.1](../spec/05-relays.md#21-publishing-records)).
+
+- Publishing is one request that depends on nothing the relay already knows.
+  Clients don't track which relay has which kind, ask first, or retry.
+- Leaving one out fails at once, on the first relay a developer tries. If
+  relays took records of kinds they knew, a client that forgot definitions
+  would work on its author's relay and fail on someone else's. For the same
+  reason the kinds the spec defines are no exception, nor are records the
+  relay already has.
+- A relay stores a definition only with a record it took, so the author's
+  limits, work and challenges cover it. Definitions given alone, unsigned,
+  would be storage anyone could fill.
+- A deletion's addresses need theirs too: whether an address may be deleted is
+  for its kind to say.
+
+The cost is upload. Definitions of the kinds the spec defines are 0.2 to
+3.2 KB, 0.15 to 0.8 KB compressed, and a post's is larger than most posts.
+Readers never pay it: queries send no definitions, and each is fetched once
+and cached for good. A relay that knows a kind only hashes its definition.
+
+Rejected:
+
+- An error for a kind the relay lacks, and a retry with the definition. It
+  comes up only for a new kind on a relay new to it, so it's the path clients
+  would leave untested.
+- Optional definitions, for the reason above.
+- Key records sent the same way. They're about 12 KB, and every new identity
+  meets `key-missing` on every relay, so clients can't miss it.
 
 ### Definitions at `/kinds/`, not in records
 
-**Relays serve a definition at `GET /kinds/<kind>` and take one with `PUT` at
-the same URL** ([05 §6](../spec/05-relays.md#6-kinds)).
+**Relays serve a definition at `GET /kinds/<kind>`**
+([05 §6](../spec/05-relays.md#6-kinds)).
 
 - Signing a definition did nothing, since its hash proves it. Signed `def`
   records tied kinds to keys and needed special rules.
 - The bytes never change, so they can be cached forever.
-- `PUT` fits: the URL fixes the one acceptable body.
-- Relays may restrict `PUT` to authenticated requests.
 
 Rejected: `def` records, and `/ipfs/`. No IPFS node fetches from relays, the
-path can't say the bytes are a definition, and IPFS has no standard writes.
+path can't say the bytes are a definition.
 A kind is still the CID that `ipfs add --cid-version=1` gives, so gateways
 serve it anyway.
 

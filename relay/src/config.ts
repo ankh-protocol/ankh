@@ -6,13 +6,13 @@ import { DEFAULT_LIMITS, INDEX_MODES, type QueryLimits, type WorkRequirement } f
 export interface Limits extends QueryLimits {
   /** The largest record taken, in bytes of canonical form. */
   maxRecordBytes: number;
+  /** The most a request's definitions may come to, together, in bytes of canonical form (05 §2.1). */
+  maxDefinitionBytes: number;
   defaultLimit: number;
   maxLimit: number;
   /** Open subscriptions per client: per identity when authenticated, per address otherwise. */
   maxSubscriptions: number;
   authRequired: boolean;
-  /** Whether definitions given with `PUT /kinds/<kind>` must be authenticated, though other requests needn't be (05 §6). */
-  definitionAuthRequired: boolean;
 }
 
 export interface Config {
@@ -72,11 +72,11 @@ export const DEFAULTS: Config = {
   limits: {
     ...DEFAULT_LIMITS,
     maxRecordBytes: 65_536,
+    maxDefinitionBytes: 65_536,
     defaultLimit: 100,
     maxLimit: 500,
     maxSubscriptions: 50,
     authRequired: false,
-    definitionAuthRequired: false,
   },
   maxRead: { page: 5_000, set: 50_000 },
   challenges: { newIdentity: 0, perAddress: false, url: false, urlLifetime: 600, grant: 86_400, idle: 0, busy: 0, maxSurcharge: 8 },

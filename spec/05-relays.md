@@ -25,7 +25,7 @@ the operator's.
 | `POST` | `/records` | Publish (§2.1) |
 | `GET`, `POST` | `/query` | Query (§2.2), or stream (§2.5) |
 | `GET`, `POST` | `/count` | Count (§2.6) |
-| `GET`, `PUT` | `/kinds/<kind>` | Kind definitions (§6) |
+| `GET` | `/kinds/<kind>` | Kind definitions (§6) |
 
 A record by id or address is a query: `{"versions": "all", "where": {"id": <id>}}`
 or `{"where": {"author": …, "kind": …, "slot": …}}`.
@@ -53,7 +53,7 @@ Relays MUST allow cross-origin requests to every endpoint
 - Every response, errors too: `Access-Control-Allow-Origin: *`,
   `Access-Control-Expose-Headers: Location, ETag, Retry-After, WWW-Authenticate`.
 - `OPTIONS` → `204` with `Access-Control-Allow-Origin: *`,
-  `Access-Control-Allow-Methods: GET, POST, PUT`,
+  `Access-Control-Allow-Methods: GET, POST`,
   `Access-Control-Allow-Headers: Authorization, Content-Type, Content-Encoding, Last-Event-ID`,
   `Access-Control-Max-Age: 86400`.
 - No cookies; auth is a header (§4). A `GET` without it needs no preflight.
@@ -88,9 +88,8 @@ Clients act on `error`. `message` is optional.
 | `key-expired` | `403` | Made after the key's `until` |
 | `future` | `403` | Time >10 min ahead of the relay's clock (§2.1) |
 | `challenge-required` | `403` | Meet one of `challenges` first (§4.1) |
-| `kind-refused` | `403` | Kind or definition not taken (§6) |
+| `kind-refused` | `403` | Kind not taken (§6.2) |
 | `key-missing` | `409` | No key record (§3); `key`: the record's `key` |
-| `kind-missing` | `409` | No definition (§6); `kind`: the kind |
 | `not-found` | `404` | No definition at this path (§6.1) |
 | `space-missing` | `409` | Space unknown or hidden ([10 §6.1](10-spaces.md#61-publishing)); `space`: its address |
 | `deleted` | `410` | Record deleted; or its address, or all its author's or a deleter's records, deleted after it was first published ([04 §6](04-records.md#6-deletion)) |
@@ -107,14 +106,43 @@ status.
 
 ### 2.1 Publishing records
 
-`POST /records`, body the record. A relay MUST validate it
-([04 §2](04-records.md#2-validation)) before storing or relaying, copies from
-other relays included.
+`POST /records`, body the record and the definitions it's checked against
+([04 §3](04-records.md#3-kinds)):
+
+```json
+{ "record": { "id": "bafkreiccc3…", "kind": "bafkreic44yk6dspvt5rxdj7obuhlpjwhquvtwwqc4vipy7zircbwywsvra", … },
+  "definitions": [{ "name": "poll", "storage": "regular", "fields": { "question": { "type": "string", "max": 280 } } }] }
+```
+
+`definitions` MUST hold, each once and in any order, the definitions of:
+
+- the record's kind;
+- the kind of every address the record names in a field with `deletes`
+  ([04 §6](04-records.md#6-deletion)).
+
+**Every request carries all of them**, those of the kinds
+[04 §7](04-records.md#7-kinds-this-specification-defines) lists included. If
+one is missing, a relay MUST refuse the request as `invalid`, even if it has
+that definition, or the record. So a request that lacks one fails on every
+relay, not only on those that don't know the kind.
+
+- Also `invalid`: a definition the record doesn't need, one given twice, an
+  invalid one ([04 §3.5](04-records.md#35-checking-a-definition)), or any
+  other member.
+- A relay finds which kind each is of by hashing its canonical form
+  ([04 §3.1](04-records.md#31-kind-ids)). They needn't be sent in that form.
+- A relay learns the kinds with the record. If it refuses the record, it MUST
+  NOT learn them from it.
+- Together they are at most `maxDefinitionBytes` in canonical form (§5), or
+  `too-large`. A deletion that needs more is sent as several.
+
+A relay MUST validate the record ([04 §2](04-records.md#2-validation)) before
+storing or relaying it, copies from other relays included.
 
 | Situation | Answer |
 | --- | --- |
 | Unsupported forms (hash, DID method, key algorithm) | `unsupported`, not `invalid` |
-| No definition (checked first) | `kind-missing` |
+| Definitions missing or not needed (checked first) | `invalid` |
 | No key record (records by `did:null:null` need none) | `key-missing` |
 | Its kind says `publish` `refuse` ([04 §5](04-records.md#5-expiration)) | `invalid` |
 | Key's `allow` doesn't match ([03 §1.1](03-keys.md#11-limited-keys)) | `invalid` |
@@ -148,9 +176,10 @@ Location: https://relay.example.com/query?q=%7B%22versions%22%3A%22all%22%2C%22w
 | `duplicate` | `true` if already held (status `200`; no `overwrote`/`current`) |
 | `overwrote` | Previous current version, not named in `prev` |
 | `current` | Current version, when this isn't it (kept as an old version) |
+| `unindexed` | Indexes its kind asks for that the relay skips (§2.4) |
 
 Kinds with `publish` `pass` ([04 §5](04-records.md#5-expiration)): validated,
-sent to subscriptions, `202` with `id`, no `Location`.
+sent to subscriptions, `202` with `id` and any `unindexed`, no `Location`.
 
 A version is taken whatever its `prev` names; the latest `updated` is current
 ([04 §4.1](04-records.md#41-addresses)). On `overwrote`, a client that cares
@@ -382,12 +411,12 @@ records hold their URIs, which compare with `meta.uri`
 
 What each kind's definition says ([04 §3.4](04-records.md#34-indexes)), every
 envelope member but `sig` and `nonce`, `meta.address` and `meta.deletes`. A
-relay MUST support every mode (`exact`, `text`, `prefix`, `sort`). If it
-accepts a definition with a mode it doesn't know, its answer (§6) lists what
-it skipped:
+relay MUST support every mode (`exact`, `text`, `prefix`, `sort`). If a
+record's definition has a mode it doesn't know, it takes the record, and its
+answer (§2.1) lists what it skips:
 
 ```json
-{ "cid": "bafkreicxde…74", "unindexed": { "title": ["prefix"] } }
+{ "id": "bafkreiccc3…", "unindexed": { "title": ["prefix"] } }
 ```
 
 A relay MAY refuse (`422 unsupported`, with a `message`) only queries beyond
@@ -688,6 +717,7 @@ a sixteenth of the 20 then done.
   "ankh": 1,
   "limits": {
     "maxRecordBytes": 65536,
+    "maxDefinitionBytes": 65536,
     "defaultLimit": 100,
     "maxLimit": 500,
     "maxSubscriptions": 50,
@@ -718,6 +748,7 @@ a sixteenth of the 20 then done.
 | --- | --- |
 | `ankh` | Version `1`; claims all of §7 |
 | `maxRecordBytes` | Largest record, as `meta.bytes`; key records are ~12 KB ([03 §1](03-keys.md#1-the-key-record)) |
+| `maxDefinitionBytes` | Most a request's definitions come to together (§2.1) |
 | `defaultLimit`, `maxLimit` | Records without / with `limit` |
 | `maxSubscriptions` | Open subscriptions per client |
 | `maxQueryValues` | Values per `$in`, `$nin`, `$all` |
@@ -729,7 +760,7 @@ a sixteenth of the 20 then done.
 | `indexModes` | All of [04 §3.4](04-records.md#34-indexes), plus later ones |
 | `members` | Accepted record members ([04 §1](04-records.md#1-format)), all of this version's plus later ones; others refused |
 | `accept` | Forms taken, as in §2.2; others `unsupported` |
-| `kinds` | `"any"` or an array of kinds (§6) |
+| `kinds` | `"any"` or an array of the kinds taken (§6.2) |
 | `keepsVersions` | Keeps replaced versions |
 | `countHll` | Always `true` |
 
@@ -740,7 +771,7 @@ A kind is the CID of its definition's canonical form
 ([04 §3.6](04-records.md#36-checking-a-record-against-its-kind)), SHOULD
 ship with every kind these documents define
 ([04 §7](04-records.md#7-kinds-this-specification-defines)), and learn
-others at `/kinds/<kind>`.
+others from the records published to them (§2.1).
 
 ### 6.1 Serving definitions
 
@@ -763,48 +794,24 @@ ETag: "bafkreigbjg7rq4kun5ssmz3tzmq67fhf7od3yq5slfxyienjq7hcqapty4"
   to answer.
 - A query string, or a malformed CID ([01 §2](01-encoding.md#2-hashing)):
   `invalid`.
-- SHOULD keep a definition while holding records of its kind.
+- MUST keep the definitions a record came with while it holds the record:
+  passing the record on takes them.
 
 Anyone may fetch a definition from any relay or IPFS gateway
-(`/ipfs/<kind>`) and check its hash. A relay MAY do so instead of answering
-`kind-missing`.
+(`/ipfs/<kind>`) and check its hash.
 
-### 6.2 Giving a relay a definition
+### 6.2 Refusing kinds
 
-On `kind-missing`, `PUT` the canonical bytes (at most `maxRecordBytes`), then
-republish:
-
-```http
-PUT /ankh/kinds/bafkreic44yk6dspvt5rxdj7obuhlpjwhquvtwwqc4vipy7zircbwywsvra HTTP/1.1
-Content-Type: application/json
-
-{"fields":{"question":{"max":280,"type":"string"}},"name":"poll","storage":"regular"}
-
-HTTP/1.1 201 Created
-Location: https://example.com/ankh/kinds/bafkreic44yk6dspvt5rxdj7obuhlpjwhquvtwwqc4vipy7zircbwywsvra
-
-{ "cid": "bafkreic44yk6dspvt5rxdj7obuhlpjwhquvtwwqc4vipy7zircbwywsvra" }
-```
-
-| Member | Meaning |
-| --- | --- |
-| `cid` | Always |
-| `duplicate` | `true` if already held (status `200`) |
-| `unindexed` | Skipped indexes (§2.4) |
-
-- `invalid`: wrong hash, not a valid definition
-  ([04 §3.5](04-records.md#35-checking-a-definition)), or not canonical.
-- `unsupported`: unsupported codec or hash ([01 §2](01-encoding.md#2-hashing)),
-  e.g. `json`.
-- No signature needed. A relay MAY require auth (§4), and MAY refuse kinds
-  with `kind-refused`, on the definition or its records.
+A relay MAY refuse records of some kinds, with `kind-refused`. If it takes
+only certain ones, it SHOULD list them in `kinds` (§5). It goes by the kind of
+the record, not by those of the addresses a deletion names.
 
 ## 7. What every relay supports
 
 A relay claiming `"ankh": 1` supports all of this, or MUST NOT claim it
 ([rationale](../docs/rationale.md#a-high-floor)):
 
-§1 (endpoints, HTTPS, CORS, caching), §2.1 and §6.2 (publishing), every
+§1 (endpoints, HTTPS, CORS, caching), §2.1 (publishing), §6.1 (serving definitions), every
 query member, operator and index mode (§2.2, §2.4), joins, subscriptions,
 counts with HyperLogLog, `keys`, authentication (§4), readers (§2.8),
 records by nobody ([04 §1.4](04-records.md#14-records-by-nobody)) and spaces
@@ -815,6 +822,7 @@ Within its limits it MUST answer any such query (§2.4). Limits are at least:
 | Limit | At least |
 | --- | --- |
 | `maxRecordBytes` | 65,536 |
+| `maxDefinitionBytes` | 65,536 |
 | `maxLimit` | 100 |
 | `maxSubscriptions` | 20 |
 | `maxQueryValues` | 1,000 |

@@ -7,7 +7,7 @@ import { b32, b64u, canonical, cidHash, cidOf, cidType, concat, encodeSlot, H, h
 import { createKeyRecord, createNobodyRecord, createRecord, refOf, uriOf, type Body, type AnkhRecord } from '../src/record.ts';
 import { facetsOf, facetText } from '../src/facets.ts';
 import { hllAdd, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
-import { definitionResponse, errorResponse, percentEncode, publishResponse, queryTarget } from '../src/http.ts';
+import { errorResponse, percentEncode, publishResponse, queryTarget } from '../src/http.ts';
 import { authHeader, checkAuth, createAuth } from '../src/auth.ts';
 import { resolveKey } from '../src/keys.ts';
 import {
@@ -27,6 +27,7 @@ import { compilePattern } from '../src/iregexp.ts';
 import { Store } from '../src/store.ts';
 import { workOf } from '../src/work.ts';
 import { validateRecord } from '../src/validate.ts';
+import { publishRequest } from '../src/publish.ts';
 import { at, DEFINITIONS, kem, key, makeIdentity, root, T0 } from '../test/helpers.ts';
 
 /** The kinds records.json lists, for verifiers that don't have them built in (05 §6). */
@@ -480,33 +481,11 @@ function kindVectors() {
     pattern('(a{2}){3}', []),
     pattern('x'.repeat(257), []),
   ];
-  // Definitions given to a relay with PUT /kinds/<kind> (05 §6), in order, to a store that knows only the kinds 04 §7 lists.
-  const note = DEFINITIONS.note as Definition;
-  const json = (x: unknown) => utf8(canonical(x));
-  const notADefinition = json({ name: 'example', storage: 'regular' });
-  const indented = utf8(JSON.stringify(note, null, 2));
-  const hello = utf8('hello');
-  const twice = utf8(canonical(note).replace('{', '{"name":"other",'));
-  const uploadStore = new Store(() => T0);
-  const uploads = [
-    { name: 'the definition of note, at its kind: learned', cid: kindOf(note), bytes: definitionBytes(note) },
-    { name: 'the same again: already known', cid: kindOf(note), bytes: definitionBytes(note) },
-    { name: 'the definition of key, a kind 04 §7 lists: already known', cid: KEY_KIND, bytes: definitionBytes(STANDARD_DEFINITIONS.key!) },
-    { name: 'place, with a mode no document defines: learned, with what is left out of its indexes', cid: kindOf(place), bytes: definitionBytes(place) },
-    { name: 'note\'s definition at another kind: refused', cid: kindOf(STANDARD_DEFINITIONS.profile!), bytes: definitionBytes(note) },
-    { name: 'note\'s definition indented, at note\'s kind: refused, as the bytes aren\'t its canonical form', cid: kindOf(note), bytes: indented },
-    { name: 'note\'s definition indented, at the CID of those bytes: refused, as they aren\'t its canonical form, and the CID is no kind\'s', cid: rawCid(indented), bytes: indented },
-    { name: 'note\'s definition with a member twice, at the CID of those bytes: refused, as they aren\'t the canonical form of what they parse to', cid: rawCid(twice), bytes: twice },
-    { name: 'an invalid definition at its own CID: refused', cid: rawCid(notADefinition), bytes: notADefinition },
-    { name: 'bytes that aren\'t JSON, at their CID: refused, as they are no definition', cid: rawCid(hello), bytes: hello },
-    { name: 'the definition of note at its CID of the json codec: refused, as this version doesn\'t support the codec', cid: jsonCidOf(definitionBytes(note)), bytes: definitionBytes(note) },
-  ].map((u) => ({ name: u.name, cid: u.cid, bytes: b64u.encode(u.bytes), expected: definitionResponse(u.cid, uploadStore.addDefinition(u.cid, u.bytes)) }));
   return {
     description:
-      'Kind definitions (04 §3): each valid definition with its id, the CID of its canonical form (04 §3.1), and the body paths it indexes with their modes (04 §3.4); definitions that are invalid (04 §3.5), each with the reason this implementation gives; definitions given to a relay with PUT /kinds/<kind> (05 §6), in order, to a relay that knows only the kinds 04 §7 lists and every index mode 04 §3.4 defines, each with its bytes in base64url and what the relay answers; and patterns (04 §3.3), I-Regexps (RFC 9485) that are and aren\'t allowed, each allowed one with how many atoms it has written out and strings it matches as a whole or doesn\'t, each refused one with the reason.',
+      'Kind definitions (04 §3): each valid definition with its id, the CID of its canonical form (04 §3.1), and the body paths it indexes with their modes (04 §3.4); definitions that are invalid (04 §3.5), each with the reason this implementation gives; and patterns (04 §3.3), I-Regexps (RFC 9485) that are and aren\'t allowed, each allowed one with how many atoms it has written out and strings it matches as a whole or doesn\'t, each refused one with the reason.',
     valid,
     invalid,
-    uploads,
     patterns,
   };
 }
@@ -558,7 +537,7 @@ function keyVectors() {
     });
   };
 
-  /** Teach a store the kinds the vectors use, as `PUT /kinds/<kind>` does (05 §6). */
+  /** Teach a store the kinds the vectors use, as a client does with definitions it fetched (05 §6). */
   const teach = (s: Store) => {
     for (const n of VECTOR_KINDS) s.addDefinition(K[n], definitionBytes(VECTOR_DEFINITIONS[n]));
   };
@@ -1114,13 +1093,12 @@ function keyVectors() {
   const everyone = (who: typeof judy, ms: number, whose: string, space?: string, n = 0) =>
     createRecord({ author: who.identity, signer: who.signing(n), kind: DELETION_KIND, published: at(ms), space, body: { identities: [whose] } });
   const publisher = new Store(() => T0 + 20_000_000_000);
-  teach(publisher);
   for (const e of [...keyRecords, judyKey]) publisher.put(e);
   const step = (name: string, record: AnkhRecord, as?: string) => ({
     name,
     record,
     ...(as === undefined ? {} : { as }),
-    expected: publishResponse(record.id, publisher.publish(record, as)),
+    expected: publishResponse(record.id, publisher.receive(publishRequest(record, lookup), as)),
   });
   const publishing = [
     step('a post in a space the relay doesn\'t hold: space-missing', ivyDen, ivy.identity),
@@ -1150,10 +1128,49 @@ function keyVectors() {
     step('a public post of Ivy\'s that the relay never had, published before the deletion: deleted', ivyPost),
   ];
 
+  // Requests to publish (05 §2.1), in order, to a store that knows only the kinds 04 §7 lists.
+  const requester = new Store(() => T0 + 20_000_000_000);
+  for (const e of [...keyRecords, judyKey]) requester.put(e);
+  const byJudy = (ms: number, kind: string, body: Body) => createRecord({ author: judy.identity, signer: judy.signing(0), kind, published: at(ms), body });
+  const note = VECTOR_DEFINITIONS.note;
+  const noted = byJudy(602_000, K.note, { content: 'With my definition.' });
+  const reordered = Object.fromEntries(Object.entries(note).reverse());
+  const place: Definition = { name: 'place', storage: 'regular', fields: { title: { type: 'string', index: ['text'] }, region: { type: 'string', index: ['exact', 'geo'] } } };
+  const cafe = byJudy(602_100, kindOf(place), { title: 'Café', region: 'u4pruy' });
+  const indexesText = { name: 'example', storage: 'regular', fields: { n: { type: 'integer', index: ['text'] } } } as Definition;
+  const ofInvalid = byJudy(602_200, kindOf(indexesText), { n: 1 });
+  const diary: Definition = { name: 'diary', storage: 'addressable', slot: { type: 'string' }, fields: {} };
+  const deletesDiary = byJudy(602_300, DELETION_KIND, { addresses: [formatAddress(judy.identity, kindOf(diary), 'monday')] });
+  const deletion = STANDARD_DEFINITIONS.deletion!;
+  const sent = (name: string, body: Record<string, unknown>) => ({
+    name,
+    body,
+    expected: publishResponse((body.record as AnkhRecord | undefined)?.id ?? '', requester.receive(body)),
+  });
+  const requests = [
+    sent('a note without its definition, which the relay doesn\'t have: refused', { record: noted, definitions: [] }),
+    sent('a note with it: taken', { record: noted, definitions: [note] }),
+    sent('the same again: duplicate', { record: noted, definitions: [note] }),
+    sent('the same without it: refused, though the relay has the definition, and the record', { record: noted, definitions: [] }),
+    sent('another note without it: refused, though the relay has it', { record: byJudy(602_001, K.note, { content: 'Without it.' }), definitions: [] }),
+    sent('a note with its definition\'s members in another order, which is the same definition: taken', { record: byJudy(602_002, K.note, { content: 'Backwards.' }), definitions: [reordered] }),
+    sent('a note with another definition in its place: refused', { record: byJudy(602_003, K.note, { content: 'Mistaken.' }), definitions: [{ ...note, name: 'remark' }] }),
+    sent('a note with its definition and one it doesn\'t need: refused', { record: byJudy(602_004, K.note, { content: 'Too many.' }), definitions: [note, place] }),
+    sent('a note with its definition twice: refused', { record: byJudy(602_005, K.note, { content: 'Twice.' }), definitions: [note, note] }),
+    sent('a key record without the definition of key, a kind 04 §7 lists: refused, though every relay has it and the record', { record: judyKey, definitions: [] }),
+    sent('a place, whose definition has a mode no document defines: taken, with what is left out of its indexes', { record: cafe, definitions: [place] }),
+    sent('a record of an invalid definition: refused', { record: ofInvalid, definitions: [indexesText] }),
+    sent('a deletion of an address, without the definition of the address\'s kind: refused', { record: deletesDiary, definitions: [deletion] }),
+    sent('the deletion with that one alone: refused', { record: deletesDiary, definitions: [diary] }),
+    sent('the deletion with both: taken', { record: deletesDiary, definitions: [deletion, diary] }),
+    sent('a record alone, not in a request: refused', noted as unknown as Record<string, unknown>),
+    sent('a request with no definitions member: refused', { record: noted }),
+    sent('a request with a member no document defines: refused', { record: noted, definitions: [note], relays: [] }),
+  ];
+
   // Challenges (05 §4.1): a relay asking 16 bits of posts, and 8 of requests, as auth records' work.
   const gatedNow = T0 + 20_000_000_000;
   const gated = new Store(() => gatedNow, { work: { kinds: { [K.post]: 16, [AUTH_KIND]: 8 } } });
-  teach(gated);
   for (const e of [...keyRecords, judyKey]) gated.put(e);
   const judyPost = (o: { nonce?: number; work?: number }) =>
     createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.post, updated: at(19_999_000_000), slot: 'wx4qp7bnm2ckd', ...o, body: { content: 'Worth the wait.' } });
@@ -1163,7 +1180,7 @@ function keyVectors() {
   let lazyAuth = judyAuth({});
   for (let lifetime = 599_000; workOf(lazyAuth.id) >= 8; lifetime -= 1_000) lazyAuth = judyAuth({ lifetime });
   const judyDeletesLazily = createRecord({ author: judy.identity, signer: judy.signing(0), kind: DELETION_KIND, published: at(19_999_500_000), body: { ids: [lazyPost.id] } });
-  const publishStep = (name: string, record: AnkhRecord) => ({ name, request: 'publish', record, expected: publishResponse(record.id, gated.publish(record)) });
+  const publishStep = (name: string, record: AnkhRecord) => ({ name, request: 'publish', record, expected: publishResponse(record.id, gated.receive(publishRequest(record, lookup))) });
   const authStep = (name: string, record: AnkhRecord) => {
     const r = checkAuth(authHeader(record), gated, VECTOR_RELAY)!;
     return { name, request: 'auth', record, expected: r.ok ? { author: r.author } : errorResponse(r.code, r.message, 'challenges' in r ? { challenges: r.challenges } : {}) };
@@ -1191,13 +1208,14 @@ function keyVectors() {
     },
     queriesFile: {
       description:
-        'Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with keys (05 §3), as the ids of their records and of the key records sent with them, in order; and counts (05 §2.6) over the same store; and publishing into spaces (10 §6.1): steps published in order to a fresh store holding the key records in keys.json, judyKey and the definitions of the kinds records.json lists, each sent as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers; and challenges (05 §4.1): steps sent in order to another fresh store with the same key records, judyKey and definitions, asking the work in challengeWork, as a record published (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query, page or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (10 §6.2) and of kinds with readers (05 §2.8); one without is anonymous.',
+        'Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with keys (05 §3), as the ids of their records and of the key records sent with them, in order; and counts (05 §2.6) over the same store; and requests to publish (05 §2.1): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the kinds 04 §7 lists and the index modes 04 §3.4 defines, with what the relay answers; and publishing into spaces (10 §6.1): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers; and challenges (05 §4.1): steps sent in order to another fresh store holding the same, asking the work in challengeWork, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query, page or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (10 §6.2) and of kinds with readers (05 §2.8); one without is anonymous.',
       now: at(20_000_000_000),
       queries,
       answers,
       pages,
       counts,
       judyKey,
+      requests,
       publishing,
       relay: VECTOR_RELAY,
       challengeWork: { kinds: { [K.post]: 16, [AUTH_KIND]: 8 } },

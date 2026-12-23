@@ -4,8 +4,8 @@
 // A store with the rules a relay (or a client's local database) follows. It
 // keeps what it holds in a backend (see backend.ts): in memory by default, or
 // a database. It has every kind 04 §7 lists built in, and learns others from their
-// definitions, given by their CIDs (05 §6). `put` stores records that have already been validated (04 §2);
-// `publish` validates and stores in one step.
+// definitions, which come with records published (05 §2.1). `put` stores records that have already been validated (04 §2);
+// `publish` validates and stores in one step; `receive` does the same for a request to publish, as a relay takes it.
 
 import { didMethod, keyTypeName, MULTICODEC_NAME, parseKey, rootOf } from './algs.ts';
 import { AnkhError, b64u, canonical, cidType, fail, isCid, timestamp, utf8 } from './codec.ts';
@@ -64,6 +64,7 @@ import {
   type QueryLimits,
   type Scalar,
 } from './query.ts';
+import { readPublishRequest } from './publish.ts';
 import { validateRecord } from './validate.ts';
 import { Gatekeeper, type Asking, type Challenge, type Gate, type WorkRequirement } from './challenge.ts';
 import { comparePositions, currentOf, isLater, MemoryBackend, type Backend, type Position, type Row } from './backend.ts';
@@ -75,29 +76,31 @@ export { compareSort, currentOf, isLater, MemoryBackend, type Backend, type Posi
  * stored (05 §2.1): `overwrote`, the current version it replaced without
  * naming it in `prev`; `current`, the address's current version, if it isn't.
  */
-export type Stored = { ok: true; duplicate?: boolean; overwrote?: string; current?: string };
+export type Stored = { ok: true; duplicate?: boolean; overwrote?: string; current?: string; unindexed?: Unindexed };
+
+/** The body paths and modes a store leaves out of a kind's indexes (05 §2.4). */
+export type Unindexed = Record<string, string[]>;
 
 export type PutResult =
   | Stored
   /** A record of a kind that isn't stored (04 §5): valid, and passed on, but not kept. */
-  | { ok: true; stored: false }
+  | { ok: true; stored: false; unindexed?: Unindexed }
   | { ok: false; code: 'key-missing'; key: string; message: string }
-  | { ok: false; code: 'kind-missing'; kind: string; message: string }
   /** A record by nobody, sent without authenticating (05 §2.1). */
   | { ok: false; code: 'auth-required'; message: string }
   | { ok: false; code: 'challenge-required'; challenges: Challenge[]; message: string }
   | { ok: false; code: 'space-missing'; space: string; message: string }
   /** `unsupported`: in forms a later version adds, which this one can't check (04 §2, 05 §2.1). */
-  | { ok: false; code: 'deleted' | 'expired' | 'future' | 'invalid' | 'key-revoked' | 'key-expired' | 'restricted' | 'unsupported'; message: string };
+  | { ok: false; code: 'deleted' | 'expired' | 'future' | 'invalid' | 'key-revoked' | 'key-expired' | 'kind-refused' | 'restricted' | 'unsupported'; message: string };
 
 /**
- * What the store answers a definition given by its kind (05 §6): taken, or
- * already known (`duplicate`), with what it leaves out of the indexes the
+ * What the store answers a definition given by its kind, as one fetched
+ * from `/kinds/<kind>` is (05 §6): taken, or already known (`duplicate`), with what it leaves out of the indexes the
  * definition asks for (05 §2.4); or refused.
  */
 export type DefinitionResult =
-  | { ok: true; duplicate?: boolean; unindexed?: Record<string, string[]> }
-  | { ok: false; code: 'invalid' | 'unsupported' | 'kind-refused'; message: string };
+  | { ok: true; duplicate?: boolean; unindexed?: Unindexed }
+  | { ok: false; code: 'invalid' | 'unsupported'; message: string };
 
 /** Who may act in a space (10 §3): its owner, or a member in a role. */
 export type SpaceRole = 'owner' | 'reader' | 'writer' | 'moderator';
@@ -116,7 +119,17 @@ const removed = (author: string, space: string) => `${space} ${author}`;
 /** 05 §2.1: how far after the relay's clock a record's time may be, in milliseconds. */
 export const MAX_FUTURE_MS = 10 * 60 * 1000;
 
+/** A refusal of what a check threw on. */
+function refusalOf(err: unknown): PutResult {
+  // AnkhError's message starts with its code, which the error's own code repeats.
+  const message = err instanceof AnkhError ? err.message.slice(err.code.length + 2) : (err as Error).message;
+  // A record in forms this version doesn't support may be valid, so it isn't refused as invalid (04 §2, 05 §2.1).
+  return { ok: false, code: err instanceof AnkhError && err.code === 'unsupported' ? 'unsupported' : 'invalid', message };
+}
+
 export interface StoreOptions {
+  /** Which kinds' records it takes in requests to publish (05 §6); all of them by default. Refused ones get `kind-refused`. */
+  takesKind?: (kind: string, d: Definition) => boolean;
   /** The index modes the store supports (05 §2.4, §5). `exact` always; all three by default. */
   indexModes?: readonly string[];
   /**
@@ -185,12 +198,13 @@ export class Store {
   readonly work: WorkRequirement;
   readonly gate: Gate;
   readonly backend: Backend;
+  private readonly takesKind: (kind: string, d: Definition) => boolean;
   readonly maxRead: { page: number; set: number };
   /** The `meta` fields the store gives (05 §2.2, §5): every core one. */
   readonly meta: MetaFields = CORE_META;
   /** What the store supports (05 §5), as a query's `accept` names it: what this version defines, and nothing else. */
   readonly supports: Readonly<Record<AcceptMember, readonly string[]>> = DEFAULT_ACCEPT;
-  /** The kinds the store knows: those 04 §7 lists, and those it was given definitions of, once looked up (05 §6). */
+  /** The kinds the store knows: those 04 §7 lists, and those it was given definitions of, once looked up (05 §2.1, §6). */
   private readonly definitions = new Map<string, Definition | null>(Object.values(STANDARD_DEFINITIONS).map((d) => [kindOf(d), d]));
   /** What each kind indexes, as far as the store supports its modes. */
   private readonly indexMaps = new Map<string, IndexMap>();
@@ -203,6 +217,7 @@ export class Store {
     this.work = options.work ?? {};
     this.gate = options.gate ?? new Gatekeeper(now, { work: this.work });
     this.backend = options.backend ?? new MemoryBackend();
+    this.takesKind = options.takesKind ?? (() => true);
     this.maxRead = options.maxRead ?? { page: Infinity, set: Infinity };
   }
 
@@ -218,11 +233,11 @@ export class Store {
   }
 
   /**
-   * Learn a kind from its definition's bytes, given with the kind (05 §6):
-   * they must hash to it and be a valid definition. `accept` decides which
-   * valid definitions the store takes; all of them by default.
+   * Learn a kind from its definition's bytes, given with the kind, as a
+   * client fetches them from `/kinds/<kind>` (05 §6): they must hash to it
+   * and be a valid definition.
    */
-  addDefinition(kind: string, bytes: Uint8Array, accept: (kind: string, d: Definition) => boolean = () => true): DefinitionResult {
+  addDefinition(kind: string, bytes: Uint8Array): DefinitionResult {
     let d: Definition;
     try {
       d = definitionFromBytes(kind, bytes);
@@ -231,7 +246,6 @@ export class Store {
       return { ok: false, code: err.code === 'unsupported' ? 'unsupported' : 'invalid', message: err.message.slice(err.code.length + 2) };
     }
     const known = this.definition(kind) !== undefined;
-    if (!known && !accept(kind, d)) return { ok: false, code: 'kind-refused', message: 'this relay doesn\'t take this kind' };
     if (!known) {
       this.backend.addDefinition(kind, d);
       this.definitions.set(kind, d);
@@ -354,9 +368,9 @@ export class Store {
    * author may publish there. Someone who may not see the space gets the
    * same answer as for a space the store doesn't have.
    */
-  private checkSpace(e: AnkhRecord & { space: string }, viewer: string | undefined): PutResult | undefined {
+  private checkSpace(e: AnkhRecord & { space: string }, d: Definition, viewer: string | undefined): PutResult | undefined {
     const missing: PutResult = { ok: false, code: 'space-missing', space: e.space, message: 'publish the space record first' };
-    const removes = namesOthers(e, this.definition(e.kind)!);
+    const removes = namesOthers(e, d);
     // A deletion of its author's own records needs no role, and its author may send it whatever they may see (10 §6.1).
     // Only of the kind `deletion`: another that deletes may carry anything else, so it takes a role to publish.
     if (e.kind === DELETION_KIND && !removes) return viewer === e.author || this.canSee(e.space, viewer) ? undefined : missing;
@@ -367,6 +381,45 @@ export class Store {
     const role = this.roleIn(e.space, e.author);
     const may = removes ? moderates(role) : role !== undefined && role !== 'reader';
     return may ? undefined : { ok: false, code: 'restricted', message: 'the author may not do this in the space' };
+  }
+
+  /**
+   * Take a request to publish, the body of `POST /records` (05 §2.1): a
+   * record with exactly the definitions checking it takes, whether or not the
+   * store has them, and then as `publish` does. The store learns their kinds
+   * if it takes the record, and only then.
+   */
+  receive(body: unknown, viewer?: string, o: { address?: string } = {}): PutResult {
+    let request: ReturnType<typeof readPublishRequest>;
+    try {
+      request = readPublishRequest(body, (kind) => this.definition(kind) !== undefined);
+    } catch (err) {
+      return refusalOf(err);
+    }
+    const { record, definitions } = request;
+    const d = definitions.get(record.kind)!;
+    if (!this.takesKind(record.kind, d)) return { ok: false, code: 'kind-refused', message: 'this relay doesn\'t take this kind' };
+    const learned = [...definitions].filter(([kind]) => this.definition(kind) === undefined);
+    // Storing the record takes its kind, so the store knows them from here, and forgets them if it refuses it.
+    for (const [kind, x] of learned) this.definitions.set(kind, x);
+    let taken = false;
+    try {
+      const result = this.backend.transaction(() => {
+        const r = this.take(record, viewer, o.address);
+        if (r.ok) for (const [kind, x] of learned) this.backend.addDefinition(kind, x);
+        return r;
+      });
+      taken = result.ok;
+      const unindexed = unindexedOf(d, this.indexModes);
+      return result.ok && unindexed ? { ...result, unindexed } : result;
+    } finally {
+      if (!taken) {
+        for (const [kind] of learned) {
+          this.definitions.delete(kind);
+          this.indexMaps.delete(kind);
+        }
+      }
+    }
   }
 
   /**
@@ -382,17 +435,18 @@ export class Store {
     try {
       e = checkEnvelope(input);
     } catch (err) {
-      // AnkhError's message starts with its code, which the error's own code repeats.
-      const message = err instanceof AnkhError ? err.message.slice(err.code.length + 2) : (err as Error).message;
-      // A record in forms this version doesn't support may be valid, so it isn't refused as invalid (04 §2, 05 §2.1).
-      return { ok: false, code: err instanceof AnkhError && err.code === 'unsupported' ? 'unsupported' : 'invalid', message };
+      return refusalOf(err);
     }
+    return this.take(e, viewer, o.address);
+  }
+
+  /** `publish`, for a record whose envelope has been checked. */
+  private take(e: AnkhRecord, viewer: string | undefined, address: string | undefined): PutResult {
     // In a space, whether the relay has the record is told only to those who may see the space (10 §6.1).
     if (e.space === undefined && this.backend.get(e.id)) return { ok: true, duplicate: true };
     const keyRecords = e.kind === KEY_KIND || !isSigned(e) ? [] : this.versions(formatAddress(e.author, KEY_KIND, e.key));
     const v = validateRecord(e, keyRecords, (k) => this.definition(k));
     if (!v.valid) {
-      if (v.code === 'kind-missing') return { ok: false, code: 'kind-missing', kind: v.kind ?? e.kind, message: 'publish the kind\'s definition first' };
       if (v.code === 'key-missing') return { ok: false, code: 'key-missing', key: e.key!, message: 'publish the key record first' };
       const code = v.code === 'unsupported' ? 'unsupported' : 'invalid';
       const message = v.reason.startsWith(`${code}: `) ? v.reason.slice(code.length + 2) : v.reason;
@@ -419,11 +473,11 @@ export class Store {
     if (timeOf(e) > timestamp(this.now() + MAX_FUTURE_MS)) {
       return { ok: false, code: 'future', message: 'the record is dated more than ten minutes from now' };
     }
-    const refused = this.challenge(e, 'publish', o.address, isSigned(e) ? undefined : viewer);
+    const refused = this.challenge(e, 'publish', address, isSigned(e) ? undefined : viewer);
     if (refused) return refused;
     return this.backend.transaction(() => {
       if (e.space !== undefined) {
-        const refused = this.checkSpace(e as AnkhRecord & { space: string }, viewer);
+        const refused = this.checkSpace(e as AnkhRecord & { space: string }, kind, viewer);
         if (refused) return refused;
       }
       const result = this.put(e);

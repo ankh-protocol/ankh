@@ -1,7 +1,7 @@
-// 05 §1.6, §2.1, §2.2, §2.5, §4.1 and §6: what a relay answers over HTTP, the one URL of each query, whether it is asked for as a stream or a challenge's status, and what it answers at /kinds/.
+// 05 §1.6, §2.1, §2.2, §2.5 and §4.1: what a relay answers over HTTP, the one URL of each query, and whether it is asked for as a stream or a challenge's status.
 
 import { AnkhError, canonical, fail, utf8 } from './codec.ts';
-import type { DefinitionResult, PutResult } from './store.ts';
+import type { PutResult, Unindexed } from './store.ts';
 import type { Challenge } from './challenge.ts';
 
 /** Each error code's HTTP status (05 §1.6). */
@@ -16,7 +16,6 @@ export const ERROR_STATUS = {
   'challenge-required': 403,
   'kind-refused': 403,
   'key-missing': 409,
-  'kind-missing': 409,
   'space-missing': 409,
   'not-found': 404,
   deleted: 410,
@@ -35,8 +34,6 @@ export interface ErrorBody {
   message?: string;
   /** With `key-missing`: the slot of the key record the relay doesn't have. */
   key?: string;
-  /** With `kind-missing`: the kind whose definition the relay doesn't have. */
-  kind?: string;
   /** With `challenge-required`: what would let the request through, any one of them (05 §4.1). */
   challenges?: Challenge[];
   /** With `space-missing`: the space the relay doesn't have, or won't say it has (10 §6.1). */
@@ -51,14 +48,8 @@ export interface PublishBody {
   overwrote?: string;
   /** The address's current version, when the record isn't it. */
   current?: string;
-}
-
-/** The body of a definition taken at `PUT /kinds/<kind>` (05 §6). */
-export interface DefinitionBody {
-  cid: string;
-  duplicate?: true;
   /** The body paths and modes the relay leaves out of the kind's indexes (05 §2.4). */
-  unindexed?: Record<string, string[]>;
+  unindexed?: Unindexed;
 }
 
 export interface Response<T> {
@@ -137,28 +128,19 @@ export function errorFrom(err: unknown): Response<ErrorBody> {
 /** The relay's answer to `POST /records` (05 §2.1). */
 export function publishResponse(id: string, r: PutResult): Response<PublishBody | ErrorBody> {
   // A kind that isn't stored: accepted, with no Location, since no query would find it (05 §2.1).
-  if (r.ok && 'stored' in r) return { status: 202, body: { id } };
+  if (r.ok && 'stored' in r) return { status: 202, body: { id, ...(r.unindexed ? { unindexed: r.unindexed } : {}) } };
   if (r.ok) {
     const body: PublishBody = { id };
     if (r.duplicate) body.duplicate = true;
     if (r.overwrote) body.overwrote = r.overwrote;
     if (r.current) body.current = r.current;
+    if (r.unindexed) body.unindexed = r.unindexed;
     return { status: r.duplicate ? 200 : 201, body };
   }
   if (r.code === 'key-missing') return errorResponse('key-missing', r.message, { key: r.key });
-  if (r.code === 'kind-missing') return errorResponse('kind-missing', r.message, { kind: r.kind });
   if (r.code === 'challenge-required') return errorResponse('challenge-required', r.message, { challenges: r.challenges });
   if (r.code === 'space-missing') return errorResponse('space-missing', r.message, { space: r.space });
   return errorResponse(r.code, r.message);
-}
-
-/** The relay's answer to `PUT /kinds/<kind>` (05 §6): `201` for a kind it learned, `200` for one it knew. */
-export function definitionResponse(cid: string, r: DefinitionResult): Response<DefinitionBody | ErrorBody> {
-  if (!r.ok) return errorResponse(r.code, r.message);
-  const body: DefinitionBody = { cid };
-  if (r.duplicate) body.duplicate = true;
-  if (r.unindexed) body.unindexed = r.unindexed;
-  return { status: r.duplicate ? 200 : 201, body };
 }
 
 /** The media types an `Accept` names with a `q` other than 0, and their `q`. */

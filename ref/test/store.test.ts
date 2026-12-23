@@ -3,10 +3,11 @@ import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
 import { b32, canonical, rawCid, cidFromHash, cidOf, H, utf8 } from '../src/codec.ts';
 import { addressOf, createRecord, type Body, type AnkhRecord } from '../src/record.ts';
-import { definitionResponse, ERROR_STATUS, publishResponse, type ErrorBody, type ErrorCode } from '../src/http.ts';
+import { ERROR_STATUS, publishResponse, type ErrorBody, type ErrorCode } from '../src/http.ts';
 import { definitionBytes, DELETION_KIND, KEY_DEFINITION, KEY_KIND, kindOf, STANDARD_DEFINITIONS, type Definition } from '../src/kinds.ts';
-import { currentOf, type PutResult } from '../src/store.ts';
-import { at, DEFINITIONS, record, K, makeIdentity, newStore, on, storeWith, T0, teach, text } from './helpers.ts';
+import { publishRequest } from '../src/publish.ts';
+import { currentOf, type DefinitionResult, type PutResult } from '../src/store.ts';
+import { at, DEFINITIONS, record, K, makeIdentity, newStore, on, storeWith, T0, teach, testKinds, text } from './helpers.ts';
 
 const erin = makeIdentity('erin');
 const fred = makeIdentity('fred');
@@ -33,23 +34,87 @@ function refused(r: PutResult, code: ErrorCode, message?: RegExp) {
   return body as ErrorBody;
 }
 
-test('a store needs a kind\'s definition first, and learns it from the definition\'s bytes, given by its kind', () => {
+test('a request to publish carries the definition of its record\'s kind, always, and the store learns the kind with the record', () => {
+  const s = newStore(() => T0 + 1_000_000);
+  const post = ev({ body: text('hi') });
+  const request = publishRequest(post, testKinds);
+  assert.deepEqual(request, { record: post, definitions: [DEFINITIONS.statement] });
+  // Refused for want of the key record, it teaches the store nothing.
+  refused(s.receive(request), 'key-missing');
+  assert.equal(s.definition(K.statement), undefined);
+  assert.equal(s.kindBytes(K.statement), undefined);
+  // The kinds 04 §7 lists are no exception, though every store has them.
+  refused(s.receive({ record: erin.issue(0), definitions: [] }), 'invalid', /definitions lacks that of/);
+  assert.deepEqual(s.receive(publishRequest(erin.issue(0), testKinds)), { ok: true });
+  refused(s.receive({ record: post, definitions: [] }), 'invalid', new RegExp(`definitions lacks that of ${K.statement}, which must be sent whether or not`));
+  assert.deepEqual(s.receive(request), { ok: true });
+  assert.equal(new TextDecoder().decode(s.kindBytes(K.statement)), canonical(DEFINITIONS.statement));
+  assert.deepEqual(s.receive(request), { ok: true, duplicate: true });
+  // It has the kind, and the very record, and still the definition must come.
+  for (const record of [post, ev({ at: 1, body: text('again') })]) refused(s.receive({ record, definitions: [] }), 'invalid', /definitions lacks/);
+});
+
+test('a request to publish has exactly the definitions its record needs, in any form and order, and nothing else', () => {
+  const s = store();
+  const post = ev({ body: text('hi') });
+  const no = (body: unknown, message: RegExp) => refused(s.receive(body), 'invalid', message);
+  no(post, /has record and definitions, not id/);
+  no([post], /is an object/);
+  no({ definitions: [DEFINITIONS.statement] }, /record is missing/);
+  no({ record: post }, /definitions must be an array/);
+  no({ record: post, definitions: DEFINITIONS.statement }, /definitions must be an array/);
+  no({ record: post, definitions: [DEFINITIONS.statement], relay: 'x' }, /not relay/);
+  no({ record: post, definitions: [K.statement] }, /each must be an object/);
+  no({ record: post, definitions: [DEFINITIONS.statement, DEFINITIONS.note] }, new RegExp(`doesn't need that of ${K.note}`));
+  no({ record: post, definitions: [DEFINITIONS.statement, DEFINITIONS.statement] }, /is there twice/);
+  no({ record: post, definitions: [{ ...DEFINITIONS.statement, name: 'remark' }] }, /definitions lacks/);
+  // An invalid definition is refused, though the kind is its CID.
+  const bad = { name: 'bad', storage: 'regular', fields: { n: { type: 'integer', index: ['text'] } } } as Definition;
+  no({ record: ev({ kind: kindOf(bad), body: { n: 1 } }), definitions: [bad] }, /text indexes strings/);
+  // A definition with its members in another order is the same definition.
+  const reordered = Object.fromEntries(Object.entries(DEFINITIONS.statement).reverse());
+  assert.deepEqual(s.receive({ record: post, definitions: [reordered] }), { ok: true });
+});
+
+test('a deletion comes with the definitions of the kinds of the addresses it deletes, which the store keeps too', () => {
+  const s = store();
+  const diary: Definition = { name: 'diary', storage: 'addressable', slot: { type: 'string' }, fields: {} };
+  const deletion = ev({ kind: DELETION_KIND, at: 10, body: { addresses: [formatAddress(me, kindOf(diary), 'x'), formatAddress(me, K.article, 'y')] } });
+  const known = (kind: string) => (kind === kindOf(diary) ? diary : testKinds(kind));
+  const request = publishRequest(deletion, known);
+  assert.deepEqual(request.definitions.map((d) => d.name).sort(), ['article', 'deletion', 'diary']);
+  // Whichever is missing, whether the store has it or not.
+  for (const d of request.definitions) refused(s.receive({ ...request, definitions: request.definitions.filter((x) => x !== d) }), 'invalid', new RegExp(`definitions lacks that of ${kindOf(d)}`));
+  assert.equal(s.definition(kindOf(diary)), undefined);
+  assert.deepEqual(s.receive(request), { ok: true });
+  assert.equal(s.definition(kindOf(diary))?.name, 'diary', 'to pass the deletion on takes it');
+  assert.throws(() => publishRequest(deletion, testKinds), /need the definition of/);
+});
+
+test('a refused record leaves no trace of its kind, even refused as it is stored', () => {
+  const s = store();
+  const memo: Definition = { name: 'memo', storage: 'regular', fields: { content: { type: 'string', index: ['exact'] } } };
+  const lookup = (kind: string) => (kind === kindOf(memo) ? memo : testKinds(kind));
+  const old = ev({ kind: kindOf(memo), at: 1, expires: 2, body: { content: 'gone' } });
+  assert.equal(code(s.receive(publishRequest(old, lookup))), 'expired');
+  assert.equal(s.definition(kindOf(memo)), undefined);
+  const fresh = ev({ kind: kindOf(memo), at: 3, body: { content: 'here' } });
+  assert.deepEqual(s.receive(publishRequest(fresh, lookup)), { ok: true });
+  assert.deepEqual(s.query({ where: { 'body.content': 'here' } }).map((x) => x.id), [fresh.id], 'and is indexed once it is taken');
+});
+
+test('a store learns a kind from its definition\'s bytes, given by its kind', () => {
   const s = newStore(() => T0 + 1_000_000);
   assert.deepEqual(s.publish(erin.issue(0)), { ok: true });
   const post = ev({ body: text('hi') });
-  assert.deepEqual(refused(s.publish(post), 'kind-missing', /publish the kind's definition first/).kind, K.statement);
-  assert.deepEqual(publishResponse(post.id, s.publish(post)), {
-    status: 409,
-    body: { error: 'kind-missing', message: 'publish the kind\'s definition first', kind: K.statement },
-  });
+  refused(s.publish(post), 'invalid', /need the definition of/);
   assert.equal(s.kindBytes(K.statement), undefined, 'nothing to serve yet');
   const r = teach(s, DEFINITIONS.statement);
   assert.deepEqual(r, { ok: true });
-  assert.deepEqual(definitionResponse(K.statement, r), { status: 201, body: { cid: K.statement } });
   assert.equal(s.definition(K.statement)?.name, 'statement');
   assert.deepEqual(s.publish(post), { ok: true });
   // Given again, it is the same kind.
-  assert.deepEqual(definitionResponse(K.statement, teach(s, DEFINITIONS.statement)), { status: 200, body: { cid: K.statement, duplicate: true } });
+  assert.deepEqual(teach(s, DEFINITIONS.statement), { ok: true, duplicate: true });
   // Every kind 04 §7 lists is built in.
   for (const d of Object.values(STANDARD_DEFINITIONS)) assert.equal(s.definition(kindOf(d))?.name, d.name);
 });
@@ -70,60 +135,58 @@ test('a store serves the bytes of every definition it has, built in or learned, 
 
 test('a definition is refused unless its bytes hash to the kind and are a valid definition', () => {
   const s = store();
-  const put = (kind: string, bytes: Uint8Array) => definitionResponse(kind, s.addDefinition(kind, bytes));
-  const error = (r: ReturnType<typeof put>) => [r.status, (r.body as ErrorBody).error, (r.body as ErrorBody).message];
+  const put = (kind: string, bytes: Uint8Array) => s.addDefinition(kind, bytes);
+  const error = (r: DefinitionResult) => (r.ok ? [] : [r.code, r.message]);
   const note = definitionBytes(DEFINITIONS.note);
-  assert.deepEqual(error(put(K.statement, note)), [400, 'invalid', 'the bytes don\'t hash to the CID']);
+  assert.deepEqual(error(put(K.statement, note)), ['invalid', 'the bytes don\'t hash to the CID']);
   // The same definition, not in canonical form, has other bytes, so another CID.
   const loose = utf8(JSON.stringify(DEFINITIONS.statement, null, 2));
-  assert.deepEqual(error(put(K.statement, loose)), [400, 'invalid', 'the bytes don\'t hash to the CID']);
-  assert.deepEqual(error(put('nope', note)), [400, 'invalid', 'not a CID in the form 01 §2 allows']);
+  assert.deepEqual(error(put(K.statement, loose)), ['invalid', 'the bytes don\'t hash to the CID']);
+  assert.deepEqual(error(put('nope', note)), ['invalid', 'not a CID in the form 01 §2 allows']);
   // A CID of a codec or hash function it doesn't support is one it can't check the bytes against.
   const json = 'b' + b32.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...H(note)]));
-  assert.deepEqual(error(put(json, note)), [422, 'unsupported', 'this relay supports only raw CIDs of SHA-256, which it can check the bytes against']);
+  assert.deepEqual(error(put(json, note)), ['unsupported', 'this relay supports only raw CIDs of SHA-256, which it can check the bytes against']);
   const sha3 = 'b' + b32.encode(new Uint8Array([0x01, 0x55, 0x16, 0x20, ...H(note)]));
-  assert.deepEqual(error(put(sha3, note)), [422, 'unsupported', 'this relay supports only raw CIDs of SHA-256, which it can check the bytes against']);
+  assert.deepEqual(error(put(sha3, note)), ['unsupported', 'this relay supports only raw CIDs of SHA-256, which it can check the bytes against']);
   // Bytes at their CID that aren't JSON are no definition.
-  assert.deepEqual(error(put(rawCid(utf8('hello')), utf8('hello'))), [400, 'invalid', 'the bytes aren\'t JSON']);
+  assert.deepEqual(error(put(rawCid(utf8('hello')), utf8('hello'))), ['invalid', 'the bytes aren\'t JSON']);
   const invalid = (d: unknown) => {
     const bytes = utf8(canonical(d));
     return error(put(cidOf(d as Record<string, unknown>), bytes));
   };
   const bad = { ...DEFINITIONS.statement, fields: { ...DEFINITIONS.statement.fields, n: { type: 'integer', index: ['text'] } } };
-  assert.match(String(invalid(bad)[2]), /text indexes strings/);
-  assert.match(String(invalid({ name: 'x', storage: 'regular' })[2]), /missing fields/);
+  assert.match(String(invalid(bad)[1]), /text indexes strings/);
+  assert.match(String(invalid({ name: 'x', storage: 'regular' })[1]), /missing fields/);
   assert.equal(s.definition(cidOf(bad)), undefined);
   // JSON that hashes to its CID but isn't an object, or isn't UTF-8, is no definition either.
   const array = utf8('[1]');
-  assert.deepEqual(error(put(rawCid(array), array))[0], 400);
+  assert.deepEqual(error(put(rawCid(array), array))[0], 'invalid');
   const latin1 = new Uint8Array([0x22, 0xe9, 0x22]);
-  assert.deepEqual(error(put(rawCid(latin1), latin1)), [400, 'invalid', 'the bytes aren\'t JSON']);
+  assert.deepEqual(error(put(rawCid(latin1), latin1)), ['invalid', 'the bytes aren\'t JSON']);
 });
 
-test('a store may refuse kinds it doesn\'t want, with kind-refused, and keeps taking those it knows', () => {
-  const s = store();
-  const only = (kind: string) => kind === K.note;
+test('a store may refuse kinds it doesn\'t want, with kind-refused', () => {
+  const s = storeWith(T0 + 1_000_000, [erin], { takesKind: (kind) => kind !== kindOf(widget) });
   const widget: Definition = { name: 'widget', storage: 'regular', fields: { content: { type: 'string' } } };
-  const r = s.addDefinition(kindOf(widget), definitionBytes(widget), only);
-  assert.deepEqual(definitionResponse(kindOf(widget), r), { status: 403, body: { error: 'kind-refused', message: 'this relay doesn\'t take this kind' } });
+  const e = ev({ kind: kindOf(widget), body: { content: 'x' } });
+  assert.deepEqual(publishResponse(e.id, s.receive({ record: e, definitions: [widget] })), { status: 403, body: { error: 'kind-refused', message: 'this relay doesn\'t take this kind' } });
   assert.equal(s.definition(kindOf(widget)), undefined);
-  assert.deepEqual(s.addDefinition(K.statement, definitionBytes(DEFINITIONS.statement), only), { ok: true, duplicate: true });
+  assert.deepEqual(s.receive(publishRequest(ev({ body: text('hi') }), testKinds)), { ok: true });
 });
 
-test('modes the store doesn\'t support are left out of a kind\'s indexes, and the answer to its definition says so', () => {
+test('modes the store doesn\'t support are left out of a kind\'s indexes, and the answers to its records say so', () => {
   const s = storeWith(T0 + 1_000_000, [erin], { indexModes: ['exact', 'text'] });
   const place: Definition = {
     name: 'place',
     storage: 'regular',
     fields: { title: { type: 'string', index: ['prefix', 'text'] }, region: { type: 'string', index: ['exact', 'geo'] } },
   };
-  const r = teach(s, place);
   // geo is a mode no document defines yet: the definition is valid, and the store leaves it out too.
   const unindexed = { title: ['prefix'], region: ['geo'] };
-  assert.deepEqual(r, { ok: true, unindexed });
-  assert.deepEqual(definitionResponse(kindOf(place), r), { status: 201, body: { cid: kindOf(place), unindexed } });
   const cafe = ev({ kind: kindOf(place), body: { title: 'Café on the corner', region: 'u4pruy' } });
-  assert.deepEqual(s.publish(cafe), { ok: true });
+  const answer = () => publishResponse(cafe.id, s.receive({ record: cafe, definitions: [place] }));
+  assert.deepEqual(answer(), { status: 201, body: { id: cafe.id, unindexed } });
+  assert.deepEqual(answer(), { status: 200, body: { id: cafe.id, duplicate: true, unindexed } });
   // What it does support is indexed; a $prefix is never decided.
   assert.deepEqual(s.query({ where: { 'body.region': 'u4pruy' } }).map((x) => x.id), [cafe.id]);
   assert.deepEqual(s.query({ where: { $text: 'corner' } }).map((x) => x.id), [cafe.id]);
@@ -366,13 +429,6 @@ test('a kind that isn\'t deletable: deletions can\'t name its addresses, and its
   assert.equal(s.get(first.id)?.id, first.id);
 });
 
-test('a deletion naming an address of a kind the store doesn\'t know is unresolved', () => {
-  const s = store();
-  const unknown = kindOf({ name: 'mystery', storage: 'addressable', slot: { type: 'string' }, fields: {} });
-  const r = s.publish(ev({ kind: DELETION_KIND, at: 10, body: { addresses: [formatAddress(me, unknown, 'x')] } }));
-  assert.equal(refused(r, 'kind-missing').kind, unknown, 'the kind it needs is the address\'s, not the deletion\'s');
-});
-
 test('a kind that isn\'t stored: validated and accepted, but never stored or returned', () => {
   const s = flagged();
   const online = ev({ kind: PRESENCE_KIND, body: { status: 'online' } });
@@ -418,7 +474,7 @@ test('key records: needed before the records they sign, and revocation stops rec
   const s = newStore(() => now);
   const k1 = erin.issue(1, { at: 50 });
   const post = ev({ at: 60, n: 1, body: text('after') });
-  refused(s.publish(post), 'kind-missing');
+  refused(s.publish(post), 'invalid', /need the definition of/);
   // Key 0, and the test kinds.
   s.publish(erin.issue(0));
   for (const d of Object.values(DEFINITIONS)) teach(s, d);

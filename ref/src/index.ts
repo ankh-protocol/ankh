@@ -3,6 +3,7 @@ export * from './algs.ts';
 export * from './address.ts';
 export * from './iregexp.ts';
 export * from './kinds.ts';
+export * from './publish.ts';
 export * from './record.ts';
 export * from './facets.ts';
 export * from './keys.ts';

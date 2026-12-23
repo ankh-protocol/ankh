@@ -21,21 +21,20 @@ const fail = (status: number, error: string, message: string, headers: Record<st
     headers: { ...CORS, 'Content-Type': 'application/json', ...headers },
   });
 
-/** The site takes no definitions, so only GET and HEAD are answered. */
 function definition(request: Request, url: URL, kinds: Kind[]): Response {
   if (request.method === 'OPTIONS') {
     return new Response(null, {
       status: 204,
       headers: {
         ...CORS,
-        'Access-Control-Allow-Methods': 'GET, POST, PUT',
+        'Access-Control-Allow-Methods': 'GET, POST',
         'Access-Control-Allow-Headers': 'Authorization, Content-Type, Content-Encoding, Last-Event-ID',
         'Access-Control-Max-Age': '86400',
       },
     });
   }
   if (request.method !== 'GET' && request.method !== 'HEAD') {
-    return fail(405, 'invalid', 'this site serves definitions and takes none; give them to a relay', { Allow: 'GET, HEAD' });
+    return fail(405, 'invalid', '/kinds/ takes GET, HEAD', { Allow: 'GET, HEAD' });
   }
   const rest = url.pathname.slice('/kinds/'.length);
   // In the relay's order: paths under a kind, then a kind that isn't a CID,

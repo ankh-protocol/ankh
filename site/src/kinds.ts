@@ -119,8 +119,7 @@ A kind is the CID of its definition's canonical form
 hashing it, wherever it came from. This site serves each one at the path
 relays do ([05 §6.1](05-relays.md#61-serving-definitions)),
 \`/kinds/<kind>\`: the exact bytes the CID names. Whatever headers the host
-sends with them, the bytes hash to the kind. It is not a relay, and takes no
-definitions.
+sends with them, the bytes hash to the kind. It is not a relay.
 
 ${sections.join('\n')}`;
 }

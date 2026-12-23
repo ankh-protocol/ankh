@@ -10,7 +10,6 @@ import {
   AnkhError,
   byteLength,
   checkAuth,
-  definitionResponse,
   errorFrom,
   errorResponse,
   formatAddress,
@@ -56,7 +55,7 @@ const CORS = {
 
 const PREFLIGHT = {
   ...CORS,
-  'Access-Control-Allow-Methods': 'GET, POST, PUT',
+  'Access-Control-Allow-Methods': 'GET, POST',
   'Access-Control-Allow-Headers': 'Authorization, Content-Type, Content-Encoding, Last-Event-ID',
   'Access-Control-Max-Age': '86400',
 };
@@ -222,6 +221,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     ankh: 1,
     limits: {
       maxRecordBytes: c.limits.maxRecordBytes,
+      maxDefinitionBytes: c.limits.maxDefinitionBytes,
       defaultLimit: c.limits.defaultLimit,
       maxLimit: c.limits.maxLimit,
       maxSubscriptions: c.limits.maxSubscriptions,
@@ -359,20 +359,25 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
 
   async function publish(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const viewer = viewerOf(req);
-    const input = await readBody(req, c.limits.maxRecordBytes * 2 + 4_096);
-    if (byteLength(input) > c.limits.maxRecordBytes) throw refuse('too-large', `records are at most ${c.limits.maxRecordBytes} bytes in canonical form`);
+    const body = await readBody(req, (c.limits.maxRecordBytes + c.limits.maxDefinitionBytes) * 2 + 4_096);
+    // What else is wrong with the request is the store's to say.
+    const { record: input, definitions } = isObject(body) ? body : {};
+    if (isObject(input) && byteLength(input) > c.limits.maxRecordBytes) throw refuse('too-large', `records are at most ${c.limits.maxRecordBytes} bytes in canonical form`);
+    if (Array.isArray(definitions) && definitions.reduce((n: number, d) => n + byteLength(d), 0) > c.limits.maxDefinitionBytes) {
+      throw refuse('too-large', `a request's definitions are at most ${c.limits.maxDefinitionBytes} bytes together in canonical form`);
+    }
     const address = req.socket.remoteAddress;
     const author = isObject(input) && typeof input.author === 'string' ? input.author : undefined;
     // A key record of an identity the relay doesn't know makes one (05 §4.2).
     const making = isObject(input) && input.kind === KEY_KIND && author !== undefined && !store.knows(author);
-    const result = store.publish(input, viewer, { address });
+    const result = store.receive(body, viewer, { address });
     // Nobody isn't one author, whose use keeps its key records (05 §2.1, §4.2).
     if (result.ok && author !== undefined && author !== NOBODY) use(author);
     if (result.ok && !('duplicate' in result && result.duplicate) && making && address !== undefined) {
       madeFrom(address);
       made.set(address, [...(made.get(address) ?? []), now()]);
     }
-    const id = (input as { id?: string }).id ?? '';
+    const id = isObject(input) && typeof input.id === 'string' ? input.id : '';
     const r = publishResponse(id, result);
     const headers: Record<string, string> = {};
     if (r.status === 201) headers.Location = c.url + queryTarget('/query', { versions: 'all', where: { id } });
@@ -487,22 +492,13 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
 
   /**
    * `/kinds/<kind>` (05 §6): the definition of every kind the relay has, as
-   * the bytes the kind is the CID of; and, with `PUT`, a kind's definition,
-   * given as those bytes.
+   * the bytes the kind is the CID of.
    */
-  async function kinds(req: IncomingMessage, res: ServerResponse, url: URL, rest: string): Promise<void> {
+  function kinds(req: IncomingMessage, res: ServerResponse, url: URL, rest: string): void {
     const [cid, ...path] = rest.split('/');
     if (path.length > 0) throw new Refusal(errorResponse('not-found', 'this relay serves only a kind\'s definition, at the kind'));
     if (!isWellFormedCid(cid)) throw refuse('invalid', 'not a CID in the form 01 §2 allows');
     if (url.search !== '') throw refuse('invalid', '/kinds/ takes nothing in its URL but the kind');
-    if (req.method === 'PUT') {
-      if (viewerOf(req) === undefined && c.limits.definitionAuthRequired) {
-        throw new Refusal(errorResponse('auth-required', 'this relay takes definitions only from authenticated requests'), { 'WWW-Authenticate': 'Ankh' });
-      }
-      const bytes = await readBytes(req, c.limits.maxRecordBytes);
-      const r = definitionResponse(cid, store.addDefinition(cid, new Uint8Array(bytes)));
-      return send(req, res, r.status, r.body, r.status === 201 ? { Location: `${c.url}/kinds/${cid}` } : {});
-    }
     const block = store.kindBytes(cid);
     if (!block) throw new Refusal(errorResponse('not-found', 'this relay doesn\'t have the kind'), { 'Cache-Control': 'no-cache' });
     const etag = `"${cid}"`;
@@ -565,7 +561,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     }
     const methods: Record<string, string[]> = { '/info': ['GET', 'HEAD'], '/records': ['POST'], '/query': ['GET', 'HEAD', 'POST'], '/count': ['GET', 'HEAD', 'POST'], '/': ['GET', 'HEAD'] };
     if (path.startsWith('/kinds/')) {
-      const allowed = ['GET', 'HEAD', 'PUT'];
+      const allowed = ['GET', 'HEAD'];
       if (!allowed.includes(req.method ?? '')) throw new Refusal({ status: 405, body: { error: 'invalid', message: `/kinds/ takes ${allowed.join(', ')}` } }, { Allow: allowed.join(', ') });
       return kinds(req, res, url, path.slice('/kinds/'.length));
     }

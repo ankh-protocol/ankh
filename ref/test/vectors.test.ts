@@ -5,10 +5,11 @@ import { formatAddress, formatRecordUri, parseAddress, parseRecordUri } from '..
 import { didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keyTypeName, MULTICODEC, kemKeyPair, parseKey, rootOf, verify, xwing, type Context } from '../src/algs.ts';
 import { b64u, canonical, cidOf, cidType, concat, hex, isCid, isTimestamp, isWellFormedCid, varint } from '../src/codec.ts';
 import { hllAdd, hllDecode, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
-import { definitionResponse, errorResponse, parseQueryString, publishResponse, queryTarget } from '../src/http.ts';
+import { errorResponse, parseQueryString, publishResponse, queryTarget } from '../src/http.ts';
 import { authHeader, checkAuth } from '../src/auth.ts';
 import { resolveKey } from '../src/keys.ts';
 import { compilePattern } from '../src/iregexp.ts';
+import { publishRequest } from '../src/publish.ts';
 import { checkDefinition, definitionBytes, kindOf, kinds, type Definition } from '../src/kinds.ts';
 import { validateRecord } from '../src/validate.ts';
 import { facetsOf, facetText, type Facet } from '../src/facets.ts';
@@ -112,11 +113,6 @@ test('kind vectors: each definition hashes to its id, and the invalid ones are r
     assert.deepEqual(Object.fromEntries(checkDefinition(k.definition)), k.indexes, k.name);
   }
   for (const k of v.invalid) assert.throws(() => checkDefinition(k.definition), (e: Error) => e.message === `invalid: ${k.reason}`, k.name);
-  const store = newStore(() => 0);
-  for (const u of v.uploads) {
-    const answer = definitionResponse(u.cid, store.addDefinition(u.cid, b64u.decode(u.bytes)));
-    assert.deepEqual(answer, u.expected, u.name);
-  }
   for (const p of v.patterns) {
     if (!p.valid) {
       assert.throws(() => compilePattern(p.pattern), (e: Error) => e.message === `invalid: ${p.reason}`, p.pattern);
@@ -137,31 +133,40 @@ test('key and record vectors verify', () => {
   for (const c of ev.facets) assert.deepEqual(facetsOf(c.body).map((f: Facet) => ({ ...f, text: facetText(c.body.content, f) })), c.expected, c.name);
 });
 
-/** Teach a store the kinds records.json lists, from kinds.json, as `PUT /kinds/<kind>` does (05 §6). */
+/** The definitions in kinds.json, by kind. */
+const byId = new Map<string, Definition>(read('kinds.json').valid.map((k: { id: string; definition: Definition }) => [k.id, k.definition]));
+
+/** Teach a store the kinds records.json lists, from kinds.json. */
 function teachKinds(store: Store): void {
-  const byId = new Map<string, Definition>(read('kinds.json').valid.map((k: { id: string; definition: Definition }) => [k.id, k.definition]));
   for (const id of Object.values(read('records.json').kinds as Record<string, string>)) assert.equal(store.addDefinition(id, definitionBytes(byId.get(id)!)).ok, true);
 }
+
+test('request vectors answer the same, step by step (05 §2.1)', () => {
+  const kv = read('keys.json');
+  const qv = read('queries.json');
+  const store = newStore(() => Date.parse(qv.now));
+  for (const e of [...kv.keyRecords, qv.judyKey]) store.put(e);
+  assert.ok(qv.requests.length >= 15);
+  for (const step of qv.requests) assert.deepEqual(publishResponse(step.body.record?.id ?? '', store.receive(step.body)), step.expected, step.name);
+});
 
 test('publishing vectors answer the same, step by step', () => {
   const kv = read('keys.json');
   const qv = read('queries.json');
   const store = newStore(() => Date.parse(qv.now));
-  teachKinds(store);
   for (const e of [...kv.keyRecords, qv.judyKey]) store.put(e);
-  for (const step of qv.publishing) assert.deepEqual(publishResponse(step.record.id, store.publish(step.record, step.as)), step.expected, step.name);
+  for (const step of qv.publishing) assert.deepEqual(publishResponse(step.record.id, store.receive(publishRequest(step.record, (k) => byId.get(k)), step.as)), step.expected, step.name);
 });
 
 test('challenge vectors answer the same, step by step (05 §4.1)', () => {
   const kv = read('keys.json');
   const qv = read('queries.json');
   const store = newStore(() => Date.parse(qv.now), { work: qv.challengeWork });
-  teachKinds(store);
   for (const e of [...kv.keyRecords, qv.judyKey]) store.put(e);
   assert.ok(qv.challenges.length >= 5);
   for (const step of qv.challenges) {
     if (step.request === 'publish') {
-      assert.deepEqual(publishResponse(step.record.id, store.publish(step.record)), step.expected, step.name);
+      assert.deepEqual(publishResponse(step.record.id, store.receive(publishRequest(step.record, (k) => byId.get(k)))), step.expected, step.name);
       continue;
     }
     const r = checkAuth(authHeader(step.record), store, qv.relay)!;

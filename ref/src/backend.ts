@@ -79,7 +79,7 @@ export interface Backend {
   /** Whether a deletion by this space's owner or a moderator named this id (10 §4). */
   isRemoved(id: string, space: string): boolean;
   addRemoved(id: string, space: string): void;
-  /** Kinds learned from their definitions (05 §6). */
+  /** Kinds learned from their definitions (05 §2.1, §6). */
   definition(kind: string): Definition | undefined;
   addDefinition(kind: string, d: Definition): void;
   scan(o: ScanOptions): Scan;

@@ -60,9 +60,8 @@ and publishes both records to every channel relay.
   which is sealed to it (§4).
 - `expires` SHOULD be `published` + 10 minutes; MUST be ≤ 1 day. Expired
   requests are resent as new messages.
-- Each side gives relays the definition if missing
-  ([05 §6](05-relays.md#6-kinds)), publishes to every channel relay, and
-  subscribes on each:
+- Each side publishes to every channel relay
+  ([05 §2.1](05-relays.md#21-publishing-records)), and subscribes on each:
 
 ```json
 {"where": {"kind": <channel-message>, "body.to": <its connection identity>, "author": <the other side's>}}
