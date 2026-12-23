@@ -18,7 +18,7 @@ channel alone:
 
 and publishes both records to every channel relay.
 
-- A side MUST NOT publish a new `encryption-key` version during the channel.
+- A side MUST NOT publish another `encryption-key` record during the channel.
 - **Never the user's identity**, and never reused for another channel.
 - When the channel ends, a side SHOULD revoke its key as `retired`
   ([03 §4](03-keys.md#4-changing-and-revoking-keys)); relays then refuse its

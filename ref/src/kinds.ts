@@ -364,15 +364,23 @@ export const KIND_INFO_DEFINITION: Definition = {
   },
 };
 
-/** 06 §1: encryption keys. */
+/**
+ * 06 §1: encryption keys, one record each, at the CID that what's sealed to
+ * them names. People encrypt to the one published last, so none is deleted or
+ * expires, which would make an older one the last.
+ */
 export const ENCRYPTION_KEY_DEFINITION: Definition = {
   name: 'encryption-key',
   storage: 'addressable',
-  slot: { type: 'string', max: 0 },
+  slot: { type: 'cid', from: ['key'] },
+  expires: 'forbidden',
+  deleters: [],
   fields: {
-    kem: { type: 'key', role: 'encryption' },
+    key: { type: 'key', role: 'encryption' },
+    name: { type: 'string' },
+    revoked: { type: 'string', values: ['retired', 'compromised'], ratchet: true },
   },
-  required: ['kem'],
+  required: ['key'],
 };
 
 /** 09 §2: a channel's messages, such as those between a client and a remote signer. `key` is the encryption key each side's first is sealed to (06 §2). */

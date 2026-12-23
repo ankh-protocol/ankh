@@ -1,10 +1,11 @@
 # 06 Encryption
 
 **TL;DR:** X-Wing, which is ML-KEM-768 with X25519: opening what it seals
-takes breaking both. An identity publishes one encryption key and may
-replace it; `seal` encrypts to it, `box` encrypts under a shared key. A
-record with something sealed says which key in `key`. A **wrap** carries a signed record sealed to one reader,
-by nobody, so relays don't learn who sent it.
+takes breaking both. An identity publishes encryption keys, and others use
+the latest; `seal` encrypts to it, `box` encrypts under a shared key. A
+record with something sealed says which key in `key`. A **wrap** carries a
+signed record sealed to one reader, by nobody, so relays don't learn who sent
+it.
 
 > **Status:** sealing (§2) is used by channels
 > ([09 §4](09-channels.md#4-encryption)), remote signers and wraps (§3), which
@@ -14,14 +15,19 @@ by nobody, so relays don't learn who sent it.
 ## 1. Encryption keys
 
 Addressable kind `encryption-key`
-([04 §7](04-records.md#7-kinds-this-specification-defines)), slot `""`:
+([04 §7](04-records.md#7-kinds-this-specification-defines)), one record per
+key, its slot `D({"key": <the key>})`: the CID by which records name what
+they're sealed to (§2), as a key record's slot is for signing keys
+([03 §1](03-keys.md#1-the-key-record)).
 
 ```json
 {
   "kind": "<encryption-key>",
-  "slot": "",
+  "published": "2026-12-01T09:00:00.000Z",
+  "slot": "bafkreid7…",
   "body": {
-    "kem": "did:key:ujiQ…"
+    "key": "did:key:ujiQ…",
+    "name": "December"
   },
   …
 }
@@ -31,30 +37,52 @@ Addressable kind `encryption-key`
 {
   "name": "encryption-key",
   "storage": "addressable",
-  "slot": { "type": "string", "max": 0 },
+  "slot": { "type": "cid", "from": ["key"] },
+  "expires": "forbidden",
+  "deleters": [],
   "fields": {
-    "kem": { "type": "key", "role": "encryption" }
+    "key": { "type": "key", "role": "encryption" },
+    "name": { "type": "string" },
+    "revoked": { "type": "string", "values": ["retired", "compromised"], "ratchet": true }
   },
-  "required": ["kem"]
+  "required": ["key"]
 }
 ```
 
-- `kem`: an X-Wing `did:key` ([01 §5](01-encoding.md#5-keys)).
+- `key`: an X-Wing `did:key` ([01 §5](01-encoding.md#5-keys)).
   Clients refuse to encrypt to any other algorithm.
+- `name`: a label.
+- `revoked`: don't encrypt to it. `compromised`: someone else may have its
+  decapsulation key, and read what was sealed to it.
 - All the identity's devices share the decapsulation keys
   ([to do](../docs/todo.md#encryption-keys)).
 
-**Changing it.** Publish a new version with a new `kem`. SHOULD, at least
-monthly, and at once if a decapsulation key may be stolen.
+**Which to use:** an identity's **current** key is the one with the latest
+`published`, the default order:
 
-- **Senders** seal to the current version's `kem`, fetched within the last
-  day, never to an older one they know of.
+```json
+{"where": {"author": <identity>, "kind": <encryption-key>}, "limit": 1}
+```
+
+- Not the latest `updated`: naming or revoking an old key doesn't make it
+  current.
+- Of several relays' answers, the latest.
+- If it's `revoked`, or of an unsupported algorithm, there is none: MUST NOT
+  encrypt to an older one. That's also why these records can't be deleted or
+  expire.
+
+**Changing it.** Publish a record for a new key. SHOULD, at least monthly,
+and at once if a decapsulation key may be stolen, then also revoking the old
+one as `compromised`.
+
+- **Senders** seal to the current key, fetched within the last day, never to
+  one they know isn't current.
 - **Owners** keep each old decapsulation key while anything sealed to it is
   still to be opened, and SHOULD for a week after the change, for senders
   who hadn't seen it. Records name the key (§2), so there's no guessing
   which one opens what, and a query finds what an old one still opens:
   `{"kind": <wrap>, "body.key": <the old key's CID>}`.
-- **Deleting an old key** is what protects what was sealed to it: without
+- **Deleting an old decapsulation key** is what protects what was sealed to it: without
   it, copies kept by relays or anyone else can't be opened, by the owner
   either. So keep what you want to reread, not the key. A key derived from a
   seed ([02 §4](02-identity.md#4-managing-keys-non-normative)) is deleted
@@ -174,8 +202,8 @@ ciphertext = seal(ek of to, "ankh/v1/wrap", UTF-8(C({"key": key, "kind": kind, "
   not your own.
 
 **Sending.** One wrap to each of `inner`'s readers, its author among them if
-`readers` lists `author`, so their other devices get it, each sealed alone to that identity's current
-`encryption-key` (§1). Publish each to relays its reader reads from
+`readers` lists `author`, so their other devices get it, each sealed alone to that identity's
+current encryption key (§1). Publish each to relays its reader reads from
 ([to do](../docs/todo.md#finding-where-people-publish)).
 
 **Opening.** The reader named in `to`:

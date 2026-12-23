@@ -939,6 +939,23 @@ against is resting on curves, and this doesn't.
 - It tells relays which of a reader's keys was used, which is public anyway,
   and so roughly when.
 
+### Encryption keys each have a record
+
+**An encryption key's slot is its CID, as a signing key's is, and people
+encrypt to the latest** ([06 §1](../spec/06-encryption.md#1-encryption-keys)).
+
+- So the `key` of a wrap, or anything sealed, is an address, even once the key
+  is replaced. With one record per identity, each new key hid the last.
+- Two devices that change the key at once make two keys, both known, rather
+  than one overwriting the other.
+- The latest by `published`, which edits keep, so an old key can be named or
+  revoked without becoming current.
+- None is deleted or expires, since the one before would become current again,
+  perhaps a stolen one. `revoked` on the latest says to encrypt to none.
+
+The cost: about 3 KB stays per change, and one query per recipient, where one
+query could fetch many people's only key.
+
 ### Wraps are by nobody
 
 **A wrap's author is `did:null:null`, and its key and signature are `null`**

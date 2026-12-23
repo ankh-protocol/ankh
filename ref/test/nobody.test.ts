@@ -4,10 +4,11 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { formatAddress } from '../src/address.ts';
 import { keySlot, NOBODY } from '../src/algs.ts';
 import { b64u } from '../src/codec.ts';
 import { publishResponse } from '../src/http.ts';
-import { checkDefinition, DELETION_KIND, KEY_KIND, kindOf, MESSAGE_KIND, WRAP_DEFINITION, WRAP_KIND, type Definition } from '../src/kinds.ts';
+import { checkDefinition, DELETION_KIND, ENCRYPTION_KEY_KIND, KEY_KIND, kindOf, MESSAGE_KIND, WRAP_DEFINITION, WRAP_KIND, type Definition } from '../src/kinds.ts';
 import { checkRecord, createNobodyRecord, createRecord, type AnkhRecord } from '../src/record.ts';
 import { validateRecord } from '../src/validate.ts';
 import { Gatekeeper, type Challenge } from '../src/challenge.ts';
@@ -311,4 +312,32 @@ test('a wrap must name the kind of the record it carries and the key it is seale
   assert.deepEqual(found({ 'body.kind': K.statement }), []);
   // What's still sealed to an old key, before deleting it.
   assert.deepEqual(found({ 'body.key': keyOf('old') }), [old.id]);
+});
+
+test('the encryption key to use is the one published last, whatever is done to older ones, and a wrap\'s key names its record (06 §1, §2)', () => {
+  const s = storeWith(NOW, [ivy, jon]);
+  const publish = (label: string, o: { at: number; body?: Record<string, string>; prev?: AnkhRecord }) => {
+    const e = record(ivy, { kind: ENCRYPTION_KEY_KIND, slot: keyOf(label), at: o.at, prev: o.prev, body: { key: kem(label).key, ...o.body } });
+    assert.deepEqual(s.publish(e), { ok: true });
+    return e;
+  };
+  const latest = () => s.query({ where: { author: ivy.identity, kind: ENCRYPTION_KEY_KIND }, limit: 1 })[0]!;
+  const old = publish('old', { at: 1 });
+  const now = publish('now', { at: 2 });
+  assert.equal(latest().id, now.id);
+  // Editing an old one keeps its published, so it stays old.
+  const edited = publish('old', { at: 3, body: { revoked: 'retired' }, prev: old });
+  assert.equal(edited.published, old.published);
+  assert.equal(latest().id, now.id);
+  // Revoking the last leaves it the last: nobody goes back to an older one.
+  const off = publish('now', { at: 4, body: { revoked: 'compromised' }, prev: now });
+  assert.equal(latest().id, off.id);
+  // Nor does deleting it, which nobody can, or its expiring.
+  const del = s.publish(record(ivy, { kind: DELETION_KIND, at: 5, body: { addresses: [formatAddress(ivy.identity, ENCRYPTION_KEY_KIND, keyOf('now'))] } }));
+  assert.ok(!del.ok && del.code === 'invalid', JSON.stringify(del));
+  assert.equal(latest().id, off.id);
+  assert.match(err(() => checkRecord(record(ivy, { kind: ENCRYPTION_KEY_KIND, slot: keyOf('x'), at: 5, expires: 9, body: { key: kem('x').key } }))), /cannot expire/);
+  // A wrap's key is the slot of the record of the key it's sealed to.
+  const w = wrap(ivy.identity, 'e1', { key: keyOf('old') });
+  assert.equal(s.query({ where: { author: ivy.identity, kind: ENCRYPTION_KEY_KIND, slot: w.body.key as string } })[0]!.id, edited.id);
 });

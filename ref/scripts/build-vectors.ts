@@ -873,7 +873,9 @@ function keyVectors() {
         },
       }),
     },
-    { name: 'an encryption key, from the laptop: valid', record: addressable(1, { at: 680_000, kind: K['encryption-key'], slot: '', body: { kem: kem('vector/heidi').key } }) },
+    { name: 'an encryption key, from the laptop, at its CID, which the wrap to Heidi names: valid', record: addressable(1, { at: 680_000, kind: K['encryption-key'], slot: keySlot(kem('vector/heidi').key), body: { key: kem('vector/heidi').key, name: 'December' } }) },
+    { name: 'an encryption key at another key\'s CID: invalid', record: addressable(1, { at: 681_000, kind: K['encryption-key'], slot: keySlot(kem('vector/ivy').key), body: { key: kem('vector/heidi').key } }) },
+    { name: 'a signing key as an encryption key: invalid', record: addressable(1, { at: 682_000, kind: K['encryption-key'], slot: keySlot(heidi.signing(1).key), body: { key: heidi.signing(1).key } }) },
     {
       name: 'a channel message from an app\'s connection identity to a signer\'s, expiring ten minutes after it was made, naming the encryption key it\'s sealed to, its ciphertext stand-in bytes the length a sealed sign request would be: valid',
       record: channelMessage,

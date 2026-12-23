@@ -298,13 +298,14 @@ From Danny M's [#16](https://github.com/ankh-protocol/ankh/pull/16).
 
 ### Encryption keys
 
-One shared X-Wing key per identity in `encryption-key` ([06 §1](../spec/06-encryption.md#1-encryption-keys)).
+X-Wing keys, shared by an identity's devices, each in an `encryption-key` record, the latest current ([06 §1](../spec/06-encryption.md#1-encryption-keys)).
 
 - [x] A hybrid: X-Wing, ML-KEM-768 with X25519 ([rationale](rationale.md#encryption-is-a-hybrid)).
 - [ ] X-Wing is still an Internet-Draft: follow it to its RFC.
 - [ ] Against quantum computers it rests on ML-KEM, a lattice scheme, like Falcon: add HQC once standardized?
 - [ ] Issue encryption keys by key records from the root, like signing keys?
 - [x] Which key to encrypt to, and which one something was encrypted to: the current one, named in `key` ([06 §1](../spec/06-encryption.md#1-encryption-keys), [§2](../spec/06-encryption.md#2-sealing)).
+- [ ] The latest key of many people in one query: queries can't take one record per author.
 - [ ] How devices share decapsulation keys, new and old, and agree when to delete one.
 - [ ] Encrypting to yourself.
 

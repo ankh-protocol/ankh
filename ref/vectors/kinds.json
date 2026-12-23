@@ -531,20 +531,35 @@
         "name": "encryption-key",
         "storage": "addressable",
         "slot": {
-          "type": "string",
-          "max": 0
+          "type": "cid",
+          "from": [
+            "key"
+          ]
         },
+        "expires": "forbidden",
+        "deleters": [],
         "fields": {
-          "kem": {
+          "key": {
             "type": "key",
             "role": "encryption"
+          },
+          "name": {
+            "type": "string"
+          },
+          "revoked": {
+            "type": "string",
+            "values": [
+              "retired",
+              "compromised"
+            ],
+            "ratchet": true
           }
         },
         "required": [
-          "kem"
+          "key"
         ]
       },
-      "id": "bafkreicnluua6a2vmx6hzdjhpdz77xgu7lytt6zrmhr2iatr5z2vjjgfhy",
+      "id": "bafkreicm5diiyc3lktckqapqbxietbckhfie7nrci44nl756oh3n7az3da",
       "indexes": {}
     },
     {
