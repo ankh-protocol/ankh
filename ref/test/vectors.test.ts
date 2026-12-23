@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { formatAddress, formatRecordUri, parseAddress, parseRecordUri } from '../src/address.ts';
-import { didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keyTypeName, MULTICODEC, parseKey, verify, type Context } from '../src/algs.ts';
+import { didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keyTypeName, MULTICODEC, kemKeyPair, parseKey, verify, xwing, type Context } from '../src/algs.ts';
 import { b64u, canonical, cidOf, cidType, concat, hex, isCid, isTimestamp, isWellFormedCid, varint } from '../src/codec.ts';
 import { hllAdd, hllDecode, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
 import { definitionResponse, errorResponse, parseQueryString, publishResponse, queryTarget } from '../src/http.ts';
@@ -22,6 +22,16 @@ test('vectors reproduce byte for byte', () => {
   for (const [name, data] of Object.entries(buildVectors())) {
     assert.deepEqual(JSON.parse(JSON.stringify(data)), read(name), `${name} is stale: run npm run vectors`);
   }
+});
+
+test('X-Wing is as its draft says (01 §4): the first test vector of draft-connolly-cfrg-xwing-kem-11', () => {
+  const bytes = (h: string) => Uint8Array.from(Buffer.from(h, 'hex'));
+  const pair = kemKeyPair(bytes('7f9c2ba4e88f827d616045507605853ed73b8093f6efbc88eb1a6eacfa66ef26'));
+  const eseed = bytes('3cb1eea988004b93103cfb0aeefd2a686e01fa4a58e8a3639ca8a1e3f9ae57e235b8cc873c23dc62b8d260169afa2f75ab916a58d974918835d25e6a435085b2');
+  const { cipherText, sharedSecret } = xwing.encapsulate(parseKey(pair.key, 'encryption').publicKey, eseed);
+  assert.equal(cipherText.length, 1120);
+  assert.equal(hex(sharedSecret), 'd2df0522128f09dd8e2c92b1e905c793d8f57a54c3da25861f10bf4ca613e384');
+  assert.deepEqual(xwing.decapsulate(cipherText, pair.secretKey), sharedSecret);
 });
 
 test('encoding vectors verify', () => {

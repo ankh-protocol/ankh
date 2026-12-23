@@ -72,7 +72,7 @@ base64url: MUST reject padding, foreign characters, nonzero unused low bits.
 | --- | --- | --- | --- | --- |
 | SLH-DSA-SHA2-128s ([FIPS 205](https://csrc.nist.gov/pubs/fips/205/final)) | `slhdsa-sha2-128s-pub`, `0x1220` | 32 B | 7,856 B signature | root keys |
 | Falcon-512, round 3 ([specification v1.2](https://falcon-sign.info/falcon.pdf)), padded signatures | `falcon-512-pub`, `0x1230` | 897 B | 666 B signature | signing keys |
-| ML-KEM-768 ([FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)) | `mlkem-768-pub`, `0x120c` | 1,184 B | 1,088 B ciphertext | encryption keys |
+| X-Wing ([draft-connolly-cfrg-xwing-kem](https://datatracker.ietf.org/doc/html/draft-connolly-cfrg-xwing-kem-11)): ML-KEM-768 ([FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)) with X25519 ([RFC 7748](https://www.rfc-editor.org/rfc/rfc7748)) | `mlkem-768-x25519-pub`, `0x120e` | 1,216 B | 1,120 B ciphertext | encryption keys |
 
 - MUST support all three; MUST reject one in a role it isn't allowed.
 - **Round 3 Falcon**, not FN-DSA, which may come later as its own type
@@ -93,7 +93,7 @@ did:key:u<base64url(varint(code) ‖ public key)>
 | --- | --- | --- |
 | SLH-DSA-SHA2-128s | `a0 24` | 55, starts `did:key:uoC` |
 | Falcon-512 | `b0 24` | 1,208 |
-| ML-KEM-768 | `8c 24` | 1,591 |
+| X-Wing | `8e 24` | 1,633 |
 
 ```
 did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw

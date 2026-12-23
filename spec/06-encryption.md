@@ -1,10 +1,10 @@
 # 06 Encryption
 
-**TL;DR:** ML-KEM-768 only, with no elliptic curves and no hybrid
-([to do](../docs/todo.md#encryption-keys)). An identity publishes one
-encryption key; `seal` encrypts to it, `box` encrypts under a shared key. A
-**wrap** carries a signed record sealed to one reader, by nobody, so relays
-don't learn who sent it.
+**TL;DR:** X-Wing, which is ML-KEM-768 with X25519: opening what it seals
+takes breaking both. An identity publishes one encryption key and may
+replace it; `seal` encrypts to it and says which it used, `box` encrypts
+under a shared key. A **wrap** carries a signed record sealed to one reader,
+by nobody, so relays don't learn who sent it.
 
 > **Status:** sealing (§2) is used by channels
 > ([09 §4](09-channels.md#4-encryption)), remote signers and wraps (§3), which
@@ -21,7 +21,7 @@ Addressable kind `encryption-key`
   "kind": "<encryption-key>",
   "slot": "",
   "body": {
-    "kem": "did:key:ujCQ…"
+    "kem": "did:key:ujiQ…"
   },
   …
 }
@@ -39,10 +39,25 @@ Addressable kind `encryption-key`
 }
 ```
 
-- `kem`: an ML-KEM-768 `did:key` ([01 §5](01-encoding.md#5-keys)).
+- `kem`: an X-Wing `did:key` ([01 §5](01-encoding.md#5-keys)).
   Clients refuse to encrypt to any other algorithm.
-- Rotate by publishing a new version. SHOULD rotate at least monthly.
-- All the identity's devices share the decapsulation key.
+- All the identity's devices share the decapsulation keys
+  ([to do](../docs/todo.md#encryption-keys)).
+
+**Changing it.** Publish a new version with a new `kem`. SHOULD, at least
+monthly, and at once if a decapsulation key may be stolen.
+
+- **Senders** seal to the current version's `kem`, fetched within the last
+  day, never to an older one they know of.
+- **Owners** keep each old decapsulation key while anything sealed to it is
+  still to be opened, and SHOULD for a week after the change, for senders
+  who hadn't seen it. What is sealed names its key (§2), so there's no
+  guessing which one opens it.
+- **Deleting an old key** is what protects what was sealed to it: without
+  it, copies kept by relays or anyone else can't be opened, by the owner
+  either. So keep what you want to reread, not the key. A key derived from a
+  seed ([02 §4](02-identity.md#4-managing-keys-non-normative)) is deleted
+  only where the seed isn't.
 
 ## 2. Sealing
 
@@ -54,21 +69,27 @@ XChaCha20-Poly1305
 box(k, aad, m)           = n ‖ XChaCha20-Poly1305.Seal(k, n, m, aad)
                            where n = 24 random bytes
 
-seal(ek, context, aad, m) = c ‖ box(HKDF-SHA256(ikm = ss, salt = "", info = UTF-8(context), 32), aad, m)
-                           where (ss, c) = ML-KEM-768.Encaps(ek)
+seal(ek, context, aad, m) = kid ‖ c ‖ box(HKDF-SHA256(ikm = ss, salt = "", info = UTF-8(context), 32), aad, m)
+                           where (ss, c) = X-Wing.Encapsulate(ek)
+                                 kid     = the bytes of D({"key": ek})
 ```
 
 - `k`: 32 bytes. `aad`: authenticated, not carried. `Seal` returns
   ciphertext ‖ 16-byte tag.
-- `ek`: an encryption key (§1). `c`: 1,088 bytes. `ss`: 32 bytes; the sealer
-  keeps it for protocols that derive keys from it
+- `ek`: an encryption key (§1), in `kid` as its `did:key`. `c`: 1,120 bytes.
+- `kid`: which key it's sealed to, as records name the key that signed them
+  ([04 §1](04-records.md#1-format)): a CID's 36 bytes
+  ([01 §2](01-encoding.md#2-hashing)). Anyone can read it.
+- `ss`: 32 bytes; the sealer keeps it for protocols that derive keys from it
   ([09 §4](09-channels.md#4-encryption)).
 - `context` separates uses ([01 §6](01-encoding.md#6-signatures)).
 - Encoded as base64url ([01 §3](01-encoding.md#3-binary-values)).
 
-**Opening:** split off `c` (1,088 bytes), decapsulate, derive `k` the same
-way, open the box. Decapsulation never fails by itself, so a wrong key fails
-at the tag. A reader MUST reject a payload that is too short or whose tag
+**Opening:** split off `kid` (36 bytes) and find the decapsulation key it
+names, among old ones too (§1). If you don't have it, you can't open this:
+say so, rather than that it's corrupt. Then split off `c` (1,120 bytes),
+decapsulate, derive `k` the same way, open the box. Decapsulation never fails
+by itself, so a wrong key fails at the tag. A reader MUST reject a payload that is too short or whose tag
 fails, and MUST NOT use any of its plaintext.
 
 | Context (ASCII) | Used for |
@@ -79,8 +100,8 @@ fails, and MUST NOT use any of its plaintext.
 ## 3. Wraps
 
 A **wrap** carries one record, sealed to one reader. It is by nobody
-([04 §1.4](04-records.md#14-records-by-nobody)), so relays see whom it's for,
-not who sent it or what it says:
+([04 §1.4](04-records.md#14-records-by-nobody)), so relays see whom it's for
+and the kind of record in it, not who sent it or what it says:
 
 ```json
 {
@@ -91,6 +112,7 @@ not who sent it or what it says:
   "published": "2026-12-20T09:41:07.000Z",
   "body": {
     "to": "did:key:uoCQ1CJy…dKsw",
+    "kind": "<message>",
     "ciphertext": "…"
   },
   "sig": null
@@ -107,19 +129,23 @@ not who sent it or what it says:
   "readers": ["body.to"],
   "fields": {
     "to": { "type": "identity", "index": ["exact"] },
+    "kind": { "type": "cid", "index": ["exact"] },
     "ciphertext": { "type": "base64url" }
   },
-  "required": ["to", "ciphertext"]
+  "required": ["to", "kind", "ciphertext"]
 }
 ```
 
 ```
-ciphertext = seal(ek of to, "ankh/v1/wrap", UTF-8(to), UTF-8(C(inner)) ‖ padding)
+ciphertext = seal(ek of to, "ankh/v1/wrap", UTF-8(C({"kind": kind, "to": to})), UTF-8(C(inner)) ‖ padding)
 ```
 
 - `inner`: a record signed by its author, of a kind with `readers`
-  ([04 §3.2](04-records.md#32-definitions)), such as a message (§4). Its kind
-  SHOULD say `publish` `refuse`, so it is never published bare.
+  and `publish` `refuse` ([04 §3.2](04-records.md#32-definitions)), such as a
+  message (§4). So relays refuse it if a reader publishes it bare.
+- `kind`: `inner`'s, so a reader can fetch only wraps it understands:
+  `{"kind": <wrap>, "body.kind": <message>}`. Relays see it too, so a kind
+  meant for wraps SHOULD be broad, and say what's particular in its body.
 - `C`: its canonical form ([01 §1](01-encoding.md#1-json-and-canonical-form)).
 - `padding`: spaces (`0x20`). SHOULD make the plaintext a power of two bytes,
   at least 1,024, so its length tells little.
@@ -144,10 +170,12 @@ ciphertext = seal(ek of to, "ankh/v1/wrap", UTF-8(to), UTF-8(C(inner)) ‖ paddi
    which MUST be the canonical form of a record.
 2. Validates it ([04 §2](04-records.md#2-validation)), fetching its author's
    key record as for any record.
-3. Checks that its kind has `readers`, its author isn't `did:null:null`, and
-   `to` is one of its readers ([05 §2.8](05-relays.md#28-readers)).
+3. Checks that its kind is the wrap's `kind`, and has `readers` and `publish`
+   `refuse`; that its author isn't `did:null:null`; and that `to` is one of
+   its readers ([05 §2.8](05-relays.md#28-readers)).
 
-If any step fails, it ignores the wrap. Two wraps of the same record are one.
+If any step fails, it ignores the wrap, but may say that it lacks the key
+(§2). Two wraps of the same record are one.
 
 **Deleting.** Only `to` may delete a wrap ([04 §6](04-records.md#6-deletion)),
 which takes it off relays once read. The deletion is signed and public: it
@@ -156,15 +184,16 @@ take one back.
 
 **What a wrap doesn't hide:**
 
-- Who receives, when, and about how much; and from which identity and
-  network address the wrap was sent.
+- Who receives, when, what kind of record, and about how much; which of their
+  keys it's sealed to; and from which identity and network address the wrap
+  was sent.
 - `inner` is signed: a reader can show anyone that its author wrote it
   ([to do](../docs/todo.md#direct-messages-and-giftwraps)).
-- A decapsulation key, once stolen, opens every wrap sealed to it. Rotate
-  (§1).
+- A decapsulation key, once stolen, opens every wrap sealed to it. Change it
+  and delete old ones (§1).
 
 Each wrap is sealed alone, so readers learn of each other only from `inner`.
-A short message, wrapped, is about 4.5 KB
+A short message, wrapped, is about 4.7 KB
 ([Sizes](../docs/rationale.md#sizes)).
 
 ## 4. Messages

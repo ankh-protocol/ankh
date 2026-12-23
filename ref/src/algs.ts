@@ -1,7 +1,7 @@
 // 01 §4–6: algorithms, keys as did:key DIDs, and signatures.
 
 import { falcon512padded } from '@noble/post-quantum/falcon.js';
-import { ml_kem768 } from '@noble/post-quantum/ml-kem.js';
+import { ml_kem768_x25519 } from '@noble/post-quantum/hybrid.js';
 import { slh_dsa_sha2_128s } from '@noble/post-quantum/slh-dsa.js';
 import { base58 } from '@scure/base';
 import { b64u, cidBytes, cidOf, concat, fail, H, utf8, varint } from './codec.ts';
@@ -11,28 +11,28 @@ import { b64u, cidBytes, cidOf, concat, fail, H, utf8, varint } from './codec.ts
  * Falcon-512 as submitted to NIST's third round (01 §4).
  */
 export type SigAlg = 'slh128s' | 'falcon512';
-export type KemAlg = 'mlkem768';
+export type KemAlg = 'xwing';
 export type Alg = SigAlg | KemAlg;
 export type Role = 'root' | 'signing' | 'encryption';
 
 export const PUBLIC_KEY_LENGTH: Record<Alg, number> = {
   slh128s: 32,
   falcon512: 897,
-  mlkem768: 1184,
+  xwing: 1216,
 };
 
 /** 01 §4: each algorithm's multicodec code. */
 export const MULTICODEC: Record<Alg, number> = {
   slh128s: 0x1220, // slhdsa-sha2-128s-pub
   falcon512: 0x1230, // falcon-512-pub
-  mlkem768: 0x120c, // mlkem-768-pub
+  xwing: 0x120e, // mlkem-768-x25519-pub
 };
 
 /** 01 §4: each algorithm's multicodec name, as queries give a record's in `meta.alg` (05 §2.2). */
 export const MULTICODEC_NAME: Record<Alg, string> = {
   slh128s: 'slhdsa-sha2-128s-pub',
   falcon512: 'falcon-512-pub',
-  mlkem768: 'mlkem-768-pub',
+  xwing: 'mlkem-768-x25519-pub',
 };
 
 export const SEED_LENGTH: Record<SigAlg, number> = { slh128s: 48, falcon512: 48 };
@@ -40,7 +40,7 @@ export const SEED_LENGTH: Record<SigAlg, number> = { slh128s: 48, falcon512: 48 
 export const ROLES: Record<Role, readonly Alg[]> = {
   root: ['slh128s'],
   signing: ['falcon512'],
-  encryption: ['mlkem768'],
+  encryption: ['xwing'],
 };
 
 export const CONTEXT = {
@@ -231,7 +231,7 @@ function verifyBytes(alg: SigAlg, publicKey: Uint8Array, sig: unknown, cid: stri
 /** Verify a signature by a typed signing key. */
 export function verify(key: string, sig: unknown, cid: string, context: Context): boolean {
   const { alg, publicKey } = parseKey(key);
-  if (alg === 'mlkem768') fail('invalid', 'ML-KEM keys cannot sign');
+  if (alg === 'xwing') fail('invalid', 'X-Wing keys cannot sign');
   return verifyBytes(alg, publicKey, sig, cid, context);
 }
 
@@ -312,10 +312,12 @@ export interface KemKeyPair {
   readonly secretKey: Uint8Array;
 }
 
+/** An X-Wing key pair (01 §4), from its 32-byte seed if given. */
 export function kemKeyPair(seed?: Uint8Array): KemKeyPair {
-  const { publicKey, secretKey } = ml_kem768.keygen(seed);
-  const key = formatKey('mlkem768', publicKey);
+  const { publicKey, secretKey } = xwing.keygen(seed);
+  const key = formatKey('xwing', publicKey);
   return { key, secretKey };
 }
 
-export { ml_kem768 };
+/** X-Wing: ML-KEM-768 with X25519 (01 §4). */
+export const xwing = ml_kem768_x25519;

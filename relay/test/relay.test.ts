@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import * as zlib from 'node:zlib';
-import { AUTH_KIND, authHeader, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, kindOf, MEMBER_KIND, percentEncode, queryTarget, SPACE_KIND, STANDARD_DEFINITIONS, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
+import { AUTH_KIND, authHeader, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, kindOf, MEMBER_KIND, MESSAGE_KIND, percentEncode, queryTarget, SPACE_KIND, STANDARD_DEFINITIONS, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
 import { at, DEFINITIONS, K, makeIdentity, record, T0, text, type TestIdentity } from '../../ref/test/helpers.ts';
 import { createRelay, type Relay } from '../src/server.ts';
 
@@ -284,7 +284,7 @@ test('authentication: spaces read only by members, answers to authenticated requ
 test('wraps: by nobody, taken only authenticated, read only by whom they\'re for, kept from shared caches (05 §2.1, §2.8, 06 §3)', async () => {
   const r = await start();
   try {
-    const wrap = createNobodyRecord({ kind: WRAP_KIND, published: at(5), body: { to: lev.identity, ciphertext: b64u.encode(H(utf8('sealed'))) } });
+    const wrap = createNobodyRecord({ kind: WRAP_KIND, published: at(5), body: { to: lev.identity, kind: MESSAGE_KIND, ciphertext: b64u.encode(H(utf8('sealed'))) } });
     const anonymous = await r.publish(wrap);
     assert.equal(anonymous.status, 401);
     assert.equal(anonymous.body.error, 'auth-required');

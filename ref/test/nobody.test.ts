@@ -19,12 +19,12 @@ const jon = makeIdentity('nobody/jon');
 const eve = makeIdentity('nobody/eve');
 const NOW = T0 + 1_000_000;
 
-/** Bytes as long as a sealed short message padded to 2 KB: an ML-KEM ciphertext, a nonce, 2,048 bytes and a tag (06 §2, §3). */
-const sealed = (label: string) => b64u.encode(seed(`wrap/${label}`, 1088 + 24 + 2048 + 16));
+/** Bytes as long as a sealed short message padded to 2 KB: the key's CID, an X-Wing ciphertext, a nonce, 2,048 bytes and a tag (06 §2, §3). */
+const sealed = (label: string) => b64u.encode(seed(`wrap/${label}`, 36 + 1120 + 24 + 2048 + 16));
 
 /** A wrap to `to` (06 §3). */
 function wrap(to: string, label = 'a', o: { at?: number; nonce?: number; work?: number } = {}): AnkhRecord {
-  return createNobodyRecord({ kind: WRAP_KIND, published: at(o.at ?? 1), nonce: o.nonce, work: o.work, body: { to, ciphertext: sealed(label) } });
+  return createNobodyRecord({ kind: WRAP_KIND, published: at(o.at ?? 1), nonce: o.nonce, work: o.work, body: { to, kind: MESSAGE_KIND, ciphertext: sealed(label) } });
 }
 
 const err = (f: () => unknown) => {
@@ -98,7 +98,7 @@ test('a record by nobody has a null key and sig, and is valid as its kind says, 
 
 test('records are by nobody exactly when their kind says so (04 §1.4, §3.6)', () => {
   // A wrap signed by someone.
-  const signed = createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: WRAP_KIND, published: at(1), body: { to: jon.identity, ciphertext: sealed('b') } });
+  const signed = createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: WRAP_KIND, published: at(1), body: { to: jon.identity, kind: MESSAGE_KIND, ciphertext: sealed('b') } });
   assert.match(err(() => checkRecord(signed)), /are by nobody: their author is did:null:null/);
   // A post, key record or space by nobody.
   const post = createNobodyRecord({ kind: K.statement, published: at(1), body: text('who wrote this?') });
@@ -234,9 +234,9 @@ test('messages are signed, read by whom they name, and never published by themse
   assert.equal(validateRecord(none, keyRecords).valid, false);
 });
 
-test('a short message, wrapped, is about 4.5 KB', () => {
+test('a short message, wrapped, is about 4.7 KB', () => {
   const bytes = JSON.stringify(wrap(ivy.identity)).length;
-  assert.ok(bytes > 4_300 && bytes < 4_700, `${bytes} bytes`);
+  assert.ok(bytes > 4_600 && bytes < 4_800, `${bytes} bytes`);
 });
 
 test('deleters: whoever they name deletes a record by its id, now or before it arrives, and no one else (04 §3.2, §6)', () => {
@@ -291,4 +291,16 @@ test('a wrap is its reader\'s to delete, and no one else\'s (06 §3)', () => {
   assert.equal(mine(), 0);
   const again = s.publish(w, eve.identity);
   assert.ok(!again.ok && again.code === 'deleted');
+});
+
+test('a wrap must name the kind of the record it carries, and is found by it (06 §3)', () => {
+  const s = storeWith(NOW, [ivy, jon]);
+  const w = wrap(ivy.identity, 'k1');
+  const unnamed = createNobodyRecord({ kind: WRAP_KIND, published: at(1), body: { to: ivy.identity, ciphertext: sealed('k2') } });
+  const r = s.publish(unnamed, jon.identity);
+  assert.ok(!r.ok && r.code === 'invalid' && /kind/.test(r.message ?? ''), JSON.stringify(r));
+  assert.deepEqual(s.publish(w, jon.identity), { ok: true });
+  const carrying = (kind: string) => s.query({ where: { kind: WRAP_KIND, 'body.kind': kind } }, undefined, ivy.identity).map((e) => e.id);
+  assert.deepEqual(carrying(MESSAGE_KIND), [w.id]);
+  assert.deepEqual(carrying(K.statement), []);
 });

@@ -52,7 +52,7 @@ test('the kinds the spec defines have the ids it lists (04 §3.7, §7)', () => {
   assert.equal(PAYMENT_METHODS_KIND, 'bafkreifo5usjyfok76e4bixrugwr7wkzcvygp5wz2nxnghpgqujg3j35wm');
   assert.equal(ENCRYPTION_KEY_KIND, 'bafkreicnluua6a2vmx6hzdjhpdz77xgu7lytt6zrmhr2iatr5z2vjjgfhy');
   assert.equal(CHANNEL_MESSAGE_KIND, 'bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli');
-  assert.equal(WRAP_KIND, 'bafkreiedwq47iny24iwrur34qznugm6k6x3gcrxcnigsqn6qzxexpjsnse');
+  assert.equal(WRAP_KIND, 'bafkreia3kk3takxsobqwxfm5tt4uhit3feuk5phwund4hb5g66bp3k6d5u');
   assert.equal(MESSAGE_KIND, 'bafkreiajoldol6pb3gwqt3fpjs3kosxr5fwstvd2n5ugyt7x3yswqjzsxe');
   assert.equal(KIND_INFO_KIND, 'bafkreidjgsf6jyrp4ogejo3yabczw6jiysqii35vbi6cyzezqza35imfmu');
   assert.equal(POST_KIND, 'bafkreidc6lc4hs6twqxrrymypw6cqkosvtfnzwyt7cibwoz7jiij7vcmsu');
@@ -504,7 +504,7 @@ test('a slot from body fields, a key in a role, and a ratchet (04 §3.2, §3.3, 
   const role = (r: string, v: string) => err(() => checkValue({ type: 'key', role: r } as Type, v, 'v'));
   assert.equal(role('signing', ann.signing(0).key), 'no error');
   assert.match(role('signing', ann.root.key), /slhdsa-sha2-128s-pub is not allowed for signing keys/);
-  assert.match(role('signing', kem('kinds').key), /mlkem-768-pub is not allowed for signing keys/);
+  assert.match(role('signing', kem('kinds').key), /mlkem-768-x25519-pub is not allowed for signing keys/);
   assert.equal(role('encryption', kem('kinds').key), 'no error');
   assert.equal(role('root', ann.root.key), 'no error');
   // A key of a type this version doesn't support passes in any role.

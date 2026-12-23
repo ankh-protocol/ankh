@@ -51,7 +51,7 @@ No way yet to upload a file or find it when its server is gone.
 Subscriptions end with the connection ([05 §2.5](../spec/05-relays.md#25-subscriptions)); phones need push.
 
 - [ ] Registering: a query plus a target ([Web Push](https://www.rfc-editor.org/rfc/rfc8030)/VAPID, APNs, FCM). Authenticated, expiring, withdrawable.
-- [ ] Payload: Web Push uses P-256 ([RFC 8291](https://www.rfc-editor.org/rfc/rfc8291)), ~4 KB. Send a hint (an id) or an ML-KEM re-seal ([06 §2](../spec/06-encryption.md#2-sealing)), not the record.
+- [ ] Payload: Web Push uses P-256 ([RFC 8291](https://www.rfc-editor.org/rfc/rfc8291)), ~4 KB. Send a hint (an id) or an X-Wing re-seal ([06 §2](../spec/06-encryption.md#2-sealing)), not the record.
 - [ ] Many relays: client registers with each and dedupes, or a push service subscribes for the user (and sees what?).
 - [ ] Privacy and abuse: relay learns endpoint and query. Limit registrations per identity and push rate.
 - [ ] Spaces: match only if the query names the space ([05 §2.2](../spec/05-relays.md#22-queries)); recheck read access on every push.
@@ -247,7 +247,7 @@ A profile has a name, pictures, a website and a bio ([04 §7.1](../spec/04-recor
 - [x] Called CIDs, type `cid` ([rationale](rationale.md#cids-not-digests)).
 - [x] Every CID `raw` ([rationale](rationale.md#raw-not-json)).
 - [x] CIDs in lowercase base32; keys as `did:key` writes them (base64url for post-quantum); CID types in `accept` as `raw/sha2-256` ([01 §2](../spec/01-encoding.md#2-hashing), [rationale](rationale.md#base32-for-cids-base64url-for-payloads)).
-- [ ] Ask `did:key`'s editors to list Falcon (and FN-DSA later) and ML-KEM with multibase `u` ([01 §5](../spec/01-encoding.md#5-keys)).
+- [ ] Ask `did:key`'s editors to list Falcon (and FN-DSA later) and X-Wing with multibase `u` ([01 §5](../spec/01-encoding.md#5-keys)).
 - [ ] Ask multicodec whether `/` can ever appear in a codec or hash name ([01 §2](../spec/01-encoding.md#2-hashing)).
 - [ ] A multicodec code for a binary record form, if there is one.
 - [x] Root named in a key record's `key`, apart from `author` ([03 §1](../spec/03-keys.md#1-the-key-record)).
@@ -297,11 +297,15 @@ From Danny M's [#16](https://github.com/ankh-protocol/ankh/pull/16).
 
 ### Encryption keys
 
-One shared ML-KEM key per identity in `encryption-key` ([06 §1](../spec/06-encryption.md#1-encryption-keys)).
+One shared X-Wing key per identity in `encryption-key` ([06 §1](../spec/06-encryption.md#1-encryption-keys)).
 
-- [ ] ML-KEM is a lattice scheme, like Falcon: a hybrid with HQC, or HQC alone, once standardized?
+- [x] A hybrid: X-Wing, ML-KEM-768 with X25519 ([rationale](rationale.md#encryption-is-a-hybrid)).
+- [ ] X-Wing is still an Internet-Draft: follow it to its RFC.
+- [ ] Against quantum computers it rests on ML-KEM, a lattice scheme, like Falcon: add HQC once standardized?
 - [ ] Issue encryption keys by key records from the root, like signing keys?
-- [ ] Which key to encrypt to, and encrypting to yourself.
+- [x] Which key to encrypt to, and which one something was encrypted to: the current one, named in what is sealed ([06 §1](../spec/06-encryption.md#1-encryption-keys), [§2](../spec/06-encryption.md#2-sealing)).
+- [ ] How devices share decapsulation keys, new and old, and agree when to delete one.
+- [ ] Encrypting to yourself.
 
 ### Direct messages and giftwraps
 
@@ -314,12 +318,12 @@ Wraps carry signed records, by nobody, to one reader each ([06 §3](../spec/06-e
 - [x] Only the recipient reads their wraps: `readers` ([05 §2.8](../spec/05-relays.md#28-readers)).
 - [ ] Hiding the recipient ([#11](https://github.com/ankh-protocol/ankh/issues/11)) from relays too: a tag only they recognize, or shared mailboxes.
 - [ ] Where messages fit: edits, deletions, reactions, read receipts.
-- [ ] Deniable rather than signed: authentication only the reader can check needs both sides' keys in the encryption; with ML-KEM alone, an exchange first.
+- [ ] Deniable rather than signed: authentication only the reader can check needs both sides' keys in the encryption; with a KEM alone, an exchange first.
 - [ ] Encrypted files in messages: a key and hash per file.
 - [ ] Where a reader's wraps go: inbox relays, like NIP-17's kind 10050 ([finding where people publish](#finding-where-people-publish)).
 - [ ] Sealing and opening in the reference implementation, with test vectors (needs XChaCha20-Poly1305), and in signers ([07 §2.6](../spec/07-signers.md#26-encrypt-and-decrypt)).
 - [ ] Wrap channel messages too ([09](../spec/09-channels.md)), or give `channel-message` readers, so relays don't show who pairs with whom.
-- [ ] Group messages: MLS ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420)), as [Marmot](https://github.com/marmot-protocol/marmot) does on Nostr, with a cipher suite using ML-KEM-768 for HPKE and [01 §4](../spec/01-encoding.md#4-algorithms) signatures; a credential carries the identity and one signing key, checked against its key record. Cipher suite and record kinds to choose. Or Concord.
+- [ ] Group messages: MLS ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420)), as [Marmot](https://github.com/marmot-protocol/marmot) does on Nostr, with a cipher suite using X-Wing for HPKE and [01 §4](../spec/01-encoding.md#4-algorithms) signatures; a credential carries the identity and one signing key, checked against its key record. Cipher suite and record kinds to choose. Or Concord.
 
 ### Signer interfaces
 

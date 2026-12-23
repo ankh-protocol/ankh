@@ -688,7 +688,7 @@ different people, so deleting one could bring back another.
 | `kind-info` | `bafkreidjgsf6jyrp4ogejo3yabczw6jiysqii35vbi6cyzezqza35imfmu` | addressable, the kind it describes | §7.2 |
 | `encryption-key` | `bafkreicnluua6a2vmx6hzdjhpdz77xgu7lytt6zrmhr2iatr5z2vjjgfhy` | addressable, `""` | [06 §1](06-encryption.md#1-encryption-keys) |
 | `channel-message` | `bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli` | regular | [09 §2](09-channels.md#2-the-channel-message-kind) |
-| `wrap` | `bafkreiedwq47iny24iwrur34qznugm6k6x3gcrxcnigsqn6qzxexpjsnse` | regular, by nobody | [06 §3](06-encryption.md#3-wraps) |
+| `wrap` | `bafkreia3kk3takxsobqwxfm5tt4uhit3feuk5phwund4hb5g66bp3k6d5u` | regular, by nobody | [06 §3](06-encryption.md#3-wraps) |
 | `message` | `bafkreiajoldol6pb3gwqt3fpjs3kosxr5fwstvd2n5ugyt7x3yswqjzsxe` | regular, never published | [06 §4](06-encryption.md#4-messages) |
 | `post` | `bafkreidc6lc4hs6twqxrrymypw6cqkosvtfnzwyt7cibwoz7jiij7vcmsu` | addressable, random | §7.3 |
 | `comment` | `bafkreidpvrb7v3eq2ibfqf4hheet6qbkq74yhtxgo5p3c542rpru2uqzfm` | addressable, random | §7.3 |

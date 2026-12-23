@@ -22,7 +22,7 @@ it rests on SHA-256 alone: **A** **N**ew **K**ey **H**ierarchy.
 - A break of the signing algorithm allows forgeries until the root revokes
   those keys. It can't take the identity.
 - Encryption is the exception: hashes can't agree on a key, so it uses
-  ML-KEM ([06](../spec/06-encryption.md)).
+  X-Wing ([below](#encryption-is-a-hybrid)).
 
 Rejected: a lattice or curve root. [NIPs #2566](https://github.com/nostr-protocol/nips/pull/2566)
 arrived at a similar split.
@@ -872,6 +872,37 @@ encryption, private member lists.
 | Deniability | MAC, unsigned | signed; leaks are provable ([to-do](todo.md#spaces)) |
 | Apps | by space type | limited keys, signer permissions |
 
+### Encryption is a hybrid
+
+**X-Wing: ML-KEM-768 and X25519 together, so both must break**
+([01 §4](../spec/01-encoding.md#4-algorithms)).
+
+- Quantum computers break X25519. ML-KEM is meant to withstand them, but is
+  young, as are its implementations. With both, a flaw in ML-KEM leaves what
+  was sealed as safe as X25519 makes it.
+- Signatures don't need this. A broken signing algorithm is replaced, and the
+  root revokes its keys. Ciphertext, once copied, can't be sealed again: a
+  break years from now opens it.
+- It costs 32 bytes a key and 32 a ciphertext.
+- XChaCha20-Poly1305 does the encrypting, under a key X-Wing agrees on.
+  Quantum computers at best halve its 256 bits.
+
+Rejected: ML-KEM alone, as before, for want of a curve. What the rule guards
+against is resting on curves, and this doesn't.
+
+### What is sealed names its key
+
+**A sealed payload starts with the CID of the key it's sealed to**
+([06 §2](../spec/06-encryption.md#2-sealing)).
+
+- Keys change, and a KEM doesn't say when it has the wrong one. Unnamed, a
+  reader would try every old key, and couldn't tell a deleted key from a
+  corrupt payload.
+- In the payload, not a field of `wrap`, so whatever seals has it: wraps,
+  channels, and what comes later.
+- It tells relays which of a reader's keys was used, which is public anyway,
+  and so roughly when.
+
 ### Wraps are by nobody
 
 **A wrap's author is `did:null:null`, and its key and signature are `null`**
@@ -903,19 +934,29 @@ queries, subscriptions and storage; and a space per conversation.
 
 ### Wraps carry signed records
 
-**A wrap is one layer: ML-KEM sealing needs no sender key, so NIP-59's seal
-and wrap are one** ([06 §3](../spec/06-encryption.md#3-wraps)).
+**A wrap is one layer: sealing needs no sender key, so NIP-59's seal and
+wrap are one** ([06 §3](../spec/06-encryption.md#3-wraps)).
 
 - What it carries is an ordinary record, signed by its author, checked as
   any record is. A reader knows who sent it; so can anyone they show it to,
   as in spaces. Authentication that can't be shown to others needs both
-  sides' keys in the encryption, which ML-KEM alone can't do without an
+  sides' keys in the encryption, which a KEM alone can't do without an
   exchange ([to do](todo.md#direct-messages-and-giftwraps)).
 - One wrap per reader, each sealed alone, as in NIP-59: readers don't see
   each other's wraps, and a relay can't tell they carry one record. One
   record with a ciphertext per reader would be smaller and tell how many.
 - The inner record's kind has `readers` too, so who may open which wrap is
-  checked the same way relays check who may read.
+  checked the same way relays check who may read. It must also say `publish`
+  `refuse`, so a reader can't hand it to relays bare. That doesn't make it
+  deniable.
+- A wrap names the kind inside, always. If it were optional, as NIP-59's `k`
+  tag is, a filter by kind would silently miss wraps without it. The cost is
+  that relays learn the kind.
+
+Rejected: compressing before sealing. Most of a short record is its
+signature, ids and keys, which hardly compress, and padding to a power of two
+usually undoes the rest: a 500-character message is padded to 2 KB either
+way.
 
 ### Readers, for records to a few
 
@@ -937,7 +978,7 @@ and wrap are one** ([06 §3](../spec/06-encryption.md#3-wraps)).
 | --- | --- |
 | A short post, signed with Falcon-512 | 1.3 KB |
 | A key record, signed by the root | 12 KB, fetched once per key |
-| A short message, wrapped | 4.5 KB, per reader |
+| A short message, wrapped | 4.7 KB, per reader |
 | A Nostr note, for comparison | 0.5 KB |
 
 Measured from the [test vectors](../ref/vectors/).
@@ -949,6 +990,6 @@ Measured from the [test vectors](../ref/vectors/).
 | Identity | public key | truncated hash of genesis | hash of inception | SHA-256 hash | SLH-DSA root key, as a `did:key` |
 | Changing keys | impossible | rotation keys, recovery window | pre-rotation | pre-rotation of an SLH-DSA root | the root issues and revokes signing keys |
 | Everyday signatures | Schnorr | P-256, secp256k1 | algorithm-agile | Schnorr or ML-DSA | Falcon-512 |
-| Rests on | elliptic curves | elliptic curves, one server | the chosen algorithms, witnesses | SHA-256 for identity, lattices or curves for posts | SHA-256 for identity, lattices for posts (ML-KEM for encryption) |
+| Rests on | elliptic curves | elliptic curves, one server | the chosen algorithms, witnesses | SHA-256 for identity, lattices or curves for posts | SHA-256 for identity, lattices for posts (X-Wing for encryption) |
 | Identity document to fetch | none | yes, from the directory | yes, the key log | yes, a key-state record | none; one key record per signing key |
 | Content protocol | yes | separate (AT Protocol) | none | Nostr | Nostr-shaped |

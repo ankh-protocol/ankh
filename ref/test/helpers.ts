@@ -32,7 +32,7 @@ export function key(label: string): Signer {
 }
 
 export function kem(label: string) {
-  return kemKeyPair(seed(`mlkem768/${label}`, 64));
+  return kemKeyPair(seed(`xwing/${label}`, 32));
 }
 
 export const T0 = 1_765_065_600_000; // 2025-12-07T00:00:00.000Z, in milliseconds

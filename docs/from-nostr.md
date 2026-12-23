@@ -278,19 +278,20 @@ One interface, four transports ([07](../spec/07-signers.md)):
 
 | Nostr | Ankh |
 | --- | --- |
-| NIP-04, NIP-44 | ML-KEM-768 sealing ([06 §2](../spec/06-encryption.md#2-sealing)) |
+| NIP-04, NIP-44 | X-Wing (ML-KEM-768 with X25519) sealing ([06 §2](../spec/06-encryption.md#2-sealing)) |
 | NIP-59 gift wrap (kind 1059) | `wrap` by `did:null:null`, unsigned ([06 §3](../spec/06-encryption.md#3-wraps)) |
-| NIP-59 seal (kind 13) | none: ML-KEM sealing needs no sender key, so the wrap is the seal |
+| NIP-59 seal (kind 13) | none: sealing needs no sender key, so the wrap is the seal |
 | NIP-59 rumor | the record a wrap carries, signed: not deniable ([to do](todo.md#direct-messages-and-giftwraps)) |
 | NIP-17 kind 14 | `message` ([06 §4](../spec/06-encryption.md#4-messages)) |
 | `p` tag on a wrap | `to` |
+| `k` tag on a wrap | `kind`, required |
 | randomized `created_at` | `published` up to 48 hours early |
 | recipient deletes a wrap | `deleters` `["body.to"]` ([04 §6](../spec/04-records.md#6-deletion)) |
 | NIP-42 AUTH to read wraps | `readers` ([05 §2.8](../spec/05-relays.md#28-readers)) |
 | kind 10050 inbox relays | not yet ([to do](todo.md#finding-where-people-publish)) |
 | Marmot | post-quantum MLS, not yet ([to do](todo.md#direct-messages-and-giftwraps)) |
 
-A wrap is one layer, not two, and carries no key or signature: about 4.5 KB
+A wrap is one layer, not two, and carries no key or signature: about 4.7 KB
 for a short message, against about 17 KB with a throwaway identity
 ([rationale](rationale.md#wraps-are-by-nobody)).
 

@@ -596,18 +596,28 @@
               "exact"
             ]
           },
+          "kind": {
+            "type": "cid",
+            "index": [
+              "exact"
+            ]
+          },
           "ciphertext": {
             "type": "base64url"
           }
         },
         "required": [
           "to",
+          "kind",
           "ciphertext"
         ]
       },
-      "id": "bafkreiedwq47iny24iwrur34qznugm6k6x3gcrxcnigsqn6qzxexpjsnse",
+      "id": "bafkreia3kk3takxsobqwxfm5tt4uhit3feuk5phwund4hb5g66bp3k6d5u",
       "indexes": {
         "to": [
+          "exact"
+        ],
+        "kind": [
           "exact"
         ]
       }

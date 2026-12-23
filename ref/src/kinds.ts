@@ -380,7 +380,7 @@ export const CHANNEL_MESSAGE_DEFINITION: Definition = {
 
 /**
  * 06 §3: a wrap, one record sealed to one reader, by nobody, so that relays
- * see whom it's for but not who sent it.
+ * see whom it's for and the record's kind, but not who sent it.
  */
 export const WRAP_DEFINITION: Definition = {
   name: 'wrap',
@@ -391,9 +391,10 @@ export const WRAP_DEFINITION: Definition = {
   readers: ['body.to'],
   fields: {
     to: { type: 'identity', index: ['exact'] },
+    kind: { type: 'cid', index: ['exact'] },
     ciphertext: { type: 'base64url' },
   },
-  required: ['to', 'ciphertext'],
+  required: ['to', 'kind', 'ciphertext'],
 };
 
 /** 04 §4.3, 08 §2: a URI that refers to something: a record's (01 §8), or a web page's, a Nostr event's, a book's. */
