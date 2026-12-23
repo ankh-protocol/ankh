@@ -5,6 +5,7 @@ export * from './iregexp.ts';
 export * from './kinds.ts';
 export * from './publish.ts';
 export * from './record.ts';
+export * from './private.ts';
 export * from './facets.ts';
 export * from './sites.ts';
 export * from './keys.ts';

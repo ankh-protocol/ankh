@@ -79,6 +79,7 @@ encryption n = X-Wing.keygen(  HKDF-SHA256(seed, info = "ankh/v1/encryption/" �
 derivation   =                 HKDF-SHA256(seed, info = "ankh/v1/derive")
 ```
 
-Every signer gets the same derivation key
-([07 §2.4](07-signers.md#24-derive)). Keep the seed offline; each device
+Every signer gets the same derivation key, for apps' secrets
+([07 §2.4](07-signers.md#24-derive)) and private boxes
+([06 §5](06-encryption.md#5-private-boxes)). Keep the seed offline; each device
 gets its own signing key.

@@ -18,6 +18,7 @@
     "measure:work": "node scripts/measure-work.ts"
   },
   "dependencies": {
+    "@noble/ciphers": "^2.5.0",
     "@noble/hashes": "^2.5.0",
     "@noble/post-quantum": "^0.7.1",
     "@scure/base": "^2.4.0",

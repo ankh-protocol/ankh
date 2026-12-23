@@ -1,5 +1,5 @@
 {
-  "description": "Records validated against the key records in keys.json (04), knowing the kinds 04 §7 lists and these kinds from kinds.json: post, comment, statement, note, article, profile, follow, reaction, ticket, listing, card, correction, kind-info, payment-methods, encryption-key, channel-message, wrap, message, site. In facets, bodies with the facets a client shows of them (08 §8), each with the text it covers.",
+  "description": "Records validated against the key records in keys.json (04), knowing the kinds 04 §7 lists and these kinds from kinds.json: post, comment, statement, note, article, profile, follow, reaction, ticket, listing, card, correction, kind-info, payment-methods, encryption-key, channel-message, wrap, message, site, wallet. In facets, bodies with the facets a client shows of them (08 §8), each with the text it covers.",
   "kinds": {
     "post": "bafkreiavbgmyjg4owdzanu3mpk2olj4iglmmnlj3rlp6jixaw5jbvq62nu",
     "comment": "bafkreif4aszevpdqvqypss5mz4xscys5h4aqzz72uzis6dy4nynrkny44i",
@@ -19,7 +19,8 @@
     "channel-message": "bafkreia5ui6tp5qvov6r3fffrpqamtjdzfskmdgwfty7h6bxjps5wwf7ny",
     "wrap": "bafkreibpnt5kolzu4xqccxa3ywiul4s5s6gplggciipkkamlddm5hq3frq",
     "message": "bafkreiab5xmajkn6lv6273z55wno5o5iig7svwxpxobg3y6kkpo5bau4p4",
-    "site": "bafkreidjrzrj6bx7v2qudblvvxaihrt7c4gy6jgruhxgb4ixrfvp2ozh3m"
+    "site": "bafkreidjrzrj6bx7v2qudblvvxaihrt7c4gy6jgruhxgb4ixrfvp2ozh3m",
+    "wallet": "bafkreibwqwfqqexlinwwpxfp4cgwem6j3jnock62eyn73k7hr2j22ci3uq"
   },
   "cases": [
     {
@@ -778,6 +779,75 @@
         "valid": false,
         "code": "invalid",
         "reason": "invalid: body.servers: must have at least 1 elements",
+        "unresolved": false
+      }
+    },
+    {
+      "name": "a wallet, its one field encrypted (06 §5; encryption.json opens it): valid",
+      "record": {
+        "id": "bafkreicamjpbcrxwokpziarj6mwyt7sfgy4se723neoptl3bkdrg57pjue",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreifconqyj7jpjjy2b3hx4ikg2f54nlegv45fhlud6jnfz66zpokmfy",
+        "kind": "bafkreibwqwfqqexlinwwpxfp4cgwem6j3jnock62eyn73k7hr2j22ci3uq",
+        "published": "2025-12-07T00:06:41.950Z",
+        "updated": "2025-12-07T00:06:41.950Z",
+        "slot": "",
+        "body": {
+          "wallet": "h9m-VT_sNKFwIJ03Y-ZCjys5lgpvINnwXFDMrcV19LTwtbFS5WHqyi2knOEYYmqHDiITydDFwxh9HrvT57CMKGDC0aT4AWiR7o5ybw8j1fN6tXDW6gWImhyXUFkTJHmsiGPXXcVBHQJUzi4jGXjZalFL_Gb-6sp-ElE8n0CbBxHx_NcyonhkH4-RQRqU3cmLHVD1JaTGu40vP__0ZZ5NWh90aYvDD7VWym81ottPwLPrunvHZ1pJe2xbxTzjJxtYR3hInBKN7P5EpY1iZUi_MqXR4Z394ZpfbKGQ-TJ2m2O9Od4nAk_pEnNpu7w7jlYt5cAwUQgroySerS1IllO759JFlK-MwAzqIXy-u3I_7j369BDCOk2UV9YH-_G8KIStrEuQsQ1fs2jn3R505DsJFPvqgIhk4BjVSznq283TG572IQ57FkiwpYMhZOz9xP_gZSy3UNkpdvyIK_DawgrPjt-uc0sFXVIdkJRincYjyDysJKO6Q4WP7IQiVdeIbR-h2xPqNG9e5twTT3rsio5OUJqdAzc_07-Vl5oW22BrDVsPZdjkUn791tKvahr-xnliLsqBvjoGEUd85TETQPwyrAPE1zyPBqoae0T5zbcB4AlxpE6OtCFkQ-q6et-cIU1dA-R6ZOvUI6yk1bXatRRDaKJN03X6AYpVJeMQedhAZNC_hJFjitc4wfQ28e-oJCyVQ0ESNR02BON_8vm2rRfWtZglMeYXSDeqBDb1tY4EV0MyStwpNwAHnbcw1x-Xc1-lC8-2oU3sY2Vn3G32Dns4gm61og4IqhNyq3pLOQSom84PGC65wLebf1LufD50NJ0DLBV51FhaG6462y0tv5TP1GtGLS1N8wVUhblTJJcFIhA6iuS0ObXU7dm0IeSx2vro1N6NPjr9m-ipu7CjPdYbeH54d2Pv3z81funDTjI2XlZME373a7LCBU1V-p2dUPNlM57MipUEv1klyfMoQM1dJTxuI2WdlFcAl4Ms0OAYuXJJxhGmCEZxS6NeOUVjCsCLilYjkCVbYo9Z_3N6HPDNYCKEqUcTuuk_IiCqzIiwkAmBrBkc_3TFNsKfQXl8XdodqVpuKSzyTXbeBpEaPVgTuLlwz-1NauiMhuF8RC-EIgpe9NkLGq1a7tnzS3Ma0yQllRd5anWdC71VRLxgvGpuLBvYwu5R0Cx_LwTvVa97qf9J8cH39ZEmRhDyONhiymipjqj_GoYqQp5d1rRD9-eCZXUtYkbKuRRR4bnei7AlgryRTWa3XVGn8hPUrqLd54Ge5iYYboIy1SsVP0oEfXIOMD4-i4s47DT_UrpPrIS9XFxICsszu2GIpFs4fy3GrAH2AZDniJO00YYoweCgJDr-MaePBQwsLYCz-3h3YhMz0v_haRTvf9hXlMGIdOL61furF6XSkNyDkoc"
+        },
+        "sig": "OaobtYLxEG4PTirBcZHpGUoMqShAhHlKEft64hVyZrfndfyyAY-bingQw-CzbCpcj0EK9A5jzZYgFi3aJ_yeVdjXJfubZ417KxUVJqGg-2a66S3A8_cwzLumq27fCfc15JsR8x6-LDEoRumLPrvPxD_FRifyip6fYYXXQw6poMjdYh3GXLYJiS134rpOE9N246lZ4XV5tGoWj30guZORUJg9WjPT4EpQW3I46ur8-lnPb2L7dS349ctFutMg-To2wKI8XjlEQNJHFI0KZLJixIEL3OP7lRoygZo92KZVrlDlfl12YzxghdJYqXmdhnnBMJPo57Cs1aEUzG9JaI_WFGfiGHjvp-s593t2TUcuGJ6RwleLumrVx8oL3-ug-EijBb3ywjidW8xl72iO_rzOuZ0ey4enPg5iUrvQqDB0xZ2hcVyDEDz79vezq0ixtTndo1GejuMQkiDC_OX_OGvYTXkEtsMIq7w5g4U3NPRCR8HDJqRhP_x1KDAJfBJ725KM1CYdMNbQDUJaVyhvhE6C9SrMJLMY99rz93WF49ujNwXml9OCEBsC_zSyLvFqHpG8PnysGvcVoye1wxw514K2rLcvJ3s8Yxwc4EtVlmkPVpLKcmkLgZjOPafZq_A8HVlkVWi4ellvvD0EaH1Q58dyopMLXv8GhGNMAOk432sE2QlhUyQXWciMppsYt5GkjWzwTENwc2AHOJQVFLB08DQETRD8QZj9uo9LYFOkATrZdrnRsg5Q77GKu4GF7SYNRKvYsnVWnaLG2vEl5C9LHGWcuS4RhUGFukvoh6V4KaLRDdBuOLBURLRS8QS_gqBvI3Aph5Zfymfv2RSHr6uLI6VZWsHib1ojS2_WfbUQD5NIgAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": true,
+        "signer": "bafkreifconqyj7jpjjy2b3hx4ikg2f54nlegv45fhlud6jnfz66zpokmfy",
+        "warn": false
+      }
+    },
+    {
+      "name": "a wallet not encrypted: invalid",
+      "record": {
+        "id": "bafkreifjoxbxuqgrojmpxdzwbinl3ex2zjptmryet3nyzeg4tm3c35mexa",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreifconqyj7jpjjy2b3hx4ikg2f54nlegv45fhlud6jnfz66zpokmfy",
+        "kind": "bafkreibwqwfqqexlinwwpxfp4cgwem6j3jnock62eyn73k7hr2j22ci3uq",
+        "published": "2025-12-07T00:06:41.960Z",
+        "updated": "2025-12-07T00:06:41.960Z",
+        "slot": "",
+        "body": {
+          "wallet": {
+            "$encrypted": {
+              "seed": "x"
+            }
+          }
+        },
+        "sig": "Obg5J7ceQVomMyynuNpFYjSER2AVETSQijU2Cq-YYleCeNmbI0GiuXcFGBijKTeCK3XGPqGwWKYPriGk4FWXwSXg3QUWmrbDffc7aovDbXM2q_3z0ddhE63dD5u6eAjcwK9bUnMYNNoZOKc3S6xxcOrIbfUPfnECJtMOIh6SP8p7Q_vJwpmO0eKaqKVhq0x__jfP6Z5GbrwN5gXTiVclFVhOH-HRq65plobGhnnJz-O7B9ImL8slMYIj2mdfFvbJiEYiaxM3cA0-2V84qDcUtqZwSnobB6drY1kmNzWOrrA27fQE4kaaPWL59XSTBJ2e4z5lX4EkOrPXGzM8RnYNefdMehnNMxOaeVV-izivfz4U1XHX6yLoYM5KGaWHVMxiX71nkJzBb5SudaPNV2ym7VvY6s5bqd-UhD4Ehommb_ZsKnVzrfZiVnXamQySuSgj3ZyGLDCv8ySFHY_9QIPFYu2CErSnuno_fN5q866tLxH17eUyRECqfpVkgbFINvTjMHEnSRWg33ryZwPvXdYh6Cs652hhclSBqinN237RItxIzIlG4LRIE_Knok2mqRGT7HiMKdLEXyvyOIDLNR-le4cPNRU1iknZqTtvT3b46jkpAjyPxpksfaedOhE6yyKe663QriXvUlQdqLeBA60hsvMlwlkpVCjayRbzKq3xWc1cZn8UfW-bet14KOf4KKs0FRTZHTSv2L6xenJ1wVBrE7u8Ha0pxUCRL5xsJCPBi-5wdfYrzKGhjWSWBQRPC7W2xcDPYdmJa9mLahZ1EPb0lYYP7IiwBPNy6w81R2a46Z8SE6NjjfuwySY0slLwUHzSCFc8hyj5z6y3F4Ps2Hp4HLrgyETLRS4Pa67cGmZZAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": false,
+        "code": "invalid",
+        "reason": "invalid: body.wallet: must be a private box, base64url without padding",
+        "unresolved": false
+      }
+    },
+    {
+      "name": "a wallet too short to be a private box: invalid",
+      "record": {
+        "id": "bafkreift7elojdyb7gbdsivcvxgkttcxfpjhjmompzpa3jkkkenrmj2mjq",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreifconqyj7jpjjy2b3hx4ikg2f54nlegv45fhlud6jnfz66zpokmfy",
+        "kind": "bafkreibwqwfqqexlinwwpxfp4cgwem6j3jnock62eyn73k7hr2j22ci3uq",
+        "published": "2025-12-07T00:06:41.970Z",
+        "updated": "2025-12-07T00:06:41.970Z",
+        "slot": "",
+        "body": {
+          "wallet": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        },
+        "sig": "Of1pdkdRoBSlvCjuBCVnbHT6MKF4VjySD6FjXfZdQ6uuVXUW4YZKKEMCMP01VnODrKsymv7-Rf62m-xSy5dB2UQrXPDlGWI3WXWzTZZUiKA_zHHMRywJ8tfhQoLlMU3mkF232ajeyZNjdlfixQ9GwSHqMlllM7oy4ZPSsPivom2LdB7cNh-2QjkPJwsYgt7h0gwq6QLUdCppqn7L2Rf75fLDoIRHztur3jepwZX3NE1PhQqB0fPdfPpMjWIuaNJhgZ9r_Hgl7JZLZJmuLwOfMSxpDwX99-3UL7fNvTmVY9IqzLnoY5ku_Ro095iO2qlBojrPlqtwjKL6xsvtMfX6VkxN9b-Orh8kHiRqd7uOTYH1QrPMTb-ivGBbBR7dYGdhsg_29wdFNlOJgitdVlid9u3DR7fIzRG0ipKJfU3VdJukb-y8w3XZ1M5liX_h5gESNFjiXDLPzpdD_4CpuIu1gjUGav2Ohf8HPJ5JDTcH5I6aOLdVcGlMEiMnfygYur2hg795Y0g-aLWurb6rMJRDmcVZO27X15O9NshG6alEpI1Wvy81dm2FSNCul6zu-Au2FcE7DrUAuKeNKw47kCxqv01lKrDqVbGkg238kk17n-fMKLBNkWfHGMISpBO553XWaBc5ygpiHy4vlZ5NWlf-AlBpjFUXN8KJleeeEqskcPNUOfBLIlVC1lMcTzw9lHR8yZs7m8sd_Ooqk-dorkIzc9I1HXHnY6dVTgXW0bpoMVou1p0S1CV3nwSx-oMlr-_42ct7tWejLqiwyrmskLpbfkxCjetTfBgtcVKQbmPGhbkg0TeatIwnF92z2tBrrK8Nf0zc4H4MQWjVIwc8wARb0IF2bFN5tst0PFPzoYFa4AAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": false,
+        "code": "invalid",
+        "reason": "invalid: body.wallet: must be a private box, at least 41 bytes",
         "unresolved": false
       }
     },

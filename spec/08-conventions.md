@@ -377,3 +377,21 @@ breaks them is valid.
   doesn't know, an https mention is a profile to open.
 - New features are new variants, and so a new kind
   ([04 §3.1](04-records.md#31-kind-ids)).
+
+## 9. Private data
+
+What an app keeps for its user alone (settings, drafts, a wallet) goes in a
+kind of its own, in an `encrypted` field
+([04 §3.3](04-records.md#33-types)):
+
+- **The kind is what people allow apps to decrypt**
+  ([07 §3](07-signers.md#3-permissions)). Name it for the app and what's in it,
+  `acme-wallet` not `data`. What is more sensitive than the rest gets its own
+  kind, so allowing settings never allows a seed.
+- What several apps share, such as private bookmarks, has one kind for all of
+  them.
+- Give it `readers` `["author"]` ([05 §2.8](05-relays.md#28-readers)), so
+  nobody but relays learns the record exists. They still see its kind, slot and
+  times.
+- Leave `of` open (`closed` `false`): the app can add members without a new
+  kind, which people would have to allow again.

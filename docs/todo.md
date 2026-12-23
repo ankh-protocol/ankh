@@ -313,7 +313,8 @@ X-Wing keys, shared by an identity's devices, each in an `encryption-key` record
 - [x] Which key to encrypt to, and which one something was encrypted to: the current one, named in `key` ([06 §1](../spec/06-encryption.md#1-encryption-keys), [§2](../spec/06-encryption.md#2-sealing)).
 - [ ] The latest key of many people in one query: queries can't take one record per author.
 - [ ] How devices share decapsulation keys, new and old, and agree when to delete one.
-- [ ] Encrypting to yourself.
+- [x] Encrypting to yourself: `encrypted` fields, under a key from the derivation key ([06 §5](../spec/06-encryption.md#5-private-boxes), [rationale](rationale.md#private-boxes-are-symmetric)).
+- [ ] Replacing the derivation key if it's stolen: it opens every private box and gives every app's secrets, and nothing revokes it.
 
 ### Direct messages and giftwraps
 
@@ -329,7 +330,7 @@ Wraps carry signed records, by nobody, to one reader each ([06 §3](../spec/06-e
 - [ ] Deniable rather than signed: authentication only the reader can check needs both sides' keys in the encryption; with a KEM alone, an exchange first.
 - [ ] Encrypted files in messages: a key and hash per file.
 - [ ] Where a reader's wraps go: inbox relays, like NIP-17's kind 10050 ([finding where people publish](#finding-where-people-publish)).
-- [ ] Sealing and opening in the reference implementation, with test vectors (needs XChaCha20-Poly1305), and in signers ([07 §2.6](../spec/07-signers.md#26-encrypt-and-decrypt)).
+- [ ] Sealing and opening in the reference implementation, with test vectors (private boxes are done), and in signers (below).
 - [ ] Wrap channel messages too ([09](../spec/09-channels.md)), or give `channel-message` readers, so relays don't show who pairs with whom.
 - [ ] Group messages: MLS ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420)), as [Marmot](https://github.com/marmot-protocol/marmot) does on Nostr, with a cipher suite using X-Wing for HPKE and [01 §4](../spec/01-encoding.md#4-algorithms) signatures; a credential carries the identity and one signing key, checked against its key record. Cipher suite and record kinds to choose. Or Concord.
 
@@ -340,8 +341,10 @@ One interface for browser, Unix socket, Android and relays ([07](../spec/07-sign
 - [x] One interface everywhere.
 - [x] Signers may hold the root: `issue` and `revoke`, always asking ([07 §2.5](../spec/07-signers.md#25-issue-and-revoke)).
 - [x] HKDF per client from a shared derivation key ([07 §2.4](../spec/07-signers.md#24-derive)).
-- [ ] `encrypt` and `decrypt` for wraps: a signer holding the decapsulation key opens them ([07 §2.6](../spec/07-signers.md#26-encrypt-and-decrypt), [06 §3](../spec/06-encryption.md#3-wraps)).
-- [ ] Scope fields for more kinds: NIP-98 and Blossom replacements, app data ([07 §2.3](../spec/07-signers.md#23-sign)).
+- [x] `encrypt` and `decrypt` for what people keep for themselves, taking records and allowed by kind ([07 §2.6](../spec/07-signers.md#26-encrypt-and-decrypt), [rationale](rationale.md#encrypted-fields-have-a-schema)).
+- [ ] `encrypt` and `decrypt` for wraps ([06 §3](../spec/06-encryption.md#3-wraps)): a signer holding the decapsulation key opens them, and allows by the kind of the record inside. An `encrypted` field for someone else, or a method of its own?
+- [ ] Definitions in `ankh+connect:` URIs, which are too short for them ([07 §8.1](../spec/07-signers.md#81-pairing-uris)): fetch them from the channel's relays?
+- [ ] Scope fields for more kinds: NIP-98 and Blossom replacements ([07 §2.3](../spec/07-signers.md#23-sign)).
 - [x] App keys limited by `allow` filters in the key record's slot ([03 §1.1](../spec/03-keys.md#11-limited-keys)); `issue`'s `allow` ([07 §2.5](../spec/07-signers.md#25-issue-and-revoke)). From [#20](https://github.com/ankh-protocol/ankh/pull/20).
 - [ ] What a limited key signed itself: filters can't say "deletions or edits of my own". Should relays check against targets they hold? What do verifiers without them do?
 - [ ] Keys limited to addresses they started: a posts key can replace any post; `prev` is optional so can't stop it ([03 §1.1](../spec/03-keys.md#11-limited-keys)).

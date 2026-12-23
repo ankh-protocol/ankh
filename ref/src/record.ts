@@ -124,7 +124,7 @@ export function refOf(e: Pick<AnkhRecord, 'author' | 'kind' | 'slot' | 'space' |
  * its definition's to check (04 §3.6): every name a definition gives is a
  * member name, and only a `filter` holds others, its operators and paths.
  */
-function checkBody(x: unknown, path: string, depth: number): void {
+export function checkBody(x: unknown, path: string, depth: number): void {
   if (depth > MAX_BODY_DEPTH) fail('invalid', `${path}: more than ${MAX_BODY_DEPTH} levels of nesting`);
   if (typeof x === 'string' || typeof x === 'boolean') return;
   if (typeof x === 'number') return; // integers only, checked by the canonical form (01 §1)

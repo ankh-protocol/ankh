@@ -20,6 +20,7 @@ export const TYPE_NAMES = [
   'key',
   'url',
   'base64url',
+  'encrypted',
   'array',
   'object',
   'map',
@@ -124,7 +125,7 @@ export const DEFINITION_SCHEMA: { types: Record<string, Type>; fields: Record<st
       fields: {
         type: {
           type: 'string',
-          values: ['string', 'integer', 'boolean', 'timestamp', 'identity', 'id', 'address', 'cid', 'key', 'url', 'base64url', 'array', 'object', 'map', 'ref', 'union', 'filter'],
+          values: ['string', 'integer', 'boolean', 'timestamp', 'identity', 'id', 'address', 'cid', 'key', 'url', 'base64url', 'encrypted', 'array', 'object', 'map', 'ref', 'union', 'filter'],
         },
         min: { type: 'integer' },
         max: { type: 'integer' },
@@ -689,6 +690,9 @@ export function isUrl(x: unknown): x is string {
   return typeof x === 'string' && URL.canParse(x);
 }
 
+/** 06 §5: the fewest bytes of a private box: a nonce, a tag, and one byte of JSON. */
+export const MIN_PRIVATE_BOX = 24 + 16 + 1;
+
 const chars = (s: string) => [...s].length;
 
 /** Check a value against a type, all the way down (04 §3.6). Throws `invalid:` naming the path. */
@@ -747,6 +751,17 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
       if (t.min !== undefined && (v as string).length < t.min) no(`must be at least ${t.min} characters`);
       if (t.max !== undefined && (v as string).length > t.max) no(`must be at most ${t.max} characters`);
       return;
+    case 'encrypted': {
+      // What's in it is its author's to check, once open (04 §3.3).
+      let length = 0;
+      try {
+        length = b64u.decode(v, path).length;
+      } catch {
+        no('must be a private box, base64url without padding');
+      }
+      if (length < MIN_PRIVATE_BOX) no(`must be a private box, at least ${MIN_PRIVATE_BOX} bytes`);
+      return;
+    }
     case 'array': {
       if (!Array.isArray(v)) no('must be an array');
       const a = v as unknown[];
@@ -924,6 +939,7 @@ const TAKES: Record<TypeName, { optional: string[]; required?: string[] }> = {
   key: { optional: ['role'] },
   url: { optional: ['max'] },
   base64url: { optional: ['min', 'max'] },
+  encrypted: { optional: [], required: ['of'] },
   array: { optional: ['min', 'max', 'unique'], required: ['of'] },
   object: { optional: ['required', 'closed'], required: ['fields'] },
   map: { optional: ['max'], required: ['of'] },
@@ -1055,6 +1071,10 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
     }
   }
   if (t.from !== undefined && where !== 'definition.slot') fail('invalid', `${where}: only a slot takes from`);
+  if (t.type === 'encrypted') {
+    if (!/^definition\.fields\.[^.]+$/.test(where)) fail('invalid', `${where}: only a field's type is encrypted`);
+    if (d.author === 'null') fail('invalid', `${where}: no encrypted in a kind with author null, as only a record's author opens it`);
+  }
   const inField = /^definition\.fields\.[^.]+(\.of)?$/.test(where);
   if (t.target !== undefined && !inField) fail('invalid', `${where}: only a field's type, or its array's elements', takes target`);
   if (t.deletes !== undefined) {
@@ -1104,6 +1124,10 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
       break;
     case 'map':
       walk(t.of!, `${where}.of`, path, false, false, d, out);
+      break;
+    case 'encrypted':
+      // Nobody but the author sees what's in it, so it's no field's: no path reaches it, and it takes no target or deletes (04 §3.3).
+      walk(t.of!, `${where}.encrypted.of`, '', false, false, d, out);
       break;
     case 'object': {
       const fields = t.fields!;

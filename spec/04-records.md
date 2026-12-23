@@ -364,6 +364,7 @@ slot is `D({"publicKey": …})`, or with limits
 | `key` | a public key ([01 §5](01-encoding.md#5-keys)) | `role` |
 | `url` | an absolute [WHATWG](https://url.spec.whatwg.org/) URL | `max` |
 | `base64url` | unpadded base64url | `min`, `max` (characters) |
+| `encrypted` | a value of `of`, encrypted | `of`* |
 | `array` | elements of `of` | `of`*, `min`, `max`, `unique` |
 | `object` | members `fields` names | `fields`*, `required`, `closed` |
 | `map` | any member names, values of `of` | `of`*, `max` |
@@ -418,6 +419,45 @@ What is deleted stays deleted, so a kind with `deletes` has `storage`
 `regular`, `expires` `forbidden`, `deleters` `[]`, `publish` `store`, no
 `readers`, and not `author` `null`. Its `kind-info` SHOULD say what it
 deletes.
+
+**Encrypted fields:** `encrypted` goes only on a field's type, in a kind whose
+`author` isn't `null`. The field holds a private box
+([06 §5](06-encryption.md#5-private-boxes)), which only the record's author
+can open, and `of` is the type of what's in it:
+
+```json
+{
+  "name": "acme-wallet",
+  "storage": "addressable",
+  "slot": { "type": "string", "max": 0 },
+  "space": "forbidden",
+  "readers": ["author"],
+  "fields": {
+    "wallet": {
+      "type": "encrypted",
+      "of": {
+        "type": "object",
+        "fields": {
+          "seed": { "type": "string", "max": 1000 },
+          "restoreHeight": { "type": "integer" }
+        },
+        "required": ["seed"],
+        "closed": false
+      }
+    }
+  },
+  "required": ["wallet"]
+}
+```
+
+- `of` takes no `index`, `target`, `deletes` or `ratchet`, at any depth, and
+  no `encrypted`: nobody else can see what's in it.
+- Relays check only that the field is base64url of at least 41 bytes. What's
+  in it never makes a record invalid, since only its author can tell.
+- Whoever opens it checks the value against `of` and §1.1, as if it were the
+  field's, and MUST NOT use one that fails.
+- Decrypted, or to be encrypted, the field is `{ "$encrypted": <value> }`. No
+  record can hold that (§1.1), so one can't be published by mistake.
 
 **Unclosed objects** (`closed` `false`) may hold unnamed members, which
 follow §1.1 and are never indexed.
@@ -511,7 +551,8 @@ Valid when it passes this schema (as a body would) and §3.2–§3.4's rules:
 `name` is hyphenated lowercase words, `slot` is present only if addressable,
 `from` is only a slot's and names fields, `ratchet` is only on a field of an
 addressable kind with `values`, `target` only on a field's `id` or `address`
-or its array's elements, `deletes` is only `true`, on a field's `identity` or
+or its array's elements, `encrypted` is only a field's type, as §3.3 says,
+`deletes` is only `true`, on a field's `identity` or
 its array's elements, or beside a `target` with `space` `same`, in a kind as
 §3.3 says, `required`, `requiredAny` and `scope`
 name real fields, `space` `self` is only in an addressable kind, `author`
@@ -529,7 +570,7 @@ them, `readers`' fields are required and indexed `exact`, with `space`
     "type": {
       "type": "object",
       "fields": {
-        "type": { "type": "string", "values": ["string", "integer", "boolean", "timestamp", "identity", "id", "address", "cid", "key", "url", "base64url", "array", "object", "map", "ref", "union", "filter"] },
+        "type": { "type": "string", "values": ["string", "integer", "boolean", "timestamp", "identity", "id", "address", "cid", "key", "url", "base64url", "encrypted", "array", "object", "map", "ref", "union", "filter"] },
         "min": { "type": "integer" },
         "max": { "type": "integer" },
         "values": { "type": "array", "of": { "type": "string", "max": 256 }, "min": 1, "max": 64, "unique": true },

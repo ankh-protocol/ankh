@@ -40,15 +40,16 @@ Requests and responses are channel messages
 
 | Method | Params | Result | Asks the user |
 | --- | --- | --- | --- |
-| `connect` | `permissions?`, `client?`, `secret?` | `{ "identity": …, "key": … }` | always |
+| `connect` | `permissions?`, `definitions?`, `client?`, `secret?` | `{ "identity": …, "key": … }` | always |
 | `disconnect` | `identity` | `true` | never |
 | `sign` | `identity`, `record`, `definition?` | the signed record | unless allowed (§3) |
 | `derive` | `identity`, `info` | a 32-byte secret, base64url | unless allowed (§3) |
+| `encrypt` | `identity`, `record`, `definition?` | the record, encrypted | never |
+| `decrypt` | `identity`, `record`, `definition?` | the record, decrypted | unless allowed (§3) |
 | `issue` | `identity`, `publicKey`, `allow?`, `name?`, `until?` | a key record | always; optional |
 | `revoke` | `identity`, `publicKey`, `allow?`, `revoked`, `endorsed?` | a key record | always; optional |
 
-Unknown or unsupported methods are `unsupported`. `encrypt` and `decrypt`
-are reserved (§2.6).
+Unknown or unsupported methods are `unsupported`.
 
 ### 2.1 `connect`
 
@@ -59,6 +60,7 @@ the key record of the signing key the signer will use. Declined:
 | Param | Means |
 | --- | --- |
 | `permissions` | Wanted permissions (§3) |
+| `definitions` | Definitions of the kinds in `permissions` the signer may not know, such as the client's own. An invalid one is ignored |
 | `client` | `{ "name", "url", "image" }`, all optional; the client's claim |
 | `secret` | Remote pairing only (§8.2) |
 
@@ -161,7 +163,49 @@ follow [03 §4](03-keys.md#4-changing-and-revoking-keys).
 
 ### 2.6 `encrypt` and `decrypt`
 
-Reserved for private messages ([06](06-encryption.md)).
+For `encrypted` fields ([04 §3.3](04-records.md#33-types)): what people keep
+for themselves, such as a wallet's seed or private bookmarks. Both take a whole
+record and return it with those fields changed, and nothing else:
+
+```json
+{ "id": "8", "method": "encrypt", "params": { "identity": "did:key:uoCQ1CJy…dKsw", "record": { "kind": "<acme-wallet>", "body": { "wallet": { "$encrypted": { "seed": "…" } } }, … } } }
+{ "id": "8", "result": { "kind": "<acme-wallet>", "body": { "wallet": "kJ8x…" }, … } }
+```
+
+`decrypt` does the reverse. The signer needs the kind's definition, as `sign`
+does (§2.3).
+
+**`encrypt`** takes a template (§2.3), to give to `sign` next. The signer:
+
+1. Refuses with `invalid` an `author` ≠ `identity`, and `$encrypted` in a field
+   that isn't `encrypted`.
+2. Checks each value against the field's `of`, else `invalid`, and puts it in
+   a private box ([06 §5](06-encryption.md#5-private-boxes)). A field already
+   encrypted stays as it is.
+
+**`decrypt`** takes a record, or any object with its `author`, `kind` and
+`body`. The signer:
+
+1. Refuses with `invalid` an `author` ≠ `identity`.
+2. Opens every `encrypted` field the body has, and checks each value. If one
+   fails: `invalid`, without asking.
+3. Unless the client may decrypt the kind (§3), asks the user, naming the
+   kind by its definition's `name`.
+
+A client can't lie about what it's opening: a box opens only as the kind and
+field it was made for.
+
+- **Encrypting MUST NOT let a client decrypt.** Else it could encrypt anything
+  as another app's kind, then read what that app saved.
+- Neither checks signatures. A client SHOULD validate a record before using
+  what's in it ([04 §2](04-records.md#2-validation)).
+- A decrypted record isn't valid. To edit it, change it, drop `id`, `key` and
+  `sig`, then `encrypt` and `sign`.
+- No derivation key ([02 §4](02-identity.md#4-managing-keys-non-normative)):
+  `unsupported`.
+
+Wraps ([06 §3](06-encryption.md#3-wraps)) aren't covered yet
+([to do](../docs/todo.md#signer-interfaces)).
 
 ## 3. Permissions
 
@@ -170,6 +214,7 @@ Reserved for private messages ([06](06-encryption.md)).
 | `{ "method": "sign", "kind": "<post>" }` | `sign`, that kind |
 | `{ "method": "sign", "kind": "<auth>", "body": { "relay": "https://relay.example.com" } }` | `sign`, that kind, these scope values |
 | `{ "method": "sign", "kind": "<post>", "space": "ankh:…" }` | `sign`, that kind, that space ([10](10-spaces.md)) |
+| `{ "method": "decrypt", "kind": "<acme-wallet>" }` | `decrypt`, that kind, in any space or none |
 | `{ "method": "derive", "info": "settings" }` | `derive`, that `info` |
 | `{ "method": "derive" }` | `derive`, any `info` |
 
@@ -184,6 +229,9 @@ Reserved for private messages ([06](06-encryption.md)).
   ([10 §1](10-spaces.md#1-the-space-record)), that space; `true`, any space;
   anything else drops the entry.
 - A rule for one scope value overrides the rule for the kind.
+- **`decrypt`** needs a `kind` with an `encrypted` field, or the entry is
+  dropped. **No permission covers every kind**, and a signer MUST NOT offer
+  one. Permission to `sign` a kind doesn't let a client decrypt it.
 - When a permission's kind has a field with `deletes`
   ([04 §3.3](04-records.md#33-types)), the signer MUST say that it lets the
   client delete. It never covers deleting all of an identity's records (§2.3).
@@ -210,7 +258,7 @@ Unknown codes mean `unavailable`.
 
 ```ts
 interface Ankh {
-  connect(options?: { permissions?: Permission[] }): Promise<AnkhSigner>
+  connect(options?: { permissions?: Permission[]; definitions?: KindDefinition[] }): Promise<AnkhSigner>
   signer(identity: string): AnkhSigner
   disconnect(identity: string): Promise<void>
 }
@@ -218,12 +266,16 @@ interface Ankh {
 interface AnkhSigner {
   readonly identity: string
   sign(record: RecordTemplate, definition?: KindDefinition): Promise<AnkhRecord>
+  encrypt(record: PlainRecordTemplate, definition?: KindDefinition): Promise<RecordTemplate>
+  decrypt(record: AnkhRecord, definition?: KindDefinition): Promise<PlainRecord>
   derive(info: string): Promise<string>
   issue(params: { publicKey: string; allow?: Filter[]; name?: string; until?: string }): Promise<AnkhRecord>
   revoke(params: { publicKey: string; allow?: Filter[]; revoked: 'retired' | 'compromised'; endorsed?: string[] }): Promise<AnkhRecord>
 }
 ```
 
+- `PlainRecordTemplate` and `PlainRecord` have `{ $encrypted: … }` in
+  `encrypted` fields.
 - `signer(identity)` asks nothing, for an identity the page saved. It throws
   `TypeError` on a non-identity; a lost one fails on use with
   `NotFoundError`.
@@ -248,7 +300,7 @@ A stream socket at `$ANKH_SIGNER_SOCKET`, else
 hello before its first request; then §2's messages:
 
 ```json
-{"signer":"Example Signer","methods":["connect","disconnect","sign","derive"]}
+{"signer":"Example Signer","methods":["connect","disconnect","sign","encrypt","decrypt","derive"]}
 {"secret":"m5Kq…"}
 ```
 
@@ -299,7 +351,8 @@ ankh+connect:<the client's connection identity>?protocol=signer&relay=<relay>&se
 ```
 
 `name`, `url` and `image` are §2.1's `client`; `permissions` is §3's array
-as JSON.
+as JSON. It has no `definitions`, so the signer asks later about kinds it
+doesn't know.
 
 ### 8.2 Pairing
 
@@ -325,4 +378,10 @@ Later `connect`s on the channel need no secret.
   `client.url`, and so their `derive` namespace, is a claim: a program
   claiming another app's `url` gets its secrets once connected. Signers
   SHOULD show it as unverified and ask before `derive` unless allowed.
+- **Encryption is as private as the kind the app chose.** One that keeps a seed
+  in a `notes` kind lets whoever may decrypt `notes` have it. That app had the
+  seed anyway.
+- Permission to `sign` a kind lets a client replace what it can't read, such
+  as another app's wallet. Signers SHOULD say so for kinds with `encrypted`
+  fields.
 - Remote: [09 §6](09-channels.md#6-security-considerations).

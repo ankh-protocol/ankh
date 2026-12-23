@@ -3379,6 +3379,47 @@
           "text"
         ]
       }
+    },
+    {
+      "name": "wallet (the vectors')",
+      "definition": {
+        "name": "acme-wallet",
+        "storage": "addressable",
+        "slot": {
+          "type": "string",
+          "max": 0
+        },
+        "space": "forbidden",
+        "readers": [
+          "author"
+        ],
+        "fields": {
+          "wallet": {
+            "type": "encrypted",
+            "of": {
+              "type": "object",
+              "fields": {
+                "seed": {
+                  "type": "string",
+                  "max": 1000
+                },
+                "restoreHeight": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "seed"
+              ],
+              "closed": false
+            }
+          }
+        },
+        "required": [
+          "wallet"
+        ]
+      },
+      "id": "bafkreibwqwfqqexlinwwpxfp4cgwem6j3jnock62eyn73k7hr2j22ci3uq",
+      "indexes": {}
     }
   ],
   "invalid": [
@@ -3471,7 +3512,7 @@
           }
         }
       },
-      "reason": "definition.fields.f.type: must be one of \"string\", \"integer\", \"boolean\", \"timestamp\", \"identity\", \"id\", \"address\", \"cid\", \"key\", \"url\", \"base64url\", \"array\", \"object\", \"map\", \"ref\", \"union\", \"filter\""
+      "reason": "definition.fields.f.type: must be one of \"string\", \"integer\", \"boolean\", \"timestamp\", \"identity\", \"id\", \"address\", \"cid\", \"key\", \"url\", \"base64url\", \"encrypted\", \"array\", \"object\", \"map\", \"ref\", \"union\", \"filter\""
     },
     {
       "name": "a member its type doesn't take: max on a boolean",
@@ -4656,6 +4697,76 @@
         }
       },
       "reason": "definition.fields.u.variants.b.fields.n: u.n is sorted as an integer elsewhere in its union, so it can't be sorted as a string"
+    },
+    {
+      "name": "encrypted in an array",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "x": {
+            "type": "array",
+            "of": {
+              "type": "encrypted",
+              "of": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "reason": "definition.fields.x.of: only a field's type is encrypted"
+    },
+    {
+      "name": "encrypted without of",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "x": {
+            "type": "encrypted"
+          }
+        }
+      },
+      "reason": "definition.fields.x: an encrypted needs of"
+    },
+    {
+      "name": "an index in what's encrypted",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "x": {
+            "type": "encrypted",
+            "of": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            }
+          }
+        }
+      },
+      "reason": "definition.fields.x.encrypted.of: only the type of a field or an object's member, or a tagged union an array holds, on a path that a query can reach, takes index"
+    },
+    {
+      "name": "encrypted in a kind with author null",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "x": {
+            "type": "encrypted",
+            "of": {
+              "type": "string"
+            }
+          }
+        },
+        "author": "null",
+        "space": "forbidden",
+        "deleters": []
+      },
+      "reason": "definition.fields.x: no encrypted in a kind with author null, as only a record's author opens it"
     },
     {
       "name": "author null in an addressable kind",

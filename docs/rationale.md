@@ -1021,6 +1021,48 @@ close.
 
 Rejected: per-transport APIs, and the signer filling in time and slot.
 
+### Encrypted fields have a schema
+
+**A kind says which fields are encrypted and what's in them, and permission to
+decrypt is for one kind** ([04 §3.3](../spec/04-records.md#33-types),
+[07 §2.6](../spec/07-signers.md#26-encrypt-and-decrypt)).
+
+- On Nostr, "always decrypt" covers everything. A wallet's seed that one app
+  encrypted is open to any other app its user lets read their settings, and
+  signers can only guess from the plaintext what they give away.
+- What's encrypted is data like any other, so it gets what other data gets: a
+  schema, checked by whoever writes and reads it.
+- Kinds are free to make, so each app has its own, and the kind is what a user
+  needs to be told: this app wants your `acme-wallet`. Its name is hashed into
+  its id, so nobody can show another.
+- **The author, kind and field are authenticated with the ciphertext.** An app
+  could otherwise put a stolen ciphertext in a record of a kind it may decrypt.
+  Comparing the inside with the outside would catch that, but everyone would
+  have to remember to, as ActivityPub's implementers do with embedded objects.
+  Here a box in the wrong place doesn't open.
+- Not the whole record: the signature covers it, and binding it would mean
+  decrypting to edit a title, or even `updated`. Moving a box among one's own
+  records of a kind takes a key that may replace them anyway.
+- Whole records in and out, so several fields take one call and one question,
+  and a client can't pass the wrong place for a box.
+- `$encrypted` isn't a member name, so a decrypted record is invalid, and can't
+  be published by mistake.
+
+The costs: relays see the kind, so they know who has an `acme-wallet`; `readers`
+hides it from the rest. And a changed schema is a new kind, to be allowed
+again, unless it was left open.
+
+Rejected:
+
+- One kind for all apps' data, with a label inside the ciphertext to ask about
+  and allow by. It hides more from relays, but nothing says what's in the data,
+  two apps may choose one label, and what apps share needs a label they agree
+  on, which is what a kind is.
+- NIP-44 v3's `kind` and `scope`, authenticated beside the ciphertext. It binds
+  them as here, but clients pass them by hand, and nothing says what's inside.
+- Encrypting inside arrays and objects: a field is enough, and its name says
+  where it is.
+
 ### Spaces are records
 
 **A space is records signed by its owner: the space and its members**
@@ -1096,6 +1138,21 @@ encryption, private member lists.
 
 Rejected: ML-KEM alone, as before, for want of a curve. What the rule guards
 against is resting on curves, and this doesn't.
+
+### Private boxes are symmetric
+
+**What people keep for themselves is encrypted under one key from their
+derivation key, not sealed to their encryption key**
+([06 §5](../spec/06-encryption.md#5-private-boxes)).
+
+- It rests on no curve or lattice, only on SHA-256 and XChaCha20-Poly1305.
+- It adds 40 bytes, not 1,160.
+- Encryption keys are changed and old ones deleted, so that old messages can't
+  be opened. A wallet's seed must still open years later.
+- Every signer has the derivation key already.
+
+The cost: the key can't be changed. Whoever steals it opens every private box,
+old and new ([to do](todo.md#encryption-keys)).
 
 ### What is sealed names its key
 

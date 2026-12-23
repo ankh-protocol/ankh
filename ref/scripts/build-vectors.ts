@@ -29,10 +29,11 @@ import { Store } from '../src/store.ts';
 import { workOf } from '../src/work.ts';
 import { validateRecord } from '../src/validate.ts';
 import { publishRequest } from '../src/publish.ts';
-import { at, DEFINITIONS, kem, key, makeIdentity, root, T0 } from '../test/helpers.ts';
+import { decryptRecord, encryptRecord, privateKey, sealPrivate } from '../src/private.ts';
+import { at, DEFINITIONS, kem, key, makeIdentity, root, seed, T0 } from '../test/helpers.ts';
 
 /** The kinds records.json lists, for verifiers that don't have them built in (05 §6). */
-const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'ticket', 'listing', 'card', 'correction', 'kind-info', 'payment-methods', 'encryption-key', 'channel-message', 'wrap', 'message', 'site'] as const;
+const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'ticket', 'listing', 'card', 'correction', 'kind-info', 'payment-methods', 'encryption-key', 'channel-message', 'wrap', 'message', 'site', 'wallet'] as const;
 /** Their definitions: the tests' kinds, and the rest of the spec's that the records use. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
@@ -470,6 +471,11 @@ function kindVectors() {
       name: 'a path sorted as an integer in one variant and as a string in another',
       definition: regular({ u: { type: 'union', tag: 'variant', variants: { a: { type: 'object', fields: { n: { type: 'integer', index: ['sort'] } } }, b: { type: 'object', fields: { n: { type: 'string', index: ['sort'] } } } } } }),
     },
+    // Encrypted fields (04 §3.3).
+    { name: 'encrypted in an array', definition: regular({ x: { type: 'array', of: { type: 'encrypted', of: { type: 'string' } } } }) },
+    { name: 'encrypted without of', definition: regular({ x: { type: 'encrypted' } }) },
+    { name: 'an index in what\'s encrypted', definition: regular({ x: { type: 'encrypted', of: { type: 'string', index: ['exact'] } } }) },
+    { name: 'encrypted in a kind with author null', definition: regular({ x: { type: 'encrypted', of: { type: 'string' } } }, { author: 'null', space: 'forbidden', deleters: [] }) },
     // By nobody (04 §1.4), readers (05 §2.8) and deleters (04 §6).
     { name: 'author null in an addressable kind', definition: { name: 'example', storage: 'addressable', slot: { type: 'string' }, author: 'null', space: 'forbidden', deleters: [], fields: {} } },
     { name: 'author null without space forbidden', definition: regular({}, { author: 'null', deleters: [] }) },
@@ -794,6 +800,9 @@ function keyVectors() {
     { name: 'a site whose name has a capital: invalid', record: addressable(1, { at: 401_930, kind: K.site, slot: 'Notes', body: siteBody }) },
     { name: 'a site that gives only its manifest\'s CID: invalid, as it needs a size too', record: addressable(1, { at: 401_940, kind: K.site, slot: 'notes', body: { ...siteBody, manifest: { cid: siteBody.manifest.cid } } }) },
     { name: 'a site with no servers: invalid', record: addressable(1, { at: 401_950, kind: K.site, slot: 'notes', body: { ...siteBody, servers: [] } }) },
+    { name: 'a wallet, its one field encrypted (06 §5; encryption.json opens it): valid', record: addressable(1, { at: 401_950, kind: K.wallet, slot: '', body: privateWallet(id).body as Body }) },
+    { name: 'a wallet not encrypted: invalid', record: addressable(1, { at: 401_960, kind: K.wallet, slot: '', body: { wallet: { $encrypted: { seed: 'x' } } } }) },
+    { name: 'a wallet too short to be a private box: invalid', record: addressable(1, { at: 401_970, kind: K.wallet, slot: '', body: { wallet: b64u.encode(new Uint8Array(40)) } }) },
     { name: 'a statement with a slot, though its kind is regular: invalid', record: addressable(1, { at: 402_000, kind: K.statement, slot: 'x', body: { content: 'x' } }) },
     { name: 'a statement without its required content: invalid', record: regular(1, { at: 403_000, body: { topics: ['ankh'] } }) },
     {
@@ -1318,6 +1327,45 @@ function keyVectors() {
   };
 }
 
+/** The derivation key (02 §4) of the identity in encryption.json. */
+const DERIVATION_KEY = seed('vector/derivation', 32);
+const nonceOf = (field: string) => seed(`vector/private/${field}`, 24);
+
+/** A wallet's template, its field encrypted (07 §2.6). */
+function privateWallet(identity: string) {
+  const plain = { author: identity, kind: K.wallet, body: { wallet: { $encrypted: { seed: 'abandon ability able about above absent', restoreHeight: 3_300_000 } } } };
+  return encryptRecord(plain, VECTOR_DEFINITIONS.wallet, identity, DERIVATION_KEY, nonceOf);
+}
+
+/** 06 §5: records with encrypted fields, and what they open to. */
+function encryptionVectors() {
+  const identity = root('vector').identity;
+  const wallet = VECTOR_DEFINITIONS.wallet;
+  const encrypted = privateWallet(identity);
+  const notes: Definition = { ...wallet, name: 'notes' };
+  const opens = (name: string, definition: Definition, record: ReturnType<typeof privateWallet>) => ({ name, valid: true, definition, encrypted: record, decrypted: decryptRecord(record, definition, identity, DERIVATION_KEY) });
+  const fails = (name: string, definition: Definition, record: { author: string; kind: string; body: Record<string, unknown> }) => ({ name, valid: false, definition, encrypted: record });
+  const long = encryptRecord({ author: identity, kind: K.wallet, body: { wallet: { $encrypted: { seed: 'é'.repeat(600) } } } }, wallet, identity, DERIVATION_KEY, nonceOf);
+  const place = { author: identity, kind: K.wallet, field: 'wallet' };
+  const bytes = b64u.decode(encrypted.body.wallet, 'wallet');
+  bytes[bytes.length - 1]! ^= 1;
+  return {
+    description: 'Records with encrypted fields (04 §3.3), given only as far as opening them needs, and what a signer holding derivationKeyHex decrypts them to (07 §2.6), or that it refuses. privateKeyHex is the key of the private boxes (06 §5). The nonce, a box\'s first 24 bytes, is fixed here; real signers MUST use random ones.',
+    identity,
+    derivationKeyHex: hex(DERIVATION_KEY),
+    privateKeyHex: hex(privateKey(DERIVATION_KEY)),
+    cases: [
+      opens('a wallet, padded to 1,024 bytes', wallet, encrypted),
+      opens('a wallet longer than 1,024 bytes, padded to 2,048', wallet, long as unknown as typeof encrypted),
+      fails('the wallet\'s box in a record of another kind: it doesn\'t open', notes, { ...encrypted, kind: kindOf(notes) }),
+      fails('a box made for another field', wallet, { ...encrypted, body: { wallet: sealPrivate(DERIVATION_KEY, { ...place, field: 'seed' }, { seed: 'x' }, nonceOf('x')) } }),
+      fails('a box made for another author', wallet, { ...encrypted, body: { wallet: sealPrivate(DERIVATION_KEY, { ...place, author: root('ivy/root').identity }, { seed: 'x' }, nonceOf('x')) } }),
+      fails('a box changed by one bit', wallet, { ...encrypted, body: { wallet: b64u.encode(bytes) } }),
+      fails('a box that opens to a value its kind doesn\'t allow', wallet, { ...encrypted, body: { wallet: sealPrivate(DERIVATION_KEY, place, { restoreHeight: 1 }, nonceOf('x')) } }),
+    ],
+  };
+}
+
 export function buildVectors(): Record<string, unknown> {
   const { keysFile, recordsFile, queriesFile } = keyVectors();
   return {
@@ -1327,5 +1375,6 @@ export function buildVectors(): Record<string, unknown> {
     'records.json': recordsFile,
     'queries.json': queriesFile,
     'sites.json': siteVectors(),
+    'encryption.json': encryptionVectors(),
   };
 }

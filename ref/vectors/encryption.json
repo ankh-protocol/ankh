@@ -1,0 +1,360 @@
+{
+  "description": "Records with encrypted fields (04 §3.3), given only as far as opening them needs, and what a signer holding derivationKeyHex decrypts them to (07 §2.6), or that it refuses. privateKeyHex is the key of the private boxes (06 §5). The nonce, a box's first 24 bytes, is fixed here; real signers MUST use random ones.",
+  "identity": "did:key:uoCTD3sy1kJHtlI-thOwDbuNKtBn3O1CJEzKtGOEYROld3A",
+  "derivationKeyHex": "86d7555338c03889e8bfc00e9578f3338b3871e9220214413fbf35fad4da1a30",
+  "privateKeyHex": "bc8c0a1c26d07e6e48c76303283fb4beb2f6a8638df9c39de31da7968589c8c3",
+  "cases": [
+    {
+      "name": "a wallet, padded to 1,024 bytes",
+      "valid": true,
+      "definition": {
+        "name": "acme-wallet",
+        "storage": "addressable",
+        "slot": {
+          "type": "string",
+          "max": 0
+        },
+        "space": "forbidden",
+        "readers": [
+          "author"
+        ],
+        "fields": {
+          "wallet": {
+            "type": "encrypted",
+            "of": {
+              "type": "object",
+              "fields": {
+                "seed": {
+                  "type": "string",
+                  "max": 1000
+                },
+                "restoreHeight": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "seed"
+              ],
+              "closed": false
+            }
+          }
+        },
+        "required": [
+          "wallet"
+        ]
+      },
+      "encrypted": {
+        "author": "did:key:uoCTD3sy1kJHtlI-thOwDbuNKtBn3O1CJEzKtGOEYROld3A",
+        "kind": "bafkreibwqwfqqexlinwwpxfp4cgwem6j3jnock62eyn73k7hr2j22ci3uq",
+        "body": {
+          "wallet": "h9m-VT_sNKFwIJ03Y-ZCjys5lgpvINnwXFDMrcV19LTwtbFS5WHqyi2knOEYYmqHDiITydDFwxh9HrvT57CMKGDC0aT4AWiR7o5ybw8j1fN6tXDW6gWImhyXUFkTJHmsiGPXXcVBHQJUzi4jGXjZalFL_Gb-6sp-ElE8n0CbBxHx_NcyonhkH4-RQRqU3cmLHVD1JaTGu40vP__0ZZ5NWh90aYvDD7VWym81ottPwLPrunvHZ1pJe2xbxTzjJxtYR3hInBKN7P5EpY1iZUi_MqXR4Z394ZpfbKGQ-TJ2m2O9Od4nAk_pEnNpu7w7jlYt5cAwUQgroySerS1IllO759JFlK-MwAzqIXy-u3I_7j369BDCOk2UV9YH-_G8KIStrEuQsQ1fs2jn3R505DsJFPvqgIhk4BjVSznq283TG572IQ57FkiwpYMhZOz9xP_gZSy3UNkpdvyIK_DawgrPjt-uc0sFXVIdkJRincYjyDysJKO6Q4WP7IQiVdeIbR-h2xPqNG9e5twTT3rsio5OUJqdAzc_07-Vl5oW22BrDVsPZdjkUn791tKvahr-xnliLsqBvjoGEUd85TETQPwyrAPE1zyPBqoae0T5zbcB4AlxpE6OtCFkQ-q6et-cIU1dA-R6ZOvUI6yk1bXatRRDaKJN03X6AYpVJeMQedhAZNC_hJFjitc4wfQ28e-oJCyVQ0ESNR02BON_8vm2rRfWtZglMeYXSDeqBDb1tY4EV0MyStwpNwAHnbcw1x-Xc1-lC8-2oU3sY2Vn3G32Dns4gm61og4IqhNyq3pLOQSom84PGC65wLebf1LufD50NJ0DLBV51FhaG6462y0tv5TP1GtGLS1N8wVUhblTJJcFIhA6iuS0ObXU7dm0IeSx2vro1N6NPjr9m-ipu7CjPdYbeH54d2Pv3z81funDTjI2XlZME373a7LCBU1V-p2dUPNlM57MipUEv1klyfMoQM1dJTxuI2WdlFcAl4Ms0OAYuXJJxhGmCEZxS6NeOUVjCsCLilYjkCVbYo9Z_3N6HPDNYCKEqUcTuuk_IiCqzIiwkAmBrBkc_3TFNsKfQXl8XdodqVpuKSzyTXbeBpEaPVgTuLlwz-1NauiMhuF8RC-EIgpe9NkLGq1a7tnzS3Ma0yQllRd5anWdC71VRLxgvGpuLBvYwu5R0Cx_LwTvVa97qf9J8cH39ZEmRhDyONhiymipjqj_GoYqQp5d1rRD9-eCZXUtYkbKuRRR4bnei7AlgryRTWa3XVGn8hPUrqLd54Ge5iYYboIy1SsVP0oEfXIOMD4-i4s47DT_UrpPrIS9XFxICsszu2GIpFs4fy3GrAH2AZDniJO00YYoweCgJDr-MaePBQwsLYCz-3h3YhMz0v_haRTvf9hXlNJCJV3oKclSg5y5Qf4EUsg"
+        }
+      },
+      "decrypted": {
+        "author": "did:key:uoCTD3sy1kJHtlI-thOwDbuNKtBn3O1CJEzKtGOEYROld3A",
+        "kind": "bafkreibwqwfqqexlinwwpxfp4cgwem6j3jnock62eyn73k7hr2j22ci3uq",
+        "body": {
+          "wallet": {
+            "$encrypted": {
+              "restoreHeight": 3300000,
+              "seed": "abandon ability able about above absent"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a wallet longer than 1,024 bytes, padded to 2,048",
+      "valid": true,
+      "definition": {
+        "name": "acme-wallet",
+        "storage": "addressable",
+        "slot": {
+          "type": "string",
+          "max": 0
+        },
+        "space": "forbidden",
+        "readers": [
+          "author"
+        ],
+        "fields": {
+          "wallet": {
+            "type": "encrypted",
+            "of": {
+              "type": "object",
+              "fields": {
+                "seed": {
+                  "type": "string",
+                  "max": 1000
+                },
+                "restoreHeight": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "seed"
+              ],
+              "closed": false
+            }
+          }
+        },
+        "required": [
+          "wallet"
+        ]
+      },
+      "encrypted": {
+        "author": "did:key:uoCTD3sy1kJHtlI-thOwDbuNKtBn3O1CJEzKtGOEYROld3A",
+        "kind": "bafkreibwqwfqqexlinwwpxfp4cgwem6j3jnock62eyn73k7hr2j22ci3uq",
+        "body": {
+          "wallet": "h9m-VT_sNKFwIJ03Y-ZCjys5lgpvINnwXFDNrdNlufy3Pn34K8o3K75UBhKBkfN0i8PJbxxiSOH2vHBxIBdKhelgGg49q7UrZyy5wMPAHVK8A601IqROL9B0mPjJgr4bA91evkyilOHdLafAkJtQidiodYV3CUOdm7K1fMl4jvJ4H17RK5vt_AZyyPkdPkBolLN8xi0lMm6m3HYX7H3EuZaX4GhK7Dy1Q4y8QVKsSVBiWfIk7rnAmOW4TN9qxJK7zpvBf5tuZR3NRgSB7Ks20SwyaH50AhO85UIZGruVEoA02lfEi6xg8fqKMl-ybd_ObCO5soHIKscXTqSrH7AyBFumHUwFI4UJqJ83WPvcZ95zF5khs64dtF_kchI1yw1OJagZUoS8OotuPpeXbdiA93IJCWvtA5E2wtpjOEQwkn1_woeYn6s5RgrC7Q90J3YD7M8-s1DK_x8ByHk5S-lGbVZN-qiMvtv-GXfrfk_AQd8lxypZymYGDw3B3DQBjpZCUvBj1-a9bz-arPMPA23HsxN-itS2MDZ2HnmfOOmIhLiGhlEH2510NVtM4_l3JfCBpykIXbPlmKT1BrjwyR-7T4onXt8G5SP58qdwLj7iaer4R8dtPcLtoGNZ8zwVwsS-igfzh2I3qk8tNjw5PPfKiyuuWpZz4gO2rACZmlGj7TM2ZxiAAzSxIn3VeAwhx6V2yqKb1pTVjQD2EXBVJPRfVhHGuAWeq75JjdV8Vgfn3qC7qVXKvuOOfj7TXvwekNZGgiw_QsQP6obuP-QVh5ixYedWK-2BSZqRIpnC2o1LEi2G-6daSVQSnNsN9d391xTgpfbwN9G5kk2zOKTONndGN-KlpM7EEIy3DFraxx7mq_OzaW1XsFZdDlBXqAc4OXMLXT0E3bMeEgsgWDlAtDWSm_eb_oBmPLbW9wpKrbvV17XF8PcU4lFL5sS2c34Us3qGun1FaRznNrqsKnrLyS7UxrWNqoYUd97jHmClM2n7MJHAJZhFgaX4qCq9sKbq6UloA7Wqc6y462zQHPqZlRNEg6tnIKSaWWDcq8MjLwFTGeoIT5D_dpdM1Ut8yJr1vlP-ILnnyqURxJVX5Rj5tLuaWzCTRg7EiWFvDwL1p6Znq-nXF1Dok07TDVAQwpCTMK3GHPTwifx-gl7cpzWDNYnnz5I7Sw3YM6WcpudmtiaYIBzAEkgUfHKvpZkRsTvrKeFKB0t2-Q_Jy33UNT2gfgQLhvzO66VDWp2yaFpXaDnGC18Yru9U1LIuEZo3J0FUBAh9b8WRjQvRXMic3MPn9JGH07fdAmixD70c21nGTw1e1b_B6ULQMoIBR9Lb9s5PT4gViHNuaxpXWGWhImlDrdl30i5sjO-lzglQcpv-gZrQWxxoip0M9jved_MALFSLNWA4854iDHhyCJNbOav4iyGZq1rk7tKjxbfyy1C7qUX__ZFwX29NM-RYdikuBxJCeltXB74L2HeMLYmKvKAp6vcJvg8n7PNPX79r0H9XYmf7_nMq6IeNyhPE6CDJF6298DkYd3Cx5xXwcD6iGNPzaZ1C_lNonGNCyRr8QRY_2K6zUUedwMyC3UdM79F-teN5MPV65PqCY3er5X065gQXkLwNtVmrvbdHPMGO_HhFhc0ye7wEpRGjlDHFt7s2QhZ7SsUxoxbCn3395Nj_lvgk3fIGVbD9O8LkcBbA2h3YfRTE5WEE3Rjo6mlQgKoNIdS4LAvVKQ0DQYLjRyBjnLXY_WUH9_6pjaCDLyyMMxFQ3mWeYaNzvR3tgqV5xzpBWtU535gfE-D8AP-E5IkRMEwYZchni9C83CbeoECavvdNhM7CmFWtx46Cs4gdlyOojIQTPoSo3u_3nruFe3QdA6VC9_KjmNKNDVPD8pbmwJHSQBiBI2mY-cpvuScpCf-JlN0ftQMduT6cvBkf41lzv7rCGZCQHsnBOcjC4lqFoPa_YzEoogYgu2CPr5Jv-yfQrQLfGK-mfn4px8vrQdnJbvWlo9RD9kNZnsuCJeXmdRUWm4Oz3CsiUp5pG_HGpBLqJTMf3iW7-_tP55AIUgfcGL9WpHRzD-KkyKqQzQTbCrImQXq7ikwdsYPHihgIJv5S0xH6MTjiQ_CCl0k0pj69sMOakStOZHk3Y2Wv-DKk4bhVRanm2VzozkgxrrioY9m1k6lu0s1UE2Ci1TYuJrjFVs1C9uSCa--o9E8vt1dJJ20h5u-f24-GtGtZs3JchR50v9U_Q-k116eaemhxPJ7vTcw-vkKcM00bhKRLkDi06KGH7kt4a6OCvdZN9NR5Evpogpb13-8e1uDygsitUmQNibY8TaQefwUfW7SPKM6Lr_uA88Th3sACc304VE7GelXt1kB98D8JtMz1YMxfu7rBpMei7eEuLSOfrAE3o9BPE5c6nmlKQBAjMRVoKMrnyD7RIgYa5mEt7A6apmDI9XC_jTq4rkyEKrhzXTmUYp_UvFqBYHoy6Mxv5gAjv7-uVDfNl0ydYFExNvUMqnusQejTjOa--yKGtC5QR9-cIriquXuphX-1Quvy0tLVlYPYMlIiU6_w_Ojox_IqSKxjsBiWWXKozlvAKccR1tKe9CZ3EmvO7_THtuzHCJGV0jnPR93046XxBE8yjZemVXIjqmLyXk_90DxDQ9muZsnC8y9a5ss8s2_0P_--zTZW5xHsKGxWMvJa6d3eWsz6nXBB97nvHvkQF9YkY2A32t5NZjOiZ_rHBFPzJE_Y9CF68E9rd2Um6zKc8VQLA9qpwTm_spYvrbfobl71ns0UYO7lzHmK"
+        }
+      },
+      "decrypted": {
+        "author": "did:key:uoCTD3sy1kJHtlI-thOwDbuNKtBn3O1CJEzKtGOEYROld3A",
+        "kind": "bafkreibwqwfqqexlinwwpxfp4cgwem6j3jnock62eyn73k7hr2j22ci3uq",
+        "body": {
+          "wallet": {
+            "$encrypted": {
+              "seed": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "the wallet's box in a record of another kind: it doesn't open",
+      "valid": false,
+      "definition": {
+        "name": "notes",
+        "storage": "addressable",
+        "slot": {
+          "type": "string",
+          "max": 0
+        },
+        "space": "forbidden",
+        "readers": [
+          "author"
+        ],
+        "fields": {
+          "wallet": {
+            "type": "encrypted",
+            "of": {
+              "type": "object",
+              "fields": {
+                "seed": {
+                  "type": "string",
+                  "max": 1000
+                },
+                "restoreHeight": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "seed"
+              ],
+              "closed": false
+            }
+          }
+        },
+        "required": [
+          "wallet"
+        ]
+      },
+      "encrypted": {
+        "author": "did:key:uoCTD3sy1kJHtlI-thOwDbuNKtBn3O1CJEzKtGOEYROld3A",
+        "kind": "bafkreidlmq7tfqdi7t4domy3on5vnb2bqc7kaxfnhn4mf27v7tovfbtu4m",
+        "body": {
+          "wallet": "h9m-VT_sNKFwIJ03Y-ZCjys5lgpvINnwXFDMrcV19LTwtbFS5WHqyi2knOEYYmqHDiITydDFwxh9HrvT57CMKGDC0aT4AWiR7o5ybw8j1fN6tXDW6gWImhyXUFkTJHmsiGPXXcVBHQJUzi4jGXjZalFL_Gb-6sp-ElE8n0CbBxHx_NcyonhkH4-RQRqU3cmLHVD1JaTGu40vP__0ZZ5NWh90aYvDD7VWym81ottPwLPrunvHZ1pJe2xbxTzjJxtYR3hInBKN7P5EpY1iZUi_MqXR4Z394ZpfbKGQ-TJ2m2O9Od4nAk_pEnNpu7w7jlYt5cAwUQgroySerS1IllO759JFlK-MwAzqIXy-u3I_7j369BDCOk2UV9YH-_G8KIStrEuQsQ1fs2jn3R505DsJFPvqgIhk4BjVSznq283TG572IQ57FkiwpYMhZOz9xP_gZSy3UNkpdvyIK_DawgrPjt-uc0sFXVIdkJRincYjyDysJKO6Q4WP7IQiVdeIbR-h2xPqNG9e5twTT3rsio5OUJqdAzc_07-Vl5oW22BrDVsPZdjkUn791tKvahr-xnliLsqBvjoGEUd85TETQPwyrAPE1zyPBqoae0T5zbcB4AlxpE6OtCFkQ-q6et-cIU1dA-R6ZOvUI6yk1bXatRRDaKJN03X6AYpVJeMQedhAZNC_hJFjitc4wfQ28e-oJCyVQ0ESNR02BON_8vm2rRfWtZglMeYXSDeqBDb1tY4EV0MyStwpNwAHnbcw1x-Xc1-lC8-2oU3sY2Vn3G32Dns4gm61og4IqhNyq3pLOQSom84PGC65wLebf1LufD50NJ0DLBV51FhaG6462y0tv5TP1GtGLS1N8wVUhblTJJcFIhA6iuS0ObXU7dm0IeSx2vro1N6NPjr9m-ipu7CjPdYbeH54d2Pv3z81funDTjI2XlZME373a7LCBU1V-p2dUPNlM57MipUEv1klyfMoQM1dJTxuI2WdlFcAl4Ms0OAYuXJJxhGmCEZxS6NeOUVjCsCLilYjkCVbYo9Z_3N6HPDNYCKEqUcTuuk_IiCqzIiwkAmBrBkc_3TFNsKfQXl8XdodqVpuKSzyTXbeBpEaPVgTuLlwz-1NauiMhuF8RC-EIgpe9NkLGq1a7tnzS3Ma0yQllRd5anWdC71VRLxgvGpuLBvYwu5R0Cx_LwTvVa97qf9J8cH39ZEmRhDyONhiymipjqj_GoYqQp5d1rRD9-eCZXUtYkbKuRRR4bnei7AlgryRTWa3XVGn8hPUrqLd54Ge5iYYboIy1SsVP0oEfXIOMD4-i4s47DT_UrpPrIS9XFxICsszu2GIpFs4fy3GrAH2AZDniJO00YYoweCgJDr-MaePBQwsLYCz-3h3YhMz0v_haRTvf9hXlNJCJV3oKclSg5y5Qf4EUsg"
+        }
+      }
+    },
+    {
+      "name": "a box made for another field",
+      "valid": false,
+      "definition": {
+        "name": "acme-wallet",
+        "storage": "addressable",
+        "slot": {
+          "type": "string",
+          "max": 0
+        },
+        "space": "forbidden",
+        "readers": [
+          "author"
+        ],
+        "fields": {
+          "wallet": {
+            "type": "encrypted",
+            "of": {
+              "type": "object",
+              "fields": {
+                "seed": {
+                  "type": "string",
+                  "max": 1000
+                },
+                "restoreHeight": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "seed"
+              ],
+              "closed": false
+            }
+          }
+        },
+        "required": [
+          "wallet"
+        ]
+      },
+      "encrypted": {
+        "author": "did:key:uoCTD3sy1kJHtlI-thOwDbuNKtBn3O1CJEzKtGOEYROld3A",
+        "kind": "bafkreibwqwfqqexlinwwpxfp4cgwem6j3jnock62eyn73k7hr2j22ci3uq",
+        "body": {
+          "wallet": "q1sAF_ew6VSRzRFiLtTqvl6_VDW2770oVBf6nckk37zyhHy3FOCPjg1hHa-YtZqc6-R4ofQ1xPo7OiCbM0ndVH_wolyzHiUPXGC6VCIbIFdL2qc9hEo991I2ICTKD8Ug7ZPJjVCuTu8hfK7RXXY95WDSS9KJvBlFJdappS0up3BO3lVJlCjTfZ9wdN8-QQ2q2QY-QTO5CHROpBcI1gYo_u_6BUk_43bgfY3_h3RdWo9yxxodvVnQXFp25mBPnIVSfKh-bv3PNVsQhnQPAFkdffpJDf1-d-QUV754OxVn0uYq_-efkK2dQot9mm0UTfkFjW9qDRfIyd81xk9J3jxr6__4wJCsT7YwNsK_eQMu53vSovCKO_Ij8fmLEpApziif_Bt55eGr3XIEq1aoWS2l_efJQIUTtAH88tkKlBItMQPBUeaPBjGQOrTIvx_rAv_78mgaseMW56bbVLjJZvF_DRLCFa0VL0VASdHDG_uXnahmwhD0kVNLQRPpHXqt34i1pfgbvs87C4srkIRLjm2jViYgcxSzoMqisV7PzwMQSWbWjyvPW8y8q0eZijhWtn1eKrWK-qHfaPFlw7QKWDtnvp6DLkZ8u3weyTyXJO-uUmftqiErCYLt4-fS2TGxpKvDGE43jeg4FJc6XG5ZXYnFFBoPPCGqsKamFCm3jDmHSxS_W2o-ccFuEMD6n1bAEeZbMTqztS8ECCuB4XVFpspRhWTFDetgba2811F-15LBApPaHRmdr6_IL2oRN9cTcGGL5W_3_5VnfTklF42ftElsenRAlPctZw04Rf9jM3c2FCPcGcrAhp5WfdIYTg-KL92MU3KQARM7IGL7i05Ti9GqCCExo7-XqOJ4kGO2_KMW4N2o89vdQP5ZYZXlrx91999KHs_BRuLSwpUrvDl2u72wQ1L8Vo2YYuY30Jy2-juJwmh1fSKXDUHv86MjZHPU1Rl6EjmHWaXLbShBYUZpoYy64W3tJOjoaFe_SHKV_EjnkvQDc0MQsIZdqmgfiyVNuo9WGyg5OVX9meBUgdrgsgSYshC4fzehzidfXEOzdULFW8jrut1jM4W6gGNAdrK95hXWAnZXjqgQBuDJxgObsc57FNyOEkDYQVLChvVHl_vyx9UNq7L3NCtbicvDzQ98DNGGaEV1aDDlYY1EK3LtiFDvZJ_qsSUyz8B3XFM4YtQrCmAWAGNl8tEzR4CEc6MkuviXUguExI8Y2udTKgDtiOx4GogIf-NkWuk3UnTnJG1KvkUlxZDvgQTisgXDo0CcEhyYcCu30v34MP1iZ5mR12BLJ_bEGnsQPI6gEOREqBJNUVRWNT4VRvfdjkIDBg9kAVhTRqiLcBD8HjXbRLtJqJOkmuVVyhErkijzJ9zrpDtHedOHQghU2uyt96XNM1Rdr3gJ_yQzMJoR2T4"
+        }
+      }
+    },
+    {
+      "name": "a box made for another author",
+      "valid": false,
+      "definition": {
+        "name": "acme-wallet",
+        "storage": "addressable",
+        "slot": {
+          "type": "string",
+          "max": 0
+        },
+        "space": "forbidden",
+        "readers": [
+          "author"
+        ],
+        "fields": {
+          "wallet": {
+            "type": "encrypted",
+            "of": {
+              "type": "object",
+              "fields": {
+                "seed": {
+                  "type": "string",
+                  "max": 1000
+                },
+                "restoreHeight": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "seed"
+              ],
+              "closed": false
+            }
+          }
+        },
+        "required": [
+          "wallet"
+        ]
+      },
+      "encrypted": {
+        "author": "did:key:uoCTD3sy1kJHtlI-thOwDbuNKtBn3O1CJEzKtGOEYROld3A",
+        "kind": "bafkreibwqwfqqexlinwwpxfp4cgwem6j3jnock62eyn73k7hr2j22ci3uq",
+        "body": {
+          "wallet": "q1sAF_ew6VSRzRFiLtTqvl6_VDW2770oVBf6nckk37zyhHy3FOCPjg1hHa-YtZqc6-R4ofQ1xPo7OiCbM0ndVH_wolyzHiUPXGC6VCIbIFdL2qc9hEo991I2ICTKD8Ug7ZPJjVCuTu8hfK7RXXY95WDSS9KJvBlFJdappS0up3BO3lVJlCjTfZ9wdN8-QQ2q2QY-QTO5CHROpBcI1gYo_u_6BUk_43bgfY3_h3RdWo9yxxodvVnQXFp25mBPnIVSfKh-bv3PNVsQhnQPAFkdffpJDf1-d-QUV754OxVn0uYq_-efkK2dQot9mm0UTfkFjW9qDRfIyd81xk9J3jxr6__4wJCsT7YwNsK_eQMu53vSovCKO_Ij8fmLEpApziif_Bt55eGr3XIEq1aoWS2l_efJQIUTtAH88tkKlBItMQPBUeaPBjGQOrTIvx_rAv_78mgaseMW56bbVLjJZvF_DRLCFa0VL0VASdHDG_uXnahmwhD0kVNLQRPpHXqt34i1pfgbvs87C4srkIRLjm2jViYgcxSzoMqisV7PzwMQSWbWjyvPW8y8q0eZijhWtn1eKrWK-qHfaPFlw7QKWDtnvp6DLkZ8u3weyTyXJO-uUmftqiErCYLt4-fS2TGxpKvDGE43jeg4FJc6XG5ZXYnFFBoPPCGqsKamFCm3jDmHSxS_W2o-ccFuEMD6n1bAEeZbMTqztS8ECCuB4XVFpspRhWTFDetgba2811F-15LBApPaHRmdr6_IL2oRN9cTcGGL5W_3_5VnfTklF42ftElsenRAlPctZw04Rf9jM3c2FCPcGcrAhp5WfdIYTg-KL92MU3KQARM7IGL7i05Ti9GqCCExo7-XqOJ4kGO2_KMW4N2o89vdQP5ZYZXlrx91999KHs_BRuLSwpUrvDl2u72wQ1L8Vo2YYuY30Jy2-juJwmh1fSKXDUHv86MjZHPU1Rl6EjmHWaXLbShBYUZpoYy64W3tJOjoaFe_SHKV_EjnkvQDc0MQsIZdqmgfiyVNuo9WGyg5OVX9meBUgdrgsgSYshC4fzehzidfXEOzdULFW8jrut1jM4W6gGNAdrK95hXWAnZXjqgQBuDJxgObsc57FNyOEkDYQVLChvVHl_vyx9UNq7L3NCtbicvDzQ98DNGGaEV1aDDlYY1EK3LtiFDvZJ_qsSUyz8B3XFM4YtQrCmAWAGNl8tEzR4CEc6MkuviXUguExI8Y2udTKgDtiOx4GogIf-NkWuk3UnTnJG1KvkUlxZDvgQTisgXDo0CcEhyYcCu30v34MP1iZ5mR12BLJ_bEGnsQPI6gEOREqBJNUVRWNT4VRvfdjkIDBg9kAVhTRqiLcBD8HjXbRLtJqJOkmuVVyhErkijzJ9zrpDtHedOHQghU2uyt94raAiFoo_omYrIeGczFcPU"
+        }
+      }
+    },
+    {
+      "name": "a box changed by one bit",
+      "valid": false,
+      "definition": {
+        "name": "acme-wallet",
+        "storage": "addressable",
+        "slot": {
+          "type": "string",
+          "max": 0
+        },
+        "space": "forbidden",
+        "readers": [
+          "author"
+        ],
+        "fields": {
+          "wallet": {
+            "type": "encrypted",
+            "of": {
+              "type": "object",
+              "fields": {
+                "seed": {
+                  "type": "string",
+                  "max": 1000
+                },
+                "restoreHeight": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "seed"
+              ],
+              "closed": false
+            }
+          }
+        },
+        "required": [
+          "wallet"
+        ]
+      },
+      "encrypted": {
+        "author": "did:key:uoCTD3sy1kJHtlI-thOwDbuNKtBn3O1CJEzKtGOEYROld3A",
+        "kind": "bafkreibwqwfqqexlinwwpxfp4cgwem6j3jnock62eyn73k7hr2j22ci3uq",
+        "body": {
+          "wallet": "h9m-VT_sNKFwIJ03Y-ZCjys5lgpvINnwXFDMrcV19LTwtbFS5WHqyi2knOEYYmqHDiITydDFwxh9HrvT57CMKGDC0aT4AWiR7o5ybw8j1fN6tXDW6gWImhyXUFkTJHmsiGPXXcVBHQJUzi4jGXjZalFL_Gb-6sp-ElE8n0CbBxHx_NcyonhkH4-RQRqU3cmLHVD1JaTGu40vP__0ZZ5NWh90aYvDD7VWym81ottPwLPrunvHZ1pJe2xbxTzjJxtYR3hInBKN7P5EpY1iZUi_MqXR4Z394ZpfbKGQ-TJ2m2O9Od4nAk_pEnNpu7w7jlYt5cAwUQgroySerS1IllO759JFlK-MwAzqIXy-u3I_7j369BDCOk2UV9YH-_G8KIStrEuQsQ1fs2jn3R505DsJFPvqgIhk4BjVSznq283TG572IQ57FkiwpYMhZOz9xP_gZSy3UNkpdvyIK_DawgrPjt-uc0sFXVIdkJRincYjyDysJKO6Q4WP7IQiVdeIbR-h2xPqNG9e5twTT3rsio5OUJqdAzc_07-Vl5oW22BrDVsPZdjkUn791tKvahr-xnliLsqBvjoGEUd85TETQPwyrAPE1zyPBqoae0T5zbcB4AlxpE6OtCFkQ-q6et-cIU1dA-R6ZOvUI6yk1bXatRRDaKJN03X6AYpVJeMQedhAZNC_hJFjitc4wfQ28e-oJCyVQ0ESNR02BON_8vm2rRfWtZglMeYXSDeqBDb1tY4EV0MyStwpNwAHnbcw1x-Xc1-lC8-2oU3sY2Vn3G32Dns4gm61og4IqhNyq3pLOQSom84PGC65wLebf1LufD50NJ0DLBV51FhaG6462y0tv5TP1GtGLS1N8wVUhblTJJcFIhA6iuS0ObXU7dm0IeSx2vro1N6NPjr9m-ipu7CjPdYbeH54d2Pv3z81funDTjI2XlZME373a7LCBU1V-p2dUPNlM57MipUEv1klyfMoQM1dJTxuI2WdlFcAl4Ms0OAYuXJJxhGmCEZxS6NeOUVjCsCLilYjkCVbYo9Z_3N6HPDNYCKEqUcTuuk_IiCqzIiwkAmBrBkc_3TFNsKfQXl8XdodqVpuKSzyTXbeBpEaPVgTuLlwz-1NauiMhuF8RC-EIgpe9NkLGq1a7tnzS3Ma0yQllRd5anWdC71VRLxgvGpuLBvYwu5R0Cx_LwTvVa97qf9J8cH39ZEmRhDyONhiymipjqj_GoYqQp5d1rRD9-eCZXUtYkbKuRRR4bnei7AlgryRTWa3XVGn8hPUrqLd54Ge5iYYboIy1SsVP0oEfXIOMD4-i4s47DT_UrpPrIS9XFxICsszu2GIpFs4fy3GrAH2AZDniJO00YYoweCgJDr-MaePBQwsLYCz-3h3YhMz0v_haRTvf9hXlNJCJV3oKclSg5y5Qf4EUsk"
+        }
+      }
+    },
+    {
+      "name": "a box that opens to a value its kind doesn't allow",
+      "valid": false,
+      "definition": {
+        "name": "acme-wallet",
+        "storage": "addressable",
+        "slot": {
+          "type": "string",
+          "max": 0
+        },
+        "space": "forbidden",
+        "readers": [
+          "author"
+        ],
+        "fields": {
+          "wallet": {
+            "type": "encrypted",
+            "of": {
+              "type": "object",
+              "fields": {
+                "seed": {
+                  "type": "string",
+                  "max": 1000
+                },
+                "restoreHeight": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "seed"
+              ],
+              "closed": false
+            }
+          }
+        },
+        "required": [
+          "wallet"
+        ]
+      },
+      "encrypted": {
+        "author": "did:key:uoCTD3sy1kJHtlI-thOwDbuNKtBn3O1CJEzKtGOEYROld3A",
+        "kind": "bafkreibwqwfqqexlinwwpxfp4cgwem6j3jnock62eyn73k7hr2j22ci3uq",
+        "body": {
+          "wallet": "q1sAF_ew6VSRzRFiLtTqvl6_VDW2770oVBf7nd80kvS1tDujU6jbjBdwQK-YtZqc6-R4ofQ1xPo7OiCbM0ndVH_wolyzHiUPXGC6VCIbIFdL2qc9hEo991I2ICTKD8Ug7ZPJjVCuTu8hfK7RXXY95WDSS9KJvBlFJdappS0up3BO3lVJlCjTfZ9wdN8-QQ2q2QY-QTO5CHROpBcI1gYo_u_6BUk_43bgfY3_h3RdWo9yxxodvVnQXFp25mBPnIVSfKh-bv3PNVsQhnQPAFkdffpJDf1-d-QUV754OxVn0uYq_-efkK2dQot9mm0UTfkFjW9qDRfIyd81xk9J3jxr6__4wJCsT7YwNsK_eQMu53vSovCKO_Ij8fmLEpApziif_Bt55eGr3XIEq1aoWS2l_efJQIUTtAH88tkKlBItMQPBUeaPBjGQOrTIvx_rAv_78mgaseMW56bbVLjJZvF_DRLCFa0VL0VASdHDG_uXnahmwhD0kVNLQRPpHXqt34i1pfgbvs87C4srkIRLjm2jViYgcxSzoMqisV7PzwMQSWbWjyvPW8y8q0eZijhWtn1eKrWK-qHfaPFlw7QKWDtnvp6DLkZ8u3weyTyXJO-uUmftqiErCYLt4-fS2TGxpKvDGE43jeg4FJc6XG5ZXYnFFBoPPCGqsKamFCm3jDmHSxS_W2o-ccFuEMD6n1bAEeZbMTqztS8ECCuB4XVFpspRhWTFDetgba2811F-15LBApPaHRmdr6_IL2oRN9cTcGGL5W_3_5VnfTklF42ftElsenRAlPctZw04Rf9jM3c2FCPcGcrAhp5WfdIYTg-KL92MU3KQARM7IGL7i05Ti9GqCCExo7-XqOJ4kGO2_KMW4N2o89vdQP5ZYZXlrx91999KHs_BRuLSwpUrvDl2u72wQ1L8Vo2YYuY30Jy2-juJwmh1fSKXDUHv86MjZHPU1Rl6EjmHWaXLbShBYUZpoYy64W3tJOjoaFe_SHKV_EjnkvQDc0MQsIZdqmgfiyVNuo9WGyg5OVX9meBUgdrgsgSYshC4fzehzidfXEOzdULFW8jrut1jM4W6gGNAdrK95hXWAnZXjqgQBuDJxgObsc57FNyOEkDYQVLChvVHl_vyx9UNq7L3NCtbicvDzQ98DNGGaEV1aDDlYY1EK3LtiFDvZJ_qsSUyz8B3XFM4YtQrCmAWAGNl8tEzR4CEc6MkuviXUguExI8Y2udTKgDtiOx4GogIf-NkWuk3UnTnJG1KvkUlxZDvgQTisgXDo0CcEhyYcCu30v34MP1iZ5mR12BLJ_bEGnsQPI6gEOREqBJNUVRWNT4VRvfdjkIDBg9kAVhTRqiLcBD8HjXbRLtJqJOkmuVVyhErkijzJ9zrpDtHedOHQghU2uyt96xaSMBL-enxLIVxKEVSoo8"
+        }
+      }
+    }
+  ]
+}

@@ -5,7 +5,7 @@ takes breaking both. An identity publishes encryption keys, and others use
 the latest; `seal` encrypts to it, `box` encrypts under a shared key. A
 record with something sealed says which key in `key`. A **wrap** carries a
 signed record sealed to one reader, by nobody, so relays don't learn who sent
-it.
+it. A **private box** is a field only its record's author can open.
 
 > **Status:** sealing (§2) is used by channels
 > ([09 §4](09-channels.md#4-encryption)), remote signers and wraps (§3), which
@@ -110,7 +110,7 @@ seal(ek, context, aad, m) = c ‖ box(HKDF-SHA256(ikm = ss, salt = "", info = UT
 - `context` separates uses ([01 §6](01-encoding.md#6-signatures)).
 - Encoded as base64url ([01 §3](01-encoding.md#3-binary-values)).
 
-**In a record**, whatever seals or boxes:
+**In a record**, whatever seals or boxes, but private boxes (§5):
 
 - A body with a sealed `ciphertext` MUST have **`key`**: the key it's sealed
   to, as `D({"publicKey": <the ek>})`, the form in which records name the
@@ -373,3 +373,37 @@ message it answers, `ankh:<author>/<id>`
   [to do](../docs/todo.md#direct-messages-and-giftwraps).
 - No edits or deletions yet
   ([to do](../docs/todo.md#direct-messages-and-giftwraps)).
+
+## 5. Private boxes
+
+A **private box** is what an `encrypted` field holds
+([04 §3.3](04-records.md#33-types)): a value its record's author keeps for
+themselves. The author's signers make and open them
+([07 §2.6](07-signers.md#26-encrypt-and-decrypt)):
+
+```
+box(k, aad, UTF-8(C(value)) ‖ padding)
+
+k   = HKDF-SHA256(ikm = the author's derivation key, salt = "", info = "ankh/v1/private", 32)
+aad = UTF-8(C({"author": author, "field": field, "kind": kind}))
+```
+
+- Derivation key: [02 §4](02-identity.md#4-managing-keys-non-normative). All
+  the author's signers have it, so each opens what another made.
+- `author`, `kind`: the record's. `field`: the name of the field.
+- `padding`: as a wrap's (§3).
+- Encoded as base64url ([01 §3](01-encoding.md#3-binary-values)). It names no
+  `key`: there is one.
+
+**Opening:** open the box (§2) with `aad` made from the record it's in, strip
+trailing spaces, and parse the rest, which MUST be canonical JSON
+([01 §1](01-encoding.md#1-json-and-canonical-form)).
+
+- **A box opens only in a field of that name, in a record of that kind, by
+  that author.** Moved anywhere else, or said to be from elsewhere, it doesn't
+  open, so there is nothing to compare.
+- It isn't bound to the rest of the record, which the signature covers. So
+  other fields can be edited without opening it, and the author can move it
+  among their own records of the kind.
+- The key never changes. Whoever has it opens every private box the identity
+  ever made.

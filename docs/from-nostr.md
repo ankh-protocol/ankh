@@ -128,6 +128,7 @@ Named by their definition's hash: no registry
 | `3` | `follow`, one per identity | the identity |
 | `5` | `deletion` ([04 §6](../spec/04-records.md#6-deletion)) | regular |
 | `62` | `deletion` of its author's identity ([04 §6.1](../spec/04-records.md#61-deleting-everything)) | regular |
+| `30078` (NIP-78) | a kind per app and purpose, its data in an `encrypted` field ([08 §9](../spec/08-conventions.md#9-private-data)) | the app's choice |
 | `6`, `16` | `repost` | the record |
 | `7` | `reaction` | the record |
 | `14` | `chat` | random |
@@ -286,12 +287,14 @@ One interface, four transports ([07](../spec/07-signers.md)):
 | NIP-5F | Unix sockets ([07 §6](../spec/07-signers.md#6-unix-sockets)) |
 | `getPublicKey()` | `connect()`; every call names an identity |
 | `signEvent` | `sign` |
+| `nip44.encrypt`, `nip44.decrypt` to yourself | `encrypt`, `decrypt`: they take a record, and are allowed by kind ([07 §2.6](../spec/07-signers.md#26-encrypt-and-decrypt)) |
 
 ## Encryption
 
 | Nostr | Ankh |
 | --- | --- |
-| NIP-04, NIP-44 | X-Wing (ML-KEM-768 with X25519) sealing ([06 §2](../spec/06-encryption.md#2-sealing)) |
+| NIP-04, NIP-44 to yourself | `encrypted` fields, with a schema, bound to their author, kind and field ([04 §3.3](../spec/04-records.md#33-types), [06 §5](../spec/06-encryption.md#5-private-boxes)) |
+| NIP-04, NIP-44 to others | X-Wing (ML-KEM-768 with X25519) sealing ([06 §2](../spec/06-encryption.md#2-sealing)) |
 | NIP-59 gift wrap (kind 1059) | `wrap` by `did:null:null`, unsigned ([06 §3](../spec/06-encryption.md#3-wraps)) |
 | NIP-59 seal (kind 13) | none: sealing needs no sender key, so the wrap is the seal |
 | NIP-59 rumor | the record a wrap carries, signed: not deniable ([to do](todo.md#direct-messages-and-giftwraps)) |
