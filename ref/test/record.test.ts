@@ -213,7 +213,7 @@ test('the body follows its kind: required fields, no others, each of its type al
   assert.equal(post(text('hi', { media: [photo, clip, song, paper] })).valid, true);
   assert.equal(post(text('hi', { media: [{ ...paper, type: 'image/png' }, { variant: 'file', url: 'https://example.com/e' }] })).valid, true, 'a file is of any type, or of none given');
   assert.match(reason(post(text('hi', { media: [{ ...paper, type: 'docx' }] }))), /body.media\[0\].type: must match the pattern/);
-  for (const [k, v] of Object.entries({ width: 3, durationMs: 1000, thumbhash: photo.thumbhash, poster })) assert.match(reason(post(text('hi', { media: [{ ...paper, [k]: v }] }))), new RegExp(`body.media\\[0\\]: unknown member `));
+  for (const [k, v] of Object.entries({ width: 3, durationMs: 1000, thumbhash: photo.thumbhash, poster })) assert.match(reason(post(text('hi', { media: [{ ...paper, [k]: v }] }))), new RegExp(`unknown member ${k}`));
   assert.match(reason(post(text('hi', { media: [{ ...photo, name: 'a.jpg' }] }))), /body.media\[0\]: unknown member name/);
   assert.match(reason(post(text('hi', { media: [{ ...photo, type: 'JPEG' }] }))), /body.media\[0\].type: must match the pattern/);
   assert.match(reason(post(text('hi', { media: [{ ...photo, type: 'video/mp4' }] }))), /body.media\[0\].type: must match the pattern/);
