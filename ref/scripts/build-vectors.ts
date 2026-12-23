@@ -6,6 +6,7 @@ import { base58 } from '@scure/base';
 import { b32, b64u, canonical, cidHash, cidOf, cidType, concat, encodeSlot, H, hex, isCid, isTimestamp, isWellFormedCid, rawCid, utf8, varint } from '../src/codec.ts';
 import { createKeyRecord, createNobodyRecord, createRecord, refOf, uriOf, type Body, type AnkhRecord } from '../src/record.ts';
 import { facetsOf, facetText } from '../src/facets.ts';
+import { encodeManifest, parseManifest, resolveSitePath, type Manifest } from '../src/sites.ts';
 import { hllAdd, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
 import { errorResponse, percentEncode, publishResponse, queryTarget } from '../src/http.ts';
 import { authHeader, checkAuth, createAuth } from '../src/auth.ts';
@@ -31,8 +32,8 @@ import { publishRequest } from '../src/publish.ts';
 import { at, DEFINITIONS, kem, key, makeIdentity, root, T0 } from '../test/helpers.ts';
 
 /** The kinds records.json lists, for verifiers that don't have them built in (05 §6). */
-const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'ticket', 'listing', 'card', 'correction', 'kind-info', 'payment-methods', 'encryption-key', 'channel-message', 'wrap', 'message'] as const;
-/** Their definitions: the tests' kinds, and eight of the spec's. */
+const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'ticket', 'listing', 'card', 'correction', 'kind-info', 'payment-methods', 'encryption-key', 'channel-message', 'wrap', 'message', 'site'] as const;
+/** Their definitions: the tests' kinds, and the rest of the spec's that the records use. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
   'kind-info': STANDARD_DEFINITIONS['kind-info']!,
@@ -41,6 +42,7 @@ const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definit
   'channel-message': STANDARD_DEFINITIONS['channel-message']!,
   wrap: STANDARD_DEFINITIONS.wrap!,
   message: STANDARD_DEFINITIONS.message!,
+  site: STANDARD_DEFINITIONS.site!,
 };
 const K = Object.fromEntries(VECTOR_KINDS.map((n) => [n, kindOf(VECTOR_DEFINITIONS[n])])) as Record<(typeof VECTOR_KINDS)[number], string>;
 
@@ -54,6 +56,66 @@ const clip = {
   poster: { ...mediaFile('cat.jpg', 'image/jpeg', 96_120), width: 1280, height: 720, thumbhash: '3OcRJYB4d3h_iIeHeEh3eIhw-j3A' },
 };
 const without = (o: object, member: string) => Object.fromEntries(Object.entries(o).filter(([k]) => k !== member));
+
+// Sites (11).
+const siteFile = (text: string, type = 'text/html') => ({ cid: rawCid(utf8(text)), size: utf8(text).length, type });
+const SITE: Manifest = {
+  files: {
+    '/index.html': siteFile('<!doctype html><title>Heidi</title>'),
+    '/about': siteFile('<!doctype html><title>About</title>'),
+    '/blog/index.html': siteFile('<!doctype html><title>Blog</title>'),
+    '/über uns.html': siteFile('<!doctype html><title>Über uns</title>'),
+    '/app.js': siteFile('export {};\n', 'text/javascript'),
+    '/404.html': siteFile('<!doctype html><title>Not found</title>'),
+  },
+};
+const siteBody = { manifest: encodeManifest(SITE).manifest, servers: ['https://blossom.example'], title: 'Heidi\'s notes' };
+
+function siteVectors() {
+  const text = canonical(SITE);
+  const page = SITE.files['/index.html']!;
+  const manifestCase = (name: string, text: string) => {
+    const bytes = utf8(text);
+    const manifest = { cid: rawCid(bytes), size: bytes.length };
+    try {
+      parseManifest(bytes, manifest);
+      return { name, text, manifest, valid: true };
+    } catch (e) {
+      return { name, text, manifest, valid: false, reason: (e as Error).message.replace(/^invalid: /, '') };
+    }
+  };
+  const of = (name: string, x: unknown) => manifestCase(name, canonical(x));
+  const at = (path: string) => of(`a file at ${JSON.stringify(path)}`, { files: { [path]: page } });
+  const requests = (name: string, manifest: Manifest, targets: string[]) => ({ name, manifest, requests: targets.map((target) => ({ target, expected: resolveSitePath(manifest, target) })) });
+  const { '/404.html': _, ...found } = SITE.files;
+  return {
+    description: 'Manifests of sites (11 §2): the text whose UTF-8 bytes were fetched, what the site\'s record says of them, and whether they are a valid manifest. And requests for paths in sites (11 §4), as they are in a URL, with the status and the path of the file each is answered with, or where it redirects.',
+    manifests: [
+      manifestCase('the site in Heidi\'s record in records.json', text),
+      of('one with a fallback, and members a later version added', { files: { '/index.html': { ...page, later: 1 } }, fallback: '/index.html', later: ['x'] }),
+      of('an empty file', { files: { '/empty.txt': siteFile('', 'text/plain') } }),
+      of('a file whose CID is of a type this version doesn\'t support', { files: { '/index.html': { ...page, cid: SHA3_CID } } }),
+      at('/.well-known/ankh'),
+      at('/100%.html'),
+      manifestCase('not in canonical form: a space', text.replace(':', ': ')),
+      manifestCase('a path twice', `{"files":{"/a":${canonical(page)},"/a":${canonical(page)}}}`),
+      manifestCase('not JSON', '<!doctype html>'),
+      of('no files', { files: {} }),
+      of('files as an array', { files: [page] }),
+      of('a fallback that isn\'t a file', { files: { '/index.html': page }, fallback: '/app.html' }),
+      at('index.html'), at('/'), at('/blog/'), at('//index.html'), at('/../index.html'), at('/a\\b'), at('/a\nb'),
+      of('a file without its size', { files: { '/index.html': without(page, 'size') } }),
+      of('a file without its type', { files: { '/index.html': without(page, 'type') } }),
+      of('a type with a parameter', { files: { '/index.html': { ...page, type: 'text/html; charset=utf-8' } } }),
+      of('a CID in hex', { files: { '/index.html': { ...page, cid: hex(cidHash(page.cid)) } } }),
+    ],
+    paths: [
+      requests('with a 404.html', SITE, ['/', '/index.html', '/about', '/about/', '/about?x=1', '/blog', '/blog?page=2', '/blog/', '/%C3%BCber%20uns.html', '/%61bout', '/About', '/none', '/%ff', '/%']),
+      requests('with a fallback', { ...SITE, fallback: '/index.html' }, ['/about', '/blog', '/none', '/none/deeper?x=1', '/%ff']),
+      requests('with neither', { files: found }, ['/', '/none']),
+    ],
+  };
+}
 
 // Forms a later version may add (01 §2, §4, 02 §1), which this one reads as values and can't check.
 /** A well-formed CID of these prefix bytes and a hash of 32 bytes of 7. */
@@ -727,6 +789,11 @@ function keyVectors() {
     },
     { name: 'payment methods with a Lightning address that is no URI: invalid', record: addressable(1, { at: 401_800, kind: K['payment-methods'], slot: '', body: { methods: ['heidi@getalby.com'] } }) },
     { name: 'payment methods with none: invalid', record: addressable(1, { at: 401_900, kind: K['payment-methods'], slot: '', body: { methods: [] } }) },
+    { name: 'a site, its manifest in sites.json, at the slot "": valid', record: addressable(1, { at: 401_910, kind: K.site, slot: '', body: siteBody }) },
+    { name: 'a site by name, copied from another site, with where its source is: valid', record: addressable(1, { at: 401_920, kind: K.site, slot: 'my-notes', body: { ...siteBody, summary: 'What I learn', source: 'https://git.example/notes', copiedFrom: 'https://ivy.example/' } }) },
+    { name: 'a site whose name has a capital: invalid', record: addressable(1, { at: 401_930, kind: K.site, slot: 'Notes', body: siteBody }) },
+    { name: 'a site that gives only its manifest\'s CID: invalid, as it needs a size too', record: addressable(1, { at: 401_940, kind: K.site, slot: 'notes', body: { ...siteBody, manifest: { cid: siteBody.manifest.cid } } }) },
+    { name: 'a site with no servers: invalid', record: addressable(1, { at: 401_950, kind: K.site, slot: 'notes', body: { ...siteBody, servers: [] } }) },
     { name: 'a statement with a slot, though its kind is regular: invalid', record: addressable(1, { at: 402_000, kind: K.statement, slot: 'x', body: { content: 'x' } }) },
     { name: 'a statement without its required content: invalid', record: regular(1, { at: 403_000, body: { topics: ['ankh'] } }) },
     {
@@ -1259,5 +1326,6 @@ export function buildVectors(): Record<string, unknown> {
     'keys.json': keysFile,
     'records.json': recordsFile,
     'queries.json': queriesFile,
+    'sites.json': siteVectors(),
   };
 }

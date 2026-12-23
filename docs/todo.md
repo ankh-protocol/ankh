@@ -47,6 +47,7 @@ No way yet to upload a file or find it when its server is gone.
 - [ ] Servers that do the work, like Blossom's [`PUT /media`](https://github.com/hzrd149/blossom/blob/master/buds/05.md), for apps that can't, video above all: return an image within the limit, a poster, renditions, their CIDs and ThumbHashes, for the author to sign.
 - [ ] A user's media servers, like Blossom's kind 10063.
 - [ ] Mirroring, and finding a file by hash.
+- [ ] Whether files are read as Blossom has it, by hash in hex, or by CID. Sites read them so ([11 §3](../spec/11-sites.md#3-fetching)), and follow what's decided.
 - [ ] Servers' limits, deletion, encrypted media for private messages.
 
 ### Push notifications
@@ -357,6 +358,19 @@ One interface for browser, Unix socket, Android and relays ([07](../spec/07-sign
 - [ ] How its deletions fit Ankh's.
 - [ ] Can Concord rest on wraps ([06 §3](../spec/06-encryption.md#3-wraps))?
 - [ ] Do spaces ([10](../spec/10-spaces.md)) cover members-only messages and no edits or deletions?
+
+### Sites
+
+Static websites: a record naming a manifest of files ([11](../spec/11-sites.md), [rationale](rationale.md#a-site-names-a-manifest)).
+
+- [x] The kind, the manifest, how paths are answered, and test vectors.
+- [ ] Uploading: needs [media uploads](#media-uploads), and a key limited to one site that can also upload its files.
+- [ ] Gateways, for browsers that don't know Ankh: a host name for each site, within DNS's 63 characters a label, and one for a fixed version; what to do with long slots.
+- [ ] Domains of one's own ([web aliases](#profiles)).
+- [ ] `servers` could be optional once there's a list of a user's media servers.
+- [ ] Links from one site to another, or to a page in it: `ankh:` URIs name a site, but no path in it ([01 §8](../spec/01-encoding.md#8-uris)).
+- [ ] Headers a site may want, such as `Content-Security-Policy`, and compressed copies of files, as members of the manifest.
+- [ ] Sites only members can load: a space hides the record, not the files.
 
 ### Moderation
 

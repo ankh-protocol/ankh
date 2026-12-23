@@ -44,6 +44,7 @@ is gone. Ankh fixes that:
 | [08 Conventions](spec/08-conventions.md) | Shared fields, media, references, slots, evolving kinds |
 | [09 Channels](spec/09-channels.md) | Encrypted requests and responses between programs through relays |
 | [10 Spaces](spec/10-spaces.md) | Records only members can read, enforced by any relay |
+| [11 Sites](spec/11-sites.md) | Static websites: a record, a manifest of files, and how paths are answered |
 
 Also: [Coming from Nostr](docs/from-nostr.md),
 [Rationale](docs/rationale.md), [To do](docs/todo.md).

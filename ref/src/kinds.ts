@@ -289,6 +289,9 @@ const AVATAR: Type = picture(MAX_AVATAR_BYTES);
 /** 08 §3: any other picture: a banner, a video's poster, or a post's image, with a larger copy to open. */
 const IMAGE: Type = picture(MAX_IMAGE_BYTES, { full: copyOf('image') });
 
+/** 08 §3: the media type of a file of any type, a site's among them (11 §2). */
+export const FILE_TYPE_PATTERN = '[a-z0-9!#$&^_.+\\-]+/[a-z0-9!#$&^_.+\\-]+';
+
 /** 08 §3: a file attached to a post, an image, a video, a sound or any other file, its `variant` saying which. */
 const MEDIA: Type = {
   type: 'union',
@@ -316,7 +319,7 @@ const MEDIA: Type = {
       type: 'object',
       fields: {
         url: { type: 'url', max: 2048 },
-        type: { type: 'string', max: 255, pattern: '[a-z0-9!#$&^_.+\\-]+/[a-z0-9!#$&^_.+\\-]+' },
+        type: { type: 'string', max: 255, pattern: FILE_TYPE_PATTERN },
         cid: { type: 'cid' },
         size: { type: 'integer', min: 0 },
         name: { type: 'string', min: 1, max: 255 },
@@ -352,6 +355,28 @@ export const PAYMENT_METHODS_DEFINITION: Definition = {
     methods: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 16, unique: true },
   },
   required: ['methods'],
+};
+
+/** 11 §1: a static website, whose manifest lists its files (see sites.ts). */
+export const SITE_DEFINITION: Definition = {
+  name: 'site',
+  storage: 'addressable',
+  slot: { type: 'string', pattern: '([a-z0-9]+(-[a-z0-9]+)*)?' },
+  types: { avatar: AVATAR },
+  fields: {
+    manifest: {
+      type: 'object',
+      fields: { cid: { type: 'cid', index: ['exact'] }, size: { type: 'integer', min: 1 } },
+      required: ['cid', 'size'],
+    },
+    servers: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 8, unique: true },
+    title: { type: 'string', min: 1, max: 256, index: ['prefix', 'text'] },
+    summary: { type: 'string', max: 1000, index: ['text'] },
+    icon: { type: 'ref', to: 'avatar' },
+    source: { type: 'url', max: 2048 },
+    copiedFrom: { type: 'url', max: 2048, index: ['exact'] },
+  },
+  required: ['manifest', 'servers'],
 };
 
 /** 04 §7.2: what people need to know about a kind. */
@@ -571,6 +596,7 @@ export const WRAP_KIND = kindOf(WRAP_DEFINITION);
 export const MESSAGE_KIND = kindOf(MESSAGE_DEFINITION);
 export const POST_KIND = kindOf(POST_DEFINITION);
 export const COMMENT_KIND = kindOf(COMMENT_DEFINITION);
+export const SITE_KIND = kindOf(SITE_DEFINITION);
 
 /** The kinds 04 §7 lists, by name, which relays and verifiers here have built in (05 §6). */
 export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
@@ -588,6 +614,7 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   message: MESSAGE_DEFINITION,
   post: POST_DEFINITION,
   comment: COMMENT_DEFINITION,
+  site: SITE_DEFINITION,
 };
 
 /** Finds a kind's definition, or undefined when the verifier has none (04 §2). */

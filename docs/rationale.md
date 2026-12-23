@@ -1198,6 +1198,47 @@ way.
 - It hides records from other users of a relay, not from the relay, as
   NIP-42-gated reads do.
 
+### A site names a manifest
+
+**A site's record names a manifest by CID; the manifest, a file like the
+rest, lists the site's files** ([11](../spec/11-sites.md)). Nostr's NIP-5A
+lists them in the event.
+
+- A file takes about 140 bytes to list, so a 64 KiB record, the most every
+  relay takes, holds fewer than 500. Documentation and games have more. A
+  manifest can list 100,000, and the record stays under 2 KB.
+- Relays keep and send only the record. Listing someone's sites, or searching
+  them, fetches no file lists.
+- The CID of the manifest names all of a version. NIP-5A needs an aggregate
+  hash for that, and a third kind for snapshots.
+- Canonical JSON, so the same files give the same CID whoever publishes them,
+  and copies are found by one query.
+- Definitions can't describe it: a `map`'s names are camelCase, which paths
+  aren't. As an array, a path could be given twice.
+
+**Each file has a size and a type.**
+
+- With its size, a reader knows what a file costs, and when to stop reading.
+- With its type, a file is what the author says, not what its server or its
+  extension suggests. Blob servers often guess, or don't know. `/about` can be
+  a page, with no `.html`.
+
+**`fallback` is said, not guessed.** Sites that route in the browser otherwise
+copy `index.html` to `404.html`, and every page is served as an error.
+
+**One origin per address**, not per author, since an author's sites may hold
+others' code, and not per version, since an update would lose what readers
+saved.
+
+The cost: one more fetch before the first page, kept for good once made; and
+relays can't check a manifest, so readers do.
+
+Rejected: files listed in the record, or there when few and in a manifest when
+many, which is two ways to do one thing; a directory tree as in IPFS, which
+takes a fetch per directory; an archive of the whole site, which can't be
+fetched or reused in part; and naming the first of a line of copies as well as
+the last, as NIP-5A's `A` does, since following `copiedFrom` finds it.
+
 ## Sizes
 
 | Object | Approximate size (JSON) |

@@ -1,5 +1,5 @@
 {
-  "description": "Records validated against the key records in keys.json (04), knowing the kinds 04 §7 lists and these kinds from kinds.json: post, comment, statement, note, article, profile, follow, reaction, ticket, listing, card, correction, kind-info, payment-methods, encryption-key, channel-message, wrap, message. In facets, bodies with the facets a client shows of them (08 §8), each with the text it covers.",
+  "description": "Records validated against the key records in keys.json (04), knowing the kinds 04 §7 lists and these kinds from kinds.json: post, comment, statement, note, article, profile, follow, reaction, ticket, listing, card, correction, kind-info, payment-methods, encryption-key, channel-message, wrap, message, site. In facets, bodies with the facets a client shows of them (08 §8), each with the text it covers.",
   "kinds": {
     "post": "bafkreiavbgmyjg4owdzanu3mpk2olj4iglmmnlj3rlp6jixaw5jbvq62nu",
     "comment": "bafkreif4aszevpdqvqypss5mz4xscys5h4aqzz72uzis6dy4nynrkny44i",
@@ -18,7 +18,8 @@
     "encryption-key": "bafkreifxboc2vun7f4ss545kwompozxaytxrcullkd76hqtylcezvr2t5y",
     "channel-message": "bafkreia5ui6tp5qvov6r3fffrpqamtjdzfskmdgwfty7h6bxjps5wwf7ny",
     "wrap": "bafkreibpnt5kolzu4xqccxa3ywiul4s5s6gplggciipkkamlddm5hq3frq",
-    "message": "bafkreiab5xmajkn6lv6273z55wno5o5iig7svwxpxobg3y6kkpo5bau4p4"
+    "message": "bafkreiab5xmajkn6lv6273z55wno5o5iig7svwxpxobg3y6kkpo5bau4p4",
+    "site": "bafkreidjrzrj6bx7v2qudblvvxaihrt7c4gy6jgruhxgb4ixrfvp2ozh3m"
   },
   "cases": [
     {
@@ -634,6 +635,149 @@
         "valid": false,
         "code": "invalid",
         "reason": "invalid: body.methods: must have at least 1 elements",
+        "unresolved": false
+      }
+    },
+    {
+      "name": "a site, its manifest in sites.json, at the slot \"\": valid",
+      "record": {
+        "id": "bafkreif6shtvgqpkxi6t2frice7lekvbipevq4mm6qqih52nwhmhkyo4vy",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreifconqyj7jpjjy2b3hx4ikg2f54nlegv45fhlud6jnfz66zpokmfy",
+        "kind": "bafkreidjrzrj6bx7v2qudblvvxaihrt7c4gy6jgruhxgb4ixrfvp2ozh3m",
+        "published": "2025-12-07T00:06:41.910Z",
+        "updated": "2025-12-07T00:06:41.910Z",
+        "slot": "",
+        "body": {
+          "manifest": {
+            "cid": "bafkreifarrv3vprdhqce5hwm7lez2pjdcdagbc7wgp325nxy5cevpqwlfe",
+            "size": 693
+          },
+          "servers": [
+            "https://blossom.example"
+          ],
+          "title": "Heidi's notes"
+        },
+        "sig": "OS6e5uwDKt4gEhctBmLPyDtPYBHduzj0z1e75w1wCLwg_5lE7EwjQ6Jwpmc-2qwpiXWEAwjFHCOQx3sZSNEDoxnyPv1DTCxeWR45bO48hlM4CMMEMk3PhXbgt_U-o9s8evpVVMlfYXg80_zyMNhyEErh1Lbz1r58oPeFBuK-2BHm26ibss4_TSJRsvKUaUB1USMXAuHT595mtSY8zntLirLUbjCfQ-brfzBNBUs0RlkEXYF3EDnPU1D5xMxKKpF2sGZIvvEZQtEKN_xXYxzEI0ozGXF_8wteEVr5dFm_nOE8ias76HLwtzwYpSjQCWw1V2UeNRXCWS1SuSIA2K4as9mlxjDNvsGl1a2xJ11078GN72aA1bBzOTpQpGpu3NxPEiitHdXbHsWgyPZSpVHdXD-6zqxxyJoQRLOq-tq00_rVVfTTaepkh3_JMjnaslVia0yyzIM2xNL9ONhdLf0HGPnHmV0zU3h1Yir6M7rQY7ycZ1G1jkKYehhQZSZFacfHynNB8VO8tZdq-Q_wNzBWtvmwOjvYrAu5dYclDl4zWzaOrJS57mGDkVeUbEL_Akl5A0VEZtTSFH-onPr6y7JKthPm9m0T3Bs7L7vLV2OZomRTaf0pTL_qkjLowXV3qJVpC-SUbp-_omuEMf3hrbuihzNzmEEkYgDSTJWP5ucVO7F3nxPJ1U-1D1VjQd9d0akLXpRUKNHpW7x7651OeuyS6c4Eo8W3tM1j6EIpFClt4tPUT2Ze-yIzDmQms6YX8ETuvF9rEsMYPvsx8HbYjvqtHmbbrfnQ_NI3PzgbP_nwvbRefvfH7OWjQuJNsYxj-SShr2TQp3d305ttHvG_27s2Fot3g7YUiGwZU1aZOOYz8wAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": true,
+        "signer": "bafkreifconqyj7jpjjy2b3hx4ikg2f54nlegv45fhlud6jnfz66zpokmfy",
+        "warn": false
+      }
+    },
+    {
+      "name": "a site by name, copied from another site, with where its source is: valid",
+      "record": {
+        "id": "bafkreidspqgldaxkm3evg5w5qy6xk353vq2z4hp6yxz2dyerhgmjkloqou",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreifconqyj7jpjjy2b3hx4ikg2f54nlegv45fhlud6jnfz66zpokmfy",
+        "kind": "bafkreidjrzrj6bx7v2qudblvvxaihrt7c4gy6jgruhxgb4ixrfvp2ozh3m",
+        "published": "2025-12-07T00:06:41.920Z",
+        "updated": "2025-12-07T00:06:41.920Z",
+        "slot": "my-notes",
+        "body": {
+          "manifest": {
+            "cid": "bafkreifarrv3vprdhqce5hwm7lez2pjdcdagbc7wgp325nxy5cevpqwlfe",
+            "size": 693
+          },
+          "servers": [
+            "https://blossom.example"
+          ],
+          "title": "Heidi's notes",
+          "summary": "What I learn",
+          "source": "https://git.example/notes",
+          "copiedFrom": "https://ivy.example/"
+        },
+        "sig": "OWHVHz0F7tdpTYZWsnGVUrePkrPoHubsQWFE6dP_UtudXQ7-0_89dHDTdR__PQNN0FfI_y8ovU1TcwS6nKwmVuO02j5XJEHZOJrILQqRMGMZCAN0j1Hrva56TyHhWfXDyZV3EPUDHY1QTmcRKbHs1II-8VQw25LTz7Xt2lo6LjsRgweP3jGnWb_BYvn9hoZd68WeiZX2s-_W5xJo1101f2f2KTUjup28UsbVCJ7AFryaDJ5n23aJx67Bg3nGtjKQ14jt857Du8q9zV6ZtfjQTRA03vyBElIJPIyhtpQedJTAlfX7Z9ExPsMFR3A2XpmP0tuIh0pnKlx3kZldMvU9SkNYgWWtX_YQcRh9peMIzG1eDooXDI1I1FUmCpum6kxthshAWh2JyPp-5qfqxXAzl7yDIeIgqBl6ul8jUCnVHeA_WXJy_OXNvRdThOpBMeQliChXitRpidLHO3l9Aj7gpfFRN8SpKf_3VVKN9Z3UMJjU25d-DCtOS6rYnPGUeiBQTYmy51eSWi7V8Wi5hMXM5lLZxO7_KLlnYK0yIp9d096d80JponCmmxiTP3IL0srOM2w-q6J5ORfL3I2Rhh14imKL5SxJPFc4xaEZXVSu_aIsDLKhKYVAoy7CG2lJrvNnk5CFm1cZHILoILvpZ7ajAe_MhzX7uhuZw5XD2PLyyHxdc8uYySJFPE-JP66_d3oO-Nn0GqRs2jc7B3kU_dhkjIMtMusq9XNxHZQruyVxxJkSFGq4dFTv_MV3qX_vaWSeKvslicnj0TOEViL06ik453ir5FcIeVrmazOLvI0MxFQoli63NT5ppnzOyim-eeUqayiJwNwpDIeqE1lpwmPszUeWdvE_foMauj2MsgnwgAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": true,
+        "signer": "bafkreifconqyj7jpjjy2b3hx4ikg2f54nlegv45fhlud6jnfz66zpokmfy",
+        "warn": false
+      }
+    },
+    {
+      "name": "a site whose name has a capital: invalid",
+      "record": {
+        "id": "bafkreibolvaqp526nyrox7pisbkggchw3vkdioljs2wf5yt3u7v3tdmbrq",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreifconqyj7jpjjy2b3hx4ikg2f54nlegv45fhlud6jnfz66zpokmfy",
+        "kind": "bafkreidjrzrj6bx7v2qudblvvxaihrt7c4gy6jgruhxgb4ixrfvp2ozh3m",
+        "published": "2025-12-07T00:06:41.930Z",
+        "updated": "2025-12-07T00:06:41.930Z",
+        "slot": "Notes",
+        "body": {
+          "manifest": {
+            "cid": "bafkreifarrv3vprdhqce5hwm7lez2pjdcdagbc7wgp325nxy5cevpqwlfe",
+            "size": 693
+          },
+          "servers": [
+            "https://blossom.example"
+          ],
+          "title": "Heidi's notes"
+        },
+        "sig": "OaF6h9Ne63G60xczY9STa2V7uhHbyseejZdQ_PUNkbPdpTis366TMqKj5as2lcJwhWbyfMxxMEw_7XYZPJeg6WWtSah7vKoesihJfGRbZVlms08Ml4rNyZn8nmGdzFAckja1K4_ssi4iKDfPntnd014FJxMmElMA1KUe1SNvMIIsxWcScYXRKujINs_Gdk8X6SvYQpCtJs4TfIA47yZHhkz2is-ogRumt1xMVOZpZLtI5lgpE_TKUKYM4spRnrPjIozSDs0h2Ns3WPW-XrXkyKN5L8ZYmVgIoFdbGymD2MBJJRsZkjTYmAz0m5IHw9UCR6YKb6N8Uu3NeUM2uHjUgQ3GMk87PbFlrww7KztWuzFneMbiiZ6TDKVoUz-lodLmzmZMi9CokVTDCdflxiaQjD8Xye73DC42PlqlD-O142SteyQYqP2t9oUUz2oNrKeUpGmvCUOVRfPvrpzelOMwkk5h3yxqMOhXTVFjkTLpESPhTBG2JMTzE036BQFa9CR9FmuTxZ_vj9dH7tDlBP7a6fqdwTdOXxZfXXBR1nVR_4JJ1vKnldX2Kp4dr7sU0tVcu0alxZbC2V0E1IiafN518kAp9f4ncRGYQyHk0JrMYI1vf2z6TN76hXW99kdVEwiJGGrKpwJ-dX28JELPCKGmZidzHXW4FXxFDULcLfP-Aj1-yLH4h1dHA4JLlPyu1cY5z_GdZlj0rU3ZtdFf5c3BbfpMMQ8hyBv8yiOsUg5InWpOSvz1IWaebma3-_9yLlizkF59j7xFxT9yaKbJBnWfulQ8aNrPbZYn3I7PejTzK-o8SFYdaId2U5r7VlHbjOGPv0K0ZT2pq-niTtLtXde0O3YtQs8Y5A5mkmAMWhzFNagAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": false,
+        "code": "invalid",
+        "reason": "invalid: slot: must match the pattern \"([a-z0-9]+(-[a-z0-9]+)*)?\"",
+        "unresolved": false
+      }
+    },
+    {
+      "name": "a site that gives only its manifest's CID: invalid, as it needs a size too",
+      "record": {
+        "id": "bafkreieeoyelid3hi4of7dlueesku7nyxcucvkjlioraoickof3iwdljyy",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreifconqyj7jpjjy2b3hx4ikg2f54nlegv45fhlud6jnfz66zpokmfy",
+        "kind": "bafkreidjrzrj6bx7v2qudblvvxaihrt7c4gy6jgruhxgb4ixrfvp2ozh3m",
+        "published": "2025-12-07T00:06:41.940Z",
+        "updated": "2025-12-07T00:06:41.940Z",
+        "slot": "notes",
+        "body": {
+          "manifest": {
+            "cid": "bafkreifarrv3vprdhqce5hwm7lez2pjdcdagbc7wgp325nxy5cevpqwlfe"
+          },
+          "servers": [
+            "https://blossom.example"
+          ],
+          "title": "Heidi's notes"
+        },
+        "sig": "Obv7MtbQiOL7fsJBiCtj0ZXRJnxhAw_HACTjbWI6Eks9ZYP-3OT8y7oCYfRW_CLdVZytibM97mOrDNYZEmPLTks64SJOm7LNRplacV14_xSHjtzSwtjsbZEe-i1FnlrA7y-NFst_oJyaDFcX20ZZF2lU0y2BvFNTyF1eJNl_VZZF0_paaNGs0Q-2Md-vwUrQeWW9yAUNiUU5LGVCZ4n-x3ltgUi0Gmi_pk6fZjeqs0JsY9nmXMXqfzEZ0XNCcoU3CxZU0E0fZYTCsvTtbY85LyeoH9TKcBmdX5lFgbGbCDtJLMF4suptI-s_PkgXQUhmuJQGPh3hb2qMkcQ3Twv9lMsh8WnUqwjMWWiQcQLW0uUxhgTYqKg2JIb7yHLWi_Q0adZmAGjbKDbIl9cT5adDcKTq2Y36LSJFoczKFdRHW6phbGJt2MnbD0fUIYeHbpBkVK4VN3_o2WFKXuUi2Bj84T-JIJiPWi1rSMxZaqZD02qL6OJsMvmmsU-1uUm8JQ3lKWMx6uJP5ixsy6RayOEmKeruKv_GaHZZNER3xWovskJybjRkiHlM-1WZTWMWJR37SiQZ6PwVtHoahjdef22z-R0mXNGSHuluwxENcluDwr5bUXrvrNmNIdFT9tbOjQ7tnEwmyCO2pCMa2KLsc9rW69FNfbW8hozlqYmrS2SNVdVcWbzFZOfm_pOScajvL3aBKW-T3lue0q9MO4WbwDNRZ1EK29YMqo-BQLTGykeVJq4ZZjQkRJK9Mez-KUXxtlYazEDTJrAIOcpDm27nF_veMWbSiwC5mnP5Gr-Q04MyGUNUmqJlcKrvULdE6J45MzjOZvhI9-tEwkSgDTzn8SrAos4GteK094vUzpuGWmCyBbIAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": false,
+        "code": "invalid",
+        "reason": "invalid: body.manifest: missing size",
+        "unresolved": false
+      }
+    },
+    {
+      "name": "a site with no servers: invalid",
+      "record": {
+        "id": "bafkreiftdzbxsepieunklt5rq2i33epdwkvh7vfze7fgik34gfoeq5vrq4",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreifconqyj7jpjjy2b3hx4ikg2f54nlegv45fhlud6jnfz66zpokmfy",
+        "kind": "bafkreidjrzrj6bx7v2qudblvvxaihrt7c4gy6jgruhxgb4ixrfvp2ozh3m",
+        "published": "2025-12-07T00:06:41.950Z",
+        "updated": "2025-12-07T00:06:41.950Z",
+        "slot": "notes",
+        "body": {
+          "manifest": {
+            "cid": "bafkreifarrv3vprdhqce5hwm7lez2pjdcdagbc7wgp325nxy5cevpqwlfe",
+            "size": 693
+          },
+          "servers": [],
+          "title": "Heidi's notes"
+        },
+        "sig": "OZ6xITyeA_9oyRmFbCggDGaMzTh9Ya7mPUK5kUhZlICaYa8rKiRfmVj7f6jcl4c3mbHsI2z5iMmels8hhn7mnnpqJMWgBp9nHWU26O7mKfZALbBtC_9APvNam7SylLtji0qxsTUf_x0KLhJNRZZY_Ho-K5Wlv4aemaoVXqpyW4cow-JQSTzRbt-YkvZmnRVJbPUcBFPZzLrieTE6DtNTV_HijI7PBpQoWZTLkzeXQlV5Oa3UyS9JQ6h9M5Umwz0AiZEZBr9zEUjdHF-tCY1uHWeVVdD6955sXnufVeMjCYqF6aOu3Wl7Vcoq_H3vfQNoIOnDoMGtzYFYhmfkXDhjGOIb5L4ra_HCh7dBxXMmJ2p1y4Xg8LwprrH1ILwfAytSYavl3ycjedSihUxuz1oIu6UtciDschycF8kSLFmNI5iqK1_uM26luhV1qLZ8ODHEYiC4ungrTt6s1vZk-kKERG4OTEG9TJ1m-fGwNhWYfittOVWQHZ7z7VI9ZrrsxTXvljsRsNRN-aiSsFMl_TlrgRRJKgnSBsruG00eOSEhvlOJ5euyUu7J84o1iLbm2JAdqY8wZBTZ5GXT7sRriAZQjc_5KXR5LZW8D1ki-18Y1kl1XSkuBqBv9T6ou91ANPC03QqJEm8M9iVGonlZBLUZQ6qqjutbO5iq8T0i43PgKNy_AWunPFK4kZ3IGT5qW7Zm482CBn6RibosQdxfQvtEse0yjZDXCZ266YlE38OZWW9gRqxDaG455kksSY1vgc5fXU1Hv1VGb3OVBlGcLZgrpx-CliIxHR5Li0yUIhxVx9EEh-CptrN1sFeRlgWVVBS8a5qjbBdyEEtgqEQtlJrE6fAtHkTKd3BEtxZK6rBSAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": false,
+        "code": "invalid",
+        "reason": "invalid: body.servers: must have at least 1 elements",
         "unresolved": false
       }
     },

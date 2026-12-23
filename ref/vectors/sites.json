@@ -1,0 +1,487 @@
+{
+  "description": "Manifests of sites (11 §2): the text whose UTF-8 bytes were fetched, what the site's record says of them, and whether they are a valid manifest. And requests for paths in sites (11 §4), as they are in a URL, with the status and the path of the file each is answered with, or where it redirects.",
+  "manifests": [
+    {
+      "name": "the site in Heidi's record in records.json",
+      "text": "{\"files\":{\"/404.html\":{\"cid\":\"bafkreia24bck7xozwzu7bjps7oso2a4phrx373badbnoqismnppoxkkvr4\",\"size\":39,\"type\":\"text/html\"},\"/about\":{\"cid\":\"bafkreifhootg56y26u4dzcwwxwru7ralwburqpvxmncuv2e4rncrfqru4m\",\"size\":35,\"type\":\"text/html\"},\"/app.js\":{\"cid\":\"bafkreieomcn3ohbaxbmmo7yot6ilweyz3ochpmj7t6lf6gq6dbjex5iiqe\",\"size\":11,\"type\":\"text/javascript\"},\"/blog/index.html\":{\"cid\":\"bafkreicgb75f5ezbwo73ngleddzdyenvf63itaffo3eoclz5xynqkixsra\",\"size\":34,\"type\":\"text/html\"},\"/index.html\":{\"cid\":\"bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui\",\"size\":35,\"type\":\"text/html\"},\"/über uns.html\":{\"cid\":\"bafkreihbbsnnii6cwkyqvltuwdzmjsc7gej55goggmcamo2hdj7khflqkq\",\"size\":39,\"type\":\"text/html\"}}}",
+      "manifest": {
+        "cid": "bafkreifarrv3vprdhqce5hwm7lez2pjdcdagbc7wgp325nxy5cevpqwlfe",
+        "size": 693
+      },
+      "valid": true
+    },
+    {
+      "name": "one with a fallback, and members a later version added",
+      "text": "{\"fallback\":\"/index.html\",\"files\":{\"/index.html\":{\"cid\":\"bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui\",\"later\":1,\"size\":35,\"type\":\"text/html\"}},\"later\":[\"x\"]}",
+      "manifest": {
+        "cid": "bafkreiagvtrywtj54h5vfjmnamykofoxih3j5iaaffciojbsimjz2qis5e",
+        "size": 173
+      },
+      "valid": true
+    },
+    {
+      "name": "an empty file",
+      "text": "{\"files\":{\"/empty.txt\":{\"cid\":\"bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku\",\"size\":0,\"type\":\"text/plain\"}}}",
+      "manifest": {
+        "cid": "bafkreifw7s7d34msncvzy7qx66omnhzpbojlamj5zrn27jtoiyejfexrfm",
+        "size": 123
+      },
+      "valid": true
+    },
+    {
+      "name": "a file whose CID is of a type this version doesn't support",
+      "text": "{\"files\":{\"/index.html\":{\"cid\":\"bafkrmiaha4dqobyha4dqobyha4dqobyha4dqobyha4dqobyha4dqobyha4\",\"size\":35,\"type\":\"text/html\"}}}",
+      "manifest": {
+        "cid": "bafkreialfm3djg5wki6cddftiydugwrntndapwn67h3ff7u3p5pqdqtela",
+        "size": 124
+      },
+      "valid": true
+    },
+    {
+      "name": "a file at \"/.well-known/ankh\"",
+      "text": "{\"files\":{\"/.well-known/ankh\":{\"cid\":\"bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui\",\"size\":35,\"type\":\"text/html\"}}}",
+      "manifest": {
+        "cid": "bafkreibg7lllblebttp7dl2gmdzc2p4utyt4nuhbttvzhwvtnfup3a3zz4",
+        "size": 130
+      },
+      "valid": true
+    },
+    {
+      "name": "a file at \"/100%.html\"",
+      "text": "{\"files\":{\"/100%.html\":{\"cid\":\"bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui\",\"size\":35,\"type\":\"text/html\"}}}",
+      "manifest": {
+        "cid": "bafkreiegi7r7ywz6viexaaklfgujfi3iqf22z3jlopjt64jy6i7sb2jgnm",
+        "size": 123
+      },
+      "valid": true
+    },
+    {
+      "name": "not in canonical form: a space",
+      "text": "{\"files\": {\"/404.html\":{\"cid\":\"bafkreia24bck7xozwzu7bjps7oso2a4phrx373badbnoqismnppoxkkvr4\",\"size\":39,\"type\":\"text/html\"},\"/about\":{\"cid\":\"bafkreifhootg56y26u4dzcwwxwru7ralwburqpvxmncuv2e4rncrfqru4m\",\"size\":35,\"type\":\"text/html\"},\"/app.js\":{\"cid\":\"bafkreieomcn3ohbaxbmmo7yot6ilweyz3ochpmj7t6lf6gq6dbjex5iiqe\",\"size\":11,\"type\":\"text/javascript\"},\"/blog/index.html\":{\"cid\":\"bafkreicgb75f5ezbwo73ngleddzdyenvf63itaffo3eoclz5xynqkixsra\",\"size\":34,\"type\":\"text/html\"},\"/index.html\":{\"cid\":\"bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui\",\"size\":35,\"type\":\"text/html\"},\"/über uns.html\":{\"cid\":\"bafkreihbbsnnii6cwkyqvltuwdzmjsc7gej55goggmcamo2hdj7khflqkq\",\"size\":39,\"type\":\"text/html\"}}}",
+      "manifest": {
+        "cid": "bafkreihsclv2am4pwmcwgrj47ejjxl2ryunrojnhkrcxdkrz2xqz7tkmn4",
+        "size": 694
+      },
+      "valid": false,
+      "reason": "manifest: not in canonical form"
+    },
+    {
+      "name": "a path twice",
+      "text": "{\"files\":{\"/a\":{\"cid\":\"bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui\",\"size\":35,\"type\":\"text/html\"},\"/a\":{\"cid\":\"bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui\",\"size\":35,\"type\":\"text/html\"}}}",
+      "manifest": {
+        "cid": "bafkreidopxystjimztaacro7v5kmfrsdyznp3iyqoejqmpd3n5noktt3sy",
+        "size": 219
+      },
+      "valid": false,
+      "reason": "manifest: not in canonical form"
+    },
+    {
+      "name": "not JSON",
+      "text": "<!doctype html>",
+      "manifest": {
+        "cid": "bafkreih6e3cz5enmrxtjjmstdxb33qnx7l2hdu6x4tqaq4fpmd27ekexzm",
+        "size": 15
+      },
+      "valid": false,
+      "reason": "manifest: not UTF-8 JSON"
+    },
+    {
+      "name": "no files",
+      "text": "{\"files\":{}}",
+      "manifest": {
+        "cid": "bafkreifk4wtr3n6nii4c552j7b6kqr3ijwouuul4zarv6u7kgg6uslbvo4",
+        "size": 12
+      },
+      "valid": false,
+      "reason": "manifest.files: must be an object with at least one file"
+    },
+    {
+      "name": "files as an array",
+      "text": "{\"files\":[{\"cid\":\"bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui\",\"size\":35,\"type\":\"text/html\"}]}",
+      "manifest": {
+        "cid": "bafkreih23iforrhndxduodnxk6croyhwnkriv54xh3vchd24w3skmldvym",
+        "size": 110
+      },
+      "valid": false,
+      "reason": "manifest.files: must be an object with at least one file"
+    },
+    {
+      "name": "a fallback that isn't a file",
+      "text": "{\"fallback\":\"/app.html\",\"files\":{\"/index.html\":{\"cid\":\"bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui\",\"size\":35,\"type\":\"text/html\"}}}",
+      "manifest": {
+        "cid": "bafkreid77hzvo4jwixerpzzkknvgg5wlorces6c57sq2ukc2radscl3hom",
+        "size": 147
+      },
+      "valid": false,
+      "reason": "manifest.fallback: must be a path in files"
+    },
+    {
+      "name": "a file at \"index.html\"",
+      "text": "{\"files\":{\"index.html\":{\"cid\":\"bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui\",\"size\":35,\"type\":\"text/html\"}}}",
+      "manifest": {
+        "cid": "bafkreigkbazjokesq62jsm7fqbmykliizdqjvljutomngdo3giqi7yamfa",
+        "size": 123
+      },
+      "valid": false,
+      "reason": "manifest.files[\"index.html\"]: not a path"
+    },
+    {
+      "name": "a file at \"/\"",
+      "text": "{\"files\":{\"/\":{\"cid\":\"bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui\",\"size\":35,\"type\":\"text/html\"}}}",
+      "manifest": {
+        "cid": "bafkreiffw472klmmgv47dg3xbpkc22rm26nohky2ierhcbar4qwz6tjy6m",
+        "size": 114
+      },
+      "valid": false,
+      "reason": "manifest.files[\"/\"]: not a path"
+    },
+    {
+      "name": "a file at \"/blog/\"",
+      "text": "{\"files\":{\"/blog/\":{\"cid\":\"bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui\",\"size\":35,\"type\":\"text/html\"}}}",
+      "manifest": {
+        "cid": "bafkreifzxayb6ageeds45m7dsutndwtgraduzadi5hmijx6i6zlnuwqmmu",
+        "size": 119
+      },
+      "valid": false,
+      "reason": "manifest.files[\"/blog/\"]: not a path"
+    },
+    {
+      "name": "a file at \"//index.html\"",
+      "text": "{\"files\":{\"//index.html\":{\"cid\":\"bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui\",\"size\":35,\"type\":\"text/html\"}}}",
+      "manifest": {
+        "cid": "bafkreihql5v4dehmsrcxp7srykflf74lxce5egymzmz3l6crppq7kmffje",
+        "size": 125
+      },
+      "valid": false,
+      "reason": "manifest.files[\"//index.html\"]: not a path"
+    },
+    {
+      "name": "a file at \"/../index.html\"",
+      "text": "{\"files\":{\"/../index.html\":{\"cid\":\"bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui\",\"size\":35,\"type\":\"text/html\"}}}",
+      "manifest": {
+        "cid": "bafkreidviwvr5oqjswvrqsrtou7xbaxfswgm5u257fahg6dyrprpeevn24",
+        "size": 127
+      },
+      "valid": false,
+      "reason": "manifest.files[\"/../index.html\"]: not a path"
+    },
+    {
+      "name": "a file at \"/a\\\\b\"",
+      "text": "{\"files\":{\"/a\\\\b\":{\"cid\":\"bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui\",\"size\":35,\"type\":\"text/html\"}}}",
+      "manifest": {
+        "cid": "bafkreiagtp5n2uudi5btguipcamtp6prnnpt7elrpyhy2asjcd54ujiaeq",
+        "size": 118
+      },
+      "valid": false,
+      "reason": "manifest.files[\"/a\\\\b\"]: not a path"
+    },
+    {
+      "name": "a file at \"/a\\nb\"",
+      "text": "{\"files\":{\"/a\\nb\":{\"cid\":\"bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui\",\"size\":35,\"type\":\"text/html\"}}}",
+      "manifest": {
+        "cid": "bafkreifafdgrov2ucwsoae45vg5plvxteame5gxyqnbcdhshe24rkycfea",
+        "size": 118
+      },
+      "valid": false,
+      "reason": "manifest.files[\"/a\\nb\"]: not a path"
+    },
+    {
+      "name": "a file without its size",
+      "text": "{\"files\":{\"/index.html\":{\"cid\":\"bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui\",\"type\":\"text/html\"}}}",
+      "manifest": {
+        "cid": "bafkreichllyel2mu5zza3vumpzyy4kkhoil33l564ixgrkzo2jh6x6tcci",
+        "size": 114
+      },
+      "valid": false,
+      "reason": "manifest.files[\"/index.html\"].size: must be an integer from 0"
+    },
+    {
+      "name": "a file without its type",
+      "text": "{\"files\":{\"/index.html\":{\"cid\":\"bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui\",\"size\":35}}}",
+      "manifest": {
+        "cid": "bafkreic7wix3u2l3dysxy64woanqevrvky2wxm4mjx4bned65lzqfagi2i",
+        "size": 105
+      },
+      "valid": false,
+      "reason": "manifest.files[\"/index.html\"].type: must be a media type, lowercase, without parameters"
+    },
+    {
+      "name": "a type with a parameter",
+      "text": "{\"files\":{\"/index.html\":{\"cid\":\"bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui\",\"size\":35,\"type\":\"text/html; charset=utf-8\"}}}",
+      "manifest": {
+        "cid": "bafkreifqtbjeq4lvvb3u5svptws5osfozzk3rwkq4a3sgkkb7xdpj7opia",
+        "size": 139
+      },
+      "valid": false,
+      "reason": "manifest.files[\"/index.html\"].type: must be a media type, lowercase, without parameters"
+    },
+    {
+      "name": "a CID in hex",
+      "text": "{\"files\":{\"/index.html\":{\"cid\":\"54e3d5de8feee2f0a5cfeb08f867556c300a419b606b5f9b2dc4b33f94bee4a2\",\"size\":35,\"type\":\"text/html\"}}}",
+      "manifest": {
+        "cid": "bafkreicoua2hbd62hr6db6szzwjj2scajoxvrvrmc4opvpgzdcutpwywzm",
+        "size": 129
+      },
+      "valid": false,
+      "reason": "manifest.files[\"/index.html\"].cid: must be a CID"
+    }
+  ],
+  "paths": [
+    {
+      "name": "with a 404.html",
+      "manifest": {
+        "files": {
+          "/index.html": {
+            "cid": "bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui",
+            "size": 35,
+            "type": "text/html"
+          },
+          "/about": {
+            "cid": "bafkreifhootg56y26u4dzcwwxwru7ralwburqpvxmncuv2e4rncrfqru4m",
+            "size": 35,
+            "type": "text/html"
+          },
+          "/blog/index.html": {
+            "cid": "bafkreicgb75f5ezbwo73ngleddzdyenvf63itaffo3eoclz5xynqkixsra",
+            "size": 34,
+            "type": "text/html"
+          },
+          "/über uns.html": {
+            "cid": "bafkreihbbsnnii6cwkyqvltuwdzmjsc7gej55goggmcamo2hdj7khflqkq",
+            "size": 39,
+            "type": "text/html"
+          },
+          "/app.js": {
+            "cid": "bafkreieomcn3ohbaxbmmo7yot6ilweyz3ochpmj7t6lf6gq6dbjex5iiqe",
+            "size": 11,
+            "type": "text/javascript"
+          },
+          "/404.html": {
+            "cid": "bafkreia24bck7xozwzu7bjps7oso2a4phrx373badbnoqismnppoxkkvr4",
+            "size": 39,
+            "type": "text/html"
+          }
+        }
+      },
+      "requests": [
+        {
+          "target": "/",
+          "expected": {
+            "status": 200,
+            "path": "/index.html"
+          }
+        },
+        {
+          "target": "/index.html",
+          "expected": {
+            "status": 200,
+            "path": "/index.html"
+          }
+        },
+        {
+          "target": "/about",
+          "expected": {
+            "status": 200,
+            "path": "/about"
+          }
+        },
+        {
+          "target": "/about/",
+          "expected": {
+            "status": 404,
+            "path": "/404.html"
+          }
+        },
+        {
+          "target": "/about?x=1",
+          "expected": {
+            "status": 200,
+            "path": "/about"
+          }
+        },
+        {
+          "target": "/blog",
+          "expected": {
+            "status": 308,
+            "location": "/blog/"
+          }
+        },
+        {
+          "target": "/blog?page=2",
+          "expected": {
+            "status": 308,
+            "location": "/blog/?page=2"
+          }
+        },
+        {
+          "target": "/blog/",
+          "expected": {
+            "status": 200,
+            "path": "/blog/index.html"
+          }
+        },
+        {
+          "target": "/%C3%BCber%20uns.html",
+          "expected": {
+            "status": 200,
+            "path": "/über uns.html"
+          }
+        },
+        {
+          "target": "/%61bout",
+          "expected": {
+            "status": 200,
+            "path": "/about"
+          }
+        },
+        {
+          "target": "/About",
+          "expected": {
+            "status": 404,
+            "path": "/404.html"
+          }
+        },
+        {
+          "target": "/none",
+          "expected": {
+            "status": 404,
+            "path": "/404.html"
+          }
+        },
+        {
+          "target": "/%ff",
+          "expected": {
+            "status": 404
+          }
+        },
+        {
+          "target": "/%",
+          "expected": {
+            "status": 404
+          }
+        }
+      ]
+    },
+    {
+      "name": "with a fallback",
+      "manifest": {
+        "files": {
+          "/index.html": {
+            "cid": "bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui",
+            "size": 35,
+            "type": "text/html"
+          },
+          "/about": {
+            "cid": "bafkreifhootg56y26u4dzcwwxwru7ralwburqpvxmncuv2e4rncrfqru4m",
+            "size": 35,
+            "type": "text/html"
+          },
+          "/blog/index.html": {
+            "cid": "bafkreicgb75f5ezbwo73ngleddzdyenvf63itaffo3eoclz5xynqkixsra",
+            "size": 34,
+            "type": "text/html"
+          },
+          "/über uns.html": {
+            "cid": "bafkreihbbsnnii6cwkyqvltuwdzmjsc7gej55goggmcamo2hdj7khflqkq",
+            "size": 39,
+            "type": "text/html"
+          },
+          "/app.js": {
+            "cid": "bafkreieomcn3ohbaxbmmo7yot6ilweyz3ochpmj7t6lf6gq6dbjex5iiqe",
+            "size": 11,
+            "type": "text/javascript"
+          },
+          "/404.html": {
+            "cid": "bafkreia24bck7xozwzu7bjps7oso2a4phrx373badbnoqismnppoxkkvr4",
+            "size": 39,
+            "type": "text/html"
+          }
+        },
+        "fallback": "/index.html"
+      },
+      "requests": [
+        {
+          "target": "/about",
+          "expected": {
+            "status": 200,
+            "path": "/about"
+          }
+        },
+        {
+          "target": "/blog",
+          "expected": {
+            "status": 308,
+            "location": "/blog/"
+          }
+        },
+        {
+          "target": "/none",
+          "expected": {
+            "status": 200,
+            "path": "/index.html"
+          }
+        },
+        {
+          "target": "/none/deeper?x=1",
+          "expected": {
+            "status": 200,
+            "path": "/index.html"
+          }
+        },
+        {
+          "target": "/%ff",
+          "expected": {
+            "status": 404
+          }
+        }
+      ]
+    },
+    {
+      "name": "with neither",
+      "manifest": {
+        "files": {
+          "/index.html": {
+            "cid": "bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui",
+            "size": 35,
+            "type": "text/html"
+          },
+          "/about": {
+            "cid": "bafkreifhootg56y26u4dzcwwxwru7ralwburqpvxmncuv2e4rncrfqru4m",
+            "size": 35,
+            "type": "text/html"
+          },
+          "/blog/index.html": {
+            "cid": "bafkreicgb75f5ezbwo73ngleddzdyenvf63itaffo3eoclz5xynqkixsra",
+            "size": 34,
+            "type": "text/html"
+          },
+          "/über uns.html": {
+            "cid": "bafkreihbbsnnii6cwkyqvltuwdzmjsc7gej55goggmcamo2hdj7khflqkq",
+            "size": 39,
+            "type": "text/html"
+          },
+          "/app.js": {
+            "cid": "bafkreieomcn3ohbaxbmmo7yot6ilweyz3ochpmj7t6lf6gq6dbjex5iiqe",
+            "size": 11,
+            "type": "text/javascript"
+          }
+        }
+      },
+      "requests": [
+        {
+          "target": "/",
+          "expected": {
+            "status": 200,
+            "path": "/index.html"
+          }
+        },
+        {
+          "target": "/none",
+          "expected": {
+            "status": 404
+          }
+        }
+      ]
+    }
+  ]
+}

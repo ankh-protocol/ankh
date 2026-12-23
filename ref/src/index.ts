@@ -6,6 +6,7 @@ export * from './kinds.ts';
 export * from './publish.ts';
 export * from './record.ts';
 export * from './facets.ts';
+export * from './sites.ts';
 export * from './keys.ts';
 export * from './validate.ts';
 export * from './query.ts';

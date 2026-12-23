@@ -2041,6 +2041,149 @@
       }
     },
     {
+      "name": "site (the spec's)",
+      "definition": {
+        "name": "site",
+        "storage": "addressable",
+        "slot": {
+          "type": "string",
+          "pattern": "([a-z0-9]+(-[a-z0-9]+)*)?"
+        },
+        "types": {
+          "avatar": {
+            "type": "object",
+            "fields": {
+              "url": {
+                "type": "url",
+                "max": 2048
+              },
+              "type": {
+                "type": "string",
+                "max": 64,
+                "pattern": "image/[a-z0-9.+\\-]+"
+              },
+              "cid": {
+                "type": "cid"
+              },
+              "size": {
+                "type": "integer",
+                "min": 1,
+                "max": 131072
+              },
+              "width": {
+                "type": "integer",
+                "min": 1
+              },
+              "height": {
+                "type": "integer",
+                "min": 1
+              },
+              "thumbhash": {
+                "type": "base64url",
+                "min": 23,
+                "max": 48
+              },
+              "alt": {
+                "type": "string",
+                "max": 4000
+              }
+            },
+            "required": [
+              "url",
+              "type",
+              "cid",
+              "size",
+              "width",
+              "height",
+              "thumbhash"
+            ]
+          }
+        },
+        "fields": {
+          "manifest": {
+            "type": "object",
+            "fields": {
+              "cid": {
+                "type": "cid",
+                "index": [
+                  "exact"
+                ]
+              },
+              "size": {
+                "type": "integer",
+                "min": 1
+              }
+            },
+            "required": [
+              "cid",
+              "size"
+            ]
+          },
+          "servers": {
+            "type": "array",
+            "of": {
+              "type": "url",
+              "max": 2048
+            },
+            "min": 1,
+            "max": 8,
+            "unique": true
+          },
+          "title": {
+            "type": "string",
+            "min": 1,
+            "max": 256,
+            "index": [
+              "prefix",
+              "text"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "max": 1000,
+            "index": [
+              "text"
+            ]
+          },
+          "icon": {
+            "type": "ref",
+            "to": "avatar"
+          },
+          "source": {
+            "type": "url",
+            "max": 2048
+          },
+          "copiedFrom": {
+            "type": "url",
+            "max": 2048,
+            "index": [
+              "exact"
+            ]
+          }
+        },
+        "required": [
+          "manifest",
+          "servers"
+        ]
+      },
+      "id": "bafkreidjrzrj6bx7v2qudblvvxaihrt7c4gy6jgruhxgb4ixrfvp2ozh3m",
+      "indexes": {
+        "manifest.cid": [
+          "exact"
+        ],
+        "title": [
+          "prefix",
+          "text"
+        ],
+        "summary": [
+          "text"
+        ],
+        "copiedFrom": [
+          "exact"
+        ]
+      }
+    },
+    {
       "name": "route (the spec's example, 04 §3.4)",
       "definition": {
         "name": "route",

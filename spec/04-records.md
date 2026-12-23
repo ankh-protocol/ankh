@@ -812,6 +812,7 @@ A deletion that names an identity deletes these, if `published` ≤ its own:
 | `message` | `bafkreiab5xmajkn6lv6273z55wno5o5iig7svwxpxobg3y6kkpo5bau4p4` | regular, never published | [06 §4](06-encryption.md#4-messages) |
 | `post` | `bafkreiavbgmyjg4owdzanu3mpk2olj4iglmmnlj3rlp6jixaw5jbvq62nu` | addressable, random | §7.3 |
 | `comment` | `bafkreif4aszevpdqvqypss5mz4xscys5h4aqzz72uzis6dy4nynrkny44i` | addressable, random | §7.3 |
+| `site` | `bafkreidjrzrj6bx7v2qudblvvxaihrt7c4gy6jgruhxgb4ixrfvp2ozh3m` | addressable, `""` or the site's name | [11 §1](11-sites.md#1-the-site-record) |
 
 Relays SHOULD ship with all of them ([05 §6](05-relays.md#6-kinds)), and act
 on `key`, `auth`, `space` and `member` (§3.7). The [test

@@ -20,6 +20,7 @@ import {
   PAYMENT_METHODS_KIND,
   POST_KIND,
   PROFILE_KIND,
+  SITE_KIND,
   CHANNEL_MESSAGE_KIND,
   MESSAGE_KIND,
   WRAP_KIND,
@@ -57,6 +58,7 @@ test('the kinds the spec defines have the ids it lists (04 §3.7, §7)', () => {
   assert.equal(KIND_INFO_KIND, 'bafkreidqvsoe2u4jblymqv46rs7detwrqysi6yzqulzu3gbltoki2zivjq');
   assert.equal(POST_KIND, 'bafkreiavbgmyjg4owdzanu3mpk2olj4iglmmnlj3rlp6jixaw5jbvq62nu');
   assert.equal(COMMENT_KIND, 'bafkreif4aszevpdqvqypss5mz4xscys5h4aqzz72uzis6dy4nynrkny44i');
+  assert.equal(SITE_KIND, 'bafkreidjrzrj6bx7v2qudblvvxaihrt7c4gy6jgruhxgb4ixrfvp2ozh3m');
   for (const [name, d] of Object.entries(STANDARD_DEFINITIONS)) {
     assert.equal(d.name, name);
     assert.equal(kindOf(d), cidOf(d as unknown as Record<string, unknown>));
