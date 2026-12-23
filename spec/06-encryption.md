@@ -274,13 +274,25 @@ message it answers, `ankh:<author>/<id>`
         "url": { "type": "url", "max": 2048 },
         "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
         "cid": { "type": "cid" },
-        "size": { "type": "integer", "min": 0 },
+        "size": { "type": "integer", "min": 1, "max": 524288 },
         "width": { "type": "integer", "min": 1 },
         "height": { "type": "integer", "min": 1 },
+        "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
         "alt": { "type": "string", "max": 4000 },
-        "thumbhash": { "type": "base64url", "max": 48 }
+        "full": {
+          "type": "object",
+          "fields": {
+            "url": { "type": "url", "max": 2048 },
+            "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
+            "cid": { "type": "cid" },
+            "size": { "type": "integer", "min": 1 },
+            "width": { "type": "integer", "min": 1 },
+            "height": { "type": "integer", "min": 1 }
+          },
+          "required": ["url", "type", "cid", "size", "width", "height"]
+        }
       },
-      "required": ["url"]
+      "required": ["url", "type", "cid", "size", "width", "height", "thumbhash"]
     },
     "media": {
       "type": "union",
@@ -293,14 +305,31 @@ message it answers, `ankh:<author>/<id>`
             "url": { "type": "url", "max": 2048 },
             "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
-            "size": { "type": "integer", "min": 0 },
+            "size": { "type": "integer", "min": 1 },
             "width": { "type": "integer", "min": 1 },
             "height": { "type": "integer", "min": 1 },
-            "durationMs": { "type": "integer", "min": 0 },
+            "durationMs": { "type": "integer", "min": 1 },
+            "poster": { "type": "ref", "to": "image" },
             "alt": { "type": "string", "max": 4000 },
-            "poster": { "type": "ref", "to": "image" }
+            "renditions": {
+              "type": "array",
+              "of": {
+                "type": "object",
+                "fields": {
+                  "url": { "type": "url", "max": 2048 },
+                  "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
+                  "cid": { "type": "cid" },
+                  "size": { "type": "integer", "min": 1 },
+                  "width": { "type": "integer", "min": 1 },
+                  "height": { "type": "integer", "min": 1 }
+                },
+                "required": ["url", "type", "cid", "size", "width", "height"]
+              },
+              "min": 1,
+              "max": 8
+            }
           },
-          "required": ["url"]
+          "required": ["url", "type", "cid", "size", "width", "height", "durationMs", "poster"]
         },
         "audio": {
           "type": "object",
@@ -308,11 +337,11 @@ message it answers, `ankh:<author>/<id>`
             "url": { "type": "url", "max": 2048 },
             "type": { "type": "string", "max": 64, "pattern": "audio/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
-            "size": { "type": "integer", "min": 0 },
-            "durationMs": { "type": "integer", "min": 0 },
+            "size": { "type": "integer", "min": 1 },
+            "durationMs": { "type": "integer", "min": 1 },
             "alt": { "type": "string", "max": 4000 }
           },
-          "required": ["url"]
+          "required": ["url", "type", "cid", "size", "durationMs"]
         },
         "file": {
           "type": "object",
@@ -324,7 +353,7 @@ message it answers, `ankh:<author>/<id>`
             "name": { "type": "string", "min": 1, "max": 255 },
             "alt": { "type": "string", "max": 4000 }
           },
-          "required": ["url"]
+          "required": ["url", "type", "cid", "size", "name"]
         }
       }
     }

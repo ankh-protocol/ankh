@@ -506,12 +506,14 @@ web standard names an identity ([to do](todo.md#profiles)).
 
 ### Media are images, videos, sounds and files
 
-**A post's media is a union by `variant`; single pictures are `image`; a
-file's hash is its `cid`** ([08 §3](../spec/08-conventions.md#3-media)).
+**A post's media is a union by `variant`; single pictures are `image` or
+`avatar`; a file's hash is its `cid`** ([08 §3](../spec/08-conventions.md#3-media)).
 
 - Each variant takes only what it has: no `durationMs` on a picture, no
   `width` on a sound, and an avatar can't be a video.
 - A video's placeholder is its `poster`, an image like any other.
+- An avatar or icon is an `avatar`, an image with a lower limit and no larger
+  copy.
 - `file` takes any type: a PDF, an archive, or a picture sent as a file. The
   variant says how to present it, so a client needn't guess from `type`. It
   has no dimensions, duration or placeholder, but has a `name`, since a
@@ -526,7 +528,59 @@ file's hash is its `cid`** ([08 §3](../spec/08-conventions.md#3-media)).
 colours are truer, and at ~25 bytes it is smaller. It is bytes, so it is
 `base64url`; BlurHash needs an alphabet of its own. The cost: Nostr's
 `imeta` carries a BlurHash, and one can't be turned into the other without
-the file, so bridged media shows none.
+the file, so a bridge has to fetch it.
+
+### Heavy media is invalid
+
+**An image is at most 512 KiB, an avatar 128 KiB, and all media say their
+size, hash, dimensions and placeholder; a record that doesn't is invalid**
+([08 §3](../spec/08-conventions.md#3-media)).
+
+On Nostr, the bandwidth goes to pictures and videos that other people's apps
+didn't compress, not to events. A 4 MB photo weighs as much as 3,000 posts
+signed with Falcon-512. A platform compresses what's uploaded to it, but here
+nobody is in the middle to do so. `imeta` is optional and unchecked, so
+the readers of careless apps pay for them.
+
+- **A definition is the lever.** Relays check every record against its kind,
+  so an app that doesn't compress can't publish. Its developer learns that
+  from the first post, instead of its readers from their bills.
+- **Not advice.** If heavy images were only left unloaded, feeds would fill
+  with boxes to press, and readers would blame the client that shows them.
+- **`size` is a claim nobody checks but the reader.** Relays never fetch
+  files. A client stops at `size` and checks `cid`, so an app that lies
+  breaks its own pictures, and costs a reader no more than the limit.
+- **Required, all of it.** With dimensions and a ThumbHash, a feed never
+  jumps or shows an empty box. An app that can scale an image can make both.
+  A ThumbHash has a least length, or `""` would do.
+- **`file` is the way out.** It takes anything of any size, and loads only
+  when asked. So nothing is forbidden, only put in front of people unasked.
+- **`full` belongs to its image.** An original sent as a `file` beside it
+  would be a second attachment, with nothing to say they're one picture.
+- **Videos have no limit**, since a fair one depends on length, and types
+  can't compare fields. Their poster is what a feed loads. `renditions` let a
+  phone play a smaller copy.
+
+The limits, from 30 photos of up to 3600 × 2700, as WebP by libwebp:
+
+| | Median | Largest | Fit |
+| --- | --- | --- | --- |
+| 2048 px wide, quality 80 | 308 KiB | 888 KiB | 26 of 30 |
+| 1600 px wide, quality 80 | 193 KiB | 555 KiB | 28 of 30 |
+| 1600 px wide, quality 65 | | 442 KiB | 30 of 30 |
+| Avatar, 512 px square, quality 80 | 34 KiB | 81 KiB | 30 of 30 |
+
+JPEG came within about 10%. Better codecs will fit more in the same bytes, so
+a limit set for good only gets kinder.
+
+The costs: a picture whose bytes may change can be linked but not embedded.
+Large GIFs become videos. Bridges fetch and shrink what they carry, or send
+it as a `file` or a link. Web clients have to `fetch` images to stop at
+`size`, which an `<img>` can't, so media servers need CORS.
+
+Rejected: proxies that resize for readers. They are the platform in the
+middle again, see what everyone looks at, and serve bytes that don't match
+the author's hash.
 
 ### Posts and comments are two kinds
 

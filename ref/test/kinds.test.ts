@@ -48,15 +48,15 @@ test('the kinds the spec defines have the ids it lists (04 §3.7, §7)', () => {
   assert.equal(KEY_KIND, 'bafkreigbjg7rq4kun5ssmz3tzmq67fhf7od3yq5slfxyienjq7hcqapty4');
   assert.equal(DELETION_KIND, 'bafkreidzswnu5gkb6oqnykjgzhsxxh5ucsggqp55g7q4zcsfhtf4xg3nmi');
   assert.equal(AUTH_KIND, 'bafkreif64jqbahyzjuwlagzsvwi67o2c6a33qca4jh35dkuwnrbv7u75h4');
-  assert.equal(PROFILE_KIND, 'bafkreicexefplejnsc6ye3gxlc5i5anleowupumbttxzpbcgocgnz72may');
+  assert.equal(PROFILE_KIND, 'bafkreibkanvwoh4rt4vjq2pqjtfzz7xd2viyeuktkubpliksvqwdwe7buu');
   assert.equal(PAYMENT_METHODS_KIND, 'bafkreifo5usjyfok76e4bixrugwr7wkzcvygp5wz2nxnghpgqujg3j35wm');
   assert.equal(ENCRYPTION_KEY_KIND, 'bafkreifxboc2vun7f4ss545kwompozxaytxrcullkd76hqtylcezvr2t5y');
   assert.equal(CHANNEL_MESSAGE_KIND, 'bafkreia5ui6tp5qvov6r3fffrpqamtjdzfskmdgwfty7h6bxjps5wwf7ny');
   assert.equal(WRAP_KIND, 'bafkreibpnt5kolzu4xqccxa3ywiul4s5s6gplggciipkkamlddm5hq3frq');
-  assert.equal(MESSAGE_KIND, 'bafkreidrblstcljap3a4xritjxczxh2szfjn3kz2saqm57a4sdhyvrv6mu');
-  assert.equal(KIND_INFO_KIND, 'bafkreidjgsf6jyrp4ogejo3yabczw6jiysqii35vbi6cyzezqza35imfmu');
-  assert.equal(POST_KIND, 'bafkreia6rpkcgbfasekxycvzg5mgskpawwmjyoxo3tqsrssz6b6avuahda');
-  assert.equal(COMMENT_KIND, 'bafkreiaxr3vu66nciwposnuatrjg7krqc6t6yfrxrjjbrjlekxy3xey5lq');
+  assert.equal(MESSAGE_KIND, 'bafkreiab5xmajkn6lv6273z55wno5o5iig7svwxpxobg3y6kkpo5bau4p4');
+  assert.equal(KIND_INFO_KIND, 'bafkreidqvsoe2u4jblymqv46rs7detwrqysi6yzqulzu3gbltoki2zivjq');
+  assert.equal(POST_KIND, 'bafkreiavbgmyjg4owdzanu3mpk2olj4iglmmnlj3rlp6jixaw5jbvq62nu');
+  assert.equal(COMMENT_KIND, 'bafkreif4aszevpdqvqypss5mz4xscys5h4aqzz72uzis6dy4nynrkny44i');
   for (const [name, d] of Object.entries(STANDARD_DEFINITIONS)) {
     assert.equal(d.name, name);
     assert.equal(kindOf(d), cidOf(d as unknown as Record<string, unknown>));
@@ -194,7 +194,7 @@ test('types take only the members the table gives them (04 §3.3)', () => {
     { type: 'cid' },
     { type: 'key' },
     { type: 'url', max: 2000 },
-    { type: 'base64url', max: 1000 },
+    { type: 'base64url', min: 4, max: 1000 },
     { type: 'array', of: { type: 'string' }, min: 0, max: 3, unique: true },
     { type: 'object', fields: { a: { type: 'string' } }, required: ['a'] },
     { type: 'map', of: { type: 'integer' }, max: 5 },
@@ -363,6 +363,9 @@ test('values of each type (04 §3.3)', () => {
   bad({ type: 'base64url' }, 'AQID==', /base64url/);
   bad({ type: 'base64url' }, 'AQIE+', /base64url/);
   bad({ type: 'base64url', max: 3 }, 'AQID', /at most 3/);
+  ok({ type: 'base64url', min: 4 }, 'AQID');
+  ok({ type: 'base64url' }, '');
+  bad({ type: 'base64url', min: 1 }, '', /at least 1/);
   ok({ type: 'array', of: { type: 'integer' }, min: 1, max: 2, unique: true }, [1, 2]);
   bad({ type: 'array', of: { type: 'integer' }, max: 1 }, [1, 2], /at most 1 elements/);
   bad({ type: 'array', of: { type: 'integer' }, unique: true }, [1, 1], /twice/);

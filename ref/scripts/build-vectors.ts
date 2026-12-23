@@ -44,6 +44,17 @@ const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definit
 };
 const K = Object.fromEntries(VECTOR_KINDS.map((n) => [n, kindOf(VECTOR_DEFINITIONS[n])])) as Record<(typeof VECTOR_KINDS)[number], string>;
 
+// Media (08 §3).
+/** What every file says: where it is, its type, its hash and its size. */
+const mediaFile = (name: string, type: string, size: number) => ({ url: `https://heidi.example/${name}`, type, cid: cidOf({ file: name }), size });
+const heidiAvatar = { ...mediaFile('avatar.jpg', 'image/jpeg', 24_310), width: 400, height: 400, thumbhash: '1QcSHQRnh493V4dIh4eXh1h4kJUI', alt: 'Heidi, smiling' };
+const photo = { variant: 'image', ...mediaFile('cat.webp', 'image/webp', 183_412), width: 1600, height: 1200, thumbhash: '1QcSHQRnh493V4dIh4eXh1h4kJUI' };
+const clip = {
+  variant: 'video', ...mediaFile('cat.mp4', 'video/mp4', 31_457_280), width: 1920, height: 1080, durationMs: 42_000,
+  poster: { ...mediaFile('cat.jpg', 'image/jpeg', 96_120), width: 1280, height: 720, thumbhash: '3OcRJYB4d3h_iIeHeEh3eIhw-j3A' },
+};
+const without = (o: object, member: string) => Object.fromEntries(Object.entries(o).filter(([k]) => k !== member));
+
 // Forms a later version may add (01 §2, §4, 02 §1), which this one reads as values and can't check.
 /** A well-formed CID of these prefix bytes and a hash of 32 bytes of 7. */
 const later = (...prefix: number[]) => 'b' + b32.encode(new Uint8Array([...prefix, ...new Array(32).fill(7)]));
@@ -693,7 +704,7 @@ function keyVectors() {
       name: 'profile, from the laptop: valid',
       record: addressable(1, { at: 400_000, kind: K.profile, slot: '', body: {
           name: 'Heidi',
-          avatar: { url: 'https://heidi.example/avatar.jpg', type: 'image/jpeg', width: 400, height: 400, alt: 'Heidi, smiling' },
+          avatar: heidiAvatar,
           website: 'https://heidi.example/',
           content: 'Testing Ankh.',
         },
@@ -704,6 +715,7 @@ function keyVectors() {
       name: 'a profile whose avatar is a URL rather than an image: invalid',
       record: addressable(1, { at: 401_500, kind: K.profile, slot: '', body: { name: 'Heidi', avatar: 'https://heidi.example/avatar.jpg' } as unknown as Body }),
     },
+    { name: 'a profile whose avatar is of 131,073 bytes: invalid, though a post\'s image could be', record: addressable(1, { at: 401_550, kind: K.profile, slot: '', body: { name: 'Heidi', avatar: { ...heidiAvatar, size: 131_073 } } }) },
     { name: 'a profile whose website is no absolute URL: invalid', record: addressable(1, { at: 401_600, kind: K.profile, slot: '', body: { name: 'Heidi', website: 'heidi.example' } }) },
     {
       name: 'payment methods, a Lightning address first, then a silent-payment address and a Monero one: valid',
@@ -749,8 +761,23 @@ function keyVectors() {
     { name: 'a post mentioning a Nostr account by its nostr: URI, with no facet: valid, as a mention is a URI', record: addressable(1, { at: 403_615, kind: K.post, slot: 'n6strmzq3xkfa', body: { content: 'Thanks, fiatjaf.', mentions: [FIATJAF] } }) },
     { name: 'a post with a facet whose feature is of a variant no definition names: invalid, as the union is closed', record: addressable(1, { at: 403_620, kind: K.post, slot: 'b6oldfacetxyz', body: { content: 'hi', facets: [{ start: 0, end: 2, feature: { variant: 'bold' } }] } }) },
     { name: 'a post with a facet without its feature: invalid', record: addressable(1, { at: 403_630, kind: K.post, slot: 'nofeaturefact', body: { content: 'hi', facets: [{ start: 0, end: 2 }] } }) },
-    { name: 'a post with files of any type, a PDF and a picture sent as a file: valid', record: addressable(1, { at: 403_640, kind: K.post, slot: 'f2lesanytype3', body: { content: 'The minutes.', media: [{ variant: 'file', url: 'https://example.com/minutes.pdf', type: 'application/pdf', size: 183_204, name: 'minutes.pdf' }, { variant: 'file', url: 'https://example.com/scan.png', type: 'image/png', name: 'scan.png' }] } }) },
-    { name: 'a post with a file that has a width: invalid, as only images and videos do', record: addressable(1, { at: 403_645, kind: K.post, slot: 'f2lewidthxyz4', body: { content: 'x', media: [{ variant: 'file', url: 'https://example.com/scan.png', type: 'image/png', width: 800 }] } }) },
+    { name: 'a post with files of any type and size, a PDF and a picture sent as a file: valid', record: addressable(1, { at: 403_640, kind: K.post, slot: 'f2lesanytype3', body: { content: 'The minutes.', media: [{ variant: 'file', ...mediaFile('minutes.pdf', 'application/pdf', 183_204), name: 'minutes.pdf' }, { variant: 'file', ...mediaFile('scan.png', 'image/png', 12_400_318), name: 'scan.png' }] } }) },
+    { name: 'a post with a file that has a width: invalid, as only images and videos do', record: addressable(1, { at: 403_645, kind: K.post, slot: 'f2lewidthxyz4', body: { content: 'x', media: [{ variant: 'file', ...mediaFile('scan.png', 'image/png', 12_400_318), name: 'scan.png', width: 800 }] } }) },
+    { name: 'a post with an image of 524,288 bytes, the most, and a larger copy, a video with its poster and a smaller copy, and a sound: valid', record: addressable(1, { at: 403_650, kind: K.post, slot: 'm3diaofeach2k', body: { content: 'Look.', media: [
+      { ...photo, size: 524_288, alt: 'A cat', full: { ...mediaFile('cat-full.jpg', 'image/jpeg', 9_400_000), width: 6000, height: 4000 } },
+      { ...clip, renditions: [{ ...mediaFile('cat-480.mp4', 'video/mp4', 900_000), width: 854, height: 480 }] },
+      { variant: 'audio', ...mediaFile('purr.opus', 'audio/ogg', 290_000), durationMs: 18_000 },
+    ] } }) },
+    ...([
+      ['an image of 524,289 bytes: invalid, as it is one over the most', 'm3diatoolarge', { ...photo, size: 524_289 }],
+      ['an image without its size: invalid', 'm3dianosizexy', without(photo, 'size')],
+      ['an image without its cid: invalid', 'm3dianocidxyz', without(photo, 'cid')],
+      ['an image without its thumbhash: invalid', 'm3dianothumbx', without(photo, 'thumbhash')],
+      ['an image whose thumbhash is empty: invalid', 'm3diaemptythu', { ...photo, thumbhash: '' }],
+      ['a video without its poster: invalid', 'm3dianoposter', without(clip, 'poster')],
+      ['a video whose poster is of 524,289 bytes: invalid, as a poster is an image', 'm3diabigposte', { ...clip, poster: { ...clip.poster, size: 524_289 } }],
+      ['a file without its size: invalid', 'm3diafilenosi', { variant: 'file', ...without(mediaFile('scan.png', 'image/png', 1), 'size'), name: 'scan.png' }],
+    ] as const).map(([name, slot, media], i) => ({ name: `a post with ${name}`, record: addressable(1, { at: 403_651 + i, kind: K.post, slot, body: { content: 'x', media: [media] } as unknown as Body }) })),
     { name: 'a post with a facet past its text, overlapping another: valid, as a relay can\'t check facets against content; clients drop them', record: addressable(1, { at: 403_635, kind: K.post, slot: 'pastendfacets', body: droppedBody }) },
     { name: 'a follow: the slot is the identity followed, and the body is empty: valid', record: addressable(1, { at: 405_000, kind: K.follow, slot: ivy.identity, body: {} }) },
     {

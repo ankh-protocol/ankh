@@ -20,6 +20,9 @@ is gone. Ankh fixes that:
   signing keys (one per device, if you like).
 - **Small signatures.** Records are signed with Falcon-512. A short post is
   about 1.3 KB. A new algorithm is just a new key type.
+- **Small media.** A post's images are at most 512 KiB each, with a
+  placeholder and a hash, or the post is invalid. Anything heavier loads only
+  when the reader asks.
 - **Nostr-shaped.** Signed JSON records, over plain HTTP (compressed,
   CDN-cacheable). A kind is the hash of a published definition. **Relays
   follow each kind's rules**, so clients don't have to guess how relays

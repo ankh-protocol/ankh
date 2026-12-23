@@ -85,49 +85,100 @@ Typical constraints:
 
 Every file a record points to is one of four variants: `image`, `video`,
 `audio`, or `file`, for a file of any type, offered to open or save rather
-than shown.
+than shown. A record says what each costs to load, and an image is small
+enough to load unasked. One that isn't makes its record invalid
+([04 §3.6](04-records.md#36-checking-a-record-against-its-kind)).
 
 | Member | Type | Variants | Required | Meaning |
 | --- | --- | --- | --- | --- |
 | `url` | `url` | all | yes | Where to fetch it. |
-| `type` | `string` | all | no | Media type, lowercase, without parameters. Of its own top-level type for an image, video or audio (`image/webp`, `video/mp4`, `audio/ogg`); any for a file (`application/pdf`). |
-| `cid` | `cid` | all | no | SHA-256 of the file as a `raw` CID ([01 §2](01-encoding.md#2-hashing)); the hash Blossom writes in hex. |
-| `size` | `integer` | all | no | Bytes. |
-| `width`, `height` | `integer` | image, video | no | Pixels. |
-| `durationMs` | `integer` | video, audio | no | Length. |
-| `name` | `string` | file | no | File name, to show and to save it as: `minutes.pdf`. |
+| `type` | `string` | all | yes | Media type, lowercase, without parameters. Of its own top-level type for an image, video or audio (`image/webp`, `video/mp4`, `audio/ogg`); any for a file (`application/pdf`). |
+| `cid` | `cid` | all | yes | SHA-256 of the file as a `raw` CID ([01 §2](01-encoding.md#2-hashing)); the hash Blossom writes in hex. |
+| `size` | `integer` | all | yes | Bytes, exactly. At most 524,288 (512 KiB) for an image, and 131,072 (128 KiB) for an avatar. |
+| `width`, `height` | `integer` | image, video | yes | Pixels. |
+| `durationMs` | `integer` | video, audio | yes | Length. |
+| `name` | `string` | file | yes | File name, to show and to save it as: `minutes.pdf`. |
+| `thumbhash` | `base64url` | image | yes | A [ThumbHash](https://evanw.github.io/thumbhash/) to show until it loads. |
+| `poster` | image | video | yes | The picture to show before it plays; its `thumbhash` stands for the video's. |
 | `alt` | `string` | all | no | Description for those who can't see, hear or open it. |
-| `thumbhash` | `base64url` | image | no | A [ThumbHash](https://evanw.github.io/thumbhash/) to show while it loads. |
-| `poster` | image | video | no | The picture to show before it plays; its `thumbhash` stands for the video's. |
+| `full` | object | image | no | The same picture, larger, of any size, for a reader who opens it: `url`, `type`, `cid`, `size`, `width` and `height`, all required. |
+| `renditions` | `array` | video | no | The same video, smaller, up to 8 of them, each with the members of `full`. |
+
+**Writing:**
 
 - Clients SHOULD write images as `image/jpeg`, `image/png`, `image/webp`,
-  `image/avif` or `image/gif`, and SHOULD NOT render `image/svg+xml` from
-  others. `type` is a pattern, not a list, so new formats need no new kinds.
-- A `file` may be of any type, `image/png` too, to send a picture as a file.
-  Clients SHOULD show it by `name`, `type` and `size`, not as a picture or
-  a player, and SHOULD NOT fetch it until asked.
-- `name` and `type` are only what the author says. Clients MUST NOT use
+  `image/avif` or `image/gif`. `type` is a pattern, not a list, so new
+  formats need no new kinds.
+- An image over the limit is scaled down or compressed further, with the
+  larger one as `full` if it's worth having. A moving picture over it is a
+  `video`.
+- What can't be made to fit, or is to be sent exactly as it is, is a `file`,
+  which may be of any type, `image/png` too.
+- Clients SHOULD remove what a camera adds, such as where a picture was
+  taken, from every copy, `full` included.
+
+**Reading:** what a record says of a file is only its author's claim.
+
+- Clients MUST NOT read more than `size` bytes of an image, and SHOULD NOT of
+  anything else. They SHOULD check the `cid` of a file they have whole.
+- One that is longer than `size`, or doesn't match its `cid`, SHOULD NOT be
+  shown. An image's `thumbhash` stays in its place.
+- Clients MUST NOT fetch a `file` or `full` until the reader asks. They show a
+  file by `name`, `type` and `size`, and once asked MAY show it as a picture
+  or in a player.
+- Clients SHOULD NOT fetch a video or audio until the reader asks, or has
+  chosen to have them play by themselves. `size` and `durationMs` give what
+  each second costs, by which to choose among a video and its `renditions`.
+- Clients SHOULD NOT render `image/svg+xml` from others. They MUST NOT use
   `name` as a path, or run or open a file without the reader asking.
 
-Declare `image` for single pictures (an avatar, an icon), named for what they
-are, and `media`, a union whose `variant` says which, for a list of files:
+Declare `avatar` for a picture always shown small (an avatar, an icon),
+`image` for any other single picture (a banner), and `media`, a union whose
+`variant` says which, for a list of files. Fields are named for what they
+hold:
 
 ```json
 {
   "types": {
+    "avatar": {
+      "type": "object",
+      "fields": {
+        "url": { "type": "url", "max": 2048 },
+        "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
+        "cid": { "type": "cid" },
+        "size": { "type": "integer", "min": 1, "max": 131072 },
+        "width": { "type": "integer", "min": 1 },
+        "height": { "type": "integer", "min": 1 },
+        "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
+        "alt": { "type": "string", "max": 4000 }
+      },
+      "required": ["url", "type", "cid", "size", "width", "height", "thumbhash"]
+    },
     "image": {
       "type": "object",
       "fields": {
         "url": { "type": "url", "max": 2048 },
         "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
         "cid": { "type": "cid" },
-        "size": { "type": "integer", "min": 0 },
+        "size": { "type": "integer", "min": 1, "max": 524288 },
         "width": { "type": "integer", "min": 1 },
         "height": { "type": "integer", "min": 1 },
+        "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
         "alt": { "type": "string", "max": 4000 },
-        "thumbhash": { "type": "base64url", "max": 48 }
+        "full": {
+          "type": "object",
+          "fields": {
+            "url": { "type": "url", "max": 2048 },
+            "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
+            "cid": { "type": "cid" },
+            "size": { "type": "integer", "min": 1 },
+            "width": { "type": "integer", "min": 1 },
+            "height": { "type": "integer", "min": 1 }
+          },
+          "required": ["url", "type", "cid", "size", "width", "height"]
+        }
       },
-      "required": ["url"]
+      "required": ["url", "type", "cid", "size", "width", "height", "thumbhash"]
     },
     "media": {
       "type": "union",
@@ -140,14 +191,31 @@ are, and `media`, a union whose `variant` says which, for a list of files:
             "url": { "type": "url", "max": 2048 },
             "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
-            "size": { "type": "integer", "min": 0 },
+            "size": { "type": "integer", "min": 1 },
             "width": { "type": "integer", "min": 1 },
             "height": { "type": "integer", "min": 1 },
-            "durationMs": { "type": "integer", "min": 0 },
+            "durationMs": { "type": "integer", "min": 1 },
+            "poster": { "type": "ref", "to": "image" },
             "alt": { "type": "string", "max": 4000 },
-            "poster": { "type": "ref", "to": "image" }
+            "renditions": {
+              "type": "array",
+              "of": {
+                "type": "object",
+                "fields": {
+                  "url": { "type": "url", "max": 2048 },
+                  "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
+                  "cid": { "type": "cid" },
+                  "size": { "type": "integer", "min": 1 },
+                  "width": { "type": "integer", "min": 1 },
+                  "height": { "type": "integer", "min": 1 }
+                },
+                "required": ["url", "type", "cid", "size", "width", "height"]
+              },
+              "min": 1,
+              "max": 8
+            }
           },
-          "required": ["url"]
+          "required": ["url", "type", "cid", "size", "width", "height", "durationMs", "poster"]
         },
         "audio": {
           "type": "object",
@@ -155,11 +223,11 @@ are, and `media`, a union whose `variant` says which, for a list of files:
             "url": { "type": "url", "max": 2048 },
             "type": { "type": "string", "max": 64, "pattern": "audio/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
-            "size": { "type": "integer", "min": 0 },
-            "durationMs": { "type": "integer", "min": 0 },
+            "size": { "type": "integer", "min": 1 },
+            "durationMs": { "type": "integer", "min": 1 },
             "alt": { "type": "string", "max": 4000 }
           },
-          "required": ["url"]
+          "required": ["url", "type", "cid", "size", "durationMs"]
         },
         "file": {
           "type": "object",
@@ -171,13 +239,13 @@ are, and `media`, a union whose `variant` says which, for a list of files:
             "name": { "type": "string", "min": 1, "max": 255 },
             "alt": { "type": "string", "max": 4000 }
           },
-          "required": ["url"]
+          "required": ["url", "type", "cid", "size", "name"]
         }
       }
     }
   },
   "fields": {
-    "icon": { "type": "ref", "to": "image" },
+    "icon": { "type": "ref", "to": "avatar" },
     "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 }
   }
 }
@@ -185,9 +253,22 @@ are, and `media`, a union whose `variant` says which, for a list of files:
 
 ```json
 "media": [
-  { "variant": "image", "url": "https://blossom.example/b5f3….webp", "type": "image/webp", "width": 1600, "height": 900, "alt": "The ankh on a whiteboard", "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI" },
-  { "variant": "video", "url": "https://blossom.example/9a1c….mp4", "type": "video/mp4", "durationMs": 42000, "poster": { "url": "https://blossom.example/77e0….jpg", "thumbhash": "3OcRJYB4d3h_iIeHeEh3eIhw-j3A" } },
-  { "variant": "file", "url": "https://blossom.example/c41d….pdf", "type": "application/pdf", "size": 183204, "name": "minutes.pdf" }
+  {
+    "variant": "image",
+    "url": "https://blossom.example/b5f3….webp", "type": "image/webp", "cid": "bafkrei…", "size": 183412, "width": 1600, "height": 1200,
+    "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI",
+    "alt": "The ankh on a whiteboard",
+    "full": { "url": "https://blossom.example/02ce….jpg", "type": "image/jpeg", "cid": "bafkrei…", "size": 4120338, "width": 4032, "height": 3024 }
+  },
+  {
+    "variant": "video",
+    "url": "https://blossom.example/9a1c….mp4", "type": "video/mp4", "cid": "bafkrei…", "size": 31457280, "width": 1920, "height": 1080, "durationMs": 42000,
+    "poster": { "url": "https://blossom.example/77e0….jpg", "type": "image/jpeg", "cid": "bafkrei…", "size": 96120, "width": 1280, "height": 720, "thumbhash": "3OcRJYB4d3h_iIeHeEh3eIhw-j3A" },
+    "renditions": [
+      { "url": "https://blossom.example/e8d4….mp4", "type": "video/mp4", "cid": "bafkrei…", "size": 5242880, "width": 854, "height": 480 }
+    ]
+  },
+  { "variant": "file", "url": "https://blossom.example/c41d….pdf", "type": "application/pdf", "cid": "bafkrei…", "size": 183204, "name": "minutes.pdf" }
 ]
 ```
 

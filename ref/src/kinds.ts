@@ -254,21 +254,40 @@ export const MEMBER_DEFINITION: Definition = {
   required: ['role'],
 };
 
-/** 08 §3: a picture: an avatar, a banner, an icon, a video's poster, or a post's image. */
-const IMAGE: Type = {
+/** 08 §3: the most bytes of a picture in a feed, and of one always shown small. */
+export const MAX_IMAGE_BYTES = 524_288;
+export const MAX_AVATAR_BYTES = 131_072;
+
+/** 08 §3: what every image, video and sound says: where it is, its type, its hash and its size, up to `max` bytes. */
+const mediaFile = (type: 'image' | 'video' | 'audio', max?: number): Record<string, Type> => ({
+  url: { type: 'url', max: 2048 },
+  type: { type: 'string', max: 64, pattern: `${type}/[a-z0-9.+\\-]+` },
+  cid: { type: 'cid' },
+  size: { type: 'integer', min: 1, ...(max === undefined ? {} : { max }) },
+});
+const PIXELS: Record<string, Type> = { width: { type: 'integer', min: 1 }, height: { type: 'integer', min: 1 } };
+const DURATION: Type = { type: 'integer', min: 1 };
+const ALT: Type = { type: 'string', max: 4000 };
+
+/** 08 §3: another copy of an image, larger, or of a video, smaller. */
+const copyOf = (type: 'image' | 'video'): Type => ({
   type: 'object',
-  fields: {
-    url: { type: 'url', max: 2048 },
-    type: { type: 'string', max: 64, pattern: 'image/[a-z0-9.+\\-]+' },
-    cid: { type: 'cid' },
-    size: { type: 'integer', min: 0 },
-    width: { type: 'integer', min: 1 },
-    height: { type: 'integer', min: 1 },
-    alt: { type: 'string', max: 4000 },
-    thumbhash: { type: 'base64url', max: 48 },
-  },
-  required: ['url'],
-};
+  fields: { ...mediaFile(type), ...PIXELS },
+  required: ['url', 'type', 'cid', 'size', 'width', 'height'],
+});
+
+/** 08 §3: a picture small enough to load unasked. A ThumbHash is at least 17 bytes, 23 characters. */
+const picture = (max: number, more: Record<string, Type> = {}): Type => ({
+  type: 'object',
+  fields: { ...mediaFile('image', max), ...PIXELS, thumbhash: { type: 'base64url', min: 23, max: 48 }, alt: ALT, ...more },
+  required: ['url', 'type', 'cid', 'size', 'width', 'height', 'thumbhash'],
+});
+
+/** 08 §3: a picture always shown small: an avatar or an icon. */
+const AVATAR: Type = picture(MAX_AVATAR_BYTES);
+
+/** 08 §3: any other picture: a banner, a video's poster, or a post's image, with a larger copy to open. */
+const IMAGE: Type = picture(MAX_IMAGE_BYTES, { full: copyOf('image') });
 
 /** 08 §3: a file attached to a post, an image, a video, a sound or any other file, its `variant` saying which. */
 const MEDIA: Type = {
@@ -279,29 +298,19 @@ const MEDIA: Type = {
     video: {
       type: 'object',
       fields: {
-        url: { type: 'url', max: 2048 },
-        type: { type: 'string', max: 64, pattern: 'video/[a-z0-9.+\\-]+' },
-        cid: { type: 'cid' },
-        size: { type: 'integer', min: 0 },
-        width: { type: 'integer', min: 1 },
-        height: { type: 'integer', min: 1 },
-        durationMs: { type: 'integer', min: 0 },
-        alt: { type: 'string', max: 4000 },
+        ...mediaFile('video'),
+        ...PIXELS,
+        durationMs: DURATION,
         poster: { type: 'ref', to: 'image' },
+        alt: ALT,
+        renditions: { type: 'array', of: copyOf('video'), min: 1, max: 8 },
       },
-      required: ['url'],
+      required: ['url', 'type', 'cid', 'size', 'width', 'height', 'durationMs', 'poster'],
     },
     audio: {
       type: 'object',
-      fields: {
-        url: { type: 'url', max: 2048 },
-        type: { type: 'string', max: 64, pattern: 'audio/[a-z0-9.+\\-]+' },
-        cid: { type: 'cid' },
-        size: { type: 'integer', min: 0 },
-        durationMs: { type: 'integer', min: 0 },
-        alt: { type: 'string', max: 4000 },
-      },
-      required: ['url'],
+      fields: { ...mediaFile('audio'), durationMs: DURATION, alt: ALT },
+      required: ['url', 'type', 'cid', 'size', 'durationMs'],
     },
     file: {
       type: 'object',
@@ -311,9 +320,9 @@ const MEDIA: Type = {
         cid: { type: 'cid' },
         size: { type: 'integer', min: 0 },
         name: { type: 'string', min: 1, max: 255 },
-        alt: { type: 'string', max: 4000 },
+        alt: ALT,
       },
-      required: ['url'],
+      required: ['url', 'type', 'cid', 'size', 'name'],
     },
   },
 };
@@ -323,10 +332,10 @@ export const PROFILE_DEFINITION: Definition = {
   name: 'profile',
   storage: 'addressable',
   slot: { type: 'string', max: 0 },
-  types: { image: IMAGE },
+  types: { avatar: AVATAR, image: IMAGE },
   fields: {
     name: { type: 'string', max: 256, index: ['prefix', 'text'] },
-    avatar: { type: 'ref', to: 'image' },
+    avatar: { type: 'ref', to: 'avatar' },
     banner: { type: 'ref', to: 'image' },
     website: { type: 'url', max: 2048 },
     bot: { type: 'boolean' },
@@ -350,7 +359,7 @@ export const KIND_INFO_DEFINITION: Definition = {
   name: 'kind-info',
   storage: 'addressable',
   slot: { type: 'cid' },
-  types: { image: IMAGE },
+  types: { avatar: AVATAR },
   fields: {
     title: { type: 'string', max: 128, index: ['prefix', 'text'] },
     summary: { type: 'string', max: 1000, index: ['text'] },
@@ -360,7 +369,7 @@ export const KIND_INFO_DEFINITION: Definition = {
     replaces: { type: 'array', of: { type: 'cid' }, unique: true, index: ['exact'] },
     replacedBy: { type: 'array', of: { type: 'cid' }, unique: true, index: ['exact'] },
     fallback: { type: 'string', max: 64 },
-    icon: { type: 'ref', to: 'image' },
+    icon: { type: 'ref', to: 'avatar' },
     links: { type: 'array', of: { type: 'url', max: 2048 }, max: 16 },
   },
 };
@@ -708,6 +717,7 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
       } catch {
         no('must be base64url without padding');
       }
+      if (t.min !== undefined && (v as string).length < t.min) no(`must be at least ${t.min} characters`);
       if (t.max !== undefined && (v as string).length > t.max) no(`must be at most ${t.max} characters`);
       return;
     case 'array': {
@@ -886,7 +896,7 @@ const TAKES: Record<TypeName, { optional: string[]; required?: string[] }> = {
   cid: { optional: ['from'] },
   key: { optional: ['role'] },
   url: { optional: ['max'] },
-  base64url: { optional: ['max'] },
+  base64url: { optional: ['min', 'max'] },
   array: { optional: ['min', 'max', 'unique'], required: ['of'] },
   object: { optional: ['required', 'closed'], required: ['fields'] },
   map: { optional: ['max'], required: ['of'] },

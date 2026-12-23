@@ -4,7 +4,7 @@ import { formatAddress, parseAddress } from '../src/address.ts';
 import { CONTEXT, keySlot, type Context } from '../src/algs.ts';
 import { b32, b64u, cidOf, isTimestamp, timestamp } from '../src/codec.ts';
 import { checkEnvelope, createKeyRecord, createRecord, deletedTargets, timeOf, type Body } from '../src/record.ts';
-import { AUTH_KIND, DELETION_DEFINITION, DELETION_KIND, FIELD_NAME, KEY_KIND, kindOf, kinds, COMMENT_KIND, POST_KIND, SPACE_KIND, type Definition } from '../src/kinds.ts';
+import { AUTH_KIND, DELETION_DEFINITION, DELETION_KIND, FIELD_NAME, KEY_KIND, MAX_AVATAR_BYTES, MAX_IMAGE_BYTES, kindOf, kinds, COMMENT_KIND, POST_KIND, SPACE_KIND, type Definition } from '../src/kinds.ts';
 import { validateRecord } from '../src/validate.ts';
 import { at, DEFINITIONS, record, K, makeIdentity, on, ref, testKinds, text, uri } from './helpers.ts';
 
@@ -195,23 +195,54 @@ test('the body: named fields with no null, at most 8 levels deep', () => {
 
 test('the body follows its kind: required fields, no others, each of its type all the way down', () => {
   const post = (body: unknown) => check(reid({ ...record(dave, { body: text('') }), body }));
-  assert.equal(post(text('hi', { topics: ['a', 'b'], media: [{ variant: 'image', url: 'https://example.com/a.jpg', width: 3 }] })).valid, true);
+  assert.equal(post(text('hi', { topics: ['a', 'b'] })).valid, true);
   assert.match(reason(post({})), /body: missing content/);
   assert.match(reason(post(text('hi', { title: 'x' }))), /body: unknown member title/);
   assert.match(reason(post({ content: 1 })), /body.content: must be a string/);
   assert.match(reason(post(text('hi', { topics: ['a', 'a'] }))), /body.topics: has an element twice/);
   assert.match(reason(post(text('hi', { topics: ['x'.repeat(65)] }))), /body.topics\[0\]: must be at most 64 characters/);
   assert.match(reason(post(text('hi', { topics: 'a' }))), /body.topics: must be an array/);
-  assert.match(reason(post(text('hi', { media: [{ variant: 'image', width: 3 }] }))), /body.media\[0\]: missing url/);
-  assert.match(reason(post(text('hi', { media: [{ variant: 'image', url: 'https://example.com/a.jpg', bytes: 3 }] }))), /body.media\[0\]: unknown member bytes/);
   // Media (08 §3): an image, a video, a sound or any other file, by variant, checked all the way down.
-  const photo = { variant: 'image', url: 'https://example.com/a.jpg', type: 'image/jpeg', cid: cidOf({ photo: 1 }), size: 48_213, width: 1200, height: 800, alt: 'A cat', thumbhash: '1QcSHQRnh493V4dIh4eXh1h4kJUI' };
-  const poster = { url: 'https://example.com/b.jpg', type: 'image/jpeg', thumbhash: '3OcRJYB4d3h_iIeHeEh3eIhw-j3A' };
-  const clip = { variant: 'video', url: 'https://example.com/b.mp4', type: 'video/mp4', width: 1920, height: 1080, durationMs: 12_000, poster };
-  const song = { variant: 'audio', url: 'https://example.com/c.opus', type: 'audio/ogg', durationMs: 180_000 };
-  const paper = { variant: 'file', url: 'https://example.com/d.docx', type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', cid: cidOf({ paper: 1 }), size: 183_204, name: 'Minutes, May.docx', alt: 'Minutes' };
+  const file = (name: string, type: string, size: number) => ({ url: `https://example.com/${name}`, type, cid: cidOf({ file: name }), size });
+  const photo = { variant: 'image', ...file('a.jpg', 'image/jpeg', 48_213), width: 1200, height: 800, alt: 'A cat', thumbhash: '1QcSHQRnh493V4dIh4eXh1h4kJUI' };
+  const full = { ...file('a-full.jpg', 'image/jpeg', 9_400_000), width: 6000, height: 4000 };
+  const poster = { ...file('b.jpg', 'image/jpeg', 61_020), width: 1280, height: 720, thumbhash: '3OcRJYB4d3h_iIeHeEh3eIhw-j3A' };
+  const small = { ...file('b-480.mp4', 'video/mp4', 900_000), width: 854, height: 480 };
+  const clip = { variant: 'video', ...file('b.mp4', 'video/mp4', 60_000_000), width: 1920, height: 1080, durationMs: 12_000, poster };
+  const song = { variant: 'audio', ...file('c.opus', 'audio/ogg', 2_900_000), durationMs: 180_000 };
+  const paper = { variant: 'file', ...file('d.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 183_204), name: 'Minutes, May.docx', alt: 'Minutes' };
+  const media = (m: unknown) => post(text('hi', { media: [m] } as Body));
   assert.equal(post(text('hi', { media: [photo, clip, song, paper] })).valid, true);
-  assert.equal(post(text('hi', { media: [{ ...paper, type: 'image/png' }, { variant: 'file', url: 'https://example.com/e' }] })).valid, true, 'a file is of any type, or of none given');
+  assert.equal(media({ ...photo, full }).valid, true, 'a larger copy may be of any size');
+  assert.equal(media({ ...clip, renditions: [small] }).valid, true);
+  // Each says all a client needs before loading it: nothing but alt, full and renditions may be left out.
+  for (const m of [photo, clip, song, paper]) {
+    for (const k of Object.keys(m).filter((k) => k !== 'variant' && k !== 'alt')) {
+      const { [k]: _, ...rest } = m as Record<string, unknown>;
+      assert.match(reason(media(rest)), new RegExp(`body.media\\[0\\]: missing ${k}`), `${m.variant} without ${k}`);
+    }
+  }
+  for (const k of Object.keys(full)) {
+    const { [k]: _, ...rest } = full as Record<string, unknown>;
+    assert.match(reason(media({ ...photo, full: rest })), new RegExp(`full: missing ${k}`));
+    const { [k]: __, ...less } = small as Record<string, unknown>;
+    assert.match(reason(media({ ...clip, renditions: [less] })), new RegExp(`renditions\\[0\\]: missing ${k}`));
+  }
+  // An image is small enough to load unasked, a poster too; a file is the way to send one that isn't.
+  assert.equal(media({ ...photo, size: MAX_IMAGE_BYTES }).valid, true);
+  assert.match(reason(media({ ...photo, size: MAX_IMAGE_BYTES + 1 })), /body.media\[0\].size: must be at most 524288/);
+  assert.match(reason(media({ ...photo, size: 0 })), /body.media\[0\].size: must be at least 1/);
+  assert.match(reason(media({ ...clip, poster: { ...poster, size: MAX_IMAGE_BYTES + 1 } })), /body.media\[0\].poster.size: must be at most 524288/);
+  assert.equal(media({ variant: 'file', ...file('raw.png', 'image/png', 48_000_000), name: 'raw.png' }).valid, true, 'a file is of any type and size');
+  assert.match(reason(media({ ...photo, thumbhash: '' })), /body.media\[0\].thumbhash: must be at least 23/);
+  assert.match(reason(media({ ...clip, renditions: [] })), /renditions: must have at least 1/);
+  assert.match(reason(media({ ...photo, bytes: 3 })), /body.media\[0\]: unknown member bytes/);
+  // An avatar is smaller still, and has no larger copy.
+  const { variant: _, ...face } = photo;
+  const profile = (avatar: unknown) => check(record(dave, { kind: K.profile, slot: '', body: { avatar } as Body }));
+  assert.equal(profile({ ...face, size: MAX_AVATAR_BYTES }).valid, true);
+  assert.match(reason(profile({ ...face, size: MAX_AVATAR_BYTES + 1 })), /body.avatar.size: must be at most 131072/);
+  assert.match(reason(profile({ ...face, full })), /body.avatar: unknown member full/);
   assert.match(reason(post(text('hi', { media: [{ ...paper, type: 'docx' }] }))), /body.media\[0\].type: must match the pattern/);
   for (const [k, v] of Object.entries({ width: 3, durationMs: 1000, thumbhash: photo.thumbhash, poster })) assert.match(reason(post(text('hi', { media: [{ ...paper, [k]: v }] }))), new RegExp(`unknown member ${k}`));
   assert.match(reason(post(text('hi', { media: [{ ...photo, name: 'a.jpg' }] }))), /body.media\[0\]: unknown member name/);
@@ -231,7 +262,7 @@ test('the body follows its kind: required fields, no others, each of its type al
   assert.match(reason(post(text('hi', { refs: [{ ...ref(statement), id: dave.identity }] }))), /body.refs\[0\].id: must be a record id/);
   assert.match(reason(post(text('hi', { refs: [{ ...ref(statement), author: dave.identity }] }))), /body.refs\[0\]: unknown member author/);
   assert.match(reason(post(text('hi', { language: 'pt_BR' }))), /body.language: must match the pattern/);
-  assert.match(reason(post(text('hi', { media: [{ variant: 'image', url: 'example.com/a.jpg' }] }))), /body.media\[0\].url: must be an absolute URL/);
+  assert.match(reason(post(text('hi', { media: [{ ...photo, url: 'example.com/a.jpg' }] }))), /body.media\[0\].url: must be an absolute URL/);
   assert.match(reason(post(text('x'.repeat(100_001)))), /body.content: must be at most 100000 characters/);
   assert.equal(post(text('hi', { topics: ['🦀'.repeat(64)] })).valid, true, 'lengths are in code points');
 });

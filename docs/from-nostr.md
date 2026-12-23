@@ -100,7 +100,7 @@ Members ([04 §1](../spec/04-records.md#1-format)):
 | `a` | an address in a slot |
 | `content-warning` | `contentWarning` |
 | `title`, `summary` | same |
-| `imeta` | `media`, its `variant` from `m`, `file` for any but an image, video or audio ([08 §3](../spec/08-conventions.md#3-media)): `x` as a `cid`, `dim` as `width` and `height`, `image` as a video's `poster`; `blurhash` is dropped |
+| `imeta` | `media`, its `variant` from `m`, `file` for any but an image, video or audio ([08 §3](../spec/08-conventions.md#3-media)): `x` as a `cid`, `dim` as `width` and `height`, `image` as a video's `poster`; `blurhash` is dropped. Size, dimensions and a ThumbHash are required and images are at most 512 KiB, so a bridge fetches the file, and shrinks it or sends it as a `file` |
 | `L`, `l` | `language` |
 | relay hints | `relays`, in `refs` only |
 
@@ -122,7 +122,7 @@ Named by their definition's hash: no registry
 
 | Nostr | Ankh | Slot |
 | --- | --- | --- |
-| `0` | `profile` ([04 §7.1](../spec/04-records.md#71-profiles)): `display_name` or `name` as `name`, `picture` and `banner` as images, `about` as `content`, `website`, `bot`; `lud16` and `lud06` go to `payment-methods`, `nip05` nowhere yet | `""` |
+| `0` | `profile` ([04 §7.1](../spec/04-records.md#71-profiles)): `display_name` or `name` as `name`, `picture` as an `avatar` of at most 128 KiB and `banner` as an image, `about` as `content`, `website`, `bot`; `lud16` and `lud06` go to `payment-methods`, `nip05` nowhere yet | `""` |
 | `lud16`, `lud06`, NIP-A3's `payto:` targets | `payment-methods` ([04 §7.4](../spec/04-records.md#74-payment-methods)): `lightning:` with the address or LNURL, and each scheme's own URI in place of `payto:` | `""` |
 | `1` | `post`, or `comment` if it has `e` tags ([04 §7.3](../spec/04-records.md#73-posts-and-comments)) | random |
 | `3` | `follow`, one per identity | the identity |

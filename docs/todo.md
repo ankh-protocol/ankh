@@ -42,9 +42,12 @@ No way yet to upload a file or find it when its server is gone.
 - [ ] Where files go: Blossom, a relay upload endpoint, or both. Authorized by Ankh records, not kind 24242.
 - [ ] Authorization: an `auth`-like record ([05 §4](../spec/05-relays.md#4-authentication)) naming server, action and hashes, with scope fields for signers ([07 §2.3](../spec/07-signers.md#23-sign)).
 - [x] Media, like `imeta`: images, videos, sounds and files of any type by variant, with URL, CID, type, size, dimensions, duration, name, alt, a ThumbHash and a video's poster ([08 §3](../spec/08-conventions.md#3-media)).
+- [x] Limits: images of at most 512 KiB and avatars of 128 KiB, with size, hash, dimensions and ThumbHash required, or the record is invalid; `file` for the rest ([08 §3](../spec/08-conventions.md#3-media), [rationale](rationale.md#heavy-media-is-invalid)).
+- [ ] **Before launch:** check the limits against screenshots, artwork, comics and animations; they were set from photos.
+- [ ] Servers that do the work, like Blossom's [`PUT /media`](https://github.com/hzrd149/blossom/blob/master/buds/05.md), for apps that can't, video above all: return an image within the limit, a poster, renditions, their CIDs and ThumbHashes, for the author to sign.
 - [ ] A user's media servers, like Blossom's kind 10063.
 - [ ] Mirroring, and finding a file by hash.
-- [ ] Limits, deletion, encrypted media for private messages.
+- [ ] Servers' limits, deletion, encrypted media for private messages.
 
 ### Push notifications
 
