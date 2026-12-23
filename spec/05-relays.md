@@ -210,13 +210,15 @@ Other members, or other `sort` fields, are `invalid`.
 reach each element. `<post>` means the kind named `post`.
 
 **Meta.** A virtual member (no record has one), usable in conditions,
-`$select` and `fields`. Unsigned, so a key's `allow` can't use it.
+`$select` and `fields`. Unsigned, so a key's `allow` can't use it, but for
+`meta.deletes`, which the record and its definition fix.
 
 | Path | Type | Value | Given by |
 | --- | --- | --- | --- |
 | `meta.address` | string | `ankh:` URI of the address ([01 §8](01-encoding.md#8-uris)); absent if regular | all |
 | `meta.uri` | string | `ankh:` URI of the record: its address, or if regular, `ankh:<identity>/<id>` ([01 §8](01-encoding.md#8-uris)) | all |
 | `meta.bytes` | integer | Canonical size, `sig` included | all |
+| `meta.deletes` | array of strings | The ids, then the addresses, it names in fields with `deletes` ([04 §6](04-records.md#6-deletion)), each once; absent if none | all |
 | `meta.work` | integer | Work ([04 §1.3](04-records.md#13-proof-of-work)) | if listed (§5) |
 | `meta.received` | timestamp | When stored here | if listed |
 | `meta.score` | integer | `$text` relevance, relay's scale; `sort` and `fields` only | all, with `$text` |
@@ -378,10 +380,11 @@ records hold their URIs, which compare with `meta.uri`
 
 ### 2.4 What relays index
 
-What each kind's definition says ([04 §3.4](04-records.md#34-indexes)),
-every envelope member but `sig` and `nonce`, and `meta.address`. A relay
-MUST support every mode (`exact`, `text`, `prefix`, `sort`). If it accepts a
-definition with a mode it doesn't know, its answer (§6) lists what it skipped:
+What each kind's definition says ([04 §3.4](04-records.md#34-indexes)), every
+envelope member but `sig` and `nonce`, `meta.address` and `meta.deletes`. A
+relay MUST support every mode (`exact`, `text`, `prefix`, `sort`). If it
+accepts a definition with a mode it doesn't know, its answer (§6) lists what
+it skipped:
 
 ```json
 { "cid": "bafkreicxde…74", "unindexed": { "title": ["prefix"] } }
@@ -641,7 +644,9 @@ it challenges again.
   and `challenge-required` when what let it through ends.
 - Relays MUST NOT challenge a key record that revokes a key
   ([03 §4](03-keys.md#4-changing-and-revoking-keys)) of an identity whose key
-  records they hold, and SHOULD NOT challenge deletions.
+  records they hold, and SHOULD NOT challenge records of kind `deletion`.
+  Other kinds that delete ([04 §6](04-records.md#6-deletion)) may carry
+  anything, so they are challenged as any record is.
 
 ### 4.2 Identities for one relay
 

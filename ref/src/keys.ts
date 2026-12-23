@@ -2,7 +2,7 @@
 
 import { CONTEXT, rootOf, verifyRoot } from './algs.ts';
 import { allowOf, checkRecord, endorsedOf, isSigned, issuedKey, revocationOf, timeOf, untilOf, type AnkhRecord, type Revocation } from './record.ts';
-import { KEY_KIND } from './kinds.ts';
+import { KEY_KIND, type Definition } from './kinds.ts';
 import { matchesRecord, type Filter } from './query.ts';
 import { currentOf } from './backend.ts';
 
@@ -66,9 +66,9 @@ export function resolveKey(author: string, id: string, records: unknown[]): KeyS
   return state;
 }
 
-/** 03 §1.1: may this key sign record `e`? Always, unless its key record limits it: then if a filter in `allow` matches. */
-export function keyAllows(state: KeyState, e: AnkhRecord): boolean {
-  return state.allow === undefined || state.allow.some((f) => matchesRecord(e, f));
+/** 03 §1.1: may this key sign record `e`? Always, unless its key record limits it: then if a filter in `allow` matches. `d` is the definition of the record's kind. */
+export function keyAllows(state: KeyState, e: AnkhRecord, d: Definition): boolean {
+  return state.allow === undefined || state.allow.some((f) => matchesRecord(e, f, d));
 }
 
 /**

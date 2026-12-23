@@ -56,6 +56,8 @@ export interface Type {
   ratchet?: boolean;
   /** An id's or address's, as a field or a field's array's elements: what the record it names must be (04 §3.3). */
   target?: Target;
+  /** An id's or address's with a target in the same space: publishing the record deletes what it names, which its author may delete (04 §3.3, §6). */
+  deletes?: true;
   index?: string[];
 }
 
@@ -65,8 +67,6 @@ export interface Target {
   author?: 'self';
   /** `same`: in the record's space, or public with it. */
   space?: 'same';
-  /** One the record's author may delete: by its kind's `deleters` (04 §6), or in a space, as its owner or a moderator (10 §4). */
-  deletable?: true;
 }
 
 /** A definition (04 §3.2). */
@@ -146,9 +146,9 @@ export const DEFINITION_SCHEMA: { types: Record<string, Type>; fields: Record<st
           fields: {
             author: { type: 'string', values: ['self'] },
             space: { type: 'string', values: ['same'] },
-            deletable: { type: 'boolean' },
           },
         },
+        deletes: { type: 'boolean' },
         index: { type: 'array', of: { type: 'string', min: 1, max: 32 }, min: 1, unique: true },
       },
       required: ['type'],
@@ -195,18 +195,16 @@ export const KEY_DEFINITION: Definition = {
   required: ['key'],
 };
 
-/** 04 §6: what a deletion's ids and addresses name. */
-const DELETES: Target = { space: 'same', deletable: true };
-
-/** 04 §6: deletions. */
+/** 04 §6: the kind made only to delete. Others may too, by a field with `deletes`. */
 export const DELETION_DEFINITION: Definition = {
   name: 'deletion',
   storage: 'regular',
+  expires: 'forbidden',
   deleters: [],
   requiredAny: ['ids', 'addresses'],
   fields: {
-    ids: { type: 'array', of: { type: 'id', target: DELETES }, min: 1, max: 256, unique: true, index: ['exact'] },
-    addresses: { type: 'array', of: { type: 'address', target: DELETES }, min: 1, max: 256, unique: true, index: ['exact'] },
+    ids: { type: 'array', of: { type: 'id', target: { space: 'same' }, deletes: true }, min: 1, max: 256, unique: true, index: ['exact'] },
+    addresses: { type: 'array', of: { type: 'address', target: { space: 'same' }, deletes: true }, min: 1, max: 256, unique: true, index: ['exact'] },
     content: { type: 'string' },
   },
 };
@@ -588,6 +586,11 @@ export function isDeletable(d: Definition): boolean {
   return deletersOf(d).length > 0;
 }
 
+/** Can records of this kind delete others, by a field with `deletes` (04 §3.3, §6)? */
+export function canDelete(d: Definition): boolean {
+  return Object.values(d.fields).some((t) => (t.type === 'array' ? t.of! : t).deletes === true);
+}
+
 /** Are records of this kind written by their space's owner alone, so that only the owner removes them (04 §3.2, 10 §4)? */
 export function isOwnerOnly(d: Definition): boolean {
   return d.author === 'owner' || d.space === 'self';
@@ -869,8 +872,8 @@ const TAKES: Record<TypeName, { optional: string[]; required?: string[] }> = {
   boolean: { optional: [] },
   timestamp: { optional: [] },
   identity: { optional: [] },
-  id: { optional: ['target'] },
-  address: { optional: ['target'] },
+  id: { optional: ['target', 'deletes'] },
+  address: { optional: ['target', 'deletes'] },
   cid: { optional: ['from'] },
   key: { optional: ['role'] },
   url: { optional: ['max'] },
@@ -1008,7 +1011,11 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
   if (t.from !== undefined && where !== 'definition.slot') fail('invalid', `${where}: only a slot takes from`);
   if (t.target !== undefined) {
     if (!/^definition\.fields\.[^.]+(\.of)?$/.test(where)) fail('invalid', `${where}: only a field's type, or its array's elements', takes target`);
-    if ((t.target.deletable as boolean | undefined) === false) fail('invalid', `${where}.target.deletable: true, or absent`);
+  }
+  if (t.deletes !== undefined) {
+    if ((t.deletes as boolean) === false) fail('invalid', `${where}.deletes: true, or absent`);
+    // A deletion reaches only its own space (10 §2); a target is only on a field or its array's elements, so deletes is too.
+    if (t.target?.space !== 'same') fail('invalid', `${where}.deletes: only with a target whose space is same`);
   }
   if (t.ratchet !== undefined) {
     if (!/^definition\.fields\.[^.]+$/.test(where) || d.storage !== 'addressable') fail('invalid', `${where}: only a field of an addressable kind takes ratchet`);
@@ -1090,7 +1097,7 @@ export function checkDefinition(x: unknown): IndexMap {
     if (d.scope !== undefined) fail('invalid', 'definition.scope: not with author null, whose records no signer signs');
     for (const [name, t] of Object.entries(d.fields)) {
       const target = (t.type === 'array' ? t.of! : t).target;
-      if (target?.author !== undefined || target?.deletable !== undefined) fail('invalid', `definition.fields.${name}: no target with author or deletable in a kind with author null, whose records are nobody's`);
+      if (target?.author !== undefined) fail('invalid', `definition.fields.${name}: no target with author in a kind with author null, whose records are nobody's`);
     }
   }
   // Versions of an address may name different people, so only its author deletes it (04 §6).
@@ -1117,6 +1124,16 @@ export function checkDefinition(x: unknown): IndexMap {
     if (t?.type !== 'string' && t?.type !== 'url') fail('invalid', `definition.scope: ${s} is not a field of type string or url`);
   }
   for (const [name, t] of Object.entries(d.fields)) walk(t, `definition.fields.${name}`, name, true, true, d, out);
+  if (canDelete(d)) {
+    // What a record deleted stays deleted: it is never edited, deleted, expired, dropped or hidden, and someone made it (04 §3.3).
+    const why = (rule: string) => fail('invalid', `definition: a kind with a field that deletes has ${rule}`);
+    if (d.storage !== 'regular') why('storage regular');
+    if (d.deleters?.length !== 0) why('deleters []');
+    if (d.expires !== 'forbidden') why('expires forbidden');
+    if (publishOf(d) !== 'store') why('publish store');
+    if (d.author === 'null') why('an author, not null');
+    if (d.readers !== undefined) why('no readers');
+  }
   if (out.paths.size > MAX_INDEX_PATHS) fail('invalid', `definition: indexes ${out.paths.size} paths, more than ${MAX_INDEX_PATHS}`);
   checked.set(x, out.paths);
   return out.paths;
@@ -1136,16 +1153,17 @@ export function slotFrom(d: Definition, body: Record<string, unknown>): string |
 
 /**
  * 04 §3.3: the ids and addresses a valid body names in fields with `target`,
- * each with its target, as a field or a field's array's elements.
+ * each with its target and whether it deletes what it names, as a field or a
+ * field's array's elements.
  */
-export function targetsOf(d: Definition, body: Record<string, unknown>): { value: string; type: 'id' | 'address'; target: Target }[] {
-  const out: { value: string; type: 'id' | 'address'; target: Target }[] = [];
+export function targetsOf(d: Definition, body: Record<string, unknown>): { value: string; type: 'id' | 'address'; target: Target; deletes: boolean }[] {
+  const out: { value: string; type: 'id' | 'address'; target: Target; deletes: boolean }[] = [];
   for (const [name, t] of Object.entries(d.fields)) {
     if (!Object.hasOwn(body, name)) continue;
     const one = t.type === 'array' ? t.of! : t;
     if (one.target === undefined || (one.type !== 'id' && one.type !== 'address')) continue;
     const v = body[name];
-    for (const x of Array.isArray(v) ? v : [v]) out.push({ value: x as string, type: one.type, target: one.target });
+    for (const x of Array.isArray(v) ? v : [v]) out.push({ value: x as string, type: one.type, target: one.target, deletes: one.deletes === true });
   }
   return out;
 }

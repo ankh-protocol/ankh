@@ -512,10 +512,10 @@ space's owner writes them or nobody does (`author`), and who may read them
 - `from` also makes a version's key and limits fixed: other ones hash to
   another address.
 - Deletions needed three more: at least one of `ids` and `addresses`
-  (`requiredAny`), and that what they name is the author's, in their space
-  and deletable (`target`). `deletable` means one the author may delete, by
-  its kind's `deleters` or as a moderator, so who may delete is said once,
-  in the kind deleted, not in the deletion.
+  (`requiredAny`), that what they name is in their space (`target`), and that
+  naming it deletes it (`deletes`,
+  [below](#any-kind-may-delete)). Who may delete is said once, in the kind
+  deleted, not in the deletion.
 - `deleters` replaced the boolean `deletable`: no one, the author, or people
   the record names is one list. The author counts only if listed, there and
   in `readers`, so each list says all who may. Both use the paths queries
@@ -539,11 +539,40 @@ space's owner writes them or nobody does (`author`), and who may read them
   by whom they're for (`readers`, `deleters`). `null` brings regular and no
   space with it, since such a record has no author to edit or place it, and
   makes the kind say who deletes it, since the default is the author.
-- What stays in 04 §3.7 is what a kind does to other records (revocation,
-  deletion, authentication, access), not what makes one valid.
+- What stays in 04 §3.7 is what a kind does to other records or requests
+  (revocation, authentication, access), not what makes one valid.
 
 Rejected: a key CID of its own for unlimited keys. `D({"key": …})` is the
 same rule as a limited key's, with `allow` absent.
+
+### Any kind may delete
+
+**A field with `deletes` deletes what it names, in a kind of any definition**
+([04 §3.3](../spec/04-records.md#33-types),
+[§6](../spec/04-records.md#6-deletion)).
+
+- Before, relays knew the kind `deletion` by its id. A better one would have
+  a new id, which older relays would store and do nothing with.
+- Kinds can say more than that something is gone: a moderator's action with a
+  reason from a list, or a correction that takes a regular record's place in
+  one step.
+- It gives no one new power. The kind of what's deleted says who may
+  (`deleters`), and a space who moderates, whatever kind does the deleting.
+- The condition is the field's presence. One on a value, such as
+  `"status": "deleted"`, would have to say what happens when it changes back.
+  So a kind that deletes is regular, and never deleted or expired.
+- `meta.deletes` does what the one kind id did: finds every deletion, to copy
+  or explain it, and limits keys. It is the one `meta` path `allow` takes, as
+  the record and its definition fix it and every verifier has both.
+- Relays go easier on `deletion` alone: no challenge, and no role in a space.
+  Others could put a deletion of nothing on spam to get past both.
+
+The cost: "every kind but `deletion`" no longer keeps a key from deleting, and
+signers must look in the definition to warn. Rejected: effects in general.
+The other kinds relays act on have one use each: checking any record needs
+`key`, `auth` is part of a request, and `space`'s id is in every address in
+one. `member` could become a field that grants a role, once a second kind
+needs it.
 
 ### A body object instead of tags and content
 

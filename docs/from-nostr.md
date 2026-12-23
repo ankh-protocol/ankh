@@ -165,7 +165,9 @@ The definition sets storage, not a number range
 ### Deletion
 
 `deletion` lists `ids` and `addresses`; never others' records or key records
-([04 §6](../spec/04-records.md#6-deletion)).
+([04 §6](../spec/04-records.md#6-deletion)). Unlike kind 5, it isn't the only
+kind that deletes: any may, by a field with `deletes`, and `meta.deletes`
+finds them all.
 
 ## Talking to relays
 
@@ -306,7 +308,7 @@ enforce it; outsiders can't see it exists.
 | relay + group id | space record ([10 §1](../spec/10-spaces.md#1-the-space-record)) |
 | `h` tag | `space` ([10 §2](../spec/10-spaces.md#2-records-in-a-space)) |
 | `39001`–`39003` | `member` records ([10 §3](../spec/10-spaces.md#3-members)) |
-| `9005` | a moderator's `deletion` ([10 §4](../spec/10-spaces.md#4-removal)) |
+| `9005` | a moderator's `deletion`, or another kind with `deletes` ([10 §4](../spec/10-spaces.md#4-removal)) |
 | `9008` | delete the space record ([10 §5](../spec/10-spaces.md#5-deleting-a-space)) |
 | NIP-42 reads | `Authorization` ([10 §6.2](../spec/10-spaces.md#62-reading)) |
 

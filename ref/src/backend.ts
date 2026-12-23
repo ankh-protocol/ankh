@@ -56,12 +56,13 @@ export interface Backend {
   /**
    * Keep a record. `index` is what its kind indexes, as far as the store
    * supports its modes (05 §2.4), and `indexed` the part of its body that its
-   * kind's types name (04 §3.4), where the values to index are.
+   * kind's types name (04 §3.4), where the values to index are. `deletes` is
+   * the ids and addresses it deletes: its `meta.deletes` (05 §2.2).
    */
-  insert(e: AnkhRecord, received: string, index: IndexMap, indexed: Record<string, unknown>): void;
+  insert(e: AnkhRecord, received: string, index: IndexMap, indexed: Record<string, unknown>, deletes: readonly string[]): void;
   delete(id: string): void;
-  /** Delete everything in a space but the records of the kinds in `keep` (10 §5). */
-  deleteSpace(space: string, keep: readonly string[]): void;
+  /** Delete everything in a space but the records that delete others (10 §5). */
+  deleteSpace(space: string): void;
   /** When an address was last deleted: the `published` of the latest deletion of it. */
   tombstone(address: string): string | undefined;
   setTombstone(address: string, time: string): void;
@@ -129,6 +130,8 @@ export class MemoryBackend implements Backend {
   private readonly tombstones = new Map<string, string>();
   private readonly deleted = new Set<string>();
   private readonly removed = new Set<string>();
+  /** The ids of the records held that delete others. */
+  private readonly deletions = new Set<string>();
   private readonly definitions = new Map<string, Definition>();
   private seq = 0;
 
@@ -144,7 +147,8 @@ export class MemoryBackend implements Backend {
     return [...(this.addresses.get(address) ?? [])].map((id) => this.records.get(id)!.record);
   }
 
-  insert(e: AnkhRecord, received: string, _index?: IndexMap, _indexed?: Record<string, unknown>): void {
+  insert(e: AnkhRecord, received: string, _index?: IndexMap, _indexed?: Record<string, unknown>, deletes: readonly string[] = []): void {
+    if (deletes.length > 0) this.deletions.add(e.id);
     this.records.set(e.id, { record: e, seq: ++this.seq });
     this.receivedAt.set(e.id, received);
     if (!isAddressable(e)) return;
@@ -159,6 +163,7 @@ export class MemoryBackend implements Backend {
     if (!row) return;
     this.records.delete(id);
     this.receivedAt.delete(id);
+    this.deletions.delete(id);
     if (!isAddressable(row.record)) return;
     const address = addressOf(row.record);
     const set = this.addresses.get(address);
@@ -166,9 +171,9 @@ export class MemoryBackend implements Backend {
     if (set?.size === 0) this.addresses.delete(address);
   }
 
-  deleteSpace(space: string, keep: readonly string[]): void {
+  deleteSpace(space: string): void {
     for (const { record: e } of [...this.records.values()]) {
-      if (e.space === space && !keep.includes(e.kind)) this.delete(e.id);
+      if (e.space === space && !this.deletions.has(e.id)) this.delete(e.id);
     }
   }
 

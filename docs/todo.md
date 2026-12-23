@@ -217,6 +217,7 @@ A kind is its definition's CID, served at `/kinds/<kind>` ([04 §3](../spec/04-r
 - [ ] Export definitions as JSON Schema and TypeScript, one way only.
 - [x] Slots as the CID of body fields (`from`), keys in a role (`role`), fields that only move forward (`ratchet`): key records' rules in their definition ([04 §3.2](../spec/04-records.md#32-definitions), [§3.3](../spec/04-records.md#33-types), [rationale](rationale.md#definitions-state-their-kinds-own-rules)).
 - [x] At least one of several fields (`requiredAny`), and what an id or address names (`target`): deletions' rules in their definition ([04 §3.3](../spec/04-records.md#33-types), [§6](../spec/04-records.md#6-deletion)).
+- [x] Any kind may delete, by a field with `deletes`; `meta.deletes` finds and limits it ([04 §3.3](../spec/04-records.md#33-types), [rationale](rationale.md#any-kind-may-delete)).
 - [x] What relays do with a kind's records published (`publish`), how they relate to spaces (`space`), and that only the space's owner writes them (`author`): `auth`'s, spaces' and members' rules in their definitions ([04 §3.2](../spec/04-records.md#32-definitions), [rationale](rationale.md#definitions-state-their-kinds-own-rules)).
 - [ ] Other rules the schema can't state (cross-field ones), kept linear.
 - [ ] Which `kind-info` clients trust by default.

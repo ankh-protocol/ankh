@@ -4,7 +4,7 @@ import { formatAddress, parseAddress } from '../src/address.ts';
 import { CONTEXT, keySlot, type Context } from '../src/algs.ts';
 import { b32, b64u, cidOf, isTimestamp, timestamp } from '../src/codec.ts';
 import { checkEnvelope, createKeyRecord, createRecord, deletedTargets, timeOf, type Body } from '../src/record.ts';
-import { AUTH_KIND, DELETION_KIND, FIELD_NAME, KEY_KIND, kindOf, kinds, COMMENT_KIND, POST_KIND, SPACE_KIND, type Definition } from '../src/kinds.ts';
+import { AUTH_KIND, DELETION_DEFINITION, DELETION_KIND, FIELD_NAME, KEY_KIND, kindOf, kinds, COMMENT_KIND, POST_KIND, SPACE_KIND, type Definition } from '../src/kinds.ts';
 import { validateRecord } from '../src/validate.ts';
 import { at, DEFINITIONS, record, K, makeIdentity, on, ref, testKinds, text, uri } from './helpers.ts';
 
@@ -309,7 +309,7 @@ test('deletions are regular, and name their author\'s records by id and addresse
   const del = (body: Record<string, unknown>) => record(dave, { kind: DELETION_KIND, at: 10, body: body as Body });
   const ok = del({ ids: [post.id], addresses: [addr(K.article, 'x')], content: 'oops' });
   assert.equal(check(ok).valid, true);
-  assert.deepEqual(deletedTargets(ok), { ids: [post.id], addresses: [addr(K.article, 'x')] });
+  assert.deepEqual(deletedTargets(ok, DELETION_DEFINITION), { ids: [post.id], addresses: [addr(K.article, 'x')] });
   assert.equal(check(del({ ids: [post.id] })).valid, true, 'ids alone');
   assert.equal(check(del({ addresses: [addr(K.article, 'x')] })).valid, true, 'addresses alone');
   assert.match(reason(check(del({}))), /must have at least one of ids, addresses/);

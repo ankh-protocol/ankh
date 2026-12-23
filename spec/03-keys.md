@@ -75,8 +75,9 @@ since the slot is their CID.
 ([07](07-signers.md)).
 
 - Each filter ≤ 1,024 bytes canonical, in `where` syntax
-  ([05 §2.2](05-relays.md#22-queries)), decided from the record alone: no
-  `$text`, `$prefix`, subqueries or `meta`.
+  ([05 §2.2](05-relays.md#22-queries)), decided from the record and its
+  definition alone: no `$text`, `$prefix`, subqueries, or `meta` but
+  `meta.deletes`.
 - A record signed with the key is **valid only if a filter matches it.**
 
 Example: chess posts (optionally also tagged `go`), auth to one relay, one
@@ -99,8 +100,18 @@ settings record:
 | Regular kind | New records only. |
 | Addressable, with `slot` | That address, overwriting any key's versions. |
 | Addressable, no `slot` | Every matching address of the kind, whoever wrote it. |
-| Deletion | Only of the ids/addresses the filter allows. |
+| A kind with `deletes` | Also deleting ([04 §6](04-records.md#6-deletion)), of whatever its author may, unless `meta.deletes` says less. |
 | Space | Only with a condition on `space`; `{"$exists": true}` means all ([10 §1.1](10-spaces.md#11-owners)). |
+
+**Deleting** isn't one kind's, so limit it with `meta.deletes`, not `kind`:
+
+| Condition | Allows |
+| --- | --- |
+| `{"meta.deletes": {"$exists": false}}` | Deleting nothing |
+| `{"meta.deletes": {"$not": {"$elemMatch": {"$nin": [<id or address>, …]}}}}` | Deleting only these, or nothing |
+
+A filter that names no `kind`, or excludes some, SHOULD have one of them
+unless the key is meant to delete.
 
 Endorsement doesn't bypass `allow`. To change limits, issue a new key. The
 root SHOULD issue each limited key once, to a fresh key pair: **a key issued

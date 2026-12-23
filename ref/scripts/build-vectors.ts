@@ -30,7 +30,7 @@ import { validateRecord } from '../src/validate.ts';
 import { at, DEFINITIONS, kem, key, makeIdentity, root, T0 } from '../test/helpers.ts';
 
 /** The kinds records.json lists, for verifiers that don't have them built in (05 §6). */
-const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'ticket', 'listing', 'card', 'kind-info', 'payment-methods', 'encryption-key', 'channel-message', 'wrap', 'message'] as const;
+const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'ticket', 'listing', 'card', 'correction', 'kind-info', 'payment-methods', 'encryption-key', 'channel-message', 'wrap', 'message'] as const;
 /** Their definitions: the tests' kinds, and eight of the spec's. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
@@ -408,6 +408,15 @@ function kindVectors() {
     { name: 'deleters naming a field without body.', definition: regular({ to: { type: 'identity' } }, { deleters: ['to'] }) },
     { name: 'deleters naming a string field', definition: regular({ note: { type: 'string' } }, { deleters: ['body.note'] }) },
     { name: 'deleters naming a body field in an addressable kind', definition: { name: 'example', storage: 'addressable', slot: { type: 'string' }, deleters: ['author', 'body.to'], fields: { to: { type: 'identity' } } } },
+    // Fields that delete (04 §3.3).
+    { name: 'deletes in an addressable kind', definition: { name: 'example', storage: 'addressable', slot: { type: 'string' }, expires: 'forbidden', deleters: [], fields: { id: { type: 'id', target: { space: 'same' }, deletes: true } } } },
+    { name: 'deletes without deleters []', definition: regular({ id: { type: 'id', target: { space: 'same' }, deletes: true } }, { expires: 'forbidden' }) },
+    { name: 'deletes without expires forbidden', definition: regular({ id: { type: 'id', target: { space: 'same' }, deletes: true } }, { deleters: [] }) },
+    { name: 'deletes in a kind that isn\'t stored', definition: regular({ id: { type: 'id', target: { space: 'same' }, deletes: true } }, { deleters: [], expires: 'forbidden', publish: 'pass' }) },
+    { name: 'deletes in a kind with readers', definition: regular({ id: { type: 'id', target: { space: 'same' }, deletes: true } }, { deleters: [], expires: 'forbidden', space: 'forbidden', readers: ['author'] }) },
+    { name: 'deletes without a target in the same space', definition: regular({ id: { type: 'id', deletes: true } }, { deleters: [], expires: 'forbidden' }) },
+    { name: 'deletes on an identity', definition: regular({ who: { type: 'identity', deletes: true } }, { deleters: [], expires: 'forbidden' }) },
+    { name: 'target.deletable, which deletes replaced', definition: regular({ id: { type: 'id', target: { space: 'same', deletable: true } } }) },
     { name: 'the old boolean deletable', definition: regular({}, { deletable: false }) },
     { name: 'readers in a kind whose records may be in a space', definition: regular({ to: { type: 'identity', index: ['exact'] } }, { readers: ['body.to'], required: ['to'] }) },
   ].map((c) => {
@@ -554,6 +563,7 @@ function keyVectors() {
   const slot = 'g243da44qftve';
   const fromLaptop = addressable(1, { at: 180_000, kind: K.article, slot, body: { title: 'Helo', content: 'Helo from my laptop.', topics: ['ankh'] } });
   const fromTablet = regular(2, { at: 200_000, body: { content: 'Written on the tablet before I retired it.' } });
+  const mistaken = regular(1, { at: 360_500, body: { content: 'It is on Thursday.' } });
   const laptopEdit = addressable(1, { at: 200_000, kind: K.article, slot, prev: fromLaptop, body: { title: 'Hello', content: 'Hello from my laptop.', topics: ['ankh'] } });
   const laptopFork = addressable(1, { at: 190_000, kind: K.article, slot, prev: fromLaptop, body: { title: 'Helo', content: 'Helo from my laptop.', topics: ['ankh', 'pq'] } });
   const wrongKey = regular(1, { at: 410_000, body: { content: 'Wrong key.' } });
@@ -684,6 +694,9 @@ function keyVectors() {
     },
     { name: 'tablet statement, regular: valid; the key was retired, so no warning', record: fromTablet },
     { name: 'deletion of the tablet statement by its id, from the laptop: valid', record: regular(1, { at: 360_000, kind: DELETION_KIND, body: { ids: [fromTablet.id] } }) },
+    { name: 'a statement with a mistake: valid', record: mistaken },
+    { name: 'a correction, a kind with a field that deletes, naming that statement, which it deletes: valid', record: regular(1, { at: 360_600, kind: K.correction, body: { content: 'It is on Friday.', replaces: mistaken.id } }) },
+    { name: 'a correction naming nothing to delete: valid', record: regular(1, { at: 360_700, kind: K.correction, body: { content: 'It is at noon.' } }) },
     { name: 'a deletion naming an identity among its addresses: invalid', record: regular(1, { at: 361_000, kind: DELETION_KIND, body: { addresses: [ivy.identity] } }) },
     { name: 'a deletion naming an address among its ids: invalid', record: regular(1, { at: 361_500, kind: DELETION_KIND, body: { ids: [formatAddress(id, K.article, slot)] } }) },
     { name: 'a deletion naming nothing: invalid', record: regular(1, { at: 361_600, kind: DELETION_KIND, body: { content: 'Nothing.' } }) },
@@ -995,6 +1008,9 @@ function keyVectors() {
     { name: 'accept naming only did:web: nothing', query: { where: { kind: K.post }, accept: { did: ['web'] } } },
     { name: 'accept naming only raw CIDs of SHA3-256: nothing, as every record has CIDs of SHA-256', query: { where: { author: id }, accept: { cid: ['raw/sha3-256'] } } },
     { name: 'a home feed asked with an accept that lets no record a signing key signed through: nothing', query: { where: { kind: K.post, author: { $in: follows } }, accept: { alg: [] } } },
+    { name: 'every record that deletes others, of any kind: meta.deletes', query: { where: { 'meta.deletes': { $exists: true } } } },
+    { name: 'what deleted a record, and all it deletes', query: { where: { 'meta.deletes': mistaken.id }, fields: { kind: 1, 'meta.deletes': 1 } } },
+    { name: 'corrections that delete nothing', query: { where: { kind: K.correction, 'meta.deletes': { $exists: false } } } },
     { name: 'an address, as meta.address', query: { where: { 'meta.address': formatAddress(id, K.article, slot) } } },
     { name: 'posts with reactions: their addresses joined with the reactions\' slots, on meta.address', query: { where: { 'meta.address': { $in: { $from: { kind: K.reaction }, $select: 'slot' } } } } },
     { name: 'posts in a space, asked by a member', query: { where: { space: club, kind: K.post } }, as: ivy.identity },

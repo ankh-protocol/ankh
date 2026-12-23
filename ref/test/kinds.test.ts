@@ -46,7 +46,7 @@ const regular = (fields: Record<string, unknown>, more: Record<string, unknown> 
 
 test('the kinds the spec defines have the ids it lists (04 §3.7, §7)', () => {
   assert.equal(KEY_KIND, 'bafkreiguhwrlfqb6khgozgqyc34fik4elql463dv2cs4hejfv7rvdm4kgm');
-  assert.equal(DELETION_KIND, 'bafkreib2y57uq7xyinb6vqahfz3ofijivtdi3b65a2ffmlxl6yk656yvpy');
+  assert.equal(DELETION_KIND, 'bafkreifjvj3rxjpvx7gd4e3cl57bzrlkphud3gsgwjcpgj2dqeramwrmsa');
   assert.equal(AUTH_KIND, 'bafkreif64jqbahyzjuwlagzsvwi67o2c6a33qca4jh35dkuwnrbv7u75h4');
   assert.equal(PROFILE_KIND, 'bafkreicexefplejnsc6ye3gxlc5i5anleowupumbttxzpbcgocgnz72may');
   assert.equal(PAYMENT_METHODS_KIND, 'bafkreifo5usjyfok76e4bixrugwr7wkzcvygp5wz2nxnghpgqujg3j35wm');
@@ -533,14 +533,14 @@ test('requiredAny, and targets on ids and addresses (04 §3.2, §3.3)', () => {
   assert.equal(defErr(regular({ a: { type: 'id' }, b: { type: 'address' } }, { requiredAny: ['a', 'b'] })), 'no error');
   assert.match(defErr(regular({ a: { type: 'id' } }, { requiredAny: ['a', 'c'] })), /definition.requiredAny: c is not in fields/);
   assert.match(defErr(regular({ a: { type: 'id' } }, { requiredAny: ['a'] })), /at least 2/);
-  const target = { author: 'self', space: 'same', deletable: true };
+  const target = { author: 'self', space: 'same' };
   assert.equal(defErr(regular({ a: { type: 'address', target } })), 'no error');
-  assert.equal(defErr(regular({ a: { type: 'array', of: { type: 'id', target: { space: 'same', deletable: true } } } })), 'no error');
+  assert.equal(defErr(regular({ a: { type: 'array', of: { type: 'id', target: { space: 'same' } } } })), 'no error');
   assert.match(defErr(regular({ a: { type: 'id', target: { author: 'self-or-moderator' } } })), /author: must be/);
   assert.match(defErr(regular({ a: { type: 'identity', target } })), /an identity takes no target/);
   assert.match(defErr(regular({ a: { type: 'address', target: { author: 'anyone' } } })), /author: must be/);
   assert.match(defErr(regular({ a: { type: 'address', target: { kinds: [] } } })), /unknown member kinds/);
-  assert.match(defErr(regular({ a: { type: 'address', target: { deletable: false } } })), /target.deletable: true, or absent/);
+  assert.match(defErr(regular({ a: { type: 'address', target: { deletable: true } } })), /unknown member deletable/, 'deletes replaced it');
   assert.match(defErr(regular({ o: { type: 'object', fields: { a: { type: 'address', target } } } })), /only a field's type, or its array's elements', takes target/);
   const d = regular({ one: { type: 'address', target }, many: { type: 'array', of: { type: 'id', target } }, plain: { type: 'address' } }) as unknown as Definition;
   assert.deepEqual(targetsOf(d, { one: 'ankh:x', many: ['b1', 'b2'], plain: 'ankh:y' }).map((t) => [t.type, t.value]), [['address', 'ankh:x'], ['id', 'b1'], ['id', 'b2']]);

@@ -194,7 +194,7 @@ are, and `media`, a union whose `variant` says which, for a list of files:
 ## 4. Storage, references and slots
 
 - **Make kinds addressable** by default. Regular only when records must
-  never change: deletions ([04 §6](04-records.md#6-deletion)),
+  never change: kinds that delete ([04 §6](04-records.md#6-deletion)),
   authentications ([05 §4](05-relays.md#4-authentication)).
 - A field that refers to something holds its **URI**, as a `url`
   ([04 §4.3](04-records.md#43-references-to-records)): a record's `ankh:`

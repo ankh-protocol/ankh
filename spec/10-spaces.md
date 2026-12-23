@@ -115,10 +115,11 @@ alone (`author` `owner`).
   ([04 §4.3](04-records.md#43-references-to-records)), which names the space.
   A reference from outside reveals that the space exists; clients SHOULD warn
   first.
-- A **deletion** ([04 §6](04-records.md#6-deletion)) is in the same space as
-  what it deletes: each address it names MUST be in its space (or public if it
-  has none), and an id it names is removed only if that record is in the same
-  space. The owner's and moderators' may name anyone's records (§4).
+- A **deletion**, of any kind ([04 §6](04-records.md#6-deletion)), is in the
+  same space as what it deletes: each address it names MUST be in its space
+  (or public if it has none), and an id it names is removed only if that
+  record is in the same space. The owner's and moderators' may name anyone's
+  records (§4).
 
 ## 3. Members
 
@@ -169,7 +170,9 @@ space. Slot = the member's identity.
 ## 4. Removal
 
 A moderator or the owner takes records out of a space with a deletion
-([04 §6](04-records.md#6-deletion)) in the space that names others' records:
+([04 §6](04-records.md#6-deletion)) in the space that names others' records,
+of kind `deletion` or any other with `deletes`, such as one that gives a
+reason from a list:
 
 ```json
 {
@@ -241,9 +244,11 @@ anything depending on stored state (`duplicate`, `overwrote`, `current`,
    moderator's (§4). Otherwise:
    `403` `restricted`.
 
-**Exception: deletions** naming no one else's addresses. A relay takes one from
-a request authenticated as its author with no role, even if they can't see the space or the relay
-doesn't hold it. Ex-members can always take back what they wrote.
+**Exception: records of kind `deletion`** naming no one else's addresses. A
+relay takes one from a request authenticated as its author with no role, even
+if they can't see the space or the relay doesn't hold it. Ex-members can
+always take back what they wrote. Other kinds that delete may carry anything,
+so they need a role as any record does.
 
 Records copied from another relay are judged by the roles held when they
 arrive.

@@ -206,6 +206,31 @@ export const DEFINITIONS = {
       extra: { type: 'object', closed: false, fields: { source: { type: 'url', max: 2048 } } },
     },
   },
+  /** A statement that may take the place of an earlier one, which publishing it deletes (04 §3.3, §6). */
+  correction: {
+    name: 'correction',
+    storage: 'regular',
+    expires: 'forbidden',
+    deleters: [],
+    fields: {
+      content: { type: 'string', max: 1000, index: ['text'] },
+      replaces: { type: 'id', target: { space: 'same' }, deletes: true },
+    },
+    required: ['content'],
+  },
+  /** A moderator's action on others' records, with a reason from a list, which deletes them (04 §3.3, 10 §4). */
+  takedown: {
+    name: 'takedown',
+    storage: 'regular',
+    expires: 'forbidden',
+    deleters: [],
+    space: 'required',
+    fields: {
+      records: { type: 'array', of: { type: 'address', target: { space: 'same' }, deletes: true }, min: 1, max: 64, unique: true },
+      reason: { type: 'string', values: ['spam', 'abuse', 'off-topic'], index: ['exact'] },
+    },
+    required: ['records', 'reason'],
+  },
   /** A post that indexes nothing. */
   note: {
     name: 'note',

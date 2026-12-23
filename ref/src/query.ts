@@ -7,8 +7,8 @@
 // shapes a record as `fields` asks (see Store.answer).
 
 import { byteLength, CID_TYPES, fail, isObject, isTimestamp } from './codec.ts';
-import { addressOf, HEADER, MEMBERS, uriOf, valuesAt, type AnkhRecord, type Value } from './record.ts';
-import { FIELD_NAME, type IndexMap, type IndexMode } from './kinds.ts';
+import { addressOf, deletedTargets, HEADER, MEMBERS, uriOf, valuesAt, type AnkhRecord, type Value } from './record.ts';
+import { FIELD_NAME, standardKinds, type Definition, type IndexMap, type IndexMode } from './kinds.ts';
 import { workOf } from './work.ts';
 
 export type Scalar = string | number | boolean;
@@ -76,18 +76,19 @@ function checkAccept(a: unknown): void {
 }
 
 /** What a relay knows about a record, by name, which queries reach as `meta.<name>` (05 §2.2). */
-export type Meta = Record<string, Scalar>;
+export type Meta = Record<string, Scalar | string[]>;
 export type MetaType = 'integer' | 'string' | 'boolean' | 'timestamp';
 
 /**
  * The `meta` fields this specification defines (05 §2.2), and their types.
- * `address`, `uri` and `bytes` every relay gives; the others, relays that say so
+ * `address`, `uri`, `bytes` and `deletes`, an array of strings, every relay gives; the others, relays that say so
  * (05 §5). A relay may give fields of its own besides. What forms a record
  * has is for `accept`, not `meta` (05 §2.2).
  */
 export const CORE_META: Readonly<Record<string, MetaType>> = {
   address: 'string',
   bytes: 'integer',
+  deletes: 'string',
   received: 'timestamp',
   score: 'integer',
   uri: 'string',
@@ -98,15 +99,20 @@ export const CORE_META: Readonly<Record<string, MetaType>> = {
 export type MetaFields = Readonly<Record<string, MetaType>>;
 
 /** A `meta` value of a record, or undefined if it has none (an address, for a regular record). */
-export type MetaOf = (e: AnkhRecord, name: string) => Scalar | undefined;
+export type MetaOf = (e: AnkhRecord, name: string) => Scalar | string[] | undefined;
 
 /**
  * The `meta` values read from the record alone: its address and URI, its size in
- * bytes of canonical form, and its work (05 §2.2). `received` and `score`
- * need the relay.
+ * bytes of canonical form, and its work; and from it and its kind's
+ * definition, `d`, what it deletes (05 §2.2). `received` and `score` need the
+ * relay.
  */
-export function recordMeta(e: AnkhRecord, name: string): Scalar | undefined {
+export function recordMeta(e: AnkhRecord, name: string, d: Definition | undefined = standardKinds(e.kind)): Scalar | string[] | undefined {
   switch (name) {
+    case 'deletes': {
+      const { ids, addresses } = d ? deletedTargets(e, d) : { ids: [], addresses: [] };
+      return ids.length + addresses.length > 0 ? [...ids, ...addresses] : undefined;
+    }
     case 'address':
       return e.slot !== undefined ? addressOf(e) : undefined;
     case 'uri':
@@ -140,13 +146,15 @@ export const DEFAULT_LIMITS: QueryLimits = {
 /** The sort for relevance, with `$text` (05 §2.2). */
 export const SCORE = 'meta.score';
 const META = 'meta.';
+/** What a record deletes (05 §2.2): the one `meta` path with several values, and the one a filter on one record may use, as its kind fixes it (04 §3.3). */
+const DELETES = 'meta.deletes';
 const TIMESTAMP_FIELDS = new Set(['published', 'updated', 'expires', 'meta.received']);
 /** Members a filter can't name: `sig` and `nonce` aren't indexed (05 §2.4). */
 const UNINDEXED = new Set(['sig', 'nonce']);
 /** Members with one value, where `$all` could never match. `prev` is an array. */
 // Made on first use: kinds.ts checks filters with this module, so it may load before record.ts has finished.
 let singleValued: ReadonlySet<string> | undefined;
-const isSingleValued = (field: string) => field.startsWith(META) || (singleValued ??= new Set(HEADER.filter((m) => m !== 'prev'))).has(field);
+const isSingleValued = (field: string) => (field.startsWith(META) && field !== DELETES) || (singleValued ??= new Set(HEADER.filter((m) => m !== 'prev'))).has(field);
 const LOGIC = new Set(['$and', '$or', '$nor']);
 const RANGE = new Set(['$gt', '$gte', '$lt', '$lte']);
 
@@ -173,7 +181,10 @@ function checkPath(path: string, inElement: boolean, c: Pick<Check, 'meta' | 'st
   }
   if (HEADER.includes(path) && !UNINDEXED.has(path)) return;
   if (path.startsWith(META)) {
-    if (c.standalone) fail('invalid', `${path}: a filter on one record has no meta, which is the relay's`);
+    if (c.standalone) {
+      if (path !== DELETES) fail('invalid', `${path}: a filter on one record has no meta but ${DELETES}, as the rest is the relay's`);
+      return;
+    }
     if (path === SCORE) fail('invalid', `${path} is only sorted on and sent, with $text`);
     checkMeta(path, c.meta);
     return;
@@ -189,7 +200,7 @@ interface Check {
   meta: MetaFields;
   depth: number;
   subqueries: { count: number };
-  /** A filter on one record by itself (04 §3.3): no `$text`, `$prefix`, subqueries or `meta`. */
+  /** A filter on one record by itself (04 §3.3): no `$text`, `$prefix`, subqueries or `meta` but `meta.deletes`. */
   standalone?: boolean;
 }
 
@@ -370,8 +381,9 @@ export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, met
 
 /**
  * Validate a filter on one record by itself (04 §3.3), as a key record's
- * `allow` is (03 §1.1): a query's `where` without `$text`, `$prefix` or
- * subqueries, which a verifier decides from the record alone. Throws `invalid:`.
+ * `allow` is (03 §1.1): a query's `where` without `$text`, `$prefix`,
+ * subqueries or `meta` but `meta.deletes`, which a verifier decides from the
+ * record and its kind's definition. Throws `invalid:`.
  */
 export function checkRecordFilter(f: unknown): Filter {
   checkFilter(f, { limits: DEFAULT_LIMITS, meta: {}, depth: 0, subqueries: { count: 0 }, standalone: true }, false, true);
@@ -676,12 +688,12 @@ export function matches(e: AnkhRecord, f: Filter, index: IndexMap, meta: MetaOf 
 
 /**
  * Does a record match a filter on one record by itself (`checkRecordFilter`)?
- * Every condition is decided from the record, indexed or not (04 §3.3), and
- * a record in a space matches only a filter that names spaces (05 §2.2).
+ * Every condition is decided from the record, indexed or not, and what it
+ * deletes from `d`, its kind's definition (04 §3.3), and a record in a space matches only a filter that names spaces (05 §2.2).
  */
-export function matchesRecord(e: AnkhRecord, f: Filter): boolean {
+export function matchesRecord(e: AnkhRecord, f: Filter, d: Definition): boolean {
   if (e.space !== undefined && !namesSpaces(f)) return false;
-  return matchDoc(e, f, { record: e, index: new Map(), whole: true, meta: () => undefined }, false) === true;
+  return matchDoc(e, f, { record: e, index: new Map(), whole: true, meta: (x, name) => recordMeta(x, name, d) }, false) === true;
 }
 
 /**

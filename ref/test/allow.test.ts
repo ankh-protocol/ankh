@@ -129,6 +129,29 @@ test('a definition can give a field the type filter, with max, but not index it 
   assert.throws(() => checkDefinition({ name: 'x', storage: 'regular', fields: { rule: { type: 'filter', index: ['exact'] } } }), /exact indexes/);
 });
 
+test('meta.deletes limits what a key deletes, whichever kind it deletes by (03 §1.1)', () => {
+  const statement = record(app, { body: { content: 'e4' } });
+  const other = record(app, { at: 1, body: { content: 'e5' } });
+  /** The record's validity, signed by a key with this allow. */
+  const by = (a: Filter[], kind: string, body: Record<string, unknown>) =>
+    code(record(app, { kind, at: 3, body: body as never, signer: app.limited(1, a) }), [app.issue(1, { allow: a })]);
+
+  const nothing: Filter[] = [{ 'meta.deletes': { $exists: false } }];
+  assert.equal(by(nothing, K.statement, { content: 'hi' }), 'valid');
+  assert.equal(by(nothing, K.correction, { content: 'hi' }), 'valid', 'a kind that can delete, not deleting');
+  assert.equal(by(nothing, K.correction, { content: 'hi', replaces: statement.id }), 'invalid');
+  assert.equal(by(nothing, DELETION_KIND, { ids: [statement.id] }), 'invalid');
+
+  const only: Filter[] = [{ 'meta.deletes': { $exists: true, $not: { $elemMatch: { $nin: [statement.id, chessArticle] } } } }];
+  assert.equal(by(only, DELETION_KIND, { ids: [statement.id], addresses: [chessArticle] }), 'valid');
+  assert.equal(by(only, K.correction, { content: 'hi', replaces: statement.id }), 'valid');
+  assert.equal(by(only, DELETION_KIND, { ids: [statement.id, other.id] }), 'invalid', 'every one must be allowed');
+  assert.equal(by(only, K.statement, { content: 'hi' }), 'invalid');
+
+  // No other meta: what relays alone know, or may compute otherwise.
+  for (const m of ['meta.work', 'meta.bytes', 'meta.uri', 'meta.received', 'meta.deletes.x']) assert.throws(withAllow([{ [m]: 1 }]), /no meta but meta.deletes/, m);
+});
+
 test('a relay refuses what a limited key\'s allow doesn\'t match with invalid', () => {
   const s = storeWith(T0 + 10_000, [app]);
   const early = s.publish(note(['chess']));

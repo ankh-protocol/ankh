@@ -56,7 +56,7 @@ export function validateRecord(input: unknown, keyRecords: unknown[] = [], looku
   // A key record may issue a key of a type this version doesn't support (03 §1); what it signs can't be checked here.
   if (!isSupportedKey(state.key)) return no('unsupported', `unsupported: the key is of a type this version doesn't support`);
   if (!verify(state.key, ev.sig, ev.id, CONTEXT.record)) return no('invalid', 'bad signature');
-  if (!keyAllows(state, ev)) return no('invalid', 'the key\'s allow doesn\'t match the record');
+  if (!keyAllows(state, ev, lookup(ev.kind)!)) return no('invalid', 'the key\'s allow doesn\'t match the record');
   const result: Validity = { valid: true, signer: state.id, warn: state.revoked === 'compromised' && !state.endorsed?.includes(ev.id) };
   if (state.revoked) result.revoked = state.revoked;
   return result;

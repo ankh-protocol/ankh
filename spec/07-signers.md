@@ -113,6 +113,10 @@ key record is on the identity's relays ([05 §3](05-relays.md#3-keys)).
 ([05 §4](05-relays.md#4-authentication)). The signer asks in their terms, and
 permissions can be narrowed to their values (§3).
 
+**Deletions.** When a record deletes others
+([04 §6](04-records.md#6-deletion)), whatever its kind's name, the signer
+MUST say so when it asks, and how many.
+
 ### 2.4 `derive`
 
 A secret stable per identity, client and `info`, across signers.
@@ -177,6 +181,9 @@ Reserved for private messages ([06](06-encryption.md)).
   ([10 §1](10-spaces.md#1-the-space-record)), that space; `true`, any space;
   anything else drops the entry.
 - A rule for one scope value overrides the rule for the kind.
+- When a permission's kind has a field with `deletes`
+  ([04 §3.3](04-records.md#33-types)), the signer MUST say that it lets the
+  client delete.
 
 ## 4. Errors
 
@@ -306,7 +313,7 @@ Later `connect`s on the channel need no secret.
 
 - Dialog right after a user action; otherwise a notification.
 - Offer Allow once / Always / Don't allow, revocable.
-- Start a scoped kind without `body` off.
+- Start a scoped kind without `body` off, and a kind with `deletes`.
 - Show the kind's name, body, and any far-off time.
 
 ## 10. Security considerations

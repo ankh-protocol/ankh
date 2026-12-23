@@ -82,6 +82,8 @@ const COLUMNS = new Set(['author', 'kind', 'key', 'slot', 'space']);
 /** Timestamps kept as columns, whose ranges SQL checks. */
 const TIMES = new Set(['published', 'updated', 'expires']);
 const AUTHOR_KIND = 'author+kind';
+/** What a record deletes, its `meta.deletes` (05 §2.2). */
+const DELETES = 'deletes';
 const PREFIX = '^';
 /** After a body path, the terms of a path indexed `sort`, read in value order (04 §3.4). */
 const SORTED = '~';
@@ -104,7 +106,7 @@ const GREATEST = '\u{10FFFF}';
 const ABOVE_VALUES = new Uint8Array([0xff]);
 
 /** Changed whenever the schema is, so that an older database is refused rather than misread. */
-const SCHEMA_VERSION = 9;
+const SCHEMA_VERSION = 10;
 
 const TRUE = new Uint8Array([1]);
 const FALSE = new Uint8Array([0]);
@@ -179,6 +181,7 @@ const SQL_OP = { $gt: '>', $gte: '>=', $lt: '<', $lte: '<=' } as const;
 function termField(field: string): string | undefined {
   if ((TERM_MEMBERS as readonly string[]).includes(field) || field.startsWith('body.')) return field;
   if (field === 'meta.address') return 'address';
+  if (field === 'meta.deletes') return DELETES;
   return undefined;
 }
 
@@ -209,7 +212,7 @@ interface Lookup {
 /** Fields of `terms` by how few records each value usually has, fewest first. */
 function selectivity(field: string): number {
   if (field === AUTHOR_KIND) return 0;
-  if (field === 'address' || field === 'slot' || field === 'prev' || field === 'key') return 1;
+  if (field === 'address' || field === 'slot' || field === 'prev' || field === 'key' || field === DELETES) return 1;
   if (field.startsWith('body.')) return 2;
   if (field === 'author') return 3;
   if (field === 'space') return 4;
@@ -365,7 +368,7 @@ export class SqliteBackend implements Backend {
     return (this.st('SELECT json FROM records WHERE address = ?').all(address) as { json: string }[]).map((r) => JSON.parse(r.json) as AnkhRecord);
   }
 
-  insert(e: AnkhRecord, received: string, index: IndexMap, indexed: Record<string, unknown>): void {
+  insert(e: AnkhRecord, received: string, index: IndexMap, indexed: Record<string, unknown>, deletes: readonly string[]): void {
     this.transaction(() => {
       const address = isAddressable(e) ? addressOf(e) : null;
       const updated = e.updated ?? e.published;
@@ -380,6 +383,7 @@ export class SqliteBackend implements Backend {
         for (const x of Array.isArray(v) ? v : v === undefined || v === null ? [] : [v]) terms.push([m, x as string]);
       }
       if (address !== null) terms.push(['address', address]);
+      for (const x of deletes) terms.push([DELETES, x]);
       const text: string[] = [];
       for (const [path, modes] of index) {
         const values = scalars(valuesAt(indexed, path));
@@ -436,10 +440,10 @@ export class SqliteBackend implements Backend {
     });
   }
 
-  deleteSpace(space: string, keep: readonly string[]): void {
+  deleteSpace(space: string): void {
     this.transaction(() => {
-      const rows = this.st('SELECT seq, kind FROM records WHERE space = ?').all(space) as { seq: number; kind: string }[];
-      for (const r of rows) if (!keep.includes(r.kind)) this.deleteSeq(r.seq);
+      const rows = this.st('SELECT seq FROM records r WHERE space = ? AND NOT EXISTS (SELECT 1 FROM terms t WHERE t.seq = r.seq AND t.field = ?)').all(space, DELETES) as { seq: number }[];
+      for (const r of rows) this.deleteSeq(r.seq);
     });
   }
 
@@ -592,14 +596,14 @@ export class SqliteBackend implements Backend {
     const plans: Plan[] = this.lookups(conds).map((l) => ({ type: 'terms', ...l }));
     for (const c of conds) {
       const field = termField(c.field);
-      if (field === undefined || !field.startsWith('body.')) continue;
+      if (field === undefined || !(field.startsWith('body.') || field === DELETES)) continue;
       if ('range' in c) {
         // Every bound, since one value meets them all (05 §2.2).
         const cond = c.range.map((r) => `t.value ${SQL_OP[r.op]} ?`).join(' AND ');
         plans.push(this.termSet(field, cond, c.range.map((r) => r.v), w));
       }
       if ('exists' in c) plans.push(this.termSet(field, '1', [], w));
-      if ('prefix' in c && c.prefix !== '') plans.push(this.termSet(`${field}${PREFIX}`, 't.value >= ? AND t.value < ?', [c.prefix, `${c.prefix}\u{10FFFF}`], w));
+      if ('prefix' in c && c.prefix !== '' && field !== DELETES) plans.push(this.termSet(`${field}${PREFIX}`, 't.value >= ? AND t.value < ?', [c.prefix, `${c.prefix}\u{10FFFF}`], w));
     }
     if (search !== undefined) {
       const match = SqliteBackend.match(search);

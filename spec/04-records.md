@@ -175,7 +175,7 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
 | `deleters` | array of strings | no | Who may delete its records (§6). Default `["author"]`; `[]`: no one. Body fields only in regular kinds |
 | `publish` | string | no | What relays do with one published: `store` (default), `pass` to live subscribers only (§5), or `refuse` |
 | `space` | string | no | Whether its records are in a space ([10 §2](10-spaces.md#2-records-in-a-space)): `optional` (default), `forbidden`, `required`, or `self`: each is the space it's in, its `space` its own address (addressable kinds only) |
-| `author` | string | no | `owner`: its records are authored by their space's owner. Only with `space` `required` or `self`. `null`: by `did:null:null`, unsigned (§1.4). Only with `storage` `regular`, `space` `forbidden` and `deleters`, and with no `scope`, or `target` with `author` or `deletable` |
+| `author` | string | no | `owner`: its records are authored by their space's owner. Only with `space` `required` or `self`. `null`: by `did:null:null`, unsigned (§1.4). Only with `storage` `regular`, `space` `forbidden` and `deleters`, and with no `scope`, `target` with `author`, or `deletes` |
 | `readers` | array of strings | no | Who relays serve its records to ([05 §2.8](05-relays.md#28-readers)), at least one. Absent: anyone. Body fields must be required and indexed `exact`. Only with `space` `forbidden` |
 | `scope` | array of strings | no | ≤ 8 `string`/`url` fields for signers ([07 §2.3](07-signers.md#23-sign)) |
 
@@ -327,8 +327,8 @@ slot is `D({"key": …})`, or with limits `D({"allow": …, "key": …})`
 | `boolean` | a boolean | |
 | `timestamp` | a timestamp ([01 §7](01-encoding.md#7-timestamps)) | |
 | `identity` | an identity | |
-| `id` | a record id | `target` |
-| `address` | an `ankh:` URI | `target` |
+| `id` | a record id | `target`, `deletes` |
+| `address` | an `ankh:` URI | `target`, `deletes` |
 | `cid` | any CID | |
 | `key` | a `did:key` | `role` |
 | `url` | an absolute [WHATWG](https://url.spec.whatwg.org/) URL | `max` |
@@ -338,7 +338,7 @@ slot is `D({"key": …})`, or with limits `D({"allow": …, "key": …})`
 | `map` | any member names, values of `of` | `of`*, `max` |
 | `ref` | the named type `to` | `to`* |
 | `union` | one of `variants` | `variants`*, `tag`, `closed` |
-| `filter` | a `where` without `$text`, `$prefix`, subqueries or `meta` | `max` (bytes) |
+| `filter` | a `where` without `$text`, `$prefix`, subqueries, or `meta` but `meta.deletes` | `max` (bytes) |
 
 \* required.
 
@@ -365,15 +365,26 @@ its array's elements, and says what the record it names must be:
 | --- | --- | --- |
 | `author` | `self` | is the author's |
 | `space` | `same` | is in the record's space, or public with it |
-| `deletable` | `true` | is one the author may delete (§6) |
 
-An address shows its author and space, and its kind's definition says if
-anyone may delete it. An id's target is checked once its record is known, by
-whoever acts on it.
+An address shows its author and space. An id's target is checked once its
+record is known, by whoever acts on it.
 
 ```json
 "addresses": { "type": "array", "of": { "type": "address", "target": { "author": "self", "space": "same" } } }
 ```
+
+**Deletes:** `deletes` `true` goes beside a `target` with `space` `same`.
+Publishing a record deletes what it names there, if its author may (§6). A
+record without the field deletes nothing:
+
+```json
+"replaces": { "type": "id", "target": { "space": "same" }, "deletes": true }
+```
+
+What is deleted stays deleted, so a kind with `deletes` has `storage`
+`regular`, `expires` `forbidden`, `deleters` `[]`, `publish` `store`, no
+`readers`, and not `author` `null`. Its `kind-info` SHOULD say what it
+deletes.
 
 **Unclosed objects** (`closed` `false`) may hold unnamed members, which
 follow §1.1 and are never indexed.
@@ -419,8 +430,8 @@ matching the whole string; `.` excludes LF and CR. Examples: `[a-z0-9-]+`,
 - Relays MAY refuse costly patterns with `kind-refused`
   ([05 §6](05-relays.md#6-kinds)).
 
-**Filters** are decided from the record alone, indexed or not. Example: a
-key record's `allow` ([03 §1.1](03-keys.md#11-limited-keys)).
+**Filters** are decided from the record and its definition alone, indexed or
+not. Example: a key record's `allow` ([03 §1.1](03-keys.md#11-limited-keys)).
 
 ### 3.4 Indexes
 
@@ -464,17 +475,17 @@ only what `index` marks:
 ### 3.5 Checking a definition
 
 Valid when it passes this schema (as a body would) and §3.2–§3.4's rules:
-`name` is hyphenated lowercase words, `slot` is present only if
-addressable, `from` is only a slot's and names fields, `ratchet` is only on
-a field of an addressable kind with `values`, `target` only on a field's
-`id` or `address` or its array's elements, with `deletable` only `true`,
-`required`, `requiredAny` and `scope` name real fields, `space` `self` is
-only in an addressable kind, `author` `owner` only with `space` `required`
-or `self`, `author` `null` only with `storage` `regular`, `space`
-`forbidden`, `deleters`, no `scope` and no `target` with `author` or
-`deletable`, `readers` and `deleters` name `author` (not with `author`
-`null`) or `body.` and a field of type `identity` or an array of them,
-`readers`' fields are required and indexed `exact`, with `space`
+`name` is hyphenated lowercase words, `slot` is present only if addressable,
+`from` is only a slot's and names fields, `ratchet` is only on a field of an
+addressable kind with `values`, `target` only on a field's `id` or `address`
+or its array's elements, `deletes` is only `true`, beside a `target` with
+`space` `same`, in a kind as §3.3 says, `required`, `requiredAny` and `scope`
+name real fields, `space` `self` is only in an addressable kind, `author`
+`owner` only with `space` `required` or `self`, `author` `null` only with
+`storage` `regular`, `space` `forbidden`, `deleters`, no `scope` and no
+`target` with `author`, `readers` and `deleters` name `author` (not with
+`author` `null`) or `body.` and a field of type `identity` or an array of
+them, `readers`' fields are required and indexed `exact`, with `space`
 `forbidden`, `deleters`' only in a regular kind, and no `maxLifetime` with
 `expires` `forbidden`.
 
@@ -504,10 +515,10 @@ or `self`, `author` `null` only with `storage` `regular`, `space`
           "type": "object",
           "fields": {
             "author": { "type": "string", "values": ["self"] },
-            "space": { "type": "string", "values": ["same"] },
-            "deletable": { "type": "boolean" }
+            "space": { "type": "string", "values": ["same"] }
           }
         },
+        "deletes": { "type": "boolean" },
         "index": { "type": "array", "of": { "type": "string", "min": 1, "max": 32 }, "min": 1, "unique": true }
       },
       "required": ["type"]
@@ -540,23 +551,25 @@ or `self`, `author` `null` only with `storage` `regular`, `space`
 It matches `storage`, `slot` and its `from`, `space`, `author` (by
 `did:null:null` exactly when `null`), `expires`/`maxLifetime`,
 `required`, `requiredAny`, `closed`, every type all the way down with the
-targets of addresses, and §3.4's limits.
+targets of addresses, and §3.4's limits. An address in a field with `deletes`
+is one its author may delete (§6), or in a space, one of a kind its owner or
+moderators may.
 
 ### 3.7 Kinds relays act on
 
-Five of the kinds §7 lists do something to other records, or to requests,
+Four of the kinds §7 lists do something to other records, or to requests,
 which relays carry out. What makes one valid is in its definition, as for any
 kind:
 
 | Name | Relays |
 | --- | --- |
 | `key` | decide what its key may still sign: `until`, revocation, `endorsed` ([03 §5](03-keys.md#5-what-relays-and-clients-do)) |
-| `deletion` | remove what it names, keep it as a tombstone, refuse what it removed (§6) |
 | `auth` | authenticate a request whose `relay` is the relay's base URL ([05 §4](05-relays.md#4-authentication)) |
 | `space` | restrict reads to members ([10 §1](10-spaces.md#1-the-space-record)) |
 | `member` | grant access ([10 §3](10-spaces.md#3-members)) |
 
-Ids are in §7.
+Ids are in §7. Deleting isn't one kind's: any kind may, by a field with
+`deletes` (§3.3, §6).
 
 ## 4. Addresses and versions
 
@@ -642,8 +655,9 @@ Sort by `published`, so edits don't bump records.
 
 ## 6. Deletion
 
-A **deletion** lists regular records in `ids` and addresses in `addresses`,
-in its space or none, that its author may delete:
+A **deletion** is a record that names others in a field with `deletes`
+(§3.3): regular records by id, or addresses, in its space or none. It
+deletes those its author may:
 
 | Who | May delete |
 | --- | --- |
@@ -654,21 +668,25 @@ in its space or none, that its author may delete:
 Body fields never let someone delete an address: its versions may name
 different people, so deleting one could bring back another.
 
+Whatever its kind, a deletion does the same, and the kinds of what it names
+say who may. The kind `deletion` is for only deleting:
+
 ```json
 {
   "name": "deletion",
   "storage": "regular",
+  "expires": "forbidden",
   "deleters": [],
   "requiredAny": ["ids", "addresses"],
   "fields": {
     "ids": {
       "type": "array",
-      "of": { "type": "id", "target": { "space": "same", "deletable": true } },
+      "of": { "type": "id", "target": { "space": "same" }, "deletes": true },
       "min": 1, "max": 256, "unique": true, "index": ["exact"]
     },
     "addresses": {
       "type": "array",
-      "of": { "type": "address", "target": { "space": "same", "deletable": true } },
+      "of": { "type": "address", "target": { "space": "same" }, "deletes": true },
       "min": 1, "max": 256, "unique": true, "index": ["exact"]
     },
     "content": { "type": "string" }
@@ -676,6 +694,8 @@ different people, so deleting one could bring back another.
 }
 ```
 
+- Naming an address its author may not delete makes a deletion `invalid`
+  (§3.6); in a space, [10 §4](10-spaces.md#4-removal) says who may.
 - An id of an addressable version, or of a record the deletion's author may
   not delete, deletes nothing. A relay that gets the deletion first keeps it,
   and checks when the record arrives.
@@ -684,14 +704,20 @@ different people, so deleting one could bring back another.
 - **Stores remove** named ids and every version at each address with
   `published` ≤ the deletion's, keep the deletion as a tombstone, and refuse
   them again with `deleted`. A later `published` starts the address over.
-- Relays SHOULD keep deletions forever and pass them on.
+- Relays SHOULD keep deletions forever and pass them on. `meta.deletes`
+  finds them, of every kind ([05 §2.2](05-relays.md#22-queries)):
+  `{"meta.deletes": {"$exists": true}}`, or with an id or address, what
+  deleted it.
+- Clients SHOULD use the kind `deletion` unless a record says more than that
+  something is gone: relays ask less of it
+  ([05 §4.1](05-relays.md#41-challenges), [10 §6.1](10-spaces.md#61-publishing)).
 
 ## 7. Kinds this specification defines
 
 | Name | Id | Storage, slot | Defined in |
 | --- | --- | --- | --- |
 | `key` | `bafkreiguhwrlfqb6khgozgqyc34fik4elql463dv2cs4hejfv7rvdm4kgm` | addressable, `D` of the key it issues, with its `allow` if limited | [03 §1](03-keys.md#1-the-key-record) |
-| `deletion` | `bafkreib2y57uq7xyinb6vqahfz3ofijivtdi3b65a2ffmlxl6yk656yvpy` | regular | §6 |
+| `deletion` | `bafkreifjvj3rxjpvx7gd4e3cl57bzrlkphud3gsgwjcpgj2dqeramwrmsa` | regular | §6 |
 | `auth` | `bafkreif64jqbahyzjuwlagzsvwi67o2c6a33qca4jh35dkuwnrbv7u75h4` | regular | [05 §4](05-relays.md#4-authentication) |
 | `space` | `bafkreiclx4arprsafe4w2kodmggllxcjmuyfwv4k27vkrzquuwlrxv6yp4` | addressable, the owner's choice | [10 §1](10-spaces.md#1-the-space-record) |
 | `member` | `bafkreibwpjtwmwxha46kutq74bsx5ycb4ywd6fx7vi6ntrdi6eobk46gj4` | addressable, the member's identity | [10 §3](10-spaces.md#3-members) |
@@ -705,9 +731,9 @@ different people, so deleting one could bring back another.
 | `post` | `bafkreia6rpkcgbfasekxycvzg5mgskpawwmjyoxo3tqsrssz6b6avuahda` | addressable, random | §7.3 |
 | `comment` | `bafkreiaxr3vu66nciwposnuatrjg7krqc6t6yfrxrjjbrjlekxy3xey5lq` | addressable, random | §7.3 |
 
-Relays SHOULD ship with all of them
-([05 §6](05-relays.md#6-kinds)), and act on the first five (§3.7). The
-[test vectors](../ref/vectors/) hold each definition.
+Relays SHOULD ship with all of them ([05 §6](05-relays.md#6-kinds)), and act
+on `key`, `auth`, `space` and `member` (§3.7). The [test
+vectors](../ref/vectors/) hold each definition.
 
 ### 7.1 Profiles
 

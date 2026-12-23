@@ -354,6 +354,7 @@ export class Store {
     const missing: PutResult = { ok: false, code: 'space-missing', space: e.space, message: 'publish the space record first' };
     const removes = namesOthers(e, this.definition(e.kind)!);
     // A deletion of its author's own records needs no role, and its author may send it whatever they may see (10 §6.1).
+    // Only of the kind `deletion`: another that deletes may carry anything else, so it takes a role to publish.
     if (e.kind === DELETION_KIND && !removes) return viewer === e.author || this.canSee(e.space, viewer) ? undefined : missing;
     const held = this.spaceRecord(e.space) !== undefined;
     // The space record is a space's first record, and needs nothing before it.
@@ -482,8 +483,8 @@ export class Store {
   /**
    * The gate's challenges for a record published or an auth record (05
    * §4.1), as a refusal, or undefined to let it through. Never for a key
-   * record that revokes a key of an identity the store knows, nor for a
-   * deletion. They are asked of the record's author, or of `identity`, the
+   * record that revokes a key of an identity the store knows, nor for one
+   * of kind `deletion`. They are asked of the record's author, or of `identity`, the
    * request's, for a record by nobody (05 §2.1).
    */
   challenge(e: AnkhRecord, request: Asking['request'], address?: string, identity: string = e.author): Extract<PutResult, { code: 'challenge-required' }> | undefined {
@@ -547,12 +548,24 @@ export class Store {
     return result;
   }
 
-  /** Keep a record, then apply it if it's a deletion. */
+  /** The ids and addresses a record deletes, by its kind's fields with `deletes` (04 §6). */
+  deletedBy(e: AnkhRecord): { ids: string[]; addresses: string[] } {
+    const d = this.definition(e.kind);
+    return d ? deletedTargets(e, d) : { ids: [], addresses: [] };
+  }
+
+  /** Does a record delete others (04 §6)? */
+  isDeletion(e: AnkhRecord): boolean {
+    const { ids, addresses } = this.deletedBy(e);
+    return ids.length + addresses.length > 0;
+  }
+
+  /** Keep a record, then delete what it deletes. */
   private keep(e: AnkhRecord): Stored {
-    this.backend.insert(e, timestamp(this.now()), this.indexOf(e), this.indexedView(e).body);
-    const result: Stored = { ok: true };
-    if (e.kind === DELETION_KIND) this.applyDeletion(e);
-    return result;
+    const { ids, addresses } = this.deletedBy(e);
+    this.backend.insert(e, timestamp(this.now()), this.indexOf(e), this.indexedView(e).body, [...ids, ...addresses]);
+    if (ids.length + addresses.length > 0) this.applyDeletion(e, ids, addresses);
+    return { ok: true };
   }
 
   /** A record's `meta` values (05 §2.2): those read from the record, and when the store took it. */
@@ -560,7 +573,7 @@ export class Store {
     // A record's meta values are the whole record's, even where a filter sees only what is indexed.
     const e = this.wholes.get(x) ?? x;
     if (name === 'received') return this.backend.received(e.id);
-    return recordMeta(e, name);
+    return recordMeta(e, name, this.definition(e.kind));
   };
 
   /**
@@ -583,8 +596,7 @@ export class Store {
    * Remove what a deletion names, and keep it as a tombstone (04 §6). In a
    * space, the owner's and moderators' remove anyone's records (10 §4).
    */
-  private applyDeletion(d: AnkhRecord): void {
-    const { ids, addresses } = deletedTargets(d);
+  private applyDeletion(d: AnkhRecord, ids: string[], addresses: string[]): void {
     const removes = d.space !== undefined && moderates(this.roleIn(d.space, d.author));
     for (const id of ids) {
       this.backend.addDeleted(id, deleter(d.author, d.space));
@@ -605,7 +617,7 @@ export class Store {
       if (versions.length === 0) continue;
       for (const v of versions) if (v.published <= time) this.backend.delete(v.id);
       // A deleted space takes everything in it along, but its deletions (10 §5).
-      if (this.versions(address).length === 0 && parseSpace(address)) this.backend.deleteSpace(address, [DELETION_KIND]);
+      if (this.versions(address).length === 0 && parseSpace(address)) this.backend.deleteSpace(address);
     }
   }
 
@@ -623,7 +635,7 @@ export class Store {
   }
 
   private position(row: Row, r: Read): Position {
-    return { value: r.sort === SCORE ? r.meta(row.record, 'score') : sortValue(this.indexedView(row.record), r.sort, r.meta), id: row.record.id };
+    return { value: r.sort === SCORE ? (r.meta(row.record, 'score') as Scalar | undefined) : sortValue(this.indexedView(row.record), r.sort, r.meta), id: row.record.id };
   }
 
   /**

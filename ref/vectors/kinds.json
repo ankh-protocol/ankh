@@ -68,6 +68,7 @@
       "definition": {
         "name": "deletion",
         "storage": "regular",
+        "expires": "forbidden",
         "deleters": [],
         "requiredAny": [
           "ids",
@@ -79,9 +80,9 @@
             "of": {
               "type": "id",
               "target": {
-                "space": "same",
-                "deletable": true
-              }
+                "space": "same"
+              },
+              "deletes": true
             },
             "min": 1,
             "max": 256,
@@ -95,9 +96,9 @@
             "of": {
               "type": "address",
               "target": {
-                "space": "same",
-                "deletable": true
-              }
+                "space": "same"
+              },
+              "deletes": true
             },
             "min": 1,
             "max": 256,
@@ -111,7 +112,7 @@
           }
         }
       },
-      "id": "bafkreib2y57uq7xyinb6vqahfz3ofijivtdi3b65a2ffmlxl6yk656yvpy",
+      "id": "bafkreifjvj3rxjpvx7gd4e3cl57bzrlkphud3gsgwjcpgj2dqeramwrmsa",
       "indexes": {
         "ids": [
           "exact"
@@ -2660,6 +2661,40 @@
           "exact"
         ]
       }
+    },
+    {
+      "name": "correction (the vectors')",
+      "definition": {
+        "name": "correction",
+        "storage": "regular",
+        "expires": "forbidden",
+        "deleters": [],
+        "fields": {
+          "content": {
+            "type": "string",
+            "max": 1000,
+            "index": [
+              "text"
+            ]
+          },
+          "replaces": {
+            "type": "id",
+            "target": {
+              "space": "same"
+            },
+            "deletes": true
+          }
+        },
+        "required": [
+          "content"
+        ]
+      },
+      "id": "bafkreibczchdgfrlkdljrktjcdiohkbk3ikoyt56b2miduevn54sfhxrcu",
+      "indexes": {
+        "content": [
+          "text"
+        ]
+      }
     }
   ],
   "invalid": [
@@ -4014,7 +4049,7 @@
         "space": "forbidden",
         "deleters": []
       },
-      "reason": "definition.fields.ids: no target with author or deletable in a kind with author null, whose records are nobody's"
+      "reason": "definition.fields.ids: no target with author in a kind with author null, whose records are nobody's"
     },
     {
       "name": "readers naming a field that isn't required",
@@ -4155,6 +4190,156 @@
         }
       },
       "reason": "definition.deleters: a body field only in a regular kind"
+    },
+    {
+      "name": "deletes in an addressable kind",
+      "definition": {
+        "name": "example",
+        "storage": "addressable",
+        "slot": {
+          "type": "string"
+        },
+        "expires": "forbidden",
+        "deleters": [],
+        "fields": {
+          "id": {
+            "type": "id",
+            "target": {
+              "space": "same"
+            },
+            "deletes": true
+          }
+        }
+      },
+      "reason": "definition: a kind with a field that deletes has storage regular"
+    },
+    {
+      "name": "deletes without deleters []",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "id": {
+            "type": "id",
+            "target": {
+              "space": "same"
+            },
+            "deletes": true
+          }
+        },
+        "expires": "forbidden"
+      },
+      "reason": "definition: a kind with a field that deletes has deleters []"
+    },
+    {
+      "name": "deletes without expires forbidden",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "id": {
+            "type": "id",
+            "target": {
+              "space": "same"
+            },
+            "deletes": true
+          }
+        },
+        "deleters": []
+      },
+      "reason": "definition: a kind with a field that deletes has expires forbidden"
+    },
+    {
+      "name": "deletes in a kind that isn't stored",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "id": {
+            "type": "id",
+            "target": {
+              "space": "same"
+            },
+            "deletes": true
+          }
+        },
+        "deleters": [],
+        "expires": "forbidden",
+        "publish": "pass"
+      },
+      "reason": "definition: a kind with a field that deletes has publish store"
+    },
+    {
+      "name": "deletes in a kind with readers",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "id": {
+            "type": "id",
+            "target": {
+              "space": "same"
+            },
+            "deletes": true
+          }
+        },
+        "deleters": [],
+        "expires": "forbidden",
+        "space": "forbidden",
+        "readers": [
+          "author"
+        ]
+      },
+      "reason": "definition: a kind with a field that deletes has no readers"
+    },
+    {
+      "name": "deletes without a target in the same space",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "id": {
+            "type": "id",
+            "deletes": true
+          }
+        },
+        "deleters": [],
+        "expires": "forbidden"
+      },
+      "reason": "definition.fields.id.deletes: only with a target whose space is same"
+    },
+    {
+      "name": "deletes on an identity",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "who": {
+            "type": "identity",
+            "deletes": true
+          }
+        },
+        "deleters": [],
+        "expires": "forbidden"
+      },
+      "reason": "definition.fields.who: an identity takes no deletes"
+    },
+    {
+      "name": "target.deletable, which deletes replaced",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "id": {
+            "type": "id",
+            "target": {
+              "space": "same",
+              "deletable": true
+            }
+          }
+        }
+      },
+      "reason": "definition.fields.id.target: unknown member deletable"
     },
     {
       "name": "the old boolean deletable",

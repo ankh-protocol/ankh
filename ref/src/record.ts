@@ -194,9 +194,11 @@ export function checkAgainstKind(e: AnkhRecord, d: Definition): void {
   checkIndexedValues(e, d);
 }
 
-/** The ids and addresses a deletion names (04 §6). Assumes it passed checkRecord. */
-export function deletedTargets(e: Pick<AnkhRecord, 'body'>): { ids: string[]; addresses: string[] } {
-  return { ids: (e.body.ids as string[] | undefined) ?? [], addresses: (e.body.addresses as string[] | undefined) ?? [] };
+/** The ids and addresses a record deletes: those in its kind's fields with `deletes` (04 §6), each once. Assumes it passed checkRecord. */
+export function deletedTargets(e: Pick<AnkhRecord, 'body'>, d: Definition): { ids: string[]; addresses: string[] } {
+  const named = targetsOf(d, e.body).filter((t) => t.deletes);
+  const of = (type: 'id' | 'address') => [...new Set(named.filter((t) => t.type === type).map((t) => t.value))];
+  return { ids: of('id'), addresses: of('address') };
 }
 
 /**
@@ -208,19 +210,19 @@ export function deletedTargets(e: Pick<AnkhRecord, 'body'>): { ids: string[]; ad
  * unresolved (`kind-missing`).
  */
 function checkTargets(x: AnkhRecord, d: Definition, lookup: KindLookup): void {
-  for (const { value, type, target } of targetsOf(d, x.body)) {
+  for (const { value, type, target, deletes } of targetsOf(d, x.body)) {
     if (type !== 'address') continue;
     const a = parseAddress(value)!;
     if (target.space === 'same' && a.space !== x.space) fail('invalid', `${value}: must be in the same space as the record`);
     if (target.author === 'self' && a.author !== x.author) fail('invalid', `${value}: must be its author's`);
     // An address is its author's to delete, or in a space, its owner's and moderators' (04 §6).
-    if (target.deletable && a.author !== x.author) {
+    if (deletes && a.author !== x.author) {
       if (x.space === undefined) fail('invalid', `${value}: outside spaces, must be its author's`);
       // A moderator's reach in a space never covers what only the owner writes (10 §4).
       const t = lookupAddressed(a.kind, lookup);
       if (isOwnerOnly(t)) fail('invalid', `${value}: only the owner names records of kind ${t.name}`);
     }
-    if (target.deletable) {
+    if (deletes) {
       const t = lookupAddressed(a.kind, lookup);
       if (!isDeletable(t)) fail('invalid', `${value}: records of kind ${t.name} can't be deleted`);
     }
@@ -228,11 +230,11 @@ function checkTargets(x: AnkhRecord, d: Definition, lookup: KindLookup): void {
 }
 
 /**
- * 10 §4: does a record name others' records through a target that lets the
- * space's owner and moderators do so, so that it needs that role?
+ * 10 §4: does a record delete others' addresses, so that its author must be
+ * the space's owner or a moderator?
  */
 export function namesOthers(x: AnkhRecord, d: Definition): boolean {
-  return targetsOf(d, x.body).some(({ value, type, target }) => type === 'address' && target.deletable === true && parseAddress(value)!.author !== x.author);
+  return targetsOf(d, x.body).some(({ value, type, deletes }) => type === 'address' && deletes && parseAddress(value)!.author !== x.author);
 }
 
 /**
