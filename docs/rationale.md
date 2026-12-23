@@ -3,6 +3,31 @@
 **TL;DR:** why Ankh is built the way it is. Each section has the decision,
 the reasons for it, and the main alternative it turned down.
 
+## Elliptic curves are on their way out
+
+**In December 2026 the case for leaving elliptic curves went from "someday"
+to "now".**
+
+- **December 2:** AI companies had disclosed discoveries affecting
+  cryptography in use. The NSA [told operators of national security systems](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/)
+  to speed up their move to post-quantum cryptography immediately.
+  [Its advisory](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF)
+  flags EdDSA and every curve but P-384 and P-521. Nostr's secp256k1 isn't on
+  the approved list.
+- **December 5:** Anthropic and OpenAI confirmed the discoveries were theirs
+  ([Anthropic](https://www.anthropic.com/news/joint-statement-cryptography),
+  [OpenAI](https://openai.com/index/joint-statement-recent-advances-cryptography/)):
+  weaknesses "in the underlying mathematics", found separately. They didn't
+  say which algorithms. They are moving their own systems by mid-2027.
+- **December 15:** [a preprint by Kaiyi Zhang](https://hexagonmath.org/2612.02490)
+  claims a subexponential, L[1/2], algorithm for discrete logarithms on any
+  elliptic curve. [Another](https://hexagonmath.org/2612.03048) claimed a
+  better bound a day later. Both are mostly AI-generated and await human
+  review.
+
+None of this is a practical attack on a 256-bit curve. But an identity has to
+last decades, and one that is a curve key can't be upgraded.
+
 ## The lesson from Nostr
 
 **On Nostr the identity is the key, so it dies with the algorithm.** When
@@ -19,6 +44,9 @@ it rests on SHA-256 alone: **A** **N**ew **K**ey **H**ierarchy.
 - SHA-256 has held up for about 25 years. Quantum computers halve its bits
   (Grover). They don't break it outright (Shor).
 - Lattices are young, and attacks on them are already published.
+  [Anthropic's](https://github.com/anthropics/formal-math/tree/main/lattices),
+  from November 2026, cover NTRU lattices, Falcon's family. They are
+  impractical at the key sizes in use.
 - A break of the signing algorithm allows forgeries until the root revokes
   those keys. It can't take the identity.
 - Encryption is the exception: hashes can't agree on a key, so it uses
