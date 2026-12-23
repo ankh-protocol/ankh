@@ -3,7 +3,7 @@
 import { formatAddress, formatRecordUri } from '../src/address.ts';
 import { CONTEXT, didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keySlot, keyTypeName, MULTICODEC, parseKey, type Alg } from '../src/algs.ts';
 import { base58 } from '@scure/base';
-import { b32, b64u, canonical, cidBytes, cidHash, cidOf, cidType, concat, encodeSlot, H, hex, isCid, isTimestamp, isWellFormedCid, rawCid, utf8, varint } from '../src/codec.ts';
+import { b32, b64u, canonical, cidHash, cidOf, cidType, concat, encodeSlot, H, hex, isCid, isTimestamp, isWellFormedCid, rawCid, utf8, varint } from '../src/codec.ts';
 import { createKeyRecord, createNobodyRecord, createRecord, refOf, uriOf, type Body, type AnkhRecord } from '../src/record.ts';
 import { facetsOf, facetText } from '../src/facets.ts';
 import { hllAdd, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
@@ -638,8 +638,8 @@ function keyVectors() {
   const ivyPublicPost = formatAddress(ivy.identity, K.post, ivyPost.slot!);
   // The app's first message on its channel, sealed to the signer (09 §4). This
   // implementation doesn't seal, so the ciphertext is SHA-256("vector/sealed:<i>")
-  // blocks as long as a seal of the request, c (1,120), the nonce (24), the
-  // request and the tag (16), after the CID of the signer's key (06 §2).
+  // blocks as long as a seal of the request: c (1,120), the nonce (24), the
+  // request and the tag (16) (06 §2).
   const request = utf8(JSON.stringify({ id: '1', method: 'sign', params: { identity: id, record: {} } }));
   const sealedLength = 1_120 + 24 + request.length + 16;
   const sealed = concat(...Array.from({ length: Math.ceil(sealedLength / 32) }, (_, i) => H(utf8(`vector/sealed:${i}`)))).slice(0, sealedLength);
@@ -649,20 +649,19 @@ function keyVectors() {
     kind: K['channel-message'],
     published: at(700_100),
     expires: at(1_300_100),
-    body: { to: signer.identity, ciphertext: b64u.encode(concat(cidBytes(keySlot(kem('vector/signer').key)), sealed)) },
+    body: { to: signer.identity, key: keySlot(kem('vector/signer').key), ciphertext: b64u.encode(sealed) },
   });
   // A message from Heidi to Ivy (06 §4), and the wraps that carry it, to Ivy
   // and to Heidi (06 §3). This implementation doesn't seal either, so each
   // ciphertext is SHA-256("vector/wrap/<reader>:<i>") blocks as long as the
-  // message sealed and padded would be, c (1,120), the nonce (24), the
-  // message padded to a power of two bytes, and the tag (16), after the CID of
-  // the reader's key.
+  // message sealed and padded would be: c (1,120), the nonce (24), the
+  // message padded to a power of two bytes, and the tag (16).
   const message = createRecord({ author: id, signer: heidi.signing(1), kind: K.message, published: at(710_000), body: { to: [ivy.identity], content: 'Lunch on Friday?' } });
   const padded = 2 ** Math.ceil(Math.log2(Math.max(1_024, utf8(canonical(message)).length)));
   const wrapFor = (reader: string, label: string, ms: number) => {
     const length = 1_120 + 24 + padded + 16;
     const bytes = concat(...Array.from({ length: Math.ceil(length / 32) }, (_, i) => H(utf8(`vector/wrap/${label}:${i}`)))).slice(0, length);
-    return createNobodyRecord({ kind: K.wrap, published: at(ms), body: { to: reader, kind: K.message, ciphertext: b64u.encode(concat(cidBytes(keySlot(kem(`vector/${label}`).key)), bytes)) } });
+    return createNobodyRecord({ kind: K.wrap, published: at(ms), body: { to: reader, kind: K.message, key: keySlot(kem(`vector/${label}`).key), ciphertext: b64u.encode(bytes) } });
   };
   // Dated up to 48 hours before the message, so they don't date it.
   const wrapToIvy = wrapFor(ivy.identity, 'ivy', 710_000 - 37_000_000);
@@ -863,13 +862,14 @@ function keyVectors() {
     },
     { name: 'an encryption key, from the laptop: valid', record: addressable(1, { at: 680_000, kind: K['encryption-key'], slot: '', body: { kem: kem('vector/heidi').key } }) },
     {
-      name: 'a channel message from an app\'s connection identity to a signer\'s, expiring ten minutes after it was made, its ciphertext the CID of the signer\'s encryption key, then stand-in bytes the length a sealed sign request would be: valid',
+      name: 'a channel message from an app\'s connection identity to a signer\'s, expiring ten minutes after it was made, naming the encryption key it\'s sealed to, its ciphertext stand-in bytes the length a sealed sign request would be: valid',
       record: channelMessage,
     },
     // Records by nobody (04 §1.4), and the messages wraps carry (06 §3–4).
-    { name: `a wrap to Ivy, by nobody, its key and sig null, naming the kind it carries, its ciphertext the CID of Ivy's encryption key, then stand-in bytes as long as a short message sealed and padded to ${padded} bytes: valid`, record: wrapToIvy },
+    { name: `a wrap to Ivy, by nobody, its key and sig null, naming the kind it carries and the key it's sealed to, its ciphertext stand-in bytes as long as a short message sealed and padded to ${padded} bytes: valid`, record: wrapToIvy },
     { name: 'a wrap to Heidi of the same message, for her other devices: valid', record: wrapToHeidi },
-    { name: 'a wrap to Ivy that doesn\'t name the kind it carries: invalid', record: createNobodyRecord({ kind: K.wrap, published: wrapToIvy.published, body: { to: ivy.identity, ciphertext: wrapToIvy.body.ciphertext! } }) },
+    { name: 'a wrap to Ivy that doesn\'t name the kind it carries: invalid', record: createNobodyRecord({ kind: K.wrap, published: wrapToIvy.published, body: { to: ivy.identity, key: wrapToIvy.body.key!, ciphertext: wrapToIvy.body.ciphertext! } }) },
+    { name: 'a wrap to Ivy that doesn\'t name the key it\'s sealed to: invalid', record: createNobodyRecord({ kind: K.wrap, published: wrapToIvy.published, body: { to: ivy.identity, kind: K.message, ciphertext: wrapToIvy.body.ciphertext! } }) },
     { name: 'a wrap to Ivy with a sig: invalid, as a record by nobody\'s is null', record: { ...wrapToIvy, sig: heidi.signing(1).sign(wrapToIvy.id, CONTEXT.record) } },
     { name: 'a wrap to Ivy whose sig is an empty string: invalid, as it is null', record: { ...wrapToIvy, sig: '' } },
     { name: 'a wrap to Ivy without key and sig: invalid, as every record has both', record: (({ key: _k, sig: _s, ...rest }) => rest)(wrapToIvy) },
@@ -1016,6 +1016,7 @@ function keyVectors() {
     { name: 'wraps to Ivy, asked by Ivy', query: { where: { kind: K.wrap, 'body.to': ivy.identity } }, as: ivy.identity },
     { name: 'wraps carrying messages, asked by Ivy: hers', query: { where: { kind: K.wrap, 'body.kind': K.message } }, as: ivy.identity },
     { name: 'wraps carrying statements, asked by Ivy: none', query: { where: { kind: K.wrap, 'body.kind': K.statement } }, as: ivy.identity },
+    { name: 'wraps sealed to Ivy\'s encryption key, asked by Ivy', query: { where: { kind: K.wrap, 'body.key': keySlot(kem('vector/ivy').key) } }, as: ivy.identity },
     { name: 'every wrap, asked by Ivy: only hers', query: { where: { kind: K.wrap } }, as: ivy.identity },
     { name: 'wraps to Ivy, asked by someone else: nothing', query: { where: { kind: K.wrap, 'body.to': ivy.identity } }, as: outsider },
     { name: 'wraps to Ivy, asked anonymously: nothing', query: { where: { kind: K.wrap, 'body.to': ivy.identity } } },

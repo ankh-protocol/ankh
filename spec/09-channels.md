@@ -33,6 +33,7 @@ and publishes both records to every channel relay.
   "expires": "2026-12-14T18:10:00.000Z",
   "body": {
     "to": "did:key:uoCQ1CJy…dKsw",
+    "key": "bafkreid7…",
     "ciphertext": "…"
   },
   …
@@ -47,6 +48,7 @@ and publishes both records to every channel relay.
   "maxLifetime": 86400,
   "fields": {
     "to": { "type": "identity", "index": ["exact"] },
+    "key": { "type": "cid" },
     "ciphertext": { "type": "base64url" }
   },
   "required": ["to", "ciphertext"]
@@ -54,6 +56,8 @@ and publishes both records to every channel relay.
 ```
 
 - Signed by the sender's connection identity. `to` is the recipient's.
+- `key`: the recipient's encryption key, in each side's first message only,
+  which is sealed to it (§4).
 - `expires` SHOULD be `published` + 10 minutes; MUST be ≤ 1 day. Expired
   requests are resent as new messages.
 - Each side gives relays the definition if missing
@@ -106,8 +110,8 @@ and its opening request (§5).
 ## 4. Encryption
 
 ```
-ciphertext = seal(ek of the recipient, "ankh/v1/channel", UTF-8(to), message)   ; first message
-ciphertext = box(k of the sender, UTF-8(to), message)                           ; every later one
+ciphertext = seal(ek of the recipient, "ankh/v1/channel", UTF-8(C({"key": key, "to": to})), message)   ; first message
+ciphertext = box(k of the sender, UTF-8(C({"to": to})), message)                                       ; every later one
 
 k_client ‖ k_service = HKDF-SHA256(ikm  = ss_client ‖ ss_service,
                                    salt = "",
@@ -118,8 +122,9 @@ k_client ‖ k_service = HKDF-SHA256(ikm  = ss_client ‖ ss_service,
 - Each side's first message is sealed ([06 §2](06-encryption.md#2-sealing));
   later ones are boxed with the sender's half of the **session key**.
 - `ss_client`, `ss_service`: the shared secrets of each side's first message.
-- A sealed message starts with which key it's sealed to; a box doesn't.
-- `message` is §3's JSON in UTF-8; `to` (the record's) is associated data.
+- A message with `key` is sealed, to that key; one without is boxed.
+- `message` is §3's JSON in UTF-8. Associated data is the body without
+  `ciphertext` ([06 §2](06-encryption.md#2-sealing)).
 - **Send nothing after your first message until you receive the other's.**
   Hold boxes that arrive before the sealed message they need.
 - One stolen decapsulation key reveals only the first message sealed to it.

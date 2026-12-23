@@ -377,7 +377,7 @@ export const ENCRYPTION_KEY_DEFINITION: Definition = {
   required: ['kem'],
 };
 
-/** 09 §2: a channel's messages, such as those between a client and a remote signer. */
+/** 09 §2: a channel's messages, such as those between a client and a remote signer. `key` is the encryption key each side's first is sealed to (06 §2). */
 export const CHANNEL_MESSAGE_DEFINITION: Definition = {
   name: 'channel-message',
   storage: 'regular',
@@ -385,6 +385,7 @@ export const CHANNEL_MESSAGE_DEFINITION: Definition = {
   maxLifetime: 86400,
   fields: {
     to: { type: 'identity', index: ['exact'] },
+    key: { type: 'cid' },
     ciphertext: { type: 'base64url' },
   },
   required: ['to', 'ciphertext'],
@@ -392,7 +393,8 @@ export const CHANNEL_MESSAGE_DEFINITION: Definition = {
 
 /**
  * 06 §3: a wrap, one record sealed to one reader, by nobody, so that relays
- * see whom it's for and the record's kind, but not who sent it.
+ * see whom it's for and the record's kind, but not who sent it. `key` is the
+ * encryption key it's sealed to (06 §2).
  */
 export const WRAP_DEFINITION: Definition = {
   name: 'wrap',
@@ -404,9 +406,10 @@ export const WRAP_DEFINITION: Definition = {
   fields: {
     to: { type: 'identity', index: ['exact'] },
     kind: { type: 'cid', index: ['exact'] },
+    key: { type: 'cid', index: ['exact'] },
     ciphertext: { type: 'base64url' },
   },
-  required: ['to', 'kind', 'ciphertext'],
+  required: ['to', 'kind', 'key', 'ciphertext'],
 };
 
 /** 04 §4.3, 08 §2: a URI that refers to something: a record's (01 §8), or a web page's, a Nostr event's, a book's. */

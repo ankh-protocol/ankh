@@ -699,8 +699,8 @@ different people, so deleting one could bring back another.
 | `payment-methods` | `bafkreifo5usjyfok76e4bixrugwr7wkzcvygp5wz2nxnghpgqujg3j35wm` | addressable, `""` | §7.4 |
 | `kind-info` | `bafkreidjgsf6jyrp4ogejo3yabczw6jiysqii35vbi6cyzezqza35imfmu` | addressable, the kind it describes | §7.2 |
 | `encryption-key` | `bafkreicnluua6a2vmx6hzdjhpdz77xgu7lytt6zrmhr2iatr5z2vjjgfhy` | addressable, `""` | [06 §1](06-encryption.md#1-encryption-keys) |
-| `channel-message` | `bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli` | regular | [09 §2](09-channels.md#2-the-channel-message-kind) |
-| `wrap` | `bafkreia3kk3takxsobqwxfm5tt4uhit3feuk5phwund4hb5g66bp3k6d5u` | regular, by nobody | [06 §3](06-encryption.md#3-wraps) |
+| `channel-message` | `bafkreia5ui6tp5qvov6r3fffrpqamtjdzfskmdgwfty7h6bxjps5wwf7ny` | regular | [09 §2](09-channels.md#2-the-channel-message-kind) |
+| `wrap` | `bafkreibpnt5kolzu4xqccxa3ywiul4s5s6gplggciipkkamlddm5hq3frq` | regular, by nobody | [06 §3](06-encryption.md#3-wraps) |
 | `message` | `bafkreidrblstcljap3a4xritjxczxh2szfjn3kz2saqm57a4sdhyvrv6mu` | regular, never published | [06 §4](06-encryption.md#4-messages) |
 | `post` | `bafkreia6rpkcgbfasekxycvzg5mgskpawwmjyoxo3tqsrssz6b6avuahda` | addressable, random | §7.3 |
 | `comment` | `bafkreiaxr3vu66nciwposnuatrjg7krqc6t6yfrxrjjbrjlekxy3xey5lq` | addressable, random | §7.3 |

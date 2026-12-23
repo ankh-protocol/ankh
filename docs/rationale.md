@@ -897,14 +897,16 @@ against is resting on curves, and this doesn't.
 
 ### What is sealed names its key
 
-**A sealed payload starts with the CID of the key it's sealed to**
+**A record with something sealed names the key it's sealed to in `key`**
 ([06 §2](../spec/06-encryption.md#2-sealing)).
 
 - Keys change, and a KEM doesn't say when it has the wrong one. Unnamed, a
   reader would try every old key, and couldn't tell a deleted key from a
   corrupt payload.
-- In the payload, not a field of `wrap`, so whatever seals has it: wraps,
-  channels, and what comes later.
+- The same CID form as the `key` that signed a record, so keys are named one
+  way everywhere.
+- A field, not a prefix of the ciphertext: it can be seen, and queried, so an
+  owner can find what an old key still opens before deleting it.
 - It tells relays which of a reader's keys was used, which is public anyway,
   and so roughly when.
 

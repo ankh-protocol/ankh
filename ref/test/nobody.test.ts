@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { NOBODY } from '../src/algs.ts';
+import { keySlot, NOBODY } from '../src/algs.ts';
 import { b64u } from '../src/codec.ts';
 import { publishResponse } from '../src/http.ts';
 import { checkDefinition, DELETION_KIND, KEY_KIND, kindOf, MESSAGE_KIND, WRAP_DEFINITION, WRAP_KIND, type Definition } from '../src/kinds.ts';
@@ -12,19 +12,22 @@ import { checkRecord, createNobodyRecord, createRecord, type AnkhRecord } from '
 import { validateRecord } from '../src/validate.ts';
 import { Gatekeeper, type Challenge } from '../src/challenge.ts';
 import { workOf } from '../src/work.ts';
-import { at, K, makeIdentity, record, seed, storeWith, T0, teach, text } from './helpers.ts';
+import { at, K, kem, makeIdentity, record, seed, storeWith, T0, teach, text } from './helpers.ts';
 
 const ivy = makeIdentity('nobody/ivy');
 const jon = makeIdentity('nobody/jon');
 const eve = makeIdentity('nobody/eve');
 const NOW = T0 + 1_000_000;
 
-/** Bytes as long as a sealed short message padded to 2 KB: the key's CID, an X-Wing ciphertext, a nonce, 2,048 bytes and a tag (06 §2, §3). */
-const sealed = (label: string) => b64u.encode(seed(`wrap/${label}`, 36 + 1120 + 24 + 2048 + 16));
+/** Bytes as long as a sealed short message padded to 2 KB: an X-Wing ciphertext, a nonce, 2,048 bytes and a tag (06 §2, §3). */
+const sealed = (label: string) => b64u.encode(seed(`wrap/${label}`, 1120 + 24 + 2048 + 16));
+
+/** The CID of someone's encryption key, as wraps name it (06 §2). */
+const keyOf = (label: string) => keySlot(kem(label).key);
 
 /** A wrap to `to` (06 §3). */
-function wrap(to: string, label = 'a', o: { at?: number; nonce?: number; work?: number } = {}): AnkhRecord {
-  return createNobodyRecord({ kind: WRAP_KIND, published: at(o.at ?? 1), nonce: o.nonce, work: o.work, body: { to, kind: MESSAGE_KIND, ciphertext: sealed(label) } });
+function wrap(to: string, label = 'a', o: { at?: number; nonce?: number; work?: number; key?: string } = {}): AnkhRecord {
+  return createNobodyRecord({ kind: WRAP_KIND, published: at(o.at ?? 1), nonce: o.nonce, work: o.work, body: { to, kind: MESSAGE_KIND, key: o.key ?? keyOf('now'), ciphertext: sealed(label) } });
 }
 
 const err = (f: () => unknown) => {
@@ -98,7 +101,7 @@ test('a record by nobody has a null key and sig, and is valid as its kind says, 
 
 test('records are by nobody exactly when their kind says so (04 §1.4, §3.6)', () => {
   // A wrap signed by someone.
-  const signed = createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: WRAP_KIND, published: at(1), body: { to: jon.identity, kind: MESSAGE_KIND, ciphertext: sealed('b') } });
+  const signed = createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: WRAP_KIND, published: at(1), body: { to: jon.identity, kind: MESSAGE_KIND, key: keyOf('now'), ciphertext: sealed('b') } });
   assert.match(err(() => checkRecord(signed)), /are by nobody: their author is did:null:null/);
   // A post, key record or space by nobody.
   const post = createNobodyRecord({ kind: K.statement, published: at(1), body: text('who wrote this?') });
@@ -293,14 +296,19 @@ test('a wrap is its reader\'s to delete, and no one else\'s (06 §3)', () => {
   assert.ok(!again.ok && again.code === 'deleted');
 });
 
-test('a wrap must name the kind of the record it carries, and is found by it (06 §3)', () => {
+test('a wrap must name the kind of the record it carries and the key it is sealed to, and is found by either (06 §2, §3)', () => {
   const s = storeWith(NOW, [ivy, jon]);
-  const w = wrap(ivy.identity, 'k1');
-  const unnamed = createNobodyRecord({ kind: WRAP_KIND, published: at(1), body: { to: ivy.identity, ciphertext: sealed('k2') } });
-  const r = s.publish(unnamed, jon.identity);
-  assert.ok(!r.ok && r.code === 'invalid' && /kind/.test(r.message ?? ''), JSON.stringify(r));
-  assert.deepEqual(s.publish(w, jon.identity), { ok: true });
-  const carrying = (kind: string) => s.query({ where: { kind: WRAP_KIND, 'body.kind': kind } }, undefined, ivy.identity).map((e) => e.id);
-  assert.deepEqual(carrying(MESSAGE_KIND), [w.id]);
-  assert.deepEqual(carrying(K.statement), []);
+  const old = wrap(ivy.identity, 'k1', { key: keyOf('old') });
+  const now = wrap(ivy.identity, 'k2');
+  for (const missing of ['kind', 'key']) {
+    const body = Object.fromEntries(Object.entries(now.body).filter(([k]) => k !== missing));
+    const r = s.publish(createNobodyRecord({ kind: WRAP_KIND, published: at(1), body }), jon.identity);
+    assert.ok(!r.ok && r.code === 'invalid' && r.message?.includes(`missing ${missing}`), JSON.stringify(r));
+  }
+  for (const w of [old, now]) assert.deepEqual(s.publish(w, jon.identity), { ok: true });
+  const found = (where: Record<string, string>) => s.query({ where: { kind: WRAP_KIND, ...where } }, undefined, ivy.identity).map((e) => e.id).sort();
+  assert.deepEqual(found({ 'body.kind': MESSAGE_KIND }), [old.id, now.id].sort());
+  assert.deepEqual(found({ 'body.kind': K.statement }), []);
+  // What's still sealed to an old key, before deleting it.
+  assert.deepEqual(found({ 'body.key': keyOf('old') }), [old.id]);
 });

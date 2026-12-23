@@ -2,8 +2,8 @@
 
 **TL;DR:** X-Wing, which is ML-KEM-768 with X25519: opening what it seals
 takes breaking both. An identity publishes one encryption key and may
-replace it; `seal` encrypts to it and says which it used, `box` encrypts
-under a shared key. A **wrap** carries a signed record sealed to one reader,
+replace it; `seal` encrypts to it, `box` encrypts under a shared key. A
+record with something sealed says which key in `key`. A **wrap** carries a signed record sealed to one reader,
 by nobody, so relays don't learn who sent it.
 
 > **Status:** sealing (§2) is used by channels
@@ -51,8 +51,9 @@ monthly, and at once if a decapsulation key may be stolen.
   day, never to an older one they know of.
 - **Owners** keep each old decapsulation key while anything sealed to it is
   still to be opened, and SHOULD for a week after the change, for senders
-  who hadn't seen it. What is sealed names its key (§2), so there's no
-  guessing which one opens it.
+  who hadn't seen it. Records name the key (§2), so there's no guessing
+  which one opens what, and a query finds what an old one still opens:
+  `{"kind": <wrap>, "body.key": <the old key's CID>}`.
 - **Deleting an old key** is what protects what was sealed to it: without
   it, copies kept by relays or anyone else can't be opened, by the owner
   either. So keep what you want to reread, not the key. A key derived from a
@@ -69,28 +70,38 @@ XChaCha20-Poly1305
 box(k, aad, m)           = n ‖ XChaCha20-Poly1305.Seal(k, n, m, aad)
                            where n = 24 random bytes
 
-seal(ek, context, aad, m) = kid ‖ c ‖ box(HKDF-SHA256(ikm = ss, salt = "", info = UTF-8(context), 32), aad, m)
+seal(ek, context, aad, m) = c ‖ box(HKDF-SHA256(ikm = ss, salt = "", info = UTF-8(context), 32), aad, m)
                            where (ss, c) = X-Wing.Encapsulate(ek)
-                                 kid     = the bytes of D({"key": ek})
 ```
 
 - `k`: 32 bytes. `aad`: authenticated, not carried. `Seal` returns
   ciphertext ‖ 16-byte tag.
-- `ek`: an encryption key (§1), in `kid` as its `did:key`. `c`: 1,120 bytes.
-- `kid`: which key it's sealed to, as records name the key that signed them
-  ([04 §1](04-records.md#1-format)): a CID's 36 bytes
-  ([01 §2](01-encoding.md#2-hashing)). Anyone can read it.
+- `ek`: an encryption key (§1). `c`: 1,120 bytes.
 - `ss`: 32 bytes; the sealer keeps it for protocols that derive keys from it
   ([09 §4](09-channels.md#4-encryption)).
 - `context` separates uses ([01 §6](01-encoding.md#6-signatures)).
 - Encoded as base64url ([01 §3](01-encoding.md#3-binary-values)).
 
-**Opening:** split off `kid` (36 bytes) and find the decapsulation key it
-names, among old ones too (§1). If you don't have it, you can't open this:
-say so, rather than that it's corrupt. Then split off `c` (1,120 bytes),
-decapsulate, derive `k` the same way, open the box. Decapsulation never fails
-by itself, so a wrong key fails at the tag. A reader MUST reject a payload that is too short or whose tag
-fails, and MUST NOT use any of its plaintext.
+**In a record**, whatever seals or boxes:
+
+- A body with a sealed `ciphertext` MUST have **`key`**: the key it's sealed
+  to, as `D({"key": <the ek's did:key>})`, the form in which records name the
+  key that signed them ([04 §1](04-records.md#1-format)). A boxed one has
+  none.
+- `aad` is `UTF-8(C(<the body without ciphertext>))`
+  ([01 §1](01-encoding.md#1-json-and-canonical-form)), so nobody can change
+  `key`, or whom it's to, without opening failing.
+
+**Opening:** keep each decapsulation key by the CID of its public key. Then:
+
+1. Look up `key` among yours, old ones too (§1). If you don't have it, you
+   can't open this: say so, rather than that it's corrupt.
+2. Split off `c` (1,120 bytes), decapsulate, derive `k` the same way, and
+   open the box.
+
+Decapsulation never fails by itself, so a wrong key fails at the tag. A
+reader MUST reject a payload that is too short or whose tag fails, and MUST
+NOT use any of its plaintext.
 
 | Context (ASCII) | Used for |
 | --- | --- |
@@ -113,6 +124,7 @@ and the kind of record in it, not who sent it or what it says:
   "body": {
     "to": "did:key:uoCQ1CJy…dKsw",
     "kind": "<message>",
+    "key": "bafkreid7…",
     "ciphertext": "…"
   },
   "sig": null
@@ -130,19 +142,21 @@ and the kind of record in it, not who sent it or what it says:
   "fields": {
     "to": { "type": "identity", "index": ["exact"] },
     "kind": { "type": "cid", "index": ["exact"] },
+    "key": { "type": "cid", "index": ["exact"] },
     "ciphertext": { "type": "base64url" }
   },
-  "required": ["to", "kind", "ciphertext"]
+  "required": ["to", "kind", "key", "ciphertext"]
 }
 ```
 
 ```
-ciphertext = seal(ek of to, "ankh/v1/wrap", UTF-8(C({"kind": kind, "to": to})), UTF-8(C(inner)) ‖ padding)
+ciphertext = seal(ek of to, "ankh/v1/wrap", UTF-8(C({"key": key, "kind": kind, "to": to})), UTF-8(C(inner)) ‖ padding)
 ```
 
 - `inner`: a record signed by its author, of a kind with `readers`
   and `publish` `refuse` ([04 §3.2](04-records.md#32-definitions)), such as a
   message (§4). So relays refuse it if a reader publishes it bare.
+- `key`: the encryption key of `to` it's sealed to (§2).
 - `kind`: `inner`'s, so a reader can fetch only wraps it understands:
   `{"kind": <wrap>, "body.kind": <message>}`. Relays see it too, so a kind
   meant for wraps SHOULD be broad, and say what's particular in its body.
@@ -166,7 +180,7 @@ ciphertext = seal(ek of to, "ankh/v1/wrap", UTF-8(C({"kind": kind, "to": to})), 
 
 **Opening.** The reader named in `to`:
 
-1. Opens `ciphertext` (§2), strips trailing spaces, and parses the rest,
+1. Finds the decapsulation key `key` names, opens `ciphertext` (§2), strips trailing spaces, and parses the rest,
    which MUST be the canonical form of a record.
 2. Validates it ([04 §2](04-records.md#2-validation)), fetching its author's
    key record as for any record.

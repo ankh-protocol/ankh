@@ -560,6 +560,9 @@
               "exact"
             ]
           },
+          "key": {
+            "type": "cid"
+          },
           "ciphertext": {
             "type": "base64url"
           }
@@ -569,7 +572,7 @@
           "ciphertext"
         ]
       },
-      "id": "bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli",
+      "id": "bafkreia5ui6tp5qvov6r3fffrpqamtjdzfskmdgwfty7h6bxjps5wwf7ny",
       "indexes": {
         "to": [
           "exact"
@@ -602,6 +605,12 @@
               "exact"
             ]
           },
+          "key": {
+            "type": "cid",
+            "index": [
+              "exact"
+            ]
+          },
           "ciphertext": {
             "type": "base64url"
           }
@@ -609,15 +618,19 @@
         "required": [
           "to",
           "kind",
+          "key",
           "ciphertext"
         ]
       },
-      "id": "bafkreia3kk3takxsobqwxfm5tt4uhit3feuk5phwund4hb5g66bp3k6d5u",
+      "id": "bafkreibpnt5kolzu4xqccxa3ywiul4s5s6gplggciipkkamlddm5hq3frq",
       "indexes": {
         "to": [
           "exact"
         ],
         "kind": [
+          "exact"
+        ],
+        "key": [
           "exact"
         ]
       }
