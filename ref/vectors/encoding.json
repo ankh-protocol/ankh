@@ -195,7 +195,7 @@
     {
       "name": "no slot: a regular record's URI, not an address",
       "valid": false,
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreidc6lc4hs6twqxrrymypw6cqkosvtfnzwyt7cibwoz7jiij7vcmsu"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreia6rpkcgbfasekxycvzg5mgskpawwmjyoxo3tqsrssz6b6avuahda"
     },
     {
       "name": "a kind's name instead of its id",
@@ -246,9 +246,9 @@
       "name": "a did:web identity with a port and a path, which DIDs write without a /",
       "valid": true,
       "author": "did:web:alice.example%3A8443:users:alice",
-      "kind": "bafkreidc6lc4hs6twqxrrymypw6cqkosvtfnzwyt7cibwoz7jiij7vcmsu",
+      "kind": "bafkreia6rpkcgbfasekxycvzg5mgskpawwmjyoxo3tqsrssz6b6avuahda",
       "slot": "nhtbebcwhozq4",
-      "uri": "ankh:did:web:alice.example%3A8443:users:alice/bafkreidc6lc4hs6twqxrrymypw6cqkosvtfnzwyt7cibwoz7jiij7vcmsu/nhtbebcwhozq4"
+      "uri": "ankh:did:web:alice.example%3A8443:users:alice/bafkreia6rpkcgbfasekxycvzg5mgskpawwmjyoxo3tqsrssz6b6avuahda/nhtbebcwhozq4"
     },
     {
       "name": "a kind SHA3-256 made",
@@ -269,7 +269,7 @@
     {
       "name": "a DID method in uppercase",
       "valid": false,
-      "uri": "ankh:did:Web:alice.example/bafkreidc6lc4hs6twqxrrymypw6cqkosvtfnzwyt7cibwoz7jiij7vcmsu/x"
+      "uri": "ankh:did:Web:alice.example/bafkreia6rpkcgbfasekxycvzg5mgskpawwmjyoxo3tqsrssz6b6avuahda/x"
     }
   ],
   "recordUris": [
@@ -544,12 +544,12 @@
       "valid": true,
       "query": {
         "where": {
-          "kind": "bafkreidc6lc4hs6twqxrrymypw6cqkosvtfnzwyt7cibwoz7jiij7vcmsu",
+          "kind": "bafkreia6rpkcgbfasekxycvzg5mgskpawwmjyoxo3tqsrssz6b6avuahda",
           "body.topics": "ankh"
         },
         "limit": 20
       },
-      "target": "/query?q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreidc6lc4hs6twqxrrymypw6cqkosvtfnzwyt7cibwoz7jiij7vcmsu%22%7D%7D"
+      "target": "/query?q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreia6rpkcgbfasekxycvzg5mgskpawwmjyoxo3tqsrssz6b6avuahda%22%7D%7D"
     },
     {
       "name": "a record by id, any version",
@@ -589,38 +589,38 @@
       "valid": true,
       "query": {
         "where": {
-          "kind": "bafkreidc6lc4hs6twqxrrymypw6cqkosvtfnzwyt7cibwoz7jiij7vcmsu",
+          "kind": "bafkreia6rpkcgbfasekxycvzg5mgskpawwmjyoxo3tqsrssz6b6avuahda",
           "body.topics": "ankh"
         },
         "limit": 20
       },
       "after": "c2FtcGxl",
-      "target": "/query?q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreidc6lc4hs6twqxrrymypw6cqkosvtfnzwyt7cibwoz7jiij7vcmsu%22%7D%7D&after=c2FtcGxl"
+      "target": "/query?q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreia6rpkcgbfasekxycvzg5mgskpawwmjyoxo3tqsrssz6b6avuahda%22%7D%7D&after=c2FtcGxl"
     },
     {
       "name": "members out of order",
       "valid": false,
-      "search": "q=%7B%22where%22%3A%7B%22kind%22%3A%22bafkreidc6lc4hs6twqxrrymypw6cqkosvtfnzwyt7cibwoz7jiij7vcmsu%22%2C%22body.topics%22%3A%22ankh%22%7D%2C%22limit%22%3A20%7D"
+      "search": "q=%7B%22where%22%3A%7B%22kind%22%3A%22bafkreia6rpkcgbfasekxycvzg5mgskpawwmjyoxo3tqsrssz6b6avuahda%22%2C%22body.topics%22%3A%22ankh%22%7D%2C%22limit%22%3A20%7D"
     },
     {
       "name": "whitespace outside strings",
       "valid": false,
-      "search": "q=%7B%22limit%22%3A%2020%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreidc6lc4hs6twqxrrymypw6cqkosvtfnzwyt7cibwoz7jiij7vcmsu%22%7D%7D"
+      "search": "q=%7B%22limit%22%3A%2020%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreia6rpkcgbfasekxycvzg5mgskpawwmjyoxo3tqsrssz6b6avuahda%22%7D%7D"
     },
     {
       "name": "a colon left unescaped",
       "valid": false,
-      "search": "q=%7B%22limit%22:20%2C%22where%22:%7B%22body.topics%22:%22ankh%22%2C%22kind%22:%22bafkreidc6lc4hs6twqxrrymypw6cqkosvtfnzwyt7cibwoz7jiij7vcmsu%22%7D%7D"
+      "search": "q=%7B%22limit%22:20%2C%22where%22:%7B%22body.topics%22:%22ankh%22%2C%22kind%22:%22bafkreia6rpkcgbfasekxycvzg5mgskpawwmjyoxo3tqsrssz6b6avuahda%22%7D%7D"
     },
     {
       "name": "lowercase hex in an escape",
       "valid": false,
-      "search": "q=%7b%22limit%22%3A20%2C%22where%22%3A%7b%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreidc6lc4hs6twqxrrymypw6cqkosvtfnzwyt7cibwoz7jiij7vcmsu%22%7D%7D"
+      "search": "q=%7b%22limit%22%3A20%2C%22where%22%3A%7b%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreia6rpkcgbfasekxycvzg5mgskpawwmjyoxo3tqsrssz6b6avuahda%22%7D%7D"
     },
     {
       "name": "an unreserved character escaped",
       "valid": false,
-      "search": "q=%7B%22%6Cimit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreidc6lc4hs6twqxrrymypw6cqkosvtfnzwyt7cibwoz7jiij7vcmsu%22%7D%7D"
+      "search": "q=%7B%22%6Cimit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreia6rpkcgbfasekxycvzg5mgskpawwmjyoxo3tqsrssz6b6avuahda%22%7D%7D"
     },
     {
       "name": "a space as +",
@@ -630,12 +630,12 @@
     {
       "name": "after before q",
       "valid": false,
-      "search": "after=c2FtcGxl&q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreidc6lc4hs6twqxrrymypw6cqkosvtfnzwyt7cibwoz7jiij7vcmsu%22%7D%7D"
+      "search": "after=c2FtcGxl&q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreia6rpkcgbfasekxycvzg5mgskpawwmjyoxo3tqsrssz6b6avuahda%22%7D%7D"
     },
     {
       "name": "another parameter",
       "valid": false,
-      "search": "q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreidc6lc4hs6twqxrrymypw6cqkosvtfnzwyt7cibwoz7jiij7vcmsu%22%7D%7D&limit=5"
+      "search": "q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreia6rpkcgbfasekxycvzg5mgskpawwmjyoxo3tqsrssz6b6avuahda%22%7D%7D&limit=5"
     }
   ],
   "hll": {
@@ -689,22 +689,22 @@
     ],
     "regularQuery": {
       "where": {
-        "kind": "bafkreiesxad5nf6s37hqbtj5kik3zeykaopppxlgxartbbgs7wlehcwspm",
+        "kind": "bafkreiaoua3z7zz3w4u2p4avy7wkru6bl6yep4d2dai4txvwhzpnbz2awy",
         "body.parent": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreidazxvbv6bhcbwpbefxtsonbksxdoymvsyzdnf7sz7mcfqs5snvlq"
       }
     },
     "regular": [
       {
         "id": "bafkreihcmo25c6sg4ajf7aptkibxds5vhkrmlb7pji5uuj7lwc5fw4bjke",
-        "hash": "1a160aabec4c0ff02ff1ab3607c00c3882066368b76c541aef6fcc79420eec9a"
+        "hash": "3851a42c1d06d50c3307e3cb110897d27b4c9f39d593b381f0dc7b8deb232a46"
       },
       {
         "id": "bafkreiflneqqxp5ocpaoy6m2ykct7m5rqwnmhqsws5ffcv4frv5qa7rjse",
-        "hash": "4a8ebc3c45f87cecd62c3a5f225224ed9c72eee3a0d444b23fe1c7e7bc2b68e2"
+        "hash": "bf39a2d5ed9c649238532b1894a891e947379cf3e39a4375e08ef07738b0e163"
       },
       {
         "id": "bafkreieagjmxjclgm4s2uyrttnqgfbtji5xgu2543rboyzxpgmeb462zlu",
-        "hash": "9582cb4f6a0c25d39d491de0314ede4eed5f6f2773719e608e3308f3cc2bedef"
+        "hash": "d65c5030693fc0e002c5ae8a98aee8e85dfbd8013e67cf9d7fbf537fe701fcf8"
       }
     ]
   }

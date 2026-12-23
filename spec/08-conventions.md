@@ -26,7 +26,7 @@ Use these names, types and indexes for these meanings, and not for others:
 | --- | --- | --- | --- |
 | `content` | `string` | `text` | Main text. Plain, unless `kind-info` says Markdown. |
 | `title` | `string` | `prefix`, `text` | Title of a work. |
-| `name` | `string` | `prefix`, `text` | Name of a person, group or thing. |
+| `name` | `string` | `prefix`, `text` | Name of a person, group or thing; a file's, with its extension (§3). |
 | `summary` | `string` | `text` | A sentence or two about it. |
 | `mentions` | `array` of URI, `unique` | `exact` | People named, by URI (§8); clients notify them. |
 | `facets` | `array` of facets (§8) | | Mentions, links and topics in `content`, by code points. |
@@ -83,24 +83,31 @@ Typical constraints:
 
 ## 3. Media
 
-Every file a record points to is an image, a video or a sound: the
-variants `image`, `video` and `audio`.
+Every file a record points to is one of four variants: `image`, `video`,
+`audio`, or `file`, for a file of any type, offered to open or save rather
+than shown.
 
 | Member | Type | Variants | Required | Meaning |
 | --- | --- | --- | --- | --- |
 | `url` | `url` | all | yes | Where to fetch it. |
-| `type` | `string` | all | no | Media type, of its own top-level type: `image/webp`, `video/mp4`, `audio/ogg`. |
+| `type` | `string` | all | no | Media type, lowercase, without parameters. Of its own top-level type for an image, video or audio (`image/webp`, `video/mp4`, `audio/ogg`); any for a file (`application/pdf`). |
 | `cid` | `cid` | all | no | SHA-256 of the file as a `raw` CID ([01 §2](01-encoding.md#2-hashing)); the hash Blossom writes in hex. |
 | `size` | `integer` | all | no | Bytes. |
 | `width`, `height` | `integer` | image, video | no | Pixels. |
 | `durationMs` | `integer` | video, audio | no | Length. |
-| `alt` | `string` | all | no | Description for those who can't see or hear it. |
+| `name` | `string` | file | no | File name, to show and to save it as: `minutes.pdf`. |
+| `alt` | `string` | all | no | Description for those who can't see, hear or open it. |
 | `thumbhash` | `base64url` | image | no | A [ThumbHash](https://evanw.github.io/thumbhash/) to show while it loads. |
 | `poster` | image | video | no | The picture to show before it plays; its `thumbhash` stands for the video's. |
 
 - Clients SHOULD write images as `image/jpeg`, `image/png`, `image/webp`,
   `image/avif` or `image/gif`, and SHOULD NOT render `image/svg+xml` from
   others. `type` is a pattern, not a list, so new formats need no new kinds.
+- A `file` may be of any type, `image/png` too, to send a picture as a file.
+  Clients SHOULD show it by `name`, `type` and `size`, not as a picture or
+  a player, and SHOULD NOT fetch it until asked.
+- `name` and `type` are only what the author says. Clients MUST NOT use
+  `name` as a path, or run or open a file without the reader asking.
 
 Declare `image` for single pictures (an avatar, an icon), named for what they
 are, and `media`, a union whose `variant` says which, for a list of files:
@@ -153,6 +160,18 @@ are, and `media`, a union whose `variant` says which, for a list of files:
             "alt": { "type": "string", "max": 4000 }
           },
           "required": ["url"]
+        },
+        "file": {
+          "type": "object",
+          "fields": {
+            "url": { "type": "url", "max": 2048 },
+            "type": { "type": "string", "max": 255, "pattern": "[a-z0-9!#$&^_.+\\-]+/[a-z0-9!#$&^_.+\\-]+" },
+            "cid": { "type": "cid" },
+            "size": { "type": "integer", "min": 0 },
+            "name": { "type": "string", "min": 1, "max": 255 },
+            "alt": { "type": "string", "max": 4000 }
+          },
+          "required": ["url"]
         }
       }
     }
@@ -167,7 +186,8 @@ are, and `media`, a union whose `variant` says which, for a list of files:
 ```json
 "media": [
   { "variant": "image", "url": "https://blossom.example/b5f3….webp", "type": "image/webp", "width": 1600, "height": 900, "alt": "The ankh on a whiteboard", "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI" },
-  { "variant": "video", "url": "https://blossom.example/9a1c….mp4", "type": "video/mp4", "durationMs": 42000, "poster": { "url": "https://blossom.example/77e0….jpg", "thumbhash": "3OcRJYB4d3h_iIeHeEh3eIhw-j3A" } }
+  { "variant": "video", "url": "https://blossom.example/9a1c….mp4", "type": "video/mp4", "durationMs": 42000, "poster": { "url": "https://blossom.example/77e0….jpg", "thumbhash": "3OcRJYB4d3h_iIeHeEh3eIhw-j3A" } },
+  { "variant": "file", "url": "https://blossom.example/c41d….pdf", "type": "application/pdf", "size": 183204, "name": "minutes.pdf" }
 ]
 ```
 

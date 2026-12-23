@@ -102,4 +102,7 @@ test('the conventions\' examples, assembled into definitions, are valid (08 §2,
   for (const t of ['image', 'Image/JPEG', 'image/jpeg; q=1', 'video/mp4', 'application/json']) assert.ok(!image.matches(t), t);
   assert.ok(video.matches('video/mp4') && !video.matches('image/gif'));
   assert.ok(audio.matches('audio/ogg') && !audio.matches('video/ogg'));
+  const file = p(['types', 'media', 'variants', 'file', 'fields', 'type', 'pattern']);
+  for (const t of ['application/pdf', 'image/png', 'text/plain', 'model/gltf-binary', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']) assert.ok(file.matches(t), t);
+  for (const t of ['pdf', 'application/', '/pdf', 'Application/PDF', 'text/plain; charset=utf-8', 'a/b/c']) assert.ok(!file.matches(t), t);
 });

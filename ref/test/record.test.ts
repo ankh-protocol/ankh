@@ -204,12 +204,17 @@ test('the body follows its kind: required fields, no others, each of its type al
   assert.match(reason(post(text('hi', { topics: 'a' }))), /body.topics: must be an array/);
   assert.match(reason(post(text('hi', { media: [{ variant: 'image', width: 3 }] }))), /body.media\[0\]: missing url/);
   assert.match(reason(post(text('hi', { media: [{ variant: 'image', url: 'https://example.com/a.jpg', bytes: 3 }] }))), /body.media\[0\]: unknown member bytes/);
-  // Media (08 §3): an image, a video or a sound, by variant, checked all the way down.
+  // Media (08 §3): an image, a video, a sound or any other file, by variant, checked all the way down.
   const photo = { variant: 'image', url: 'https://example.com/a.jpg', type: 'image/jpeg', cid: cidOf({ photo: 1 }), size: 48_213, width: 1200, height: 800, alt: 'A cat', thumbhash: '1QcSHQRnh493V4dIh4eXh1h4kJUI' };
   const poster = { url: 'https://example.com/b.jpg', type: 'image/jpeg', thumbhash: '3OcRJYB4d3h_iIeHeEh3eIhw-j3A' };
   const clip = { variant: 'video', url: 'https://example.com/b.mp4', type: 'video/mp4', width: 1920, height: 1080, durationMs: 12_000, poster };
   const song = { variant: 'audio', url: 'https://example.com/c.opus', type: 'audio/ogg', durationMs: 180_000 };
-  assert.equal(post(text('hi', { media: [photo, clip, song] })).valid, true);
+  const paper = { variant: 'file', url: 'https://example.com/d.docx', type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', cid: cidOf({ paper: 1 }), size: 183_204, name: 'Minutes, May.docx', alt: 'Minutes' };
+  assert.equal(post(text('hi', { media: [photo, clip, song, paper] })).valid, true);
+  assert.equal(post(text('hi', { media: [{ ...paper, type: 'image/png' }, { variant: 'file', url: 'https://example.com/e' }] })).valid, true, 'a file is of any type, or of none given');
+  assert.match(reason(post(text('hi', { media: [{ ...paper, type: 'docx' }] }))), /body.media\[0\].type: must match the pattern/);
+  for (const [k, v] of Object.entries({ width: 3, durationMs: 1000, thumbhash: photo.thumbhash, poster })) assert.match(reason(post(text('hi', { media: [{ ...paper, [k]: v }] }))), new RegExp(`body.media\\[0\\]: unknown member `));
+  assert.match(reason(post(text('hi', { media: [{ ...photo, name: 'a.jpg' }] }))), /body.media\[0\]: unknown member name/);
   assert.match(reason(post(text('hi', { media: [{ ...photo, type: 'JPEG' }] }))), /body.media\[0\].type: must match the pattern/);
   assert.match(reason(post(text('hi', { media: [{ ...photo, type: 'video/mp4' }] }))), /body.media\[0\].type: must match the pattern/);
   assert.match(reason(post(text('hi', { media: [{ ...clip, type: 'image/gif' }] }))), /body.media\[0\].type: must match the pattern/);

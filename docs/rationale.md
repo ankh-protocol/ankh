@@ -440,7 +440,7 @@ author is `payment-methods`, a list of URIs**
 Rejected for now: a name on a domain (NIP-05's), until it's decided which
 web standard names an identity ([to do](todo.md#profiles)).
 
-### Media are images, videos and sounds
+### Media are images, videos, sounds and files
 
 **A post's media is a union by `variant`; single pictures are `image`; a
 file's hash is its `cid`** ([08 §3](../spec/08-conventions.md#3-media)).
@@ -448,7 +448,12 @@ file's hash is its `cid`** ([08 §3](../spec/08-conventions.md#3-media)).
 - Each variant takes only what it has: no `durationMs` on a picture, no
   `width` on a sound, and an avatar can't be a video.
 - A video's placeholder is its `poster`, an image like any other.
-- `type` is a pattern of its variant's top-level type, not a list of
+- `file` takes any type: a PDF, an archive, or a picture sent as a file. The
+  variant says how to present it, so a client needn't guess from `type`. It
+  has no dimensions, duration or placeholder, but has a `name`, since a
+  Blossom URL gives only a hash. Without it, each new sort of file would
+  need a new variant, and so new kinds.
+- `type` is a pattern, of its variant's top-level type if it has one, not a list of
   formats, since a list would make every kind that names media a new kind
   when JPEG XL comes.
 - `cid`, not `hash`, as everywhere else ([CIDs, not digests](#cids-not-digests)).

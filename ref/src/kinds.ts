@@ -271,7 +271,7 @@ const IMAGE: Type = {
   required: ['url'],
 };
 
-/** 08 §3: a file a post shows, an image, a video or a sound, its `variant` saying which. */
+/** 08 §3: a file attached to a post, an image, a video, a sound or any other file, its `variant` saying which. */
 const MEDIA: Type = {
   type: 'union',
   tag: 'variant',
@@ -300,6 +300,18 @@ const MEDIA: Type = {
         cid: { type: 'cid' },
         size: { type: 'integer', min: 0 },
         durationMs: { type: 'integer', min: 0 },
+        alt: { type: 'string', max: 4000 },
+      },
+      required: ['url'],
+    },
+    file: {
+      type: 'object',
+      fields: {
+        url: { type: 'url', max: 2048 },
+        type: { type: 'string', max: 255, pattern: '[a-z0-9!#$&^_.+\\-]+/[a-z0-9!#$&^_.+\\-]+' },
+        cid: { type: 'cid' },
+        size: { type: 'integer', min: 0 },
+        name: { type: 'string', min: 1, max: 255 },
         alt: { type: 'string', max: 4000 },
       },
       required: ['url'],

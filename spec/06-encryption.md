@@ -269,6 +269,18 @@ message it answers, `ankh:<author>/<id>`
             "alt": { "type": "string", "max": 4000 }
           },
           "required": ["url"]
+        },
+        "file": {
+          "type": "object",
+          "fields": {
+            "url": { "type": "url", "max": 2048 },
+            "type": { "type": "string", "max": 255, "pattern": "[a-z0-9!#$&^_.+\\-]+/[a-z0-9!#$&^_.+\\-]+" },
+            "cid": { "type": "cid" },
+            "size": { "type": "integer", "min": 0 },
+            "name": { "type": "string", "min": 1, "max": 255 },
+            "alt": { "type": "string", "max": 4000 }
+          },
+          "required": ["url"]
         }
       }
     }

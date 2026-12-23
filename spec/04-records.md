@@ -241,6 +241,18 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
             "alt": { "type": "string", "max": 4000 }
           },
           "required": ["url"]
+        },
+        "file": {
+          "type": "object",
+          "fields": {
+            "url": { "type": "url", "max": 2048 },
+            "type": { "type": "string", "max": 255, "pattern": "[a-z0-9!#$&^_.+\\-]+/[a-z0-9!#$&^_.+\\-]+" },
+            "cid": { "type": "cid" },
+            "size": { "type": "integer", "min": 0 },
+            "name": { "type": "string", "min": 1, "max": 255 },
+            "alt": { "type": "string", "max": 4000 }
+          },
+          "required": ["url"]
         }
       }
     },
@@ -689,9 +701,9 @@ different people, so deleting one could bring back another.
 | `encryption-key` | `bafkreicnluua6a2vmx6hzdjhpdz77xgu7lytt6zrmhr2iatr5z2vjjgfhy` | addressable, `""` | [06 §1](06-encryption.md#1-encryption-keys) |
 | `channel-message` | `bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli` | regular | [09 §2](09-channels.md#2-the-channel-message-kind) |
 | `wrap` | `bafkreia3kk3takxsobqwxfm5tt4uhit3feuk5phwund4hb5g66bp3k6d5u` | regular, by nobody | [06 §3](06-encryption.md#3-wraps) |
-| `message` | `bafkreiajoldol6pb3gwqt3fpjs3kosxr5fwstvd2n5ugyt7x3yswqjzsxe` | regular, never published | [06 §4](06-encryption.md#4-messages) |
-| `post` | `bafkreidc6lc4hs6twqxrrymypw6cqkosvtfnzwyt7cibwoz7jiij7vcmsu` | addressable, random | §7.3 |
-| `comment` | `bafkreidpvrb7v3eq2ibfqf4hheet6qbkq74yhtxgo5p3c542rpru2uqzfm` | addressable, random | §7.3 |
+| `message` | `bafkreidrblstcljap3a4xritjxczxh2szfjn3kz2saqm57a4sdhyvrv6mu` | regular, never published | [06 §4](06-encryption.md#4-messages) |
+| `post` | `bafkreia6rpkcgbfasekxycvzg5mgskpawwmjyoxo3tqsrssz6b6avuahda` | addressable, random | §7.3 |
+| `comment` | `bafkreiaxr3vu66nciwposnuatrjg7krqc6t6yfrxrjjbrjlekxy3xey5lq` | addressable, random | §7.3 |
 
 Relays SHOULD ship with all of them
 ([05 §6](05-relays.md#6-kinds)), and act on the first five (§3.7). The
@@ -868,6 +880,18 @@ elsewhere, and `mentions` and `topics` stay what queries find:
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 0 },
             "durationMs": { "type": "integer", "min": 0 },
+            "alt": { "type": "string", "max": 4000 }
+          },
+          "required": ["url"]
+        },
+        "file": {
+          "type": "object",
+          "fields": {
+            "url": { "type": "url", "max": 2048 },
+            "type": { "type": "string", "max": 255, "pattern": "[a-z0-9!#$&^_.+\\-]+/[a-z0-9!#$&^_.+\\-]+" },
+            "cid": { "type": "cid" },
+            "size": { "type": "integer", "min": 0 },
+            "name": { "type": "string", "min": 1, "max": 255 },
             "alt": { "type": "string", "max": 4000 }
           },
           "required": ["url"]
