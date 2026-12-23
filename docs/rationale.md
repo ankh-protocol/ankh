@@ -497,7 +497,7 @@ can need one of several fields (`requiredAny`), an id or address can say
 what it names (`target`), and a kind can say what relays do with its records
 published (`publish`), how they relate to spaces (`space`), that only the
 space's owner writes them or nobody does (`author`), and who may read them
-(`readers`)**
+(`readers`) and delete them (`deleters`)**
 ([04 §3.2](../spec/04-records.md#32-definitions),
 [§3.3](../spec/04-records.md#33-types)).
 
@@ -508,9 +508,13 @@ space's owner writes them or nobody does (`author`), and who may read them
   another address.
 - Deletions needed three more: at least one of `ids` and `addresses`
   (`requiredAny`), and that what they name is the author's, in their space
-  and deletable (`target`). In a space a moderator's reach is
-  `self-or-moderator`, which a kind opts into, so no kind gives moderators
-  power over others' records by saying `self`.
+  and deletable (`target`). `deletable` means one the author may delete, by
+  its kind's `deleters` or as a moderator, so who may delete is said once,
+  in the kind deleted, not in the deletion.
+- `deleters` replaced the boolean `deletable`: no one, the author, or people
+  the record names is one list. The author counts only if listed, there and
+  in `readers`, so each list says all who may. Both use the paths queries
+  do, so a body field named `author` is never the record's author.
 - `auth` needed two: never in a space (`space` `forbidden`, which `key`
   shares), and never published (`publish` `refuse`). It's a bearer token, so
   a relay that stored one would hand it to anyone who asked. `publish`
@@ -526,10 +530,10 @@ space's owner writes them or nobody does (`author`), and who may read them
   with nothing in the relay naming them.
 - A member record naming the owner isn't invalid, only meaningless: the
   owner has every role anyway, so a rule against it would guard nothing.
-- Wraps needed two: by nobody (`author` `null`), and read only by whom
-  they're for (`readers`). `null` brings regular, no space and not deletable
-  with it, since nothing about such a record is anyone's to edit, place or
-  take back.
+- Wraps needed three: by nobody (`author` `null`), and read and deleted only
+  by whom they're for (`readers`, `deleters`). `null` brings regular and no
+  space with it, since such a record has no author to edit or place it, and
+  makes the kind say who deletes it, since the default is the author.
 - What stays in 04 §3.7 is what a kind does to other records (revocation,
   deletion, authentication, access), not what makes one valid.
 
@@ -922,7 +926,8 @@ and wrap are one** ([06 §3](../spec/06-encryption.md#3-wraps)).
   receives how many and when.
 - A filter must name the kind, as one must name a space: no other query's
   answer depends on who asks, so they still cache.
-- The author is always a reader: they have the record anyway.
+- The author reads only if listed, so the definition says everyone who may,
+  and a kind can be the author's alone.
 - It hides records from other users of a relay, not from the relay, as
   NIP-42-gated reads do.
 

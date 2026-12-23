@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { NOBODY } from '../src/algs.ts';
 import { b64u } from '../src/codec.ts';
 import { publishResponse } from '../src/http.ts';
-import { checkDefinition, KEY_KIND, kindOf, MESSAGE_KIND, WRAP_DEFINITION, WRAP_KIND, type Definition } from '../src/kinds.ts';
+import { checkDefinition, DELETION_KIND, KEY_KIND, kindOf, MESSAGE_KIND, WRAP_DEFINITION, WRAP_KIND, type Definition } from '../src/kinds.ts';
 import { checkRecord, createNobodyRecord, createRecord, type AnkhRecord } from '../src/record.ts';
 import { validateRecord } from '../src/validate.ts';
 import { Gatekeeper, type Challenge } from '../src/challenge.ts';
@@ -38,32 +38,37 @@ const err = (f: () => unknown) => {
 /** A definition's errors, with members given as undefined left out. */
 const defErr = (d: Record<string, unknown>) => err(() => checkDefinition(Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined))));
 
-test('a kind with author null: regular, in no space, not deletable, with no scope and no target with author (04 §3.2, §3.5)', () => {
+test('a kind with author null: regular, in no space, with deleters other than its author, no scope and no target with author or deletable (04 §3.2, §3.5)', () => {
   const nobody = (more: Record<string, unknown> = {}, fields: Record<string, unknown> = { x: { type: 'string' } }) =>
-    ({ name: 'x', storage: 'regular', author: 'null', space: 'forbidden', deletable: false, fields, ...more });
+    ({ name: 'x', storage: 'regular', author: 'null', space: 'forbidden', deleters: [], fields, ...more });
   assert.equal(defErr(nobody()), 'no error');
   assert.equal(defErr(WRAP_DEFINITION as unknown as Record<string, unknown>), 'no error');
-  for (const more of [{ storage: 'addressable', slot: { type: 'string' } }, { space: 'optional' }, { space: undefined }, { deletable: true }, { deletable: undefined }]) {
-    assert.match(defErr(nobody(more)), /author: null only with storage regular, space forbidden and deletable false/, JSON.stringify(more));
+  for (const more of [{ storage: 'addressable', slot: { type: 'string' } }, { space: 'optional' }, { space: undefined }, { deleters: undefined }]) {
+    assert.match(defErr(nobody(more)), /author: null only with storage regular, space forbidden and deleters/, JSON.stringify(more));
   }
+  assert.match(defErr(nobody({ deleters: ['author'] })), /deleters: not author in a kind with author null/);
+  assert.match(defErr(nobody({ readers: ['author'] })), /readers: not author in a kind with author null/);
   assert.match(defErr(nobody({ scope: ['x'] })), /scope: not with author null/);
   assert.match(defErr(nobody({}, { ids: { type: 'array', of: { type: 'id', target: { author: 'self' } } } })), /no target with author/);
-  assert.equal(defErr(nobody({}, { ids: { type: 'array', of: { type: 'id', target: { deletable: true } } } })), 'no error');
+  assert.match(defErr(nobody({}, { ids: { type: 'array', of: { type: 'id', target: { deletable: true } } } })), /no target with author or deletable/);
+  assert.equal(defErr(nobody({}, { ids: { type: 'array', of: { type: 'id', target: { space: 'same' } } } })), 'no error');
   assert.match(defErr(nobody({ author: 'nobody' })), /author/);
 });
 
-test('readers: a required field of identities, indexed exact, in a kind in no space (04 §3.2, §3.5)', () => {
+test('readers: the author, or required fields of identities, indexed exact, in a kind in no space (04 §3.2, §3.5)', () => {
   const to = { type: 'identity', index: ['exact'] };
-  const def = (more: Record<string, unknown> = {}, t: unknown = to) => ({ name: 'x', storage: 'regular', space: 'forbidden', readers: 'to', fields: { to: t, y: { type: 'string' } }, required: ['to'], ...more });
+  const def = (more: Record<string, unknown> = {}, t: unknown = to) => ({ name: 'x', storage: 'regular', space: 'forbidden', readers: ['body.to'], fields: { to: t, y: { type: 'string' } }, required: ['to'], ...more });
   assert.equal(defErr(def()), 'no error');
   assert.equal(defErr(def({ storage: 'addressable', slot: { type: 'string' } })), 'no error', 'addressable kinds may have readers');
   assert.equal(defErr(def({}, { type: 'array', of: { type: 'identity' }, min: 1, index: ['exact'] })), 'no error');
-  assert.match(defErr(def({ readers: 'y' })), /readers: y is not a required field/);
-  assert.match(defErr(def({ readers: 'z' })), /readers: z is not a required field/);
+  assert.match(defErr(def({ readers: ['body.y'] })), /readers: body.y is not a field of type identity/);
+  assert.match(defErr(def({ readers: ['body.z'] })), /readers: body.z is neither author nor body. and a field/);
+  assert.match(defErr(def({ readers: [] })), /at least 1/);
+  assert.equal(defErr(def({ readers: ['author'] })), 'no error', 'the author alone');
   assert.match(defErr(def({ required: [] })), /not a required field/);
   assert.match(defErr(def({}, { type: 'string', index: ['exact'] })), /type identity, or an array of them/);
   assert.match(defErr(def({}, { type: 'array', of: { type: 'url' }, index: ['exact'] })), /type identity, or an array of them/);
-  assert.match(defErr(def({}, { type: 'identity' })), /indexed exact/);
+  assert.match(defErr(def({}, { type: 'identity' })), /not indexed exact/);
   assert.match(defErr(def({ space: 'optional' })), /only with space forbidden/);
   assert.match(defErr(def({ space: undefined })), /only with space forbidden/);
 });
@@ -114,7 +119,7 @@ test('a relay takes a record by nobody from an authenticated request, and limits
   // Anyone authenticated may send one, needing no key record of nobody's.
   assert.deepEqual(s.publish(w, eve.identity), { ok: true });
   assert.deepEqual(s.publish(w, jon.identity), { ok: true, duplicate: true });
-  // Its kind isn't deletable, and nobody can't delete.
+  // Nobody can't delete.
   const deletion = createNobodyRecord({ kind: K.statement, published: at(2), body: { ids: [w.id] } });
   assert.equal(s.publish(deletion, eve.identity).ok, false);
 });
@@ -145,8 +150,8 @@ test('challenges for a record by nobody are asked of the request\'s identity, an
   assert.deepEqual(s.publish(wrap(ivy.identity, 'c3', { work: 10 }), jon.identity), { ok: true });
 });
 
-test('a signed record of a kind with readers is its author\'s to read too, and so are its other versions (05 §2.8)', () => {
-  const NOTE = { name: 'note-to', storage: 'addressable', slot: { type: 'string' }, space: 'forbidden', readers: 'to', fields: { to: { type: 'identity', index: ['exact'] }, content: { type: 'string' } }, required: ['to'] } as const;
+test('readers may name the author, who then reads the record too, and its other versions (05 §2.8)', () => {
+  const NOTE = { name: 'note-to', storage: 'addressable', slot: { type: 'string' }, space: 'forbidden', readers: ['author', 'body.to'], fields: { to: { type: 'identity', index: ['exact'] }, content: { type: 'string' } }, required: ['to'] } as const;
   const s = storeWith(NOW, [ivy, jon, eve]);
   assert.equal(teach(s, NOTE as unknown as Definition).ok, true);
   const kind = kindOf(NOTE as unknown as Definition);
@@ -232,4 +237,58 @@ test('messages are signed, read by whom they name, and never published by themse
 test('a short message, wrapped, is about 4.5 KB', () => {
   const bytes = JSON.stringify(wrap(ivy.identity)).length;
   assert.ok(bytes > 4_300 && bytes < 4_700, `${bytes} bytes`);
+});
+
+test('deleters: whoever they name deletes a record by its id, now or before it arrives, and no one else (04 §3.2, §6)', () => {
+  const LETTER: Definition = { name: 'letter', storage: 'regular', deleters: ['author', 'body.to'], fields: { to: { type: 'array', of: { type: 'identity' } }, content: { type: 'string' } } };
+  const TOLD: Definition = { ...LETTER, name: 'told', deleters: ['body.to'] };
+  const s = storeWith(NOW, [ivy, jon, eve]);
+  for (const d of [LETTER, TOLD]) assert.equal(teach(s, d).ok, true);
+  const letter = (d: Definition, content: string) => record(ivy, { kind: kindOf(d), at: 1, body: { to: [jon.identity], content } });
+  const del = (who: typeof ivy, e: AnkhRecord, ms = 10) => assert.deepEqual(s.publish(record(who, { kind: DELETION_KIND, at: ms, body: { ids: [e.id] } })), { ok: true });
+  const deleted = (e: AnkhRecord) => {
+    assert.equal(s.get(e.id), undefined);
+    const r = s.publish(e);
+    assert.ok(!r.ok && r.code === 'deleted', JSON.stringify(r));
+  };
+  for (const who of [ivy, jon]) {
+    const e = letter(LETTER, `for ${who.name} to delete`);
+    assert.deepEqual(s.publish(e), { ok: true });
+    del(eve, e);
+    assert.ok(s.get(e.id), 'Eve isn\'t named');
+    del(who, e);
+    deleted(e);
+  }
+  // The deletion first: it counts only from someone the record turns out to name.
+  const early = letter(LETTER, 'early');
+  del(jon, early);
+  deleted(early);
+  const kept = letter(LETTER, 'kept');
+  del(eve, kept);
+  assert.deepEqual(s.publish(kept), { ok: true });
+  // Without author, its author can't.
+  const told = letter(TOLD, 'told');
+  assert.deepEqual(s.publish(told), { ok: true });
+  del(ivy, told);
+  assert.ok(s.get(told.id));
+  del(jon, told);
+  deleted(told);
+  // An unnamed field names no one.
+  const toNone = record(ivy, { kind: kindOf(TOLD), at: 1, body: { content: 'to none' } });
+  assert.deepEqual(s.publish(toNone), { ok: true });
+  del(jon, toNone);
+  assert.ok(s.get(toNone.id));
+});
+
+test('a wrap is its reader\'s to delete, and no one else\'s (06 §3)', () => {
+  const s = storeWith(NOW, [ivy, jon, eve]);
+  const w = wrap(ivy.identity, 'd1');
+  assert.deepEqual(s.publish(w, eve.identity), { ok: true });
+  const mine = () => s.query({ where: { kind: WRAP_KIND } }, undefined, ivy.identity).length;
+  assert.deepEqual(s.publish(record(eve, { kind: DELETION_KIND, at: 5, body: { ids: [w.id] } })), { ok: true });
+  assert.equal(mine(), 1);
+  assert.deepEqual(s.publish(record(ivy, { kind: DELETION_KIND, at: 6, body: { ids: [w.id] } })), { ok: true });
+  assert.equal(mine(), 0);
+  const again = s.publish(w, eve.identity);
+  assert.ok(!again.ok && again.code === 'deleted');
 });

@@ -207,7 +207,7 @@ A kind is its definition's CID, served at `/kinds/<kind>` ([04 §3](../spec/04-r
 - [x] Publishing definitions: `PUT /kinds/<kind>`, docs in `kind-info` ([04 §7.2](../spec/04-records.md#72-kind-information)).
 - [x] Conventions page ([08](../spec/08-conventions.md)) of shared field names, types, indexes.
 - [ ] Standard definitions for common kinds, and who publishes them.
-- [ ] Audit flags (`storage`, `expires`, `maxLifetime`, `deletable`, `publish`, `space`, `author`, `scope`; [04 §3.2](../spec/04-records.md#32-definitions)). `editable` is gone. Open: is `publish: "pass"` a short `expires`? Is `deletable` relay policy?
+- [ ] Audit flags (`storage`, `expires`, `maxLifetime`, `deleters`, `publish`, `space`, `author`, `readers`, `scope`; [04 §3.2](../spec/04-records.md#32-definitions)). `editable` is gone. Open: is `publish: "pass"` a short `expires`? Is `deleters` relay policy?
 - [ ] Evolving the schema language ([04 §3.5](../spec/04-records.md#35-checking-a-definition)): a version in definitions, or relays declare which schema they check.
 - [x] String patterns: linear-time I-Regexp ([04 §3.3](../spec/04-records.md#33-types)).
 - [ ] Publish a linear-time I-Regexp matcher for JS; `ref/src/iregexp.ts` could be it.
@@ -309,6 +309,8 @@ Wraps carry signed records, by nobody, to one reader each ([06 §3](../spec/06-e
 
 - [x] Hiding the sender: records by `did:null:null`, unsigned, of kinds with `author` `null` ([04 §1.4](../spec/04-records.md#14-records-by-nobody)); relays limit the request's identity instead ([05 §2.1](../spec/05-relays.md#21-publishing-records)).
 - [x] Many recipients, the sender's devices included: one wrap each, sealed alone ([06 §3](../spec/06-encryption.md#3-wraps)).
+- [x] Only the recipient deletes their wraps: `deleters` ([04 §6](../spec/04-records.md#6-deletion)).
+- [ ] Deleting without saying so in public: a deletion names its author and the wrap's id.
 - [x] Only the recipient reads their wraps: `readers` ([05 §2.8](../spec/05-relays.md#28-readers)).
 - [ ] Hiding the recipient ([#11](https://github.com/ankh-protocol/ankh/issues/11)) from relays too: a tag only they recognize, or shared mailboxes.
 - [ ] Where messages fit: edits, deletions, reactions, read receipts.

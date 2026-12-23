@@ -298,6 +298,10 @@ test('wraps: by nobody, taken only authenticated, read only by whom they\'re for
     assert.deepEqual((await r.query(q)).body.records, []);
     assert.equal((await r.count(q, lev)).body.count, 1);
     assert.equal((await r.count(q)).body.count, 0);
+    // Whom it's to deletes it (04 §6).
+    assert.equal((await r.publish(record(lev, { kind: DELETION_KIND, at: 6, body: { ids: [wrap.id] } }))).status, 201);
+    assert.deepEqual((await r.query(q, { as: lev })).body.records, []);
+    assert.equal((await r.publish(wrap, max)).body.error, 'deleted');
   } finally {
     await r.close();
   }

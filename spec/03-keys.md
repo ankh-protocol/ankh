@@ -33,7 +33,7 @@ Body:
   "storage": "addressable",
   "slot": { "type": "cid", "from": ["allow", "key"] },
   "expires": "forbidden",
-  "deletable": false,
+  "deleters": [],
   "space": "forbidden",
   "fields": {
     "key": { "type": "key", "role": "signing" },

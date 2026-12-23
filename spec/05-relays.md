@@ -485,9 +485,9 @@ Error ≈ 6.5%. See the [test vectors](../ref/vectors/).
 
 ### 2.8 Readers
 
-A kind with `readers` ([04 §3.2](04-records.md#32-definitions)) names a
-field of identities. A record's **readers** are those, and its author. Only
-they may read it:
+A kind's `readers` ([04 §3.2](04-records.md#32-definitions)) list who may
+read its records: the author, if listed, and the identities in the fields
+listed. Only a record's **readers** may read it:
 
 ```json
 { "where": { "kind": "<wrap>", "body.to": "did:key:uoCQ1CJy…dKsw" } }
@@ -507,7 +507,8 @@ them ([06 §3](06-encryption.md#3-wraps)).
 - A relay MAY answer such a query `auth-required` when it isn't
   authenticated.
 - It hides records from the relay's other users, not from the relay, which
-  sees who reads what.
+  sees who reads what. Deletions of them are public
+  ([04 §6](04-records.md#6-deletion)).
 
 ## 3. Keys
 
@@ -742,14 +743,14 @@ A relay MUST serve every kind it has, as the exact canonical UTF-8 bytes
 ([01 §1](01-encoding.md#1-json-and-canonical-form)):
 
 ```http
-GET /ankh/kinds/bafkreicaoech2qfyjyfg53i2sr4e26di7cjlijqtf4hkfum4smfj2llvpe HTTP/1.1
+GET /ankh/kinds/bafkreiguhwrlfqb6khgozgqyc34fik4elql463dv2cs4hejfv7rvdm4kgm HTTP/1.1
 
 HTTP/1.1 200 OK
 Content-Type: application/json
 Cache-Control: public, max-age=29030400, immutable
-ETag: "bafkreicaoech2qfyjyfg53i2sr4e26di7cjlijqtf4hkfum4smfj2llvpe"
+ETag: "bafkreiguhwrlfqb6khgozgqyc34fik4elql463dv2cs4hejfv7rvdm4kgm"
 
-{"deletable":false,"expires":"forbidden","fields":{…},"name":"key",…}
+{"deleters":[],"expires":"forbidden","fields":{…},"name":"key",…}
 ```
 
 - `If-None-Match` gets `304`.

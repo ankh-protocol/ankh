@@ -8,7 +8,7 @@ step.
 cd ../ref && npm ci && cd ../relay
 npm start -- --port 8787 --database relay.db
 curl http://127.0.0.1:8787/info
-curl http://127.0.0.1:8787/kinds/bafkreicaoech2qfyjyfg53i2sr4e26di7cjlijqtf4hkfum4smfj2llvpe   # the key kind
+curl http://127.0.0.1:8787/kinds/bafkreiguhwrlfqb6khgozgqyc34fik4elql463dv2cs4hejfv7rvdm4kgm   # the key kind
 ```
 
 (`curl -G --data-urlencode` doesn't produce the one canonical query form, so

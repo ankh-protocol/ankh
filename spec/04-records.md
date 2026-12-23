@@ -114,8 +114,8 @@ such a kind.
 ```
 
 - Nothing proves who made it, or that two were made by the same person.
-- So nobody can edit, delete or remove it: its kind is regular, never in a
-  space and not deletable (§3.2).
+- So it has no author to edit or delete it: its kind is regular, never in a
+  space, and says who else may delete it, if anyone (`deleters`, §3.2).
 - It is for what a signature would only give away, such as who sent a
   sealed message ([06 §3](06-encryption.md#3-wraps)).
 
@@ -172,12 +172,23 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
 | `types` | map of types | no | Named types for `ref` |
 | `expires` | string | no | `forbidden`, `optional` (default), `required` |
 | `maxLifetime` | integer | no | Max seconds to `expires` |
-| `deletable` | boolean | no | Default `true` (§6) |
+| `deleters` | array of strings | no | Who may delete its records (§6). Default `["author"]`; `[]`: no one. Body fields only in regular kinds |
 | `publish` | string | no | What relays do with one published: `store` (default), `pass` to live subscribers only (§5), or `refuse` |
 | `space` | string | no | Whether its records are in a space ([10 §2](10-spaces.md#2-records-in-a-space)): `optional` (default), `forbidden`, `required`, or `self`: each is the space it's in, its `space` its own address (addressable kinds only) |
-| `author` | string | no | `owner`: its records are authored by their space's owner. Only with `space` `required` or `self`. `null`: by `did:null:null`, unsigned (§1.4). Only with `storage` `regular`, `space` `forbidden` and `deletable` `false`, and with no `scope` or `target` `author` |
-| `readers` | string | no | A required field, of type `identity` or an array of them, indexed `exact`: relays serve its records only to the identities it holds and their authors ([05 §2.8](05-relays.md#28-readers)). Only with `space` `forbidden` |
+| `author` | string | no | `owner`: its records are authored by their space's owner. Only with `space` `required` or `self`. `null`: by `did:null:null`, unsigned (§1.4). Only with `storage` `regular`, `space` `forbidden` and `deleters`, and with no `scope`, or `target` with `author` or `deletable` |
+| `readers` | array of strings | no | Who relays serve its records to ([05 §2.8](05-relays.md#28-readers)), at least one. Absent: anyone. Body fields must be required and indexed `exact`. Only with `space` `forbidden` |
 | `scope` | array of strings | no | ≤ 8 `string`/`url` fields for signers ([07 §2.3](07-signers.md#23-sign)) |
+
+**`readers` and `deleters`** list who may, each as a path (≤ 8, unique):
+
+- `author`: the record's author. It counts only if listed, and can't be with
+  `author` `null`.
+- `body.` and a field of type `identity`, or an array of them: everyone the
+  record holds there.
+
+```json
+{ "readers": ["author", "body.to"], "deleters": ["author", "body.to"] }
+```
 
 ```json
 {
@@ -341,12 +352,11 @@ its array's elements, and says what the record it names must be:
 | Member | Value | The record named |
 | --- | --- | --- |
 | `author` | `self` | is the author's |
-| | `self-or-moderator` | is the author's, or, when the author is the space's owner or a moderator, anyone's in the space but of a kind with `author` `owner` or `space` `self` ([10 §4](10-spaces.md#4-removal)) |
 | `space` | `same` | is in the record's space, or public with it |
-| `deletable` | `true` | is of a kind that doesn't say `deletable` `false` (§6) |
+| `deletable` | `true` | is one the author may delete (§6) |
 
 An address shows its author and space, and its kind's definition says if
-it's deletable. An id's target is checked once its record is known, by
+anyone may delete it. An id's target is checked once its record is known, by
 whoever acts on it.
 
 ```json
@@ -449,10 +459,12 @@ a field of an addressable kind with `values`, `target` only on a field's
 `required`, `requiredAny` and `scope` name real fields, `space` `self` is
 only in an addressable kind, `author` `owner` only with `space` `required`
 or `self`, `author` `null` only with `storage` `regular`, `space`
-`forbidden`, `deletable` `false`, no `scope` and no `target` with `author`,
-`readers` a required field of type `identity`, or an array of them, indexed
-`exact`, with `space` `forbidden`, and no `maxLifetime` with `expires`
-`forbidden`.
+`forbidden`, `deleters`, no `scope` and no `target` with `author` or
+`deletable`, `readers` and `deleters` name `author` (not with `author`
+`null`) or `body.` and a field of type `identity` or an array of them,
+`readers`' fields are required and indexed `exact`, with `space`
+`forbidden`, `deleters`' only in a regular kind, and no `maxLifetime` with
+`expires` `forbidden`.
 
 ```json
 {
@@ -479,7 +491,7 @@ or `self`, `author` `null` only with `storage` `regular`, `space`
         "target": {
           "type": "object",
           "fields": {
-            "author": { "type": "string", "values": ["self", "self-or-moderator"] },
+            "author": { "type": "string", "values": ["self"] },
             "space": { "type": "string", "values": ["same"] },
             "deletable": { "type": "boolean" }
           }
@@ -495,7 +507,7 @@ or `self`, `author` `null` only with `storage` `regular`, `space`
     "slot": { "type": "ref", "to": "type" },
     "expires": { "type": "string", "values": ["forbidden", "optional", "required"] },
     "maxLifetime": { "type": "integer", "min": 1 },
-    "deletable": { "type": "boolean" },
+    "deleters": { "type": "array", "of": { "type": "string", "max": 69 }, "max": 8, "unique": true },
     "publish": { "type": "string", "values": ["store", "pass", "refuse"] },
     "space": { "type": "string", "values": ["optional", "forbidden", "required", "self"] },
     "author": { "type": "string", "values": ["owner", "null"] },
@@ -504,7 +516,7 @@ or `self`, `author` `null` only with `storage` `regular`, `space`
     "required": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 64, "unique": true },
     "requiredAny": { "type": "array", "of": { "type": "string", "max": 64 }, "min": 2, "max": 16, "unique": true },
     "closed": { "type": "boolean" },
-    "readers": { "type": "string", "max": 64 },
+    "readers": { "type": "array", "of": { "type": "string", "max": 69 }, "min": 1, "max": 8, "unique": true },
     "scope": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 8, "unique": true }
   },
   "required": ["name", "storage", "fields"]
@@ -618,26 +630,33 @@ Sort by `published`, so edits don't bump records.
 
 ## 6. Deletion
 
-A **deletion** lists the author's own regular records in `ids` and
-addresses in `addresses`, of deletable kinds, in its space or none; in a
-space, the owner's and moderators' may name anyone's
-([10 §4](10-spaces.md#4-removal)). Its definition says all that (§3.3):
+A **deletion** lists regular records in `ids` and addresses in `addresses`,
+in its space or none, that its author may delete:
+
+| Who | May delete |
+| --- | --- |
+| Whoever the kind's `deleters` name (§3.2), by default the author | a regular record, by id |
+| The author, unless `deleters` is `[]` | an address |
+| In a space, its owner and moderators | anyone's of either, by [10 §4](10-spaces.md#4-removal) |
+
+Body fields never let someone delete an address: its versions may name
+different people, so deleting one could bring back another.
 
 ```json
 {
   "name": "deletion",
   "storage": "regular",
-  "deletable": false,
+  "deleters": [],
   "requiredAny": ["ids", "addresses"],
   "fields": {
     "ids": {
       "type": "array",
-      "of": { "type": "id", "target": { "author": "self-or-moderator", "space": "same", "deletable": true } },
+      "of": { "type": "id", "target": { "space": "same", "deletable": true } },
       "min": 1, "max": 256, "unique": true, "index": ["exact"]
     },
     "addresses": {
       "type": "array",
-      "of": { "type": "address", "target": { "author": "self-or-moderator", "space": "same", "deletable": true } },
+      "of": { "type": "address", "target": { "space": "same", "deletable": true } },
       "min": 1, "max": 256, "unique": true, "index": ["exact"]
     },
     "content": { "type": "string" }
@@ -645,8 +664,11 @@ space, the owner's and moderators' may name anyone's
 }
 ```
 
-- An id of an addressable version, or of a record its target doesn't
-  allow, deletes nothing.
+- An id of an addressable version, or of a record the deletion's author may
+  not delete, deletes nothing. A relay that gets the deletion first keeps it,
+  and checks when the record arrives.
+- **Deletions are public**, even of records with `readers`: anyone sees who
+  deleted which id, or which address, which shows its kind and slot.
 - **Stores remove** named ids and every version at each address with
   `published` ≤ the deletion's, keep the deletion as a tombstone, and refuse
   them again with `deleted`. A later `published` starts the address over.
@@ -656,8 +678,8 @@ space, the owner's and moderators' may name anyone's
 
 | Name | Id | Storage, slot | Defined in |
 | --- | --- | --- | --- |
-| `key` | `bafkreicaoech2qfyjyfg53i2sr4e26di7cjlijqtf4hkfum4smfj2llvpe` | addressable, `D` of the key it issues, with its `allow` if limited | [03 §1](03-keys.md#1-the-key-record) |
-| `deletion` | `bafkreigknq6yui63gtkadgef7zmgszu6gkjy2tilhzfjzqhbyn7vptndky` | regular | §6 |
+| `key` | `bafkreiguhwrlfqb6khgozgqyc34fik4elql463dv2cs4hejfv7rvdm4kgm` | addressable, `D` of the key it issues, with its `allow` if limited | [03 §1](03-keys.md#1-the-key-record) |
+| `deletion` | `bafkreib2y57uq7xyinb6vqahfz3ofijivtdi3b65a2ffmlxl6yk656yvpy` | regular | §6 |
 | `auth` | `bafkreif64jqbahyzjuwlagzsvwi67o2c6a33qca4jh35dkuwnrbv7u75h4` | regular | [05 §4](05-relays.md#4-authentication) |
 | `space` | `bafkreiclx4arprsafe4w2kodmggllxcjmuyfwv4k27vkrzquuwlrxv6yp4` | addressable, the owner's choice | [10 §1](10-spaces.md#1-the-space-record) |
 | `member` | `bafkreibwpjtwmwxha46kutq74bsx5ycb4ywd6fx7vi6ntrdi6eobk46gj4` | addressable, the member's identity | [10 §3](10-spaces.md#3-members) |
@@ -666,8 +688,8 @@ space, the owner's and moderators' may name anyone's
 | `kind-info` | `bafkreidjgsf6jyrp4ogejo3yabczw6jiysqii35vbi6cyzezqza35imfmu` | addressable, the kind it describes | §7.2 |
 | `encryption-key` | `bafkreicnluua6a2vmx6hzdjhpdz77xgu7lytt6zrmhr2iatr5z2vjjgfhy` | addressable, `""` | [06 §1](06-encryption.md#1-encryption-keys) |
 | `channel-message` | `bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli` | regular | [09 §2](09-channels.md#2-the-channel-message-kind) |
-| `wrap` | `bafkreif4oceyn75c2xeulupqikoou7m2pc33sey4uv4avh7pn4upyfzkiq` | regular, by nobody | [06 §3](06-encryption.md#3-wraps) |
-| `message` | `bafkreie53zyo3gamv254xcgducqwwio3ofs6anpkgo4bbm3dwznkexha2e` | regular, never published | [06 §4](06-encryption.md#4-messages) |
+| `wrap` | `bafkreiedwq47iny24iwrur34qznugm6k6x3gcrxcnigsqn6qzxexpjsnse` | regular, by nobody | [06 §3](06-encryption.md#3-wraps) |
+| `message` | `bafkreiajoldol6pb3gwqt3fpjs3kosxr5fwstvd2n5ugyt7x3yswqjzsxe` | regular, never published | [06 §4](06-encryption.md#4-messages) |
 | `post` | `bafkreidc6lc4hs6twqxrrymypw6cqkosvtfnzwyt7cibwoz7jiij7vcmsu` | addressable, random | §7.3 |
 | `comment` | `bafkreidpvrb7v3eq2ibfqf4hheet6qbkq74yhtxgo5p3c542rpru2uqzfm` | addressable, random | §7.3 |
 

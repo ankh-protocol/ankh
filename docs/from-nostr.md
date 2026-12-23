@@ -285,6 +285,7 @@ One interface, four transports ([07](../spec/07-signers.md)):
 | NIP-17 kind 14 | `message` ([06 §4](../spec/06-encryption.md#4-messages)) |
 | `p` tag on a wrap | `to` |
 | randomized `created_at` | `published` up to 48 hours early |
+| recipient deletes a wrap | `deleters` `["body.to"]` ([04 §6](../spec/04-records.md#6-deletion)) |
 | NIP-42 AUTH to read wraps | `readers` ([05 §2.8](../spec/05-relays.md#28-readers)) |
 | kind 10050 inbox relays | not yet ([to do](todo.md#finding-where-people-publish)) |
 | Marmot | post-quantum MLS, not yet ([to do](todo.md#direct-messages-and-giftwraps)) |

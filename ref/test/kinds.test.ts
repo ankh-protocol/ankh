@@ -45,15 +45,15 @@ const defErr = (d: unknown) => err(() => checkDefinition(d));
 const regular = (fields: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ name: 'x', storage: 'regular', fields, ...more });
 
 test('the kinds the spec defines have the ids it lists (04 §3.7, §7)', () => {
-  assert.equal(KEY_KIND, 'bafkreicaoech2qfyjyfg53i2sr4e26di7cjlijqtf4hkfum4smfj2llvpe');
-  assert.equal(DELETION_KIND, 'bafkreigknq6yui63gtkadgef7zmgszu6gkjy2tilhzfjzqhbyn7vptndky');
+  assert.equal(KEY_KIND, 'bafkreiguhwrlfqb6khgozgqyc34fik4elql463dv2cs4hejfv7rvdm4kgm');
+  assert.equal(DELETION_KIND, 'bafkreib2y57uq7xyinb6vqahfz3ofijivtdi3b65a2ffmlxl6yk656yvpy');
   assert.equal(AUTH_KIND, 'bafkreif64jqbahyzjuwlagzsvwi67o2c6a33qca4jh35dkuwnrbv7u75h4');
   assert.equal(PROFILE_KIND, 'bafkreicexefplejnsc6ye3gxlc5i5anleowupumbttxzpbcgocgnz72may');
   assert.equal(PAYMENT_METHODS_KIND, 'bafkreifo5usjyfok76e4bixrugwr7wkzcvygp5wz2nxnghpgqujg3j35wm');
   assert.equal(ENCRYPTION_KEY_KIND, 'bafkreicnluua6a2vmx6hzdjhpdz77xgu7lytt6zrmhr2iatr5z2vjjgfhy');
   assert.equal(CHANNEL_MESSAGE_KIND, 'bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli');
-  assert.equal(WRAP_KIND, 'bafkreif4oceyn75c2xeulupqikoou7m2pc33sey4uv4avh7pn4upyfzkiq');
-  assert.equal(MESSAGE_KIND, 'bafkreie53zyo3gamv254xcgducqwwio3ofs6anpkgo4bbm3dwznkexha2e');
+  assert.equal(WRAP_KIND, 'bafkreiedwq47iny24iwrur34qznugm6k6x3gcrxcnigsqn6qzxexpjsnse');
+  assert.equal(MESSAGE_KIND, 'bafkreiajoldol6pb3gwqt3fpjs3kosxr5fwstvd2n5ugyt7x3yswqjzsxe');
   assert.equal(KIND_INFO_KIND, 'bafkreidjgsf6jyrp4ogejo3yabczw6jiysqii35vbi6cyzezqza35imfmu');
   assert.equal(POST_KIND, 'bafkreidc6lc4hs6twqxrrymypw6cqkosvtfnzwyt7cibwoz7jiij7vcmsu');
   assert.equal(COMMENT_KIND, 'bafkreidpvrb7v3eq2ibfqf4hheet6qbkq74yhtxgo5p3c542rpru2uqzfm');
@@ -149,14 +149,20 @@ test('definitions: required, scope, expires and maxLifetime', () => {
   assert.equal(defErr(regular({}, { maxLifetime: 60 })), 'no error', 'no expires is optional');
   assert.match(defErr(regular({}, { expires: 'forbidden', maxLifetime: 60 })), /maxLifetime: not with expires forbidden/);
   assert.match(defErr(regular({}, { maxLifetime: 0 })), /maxLifetime: must be at least 1/);
-  // deletable (04 §3.2): a boolean. There is no editable: an addressable record can always be replaced.
+  // deleters (04 §3.2): author, fields of identities in a regular kind, or no one. There is no editable: an addressable record can always be replaced.
   const addressable = (more: Record<string, unknown>) => defErr({ name: 'x', storage: 'addressable', slot: { type: 'string' }, fields: {}, ...more });
-  for (const v of [true, false]) {
-    assert.equal(addressable({ deletable: v }), 'no error');
-    assert.equal(defErr(regular({}, { deletable: v })), 'no error');
-    assert.match(addressable({ editable: v }), /unknown member editable/);
+  for (const deleters of [[], ['author']]) {
+    assert.equal(addressable({ deleters }), 'no error');
+    assert.equal(defErr(regular({}, { deleters })), 'no error');
   }
-  assert.match(addressable({ deletable: 'no' }), /deletable: must be true or false/);
+  assert.match(addressable({ editable: true }), /unknown member editable/);
+  assert.match(addressable({ deletable: false }), /unknown member deletable/);
+  const people = { to: { type: 'array', of: { type: 'identity' } }, from: { type: 'identity' }, note: { type: 'string' } };
+  assert.equal(defErr(regular(people, { deleters: ['author', 'body.to', 'body.from'] })), 'no error', 'neither required nor indexed');
+  assert.match(defErr(regular(people, { deleters: ['body.note'] })), /deleters: body.note is not a field of type identity/);
+  for (const w of ['to', 'body.x', 'key', 'body.']) assert.match(defErr(regular(people, { deleters: [w] })), /is neither author nor body. and a field/, w);
+  assert.match(defErr(regular(people, { deleters: ['author', 'author'] })), /deleters/);
+  assert.match(addressable({ fields: people, deleters: ['author', 'body.to'] }), /deleters: a body field only in a regular kind/);
   // space: optional, forbidden, required, or self in an addressable kind; author owner only with a space.
   for (const space of ['optional', 'forbidden', 'required', 'self']) assert.equal(addressable({ space }), 'no error', space);
   for (const space of ['optional', 'forbidden', 'required']) assert.equal(defErr(regular({}, { space })), 'no error', space);
@@ -529,9 +535,10 @@ test('requiredAny, and targets on ids and addresses (04 §3.2, §3.3)', () => {
   assert.match(defErr(regular({ a: { type: 'id' } }, { requiredAny: ['a'] })), /at least 2/);
   const target = { author: 'self', space: 'same', deletable: true };
   assert.equal(defErr(regular({ a: { type: 'address', target } })), 'no error');
-  assert.equal(defErr(regular({ a: { type: 'array', of: { type: 'id', target: { author: 'self-or-moderator' } } } })), 'no error');
+  assert.equal(defErr(regular({ a: { type: 'array', of: { type: 'id', target: { space: 'same', deletable: true } } } })), 'no error');
+  assert.match(defErr(regular({ a: { type: 'id', target: { author: 'self-or-moderator' } } })), /author: must be/);
   assert.match(defErr(regular({ a: { type: 'identity', target } })), /an identity takes no target/);
-  assert.match(defErr(regular({ a: { type: 'address', target: { author: 'anyone' } } })), /author: must be one of/);
+  assert.match(defErr(regular({ a: { type: 'address', target: { author: 'anyone' } } })), /author: must be/);
   assert.match(defErr(regular({ a: { type: 'address', target: { kinds: [] } } })), /unknown member kinds/);
   assert.match(defErr(regular({ a: { type: 'address', target: { deletable: false } } })), /target.deletable: true, or absent/);
   assert.match(defErr(regular({ o: { type: 'object', fields: { a: { type: 'address', target } } } })), /only a field's type, or its array's elements', takes target/);

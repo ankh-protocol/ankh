@@ -117,9 +117,9 @@
       "name": "a key record: the slot is the CID of its key",
       "valid": true,
       "author": "did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw",
-      "kind": "bafkreicaoech2qfyjyfg53i2sr4e26di7cjlijqtf4hkfum4smfj2llvpe",
+      "kind": "bafkreiguhwrlfqb6khgozgqyc34fik4elql463dv2cs4hejfv7rvdm4kgm",
       "slot": "bafkreig2rff54dhdxr66d2ewqjhjn7cmgbwehsvxlvdjgr4goghhm4orqu",
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicaoech2qfyjyfg53i2sr4e26di7cjlijqtf4hkfum4smfj2llvpe/bafkreig2rff54dhdxr66d2ewqjhjn7cmgbwehsvxlvdjgr4goghhm4orqu"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreiguhwrlfqb6khgozgqyc34fik4elql463dv2cs4hejfv7rvdm4kgm/bafkreig2rff54dhdxr66d2ewqjhjn7cmgbwehsvxlvdjgr4goghhm4orqu"
     },
     {
       "name": "a follow: an identity in the slot, whose colons stay as they are",

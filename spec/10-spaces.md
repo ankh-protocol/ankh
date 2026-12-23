@@ -185,13 +185,14 @@ A moderator or the owner takes records out of a space with a deletion
 }
 ```
 
-- Its addresses may be anyone's in its space, as `self-or-moderator` allows
-  ([04 §3.3](04-records.md#33-types)), but never records of a kind only the
-  owner writes (`author` `owner` or `space` `self`): the space record, member
-  records, and any other. Only the owner deletes those, by address or by id.
+- What it names may be anyone's in its space, but never of a kind with
+  `deleters` `[]` ([04 §3.2](04-records.md#32-definitions)), nor, from a
+  moderator, of a kind only the owner writes (`author` `owner` or `space`
+  `self`): the space record, member records, and any other.
 - Relays take one naming others' addresses only if its author is the owner
   or a `moderator` when it arrives (§6.1). From them, its ids remove anyone's
-  regular records in the space; from anyone else, only the author's.
+  regular records in the space; from anyone else, only those whose kind's
+  `deleters` name them ([04 §6](04-records.md#6-deletion)).
 - `content` MAY give a reason.
 - It doesn't touch the author's role or their records elsewhere.
 
@@ -240,7 +241,7 @@ anything depending on stored state (`duplicate`, `overwrote`, `current`,
    moderator's (§4). Otherwise:
    `403` `restricted`.
 
-**Exception: deletions** of the author's own records. A relay takes one from
+**Exception: deletions** naming no one else's addresses. A relay takes one from
 a request authenticated as its author with no role, even if they can't see the space or the relay
 doesn't hold it. Ex-members can always take back what they wrote.
 

@@ -61,11 +61,11 @@ export interface Type {
 
 /** 04 §3.3: what the record an id or address names must be. */
 export interface Target {
-  /** `self`: the record's author's. `self-or-moderator`: also anyone's in a space, from its owner or a moderator (10 §4). */
-  author?: 'self' | 'self-or-moderator';
+  /** `self`: the record's author's. */
+  author?: 'self';
   /** `same`: in the record's space, or public with it. */
   space?: 'same';
-  /** Of a kind whose definition doesn't say `deletable` `false` (04 §6). */
+  /** One the record's author may delete: by its kind's `deleters` (04 §6), or in a space, as its owner or a moderator (10 §4). */
   deletable?: true;
 }
 
@@ -83,8 +83,8 @@ export interface Definition {
   types?: Record<string, Type>;
   expires?: 'forbidden' | 'optional' | 'required';
   maxLifetime?: number;
-  /** `false` if deletions can't remove records of the kind (04 §6). */
-  deletable?: boolean;
+  /** Who may delete its records: `author`, or in a regular kind `body.` and a field of identities. The author, if absent; no one, if empty (04 §3.2, §6). */
+  deleters?: string[];
   /** What relays do with a record of the kind published to them: `store` it (the default), only `pass` it to live subscribers, or `refuse` it (04 §3.2, §5). */
   publish?: 'store' | 'pass' | 'refuse';
   /** Whether records of the kind are in a space: `optional` (the default), `forbidden`, `required`, or `self`, being the space they're in (04 §3.2, 10 §2). */
@@ -94,8 +94,8 @@ export interface Definition {
    * (04 §3.2, 10 §3); `null` if by nobody, `did:null:null`, unsigned (04 §1.4).
    */
   author?: 'owner' | 'null';
-  /** A field of identities, the only ones relays serve its records to (04 §3.2, 05 §2.8). */
-  readers?: string;
+  /** Who may read its records, the only ones relays serve them to: `author`, or `body.` and a field of identities. Anyone, if absent (04 §3.2, 05 §2.8). */
+  readers?: string[];
   scope?: string[];
 }
 
@@ -144,7 +144,7 @@ export const DEFINITION_SCHEMA: { types: Record<string, Type>; fields: Record<st
         target: {
           type: 'object',
           fields: {
-            author: { type: 'string', values: ['self', 'self-or-moderator'] },
+            author: { type: 'string', values: ['self'] },
             space: { type: 'string', values: ['same'] },
             deletable: { type: 'boolean' },
           },
@@ -160,7 +160,7 @@ export const DEFINITION_SCHEMA: { types: Record<string, Type>; fields: Record<st
     slot: { type: 'ref', to: 'type' },
     expires: { type: 'string', values: ['forbidden', 'optional', 'required'] },
     maxLifetime: { type: 'integer', min: 1 },
-    deletable: { type: 'boolean' },
+    deleters: { type: 'array', of: { type: 'string', max: 69 }, max: 8, unique: true },
     publish: { type: 'string', values: ['store', 'pass', 'refuse'] },
     space: { type: 'string', values: ['optional', 'forbidden', 'required', 'self'] },
     author: { type: 'string', values: ['owner', 'null'] },
@@ -169,7 +169,7 @@ export const DEFINITION_SCHEMA: { types: Record<string, Type>; fields: Record<st
     required: { type: 'array', of: { type: 'string', max: 64 }, max: 64, unique: true },
     requiredAny: { type: 'array', of: { type: 'string', max: 64 }, min: 2, max: 16, unique: true },
     closed: { type: 'boolean' },
-    readers: { type: 'string', max: 64 },
+    readers: { type: 'array', of: { type: 'string', max: 69 }, min: 1, max: 8, unique: true },
     scope: { type: 'array', of: { type: 'string', max: 64 }, max: 8, unique: true },
   },
   required: ['name', 'storage', 'fields'],
@@ -181,7 +181,7 @@ export const KEY_DEFINITION: Definition = {
   storage: 'addressable',
   slot: { type: 'cid', from: ['allow', 'key'] },
   expires: 'forbidden',
-  deletable: false,
+  deleters: [],
   space: 'forbidden',
   fields: {
     key: { type: 'key', role: 'signing' },
@@ -196,13 +196,13 @@ export const KEY_DEFINITION: Definition = {
 };
 
 /** 04 §6: what a deletion's ids and addresses name. */
-const DELETES: Target = { author: 'self-or-moderator', space: 'same', deletable: true };
+const DELETES: Target = { space: 'same', deletable: true };
 
 /** 04 §6: deletions. */
 export const DELETION_DEFINITION: Definition = {
   name: 'deletion',
   storage: 'regular',
-  deletable: false,
+  deleters: [],
   requiredAny: ['ids', 'addresses'],
   fields: {
     ids: { type: 'array', of: { type: 'id', target: DELETES }, min: 1, max: 256, unique: true, index: ['exact'] },
@@ -387,8 +387,8 @@ export const WRAP_DEFINITION: Definition = {
   storage: 'regular',
   author: 'null',
   space: 'forbidden',
-  deletable: false,
-  readers: 'to',
+  deleters: ['body.to'],
+  readers: ['body.to'],
   fields: {
     to: { type: 'identity', index: ['exact'] },
     ciphertext: { type: 'base64url' },
@@ -506,7 +506,7 @@ export const MESSAGE_DEFINITION: Definition = {
   storage: 'regular',
   publish: 'refuse',
   space: 'forbidden',
-  readers: 'to',
+  readers: ['author', 'body.to'],
   types: { image: IMAGE, media: MEDIA },
   fields: {
     to: { type: 'array', of: { type: 'identity' }, min: 1, max: 64, unique: true, index: ['exact'] },
@@ -569,7 +569,7 @@ export function kinds(...definitions: Definition[]): KindLookup {
 
 /** Can deletions remove records of this kind (04 §3.2, §6)? */
 export function isDeletable(d: Definition): boolean {
-  return d.deletable !== false;
+  return deletersOf(d).length > 0;
 }
 
 /** Are records of this kind written by their space's owner alone, so that only the owner removes them (04 §3.2, 10 §4)? */
@@ -577,11 +577,35 @@ export function isOwnerOnly(d: Definition): boolean {
   return d.author === 'owner' || d.space === 'self';
 }
 
-/** The identities a record of this kind may be read by, if its kind has `readers` (04 §3.2, 05 §2.8); undefined if anyone may. Assumes the record follows its kind. */
-export function readersOf(d: Definition, body: Record<string, unknown>): string[] | undefined {
-  if (d.readers === undefined) return undefined;
-  const v = body[d.readers];
-  return Array.isArray(v) ? (v as string[]) : typeof v === 'string' ? [v] : [];
+/** Who may delete records of this kind, as its `deleters` names them: the author, unless it says otherwise (04 §3.2, §6). */
+export function deletersOf(d: Definition): readonly string[] {
+  return d.deleters ?? ['author'];
+}
+
+/** The identities that `readers` or `deleters` name in a record (04 §3.2): its author, and those in fields of its body. Assumes the record follows its kind. */
+export function identitiesAt(who: readonly string[], e: { author: string; body: Record<string, unknown> }): string[] {
+  return who.flatMap((w) => {
+    if (w === 'author') return [e.author];
+    const v = e.body[w.slice('body.'.length)];
+    return Array.isArray(v) ? (v as string[]) : typeof v === 'string' ? [v] : [];
+  });
+}
+
+/** 04 §3.5: check `readers` or `deleters`: each `author`, or `body.` and a field of type identity or an array of them. Returns the fields. */
+function checkWho(d: Definition, member: 'readers' | 'deleters'): [string, Type][] {
+  const out: [string, Type][] = [];
+  for (const w of d[member] ?? []) {
+    if (w === 'author') {
+      if (d.author === 'null') fail('invalid', `definition.${member}: not author in a kind with author null, whose records are nobody's`);
+      continue;
+    }
+    const name = w.startsWith('body.') ? w.slice('body.'.length) : undefined;
+    const t = name !== undefined && Object.hasOwn(d.fields, name) ? d.fields[name]! : undefined;
+    if (t === undefined) fail('invalid', `definition.${member}: ${w} is neither author nor body. and a field`);
+    if (t.type !== 'identity' && !(t.type === 'array' && t.of!.type === 'identity')) fail('invalid', `definition.${member}: ${w} is not a field of type identity, or an array of them`);
+    out.push([name!, t]);
+  }
+  return out;
 }
 
 /** What relays do with a record of this kind published to them (04 §3.2, §5). */
@@ -1046,17 +1070,20 @@ export function checkDefinition(x: unknown): IndexMap {
   if (d.author === 'owner' && d.space !== 'required' && d.space !== 'self') fail('invalid', 'definition.author: owner only with space required or self');
   if (d.author === 'null') {
     // Nothing proves who made such a record, so nothing can be its author's (04 §1.4).
-    if (d.storage !== 'regular' || d.space !== 'forbidden' || d.deletable !== false) fail('invalid', 'definition.author: null only with storage regular, space forbidden and deletable false');
+    if (d.storage !== 'regular' || d.space !== 'forbidden' || d.deleters === undefined) fail('invalid', 'definition.author: null only with storage regular, space forbidden and deleters');
     if (d.scope !== undefined) fail('invalid', 'definition.scope: not with author null, whose records no signer signs');
     for (const [name, t] of Object.entries(d.fields)) {
-      if ((t.type === 'array' ? t.of! : t).target?.author !== undefined) fail('invalid', `definition.fields.${name}: no target with author in a kind with author null, whose records are nobody's`);
+      const target = (t.type === 'array' ? t.of! : t).target;
+      if (target?.author !== undefined || target?.deletable !== undefined) fail('invalid', `definition.fields.${name}: no target with author or deletable in a kind with author null, whose records are nobody's`);
     }
   }
+  // Versions of an address may name different people, so only its author deletes it (04 §6).
+  if (checkWho(d, 'deleters').length > 0 && d.storage === 'addressable') fail('invalid', 'definition.deleters: a body field only in a regular kind');
   if (d.readers !== undefined) {
-    const t = Object.hasOwn(d.fields, d.readers) ? d.fields[d.readers] : undefined;
-    if (t === undefined || !(d.required ?? []).includes(d.readers)) fail('invalid', `definition.readers: ${d.readers} is not a required field`);
-    if (t.type !== 'identity' && !(t.type === 'array' && t.of!.type === 'identity')) fail('invalid', 'definition.readers: a field of type identity, or an array of them');
-    if (!t.index?.includes('exact')) fail('invalid', 'definition.readers: a field indexed exact');
+    for (const [name, t] of checkWho(d, 'readers')) {
+      if (!(d.required ?? []).includes(name)) fail('invalid', `definition.readers: ${name} is not a required field`);
+      if (!t.index?.includes('exact')) fail('invalid', `definition.readers: ${name} is not indexed exact`);
+    }
     if (d.space !== 'forbidden') fail('invalid', 'definition.readers: only with space forbidden');
   }
 

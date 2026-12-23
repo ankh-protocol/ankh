@@ -34,7 +34,7 @@ b<base32(0x01 ‖ varint(codec) ‖ varint(hash function) ‖ varint(length) ‖
 | result | prefix `01 55 12 20`, 59 chars, starts `bafkrei`; same as `ipfs add --cid-version=1` |
 
 ```
-bafkreicaoech2qfyjyfg53i2sr4e26di7cjlijqtf4hkfum4smfj2llvpe
+bafkreiguhwrlfqb6khgozgqyc34fik4elql463dv2cs4hejfv7rvdm4kgm
 ```
 
 **Type:** `codec/hash`, e.g. `raw/sha2-256`; a truncated hash adds
@@ -151,7 +151,7 @@ ankh:<owner>/<space>/<space slot>/<identity>/<id>
 ```
 
 ```
-ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicaoech2qfyjyfg53i2sr4e26di7cjlijqtf4hkfum4smfj2llvpe/bafkreig2rff54dhdxr66d2ewqjhjn7cmgbwehsvxlvdjgr4goghhm4orqu
+ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreiguhwrlfqb6khgozgqyc34fik4elql463dv2cs4hejfv7rvdm4kgm/bafkreig2rff54dhdxr66d2ewqjhjn7cmgbwehsvxlvdjgr4goghhm4orqu
 ```
 
 - Six segments: a space's address (kind `space` or unsupported), then the

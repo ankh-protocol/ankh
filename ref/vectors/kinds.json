@@ -14,7 +14,7 @@
           ]
         },
         "expires": "forbidden",
-        "deletable": false,
+        "deleters": [],
         "space": "forbidden",
         "fields": {
           "key": {
@@ -60,7 +60,7 @@
           "key"
         ]
       },
-      "id": "bafkreicaoech2qfyjyfg53i2sr4e26di7cjlijqtf4hkfum4smfj2llvpe",
+      "id": "bafkreiguhwrlfqb6khgozgqyc34fik4elql463dv2cs4hejfv7rvdm4kgm",
       "indexes": {}
     },
     {
@@ -68,7 +68,7 @@
       "definition": {
         "name": "deletion",
         "storage": "regular",
-        "deletable": false,
+        "deleters": [],
         "requiredAny": [
           "ids",
           "addresses"
@@ -79,7 +79,6 @@
             "of": {
               "type": "id",
               "target": {
-                "author": "self-or-moderator",
                 "space": "same",
                 "deletable": true
               }
@@ -96,7 +95,6 @@
             "of": {
               "type": "address",
               "target": {
-                "author": "self-or-moderator",
                 "space": "same",
                 "deletable": true
               }
@@ -113,7 +111,7 @@
           }
         }
       },
-      "id": "bafkreigknq6yui63gtkadgef7zmgszu6gkjy2tilhzfjzqhbyn7vptndky",
+      "id": "bafkreib2y57uq7xyinb6vqahfz3ofijivtdi3b65a2ffmlxl6yk656yvpy",
       "indexes": {
         "ids": [
           "exact"
@@ -585,8 +583,12 @@
         "storage": "regular",
         "author": "null",
         "space": "forbidden",
-        "deletable": false,
-        "readers": "to",
+        "deleters": [
+          "body.to"
+        ],
+        "readers": [
+          "body.to"
+        ],
         "fields": {
           "to": {
             "type": "identity",
@@ -603,7 +605,7 @@
           "ciphertext"
         ]
       },
-      "id": "bafkreif4oceyn75c2xeulupqikoou7m2pc33sey4uv4avh7pn4upyfzkiq",
+      "id": "bafkreiedwq47iny24iwrur34qznugm6k6x3gcrxcnigsqn6qzxexpjsnse",
       "indexes": {
         "to": [
           "exact"
@@ -617,7 +619,10 @@
         "storage": "regular",
         "publish": "refuse",
         "space": "forbidden",
-        "readers": "to",
+        "readers": [
+          "author",
+          "body.to"
+        ],
         "types": {
           "image": {
             "type": "object",
@@ -781,7 +786,7 @@
           "content"
         ]
       },
-      "id": "bafkreie53zyo3gamv254xcgducqwwio3ofs6anpkgo4bbm3dwznkexha2e",
+      "id": "bafkreiajoldol6pb3gwqt3fpjs3kosxr5fwstvd2n5ugyt7x3yswqjzsxe",
       "indexes": {
         "to": [
           "exact"
@@ -1602,7 +1607,7 @@
       "indexes": {}
     },
     {
-      "name": "badge: addressable, never deleted (deletable false)",
+      "name": "badge: addressable, never deleted (deleters empty)",
       "definition": {
         "name": "badge",
         "storage": "addressable",
@@ -1610,7 +1615,7 @@
           "type": "string",
           "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
         },
-        "deletable": false,
+        "deleters": [],
         "fields": {
           "title": {
             "type": "string",
@@ -1618,8 +1623,51 @@
           }
         }
       },
-      "id": "bafkreiaffgqfviclqe4zefw7u2lpv5rzsg2wfzc7m6fixextviud4jwcfe",
+      "id": "bafkreifltjpwb6wk67qrwdahj2qflyiha6dzmcd27lpndw74oeujpf7jpy",
       "indexes": {}
+    },
+    {
+      "name": "invoice: read and deleted by its author and whom it is to (readers, deleters)",
+      "definition": {
+        "name": "invoice",
+        "storage": "regular",
+        "space": "forbidden",
+        "readers": [
+          "author",
+          "body.to"
+        ],
+        "deleters": [
+          "author",
+          "body.to"
+        ],
+        "fields": {
+          "to": {
+            "type": "array",
+            "of": {
+              "type": "identity"
+            },
+            "min": 1,
+            "max": 16,
+            "unique": true,
+            "index": [
+              "exact"
+            ]
+          },
+          "amount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "to",
+          "amount"
+        ]
+      },
+      "id": "bafkreie7y5lg7ilt3h73fuwla6ujmetzwwkormvn2r76yrsg3xnyvwmufe",
+      "indexes": {
+        "to": [
+          "exact"
+        ]
+      }
     },
     {
       "name": "statement (the vectors')",
@@ -3745,10 +3793,10 @@
         },
         "author": "null",
         "space": "forbidden",
-        "deletable": false,
+        "deleters": [],
         "fields": {}
       },
-      "reason": "definition.author: null only with storage regular, space forbidden and deletable false"
+      "reason": "definition.author: null only with storage regular, space forbidden and deleters"
     },
     {
       "name": "author null without space forbidden",
@@ -3757,12 +3805,12 @@
         "storage": "regular",
         "fields": {},
         "author": "null",
-        "deletable": false
+        "deleters": []
       },
-      "reason": "definition.author: null only with storage regular, space forbidden and deletable false"
+      "reason": "definition.author: null only with storage regular, space forbidden and deleters"
     },
     {
-      "name": "author null in a deletable kind",
+      "name": "author null without deleters",
       "definition": {
         "name": "example",
         "storage": "regular",
@@ -3770,7 +3818,7 @@
         "author": "null",
         "space": "forbidden"
       },
-      "reason": "definition.author: null only with storage regular, space forbidden and deletable false"
+      "reason": "definition.author: null only with storage regular, space forbidden and deleters"
     },
     {
       "name": "author null with a scope",
@@ -3784,7 +3832,7 @@
         },
         "author": "null",
         "space": "forbidden",
-        "deletable": false,
+        "deleters": [],
         "scope": [
           "relay"
         ]
@@ -3809,9 +3857,9 @@
         },
         "author": "null",
         "space": "forbidden",
-        "deletable": false
+        "deleters": []
       },
-      "reason": "definition.fields.ids: no target with author in a kind with author null, whose records are nobody's"
+      "reason": "definition.fields.ids: no target with author or deletable in a kind with author null, whose records are nobody's"
     },
     {
       "name": "readers naming a field that isn't required",
@@ -3827,7 +3875,9 @@
           }
         },
         "space": "forbidden",
-        "readers": "to"
+        "readers": [
+          "body.to"
+        ]
       },
       "reason": "definition.readers: to is not a required field"
     },
@@ -3845,12 +3895,14 @@
           }
         },
         "space": "forbidden",
-        "readers": "to",
+        "readers": [
+          "body.to"
+        ],
         "required": [
           "to"
         ]
       },
-      "reason": "definition.readers: a field of type identity, or an array of them"
+      "reason": "definition.readers: body.to is not a field of type identity, or an array of them"
     },
     {
       "name": "readers naming a field not indexed exact",
@@ -3863,12 +3915,101 @@
           }
         },
         "space": "forbidden",
-        "readers": "to",
+        "readers": [
+          "body.to"
+        ],
         "required": [
           "to"
         ]
       },
-      "reason": "definition.readers: a field indexed exact"
+      "reason": "definition.readers: to is not indexed exact"
+    },
+    {
+      "name": "author null with deleters naming the author",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {},
+        "author": "null",
+        "space": "forbidden",
+        "deleters": [
+          "author"
+        ]
+      },
+      "reason": "definition.deleters: not author in a kind with author null, whose records are nobody's"
+    },
+    {
+      "name": "readers naming no one",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {},
+        "space": "forbidden",
+        "readers": []
+      },
+      "reason": "definition.readers: must have at least 1 elements"
+    },
+    {
+      "name": "deleters naming a field without body.",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "to": {
+            "type": "identity"
+          }
+        },
+        "deleters": [
+          "to"
+        ]
+      },
+      "reason": "definition.deleters: to is neither author nor body. and a field"
+    },
+    {
+      "name": "deleters naming a string field",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "note": {
+            "type": "string"
+          }
+        },
+        "deleters": [
+          "body.note"
+        ]
+      },
+      "reason": "definition.deleters: body.note is not a field of type identity, or an array of them"
+    },
+    {
+      "name": "deleters naming a body field in an addressable kind",
+      "definition": {
+        "name": "example",
+        "storage": "addressable",
+        "slot": {
+          "type": "string"
+        },
+        "deleters": [
+          "author",
+          "body.to"
+        ],
+        "fields": {
+          "to": {
+            "type": "identity"
+          }
+        }
+      },
+      "reason": "definition.deleters: a body field only in a regular kind"
+    },
+    {
+      "name": "the old boolean deletable",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {},
+        "deletable": false
+      },
+      "reason": "definition: unknown member deletable"
     },
     {
       "name": "readers in a kind whose records may be in a space",
@@ -3883,7 +4024,9 @@
             ]
           }
         },
-        "readers": "to",
+        "readers": [
+          "body.to"
+        ],
         "required": [
           "to"
         ]
@@ -3917,12 +4060,12 @@
     },
     {
       "name": "the definition of key, a kind 04 §7 lists: already known",
-      "cid": "bafkreicaoech2qfyjyfg53i2sr4e26di7cjlijqtf4hkfum4smfj2llvpe",
-      "bytes": "eyJkZWxldGFibGUiOmZhbHNlLCJleHBpcmVzIjoiZm9yYmlkZGVuIiwiZmllbGRzIjp7ImFsbG93Ijp7Im1heCI6OCwibWluIjoxLCJvZiI6eyJtYXgiOjEwMjQsInR5cGUiOiJmaWx0ZXIifSwidHlwZSI6ImFycmF5In0sImNvbnRlbnQiOnsidHlwZSI6InN0cmluZyJ9LCJlbmRvcnNlZCI6eyJtaW4iOjEsIm9mIjp7InR5cGUiOiJpZCJ9LCJ0eXBlIjoiYXJyYXkiLCJ1bmlxdWUiOnRydWV9LCJrZXkiOnsicm9sZSI6InNpZ25pbmciLCJ0eXBlIjoia2V5In0sIm5hbWUiOnsidHlwZSI6InN0cmluZyJ9LCJyZXZva2VkIjp7InJhdGNoZXQiOnRydWUsInR5cGUiOiJzdHJpbmciLCJ2YWx1ZXMiOlsicmV0aXJlZCIsImNvbXByb21pc2VkIl19LCJ1bnRpbCI6eyJ0eXBlIjoidGltZXN0YW1wIn19LCJuYW1lIjoia2V5IiwicmVxdWlyZWQiOlsia2V5Il0sInNsb3QiOnsiZnJvbSI6WyJhbGxvdyIsImtleSJdLCJ0eXBlIjoiY2lkIn0sInNwYWNlIjoiZm9yYmlkZGVuIiwic3RvcmFnZSI6ImFkZHJlc3NhYmxlIn0",
+      "cid": "bafkreiguhwrlfqb6khgozgqyc34fik4elql463dv2cs4hejfv7rvdm4kgm",
+      "bytes": "eyJkZWxldGVycyI6W10sImV4cGlyZXMiOiJmb3JiaWRkZW4iLCJmaWVsZHMiOnsiYWxsb3ciOnsibWF4Ijo4LCJtaW4iOjEsIm9mIjp7Im1heCI6MTAyNCwidHlwZSI6ImZpbHRlciJ9LCJ0eXBlIjoiYXJyYXkifSwiY29udGVudCI6eyJ0eXBlIjoic3RyaW5nIn0sImVuZG9yc2VkIjp7Im1pbiI6MSwib2YiOnsidHlwZSI6ImlkIn0sInR5cGUiOiJhcnJheSIsInVuaXF1ZSI6dHJ1ZX0sImtleSI6eyJyb2xlIjoic2lnbmluZyIsInR5cGUiOiJrZXkifSwibmFtZSI6eyJ0eXBlIjoic3RyaW5nIn0sInJldm9rZWQiOnsicmF0Y2hldCI6dHJ1ZSwidHlwZSI6InN0cmluZyIsInZhbHVlcyI6WyJyZXRpcmVkIiwiY29tcHJvbWlzZWQiXX0sInVudGlsIjp7InR5cGUiOiJ0aW1lc3RhbXAifX0sIm5hbWUiOiJrZXkiLCJyZXF1aXJlZCI6WyJrZXkiXSwic2xvdCI6eyJmcm9tIjpbImFsbG93Iiwia2V5Il0sInR5cGUiOiJjaWQifSwic3BhY2UiOiJmb3JiaWRkZW4iLCJzdG9yYWdlIjoiYWRkcmVzc2FibGUifQ",
       "expected": {
         "status": 200,
         "body": {
-          "cid": "bafkreicaoech2qfyjyfg53i2sr4e26di7cjlijqtf4hkfum4smfj2llvpe",
+          "cid": "bafkreiguhwrlfqb6khgozgqyc34fik4elql463dv2cs4hejfv7rvdm4kgm",
           "duplicate": true
         }
       }

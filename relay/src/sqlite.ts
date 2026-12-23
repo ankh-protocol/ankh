@@ -104,7 +104,7 @@ const GREATEST = '\u{10FFFF}';
 const ABOVE_VALUES = new Uint8Array([0xff]);
 
 /** Changed whenever the schema is, so that an older database is refused rather than misread. */
-const SCHEMA_VERSION = 8;
+const SCHEMA_VERSION = 9;
 
 const TRUE = new Uint8Array([1]);
 const FALSE = new Uint8Array([0]);

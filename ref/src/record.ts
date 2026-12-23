@@ -212,8 +212,9 @@ function checkTargets(x: AnkhRecord, d: Definition, lookup: KindLookup): void {
     if (type !== 'address') continue;
     const a = parseAddress(value)!;
     if (target.space === 'same' && a.space !== x.space) fail('invalid', `${value}: must be in the same space as the record`);
-    if (target.author !== undefined && a.author !== x.author) {
-      if (target.author === 'self') fail('invalid', `${value}: must be its author's`);
+    if (target.author === 'self' && a.author !== x.author) fail('invalid', `${value}: must be its author's`);
+    // An address is its author's to delete, or in a space, its owner's and moderators' (04 §6).
+    if (target.deletable && a.author !== x.author) {
       if (x.space === undefined) fail('invalid', `${value}: outside spaces, must be its author's`);
       // A moderator's reach in a space never covers what only the owner writes (10 §4).
       const t = lookupAddressed(a.kind, lookup);
@@ -231,7 +232,7 @@ function checkTargets(x: AnkhRecord, d: Definition, lookup: KindLookup): void {
  * space's owner and moderators do so, so that it needs that role?
  */
 export function namesOthers(x: AnkhRecord, d: Definition): boolean {
-  return targetsOf(d, x.body).some(({ value, type, target }) => type === 'address' && target.author === 'self-or-moderator' && parseAddress(value)!.author !== x.author);
+  return targetsOf(d, x.body).some(({ value, type, target }) => type === 'address' && target.deletable === true && parseAddress(value)!.author !== x.author);
 }
 
 /**

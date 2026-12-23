@@ -312,8 +312,12 @@ function kindVectors() {
       definition: { name: 'presence', storage: 'regular', publish: 'pass', expires: 'required', maxLifetime: 300, fields: { status: { type: 'string', values: ['online', 'away'] } } } as Definition,
     },
     {
-      name: 'badge: addressable, never deleted (deletable false)',
-      definition: { name: 'badge', storage: 'addressable', slot: { type: 'string', pattern: '[a-z0-9]+(-[a-z0-9]+)*' }, deletable: false, fields: { title: { type: 'string', max: 128 } } } as Definition,
+      name: 'badge: addressable, never deleted (deleters empty)',
+      definition: { name: 'badge', storage: 'addressable', slot: { type: 'string', pattern: '[a-z0-9]+(-[a-z0-9]+)*' }, deleters: [], fields: { title: { type: 'string', max: 128 } } } as Definition,
+    },
+    {
+      name: 'invoice: read and deleted by its author and whom it is to (readers, deleters)',
+      definition: { name: 'invoice', storage: 'regular', space: 'forbidden', readers: ['author', 'body.to'], deleters: ['author', 'body.to'], fields: { to: { type: 'array', of: { type: 'identity' }, min: 1, max: 16, unique: true, index: ['exact'] }, amount: { type: 'integer' } }, required: ['to', 'amount'] } as Definition,
     },
     ...VECTOR_KINDS.filter((n) => !(n in STANDARD_DEFINITIONS)).map((n) => ({ name: `${n} (the vectors')`, definition: VECTOR_DEFINITIONS[n] })),
   ].map((v) => ({ ...v, id: kindOf(v.definition), indexes: Object.fromEntries(checkDefinition(v.definition)) }));
@@ -390,16 +394,22 @@ function kindVectors() {
       name: 'a path sorted as an integer in one variant and as a string in another',
       definition: regular({ u: { type: 'union', tag: 'variant', variants: { a: { type: 'object', fields: { n: { type: 'integer', index: ['sort'] } } }, b: { type: 'object', fields: { n: { type: 'string', index: ['sort'] } } } } } }),
     },
-    // By nobody (04 §1.4), and readers (05 §2.8).
-    { name: 'author null in an addressable kind', definition: { name: 'example', storage: 'addressable', slot: { type: 'string' }, author: 'null', space: 'forbidden', deletable: false, fields: {} } },
-    { name: 'author null without space forbidden', definition: regular({}, { author: 'null', deletable: false }) },
-    { name: 'author null in a deletable kind', definition: regular({}, { author: 'null', space: 'forbidden' }) },
-    { name: 'author null with a scope', definition: regular({ relay: { type: 'url' } }, { author: 'null', space: 'forbidden', deletable: false, scope: ['relay'] }) },
-    { name: 'author null with a target naming its author', definition: regular({ ids: { type: 'array', of: { type: 'id', target: { author: 'self' } } } }, { author: 'null', space: 'forbidden', deletable: false }) },
-    { name: 'readers naming a field that isn\'t required', definition: regular({ to: { type: 'identity', index: ['exact'] } }, { space: 'forbidden', readers: 'to' }) },
-    { name: 'readers naming a field of URLs', definition: regular({ to: { type: 'url', index: ['exact'] } }, { space: 'forbidden', readers: 'to', required: ['to'] }) },
-    { name: 'readers naming a field not indexed exact', definition: regular({ to: { type: 'identity' } }, { space: 'forbidden', readers: 'to', required: ['to'] }) },
-    { name: 'readers in a kind whose records may be in a space', definition: regular({ to: { type: 'identity', index: ['exact'] } }, { readers: 'to', required: ['to'] }) },
+    // By nobody (04 §1.4), readers (05 §2.8) and deleters (04 §6).
+    { name: 'author null in an addressable kind', definition: { name: 'example', storage: 'addressable', slot: { type: 'string' }, author: 'null', space: 'forbidden', deleters: [], fields: {} } },
+    { name: 'author null without space forbidden', definition: regular({}, { author: 'null', deleters: [] }) },
+    { name: 'author null without deleters', definition: regular({}, { author: 'null', space: 'forbidden' }) },
+    { name: 'author null with a scope', definition: regular({ relay: { type: 'url' } }, { author: 'null', space: 'forbidden', deleters: [], scope: ['relay'] }) },
+    { name: 'author null with a target naming its author', definition: regular({ ids: { type: 'array', of: { type: 'id', target: { author: 'self' } } } }, { author: 'null', space: 'forbidden', deleters: [] }) },
+    { name: 'readers naming a field that isn\'t required', definition: regular({ to: { type: 'identity', index: ['exact'] } }, { space: 'forbidden', readers: ['body.to'] }) },
+    { name: 'readers naming a field of URLs', definition: regular({ to: { type: 'url', index: ['exact'] } }, { space: 'forbidden', readers: ['body.to'], required: ['to'] }) },
+    { name: 'readers naming a field not indexed exact', definition: regular({ to: { type: 'identity' } }, { space: 'forbidden', readers: ['body.to'], required: ['to'] }) },
+    { name: 'author null with deleters naming the author', definition: regular({}, { author: 'null', space: 'forbidden', deleters: ['author'] }) },
+    { name: 'readers naming no one', definition: regular({}, { space: 'forbidden', readers: [] }) },
+    { name: 'deleters naming a field without body.', definition: regular({ to: { type: 'identity' } }, { deleters: ['to'] }) },
+    { name: 'deleters naming a string field', definition: regular({ note: { type: 'string' } }, { deleters: ['body.note'] }) },
+    { name: 'deleters naming a body field in an addressable kind', definition: { name: 'example', storage: 'addressable', slot: { type: 'string' }, deleters: ['author', 'body.to'], fields: { to: { type: 'identity' } } } },
+    { name: 'the old boolean deletable', definition: regular({}, { deletable: false }) },
+    { name: 'readers in a kind whose records may be in a space', definition: regular({ to: { type: 'identity', index: ['exact'] } }, { readers: ['body.to'], required: ['to'] }) },
   ].map((c) => {
     try {
       checkDefinition(c.definition);

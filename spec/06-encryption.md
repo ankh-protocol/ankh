@@ -103,8 +103,8 @@ not who sent it or what it says:
   "storage": "regular",
   "author": "null",
   "space": "forbidden",
-  "deletable": false,
-  "readers": "to",
+  "deleters": ["body.to"],
+  "readers": ["body.to"],
   "fields": {
     "to": { "type": "identity", "index": ["exact"] },
     "ciphertext": { "type": "base64url" }
@@ -133,8 +133,8 @@ ciphertext = seal(ek of to, "ankh/v1/wrap", UTF-8(to), UTF-8(C(inner)) ‖ paddi
   an identity made for the relay ([05 §4.2](05-relays.md#42-identities-for-one-relay)),
   not your own.
 
-**Sending.** One wrap to each of `inner`'s readers and one to its author, so
-their other devices get it, each sealed alone to that identity's current
+**Sending.** One wrap to each of `inner`'s readers, its author among them if
+`readers` lists `author`, so their other devices get it, each sealed alone to that identity's current
 `encryption-key` (§1). Publish each to relays its reader reads from
 ([to do](../docs/todo.md#finding-where-people-publish)).
 
@@ -145,9 +145,14 @@ their other devices get it, each sealed alone to that identity's current
 2. Validates it ([04 §2](04-records.md#2-validation)), fetching its author's
    key record as for any record.
 3. Checks that its kind has `readers`, its author isn't `did:null:null`, and
-   `to` is its author or one of the identities its readers field holds.
+   `to` is one of its readers ([05 §2.8](05-relays.md#28-readers)).
 
 If any step fails, it ignores the wrap. Two wraps of the same record are one.
+
+**Deleting.** Only `to` may delete a wrap ([04 §6](04-records.md#6-deletion)),
+which takes it off relays once read. The deletion is signed and public: it
+shows that `to` deleted that id, not that it was a wrap. The sender can't
+take one back.
 
 **What a wrap doesn't hide:**
 
@@ -188,7 +193,7 @@ message it answers, `ankh:<author>/<id>`
   "storage": "regular",
   "publish": "refuse",
   "space": "forbidden",
-  "readers": "to",
+  "readers": ["author", "body.to"],
   "types": {
     "image": {
       "type": "object",
