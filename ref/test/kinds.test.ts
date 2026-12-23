@@ -21,6 +21,8 @@ import {
   POST_KIND,
   PROFILE_KIND,
   CHANNEL_MESSAGE_KIND,
+  MESSAGE_KIND,
+  WRAP_KIND,
   slotFrom,
   STANDARD_DEFINITIONS,
   targetsOf,
@@ -50,6 +52,8 @@ test('the kinds the spec defines have the ids it lists (04 §3.7, §7)', () => {
   assert.equal(PAYMENT_METHODS_KIND, 'bafkreifo5usjyfok76e4bixrugwr7wkzcvygp5wz2nxnghpgqujg3j35wm');
   assert.equal(ENCRYPTION_KEY_KIND, 'bafkreicnluua6a2vmx6hzdjhpdz77xgu7lytt6zrmhr2iatr5z2vjjgfhy');
   assert.equal(CHANNEL_MESSAGE_KIND, 'bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli');
+  assert.equal(WRAP_KIND, 'bafkreif4oceyn75c2xeulupqikoou7m2pc33sey4uv4avh7pn4upyfzkiq');
+  assert.equal(MESSAGE_KIND, 'bafkreie53zyo3gamv254xcgducqwwio3ofs6anpkgo4bbm3dwznkexha2e');
   assert.equal(KIND_INFO_KIND, 'bafkreidjgsf6jyrp4ogejo3yabczw6jiysqii35vbi6cyzezqza35imfmu');
   assert.equal(POST_KIND, 'bafkreidc6lc4hs6twqxrrymypw6cqkosvtfnzwyt7cibwoz7jiij7vcmsu');
   assert.equal(COMMENT_KIND, 'bafkreidpvrb7v3eq2ibfqf4hheet6qbkq74yhtxgo5p3c542rpru2uqzfm');

@@ -9,8 +9,8 @@ or addressable (editable).
 | Member | Type | Regular | Addressable | Description |
 | --- | --- | --- | --- | --- |
 | `id` | CID | required | required | `D(record; id, sig)` |
-| `author` | identity | required | required | A DID ([02 §1](02-identity.md#1-the-identity)) |
-| `key` | CID or key | required | required | The issuing key record's slot: `D({"key": …})`, or for a limited key `D({"allow": …, "key": …})` ([03 §1](03-keys.md#1-the-key-record)); the root `did:key` in key records only |
+| `author` | identity | required | required | A DID ([02 §1](02-identity.md#1-the-identity)), or `did:null:null` (§1.4) |
+| `key` | CID or key | required | required | The issuing key record's slot: `D({"key": …})`, or for a limited key `D({"allow": …, "key": …})` ([03 §1](03-keys.md#1-the-key-record)); the root `did:key` in key records only; `null` by `did:null:null` (§1.4) |
 | `kind` | CID | required | required | CID of the definition (§3) |
 | `published` | timestamp | required | required | First publication, kept across versions (§4.4) ([01 §7](01-encoding.md#7-timestamps)) |
 | `updated` | timestamp | not allowed | required | This version; ≥ `published` |
@@ -20,9 +20,12 @@ or addressable (editable).
 | `expires` | timestamp | optional | optional | End of validity (§5); after the record's time |
 | `nonce` | integer | optional | optional | Proof of work (§1.3) |
 | `body` | object | required | required | Content (§1.1); may be `{}` |
-| `sig` | base64url | required | required | Over `id`, context `ankh/v1/record` ([01 §6](01-encoding.md#6-signatures)) |
+| `sig` | base64url | required | required | Over `id`, context `ankh/v1/record` ([01 §6](01-encoding.md#6-signatures)); `null` by `did:null:null` (§1.4) |
 
 - A record's **time** is `updated` if addressable, else `published`.
+- **`null` only where there's no signature:** `key` and `sig` are `null` in
+  a record by `did:null:null` and only there. No other member is ever
+  `null`.
 - **Members are closed.** Relays refuse unknown ones
   ([05 §5](05-relays.md#5-relay-information)). `meta` is reserved for
   queries ([05 §2.2](05-relays.md#22-queries)); a record with it is invalid.
@@ -91,6 +94,31 @@ Values compare as strings ([05 §2.3](05-relays.md#23-joins)).
 { "where": { "kind": "<post>", "meta.work": { "$gte": 16 } } }
 ```
 
+### 1.4 Records by nobody
+
+A record of a kind with `author` `null` (§3.2) is by **`did:null:null`**
+([02 §1.1](02-identity.md#11-nobody)), and its `key` and `sig` are `null`.
+Its `id` is still `D(record; id, sig)`. Every record by `did:null:null` is of
+such a kind.
+
+```json
+{
+  "id": "bafkreih4…",
+  "author": "did:null:null",
+  "key": null,
+  "kind": "<wrap>",
+  "published": "2026-12-20T09:41:07.000Z",
+  "body": { "to": "did:key:uoCQ1CJy…dKsw", "ciphertext": "…" },
+  "sig": null
+}
+```
+
+- Nothing proves who made it, or that two were made by the same person.
+- So nobody can edit, delete or remove it: its kind is regular, never in a
+  space and not deletable (§3.2).
+- It is for what a signature would only give away, such as who sent a
+  sealed message ([06 §3](06-encryption.md#3-wraps)).
+
 ## 2. Validation
 
 A record is **valid** when:
@@ -100,7 +128,8 @@ A record is **valid** when:
 3. `sig` verifies with the key `key` names: in a key record, the root (only
    key records may name it); otherwise the key from `author`'s valid key
    record at slot `key`, whose `allow`, if any, the record MUST match
-   ([03 §1.1](03-keys.md#11-limited-keys)).
+   ([03 §1.1](03-keys.md#11-limited-keys)). A record by `did:null:null`
+   has no signature, so this step doesn't apply (§1.4).
 4. A record in a space follows [10 §2](10-spaces.md#2-records-in-a-space).
 
 | State | When | Handling |
@@ -146,7 +175,8 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
 | `deletable` | boolean | no | Default `true` (§6) |
 | `publish` | string | no | What relays do with one published: `store` (default), `pass` to live subscribers only (§5), or `refuse` |
 | `space` | string | no | Whether its records are in a space ([10 §2](10-spaces.md#2-records-in-a-space)): `optional` (default), `forbidden`, `required`, or `self`: each is the space it's in, its `space` its own address (addressable kinds only) |
-| `author` | string | no | `owner`: its records are authored by their space's owner. Only with `space` `required` or `self` |
+| `author` | string | no | `owner`: its records are authored by their space's owner. Only with `space` `required` or `self`. `null`: by `did:null:null`, unsigned (§1.4). Only with `storage` `regular`, `space` `forbidden` and `deletable` `false`, and with no `scope` or `target` `author` |
+| `readers` | string | no | A required field, of type `identity` or an array of them, indexed `exact`: relays serve its records only to the identities it holds and their authors ([05 §2.8](05-relays.md#28-readers)). Only with `space` `forbidden` |
 | `scope` | array of strings | no | ≤ 8 `string`/`url` fields for signers ([07 §2.3](07-signers.md#23-sign)) |
 
 ```json
@@ -418,7 +448,11 @@ a field of an addressable kind with `values`, `target` only on a field's
 `id` or `address` or its array's elements, with `deletable` only `true`,
 `required`, `requiredAny` and `scope` name real fields, `space` `self` is
 only in an addressable kind, `author` `owner` only with `space` `required`
-or `self`, and no `maxLifetime` with `expires` `forbidden`.
+or `self`, `author` `null` only with `storage` `regular`, `space`
+`forbidden`, `deletable` `false`, no `scope` and no `target` with `author`,
+`readers` a required field of type `identity`, or an array of them, indexed
+`exact`, with `space` `forbidden`, and no `maxLifetime` with `expires`
+`forbidden`.
 
 ```json
 {
@@ -464,12 +498,13 @@ or `self`, and no `maxLifetime` with `expires` `forbidden`.
     "deletable": { "type": "boolean" },
     "publish": { "type": "string", "values": ["store", "pass", "refuse"] },
     "space": { "type": "string", "values": ["optional", "forbidden", "required", "self"] },
-    "author": { "type": "string", "values": ["owner"] },
+    "author": { "type": "string", "values": ["owner", "null"] },
     "types": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
     "fields": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
     "required": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 64, "unique": true },
     "requiredAny": { "type": "array", "of": { "type": "string", "max": 64 }, "min": 2, "max": 16, "unique": true },
     "closed": { "type": "boolean" },
+    "readers": { "type": "string", "max": 64 },
     "scope": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 8, "unique": true }
   },
   "required": ["name", "storage", "fields"]
@@ -478,7 +513,8 @@ or `self`, and no `maxLifetime` with `expires` `forbidden`.
 
 ### 3.6 Checking a record against its kind
 
-It matches `storage`, `slot` and its `from`, `space`, `author`, `expires`/`maxLifetime`,
+It matches `storage`, `slot` and its `from`, `space`, `author` (by
+`did:null:null` exactly when `null`), `expires`/`maxLifetime`,
 `required`, `requiredAny`, `closed`, every type all the way down with the
 targets of addresses, and §3.4's limits.
 
@@ -630,6 +666,8 @@ space, the owner's and moderators' may name anyone's
 | `kind-info` | `bafkreidjgsf6jyrp4ogejo3yabczw6jiysqii35vbi6cyzezqza35imfmu` | addressable, the kind it describes | §7.2 |
 | `encryption-key` | `bafkreicnluua6a2vmx6hzdjhpdz77xgu7lytt6zrmhr2iatr5z2vjjgfhy` | addressable, `""` | [06 §1](06-encryption.md#1-encryption-keys) |
 | `channel-message` | `bafkreigazdvbr7yqgxeis4jdniueocfwe4yod46wofgiq7liybykelkjli` | regular | [09 §2](09-channels.md#2-the-channel-message-kind) |
+| `wrap` | `bafkreif4oceyn75c2xeulupqikoou7m2pc33sey4uv4avh7pn4upyfzkiq` | regular, by nobody | [06 §3](06-encryption.md#3-wraps) |
+| `message` | `bafkreie53zyo3gamv254xcgducqwwio3ofs6anpkgo4bbm3dwznkexha2e` | regular, never published | [06 §4](06-encryption.md#4-messages) |
 | `post` | `bafkreidc6lc4hs6twqxrrymypw6cqkosvtfnzwyt7cibwoz7jiij7vcmsu` | addressable, random | §7.3 |
 | `comment` | `bafkreidpvrb7v3eq2ibfqf4hheet6qbkq74yhtxgo5p3c542rpru2uqzfm` | addressable, random | §7.3 |
 

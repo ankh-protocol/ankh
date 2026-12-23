@@ -2,11 +2,14 @@
 
 **TL;DR:** ML-KEM-768 only, with no elliptic curves and no hybrid
 ([to do](../docs/todo.md#encryption-keys)). An identity publishes one
-encryption key; `seal` encrypts to it, `box` encrypts under a shared key.
+encryption key; `seal` encrypts to it, `box` encrypts under a shared key. A
+**wrap** carries a signed record sealed to one reader, by nobody, so relays
+don't learn who sent it.
 
 > **Status:** sealing (§2) is used by channels
-> ([09 §4](09-channels.md#4-encryption)) and remote signers. Private messages
-> and groups: [to do](../docs/todo.md#direct-messages-and-giftwraps).
+> ([09 §4](09-channels.md#4-encryption)), remote signers and wraps (§3), which
+> carry private messages (§4). Groups:
+> [to do](../docs/todo.md#direct-messages-and-giftwraps).
 
 ## 1. Encryption keys
 
@@ -71,3 +74,183 @@ fails, and MUST NOT use any of its plaintext.
 | Context (ASCII) | Used for |
 | --- | --- |
 | `ankh/v1/channel` | each side's first message on a channel ([09 §4](09-channels.md#4-encryption)) |
+| `ankh/v1/wrap` | a wrap's record (§3) |
+
+## 3. Wraps
+
+A **wrap** carries one record, sealed to one reader. It is by nobody
+([04 §1.4](04-records.md#14-records-by-nobody)), so relays see whom it's for,
+not who sent it or what it says:
+
+```json
+{
+  "id": "bafkreih4…",
+  "author": "did:null:null",
+  "key": null,
+  "kind": "<wrap>",
+  "published": "2026-12-20T09:41:07.000Z",
+  "body": {
+    "to": "did:key:uoCQ1CJy…dKsw",
+    "ciphertext": "…"
+  },
+  "sig": null
+}
+```
+
+```json
+{
+  "name": "wrap",
+  "storage": "regular",
+  "author": "null",
+  "space": "forbidden",
+  "deletable": false,
+  "readers": "to",
+  "fields": {
+    "to": { "type": "identity", "index": ["exact"] },
+    "ciphertext": { "type": "base64url" }
+  },
+  "required": ["to", "ciphertext"]
+}
+```
+
+```
+ciphertext = seal(ek of to, "ankh/v1/wrap", UTF-8(to), UTF-8(C(inner)) ‖ padding)
+```
+
+- `inner`: a record signed by its author, of a kind with `readers`
+  ([04 §3.2](04-records.md#32-definitions)), such as a message (§4). Its kind
+  SHOULD say `publish` `refuse`, so it is never published bare.
+- `C`: its canonical form ([01 §1](01-encoding.md#1-json-and-canonical-form)).
+- `padding`: spaces (`0x20`). SHOULD make the plaintext a power of two bytes,
+  at least 1,024, so its length tells little.
+- `published` SHOULD be when it's made, less a random 0 to 48 hours, so it
+  doesn't date `inner`. Readers fetching what's new look back 48 hours
+  further.
+- No `expires`, unless `inner` has one; then the same.
+- Relays serve it only to `to` ([05 §2.8](05-relays.md#28-readers)), and
+  take it from any authenticated request
+  ([05 §2.1](05-relays.md#21-publishing-records)). Send it authenticated as
+  an identity made for the relay ([05 §4.2](05-relays.md#42-identities-for-one-relay)),
+  not your own.
+
+**Sending.** One wrap to each of `inner`'s readers and one to its author, so
+their other devices get it, each sealed alone to that identity's current
+`encryption-key` (§1). Publish each to relays its reader reads from
+([to do](../docs/todo.md#finding-where-people-publish)).
+
+**Opening.** The reader named in `to`:
+
+1. Opens `ciphertext` (§2), strips trailing spaces, and parses the rest,
+   which MUST be the canonical form of a record.
+2. Validates it ([04 §2](04-records.md#2-validation)), fetching its author's
+   key record as for any record.
+3. Checks that its kind has `readers`, its author isn't `did:null:null`, and
+   `to` is its author or one of the identities its readers field holds.
+
+If any step fails, it ignores the wrap. Two wraps of the same record are one.
+
+**What a wrap doesn't hide:**
+
+- Who receives, when, and about how much; and from which identity and
+  network address the wrap was sent.
+- `inner` is signed: a reader can show anyone that its author wrote it
+  ([to do](../docs/todo.md#direct-messages-and-giftwraps)).
+- A decapsulation key, once stolen, opens every wrap sealed to it. Rotate
+  (§1).
+
+Each wrap is sealed alone, so readers learn of each other only from `inner`.
+A short message, wrapped, is about 4.5 KB
+([Sizes](../docs/rationale.md#sizes)).
+
+## 4. Messages
+
+A **message** is private, to 1–64 people, and carried only in wraps (§3).
+Its conversation is its author and `to`, as a set; `parent` is the URI of the
+message it answers, `ankh:<author>/<id>`
+([04 §4.3](04-records.md#43-references-to-records)).
+
+```json
+{
+  "author": "did:key:uoCQVf6g…tppw",
+  "kind": "<message>",
+  "published": "2026-12-20T11:02:44.519Z",
+  "body": {
+    "to": ["did:key:uoCQ1CJy…dKsw"],
+    "content": "Lunch?"
+  },
+  …
+}
+```
+
+```json
+{
+  "name": "message",
+  "storage": "regular",
+  "publish": "refuse",
+  "space": "forbidden",
+  "readers": "to",
+  "types": {
+    "image": {
+      "type": "object",
+      "fields": {
+        "url": { "type": "url", "max": 2048 },
+        "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
+        "cid": { "type": "cid" },
+        "size": { "type": "integer", "min": 0 },
+        "width": { "type": "integer", "min": 1 },
+        "height": { "type": "integer", "min": 1 },
+        "alt": { "type": "string", "max": 4000 },
+        "thumbhash": { "type": "base64url", "max": 48 }
+      },
+      "required": ["url"]
+    },
+    "media": {
+      "type": "union",
+      "tag": "variant",
+      "variants": {
+        "image": { "type": "ref", "to": "image" },
+        "video": {
+          "type": "object",
+          "fields": {
+            "url": { "type": "url", "max": 2048 },
+            "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
+            "cid": { "type": "cid" },
+            "size": { "type": "integer", "min": 0 },
+            "width": { "type": "integer", "min": 1 },
+            "height": { "type": "integer", "min": 1 },
+            "durationMs": { "type": "integer", "min": 0 },
+            "alt": { "type": "string", "max": 4000 },
+            "poster": { "type": "ref", "to": "image" }
+          },
+          "required": ["url"]
+        },
+        "audio": {
+          "type": "object",
+          "fields": {
+            "url": { "type": "url", "max": 2048 },
+            "type": { "type": "string", "max": 64, "pattern": "audio/[a-z0-9.+\\-]+" },
+            "cid": { "type": "cid" },
+            "size": { "type": "integer", "min": 0 },
+            "durationMs": { "type": "integer", "min": 0 },
+            "alt": { "type": "string", "max": 4000 }
+          },
+          "required": ["url"]
+        }
+      }
+    }
+  },
+  "fields": {
+    "to": { "type": "array", "of": { "type": "identity" }, "min": 1, "max": 64, "unique": true, "index": ["exact"] },
+    "content": { "type": "string", "max": 100000 },
+    "parent": { "type": "url", "max": 2048 },
+    "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 }
+  },
+  "required": ["to", "content"]
+}
+```
+
+- Media are as in posts ([08 §3](08-conventions.md#3-media)), so whoever
+  has a file's URL can fetch it. Encrypted files:
+  [to do](../docs/todo.md#direct-messages-and-giftwraps).
+- No edits or deletions yet
+  ([to do](../docs/todo.md#direct-messages-and-giftwraps)).

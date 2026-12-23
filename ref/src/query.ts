@@ -429,7 +429,8 @@ export function valuesOf(e: AnkhRecord | Doc, path: string, inElement = false, m
   }
   // A regular record has no `updated`: conditions and sorts on it use its `published` (05 §2.2).
   if (path === 'updated' && !('updated' in e) && 'published' in e) return [(e as Doc).published];
-  if (!path.includes('.')) return path in e ? [(e as Doc)[path]] : [];
+  // A null member, a record by nobody's key and sig, is absent (05 §2.2).
+  if (!path.includes('.')) return path in e && (e as Doc)[path] !== null ? [(e as Doc)[path]] : [];
   return valuesAt(e, path);
 }
 
@@ -648,6 +649,18 @@ export function namesSpaces(f: Filter): boolean {
   const v = f.space;
   if (typeof v === 'string') return true;
   return isObject(v) && ('$eq' in v || '$in' in v || v.$exists === true);
+}
+
+/**
+ * 05 §2.8: does a filter name a kind with a condition on `kind` at its top
+ * level: the kind, or `$eq` or `$in` with it? Only then does it match records
+ * of a kind with readers.
+ */
+export function namesKind(f: Filter, kind: string): boolean {
+  const v = f.kind;
+  if (typeof v === 'string') return v === kind;
+  if (!isObject(v)) return false;
+  return v.$eq === kind || (Array.isArray(v.$in) && v.$in.includes(kind));
 }
 
 /**

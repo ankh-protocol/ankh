@@ -20,6 +20,7 @@ import {
   isWellFormedCid,
   isObject,
   KEY_KIND,
+  NOBODY,
   MEMBERS,
   parseQueryString,
   publishResponse,
@@ -121,7 +122,8 @@ interface Subscription {
 
 /** Send a record on a subscription, after the versions of its key record it hasn't sent, with `keys` (05 §2.5). */
 function sendRecord(sub: Subscription, record: AnkhRecord, data: unknown, id?: number): void {
-  if (sub.live.keys && record.kind !== KEY_KIND) {
+  // A record by nobody has no key record to send (05 §3.1).
+  if (sub.live.keys && record.kind !== KEY_KIND && record.key !== null) {
     const address = formatAddress(record.author, KEY_KIND, record.key);
     if (!sub.sentKeys.has(address)) {
       sub.sentKeys.add(address);
@@ -365,7 +367,8 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     // A key record of an identity the relay doesn't know makes one (05 §4.2).
     const making = isObject(input) && input.kind === KEY_KIND && author !== undefined && !store.knows(author);
     const result = store.publish(input, viewer, { address });
-    if (result.ok && author !== undefined) use(author);
+    // Nobody isn't one author, whose use keeps its key records (05 §2.1, §4.2).
+    if (result.ok && author !== undefined && author !== NOBODY) use(author);
     if (result.ok && !('duplicate' in result && result.duplicate) && making && address !== undefined) {
       madeFrom(address);
       made.set(address, [...(made.get(address) ?? []), now()]);

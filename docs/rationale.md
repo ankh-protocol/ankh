@@ -218,6 +218,8 @@ serve it anyway.
 - `key` saves trying every key the author has.
 - `published` stays in every version, because feeds sort by it and
   deletions go by it.
+- A record by nobody has the same seven, its `key` and `sig` `null`
+  ([04 §1.4](../spec/04-records.md#14-records-by-nobody)).
 
 ### A closed envelope
 
@@ -490,8 +492,9 @@ relays act on.
 (`role`), a field can only move forward across versions (`ratchet`), a body
 can need one of several fields (`requiredAny`), an id or address can say
 what it names (`target`), and a kind can say what relays do with its records
-published (`publish`), how they relate to spaces (`space`) and that only the
-space's owner writes them (`author`)**
+published (`publish`), how they relate to spaces (`space`), that only the
+space's owner writes them or nobody does (`author`), and who may read them
+(`readers`)**
 ([04 §3.2](../spec/04-records.md#32-definitions),
 [§3.3](../spec/04-records.md#33-types)).
 
@@ -520,6 +523,10 @@ space's owner writes them (`author`)**
   with nothing in the relay naming them.
 - A member record naming the owner isn't invalid, only meaningless: the
   owner has every role anyway, so a rule against it would guard nothing.
+- Wraps needed two: by nobody (`author` `null`), and read only by whom
+  they're for (`readers`). `null` brings regular, no space and not deletable
+  with it, since nothing about such a record is anyone's to edit, place or
+  take back.
 - What stays in 04 §3.7 is what a kind does to other records (revocation,
   deletion, authentication, access), not what makes one valid.
 
@@ -818,7 +825,10 @@ Rejected: per-transport APIs, and the signer filling in time and slot.
 - Roles are fixed: `reader`, `writer`, `moderator`.
 
 The cost: a moderator's deletion reaches relays one by one. Rejected: NIP-29 groups owned
-by a relay, and private kinds with readers listed in each record.
+by a relay, and, for groups, private kinds with readers listed in each
+record: membership would be copied into every record, and changing it would
+change none of them. For a record to a few, that is what `readers` is
+([Readers](#readers-for-records-to-a-few)).
 
 ### The space is part of the address
 
@@ -855,12 +865,71 @@ encryption, private member lists.
 | Deniability | MAC, unsigned | signed; leaks are provable ([to-do](todo.md#spaces)) |
 | Apps | by space type | limited keys, signer permissions |
 
+### Wraps are by nobody
+
+**A wrap's author is `did:null:null`, and its key and signature are `null`**
+([04 §1.4](../spec/04-records.md#14-records-by-nobody),
+[06 §3](../spec/06-encryption.md#3-wraps)).
+
+- A NIP-59 gift wrap is signed by a key made for it and thrown away. The
+  signature proves nothing, and here it would cost a new identity: an
+  SLH-DSA root, a 12 KB key record and a slow root signature per recipient,
+  where relays challenge hardest ([05 §4.2](../spec/05-relays.md#42-identities-for-one-relay)).
+- An author that is nobody, rather than none: `author` stays in every
+  record, so queries, indexes and stores need no case for its absence. What
+  needs care is what treats an author as a person (limits, grants, deletion,
+  key records), and 02 §1.1 says nobody is none of those.
+- `key` and `sig` are `null`, not left out, so every record has the same
+  members and a reader can't mistake one by nobody for a record cut short.
+  `null` appears nowhere else, and queries treat it as absent.
+- `did:null:null` is [Digital Bazaar's](https://digitalbazaar.github.io/did-method-null-spec/)
+  DID for nothing. `did:null:` isn't a DID: its last part is empty.
+- A record is by nobody exactly when its kind says so, so nobody can't be
+  made to author a post, a key record or a deletion.
+- Relays limit the request's identity instead, which may be one made for
+  that relay: it costs a key record once, not per wrap, and tells the relay
+  that wraps came from one sender, not who.
+
+Rejected: a key embedded in the wrap, about 2 KB of signature that proves
+nothing; a mailbox endpoint beside records, which would need its own
+queries, subscriptions and storage; and a space per conversation.
+
+### Wraps carry signed records
+
+**A wrap is one layer: ML-KEM sealing needs no sender key, so NIP-59's seal
+and wrap are one** ([06 §3](../spec/06-encryption.md#3-wraps)).
+
+- What it carries is an ordinary record, signed by its author, checked as
+  any record is. A reader knows who sent it; so can anyone they show it to,
+  as in spaces. Authentication that can't be shown to others needs both
+  sides' keys in the encryption, which ML-KEM alone can't do without an
+  exchange ([to do](todo.md#direct-messages-and-giftwraps)).
+- One wrap per reader, each sealed alone, as in NIP-59: readers don't see
+  each other's wraps, and a relay can't tell they carry one record. One
+  record with a ciphertext per reader would be smaller and tell how many.
+- The inner record's kind has `readers` too, so who may open which wrap is
+  checked the same way relays check who may read.
+
+### Readers, for records to a few
+
+**A kind can name a field of identities who alone may read its records**
+([05 §2.8](../spec/05-relays.md#28-readers)).
+
+- Without it, anyone could ask a relay for everyone's wraps, and learn who
+  receives how many and when.
+- A filter must name the kind, as one must name a space: no other query's
+  answer depends on who asks, so they still cache.
+- The author is always a reader: they have the record anyway.
+- It hides records from other users of a relay, not from the relay, as
+  NIP-42-gated reads do.
+
 ## Sizes
 
 | Object | Approximate size (JSON) |
 | --- | --- |
 | A short post, signed with Falcon-512 | 1.3 KB |
 | A key record, signed by the root | 12 KB, fetched once per key |
+| A short message, wrapped | 4.5 KB, per reader |
 | A Nostr note, for comparison | 0.5 KB |
 
 Measured from the [test vectors](../ref/vectors/).

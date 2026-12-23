@@ -187,6 +187,12 @@ export function isIdentity(x: unknown): x is string {
 }
 
 /**
+ * 02 §1.1: nobody, the author of the records of kinds with `author` `null`,
+ * whose key and sig are null (04 §1.4).
+ */
+export const NOBODY = 'did:null:null';
+
+/**
  * 02 §1: the root key an identity names, as a did:key. This draft defines only
  * did:key identities, each its own root; undefined for anything else.
  */

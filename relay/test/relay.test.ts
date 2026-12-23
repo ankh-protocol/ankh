@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import * as zlib from 'node:zlib';
-import { AUTH_KIND, authHeader, b32, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, kindOf, MEMBER_KIND, percentEncode, queryTarget, SPACE_KIND, STANDARD_DEFINITIONS, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
+import { AUTH_KIND, authHeader, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, kindOf, MEMBER_KIND, percentEncode, queryTarget, SPACE_KIND, STANDARD_DEFINITIONS, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
 import { at, DEFINITIONS, K, makeIdentity, record, T0, text, type TestIdentity } from '../../ref/test/helpers.ts';
 import { createRelay, type Relay } from '../src/server.ts';
 
@@ -276,6 +276,28 @@ test('authentication: spaces read only by members, answers to authenticated requ
     assert.equal(bad.headers.get('www-authenticate'), 'Ankh');
     const elsewhere = authHeader(createAuth({ author: lev.identity, signer: lev.signing(0), relay: 'https://elsewhere.example.com', now: NOW }));
     assert.equal((await r.call(queryTarget('/query', q), { headers: { Authorization: elsewhere } })).status, 401);
+  } finally {
+    await r.close();
+  }
+});
+
+test('wraps: by nobody, taken only authenticated, read only by whom they\'re for, kept from shared caches (05 §2.1, §2.8, 06 §3)', async () => {
+  const r = await start();
+  try {
+    const wrap = createNobodyRecord({ kind: WRAP_KIND, published: at(5), body: { to: lev.identity, ciphertext: b64u.encode(H(utf8('sealed'))) } });
+    const anonymous = await r.publish(wrap);
+    assert.equal(anonymous.status, 401);
+    assert.equal(anonymous.body.error, 'auth-required');
+    assert.equal(anonymous.headers.get('www-authenticate'), 'Ankh');
+    assert.equal((await r.publish(wrap, max)).status, 201);
+    const q = { where: { kind: WRAP_KIND, 'body.to': lev.identity } };
+    const asLev = await r.query(q, { as: lev });
+    assert.deepEqual(asLev.body.records, [wrap]);
+    assert.match(asLev.headers.get('cache-control')!, /^private/);
+    assert.deepEqual((await r.query(q, { as: max })).body.records, []);
+    assert.deepEqual((await r.query(q)).body.records, []);
+    assert.equal((await r.count(q, lev)).body.count, 1);
+    assert.equal((await r.count(q)).body.count, 0);
   } finally {
     await r.close();
   }

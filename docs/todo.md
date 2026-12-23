@@ -158,7 +158,7 @@ Non-public records ([10](../spec/10-spaces.md)): a space record, member records 
 - [ ] Former members' records are lost when a space moves ([10 §6.1](../spec/10-spaces.md#61-publishing)). Judge by role at the record's time?
 - [ ] Rules beyond roles: readers from a query (owner's follows) or a bot.
 - [ ] Final records: no new versions or deletions.
-- [ ] Small conversations: lighter than a space per DM, e.g. private kinds naming a readers field ([rationale](rationale.md#spaces-are-records)).
+- [x] Small conversations: lighter than a space per DM: kinds naming a readers field ([05 §2.8](../spec/05-relays.md#28-readers), [rationale](rationale.md#readers-for-records-to-a-few)), and wraps ([06 §3](../spec/06-encryption.md#3-wraps)).
 - [ ] Space `type`s can collide; signers granting by type need one that can't.
 - [ ] Authentication by default: anonymous unless needed ([05 §4](../spec/05-relays.md#4-authentication))?
 - [ ] Encryption inside a space: MLS (Group messages, below), and whether it scales.
@@ -305,13 +305,18 @@ One shared ML-KEM key per identity in `encryption-key` ([06 §1](../spec/06-encr
 
 ### Direct messages and giftwraps
 
-No private messages yet ([06](../spec/06-encryption.md)); Nostr uses NIP-17 in NIP-59, as does Concord.
+Wraps carry signed records, by nobody, to one reader each ([06 §3](../spec/06-encryption.md#3-wraps), [rationale](rationale.md#wraps-are-by-nobody)); messages are the first kind they carry ([06 §4](../spec/06-encryption.md#4-messages)).
 
-- [ ] Multi-recipient encryption, including the sender's devices: one payload key sealed to each ([06 §2](../spec/06-encryption.md#2-sealing) covers one).
-- [ ] Hiding the sender: a throwaway identity costs an SLH-DSA root and 12 KB key record. Cheaper throwaway signers, unsigned records, or rely on spaces?
-- [ ] Hiding the recipient ([#11](https://github.com/ankh-protocol/ankh/issues/11)): a tag only they recognize, or shared mailboxes.
-- [ ] Where messages fit: addresses, edits, deletions.
-- [ ] Signed or deniable (like NIP-17's unsigned inner events)?
+- [x] Hiding the sender: records by `did:null:null`, unsigned, of kinds with `author` `null` ([04 §1.4](../spec/04-records.md#14-records-by-nobody)); relays limit the request's identity instead ([05 §2.1](../spec/05-relays.md#21-publishing-records)).
+- [x] Many recipients, the sender's devices included: one wrap each, sealed alone ([06 §3](../spec/06-encryption.md#3-wraps)).
+- [x] Only the recipient reads their wraps: `readers` ([05 §2.8](../spec/05-relays.md#28-readers)).
+- [ ] Hiding the recipient ([#11](https://github.com/ankh-protocol/ankh/issues/11)) from relays too: a tag only they recognize, or shared mailboxes.
+- [ ] Where messages fit: edits, deletions, reactions, read receipts.
+- [ ] Deniable rather than signed: authentication only the reader can check needs both sides' keys in the encryption; with ML-KEM alone, an exchange first.
+- [ ] Encrypted files in messages: a key and hash per file.
+- [ ] Where a reader's wraps go: inbox relays, like NIP-17's kind 10050 ([finding where people publish](#finding-where-people-publish)).
+- [ ] Sealing and opening in the reference implementation, with test vectors (needs XChaCha20-Poly1305), and in signers ([07 §2.6](../spec/07-signers.md#26-encrypt-and-decrypt)).
+- [ ] Wrap channel messages too ([09](../spec/09-channels.md)), or give `channel-message` readers, so relays don't show who pairs with whom.
 - [ ] Group messages: MLS ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420)), as [Marmot](https://github.com/marmot-protocol/marmot) does on Nostr, with a cipher suite using ML-KEM-768 for HPKE and [01 §4](../spec/01-encoding.md#4-algorithms) signatures; a credential carries the identity and one signing key, checked against its key record. Cipher suite and record kinds to choose. Or Concord.
 
 ### Signer interfaces
@@ -321,7 +326,7 @@ One interface for browser, Unix socket, Android and relays ([07](../spec/07-sign
 - [x] One interface everywhere.
 - [x] Signers may hold the root: `issue` and `revoke`, always asking ([07 §2.5](../spec/07-signers.md#25-issue-and-revoke)).
 - [x] HKDF per client from a shared derivation key ([07 §2.4](../spec/07-signers.md#24-derive)).
-- [ ] `encrypt` and `decrypt`, once messages exist ([07 §2.6](../spec/07-signers.md#26-encrypt-and-decrypt)).
+- [ ] `encrypt` and `decrypt` for wraps: a signer holding the decapsulation key opens them ([07 §2.6](../spec/07-signers.md#26-encrypt-and-decrypt), [06 §3](../spec/06-encryption.md#3-wraps)).
 - [ ] Scope fields for more kinds: NIP-98 and Blossom replacements, app data ([07 §2.3](../spec/07-signers.md#23-sign)).
 - [x] App keys limited by `allow` filters in the key record's slot ([03 §1.1](../spec/03-keys.md#11-limited-keys)); `issue`'s `allow` ([07 §2.5](../spec/07-signers.md#25-issue-and-revoke)). From [#20](https://github.com/ankh-protocol/ankh/pull/20).
 - [ ] What a limited key signed itself: filters can't say "deletions or edits of my own". Should relays check against targets they hold? What do verifiers without them do?
@@ -337,7 +342,7 @@ One interface for browser, Unix socket, Android and relays ([07](../spec/07-sign
 
 - [ ] What Concord needs to work on Ankh.
 - [ ] How its deletions fit Ankh's.
-- [ ] Giftwraps: as regular records, something built in, or something Concord can rest on.
+- [ ] Can Concord rest on wraps ([06 §3](../spec/06-encryption.md#3-wraps))?
 - [ ] Do spaces ([10](../spec/10-spaces.md)) cover members-only messages and no edits or deletions?
 
 ### Moderation

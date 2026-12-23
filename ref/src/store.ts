@@ -11,7 +11,7 @@ import { didMethod, keyTypeName, MULTICODEC_NAME, parseKey } from './algs.ts';
 import { AnkhError, b64u, canonical, cidType, fail, isCid, timestamp, utf8 } from './codec.ts';
 import { hllOf } from './hll.ts';
 import { formatAddress, parseAddress, parseSpace } from './address.ts';
-import { addressOf, checkEnvelope, deletedTargets, isAddressable, namesOthers, revocationOf, timeOf, type AnkhRecord } from './record.ts';
+import { addressOf, checkEnvelope, deletedTargets, isAddressable, isSigned, namesOthers, revocationOf, timeOf, type AnkhRecord } from './record.ts';
 import { acceptsRecord, resolveKey, type KeyState } from './keys.ts';
 import {
   checkDefinition,
@@ -25,6 +25,7 @@ import {
   isDeletable,
   isOwnerOnly,
   publishOf,
+  readersOf,
   KEY_KIND,
   kindOf,
   MEMBER_KIND,
@@ -44,6 +45,7 @@ import {
   DEFAULT_LIMITS,
   indexes,
   matches,
+  namesKind,
   project,
   recordMeta,
   resolveSubqueries,
@@ -79,6 +81,8 @@ export type PutResult =
   | { ok: true; stored: false }
   | { ok: false; code: 'key-missing'; key: string; message: string }
   | { ok: false; code: 'kind-missing'; kind: string; message: string }
+  /** A record by nobody, sent without authenticating (05 §2.1). */
+  | { ok: false; code: 'auth-required'; message: string }
   | { ok: false; code: 'challenge-required'; challenges: Challenge[]; message: string }
   | { ok: false; code: 'space-missing'; space: string; message: string }
   /** `unsupported`: in forms a later version adds, which this one can't check (04 §2, 05 §2.1). */
@@ -321,8 +325,21 @@ export class Store {
     return e !== undefined && (spaceSettings(e).visibility !== 'hidden' || this.canRead(space, who));
   }
 
-  /** 10 §6.2–6.3: whether a record can be served to an identity, or to anyone if undefined. */
+  /** 05 §2.8: whether an identity, or anyone if undefined, is among a record's readers, if its kind has them: those it names, and its author. */
+  isReader(e: AnkhRecord, viewer: string | undefined): boolean {
+    const d = this.definition(e.kind);
+    const readers = d && readersOf(d, e.body);
+    return readers === undefined || (viewer !== undefined && (viewer === e.author || readers.includes(viewer)));
+  }
+
+  /** 05 §2.8: does the store know this kind to have readers? */
+  hasReaders(kind: string): boolean {
+    return this.definition(kind)?.readers !== undefined;
+  }
+
+  /** 05 §2.8, 10 §6.2–6.3: whether a record can be served to an identity, or to anyone if undefined. */
   visible(e: AnkhRecord, viewer: string | undefined): boolean {
+    if (!this.isReader(e, viewer)) return false;
     if (e.space === undefined || this.canRead(e.space, viewer)) return true;
     // A listed space's record can be read by anyone; nothing else in it can.
     return e.kind === SPACE_KIND && this.canSee(e.space, viewer);
@@ -367,11 +384,11 @@ export class Store {
     }
     // In a space, whether the relay has the record is told only to those who may see the space (10 §6.1).
     if (e.space === undefined && this.backend.get(e.id)) return { ok: true, duplicate: true };
-    const keyRecords = e.kind === KEY_KIND ? [] : this.versions(formatAddress(e.author, KEY_KIND, e.key));
+    const keyRecords = e.kind === KEY_KIND || !isSigned(e) ? [] : this.versions(formatAddress(e.author, KEY_KIND, e.key));
     const v = validateRecord(e, keyRecords, (k) => this.definition(k));
     if (!v.valid) {
       if (v.code === 'kind-missing') return { ok: false, code: 'kind-missing', kind: v.kind ?? e.kind, message: 'publish the kind\'s definition first' };
-      if (v.code === 'key-missing') return { ok: false, code: 'key-missing', key: e.key, message: 'publish the key record first' };
+      if (v.code === 'key-missing') return { ok: false, code: 'key-missing', key: e.key!, message: 'publish the key record first' };
       const code = v.code === 'unsupported' ? 'unsupported' : 'invalid';
       const message = v.reason.startsWith(`${code}: `) ? v.reason.slice(code.length + 2) : v.reason;
       return { ok: false, code, message };
@@ -379,6 +396,8 @@ export class Store {
     const kind = this.definition(e.kind)!;
     // A kind used only where the protocol carries it, as auth records are in requests, is never published (04 §3.2).
     if (publishOf(kind) === 'refuse') return { ok: false, code: 'invalid', message: `records of kind ${kind.name} are never published` };
+    // A record by nobody has no author to limit, so the request's identity is limited instead (05 §2.1).
+    if (!isSigned(e) && viewer === undefined) return { ok: false, code: 'auth-required', message: 'records by nobody are taken from authenticated requests' };
     if (e.slot !== undefined) {
       // A version dated after another keeps each field with ratchet, at its value or a later one (04 §4.4): a revoked key stays revoked (03 §4).
       for (const earlier of this.versions(addressOf(e))) {
@@ -388,14 +407,14 @@ export class Store {
         }
       }
     }
-    if (e.kind !== KEY_KIND) {
+    if (e.kind !== KEY_KIND && isSigned(e)) {
       const accepts = acceptsRecord(this.keyState(e.author, e.key)!, e);
       if (!accepts.ok) return { ok: false, code: accepts.code, message: accepts.reason };
     }
     if (timeOf(e) > timestamp(this.now() + MAX_FUTURE_MS)) {
       return { ok: false, code: 'future', message: 'the record is dated more than ten minutes from now' };
     }
-    const refused = this.challenge(e, 'publish', o.address);
+    const refused = this.challenge(e, 'publish', o.address, isSigned(e) ? undefined : viewer);
     if (refused) return refused;
     return this.backend.transaction(() => {
       if (e.space !== undefined) {
@@ -403,8 +422,8 @@ export class Store {
         if (refused) return refused;
       }
       const result = this.put(e);
-      // Which other versions an address in a space has is for those who may read it (10 §6.2).
-      if (result.ok && !('stored' in result) && e.space !== undefined && !this.canRead(e.space, viewer)) {
+      // Which other versions an address in a space, or of a kind with readers, has is for those who may read it (05 §2.8, 10 §6.2).
+      if (result.ok && !('stored' in result) && ((e.space !== undefined && !this.canRead(e.space, viewer)) || !this.isReader(e, viewer))) {
         delete result.overwrote;
         delete result.current;
       }
@@ -464,12 +483,13 @@ export class Store {
    * The gate's challenges for a record published or an auth record (05
    * §4.1), as a refusal, or undefined to let it through. Never for a key
    * record that revokes a key of an identity the store knows, nor for a
-   * deletion.
+   * deletion. They are asked of the record's author, or of `identity`, the
+   * request's, for a record by nobody (05 §2.1).
    */
-  challenge(e: AnkhRecord, request: Asking['request'], address?: string): Extract<PutResult, { code: 'challenge-required' }> | undefined {
-    const known = this.knows(e.author);
+  challenge(e: AnkhRecord, request: Asking['request'], address?: string, identity: string = e.author): Extract<PutResult, { code: 'challenge-required' }> | undefined {
+    const known = this.knows(identity);
     if (e.kind === DELETION_KIND || (e.kind === KEY_KIND && known && revocationOf(e) !== undefined)) return undefined;
-    const challenges = this.gate.challenge({ record: e, request, known, ...(address === undefined ? {} : { address }) });
+    const challenges = this.gate.challenge({ record: e, identity, request, known, ...(address === undefined ? {} : { address }) });
     if (!challenges) return undefined;
     const work = challenges.find((c) => c.type === 'work');
     const message = work ? `this relay asks for ${work.bits} bits of work` : 'this relay asks for a challenge to be met';
@@ -542,7 +562,7 @@ export class Store {
    * The multicodec name of the type of key that signed a record, for `accept`
    * (05 §2.2): from its key record, or in a key record, the root it names.
    */
-  private signingType(e: AnkhRecord): string | undefined {
+  private signingType(e: AnkhRecord & { key: string }): string | undefined {
     if (e.kind === KEY_KIND) return MULTICODEC_NAME[parseKey(e.key).alg];
     const k = `${e.author} ${e.key}`;
     if (!this.algs.has(k)) {
@@ -592,6 +612,8 @@ export class Store {
   private admits(e: AnkhRecord, r: Read): boolean {
     const view = this.indexedView(e);
     if (this.isExpired(e) || !this.accepts(e, r.accept) || !matches(view, r.where, this.indexOf(e), r.meta) || !this.visible(e, r.viewer)) return false;
+    // A record of a kind with readers matches only a filter that names its kind (05 §2.8).
+    if (this.hasReaders(e.kind) && !namesKind(r.where, e.kind)) return false;
     // Sorting on a body path considers only records whose kinds index it sort, and that have a value there (05 §2.2).
     return !r.sort.startsWith('body.') || (indexes(this.indexOf(e), r.sort.slice('body.'.length), 'sort') && sortValue(view, r.sort, r.meta) !== undefined);
   }
@@ -637,10 +659,12 @@ export class Store {
    * root of its author and of its space's owner, the type of key that signed
    * it unless it is a key record, which its root signed, and the types of CID
    * of its id, its kind, its key, or in a key record its slot, each element of
-   * its prev, and its space's kind.
+   * its prev, and its space's kind. A record by nobody has only its id and
+   * kind to check.
    */
   accepts(e: AnkhRecord, accept: Accept): boolean {
     const has = (m: keyof Accept, v: string | number | boolean | undefined) => typeof v === 'string' && accept[m].has(v);
+    if (!isSigned(e)) return [e.id, e.kind].every((cid) => has('cid', cidType(cid)));
     const space = e.space === undefined ? undefined : parseAddress(e.space);
     for (const identity of space ? [e.author, space.author] : [e.author]) {
       const method = didMethod(identity);
@@ -704,7 +728,7 @@ export class Store {
    * record, which its author's root signed.
    */
   keyVersions(e: AnkhRecord, accept: Accept): AnkhRecord[] {
-    if (e.kind === KEY_KIND) return [];
+    if (e.kind === KEY_KIND || !isSigned(e)) return [];
     return this.versions(formatAddress(e.author, KEY_KIND, e.key))
       .filter((k) => this.accepts(k, accept))
       .sort((a, b) => compareStrings(a.updated!, b.updated!) || compareStrings(a.id, b.id));
@@ -717,9 +741,9 @@ export class Store {
    */
   keysFor(records: AnkhRecord[], accept: Accept): AnkhRecord[] {
     const seen = new Map<string, AnkhRecord>();
-    for (const e of records) if (e.kind !== KEY_KIND) seen.set(formatAddress(e.author, KEY_KIND, e.key), e);
+    for (const e of records) if (e.kind !== KEY_KIND && isSigned(e)) seen.set(formatAddress(e.author, KEY_KIND, e.key), e);
     return [...seen.values()]
-      .sort((a, b) => compareStrings(a.author, b.author) || compareStrings(a.key, b.key))
+      .sort((a, b) => compareStrings(a.author, b.author) || compareStrings(a.key!, b.key!))
       .flatMap((e) => this.keyVersions(e, accept));
   }
 
@@ -771,10 +795,20 @@ export class Store {
     const where = resolveSubqueries(q.where, (f) => this.readAll(f, 'current', viewer, accept).map(this.indexedView), limits, this.metaOf);
     const versions = q.versions ?? 'current';
     // A backend that can decide the filter exactly counts without reading the records; it can't apply an `accept` that leaves out what the store holds.
-    const counted = this.acceptsAll(accept) ? this.backend.count?.({ where, versions, now: timestamp(this.now()) }) : undefined;
+    // Nor can it tell who may read records of kinds with readers, so it counts only for filters that name kinds, none with readers (05 §2.8).
+    const counted = this.acceptsAll(accept) && this.namesOnlyPublicKinds(where) ? this.backend.count?.({ where, versions, now: timestamp(this.now()) }) : undefined;
     if (versions === 'all') return { count: counted?.count ?? this.readAll(where, 'all', viewer, accept).length };
     const items = counted?.items ? new Set(counted.items) : this.items(where, viewer, accept);
     return { count: items.size, hll: hllOf(q, items) };
+  }
+
+  /** Does a filter have a top-level condition on `kind` naming only kinds the store knows to have no readers (05 §2.8)? */
+  private namesOnlyPublicKinds(where: Filter): boolean {
+    const k = where.kind;
+    const named = typeof k === 'string' ? [k] : k !== null && typeof k === 'object' && !Array.isArray(k) ? [...('$eq' in k ? [k.$eq] : []), ...('$in' in k && Array.isArray(k.$in) ? k.$in : [])] : [];
+    const conds = k !== null && typeof k === 'object' && !Array.isArray(k) ? Object.keys(k) : [];
+    if (named.length === 0 || conds.some((c) => c !== '$eq' && c !== '$in')) return false;
+    return named.every((x) => typeof x === 'string' && this.definition(x) !== undefined && !this.hasReaders(x));
   }
 
   /** Does an `accept` let through every form the store supports, and so every record it holds (05 §5)? */

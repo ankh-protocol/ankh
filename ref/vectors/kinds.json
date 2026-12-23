@@ -579,6 +579,216 @@
       }
     },
     {
+      "name": "wrap (the spec's)",
+      "definition": {
+        "name": "wrap",
+        "storage": "regular",
+        "author": "null",
+        "space": "forbidden",
+        "deletable": false,
+        "readers": "to",
+        "fields": {
+          "to": {
+            "type": "identity",
+            "index": [
+              "exact"
+            ]
+          },
+          "ciphertext": {
+            "type": "base64url"
+          }
+        },
+        "required": [
+          "to",
+          "ciphertext"
+        ]
+      },
+      "id": "bafkreif4oceyn75c2xeulupqikoou7m2pc33sey4uv4avh7pn4upyfzkiq",
+      "indexes": {
+        "to": [
+          "exact"
+        ]
+      }
+    },
+    {
+      "name": "message (the spec's)",
+      "definition": {
+        "name": "message",
+        "storage": "regular",
+        "publish": "refuse",
+        "space": "forbidden",
+        "readers": "to",
+        "types": {
+          "image": {
+            "type": "object",
+            "fields": {
+              "url": {
+                "type": "url",
+                "max": 2048
+              },
+              "type": {
+                "type": "string",
+                "max": 64,
+                "pattern": "image/[a-z0-9.+\\-]+"
+              },
+              "cid": {
+                "type": "cid"
+              },
+              "size": {
+                "type": "integer",
+                "min": 0
+              },
+              "width": {
+                "type": "integer",
+                "min": 1
+              },
+              "height": {
+                "type": "integer",
+                "min": 1
+              },
+              "alt": {
+                "type": "string",
+                "max": 4000
+              },
+              "thumbhash": {
+                "type": "base64url",
+                "max": 48
+              }
+            },
+            "required": [
+              "url"
+            ]
+          },
+          "media": {
+            "type": "union",
+            "tag": "variant",
+            "variants": {
+              "image": {
+                "type": "ref",
+                "to": "image"
+              },
+              "video": {
+                "type": "object",
+                "fields": {
+                  "url": {
+                    "type": "url",
+                    "max": 2048
+                  },
+                  "type": {
+                    "type": "string",
+                    "max": 64,
+                    "pattern": "video/[a-z0-9.+\\-]+"
+                  },
+                  "cid": {
+                    "type": "cid"
+                  },
+                  "size": {
+                    "type": "integer",
+                    "min": 0
+                  },
+                  "width": {
+                    "type": "integer",
+                    "min": 1
+                  },
+                  "height": {
+                    "type": "integer",
+                    "min": 1
+                  },
+                  "durationMs": {
+                    "type": "integer",
+                    "min": 0
+                  },
+                  "alt": {
+                    "type": "string",
+                    "max": 4000
+                  },
+                  "poster": {
+                    "type": "ref",
+                    "to": "image"
+                  }
+                },
+                "required": [
+                  "url"
+                ]
+              },
+              "audio": {
+                "type": "object",
+                "fields": {
+                  "url": {
+                    "type": "url",
+                    "max": 2048
+                  },
+                  "type": {
+                    "type": "string",
+                    "max": 64,
+                    "pattern": "audio/[a-z0-9.+\\-]+"
+                  },
+                  "cid": {
+                    "type": "cid"
+                  },
+                  "size": {
+                    "type": "integer",
+                    "min": 0
+                  },
+                  "durationMs": {
+                    "type": "integer",
+                    "min": 0
+                  },
+                  "alt": {
+                    "type": "string",
+                    "max": 4000
+                  }
+                },
+                "required": [
+                  "url"
+                ]
+              }
+            }
+          }
+        },
+        "fields": {
+          "to": {
+            "type": "array",
+            "of": {
+              "type": "identity"
+            },
+            "min": 1,
+            "max": 64,
+            "unique": true,
+            "index": [
+              "exact"
+            ]
+          },
+          "content": {
+            "type": "string",
+            "max": 100000
+          },
+          "parent": {
+            "type": "url",
+            "max": 2048
+          },
+          "media": {
+            "type": "array",
+            "of": {
+              "type": "ref",
+              "to": "media"
+            },
+            "max": 20
+          }
+        },
+        "required": [
+          "to",
+          "content"
+        ]
+      },
+      "id": "bafkreie53zyo3gamv254xcgducqwwio3ofs6anpkgo4bbm3dwznkexha2e",
+      "indexes": {
+        "to": [
+          "exact"
+        ]
+      }
+    },
+    {
       "name": "post (the spec's)",
       "definition": {
         "name": "post",
@@ -3524,6 +3734,161 @@
         }
       },
       "reason": "definition.fields.u.variants.b.fields.n: u.n is sorted as an integer elsewhere in its union, so it can't be sorted as a string"
+    },
+    {
+      "name": "author null in an addressable kind",
+      "definition": {
+        "name": "example",
+        "storage": "addressable",
+        "slot": {
+          "type": "string"
+        },
+        "author": "null",
+        "space": "forbidden",
+        "deletable": false,
+        "fields": {}
+      },
+      "reason": "definition.author: null only with storage regular, space forbidden and deletable false"
+    },
+    {
+      "name": "author null without space forbidden",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {},
+        "author": "null",
+        "deletable": false
+      },
+      "reason": "definition.author: null only with storage regular, space forbidden and deletable false"
+    },
+    {
+      "name": "author null in a deletable kind",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {},
+        "author": "null",
+        "space": "forbidden"
+      },
+      "reason": "definition.author: null only with storage regular, space forbidden and deletable false"
+    },
+    {
+      "name": "author null with a scope",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "relay": {
+            "type": "url"
+          }
+        },
+        "author": "null",
+        "space": "forbidden",
+        "deletable": false,
+        "scope": [
+          "relay"
+        ]
+      },
+      "reason": "definition.scope: not with author null, whose records no signer signs"
+    },
+    {
+      "name": "author null with a target naming its author",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "ids": {
+            "type": "array",
+            "of": {
+              "type": "id",
+              "target": {
+                "author": "self"
+              }
+            }
+          }
+        },
+        "author": "null",
+        "space": "forbidden",
+        "deletable": false
+      },
+      "reason": "definition.fields.ids: no target with author in a kind with author null, whose records are nobody's"
+    },
+    {
+      "name": "readers naming a field that isn't required",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "to": {
+            "type": "identity",
+            "index": [
+              "exact"
+            ]
+          }
+        },
+        "space": "forbidden",
+        "readers": "to"
+      },
+      "reason": "definition.readers: to is not a required field"
+    },
+    {
+      "name": "readers naming a field of URLs",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "to": {
+            "type": "url",
+            "index": [
+              "exact"
+            ]
+          }
+        },
+        "space": "forbidden",
+        "readers": "to",
+        "required": [
+          "to"
+        ]
+      },
+      "reason": "definition.readers: a field of type identity, or an array of them"
+    },
+    {
+      "name": "readers naming a field not indexed exact",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "to": {
+            "type": "identity"
+          }
+        },
+        "space": "forbidden",
+        "readers": "to",
+        "required": [
+          "to"
+        ]
+      },
+      "reason": "definition.readers: a field indexed exact"
+    },
+    {
+      "name": "readers in a kind whose records may be in a space",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "to": {
+            "type": "identity",
+            "index": [
+              "exact"
+            ]
+          }
+        },
+        "readers": "to",
+        "required": [
+          "to"
+        ]
+      },
+      "reason": "definition.readers: only with space forbidden"
     }
   ],
   "uploads": [

@@ -169,7 +169,7 @@ test('query vectors return the same records, in the same order', () => {
   for (const q of read('queries.json').queries) assert.deepEqual(store.query(q.query, undefined, q.as).map((e) => e.id), q.expected, q.name);
   for (const q of read('queries.json').answers) assert.deepEqual(store.answer(q.query), q.expected, q.name);
   for (const q of read('queries.json').pages) {
-    const page = store.page(q.query);
+    const page = store.page(q.query, { viewer: q.as });
     assert.deepEqual({ records: page.records.map((e) => e.id), keys: page.keys!.map((e) => e.id) }, q.expected, q.name);
   }
   for (const c of read('queries.json').counts) {

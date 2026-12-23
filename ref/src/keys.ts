@@ -1,7 +1,7 @@
 // 02 Identities and keys, 03 Key records.
 
 import { CONTEXT, verifyRoot } from './algs.ts';
-import { allowOf, checkRecord, endorsedOf, issuedKey, revocationOf, timeOf, untilOf, type AnkhRecord, type Revocation } from './record.ts';
+import { allowOf, checkRecord, endorsedOf, isSigned, issuedKey, revocationOf, timeOf, untilOf, type AnkhRecord, type Revocation } from './record.ts';
 import { KEY_KIND } from './kinds.ts';
 import { matchesRecord, type Filter } from './query.ts';
 import { currentOf } from './backend.ts';
@@ -30,7 +30,7 @@ export interface KeyState {
 export function keyRecordIsValid(x: unknown): x is AnkhRecord {
   try {
     const e = checkRecord(x);
-    return e.kind === KEY_KIND && verifyRoot(e.key, e.sig, e.id, CONTEXT.record);
+    return e.kind === KEY_KIND && isSigned(e) && verifyRoot(e.key, e.sig, e.id, CONTEXT.record);
   } catch {
     return false;
   }

@@ -2,7 +2,7 @@
 // the rules of the kinds relays act on, and building records and key records.
 
 import { formatAddress, formatRecordUri, MAX_SLOT_LENGTH, parseAddress, parseSpace } from './address.ts';
-import { CONTEXT, isIdentity, isWellFormedIdentity, isWellFormedKey, keySlot, rootOf, type RootSigner, type Signer } from './algs.ts';
+import { CONTEXT, isIdentity, isWellFormedIdentity, isWellFormedKey, keySlot, NOBODY, rootOf, type RootSigner, type Signer } from './algs.ts';
 import { AnkhError, cidOf, describeCid, expectMembers, expectTimestamp, fail, isCid, isObject, isTimestamp, isWellFormedCid } from './codec.ts';
 import {
   checkValue,
@@ -35,8 +35,12 @@ export interface Body {
 export interface AnkhRecord {
   id: string;
   author: string;
-  /** The key that made `sig`: the slot of the key record issuing a signing key, or in a key record the author's root, as a did:key. */
-  key: string;
+  /**
+   * The key that made `sig`: the slot of the key record issuing a signing
+   * key, or in a key record the author's root, as a did:key. `null` in a
+   * record by nobody, which isn't signed (04 §1.4).
+   */
+  key: string | null;
   /** The CID of the kind's definition (04 §3.1). */
   kind: string;
   /** When the record was made; for an addressable record, when its address was first published. */
@@ -53,11 +57,20 @@ export interface AnkhRecord {
   /** Varied to give the id work (04 §1.3). */
   nonce?: number;
   body: Body;
-  sig: string;
+  /** `null` in a record by nobody (04 §1.4). */
+  sig: string | null;
 }
 
 /** An addressable record (04 §4). */
 export type AddressableRecord = AnkhRecord & { updated: string; slot: string };
+
+/** A signed record: one by anybody but nobody (04 §1.4). */
+export type SignedRecord = AnkhRecord & { key: string; sig: string };
+
+/** Is this record signed, by anybody but nobody (04 §1.4)? */
+export function isSigned<T extends Pick<AnkhRecord, 'author'>>(e: T): e is T & { key: string; sig: string } {
+  return e.author !== NOBODY;
+}
 
 export const MEMBERS = ['id', 'author', 'key', 'kind', 'published', 'updated', 'slot', 'space', 'prev', 'expires', 'nonce', 'body', 'sig'];
 const REQUIRED = ['id', 'author', 'key', 'kind', 'published', 'body', 'sig'];
@@ -162,6 +175,9 @@ export function checkAgainstKind(e: AnkhRecord, d: Definition): void {
   if (space === 'forbidden' && e.space !== undefined) fail('invalid', `records of kind ${d.name} are never in a space`);
   if ((space === 'required' || space === 'self') && e.space === undefined) fail('invalid', `records of kind ${d.name} are in a space`);
   if (space === 'self' && addressable && e.space !== formatAddress(e.author, e.kind, e.slot)) fail('invalid', `a record of kind ${d.name} is in itself: its space is its own address`);
+  // A record is by nobody exactly when its kind says so (04 §1.4).
+  if (d.author === 'null' && e.author !== NOBODY) fail('invalid', `records of kind ${d.name} are by nobody: their author is ${NOBODY}`);
+  if (d.author !== 'null' && e.author === NOBODY) fail('invalid', `only records of kinds with author null are by ${NOBODY}`);
   if (d.author === 'owner' && e.space !== undefined && e.author !== parseSpace(e.space)?.owner) fail('invalid', `records of kind ${d.name} are authored by their space's owner`);
   if (addressable) checkValue(d.slot!, e.slot, 'slot', d.types);
   const expires = d.expires ?? 'optional';
@@ -241,6 +257,7 @@ function checkSpace(x: Record<string, unknown>): void {
       if (a && a.space === undefined && !isCid(a.kind)) fail('unsupported', `space: this version doesn't support CIDs of ${describeCid(a.kind)}`);
       fail('invalid', 'space must be the address of a space record');
     }
+    if (space.owner === NOBODY) fail('invalid', 'space: nobody owns a space');
     if (!isIdentity(space.owner)) fail('unsupported', `space: this version doesn't support the identity ${space.owner}`);
   }
 }
@@ -288,14 +305,20 @@ export function limitedSigner(signer: Signer, allow: Filter[]): Signer {
 export function checkEnvelope(x: unknown): AnkhRecord {
   if (!isObject(x)) fail('invalid', 'record must be an object');
   expectMembers(x, REQUIRED, MEMBERS.filter((m) => !REQUIRED.includes(m)), 'record');
+  // A record by nobody has no key or signature, so both are null, and nothing else's are (04 §1, §1.4).
+  const nobody = x.author === NOBODY;
+  if (nobody && (x.key !== null || x.sig !== null)) fail('invalid', `a record by ${NOBODY} has null key and sig`);
+  if (!nobody && (x.key === null || x.sig === null)) fail('invalid', `only a record by ${NOBODY} has a null key or sig`);
   // Forms a later version may add are unsupported, not invalid (04 §2): the record may be valid, but this version can't check it.
-  if (!isIdentity(x.author)) {
+  if (!nobody && !isIdentity(x.author)) {
     if (isWellFormedIdentity(x.author)) fail('unsupported', `this version doesn't support the identity ${x.author}: it supports did:key identities of SLH-DSA-SHA2-128s keys`);
     fail('invalid', 'author must be an identity: the did:key of an SLH-DSA-SHA2-128s key');
   }
   checkSupportedCid(x.kind, 'kind', 'a CID: the id of its definition');
-  if (x.kind === KEY_KIND) {
-    if (x.key !== rootOf(x.author)) fail('invalid', 'a key record is signed by the author\'s root, so its key is that root');
+  if (nobody) {
+    // Nothing to check: its key is null.
+  } else if (x.kind === KEY_KIND) {
+    if (x.key !== rootOf(x.author as string)) fail('invalid', 'a key record is signed by the author\'s root, so its key is that root');
   } else {
     checkSupportedCid(x.key, 'key', 'the slot of the key record that issues its signing key');
   }
@@ -323,7 +346,7 @@ export function checkEnvelope(x: unknown): AnkhRecord {
   if ('nonce' in x && !isNonce(x.nonce)) fail('invalid', 'nonce must be an integer from 0 to 2^53 - 1');
   if (!isObject(x.body)) fail('invalid', 'body must be an object');
   checkBody(x.body, 'body', 1);
-  if (typeof x.sig !== 'string') fail('invalid', 'sig must be a string');
+  if (!nobody && typeof x.sig !== 'string') fail('invalid', 'sig must be a string');
   checkSupportedCid(x.id, 'id', 'the CID of the record');
   if (x.id !== cidOf(x, 'id', 'sig')) fail('invalid', 'wrong id');
   return x as unknown as AnkhRecord;
@@ -364,11 +387,20 @@ export class KindMissing extends AnkhError {
   }
 }
 
-function build(fields: Record<string, unknown>, signer: Signer, work?: number): AnkhRecord {
+function build(fields: Record<string, unknown>, signer: Signer | undefined, work?: number): AnkhRecord {
   for (const k of Object.keys(fields)) if (fields[k] === undefined) delete fields[k];
   if (work !== undefined) fields.nonce = mine(fields, work).nonce;
   const id = cidOf(fields);
-  return { id, ...fields, sig: signer.sign(id, CONTEXT.record) } as AnkhRecord;
+  return { id, ...fields, sig: signer ? signer.sign(id, CONTEXT.record) : null } as AnkhRecord;
+}
+
+/**
+ * A record by nobody (04 §1.4), of a kind with `author` `null`: regular,
+ * made at `published`, its key and sig null. With `work`, it finds a
+ * `nonce` that gives the id at least that many bits of work (04 §1.3).
+ */
+export function createNobodyRecord(o: { kind: string; published: string; expires?: string; nonce?: number; work?: number; body?: Body }): AnkhRecord {
+  return build({ author: NOBODY, key: null, kind: o.kind, published: o.published, expires: o.expires, nonce: o.nonce, body: o.body ?? {} }, undefined, o.work);
 }
 
 /**

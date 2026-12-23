@@ -22,14 +22,28 @@ did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw
   ([01 §5](01-encoding.md#5-keys)), not a signing or
   encryption key.
 
-**Supported:** a `did:key` of SLH-DSA-SHA2-128s. Records by unsupported
-authors can't be validated ([04 §2](04-records.md#2-validation)); elsewhere
-identities need only be well-formed
-([rationale](../docs/rationale.md#identities-are-dids)). MUST reject
-malformed ones.
+**Supported:** a `did:key` of SLH-DSA-SHA2-128s, and `did:null:null`
+(§1.1). Records by unsupported authors can't be validated
+([04 §2](04-records.md#2-validation)); elsewhere identities need only be
+well-formed ([rationale](../docs/rationale.md#identities-are-dids)). MUST
+reject malformed ones.
 
 An identity exists once its first key record does. **The root can't be
 replaced**: lost means no new keys; stolen means the thief controls it.
+
+### 1.1 Nobody
+
+`did:null:null`
+([did:null](https://digitalbazaar.github.io/did-method-null-spec/)) is
+nobody. It authors the records of kinds with `author` `null`, unsigned, and
+nothing else ([04 §1.4](04-records.md#14-records-by-nobody)).
+
+- It has no root and no keys. Its records of any other kind are invalid,
+  so it never issues keys, owns a space, deletes or moderates.
+- Elsewhere it names no one: following, mentioning or sending to it means
+  nothing.
+- Nothing about one of its records is anyone's: relays MUST NOT limit,
+  grant or count it as one author ([05 §2.1](05-relays.md#21-publishing-records)).
 
 ## 2. Keys
 
@@ -48,6 +62,7 @@ identity unless limited ([03 §1.1](03-keys.md#11-limited-keys)).
 | --- | --- |
 | key record | the root, as a `did:key` ([03 §1](03-keys.md#1-the-key-record)) |
 | other | the slot of the key record issuing its signing key ([03 §1](03-keys.md#1-the-key-record)) |
+| by `did:null:null` | `null`: nothing proves who made it (§1.1) |
 
 Verify: fetch the key record at (`author`, `key`, that slot)
 ([05 §3](05-relays.md#3-keys)), check it, check the signature and limits.

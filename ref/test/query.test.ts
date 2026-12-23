@@ -384,7 +384,7 @@ test('keys: a page brings every version of the key record of each key that signe
   const first = s.page({ where, keys: true, limit: 1 });
   const second = s.page({ where, keys: true, limit: 1 }, { after: first.next! });
   for (const p of [first, second]) {
-    const used = new Set((p.records as unknown as AnkhRecord[]).map((e) => formatAddress(e.author, KEY_KIND, e.key)));
+    const used = new Set((p.records as unknown as AnkhRecord[]).map((e) => formatAddress(e.author, KEY_KIND, e.key!)));
     assert.deepEqual(new Set(p.keys!.map((k) => addressOf(k))), used);
   }
   // Key records are signed by the root, so they bring none.

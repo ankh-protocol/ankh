@@ -66,8 +66,9 @@ freshness is the relay's choice.
 - Query answers carry `Vary: Accept`; streams `Cache-Control: no-store`.
   Behind a cache that ignores `Vary`, don't let it cache queries.
 - `/kinds/<kind>`: `public, max-age=29030400, immutable`, `ETag` = the kind.
-- Answers that depend on who asked (spaces, [10 §6.4](10-spaces.md#64-caching))
-  MUST NOT be marked for shared caches: no `public`, no `s-maxage`.
+- Answers that depend on who asked (spaces, [10 §6.4](10-spaces.md#64-caching);
+  readers, §2.8) MUST NOT be marked for shared caches: no `public`, no
+  `s-maxage`.
 
 ### 1.6 Errors
 
@@ -114,13 +115,22 @@ other relays included.
 | --- | --- |
 | Unsupported forms (hash, DID method, key algorithm) | `unsupported`, not `invalid` |
 | No definition (checked first) | `kind-missing` |
-| No key record | `key-missing` |
+| No key record (records by `did:null:null` need none) | `key-missing` |
 | Its kind says `publish` `refuse` ([04 §5](04-records.md#5-expiration)) | `invalid` |
 | Key's `allow` doesn't match ([03 §1.1](03-keys.md#11-limited-keys)) | `invalid` |
 | Made after revocation or `until`; compromised and not root-endorsed | `key-revoked` / `key-expired` |
 | Space checks fail | [10 §6.1](10-spaces.md#61-publishing) |
 | Time >10 min in the future | `future` (taken once its time comes) |
 | The author must meet a challenge | `challenge-required` (§4.1) |
+
+**Records by nobody** ([04 §1.4](04-records.md#14-records-by-nobody)) have
+no author to limit, so a relay limits the request instead:
+
+- It SHOULD answer `auth-required` unless the request is authenticated
+  (§4), and limits and challenges (§4.1) the identity it authenticates as,
+  which may be one made for the relay (§4.2).
+- It MUST NOT limit, grant or count `did:null:null` as one author: that
+  would let one sender stop everyone's.
 
 Then [04 §4.4](04-records.md#44-rules-for-storing-versions) applies. Stored:
 `201`, `Location` = the query for its id (§2.2):
@@ -193,6 +203,8 @@ Other members, or other `sort` fields, are `invalid`.
 - Unknown values and members are ignored; a member left empty passes nothing
   it governs. Known members are string arrays, else `invalid`.
 - Applies to everything read, `keys` and subqueries included.
+- A record by `did:null:null` has nothing for `did`, `root` and `alg` to
+  check, and passes them; `cid` applies to its `id` and `kind`.
 
 **Paths.** `author`, `body.a.b`, `meta.x`. Paths through arrays of objects
 reach each element. `<post>` means the kind named `post`.
@@ -279,6 +291,8 @@ strings.
   Timestamps ([01 §7](01-encoding.md#7-timestamps)) are strings.
 - `published`, `updated`, `expires` against non-timestamps: `invalid`.
 - A regular record's `updated` is its `published`.
+- A `null` member is absent: `{"key": {"$exists": false}}` finds records by
+  `did:null:null` ([04 §1.4](04-records.md#14-records-by-nobody)).
 - `$all` on single-valued members (`id`, `author`, `kind`, `slot`…): `invalid`.
 - Unsupported: `$regex`, `$where`, `$expr`, `$size`, `$type`, aggregation.
 
@@ -287,6 +301,9 @@ a top-level `space` condition: an address, `$eq`/`$in` of addresses, or
 `$exists: true`. Otherwise only public records match, in `where`, `$from`
 and a key's `allow` ([03 §1.1](03-keys.md#11-limited-keys)). Results are
 limited to readable spaces ([10 §6.2](10-spaces.md#62-reading)).
+
+**Readers.** Records of a kind with `readers` match only a filter with a
+top-level `kind` condition naming it, and only for their readers (§2.8).
 
 **Versions.** `"current"` returns an address's current version
 ([04 §4.1](04-records.md#41-addresses)) only if it matches; older ones aren't
@@ -313,7 +330,7 @@ POST /query?after=<cursor>
   `body.title`) or `{"id": 0}` is `invalid`. `id` is always sent.
 - `meta` paths take `1` only and add a `meta` member, never sent otherwise.
 - Any body path works, indexed or not. Missing values and emptied
-  objects/arrays are left out.
+  objects/arrays are left out; a `null` `key` or `sig` is sent as it is.
 - With `keys`: `invalid`.
 
 `{"published": 1, "body.title": 1, "meta.address": 1}` sends:
@@ -466,6 +483,32 @@ estimate = round(m · ln(m / V))   if E ≤ 2.5 · m and V > 0
 
 Error ≈ 6.5%. See the [test vectors](../ref/vectors/).
 
+### 2.8 Readers
+
+A kind with `readers` ([04 §3.2](04-records.md#32-definitions)) names a
+field of identities. A record's **readers** are those, and its author. Only
+they may read it:
+
+```json
+{ "where": { "kind": "<wrap>", "body.to": "did:key:uoCQ1CJy…dKsw" } }
+```
+
+authenticated (§4) as `did:key:uoCQ1CJy…dKsw`, finds the wraps sent to
+them ([06 §3](06-encryption.md#3-wraps)).
+
+- To anyone else they don't exist: queries, subscriptions, counts,
+  HyperLogLog registers, subqueries (§2.3 rule 2), and publish answers'
+  `overwrote` and `current` (§2.1) leave them out. Records of kinds with
+  `publish` `pass` go only to subscriptions authenticated as a reader.
+- **A filter matches them only if it names their kind**, with a top-level
+  `kind` condition: the kind, or `$eq` or `$in` with it. So no other
+  filter's answer depends on who asked.
+- Answers to filters that name such a kind depend on who asked (§1.5).
+- A relay MAY answer such a query `auth-required` when it isn't
+  authenticated.
+- It hides records from the relay's other users, not from the relay, which
+  sees who reads what.
+
 ## 3. Keys
 
 Key records ([03](03-keys.md)) live at (author, kind `key`, the key's CID, or
@@ -488,7 +531,8 @@ every version ([03 §3](03-keys.md#3-a-keys-state)):
 - Every version, whatever `versions` says, on every page that needs it.
 - Order: by `author`, then slot; versions oldest first by `updated`, then
   `id`; all as strings.
-- Key records on the page need none. `keys` may be `[]`.
+- Key records on the page need none, nor do records by `did:null:null`.
+  `keys` may be `[]`.
 - `accept` applies. Relays MUST support `keys`.
 
 Key records are ~12 KB ([Sizes](../docs/rationale.md#sizes)): use `keys` only
@@ -557,7 +601,8 @@ Subscriptions are authenticated at opening. A relay MAY end one with
 ### 4.1 Challenges
 
 A relay MAY refuse any request until an identity meets a **challenge**: the
-record's `author` when publishing, otherwise the auth record's. A request
+record's `author` when publishing, otherwise, and for a record by
+`did:null:null`, the auth record's. A request
 without auth that would be challenged gets `auth-required` first.
 
 ```json
@@ -755,7 +800,8 @@ A relay claiming `"ankh": 1` supports all of this, or MUST NOT claim it
 
 §1 (endpoints, HTTPS, CORS, caching), §2.1 and §6.2 (publishing), every
 query member, operator and index mode (§2.2, §2.4), joins, subscriptions,
-counts with HyperLogLog, `keys`, authentication (§4) and spaces
+counts with HyperLogLog, `keys`, authentication (§4), readers (§2.8),
+records by nobody ([04 §1.4](04-records.md#14-records-by-nobody)) and spaces
 ([10 §6](10-spaces.md#6-what-relays-do)).
 
 Within its limits it MUST answer any such query (§2.4). Limits are at least:

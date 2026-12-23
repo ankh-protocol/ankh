@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS records (
   id TEXT NOT NULL UNIQUE,
   author TEXT NOT NULL,
   kind TEXT NOT NULL,
-  key TEXT NOT NULL,
+  key TEXT,
   slot TEXT,
   space TEXT,
   address TEXT,
@@ -104,7 +104,7 @@ const GREATEST = '\u{10FFFF}';
 const ABOVE_VALUES = new Uint8Array([0xff]);
 
 /** Changed whenever the schema is, so that an older database is refused rather than misread. */
-const SCHEMA_VERSION = 7;
+const SCHEMA_VERSION = 8;
 
 const TRUE = new Uint8Array([1]);
 const FALSE = new Uint8Array([0]);
@@ -371,12 +371,13 @@ export class SqliteBackend implements Backend {
       const updated = e.updated ?? e.published;
       const { lastInsertRowid } = this.st(
         'INSERT INTO records (id, author, kind, key, slot, space, address, published, updated, expires, received, current, tie, json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)',
-      ).run(e.id, e.author, e.kind, e.key, e.slot ?? null, e.space ?? null, address, e.published, updated, e.expires ?? null, received, e.id, JSON.stringify(e));
+      ).run(e.id, e.author, e.kind, e.key ?? null, e.slot ?? null, e.space ?? null, address, e.published, updated, e.expires ?? null, received, e.id, JSON.stringify(e));
       const seq = Number(lastInsertRowid);
       const terms: [string, Value][] = [[AUTHOR_KIND, `${e.author} ${e.kind}`]];
       for (const m of TERM_MEMBERS) {
         const v = (e as unknown as Record<string, unknown>)[m];
-        for (const x of Array.isArray(v) ? v : v === undefined ? [] : [v]) terms.push([m, x as string]);
+        // A null member, a record by nobody's key, is absent (05 §2.2).
+        for (const x of Array.isArray(v) ? v : v === undefined || v === null ? [] : [v]) terms.push([m, x as string]);
       }
       if (address !== null) terms.push(['address', address]);
       const text: string[] = [];

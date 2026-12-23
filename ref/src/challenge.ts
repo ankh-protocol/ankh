@@ -29,8 +29,10 @@ export interface WorkRequirement {
 export interface Asking {
   /** The record published, or the auth record. */
   record: AnkhRecord;
+  /** Who is asked: the record's author, or for a record by nobody, the identity the request authenticates as (05 §2.1). */
+  identity: string;
   request: 'publish' | 'auth';
-  /** Whether the store holds a key record of the record's author (05 §4.2). */
+  /** Whether the store holds a key record of the identity asked (05 §4.2). */
   known: boolean;
   /** Where the request came from, for limits by network address (05 §4.2). */
   address?: string;
@@ -128,19 +130,19 @@ export class Gatekeeper implements Gate {
   }
 
   challenge(a: Asking): Challenge[] | undefined {
-    if (this.granted(a.record.author)) return undefined;
+    if (this.granted(a.identity)) return undefined;
     const bits = this.bits(a);
     const work = workOf(a.record.id);
     if (work >= bits) return undefined;
     // Work that meets what was asked of the identity for the kind in the last 10 minutes is taken (05 §4.3).
-    const key = `${a.record.author} ${a.record.kind}`;
+    const key = `${a.identity} ${a.record.kind}`;
     const now = this.now();
     const recent = (this.asked.get(key) ?? []).filter((x) => now - x.at < GRACE_MS);
     if (recent.some((x) => work >= x.bits)) return undefined;
     if (this.asked.size > 100_000) this.forgetAsked();
     this.asked.set(key, [...recent.filter((x) => x.bits !== bits), { bits, at: now }]);
     const out: Challenge[] = [{ type: 'work', id: a.record.id, bits }];
-    if (this.options.url) out.push(this.issue(a.record.author));
+    if (this.options.url) out.push(this.issue(a.identity));
     return out;
   }
 

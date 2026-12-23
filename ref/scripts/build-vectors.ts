@@ -4,7 +4,7 @@ import { formatAddress, formatRecordUri } from '../src/address.ts';
 import { CONTEXT, didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keySlot, keyTypeName, MULTICODEC, parseKey, type Alg } from '../src/algs.ts';
 import { base58 } from '@scure/base';
 import { b32, b64u, canonical, cidHash, cidOf, cidType, concat, encodeSlot, H, hex, isCid, isTimestamp, isWellFormedCid, rawCid, utf8, varint } from '../src/codec.ts';
-import { createKeyRecord, createRecord, refOf, uriOf, type Body, type AnkhRecord } from '../src/record.ts';
+import { createKeyRecord, createNobodyRecord, createRecord, refOf, uriOf, type Body, type AnkhRecord } from '../src/record.ts';
 import { facetsOf, facetText } from '../src/facets.ts';
 import { hllAdd, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
 import { definitionResponse, errorResponse, percentEncode, publishResponse, queryTarget } from '../src/http.ts';
@@ -30,14 +30,16 @@ import { validateRecord } from '../src/validate.ts';
 import { at, DEFINITIONS, kem, key, makeIdentity, root, T0 } from '../test/helpers.ts';
 
 /** The kinds records.json lists, for verifiers that don't have them built in (05 §6). */
-const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'ticket', 'listing', 'card', 'kind-info', 'payment-methods', 'encryption-key', 'channel-message'] as const;
-/** Their definitions: the tests' kinds, and six of the spec's. */
+const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'ticket', 'listing', 'card', 'kind-info', 'payment-methods', 'encryption-key', 'channel-message', 'wrap', 'message'] as const;
+/** Their definitions: the tests' kinds, and eight of the spec's. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
   'kind-info': STANDARD_DEFINITIONS['kind-info']!,
   'payment-methods': STANDARD_DEFINITIONS['payment-methods']!,
   'encryption-key': STANDARD_DEFINITIONS['encryption-key']!,
   'channel-message': STANDARD_DEFINITIONS['channel-message']!,
+  wrap: STANDARD_DEFINITIONS.wrap!,
+  message: STANDARD_DEFINITIONS.message!,
 };
 const K = Object.fromEntries(VECTOR_KINDS.map((n) => [n, kindOf(VECTOR_DEFINITIONS[n])])) as Record<(typeof VECTOR_KINDS)[number], string>;
 
@@ -388,6 +390,16 @@ function kindVectors() {
       name: 'a path sorted as an integer in one variant and as a string in another',
       definition: regular({ u: { type: 'union', tag: 'variant', variants: { a: { type: 'object', fields: { n: { type: 'integer', index: ['sort'] } } }, b: { type: 'object', fields: { n: { type: 'string', index: ['sort'] } } } } } }),
     },
+    // By nobody (04 §1.4), and readers (05 §2.8).
+    { name: 'author null in an addressable kind', definition: { name: 'example', storage: 'addressable', slot: { type: 'string' }, author: 'null', space: 'forbidden', deletable: false, fields: {} } },
+    { name: 'author null without space forbidden', definition: regular({}, { author: 'null', deletable: false }) },
+    { name: 'author null in a deletable kind', definition: regular({}, { author: 'null', space: 'forbidden' }) },
+    { name: 'author null with a scope', definition: regular({ relay: { type: 'url' } }, { author: 'null', space: 'forbidden', deletable: false, scope: ['relay'] }) },
+    { name: 'author null with a target naming its author', definition: regular({ ids: { type: 'array', of: { type: 'id', target: { author: 'self' } } } }, { author: 'null', space: 'forbidden', deletable: false }) },
+    { name: 'readers naming a field that isn\'t required', definition: regular({ to: { type: 'identity', index: ['exact'] } }, { space: 'forbidden', readers: 'to' }) },
+    { name: 'readers naming a field of URLs', definition: regular({ to: { type: 'url', index: ['exact'] } }, { space: 'forbidden', readers: 'to', required: ['to'] }) },
+    { name: 'readers naming a field not indexed exact', definition: regular({ to: { type: 'identity' } }, { space: 'forbidden', readers: 'to', required: ['to'] }) },
+    { name: 'readers in a kind whose records may be in a space', definition: regular({ to: { type: 'identity', index: ['exact'] } }, { readers: 'to', required: ['to'] }) },
   ].map((c) => {
     try {
       checkDefinition(c.definition);
@@ -629,6 +641,21 @@ function keyVectors() {
     expires: at(1_300_100),
     body: { to: signer.identity, ciphertext: b64u.encode(sealed) },
   });
+  // A message from Heidi to Ivy (06 §4), and the wraps that carry it, to Ivy
+  // and to Heidi (06 §3). This implementation doesn't seal either, so each
+  // ciphertext is SHA-256("vector/wrap/<reader>:<i>") blocks as long as the
+  // message sealed and padded would be: c (1,088), the nonce (24), the
+  // message padded to a power of two bytes, and the tag (16).
+  const message = createRecord({ author: id, signer: heidi.signing(1), kind: K.message, published: at(710_000), body: { to: [ivy.identity], content: 'Lunch on Friday?' } });
+  const padded = 2 ** Math.ceil(Math.log2(Math.max(1_024, utf8(canonical(message)).length)));
+  const wrapFor = (reader: string, label: string, ms: number) => {
+    const length = 1_088 + 24 + padded + 16;
+    const bytes = concat(...Array.from({ length: Math.ceil(length / 32) }, (_, i) => H(utf8(`vector/wrap/${label}:${i}`)))).slice(0, length);
+    return createNobodyRecord({ kind: K.wrap, published: at(ms), body: { to: reader, ciphertext: b64u.encode(bytes) } });
+  };
+  // Dated up to 48 hours before the message, so they don't date it.
+  const wrapToIvy = wrapFor(ivy.identity, 'ivy', 710_000 - 37_000_000);
+  const wrapToHeidi = wrapFor(id, 'heidi', 710_000 - 5_000_000);
   const cases = [
     {
       name: 'phone note, with topics its kind doesn\'t index: valid, but the key was later revoked as compromised, so clients warn',
@@ -826,6 +853,21 @@ function keyVectors() {
       name: 'a channel message from an app\'s connection identity to a signer\'s, expiring ten minutes after it was made, its ciphertext stand-in bytes the length a sealed sign request would be: valid',
       record: channelMessage,
     },
+    // Records by nobody (04 §1.4), and the messages wraps carry (06 §3–4).
+    { name: `a wrap to Ivy, by nobody, its key and sig null, its ciphertext stand-in bytes as long as a short message sealed and padded to ${padded} bytes: valid`, record: wrapToIvy },
+    { name: 'a wrap to Heidi of the same message, for her other devices: valid', record: wrapToHeidi },
+    { name: 'a wrap to Ivy with a sig: invalid, as a record by nobody\'s is null', record: { ...wrapToIvy, sig: heidi.signing(1).sign(wrapToIvy.id, CONTEXT.record) } },
+    { name: 'a wrap to Ivy whose sig is an empty string: invalid, as it is null', record: { ...wrapToIvy, sig: '' } },
+    { name: 'a wrap to Ivy without key and sig: invalid, as every record has both', record: (({ key: _k, sig: _s, ...rest }) => rest)(wrapToIvy) },
+    { name: 'a statement whose sig is null: invalid, as only a record by nobody\'s is', record: { ...regular(1, { at: 711_400, body: { content: 'Unsigned?' } }), sig: null } },
+    {
+      name: 'a wrap to Ivy signed by Heidi: invalid, as a wrap is by nobody',
+      record: createRecord({ author: id, signer: heidi.signing(1), kind: K.wrap, published: at(711_000), body: wrapToIvy.body }),
+    },
+    { name: 'a statement by nobody: invalid, as only kinds with author null are', record: createNobodyRecord({ kind: K.statement, published: at(711_100), body: { content: 'Who wrote this?' } }) },
+    { name: 'a deletion by nobody, naming the wrap: invalid', record: createNobodyRecord({ kind: DELETION_KIND, published: at(711_200), body: { ids: [wrapToIvy.id] } }) },
+    { name: 'the message the wraps carry, from Heidi to Ivy, signed: valid; relays refuse it published', record: message },
+    { name: 'a message to no one: invalid', record: createRecord({ author: id, signer: heidi.signing(1), kind: K.message, published: at(711_300), body: { to: [], content: 'Anyone?' } }) },
     // Forms a later version may add (04 §2, §3.3): values in a body; in a record's own members, unsupported.
     { name: 'the key record issuing an ML-DSA-44 key, a type this version doesn\'t support: valid, signed by the root', record: mldsaKeyRecord },
     {
@@ -956,6 +998,13 @@ function keyVectors() {
     { name: 'posts mentioning a Nostr account, by its nostr: URI', query: { where: { kind: K.post, 'body.mentions': FIATJAF } } },
     { name: 'comments mentioning Ivy, as those answering her do', query: { where: { kind: K.comment, 'body.mentions': ivy.identity } } },
     { name: 'replies in a space to an address in it: its address in the space as their parent', query: { where: { space: club, 'body.parent': uriOf(ivyInClub) } }, as: ivy.identity },
+    // Readers (05 §2.8).
+    { name: 'wraps to Ivy, asked by Ivy', query: { where: { kind: K.wrap, 'body.to': ivy.identity } }, as: ivy.identity },
+    { name: 'every wrap, asked by Ivy: only hers', query: { where: { kind: K.wrap } }, as: ivy.identity },
+    { name: 'wraps to Ivy, asked by someone else: nothing', query: { where: { kind: K.wrap, 'body.to': ivy.identity } }, as: outsider },
+    { name: 'wraps to Ivy, asked anonymously: nothing', query: { where: { kind: K.wrap, 'body.to': ivy.identity } } },
+    { name: 'records to Ivy by nobody, asked by Ivy, by a filter that names no kind: nothing, as a kind with readers must be named', query: { where: { author: 'did:null:null', 'body.to': ivy.identity } }, as: ivy.identity },
+    { name: 'wraps to Ivy, asked by Ivy with an accept that names no DID method, root or signing key: hers, as a record by nobody has none of them', query: { where: { kind: K.wrap }, accept: { did: [], root: [], alg: [] } }, as: ivy.identity },
   ].map((q) => ({ ...q, expected: store.query(q.query, undefined, q.as).map((e) => e.id) }));
   // What a relay sends for queries with fields (05 §2.2).
   const answers = [
@@ -971,8 +1020,9 @@ function keyVectors() {
     { name: 'the laptop article\'s every version with keys: a key renewed, its two versions', query: { where: { kind: K.article, slot }, versions: 'all', keys: true } },
     { name: 'Heidi\'s key records with keys: none, as her root signed them', query: { where: { kind: KEY_KIND, author: id }, keys: true } },
     { name: 'a home feed with keys', query: { where: { kind: K.post, author: { $in: follows } }, keys: true } },
-  ].map((q) => {
-    const page = store.page(q.query);
+    { name: 'wraps to Ivy with keys, asked by Ivy: none, as a record by nobody\'s key is null', query: { where: { kind: K.wrap }, keys: true }, as: ivy.identity },
+  ].map((q: { name: string; query: Record<string, unknown>; as?: string }) => {
+    const page = store.page(q.query, { viewer: q.as });
     return { ...q, expected: { records: page.records.map((e) => e.id), keys: page.keys!.map((e) => e.id) } };
   });
   // Counts over the same store (05 §2.6).
@@ -988,6 +1038,8 @@ function keyVectors() {
     { name: 'posts in a space, counted anonymously: none', query: { where: { space: club, kind: K.post } } },
     { name: 'posts, counted with an accept that lets no record a signing key signed through: none', query: { where: { kind: K.post }, accept: { alg: [] } } },
     { name: 'notes, counted with an accept naming only raw CIDs of SHA3-256: none', query: { where: { kind: K.note }, accept: { cid: ['raw/sha3-256'] } } },
+    { name: 'wraps, counted for Ivy: hers', query: { where: { kind: K.wrap } }, as: ivy.identity },
+    { name: 'wraps, counted anonymously: none', query: { where: { kind: K.wrap } } },
   ].map((q: { name: string; query: { where: Record<string, unknown>; versions?: string; accept?: Record<string, string[] | undefined> }; as?: string }) => {
     const expected = store.count(q.query, undefined, q.as);
     if (q.query.versions === 'all') return { ...q, expected };
@@ -1090,7 +1142,7 @@ function keyVectors() {
     },
     queriesFile: {
       description:
-        'Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with keys (05 §3), as the ids of their records and of the key records sent with them, in order; and counts (05 §2.6) over the same store; and publishing into spaces (10 §6.1): steps published in order to a fresh store holding the key records in keys.json, judyKey and the definitions of the kinds records.json lists, each sent as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers; and challenges (05 §4.1): steps sent in order to another fresh store with the same key records, judyKey and definitions, asking the work in challengeWork, as a record published (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (10 §6.2); one without is anonymous.',
+        'Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with keys (05 §3), as the ids of their records and of the key records sent with them, in order; and counts (05 §2.6) over the same store; and publishing into spaces (10 §6.1): steps published in order to a fresh store holding the key records in keys.json, judyKey and the definitions of the kinds records.json lists, each sent as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers; and challenges (05 §4.1): steps sent in order to another fresh store with the same key records, judyKey and definitions, asking the work in challengeWork, as a record published (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query, page or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (10 §6.2) and of kinds with readers (05 §2.8); one without is anonymous.',
       now: at(20_000_000_000),
       queries,
       answers,

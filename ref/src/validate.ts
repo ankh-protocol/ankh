@@ -2,13 +2,15 @@
 
 import { CONTEXT, keyTypeName, verify, verifyRoot } from './algs.ts';
 import { AnkhError } from './codec.ts';
-import { checkRecord, KindMissing, type AnkhRecord, type Revocation } from './record.ts';
+import { checkRecord, isSigned, KindMissing, type AnkhRecord, type Revocation } from './record.ts';
 import { standardKinds, KEY_KIND, type KindLookup } from './kinds.ts';
 import { keyAllows, resolveKey } from './keys.ts';
 
 export type Validity =
   /** A key record, signed by its author's root. */
   | { valid: true; signer: 'root' }
+  /** A record by nobody, which has no signature (04 §1.4). */
+  | { valid: true; signer: 'nobody' }
   /**
    * A record signed by a key the author issued. `revoked` is set if the key has
    * since been revoked; `warn` says whether clients show a warning over it: a
@@ -40,6 +42,9 @@ export function validateRecord(input: unknown, keyRecords: unknown[] = [], looku
     if (e instanceof AnkhError && e.code === 'unsupported') return no('unsupported', e.message);
     return no('invalid', (e as Error).message);
   }
+
+  // A record by nobody has no signature to check (04 §1.4, §2): checkRecord has matched it to its kind.
+  if (!isSigned(ev)) return { valid: true, signer: 'nobody' };
 
   // The key `key` names (04 §2): in a key record the author's root, which checkRecord has matched to the author; otherwise a signing key.
   if (ev.kind === KEY_KIND) {

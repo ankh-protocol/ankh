@@ -89,8 +89,13 @@ export interface Definition {
   publish?: 'store' | 'pass' | 'refuse';
   /** Whether records of the kind are in a space: `optional` (the default), `forbidden`, `required`, or `self`, being the space they're in (04 §3.2, 10 §2). */
   space?: 'optional' | 'forbidden' | 'required' | 'self';
-  /** `owner` if records of the kind are authored by the owner of their space (04 §3.2, 10 §3). */
-  author?: 'owner';
+  /**
+   * `owner` if records of the kind are authored by the owner of their space
+   * (04 §3.2, 10 §3); `null` if by nobody, `did:null:null`, unsigned (04 §1.4).
+   */
+  author?: 'owner' | 'null';
+  /** A field of identities, the only ones relays serve its records to (04 §3.2, 05 §2.8). */
+  readers?: string;
   scope?: string[];
 }
 
@@ -158,12 +163,13 @@ export const DEFINITION_SCHEMA: { types: Record<string, Type>; fields: Record<st
     deletable: { type: 'boolean' },
     publish: { type: 'string', values: ['store', 'pass', 'refuse'] },
     space: { type: 'string', values: ['optional', 'forbidden', 'required', 'self'] },
-    author: { type: 'string', values: ['owner'] },
+    author: { type: 'string', values: ['owner', 'null'] },
     types: { type: 'map', of: { type: 'ref', to: 'type' }, max: 64 },
     fields: { type: 'map', of: { type: 'ref', to: 'type' }, max: 64 },
     required: { type: 'array', of: { type: 'string', max: 64 }, max: 64, unique: true },
     requiredAny: { type: 'array', of: { type: 'string', max: 64 }, min: 2, max: 16, unique: true },
     closed: { type: 'boolean' },
+    readers: { type: 'string', max: 64 },
     scope: { type: 'array', of: { type: 'string', max: 64 }, max: 8, unique: true },
   },
   required: ['name', 'storage', 'fields'],
@@ -372,6 +378,24 @@ export const CHANNEL_MESSAGE_DEFINITION: Definition = {
   required: ['to', 'ciphertext'],
 };
 
+/**
+ * 06 §3: a wrap, one record sealed to one reader, by nobody, so that relays
+ * see whom it's for but not who sent it.
+ */
+export const WRAP_DEFINITION: Definition = {
+  name: 'wrap',
+  storage: 'regular',
+  author: 'null',
+  space: 'forbidden',
+  deletable: false,
+  readers: 'to',
+  fields: {
+    to: { type: 'identity', index: ['exact'] },
+    ciphertext: { type: 'base64url' },
+  },
+  required: ['to', 'ciphertext'],
+};
+
 /** 04 §4.3, 08 §2: a URI that refers to something: a record's (01 §8), or a web page's, a Nostr event's, a book's. */
 const URI: Type = { type: 'url', max: 2048, index: ['exact'] };
 
@@ -473,6 +497,26 @@ export const COMMENT_DEFINITION: Definition = {
   required: ['content', 'parent', 'ancestors', 'depth'],
 };
 
+/**
+ * 06 §4: a private message to up to 64 people, carried only in wraps: never
+ * published by itself. `parent` is the URI of the message it answers.
+ */
+export const MESSAGE_DEFINITION: Definition = {
+  name: 'message',
+  storage: 'regular',
+  publish: 'refuse',
+  space: 'forbidden',
+  readers: 'to',
+  types: { image: IMAGE, media: MEDIA },
+  fields: {
+    to: { type: 'array', of: { type: 'identity' }, min: 1, max: 64, unique: true, index: ['exact'] },
+    content: { type: 'string', max: 100000 },
+    parent: { type: 'url', max: 2048 },
+    media: { type: 'array', of: { type: 'ref', to: 'media' }, max: 20 },
+  },
+  required: ['to', 'content'],
+};
+
 /** 04 §3.1: a kind's id, the CID of its definition. */
 export function kindOf(definition: Definition): string {
   return cidOf(definition as unknown as Record<string, unknown>);
@@ -491,6 +535,8 @@ export const PAYMENT_METHODS_KIND = kindOf(PAYMENT_METHODS_DEFINITION);
 export const KIND_INFO_KIND = kindOf(KIND_INFO_DEFINITION);
 export const ENCRYPTION_KEY_KIND = kindOf(ENCRYPTION_KEY_DEFINITION);
 export const CHANNEL_MESSAGE_KIND = kindOf(CHANNEL_MESSAGE_DEFINITION);
+export const WRAP_KIND = kindOf(WRAP_DEFINITION);
+export const MESSAGE_KIND = kindOf(MESSAGE_DEFINITION);
 export const POST_KIND = kindOf(POST_DEFINITION);
 export const COMMENT_KIND = kindOf(COMMENT_DEFINITION);
 
@@ -506,6 +552,8 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   'kind-info': KIND_INFO_DEFINITION,
   'encryption-key': ENCRYPTION_KEY_DEFINITION,
   'channel-message': CHANNEL_MESSAGE_DEFINITION,
+  wrap: WRAP_DEFINITION,
+  message: MESSAGE_DEFINITION,
   post: POST_DEFINITION,
   comment: COMMENT_DEFINITION,
 };
@@ -527,6 +575,13 @@ export function isDeletable(d: Definition): boolean {
 /** Are records of this kind written by their space's owner alone, so that only the owner removes them (04 §3.2, 10 §4)? */
 export function isOwnerOnly(d: Definition): boolean {
   return d.author === 'owner' || d.space === 'self';
+}
+
+/** The identities a record of this kind may be read by, if its kind has `readers` (04 §3.2, 05 §2.8); undefined if anyone may. Assumes the record follows its kind. */
+export function readersOf(d: Definition, body: Record<string, unknown>): string[] | undefined {
+  if (d.readers === undefined) return undefined;
+  const v = body[d.readers];
+  return Array.isArray(v) ? (v as string[]) : typeof v === 'string' ? [v] : [];
 }
 
 /** What relays do with a record of this kind published to them (04 §3.2, §5). */
@@ -989,6 +1044,21 @@ export function checkDefinition(x: unknown): IndexMap {
   if (d.maxLifetime !== undefined && d.expires === 'forbidden') fail('invalid', 'definition.maxLifetime: not with expires forbidden');
   if (d.space === 'self' && d.storage !== 'addressable') fail('invalid', 'definition.space: self only in an addressable kind, whose records have addresses');
   if (d.author === 'owner' && d.space !== 'required' && d.space !== 'self') fail('invalid', 'definition.author: owner only with space required or self');
+  if (d.author === 'null') {
+    // Nothing proves who made such a record, so nothing can be its author's (04 §1.4).
+    if (d.storage !== 'regular' || d.space !== 'forbidden' || d.deletable !== false) fail('invalid', 'definition.author: null only with storage regular, space forbidden and deletable false');
+    if (d.scope !== undefined) fail('invalid', 'definition.scope: not with author null, whose records no signer signs');
+    for (const [name, t] of Object.entries(d.fields)) {
+      if ((t.type === 'array' ? t.of! : t).target?.author !== undefined) fail('invalid', `definition.fields.${name}: no target with author in a kind with author null, whose records are nobody's`);
+    }
+  }
+  if (d.readers !== undefined) {
+    const t = Object.hasOwn(d.fields, d.readers) ? d.fields[d.readers] : undefined;
+    if (t === undefined || !(d.required ?? []).includes(d.readers)) fail('invalid', `definition.readers: ${d.readers} is not a required field`);
+    if (t.type !== 'identity' && !(t.type === 'array' && t.of!.type === 'identity')) fail('invalid', 'definition.readers: a field of type identity, or an array of them');
+    if (!t.index?.includes('exact')) fail('invalid', 'definition.readers: a field indexed exact');
+    if (d.space !== 'forbidden') fail('invalid', 'definition.readers: only with space forbidden');
+  }
 
   const out = new Indexed();
   for (const [name, t] of Object.entries(d.types ?? {})) {

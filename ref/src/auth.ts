@@ -4,7 +4,7 @@ import type { Signer } from './algs.ts';
 import { b64u, isObject, timestamp, utf8 } from './codec.ts';
 import { acceptsRecord } from './keys.ts';
 import { AUTH_KIND, KEY_KIND } from './kinds.ts';
-import { checkEnvelope, createRecord, type AnkhRecord } from './record.ts';
+import { checkEnvelope, createRecord, isSigned, type AnkhRecord } from './record.ts';
 import { formatAddress } from './address.ts';
 import { validateRecord } from './validate.ts';
 import { MAX_FUTURE_MS, type Store } from './store.ts';
@@ -58,6 +58,7 @@ export function checkAuth(header: string | undefined, store: Store, relay: strin
   } catch (err) {
     return no(`not an auth record: ${(err as Error).message}`);
   }
+  if (!isSigned(e)) return no('not an auth record: an auth record is signed');
   const keyRecords = store.backend.versions(formatAddress(e.author, KEY_KIND, e.key));
   const v = validateRecord(e, keyRecords, (k) => store.definition(k));
   if (!v.valid) {

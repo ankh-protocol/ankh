@@ -81,7 +81,7 @@ function binary(e: AnkhRecord): Uint8Array {
   const body = e.kind === KEY_KIND ? { ...e.body, key: parseKey(e.body.key, 'signing').publicKey } : e.body;
   const addressable = e.slot !== undefined;
   const flags = (addressable ? 1 : 0) | (e.prev !== undefined ? 2 : 0) | (e.expires !== undefined ? 4 : 0);
-  const key = e.kind === KEY_KIND ? parseKey(e.key, 'root').publicKey : raw32(e.key);
+  const key = e.kind === KEY_KIND ? parseKey(e.key!, 'root').publicKey : raw32(e.key!);
   return concat(
     new Uint8Array([1, flags]),
     parseKey(e.author, 'root').publicKey,
