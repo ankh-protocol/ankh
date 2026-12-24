@@ -96,9 +96,9 @@ Members ([04 §1](../spec/04-records.md#1-format)):
 | `p` | `mentions`: an identity, or `nostr:npub1…` for one not on Ankh |
 | `t` | `topics`, lowercase |
 | `e` root / reply, `q` | `ancestors` / `parent`, `quote`: URIs ([04 §4.3](../spec/04-records.md#43-references-to-records)) |
-| `E` / `e`, `A` / `a`, `I` / `i` (NIP-22) | `ancestors` / `parent`: an `ankh:` URI, or another, `nostr:` among them ([13 §3](../spec/13-social.md#3-comments)) |
+| `E` / `e`, `A` / `a`, `I` / `i` (NIP-22) | `ancestors` / `parent`: an `ankh:` URI, or another, `nostr:` among them ([13 §4](../spec/13-social.md#4-comments)) |
 | `e`, `a`, `p` or `r` in kinds about one thing (`6`, `7`, `16`, `17`, `1984`) | `subject`, a URI, from which the slot is made ([08 §4](../spec/08-conventions.md#4-storage-references-and-slots)) |
-| `emoji` (NIP-30) | `emojis`, each placed by a facet, or named in `reactions`, by its file's `cid` ([08 §3.1](../spec/08-conventions.md#31-custom-emoji)). Size, dimensions and a ThumbHash are required, so a bridge fetches the file. Profiles have none |
+| `emoji` (NIP-30) | `emojis`, each placed by a facet, or named in `reactions`, by its file's `cid` ([08 §3.1](../spec/08-conventions.md#31-custom-emoji)). Size and dimensions are required, so a bridge fetches the file. Profiles have none |
 | `content-warning` | `contentWarning` |
 | `title`, `summary` | same |
 | `imeta` | `media`, its `variant` from `m`, `file` for any but an image, video or audio ([08 §3](../spec/08-conventions.md#3-media)): `x` as a `cid`, `dim` as `width` and `height`, `image` as a video's `poster`; `blurhash` is dropped. Size, dimensions and a ThumbHash are required and images are at most 512 KiB, so a bridge fetches the file, and shrinks it or sends it as a `file` |
@@ -124,16 +124,16 @@ Named by their definition's hash: no registry
 | Nostr | Ankh | Slot |
 | --- | --- | --- |
 | `0` | `profile` ([13 §1](../spec/13-social.md#1-profiles)): `display_name` or `name` as `name`, `picture` as an `avatar` of at most 128 KiB and `banner` as an image, `about` as `content`, `website`, `bot`; `lud16` and `lud06` go to `payment-methods`, `nip05` nowhere yet | `""` |
-| `lud16`, `lud06`, NIP-A3's `payto:` targets | `payment-methods` ([13 §7](../spec/13-social.md#7-payment-methods)): `lightning:` with the address or LNURL, and each scheme's own URI in place of `payto:` | `""` |
-| `1` | `post` ([13 §2](../spec/13-social.md#2-posts)), or `comment` if it has `e` tags ([13 §3](../spec/13-social.md#3-comments)) | random |
-| `3` | `follow`, one per identity | the identity |
+| `lud16`, `lud06`, NIP-A3's `payto:` targets | `payment-methods` ([13 §8](../spec/13-social.md#8-payment-methods)): `lightning:` with the address or LNURL, and each scheme's own URI in place of `payto:` | `""` |
+| `1` | `post` ([13 §3](../spec/13-social.md#3-posts)), or `comment` if it has `e` tags ([13 §4](../spec/13-social.md#4-comments)) | random |
+| `3` | `follow` ([13 §2](../spec/13-social.md#2-follows)), one per identity. Relay hints and petnames are dropped | the identity |
 | `5` | `deletion` ([04 §6](../spec/04-records.md#6-deletion)) | regular |
 | `62` | `deletion` of its author's identity ([04 §6.1](../spec/04-records.md#61-deleting-everything)) | regular |
 | `30078` (NIP-78) | a kind per app and purpose, its data in an `encrypted` field ([08 §9](../spec/08-conventions.md#9-private-data)) | the app's choice |
-| `6`, `16` | `repost` ([13 §5](../spec/13-social.md#5-reposts)); the event isn't copied into it | made from its subject |
-| `7`, `17` | `reaction` ([13 §4](../spec/13-social.md#4-reactions)): all of someone's to one thing in one record; `+` as `❤️`, `-` as `👎` | made from its subject |
+| `6`, `16` | `repost` ([13 §6](../spec/13-social.md#6-reposts)); the event isn't copied into it | made from its subject |
+| `7`, `17` | `reaction` ([13 §5](../spec/13-social.md#5-reactions)): all of someone's to one thing in one record; `+` as `❤️`, `-` as `👎` | made from its subject |
 | `14` | `chat` | random |
-| `1111` | `comment` ([13 §3](../spec/13-social.md#3-comments)) | random |
+| `1111` | `comment` ([13 §4](../spec/13-social.md#4-comments)) | random |
 | `1984` | `report` | made from its subject |
 | `10002`, `10050` | `homes` ([14](../spec/14-homes.md)): at most three relays, each with everything, for both reading and reaching someone. A long list can't be carried over: its owner chooses | `""` |
 | `22242`, `27235` | `auth` ([12](../spec/12-http-auth.md)) | regular |

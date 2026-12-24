@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAddress, parseAddress } from '../src/address.ts';
-import { CONTEXT, keySlot, type Context } from '../src/algs.ts';
+import { CONTEXT, formatKey, keySlot, type Context } from '../src/algs.ts';
 import { b32, b64u, cidOf, isTimestamp, timestamp } from '../src/codec.ts';
 import { checkEnvelope, createKeyRecord, createRecord, deletedTargets, timeOf, type Body } from '../src/record.ts';
 import { AUTH_KIND, DELETION_DEFINITION, DELETION_KIND, FIELD_NAME, KEY_KIND, MAX_AVATAR_BYTES, MAX_IMAGE_BYTES, kindOf, kinds, COMMENT_KIND, POST_KIND, SPACE_KIND, type Definition } from '../src/kinds.ts';
@@ -99,7 +99,7 @@ test('regular records have no slot, updated or prev; addressable records have sl
   assert.throws(() => createRecord({ author: dave.identity, signer: dave.signing(0), kind: K.statement, updated: at(), body: text('') }), /regular record has no updated/);
 });
 
-test('a post is addressable, at a random slot, and answers nothing; a comment names what it answers and what is above it by URI (13 §2, §3)', () => {
+test('a post is addressable, at a random slot, and answers nothing; a comment names what it answers and what is above it by URI (13 §3, §4)', () => {
   const post = record(dave, { kind: POST_KIND, slot: 'nhtbebcwhozq4', body: text('hi') });
   assert.equal(check(post).valid, true);
   assert.match(reason(check(record(dave, { kind: POST_KIND, slot: 'xwq3d6cfhzcfu', body: text('yes', on(post)) }))), /body: unknown member parent/, 'a post is never a comment');
@@ -246,6 +246,10 @@ test('the body follows its kind: required fields, no others, each of its type al
   assert.equal(profile({ ...face, size: MAX_AVATAR_BYTES }).valid, true);
   assert.match(reason(profile({ ...face, size: MAX_AVATAR_BYTES + 1 })), /body.avatar.size: must be at most 131072/);
   assert.match(reason(profile({ ...face, full })), /body.avatar: unknown member full/);
+  // A profile may be in a space, so its pictures may be encrypted (13 §1.1).
+  const secret = formatKey('chacha20poly1305', new Uint8Array(32));
+  const banner = { ...face, secret, full: { ...full, secret } };
+  assert.equal(check(record(dave, { kind: K.profile, slot: '', body: { avatar: { ...face, size: 1_000, secret }, banner } })).valid, true);
   assert.match(reason(post(text('hi', { media: [{ ...paper, type: 'docx' }] }))), /body.media\[0\].type: must match the pattern/);
   for (const [k, v] of Object.entries({ width: 3, durationMs: 1000, thumbhash: photo.thumbhash, poster })) assert.match(reason(post(text('hi', { media: [{ ...paper, [k]: v }] }))), new RegExp(`unknown member ${k}`));
   assert.match(reason(post(text('hi', { media: [{ ...photo, name: 'a.jpg' }] }))), /body.media\[0\]: unknown member name/);

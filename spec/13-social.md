@@ -1,15 +1,13 @@
 # 13 Social media
 
-**TL;DR:** the kinds a social app is made of: profiles, posts, comments,
-reactions, reposts and payment methods, and the queries that make feeds of
-them. Reactions and reposts are of anything with a URI: a record, a person, a
-web page.
+**TL;DR:** the kinds a social app is made of: profiles, follows, posts,
+comments, reactions, reposts and payment methods, and the queries that make
+feeds of them. Reactions and reposts are of anything with a URI: a record, a
+person, a web page.
 
 Fields these kinds share, media, custom emoji and facets are in
 [08](08-conventions.md); the kinds' ids are in
-[04 §7](04-records.md#7-kinds-this-specification-defines). What people follow
-isn't a kind here yet ([to do](../docs/todo.md#standard-kinds)): `<follow>`
-below is any kind whose slot is the identity followed.
+[04 §7](04-records.md#7-kinds-this-specification-defines).
 
 **In a space**, everything about a record stays with it: a comment on, a
 reaction to or a repost of a record in a space SHOULD be in that space
@@ -20,7 +18,7 @@ address to everyone.
 
 Who an identity is. Slot `""`; bio in `content`. Fields: `name`, `avatar` and
 `banner` (an `avatar` and an `image`, [08 §3](08-conventions.md#3-media)),
-`website`, `bot`. How to pay its author is in their payment methods (§7), so a
+`website`, `bot`. How to pay its author is in their payment methods (§8), so a
 profile stays small.
 
 ```json
@@ -36,6 +34,7 @@ profile stays small.
         "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
         "cid": { "type": "cid" },
         "size": { "type": "integer", "min": 1, "max": 131072 },
+        "secret": { "type": "key", "role": ["file"] },
         "width": { "type": "integer", "min": 1 },
         "height": { "type": "integer", "min": 1 },
         "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
@@ -50,6 +49,7 @@ profile stays small.
         "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
         "cid": { "type": "cid" },
         "size": { "type": "integer", "min": 1, "max": 524288 },
+        "secret": { "type": "key", "role": ["file"] },
         "width": { "type": "integer", "min": 1 },
         "height": { "type": "integer", "min": 1 },
         "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
@@ -61,6 +61,7 @@ profile stays small.
             "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
+            "secret": { "type": "key", "role": ["file"] },
             "width": { "type": "integer", "min": 1 },
             "height": { "type": "integer", "min": 1 }
           },
@@ -84,7 +85,55 @@ profile stays small.
 }
 ```
 
-## 2. Posts
+### 1.1 In a space
+
+A member MAY have another profile in a space, at an address of its own
+([10 §2](10-spaces.md#2-records-in-a-space)).
+
+- In the space, clients SHOULD show it in place of the public one. For someone
+  without one there, such as a `reader`, who can't publish it, they show the
+  public one.
+- It replaces the public one whole. Clients MUST NOT fill in what it lacks from
+  the public one: it may have been left out on purpose.
+- Clients MUST NOT show it outside the space.
+- Its pictures are encrypted as any file in a space is
+  ([06 §5](06-encryption.md#5-encrypted-files)).
+
+Payment methods (§8) in a space work the same way.
+
+## 2. Follows
+
+A **follow** says that its author follows an identity, which is its slot. The
+body is empty. To unfollow, delete it.
+
+```json
+{
+  "name": "follow",
+  "storage": "addressable",
+  "slot": { "type": "identity" },
+  "body": { "type": "object", "fields": {} }
+}
+```
+
+| Finds | Query |
+| --- | --- |
+| Whom someone follows | `{"kind": <follow>, "author": <them>}` |
+| Someone's followers | `{"kind": <follow>, "slot": <them>}`; counted, how many |
+| Which of someone's followers one follows | `{"kind": <follow>, "slot": <them>, "author": {"$in": {"$from": {"kind": <follow>, "author": <me>}, "$select": "slot"}}}`; with oneself as `<them>`, who follows back |
+| Whom of a page's authors one follows | an include by `slot` ([05 §2.9](05-relays.md#29-includes)) |
+
+- `published` says since when.
+- It goes to the homes of whom it's of too
+  ([14 §3](14-homes.md#3-publishing)), so they are told, and
+  can find their followers there.
+- **To follow in private**, put it in a personal space
+  ([10 §1.1](10-spaces.md#11-owners)). It then goes nowhere else, and tells
+  no one.
+- What else an app keeps of someone followed, such as a name of one's own for
+  them, or whether to show their reposts, is private data
+  ([08 §9](08-conventions.md#9-private-data)).
+
+## 3. Posts
 
 A **post** starts a thread and answers nothing. Its slot is random
 ([08 §4](08-conventions.md#4-storage-references-and-slots)).
@@ -100,7 +149,7 @@ account elsewhere, and `mentions` and `topics` stay what queries find.
   "content": "🚀 Thanks @ivy and @fiatjaf: ankh.dev/why #Quantum :blobcat:",
   "mentions": ["did:key:uoCQ1CJy…dKsw", "nostr:npub180cvv07t…jh6w6"],
   "topics": ["quantum"],
-  "emojis": [{ "name": "blobcat", "url": "https://emoji.example/blobcat.webp", "type": "image/webp", "cid": "bafkreiddd4…k2", "size": 8412, "width": 128, "height": 128, "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI" }],
+  "emojis": [{ "name": "blobcat", "url": "https://emoji.example/blobcat.webp", "type": "image/webp", "cid": "bafkreiddd4…k2", "size": 8412, "width": 128, "height": 128 }],
   "facets": [
     { "start": 9, "end": 13, "feature": { "variant": "mention", "uri": "did:key:uoCQ1CJy…dKsw" } },
     { "start": 18, "end": 26, "feature": { "variant": "mention", "uri": "nostr:npub180cvv07t…jh6w6" } },
@@ -222,11 +271,9 @@ account elsewhere, and `mentions` and `topics` stay what queries find.
         "secret": { "type": "key", "role": ["file"] },
         "width": { "type": "integer", "min": 1 },
         "height": { "type": "integer", "min": 1 },
-        "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
-        "alt": { "type": "string", "max": 4000 },
         "name": { "type": "string", "min": 1, "max": 64, "pattern": "[\\p{L}\\p{M}\\p{N}_\\-]+" }
       },
-      "required": ["url", "type", "cid", "size", "width", "height", "thumbhash", "name"]
+      "required": ["url", "type", "cid", "size", "width", "height", "name"]
     },
     "facet": {
       "type": "object",
@@ -279,7 +326,7 @@ account elsewhere, and `mentions` and `topics` stay what queries find.
 }
 ```
 
-## 3. Comments
+## 4. Comments
 
 A **comment** answers one thing, a record of any kind or something outside
 Ankh, by its URI ([04 §4.3](04-records.md#43-references-to-records)), and adds
@@ -413,11 +460,9 @@ three fields to a post's:
         "secret": { "type": "key", "role": ["file"] },
         "width": { "type": "integer", "min": 1 },
         "height": { "type": "integer", "min": 1 },
-        "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
-        "alt": { "type": "string", "max": 4000 },
         "name": { "type": "string", "min": 1, "max": 64, "pattern": "[\\p{L}\\p{M}\\p{N}_\\-]+" }
       },
-      "required": ["url", "type", "cid", "size", "width", "height", "thumbhash", "name"]
+      "required": ["url", "type", "cid", "size", "width", "height", "name"]
     },
     "facet": {
       "type": "object",
@@ -473,7 +518,7 @@ three fields to a post's:
 }
 ```
 
-## 4. Reactions
+## 5. Reactions
 
 A **reaction** is all of an author's reactions to one thing, its `subject`: a
 record of any kind, an identity, or anything else with a URI.
@@ -482,7 +527,7 @@ record of any kind, an identity, or anything else with a URI.
 "body": {
   "subject": "ankh:did:key:uoCQ1CJy…dKsw/<post>/nhtbebcwhozq4",
   "reactions": ["❤️", "bafkreiddd4…k2"],
-  "emojis": [{ "name": "blobcat", "url": "https://emoji.example/blobcat.webp", "type": "image/webp", "cid": "bafkreiddd4…k2", "size": 8412, "width": 128, "height": 128, "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI" }],
+  "emojis": [{ "name": "blobcat", "url": "https://emoji.example/blobcat.webp", "type": "image/webp", "cid": "bafkreiddd4…k2", "size": 8412, "width": 128, "height": 128 }],
   "mentions": ["did:key:uoCQ1CJy…dKsw"],
   "refs": [{ "uri": "ankh:did:key:uoCQ1CJy…dKsw/<post>/nhtbebcwhozq4", "id": "bafkreiaaa3…a4" }]
 }
@@ -540,11 +585,9 @@ reaction per person shows the first.
         "secret": { "type": "key", "role": ["file"] },
         "width": { "type": "integer", "min": 1 },
         "height": { "type": "integer", "min": 1 },
-        "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
-        "alt": { "type": "string", "max": 4000 },
         "name": { "type": "string", "min": 1, "max": 64, "pattern": "[\\p{L}\\p{M}\\p{N}_\\-]+" }
       },
-      "required": ["url", "type", "cid", "size", "width", "height", "thumbhash", "name"]
+      "required": ["url", "type", "cid", "size", "width", "height", "name"]
     }
   },
   "body": {
@@ -577,17 +620,17 @@ reaction per person shows the first.
 Reactions to messages need a kind of their own
 ([to do](../docs/todo.md#messages)): these are public, or a space's.
 
-## 5. Reposts
+## 6. Reposts
 
 A **repost** passes something on to its author's followers. `subject`,
-`mentions` and `refs` are as in a reaction (§4), so each thing is reposted
+`mentions` and `refs` are as in a reaction (§5), so each thing is reposted
 once by each author. It holds nothing of the subject: a reader fetches that, by
 the relays in `refs` if need be.
 
 - To take it back, delete it. To repost it again, as new, delete it and
   publish another: feeds go by `published`, which edits keep
   ([04 §4.5](04-records.md#45-order)).
-- A repost with something to say is a post with a `quote` (§2).
+- A repost with something to say is a post with a `quote` (§3).
 
 ```json
 {
@@ -619,7 +662,7 @@ the relays in `refs` if need be.
 }
 ```
 
-## 6. Feeds
+## 7. Feeds
 
 A home feed is one query: posts and reposts by those someone follows
 ([05 §2.3](05-relays.md#23-joins)), with what was reposted or quoted, the
@@ -639,15 +682,21 @@ profiles of everyone who wrote any of it, and the reader's own reactions to it
   ] }
 ```
 
+- Private follows (§2) are only in a feed that asks for them: an `$or` of two
+  conditions on `author`, the second's subquery naming their `space`.
+- **In a space**, filters name it, in subqueries and includes too. For
+  profiles, include the public ones as well, for members who have none there
+  (§1.1).
 - What several people reposted comes once for each. Clients SHOULD show it
   once.
-- **Notifications** are what mentions the reader, whatever its kind, on each of
-  the reader's homes ([14 §4](14-homes.md#4-reading)):
-  `{"body.mentions": <me>}`. Mentions are their authors' claims, so clients
-  SHOULD check that a comment, reaction or repost is of something of the
-  reader's before saying so.
+- **Notifications** are what mentions the reader, whatever its kind, and
+  follows of them, on each of the reader's homes
+  ([14 §4](14-homes.md#4-reading)):
+  `{"$or": [{"body.mentions": <me>}, {"kind": <follow>, "slot": <me>}]}`.
+  Mentions are their authors' claims, so clients SHOULD check that a comment,
+  reaction or repost is of something of the reader's before saying so.
 
-## 7. Payment methods
+## 8. Payment methods
 
 Slot `""`. `methods` lists how to pay the author, each a URI of its
 scheme's own, the one to use first first: `lightning:` with a Lightning

@@ -795,17 +795,18 @@ A deletion that names an identity deletes these, if `published` ≤ its own:
 | `auth` | `bafkreigajx7wow6ml5yhvoflkdngzhykrrisenvyulgjewzihcfn57dj44` | regular | [12 §1](12-http-auth.md#1-the-auth-record) |
 | `space` | `bafkreigi5su2sozicslzrdmc5z347tnnr7kbab5sh5qknpmofwb7zxowva` | addressable, the owner's choice | [10 §1](10-spaces.md#1-the-space-record) |
 | `member` | `bafkreic2ovcjzljh7rbuj3pebtsc3h4ewya4q7upsp6dqrrh6r5o44t2ju` | addressable, the member's identity | [10 §3](10-spaces.md#3-members) |
-| `profile` | `bafkreicfgmrywtnd4pijjpsknsohqjxjmmpul6o6czpldaqkd2hb6exdim` | addressable, `""` | [13 §1](13-social.md#1-profiles) |
-| `payment-methods` | `bafkreierof6ocz3n2yjdufzirvseejmat6m44vs5zvly4t6crpqnn7ojlm` | addressable, `""` | [13 §7](13-social.md#7-payment-methods) |
+| `profile` | `bafkreiec7v3v267itnj5m45gp6jldvrv2m4sb7svirjvgftcgb7ooqjjgm` | addressable, `""` | [13 §1](13-social.md#1-profiles) |
+| `follow` | `bafkreiaswxzulgkamoszvkst7agevwh744g25o2pniwfjjfher2thm3jum` | addressable, the identity followed | [13 §2](13-social.md#2-follows) |
+| `payment-methods` | `bafkreierof6ocz3n2yjdufzirvseejmat6m44vs5zvly4t6crpqnn7ojlm` | addressable, `""` | [13 §8](13-social.md#8-payment-methods) |
 | `kind-info` | `bafkreidzomchbirvhaefg3jjy6v3zlir7rqte5p67xoe5pncgxoivlvl24` | addressable, the kind it describes | §7.1 |
 | `encryption-key` | `bafkreidfminih7m5he6p4wyax42g7vimlxhs2ks63tojnofhhg64aglc2i` | addressable, the name of the key | [06 §1](06-encryption.md#1-encryption-keys) |
 | `channel-message` | `bafkreiccgsx3dcpmvasnyghmgtenkra26fryqvvx3ezuepnpqgpzttms64` | regular | [09 §2](09-channels.md#2-the-channel-message-kind) |
 | `wrap` | `bafkreicgydnwckku547bccwn4ncantvhab3xbqq3sm64xjmwglfjhclxgm` | regular, by nobody | [06 §3](06-encryption.md#3-wraps) |
-| `message` | `bafkreiftakuvpzlkte2kzm2qjwbf566px3vnfjiwwkry3fa7u76j5goe2i` | regular, never published | [06 §4](06-encryption.md#4-messages) |
-| `post` | `bafkreiek5kidml2ogjppv43ybsjrjcvuffdn5n6ywvjexswl2mwdnlg6dm` | addressable, random | [13 §2](13-social.md#2-posts) |
-| `comment` | `bafkreib2j4nf23dycbsqsystiowmbgwdv6ujrnuikv4aqkjqihnpfga4sq` | addressable, random | [13 §3](13-social.md#3-comments) |
-| `reaction` | `bafkreifpffelxmzappckk5epnd5yefmvstgb6p4kfox4tysm6rmtvzarci` | addressable, made from its subject | [13 §4](13-social.md#4-reactions) |
-| `repost` | `bafkreifl6i44xukdnq7qf4kgmabq6e2pfohr4sc2mvulzryxxbexmxx2n4` | addressable, made from its subject | [13 §5](13-social.md#5-reposts) |
+| `message` | `bafkreiegtzs2ea67xefnwbx32qgcuedsbk4mqlafbwjbyepquqpkbqhgs4` | regular, never published | [06 §4](06-encryption.md#4-messages) |
+| `post` | `bafkreih4g5o7h63fhcucuvt6sne63web5hiexvnztqciwryqdtlm4doxku` | addressable, random | [13 §3](13-social.md#3-posts) |
+| `comment` | `bafkreic6ydc6etpfwi3sjc2u62uc7cgsz2zq4ajtjuz75tfcvgwbfmlady` | addressable, random | [13 §4](13-social.md#4-comments) |
+| `reaction` | `bafkreib6ytf5adrq3jp5bjwx7qyowqi3x6durvdyekgtknww6e7icjwg2a` | addressable, made from its subject | [13 §5](13-social.md#5-reactions) |
+| `repost` | `bafkreifl6i44xukdnq7qf4kgmabq6e2pfohr4sc2mvulzryxxbexmxx2n4` | addressable, made from its subject | [13 §6](13-social.md#6-reposts) |
 | `site` | `bafkreiguxjekpsmiy2nqdu6lacw5ryavlcionj3wcsnuefgf23cgrosrzi` | addressable, `""` or the site's name | [11 §1](11-sites.md#1-the-site-record) |
 | `homes` | `bafkreih425p2ik36mwaoxw3dynsdy5quy52o6vwasstwevpsbxwi36g4hy` | addressable, `""` | [14 §1](14-homes.md#1-the-homes-record) |
 

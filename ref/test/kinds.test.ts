@@ -19,6 +19,7 @@ import {
   HOMES_KIND,
   PAYMENT_METHODS_KIND,
   POST_KIND,
+  FOLLOW_KIND,
   PROFILE_KIND,
   REACTION_KIND,
   REPOST_KIND,
@@ -58,16 +59,17 @@ test('the kinds the spec defines have the ids it lists (04 §3.7, §7)', () => {
   assert.equal(KEY_KIND, 'bafkreighfywmsde5k5p6xnrh5kdxkv3w4e2gnhexfvqnenbojgn7i3bolm');
   assert.equal(DELETION_KIND, 'bafkreiaotke7h5ldz6s7lkpyqsifiaexb4lvkaemgc7u67evkiecw7ui2e');
   assert.equal(AUTH_KIND, 'bafkreigajx7wow6ml5yhvoflkdngzhykrrisenvyulgjewzihcfn57dj44');
-  assert.equal(PROFILE_KIND, 'bafkreicfgmrywtnd4pijjpsknsohqjxjmmpul6o6czpldaqkd2hb6exdim');
+  assert.equal(PROFILE_KIND, 'bafkreiec7v3v267itnj5m45gp6jldvrv2m4sb7svirjvgftcgb7ooqjjgm');
+  assert.equal(FOLLOW_KIND, 'bafkreiaswxzulgkamoszvkst7agevwh744g25o2pniwfjjfher2thm3jum');
   assert.equal(PAYMENT_METHODS_KIND, 'bafkreierof6ocz3n2yjdufzirvseejmat6m44vs5zvly4t6crpqnn7ojlm');
   assert.equal(ENCRYPTION_KEY_KIND, 'bafkreidfminih7m5he6p4wyax42g7vimlxhs2ks63tojnofhhg64aglc2i');
   assert.equal(CHANNEL_MESSAGE_KIND, 'bafkreiccgsx3dcpmvasnyghmgtenkra26fryqvvx3ezuepnpqgpzttms64');
   assert.equal(WRAP_KIND, 'bafkreicgydnwckku547bccwn4ncantvhab3xbqq3sm64xjmwglfjhclxgm');
-  assert.equal(MESSAGE_KIND, 'bafkreiftakuvpzlkte2kzm2qjwbf566px3vnfjiwwkry3fa7u76j5goe2i');
+  assert.equal(MESSAGE_KIND, 'bafkreiegtzs2ea67xefnwbx32qgcuedsbk4mqlafbwjbyepquqpkbqhgs4');
   assert.equal(KIND_INFO_KIND, 'bafkreidzomchbirvhaefg3jjy6v3zlir7rqte5p67xoe5pncgxoivlvl24');
-  assert.equal(POST_KIND, 'bafkreiek5kidml2ogjppv43ybsjrjcvuffdn5n6ywvjexswl2mwdnlg6dm');
-  assert.equal(COMMENT_KIND, 'bafkreib2j4nf23dycbsqsystiowmbgwdv6ujrnuikv4aqkjqihnpfga4sq');
-  assert.equal(REACTION_KIND, 'bafkreifpffelxmzappckk5epnd5yefmvstgb6p4kfox4tysm6rmtvzarci');
+  assert.equal(POST_KIND, 'bafkreih4g5o7h63fhcucuvt6sne63web5hiexvnztqciwryqdtlm4doxku');
+  assert.equal(COMMENT_KIND, 'bafkreic6ydc6etpfwi3sjc2u62uc7cgsz2zq4ajtjuz75tfcvgwbfmlady');
+  assert.equal(REACTION_KIND, 'bafkreib6ytf5adrq3jp5bjwx7qyowqi3x6durvdyekgtknww6e7icjwg2a');
   assert.equal(REPOST_KIND, 'bafkreifl6i44xukdnq7qf4kgmabq6e2pfohr4sc2mvulzryxxbexmxx2n4');
   assert.equal(SITE_KIND, 'bafkreiguxjekpsmiy2nqdu6lacw5ryavlcionj3wcsnuefgf23cgrosrzi');
   assert.equal(HOMES_KIND, 'bafkreih425p2ik36mwaoxw3dynsdy5quy52o6vwasstwevpsbxwi36g4hy');
@@ -96,7 +98,7 @@ test('the spec\'s example definitions are valid, and index what they say', () =>
     quote: ['exact'],
     language: ['exact'],
   });
-  // What a comment answers and what is above it are URIs; refs isn't indexed (04 §4.3, 13 §3).
+  // What a comment answers and what is above it are URIs; refs isn't indexed (04 §4.3, 13 §4).
   assert.deepEqual(Object.fromEntries(indexOf(COMMENT_DEFINITION)), {
     content: ['text'],
     mentions: ['exact'],

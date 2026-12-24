@@ -649,7 +649,7 @@ record. Any other is `invalid`:
 | `id`, `meta.uri`, `meta.address` | | what a record refers to |
 | `author` | one `kind` and one `slot` | authors' profiles |
 | `slot` | one `kind` and one `author` | whom of the page's authors someone follows |
-| `body.<field>` | one `kind` and one `author` | someone's reactions to the page ([13 §4](13-social.md#4-reactions)) |
+| `body.<field>` | one `kind` and one `author` | someone's reactions to the page ([13 §5](13-social.md#5-reactions)) |
 | `slot` | one `kind`, whose slot is made `from` its `author` ([04 §3.2](04-records.md#32-definitions)) | key records |
 
 "One" is the value, or `$eq` with it. With `author`, `slot` or a body field,

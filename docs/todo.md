@@ -144,8 +144,7 @@ enough, or is a way to compare two sets needed too, as
 ### Standard kinds
 
 Definitions for what Nostr's common kinds do, with `kind-info` and their
-problems fixed. Follows first, as every feed joins them
-([13 §6](../spec/13-social.md#6-feeds)); reports; sets of custom emoji to pick
+problems fixed: reports; mutes; sets of custom emoji to pick
 from ([08 §3.1](../spec/08-conventions.md#31-custom-emoji)); and approvals for
 moderation. Porting them also tests the schema and its limits.
 

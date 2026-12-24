@@ -88,7 +88,7 @@ test('ranges, nested paths, $exists and $not', () => {
   assert.deepEqual(ids(s.query({ where: { kind: K.article, published: { $gt: wide.published } } })), ids([narrow, plain]));
 });
 
-test('comments: a thread by its first URI, replies by their parent, and what is under any comment by its URI in ancestors (13 §3)', () => {
+test('comments: a thread by its first URI, replies by their parent, and what is under any comment by its URI in ancestors (13 §4)', () => {
   const s = world();
   const page = 'https://example.com/why-ankh';
   const hello = post(ana, { kind: K.post, slot: 'ujjpzt4egdc3m', body: text('hello') });

@@ -334,6 +334,12 @@
                 "min": 1,
                 "max": 131072
               },
+              "secret": {
+                "type": "key",
+                "role": [
+                  "file"
+                ]
+              },
               "width": {
                 "type": "integer",
                 "min": 1
@@ -382,6 +388,12 @@
                 "min": 1,
                 "max": 524288
               },
+              "secret": {
+                "type": "key",
+                "role": [
+                  "file"
+                ]
+              },
               "width": {
                 "type": "integer",
                 "min": 1
@@ -417,6 +429,12 @@
                   "size": {
                     "type": "integer",
                     "min": 1
+                  },
+                  "secret": {
+                    "type": "key",
+                    "role": [
+                      "file"
+                    ]
                   },
                   "width": {
                     "type": "integer",
@@ -484,7 +502,7 @@
           }
         }
       },
-      "id": "bafkreicfgmrywtnd4pijjpsknsohqjxjmmpul6o6czpldaqkd2hb6exdim",
+      "id": "bafkreiec7v3v267itnj5m45gp6jldvrv2m4sb7svirjvgftcgb7ooqjjgm",
       "indexes": {
         "body.name": [
           "prefix",
@@ -494,6 +512,22 @@
           "text"
         ]
       }
+    },
+    {
+      "name": "follow (the spec's)",
+      "definition": {
+        "name": "follow",
+        "storage": "addressable",
+        "slot": {
+          "type": "identity"
+        },
+        "body": {
+          "type": "object",
+          "fields": {}
+        }
+      },
+      "id": "bafkreiaswxzulgkamoszvkst7agevwh744g25o2pniwfjjfher2thm3jum",
+      "indexes": {}
     },
     {
       "name": "payment-methods (the spec's)",
@@ -1191,15 +1225,6 @@
                 "type": "integer",
                 "min": 1
               },
-              "thumbhash": {
-                "type": "base64url",
-                "min": 23,
-                "max": 48
-              },
-              "alt": {
-                "type": "string",
-                "max": 4000
-              },
               "name": {
                 "type": "string",
                 "min": 1,
@@ -1215,7 +1240,6 @@
               "secret",
               "width",
               "height",
-              "thumbhash",
               "name"
             ]
           },
@@ -1322,7 +1346,7 @@
           ]
         }
       },
-      "id": "bafkreiftakuvpzlkte2kzm2qjwbf566px3vnfjiwwkry3fa7u76j5goe2i",
+      "id": "bafkreiegtzs2ea67xefnwbx32qgcuedsbk4mqlafbwjbyepquqpkbqhgs4",
       "indexes": {
         "body.to": [
           "exact"
@@ -1669,15 +1693,6 @@
                 "type": "integer",
                 "min": 1
               },
-              "thumbhash": {
-                "type": "base64url",
-                "min": 23,
-                "max": 48
-              },
-              "alt": {
-                "type": "string",
-                "max": 4000
-              },
               "name": {
                 "type": "string",
                 "min": 1,
@@ -1692,7 +1707,6 @@
               "size",
               "width",
               "height",
-              "thumbhash",
               "name"
             ]
           },
@@ -1886,7 +1900,7 @@
           ]
         }
       },
-      "id": "bafkreiek5kidml2ogjppv43ybsjrjcvuffdn5n6ywvjexswl2mwdnlg6dm",
+      "id": "bafkreih4g5o7h63fhcucuvt6sne63web5hiexvnztqciwryqdtlm4doxku",
       "indexes": {
         "body.content": [
           "text"
@@ -2245,15 +2259,6 @@
                 "type": "integer",
                 "min": 1
               },
-              "thumbhash": {
-                "type": "base64url",
-                "min": 23,
-                "max": 48
-              },
-              "alt": {
-                "type": "string",
-                "max": 4000
-              },
               "name": {
                 "type": "string",
                 "min": 1,
@@ -2268,7 +2273,6 @@
               "size",
               "width",
               "height",
-              "thumbhash",
               "name"
             ]
           },
@@ -2493,7 +2497,7 @@
           ]
         }
       },
-      "id": "bafkreib2j4nf23dycbsqsystiowmbgwdv6ujrnuikv4aqkjqihnpfga4sq",
+      "id": "bafkreic6ydc6etpfwi3sjc2u62uc7cgsz2zq4ajtjuz75tfcvgwbfmlady",
       "indexes": {
         "body.content": [
           "text"
@@ -2568,15 +2572,6 @@
                 "type": "integer",
                 "min": 1
               },
-              "thumbhash": {
-                "type": "base64url",
-                "min": 23,
-                "max": 48
-              },
-              "alt": {
-                "type": "string",
-                "max": 4000
-              },
               "name": {
                 "type": "string",
                 "min": 1,
@@ -2591,7 +2586,6 @@
               "size",
               "width",
               "height",
-              "thumbhash",
               "name"
             ]
           }
@@ -2681,7 +2675,7 @@
           ]
         }
       },
-      "id": "bafkreifpffelxmzappckk5epnd5yefmvstgb6p4kfox4tysm6rmtvzarci",
+      "id": "bafkreib6ytf5adrq3jp5bjwx7qyowqi3x6durvdyekgtknww6e7icjwg2a",
       "indexes": {
         "body.subject": [
           "exact"
@@ -3500,15 +3494,6 @@
                 "type": "integer",
                 "min": 1
               },
-              "thumbhash": {
-                "type": "base64url",
-                "min": 23,
-                "max": 48
-              },
-              "alt": {
-                "type": "string",
-                "max": 4000
-              },
               "name": {
                 "type": "string",
                 "min": 1,
@@ -3523,7 +3508,6 @@
               "size",
               "width",
               "height",
-              "thumbhash",
               "name"
             ]
           },
@@ -3745,7 +3729,7 @@
           ]
         }
       },
-      "id": "bafkreicenaqyexxxpj44npxfyfavdllpivc22ttikhouvllsaduegugyvy",
+      "id": "bafkreiapgibt2k6jvjjkiiqmseh3jbjdptck4xb6ov7kgrkdyxarjwvl7q",
       "indexes": {
         "body.content": [
           "text"
@@ -3907,27 +3891,6 @@
           "text"
         ]
       }
-    },
-    {
-      "name": "follow (the vectors')",
-      "definition": {
-        "name": "follow",
-        "storage": "addressable",
-        "slot": {
-          "type": "identity"
-        },
-        "body": {
-          "type": "object",
-          "fields": {
-            "petname": {
-              "type": "string",
-              "max": 64
-            }
-          }
-        }
-      },
-      "id": "bafkreic547dtj4zmme6n5mrcti7y2mltfszy2tnecruyi4a7n4qay6lf6e",
-      "indexes": {}
     },
     {
       "name": "bookmark (the vectors')",

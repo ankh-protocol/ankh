@@ -559,7 +559,7 @@ separate `accounts` field, and leaving accounts elsewhere unindexed.
 **A profile is a name, two pictures, a website and a bio; how to pay its
 author is `payment-methods`, a list of URIs**
 ([13 §1](../spec/13-social.md#1-profiles),
-[§7](../spec/13-social.md#7-payment-methods)).
+[§8](../spec/13-social.md#8-payment-methods)).
 
 - Every feed fetches profiles, and few readers pay. Methods kept apart
   leave the profile about the same size for everyone.
@@ -571,8 +571,34 @@ author is `payment-methods`, a list of URIs**
 - One `website`, not a list of links: accounts elsewhere want verifying,
   which isn't designed yet ([to do](todo.md#names)).
 
+**In a space, a member may have another, which replaces the public one whole**
+([13 §1.1](../spec/13-social.md#11-in-a-space)). People go by other names in a
+book club than at work. Merging the two field by field would fill in a bio left
+out on purpose, and no field could say that it's meant to be missing. The cost:
+what both have is written twice, and a change to one isn't one to the other.
+
 Rejected for now: a name on a domain (NIP-05's), until it's decided which
 web standard names an identity ([to do](todo.md#names)).
+
+### A follow is only its slot
+
+**A follow's slot is the identity, and its body is empty**
+([13 §2](../spec/13-social.md#2-follows)).
+
+- Every feed joins them, so they are small, and one kind that never needs a
+  successor. More about someone followed can be a kind of its own, with the same
+  slot.
+- No relay hints: they go stale, and [homes](../spec/14-homes.md) say where
+  someone is, in one record that they keep current.
+- No name of one's own for them, nor what to show of theirs: these are settings,
+  and would be public.
+- No `mentions`, which would repeat the slot. Notifications ask for follows by
+  slot.
+- A private one is the same kind in a personal space.
+
+Rejected: following topics, or accounts elsewhere by URI. A feed finds records
+by `author`, so it would find nothing of theirs. An account that is bridged has
+an identity, and is followed by that.
 
 ### Media are images, videos, sounds and files
 
@@ -655,7 +681,7 @@ the author's hash.
 ### Posts and comments are two kinds
 
 **A post answers nothing; a comment answers anything, and lists everything
-above it** ([13 §3](../spec/13-social.md#3-comments)).
+above it** ([13 §4](../spec/13-social.md#4-comments)).
 
 - A feed is `{"kind": <post>}`. Nostr's kind 1 mixes both, so relays send
   every reply and clients drop them.
@@ -675,7 +701,7 @@ find a thread only from its first record.
 
 **A reaction or a repost names its `subject` by URI, and its slot is made from
 that; one reaction record holds all of its author's to that subject**
-([13 §4](../spec/13-social.md#4-reactions),
+([13 §5](../spec/13-social.md#5-reactions),
 [08 §4](../spec/08-conventions.md#4-storage-references-and-slots)).
 
 - A URI names records, people, web pages and Nostr events alike, as in `parent`
@@ -726,6 +752,9 @@ facets and reactions name it by its `cid`**
   that know none, and to search.
 - Reactions stay an array of strings, so a query finds `🔥` and a custom emoji
   the same way.
+
+- No ThumbHash or `alt`. `:blobcat:` stands in until it loads, and says what it
+  is. Its dimensions stay, so that a wide one doesn't move the line.
 
 The cost: a picture encoded again is another emoji. Rejected: `:name:` alone
 marking one, as in NIP-30, which would turn `10:30:45` into a question; and a
@@ -1770,8 +1799,7 @@ beside its URL** ([06 §5](../spec/06-encryption.md#5-encrypted-files)).
 **A kind says whether its files are encrypted.** Messages require it, so an app
 that forgets can't send one. Posts allow it, because one kind serves public
 posts and spaces: in a space it keeps the file from its server and from
-anyone with the URL. In public it hides little, and the spec advises against
-it. Profiles don't have it, as everyone loads avatars.
+anyone with the URL. In public it hides little. Profiles allow it for the same reason.
 
 The costs: an app can forget to encrypt in a space, and nothing refuses the
 post, since types can't compare fields. A web client needs script to show an

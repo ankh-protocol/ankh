@@ -79,7 +79,7 @@ Where a record goes depends on what it is:
 | Record | Goes to |
 | --- | --- |
 | Public | Each of its author's homes, and any relays the app uses |
-| One that names others in `mentions` ([08 §2](08-conventions.md#2-common-fields)), such as a comment | Also each of those people's homes |
+| One that names others in `mentions` ([08 §2](08-conventions.md#2-common-fields)), such as a comment, or in its slot, as a follow does ([13 §2](13-social.md#2-follows)) | Also each of those people's homes |
 | Sealed or by nobody, for a reader ([06 §3](06-encryption.md#3-wraps)) | Each of the reader's homes, instead of its author's |
 | In a space | The space's `relays` ([10 §1](10-spaces.md#1-the-space-record)), and nowhere else |
 | Of a kind that names its relays, such as a channel's messages ([09](09-channels.md)), an `auth` record, or a log ([08 §4](08-conventions.md#4-storage-references-and-slots)) | Those relays |
@@ -119,7 +119,7 @@ follows to show a feed. Homes are for what those relays lack:
   app's relays, since anyone can.
 
 **What others sent the user** is on the user's homes, so an app reads
-notifications ([13 §6](13-social.md#6-feeds)) and private messages from them.
+notifications ([13 §7](13-social.md#7-feeds)) and private messages from them.
 Ask each, as a sender may have reached only one, and show what comes first.
 
 **Relays** MAY do the same for their users, and get from the homes of those

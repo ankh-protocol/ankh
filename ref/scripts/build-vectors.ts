@@ -64,7 +64,7 @@ const clip = {
 const secretOf = (name: string) => formatKey('chacha20poly1305', seed(`vector/file/${name}`, 32));
 const LATER_SECRET = `u${b64u.encode(concat(varint(0x2000), seed('vector/file/later', 32)))}`;
 /** A custom emoji. */
-const blobcat = { name: 'blobcat', ...mediaFile('blobcat.webp', 'image/webp', 8_412), width: 128, height: 128, thumbhash: '1QcSHQRnh493V4dIh4eXh1h4kJUI' };
+const blobcat = { name: 'blobcat', ...mediaFile('blobcat.webp', 'image/webp', 8_412), width: 128, height: 128 };
 const without = (o: object, member: string) => Object.fromEntries(Object.entries(o).filter(([k]) => k !== member));
 
 // Sites (11).
@@ -1010,6 +1010,10 @@ function keyVectors() {
     { name: 'a member record by the owner, naming Ivy a writer: valid', record: ivyMember },
     { name: 'Ivy\'s post in the space: valid', record: ivyInClub },
     {
+      name: 'a profile in the space, its avatar encrypted, at another address than the public one: valid',
+      record: inClub(1, { at: 500_250, kind: K.profile, slot: '', body: { name: 'Heidi, who reads', avatar: { ...heidiAvatar, secret: secretOf('avatar.jpg') } } }),
+    },
+    {
       name: 'a reply in the space to Ivy\'s post, a reference with its space, and quoting her public post, a reference without one: valid',
       record: heidiInClub,
     },
@@ -1200,6 +1204,8 @@ function keyVectors() {
     { name: 'published in a window', query: { where: { kind: { $nin: [KEY_KIND] }, published: { $gte: at(150_000), $lt: at(390_000) } } } },
     { name: 'autocomplete on a profile name', query: { where: { kind: K.profile, 'body.name': { $prefix: 'hei' } } } },
     { name: 'a home feed: posts by the identities Heidi follows', query: { where: { kind: K.post, author: { $in: follows } } } },
+    { name: 'Ivy\'s followers', query: { where: { kind: K.follow, slot: ivy.identity } } },
+    { name: 'Ivy\'s notifications: what mentions her, and follows of her', query: { where: { $or: [{ 'body.mentions': ivy.identity }, { kind: K.follow, slot: ivy.identity }] } } },
     { name: 'full text over every kind\'s text paths: words in a profile\'s bio', query: { where: { $text: 'testing ankh' } } },
     { name: 'full text: a quoted phrase, its words together and in order', query: { where: { $text: '"testing ankh"' } } },
     { name: 'full text: the same words in another order are not the phrase', query: { where: { $text: '"ankh testing"' } } },
@@ -1282,6 +1288,7 @@ function keyVectors() {
     { name: 'posts with Heidi\'s reactions to them: a field the slot is made from, by one author', query: { where: { kind: K.post }, include: [{ where: { kind: K.reaction, author: id, 'body.subject': { $in: { $select: 'meta.uri' } } } }] } },
     { name: 'posts with Heidi\'s bookmarks of them: slots, by one author', query: { where: { kind: K.post }, include: [{ where: { kind: K.bookmark, author: id, slot: { $in: { $select: 'meta.address' } } } }] } },
     { name: 'posts and reposts by one author, with what was reposted and its author\'s profile', query: { where: { kind: { $in: [K.post, K.repost] }, author: id }, include: [{ where: { 'meta.uri': { $in: { $select: 'body.subject' } } } }, profiles] } },
+    { name: 'posts and comments in the space with their authors\' profiles there, and then their public ones, asked by Ivy', query: { where: { space: club, kind: { $in: [K.post, K.comment] } }, include: [{ where: { ...profiles.where, space: club } }, profiles] }, as: ivy.identity },
     { name: 'Heidi\'s key records with their keys: none, as her root signed them', query: { where: { kind: KEY_KIND, author: id }, include: [keys] } },
     { name: 'wraps to Ivy with their keys, asked by Ivy: none, as the key of a record by nobody is null', query: { where: { kind: K.wrap }, include: [keys] }, as: ivy.identity },
   ].map((q: { name: string; query: Record<string, unknown>; as?: string }) => {

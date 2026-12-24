@@ -102,9 +102,9 @@ enough to load unasked. One that isn't makes its record invalid
 | `width`, `height` | `integer` | image, video | yes | Pixels. |
 | `durationMs` | `integer` | video, audio | yes | Length. |
 | `name` | `string` | file | yes | File name, to show and to save it as: `minutes.pdf`. |
-| `thumbhash` | `base64url` | image | yes | A [ThumbHash](https://evanw.github.io/thumbhash/) to show until it loads. |
+| `thumbhash` | `base64url` | image | yes, but for a custom emoji (§3.1) | A [ThumbHash](https://evanw.github.io/thumbhash/) to show until it loads. |
 | `poster` | image | video | yes | The picture to show before it plays; its `thumbhash` stands for the video's. |
-| `alt` | `string` | all | no | Description for those who can't see, hear or open it. |
+| `alt` | `string` | all | no | Description for those who can't see, hear or open it. A custom emoji has none. |
 | `full` | object | image | no | The same picture, larger, of any size, for a reader who opens it: `url`, `type`, `cid`, `size`, `width` and `height`, all required, and `secret`. |
 | `renditions` | `array` | video | no | The same video, smaller, up to 8 of them, each with the members of `full`. |
 
@@ -144,10 +144,10 @@ banner), and `media`, a union whose `variant` says which, for a list of files.
 Fields are named for what they hold.
 
 Whether files may be encrypted, a kind says by `secret`: optional, as here, if
-its records can be public or in a space, like posts; required, in every
-object with a `cid`, if they're never public, like messages
+its records can be public or in a space, like posts and profiles; required, in
+every object with a `cid`, if they're never public, like messages
 ([06 §4](06-encryption.md#4-messages)); left out if its files are for
-everyone, like a profile's.
+everyone, like a site's icon.
 
 ```json
 {
@@ -159,6 +159,7 @@ everyone, like a profile's.
         "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
         "cid": { "type": "cid" },
         "size": { "type": "integer", "min": 1, "max": 131072 },
+        "secret": { "type": "key", "role": ["file"] },
         "width": { "type": "integer", "min": 1 },
         "height": { "type": "integer", "min": 1 },
         "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
@@ -204,11 +205,9 @@ everyone, like a profile's.
         "secret": { "type": "key", "role": ["file"] },
         "width": { "type": "integer", "min": 1 },
         "height": { "type": "integer", "min": 1 },
-        "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
-        "alt": { "type": "string", "max": 4000 },
         "name": { "type": "string", "min": 1, "max": 64, "pattern": "[\\p{L}\\p{M}\\p{N}_\\-]+" }
       },
-      "required": ["url", "type", "cid", "size", "width", "height", "thumbhash", "name"]
+      "required": ["url", "type", "cid", "size", "width", "height", "name"]
     },
     "media": {
       "type": "union",
@@ -312,22 +311,23 @@ everyone, like a profile's.
 
 ### 3.1 Custom emoji
 
-A **custom emoji** is a small picture in the place of a character. It is an
-`avatar` with a `name`, and in `emojis`, up to 32 of them:
+A **custom emoji** is a small picture in the place of a character. It has a
+`name`, which does for `thumbhash` and `alt`, and otherwise the members of an
+`avatar`. A record has up to 32, in `emojis`:
 
 ```json
 "emojis": [
-  { "name": "blobcat", "url": "https://emoji.example/blobcat.webp", "type": "image/webp", "cid": "bafkrei…", "size": 8412, "width": 128, "height": 128,
-    "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI", "alt": "A round yellow cat" }
+  { "name": "blobcat", "url": "https://emoji.example/blobcat.webp", "type": "image/webp", "cid": "bafkrei…", "size": 8412, "width": 128, "height": 128 }
 ]
 ```
 
 - **Its `cid` is which emoji it is.** An `emoji` facet (§8) and a reaction
-  ([13 §4](13-social.md#4-reactions)) name it by that, never by `name`, which
+  ([13 §5](13-social.md#5-reactions)) name it by that, never by `name`, which
   many may share. Of entries with the same `cid`, the first counts.
 - `name`: letters, digits, `_` and `-`. In `content` it's written `:name:`,
-  under its facet, which is what readers see until it loads, and in clients
-  that don't show custom emoji.
+  under its facet, which is what readers see until it loads, or if it can't be
+  shown, what screen readers say, and what clients show that don't show custom
+  emoji.
 - Clients show it as tall as the text around it, and MAY show a post of
   nothing else larger. They SHOULD let readers turn off those that move.
 - Encrypted ones, in a space or a message, each have a `cid` of their own, as
@@ -362,7 +362,7 @@ A **custom emoji** is a small picture in the place of a character. It is an
 - **A kind about one target** has one record per author and target, and
   deleting it undoes it ([04 §3.2](04-records.md#32-definitions)):
   - If the target can only be an identity, or only a kind, it's the slot: a
-    follow, a space's member, `kind-info`.
+    [follow](13-social.md#2-follows), a space's member, `kind-info`.
   - If it can be anything with a URI, it's in `subject`, and the slot is a
     `cid` made `from` `["body.subject"]`: reactions, reposts, reports. One kind
     is for people, records and the rest of the web alike. The URI itself may

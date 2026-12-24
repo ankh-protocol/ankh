@@ -1,4 +1,4 @@
-// Reactions and reposts (13 §4, §5).
+// Reactions and reposts (13 §5, §6).
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

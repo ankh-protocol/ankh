@@ -13,6 +13,7 @@ import {
   cidOf,
   kindOf,
   POST_DEFINITION,
+  FOLLOW_DEFINITION,
   REACTION_DEFINITION,
   slotFrom,
   Store,
@@ -29,8 +30,7 @@ const path = process.argv[3] ?? '/tmp/opencode/ankh-bench.db';
 for (const suffix of ['', '-wal', '-shm']) rmSync(path + suffix, { force: true });
 
 const statement: Definition = (({ slot: _, ...post }) => ({ ...post, name: 'statement', storage: 'regular' }) as Definition)(POST_DEFINITION);
-const follow: Definition = { name: 'follow', storage: 'addressable', slot: { type: 'identity' }, body: { type: 'object', fields: {} } };
-const KIND = { statement: kindOf(statement), reaction: kindOf(REACTION_DEFINITION), follow: kindOf(follow), post: kindOf(POST_DEFINITION) };
+const KIND = { statement: kindOf(statement), reaction: kindOf(REACTION_DEFINITION), follow: kindOf(FOLLOW_DEFINITION), post: kindOf(POST_DEFINITION) };
 
 const backend = new SqliteBackend(path);
 const store = new Store(() => T0 + 1e12, { backend, maxRead: { page: 5_000, set: 50_000 } });
@@ -38,7 +38,7 @@ const store = new Store(() => T0 + 1e12, { backend, maxRead: { page: 5_000, set:
 store.accepts = () => true;
 const owner = makeIdentity('bench/owner');
 store.publish(owner.issue(0));
-for (const d of [statement, follow]) {
+for (const d of [statement]) {
   const r = store.addDefinition(kindOf(d), definitionBytes(d));
   if (!r.ok) throw new Error(`definition refused: ${JSON.stringify(r)}`);
 }

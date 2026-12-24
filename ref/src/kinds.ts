@@ -329,12 +329,13 @@ const picture = (secrecy: Secrecy, max: number, more: Record<string, Type> = {})
 });
 
 /** 08 §3: a picture always shown small: an avatar or an icon. */
-const AVATAR: Type = picture('public', MAX_AVATAR_BYTES);
+const avatar = (secrecy: Secrecy): Type => picture(secrecy, MAX_AVATAR_BYTES);
 
-/** 08 §3: a custom emoji, shown as small as an avatar, with a name to write in its place: letters, digits, `_` and `-`. */
+/** 08 §3.1: a custom emoji, shown as small as an avatar, with a name to write in its place, and so no ThumbHash or `alt`: letters, digits, `_` and `-`. */
 const emoji = (secrecy: Secrecy): Type => ({
-  ...picture(secrecy, MAX_AVATAR_BYTES, { name: { type: 'string', min: 1, max: 64, pattern: '[\\p{L}\\p{M}\\p{N}_\\-]+' } }),
-  required: fileRequired(secrecy, 'width', 'height', 'thumbhash', 'name'),
+  type: 'object',
+  fields: { ...mediaFile(secrecy, 'image', MAX_AVATAR_BYTES), ...PIXELS, name: { type: 'string', min: 1, max: 64, pattern: '[\\p{L}\\p{M}\\p{N}_\\-]+' } },
+  required: fileRequired(secrecy, 'width', 'height', 'name'),
 });
 
 /** 08 §2: the custom emoji a record's facets or reactions name, each by its `cid`. */
@@ -386,7 +387,7 @@ export const PROFILE_DEFINITION: Definition = {
   name: 'profile',
   storage: 'addressable',
   slot: { type: 'string', max: 0 },
-  types: { avatar: AVATAR, image: image('public') },
+  types: { avatar: avatar('either'), image: image('either') },
   body: {
     type: 'object',
     fields: {
@@ -400,7 +401,15 @@ export const PROFILE_DEFINITION: Definition = {
   },
 };
 
-/** 13 §7: how to pay someone, as URIs of each scheme's own, the one to use first first. */
+/** 13 §2: that its author follows an identity, its slot. */
+export const FOLLOW_DEFINITION: Definition = {
+  name: 'follow',
+  storage: 'addressable',
+  slot: { type: 'identity' },
+  body: { type: 'object', fields: {} },
+};
+
+/** 13 §8: how to pay someone, as URIs of each scheme's own, the one to use first first. */
 export const PAYMENT_METHODS_DEFINITION: Definition = {
   name: 'payment-methods',
   storage: 'addressable',
@@ -439,7 +448,7 @@ export const SITE_DEFINITION: Definition = {
   name: 'site',
   storage: 'addressable',
   slot: { type: 'string', pattern: '([a-z0-9]+(-[a-z0-9]+)*)?' },
-  types: { avatar: AVATAR },
+  types: { avatar: avatar('public') },
   body: {
     type: 'object',
     fields: {
@@ -464,7 +473,7 @@ export const KIND_INFO_DEFINITION: Definition = {
   name: 'kind-info',
   storage: 'addressable',
   slot: { type: 'cid' },
-  types: { avatar: AVATAR },
+  types: { avatar: avatar('public') },
   body: {
     type: 'object',
     fields: {
@@ -604,7 +613,7 @@ const FACET: Type = facet({
 
 const FACETS: Type = { type: 'array', of: { type: 'ref', to: 'facet' }, max: 256 };
 
-/** 13 §2: a short post, which starts a thread and answers nothing. */
+/** 13 §3: a short post, which starts a thread and answers nothing. */
 export const POST_DEFINITION: Definition = {
   name: 'post',
   storage: 'addressable',
@@ -629,7 +638,7 @@ export const POST_DEFINITION: Definition = {
 };
 
 /**
- * 13 §3: a comment on a record of any kind, or on something outside Ankh:
+ * 13 §4: a comment on a record of any kind, or on something outside Ankh:
  * what it answers in `parent`, and every URI above it, the first of its
  * thread first and `parent` last, in `ancestors`; and how deep it is, 1 for
  * one that answers the first, in `depth`.
@@ -661,7 +670,7 @@ export const COMMENT_DEFINITION: Definition = {
 };
 
 /**
- * 13 §4: an author's reactions to one thing, a record, a person or anything
+ * 13 §5: an author's reactions to one thing, a record, a person or anything
  * else with a URI: each an emoji, or the `cid` of a custom one in `emojis`.
  */
 export const REACTION_DEFINITION: Definition = {
@@ -682,7 +691,7 @@ export const REACTION_DEFINITION: Definition = {
   },
 };
 
-/** 13 §5: a repost of one thing, of whatever a reaction may be to. */
+/** 13 §6: a repost of one thing, of whatever a reaction may be to. */
 export const REPOST_DEFINITION: Definition = {
   name: 'repost',
   storage: 'addressable',
@@ -733,6 +742,7 @@ export const MEMBER_KIND = kindOf(MEMBER_DEFINITION);
 
 /** The other kinds this specification defines (04 §7). */
 export const PROFILE_KIND = kindOf(PROFILE_DEFINITION);
+export const FOLLOW_KIND = kindOf(FOLLOW_DEFINITION);
 export const PAYMENT_METHODS_KIND = kindOf(PAYMENT_METHODS_DEFINITION);
 export const KIND_INFO_KIND = kindOf(KIND_INFO_DEFINITION);
 export const ENCRYPTION_KEY_KIND = kindOf(ENCRYPTION_KEY_DEFINITION);
@@ -754,6 +764,7 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   space: SPACE_DEFINITION,
   member: MEMBER_DEFINITION,
   profile: PROFILE_DEFINITION,
+  follow: FOLLOW_DEFINITION,
   'payment-methods': PAYMENT_METHODS_DEFINITION,
   'kind-info': KIND_INFO_DEFINITION,
   'encryption-key': ENCRYPTION_KEY_DEFINITION,

@@ -67,6 +67,7 @@ test('a custom emoji is a facet that names an entry of emojis by its cid (08 §8
   const post = (o: Body) => check(record(dan, { kind: K.post, slot: 'zq7vnfz2xw7md', body: text('hi', { emojis: [{ ...custom, ...o }] }) })).valid;
   for (const name of ['blobcat', 'party_parrot-2', 'गोभी', '猫']) assert.equal(post({ name }), true, name);
   for (const name of ['', ':blobcat:', 'blob cat', 'a'.repeat(65)]) assert.equal(post({ name }), false, name);
+  assert.equal(post({ alt: 'A cat' }), false, 'its name is its description');
   assert.equal(post({ size: 131_072 }), true);
   assert.equal(post({ size: 131_073 }), false, 'no larger than an avatar');
 });

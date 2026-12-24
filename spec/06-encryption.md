@@ -446,11 +446,9 @@ message it answers, `ankh:<author>/<id>`
         "secret": { "type": "key", "role": ["file"] },
         "width": { "type": "integer", "min": 1 },
         "height": { "type": "integer", "min": 1 },
-        "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
-        "alt": { "type": "string", "max": 4000 },
         "name": { "type": "string", "min": 1, "max": 64, "pattern": "[\\p{L}\\p{M}\\p{N}_\\-]+" }
       },
-      "required": ["url", "type", "cid", "size", "secret", "width", "height", "thumbhash", "name"]
+      "required": ["url", "type", "cid", "size", "secret", "width", "height", "name"]
     },
     "facet": {
       "type": "object",
@@ -577,9 +575,8 @@ Each chunk grows by a 16-byte tag, so the encrypted file has
 
 - Clients SHOULD encrypt files in spaces, where only the record is kept from
   others.
-- They SHOULD NOT in public records. It keeps the file only from a server that
-  hasn't seen the record, and readers have to decrypt it. They MUST NOT show
-  a file as private for having a `secret` there.
+- In a public record, it keeps the file only from a server that hasn't seen the
+  record. Clients MUST NOT show the file as private for having a `secret`.
 
 **What it doesn't hide:** from the server, about how big the file is, when,
 and from which network addresses it's uploaded and fetched. All readers of a
