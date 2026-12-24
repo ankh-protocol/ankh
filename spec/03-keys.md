@@ -196,7 +196,8 @@ Those that keep others' records freeze keys too:
 - When they see a new key of an author whose records they keep, they SHOULD
   get all of that author's key records ([05 §3](05-relays.md#3-keys)). A key
   can be revoked with no new one made, so they SHOULD also check now and then,
-  or subscribe.
+  or subscribe. They SHOULD ask one of the author's homes ([14](14-homes.md)),
+  as another relay may not have it, or not say.
 - What was sealed in another record, relays couldn't check. A client SHOULD
   show it as unverified if its key is compromised, unless it had it before
   ([06 §3](06-encryption.md#3-wraps)).

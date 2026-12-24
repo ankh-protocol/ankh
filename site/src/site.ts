@@ -44,6 +44,7 @@ export const PAGES: (Page | Group)[] = [
   { src: 'spec/11-sites.md', path: '/11-sites/' },
   { src: 'spec/12-http-auth.md', path: '/12-http-auth/' },
   { src: 'spec/13-social.md', path: '/13-social/' },
+  { src: 'spec/14-homes.md', path: '/14-homes/' },
   { group: 'Reference' },
   // Made from 04 §7's table and the definitions in the vectors; its links are
   // written as if it were in spec/.

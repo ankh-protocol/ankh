@@ -75,7 +75,8 @@ keys.
 
 - Not the latest `updated`: naming or revoking an old key doesn't make it
   current.
-- Of several relays' answers, the latest.
+- Of several relays' answers, the latest. Senders SHOULD ask a home of theirs
+  ([14](14-homes.md)), as another relay may not have it.
 - If it's `revoked`, or of an unsupported algorithm, there is none: MUST NOT
   encrypt to an older one. That's also why these records can't be deleted or
   expire.
@@ -278,8 +279,8 @@ name the kind inside, or always expire. Signers open it just the same.
 **Sending.** Have a signer sign the record, then make one wrap for each of its
 readers, its author among them if `readers` lists `author`, so their other
 devices get it, each sealed alone to that identity's current encryption key
-(§1). Publish each to relays its reader reads from
-([to do](../docs/todo.md#finding-where-people-publish)).
+(§1). Publish each to its reader's homes
+([14 §3](14-homes.md#3-publishing)).
 
 **Reading.** Have the signer decrypt it
 ([07 §2.6](07-signers.md#26-decrypt)), and validate the record inside. If

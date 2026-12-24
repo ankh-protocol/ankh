@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
 import { publishResponse } from '../src/http.ts';
 import { DEFAULT_RULES, LIMIT_FLOORS, readInfo, ruleFor } from '../src/info.ts';
-import { DELETION_KIND, KEY_KIND, kindOf, SPACE_KIND, type Definition } from '../src/kinds.ts';
+import { DELETION_KIND, HOMES_KIND, KEY_KIND, kindOf, SPACE_KIND, type Definition } from '../src/kinds.ts';
 import { publishRequest } from '../src/publish.ts';
 import { checkQuery, DEFAULT_LIMITS } from '../src/query.ts';
 import type { AnkhRecord } from '../src/record.ts';
@@ -80,6 +80,19 @@ test('deletions, and revocations, are taken whatever the rules say, from identit
   assert.equal(code(s.publish(ann.issue(0, { at: 3, prev: ann.issue(0), revoked: 'compromised' }))), 'ok');
   assert.equal(code(s.publish(ben.issue(0))), 'refused');
   assert.equal(code(s.publish(ben.issue(0, { at: 3, prev: ben.issue(0), revoked: 'compromised' }))), 'refused', 'it has no key of ben\'s to revoke');
+});
+
+test('homes are taken whatever the rules say, from identities the relay knows, and kept however old (14 §2)', () => {
+  let now = NOW;
+  const homes = (who: typeof ann, ms: number, ...relays: string[]) => record(who, { kind: HOMES_KIND, slot: '', at: ms, body: { relays } });
+  const s = storeWith(() => now, [], { rules: [{ where: { kind: KEY_KIND, author: ann.identity } }, { where: { kind: K.statement }, keep: 1 }, { where: {}, authors: [], keep: 1 }] });
+  assert.equal(code(s.publish(ann.issue(0))), 'ok');
+  const mine = homes(ann, 1, 'https://relay.example.com', 'https://ankh.example.org');
+  assert.equal(code(s.publish(mine)), 'ok');
+  assert.equal(code(s.publish(homes(ben, 1, 'https://relay.example.com'))), 'restricted');
+  now += 30 * DAY;
+  assert.deepEqual(s.dropOld(), []);
+  assert.deepEqual(s.query({ where: { author: ann.identity, kind: HOMES_KIND, slot: '' } }).map((e) => e.id), [mine.id]);
 });
 
 test('a definition isn\'t learned with a record the rules refuse', () => {

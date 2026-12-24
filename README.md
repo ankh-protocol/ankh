@@ -47,6 +47,7 @@ is gone. Ankh fixes that:
 | [11 Sites](spec/11-sites.md) | Static websites: a record, a manifest of files, and how paths are answered |
 | [12 HTTP authentication](spec/12-http-auth.md) | Signing in to any website or API, and to relays |
 | [13 Social media](spec/13-social.md) | Profiles, posts, comments, reactions, reposts, feeds, payment methods |
+| [14 Homes](spec/14-homes.md) | The relays that hold all someone publishes: finding them, reading and reaching people |
 
 Also: [Coming from Nostr](docs/from-nostr.md),
 [Rationale](docs/rationale.md), [To do](docs/todo.md).

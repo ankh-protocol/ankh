@@ -637,7 +637,7 @@ What else it knows of them goes in `refs`, which isn't indexed:
 | --- | --- | --- |
 | `uri` | yes | A URI the body names |
 | `id` | no | The version seen |
-| `relays` | no | ≤ 4 hint URLs ([05 §1.1](05-relays.md#11-relay-urls)), Ankh relays or another protocol's |
+| `relays` | no | ≤ 4 hint URLs ([05 §1.1](05-relays.md#11-relay-urls)): homes of the record's author ([14](14-homes.md)), or another protocol's relays |
 | `protocol` | no | What an https URI speaks besides the web, so clients fetch it so: `activitypub` |
 
 `refs` describes a URI wherever the body names it, in any field or facet
@@ -807,6 +807,7 @@ A deletion that names an identity deletes these, if `published` ≤ its own:
 | `reaction` | `bafkreifpffelxmzappckk5epnd5yefmvstgb6p4kfox4tysm6rmtvzarci` | addressable, made from its subject | [13 §4](13-social.md#4-reactions) |
 | `repost` | `bafkreifl6i44xukdnq7qf4kgmabq6e2pfohr4sc2mvulzryxxbexmxx2n4` | addressable, made from its subject | [13 §5](13-social.md#5-reposts) |
 | `site` | `bafkreiguxjekpsmiy2nqdu6lacw5ryavlcionj3wcsnuefgf23cgrosrzi` | addressable, `""` or the site's name | [11 §1](11-sites.md#1-the-site-record) |
+| `homes` | `bafkreih425p2ik36mwaoxw3dynsdy5quy52o6vwasstwevpsbxwi36g4hy` | addressable, `""` | [14 §1](14-homes.md#1-the-homes-record) |
 
 Relays MUST ship with all of them ([05 §6](05-relays.md#6-kinds)), and act
 on `key`, `auth`, `space` and `member` (§3.7). The [test

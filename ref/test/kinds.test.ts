@@ -16,6 +16,7 @@ import {
   COMMENT_DEFINITION,
   COMMENT_KIND,
   POST_DEFINITION,
+  HOMES_KIND,
   PAYMENT_METHODS_KIND,
   POST_KIND,
   PROFILE_KIND,
@@ -69,6 +70,7 @@ test('the kinds the spec defines have the ids it lists (04 §3.7, §7)', () => {
   assert.equal(REACTION_KIND, 'bafkreifpffelxmzappckk5epnd5yefmvstgb6p4kfox4tysm6rmtvzarci');
   assert.equal(REPOST_KIND, 'bafkreifl6i44xukdnq7qf4kgmabq6e2pfohr4sc2mvulzryxxbexmxx2n4');
   assert.equal(SITE_KIND, 'bafkreiguxjekpsmiy2nqdu6lacw5ryavlcionj3wcsnuefgf23cgrosrzi');
+  assert.equal(HOMES_KIND, 'bafkreih425p2ik36mwaoxw3dynsdy5quy52o6vwasstwevpsbxwi36g4hy');
   for (const [name, d] of Object.entries(STANDARD_DEFINITIONS)) {
     assert.equal(d.name, name);
     assert.equal(kindOf(d), cidOf(d as unknown as Record<string, unknown>));

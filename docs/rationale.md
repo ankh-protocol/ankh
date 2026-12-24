@@ -503,7 +503,8 @@ seen and relay hints** ([04 §4.3](../spec/04-records.md#43-references-to-record
   `mentions`, as Nostr's `p` tags do.
 - A URI names an address, not a version: edits keep it. `id` in `refs` says
   what was seen, unindexed, since no query asks for it.
-- `relays` gives hints until there is a way to find where people publish.
+- `relays` gives hints, for someone who has nothing else of the author's and so
+  can't look up their homes.
 
 Rejected: `{author, kind, id, slot?, relays?}`, which took three conditions to
 find replies to an address and a union to also name a web page, and a map of
@@ -1313,6 +1314,49 @@ Rejected: a separate stream endpoint, whose gap every client would have to
 close; and SSE's `Last-Event-ID`, a second way to resume, which would need the
 relay to know what a client was sent, and can't work with `include`.
 
+### Homes, not a relay list
+
+**An identity names at most three relays, each of which holds everything it
+publishes** ([14](../spec/14-homes.md)).
+
+Nostr's relay list answered three questions at once: where someone's events are,
+where to reach them, and what their app reads from. The last is an app's
+setting, so apps overwrote each other's, and lists grew to hundreds of relays,
+many of them gone. Clients waited for the slowest.
+
+- **Each has everything**, so one that answers is enough, and there's nothing to
+  gain from a longer list. Where a list means "some of it is on each", a reader
+  has to ask them all.
+- **Whoever writes to a home finds out first that it's gone**, and is the one
+  who can replace it. On Nostr, only readers did.
+- **They belong to the person.** Apps share someone's homes and choose their own
+  relays for feeds, which nobody publishes. `confirm` keeps an app from changing
+  homes unasked.
+- **One list for reading and reaching.** What's sent to someone is found where
+  they are, so strangers' replies are too, and no inbox list goes stale by
+  itself.
+- **The record travels with the key records**, which readers need anyway, so no
+  indexer has to be the directory. That's why relays take it whatever their
+  rules.
+- **Feeds don't come from homes.** Following 500 people would mean hundreds of
+  connections, as with the outbox model. An app's relays serve the feed, and
+  homes show what they left out.
+
+The costs: a home stores more than a relay that takes only what it likes. Most
+people will keep the homes their first app suggests, so a few relays will have
+most of them; what protects people is that leaving takes a copy and one record.
+Nothing finds the homes of an identity no relay you know has heard of.
+
+Rejected:
+
+- One record for each relay someone uses. No app overwrites them all, but
+  they go stale as a list does, and readers have to guess which matter.
+- Homes in the key record. Only the root could change them, and each key's
+  record could say something else.
+- Lists for each app or kind. Readers would have to know which app wrote
+  something to find it.
+- One home. It could hide its users, or take them down with it.
+
 ### One way to sign in, anywhere
 
 **An `auth` record names a service by its URL, and relays are one such
@@ -1569,7 +1613,8 @@ the keys come from, and the messages have to be kept some other way.
 
 **`confirm` in a definition has signers ask every time, whatever the user
 allowed** ([04 §3.2](../spec/04-records.md#32-definitions),
-[07 §2.3](../spec/07-signers.md#23-sign)). `encryption-key` and `key` have it.
+[07 §2.3](../spec/07-signers.md#23-sign)). `encryption-key`, `homes` and `key` have
+it.
 
 - An app allowed to sign `encryption-key` could publish a key of its own as the
   user's, and read what's encrypted to them from then on.

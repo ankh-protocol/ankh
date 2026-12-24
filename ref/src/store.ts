@@ -28,6 +28,7 @@ import {
   stepOf,
   deletersOf,
   identitiesAt,
+  HOMES_KIND,
   KEY_KIND,
   kindOf,
   MEMBER_KIND,
@@ -543,7 +544,7 @@ export class Store {
 
   /**
    * 05 §5.1: drop the records kept as long as their rule says, unless they
-   * delete others, or are key records or a space's own. An address goes with
+   * delete others, or are key records, homes or a space's own. An address goes with
    * all its versions, by the rule of its current one, from when the last of
    * them arrived. Returns the ids dropped.
    */
@@ -554,7 +555,7 @@ export class Store {
     const dropped: string[] = [];
     for (const { record: e } of this.backend.arrivedBy(now - Math.min(...keeps) * DAY_MS)) {
       // Another version of its address may have taken it along.
-      if (this.backend.get(e.id) === undefined || [KEY_KIND, SPACE_KIND, MEMBER_KIND].includes(e.kind) || this.isDeletion(e)) continue;
+      if (this.backend.get(e.id) === undefined || [KEY_KIND, HOMES_KIND, SPACE_KIND, MEMBER_KIND].includes(e.kind) || this.isDeletion(e)) continue;
       const d = this.definition(e.kind)!;
       const versions = isAddressable(e) ? this.versions(addressOf(e)) : [e];
       const keep = ruleFor(this.rules, currentOf(versions, d)!, d)?.keep;
@@ -569,7 +570,8 @@ export class Store {
 
   /**
    * 05 §4.2: drop the key records of identities that have no other records
-   * here, none of whose keys is revoked, unused since `before` (milliseconds):
+   * here but their homes, which go with them (14 §2), none of whose keys is
+   * revoked, unused since `before` (milliseconds):
    * last used when `used` says, if it knows, and otherwise when their latest
    * key record arrived. Returns the identities dropped.
    */
@@ -589,16 +591,17 @@ export class Store {
       const arrived = keys.map((k) => Date.parse(this.backend.arrival(k.id)?.received ?? '') || 0);
       if (Math.max(used(author) ?? 0, ...arrived) >= before) continue;
       if (this.hasOtherRecords(author, now)) continue;
-      this.backend.transaction(() => keys.forEach((k) => this.backend.delete(k.id)));
+      const homes = this.versions(formatAddress(author, HOMES_KIND, ''));
+      this.backend.transaction(() => [...keys, ...homes].forEach((e) => this.backend.delete(e.id)));
       dropped.push(author);
     }
     return dropped;
   }
 
-  /** Does the store hold a record of this author's other than its key records? */
+  /** Does the store hold a record of this author's other than its key records and homes? */
   private hasOtherRecords(author: string, now: string): boolean {
-    for (const row of this.backend.scan({ where: { author, kind: { $ne: KEY_KIND } }, versions: 'all', sort: 'updated', dir: -1, now }).rows) {
-      if (row.record.author === author && row.record.kind !== KEY_KIND) return true;
+    for (const row of this.backend.scan({ where: { author, kind: { $nin: [KEY_KIND, HOMES_KIND] } }, versions: 'all', sort: 'updated', dir: -1, now }).rows) {
+      if (row.record.author === author && row.record.kind !== KEY_KIND && row.record.kind !== HOMES_KIND) return true;
     }
     return false;
   }
@@ -613,7 +616,8 @@ export class Store {
   /**
    * The gate's challenges for a record published or an auth record (05
    * §4.1), as a refusal, or undefined to let it through. Never for a
-   * deletion, or a key record that revokes a key, of an identity the store knows. They are asked of the record's author, or of `identity`, the
+   * deletion, a key record that revokes a key, or homes, of an identity the
+   * store knows. They are asked of the record's author, or of `identity`, the
    * request's, for a record by nobody (05 §2.1).
    */
   challenge(e: AnkhRecord, request: Asking['request'], address?: string, identity: string = e.author): Extract<PutResult, { code: 'challenge-required' }> | undefined {

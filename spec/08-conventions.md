@@ -353,7 +353,7 @@ A **custom emoji** is a small picture in the place of a character. It is an
   | --- | --- | --- | --- |
   | `uri` | `url` | yes | A URI the body names. |
   | `id` | `id` | no | The version of that record seen. |
-  | `relays` | `array` of `url` | no | Up to four relay hints. |
+  | `relays` | `array` of `url` | no | Up to four relay hints: homes of its author ([14](14-homes.md)). |
   | `protocol` | `string` | no | What an https URI speaks besides the web: `activitypub`. |
 
   A record's own people (its author, a space's members, the identity a
@@ -370,7 +370,7 @@ A **custom emoji** is a small picture in the place of a character. It is an
 
 | Pattern | Slot | Examples |
 | --- | --- | --- |
-| One per author | `""` | profiles, settings, relay lists |
+| One per author | `""` | profiles, settings, homes |
 | Named | author's choice; for links, a pattern like `[a-z0-9]+(-[a-z0-9]+)*` | articles, lists |
 | One per target | the target's identity; or made from `subject` | follows; reactions, reposts |
 | New each time | random, unique among the author's slots of the kind | posts, comments, messages |

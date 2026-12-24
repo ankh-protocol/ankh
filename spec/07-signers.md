@@ -118,7 +118,7 @@ The signer:
    `issue` (§2.5).
 
 It doesn't check the time. It SHOULD make sure its
-key record is on the identity's relays ([05 §3](05-relays.md#3-keys)).
+key record is on the identity's homes ([14](14-homes.md)).
 
 **Scope:** a definition's `scope` has the paths to what matters most in its
 records, body fields or the slot ([04 §3.2](04-records.md#32-definitions)):

@@ -641,7 +641,8 @@ profiles of everyone who wrote any of it, and the reader's own reactions to it
 
 - What several people reposted comes once for each. Clients SHOULD show it
   once.
-- **Notifications** are what mentions the reader, whatever its kind:
+- **Notifications** are what mentions the reader, whatever its kind, on each of
+  the reader's homes ([14 §4](14-homes.md#4-reading)):
   `{"body.mentions": <me>}`. Mentions are their authors' claims, so clients
   SHOULD check that a comment, reaction or repost is of something of the
   reader's before saying so.

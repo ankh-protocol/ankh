@@ -720,6 +720,8 @@ Answers have key records only if asked: a client gets those it lacks.
   authenticated once they're there. They may still challenge them (§4.1).
 - MUST keep the key records of every identity whose records they keep;
   others they MAY drop (§4.2).
+- MUST keep an identity's `homes` record as long as its key records
+  ([14 §2](14-homes.md#2-finding-them)), and drop them together.
 - Unknown key: `409 key-missing`; the client publishes the key record and
   retries. A relay MAY fetch it itself.
 
@@ -815,8 +817,8 @@ it challenges again.
   and `challenge-required` when what let it through ends.
 - Relays MUST NOT challenge these from an identity whose key records they
   hold: a key record that revokes a key
-  ([03 §4](03-keys.md#4-changing-and-revoking-keys)), and records of kind
-  `deletion`. Other kinds that delete ([04 §6](04-records.md#6-deletion)) may carry
+  ([03 §4](03-keys.md#4-changing-and-revoking-keys)), and records of kinds
+  `deletion` and `homes`. Other kinds that delete ([04 §6](04-records.md#6-deletion)) may carry
   anything, so they are challenged as any record is.
 
 ### 4.2 Identities for one relay
@@ -830,7 +832,7 @@ its key record and authenticates with it.
 - A key record of an identity the relay doesn't know is where it SHOULD
   challenge hardest, and where it may limit by network address.
 - A relay MAY drop the key records of an identity that has no other records
-  there, once unused, unless one revokes a key: whoever has the key could then
+  there but `homes`, once unused, unless one revokes a key: whoever has the key could then
   publish an older version. The identity gets `key-missing` and publishes it
   again.
 
@@ -928,14 +930,14 @@ matches it, and by no other. If none does, the relay refuses it, as `refused`.
 - As anywhere, a filter that names no space matches only public records (§2.2).
   A relay that takes records in spaces has rules that name them.
 - **Whatever its rules say**, a relay takes these from an identity whose key
-  records it holds: records of kind `deletion`, and key records that revoke a
-  key.
+  records it holds: records of kinds `deletion` and `homes`
+  ([14 §2](14-homes.md#2-finding-them)), and key records that revoke a key.
 - A relay that takes an author's records MUST take their key records.
 - After `keep`, the relay may drop a record. That deletes nothing: it's taken
   again if someone publishes it. An address goes with all its versions, by the
   rule of its current one, counting from when the last of them arrived.
-- `keep` never drops records that delete others, key records (§3.1), or space
-  and member records of a space it holds.
+- `keep` never drops records that delete others, key records and `homes`
+  (§3.1), or space and member records of a space it holds.
 - Without `keep`, a relay drops no record for its age.
 
 ### 5.2 Limits

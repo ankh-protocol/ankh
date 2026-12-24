@@ -86,17 +86,13 @@ can add later isn't on it.
 
 ## Missing
 
-### Finding where people publish
+### Links to share
 
-How do readers find someone's records, and how do replies and private messages
-reach them? Nostr's outbox model failed: indexers became the directory,
-clients gave up routing, lists go stale, and strangers' replies can't be found.
-Goals: no relay can hide an author, any client works with any relay, and
-small relays stay viable. Ideas: home relays recorded everywhere, aggregators,
-delivery to the homes of those mentioned.
-
-Links to share need it too: with relay hints, as `nevent` has, and to a page
-in a [site](../spec/11-sites.md).
+A link to a record or an identity, with its author's
+[homes](../spec/14-homes.md) as relay hints, as `nevent` has, and to a page in a
+[site](../spec/11-sites.md). Someone with nothing but an identity can only ask
+the relays they know for its homes: is there a way to look it up that no one
+runs, such as a hash table shared by relays?
 
 ### Media uploads
 
@@ -155,6 +151,9 @@ moderation. Porting them also tests the schema and its limits.
 
 ## Try
 
+- **Homes** ([14](../spec/14-homes.md)), with several relays and apps: how
+  often a feed lacks what only its author's homes have, what delivering to the
+  homes of those mentioned costs, and how much spam arrives that way.
 - **A client**, against the relay behind a CDN. It shows whether feeds,
   counts for each post and key records are fast enough.
 - **Signers**: a browser's, a Unix socket's, Android's and a remote one. Can

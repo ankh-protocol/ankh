@@ -135,7 +135,7 @@ Named by their definition's hash: no registry
 | `14` | `chat` | random |
 | `1111` | `comment` ([13 §3](../spec/13-social.md#3-comments)) | random |
 | `1984` | `report` | made from its subject |
-| `10002` | `relays` | `""` |
+| `10002`, `10050` | `homes` ([14](../spec/14-homes.md)): at most three relays, each with everything, for both reading and reaching someone. A long list can't be carried over: its owner chooses | `""` |
 | `22242`, `27235` | `auth` ([12](../spec/12-http-auth.md)) | regular |
 | `24133`, `23194`, `23195` | `channel-message` ([09 §2](../spec/09-channels.md#2-the-channel-message-kind)) | regular |
 | `30023` | `article` | its `d` tag |
@@ -327,7 +327,7 @@ nothing on Ankh, and nothing yet proves to others that both are you
 | randomized `created_at` | `published` up to 48 hours early |
 | recipient deletes a wrap | `deleters` `["body.to"]` ([04 §6](../spec/04-records.md#6-deletion)) |
 | NIP-42 AUTH to read wraps | `readers` ([05 §2.8](../spec/05-relays.md#28-readers)) |
-| kind 10050 inbox relays | not yet ([to do](todo.md#finding-where-people-publish)) |
+| kind 10050 inbox relays | the reader's homes ([14 §3](../spec/14-homes.md#3-publishing)) |
 | Marmot | post-quantum MLS, not yet ([to do](todo.md#messages)) |
 
 A wrap is one layer, not two, and carries no key or signature: about 4.7 KB
@@ -351,8 +351,7 @@ enforce it; outsiders can't see it exists.
 
 ## Not there yet
 
-- Relay-hint links ([to do](todo.md#finding-where-people-publish))
-- Outbox discovery ([to do](todo.md#finding-where-people-publish))
+- Relay-hint links ([to do](todo.md#links-to-share))
 - Media uploads ([to do](todo.md#media-uploads))
 - NIP-05 names ([to do](todo.md#names))
 - Zaps, wallets

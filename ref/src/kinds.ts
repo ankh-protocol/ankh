@@ -414,6 +414,26 @@ export const PAYMENT_METHODS_DEFINITION: Definition = {
   },
 };
 
+/**
+ * 14 §1: an identity's homes, the relays that each hold everything it publishes
+ * and take what's meant for it. Relays keep it with its author's key records.
+ */
+export const HOMES_DEFINITION: Definition = {
+  name: 'homes',
+  storage: 'addressable',
+  slot: { type: 'string', max: 0 },
+  space: 'forbidden',
+  confirm: true,
+  expires: 'forbidden',
+  body: {
+    type: 'object',
+    fields: {
+      relays: { type: 'array', of: { type: 'url', max: 512 }, min: 1, max: 3, unique: true },
+    },
+    required: ['relays'],
+  },
+};
+
 /** 11 §1: a static website, whose manifest lists its files (see sites.ts). */
 export const SITE_DEFINITION: Definition = {
   name: 'site',
@@ -724,6 +744,7 @@ export const COMMENT_KIND = kindOf(COMMENT_DEFINITION);
 export const REACTION_KIND = kindOf(REACTION_DEFINITION);
 export const REPOST_KIND = kindOf(REPOST_DEFINITION);
 export const SITE_KIND = kindOf(SITE_DEFINITION);
+export const HOMES_KIND = kindOf(HOMES_DEFINITION);
 
 /** The kinds 04 §7 lists, by name, which relays and verifiers here have built in (05 §6). */
 export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
@@ -744,6 +765,7 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   reaction: REACTION_DEFINITION,
   repost: REPOST_DEFINITION,
   site: SITE_DEFINITION,
+  homes: HOMES_DEFINITION,
 };
 
 /** Finds a kind's definition, or undefined when the verifier has none (04 §2). */
