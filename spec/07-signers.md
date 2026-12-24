@@ -40,7 +40,7 @@ Requests and responses are channel messages
 
 | Method | Params | Result | Asks the user |
 | --- | --- | --- | --- |
-| `connect` | `permissions?`, `definitions?`, `client?`, `secret?` | `{ "identity": …, "key": … }` | always |
+| `connect` | `permissions?`, `definitions?`, `client?`, `secret?` | `{ "identity": …, "key": …, "methods": […] }` | always |
 | `disconnect` | `identity` | `true` | never |
 | `sign` | `identity`, `record`, `definition?` | the signed record | unless allowed (§3) |
 | `derive` | `identity`, `info` | a 32-byte secret, base64url | unless allowed (§3) |
@@ -52,13 +52,19 @@ Requests and responses are channel messages
 | `nostr-encrypt` | `identity`, `publicKey`, `plaintext` | a NIP-44 payload | unless allowed (§3); optional |
 | `nostr-decrypt` | `identity`, `publicKey`, `ciphertext` | the plaintext | unless allowed (§3); optional |
 
-Unknown or unsupported methods are `unsupported`.
+Unknown methods, and optional ones the signer doesn't have, are `unsupported`.
 
 ### 2.1 `connect`
 
 The user picks an identity (one already held is fine). `key` is the slot of
 the key record of the signing key the signer will use. Declined:
 `not-allowed`.
+
+`methods` has the names of the optional methods (§2) the signer has for that
+identity: `issue` and `revoke` take its root, say, which not every signer
+holds. A client offers only what it finds there, rather than try. With
+`nostr-key` there, whether the identity has a Nostr key still takes asking
+(§2.7).
 
 | Param | Means |
 | --- | --- |
@@ -368,8 +374,8 @@ interface AnkhSigner {
   sign(record: RecordTemplate, definition?: KindDefinition): Promise<AnkhRecord>
   decrypt(record: AnkhRecord, definitions?: KindDefinition[]): Promise<PlainRecord>
   derive(info: string): Promise<string>
-  issue(params: { publicKey: string; allow?: Filter[]; name?: string; until?: string }): Promise<AnkhRecord>
-  revoke(params: { publicKey: string; allow?: Filter[] }): Promise<AnkhRecord>
+  issue?(params: { publicKey: string; allow?: Filter[]; name?: string; until?: string }): Promise<AnkhRecord>
+  revoke?(params: { publicKey: string; allow?: Filter[] }): Promise<AnkhRecord>
 }
 
 interface NostrSigner {
@@ -387,6 +393,9 @@ interface NostrSigner {
   `window.nostr`, so what takes one takes the other. It's absent if the signer
   has none of them. It's there for an identity with no Nostr key too, as
   whether it has one takes asking; its methods then reject as `unsupported`.
+- `issue` and `revoke` are absent if `connect` wouldn't list them in `methods`
+  (§2.1). Of what `signer` returns, which has to answer at once, they may be
+  there and reject as `unsupported`.
 - `PlainRecord` has `{ $encrypted: … }` in the fields that were opened.
 - `signer(identity)` asks nothing, for an identity the page saved. It throws
   `TypeError` on a non-identity; a lost one fails on use with
@@ -412,7 +421,7 @@ A stream socket at `$ANKH_SIGNER_SOCKET`, else
 hello before its first request; then §2's messages:
 
 ```json
-{"signer":"Example Signer","methods":["connect","disconnect","sign","decrypt","derive"]}
+{"signer":"Example Signer"}
 {"secret":"m5Kq…"}
 ```
 
@@ -473,7 +482,7 @@ doesn't know.
   permissions set.
 - **`ankh+connect:`**: a `connect` from the URI's `client` and
   `permissions`. The signer asks, then answers
-  `{ "identity": …, "key": …, "secret": … }`.
+  `{ "identity": …, "key": …, "methods": […], "secret": … }`.
 
 Later `connect`s on the channel need no secret.
 

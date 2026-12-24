@@ -1290,6 +1290,18 @@ save about 200 characters.
 
 Rejected: per-transport APIs, and the signer filling in time and slot.
 
+### Signers say which methods they have
+
+**`connect` answers with the optional methods**
+([07 §2.1](../spec/07-signers.md#21-connect)).
+
+- Most are required, so an app can count on them. `issue` and `revoke` can't
+  be: they take the root, which is best kept off the phone that signs posts.
+- Without the list, an app finds out by asking, which may put a question to
+  the user only to fail.
+- It comes with `connect`, after the user has agreed, so a page can't tell
+  signers apart by it before.
+
 ### Signers may have a Nostr key
 
 **A signer may give each identity one Nostr key, and sign Nostr events with
