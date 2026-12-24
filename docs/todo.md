@@ -122,7 +122,6 @@ the profile, that has to be settled before release, as a new field is a new kind
 - **Read markers, typing, and settings all share**, such as how long messages
   last: kinds for rooms, and for what only the user's own devices should know, an
   `encrypted` field.
-- **Waking a phone** for a room: a push service would have to know its locator.
 - **Channels as rooms?** [Channel message](../kinds/channel-message.md) pairs two
   programs in a way of its own. With a secret from the pairing, they could write
   room records.
@@ -151,12 +150,6 @@ who aren't always the owner. It would be kinds of its own, on what
 
 A community that trusts its relays is a space already
 ([10](../spec/10-spaces.md)).
-
-### Push notifications
-
-Subscriptions end with the connection, and phones need waking. How an app
-registers a query and a target (Web Push, APNs, FCM) with a relay, and what a
-push says without telling the push service much.
 
 ### Syncing relays
 
@@ -191,6 +184,11 @@ Porting them also tests the schema and its limits.
   counts for each post and key records are fast enough.
 - **Signers**: a browser's, a Unix socket's, Android's and a remote one. Can
   they say a limited key's `allow` in words?
+- **Push notifications** ([14](../spec/14-push.md)), with Apple's and Google's
+  real servers and every browser's: whether an extension opens a push, and
+  fetches a record, in the time iOS gives it; whether Google keeps delivering
+  promptly; whether each browser takes a key that the app made; and what
+  registrations with subqueries cost a relay with many users.
 - **Cheap phones**: proof of work, root signatures and encrypted files.
 - **Channels** in the reference implementation: sealing is done, but not
   pairing and session keys ([Encryption](../kinds/channel-message.md#encryption)), and

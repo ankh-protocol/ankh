@@ -205,7 +205,7 @@ test('every section that comments, vectors and tests name is there', () => {
   }
   const sources = (dir: string): string[] => readdirSync(new URL(dir, ROOT), { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.ts')).map((f) => dir + f);
   const missing: string[] = [];
-  for (const f of ['ref/src/', 'ref/scripts/', 'ref/test/', 'relay/src/', 'relay/scripts/', 'relay/test/', 'site/src/'].flatMap(sources)) {
+  for (const f of ['ref/src/', 'ref/scripts/', 'ref/test/', 'relay/src/', 'relay/scripts/', 'relay/test/', 'push/src/', 'push/test/', 'site/src/'].flatMap(sources)) {
     const text = read(f);
     for (const m of text.matchAll(/(?<![\w.])((?:0\d|1\d) §[\d.]*\d)((?:(?:, and |, | and | to )§[\d.]*\d)*)/g)) {
       const more = [...m[2]!.matchAll(/§[\d.]*\d/g)].map((x) => `${m[1]!.slice(0, 2)} ${x[0]}`);

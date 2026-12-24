@@ -121,7 +121,8 @@ follows to show a feed. Homes are for what those relays lack:
 **What others sent the user** is on the user's homes, so an app reads
 notifications ([Feeds and notifications](../kinds/feeds.md)) and private
 messages from them. Ask each, as a sender may have reached only one, and show
-what comes first.
+what comes first. To hear of it while closed, it registers with each for push
+notifications ([14](14-push.md)).
 
 **Relays** MAY do the same for their users, and get from the homes of those
 they follow what they lack, by subscriptions

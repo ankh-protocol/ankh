@@ -348,6 +348,8 @@ data: {}
   records they have. To miss nothing, go on from the last `meta.seq`, as below.
 - `EventSource` can't send headers; call `close()` on `closed`.
 - Over `maxSubscriptions`: `rate-limited`.
+- They end with the connection. An app that isn't running hears of records by
+  push notifications ([14](14-push.md)).
 
 **To follow everything in the order it arrived**, open a subscription from
 the last `meta.seq` read, with `meta.seq` in `fields`:

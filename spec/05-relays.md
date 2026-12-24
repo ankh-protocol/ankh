@@ -26,6 +26,8 @@ the operator's.
 | `GET`, `POST` | `/query` | Query ([06 §1](06-queries.md#1-a-query)), or stream ([06 §10](06-queries.md#10-subscriptions)) |
 | `GET`, `POST` | `/count` | Count ([06 §11](06-queries.md#11-counts)) |
 | `GET` | `/kinds/<kind>` | Kind definitions (§4) |
+| `GET`, `POST` | `/push` | List and register for push notifications ([14 §1](14-push.md#1-registrations)) |
+| `DELETE` | `/push/<id>` | Stop them ([14 §1.3](14-push.md#13-removing)) |
 
 A record by id or address is a query: `{"versions": "all", "where": {"id": <id>}}`
 or `{"where": {"author": …, "kind": …, "slot": …}}`.
@@ -61,7 +63,7 @@ Relays MUST allow cross-origin requests to every endpoint
 - Every response, errors too: `Access-Control-Allow-Origin: *`,
   `Access-Control-Expose-Headers: Location, ETag, Retry-After, WWW-Authenticate, Accept-Encoding, Ankh-Challenge`.
 - `OPTIONS` → `204` with `Access-Control-Allow-Origin: *`,
-  `Access-Control-Allow-Methods: GET, POST`,
+  `Access-Control-Allow-Methods: GET, POST, DELETE`,
   `Access-Control-Allow-Headers: Authorization, Content-Type, Content-Encoding`,
   `Access-Control-Max-Age: 86400`.
 - No cookies; auth is a header ([07 §7](07-authentication.md#7-relays)). A
@@ -100,13 +102,13 @@ Clients act on `error`. `message` is optional.
 | `challenge-required` | `403` | Meet one of `challenges` first ([08 §2](08-policy.md#2-challenges)) |
 | `refused` | `403` | None of the relay's rules takes the record ([08 §1.1](08-policy.md#11-which-records-it-takes)) |
 | `key-missing` | `409` | No key record (§3); `key`: the record's `key` |
-| `not-found` | `404` | No definition at this path (§4.1) |
+| `not-found` | `404` | No definition at this path (§4.1), or no such registration ([14 §1.3](14-push.md#13-removing)) |
 | `space-missing` | `409` | Space unknown or hidden ([10 §6.1](10-spaces.md#61-publishing)); `space`: its address |
 | `deleted` | `410` | Record deleted; or its address, or all its author's or a deleter's records, deleted after it was first published ([04 §5](04-versions.md#5-deletion)) |
 | `expired` | `410` | Expired ([04 §4](04-versions.md#4-expiration)) |
 | `too-large` | `413` | Over limits ([08 §1.2](08-policy.md#12-limits)), or a rule's `maxBytes` ([08 §1.1](08-policy.md#11-which-records-it-takes)) |
 | `unsupported` | `422` | Query refused ([06 §13](06-queries.md#13-what-relays-index)); unsupported forms (§2); unsupported kind CID (§4) |
-| `rate-limited` | `429` | Too many requests or subscriptions; see `Retry-After` |
+| `rate-limited` | `429` | Too many requests, subscriptions or registrations; see `Retry-After` |
 | `error` | `500` | Relay failure; `503` + `Retry-After` if temporary |
 
 HTTP's own errors (`405`, `415`…) use `invalid`. Treat unknown codes by
@@ -308,6 +310,7 @@ A relay claiming `"ankh": 1` supports all of this, or MUST NOT claim it
   ([06 §11](06-queries.md#11-counts),
   [06 §11.1](06-queries.md#111-merging-counts-across-relays)) and includes
   ([06 §9](06-queries.md#9-includes)).
+- **Push notifications** ([14](14-push.md)).
 - **Access:** authentication ([07 §7](07-authentication.md#7-relays)), readers
   and unlisted records ([06 §12](06-queries.md#12-readers)), and spaces
   ([10 §6](10-spaces.md#6-what-relays-do)).

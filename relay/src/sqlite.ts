@@ -36,6 +36,7 @@ import {
   type Scan,
   type ScanOptions,
 } from '../../ref/src/index.ts';
+import type { StoredRegistration } from './push.ts';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS records (
@@ -80,6 +81,7 @@ CREATE TABLE IF NOT EXISTS tombstones (name TEXT PRIMARY KEY, time TEXT NOT NULL
 CREATE TABLE IF NOT EXISTS deleted (id TEXT NOT NULL, by TEXT NOT NULL, PRIMARY KEY (id, by)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS removed (id TEXT NOT NULL, space TEXT NOT NULL, PRIMARY KEY (id, space)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS definitions (kind TEXT PRIMARY KEY, json TEXT NOT NULL) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS registrations (identity TEXT NOT NULL, id TEXT NOT NULL, json TEXT NOT NULL, PRIMARY KEY (identity, id)) WITHOUT ROWID;
 `;
 
 /** Members kept as terms, looked up by value. */
@@ -115,7 +117,7 @@ const GREATEST = '\u{10FFFF}';
 const ABOVE_VALUES = new Uint8Array([0xff]);
 
 /** Changed whenever the schema is, so that an older database is refused rather than misread. */
-const SCHEMA_VERSION = 14;
+const SCHEMA_VERSION = 15;
 
 const TRUE = new Uint8Array([1]);
 const FALSE = new Uint8Array([0]);
@@ -468,6 +470,20 @@ export class SqliteBackend implements Backend {
     const ids = (this.st('SELECT id FROM records WHERE expires IS NOT NULL AND expires <= ? LIMIT ?').all(now, batch) as { id: string }[]).map((r) => r.id);
     this.transaction(() => ids.forEach((id) => this.delete(id)));
     return ids.length;
+  }
+
+  /** Every registration for push notifications (14 §1), ended or not. */
+  registrations(): StoredRegistration[] {
+    return (this.st('SELECT json FROM registrations').all() as { json: string }[]).map((r) => JSON.parse(r.json) as StoredRegistration);
+  }
+
+  /** Keep a registration, in place of the identity's of the same id. */
+  putRegistration(r: StoredRegistration): void {
+    this.st('INSERT OR REPLACE INTO registrations (identity, id, json) VALUES (?, ?, ?)').run(r.identity, r.id, JSON.stringify(r));
+  }
+
+  dropRegistration(identity: string, id: string): void {
+    this.st('DELETE FROM registrations WHERE identity = ? AND id = ?').run(identity, id);
   }
 
   /** Read a batch at a time, in the order of `terms_published`, so that the Store may delete what it's given. */

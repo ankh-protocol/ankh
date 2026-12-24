@@ -16,6 +16,7 @@ import { validateRecord } from '../src/validate.ts';
 import { facetsOf, facetText, type Facet } from '../src/facets.ts';
 import { readInfo } from '../src/info.ts';
 import type { Store, StoreRule } from '../src/store.ts';
+import { checkRegistration, checkVapid, decryptPush, encryptPush, registrationId } from '../src/push.ts';
 import { buildVectors } from '../scripts/build-vectors.ts';
 import { newStore } from './helpers.ts';
 
@@ -194,6 +195,25 @@ test('auth vectors: tokens, and what a service makes of each request (12)', () =
     const got = !r.ok ? { error: r.code } : r.request && !checkBoundBody(r.request, body) ? { error: 'auth-required' } : { author: r.author };
     assert.deepEqual(got, c.expected, c.name);
   }
+});
+
+test('push vectors: what may be registered, and pushes that open (14)', () => {
+  const v = read('push.json');
+  const bytes = (h: string) => Uint8Array.from(Buffer.from(h, 'hex'));
+  for (const c of v.registrations) {
+    if (c.expected.error) assert.throws(() => checkRegistration(c.registration), { code: c.expected.error }, c.name);
+    else assert.equal(registrationId(checkRegistration(c.registration).target.url), c.expected.id, c.name);
+  }
+  const own = { secretKey: bytes(v.appKeyHex), auth: b64u.decode(v.target.auth) };
+  for (const p of v.pushes) {
+    const body = b64u.decode(p.body);
+    assert.equal(body.length, v.bodyBytes, p.name);
+    assert.deepEqual(decryptPush(own, body), p.message, p.name);
+    assert.deepEqual(encryptPush(v.target, p.message, { secretKey: bytes(p.senderKeyHex), salt: bytes(p.saltHex) }), body, p.name);
+  }
+  assert.deepEqual(v.pushes.map((p: { message: object }) => Object.keys(p.message).at(-1)), ['record', 'id', 'queries']);
+  const a = v.authorization;
+  assert.equal(checkVapid(a.header, new URL(v.target.url).origin, Date.parse(a.now)), a.publicKey);
 });
 
 test('query vectors return the same records, in the same order', () => {

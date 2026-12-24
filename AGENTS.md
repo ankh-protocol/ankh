@@ -33,7 +33,7 @@ invalid) is part of the design, and worth getting right now.
 
 | Path | |
 | --- | --- |
-| `spec/` | The specification, 01 to 13: the protocol alone. It's the authority: where code disagrees with it, one of them is a bug. |
+| `spec/` | The specification, 01 to 14: the protocol alone. It's the authority: where code disagrees with it, one of them is a bug. |
 | `kinds/` | The standard kinds, a page each, and how to design others. `README.md` lists them all. |
 | `docs/walkthrough.md` | One post from definition to deletion, for those new to it |
 | `docs/index.md` | Where every member, operator, error and limit is defined |
@@ -42,6 +42,7 @@ invalid) is part of the design, and worth getting right now.
 | `docs/todo.md` | What's open, and only that |
 | `ref/` | Reference implementation in TypeScript: the rules, and the test vectors |
 | `relay/` | A relay: `ref/`'s rules over HTTP, in SQLite |
+| `push/` | A push gateway: relays' pushes, passed on to Apple and Google |
 | `site/` | The website, built from the Markdown and the vectors |
 
 Read the rationale for a choice before changing it. If its reasons no longer
@@ -66,7 +67,7 @@ A change to the protocol is one commit that leaves everything agreeing:
    `ref/scripts/build-vectors.ts`, run `npm run vectors`, and read the diff
    to see that only what you meant to change did. Update its README if what
    the vectors cover changed.
-4. **`relay/`**: whatever the change touches.
+4. **`relay/`** and **`push/`**: whatever the change touches.
 5. **`docs/`**: the rationale for the new choice, replacing the old one's;
    `index.md` for anything named; `walkthrough.md` and `from-nostr.md` if they
    cover it; `todo.md`, removing what's settled
@@ -75,16 +76,17 @@ A change to the protocol is one commit that leaves everything agreeing:
 
 ## Checks
 
-Node 24. The TypeScript in `ref/` and `relay/` runs with no build step.
-`relay/` imports from `ref/`, so install `ref/`'s dependencies first.
+Node 24. The TypeScript in `ref/`, `relay/` and `push/` runs with no build step.
+`relay/` and `push/` import from `ref/`, so install `ref/`'s dependencies first.
 
 ```sh
 (cd ref && npm ci && npm test && npm run check)
 (cd relay && npm ci && npm test && npm run test:ref && npm run check)
+(cd push && npm ci && npm test && npm run check)
 (cd site && npm ci && npm run build && npm run check)   # fails on broken links or headings
 ```
 
-For a protocol change run all three. For Markdown alone, `site/`'s, and
+For a protocol change run all four. For Markdown alone, `site/`'s, and
 `ref/`'s tests too if it's in `spec/`, `kinds/` or `docs/index.md`, as they
 read those.
 

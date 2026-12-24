@@ -34,6 +34,8 @@ import { derivationKey, deriveSecret, nostrKeyPair } from '../src/derive.ts';
 import { decryptFile, encryptedFileSize, encryptFile, FILE_CHUNK } from '../src/files.ts';
 import { box, createWrap, padded, sealRecord, type Randomness } from '../src/sealed.ts';
 import { createRoomRecord, openRoomRecord, roomKey, roomLocator } from '../src/rooms.ts';
+import { checkRegistration, encryptPush, PUSH_BODY_BYTES, pushMessage, registrationId, vapidHeader, vapidPublicKey, type PushTarget } from '../src/push.ts';
+import { p256 } from '@noble/curves/nist.js';
 import { at, DEFINITIONS, kem, key, makeIdentity, reacting, root, seed, subjectSlot, T0 } from '../test/helpers.ts';
 
 type Who = ReturnType<typeof makeIdentity>;
@@ -1833,6 +1835,64 @@ function authVectors(keyRecords: AnkhRecord[]) {
   };
 }
 
+/** Push notifications (14): what may be registered, and pushes of some of the records in records.json. */
+function pushVectors(cases: { name: string; record: unknown; expected: { valid?: boolean } }[]) {
+  const relay = 'https://relay.example.com';
+  const now = T0 + 20_000_000_000;
+  const ivy = makeIdentity('vector/ivy').identity;
+  // A seed of 32 bytes is a P-256 private key as it is, but for one in 2^32.
+  const appKey = seed('push/app', 32);
+  const url = 'https://push.example.com/push/kq3v';
+  const target: PushTarget = { url, p256dh: b64u.encode(p256.getPublicKey(appKey, false)), auth: b64u.encode(seed('push/auth', 16)), vapid: b64u.encode(seed('push/vapid', 32)) };
+  const good = { name: "Example on Ivy's phone", target, queries: { mentions: { where: { 'body.mentions': ivy, author: { $ne: ivy } } } } };
+  const registration = (name: string, change: Record<string, unknown> = {}) => {
+    const input = { ...good, ...change };
+    try {
+      checkRegistration(input);
+      return { name, registration: input, expected: { id: registrationId((input.target as PushTarget).url) } };
+    } catch (err) {
+      return { name, registration: input, expected: { error: (err as AnkhError).code } };
+    }
+  };
+  const where = { 'body.mentions': ivy };
+  const push = (name: string, queries: string[], record?: AnkhRecord) => {
+    const message = pushMessage(relay, ivy, queries, record);
+    const random = { secretKey: seed(`push/${name}/key`, 32), salt: seed(`push/${name}/salt`, 16) };
+    return { name, message, senderKeyHex: hex(random.secretKey), saltHex: hex(random.salt), body: b64u.encode(encryptPush(target, message, random)) };
+  };
+  const valid = cases.filter((c) => c.expected.valid).map((c) => c.record as AnkhRecord);
+  const bySize = [...valid].sort((a, b) => canonical(a).length - canonical(b).length);
+  return {
+    description:
+      'Push notifications (14). In registrations, what an app sends to POST /push, and the id it gets or the error it is refused with, within the least limits (08 §1.2). In pushes, messages (14 §3.3) of records in records.json, each with the body that carries it to target, made with senderKeyHex, the P-256 private key made for that push, and saltHex, both random in real ones; appKeyHex, the private key of p256dh, opens it. In authorization, the header of a push at the time now, its signature by RFC 6979, which real ones needn\'t use, and the key that a push service is given of vapid.',
+    bodyBytes: PUSH_BODY_BYTES,
+    registrations: [
+      registration('one query'),
+      registration('several, one with accept', { queries: { ...good.queries, 'to_me-2': { where, accept: { cid: ['raw/sha2-256'] } } } }),
+      registration('no queries', { queries: {} }),
+      registration('eleven queries', { queries: Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`q${i}`, { where }])) }),
+      registration('a query with a limit', { queries: { mentions: { where, limit: 5 } } }),
+      registration('a query\'s name with a space', { queries: { 'my mentions': { where } } }),
+      registration('no name', { name: '' }),
+      registration('a member it doesn\'t have', { sound: 'bell' }),
+      registration('a target over http', { target: { ...target, url: 'http://push.example.com/push/kq3v' } }),
+      registration('a target with a fragment', { target: { ...target, url: `${url}#x` } }),
+      registration('a compressed public key', { target: { ...target, p256dh: b64u.encode(p256.getPublicKey(appKey, true)) } }),
+      registration('a public key that isn\'t on the curve', { target: { ...target, p256dh: b64u.encode(concat(Uint8Array.of(4), new Uint8Array(64).fill(1))) } }),
+      registration('an auth of 15 bytes', { target: { ...target, auth: b64u.encode(seed('push/auth', 15)) } }),
+      registration('a vapid of zeros', { target: { ...target, vapid: b64u.encode(new Uint8Array(32)) } }),
+    ],
+    target,
+    appKeyHex: hex(appKey),
+    pushes: [
+      push('a record that fits', ['mentions'], bySize[0]!),
+      push('a record that doesn\'t fit, by its id', ['mentions', 'messages'], bySize.at(-1)!),
+      push('a catch-up', ['mentions']),
+    ],
+    authorization: { now: timestamp(now), sub: relay, header: vapidHeader(target, relay, now), publicKey: vapidPublicKey(target.vapid) },
+  };
+}
+
 export function buildVectors(): Record<string, unknown> {
   const { keysFile, recordsFile, queriesFile } = keyVectors();
   return {
@@ -1845,5 +1905,6 @@ export function buildVectors(): Record<string, unknown> {
     'encryption.json': encryptionVectors(),
     'signers.json': signerVectors(),
     'auth.json': authVectors(keysFile.keyRecords),
+    'push.json': pushVectors(recordsFile.cases as never),
   };
 }

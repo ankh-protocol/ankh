@@ -175,6 +175,27 @@ Ask each relay by locator, for all rooms at once:
 - Asking for several rooms on one connection tells the relay that one person is
   in them.
 
+## Push notifications
+
+An app that isn't running hears of a room by registering its locator
+([14](../spec/14-push.md)), with each of the room's relays:
+
+```json
+{ "rooms": { "where": { "kind": "<room-record>", "body.locator": { "$in": ["Zk1x…", "p0Qa…"] } } } }
+```
+
+- **MUST NOT be as the user**, nor with a target that is also in one of the
+  user's own registrations: either would tell the relay who is in the room. An
+  identity made for the relay ([08 §3](../spec/08-policy.md#3-identities-for-one-relay))
+  with a target of its own will do for all rooms there, which tells it no more
+  than asking for them on one connection does.
+- A room record is too long to be in a push, which has its `id`. So the app
+  fetches it, without authenticating.
+- The relay can't tell a message from an edit, a reaction, or what the user
+  sent from another device. The app opens it to know, and then updates what it
+  shows for the room rather than say that a message is new.
+- When a room gets a new version, or the user leaves, the app registers again.
+
 ## Kinds for rooms
 
 Anyone can make a kind to be used in rooms, such as a poll. It has:

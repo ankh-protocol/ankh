@@ -1079,6 +1079,17 @@ export class Store {
     return this.admits(e, r);
   }
 
+  /**
+   * Is a record that just arrived, and that a prepared query reads, news to
+   * who is pushed what it matches (14 §3.1)? Not if the version of its address
+   * that was current before it matches too.
+   */
+  isNews(e: AnkhRecord, r: Read): boolean {
+    if (!isAddressable(e)) return true;
+    const before = currentOf(this.versions(addressOf(e)).filter((v) => v.id !== e.id), this.definition(e.kind));
+    return before === undefined || !this.admits(before, r);
+  }
+
   /** What a count counts (06 §11, §11.1): an addressable record's address, or a regular record's id. */
   private items(where: Filter, viewer: string | undefined, accept: Accept): Set<string> {
     return new Set(this.readAll(where, 'current', viewer, accept).map((e) => (isAddressable(e) ? addressOf(e) : e.id)));
@@ -1179,6 +1190,12 @@ export class LiveQuery {
   /** Does a record that just arrived match? */
   matches(e: AnkhRecord): boolean {
     return this.store.admitsLive(e, this.read);
+  }
+
+  /** Should a record that just arrived be pushed for this query (14 §3.1)? Throws as `arrive` does. */
+  pushes(e: AnkhRecord): boolean {
+    this.store.checkReaders(this.query, this.viewer, this.asked);
+    return this.matches(e) && this.store.isNews(e, this.read);
   }
 
   /** What to send of the records stored, up to `limit` of them. */

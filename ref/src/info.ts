@@ -42,6 +42,10 @@ export interface RelayLimits extends QueryLimits {
   maxLimit: number;
   maxSubscriptions: number;
   maxQueryBytes: number;
+  maxRegistrations: number;
+  maxPushQueries: number;
+  maxPushBytes: number;
+  maxPushes: number;
 }
 
 /** The least a relay's limits may be, and what they are if it doesn't say (08 §1.2). */
@@ -59,6 +63,10 @@ export const LIMIT_FLOORS: Readonly<RelayLimits> = {
   maxSubqueryValues: 10_000,
   maxIncludes: 8,
   maxIncluded: 1_000,
+  maxRegistrations: 20,
+  maxPushQueries: 10,
+  maxPushBytes: 65_536,
+  maxPushes: 30,
 };
 
 /** A relay that says nothing takes every record, in spaces or not (08 §1.1). */

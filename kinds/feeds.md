@@ -42,3 +42,17 @@ the reader's homes ([09 §4](../spec/09-homes.md#4-reading)):
 
 Mentions are their authors' claims, so clients SHOULD check that a comment,
 reaction or repost is of something of the reader's before saying so.
+
+**As push notifications**, an app registers the same with each home
+([14 §1.1](../spec/14-push.md#11-registering)), and for new private
+conversations, which start with a wrap ([Room](room.md)). As every push is shown, the queries leave out what
+the reader wouldn't want to see, such as their own:
+
+```json
+{ "mentions": { "where": { "body.mentions": "<me>", "author": { "$ne": "<me>" } } },
+  "follows": { "where": { "kind": "<follow>", "slot": "<me>" } },
+  "rooms": { "where": { "kind": "<wrap>", "body.to": "<me>", "body.kind": "<room>" } } }
+```
+
+What is said in rooms is registered for apart from these
+([Push notifications](room.md#push-notifications)).

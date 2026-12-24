@@ -14,6 +14,7 @@ file in [Media and emoji](../kinds/media.md).
 | Current version | Which of an address's versions counts | [04 §1](../spec/04-versions.md#1-addresses-and-versions) |
 | Definition | What a kind says of its records | [02](../spec/02-definitions.md) |
 | Facet | A range of text that is a link, a mention or styled | [Facets](../kinds/fields.md#facets) |
+| Gateway | What passes relays' pushes on to Apple and Google | [14 §5](../spec/14-push.md#5-gateways) |
 | Home | A relay that holds all someone publishes | [09](../spec/09-homes.md) |
 | Identity | A DID with a root key in it | [03 §1](../spec/03-keys.md#1-the-identity) |
 | Key record | What issues, changes and revokes a signing key | [03 §4](../spec/03-keys.md#4-key-records) |
@@ -22,6 +23,7 @@ file in [Media and emoji](../kinds/media.md).
 | Name of a key | The CID by which records name it | [03 §4](../spec/03-keys.md#4-key-records) |
 | Nobody | `did:null:null`, the author of unsigned records | [03 §1.1](../spec/03-keys.md#11-nobody) |
 | Readers | The only ones relays serve a record to | [06 §12](../spec/06-queries.md#12-readers) |
+| Registration | What an app is pushed, and where | [14 §1](../spec/14-push.md#1-registrations) |
 | Regular | Of a record: never changes | [01 §2](../spec/01-records.md#2-the-envelope) |
 | Room | A private conversation of up to 64 people | [Room](../kinds/room.md) |
 | Root key | What signs key records, and is the identity | [03 §2](../spec/03-keys.md#2-keys) |
@@ -29,6 +31,7 @@ file in [Media and emoji](../kinds/media.md).
 | Signer | What holds someone's keys and signs for apps | [12](../spec/12-signers.md) |
 | Space | Records that aren't public | [10](../spec/10-spaces.md) |
 | Subscription | A query that stays open | [06 §10](../spec/06-queries.md#10-subscriptions) |
+| Target | Where to push, and the keys for it | [14 §2](../spec/14-push.md#2-targets) |
 | Unresolved, unsupported, invalid | Why a record can't be accepted | [01 §8](../spec/01-records.md#8-validation) |
 | Unlisted | Of a record: found only by who knows a value in it | [06 §12.1](../spec/06-queries.md#121-unlisted-records) |
 | Work | The leading zero bits of a record's id | [01 §7](../spec/01-records.md#7-proof-of-work) |
@@ -193,6 +196,7 @@ Of a relay ([05 §1.2](../spec/05-relays.md#12-endpoints)).
 | `/count` | How many records match | [06 §11](../spec/06-queries.md#11-counts) |
 | `/info` | What the relay takes, asks and allows | [08 §1](../spec/08-policy.md#1-relay-information) |
 | `/kinds/<kind>` | A definition | [05 §4.1](../spec/05-relays.md#41-serving-definitions) |
+| `/push`, `/push/<id>` | Push notifications | [14 §1](../spec/14-push.md#1-registrations) |
 | `/query` | Records that match, as a page or a stream | [06 §1](../spec/06-queries.md#1-a-query), [06 §10](../spec/06-queries.md#10-subscriptions) |
 | `/records` | Publishing | [05 §2](../spec/05-relays.md#2-publishing-records) |
 | `Ankh-Challenge` | A challenge offered early | [08 §2](../spec/08-policy.md#2-challenges) |
@@ -216,7 +220,7 @@ A relay's ([05 §1.6](../spec/05-relays.md#16-errors)). A signer's are in [12 §
 | `key-expired` | Made after the key's `until` | [03 §8](../spec/03-keys.md#8-what-relays-and-clients-do) |
 | `key-missing` | Publish the key record first | [05 §3](../spec/05-relays.md#3-keys) |
 | `key-revoked` | The key may have leaked | [03 §8](../spec/03-keys.md#8-what-relays-and-clients-do) |
-| `not-found` | The relay has no such definition | [05 §4.1](../spec/05-relays.md#41-serving-definitions) |
+| `not-found` | The relay has no such definition, or registration | [05 §4.1](../spec/05-relays.md#41-serving-definitions), [14 §1.3](../spec/14-push.md#13-removing) |
 | `rate-limited` | Too many requests | [05 §1.6](../spec/05-relays.md#16-errors) |
 | `refused` | None of the relay's rules takes it | [08 §1.1](../spec/08-policy.md#11-which-records-it-takes) |
 | `restricted` | The identity is not allowed | [08 §1](../spec/08-policy.md#1-relay-information), [10 §6.1](../spec/10-spaces.md#61-publishing) |
@@ -236,9 +240,13 @@ In `/info` ([08 §1.2](../spec/08-policy.md#12-limits)), at least these.
 | `maxIncluded` | 1,000 records included with a page | [06 §9](../spec/06-queries.md#9-includes) |
 | `maxIncludes` | 8 includes in a query | [06 §9](../spec/06-queries.md#9-includes) |
 | `maxLimit` | 100 records sent | [06 §1](../spec/06-queries.md#1-a-query) |
+| `maxPushBytes` | 65,536 bytes of a registration | [14 §1.1](../spec/14-push.md#11-registering) |
+| `maxPushes` | 30 pushes to one in 10 minutes | [14 §3.1](../spec/14-push.md#31-which-records) |
+| `maxPushQueries` | 10 queries in one | [14 §1.1](../spec/14-push.md#11-registering) |
 | `maxQueryBytes` | 4,194,304 bytes of a query's body | [08 §1.2](../spec/08-policy.md#12-limits) |
 | `maxQueryValues` | 1,000 values in one `$in` | [08 §1.2](../spec/08-policy.md#12-limits) |
 | `maxRecordBytes` | 65,536 bytes of a record | [08 §1.2](../spec/08-policy.md#12-limits) |
+| `maxRegistrations` | 20 for push notifications, of an identity | [14 §1.1](../spec/14-push.md#11-registering) |
 | `maxSubqueries` | 4 subqueries in a query | [06 §8](../spec/06-queries.md#8-joins) |
 | `maxSubqueryDepth` | 2 subqueries in one another | [06 §8](../spec/06-queries.md#8-joins) |
 | `maxSubqueryValues` | 10,000 values of a query's subqueries | [06 §8](../spec/06-queries.md#8-joins) |

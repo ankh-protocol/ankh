@@ -128,6 +128,10 @@ out:
 | `maxSubqueryValues` | Values of all of a query's subqueries | 10,000 |
 | `maxIncludes` | Includes per query ([06 §9](06-queries.md#9-includes)) | 8 |
 | `maxIncluded` | Records they find for a page | 1,000 |
+| `maxRegistrations` | An identity's registrations for push notifications ([14 §1](14-push.md#1-registrations)) | 20 |
+| `maxPushQueries` | Queries in one | 10 |
+| `maxPushBytes` | One, in canonical form | 65,536 |
+| `maxPushes` | Pushes to one within 10 minutes, before the relay holds back ([14 §3.1](14-push.md#31-which-records)) | 30 |
 
 `{"kind": "<post>", "meta.bytes": {"$gt": 1, "$lt": 9}}` has three conditions.
 
@@ -211,7 +215,8 @@ its key record and authenticates with it.
 - A key record of an identity the relay doesn't know is where it SHOULD
   challenge hardest, and where it may limit by network address.
 - A relay MAY drop the key records of an identity that has no other records
-  there but `homes`, once unused, unless one revokes a key: whoever has the key could then
+  there but `homes`, and no registration for push notifications
+  ([14 §1](14-push.md#1-registrations)), once unused, unless one revokes a key: whoever has the key could then
   publish an older version. The identity gets `key-missing` and publishes it
   again.
 

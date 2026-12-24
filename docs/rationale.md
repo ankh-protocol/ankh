@@ -1614,6 +1614,123 @@ And an identity needs a string anyway.
   feeds.
 - One fixed form compares as plain strings.
 
+## Push notifications
+
+### Relays push
+
+**An app registers queries with the relay, and the relay sends what matches**
+([14](../spec/14-push.md)).
+
+- The relay already knows what an identity may read, and checks each record
+  against open subscriptions as it arrives. A registration is one that
+  outlives its connection.
+- Joins do what a server for notifications would: leave out the muted, take
+  in only the followed. That matters more here, since phones show what they're
+  sent.
+- Every relay does it, as anyone's home may be any relay. If some didn't, their
+  users would miss messages and not know why.
+
+The cost: relays make requests, to URLs that strangers give them, and check
+records against more queries.
+
+Rejected: the app's own server subscribing for its users. For private messages
+and spaces it would have to sign in as each of them, and every app would hold
+all its users' interests in one place. And a relay calling any URL with the
+record, as drafts for Nostr do: whoever answers there reads it all, and it's
+one more server for web apps, which need none.
+
+### Push is Web Push
+
+**A relay speaks only Web Push, and Apple and Google are behind a gateway that
+looks like a browser's push service**
+([14 §5](../spec/14-push.md#5-gateways)).
+
+- Only an app's developer may push to it on Apple's and Google's services. So
+  something of theirs has to be in the way, whatever the protocol. This way it
+  is small, keeps nothing and can't read what passes.
+- Relays have one thing to do, nothing in the specification is about a
+  company, and the next platform needs no change to it.
+- It's encrypted to the app, so the push may carry the record itself, and
+  most need no request to show.
+
+**It's as safe from quantum computers as it has to be**, though its algorithms
+are P-256.
+
+- The key comes from the P-256 secret and `auth` together, `auth` keying an
+  HMAC over the other. Whoever breaks P-256 still lacks 128 random bits, which
+  only the app and its relays have.
+- That goes as far as how `auth` reaches the relay: over TLS, whose key
+  exchange has to be post-quantum, as for all that isn't public.
+- Forging `vapid`'s signatures lets someone send pushes that don't open.
+
+Rejected: sealing the message with X-Wing inside as well. It adds 1,120 bytes
+to a message of at most 2,697, so few records would fit, to protect against
+someone who has `auth`.
+
+### The app makes the key pushes are signed with
+
+**`vapid` is the app's, given to each relay**
+([14 §2](../spec/14-push.md#2-targets)). Usually it's the sender's own.
+
+- A browser gives a service worker one subscription, tied to one such key. With
+  a key for each relay, an app would need a service worker for each of its
+  user's homes.
+- Made for one subscription, it links nothing: push services can't tell by it
+  which users share a relay, or an app.
+
+The cost: relays that share it can't be told apart by the push service, so one
+that misbehaves can only be stopped by subscribing anew.
+
+### Rooms are registered for as someone else
+
+**What relays shouldn't tie to a user gets an identity and a target of its
+own** ([14 §4](../spec/14-push.md#4-what-an-app-does)). A push service must know
+where the device is, but the relay needn't know that it's the device that hears
+of the user's mentions. Gateways give as many URLs for one device as it asks
+for, and no two can be told to be its.
+
+The cost: a browser gives one subscription for each service worker, so a web app
+needs a second, and the user's other devices can't list these registrations.
+What's left is that the push service sees a push for each message, as it would
+of any app.
+
+### Registrations aren't records
+
+**They're kept by a request, not published**
+([14 §1](../spec/14-push.md#1-registrations)).
+
+- One is between a device and a relay, as a subscription is. Nobody else has
+  anything to check.
+- A record would hold the target's secrets, be kept for a week once replaced,
+  and be deleted in public.
+- A signed record would show who registered it. Naming the key does as well,
+  and revoking the key ends it.
+
+Its id is the hash of its URL, so an app that shows someone's devices can tell
+one on several relays from several.
+
+### Every push is as long
+
+**2,800 bytes, whatever is in it** ([14 §3.2](../spec/14-push.md#32-the-request)).
+
+- Its length would tell a push service a post from a message, or whose bio it
+  is.
+- It's near the most that fits everywhere: Apple and Google take 4,096 bytes
+  of JSON, in which 2,800 become 3,734.
+
+What it doesn't hide is that there was a push, and when. Only sending some for
+nothing would, and phones show each one.
+
+### Bursts end in a catch-up
+
+**Once a relay has sent as many as it will, the last says only that there may
+be more** ([14 §3.1](../spec/14-push.md#31-which-records)). A post that ten
+thousand people react to would otherwise be ten thousand pushes, or some
+number after which the reader hears nothing and doesn't know it.
+
+An edit of what was pushed isn't, for the same reason: a `reaction` is one
+record that changes with each emoji.
+
 ## The standard kinds
 
 ### Posts and comments are two kinds

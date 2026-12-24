@@ -90,7 +90,7 @@ test('the information document, CORS, preflights, and endpoints that aren\'t the
     const pre = await r.call('/query', { method: 'OPTIONS' });
     assert.equal(pre.status, 204);
     assert.match(pre.headers.get('access-control-allow-headers')!, /Authorization/);
-    assert.equal(pre.headers.get('access-control-allow-methods'), 'GET, POST');
+    assert.equal(pre.headers.get('access-control-allow-methods'), 'GET, POST, DELETE');
     assert.equal((await r.call('/nothing')).status, 404);
     // A subscription is a query asked for as a stream, with no endpoint of its own (06 §10).
     assert.equal((await r.call(queryTarget('/subscribe', { where: {} }))).status, 404);

@@ -31,10 +31,17 @@ export interface Config {
   maxRead: { page: number; set: number };
   /** What the relay asks beyond the `work` of `auth` and `publish` (08 §2, §3). */
   challenges: Challenges;
-  /** Seconds between purges of expired records. */
+  push: Push;
+  /** Seconds between purges of expired records, and between looks at what waits to be pushed again (14 §3). */
   purgeInterval: number;
   /** Seconds a subscription waits with nothing to send before a comment (06 §10). */
   heartbeat: number;
+}
+
+/** What it does about push notifications (14). */
+export interface Push {
+  /** Push to targets on this machine and private networks, over `http` too: for trying it out, never on a relay others can reach (14 §6). */
+  loopback: boolean;
 }
 
 export interface Challenges {
@@ -82,6 +89,7 @@ export const DEFAULTS: Config = {
   publish: DEFAULT_RULES as readonly StoreRule[],
   maxRead: { page: 5_000, set: 50_000 },
   challenges: { newIdentity: 0, perAddress: false, url: false, urlLifetime: 600, grant: 86_400, early: 3_600, idle: 0, busy: 0, maxSurcharge: 8 },
+  push: { loopback: false },
   purgeInterval: 60,
   heartbeat: 30,
 };
@@ -111,6 +119,7 @@ export function loadConfig(argv: string[] = process.argv.slice(2), env: NodeJS.P
     limits: { ...DEFAULTS.limits, ...fromFile.limits },
     maxRead: { ...DEFAULTS.maxRead, ...fromFile.maxRead },
     challenges: { ...DEFAULTS.challenges, ...fromFile.challenges },
+    push: { ...DEFAULTS.push, ...fromFile.push },
   };
   const port = flag('port');
   if (port) c.port = Number(port);

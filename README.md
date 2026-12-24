@@ -52,6 +52,7 @@ What every client, relay and signer has in common:
 | [11 Encryption](spec/11-encryption.md) | Encryption keys, sealed and encrypted fields, encrypted files |
 | [12 Signers](spec/12-signers.md) | One interface to whatever holds the keys, in browsers, Unix sockets, Android and from afar |
 | [13 Encoding and cryptography](spec/13-encoding.md) | Canonical JSON, hashes, algorithms, keys, signatures, timestamps |
+| [14 Push notifications](spec/14-push.md) | Waking apps that aren't running, on the web, Apple's devices and Android |
 
 ## Kinds
 
@@ -97,7 +98,8 @@ address:    ankh:<identity>/<kind>/<slot>
 
 relay:      POST /records {"record": ..., "definitions": [<its kind's>, ...]},
             GET /query?q=<query> (JSON, or SSE with Accept: text/event-stream),
-            GET /count?q=<query>, GET /kinds/<kind>, GET /info
+            GET /count?q=<query>, GET /kinds/<kind>, GET /info,
+            POST /push {"name": ..., "target": ..., "queries": ...}
 
 query:      {"where": {"kind": <post>, "author": {"$in":
               {"$from": {"kind": <follow>, "author": <me>}, "$select": "slot"}}}}
@@ -125,6 +127,17 @@ cd relay
 npm start -- --port 8787 --database relay.db
 npm test && npm run test:ref   # its tests, and ref's on its backend
 npm run bench                  # timings on 100,000 records
+```
+
+## Push gateway
+
+[`push/`](push/): passes relays' pushes on to Apple and Google, for an app's
+developer to run ([14 §5](spec/14-push.md#5-gateways)).
+
+```sh
+cd push
+npm start -- gateway.json
+npm test
 ```
 
 ## Website

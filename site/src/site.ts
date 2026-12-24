@@ -53,6 +53,7 @@ export const PAGES: (Part | Page | Group)[] = [
   { src: 'spec/11-encryption.md', path: '/11-encryption/' },
   { src: 'spec/12-signers.md', path: '/12-signers/' },
   { src: 'spec/13-encoding.md', path: '/13-encoding/' },
+  { src: 'spec/14-push.md', path: '/14-push/' },
   { part: 'Kinds' },
   { src: 'kinds/README.md', path: '/kinds/', adds: 'examples' },
   { src: 'kinds/design.md', path: '/kinds/design/' },
