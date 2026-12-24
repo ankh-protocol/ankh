@@ -7,7 +7,6 @@
 import { Readable } from 'node:stream';
 import type { AstroIntegration } from 'astro';
 import type { Kind } from './kinds';
-import { pages } from './site';
 
 /** The CORS headers relays send with every response (05 §1.4). */
 const CORS = {
@@ -70,9 +69,10 @@ export default function relayDev(): AstroIntegration {
           const url = new URL(req.originalUrl ?? req.url ?? '/', 'http://dev');
           // Only what's under /kinds/, and not the site's own pages there.
           if (!url.pathname.startsWith('/kinds/')) return next();
-          if (pages.some((p) => p.path === url.pathname || p.path === `${url.pathname}/`)) return next();
           try {
-            // Through Vite, so it reads the Markdown and vectors as they are now.
+            // Through Vite, so it has the pages, Markdown and vectors as they are now.
+            const { pages } = (await server.ssrLoadModule('/src/site.ts')) as typeof import('./site');
+            if (pages.some((p) => p.path === url.pathname || p.path === `${url.pathname}/`)) return next();
             const { officialKinds } = (await server.ssrLoadModule('/src/kinds.ts')) as typeof import('./kinds');
             const headers = new Headers(Object.entries(req.headers).flatMap(([k, v]) => (v === undefined ? [] : [[k, String(v)]])));
             const response = definition(new Request(url, { method: req.method, headers }), url, officialKinds());
