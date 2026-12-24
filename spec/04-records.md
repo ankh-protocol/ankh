@@ -570,8 +570,6 @@ matching the whole string; `.` excludes LF and CR. Examples: `[a-z0-9-]+`,
 - ≤ 256 atoms, counting a quantified atom by its maximum (`n + 1` for
   `{n,}`, 1 for `?`, `*`, `+`): `[a-z]{1,64}` is 64, `[0-9a-f]{128}` 128.
 - **Match in linear time** with an automaton (RE2), MUST NOT backtrack.
-- Relays MAY refuse costly patterns with `kind-refused`
-  ([05 §6](05-relays.md#6-kinds)).
 
 **Filters** are decided from the record and its definition alone, indexed or
 not. Example: a key record's `allow` ([03 §1.1](03-keys.md#11-limited-keys)).
@@ -790,7 +788,12 @@ Standard serializes them, without a fragment; Nostr events, addresses and people
 2. Each `prev` version the store has MUST share the address, have an
    earlier `updated`, and a `published` no earlier. Else `invalid`.
 3. Keep `published` from the version replaced (SHOULD).
-4. Old versions MAY be kept.
+4. A version is **overwritten** if one that doesn't name it in `prev` becomes
+   current in its place, or was current when it arrived. Relays MUST keep it
+   for at least 7 days from then, unless it's deleted, expires, or is named in
+   a `prev` that arrives: whoever overwrote it may not have seen it, and needs
+   it to merge.
+5. Other old versions MAY be kept.
 
 ### 4.5 Order
 
@@ -861,7 +864,8 @@ say who may. The kind `deletion` is for only deleting:
 - **Stores remove** named ids and every version at each address with
   `published` ≤ the deletion's, keep the deletion as a tombstone, and refuse
   them again with `deleted`. A later `published` starts the address over.
-- Relays SHOULD keep deletions forever, but those §6.1 removes, and pass them
+- Relays MUST keep every deletion that deleted something they had, or it could
+  come back, and SHOULD keep the rest, but those §6.1 removes. They pass them
   on. `meta.deletes` finds them, of every kind
   ([05 §2.2](05-relays.md#22-queries)): `{"meta.deletes": {"$exists": true}}`,
   or with an id, address or identity, what deleted it.
@@ -932,7 +936,7 @@ A deletion that names an identity deletes these, if `published` ≤ its own:
 | `comment` | `bafkreiavysfqneqeq6x3zcfs3kiw2eoebzjuf2zj4qamy3ijdgvhb3i45u` | addressable, random | §7.3 |
 | `site` | `bafkreiguxjekpsmiy2nqdu6lacw5ryavlcionj3wcsnuefgf23cgrosrzi` | addressable, `""` or the site's name | [11 §1](11-sites.md#1-the-site-record) |
 
-Relays SHOULD ship with all of them ([05 §6](05-relays.md#6-kinds)), and act
+Relays MUST ship with all of them ([05 §6](05-relays.md#6-kinds)), and act
 on `key`, `auth`, `space` and `member` (§3.7). The [test
 vectors](../ref/vectors/) hold each definition.
 

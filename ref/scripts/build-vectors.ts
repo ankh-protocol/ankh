@@ -3,7 +3,7 @@
 import { formatAddress, formatRecordUri } from '../src/address.ts';
 import { CONTEXT, didMethod, formatKey, isIdentity, isWellFormedIdentity, isWellFormedKey, keySlot, keyTypeName, MULTICODEC, parseKey, type Alg } from '../src/algs.ts';
 import { base58 } from '@scure/base';
-import { b32, b64u, canonical, cidHash, cidOf, cidType, concat, encodeSlot, H, hex, isCid, isTimestamp, isWellFormedCid, rawCid, timestamp, utf8, varint } from '../src/codec.ts';
+import { AnkhError, b32, b64u, canonical, cidHash, cidOf, cidType, concat, encodeSlot, H, hex, isCid, isTimestamp, isWellFormedCid, rawCid, timestamp, utf8, varint } from '../src/codec.ts';
 import { createKeyRecord, createNobodyRecord, createRecord, refOf, uriOf, type Body, type AnkhRecord } from '../src/record.ts';
 import { facetsOf, facetText } from '../src/facets.ts';
 import { encodeManifest, parseManifest, parseRedirects, REDIRECTS_PATH, resolveSitePath, type Manifest } from '../src/sites.ts';
@@ -1224,7 +1224,6 @@ function keyVectors() {
     { name: 'wraps sealed to Ivy\'s encryption key, asked by Ivy', query: { where: { kind: K.wrap, 'body.key': keySlot(ivy.identity, kem('vector/ivy').key) } }, as: ivy.identity },
     { name: 'every wrap, asked by Ivy: only hers', query: { where: { kind: K.wrap } }, as: ivy.identity },
     { name: 'wraps to Ivy, asked by someone else: nothing', query: { where: { kind: K.wrap, 'body.to': ivy.identity } }, as: outsider },
-    { name: 'wraps to Ivy, asked anonymously: nothing', query: { where: { kind: K.wrap, 'body.to': ivy.identity } } },
     { name: 'records to Ivy by nobody, asked by Ivy, by a filter that names no kind: nothing, as a kind with readers must be named', query: { where: { author: 'did:null:null', 'body.to': ivy.identity } }, as: ivy.identity },
     { name: 'wraps to Ivy, asked by Ivy with an accept that names no DID method, root or signing key: hers, as a record by nobody has none of them', query: { where: { kind: K.wrap }, accept: { did: [], root: [], alg: [] } }, as: ivy.identity },
     { name: 'the key records of the keys that signed the current posts, by slot (05 §3)', query: { where: { kind: KEY_KIND, slot: { $in: [...new Set(store.query({ where: { kind: K.post } }).map((e) => e.key!))].sort() } } } },
@@ -1251,8 +1250,8 @@ function keyVectors() {
     const page = store.page(q.query, { viewer: q.as });
     return { ...q, expected: { records: page.records.map((e) => e.id), included: page.included!.map((e) => e.id) } };
   });
-  // Queries with a sort there isn't (05 §2.2), or whose includes aren't lookups, or are malformed (05 §2.9).
-  const invalid = [
+  // Queries with a sort there isn't (05 §2.2), or whose includes aren't lookups, or are malformed (05 §2.9); and anonymous ones that name a kind with readers (05 §2.8).
+  const refused = [
     { name: 'an include of the comments on each post: any number of them', query: { where: { kind: K.post }, include: [{ where: { kind: K.comment, 'body.parent': { $in: { $select: 'meta.uri' } } } }] } },
     { name: 'an include by author without a slot', query: { where: { kind: K.post }, include: [{ where: { kind: K.profile, author: { $in: { $select: 'author' } } } }] } },
     { name: 'an include by slot without an author, in a kind whose slots aren\'t made from theirs', query: { where: { kind: K.post }, include: [{ where: { kind: K.reaction, slot: { $in: { $select: 'meta.address' } } } }] } },
@@ -1263,7 +1262,18 @@ function keyVectors() {
     { name: 'a sort by meta.received, which isn\'t an order: meta.seq is', query: { where: { kind: K.post }, sort: { 'meta.received': 1 } } },
     { name: 'no includes', query: { where: { kind: K.post }, include: [] } },
     { name: '$select without $from in a query\'s own where', query: { where: { author: { $in: { $select: 'author' } } } } },
-  ];
+    { name: 'wraps to Ivy, asked anonymously', query: { where: { kind: K.wrap, 'body.to': ivy.identity } } },
+    { name: 'posts and wraps, asked anonymously', query: { where: { kind: { $in: [K.post, K.wrap] } } } },
+    { name: 'posts by those wraps are to, asked anonymously', query: { where: { kind: K.post, author: { $in: { $from: { kind: K.wrap }, $select: 'body.to' } } } } },
+  ].map((q) => {
+    try {
+      store.page(q.query);
+    } catch (err) {
+      if (err instanceof AnkhError) return { ...q, error: err.code };
+      throw err;
+    }
+    throw new Error('should be refused: ' + q.name);
+  });
   // Counts over the same store (05 §2.6).
   const counts = [
     { name: 'current posts: one per address', query: { where: { kind: K.post } } },
@@ -1278,7 +1288,6 @@ function keyVectors() {
     { name: 'posts, counted with an accept that lets no record a signing key signed through: none', query: { where: { kind: K.post }, accept: { alg: [] } } },
     { name: 'notes, counted with an accept naming only raw CIDs of SHA3-256: none', query: { where: { kind: K.note }, accept: { cid: ['raw/sha3-256'] } } },
     { name: 'wraps, counted for Ivy: hers', query: { where: { kind: K.wrap } }, as: ivy.identity },
-    { name: 'wraps, counted anonymously: none', query: { where: { kind: K.wrap } } },
   ].map((q: { name: string; query: { where: Record<string, unknown>; versions?: string; accept?: Record<string, string[] | undefined> }; as?: string }) => {
     const expected = store.count(q.query, undefined, q.as);
     if (q.query.versions === 'all') return { ...q, expected };
@@ -1428,12 +1437,12 @@ function keyVectors() {
     },
     queriesFile: {
       description:
-        'Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with include (05 §2.9), as the ids of their records and of those included, in order; queries whose includes are invalid; and counts (05 §2.6) over the same store; and requests to publish (05 §2.1): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the kinds 04 §7 lists and the index modes 04 §3.4 defines, with what the relay answers; and publishing into spaces (10 §6.1): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers; and challenges (05 §4.1): steps sent in order to another fresh store holding the same, asking the work in challengeWork, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query, page or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (10 §6.2) and of kinds with readers (05 §2.8); one without is anonymous.',
+        'Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with include (05 §2.9), as the ids of their records and of those included, in order; queries that are refused, asked anonymously, with the error; and counts (05 §2.6) over the same store; and requests to publish (05 §2.1): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the kinds 04 §7 lists and the index modes 04 §3.4 defines, with what the relay answers; and publishing into spaces (10 §6.1): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers; and challenges (05 §4.1): steps sent in order to another fresh store holding the same, asking the work in challengeWork, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query, page or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (10 §6.2) and of kinds with readers (05 §2.8); one without is anonymous.',
       now: at(20_000_000_000),
       queries,
       answers,
       pages,
-      invalid,
+      refused,
       counts,
       judyKey,
       requests,

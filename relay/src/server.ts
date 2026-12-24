@@ -29,8 +29,6 @@ import {
   type BoundRequest,
   type ErrorBody,
   type LiveQuery,
-  type Message,
-  type Row,
   type Response,
   wantsStatus,
   wantsStream,
@@ -53,13 +51,13 @@ const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCode
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Expose-Headers': 'Location, ETag, Retry-After, WWW-Authenticate',
+  'Access-Control-Expose-Headers': 'Location, ETag, Retry-After, WWW-Authenticate, Accept-Encoding',
 };
 
 const PREFLIGHT = {
   ...CORS,
   'Access-Control-Allow-Methods': 'GET, POST',
-  'Access-Control-Allow-Headers': 'Authorization, Content-Type, Content-Encoding, Last-Event-ID',
+  'Access-Control-Allow-Headers': 'Authorization, Content-Type, Content-Encoding',
   'Access-Control-Max-Age': '86400',
 };
 
@@ -99,7 +97,7 @@ function decompress(body: Buffer, e: string, max: number): Buffer {
   if (e === 'zstd') return zlib.zstdDecompressSync(body, o);
   if (e === 'br') return zlib.brotliDecompressSync(body, o);
   if (e === 'gzip') return zlib.gunzipSync(body, o);
-  throw new Refusal({ status: 415, body: { error: 'invalid', message: `this relay takes request bodies in ${ENCODINGS.join(', ')}` } });
+  throw new Refusal({ status: 415, body: { error: 'invalid', message: `this relay takes request bodies in ${ENCODINGS.join(', ')}` } }, { 'Accept-Encoding': ENCODINGS.join(', ') });
 }
 
 /** A stream that compresses an event stream; the relay flushes it at `live` and after each message that follows (05 §1.3). */
@@ -113,7 +111,7 @@ function compressor(e: Encoding): Transform & { flush(cb?: () => void): void } {
 interface Subscription {
   live: LiveQuery;
   client: string;
-  send(event: string, data: unknown, id?: number): void;
+  send(event: string, data: unknown): void;
   close(error?: Response<ErrorBody>): void;
   /** Kinds its subqueries read, whose records change their sets (05 §2.3 rule 5); undefined for any. */
   joinKinds?: Set<string>;
@@ -228,8 +226,6 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     },
     ...(c.work ? { work: c.work } : {}),
     challenges: [...(c.work || c.challenges.newIdentity > 0 || c.challenges.perAddress || c.challenges.busy > 0 ? ['work'] : []), ...(c.challenges.url ? ['url'] : [])],
-    meta: { work: { type: 'integer' } },
-    requestEncodings: [...ENCODINGS],
     countHll: true,
     indexModes: [...c.indexModes],
     keepsVersions: true,
@@ -239,10 +235,11 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   };
 
   /** Who a request is made by (05 §4): an identity, or undefined if anonymous. Throws a refusal for a bad auth record. */
-  function viewerOf(req: IncomingMessage): string | undefined {
+  function viewerOf(req: IncomingMessage, reading = true): string | undefined {
     const header = req.headers.authorization;
     if (header === undefined) {
-      if (c.limits.authRequired) throw refuseAuth('this relay needs requests authenticated');
+      // Key records are published without it, or no one could authenticate (05 §3.1).
+      if (reading && c.limits.authRequired) throw refuseAuth('this relay needs requests authenticated');
       return undefined;
     }
     const line = { method: req.method ?? '', target: (req.url ?? '').slice(new URL(c.url).pathname.replace(/\/$/, '').length) };
@@ -351,13 +348,12 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   }
 
   /** Tell the subscriptions a record matches about it (05 §2.5), resolving their subqueries again first if it could change them. */
-  function broadcast(e: AnkhRecord, seq: number | undefined): void {
+  function broadcast(e: AnkhRecord, stored: boolean): void {
     for (const sub of subscriptions) {
       try {
         const changesSets = sub.joinKinds === undefined || sub.joinKinds.has(e.kind) || store.isDeletion(e);
-        if (sub.live.joins && seq !== undefined && changesSets) sub.live.refresh();
-        // With include, records have no id: what it found before can't be resumed (05 §2.5).
-        for (const m of sub.live.arrive(e)) sub.send(m.event, m.data, sub.live.query.include ? undefined : seq);
+        if (sub.live.joins && stored && changesSets) sub.live.refresh();
+        for (const m of sub.live.arrive(e)) sub.send(m.event, m.data);
         // Too much to remember: the client reopens it, and it starts over.
         if (sub.live.remembered - sub.rememberedAtLive > c.limits.maxSubqueryValues) sub.close();
       } catch (err) {
@@ -367,7 +363,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   }
 
   async function publish(req: IncomingMessage, res: ServerResponse): Promise<void> {
-    const viewer = viewerOf(req);
+    const viewer = viewerOf(req, false);
     const body = await readBody(req, (c.limits.maxRecordBytes + c.limits.maxDefinitionBytes) * 2 + 4_096);
     // What else is wrong with the request is the store's to say.
     const { record: input, definitions } = isObject(body) ? body : {};
@@ -392,8 +388,8 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     if (r.status === 201) headers.Location = c.url + queryTarget('/query', { versions: 'all', where: { id } });
     if (r.status === 401) headers['WWW-Authenticate'] = 'Ankh';
     send(req, res, r.status, r.body, headers);
-    if (r.status === 201) broadcast(input as AnkhRecord, store.backend.get(id)?.seq);
-    if (r.status === 202) broadcast(input as AnkhRecord, undefined);
+    if (r.status === 201) broadcast(input as AnkhRecord, true);
+    if (r.status === 202) broadcast(input as AnkhRecord, false);
   }
 
   async function query(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
@@ -420,16 +416,6 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     send(req, res, 200, body, { 'Cache-Control': cacheControl(viewer, 60, 60) });
   }
 
-  /** The records stored after a `seq`, or undefined if they're more than the relay reads for a page. */
-  function rowsSince(seq: number): Row[] | undefined {
-    const rows: Row[] = [];
-    for (const row of store.backend.since(seq)) {
-      if (rows.length === c.maxRead.page) return undefined;
-      rows.push(row);
-    }
-    return rows;
-  }
-
   /** A query asked for as a stream (05 §2.5): its stored records, `live`, then new ones as they arrive. */
   async function subscribe(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
     const viewer = viewerOf(req);
@@ -440,18 +426,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     for (const s of subscriptions) if (s.client === client) open++;
     if (open >= c.limits.maxSubscriptions) throw new Refusal(errorResponse('rate-limited', `at most ${c.limits.maxSubscriptions} subscriptions at once`), { 'Retry-After': '30' });
     const live = store.live(query, c.limits, viewer);
-    const lastId = req.headers['last-event-id'];
-    const resumeFrom = !live.query.include && typeof lastId === 'string' && /^\d{1,16}$/.test(lastId) ? Number(lastId) : undefined;
-    // Stored records are sent with the latest seq now, so that resuming from any of them sends what arrived after.
-    const snapshot = store.backend.lastSeq();
-    let stored: (Message & { id?: number })[] = [];
-    const missed = resumeFrom !== undefined && resumeFrom <= snapshot ? rowsSince(resumeFrom) : undefined;
-    if (missed) {
-      for (const row of missed) for (const m of live.arrive(row.record)) stored.push({ ...m, id: row.seq });
-    } else {
-      const limit = Math.min(live.query.limit ?? c.limits.defaultLimit, c.limits.maxLimit);
-      stored = live.stored(limit).map((m) => (live.query.include ? m : { ...m, id: snapshot }));
-    }
+    const stored = live.stored(Math.min(live.query.limit ?? c.limits.defaultLimit, c.limits.maxLimit));
 
     const encoding = acceptedEncoding(req.headers['accept-encoding']);
     res.writeHead(200, {
@@ -481,7 +456,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
       client,
       joinKinds: subqueryKinds(query),
       rememberedAtLive: 0,
-      send: (event, data, id) => write(`event: ${event}\n${id === undefined ? '' : `id: ${id}\n`}data: ${JSON.stringify(data)}\n\n`),
+      send: (event, data) => write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`),
       close: (error) => {
         if (closed) return;
         if (error) sub.send('closed', error.body);
@@ -499,7 +474,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     };
     req.on('close', finish);
     res.on('close', finish);
-    for (const s of stored) sub.send(s.event, s.data, s.id);
+    for (const s of stored) sub.send(s.event, s.data);
     flushing = true;
     sub.send('live', {});
     sub.rememberedAtLive = live.remembered;
@@ -617,7 +592,10 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
         return;
       }
       if (err instanceof Refusal) return send(req, res, err.response.status, err.response.body, err.headers);
-      if (err instanceof AnkhError) return send(req, res, errorFrom(err).status, errorFrom(err).body);
+      if (err instanceof AnkhError) {
+        const r = errorFrom(err);
+        return send(req, res, r.status, r.body, r.status === 401 ? { 'WWW-Authenticate': 'Ankh' } : {});
+      }
       console.error(err);
       send(req, res, 500, { error: 'error', message: 'the relay failed' });
     });

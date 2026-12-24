@@ -517,15 +517,6 @@ export class SqliteBackend implements Backend {
     this.st('INSERT OR IGNORE INTO definitions (kind, json) VALUES (?, ?)').run(kind, JSON.stringify(d));
   }
 
-  *since(seq: number): Iterable<Row> {
-    for (let after = seq; ; ) {
-      const rows = this.st('SELECT seq, json FROM records WHERE seq > ? ORDER BY seq LIMIT 256').all(after) as { seq: number; json: string }[];
-      for (const r of rows) yield this.row(r)!;
-      if (rows.length < 256) return;
-      after = Number(rows.at(-1)!.seq);
-    }
-  }
-
   lastSeq(): number {
     // AUTOINCREMENT has SQLite keep it, though the record is gone.
     return (this.st("SELECT seq FROM sqlite_sequence WHERE name = 'records'").get() as { seq: number } | undefined)?.seq ?? 0;

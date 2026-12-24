@@ -180,11 +180,12 @@ test('a channel message is served only to the side it\'s to, not to its sender o
   assert.deepEqual(s.publish(m, ivy.identity), { ok: true });
   const q = { where: { kind: CHANNEL_MESSAGE_KIND, 'body.to': jon.identity, author: ivy.identity } };
   assert.deepEqual(s.query(q, undefined, jon.identity).map((e) => e.id), [m.id]);
-  for (const who of [ivy.identity, eve.identity, undefined]) {
+  for (const who of [ivy.identity, eve.identity]) {
     assert.deepEqual(s.query(q, undefined, who), []);
     assert.deepEqual(s.query({ where: { kind: CHANNEL_MESSAGE_KIND } }, undefined, who), []);
     assert.equal(s.live(q, undefined, who).matches(m), false);
   }
+  assert.throws(() => s.query(q), { code: 'auth-required' });
   assert.equal(s.live(q, undefined, jon.identity).matches(m), true);
 });
 
@@ -197,9 +198,14 @@ test('records of a kind with readers are served only to them, and only for filte
   const ids = (es: AnkhRecord[]) => es.map((e) => e.id).sort();
   const mine = { where: { kind: WRAP_KIND, 'body.to': ivy.identity } };
   assert.deepEqual(ids(s.query(mine, undefined, ivy.identity)), ids([toIvy, toIvyToo]));
-  // Others, and anonymous requests, get nothing, even asking for them by id.
+  // Others get nothing, even asking for them by id. Anonymous requests are told to authenticate, whichever filter names the kind.
+  const anonymous = (f: () => unknown) => assert.throws(f, { code: 'auth-required' });
   assert.deepEqual(s.query(mine, undefined, eve.identity), []);
-  assert.deepEqual(s.query(mine), []);
+  anonymous(() => s.query(mine));
+  anonymous(() => s.page({ where: { kind: { $in: [K.statement, WRAP_KIND] } } }));
+  anonymous(() => s.live(mine));
+  anonymous(() => s.query({ where: { kind: K.statement, author: { $in: { $from: { kind: WRAP_KIND }, $select: 'body.to' } } } }));
+  anonymous(() => s.page({ where: { kind: K.statement }, include: [{ where: { kind: WRAP_KIND, id: { $in: { $select: 'id' } } } }] }));
   assert.deepEqual(s.query({ where: { kind: WRAP_KIND } }, undefined, eve.identity), []);
   assert.deepEqual(s.query({ versions: 'all', where: { kind: WRAP_KIND, id: toJon.id } }, undefined, ivy.identity), []);
   // A reader gets only their own.
@@ -220,7 +226,7 @@ test('records of a kind with readers are served only to them, and only for filte
   // Counts and subqueries see what the asker may.
   assert.equal(s.count({ where: { kind: WRAP_KIND } }, undefined, ivy.identity), 2);
   assert.equal(s.count({ where: { kind: WRAP_KIND } }, undefined, eve.identity), 0);
-  assert.equal(s.count({ where: { kind: WRAP_KIND } }), 0);
+  anonymous(() => s.count({ where: { kind: WRAP_KIND } }));
   assert.equal(s.count({ where: {} }, undefined, ivy.identity), s.count({ where: {} }));
   const sub = { where: { kind: WRAP_KIND, id: { $in: { $from: { kind: WRAP_KIND }, $select: 'id' } } } };
   assert.equal(s.query(sub, undefined, ivy.identity).length, 2);

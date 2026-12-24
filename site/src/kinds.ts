@@ -111,7 +111,7 @@ ${JSON.stringify(k.example, null, 2)}
 The kinds this specification defines
 ([04 §7](04-records.md#7-kinds-this-specification-defines)), each with an
 example of a record of it from the [test vectors](../ref/vectors/), signed
-and checked as every record there is. Relays SHOULD ship with all of them
+and checked as every record there is. Relays MUST ship with all of them
 ([05 §6](05-relays.md#6-kinds)).
 
 A kind is the CID of its definition's canonical form

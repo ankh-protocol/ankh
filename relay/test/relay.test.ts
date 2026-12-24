@@ -236,6 +236,7 @@ test('compressed responses and request bodies', async () => {
     assert.equal(res.status, 201);
     const odd = await r.call('/records', { method: 'POST', body: Buffer.from('x'), headers: { 'Content-Encoding': 'compress' } });
     assert.equal(odd.status, 415);
+    assert.equal(odd.headers.get('accept-encoding'), 'zstd, br, gzip');
     // fetch asks for compressed responses and decodes them.
     const raw = await fetch(r.url + queryTarget('/query', { where: { kind: { $exists: true } } }), { headers: { 'Accept-Encoding': 'br' } });
     assert.equal(raw.headers.get('content-encoding'), 'br');
@@ -267,6 +268,18 @@ test('authentication: spaces read only by members, answers to authenticated requ
     assert.equal(bad.headers.get('www-authenticate'), 'Ankh');
     const elsewhere = authHeader(createAuth({ author: lev.identity, signer: lev.signing(0), url: 'https://elsewhere.example.com', now: NOW }));
     assert.equal((await r.call(queryTarget('/query', q), { headers: { Authorization: elsewhere } })).status, 401);
+  } finally {
+    await r.close();
+  }
+});
+
+test('a relay whose reads need authentication takes key records without it (05 §3.1)', async () => {
+  const r = await start({ people: [], config: { limits: { authRequired: true } as never } });
+  try {
+    assert.equal((await r.publish(kim.issue(0))).status, 201);
+    const q = { where: { kind: K.statement } };
+    assert.equal((await r.query(q)).status, 401);
+    assert.equal((await r.query(q, { as: kim })).status, 200);
   } finally {
     await r.close();
   }
@@ -310,9 +323,10 @@ test('wraps: by nobody, taken only authenticated, read only by whom they\'re for
     assert.deepEqual(asLev.body.records, [wrap]);
     assert.match(asLev.headers.get('cache-control')!, /^private/);
     assert.deepEqual((await r.query(q, { as: max })).body.records, []);
-    assert.deepEqual((await r.query(q)).body.records, []);
+    for (const res of [await r.query(q), await r.count(q)]) {
+      assert.deepEqual([res.status, res.body.error, res.headers.get('www-authenticate')], [401, 'auth-required', 'Ankh']);
+    }
     assert.equal((await r.count(q, lev)).body.count, 1);
-    assert.equal((await r.count(q)).body.count, 0);
     // Whom it's to deletes it (04 §6).
     assert.equal((await r.publish(record(lev, { kind: DELETION_KIND, at: 6, body: { ids: [wrap.id] } }))).status, 201);
     assert.deepEqual((await r.query(q, { as: lev })).body.records, []);
@@ -401,8 +415,8 @@ test('under load every work challenge asks a bit more (05 §4.3)', async () => {
 });
 
 /** Read Server-Sent Events from a response until `until` says stop. */
-async function events(res: Response, until: (all: { event: string; id?: string; data: unknown }[]) => boolean) {
-  const all: { event: string; id?: string; data: unknown }[] = [];
+async function events(res: Response, until: (all: { event: string; data: unknown }[]) => boolean) {
+  const all: { event: string; data: unknown }[] = [];
   const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = '';
   while (!until(all)) {
@@ -414,11 +428,10 @@ async function events(res: Response, until: (all: { event: string; id?: string; 
       const block = buffer.slice(0, i);
       buffer = buffer.slice(i + 2);
       if (block.startsWith(':')) continue;
-      const e: { event: string; id?: string; data: unknown } = { event: 'message', data: undefined };
+      const e: { event: string; data: unknown } = { event: 'message', data: undefined };
       for (const line of block.split('\n')) {
         const [k, ...v] = line.split(': ');
         if (k === 'event') e.event = v.join(': ');
-        if (k === 'id') e.id = v.join(': ');
         if (k === 'data') e.data = JSON.parse(v.join(': '));
       }
       all.push(e);
@@ -428,7 +441,7 @@ async function events(res: Response, until: (all: { event: string; id?: string; 
   return all;
 }
 
-test('subscriptions: a query asked for as a stream, with stored records, live, new ones as they arrive, joins kept up to date, and resuming', async () => {
+test('subscriptions: a query asked for as a stream, with stored records, live, new ones as they arrive, and joins kept up to date', async () => {
   const r = await start();
   try {
     const first = post(lev, 'before');
@@ -461,29 +474,6 @@ test('subscriptions: a query asked for as a stream, with stored records, live, n
     const levGot = await levFlowing;
     assert.deepEqual(levGot.map((e) => e.event), ['record', 'live', 'record']);
     assert.deepEqual(levGot.map((e) => (e.data as AnkhRecord).id).filter(Boolean), [first.id, second.id]);
-    // Resuming after the stored record: only what arrived since, then live.
-    const third = post(lev, 'while away');
-    await r.publish(third);
-    const resumed = await fetch(r.url + queryTarget('/query', qLev), { headers: { ...stream, 'Last-Event-ID': levGot[0]!.id! } });
-    const back = await events(resumed, (all) => all.some((e) => e.event === 'live'));
-    assert.deepEqual(back.filter((e) => e.event === 'record').map((e) => (e.data as AnkhRecord).id), [second.id, third.id]);
-    // Too much to send since then: it starts over.
-    const over = await start({ config: { maxRead: { page: 2, set: 1_000 } } });
-    try {
-      const posts = [post(lev, 'one'), post(lev, 'two'), post(lev, 'three'), post(lev, 'four')];
-      const from = async (id?: string) => {
-        const res = await fetch(over.url + queryTarget('/query', { ...qLev, sort: { published: 1 } }), { headers: { ...stream, ...(id ? { 'Last-Event-ID': id } : {}) } });
-        return (await events(res, (all) => all.some((e) => e.event === 'live'))).filter((e) => e.event === 'record');
-      };
-      await over.publish(posts[0]!);
-      const id = (await from())[0]!.id!;
-      for (const e of posts.slice(1, 3)) await over.publish(e);
-      assert.deepEqual((await from(id)).map((e) => (e.data as AnkhRecord).id), posts.slice(1, 3).map((e) => e.id));
-      await over.publish(posts[3]!);
-      assert.deepEqual((await from(id)).map((e) => (e.data as AnkhRecord).id), posts.map((e) => e.id));
-    } finally {
-      await over.close();
-    }
   } finally {
     await r.close();
   }
@@ -565,7 +555,7 @@ test('include: a page and a stream with the profiles and keys of their authors (
     const byId = await r.query({ where: { id: first.id }, versions: 'all', include });
     assert.match(byId.headers.get('cache-control')!, /max-age=2,/);
 
-    const res = await fetch(r.url + queryTarget('/query', q), { headers: { Accept: 'text/event-stream', 'Last-Event-ID': '1' } });
+    const res = await fetch(r.url + queryTarget('/query', q), { headers: { Accept: 'text/event-stream' } });
     const revoked = lev.issue(0, { at: 500, prev: lev.issue(0), revoked: 'compromised' });
     const [fromKim, fromMax, kims] = [post(kim, 'live'), post(max, 'more than it remembers'), profile(kim, 'Kim')];
     // It ends by itself once it has too much to remember, without closed.
@@ -585,7 +575,6 @@ test('include: a page and a stream with the profiles and keys of their authors (
       ['included', max.issue(0).id],
       ['record', fromMax.id],
     ]);
-    assert.ok(got.every((e) => e.id === undefined), 'nothing to resume from');
   } finally {
     await r.close();
   }

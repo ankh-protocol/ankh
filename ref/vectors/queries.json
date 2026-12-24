@@ -1,5 +1,5 @@
 {
-  "description": "Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with include (05 §2.9), as the ids of their records and of those included, in order; queries whose includes are invalid; and counts (05 §2.6) over the same store; and requests to publish (05 §2.1): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the kinds 04 §7 lists and the index modes 04 §3.4 defines, with what the relay answers; and publishing into spaces (10 §6.1): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers; and challenges (05 §4.1): steps sent in order to another fresh store holding the same, asking the work in challengeWork, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query, page or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (10 §6.2) and of kinds with readers (05 §2.8); one without is anonymous.",
+  "description": "Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with include (05 §2.9), as the ids of their records and of those included, in order; queries that are refused, asked anonymously, with the error; and counts (05 §2.6) over the same store; and requests to publish (05 §2.1): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the kinds 04 §7 lists and the index modes 04 §3.4 defines, with what the relay answers; and publishing into spaces (10 §6.1): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers; and challenges (05 §4.1): steps sent in order to another fresh store holding the same, asking the work in challengeWork, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query, page or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (10 §6.2) and of kinds with readers (05 §2.8); one without is anonymous.",
   "now": "2026-07-26T11:33:20.000Z",
   "queries": [
     {
@@ -1166,16 +1166,6 @@
       "expected": []
     },
     {
-      "name": "wraps to Ivy, asked anonymously: nothing",
-      "query": {
-        "where": {
-          "kind": "bafkreicgydnwckku547bccwn4ncantvhab3xbqq3sm64xjmwglfjhclxgm",
-          "body.to": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg"
-        }
-      },
-      "expected": []
-    },
-    {
       "name": "records to Ivy by nobody, asked by Ivy, by a filter that names no kind: nothing, as a kind with readers must be named",
       "query": {
         "where": {
@@ -2237,7 +2227,7 @@
       }
     }
   ],
-  "invalid": [
+  "refused": [
     {
       "name": "an include of the comments on each post: any number of them",
       "query": {
@@ -2256,7 +2246,8 @@
             }
           }
         ]
-      }
+      },
+      "error": "invalid"
     },
     {
       "name": "an include by author without a slot",
@@ -2276,7 +2267,8 @@
             }
           }
         ]
-      }
+      },
+      "error": "invalid"
     },
     {
       "name": "an include by slot without an author, in a kind whose slots aren't made from theirs",
@@ -2296,7 +2288,8 @@
             }
           }
         ]
-      }
+      },
+      "error": "invalid"
     },
     {
       "name": "an include that selects nothing",
@@ -2313,7 +2306,8 @@
             }
           }
         ]
-      }
+      },
+      "error": "invalid"
     },
     {
       "name": "an include that selects inside $and",
@@ -2336,7 +2330,8 @@
             }
           }
         ]
-      }
+      },
+      "error": "invalid"
     },
     {
       "name": "an include with a limit",
@@ -2358,7 +2353,8 @@
             "limit": 1
           }
         ]
-      }
+      },
+      "error": "invalid"
     },
     {
       "name": "a sort by meta.work, which relays don't read in order",
@@ -2369,7 +2365,8 @@
         "sort": {
           "meta.work": -1
         }
-      }
+      },
+      "error": "invalid"
     },
     {
       "name": "a sort by meta.received, which isn't an order: meta.seq is",
@@ -2380,7 +2377,8 @@
         "sort": {
           "meta.received": 1
         }
-      }
+      },
+      "error": "invalid"
     },
     {
       "name": "no includes",
@@ -2389,7 +2387,8 @@
           "kind": "bafkreihzvzxylwnhslrlzls4vhhp3jyfeacnldaecej5d33vunmvmd5wtu"
         },
         "include": []
-      }
+      },
+      "error": "invalid"
     },
     {
       "name": "$select without $from in a query's own where",
@@ -2401,7 +2400,49 @@
             }
           }
         }
-      }
+      },
+      "error": "invalid"
+    },
+    {
+      "name": "wraps to Ivy, asked anonymously",
+      "query": {
+        "where": {
+          "kind": "bafkreicgydnwckku547bccwn4ncantvhab3xbqq3sm64xjmwglfjhclxgm",
+          "body.to": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg"
+        }
+      },
+      "error": "auth-required"
+    },
+    {
+      "name": "posts and wraps, asked anonymously",
+      "query": {
+        "where": {
+          "kind": {
+            "$in": [
+              "bafkreihzvzxylwnhslrlzls4vhhp3jyfeacnldaecej5d33vunmvmd5wtu",
+              "bafkreicgydnwckku547bccwn4ncantvhab3xbqq3sm64xjmwglfjhclxgm"
+            ]
+          }
+        }
+      },
+      "error": "auth-required"
+    },
+    {
+      "name": "posts by those wraps are to, asked anonymously",
+      "query": {
+        "where": {
+          "kind": "bafkreihzvzxylwnhslrlzls4vhhp3jyfeacnldaecej5d33vunmvmd5wtu",
+          "author": {
+            "$in": {
+              "$from": {
+                "kind": "bafkreicgydnwckku547bccwn4ncantvhab3xbqq3sm64xjmwglfjhclxgm"
+              },
+              "$select": "body.to"
+            }
+          }
+        }
+      },
+      "error": "auth-required"
     }
   ],
   "counts": [
@@ -2558,17 +2599,6 @@
       "expected": 1,
       "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
       "estimate": 1
-    },
-    {
-      "name": "wraps, counted anonymously: none",
-      "query": {
-        "where": {
-          "kind": "bafkreicgydnwckku547bccwn4ncantvhab3xbqq3sm64xjmwglfjhclxgm"
-        }
-      },
-      "expected": 0,
-      "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-      "estimate": 0
     }
   ],
   "judyKey": {

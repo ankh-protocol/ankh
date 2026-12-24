@@ -93,9 +93,8 @@ export type MetaType = 'integer' | 'string' | 'boolean' | 'timestamp';
 
 /**
  * The `meta` fields this specification defines (05 §2.2), and their types.
- * Every relay gives them all but `work`, which those that say so give
- * (05 §5). `deletes` is an array of strings. A relay may give fields of its
- * own besides. What forms a record has is for `accept`, not `meta` (05 §2.2).
+ * Every relay gives them all. `deletes` is an array of strings. A relay may
+ * give fields of its own besides (05 §5). What forms a record has is for `accept`, not `meta` (05 §2.2).
  */
 export const CORE_META: Readonly<Record<string, MetaType>> = {
   address: 'string',
@@ -755,10 +754,31 @@ export function namesSpaces(f: Filter): boolean {
  * of a kind with readers.
  */
 export function namesKind(f: Filter, kind: string): boolean {
+  return kindsNamed(f).includes(kind);
+}
+
+/** The kinds a filter names with a condition on `kind` at its top level: the kind, or `$eq` or `$in` with it. */
+function kindsNamed(f: Filter): string[] {
   const v = f.kind;
-  if (typeof v === 'string') return v === kind;
-  if (!isObject(v)) return false;
-  return v.$eq === kind || (Array.isArray(v.$in) && v.$in.includes(kind));
+  if (typeof v === 'string') return [v];
+  if (!isObject(v)) return [];
+  return [v.$eq, ...(Array.isArray(v.$in) ? v.$in : [])].filter((k) => typeof k === 'string');
+}
+
+/** Every kind the filters of a query name, its subqueries' and includes' too: those that may be of records with readers (05 §2.8). */
+export function kindsAsked(q: Pick<Query, 'where' | 'include'>): string[] {
+  const out: string[] = [];
+  const subqueries = (x: unknown): void => {
+    if (Array.isArray(x)) x.forEach(subqueries);
+    if (!isObject(x)) return;
+    if (isSubquery(x)) out.push(...kindsNamed(x.$from));
+    Object.values(x).forEach(subqueries);
+  };
+  for (const where of [q.where, ...(q.include ?? []).map((i) => i.where)]) {
+    out.push(...kindsNamed(where));
+    subqueries(where);
+  }
+  return out;
 }
 
 /**

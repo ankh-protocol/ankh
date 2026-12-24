@@ -207,7 +207,7 @@ test('query vectors return the same records, in the same order', () => {
     const page = store.page(q.query, { viewer: q.as });
     assert.deepEqual({ records: page.records.map((e) => e.id), included: page.included!.map((e) => e.id) }, q.expected, q.name);
   }
-  for (const q of read('queries.json').invalid) assert.throws(() => store.page(q.query), /^AnkhError: invalid: |^Error: invalid: /, q.name);
+  for (const q of read('queries.json').refused) assert.throws(() => store.page(q.query), { code: q.error }, q.name);
   for (const c of read('queries.json').counts) {
     assert.equal(store.count(c.query, undefined, c.as), c.expected, c.name);
     if (c.hll) {

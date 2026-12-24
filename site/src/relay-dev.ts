@@ -28,7 +28,7 @@ function definition(request: Request, url: URL, kinds: Kind[]): Response {
       headers: {
         ...CORS,
         'Access-Control-Allow-Methods': 'GET, POST',
-        'Access-Control-Allow-Headers': 'Authorization, Content-Type, Content-Encoding, Last-Event-ID',
+        'Access-Control-Allow-Headers': 'Authorization, Content-Type, Content-Encoding',
         'Access-Control-Max-Age': '86400',
       },
     });

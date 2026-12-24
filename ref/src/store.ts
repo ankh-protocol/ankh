@@ -45,6 +45,7 @@ import {
   DEFAULT_ACCEPT,
   DEFAULT_LIMITS,
   indexes,
+  kindsAsked,
   lookupFilter,
   lookupOf,
   matches,
@@ -374,6 +375,13 @@ export class Store {
   /** 05 §2.8: does the store know this kind to have readers? */
   hasReaders(kind: string): boolean {
     return this.definition(kind)?.readers !== undefined;
+  }
+
+  /** 05 §2.8: only an authenticated query may name a kind the store knows to have readers, in any of its filters. */
+  private checkReaders(q: Pick<Query, 'where' | 'include'>, viewer: string | undefined): void {
+    if (viewer === undefined && kindsAsked(q).some((k) => this.hasReaders(k))) {
+      fail('auth-required', 'only their readers can read records of a kind it names: authenticate as one');
+    }
   }
 
   /** 05 §2.8, 10 §6.2–6.3: whether a record can be served to an identity, or to anyone if undefined. */
@@ -846,6 +854,7 @@ export class Store {
 
   /** A query and its includes, all checked, ready to read. Their subqueries share the limit on values (05 §2.3). */
   private prepareAll(q: Query, limits: QueryLimits, viewer: string | undefined): { read: Read; includes: Including[] } {
+    this.checkReaders(q, viewer);
     const budget = { values: 0 };
     const read = this.prepare(q, limits, viewer, budget);
     const includes = (q.include ?? []).map((x): Including => {
@@ -968,6 +977,7 @@ export class Store {
   /** The records of a query's first page, whole, whatever its `fields`. */
   query(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): AnkhRecord[] {
     const q = checkQuery(input, limits, this.meta);
+    this.checkReaders(q, viewer);
     return this.readPage(this.prepare(q, limits, viewer), q.limit ?? Infinity, undefined).rows.map((row) => row.record);
   }
 
@@ -1009,6 +1019,7 @@ export class Store {
    */
   tally(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): { count: number; hll?: Uint8Array } {
     const q = checkCountQuery(input, limits, this.meta);
+    this.checkReaders(q, viewer);
     const accept = acceptOf(q);
     const where = resolveSubqueries(q.where, (f) => this.readAll(f, 'current', viewer, accept).map(this.indexedView), limits, this.metaOf);
     const versions = q.versions ?? 'current';

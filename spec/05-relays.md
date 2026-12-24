@@ -35,11 +35,18 @@ or `{"where": {"author": …, "kind": …, "slot": …}}`.
 Bodies are JSON ([01 §1](01-encoding.md#1-json-and-canonical-form)),
 `application/json`, except streams (§2.5) and `/kinds/<kind>`'s exact bytes (§6).
 
-- **Compression:** relays SHOULD compress responses and streams (`zstd`,
-  `br`, `gzip`), flushing streams at `live` and after each later message.
-  Clients SHOULD compress request bodies with a `requestEncodings` entry
-  (§5); others get `415`.
-- Relays SHOULD serve HTTP/2 or HTTP/3.
+- **Compression:** relays MUST support `gzip` and `zstd`, and MAY support
+  others:
+  - They compress responses over 1 KB, and streams, in one that the request's
+    `Accept-Encoding` allows, flushing streams at `live` and after each later
+    message.
+  - They take request bodies in them. Clients SHOULD compress those. A body
+    in another encoding gets `415`, with an `Accept-Encoding` that lists what
+    the relay takes
+    ([RFC 9110 §12.5.3](https://www.rfc-editor.org/rfc/rfc9110#section-12.5.3)).
+- Relays MUST serve HTTP/2 or HTTP/3 at their base URL, or a proxy in front of
+  them does. Over HTTP/1.1, browsers open about six connections to a host, so
+  few subscriptions.
 - **Size:** relays MUST accept request targets up to 8,000 bytes and headers
   up to 8 KB. Longer queries use `POST` (§2.2).
 - Clients make one cacheable request per thing; relays SHOULD rate-limit by
@@ -51,10 +58,10 @@ Relays MUST allow cross-origin requests to every endpoint
 ([CORS](https://fetch.spec.whatwg.org/#http-cors-protocol)):
 
 - Every response, errors too: `Access-Control-Allow-Origin: *`,
-  `Access-Control-Expose-Headers: Location, ETag, Retry-After, WWW-Authenticate`.
+  `Access-Control-Expose-Headers: Location, ETag, Retry-After, WWW-Authenticate, Accept-Encoding`.
 - `OPTIONS` → `204` with `Access-Control-Allow-Origin: *`,
   `Access-Control-Allow-Methods: GET, POST`,
-  `Access-Control-Allow-Headers: Authorization, Content-Type, Content-Encoding, Last-Event-ID`,
+  `Access-Control-Allow-Headers: Authorization, Content-Type, Content-Encoding`,
   `Access-Control-Max-Age: 86400`.
 - No cookies; auth is a header (§4). A `GET` without it needs no preflight.
 
@@ -183,7 +190,9 @@ sent to subscriptions, `202` with `id` and any `unindexed`, no `Location`.
 
 A version is taken whatever its `prev` names, and
 [04 §4.1](04-records.md#41-addresses) says which is current. On `overwrote`, a
-client that cares publishes a merge whose `prev` names both.
+client that cares publishes a merge whose `prev` names both. It can read the
+one it overwrote for at least 7 days
+([04 §4.4](04-records.md#44-rules-for-storing-versions)).
 
 ### 2.2 Queries
 
@@ -198,7 +207,7 @@ client that cares publishes a merge whose `prev` names both.
 The [test vectors](../ref/vectors/) have valid and invalid URLs.
 
 Over 8,000 bytes (§1.3): `POST` the query as the body, any JSON form. A relay
-MAY refuse a `POST` that would fit in a URL (`invalid`).
+MUST take shorter ones too, but no cache answers them.
 
 Answer, or an error (§1.6):
 
@@ -250,7 +259,7 @@ reach each element. `<post>` means the kind named `post`.
 | `meta.deletes` | array of strings | The ids, then the addresses, then the identities, it names in fields with `deletes` ([04 §6](04-records.md#6-deletion)), each once; absent if none | all |
 | `meta.seq` | integer | Its place in the order this relay stored records (Arrival) | all |
 | `meta.received` | timestamp | This relay's clock when it stored it | all |
-| `meta.work` | integer | Work ([04 §1.3](04-records.md#13-proof-of-work)) | if listed (§5) |
+| `meta.work` | integer | Work ([04 §1.3](04-records.md#13-proof-of-work)) | all |
 | `meta.score` | integer | `$text` relevance, relay's scale; `sort` and `fields` only | all, with `$text` |
 
 Relays may add their own (named per [04 §1.1](04-records.md#11-the-body),
@@ -477,10 +486,10 @@ data: {}
   unsorted.
 - After `live`, stored records are sent in the order of `meta.seq`,
   whatever the query's `sort`.
-- One `data` line per message. SHOULD send a `:` comment after 30 s idle, and
-  `X-Accel-Buffering: no`.
-- Ended without `closed`: reopen. A relay MAY give `record`s an `id`;
-  `Last-Event-ID` resumes after it, or restarts. Clients dedupe by id.
+- One `data` line per message, and no `id` lines. Relays MUST send a `:`
+  comment after 30 s idle, and SHOULD send `X-Accel-Buffering: no`.
+- Ended without `closed`: reopen it. It starts over, and clients leave out the
+  records they have. To miss nothing, go on from the last `meta.seq` (below).
 - `EventSource` can't send headers; call `close()` on `closed`.
 - Over `maxSubscriptions`: `rate-limited`.
 
@@ -587,8 +596,9 @@ them ([06 §3](06-encryption.md#3-wraps)).
   `kind` condition: the kind, or `$eq` or `$in` with it. So no other
   filter's answer depends on who asked.
 - Answers to filters that name such a kind depend on who asked (§1.5).
-- A relay MAY answer such a query `auth-required` when it isn't
-  authenticated.
+- If a query isn't authenticated, and any filter in it names a kind that the
+  relay knows to have readers, the relay MUST answer `auth-required`. An empty
+  answer would look like there was nothing to read.
 - It hides records from the relay's other users, not from the relay, which
   sees who reads what. Deletions of them are public
   ([04 §6](04-records.md#6-deletion)).
@@ -665,7 +675,6 @@ sends what fits, with `"incomplete": true`.
 - After that, a new record or version that an include would find, by a value
   selected earlier in the stream, is sent as `included`: an edited profile, a
   revoked key.
-- `record` events have no `id`, so a stream that's reopened starts over.
 - A relay MAY end a stream, without `closed`, once it has more than
   `maxSubqueryValues` values and records to remember since `live`.
 
@@ -702,7 +711,9 @@ Answers have key records only if asked: a client gets those it lacks.
 ### 3.1 What relays do with key records
 
 - MUST refuse deletions of key records ([04 §6](04-records.md#6-deletion)).
-- SHOULD store the key records of every identity whose records they keep;
+- MUST take key records without authentication: a request can only be
+  authenticated once they're there. They may still challenge them (§4.1).
+- MUST keep the key records of every identity whose records they keep;
   others they MAY drop (§4.2).
 - Unknown key: `409 key-missing`; the client publishes the key record and
   retries. A relay MAY fetch it itself.
@@ -736,8 +747,8 @@ there.
 | Identity not allowed | `403 restricted` |
 | Identity must meet a challenge | `403 challenge-required` (§4.1) |
 
-Subscriptions are authenticated at opening. A relay MAY end one with
-`closed` and `auth-required` on expiry.
+Subscriptions are authenticated at opening. A relay MUST end one with
+`closed` and `auth-required` when its token expires.
 
 ### 4.1 Challenges
 
@@ -779,10 +790,10 @@ it challenges again.
 
 - Subscriptions are challenged at opening. A relay MAY end one with `closed`
   and `challenge-required` when what let it through ends.
-- Relays MUST NOT challenge a key record that revokes a key
-  ([03 §4](03-keys.md#4-changing-and-revoking-keys)) of an identity whose key
-  records they hold, and SHOULD NOT challenge records of kind `deletion`.
-  Other kinds that delete ([04 §6](04-records.md#6-deletion)) may carry
+- Relays MUST NOT challenge these from an identity whose key records they
+  hold: a key record that revokes a key
+  ([03 §4](03-keys.md#4-changing-and-revoking-keys)), and records of kind
+  `deletion`. Other kinds that delete ([04 §6](04-records.md#6-deletion)) may carry
   anything, so they are challenged as any record is.
 
 ### 4.2 Identities for one relay
@@ -841,10 +852,8 @@ a sixteenth of the 20 then done.
   "work": { "default": 0, "kinds": { "<post>": 16, "<reaction>": 8, "<auth>": 8 } },
   "challenges": ["work", "url"],
   "meta": {
-    "work": { "type": "integer" },
     "lang": { "type": "string", "description": "The language of the record's text, as a BCP 47 tag, when the relay can tell" }
   },
-  "requestEncodings": ["zstd", "br", "gzip"],
   "countHll": true,
   "indexModes": ["exact", "text", "prefix", "sort"],
   "keepsVersions": true,
@@ -866,8 +875,7 @@ a sixteenth of the 20 then done.
 | `maxIncludes`, `maxIncluded` | Includes per query, records they find for a page (§2.9) |
 | `work` | The least work asked (§4.3): `default`, per-kind `kinds`; of requests, `auth`'s. Absent: none. MAY ask less of known identities |
 | `challenges` | Types of challenge it may ask (§4.1). Absent: `["work"]` with `work`, otherwise none |
-| `meta` | Extra `meta` fields: `type` (`integer`, `string`, `boolean`, `timestamp`), `description` for its own. Absent: none |
-| `requestEncodings` | Accepted request encodings. Absent: none |
+| `meta` | The relay's own `meta` fields (§2.2): `type` (`integer`, `string`, `boolean`, `timestamp`) and `description`. Absent: none |
 | `indexModes` | All of [04 §3.4](04-records.md#34-indexes), plus later ones |
 | `members` | Accepted record members ([04 §1](04-records.md#1-format)), all of this version's plus later ones; others refused |
 | `accept` | Forms taken, as in §2.2; others `unsupported` |
@@ -879,7 +887,7 @@ a sixteenth of the 20 then done.
 
 A kind is the CID of its definition's canonical form
 ([04 §3.1](04-records.md#31-kind-ids)). Relays check records against it
-([04 §3.6](04-records.md#36-checking-a-record-against-its-kind)), SHOULD
+([04 §3.6](04-records.md#36-checking-a-record-against-its-kind)), MUST
 ship with every kind these documents define
 ([04 §7](04-records.md#7-kinds-this-specification-defines)), and learn
 others from the records published to them (§2.1).
@@ -924,12 +932,19 @@ the record, not by those of the addresses a deletion names.
 A relay claiming `"ankh": 1` supports all of this, or MUST NOT claim it
 ([rationale](../docs/rationale.md#a-high-floor)):
 
-§1 (endpoints, HTTPS, CORS, caching), §2.1 (publishing), §6.1 (serving definitions), every
-query member, operator and index mode (§2.2, §2.4), joins, includes (§2.9),
-the order of arrival (§2.2), subscriptions, counts with HyperLogLog,
-authentication (§4), readers (§2.8),
-records by nobody ([04 §1.4](04-records.md#14-records-by-nobody)) and spaces
-([10 §6](10-spaces.md#6-what-relays-do)).
+- **HTTP:** the endpoints, HTTPS, HTTP/2, compression, CORS and caching (§1).
+- **Records:** publishing (§2.1), kinds and their definitions (§6), key records
+  (§3.1), records by nobody
+  ([04 §1.4](04-records.md#14-records-by-nobody)), overwritten versions
+  ([04 §4.4](04-records.md#44-rules-for-storing-versions)), expiration and
+  deletion ([04 §5](04-records.md#5-expiration), [§6](04-records.md#6-deletion)).
+- **Algorithms:** every DID method, type of key and type of CID that `accept`
+  has by default (§2.2).
+- **Queries:** every member, operator, index mode and `meta` path in §2.2 and
+  §2.4, joins (§2.3), subscriptions (§2.5), counts with HyperLogLog (§2.6,
+  §2.7) and includes (§2.9).
+- **Access:** authentication (§4), readers (§2.8) and spaces
+  ([10 §6](10-spaces.md#6-what-relays-do)).
 
 Within its limits it MUST answer any such query (§2.4). Limits are at least:
 
@@ -947,5 +962,5 @@ Within its limits it MUST answer any such query (§2.4). Limits are at least:
 | `maxIncluded` | 1,000 |
 
 Not refusals: short pages, `rate-limited`, requiring auth, challenges, refusing
-kinds. Optional: own `meta` fields, `keepsVersions`, resuming
-streams, `requestEncodings`, higher limits.
+kinds. Optional: own `meta` fields, `keepsVersions`, more encodings, higher
+limits.

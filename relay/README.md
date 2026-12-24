@@ -52,8 +52,7 @@ the whole query string, honors `Vary: Accept`, and doesn't buffer
 - **Includes** ([05 §2.9](../spec/05-relays.md#29-includes)): each is one
   more query, by the values it selects. A page that finds too much is halved
   until it fits.
-- **Subscriptions:** SSE. Event `id` is `meta.seq`, for `Last-Event-ID`,
-  but with `include` there is none.
+- **Subscriptions:** SSE, checked record by record as they're stored.
 - **Auth records** are cached until they expire.
 - **Definitions** are served in canonical form, rebuilt from storage.
 

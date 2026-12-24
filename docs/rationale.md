@@ -858,9 +858,32 @@ cost is unbounded and it can't be kept live.
   NIP-29 are extras.
 - Nothing is deployed yet, so this is the moment to set the floor high.
 - Limits have floors too, or a feature exists only in name.
+- What's cheap for a relay and useless unless every relay has it is required:
+  `meta.work`, which filters strangers out of a feed, and a comment on idle
+  streams, without which a client can't tell a quiet one from a dead one.
+- HTTP/2, because 20 subscriptions don't fit in the six connections a browser
+  opens to a host over HTTP/1.1. A proxy gives it to any relay.
+- `gzip` and `zstd` both ways. Browsers can make `gzip` themselves; `zstd` is
+  faster and smaller. Others are named by HTTP's own `Accept-Encoding`.
+- What a relay asks, whom it lets in and what it keeps stay its own choice.
+  Those are its costs and its community, and no app can be built on every
+  relay agreeing.
 
 The cost: a relay is harder to write. Libraries and a conformance suite pay
 it once. Rejected: optional features.
+
+### Overwritten versions stay a week
+
+**A relay keeps a version that was replaced unseen for 7 days, and others as
+it likes** ([04 §4.4](../spec/04-records.md#44-rules-for-storing-versions)).
+
+- It answers `overwrote` so that the client can merge. That takes the version
+  itself, which may be on no device of the one who has to merge it.
+- A week is long enough for a phone that was off, and bounds what a relay
+  keeps.
+
+Rejected: keeping every version. What changes often would grow without limit,
+and a relay would go on serving what someone replaced for a reason.
 
 ### What relays know goes in `meta`
 
@@ -1008,6 +1031,7 @@ matched in linear time.**
 
 - Relays run strangers' patterns against strangers' strings, and
   backtracking can take exponential time.
+- With both bounds no pattern is costly, so none is a reason to refuse a kind.
 
 Rejected: JSON Schema, whose combinators search and whose `format` goes
 unchecked, and JTD ([RFC 8927](https://www.rfc-editor.org/rfc/rfc8927)),
@@ -1170,10 +1194,13 @@ then `live`, then new ones.
   `REQ`/`EOSE`.
 - Feeds are personal, so caching them saves little.
 - `EventSource` sends that `Accept` by itself. Relays add `Vary: Accept`.
+- A client that lost its connection goes on from the last `meta.seq` it read,
+  on every relay, whatever it missed.
 - MCP, LLM APIs and Kubernetes arrived at the same design.
 
 Rejected: a separate stream endpoint, whose gap every client would have to
-close.
+close; and SSE's `Last-Event-ID`, a second way to resume, which would need the
+relay to know what a client was sent, and can't work with `include`.
 
 ### One way to sign in, anywhere
 
@@ -1593,6 +1620,8 @@ stored once, which tells the server who has a file it knows.
   receives how many and when.
 - A filter must name the kind, as one must name a space: no other query's
   answer depends on who asks, so they still cache.
+- Asked for without authenticating, they're refused, not left out, or an app
+  that forgot to sign in would say there are no messages.
 - The author reads only if listed, so the definition says everyone who may,
   and a kind can be the author's alone.
 - It hides records from other users of a relay, not from the relay, as
