@@ -181,10 +181,10 @@ a:hover { text-decoration-color: currentColor; }
   :root:not([data-theme]) .theme-toggle svg:last-child { display: none; }
 }
 
-/* What is long and seldom read, such as a kind's exact definition */
+/* What is long and seldom read, such as a signed record in full */
 
-details { margin: 0 0 1.5rem; }
-details > summary {
+article details { margin: 0 0 1.5rem; }
+article summary {
   width: fit-content;
   padding: 0.35rem 0.9rem;
   border: 1px solid var(--line);
@@ -195,8 +195,8 @@ details > summary {
   font-weight: 550;
   cursor: pointer;
 }
-details > summary:hover { border-color: var(--gold); color: var(--fg); }
-details[open] > summary { margin-bottom: 0.9rem; }
+article summary:hover { border-color: var(--gold); color: var(--fg); }
+article details[open] > summary { margin-bottom: 0.9rem; }
 
 /* A name is as it's written, in a table's heading too. */
 th code { text-transform: none; letter-spacing: 0; }
@@ -219,7 +219,7 @@ th code { text-transform: none; letter-spacing: 0; }
 }
 
 .sidebar ul { list-style: none; margin: 0; padding: 0; }
-.sidebar li a {
+.sidebar :is(li a, summary) {
   display: flex;
   align-items: baseline;
   gap: 0.6rem;
@@ -232,7 +232,7 @@ th code { text-transform: none; letter-spacing: 0; }
   line-height: 1.4;
   transition: background 0.12s, color 0.12s;
 }
-.sidebar li a:hover { background: var(--panel); color: var(--fg); }
+.sidebar :is(li a, summary):hover { background: var(--panel); color: var(--fg); }
 .sidebar li a[aria-current='page'] {
   background: var(--gold-soft);
   color: var(--gold-text);
@@ -247,7 +247,7 @@ th code { text-transform: none; letter-spacing: 0; }
   font-variant-numeric: tabular-nums;
 }
 .sidebar a[aria-current='page'] .num { color: var(--gold); }
-.sidebar li.group {
+.sidebar li.part {
   margin: 1.6rem 0 0.4rem;
   padding: 0 0.7rem;
   font-size: 0.7rem;
@@ -256,14 +256,20 @@ th code { text-transform: none; letter-spacing: 0; }
   text-transform: uppercase;
   color: var(--muted);
 }
-.sidebar li.group:first-child { margin-top: 0; }
-.sidebar li.within {
-  margin: 0.8rem 0 0.2rem;
-  font-size: 0.78rem;
-  font-weight: 550;
-  letter-spacing: 0;
-  text-transform: none;
+.sidebar li.part:first-child { margin-top: 0; }
+
+/* A group of pages, shut unless it has the one being read. */
+.sidebar summary {
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
 }
+.sidebar summary::-webkit-details-marker { display: none; }
+.sidebar summary svg { flex: none; width: 0.9rem; height: 0.9rem; color: var(--muted); transition: transform 0.12s; }
+.sidebar details[open] > summary svg { transform: rotate(90deg); }
+.sidebar details ul { margin: 0 0 0.4rem 0.7rem; padding-left: 0.4rem; border-left: 1px solid var(--line); }
 
 main { min-width: 0; overflow-x: clip; padding: 3rem 3.5rem 2rem; }
 article, .pager, .footer { max-width: 46rem; margin-left: auto; margin-right: auto; }

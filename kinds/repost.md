@@ -50,9 +50,6 @@ It holds nothing of the subject: a reader fetches that, by the relays in
 The exact definition, whose hash is the kind's id
 ([02 §2](../spec/02-definitions.md#2-kind-ids)):
 
-<details>
-<summary>Show it</summary>
-
 ```json
 {
   "name": "repost",
@@ -115,5 +112,3 @@ The exact definition, whose hash is the kind's id
   }
 }
 ```
-
-</details>

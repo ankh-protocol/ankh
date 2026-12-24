@@ -48,9 +48,6 @@ its readers gets it in a [Wrap](wrap.md).
 The exact definition, whose hash is the kind's id
 ([02 §2](../spec/02-definitions.md#2-kind-ids)):
 
-<details>
-<summary>Show it</summary>
-
 ```json
 {
   "name": "message",
@@ -254,5 +251,3 @@ The exact definition, whose hash is the kind's id
   }
 }
 ```
-
-</details>

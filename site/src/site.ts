@@ -22,19 +22,24 @@ export interface Page {
   adds?: 'examples';
 }
 
-/** A heading in the sidebar: of a part of the site, or with `within`, of some pages in one. */
-export interface Group {
-  group: string;
-  within?: true;
+/** A heading in the sidebar, of a part of the site. */
+export interface Part {
+  part: string;
 }
 
-/** Pages in reading order, with the sidebar's group headings among them. */
-export const PAGES: (Page | Group)[] = [
-  { group: 'Introduction' },
+/** Some pages of a part, which the sidebar shows by name alone until it's opened. */
+export interface Group {
+  group: string;
+  pages: Page[];
+}
+
+/** Pages in reading order, as the sidebar arranges them. */
+export const PAGES: (Part | Page | Group)[] = [
+  { part: 'Introduction' },
   { src: 'README.md', path: '/', nav: 'Overview' },
   { src: 'docs/walkthrough.md', path: '/walkthrough/' },
   { src: 'docs/from-nostr.md', path: '/from-nostr/' },
-  { group: 'Protocol' },
+  { part: 'Protocol' },
   { src: 'spec/01-records.md', path: '/01-records/' },
   { src: 'spec/02-definitions.md', path: '/02-definitions/' },
   { src: 'spec/03-keys.md', path: '/03-keys/' },
@@ -48,35 +53,47 @@ export const PAGES: (Page | Group)[] = [
   { src: 'spec/11-encryption.md', path: '/11-encryption/' },
   { src: 'spec/12-signers.md', path: '/12-signers/' },
   { src: 'spec/13-encoding.md', path: '/13-encoding/' },
-  { group: 'Kinds' },
+  { part: 'Kinds' },
   { src: 'kinds/README.md', path: '/kinds/', adds: 'examples' },
   { src: 'kinds/design.md', path: '/kinds/design/' },
   { src: 'kinds/fields.md', path: '/kinds/fields/' },
   { src: 'kinds/media.md', path: '/kinds/media/' },
-  { group: 'Social', within: true },
-  { src: 'kinds/profile.md', path: '/kinds/profile/' },
-  { src: 'kinds/follow.md', path: '/kinds/follow/' },
-  { src: 'kinds/post.md', path: '/kinds/post/' },
-  { src: 'kinds/comment.md', path: '/kinds/comment/' },
-  { src: 'kinds/reaction.md', path: '/kinds/reaction/' },
-  { src: 'kinds/repost.md', path: '/kinds/repost/' },
-  { src: 'kinds/payment-methods.md', path: '/kinds/payment-methods/' },
-  { src: 'kinds/feeds.md', path: '/kinds/feeds/' },
-  { group: 'Private', within: true },
-  { src: 'kinds/wrap.md', path: '/kinds/wrap/' },
-  { src: 'kinds/message.md', path: '/kinds/message/' },
-  { group: 'Other', within: true },
-  { src: 'kinds/site.md', path: '/kinds/site/' },
-  { src: 'kinds/channel-message.md', path: '/kinds/channel-message/' },
-  { src: 'kinds/kind-info.md', path: '/kinds/kind-info/' },
-  { group: 'Reference' },
+  {
+    group: 'Social',
+    pages: [
+      { src: 'kinds/profile.md', path: '/kinds/profile/' },
+      { src: 'kinds/follow.md', path: '/kinds/follow/' },
+      { src: 'kinds/post.md', path: '/kinds/post/' },
+      { src: 'kinds/comment.md', path: '/kinds/comment/' },
+      { src: 'kinds/reaction.md', path: '/kinds/reaction/' },
+      { src: 'kinds/repost.md', path: '/kinds/repost/' },
+      { src: 'kinds/payment-methods.md', path: '/kinds/payment-methods/' },
+      { src: 'kinds/feeds.md', path: '/kinds/feeds/' },
+    ],
+  },
+  {
+    group: 'Private',
+    pages: [
+      { src: 'kinds/wrap.md', path: '/kinds/wrap/' },
+      { src: 'kinds/message.md', path: '/kinds/message/' },
+    ],
+  },
+  {
+    group: 'Other',
+    pages: [
+      { src: 'kinds/site.md', path: '/kinds/site/' },
+      { src: 'kinds/channel-message.md', path: '/kinds/channel-message/' },
+      { src: 'kinds/kind-info.md', path: '/kinds/kind-info/' },
+    ],
+  },
+  { part: 'Reference' },
   { src: 'docs/index.md', path: '/names/' },
   { src: 'docs/rationale.md', path: '/rationale/' },
   { src: 'ref/vectors/README.md', path: '/vectors/' },
   { src: 'docs/todo.md', path: '/todo/' },
 ];
 
-export const pages = PAGES.filter((p): p is Page => 'src' in p);
+export const pages = PAGES.flatMap((p) => ('pages' in p ? p.pages : 'src' in p ? [p] : []));
 
 /** The files a page is made from, as its footer names them. */
 export const sources = (page: Page) =>

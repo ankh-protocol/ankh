@@ -1,5 +1,6 @@
-// The site works without this; it adds the theme switch, copy buttons, and
-// highlights the section being read in "On this page".
+// The site works without this; it adds the theme switch and copy buttons, starts
+// the sidebar at the page being read, and highlights the section being read in
+// "On this page".
 
 const root = document.documentElement;
 const dark = matchMedia('(prefers-color-scheme: dark)');
@@ -29,6 +30,12 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('.code .copy')
 // Following a link in the mobile menu closes it.
 const menu = document.getElementById('menu-toggle') as HTMLInputElement;
 for (const link of document.querySelectorAll('.sidebar a')) link.addEventListener('click', () => (menu.checked = false));
+
+// A page far down the contents is in view when it opens, in the middle of the sidebar.
+const sidebar = document.querySelector<HTMLElement>('.sidebar')!;
+const here = sidebar.querySelector('[aria-current="page"]')?.getBoundingClientRect();
+const box = sidebar.getBoundingClientRect();
+if (here && here.bottom > box.bottom) sidebar.scrollTop += here.top - box.top - box.height / 2;
 
 // The current section is the last heading above the top third of the screen.
 const links = new Map([...document.querySelectorAll<HTMLAnchorElement>('.toc a')].map((a) => [decodeURIComponent(a.hash.slice(1)), a]));

@@ -62,9 +62,6 @@ ignore it; relays don't check.
 The exact definition, whose hash is the kind's id
 ([02 §2](../spec/02-definitions.md#2-kind-ids)):
 
-<details>
-<summary>Show it</summary>
-
 ```json
 {
   "name": "kind-info",
@@ -104,5 +101,3 @@ The exact definition, whose hash is the kind's id
   }
 }
 ```
-
-</details>

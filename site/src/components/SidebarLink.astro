@@ -1,0 +1,21 @@
+---
+// A page in the sidebar: its chapter number, if it has one, and its name.
+
+import { chapter, type Page } from '../site';
+
+interface Props {
+  page: Page;
+  title: string;
+  active: Page;
+}
+
+const { page, title, active } = Astro.props;
+const [num, name] = chapter(title);
+---
+
+<li>
+  <a href={page.path} aria-current={page.path === active.path ? 'page' : undefined}>
+    {num && <span class="num">{num}</span>}
+    {name}
+  </a>
+</li>

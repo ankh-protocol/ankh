@@ -58,9 +58,6 @@ Ankh, such as a web page.
 The exact definition, whose hash is the kind's id
 ([02 §2](../spec/02-definitions.md#2-kind-ids)):
 
-<details>
-<summary>Show it</summary>
-
 ```json
 {
   "name": "comment",
@@ -270,5 +267,3 @@ The exact definition, whose hash is the kind's id
   }
 }
 ```
-
-</details>
