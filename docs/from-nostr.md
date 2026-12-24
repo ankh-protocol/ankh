@@ -300,6 +300,7 @@ One interface, four transports ([07](../spec/07-signers.md)):
 | NIP-59 seal (kind 13) | none: sealing needs no sender key, so the wrap is the seal |
 | NIP-59 rumor | the record a wrap carries, signed: not deniable ([to do](todo.md#direct-messages-and-giftwraps)) |
 | NIP-17 kind 14 | `message` ([06 §4](../spec/06-encryption.md#4-messages)) |
+| NIP-17 kind 15 | a `message` with `media`, its text and files together, each with a `secret` ([06 §6](../spec/06-encryption.md#6-encrypted-files)): `file-type` as `type`, `x` as a `cid`. `encryption-algorithm`, `decryption-key` and `decryption-nonce` are all in `secret`; `ox` is dropped. Files are encrypted in chunks, not whole by AES-GCM, so a bridge decrypts and encrypts them again. Posts can have them too |
 | `p` tag on a wrap | `to` |
 | `k` tag on a wrap | `kind`, required |
 | none: NIP-44 uses the identity's key, which never changes | `key`, the encryption key it's sealed to ([06 §2](../spec/06-encryption.md#2-sealing)) |
@@ -334,4 +335,4 @@ enforce it; outsiders can't see it exists.
 - Outbox discovery ([to do](todo.md#finding-where-people-publish))
 - Media uploads ([to do](todo.md#media-uploads))
 - NIP-05 names ([to do](todo.md#profiles))
-- Zaps, wallets; files in messages
+- Zaps, wallets

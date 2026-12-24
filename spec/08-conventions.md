@@ -93,15 +93,16 @@ enough to load unasked. One that isn't makes its record invalid
 | --- | --- | --- | --- | --- |
 | `url` | `url` | all | yes | Where to fetch it. |
 | `type` | `string` | all | yes | Media type, lowercase, without parameters. Of its own top-level type for an image, video or audio (`image/webp`, `video/mp4`, `audio/ogg`); any for a file (`application/pdf`). |
-| `cid` | `cid` | all | yes | SHA-256 of the file as a `raw` CID ([01 §2](01-encoding.md#2-hashing)); the hash Blossom writes in hex. |
+| `cid` | `cid` | all | yes | SHA-256 of the bytes at `url` as a `raw` CID ([01 §2](01-encoding.md#2-hashing)); the hash Blossom writes in hex. |
 | `size` | `integer` | all | yes | Bytes, exactly. At most 524,288 (512 KiB) for an image, and 131,072 (128 KiB) for an avatar. |
+| `secret` | `key` | all | by kind | Opens the file, which is encrypted if this is there ([06 §6](06-encryption.md#6-encrypted-files)). `size` is then of the file before that. |
 | `width`, `height` | `integer` | image, video | yes | Pixels. |
 | `durationMs` | `integer` | video, audio | yes | Length. |
 | `name` | `string` | file | yes | File name, to show and to save it as: `minutes.pdf`. |
 | `thumbhash` | `base64url` | image | yes | A [ThumbHash](https://evanw.github.io/thumbhash/) to show until it loads. |
 | `poster` | image | video | yes | The picture to show before it plays; its `thumbhash` stands for the video's. |
 | `alt` | `string` | all | no | Description for those who can't see, hear or open it. |
-| `full` | object | image | no | The same picture, larger, of any size, for a reader who opens it: `url`, `type`, `cid`, `size`, `width` and `height`, all required. |
+| `full` | object | image | no | The same picture, larger, of any size, for a reader who opens it: `url`, `type`, `cid`, `size`, `width` and `height`, all required, and `secret`. |
 | `renditions` | `array` | video | no | The same video, smaller, up to 8 of them, each with the members of `full`. |
 
 **Writing:**
@@ -116,6 +117,8 @@ enough to load unasked. One that isn't makes its record invalid
   which may be of any type, `image/png` too.
 - Clients SHOULD remove what a camera adds, such as where a picture was
   taken, from every copy, `full` included.
+- To encrypt a file is to encrypt its `full`, `poster` and `renditions` too,
+  each under its own `secret`.
 
 **Reading:** what a record says of a file is only its author's claim.
 
@@ -135,7 +138,13 @@ enough to load unasked. One that isn't makes its record invalid
 Declare `avatar` for a picture always shown small (an avatar, an icon),
 `image` for any other single picture (a banner), and `media`, a union whose
 `variant` says which, for a list of files. Fields are named for what they
-hold:
+hold.
+
+Whether files may be encrypted, a kind says by `secret`: optional, as here, if
+its records can be public or in a space, like posts; required, in every
+object with a `cid`, if they're never public, like messages
+([06 §4](06-encryption.md#4-messages)); left out if its files are for
+everyone, like a profile's.
 
 ```json
 {
@@ -161,6 +170,7 @@ hold:
         "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
         "cid": { "type": "cid" },
         "size": { "type": "integer", "min": 1, "max": 524288 },
+        "secret": { "type": "key", "role": "file" },
         "width": { "type": "integer", "min": 1 },
         "height": { "type": "integer", "min": 1 },
         "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
@@ -172,6 +182,7 @@ hold:
             "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
+            "secret": { "type": "key", "role": "file" },
             "width": { "type": "integer", "min": 1 },
             "height": { "type": "integer", "min": 1 }
           },
@@ -192,6 +203,7 @@ hold:
             "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
+            "secret": { "type": "key", "role": "file" },
             "width": { "type": "integer", "min": 1 },
             "height": { "type": "integer", "min": 1 },
             "durationMs": { "type": "integer", "min": 1 },
@@ -206,6 +218,7 @@ hold:
                   "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
                   "cid": { "type": "cid" },
                   "size": { "type": "integer", "min": 1 },
+                  "secret": { "type": "key", "role": "file" },
                   "width": { "type": "integer", "min": 1 },
                   "height": { "type": "integer", "min": 1 }
                 },
@@ -224,6 +237,7 @@ hold:
             "type": { "type": "string", "max": 64, "pattern": "audio/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
+            "secret": { "type": "key", "role": "file" },
             "durationMs": { "type": "integer", "min": 1 },
             "alt": { "type": "string", "max": 4000 }
           },
@@ -236,6 +250,7 @@ hold:
             "type": { "type": "string", "max": 255, "pattern": "[a-z0-9!#$&^_.+\\-]+/[a-z0-9!#$&^_.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 0 },
+            "secret": { "type": "key", "role": "file" },
             "name": { "type": "string", "min": 1, "max": 255 },
             "alt": { "type": "string", "max": 4000 }
           },

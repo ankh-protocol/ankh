@@ -48,7 +48,8 @@ No way yet to upload a file or find it when its server is gone.
 - [ ] A user's media servers, like Blossom's kind 10063.
 - [ ] Mirroring, and finding a file by hash.
 - [ ] Whether files are read as Blossom has it, by hash in hex, or by CID. Sites read them so ([11 §3](../spec/11-sites.md#3-fetching)), and follow what's decided.
-- [ ] Servers' limits, deletion, encrypted media for private messages.
+- [ ] Servers' limits and deletion.
+- [ ] Uploading encrypted files ([06 §6](../spec/06-encryption.md#6-encrypted-files)) without telling the server who: an identity made for it, as for relays ([05 §4.2](../spec/05-relays.md#42-identities-for-one-relay))?
 
 ### Push notifications
 
@@ -328,7 +329,10 @@ Wraps carry signed records, by nobody, to one reader each ([06 §3](../spec/06-e
 - [ ] Hiding the recipient ([#11](https://github.com/ankh-protocol/ankh/issues/11)) from relays too: a tag only they recognize, or shared mailboxes.
 - [ ] Where messages fit: edits, deletions, reactions, read receipts.
 - [ ] Deniable rather than signed: authentication only the reader can check needs both sides' keys in the encryption; with a KEM alone, an exchange first.
-- [ ] Encrypted files in messages: a key and hash per file.
+- [x] Encrypted files: a secret for each, naming its type, required in messages and allowed in posts ([06 §6](../spec/06-encryption.md#6-encrypted-files), [rationale](rationale.md#encrypted-files-have-a-secret-each)).
+- [ ] Encrypted files on cheap phones: ChaCha20-Poly1305 in JS opens about 200 MB/s on a laptop. Measure images in a feed and video.
+- [ ] A file's server can tell that a message's readers share a conversation, as they fetch the same one: a copy for each, or fetching through relays or proxies.
+- [ ] Files in a post that everyone sees but only some can open, such as subscribers: marking one locked, and giving its secret apart from the post.
 - [ ] Where a reader's wraps go: inbox relays, like NIP-17's kind 10050 ([finding where people publish](#finding-where-people-publish)).
 - [x] Sealing and opening in the reference implementation, with test vectors.
 - [ ] Sealing channel messages in the reference implementation ([09 §4](../spec/09-channels.md#4-encryption)); the vectors use stand-in bytes.

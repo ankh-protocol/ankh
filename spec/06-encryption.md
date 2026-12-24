@@ -6,6 +6,8 @@ the latest; `seal` encrypts to it, `box` encrypts under a shared key. A
 record with something sealed says which key in `key`. A **sealed field**
 holds a signed record that one identity can open. A **wrap** is a record by
 nobody with such a field, so relays don't learn who sent what's in it. A **private box** is a field only its record's author can open.
+An **encrypted file** is on any server, and opens with a secret that the
+record naming it holds.
 
 > **Status:** sealing (§2) is used by channels
 > ([09 §4](09-channels.md#4-encryption)), remote signers and wraps (§3), which
@@ -301,6 +303,7 @@ message it answers, `ankh:<author>/<id>`
         "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
         "cid": { "type": "cid" },
         "size": { "type": "integer", "min": 1, "max": 524288 },
+        "secret": { "type": "key", "role": "file" },
         "width": { "type": "integer", "min": 1 },
         "height": { "type": "integer", "min": 1 },
         "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
@@ -312,13 +315,14 @@ message it answers, `ankh:<author>/<id>`
             "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
+            "secret": { "type": "key", "role": "file" },
             "width": { "type": "integer", "min": 1 },
             "height": { "type": "integer", "min": 1 }
           },
-          "required": ["url", "type", "cid", "size", "width", "height"]
+          "required": ["url", "type", "cid", "size", "secret", "width", "height"]
         }
       },
-      "required": ["url", "type", "cid", "size", "width", "height", "thumbhash"]
+      "required": ["url", "type", "cid", "size", "secret", "width", "height", "thumbhash"]
     },
     "media": {
       "type": "union",
@@ -332,6 +336,7 @@ message it answers, `ankh:<author>/<id>`
             "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
+            "secret": { "type": "key", "role": "file" },
             "width": { "type": "integer", "min": 1 },
             "height": { "type": "integer", "min": 1 },
             "durationMs": { "type": "integer", "min": 1 },
@@ -346,16 +351,17 @@ message it answers, `ankh:<author>/<id>`
                   "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
                   "cid": { "type": "cid" },
                   "size": { "type": "integer", "min": 1 },
+                  "secret": { "type": "key", "role": "file" },
                   "width": { "type": "integer", "min": 1 },
                   "height": { "type": "integer", "min": 1 }
                 },
-                "required": ["url", "type", "cid", "size", "width", "height"]
+                "required": ["url", "type", "cid", "size", "secret", "width", "height"]
               },
               "min": 1,
               "max": 8
             }
           },
-          "required": ["url", "type", "cid", "size", "width", "height", "durationMs", "poster"]
+          "required": ["url", "type", "cid", "size", "secret", "width", "height", "durationMs", "poster"]
         },
         "audio": {
           "type": "object",
@@ -364,10 +370,11 @@ message it answers, `ankh:<author>/<id>`
             "type": { "type": "string", "max": 64, "pattern": "audio/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
+            "secret": { "type": "key", "role": "file" },
             "durationMs": { "type": "integer", "min": 1 },
             "alt": { "type": "string", "max": 4000 }
           },
-          "required": ["url", "type", "cid", "size", "durationMs"]
+          "required": ["url", "type", "cid", "size", "secret", "durationMs"]
         },
         "file": {
           "type": "object",
@@ -376,10 +383,11 @@ message it answers, `ankh:<author>/<id>`
             "type": { "type": "string", "max": 255, "pattern": "[a-z0-9!#$&^_.+\\-]+/[a-z0-9!#$&^_.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 0 },
+            "secret": { "type": "key", "role": "file" },
             "name": { "type": "string", "min": 1, "max": 255 },
             "alt": { "type": "string", "max": 4000 }
           },
-          "required": ["url", "type", "cid", "size", "name"]
+          "required": ["url", "type", "cid", "size", "secret", "name"]
         }
       }
     }
@@ -394,9 +402,8 @@ message it answers, `ankh:<author>/<id>`
 }
 ```
 
-- Media are as in posts ([08 §3](08-conventions.md#3-media)), so whoever
-  has a file's URL can fetch it. Encrypted files:
-  [to do](../docs/todo.md#direct-messages-and-giftwraps).
+- Media are as in posts ([08 §3](08-conventions.md#3-media)), but every file is
+  encrypted (§6): one without a `secret` makes the message invalid.
 - No edits or deletions yet
   ([to do](../docs/todo.md#direct-messages-and-giftwraps)).
 
@@ -434,3 +441,97 @@ trailing spaces, and parse the rest, which MUST be canonical JSON
   among their own records of the kind.
 - The key never changes. Whoever has it opens every private box the identity
   ever made.
+
+## 6. Encrypted files
+
+A record names a file by URL ([08 §3](08-conventions.md#3-media)), and whoever
+has the URL can fetch it. An **encrypted file** is one they can't read. It
+opens with its **secret**, a key made for it alone, which the record holds
+beside its URL:
+
+```json
+{ "variant": "image", "url": "https://blossom.example/7be1…",
+  "type": "image/webp", "cid": "bafkrei…", "size": 183412, "secret": "ugMAC…",
+  "width": 1600, "height": 1200, "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI" }
+```
+
+- `secret`: a ChaCha20-Poly1305 key, with its type
+  ([01 §5](01-encoding.md#5-keys)). MUST be 32 new random bytes for each
+  file. The type stands for all of this section, so another way to encrypt
+  files is another type.
+- `cid`: of the encrypted bytes, those at `url`. So servers keep, find and
+  check the file as any other.
+- `size`: of the file before it's encrypted, and exact. The rest describes
+  that file too.
+
+**Encrypting:**
+
+1. Add zero bytes to the file up to `pad(size)` bytes, so its length doesn't
+   tell which file it is:
+
+   ```
+   pad(size) = n rounded up to a multiple of 2^(e − s)
+               where n = max(size, 1024)
+                     e = floor(log2(n))
+                     s = floor(log2(e)) + 1
+   ```
+
+2. Split that into chunks of 65,536 bytes, the last maybe shorter.
+3. Encrypt each, in order, and join the results:
+
+   ```
+   ChaCha20-Poly1305.Seal(key, nonce, chunk, aad = "")
+   nonce = the chunk's number, from 0, in 11 bytes, big-endian
+           ‖ 0x01 for the last chunk, 0x00 for the others
+   ```
+
+Each chunk grows by a 16-byte tag, so the encrypted file has
+`pad(size) + 16 × ceil(pad(size) / 65536)` bytes:
+
+| `size` | `pad(size)` | Chunks | Encrypted |
+| --- | --- | --- | --- |
+| 0 | 1,024 | 1 | 1,040 |
+| 183,412 | 184,320 | 3 | 184,368 |
+| 524,288 | 524,288 | 8 | 524,416 |
+| 31,457,281 | 31,981,568 | 488 | 31,989,376 |
+
+**Opening:**
+
+- Where [08 §3](08-conventions.md#3-media) stops a reader at `size` bytes,
+  this length takes its place. A file of any other length is wrong.
+- MUST NOT use any of a chunk that doesn't open. Drop what's past `size`.
+- **Part of a file:** chunk `i` starts at byte `65,552 × i`, so a player can
+  fetch and open only the chunks it needs, once they have arrived whole.
+- A `secret` of a type the reader doesn't support doesn't make the record
+  invalid. The file can't be opened: say so, and still show what the record
+  says of it.
+
+**Clients:**
+
+- MUST encrypt a file again, under a new secret, to send it on in another
+  record. Else its server sees that both name the same one, and a secret
+  outlives the record it was for.
+- SHOULD upload it as `application/octet-stream`, and not tell the server its
+  name, type or secret.
+- MUST go by the record's `type`, not the server's, and MUST NOT open a
+  decrypted file as a page of their own origin, where a web client's
+  `blob:` URLs are: it could act as the client.
+
+**Whoever can read the record can open the file:**
+
+| The record | Who that is |
+| --- | --- |
+| In a wrap (§3), or an `encrypted` field (§5) | its readers, or its author |
+| In a space ([10](10-spaces.md)) | its members, those who were when they read it, and its relays |
+| Public | everyone |
+
+- Clients SHOULD encrypt files in spaces, where only the record is kept from
+  others.
+- They SHOULD NOT in public records. It keeps the file only from a server that
+  hasn't seen the record, and readers have to decrypt it. They MUST NOT show
+  a file as private for having a `secret` there.
+
+**What it doesn't hide:** from the server, about how big the file is, when,
+and from which network addresses it's uploaded and fetched. All readers of a
+message fetch the same file, so the server may learn that they are in one
+conversation, which their wraps don't show.

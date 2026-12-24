@@ -148,7 +148,7 @@ export const DEFINITION_SCHEMA: { types: Record<string, Type>; fields: Record<st
         tag: { type: 'string', max: 64 },
         closed: { type: 'boolean' },
         from: { type: 'array', of: { type: 'string', max: 64 }, min: 1, max: 16, unique: true },
-        role: { type: 'string', values: ['root', 'signing', 'encryption'] },
+        role: { type: 'string', values: ['root', 'signing', 'encryption', 'file'] },
         ratchet: { type: 'boolean' },
         target: {
           type: 'object',
@@ -267,42 +267,51 @@ export const MEMBER_DEFINITION: Definition = {
 export const MAX_IMAGE_BYTES = 524_288;
 export const MAX_AVATAR_BYTES = 131_072;
 
-/** 08 §3: what every image, video and sound says: where it is, its type, its hash and its size, up to `max` bytes. */
-const mediaFile = (type: 'image' | 'video' | 'audio', max?: number): Record<string, Type> => ({
+/** 08 §3: whether a kind's files may be encrypted (06 §6): never, each as its author chooses, or always. */
+type Secrecy = 'public' | 'either' | 'secret';
+
+/** 08 §3: what every file says: where it is, its type, its hash, its size and, if it's encrypted, its secret. */
+const fileFields = (secrecy: Secrecy, type: Type, size: Type): Record<string, Type> => ({
   url: { type: 'url', max: 2048 },
-  type: { type: 'string', max: 64, pattern: `${type}/[a-z0-9.+\\-]+` },
+  type,
   cid: { type: 'cid' },
-  size: { type: 'integer', min: 1, ...(max === undefined ? {} : { max }) },
+  size,
+  ...(secrecy === 'public' ? {} : { secret: { type: 'key', role: 'file' } }),
 });
+const fileRequired = (secrecy: Secrecy, ...more: string[]) => ['url', 'type', 'cid', 'size', ...(secrecy === 'secret' ? ['secret'] : []), ...more];
+
+/** 08 §3: the same of an image, video or sound, of up to `max` bytes. */
+const mediaFile = (secrecy: Secrecy, type: 'image' | 'video' | 'audio', max?: number): Record<string, Type> =>
+  fileFields(secrecy, { type: 'string', max: 64, pattern: `${type}/[a-z0-9.+\\-]+` }, { type: 'integer', min: 1, ...(max === undefined ? {} : { max }) });
 const PIXELS: Record<string, Type> = { width: { type: 'integer', min: 1 }, height: { type: 'integer', min: 1 } };
 const DURATION: Type = { type: 'integer', min: 1 };
 const ALT: Type = { type: 'string', max: 4000 };
 
 /** 08 §3: another copy of an image, larger, or of a video, smaller. */
-const copyOf = (type: 'image' | 'video'): Type => ({
+const copyOf = (secrecy: Secrecy, type: 'image' | 'video'): Type => ({
   type: 'object',
-  fields: { ...mediaFile(type), ...PIXELS },
-  required: ['url', 'type', 'cid', 'size', 'width', 'height'],
+  fields: { ...mediaFile(secrecy, type), ...PIXELS },
+  required: fileRequired(secrecy, 'width', 'height'),
 });
 
 /** 08 §3: a picture small enough to load unasked. A ThumbHash is at least 17 bytes, 23 characters. */
-const picture = (max: number, more: Record<string, Type> = {}): Type => ({
+const picture = (secrecy: Secrecy, max: number, more: Record<string, Type> = {}): Type => ({
   type: 'object',
-  fields: { ...mediaFile('image', max), ...PIXELS, thumbhash: { type: 'base64url', min: 23, max: 48 }, alt: ALT, ...more },
-  required: ['url', 'type', 'cid', 'size', 'width', 'height', 'thumbhash'],
+  fields: { ...mediaFile(secrecy, 'image', max), ...PIXELS, thumbhash: { type: 'base64url', min: 23, max: 48 }, alt: ALT, ...more },
+  required: fileRequired(secrecy, 'width', 'height', 'thumbhash'),
 });
 
 /** 08 §3: a picture always shown small: an avatar or an icon. */
-const AVATAR: Type = picture(MAX_AVATAR_BYTES);
+const AVATAR: Type = picture('public', MAX_AVATAR_BYTES);
 
 /** 08 §3: any other picture: a banner, a video's poster, or a post's image, with a larger copy to open. */
-const IMAGE: Type = picture(MAX_IMAGE_BYTES, { full: copyOf('image') });
+const image = (secrecy: Secrecy): Type => picture(secrecy, MAX_IMAGE_BYTES, { full: copyOf(secrecy, 'image') });
 
 /** 08 §3: the media type of a file of any type, a site's among them (11 §2). */
 export const FILE_TYPE_PATTERN = '[a-z0-9!#$&^_.+\\-]+/[a-z0-9!#$&^_.+\\-]+';
 
 /** 08 §3: a file attached to a post, an image, a video, a sound or any other file, its `variant` saying which. */
-const MEDIA: Type = {
+const media = (secrecy: Secrecy): Type => ({
   type: 'union',
   tag: 'variant',
   variants: {
@@ -310,41 +319,38 @@ const MEDIA: Type = {
     video: {
       type: 'object',
       fields: {
-        ...mediaFile('video'),
+        ...mediaFile(secrecy, 'video'),
         ...PIXELS,
         durationMs: DURATION,
         poster: { type: 'ref', to: 'image' },
         alt: ALT,
-        renditions: { type: 'array', of: copyOf('video'), min: 1, max: 8 },
+        renditions: { type: 'array', of: copyOf(secrecy, 'video'), min: 1, max: 8 },
       },
-      required: ['url', 'type', 'cid', 'size', 'width', 'height', 'durationMs', 'poster'],
+      required: fileRequired(secrecy, 'width', 'height', 'durationMs', 'poster'),
     },
     audio: {
       type: 'object',
-      fields: { ...mediaFile('audio'), durationMs: DURATION, alt: ALT },
-      required: ['url', 'type', 'cid', 'size', 'durationMs'],
+      fields: { ...mediaFile(secrecy, 'audio'), durationMs: DURATION, alt: ALT },
+      required: fileRequired(secrecy, 'durationMs'),
     },
     file: {
       type: 'object',
       fields: {
-        url: { type: 'url', max: 2048 },
-        type: { type: 'string', max: 255, pattern: FILE_TYPE_PATTERN },
-        cid: { type: 'cid' },
-        size: { type: 'integer', min: 0 },
+        ...fileFields(secrecy, { type: 'string', max: 255, pattern: FILE_TYPE_PATTERN }, { type: 'integer', min: 0 }),
         name: { type: 'string', min: 1, max: 255 },
         alt: ALT,
       },
-      required: ['url', 'type', 'cid', 'size', 'name'],
+      required: fileRequired(secrecy, 'name'),
     },
   },
-};
+});
 
 /** 04 §7.1: profiles. */
 export const PROFILE_DEFINITION: Definition = {
   name: 'profile',
   storage: 'addressable',
   slot: { type: 'string', max: 0 },
-  types: { avatar: AVATAR, image: IMAGE },
+  types: { avatar: AVATAR, image: image('public') },
   fields: {
     name: { type: 'string', max: 256, index: ['prefix', 'text'] },
     avatar: { type: 'ref', to: 'avatar' },
@@ -520,7 +526,7 @@ export const POST_DEFINITION: Definition = {
   name: 'post',
   storage: 'addressable',
   slot: { type: 'string' },
-  types: { image: IMAGE, media: MEDIA, facet: FACET },
+  types: { image: image('either'), media: media('either'), facet: FACET },
   fields: {
     content: { type: 'string', max: 100000, index: ['text'] },
     mentions: MENTIONS,
@@ -545,7 +551,7 @@ export const COMMENT_DEFINITION: Definition = {
   name: 'comment',
   storage: 'addressable',
   slot: { type: 'string' },
-  types: { image: IMAGE, media: MEDIA, facet: FACET },
+  types: { image: image('either'), media: media('either'), facet: FACET },
   fields: {
     content: { type: 'string', max: 100000, index: ['text'] },
     mentions: MENTIONS,
@@ -573,7 +579,7 @@ export const MESSAGE_DEFINITION: Definition = {
   publish: 'refuse',
   space: 'forbidden',
   readers: ['author', 'body.to'],
-  types: { image: IMAGE, media: MEDIA },
+  types: { image: image('secret'), media: media('secret') },
   fields: {
     to: { type: 'array', of: { type: 'identity' }, min: 1, max: 64, unique: true, index: ['exact'] },
     content: { type: 'string', max: 100000 },

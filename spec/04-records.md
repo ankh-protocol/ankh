@@ -204,6 +204,7 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
         "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
         "cid": { "type": "cid" },
         "size": { "type": "integer", "min": 1, "max": 524288 },
+        "secret": { "type": "key", "role": "file" },
         "width": { "type": "integer", "min": 1 },
         "height": { "type": "integer", "min": 1 },
         "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
@@ -215,6 +216,7 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
             "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
+            "secret": { "type": "key", "role": "file" },
             "width": { "type": "integer", "min": 1 },
             "height": { "type": "integer", "min": 1 }
           },
@@ -235,6 +237,7 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
             "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
+            "secret": { "type": "key", "role": "file" },
             "width": { "type": "integer", "min": 1 },
             "height": { "type": "integer", "min": 1 },
             "durationMs": { "type": "integer", "min": 1 },
@@ -249,6 +252,7 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
                   "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
                   "cid": { "type": "cid" },
                   "size": { "type": "integer", "min": 1 },
+                  "secret": { "type": "key", "role": "file" },
                   "width": { "type": "integer", "min": 1 },
                   "height": { "type": "integer", "min": 1 }
                 },
@@ -267,6 +271,7 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
             "type": { "type": "string", "max": 64, "pattern": "audio/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
+            "secret": { "type": "key", "role": "file" },
             "durationMs": { "type": "integer", "min": 1 },
             "alt": { "type": "string", "max": 4000 }
           },
@@ -279,6 +284,7 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
             "type": { "type": "string", "max": 255, "pattern": "[a-z0-9!#$&^_.+\\-]+/[a-z0-9!#$&^_.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 0 },
+            "secret": { "type": "key", "role": "file" },
             "name": { "type": "string", "min": 1, "max": 255 },
             "alt": { "type": "string", "max": 4000 }
           },
@@ -361,7 +367,7 @@ slot is `D({"publicKey": …})`, or with limits
 | `id` | a record id | `target`, `deletes` |
 | `address` | an `ankh:` URI | `target`, `deletes` |
 | `cid` | any CID | |
-| `key` | a public key ([01 §5](01-encoding.md#5-keys)) | `role` |
+| `key` | a key ([01 §5](01-encoding.md#5-keys)) | `role` |
 | `url` | an absolute [WHATWG](https://url.spec.whatwg.org/) URL | `max` |
 | `base64url` | unpadded base64url | `min`, `max` (characters) |
 | `encrypted` | a value of `of`, encrypted for the author | `of`* |
@@ -382,7 +388,7 @@ slot is `D({"publicKey": …})`, or with limits
 - `identity`, `id`, `address`, `cid` and `key` accept any **well-formed**
   value, supported or not.
 
-**Roles:** `role` is `root`, `signing` or `encryption`. A key of a type
+**Roles:** `role` is `root`, `signing`, `encryption` or `file`. A key of a type
 [01 §4](01-encoding.md#4-algorithms) lists MUST be allowed in it; a key of an
 unsupported type passes.
 
@@ -612,7 +618,7 @@ them, `readers`' fields are required and indexed `exact`, with `space`
         "tag": { "type": "string", "max": 64 },
         "closed": { "type": "boolean" },
         "from": { "type": "array", "of": { "type": "string", "max": 64 }, "min": 1, "max": 16, "unique": true },
-        "role": { "type": "string", "values": ["root", "signing", "encryption"] },
+        "role": { "type": "string", "values": ["root", "signing", "encryption", "file"] },
         "ratchet": { "type": "boolean" },
         "target": {
           "type": "object",
@@ -878,9 +884,9 @@ A deletion that names an identity deletes these, if `published` ≤ its own:
 | `encryption-key` | `bafkreifxboc2vun7f4ss545kwompozxaytxrcullkd76hqtylcezvr2t5y` | addressable, `D` of the key | [06 §1](06-encryption.md#1-encryption-keys) |
 | `channel-message` | `bafkreia5ui6tp5qvov6r3fffrpqamtjdzfskmdgwfty7h6bxjps5wwf7ny` | regular | [09 §2](09-channels.md#2-the-channel-message-kind) |
 | `wrap` | `bafkreiaivlemoikcwsjtzklxnworfh5fefgq3inr4pq7egugumpxaupd3i` | regular, by nobody | [06 §3](06-encryption.md#3-wraps) |
-| `message` | `bafkreiab5xmajkn6lv6273z55wno5o5iig7svwxpxobg3y6kkpo5bau4p4` | regular, never published | [06 §4](06-encryption.md#4-messages) |
-| `post` | `bafkreiavbgmyjg4owdzanu3mpk2olj4iglmmnlj3rlp6jixaw5jbvq62nu` | addressable, random | §7.3 |
-| `comment` | `bafkreif4aszevpdqvqypss5mz4xscys5h4aqzz72uzis6dy4nynrkny44i` | addressable, random | §7.3 |
+| `message` | `bafkreie54rsbsyiecszqvsooc2ag5dcei5mijc6tpekv4mpb73j6rar6ne` | regular, never published | [06 §4](06-encryption.md#4-messages) |
+| `post` | `bafkreiftoxkbe74zess2c7arxrf3fuvqjbjq5zwr6agsvbnidpeh4d4fby` | addressable, random | §7.3 |
+| `comment` | `bafkreibk6av5m2bfojv2k6ddaeu3nvbxldn4idiszc2xt2giszprjuj5zq` | addressable, random | §7.3 |
 | `site` | `bafkreidjrzrj6bx7v2qudblvvxaihrt7c4gy6jgruhxgb4ixrfvp2ozh3m` | addressable, `""` or the site's name | [11 §1](11-sites.md#1-the-site-record) |
 
 Relays SHOULD ship with all of them ([05 §6](05-relays.md#6-kinds)), and act
@@ -1049,6 +1055,7 @@ elsewhere, and `mentions` and `topics` stay what queries find:
         "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
         "cid": { "type": "cid" },
         "size": { "type": "integer", "min": 1, "max": 524288 },
+        "secret": { "type": "key", "role": "file" },
         "width": { "type": "integer", "min": 1 },
         "height": { "type": "integer", "min": 1 },
         "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
@@ -1060,6 +1067,7 @@ elsewhere, and `mentions` and `topics` stay what queries find:
             "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
+            "secret": { "type": "key", "role": "file" },
             "width": { "type": "integer", "min": 1 },
             "height": { "type": "integer", "min": 1 }
           },
@@ -1080,6 +1088,7 @@ elsewhere, and `mentions` and `topics` stay what queries find:
             "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
+            "secret": { "type": "key", "role": "file" },
             "width": { "type": "integer", "min": 1 },
             "height": { "type": "integer", "min": 1 },
             "durationMs": { "type": "integer", "min": 1 },
@@ -1094,6 +1103,7 @@ elsewhere, and `mentions` and `topics` stay what queries find:
                   "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
                   "cid": { "type": "cid" },
                   "size": { "type": "integer", "min": 1 },
+                  "secret": { "type": "key", "role": "file" },
                   "width": { "type": "integer", "min": 1 },
                   "height": { "type": "integer", "min": 1 }
                 },
@@ -1112,6 +1122,7 @@ elsewhere, and `mentions` and `topics` stay what queries find:
             "type": { "type": "string", "max": 64, "pattern": "audio/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
+            "secret": { "type": "key", "role": "file" },
             "durationMs": { "type": "integer", "min": 1 },
             "alt": { "type": "string", "max": 4000 }
           },
@@ -1124,6 +1135,7 @@ elsewhere, and `mentions` and `topics` stay what queries find:
             "type": { "type": "string", "max": 255, "pattern": "[a-z0-9!#$&^_.+\\-]+/[a-z0-9!#$&^_.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 0 },
+            "secret": { "type": "key", "role": "file" },
             "name": { "type": "string", "min": 1, "max": 255 },
             "alt": { "type": "string", "max": 4000 }
           },

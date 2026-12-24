@@ -12,13 +12,16 @@ import { b64u, cidBytes, cidOf, concat, fail, H, utf8, varint } from './codec.ts
  */
 export type SigAlg = 'slh128s' | 'falcon512';
 export type KemAlg = 'xwing';
-export type Alg = SigAlg | KemAlg;
-export type Role = 'root' | 'signing' | 'encryption';
+export type FileAlg = 'chacha20poly1305';
+export type Alg = SigAlg | KemAlg | FileAlg;
+export type Role = 'root' | 'signing' | 'encryption' | 'file';
 
-export const PUBLIC_KEY_LENGTH: Record<Alg, number> = {
+/** 01 §4: the bytes of each algorithm's keys: public ones, but for a file's, which is secret (06 §6). */
+export const KEY_LENGTH: Record<Alg, number> = {
   slh128s: 32,
   falcon512: 897,
   xwing: 1216,
+  chacha20poly1305: 32,
 };
 
 /** 01 §4: each algorithm's multicodec code. */
@@ -26,6 +29,7 @@ export const MULTICODEC: Record<Alg, number> = {
   slh128s: 0x1220, // slhdsa-sha2-128s-pub
   falcon512: 0x1230, // falcon-512-pub
   xwing: 0x120e, // mlkem-768-x25519-pub
+  chacha20poly1305: 0xa000, // chacha20-poly1305
 };
 
 /** 01 §4: each algorithm's multicodec name, as queries give a record's in `meta.alg` (05 §2.2). */
@@ -33,6 +37,7 @@ export const MULTICODEC_NAME: Record<Alg, string> = {
   slh128s: 'slhdsa-sha2-128s-pub',
   falcon512: 'falcon-512-pub',
   xwing: 'mlkem-768-x25519-pub',
+  chacha20poly1305: 'chacha20-poly1305',
 };
 
 export const SEED_LENGTH: Record<SigAlg, number> = { slh128s: 48, falcon512: 48 };
@@ -41,6 +46,7 @@ export const ROLES: Record<Role, readonly Alg[]> = {
   root: ['slh128s'],
   signing: ['falcon512'],
   encryption: ['xwing'],
+  file: ['chacha20poly1305'],
 };
 
 export const CONTEXT = {
@@ -50,6 +56,7 @@ export type Context = (typeof CONTEXT)[keyof typeof CONTEXT];
 
 export interface TypedKey {
   alg: Alg;
+  /** Its bytes: a public key, but for a file's, which is secret (06 §6). */
   publicKey: Uint8Array;
 }
 
@@ -125,7 +132,7 @@ export function parseKey(k: unknown, role?: Role): TypedKey {
   if (!alg) fail('unsupported', `a key of a type this version doesn't support, in ${k.slice(0, 16)}…`);
   if (d.base !== 'u') fail('invalid', `a ${alg} key is written in base64url (u…)`);
   if (role && !ROLES[role].includes(alg)) fail('invalid', `${alg} is not allowed for ${role} keys`);
-  if (d.publicKey.length !== PUBLIC_KEY_LENGTH[alg]) fail('invalid', `${alg} key must be ${PUBLIC_KEY_LENGTH[alg]} bytes`);
+  if (d.publicKey.length !== KEY_LENGTH[alg]) fail('invalid', `${alg} key must be ${KEY_LENGTH[alg]} bytes`);
   return { alg, publicKey: d.publicKey };
 }
 
@@ -138,7 +145,7 @@ export function isWellFormedKey(k: unknown, role?: Role): k is string {
   if (!d) return false;
   const alg = algOf(d.code);
   if (alg === undefined) return true;
-  return d.base === 'u' && d.publicKey.length === PUBLIC_KEY_LENGTH[alg] && (role === undefined || ROLES[role].includes(alg));
+  return d.base === 'u' && d.publicKey.length === KEY_LENGTH[alg] && (role === undefined || ROLES[role].includes(alg));
 }
 
 /**
@@ -149,7 +156,7 @@ export function isWellFormedKey(k: unknown, role?: Role): k is string {
 export function keyTypeName(k: string): string | undefined {
   const d = decodeKey(k);
   const alg = d && algOf(d.code);
-  return alg && d.base === 'u' && d.publicKey.length === PUBLIC_KEY_LENGTH[alg] ? MULTICODEC_NAME[alg] : undefined;
+  return alg && d.base === 'u' && d.publicKey.length === KEY_LENGTH[alg] ? MULTICODEC_NAME[alg] : undefined;
 }
 
 /**
@@ -171,7 +178,7 @@ export function didMethod(identity: string): string | undefined {
   return /^did:([a-z0-9]+):/.exec(identity)?.[1];
 }
 
-/** 01 §5: a public key as the string a `key` field holds. */
+/** 01 §5: a key as the string a field of type `key` holds. */
 export function formatKey(alg: Alg, publicKey: Uint8Array): string {
   return 'u' + b64u.encode(concat(varint(MULTICODEC[alg]), publicKey));
 }
@@ -235,7 +242,7 @@ function verifyBytes(alg: SigAlg, publicKey: Uint8Array, sig: unknown, cid: stri
 /** Verify a signature by a typed signing key. */
 export function verify(key: string, sig: unknown, cid: string, context: Context): boolean {
   const { alg, publicKey } = parseKey(key);
-  if (alg === 'xwing') fail('invalid', 'X-Wing keys cannot sign');
+  if (alg !== 'slh128s' && alg !== 'falcon512') fail('invalid', `${alg} keys cannot sign`);
   return verifyBytes(alg, publicKey, sig, cid, context);
 }
 

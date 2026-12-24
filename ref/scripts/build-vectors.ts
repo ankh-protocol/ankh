@@ -1,7 +1,7 @@
 // Builds the test vectors in ref/vectors deterministically. See ref/vectors/README.md.
 
 import { formatAddress, formatRecordUri } from '../src/address.ts';
-import { CONTEXT, didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keySlot, keyTypeName, MULTICODEC, parseKey, type Alg } from '../src/algs.ts';
+import { CONTEXT, didMethod, formatKey, isIdentity, isWellFormedIdentity, isWellFormedKey, keySlot, keyTypeName, MULTICODEC, parseKey, type Alg } from '../src/algs.ts';
 import { base58 } from '@scure/base';
 import { b32, b64u, canonical, cidHash, cidOf, cidType, concat, encodeSlot, H, hex, isCid, isTimestamp, isWellFormedCid, rawCid, utf8, varint } from '../src/codec.ts';
 import { createKeyRecord, createNobodyRecord, createRecord, refOf, uriOf, type Body, type AnkhRecord } from '../src/record.ts';
@@ -30,6 +30,7 @@ import { workOf } from '../src/work.ts';
 import { validateRecord } from '../src/validate.ts';
 import { publishRequest } from '../src/publish.ts';
 import { decryptRecord, encryptRecord, privateKey, sealPrivate } from '../src/private.ts';
+import { decryptFile, encryptedFileSize, encryptFile, FILE_CHUNK } from '../src/files.ts';
 import { createWrap, sealRecord, type Randomness } from '../src/sealed.ts';
 import { at, DEFINITIONS, kem, key, makeIdentity, root, seed, T0 } from '../test/helpers.ts';
 
@@ -57,6 +58,9 @@ const clip = {
   variant: 'video', ...mediaFile('cat.mp4', 'video/mp4', 31_457_280), width: 1920, height: 1080, durationMs: 42_000,
   poster: { ...mediaFile('cat.jpg', 'image/jpeg', 96_120), width: 1280, height: 720, thumbhash: '3OcRJYB4d3h_iIeHeEh3eIhw-j3A' },
 };
+/** A file's secret (06 §6), and one of a type a later version may add, AES-256-GCM's. */
+const secretOf = (name: string) => formatKey('chacha20poly1305', seed(`vector/file/${name}`, 32));
+const LATER_SECRET = `u${b64u.encode(concat(varint(0x2000), seed('vector/file/later', 32)))}`;
 const without = (o: object, member: string) => Object.fromEntries(Object.entries(o).filter(([k]) => k !== member));
 
 // Sites (11).
@@ -326,6 +330,8 @@ function encodingVectors() {
     keyCase('an ML-DSA-44 key, mldsa-44-pub, a type this version doesn\'t support', MLDSA_KEY),
     keyCase('an Ed25519 key, a type this version doesn\'t support, in base58btc as did:key writes it after its prefix', `z${base58.encode(new Uint8Array([0xed, 0x01, ...someHash]))}`),
     keyCase('an Ed25519 key in base64url, the other multibase allowed', `u${b64u.encode(new Uint8Array([0xed, 0x01, ...someHash]))}`),
+    keyCase('a file\'s secret, a ChaCha20-Poly1305 key', secretOf('cat.webp')),
+    keyCase('a ChaCha20-Poly1305 key of 31 bytes: malformed', `u${b64u.encode(new Uint8Array([0x80, 0xc0, 0x02, ...someHash.slice(1)]))}`),
     keyCase('a code and no key: malformed', `u${b64u.encode(new Uint8Array([0xed, 0x01]))}`),
     keyCase('an SLH-DSA-SHA2-128s key of 31 bytes: malformed', `u${b64u.encode(new Uint8Array([0xa0, 0x24, ...someHash.slice(1)]))}`),
     keyCase('an SLH-DSA-SHA2-128s key in base58btc, not as did:key writes it after its prefix: malformed', `z${base58.encode(new Uint8Array([0xa0, 0x24, ...someHash]))}`),
@@ -877,6 +883,11 @@ function keyVectors() {
       { ...clip, renditions: [{ ...mediaFile('cat-480.mp4', 'video/mp4', 900_000), width: 854, height: 480 }] },
       { variant: 'audio', ...mediaFile('purr.opus', 'audio/ogg', 290_000), durationMs: 18_000 },
     ] } }) },
+    { name: 'a post with an encrypted image, its larger copy under a secret of its own, and a file that isn\'t encrypted: valid', record: addressable(1, { at: 403_641, kind: K.post, slot: 's3cretimage2k', body: { content: 'Look.', media: [
+      { ...photo, secret: secretOf('cat.webp'), full: { ...mediaFile('cat-full.jpg', 'image/jpeg', 9_400_000), secret: secretOf('cat-full.jpg'), width: 6000, height: 4000 } },
+      { variant: 'file', ...mediaFile('minutes.pdf', 'application/pdf', 183_204), name: 'minutes.pdf' },
+    ] } }) },
+    { name: 'a post with an encrypted image whose secret is of a type this version doesn\'t support: valid, though the image can\'t be opened', record: addressable(1, { at: 403_642, kind: K.post, slot: 'l4tersecretxy', body: { content: 'Look.', media: [{ ...photo, secret: LATER_SECRET }] } }) },
     ...([
       ['an image of 524,289 bytes: invalid, as it is one over the most', 'm3diatoolarge', { ...photo, size: 524_289 }],
       ['an image without its size: invalid', 'm3dianosizexy', without(photo, 'size')],
@@ -885,6 +896,8 @@ function keyVectors() {
       ['an image whose thumbhash is empty: invalid', 'm3diaemptythu', { ...photo, thumbhash: '' }],
       ['a video without its poster: invalid', 'm3dianoposter', without(clip, 'poster')],
       ['a video whose poster is of 524,289 bytes: invalid, as a poster is an image', 'm3diabigposte', { ...clip, poster: { ...clip.poster, size: 524_289 } }],
+      ['an image whose secret is bytes without a type: invalid', 's3cretnotypex', { ...photo, secret: b64u.encode(seed('vector/file/cat.webp', 32)) }],
+      ['an image whose secret is an X-Wing key: invalid, as that is for encrypting to someone', 's3cretxwingke', { ...photo, secret: kem('vector/ivy').key }],
       ['a file without its size: invalid', 'm3diafilenosi', { variant: 'file', ...without(mediaFile('scan.png', 'image/png', 1), 'size'), name: 'scan.png' }],
     ] as const).map(([name, slot, media], i) => ({ name: `a post with ${name}`, record: addressable(1, { at: 403_651 + i, kind: K.post, slot, body: { content: 'x', media: [media] } as unknown as Body }) })),
     { name: 'a post with a facet past its text, overlapping another: valid, as a relay can\'t check facets against content; clients drop them', record: addressable(1, { at: 403_635, kind: K.post, slot: 'pastendfacets', body: droppedBody }) },
@@ -1016,6 +1029,9 @@ function keyVectors() {
     { name: 'a statement by nobody: invalid, as only kinds with author null are', record: createNobodyRecord({ kind: K.statement, published: at(711_100), body: { content: 'Who wrote this?' } }) },
     { name: 'a deletion by nobody, naming the wrap: invalid', record: createNobodyRecord({ kind: DELETION_KIND, published: at(711_200), body: { ids: [wrapToIvy.id] } }) },
     { name: 'the message the wraps carry, from Heidi to Ivy, signed: valid; relays refuse it published', record: message },
+    { name: 'a message with an encrypted image and an encrypted file: valid', record: regular(1, { at: 711_300, kind: K.message, body: { to: [ivy.identity], content: 'Look.', media: [{ ...photo, secret: secretOf('cat.webp') }, { variant: 'file', ...mediaFile('minutes.pdf', 'application/pdf', 183_204), secret: secretOf('minutes.pdf'), name: 'minutes.pdf' }] } }) },
+    { name: 'a message with an image without a secret: invalid, as a message\'s files are encrypted', record: regular(1, { at: 711_301, kind: K.message, body: { to: [ivy.identity], content: 'Look.', media: [photo] } }) },
+    { name: 'a message with an encrypted video whose poster has no secret: invalid', record: regular(1, { at: 711_302, kind: K.message, body: { to: [ivy.identity], content: 'Look.', media: [{ ...clip, secret: secretOf('cat.mp4') }] } }) },
     { name: 'a message to no one: invalid', record: createRecord({ author: id, signer: heidi.signing(1), kind: K.message, published: at(711_300), body: { to: [], content: 'Anyone?' } }) },
     // Forms a later version may add (04 §2, §3.3): values in a body; in a record's own members, unsupported.
     { name: 'the key record issuing an ML-DSA-44 key, a type this version doesn\'t support: valid, signed by the root', record: mldsaKeyRecord },
@@ -1384,6 +1400,45 @@ function lunch() {
   return { message, wrapToIvy, wrapToHeidi };
 }
 
+/** 06 §6: encrypted files, and what they open to. Long ones are given by the byte they repeat. */
+function fileVectors() {
+  const secret = secretOf('vector');
+  const opens = (name: string, file: Uint8Array, fill?: number) => {
+    const encrypted = encryptFile(secret, file);
+    return {
+      name, valid: true, secret, size: file.length,
+      ...(fill === undefined ? { file: b64u.encode(file) } : { fill }),
+      encryptedSize: encryptedFileSize(file.length), cid: rawCid(encrypted),
+      ...(fill === undefined ? { encrypted: b64u.encode(encrypted) } : {}),
+    };
+  };
+  const fails = (name: string, size: number, encrypted: Uint8Array, by = secret) => {
+    try {
+      decryptFile(by, size, encrypted);
+    } catch (e) {
+      const unsupported = (e as Error).message.startsWith('unsupported: ');
+      if (!unsupported && !(e as Error).message.startsWith('invalid: ')) throw e;
+      return { name, valid: false, ...(unsupported ? { unsupported } : {}), secret: by, size, encrypted: b64u.encode(encrypted) };
+    }
+    throw new Error(`${name}: should be refused`);
+  };
+  const note = utf8('Meet me at the fountain.');
+  const encrypted = encryptFile(secret, note);
+  return [
+    opens('a file with nothing in it, padded to 1,024 bytes', new Uint8Array()),
+    opens('a short text, padded to 1,024 bytes', note),
+    opens('1,025 bytes, padded to 1,088', new Uint8Array(1025).fill(7), 7),
+    opens('65,536 bytes, one whole chunk', new Uint8Array(FILE_CHUNK).fill(7), 7),
+    opens('65,537 bytes, padded to 67,584, in two chunks', new Uint8Array(FILE_CHUNK + 1).fill(7), 7),
+    opens('200,000 bytes, padded to 200,704, in four chunks', new Uint8Array(200_000).fill(7), 7),
+    fails('a file changed by one bit', note.length, encrypted.map((b, i) => (i === 0 ? b ^ 1 : b))),
+    fails('a file one byte short', note.length, encrypted.slice(0, -1)),
+    fails('a file longer than its size says', note.length, concat(encrypted, new Uint8Array(1))),
+    fails('another file\'s secret', note.length, encrypted, secretOf('other')),
+    fails('a secret of a type this version doesn\'t support: unsupported', note.length, encrypted, LATER_SECRET),
+  ];
+}
+
 /** 06 §2.1, §5: records with encrypted and sealed fields, and what they open to. */
 function encryptionVectors() {
   const identity = root('vector').identity;
@@ -1431,7 +1486,7 @@ function encryptionVectors() {
   const bare = createRecord({ author: heidi, signer: author.signing(1), kind: K.statement, published: at(710_000), body: { content: 'Lunch on Friday?' } });
   const toHerself = createRecord({ author: heidi, signer: author.signing(1), kind: K.message, published: at(710_000), body: { to: [heidi], content: 'Buy milk.' } });
   return {
-    description: 'Records with encrypted and sealed fields (04 §3.3), and what a signer holding identity decrypts them to (07 §2.6), with the kinds a client must be allowed to decrypt, or that it refuses them as invalid. definitions are those of the kinds they use. derivationKeyHex is the derivation key of the author of those with encrypted fields, privateKeyHex the key of its private boxes (06 §5), and decapsulationKeysHex the X-Wing decapsulation keys of the others, by the CID of each one\'s public key (06 §2). Records with encrypted fields are given only as far as opening them needs. Nonces and X-Wing\'s randomness are fixed here; real ones MUST be random.',
+    description: 'Records with encrypted and sealed fields (04 §3.3), and what a signer holding identity decrypts them to (07 §2.6), with the kinds a client must be allowed to decrypt, or that it refuses them as invalid. definitions are those of the kinds they use. derivationKeyHex is the derivation key of the author of those with encrypted fields, privateKeyHex the key of its private boxes (06 §5), and decapsulationKeysHex the X-Wing decapsulation keys of the others, by the CID of each one\'s public key (06 §2). Records with encrypted fields are given only as far as opening them needs. Nonces and X-Wing\'s randomness are fixed here; real ones MUST be random. In files, encrypted files (06 §6): the secret and size a record gives, the file, or fill, the byte it repeats size times, and what it\'s encrypted to, with its length and CID; and ones that don\'t open, invalid but where unsupported.',
     derivationKeyHex: hex(DERIVATION_KEY),
     privateKeyHex: hex(privateKey(DERIVATION_KEY)),
     decapsulationKeysHex: Object.fromEntries(names.map((n) => [keyOf(n), hex(kem(n).secretKey)])),
@@ -1456,6 +1511,7 @@ function encryptionVectors() {
       fails('a wrap of a statement, a kind that isn\'t for sealing', ivy, holding(bare)),
       fails('a wrap to Ivy of a message that isn\'t to her', ivy, holding(toHerself)),
     ],
+    files: fileVectors(),
   };
 }
 

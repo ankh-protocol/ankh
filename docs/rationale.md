@@ -1268,6 +1268,49 @@ beside the message: a record in all but name, which signers would have to
 learn to sign. A signed record in an unsigned envelope says the same in one
 sentence.
 
+### Encrypted files have a secret each
+
+**A file is encrypted under a key of its own, which the record naming it holds
+beside its URL** ([06 §6](../spec/06-encryption.md#6-encrypted-files)).
+
+- Files are too big for records, and one copy serves every reader: each has
+  the record, and so the secret.
+- **The secret says how it's used**, as every key here names its type. NIP-17
+  has the algorithm, key and nonce in three tags, which can disagree. A later
+  type needs no new kinds, and software without it still shows the rest of
+  the record.
+- **In chunks**, as [age](https://c2sp.org/age) does, with its nonces, a
+  published construction (STREAM). A video plays and seeks before it has all
+  arrived, and no byte is used unchecked. NIP-17's AES-GCM over the whole file
+  allows neither.
+- **ChaCha20-Poly1305, not XChaCha20**, which boxes use for its long random
+  nonces. Here nonces are counted, under a key used once. AES-256-GCM in
+  WebCrypto is faster, about 1,400 MB/s against 200 in JS on a laptop, but
+  200 is far more than video needs, and without hardware AES is slow or leaks
+  its key through timing.
+- **`cid` is of what the server has, `size` of the file.** A hash of the plain
+  file would let nobody but readers check a copy. The limit on images
+  ([above](#heavy-media-is-invalid)) is on what they are, and the encrypted
+  length follows from `size`.
+- **Padded by [Padmé](https://lbarman.ch/blog/padme/)**, since an exact length
+  is enough to recognize a known file. It adds at most 6.3%, and less the
+  larger the file; a power of two, as for sealed fields, would add up to 100%.
+
+**A kind says whether its files are encrypted.** Messages require it, so an app
+that forgets can't send one. Posts allow it, because one kind serves public
+posts and spaces: in a space it keeps the file from its server and from
+anyone with the URL. In public it hides little, and the spec advises against
+it. Profiles don't have it, as everyone loads avatars.
+
+The costs: an app can forget to encrypt in a space, and nothing refuses the
+post, since types can't compare fields. A web client needs script to show an
+encrypted file. Someone removed from a space can still open what they read.
+
+Rejected: `secret` as plain bytes, with the algorithm fixed for good or in a
+field beside it; one secret for all of a message's files, which would need a
+nonce for each; and deriving it from the file's hash, so that equal files are
+stored once, which tells the server who has a file it knows.
+
 ### Readers, for records to a few
 
 **A kind can name a field of identities who alone may read its records**
