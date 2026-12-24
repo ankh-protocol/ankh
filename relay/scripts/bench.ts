@@ -33,6 +33,8 @@ const KIND = { statement: kindOf(statement), reaction: kindOf(reaction), follow:
 
 const backend = new SqliteBackend(path);
 const store = new Store(() => T0 + 1e12, { backend, maxRead: { page: 5_000, set: 50_000 } });
+// Nothing here has a real key record, by which a store tells what signed a record, so every record passes `accept` (05 §2.2).
+store.accepts = () => true;
 const owner = makeIdentity('bench/owner');
 store.publish(owner.issue(0));
 for (const d of [statement, reaction, follow]) {
