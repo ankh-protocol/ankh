@@ -1216,6 +1216,7 @@ function keyVectors() {
     { name: 'wraps to Ivy, asked anonymously: nothing', query: { where: { kind: K.wrap, 'body.to': ivy.identity } } },
     { name: 'records to Ivy by nobody, asked by Ivy, by a filter that names no kind: nothing, as a kind with readers must be named', query: { where: { author: 'did:null:null', 'body.to': ivy.identity } }, as: ivy.identity },
     { name: 'wraps to Ivy, asked by Ivy with an accept that names no DID method, root or signing key: hers, as a record by nobody has none of them', query: { where: { kind: K.wrap }, accept: { did: [], root: [], alg: [] } }, as: ivy.identity },
+    { name: 'the key records of the keys that signed the current posts, by slot, every version (05 §3)', query: { where: { kind: KEY_KIND, slot: { $in: [...new Set(store.query({ where: { kind: K.post } }).map((e) => e.key!))].sort() } }, versions: 'all' } },
   ].map((q) => ({ ...q, expected: store.query(q.query, undefined, q.as).map((e) => e.id) }));
   // What a relay sends for queries with fields (05 §2.2).
   const answers = [
@@ -1224,18 +1225,6 @@ function keyVectors() {
     { name: 'whole records with meta values: their size and work', query: { where: { kind: K.post }, fields: { 'meta.bytes': 1, 'meta.work': 1 } } },
     { name: 'ids and relevance of a full-text search, best first', query: { where: { $text: 'laptop hello' }, sort: { 'meta.score': -1 }, fields: { id: 1, 'meta.score': 1 } } },
   ].map((q) => ({ ...q, expected: store.answer(q.query) }));
-  // Pages with the key records of their records (05 §3), as ids: the records', and the key records' in the order sent.
-  const pages = [
-    { name: 'current posts with keys: every version of each key that signed one, by author, then slot, then updated', query: { where: { kind: K.post }, keys: true } },
-    { name: 'one post with keys: only the key that signed it, both its versions', query: { where: { kind: K.post }, limit: 1, keys: true } },
-    { name: 'the laptop article\'s every version with keys: a key renewed, its two versions', query: { where: { kind: K.article, slot }, versions: 'all', keys: true } },
-    { name: 'Heidi\'s key records with keys: none, as her root signed them', query: { where: { kind: KEY_KIND, author: id }, keys: true } },
-    { name: 'a home feed with keys', query: { where: { kind: K.post, author: { $in: follows } }, keys: true } },
-    { name: 'wraps to Ivy with keys, asked by Ivy: none, as a record by nobody\'s key is null', query: { where: { kind: K.wrap }, keys: true }, as: ivy.identity },
-  ].map((q: { name: string; query: Record<string, unknown>; as?: string }) => {
-    const page = store.page(q.query, { viewer: q.as });
-    return { ...q, expected: { records: page.records.map((e) => e.id), keys: page.keys!.map((e) => e.id) } };
-  });
   // Counts over the same store (05 §2.6).
   const counts = [
     { name: 'current posts: one per address', query: { where: { kind: K.post } } },
@@ -1400,11 +1389,10 @@ function keyVectors() {
     },
     queriesFile: {
       description:
-        'Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with keys (05 §3), as the ids of their records and of the key records sent with them, in order; and counts (05 §2.6) over the same store; and requests to publish (05 §2.1): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the kinds 04 §7 lists and the index modes 04 §3.4 defines, with what the relay answers; and publishing into spaces (10 §6.1): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers; and challenges (05 §4.1): steps sent in order to another fresh store holding the same, asking the work in challengeWork, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query, page or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (10 §6.2) and of kinds with readers (05 §2.8); one without is anonymous.',
+        'Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; and counts (05 §2.6) over the same store; and requests to publish (05 §2.1): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the kinds 04 §7 lists and the index modes 04 §3.4 defines, with what the relay answers; and publishing into spaces (10 §6.1): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers; and challenges (05 §4.1): steps sent in order to another fresh store holding the same, asking the work in challengeWork, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (10 §6.2) and of kinds with readers (05 §2.8); one without is anonymous.',
       now: at(20_000_000_000),
       queries,
       answers,
-      pages,
       counts,
       judyKey,
       requests,

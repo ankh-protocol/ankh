@@ -359,41 +359,13 @@ test('pages: a cursor goes on where the last page ended, ties included', () => {
   if (short) assert.ok(short.next !== undefined && short.records.length < all.length);
 });
 
-test('keys: a page brings every version of the key record of each key that signed a record on it, each key once, and needs whole records (05 §3)', () => {
+test('the key records of a page\'s records are found by slot alone, every version, whoever wrote them (05 §3)', () => {
   const s = world();
-  // Ben's key is renewed, so its key record has two versions, both sent.
   const benRenewed = ben.issue(0, { at: 500, prev: ben.issue(0), name: 'Ben\'s phone' });
-  put(s, benRenewed);
-  // Ana signs with a second key too.
   const anaSecond = ana.issue(1, { at: 600 });
-  put(s, anaSecond);
-  const es = [post(ana, { body: text('a') }), post(ana, { body: text('b') }), post(ben, { body: text('c') }), post(ana, { n: 1, body: text('d') })];
-  put(s, ...es);
-  const where = { kind: K.statement, author: { $in: [ana.identity, ben.identity] } };
-  const page = s.page({ where, keys: true });
-  assert.deepEqual(page.records.map((e) => e.id), s.query({ where }).map((e) => e.id), 'the same records as without keys');
-  const expected = [
-    { author: ana.identity, versions: [ana.issue(0)] },
-    { author: ana.identity, versions: [anaSecond] },
-    { author: ben.identity, versions: [ben.issue(0), benRenewed] },
-  ].sort((a, b) => (a.author < b.author ? -1 : a.author > b.author ? 1 : a.versions[0]!.slot! < b.versions[0]!.slot! ? -1 : 1));
-  assert.deepEqual(page.keys!.map((k) => k.id), expected.flatMap((x) => x.versions.map((v) => v.id)), 'by author, then slot, then oldest version first');
-  assert.equal(s.page({ where }).keys, undefined, 'none unless asked');
-  assert.equal(s.page({ where, keys: false }).keys, undefined);
-  // Each page carries the keys of its own records, though an earlier one sent them.
-  const first = s.page({ where, keys: true, limit: 1 });
-  const second = s.page({ where, keys: true, limit: 1 }, { after: first.next! });
-  for (const p of [first, second]) {
-    const used = new Set((p.records as unknown as AnkhRecord[]).map((e) => formatAddress(e.author, KEY_KIND, e.key!)));
-    assert.deepEqual(new Set(p.keys!.map((k) => addressOf(k))), used);
-  }
-  // Key records are signed by the root, so they bring none.
-  assert.deepEqual(s.page({ where: { kind: KEY_KIND, author: ana.identity }, keys: true }).keys, []);
-  // A page with nothing on it has none.
-  assert.deepEqual(s.page({ where: { kind: K.statement, author: cat.identity }, keys: true }).keys, []);
-  // keys is a boolean, sends key records to check whole records, and isn't for counts.
-  assert.match(err(() => checkQuery({ where: {}, keys: 1 })), /invalid: keys is true or false/);
-  assert.match(err(() => checkQuery({ where: {}, keys: true, fields: { sig: 0 } })), /invalid: keys .* not with fields/);
-  assert.equal(err(() => checkQuery({ where: {}, keys: false, fields: { sig: 0 } })), 'no error');
-  assert.match(err(() => s.count({ where: {}, keys: true })), /invalid: a count has no keys/);
+  put(s, benRenewed, anaSecond);
+  put(s, post(ana, { body: text('a') }), post(ben, { body: text('b') }), post(ana, { n: 1, body: text('c') }));
+  const page = s.query({ where: { kind: K.statement, author: { $in: [ana.identity, ben.identity] } } });
+  const found = s.query({ versions: 'all', where: { kind: KEY_KIND, slot: { $in: [...new Set(page.map((e) => e.key!))] } } });
+  assert.deepEqual(new Set(found.map((k) => k.id)), new Set([ana.issue(0), anaSecond, ben.issue(0), benRenewed].map((k) => k.id)));
 });

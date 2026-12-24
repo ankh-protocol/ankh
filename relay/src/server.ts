@@ -6,13 +6,11 @@ import type { AddressInfo } from 'node:net';
 import { Transform } from 'node:stream';
 import * as zlib from 'node:zlib';
 import {
-  addressOf,
   AnkhError,
   byteLength,
   checkAuth,
   errorFrom,
   errorResponse,
-  formatAddress,
   Gatekeeper,
   hllEncode,
   isWellFormedCid,
@@ -114,21 +112,6 @@ interface Subscription {
   close(error?: Response<ErrorBody>): void;
   /** Kinds its subqueries read, whose records change their sets (05 §2.3 rule 5); undefined for any. */
   joinKinds?: Set<string>;
-  /** With `keys`, the addresses of the key records it has sent (05 §2.5). */
-  sentKeys: Set<string>;
-}
-
-/** Send a record on a subscription, after the versions of its key record it hasn't sent, with `keys` (05 §2.5). */
-function sendRecord(sub: Subscription, record: AnkhRecord, data: unknown, id?: number): void {
-  // A record by nobody has no key record to send (05 §3.1).
-  if (sub.live.keys && record.kind !== KEY_KIND && record.key !== null) {
-    const address = formatAddress(record.author, KEY_KIND, record.key);
-    if (!sub.sentKeys.has(address)) {
-      sub.sentKeys.add(address);
-      for (const k of sub.live.keysOf(record)) sub.send('key', k);
-    }
-  }
-  sub.send('record', data, id);
 }
 
 /** The kinds a query's subqueries read from, or undefined if one of them names none, so any record could change it. */
@@ -348,9 +331,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
       try {
         const changesSets = sub.joinKinds === undefined || sub.joinKinds.has(e.kind) || store.isDeletion(e);
         if (sub.live.joins && seq !== undefined && changesSets) sub.live.refresh();
-        // A new version of a key record it has sent goes out too, as a revocation may be (05 §2.5).
-        if (e.kind === KEY_KIND && seq !== undefined && sub.sentKeys.has(addressOf(e)) && sub.live.acceptsKey(e)) sub.send('key', e);
-        if (sub.live.matches(e)) sendRecord(sub, e, sub.live.project(e), seq);
+        if (sub.live.matches(e)) sub.send('record', sub.live.project(e), seq);
       } catch (err) {
         sub.close(errorFrom(err));
       }
@@ -425,14 +406,13 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     const resumeFrom = typeof lastId === 'string' && /^\d{1,15}$/.test(lastId) ? Number(lastId) : undefined;
     // Stored records are sent with the latest seq now, so that resuming from any of them sends what arrived after.
     const snapshot = store.backend.lastSeq();
-    let stored: { record: AnkhRecord; data: unknown; id?: number }[];
+    let stored: { data: unknown; id?: number }[];
     if (resumeFrom !== undefined && resumeFrom <= snapshot && snapshot - resumeFrom <= c.maxRead.page) {
       stored = [];
-      for (const row of store.backend.since(resumeFrom)) if (live.matches(row.record)) stored.push({ record: row.record, data: live.project(row.record), id: row.seq });
+      for (const row of store.backend.since(resumeFrom)) if (live.matches(row.record)) stored.push({ data: live.project(row.record), id: row.seq });
     } else {
       const limit = live.query.limit ?? c.limits.defaultLimit;
-      // With keys there is no fields, so what is sent is the whole record (05 §3).
-      stored = limit === 0 ? [] : store.page(query, { limits: c.limits, viewer, limit, maxLimit: c.limits.maxLimit }).records.map((record) => ({ record: record as unknown as AnkhRecord, data: record, id: snapshot }));
+      stored = limit === 0 ? [] : store.page(query, { limits: c.limits, viewer, limit, maxLimit: c.limits.maxLimit }).records.map((record) => ({ data: record, id: snapshot }));
     }
 
     const encoding = acceptedEncoding(req.headers['accept-encoding']);
@@ -462,7 +442,6 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
       live,
       client,
       joinKinds: subqueryKinds(isObject(query) ? query.where : undefined),
-      sentKeys: new Set(),
       send: (event, data, id) => write(`event: ${event}\n${id === undefined ? '' : `id: ${id}\n`}data: ${JSON.stringify(data)}\n\n`),
       close: (error) => {
         if (closed) return;
@@ -481,7 +460,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     };
     req.on('close', finish);
     res.on('close', finish);
-    for (const s of stored) sendRecord(sub, s.record, s.data, s.id);
+    for (const s of stored) sub.send('record', s.data, s.id);
     flushing = true;
     sub.send('live', {});
     subscriptions.add(sub);

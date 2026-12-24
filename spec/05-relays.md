@@ -214,7 +214,6 @@ Answer, or an error (§1.6):
 | `versions` | no | `"current"` (default) or `"all"` |
 | `fields` | no | Projection (Fields) |
 | `accept` | no | Checkable forms (Accept) |
-| `keys` | no | `true`: add key records (§3.1) |
 
 Other members, or other `sort` fields, are `invalid`.
 
@@ -231,7 +230,7 @@ Other members, or other `sort` fields, are `invalid`.
 - **Defaults never change** in later versions.
 - Unknown values and members are ignored; a member left empty passes nothing
   it governs. Known members are string arrays, else `invalid`.
-- Applies to everything read, `keys` and subqueries included.
+- Applies to everything read, subqueries included.
 - A record by `did:null:null` has nothing for `did`, `root` and `alg` to
   check, and passes them; `cid` applies to its `id` and `kind`.
 
@@ -362,7 +361,6 @@ POST /query?after=<cursor>
 - `meta` paths take `1` only and add a `meta` member, never sent otherwise.
 - Any body path works, indexed or not. Missing values and emptied
   objects/arrays are left out; a `null` `key` or `sig` is sent as it is.
-- With `keys`: `invalid`.
 
 `{"published": 1, "body.title": 1, "meta.address": 1}` sends:
 
@@ -446,7 +444,6 @@ data: {}
 | Event | `data` | Meaning |
 | --- | --- | --- |
 | `record` | Record | A match, shaped by `fields` |
-| `key` | Key record | With `keys`: a version of a needed key record; no `id` |
 | `live` | `{}` | Stored records done |
 | `closed` | Error | Relay ended it; don't reopen unchanged |
 
@@ -455,8 +452,6 @@ data: {}
 - Then every stored or passing-through match `accept` allows: with
   `"current"`, each version that becomes current. `$text` live results are
   unsorted.
-- With `keys`: before the first record a key signed, every version of its
-  key record, oldest first, once per stream; then its new versions.
 - One `data` line per message. SHOULD send a `:` comment after 30 s idle, and
   `X-Accel-Buffering: no`.
 - Ended without `closed`: reopen. A relay MAY give `record`s an `id`;
@@ -469,7 +464,7 @@ data: {}
 `/count?q=<query>` takes a query as `/query` does, and may refuse it the same
 way. It answers `{"count": 42}`.
 
-- Joins allowed. `sort`, `limit`, `fields` or `keys`: `invalid`. No pages.
+- Joins allowed. `sort`, `limit` or `fields`: `invalid`. No pages.
 - Counts what `accept` allows; never deleted or expired records.
 - `"current"`: regular records plus addresses whose current version matches.
   `"all"`: every version. Follows and reactions are one address per author
@@ -558,30 +553,16 @@ record at. Checking a record needs every version
 | Of many records, whoever wrote them | `"slot": {"$in": [<each one's key>, …]}` |
 | Of all an identity's keys | `"author"`, and no `slot` |
 
-Relays add key records only for `keys`.
+Answers never add key records: a client asks for those it lacks.
 
-### 3.1 Keys with a page
+- Key records are ~12 KB ([Sizes](../docs/rationale.md#sizes)) and seldom
+  change, so clients SHOULD keep them.
+- A subscription (§2.5) to the slots of the keys a client keeps brings their
+  new versions, revocations among them.
+- With a feed joined from follows (§2.3), the same subquery on `author` gets
+  their key records, or profiles, at the same time as the feed.
 
-`"keys": true` adds every version of each page record's key record:
-
-```json
-{ "records": [{ "id": "bafkreiccc3…", "key": "bafkreig3y…3ekm", … }, …],
-  "keys": [{ "id": "bafkreih7k…2q", "kind": "<key>", "slot": "bafkreig3y…3ekm", … }, …],
-  "next": "c2FtcGxl" }
-```
-
-- Matched by slot: each record's `key`.
-- Every version, whatever `versions` says, on every page that needs it.
-- Order: by `author`, then slot; versions oldest first by `updated`, then
-  `id`; all as strings.
-- Key records on the page need none, nor do records by `did:null:null`.
-  `keys` may be `[]`.
-- `accept` applies. Relays MUST support `keys`.
-
-Key records are ~12 KB ([Sizes](../docs/rationale.md#sizes)): use `keys` only
-when lacking most of a page's keys.
-
-### 3.2 What relays do with key records
+### 3.1 What relays do with key records
 
 - MUST refuse deletions of key records ([04 §6](04-records.md#6-deletion))
   and versions that drop or soften a revocation
@@ -828,7 +809,7 @@ A relay claiming `"ankh": 1` supports all of this, or MUST NOT claim it
 
 §1 (endpoints, HTTPS, CORS, caching), §2.1 (publishing), §6.1 (serving definitions), every
 query member, operator and index mode (§2.2, §2.4), joins, subscriptions,
-counts with HyperLogLog, `keys`, authentication (§4), readers (§2.8),
+counts with HyperLogLog, authentication (§4), readers (§2.8),
 records by nobody ([04 §1.4](04-records.md#14-records-by-nobody)) and spaces
 ([10 §6](10-spaces.md#6-what-relays-do)).
 

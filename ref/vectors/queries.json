@@ -1,5 +1,5 @@
 {
-  "description": "Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with keys (05 §3), as the ids of their records and of the key records sent with them, in order; and counts (05 §2.6) over the same store; and requests to publish (05 §2.1): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the kinds 04 §7 lists and the index modes 04 §3.4 defines, with what the relay answers; and publishing into spaces (10 §6.1): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers; and challenges (05 §4.1): steps sent in order to another fresh store holding the same, asking the work in challengeWork, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query, page or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (10 §6.2) and of kinds with readers (05 §2.8); one without is anonymous.",
+  "description": "Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; and counts (05 §2.6) over the same store; and requests to publish (05 §2.1): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the kinds 04 §7 lists and the index modes 04 §3.4 defines, with what the relay answers; and publishing into spaces (10 §6.1): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers; and challenges (05 §4.1): steps sent in order to another fresh store holding the same, asking the work in challengeWork, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (10 §6.2) and of kinds with readers (05 §2.8); one without is anonymous.",
   "now": "2026-07-26T11:33:20.000Z",
   "queries": [
     {
@@ -1187,6 +1187,26 @@
       "expected": [
         "bafkreifqueivqxzo6ul3rpclwljxrdm3pfo6634far7v3piyu67bspmdvu"
       ]
+    },
+    {
+      "name": "the key records of the keys that signed the current posts, by slot, every version (05 §3)",
+      "query": {
+        "where": {
+          "kind": "bafkreid3yl5h7qdhwiqqinmskekmchr5ypmkkc7spg2bd3n6saaxles6qi",
+          "slot": {
+            "$in": [
+              "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
+              "bafkreifsauvyywefm54monurd4y45i3fnyvcqccygnratwviw72f5ewa5a"
+            ]
+          }
+        },
+        "versions": "all"
+      },
+      "expected": [
+        "bafkreigbjkznnf662cmros6n5uizciuvrrfxjn4z52zezjd7bzkks5s5ny",
+        "bafkreiaw76kbcokoqsmcgyebku4hddnyjnxfen2mvsz6wvok67frrhyjwy",
+        "bafkreicnizrgmugn6wb53t26p74kqf54o7eeda5wt7zmpwmygxakzkjskm"
+      ]
     }
   ],
   "answers": [
@@ -1971,140 +1991,6 @@
           }
         }
       ]
-    }
-  ],
-  "pages": [
-    {
-      "name": "current posts with keys: every version of each key that signed one, by author, then slot, then updated",
-      "query": {
-        "where": {
-          "kind": "bafkreihzvzxylwnhslrlzls4vhhp3jyfeacnldaecej5d33vunmvmd5wtu"
-        },
-        "keys": true
-      },
-      "expected": {
-        "records": [
-          "bafkreiaaadcrlcu3dftb2drvvtktzvbhqkajnt7j2csk5wqsfxq4i3kfrq",
-          "bafkreiffzbg66fwsvu6ez6jrozlfb3p3hbc6n56kczxmg4q3gi6laqynka",
-          "bafkreiatftvcv3fujq6ucbdsjbkksaqdp2h2ykdnroayr2ec7s7oemdugi",
-          "bafkreidrvnhlypf5syim63l2cu54pzxd5bz25mn2jcrobvt2dzbhjsp6za",
-          "bafkreianlbonn42d3xlhbp7ifcogn4mb2ni25ethmlii3vtodpzoh4rc3m",
-          "bafkreic336pm5bpod7h3iwztfw22zj6uhylupmfotth7gqft7vk3rl5e54",
-          "bafkreicoqbpzdvdrcr6wrdqlxa54w3tschltp442yglrrytqlrufm2cnvq",
-          "bafkreienaaj5o23ddeeybpl6u3bqaynofllmlfqyojperbgvxsyo4buhqq",
-          "bafkreiapegjcyfhmkade23awj7r475ecjruw3pcj5iy7jvqorf2jkwtw3m"
-        ],
-        "keys": [
-          "bafkreicnizrgmugn6wb53t26p74kqf54o7eeda5wt7zmpwmygxakzkjskm",
-          "bafkreiaw76kbcokoqsmcgyebku4hddnyjnxfen2mvsz6wvok67frrhyjwy",
-          "bafkreigbjkznnf662cmros6n5uizciuvrrfxjn4z52zezjd7bzkks5s5ny"
-        ]
-      }
-    },
-    {
-      "name": "one post with keys: only the key that signed it, both its versions",
-      "query": {
-        "where": {
-          "kind": "bafkreihzvzxylwnhslrlzls4vhhp3jyfeacnldaecej5d33vunmvmd5wtu"
-        },
-        "limit": 1,
-        "keys": true
-      },
-      "expected": {
-        "records": [
-          "bafkreiaaadcrlcu3dftb2drvvtktzvbhqkajnt7j2csk5wqsfxq4i3kfrq"
-        ],
-        "keys": [
-          "bafkreiaw76kbcokoqsmcgyebku4hddnyjnxfen2mvsz6wvok67frrhyjwy",
-          "bafkreigbjkznnf662cmros6n5uizciuvrrfxjn4z52zezjd7bzkks5s5ny"
-        ]
-      }
-    },
-    {
-      "name": "the laptop article's every version with keys: a key renewed, its two versions",
-      "query": {
-        "where": {
-          "kind": "bafkreifbdq77g7wbqjcvnlqveeajiztaop4vzpqoqjgvhpdqwgj57g6yzy",
-          "slot": "g243da44qftve"
-        },
-        "versions": "all",
-        "keys": true
-      },
-      "expected": {
-        "records": [
-          "bafkreigndn3e4pnezrskav7pvrkeweuub4rq66zz4dfacg4h7jx45eyz7u",
-          "bafkreigfqjd5ud74le46jxbcglit5bldexoi557gmuq2wmfzifa774h3qe",
-          "bafkreic55ty34xjkjc3bzgujqxnieedafxi5cn7l526fdo3usvceap5tnu",
-          "bafkreiaxez4hv2m3lvq2hbfvsjrdmw5zcrf2vt2pwmvr3kmnufq7er3yc4",
-          "bafkreidqejoxrlyqgedfdcn6wvgr6afb2p4sgw54wpep7ingojuw2i7wji"
-        ],
-        "keys": [
-          "bafkreiaw76kbcokoqsmcgyebku4hddnyjnxfen2mvsz6wvok67frrhyjwy",
-          "bafkreigbjkznnf662cmros6n5uizciuvrrfxjn4z52zezjd7bzkks5s5ny"
-        ]
-      }
-    },
-    {
-      "name": "Heidi's key records with keys: none, as her root signed them",
-      "query": {
-        "where": {
-          "kind": "bafkreid3yl5h7qdhwiqqinmskekmchr5ypmkkc7spg2bd3n6saaxles6qi",
-          "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g"
-        },
-        "keys": true
-      },
-      "expected": {
-        "records": [
-          "bafkreieksrx7holst2qolbfhjb2ucbs55n4eeqixa2m3nc4acycyoz4xwy",
-          "bafkreiffm526tec576wacmfzl6afwxey3nnddrjrmidfmh5bajkcpxb4li",
-          "bafkreihnmwndxpmauonytksgkghpanaf7ifamzsaqt4sip27wfouspozni",
-          "bafkreigbjkznnf662cmros6n5uizciuvrrfxjn4z52zezjd7bzkks5s5ny",
-          "bafkreiahw6jydbsc7yk4pquxxfpnwqgm7evlb2w3iaqgvyuwpfizerqahm"
-        ],
-        "keys": []
-      }
-    },
-    {
-      "name": "a home feed with keys",
-      "query": {
-        "where": {
-          "kind": "bafkreihzvzxylwnhslrlzls4vhhp3jyfeacnldaecej5d33vunmvmd5wtu",
-          "author": {
-            "$in": {
-              "$from": {
-                "kind": "bafkreic547dtj4zmme6n5mrcti7y2mltfszy2tnecruyi4a7n4qay6lf6e",
-                "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g"
-              },
-              "$select": "slot"
-            }
-          }
-        },
-        "keys": true
-      },
-      "expected": {
-        "records": [
-          "bafkreiapegjcyfhmkade23awj7r475ecjruw3pcj5iy7jvqorf2jkwtw3m"
-        ],
-        "keys": [
-          "bafkreicnizrgmugn6wb53t26p74kqf54o7eeda5wt7zmpwmygxakzkjskm"
-        ]
-      }
-    },
-    {
-      "name": "wraps to Ivy with keys, asked by Ivy: none, as a record by nobody's key is null",
-      "query": {
-        "where": {
-          "kind": "bafkreicgydnwckku547bccwn4ncantvhab3xbqq3sm64xjmwglfjhclxgm"
-        },
-        "keys": true
-      },
-      "as": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg",
-      "expected": {
-        "records": [
-          "bafkreifqueivqxzo6ul3rpclwljxrdm3pfo6634far7v3piyu67bspmdvu"
-        ],
-        "keys": []
-      }
     }
   ],
   "counts": [

@@ -872,18 +872,28 @@ record.
 - Feeds, mutes and moderation work without sending thousands of authors.
 - A subquery that is too large is refused, never truncated.
 
-### Keys with a page, by choice
+### Answers hold only what was asked for
 
-**`keys` sends key records with a page only when asked**
-([05 §3.1](../spec/05-relays.md#31-keys-with-a-page)).
+**A query's answer never brings other records along, such as the key records
+or profiles of a page's authors** ([05 §3](../spec/05-relays.md#3-keys)).
 
-- A key record is about 12 KB against 1.3 KB for a post, so always sending
-  them would make feeds about 10× larger.
-- Separate key queries are cached once for everyone.
-- When asked, each page is complete on its own.
+- A client that needs them asks once it has the page: one query for the keys,
+  by slot, and one for the profiles, by author, at the same time. That costs
+  a round trip, mostly on a first load, as it soon has most of them.
+- For a feed of follows, a join gets them without waiting for the page.
+- Separate answers are cached once for everyone. Sent with pages, the same
+  records are sent and cached again and again: a key record is about 12 KB
+  against 1.3 KB for a post.
+- Every relay would have to do it, streams included.
 
-Rejected: always sending keys, client key lists, `Link` hints, and
-per-client memory.
+Rejected:
+
+- `keys`, a query member that sent a page's key records with it. It did for
+  one kind what a query by slot does.
+- `include`, more queries in one, that select from the page's records. It
+  needs rules for order, limits and answers cut short. Relays refuse query
+  members they don't know, so it can be added if slow networks show a need.
+- Always sending keys, client key lists, `Link` hints, and per-client memory.
 
 ### Kind definitions say how records are indexed
 

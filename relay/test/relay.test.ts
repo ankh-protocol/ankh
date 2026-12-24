@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import * as zlib from 'node:zlib';
-import { AUTH_KIND, authHeader, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, kindOf, MEMBER_KIND, MESSAGE_KIND, percentEncode, publishRequest, queryTarget, SPACE_KIND, STANDARD_DEFINITIONS, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
+import { AUTH_KIND, authHeader, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, KEY_KIND, kindOf, MEMBER_KIND, MESSAGE_KIND, percentEncode, publishRequest, queryTarget, SPACE_KIND, STANDARD_DEFINITIONS, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
 import { at, K, makeIdentity, record, T0, testKinds, text, type TestIdentity } from '../../ref/test/helpers.ts';
 import { createRelay, type Relay } from '../src/server.ts';
 
@@ -448,38 +448,18 @@ test('subscriptions: a query asked for as a stream, with stored records, live, n
   }
 });
 
-test('keys: a page brings the key records of its records, and a stream sends each key before the first record it signed, and its new versions (05 §2.5, §3)', async () => {
+test('a subscription to the slots of keys brings their new versions, revocations among them (05 §3)', async () => {
   const r = await start();
   try {
-    const first = post(lev, 'before');
-    await r.publish(first);
-    const q = { where: { kind: K.statement, author: { $in: [kim.identity, lev.identity] } }, keys: true };
-    const page = await r.query(q);
-    assert.deepEqual(ids(page.body.records), [first.id]);
-    assert.deepEqual(ids(page.body.keys as AnkhRecord[]), [lev.issue(0).id]);
-    assert.equal((await r.query({ where: q.where })).body.keys, undefined, 'none unless asked');
-    assert.equal((await r.query({ ...q, fields: { sig: 0 } })).status, 400);
-    assert.equal((await r.count(q)).status, 400);
-
+    const q = { versions: 'all', where: { kind: KEY_KIND, slot: { $in: [kim.issue(0).slot, lev.issue(0).slot].sort() } } };
     const res = await fetch(r.url + queryTarget('/query', q), { headers: { Accept: 'text/event-stream' } });
-    const fromKim = post(kim, 'live, with a key not sent yet');
-    const again = post(lev, 'live, with a key already sent');
-    const renewed = lev.issue(0, { at: 500, prev: lev.issue(0), name: 'Lev\'s laptop' });
-    const flowing = events(res, (all) => all.some((e) => e.event === 'key' && (e.data as AnkhRecord).id === renewed.id));
+    const revoked = lev.issue(0, { at: 500, prev: lev.issue(0), revoked: 'retired' });
+    const flowing = events(res, (all) => all.some((e) => (e.data as AnkhRecord).id === revoked.id));
     await new Promise((ok) => setTimeout(ok, 50));
-    await r.publish(fromKim);
-    await r.publish(again);
-    await r.publish(renewed);
+    await r.publish(revoked);
     const got = (await flowing).map((e) => [e.event, (e.data as AnkhRecord).id]);
-    assert.deepEqual(got, [
-      ['key', lev.issue(0).id],
-      ['record', first.id],
-      ['live', undefined],
-      ['key', kim.issue(0).id],
-      ['record', fromKim.id],
-      ['record', again.id],
-      ['key', renewed.id],
-    ]);
+    assert.deepEqual(new Set(got.slice(0, 2).map(([, id]) => id)), new Set([kim.issue(0).id, lev.issue(0).id]));
+    assert.deepEqual(got.slice(2), [['live', undefined], ['record', revoked.id]]);
   } finally {
     await r.close();
   }

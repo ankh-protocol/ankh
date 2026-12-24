@@ -231,12 +231,11 @@ test('records of a kind with readers are served only to them, and only for filte
   assert.equal(s.live({ where: { 'body.to': ivy.identity } }, undefined, ivy.identity).matches(later), false);
 });
 
-test('a record by nobody passes accept\'s did, root and alg, and needs no key records (05 §2.2, §3.1)', () => {
+test('a record by nobody passes accept\'s did, root and alg (05 §2.2)', () => {
   const s = storeWith(NOW, [ivy, eve]);
   const w = wrap(ivy.identity);
   assert.deepEqual(s.publish(w, eve.identity), { ok: true });
-  const q = { where: { kind: WRAP_KIND }, keys: true };
-  assert.deepEqual(s.page(q, { viewer: ivy.identity }), { records: [w], keys: [] });
+  assert.deepEqual(s.page({ where: { kind: WRAP_KIND } }, { viewer: ivy.identity }), { records: [w] });
   // Only CIDs are left to name.
   assert.equal(s.query({ where: { kind: WRAP_KIND }, accept: { did: [], root: [], alg: [] } }, undefined, ivy.identity).length, 1);
   assert.equal(s.query({ where: { kind: WRAP_KIND }, accept: { cid: [] } }, undefined, ivy.identity).length, 0);

@@ -46,7 +46,6 @@ the whole query string, honors `Vary: Accept`, and doesn't buffer
 - **Counts:** in SQL when exact, else by reading records. Both give
   HyperLogLog registers.
 - **Subscriptions:** SSE. Event `id` is arrival order, for `Last-Event-ID`.
-  With `keys`, key records go out before the first record they signed.
 - **Auth records** are cached until they expire.
 - **Definitions** are served in canonical form, rebuilt from storage.
 

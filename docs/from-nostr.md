@@ -272,7 +272,7 @@ The root signs only **key records**
 | one secp256k1 key | SLH-DSA root, Falcon signing keys |
 | leaked nsec | revoke as `compromised` ([03 §5](../spec/03-keys.md#5-what-relays-and-clients-do)) |
 | NIP-26 | limited keys, `allow` ([03 §1.1](../spec/03-keys.md#11-limited-keys)) |
-| `pubkey` | key record, fetched once ([05 §3](../spec/05-relays.md#3-keys)) or with `keys` ([05 §3.1](../spec/05-relays.md#31-keys-with-a-page)) |
+| `pubkey` | key record, fetched once ([05 §3](../spec/05-relays.md#3-keys)) |
 | NIP-05 | none yet ([to do](todo.md#names)) |
 
 ### Signers
