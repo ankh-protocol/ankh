@@ -84,7 +84,7 @@ Clients act on `error`. `message` is optional.
 | `auth-required` | `401` | Authenticate, or auth refused (§4); sends `WWW-Authenticate: Ankh` |
 | `blocked` | `403` | Author or client blocked |
 | `restricted` | `403` | Identity or author not allowed |
-| `key-revoked` | `403` | Made after revocation, or compromised key without root endorsement ([03 §5](03-keys.md#5-what-relays-and-clients-do)) |
+| `key-revoked` | `403` | Key compromised, and record not endorsed by the root ([03 §5](03-keys.md#5-what-relays-and-clients-do)) |
 | `key-expired` | `403` | Made after the key's `until` |
 | `future` | `403` | Time >10 min ahead of the relay's clock (§2.1) |
 | `challenge-required` | `403` | Meet one of `challenges` first (§4.1) |
@@ -146,7 +146,7 @@ storing or relaying it, copies from other relays included.
 | No key record (records by `did:null:null` need none) | `key-missing` |
 | Its kind says `publish` `refuse` ([04 §5](04-records.md#5-expiration)) | `invalid` |
 | Key's `allow` doesn't match ([03 §1.1](03-keys.md#11-limited-keys)) | `invalid` |
-| Made after revocation or `until`; compromised and not root-endorsed | `key-revoked` / `key-expired` |
+| Key compromised, and record not root-endorsed / made after the key's `until` | `key-revoked` / `key-expired` |
 | Space checks fail | [10 §6.1](10-spaces.md#61-publishing) |
 | Time >10 min in the future | `future` (taken once its time comes) |
 | The author must meet a challenge | `challenge-required` (§4.1) |
@@ -181,9 +181,9 @@ Location: https://relay.example.com/query?q=%7B%22versions%22%3A%22all%22%2C%22w
 Kinds with `publish` `pass` ([04 §5](04-records.md#5-expiration)): validated,
 sent to subscriptions, `202` with `id` and any `unindexed`, no `Location`.
 
-A version is taken whatever its `prev` names; the latest `updated` is current
-([04 §4.1](04-records.md#41-addresses)). On `overwrote`, a client that cares
-publishes a merge whose `prev` names both.
+A version is taken whatever its `prev` names, and
+[04 §4.1](04-records.md#41-addresses) says which is current. On `overwrote`, a
+client that cares publishes a merge whose `prev` names both.
 
 ### 2.2 Queries
 
@@ -553,7 +553,7 @@ signed it all.
   "include": [
     { "where": { "meta.uri": { "$in": { "$select": "body.quote" } } } },
     { "where": { "kind": "<profile>", "slot": "", "author": { "$in": { "$select": "author" } } } },
-    { "where": { "kind": "<key>", "slot": { "$in": { "$select": "key" } } }, "versions": "all" }
+    { "where": { "kind": "<key>", "slot": { "$in": { "$select": "key" } } } }
   ] }
 ```
 
@@ -621,11 +621,11 @@ sends what fits, with `"incomplete": true`.
 
 A record's `key` is the slot of its key record
 ([03 §1](03-keys.md#1-the-key-record)), which only its author can have a key
-record at. Checking a record needs every version
+record at. Its current version is all that checking a record takes
 ([03 §3](03-keys.md#3-a-keys-state)):
 
 ```json
-{ "versions": "all", "where": { "kind": "<key>", "slot": "bafkreig3y…3ekm" } }
+{ "where": { "kind": "<key>", "slot": "bafkreig3y…3ekm" } }
 ```
 
 | To get the key records | `where` has |
@@ -649,9 +649,7 @@ Answers have key records only if asked: a client gets those it lacks.
 
 ### 3.1 What relays do with key records
 
-- MUST refuse deletions of key records ([04 §6](04-records.md#6-deletion))
-  and versions that drop or soften a revocation
-  ([04 §4.4](04-records.md#44-rules-for-storing-versions)).
+- MUST refuse deletions of key records ([04 §6](04-records.md#6-deletion)).
 - SHOULD store the key records of every identity whose records they keep;
   others they MAY drop (§4.2).
 - Unknown key: `409 key-missing`; the client publishes the key record and
@@ -746,8 +744,9 @@ its key record and authenticates with it.
 - A key record of an identity the relay doesn't know is where it SHOULD
   challenge hardest, and where it may limit by network address.
 - A relay MAY drop the key records of an identity that has no other records
-  there, once unused, unless one revokes a key: an older version could then
-  come back. The identity gets `key-missing` and publishes it again.
+  there, once unused, unless one revokes a key: whoever has the key could then
+  publish an older version. The identity gets `key-missing` and publishes it
+  again.
 
 ### 4.3 Work under load
 
@@ -840,12 +839,12 @@ A relay MUST serve every kind it has, as the exact canonical UTF-8 bytes
 ([01 §1](01-encoding.md#1-json-and-canonical-form)):
 
 ```http
-GET /ankh/kinds/bafkreid3yl5h7qdhwiqqinmskekmchr5ypmkkc7spg2bd3n6saaxles6qi HTTP/1.1
+GET /ankh/kinds/bafkreib725s2lo52j2z4eh23hwojyn6aqx22fqq67vrryuw2of3ssymzpy HTTP/1.1
 
 HTTP/1.1 200 OK
 Content-Type: application/json
 Cache-Control: public, max-age=29030400, immutable
-ETag: "bafkreid3yl5h7qdhwiqqinmskekmchr5ypmkkc7spg2bd3n6saaxles6qi"
+ETag: "bafkreib725s2lo52j2z4eh23hwojyn6aqx22fqq67vrryuw2of3ssymzpy"
 
 {"body":{…},"confirm":true,"deleters":[],"expires":"forbidden","name":"key",…}
 ```

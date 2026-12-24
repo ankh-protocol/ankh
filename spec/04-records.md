@@ -426,8 +426,8 @@ record's ([03 §1](03-keys.md#1-the-key-record)).
 allowed in one of them; a key of an unsupported type passes.
 
 **Ratchets:** `ratchet` `true` goes only on a field of an addressable kind
-with `values`, which it orders. A version `updated` after one with the field
-MUST have it, at the same value or a later one in `values` (§4.4):
+with `values`, which it orders, and on one field at most. The version whose
+value is last in `values` is current (§4.1), so an address moves only forward:
 `revoked` in key records, or an order's `placed`, `shipped`, `delivered`.
 
 **Targets:** `target` goes on an `id` or `address` that is a field's type or
@@ -623,7 +623,7 @@ only what `index` marks:
 Valid when it passes this schema (as a body would) and §3.2–§3.4's rules:
 `name` is hyphenated lowercase words, `slot` is present only if addressable,
 `body` is an `object`, every path is one §3.2 allows where it is, `from` is
-only a slot's, `ratchet` is only on a field of an addressable kind with
+only a slot's, `ratchet` is only on one field of an addressable kind, with
 `values`, `target` only on a field's `id` or `address` or its array's
 elements, `encrypted` and `sealed` are only a field's type, `deletes` is only
 `true`, on a field's `identity` or its array's elements, or beside a `target`
@@ -727,8 +727,15 @@ Ids are in §7. Deleting isn't one kind's: any kind may, by a field with
 **Address** = `author` + `kind` + `slot` (+ `space`), as an `ankh:` URI.
 Records at one address are versions.
 
-**The current version** has the latest `updated`; ties go to the lowest
-`id`. Queries return it ([05 §2.2](05-relays.md#22-queries)).
+**The current version** is, of all at the address:
+
+1. those furthest along the kind's `ratchet` (§3.3), if it has one: the field's
+   value is last in `values`, and having none comes before the first;
+2. of these, the one with the latest `updated`;
+3. of any that tie, the one with the lowest `id`.
+
+It doesn't depend on the order they arrive in. Queries return it
+([05 §2.2](05-relays.md#22-queries)).
 
 `prev` is optional and never picks the current version:
 
@@ -783,11 +790,7 @@ Standard serializes them, without a fragment; Nostr events, addresses and people
 2. Each `prev` version the store has MUST share the address, have an
    earlier `updated`, and a `published` no earlier. Else `invalid`.
 3. Keep `published` from the version replaced (SHOULD).
-4. A later version MUST keep each `ratchet` field a stored version has, at
-   its value or a later one (§3.3), else `invalid`: a key stays revoked
-   ([03 §4](03-keys.md#4-changing-and-revoking-keys)).
-5. Old versions MAY be kept; key records' SHOULD be
-   ([03 §3](03-keys.md#3-a-keys-state)).
+4. Old versions MAY be kept.
 
 ### 4.5 Order
 
@@ -913,7 +916,7 @@ A deletion that names an identity deletes these, if `published` ≤ its own:
 
 | Name | Id | Storage, slot | Defined in |
 | --- | --- | --- | --- |
-| `key` | `bafkreid3yl5h7qdhwiqqinmskekmchr5ypmkkc7spg2bd3n6saaxles6qi` | addressable, the name of the key it issues | [03 §1](03-keys.md#1-the-key-record) |
+| `key` | `bafkreib725s2lo52j2z4eh23hwojyn6aqx22fqq67vrryuw2of3ssymzpy` | addressable, the name of the key it issues | [03 §1](03-keys.md#1-the-key-record) |
 | `deletion` | `bafkreiaotke7h5ldz6s7lkpyqsifiaexb4lvkaemgc7u67evkiecw7ui2e` | regular | §6 |
 | `auth` | `bafkreigajx7wow6ml5yhvoflkdngzhykrrisenvyulgjewzihcfn57dj44` | regular | [12 §1](12-http-auth.md#1-the-auth-record) |
 | `space` | `bafkreigi5su2sozicslzrdmc5z347tnnr7kbab5sh5qknpmofwb7zxowva` | addressable, the owner's choice | [10 §1](10-spaces.md#1-the-space-record) |

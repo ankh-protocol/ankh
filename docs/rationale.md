@@ -189,13 +189,33 @@ taken** ([03 §5](../spec/03-keys.md#5-what-relays-and-clients-do)).
 
 - A thief can backdate posts, so no date can be trusted.
 - The root is the one key a device thief doesn't have.
-- Retired and expired keys are taken by their claimed dates, so relays can
+- Keys past their `until` are taken by their claimed dates, so relays can
   still copy old devices' records.
-- Revoking and endorsing are new versions of the key record, which can't be
-  withdrawn.
+- Retiring a key is setting `until` to now. A `retired` beside `compromised`
+  said the same thing twice, and needed a date of its own.
 
 Rejected: judging records by when they arrived. A user moving relays would
 lose everything their old devices signed.
+
+### One key record says it all
+
+**A key's state is its current version's**
+([03 §3](../spec/03-keys.md#3-a-keys-state)), and a version that revokes is
+current before any that doesn't.
+
+- Checking a post takes one key record of 12 KB, however often the key was
+  renewed. Every version, for a key renewed each quarter, would be 240 KB after
+  five years.
+- Relays can drop old versions, and nobody has to know whether some are missing.
+- By `updated` alone, a device with a fast clock that renewed a key without
+  having seen its revocation would bring it back. So `ratchet` goes first.
+
+The cost: endorsements have to fit in one record, about 850, and the root can
+withdraw one by leaving it out ([to do](todo.md#stolen-keys)).
+
+Rejected: working the state out from every version, revoked if any said so and
+endorsed by all of them together. Every lookup had to ask for them all, and
+one that forgot would miss a revocation only in the rarest case.
 
 ### Full-length hashes
 
@@ -381,7 +401,7 @@ of a channel does ([09 §1](../spec/09-channels.md#1-connection-identities)).
   where a scraper or spammer starts.
 - A relay may drop the key records of identities that never published
   there, and the identity sends its key record again. One that revokes a key
-  stays, or an older version could be sent again to bring the key back.
+  stays, or whoever has the key could send an older version and bring it back.
 
 ### Records, not events
 
@@ -410,6 +430,11 @@ and a `ulid` slot type (nothing sorts by slot).
 **The current version is the one with the latest `updated`.** That makes it
 a last-writer-wins register, which every store agrees on.
 
+- A kind's `ratchet` goes before `updated`
+  ([04 §4.1](../spec/04-records.md#41-addresses)), for what must not go back,
+  as a revocation. It's part of the order, not a reason to refuse a version,
+  so stores agree whatever order versions arrive in. One field at most, so
+  there is one order.
 - Granularity prevents most lost writes: each follow, reaction and report is
   a record of its own.
 - `prev` names what the author had seen. A relay answers `overwrote`
@@ -627,7 +652,7 @@ relays act on.
 ### Definitions state their kinds' own rules
 
 **A slot can be the CID of what's in the record (`from`), a key field can need a
-role (`role`), a field can only move forward across versions (`ratchet`), an
+role (`role`), an address can only move forward along a field (`ratchet`), an
 object can need one of several members (`requiredAny`), an id or address can
 say what it names (`target`), and a kind can say what relays do with its records
 published (`publish`), how they relate to spaces (`space`), that only the

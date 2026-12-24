@@ -485,15 +485,15 @@ test('key records: needed before the records they sign, and revocation stops rec
   assert.deepEqual(s.query({ where: { author: me, kind: KEY_KIND, slot: k1.slot } }).map((e) => e.id), [k1.id]);
 
   // The root retires the key: records the relay already has stay, and ones made since are refused.
-  const retired = erin.issue(1, { at: 70, prev: k1, revoked: 'retired' });
+  const retired = erin.issue(1, { at: 70, prev: k1, until: 70 });
   assert.equal(s.publish(retired).ok, true);
   assert.equal(s.get(post.id)?.id, post.id);
   const late = ev({ at: 80, n: 1, body: text('late') });
-  refused(s.publish(late), 'key-revoked');
+  refused(s.publish(late), 'key-expired');
   // One made before, copied from another relay, is taken whenever it arrives, by its time.
   assert.equal(s.publish(ev({ at: 65, n: 1, body: text('copied') })).ok, true);
   assert.equal(s.publish(ev({ slot: 'article', at: 65, n: 1 })).ok, true);
-  refused(s.publish(ev({ slot: 'article', at: 80, n: 1, prev: ev({ slot: 'article', at: 65, n: 1 }) })), 'key-revoked');
+  refused(s.publish(ev({ slot: 'article', at: 80, n: 1, prev: ev({ slot: 'article', at: 65, n: 1 }) })), 'key-expired');
 
   // Once the key is compromised, only what the root endorsed is taken.
   const compromised = erin.issue(1, { at: 75, prev: retired, revoked: 'compromised' });
@@ -504,11 +504,13 @@ test('key records: needed before the records they sign, and revocation stops rec
   assert.equal(s.publish(older).ok, true);
   refused(s.publish(ev({ at: 56, n: 1, body: text('forged') })), 'key-revoked');
 
-  // A revocation can't be withdrawn, and key records can't be deleted.
-  assert.equal(code(s.publish(erin.issue(1, { at: 90, prev: compromised }))), 'invalid');
-  assert.equal(code(s.publish(erin.issue(1, { at: 91 }))), 'invalid', 'nor without prev');
-  // One dated before the revocations is taken, but changes nothing: they come from every version.
-  assert.deepEqual(s.publish(erin.issue(1, { at: 60, prev: k1, name: 'Laptop' })), { ok: true, current: s.current(formatAddress(me, KEY_KIND, k1.slot!))!.id });
+  // A revocation can't be withdrawn: versions without it are taken, but whatever their dates, none is current.
+  const revoked = s.current(formatAddress(me, KEY_KIND, k1.slot!))!.id;
+  assert.deepEqual(s.publish(erin.issue(1, { at: 90, prev: compromised })), { ok: true, current: revoked });
+  assert.deepEqual(s.publish(erin.issue(1, { at: 91 })), { ok: true, current: revoked }, 'nor without prev');
+  assert.deepEqual(s.publish(erin.issue(1, { at: 60, prev: k1, name: 'Laptop' })), { ok: true, current: revoked });
+  assert.deepEqual(s.query({ where: { kind: KEY_KIND, slot: k1.slot } }).map((e) => e.id), [revoked]);
+  // Nor can key records be deleted.
   assert.equal(s.keyState(me, k1.slot!)?.revoked, 'compromised');
   const del = ev({ kind: DELETION_KIND, at: 95, body: { addresses: [formatAddress(me, KEY_KIND, k1.slot!)] } });
   assert.equal(code(s.publish(del)), 'invalid');
@@ -537,7 +539,24 @@ test('relays given an address\'s versions in different orders agree on its curre
   for (const relay of [relay1, relay2]) assert.deepEqual(contents(relay.query({ where: { slot: 'fork' } })), ['laptop']);
   // A client that reads both picks the same version from their versions.
   const seen = [...relay1.query({ where: { slot: 'fork' }, versions: 'all' }), ...relay2.query({ where: { slot: 'fork' }, versions: 'all' })];
-  assert.equal(currentOf(seen)!.id, b.id);
+  assert.equal(currentOf(seen, DEFINITIONS.article)!.id, b.id);
+});
+
+test('the version furthest along its kind\'s ratchet is current, whatever its date and in whatever order they arrive (04 §4.1)', () => {
+  const k = erin.issue(3);
+  const revoked = erin.issue(3, { at: 9, prev: k, revoked: 'compromised' });
+  // Made on a device that hadn't seen the revocation, and whose clock is ahead.
+  const renewed = erin.issue(3, { at: 10, prev: k, until: 10_000 });
+  const again = erin.issue(3, { at: 8, prev: k, name: 'Lost', revoked: 'compromised' });
+  for (const order of [[k, revoked, renewed, again], [again, renewed, revoked, k], [renewed, again, k, revoked]]) {
+    const s = store();
+    for (const e of order) assert.equal(s.publish(e).ok, true);
+    assert.deepEqual(s.query({ where: { kind: KEY_KIND, slot: k.slot } }).map((e) => e.id), [revoked.id]);
+    assert.equal(s.keyState(me, k.slot!)?.revoked, 'compromised');
+  }
+  const s = store();
+  s.publish(renewed);
+  assert.deepEqual(s.publish(revoked), { ok: true, overwrote: renewed.id }, 'though dated before it');
 });
 
 test('a record in forms a later version adds is refused as unsupported, not invalid; one that only names them is taken (05 §2.1)', () => {

@@ -6,7 +6,7 @@
 
 import { addressOf, isAddressable, type AnkhRecord } from './record.ts';
 import { compareStrings, type Filter, type Scalar } from './query.ts';
-import type { Definition, IndexMap } from './kinds.ts';
+import { stepOf, type Definition, type IndexMap } from './kinds.ts';
 
 /** A record as a backend holds it, with its `seq`: the order the backend took records in, which subscriptions resume by (05 §2.5). */
 export interface Row {
@@ -59,8 +59,10 @@ export interface Backend {
    * kind's types name (04 §3.4), where the values to index are. `deletes` is
    * what it deletes: its `meta.deletes` (05 §2.2). `deleters` is who may
    * delete it besides its author (04 §3.2), by whom `involving` finds it.
+   * `step` is how far its kind's ratchet is (04 §4.1), which decides which
+   * version is current before `updated` does.
    */
-  insert(e: AnkhRecord, received: string, index: IndexMap, indexed: Record<string, unknown>, deletes: readonly string[], deleters: readonly string[]): void;
+  insert(e: AnkhRecord, received: string, index: IndexMap, indexed: Record<string, unknown>, deletes: readonly string[], deleters: readonly string[], step: number): void;
   delete(id: string): void;
   /** Delete everything in a space but the records that delete others (10 §5). */
   deleteSpace(space: string): void;
@@ -114,15 +116,26 @@ export function comparePositions(a: Position, b: Position, dir: 1 | -1): number 
   return dir * (compareSort(a.value, b.value) || compareStrings(a.id, b.id));
 }
 
-/** The current version among some versions of one address: the latest `updated`, then the id that sorts first (04 §4.1). */
-export function currentOf<T extends Pick<AnkhRecord, 'id' | 'published' | 'updated'>>(versions: Iterable<T>): T | undefined {
+/**
+ * The current version among some versions of one address, of a kind defined by
+ * `d`: the furthest along its ratchet, if it has one, then the latest
+ * `updated`, then the id that sorts first (04 §4.1).
+ */
+export function currentOf<T extends Version>(versions: Iterable<T>, d: Definition | undefined): T | undefined {
   let best: T | undefined;
-  for (const v of versions) if (best === undefined || isLater(v, best)) best = v;
+  for (const v of versions) if (best === undefined || isAhead(v, best, d)) best = v;
   return best;
 }
 
-/** Does version `a` come after `b` (04 §4.1)? */
-export function isLater(a: Pick<AnkhRecord, 'id' | 'published' | 'updated'>, b: Pick<AnkhRecord, 'id' | 'published' | 'updated'>): boolean {
+type Version = Pick<AnkhRecord, 'id' | 'published' | 'updated' | 'body'>;
+
+/** Is version `a` current rather than `b` (04 §4.1)? */
+export function isAhead(a: Version, b: Version, d: Definition | undefined): boolean {
+  const steps = d === undefined ? 0 : stepOf(d, a.body) - stepOf(d, b.body);
+  return steps !== 0 ? steps > 0 : isLater(a, b);
+}
+
+function isLater(a: Version, b: Version): boolean {
   const ta = a.updated ?? a.published;
   const tb = b.updated ?? b.published;
   return ta !== tb ? ta > tb : compareStrings(a.id, b.id) < 0;
@@ -141,6 +154,8 @@ export class MemoryBackend implements Backend {
   private readonly deletions = new Set<string>();
   /** Who may delete each record held besides its author, if anyone. */
   private readonly deleters = new Map<string, readonly string[]>();
+  /** How far along their kinds' ratchets records are, if at all (04 §4.1). */
+  private readonly steps = new Map<string, number>();
   private readonly definitions = new Map<string, Definition>();
   private seq = 0;
 
@@ -156,7 +171,8 @@ export class MemoryBackend implements Backend {
     return [...(this.addresses.get(address) ?? [])].map((id) => this.records.get(id)!.record);
   }
 
-  insert(e: AnkhRecord, received: string, _index?: IndexMap, _indexed?: Record<string, unknown>, deletes: readonly string[] = [], deleters: readonly string[] = []): void {
+  insert(e: AnkhRecord, received: string, _index?: IndexMap, _indexed?: Record<string, unknown>, deletes: readonly string[] = [], deleters: readonly string[] = [], step = 0): void {
+    if (step > 0) this.steps.set(e.id, step);
     if (deleters.length > 0) this.deleters.set(e.id, deleters);
     if (deletes.length > 0) this.deletions.add(e.id);
     this.records.set(e.id, { record: e, seq: ++this.seq });
@@ -175,6 +191,7 @@ export class MemoryBackend implements Backend {
     this.receivedAt.delete(id);
     this.deletions.delete(id);
     this.deleters.delete(id);
+    this.steps.delete(id);
     if (!isAddressable(row.record)) return;
     const address = addressOf(row.record);
     const set = this.addresses.get(address);
@@ -231,7 +248,10 @@ export class MemoryBackend implements Backend {
     const rows: Row[] = [];
     for (const row of this.records.values()) if (!isAddressable(row.record)) rows.push(row);
     for (const ids of this.addresses.values()) {
-      const e = currentOf([...ids].map((id) => this.records.get(id)!.record));
+      // What is furthest along the kind's ratchet, then as if it had none (04 §4.1).
+      const step = (id: string) => this.steps.get(id) ?? 0;
+      const furthest = Math.max(...[...ids].map(step));
+      const e = currentOf([...ids].filter((id) => step(id) === furthest).map((id) => this.records.get(id)!.record), undefined);
       if (e) rows.push(this.records.get(e.id)!);
     }
     return { rows, sorted: false };

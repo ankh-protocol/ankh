@@ -139,7 +139,7 @@ test('includes find the same records, in the same order (05 §2.9)', () => {
     { where: { 'meta.address': { $in: { $select: 'slot' } } } },
     { where: { 'meta.uri': { $in: { $select: 'slot' } } }, versions: 'all' },
     { where: { kind: K.follow, author: people[0]!.identity, slot: { $in: { $select: 'author' } } } },
-    { where: { kind: KEY_KIND, slot: { $in: { $select: 'key' } } }, versions: 'all' },
+    { where: { kind: KEY_KIND, slot: { $in: { $select: 'key' } } } },
   ];
   for (const x of [include, include.toReversed(), include.slice(1)]) {
     const q = { where: { kind: K.reaction }, include: x };
@@ -171,7 +171,7 @@ test('a deleted address can\'t come back, and the current version is kept as ver
     const all = s.query({ where: { kind: K.article, slot: 'article-0' }, versions: 'all' });
     assert.equal(all.length, 5);
     // The blind edit and the one from elsewhere are dated alike, so the one with the lower id is current (04 §4.5).
-    assert.deepEqual(current.map((e) => e.id), [currentOf(all)!.id], 'the latest updated, though another arrived after it');
+    assert.deepEqual(current.map((e) => e.id), [currentOf(all, undefined)!.id], 'the latest updated, though another arrived after it');
     assert.ok(['Title 0, edited blind', 'Title 0, edited elsewhere'].includes(current[0]!.body.title as string));
   }
   // A version dated before the current one, arriving last, doesn't become current.

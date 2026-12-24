@@ -101,7 +101,7 @@ service's to say.
 
 A key record is about 12 KB, too large for a header, so the service looks it
 up on a relay of its choice, by the record's `key`
-([05 §3](05-relays.md#3-keys)), every version. It says which relay when it
+([05 §3](05-relays.md#3-keys)). It says which relay when it
 refuses (§5), and a client whose key record isn't there publishes it there.
 
 - The service MUST check the key records itself
@@ -127,7 +127,7 @@ With `request`, a token is good for one request and no other:
   "request": {
     "method": "POST",
     "target": "/transfers?notify=1",
-    "cid": "bafkreid3yl5h7qdhwiqqinmskekmchr5ypmkkc7spg2bd3n6saaxles6qi"
+    "cid": "bafkreib725s2lo52j2z4eh23hwojyn6aqx22fqq67vrryuw2of3ssymzpy"
   }
 }
 ```

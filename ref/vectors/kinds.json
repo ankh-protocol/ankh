@@ -45,7 +45,6 @@
             "revoked": {
               "type": "string",
               "values": [
-                "retired",
                 "compromised"
               ],
               "ratchet": true
@@ -67,7 +66,7 @@
           ]
         }
       },
-      "id": "bafkreid3yl5h7qdhwiqqinmskekmchr5ypmkkc7spg2bd3n6saaxles6qi",
+      "id": "bafkreib725s2lo52j2z4eh23hwojyn6aqx22fqq67vrryuw2of3ssymzpy",
       "indexes": {}
     },
     {

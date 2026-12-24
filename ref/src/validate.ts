@@ -28,7 +28,7 @@ export type Validity =
 
 /**
  * Validate a record (04 §2). `keyRecords` are the author's key records the
- * verifier has: at least those at the address the record's `key` names.
+ * verifier has: at least the current version at the address the record's `key` names (03 §3).
  * `lookup` finds the definitions of kinds it knows; the kinds 04 §7 lists by default.
  */
 export function validateRecord(input: unknown, keyRecords: unknown[] = [], lookup: KindLookup = standardKinds): Validity {

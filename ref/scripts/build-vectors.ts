@@ -659,14 +659,17 @@ function keyVectors() {
   const heidi = makeIdentity('vector/heidi');
   const id = heidi.identity;
 
-  // Key 0 (phone) is issued, then revoked as compromised. Key 1 (laptop) is issued
-  // with an until time and renewed. Key 2 (tablet) is issued and retired.
+  // Key 0 (phone) is issued, then revoked as compromised, and renewed later by a
+  // device that hadn't seen the revocation, which stays current (04 §4.1). Key 1
+  // (laptop) is issued with an until time and renewed. Key 2 (tablet) is issued,
+  // and retired by an until time.
   const phone = heidi.issue(0, { at: 0, name: 'Phone' });
   const laptop = heidi.issue(1, { at: 1_000, name: 'Laptop', until: 7_776_000_000 });
   const tablet = heidi.issue(2, { at: 2_000, name: 'Tablet' });
   const phoneLost = heidi.issue(0, { at: 120_000, prev: phone, name: 'Phone', revoked: 'compromised' });
+  const phoneRenewed = heidi.issue(0, { at: 130_000, prev: phone, name: 'Phone', until: 7_776_000_000 });
   const laptopRenewed = heidi.issue(1, { at: 7_000_000_000, prev: laptop, name: 'Laptop', until: 14_776_000_000 });
-  const tabletRetired = heidi.issue(2, { at: 300_000, prev: tablet, name: 'Tablet', revoked: 'retired' });
+  const tabletRetired = heidi.issue(2, { at: 300_000, prev: tablet, name: 'Tablet', until: 300_000 });
   const ivy = makeIdentity('vector/ivy');
   const ivyKey = ivy.issue(0, { name: 'Ivy\'s phone' });
   // Key 4 is a chess app's, limited to notes tagged chess, and go if they like (03 §1.1). Key 3 is never issued.
@@ -682,7 +685,7 @@ function keyVectors() {
   const appKey = app.issue(0, { at: 700_000 });
   const signer = makeIdentity('vector/signer');
   const signerKey = signer.issue(0, { at: 700_000 });
-  const keyRecords = [phone, laptop, tablet, phoneLost, laptopRenewed, tabletRetired, ivyKey, chessKey, mldsaKeyRecord, appKey, signerKey];
+  const keyRecords = [phone, laptop, tablet, phoneLost, phoneRenewed, laptopRenewed, tabletRetired, ivyKey, chessKey, mldsaKeyRecord, appKey, signerKey];
 
   /** A regular record, by Heidi with signing key n. */
   const regular = (n: number, o: { at: number; body: Body; kind?: string }): AnkhRecord =>
@@ -1216,7 +1219,7 @@ function keyVectors() {
     { name: 'wraps to Ivy, asked anonymously: nothing', query: { where: { kind: K.wrap, 'body.to': ivy.identity } } },
     { name: 'records to Ivy by nobody, asked by Ivy, by a filter that names no kind: nothing, as a kind with readers must be named', query: { where: { author: 'did:null:null', 'body.to': ivy.identity } }, as: ivy.identity },
     { name: 'wraps to Ivy, asked by Ivy with an accept that names no DID method, root or signing key: hers, as a record by nobody has none of them', query: { where: { kind: K.wrap }, accept: { did: [], root: [], alg: [] } }, as: ivy.identity },
-    { name: 'the key records of the keys that signed the current posts, by slot, every version (05 §3)', query: { where: { kind: KEY_KIND, slot: { $in: [...new Set(store.query({ where: { kind: K.post } }).map((e) => e.key!))].sort() } }, versions: 'all' } },
+    { name: 'the key records of the keys that signed the current posts, by slot (05 §3)', query: { where: { kind: KEY_KIND, slot: { $in: [...new Set(store.query({ where: { kind: K.post } }).map((e) => e.key!))].sort() } } } },
   ].map((q) => ({ ...q, expected: store.query(q.query, undefined, q.as).map((e) => e.id) }));
   // What a relay sends for queries with fields (05 §2.2).
   const answers = [
@@ -1227,10 +1230,10 @@ function keyVectors() {
   ].map((q) => ({ ...q, expected: store.answer(q.query) }));
   // Pages with what their includes find (05 §2.9), as ids: the records', and the included ones', in the order sent.
   const profiles = { where: { kind: K.profile, slot: '', author: { $in: { $select: 'author' } } } };
-  const keys = { where: { kind: KEY_KIND, slot: { $in: { $select: 'key' } } }, versions: 'all' };
+  const keys = { where: { kind: KEY_KIND, slot: { $in: { $select: 'key' } } } };
   const parents = { where: { 'meta.uri': { $in: { $select: 'body.parent' } } } };
   const pages = [
-    { name: 'posts with their authors\' profiles, and the keys of both, every version', query: { where: { kind: K.post }, include: [profiles, keys] } },
+    { name: 'posts with their authors\' profiles, and the keys of both', query: { where: { kind: K.post }, include: [profiles, keys] } },
     { name: 'comments with what they answer, by its URI, if a record, and then the keys of both', query: { where: { kind: K.comment }, include: [parents, keys] } },
     { name: 'the same, the keys first: only those of the page, as an include sees only what is before it', query: { where: { kind: K.comment }, include: [keys, parents] } },
     { name: 'posts with Heidi\'s reactions to them: slots, by one author', query: { where: { kind: K.post }, include: [{ where: { kind: K.reaction, author: id, slot: { $in: { $select: 'meta.address' } } } }] } },
@@ -1402,7 +1405,7 @@ function keyVectors() {
 
   return {
     keysFile: {
-      description: 'An slh128s identity with four falcon512 keys: one revoked as compromised, one with an until time that is renewed, one retired, and one limited by allow to notes tagged chess (03 §1.1), and a key of a type this version doesn\'t support, ML-DSA-44, which what it signs can\'t be checked by (03 §1); and another identity with one key (02, 03); and the connection identities of an app and a signer, with one key each (09 §1).',
+      description: 'An slh128s identity with four falcon512 keys: one revoked as compromised, and renewed later all the same, which changes nothing (04 §4.1), one with an until time that is renewed, one retired by its until time, and one limited by allow to notes tagged chess (03 §1.1), and a key of a type this version doesn\'t support, ML-DSA-44, which what it signs can\'t be checked by (03 §1); and another identity with one key (02, 03); and the connection identities of an app and a signer, with one key each (09 §1).',
       identity: id,
       keyRecords: keyRecords,
       resolved: states,

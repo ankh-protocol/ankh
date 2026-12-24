@@ -4,7 +4,6 @@ import { formatAddress } from '../src/address.ts';
 import { b32, b64u, cidOf } from '../src/codec.ts';
 import {
   AUTH_KIND,
-  brokenRatchet,
   checkDefinition,
   checkValue,
   DEFINITION_SCHEMA,
@@ -31,6 +30,7 @@ import {
   unindexedOf,
   type Definition,
   type Type,
+  stepOf,
 } from '../src/kinds.ts';
 import type { Role } from '../src/algs.ts';
 import { kem, makeIdentity } from './helpers.ts';
@@ -52,7 +52,7 @@ const regular = (fields: Record<string, unknown>, more: Record<string, unknown> 
 };
 
 test('the kinds the spec defines have the ids it lists (04 §3.7, §7)', () => {
-  assert.equal(KEY_KIND, 'bafkreid3yl5h7qdhwiqqinmskekmchr5ypmkkc7spg2bd3n6saaxles6qi');
+  assert.equal(KEY_KIND, 'bafkreib725s2lo52j2z4eh23hwojyn6aqx22fqq67vrryuw2of3ssymzpy');
   assert.equal(DELETION_KIND, 'bafkreiaotke7h5ldz6s7lkpyqsifiaexb4lvkaemgc7u67evkiecw7ui2e');
   assert.equal(AUTH_KIND, 'bafkreigajx7wow6ml5yhvoflkdngzhykrrisenvyulgjewzihcfn57dj44');
   assert.equal(PROFILE_KIND, 'bafkreicfgmrywtnd4pijjpsknsohqjxjmmpul6o6czpldaqkd2hb6exdim');
@@ -514,7 +514,7 @@ test('indexes through unions: a tagged union\'s tag, an untagged union\'s value,
   assert.match(defErr(regular({ l: { type: 'array', of: { type: 'object', fields: { a: { type: 'union', tag: 'variant', index: ['sort'], variants: { image } } } } } })), /sort indexes a path with one value/);
 });
 
-test('a slot from the record, a key in a role, and a ratchet (04 §3.2, §3.3, §4.4)', () => {
+test('a slot from the record, a key in a role, and a ratchet (04 §3.2, §3.3, §4.1)', () => {
   const addressable = (fields: Record<string, unknown>, slot: Record<string, unknown> = { type: 'cid' }) => ({ name: 'x', storage: 'addressable', slot, body: { type: 'object', fields } });
   // from: only a slot's, naming what is in the record by path.
   assert.equal(defErr(addressable({ a: { type: 'string' }, b: { type: 'integer' } }, { type: 'cid', from: ['author', 'space', 'body.a', 'body.b'] })), 'no error');
@@ -548,11 +548,9 @@ test('a slot from the record, a key in a role, and a ratchet (04 §3.2, §3.3, �
   assert.match(defErr(addressable({ s: { type: 'string', ratchet: true } }, { type: 'string' })), /ratchet orders values, so it needs them/);
   assert.match(defErr(addressable({ n: { type: 'integer', ratchet: true } }, { type: 'string' })), /an integer takes no ratchet/);
   const d = addressable({ status }, { type: 'string' }) as unknown as Definition;
-  assert.equal(brokenRatchet(d, { status: 'placed' }, {}), undefined, 'unset may become anything');
-  assert.equal(brokenRatchet(d, { status: 'shipped' }, { status: 'placed' }), undefined);
-  assert.equal(brokenRatchet(d, { status: 'shipped' }, { status: 'shipped' }), undefined);
-  assert.equal(brokenRatchet(d, { status: 'placed' }, { status: 'shipped' }), 'status', 'moved back');
-  assert.equal(brokenRatchet(d, {}, { status: 'placed' }), 'status', 'dropped');
+  assert.match(defErr(addressable({ status, other: status }, { type: 'string' })), /only one field takes ratchet/);
+  assert.deepEqual([{}, { status: 'placed' }, { status: 'shipped' }, { status: 'delivered' }].map((body) => stepOf(d, body)), [0, 1, 2, 3]);
+  assert.equal(stepOf(addressable({ a: { type: 'string' } }) as unknown as Definition, { a: 'x' }), 0);
   // slotFrom: D of the record with only what the paths name, of what it has.
   const k = addressable({ a: { type: 'string' }, b: { type: 'integer' } }, { type: 'cid', from: ['author', 'space', 'body.a', 'body.b'] }) as unknown as Definition;
   const author = ann.identity;

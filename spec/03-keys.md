@@ -35,9 +35,9 @@ Body:
 | `publicKey` | Required. The issued signing key ([01 §5](01-encoding.md#5-keys); `role` `signing`). An unsupported type is still valid; its records stay unvalidated. |
 | `allow` | 1–8 filters limiting the key (§1.1). Absent: anything but key records. |
 | `name` | Label, e.g. the device. |
-| `until` | Timestamp after which relays refuse new records from the key (§5). |
-| `revoked` | `retired` or `compromised` (§4), a `ratchet`. |
-| `endorsed` | Ids of the key's records the root vouches for (§5). |
+| `until` | Timestamp after which the key signs nothing (§5). |
+| `revoked` | `compromised`: the key may have leaked (§4). A `ratchet`. |
+| `endorsed` | Ids of a compromised key's records the root vouches for (§5). |
 | `content` | Description. |
 
 ```json
@@ -56,7 +56,7 @@ Body:
       "allow": { "type": "array", "of": { "type": "filter", "max": 1024 }, "min": 1, "max": 8 },
       "name": { "type": "string" },
       "until": { "type": "timestamp" },
-      "revoked": { "type": "string", "values": ["retired", "compromised"], "ratchet": true },
+      "revoked": { "type": "string", "values": ["compromised"], "ratchet": true },
       "endorsed": { "type": "array", "of": { "type": "id" }, "min": 1, "unique": true },
       "content": { "type": "string" }
     },
@@ -147,52 +147,51 @@ twice signs whatever either allows.**
 
 ## 3. A key's state
 
-From all valid versions at the address:
+**The current version** ([04 §4.1](04-records.md#41-addresses)) **says it
+all:** `revoked`, `endorsed` and `until` are what it has. Older versions add
+nothing, so one record checks everything the key signed.
 
-| State | Rule |
-| --- | --- |
-| Revoked | If any version has `revoked`; `compromised` if any says so. Dated by the earliest such `updated`. |
-| Endorsed | Union of all `endorsed`. Never withdrawn. |
-| Until | The current version's. |
-
-No valid key record → the key's records are **unresolved**.
+- Of several relays' answers, the current version among them.
+- No valid key record: the key's records are **unresolved**.
 
 ## 4. Changing and revoking keys
 
-Publish a new version, keeping `allow`. Renew by raising `until`.
+Publish a new version, keeping `allow` and whatever else still holds.
+
+| To | Publish |
+| --- | --- |
+| Renew a key | a later `until` |
+| **Retire** one no longer used, with no sign of a leak | `until` now |
+| **Revoke** one that may have leaked, or if unsure | `revoked` `compromised` |
 
 **Revocation is permanent:**
 
-- `revoked` is a `ratchet`: a version `updated` after a revoked one MUST
-  have it, and `compromised` if any earlier one does. Stores refuse others
-  ([04 §4.4](04-records.md#44-rules-for-storing-versions)).
+- `revoked` is a `ratchet`: a version with it is current rather than any
+  without, whatever their dates
+  ([04 §4.1](04-records.md#41-addresses)).
 - Key records can't be deleted.
-
-| Reason | Meaning |
-| --- | --- |
-| `retired` | Unused; no sign of a leak. |
-| `compromised` | May have leaked. Choose it if unsure: it can't go back to `retired`. |
 
 ## 5. What relays and clients do
 
-Records from revoked or expired keys stay valid. **Relays** take them by
+Records from revoked or retired keys stay valid. **Relays** take them by
 their time:
 
 | Key | Relay takes | Else ([05 §1.6](05-relays.md#16-errors)) |
 | --- | --- | --- |
 | Past `until` | time ≤ `until` | `key-expired` |
-| `retired` | time < revocation | `key-revoked` |
-| `compromised` | endorsed only | `key-revoked` |
+| `compromised`, whatever its `until` | endorsed only | `key-revoked` |
 
-A thief holding a retired or expired key can backdate records; mark it
+A thief holding a key past its `until` can backdate records; mark it
 `compromised` to stop that.
 
 **Clients** SHOULD warn over unendorsed records from a `compromised` key, and
-MUST NOT sign with a revoked or expired key.
+MUST NOT sign with a key that's revoked or past its `until`.
 
-**Endorsing:** list ids in later versions' `endorsed` (~1,500 per version),
-from the owner's own log, never from relays. Publish key records before the
-records they endorse.
+**Endorsing:** list ids in `endorsed`, from the owner's own log, never from
+relays. Each version lists them all: what the current one leaves out isn't
+endorsed. About 850 fit in a record every relay takes
+([05 §7](05-relays.md#7-what-every-relay-supports)), so choose those that
+matter. Publish key records before the records they endorse.
 
 ## 6. Closing an identity
 
@@ -200,7 +199,7 @@ records they endorse.
    it ([04 §6.1](04-records.md#61-deleting-everything)) first, while a key can
    still sign it.
 2. Revoke its encryption keys ([06 §1](06-encryption.md#1-encryption-keys)),
-   then every signing key.
+   then retire or revoke every signing key (§4).
 3. Destroy the root secret.
 
 Key records can't be deleted, so what their `name` and `content` say stays.

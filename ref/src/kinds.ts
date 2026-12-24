@@ -61,7 +61,7 @@ export interface Type {
   from?: string[];
   /** A key's: the roles, in one of which its type must be allowed (04 §3.3, 01 §4). */
   role?: Role[];
-  /** A field's of an addressable kind, a string with values: later versions keep it, at the same value or one later in values (04 §4.4). */
+  /** A field's of an addressable kind, a string with values: the version whose value is last in them is current (04 §4.1). One in a kind. */
   ratchet?: boolean;
   /** An id's or address's, as a field or a field's array's elements: what the record it names must be (04 §3.3). */
   target?: Target;
@@ -203,7 +203,7 @@ export const KEY_DEFINITION: Definition = {
       allow: { type: 'array', of: { type: 'filter', max: 1024 }, min: 1, max: 8 },
       name: { type: 'string' },
       until: { type: 'timestamp' },
-      revoked: { type: 'string', values: ['retired', 'compromised'], ratchet: true },
+      revoked: { type: 'string', values: ['compromised'], ratchet: true },
       endorsed: { type: 'array', of: { type: 'id' }, min: 1, unique: true },
       content: { type: 'string' },
     },
@@ -1286,6 +1286,8 @@ export function checkDefinition(x: unknown): IndexMap {
     if (t.type === 'ref') fail('invalid', `definition.types.${name}: a named type can't be only a ref`);
     walk(t, `definition.types.${name}`, '', false, false, d, out);
   }
+  // One order of versions, so one ratchet (04 §4.1).
+  if (Object.values(d.body.fields).filter((t) => t.ratchet).length > 1) fail('invalid', 'definition.body: only one field takes ratchet');
   checkWho(d, d.deleters ?? [], 'definition.deleters');
   // Versions of an address may name different people in their bodies, but all have its author and slot (04 §6).
   if (d.storage === 'addressable' && d.deleters?.some((p) => p.startsWith('body.'))) fail('invalid', 'definition.deleters: a body field only in a regular kind');
@@ -1367,17 +1369,14 @@ export function targetsOf(d: Definition, body: Record<string, unknown>): Named[]
 }
 
 /**
- * 04 §4.4: may a version with body `next`, dated after one with body `earlier`
- * at the same address, follow it? Undefined if so, else the field with
- * `ratchet` that it drops or moves back.
+ * 04 §4.1: how far along its kind's ratchet a body is: 0 without one, or
+ * without the field, and otherwise the place of its value in `values`, from 1.
  */
-export function brokenRatchet(d: Definition, next: Record<string, unknown>, earlier: Record<string, unknown>): string | undefined {
+export function stepOf(d: Definition, body: Record<string, unknown>): number {
   for (const [name, t] of Object.entries(d.body.fields)) {
-    if (!t.ratchet || !Object.hasOwn(earlier, name)) continue;
-    const values = t.values!;
-    if (!Object.hasOwn(next, name) || values.indexOf(next[name] as string) < values.indexOf(earlier[name] as string)) return name;
+    if (t.ratchet) return Object.hasOwn(body, name) ? t.values!.indexOf(body[name] as string) + 1 : 0;
   }
-  return undefined;
+  return 0;
 }
 
 /** Is this a valid definition (04 §3.5)? */

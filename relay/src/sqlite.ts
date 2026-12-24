@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS records (
   updated TEXT NOT NULL,
   expires TEXT,
   received TEXT NOT NULL,
+  step INTEGER NOT NULL,
   current INTEGER NOT NULL,
   tie TEXT NOT NULL,
   json TEXT NOT NULL
@@ -109,7 +110,7 @@ const GREATEST = '\u{10FFFF}';
 const ABOVE_VALUES = new Uint8Array([0xff]);
 
 /** Changed whenever the schema is, so that an older database is refused rather than misread. */
-const SCHEMA_VERSION = 11;
+const SCHEMA_VERSION = 12;
 
 const TRUE = new Uint8Array([1]);
 const FALSE = new Uint8Array([0]);
@@ -371,13 +372,13 @@ export class SqliteBackend implements Backend {
     return (this.st('SELECT json FROM records WHERE address = ?').all(address) as { json: string }[]).map((r) => JSON.parse(r.json) as AnkhRecord);
   }
 
-  insert(e: AnkhRecord, received: string, index: IndexMap, indexed: Record<string, unknown>, deletes: readonly string[], deleters: readonly string[]): void {
+  insert(e: AnkhRecord, received: string, index: IndexMap, indexed: Record<string, unknown>, deletes: readonly string[], deleters: readonly string[], step: number): void {
     this.transaction(() => {
       const address = isAddressable(e) ? addressOf(e) : null;
       const updated = e.updated ?? e.published;
       const { lastInsertRowid } = this.st(
-        'INSERT INTO records (id, author, kind, key, slot, space, address, published, updated, expires, received, current, tie, json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)',
-      ).run(e.id, e.author, e.kind, e.key ?? null, e.slot ?? null, e.space ?? null, address, e.published, updated, e.expires ?? null, received, e.id, JSON.stringify(e));
+        'INSERT INTO records (id, author, kind, key, slot, space, address, published, updated, expires, received, step, current, tie, json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)',
+      ).run(e.id, e.author, e.kind, e.key ?? null, e.slot ?? null, e.space ?? null, address, e.published, updated, e.expires ?? null, received, step, e.id, JSON.stringify(e));
       const seq = Number(lastInsertRowid);
       const terms: [string, Value][] = [[AUTHOR_KIND, `${e.author} ${e.kind}`]];
       for (const m of TERM_MEMBERS) {
@@ -416,11 +417,12 @@ export class SqliteBackend implements Backend {
 
   /**
    * Mark which version at an address is current (04 §4.1), in `records` and
-   * `terms`: the latest `updated`, then the id that sorts first, which `tie`
-   * holds and SQLite compares as strings are compared.
+   * `terms`: the furthest along its kind's ratchet, then the latest `updated`,
+   * then the id that sorts first, which `tie` holds and SQLite compares as
+   * strings are compared.
    */
   private updateCurrent(address: string): void {
-    const rows = this.st('SELECT seq, current FROM records WHERE address = ? ORDER BY updated DESC, tie ASC').all(address) as { seq: number; current: number }[];
+    const rows = this.st('SELECT seq, current FROM records WHERE address = ? ORDER BY step DESC, updated DESC, tie ASC').all(address) as { seq: number; current: number }[];
     rows.forEach((v, i) => {
       const current = i === 0 ? 1 : 0;
       if (current === v.current) return;

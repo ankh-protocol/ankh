@@ -475,9 +475,9 @@ test('subscriptions: a query asked for as a stream, with stored records, live, n
 test('a subscription to the slots of keys brings their new versions, revocations among them (05 §3)', async () => {
   const r = await start();
   try {
-    const q = { versions: 'all', where: { kind: KEY_KIND, slot: { $in: [kim.issue(0).slot, lev.issue(0).slot].sort() } } };
+    const q = { where: { kind: KEY_KIND, slot: { $in: [kim.issue(0).slot, lev.issue(0).slot].sort() } } };
     const res = await fetch(r.url + queryTarget('/query', q), { headers: { Accept: 'text/event-stream' } });
-    const revoked = lev.issue(0, { at: 500, prev: lev.issue(0), revoked: 'retired' });
+    const revoked = lev.issue(0, { at: 500, prev: lev.issue(0), revoked: 'compromised' });
     const flowing = events(res, (all) => all.some((e) => (e.data as AnkhRecord).id === revoked.id));
     await new Promise((ok) => setTimeout(ok, 50));
     await r.publish(revoked);
@@ -499,7 +499,7 @@ test('include: a page and a stream with the profiles and keys of their authors (
     await r.publish(levs);
     const include = [
       { where: { kind: PROFILE_KIND, slot: '', author: { $in: { $select: 'author' } } } },
-      { where: { kind: KEY_KIND, slot: { $in: { $select: 'key' } } }, versions: 'all' },
+      { where: { kind: KEY_KIND, slot: { $in: { $select: 'key' } } } },
     ];
     const q = { where: { kind: K.statement }, include };
     const page = await r.query(q);
@@ -511,7 +511,7 @@ test('include: a page and a stream with the profiles and keys of their authors (
     assert.match(byId.headers.get('cache-control')!, /max-age=2,/);
 
     const res = await fetch(r.url + queryTarget('/query', q), { headers: { Accept: 'text/event-stream', 'Last-Event-ID': '1' } });
-    const revoked = lev.issue(0, { at: 500, prev: lev.issue(0), revoked: 'retired' });
+    const revoked = lev.issue(0, { at: 500, prev: lev.issue(0), revoked: 'compromised' });
     const [fromKim, fromMax, kims] = [post(kim, 'live'), post(max, 'more than it remembers'), profile(kim, 'Kim')];
     // It ends by itself once it has too much to remember, without closed.
     const flowing = events(res, () => false);

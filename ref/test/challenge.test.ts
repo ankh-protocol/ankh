@@ -109,9 +109,11 @@ test('revocations by identities the store knows, and deletions, are never challe
     const deletion = createRecord({ author: ida.identity, signer: ida.signing(0), kind: DELETION_KIND, published: at(2), body: { ids: [cheap(ida, 30).id] } });
     assert.deepEqual(store.publish(deletion), { ok: true });
   }
-  const revoke = ida.issue(0, { at: 3, prev: ida.issue(0), revoked: 'retired' });
+  const revoke = ida.issue(0, { at: 3, prev: ida.issue(0), revoked: 'compromised' });
   assert.deepEqual(strict.publish(revoke), { ok: true });
-  // A new key isn't a revocation: it is asked like any record.
+  // A key retired isn't, and nor is a new one: they are asked like any record.
+  const retire = strict.publish(jon.issue(0, { at: 3, prev: jon.issue(0), until: 3 }));
+  assert.ok(!retire.ok && retire.code === 'challenge-required');
   const next = strict.publish(ida.issue(1));
   assert.ok(!next.ok && next.code === 'challenge-required');
 });
@@ -121,7 +123,7 @@ test('identities with nothing but key records, unused, are dropped, unless a key
   const kim = makeIdentity('challenge/kim');
   const s = storeWith(() => now, [ida, jon, kim]);
   assert.deepEqual(s.publish(record(jon, { at: 1, body: text('mine') })), { ok: true });
-  assert.deepEqual(s.publish(kim.issue(0, { at: 2, prev: kim.issue(0), revoked: 'retired' })), { ok: true });
+  assert.deepEqual(s.publish(kim.issue(0, { at: 2, prev: kim.issue(0), revoked: 'compromised' })), { ok: true });
   now += 60 * MINUTE;
   // Ida authenticated a minute ago: not idle.
   assert.deepEqual(s.dropIdle(now - 30 * MINUTE, (a) => (a === ida.identity ? now - MINUTE : undefined)), []);

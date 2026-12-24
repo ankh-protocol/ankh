@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CONTEXT, formatKey, keySlot, parseKey, rootOf } from '../src/algs.ts';
 import { acceptsRecord, resolveKey } from '../src/keys.ts';
-import { brokenRatchet, KEY_DEFINITION } from '../src/kinds.ts';
 import type { AnkhRecord } from '../src/record.ts';
 import { validateRecord } from '../src/validate.ts';
 import { at, record, makeIdentity, testKinds, text } from './helpers.ts';
@@ -52,43 +51,30 @@ test('an identity can issue several keys, one per device', () => {
   assert.equal(validate(record(alice, { body: text('l'), n: 1 }), [phone, laptop]).valid, true);
 });
 
-test('revoking: retired keys keep their records quietly, compromised keys get a warning', () => {
+test('retired keys keep their records quietly, compromised keys get a warning', () => {
   const k0 = alice.issue(0);
   const post = record(alice, { body: text('old') });
-  const retired = alice.issue(0, { at: 100, prev: k0, revoked: 'retired' });
-  assert.deepEqual(validate(post, [k0, retired]), { valid: true, signer: alice.signing(0).id, revoked: 'retired', warn: false });
+  const retired = alice.issue(0, { at: 100, prev: k0, until: 100 });
+  assert.deepEqual(validate(post, [retired]), { valid: true, signer: alice.signing(0).id, warn: false });
   const compromised = alice.issue(0, { at: 200, prev: retired, revoked: 'compromised' });
-  assert.deepEqual(validate(post, [k0, retired, compromised]), {
-    valid: true,
-    signer: alice.signing(0).id,
-    revoked: 'compromised',
-    warn: true,
-  });
+  const revoked = { valid: true, signer: alice.signing(0).id, revoked: 'compromised' };
+  assert.deepEqual(validate(post, [compromised]), { ...revoked, warn: true });
   // What the root endorsed is shown as usual.
   const endorsed = alice.issue(0, { at: 300, prev: compromised, revoked: 'compromised', endorsed: [post] });
-  assert.deepEqual(validate(post, [k0, retired, compromised, endorsed]), {
-    valid: true,
-    signer: alice.signing(0).id,
-    revoked: 'compromised',
-    warn: false,
-  });
+  assert.deepEqual(validate(post, [endorsed]), { ...revoked, warn: false });
 });
 
-test('revocations are permanent', () => {
+test('a key\'s state is its current version\'s, and revocations are permanent (03 §3, §4)', () => {
   const k0 = alice.issue(0);
-  const retired = alice.issue(0, { at: 100, prev: k0, revoked: 'retired' });
-  const compromised = alice.issue(0, { at: 200, prev: retired, revoked: 'compromised' });
-  const unrevoked = alice.issue(0, { at: 300, prev: retired });
-  const softened = alice.issue(0, { at: 300, prev: compromised, revoked: 'retired' });
-  // revoked is a ratchet: a later version keeps it, at its value or one after it (04 §4.4).
-  const follows = (next: AnkhRecord, earlier: AnkhRecord) => brokenRatchet(KEY_DEFINITION, next.body, earlier.body) === undefined;
-  assert.equal(follows(retired, k0), true);
-  assert.equal(follows(compromised, retired), true);
-  assert.equal(follows(unrevoked, retired), false);
-  assert.equal(follows(softened, compromised), false);
-  // A verifier holding any revoked version treats the key as revoked, whatever the head says.
-  assert.equal(resolveKey(alice.identity, alice.signing(0).id, [k0, retired, unrevoked])?.revoked, 'retired');
-  assert.equal(resolveKey(alice.identity, alice.signing(0).id, [k0, compromised, softened])?.revoked, 'compromised');
+  const compromised = alice.issue(0, { at: 200, prev: k0, revoked: 'compromised', name: 'Lost' });
+  const later = alice.issue(0, { at: 300, prev: compromised, name: 'Found', until: 9_000 });
+  const state = (...versions: AnkhRecord[]) => resolveKey(alice.identity, alice.signing(0).id, versions);
+  // A version without the revocation is never current once there is one with it, whatever its date.
+  const expected = { key: alice.signing(0).key, id: alice.signing(0).id, revoked: 'compromised', name: 'Lost' };
+  assert.deepEqual(state(k0, compromised, later), expected);
+  assert.deepEqual(state(later, compromised, k0), expected);
+  // The current version alone says as much as all of them.
+  assert.deepEqual(state(compromised), expected);
 });
 
 test('relays take what a key signed while in use, by its time, and from a compromised key only what the root endorsed', () => {
@@ -105,24 +91,21 @@ test('relays take what a key signed while in use, by its time, and from a compro
   const renewed = alice.issue(0, { at: 500, prev: k0, until: 10_000 });
   assert.equal(code(acceptsRecord(state(k0, renewed), made(5_000))), 'ok');
 
-  // A retired key's records are taken if they were made before it was retired.
-  const retired = alice.issue(0, { at: 600, prev: renewed, revoked: 'retired' });
-  assert.equal(state(k0, renewed, retired).revokedAt, at(600));
-  assert.equal(code(acceptsRecord(state(k0, renewed, retired), made(599))), 'ok');
-  assert.equal(code(acceptsRecord(state(k0, renewed, retired), made(600))), 'key-revoked');
+  // Retiring it is a version with until now.
+  const retired = alice.issue(0, { at: 600, prev: renewed, until: 600 });
+  assert.equal(code(acceptsRecord(state(k0, renewed, retired), made(600))), 'ok');
+  assert.equal(code(acceptsRecord(state(k0, renewed, retired), made(601))), 'key-expired');
 
   // A compromised key's dates prove nothing: only what the root endorsed is taken.
   const compromised = alice.issue(0, { at: 700, prev: retired, revoked: 'compromised' });
   const kept = made(100);
-  assert.equal(code(acceptsRecord(state(k0, renewed, retired, compromised), kept)), 'key-revoked');
+  assert.equal(code(acceptsRecord(state(compromised), kept)), 'key-revoked');
   const endorsed = alice.issue(0, { at: 800, prev: compromised, revoked: 'compromised', endorsed: [post(100)] });
-  const all = state(k0, renewed, retired, compromised, endorsed);
-  assert.deepEqual(all.endorsed, [kept.id]);
-  assert.equal(code(acceptsRecord(all, kept)), 'ok');
-  assert.equal(code(acceptsRecord(all, made(50))), 'key-revoked');
-  // Endorsements add up across versions, and stay when a later version leaves them out.
-  const more = alice.issue(0, { at: 900, prev: endorsed, revoked: 'compromised', endorsed: [post(50)] });
-  assert.deepEqual(state(k0, renewed, retired, compromised, endorsed, more).endorsed, [kept.id, made(50).id].sort());
+  assert.equal(code(acceptsRecord(state(endorsed), kept)), 'ok');
+  assert.equal(code(acceptsRecord(state(endorsed), made(50))), 'key-revoked');
+  // The current version has them all: what it leaves out is no longer endorsed.
+  const other = alice.issue(0, { at: 900, prev: endorsed, revoked: 'compromised', endorsed: [post(50)] });
+  assert.deepEqual(state(compromised, endorsed, other).endorsed, [made(50).id]);
 });
 
 test('a record\'s key is the slot of its key record', () => {

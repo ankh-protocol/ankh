@@ -84,7 +84,8 @@ export const MAX_BODY_DEPTH = 8;
 /** 04 §1: the most versions one version may replace. */
 export const MAX_PREV = 16;
 
-export type Revocation = 'retired' | 'compromised';
+/** Why a key is revoked (03 §4). One no longer used isn't: its `until` has passed. */
+export type Revocation = 'compromised';
 
 /** Is this record addressable: does it have a slot (04 §1)? */
 export function isAddressable(e: Pick<AnkhRecord, 'slot'>): e is AddressableRecord {
@@ -475,10 +476,10 @@ export function createKeyRecord(o: {
   key: string;
   published?: string;
   updated: string;
-  /** The versions it replaces, to revoke the key or change its until or name. */
+  /** The versions it replaces, to revoke or retire the key, or change its until or name. */
   prev?: string[];
   revoked?: Revocation;
-  /** Ids of records signed with the key that the root vouches for (03 §5). */
+  /** Ids of records signed with the key that the root vouches for (03 §5): all of them, as only the current version's count. */
   endorsed?: string[];
   until?: string;
   name?: string;

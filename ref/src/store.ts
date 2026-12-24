@@ -15,7 +15,6 @@ import { addressOf, checkEnvelope, deletedTargets, isAddressable, isSigned, name
 import { acceptsRecord, resolveKey, type KeyState } from './keys.ts';
 import {
   checkDefinition,
-  brokenRatchet,
   canDelete,
   indexedBody,
   STANDARD_DEFINITIONS,
@@ -26,6 +25,7 @@ import {
   isDeletable,
   isOwnerOnly,
   publishOf,
+  stepOf,
   deletersOf,
   identitiesAt,
   KEY_KIND,
@@ -72,9 +72,9 @@ import {
 import { readPublishRequest } from './publish.ts';
 import { validateRecord } from './validate.ts';
 import { Gatekeeper, type Asking, type Challenge, type Gate, type WorkRequirement } from './challenge.ts';
-import { comparePositions, currentOf, isLater, MemoryBackend, type Backend, type Position, type Row } from './backend.ts';
+import { comparePositions, currentOf, isAhead, MemoryBackend, type Backend, type Position, type Row } from './backend.ts';
 
-export { compareSort, currentOf, isLater, MemoryBackend, type Backend, type Position, type Row, type Scan, type ScanOptions } from './backend.ts';
+export { compareSort, currentOf, isAhead, MemoryBackend, type Backend, type Position, type Row, type Scan, type ScanOptions } from './backend.ts';
 
 /**
  * A record the store has: just stored, or already there. Of a version just
@@ -320,7 +320,8 @@ export class Store {
 
   /** An address's current version (04 §4.1), unless it has expired, or the store has none. */
   current(address: string): AnkhRecord | undefined {
-    const e = currentOf(this.versions(address));
+    const versions = this.versions(address);
+    const e = versions[0] && currentOf(versions, this.definition(versions[0].kind));
     return e && !this.isExpired(e) ? e : undefined;
   }
 
@@ -477,15 +478,6 @@ export class Store {
     if (publishOf(kind) === 'refuse') return { ok: false, code: 'invalid', message: `records of kind ${kind.name} are never published` };
     // A record by nobody has no author to limit, so the request's identity is limited instead (05 §2.1).
     if (!isSigned(e) && viewer === undefined) return { ok: false, code: 'auth-required', message: 'records by nobody are taken from authenticated requests' };
-    if (e.slot !== undefined) {
-      // A version dated after another keeps each field with ratchet, at its value or a later one (04 §4.4): a revoked key stays revoked (03 §4).
-      for (const earlier of this.versions(addressOf(e))) {
-        const field = isLater(e, earlier) ? brokenRatchet(kind, e.body, earlier.body) : undefined;
-        if (field !== undefined) {
-          return { ok: false, code: 'invalid', message: `a later version keeps ${field}, at its value or one after it in its kind's values` };
-        }
-      }
-    }
     if (e.kind !== KEY_KIND && isSigned(e)) {
       const accepts = acceptsRecord(this.keyState(e.author, e.key)!, e);
       if (!accepts.ok) return { ok: false, code: accepts.code, message: accepts.reason };
@@ -532,7 +524,7 @@ export class Store {
     }
     const dropped: string[] = [];
     for (const [author, keys] of byAuthor) {
-      // A revocation stays, or an older version could be published again (05 §4.2).
+      // A revocation stays, or whoever has the key could publish an older version again (05 §4.2).
       if (keys.some((k) => revocationOf(k) !== undefined)) continue;
       const arrived = keys.map((k) => Date.parse(this.backend.received(k.id) ?? '') || 0);
       if (Math.max(used(author) ?? 0, ...arrived) >= before) continue;
@@ -639,7 +631,7 @@ export class Store {
     const before = this.current(address);
     const result = this.keep(e);
     if (before === undefined) return result;
-    if (isLater(before, e)) result.current = before.id;
+    if (isAhead(before, e, d)) result.current = before.id;
     else if (!(e.prev ?? []).includes(before.id)) result.overwrote = before.id;
     return result;
   }
@@ -659,7 +651,9 @@ export class Store {
   private keep(e: AnkhRecord): Stored {
     const deleted = this.deletedBy(e);
     const deletes = [...deleted.ids, ...deleted.addresses, ...deleted.identities];
-    this.backend.insert(e, timestamp(this.now()), this.indexOf(e), this.indexedView(e).body, deletes, this.deletersOf(e).filter((who) => who !== e.author));
+    const d = this.definition(e.kind);
+    const deleters = this.deletersOf(e).filter((who) => who !== e.author);
+    this.backend.insert(e, timestamp(this.now()), this.indexOf(e), this.indexedView(e).body, deletes, deleters, d ? stepOf(d, e.body) : 0);
     if (deletes.length > 0) this.applyDeletion(e, deleted);
     return { ok: true };
   }
