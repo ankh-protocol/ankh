@@ -1061,6 +1061,38 @@ close.
 
 Rejected: per-transport APIs, and the signer filling in time and slot.
 
+### Signers may have a Nostr key
+
+**A signer may give each identity one Nostr key, and sign Nostr events with
+it** ([07 §2.7](../spec/07-signers.md#27-nostr)).
+
+- Much that takes a Nostr signature is useful now, Blossom servers first.
+- People on Nostr can bring their key, and one app can post to both.
+- It's one key for each identity, not one for each app: a Nostr key is an
+  account, and has followers.
+- **The default is derived**, so it's there without setting up, and is the same
+  in every signer. Its label is apart from `derive`'s, so no app can get it by
+  asking for a secret. The rest is the signer's: a pasted key and a remote
+  signer look the same to apps.
+- Changing the key clears what apps were allowed. Leave to decrypt with an empty
+  new account isn't leave to read ten years of messages.
+- In browsers it has NIP-07's form, so Nostr libraries work with it as they are.
+- It's kept apart from the identity. No record is signed with it, and Ankh is as
+  safe as before when its curve falls.
+
+The cost: NIP-44 needs the secret key to encrypt as well, and says nothing of
+what it holds, so "always decrypt" covers everything again, for Nostr alone.
+Signers must say so. Without it, people couldn't bring their messages and
+private lists.
+
+Rejected:
+
+- Letting apps derive a Nostr key with `derive`: each would have another, and
+  hold it itself.
+- Apps asking a Nostr signer beside the Ankh one: two to install, connect and
+  pair, with nothing to say which account goes with which identity.
+- A permission to sign every kind, and NIP-04, which Nostr has replaced.
+
 ### Encrypted fields have a schema
 
 **A kind says which fields are encrypted and what's in them, and permission to

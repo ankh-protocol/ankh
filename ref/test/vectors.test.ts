@@ -9,6 +9,7 @@ import { errorResponse, parseQueryString, publishResponse, queryTarget } from '.
 import { authHeader, checkAuth } from '../src/auth.ts';
 import { resolveKey } from '../src/keys.ts';
 import { compilePattern } from '../src/iregexp.ts';
+import { derivationKey, deriveSecret, nostrKeyPair } from '../src/derive.ts';
 import { publishRequest } from '../src/publish.ts';
 import { checkDefinition, definitionBytes, kindOf, kinds, type Definition } from '../src/kinds.ts';
 import { validateRecord } from '../src/validate.ts';
@@ -193,5 +194,16 @@ test('query vectors return the same records, in the same order', () => {
       assert.equal(hllEncode(store.hll(c.query, undefined, c.as)), c.hll, c.name);
       assert.equal(hllEstimate(hllDecode(c.hll)), c.estimate, c.name);
     }
+  }
+});
+
+test('signer vectors derive the same secrets and Nostr keys (07 §2.4, §2.7)', () => {
+  const bytes = (h: string) => Uint8Array.from(Buffer.from(h, 'hex'));
+  for (const i of read('signers.json').identities) {
+    const dk = derivationKey(bytes(i.seedHex));
+    assert.equal(hex(dk), i.derivationKeyHex, i.name);
+    for (const d of i.derived) assert.equal(hex(deriveSecret(dk, d.namespace, d.info)), d.secretHex, `${i.name}: ${d.namespace} ${d.info}`);
+    const { secretKey, publicKey } = nostrKeyPair(dk);
+    assert.deepEqual({ secretKeyHex: hex(secretKey), publicKey }, i.nostr, i.name);
   }
 });

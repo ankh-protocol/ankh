@@ -35,7 +35,8 @@ can add later isn't on it.
   device can publish their own. `confirm` stops apps, not thieves. Should the
   root sign them, as it does signing keys?
 - **The derivation key** gives every app's secrets
-  ([07 §2.4](../spec/07-signers.md#24-derive)), and nothing replaces it.
+  ([07 §2.4](../spec/07-signers.md#24-derive)) and the default Nostr key
+  ([07 §2.7](../spec/07-signers.md#27-nostr)), and nothing replaces it.
 
 ### Kinds
 
@@ -88,7 +89,10 @@ in a [site](../spec/11-sites.md).
 - Blossom, an endpoint of relays, or both; and files by hash in hex, as
   [11 §3](../spec/11-sites.md#3-fetching) fetches them, or by CID.
 - Authorization: an Ankh record that names the server, action and files, and
-  that a key limited to one site can sign for that site's files.
+  that a key limited to one site can sign for that site's files. Blossom's
+  takes a Nostr key's signature, which signers may offer
+  ([07 §2.7](../spec/07-signers.md#27-nostr)), but it isn't post-quantum, and
+  limited keys can't make it.
 - A list of the servers someone uses.
 
 ### Names

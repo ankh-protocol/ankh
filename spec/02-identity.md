@@ -80,6 +80,7 @@ derivation   =                 HKDF-SHA256(seed, info = "ankh/v1/derive")
 ```
 
 Every signer gets the same derivation key, for apps' secrets
-([07 §2.4](07-signers.md#24-derive)), and every encryption key's decapsulation
+([07 §2.4](07-signers.md#24-derive)) and the default Nostr key
+([07 §2.7](07-signers.md#27-nostr)), and every encryption key's decapsulation
 key, old ones too ([06 §1](06-encryption.md#1-encryption-keys)). Keep the seed
 offline; each device gets its own signing key.

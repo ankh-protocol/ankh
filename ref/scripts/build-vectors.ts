@@ -30,6 +30,7 @@ import { workOf } from '../src/work.ts';
 import { validateRecord } from '../src/validate.ts';
 import { publishRequest } from '../src/publish.ts';
 import { decryptRecord, encryptRecord, encryptValue } from '../src/encrypted.ts';
+import { derivationKey, deriveSecret, nostrKeyPair } from '../src/derive.ts';
 import { decryptFile, encryptedFileSize, encryptFile, FILE_CHUNK } from '../src/files.ts';
 import { createWrap, sealRecord, type Randomness } from '../src/sealed.ts';
 import { at, DEFINITIONS, kem, key, makeIdentity, root, seed, T0 } from '../test/helpers.ts';
@@ -1548,6 +1549,28 @@ function encryptionVectors() {
   };
 }
 
+/** Secrets from derivation keys: apps' (07 §2.4) and default Nostr keys (07 §2.7). */
+function signerVectors() {
+  const identity = (name: string) => {
+    const s = seed(`vector/signer/${name}`, 32);
+    const dk = derivationKey(s);
+    const nostr = nostrKeyPair(dk);
+    const derived = [
+      ['https://app.example', 'settings'],
+      ['https://app.example', 'drafts'],
+      ['https://app.example:8443', 'settings'],
+      ['android:com.example.app', 'settings'],
+      ['https://app.example', 'é🦀'],
+      ['https://app.example', 'ankh/v1/nostr'],
+    ].map(([namespace, info]) => ({ namespace, info, secretHex: hex(deriveSecret(dk, namespace!, info)) }));
+    return { name, seedHex: hex(s), derivationKeyHex: hex(dk), derived, nostr: { secretKeyHex: hex(nostr.secretKey), publicKey: nostr.publicKey } };
+  };
+  return {
+    description: 'What signers derive from an identity\'s derivation key, itself derived from a seed (02 §4): the secrets derive gives clients, by the namespace the transport gives and the info the client does (07 §2.4), and the default Nostr key, its public key as Nostr writes it, 32 bytes in hex (07 §2.7).',
+    identities: [identity('heidi'), identity('ivy')],
+  };
+}
+
 export function buildVectors(): Record<string, unknown> {
   const { keysFile, recordsFile, queriesFile } = keyVectors();
   return {
@@ -1558,5 +1581,6 @@ export function buildVectors(): Record<string, unknown> {
     'queries.json': queriesFile,
     'sites.json': siteVectors(),
     'encryption.json': encryptionVectors(),
+    'signers.json': signerVectors(),
   };
 }

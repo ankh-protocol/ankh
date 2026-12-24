@@ -1,0 +1,87 @@
+{
+  "description": "What signers derive from an identity's derivation key, itself derived from a seed (02 §4): the secrets derive gives clients, by the namespace the transport gives and the info the client does (07 §2.4), and the default Nostr key, its public key as Nostr writes it, 32 bytes in hex (07 §2.7).",
+  "identities": [
+    {
+      "name": "heidi",
+      "seedHex": "533970c2f98ff2faa9e969a6f53d47f90b155081017644ac1320bbc7ec4fc1a7",
+      "derivationKeyHex": "468a7939bae9ce2a67e2da96ed0313e7dee1149af049b5767ceabd1ecc7ba669",
+      "derived": [
+        {
+          "namespace": "https://app.example",
+          "info": "settings",
+          "secretHex": "fd272700aeffb53af685717958f523f5529f40c445647b22d4c80292761f264a"
+        },
+        {
+          "namespace": "https://app.example",
+          "info": "drafts",
+          "secretHex": "66d335a1093e7e2cd826bf28cbd94249ce292c9d7b92f9c5584376ecf0d41444"
+        },
+        {
+          "namespace": "https://app.example:8443",
+          "info": "settings",
+          "secretHex": "29e16934031e842df30eb4becf156efb1894e6b9b42464945841d0dd0010d145"
+        },
+        {
+          "namespace": "android:com.example.app",
+          "info": "settings",
+          "secretHex": "316d7c217ec143162959a4c580e56aa7d88b622a405f5e2886bff9f1ab1a5139"
+        },
+        {
+          "namespace": "https://app.example",
+          "info": "é🦀",
+          "secretHex": "7279e012327836cdb0ef33c04db9f128ebfc5fc8d15c06a1f350e0125df9bb62"
+        },
+        {
+          "namespace": "https://app.example",
+          "info": "ankh/v1/nostr",
+          "secretHex": "c173636928ecbed3ed480babbd2db99893167bf3f41ee72eab9a53724cb3b5ae"
+        }
+      ],
+      "nostr": {
+        "secretKeyHex": "1ffa5489979844b77ce25659f995ead04a1743c65e548c47ce57b0a5bfafa667",
+        "publicKey": "18d74d78ea353777c854a094c0b4627e6d1a3b2c3e94bba694804bdf7459ed18"
+      }
+    },
+    {
+      "name": "ivy",
+      "seedHex": "093440c2b5d680d1d7df92cb994a183e623a6c9410e997ef19dbc369e821cbe7",
+      "derivationKeyHex": "76c0dc10d3776a8e0978dfff468c8db643d9f91965a1a0c443a18aca4ac144ad",
+      "derived": [
+        {
+          "namespace": "https://app.example",
+          "info": "settings",
+          "secretHex": "820cd4816c2ea21d96ef60a40665dc81289f3be8cd795af17809057b3cb783ea"
+        },
+        {
+          "namespace": "https://app.example",
+          "info": "drafts",
+          "secretHex": "2939ec489a64499ef2a98d50c1366dc8692da7ff5eddeebcaec74e6a268ab14d"
+        },
+        {
+          "namespace": "https://app.example:8443",
+          "info": "settings",
+          "secretHex": "007868d5c23933eb454d09df8412feedf32f568639a5029ca6df7758fc281cbd"
+        },
+        {
+          "namespace": "android:com.example.app",
+          "info": "settings",
+          "secretHex": "d0cdb4b15387d77031ff2161d6cc36c538feea7749e0cd7111308de8e9abcf6b"
+        },
+        {
+          "namespace": "https://app.example",
+          "info": "é🦀",
+          "secretHex": "ba1567913c6c454bf678dab443a1fc7f1ebbf3b5711febf2f0ad3ec15a5c5c58"
+        },
+        {
+          "namespace": "https://app.example",
+          "info": "ankh/v1/nostr",
+          "secretHex": "2f683764e4f1cdd24765be837b3f093944894a8530aa8576b512facf22978cdd"
+        }
+      ],
+      "nostr": {
+        "secretKeyHex": "cfe0c28f7a273414fb387cb32a097e9db6dd1684d593ffb4eee8495005d74533",
+        "publicKey": "7fdc9d372ace0426dfa67d10a708b08ddeccacca3718b12fb665a743da0d6fa0"
+      }
+    }
+  ]
+}

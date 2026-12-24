@@ -47,6 +47,10 @@ Requests and responses are channel messages
 | `decrypt` | `identity`, `record`, `definitions?` | the record, decrypted | unless allowed (§3) |
 | `issue` | `identity`, `publicKey`, `allow?`, `name?`, `until?` | a key record | always; optional |
 | `revoke` | `identity`, `publicKey`, `allow?`, `revoked`, `endorsed?` | a key record | always; optional |
+| `nostr-key` | `identity` | a Nostr public key, hex | unless allowed (§3); optional |
+| `nostr-sign` | `identity`, `event` | the signed event | unless allowed (§3); optional |
+| `nostr-encrypt` | `identity`, `publicKey`, `plaintext` | a NIP-44 payload | unless allowed (§3); optional |
+| `nostr-decrypt` | `identity`, `publicKey`, `ciphertext` | the plaintext | unless allowed (§3); optional |
 
 Unknown or unsupported methods are `unsupported`.
 
@@ -143,6 +147,12 @@ secret = HKDF-SHA256(ikm  = the identity's derivation key,
 - Derivation key: [02 §4](02-identity.md#4-managing-keys-non-normative).
   None: `unsupported`.
 - `info`: 1 to 256 characters, no NUL; else `invalid`.
+- `namespace` comes from the transport, never from `params`.
+- A client reaches only what is under `ankh/v1/derive`. Every other label
+  starting `ankh/v1/` is this specification's, such as `ankh/v1/nostr` (§2.7).
+  What a signer or system derives for itself from the derivation key MUST have
+  the `info` `"ankh/v1/signer" ‖ 0x00 ‖ UTF-8(name)`, with a `name` of its
+  choice.
 
 | Transport | `namespace` |
 | --- | --- |
@@ -217,6 +227,65 @@ place it was made for, and what's sealed says its own kind.
 - There's no method to encrypt or seal: it takes no secret, so clients do it
   ([06 §2](06-encryption.md#2-sealing)).
 
+### 2.7 Nostr
+
+Optional: a signer may give each identity one **Nostr key**, to sign
+[Nostr](https://github.com/nostr-protocol/nips) events with. Apps can then use
+what takes a Nostr signature, such as
+[Blossom](https://github.com/hzrd149/blossom/blob/master/buds/11.md) servers,
+or post to Nostr as well.
+
+By default its secret key is
+
+```
+HKDF-SHA256(ikm = the identity's derivation key, salt = "", info = "ankh/v1/nostr", length = 32)
+```
+
+- A signer that offers a default SHOULD use this one, so that every signer of
+  the identity has the same.
+- A signer MAY let the user set another, such as one they have on Nostr, or
+  have another Nostr signer do the work, or turn it off. The client isn't
+  told which. Other signers don't learn of it, so the signer SHOULD tell the
+  user to set the same there.
+- **No method gives the secret key.**
+- When an identity's Nostr key changes, the signer MUST forget every client's
+  permissions for these methods with that identity: they were given for the
+  old key.
+
+| Method | Does |
+| --- | --- |
+| `nostr-key` | Gives the public key: 32 bytes, lowercase hex |
+| `nostr-sign` | Signs an event ([NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md)) |
+| `nostr-encrypt` | Encrypts to `publicKey` ([NIP-44](https://github.com/nostr-protocol/nips/blob/master/44.md)) |
+| `nostr-decrypt` | Decrypts what was encrypted between the Nostr key and `publicKey` ([NIP-44](https://github.com/nostr-protocol/nips/blob/master/44.md)) |
+
+```json
+{ "id": "10", "method": "nostr-sign", "params": { "identity": "did:key:uoCQ1CJy…dKsw", "event": { "kind": 1, "created_at": 1797984000, "tags": [], "content": "Hello" } } }
+{ "id": "10", "result": { "id": "5c83…", "pubkey": "17162c92…", "kind": 1, "created_at": 1797984000, "tags": [], "content": "Hello", "sig": "908a…" } }
+```
+
+- `event` has `kind`, `created_at`, `tags` and `content`. `pubkey` is optional:
+  if it isn't the Nostr key, `key-changed`, whose `key` is the right one. The
+  signer ignores other members, `id` and `sig` among them.
+- The signer MUST check the event it returns: its `id`, its `sig`, that it's by
+  the Nostr key, and that the rest is as asked. If another signer made one that
+  fails, `unavailable`.
+- `publicKey` is a Nostr public key, in lowercase hex.
+- An identity with no Nostr key: `unsupported`. One whose key is with another
+  signer that doesn't answer: `unavailable`. A ciphertext that doesn't open:
+  `invalid`.
+- The key can change, so a client SHOULD go by the `pubkey` of the event it
+  gets, or send the one it expects.
+- **Asking.** The signer MUST say that it's for Nostr, and SHOULD show which
+  key. A kind 5 event deletes others, and the signer MUST say so. A kind 62
+  event asks relays to delete everything by the key
+  ([NIP-62](https://github.com/nostr-protocol/nips/blob/master/62.md)): the
+  signer MUST ask every time, and say so.
+
+The Nostr key proves nothing on Ankh: no record is signed with it, and that a
+signer has both doesn't show others that they're one person's. A client MUST
+NOT publish that they are unless the user asks it to.
+
 ## 3. Permissions
 
 | Permission | Allows, without asking |
@@ -228,6 +297,10 @@ place it was made for, and what's sealed says its own kind.
 | `{ "method": "decrypt", "kind": "<example-notes>" }` | `decrypt`, that kind, in any space or none, sealed or not |
 | `{ "method": "derive", "info": "settings" }` | `derive`, that `info` |
 | `{ "method": "derive" }` | `derive`, any `info` |
+| `{ "method": "nostr-sign", "kind": 24242 }` | `nostr-sign`, events of that kind number |
+| `{ "method": "nostr-encrypt" }` | `nostr-encrypt`, to anyone |
+| `{ "method": "nostr-decrypt" }` | `nostr-decrypt`, anything |
+| `{ "method": "nostr-key" }` | `nostr-key` |
 
 - **A request, not a grant.** The user MUST be able to turn any off before
   connecting; those are asked each time.
@@ -245,6 +318,13 @@ place it was made for, and what's sealed says its own kind.
   dropped. So `message`, not `wrap`: a client that reads messages doesn't get
   everything wrapped. **No permission covers every kind**, and a signer MUST NOT offer
   one. Permission to `sign` a kind doesn't let a client decrypt it.
+- **`nostr-sign`** needs a `kind`, an integer from 0 to 65535 other than 62
+  (§2.7), or the entry is dropped. No permission covers every kind, and a signer
+  MUST NOT offer one. For kind 5, it MUST say that it lets the client delete.
+- **`nostr-decrypt`** can't be narrowed: a NIP-44 payload doesn't say what it's
+  for. The signer MUST say that it opens all the user's private messages and
+  lists on Nostr.
+- Any `nostr-` permission also allows `nostr-key`.
 - When a permission's kind has a field with `deletes`
   ([04 §3.3](04-records.md#33-types)), the signer MUST say that it lets the
   client delete. It never covers deleting all of an identity's records (§2.3).
@@ -278,14 +358,29 @@ interface Ankh {
 
 interface AnkhSigner {
   readonly identity: string
+  readonly nostr?: NostrSigner
   sign(record: RecordTemplate, definition?: KindDefinition): Promise<AnkhRecord>
   decrypt(record: AnkhRecord, definitions?: KindDefinition[]): Promise<PlainRecord>
   derive(info: string): Promise<string>
   issue(params: { publicKey: string; allow?: Filter[]; name?: string; until?: string }): Promise<AnkhRecord>
   revoke(params: { publicKey: string; allow?: Filter[]; revoked: 'retired' | 'compromised'; endorsed?: string[] }): Promise<AnkhRecord>
 }
+
+interface NostrSigner {
+  getPublicKey(): Promise<string>
+  signEvent(event: NostrEventTemplate): Promise<NostrEvent>
+  nip44: {
+    encrypt(publicKey: string, plaintext: string): Promise<string>
+    decrypt(publicKey: string, ciphertext: string): Promise<string>
+  }
+}
 ```
 
+- `nostr` is §2.7's methods for that identity, in the form of
+  [NIP-07](https://github.com/nostr-protocol/nips/blob/master/07.md)'s
+  `window.nostr`, so what takes one takes the other. It's absent if the signer
+  has none of them. It's there for an identity with no Nostr key too, as
+  whether it has one takes asking; its methods then reject as `unsupported`.
 - `PlainRecord` has `{ $encrypted: … }` in the fields that were opened.
 - `signer(identity)` asks nothing, for an identity the page saved. It throws
   `TypeError` on a non-identity; a lost one fails on use with
@@ -399,4 +494,9 @@ Later `connect`s on the channel need no secret.
   one, so what it can publish is up to the key's `allow`
   ([03 §1.1](03-keys.md#11-limited-keys)). Signers SHOULD say so in `issue` when
   that takes in kinds with `confirm`.
+- **The Nostr key is as weak as Nostr.** Whoever breaks its curve can sign as it
+  and open what was encrypted to it. They learn nothing of the identity's keys:
+  the default is a hash of the derivation key, which can't be turned back.
+- `nostr-key` links the identity to a Nostr account for the client that asks,
+  and so does any event it signs. That's why it asks.
 - Remote: [09 §6](09-channels.md#6-security-considerations).

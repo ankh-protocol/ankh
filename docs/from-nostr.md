@@ -285,10 +285,17 @@ One interface, four transports ([07](../spec/07-signers.md)):
 | NIP-46 | `ankh+signer:`, `ankh+connect:` ([07 §8](../spec/07-signers.md#8-remote-signers)) |
 | NIP-55 | Android intents ([07 §7](../spec/07-signers.md#7-android)) |
 | NIP-5F | Unix sockets ([07 §6](../spec/07-signers.md#6-unix-sockets)) |
+| `window.nostr` | `ankh.signer(identity).nostr`, the same methods, if the signer has a Nostr key for the identity |
 | `getPublicKey()` | `connect()`; every call names an identity |
 | `signEvent` | `sign` |
 | `nip44.encrypt`, `nip44.decrypt` to yourself | the client encrypts, with the public key; `decrypt` takes a record and is allowed by kind ([07 §2.6](../spec/07-signers.md#26-decrypt)) |
 | `nip44.decrypt` twice, to open a gift wrap | `decrypt`, once, allowed by the kind inside ([07 §2.6](../spec/07-signers.md#26-decrypt)) |
+
+**You can keep your nsec.** A signer may have a Nostr key for each identity
+([07 §2.7](../spec/07-signers.md#27-nostr)): one derived for it, or yours if it
+lets you set it. Apps can then post to both, and use Blossom servers. It signs
+nothing on Ankh, and nothing yet proves to others that both are you
+([to do](todo.md#names)).
 
 ## Encryption
 
