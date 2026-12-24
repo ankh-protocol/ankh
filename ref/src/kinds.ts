@@ -810,6 +810,24 @@ export const ROOM_RECORD_DEFINITION: Definition = {
   },
 };
 
+/** kinds/channel-request.md: what an app that shows a pairing URI asks for, encrypted under the URI's secret, and found only by who has it. */
+export const CHANNEL_REQUEST_DEFINITION: Definition = {
+  name: 'channel-request',
+  storage: 'regular',
+  space: 'forbidden',
+  expires: 'required',
+  maxLifetime: 86400,
+  unlisted: 'body.locator',
+  body: {
+    type: 'object',
+    fields: {
+      locator: { ...LOCATOR, index: ['exact'] },
+      ciphertext: { type: 'base64url' },
+    },
+    required: ['locator', 'ciphertext'],
+  },
+};
+
 /** kinds/message.md: a message in a room. A later version is an edit, and one whose `state` is `deleted` is the last. */
 export const MESSAGE_DEFINITION: Definition = {
   name: 'message',
@@ -899,6 +917,7 @@ export const MESSAGE_REACTION_KIND = kindOf(MESSAGE_REACTION_DEFINITION);
 export const ROOM_LEAVE_KIND = kindOf(ROOM_LEAVE_DEFINITION);
 export const SITE_KIND = kindOf(SITE_DEFINITION);
 export const CHANNEL_MESSAGE_KIND = kindOf(CHANNEL_MESSAGE_DEFINITION);
+export const CHANNEL_REQUEST_KIND = kindOf(CHANNEL_REQUEST_DEFINITION);
 export const KIND_INFO_KIND = kindOf(KIND_INFO_DEFINITION);
 
 /** The protocol's own kinds by name, which every relay ships with (02 §9, 05 §4). */
@@ -929,6 +948,7 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   'room-leave': ROOM_LEAVE_DEFINITION,
   site: SITE_DEFINITION,
   'channel-message': CHANNEL_MESSAGE_DEFINITION,
+  'channel-request': CHANNEL_REQUEST_DEFINITION,
   'kind-info': KIND_INFO_DEFINITION,
 };
 

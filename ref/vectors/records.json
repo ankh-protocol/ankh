@@ -1,5 +1,5 @@
 {
-  "description": "Records validated against the key records in keys.json (04), knowing the protocol's own kinds (02 §9) and these kinds from kinds.json: post, comment, statement, note, article, profile, follow, reaction, repost, bookmark, ticket, listing, card, correction, kind-info, payment-methods, encryption-key, channel-message, wrap, room, room-record, message, message-reaction, room-leave, site, homes, notes. In facets, bodies with the facets a client shows of them (kinds/fields.md#facets), each with the text it covers.",
+  "description": "Records validated against the key records in keys.json (04), knowing the protocol's own kinds (02 §9) and these kinds from kinds.json: post, comment, statement, note, article, profile, follow, reaction, repost, bookmark, ticket, listing, card, correction, kind-info, payment-methods, encryption-key, channel-message, channel-request, wrap, room, room-record, message, message-reaction, room-leave, site, homes, notes. In facets, bodies with the facets a client shows of them (kinds/fields.md#facets), each with the text it covers.",
   "kinds": {
     "post": "bafkreid722xttif4wbmwtltb3gzghvqoztq7cxay4z26no7fbsegixeisu",
     "comment": "bafkreiaxrsqeldov55mg3auu7tmfp7fppof5r6r3ezdyl4rghr3xdpsy4u",
@@ -19,6 +19,7 @@
     "payment-methods": "bafkreierof6ocz3n2yjdufzirvseejmat6m44vs5zvly4t6crpqnn7ojlm",
     "encryption-key": "bafkreidfminih7m5he6p4wyax42g7vimlxhs2ks63tojnofhhg64aglc2i",
     "channel-message": "bafkreiccgsx3dcpmvasnyghmgtenkra26fryqvvx3ezuepnpqgpzttms64",
+    "channel-request": "bafkreifxxphbkxnnbtlbqlauwgpzgsdiz4t3ssrexpsklinisx2uyjmdn4",
     "wrap": "bafkreicgydnwckku547bccwn4ncantvhab3xbqq3sm64xjmwglfjhclxgm",
     "room": "bafkreiaixmq4m7jv2ns25kb3uniokkofb57d7fghol25damno4pjvsrsga",
     "room-record": "bafkreibsebfg5z4bamqikdmtwadkdz5dg343ytfsgman67zskiehzy6yke",
@@ -3910,6 +3911,26 @@
           "ciphertext": "hunNjpkRdd5qgRHzaCQwWybKUS-eL5xj5M1PJS2fHmzQIDKdAthOobpTSZeXba4rIkbT3OChAUtdYFEoy-1yJ_Ebvdou7kSq0eeLe-bmO-Q4h_iLZAUv7rJpAIQRLvzUy64SVvSEfM2-yocuBiichZZewJOno6IQp2Sv5o10MRcWZ4d_tJ0XkenQfj67e0eGAEGpePmTNQzf2-knBbOKD0UYBgOQ82zi4sw9Zlk78m72Umf-RvDQqpI61yEU3ZHq-bdzsY6HAxmIWip0AzPmk5rHN-j8i_eIkkiAiIZbOmlKV5_PFAGPSm7Z_zXkxFXqABwORoIwqKpOCWpRzgRY_en1raJBje-etP_fXssIyeJks2ukc8ULHK7cuvw2JcQ09hj8SRkG3voCwWUGvBAejHbYK_oJv-AVQtILJbFoRzKm_pAVtRHOMBBW2sLn7vuikb4qAVwlM1pWg6j02bdOO992HwU4-wWTLMQk-lfFpG_dbFEP2Ts9Gte2ZxkPFfN96qMD9y89KdMl3DaJUHtpbFTFtrefp0R2fkvEDBfASyZB7a-UcZoLE01QCiLsAInKOqe3Us2RFUudieK7VwIM0UgQbczcPQ7LSQybg7Xi-TBPpRwuzuePSuiG-1kgfxHrOcXYxtcEfIhEmEbsSVy9E7u-lU699-6LjNm6CkR3M0PPhFEH3_GDRx1xUn1R4MB-bgiIp6J9VZak-_ztKfXms8FiiFlpu1t2RUabNz6AuDBmNYkZc6LOevR_aTChfKNBVeV7qqrTAuqXN97V3jMgltKU7kuJJ_Blt_s0Nl-jfCZlQgESU5kyGXPd-QLsOR_nD8REjj1ZVVBHnmgvheZk8BZa6b894dUfqnzkspCwV_d0FF9nE13q715eixpgSj42fqlN1xSIUdpJEabKodYXQJTeIQzY1TTNWJrjOPvttkW0aiIxt5JAsq3z0Deize3sj3Yn-w041gQj5FHFjGuDmGThj2MDwUmcBpoHI03RCigDApjCTcKY-skan_foPwGuKLV31kCgKfScUlB574DKRjlzBZiQLA_Wq7TSESGiWAvrCT-DV8J1dB4s6XSD53iW7uVEmFGFuUwpmJE8t9RAY1ZB2dvPZZF_7YEmLSbKawWTfZOUggYQsE-SDZmwSo0DVZLeZ_DA9d1cdlP8c79MXzLmtynikYNSF2EcosGX6fq1b22uzDsqm682Gpnjf38x0Hm6YLkmgaDIhhY-v7Lo13ev3Qnn5E8fdxAIYGkqsbEeND3gLroBa6DjDoSS8h9BNbvfB93YIfsfemf7qs7Wm3ci51EdfoA3H9k5pIZwqD-YoilXpz63L4oy7bmrPqqtMmcO8itJaCFfDkRThh5g34u9BVMXduGzl4fL38KoG1Wn10Fte8bWq3yXThH9Qrt7XYy1ZtAk648X9B9LXitcrIR_s3xIvclfMDpO0AEDfP136aiu5owoLR9JnmB9dKZZRTdvNdSE_PeolmR5HnE9QCoRmjkXlXV9CSItanm3LksI2Yf04lSbj63A5Vxgvkfodn_kidPh4VroC8TJ-1sDS6C89YlIkvhEaMhcIhC-FyEVKLhNzCLql521ITp3aML4OyGrpUJrr9T3N7UUBEFcxOglu2zGo6LFNEc3HOYvcj8SE-jvjIfTblwudrNh24whFQMTKv7kFnmc-40YHkZzRh_2UqKFCwMJ3cjAQYTo"
         },
         "sig": "ObUl4KzR8mAlrFpZNHZmmR8ly2rnkSKy61OwWoT8ymoirgKF5Qy96TyfN4SttnmxVrLbxKUkLjKjmmbtSTu8yxmWQgTNDqa5LoAp2SYSC5-u12ObhpZ1HO7MRFYZAESSlMqJqZKerfYtgC-vdTxfLZR0Lc9ruM9jdedGnPtX_RrLZrxYgULu9pNWyXBiE35MjYk46dZVa7z3kiY5x77iEPnFh1mycyFxPUmO3ehyHkpeTzhSF_SbsYH_bgmTNIGhbRTDfCeZuVsotMMtNgaee6SAFbotr4GphB6OXMHcjCPQTHD66rElBd0cg2ZBE3yvExRBYn_9jdMGr_NOcyhV_ivTFpawT79RkURNnK4fv1G6SulbHUOMzkua_TKFhkjRLJ5RmmiH_Znqn51pFUhiK82fGXVrdHb9IjELrafrT88K_dy5saqM72F_z5_NdhZhSoIUsiTgaynp7pzit2wLZJHuYFCG_fJGE68PjjvLkvCEO4urbt1ZO2DciT96ES3Ok3OTWE423ArkyKwhWkzrPO0qmeqTjaTlO5zaIlyw6p8W4SJWXjqCbvE9_4aN0ChU5ovog_xeeXIdiSUZ1X-L1c-r1Sk8yjBrMShJxmIxcSjhsnPbHOO5s1hNXVr_xZ96uGSVme3DjH0E4UDLb8SAz9HkDbXVje-Od46O65PkPN24DvucZicxNDfegJVskqig4xUFQ6EKLMhhDX2nw9u-ZnQDawRK6W07RGXNNLJB2o6pBlEHPWMF9bXSMlAz0zO-9_F7dkte7ziEL78Dp9sMr8IaTDpRLTE77cW0r3KAuUz-Gj_aSk0cWVejYYB-M07NLratpMv6AGxvnW4Ly3XhWpOmQdqctA5VMru2HRzEiOQqCNQAAAAAAAAA"
+      },
+      "expected": {
+        "valid": true,
+        "signer": "bafkreic77vkeu5fm44m3djfmxg2xkfiqjmo47xb6bvmfmjfzstphuytnja"
+      }
+    },
+    {
+      "name": "what the app asks for in its pairing URI, encrypted with the URI's secret (encryption.json opens it): valid",
+      "record": {
+        "id": "bafkreifeem2gs2righrsrkoqxbpiig26rfxwueanibxnhd5jxde744dk6m",
+        "author": "did:key:uoCQwx_sMg3lIEdWg4tJ21mndc2yLyRULKPPyTi7VJswV4A",
+        "key": "bafkreic77vkeu5fm44m3djfmxg2xkfiqjmo47xb6bvmfmjfzstphuytnja",
+        "kind": "bafkreifxxphbkxnnbtlbqlauwgpzgsdiz4t3ssrexpsklinisx2uyjmdn4",
+        "published": "2025-12-07T00:11:40.050Z",
+        "expires": "2025-12-07T00:21:40.050Z",
+        "body": {
+          "locator": "76Fopt0GxZcSGtrrIapI5X08Z4LTtlWFlmHc5PibCv8",
+          "ciphertext": "wGyEegnKcKRTNGqLwfdFTRL2Sv-3Qbm8Qm8npb7wmVe9tek-Bqs0q09X3ZirUwNFVZY5eSixy34nAk098OtbBKtGlAYC4HOEydQPPJ4TISXRsP9ZXooJ-XT0KIPxMqopA4VIJkKUTjFjBxIoS9-iia1hLSeePervUp0kGv8dQQTyujfsWJgNF4y27j8O_jTzCkl0K4l1GFzZuT8pQ3Ee_9wqSiKw2PkoEcMyUiy-uU4NOhrAb6TrCBsm_h9fUNN-hE0t8swCoVZzHN3hNRSpJ2f4rdtMscXmXq3D96JQXKEHgf6wQZThM54Sr1iDiqHgtLkgcsc382pax6qtVIbjsnM6Lo27-yMhZHzmx7JrIvEj4Q6FAzxQRpwXvfy04nXkhTAthHvwAP_Et1r6GWz_Pepm03zulN4QTCz1FT6cEYncYUvOVUSsyX7ILWChiUrAj5BvglnnR-JAhaLNsFFtVew3QR5TQ-hFVnervr9zYC5jND8MJwgxmf6FCT9H7pllAOwSKcvI2nssvDo2eUEkLuMCtGmi0BuyK9vj4rPcOV5f2nKzs3_v_-tsiaBFqAUNfRaAQE1Q81nuCs8tk5piy8IFw545pc7ZndOwP0585LemtOnWo2g_D8jR8QHcZ3qpGAf90CmeVuyAT7T3Xs790J0lqwD5Wals20wK81MmZPnPCu21eyXjX7vaYA-fuZffdSWCGLwEyVnsIf_VgHPGGFp4zfo29RagEo4utMk7JEmNBYMWhn_Lbn1egX-DCsedUiwnUxe9EiIHbFtSIuUxbNzaH_eRjdT2ZQFeb0mfRKRbiW-sybDwH5Wnh51_FwJggaLxZrs_cSDXkrnCWRgHk5W_9ntMh2EAeeRigDg-TcQ0gtCC1LKxT-WLCx4aaEuuVoDnpSv7br0kHJpierPatdCxLrdTkuJsgTSw4xadWz0LksmGtaiCYf2X6VznN9ksXGj7VDIairjb4ozpce38Mm50bXo1Nce_-fwUsqzeok10FbqLCg5Bq7qLAlbmqhWZhpmq3eWwxEroM_2k1ZGwnp5ZYKQQQGWb7bDdUsyEmDE9bwMNyRGeWs5nXF9CXagxAayQO2YH7deQW31_Dn-T_e7NG_nJ8gKYSu7ZeuHOd3DCS2Ry29IGtpTJBHumK8tAugtUQuxbEVvrn_df9nXLhCNcMWs_Zz-iJH71KHlj9Z5IO598oddRKuNi8Yl9-ZgJBcavYG3qURldQe6wS8b9qZ-078Xs_v5zygnFiRiykQY6nKq7AReVu-5E6k1en5JpObcsbwiKkynxVvJBjxaBhi-dqDvXQHrGzBSLxp0sF8KKqPSZASWuVa3b1oyJXcQ4Epa6AokKtBvkYGeoyxXwCk_LO6PUaTA-IJZTgdf2QFJykIsO29GFnitn9TVZHar0TkdEkdOb7nw"
+        },
+        "sig": "ObNcr_fdGvwgevJFQreNWwIfXkd6zOKlvM4TCEN7IwgSJ5bBfBgsnJ3l7igNxpdISJXJU83jr15U_1bu_cEyiTOVH9QUTPIxxnJccO5LcvxevoNVc-EzGVqa7Sk13RbMwyFxPsIImMTeJXtO7meskPjygq8qUaM6dzQRScUhaoNkM9HnNZJpYbGCP8qjCvkwpJ9IXkEkVeYsGtTconC-S4vvQFR40tkCszIPHuS6eF6CLnPMhYOKJm8dieB98XZDnVid6tUL3gcPQVcwhkGXdE4pIEZNJHOaLFP-bz57Z7i-fGKRBcom9c-2OOYW24KzgCMELmsk1f7p8vU_X0eFoagLIpclMh3WqYYxUp9ZqOhN9ba-F3s5mS6ashLXIbTlFaBypJDp7kSBG7rqa8F53s5KKmflu-4VHrfm3sIteeIQdE-j0wxyqE9u4Nm2me6WPjaB_LXlw5KSaD5KmOxaRyOupPHhKRnvjKkRBX2XMvntQmTGklga9dvJr9bmsP_VMnWMvAzPuBO1uReFKwp2lbbsuZX6Jo1G-JqsM3z7SDsaOA_pnei7bRXdiErfFMajfqnKTgbRoas5-pkFtUnuVL1fuR_Buzuw4imLxBiOPL9WZq7zBghVqxUyMo_yM0vv-4k4k_7V5CITo8YqDWav6-ySn6adNzrVsmR3sKxE95KhEWTAgBHYMqkNTDEU9mb9bYswSUGGMWT1FWByheJ_zsYU3bz6AaFhrnFvCKuu3v6_52bMsGJEPvCeqkWK_cDkXFU9Pf-Yt_pgcqCZ-6SB02O3RCnNJROZj6D15ipNNccEp0myZLYtY1lxBS8Ym6sePsx17_D4ksU5jCRuXVceeO59Xd_btuBQILDqfNscttfIAAAAAAAAAAAA"
       },
       "expected": {
         "valid": true,

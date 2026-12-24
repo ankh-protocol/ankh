@@ -756,8 +756,8 @@ and is refused without them, even by a relay that has them**
 - A deletion's addresses need theirs too: whether an address may be deleted is
   for its kind to say.
 
-The cost is upload. Definitions of the kinds defined here are 0.2 to
-4.3 KB, 0.15 to 0.8 KB compressed, and a post's is larger than most posts.
+The cost is upload. Definitions of the kinds defined here are 0.1 to
+6.3 KB, 0.1 to 1 KB compressed, and a post's is larger than most posts.
 Readers never pay it: queries send no definitions, and each is fetched once
 and cached for good. A relay that knows a kind only hashes its definition.
 
@@ -1466,6 +1466,33 @@ stored once, which tells the server who has a file it knows.
   envelope for signers, wallets and services, with one identity per side.
 
 Rejected: per-transport APIs, and the signer filling in time and slot.
+
+### A pairing URI holds no request
+
+**What an app asks for when it pairs is on the relay, encrypted with the URI's
+secret** ([Channel request](../kinds/channel-request.md)).
+
+- People scan these from a screen, so they have to stay small: an identity, a
+  relay and a secret. Each permission has a kind's id, of 59 characters, and
+  needs the kind's definition, of up to 6.3 KB.
+- The app has published its key records there already, so it's one more record.
+- It's there before the URI is shown. On a phone, opening the signer often
+  suspends the app, which then couldn't send anything until the user went back.
+- The user is asked once, with all of it in view.
+- It's one form for every protocol, and the same request a client sends when
+  the service shows the URI.
+- It takes only the secret to open, since the app doesn't know yet who will.
+  That's 256 random bits, so nothing here is for a quantum computer to break.
+
+The cost: the signer fetches a record before it can ask.
+
+Rejected:
+
+- Permissions in the URI, as Nostr's `nostrconnect:` has them: a long list makes
+  a code no camera reads, and definitions don't fit at all.
+- Asking for permissions after pairing: a second question, to a user who has
+  just answered one.
+- The app sending its request once the signer has answered: it may be suspended.
 
 ### Signers say which methods they have
 

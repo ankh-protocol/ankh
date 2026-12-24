@@ -7,6 +7,7 @@ export * from './publish.ts';
 export * from './record.ts';
 export * from './sealed.ts';
 export * from './rooms.ts';
+export * from './channels.ts';
 export * from './encrypted.ts';
 export * from './derive.ts';
 export * from './files.ts';

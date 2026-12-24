@@ -298,7 +298,7 @@ One interface, however it's reached ([12](../spec/12-signers.md)):
 | Nostr | Ankh |
 | --- | --- |
 | NIP-07 | `window.ankh` ([12 §5](../spec/12-signers.md#5-browsers)) |
-| NIP-46 | `ankh+signer:`, `ankh+connect:` ([Remote signers](../kinds/channel-message.md#remote-signers)) |
+| NIP-46 | `ankh+signer:`, `ankh+connect:` ([Remote signers](../kinds/channel-message.md#remote-signers)). What an app asks for isn't in its URI, but on the relay, encrypted ([Channel request](../kinds/channel-request.md)) |
 | NIP-55 | Android intents ([12 §7](../spec/12-signers.md#7-android)) |
 | NIP-5F | Unix sockets ([12 §6](../spec/12-signers.md#6-unix-sockets)) |
 | `window.nostr` | `ankh.signer(identity).nostr`, the same methods, if the signer has a Nostr key for the identity |

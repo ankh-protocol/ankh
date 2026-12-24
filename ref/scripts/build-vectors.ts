@@ -33,6 +33,7 @@ import { decryptRecord, encryptRecord, encryptValue } from '../src/encrypted.ts'
 import { derivationKey, deriveSecret, nostrKeyPair } from '../src/derive.ts';
 import { decryptFile, encryptedFileSize, encryptFile, FILE_CHUNK } from '../src/files.ts';
 import { box, createWrap, padded, sealRecord, type Randomness } from '../src/sealed.ts';
+import { channelRequestLocator, createChannelRequest, openChannelRequest } from '../src/channels.ts';
 import { createRoomRecord, openRoomRecord, roomKey, roomLocator } from '../src/rooms.ts';
 import { checkRegistration, encryptPush, PUSH_BODY_BYTES, pushMessage, registrationId, vapidHeader, vapidPublicKey, type PushTarget } from '../src/push.ts';
 import { p256 } from '@noble/curves/nist.js';
@@ -41,7 +42,7 @@ import { at, DEFINITIONS, kem, key, makeIdentity, reacting, root, seed, subjectS
 type Who = ReturnType<typeof makeIdentity>;
 
 /** The kinds records.json lists, for verifiers that don't have them built in (05 §4). */
-const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'repost', 'bookmark', 'ticket', 'listing', 'card', 'correction', 'kind-info', 'payment-methods', 'encryption-key', 'channel-message', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'room-leave', 'site', 'homes', 'notes'] as const;
+const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'repost', 'bookmark', 'ticket', 'listing', 'card', 'correction', 'kind-info', 'payment-methods', 'encryption-key', 'channel-message', 'channel-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'room-leave', 'site', 'homes', 'notes'] as const;
 /** Their definitions: the tests' kinds, and the rest of the spec's that the records use. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
@@ -49,6 +50,7 @@ const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definit
   'payment-methods': ALL_DEFINITIONS['payment-methods']!,
   'encryption-key': ALL_DEFINITIONS['encryption-key']!,
   'channel-message': ALL_DEFINITIONS['channel-message']!,
+  'channel-request': ALL_DEFINITIONS['channel-request']!,
   wrap: ALL_DEFINITIONS.wrap!,
   room: ALL_DEFINITIONS.room!,
   'room-record': ALL_DEFINITIONS['room-record']!,
@@ -1118,6 +1120,7 @@ function keyVectors() {
       name: 'a channel message from an app\'s connection identity to a signer\'s, expiring ten minutes after it was made, naming the encryption key it\'s sealed to, its ciphertext stand-in bytes the length a sealed sign request would be: valid',
       record: channelMessage,
     },
+    { name: 'what the app asks for in its pairing URI, encrypted with the URI\'s secret (encryption.json opens it): valid', record: pairing().record },
     // Records by nobody (01 §6), the room wraps carry (kinds/wrap.md, kinds/room.md), and what is said in it.
     { name: `a wrap to Ivy, by nobody, its key and sig null, naming the kind it carries and the key it's sealed to, sealed (encryption.json opens it): valid`, record: wrapToIvy },
     { name: 'a wrap to Heidi of the same room, for her other devices: valid', record: wrapToHeidi },
@@ -1305,6 +1308,8 @@ function keyVectors() {
     { name: 'wraps sealed to Ivy\'s encryption key, asked by Ivy', query: { where: { kind: K.wrap, 'body.key': keySlot(ivy.identity, kem('vector/ivy').key) } }, as: ivy.identity },
     { name: 'what is said in a room, asked anonymously by its locator', query: { where: { kind: K['room-record'], 'body.locator': locator } } },
     { name: 'the same, by $in', query: { where: { kind: { $in: [K['room-record'], K.post] }, 'body.locator': { $in: [locator, roomLocator(b64u.encode(seed('vector/room/other', 32)))] } } } },
+    { name: 'what an app asks for, asked anonymously by its pairing URI\'s identity and the locator its secret gives', query: { where: { kind: K['channel-request'], author: app.identity, 'body.locator': channelRequestLocator(pairing().secret) } } },
+    { name: 'the same without the locator: none', query: { where: { kind: K['channel-request'], author: app.identity } } },
     { name: 'every room record: none, as an unlisted kind\'s are found only by the value they\'re at', query: { where: { kind: K['room-record'] } } },
     { name: 'room records by whether they have a locator: none, as that names no value', query: { where: { kind: K['room-record'], 'body.locator': { $exists: true } } } },
     { name: 'a room record by its id: none', query: { where: { id: roomRecord.id } } },
@@ -1586,6 +1591,50 @@ function lunch() {
   return { room, locator, message, reaction, leave, wrapToIvy, wrapToHeidi, roomRecord, roomRecordFromIvy };
 }
 
+/** An app's pairing URI, and what it asks a signer for (kinds/channel-request.md). */
+function pairing() {
+  const app = makeIdentity('vector/app');
+  const secret = b64u.encode(seed('vector/channel/secret', 32));
+  const request = {
+    id: '1',
+    method: 'connect',
+    params: {
+      client: { name: 'Example', url: 'https://app.example' },
+      permissions: [{ method: 'sign', kind: K.note }, { method: 'decrypt', kind: K.notes }],
+      definitions: [VECTOR_DEFINITIONS.note, VECTOR_DEFINITIONS.notes],
+    },
+  };
+  const make = (holds: unknown) => createChannelRequest(holds as typeof request, { author: app.identity, signer: app.signing(0), secret, published: at(700_050), expires: at(1_300_050), nonce: seed('vector/channel/nonce', 24) });
+  const uri = `ankh+connect:${app.identity}?protocol=signer&relay=${encodeURIComponent('https://relay.example.com')}&secret=${secret}`;
+  return { uri, identity: app.identity, secret, request, make, record: make(request) };
+}
+
+/** kinds/channel-request.md: requests that open with a pairing URI's secret, or don't. */
+function channelRequestVectors() {
+  const { uri, identity, secret, request, make, record } = pairing();
+  const fails = (name: string, e: AnkhRecord, by = secret, from = identity) => {
+    try {
+      openChannelRequest(e, from, by);
+    } catch (err) {
+      if (!(err as Error).message.startsWith('invalid: ')) throw err;
+      return { name, valid: false, identity: from, secret: by, record: e };
+    }
+    throw new Error(`${name}: should be refused`);
+  };
+  const ivy = makeIdentity('vector/ivy');
+  return {
+    uri,
+    locator: channelRequestLocator(secret),
+    cases: [
+      { name: 'an app\'s connect, with the definitions of the kinds it wants', valid: true, identity, secret, record, holds: openChannelRequest(record, identity, secret) },
+      fails('with another secret', record, b64u.encode(seed('vector/channel/other', 32))),
+      fails('by another identity than the URI has', createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: K['channel-request'], published: record.published, expires: record.expires!, body: record.body })),
+      fails('the same, by a URI with that identity: it was encrypted for another author', createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: K['channel-request'], published: record.published, expires: record.expires!, body: record.body }), secret, ivy.identity),
+      fails('one that holds no request, as it has no id', make({ method: request.method, params: request.params })),
+    ],
+  };
+}
+
 /** kinds/room.md, kinds/room-record.md: versions of a group, and records in them that open, or don't. */
 function roomVectors() {
   const [heidi, ivy, judy] = ['heidi', 'ivy', 'judy'].map((n) => makeIdentity(`vector/${n}`)) as [Who, Who, Who];
@@ -1723,7 +1772,7 @@ function encryptionVectors() {
   const bare = createRecord({ author: heidi, signer: author.signing(1), kind: K.statement, published: at(710_000), body: { content: 'Lunch on Friday?' } });
   const toHerself = createRecord({ author: heidi, signer: author.signing(1), kind: K.room, slot: heidi, updated: at(709_000), body: { ...room.body, members: [heidi] } });
   return {
-    description: 'Records with encrypted and sealed fields (02 §5.19), and what a signer holding identity decrypts them to (12 §2.7), with the kinds a client must be allowed to decrypt, or that it refuses them as invalid. definitions are those of the kinds they use. decapsulationKeysHex are the X-Wing decapsulation keys, by the CID of each one\'s public key, by which records name it (11 §2). Records with encrypted fields are given only as far as opening them needs. X-Wing\'s randomness and nonces are fixed here; real ones MUST be random. In files, encrypted files (11 §3): the secret and size a record gives, the file, or fill, the byte it repeats size times, and what it\'s encrypted to, with its length and CID; and ones that don\'t open, invalid but where unsupported. In rooms, versions of a group (kinds/room.md), each with its locator and key, and records in them (kinds/room-record.md): the version whose secret each is opened with, and what it holds, or that it\'s refused as invalid.',
+    description: 'Records with encrypted and sealed fields (02 §5.19), and what a signer holding identity decrypts them to (12 §2.7), with the kinds a client must be allowed to decrypt, or that it refuses them as invalid. definitions are those of the kinds they use. decapsulationKeysHex are the X-Wing decapsulation keys, by the CID of each one\'s public key, by which records name it (11 §2). Records with encrypted fields are given only as far as opening them needs. X-Wing\'s randomness and nonces are fixed here; real ones MUST be random. In files, encrypted files (11 §3): the secret and size a record gives, the file, or fill, the byte it repeats size times, and what it\'s encrypted to, with its length and CID; and ones that don\'t open, invalid but where unsupported. In rooms, versions of a group (kinds/room.md), each with its locator and key, and records in them (kinds/room-record.md): the version whose secret each is opened with, and what it holds, or that it\'s refused as invalid. In channelRequests, a pairing URI and its request\'s locator (kinds/channel-request.md), and records opened with a URI\'s identity and secret: what each holds, or that it\'s refused as invalid.',
     decapsulationKeysHex: Object.fromEntries(names.map((n) => [keyOf(n), hex(kem(n).secretKey)])),
     definitions,
     cases: [
@@ -1749,6 +1798,7 @@ function encryptionVectors() {
     ],
     files: fileVectors(),
     rooms: roomVectors(),
+    channelRequests: channelRequestVectors(),
   };
 }
 

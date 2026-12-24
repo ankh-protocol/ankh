@@ -260,6 +260,7 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | --- | --- | --- |
 | `auth` | Who a request is from | [07 §1](../spec/07-authentication.md#1-the-auth-record) |
 | `channel-message` | A request or answer between programs | [Channel message](../kinds/channel-message.md) |
+| `channel-request` | What an app asks for in a pairing URI | [Channel request](../kinds/channel-request.md) |
 | `comment` | An answer to anything | [Comment](../kinds/comment.md) |
 | `deletion` | A deletion of records | [04 §5](../spec/04-versions.md#5-deletion) |
 | `encryption-key` | The key to encrypt to | [11 §1](../spec/11-encryption.md#1-encryption-keys) |

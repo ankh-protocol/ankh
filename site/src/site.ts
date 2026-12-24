@@ -88,6 +88,7 @@ export const PAGES: (Part | Page | Group)[] = [
     pages: [
       { src: 'kinds/site.md', path: '/kinds/site/' },
       { src: 'kinds/channel-message.md', path: '/kinds/channel-message/' },
+      { src: 'kinds/channel-request.md', path: '/kinds/channel-request/' },
       { src: 'kinds/kind-info.md', path: '/kinds/kind-info/' },
     ],
   },

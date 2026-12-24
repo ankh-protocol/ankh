@@ -25,6 +25,7 @@ import {
   REPOST_KIND,
   SITE_KIND,
   CHANNEL_MESSAGE_KIND,
+  CHANNEL_REQUEST_KIND,
   MESSAGE_KIND,
   MESSAGE_REACTION_KIND,
   ROOM_KIND,
@@ -68,6 +69,7 @@ test('the kinds the spec defines have the ids it lists (kinds/README.md)', () =>
   assert.equal(PAYMENT_METHODS_KIND, 'bafkreierof6ocz3n2yjdufzirvseejmat6m44vs5zvly4t6crpqnn7ojlm');
   assert.equal(ENCRYPTION_KEY_KIND, 'bafkreidfminih7m5he6p4wyax42g7vimlxhs2ks63tojnofhhg64aglc2i');
   assert.equal(CHANNEL_MESSAGE_KIND, 'bafkreiccgsx3dcpmvasnyghmgtenkra26fryqvvx3ezuepnpqgpzttms64');
+  assert.equal(CHANNEL_REQUEST_KIND, 'bafkreifxxphbkxnnbtlbqlauwgpzgsdiz4t3ssrexpsklinisx2uyjmdn4');
   assert.equal(WRAP_KIND, 'bafkreicgydnwckku547bccwn4ncantvhab3xbqq3sm64xjmwglfjhclxgm');
   assert.equal(MESSAGE_KIND, 'bafkreigclojwo7dn3eb4dbujdgu2vk5tjf7gafuinnxjen6xnzqqdnxvmu');
   assert.equal(ROOM_KIND, 'bafkreiaixmq4m7jv2ns25kb3uniokkofb57d7fghol25damno4pjvsrsga');

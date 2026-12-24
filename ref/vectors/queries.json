@@ -1337,6 +1337,27 @@
       ]
     },
     {
+      "name": "what an app asks for, asked anonymously by its pairing URI's identity and the locator its secret gives",
+      "query": {
+        "where": {
+          "kind": "bafkreifxxphbkxnnbtlbqlauwgpzgsdiz4t3ssrexpsklinisx2uyjmdn4",
+          "author": "did:key:uoCQwx_sMg3lIEdWg4tJ21mndc2yLyRULKPPyTi7VJswV4A",
+          "body.locator": "76Fopt0GxZcSGtrrIapI5X08Z4LTtlWFlmHc5PibCv8"
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "the same without the locator: none",
+      "query": {
+        "where": {
+          "kind": "bafkreifxxphbkxnnbtlbqlauwgpzgsdiz4t3ssrexpsklinisx2uyjmdn4",
+          "author": "did:key:uoCQwx_sMg3lIEdWg4tJ21mndc2yLyRULKPPyTi7VJswV4A"
+        }
+      },
+      "expected": []
+    },
+    {
       "name": "every room record: none, as an unlisted kind's are found only by the value they're at",
       "query": {
         "where": {
