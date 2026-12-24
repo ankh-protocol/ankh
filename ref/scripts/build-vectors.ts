@@ -1225,6 +1225,32 @@ function keyVectors() {
     { name: 'whole records with meta values: their size and work', query: { where: { kind: K.post }, fields: { 'meta.bytes': 1, 'meta.work': 1 } } },
     { name: 'ids and relevance of a full-text search, best first', query: { where: { $text: 'laptop hello' }, sort: { 'meta.score': -1 }, fields: { id: 1, 'meta.score': 1 } } },
   ].map((q) => ({ ...q, expected: store.answer(q.query) }));
+  // Pages with what their includes find (05 §2.9), as ids: the records', and the included ones', in the order sent.
+  const profiles = { where: { kind: K.profile, slot: '', author: { $in: { $select: 'author' } } } };
+  const keys = { where: { kind: KEY_KIND, slot: { $in: { $select: 'key' } } }, versions: 'all' };
+  const parents = { where: { 'meta.uri': { $in: { $select: 'body.parent' } } } };
+  const pages = [
+    { name: 'posts with their authors\' profiles, and the keys of both, every version', query: { where: { kind: K.post }, include: [profiles, keys] } },
+    { name: 'comments with what they answer, by its URI, if a record, and then the keys of both', query: { where: { kind: K.comment }, include: [parents, keys] } },
+    { name: 'the same, the keys first: only those of the page, as an include sees only what is before it', query: { where: { kind: K.comment }, include: [keys, parents] } },
+    { name: 'posts with Heidi\'s reactions to them: slots, by one author', query: { where: { kind: K.post }, include: [{ where: { kind: K.reaction, author: id, slot: { $in: { $select: 'meta.address' } } } }] } },
+    { name: 'Heidi\'s key records with their keys: none, as her root signed them', query: { where: { kind: KEY_KIND, author: id }, include: [keys] } },
+    { name: 'wraps to Ivy with their keys, asked by Ivy: none, as the key of a record by nobody is null', query: { where: { kind: K.wrap }, include: [keys] }, as: ivy.identity },
+  ].map((q: { name: string; query: Record<string, unknown>; as?: string }) => {
+    const page = store.page(q.query, { viewer: q.as });
+    return { ...q, expected: { records: page.records.map((e) => e.id), included: page.included!.map((e) => e.id) } };
+  });
+  // Queries whose includes aren't lookups, or are malformed (05 §2.9).
+  const invalid = [
+    { name: 'an include of the comments on each post: any number of them', query: { where: { kind: K.post }, include: [{ where: { kind: K.comment, 'body.parent': { $in: { $select: 'meta.uri' } } } }] } },
+    { name: 'an include by author without a slot', query: { where: { kind: K.post }, include: [{ where: { kind: K.profile, author: { $in: { $select: 'author' } } } }] } },
+    { name: 'an include by slot without an author, in a kind whose slots aren\'t made from theirs', query: { where: { kind: K.post }, include: [{ where: { kind: K.reaction, slot: { $in: { $select: 'meta.address' } } } }] } },
+    { name: 'an include that selects nothing', query: { where: { kind: K.post }, include: [{ where: { kind: K.profile, slot: '', author: id } }] } },
+    { name: 'an include that selects inside $and', query: { where: { kind: K.post }, include: [{ where: { $and: [{ id: { $in: { $select: 'body.quote' } } }] } }] } },
+    { name: 'an include with a limit', query: { where: { kind: K.post }, include: [{ ...profiles, limit: 1 }] } },
+    { name: 'no includes', query: { where: { kind: K.post }, include: [] } },
+    { name: '$select without $from in a query\'s own where', query: { where: { author: { $in: { $select: 'author' } } } } },
+  ];
   // Counts over the same store (05 §2.6).
   const counts = [
     { name: 'current posts: one per address', query: { where: { kind: K.post } } },
@@ -1389,10 +1415,12 @@ function keyVectors() {
     },
     queriesFile: {
       description:
-        'Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; and counts (05 §2.6) over the same store; and requests to publish (05 §2.1): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the kinds 04 §7 lists and the index modes 04 §3.4 defines, with what the relay answers; and publishing into spaces (10 §6.1): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers; and challenges (05 §4.1): steps sent in order to another fresh store holding the same, asking the work in challengeWork, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (10 §6.2) and of kinds with readers (05 §2.8); one without is anonymous.',
+        'Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with include (05 §2.9), as the ids of their records and of those included, in order; queries whose includes are invalid; and counts (05 §2.6) over the same store; and requests to publish (05 §2.1): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the kinds 04 §7 lists and the index modes 04 §3.4 defines, with what the relay answers; and publishing into spaces (10 §6.1): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers; and challenges (05 §4.1): steps sent in order to another fresh store holding the same, asking the work in challengeWork, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query, page or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (10 §6.2) and of kinds with readers (05 §2.8); one without is anonymous.',
       now: at(20_000_000_000),
       queries,
       answers,
+      pages,
+      invalid,
       counts,
       judyKey,
       requests,

@@ -29,6 +29,20 @@ export interface Query {
   versions?: 'current' | 'all';
   fields?: Fields;
   accept?: AcceptQuery;
+  /** Records to send with the ones it matches, found by values in them (05 §2.9). */
+  include?: Include[];
+}
+
+/** `$in` a page's own values: a subquery without `$from` (05 §2.9). */
+export interface PageValues {
+  $select: string;
+}
+
+/** Records a query sends besides those it matches (05 §2.9): a filter with one condition `$in` a `PageValues`. */
+export interface Include {
+  where: Filter;
+  versions?: 'current' | 'all';
+  fields?: Fields;
 }
 
 /**
@@ -133,6 +147,8 @@ export interface QueryLimits {
   maxSubqueryDepth: number;
   maxSubqueries: number;
   maxSubqueryValues: number;
+  maxIncludes: number;
+  maxIncluded: number;
 }
 
 export const DEFAULT_LIMITS: QueryLimits = {
@@ -140,6 +156,8 @@ export const DEFAULT_LIMITS: QueryLimits = {
   maxSubqueryDepth: 2,
   maxSubqueries: 4,
   maxSubqueryValues: 10_000,
+  maxIncludes: 8,
+  maxIncluded: 1_000,
 };
 
 /** The sort for relevance, with `$text` (05 §2.2). */
@@ -306,6 +324,71 @@ function checkSubquery(s: Subquery, c: Check): void {
   checkFilter(s.$from, { ...c, depth: c.depth + 1 });
 }
 
+/** The values of a record at a path that a subquery or an include selects, arrays by their elements (05 §2.3). */
+export function selected(e: AnkhRecord, path: string, meta: MetaOf = recordMeta): Scalar[] {
+  return leaves(valuesOf(e, path, false, meta)).filter(isScalar);
+}
+
+function isPageValues(x: unknown): x is PageValues {
+  return isObject(x) && '$select' in x && !('$from' in x);
+}
+
+/** An include taken apart (05 §2.9): the path it looks up, the one it selects, and its filter without that condition. */
+export interface Lookup {
+  path: string;
+  select: string;
+  where: Filter;
+}
+
+/** Take an include's filter apart. Throws `invalid:` unless exactly one condition, at its top level, is `$in` the page's values. */
+export function lookupOf(where: Filter): Lookup {
+  const found = Object.entries(where).filter(([, v]) => isObject(v) && isPageValues(v.$in));
+  if (found.length !== 1) fail('invalid', 'an include has one condition, at the top level of its where, that is $in the values its $select finds, with no $from');
+  const [path, ops] = found[0] as [string, { $in: PageValues } & Record<string, unknown>];
+  const { $in, ...others } = ops;
+  const { [path]: _, ...rest } = where;
+  return { path, select: $in.$select, where: Object.keys(others).length > 0 ? { ...rest, [path]: others } : rest };
+}
+
+/** The filter that looks up these values: the include's, with them in place of its `$select`. */
+export function lookupFilter(l: Lookup, values: Scalar[]): Filter {
+  return { ...l.where, [l.path]: { ...(l.where[l.path] as Record<string, unknown> | undefined), $in: values } };
+}
+
+/** Does a condition name one value: the value, or `$eq` with it? */
+function namesOne(v: unknown): boolean {
+  return typeof v === 'string' || (isObject(v) && typeof v.$eq === 'string');
+}
+
+/**
+ * Validate an include (05 §2.9). It's a lookup: each value finds at most one
+ * address, or one record. By `slot` alone it does only in a kind whose slots
+ * are made `from` their author, which needs the kind's definition, so the
+ * store checks that.
+ */
+function checkInclude(x: unknown, c: Check): void {
+  if (!isObject(x) || !isObject(x.where)) fail('invalid', 'an include has a where');
+  for (const k of Object.keys(x)) if (!['where', 'versions', 'fields'].includes(k)) fail('invalid', `unknown member of an include ${k}`);
+  const l = lookupOf(x.where);
+  if (typeof l.select !== 'string' || Object.keys((x.where[l.path] as { $in: object }).$in).length !== 1) fail('invalid', 'an include selects one field, with nothing else beside $select');
+  checkPath(l.select, false, c);
+  checkFilter(lookupFilter(l, []), c);
+  if (l.path === 'author' || l.path === 'slot') {
+    const one = l.path === 'author' ? ['kind', 'slot'] : ['kind'];
+    for (const k of one) if (!namesOne(l.where[k])) fail('invalid', `an include that looks up ${l.path} names one ${k}`);
+    if ('space' in l.where && !namesOne(l.where.space)) fail('invalid', `an include that looks up ${l.path} names one space, or none`);
+  } else if (!['id', 'meta.uri', 'meta.address'].includes(l.path)) {
+    fail('invalid', `an include looks up id, meta.uri, meta.address, author or slot, not ${l.path}`);
+  }
+  if ('versions' in x && x.versions !== 'current' && x.versions !== 'all') fail('invalid', 'versions is "current" or "all"');
+  if ('fields' in x) checkFields(x.fields, x.where, c.meta);
+}
+
+/** Does an include look up slots with no one author named, so that only a kind whose slots hold theirs will do (05 §2.9)? */
+export function needsAuthorInSlot(l: Lookup): boolean {
+  return l.path === 'slot' && !namesOne(l.where.author);
+}
+
 /** A record path `fields` may name: any member, or a body path (05 §2.2). */
 function checkRecordPath(path: string): void {
   const [first, ...rest] = path.split('.');
@@ -348,10 +431,11 @@ function checkFields(fields: unknown, where: Filter, meta: MetaFields): void {
 export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, meta: MetaFields = CORE_META): Query {
   if (!isObject(q)) fail('invalid', 'a query is an object');
   for (const k of Object.keys(q)) {
-    if (!['where', 'sort', 'limit', 'versions', 'fields', 'accept'].includes(k)) fail('invalid', `unknown query member ${k}`);
+    if (!['where', 'sort', 'limit', 'versions', 'fields', 'accept', 'include'].includes(k)) fail('invalid', `unknown query member ${k}`);
   }
   if ('accept' in q) checkAccept(q.accept);
-  checkFilter(q.where, { limits, meta, depth: 0, subqueries: { count: 0 } }, false, true);
+  const c: Check = { limits, meta, depth: 0, subqueries: { count: 0 } };
+  checkFilter(q.where, c, false, true);
   if ('sort' in q) {
     if (!isObject(q.sort) || Object.keys(q.sort).length !== 1) fail('invalid', 'sort names one field');
     const [[field, dir]] = Object.entries(q.sort) as [[string, unknown]];
@@ -370,6 +454,11 @@ export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, met
   if ('limit' in q && (!Number.isSafeInteger(q.limit) || (q.limit as number) < 0)) fail('invalid', 'limit is a whole number');
   if ('versions' in q && q.versions !== 'current' && q.versions !== 'all') fail('invalid', 'versions is "current" or "all"');
   if ('fields' in q) checkFields(q.fields, q.where as Filter, meta);
+  if ('include' in q) {
+    if (!Array.isArray(q.include) || q.include.length === 0) fail('invalid', 'include is an array of at least one include');
+    if (q.include.length > limits.maxIncludes) fail('unsupported', `more than ${limits.maxIncludes} includes`);
+    for (const x of q.include) checkInclude(x, c);
+  }
   return q as unknown as Query;
 }
 
@@ -384,13 +473,13 @@ export function checkRecordFilter(f: unknown): Filter {
   return f as Filter;
 }
 
-/** A query for `/count` (05 §2.6): `where`, `versions` and `accept`, with no `sort`, `limit` or `fields`. */
+/** A query for `/count` (05 §2.6): `where`, `versions` and `accept`, with no `sort`, `limit`, `fields` or `include`. */
 export type CountQuery = Pick<Query, 'where' | 'versions' | 'accept'>;
 
 /** Validate a count query (05 §2.6). Throws `invalid:` or `unsupported:` errors. */
 export function checkCountQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, meta: MetaFields = CORE_META): CountQuery {
   if (isObject(q)) {
-    for (const k of ['sort', 'limit', 'fields']) if (k in q) fail('invalid', `a count has no ${k}`);
+    for (const k of ['sort', 'limit', 'fields', 'include']) if (k in q) fail('invalid', `a count has no ${k}`);
   }
   return checkQuery(q, limits, meta);
 }
@@ -702,7 +791,7 @@ export function resolveSubqueries(f: Filter, run: (f: Filter) => AnkhRecord[], l
       if ((op === '$in' || op === '$nin') && isSubquery(v)) {
         const from = resolveSubqueries(v.$from, run, limits, meta, budget);
         const set = new Set<Value>();
-        for (const e of run(from)) for (const x of leaves(valuesOf(e, v.$select, false, meta))) if (isScalar(x)) set.add(x);
+        for (const e of run(from)) for (const x of selected(e, v.$select, meta)) set.add(x);
         budget.values += set.size;
         if (budget.values > limits.maxSubqueryValues) {
           fail('unsupported', `subqueries produce more than ${limits.maxSubqueryValues} values`);

@@ -54,6 +54,11 @@ can add later isn't on it.
 
 ### Requests
 
+- **Is `include` worth it?** ([05 §2.9](../spec/05-relays.md#29-includes))
+  It saves round trips, and costs every relay a good deal of work, most of it
+  in streams. Try a client with and without it, on slow networks, cold and
+  warm, and against single requests that a CDN caches. If it isn't clearly
+  faster, remove it, or only its part in streams.
 - **Several identities at once?** A request authenticates one
   ([05 §4](../spec/05-relays.md#4-authentication)), so a service with many
   channels, each with its own, holds a subscription for each on every relay

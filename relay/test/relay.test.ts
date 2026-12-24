@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import * as zlib from 'node:zlib';
-import { AUTH_KIND, authHeader, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, KEY_KIND, kindOf, MEMBER_KIND, MESSAGE_KIND, percentEncode, publishRequest, queryTarget, SPACE_KIND, STANDARD_DEFINITIONS, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
+import { AUTH_KIND, authHeader, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, KEY_KIND, kindOf, MEMBER_KIND, MESSAGE_KIND, percentEncode, PROFILE_KIND, publishRequest, queryTarget, SPACE_KIND, STANDARD_DEFINITIONS, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
 import { at, K, makeIdentity, record, T0, testKinds, text, type TestIdentity } from '../../ref/test/helpers.ts';
 import { createRelay, type Relay } from '../src/server.ts';
 
@@ -460,6 +460,53 @@ test('a subscription to the slots of keys brings their new versions, revocations
     const got = (await flowing).map((e) => [e.event, (e.data as AnkhRecord).id]);
     assert.deepEqual(new Set(got.slice(0, 2).map(([, id]) => id)), new Set([kim.issue(0).id, lev.issue(0).id]));
     assert.deepEqual(got.slice(2), [['live', undefined], ['record', revoked.id]]);
+  } finally {
+    await r.close();
+  }
+});
+
+test('include: a page and a stream with the profiles and keys of their authors (05 §2.9, §2.5)', async () => {
+  const r = await start({ config: { limits: { maxSubqueryValues: 6 } as never } });
+  try {
+    const profile = (who: TestIdentity, name: string) => record(who, { kind: PROFILE_KIND, slot: '', at: (clock += 1_000), body: { name } });
+    const first = post(lev, 'before');
+    const levs = profile(lev, 'Lev');
+    await r.publish(first);
+    await r.publish(levs);
+    const include = [
+      { where: { kind: PROFILE_KIND, slot: '', author: { $in: { $select: 'author' } } } },
+      { where: { kind: KEY_KIND, slot: { $in: { $select: 'key' } } }, versions: 'all' },
+    ];
+    const q = { where: { kind: K.statement }, include };
+    const page = await r.query(q);
+    assert.deepEqual(ids(page.body.records), [first.id]);
+    assert.deepEqual(ids(page.body.included as AnkhRecord[]), [levs.id, lev.issue(0).id]);
+    assert.equal((await r.count(q)).status, 400);
+    // What it includes may change, though a record by id doesn't.
+    const byId = await r.query({ where: { id: first.id }, versions: 'all', include });
+    assert.match(byId.headers.get('cache-control')!, /max-age=2,/);
+
+    const res = await fetch(r.url + queryTarget('/query', q), { headers: { Accept: 'text/event-stream', 'Last-Event-ID': '1' } });
+    const revoked = lev.issue(0, { at: 500, prev: lev.issue(0), revoked: 'retired' });
+    const [fromKim, fromMax, kims] = [post(kim, 'live'), post(max, 'more than it remembers'), profile(kim, 'Kim')];
+    // It ends by itself once it has too much to remember, without closed.
+    const flowing = events(res, () => false);
+    await new Promise((ok) => setTimeout(ok, 50));
+    for (const e of [fromKim, kims, revoked, fromMax]) await r.publish(e);
+    const got = await flowing;
+    assert.deepEqual(got.map((e) => [e.event, (e.data as AnkhRecord).id]), [
+      ['included', levs.id],
+      ['included', lev.issue(0).id],
+      ['record', first.id],
+      ['live', undefined],
+      ['included', kim.issue(0).id],
+      ['record', fromKim.id],
+      ['included', kims.id],
+      ['included', revoked.id],
+      ['included', max.issue(0).id],
+      ['record', fromMax.id],
+    ]);
+    assert.ok(got.every((e) => e.id === undefined), 'nothing to resume from');
   } finally {
     await r.close();
   }

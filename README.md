@@ -38,7 +38,7 @@ is gone. Ankh fixes that:
 | [02 Identities and keys](spec/02-identity.md) | The root key, signing and encryption keys, proving authorship |
 | [03 Key records](spec/03-keys.md) | Issuing, renewing, revoking and limiting signing keys |
 | [04 Records](spec/04-records.md) | The record format, kinds and their definitions, addresses and versions, expiration, deletion |
-| [05 Relays](spec/05-relays.md) | The HTTP API: publishing, queries and joins, indexes, subscriptions, counts, auth, `/kinds/` |
+| [05 Relays](spec/05-relays.md) | The HTTP API: publishing, queries, joins and includes, indexes, subscriptions, counts, auth, `/kinds/` |
 | [06 Encryption](spec/06-encryption.md) | X-Wing keys, sealed and encrypted fields, wraps, private messages, encrypted files |
 | [07 Signers](spec/07-signers.md) | One signer interface for browsers, Unix sockets, Android and relays |
 | [08 Conventions](spec/08-conventions.md) | Shared fields, media, references, slots, evolving kinds |

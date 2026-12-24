@@ -262,6 +262,17 @@ A home feed without sending the follow list
     "$nin": { "$from": { "kind": "<mute>",   "author": "did:key:uoCQVf6g…tppw" }, "$select": "slot" } } }
 ```
 
+### Includes
+
+A feed with its authors' profiles, in one request
+([05 §2.9](../spec/05-relays.md#29-includes)). `$select` without `$from`
+reads the page itself:
+
+```json
+{ "where": { "kind": "<post>" },
+  "include": [{ "where": { "kind": "<profile>", "slot": "", "author": { "$in": { "$select": "author" } } } }] }
+```
+
 ## Keys and identity
 
 The root signs only **key records**
@@ -272,7 +283,7 @@ The root signs only **key records**
 | one secp256k1 key | SLH-DSA root, Falcon signing keys |
 | leaked nsec | revoke as `compromised` ([03 §5](../spec/03-keys.md#5-what-relays-and-clients-do)) |
 | NIP-26 | limited keys, `allow` ([03 §1.1](../spec/03-keys.md#11-limited-keys)) |
-| `pubkey` | key record, fetched once ([05 §3](../spec/05-relays.md#3-keys)) |
+| `pubkey` | key record, fetched once ([05 §3](../spec/05-relays.md#3-keys)), or with a page by `include` ([05 §2.9](../spec/05-relays.md#29-includes)) |
 | NIP-05 | none yet ([to do](todo.md#names)) |
 
 ### Signers

@@ -214,6 +214,7 @@ Answer, or an error (§1.6):
 | `versions` | no | `"current"` (default) or `"all"` |
 | `fields` | no | Projection (Fields) |
 | `accept` | no | Checkable forms (Accept) |
+| `include` | no | Records to send with the page's (§2.9) |
 
 Other members, or other `sort` fields, are `invalid`.
 
@@ -230,7 +231,7 @@ Other members, or other `sort` fields, are `invalid`.
 - **Defaults never change** in later versions.
 - Unknown values and members are ignored; a member left empty passes nothing
   it governs. Known members are string arrays, else `invalid`.
-- Applies to everything read, subqueries included.
+- Applies to everything read, in subqueries and includes (§2.9) too.
 - A record by `did:null:null` has nothing for `did`, `root` and `alg` to
   check, and passes them; `cid` applies to its `id` and `kind`.
 
@@ -408,7 +409,8 @@ records hold their URIs, which compare with `meta.uri`
 ### 2.4 What relays index
 
 What each kind's definition says ([04 §3.4](04-records.md#34-indexes)), every
-envelope member but `sig` and `nonce`, `meta.address` and `meta.deletes`. A
+envelope member but `sig` and `nonce`, `meta.address`, `meta.uri` and
+`meta.deletes`. A
 relay MUST support every mode (`exact`, `text`, `prefix`, `sort`). If a
 record's definition has a mode it doesn't know, it takes the record, and its
 answer (§2.1) lists what it skips, by path:
@@ -444,6 +446,8 @@ data: {}
 | Event | `data` | Meaning |
 | --- | --- | --- |
 | `record` | Record | A match, shaped by `fields` |
+| `included` | Record | One that `include` finds (§2.9), shaped by its `fields` |
+| `incomplete` | `{"id": …}` | The record that follows, with this id, has more to include than the relay's limits allow |
 | `live` | `{}` | Stored records done |
 | `closed` | Error | Relay ended it; don't reopen unchanged |
 
@@ -464,7 +468,7 @@ data: {}
 `/count?q=<query>` takes a query as `/query` does, and may refuse it the same
 way. It answers `{"count": 42}`.
 
-- Joins allowed. `sort`, `limit` or `fields`: `invalid`. No pages.
+- Joins allowed. `sort`, `limit`, `fields` or `include`: `invalid`. No pages.
 - Counts what `accept` allows; never deleted or expired records.
 - `"current"`: regular records plus addresses whose current version matches.
   `"all"`: every version. Follows and reactions are one address per author
@@ -537,6 +541,82 @@ them ([06 §3](06-encryption.md#3-wraps)).
   sees who reads what. Deletions of them are public
   ([04 §6](04-records.md#6-deletion)).
 
+### 2.9 Includes
+
+`include` sends, with a page, records that the page's lead to: here what
+posts quote, the profiles of everyone who wrote any of it, and the keys that
+signed it all.
+
+```json
+{ "where": { "kind": "<post>" },
+  "limit": 20,
+  "include": [
+    { "where": { "meta.uri": { "$in": { "$select": "body.quote" } } } },
+    { "where": { "kind": "<profile>", "slot": "", "author": { "$in": { "$select": "author" } } } },
+    { "where": { "kind": "<key>", "slot": { "$in": { "$select": "key" } } }, "versions": "all" }
+  ] }
+```
+
+```json
+{ "records": [{ "id": "bafkreiccc3…", … }, …],
+  "included": [{ "id": "bafkreibbb2…44", … }, …],
+  "next": "c2FtcGxl" }
+```
+
+Each **include** is an object:
+
+| Member | Req. | Meaning |
+| --- | --- | --- |
+| `where` | yes | Filter, with one `$select` that has no `$from` |
+| `versions`, `fields` | no | As in a query (§2.2), for what it finds |
+
+- **`$select` without `$from`** is the values at that path in the page's
+  records, and in those the includes before it found. It's read as a
+  subquery's is (§2.3), from whole records, whatever `fields` says.
+- It goes in one `$in`, at the top level of `where`. Other conditions, beside
+  that `$in` too, and subqueries are as in any filter, and count towards the
+  query's limits. `$text` is `invalid`.
+- So order matters: with keys last, everything can be checked.
+
+**An include is a lookup**: each value finds at most one address, or one
+record. Any other is `invalid`:
+
+| `$in` on | `where` also has | Finds |
+| --- | --- | --- |
+| `id`, `meta.uri`, `meta.address` | | what a record refers to |
+| `author` | one `kind` and one `slot` | authors' profiles |
+| `slot` | one `kind` and one `author` | someone's reactions to the page |
+| `slot` | one `kind`, whose slot is made `from` its `author` ([04 §3.2](04-records.md#32-definitions)) | key records |
+
+"One" is the value, or `$eq` with it. With `author` or `slot`, `space` is one address,
+or absent. A kind the relay doesn't know finds nothing.
+
+**The answer** has `included`, which may be `[]`:
+
+- What each include found, in the order of `include`; for each, in a query's
+  default order (§2.2).
+- Each record once, and none that's in `records`.
+- `limit`, `sort` and `next` are of `records` alone.
+- A record that isn't there may not exist, or may not be this client's to
+  see.
+
+**Limits:** an include selects at most `maxQueryValues` values, and all of
+them find at most `maxIncluded` records (§5). For more, the relay sends a
+shorter page, with `next`. If a page of one record is still too much, it
+sends what fits, with `"incomplete": true`.
+
+**In a subscription** (§2.5):
+
+- What's included for a record comes before it, as `included` events, each
+  record once per stream. One may also come later as a `record`, if it
+  matches.
+- After that, a new record or version that an include would find, by a value
+  selected earlier in the stream, is sent as `included`: an edited profile, a
+  revoked key.
+- `record` events have no `id`, so a stream that's reopened starts over.
+- A relay MAY end a stream, without `closed`, once it has more than
+  `maxSubqueryValues` values and records to remember since `live`.
+
 ## 3. Keys
 
 A record's `key` is the slot of its key record
@@ -553,10 +633,15 @@ record at. Checking a record needs every version
 | Of many records, whoever wrote them | `"slot": {"$in": [<each one's key>, …]}` |
 | Of all an identity's keys | `"author"`, and no `slot` |
 
-Answers never add key records: a client asks for those it lacks.
+Answers have key records only if asked: a client gets those it lacks.
 
 - Key records are ~12 KB ([Sizes](../docs/rationale.md#sizes)) and seldom
   change, so clients SHOULD keep them.
+- `include` (§2.9) gets them with a page. Use it when lacking most of a
+  page's keys, as on a first load: it sends those the client has too.
+- Asked for one key at a time, answers are shared by everyone's caches. One
+  query for several is a single request, but few others ask for the same
+  ones.
 - A subscription (§2.5) to the slots of the keys a client keeps brings their
   new versions, revocations among them.
 - With a feed joined from follows (§2.3), the same subquery on `author` gets
@@ -719,6 +804,8 @@ a sixteenth of the 20 then done.
     "maxSubqueryDepth": 2,
     "maxSubqueries": 4,
     "maxSubqueryValues": 10000,
+    "maxIncludes": 8,
+    "maxIncluded": 1000,
     "authRequired": false
   },
   "work": { "default": 0, "kinds": { "<post>": 16, "<reaction>": 8, "<auth>": 8 } },
@@ -745,8 +832,9 @@ a sixteenth of the 20 then done.
 | `maxDefinitionBytes` | Most a request's definitions come to together (§2.1) |
 | `defaultLimit`, `maxLimit` | Records without / with `limit` |
 | `maxSubscriptions` | Open subscriptions per client |
-| `maxQueryValues` | Values per `$in`, `$nin`, `$all` |
+| `maxQueryValues` | Values per `$in`, `$nin`, `$all`, include |
 | `maxSubqueryDepth`, `maxSubqueries`, `maxSubqueryValues` | Nesting, subqueries per query, total values (§2.3) |
+| `maxIncludes`, `maxIncluded` | Includes per query, records they find for a page (§2.9) |
 | `work` | The least work asked (§4.3): `default`, per-kind `kinds`; of requests, `auth`'s. Absent: none. MAY ask less of known identities |
 | `challenges` | Types of challenge it may ask (§4.1). Absent: `["work"]` with `work`, otherwise none |
 | `meta` | Extra `meta` fields: `type` (`integer`, `string`, `boolean`, `timestamp`), `description` for its own. Absent: none |
@@ -808,8 +896,8 @@ A relay claiming `"ankh": 1` supports all of this, or MUST NOT claim it
 ([rationale](../docs/rationale.md#a-high-floor)):
 
 §1 (endpoints, HTTPS, CORS, caching), §2.1 (publishing), §6.1 (serving definitions), every
-query member, operator and index mode (§2.2, §2.4), joins, subscriptions,
-counts with HyperLogLog, authentication (§4), readers (§2.8),
+query member, operator and index mode (§2.2, §2.4), joins, includes (§2.9),
+subscriptions, counts with HyperLogLog, authentication (§4), readers (§2.8),
 records by nobody ([04 §1.4](04-records.md#14-records-by-nobody)) and spaces
 ([10 §6](10-spaces.md#6-what-relays-do)).
 
@@ -825,6 +913,8 @@ Within its limits it MUST answer any such query (§2.4). Limits are at least:
 | `maxSubqueryDepth` | 2 |
 | `maxSubqueries` | 4 |
 | `maxSubqueryValues` | 10,000 |
+| `maxIncludes` | 8 |
+| `maxIncluded` | 1,000 |
 
 Not refusals: short pages, `rate-limited`, requiring auth, challenges, refusing
 kinds. Optional: own `meta` fields, `keepsVersions`, resuming

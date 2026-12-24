@@ -18,6 +18,7 @@ import {
   isAddressable,
   isObject,
   namesSpaces,
+  parseRecordUri,
   parseSearch,
   valuesAt,
   words,
@@ -605,6 +606,14 @@ export class SqliteBackend implements Backend {
     const ids = conds.find((c): c is Cond & { eq: Value[] } => c.field === 'id' && 'eq' in c);
     if (ids) {
       return this.set(`SELECT r.seq, r.json FROM records r WHERE r.id IN (${ids.eq.map(() => '?').join(', ')})${w.sql}`, [...ids.eq, ...w.params]);
+    }
+    // So is a URI: an address, or a regular record's id. Whether it's all its record's, the Store checks.
+    // For an empty list, NULL, which matches nothing either: with IN () in an OR, SQLite scans every record.
+    const uris = conds.find((c): c is Cond & { eq: Value[] } => c.field === 'meta.uri' && 'eq' in c);
+    if (uris) {
+      const recordIds = uris.eq.map((u) => parseRecordUri(u)?.id).filter((id) => id !== undefined);
+      const marks = (n: number) => (n === 0 ? 'NULL' : new Array(n).fill('?').join(', '));
+      return this.set(`SELECT r.seq, r.json FROM records r WHERE (r.address IN (${marks(uris.eq.length)}) OR r.id IN (${marks(recordIds.length)}))${w.sql}`, [...uris.eq, ...recordIds, ...w.params]);
     }
     // Best matches first: in the order of the search index's own ranking.
     if (search !== undefined && o.sort === 'meta.score' && this.rank) return { rows: this.ranked(SqliteBackend.match(search), o, w), sorted: true };

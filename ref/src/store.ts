@@ -45,18 +45,24 @@ import {
   DEFAULT_ACCEPT,
   DEFAULT_LIMITS,
   indexes,
+  lookupFilter,
+  lookupOf,
   matches,
   namesKind,
+  needsAuthorInSlot,
   project,
   recordMeta,
   resolveSubqueries,
   SCORE,
+  selected,
   sortValue,
   textScore,
   type Accept,
   type AcceptMember,
   type Answer,
+  type Fields,
   type Filter,
+  type Lookup,
   type MetaFields,
   type MetaOf,
   type Query,
@@ -154,10 +160,13 @@ export interface StoreOptions {
 
 /**
  * A page of a query's answer (05 §2.2): what it sends, and a cursor if there
- * may be more.
+ * may be more. With `include`, what its includes found too, and whether some
+ * of that is missing, as one record alone led to more than the limits (05 §2.9).
  */
 export interface Page {
   records: Answer[];
+  included?: Answer[];
+  incomplete?: true;
   next?: string;
 }
 
@@ -188,6 +197,19 @@ interface Read {
   accept: Accept;
   /** Scores a backend's own search gave, by record id, which are their `meta.score`. */
   scores: Map<string, number>;
+}
+
+/** An include of a query, ready to look records up (05 §2.9). `read` has its filter without the values, its subqueries resolved. */
+interface Including {
+  lookup: Lookup;
+  read: Read;
+  fields: Fields | undefined;
+}
+
+/** A record an include found, and what to send of it. */
+interface Found {
+  record: AnkhRecord;
+  fields: Fields | undefined;
 }
 
 export class Store {
@@ -803,9 +825,9 @@ export class Store {
   }
 
   /** A query checked, its subqueries resolved as `viewer` may see, with its `accept` (05 §2.3 rule 2), and how to read it. */
-  private prepare(q: Query, limits: QueryLimits, viewer: string | undefined): Read {
+  private prepare(q: Query, limits: QueryLimits, viewer: string | undefined, budget = { values: 0 }): Read {
     const accept = acceptOf(q);
-    const where = resolveSubqueries(q.where, (f) => this.readAll(f, 'current', viewer, accept).map(this.indexedView), limits, this.metaOf);
+    const where = resolveSubqueries(q.where, (f) => this.readAll(f, 'current', viewer, accept).map(this.indexedView), limits, this.metaOf, budget);
     const search = where.$text as string | undefined;
     const scores = new Map<string, number>();
     const meta: MetaOf = (e, name) => {
@@ -817,21 +839,113 @@ export class Store {
     return { where, versions, sort, dir: dir as 1 | -1, viewer, meta, accept, scores };
   }
 
+  /** A query and its includes, all checked, ready to read. Their subqueries share the limit on values (05 §2.3). */
+  private prepareAll(q: Query, limits: QueryLimits, viewer: string | undefined): { read: Read; includes: Including[] } {
+    const budget = { values: 0 };
+    const read = this.prepare(q, limits, viewer, budget);
+    const includes = (q.include ?? []).map((x): Including => {
+      const lookup = lookupOf(x.where);
+      const d = this.definition(kindNamed(lookup.where) ?? '');
+      // Of a kind the store doesn't know it has no records, so there is nothing to check, or to find.
+      if (needsAuthorInSlot(lookup) && d && !authorInSlot(d)) {
+        fail('invalid', `an include that looks up slot names one author, unless its kind's slots are made from theirs, and ${d.name}'s aren't`);
+      }
+      return { lookup, read: this.prepare({ where: lookup.where, versions: x.versions, accept: q.accept }, limits, viewer, budget), fields: x.fields };
+    });
+    return { read, includes };
+  }
+
+  /** The values an include selects from some records, each once. */
+  private valuesFor(x: Including, from: AnkhRecord[]): Scalar[] {
+    return [...new Set(from.flatMap((e) => selected(this.indexedView(e), x.lookup.select, this.metaOf)))];
+  }
+
+  /** The records an include finds by some values, in the default order of its `versions` (05 §2.9). */
+  private lookUp(x: Including, values: Scalar[]): AnkhRecord[] {
+    if (values.length === 0) return [];
+    const { read } = x;
+    const found = this.readAll(lookupFilter({ ...x.lookup, where: read.where }, values), read.versions, read.viewer, read.accept, read.meta);
+    return found
+      .map((record) => ({ record, p: this.position({ record } as Row, read) }))
+      .sort((a, b) => comparePositions(a.p, b.p, read.dir))
+      .map((e) => e.record);
+  }
+
+  /**
+   * What includes find for some records (05 §2.9), in order, each from those
+   * records and what the ones before it found. Leaves out those in `seen`,
+   * and adds the rest to it. `values` gives what to look up of the values an
+   * include selects. `over` if there was more than the limits allow.
+   */
+  gather(from: AnkhRecord[], includes: Including[], limits: QueryLimits, seen: Set<string>, values: (x: number, found: Scalar[]) => Scalar[] = (_, v) => v, first = 0): { found: Found[]; over: boolean } {
+    const pool = [...from];
+    const found: Found[] = [];
+    let over = false;
+    for (let i = first; i < includes.length; i++) {
+      const x = includes[i]!;
+      let vs = values(i, this.valuesFor(x, pool));
+      if (vs.length > limits.maxQueryValues) {
+        over = true;
+        vs = vs.slice(0, limits.maxQueryValues);
+      }
+      for (const record of this.lookUp(x, vs)) {
+        if (seen.has(record.id)) continue;
+        if (found.length === limits.maxIncluded) {
+          over = true;
+          break;
+        }
+        seen.add(record.id);
+        found.push({ record, fields: x.fields });
+        pool.push(record);
+      }
+    }
+    return { found, over };
+  }
+
+  /**
+   * Would an include find a record that just arrived, by a value selected
+   * before (05 §2.5)? As `admitsLive`, and one of its values must be known.
+   */
+  includesLive(e: AnkhRecord, x: Including, known: ReadonlySet<Scalar>): boolean {
+    if (!selected(this.indexedView(e), x.lookup.path, this.metaOf).some((v) => known.has(v))) return false;
+    // The kind may be one the store learned since the query was prepared.
+    if (needsAuthorInSlot(x.lookup) && !authorInSlot(this.definition(e.kind)!)) return false;
+    return this.admitsLive(e, x.read);
+  }
+
+  /** The first records a prepared query matches, whole, for a stream (05 §2.5). */
+  first(r: Read, limit: number): AnkhRecord[] {
+    return this.readPage(r, limit, undefined).rows.map((row) => row.record);
+  }
+
   /**
    * A page of what a query matches (05 §2.2–2.3), in its order, shaped by its
    * `fields`, with the `meta` values they ask for, and a cursor if there may
-   * be more. Throws `invalid:` for a malformed query and `unsupported:` for
+   * be more; and with `include`, what that finds for the page, which is made
+   * shorter if there is too much of it (05 §2.9). Throws `invalid:` for a malformed query and `unsupported:` for
    * one over the limits. `viewer` is who the request is authenticated as, if
    * anyone, which decides what it may read in spaces (10 §6.2). `limit`
    * applies when the query has none, and `maxLimit` caps either (05 §5).
    */
   page(input: unknown, o: { limits?: QueryLimits; viewer?: string; after?: string; limit?: number; maxLimit?: number } = {}): Page {
-    const q = checkQuery(input, o.limits ?? DEFAULT_LIMITS, this.meta);
-    const r = this.prepare(q, o.limits ?? DEFAULT_LIMITS, o.viewer);
+    const limits = o.limits ?? DEFAULT_LIMITS;
+    const q = checkQuery(input, limits, this.meta);
+    const { read: r, includes } = this.prepareAll(q, limits, o.viewer);
     const limit = Math.min(q.limit ?? o.limit ?? Infinity, o.maxLimit ?? Infinity);
-    const { rows, next } = this.readPage(r, limit, o.after === undefined ? undefined : decodeCursor(o.after));
-    const records = rows.map((row) => project(row.record, q.fields, r.meta));
-    return next ? { records, next: encodeCursor(next) } : { records };
+    let { rows, next } = this.readPage(r, limit, o.after === undefined ? undefined : decodeCursor(o.after));
+    const gather = () => this.gather(rows.map((row) => row.record), includes, limits, new Set(rows.map((row) => row.record.id)));
+    let more = gather();
+    while (more.over && rows.length > 1) {
+      rows = rows.slice(0, Math.ceil(rows.length / 2));
+      next = this.position(rows.at(-1)!, r);
+      more = gather();
+    }
+    return {
+      records: rows.map((row) => project(row.record, q.fields, r.meta)),
+      ...(q.include ? { included: more.found.map((f) => project(f.record, f.fields, this.metaOf)) } : {}),
+      ...(more.over ? { incomplete: true as const } : {}),
+      ...(next ? { next: encodeCursor(next) } : {}),
+    };
   }
 
   /** The records of a query's first page, whole, whatever its `fields`. */
@@ -852,7 +966,7 @@ export class Store {
    */
   live(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): LiveQuery {
     const q = checkQuery(input, limits, this.meta);
-    return new LiveQuery(this, q, viewer, (q2) => this.prepare(q2, limits, viewer));
+    return new LiveQuery(this, q, viewer, limits, () => this.prepareAll(q, limits, viewer));
   }
 
   /**
@@ -916,30 +1030,46 @@ export class Store {
   }
 }
 
-/** A query kept open (05 §2.5): checks records as they arrive. */
+/** What a stream sends of a record (05 §2.5), or, as `incomplete`, that the one after it has more included than the limits let it send. */
+export type Message = { event: 'record' | 'included'; data: Answer } | { event: 'incomplete'; data: { id: string } };
+
+/** A query kept open (05 §2.5): gives what to send first, and then of records as they arrive. */
 export class LiveQuery {
   readonly query: Query;
   readonly viewer: string | undefined;
   private readonly store: Store;
-  private readonly prepareQuery: (q: Query) => Read;
+  private readonly limits: QueryLimits;
+  private readonly prepare: () => { read: Read; includes: Including[] };
   private read: Read;
+  private includes: Including[];
+  /** The values each include has selected so far, by which it finds records that arrive later. */
+  private readonly known: Set<Scalar>[];
+  /** The records sent, by id, with `include`: none is sent again as included. */
+  private readonly sent = new Set<string>();
 
-  constructor(store: Store, query: Query, viewer: string | undefined, prepareQuery: (q: Query) => Read) {
+  constructor(store: Store, query: Query, viewer: string | undefined, limits: QueryLimits, prepare: () => { read: Read; includes: Including[] }) {
     this.store = store;
     this.query = query;
     this.viewer = viewer;
-    this.prepareQuery = prepareQuery;
-    this.read = prepareQuery(query);
+    this.limits = limits;
+    this.prepare = prepare;
+    ({ read: this.read, includes: this.includes } = prepare());
+    this.known = this.includes.map(() => new Set());
   }
 
   /** Whether the query has subqueries, whose sets change as records arrive. */
   get joins(): boolean {
-    return JSON.stringify(this.query.where).includes('"$from"');
+    return JSON.stringify([this.query.where, this.query.include]).includes('"$from"');
+  }
+
+  /** How many values and records it remembers, for its includes. */
+  get remembered(): number {
+    return this.known.reduce((n, s) => n + s.size, this.sent.size);
   }
 
   /** Resolve the subqueries again, with what the store holds now (05 §2.3 rule 5). */
   refresh(): void {
-    this.read = this.prepareQuery(this.query);
+    ({ read: this.read, includes: this.includes } = this.prepare());
   }
 
   /** Does a record that just arrived match? */
@@ -947,10 +1077,48 @@ export class LiveQuery {
     return this.store.admitsLive(e, this.read);
   }
 
-  /** What to send of it. */
-  project(e: AnkhRecord): Answer {
-    return project(e, this.query.fields, this.read.meta);
+  /** What to send of the records stored, up to `limit` of them. */
+  stored(limit: number): Message[] {
+    return limit === 0 ? [] : this.store.first(this.read, limit).flatMap((e) => this.record(e));
   }
+
+  /** What to send of a record that just arrived: nothing, unless it matches, or an include finds it by a value selected before. */
+  arrive(e: AnkhRecord): Message[] {
+    if (this.matches(e)) return this.record(e);
+    if (this.sent.has(e.id)) return [];
+    const i = this.includes.findIndex((x, n) => this.store.includesLive(e, x, this.known[n]!));
+    return i < 0 ? [] : [...this.before(e, i + 1), { event: 'included', data: project(e, this.includes[i]!.fields, this.store.metaOf) }];
+  }
+
+  private record(e: AnkhRecord): Message[] {
+    return [...this.before(e, 0), { event: 'record', data: project(e, this.query.fields, this.read.meta) }];
+  }
+
+  /** What the includes from the `first` on find for a record, and hadn't yet, which goes before it. */
+  private before(e: AnkhRecord, first: number): Message[] {
+    if (this.includes.length === 0) return [];
+    this.sent.add(e.id);
+    const unknown = (i: number, found: Scalar[]) => {
+      const vs = found.filter((v) => !this.known[i]!.has(v));
+      for (const v of vs.slice(0, this.limits.maxQueryValues)) this.known[i]!.add(v);
+      return vs;
+    };
+    const { found, over } = this.store.gather([e], this.includes, this.limits, this.sent, unknown, first);
+    const out: Message[] = found.map((f) => ({ event: 'included', data: project(f.record, f.fields, this.store.metaOf) }));
+    if (over) out.push({ event: 'incomplete', data: { id: e.id } });
+    return out;
+  }
+}
+
+/** The one kind a filter names at its top level, if it does. */
+function kindNamed(where: Filter): string | undefined {
+  const k = where.kind as string | { $eq?: string } | undefined;
+  return typeof k === 'string' ? k : k?.$eq;
+}
+
+/** Is a kind's slot made from its author, so that a slot is only ever one author's (04 §3.2)? */
+function authorInSlot(d: Definition): boolean {
+  return d.slot?.from?.includes('author') ?? false;
 }
 
 /** Whether a role may delete others' records in a space (10 §4). */

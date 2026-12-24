@@ -26,6 +26,7 @@ import {
   type AnkhRecord,
   type ErrorBody,
   type LiveQuery,
+  type Message,
   type Response,
   wantsStatus,
   wantsStream,
@@ -112,10 +113,12 @@ interface Subscription {
   close(error?: Response<ErrorBody>): void;
   /** Kinds its subqueries read, whose records change their sets (05 §2.3 rule 5); undefined for any. */
   joinKinds?: Set<string>;
+  /** What it remembered for its includes when it sent `live` (05 §2.5). */
+  rememberedAtLive: number;
 }
 
 /** The kinds a query's subqueries read from, or undefined if one of them names none, so any record could change it. */
-function subqueryKinds(where: unknown): Set<string> | undefined {
+function subqueryKinds(query: unknown): Set<string> | undefined {
   const kinds = new Set<string>();
   let any = false;
   const visit = (x: unknown): void => {
@@ -130,7 +133,7 @@ function subqueryKinds(where: unknown): Set<string> | undefined {
     }
     Object.values(x).forEach(visit);
   };
-  visit(where);
+  visit(query);
   return any ? undefined : kinds;
 }
 
@@ -212,6 +215,8 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
       maxSubqueryDepth: c.limits.maxSubqueryDepth,
       maxSubqueries: c.limits.maxSubqueries,
       maxSubqueryValues: c.limits.maxSubqueryValues,
+      maxIncludes: c.limits.maxIncludes,
+      maxIncluded: c.limits.maxIncluded,
       authRequired: c.limits.authRequired,
     },
     ...(c.work ? { work: c.work } : {}),
@@ -331,7 +336,10 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
       try {
         const changesSets = sub.joinKinds === undefined || sub.joinKinds.has(e.kind) || store.isDeletion(e);
         if (sub.live.joins && seq !== undefined && changesSets) sub.live.refresh();
-        if (sub.live.matches(e)) sub.send('record', sub.live.project(e), seq);
+        // With include, records have no id: what it found before can't be resumed (05 §2.5).
+        for (const m of sub.live.arrive(e)) sub.send(m.event, m.data, sub.live.query.include ? undefined : seq);
+        // Too much to remember: the client reopens it, and it starts over.
+        if (sub.live.remembered - sub.rememberedAtLive > c.limits.maxSubqueryValues) sub.close();
       } catch (err) {
         sub.close(errorFrom(err));
       }
@@ -375,7 +383,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     const where = isObject(query) ? (query.where as Record<string, unknown>) : {};
     let maxAge = 2;
     // A record by id changes only when it expires or is deleted (05 §1.5).
-    if (isObject(where) && Object.keys(where).length === 1 && typeof where.id === 'string' && (query as { versions?: string }).versions === 'all' && page.records.length === 1) {
+    if (isObject(where) && Object.keys(where).length === 1 && typeof where.id === 'string' && (query as { versions?: string }).versions === 'all' && !('include' in (query as object)) && page.records.length === 1) {
       const expires = (page.records[0] as { expires?: string }).expires;
       maxAge = expires === undefined ? LONG : Math.max(0, Math.min(LONG, Math.floor((Date.parse(expires) - now()) / 1000)));
     }
@@ -403,16 +411,16 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     if (open >= c.limits.maxSubscriptions) throw new Refusal(errorResponse('rate-limited', `at most ${c.limits.maxSubscriptions} subscriptions at once`), { 'Retry-After': '30' });
     const live = store.live(query, c.limits, viewer);
     const lastId = req.headers['last-event-id'];
-    const resumeFrom = typeof lastId === 'string' && /^\d{1,15}$/.test(lastId) ? Number(lastId) : undefined;
+    const resumeFrom = !live.query.include && typeof lastId === 'string' && /^\d{1,15}$/.test(lastId) ? Number(lastId) : undefined;
     // Stored records are sent with the latest seq now, so that resuming from any of them sends what arrived after.
     const snapshot = store.backend.lastSeq();
-    let stored: { data: unknown; id?: number }[];
+    let stored: (Message & { id?: number })[];
     if (resumeFrom !== undefined && resumeFrom <= snapshot && snapshot - resumeFrom <= c.maxRead.page) {
       stored = [];
-      for (const row of store.backend.since(resumeFrom)) if (live.matches(row.record)) stored.push({ data: live.project(row.record), id: row.seq });
+      for (const row of store.backend.since(resumeFrom)) for (const m of live.arrive(row.record)) stored.push({ ...m, id: row.seq });
     } else {
-      const limit = live.query.limit ?? c.limits.defaultLimit;
-      stored = limit === 0 ? [] : store.page(query, { limits: c.limits, viewer, limit, maxLimit: c.limits.maxLimit }).records.map((record) => ({ data: record, id: snapshot }));
+      const limit = Math.min(live.query.limit ?? c.limits.defaultLimit, c.limits.maxLimit);
+      stored = live.stored(limit).map((m) => (live.query.include ? m : { ...m, id: snapshot }));
     }
 
     const encoding = acceptedEncoding(req.headers['accept-encoding']);
@@ -441,7 +449,8 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     const sub: Subscription = {
       live,
       client,
-      joinKinds: subqueryKinds(isObject(query) ? query.where : undefined),
+      joinKinds: subqueryKinds(query),
+      rememberedAtLive: 0,
       send: (event, data, id) => write(`event: ${event}\n${id === undefined ? '' : `id: ${id}\n`}data: ${JSON.stringify(data)}\n\n`),
       close: (error) => {
         if (closed) return;
@@ -460,9 +469,10 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     };
     req.on('close', finish);
     res.on('close', finish);
-    for (const s of stored) sub.send('record', s.data, s.id);
+    for (const s of stored) sub.send(s.event, s.data, s.id);
     flushing = true;
     sub.send('live', {});
+    sub.rememberedAtLive = live.remembered;
     subscriptions.add(sub);
     // An authenticated subscription ends when its auth record expires (05 §4).
     const auth = viewer !== undefined ? auths.get(req.headers.authorization!) : undefined;

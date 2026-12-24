@@ -872,27 +872,36 @@ record.
 - Feeds, mutes and moderation work without sending thousands of authors.
 - A subquery that is too large is refused, never truncated.
 
-### Answers hold only what was asked for
+### Includes
 
-**A query's answer never brings other records along, such as the key records
-or profiles of a page's authors** ([05 §3](../spec/05-relays.md#3-keys)).
+**A query can ask for the records its page leads to**, such as quotes,
+profiles and keys ([05 §2.9](../spec/05-relays.md#29-includes)).
 
-- A client that needs them asks once it has the page: one query for the keys,
-  by slot, and one for the profiles, by author, at the same time. That costs
-  a round trip, mostly on a first load, as it soon has most of them.
-- For a feed of follows, a join gets them without waiting for the page.
-- Separate answers are cached once for everyone. Sent with pages, the same
-  records are sent and cached again and again: a key record is about 12 KB
-  against 1.3 KB for a post.
-- Every relay would have to do it, streams included.
+- Otherwise a client can't ask for the profiles until it has the posts. Each
+  such step is a round trip, perhaps 100 to 300 ms on a poor mobile network.
+- It is the join there already is, on the page: `$select` without `$from`.
+- Each sees what the ones before found, so nothing nests, and one include at
+  the end gets the keys of everything.
+- Each is a lookup, so what it finds is bounded by the page. "The comments on
+  each post" could be any number, and would need limits for each post, and
+  cursors within pages.
+- A stream sends what's included again when it changes, so a client learns of
+  a revoked key.
+
+The cost: every relay has to do it, streams included, and records the client
+has are sent again: a key record is about 12 KB against 1.3 KB for a post.
+Requests themselves cost little on one HTTP/2 connection, and those for one
+record are shared by every cache. So it is only when asked, best for a first
+load.
+
+It's in the first version because a feature is easier to drop after release
+than to add: apps can't count on a new one until every relay has it. Whether
+it earns its place is [to be decided before
+then](todo.md#requests).
 
 Rejected:
 
-- `keys`, a query member that sent a page's key records with it. It did for
-  one kind what a query by slot does.
-- `include`, more queries in one, that select from the page's records. It
-  needs rules for order, limits and answers cut short. Relays refuse query
-  members they don't know, so it can be added if slow networks show a need.
+- A query member for keys alone. They are one include.
 - Always sending keys, client key lists, `Link` hints, and per-client memory.
 
 ### Kind definitions say how records are indexed

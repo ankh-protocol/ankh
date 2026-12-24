@@ -1,5 +1,5 @@
 {
-  "description": "Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; and counts (05 §2.6) over the same store; and requests to publish (05 §2.1): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the kinds 04 §7 lists and the index modes 04 §3.4 defines, with what the relay answers; and publishing into spaces (10 §6.1): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers; and challenges (05 §4.1): steps sent in order to another fresh store holding the same, asking the work in challengeWork, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (10 §6.2) and of kinds with readers (05 §2.8); one without is anonymous.",
+  "description": "Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with include (05 §2.9), as the ids of their records and of those included, in order; queries whose includes are invalid; and counts (05 §2.6) over the same store; and requests to publish (05 §2.1): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the kinds 04 §7 lists and the index modes 04 §3.4 defines, with what the relay answers; and publishing into spaces (10 §6.1): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers; and challenges (05 §4.1): steps sent in order to another fresh store holding the same, asking the work in challengeWork, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query, page or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (10 §6.2) and of kinds with readers (05 §2.8); one without is anonymous.",
   "now": "2026-07-26T11:33:20.000Z",
   "queries": [
     {
@@ -1991,6 +1991,390 @@
           }
         }
       ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "posts with their authors' profiles, and the keys of both, every version",
+      "query": {
+        "where": {
+          "kind": "bafkreihzvzxylwnhslrlzls4vhhp3jyfeacnldaecej5d33vunmvmd5wtu"
+        },
+        "include": [
+          {
+            "where": {
+              "kind": "bafkreicfgmrywtnd4pijjpsknsohqjxjmmpul6o6czpldaqkd2hb6exdim",
+              "slot": "",
+              "author": {
+                "$in": {
+                  "$select": "author"
+                }
+              }
+            }
+          },
+          {
+            "where": {
+              "kind": "bafkreid3yl5h7qdhwiqqinmskekmchr5ypmkkc7spg2bd3n6saaxles6qi",
+              "slot": {
+                "$in": {
+                  "$select": "key"
+                }
+              }
+            },
+            "versions": "all"
+          }
+        ]
+      },
+      "expected": {
+        "records": [
+          "bafkreiaaadcrlcu3dftb2drvvtktzvbhqkajnt7j2csk5wqsfxq4i3kfrq",
+          "bafkreiffzbg66fwsvu6ez6jrozlfb3p3hbc6n56kczxmg4q3gi6laqynka",
+          "bafkreiatftvcv3fujq6ucbdsjbkksaqdp2h2ykdnroayr2ec7s7oemdugi",
+          "bafkreidrvnhlypf5syim63l2cu54pzxd5bz25mn2jcrobvt2dzbhjsp6za",
+          "bafkreianlbonn42d3xlhbp7ifcogn4mb2ni25ethmlii3vtodpzoh4rc3m",
+          "bafkreic336pm5bpod7h3iwztfw22zj6uhylupmfotth7gqft7vk3rl5e54",
+          "bafkreicoqbpzdvdrcr6wrdqlxa54w3tschltp442yglrrytqlrufm2cnvq",
+          "bafkreienaaj5o23ddeeybpl6u3bqaynofllmlfqyojperbgvxsyo4buhqq",
+          "bafkreiapegjcyfhmkade23awj7r475ecjruw3pcj5iy7jvqorf2jkwtw3m"
+        ],
+        "included": [
+          "bafkreie32lmkglfxufkjv4pn2axgsd36lv5kibj3rlefvca2uvdo5ho6ca",
+          "bafkreigbjkznnf662cmros6n5uizciuvrrfxjn4z52zezjd7bzkks5s5ny",
+          "bafkreiaw76kbcokoqsmcgyebku4hddnyjnxfen2mvsz6wvok67frrhyjwy",
+          "bafkreicnizrgmugn6wb53t26p74kqf54o7eeda5wt7zmpwmygxakzkjskm"
+        ]
+      }
+    },
+    {
+      "name": "comments with what they answer, by its URI, if a record, and then the keys of both",
+      "query": {
+        "where": {
+          "kind": "bafkreiavysfqneqeq6x3zcfs3kiw2eoebzjuf2zj4qamy3ijdgvhb3i45u"
+        },
+        "include": [
+          {
+            "where": {
+              "meta.uri": {
+                "$in": {
+                  "$select": "body.parent"
+                }
+              }
+            }
+          },
+          {
+            "where": {
+              "kind": "bafkreid3yl5h7qdhwiqqinmskekmchr5ypmkkc7spg2bd3n6saaxles6qi",
+              "slot": {
+                "$in": {
+                  "$select": "key"
+                }
+              }
+            },
+            "versions": "all"
+          }
+        ]
+      },
+      "expected": {
+        "records": [
+          "bafkreichowjefz72zzmxol4hftaueh3r445yvvl5rkndt23frzhr6izadm",
+          "bafkreihh5pvrdbcy3kwgdxno4dhqamdo4xxj7vmutifktaf5refvehhgaq",
+          "bafkreigzrnloks5wsjgdhv56iolnmici67rqf7rmciidukgje2za3q7jty",
+          "bafkreidsrdxiomfphp2kie7viz4d65ghmvebcosoj3ok45ltepy3teq25m",
+          "bafkreiae7yramsxnkmxnpxb4phc2uovt7o6bsf5xb4gl5jqjxyhlwnm7ru"
+        ],
+        "included": [
+          "bafkreiapegjcyfhmkade23awj7r475ecjruw3pcj5iy7jvqorf2jkwtw3m",
+          "bafkreigbjkznnf662cmros6n5uizciuvrrfxjn4z52zezjd7bzkks5s5ny",
+          "bafkreiaw76kbcokoqsmcgyebku4hddnyjnxfen2mvsz6wvok67frrhyjwy",
+          "bafkreicnizrgmugn6wb53t26p74kqf54o7eeda5wt7zmpwmygxakzkjskm"
+        ]
+      }
+    },
+    {
+      "name": "the same, the keys first: only those of the page, as an include sees only what is before it",
+      "query": {
+        "where": {
+          "kind": "bafkreiavysfqneqeq6x3zcfs3kiw2eoebzjuf2zj4qamy3ijdgvhb3i45u"
+        },
+        "include": [
+          {
+            "where": {
+              "kind": "bafkreid3yl5h7qdhwiqqinmskekmchr5ypmkkc7spg2bd3n6saaxles6qi",
+              "slot": {
+                "$in": {
+                  "$select": "key"
+                }
+              }
+            },
+            "versions": "all"
+          },
+          {
+            "where": {
+              "meta.uri": {
+                "$in": {
+                  "$select": "body.parent"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "records": [
+          "bafkreichowjefz72zzmxol4hftaueh3r445yvvl5rkndt23frzhr6izadm",
+          "bafkreihh5pvrdbcy3kwgdxno4dhqamdo4xxj7vmutifktaf5refvehhgaq",
+          "bafkreigzrnloks5wsjgdhv56iolnmici67rqf7rmciidukgje2za3q7jty",
+          "bafkreidsrdxiomfphp2kie7viz4d65ghmvebcosoj3ok45ltepy3teq25m",
+          "bafkreiae7yramsxnkmxnpxb4phc2uovt7o6bsf5xb4gl5jqjxyhlwnm7ru"
+        ],
+        "included": [
+          "bafkreigbjkznnf662cmros6n5uizciuvrrfxjn4z52zezjd7bzkks5s5ny",
+          "bafkreiaw76kbcokoqsmcgyebku4hddnyjnxfen2mvsz6wvok67frrhyjwy",
+          "bafkreiapegjcyfhmkade23awj7r475ecjruw3pcj5iy7jvqorf2jkwtw3m"
+        ]
+      }
+    },
+    {
+      "name": "posts with Heidi's reactions to them: slots, by one author",
+      "query": {
+        "where": {
+          "kind": "bafkreihzvzxylwnhslrlzls4vhhp3jyfeacnldaecej5d33vunmvmd5wtu"
+        },
+        "include": [
+          {
+            "where": {
+              "kind": "bafkreifz4vxcif3calntbux42sdacpitadlkcivhd7tnubdpl34goqrvbu",
+              "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+              "slot": {
+                "$in": {
+                  "$select": "meta.address"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "records": [
+          "bafkreiaaadcrlcu3dftb2drvvtktzvbhqkajnt7j2csk5wqsfxq4i3kfrq",
+          "bafkreiffzbg66fwsvu6ez6jrozlfb3p3hbc6n56kczxmg4q3gi6laqynka",
+          "bafkreiatftvcv3fujq6ucbdsjbkksaqdp2h2ykdnroayr2ec7s7oemdugi",
+          "bafkreidrvnhlypf5syim63l2cu54pzxd5bz25mn2jcrobvt2dzbhjsp6za",
+          "bafkreianlbonn42d3xlhbp7ifcogn4mb2ni25ethmlii3vtodpzoh4rc3m",
+          "bafkreic336pm5bpod7h3iwztfw22zj6uhylupmfotth7gqft7vk3rl5e54",
+          "bafkreicoqbpzdvdrcr6wrdqlxa54w3tschltp442yglrrytqlrufm2cnvq",
+          "bafkreienaaj5o23ddeeybpl6u3bqaynofllmlfqyojperbgvxsyo4buhqq",
+          "bafkreiapegjcyfhmkade23awj7r475ecjruw3pcj5iy7jvqorf2jkwtw3m"
+        ],
+        "included": [
+          "bafkreicmkrr4lmpjztyik42qtqn7afbm3innq2uhbgh5uexem3ehd76q2y"
+        ]
+      }
+    },
+    {
+      "name": "Heidi's key records with their keys: none, as her root signed them",
+      "query": {
+        "where": {
+          "kind": "bafkreid3yl5h7qdhwiqqinmskekmchr5ypmkkc7spg2bd3n6saaxles6qi",
+          "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g"
+        },
+        "include": [
+          {
+            "where": {
+              "kind": "bafkreid3yl5h7qdhwiqqinmskekmchr5ypmkkc7spg2bd3n6saaxles6qi",
+              "slot": {
+                "$in": {
+                  "$select": "key"
+                }
+              }
+            },
+            "versions": "all"
+          }
+        ]
+      },
+      "expected": {
+        "records": [
+          "bafkreieksrx7holst2qolbfhjb2ucbs55n4eeqixa2m3nc4acycyoz4xwy",
+          "bafkreiffm526tec576wacmfzl6afwxey3nnddrjrmidfmh5bajkcpxb4li",
+          "bafkreihnmwndxpmauonytksgkghpanaf7ifamzsaqt4sip27wfouspozni",
+          "bafkreigbjkznnf662cmros6n5uizciuvrrfxjn4z52zezjd7bzkks5s5ny",
+          "bafkreiahw6jydbsc7yk4pquxxfpnwqgm7evlb2w3iaqgvyuwpfizerqahm"
+        ],
+        "included": []
+      }
+    },
+    {
+      "name": "wraps to Ivy with their keys, asked by Ivy: none, as the key of a record by nobody is null",
+      "query": {
+        "where": {
+          "kind": "bafkreicgydnwckku547bccwn4ncantvhab3xbqq3sm64xjmwglfjhclxgm"
+        },
+        "include": [
+          {
+            "where": {
+              "kind": "bafkreid3yl5h7qdhwiqqinmskekmchr5ypmkkc7spg2bd3n6saaxles6qi",
+              "slot": {
+                "$in": {
+                  "$select": "key"
+                }
+              }
+            },
+            "versions": "all"
+          }
+        ]
+      },
+      "as": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg",
+      "expected": {
+        "records": [
+          "bafkreifqueivqxzo6ul3rpclwljxrdm3pfo6634far7v3piyu67bspmdvu"
+        ],
+        "included": []
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "an include of the comments on each post: any number of them",
+      "query": {
+        "where": {
+          "kind": "bafkreihzvzxylwnhslrlzls4vhhp3jyfeacnldaecej5d33vunmvmd5wtu"
+        },
+        "include": [
+          {
+            "where": {
+              "kind": "bafkreiavysfqneqeq6x3zcfs3kiw2eoebzjuf2zj4qamy3ijdgvhb3i45u",
+              "body.parent": {
+                "$in": {
+                  "$select": "meta.uri"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "an include by author without a slot",
+      "query": {
+        "where": {
+          "kind": "bafkreihzvzxylwnhslrlzls4vhhp3jyfeacnldaecej5d33vunmvmd5wtu"
+        },
+        "include": [
+          {
+            "where": {
+              "kind": "bafkreicfgmrywtnd4pijjpsknsohqjxjmmpul6o6czpldaqkd2hb6exdim",
+              "author": {
+                "$in": {
+                  "$select": "author"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "an include by slot without an author, in a kind whose slots aren't made from theirs",
+      "query": {
+        "where": {
+          "kind": "bafkreihzvzxylwnhslrlzls4vhhp3jyfeacnldaecej5d33vunmvmd5wtu"
+        },
+        "include": [
+          {
+            "where": {
+              "kind": "bafkreifz4vxcif3calntbux42sdacpitadlkcivhd7tnubdpl34goqrvbu",
+              "slot": {
+                "$in": {
+                  "$select": "meta.address"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "an include that selects nothing",
+      "query": {
+        "where": {
+          "kind": "bafkreihzvzxylwnhslrlzls4vhhp3jyfeacnldaecej5d33vunmvmd5wtu"
+        },
+        "include": [
+          {
+            "where": {
+              "kind": "bafkreicfgmrywtnd4pijjpsknsohqjxjmmpul6o6czpldaqkd2hb6exdim",
+              "slot": "",
+              "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "an include that selects inside $and",
+      "query": {
+        "where": {
+          "kind": "bafkreihzvzxylwnhslrlzls4vhhp3jyfeacnldaecej5d33vunmvmd5wtu"
+        },
+        "include": [
+          {
+            "where": {
+              "$and": [
+                {
+                  "id": {
+                    "$in": {
+                      "$select": "body.quote"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "an include with a limit",
+      "query": {
+        "where": {
+          "kind": "bafkreihzvzxylwnhslrlzls4vhhp3jyfeacnldaecej5d33vunmvmd5wtu"
+        },
+        "include": [
+          {
+            "where": {
+              "kind": "bafkreicfgmrywtnd4pijjpsknsohqjxjmmpul6o6czpldaqkd2hb6exdim",
+              "slot": "",
+              "author": {
+                "$in": {
+                  "$select": "author"
+                }
+              }
+            },
+            "limit": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "no includes",
+      "query": {
+        "where": {
+          "kind": "bafkreihzvzxylwnhslrlzls4vhhp3jyfeacnldaecej5d33vunmvmd5wtu"
+        },
+        "include": []
+      }
+    },
+    {
+      "name": "$select without $from in a query's own where",
+      "query": {
+        "where": {
+          "author": {
+            "$in": {
+              "$select": "author"
+            }
+          }
+        }
+      }
     }
   ],
   "counts": [

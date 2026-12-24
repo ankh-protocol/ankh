@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
 import { AnkhError } from '../src/codec.ts';
 import { addressOf, type AnkhRecord } from '../src/record.ts';
-import { DELETION_KIND, KEY_KIND } from '../src/kinds.ts';
+import { DELETION_KIND, KEY_KIND, POST_KIND, PROFILE_KIND } from '../src/kinds.ts';
 import { checkQuery, DEFAULT_LIMITS } from '../src/query.ts';
 import { at, record, K, makeIdentity, on, storeWith, T0, text, uri, type TestIdentity } from './helpers.ts';
 
@@ -368,4 +368,121 @@ test('the key records of a page\'s records are found by slot alone, every versio
   const page = s.query({ where: { kind: K.statement, author: { $in: [ana.identity, ben.identity] } } });
   const found = s.query({ versions: 'all', where: { kind: KEY_KIND, slot: { $in: [...new Set(page.map((e) => e.key!))] } } });
   assert.deepEqual(new Set(found.map((k) => k.id)), new Set([ana.issue(0), anaSecond, ben.issue(0), benRenewed].map((k) => k.id)));
+});
+
+/** Each post's quote, the profile of every author, and then the keys of it all (05 §2.9). */
+const QUOTES = { where: { 'meta.uri': { $in: { $select: 'body.quote' } } } };
+const PROFILES = { where: { kind: PROFILE_KIND, slot: '', author: { $in: { $select: 'author' } } } };
+const KEYS = { where: { kind: KEY_KIND, slot: { $in: { $select: 'key' } } }, versions: 'all' };
+const profile = (who: TestIdentity, name: string, prev?: AnkhRecord) => post(who, { kind: PROFILE_KIND, slot: '', prev, body: { name } });
+const quoting = (who: TestIdentity, slot: string, quote?: AnkhRecord) => post(who, { kind: POST_KIND, slot, body: { content: slot, ...(quote ? { quote: uri(quote) } : {}) } });
+
+test('include: records found by values in the page, and in what the includes before found, each once (05 §2.9)', () => {
+  const s = world();
+  const regular = post(cat, { body: text('quoted, and regular') });
+  const quoted = quoting(ben, 'quoted');
+  const anas = [quoting(ana, 'one', quoted), quoting(ana, 'two', regular), quoting(ana, 'three')];
+  const four = quoting(ana, 'four', anas[0]);
+  const profiles = [ana, ben, cat, dan].map((p) => profile(p, 'someone'));
+  const renewed = ben.issue(0, { at: 500, prev: ben.issue(0), name: 'Phone' });
+  put(s, regular, quoted, ...anas, four, ...profiles, renewed);
+  const where = { kind: POST_KIND, author: ana.identity };
+  const page = s.page({ where, include: [QUOTES, PROFILES, KEYS] });
+  assert.deepEqual(page.records.map((e) => e.id), [four, ...anas.toReversed()].map((e) => e.id), 'the same records as without it');
+  const got = page.included!.map((e) => e.id);
+  assert.deepEqual(got.slice(0, 2), [quoted.id, regular.id], 'what the first found first, newest first, without what is in the page');
+  assert.deepEqual(got.slice(2, 5), profiles.slice(0, 3).toReversed().map((e) => e.id), 'the profiles of quoted authors too, but nobody else\'s');
+  assert.deepEqual(new Set(got.slice(5)), new Set([ana.issue(0), ben.issue(0), renewed, cat.issue(0)].map((e) => e.id)), 'the keys of all of it, every version');
+  assert.equal(page.incomplete, undefined);
+  // In another order, a page's authors only.
+  assert.deepEqual(s.page({ where, include: [PROFILES, QUOTES] }).included!.map((e) => e.id), [profiles[0], quoted, regular].map((e) => e!.id));
+  // What each sends is its own; what is selected is from whole records.
+  const names = s.page({ where, fields: { published: 1 }, include: [{ ...PROFILES, fields: { 'body.name': 1 } }] });
+  assert.deepEqual(names.included, [{ id: profiles[0]!.id, body: { name: 'someone' } }]);
+  // Nothing found is an empty list, and none without include.
+  assert.deepEqual(s.page({ where: { kind: K.repost }, include: [KEYS] }).included, []);
+  assert.equal(s.page({ where }).included, undefined);
+  // Whether someone reacted to each: a slot, with one author.
+  const like = post(dan, { kind: K.reaction, slot: uri(anas[1]!), body: { content: '+' } });
+  put(s, like);
+  const mine = { where: { kind: K.reaction, author: dan.identity, slot: { $in: { $select: 'meta.address' } } } };
+  assert.deepEqual(s.page({ where, include: [mine] }).included!.map((e) => e.id), [like.id]);
+  // Other conditions apply, those beside $in too, and accept.
+  const others = { where: { ...KEYS.where, slot: { $in: { $select: 'key' }, $nin: [ana.issue(0).slot] } } };
+  assert.deepEqual(s.page({ where, include: [others] }).included, []);
+  assert.deepEqual(s.page({ where: { kind: KEY_KIND, author: ana.identity }, include: [PROFILES], accept: { alg: [] } }).included, []);
+  // Key records are signed by a root, which has none.
+  assert.deepEqual(s.page({ where: { kind: KEY_KIND }, include: [KEYS] }).included, []);
+});
+
+test('an include is a lookup: each value finds one address or record (05 §2.9)', () => {
+  const s = world();
+  const bad = (x: unknown, why: RegExp) => assert.match(err(() => s.page({ where: {}, include: [x] })), why, JSON.stringify(x));
+  const page = { $in: { $select: 'author' } };
+  bad({ where: { kind: PROFILE_KIND, author: page } }, /names one slot/);
+  bad({ where: { slot: '', author: page } }, /names one kind/);
+  bad({ where: { kind: { $in: [PROFILE_KIND] }, slot: '', author: page } }, /names one kind/);
+  bad({ where: { kind: PROFILE_KIND, slot: '', author: page, space: { $exists: true } } }, /names one space/);
+  bad({ where: { kind: POST_KIND, 'body.mentions': page } }, /not body.mentions/);
+  bad({ where: { kind: K.follow, slot: page } }, /names one author/);
+  bad({ where: { kind: PROFILE_KIND } }, /has one condition/);
+  bad({ where: { author: page, slot: page, kind: PROFILE_KIND } }, /has one condition/);
+  bad({ where: { $and: [{ id: { $in: { $select: 'body.quote' } } }] } }, /has one condition/);
+  bad({ where: { id: { $in: { $select: 'sig' } } } }, /unknown field sig/);
+  bad({ where: { id: { $in: { $select: 'author', $limit: 1 } } } }, /selects one field/);
+  bad({ where: { id: { $in: { $select: 'author' } }, $text: 'x' } }, /\$text goes at the top level/);
+  bad({ where: { id: { $in: { $select: 'author' } } }, limit: 3 }, /unknown member of an include limit/);
+  bad({}, /has a where/);
+  assert.match(err(() => checkQuery({ where: {}, include: [] })), /at least one/);
+  assert.match(err(() => checkQuery({ where: {}, include: new Array(9).fill(PROFILES) })), /^unsupported: more than 8 includes/);
+  assert.match(err(() => checkQuery({ where: { author: page } })), /takes an array or a subquery/, 'only in an include');
+  assert.match(err(() => s.count({ where: {}, include: [PROFILES] })), /a count has no include/);
+  // A kind the store doesn't know has no records to find.
+  const unknown = { where: { kind: K.statement.replace(/.$/, K.statement.endsWith('a') ? 'i' : 'a'), slot: page } };
+  assert.deepEqual(s.page({ where: {}, include: [unknown] }).included, []);
+});
+
+test('an include that finds too much makes the page shorter, or for one record, incomplete (05 §2.9)', () => {
+  const s = world();
+  const quotes = [1, 2, 3, 4].map((n) => post(ben, { body: text(String(n)) }));
+  const posts = quotes.map((q, n) => quoting(ana, 'p' + n, q));
+  put(s, ...quotes, ...posts);
+  const q = { where: { kind: POST_KIND }, include: [QUOTES] };
+  const limits = { ...DEFAULT_LIMITS, maxIncluded: 2 };
+  const first = s.page(q, { limits });
+  assert.deepEqual([first.records.length, first.included!.length, first.incomplete], [2, 2, undefined]);
+  const second = s.page(q, { limits, after: first.next });
+  assert.deepEqual([...first.records, ...second.records].map((e) => e.id), posts.toReversed().map((e) => e.id));
+  assert.equal(second.next, undefined);
+  assert.equal(s.page(q, { limits: { ...DEFAULT_LIMITS, maxQueryValues: 1 } }).records.length, 1, 'values count too');
+  const one = s.page({ ...q, limit: 1 }, { limits: { ...DEFAULT_LIMITS, maxIncluded: 0 } });
+  assert.deepEqual([one.records.length, one.included, one.incomplete], [1, [], true]);
+  assert.ok(one.next !== undefined);
+});
+
+test('live queries send what is included before the record it is for, once, and what comes later (05 §2.5)', () => {
+  const s = world();
+  const quoted = post(cat, { body: text('quoted') });
+  const first = quoting(ana, 'first');
+  const anas = profile(ana, 'Ana');
+  put(s, quoted, first, anas);
+  const live = s.live({ where: { kind: POST_KIND }, include: [QUOTES, PROFILES, KEYS] });
+  const sent = (ms: { event: string; data: { id: string } }[]) => ms.map((m) => [m.event, m.data.id]);
+  assert.deepEqual(sent(live.stored(10)), [['included', anas.id], ['included', ana.issue(0).id], ['record', first.id]]);
+  const arrive = (e: AnkhRecord) => {
+    put(s, e);
+    return sent(live.arrive(e));
+  };
+  const second = quoting(ana, 'second', quoted);
+  assert.deepEqual(arrive(second), [['included', quoted.id], ['included', cat.issue(0).id], ['record', second.id]], 'only what it had not sent');
+  const cats = profile(cat, 'Cat');
+  assert.deepEqual(arrive(cats), [['included', cats.id]], 'a profile that arrives after the record it is for');
+  const renamed = post(ana, { n: 1, kind: PROFILE_KIND, slot: '', prev: anas, body: { name: 'Ana B' } });
+  put(s, ana.issue(1, { at: 600 }));
+  assert.deepEqual(arrive(renamed), [['included', ana.issue(1, { at: 600 }).id], ['included', renamed.id]], 'a new version, with the key it needs');
+  const revoked = cat.issue(0, { at: clock += 1_000, prev: cat.issue(0), revoked: 'retired' });
+  assert.deepEqual(arrive(revoked), [['included', revoked.id]], 'a revocation');
+  assert.deepEqual(arrive(profile(dan, 'Dan')), [], 'nobody asked');
+  const tight = s.live({ where: { kind: POST_KIND, slot: 'second' }, include: [QUOTES] }, { ...DEFAULT_LIMITS, maxIncluded: 0 });
+  assert.deepEqual(sent(tight.stored(1)), [['incomplete', second.id], ['record', second.id]]);
 });

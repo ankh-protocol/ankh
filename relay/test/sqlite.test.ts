@@ -104,6 +104,8 @@ const QUERIES: unknown[] = [
   { where: { kind: K.statement, 'meta.bytes': { $lte: 2_000 } } },
   { where: { slot: { $exists: true }, kind: { $ne: K.reaction } } },
   { where: { prev: { $exists: true } }, versions: 'all' },
+  { where: { 'meta.uri': { $in: { $from: { author: people[1]!.identity }, $select: 'meta.uri' } } } },
+  { where: { kind: K.article, 'meta.uri': { $in: { $from: { kind: K.reaction }, $select: 'slot' } } }, versions: 'all' },
 ];
 
 test('every query: the same records in the same order, and the same pages', () => {
@@ -128,6 +130,22 @@ test('every query: the same records in the same order, and the same pages', () =
       const cq = { where: (q as { where: unknown }).where, ...((q as { versions?: string }).versions ? { versions: (q as { versions: string }).versions } : {}) };
       assert.deepEqual(sql.tally(cq), mem.tally(cq), `count ${name}`);
     }
+  }
+});
+
+test('includes find the same records, in the same order (05 §2.9)', () => {
+  const { mem, sql } = world();
+  const include = [
+    { where: { 'meta.address': { $in: { $select: 'slot' } } } },
+    { where: { 'meta.uri': { $in: { $select: 'slot' } } }, versions: 'all' },
+    { where: { kind: K.follow, author: people[0]!.identity, slot: { $in: { $select: 'author' } } } },
+    { where: { kind: KEY_KIND, slot: { $in: { $select: 'key' } } }, versions: 'all' },
+  ];
+  for (const x of [include, include.toReversed(), include.slice(1)]) {
+    const q = { where: { kind: K.reaction }, include: x };
+    const [a, b] = [mem.page(q), sql.page(q, { limit: 1_000 })];
+    assert.ok(a.included!.length > 10);
+    assert.deepEqual(b.included, mem.page({ ...q, limit: b.records.length }).included);
   }
 });
 
