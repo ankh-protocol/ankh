@@ -108,7 +108,7 @@ part of every address in the space.
 ## 2. Records in a space
 
 A record is in a space when its envelope has `space`
-([01 §2](01-records.md#2-the-envelope)). Without it, the record is public.
+([01 §2.8](01-records.md#28-space)). Without it, the record is public.
 
 The space is part of an addressable record's **address**: (space, author,
 kind, slot) ([04 §1](04-versions.md#1-addresses-and-versions)). So every kind works in a

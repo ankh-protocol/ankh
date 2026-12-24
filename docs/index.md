@@ -36,19 +36,19 @@ The envelope, the same for every kind ([01 §2](../spec/01-records.md#2-the-enve
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `author` | Whose record it is | [03 §1](../spec/03-keys.md#1-the-identity) |
+| `author` | Whose record it is | [01 §2.2](../spec/01-records.md#22-author) |
 | `body` | What it says, as its kind defines | [01 §3](../spec/01-records.md#3-the-body) |
-| `expires` | When it ends | [04 §4](../spec/04-versions.md#4-expiration) |
-| `id` | Its hash | [13 §2](../spec/13-encoding.md#2-hashing) |
-| `key` | The name of the key that signed it | [03 §4](../spec/03-keys.md#4-key-records) |
-| `kind` | The hash of its definition | [02 §2](../spec/02-definitions.md#2-kind-ids) |
-| `nonce` | What was tried for proof of work | [01 §7](../spec/01-records.md#7-proof-of-work) |
-| `prev` | The versions it replaces | [04 §1](../spec/04-versions.md#1-addresses-and-versions) |
-| `published` | When it was first published | [04 §3](../spec/04-versions.md#3-order) |
-| `sig` | The signature of its id | [13 §6](../spec/13-encoding.md#6-signatures) |
-| `slot` | Which of its author's records of the kind it is | [04 §1](../spec/04-versions.md#1-addresses-and-versions) |
-| `space` | The space it is in | [10 §2](../spec/10-spaces.md#2-records-in-a-space) |
-| `updated` | When this version was made | [04 §1](../spec/04-versions.md#1-addresses-and-versions) |
+| `expires` | When it ends | [01 §2.10](../spec/01-records.md#210-expires) |
+| `id` | Its hash | [01 §2.1](../spec/01-records.md#21-id) |
+| `key` | The name of the key that signed it | [01 §2.3](../spec/01-records.md#23-key) |
+| `kind` | The hash of its definition | [01 §2.4](../spec/01-records.md#24-kind) |
+| `nonce` | What was tried for proof of work | [01 §2.11](../spec/01-records.md#211-nonce) |
+| `prev` | The versions it replaces | [01 §2.9](../spec/01-records.md#29-prev) |
+| `published` | When it was first published | [01 §2.6](../spec/01-records.md#26-published) |
+| `sig` | The signature of its id | [01 §2.12](../spec/01-records.md#212-sig) |
+| `slot` | Which of its author's records of the kind it is | [01 §2.5](../spec/01-records.md#25-slot) |
+| `space` | The space it is in | [01 §2.8](../spec/01-records.md#28-space) |
+| `updated` | When this version was made | [01 §2.7](../spec/01-records.md#27-updated) |
 
 ## In `meta`
 

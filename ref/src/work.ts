@@ -7,7 +7,7 @@ import { canonical, cidFromHash, cidHash, fail, isCid, utf8 } from './codec.ts';
 /** The largest `nonce`: numbers are integers from 0 to 2^53 - 1 (13 §1). */
 export const MAX_NONCE = Number.MAX_SAFE_INTEGER;
 
-/** Is this a `nonce` a record may have (01 §2)? */
+/** Is this a `nonce` a record may have (01 §2.11)? */
 export function isNonce(x: unknown): x is number {
   return typeof x === 'number' && Number.isSafeInteger(x) && x >= 0;
 }

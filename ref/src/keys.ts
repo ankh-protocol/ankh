@@ -59,7 +59,7 @@ export function keyAllows(state: KeyState, e: AnkhRecord, d: Definition): boolea
 
 /**
  * 03 §8: whether a relay that doesn't have record `e`, signed with this key,
- * takes it: by its time (01 §2) for a key with an `until`, and never from a
+ * takes it: by its time (01 §2.7) for a key with an `until`, and never from a
  * compromised one, which is frozen.
  */
 export function acceptsRecord(state: KeyState, e: Pick<AnkhRecord, 'published' | 'updated'>): { ok: true } | { ok: false; code: 'key-revoked' | 'key-expired'; reason: string } {

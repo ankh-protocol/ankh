@@ -8,7 +8,7 @@ import { decodeSlot, encodeSlot, isCid, isWellFormedCid } from './codec.ts';
 // Used only inside functions: kinds.ts imports this module too.
 import { SPACE_KIND } from './kinds.ts';
 
-/** 01 §2: a slot is at most 512 characters. */
+/** 01 §2.5: a slot is at most 512 characters. */
 export const MAX_SLOT_LENGTH = 512;
 
 const SCHEME = 'ankh:';

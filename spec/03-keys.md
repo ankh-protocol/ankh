@@ -80,7 +80,7 @@ name(author, key) = D({"author": <author>, "body": {"publicKey": <key>}})
 or for a limited key (§4.1),
 `D({"author": <author>, "body": {"allow": <its limits>, "publicKey": <key>}})`.
 Records name keys by it: the one that signed them in `key`
-([01 §2](01-records.md#2-the-envelope)), and the ones they're encrypted to
+([01 §2.3](01-records.md#23-key)), and the ones they're encrypted to
 ([11 §1](11-encryption.md#1-encryption-keys)).
 
 A **key record** is an addressable record of kind `key`, which relays act on

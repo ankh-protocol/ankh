@@ -16,7 +16,7 @@ import { at, K, makeIdentity } from '../test/helpers.ts';
 
 const ivy = makeIdentity('measure/ivy');
 
-/** A comment on a post, as 01 §2 shows it, at a random slot, without id and sig. */
+/** A comment on a post, as 01 §3 shows it, at a random slot, without id and sig. */
 function post(content: string): Record<string, unknown> {
   const to = formatAddress(ivy.identity, K.post, 'nhtbebcwhozq4');
   return {

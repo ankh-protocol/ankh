@@ -39,7 +39,7 @@ export interface AnkhRecord {
   id: string;
   author: string;
   /**
-   * The key that made `sig`, as the CID that names it (01 §2, 03 §4): the slot of the key
+   * The key that made `sig`, as the CID that names it (01 §2.3, 03 §4): the slot of the key
    * record issuing a signing key, or in a key record D of the author's root.
    * `null` in a record by nobody, which isn't signed (01 §6).
    */
@@ -81,7 +81,7 @@ const REQUIRED = ['id', 'author', 'key', 'kind', 'published', 'body', 'sig'];
 export const HEADER = MEMBERS.filter((m) => m !== 'body');
 
 export const MAX_BODY_DEPTH = 8;
-/** 01 §2: the most versions one version may replace. */
+/** 01 §2.9: the most versions one version may replace. */
 export const MAX_PREV = 16;
 
 /** Why a key is revoked (03 §7). One no longer used isn't: its `until` has passed. */
@@ -92,7 +92,7 @@ export function isAddressable(e: Pick<AnkhRecord, 'slot'>): e is AddressableReco
   return e.slot !== undefined;
 }
 
-/** 01 §2: a record's time, `updated` in an addressable record and `published` in a regular one. */
+/** 01 §2.7: a record's time, `updated` in an addressable record and `published` in a regular one. */
 export function timeOf(e: Pick<AnkhRecord, 'published' | 'updated'>): string {
   return e.updated ?? e.published;
 }

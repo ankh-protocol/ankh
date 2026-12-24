@@ -62,7 +62,7 @@ Authorization: Ankh <token>
 - `sig` is as in the record, already base64url
   ([13 §3](13-encoding.md#3-binary-values)), so it isn't encoded twice.
 - The service adds `kind`, this version's `auth`, then computes `id`
-  ([01 §2](01-records.md#2-the-envelope)).
+  ([01 §2.1](01-records.md#21-id)).
 - A token whose JSON has an `id`, `kind` or `sig` MUST be refused. A later
   version's `auth` kind will be named by `kind`.
 - `Ankh` is compared without regard to case, as HTTP's schemes are.

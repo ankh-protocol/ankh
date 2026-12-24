@@ -157,6 +157,16 @@ test('02 has a heading for every member and type of a definition, and tables tha
   for (const [n, h] of headings.filter(([n]) => n.startsWith('5.'))) assert.ok(text.includes(`| ${h} (§${n}) |`), `${h} in the table of types`);
 });
 
+test('01 has a heading for every member of a record and path of meta, and tables that name them all', () => {
+  const text = read('spec/01-records.md');
+  const under = (n: string) => [...text.matchAll(/^### (\d\.\d+) `([\w.]+)`$/gm)].filter((m) => m[1]!.startsWith(n)).map((m) => [m[1]!, m[2]!] as const);
+  const envelope = under('2.');
+  const meta = under('4.');
+  assert.deepEqual(envelope.map(([, name]) => name).sort(), MEMBERS.filter((m) => m !== 'body').sort());
+  assert.deepEqual(meta.map(([, name]) => name).sort(), Object.keys(CORE_META).map((m) => `meta.${m}`).sort());
+  for (const [n, name] of [...envelope, ...meta]) assert.ok(text.includes(`| \`${name}\` (§${n}) |`), `${name} in its table`);
+});
+
 test('the index has every member, type, operator, error, limit and kind (docs/index.md)', () => {
   const index = read('docs/index.md');
   const under = (heading: string) => {

@@ -47,37 +47,175 @@ and everywhere: the CID of its definition ([02 §2](02-definitions.md#2-kind-ids
 
 ## 2. The envelope
 
-| Member | Type | Regular | Addressable | Description |
-| --- | --- | --- | --- | --- |
-| `id` | CID | required | required | `D(record; id, sig)` ([13 §2](13-encoding.md#2-hashing)) |
-| `author` | identity | required | required | A DID ([03 §1](03-keys.md#1-the-identity)), or `did:null:null` (§6) |
-| `key` | CID or null | required | required | The name of the key that signed it ([03 §4](03-keys.md#4-key-records)): a signing key, or in a key record the author's root; `null` by `did:null:null` (§6) |
-| `kind` | CID | required | required | CID of the definition ([02 §2](02-definitions.md#2-kind-ids)) |
-| `published` | timestamp | required | required | First publication, kept across versions ([04 §2](04-versions.md#2-storing-versions)) |
-| `updated` | timestamp | not allowed | required | This version; ≥ `published` |
-| `slot` | string | not allowed | required | Which of its author's records of the kind it is; ≤ 512 chars, may be `""` |
-| `space` | address | optional | optional | Its space ([10](10-spaces.md)) |
-| `prev` | array of CIDs | not allowed | optional | Versions replaced ([04 §1](04-versions.md#1-addresses-and-versions)); 1–16, unique |
-| `expires` | timestamp | optional | optional | End of validity ([04 §4](04-versions.md#4-expiration)); after the record's time |
-| `nonce` | integer | optional | optional | Proof of work (§7) |
-| `body` | object | required | required | Content (§3); may be `{}` |
-| `sig` | base64url or null | required | required | Over `id`, context `ankh/v1/record` ([13 §6](13-encoding.md#6-signatures)); `null` by `did:null:null` (§6) |
+**The envelope is what every record says about itself, whatever its kind**:
+whose it is, what it is, when it was made, and who signed it.
 
-**Regular** records never change. **Addressable** ones can be edited: each
-edit is another version at the same address
-([04 §1](04-versions.md#1-addresses-and-versions)). A record's kind says which
-it is ([02 §3.2](02-definitions.md#32-storage)).
-
-- A record's **time** is `updated` if addressable, else `published`. Both are
-  its signer's claim ([13 §7](13-encoding.md#7-timestamps)).
-- **`null` only where there's no signature:** `key` and `sig` are `null` in
-  a record by `did:null:null` and only there. No other member is ever
-  `null`.
+- **Regular** records never change. **Addressable** ones can be edited: each
+  edit is another version at the same address
+  ([04 §1](04-versions.md#1-addresses-and-versions)). A record's kind says
+  which it is ([02 §3.2](02-definitions.md#32-storage)).
 - **Members are closed.** Relays refuse unknown ones
   ([08 §1](08-policy.md#1-relay-information)). `meta` is never part of a
   record: one signed or published with it is invalid.
-- Everything points at `author`, never at keys: any unlimited key can edit or
-  delete anything its identity published.
+- **`null` is only for records by nobody** (§6), and only as their `key` and
+  `sig`.
+
+| Member | Type | What it is | Required |
+| --- | --- | --- | --- |
+| `id` (§2.1) | CID | Its hash | yes |
+| `author` (§2.2) | identity | Whose it is | yes |
+| `key` (§2.3) | CID or null | The name of the key that signed it | yes |
+| `kind` (§2.4) | CID | What kind of record it is | yes |
+| `slot` (§2.5) | string | Which of its author's records of the kind it is | if addressable |
+| `published` (§2.6) | timestamp | When it was first published | yes |
+| `updated` (§2.7) | timestamp | When this version was made | if addressable |
+| `space` (§2.8) | address | The space it's in | no |
+| `prev` (§2.9) | array of CIDs | The versions it replaces | no, and only if addressable |
+| `expires` (§2.10) | timestamp | When it stops being valid | no |
+| `nonce` (§2.11) | integer | What was tried for proof of work | no |
+| `sig` (§2.12) | base64url or null | The signature of its `id` | yes |
+
+A regular record never has the three marked addressable. `body` is the one
+other member, and always required (§3).
+
+### 2.1 `id`
+
+```json
+"id": "bafkreiaaab7…q4"
+```
+
+`D(record; id, sig)`: the CID of the record without its `id` and `sig`
+([13 §2](13-encoding.md#2-hashing)). Everything else is hashed, so a record
+with anything changed is another record, with another id. In an addressable
+record it names one version; the address names whichever is current.
+
+### 2.2 `author`
+
+```json
+"author": "did:key:uoCQVf6g…tppw"
+```
+
+The identity whose record it is, as a DID
+([03 §1](03-keys.md#1-the-identity)), or `did:null:null` in a record by nobody
+(§6).
+
+Everything points at `author`, never at keys: any unlimited key can edit or
+delete anything its identity published.
+
+### 2.3 `key`
+
+```json
+"key": "bafkreig3y…3ekm"
+```
+
+The name of the key that signed it, which is a CID and not the key itself
+([03 §4](03-keys.md#4-key-records)). It's one of the author's signing keys, or
+in a key record, the author's root. It's also the slot of the key record that
+issued the signing key, so it says what to fetch to check `sig`
+([05 §3](05-relays.md#3-keys)). `null` in a record by nobody (§6).
+
+### 2.4 `kind`
+
+```json
+"kind": "bafkreighfywmsde5k5p6xnrh5kdxkv3w4e2gnhexfvqnenbojgn7i3bolm"
+```
+
+The CID of the kind's definition ([02 §2](02-definitions.md#2-kind-ids)), which
+says what the body holds and which of these members the record has. Examples
+write it as `<post>`.
+
+### 2.5 `slot`
+
+```json
+"slot": "p6yqcueapkm3x"
+```
+
+**Which of its author's records of the kind it is.** An author has one record
+of a kind at each slot, and publishing there again replaces it: with `author`,
+`kind` and any `space`, it makes the record's address
+([04 §1](04-versions.md#1-addresses-and-versions)).
+
+At most 512 characters, and may be `""`. The kind says what it holds: a random
+string for a post, the identity followed for a follow, `""` for what there's
+only one of ([02 §3.3](02-definitions.md#33-slot)).
+
+### 2.6 `published`
+
+```json
+"published": "2026-12-14T18:09:58.412Z"
+```
+
+When the record was first published, as a timestamp
+([13 §7](13-encoding.md#7-timestamps)). Edits keep it
+([04 §2](04-versions.md#2-storing-versions)), so sorting by it doesn't bring
+edited records back to the top ([04 §3](04-versions.md#3-order)). It's its
+signer's claim: when a relay got the record is `meta.received` (§4.4).
+
+### 2.7 `updated`
+
+```json
+"updated": "2026-12-15T08:30:12.007Z"
+```
+
+When this version was made: the same as `published` in the first, and never
+earlier. The version with the latest is usually the current one
+([04 §1](04-versions.md#1-addresses-and-versions)). It's its signer's claim
+too.
+
+A record's **time** is `updated` if it's addressable, else `published`.
+
+### 2.8 `space`
+
+```json
+"space": "ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk"
+```
+
+The address of the space it's in ([10 §2](10-spaces.md#2-records-in-a-space)).
+Without it, the record is public. It's part of an addressable record's
+address, so every version has the same one.
+
+### 2.9 `prev`
+
+```json
+"prev": ["bafkreibbb2…44"]
+```
+
+The `id`s of the versions this one replaces: the one its author edited, or
+several if it merges them. 1 to 16, each once. It never decides which version is
+current, but tells relays and other devices that nothing was overwritten
+unseen ([04 §1](04-versions.md#1-addresses-and-versions),
+[04 §2](04-versions.md#2-storing-versions)).
+
+### 2.10 `expires`
+
+```json
+"expires": "2026-12-21T18:00:00.000Z"
+```
+
+When the record stops being valid, and relays stop serving it
+([04 §4](04-versions.md#4-expiration)). Later than the record's time (§2.7). A
+kind may require it, forbid it or limit how late it is
+([02 §3.6](02-definitions.md#36-expires-and-maxlifetime)).
+
+### 2.11 `nonce`
+
+```json
+"nonce": 48213
+```
+
+A number from `0` to `2^53 - 1` that means nothing itself. Clients try one
+after another until the `id` has the proof of work a relay asks for (§7).
+
+### 2.12 `sig`
+
+```json
+"sig": "…666 bytes…"
+```
+
+The signature of `id` by the key that `key` names, in base64url
+([13 §3](13-encoding.md#3-binary-values)), with the context `ankh/v1/record`
+([13 §6](13-encoding.md#6-signatures)). Its length depends on the key's
+algorithm. `null` in a record by nobody (§6).
 
 ## 3. The body
 
@@ -336,8 +474,8 @@ a kind.
 ## 7. Proof of work
 
 **Work** is the number of leading zero bits of the id's SHA-256 digest
-([13 §2](13-encoding.md#2-hashing)). Clients vary `nonce` (`0` to
-`2^53 - 1`) before signing.
+([13 §2](13-encoding.md#2-hashing)). Clients vary `nonce` (§2.11) before
+signing.
 
 - It isn't validity. Relays may demand some, refusing less with a `work`
   challenge ([08 §2](08-policy.md#2-challenges)). An `auth` record's work
