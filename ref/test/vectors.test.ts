@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { formatAddress, formatRecordUri, parseAddress, parseRecordUri } from '../src/address.ts';
 import { didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keyTypeName, MULTICODEC, kemKeyPair, parseKey, rootOf, verify, xwing, type Context } from '../src/algs.ts';
 import { b64u, canonical, cidOf, cidType, concat, hex, isCid, isTimestamp, isWellFormedCid, varint } from '../src/codec.ts';
-import { hllAdd, hllDecode, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
+import { hllAdd, hllCount, hllDecode, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
 import { errorResponse, parseQueryString, publishResponse, queryTarget } from '../src/http.ts';
 import { authHeader, authToken, checkAuth, checkBoundBody, checkToken, parseAuthToken } from '../src/auth.ts';
 import { resolveKey } from '../src/keys.ts';
@@ -94,6 +94,9 @@ test('encoding vectors verify', () => {
     for (let i = 0; i < set.addresses; i++) hllAdd(r, h.query, item(i));
     assert.equal(hllEncode(r), set.hll, `${set.addresses} addresses`);
     assert.equal(hllEstimate(r), set.estimate, `${set.addresses} addresses`);
+  }
+  for (const m of h.merges) {
+    assert.equal(hllCount(m.counts.map((c: { count: number; hll: string }) => ({ count: c.count, hll: hllDecode(c.hll) }))), m.merged, m.name);
   }
   for (const it of h.regular) assert.equal(hex(hllHash(h.regularQuery, it.id)), it.hash);
   for (const u of v.queryUrls) {

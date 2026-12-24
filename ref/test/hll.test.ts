@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
-import { hllAdd, hllAddHash, hllDecode, hllEncode, hllEstimate, hllMerge, hllNew } from '../src/hll.ts';
+import { hllAdd, hllAddHash, hllCount, hllDecode, hllEncode, hllEstimate, hllMerge, hllNew, hllOf } from '../src/hll.ts';
 import { record, K, makeIdentity, storeWith, T0, text } from './helpers.ts';
 
 const query = { where: { kind: 'reaction', slot: 'ankh:did:key:uoC/post/x' } };
@@ -37,6 +37,36 @@ test('merging two relays\' registers counts the union, nothing twice', () => {
   assert.deepEqual(hllMerge(a, b), union, 'the merge is exactly the registers of the union');
   const e = hllEstimate(hllMerge(a, b));
   assert.ok(Math.abs(e - 5_000) < 1_000, `estimated ${e}, not the 6,000 a sum would give`);
+});
+
+test('a merged count is the estimate, kept between the largest count and their sum', () => {
+  const counted = (items: string[]) => ({ count: items.length, hll: hllOf(query, items) });
+  const a = counted(addresses(3_000));
+  const b = counted(addresses(3_000, 2_000));
+  assert.equal(hllCount([a, b]), hllEstimate(hllMerge(a.hll, b.hll)), 'within them, it is the estimate');
+  assert.equal(hllCount([]), 0);
+  // One relay's count is exact, whatever its registers estimate.
+  for (const n of [0, 1, 300, 3_000]) assert.equal(hllCount([counted(addresses(n))]), n);
+  // Relays with the same records, whose registers estimate less than each counted.
+  const low = { count: 3_000, hll: hllOf(query, addresses(2_000)) };
+  assert.equal(hllCount([low, low]), 3_000);
+});
+
+test('addresses chosen for their hashes count for no more than there are', () => {
+  // The address with the largest value for each register, out of many tried.
+  const best = new Map<number, { value: number; address: string }>();
+  for (const address of addresses(50_000)) {
+    const r = hllNew();
+    hllAdd(r, query, address);
+    const i = r.findIndex((v) => v > 0);
+    if (r[i]! > (best.get(i)?.value ?? 0)) best.set(i, { value: r[i]!, address });
+  }
+  const chosen = [...best.values()].map((b) => b.address);
+  assert.equal(chosen.length, 256);
+  const relay = { count: chosen.length, hll: hllOf(query, chosen) };
+  assert.ok(hllEstimate(relay.hll) > 30_000, 'the registers alone are fooled');
+  assert.equal(hllCount([relay]), 256);
+  assert.equal(hllCount([relay, relay, relay]), 768);
 });
 
 test('each query has registers of its own', () => {

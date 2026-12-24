@@ -76,6 +76,22 @@ export function hllEstimate(registers: Uint8Array): number {
   return Math.round(raw <= 2.5 * m && zeros > 0 ? m * Math.log(m / zeros) : raw);
 }
 
+/**
+ * How many items several relays' counts of one query come to (05 §2.7): the
+ * estimate of their merged registers, but no less than the largest count and no
+ * more than their sum. Authors can choose addresses and ids whose hashes make
+ * registers estimate far more than was counted.
+ */
+export function hllCount(counts: readonly { count: number; hll: Uint8Array }[]): number {
+  let largest = 0;
+  let sum = 0;
+  for (const { count } of counts) {
+    largest = Math.max(largest, count);
+    sum += count;
+  }
+  return Math.min(Math.max(hllEstimate(hllMerge(...counts.map((c) => c.hll))), largest), sum);
+}
+
 export function hllEncode(registers: Uint8Array): string {
   return b64u.encode(registers);
 }

@@ -663,7 +663,7 @@
     }
   ],
   "hll": {
-    "description": "Registers for counts under query. Set n holds n addresses: item i is \"ankh:did:key:u\" + i + \"/\" + the reaction kind + \"/\" + the percent-encoded slot, for i from 0 to n - 1; items lists the first three with their hashes. The made-up identities are not valid did:key, which the registers don't need. regular gives the hashes of three regular records' ids under regularQuery: a regular record's item is its id.",
+    "description": "Registers for counts under query. Set n holds n addresses: item i is \"ankh:did:key:u\" + i + \"/\" + the reaction kind + \"/\" + the percent-encoded slot, for i from 0 to n - 1; items lists the first three with their hashes. The made-up identities are not valid did:key, which the registers don't need. merges has counts from several relays, and the merged count a client shows. regular gives the hashes of three regular records' ids under regularQuery: a regular record's item is its id.",
     "query": {
       "where": {
         "kind": "bafkreifz4vxcif3calntbux42sdacpitadlkcivhd7tnubdpl34goqrvbu",
@@ -709,6 +709,50 @@
         "addresses": 10000,
         "hll": "BgkHBwoHBwgFBQcFBwcICgUHBQYHBQYGCAUJCgQGBQgGBgcHBQUGBgUGBgcEBQUGBQYGBwkGCAUGCAUFCAUHBAkFBwgIDAUHBggGBwUHBwkHBwkHCQoGBgYFDAQJCgkECQYMBQYFCQcFBQUJBgYFBQYLDQcJCwYDBQQFBgUFBwYGCAcDBwYGBAUHBAgFCggGBwkMBwgHBwUMBwgLCAcFBwYGBwgGBQgEBQULBgcHCAcHBgkIBwcGBgkGBQsECAcKBgYIDQYGCAUFCAcFCgcIDAgECAUEBgYJBgYHCgUJBQYFCAkGCQYHBgcDBwcHCQkFBw0HBAcFBQYEBwYGCwQJBQ",
         "estimate": 10674
+      }
+    ],
+    "merges": [
+      {
+        "name": "two relays that share some: the estimate",
+        "counts": [
+          {
+            "count": 3000,
+            "hll": "BQYEBAcEBQYEAwUDBwMIBwQFBAIGAgQDCAUJCgMFBQgEBQcDBAUGBgUFAwMDBQQDBQMDBwkFCAUDCAMEBAMGAwYDBgMIBgMFBQYGBAQEBAUHBgkEAwUGBgMEAgQEBQkEBwMFBQMFCAYFBQIFBgUEAgYEBAUGBQQDBQQFBgQFBAQEBAYDAwYDBAMEAwYBAgcGBAQEBwgHBQIMBAQIBgcFBwYGBggGAwgEBAUGAQQFCAMHBgkIBgUEBAQGBAQEAwQDBgYEBQYGBgMEAgMDCAUIBggDBAMEBAUIBgQDCgQJBQQEBAkGBAYDBgQCBwQDCQkEAw0GBAQDBAMEBAMGBwQCBQ"
+          },
+          {
+            "count": 3000,
+            "hll": "BQQHAgoEBAQFBQQEBQcEBwQEBAIGAgQEBAUJBAQCBAgFBQYHBQUEAwQDBgYEBAQGBQIDBwkFBAUDBAUEBAQGBAkFBgQIBgQEBgcFBwMHBwkFBgcGBwoEBgYFBAQEBQkCBAMFBQYEBAQFAwUBBgYFBQYFDQMFBQUDAwQFBgUFBwYFBAQCBgYFBAMHBAMDCgcGAwQMAwgHAwUDBwYLCAcFBQYGBAgGBAQEBQUFBgcFCAYHBgkDBAUEBAYGBAQEAwMEAgQFAwQEBgMDBgUFCAUEDAgDAgQEBAUDBAMGAwQJAgYFBQkEBQYHBgQDBwQHAwQDAwUGAwcFBQYCBwQEAgQCAQ"
+          }
+        ],
+        "merged": 5408
+      },
+      {
+        "name": "registers that estimate less than a relay counted: the largest count",
+        "counts": [
+          {
+            "count": 3000,
+            "hll": "AwYEBAMEBQYDAwUDBwMIBQIFAwIGAQMDCAQECgMFBQQEAwcDAgUGBgUFAwMDBQQDBAMCBgYCCAUDCAMEBAMEAwYDBAMEAwMFBQYGBAQCBAQHBAkEAwUGAwMDAgEEBQQEBwMCAgIFCAYEBQIFAwUEAgUCAwUGAwMDBQQDAgMEBAQCAwYDAwYDBAMEAwYBAgcFBAQDBwUFBQIMBAMEBgUDBwUFBgMFAwgEAwMGAQQFBAMGBQMIBgIEAQIGBAQEAwQDBgYEBQYGBQMEAgIDBQUIBgMDBAMEBAUIBgQDCgQFBQQEBAUGBAIDBQQABwQCCQkEAg0DBAQDBAMEAwMGBwMCBQ"
+          },
+          {
+            "count": 1000,
+            "hll": "AwYEBAMCBQYDAwUBAgAIBQAFAwIDAQIBCAQEAwICBAQDAwcDAQUDBgICAwICAwECBAMBBAUBCAUDAgMDAAMEAwUDBAMDAwMFAwUGAgQAAgQEAgMCAwUGAwMDAgEEAwQEBwICAgIFBAQEAgIFAwEEAgUCAwUGAgMDAwMDAgIEBAICAQYDAQYDBAICAwABAgIFBAQAAwUFBQEMAgMDBAQCBQUCBgMDAwgDAwMEAQQCBAMDBQMIBgIBAQIDAwQBAQQCBgIEBQYFBQMEAgIDBQIHBgICAgAEBAUDBgMDCgEBAQQEBAUGAgEDBQMAAwQCBAUDAgMBAwQDAgMDAwMGBwMCAg"
+          }
+        ],
+        "merged": 3000
+      },
+      {
+        "name": "items chosen for their hashes, whose registers estimate far more than there are: the sum",
+        "counts": [
+          {
+            "count": 256,
+            "hll": "BgkHBwoHBwgFBQcFBwcICgUHBQYHBQYGCAUJCgQGBQgGBgcHBQUGBgUGBgcEBQUGBQYGBwkGCAUGCAUFCAUHBAkFBwgIDAUHBggGBwUHBwkHBwkHCQoGBgYFDAQJCgkECQYMBQYFCQcFBQUJBgYFBQYLDQcJCwYDBQQFBgUFBwYGCAcDBwYGBAUHBAgFCggGBwkMBwgHBwUMBwgLCAcFBwYGBwgGBQgEBQULBgcHCAcHBgkIBwcGBgkGBQsECAcKBgYIDQYGCAUFCAcFCgcIDAgECAUEBgYJBgYHCgUJBQYFCAkGCQYHBgcDBwcHCQkFBw0HBAcFBQYEBwYGCwQJBQ"
+          },
+          {
+            "count": 256,
+            "hll": "BgkHBwoHBwgFBQcFBwcICgUHBQYHBQYGCAUJCgQGBQgGBgcHBQUGBgUGBgcEBQUGBQYGBwkGCAUGCAUFCAUHBAkFBwgIDAUHBggGBwUHBwkHBwkHCQoGBgYFDAQJCgkECQYMBQYFCQcFBQUJBgYFBQYLDQcJCwYDBQQFBgUFBwYGCAcDBwYGBAUHBAgFCggGBwkMBwgHBwUMBwgLCAcFBwYGBwgGBQgEBQULBgcHCAcHBgkIBwcGBgkGBQsECAcKBgYIDQYGCAUFCAcFCgcIDAgECAUEBgYJBgYHCgUJBQYFCAkGCQYHBgcDBwcHCQkFBw0HBAcFBQYEBwYGCwQJBQ"
+          }
+        ],
+        "merged": 512
       }
     ],
     "regularQuery": {

@@ -511,7 +511,7 @@ way. It answers `{"count": 42}`.
   `"all"`: every version. Follows and reactions are one address per author
   and target ([04 §3.2](04-records.md#32-definitions)), so they count people.
 - A relay MAY estimate, with `"approximate": true`.
-- Don't add counts across relays: merge `hll` (§2.7), or show the largest.
+- Don't add counts across relays: merge them (§2.7), or show the largest.
 
 ### 2.7 Merging counts across relays
 
@@ -536,8 +536,8 @@ h = SHA-256(C(query) ‖ item)
   plus one. Keep the max.
 - `hll` is the registers in order, base64url
   ([01 §3](01-encoding.md#3-binary-values)), 342 characters.
-- **Merge** by taking each register's max across relays (and records fetched
-  elsewhere).
+- **Merge** by taking each register's max across relays. Records fetched
+  elsewhere are one more count, with registers of their own.
 - No registers with `"all"`.
 
 With `m = 256` registers `M[0]`…`M[255]`, `V` of them zero:
@@ -549,7 +549,22 @@ estimate = round(m · ln(m / V))   if E ≤ 2.5 · m and V > 0
            round(E)               otherwise
 ```
 
-Error ≈ 6.5%. See the [test vectors](../ref/vectors/).
+Error ≈ 6.5%. The merged count is the estimate, kept within what the relays
+counted:
+
+```
+merged = min(max(estimate, the largest count), the sum of the counts)
+```
+
+- Clients MUST keep it so. Authors choose their slots and ids, so they can
+  find a few whose hashes make the registers estimate millions
+  ([rationale](../docs/rationale.md#merged-counts-stay-within-what-was-counted)).
+- If a count is `approximate`, so are these bounds.
+- A merged count is for people to see. It MUST NOT decide anything, such as a
+  ranking, a payment or who gets in: a relay can say what it likes, and one
+  person can have many identities.
+
+See the [test vectors](../ref/vectors/).
 
 ### 2.8 Readers
 

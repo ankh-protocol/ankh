@@ -1113,10 +1113,36 @@ Rejected: the binary format in [#13](https://github.com/ankh-protocol/ankh/pull/
 - Errors are status plus code. Paging uses cursors. Live queries use SSE.
 - Auth is a signed record in `Authorization`
   ([below](#one-way-to-sign-in-anywhere)). CORS is required.
-- HyperLogLog counts merge across relays.
+- HyperLogLog counts merge across relays
+  ([below](#merged-counts-stay-within-what-was-counted)).
 
 Rejected: WebSockets, which can't be cached, need their own framing and
 auth, and push people to build gateways.
+
+### Merged counts stay within what was counted
+
+**Relays send HyperLogLog registers with their counts, and a client keeps the
+merged estimate between the largest count and their sum**
+([05 §2.7](../spec/05-relays.md#27-merging-counts-across-relays)).
+
+- People expect one number for followers or replies, whichever relays they
+  use. Counts can't be added, as relays hold the same records, and the largest
+  leaves out what only the others have.
+- HyperLogLog trusts hashes to be random, but authors choose slots, and the
+  query is public. 20 million tries, half a minute in JavaScript, find 256
+  comments by one identity that it takes for 16 million. The true number is
+  never above the sum, so with the bound they count as 256 for each relay that
+  has them.
+- What's counted is an address, not an id, so an edit that only some relays
+  have isn't counted twice. For follows and reactions, whose slot is their
+  target, it also leaves nothing to choose but the identity.
+
+The cost: relays hash every match for each count, and a relay that lies is
+believed, about its count as about its registers. So merged counts are only for
+show.
+
+Rejected: a secret salt for each relay, whose registers wouldn't merge, and a
+shared one, which attackers would know too.
 
 ### Subscriptions are queries
 

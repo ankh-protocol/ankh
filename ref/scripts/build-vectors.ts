@@ -7,7 +7,7 @@ import { b32, b64u, canonical, cidHash, cidOf, cidType, concat, encodeSlot, H, h
 import { createKeyRecord, createNobodyRecord, createRecord, refOf, uriOf, type Body, type AnkhRecord } from '../src/record.ts';
 import { facetsOf, facetText } from '../src/facets.ts';
 import { encodeManifest, parseManifest, parseRedirects, REDIRECTS_PATH, resolveSitePath, type Manifest } from '../src/sites.ts';
-import { hllAdd, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
+import { hllAdd, hllCount, hllEncode, hllEstimate, hllHash, hllNew, hllOf } from '../src/hll.ts';
 import { errorResponse, percentEncode, publishResponse, queryTarget } from '../src/http.ts';
 import { authHeader, authToken, bindRequest, checkAuth, checkBoundBody, checkToken, createAuth } from '../src/auth.ts';
 import { resolveKey } from '../src/keys.ts';
@@ -383,7 +383,7 @@ function encodingVectors() {
 
 /**
  * HyperLogLog registers (05 §2.7): item hashes, registers and estimates for
- * counts of made-up addresses, and the hashes of regular records' ids.
+ * counts of made-up addresses, counts merged, and the hashes of regular records' ids.
  */
 function hllVectors(target: string) {
   const query = { where: { kind: K.reaction, slot: target } };
@@ -394,14 +394,21 @@ function hllVectors(target: string) {
     for (let i = 0; i < n; i++) hllAdd(r, query, address(i));
     return { addresses: n, hll: hllEncode(r), estimate: hllEstimate(r) };
   });
+  const range = (from: number, to: number) => hllOf(query, Array.from({ length: to - from }, (_, i) => address(from + i)));
+  const merges = [
+    { name: 'two relays that share some: the estimate', counts: [{ count: 3_000, hll: range(0, 3_000) }, { count: 3_000, hll: range(2_000, 5_000) }] },
+    { name: 'registers that estimate less than a relay counted: the largest count', counts: [{ count: 3_000, hll: range(0, 2_000) }, { count: 1_000, hll: range(0, 1_000) }] },
+    { name: 'items chosen for their hashes, whose registers estimate far more than there are: the sum', counts: [{ count: 256, hll: range(0, 10_000) }, { count: 256, hll: range(0, 10_000) }] },
+  ].map((m) => ({ name: m.name, counts: m.counts.map((c) => ({ count: c.count, hll: hllEncode(c.hll) })), merged: hllCount(m.counts) }));
   const regularQuery = { where: { kind: K.statement, 'body.parent': formatRecordUri('did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw', cidOf({ example: 'statement' })) } };
   const regular = [0, 1, 2].map((i) => cidOf({ example: 'reply', i })).map((id) => ({ id, hash: hex(hllHash(regularQuery, id)) }));
   return {
     description:
-      'Registers for counts under query. Set n holds n addresses: item i is "ankh:did:key:u" + i + "/" + the reaction kind + "/" + the percent-encoded slot, for i from 0 to n - 1; items lists the first three with their hashes. The made-up identities are not valid did:key, which the registers don\'t need. regular gives the hashes of three regular records\' ids under regularQuery: a regular record\'s item is its id.',
+      'Registers for counts under query. Set n holds n addresses: item i is "ankh:did:key:u" + i + "/" + the reaction kind + "/" + the percent-encoded slot, for i from 0 to n - 1; items lists the first three with their hashes. The made-up identities are not valid did:key, which the registers don\'t need. merges has counts from several relays, and the merged count a client shows. regular gives the hashes of three regular records\' ids under regularQuery: a regular record\'s item is its id.',
     query,
     items,
     sets,
+    merges,
     regularQuery: regularQuery,
     regular,
   };
