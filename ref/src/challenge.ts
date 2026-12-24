@@ -15,8 +15,7 @@ export type Challenge =
   | { type: 'work'; id: string; bits: number }
   /**
    * Do what the page at `url` asks, then send again. `description` says what
-   * that gives. `payment` has URIs, paying any one of which meets it without
-   * the page.
+   * that gives.
    */
   | UrlChallenge;
 
@@ -25,7 +24,6 @@ export interface UrlChallenge {
   url: string;
   expires: string;
   description?: string;
-  payment?: string[];
 }
 
 /** What a `url` challenge answers as JSON (05 §4.1). */
@@ -67,8 +65,6 @@ export interface GatekeeperOptions {
     lifetime: number;
     grant: number;
     description?: string;
-    /** Payment URIs made for this challenge alone, by its token, which the relay finds it by when one is paid. */
-    payment?: (token: string) => string[];
   };
   /** The most bits load may add (05 §4.3). 8 by default. */
   maxSurcharge?: number;
@@ -79,16 +75,11 @@ export const GRACE_MS = 10 * 60 * 1000;
 /** 05 §4.3: how often what is asked may change by a bit, in milliseconds. */
 export const PACE_MS = 60 * 1000;
 
-/** How long a challenge that takes payments is remembered after it expires, as a payment may still come, in milliseconds. */
-const LATE_MS = 24 * 60 * 60 * 1000;
-
 interface Open {
   author: string;
   /** When it expires, or once done, when what it lets through ends. */
   expires: number;
   done: boolean;
-  /** A payment was seen, and isn't accepted yet. */
-  paid: boolean;
   challenge: UrlChallenge;
 }
 
@@ -186,9 +177,8 @@ export class Gatekeeper implements Gate {
     const now = this.now();
     this.sweep();
     for (const o of this.open.values()) {
-      // One to pay is the same until it expires, so nobody pays twice; a page needs time left to finish it.
-      const left = o.challenge.payment ? 0 : u.lifetime / 2;
-      if (o.author === author && !o.done && (o.paid || o.expires - now > left)) return o.challenge;
+      // A page needs time left to finish it.
+      if (o.author === author && !o.done && o.expires - now > u.lifetime / 2) return o.challenge;
     }
     const token = b32.encode(crypto.getRandomValues(new Uint8Array(16)));
     const expires = now + u.lifetime;
@@ -197,37 +187,25 @@ export class Gatekeeper implements Gate {
       url: `${u.base}/${token}`,
       expires: timestamp(expires),
       ...(u.description === undefined ? {} : { description: u.description }),
-      ...(u.payment ? { payment: u.payment(token) } : {}),
     };
-    this.open.set(token, { author, expires, done: false, paid: false, challenge });
+    this.open.set(token, { author, expires, done: false, challenge });
     return challenge;
   }
 
   /** What a `url` challenge's URL answers as JSON (05 §4.1). A token never made, or forgotten, has expired. */
   status(token: string): ChallengeStatus {
     const o = this.open.get(token);
-    if (!o || (o.expires <= this.now() && !o.paid)) return 'expired';
+    if (!o || o.expires <= this.now()) return 'expired';
     return o.done ? 'done' : 'pending';
   }
 
-  /** A payment for a challenge was seen, though the relay doesn't accept it yet: it's pending until `complete`, however long that takes. */
-  paid(token: string): void {
-    const o = this.open.get(token);
-    if (o?.challenge.payment && !o.done) o.paid = true;
-  }
-
-  /**
-   * The page was finished, or the relay accepts a payment, confirmed or not: let its identity through.
-   * False if the challenge has expired, unless it takes payments, which count
-   * though they're late.
-   */
+  /** The page was finished: let its identity through. False if the challenge has expired. */
   complete(token: string): boolean {
     const o = this.open.get(token);
     const now = this.now();
-    if (!o || (o.expires <= now && (o.done || !o.challenge.payment))) return false;
+    if (!o || o.expires <= now) return false;
     if (o.done) return true;
     o.done = true;
-    o.paid = false;
     o.expires = now + this.options.url!.grant;
     this.grants.set(o.author, Math.max(o.expires, this.grants.get(o.author) ?? 0));
     return true;
@@ -236,7 +214,7 @@ export class Gatekeeper implements Gate {
   /** Forget expired challenges and grants. */
   private sweep(): void {
     const now = this.now();
-    for (const [token, o] of this.open) if (!o.paid && o.expires + (o.challenge.payment && !o.done ? LATE_MS : 0) <= now) this.open.delete(token);
+    for (const [token, o] of this.open) if (o.expires <= now) this.open.delete(token);
     for (const [author, until] of this.grants) if (until <= now) this.grants.delete(author);
   }
 }
