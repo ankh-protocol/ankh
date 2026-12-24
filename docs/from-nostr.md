@@ -225,7 +225,7 @@ HTTP only ([rationale](rationale.md#http-instead-of-websockets)):
 | `COUNT` | `GET /count`, `hll` ([05 §2.6](../spec/05-relays.md#26-counts)) |
 | `AUTH` | `Authorization: Ankh` ([05 §4](../spec/05-relays.md#4-authentication)) |
 | NIP-98, on any service | the same; its `u`, `method` and `payload` are `request`, which is optional ([12 §4](../spec/12-http-auth.md#4-one-request)) |
-| `pow:` in `OK` | `challenge-required`, with work or a page to finish ([05 §4.1](../spec/05-relays.md#41-challenges)) |
+| `pow:` in `OK`, NIP-11's `payments_url` and `fees` | `challenge-required`, with work, or a page to finish or a payment ([05 §4.1](../spec/05-relays.md#41-challenges)) |
 | `auth-required:` | `401` `auth-required` |
 | NIP-11 | `GET /info` ([05 §5](../spec/05-relays.md#5-relay-information)): no list of supported features, as every relay has them all, and rules for which records it takes and how long it keeps them |
 | `since` on reconnect | `meta.seq`, the order of arrival ([05 §2.5](../spec/05-relays.md#25-subscriptions)) |

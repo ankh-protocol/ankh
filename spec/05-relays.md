@@ -767,17 +767,20 @@ without auth that would be challenged gets `auth-required` first.
   "error": "challenge-required",
   "challenges": [
     { "type": "work", "id": "bafkreiccc3…", "bits": 22 },
-    { "type": "url", "url": "https://relay.example.com/challenges/9f3kq2…", "expires": "2026-12-14T18:10:00.000Z" }
+    { "type": "url", "url": "https://relay.example.com/challenges/9f3kq2…", "expires": "2026-12-14T18:10:00.000Z",
+      "description": "1,000 requests",
+      "payment": ["monero:8BxyzQ…?tx_amount=0.002", "lightning:lnbc5u1p…"] }
   ]
 }
 ```
 
-Meeting any one will do. Clients ignore types they don't know.
+Meeting any one will do. Clients MUST ignore types, and members, that they don't
+know.
 
 | Type | Members | Met by |
 | --- | --- | --- |
 | `work` | `id`, the record short of work: the one published, or the auth record; `bits` | Sending the request again with that record remade to `bits` of work ([04 §1.3](04-records.md#13-proof-of-work)) |
-| `url` | `url`; `expires` | Doing what the page asks (a captcha, a payment, an invite code, the relay's rules), then sending again |
+| `url` | `url`; `expires`; optional `description`, what meeting it gives, for people; optional `payment` (below) | Doing what the page asks (a captcha, a payment, an invite code, the relay's rules), then sending again |
 
 A `url` challenge:
 
@@ -786,9 +789,24 @@ A `url` challenge:
 - Is a page for `Accept: text/html`. For `application/json` it answers
   `{"status": "pending"}`, `"done"` or `"expired"`, with no auth,
   `Cache-Control: no-store`, `Vary: Accept` and CORS (§1.4).
-- Is polled by the client while the page is open: every 2 s, or as
-  `Retry-After` says. On `done`, send again; on `expired` or after
+- Is polled by the client while the page is open, or a payment it made is
+  pending: every 2 s, or as `Retry-After` says. On `done`, send again; on `expired` or after
   `expires`, send again for a new challenge.
+
+**`payment`** lets a client pay without the page. It lists URIs in the forms of
+[13 §7](13-social.md#7-payment-methods), each made for this challenge alone and
+with the amount in it. Paying any one meets the challenge.
+
+- The page offers the same payments, for clients that can't make them.
+- A client uses only schemes it knows to be for payments. It MUST NOT pay
+  without asking the user, unless it's within a budget they set for that relay.
+- It MUST NOT pay a challenge twice. Until one it paid is `done`, it MUST NOT
+  pay the relay another for that identity without asking the user.
+- The relay repeats the same challenge to an identity until it's met or
+  expires. Once it has seen a payment, it answers `pending` until it accepts
+  it, and then `done`, even after `expires`. When to accept one is the relay's
+  choice: as soon as it's seen, say, or once it's confirmed.
+- A payment that comes after `expires` still counts.
 
 What passing lets through, and for how long, is the relay's. When that ends
 it challenges again.

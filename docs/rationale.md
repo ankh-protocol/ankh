@@ -380,6 +380,20 @@ through, and what it grants goes to an identity**
   token to steal, share or expire.
 - The client polls a `url` challenge rather than giving a callback, which
   would need an address the relay can reach, or more machinery.
+- `payment` is on the `url` challenge, not a type of its own, so there's one
+  payment to make and one place to ask if it arrived. A client that can't pay
+  shows the page.
+- It's a list of URIs, which wallets of every network read already, the amount
+  included. Each is made for one challenge, so the relay knows who paid, and
+  the client has nothing to prove.
+- Small payments that each buy many requests suit slow networks, and leave
+  little to lose to a relay that takes the money and gives nothing.
+
+Rejected: a type for Lightning, or proof of payment in a header, as
+[L402](https://github.com/lightninglabs/L402) has: they work for one network.
+Amounts and currencies as members, which the URIs have. A published price for
+each request, as it would need balances and refunds in the protocol; a relay
+can keep a balance without it.
 
 Rejected: an unsigned work token for anonymous readers. It needs work of its
 own beside an `auth` record, and a second kind of credential everywhere.

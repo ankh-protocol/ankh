@@ -99,6 +99,47 @@ test('a url challenge is offered beside work; once its page is done, the identit
   assert.ok(!late.ok && late.code === 'challenge-required');
 });
 
+test('a url challenge may take payments: the same one until it is met, pending once one is seen, and done though it is late (05 §4.1)', () => {
+  let now = T0 + 1_000_000;
+  const uris = (token: string) => [`monero:8Bxyz?tx_amount=0.002&tx_description=${token}`, `lightning:lnbc5u1p${token}`];
+  const gate = new Gatekeeper(() => now, { url: { base: `${RELAY}/challenges`, lifetime: 10 * MINUTE, grant: 60 * MINUTE, description: 'An hour', payment: uris } });
+  const s = storeWith(() => now, [ida], { gate, rules: [{ where: { kind: K.statement }, work: 12 }, { where: {} }] });
+  const asked = () => {
+    const r = s.publish(cheap(ida, 12));
+    assert.ok(!r.ok && r.code === 'challenge-required');
+    return r.challenges[1] as Challenge & { type: 'url' };
+  };
+  const first = asked();
+  const token = first.url.split('/').at(-1)!;
+  assert.deepEqual(first, { type: 'url', url: `${RELAY}/challenges/${token}`, expires: new Date(now + 10 * MINUTE).toISOString(), description: 'An hour', payment: uris(token) });
+  now += 9 * MINUTE;
+  assert.deepEqual(asked(), first, 'the same until it expires, so nobody pays twice');
+  // A payment the relay takes long to accept keeps it open.
+  gate.paid(token);
+  now += 60 * MINUTE;
+  assert.equal(gate.status(token), 'pending');
+  assert.deepEqual(asked(), first);
+  assert.ok(gate.complete(token));
+  assert.equal(gate.status(token), 'done');
+  assert.ok(s.publish(cheap(ida, 12)).ok);
+  // What it gave ends, and doing it again gives nothing more.
+  now += 30 * MINUTE;
+  assert.ok(gate.complete(token));
+  now += 30 * MINUTE;
+  assert.equal(gate.status(token), 'expired');
+  assert.ok(!gate.complete(token));
+  const refused = s.publish(cheap(ida, 12, 'later'));
+  assert.ok(!refused.ok && refused.code === 'challenge-required');
+  // One paid after it expired, unseen until then, counts too.
+  const late = (refused.challenges[1] as Challenge & { type: 'url' }).url.split('/').at(-1)!;
+  assert.notEqual(late, token);
+  now += 30 * MINUTE;
+  assert.equal(gate.status(late), 'expired');
+  assert.ok(gate.complete(late));
+  assert.equal(gate.status(late), 'done');
+  assert.ok(s.publish(cheap(ida, 12, 'later')).ok);
+});
+
 test('revocations by identities the store knows, and deletions, are never challenged', () => {
   const now = T0 + 1_000_000;
   const s = storeWith(() => now, [ida]);
