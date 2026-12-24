@@ -30,6 +30,7 @@ import {
   type ErrorBody,
   type LiveQuery,
   type Message,
+  type Row,
   type Response,
   wantsStatus,
   wantsStream,
@@ -419,6 +420,16 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     send(req, res, 200, body, { 'Cache-Control': cacheControl(viewer, 60, 60) });
   }
 
+  /** The records stored after a `seq`, or undefined if they're more than the relay reads for a page. */
+  function rowsSince(seq: number): Row[] | undefined {
+    const rows: Row[] = [];
+    for (const row of store.backend.since(seq)) {
+      if (rows.length === c.maxRead.page) return undefined;
+      rows.push(row);
+    }
+    return rows;
+  }
+
   /** A query asked for as a stream (05 §2.5): its stored records, `live`, then new ones as they arrive. */
   async function subscribe(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
     const viewer = viewerOf(req);
@@ -430,13 +441,13 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     if (open >= c.limits.maxSubscriptions) throw new Refusal(errorResponse('rate-limited', `at most ${c.limits.maxSubscriptions} subscriptions at once`), { 'Retry-After': '30' });
     const live = store.live(query, c.limits, viewer);
     const lastId = req.headers['last-event-id'];
-    const resumeFrom = !live.query.include && typeof lastId === 'string' && /^\d{1,15}$/.test(lastId) ? Number(lastId) : undefined;
+    const resumeFrom = !live.query.include && typeof lastId === 'string' && /^\d{1,16}$/.test(lastId) ? Number(lastId) : undefined;
     // Stored records are sent with the latest seq now, so that resuming from any of them sends what arrived after.
     const snapshot = store.backend.lastSeq();
-    let stored: (Message & { id?: number })[];
-    if (resumeFrom !== undefined && resumeFrom <= snapshot && snapshot - resumeFrom <= c.maxRead.page) {
-      stored = [];
-      for (const row of store.backend.since(resumeFrom)) for (const m of live.arrive(row.record)) stored.push({ ...m, id: row.seq });
+    let stored: (Message & { id?: number })[] = [];
+    const missed = resumeFrom !== undefined && resumeFrom <= snapshot ? rowsSince(resumeFrom) : undefined;
+    if (missed) {
+      for (const row of missed) for (const m of live.arrive(row.record)) stored.push({ ...m, id: row.seq });
     } else {
       const limit = Math.min(live.query.limit ?? c.limits.defaultLimit, c.limits.maxLimit);
       stored = live.stored(limit).map((m) => (live.query.include ? m : { ...m, id: snapshot }));

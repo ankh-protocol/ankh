@@ -209,7 +209,7 @@ Answer, or an error (§1.6):
 | Member | Req. | Meaning |
 | --- | --- | --- |
 | `where` | yes | Filter (below); `{}` matches all |
-| `sort` | no | One of `published`, `updated`, `meta.received`, a `sort`-indexed body path ([04 §3.4](04-records.md#34-indexes)), or `meta.score` with `$text`; `1` or `-1`. Default `{"published": -1}`, or `{"updated": -1}` with `versions: "all"` |
+| `sort` | no | One of `published`, `updated`, `meta.seq`, a `sort`-indexed body path ([04 §3.4](04-records.md#34-indexes)), or `meta.score` with `$text`; `1` or `-1`. Default `{"published": -1}`, or `{"updated": -1}` with `versions: "all"` |
 | `limit` | no | Capped at `maxLimit`; default `defaultLimit` (§5) |
 | `versions` | no | `"current"` (default) or `"all"` |
 | `fields` | no | Projection (Fields) |
@@ -248,7 +248,8 @@ reach each element. `<post>` means the kind named `post`.
 | `meta.uri` | string | `ankh:` URI of the record: its address, or if regular, `ankh:<identity>/<id>` ([01 §8](01-encoding.md#8-uris)) | all |
 | `meta.bytes` | integer | Canonical size, `sig` included | all |
 | `meta.deletes` | array of strings | The ids, then the addresses, then the identities, it names in fields with `deletes` ([04 §6](04-records.md#6-deletion)), each once; absent if none | all |
-| `meta.received` | timestamp | When this relay stored it (Arrival) | all |
+| `meta.seq` | integer | Its place in the order this relay stored records (Arrival) | all |
+| `meta.received` | timestamp | This relay's clock when it stored it | all |
 | `meta.work` | integer | Work ([04 §1.3](04-records.md#13-proof-of-work)) | if listed (§5) |
 | `meta.score` | integer | `$text` relevance, relay's scale; `sort` and `fields` only | all, with `$text` |
 
@@ -257,21 +258,23 @@ listed in §5). Unknown `meta` paths are `unsupported`. Records have no size
 limit ([01 §9](01-encoding.md#9-limits)): clients bound size with
 `{"meta.bytes": {"$lte": 4096}}`.
 
-**Arrival.** `meta.received` puts the records a relay stores in one order,
-the same for everyone who asks:
+**Arrival.** `meta.seq` numbers the records a relay stores, in one order for
+everyone who asks:
 
-- It is the relay's clock when it stored the record, or 1 ms after the latest
-  it has given, if the clock isn't past that.
-- **Nothing arrives in the past:** once a relay has served a record, it MUST
-  give every record it stores later a later `meta.received`, whichever of its
-  servers takes it, and though the first is gone since. Only records that
-  can be read from the same moment on MAY share one.
-- It MUST NOT change while the relay holds the record.
-- Each relay has its own. They don't compare across relays.
+- Once a relay has served a record, every record it stores later MUST get a
+  higher number, whichever of its servers takes it.
+- A number is given once: never to another record, though the first is gone or
+  the relay was restored from a backup. The clock in microseconds, or one more
+  than the last number if the clock isn't past that, does this.
+- Gaps mean nothing.
 
-So a client that has read up to some `meta.received` finds what came since
-with `$gt`, and never has to look back (§2.5). What was stored before can still
+So a client that has read up to some `meta.seq` finds what came since with
+`$gt`, and never has to look back (§2.5). What was stored before can still
 become readable later: to a new member of a space, say.
+
+`meta.received` is for people to read, and isn't an order: clocks are set back.
+Neither changes while the relay holds the record, and neither compares across
+relays.
 
 **Matching.** Members are ANDed. A scalar means equality; an object applies
 operators. This section, not MongoDB, defines the semantics.
@@ -472,7 +475,7 @@ data: {}
 - Then every stored or passing-through match `accept` allows: with
   `"current"`, each version that becomes current. `$text` live results are
   unsorted.
-- After `live`, stored records are sent in the order of `meta.received`,
+- After `live`, stored records are sent in the order of `meta.seq`,
   whatever the query's `sort`.
 - One `data` line per message. SHOULD send a `:` comment after 30 s idle, and
   `X-Accel-Buffering: no`.
@@ -482,11 +485,11 @@ data: {}
 - Over `maxSubscriptions`: `rate-limited`.
 
 **To follow everything in the order it arrived**, open a subscription from
-`T`, the last `meta.received` read, with `meta.received` in `fields`:
+the last `meta.seq` read, with `meta.seq` in `fields`:
 
 ```json
-{ "where": { "kind": "<post>", "meta.received": { "$gt": "2026-12-14T18:10:00.000Z" } },
-  "sort": { "meta.received": 1 }, "limit": 100, "fields": { "meta.received": 1 } }
+{ "where": { "kind": "<post>", "meta.seq": { "$gt": 1797271800000000 } },
+  "sort": { "meta.seq": 1 }, "limit": 100, "fields": { "meta.seq": 1 } }
 ```
 
 - If it sends `limit` records before `live`, or as many as `maxLimit` (§5),

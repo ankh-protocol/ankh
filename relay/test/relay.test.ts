@@ -467,6 +467,23 @@ test('subscriptions: a query asked for as a stream, with stored records, live, n
     const resumed = await fetch(r.url + queryTarget('/query', qLev), { headers: { ...stream, 'Last-Event-ID': levGot[0]!.id! } });
     const back = await events(resumed, (all) => all.some((e) => e.event === 'live'));
     assert.deepEqual(back.filter((e) => e.event === 'record').map((e) => (e.data as AnkhRecord).id), [second.id, third.id]);
+    // Too much to send since then: it starts over.
+    const over = await start({ config: { maxRead: { page: 2, set: 1_000 } } });
+    try {
+      const posts = [post(lev, 'one'), post(lev, 'two'), post(lev, 'three'), post(lev, 'four')];
+      const from = async (id?: string) => {
+        const res = await fetch(over.url + queryTarget('/query', { ...qLev, sort: { published: 1 } }), { headers: { ...stream, ...(id ? { 'Last-Event-ID': id } : {}) } });
+        return (await events(res, (all) => all.some((e) => e.event === 'live'))).filter((e) => e.event === 'record');
+      };
+      await over.publish(posts[0]!);
+      const id = (await from())[0]!.id!;
+      for (const e of posts.slice(1, 3)) await over.publish(e);
+      assert.deepEqual((await from(id)).map((e) => (e.data as AnkhRecord).id), posts.slice(1, 3).map((e) => e.id));
+      await over.publish(posts[3]!);
+      assert.deepEqual((await from(id)).map((e) => (e.data as AnkhRecord).id), posts.map((e) => e.id));
+    } finally {
+      await over.close();
+    }
   } finally {
     await r.close();
   }
@@ -477,9 +494,9 @@ test('a log is followed in the order it arrived, however its records are dated, 
   const r = await start({ config: { maxRead: { page: 2, set: 1_000 } } });
   try {
     const said = (who: TestIdentity, at: number, content: string) => record(who, { at, body: text(content) });
-    const follow = (since: string | undefined) => {
-      const where = { kind: K.statement, author: kim.identity, 'meta.bytes': { $gt: 1 }, 'body.topics': { $ne: 'skip' }, ...(since ? { 'meta.received': { $gt: since } } : {}) };
-      const q = { where, sort: { 'meta.received': 1 }, limit: 3, fields: { id: 1, 'meta.received': 1 } };
+    const follow = (since: number | undefined) => {
+      const where = { kind: K.statement, author: kim.identity, 'meta.bytes': { $gt: 1 }, 'body.topics': { $ne: 'skip' }, ...(since ? { 'meta.seq': { $gt: since } } : {}) };
+      const q = { where, sort: { 'meta.seq': 1 }, limit: 3, fields: { id: 1, 'meta.seq': 1 } };
       return fetch(r.url + queryTarget('/query', q), { headers: { Accept: 'text/event-stream' } });
     };
     // Dated backwards, and stored while the clock stands still.
@@ -488,23 +505,23 @@ test('a log is followed in the order it arrived, however its records are dated, 
       for (let n = 0; n < 4; n++) await r.publish(record(kim, { at: 1_000 + 10 * i + n, body: text('noise', { topics: ['skip'] }) }));
       await r.publish(e);
     }
-    const stored = async (since: string | undefined) => {
+    const stored = async (since: number | undefined) => {
       const got = await events(await follow(since), (all) => all.some((e) => e.event === 'live'));
-      return got.filter((e) => e.event === 'record').map((e) => e.data as { id: string; meta: { received: string } });
+      return got.filter((e) => e.event === 'record').map((e) => e.data as { id: string; meta: { seq: number } });
     };
     // As many as the limit, so there may be more.
     const first = await stored(undefined);
     assert.deepEqual(first.map((e) => e.id), early.slice(0, 3).map((e) => e.id));
     // Fewer, so it goes on with what arrives.
     const late = [said(kim, 400, 'late 1'), said(kim, 300, 'late 2')];
-    const flowing = events(await follow(first.at(-1)!.meta.received), (all) => all.filter((e) => e.event === 'record').length >= 4);
+    const flowing = events(await follow(first.at(-1)!.meta.seq), (all) => all.filter((e) => e.event === 'record').length >= 4);
     for (const e of late) await r.publish(e);
-    const got = (await flowing).filter((e) => e.event === 'record').map((e) => e.data as { id: string; meta: { received: string } });
+    const got = (await flowing).filter((e) => e.event === 'record').map((e) => e.data as { id: string; meta: { seq: number } });
     assert.deepEqual(got.map((e) => e.id), [...early.slice(3), ...late].map((e) => e.id));
-    const times = [...first, ...got].map((e) => e.meta.received);
-    assert.deepEqual(times, [...new Set(times)].sort());
+    const seqs = [...first, ...got].map((e) => e.meta.seq);
+    assert.ok(seqs.every((n, i) => i === 0 || n > seqs[i - 1]!));
     // Read to the end, there is nothing more.
-    assert.deepEqual(await stored(times.at(-1)), []);
+    assert.deepEqual(await stored(seqs.at(-1)), []);
   } finally {
     await r.close();
   }

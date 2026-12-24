@@ -297,7 +297,7 @@ everyone, like a profile's.
   authentications ([12](12-http-auth.md)).
 - **A log**, whose readers must all take the same records in the same order,
   is a regular kind with `expires` `forbidden` and `deleters` `[]`, so none
-  goes missing. It names one relay, and is read there by `meta.received`
+  goes missing. It names one relay, and is read there by `meta.seq`
   ([05 §2.2](05-relays.md#22-queries)), as each relay has its own order.
 - A field that refers to something holds its **URI**, as a `url`
   ([04 §4.3](04-records.md#43-references-to-records)): a record's `ankh:`

@@ -43,16 +43,16 @@ the whole query string, honors `Vary: Accept`, and doesn't buffer
 - **Indexes:** one `terms` row per lookup value, by field, value, time, id, and
   by arrival. The rarest value drives the read. Text goes in FTS5, ranked by
   BM25.
-- **Arrival:** `meta.received` ([05 §2.2](../spec/05-relays.md#22-queries)) is
-  always past the last one given, which the database keeps, so row numbers are
-  in its order and stand for it.
+- **Arrival:** `meta.seq` ([05 §2.2](../spec/05-relays.md#22-queries)) is the
+  row number: the clock in microseconds, or one more than the last given,
+  which the database keeps.
 - **Pages:** cursor = last sort value + id, so nothing repeats or skips.
 - **Counts:** in SQL when exact, else by reading records. Both give
   HyperLogLog registers.
 - **Includes** ([05 §2.9](../spec/05-relays.md#29-includes)): each is one
   more query, by the values it selects. A page that finds too much is halved
   until it fits.
-- **Subscriptions:** SSE. Event `id` is arrival order, for `Last-Event-ID`,
+- **Subscriptions:** SSE. Event `id` is `meta.seq`, for `Last-Event-ID`,
   but with `include` there is none.
 - **Auth records** are cached until they expire.
 - **Definitions** are served in canonical form, rebuilt from storage.

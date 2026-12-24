@@ -301,13 +301,13 @@
       ]
     },
     {
-      "name": "statements in the order the store took them, that of the key records in keys.json and then the valid records in records.json: meta.received",
+      "name": "statements in the order the store took them, that of the key records in keys.json and then the valid records in records.json: meta.seq",
       "query": {
         "where": {
           "kind": "bafkreiadwltkxaqgklcmtfakendwby2cj5q3q6v7bt67syy3v2w45staha"
         },
         "sort": {
-          "meta.received": 1
+          "meta.seq": 1
         }
       },
       "expected": [
@@ -2368,6 +2368,17 @@
         },
         "sort": {
           "meta.work": -1
+        }
+      }
+    },
+    {
+      "name": "a sort by meta.received, which isn't an order: meta.seq is",
+      "query": {
+        "where": {
+          "kind": "bafkreihzvzxylwnhslrlzls4vhhp3jyfeacnldaecej5d33vunmvmd5wtu"
+        },
+        "sort": {
+          "meta.received": 1
         }
       }
     },

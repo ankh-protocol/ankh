@@ -72,9 +72,9 @@ import {
 import { readPublishRequest } from './publish.ts';
 import { validateRecord } from './validate.ts';
 import { Gatekeeper, type Asking, type Challenge, type Gate, type WorkRequirement } from './challenge.ts';
-import { comparePositions, currentOf, isAhead, MemoryBackend, type Backend, type Position, type Row } from './backend.ts';
+import { comparePositions, currentOf, isAhead, MemoryBackend, type Arrival, type Backend, type Position, type Row } from './backend.ts';
 
-export { compareSort, currentOf, isAhead, MemoryBackend, type Backend, type Position, type Row, type Scan, type ScanOptions } from './backend.ts';
+export { compareSort, currentOf, isAhead, MemoryBackend, type Arrival, type Backend, type Position, type Row, type Scan, type ScanOptions } from './backend.ts';
 
 /**
  * A record the store has: just stored, or already there. Of a version just
@@ -526,7 +526,7 @@ export class Store {
     for (const [author, keys] of byAuthor) {
       // A revocation stays, or whoever has the key could publish an older version again (05 §4.2).
       if (keys.some((k) => revocationOf(k) !== undefined)) continue;
-      const arrived = keys.map((k) => Date.parse(this.backend.received(k.id) ?? '') || 0);
+      const arrived = keys.map((k) => Date.parse(this.backend.arrival(k.id)?.received ?? '') || 0);
       if (Math.max(used(author) ?? 0, ...arrived) >= before) continue;
       if (this.hasOtherRecords(author, now)) continue;
       this.backend.transaction(() => keys.forEach((k) => this.backend.delete(k.id)));
@@ -648,14 +648,14 @@ export class Store {
   }
 
   /**
-   * The next record's `meta.received` (05 §2.2): the time, or 1 ms after the
-   * last one given if the clock isn't past it, so that a record always comes
-   * after every one stored, and perhaps read, before it.
+   * The next record's `meta.seq` and `meta.received` (05 §2.2). The first is
+   * the time in microseconds, or one more than the last given if the clock
+   * isn't past it: always higher, and never one given before, though the store
+   * was restored from a backup that doesn't know of it.
    */
-  private arrival(): string {
-    const now = timestamp(this.now());
-    const last = this.backend.lastReceived();
-    return last === undefined || last < now ? now : timestamp(Date.parse(last) + 1);
+  private arrival(): Arrival {
+    const now = this.now();
+    return { seq: Math.max(now * 1_000, this.backend.lastSeq() + 1), received: timestamp(now) };
   }
 
   /** Keep a record, then delete what it deletes. */
@@ -669,11 +669,11 @@ export class Store {
     return { ok: true };
   }
 
-  /** A record's `meta` values (05 §2.2): those read from the record, and when the store took it. */
+  /** A record's `meta` values (05 §2.2): those read from the record, and what the store gave it when it took it. */
   readonly metaOf: MetaOf = (x, name) => {
     // A record's meta values are the whole record's, even where a filter sees only what is indexed.
     const e = this.wholes.get(x) ?? x;
-    if (name === 'received') return this.backend.received(e.id);
+    if (name === 'seq' || name === 'received') return this.backend.arrival(e.id)?.[name];
     return recordMeta(e, name, this.definition(e.kind));
   };
 

@@ -320,7 +320,7 @@ test('invalid queries', () => {
   assert.match(bad({ where: {}, sort: { 'meta.score': -1 } }), /needs \$text/);
   assert.match(bad({ where: { $text: 'x' }, sort: { 'meta.score': 1 } }), /best matches first/);
   assert.equal(bad({ where: { kind: K.statement, $text: 'x' }, sort: { 'meta.score': -1 } }), 'no error');
-  assert.match(bad({ where: { $text: 'x' }, sort: { score: -1 } }), /sort is by published, updated, meta.received, a body path/);
+  assert.match(bad({ where: { $text: 'x' }, sort: { score: -1 } }), /sort is by published, updated, meta.seq, a body path/);
   for (const field of ['author', 'kind', 'slot', 'expires', 'id', 'meta.bytes']) assert.match(bad({ where: {}, sort: { [field]: 1 } }), /sort is by/, field);
   assert.match(bad({ where: { address: 'x' } }), /unknown field address/);
   assert.equal(bad({ where: { published: { $gte: at(0) } }, sort: { 'body.start': 1 }, limit: 10, versions: 'all' }), 'no error');

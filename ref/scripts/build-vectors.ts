@@ -1155,7 +1155,7 @@ function keyVectors() {
     { name: 'updated in a window: regular records by their published, addressable ones by their updated', query: { where: { kind: { $nin: [KEY_KIND] }, updated: { $gte: at(195_000), $lt: at(390_000) } }, versions: 'all' } },
     { name: 'records published at the same moment: ties go by id, in the direction of the sort, the greatest first here', query: { where: { kind: K.statement, published: at(600_000) } } },
     { name: 'the same, oldest first: ties by id, the least first', query: { where: { kind: K.statement, published: at(600_000) }, sort: { published: 1 } } },
-    { name: 'statements in the order the store took them, that of the key records in keys.json and then the valid records in records.json: meta.received', query: { where: { kind: K.statement }, sort: { 'meta.received': 1 } } },
+    { name: 'statements in the order the store took them, that of the key records in keys.json and then the valid records in records.json: meta.seq', query: { where: { kind: K.statement }, sort: { 'meta.seq': 1 } } },
     { name: 'sorted by a body path its kind indexes sort, the cheapest first; a listing with no price is left out', query: { where: { kind: K.listing }, sort: { 'body.price': 1 } } },
     { name: 'published in a window', query: { where: { kind: { $nin: [KEY_KIND] }, published: { $gte: at(150_000), $lt: at(390_000) } } } },
     { name: 'autocomplete on a profile name', query: { where: { kind: K.profile, 'body.name': { $prefix: 'hei' } } } },
@@ -1253,6 +1253,7 @@ function keyVectors() {
     { name: 'an include that selects inside $and', query: { where: { kind: K.post }, include: [{ where: { $and: [{ id: { $in: { $select: 'body.quote' } } }] } }] } },
     { name: 'an include with a limit', query: { where: { kind: K.post }, include: [{ ...profiles, limit: 1 }] } },
     { name: 'a sort by meta.work, which relays don\'t read in order', query: { where: { kind: K.post }, sort: { 'meta.work': -1 } } },
+    { name: 'a sort by meta.received, which isn\'t an order: meta.seq is', query: { where: { kind: K.post }, sort: { 'meta.received': 1 } } },
     { name: 'no includes', query: { where: { kind: K.post }, include: [] } },
     { name: '$select without $from in a query\'s own where', query: { where: { author: { $in: { $select: 'author' } } } } },
   ];

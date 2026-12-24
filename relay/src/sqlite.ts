@@ -6,8 +6,9 @@
 // it indexes `prefix`), and an author with a kind together, since that is
 // what most queries ask. `terms` is indexed by (field, value) and then by
 // time, so a query that names a value reads its records already in order and
-// stops after a page. `seq`, the order records were stored in, is also that of
-// their `meta.received`, so it stands for it. Text a kind indexes `text` goes in an FTS5 table.
+// stops after a page. `seq`, the row number, is the record's `meta.seq`, so
+// rows are kept in the order they were stored. Text a kind indexes `text` goes
+// in an FTS5 table.
 //
 // The backend only finds candidates. The Store checks each one with the
 // reference implementation's matching, so the SQL here never decides what a
@@ -21,10 +22,11 @@ import {
   namesSpaces,
   parseRecordUri,
   parseSearch,
-  RECEIVED,
+  SEQ,
   valuesAt,
   words,
   type AnkhRecord,
+  type Arrival,
   type Backend,
   type Definition,
   type Filter,
@@ -59,7 +61,6 @@ CREATE INDEX IF NOT EXISTS records_space ON records (space) WHERE space IS NOT N
 CREATE INDEX IF NOT EXISTS records_expires ON records (expires) WHERE expires IS NOT NULL;
 CREATE INDEX IF NOT EXISTS records_published ON records (published, tie);
 CREATE INDEX IF NOT EXISTS records_updated ON records (updated, tie);
-CREATE INDEX IF NOT EXISTS records_received ON records (received);
 CREATE TABLE IF NOT EXISTS terms (
   field TEXT NOT NULL,
   value NOT NULL,
@@ -71,14 +72,13 @@ CREATE TABLE IF NOT EXISTS terms (
 );
 CREATE INDEX IF NOT EXISTS terms_published ON terms (field, value, published, tie, seq, current);
 CREATE INDEX IF NOT EXISTS terms_updated ON terms (field, value, updated, tie, seq, current);
-CREATE INDEX IF NOT EXISTS terms_received ON terms (field, value, seq, current);
+CREATE INDEX IF NOT EXISTS terms_arrival ON terms (field, value, seq, current);
 CREATE INDEX IF NOT EXISTS terms_seq ON terms (seq, field, value);
 CREATE INDEX IF NOT EXISTS terms_sorted ON terms (field, value, tie, seq, current) WHERE substr(field, -1) = '~';
 CREATE VIRTUAL TABLE IF NOT EXISTS fts USING fts5 (content, tokenize = "unicode61 remove_diacritics 0");
 CREATE TABLE IF NOT EXISTS tombstones (name TEXT PRIMARY KEY, time TEXT NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS deleted (id TEXT NOT NULL, by TEXT NOT NULL, PRIMARY KEY (id, by)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS removed (id TEXT NOT NULL, space TEXT NOT NULL, PRIMARY KEY (id, space)) WITHOUT ROWID;
-CREATE TABLE IF NOT EXISTS clock (one INTEGER PRIMARY KEY CHECK (one = 1), received TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS definitions (kind TEXT PRIMARY KEY, json TEXT NOT NULL) WITHOUT ROWID;
 `;
 
@@ -115,7 +115,7 @@ const GREATEST = '\u{10FFFF}';
 const ABOVE_VALUES = new Uint8Array([0xff]);
 
 /** Changed whenever the schema is, so that an older database is refused rather than misread. */
-const SCHEMA_VERSION = 13;
+const SCHEMA_VERSION = 14;
 
 const TRUE = new Uint8Array([1]);
 const FALSE = new Uint8Array([0]);
@@ -375,27 +375,21 @@ export class SqliteBackend implements Backend {
     return this.row(this.st('SELECT seq, json FROM records WHERE id = ?').get(id) as { seq: number; json: string } | undefined);
   }
 
-  received(id: string): string | undefined {
-    return (this.st('SELECT received FROM records WHERE id = ?').get(id) as { received: string } | undefined)?.received;
-  }
-
-  lastReceived(): string | undefined {
-    return (this.st('SELECT received FROM clock').get() as { received: string } | undefined)?.received;
+  arrival(id: string): Arrival | undefined {
+    return this.st('SELECT seq, received FROM records WHERE id = ?').get(id) as Arrival | undefined;
   }
 
   versions(address: string): AnkhRecord[] {
     return (this.st('SELECT json FROM records WHERE address = ?').all(address) as { json: string }[]).map((r) => JSON.parse(r.json) as AnkhRecord);
   }
 
-  insert(e: AnkhRecord, received: string, index: IndexMap, indexed: Record<string, unknown>, deletes: readonly string[], deleters: readonly string[], step: number): void {
+  insert(e: AnkhRecord, { seq, received }: Arrival, index: IndexMap, indexed: Record<string, unknown>, deletes: readonly string[], deleters: readonly string[], step: number): void {
     this.transaction(() => {
       const address = isAddressable(e) ? addressOf(e) : null;
       const updated = e.updated ?? e.published;
-      const { lastInsertRowid } = this.st(
-        'INSERT INTO records (id, author, kind, key, slot, space, address, published, updated, expires, received, step, current, tie, json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)',
-      ).run(e.id, e.author, e.kind, e.key ?? null, e.slot ?? null, e.space ?? null, address, e.published, updated, e.expires ?? null, received, step, e.id, JSON.stringify(e));
-      const seq = Number(lastInsertRowid);
-      this.st('INSERT INTO clock (one, received) VALUES (1, ?) ON CONFLICT (one) DO UPDATE SET received = excluded.received').run(received);
+      this.st(
+        'INSERT INTO records (seq, id, author, kind, key, slot, space, address, published, updated, expires, received, step, current, tie, json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)',
+      ).run(seq, e.id, e.author, e.kind, e.key ?? null, e.slot ?? null, e.space ?? null, address, e.published, updated, e.expires ?? null, received, step, e.id, JSON.stringify(e));
       const terms: [string, Value][] = [[AUTHOR_KIND, `${e.author} ${e.kind}`]];
       for (const m of TERM_MEMBERS) {
         const v = (e as unknown as Record<string, unknown>)[m];
@@ -533,7 +527,8 @@ export class SqliteBackend implements Backend {
   }
 
   lastSeq(): number {
-    return Number((this.st('SELECT max(seq) AS seq FROM records').get() as { seq: number | null }).seq ?? 0);
+    // AUTOINCREMENT has SQLite keep it, though the record is gone.
+    return (this.st("SELECT seq FROM sqlite_sequence WHERE name = 'records'").get() as { seq: number } | undefined)?.seq ?? 0;
   }
 
   transaction<T>(fn: () => T): T {
@@ -592,26 +587,17 @@ export class SqliteBackend implements Backend {
     return w;
   }
 
-  /** The last `seq` received before a time (or, with `<=`, at it), or 0. */
-  private seqBefore(op: '<' | '<=', time: string): number {
-    return (this.st(`SELECT seq FROM records WHERE received ${op} ? ORDER BY received DESC LIMIT 1`).get(time) as { seq: number } | undefined)?.seq ?? 0;
-  }
-
-  /** The first `seq` received after a time (or, with `>=`, at it), or one past every `seq`. */
-  private seqAfter(op: '>' | '>=', time: string): number {
-    return (this.st(`SELECT seq FROM records WHERE received ${op} ? ORDER BY received ASC LIMIT 1`).get(time) as { seq: number } | undefined)?.seq ?? Number.MAX_SAFE_INTEGER;
-  }
-
-  /** What the ranges on `meta.received` among some conditions come to, as the `seq`s they lie between, if there are any. */
+  /** What the ranges on `meta.seq` among some conditions come to, if there are any. A bound that isn't a number the Store checks. */
   private arrived(conds: Cond[]): Span | undefined {
-    const ranges = conds.flatMap((c) => ('range' in c && c.field === RECEIVED ? c.range : []));
+    const ranges = conds.flatMap((c) => ('range' in c && c.field === SEQ ? c.range : []));
     if (ranges.length === 0) return undefined;
     const span: Span = { after: 0, before: Number.MAX_SAFE_INTEGER };
     for (const { op, v } of ranges) {
-      if (op === '$gt') span.after = Math.max(span.after, this.seqBefore('<=', String(v)));
-      if (op === '$gte') span.after = Math.max(span.after, this.seqBefore('<', String(v)));
-      if (op === '$lt') span.before = Math.min(span.before, this.seqAfter('>=', String(v)));
-      if (op === '$lte') span.before = Math.min(span.before, this.seqAfter('>', String(v)));
+      if (typeof v !== 'number') continue;
+      if (op === '$gt') span.after = Math.max(span.after, v);
+      if (op === '$gte') span.after = Math.max(span.after, v - 1);
+      if (op === '$lt') span.before = Math.min(span.before, v);
+      if (op === '$lte') span.before = Math.min(span.before, v + 1);
     }
     return span;
   }
@@ -643,7 +629,7 @@ export class SqliteBackend implements Backend {
 
   scan(o: ScanOptions): Scan {
     const { conds, search } = conditions(o.where);
-    const timeColumn = o.sort === 'published' || o.sort === 'updated' ? o.sort : o.sort === RECEIVED ? 'seq' : undefined;
+    const timeColumn = o.sort === 'published' || o.sort === 'updated' ? o.sort : o.sort === SEQ ? 'seq' : undefined;
     const w = this.filters(o, conds);
 
     // An id is a lookup, whatever else the query asks.
@@ -786,12 +772,11 @@ export class SqliteBackend implements Backend {
     return o.dir === -1 ? ['\u{10FFFF}', GREATEST] : ['', LEAST];
   }
 
-  /** A run of rows in the order they were stored, that of `meta.received`: as `run`, of those in `span` past the position. */
+  /** A run of rows in the order they were stored: as `run`, of those in `span` past the position. */
   private *arrivals(from: 'terms' | 'records', key: SQLInputValue[], o: ScanOptions, w: Where, first: number, span: Span | undefined): Generator<DbRow> {
     let { after, before } = span ?? { after: 0, before: Number.MAX_SAFE_INTEGER };
-    // The position's record may be gone, so it's found by its time.
-    if (o.after && o.dir === 1) after = Math.max(after, this.seqBefore('<=', String(o.after.value)));
-    if (o.after && o.dir === -1) before = Math.min(before, this.seqAfter('>=', String(o.after.value)));
+    if (o.after && o.dir === 1) after = Math.max(after, Number(o.after.value));
+    if (o.after && o.dir === -1) before = Math.min(before, Number(o.after.value));
     const t = from === 'terms' ? 't' : 'r';
     const current = from === 'terms' && w.parts.includes('r.current = 1') ? ' AND t.current = 1' : '';
     const source = from === 'terms' ? 'terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND t.value = ?' : 'records r WHERE 1';

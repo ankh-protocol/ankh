@@ -849,7 +849,7 @@ it once. Rejected: optional features.
 ### What relays know goes in `meta`
 
 **One reserved path, `meta.*`, for values a relay computes:** address,
-work, score, bytes, time of arrival.
+work, score, bytes, order and time of arrival.
 
 - It replaces one-off pseudo-members (`address`, `score`, `$work`).
 - Filters and joins work on it unchanged, and it can't collide with a member.
@@ -861,7 +861,7 @@ shape.
 
 ### Relays put what they store in order
 
-**`meta.received` only ever goes up, on every relay**
+**Every relay numbers what it stores, and `meta.seq` only ever goes up**
 ([05 §2.2](../spec/05-relays.md#22-queries)).
 
 - `published` is the author's claim. It can be backdated, and a record made
@@ -875,16 +875,27 @@ shape.
   take the first valid one in one relay's order, and the relay can read none.
 - The relay is trusted for that order, not for the content: it could still
   leave records out, or show people different ones.
-- A clock alone won't do. Two records can arrive in one millisecond, and
-  clocks are set back.
+- Numbers may skip, so a relay can take them from its clock. One that counted
+  1, 2, 3 and was restored from a backup would hand out numbers again that
+  clients have read past, and they'd miss those records. It would also show how
+  many records it holds that a client can't read.
+- `meta.received` is apart from it, and says when. Every relay knows it, so
+  clients needn't do without.
 
-The cost: a relay of many servers has to agree on the time it gives, for all
-it stores ([to do](todo.md#requests)).
+The cost: a relay of many servers has to agree on the numbers it gives, for
+all it stores ([to do](todo.md#requests)).
 
 Rejected:
 
-- A sequence number. It orders as well, but says nothing to a person, and one
-  that starts again from a backup hands out numbers clients have read past.
+- One field for both, a time that only goes up. Two records can arrive in one
+  millisecond, and clocks are set back, so it would have to give times that
+  aren't true.
+- A [ULID](https://github.com/ulid/spec). Many servers can make them without
+  asking each other, but then two of one millisecond are in random order, and
+  a slow clock puts records in the past. With the rule that prevents it, it's
+  a number in a longer form.
+- Sorting by `meta.received`. It's `meta.seq`'s order, but for ties and clocks
+  set back, and would cost an index.
 - The first record to claim a name winning, with the rest refused. A relay
   can't tell a broken or malicious claim from a good one if it's encrypted, so
   one could block a group for good. In an order, readers skip it.

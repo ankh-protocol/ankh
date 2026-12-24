@@ -104,27 +104,28 @@ test('accept: what is refused', () => {
   assert.match(err(() => checkQuery({ where: {}, accept: { cid: [1] } })), /^invalid: accept: cid is an array of strings/);
 });
 
-test('meta.received is when the store took a record, which conditions compare and queries sort by', () => {
+test('meta.received is when the store took a record, by its clock, which conditions compare', () => {
   const { s, later, now } = world();
-  // Made first, received last: a backdated record can't place itself.
-  const late = record(ana, { at: 1, body: text('backdated') });
   const early = record(ben, { at: 2, body: text('on time') });
+  const late = record(ana, { at: 1, body: text('backdated') });
+  const back = record(ana, { at: 3, body: text('the clock was set back') });
   assert.deepEqual(s.publish(early), { ok: true });
   later(5_000);
   assert.deepEqual(s.publish(late), { ok: true });
   const where = { kind: K.statement };
-  assert.deepEqual(s.query({ where }).map((e) => e.id), [early.id, late.id]);
-  assert.deepEqual(s.query({ where, sort: { 'meta.received': 1 } }).map((e) => e.id), [early.id, late.id]);
-  assert.deepEqual(s.query({ where, sort: { 'meta.received': -1 } }).map((e) => e.id), [late.id, early.id]);
-  assert.match(err(() => checkQuery({ where, sort: { 'meta.bytes': -1 } })), /sort is by published, updated, meta.received, a body path/);
   assert.deepEqual(ids(s.query({ where: { ...where, 'meta.received': { $gte: timestamp(now()) } } })), ids([late]));
+  later(-60_000);
+  assert.deepEqual(s.publish(back), { ok: true });
+  assert.deepEqual(s.answer({ where: { id: back.id }, fields: { id: 1, 'meta.received': 1 } }), [{ id: back.id, meta: { received: timestamp(now()) } }]);
   assert.match(err(() => checkQuery({ where: { 'meta.received': { $gt: 5 } } })), /compare it with a timestamp/);
+  // It isn't an order, so nothing sorts by it.
+  for (const m of ['meta.received', 'meta.bytes']) assert.match(err(() => checkQuery({ where, sort: { [m]: 1 } })), /sort is by published, updated, meta.seq, a body path/);
 });
 
-test('meta.received is always later than what was stored before, whatever the clock does', () => {
+test('meta.seq is the order the store took records in, whatever their dates, the clock and deletions do', () => {
   const { s, later } = world();
   const where = { kind: K.statement };
-  const all = () => s.answer({ where, sort: { 'meta.received': 1 }, fields: { id: 1, 'meta.received': 1 } }).map((e) => ({ id: e.id, received: e.meta!.received as string }));
+  const all = () => s.answer({ where, sort: { 'meta.seq': 1 }, fields: { id: 1, 'meta.seq': 1 } }).map((e) => ({ id: e.id, seq: e.meta!.seq as number }));
   const took: string[] = [];
   const take = (n: number) => {
     const e = record(ana, { at: 100 - n, body: text(`arrival ${n}`) });
@@ -132,33 +133,47 @@ test('meta.received is always later than what was stored before, whatever the cl
     took.push(e.id);
     return e;
   };
-  // All in one millisecond, and then with the clock set back.
+  // All in one millisecond, then with the clock set back, then past where it was.
   for (let i = 0; i < 5; i++) take(i);
   later(-60_000);
-  for (let i = 5; i < 8; i++) take(i);
+  for (let i = 5; i < 7; i++) take(i);
+  later(120_000);
+  take(7);
   const before = all();
   assert.deepEqual(before.map((e) => e.id), took);
-  assert.equal(new Set(before.map((e) => e.received)).size, took.length);
-  // The last one is deleted, and still nothing takes its place in the order.
-  const { id, received } = before.at(-1)!;
-  assert.deepEqual(s.publish(record(ana, { kind: DELETION_KIND, at: 200, body: { ids: [id] } })), { ok: true });
+  assert.ok(before.every((e, i) => i === 0 || e.seq > before[i - 1]!.seq));
+  assert.deepEqual(s.query({ where, sort: { 'meta.seq': -1 } }).map((e) => e.id), [...took].reverse());
+  // The last one is deleted, and still nothing takes its number.
+  const { id, seq } = before.at(-1)!;
+  s.backend.delete(id);
   take(9);
-  assert.ok(all().at(-1)!.received > received);
+  assert.ok(all().at(-1)!.seq > seq);
   // Taken again, a record keeps its place.
   const third = before[2]!;
   assert.equal((s.put(s.get(third.id)!) as { duplicate?: boolean }).duplicate, true);
   assert.deepEqual(all()[2], third);
   // Reading a log a page at a time, as it grows, finds each record once, in order.
   const read: string[] = [];
-  let since = '';
+  let since = 0;
   for (let i = 10; i < 20; i++) {
-    const page = s.answer({ where: { ...where, ...(since ? { 'meta.received': { $gt: since } } : {}) }, sort: { 'meta.received': 1 }, limit: 2, fields: { id: 1, 'meta.received': 1 } });
+    const page = s.answer({ where: { ...where, 'meta.seq': { $gt: since } }, sort: { 'meta.seq': 1 }, limit: 2, fields: { id: 1, 'meta.seq': 1 } });
     read.push(...page.map((e) => e.id));
-    since = (page.at(-1)?.meta?.received as string | undefined) ?? since;
+    since = (page.at(-1)?.meta?.seq as number | undefined) ?? since;
     take(i);
   }
   assert.deepEqual(read, all().map((e) => e.id).slice(0, read.length));
   assert.equal(read.length, 17, 'all that had arrived by the last page');
+});
+
+test('a store restored from a backup gives no meta.seq it gave since the backup was made (05 §2.2)', () => {
+  let now = T0 + 10_000_000;
+  const seqs = (s: ReturnType<typeof storeWith>) => s.answer({ where: { kind: K.statement }, sort: { 'meta.seq': 1 }, fields: { id: 1, 'meta.seq': 1 } }).map((e) => e.meta!.seq as number);
+  const [lost, restored] = [storeWith(() => now, [ana]), storeWith(() => now, [ana])];
+  now += 10;
+  for (let i = 0; i < 5; i++) assert.deepEqual(lost.publish(record(ana, { at: i, body: text(`lost ${i}`) })), { ok: true });
+  now += 10;
+  assert.deepEqual(restored.publish(record(ana, { at: 9, body: text('after') })), { ok: true });
+  assert.ok(seqs(restored)[0]! > seqs(lost).at(-1)!);
 });
 
 test('meta.address is an addressable record\'s address, and absent in a regular record', () => {

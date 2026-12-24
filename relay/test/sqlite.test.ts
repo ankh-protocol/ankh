@@ -75,16 +75,20 @@ const QUERIES: unknown[] = [
   { where: { kind: { $in: [K.statement, K.article] } }, sort: { updated: -1 } },
   { where: { author: people[0]!.identity, kind: K.statement } },
   { where: { author: { $in: [people[0]!.identity, people[2]!.identity] }, kind: { $in: [K.statement, K.reaction] } } },
-  // In the order they arrived, each a millisecond after the last, as the clock stands still.
-  { where: {}, sort: { 'meta.received': 1 } },
-  { where: {}, sort: { 'meta.received': -1 }, versions: 'all' },
-  { where: { kind: K.article }, sort: { 'meta.received': 1 } },
-  { where: { author: { $in: [people[0]!.identity, people[2]!.identity] } }, sort: { 'meta.received': -1 } },
-  { where: { 'body.topics': { $in: ['chess', 'go'] } }, sort: { 'meta.received': 1 } },
-  { where: { 'body.topics': 'go', 'meta.received': { $gt: timestamp(NOW + 30) } }, sort: { 'meta.received': 1 } },
-  { where: { kind: K.statement, 'meta.received': { $gte: timestamp(NOW + 20), $lt: timestamp(NOW + 50) } }, sort: { 'meta.received': -1 } },
-  { where: { 'meta.received': { $gt: timestamp(NOW + 20), $lte: timestamp(NOW + 50) } } },
-  { where: { 'meta.received': { $gt: timestamp(NOW + 1_000) } }, sort: { 'meta.received': 1 } },
+  // In the order they arrived, each numbered one more than the last, as the clock stands still.
+  { where: {}, sort: { 'meta.seq': 1 } },
+  { where: {}, sort: { 'meta.seq': -1 }, versions: 'all' },
+  { where: { kind: K.article }, sort: { 'meta.seq': 1 } },
+  { where: { author: { $in: [people[0]!.identity, people[2]!.identity] } }, sort: { 'meta.seq': -1 } },
+  { where: { 'body.topics': { $in: ['chess', 'go'] } }, sort: { 'meta.seq': 1 } },
+  { where: { 'body.topics': 'go', 'meta.seq': { $gt: NOW * 1_000 + 30 } }, sort: { 'meta.seq': 1 } },
+  { where: { kind: K.statement, 'meta.seq': { $gte: NOW * 1_000 + 20, $lt: NOW * 1_000 + 50 } }, sort: { 'meta.seq': -1 } },
+  { where: { 'meta.seq': { $gt: NOW * 1_000 + 20, $lte: NOW * 1_000 + 50 } } },
+  { where: { 'meta.seq': { $gt: NOW * 1_000 + 1_000 } }, sort: { 'meta.seq': 1 } },
+  // By the clock, which is no order: checked one by one.
+  { where: { kind: K.statement, 'meta.received': { $gte: timestamp(NOW) } } },
+  { where: { 'meta.received': { $gt: timestamp(NOW) } } },
+  { where: { 'meta.seq': NOW * 1_000 + 20 } },
   { where: { 'body.topics': 'quantum' } },
   { where: { 'body.topics': { $in: ['chess', 'go'] } } },
   { where: { 'body.topics': { $all: ['ankh', 'quantum'] } } },
@@ -160,7 +164,7 @@ test('a big log is read in order of arrival from any point, past what a small se
   }
   for (const where of [{ kind: K.statement, 'body.topics': 'log' }, {}]) {
     for (const [dir, from] of [[1, '$gt'], [-1, '$lt']] as const) {
-      const q = { where: { ...where, 'meta.received': { [from]: timestamp(NOW + 1_200) } }, sort: { 'meta.received': dir }, limit: 60 };
+      const q = { where: { ...where, 'meta.seq': { [from]: NOW * 1_000 + 1_200 } }, sort: { 'meta.seq': dir }, limit: 60 };
       const seen: string[] = [];
       for (let after: string | undefined; ; ) {
         const page = sql.page(q, after === undefined ? {} : { after });
@@ -174,7 +178,7 @@ test('a big log is read in order of arrival from any point, past what a small se
   }
 });
 
-test('a database keeps the last meta.received it gave, though its record is gone and the clock is behind (05 §2.2)', () => {
+test('a database keeps the last meta.seq it gave, though its record is gone and the clock is behind (05 §2.2)', () => {
   const dir = mkdtempSync(join(tmpdir(), 'ankh-sqlite-'));
   try {
     const path = join(dir, 'relay.db');
@@ -186,7 +190,7 @@ test('a database keeps the last meta.received it gave, though its record is gone
     const again = new SqliteBackend(path);
     const b = record(people[0]!, { at: 2, body: text('second') });
     new Store(() => NOW - 5_000, { backend: again }).put(b);
-    assert.equal(again.received(b.id), timestamp(NOW + 1));
+    assert.deepEqual({ ...again.arrival(b.id) }, { seq: NOW * 1_000 + 1, received: timestamp(NOW - 5_000) });
     again.close();
   } finally {
     rmSync(dir, { recursive: true, force: true });

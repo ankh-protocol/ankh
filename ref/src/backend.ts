@@ -8,12 +8,18 @@ import { addressOf, isAddressable, type AnkhRecord } from './record.ts';
 import { compareStrings, type Filter, type Scalar } from './query.ts';
 import { stepOf, type Definition, type IndexMap } from './kinds.ts';
 
-/** A record as a backend holds it, with its `seq`: the order the backend took records in, which subscriptions resume by (05 §2.5). */
+/** A record as a backend holds it, with its place in the order the store took them: its `meta.seq` (05 §2.2). */
 export interface Row {
   record: AnkhRecord;
   seq: number;
   /** How well it matches a `$text` search, as the backend's own search ranks it, if it does: its `meta.score` (05 §2.2). */
   score?: number;
+}
+
+/** What a store gives a record when it takes it (05 §2.2): its `meta.seq` and `meta.received`. */
+export interface Arrival {
+  seq: number;
+  received: string;
 }
 
 /** Where a page ends: the last record's sort value, and its id, which breaks ties (05 §2.2). */
@@ -49,23 +55,21 @@ export interface Scan {
 export interface Backend {
   /** A record by id, expired or not. */
   get(id: string): Row | undefined;
-  /** When the backend took a record: its `meta.received` (05 §2.2). */
-  received(id: string): string | undefined;
-  /** The latest `received` it was ever given, even if that record is gone. */
-  lastReceived(): string | undefined;
+  /** What a record was given when it was taken. */
+  arrival(id: string): Arrival | undefined;
   /** Every version held at an address. */
   versions(address: string): AnkhRecord[];
   /**
-   * Keep a record. `received` is later than every one before it, so it orders
-   * records as `seq` does (05 §2.2). `index` is what its kind indexes, as far as the store
-   * supports its modes (05 §2.4), and `indexed` the part of its body that its
-   * kind's types name (04 §3.4), where the values to index are. `deletes` is
+   * Keep a record. Its `seq` is higher than every one before it. `index` is
+   * what its kind indexes, as far as the store supports its modes (05 §2.4),
+   * and `indexed` the part of its body that its kind's types name (04 §3.4),
+   * where the values to index are. `deletes` is
    * what it deletes: its `meta.deletes` (05 §2.2). `deleters` is who may
    * delete it besides its author (04 §3.2), by whom `involving` finds it.
    * `step` is how far its kind's ratchet is (04 §4.1), which decides which
    * version is current before `updated` does.
    */
-  insert(e: AnkhRecord, received: string, index: IndexMap, indexed: Record<string, unknown>, deletes: readonly string[], deleters: readonly string[], step: number): void;
+  insert(e: AnkhRecord, arrival: Arrival, index: IndexMap, indexed: Record<string, unknown>, deletes: readonly string[], deleters: readonly string[], step: number): void;
   delete(id: string): void;
   /** Delete everything in a space but the records that delete others (10 §5). */
   deleteSpace(space: string): void;
@@ -98,7 +102,7 @@ export interface Backend {
   count?(o: { where: Filter; versions: 'current' | 'all'; now: string }): { count: number; items?: string[] } | undefined;
   /** Records taken after `seq`, in the order taken, for resuming a subscription (05 §2.5). */
   since(seq: number): Iterable<Row>;
-  /** The latest `seq`. */
+  /** The highest `seq` it was ever given, even if that record is gone, or 0. */
   lastSeq(): number;
   /** Run `fn` so that what it writes is kept all together or not at all. */
   transaction<T>(fn: () => T): T;
@@ -147,7 +151,7 @@ function isLater(a: Version, b: Version): boolean {
 /** Everything in maps. It reads every record for every query, which is fine for tests and clients' own copies. */
 export class MemoryBackend implements Backend {
   private readonly records = new Map<string, Row>();
-  private readonly receivedAt = new Map<string, string>();
+  private readonly arrivals = new Map<string, Arrival>();
   /** Versions by address. */
   private readonly addresses = new Map<string, Set<string>>();
   private readonly tombstones = new Map<string, string>();
@@ -161,31 +165,26 @@ export class MemoryBackend implements Backend {
   private readonly steps = new Map<string, number>();
   private readonly definitions = new Map<string, Definition>();
   private seq = 0;
-  private latest: string | undefined;
 
   get(id: string): Row | undefined {
     return this.records.get(id);
   }
 
-  received(id: string): string | undefined {
-    return this.receivedAt.get(id);
-  }
-
-  lastReceived(): string | undefined {
-    return this.latest;
+  arrival(id: string): Arrival | undefined {
+    return this.arrivals.get(id);
   }
 
   versions(address: string): AnkhRecord[] {
     return [...(this.addresses.get(address) ?? [])].map((id) => this.records.get(id)!.record);
   }
 
-  insert(e: AnkhRecord, received: string, _index?: IndexMap, _indexed?: Record<string, unknown>, deletes: readonly string[] = [], deleters: readonly string[] = [], step = 0): void {
+  insert(e: AnkhRecord, arrival: Arrival, _index?: IndexMap, _indexed?: Record<string, unknown>, deletes: readonly string[] = [], deleters: readonly string[] = [], step = 0): void {
     if (step > 0) this.steps.set(e.id, step);
     if (deleters.length > 0) this.deleters.set(e.id, deleters);
     if (deletes.length > 0) this.deletions.add(e.id);
-    this.records.set(e.id, { record: e, seq: ++this.seq });
-    this.receivedAt.set(e.id, received);
-    this.latest = received;
+    this.records.set(e.id, { record: e, seq: arrival.seq });
+    this.arrivals.set(e.id, arrival);
+    this.seq = arrival.seq;
     if (!isAddressable(e)) return;
     const address = addressOf(e);
     const set = this.addresses.get(address) ?? new Set();
@@ -197,7 +196,7 @@ export class MemoryBackend implements Backend {
     const row = this.records.get(id);
     if (!row) return;
     this.records.delete(id);
-    this.receivedAt.delete(id);
+    this.arrivals.delete(id);
     this.deletions.delete(id);
     this.deleters.delete(id);
     this.steps.delete(id);
