@@ -406,7 +406,7 @@ Rejected: `anyOf`/`oneOf`, and untagged unions of the same JSON type.
 
 **`confirm` in a definition has signers ask every time, whatever the user
 allowed** ([02 §3.13](../spec/02-definitions.md#313-scope-and-confirm),
-[12 §2.4](../spec/12-signers.md#24-sign)). `encryption-key`, `homes` and `key` have
+[12 §2.5](../spec/12-signers.md#25-sign)). `encryption-key`, `homes` and `key` have
 it.
 
 - An app allowed to sign `encryption-key` could publish a key of its own as the
@@ -1364,7 +1364,7 @@ sentence.
 
 **A kind says which fields are encrypted and what's in them, and permission to
 decrypt is for one kind** ([02 §5.18](../spec/02-definitions.md#518-encrypted),
-[12 §2.7](../spec/12-signers.md#27-decrypt)).
+[12 §2.8](../spec/12-signers.md#28-decrypt)).
 
 - On Nostr, "always decrypt" covers everything. A wallet's seed that one app
   encrypted is open to any other app its user lets read their settings, and
@@ -1467,6 +1467,34 @@ stored once, which tells the server who has a file it knows.
 
 Rejected: per-transport APIs, and the signer filling in time and slot.
 
+### Requests to signers carry definitions
+
+**A request carries every definition the signer needs, and is refused without
+them, even by a signer that has them**
+([12 §2.2](../spec/12-signers.md#22-definitions)).
+
+- It's as [publishing](#definitions-travel-with-every-record) is, for the same
+  reason: a client that left one out would work with a signer that knows the
+  kind, and fail with one that doesn't. The client has them, as it publishes
+  the record with the same ones.
+- A signer needs no network. One that holds keys best has none, and one that
+  fetched definitions would tell a relay what its user is about to sign.
+- New kinds work as well as old ones, on the day they're made.
+- Checking a deletion takes the definitions of the kinds it deletes from too,
+  and saying what a limited key may do takes those its `allow` names.
+- Permissions name kinds by id, with the definitions beside them, as several may
+  be for one kind, such as signing in to several relays.
+- **For what is sealed, a missing one is `unsupported`**, since a client can't
+  always know what's inside. It gets only kinds it says it takes, so an app for
+  messages never has the user asked about another app's records. The signer
+  doesn't say which kind it was, as nobody has allowed the client to know.
+
+The cost: 0.1 to 6.3 KB with each request. In a browser or on a phone that's
+nothing. A remote signer's goes through relays each time.
+
+Rejected: optional definitions, signers that fetch or remember them, and an
+error that asks for one, which clients would leave untested.
+
 ### A pairing URI holds no request
 
 **What an app asks for when it pairs is on the relay, encrypted with the URI's
@@ -1497,7 +1525,7 @@ Rejected:
 ### Signers say which methods they have
 
 **`connect` answers with the optional methods**
-([12 §2.2](../spec/12-signers.md#22-connect)).
+([12 §2.3](../spec/12-signers.md#23-connect)).
 
 - Most are required, so an app can count on them. `issue` and `revoke` can't
   be: they take the root, which is best kept off the phone that signs posts.
@@ -1509,7 +1537,7 @@ Rejected:
 ### Signers may have a Nostr key
 
 **A signer may give each identity one Nostr key, and sign Nostr events with
-it** ([12 §2.8](../spec/12-signers.md#28-nostr)).
+it** ([12 §2.9](../spec/12-signers.md#29-nostr)).
 
 - Much that takes a Nostr signature is useful now, Blossom servers first.
 - People on Nostr can bring their key, and one app can post to both.

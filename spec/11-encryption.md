@@ -55,7 +55,7 @@ to (§2), as a key record's is for signing keys.
 - `publicKey`: an X-Wing key ([13 §5](13-encoding.md#5-keys)).
   Clients refuse to encrypt to any other algorithm.
 - `name`: a label.
-- `confirm`: signers ask every time ([12 §2.4](12-signers.md#24-sign)). A client
+- `confirm`: signers ask every time ([12 §2.5](12-signers.md#25-sign)). A client
   that could publish one could read whatever is encrypted to the identity from
   then on.
 - `revoked`: don't encrypt to it. `compromised`: someone else may have its
@@ -172,7 +172,7 @@ Sealing takes only a public key, so clients do it themselves, once a signer
 has signed `inner`.
 
 **Opening**, by the signer of the identity in `to`
-([12 §2.7](12-signers.md#27-decrypt)):
+([12 §2.8](12-signers.md#28-decrypt)):
 
 1. Open it with the decapsulation key that `key` names (§2), strip trailing
    spaces, and parse the rest, which MUST be the canonical form of a record.
@@ -204,7 +204,7 @@ aad = UTF-8(C({"author": author, "field": field, "key": key, "kind": kind}))
 - `value`: of the type's `of`. `padding`: as a sealed field's (§2.1).
 
 Clients seal it before a signer signs the record, as it takes only a public
-key. The author's signer opens it ([12 §2.7](12-signers.md#27-decrypt)): with
+key. The author's signer opens it ([12 §2.8](12-signers.md#28-decrypt)): with
 the decapsulation key that `key` names (§2), then strip trailing spaces, and
 parse the rest, which MUST be canonical JSON
 ([13 §1](13-encoding.md#1-json-and-canonical-form)).

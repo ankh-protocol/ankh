@@ -103,9 +103,9 @@ export interface Definition {
   readers?: string[];
   /** The path to a value that a filter must name to find its records (02 §3.9, 06 §12.1). Anyone who knows it may read them. */
   unlisted?: string;
-  /** Paths to the values signers ask about and permissions narrow to: `slot`, or body fields (02 §3.13, 12 §2.4). */
+  /** Paths to the values signers ask about and permissions narrow to: `slot`, or body fields (02 §3.13, 12 §2.5). */
   scope?: string[];
-  /** `true` if signers ask the user every time they sign one, whatever was allowed (02 §3.13, 12 §2.4). */
+  /** `true` if signers ask the user every time they sign one, whatever was allowed (02 §3.13, 12 §2.5). */
   confirm?: boolean;
 }
 

@@ -1,4 +1,4 @@
-// Encrypted fields (02 §5, 11 §2.2), as clients make them and signers open them (12 §2.7).
+// Encrypted fields (02 §5, 11 §2.2), as clients make them and signers open them (12 §2.8).
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -147,11 +147,12 @@ test('a key may be named in the slot: one record for each key, encrypted to it',
 test('encryption vectors open, or don\'t, as they say', () => {
   const v = JSON.parse(readFileSync(new URL('../vectors/encryption.json', import.meta.url), 'utf8'));
   const has = (k: string) => (k in v.decapsulationKeysHex ? Uint8Array.from(Buffer.from(v.decapsulationKeysHex[k], 'hex')) : undefined);
-  const lookup = kinds(...v.definitions);
+  // Only the definitions given, as a request to a signer has them (12 §2.2), none built in.
+  const lookupIn = (definitions: Definition[]) => { const map = new Map(definitions.map((d) => [kindOf(d), d])); return (kind: string) => map.get(kind); };
   assert.ok(v.cases.length > 0);
   for (const c of v.cases) {
-    const open = () => decryptRecord(c.encrypted, lookup, c.identity, has);
+    const open = () => decryptRecord(c.encrypted, lookupIn(c.definitions ?? v.definitions), c.identity, has);
     if (c.valid) assert.deepEqual(open(), { record: c.decrypted, kinds: c.kinds }, c.name);
-    else assert.throws(open, /invalid:/, c.name);
+    else assert.throws(open, c.unsupported ? /unsupported:/ : /invalid:/, c.name);
   }
 });

@@ -103,8 +103,9 @@ export function sealRecord(inner: AnkhRecord, ek: string, place: Omit<SealedPlac
 /**
  * 11 §2.1: the record in a sealed field, checked but for its signature:
  * whoever uses it validates it as any record (01 §8). `kind` is what the
- * outer record says it is, if anything. Throws `unsupported:` without the
- * definition of its kind.
+ * outer record says it is, if anything. Throws `unsupported:` without a
+ * definition it takes, and doesn't say which: whoever asked may not know what's
+ * inside (12 §2.8).
  */
 export function openRecord(decapsulationKey: Uint8Array, place: SealedPlace, value: unknown, lookup: KindLookup, kind?: unknown): AnkhRecord {
   const path = `body.${place.field}`;
@@ -115,7 +116,7 @@ export function openRecord(decapsulationKey: Uint8Array, place: SealedPlace, val
   try {
     record = checkRecord(inner, lookup);
   } catch (e) {
-    if (e instanceof KindMissing) fail('unsupported', `${path}: no definition of ${e.kind}, the kind inside`);
+    if (e instanceof KindMissing) fail('unsupported', `${path}: no definition of a kind inside`);
     throw e;
   }
   const d = lookup(record.kind)!;

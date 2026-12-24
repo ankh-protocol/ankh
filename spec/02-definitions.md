@@ -252,7 +252,7 @@ What a relay does with one that is published to it:
 
 ### 3.13 `scope` and `confirm`
 
-Both are for signers ([12 §2.4](12-signers.md#24-sign)), who ask people before they sign.
+Both are for signers ([12 §2.5](12-signers.md#25-sign)), who ask people before they sign.
 
 - **`scope`**: ≤ 8 paths whose values signers ask about, and permissions narrow
   to: `slot`, or a field of type `string` or `url`. `auth` has `["body.url"]`,

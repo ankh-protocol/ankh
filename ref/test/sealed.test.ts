@@ -1,4 +1,4 @@
-// Sealed fields (02 §5, 11 §2.1), in wraps (kinds/wrap.md) and in kinds like them, as a signer opens them (12 §2.7).
+// Sealed fields (02 §5, 11 §2.1), in wraps (kinds/wrap.md) and in kinds like them, as a signer opens them (12 §2.8).
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -69,7 +69,7 @@ test('nothing is looked for by the wrap\'s kind id: any kind with a sealed field
   assert.deepEqual(inside(opened.record, 'contents'), room);
   assert.equal(opened.record.body.note, 'Open me');
   // Without the definition, a signer can't know what to open.
-  assert.throws(() => decryptRecord(parcel, kinds(), ivy.identity, secrets), /unsupported/);
+  assert.throws(() => decryptRecord(parcel, kinds(), ivy.identity, secrets), /invalid: definitions lacks/);
   // Moved to a wrap, it doesn't open.
   const moved = createNobodyRecord({ kind: WRAP_KIND, published: at(1), body: { to: ivy.identity, kind: ROOM_KIND, key, ciphertext: contents } });
   assert.throws(() => decryptRecord(moved, lookup, ivy.identity, secrets), /doesn't open/);
@@ -117,7 +117,7 @@ test('what\'s inside must be a record of a kind for sealing, known to the signer
   assert.throws(() => open(holding(w, WRAP_KIND)), /isn't for sealing/, 'a wrap in a wrap');
   const INVOICE: Definition = { ...ROOM_DEFINITION, name: 'invoice' };
   const invoice = createRecord({ author: jon.identity, signer: jon.signing(0), kind: kindOf(INVOICE), slot: 'q7f2', updated: at(5), body: room.body, lookup: kinds(INVOICE) } as Parameters<typeof createRecord>[0]);
-  assert.throws(() => open(holding(invoice, invoice.kind)), /unsupported: .*no definition/);
+  assert.throws(() => open(holding(invoice, invoice.kind)), (e: Error) => /unsupported: .*no definition/.test(e.message) && !e.message.includes(invoice.kind), 'the client isn\'t told which kind');
   assert.deepEqual(open(holding(invoice, invoice.kind), INVOICE).kinds, [invoice.kind]);
 });
 

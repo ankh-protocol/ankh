@@ -289,14 +289,14 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `connect` | Asks for an identity | [12 §2.2](../spec/12-signers.md#22-connect) |
-| `decrypt` | Opens a record's encrypted and sealed fields | [12 §2.7](../spec/12-signers.md#27-decrypt) |
-| `derive` | Gives a secret of the app's own | [12 §2.5](../spec/12-signers.md#25-derive) |
-| `disconnect` | Lets go of an identity | [12 §2.3](../spec/12-signers.md#23-disconnect) |
-| `issue` | Makes a key | [12 §2.6](../spec/12-signers.md#26-issue-and-revoke) |
-| `nostr-decrypt` | Decrypts by NIP-44 | [12 §2.8](../spec/12-signers.md#28-nostr) |
-| `nostr-encrypt` | Encrypts by NIP-44 | [12 §2.8](../spec/12-signers.md#28-nostr) |
-| `nostr-key` | Gives the identity's Nostr key | [12 §2.8](../spec/12-signers.md#28-nostr) |
-| `nostr-sign` | Signs a Nostr event | [12 §2.8](../spec/12-signers.md#28-nostr) |
-| `revoke` | Revokes a key | [12 §2.6](../spec/12-signers.md#26-issue-and-revoke) |
-| `sign` | Signs a record | [12 §2.4](../spec/12-signers.md#24-sign) |
+| `connect` | Asks for an identity | [12 §2.3](../spec/12-signers.md#23-connect) |
+| `decrypt` | Opens a record's encrypted and sealed fields | [12 §2.8](../spec/12-signers.md#28-decrypt) |
+| `derive` | Gives a secret of the app's own | [12 §2.6](../spec/12-signers.md#26-derive) |
+| `disconnect` | Lets go of an identity | [12 §2.4](../spec/12-signers.md#24-disconnect) |
+| `issue` | Makes a key | [12 §2.7](../spec/12-signers.md#27-issue-and-revoke) |
+| `nostr-decrypt` | Decrypts by NIP-44 | [12 §2.9](../spec/12-signers.md#29-nostr) |
+| `nostr-encrypt` | Encrypts by NIP-44 | [12 §2.9](../spec/12-signers.md#29-nostr) |
+| `nostr-key` | Gives the identity's Nostr key | [12 §2.9](../spec/12-signers.md#29-nostr) |
+| `nostr-sign` | Signs a Nostr event | [12 §2.9](../spec/12-signers.md#29-nostr) |
+| `revoke` | Revokes a key | [12 §2.7](../spec/12-signers.md#27-issue-and-revoke) |
+| `sign` | Signs a record | [12 §2.5](../spec/12-signers.md#25-sign) |

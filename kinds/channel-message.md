@@ -189,7 +189,7 @@ ankh+signer:<the signer's connection identity>?relay=<relay>&secret=<secret>
 ankh+connect:<the client's connection identity>?protocol=signer&relay=<relay>&secret=<secret>
 ```
 
-The opening request is `connect` ([12 §2.2](../spec/12-signers.md#22-connect)).
+The opening request is `connect` ([12 §2.3](../spec/12-signers.md#23-connect)).
 
 - **`ankh+signer:`**: the client sends `connect` with the URI's `secret`.
   The signer asks, unless the user made the URI for one identity with

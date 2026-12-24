@@ -1,4 +1,4 @@
-// Secrets from the derivation key: apps' (12 §2.5) and the default Nostr key (12 §2.8).
+// Secrets from the derivation key: apps' (12 §2.6) and the default Nostr key (12 §2.9).
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

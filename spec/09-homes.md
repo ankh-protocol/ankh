@@ -42,7 +42,7 @@ One of the protocol's own kinds
 - **Each home holds everything** its owner publishes (§3). It isn't a list of
   places that might have some of it.
 - Clients MUST ignore entries that aren't `https` base URLs.
-- `confirm`: signers ask every time ([12 §2.4](12-signers.md#24-sign)).
+- `confirm`: signers ask every time ([12 §2.5](12-signers.md#25-sign)).
 - **Homes are the person's, not an app's.** A client MUST NOT change them
   unless the user asks it to. It MAY suggest some to a user who has none. It
   MUST NOT add relays only because it reads from them.

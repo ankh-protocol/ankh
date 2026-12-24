@@ -103,12 +103,14 @@ the same for every kind:
 - `slot` tells this post from her others. The app made it at random.
 - `nonce` was tried until the id had 16 bits of work, which the relay asks.
 
-Her **signer** adds `id`, the hash of all that, and `sig`, her phone key's
-signature of the id. The app never sees the key.
+Her **signer** gets that, with the kind's definition, so it can check the post,
+and say what it is if it has to ask her. It adds `id`, the hash of all that, and
+`sig`, her phone key's signature of the id. The app never sees the key.
 
 *Rules: [01 §2](../spec/01-records.md#2-the-envelope),
 [01 §7](../spec/01-records.md#7-proof-of-work),
-[12 §2.4](../spec/12-signers.md#24-sign).*
+[12 §2.2](../spec/12-signers.md#22-definitions),
+[12 §2.5](../spec/12-signers.md#25-sign).*
 
 ## 4. The app publishes it
 

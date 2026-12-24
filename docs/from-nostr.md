@@ -303,12 +303,12 @@ One interface, however it's reached ([12](../spec/12-signers.md)):
 | NIP-5F | Unix sockets ([12 §6](../spec/12-signers.md#6-unix-sockets)) |
 | `window.nostr` | `ankh.signer(identity).nostr`, the same methods, if the signer has a Nostr key for the identity |
 | `getPublicKey()` | `connect()`; every call names an identity |
-| `signEvent` | `sign` |
-| `nip44.encrypt`, `nip44.decrypt` to yourself | the client encrypts, with the public key; `decrypt` takes a record and is allowed by kind ([12 §2.7](../spec/12-signers.md#27-decrypt)) |
-| `nip44.decrypt` twice, to open a gift wrap | `decrypt`, once, allowed by the kind inside ([12 §2.7](../spec/12-signers.md#27-decrypt)) |
+| `signEvent` | `sign`, with the kind's definition ([12 §2.2](../spec/12-signers.md#22-definitions)) |
+| `nip44.encrypt`, `nip44.decrypt` to yourself | the client encrypts, with the public key; `decrypt` takes a record and is allowed by kind ([12 §2.8](../spec/12-signers.md#28-decrypt)) |
+| `nip44.decrypt` twice, to open a gift wrap | `decrypt`, once, allowed by the kind inside ([12 §2.8](../spec/12-signers.md#28-decrypt)) |
 
 **You can keep your nsec.** A signer may have a Nostr key for each identity
-([12 §2.8](../spec/12-signers.md#28-nostr)): one derived for it, or yours if it
+([12 §2.9](../spec/12-signers.md#29-nostr)): one derived for it, or yours if it
 lets you set it. Apps can then post to both, and use Blossom servers. It signs
 nothing on Ankh, and nothing yet proves to others that both are you
 ([to do](todo.md#names)).
