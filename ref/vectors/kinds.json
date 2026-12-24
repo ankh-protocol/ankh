@@ -691,8 +691,12 @@
       "definition": {
         "name": "channel-message",
         "storage": "regular",
+        "space": "forbidden",
         "expires": "required",
         "maxLifetime": 86400,
+        "readers": [
+          "body.to"
+        ],
         "fields": {
           "to": {
             "type": "identity",
@@ -712,7 +716,7 @@
           "ciphertext"
         ]
       },
-      "id": "bafkreia5ui6tp5qvov6r3fffrpqamtjdzfskmdgwfty7h6bxjps5wwf7ny",
+      "id": "bafkreia5aiig6c6nql5jgxfze4yvdo56e2umftbo4jtaqizk2fk2e7vqke",
       "indexes": {
         "to": [
           "exact"

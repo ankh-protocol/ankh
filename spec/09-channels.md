@@ -44,8 +44,10 @@ and publishes both records to every channel relay.
 {
   "name": "channel-message",
   "storage": "regular",
+  "space": "forbidden",
   "expires": "required",
   "maxLifetime": 86400,
+  "readers": ["body.to"],
   "fields": {
     "to": { "type": "identity", "index": ["exact"] },
     "key": { "type": "cid" },
@@ -61,17 +63,22 @@ and publishes both records to every channel relay.
 - `expires` SHOULD be `published` + 10 minutes; MUST be ≤ 1 day. Expired
   requests are resent as new messages.
 - Each side publishes to every channel relay
-  ([05 §2.1](05-relays.md#21-publishing-records)), and subscribes on each:
+  ([05 §2.1](05-relays.md#21-publishing-records)), and subscribes on each,
+  authenticated ([05 §4](05-relays.md#4-authentication)) as its connection
+  identity, since relays serve a message only to `to`
+  ([05 §2.8](05-relays.md#28-readers)):
 
 ```json
 {"where": {"kind": <channel-message>, "body.to": <its connection identity>, "author": <the other side's>}}
 ```
 
 - Omit `author` until the other side is known.
+- One subscription per channel and relay, as a request authenticates one
+  identity. If a relay ends it with `auth-required`, reopen it with a new
+  `auth` record.
 - Dedupe by record id. Ignore other authors and anything that won't decrypt.
-- On `key-missing`, send the key record; on an auth challenge
-  ([05 §4](05-relays.md#4-authentication)), an `auth` record signed by the
-  connection identity; on `challenge-required`
+- On `key-missing`, send the key record; on `auth-required`, an `auth` record
+  signed by the connection identity; on `challenge-required`
   ([05 §4.1](05-relays.md#41-challenges)), meet one, showing the user a `url`
   challenge. Expect one when publishing §1's records: relays challenge a new
   identity's key record hardest
@@ -176,7 +183,10 @@ A wrong secret gets no answer, so a guess looks like an unused URI.
 ## 6. Security considerations
 
 - Relays see who talks to whom, when and how much; not content, protocol or
-  the user's identity. Connection identities link one channel only.
+  the user's identity. Others see none of the messages, only that the
+  connection identities exist, from their key records.
+- Connection identities link one channel only, but a relay can link those that
+  subscribe from one network address.
 - **A pairing URI is a password until used:** whoever uses it first pairs.
   Show it only to the user.
 - A connection identity proves only that it's the paired side. Anything it

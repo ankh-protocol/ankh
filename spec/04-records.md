@@ -888,7 +888,7 @@ A deletion that names an identity deletes these, if `published` ≤ its own:
 | `payment-methods` | `bafkreifo5usjyfok76e4bixrugwr7wkzcvygp5wz2nxnghpgqujg3j35wm` | addressable, `""` | §7.4 |
 | `kind-info` | `bafkreigpz6izu3ygdmfobumbsrtwo22gbezmmmluqnjnkaw4qxfu26tda4` | addressable, the kind it describes | §7.2 |
 | `encryption-key` | `bafkreifswf6gblfug5r5kkrhtpeqymkmlxiumvjkglxrq6ckvmi3zmdbci` | addressable, `D` of the key | [06 §1](06-encryption.md#1-encryption-keys) |
-| `channel-message` | `bafkreia5ui6tp5qvov6r3fffrpqamtjdzfskmdgwfty7h6bxjps5wwf7ny` | regular | [09 §2](09-channels.md#2-the-channel-message-kind) |
+| `channel-message` | `bafkreia5aiig6c6nql5jgxfze4yvdo56e2umftbo4jtaqizk2fk2e7vqke` | regular | [09 §2](09-channels.md#2-the-channel-message-kind) |
 | `wrap` | `bafkreiaivlemoikcwsjtzklxnworfh5fefgq3inr4pq7egugumpxaupd3i` | regular, by nobody | [06 §3](06-encryption.md#3-wraps) |
 | `message` | `bafkreie54rsbsyiecszqvsooc2ag5dcei5mijc6tpekv4mpb73j6rar6ne` | regular, never published | [06 §4](06-encryption.md#4-messages) |
 | `post` | `bafkreiftoxkbe74zess2c7arxrf3fuvqjbjq5zwr6agsvbnidpeh4d4fby` | addressable, random | §7.3 |

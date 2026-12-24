@@ -1364,6 +1364,15 @@ stored once, which tells the server who has a file it knows.
   and a kind can be the author's alone.
 - It hides records from other users of a relay, not from the relay, as
   NIP-42-gated reads do.
+- Channel messages have it too, though their identities are random. Without
+  it, anyone could list every channel on a relay: which two talk, when and how
+  much, with the ciphertexts to keep. Only `to` reads them: the sender has its
+  own, and the relay's answer says they were stored.
+
+The cost: a side of many channels, such as a signer with many apps, needs a
+subscription for each, as each has its own identity and a request
+authenticates one. Without `readers`, one subscription would cover them all
+([to do](todo.md#requests)).
 
 ### A site names a manifest
 

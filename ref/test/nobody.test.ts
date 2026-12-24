@@ -8,7 +8,7 @@ import { formatAddress } from '../src/address.ts';
 import { keySlot, NOBODY } from '../src/algs.ts';
 import { b64u } from '../src/codec.ts';
 import { publishResponse } from '../src/http.ts';
-import { checkDefinition, DELETION_KIND, ENCRYPTION_KEY_KIND, KEY_KIND, kindOf, MESSAGE_KIND, WRAP_DEFINITION, WRAP_KIND, type Definition } from '../src/kinds.ts';
+import { CHANNEL_MESSAGE_KIND, checkDefinition, DELETION_KIND, ENCRYPTION_KEY_KIND, KEY_KIND, kindOf, MESSAGE_KIND, WRAP_DEFINITION, WRAP_KIND, type Definition } from '../src/kinds.ts';
 import { checkRecord, createNobodyRecord, createRecord, type AnkhRecord } from '../src/record.ts';
 import { validateRecord } from '../src/validate.ts';
 import { Gatekeeper, type Challenge } from '../src/challenge.ts';
@@ -172,6 +172,20 @@ test('readers may name the author, who then reads the record too, and its other 
   assert.deepEqual(s.query(q, undefined, eve.identity), []);
   const v3 = record(ivy, { kind, slot: 'n', at: 3, body: { to: jon.identity, content: 'three' } });
   assert.deepEqual(s.publish(v3, jon.identity), { ok: true, overwrote: v2.id });
+});
+
+test('a channel message is served only to the side it\'s to, not to its sender or anyone else (09 §2)', () => {
+  const s = storeWith(NOW, [ivy, jon, eve]);
+  const m = record(ivy, { kind: CHANNEL_MESSAGE_KIND, at: 900_000, expires: 1_500_000, body: { to: jon.identity, ciphertext: sealed('channel') } });
+  assert.deepEqual(s.publish(m, ivy.identity), { ok: true });
+  const q = { where: { kind: CHANNEL_MESSAGE_KIND, 'body.to': jon.identity, author: ivy.identity } };
+  assert.deepEqual(s.query(q, undefined, jon.identity).map((e) => e.id), [m.id]);
+  for (const who of [ivy.identity, eve.identity, undefined]) {
+    assert.deepEqual(s.query(q, undefined, who), []);
+    assert.deepEqual(s.query({ where: { kind: CHANNEL_MESSAGE_KIND } }, undefined, who), []);
+    assert.equal(s.live(q, undefined, who).matches(m), false);
+  }
+  assert.equal(s.live(q, undefined, jon.identity).matches(m), true);
 });
 
 test('records of a kind with readers are served only to them, and only for filters naming the kind (05 §2.8)', () => {

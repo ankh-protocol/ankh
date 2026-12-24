@@ -443,8 +443,10 @@ export const ENCRYPTION_KEY_DEFINITION: Definition = {
 export const CHANNEL_MESSAGE_DEFINITION: Definition = {
   name: 'channel-message',
   storage: 'regular',
+  space: 'forbidden',
   expires: 'required',
   maxLifetime: 86400,
+  readers: ['body.to'],
   fields: {
     to: { type: 'identity', index: ['exact'] },
     key: { type: 'cid' },

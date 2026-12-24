@@ -46,10 +46,19 @@ can add later isn't on it.
 - **A last look at the definitions** of
   [04 §7](../spec/04-records.md#7-kinds-this-specification-defines), as any
   change makes a new kind: which are open, which need `confirm`
-  (`payment-methods`?), and whether `channel-message` should have `readers`.
+  (`payment-methods`?).
 - **Limits on images**, set from photos
   ([08 §3](../spec/08-conventions.md#3-media)): try screenshots, artwork,
   comics and animations.
+
+### Requests
+
+- **Several identities at once?** A request authenticates one
+  ([05 §4](../spec/05-relays.md#4-authentication)), so a service with many
+  channels, each with its own, holds a subscription for each on every relay
+  ([09 §2](../spec/09-channels.md#2-the-channel-message-kind)). If a request
+  could carry several `auth` records, and read as any of them, one would do.
+  Which would then be challenged, limited, or taken as who publishes?
 
 ### Records
 
