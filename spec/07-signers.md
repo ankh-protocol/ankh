@@ -116,9 +116,10 @@ key record is on the identity's relays ([05 §3](05-relays.md#3-keys)).
 
 **Scope:** a definition's `scope` has the paths to what matters most in its
 records, body fields or the slot ([04 §3.2](04-records.md#32-definitions)):
-`auth`'s is `body.relay` ([05 §4](05-relays.md#4-authentication)). The signer
+`auth`'s is `body.url` ([12 §1](12-http-auth.md#1-the-auth-record)). The signer
 asks in terms of the values there, and permissions can be narrowed to them
-(§3).
+(§3). For an `auth` record with `request`
+([12 §4](12-http-auth.md#4-one-request)), it SHOULD show that too.
 
 **Confirming.** If the kind's definition has `confirm`
 ([04 §3.2](04-records.md#32-definitions)), the signer MUST ask every time,
@@ -291,7 +292,7 @@ NOT publish that they are unless the user asks it to.
 | Permission | Allows, without asking |
 | --- | --- |
 | `{ "method": "sign", "kind": "<post>" }` | `sign`, that kind |
-| `{ "method": "sign", "kind": "<auth>", "body": { "relay": "https://relay.example.com" } }` | `sign`, that kind, these scope values |
+| `{ "method": "sign", "kind": "<auth>", "body": { "url": "https://relay.example.com" } }` | `sign`, that kind, these scope values |
 | `{ "method": "sign", "kind": "<settings>", "slot": "chess" }` | `sign`, that kind, only at this slot, if in its scope |
 | `{ "method": "sign", "kind": "<post>", "space": "ankh:…" }` | `sign`, that kind, that space ([10](10-spaces.md)) |
 | `{ "method": "decrypt", "kind": "<example-notes>" }` | `decrypt`, that kind, in any space or none, sealed or not |
@@ -312,6 +313,10 @@ NOT publish that they are unless the user asks it to.
 - **`space`**: absent means outside spaces only; a space address
   ([10 §1](10-spaces.md#1-the-space-record)), that space; `true`, any space;
   anything else drops the entry.
+- **`sign` for `auth`** needs a `body` with `url`, or the entry is dropped: it
+  would let the client sign in anywhere as the user
+  ([12 §6](12-http-auth.md#6-signing-in-anywhere)). A signer MUST NOT offer
+  that either.
 - A rule for one scope value overrides the rule for the kind.
 - **`decrypt`** needs a `kind` with an `encrypted` field, or one that `sealed`
   fields hold ([06 §2.1](06-encryption.md#21-sealed-fields)), or the entry is

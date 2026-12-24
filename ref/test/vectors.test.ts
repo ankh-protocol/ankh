@@ -6,7 +6,7 @@ import { didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keyTypeNa
 import { b64u, canonical, cidOf, cidType, concat, hex, isCid, isTimestamp, isWellFormedCid, varint } from '../src/codec.ts';
 import { hllAdd, hllDecode, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
 import { errorResponse, parseQueryString, publishResponse, queryTarget } from '../src/http.ts';
-import { authHeader, checkAuth } from '../src/auth.ts';
+import { authHeader, authToken, checkAuth, checkBoundBody, checkToken, parseAuthToken } from '../src/auth.ts';
 import { resolveKey } from '../src/keys.ts';
 import { compilePattern } from '../src/iregexp.ts';
 import { derivationKey, deriveSecret, nostrKeyPair } from '../src/derive.ts';
@@ -170,9 +170,25 @@ test('challenge vectors answer the same, step by step (05 §4.1)', () => {
       assert.deepEqual(publishResponse(step.record.id, store.receive(publishRequest(step.record, (k) => byId.get(k)))), step.expected, step.name);
       continue;
     }
-    const r = checkAuth(authHeader(step.record), store, qv.relay)!;
+    const r = checkAuth(authHeader(step.record), store, qv.relay, { method: 'GET', target: '' })!;
     const got = r.ok ? { author: r.author } : errorResponse(r.code, r.message, 'challenges' in r ? { challenges: r.challenges } : {});
     assert.deepEqual(got, step.expected, step.name);
+  }
+});
+
+test('auth vectors: tokens, and what a service makes of each request (12)', () => {
+  const v = read('auth.json');
+  const { keyRecords } = read('keys.json');
+  const find = (author: string, key: string) => keyRecords.filter((e: { author: string; slot: string }) => e.author === author && e.slot === key);
+  for (const t of v.tokens) {
+    assert.equal(authToken(t.record), t.token, t.name);
+    assert.deepEqual(parseAuthToken(t.token), t.record, t.name);
+  }
+  for (const c of v.requests) {
+    const r = checkToken(c.authorization, { url: v.url, now: Date.parse(v.now), request: { method: c.method, target: c.target }, keyRecords: find })!;
+    const body = new TextEncoder().encode(c.body ?? '');
+    const got = !r.ok ? { error: r.code } : r.request && !checkBoundBody(r.request, body) ? { error: 'auth-required' } : { author: r.author };
+    assert.deepEqual(got, c.expected, c.name);
   }
 });
 

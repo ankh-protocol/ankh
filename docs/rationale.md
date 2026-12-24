@@ -658,8 +658,8 @@ space's owner writes them or nobody does (`author`), and who may read them
   a relay that stored one would hand it to anyone who asked. `publish`
   replaced the boolean `store`: kept, passed on, or refused is one choice,
   not two flags.
-- That an auth record names this relay stays with what `auth` does: only the
-  relay it's sent to can tell, when it's used.
+- That an auth record names this service stays with what `auth` does: only the
+  service it's sent to can tell, when it's used.
 - Spaces and members needed three: in a space (`space` `required`), in
   itself (`space` `self`), and the owner's alone (`author` `owner`). One
   member says how a kind's records relate to spaces, as `expires` does for
@@ -1042,8 +1042,8 @@ Rejected: the binary format in [#13](https://github.com/ankh-protocol/ankh/pull/
   per query. `curl` works. Proxies and logs see requests.
 - HTTP/2 makes many small requests cheap, so there are no batches.
 - Errors are status plus code. Paging uses cursors. Live queries use SSE.
-- Auth is a signed record in `Authorization`, as in NIP-98, reusable for a
-  few minutes. CORS is required.
+- Auth is a signed record in `Authorization`
+  ([below](#one-way-to-sign-in-anywhere)). CORS is required.
 - HyperLogLog counts merge across relays.
 
 Rejected: WebSockets, which can't be cached, need their own framing and
@@ -1063,6 +1063,42 @@ then `live`, then new ones.
 
 Rejected: a separate stream endpoint, whose gap every client would have to
 close.
+
+### One way to sign in, anywhere
+
+**An `auth` record names a service by its URL, and relays are one such
+service** ([12](../spec/12-http-auth.md)). Nostr has two: NIP-42 for relays
+and NIP-98 for the rest.
+
+- It names the service, not the request, so one signature does for 10 minutes
+  of requests, and the user is asked once. TLS already protects the request.
+- **It can be bound to one request**, as NIP-98's always is, for services that
+  spend or delete. It's in the first version because adding it later would
+  make another kind. Every service must check it, or a client that bound a
+  token would be no safer.
+- A Nostr event carries its key. Here the service needs a ~12 KB key record,
+  so it names a relay where it looks. A relay named by the client would let
+  anyone make the service fetch any URL. Sending the key record to the service
+  would need an endpoint on each, and would leave it not hearing of
+  revocations.
+- The refusal says it all in `WWW-Authenticate`, as services have error bodies
+  of their own. Clients check `url` against the URL they asked, or one service
+  could get a token for another.
+- Signers and limited keys go by `url`: leave to sign any `auth` record is
+  leave to sign in everywhere.
+
+**The token leaves out what can be worked out, and has the signature apart.**
+
+- In the whole record's JSON, base64url'd, the signature is encoded twice: 666
+  bytes became 1,184 characters, not 888. The id is a hash of the rest, and the
+  kind is known. A token bound to nothing is about 1.2 KB, not 1.7.
+- `kind` comes back when there's a second one, so services can tell a token
+  they don't support from a bad one.
+
+Rejected: leaving out the `author` too, which the key record gives. It saves 90
+characters more, but the id couldn't be computed, or its work checked, before
+the key record is found. Also a binary form: a second encoding of records, to
+save about 200 characters.
 
 ### One interface for signers
 

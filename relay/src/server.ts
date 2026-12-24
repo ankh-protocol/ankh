@@ -9,10 +9,12 @@ import {
   AnkhError,
   byteLength,
   checkAuth,
+  checkBoundBody,
   errorFrom,
   errorResponse,
   Gatekeeper,
   hllEncode,
+  isBoundTo,
   isWellFormedCid,
   isObject,
   KEY_KIND,
@@ -24,6 +26,7 @@ import {
   Store,
   timestamp,
   type AnkhRecord,
+  type BoundRequest,
   type ErrorBody,
   type LiveQuery,
   type Message,
@@ -197,7 +200,10 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   };
   const subscriptions = new Set<Subscription>();
   /** Checked auth records, by header, until they expire: a signature is checked once, not on every request. */
-  const auths = new Map<string, { author: string; expires: number }>();
+  const auths = new Map<string, { author: string; expires: number; request?: BoundRequest }>();
+  /** The requests whose auth records are bound to them, whose bodies are still to be checked (12 §4). */
+  const bound = new WeakMap<IncomingMessage, BoundRequest>();
+  const refuseAuth = (message: string) => new Refusal(errorResponse('auth-required', message), { 'WWW-Authenticate': 'Ankh' });
 
   const info = {
     name: c.name,
@@ -235,24 +241,35 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   function viewerOf(req: IncomingMessage): string | undefined {
     const header = req.headers.authorization;
     if (header === undefined) {
-      if (c.limits.authRequired) throw new Refusal(errorResponse('auth-required', 'this relay needs requests authenticated'), { 'WWW-Authenticate': 'Ankh' });
+      if (c.limits.authRequired) throw refuseAuth('this relay needs requests authenticated');
       return undefined;
     }
+    const line = { method: req.method ?? '', target: (req.url ?? '').slice(new URL(c.url).pathname.replace(/\/$/, '').length) };
+    /** Hold a request to what its auth record is bound to: its body once it's read, or now if it has none to read. */
+    const bind = (request: BoundRequest | undefined) => {
+      if (request === undefined) return;
+      if (!isBoundTo(request, line)) throw refuseAuth('the auth record is for another request');
+      const hasBody = req.headers['transfer-encoding'] !== undefined || Number(req.headers['content-length'] ?? 0) > 0;
+      if (req.method === 'POST') bound.set(req, request);
+      else if (hasBody || request.cid !== undefined) throw refuseAuth('the auth record is for another body');
+    };
     const cached = auths.get(header);
     if (cached && cached.expires > now()) {
+      bind(cached.request);
       use(cached.author);
       return cached.author;
     }
-    const r = checkAuth(header, store, c.url, { address: req.socket.remoteAddress });
+    const r = checkAuth(header, store, c.url, line, { address: req.socket.remoteAddress });
     if (!r) return undefined;
     if (!r.ok) {
       if (r.code === 'key-missing') throw refuse('key-missing', r.message, { key: r.key });
       if (r.code === 'challenge-required') throw refuse('challenge-required', r.message, { challenges: r.challenges });
-      if (r.code === 'auth-required') throw new Refusal(errorResponse('auth-required', r.message), { 'WWW-Authenticate': 'Ankh' });
+      if (r.code === 'auth-required') throw refuseAuth(r.message);
       throw refuse(r.code, r.message);
     }
+    bind(r.request);
     if (auths.size > 10_000) auths.clear();
-    auths.set(header, { author: r.author, expires: Date.parse(r.record.expires!) });
+    auths.set(header, { author: r.author, expires: Date.parse(r.record.expires!), ...(r.request ? { request: r.request } : {}) });
     use(r.author);
     return r.author;
   }
@@ -285,6 +302,8 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
         throw refuse((err as { code?: string }).code === 'ERR_BUFFER_TOO_LARGE' ? 'too-large' : 'invalid', `the body isn't valid ${encoding}`);
       }
     }
+    const request = bound.get(req);
+    if (request && !checkBoundBody(request, body)) throw refuseAuth('the auth record is for another body');
     return body;
   }
 

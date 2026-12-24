@@ -106,7 +106,7 @@ test('the space record, members and deletions in a space are checked as their de
   // A member record naming the owner is valid, and means nothing: the owner has every role.
   assert.equal(reason(member(club, 'reader')), 'valid');
   // Keys and authentication belong to everyone: key and auth records are never in a space.
-  const auth = createRecord({ author: alice.identity, signer: alice.signing(0), kind: AUTH_KIND, published: at(), expires: at(60_000), space: SPACE, body: { relay: RELAYS[0]! } });
+  const auth = createRecord({ author: alice.identity, signer: alice.signing(0), kind: AUTH_KIND, published: at(), expires: at(60_000), space: SPACE, body: { url: RELAYS[0]! } });
   assert.match(reason(auth), /never in a space/);
   assert.match(reason(record(alice, { kind: K.statement, space: SPACE.replace(SPACE_KIND, K.article), body: text('x') })), /space must be/);
 

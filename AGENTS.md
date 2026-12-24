@@ -33,7 +33,7 @@ invalid) is part of the design, and worth getting right now.
 
 | Path | |
 | --- | --- |
-| `spec/` | The specification, 01 to 11. It's the authority: where code disagrees with it, one of them is a bug. |
+| `spec/` | The specification, 01 to 12. It's the authority: where code disagrees with it, one of them is a bug. |
 | `docs/rationale.md` | Why each choice was made, and what was rejected |
 | `docs/from-nostr.md` | Ankh explained to those who know Nostr |
 | `docs/todo.md` | What's open, and only that |

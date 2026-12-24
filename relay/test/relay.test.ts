@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import * as zlib from 'node:zlib';
-import { AUTH_KIND, authHeader, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, KEY_KIND, kindOf, MEMBER_KIND, MESSAGE_KIND, percentEncode, PROFILE_KIND, publishRequest, queryTarget, SPACE_KIND, STANDARD_DEFINITIONS, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
+import { AUTH_KIND, authHeader, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, KEY_KIND, kindOf, MEMBER_KIND, MESSAGE_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, SPACE_KIND, STANDARD_DEFINITIONS, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
 import { at, K, makeIdentity, record, T0, testKinds, text, type TestIdentity } from '../../ref/test/helpers.ts';
 import { createRelay, type Relay } from '../src/server.ts';
 
@@ -52,7 +52,7 @@ function client(relay: Relay, url: string) {
   relay.server.keepAliveTimeout = 0;
   const call = async (path: string, init: RequestInit & { as?: TestIdentity } = {}) => {
     const headers = new Headers(init.headers);
-    if (init.as) headers.set('Authorization', authHeader(createAuth({ author: init.as.identity, signer: init.as.signing(0), relay: url, now: NOW })));
+    if (init.as) headers.set('Authorization', authHeader(createAuth({ author: init.as.identity, signer: init.as.signing(0), url, now: NOW })));
     const res = await fetch(url + path, { ...init, headers });
     const body = res.status !== 304 && res.headers.get('content-type')?.startsWith('application/json') ? await res.json() : await res.text();
     return { status: res.status, headers: res.headers, body: body as Record<string, unknown> & { records: AnkhRecord[] } };
@@ -265,8 +265,32 @@ test('authentication: spaces read only by members, answers to authenticated requ
     const bad = await r.call('/query?' + queryTarget('', q).slice(1), { headers: { Authorization: 'Ankh nope' } });
     assert.equal(bad.status, 401);
     assert.equal(bad.headers.get('www-authenticate'), 'Ankh');
-    const elsewhere = authHeader(createAuth({ author: lev.identity, signer: lev.signing(0), relay: 'https://elsewhere.example.com', now: NOW }));
+    const elsewhere = authHeader(createAuth({ author: lev.identity, signer: lev.signing(0), url: 'https://elsewhere.example.com', now: NOW }));
     assert.equal((await r.call(queryTarget('/query', q), { headers: { Authorization: elsewhere } })).status, 401);
+  } finally {
+    await r.close();
+  }
+});
+
+test('an auth record bound to a request authenticates that one alone, its body included (12 §4)', async () => {
+  const r = await start({ people: [kim, lev] });
+  try {
+    const bound = (...a: Parameters<typeof bindRequest>) => ({ Authorization: authHeader(createAuth({ author: kim.identity, signer: kim.signing(0), url: r.url, now: NOW, request: bindRequest(...a) })) });
+    const target = queryTarget('/query', { where: { kind: K.statement } });
+    const headers = bound('GET', target);
+    assert.equal((await r.call(target, { headers })).status, 200);
+    assert.equal((await r.call(target, { headers })).status, 200, 'and again, from the relay\'s cache');
+    const other = await r.call(queryTarget('/query', { where: { kind: K.post } }), { headers });
+    assert.equal(other.status, 401, 'cached or not, only that request');
+    assert.equal(other.headers.get('www-authenticate'), 'Ankh');
+    assert.equal((await r.call(target, { headers: bound('GET', target, utf8('x')) })).status, 401);
+    const body = JSON.stringify(publishRequest(post(kim, 'bound'), testKinds));
+    const swapped = JSON.stringify(publishRequest(post(kim, 'swapped'), testKinds));
+    const once = bound('POST', '/records', utf8(body));
+    assert.equal((await r.call('/records', { method: 'POST', body: swapped, headers: once })).status, 401);
+    assert.equal((await r.query({ where: { author: kim.identity, kind: K.statement } })).body.records.length, 0, 'nothing was published');
+    assert.equal((await r.call('/records', { method: 'POST', body, headers: once })).status, 201);
+    assert.equal((await r.call('/records', { method: 'POST', body: swapped, headers: once })).status, 401);
   } finally {
     await r.close();
   }
@@ -308,7 +332,7 @@ test('challenges: work on auth records, a url challenge polled as JSON and finis
   );
   await relay.listen();
   const r = client(relay, url);
-  const auth = (who: TestIdentity, work?: number) => ({ Authorization: authHeader(createAuth({ author: who.identity, signer: who.signing(0), relay: url, now, work })) });
+  const auth = (who: TestIdentity, work?: number) => ({ Authorization: authHeader(createAuth({ author: who.identity, signer: who.signing(0), url, now, work })) });
   try {
     const info = await r.call('/info');
     assert.deepEqual(info.body.challenges, ['work', 'url']);
@@ -321,7 +345,7 @@ test('challenges: work on auth records, a url challenge polled as JSON and finis
     const q = queryTarget('/query', { where: { kind: K.statement } });
     // An auth record without the work asked.
     let lazy = auth(kim);
-    for (let n = 1; workOf(JSON.parse(Buffer.from(lazy.Authorization.slice(5), 'base64url').toString()).id) >= 10; n++) {
+    for (let n = 1; workOf(parseAuthToken(lazy.Authorization.slice(5)).id) >= 10; n++) {
       now += 1;
       lazy = auth(kim);
     }
@@ -365,8 +389,8 @@ test('under load every work challenge asks a bit more (05 §4.3)', async () => {
     assert.deepEqual((await r.call('/info')).body.challenges, ['work']);
     // A request was in flight since the last check: busy, at a request at once.
     assert.equal(r.relay.checkLoad(), 1);
-    let auth = createAuth({ author: kim.identity, signer: kim.signing(0), relay: r.url, now: NOW });
-    for (let lifetime = 599_000; workOf(auth.id) >= 1; lifetime -= 1_000) auth = createAuth({ author: kim.identity, signer: kim.signing(0), relay: r.url, now: NOW, lifetime });
+    let auth = createAuth({ author: kim.identity, signer: kim.signing(0), url: r.url, now: NOW });
+    for (let lifetime = 599_000; workOf(auth.id) >= 1; lifetime -= 1_000) auth = createAuth({ author: kim.identity, signer: kim.signing(0), url: r.url, now: NOW, lifetime });
     const refused = await r.call(queryTarget('/query', { where: { kind: K.statement } }), { headers: { Authorization: authHeader(auth) } });
     assert.equal(refused.status, 403);
     assert.deepEqual(refused.body.challenges, [{ type: 'work', id: auth.id, bits: 1 }]);

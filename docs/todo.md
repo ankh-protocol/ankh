@@ -93,9 +93,11 @@ in a [site](../spec/11-sites.md).
 
 - Blossom, an endpoint of relays, or both; and files by hash in hex, as
   [11 §3](../spec/11-sites.md#3-fetching) fetches them, or by CID.
-- Authorization: an Ankh record that names the server, action and files, and
-  that a key limited to one site can sign for that site's files. Blossom's
-  takes a Nostr key's signature, which signers may offer
+- Authorization: an `auth` record bound to a request
+  ([12 §4](../spec/12-http-auth.md#4-one-request)) names the server, the
+  action and one file. Is that enough? It takes a signature for each file, and
+  a key can't be limited to one site's files. Blossom's takes a Nostr key's
+  signature, which signers may offer
   ([07 §2.7](../spec/07-signers.md#27-nostr)), but it isn't post-quantum, and
   limited keys can't make it.
 - A list of the servers someone uses.

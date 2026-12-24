@@ -659,45 +659,24 @@ Answers have key records only if asked: a client gets those it lacks.
 
 ## 4. Authentication
 
-Each request may carry an `auth` record, base64url
-([01 §3](01-encoding.md#3-binary-values)) of its UTF-8 JSON:
+A request may carry an `auth` token
+([12](12-http-auth.md)), whose `url` is the relay's base URL (§1.1):
 
 ```http
-Authorization: Ankh eyJhdXRob3IiOiJkaWQ6a2V5OnVvQ1FWZjZn…
+Authorization: Ankh eyJhdXRob3Ii….l3Vh…
 ```
 
-It's a regular record of kind `auth`
-([04 §3.7](04-records.md#37-kinds-relays-act-on)): `expires` at most 10 minutes after
-`published`, body `relay` = the base URL (§1.1). Its definition (`scope`:
-see [07 §2.3](07-signers.md#23-sign)):
-
-```json
-{
-  "name": "auth",
-  "storage": "regular",
-  "publish": "refuse",
-  "space": "forbidden",
-  "expires": "required",
-  "maxLifetime": 600,
-  "body": {
-    "type": "object",
-    "fields": {
-      "relay": { "type": "url" }
-    },
-    "required": ["relay"]
-  },
-  "scope": ["body.relay"]
-}
-```
-
-- The relay validates it as any record (`future` included), checks `relay`
-  and expiry, and treats the request as from its `author`. It isn't stored,
-  and relays refuse it published (`publish` `refuse`,
-  [04 §3.2](04-records.md#32-definitions)).
-- Clients reuse it until near expiry. **It's a bearer token:** HTTPS only,
-  to the relay it names.
+- The relay checks it as any service does
+  ([12 §3](12-http-auth.md#3-what-a-service-checks)), and treats the request
+  as from its `author`. It looks for the key among its own records.
+- It MUST NOT ask for tokens bound to one request
+  ([12 §4](12-http-auth.md#4-one-request)), but checks those that are.
 - It decides space access ([10 §6](10-spaces.md#6-what-relays-do)).
 - Its work ([04 §1.3](04-records.md#13-proof-of-work)) is the request's.
+
+Refusals are as in §1.6, with `WWW-Authenticate: Ankh` on a `401` and no
+parameters: a client knows the relay's URL, and publishes its key record
+there.
 
 | Situation | Answer |
 | --- | --- |

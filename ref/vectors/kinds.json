@@ -163,19 +163,41 @@
         "body": {
           "type": "object",
           "fields": {
-            "relay": {
-              "type": "url"
+            "url": {
+              "type": "url",
+              "max": 2048
+            },
+            "request": {
+              "type": "object",
+              "fields": {
+                "method": {
+                  "type": "string",
+                  "min": 1,
+                  "max": 32
+                },
+                "target": {
+                  "type": "string",
+                  "max": 4096
+                },
+                "cid": {
+                  "type": "cid"
+                }
+              },
+              "required": [
+                "method",
+                "target"
+              ]
             }
           },
           "required": [
-            "relay"
+            "url"
           ]
         },
         "scope": [
-          "body.relay"
+          "body.url"
         ]
       },
-      "id": "bafkreibhy55pail7ecjggkpbvrkb6zuvmmww45crcylnrapdlh3syr4qfm",
+      "id": "bafkreigajx7wow6ml5yhvoflkdngzhykrrisenvyulgjewzihcfn57dj44",
       "indexes": {}
     },
     {

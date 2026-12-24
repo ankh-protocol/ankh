@@ -3,13 +3,13 @@
 import { formatAddress, formatRecordUri } from '../src/address.ts';
 import { CONTEXT, didMethod, formatKey, isIdentity, isWellFormedIdentity, isWellFormedKey, keySlot, keyTypeName, MULTICODEC, parseKey, type Alg } from '../src/algs.ts';
 import { base58 } from '@scure/base';
-import { b32, b64u, canonical, cidHash, cidOf, cidType, concat, encodeSlot, H, hex, isCid, isTimestamp, isWellFormedCid, rawCid, utf8, varint } from '../src/codec.ts';
+import { b32, b64u, canonical, cidHash, cidOf, cidType, concat, encodeSlot, H, hex, isCid, isTimestamp, isWellFormedCid, rawCid, timestamp, utf8, varint } from '../src/codec.ts';
 import { createKeyRecord, createNobodyRecord, createRecord, refOf, uriOf, type Body, type AnkhRecord } from '../src/record.ts';
 import { facetsOf, facetText } from '../src/facets.ts';
 import { encodeManifest, parseManifest, parseRedirects, REDIRECTS_PATH, resolveSitePath, type Manifest } from '../src/sites.ts';
 import { hllAdd, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
 import { errorResponse, percentEncode, publishResponse, queryTarget } from '../src/http.ts';
-import { authHeader, checkAuth, createAuth } from '../src/auth.ts';
+import { authHeader, authToken, bindRequest, checkAuth, checkBoundBody, checkToken, createAuth } from '../src/auth.ts';
 import { resolveKey } from '../src/keys.ts';
 import {
   AUTH_KIND,
@@ -172,7 +172,7 @@ const SHA3_CID = later(0x01, 0x55, 0x16, 0x20);
 /** The CID of the json codec (0x0200) of some bytes, which this version doesn't support. */
 const jsonCidOf = (bytes: Uint8Array) => 'b' + b32.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...H(bytes)]));
 /** A CID of the json codec, SHA-256. */
-/** The relay auth records in the vectors name (05 §4). */
+/** The relay auth records in the vectors of challenges name (05 §4). */
 const VECTOR_RELAY = 'https://relay.example.com';
 const JSON_CID = later(0x01, 0x80, 0x04, 0x12, 0x20);
 /** A did:web identity, with a port and a path, as DIDs write them: no /. */
@@ -954,12 +954,12 @@ function keyVectors() {
     { name: 'names a key the verifier has no key record for: unresolved', record: regular(3, { at: 420_000, body: { content: 'From a key nobody has seen.' } }) },
     { name: 'of a kind the verifier has no definition for: unresolved', record: regular(1, { at: 430_000, kind: kindOf(unknownKind), body: { question: 'Tea or coffee?' } }) },
     {
-      name: 'an auth record for a relay\'s bare base URL, expiring ten minutes after it was made: valid',
-      record: createRecord({ author: id, signer: heidi.signing(1), kind: AUTH_KIND, published: at(500_000), expires: at(1_100_000), body: { relay: 'https://relay.example.com' } }),
+      name: 'an auth record for a service\'s bare base URL, expiring ten minutes after it was made: valid',
+      record: createRecord({ author: id, signer: heidi.signing(1), kind: AUTH_KIND, published: at(500_000), expires: at(1_100_000), body: { url: 'https://relay.example.com' } }),
     },
     {
       name: 'an auth record expiring more than ten minutes after it was made: invalid',
-      record: createRecord({ author: id, signer: heidi.signing(1), kind: AUTH_KIND, published: at(500_000), expires: at(1_100_001), body: { relay: 'https://relay.example.com' } }),
+      record: createRecord({ author: id, signer: heidi.signing(1), kind: AUTH_KIND, published: at(500_000), expires: at(1_100_001), body: { url: 'https://relay.example.com' } }),
     },
     { name: 'a note by the chess key, tagged chess and go, which its allow matches: valid', record: chessNote(440_000, ['go', 'chess']) },
     { name: 'a note by the chess key without the chess tag: invalid', record: chessNote(441_000, ['go']) },
@@ -998,7 +998,7 @@ function keyVectors() {
     { name: 'a record whose space is an address that isn\'t a space\'s: invalid', record: inClub(1, { at: 501_400, kind: K.statement, space: formatAddress(id, K.article, 'x'), body: { content: 'x' } }) },
     {
       name: 'an auth record in a space: invalid',
-      record: inClub(1, { at: 501_500, kind: AUTH_KIND, body: { relay: 'https://relay.example.com' } }),
+      record: inClub(1, { at: 501_500, kind: AUTH_KIND, body: { url: 'https://relay.example.com' } }),
     },
     { name: 'a member record by someone who isn\'t the owner: invalid', record: inClub(0, { who: 'ivy', at: 501_600, kind: MEMBER_KIND, slot: id, body: { role: 'reader' } }) },
     { name: 'a member record naming the owner: valid, and meaningless, as the owner has every role', record: inClub(1, { at: 501_700, kind: MEMBER_KIND, slot: id, body: { role: 'reader' } }) },
@@ -1381,7 +1381,7 @@ function keyVectors() {
   for (const e of [...keyRecords, judyKey]) gated.put(e);
   const judyPost = (o: { nonce?: number; work?: number }) =>
     createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.post, updated: at(19_999_000_000), slot: 'wx4qp7bnm2ckd', ...o, body: { content: 'Worth the wait.' } });
-  const judyAuth = (o: { lifetime?: number; work?: number }) => createAuth({ author: judy.identity, signer: judy.signing(0), relay: VECTOR_RELAY, now: gatedNow - 60_000, ...o });
+  const judyAuth = (o: { lifetime?: number; work?: number }) => createAuth({ author: judy.identity, signer: judy.signing(0), url: VECTOR_RELAY, now: gatedNow - 60_000, ...o });
   let lazyPost = judyPost({ nonce: 0 });
   for (let n = 1; workOf(lazyPost.id) >= 16; n++) lazyPost = judyPost({ nonce: n });
   let lazyAuth = judyAuth({});
@@ -1389,7 +1389,7 @@ function keyVectors() {
   const judyDeletesLazily = createRecord({ author: judy.identity, signer: judy.signing(0), kind: DELETION_KIND, published: at(19_999_500_000), body: { ids: [lazyPost.id] } });
   const publishStep = (name: string, record: AnkhRecord) => ({ name, request: 'publish', record, expected: publishResponse(record.id, gated.receive(publishRequest(record, lookup))) });
   const authStep = (name: string, record: AnkhRecord) => {
-    const r = checkAuth(authHeader(record), gated, VECTOR_RELAY)!;
+    const r = checkAuth(authHeader(record), gated, VECTOR_RELAY, { method: 'GET', target: '' })!;
     return { name, request: 'auth', record, expected: r.ok ? { author: r.author } : errorResponse(r.code, r.message, 'challenges' in r ? { challenges: r.challenges } : {}) };
   };
   const challenges = [
@@ -1587,6 +1587,67 @@ function signerVectors() {
   };
 }
 
+/** Tokens, and requests to a service with them (12). */
+function authVectors(keyRecords: AnkhRecord[]) {
+  const url = 'https://api.example.com/v1';
+  const ivy = makeIdentity('vector/ivy');
+  const heidi = makeIdentity('vector/heidi');
+  // While Ivy's key is good, and after two of Heidi's weren't.
+  const now = T0 + 20_000_000_000;
+  const auth = (o: Partial<Parameters<typeof createAuth>[0]> = {}) => createAuth({ author: ivy.identity, signer: ivy.signing(0), url, now: now - 60_000, ...o });
+  const transfer = '{"to":"heidi","amount":5}';
+  const plain = auth();
+  const list = auth({ request: bindRequest('GET', '/transfers?limit=5') });
+  const root = auth({ request: bindRequest('GET', '') });
+  const spend = auth({ request: bindRequest('POST', '/transfers', utf8(transfer)) });
+  const header = (json: Record<string, unknown>, sig: string | null) => `Ankh ${b64u.encode(utf8(canonical(json)))}.${sig}`;
+  const { sig, ...unsigned } = plain;
+  const { id: _id, kind: _kind, ...rest } = unsigned;
+  const request = (name: string, authorization: string, method = 'GET', target = '/account', body?: string) => {
+    const r = checkToken(authorization, { url, now, request: { method, target }, keyRecords: (author, key) => keyRecords.filter((e) => e.author === author && e.slot === key) })!;
+    const expected = !r.ok ? { error: r.code } : r.request && !checkBoundBody(r.request, utf8(body ?? '')) ? { error: 'auth-required' } : { author: r.author };
+    return { name, method, target, ...(body === undefined ? {} : { body }), authorization, expected };
+  };
+  return {
+    description:
+      'Authentication to any HTTP service (12). In tokens, auth records and the token each makes (12 §2). In requests, requests to the service at url, at the time now, each with its method, what follows url in its URL, its body if it has one and its Authorization header; and who it is from, or the error it is refused with, by the key records in keys.json (12 §3, §4).',
+    url,
+    now: timestamp(now),
+    tokens: [
+      { name: 'for any request to the service', record: plain, token: authToken(plain) },
+      { name: 'for one request without a body', record: list, token: authToken(list) },
+      { name: 'for one request with a body', record: spend, token: authToken(spend) },
+    ],
+    requests: [
+      request('for any request', authHeader(plain)),
+      request('for any request: another, with a body', authHeader(plain), 'POST', '/transfers', transfer),
+      request('the scheme in lower case', authHeader(plain).replace('Ankh', 'ankh')),
+      request('for one request: that one', authHeader(list), 'GET', '/transfers?limit=5'),
+      request('for one request: another query', authHeader(list), 'GET', '/transfers?limit=6'),
+      request('for one request: the same query, written another way', authHeader(list), 'GET', '/transfers?limit=%35'),
+      request('for one request: another method', authHeader(list), 'HEAD', '/transfers?limit=5'),
+      request('for one request without a body: with one', authHeader(list), 'GET', '/transfers?limit=5', '{}'),
+      request('for the service\'s base URL itself: that', authHeader(root), 'GET', ''),
+      request('for the service\'s base URL itself: with a slash after', authHeader(root), 'GET', '/'),
+      request('for one request with a body: that one', authHeader(spend), 'POST', '/transfers', transfer),
+      request('for one request with a body: another body', authHeader(spend), 'POST', '/transfers', transfer.replace('5', '500')),
+      request('for one request with a body: without it', authHeader(spend), 'POST', '/transfers'),
+      request('for another service', authHeader(auth({ url: 'https://api.example.org/v1' }))),
+      request('for a URL the service is under', authHeader(auth({ url: 'https://api.example.com' }))),
+      request('expired', authHeader(auth({ now: now - 600_000 }))),
+      request('dated more than ten minutes ahead', authHeader(auth({ now: now + 600_001 }))),
+      request('lasting more than ten minutes', authHeader(auth({ lifetime: 600_001 }))),
+      request('by a key the service finds no key record for', authHeader(auth({ signer: ivy.signing(1) }))),
+      request('by a key since retired', authHeader(auth({ author: heidi.identity, signer: heidi.signing(2) }))),
+      request('changed after it was signed', header({ ...rest, expires: timestamp(now + 60_000) }, sig)),
+      request('with its kind, which is left out', header({ ...rest, kind: plain.kind }, sig)),
+      request('with its id, which is left out', header({ ...rest, id: plain.id }, sig)),
+      request('the whole record\'s JSON, without a dot', `Ankh ${b64u.encode(utf8(canonical({ ...plain })))}`),
+      request('another scheme', 'Bearer abc'),
+    ],
+  };
+}
+
 export function buildVectors(): Record<string, unknown> {
   const { keysFile, recordsFile, queriesFile } = keyVectors();
   return {
@@ -1598,5 +1659,6 @@ export function buildVectors(): Record<string, unknown> {
     'sites.json': siteVectors(),
     'encryption.json': encryptionVectors(),
     'signers.json': signerVectors(),
+    'auth.json': authVectors(keysFile.keyRecords),
   };
 }

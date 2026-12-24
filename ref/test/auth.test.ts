@@ -1,23 +1,25 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { authHeader, checkAuth, createAuth } from '../src/auth.ts';
+import { authenticateHeader, authHeader, authToken, bindRequest, checkAuth, checkBoundBody, checkToken, createAuth, isUnder } from '../src/auth.ts';
 import { makeIdentity, storeWith, T0 } from './helpers.ts';
 
 const gus = makeIdentity('auth/gus');
 const hal = makeIdentity('auth/hal');
+const LINE = { method: 'GET', target: '/info' };
 const RELAY = 'https://relay.example.com';
 
 test('an auth record authenticates a request to the relay it names, for its lifetime', () => {
   let now = T0 + 1_000_000;
   const s = storeWith(() => now, [gus]);
-  const auth = createAuth({ author: gus.identity, signer: gus.signing(0), relay: RELAY, now });
+  const auth = createAuth({ author: gus.identity, signer: gus.signing(0), url: RELAY, now });
   const header = authHeader(auth);
-  assert.equal(checkAuth(undefined, s, RELAY), undefined, 'no header: anonymous');
-  assert.deepEqual(checkAuth(header, s, RELAY), { ok: true, author: gus.identity, record: auth });
-  const other = checkAuth(header, s, 'https://other.example.com');
+  assert.equal(checkAuth(undefined, s, RELAY, LINE), undefined, 'no header: anonymous');
+  assert.deepEqual(checkAuth(header, s, RELAY, LINE), { ok: true, author: gus.identity, record: auth });
+  assert.ok(checkAuth(header, s, RELAY, { method: 'POST', target: '/records' })!.ok, 'any request');
+  const other = checkAuth(header, s, 'https://other.example.com', LINE);
   assert.ok(!other!.ok && other!.code === 'auth-required' && /not https:\/\/other/.test(other!.message));
   now += 10 * 60 * 1000;
-  const expired = checkAuth(header, s, RELAY);
+  const expired = checkAuth(header, s, RELAY, LINE);
   assert.ok(!expired!.ok && /expired/.test(expired!.message));
 });
 
@@ -25,7 +27,7 @@ test('an auth record is refused when it is malformed, dated in the future, or it
   const now = T0 + 1_000_000;
   const s = storeWith(() => now, [gus]);
   const no = (h: string) => {
-    const r = checkAuth(h, s, RELAY);
+    const r = checkAuth(h, s, RELAY, LINE);
     assert.ok(r && !r.ok, h);
     return r;
   };
@@ -33,22 +35,55 @@ test('an auth record is refused when it is malformed, dated in the future, or it
   assert.equal(no('Ankh !!!').code, 'auth-required');
   assert.equal(no(`Ankh ${Buffer.from('{"kind":"x"}').toString('base64url')}`).code, 'auth-required');
   // Signed for a clock an hour ahead: dated in the future, as no record may be.
-  const ahead = createAuth({ author: gus.identity, signer: gus.signing(0), relay: RELAY, now: now + 3_600_000 });
+  const ahead = createAuth({ author: gus.identity, signer: gus.signing(0), url: RELAY, now: now + 3_600_000 });
   assert.match(no(authHeader(ahead)).message, /ten minutes/);
   // Hal's key record isn't held here.
-  const r = no(authHeader(createAuth({ author: hal.identity, signer: hal.signing(0), relay: RELAY, now })));
+  const r = no(authHeader(createAuth({ author: hal.identity, signer: hal.signing(0), url: RELAY, now })));
   assert.equal(r.code, 'key-missing');
   // A lifetime longer than the kind allows makes it invalid.
-  const long = createAuth({ author: gus.identity, signer: gus.signing(0), relay: RELAY, now, lifetime: 3_600_000 });
+  const long = createAuth({ author: gus.identity, signer: gus.signing(0), url: RELAY, now, lifetime: 3_600_000 });
   assert.equal(no(authHeader(long)).code, 'auth-required');
 });
 
 test('an auth record is a bearer token, so a relay refuses it published, and serves it to no one (04 §3.2)', () => {
   const now = T0 + 1_000_000;
   const s = storeWith(() => now, [gus]);
-  const auth = createAuth({ author: gus.identity, signer: gus.signing(0), relay: RELAY, now });
+  const auth = createAuth({ author: gus.identity, signer: gus.signing(0), url: RELAY, now });
   const r = s.publish(auth);
   assert.ok(!r.ok && r.code === 'invalid' && /never published/.test(r.message), JSON.stringify(r));
   assert.equal(s.query({ where: { kind: auth.kind } }).length, 0);
-  assert.ok(checkAuth(authHeader(auth), s, RELAY)!.ok, 'and it still authenticates');
+  assert.ok(checkAuth(authHeader(auth), s, RELAY, LINE)!.ok, 'and it still authenticates');
+});
+
+test('a token has the signature once, apart, and leaves out the id and kind (12 §2)', () => {
+  const auth = createAuth({ author: gus.identity, signer: gus.signing(0), url: RELAY, now: T0 });
+  const [record, sig] = authToken(auth).split('.');
+  assert.equal(sig, auth.sig);
+  assert.deepEqual(Object.keys(JSON.parse(Buffer.from(record!, 'base64url').toString())), ['author', 'body', 'expires', 'key', 'published']);
+  const whole = Buffer.from(JSON.stringify(auth)).toString('base64url');
+  assert.ok(authToken(auth).length < 1_300 && whole.length > 1_600, `${authToken(auth).length} characters, not ${whole.length}`);
+});
+
+test('any service checks a token with the key records it finds, and one bound to a request for that alone (12 §3, §4)', () => {
+  const now = T0 + 1_000_000;
+  const url = 'https://api.example.com/v1';
+  const body = new TextEncoder().encode('{"amount":5}');
+  const auth = createAuth({ author: gus.identity, signer: gus.signing(0), url, now, request: bindRequest('POST', '/transfers', body) });
+  const check = (method: string, target: string, keys: unknown[] = [gus.issue(0)]) => checkToken(authHeader(auth), { url, now, request: { method, target }, keyRecords: () => keys })!;
+  const r = check('POST', '/transfers');
+  assert.ok(r.ok && r.author === gus.identity && r.request);
+  assert.ok(checkBoundBody(r.request, body));
+  assert.ok(!checkBoundBody(r.request, body.slice(1)));
+  assert.ok(!checkBoundBody(r.request, new Uint8Array()));
+  assert.ok(!check('PUT', '/transfers').ok);
+  assert.ok(!check('POST', '/transfers?').ok);
+  const missing = check('POST', '/transfers', []);
+  assert.ok(!missing.ok && missing.code === 'key-missing' && missing.key === auth.key);
+});
+
+test('what a refusal says, and which URLs a client may send a token to (12 §2, §5)', () => {
+  assert.equal(authenticateHeader({ url: 'https://api.example.com', relay: RELAY, bind: 'request' }), 'Ankh url="https://api.example.com", relay="https://relay.example.com", bind="request"');
+  const url = 'https://example.com/api';
+  for (const u of [url, `${url}/x`, `${url}?x`]) assert.ok(isUnder(u, url), u);
+  for (const u of ['https://example.com/apis', 'https://example.com', 'https://example.com.evil.example/api', 'http://example.com/api/x']) assert.ok(!isUnder(u, url), u);
 });

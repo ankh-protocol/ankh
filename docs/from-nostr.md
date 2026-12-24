@@ -135,7 +135,7 @@ Named by their definition's hash: no registry
 | `1111` | `comment` ([04 §7.3](../spec/04-records.md#73-posts-and-comments)) | random |
 | `1984` | `report` | the record or identity |
 | `10002` | `relays` | `""` |
-| `22242` | `auth` ([05 §4](../spec/05-relays.md#4-authentication)) | regular |
+| `22242`, `27235` | `auth` ([12](../spec/12-http-auth.md)) | regular |
 | `24133`, `23194`, `23195` | `channel-message` ([09 §2](../spec/09-channels.md#2-the-channel-message-kind)) | regular |
 | `30023` | `article` | its `d` tag |
 | `15128`, `35128` (NIP-5A) | `site` ([11](../spec/11-sites.md)): `path` tags go to its manifest, with each file's size and type; the `x` tag is the manifest's CID; `server` as `servers`, `description` as `summary`, `a` as `copiedFrom`; `A` and `app` are dropped. A `/404.html` needs a rule in `/_redirects`, `/* /404.html 404` ([11 §4.1](../spec/11-sites.md#41-redirects)) | `""`, or its `d` tag |
@@ -222,7 +222,8 @@ HTTP only ([rationale](rationale.md#http-instead-of-websockets)):
 | `EOSE`, `CLOSED` | `event: live`, `closed` |
 | `NOTICE` | none |
 | `COUNT` | `GET /count`, `hll` ([05 §2.6](../spec/05-relays.md#26-counts)) |
-| `AUTH`, NIP-98 | `Authorization: Ankh` ([05 §4](../spec/05-relays.md#4-authentication)) |
+| `AUTH` | `Authorization: Ankh` ([05 §4](../spec/05-relays.md#4-authentication)) |
+| NIP-98, on any service | the same; its `u`, `method` and `payload` are `request`, which is optional ([12 §4](../spec/12-http-auth.md#4-one-request)) |
 | `pow:` in `OK` | `challenge-required`, with work or a page to finish ([05 §4.1](../spec/05-relays.md#41-challenges)) |
 | `auth-required:` | `401` `auth-required` |
 | NIP-11 | `GET /info` ([05 §5](../spec/05-relays.md#5-relay-information)) |

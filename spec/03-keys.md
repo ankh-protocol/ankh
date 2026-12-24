@@ -107,7 +107,7 @@ settings record:
     "kind": "<post>",
     "body.topics": { "$all": ["chess"], "$not": { "$elemMatch": { "$nin": ["chess", "go"] } } }
   },
-  { "kind": "<auth>", "body.relay": "https://relay.example.com" },
+  { "kind": "<auth>", "body.url": "https://relay.example.com" },
   { "kind": "<settings>", "slot": "chess" }
 ]
 ```
@@ -131,6 +131,10 @@ settings record:
 
 A filter that names no `kind`, or excludes some, SHOULD have one of them
 unless the key is meant to delete.
+
+**Signing in** is by `auth` records, to any service. A filter that takes in
+that kind SHOULD have a condition on `body.url`
+([12 §6](12-http-auth.md#6-signing-in-anywhere)).
 
 Endorsement doesn't bypass `allow`. To change limits, issue a new key. The
 root SHOULD issue each limited key once, to a fresh key pair: **a key issued

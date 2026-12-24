@@ -229,7 +229,7 @@ export const DELETION_DEFINITION: Definition = {
   },
 };
 
-/** 05 §4: authentication. */
+/** 12 §1: authentication, to relays (05 §4) and any other service. */
 export const AUTH_DEFINITION: Definition = {
   name: 'auth',
   storage: 'regular',
@@ -240,11 +240,20 @@ export const AUTH_DEFINITION: Definition = {
   body: {
     type: 'object',
     fields: {
-      relay: { type: 'url' },
+      url: { type: 'url', max: 2048 },
+      request: {
+        type: 'object',
+        fields: {
+          method: { type: 'string', min: 1, max: 32 },
+          target: { type: 'string', max: 4096 },
+          cid: { type: 'cid' },
+        },
+        required: ['method', 'target'],
+      },
     },
-    required: ['relay'],
+    required: ['url'],
   },
-  scope: ['body.relay'],
+  scope: ['body.url'],
 };
 
 /** 10 §1: spaces, each defined by its owner's space record. */
