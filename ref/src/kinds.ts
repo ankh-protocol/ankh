@@ -331,6 +331,15 @@ const picture = (secrecy: Secrecy, max: number, more: Record<string, Type> = {})
 /** 08 §3: a picture always shown small: an avatar or an icon. */
 const AVATAR: Type = picture('public', MAX_AVATAR_BYTES);
 
+/** 08 §3: a custom emoji, shown as small as an avatar, with a name to write in its place: letters, digits, `_` and `-`. */
+const emoji = (secrecy: Secrecy): Type => ({
+  ...picture(secrecy, MAX_AVATAR_BYTES, { name: { type: 'string', min: 1, max: 64, pattern: '[\\p{L}\\p{M}\\p{N}_\\-]+' } }),
+  required: fileRequired(secrecy, 'width', 'height', 'thumbhash', 'name'),
+});
+
+/** 08 §2: the custom emoji a record's facets or reactions name, each by its `cid`. */
+const EMOJIS: Type = { type: 'array', of: { type: 'ref', to: 'emoji' }, max: 32 };
+
 /** 08 §3: any other picture: a banner, a video's poster, or a post's image, with a larger copy to open. */
 const image = (secrecy: Secrecy): Type => picture(secrecy, MAX_IMAGE_BYTES, { full: copyOf(secrecy, 'image') });
 
@@ -372,7 +381,7 @@ const media = (secrecy: Secrecy): Type => ({
   },
 });
 
-/** 04 §7.1: profiles. */
+/** 13 §1: profiles. */
 export const PROFILE_DEFINITION: Definition = {
   name: 'profile',
   storage: 'addressable',
@@ -391,7 +400,7 @@ export const PROFILE_DEFINITION: Definition = {
   },
 };
 
-/** 04 §7.4: how to pay someone, as URIs of each scheme's own, the one to use first first. */
+/** 13 §7: how to pay someone, as URIs of each scheme's own, the one to use first first. */
 export const PAYMENT_METHODS_DEFINITION: Definition = {
   name: 'payment-methods',
   storage: 'addressable',
@@ -430,7 +439,7 @@ export const SITE_DEFINITION: Definition = {
   },
 };
 
-/** 04 §7.2: what people need to know about a kind. */
+/** 04 §7.1: what people need to know about a kind. */
 export const KIND_INFO_DEFINITION: Definition = {
   name: 'kind-info',
   storage: 'addressable',
@@ -550,35 +559,37 @@ const REFS: Type = {
 const MENTIONS: Type = { type: 'array', of: { type: 'url', max: 2048 }, max: 256, unique: true, index: ['exact'] };
 
 /**
- * 08 §8: a facet, which marks code points `start` to `end` of `content` as a
- * mention, a link or a topic. Not indexed: `mentions` and `topics` are.
+ * 08 §8: a facet, which marks code points `start` to `end` of `content` as one
+ * of its variants. Not indexed: `mentions` and `topics` are.
  */
-const FACET: Type = {
+const facet = (variants: Record<string, Type>): Type => ({
   type: 'object',
   fields: {
     start: { type: 'integer', max: 100000 },
     end: { type: 'integer', min: 1, max: 100000 },
-    feature: {
-      type: 'union',
-      tag: 'variant',
-      variants: {
-        mention: { type: 'object', fields: { uri: { type: 'url', max: 2048 } }, required: ['uri'] },
-        link: { type: 'object', fields: { uri: { type: 'url', max: 2048 } }, required: ['uri'] },
-        topic: { type: 'object', fields: { topic: { type: 'string', max: 64 } }, required: ['topic'] },
-      },
-    },
+    feature: { type: 'union', tag: 'variant', variants },
   },
   required: ['start', 'end', 'feature'],
-};
+});
+const LINK: Type = { type: 'object', fields: { uri: { type: 'url', max: 2048 } }, required: ['uri'] };
+const EMOJI_FACET: Type = { type: 'object', fields: { cid: { type: 'cid' } }, required: ['cid'] };
+
+/** 08 §8: the facets of a post or a comment. */
+const FACET: Type = facet({
+  mention: { type: 'object', fields: { uri: { type: 'url', max: 2048 } }, required: ['uri'] },
+  link: LINK,
+  topic: { type: 'object', fields: { topic: { type: 'string', max: 64 } }, required: ['topic'] },
+  emoji: EMOJI_FACET,
+});
 
 const FACETS: Type = { type: 'array', of: { type: 'ref', to: 'facet' }, max: 256 };
 
-/** 04 §7.3: a short post, which starts a thread and answers nothing. */
+/** 13 §2: a short post, which starts a thread and answers nothing. */
 export const POST_DEFINITION: Definition = {
   name: 'post',
   storage: 'addressable',
   slot: { type: 'string' },
-  types: { image: image('either'), media: media('either'), facet: FACET },
+  types: { image: image('either'), media: media('either'), emoji: emoji('either'), facet: FACET },
   body: {
     type: 'object',
     fields: {
@@ -590,6 +601,7 @@ export const POST_DEFINITION: Definition = {
       contentWarning: { type: 'string', max: 1000 },
       media: { type: 'array', of: { type: 'ref', to: 'media' }, max: 20 },
       refs: REFS,
+      emojis: EMOJIS,
       facets: FACETS,
     },
     required: ['content'],
@@ -597,7 +609,7 @@ export const POST_DEFINITION: Definition = {
 };
 
 /**
- * 04 §7.3: a comment on a record of any kind, or on something outside Ankh:
+ * 13 §3: a comment on a record of any kind, or on something outside Ankh:
  * what it answers in `parent`, and every URI above it, the first of its
  * thread first and `parent` last, in `ancestors`; and how deep it is, 1 for
  * one that answers the first, in `depth`.
@@ -606,7 +618,7 @@ export const COMMENT_DEFINITION: Definition = {
   name: 'comment',
   storage: 'addressable',
   slot: { type: 'string' },
-  types: { image: image('either'), media: media('either'), facet: FACET },
+  types: { image: image('either'), media: media('either'), emoji: emoji('either'), facet: FACET },
   body: {
     type: 'object',
     fields: {
@@ -621,9 +633,44 @@ export const COMMENT_DEFINITION: Definition = {
       contentWarning: { type: 'string', max: 1000 },
       media: { type: 'array', of: { type: 'ref', to: 'media' }, max: 20 },
       refs: REFS,
+      emojis: EMOJIS,
       facets: FACETS,
     },
     required: ['content', 'parent', 'ancestors', 'depth'],
+  },
+};
+
+/**
+ * 13 §4: an author's reactions to one thing, a record, a person or anything
+ * else with a URI: each an emoji, or the `cid` of a custom one in `emojis`.
+ */
+export const REACTION_DEFINITION: Definition = {
+  name: 'reaction',
+  storage: 'addressable',
+  slot: { type: 'cid', from: ['body.subject'] },
+  types: { emoji: emoji('either') },
+  body: {
+    type: 'object',
+    fields: {
+      subject: URI,
+      reactions: { type: 'array', of: { type: 'string', min: 1, max: 128 }, min: 1, max: 16, unique: true, index: ['exact'] },
+      emojis: EMOJIS,
+      mentions: MENTIONS,
+      refs: REFS,
+    },
+    required: ['subject', 'reactions'],
+  },
+};
+
+/** 13 §5: a repost of one thing, of whatever a reaction may be to. */
+export const REPOST_DEFINITION: Definition = {
+  name: 'repost',
+  storage: 'addressable',
+  slot: { type: 'cid', from: ['body.subject'] },
+  body: {
+    type: 'object',
+    fields: { subject: URI, mentions: MENTIONS, refs: REFS },
+    required: ['subject'],
   },
 };
 
@@ -637,7 +684,7 @@ export const MESSAGE_DEFINITION: Definition = {
   publish: 'refuse',
   space: 'forbidden',
   readers: ['author', 'body.to'],
-  types: { image: image('secret'), media: media('secret') },
+  types: { image: image('secret'), media: media('secret'), emoji: emoji('secret'), facet: facet({ link: LINK, emoji: EMOJI_FACET }) },
   body: {
     type: 'object',
     fields: {
@@ -645,6 +692,8 @@ export const MESSAGE_DEFINITION: Definition = {
       content: { type: 'string', max: 100000 },
       parent: { type: 'url', max: 2048 },
       media: { type: 'array', of: { type: 'ref', to: 'media' }, max: 20 },
+      emojis: EMOJIS,
+      facets: FACETS,
     },
     required: ['to', 'content'],
   },
@@ -672,6 +721,8 @@ export const WRAP_KIND = kindOf(WRAP_DEFINITION);
 export const MESSAGE_KIND = kindOf(MESSAGE_DEFINITION);
 export const POST_KIND = kindOf(POST_DEFINITION);
 export const COMMENT_KIND = kindOf(COMMENT_DEFINITION);
+export const REACTION_KIND = kindOf(REACTION_DEFINITION);
+export const REPOST_KIND = kindOf(REPOST_DEFINITION);
 export const SITE_KIND = kindOf(SITE_DEFINITION);
 
 /** The kinds 04 §7 lists, by name, which relays and verifiers here have built in (05 §6). */
@@ -690,6 +741,8 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   message: MESSAGE_DEFINITION,
   post: POST_DEFINITION,
   comment: COMMENT_DEFINITION,
+  reaction: REACTION_DEFINITION,
+  repost: REPOST_DEFINITION,
   site: SITE_DEFINITION,
 };
 

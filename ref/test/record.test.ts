@@ -99,7 +99,7 @@ test('regular records have no slot, updated or prev; addressable records have sl
   assert.throws(() => createRecord({ author: dave.identity, signer: dave.signing(0), kind: K.statement, updated: at(), body: text('') }), /regular record has no updated/);
 });
 
-test('a post is addressable, at a random slot, and answers nothing; a comment names what it answers and what is above it by URI (04 §7.3)', () => {
+test('a post is addressable, at a random slot, and answers nothing; a comment names what it answers and what is above it by URI (13 §2, §3)', () => {
   const post = record(dave, { kind: POST_KIND, slot: 'nhtbebcwhozq4', body: text('hi') });
   assert.equal(check(post).valid, true);
   assert.match(reason(check(record(dave, { kind: POST_KIND, slot: 'xwq3d6cfhzcfu', body: text('yes', on(post)) }))), /body: unknown member parent/, 'a post is never a comment');
@@ -139,15 +139,15 @@ test('slot is covered by the id, and holds what the kind says; prev and expires 
   for (const prev of [ev.id, [], [ev.id, ev.id], ['x'], Array.from({ length: 17 }, (_, i) => record(dave, { slot: 'a', at: i }).id)]) {
     assert.match(reason(check(reid({ ...edit, prev }))), /prev/, JSON.stringify(prev).slice(0, 40));
   }
-  // A follow's slot is an identity, a profile's is empty, a reaction's an address.
+  // A follow's slot is an identity, a profile's is empty, a bookmark's an address.
   assert.equal(check(record(dave, { kind: K.follow, slot: makeIdentity('ed').identity })).valid, true);
   assert.match(reason(check(record(dave, { kind: K.follow, slot: 'ed' }))), /slot: must be an identity/);
   assert.equal(check(record(dave, { kind: K.profile, slot: '' })).valid, true);
   assert.match(reason(check(record(dave, { kind: K.profile, slot: 'x' }))), /slot: must be at most 0 characters/);
-  assert.match(reason(check(record(dave, { kind: K.reaction, slot: ev.id, body: { content: '+' } }))), /slot: must be an address/, 'a bare id');
-  assert.match(reason(check(record(dave, { kind: K.reaction, slot: dave.identity, body: { content: '+' } }))), /slot: must be an address/, 'an identity');
-  assert.equal(check(record(dave, { kind: K.reaction, slot: formatAddress(dave.identity, K.article, 'a'), body: { content: '+' } })).valid, true);
-  assert.match(reason(check(record(dave, { kind: K.reaction, slot: 'https://example.com/', body: { content: '+' } }))), /slot: must be an address/);
+  assert.match(reason(check(record(dave, { kind: K.bookmark, slot: ev.id }))), /slot: must be an address/, 'a bare id');
+  assert.match(reason(check(record(dave, { kind: K.bookmark, slot: dave.identity }))), /slot: must be an address/, 'an identity');
+  assert.equal(check(record(dave, { kind: K.bookmark, slot: formatAddress(dave.identity, K.article, 'a') })).valid, true);
+  assert.match(reason(check(record(dave, { kind: K.bookmark, slot: 'https://example.com/' }))), /slot: must be an address/);
 });
 
 test('expires: later than the record\'s time, and as the kind allows', () => {
@@ -295,9 +295,9 @@ test('addresses are ankh: URIs of an identity, a kind and a slot percent-encoded
   assert.equal(s, `ankh:${dave.identity}/${K.article}/a:b%2Fc%20d%3F%C3%A9`);
   assert.deepEqual(parseAddress(s), { author: dave.identity, kind: K.article, slot: 'a:b/c d?é' });
   assert.deepEqual(parseAddress(`ankh:${dave.identity}/${K.profile}/`), { author: dave.identity, kind: K.profile, slot: '' });
-  // An address in a slot, as a reaction to an article has.
+  // An address in a slot, as a bookmark of an article has.
   const article = formatAddress(dave.identity, K.article, 'why-ankh');
-  assert.equal(parseAddress(formatAddress(dave.identity, K.reaction, article))?.slot, article);
+  assert.equal(parseAddress(formatAddress(dave.identity, K.bookmark, article))?.slot, article);
   const k = K.article;
   for (const bad of [
     `ankh:${dave.identity}/${k}`,
@@ -423,7 +423,7 @@ test('forms a later version adds: values in a body, and a record unsupported, no
   assert.equal(code(check(record(dave, { body: text('hi', { mentions: [web] }) }))), 'valid', 'a mention of a did:web identity');
   assert.equal(code(check(record(dave, { body: text('hi', { ...on(`ankh:${web}/${sha3}`), refs: [{ uri: `ankh:${web}/${sha3}`, id: sha3 }] }) }))), 'valid', 'a reply to a record SHA3-256 made');
   assert.equal(code(check(record(dave, { kind: K.follow, slot: web, body: {} }))), 'valid', 'a follow of a did:web identity');
-  assert.equal(code(check(record(dave, { kind: K.reaction, slot: formatAddress(web, sha3, 'x'), body: { content: '+' } }))), 'valid');
+  assert.equal(code(check(record(dave, { kind: K.bookmark, slot: formatAddress(web, sha3, 'x') }))), 'valid');
   // What isn't well-formed is still invalid.
   assert.equal(code(check(record(dave, { kind: K.follow, slot: 'did:Web:alice.example', body: {} }))), 'invalid');
   assert.equal(code(check(record(dave, { body: text('hi', { refs: [{ uri: `ankh:${dave.identity}/${json}`, id: json }] }) }))), 'valid', 'a reply to a record whose id is of the json codec');

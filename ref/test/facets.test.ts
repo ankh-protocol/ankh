@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { facetsOf, facetText } from '../src/facets.ts';
 import { validateRecord } from '../src/validate.ts';
 import type { Body } from '../src/record.ts';
-import { K, makeIdentity, record, testKinds, text } from './helpers.ts';
+import { emojiFile, K, makeIdentity, record, testKinds, text } from './helpers.ts';
 
 const dan = makeIdentity('test/facets/dan');
 const check = (e: unknown) => validateRecord(e, [dan.issue(0)], testKinds);
@@ -45,7 +45,7 @@ test('a client drops facets that overlap, are out of order, are empty, end past 
   assert.deepEqual(facetsOf({ content: 'no facets' }), []);
 });
 
-test('a facet is checked as its kind defines it: a closed union of mention, link and topic, no further than content reaches (04 §3.3)', () => {
+test('a facet is checked as its kind defines it: a closed union of mention, link, topic and emoji, no further than content reaches (04 §3.3)', () => {
   const post = (facets: unknown[]) => check(record(dan, { kind: K.post, slot: 'zq7vnfz2xw7mb', body: text('hi', { facets: facets as never }) }));
   assert.equal(post([{ start: 0, end: 2, feature: { variant: 'link', uri: 'https://example.com/' } }]).valid, true);
   assert.equal(post([{ start: 0, end: 2, feature: { variant: 'bold' } }]).valid, false);
@@ -55,4 +55,18 @@ test('a facet is checked as its kind defines it: a closed union of mention, link
   assert.equal(withRef({ uri: actor, protocol: 'activitypub' }).valid, true, 'of a mention with no facet, too');
   assert.equal(withRef({ uri: actor, protocol: 'Activity Pub' }).valid, false, 'a protocol is lowercase words');
   assert.equal(post([{ start: 0, end: 2, feature: { variant: 'link', uri: 'example.com' } }]).valid, false, 'a link is an absolute URI');
+});
+
+test('a custom emoji is a facet that names an entry of emojis by its cid (08 §8)', () => {
+  const custom = emojiFile('blobcat');
+  const f = { start: 3, end: 12, feature: { variant: 'emoji', cid: custom.cid } };
+  const body = text('hi :blobcat:', { emojis: [custom], facets: [f] });
+  assert.equal(check(record(dan, { kind: K.post, slot: 'zq7vnfz2xw7md', body })).valid, true);
+  assert.deepEqual(facetsOf(body), [f]);
+  assert.deepEqual(facetsOf({ ...body, emojis: [] }), [], 'one not in emojis is dropped');
+  const post = (o: Body) => check(record(dan, { kind: K.post, slot: 'zq7vnfz2xw7md', body: text('hi', { emojis: [{ ...custom, ...o }] }) })).valid;
+  for (const name of ['blobcat', 'party_parrot-2', 'गोभी', '猫']) assert.equal(post({ name }), true, name);
+  for (const name of ['', ':blobcat:', 'blob cat', 'a'.repeat(65)]) assert.equal(post({ name }), false, name);
+  assert.equal(post({ size: 131_072 }), true);
+  assert.equal(post({ size: 131_073 }), false, 'no larger than an avatar');
 });

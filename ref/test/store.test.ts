@@ -7,7 +7,7 @@ import { ERROR_STATUS, publishResponse, type ErrorBody, type ErrorCode } from '.
 import { definitionBytes, DELETION_KIND, KEY_DEFINITION, KEY_KIND, kindOf, STANDARD_DEFINITIONS, type Definition } from '../src/kinds.ts';
 import { publishRequest } from '../src/publish.ts';
 import { currentOf, type DefinitionResult, type PutResult } from '../src/store.ts';
-import { at, DEFINITIONS, record, K, makeIdentity, newStore, on, storeWith, T0, teach, testKinds, text } from './helpers.ts';
+import { at, DEFINITIONS, record, K, makeIdentity, newStore, on, storeWith, T0, teach, testKinds, text, reacting } from './helpers.ts';
 
 const erin = makeIdentity('erin');
 const fred = makeIdentity('fred');
@@ -318,16 +318,19 @@ test('counts are of regular records and addresses, so an edited address counts o
   const statement = ev({ body: text('a statement') });
   for (const e of [post, reply, statement]) assert.equal(s.publish(e).ok, true);
   const target = addressOf(post);
-  const v1 = ev({ kind: K.reaction, slot: target, body: { content: '+' } });
+  const v1 = ev(reacting(target, '👍'));
   // Two devices edit the same reaction without syncing: one address, one current version.
-  const a = ev({ kind: K.reaction, slot: target, at: 5, prev: v1, body: { content: '🔥' } });
-  const b = ev({ kind: K.reaction, slot: target, at: 6, prev: v1, body: { content: '❤️' } });
+  const a = ev({ ...reacting(target, '👍', '🔥'), at: 5, prev: v1 });
+  const b = ev({ ...reacting(target, '👍', '❤️'), at: 6, prev: v1 });
   for (const e of [v1, a, b]) s.publish(e);
-  s.publish(record(fred, { kind: K.reaction, slot: target, body: { content: '+' } }));
-  s.publish(ev({ kind: K.reaction, slot: addressOf(reply), body: { content: '+' } }));
+  s.publish(record(fred, reacting(target, '❤️')));
+  s.publish(ev(reacting(addressOf(reply), '👍')));
 
-  assert.equal(s.count({ where: { kind: K.reaction, slot: target } }), 2, 'one per person reacting');
-  assert.equal(s.count({ where: { kind: K.reaction, slot: target }, versions: 'all' }), 4);
+  assert.equal(s.count({ where: { kind: K.reaction, 'body.subject': target } }), 2, 'one per person reacting, however many reactions each has');
+  assert.equal(s.count({ where: { kind: K.reaction, 'body.subject': target, 'body.reactions': '❤️' } }), 2);
+  assert.equal(s.count({ where: { kind: K.reaction, 'body.subject': target, 'body.reactions': '👍' } }), 1);
+  assert.equal(s.count({ where: { kind: K.reaction, 'body.subject': target, 'body.reactions': '🔥' } }), 0, 'only in a version that was replaced');
+  assert.equal(s.count({ where: { kind: K.reaction, 'body.subject': target }, versions: 'all' }), 4);
   assert.equal(s.count({ where: { kind: K.reaction } }), 3);
   assert.equal(s.count({ where: { kind: K.comment, 'body.parent': target } }), 1, 'replies to the address, whatever version they saw');
   assert.equal(s.count({ where: { kind: K.statement } }), 1, 'regular records, one each');

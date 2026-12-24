@@ -434,6 +434,38 @@ message it answers, `ankh:<author>/<id>`
           "required": ["url", "type", "cid", "size", "secret", "name"]
         }
       }
+    },
+    "emoji": {
+      "type": "object",
+      "fields": {
+        "url": { "type": "url", "max": 2048 },
+        "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
+        "cid": { "type": "cid" },
+        "size": { "type": "integer", "min": 1, "max": 131072 },
+        "secret": { "type": "key", "role": ["file"] },
+        "width": { "type": "integer", "min": 1 },
+        "height": { "type": "integer", "min": 1 },
+        "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
+        "alt": { "type": "string", "max": 4000 },
+        "name": { "type": "string", "min": 1, "max": 64, "pattern": "[\\p{L}\\p{M}\\p{N}_\\-]+" }
+      },
+      "required": ["url", "type", "cid", "size", "secret", "width", "height", "thumbhash", "name"]
+    },
+    "facet": {
+      "type": "object",
+      "fields": {
+        "start": { "type": "integer", "max": 100000 },
+        "end": { "type": "integer", "min": 1, "max": 100000 },
+        "feature": {
+          "type": "union",
+          "tag": "variant",
+          "variants": {
+            "link": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
+            "emoji": { "type": "object", "fields": { "cid": { "type": "cid" } }, "required": ["cid"] }
+          }
+        }
+      },
+      "required": ["start", "end", "feature"]
     }
   },
   "body": {
@@ -442,15 +474,20 @@ message it answers, `ankh:<author>/<id>`
       "to": { "type": "array", "of": { "type": "identity" }, "min": 1, "max": 64, "unique": true, "index": ["exact"] },
       "content": { "type": "string", "max": 100000 },
       "parent": { "type": "url", "max": 2048 },
-      "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 }
+      "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 },
+      "emojis": { "type": "array", "of": { "type": "ref", "to": "emoji" }, "max": 32 },
+      "facets": { "type": "array", "of": { "type": "ref", "to": "facet" }, "max": 256 }
     },
     "required": ["to", "content"]
   }
 }
 ```
 
-- Media are as in posts ([08 §3](08-conventions.md#3-media)), but every file is
-  encrypted (§5): one without a `secret` makes the message invalid.
+- Media and custom emoji are as in posts ([08 §3](08-conventions.md#3-media)),
+  but every file is encrypted (§5): one without a `secret` makes the message
+  invalid. So a custom emoji's server doesn't see which one was sent.
+- `facets` mark links and custom emoji in `content`
+  ([08 §8](08-conventions.md#8-facets)).
 - No edits or deletions yet
   ([to do](../docs/todo.md#messages)).
 

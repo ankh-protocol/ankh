@@ -377,9 +377,9 @@ function namesOne(v: unknown): boolean {
 
 /**
  * Validate an include (05 §2.9). It's a lookup: each value finds at most one
- * address, or one record. By `slot` alone it does only in a kind whose slots
- * are made `from` their author, which needs the kind's definition, so the
- * store checks that.
+ * address, or one record. By `slot` alone, or by a body field, it does only in
+ * some kinds, which takes the kind's definition to tell, so the store checks
+ * that (`lookupProblem`).
  */
 function checkInclude(x: unknown, c: Check): void {
   if (!isObject(x) || !isObject(x.where)) fail('invalid', 'an include has a where');
@@ -388,20 +388,35 @@ function checkInclude(x: unknown, c: Check): void {
   if (typeof l.select !== 'string' || Object.keys((x.where[l.path] as { $in: object }).$in).length !== 1) fail('invalid', 'an include selects one field, with nothing else beside $select');
   checkPath(l.select, false, c);
   checkFilter(lookupFilter(l, []), c);
-  if (l.path === 'author' || l.path === 'slot') {
-    const one = l.path === 'author' ? ['kind', 'slot'] : ['kind'];
+  if (l.path === 'author' || l.path === 'slot' || l.path.startsWith('body.')) {
+    const one = l.path === 'author' ? ['kind', 'slot'] : l.path === 'slot' ? ['kind'] : ['kind', 'author'];
     for (const k of one) if (!namesOne(l.where[k])) fail('invalid', `an include that looks up ${l.path} names one ${k}`);
     if ('space' in l.where && !namesOne(l.where.space)) fail('invalid', `an include that looks up ${l.path} names one space, or none`);
   } else if (!['id', 'meta.uri', 'meta.address'].includes(l.path)) {
-    fail('invalid', `an include looks up id, meta.uri, meta.address, author or slot, not ${l.path}`);
+    fail('invalid', `an include looks up id, meta.uri, meta.address, author, slot or a body field, not ${l.path}`);
   }
   if ('versions' in x && x.versions !== 'current' && x.versions !== 'all') fail('invalid', 'versions is "current" or "all"');
   if ('fields' in x) checkFields(x.fields, x.where, c.meta);
 }
 
-/** Does an include look up slots with no one author named, so that only a kind whose slots hold theirs will do (05 §2.9)? */
-export function needsAuthorInSlot(l: Lookup): boolean {
-  return l.path === 'slot' && !namesOne(l.where.author);
+/**
+ * Why a value may find more than one address of the kind an include names
+ * (05 §2.9), or undefined if it finds one at most. With no one author named, a
+ * slot must be made `from` its author. A body field must hold one value, and
+ * the slot be made from it, and from nothing else the filter leaves open.
+ */
+export function lookupProblem(l: Lookup, d: Definition): string | undefined {
+  const from = d.slot?.from ?? [];
+  if (l.path === 'slot' && !namesOne(l.where.author) && !from.includes('author')) {
+    return `an include that looks up slot names one author, unless its kind's slots are made from theirs, and ${d.name}'s aren't`;
+  }
+  if (l.path.startsWith('body.')) {
+    const alone = from.includes(l.path) && from.every((p) => p === l.path || p === 'author' || p === 'space');
+    if (!alone || ['array', 'union'].includes(d.body.fields[l.path.slice('body.'.length)]!.type)) {
+      return `an include looks up a body field only in a kind whose slots are made from it alone, and ${d.name}'s aren't made so from ${l.path}`;
+    }
+  }
+  return undefined;
 }
 
 /** A record path `fields` may name: any member, or a body path (05 §2.2). */

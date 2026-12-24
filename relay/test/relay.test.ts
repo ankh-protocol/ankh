@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import * as zlib from 'node:zlib';
 import { authHeader, readInfo, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, KEY_KIND, kindOf, MEMBER_KIND, MESSAGE_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, SPACE_KIND, STANDARD_DEFINITIONS, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
-import { at, K, makeIdentity, record, T0, testKinds, text, type TestIdentity } from '../../ref/test/helpers.ts';
+import { at, K, makeIdentity, record, T0, testKinds, text, type TestIdentity, reacting } from '../../ref/test/helpers.ts';
 import { createRelay, type Relay } from '../src/server.ts';
 
 const kim = makeIdentity('relay/kim');
@@ -219,8 +219,8 @@ test('counts, with HyperLogLog registers', async () => {
   const r = await start();
   try {
     const target = formatAddress(kim.identity, K.article, 'counted');
-    for (const who of [kim, lev, max]) assert.equal((await r.publish(record(who, { kind: K.reaction, slot: target, at: (clock += 1_000), body: { content: '+' } }))).status, 201);
-    const c = await r.count({ where: { kind: K.reaction, slot: target } });
+    for (const who of [kim, lev, max]) assert.equal((await r.publish(record(who, { ...reacting(target, '👍'), at: (clock += 1_000) }))).status, 201);
+    const c = await r.count({ where: { kind: K.reaction, 'body.subject': target } });
     assert.equal(c.body.count, 3);
     assert.equal(hllEstimate(hllDecode(c.body.hll)), 3);
     assert.match(c.headers.get('cache-control')!, /max-age=60/);

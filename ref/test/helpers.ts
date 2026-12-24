@@ -1,9 +1,9 @@
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { kemKeyPair, keySlot, SEED_LENGTH, signer, type RootSigner, type Signer } from '../src/algs.ts';
-import { concat, H, timestamp, utf8 } from '../src/codec.ts';
+import { concat, H, rawCid, timestamp, utf8 } from '../src/codec.ts';
 import { createRecord, createKeyRecord, limitedSigner, refOf, uriOf, type Body, type AnkhRecord, type Revocation } from '../src/record.ts';
-import { definitionBytes, kindOf, kinds, COMMENT_DEFINITION, POST_DEFINITION, PROFILE_DEFINITION, type Definition } from '../src/kinds.ts';
+import { definitionBytes, kindOf, kinds, slotFrom, COMMENT_DEFINITION, POST_DEFINITION, PROFILE_DEFINITION, REACTION_DEFINITION, REPOST_DEFINITION, type Definition } from '../src/kinds.ts';
 import type { Filter } from '../src/query.ts';
 import { Store, type Backend, type DefinitionResult, type StoreOptions } from '../src/store.ts';
 
@@ -43,13 +43,15 @@ export function at(ms = 0): string {
 }
 
 // ---------------------------------------------------------------------------
-// Kinds the tests use: `post`, `comment` and `profile` as the spec gives them,
-// a regular `statement` with a comment's fields, and others for articles,
-// follows, reactions and so on (docs/from-nostr.md).
+// Kinds the tests use: `post`, `comment`, `reaction`, `repost` and `profile` as
+// the spec gives them, a regular `statement` with a comment's fields, and
+// others for articles, follows and so on (docs/from-nostr.md).
 
 export const DEFINITIONS = {
   post: POST_DEFINITION,
   comment: COMMENT_DEFINITION,
+  reaction: REACTION_DEFINITION,
+  repost: REPOST_DEFINITION,
   profile: PROFILE_DEFINITION,
   /** A regular kind with the spec's comment's fields, only content required: the tests' record without a slot. */
   statement: (({ slot: _, ...comment }) => ({ ...comment, name: 'statement', storage: 'regular', body: { ...comment.body, required: ['content'] } }) as Definition)(COMMENT_DEFINITION),
@@ -112,17 +114,12 @@ export const DEFINITIONS = {
     slot: { type: 'identity' },
     body: { type: 'object', fields: {} },
   },
-  reaction: {
-    name: 'reaction',
+  /** A kind whose slot is an address. */
+  bookmark: {
+    name: 'bookmark',
     storage: 'addressable',
     slot: { type: 'address' },
-    body: { type: 'object', fields: { content: { type: 'string', min: 1, max: 64 } } },
-  },
-  repost: {
-    name: 'repost',
-    storage: 'addressable',
-    slot: { type: 'address' },
-    body: { type: 'object', fields: {} },
+    body: { type: 'object', fields: { note: { type: 'string', max: 200 } } },
   },
   typing: {
     name: 'typing',
@@ -381,10 +378,25 @@ export const uri = uriOf;
 /** What a record says of one it refers to, in refs (04 §4.3): its URI, the id seen, and relay hints. */
 export const ref = refOf;
 
-/** A comment's body on what `to` is, and the URIs above it: its ancestors, first of the thread first, and it, and its depth (04 §7.3). */
+/** A comment's body on what `to` is, and the URIs above it: its ancestors, first of the thread first, and it, and its depth (13 §3). */
 export function on(to: AnkhRecord | string, above: (AnkhRecord | string)[] = []): Body {
   const u = (x: AnkhRecord | string) => (typeof x === 'string' ? x : uriOf(x));
   return { parent: u(to), ancestors: [...above.map(u), u(to)], depth: above.length + 1 };
+}
+
+/** The slot of a reaction to a subject, or a repost of it: made from its URI (13 §4, §5). */
+export function subjectSlot(subject: string): string {
+  return slotFrom(REACTION_DEFINITION, { author: '', body: { subject } })!;
+}
+
+/** A reaction to a subject, by its URI, as `record` takes one. */
+export function reacting(subject: string, ...reactions: string[]): { kind: string; slot: string; body: Body } {
+  return { kind: K.reaction, slot: subjectSlot(subject), body: { subject, reactions } };
+}
+
+/** A custom emoji, as `emojis` holds one (08 §3). */
+export function emojiFile(name: string) {
+  return { name, url: `https://emoji.example/${name}.webp`, type: 'image/webp', cid: rawCid(utf8(name)), size: 8_412, width: 128, height: 128, thumbhash: '1QcSHQRnh493V4dIh4eXh1h4kJUI' };
 }
 
 export function text(content: string, more: Body = {}): Body {

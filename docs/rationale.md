@@ -251,7 +251,7 @@ index rules** ([04 §3](../spec/04-records.md#3-kinds)).
 - Relays check and index kinds written after the relays were.
 - A kind never changes under its records. A fix is a new kind, and
   `kind-info` says what replaced what
-  ([04 §7.2](../spec/04-records.md#72-kind-information)).
+  ([04 §7.1](../spec/04-records.md#71-kind-information)).
 - Definitions are unsigned, so no revoked key can take a kind down, and
   the kinds the spec defines need no author.
 
@@ -303,7 +303,7 @@ Rejected:
 - The bytes never change, so they can be cached forever.
 - Relays never see records sealed in others, so they don't learn their kinds.
   A `kind-info` record can hold a definition for people to find
-  ([04 §7.2](../spec/04-records.md#72-kind-information)). Its hash proves it,
+  ([04 §7.1](../spec/04-records.md#71-kind-information)). Its hash proves it,
   whoever published it, so it needs no rule of relays'. As a string, as
   definitions nest deeper than bodies may.
 
@@ -450,8 +450,8 @@ a last-writer-wins register, which every store agrees on.
   as a revocation. It's part of the order, not a reason to refuse a version,
   so stores agree whatever order versions arrive in. One field at most, so
   there is one order.
-- Granularity prevents most lost writes: each follow, reaction and report is
-  a record of its own.
+- Granularity prevents most lost writes: each follow, repost and report is a
+  record of its own, and so are one person's reactions to one thing.
 - `prev` names what the author had seen. A relay answers `overwrote`
   ([05 §2.1](../spec/05-relays.md#21-publishing-records)), and the client can
   merge. Leaving `prev` out writes blind.
@@ -497,8 +497,8 @@ hints keyed by URI, since member names are camelCase.
 
 ### Facets mark plain text
 
-**`content` is plain text; `facets` mark mentions, links and topics in it by
-code points** ([08 §8](../spec/08-conventions.md#8-facets)), as Bluesky does.
+**`content` is plain text; `facets` mark mentions, links, topics and custom
+emoji in it by code points** ([08 §8](../spec/08-conventions.md#8-facets)), as Bluesky does.
 
 - A client that knows no facets, and `$text`, see only the words.
 - Identities are long: a Falcon-512 one is about 1,200 characters. Markdown
@@ -540,8 +540,8 @@ separate `accounts` field, and leaving accounts elsewhere unindexed.
 
 **A profile is a name, two pictures, a website and a bio; how to pay its
 author is `payment-methods`, a list of URIs**
-([04 §7.1](../spec/04-records.md#71-profiles),
-[§7.4](../spec/04-records.md#74-payment-methods)).
+([13 §1](../spec/13-social.md#1-profiles),
+[§7](../spec/13-social.md#7-payment-methods)).
 
 - Every feed fetches profiles, and few readers pay. Methods kept apart
   leave the profile about the same size for everyone.
@@ -637,7 +637,7 @@ the author's hash.
 ### Posts and comments are two kinds
 
 **A post answers nothing; a comment answers anything, and lists everything
-above it** ([04 §7.3](../spec/04-records.md#73-posts-and-comments)).
+above it** ([13 §3](../spec/13-social.md#3-comments)).
 
 - A feed is `{"kind": <post>}`. Nostr's kind 1 mixes both, so relays send
   every reply and clients drop them.
@@ -652,6 +652,66 @@ above it** ([04 §7.3](../spec/04-records.md#73-posts-and-comments)).
 
 Rejected: `reply` in posts (NIP-10), and `root` with `reply` (NIP-22), which
 find a thread only from its first record.
+
+### One record of someone's reactions to a thing
+
+**A reaction or a repost names its `subject` by URI, and its slot is made from
+that; one reaction record holds all of its author's to that subject**
+([13 §4](../spec/13-social.md#4-reactions),
+[08 §4](../spec/08-conventions.md#4-storage-references-and-slots)).
+
+- A URI names records, people, web pages and Nostr events alike, as in `parent`
+  and `quote`, so one kind does for all of them. Nostr needed a second for web
+  pages (kind 17).
+- The URI can't be the slot: a slot has 512 characters, and a URI up to 2,048.
+  Even an address may not fit, as its own slot is percent-encoded in it, and a
+  regular record has none. A slot made `from` a field was there already, for
+  keys, and relays check it.
+- **Every count is of people.** All records of a subject: who reacted. Those
+  with 🔥: who chose it. With a record for each reaction, counting them all
+  counts someone with five of them five times, and to ask which of a page's
+  posts you reacted to has no bounded answer, so no `include` could.
+- **Merged counts stay honest**
+  ([below](#merged-counts-stay-within-what-was-counted)). If the reaction were
+  in the slot, one author could try strings until their hashes were lucky.
+- How many reactions to allow is a question for apps. One with a single heart
+  and one with a row of emoji write and read the same kind.
+- Deletion undoes it, whatever was in it.
+- `❤️`, not `+`, so that every app shows what its author chose. Unicode says
+  how each emoji is written, and no app has to say what a like looks like.
+
+The costs: two devices that react to one thing at the same moment can lose a
+reaction, which the relay reports as it does any overwritten version. Relays
+can't check that a string is an emoji: a pattern has no emoji class, and a list
+would need a new kind each time Unicode adds some. The slot no longer shows the
+target, so queries go by `body.subject`.
+
+A follow keeps the identity as its slot. It can only be of an identity, and
+feeds join it with `author`.
+
+Rejected: only one reaction each, which settles for everyone what apps differ
+on; and separate kinds for records, people and everything else.
+
+### Custom emoji are files, named by hash
+
+**`emojis` holds each custom emoji as a picture of at most 128 KiB with a name;
+facets and reactions name it by its `cid`**
+([08 §3.1](../spec/08-conventions.md#31-custom-emoji)).
+
+- A name isn't enough: there are many `:blobcat:`s, and counting by name
+  would add them together. A URL isn't either, since the same file is at many,
+  and what's there can change.
+- The record holds the picture's address and size, not a set's, so showing it
+  takes nothing else, and it outlives the set it came from.
+- It's in `emojis` once, however often the text has it, as `mentions` and
+  `topics` are lists that facets place. The text says `:blobcat:` to clients
+  that know none, and to search.
+- Reactions stay an array of strings, so a query finds `🔥` and a custom emoji
+  the same way.
+
+The cost: a picture encoded again is another emoji. Rejected: `:name:` alone
+marking one, as in NIP-30, which would turn `10:30:45` into a question; and a
+union of two sorts of reaction, which takes two paths to query.
 
 ### Slots are required
 
@@ -1210,8 +1270,9 @@ merged estimate between the largest count and their sum**
   never above the sum, so with the bound they count as 256 for each relay that
   has them.
 - What's counted is an address, not an id, so an edit that only some relays
-  have isn't counted twice. For follows and reactions, whose slot is their
-  target, it also leaves nothing to choose but the identity.
+  have isn't counted twice. For follows, reactions and reposts, whose slot is
+  their target or made from it, it also leaves nothing to choose but the
+  identity.
 
 The cost: relays hash every match for each count, and a relay that lies is
 believed, about its count as about its registers. So merged counts are only for

@@ -648,11 +648,15 @@ record. Any other is `invalid`:
 | --- | --- | --- |
 | `id`, `meta.uri`, `meta.address` | | what a record refers to |
 | `author` | one `kind` and one `slot` | authors' profiles |
-| `slot` | one `kind` and one `author` | someone's reactions to the page |
+| `slot` | one `kind` and one `author` | whom of the page's authors someone follows |
+| `body.<field>` | one `kind` and one `author` | someone's reactions to the page ([13 §4](13-social.md#4-reactions)) |
 | `slot` | one `kind`, whose slot is made `from` its `author` ([04 §3.2](04-records.md#32-definitions)) | key records |
 
-"One" is the value, or `$eq` with it. With `author` or `slot`, `space` is one address,
-or absent. A kind the relay doesn't know finds nothing.
+"One" is the value, or `$eq` with it. With `author`, `slot` or a body field,
+`space` is one address, or absent. The body field holds one value, not an array,
+and the kind's slot is made `from` it, and from nothing else but `author` or
+`space` ([04 §3.2](04-records.md#32-definitions)). A kind the relay doesn't know
+finds nothing.
 
 **The answer** has `included`, which may be `[]`:
 
@@ -975,7 +979,7 @@ ETag: "bafkreighfywmsde5k5p6xnrh5kdxkv3w4e2gnhexfvqnenbojgn7i3bolm"
 Anyone may fetch a definition from any relay or IPFS gateway
 (`/ipfs/<kind>`) and check its hash. Relays don't learn the kinds of records
 that are only sealed in others: a `kind-info` record may hold their definitions
-([04 §7.2](04-records.md#72-kind-information)).
+([04 §7.1](04-records.md#71-kind-information)).
 
 ## 7. What every relay supports
 

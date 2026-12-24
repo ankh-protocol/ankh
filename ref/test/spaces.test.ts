@@ -72,8 +72,8 @@ test('an address in a space is the space\'s address and the record\'s; a space r
   // The same author, kind and slot are a different address in public.
   assert.notEqual(inside, formatAddress(alice.identity, K.follow, bob.identity));
   // A slot holding an address in a space round-trips.
-  const reaction = formatAddress(bob.identity, K.reaction, inside, SPACE);
-  assert.equal(parseAddress(reaction)?.slot, inside);
+  const bookmark = formatAddress(bob.identity, K.bookmark, inside, SPACE);
+  assert.equal(parseAddress(bookmark)?.slot, inside);
 
   for (const bad of [
     `${SPACE}/${alice.identity}/${K.post}`, // five segments

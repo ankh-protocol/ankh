@@ -152,7 +152,6 @@ Identities are their DIDs. **Addresses**
 URIs:
 
 ```
-ankh:<identity>
 ankh:<identity>/<kind>/<slot>
 ankh:<owner>/<space>/<space slot>/<identity>/<kind>/<slot>
 ankh:<identity>/<id>

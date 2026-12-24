@@ -158,7 +158,7 @@ kind = D(definition)
 ```
 
 **A kind never changes**; a change is a new kind. Definitions aren't signed
-and belong to nobody. Docs go in `kind-info` (§7.2).
+and belong to nobody. Docs go in `kind-info` (§7.1).
 
 ### 3.2 Definitions
 
@@ -213,153 +213,22 @@ holds at those paths. The author counts only if listed.
 
 ```json
 {
-  "name": "post",
+  "name": "rating",
   "storage": "addressable",
-  "slot": { "type": "string" },
-  "types": {
-    "image": {
-      "type": "object",
-      "fields": {
-        "url": { "type": "url", "max": 2048 },
-        "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
-        "cid": { "type": "cid" },
-        "size": { "type": "integer", "min": 1, "max": 524288 },
-        "secret": { "type": "key", "role": ["file"] },
-        "width": { "type": "integer", "min": 1 },
-        "height": { "type": "integer", "min": 1 },
-        "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
-        "alt": { "type": "string", "max": 4000 },
-        "full": {
-          "type": "object",
-          "fields": {
-            "url": { "type": "url", "max": 2048 },
-            "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
-            "cid": { "type": "cid" },
-            "size": { "type": "integer", "min": 1 },
-            "secret": { "type": "key", "role": ["file"] },
-            "width": { "type": "integer", "min": 1 },
-            "height": { "type": "integer", "min": 1 }
-          },
-          "required": ["url", "type", "cid", "size", "width", "height"]
-        }
-      },
-      "required": ["url", "type", "cid", "size", "width", "height", "thumbhash"]
-    },
-    "media": {
-      "type": "union",
-      "tag": "variant",
-      "variants": {
-        "image": { "type": "ref", "to": "image" },
-        "video": {
-          "type": "object",
-          "fields": {
-            "url": { "type": "url", "max": 2048 },
-            "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
-            "cid": { "type": "cid" },
-            "size": { "type": "integer", "min": 1 },
-            "secret": { "type": "key", "role": ["file"] },
-            "width": { "type": "integer", "min": 1 },
-            "height": { "type": "integer", "min": 1 },
-            "durationMs": { "type": "integer", "min": 1 },
-            "poster": { "type": "ref", "to": "image" },
-            "alt": { "type": "string", "max": 4000 },
-            "renditions": {
-              "type": "array",
-              "of": {
-                "type": "object",
-                "fields": {
-                  "url": { "type": "url", "max": 2048 },
-                  "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
-                  "cid": { "type": "cid" },
-                  "size": { "type": "integer", "min": 1 },
-                  "secret": { "type": "key", "role": ["file"] },
-                  "width": { "type": "integer", "min": 1 },
-                  "height": { "type": "integer", "min": 1 }
-                },
-                "required": ["url", "type", "cid", "size", "width", "height"]
-              },
-              "min": 1,
-              "max": 8
-            }
-          },
-          "required": ["url", "type", "cid", "size", "width", "height", "durationMs", "poster"]
-        },
-        "audio": {
-          "type": "object",
-          "fields": {
-            "url": { "type": "url", "max": 2048 },
-            "type": { "type": "string", "max": 64, "pattern": "audio/[a-z0-9.+\\-]+" },
-            "cid": { "type": "cid" },
-            "size": { "type": "integer", "min": 1 },
-            "secret": { "type": "key", "role": ["file"] },
-            "durationMs": { "type": "integer", "min": 1 },
-            "alt": { "type": "string", "max": 4000 }
-          },
-          "required": ["url", "type", "cid", "size", "durationMs"]
-        },
-        "file": {
-          "type": "object",
-          "fields": {
-            "url": { "type": "url", "max": 2048 },
-            "type": { "type": "string", "max": 255, "pattern": "[a-z0-9!#$&^_.+\\-]+/[a-z0-9!#$&^_.+\\-]+" },
-            "cid": { "type": "cid" },
-            "size": { "type": "integer", "min": 0 },
-            "secret": { "type": "key", "role": ["file"] },
-            "name": { "type": "string", "min": 1, "max": 255 },
-            "alt": { "type": "string", "max": 4000 }
-          },
-          "required": ["url", "type", "cid", "size", "name"]
-        }
-      }
-    },
-    "facet": {
-      "type": "object",
-      "fields": {
-        "start": { "type": "integer", "max": 100000 },
-        "end": { "type": "integer", "min": 1, "max": 100000 },
-        "feature": {
-          "type": "union",
-          "tag": "variant",
-          "variants": {
-            "mention": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
-            "link": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
-            "topic": { "type": "object", "fields": { "topic": { "type": "string", "max": 64 } }, "required": ["topic"] }
-          }
-        }
-      },
-      "required": ["start", "end", "feature"]
-    }
-  },
+  "slot": { "type": "cid", "from": ["body.subject"] },
   "body": {
     "type": "object",
     "fields": {
-      "content": { "type": "string", "max": 100000, "index": ["text"] },
-      "mentions": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 256, "unique": true, "index": ["exact"] },
-      "topics": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 32, "unique": true, "index": ["exact"] },
-      "quote": { "type": "url", "max": 2048, "index": ["exact"] },
-      "language": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*", "index": ["exact"] },
-      "contentWarning": { "type": "string", "max": 1000 },
-      "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 },
-      "refs": {
-        "type": "array",
-        "of": {
-          "type": "object",
-          "fields": {
-            "uri": { "type": "url", "max": 2048 },
-            "id": { "type": "id" },
-            "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true },
-            "protocol": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }
-          },
-          "required": ["uri"]
-        },
-        "max": 64
-      },
-      "facets": { "type": "array", "of": { "type": "ref", "to": "facet" }, "max": 256 }
+      "subject": { "type": "url", "max": 2048, "index": ["exact"] },
+      "stars": { "type": "integer", "min": 1, "max": 5, "index": ["exact"] },
+      "content": { "type": "string", "max": 10000, "index": ["text"] }
     },
-    "required": ["content"]
+    "required": ["subject", "stars"]
   }
 }
 ```
+
+Each author has one rating of each thing: its slot is made from what it rates.
 
 **`from`** has 1–16 paths: the slot MUST be `D` of the record with nothing but
 what it holds at them, so it can't be anything else. A path with nothing there
@@ -375,7 +244,7 @@ record's ([03 §1](03-keys.md#1-the-key-record)).
 
 | Slot pattern | Slot type | For |
 | --- | --- | --- |
-| One per target | `identity` or `address` | follows, reactions |
+| One per target | `identity`; or a `cid` `from` the field that names it ([08 §4](08-conventions.md#4-storage-references-and-slots)) | follows; reactions, reposts |
 | One per author | `string`, `max` `0` | profiles, settings |
 | Named | `string` | articles, lists |
 | New each time | random `string` | posts, messages |
@@ -926,89 +795,24 @@ A deletion that names an identity deletes these, if `published` ≤ its own:
 | `auth` | `bafkreigajx7wow6ml5yhvoflkdngzhykrrisenvyulgjewzihcfn57dj44` | regular | [12 §1](12-http-auth.md#1-the-auth-record) |
 | `space` | `bafkreigi5su2sozicslzrdmc5z347tnnr7kbab5sh5qknpmofwb7zxowva` | addressable, the owner's choice | [10 §1](10-spaces.md#1-the-space-record) |
 | `member` | `bafkreic2ovcjzljh7rbuj3pebtsc3h4ewya4q7upsp6dqrrh6r5o44t2ju` | addressable, the member's identity | [10 §3](10-spaces.md#3-members) |
-| `profile` | `bafkreicfgmrywtnd4pijjpsknsohqjxjmmpul6o6czpldaqkd2hb6exdim` | addressable, `""` | §7.1 |
-| `payment-methods` | `bafkreierof6ocz3n2yjdufzirvseejmat6m44vs5zvly4t6crpqnn7ojlm` | addressable, `""` | §7.4 |
-| `kind-info` | `bafkreidzomchbirvhaefg3jjy6v3zlir7rqte5p67xoe5pncgxoivlvl24` | addressable, the kind it describes | §7.2 |
+| `profile` | `bafkreicfgmrywtnd4pijjpsknsohqjxjmmpul6o6czpldaqkd2hb6exdim` | addressable, `""` | [13 §1](13-social.md#1-profiles) |
+| `payment-methods` | `bafkreierof6ocz3n2yjdufzirvseejmat6m44vs5zvly4t6crpqnn7ojlm` | addressable, `""` | [13 §7](13-social.md#7-payment-methods) |
+| `kind-info` | `bafkreidzomchbirvhaefg3jjy6v3zlir7rqte5p67xoe5pncgxoivlvl24` | addressable, the kind it describes | §7.1 |
 | `encryption-key` | `bafkreidfminih7m5he6p4wyax42g7vimlxhs2ks63tojnofhhg64aglc2i` | addressable, the name of the key | [06 §1](06-encryption.md#1-encryption-keys) |
 | `channel-message` | `bafkreiccgsx3dcpmvasnyghmgtenkra26fryqvvx3ezuepnpqgpzttms64` | regular | [09 §2](09-channels.md#2-the-channel-message-kind) |
 | `wrap` | `bafkreicgydnwckku547bccwn4ncantvhab3xbqq3sm64xjmwglfjhclxgm` | regular, by nobody | [06 §3](06-encryption.md#3-wraps) |
-| `message` | `bafkreidzqdkvskqebz2vswrt4k3tryg5tyrdlpzbkr42hmhlbhlbqgxdcq` | regular, never published | [06 §4](06-encryption.md#4-messages) |
-| `post` | `bafkreihzvzxylwnhslrlzls4vhhp3jyfeacnldaecej5d33vunmvmd5wtu` | addressable, random | §7.3 |
-| `comment` | `bafkreiavysfqneqeq6x3zcfs3kiw2eoebzjuf2zj4qamy3ijdgvhb3i45u` | addressable, random | §7.3 |
+| `message` | `bafkreiftakuvpzlkte2kzm2qjwbf566px3vnfjiwwkry3fa7u76j5goe2i` | regular, never published | [06 §4](06-encryption.md#4-messages) |
+| `post` | `bafkreiek5kidml2ogjppv43ybsjrjcvuffdn5n6ywvjexswl2mwdnlg6dm` | addressable, random | [13 §2](13-social.md#2-posts) |
+| `comment` | `bafkreib2j4nf23dycbsqsystiowmbgwdv6ujrnuikv4aqkjqihnpfga4sq` | addressable, random | [13 §3](13-social.md#3-comments) |
+| `reaction` | `bafkreifpffelxmzappckk5epnd5yefmvstgb6p4kfox4tysm6rmtvzarci` | addressable, made from its subject | [13 §4](13-social.md#4-reactions) |
+| `repost` | `bafkreifl6i44xukdnq7qf4kgmabq6e2pfohr4sc2mvulzryxxbexmxx2n4` | addressable, made from its subject | [13 §5](13-social.md#5-reposts) |
 | `site` | `bafkreiguxjekpsmiy2nqdu6lacw5ryavlcionj3wcsnuefgf23cgrosrzi` | addressable, `""` or the site's name | [11 §1](11-sites.md#1-the-site-record) |
 
 Relays MUST ship with all of them ([05 §6](05-relays.md#6-kinds)), and act
 on `key`, `auth`, `space` and `member` (§3.7). The [test
 vectors](../ref/vectors/) hold each definition.
 
-### 7.1 Profiles
-
-Slot `""`; bio in `content`. Fields: `name`, `avatar` and `banner` (an
-`avatar` and an `image`, [08 §3](08-conventions.md#3-media)), `website`, `bot`. How to pay its
-author is in their payment methods (§7.4), so a profile stays small.
-
-```json
-{
-  "name": "profile",
-  "storage": "addressable",
-  "slot": { "type": "string", "max": 0 },
-  "types": {
-    "avatar": {
-      "type": "object",
-      "fields": {
-        "url": { "type": "url", "max": 2048 },
-        "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
-        "cid": { "type": "cid" },
-        "size": { "type": "integer", "min": 1, "max": 131072 },
-        "width": { "type": "integer", "min": 1 },
-        "height": { "type": "integer", "min": 1 },
-        "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
-        "alt": { "type": "string", "max": 4000 }
-      },
-      "required": ["url", "type", "cid", "size", "width", "height", "thumbhash"]
-    },
-    "image": {
-      "type": "object",
-      "fields": {
-        "url": { "type": "url", "max": 2048 },
-        "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
-        "cid": { "type": "cid" },
-        "size": { "type": "integer", "min": 1, "max": 524288 },
-        "width": { "type": "integer", "min": 1 },
-        "height": { "type": "integer", "min": 1 },
-        "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
-        "alt": { "type": "string", "max": 4000 },
-        "full": {
-          "type": "object",
-          "fields": {
-            "url": { "type": "url", "max": 2048 },
-            "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
-            "cid": { "type": "cid" },
-            "size": { "type": "integer", "min": 1 },
-            "width": { "type": "integer", "min": 1 },
-            "height": { "type": "integer", "min": 1 }
-          },
-          "required": ["url", "type", "cid", "size", "width", "height"]
-        }
-      },
-      "required": ["url", "type", "cid", "size", "width", "height", "thumbhash"]
-    }
-  },
-  "body": {
-    "type": "object",
-    "fields": {
-      "name": { "type": "string", "max": 256, "index": ["prefix", "text"] },
-      "avatar": { "type": "ref", "to": "avatar" },
-      "banner": { "type": "ref", "to": "image" },
-      "website": { "type": "url", "max": 2048 },
-      "bot": { "type": "boolean" },
-      "content": { "type": "string", "max": 10000, "index": ["text"] }
-    }
-  }
-}
-```
-
-### 7.2 Kind information
+### 7.1 Kind information
 
 Docs for a kind, slot = the kind's id. `definition` is its definition, in
 canonical form ([01 §1](01-encoding.md#1-json-and-canonical-form)), as a string.
@@ -1057,242 +861,6 @@ one. Find kinds by searching them:
       "icon": { "type": "ref", "to": "avatar" },
       "links": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 16 }
     }
-  }
-}
-```
-
-### 7.3 Posts and comments
-
-A **post** starts a thread and answers nothing: §3.2 defines it. A
-**comment** answers one thing, a record of any kind or something outside
-Ankh, by its URI (§4.3), and adds three fields to a post's:
-
-- `parent`: what it answers.
-- `ancestors`: every URI above it, the first of its thread first and
-  `parent` last; ≤ 32. Deeper, keep the first and the nearest 31.
-- `depth`: 1 if it answers the first of its thread, else its parent's plus
-  1. It stays true when `ancestors` is cut.
-- It SHOULD mention the author of `parent`, if a record, so they are told
-  ([08 §2](08-conventions.md#2-common-fields)).
-
-Both keep `content` plain text, and mark ranges of it in `facets`
-([08 §8](08-conventions.md#8-facets)): a mention, a link or a topic, by code
-points. `mentions` names people by URI, an Ankh identity or an account
-elsewhere, and `mentions` and `topics` stay what queries find:
-
-```json
-"body": {
-  "content": "🚀 Thanks @ivy and @fiatjaf: ankh.dev/why #Quantum",
-  "mentions": ["did:key:uoCQ1CJy…dKsw", "nostr:npub180cvv07t…jh6w6"],
-  "topics": ["quantum"],
-  "facets": [
-    { "start": 9, "end": 13, "feature": { "variant": "mention", "uri": "did:key:uoCQ1CJy…dKsw" } },
-    { "start": 18, "end": 26, "feature": { "variant": "mention", "uri": "nostr:npub180cvv07t…jh6w6" } },
-    { "start": 28, "end": 40, "feature": { "variant": "link", "uri": "https://ankh.dev/why-ankh-uses-falcon" } },
-    { "start": 41, "end": 49, "feature": { "variant": "topic", "topic": "quantum" } }
-  ]
-}
-```
-
-| Finds | Query |
-| --- | --- |
-| A thread | `{"body.ancestors": <first>}` |
-| Replies to one thing | `{"body.parent": <uri>}` |
-| Everything under a comment, however deep | `{"body.ancestors": <comment's URI>}` |
-| A thread to depth 3 | `{"body.ancestors": <first>, "body.depth": {"$lte": 3}}`; under a comment at depth d, `d + 3` |
-| A thread a level at a time | `"sort": {"body.depth": 1}` with a `limit` |
-| Comments on someone's posts | `{"body.parent": {"$in": {"$from": {"kind": <post>, "author": …}, "$select": "meta.uri"}}}` |
-
-```json
-{
-  "name": "comment",
-  "storage": "addressable",
-  "slot": { "type": "string" },
-  "types": {
-    "image": {
-      "type": "object",
-      "fields": {
-        "url": { "type": "url", "max": 2048 },
-        "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
-        "cid": { "type": "cid" },
-        "size": { "type": "integer", "min": 1, "max": 524288 },
-        "secret": { "type": "key", "role": ["file"] },
-        "width": { "type": "integer", "min": 1 },
-        "height": { "type": "integer", "min": 1 },
-        "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
-        "alt": { "type": "string", "max": 4000 },
-        "full": {
-          "type": "object",
-          "fields": {
-            "url": { "type": "url", "max": 2048 },
-            "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
-            "cid": { "type": "cid" },
-            "size": { "type": "integer", "min": 1 },
-            "secret": { "type": "key", "role": ["file"] },
-            "width": { "type": "integer", "min": 1 },
-            "height": { "type": "integer", "min": 1 }
-          },
-          "required": ["url", "type", "cid", "size", "width", "height"]
-        }
-      },
-      "required": ["url", "type", "cid", "size", "width", "height", "thumbhash"]
-    },
-    "media": {
-      "type": "union",
-      "tag": "variant",
-      "variants": {
-        "image": { "type": "ref", "to": "image" },
-        "video": {
-          "type": "object",
-          "fields": {
-            "url": { "type": "url", "max": 2048 },
-            "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
-            "cid": { "type": "cid" },
-            "size": { "type": "integer", "min": 1 },
-            "secret": { "type": "key", "role": ["file"] },
-            "width": { "type": "integer", "min": 1 },
-            "height": { "type": "integer", "min": 1 },
-            "durationMs": { "type": "integer", "min": 1 },
-            "poster": { "type": "ref", "to": "image" },
-            "alt": { "type": "string", "max": 4000 },
-            "renditions": {
-              "type": "array",
-              "of": {
-                "type": "object",
-                "fields": {
-                  "url": { "type": "url", "max": 2048 },
-                  "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
-                  "cid": { "type": "cid" },
-                  "size": { "type": "integer", "min": 1 },
-                  "secret": { "type": "key", "role": ["file"] },
-                  "width": { "type": "integer", "min": 1 },
-                  "height": { "type": "integer", "min": 1 }
-                },
-                "required": ["url", "type", "cid", "size", "width", "height"]
-              },
-              "min": 1,
-              "max": 8
-            }
-          },
-          "required": ["url", "type", "cid", "size", "width", "height", "durationMs", "poster"]
-        },
-        "audio": {
-          "type": "object",
-          "fields": {
-            "url": { "type": "url", "max": 2048 },
-            "type": { "type": "string", "max": 64, "pattern": "audio/[a-z0-9.+\\-]+" },
-            "cid": { "type": "cid" },
-            "size": { "type": "integer", "min": 1 },
-            "secret": { "type": "key", "role": ["file"] },
-            "durationMs": { "type": "integer", "min": 1 },
-            "alt": { "type": "string", "max": 4000 }
-          },
-          "required": ["url", "type", "cid", "size", "durationMs"]
-        },
-        "file": {
-          "type": "object",
-          "fields": {
-            "url": { "type": "url", "max": 2048 },
-            "type": { "type": "string", "max": 255, "pattern": "[a-z0-9!#$&^_.+\\-]+/[a-z0-9!#$&^_.+\\-]+" },
-            "cid": { "type": "cid" },
-            "size": { "type": "integer", "min": 0 },
-            "secret": { "type": "key", "role": ["file"] },
-            "name": { "type": "string", "min": 1, "max": 255 },
-            "alt": { "type": "string", "max": 4000 }
-          },
-          "required": ["url", "type", "cid", "size", "name"]
-        }
-      }
-    },
-    "facet": {
-      "type": "object",
-      "fields": {
-        "start": { "type": "integer", "max": 100000 },
-        "end": { "type": "integer", "min": 1, "max": 100000 },
-        "feature": {
-          "type": "union",
-          "tag": "variant",
-          "variants": {
-            "mention": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
-            "link": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
-            "topic": { "type": "object", "fields": { "topic": { "type": "string", "max": 64 } }, "required": ["topic"] }
-          }
-        }
-      },
-      "required": ["start", "end", "feature"]
-    }
-  },
-  "body": {
-    "type": "object",
-    "fields": {
-      "content": { "type": "string", "max": 100000, "index": ["text"] },
-      "mentions": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 256, "unique": true, "index": ["exact"] },
-      "topics": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 32, "unique": true, "index": ["exact"] },
-      "parent": { "type": "url", "max": 2048, "index": ["exact"] },
-      "ancestors": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 32, "unique": true, "index": ["exact"] },
-      "depth": { "type": "integer", "min": 1, "index": ["exact", "sort"] },
-      "quote": { "type": "url", "max": 2048, "index": ["exact"] },
-      "language": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*", "index": ["exact"] },
-      "contentWarning": { "type": "string", "max": 1000 },
-      "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 },
-      "refs": {
-        "type": "array",
-        "of": {
-          "type": "object",
-          "fields": {
-            "uri": { "type": "url", "max": 2048 },
-            "id": { "type": "id" },
-            "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true },
-            "protocol": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }
-          },
-          "required": ["uri"]
-        },
-        "max": 64
-      },
-      "facets": { "type": "array", "of": { "type": "ref", "to": "facet" }, "max": 256 }
-    },
-    "required": ["content", "parent", "ancestors", "depth"]
-  }
-}
-```
-
-### 7.4 Payment methods
-
-Slot `""`. `methods` lists how to pay the author, each a URI of its
-scheme's own, the one to use first first: `lightning:` with a Lightning
-address or an LNURL, `bitcoin:` ([BIP 21](https://github.com/bitcoin/bips/blob/master/bip-0021.mediawiki)),
-`monero:`, `ethereum:` ([EIP-681](https://eips.ethereum.org/EIPS/eip-681)).
-
-- A client offers the first it can pay, and ignores the rest.
-- Methods are public and stay put, so an on-chain one SHOULD be an address
-  that can be paid many times unlinked: a silent-payment address (`sp1…`,
-  [BIP 352](https://github.com/bitcoin/bips/blob/master/bip-0352.mediawiki)),
-  not an address every payment would reuse.
-- A wallet's key can be limited to this kind
-  ([03 §1.1](03-keys.md#11-limited-keys)), so it keeps them current and can't
-  touch the rest.
-
-```json
-"body": {
-  "methods": [
-    "lightning:heidi@getalby.com",
-    "bitcoin:sp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc9pkqwv",
-    "monero:4AdUndXHHZ6cfufTMvppY6JwXNouMBzSkbLYfpAV5Usx3skxNgYeYTRj5UzqtReoS44qo9mtmXCqY45DJ852K5Jv2684Rge"
-  ]
-}
-```
-
-```json
-{
-  "name": "payment-methods",
-  "storage": "addressable",
-  "slot": { "type": "string", "max": 0 },
-  "body": {
-    "type": "object",
-    "fields": {
-      "methods": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 16, "unique": true }
-    },
-    "required": ["methods"]
   }
 }
 ```

@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { createNobodyRecord, currentOf, DELETION_KIND, formatAddress, KEY_KIND, MemoryBackend, Store, timestamp, WRAP_KIND, type AnkhRecord } from '../../ref/src/index.ts';
-import { at, DEFINITIONS, teach, K, makeIdentity, record, T0, text, type TestIdentity } from '../../ref/test/helpers.ts';
+import { at, DEFINITIONS, teach, K, makeIdentity, record, T0, text, type TestIdentity, reacting } from '../../ref/test/helpers.ts';
 import { SqliteBackend } from '../src/sqlite.ts';
 
 const people = ['a', 'b', 'c', 'd'].map((n) => makeIdentity(`sqlite/${n}`));
@@ -57,7 +57,7 @@ function world(): { mem: Store; sql: Store; records: AnkhRecord[] } {
   for (let i = 0; i < 30; i++) {
     const who = pick(people, i * 5 + 1);
     const target = pick(articles, i * 7);
-    publish(record(who, { kind: K.reaction, slot: formatAddress(target.author, K.article, target.slot!), at: at(), body: { content: pick(['+', '-', '🔥'], i) } }));
+    publish(record(who, { ...reacting(formatAddress(target.author, K.article, target.slot!), pick(['👍', '👎', '🔥'], i)), at: at() }));
   }
   for (let i = 0; i < 6; i++) publish(record(people[0]!, { kind: K.follow, slot: pick(people, i + 1).identity, at: at(), body: {} }));
   // Delete some statements and an article.
@@ -112,8 +112,9 @@ const QUERIES: unknown[] = [
   { where: { $text: 'statement quantum' } },
   { where: { $text: 'statement -chess' }, sort: { 'meta.score': -1 } },
   { where: { $text: '"about ankh"' } },
-  { where: { kind: K.reaction, slot: formatAddress(people[0]!.identity, K.article, 'article-0') } },
-  { where: { 'meta.address': { $in: { $from: { kind: K.reaction, author: people[1]!.identity }, $select: 'slot' } } } },
+  { where: { kind: K.reaction, 'body.subject': formatAddress(people[0]!.identity, K.article, 'article-0') } },
+  { where: { kind: K.reaction, 'body.reactions': '🔥' } },
+  { where: { 'meta.address': { $in: { $from: { kind: K.reaction, author: people[1]!.identity }, $select: 'body.subject' } } } },
   { where: { kind: K.statement, author: { $in: { $from: { kind: K.follow, author: people[0]!.identity }, $select: 'slot' } } } },
   { where: { kind: K.statement, $or: [{ author: people[3]!.identity }, { 'body.topics': 'go' }] } },
   { where: { $nor: [{ kind: K.statement }, { kind: K.reaction }] } },
@@ -122,7 +123,7 @@ const QUERIES: unknown[] = [
   { where: { slot: { $exists: true }, kind: { $ne: K.reaction } } },
   { where: { prev: { $exists: true } }, versions: 'all' },
   { where: { 'meta.uri': { $in: { $from: { author: people[1]!.identity }, $select: 'meta.uri' } } } },
-  { where: { kind: K.article, 'meta.uri': { $in: { $from: { kind: K.reaction }, $select: 'slot' } } }, versions: 'all' },
+  { where: { kind: K.article, 'meta.uri': { $in: { $from: { kind: K.reaction }, $select: 'body.subject' } } }, versions: 'all' },
 ];
 
 test('every query: the same records in the same order, and the same pages', () => {
@@ -200,8 +201,9 @@ test('a database keeps the last meta.seq it gave, though its record is gone and 
 test('includes find the same records, in the same order (05 §2.9)', () => {
   const { mem, sql } = world();
   const include = [
-    { where: { 'meta.address': { $in: { $select: 'slot' } } } },
-    { where: { 'meta.uri': { $in: { $select: 'slot' } } }, versions: 'all' },
+    { where: { 'meta.address': { $in: { $select: 'body.subject' } } } },
+    { where: { 'meta.uri': { $in: { $select: 'body.subject' } } }, versions: 'all' },
+    { where: { kind: K.reaction, author: people[2]!.identity, 'body.subject': { $in: { $select: 'body.subject' } } } },
     { where: { kind: K.follow, author: people[0]!.identity, slot: { $in: { $select: 'author' } } } },
     { where: { kind: KEY_KIND, slot: { $in: { $select: 'key' } } } },
   ];

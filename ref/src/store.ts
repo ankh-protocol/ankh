@@ -48,9 +48,9 @@ import {
   kindsAsked,
   lookupFilter,
   lookupOf,
+  lookupProblem,
   matches,
   namesKind,
-  needsAuthorInSlot,
   project,
   recordMeta,
   resolveSubqueries,
@@ -913,9 +913,8 @@ export class Store {
       const lookup = lookupOf(x.where);
       const d = this.definition(kindNamed(lookup.where) ?? '');
       // Of a kind the store doesn't know it has no records, so there is nothing to check, or to find.
-      if (needsAuthorInSlot(lookup) && d && !authorInSlot(d)) {
-        fail('invalid', `an include that looks up slot names one author, unless its kind's slots are made from theirs, and ${d.name}'s aren't`);
-      }
+      const problem = d && lookupProblem(lookup, d);
+      if (problem) fail('invalid', problem);
       return { lookup, read: this.prepare({ where: lookup.where, versions: x.versions, accept: q.accept }, limits, viewer, budget), fields: x.fields };
     });
     return { read, includes };
@@ -975,7 +974,7 @@ export class Store {
   includesLive(e: AnkhRecord, x: Including, known: ReadonlySet<Scalar>): boolean {
     if (!selected(this.indexedView(e), x.lookup.path, this.metaOf).some((v) => known.has(v))) return false;
     // The kind may be one the store learned since the query was prepared.
-    if (needsAuthorInSlot(x.lookup) && !authorInSlot(this.definition(e.kind)!)) return false;
+    if (lookupProblem(x.lookup, this.definition(e.kind)!) !== undefined) return false;
     return this.admitsLive(e, x.read);
   }
 
@@ -1194,11 +1193,6 @@ export class LiveQuery {
 function kindNamed(where: Filter): string | undefined {
   const k = where.kind as string | { $eq?: string } | undefined;
   return typeof k === 'string' ? k : k?.$eq;
-}
-
-/** Is a kind's slot made from its author, so that a slot is only ever one author's (04 §3.2)? */
-function authorInSlot(d: Definition): boolean {
-  return d.slot?.from?.includes('author') ?? false;
 }
 
 /** Whether a role may delete others' records in a space (10 §4). */

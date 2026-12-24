@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
 import { hllAdd, hllAddHash, hllCount, hllDecode, hllEncode, hllEstimate, hllMerge, hllNew, hllOf } from '../src/hll.ts';
-import { record, K, makeIdentity, storeWith, T0, text } from './helpers.ts';
+import { record, K, makeIdentity, storeWith, T0, text, reacting, subjectSlot } from './helpers.ts';
 
-const query = { where: { kind: 'reaction', slot: 'ankh:did:key:uoC/post/x' } };
+const query = { where: { kind: 'reaction', 'body.subject': 'ankh:did:key:uoC/post/x' } };
 const addresses = (n: number, from = 0) => Array.from({ length: n }, (_, i) => `ankh:did:key:u${from + i}/reaction/x`);
 
 test('a register keeps the most leading zero bits plus one, of the bytes after the first', () => {
@@ -70,7 +70,7 @@ test('addresses chosen for their hashes count for no more than there are', () =>
 });
 
 test('each query has registers of its own', () => {
-  const other = { where: { kind: 'reaction', slot: 'ankh:did:key:uoC/post/y' } };
+  const other = { where: { kind: 'reaction', 'body.subject': 'ankh:did:key:uoC/post/y' } };
   const a = hllNew();
   const b = hllNew();
   for (const x of addresses(100)) {
@@ -96,13 +96,13 @@ test('a store\'s registers match its count: an address with several versions cou
   const post = record(zoe, { body: text('p') });
   s.publish(post);
   const target = formatAddress(zoe.identity, K.article, 'reacted-to');
-  const v1 = record(zoe, { kind: K.reaction, slot: target, body: { content: '+' } });
-  const a = record(zoe, { kind: K.reaction, slot: target, at: 5, prev: v1, body: { content: 'a' } });
-  const b = record(zoe, { kind: K.reaction, slot: target, at: 6, prev: v1, body: { content: 'b' } });
+  const v1 = record(zoe, reacting(target, '👍'));
+  const a = record(zoe, { ...reacting(target, '🔥'), at: 5, prev: v1 });
+  const b = record(zoe, { ...reacting(target, '🔥', '👍'), at: 6, prev: v1 });
   for (const e of [v1, a, b]) assert.equal(s.publish(e).ok, true);
-  const q = { where: { kind: K.reaction, slot: target } };
+  const q = { where: { kind: K.reaction, 'body.subject': target } };
   const expected = hllNew();
-  hllAdd(expected, q, formatAddress(zoe.identity, K.reaction, target));
+  hllAdd(expected, q, formatAddress(zoe.identity, K.reaction, subjectSlot(target)));
   assert.deepEqual(s.hll(q), expected);
   assert.equal(hllEstimate(s.hll(q)), s.count(q));
   assert.throws(() => s.hll({ ...q, versions: 'all' }), /invalid: hll counts addresses and regular records/);

@@ -33,10 +33,10 @@ import { decryptRecord, encryptRecord, encryptValue } from '../src/encrypted.ts'
 import { derivationKey, deriveSecret, nostrKeyPair } from '../src/derive.ts';
 import { decryptFile, encryptedFileSize, encryptFile, FILE_CHUNK } from '../src/files.ts';
 import { createWrap, sealRecord, type Randomness } from '../src/sealed.ts';
-import { at, DEFINITIONS, kem, key, makeIdentity, root, seed, T0 } from '../test/helpers.ts';
+import { at, DEFINITIONS, kem, key, makeIdentity, reacting, root, seed, subjectSlot, T0 } from '../test/helpers.ts';
 
 /** The kinds records.json lists, for verifiers that don't have them built in (05 §6). */
-const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'ticket', 'listing', 'card', 'correction', 'kind-info', 'payment-methods', 'encryption-key', 'channel-message', 'wrap', 'message', 'site', 'notes'] as const;
+const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'repost', 'bookmark', 'ticket', 'listing', 'card', 'correction', 'kind-info', 'payment-methods', 'encryption-key', 'channel-message', 'wrap', 'message', 'site', 'notes'] as const;
 /** Their definitions: the tests' kinds, and the rest of the spec's that the records use. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
@@ -62,6 +62,8 @@ const clip = {
 /** A file's secret (06 §5), and one of a type a later version may add, AES-256-GCM's. */
 const secretOf = (name: string) => formatKey('chacha20poly1305', seed(`vector/file/${name}`, 32));
 const LATER_SECRET = `u${b64u.encode(concat(varint(0x2000), seed('vector/file/later', 32)))}`;
+/** A custom emoji. */
+const blobcat = { name: 'blobcat', ...mediaFile('blobcat.webp', 'image/webp', 8_412), width: 128, height: 128, thumbhash: '1QcSHQRnh493V4dIh4eXh1h4kJUI' };
 const without = (o: object, member: string) => Object.fromEntries(Object.entries(o).filter(([k]) => k !== member));
 
 // Sites (11).
@@ -244,11 +246,11 @@ function encodingVectors() {
     address('a profile: the empty slot', K.profile, ''),
     address('a key record: the slot is the CID that names its key', KEY_KIND, keySlot(r.identity, f.key)),
     address('a follow: an identity in the slot, whose colons stay as they are', K.follow, r.identity),
-    address('a reaction to an article: an address in the slot', K.reaction, article),
+    address('a bookmark of an article: an address in the slot', K.bookmark, article),
     address('a slot with a space, a slash and non-ASCII', K.article, 'a b/é🦀'),
     address('a space: a space record\'s address, which is its own space, in the short form', SPACE_KIND, '01m98r3w0f9y2q8m5d1h6t4bzk', space),
     address('an article in a space: the space\'s address, then the article\'s identity, kind and slot', K.article, 'why-ankh', space),
-    address('a reaction in a space to an article in it: an address in a space in the slot', K.reaction, inSpace, space),
+    address('a bookmark in a space of an article in it: an address in a space in the slot', K.bookmark, inSpace, space),
     invalid('five segments: a regular record\'s URI in a space, not an address', `${space}/${r.identity}/${K.article}`),
     invalid('an address in something that isn\'t a space', `${article}/${r.identity}/${K.article}/x`),
     invalid('a space inside a space', `${space}/${r.identity}/${SPACE_KIND}/x`),
@@ -347,7 +349,7 @@ function encodingVectors() {
   const queryUrls = [
     queryUrl('members sorted, no whitespace, and only unreserved characters left as they are', topics),
     queryUrl('a record by id, any version', { where: { id: cidOf({ example: 'record' }) }, versions: 'all' }),
-    queryUrl('an address: the slot is itself an address, so its colons and slashes are escaped', { where: { author: r.identity, kind: K.reaction, slot: article } }),
+    queryUrl('an address: the slot is itself an address, so its colons and slashes are escaped', { where: { author: r.identity, kind: K.bookmark, slot: article } }),
     queryUrl('non-ASCII text and a space', { where: { $text: 'café 🦀' } }),
     queryUrl('the next page', topics, 'c2FtcGxl'),
     badUrl('members out of order', `q=${percentEncode(`{"where":{"kind":"${post}","body.topics":"ankh"},"limit":20}`)}`),
@@ -386,8 +388,8 @@ function encodingVectors() {
  * counts of made-up addresses, counts merged, and the hashes of regular records' ids.
  */
 function hllVectors(target: string) {
-  const query = { where: { kind: K.reaction, slot: target } };
-  const address = (i: number) => `ankh:did:key:u${i}/${K.reaction}/${encodeSlot(target)}`;
+  const query = { where: { kind: K.reaction, 'body.subject': target } };
+  const address = (i: number) => `ankh:did:key:u${i}/${K.reaction}/${subjectSlot(target)}`;
   const items = [0, 1, 2].map((i) => ({ address: address(i), hash: hex(hllHash(query, address(i))) }));
   const sets = [0, 1, 100, 1_000, 10_000].map((n) => {
     const r = hllNew();
@@ -404,7 +406,7 @@ function hllVectors(target: string) {
   const regular = [0, 1, 2].map((i) => cidOf({ example: 'reply', i })).map((id) => ({ id, hash: hex(hllHash(regularQuery, id)) }));
   return {
     description:
-      'Registers for counts under query. Set n holds n addresses: item i is "ankh:did:key:u" + i + "/" + the reaction kind + "/" + the percent-encoded slot, for i from 0 to n - 1; items lists the first three with their hashes. The made-up identities are not valid did:key, which the registers don\'t need. merges has counts from several relays, and the merged count a client shows. regular gives the hashes of three regular records\' ids under regularQuery: a regular record\'s item is its id.',
+      'Registers for counts under query. Set n holds n addresses: item i is "ankh:did:key:u" + i + "/" + the reaction kind + "/" + the slot made from the subject, for i from 0 to n - 1; items lists the first three with their hashes. The made-up identities are not valid did:key, which the registers don\'t need. merges has counts from several relays, and the merged count a client shows. regular gives the hashes of three regular records\' ids under regularQuery: a regular record\'s item is its id.',
     query,
     items,
     sets,
@@ -759,6 +761,11 @@ function keyVectors() {
   const facetCases = [
     facetCase('all kept: mentions in mentions, a topic in topics, in order and within the text', facetedBody),
     facetCase('one kept: the next overlaps it, the mention isn\'t in mentions, the last ends past the text', droppedBody),
+    facetCase('one kept: the other custom emoji isn\'t in emojis', {
+      content: ':blobcat: :parrot:',
+      emojis: [blobcat],
+      facets: [{ start: 0, end: 9, feature: { variant: 'emoji', cid: blobcat.cid } }, { start: 10, end: 18, feature: { variant: 'emoji', cid: cidOf({ file: 'parrot.webp' }) } }],
+    }),
     facetCase('none: a topic not in topics', { content: '#ankh', facets: [{ start: 0, end: 5, feature: { variant: 'topic', topic: 'ankh' } }] }),
     facetCase('two in the wrong order: the second starts before the first ends, so is dropped', { content: 'a b', facets: [{ start: 2, end: 3, feature: { variant: 'link', uri: 'https://b.example/' } }, { start: 0, end: 1, feature: { variant: 'link', uri: 'https://a.example/' } }] }),
     facetCase('empty: a facet ending where it starts is dropped', { content: 'ab', facets: [{ start: 1, end: 1, feature: { variant: 'link', uri: 'https://example.com/' } }] }),
@@ -800,7 +807,7 @@ function keyVectors() {
     slot: '24g3twyjioqj7',
     body: { content: 'Agreed. And did you see Ivy\'s public post?', parent: uriOf(ivyInClub), ancestors: [uriOf(ivyInClub)], depth: 1, mentions: [ivy.identity], quote: uriOf(ivyPost), refs: [refOf(ivyInClub), refOf(ivyPost)] },
   });
-  const clubReaction = inClub(1, { at: 500_400, kind: K.reaction, slot: formatAddress(ivy.identity, K.post, ivyInClub.slot!, club), body: { content: '+' } });
+  const clubReaction = inClub(1, { at: 500_400, ...reacting(uriOf(ivyInClub), '❤️') });
   const ivySpam = inClub(0, { who: 'ivy', at: 500_500, kind: K.note, body: { content: 'Buy now.' } });
   const ivyPublicPost = formatAddress(ivy.identity, K.post, ivyPost.slot!);
   // The app's first message on its channel, sealed to the signer (09 §4). This
@@ -919,6 +926,12 @@ function keyVectors() {
     { name: 'a post mentioning a Nostr account by its nostr: URI, with no facet: valid, as a mention is a URI', record: addressable(1, { at: 403_615, kind: K.post, slot: 'n6strmzq3xkfa', body: { content: 'Thanks, fiatjaf.', mentions: [FIATJAF] } }) },
     { name: 'a post with a facet whose feature is of a variant no definition names: invalid, as the union is closed', record: addressable(1, { at: 403_620, kind: K.post, slot: 'b6oldfacetxyz', body: { content: 'hi', facets: [{ start: 0, end: 2, feature: { variant: 'bold' } }] } }) },
     { name: 'a post with a facet without its feature: invalid', record: addressable(1, { at: 403_630, kind: K.post, slot: 'nofeaturefact', body: { content: 'hi', facets: [{ start: 0, end: 2 }] } }) },
+    {
+      name: 'a post with a custom emoji, in emojis and placed by a facet: valid',
+      record: addressable(1, { at: 403_616, kind: K.post, slot: 'em4jifacetxyz', body: { content: 'Hi :blobcat:', emojis: [blobcat], facets: [{ start: 3, end: 12, feature: { variant: 'emoji', cid: blobcat.cid } }] } }),
+    },
+    { name: 'a post with a custom emoji of 131,073 bytes: invalid', record: addressable(1, { at: 403_617, kind: K.post, slot: 'em4jibigxyzab', body: { content: 'x', emojis: [{ ...blobcat, size: 131_073 }] } }) },
+    { name: 'a post with a custom emoji whose name has colons: invalid', record: addressable(1, { at: 403_618, kind: K.post, slot: 'em4jicolonsab', body: { content: 'x', emojis: [{ ...blobcat, name: ':blobcat:' }] } }) },
     { name: 'a post with files of any type and size, a PDF and a picture sent as a file: valid', record: addressable(1, { at: 403_640, kind: K.post, slot: 'f2lesanytype3', body: { content: 'The minutes.', media: [{ variant: 'file', ...mediaFile('minutes.pdf', 'application/pdf', 183_204), name: 'minutes.pdf' }, { variant: 'file', ...mediaFile('scan.png', 'image/png', 12_400_318), name: 'scan.png' }] } }) },
     { name: 'a post with a file that has a width: invalid, as only images and videos do', record: addressable(1, { at: 403_645, kind: K.post, slot: 'f2lewidthxyz4', body: { content: 'x', media: [{ variant: 'file', ...mediaFile('scan.png', 'image/png', 12_400_318), name: 'scan.png', width: 800 }] } }) },
     { name: 'a post with an image of 524,288 bytes, the most, and a larger copy, a video with its poster and a smaller copy, and a sound: valid', record: addressable(1, { at: 403_650, kind: K.post, slot: 'm3diaofeach2k', body: { content: 'Look.', media: [
@@ -959,7 +972,18 @@ function keyVectors() {
       record: addressable(1, { at: 407_300, kind: K.ticket, slot: 'ANKH-44', body: { title: 'Labels', labels: ['spec', 'Spec'] } }),
     },
     { name: 'a follow whose slot isn\'t an identity: invalid', record: addressable(1, { at: 405_500, kind: K.follow, slot: 'ivy', body: {} }) },
-    { name: 'a reaction to Ivy\'s post: the slot is its address: valid', record: addressable(1, { at: 406_000, kind: K.reaction, slot: ivyPostAddress, body: { content: '+' } }) },
+    { name: 'a bookmark of Ivy\'s post: the slot is its address: valid', record: addressable(1, { at: 405_900, kind: K.bookmark, slot: ivyPostAddress, body: {} }) },
+    {
+      name: 'a reaction to Ivy\'s post, an emoji and a custom one by its cid, the slot made from the subject: valid',
+      record: addressable(1, { at: 406_000, kind: K.reaction, slot: subjectSlot(ivyPostAddress), body: { subject: ivyPostAddress, reactions: ['❤️', blobcat.cid], emojis: [blobcat], mentions: [ivy.identity], refs: [refOf(ivyPost)] } }),
+    },
+    { name: 'a reaction to a web page: valid', record: addressable(1, { at: 406_010, ...reacting('https://example.com/why-ankh', '🔥') }) },
+    { name: 'a reaction at its subject\'s address: invalid, as the slot is made from it', record: addressable(1, { at: 406_020, ...reacting(ivyPostAddress, '🔥'), slot: ivyPostAddress }) },
+    { name: 'a reaction at the slot of another subject: invalid', record: addressable(1, { at: 406_030, ...reacting(ivyPostAddress, '🔥'), slot: subjectSlot(ivy.identity) }) },
+    { name: 'a reaction with the same emoji twice: invalid', record: addressable(1, { at: 406_040, ...reacting(ivyPostAddress, '🔥', '🔥') }) },
+    { name: 'a reaction with none: invalid, as it\'s deleted instead', record: addressable(1, { at: 406_050, ...reacting(ivyPostAddress) }) },
+    { name: 'a repost of Ivy\'s post, at the same slot as the reaction, in another kind: valid', record: addressable(1, { at: 406_100, kind: K.repost, slot: subjectSlot(ivyPostAddress), body: { subject: ivyPostAddress, mentions: [ivy.identity], refs: [refOf(ivyPost)] } }) },
+    { name: 'a repost of Ivy herself: valid', record: addressable(1, { at: 406_110, kind: K.repost, slot: subjectSlot(ivy.identity), body: { subject: ivy.identity, mentions: [ivy.identity] } }) },
     { name: 'names the laptop key but is signed by the phone key: invalid', record: { ...wrongKey, sig: heidi.signing(0).sign(wrongKey.id, CONTEXT.record) } },
     { name: 'names a key the verifier has no key record for: unresolved', record: regular(3, { at: 420_000, body: { content: 'From a key nobody has seen.' } }) },
     { name: 'of a kind the verifier has no definition for: unresolved', record: regular(1, { at: 430_000, kind: kindOf(unknownKind), body: { question: 'Tea or coffee?' } }) },
@@ -985,7 +1009,7 @@ function keyVectors() {
       name: 'a reply in the space to Ivy\'s post, a reference with its space, and quoting her public post, a reference without one: valid',
       record: heidiInClub,
     },
-    { name: 'a reaction in the space to Ivy\'s post there, whose address in the space is the slot: valid', record: clubReaction },
+    { name: 'a reaction in the space to Ivy\'s post there, whose address in the space is the subject: valid', record: clubReaction },
     { name: 'Ivy\'s regular note in the space: valid', record: ivySpam },
     {
       name: 'a deletion by the owner of Ivy\'s note, by its id: valid',
@@ -1075,6 +1099,11 @@ function keyVectors() {
     { name: 'a deletion by nobody, naming the wrap: invalid', record: createNobodyRecord({ kind: DELETION_KIND, published: at(711_200), body: { ids: [wrapToIvy.id] } }) },
     { name: 'the message the wraps carry, from Heidi to Ivy, signed: valid; relays refuse it published', record: message },
     { name: 'a message with an encrypted image and an encrypted file: valid', record: regular(1, { at: 711_300, kind: K.message, body: { to: [ivy.identity], content: 'Look.', media: [{ ...photo, secret: secretOf('cat.webp') }, { variant: 'file', ...mediaFile('minutes.pdf', 'application/pdf', 183_204), secret: secretOf('minutes.pdf'), name: 'minutes.pdf' }] } }) },
+    {
+      name: 'a message with a link and an encrypted custom emoji, placed by facets: valid',
+      record: regular(1, { at: 711_303, kind: K.message, body: { to: [ivy.identity], content: ':blobcat: ankh.dev', emojis: [{ ...blobcat, secret: secretOf('blobcat.webp') }], facets: [{ start: 0, end: 9, feature: { variant: 'emoji', cid: blobcat.cid } }, { start: 10, end: 18, feature: { variant: 'link', uri: 'https://ankh.dev/' } }] } }),
+    },
+    { name: 'a message with a custom emoji without a secret: invalid', record: regular(1, { at: 711_304, kind: K.message, body: { to: [ivy.identity], content: ':blobcat:', emojis: [blobcat] } }) },
     { name: 'a message with an image without a secret: invalid, as a message\'s files are encrypted', record: regular(1, { at: 711_301, kind: K.message, body: { to: [ivy.identity], content: 'Look.', media: [photo] } }) },
     { name: 'a message with an encrypted video whose poster has no secret: invalid', record: regular(1, { at: 711_302, kind: K.message, body: { to: [ivy.identity], content: 'Look.', media: [{ ...clip, secret: secretOf('cat.mp4') }] } }) },
     { name: 'a message to no one: invalid', record: createRecord({ author: id, signer: heidi.signing(1), kind: K.message, published: at(711_300), body: { to: [], content: 'Anyone?' } }) },
@@ -1201,7 +1230,10 @@ function keyVectors() {
     { name: 'what deleted a record, and all it deletes', query: { where: { 'meta.deletes': mistaken.id }, fields: { kind: 1, 'meta.deletes': 1 } } },
     { name: 'corrections that delete nothing', query: { where: { kind: K.correction, 'meta.deletes': { $exists: false } } } },
     { name: 'an address, as meta.address', query: { where: { 'meta.address': formatAddress(id, K.article, slot) } } },
-    { name: 'posts with reactions: their addresses joined with the reactions\' slots, on meta.address', query: { where: { 'meta.address': { $in: { $from: { kind: K.reaction }, $select: 'slot' } } } } },
+    { name: 'posts with reactions: their URIs joined with the reactions\' subjects', query: { where: { kind: K.post, 'meta.uri': { $in: { $from: { kind: K.reaction }, $select: 'body.subject' } } } } },
+    { name: 'bookmarked records: their addresses joined with the bookmarks\' slots, on meta.address', query: { where: { 'meta.address': { $in: { $from: { kind: K.bookmark }, $select: 'slot' } } } } },
+    { name: 'reactions with one custom emoji, by its cid', query: { where: { kind: K.reaction, 'body.reactions': blobcat.cid } } },
+    { name: 'reactions and reposts mentioning Ivy, as comments answering her do', query: { where: { kind: { $in: [K.reaction, K.repost] }, 'body.mentions': ivy.identity } } },
     { name: 'posts in a space, asked by a member', query: { where: { space: club, kind: K.post } }, as: ivy.identity },
     { name: 'posts in a space, asked anonymously: nothing, as if it didn\'t exist', query: { where: { space: club, kind: K.post } } },
     { name: 'posts in a space, asked by someone not in it: nothing', query: { where: { space: club, kind: K.post } }, as: outsider },
@@ -1243,7 +1275,9 @@ function keyVectors() {
     { name: 'posts with their authors\' profiles, and the keys of both', query: { where: { kind: K.post }, include: [profiles, keys] } },
     { name: 'comments with what they answer, by its URI, if a record, and then the keys of both', query: { where: { kind: K.comment }, include: [parents, keys] } },
     { name: 'the same, the keys first: only those of the page, as an include sees only what is before it', query: { where: { kind: K.comment }, include: [keys, parents] } },
-    { name: 'posts with Heidi\'s reactions to them: slots, by one author', query: { where: { kind: K.post }, include: [{ where: { kind: K.reaction, author: id, slot: { $in: { $select: 'meta.address' } } } }] } },
+    { name: 'posts with Heidi\'s reactions to them: a field the slot is made from, by one author', query: { where: { kind: K.post }, include: [{ where: { kind: K.reaction, author: id, 'body.subject': { $in: { $select: 'meta.uri' } } } }] } },
+    { name: 'posts with Heidi\'s bookmarks of them: slots, by one author', query: { where: { kind: K.post }, include: [{ where: { kind: K.bookmark, author: id, slot: { $in: { $select: 'meta.address' } } } }] } },
+    { name: 'posts and reposts by one author, with what was reposted and its author\'s profile', query: { where: { kind: { $in: [K.post, K.repost] }, author: id }, include: [{ where: { 'meta.uri': { $in: { $select: 'body.subject' } } } }, profiles] } },
     { name: 'Heidi\'s key records with their keys: none, as her root signed them', query: { where: { kind: KEY_KIND, author: id }, include: [keys] } },
     { name: 'wraps to Ivy with their keys, asked by Ivy: none, as the key of a record by nobody is null', query: { where: { kind: K.wrap }, include: [keys] }, as: ivy.identity },
   ].map((q: { name: string; query: Record<string, unknown>; as?: string }) => {
@@ -1254,7 +1288,9 @@ function keyVectors() {
   const refused = [
     { name: 'an include of the comments on each post: any number of them', query: { where: { kind: K.post }, include: [{ where: { kind: K.comment, 'body.parent': { $in: { $select: 'meta.uri' } } } }] } },
     { name: 'an include by author without a slot', query: { where: { kind: K.post }, include: [{ where: { kind: K.profile, author: { $in: { $select: 'author' } } } }] } },
-    { name: 'an include by slot without an author, in a kind whose slots aren\'t made from theirs', query: { where: { kind: K.post }, include: [{ where: { kind: K.reaction, slot: { $in: { $select: 'meta.address' } } } }] } },
+    { name: 'an include by slot without an author, in a kind whose slots aren\'t made from theirs', query: { where: { kind: K.post }, include: [{ where: { kind: K.bookmark, slot: { $in: { $select: 'meta.address' } } } }] } },
+    { name: 'an include by the field a slot is made from, without an author', query: { where: { kind: K.post }, include: [{ where: { kind: K.reaction, 'body.subject': { $in: { $select: 'meta.uri' } } } }] } },
+    { name: 'an include by a field the kind\'s slots aren\'t made from, though it names an author', query: { where: { kind: K.post }, include: [{ where: { kind: K.comment, author: id, 'body.parent': { $in: { $select: 'meta.uri' } } } }] } },
     { name: 'an include that selects nothing', query: { where: { kind: K.post }, include: [{ where: { kind: K.profile, slot: '', author: id } }] } },
     { name: 'an include that selects inside $and', query: { where: { kind: K.post }, include: [{ where: { $and: [{ id: { $in: { $select: 'body.quote' } } }] } }] } },
     { name: 'an include with a limit', query: { where: { kind: K.post }, include: [{ ...profiles, limit: 1 }] } },
@@ -1280,7 +1316,8 @@ function keyVectors() {
     { name: 'current statements: one per regular record', query: { where: { kind: K.statement } } },
     { name: 'articles: one per address, though it has several versions', query: { where: { kind: K.article } } },
     { name: 'every version of the laptop article', query: { where: { kind: K.article, slot }, versions: 'all' } },
-    { name: 'reactions to Ivy\'s post', query: { where: { kind: K.reaction, slot: ivyPostAddress } } },
+    { name: 'reactions to Ivy\'s post', query: { where: { kind: K.reaction, 'body.subject': ivyPostAddress } } },
+    { name: 'people who reacted to Ivy\'s post with one emoji', query: { where: { kind: K.reaction, 'body.subject': ivyPostAddress, 'body.reactions': '❤️' } } },
     { name: 'records with the topic ankh: regular records and addresses together', query: { where: { 'body.topics': 'ankh' } } },
     { name: 'posts by the identities Heidi follows', query: { where: { kind: K.post, author: { $in: follows } } } },
     { name: 'posts in a space, counted for a member', query: { where: { space: club, kind: K.post } }, as: ivy.identity },

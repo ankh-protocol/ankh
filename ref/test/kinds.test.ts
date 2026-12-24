@@ -19,6 +19,8 @@ import {
   PAYMENT_METHODS_KIND,
   POST_KIND,
   PROFILE_KIND,
+  REACTION_KIND,
+  REPOST_KIND,
   SITE_KIND,
   CHANNEL_MESSAGE_KIND,
   MESSAGE_KIND,
@@ -60,10 +62,12 @@ test('the kinds the spec defines have the ids it lists (04 §3.7, §7)', () => {
   assert.equal(ENCRYPTION_KEY_KIND, 'bafkreidfminih7m5he6p4wyax42g7vimlxhs2ks63tojnofhhg64aglc2i');
   assert.equal(CHANNEL_MESSAGE_KIND, 'bafkreiccgsx3dcpmvasnyghmgtenkra26fryqvvx3ezuepnpqgpzttms64');
   assert.equal(WRAP_KIND, 'bafkreicgydnwckku547bccwn4ncantvhab3xbqq3sm64xjmwglfjhclxgm');
-  assert.equal(MESSAGE_KIND, 'bafkreidzqdkvskqebz2vswrt4k3tryg5tyrdlpzbkr42hmhlbhlbqgxdcq');
+  assert.equal(MESSAGE_KIND, 'bafkreiftakuvpzlkte2kzm2qjwbf566px3vnfjiwwkry3fa7u76j5goe2i');
   assert.equal(KIND_INFO_KIND, 'bafkreidzomchbirvhaefg3jjy6v3zlir7rqte5p67xoe5pncgxoivlvl24');
-  assert.equal(POST_KIND, 'bafkreihzvzxylwnhslrlzls4vhhp3jyfeacnldaecej5d33vunmvmd5wtu');
-  assert.equal(COMMENT_KIND, 'bafkreiavysfqneqeq6x3zcfs3kiw2eoebzjuf2zj4qamy3ijdgvhb3i45u');
+  assert.equal(POST_KIND, 'bafkreiek5kidml2ogjppv43ybsjrjcvuffdn5n6ywvjexswl2mwdnlg6dm');
+  assert.equal(COMMENT_KIND, 'bafkreib2j4nf23dycbsqsystiowmbgwdv6ujrnuikv4aqkjqihnpfga4sq');
+  assert.equal(REACTION_KIND, 'bafkreifpffelxmzappckk5epnd5yefmvstgb6p4kfox4tysm6rmtvzarci');
+  assert.equal(REPOST_KIND, 'bafkreifl6i44xukdnq7qf4kgmabq6e2pfohr4sc2mvulzryxxbexmxx2n4');
   assert.equal(SITE_KIND, 'bafkreiguxjekpsmiy2nqdu6lacw5ryavlcionj3wcsnuefgf23cgrosrzi');
   for (const [name, d] of Object.entries(STANDARD_DEFINITIONS)) {
     assert.equal(d.name, name);
@@ -90,7 +94,7 @@ test('the spec\'s example definitions are valid, and index what they say', () =>
     quote: ['exact'],
     language: ['exact'],
   });
-  // What a comment answers and what is above it are URIs; refs isn't indexed (04 §4.3, §7.3).
+  // What a comment answers and what is above it are URIs; refs isn't indexed (04 §4.3, 13 §3).
   assert.deepEqual(Object.fromEntries(indexOf(COMMENT_DEFINITION)), {
     content: ['text'],
     mentions: ['exact'],

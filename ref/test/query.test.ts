@@ -5,7 +5,7 @@ import { AnkhError } from '../src/codec.ts';
 import { addressOf, type AnkhRecord } from '../src/record.ts';
 import { DELETION_KIND, KEY_KIND, POST_KIND, PROFILE_KIND } from '../src/kinds.ts';
 import { checkQuery, DEFAULT_LIMITS } from '../src/query.ts';
-import { at, record, K, makeIdentity, on, storeWith, T0, text, uri, type TestIdentity } from './helpers.ts';
+import { at, record, K, makeIdentity, on, storeWith, T0, text, uri, type TestIdentity, reacting } from './helpers.ts';
 
 const ana = makeIdentity('q/ana');
 const ben = makeIdentity('q/ben');
@@ -39,11 +39,11 @@ const notCore = { $nin: [KEY_KIND] };
 test('several authors and kinds: $in is OR within a field, members are ANDed', () => {
   const s = world();
   const a = post(ana, { body: text('hi') });
-  const b = post(ben, { kind: K.repost, slot: formatAddress(ana.identity, K.article, 'elsewhere') });
+  const b = post(ben, { kind: K.bookmark, slot: formatAddress(ana.identity, K.article, 'elsewhere') });
   const c = post(cat, { body: text('meow') });
   put(s, a, b, c);
-  assert.deepEqual(ids(s.query({ where: { author: { $in: [ana.identity, ben.identity] }, kind: { $in: [K.statement, K.repost] } } })), ids([a, b]));
-  assert.deepEqual(ids(s.query({ where: { kind: notCore, $or: [{ author: ana.identity }, { kind: K.repost }] } })), ids([a, b]));
+  assert.deepEqual(ids(s.query({ where: { author: { $in: [ana.identity, ben.identity] }, kind: { $in: [K.statement, K.bookmark] } } })), ids([a, b]));
+  assert.deepEqual(ids(s.query({ where: { kind: notCore, $or: [{ author: ana.identity }, { kind: K.bookmark }] } })), ids([a, b]));
   assert.deepEqual(ids(s.query({ where: { author: { $nin: [ana.identity] }, kind: notCore } })), ids([b, c]));
   assert.deepEqual(ids(s.query({ where: { $nor: [{ author: ana.identity }, { kind: KEY_KIND }] } })), ids([b, c]));
   // A regular record has no slot or updated, so conditions on them don't match it.
@@ -88,7 +88,7 @@ test('ranges, nested paths, $exists and $not', () => {
   assert.deepEqual(ids(s.query({ where: { kind: K.article, published: { $gt: wide.published } } })), ids([narrow, plain]));
 });
 
-test('comments: a thread by its first URI, replies by their parent, and what is under any comment by its URI in ancestors (04 §7.3)', () => {
+test('comments: a thread by its first URI, replies by their parent, and what is under any comment by its URI in ancestors (13 §3)', () => {
   const s = world();
   const page = 'https://example.com/why-ankh';
   const hello = post(ana, { kind: K.post, slot: 'ujjpzt4egdc3m', body: text('hello') });
@@ -253,20 +253,20 @@ test('joins: selecting an author, an id, an address, a body field, and nesting',
   const s = world();
   const hello = post(ana, { kind: K.post, slot: 'u5j4prqazvigh', body: text('hello') });
   put(s, hello);
-  const r1 = post(ben, { kind: K.reaction, slot: addressOf(hello), body: { content: '+' } });
-  const r2 = post(cat, { kind: K.reaction, slot: addressOf(hello), body: { content: '🔥' } });
+  const r1 = post(ben, reacting(uri(hello), '👍'));
+  const r2 = post(cat, reacting(uri(hello), '👍', '🔥'));
   const benProfile = post(ben, { kind: K.profile, slot: '', body: { name: 'Ben' } });
   const danProfile = post(dan, { kind: K.profile, slot: '', body: { name: 'Dan' } });
   put(s, r1, r2, benProfile, danProfile);
   // Profiles of everyone who reacted to Ana's post.
   assert.deepEqual(
-    ids(s.query({ where: { kind: K.profile, author: { $in: { $from: { kind: K.reaction, slot: addressOf(hello) }, $select: 'author' } } } })),
+    ids(s.query({ where: { kind: K.profile, author: { $in: { $from: { kind: K.reaction, 'body.subject': uri(hello) }, $select: 'author' } } } })),
     ids([benProfile]),
   );
-  // The posts Ben reacted to: their address is the reactions' slots.
-  assert.deepEqual(ids(s.query({ where: { 'meta.address': { $in: { $from: { kind: K.reaction, author: ben.identity }, $select: 'slot' } } } })), ids([hello]));
-  // ...and the reactions to the posts Ana wrote, by selecting their addresses.
-  assert.deepEqual(ids(s.query({ where: { kind: K.reaction, slot: { $in: { $from: { kind: K.post, author: ana.identity }, $select: 'meta.address' } } } })), ids([r1, r2]));
+  // The posts Ben reacted to: their URI is the reactions' subject.
+  assert.deepEqual(ids(s.query({ where: { 'meta.uri': { $in: { $from: { kind: K.reaction, author: ben.identity }, $select: 'body.subject' } } } })), ids([hello]));
+  // ...and the reactions to the posts Ana wrote, by selecting their URIs.
+  assert.deepEqual(ids(s.query({ where: { kind: K.reaction, 'body.subject': { $in: { $from: { kind: K.post, author: ana.identity }, $select: 'meta.uri' } } } })), ids([r1, r2]));
   // Replies to Ana: one condition on whom they mention. Replies to her posts, by selecting their URIs.
   const reply = post(dan, { body: text('hi Ana', { parent: uri(hello), mentions: [ana.identity] }) });
   put(s, reply);
@@ -402,10 +402,11 @@ test('include: records found by values in the page, and in what the includes bef
   // Nothing found is an empty list, and none without include.
   assert.deepEqual(s.page({ where: { kind: K.repost }, include: [KEYS] }).included, []);
   assert.equal(s.page({ where }).included, undefined);
-  // Whether someone reacted to each: a slot, with one author.
-  const like = post(dan, { kind: K.reaction, slot: uri(anas[1]!), body: { content: '+' } });
+  // Whether someone reacted to each: a field the slot is made from, with one author.
+  const like = post(dan, reacting(uri(anas[1]!), '❤️'));
+  put(s, post(ben, reacting(uri(anas[1]!), '❤️')));
   put(s, like);
-  const mine = { where: { kind: K.reaction, author: dan.identity, slot: { $in: { $select: 'meta.address' } } } };
+  const mine = { where: { kind: K.reaction, author: dan.identity, 'body.subject': { $in: { $select: 'meta.uri' } } } };
   assert.deepEqual(s.page({ where, include: [mine] }).included!.map((e) => e.id), [like.id]);
   // Other conditions apply, those beside $in too, and accept.
   const others = { where: { ...KEYS.where, slot: { $in: { $select: 'key' }, $nin: [ana.issue(0).slot] } } };
@@ -423,7 +424,12 @@ test('an include is a lookup: each value finds one address or record (05 §2.9)'
   bad({ where: { slot: '', author: page } }, /names one kind/);
   bad({ where: { kind: { $in: [PROFILE_KIND] }, slot: '', author: page } }, /names one kind/);
   bad({ where: { kind: PROFILE_KIND, slot: '', author: page, space: { $exists: true } } }, /names one space/);
-  bad({ where: { kind: POST_KIND, 'body.mentions': page } }, /not body.mentions/);
+  bad({ where: { kind: K.reaction, 'body.subject': page } }, /names one author/);
+  bad({ where: { author: ana.identity, 'body.subject': page } }, /names one kind/);
+  bad({ where: { kind: POST_KIND, author: ana.identity, 'body.quote': page } }, /post's aren't made so from body.quote/);
+  bad({ where: { kind: K.reaction, author: ana.identity, 'body.mentions': page } }, /reaction's aren't made so from body.mentions/);
+  bad({ where: { kind: KEY_KIND, author: ana.identity, 'body.publicKey': page } }, /key's aren't made so from body.publicKey/);
+  bad({ where: { kind: POST_KIND, 'meta.bytes': page } }, /not meta.bytes/);
   bad({ where: { kind: K.follow, slot: page } }, /names one author/);
   bad({ where: { kind: PROFILE_KIND } }, /has one condition/);
   bad({ where: { author: page, slot: page, kind: PROFILE_KIND } }, /has one condition/);

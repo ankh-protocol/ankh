@@ -11,11 +11,13 @@ import {
   definitionBytes,
   rawCid,
   cidOf,
-  formatAddress,
   kindOf,
   POST_DEFINITION,
+  REACTION_DEFINITION,
+  slotFrom,
   Store,
   timestamp,
+  uriOf,
   type AnkhRecord,
   type Definition,
 } from '../../ref/src/index.ts';
@@ -27,9 +29,8 @@ const path = process.argv[3] ?? '/tmp/opencode/ankh-bench.db';
 for (const suffix of ['', '-wal', '-shm']) rmSync(path + suffix, { force: true });
 
 const statement: Definition = (({ slot: _, ...post }) => ({ ...post, name: 'statement', storage: 'regular' }) as Definition)(POST_DEFINITION);
-const reaction: Definition = { name: 'reaction', storage: 'addressable', slot: { type: 'address' }, body: { type: 'object', fields: { content: { type: 'string', max: 64 } } } };
 const follow: Definition = { name: 'follow', storage: 'addressable', slot: { type: 'identity' }, body: { type: 'object', fields: {} } };
-const KIND = { statement: kindOf(statement), reaction: kindOf(reaction), follow: kindOf(follow), post: kindOf(POST_DEFINITION) };
+const KIND = { statement: kindOf(statement), reaction: kindOf(REACTION_DEFINITION), follow: kindOf(follow), post: kindOf(POST_DEFINITION) };
 
 const backend = new SqliteBackend(path);
 const store = new Store(() => T0 + 1e12, { backend, maxRead: { page: 5_000, set: 50_000 } });
@@ -37,7 +38,7 @@ const store = new Store(() => T0 + 1e12, { backend, maxRead: { page: 5_000, set:
 store.accepts = () => true;
 const owner = makeIdentity('bench/owner');
 store.publish(owner.issue(0));
-for (const d of [statement, reaction, follow]) {
+for (const d of [statement, follow]) {
   const r = store.addDefinition(kindOf(d), definitionBytes(d));
   if (!r.ok) throw new Error(`definition refused: ${JSON.stringify(r)}`);
 }
@@ -81,7 +82,8 @@ backend.transaction(() => {
     } else if (r < 95) {
       const target = posts[posts.length - 1 - Math.floor(Math.min(posts.length, 500) * random() ** 4)]!;
       reactions.set(target, (reactions.get(target) ?? 0) + 1);
-      store.put(make({ author: author(), kind: KIND.reaction, published: timestamp(t), updated: timestamp(t), slot: formatAddress(target.author, target.kind, target.id), body: { content: '+' } } as never));
+      const body = { subject: uriOf(target), reactions: ['❤️'] };
+      store.put(make({ author: author(), kind: KIND.reaction, published: timestamp(t), updated: timestamp(t), slot: slotFrom(REACTION_DEFINITION, { author: '', body })!, body } as never));
     } else {
       store.put(make({ author: author(), kind: KIND.follow, published: timestamp(t), updated: timestamp(t), slot: authors[rand(AUTHORS)]!, body: {} } as never));
     }
@@ -99,7 +101,6 @@ backend.transaction(() => {
   }
 });
 const popular = [...reactions].sort((a, b) => b[1] - a[1])[0]![0];
-const popularAddress = formatAddress(popular.author, popular.kind, popular.id);
 
 function time(name: string, f: () => unknown, runs = 20) {
   f();
@@ -119,8 +120,8 @@ time('the latest statements, 50', () => store.page({ where: { kind: KIND.stateme
 time('a topic, 50', () => store.page({ where: { kind: KIND.statement, 'body.topics': 'quantum' }, limit: 50 }));
 time('two topics at once, 50', () => store.page({ where: { kind: KIND.statement, 'body.topics': { $all: ['quantum', 'chess'] } }, limit: 50 }));
 time('a home feed: a join on 300 follows, 50', () => store.page({ where: { kind: KIND.statement, author: { $in: follows } }, limit: 50 }));
-time('the reactions to a post', () => store.page({ where: { kind: KIND.reaction, slot: popularAddress } }));
-time('count the reactions to a post, with registers', () => store.tally({ where: { kind: KIND.reaction, slot: popularAddress } }));
+time('the reactions to a post', () => store.page({ where: { kind: KIND.reaction, 'body.subject': uriOf(popular) } }));
+time('count the reactions to a post, with registers', () => store.tally({ where: { kind: KIND.reaction, 'body.subject': uriOf(popular) } }));
 time('count an author\'s statements', () => store.tally({ where: { kind: KIND.statement, author: authors[1]! } }), 5);
 time('full text, 20', () => store.page({ where: { $text: 'lattice falcon' }, limit: 20 }), 5);
 time('full text, best first, 20', () => store.page({ where: { kind: KIND.statement, $text: 'lattice falcon coffee' }, sort: { 'meta.score': -1 }, limit: 20 }), 5);

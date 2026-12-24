@@ -29,12 +29,14 @@ Use these names, types and indexes for these meanings, and not for others:
 | `name` | `string` | `prefix`, `text` | Name of a person, group or thing; a file's, with its extension (§3). |
 | `summary` | `string` | `text` | A sentence or two about it. |
 | `mentions` | `array` of URI, `unique` | `exact` | People named, by URI (§8); clients notify them. |
-| `facets` | `array` of facets (§8) | | Mentions, links and topics in `content`, by code points. |
+| `facets` | `array` of facets (§8) | | Mentions, links, topics and custom emoji in `content`, by code points. |
+| `emojis` | `array` of `emoji` (§3.1) | | Custom emoji that `facets` or `reactions` name. |
 | `topics` | `array` of `string`, `unique` | `exact` | Hashtags: lowercase, no `#`. |
 | `parent` | URI (§4) | `exact` | What this directly answers. |
 | `ancestors` | `array` of URI, `unique` | `exact` | Everything above it in its thread, first first, `parent` last. |
 | `depth` | `integer`, `min` 1 | `exact`, `sort` | How far below the first of its thread: 1 for a reply to it. |
 | `quote` | URI | `exact` | What it quotes. |
+| `subject` | URI | `exact` | The one thing this is about, from which its slot is made (§4). |
 | `refs` | `array` of `{uri, id, relays, protocol}` (§4) | | The versions seen of what it names, and where to find them. |
 | `language` | `string` | `exact` | BCP 47 tag ([RFC 5646](https://www.rfc-editor.org/rfc/rfc5646)) of `content`: `en`, `pt-BR`. |
 | `contentWarning` | `string` | | Why to hide `content`; empty for no reason. |
@@ -48,9 +50,9 @@ Use these names, types and indexes for these meanings, and not for others:
 | `amount` | `integer` | `exact` | Money, in the smallest unit of `currency`. |
 | `currency` | `string` | `exact` | `msat` (millisatoshis) or ISO 4217 (`USD`, in cents). |
 
-A reply SHOULD name its parent's author in `mentions`, so they are told
-([04 §7.3](04-records.md#73-posts-and-comments)): a URI's author isn't a value
-of its own.
+What answers something, or is about it (`parent`, `subject`), SHOULD name its
+author in `mentions`, so they are told ([13](13-social.md)): a URI's author
+isn't a value of its own.
 
 Typical constraints:
 
@@ -61,6 +63,7 @@ Typical constraints:
   "mentions": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 256, "unique": true, "index": ["exact"] },
   "topics": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[\\p{Ll}\\p{Lo}\\p{N}_]+" }, "max": 32, "unique": true, "index": ["exact"] },
   "parent": { "type": "url", "max": 2048, "index": ["exact"] },
+  "subject": { "type": "url", "max": 2048, "index": ["exact"] },
   "ancestors": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 32, "unique": true, "index": ["exact"] },
   "refs": {
     "type": "array",
@@ -136,9 +139,9 @@ enough to load unasked. One that isn't makes its record invalid
   `name` as a path, or run or open a file without the reader asking.
 
 Declare `avatar` for a picture always shown small (an avatar, an icon),
-`image` for any other single picture (a banner), and `media`, a union whose
-`variant` says which, for a list of files. Fields are named for what they
-hold.
+`emoji` for a custom emoji (§3.1), `image` for any other single picture (a
+banner), and `media`, a union whose `variant` says which, for a list of files.
+Fields are named for what they hold.
 
 Whether files may be encrypted, a kind says by `secret`: optional, as here, if
 its records can be public or in a space, like posts; required, in every
@@ -190,6 +193,22 @@ everyone, like a profile's.
         }
       },
       "required": ["url", "type", "cid", "size", "width", "height", "thumbhash"]
+    },
+    "emoji": {
+      "type": "object",
+      "fields": {
+        "url": { "type": "url", "max": 2048 },
+        "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
+        "cid": { "type": "cid" },
+        "size": { "type": "integer", "min": 1, "max": 131072 },
+        "secret": { "type": "key", "role": ["file"] },
+        "width": { "type": "integer", "min": 1 },
+        "height": { "type": "integer", "min": 1 },
+        "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
+        "alt": { "type": "string", "max": 4000 },
+        "name": { "type": "string", "min": 1, "max": 64, "pattern": "[\\p{L}\\p{M}\\p{N}_\\-]+" }
+      },
+      "required": ["url", "type", "cid", "size", "width", "height", "thumbhash", "name"]
     },
     "media": {
       "type": "union",
@@ -263,7 +282,8 @@ everyone, like a profile's.
     "type": "object",
     "fields": {
       "icon": { "type": "ref", "to": "avatar" },
-      "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 }
+      "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 },
+      "emojis": { "type": "array", "of": { "type": "ref", "to": "emoji" }, "max": 32 }
     }
   }
 }
@@ -290,6 +310,30 @@ everyone, like a profile's.
 ]
 ```
 
+### 3.1 Custom emoji
+
+A **custom emoji** is a small picture in the place of a character. It is an
+`avatar` with a `name`, and in `emojis`, up to 32 of them:
+
+```json
+"emojis": [
+  { "name": "blobcat", "url": "https://emoji.example/blobcat.webp", "type": "image/webp", "cid": "bafkrei…", "size": 8412, "width": 128, "height": 128,
+    "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI", "alt": "A round yellow cat" }
+]
+```
+
+- **Its `cid` is which emoji it is.** An `emoji` facet (§8) and a reaction
+  ([13 §4](13-social.md#4-reactions)) name it by that, never by `name`, which
+  many may share. Of entries with the same `cid`, the first counts.
+- `name`: letters, digits, `_` and `-`. In `content` it's written `:name:`,
+  under its facet, which is what readers see until it loads, and in clients
+  that don't show custom emoji.
+- Clients show it as tall as the text around it, and MAY show a post of
+  nothing else larger. They SHOULD let readers turn off those that move.
+- Encrypted ones, in a space or a message, each have a `cid` of their own, as
+  their `secret` differs ([06 §5](06-encryption.md#5-encrypted-files)). To use
+  one again, copy the entry whole.
+
 ## 4. Storage, references and slots
 
 - **Make kinds addressable** by default. Regular only when records must
@@ -315,15 +359,20 @@ everyone, like a profile's.
   A record's own people (its author, a space's members, the identity a
   follow is of) are `identity`. The people a body talks about are URIs, in
   `mentions`, so an account elsewhere is named as an Ankh identity is.
-- **A kind about one target** (follow, reaction, repost, report) puts the
-  target's identity or address in the slot, so there's one per author per
-  target and deleting undoes it ([04 §3.2](04-records.md#32-definitions)).
-  Targets are people or records, not both: two report kinds.
+- **A kind about one target** has one record per author and target, and
+  deleting it undoes it ([04 §3.2](04-records.md#32-definitions)):
+  - If the target can only be an identity, or only a kind, it's the slot: a
+    follow, a space's member, `kind-info`.
+  - If it can be anything with a URI, it's in `subject`, and the slot is a
+    `cid` made `from` `["body.subject"]`: reactions, reposts, reports. One kind
+    is for people, records and the rest of the web alike. The URI itself may
+    not fit a slot.
 
 | Pattern | Slot | Examples |
 | --- | --- | --- |
 | One per author | `""` | profiles, settings, relay lists |
 | Named | author's choice; for links, a pattern like `[a-z0-9]+(-[a-z0-9]+)*` | articles, lists |
+| One per target | the target's identity; or made from `subject` | follows; reactions, reposts |
 | New each time | random, unique among the author's slots of the kind | posts, comments, messages |
 
 **New-each-time slots** SHOULD be 13 random characters from lowercase
@@ -333,7 +382,7 @@ Reusing one overwrites a record ([04 §4.1](04-records.md#41-addresses)).
 ## 5. Indexes
 
 - `exact`: `mentions`, `topics`, and every URI queries follow (`parent`,
-  `ancestors`, `quote`…). Never `refs`.
+  `ancestors`, `quote`, `subject`…). Never `refs`.
 - `prefix` + `text`: names, titles. `text`: `content`, `summary`.
 - `exact` what people filter by (`topics`, `start`, `amount`); add `sort` for
   what they sort by. Nothing else: indexes cost every relay and can't change
@@ -347,7 +396,7 @@ hashes, slugs, foreign IDs. Never for human text.
 ## 7. Kinds over time
 
 - Publish a `kind-info` for every kind
-  ([04 §7.2](04-records.md#72-kind-information)): `title`, `summary`, field
+  ([04 §7.1](04-records.md#71-kind-information)): `title`, `summary`, field
   meanings, `fallback`.
 - Kinds never change. To change one: new definition, `replaces` ↔
   `replacedBy`, then `deprecated`. Read both with
@@ -358,9 +407,9 @@ hashes, slugs, foreign IDs. Never for human text.
 
 ## 8. Facets
 
-**`content` stays plain text; `facets` mark ranges of it**: mentions, links
-and topics, as Bluesky's facets do. A client that knows none shows the text
-as it is.
+**`content` stays plain text; `facets` mark ranges of it**: mentions, links,
+topics and custom emoji, as Bluesky's facets do. A client that knows none shows
+the text as it is.
 
 | Member | Type | Meaning |
 | --- | --- | --- |
@@ -372,13 +421,19 @@ as it is.
 | `mention` | `uri` | A person, by the URI in `mentions`. |
 | `link` | `uri` | A link: a web page, or a record by its `ankh:` URI. |
 | `topic` | `topic` | A hashtag, as in `topics`. |
+| `emoji` | `cid` | A custom emoji (§3.1), by its `cid` in `emojis`. Its picture is shown in place of the text. |
+
+A kind has the variants whose fields it has: messages, which have no `mentions`
+or `topics`, take only `link` and `emoji`
+([06 §4](06-encryption.md#4-messages)).
 
 A client shows a facet only if, in order:
 
 1. it starts where the one before it ends or later, so facets are sorted
    and don't overlap;
 2. it ends after it starts, and within `content`;
-3. a mention's `uri` is in `mentions`, a topic's `topic` in `topics`.
+3. a mention's `uri` is in `mentions`, a topic's `topic` in `topics`, an
+   emoji's `cid` in `emojis`.
 
 It shows the text of any other as plain text. Relays can't check these
 rules, since a definition relates no field to another, so a record that
