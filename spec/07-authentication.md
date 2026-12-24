@@ -47,7 +47,7 @@ Authorization: Ankh eyJhdXRob3Ii….l3Vh…
 ```
 
 `expires` is at most 10 minutes after `published`. The record is never
-published: relays refuse it ([02 §3.11](02-definitions.md#311-publish)).
+published: relays refuse it ([02 §3.12](02-definitions.md#312-publish)).
 
 ## 2. The token
 

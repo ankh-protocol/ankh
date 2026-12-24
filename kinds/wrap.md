@@ -5,6 +5,11 @@ Carries one record, sealed to one reader
 ([01 §6](../spec/01-records.md#6-records-by-nobody)), so relays see whom it's
 for and the kind of record in it, not who sent it or what it says.
 
+It's for reaching someone, once. It costs a public-key ciphertext for each
+reader, and shows relays who receives, and when. So what goes on, such as a
+conversation, has a wrap to start it, with a secret, and none after
+([Room](room.md)).
+
 | Kind | `wrap` |
 | --- | --- |
 | Id | `bafkreicgydnwckku547bccwn4ncantvhab3xbqq3sm64xjmwglfjhclxgm` |
@@ -23,7 +28,7 @@ for and the kind of record in it, not who sent it or what it says.
   "published": "2026-12-20T09:41:07.000Z",
   "body": {
     "to": "did:key:uoCQ1CJy…dKsw",
-    "kind": "<message>",
+    "kind": "<room>",
     "key": "bafkreid7…",
     "ciphertext": "…"
   },
@@ -44,7 +49,7 @@ name the kind inside, or always expire. Signers open it just the same.
 | `ciphertext` | `sealed` | yes | The record, sealed |
 
 - `kind`: that of the record inside, so a reader can fetch only wraps it
-  understands: `{"kind": <wrap>, "body.kind": <message>}`. Relays see it too,
+  understands: `{"kind": <wrap>, "body.kind": <room>}`. Relays see it too,
   so a kind meant for wraps SHOULD be broad, and say what's particular in its
   body.
 - `published` SHOULD be when it's made, less a random 0 to 48 hours, so it
@@ -75,14 +80,16 @@ wraps of the same record are one.
 Relays can't see who signed the record inside, so they take wraps of one from a
 compromised key. The reader is the one to freeze it: one they didn't have
 before SHOULD be shown as unverified
-([03 §8](../spec/03-keys.md#8-what-relays-and-clients-do)). It may be an old message, on
+([03 §8](../spec/03-keys.md#8-what-relays-and-clients-do)). It may be an old one, on
 a new device, or a thief's.
 
 ## Deleting
 
-Only `to` may delete a wrap ([04 §5](../spec/04-versions.md#5-deletion)),
-which takes it off relays once read, or all of theirs at once
-([04 §5.1](../spec/04-versions.md#51-deleting-everything)). As `published` is up to 48
+Only `to` may delete a wrap ([04 §5](../spec/04-versions.md#5-deletion)), or
+all of theirs at once
+([04 §5.1](../spec/04-versions.md#51-deleting-everything)). Clients MUST NOT
+delete one only because it was read: the user's other devices, and their next,
+get what's in it from there. As `published` is up to 48
 hours early, deleting all of theirs also stops some wraps sent in the 48 hours
 after. A deletion of one is signed and public: it shows that `to` deleted that
 id, not that it was a wrap. The sender can't take one back.
@@ -98,7 +105,7 @@ id, not that it was a wrap. The sender can't take one back.
 
 Each wrap is sealed alone, so readers learn of each other only from the
 record inside.
-A short message, wrapped, is about 4.7 KB
+A room of two people, wrapped, is about 4.7 KB
 ([Sizes](../docs/rationale.md#sizes)).
 
 ## Definition

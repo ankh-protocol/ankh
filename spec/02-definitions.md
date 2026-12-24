@@ -84,10 +84,11 @@ belong to nobody. What people need to know of one goes in
 | `expires`, `maxLifetime` (§3.6) | no | Whether they expire, and when at the latest | `optional`, no limit |
 | `deleters` (§3.7) | no | Who may delete them | the author |
 | `readers` (§3.8) | no | Who may read them | anyone |
-| `author` (§3.9) | no | Who writes them | anyone |
-| `space` (§3.10) | no | Whether they're in a space | `optional` |
-| `publish` (§3.11) | no | What relays do with one | `store` |
-| `scope`, `confirm` (§3.12) | no | What signers ask | nothing more |
+| `unlisted` (§3.9) | no | What one must know to find them | nothing |
+| `author` (§3.10) | no | Who writes them | anyone |
+| `space` (§3.11) | no | Whether they're in a space | `optional` |
+| `publish` (§3.12) | no | What relays do with one | `store` |
+| `scope`, `confirm` (§3.13) | no | What signers ask | nothing more |
 
 There are no others. A definition with one is invalid.
 
@@ -196,7 +197,28 @@ a record holds at these paths (§4), 1 to 8 of them. Absent: anyone.
 It keeps records from a relay's other users, not from the relay. What relays
 shouldn't read either is encrypted ([11](11-encryption.md)).
 
-### 3.9 `author`
+### 3.9 `unlisted`
+
+```json
+"unlisted": "body.locator"
+```
+
+Its records are found only by a filter that names the value they have at this
+path (§4), as well as their kind ([06 §12.1](06-queries.md#121-unlisted-records)).
+Whoever knows the value may read them, without saying who they are, and relays
+don't tell anyone else that they exist.
+
+- The path is to a required field of the body, of type `string` or `cid`,
+  indexed `exact`.
+- Only with `space` `forbidden`, and not with `readers`.
+- The value is the only thing that keeps the records from others, so it MUST be
+  one that nobody could guess: 32 random bytes, or a hash of such. The relay
+  knows it.
+
+It's for people who share a secret and don't want relays to know who they are,
+as in a [Room](../kinds/room.md).
+
+### 3.10 `author`
 
 | Value | Its records are by |
 | --- | --- |
@@ -209,7 +231,7 @@ given, as a record without an author has nobody to edit, place or delete it. It
 excludes everything about an author or a signer: `scope`, `confirm`,
 `encrypted` fields, fields with `deletes`, and the path `author`.
 
-### 3.10 `space`
+### 3.11 `space`
 
 | Value | Its records are |
 | --- | --- |
@@ -218,7 +240,7 @@ excludes everything about an author or a signer: `scope`, `confirm`,
 | `required` | in a space |
 | `self` | each the space it's in: its `space` is its own address. Only in an addressable kind. |
 
-### 3.11 `publish`
+### 3.12 `publish`
 
 What a relay does with one that is published to it:
 
@@ -226,9 +248,9 @@ What a relay does with one that is published to it:
 | --- | --- |
 | `store` (default) | keeps it |
 | `pass` | sends it to live subscribers, and doesn't keep it ([04 §4](04-versions.md#4-expiration)) |
-| `refuse` | refuses it: the kind is only for use elsewhere, as `auth` records are in requests and messages are in wraps |
+| `refuse` | refuses it: the kind is only for use elsewhere, as `auth` records are in requests and messages are in room records |
 
-### 3.12 `scope` and `confirm`
+### 3.13 `scope` and `confirm`
 
 Both are for signers ([12 §2.4](12-signers.md#24-sign)), who ask people before they sign.
 
@@ -253,8 +275,9 @@ the top of the record, as queries do ([06 §2](06-queries.md#2-filters)):
 | Member | Takes |
 | --- | --- |
 | `readers`, `deleters`, `target`'s `author` (§6.2) | Paths to identities: `author`, not in a kind with `author` `null`; `slot`, of type `identity`; or a field of type `identity`, or an array of them |
+| `unlisted` (§3.9) | A field of type `string` or `cid` |
 | `from` (§3.3) | `author`; `space`, not in a kind with `space` `self`; or any field |
-| `scope` (§3.12) | `slot`; or a field of type `string` or `url` |
+| `scope` (§3.13) | `slot`; or a field of type `string` or `url` |
 | `to`, `key`, `kind` (§5.18, §5.19) | `slot`, or a required field, of the type given there |
 
 Paths in one list are unique. `required`, `requiredAny` and `tag` aren't paths:
@@ -746,6 +769,7 @@ go, and what each needs or excludes beside it. The schema can't state those.
       "author": { "type": "string", "values": ["owner", "null"] },
       "types": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
       "readers": { "type": "array", "of": { "type": "string", "max": 69 }, "min": 1, "max": 8, "unique": true },
+      "unlisted": { "type": "string", "max": 69 },
       "scope": { "type": "array", "of": { "type": "string", "max": 69 }, "max": 8, "unique": true },
       "confirm": { "type": "boolean" }
     },

@@ -86,12 +86,20 @@ matches it, and by no other. If none does, the relay refuses it, as `refused`.
 | `history` | Days it keeps old versions after they're replaced, at least, or `"forever"`: as long as their address | as [04 §2](04-versions.md#2-storing-versions) says |
 
 - As anywhere, a filter that names no space matches only public records
-  ([06 §2.3](06-queries.md#23-spaces-and-readers)). A relay that takes records
+  ([06 §2.3](06-queries.md#23-spaces-readers-and-unlisted-records)). A relay that takes records
   in spaces has rules that name them.
 - **Whatever its rules say**, a relay takes these from an identity whose key
   records it holds: records of kinds `deletion` and `homes`
   ([09 §2](09-homes.md#2-finding-them)), and key records that revoke a key.
 - A relay that takes an author's records MUST take their key records.
+- **A place it keeps, it keeps for all who know it.** Once a relay holds a
+  record by nobody of an unlisted kind
+  ([02 §3.9](02-definitions.md#39-unlisted)), it SHOULD take others of that kind
+  with the same value without authentication, challenge or `authors`. So people
+  in one conversation needn't say who they are, or all be let in. The rule's
+  other members still apply. To bound it, a relay counts them against whoever
+  published the first, or limits how much it takes at one value, by refusing
+  with `rate-limited`.
 - After `keep`, the relay may drop a record. That deletes nothing: it's taken
   again if someone publishes it. An address goes with all its versions, by the
   rule of its current one, counting from when the last of them arrived.

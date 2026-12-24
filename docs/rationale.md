@@ -405,7 +405,7 @@ Rejected: `anyOf`/`oneOf`, and untagged unions of the same JSON type.
 ### Kinds say when signers always ask
 
 **`confirm` in a definition has signers ask every time, whatever the user
-allowed** ([02 §3.12](../spec/02-definitions.md#312-scope-and-confirm),
+allowed** ([02 §3.13](../spec/02-definitions.md#313-scope-and-confirm),
 [12 §2.4](../spec/12-signers.md#24-sign)). `encryption-key`, `homes` and `key` have
 it.
 
@@ -977,6 +977,30 @@ The cost: a side of many channels, such as a signer with many apps, needs a
 subscription for each, as each has its own identity and a request
 authenticates one. Without `readers`, one subscription would cover them all
 ([to do](todo.md#requests)).
+
+### Unlisted records, for those who share a secret
+
+**A kind can name a field whose value one must know to find its records**
+([06 §12.1](../spec/06-queries.md#121-unlisted-records)).
+
+- `readers` needs readers named in the record, and a request signed by one, so
+  the relay knows who talks with whom. People who already share a secret can
+  show that they do by naming a value made from it, and nothing else.
+- Without it, `{"kind": "<room-record>"}` would list every private conversation
+  on a relay, with its ciphertexts, for anyone to count, date and keep.
+- It must be named outright. If a range or `$exists` found them, values could be
+  searched for.
+- It's in the protocol, as relays enforce it. What the value is made from isn't.
+
+**A relay that keeps such a place takes records there from anyone who knows it**
+([08 §1.1](../spec/08-policy.md#11-which-records-it-takes)). Otherwise each
+member would have to be let in by each relay, or authenticate as an identity
+made for it: 12 KB and a slow signature a head. The relay limits the place
+instead, or whoever opened it.
+
+Rejected: `readers` naming an identity that all in a conversation share, whose
+key they all hold. Every request would be signed, each room would cost a root
+and a key record, and a subscription to each, as a request authenticates one.
 
 ## Authentication and relay policy
 
@@ -1950,6 +1974,81 @@ signature, ids and keys, which hardly compress, and padding to a power of two
 usually undoes the rest: a 500-character message is padded to 2 KB either
 way.
 
+### Wraps start conversations, and don't carry them
+
+**A wrap brings each member a room's secret. All they say after is one record
+each, under that secret** ([Room](../kinds/room.md)).
+
+- NIP-17 wraps every message for every reader. A group of 20 costs 20 records of
+  4.7 KB for "ok", each a post-quantum ciphertext. A room record is
+  3.1 KB, once.
+- Each wrap names its reader, so relays see how often someone is written to, and
+  when. They see that a room was started with someone once.
+- Clients subscribe to a room, not to a pile of wraps that a signer has to open
+  one by one to know what is in them. A new device asks the signer once a room.
+- One order, one place: a room's relays hold all of it, so nobody misses what one
+  reader's homes refused.
+
+### A room has one secret, not a ratchet
+
+**Everyone in a room, on every device, has the same secret until its members
+change** ([The secret](../kinds/room.md#the-secret)). There is no forward
+secrecy.
+
+- A ratchet, as Signal's or MLS's, gives each device keys of its own that change
+  with each message or commit. So devices have state that mustn't be lost, copied
+  or fall behind; groups agree on one order of changes, with no server to give
+  it; and people publish keys to be used once. In Ankh each app someone uses
+  would be another such device.
+- People expect a new device to have their old messages. If it can get them, so
+  can whoever takes its keys, so a ratchet protects those who don't keep
+  history. `expires` protects both.
+- An app needs HKDF, one cipher and a hash to take part. Private messages that
+  few apps can do are ones that people send elsewhere, unencrypted.
+- A new version with a new secret does what matters most: who has left stops
+  reading, and a leak is ended.
+- Encryption is as post-quantum as the wraps that carry the secret: with no
+  public keys in it, a room record gives a quantum computer nothing.
+
+Rejected: a secret for each message, made from the last by hashing, which needs
+all to be read in order and gives little when the first secret is kept.
+
+### A group has one owner
+
+**Only whoever made a group changes it**
+([Changing it](../kinds/room.md#changing-it)).
+
+- It's a record at an address, whose versions already have one author, an order
+  and `prev`. Everyone who has the same versions agrees which is current.
+- If several could change it, two could at once, each removing the other, or one
+  adding whom another removes. Each answer to that is a protocol of its own:
+  roles, an order all accept, and a way to show who was allowed what, when.
+  Groups that need it are communities ([to do](todo.md#communities)).
+- The cost: when the owner is gone, nobody can be added or removed. A new group
+  with the same people takes one tap.
+
+Between two people there's no owner. Each may make a room with the other, and
+the later counts, so neither waits for the other, nor loses anything.
+
+### What is said in a room is signed
+
+**A room record holds an ordinary signed record**
+([Room record](../kinds/room-record.md)).
+
+- All members have the key, so only a signature says which of them wrote
+  something.
+- It's checked like any other, edits are versions, and any kind can be made for
+  rooms. The `locator` in it keeps members from moving it to another room.
+- So it can be shown to others, as with wraps. Relays see no signature.
+
+**Members' names aren't on the outside**, nor a count of them: a record is by
+nobody, for a place nobody else can name. What relays could still learn is how
+many write, from their addresses.
+
+**Deleting off relays takes an identity made for the room**, since only an author
+or a deleter may, and nobody is the author. It's optional: it costs a key
+record, and tells the relay which records are one person's.
+
 ### A site names a manifest
 
 **A site's record names a manifest by CID; the manifest, a file like the
@@ -2014,7 +2113,8 @@ the last, as NIP-5A's `A` does, since following `copiedFrom` finds it.
 | --- | --- |
 | A short post, signed with Falcon-512 | 1.3 KB |
 | A key record, signed by the root | 12 KB, fetched once per key |
-| A short message, wrapped | 4.7 KB, per reader |
+| A room of two people, wrapped | 4.7 KB, per member, once |
+| A short message in a room | 3.1 KB, however many read it |
 | A Nostr note, for comparison | 0.5 KB |
 
 Measured from the [test vectors](../ref/vectors/).

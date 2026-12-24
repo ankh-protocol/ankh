@@ -2907,16 +2907,185 @@
       }
     },
     {
+      "name": "room (the spec's)",
+      "definition": {
+        "name": "room",
+        "storage": "addressable",
+        "slot": {
+          "type": "string",
+          "min": 1,
+          "max": 256
+        },
+        "publish": "refuse",
+        "space": "forbidden",
+        "expires": "forbidden",
+        "readers": [
+          "body.members"
+        ],
+        "types": {
+          "avatar": {
+            "type": "object",
+            "fields": {
+              "url": {
+                "type": "url",
+                "max": 2048
+              },
+              "type": {
+                "type": "string",
+                "max": 64,
+                "pattern": "image/[a-z0-9.+\\-]+"
+              },
+              "cid": {
+                "type": "cid"
+              },
+              "size": {
+                "type": "integer",
+                "min": 1,
+                "max": 131072
+              },
+              "secret": {
+                "type": "key",
+                "role": [
+                  "file"
+                ]
+              },
+              "width": {
+                "type": "integer",
+                "min": 1
+              },
+              "height": {
+                "type": "integer",
+                "min": 1
+              },
+              "thumbhash": {
+                "type": "base64url",
+                "min": 23,
+                "max": 48
+              },
+              "alt": {
+                "type": "string",
+                "max": 4000
+              }
+            },
+            "required": [
+              "url",
+              "type",
+              "cid",
+              "size",
+              "secret",
+              "width",
+              "height",
+              "thumbhash"
+            ]
+          }
+        },
+        "body": {
+          "type": "object",
+          "fields": {
+            "secret": {
+              "type": "base64url",
+              "min": 43,
+              "max": 43
+            },
+            "members": {
+              "type": "array",
+              "of": {
+                "type": "identity"
+              },
+              "min": 1,
+              "max": 64,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
+            },
+            "relays": {
+              "type": "array",
+              "of": {
+                "type": "url",
+                "max": 2048
+              },
+              "min": 1,
+              "max": 3,
+              "unique": true
+            },
+            "name": {
+              "type": "string",
+              "min": 1,
+              "max": 128
+            },
+            "avatar": {
+              "type": "ref",
+              "to": "avatar"
+            }
+          },
+          "required": [
+            "secret",
+            "members",
+            "relays"
+          ],
+          "closed": false
+        }
+      },
+      "id": "bafkreiaixmq4m7jv2ns25kb3uniokkofb57d7fghol25damno4pjvsrsga",
+      "indexes": {
+        "body.members": [
+          "exact"
+        ]
+      }
+    },
+    {
+      "name": "room-record (the spec's)",
+      "definition": {
+        "name": "room-record",
+        "storage": "regular",
+        "author": "null",
+        "space": "forbidden",
+        "deleters": [
+          "body.deleter"
+        ],
+        "unlisted": "body.locator",
+        "body": {
+          "type": "object",
+          "fields": {
+            "locator": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9_\\-]{43}",
+              "index": [
+                "exact"
+              ]
+            },
+            "deleter": {
+              "type": "identity"
+            },
+            "ciphertext": {
+              "type": "base64url"
+            }
+          },
+          "required": [
+            "locator",
+            "ciphertext"
+          ]
+        }
+      },
+      "id": "bafkreibsebfg5z4bamqikdmtwadkdz5dg343ytfsgman67zskiehzy6yke",
+      "indexes": {
+        "body.locator": [
+          "exact"
+        ]
+      }
+    },
+    {
       "name": "message (the spec's)",
       "definition": {
         "name": "message",
-        "storage": "regular",
+        "storage": "addressable",
+        "slot": {
+          "type": "string",
+          "min": 1
+        },
         "publish": "refuse",
         "space": "forbidden",
-        "readers": [
-          "author",
-          "body.to"
-        ],
         "types": {
           "image": {
             "type": "object",
@@ -3395,6 +3564,18 @@
                 "type": "union",
                 "tag": "variant",
                 "variants": {
+                  "mention": {
+                    "type": "object",
+                    "fields": {
+                      "uri": {
+                        "type": "url",
+                        "max": 2048
+                      }
+                    },
+                    "required": [
+                      "uri"
+                    ]
+                  },
                   "link": {
                     "type": "object",
                     "fields": {
@@ -3437,25 +3618,33 @@
         "body": {
           "type": "object",
           "fields": {
-            "to": {
-              "type": "array",
-              "of": {
-                "type": "identity"
-              },
-              "min": 1,
-              "max": 64,
-              "unique": true,
-              "index": [
-                "exact"
-              ]
+            "locator": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9_\\-]{43}"
             },
             "content": {
               "type": "string",
               "max": 100000
             },
+            "state": {
+              "type": "string",
+              "values": [
+                "deleted"
+              ],
+              "ratchet": true
+            },
             "parent": {
               "type": "url",
               "max": 2048
+            },
+            "mentions": {
+              "type": "array",
+              "of": {
+                "type": "url",
+                "max": 2048
+              },
+              "max": 64,
+              "unique": true
             },
             "media": {
               "type": "array",
@@ -3530,17 +3719,143 @@
             }
           },
           "required": [
-            "to",
+            "locator",
             "content"
           ]
         }
       },
-      "id": "bafkreihi22ivds63pudptf2ntqkxnc3wy6yyvt24fcak6uzzooir4vmb5y",
-      "indexes": {
-        "body.to": [
-          "exact"
-        ]
-      }
+      "id": "bafkreigclojwo7dn3eb4dbujdgu2vk5tjf7gafuinnxjen6xnzqqdnxvmu",
+      "indexes": {}
+    },
+    {
+      "name": "message-reaction (the spec's)",
+      "definition": {
+        "name": "message-reaction",
+        "storage": "addressable",
+        "slot": {
+          "type": "cid",
+          "from": [
+            "body.subject"
+          ]
+        },
+        "publish": "refuse",
+        "space": "forbidden",
+        "types": {
+          "emoji": {
+            "type": "object",
+            "fields": {
+              "url": {
+                "type": "url",
+                "max": 2048
+              },
+              "type": {
+                "type": "string",
+                "max": 64,
+                "pattern": "image/[a-z0-9.+\\-]+"
+              },
+              "cid": {
+                "type": "cid"
+              },
+              "size": {
+                "type": "integer",
+                "min": 1,
+                "max": 131072
+              },
+              "secret": {
+                "type": "key",
+                "role": [
+                  "file"
+                ]
+              },
+              "width": {
+                "type": "integer",
+                "min": 1
+              },
+              "height": {
+                "type": "integer",
+                "min": 1
+              },
+              "name": {
+                "type": "string",
+                "min": 1,
+                "max": 64,
+                "pattern": "[\\p{L}\\p{M}\\p{N}_\\-]+"
+              }
+            },
+            "required": [
+              "url",
+              "type",
+              "cid",
+              "size",
+              "secret",
+              "width",
+              "height",
+              "name"
+            ]
+          }
+        },
+        "body": {
+          "type": "object",
+          "fields": {
+            "locator": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9_\\-]{43}"
+            },
+            "subject": {
+              "type": "url",
+              "max": 2048
+            },
+            "reactions": {
+              "type": "array",
+              "of": {
+                "type": "string",
+                "min": 1,
+                "max": 128
+              },
+              "max": 16,
+              "unique": true
+            },
+            "emojis": {
+              "type": "array",
+              "of": {
+                "type": "ref",
+                "to": "emoji"
+              },
+              "max": 32
+            }
+          },
+          "required": [
+            "locator",
+            "subject",
+            "reactions"
+          ]
+        }
+      },
+      "id": "bafkreieo57fkxwcfidg5r5fojs7a4f52eqcmwo3jsmowmzv2iisb5tmgnm",
+      "indexes": {}
+    },
+    {
+      "name": "room-leave (the spec's)",
+      "definition": {
+        "name": "room-leave",
+        "storage": "regular",
+        "publish": "refuse",
+        "space": "forbidden",
+        "body": {
+          "type": "object",
+          "fields": {
+            "locator": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9_\\-]{43}"
+            }
+          },
+          "required": [
+            "locator"
+          ]
+        }
+      },
+      "id": "bafkreidh5qbnqr7avpd5y2t2ydz3dxmlkl4u3op74nu2wscw36cqzdb66q",
+      "indexes": {}
     },
     {
       "name": "site (the spec's)",
@@ -7645,6 +7960,98 @@
         ]
       },
       "reason": "definition.deleters: not author in a kind with author null, whose records are nobody's"
+    },
+    {
+      "name": "unlisted naming a field that isn't required",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {
+            "at": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            }
+          }
+        },
+        "space": "forbidden",
+        "unlisted": "body.at"
+      },
+      "reason": "definition.unlisted: body.at is not body. and a required field"
+    },
+    {
+      "name": "unlisted naming a field not indexed exact",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {
+            "at": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "at"
+          ]
+        },
+        "space": "forbidden",
+        "unlisted": "body.at"
+      },
+      "reason": "definition.unlisted: body.at is not of type string or cid, indexed exact"
+    },
+    {
+      "name": "unlisted in a kind whose records may be in a space",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {
+            "at": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            }
+          },
+          "required": [
+            "at"
+          ]
+        },
+        "unlisted": "body.at"
+      },
+      "reason": "definition.unlisted: only with space forbidden"
+    },
+    {
+      "name": "unlisted in a kind with readers",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {
+            "at": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            }
+          },
+          "required": [
+            "at"
+          ]
+        },
+        "space": "forbidden",
+        "readers": [
+          "author"
+        ],
+        "unlisted": "body.at"
+      },
+      "reason": "definition.unlisted: not with readers"
     },
     {
       "name": "readers naming no one",

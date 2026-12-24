@@ -172,9 +172,8 @@ A facet has `styles`, a `feature`, or both:
 | `topic` | `topic` | A hashtag, as in `topics`. |
 | `emoji` | `cid` | A custom emoji ([Custom emoji](media.md#custom-emoji)), by its `cid` in `emojis`. Its picture is shown in place of the text. |
 
-A kind has the variants whose fields it has: messages, which have no `mentions`
-or `topics`, take only `link` and `emoji`
-([Message](message.md)).
+A kind has the variants whose fields it has: messages, which have no `topics`,
+take all but `topic` ([Message](message.md)).
 
 A client goes through the facets in order, and skips one unless:
 

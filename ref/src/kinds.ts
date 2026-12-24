@@ -88,22 +88,24 @@ export interface Definition {
   types?: Record<string, Type>;
   expires?: 'forbidden' | 'optional' | 'required';
   maxLifetime?: number;
-  /** Who may delete its records, as paths to identities: `author`, `slot`, or in a regular kind a body field. The author, if absent; no one, if empty (02 §3.9, 04 §5). */
+  /** Who may delete its records, as paths to identities: `author`, `slot`, or in a regular kind a body field. The author, if absent; no one, if empty (02 §3.10, 04 §5). */
   deleters?: string[];
-  /** What relays do with a record of the kind published to them: `store` it (the default), only `pass` it to live subscribers, or `refuse` it (02 §3.11, 04 §4). */
+  /** What relays do with a record of the kind published to them: `store` it (the default), only `pass` it to live subscribers, or `refuse` it (02 §3.12, 04 §4). */
   publish?: 'store' | 'pass' | 'refuse';
-  /** Whether records of the kind are in a space: `optional` (the default), `forbidden`, `required`, or `self`, being the space they're in (02 §3.10, 10 §2). */
+  /** Whether records of the kind are in a space: `optional` (the default), `forbidden`, `required`, or `self`, being the space they're in (02 §3.11, 10 §2). */
   space?: 'optional' | 'forbidden' | 'required' | 'self';
   /**
    * `owner` if records of the kind are authored by the owner of their space
-   * (02 §3.9, 10 §3); `null` if by nobody, `did:null:null`, unsigned (01 §6).
+   * (02 §3.10, 10 §3); `null` if by nobody, `did:null:null`, unsigned (01 §6).
    */
   author?: 'owner' | 'null';
   /** Who may read its records, the only ones relays serve them to, as paths to identities. Anyone, if absent (02 §3.8, 06 §12). */
   readers?: string[];
-  /** Paths to the values signers ask about and permissions narrow to: `slot`, or body fields (02 §3.12, 12 §2.4). */
+  /** The path to a value that a filter must name to find its records (02 §3.9, 06 §12.1). Anyone who knows it may read them. */
+  unlisted?: string;
+  /** Paths to the values signers ask about and permissions narrow to: `slot`, or body fields (02 §3.13, 12 §2.4). */
   scope?: string[];
-  /** `true` if signers ask the user every time they sign one, whatever was allowed (02 §3.12, 12 §2.4). */
+  /** `true` if signers ask the user every time they sign one, whatever was allowed (02 §3.13, 12 §2.4). */
   confirm?: boolean;
 }
 
@@ -180,6 +182,7 @@ export const DEFINITION_SCHEMA: Pick<Definition, 'body'> & { types: Record<strin
       author: { type: 'string', values: ['owner', 'null'] },
       types: { type: 'map', of: { type: 'ref', to: 'type' }, max: 64 },
       readers: { type: 'array', of: { type: 'string', max: 69 }, min: 1, max: 8, unique: true },
+      unlisted: { type: 'string', max: 69 },
       scope: { type: 'array', of: { type: 'string', max: 69 }, max: 8, unique: true },
       confirm: { type: 'boolean' },
     },
@@ -754,30 +757,116 @@ export const REPOST_DEFINITION: Definition = {
   },
 };
 
+/** kinds/room.md: the bytes of a room's secret or locator, 32, in base64url: 43 characters. */
+const LOCATOR: Type = { type: 'string', pattern: '[A-Za-z0-9_\\-]{43}' };
+
 /**
- * kinds/message.md: a private message to up to 64 people, carried only in wraps: never
- * published by itself. `parent` is the URI of the message it answers.
+ * kinds/room.md: a room, a conversation of up to 64 people: who is in it, and
+ * the secret that opens it. It goes to each of them in a wrap, never published
+ * by itself. Its slot is the other person of a chat between two, or random.
  */
-export const MESSAGE_DEFINITION: Definition = {
-  name: 'message',
-  storage: 'regular',
+export const ROOM_DEFINITION: Definition = {
+  name: 'room',
+  storage: 'addressable',
+  slot: { type: 'string', min: 1, max: 256 },
   publish: 'refuse',
   space: 'forbidden',
-  readers: ['author', 'body.to'],
-  types: { image: image('secret'), media: media('secret'), emoji: emoji('secret'), facet: facet({ link: LINK, emoji: EMOJI_FACET }) },
+  expires: 'forbidden',
+  readers: ['body.members'],
+  types: { avatar: avatar('secret') },
   body: {
     type: 'object',
     fields: {
-      to: { type: 'array', of: { type: 'identity' }, min: 1, max: 64, unique: true, index: ['exact'] },
+      secret: { type: 'base64url', min: 43, max: 43 },
+      members: { type: 'array', of: { type: 'identity' }, min: 1, max: 64, unique: true, index: ['exact'] },
+      relays: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 3, unique: true },
+      name: { type: 'string', min: 1, max: 128 },
+      avatar: { type: 'ref', to: 'avatar' },
+    },
+    required: ['secret', 'members', 'relays'],
+    closed: false,
+  },
+};
+
+/**
+ * kinds/room-record.md: what relays see of anything said in a room: a record
+ * by nobody, found only by who knows its room's locator, holding a signed one.
+ */
+export const ROOM_RECORD_DEFINITION: Definition = {
+  name: 'room-record',
+  storage: 'regular',
+  author: 'null',
+  space: 'forbidden',
+  deleters: ['body.deleter'],
+  unlisted: 'body.locator',
+  body: {
+    type: 'object',
+    fields: {
+      locator: { ...LOCATOR, index: ['exact'] },
+      deleter: { type: 'identity' },
+      ciphertext: { type: 'base64url' },
+    },
+    required: ['locator', 'ciphertext'],
+  },
+};
+
+/** kinds/message.md: a message in a room. A later version is an edit, and one whose `state` is `deleted` is the last. */
+export const MESSAGE_DEFINITION: Definition = {
+  name: 'message',
+  storage: 'addressable',
+  slot: { type: 'string', min: 1 },
+  publish: 'refuse',
+  space: 'forbidden',
+  types: {
+    image: image('secret'),
+    media: media('secret'),
+    emoji: emoji('secret'),
+    facet: facet({ mention: { type: 'object', fields: { uri: { type: 'url', max: 2048 } }, required: ['uri'] }, link: LINK, emoji: EMOJI_FACET }),
+  },
+  body: {
+    type: 'object',
+    fields: {
+      locator: LOCATOR,
       content: { type: 'string', max: 100000 },
+      state: { type: 'string', values: ['deleted'], ratchet: true },
       parent: { type: 'url', max: 2048 },
+      mentions: { type: 'array', of: { type: 'url', max: 2048 }, max: 64, unique: true },
       media: { type: 'array', of: { type: 'ref', to: 'media' }, max: 20 },
       refs: REFS,
       emojis: EMOJIS,
       facets: FACETS,
     },
-    required: ['to', 'content'],
+    required: ['locator', 'content'],
   },
+};
+
+/** kinds/message-reaction.md: someone's reactions to one message in a room. None takes them back. */
+export const MESSAGE_REACTION_DEFINITION: Definition = {
+  name: 'message-reaction',
+  storage: 'addressable',
+  slot: { type: 'cid', from: ['body.subject'] },
+  publish: 'refuse',
+  space: 'forbidden',
+  types: { emoji: emoji('secret') },
+  body: {
+    type: 'object',
+    fields: {
+      locator: LOCATOR,
+      subject: { type: 'url', max: 2048 },
+      reactions: { type: 'array', of: { type: 'string', min: 1, max: 128 }, max: 16, unique: true },
+      emojis: EMOJIS,
+    },
+    required: ['locator', 'subject', 'reactions'],
+  },
+};
+
+/** kinds/room-leave.md: that its author has left a room, or, by its owner, that the group has ended. */
+export const ROOM_LEAVE_DEFINITION: Definition = {
+  name: 'room-leave',
+  storage: 'regular',
+  publish: 'refuse',
+  space: 'forbidden',
+  body: { type: 'object', fields: { locator: LOCATOR }, required: ['locator'] },
 };
 
 /** 02 §2: a kind's id, the CID of its definition. */
@@ -803,7 +892,11 @@ export const REACTION_KIND = kindOf(REACTION_DEFINITION);
 export const REPOST_KIND = kindOf(REPOST_DEFINITION);
 export const PAYMENT_METHODS_KIND = kindOf(PAYMENT_METHODS_DEFINITION);
 export const WRAP_KIND = kindOf(WRAP_DEFINITION);
+export const ROOM_KIND = kindOf(ROOM_DEFINITION);
+export const ROOM_RECORD_KIND = kindOf(ROOM_RECORD_DEFINITION);
 export const MESSAGE_KIND = kindOf(MESSAGE_DEFINITION);
+export const MESSAGE_REACTION_KIND = kindOf(MESSAGE_REACTION_DEFINITION);
+export const ROOM_LEAVE_KIND = kindOf(ROOM_LEAVE_DEFINITION);
 export const SITE_KIND = kindOf(SITE_DEFINITION);
 export const CHANNEL_MESSAGE_KIND = kindOf(CHANNEL_MESSAGE_DEFINITION);
 export const KIND_INFO_KIND = kindOf(KIND_INFO_DEFINITION);
@@ -829,7 +922,11 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   repost: REPOST_DEFINITION,
   'payment-methods': PAYMENT_METHODS_DEFINITION,
   wrap: WRAP_DEFINITION,
+  room: ROOM_DEFINITION,
+  'room-record': ROOM_RECORD_DEFINITION,
   message: MESSAGE_DEFINITION,
+  'message-reaction': MESSAGE_REACTION_DEFINITION,
+  'room-leave': ROOM_LEAVE_DEFINITION,
   site: SITE_DEFINITION,
   'channel-message': CHANNEL_MESSAGE_DEFINITION,
   'kind-info': KIND_INFO_DEFINITION,
@@ -857,7 +954,7 @@ export function canDelete(d: Definition): boolean {
   return Object.values(d.body.fields).some((t) => (t.type === 'array' ? t.of! : t).deletes === true);
 }
 
-/** Are records of this kind written by their space's owner alone, so that only the owner removes them (02 §3.9, 10 §4)? */
+/** Are records of this kind written by their space's owner alone, so that only the owner removes them (02 §3.10, 10 §4)? */
 export function isOwnerOnly(d: Definition): boolean {
   return d.author === 'owner' || d.space === 'self';
 }
@@ -907,7 +1004,7 @@ function checkWho(d: Definition, paths: readonly string[], where: string): void 
   }
 }
 
-/** What relays do with a record of this kind published to them (02 §3.11, 04 §4). */
+/** What relays do with a record of this kind published to them (02 §3.12, 04 §4). */
 export function publishOf(d: Definition): 'store' | 'pass' | 'refuse' {
   return d.publish ?? 'store';
 }
@@ -1443,6 +1540,13 @@ export function checkDefinition(x: unknown): IndexMap {
     }
     if (d.space !== 'forbidden') fail('invalid', 'definition.readers: only with space forbidden');
   }
+  if (d.unlisted !== undefined) {
+    const t = d.unlisted.startsWith('body.') ? typeAt(d, d.unlisted) : undefined;
+    if (t === undefined || !alwaysAt(d, d.unlisted)) fail('invalid', `definition.unlisted: ${d.unlisted} is not body. and a required field`);
+    if ((t.type !== 'string' && t.type !== 'cid') || !t.index?.includes('exact')) fail('invalid', `definition.unlisted: ${d.unlisted} is not of type string or cid, indexed exact`);
+    if (d.space !== 'forbidden') fail('invalid', 'definition.unlisted: only with space forbidden');
+    if (d.readers !== undefined) fail('invalid', 'definition.unlisted: not with readers');
+  }
   for (const p of d.slot?.from ?? []) {
     if (p === 'slot' || typeAt(d, p) === undefined) fail('invalid', `definition.slot.from: ${p} is neither author, space nor body. and a field`);
     // Such a record's space is its own address, which its slot is in.
@@ -1462,6 +1566,7 @@ export function checkDefinition(x: unknown): IndexMap {
     if (publishOf(d) !== 'store') why('publish store');
     if (d.author === 'null') why('an author, not null');
     if (d.readers !== undefined) why('no readers');
+    if (d.unlisted !== undefined) why('no unlisted');
   }
   if (out.paths.size > MAX_INDEX_PATHS) fail('invalid', `definition: indexes ${out.paths.size} paths, more than ${MAX_INDEX_PATHS}`);
   checked.set(x, out.paths);

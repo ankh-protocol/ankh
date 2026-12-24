@@ -785,6 +785,16 @@ export function namesKind(f: Filter, kind: string): boolean {
   return kindsNamed(f).includes(kind);
 }
 
+/**
+ * 06 §12.1: does a filter name the value a record of an unlisted kind has at
+ * `path`, with a condition at its top level: the value, or `$eq` or `$in`
+ * with it? Only then, and if it names the kind, does it match the record.
+ */
+export function namesValue(f: Filter, path: string, value: unknown): boolean {
+  const v = f[path];
+  return isObject(v) ? v.$eq === value || (Array.isArray(v.$in) && v.$in.includes(value)) : v === value;
+}
+
 /** The kinds a filter names with a condition on `kind` at its top level: the kind, or `$eq` or `$in` with it. */
 function kindsNamed(f: Filter): string[] {
   const v = f.kind;

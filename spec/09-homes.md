@@ -82,7 +82,7 @@ Where a record goes depends on what it is:
 | One meant for others too, as its kind says: those it names in `mentions` ([Mentions](../kinds/fields.md#mentions)), or whom it follows ([Follow](../kinds/follow.md)) | Also each of those people's homes |
 | Sealed or by nobody, for a reader ([Wrap](../kinds/wrap.md)) | Each of the reader's homes, instead of its author's |
 | In a space | The space's `relays` ([10 §1](10-spaces.md#1-the-space-record)), and nowhere else |
-| Of a kind that names its relays, such as a channel's messages ([Channel message](../kinds/channel-message.md)), an `auth` record, or a log ([Storage and slots](../kinds/design.md#storage-and-slots)) | Those relays |
+| Of a kind that names its relays, such as a channel's messages ([Channel message](../kinds/channel-message.md)), or that belongs to something which does, such as a [Room](../kinds/room.md), an `auth` record, or a log ([Storage and slots](../kinds/design.md#storage-and-slots)) | Those relays |
 
 New versions and deletions go wherever the record went, other people's homes
 among them.

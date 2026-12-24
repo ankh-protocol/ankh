@@ -7,8 +7,9 @@ hold a **sealed field**, a signed record only one identity can open, or an
 **encrypted field**, a value only its own author can. An **encrypted file** is
 on any server, and opens with a secret in the record that names it.
 
-These are for any kind to use. [Wrap](../kinds/wrap.md) and
-[Message](../kinds/message.md) make private messages of them.
+These are for any kind to use. A [Room](../kinds/room.md) makes private
+conversations of them: a sealed field carries its secret to each member, and
+the box of §2 all they say after.
 
 ## 1. Encryption keys
 
@@ -141,7 +142,8 @@ NOT use any of its plaintext.
 | `ankh/v1/encrypted` | an `encrypted` field (§2.2) |
 
 A kind that seals in a way of its own has a context of its own, as channels
-do ([Encryption](../kinds/channel-message.md#encryption)).
+do ([Encryption](../kinds/channel-message.md#encryption)), and so does one that
+derives keys from a secret, as rooms do ([The secret](../kinds/room.md#the-secret)).
 
 ### 2.1 Sealed fields
 
@@ -155,8 +157,8 @@ aad = UTF-8(C({"field": field, "key": key, "kind": kind, "to": to}))
 ```
 
 - `inner`: a record signed by its author, of a kind with `readers` and
-  `publish` `refuse` ([02 §3.11](02-definitions.md#311-publish)), such as a
-  message ([Message](../kinds/message.md)). So relays refuse it if a reader
+  `publish` `refuse` ([02 §3.12](02-definitions.md#312-publish)), such as a
+  [Room](../kinds/room.md). So relays refuse it if a reader
   publishes it bare.
 - `field`: the field's name. `kind`: that of the record the field is in, not
   of `inner`.
@@ -296,6 +298,7 @@ Each chunk grows by a 16-byte tag, so the encrypted file has
 | The record | Who that is |
 | --- | --- |
 | In a wrap ([Wrap](../kinds/wrap.md)), or an `encrypted` field (§2.2) | its readers, or its author |
+| In a room ([Room](../kinds/room.md)) | its members, and whoever they give its secret |
 | In a space ([10](10-spaces.md)) | its members, those who were when they read it, and its relays |
 | Public | everyone |
 
@@ -307,4 +310,4 @@ Each chunk grows by a 16-byte tag, so the encrypted file has
 **What it doesn't hide:** from the server, about how big the file is, when,
 and from which network addresses it's uploaded and fetched. All readers of a
 message fetch the same file, so the server may learn that they are in one
-conversation, which their wraps don't show.
+conversation, which their relays don't.

@@ -212,6 +212,13 @@
         "versions": "all"
       },
       "expected": [
+        "bafkreia5ufkiohpllnool3mxri5p3pdgzn4ffbqs4uvqf2damg2md4zloi",
+        "bafkreig3ocds2qjsa2rudnhxnxvyp3wqwuiirlxgd6yapm7d76c56garmq",
+        "bafkreifgkceoaf7goz3o53quzk3ypmfiu277oa2duqkxqlvlpxc6egvqbi",
+        "bafkreieezhk6cb4t7wa6shgmfkje4xf4xsk67iybrckisrqugbnukoxnfi",
+        "bafkreigekrrv2hewlfq76kg2zq7qgqqhfvrk7pt6oeintt2ykoielu6bge",
+        "bafkreifcnv5qkqpwqeoj3kn77bu63v2kqc5ssyodcvbqw4bn3vuq6pr4ia",
+        "bafkreiaqw5d6jtwt3gooxh7xtohxa52lopsboyytiuhdvm3okpwoyp6wwm",
         "bafkreializz4defjj72ez4ruox6nvtwdifjfcvnllznb5es7gguiafywue",
         "bafkreiayww2lafrwsqkctxpqqmajrdetstdsaqgbcom3b4jzyzs32edpmy",
         "bafkreifp7nbacdsiinlgpi5rcyfblokken67n4u2dsr2mjtyvxa2vlxgti",
@@ -568,6 +575,13 @@
         }
       },
       "expected": [
+        "bafkreia5ufkiohpllnool3mxri5p3pdgzn4ffbqs4uvqf2damg2md4zloi",
+        "bafkreig3ocds2qjsa2rudnhxnxvyp3wqwuiirlxgd6yapm7d76c56garmq",
+        "bafkreifgkceoaf7goz3o53quzk3ypmfiu277oa2duqkxqlvlpxc6egvqbi",
+        "bafkreieezhk6cb4t7wa6shgmfkje4xf4xsk67iybrckisrqugbnukoxnfi",
+        "bafkreigekrrv2hewlfq76kg2zq7qgqqhfvrk7pt6oeintt2ykoielu6bge",
+        "bafkreifcnv5qkqpwqeoj3kn77bu63v2kqc5ssyodcvbqw4bn3vuq6pr4ia",
+        "bafkreiaqw5d6jtwt3gooxh7xtohxa52lopsboyytiuhdvm3okpwoyp6wwm",
         "bafkreifp7nbacdsiinlgpi5rcyfblokken67n4u2dsr2mjtyvxa2vlxgti",
         "bafkreigkdduts2gqvybf3so4htdd3cpdjr6mtzl455wewoqxcduagidzge",
         "bafkreibxthklogxg6hvpnvw27qi3a6ceycazyadvnxid5m436rxaeltevi",
@@ -1246,20 +1260,20 @@
       },
       "as": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg",
       "expected": [
-        "bafkreid3svgg3euenbbu6wldzgql2uu5wg4wllbqzt4xtn7ieirnexd54i"
+        "bafkreic3g566pyly4vghl27syow5srkwbxktjvdnd435xcrllnevqmoin4"
       ]
     },
     {
-      "name": "wraps carrying messages, asked by Ivy: hers",
+      "name": "wraps carrying rooms, asked by Ivy: hers",
       "query": {
         "where": {
           "kind": "bafkreicgydnwckku547bccwn4ncantvhab3xbqq3sm64xjmwglfjhclxgm",
-          "body.kind": "bafkreihi22ivds63pudptf2ntqkxnc3wy6yyvt24fcak6uzzooir4vmb5y"
+          "body.kind": "bafkreiaixmq4m7jv2ns25kb3uniokkofb57d7fghol25damno4pjvsrsga"
         }
       },
       "as": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg",
       "expected": [
-        "bafkreid3svgg3euenbbu6wldzgql2uu5wg4wllbqzt4xtn7ieirnexd54i"
+        "bafkreic3g566pyly4vghl27syow5srkwbxktjvdnd435xcrllnevqmoin4"
       ]
     },
     {
@@ -1283,8 +1297,83 @@
       },
       "as": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg",
       "expected": [
-        "bafkreid3svgg3euenbbu6wldzgql2uu5wg4wllbqzt4xtn7ieirnexd54i"
+        "bafkreic3g566pyly4vghl27syow5srkwbxktjvdnd435xcrllnevqmoin4"
       ]
+    },
+    {
+      "name": "what is said in a room, asked anonymously by its locator",
+      "query": {
+        "where": {
+          "kind": "bafkreibsebfg5z4bamqikdmtwadkdz5dg343ytfsgman67zskiehzy6yke",
+          "body.locator": "53SizFze3LfV2QN8FBtb2LDSYvEUF2OiDqkUKSnDgaM"
+        }
+      },
+      "expected": [
+        "bafkreidlmd3qmm26y4a35o6actg5yrtxen4r4krenrdhxkkqg7yhcvxpqu",
+        "bafkreigf4q7q3wjpcalfpuu3slvfycy6s7y3o6sq326prishvnsc7faj44"
+      ]
+    },
+    {
+      "name": "the same, by $in",
+      "query": {
+        "where": {
+          "kind": {
+            "$in": [
+              "bafkreibsebfg5z4bamqikdmtwadkdz5dg343ytfsgman67zskiehzy6yke",
+              "bafkreid722xttif4wbmwtltb3gzghvqoztq7cxay4z26no7fbsegixeisu"
+            ]
+          },
+          "body.locator": {
+            "$in": [
+              "53SizFze3LfV2QN8FBtb2LDSYvEUF2OiDqkUKSnDgaM",
+              "Vp2D73HL_16VIJnSYs2RdYY2ti2onTFxQdIkg_OoaGw"
+            ]
+          }
+        }
+      },
+      "expected": [
+        "bafkreidlmd3qmm26y4a35o6actg5yrtxen4r4krenrdhxkkqg7yhcvxpqu",
+        "bafkreigf4q7q3wjpcalfpuu3slvfycy6s7y3o6sq326prishvnsc7faj44"
+      ]
+    },
+    {
+      "name": "every room record: none, as an unlisted kind's are found only by the value they're at",
+      "query": {
+        "where": {
+          "kind": "bafkreibsebfg5z4bamqikdmtwadkdz5dg343ytfsgman67zskiehzy6yke"
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "room records by whether they have a locator: none, as that names no value",
+      "query": {
+        "where": {
+          "kind": "bafkreibsebfg5z4bamqikdmtwadkdz5dg343ytfsgman67zskiehzy6yke",
+          "body.locator": {
+            "$exists": true
+          }
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "a room record by its id: none",
+      "query": {
+        "where": {
+          "id": "bafkreigf4q7q3wjpcalfpuu3slvfycy6s7y3o6sq326prishvnsc7faj44"
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "records by a room's locator, by a filter that names no kind: none",
+      "query": {
+        "where": {
+          "body.locator": "53SizFze3LfV2QN8FBtb2LDSYvEUF2OiDqkUKSnDgaM"
+        }
+      },
+      "expected": []
     },
     {
       "name": "every wrap, asked by Ivy: only hers",
@@ -1295,7 +1384,7 @@
       },
       "as": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg",
       "expected": [
-        "bafkreid3svgg3euenbbu6wldzgql2uu5wg4wllbqzt4xtn7ieirnexd54i"
+        "bafkreic3g566pyly4vghl27syow5srkwbxktjvdnd435xcrllnevqmoin4"
       ]
     },
     {
@@ -1334,7 +1423,7 @@
       },
       "as": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg",
       "expected": [
-        "bafkreid3svgg3euenbbu6wldzgql2uu5wg4wllbqzt4xtn7ieirnexd54i"
+        "bafkreic3g566pyly4vghl27syow5srkwbxktjvdnd435xcrllnevqmoin4"
       ]
     },
     {
@@ -2920,7 +3009,7 @@
       "as": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg",
       "expected": {
         "records": [
-          "bafkreid3svgg3euenbbu6wldzgql2uu5wg4wllbqzt4xtn7ieirnexd54i"
+          "bafkreic3g566pyly4vghl27syow5srkwbxktjvdnd435xcrllnevqmoin4"
         ],
         "included": []
       }
@@ -3344,6 +3433,29 @@
       "estimate": 0
     },
     {
+      "name": "what is said in a room, counted anonymously by its locator",
+      "query": {
+        "where": {
+          "kind": "bafkreibsebfg5z4bamqikdmtwadkdz5dg343ytfsgman67zskiehzy6yke",
+          "body.locator": "53SizFze3LfV2QN8FBtb2LDSYvEUF2OiDqkUKSnDgaM"
+        }
+      },
+      "expected": 2,
+      "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "estimate": 2
+    },
+    {
+      "name": "every room record, counted: none",
+      "query": {
+        "where": {
+          "kind": "bafkreibsebfg5z4bamqikdmtwadkdz5dg343ytfsgman67zskiehzy6yke"
+        }
+      },
+      "expected": 0,
+      "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "estimate": 0
+    },
+    {
       "name": "wraps, counted for Ivy: hers",
       "query": {
         "where": {
@@ -3352,7 +3464,7 @@
       },
       "as": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg",
       "expected": 1,
-      "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
       "estimate": 1
     }
   ],

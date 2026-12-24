@@ -85,7 +85,7 @@ ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk
 ```
 
 - **It is in itself** (`space` `self`,
-  [02 §3.10](02-definitions.md#310-space)): its `space` is its own address,
+  [02 §3.11](02-definitions.md#311-space)): its `space` is its own address,
   written in the short form above.
 - A hidden space SHOULD have a random slot, so a link doesn't hint at its
   topic.
@@ -124,7 +124,7 @@ only if:
 
 1. `space` is the short-form address of a record of kind `space`.
 2. Its kind doesn't say `space` `forbidden`, as `key` and `auth` do
-   ([02 §3.10](02-definitions.md#310-space)). (Definitions are never in a
+   ([02 §3.11](02-definitions.md#311-space)). (Definitions are never in a
    space: [05 §4](05-relays.md#4-kinds).)
 
 A kind's definition also says if its records must be in a space (`required`,
@@ -302,7 +302,7 @@ To anyone who may not read a space, its records don't exist:
   the space.
 
 **A filter matches records in a space only if it names spaces** with a
-top-level condition on `space` ([06 §2.3](06-queries.md#23-spaces-and-readers)): an
+top-level condition on `space` ([06 §2.3](06-queries.md#23-spaces-readers-and-unlisted-records)): an
 address, `$eq`/`$in` with addresses, or `$exists: true` (every space the
 asker may read). Any other filter matches only public records.
 

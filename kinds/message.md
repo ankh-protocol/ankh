@@ -1,24 +1,27 @@
 # Message
 
-Something private, to 1–64 people. It is never published by itself: each of
-its readers gets it in a [Wrap](wrap.md).
+Something said in a [Room](room.md): a direct message, or one to a group. It is
+never published by itself, only in a [Room record](room-record.md).
 
 | Kind | `message` |
 | --- | --- |
-| Id | `bafkreihi22ivds63pudptf2ntqkxnc3wy6yyvt24fcak6uzzooir4vmb5y` |
-| Storage | regular |
+| Id | `bafkreigclojwo7dn3eb4dbujdgu2vk5tjf7gafuinnxjen6xnzqqdnxvmu` |
+| Storage | addressable |
+| Slot | random |
 | In a space | never |
 | Published | never by itself: relays refuse it |
-| Read by | its author, and whoever it names in `to` |
-| Deleted by | its author |
+| Read by | the room's members |
+| Deleted by | its author, by [a last version](#editing-and-deleting) |
 
 ```json
 {
   "author": "did:key:uoCQVf6g…tppw",
   "kind": "<message>",
+  "slot": "p6yqcueapkm3x",
   "published": "2026-12-20T11:02:44.519Z",
+  "updated": "2026-12-20T11:02:44.519Z",
   "body": {
-    "to": ["did:key:uoCQ1CJy…dKsw"],
+    "locator": "Zk1x…",
     "content": "Lunch?"
   },
   …
@@ -29,10 +32,12 @@ its readers gets it in a [Wrap](wrap.md).
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `to` | `array` of `identity` | yes | Whom it's to. Its conversation is its author and `to`, as a set |
+| `locator` | `string` | yes | The room's ([Kinds for rooms](room.md#kinds-for-rooms)) |
 | `content` | `string` | yes | The text |
-| `parent` | URI | no | The message it answers, `ankh:<author>/<id>` ([01 §5.1](../spec/01-records.md#51-a-records-uri)) |
-| `facets` | `array` of facets | no | Links, custom emoji and styles in the text ([Facets](fields.md#facets)) |
+| `state` | `string` | no | `deleted`: this is the last version ([below](#editing-and-deleting)) |
+| `parent` | URI | no | The message it answers, by its address ([01 §5.1](../spec/01-records.md#51-a-records-uri)) |
+| `mentions` | `array` of URIs | no | People it names ([Mentions](fields.md#mentions)) |
+| `facets` | `array` of facets | no | Mentions, links, custom emoji and styles in the text ([Facets](fields.md#facets)) |
 | `media` | `array` of `media` | no | Files, as in a post, each encrypted ([Media and emoji](media.md)) |
 | `emojis` | `array` of `emoji` | no | Custom emoji, each encrypted ([Custom emoji](media.md#custom-emoji)) |
 | `refs` | `array` of refs | no | Previews of its links, each `image` encrypted, so a reader's client needn't tell a page's server of it ([Previews](fields.md#previews)) |
@@ -41,7 +46,24 @@ its readers gets it in a [Wrap](wrap.md).
   ([11 §3](../spec/11-encryption.md#3-encrypted-files)): one without a
   `secret` makes the message invalid. So a custom emoji's server doesn't see
   which one was sent.
-- No edits or deletions yet ([to do](../docs/todo.md#messages)).
+- An app that shows only `content` shows the message. All else is optional to
+  support.
+- Relays take room records of up to 64 KiB
+  ([08 §1.2](../spec/08-policy.md#12-limits)), so a message is at most 32 KiB
+  with its padding. Longer text goes in a file.
+
+## Editing and deleting
+
+- **To edit** it, send a new version, with `prev`
+  ([04 §1](../spec/04-versions.md#1-addresses-and-versions)).
+- **To delete** it, send a version with `state` `deleted`, `content` `""` and no
+  other field but `locator`. It stays the current version, whatever comes after.
+  Clients MUST then drop what the others said. Relays still hold those,
+  encrypted, unless they're deleted too
+  ([Deleting](room-record.md#deleting)).
+- **To have it go by itself**, give it `expires`
+  ([04 §4](../spec/04-versions.md#4-expiration)): relays drop it, and clients
+  too.
 
 ## Definition
 
@@ -51,10 +73,10 @@ The exact definition, whose hash is the kind's id
 ```json
 {
   "name": "message",
-  "storage": "regular",
+  "storage": "addressable",
+  "slot": { "type": "string", "min": 1 },
   "publish": "refuse",
   "space": "forbidden",
-  "readers": ["author", "body.to"],
   "types": {
     "image": {
       "type": "object",
@@ -210,6 +232,7 @@ The exact definition, whose hash is the kind's id
           "type": "union",
           "tag": "variant",
           "variants": {
+            "mention": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
             "link": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
             "emoji": { "type": "object", "fields": { "cid": { "type": "cid" } }, "required": ["cid"] }
           },
@@ -223,9 +246,11 @@ The exact definition, whose hash is the kind's id
   "body": {
     "type": "object",
     "fields": {
-      "to": { "type": "array", "of": { "type": "identity" }, "min": 1, "max": 64, "unique": true, "index": ["exact"] },
+      "locator": { "type": "string", "pattern": "[A-Za-z0-9_\\-]{43}" },
       "content": { "type": "string", "max": 100000 },
+      "state": { "type": "string", "values": ["deleted"], "ratchet": true },
       "parent": { "type": "url", "max": 2048 },
+      "mentions": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 64, "unique": true },
       "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 },
       "refs": {
         "type": "array",
@@ -247,7 +272,7 @@ The exact definition, whose hash is the kind's id
       "emojis": { "type": "array", "of": { "type": "ref", "to": "emoji" }, "max": 32 },
       "facets": { "type": "array", "of": { "type": "ref", "to": "facet" }, "max": 256 }
     },
-    "required": ["to", "content"]
+    "required": ["locator", "content"]
   }
 }
 ```

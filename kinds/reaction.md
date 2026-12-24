@@ -60,8 +60,8 @@ Each of `reactions` is either:
   whole. The same picture from elsewhere has the same `cid` only if its bytes
   are the same.
 
-Reactions to messages need a kind of their own
-([to do](../docs/todo.md#messages)): these are public, or a space's.
+Reactions to private messages are of a kind of their own
+([Message reaction](message-reaction.md)): these are public, or a space's.
 
 ## Reading
 

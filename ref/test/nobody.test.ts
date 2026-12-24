@@ -1,6 +1,6 @@
 // 01 §6 and 03 §1.1: records by nobody, `did:null:null`, unsigned. 06 §12:
 // kinds with readers, served only to the identities a field names. kinds/wrap.md–4:
-// wraps, which are both, and the messages they carry.
+// wraps, which are both, and the rooms they carry.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -8,8 +8,9 @@ import { formatAddress } from '../src/address.ts';
 import { keySlot, NOBODY } from '../src/algs.ts';
 import { b64u } from '../src/codec.ts';
 import { publishResponse } from '../src/http.ts';
-import { CHANNEL_MESSAGE_KIND, checkDefinition, DELETION_KIND, ENCRYPTION_KEY_KIND, KEY_KIND, kindOf, MESSAGE_KIND, WRAP_DEFINITION, WRAP_KIND, type Definition } from '../src/kinds.ts';
+import { CHANNEL_MESSAGE_KIND, checkDefinition, DELETION_KIND, ENCRYPTION_KEY_KIND, KEY_KIND, kindOf, ROOM_KIND, WRAP_DEFINITION, WRAP_KIND, type Definition } from '../src/kinds.ts';
 import { checkRecord, createNobodyRecord, createRecord, type AnkhRecord } from '../src/record.ts';
+import { createRoomSecret } from '../src/rooms.ts';
 import { validateRecord } from '../src/validate.ts';
 import { Gatekeeper, type Challenge } from '../src/challenge.ts';
 import { workOf } from '../src/work.ts';
@@ -28,7 +29,7 @@ const keyOf = (label: string, who = ivy) => keySlot(who.identity, kem(label).key
 
 /** A wrap to `to` (kinds/wrap.md). */
 function wrap(to: string, label = 'a', o: { at?: number; nonce?: number; work?: number; key?: string } = {}): AnkhRecord {
-  return createNobodyRecord({ kind: WRAP_KIND, published: at(o.at ?? 1), nonce: o.nonce, work: o.work, body: { to, kind: MESSAGE_KIND, key: o.key ?? keyOf('now'), ciphertext: sealed(label) } });
+  return createNobodyRecord({ kind: WRAP_KIND, published: at(o.at ?? 1), nonce: o.nonce, work: o.work, body: { to, kind: ROOM_KIND, key: o.key ?? keyOf('now'), ciphertext: sealed(label) } });
 }
 
 const err = (f: () => unknown) => {
@@ -103,7 +104,7 @@ test('a record by nobody has a null key and sig, and is valid as its kind says, 
 
 test('records are by nobody exactly when their kind says so (01 §6, 02 §8.1)', () => {
   // A wrap signed by someone.
-  const signed = createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: WRAP_KIND, published: at(1), body: { to: jon.identity, kind: MESSAGE_KIND, key: keyOf('now'), ciphertext: sealed('b') } });
+  const signed = createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: WRAP_KIND, published: at(1), body: { to: jon.identity, kind: ROOM_KIND, key: keyOf('now'), ciphertext: sealed('b') } });
   assert.match(err(() => checkRecord(signed)), /are by nobody: their author is did:null:null/);
   // A post, key record or space by nobody.
   const post = createNobodyRecord({ kind: K.statement, published: at(1), body: text('who wrote this?') });
@@ -247,18 +248,18 @@ test('a record by nobody passes accept\'s did, root and alg (06 §7)', () => {
   assert.equal(s.query({ where: { kind: WRAP_KIND }, accept: { cid: [] } }, undefined, ivy.identity).length, 0);
 });
 
-test('messages are signed, read by whom they name, and never published by themselves (kinds/message.md)', () => {
+test('what wraps hold is signed, and never published by itself (kinds/room.md)', () => {
   const s = storeWith(NOW, [ivy, jon]);
-  const m = createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: MESSAGE_KIND, published: at(1), body: { to: [jon.identity], content: 'Lunch?' } });
+  const room = (members: string[]) => createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: ROOM_KIND, slot: jon.identity, updated: at(1), body: { secret: createRoomSecret(), members, relays: ['https://relay.example.com'] } });
   const keyRecords = [ivy.issue(0)];
+  const m = room([ivy.identity, jon.identity]);
   assert.equal(validateRecord(m, keyRecords).valid, true);
   const r = s.publish(m, ivy.identity);
   assert.ok(!r.ok && r.code === 'invalid' && /never published/.test(r.message), JSON.stringify(r));
-  const none = createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: MESSAGE_KIND, published: at(1), body: { to: [], content: 'Anyone?' } });
-  assert.equal(validateRecord(none, keyRecords).valid, false);
+  assert.equal(validateRecord(room([]), keyRecords).valid, false);
 });
 
-test('a short message, wrapped, is about 4.7 KB', () => {
+test('something short, wrapped, is about 4.7 KB', () => {
   const bytes = JSON.stringify(wrap(ivy.identity)).length;
   assert.ok(bytes > 4_600 && bytes < 4_800, `${bytes} bytes`);
 });
@@ -328,7 +329,7 @@ test('a wrap must name the kind of the record it carries and the key it is seale
   }
   for (const w of [old, now]) assert.deepEqual(s.publish(w, jon.identity), { ok: true });
   const found = (where: Record<string, string>) => s.query({ where: { kind: WRAP_KIND, ...where } }, undefined, ivy.identity).map((e) => e.id).sort();
-  assert.deepEqual(found({ 'body.kind': MESSAGE_KIND }), [old.id, now.id].sort());
+  assert.deepEqual(found({ 'body.kind': ROOM_KIND }), [old.id, now.id].sort());
   assert.deepEqual(found({ 'body.kind': K.statement }), []);
   // What's sealed to an old key.
   assert.deepEqual(found({ 'body.key': keyOf('old') }), [old.id]);

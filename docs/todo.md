@@ -116,17 +116,41 @@ the profile, that has to be settled before release, as a new field is a new kind
 
 ### Messages
 
-- Edits, deletions and reactions
-  ([Message](../kinds/message.md)).
 - How a new device gets the identity's decapsulation keys, old and new
-  ([11 §1](../spec/11-encryption.md#1-encryption-keys)).
-- Encrypted groups: MLS ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420)),
-  as [Marmot](https://github.com/marmot-protocol/marmot) uses it, or
-  [Concord](https://github.com/concord-protocol/concord). One relay's
-  `meta.seq` can order a group's Commits
-  ([01 §4.3](../spec/01-records.md#43-metaseq)). Open: the kinds, KeyPackages
-  meant for one use, how a group moves when its relay goes, and hiding which
-  records are one group's.
+  ([11 §1](../spec/11-encryption.md#1-encryption-keys)). Until it does, it has
+  none of the user's [Room](../kinds/room.md)s.
+- **Read markers, typing, and settings all share**, such as how long messages
+  last: kinds for rooms, and for what only the user's own devices should know, an
+  `encrypted` field.
+- **Waking a phone** for a room: a push service would have to know its locator.
+- **Channels as rooms?** [Channel message](../kinds/channel-message.md) pairs two
+  programs in a way of its own. With a secret from the pairing, they could write
+  room records.
+
+### Communities
+
+What Discord and Slack do: many channels, roles, thousands of people, and staff
+who aren't always the owner. It would be kinds of its own, on what
+[rooms](../kinds/room.md) use. A sketch:
+
+- **A channel is a room's secret**: messages in it are the same room records, so
+  relays can't tell a community from a group chat, nor who is in it. Who can
+  read a channel is who has its secret.
+- **What a community is** (its channels, roles, members and bans) can't be in
+  records by nobody that any member could write: one of them could bury it in
+  junk. It would be in a kind that is `unlisted` too, but signed by an
+  identity made for the community, so relays refuse everyone else's. Staff
+  hold limited keys of it ([03 §4.1](../spec/03-keys.md#41-limited-keys)), which
+  the owner can revoke, and what they sign inside says who did what.
+- **Members don't get a wrap for every change.** New secrets go out in one
+  record that has them for each remaining member, or for each role.
+- Open: how a ban takes effect in channels of thousands, how often secrets then
+  change, invitations by link, whether staff's order of changes needs one
+  relay's `meta.seq` ([01 §4.3](../spec/01-records.md#43-metaseq)), and what
+  [Concord](https://github.com/concord-protocol/concord) has learned of each.
+
+A community that trusts its relays is a space already
+([10](../spec/10-spaces.md)).
 
 ### Push notifications
 

@@ -8,7 +8,7 @@
 // `publish` validates and stores in one step; `receive` does the same for a request to publish, as a relay takes it.
 
 import { didMethod, keyTypeName, MULTICODEC_NAME, parseKey, rootOf } from './algs.ts';
-import { AnkhError, b64u, byteLength, canonical, cidType, fail, isCid, timestamp, utf8 } from './codec.ts';
+import { AnkhError, b64u, byteLength, canonical, cidType, fail, isCid, isObject, timestamp, utf8 } from './codec.ts';
 import { hllOf } from './hll.ts';
 import { formatAddress, parseAddress, parseSpace } from './address.ts';
 import { addressOf, checkEnvelope, deletedTargets, isAddressable, isSigned, namesOthers, revocationOf, timeOf, type AnkhRecord, type Deleted } from './record.ts';
@@ -34,6 +34,7 @@ import {
   MEMBER_KIND,
   SPACE_KIND,
   unindexedOf,
+  valueAt,
   type Definition,
   type IndexMap,
 } from './kinds.ts';
@@ -52,6 +53,7 @@ import {
   lookupProblem,
   matches,
   namesKind,
+  namesValue,
   project,
   recordMeta,
   resolveSubqueries,
@@ -494,10 +496,12 @@ export class Store {
       return { ok: false, code, message };
     }
     const kind = this.definition(e.kind)!;
-    // A kind used only where the protocol carries it, as auth records are in requests, is never published (02 §3.11).
+    // A kind used only where the protocol carries it, as auth records are in requests, is never published (02 §3.12).
     if (publishOf(kind) === 'refuse') return { ok: false, code: 'invalid', message: `records of kind ${kind.name} are never published` };
     // A record by nobody has no author to limit, so the request's identity is limited instead (05 §2).
-    if (!isSigned(e) && viewer === undefined) return { ok: false, code: 'auth-required', message: 'records by nobody are taken from authenticated requests' };
+    // One in a place the relay already keeps is taken from whoever knows it (08 §1.1).
+    const open = this.isOpen(e);
+    if (!isSigned(e) && viewer === undefined && !open) return { ok: false, code: 'auth-required', message: 'records by nobody are taken from authenticated requests' };
     if (e.kind !== KEY_KIND && isSigned(e)) {
       const accepts = acceptsRecord(this.keyState(e.author, e.key)!, e);
       if (!accepts.ok) return { ok: false, code: accepts.code, message: accepts.reason };
@@ -505,7 +509,7 @@ export class Store {
     if (timeOf(e) > timestamp(this.now() + MAX_FUTURE_MS)) {
       return { ok: false, code: 'future', message: 'the record is dated more than ten minutes from now' };
     }
-    const refused = this.challenge(e, 'publish', address, isSigned(e) ? undefined : viewer);
+    const refused = open ? undefined : this.challenge(e, 'publish', address, isSigned(e) ? undefined : viewer);
     if (refused) return refused;
     return this.backend.transaction(() => {
       if (e.space !== undefined) {
@@ -531,9 +535,20 @@ export class Store {
     if (rule === undefined) return { ok: false, code: 'refused', message: 'none of this relay\'s rules takes this record' };
     // A record by nobody goes by who sends it, once that is known (05 §2).
     const who = isSigned(e) ? e.author : viewer;
-    if (rule.authors && who !== undefined && !rule.authors.includes(who)) return { ok: false, code: 'restricted', message: 'this relay takes such records only from some authors' };
+    if (rule.authors && who !== undefined && !rule.authors.includes(who) && !this.isOpen(e)) return { ok: false, code: 'restricted', message: 'this relay takes such records only from some authors' };
     if (rule.maxBytes !== undefined && byteLength(e) > rule.maxBytes) return { ok: false, code: 'too-large', message: `such records are at most ${rule.maxBytes} bytes in canonical form` };
     return undefined;
+  }
+
+  /** 08 §1.1: is this a record by nobody of an unlisted kind, with a value that one the store holds has too? */
+  private isOpen(e: AnkhRecord): boolean {
+    const path = isSigned(e) ? undefined : this.definition(e.kind)?.unlisted;
+    if (path === undefined || !isObject(e.body)) return false;
+    const value = valueAt(path, e);
+    if (typeof value !== 'string') return false;
+    const scan = this.backend.scan({ where: { kind: e.kind, [path]: value }, versions: 'current', sort: 'published', dir: -1, now: timestamp(this.now()) });
+    for (const { record } of scan.rows) if (record.kind === e.kind && valueAt(path, record) === value && !this.isExpired(record)) return true;
+    return false;
   }
 
   /** The least work asked of a record published (08 §1.1). */
@@ -818,6 +833,9 @@ export class Store {
     if (this.isExpired(e) || !this.accepts(e, r.accept) || !matches(view, r.where, this.indexOf(e), r.meta) || !this.visible(e, r.viewer)) return false;
     // A record of a kind with readers matches only a filter that names its kind (06 §12).
     if (this.hasReaders(e.kind) && !namesKind(r.where, e.kind)) return false;
+    // Nor does one of an unlisted kind, but by a filter that also names the value it's found by (06 §12.1).
+    const unlisted = this.definition(e.kind)?.unlisted;
+    if (unlisted !== undefined && !(namesKind(r.where, e.kind) && namesValue(r.where, unlisted, valueAt(unlisted, e)))) return false;
     // Sorting on a body path considers only records whose kinds index it sort, and that have a value there (06 §2.1).
     return !r.sort.startsWith('body.') || (indexes(this.indexOf(e), r.sort.slice('body.'.length), 'sort') && sortValue(view, r.sort, r.meta) !== undefined);
   }
@@ -1079,20 +1097,20 @@ export class Store {
     const where = resolveSubqueries(q.where, (f) => this.readAll(f, 'current', viewer, accept).map(this.indexedView), limits, this.metaOf);
     const versions = q.versions ?? 'current';
     // A backend that can decide the filter exactly counts without reading the records; it can't apply an `accept` that leaves out what the store holds.
-    // Nor can it tell who may read records of kinds with readers, so it counts only for filters that name kinds, none with readers (06 §12).
+    // Nor can it tell who may read records of kinds with readers, or that are unlisted, so it counts only for filters that name kinds, none of them such (06 §12).
     const counted = this.acceptsAll(accept) && this.namesOnlyPublicKinds(where) ? this.backend.count?.({ where, versions, now: timestamp(this.now()) }) : undefined;
     if (versions === 'all') return { count: counted?.count ?? this.readAll(where, 'all', viewer, accept).length };
     const items = counted?.items ? new Set(counted.items) : this.items(where, viewer, accept);
     return { count: items.size, hll: hllOf(q, items) };
   }
 
-  /** Does a filter have a top-level condition on `kind` naming only kinds the store knows to have no readers (06 §12)? */
+  /** Does a filter have a top-level condition on `kind` naming only kinds the store knows to have no readers, and not to be unlisted (06 §12)? */
   private namesOnlyPublicKinds(where: Filter): boolean {
     const k = where.kind;
     const named = typeof k === 'string' ? [k] : k !== null && typeof k === 'object' && !Array.isArray(k) ? [...('$eq' in k ? [k.$eq] : []), ...('$in' in k && Array.isArray(k.$in) ? k.$in : [])] : [];
     const conds = k !== null && typeof k === 'object' && !Array.isArray(k) ? Object.keys(k) : [];
     if (named.length === 0 || conds.some((c) => c !== '$eq' && c !== '$in')) return false;
-    return named.every((x) => typeof x === 'string' && this.definition(x) !== undefined && !this.hasReaders(x));
+    return named.every((x) => typeof x === 'string' && this.definition(x) !== undefined && !this.hasReaders(x) && this.definition(x)!.unlisted === undefined);
   }
 
   /** Does an `accept` let through every form the store supports, and so every record it holds (08 §1)? */

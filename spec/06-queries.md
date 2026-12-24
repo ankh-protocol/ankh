@@ -96,7 +96,7 @@ strings.
 - `$all` on single-valued members (`id`, `author`, `kind`, `slot`…): `invalid`.
 - Unsupported: `$regex`, `$where`, `$expr`, `$size`, `$type`, aggregation.
 
-### 2.3 Spaces and readers
+### 2.3 Spaces, readers and unlisted records
 
 Records in a space ([10](10-spaces.md)) match only a filter with
 a top-level `space` condition: an address, `$eq`/`$in` of addresses, or
@@ -106,6 +106,9 @@ limited to readable spaces ([10 §6.2](10-spaces.md#62-reading)).
 
 **Readers.** Records of a kind with `readers` match only a filter with a
 top-level `kind` condition naming it, and only for their readers (§12).
+
+**Unlisted records** match only a filter that also names the value they're
+found by (§12.1).
 
 ## 3. Full text
 
@@ -461,6 +464,32 @@ authenticated ([07 §7](07-authentication.md#7-relays)) as
 - It hides records from the relay's other users, not from the relay, which
   sees who reads what. Deletions of them are public
   ([04 §5](04-versions.md#5-deletion)).
+
+### 12.1 Unlisted records
+
+A kind with `unlisted` ([02 §3.9](02-definitions.md#39-unlisted)) names a field
+by which alone its records are found. A filter matches one only if it has, both
+at its top level:
+
+- a `kind` condition that names the kind, as for readers; and
+- a condition on that field that names the record's value: the value itself, or
+  `$eq` or `$in` with it.
+
+```json
+{ "where": { "kind": "<room-record>", "body.locator": { "$in": ["Zk1x…", "p0Qa…"] } } }
+```
+
+- No other filter finds them: not `{"kind": "<room-record>"}`, nor one by `id`,
+  a range, `$exists` or `$ne`. That goes for queries, subscriptions, counts,
+  HyperLogLog registers, subqueries and includes alike.
+- An `$in` that is a subquery (§8) names the values it finds. It finds only what
+  whoever asks could read, so it tells them nothing new.
+- **It isn't an error.** What else a filter matches, it still matches, and what
+  it leaves out isn't told, as that would show there is something.
+- Reading them needs no authentication for its own sake. A relay that asks for
+  it of every request (`auth.read`, [08 §1](08-policy.md#1-relay-information))
+  asks for it here too.
+- Relays SHOULD NOT log these values, and MUST NOT give them to anyone.
 
 ## 13. What relays index
 

@@ -132,7 +132,7 @@ test('All kinds lists the kinds there are, and each standard one has a page that
     assert.equal(fact('Storage'), d.storage, name);
     assert.equal(fact('Slot') !== undefined, d.storage === 'addressable', name);
     assert.equal(fact('In a space'), d.space === 'forbidden' ? 'never' : 'may be', name);
-    assert.equal(fact('Read by') !== 'anyone', d.readers !== undefined, name);
+    assert.equal(fact('Read by') !== 'anyone', d.readers !== undefined || d.unlisted !== undefined || d.publish === 'refuse', name);
     assert.equal(fact('By') === 'nobody', d.author === 'null', name);
     assert.equal(fact('Expires') !== undefined, d.expires === 'required', name);
     assert.equal(fact('Published') !== undefined, d.publish === 'refuse', name);

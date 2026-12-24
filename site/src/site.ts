@@ -75,7 +75,11 @@ export const PAGES: (Part | Page | Group)[] = [
     group: 'Private',
     pages: [
       { src: 'kinds/wrap.md', path: '/kinds/wrap/' },
+      { src: 'kinds/room.md', path: '/kinds/room/' },
+      { src: 'kinds/room-record.md', path: '/kinds/room-record/' },
       { src: 'kinds/message.md', path: '/kinds/message/' },
+      { src: 'kinds/message-reaction.md', path: '/kinds/message-reaction/' },
+      { src: 'kinds/room-leave.md', path: '/kinds/room-leave/' },
     ],
   },
   {

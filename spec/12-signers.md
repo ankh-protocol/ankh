@@ -133,14 +133,14 @@ It doesn't check the time. It SHOULD make sure its
 key record is on the identity's homes ([09](09-homes.md)).
 
 **Scope:** a definition's `scope` has the paths to what matters most in its
-records, body fields or the slot ([02 §3.12](02-definitions.md#312-scope-and-confirm)):
+records, body fields or the slot ([02 §3.13](02-definitions.md#313-scope-and-confirm)):
 `auth`'s is `body.url` ([07 §1](07-authentication.md#1-the-auth-record)). The signer
 asks in terms of the values there, and permissions can be narrowed to them
 (§3). For an `auth` record with `request`
 ([07 §4](07-authentication.md#4-one-request)), it SHOULD show that too.
 
 **Confirming.** If the kind's definition has `confirm`
-([02 §3.12](02-definitions.md#312-scope-and-confirm)), the signer MUST ask every time,
+([02 §3.13](02-definitions.md#313-scope-and-confirm)), the signer MUST ask every time,
 whatever was allowed (§3), and show what it signs. For an
 `encryption-key`, say, it SHOULD tell the user that whoever made the key can
 read what is encrypted to them from then on.
@@ -206,7 +206,7 @@ Opens what a record holds for the identity:
   themselves, such as notes or settings
   ([11 §2.2](11-encryption.md#22-encrypted-fields)).
 - **`sealed` fields**, if they're to the identity: records others sent it,
-  such as the message in a wrap ([11 §2.1](11-encryption.md#21-sealed-fields)).
+  such as the room in a wrap ([11 §2.1](11-encryption.md#21-sealed-fields)).
 
 It returns the record with only those fields changed:
 
@@ -217,7 +217,7 @@ It returns the record with only those fields changed:
 
 ```json
 { "id": "9", "method": "decrypt", "params": { "identity": "did:key:uoCQ1CJy…dKsw", "record": { "author": "did:null:null", "kind": "<wrap>", "body": { "to": "did:key:uoCQ1CJy…dKsw", "ciphertext": "gQsL…", … }, … } } }
-{ "id": "9", "result": { "author": "did:null:null", "kind": "<wrap>", "body": { "to": "did:key:uoCQ1CJy…dKsw", "ciphertext": { "$encrypted": { "author": "did:key:uoCQVf6g…tppw", "kind": "<message>", "body": { "content": "Lunch?", … }, "sig": "…", … } }, … }, … } }
+{ "id": "9", "result": { "author": "did:null:null", "kind": "<wrap>", "body": { "to": "did:key:uoCQ1CJy…dKsw", "ciphertext": { "$encrypted": { "author": "did:key:uoCQVf6g…tppw", "kind": "<room>", "body": { "secret": "n3Vb…", … }, "sig": "…", … } }, … }, … } }
 ```
 
 `record` is a record, or any object with its `author`, `kind` and `body`. The
@@ -340,9 +340,12 @@ NOT publish that they are unless the user asks it to.
 - A rule for one scope value overrides the rule for the kind.
 - **`decrypt`** needs a `kind` with an `encrypted` field, or one that `sealed`
   fields hold ([11 §2.1](11-encryption.md#21-sealed-fields)), or the entry is
-  dropped. So `message`, not `wrap`: a client that reads messages doesn't get
+  dropped. So `room`, not `wrap`: a client that reads conversations doesn't get
   everything wrapped. **No permission covers every kind**, and a signer MUST NOT offer
-  one. Permission to `sign` a kind doesn't let a client decrypt it.
+  one. Permission to `sign` a kind doesn't let a client decrypt it. A client
+  keeps what it was given: one that has decrypted a
+  [`room`](../kinds/room.md), for example, reads that conversation without
+  asking again.
 - **`nostr-sign`** needs a `kind`, an integer from 0 to 65535 other than 62
   (§2.8), or the entry is dropped. No permission covers every kind, and a signer
   MUST NOT offer one. For kind 5, it MUST say that it lets the client delete.

@@ -171,6 +171,8 @@ no author to limit, so a relay limits the request instead:
   ([08 §3](08-policy.md#3-identities-for-one-relay)).
 - It MUST NOT limit, grant or count `did:null:null` as one author: that
   would let one sender stop everyone's.
+- One for a place it already keeps, it takes from anyone
+  ([08 §1.1](08-policy.md#11-which-records-it-takes)).
 
 Then [04 §2](04-versions.md#2-storing-versions) applies. Stored:
 `201`, `Location` = the query for its id ([06 §4](06-queries.md#4-versions)):
@@ -307,7 +309,7 @@ A relay claiming `"ankh": 1` supports all of this, or MUST NOT claim it
   [06 §11.1](06-queries.md#111-merging-counts-across-relays)) and includes
   ([06 §9](06-queries.md#9-includes)).
 - **Access:** authentication ([07 §7](07-authentication.md#7-relays)), readers
-  ([06 §12](06-queries.md#12-readers)) and spaces
+  and unlisted records ([06 §12](06-queries.md#12-readers)), and spaces
   ([10 §6](10-spaces.md#6-what-relays-do)).
 
 Within its limits ([08 §1.2](08-policy.md#12-limits)) it MUST answer any such

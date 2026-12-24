@@ -32,11 +32,14 @@ import { publishRequest } from '../src/publish.ts';
 import { decryptRecord, encryptRecord, encryptValue } from '../src/encrypted.ts';
 import { derivationKey, deriveSecret, nostrKeyPair } from '../src/derive.ts';
 import { decryptFile, encryptedFileSize, encryptFile, FILE_CHUNK } from '../src/files.ts';
-import { createWrap, sealRecord, type Randomness } from '../src/sealed.ts';
+import { box, createWrap, padded, sealRecord, type Randomness } from '../src/sealed.ts';
+import { createRoomRecord, openRoomRecord, roomKey, roomLocator } from '../src/rooms.ts';
 import { at, DEFINITIONS, kem, key, makeIdentity, reacting, root, seed, subjectSlot, T0 } from '../test/helpers.ts';
 
+type Who = ReturnType<typeof makeIdentity>;
+
 /** The kinds records.json lists, for verifiers that don't have them built in (05 §4). */
-const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'repost', 'bookmark', 'ticket', 'listing', 'card', 'correction', 'kind-info', 'payment-methods', 'encryption-key', 'channel-message', 'wrap', 'message', 'site', 'homes', 'notes'] as const;
+const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'repost', 'bookmark', 'ticket', 'listing', 'card', 'correction', 'kind-info', 'payment-methods', 'encryption-key', 'channel-message', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'room-leave', 'site', 'homes', 'notes'] as const;
 /** Their definitions: the tests' kinds, and the rest of the spec's that the records use. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
@@ -45,7 +48,11 @@ const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definit
   'encryption-key': ALL_DEFINITIONS['encryption-key']!,
   'channel-message': ALL_DEFINITIONS['channel-message']!,
   wrap: ALL_DEFINITIONS.wrap!,
+  room: ALL_DEFINITIONS.room!,
+  'room-record': ALL_DEFINITIONS['room-record']!,
   message: ALL_DEFINITIONS.message!,
+  'message-reaction': ALL_DEFINITIONS['message-reaction']!,
+  'room-leave': ALL_DEFINITIONS['room-leave']!,
   site: ALL_DEFINITIONS.site!,
   homes: ALL_DEFINITIONS.homes!,
 };
@@ -580,6 +587,10 @@ function kindVectors() {
     { name: 'readers naming a field of URLs', definition: regular({ to: { type: 'url', index: ['exact'] } }, { space: 'forbidden', readers: ['body.to'], required: ['to'] }) },
     { name: 'readers naming a field not indexed exact', definition: regular({ to: { type: 'identity' } }, { space: 'forbidden', readers: ['body.to'], required: ['to'] }) },
     { name: 'author null with deleters naming the author', definition: regular({}, { author: 'null', space: 'forbidden', deleters: ['author'] }) },
+    { name: 'unlisted naming a field that isn\'t required', definition: regular({ at: { type: 'string', index: ['exact'] } }, { space: 'forbidden', unlisted: 'body.at' }) },
+    { name: 'unlisted naming a field not indexed exact', definition: regular({ at: { type: 'string' } }, { space: 'forbidden', unlisted: 'body.at', required: ['at'] }) },
+    { name: 'unlisted in a kind whose records may be in a space', definition: regular({ at: { type: 'string', index: ['exact'] } }, { unlisted: 'body.at', required: ['at'] }) },
+    { name: 'unlisted in a kind with readers', definition: regular({ at: { type: 'string', index: ['exact'] } }, { space: 'forbidden', readers: ['author'], unlisted: 'body.at', required: ['at'] }) },
     { name: 'readers naming no one', definition: regular({}, { space: 'forbidden', readers: [] }) },
     { name: 'deleters naming a field without body.', definition: regular({ to: { type: 'identity' } }, { deleters: ['to'] }) },
     { name: 'deleters naming a string field', definition: regular({ note: { type: 'string' } }, { deleters: ['body.note'] }) },
@@ -830,7 +841,9 @@ function keyVectors() {
     expires: at(1_300_100),
     body: { to: signer.identity, key: keySlot(signer.identity, kem('vector/signer').key), ciphertext: b64u.encode(sealed) },
   });
-  const { message, wrapToIvy, wrapToHeidi } = lunch();
+  const { room, locator, message, reaction, leave, wrapToIvy, wrapToHeidi, roomRecord, roomRecordFromIvy } = lunch();
+  /** A message of Heidi's in the room. */
+  const said = (ms: number, body: Body) => addressable(1, { at: ms, kind: K.message, slot: `m${ms}`, body: { locator, ...body } });
   const cases = [
     {
       name: 'phone note, with topics its kind doesn\'t index: valid, but the key was later revoked as compromised, so only those who had it, or relays that did, show it',
@@ -1103,11 +1116,11 @@ function keyVectors() {
       name: 'a channel message from an app\'s connection identity to a signer\'s, expiring ten minutes after it was made, naming the encryption key it\'s sealed to, its ciphertext stand-in bytes the length a sealed sign request would be: valid',
       record: channelMessage,
     },
-    // Records by nobody (01 §6), and the messages wraps carry (kinds/wrap.md–4).
+    // Records by nobody (01 §6), the room wraps carry (kinds/wrap.md, kinds/room.md), and what is said in it.
     { name: `a wrap to Ivy, by nobody, its key and sig null, naming the kind it carries and the key it's sealed to, sealed (encryption.json opens it): valid`, record: wrapToIvy },
-    { name: 'a wrap to Heidi of the same message, for her other devices: valid', record: wrapToHeidi },
+    { name: 'a wrap to Heidi of the same room, for her other devices: valid', record: wrapToHeidi },
     { name: 'a wrap to Ivy that doesn\'t name the kind it carries: invalid', record: createNobodyRecord({ kind: K.wrap, published: wrapToIvy.published, body: { to: ivy.identity, key: wrapToIvy.body.key!, ciphertext: wrapToIvy.body.ciphertext! } }) },
-    { name: 'a wrap to Ivy that doesn\'t name the key it\'s sealed to: invalid', record: createNobodyRecord({ kind: K.wrap, published: wrapToIvy.published, body: { to: ivy.identity, kind: K.message, ciphertext: wrapToIvy.body.ciphertext! } }) },
+    { name: 'a wrap to Ivy that doesn\'t name the key it\'s sealed to: invalid', record: createNobodyRecord({ kind: K.wrap, published: wrapToIvy.published, body: { to: ivy.identity, kind: K.room, ciphertext: wrapToIvy.body.ciphertext! } }) },
     { name: 'a wrap to Ivy with a sig: invalid, as a record by nobody\'s is null', record: { ...wrapToIvy, sig: heidi.signing(1).sign(wrapToIvy.id, CONTEXT.record) } },
     { name: 'a wrap to Ivy whose sig is an empty string: invalid, as it is null', record: { ...wrapToIvy, sig: '' } },
     { name: 'a wrap to Ivy without key and sig: invalid, as every record has both', record: (({ key: _k, sig: _s, ...rest }) => rest)(wrapToIvy) },
@@ -1118,17 +1131,27 @@ function keyVectors() {
     },
     { name: 'a statement by nobody: invalid, as only kinds with author null are', record: createNobodyRecord({ kind: K.statement, published: at(711_100), body: { content: 'Who wrote this?' } }) },
     { name: 'a deletion by nobody, naming the wrap: invalid', record: createNobodyRecord({ kind: DELETION_KIND, published: at(711_200), body: { ids: [wrapToIvy.id] } }) },
-    { name: 'the message the wraps carry, from Heidi to Ivy, signed: valid; relays refuse it published', record: message },
-    { name: 'a message with an encrypted image and an encrypted file: valid', record: regular(1, { at: 711_300, kind: K.message, body: { to: [ivy.identity], content: 'Look.', media: [{ ...photo, secret: secretOf('cat.webp') }, { variant: 'file', ...mediaFile('minutes.pdf', 'application/pdf', 183_204), secret: secretOf('minutes.pdf'), name: 'minutes.pdf' }] } }) },
+    { name: 'the room the wraps carry, of Heidi and Ivy, signed by Heidi: valid; relays refuse it published', record: room },
+    { name: 'a room of no one: invalid', record: createRecord({ author: id, signer: heidi.signing(1), kind: K.room, slot: 'empty', updated: at(711_300), body: { ...room.body, members: [] } }) },
+    { name: 'a room without a secret: invalid', record: createRecord({ author: id, signer: heidi.signing(1), kind: K.room, slot: 'open', updated: at(711_300), body: without(room.body, 'secret') as Body }) },
+    { name: 'a room record, by nobody, holding a message from Heidi (encryption.json opens it): valid', record: roomRecord },
+    { name: 'a room record holding Ivy\'s reaction, with a deleter: valid', record: roomRecordFromIvy },
+    { name: 'a room record whose locator is a byte short: invalid', record: createNobodyRecord({ kind: K['room-record'], published: roomRecord.published, body: { ...roomRecord.body, locator: locator.slice(0, -1) } }) },
+    { name: 'the message in it, from Heidi, signed: valid; relays refuse it published', record: message },
+    { name: 'Ivy\'s reaction to it, its slot made from its subject: valid; relays refuse it published', record: reaction },
+    { name: 'Ivy\'s leaving, signed: valid; relays refuse it published', record: leave },
+    { name: 'the last version of a message, which deletes it: valid', record: said(711_306, { state: 'deleted', content: '' }) },
+    { name: 'a message in a state there isn\'t: invalid', record: said(711_307, { state: 'edited', content: 'Look.' }) },
+    { name: 'a message with an encrypted image and an encrypted file: valid', record: said(711_300, { content: 'Look.', media: [{ ...photo, secret: secretOf('cat.webp') }, { variant: 'file', ...mediaFile('minutes.pdf', 'application/pdf', 183_204), secret: secretOf('minutes.pdf'), name: 'minutes.pdf' }] }) },
     {
       name: 'a message with a link and an encrypted custom emoji, placed by facets: valid',
-      record: regular(1, { at: 711_303, kind: K.message, body: { to: [ivy.identity], content: ':blobcat: ankh.dev', emojis: [{ ...blobcat, secret: secretOf('blobcat.webp') }], facets: [{ start: 0, end: 9, feature: { variant: 'emoji', cid: blobcat.cid } }, { start: 10, end: 18, feature: { variant: 'link', uri: 'https://ankh.dev/' } }] } }),
+      record: said(711_303, { content: ':blobcat: ankh.dev', emojis: [{ ...blobcat, secret: secretOf('blobcat.webp') }], facets: [{ start: 0, end: 9, feature: { variant: 'emoji', cid: blobcat.cid } }, { start: 10, end: 18, feature: { variant: 'link', uri: 'https://ankh.dev/' } }] }),
     },
-    { name: 'a message with a custom emoji without a secret: invalid', record: regular(1, { at: 711_304, kind: K.message, body: { to: [ivy.identity], content: ':blobcat:', emojis: [blobcat] } }) },
-    { name: 'a message with an image without a secret: invalid, as a message\'s files are encrypted', record: regular(1, { at: 711_301, kind: K.message, body: { to: [ivy.identity], content: 'Look.', media: [photo] } }) },
-    { name: 'a message with an encrypted video whose poster has no secret: invalid', record: regular(1, { at: 711_302, kind: K.message, body: { to: [ivy.identity], content: 'Look.', media: [{ ...clip, secret: secretOf('cat.mp4') }] } }) },
-    { name: 'a message with a web page\'s preview, its image encrypted: valid', record: regular(1, { at: 711_305, kind: K.message, body: { to: [ivy.identity], content: 'https://example.com/', facets: [{ start: 0, end: 20, feature: { variant: 'link', uri: 'https://example.com/' } }], refs: [{ uri: 'https://example.com/', title: 'Example', image: { ...without(photo, 'variant'), secret: secretOf('cat.webp') } as Body }] } }) },
-    { name: 'a message to no one: invalid', record: createRecord({ author: id, signer: heidi.signing(1), kind: K.message, published: at(711_300), body: { to: [], content: 'Anyone?' } }) },
+    { name: 'a message with a custom emoji without a secret: invalid', record: said(711_304, { content: ':blobcat:', emojis: [blobcat] }) },
+    { name: 'a message with an image without a secret: invalid, as a message\'s files are encrypted', record: said(711_301, { content: 'Look.', media: [photo] }) },
+    { name: 'a message with an encrypted video whose poster has no secret: invalid', record: said(711_302, { content: 'Look.', media: [{ ...clip, secret: secretOf('cat.mp4') }] }) },
+    { name: 'a message with a web page\'s preview, its image encrypted: valid', record: said(711_305, { content: 'https://example.com/', facets: [{ start: 0, end: 20, feature: { variant: 'link', uri: 'https://example.com/' } }], refs: [{ uri: 'https://example.com/', title: 'Example', image: { ...without(photo, 'variant'), secret: secretOf('cat.webp') } as Body }] }) },
+    { name: 'a message that doesn\'t say which room it\'s for: invalid', record: addressable(1, { at: 711_308, kind: K.message, slot: 'm9', body: { content: 'Anyone?' } }) },
     // Forms a later version may add (01 §8, 02 §5): values in a body; in a record's own members, unsupported.
     { name: 'the key record issuing an ML-DSA-44 key, a type this version doesn\'t support: valid, signed by the root', record: mldsaKeyRecord },
     {
@@ -1275,9 +1298,15 @@ function keyVectors() {
     { name: 'replies in a space to an address in it: its address in the space as their parent', query: { where: { space: club, 'body.parent': uriOf(ivyInClub) } }, as: ivy.identity },
     // Readers (06 §12).
     { name: 'wraps to Ivy, asked by Ivy', query: { where: { kind: K.wrap, 'body.to': ivy.identity } }, as: ivy.identity },
-    { name: 'wraps carrying messages, asked by Ivy: hers', query: { where: { kind: K.wrap, 'body.kind': K.message } }, as: ivy.identity },
+    { name: 'wraps carrying rooms, asked by Ivy: hers', query: { where: { kind: K.wrap, 'body.kind': K.room } }, as: ivy.identity },
     { name: 'wraps carrying statements, asked by Ivy: none', query: { where: { kind: K.wrap, 'body.kind': K.statement } }, as: ivy.identity },
     { name: 'wraps sealed to Ivy\'s encryption key, asked by Ivy', query: { where: { kind: K.wrap, 'body.key': keySlot(ivy.identity, kem('vector/ivy').key) } }, as: ivy.identity },
+    { name: 'what is said in a room, asked anonymously by its locator', query: { where: { kind: K['room-record'], 'body.locator': locator } } },
+    { name: 'the same, by $in', query: { where: { kind: { $in: [K['room-record'], K.post] }, 'body.locator': { $in: [locator, roomLocator(b64u.encode(seed('vector/room/other', 32)))] } } } },
+    { name: 'every room record: none, as an unlisted kind\'s are found only by the value they\'re at', query: { where: { kind: K['room-record'] } } },
+    { name: 'room records by whether they have a locator: none, as that names no value', query: { where: { kind: K['room-record'], 'body.locator': { $exists: true } } } },
+    { name: 'a room record by its id: none', query: { where: { id: roomRecord.id } } },
+    { name: 'records by a room\'s locator, by a filter that names no kind: none', query: { where: { 'body.locator': locator } } },
     { name: 'every wrap, asked by Ivy: only hers', query: { where: { kind: K.wrap } }, as: ivy.identity },
     { name: 'wraps to Ivy, asked by someone else: nothing', query: { where: { kind: K.wrap, 'body.to': ivy.identity } }, as: outsider },
     { name: 'records to Ivy by nobody, asked by Ivy, by a filter that names no kind: nothing, as a kind with readers must be named', query: { where: { author: 'did:null:null', 'body.to': ivy.identity } }, as: ivy.identity },
@@ -1349,6 +1378,8 @@ function keyVectors() {
     { name: 'posts in a space, counted anonymously: none', query: { where: { space: club, kind: K.post } } },
     { name: 'posts, counted with an accept that lets no record a signing key signed through: none', query: { where: { kind: K.post }, accept: { alg: [] } } },
     { name: 'notes, counted with an accept naming only raw CIDs of SHA3-256: none', query: { where: { kind: K.note }, accept: { cid: ['raw/sha3-256'] } } },
+    { name: 'what is said in a room, counted anonymously by its locator', query: { where: { kind: K['room-record'], 'body.locator': locator } } },
+    { name: 'every room record, counted: none', query: { where: { kind: K['room-record'] } } },
     { name: 'wraps, counted for Ivy: hers', query: { where: { kind: K.wrap } }, as: ivy.identity },
   ].map((q: { name: string; query: { where: Record<string, unknown>; versions?: string; accept?: Record<string, string[] | undefined> }; as?: string }) => {
     const expected = store.count(q.query, undefined, q.as);
@@ -1528,15 +1559,81 @@ function heidisNotes(text = 'Buy milk. Call Ivy.') {
   return { author, ...encryptRecord({ kind: K.notes, body: { notes: { $encrypted: { text, color: 'yellow' } } } }, VECTOR_DEFINITIONS.notes, author, kem('vector/heidi').key, () => randomness('notes')) };
 }
 
-/** A message from Heidi to Ivy (kinds/message.md), and the wraps that carry it, to Ivy and to Heidi (kinds/wrap.md). */
+/**
+ * Heidi's room with Ivy (kinds/room.md), the wraps that carry it, to Ivy and
+ * to Heidi (kinds/wrap.md), and what they say in it, as relays keep it
+ * (kinds/room-record.md).
+ */
 function lunch() {
   const heidi = makeIdentity('vector/heidi');
-  const ivy = makeIdentity('vector/ivy').identity;
-  const message = createRecord({ author: heidi.identity, signer: heidi.signing(1), kind: K.message, published: at(710_000), body: { to: [ivy], content: 'Lunch on Friday?' } });
-  // Dated up to 48 hours before the message, so they don't date it.
-  const wrapToIvy = createWrap(message, ivy, kem('vector/ivy').key, at(710_000 - 37_000_000), randomness('ivy'));
-  const wrapToHeidi = createWrap(message, heidi.identity, kem('vector/heidi').key, at(710_000 - 5_000_000), randomness('heidi'));
-  return { message, wrapToIvy, wrapToHeidi };
+  const ivy = makeIdentity('vector/ivy');
+  const secret = b64u.encode(seed('vector/room/lunch', 32));
+  const locator = roomLocator(secret);
+  const room = createRecord({ author: heidi.identity, signer: heidi.signing(1), kind: K.room, slot: ivy.identity, updated: at(709_000), body: { secret, members: [heidi.identity, ivy.identity], relays: ['https://relay.example.com'] } });
+  const message = createRecord({ author: heidi.identity, signer: heidi.signing(1), kind: K.message, slot: 'p6yqcueapkm3x', updated: at(710_000), body: { locator, content: 'Lunch on Friday?' } });
+  const subject = uriOf(message);
+  const reaction = createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: K['message-reaction'], slot: subjectSlot(subject), updated: at(710_500), body: { locator, subject, reactions: ['❤️'] } });
+  const leave = createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: K['room-leave'], published: at(710_900), body: { locator } });
+  // Dated up to 48 hours before the room, so they don't date it.
+  const wrapToIvy = createWrap(room, ivy.identity, kem('vector/ivy').key, at(709_000 - 37_000_000), randomness('ivy'));
+  const wrapToHeidi = createWrap(room, heidi.identity, kem('vector/heidi').key, at(709_000 - 5_000_000), randomness('heidi'));
+  const roomRecord = createRoomRecord(message, room, { nonce: seed('vector/room/nonce/1', 24) });
+  // An identity Ivy made for this room, so she can take what she says off its relays.
+  const deleter = makeIdentity('vector/signer').identity;
+  const roomRecordFromIvy = createRoomRecord(reaction, room, { deleter, nonce: seed('vector/room/nonce/2', 24) });
+  return { room, locator, message, reaction, leave, wrapToIvy, wrapToHeidi, roomRecord, roomRecordFromIvy };
+}
+
+/** kinds/room.md, kinds/room-record.md: versions of a group, and records in them that open, or don't. */
+function roomVectors() {
+  const [heidi, ivy, judy] = ['heidi', 'ivy', 'judy'].map((n) => makeIdentity(`vector/${n}`)) as [Who, Who, Who];
+  const by = (who: Who) => ({ author: who.identity, signer: who.signing(who === heidi ? 1 : 0) });
+  const version = (n: number, ms: number, members: Who[], prev?: AnkhRecord) =>
+    createRecord({ ...by(heidi), kind: K.room, slot: 'r3k7vq2n9xw4d', published: prev?.published, updated: at(ms), prev: prev && [prev.id], body: { secret: b64u.encode(seed(`vector/room/group/${n}`, 32)), members: members.map((m) => m.identity), relays: ['https://relay.example.com'], name: 'Hiking' } });
+  const first = version(0, 720_000, [heidi, ivy, judy]);
+  const rooms = [first, version(1, 730_000, [heidi, ivy], first)];
+  const secretAt = (v: number) => rooms[v]!.body.secret as string;
+  const nonce = seed('vector/room/nonce/3', 24);
+  const message = (who: Who, v: number, ms: number, content: string, expires?: string) =>
+    createRecord({ ...by(who), kind: K.message, slot: `s${ms}`, updated: at(ms), expires, body: { locator: roomLocator(secretAt(v)), content } });
+  /** A room record that holds anything, by whoever has the secret. */
+  const holding = (inner: unknown, v: number, more: { expires?: string } = {}, locator = roomLocator(secretAt(v))) =>
+    createNobodyRecord({ kind: K['room-record'], published: at(721_000), ...more, body: { locator, ciphertext: b64u.encode(box(roomKey(secretAt(v)), utf8(canonical({ locator })), padded(inner), nonce)) } });
+  const opens = (name: string, v: number, inner: AnkhRecord, deleter?: string) => {
+    const record = createRoomRecord(inner, rooms[v]!, { deleter, nonce });
+    return { name, valid: true, version: v, record, holds: openRoomRecord(record, rooms[v]!, kinds()) };
+  };
+  const fails = (name: string, v: number, record: AnkhRecord) => {
+    try {
+      openRoomRecord(record, rooms[v]!, kinds());
+    } catch (e) {
+      if (!(e as Error).message.startsWith('invalid: ')) throw e;
+      return { name, valid: false, version: v, record };
+    }
+    throw new Error(`${name}: should be refused`);
+  };
+  const hello = message(judy, 0, 721_000, 'Sunday?');
+  const good = createRoomRecord(hello, rooms[0]!, { nonce });
+  const post = createRecord({ ...by(heidi), kind: K.post, slot: 'p1', updated: at(721_000), body: { content: 'Sunday?' } });
+  return {
+    versions: rooms.map((room) => ({ room, locator: roomLocator(room.body.secret as string), keyHex: hex(roomKey(room.body.secret as string)) })),
+    cases: [
+      opens('a message from Judy, a member of the first version', 0, hello),
+      opens('one from Ivy that expires, as the record that holds it does', 0, message(ivy, 0, 721_500, 'I am late.', at(90_000_000))),
+      opens('one with a deleter, which the encryption covers', 0, message(ivy, 0, 721_600, 'Never mind.'), makeIdentity('vector/signer').identity),
+      opens('a longer one, padded to 4,096 bytes', 0, message(heidi, 0, 721_700, 'é'.repeat(600))),
+      opens('one from Ivy in the second version, without Judy', 1, message(ivy, 1, 731_000, 'Judy can\'t read this.')),
+      fails('the message from Judy, opened with the second version\'s secret', 1, good),
+      fails('one changed by one bit', 0, { ...good, body: { ...good.body, ciphertext: b64u.encode(b64u.decode(good.body.ciphertext, 'ciphertext').map((b, i) => (i === 30 ? b ^ 1 : b))) } }),
+      fails('one whose deleter was put there by another', 0, { ...good, body: { ...good.body, deleter: judy.identity } }),
+      fails('one from Judy in the second version, which she isn\'t in', 1, holding(message(judy, 1, 731_000, 'Hello?'), 1)),
+      fails('one for the first version, moved to the second', 1, holding(message(heidi, 0, 721_000, 'Yes.'), 1)),
+      fails('one holding a post, a kind that relays take bare', 0, holding(post, 0)),
+      fails('one holding a record with a wrong id', 0, holding({ ...hello, body: { ...hello.body, content: 'Monday?' } }, 0)),
+      fails('one that expires, holding a record that doesn\'t', 0, holding(hello, 0, { expires: at(90_000_000) })),
+      fails('one holding random bytes, as opens a room on a relay', 0, createNobodyRecord({ kind: K['room-record'], published: at(720_500), body: { locator: roomLocator(secretAt(0)), ciphertext: b64u.encode(seed('vector/room/opening', 2_088)) } })),
+    ],
+  };
 }
 
 /** 11 §3: encrypted files, and what they open to. Long ones are given by the byte they repeat. */
@@ -1587,7 +1684,7 @@ function encryptionVectors() {
   // Someone else's wrap, that doesn't say what kind is in it.
   const { kind: _kind, ...fields } = wrap.body.fields;
   const quiet: Definition = { ...wrap, name: 'quiet-wrap', expires: 'required', body: { type: 'object', fields: { ...fields, ciphertext: { type: 'sealed', to: 'body.to', key: 'body.key' } }, required: ['to', 'key', 'ciphertext'] } };
-  const definitions = [notes, drafts, wrap, quiet, VECTOR_DEFINITIONS.message, VECTOR_DEFINITIONS.statement];
+  const definitions = [notes, drafts, wrap, quiet, VECTOR_DEFINITIONS.room, VECTOR_DEFINITIONS.statement];
   const lookup = kinds(...definitions);
   const names = ['vector/heidi', 'vector/ivy'];
   const keyOf = (name: string) => keySlot(makeIdentity(name).identity, kem(name).key);
@@ -1612,19 +1709,19 @@ function encryptionVectors() {
     return b64u.encode(bytes);
   };
 
-  const { message, wrapToIvy, wrapToHeidi } = lunch();
+  const { room, wrapToIvy, wrapToHeidi } = lunch();
   const ivy = wrapToIvy.body.to as string;
-  const heidi = message.author;
+  const heidi = room.author;
   const place = { author: heidi, kind: K.notes, field: 'notes' };
   const notesOf = (value: unknown, at: Partial<typeof place> = {}, ek = 'vector/heidi') => ({ ...encrypted, body: { key: keyOf(ek), notes: encryptValue(value, kem(ek).key, { ...place, ...at }, randomness('other')) } });
   const sealedIn = (definition: Definition, inner: AnkhRecord, to = ivy, field = 'ciphertext') => sealRecord(inner, kem('vector/ivy').key, { kind: kindOf(definition), field, to }, randomness('other'));
-  const quietly = createNobodyRecord({ kind: kindOf(quiet), published: wrapToIvy.published, expires: at(90_000_000), body: { to: ivy, key: keyOf('vector/ivy'), ciphertext: sealedIn(quiet, message) } });
+  const quietly = createNobodyRecord({ kind: kindOf(quiet), published: wrapToIvy.published, expires: at(90_000_000), body: { to: ivy, key: keyOf('vector/ivy'), ciphertext: sealedIn(quiet, room) } });
   const holding = (inner: AnkhRecord, kind = inner.kind) => ({ ...wrapToIvy, body: { ...wrapToIvy.body, kind, ciphertext: sealedIn(wrap, inner) } });
   const author = makeIdentity('vector/heidi');
   const bare = createRecord({ author: heidi, signer: author.signing(1), kind: K.statement, published: at(710_000), body: { content: 'Lunch on Friday?' } });
-  const toHerself = createRecord({ author: heidi, signer: author.signing(1), kind: K.message, published: at(710_000), body: { to: [heidi], content: 'Buy milk.' } });
+  const toHerself = createRecord({ author: heidi, signer: author.signing(1), kind: K.room, slot: heidi, updated: at(709_000), body: { ...room.body, members: [heidi] } });
   return {
-    description: 'Records with encrypted and sealed fields (02 §5.19), and what a signer holding identity decrypts them to (12 §2.7), with the kinds a client must be allowed to decrypt, or that it refuses them as invalid. definitions are those of the kinds they use. decapsulationKeysHex are the X-Wing decapsulation keys, by the CID of each one\'s public key, by which records name it (11 §2). Records with encrypted fields are given only as far as opening them needs. X-Wing\'s randomness and nonces are fixed here; real ones MUST be random. In files, encrypted files (11 §3): the secret and size a record gives, the file, or fill, the byte it repeats size times, and what it\'s encrypted to, with its length and CID; and ones that don\'t open, invalid but where unsupported.',
+    description: 'Records with encrypted and sealed fields (02 §5.19), and what a signer holding identity decrypts them to (12 §2.7), with the kinds a client must be allowed to decrypt, or that it refuses them as invalid. definitions are those of the kinds they use. decapsulationKeysHex are the X-Wing decapsulation keys, by the CID of each one\'s public key, by which records name it (11 §2). Records with encrypted fields are given only as far as opening them needs. X-Wing\'s randomness and nonces are fixed here; real ones MUST be random. In files, encrypted files (11 §3): the secret and size a record gives, the file, or fill, the byte it repeats size times, and what it\'s encrypted to, with its length and CID; and ones that don\'t open, invalid but where unsupported. In rooms, versions of a group (kinds/room.md), each with its locator and key, and records in them (kinds/room-record.md): the version whose secret each is opened with, and what it holds, or that it\'s refused as invalid.',
     decapsulationKeysHex: Object.fromEntries(names.map((n) => [keyOf(n), hex(kem(n).secretKey)])),
     definitions,
     cases: [
@@ -1637,18 +1734,19 @@ function encryptionVectors() {
       fails('one changed by one bit', heidi, { ...encrypted, body: { ...encrypted.body, notes: flipped(encrypted.body.notes) } }),
       fails('one that opens to a value its kind doesn\'t allow', heidi, notesOf({ color: 'yellow' })),
       fails('someone else\'s notes, which have nothing for the identity to open', ivy, encrypted),
-      opens('a wrap to Ivy, holding a message from Heidi', ivy, wrapToIvy),
-      opens('the wrap of the same message to Heidi, for her other devices', heidi, wrapToHeidi),
-      opens('the message in a kind of wrap this specification doesn\'t define, that expires and doesn\'t name the kind inside', ivy, quietly),
+      opens('a wrap to Ivy, holding a room of hers and Heidi\'s', ivy, wrapToIvy),
+      opens('the wrap of the same room to Heidi, for her other devices', heidi, wrapToHeidi),
+      opens('the room in a kind of wrap this specification doesn\'t define, that expires and doesn\'t name the kind inside', ivy, quietly),
       fails('a wrap to someone else', heidi, wrapToIvy),
       fails('a wrap changed by one bit', ivy, { ...wrapToIvy, body: { ...wrapToIvy.body, ciphertext: flipped(wrapToIvy.body.ciphertext) } }),
       fails('what was sealed in one kind of wrap, in another', ivy, { ...wrapToIvy, body: { ...wrapToIvy.body, ciphertext: quietly.body.ciphertext! } }),
-      fails('what was sealed to Ivy\'s key for Heidi', ivy, { ...wrapToIvy, body: { ...wrapToIvy.body, ciphertext: sealedIn(wrap, message, heidi) } }),
-      fails('a wrap naming another kind than the one inside', ivy, holding(message, K.notes)),
+      fails('what was sealed to Ivy\'s key for Heidi', ivy, { ...wrapToIvy, body: { ...wrapToIvy.body, ciphertext: sealedIn(wrap, room, heidi) } }),
+      fails('a wrap naming another kind than the one inside', ivy, holding(room, K.notes)),
       fails('a wrap of a statement, a kind that isn\'t for sealing', ivy, holding(bare)),
-      fails('a wrap to Ivy of a message that isn\'t to her', ivy, holding(toHerself)),
+      fails('a wrap to Ivy of a room she isn\'t in', ivy, holding(toHerself)),
     ],
     files: fileVectors(),
+    rooms: roomVectors(),
   };
 }
 

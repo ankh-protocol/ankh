@@ -447,7 +447,7 @@ What else a record knows of a URI, such as where to find it, goes beside it, in
 ## 6. Records by nobody
 
 A record of a kind with `author` `null`
-([02 §3.9](02-definitions.md#39-author)) is by **`did:null:null`**
+([02 §3.10](02-definitions.md#310-author)) is by **`did:null:null`**
 ([03 §1.1](03-keys.md#11-nobody)), and its `key` and `sig` are `null`. Its
 `id` is still `D(record; id, sig)`. Every record by `did:null:null` is of such
 a kind.
@@ -469,7 +469,8 @@ a kind.
   space, and says who else may delete it, if anyone (`deleters`,
   [02 §3.7](02-definitions.md#37-deleters)).
 - It is for what a signature would only give away, such as who sent a
-  sealed message ([Wrap](../kinds/wrap.md)).
+  sealed record ([Wrap](../kinds/wrap.md)), or wrote in a private conversation
+  ([Room record](../kinds/room-record.md)).
 
 ## 7. Proof of work
 

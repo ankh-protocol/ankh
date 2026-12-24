@@ -111,7 +111,7 @@ uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw
 - A key isn't an identity, and MUST NOT have the `did:key:` that
   identities have ([03 §1](03-keys.md#1-the-identity)).
 - **Names:** `publicKey` holds a public key. `secret` holds a file's key, the
-  only secret one a record holds
+  only secret one of these a record holds
   ([11 §3](11-encryption.md#3-encrypted-files)). `key` holds a CID that names
   one ([03 §4](03-keys.md#4-key-records),
   [11 §1](11-encryption.md#1-encryption-keys)).

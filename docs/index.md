@@ -18,16 +18,19 @@ file in [Media and emoji](../kinds/media.md).
 | Identity | A DID with a root key in it | [03 §1](../spec/03-keys.md#1-the-identity) |
 | Key record | What issues, changes and revokes a signing key | [03 §4](../spec/03-keys.md#4-key-records) |
 | Limited key | One that may sign only some records | [03 §4.1](../spec/03-keys.md#41-limited-keys) |
+| Locator | Where relays keep what is said in a room | [The secret](../kinds/room.md#the-secret) |
 | Name of a key | The CID by which records name it | [03 §4](../spec/03-keys.md#4-key-records) |
 | Nobody | `did:null:null`, the author of unsigned records | [03 §1.1](../spec/03-keys.md#11-nobody) |
 | Readers | The only ones relays serve a record to | [06 §12](../spec/06-queries.md#12-readers) |
 | Regular | Of a record: never changes | [01 §2](../spec/01-records.md#2-the-envelope) |
+| Room | A private conversation of up to 64 people | [Room](../kinds/room.md) |
 | Root key | What signs key records, and is the identity | [03 §2](../spec/03-keys.md#2-keys) |
 | Rule | Which records a relay takes, and on what terms | [08 §1.1](../spec/08-policy.md#11-which-records-it-takes) |
 | Signer | What holds someone's keys and signs for apps | [12](../spec/12-signers.md) |
 | Space | Records that aren't public | [10](../spec/10-spaces.md) |
 | Subscription | A query that stays open | [06 §10](../spec/06-queries.md#10-subscriptions) |
 | Unresolved, unsupported, invalid | Why a record can't be accepted | [01 §8](../spec/01-records.md#8-validation) |
+| Unlisted | Of a record: found only by who knows a value in it | [06 §12.1](../spec/06-queries.md#121-unlisted-records) |
 | Work | The leading zero bits of a record's id | [01 §7](../spec/01-records.md#7-proof-of-work) |
 
 ## In a record
@@ -71,20 +74,21 @@ What a kind says of its records ([02 §3](../spec/02-definitions.md#3-members)).
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `author` | Who writes them: anyone, a space's owner, or nobody | [02 §3.9](../spec/02-definitions.md#39-author) |
+| `author` | Who writes them: anyone, a space's owner, or nobody | [02 §3.10](../spec/02-definitions.md#310-author) |
 | `body` | Their fields | [02 §3.4](../spec/02-definitions.md#34-body) |
-| `confirm` | Whether signers always ask | [02 §3.12](../spec/02-definitions.md#312-scope-and-confirm) |
+| `confirm` | Whether signers always ask | [02 §3.13](../spec/02-definitions.md#313-scope-and-confirm) |
 | `deleters` | Who may delete them | [02 §3.7](../spec/02-definitions.md#37-deleters) |
 | `expires` | Whether they expire | [02 §3.6](../spec/02-definitions.md#36-expires-and-maxlifetime) |
 | `maxLifetime` | How long they last at most | [02 §3.6](../spec/02-definitions.md#36-expires-and-maxlifetime) |
 | `name` | The kind's name, for people | [02 §3.1](../spec/02-definitions.md#31-name) |
-| `publish` | What relays do with one: keep it, pass it on or refuse it | [02 §3.11](../spec/02-definitions.md#311-publish) |
+| `publish` | What relays do with one: keep it, pass it on or refuse it | [02 §3.12](../spec/02-definitions.md#312-publish) |
 | `readers` | Who may read them | [02 §3.8](../spec/02-definitions.md#38-readers) |
-| `scope` | What signers ask about | [02 §3.12](../spec/02-definitions.md#312-scope-and-confirm) |
+| `scope` | What signers ask about | [02 §3.13](../spec/02-definitions.md#313-scope-and-confirm) |
 | `slot` | What there can be only one of | [02 §3.3](../spec/02-definitions.md#33-slot) |
-| `space` | Whether they are in a space | [02 §3.10](../spec/02-definitions.md#310-space) |
+| `space` | Whether they are in a space | [02 §3.11](../spec/02-definitions.md#311-space) |
 | `storage` | Whether they can be edited | [02 §3.2](../spec/02-definitions.md#32-storage) |
 | `types` | Types used more than once | [02 §3.5](../spec/02-definitions.md#35-types) |
+| `unlisted` | What one must know to find them | [02 §3.9](../spec/02-definitions.md#39-unlisted) |
 
 ## Types
 
@@ -256,12 +260,16 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `key` | A signing key | [03 §4](../spec/03-keys.md#4-key-records) |
 | `kind-info` | What people should know of a kind | [Kind info](../kinds/kind-info.md) |
 | `member` | A member of a space | [10 §3](../spec/10-spaces.md#3-members) |
-| `message` | A private message | [Message](../kinds/message.md) |
+| `message` | Something said in a private conversation | [Message](../kinds/message.md) |
+| `message-reaction` | Someone's reactions to one message | [Message reaction](../kinds/message-reaction.md) |
 | `payment-methods` | How to pay someone | [Payment methods](../kinds/payment-methods.md) |
 | `post` | Something said | [Post](../kinds/post.md) |
 | `profile` | Who an identity is | [Profile](../kinds/profile.md) |
 | `reaction` | Someone's reactions to one thing | [Reaction](../kinds/reaction.md) |
 | `repost` | Something passed on | [Repost](../kinds/repost.md) |
+| `room` | A private conversation, and its secret | [Room](../kinds/room.md) |
+| `room-leave` | That someone left a room | [Room leave](../kinds/room-leave.md) |
+| `room-record` | What relays see of a room | [Room record](../kinds/room-record.md) |
 | `site` | A website | [Site](../kinds/site.md) |
 | `space` | A space | [10 §1](../spec/10-spaces.md#1-the-space-record) |
 | `wrap` | A record sealed to one reader | [Wrap](../kinds/wrap.md) |

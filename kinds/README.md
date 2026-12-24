@@ -36,7 +36,11 @@ for SHOULD use it, so that apps can read what others write.
 | `repost` | Something passed on to followers | made from its subject | [Repost](repost.md) |
 | `payment-methods` | How to pay someone | `""` | [Payment methods](payment-methods.md) |
 | `wrap` | A record sealed to one reader, from nobody | none: regular | [Wrap](wrap.md) |
-| `message` | A private message | none: regular | [Message](message.md) |
+| `room` | A private conversation, of two people or a group, and the secret that opens it | the other person, or random | [Room](room.md) |
+| `room-record` | What relays see of anything said in a room | none: regular | [Room record](room-record.md) |
+| `message` | Something said in a room | random | [Message](message.md) |
+| `message-reaction` | Someone's reactions to one message | made from its subject | [Message reaction](message-reaction.md) |
+| `room-leave` | That someone left a room | none: regular | [Room leave](room-leave.md) |
 | `site` | A static website | `""`, or the site's name | [Site](site.md) |
 | `channel-message` | A request or answer between two programs | none: regular | [Channel message](channel-message.md) |
 | `kind-info` | What people should know of a kind | the kind it describes | [Kind info](kind-info.md) |
@@ -51,6 +55,13 @@ queries that make feeds and notifications of them.
 reaction to or a repost of a record in a space SHOULD be in that space
 ([10 §2](../spec/10-spaces.md#2-records-in-a-space)). A public one would show
 its address to everyone.
+
+## Private
+
+A [Room](room.md) is a direct message or a group chat. One [Wrap](wrap.md) for
+each member starts it, and [Room record](room-record.md)s carry all that is said
+from then on: [Message](message.md)s, [reactions](message-reaction.md) and
+whatever other kinds are [made for rooms](room.md#kinds-for-rooms).
 
 ## Making your own
 
