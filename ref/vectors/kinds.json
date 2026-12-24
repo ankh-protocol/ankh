@@ -524,6 +524,147 @@
               "height",
               "thumbhash"
             ]
+          },
+          "emoji": {
+            "type": "object",
+            "fields": {
+              "url": {
+                "type": "url",
+                "max": 2048
+              },
+              "type": {
+                "type": "string",
+                "max": 64,
+                "pattern": "image/[a-z0-9.+\\-]+"
+              },
+              "cid": {
+                "type": "cid"
+              },
+              "size": {
+                "type": "integer",
+                "min": 1,
+                "max": 131072
+              },
+              "secret": {
+                "type": "key",
+                "role": [
+                  "file"
+                ]
+              },
+              "width": {
+                "type": "integer",
+                "min": 1
+              },
+              "height": {
+                "type": "integer",
+                "min": 1
+              },
+              "name": {
+                "type": "string",
+                "min": 1,
+                "max": 64,
+                "pattern": "[\\p{L}\\p{M}\\p{N}_\\-]+"
+              }
+            },
+            "required": [
+              "url",
+              "type",
+              "cid",
+              "size",
+              "width",
+              "height",
+              "name"
+            ]
+          },
+          "facet": {
+            "type": "object",
+            "fields": {
+              "start": {
+                "type": "integer",
+                "max": 100000
+              },
+              "end": {
+                "type": "integer",
+                "min": 1,
+                "max": 100000
+              },
+              "styles": {
+                "type": "array",
+                "of": {
+                  "type": "string",
+                  "max": 64,
+                  "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+                },
+                "min": 1,
+                "max": 8,
+                "unique": true
+              },
+              "feature": {
+                "type": "union",
+                "tag": "variant",
+                "variants": {
+                  "mention": {
+                    "type": "object",
+                    "fields": {
+                      "uri": {
+                        "type": "url",
+                        "max": 2048
+                      }
+                    },
+                    "required": [
+                      "uri"
+                    ]
+                  },
+                  "link": {
+                    "type": "object",
+                    "fields": {
+                      "uri": {
+                        "type": "url",
+                        "max": 2048
+                      }
+                    },
+                    "required": [
+                      "uri"
+                    ]
+                  },
+                  "topic": {
+                    "type": "object",
+                    "fields": {
+                      "topic": {
+                        "type": "string",
+                        "max": 64,
+                        "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_]+"
+                      }
+                    },
+                    "required": [
+                      "topic"
+                    ]
+                  },
+                  "emoji": {
+                    "type": "object",
+                    "fields": {
+                      "cid": {
+                        "type": "cid"
+                      }
+                    },
+                    "required": [
+                      "cid"
+                    ]
+                  }
+                },
+                "closed": false
+              }
+            },
+            "required": [
+              "start",
+              "end"
+            ],
+            "requiredAny": [
+              [
+                "styles",
+                "feature"
+              ]
+            ]
           }
         },
         "body": {
@@ -545,24 +686,96 @@
               "type": "ref",
               "to": "image"
             },
-            "website": {
-              "type": "url",
-              "max": 2048
-            },
-            "bot": {
-              "type": "boolean"
-            },
             "content": {
               "type": "string",
               "max": 10000,
               "index": [
                 "text"
               ]
+            },
+            "mentions": {
+              "type": "array",
+              "of": {
+                "type": "url",
+                "max": 2048
+              },
+              "max": 8,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
+            },
+            "topics": {
+              "type": "array",
+              "of": {
+                "type": "string",
+                "max": 64,
+                "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_]+"
+              },
+              "max": 32,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
+            },
+            "emojis": {
+              "type": "array",
+              "of": {
+                "type": "ref",
+                "to": "emoji"
+              },
+              "max": 8
+            },
+            "facets": {
+              "type": "array",
+              "of": {
+                "type": "ref",
+                "to": "facet"
+              },
+              "max": 256
+            },
+            "links": {
+              "type": "array",
+              "of": {
+                "type": "object",
+                "fields": {
+                  "url": {
+                    "type": "url",
+                    "max": 2048
+                  },
+                  "title": {
+                    "type": "string",
+                    "min": 1,
+                    "max": 128
+                  }
+                },
+                "required": [
+                  "url"
+                ]
+              },
+              "max": 16
+            },
+            "location": {
+              "type": "string",
+              "max": 128
+            },
+            "labels": {
+              "type": "array",
+              "of": {
+                "type": "string",
+                "max": 64,
+                "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+              },
+              "max": 16,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
             }
           }
         }
       },
-      "id": "bafkreiec7v3v267itnj5m45gp6jldvrv2m4sb7svirjvgftcgb7ooqjjgm",
+      "id": "bafkreigbtganllpeqnugv7kuwp5c36izbil2fblup7uk4gywemrbzloaky",
       "indexes": {
         "body.name": [
           "prefix",
@@ -570,6 +783,15 @@
         ],
         "body.content": [
           "text"
+        ],
+        "body.mentions": [
+          "exact"
+        ],
+        "body.topics": [
+          "exact"
+        ],
+        "body.labels": [
+          "exact"
         ]
       }
     },
@@ -759,15 +981,28 @@
             "links": {
               "type": "array",
               "of": {
-                "type": "url",
-                "max": 2048
+                "type": "object",
+                "fields": {
+                  "url": {
+                    "type": "url",
+                    "max": 2048
+                  },
+                  "title": {
+                    "type": "string",
+                    "min": 1,
+                    "max": 128
+                  }
+                },
+                "required": [
+                  "url"
+                ]
               },
               "max": 16
             }
           }
         }
       },
-      "id": "bafkreidzomchbirvhaefg3jjy6v3zlir7rqte5p67xoe5pncgxoivlvl24",
+      "id": "bafkreihm76hrdtgx625qsn7akakzjc7lq2ojkj3s3syr3webftqpxcdpoe",
       "indexes": {
         "body.title": [
           "prefix",
@@ -1148,6 +1383,55 @@
                     },
                     "min": 1,
                     "max": 8
+                  },
+                  "captions": {
+                    "type": "array",
+                    "of": {
+                      "type": "object",
+                      "fields": {
+                        "language": {
+                          "type": "string",
+                          "max": 35,
+                          "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*"
+                        },
+                        "url": {
+                          "type": "url",
+                          "max": 2048
+                        },
+                        "type": {
+                          "type": "string",
+                          "max": 64,
+                          "pattern": "text/[a-z0-9.+\\-]+"
+                        },
+                        "cid": {
+                          "type": "cid"
+                        },
+                        "size": {
+                          "type": "integer",
+                          "min": 1,
+                          "max": 524288
+                        },
+                        "secret": {
+                          "type": "key",
+                          "role": [
+                            "file"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "language",
+                        "url",
+                        "type",
+                        "cid",
+                        "size",
+                        "secret"
+                      ]
+                    },
+                    "min": 1,
+                    "max": 32
+                  },
+                  "loop": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -1194,6 +1478,52 @@
                   "alt": {
                     "type": "string",
                     "max": 4000
+                  },
+                  "captions": {
+                    "type": "array",
+                    "of": {
+                      "type": "object",
+                      "fields": {
+                        "language": {
+                          "type": "string",
+                          "max": 35,
+                          "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*"
+                        },
+                        "url": {
+                          "type": "url",
+                          "max": 2048
+                        },
+                        "type": {
+                          "type": "string",
+                          "max": 64,
+                          "pattern": "text/[a-z0-9.+\\-]+"
+                        },
+                        "cid": {
+                          "type": "cid"
+                        },
+                        "size": {
+                          "type": "integer",
+                          "min": 1,
+                          "max": 524288
+                        },
+                        "secret": {
+                          "type": "key",
+                          "role": [
+                            "file"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "language",
+                        "url",
+                        "type",
+                        "cid",
+                        "size",
+                        "secret"
+                      ]
+                    },
+                    "min": 1,
+                    "max": 32
                   }
                 },
                 "required": [
@@ -1315,6 +1645,17 @@
                 "min": 1,
                 "max": 100000
               },
+              "styles": {
+                "type": "array",
+                "of": {
+                  "type": "string",
+                  "max": 64,
+                  "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+                },
+                "min": 1,
+                "max": 8,
+                "unique": true
+              },
               "feature": {
                 "type": "union",
                 "tag": "variant",
@@ -1342,13 +1683,19 @@
                       "cid"
                     ]
                   }
-                }
+                },
+                "closed": false
               }
             },
             "required": [
               "start",
-              "end",
-              "feature"
+              "end"
+            ],
+            "requiredAny": [
+              [
+                "styles",
+                "feature"
+              ]
             ]
           }
         },
@@ -1383,6 +1730,53 @@
               },
               "max": 20
             },
+            "refs": {
+              "type": "array",
+              "of": {
+                "type": "object",
+                "fields": {
+                  "uri": {
+                    "type": "url",
+                    "max": 2048
+                  },
+                  "id": {
+                    "type": "id"
+                  },
+                  "relays": {
+                    "type": "array",
+                    "of": {
+                      "type": "url",
+                      "max": 2048
+                    },
+                    "min": 1,
+                    "max": 4,
+                    "unique": true
+                  },
+                  "protocol": {
+                    "type": "string",
+                    "max": 64,
+                    "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+                  },
+                  "title": {
+                    "type": "string",
+                    "min": 1,
+                    "max": 256
+                  },
+                  "summary": {
+                    "type": "string",
+                    "max": 1000
+                  },
+                  "image": {
+                    "type": "ref",
+                    "to": "image"
+                  }
+                },
+                "required": [
+                  "uri"
+                ]
+              },
+              "max": 64
+            },
             "emojis": {
               "type": "array",
               "of": {
@@ -1406,7 +1800,7 @@
           ]
         }
       },
-      "id": "bafkreiegtzs2ea67xefnwbx32qgcuedsbk4mqlafbwjbyepquqpkbqhgs4",
+      "id": "bafkreihi22ivds63pudptf2ntqkxnc3wy6yyvt24fcak6uzzooir4vmb5y",
       "indexes": {
         "body.to": [
           "exact"
@@ -1619,6 +2013,54 @@
                     },
                     "min": 1,
                     "max": 8
+                  },
+                  "captions": {
+                    "type": "array",
+                    "of": {
+                      "type": "object",
+                      "fields": {
+                        "language": {
+                          "type": "string",
+                          "max": 35,
+                          "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*"
+                        },
+                        "url": {
+                          "type": "url",
+                          "max": 2048
+                        },
+                        "type": {
+                          "type": "string",
+                          "max": 64,
+                          "pattern": "text/[a-z0-9.+\\-]+"
+                        },
+                        "cid": {
+                          "type": "cid"
+                        },
+                        "size": {
+                          "type": "integer",
+                          "min": 1,
+                          "max": 524288
+                        },
+                        "secret": {
+                          "type": "key",
+                          "role": [
+                            "file"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "language",
+                        "url",
+                        "type",
+                        "cid",
+                        "size"
+                      ]
+                    },
+                    "min": 1,
+                    "max": 32
+                  },
+                  "loop": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -1664,6 +2106,51 @@
                   "alt": {
                     "type": "string",
                     "max": 4000
+                  },
+                  "captions": {
+                    "type": "array",
+                    "of": {
+                      "type": "object",
+                      "fields": {
+                        "language": {
+                          "type": "string",
+                          "max": 35,
+                          "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*"
+                        },
+                        "url": {
+                          "type": "url",
+                          "max": 2048
+                        },
+                        "type": {
+                          "type": "string",
+                          "max": 64,
+                          "pattern": "text/[a-z0-9.+\\-]+"
+                        },
+                        "cid": {
+                          "type": "cid"
+                        },
+                        "size": {
+                          "type": "integer",
+                          "min": 1,
+                          "max": 524288
+                        },
+                        "secret": {
+                          "type": "key",
+                          "role": [
+                            "file"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "language",
+                        "url",
+                        "type",
+                        "cid",
+                        "size"
+                      ]
+                    },
+                    "min": 1,
+                    "max": 32
                   }
                 },
                 "required": [
@@ -1782,6 +2269,17 @@
                 "min": 1,
                 "max": 100000
               },
+              "styles": {
+                "type": "array",
+                "of": {
+                  "type": "string",
+                  "max": 64,
+                  "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+                },
+                "min": 1,
+                "max": 8,
+                "unique": true
+              },
               "feature": {
                 "type": "union",
                 "tag": "variant",
@@ -1815,7 +2313,8 @@
                     "fields": {
                       "topic": {
                         "type": "string",
-                        "max": 64
+                        "max": 64,
+                        "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_]+"
                       }
                     },
                     "required": [
@@ -1833,13 +2332,19 @@
                       "cid"
                     ]
                   }
-                }
+                },
+                "closed": false
               }
             },
             "required": [
               "start",
-              "end",
-              "feature"
+              "end"
+            ],
+            "requiredAny": [
+              [
+                "styles",
+                "feature"
+              ]
             ]
           }
         },
@@ -1869,7 +2374,8 @@
               "type": "array",
               "of": {
                 "type": "string",
-                "max": 64
+                "max": 64,
+                "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_]+"
               },
               "max": 32,
               "unique": true,
@@ -1884,17 +2390,31 @@
                 "exact"
               ]
             },
-            "language": {
-              "type": "string",
-              "max": 35,
-              "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*",
+            "languages": {
+              "type": "array",
+              "of": {
+                "type": "string",
+                "max": 35,
+                "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*"
+              },
+              "max": 8,
+              "unique": true,
               "index": [
                 "exact"
               ]
             },
-            "contentWarning": {
-              "type": "string",
-              "max": 1000
+            "labels": {
+              "type": "array",
+              "of": {
+                "type": "string",
+                "max": 64,
+                "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+              },
+              "max": 16,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
             },
             "media": {
               "type": "array",
@@ -1930,6 +2450,19 @@
                     "type": "string",
                     "max": 64,
                     "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+                  },
+                  "title": {
+                    "type": "string",
+                    "min": 1,
+                    "max": 256
+                  },
+                  "summary": {
+                    "type": "string",
+                    "max": 1000
+                  },
+                  "image": {
+                    "type": "ref",
+                    "to": "image"
                   }
                 },
                 "required": [
@@ -1960,7 +2493,7 @@
           ]
         }
       },
-      "id": "bafkreih4g5o7h63fhcucuvt6sne63web5hiexvnztqciwryqdtlm4doxku",
+      "id": "bafkreid722xttif4wbmwtltb3gzghvqoztq7cxay4z26no7fbsegixeisu",
       "indexes": {
         "body.content": [
           "text"
@@ -1974,7 +2507,10 @@
         "body.quote": [
           "exact"
         ],
-        "body.language": [
+        "body.languages": [
+          "exact"
+        ],
+        "body.labels": [
           "exact"
         ]
       }
@@ -2185,6 +2721,54 @@
                     },
                     "min": 1,
                     "max": 8
+                  },
+                  "captions": {
+                    "type": "array",
+                    "of": {
+                      "type": "object",
+                      "fields": {
+                        "language": {
+                          "type": "string",
+                          "max": 35,
+                          "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*"
+                        },
+                        "url": {
+                          "type": "url",
+                          "max": 2048
+                        },
+                        "type": {
+                          "type": "string",
+                          "max": 64,
+                          "pattern": "text/[a-z0-9.+\\-]+"
+                        },
+                        "cid": {
+                          "type": "cid"
+                        },
+                        "size": {
+                          "type": "integer",
+                          "min": 1,
+                          "max": 524288
+                        },
+                        "secret": {
+                          "type": "key",
+                          "role": [
+                            "file"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "language",
+                        "url",
+                        "type",
+                        "cid",
+                        "size"
+                      ]
+                    },
+                    "min": 1,
+                    "max": 32
+                  },
+                  "loop": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -2230,6 +2814,51 @@
                   "alt": {
                     "type": "string",
                     "max": 4000
+                  },
+                  "captions": {
+                    "type": "array",
+                    "of": {
+                      "type": "object",
+                      "fields": {
+                        "language": {
+                          "type": "string",
+                          "max": 35,
+                          "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*"
+                        },
+                        "url": {
+                          "type": "url",
+                          "max": 2048
+                        },
+                        "type": {
+                          "type": "string",
+                          "max": 64,
+                          "pattern": "text/[a-z0-9.+\\-]+"
+                        },
+                        "cid": {
+                          "type": "cid"
+                        },
+                        "size": {
+                          "type": "integer",
+                          "min": 1,
+                          "max": 524288
+                        },
+                        "secret": {
+                          "type": "key",
+                          "role": [
+                            "file"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "language",
+                        "url",
+                        "type",
+                        "cid",
+                        "size"
+                      ]
+                    },
+                    "min": 1,
+                    "max": 32
                   }
                 },
                 "required": [
@@ -2348,6 +2977,17 @@
                 "min": 1,
                 "max": 100000
               },
+              "styles": {
+                "type": "array",
+                "of": {
+                  "type": "string",
+                  "max": 64,
+                  "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+                },
+                "min": 1,
+                "max": 8,
+                "unique": true
+              },
               "feature": {
                 "type": "union",
                 "tag": "variant",
@@ -2381,7 +3021,8 @@
                     "fields": {
                       "topic": {
                         "type": "string",
-                        "max": 64
+                        "max": 64,
+                        "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_]+"
                       }
                     },
                     "required": [
@@ -2399,13 +3040,19 @@
                       "cid"
                     ]
                   }
-                }
+                },
+                "closed": false
               }
             },
             "required": [
               "start",
-              "end",
-              "feature"
+              "end"
+            ],
+            "requiredAny": [
+              [
+                "styles",
+                "feature"
+              ]
             ]
           }
         },
@@ -2435,7 +3082,8 @@
               "type": "array",
               "of": {
                 "type": "string",
-                "max": 64
+                "max": 64,
+                "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_]+"
               },
               "max": 32,
               "unique": true,
@@ -2478,17 +3126,31 @@
                 "exact"
               ]
             },
-            "language": {
-              "type": "string",
-              "max": 35,
-              "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*",
+            "languages": {
+              "type": "array",
+              "of": {
+                "type": "string",
+                "max": 35,
+                "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*"
+              },
+              "max": 8,
+              "unique": true,
               "index": [
                 "exact"
               ]
             },
-            "contentWarning": {
-              "type": "string",
-              "max": 1000
+            "labels": {
+              "type": "array",
+              "of": {
+                "type": "string",
+                "max": 64,
+                "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+              },
+              "max": 16,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
             },
             "media": {
               "type": "array",
@@ -2524,6 +3186,19 @@
                     "type": "string",
                     "max": 64,
                     "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+                  },
+                  "title": {
+                    "type": "string",
+                    "min": 1,
+                    "max": 256
+                  },
+                  "summary": {
+                    "type": "string",
+                    "max": 1000
+                  },
+                  "image": {
+                    "type": "ref",
+                    "to": "image"
                   }
                 },
                 "required": [
@@ -2557,7 +3232,7 @@
           ]
         }
       },
-      "id": "bafkreic6ydc6etpfwi3sjc2u62uc7cgsz2zq4ajtjuz75tfcvgwbfmlady",
+      "id": "bafkreiaxrsqeldov55mg3auu7tmfp7fppof5r6r3ezdyl4rghr3xdpsy4u",
       "indexes": {
         "body.content": [
           "text"
@@ -2581,7 +3256,10 @@
         "body.quote": [
           "exact"
         ],
-        "body.language": [
+        "body.languages": [
+          "exact"
+        ],
+        "body.labels": [
           "exact"
         ]
       }
@@ -2598,6 +3276,103 @@
           ]
         },
         "types": {
+          "image": {
+            "type": "object",
+            "fields": {
+              "url": {
+                "type": "url",
+                "max": 2048
+              },
+              "type": {
+                "type": "string",
+                "max": 64,
+                "pattern": "image/[a-z0-9.+\\-]+"
+              },
+              "cid": {
+                "type": "cid"
+              },
+              "size": {
+                "type": "integer",
+                "min": 1,
+                "max": 524288
+              },
+              "secret": {
+                "type": "key",
+                "role": [
+                  "file"
+                ]
+              },
+              "width": {
+                "type": "integer",
+                "min": 1
+              },
+              "height": {
+                "type": "integer",
+                "min": 1
+              },
+              "thumbhash": {
+                "type": "base64url",
+                "min": 23,
+                "max": 48
+              },
+              "alt": {
+                "type": "string",
+                "max": 4000
+              },
+              "full": {
+                "type": "object",
+                "fields": {
+                  "url": {
+                    "type": "url",
+                    "max": 2048
+                  },
+                  "type": {
+                    "type": "string",
+                    "max": 64,
+                    "pattern": "image/[a-z0-9.+\\-]+"
+                  },
+                  "cid": {
+                    "type": "cid"
+                  },
+                  "size": {
+                    "type": "integer",
+                    "min": 1
+                  },
+                  "secret": {
+                    "type": "key",
+                    "role": [
+                      "file"
+                    ]
+                  },
+                  "width": {
+                    "type": "integer",
+                    "min": 1
+                  },
+                  "height": {
+                    "type": "integer",
+                    "min": 1
+                  }
+                },
+                "required": [
+                  "url",
+                  "type",
+                  "cid",
+                  "size",
+                  "width",
+                  "height"
+                ]
+              }
+            },
+            "required": [
+              "url",
+              "type",
+              "cid",
+              "size",
+              "width",
+              "height",
+              "thumbhash"
+            ]
+          },
           "emoji": {
             "type": "object",
             "fields": {
@@ -2720,6 +3495,19 @@
                     "type": "string",
                     "max": 64,
                     "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+                  },
+                  "title": {
+                    "type": "string",
+                    "min": 1,
+                    "max": 256
+                  },
+                  "summary": {
+                    "type": "string",
+                    "max": 1000
+                  },
+                  "image": {
+                    "type": "ref",
+                    "to": "image"
                   }
                 },
                 "required": [
@@ -2735,7 +3523,7 @@
           ]
         }
       },
-      "id": "bafkreib6ytf5adrq3jp5bjwx7qyowqi3x6durvdyekgtknww6e7icjwg2a",
+      "id": "bafkreifysyg4dqvgkcjd6oavpf5z2euyulnvinlscvtdwdsqivrqjemz2a",
       "indexes": {
         "body.subject": [
           "exact"
@@ -2758,6 +3546,105 @@
           "from": [
             "body.subject"
           ]
+        },
+        "types": {
+          "image": {
+            "type": "object",
+            "fields": {
+              "url": {
+                "type": "url",
+                "max": 2048
+              },
+              "type": {
+                "type": "string",
+                "max": 64,
+                "pattern": "image/[a-z0-9.+\\-]+"
+              },
+              "cid": {
+                "type": "cid"
+              },
+              "size": {
+                "type": "integer",
+                "min": 1,
+                "max": 524288
+              },
+              "secret": {
+                "type": "key",
+                "role": [
+                  "file"
+                ]
+              },
+              "width": {
+                "type": "integer",
+                "min": 1
+              },
+              "height": {
+                "type": "integer",
+                "min": 1
+              },
+              "thumbhash": {
+                "type": "base64url",
+                "min": 23,
+                "max": 48
+              },
+              "alt": {
+                "type": "string",
+                "max": 4000
+              },
+              "full": {
+                "type": "object",
+                "fields": {
+                  "url": {
+                    "type": "url",
+                    "max": 2048
+                  },
+                  "type": {
+                    "type": "string",
+                    "max": 64,
+                    "pattern": "image/[a-z0-9.+\\-]+"
+                  },
+                  "cid": {
+                    "type": "cid"
+                  },
+                  "size": {
+                    "type": "integer",
+                    "min": 1
+                  },
+                  "secret": {
+                    "type": "key",
+                    "role": [
+                      "file"
+                    ]
+                  },
+                  "width": {
+                    "type": "integer",
+                    "min": 1
+                  },
+                  "height": {
+                    "type": "integer",
+                    "min": 1
+                  }
+                },
+                "required": [
+                  "url",
+                  "type",
+                  "cid",
+                  "size",
+                  "width",
+                  "height"
+                ]
+              }
+            },
+            "required": [
+              "url",
+              "type",
+              "cid",
+              "size",
+              "width",
+              "height",
+              "thumbhash"
+            ]
+          }
         },
         "body": {
           "type": "object",
@@ -2807,6 +3694,19 @@
                     "type": "string",
                     "max": 64,
                     "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+                  },
+                  "title": {
+                    "type": "string",
+                    "min": 1,
+                    "max": 256
+                  },
+                  "summary": {
+                    "type": "string",
+                    "max": 1000
+                  },
+                  "image": {
+                    "type": "ref",
+                    "to": "image"
                   }
                 },
                 "required": [
@@ -2821,7 +3721,7 @@
           ]
         }
       },
-      "id": "bafkreifl6i44xukdnq7qf4kgmabq6e2pfohr4sc2mvulzryxxbexmxx2n4",
+      "id": "bafkreicvhr7h7ugwfjxc647sr3pevmiij2e6gmdbb7255muumjium3wpym",
       "indexes": {
         "body.subject": [
           "exact"
@@ -3420,6 +4320,54 @@
                     },
                     "min": 1,
                     "max": 8
+                  },
+                  "captions": {
+                    "type": "array",
+                    "of": {
+                      "type": "object",
+                      "fields": {
+                        "language": {
+                          "type": "string",
+                          "max": 35,
+                          "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*"
+                        },
+                        "url": {
+                          "type": "url",
+                          "max": 2048
+                        },
+                        "type": {
+                          "type": "string",
+                          "max": 64,
+                          "pattern": "text/[a-z0-9.+\\-]+"
+                        },
+                        "cid": {
+                          "type": "cid"
+                        },
+                        "size": {
+                          "type": "integer",
+                          "min": 1,
+                          "max": 524288
+                        },
+                        "secret": {
+                          "type": "key",
+                          "role": [
+                            "file"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "language",
+                        "url",
+                        "type",
+                        "cid",
+                        "size"
+                      ]
+                    },
+                    "min": 1,
+                    "max": 32
+                  },
+                  "loop": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -3465,6 +4413,51 @@
                   "alt": {
                     "type": "string",
                     "max": 4000
+                  },
+                  "captions": {
+                    "type": "array",
+                    "of": {
+                      "type": "object",
+                      "fields": {
+                        "language": {
+                          "type": "string",
+                          "max": 35,
+                          "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*"
+                        },
+                        "url": {
+                          "type": "url",
+                          "max": 2048
+                        },
+                        "type": {
+                          "type": "string",
+                          "max": 64,
+                          "pattern": "text/[a-z0-9.+\\-]+"
+                        },
+                        "cid": {
+                          "type": "cid"
+                        },
+                        "size": {
+                          "type": "integer",
+                          "min": 1,
+                          "max": 524288
+                        },
+                        "secret": {
+                          "type": "key",
+                          "role": [
+                            "file"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "language",
+                        "url",
+                        "type",
+                        "cid",
+                        "size"
+                      ]
+                    },
+                    "min": 1,
+                    "max": 32
                   }
                 },
                 "required": [
@@ -3583,6 +4576,17 @@
                 "min": 1,
                 "max": 100000
               },
+              "styles": {
+                "type": "array",
+                "of": {
+                  "type": "string",
+                  "max": 64,
+                  "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+                },
+                "min": 1,
+                "max": 8,
+                "unique": true
+              },
               "feature": {
                 "type": "union",
                 "tag": "variant",
@@ -3616,7 +4620,8 @@
                     "fields": {
                       "topic": {
                         "type": "string",
-                        "max": 64
+                        "max": 64,
+                        "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_]+"
                       }
                     },
                     "required": [
@@ -3634,13 +4639,19 @@
                       "cid"
                     ]
                   }
-                }
+                },
+                "closed": false
               }
             },
             "required": [
               "start",
-              "end",
-              "feature"
+              "end"
+            ],
+            "requiredAny": [
+              [
+                "styles",
+                "feature"
+              ]
             ]
           }
         },
@@ -3670,7 +4681,8 @@
               "type": "array",
               "of": {
                 "type": "string",
-                "max": 64
+                "max": 64,
+                "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_]+"
               },
               "max": 32,
               "unique": true,
@@ -3713,17 +4725,31 @@
                 "exact"
               ]
             },
-            "language": {
-              "type": "string",
-              "max": 35,
-              "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*",
+            "languages": {
+              "type": "array",
+              "of": {
+                "type": "string",
+                "max": 35,
+                "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*"
+              },
+              "max": 8,
+              "unique": true,
               "index": [
                 "exact"
               ]
             },
-            "contentWarning": {
-              "type": "string",
-              "max": 1000
+            "labels": {
+              "type": "array",
+              "of": {
+                "type": "string",
+                "max": 64,
+                "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+              },
+              "max": 16,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
             },
             "media": {
               "type": "array",
@@ -3759,6 +4785,19 @@
                     "type": "string",
                     "max": 64,
                     "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+                  },
+                  "title": {
+                    "type": "string",
+                    "min": 1,
+                    "max": 256
+                  },
+                  "summary": {
+                    "type": "string",
+                    "max": 1000
+                  },
+                  "image": {
+                    "type": "ref",
+                    "to": "image"
                   }
                 },
                 "required": [
@@ -3789,7 +4828,7 @@
           ]
         }
       },
-      "id": "bafkreiapgibt2k6jvjjkiiqmseh3jbjdptck4xb6ov7kgrkdyxarjwvl7q",
+      "id": "bafkreiavvygpxmbhx2pimcu6qj4jiwchs7o7s47hdlifi444vbkl4usy3i",
       "indexes": {
         "body.content": [
           "text"
@@ -3813,7 +4852,10 @@
         "body.quote": [
           "exact"
         ],
-        "body.language": [
+        "body.languages": [
+          "exact"
+        ],
+        "body.labels": [
           "exact"
         ]
       }
@@ -3910,9 +4952,14 @@
                 "exact"
               ]
             },
-            "contentWarning": {
-              "type": "string",
-              "max": 200,
+            "labels": {
+              "type": "array",
+              "of": {
+                "type": "string",
+                "max": 64
+              },
+              "max": 16,
+              "unique": true,
               "index": [
                 "exact"
               ]
@@ -3926,7 +4973,7 @@
           }
         }
       },
-      "id": "bafkreifbdq77g7wbqjcvnlqveeajiztaop4vzpqoqjgvhpdqwgj57g6yzy",
+      "id": "bafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee",
       "indexes": {
         "body.title": [
           "prefix",
@@ -3944,7 +4991,7 @@
         "body.topics": [
           "exact"
         ],
-        "body.contentWarning": [
+        "body.labels": [
           "exact"
         ],
         "body.content": [

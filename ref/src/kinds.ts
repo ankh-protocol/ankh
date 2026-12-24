@@ -258,6 +258,8 @@ export const AUTH_DEFINITION: Definition = {
 /** 08 §3: the most bytes of a picture in a feed, and of one always shown small. */
 export const MAX_IMAGE_BYTES = 524_288;
 export const MAX_AVATAR_BYTES = 131_072;
+/** 08 §3: the most bytes of a file of captions. */
+export const MAX_CAPTIONS_BYTES = 524_288;
 
 /** 08 §3: whether a kind's files may be encrypted (06 §5): never, each as its author chooses, or always. */
 type Secrecy = 'public' | 'either' | 'secret';
@@ -278,6 +280,21 @@ const mediaFile = (secrecy: Secrecy, type: 'image' | 'video' | 'audio', max?: nu
 const PIXELS: Record<string, Type> = { width: { type: 'integer', min: 1 }, height: { type: 'integer', min: 1 } };
 const DURATION: Type = { type: 'integer', min: 1 };
 const ALT: Type = { type: 'string', max: 4000 };
+
+/** 08 §2: a BCP 47 tag (RFC 5646). */
+const LANGUAGE: Type = { type: 'string', max: 35, pattern: '[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*' };
+
+/** 08 §3: the words of a video or a sound, timed, a file for each language. */
+const captions = (secrecy: Secrecy): Type => ({
+  type: 'array',
+  of: {
+    type: 'object',
+    fields: { language: LANGUAGE, ...fileFields(secrecy, { type: 'string', max: 64, pattern: 'text/[a-z0-9.+\\-]+' }, { type: 'integer', min: 1, max: MAX_CAPTIONS_BYTES }) },
+    required: ['language', ...fileRequired(secrecy)],
+  },
+  min: 1,
+  max: 32,
+});
 
 /** 08 §3: another copy of an image, larger, or of a video, smaller. */
 const copyOf = (secrecy: Secrecy, type: 'image' | 'video'): Type => ({
@@ -327,12 +344,14 @@ const media = (secrecy: Secrecy): Type => ({
         poster: { type: 'ref', to: 'image' },
         alt: ALT,
         renditions: { type: 'array', of: copyOf(secrecy, 'video'), min: 1, max: 8 },
+        captions: captions(secrecy),
+        loop: { type: 'boolean' },
       },
       required: fileRequired(secrecy, 'width', 'height', 'durationMs', 'poster'),
     },
     audio: {
       type: 'object',
-      fields: { ...mediaFile(secrecy, 'audio'), durationMs: DURATION, alt: ALT },
+      fields: { ...mediaFile(secrecy, 'audio'), durationMs: DURATION, alt: ALT, captions: captions(secrecy) },
       required: fileRequired(secrecy, 'durationMs'),
     },
     file: {
@@ -384,25 +403,6 @@ export const MEMBER_DEFINITION: Definition = {
   },
 };
 
-/** 13 §1: profiles. */
-export const PROFILE_DEFINITION: Definition = {
-  name: 'profile',
-  storage: 'addressable',
-  slot: { type: 'string', max: 0 },
-  types: { avatar: avatar('either'), image: image('either') },
-  body: {
-    type: 'object',
-    fields: {
-      name: { type: 'string', max: 256, index: ['prefix', 'text'] },
-      avatar: { type: 'ref', to: 'avatar' },
-      banner: { type: 'ref', to: 'image' },
-      website: { type: 'url', max: 2048 },
-      bot: { type: 'boolean' },
-      content: { type: 'string', max: 10000, index: ['text'] },
-    },
-  },
-};
-
 /** 13 §2: that its author follows an identity, its slot. */
 export const FOLLOW_DEFINITION: Definition = {
   name: 'follow',
@@ -410,6 +410,16 @@ export const FOLLOW_DEFINITION: Definition = {
   slot: { type: 'identity' },
   body: { type: 'object', fields: {} },
 };
+
+/** 08 §2: related web pages, each with what to call it. */
+const LINKS: Type = {
+  type: 'array',
+  of: { type: 'object', fields: { url: { type: 'url', max: 2048 }, title: { type: 'string', min: 1, max: 128 } }, required: ['url'] },
+  max: 16,
+};
+
+/** 08 §2.1: what a record's author says it is, to hide or mark it by. */
+const LABELS: Type = { type: 'array', of: { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*' }, max: 16, unique: true, index: ['exact'] };
 
 /** 13 §8: how to pay someone, as URIs of each scheme's own, the one to use first first. */
 export const PAYMENT_METHODS_DEFINITION: Definition = {
@@ -489,7 +499,7 @@ export const KIND_INFO_DEFINITION: Definition = {
       replacedBy: { type: 'array', of: { type: 'cid' }, unique: true, index: ['exact'] },
       fallback: { type: 'array', of: { type: 'string', max: 69 }, min: 1, max: 8, unique: true },
       icon: { type: 'ref', to: 'avatar' },
-      links: { type: 'array', of: { type: 'url', max: 2048 }, max: 16 },
+      links: LINKS,
     },
   },
 };
@@ -565,8 +575,9 @@ const URI: Type = { type: 'url', max: 2048, index: ['exact'] };
 
 /**
  * 04 §4.3, 08 §2: what a record says of the URIs its body names: of a record,
- * the id of the version seen; relays as hints; and of an https URI, the
- * protocol it speaks. Not indexed.
+ * the id of the version seen; relays as hints; of an https URI, the protocol
+ * it speaks; and of a web page, a preview (08 §4.1), its `image` of the type a
+ * kind names so. Not indexed.
  */
 const REFS: Type = {
   type: 'array',
@@ -577,6 +588,9 @@ const REFS: Type = {
       id: { type: 'id' },
       relays: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 4, unique: true },
       protocol: { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*' },
+      title: { type: 'string', min: 1, max: 256 },
+      summary: { type: 'string', max: 1000 },
+      image: { type: 'ref', to: 'image' },
     },
     required: ['uri'],
   },
@@ -589,31 +603,65 @@ const REFS: Type = {
  */
 const MENTIONS: Type = { type: 'array', of: { type: 'url', max: 2048 }, max: 256, unique: true, index: ['exact'] };
 
+/** 08 §2: a hashtag, lowercase and without its `#`: letters of any script with their marks, digits and `_`. */
+const TOPIC: Type = { type: 'string', max: 64, pattern: '[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_]+' };
+const TOPICS: Type = { type: 'array', of: TOPIC, max: 32, unique: true, index: ['exact'] };
+
 /**
  * 08 §8: a facet, which marks code points `start` to `end` of `content` as one
- * of its variants. Not indexed: `mentions` and `topics` are.
+ * of its variants, or in some styles, or both. Not closed, so apps can add
+ * features and styles without a new kind. Not indexed: `mentions` and `topics` are.
  */
 const facet = (variants: Record<string, Type>): Type => ({
   type: 'object',
   fields: {
     start: { type: 'integer', max: 100000 },
     end: { type: 'integer', min: 1, max: 100000 },
-    feature: { type: 'union', tag: 'variant', variants },
+    styles: { type: 'array', of: { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*' }, min: 1, max: 8, unique: true },
+    feature: { type: 'union', tag: 'variant', variants, closed: false },
   },
-  required: ['start', 'end', 'feature'],
+  required: ['start', 'end'],
+  requiredAny: [['styles', 'feature']],
 });
 const LINK: Type = { type: 'object', fields: { uri: { type: 'url', max: 2048 } }, required: ['uri'] };
 const EMOJI_FACET: Type = { type: 'object', fields: { cid: { type: 'cid' } }, required: ['cid'] };
 
-/** 08 §8: the facets of a post or a comment. */
+/** 08 §8: the facets of a post, a comment or a profile. */
 const FACET: Type = facet({
   mention: { type: 'object', fields: { uri: { type: 'url', max: 2048 } }, required: ['uri'] },
   link: LINK,
-  topic: { type: 'object', fields: { topic: { type: 'string', max: 64 } }, required: ['topic'] },
+  topic: { type: 'object', fields: { topic: TOPIC }, required: ['topic'] },
   emoji: EMOJI_FACET,
 });
 
 const FACETS: Type = { type: 'array', of: { type: 'ref', to: 'facet' }, max: 256 };
+
+/**
+ * 13 §1: profiles. Feeds load one for every author, so a bio mentions few: an
+ * identity is some 1,200 characters.
+ */
+export const PROFILE_DEFINITION: Definition = {
+  name: 'profile',
+  storage: 'addressable',
+  slot: { type: 'string', max: 0 },
+  types: { avatar: avatar('either'), image: image('either'), emoji: emoji('either'), facet: FACET },
+  body: {
+    type: 'object',
+    fields: {
+      name: { type: 'string', max: 256, index: ['prefix', 'text'] },
+      avatar: { type: 'ref', to: 'avatar' },
+      banner: { type: 'ref', to: 'image' },
+      content: { type: 'string', max: 10000, index: ['text'] },
+      mentions: { ...MENTIONS, max: 8 },
+      topics: TOPICS,
+      emojis: { ...EMOJIS, max: 8 },
+      facets: FACETS,
+      links: LINKS,
+      location: { type: 'string', max: 128 },
+      labels: LABELS,
+    },
+  },
+};
 
 /** 13 §3: a short post, which starts a thread and answers nothing. */
 export const POST_DEFINITION: Definition = {
@@ -626,10 +674,10 @@ export const POST_DEFINITION: Definition = {
     fields: {
       content: { type: 'string', max: 100000, index: ['text'] },
       mentions: MENTIONS,
-      topics: { type: 'array', of: { type: 'string', max: 64 }, max: 32, unique: true, index: ['exact'] },
+      topics: TOPICS,
       quote: URI,
-      language: { type: 'string', max: 35, pattern: '[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*', index: ['exact'] },
-      contentWarning: { type: 'string', max: 1000 },
+      languages: { type: 'array', of: LANGUAGE, max: 8, unique: true, index: ['exact'] },
+      labels: LABELS,
       media: { type: 'array', of: { type: 'ref', to: 'media' }, max: 20 },
       refs: REFS,
       emojis: EMOJIS,
@@ -655,13 +703,13 @@ export const COMMENT_DEFINITION: Definition = {
     fields: {
       content: { type: 'string', max: 100000, index: ['text'] },
       mentions: MENTIONS,
-      topics: { type: 'array', of: { type: 'string', max: 64 }, max: 32, unique: true, index: ['exact'] },
+      topics: TOPICS,
       parent: URI,
       ancestors: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 32, unique: true, index: ['exact'] },
       depth: { type: 'integer', min: 1, index: ['exact', 'sort'] },
       quote: URI,
-      language: { type: 'string', max: 35, pattern: '[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*', index: ['exact'] },
-      contentWarning: { type: 'string', max: 1000 },
+      languages: { type: 'array', of: LANGUAGE, max: 8, unique: true, index: ['exact'] },
+      labels: LABELS,
       media: { type: 'array', of: { type: 'ref', to: 'media' }, max: 20 },
       refs: REFS,
       emojis: EMOJIS,
@@ -679,7 +727,7 @@ export const REACTION_DEFINITION: Definition = {
   name: 'reaction',
   storage: 'addressable',
   slot: { type: 'cid', from: ['body.subject'] },
-  types: { emoji: emoji('either') },
+  types: { image: image('either'), emoji: emoji('either') },
   body: {
     type: 'object',
     fields: {
@@ -698,6 +746,7 @@ export const REPOST_DEFINITION: Definition = {
   name: 'repost',
   storage: 'addressable',
   slot: { type: 'cid', from: ['body.subject'] },
+  types: { image: image('either') },
   body: {
     type: 'object',
     fields: { subject: URI, mentions: MENTIONS, refs: REFS },
@@ -723,6 +772,7 @@ export const MESSAGE_DEFINITION: Definition = {
       content: { type: 'string', max: 100000 },
       parent: { type: 'url', max: 2048 },
       media: { type: 'array', of: { type: 'ref', to: 'media' }, max: 20 },
+      refs: REFS,
       emojis: EMOJIS,
       facets: FACETS,
     },

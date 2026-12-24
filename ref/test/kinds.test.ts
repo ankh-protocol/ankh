@@ -59,18 +59,18 @@ test('the kinds the spec defines have the ids it lists (04 §3.7, §7)', () => {
   assert.equal(KEY_KIND, 'bafkreighfywmsde5k5p6xnrh5kdxkv3w4e2gnhexfvqnenbojgn7i3bolm');
   assert.equal(DELETION_KIND, 'bafkreiaotke7h5ldz6s7lkpyqsifiaexb4lvkaemgc7u67evkiecw7ui2e');
   assert.equal(AUTH_KIND, 'bafkreigajx7wow6ml5yhvoflkdngzhykrrisenvyulgjewzihcfn57dj44');
-  assert.equal(PROFILE_KIND, 'bafkreiec7v3v267itnj5m45gp6jldvrv2m4sb7svirjvgftcgb7ooqjjgm');
+  assert.equal(PROFILE_KIND, 'bafkreigbtganllpeqnugv7kuwp5c36izbil2fblup7uk4gywemrbzloaky');
   assert.equal(FOLLOW_KIND, 'bafkreiaswxzulgkamoszvkst7agevwh744g25o2pniwfjjfher2thm3jum');
   assert.equal(PAYMENT_METHODS_KIND, 'bafkreierof6ocz3n2yjdufzirvseejmat6m44vs5zvly4t6crpqnn7ojlm');
   assert.equal(ENCRYPTION_KEY_KIND, 'bafkreidfminih7m5he6p4wyax42g7vimlxhs2ks63tojnofhhg64aglc2i');
   assert.equal(CHANNEL_MESSAGE_KIND, 'bafkreiccgsx3dcpmvasnyghmgtenkra26fryqvvx3ezuepnpqgpzttms64');
   assert.equal(WRAP_KIND, 'bafkreicgydnwckku547bccwn4ncantvhab3xbqq3sm64xjmwglfjhclxgm');
-  assert.equal(MESSAGE_KIND, 'bafkreiegtzs2ea67xefnwbx32qgcuedsbk4mqlafbwjbyepquqpkbqhgs4');
-  assert.equal(KIND_INFO_KIND, 'bafkreidzomchbirvhaefg3jjy6v3zlir7rqte5p67xoe5pncgxoivlvl24');
-  assert.equal(POST_KIND, 'bafkreih4g5o7h63fhcucuvt6sne63web5hiexvnztqciwryqdtlm4doxku');
-  assert.equal(COMMENT_KIND, 'bafkreic6ydc6etpfwi3sjc2u62uc7cgsz2zq4ajtjuz75tfcvgwbfmlady');
-  assert.equal(REACTION_KIND, 'bafkreib6ytf5adrq3jp5bjwx7qyowqi3x6durvdyekgtknww6e7icjwg2a');
-  assert.equal(REPOST_KIND, 'bafkreifl6i44xukdnq7qf4kgmabq6e2pfohr4sc2mvulzryxxbexmxx2n4');
+  assert.equal(MESSAGE_KIND, 'bafkreihi22ivds63pudptf2ntqkxnc3wy6yyvt24fcak6uzzooir4vmb5y');
+  assert.equal(KIND_INFO_KIND, 'bafkreihm76hrdtgx625qsn7akakzjc7lq2ojkj3s3syr3webftqpxcdpoe');
+  assert.equal(POST_KIND, 'bafkreid722xttif4wbmwtltb3gzghvqoztq7cxay4z26no7fbsegixeisu');
+  assert.equal(COMMENT_KIND, 'bafkreiaxrsqeldov55mg3auu7tmfp7fppof5r6r3ezdyl4rghr3xdpsy4u');
+  assert.equal(REACTION_KIND, 'bafkreifysyg4dqvgkcjd6oavpf5z2euyulnvinlscvtdwdsqivrqjemz2a');
+  assert.equal(REPOST_KIND, 'bafkreicvhr7h7ugwfjxc647sr3pevmiij2e6gmdbb7255muumjium3wpym');
   assert.equal(SITE_KIND, 'bafkreiguxjekpsmiy2nqdu6lacw5ryavlcionj3wcsnuefgf23cgrosrzi');
   assert.equal(HOMES_KIND, 'bafkreih425p2ik36mwaoxw3dynsdy5quy52o6vwasstwevpsbxwi36g4hy');
   for (const [name, d] of Object.entries(STANDARD_DEFINITIONS)) {
@@ -96,7 +96,8 @@ test('the spec\'s example definitions are valid, and index what they say', () =>
     mentions: ['exact'],
     topics: ['exact'],
     quote: ['exact'],
-    language: ['exact'],
+    languages: ['exact'],
+    labels: ['exact'],
   });
   // What a comment answers and what is above it are URIs; refs isn't indexed (04 §4.3, 13 §4).
   assert.deepEqual(Object.fromEntries(indexOf(COMMENT_DEFINITION)), {
@@ -107,7 +108,8 @@ test('the spec\'s example definitions are valid, and index what they say', () =>
     ancestors: ['exact'],
     depth: ['exact', 'sort'],
     quote: ['exact'],
-    language: ['exact'],
+    languages: ['exact'],
+    labels: ['exact'],
   });
   const route: Definition = {
     name: 'route',

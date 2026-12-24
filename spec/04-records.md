@@ -639,6 +639,7 @@ What else it knows of them goes in `refs`, which isn't indexed:
 | `id` | no | The version seen |
 | `relays` | no | ≤ 4 hint URLs ([05 §1.1](05-relays.md#11-relay-urls)): homes of the record's author ([14](14-homes.md)), or another protocol's relays |
 | `protocol` | no | What an https URI speaks besides the web, so clients fetch it so: `activitypub` |
+| `title`, `summary`, `image` | no | A web page's preview ([08 §4.1](08-conventions.md#41-previews)) |
 
 `refs` describes a URI wherever the body names it, in any field or facet
 ([08 §8](08-conventions.md#8-facets)), once.
@@ -795,18 +796,18 @@ A deletion that names an identity deletes these, if `published` ≤ its own:
 | `auth` | `bafkreigajx7wow6ml5yhvoflkdngzhykrrisenvyulgjewzihcfn57dj44` | regular | [12 §1](12-http-auth.md#1-the-auth-record) |
 | `space` | `bafkreiepcgbvck4i4yrencj6vwy6pgbetruqoufe7xsyihx4jje767wesi` | addressable, the owner's choice | [10 §1](10-spaces.md#1-the-space-record) |
 | `member` | `bafkreic2ovcjzljh7rbuj3pebtsc3h4ewya4q7upsp6dqrrh6r5o44t2ju` | addressable, the member's identity | [10 §3](10-spaces.md#3-members) |
-| `profile` | `bafkreiec7v3v267itnj5m45gp6jldvrv2m4sb7svirjvgftcgb7ooqjjgm` | addressable, `""` | [13 §1](13-social.md#1-profiles) |
+| `profile` | `bafkreigbtganllpeqnugv7kuwp5c36izbil2fblup7uk4gywemrbzloaky` | addressable, `""` | [13 §1](13-social.md#1-profiles) |
 | `follow` | `bafkreiaswxzulgkamoszvkst7agevwh744g25o2pniwfjjfher2thm3jum` | addressable, the identity followed | [13 §2](13-social.md#2-follows) |
 | `payment-methods` | `bafkreierof6ocz3n2yjdufzirvseejmat6m44vs5zvly4t6crpqnn7ojlm` | addressable, `""` | [13 §8](13-social.md#8-payment-methods) |
-| `kind-info` | `bafkreidzomchbirvhaefg3jjy6v3zlir7rqte5p67xoe5pncgxoivlvl24` | addressable, the kind it describes | §7.1 |
+| `kind-info` | `bafkreihm76hrdtgx625qsn7akakzjc7lq2ojkj3s3syr3webftqpxcdpoe` | addressable, the kind it describes | §7.1 |
 | `encryption-key` | `bafkreidfminih7m5he6p4wyax42g7vimlxhs2ks63tojnofhhg64aglc2i` | addressable, the name of the key | [06 §1](06-encryption.md#1-encryption-keys) |
 | `channel-message` | `bafkreiccgsx3dcpmvasnyghmgtenkra26fryqvvx3ezuepnpqgpzttms64` | regular | [09 §2](09-channels.md#2-the-channel-message-kind) |
 | `wrap` | `bafkreicgydnwckku547bccwn4ncantvhab3xbqq3sm64xjmwglfjhclxgm` | regular, by nobody | [06 §3](06-encryption.md#3-wraps) |
-| `message` | `bafkreiegtzs2ea67xefnwbx32qgcuedsbk4mqlafbwjbyepquqpkbqhgs4` | regular, never published | [06 §4](06-encryption.md#4-messages) |
-| `post` | `bafkreih4g5o7h63fhcucuvt6sne63web5hiexvnztqciwryqdtlm4doxku` | addressable, random | [13 §3](13-social.md#3-posts) |
-| `comment` | `bafkreic6ydc6etpfwi3sjc2u62uc7cgsz2zq4ajtjuz75tfcvgwbfmlady` | addressable, random | [13 §4](13-social.md#4-comments) |
-| `reaction` | `bafkreib6ytf5adrq3jp5bjwx7qyowqi3x6durvdyekgtknww6e7icjwg2a` | addressable, made from its subject | [13 §5](13-social.md#5-reactions) |
-| `repost` | `bafkreifl6i44xukdnq7qf4kgmabq6e2pfohr4sc2mvulzryxxbexmxx2n4` | addressable, made from its subject | [13 §6](13-social.md#6-reposts) |
+| `message` | `bafkreihi22ivds63pudptf2ntqkxnc3wy6yyvt24fcak6uzzooir4vmb5y` | regular, never published | [06 §4](06-encryption.md#4-messages) |
+| `post` | `bafkreid722xttif4wbmwtltb3gzghvqoztq7cxay4z26no7fbsegixeisu` | addressable, random | [13 §3](13-social.md#3-posts) |
+| `comment` | `bafkreiaxrsqeldov55mg3auu7tmfp7fppof5r6r3ezdyl4rghr3xdpsy4u` | addressable, random | [13 §4](13-social.md#4-comments) |
+| `reaction` | `bafkreifysyg4dqvgkcjd6oavpf5z2euyulnvinlscvtdwdsqivrqjemz2a` | addressable, made from its subject | [13 §5](13-social.md#5-reactions) |
+| `repost` | `bafkreicvhr7h7ugwfjxc647sr3pevmiij2e6gmdbb7255muumjium3wpym` | addressable, made from its subject | [13 §6](13-social.md#6-reposts) |
 | `site` | `bafkreiguxjekpsmiy2nqdu6lacw5ryavlcionj3wcsnuefgf23cgrosrzi` | addressable, `""` or the site's name | [11 §1](11-sites.md#1-the-site-record) |
 | `homes` | `bafkreih425p2ik36mwaoxw3dynsdy5quy52o6vwasstwevpsbxwi36g4hy` | addressable, `""` | [14 §1](14-homes.md#1-the-homes-record) |
 
@@ -861,7 +862,7 @@ one. Find kinds by searching them:
       "replacedBy": { "type": "array", "of": { "type": "cid" }, "unique": true, "index": ["exact"] },
       "fallback": { "type": "array", "of": { "type": "string", "max": 69 }, "min": 1, "max": 8, "unique": true },
       "icon": { "type": "ref", "to": "avatar" },
-      "links": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 16 }
+      "links": { "type": "array", "of": { "type": "object", "fields": { "url": { "type": "url", "max": 2048 }, "title": { "type": "string", "min": 1, "max": 128 } }, "required": ["url"] }, "max": 16 }
     }
   }
 }

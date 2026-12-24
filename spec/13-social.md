@@ -5,7 +5,7 @@ comments, reactions, reposts and payment methods, and the queries that make
 feeds of them. Reactions and reposts are of anything with a URI: a record, a
 person, a web page.
 
-Fields these kinds share, media, custom emoji and facets are in
+Fields these kinds share, labels, media, custom emoji, previews and facets are in
 [08](08-conventions.md); the kinds' ids are in
 [04 §7](04-records.md#7-kinds-this-specification-defines).
 
@@ -16,10 +16,15 @@ address to everyone.
 
 ## 1. Profiles
 
-Who an identity is. Slot `""`; bio in `content`. Fields: `name`, `avatar` and
-`banner` (an `avatar` and an `image`, [08 §3](08-conventions.md#3-media)),
-`website`, `bot`. How to pay its author is in their payment methods (§8), so a
-profile stays small.
+Who an identity is. Slot `""`; bio in `content`, with `facets`, `mentions`,
+`topics` and `emojis` as a post has (§3). `avatar` and `banner` are an `avatar`
+and an `image` ([08 §3](08-conventions.md#3-media)). `links` are the person's
+web pages, the main one first; that they're theirs is only what they say.
+`location` is in their own words. `labels` say what the account is, such as
+`bot` ([08 §2.1](08-conventions.md#21-labels)).
+
+Feeds load a profile for every author, so it stays small: a bio mentions at most
+8, and how to pay its author is in their payment methods (§8).
 
 ```json
 {
@@ -69,6 +74,41 @@ profile stays small.
         }
       },
       "required": ["url", "type", "cid", "size", "width", "height", "thumbhash"]
+    },
+    "emoji": {
+      "type": "object",
+      "fields": {
+        "url": { "type": "url", "max": 2048 },
+        "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
+        "cid": { "type": "cid" },
+        "size": { "type": "integer", "min": 1, "max": 131072 },
+        "secret": { "type": "key", "role": ["file"] },
+        "width": { "type": "integer", "min": 1 },
+        "height": { "type": "integer", "min": 1 },
+        "name": { "type": "string", "min": 1, "max": 64, "pattern": "[\\p{L}\\p{M}\\p{N}_\\-]+" }
+      },
+      "required": ["url", "type", "cid", "size", "width", "height", "name"]
+    },
+    "facet": {
+      "type": "object",
+      "fields": {
+        "start": { "type": "integer", "max": 100000 },
+        "end": { "type": "integer", "min": 1, "max": 100000 },
+        "styles": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }, "min": 1, "max": 8, "unique": true },
+        "feature": {
+          "type": "union",
+          "tag": "variant",
+          "variants": {
+            "mention": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
+            "link": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
+            "topic": { "type": "object", "fields": { "topic": { "type": "string", "max": 64, "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_]+" } }, "required": ["topic"] },
+            "emoji": { "type": "object", "fields": { "cid": { "type": "cid" } }, "required": ["cid"] }
+          },
+          "closed": false
+        }
+      },
+      "required": ["start", "end"],
+      "requiredAny": [["styles", "feature"]]
     }
   },
   "body": {
@@ -77,9 +117,14 @@ profile stays small.
       "name": { "type": "string", "max": 256, "index": ["prefix", "text"] },
       "avatar": { "type": "ref", "to": "avatar" },
       "banner": { "type": "ref", "to": "image" },
-      "website": { "type": "url", "max": 2048 },
-      "bot": { "type": "boolean" },
-      "content": { "type": "string", "max": 10000, "index": ["text"] }
+      "content": { "type": "string", "max": 10000, "index": ["text"] },
+      "mentions": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 8, "unique": true, "index": ["exact"] },
+      "topics": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_]+" }, "max": 32, "unique": true, "index": ["exact"] },
+      "emojis": { "type": "array", "of": { "type": "ref", "to": "emoji" }, "max": 8 },
+      "facets": { "type": "array", "of": { "type": "ref", "to": "facet" }, "max": 256 },
+      "links": { "type": "array", "of": { "type": "object", "fields": { "url": { "type": "url", "max": 2048 }, "title": { "type": "string", "min": 1, "max": 128 } }, "required": ["url"] }, "max": 16 },
+      "location": { "type": "string", "max": 128 },
+      "labels": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }, "max": 16, "unique": true, "index": ["exact"] }
     }
   }
 }
@@ -139,10 +184,17 @@ A **post** starts a thread and answers nothing. Its slot is random
 ([08 §4](08-conventions.md#4-storage-references-and-slots)).
 
 `content` is plain text, and `facets` mark ranges of it
-([08 §8](08-conventions.md#8-facets)): a mention, a link, a topic or a custom
-emoji, by code points. `mentions` names people by URI, an Ankh identity or an
+([08 §8](08-conventions.md#8-facets)), by code points: a mention, a link, a
+topic or a custom emoji, and styles such as bold. `mentions` names people by URI, an Ankh identity or an
 account elsewhere, and `mentions` and `topics` stay what queries find.
-`emojis` holds the custom emoji ([08 §3.1](08-conventions.md#31-custom-emoji)):
+`emojis` holds the custom emoji ([08 §3.1](08-conventions.md#31-custom-emoji)).
+
+- `quote` is what the post passes on with something to say: a record, or a web
+  page.
+- `refs` has a web page's preview, for a link in the text or in `quote`
+  ([08 §4.1](08-conventions.md#41-previews)).
+- `labels` say what to hide it for, or mark it as
+  ([08 §2.1](08-conventions.md#21-labels)).
 
 ```json
 "body": {
@@ -229,7 +281,25 @@ account elsewhere, and `mentions` and `topics` stay what queries find.
               },
               "min": 1,
               "max": 8
-            }
+            },
+            "captions": {
+              "type": "array",
+              "of": {
+                "type": "object",
+                "fields": {
+                  "language": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*" },
+                  "url": { "type": "url", "max": 2048 },
+                  "type": { "type": "string", "max": 64, "pattern": "text/[a-z0-9.+\\-]+" },
+                  "cid": { "type": "cid" },
+                  "size": { "type": "integer", "min": 1, "max": 524288 },
+                  "secret": { "type": "key", "role": ["file"] }
+                },
+                "required": ["language", "url", "type", "cid", "size"]
+              },
+              "min": 1,
+              "max": 32
+            },
+            "loop": { "type": "boolean" }
           },
           "required": ["url", "type", "cid", "size", "width", "height", "durationMs", "poster"]
         },
@@ -242,7 +312,24 @@ account elsewhere, and `mentions` and `topics` stay what queries find.
             "size": { "type": "integer", "min": 1 },
             "secret": { "type": "key", "role": ["file"] },
             "durationMs": { "type": "integer", "min": 1 },
-            "alt": { "type": "string", "max": 4000 }
+            "alt": { "type": "string", "max": 4000 },
+            "captions": {
+              "type": "array",
+              "of": {
+                "type": "object",
+                "fields": {
+                  "language": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*" },
+                  "url": { "type": "url", "max": 2048 },
+                  "type": { "type": "string", "max": 64, "pattern": "text/[a-z0-9.+\\-]+" },
+                  "cid": { "type": "cid" },
+                  "size": { "type": "integer", "min": 1, "max": 524288 },
+                  "secret": { "type": "key", "role": ["file"] }
+                },
+                "required": ["language", "url", "type", "cid", "size"]
+              },
+              "min": 1,
+              "max": 32
+            }
           },
           "required": ["url", "type", "cid", "size", "durationMs"]
         },
@@ -280,18 +367,21 @@ account elsewhere, and `mentions` and `topics` stay what queries find.
       "fields": {
         "start": { "type": "integer", "max": 100000 },
         "end": { "type": "integer", "min": 1, "max": 100000 },
+        "styles": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }, "min": 1, "max": 8, "unique": true },
         "feature": {
           "type": "union",
           "tag": "variant",
           "variants": {
             "mention": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
             "link": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
-            "topic": { "type": "object", "fields": { "topic": { "type": "string", "max": 64 } }, "required": ["topic"] },
+            "topic": { "type": "object", "fields": { "topic": { "type": "string", "max": 64, "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_]+" } }, "required": ["topic"] },
             "emoji": { "type": "object", "fields": { "cid": { "type": "cid" } }, "required": ["cid"] }
-          }
+          },
+          "closed": false
         }
       },
-      "required": ["start", "end", "feature"]
+      "required": ["start", "end"],
+      "requiredAny": [["styles", "feature"]]
     }
   },
   "body": {
@@ -299,10 +389,10 @@ account elsewhere, and `mentions` and `topics` stay what queries find.
     "fields": {
       "content": { "type": "string", "max": 100000, "index": ["text"] },
       "mentions": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 256, "unique": true, "index": ["exact"] },
-      "topics": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 32, "unique": true, "index": ["exact"] },
+      "topics": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_]+" }, "max": 32, "unique": true, "index": ["exact"] },
       "quote": { "type": "url", "max": 2048, "index": ["exact"] },
-      "language": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*", "index": ["exact"] },
-      "contentWarning": { "type": "string", "max": 1000 },
+      "languages": { "type": "array", "of": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*" }, "max": 8, "unique": true, "index": ["exact"] },
+      "labels": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }, "max": 16, "unique": true, "index": ["exact"] },
       "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 },
       "refs": {
         "type": "array",
@@ -312,7 +402,10 @@ account elsewhere, and `mentions` and `topics` stay what queries find.
             "uri": { "type": "url", "max": 2048 },
             "id": { "type": "id" },
             "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true },
-            "protocol": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }
+            "protocol": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" },
+            "title": { "type": "string", "min": 1, "max": 256 },
+            "summary": { "type": "string", "max": 1000 },
+            "image": { "type": "ref", "to": "image" }
           },
           "required": ["uri"]
         },
@@ -418,7 +511,25 @@ three fields to a post's:
               },
               "min": 1,
               "max": 8
-            }
+            },
+            "captions": {
+              "type": "array",
+              "of": {
+                "type": "object",
+                "fields": {
+                  "language": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*" },
+                  "url": { "type": "url", "max": 2048 },
+                  "type": { "type": "string", "max": 64, "pattern": "text/[a-z0-9.+\\-]+" },
+                  "cid": { "type": "cid" },
+                  "size": { "type": "integer", "min": 1, "max": 524288 },
+                  "secret": { "type": "key", "role": ["file"] }
+                },
+                "required": ["language", "url", "type", "cid", "size"]
+              },
+              "min": 1,
+              "max": 32
+            },
+            "loop": { "type": "boolean" }
           },
           "required": ["url", "type", "cid", "size", "width", "height", "durationMs", "poster"]
         },
@@ -431,7 +542,24 @@ three fields to a post's:
             "size": { "type": "integer", "min": 1 },
             "secret": { "type": "key", "role": ["file"] },
             "durationMs": { "type": "integer", "min": 1 },
-            "alt": { "type": "string", "max": 4000 }
+            "alt": { "type": "string", "max": 4000 },
+            "captions": {
+              "type": "array",
+              "of": {
+                "type": "object",
+                "fields": {
+                  "language": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*" },
+                  "url": { "type": "url", "max": 2048 },
+                  "type": { "type": "string", "max": 64, "pattern": "text/[a-z0-9.+\\-]+" },
+                  "cid": { "type": "cid" },
+                  "size": { "type": "integer", "min": 1, "max": 524288 },
+                  "secret": { "type": "key", "role": ["file"] }
+                },
+                "required": ["language", "url", "type", "cid", "size"]
+              },
+              "min": 1,
+              "max": 32
+            }
           },
           "required": ["url", "type", "cid", "size", "durationMs"]
         },
@@ -469,18 +597,21 @@ three fields to a post's:
       "fields": {
         "start": { "type": "integer", "max": 100000 },
         "end": { "type": "integer", "min": 1, "max": 100000 },
+        "styles": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }, "min": 1, "max": 8, "unique": true },
         "feature": {
           "type": "union",
           "tag": "variant",
           "variants": {
             "mention": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
             "link": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
-            "topic": { "type": "object", "fields": { "topic": { "type": "string", "max": 64 } }, "required": ["topic"] },
+            "topic": { "type": "object", "fields": { "topic": { "type": "string", "max": 64, "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_]+" } }, "required": ["topic"] },
             "emoji": { "type": "object", "fields": { "cid": { "type": "cid" } }, "required": ["cid"] }
-          }
+          },
+          "closed": false
         }
       },
-      "required": ["start", "end", "feature"]
+      "required": ["start", "end"],
+      "requiredAny": [["styles", "feature"]]
     }
   },
   "body": {
@@ -488,13 +619,13 @@ three fields to a post's:
     "fields": {
       "content": { "type": "string", "max": 100000, "index": ["text"] },
       "mentions": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 256, "unique": true, "index": ["exact"] },
-      "topics": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 32, "unique": true, "index": ["exact"] },
+      "topics": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_]+" }, "max": 32, "unique": true, "index": ["exact"] },
       "parent": { "type": "url", "max": 2048, "index": ["exact"] },
       "ancestors": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 32, "unique": true, "index": ["exact"] },
       "depth": { "type": "integer", "min": 1, "index": ["exact", "sort"] },
       "quote": { "type": "url", "max": 2048, "index": ["exact"] },
-      "language": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*", "index": ["exact"] },
-      "contentWarning": { "type": "string", "max": 1000 },
+      "languages": { "type": "array", "of": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*" }, "max": 8, "unique": true, "index": ["exact"] },
+      "labels": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }, "max": 16, "unique": true, "index": ["exact"] },
       "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 },
       "refs": {
         "type": "array",
@@ -504,7 +635,10 @@ three fields to a post's:
             "uri": { "type": "url", "max": 2048 },
             "id": { "type": "id" },
             "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true },
-            "protocol": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }
+            "protocol": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" },
+            "title": { "type": "string", "min": 1, "max": 256 },
+            "summary": { "type": "string", "max": 1000 },
+            "image": { "type": "ref", "to": "image" }
           },
           "required": ["uri"]
         },
@@ -575,6 +709,34 @@ reaction per person shows the first.
   "storage": "addressable",
   "slot": { "type": "cid", "from": ["body.subject"] },
   "types": {
+    "image": {
+      "type": "object",
+      "fields": {
+        "url": { "type": "url", "max": 2048 },
+        "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
+        "cid": { "type": "cid" },
+        "size": { "type": "integer", "min": 1, "max": 524288 },
+        "secret": { "type": "key", "role": ["file"] },
+        "width": { "type": "integer", "min": 1 },
+        "height": { "type": "integer", "min": 1 },
+        "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
+        "alt": { "type": "string", "max": 4000 },
+        "full": {
+          "type": "object",
+          "fields": {
+            "url": { "type": "url", "max": 2048 },
+            "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
+            "cid": { "type": "cid" },
+            "size": { "type": "integer", "min": 1 },
+            "secret": { "type": "key", "role": ["file"] },
+            "width": { "type": "integer", "min": 1 },
+            "height": { "type": "integer", "min": 1 }
+          },
+          "required": ["url", "type", "cid", "size", "width", "height"]
+        }
+      },
+      "required": ["url", "type", "cid", "size", "width", "height", "thumbhash"]
+    },
     "emoji": {
       "type": "object",
       "fields": {
@@ -605,7 +767,10 @@ reaction per person shows the first.
             "uri": { "type": "url", "max": 2048 },
             "id": { "type": "id" },
             "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true },
-            "protocol": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }
+            "protocol": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" },
+            "title": { "type": "string", "min": 1, "max": 256 },
+            "summary": { "type": "string", "max": 1000 },
+            "image": { "type": "ref", "to": "image" }
           },
           "required": ["uri"]
         },
@@ -625,7 +790,8 @@ Reactions to messages need a kind of their own
 A **repost** passes something on to its author's followers. `subject`,
 `mentions` and `refs` are as in a reaction (§5), so each thing is reposted
 once by each author. It holds nothing of the subject: a reader fetches that, by
-the relays in `refs` if need be.
+the relays in `refs` if need be, or shows a web page by its preview there
+([08 §4.1](08-conventions.md#41-previews)).
 
 - To take it back, delete it. To repost it again, as new, delete it and
   publish another: feeds go by `published`, which edits keep
@@ -637,6 +803,36 @@ the relays in `refs` if need be.
   "name": "repost",
   "storage": "addressable",
   "slot": { "type": "cid", "from": ["body.subject"] },
+  "types": {
+    "image": {
+      "type": "object",
+      "fields": {
+        "url": { "type": "url", "max": 2048 },
+        "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
+        "cid": { "type": "cid" },
+        "size": { "type": "integer", "min": 1, "max": 524288 },
+        "secret": { "type": "key", "role": ["file"] },
+        "width": { "type": "integer", "min": 1 },
+        "height": { "type": "integer", "min": 1 },
+        "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
+        "alt": { "type": "string", "max": 4000 },
+        "full": {
+          "type": "object",
+          "fields": {
+            "url": { "type": "url", "max": 2048 },
+            "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
+            "cid": { "type": "cid" },
+            "size": { "type": "integer", "min": 1 },
+            "secret": { "type": "key", "role": ["file"] },
+            "width": { "type": "integer", "min": 1 },
+            "height": { "type": "integer", "min": 1 }
+          },
+          "required": ["url", "type", "cid", "size", "width", "height"]
+        }
+      },
+      "required": ["url", "type", "cid", "size", "width", "height", "thumbhash"]
+    }
+  },
   "body": {
     "type": "object",
     "fields": {
@@ -650,7 +846,10 @@ the relays in `refs` if need be.
             "uri": { "type": "url", "max": 2048 },
             "id": { "type": "id" },
             "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true },
-            "protocol": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }
+            "protocol": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" },
+            "title": { "type": "string", "min": 1, "max": 256 },
+            "summary": { "type": "string", "max": 1000 },
+            "image": { "type": "ref", "to": "image" }
           },
           "required": ["uri"]
         },

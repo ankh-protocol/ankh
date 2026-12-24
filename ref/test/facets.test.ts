@@ -45,10 +45,16 @@ test('a client drops facets that overlap, are out of order, are empty, end past 
   assert.deepEqual(facetsOf({ content: 'no facets' }), []);
 });
 
-test('a facet is checked as its kind defines it: a closed union of mention, link, topic and emoji, no further than content reaches (04 §3.3)', () => {
+test('a facet is checked as its kind defines it: styles, a feature or both, no further than content reaches (08 §8)', () => {
   const post = (facets: unknown[]) => check(record(dan, { kind: K.post, slot: 'zq7vnfz2xw7mb', body: text('hi', { facets: facets as never }) }));
   assert.equal(post([{ start: 0, end: 2, feature: { variant: 'link', uri: 'https://example.com/' } }]).valid, true);
-  assert.equal(post([{ start: 0, end: 2, feature: { variant: 'bold' } }]).valid, false);
+  assert.equal(post([{ start: 0, end: 2, styles: ['bold'] }]).valid, true);
+  assert.equal(post([{ start: 0, end: 2, styles: ['bold', 'italic'], feature: { variant: 'link', uri: 'https://example.com/' } }]).valid, true);
+  assert.equal(post([{ start: 0, end: 2 }]).valid, false, 'one with neither marks nothing');
+  assert.equal(post([{ start: 0, end: 2, styles: [] }]).valid, false);
+  assert.equal(post([{ start: 0, end: 2, styles: ['small-caps'] }]).valid, true, 'a style of a later app\'s');
+  assert.equal(post([{ start: 0, end: 2, feature: { variant: 'date', on: '2026-12-24' } }]).valid, true, 'a feature of a later app\'s');
+  assert.equal(post([{ start: 0, end: 2, feature: { variant: 'link' } }]).valid, false, 'but those the kind names are checked');
   assert.equal(post([{ start: 0, end: 100001, feature: { variant: 'link', uri: 'https://example.com/' } }]).valid, false, 'no further than content can reach');
   assert.equal(post([{ start: 0, end: 2, feature: { variant: 'mention', uri: actor, protocol: 'activitypub' } }]).valid, false, 'a protocol goes in refs, not the facet');
   const withRef = (r: Body) => check(record(dan, { kind: K.post, slot: 'zq7vnfz2xw7mc', body: text('hi', { mentions: [actor], refs: [r] }) }));
@@ -70,4 +76,28 @@ test('a custom emoji is a facet that names an entry of emojis by its cid (08 §8
   assert.equal(post({ alt: 'A cat' }), false, 'its name is its description');
   assert.equal(post({ size: 131_072 }), true);
   assert.equal(post({ size: 131_073 }), false, 'no larger than an avatar');
+});
+
+test('styles stand alone or beside a feature, and what a client doesn\'t know it leaves out (08 §8)', () => {
+  const link = { variant: 'link', uri: 'https://example.com/' };
+  const shown = (facets: unknown[]) => facetsOf({ content: 'abcdef', facets } as Body);
+  const both = { start: 0, end: 2, styles: ['bold', 'italic'], feature: link };
+  assert.deepEqual(shown([both, { start: 2, end: 4, styles: ['code'] }]), [both, { start: 2, end: 4, styles: ['code'] }]);
+  assert.deepEqual(shown([{ start: 0, end: 2, styles: ['small-caps', 'bold'], feature: { variant: 'date' } }]), [{ start: 0, end: 2, styles: ['bold'] }]);
+  assert.deepEqual(shown([{ start: 0, end: 2, styles: ['small-caps'], feature: link }]), [{ start: 0, end: 2, feature: link }]);
+  assert.deepEqual(shown([{ start: 0, end: 2, styles: ['bold'], feature: { variant: 'topic', topic: 'ab' } }]), [{ start: 0, end: 2, styles: ['bold'] }], 'a topic not in topics');
+  assert.deepEqual(shown([{ start: 0, end: 3, feature: { variant: 'date' } }, { start: 2, end: 4, feature: link }]), [], 'one that shows nothing still holds its range, so all clients drop the same ones');
+});
+
+test('a bio has facets, links with titles, and labels (13 §1)', () => {
+  const profile = (body: unknown) => check(record(dan, { kind: K.profile, slot: '', body: body as Body })).valid;
+  const custom = emojiFile('blobcat');
+  assert.equal(profile({
+    name: 'Dan', content: '#ankh with @ivy :blobcat:', topics: ['ankh'], mentions: [ivy], emojis: [custom],
+    facets: [{ start: 0, end: 5, feature: { variant: 'topic', topic: 'ankh' } }, { start: 11, end: 15, feature: { variant: 'mention', uri: ivy } }, { start: 16, end: 25, feature: { variant: 'emoji', cid: custom.cid } }],
+    links: [{ url: 'https://dan.example/', title: 'Blog' }, { url: 'https://git.example/dan' }], location: 'Lisbon', labels: ['bot'],
+  }), true);
+  assert.equal(profile({ links: [{ title: 'Blog' }] }), false);
+  assert.equal(profile({ links: ['https://dan.example/'] }), false);
+  assert.equal(profile({ mentions: Array.from({ length: 9 }, (_, i) => `https://example.com/${i}`) }), false, 'a bio mentions at most 8');
 });

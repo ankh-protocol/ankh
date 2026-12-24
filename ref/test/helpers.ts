@@ -78,7 +78,7 @@ export const DEFINITIONS = {
         },
         mentions: { type: 'array', of: { type: 'identity' }, max: 256, unique: true, index: ['exact'] },
         topics: { type: 'array', of: { type: 'string', max: 64 }, max: 32, unique: true, index: ['exact'] },
-        contentWarning: { type: 'string', max: 200, index: ['exact'] },
+        labels: { type: 'array', of: { type: 'string', max: 64 }, max: 16, unique: true, index: ['exact'] },
         content: { type: 'string', index: ['text'] },
       },
     },

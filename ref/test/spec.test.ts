@@ -81,7 +81,7 @@ test('the conventions\' examples, assembled into definitions, are valid (08 §2,
   const fields = examples.find((b) => b.section.includes('Common fields'))!.json as Record<string, unknown>;
   const media = examples.find((b) => b.section.includes('Media'))!.json as Record<string, unknown>;
   assert.ok(fields && media);
-  const common = { name: 'example', storage: 'regular', body: { type: 'object', fields } } as unknown as Definition;
+  const common = { name: 'example', storage: 'regular', types: media.types, body: { type: 'object', fields } } as unknown as Definition;
   const withMedia = { name: 'example', storage: 'regular', types: media.types, body: { type: 'object', fields: (media.body as Definition['body']).fields } } as unknown as Definition;
   const both = { name: 'example', storage: 'regular', types: media.types, body: { type: 'object', fields: { ...fields, ...(media.body as Definition['body']).fields } } } as unknown as Definition;
   for (const d of [common, withMedia, both]) assert.doesNotThrow(() => checkDefinition(d));
@@ -89,10 +89,11 @@ test('the conventions\' examples, assembled into definitions, are valid (08 §2,
   const p = (path: string[]) => compilePattern(path.reduce((x: any, k) => x[k], both) as string);
   assert.ok(p(['body', 'fields', 'topics', 'of', 'pattern']).matches('ankh'));
   assert.ok(p(['body', 'fields', 'topics', 'of', 'pattern']).matches('日本語_2'));
+  for (const t of ['コーヒー', 'हिन्दी', 'العَرَبِيَّة']) assert.ok(p(['body', 'fields', 'topics', 'of', 'pattern']).matches(t), t);
   assert.ok(!p(['body', 'fields', 'topics', 'of', 'pattern']).matches('Ankh'));
   assert.ok(!p(['body', 'fields', 'topics', 'of', 'pattern']).matches('#ankh'));
-  for (const tag of ['en', 'pt-BR', 'zh-Hant-TW', 'sr-Latn-RS']) assert.ok(p(['body', 'fields', 'language', 'pattern']).matches(tag), tag);
-  for (const tag of ['e', 'en_US', 'en-', '-en']) assert.ok(!p(['body', 'fields', 'language', 'pattern']).matches(tag), tag);
+  for (const tag of ['en', 'pt-BR', 'zh-Hant-TW', 'sr-Latn-RS']) assert.ok(p(['body', 'fields', 'languages', 'of', 'pattern']).matches(tag), tag);
+  for (const tag of ['e', 'en_US', 'en-', '-en']) assert.ok(!p(['body', 'fields', 'languages', 'of', 'pattern']).matches(tag), tag);
   assert.ok(p(['body', 'fields', 'geohash', 'pattern']).matches('u4pruydqqvj'));
   assert.ok(!p(['body', 'fields', 'geohash', 'pattern']).matches('u4pruydqqva'), 'a is not in the geohash alphabet');
   const image = p(['types', 'image', 'fields', 'type', 'pattern']);

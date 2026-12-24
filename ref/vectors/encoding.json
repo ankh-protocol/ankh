@@ -101,17 +101,17 @@
       "name": "an article, its slot a name",
       "valid": true,
       "author": "did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw",
-      "kind": "bafkreifbdq77g7wbqjcvnlqveeajiztaop4vzpqoqjgvhpdqwgj57g6yzy",
+      "kind": "bafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee",
       "slot": "why-ankh",
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreifbdq77g7wbqjcvnlqveeajiztaop4vzpqoqjgvhpdqwgj57g6yzy/why-ankh"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee/why-ankh"
     },
     {
       "name": "a profile: the empty slot",
       "valid": true,
       "author": "did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw",
-      "kind": "bafkreiec7v3v267itnj5m45gp6jldvrv2m4sb7svirjvgftcgb7ooqjjgm",
+      "kind": "bafkreigbtganllpeqnugv7kuwp5c36izbil2fblup7uk4gywemrbzloaky",
       "slot": "",
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreiec7v3v267itnj5m45gp6jldvrv2m4sb7svirjvgftcgb7ooqjjgm/"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigbtganllpeqnugv7kuwp5c36izbil2fblup7uk4gywemrbzloaky/"
     },
     {
       "name": "a key record: the slot is the CID that names its key",
@@ -134,16 +134,16 @@
       "valid": true,
       "author": "did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw",
       "kind": "bafkreidqkot6vwwtxwc4crx5z4giembnyvwva4siv2ffiywuwg7xrxk63a",
-      "slot": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreifbdq77g7wbqjcvnlqveeajiztaop4vzpqoqjgvhpdqwgj57g6yzy/why-ankh",
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreidqkot6vwwtxwc4crx5z4giembnyvwva4siv2ffiywuwg7xrxk63a/ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw%2Fbafkreifbdq77g7wbqjcvnlqveeajiztaop4vzpqoqjgvhpdqwgj57g6yzy%2Fwhy-ankh"
+      "slot": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee/why-ankh",
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreidqkot6vwwtxwc4crx5z4giembnyvwva4siv2ffiywuwg7xrxk63a/ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw%2Fbafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee%2Fwhy-ankh"
     },
     {
       "name": "a slot with a space, a slash and non-ASCII",
       "valid": true,
       "author": "did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw",
-      "kind": "bafkreifbdq77g7wbqjcvnlqveeajiztaop4vzpqoqjgvhpdqwgj57g6yzy",
+      "kind": "bafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee",
       "slot": "a b/é🦀",
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreifbdq77g7wbqjcvnlqveeajiztaop4vzpqoqjgvhpdqwgj57g6yzy/a%20b%2F%C3%A9%F0%9F%A6%80"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee/a%20b%2F%C3%A9%F0%9F%A6%80"
     },
     {
       "name": "a space: a space record's address, which is its own space, in the short form",
@@ -158,29 +158,29 @@
       "name": "an article in a space: the space's address, then the article's identity, kind and slot",
       "valid": true,
       "author": "did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw",
-      "kind": "bafkreifbdq77g7wbqjcvnlqveeajiztaop4vzpqoqjgvhpdqwgj57g6yzy",
+      "kind": "bafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee",
       "slot": "why-ankh",
       "space": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreiepcgbvck4i4yrencj6vwy6pgbetruqoufe7xsyihx4jje767wesi/01m98r3w0f9y2q8m5d1h6t4bzk",
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreiepcgbvck4i4yrencj6vwy6pgbetruqoufe7xsyihx4jje767wesi/01m98r3w0f9y2q8m5d1h6t4bzk/did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreifbdq77g7wbqjcvnlqveeajiztaop4vzpqoqjgvhpdqwgj57g6yzy/why-ankh"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreiepcgbvck4i4yrencj6vwy6pgbetruqoufe7xsyihx4jje767wesi/01m98r3w0f9y2q8m5d1h6t4bzk/did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee/why-ankh"
     },
     {
       "name": "a bookmark in a space of an article in it: an address in a space in the slot",
       "valid": true,
       "author": "did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw",
       "kind": "bafkreidqkot6vwwtxwc4crx5z4giembnyvwva4siv2ffiywuwg7xrxk63a",
-      "slot": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreiepcgbvck4i4yrencj6vwy6pgbetruqoufe7xsyihx4jje767wesi/01m98r3w0f9y2q8m5d1h6t4bzk/did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreifbdq77g7wbqjcvnlqveeajiztaop4vzpqoqjgvhpdqwgj57g6yzy/why-ankh",
+      "slot": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreiepcgbvck4i4yrencj6vwy6pgbetruqoufe7xsyihx4jje767wesi/01m98r3w0f9y2q8m5d1h6t4bzk/did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee/why-ankh",
       "space": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreiepcgbvck4i4yrencj6vwy6pgbetruqoufe7xsyihx4jje767wesi/01m98r3w0f9y2q8m5d1h6t4bzk",
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreiepcgbvck4i4yrencj6vwy6pgbetruqoufe7xsyihx4jje767wesi/01m98r3w0f9y2q8m5d1h6t4bzk/did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreidqkot6vwwtxwc4crx5z4giembnyvwva4siv2ffiywuwg7xrxk63a/ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw%2Fbafkreiepcgbvck4i4yrencj6vwy6pgbetruqoufe7xsyihx4jje767wesi%2F01m98r3w0f9y2q8m5d1h6t4bzk%2Fdid:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw%2Fbafkreifbdq77g7wbqjcvnlqveeajiztaop4vzpqoqjgvhpdqwgj57g6yzy%2Fwhy-ankh"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreiepcgbvck4i4yrencj6vwy6pgbetruqoufe7xsyihx4jje767wesi/01m98r3w0f9y2q8m5d1h6t4bzk/did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreidqkot6vwwtxwc4crx5z4giembnyvwva4siv2ffiywuwg7xrxk63a/ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw%2Fbafkreiepcgbvck4i4yrencj6vwy6pgbetruqoufe7xsyihx4jje767wesi%2F01m98r3w0f9y2q8m5d1h6t4bzk%2Fdid:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw%2Fbafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee%2Fwhy-ankh"
     },
     {
       "name": "five segments: a regular record's URI in a space, not an address",
       "valid": false,
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreiepcgbvck4i4yrencj6vwy6pgbetruqoufe7xsyihx4jje767wesi/01m98r3w0f9y2q8m5d1h6t4bzk/did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreifbdq77g7wbqjcvnlqveeajiztaop4vzpqoqjgvhpdqwgj57g6yzy"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreiepcgbvck4i4yrencj6vwy6pgbetruqoufe7xsyihx4jje767wesi/01m98r3w0f9y2q8m5d1h6t4bzk/did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee"
     },
     {
       "name": "an address in something that isn't a space",
       "valid": false,
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreifbdq77g7wbqjcvnlqveeajiztaop4vzpqoqjgvhpdqwgj57g6yzy/why-ankh/did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreifbdq77g7wbqjcvnlqveeajiztaop4vzpqoqjgvhpdqwgj57g6yzy/x"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee/why-ankh/did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee/x"
     },
     {
       "name": "a space inside a space",
@@ -195,7 +195,7 @@
     {
       "name": "no slot: a regular record's URI, not an address",
       "valid": false,
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreih4g5o7h63fhcucuvt6sne63web5hiexvnztqciwryqdtlm4doxku"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreid722xttif4wbmwtltb3gzghvqoztq7cxay4z26no7fbsegixeisu"
     },
     {
       "name": "a kind's name instead of its id",
@@ -205,50 +205,50 @@
     {
       "name": "a kind in uppercase base32",
       "valid": false,
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/BAFKREIFBDQ77G7WBQJCVNLQVEEAJIZTAOP4VZPQOQJGVHPDQWGJ57G6YZY/why-ankh"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/BAFKREIGAGPOU6NV2FJ2TD63OFD6UT77MVZX65E7SIUVPNPYVZ4LUVIN3EE/why-ankh"
     },
     {
       "name": "lowercase hex in an escape",
       "valid": false,
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreifbdq77g7wbqjcvnlqveeajiztaop4vzpqoqjgvhpdqwgj57g6yzy/a%2fb"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee/a%2fb"
     },
     {
       "name": "an unreserved character escaped",
       "valid": false,
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreifbdq77g7wbqjcvnlqveeajiztaop4vzpqoqjgvhpdqwgj57g6yzy/%61"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee/%61"
     },
     {
       "name": "a character that must be escaped, unescaped",
       "valid": false,
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreifbdq77g7wbqjcvnlqveeajiztaop4vzpqoqjgvhpdqwgj57g6yzy/a b"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee/a b"
     },
     {
       "name": "escapes that are not UTF-8",
       "valid": false,
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreifbdq77g7wbqjcvnlqveeajiztaop4vzpqoqjgvhpdqwgj57g6yzy/%C3"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee/%C3"
     },
     {
       "name": "a signing key as the author",
       "valid": false,
-      "uri": "ankh:usCQJHxXssQYtq4ruU-XI0rBLhrIAKsdNikJipzjbow4IJOsZzFO0TsSWT8t3p9Xr0EvMR6-iCKocRShFqG7QjO7BEkUJU6HuYTAqk7lBKm6irdOEFFKKS9E8kPaHa2QW0fM_JYuJ2nQXgwrnmFzk9pvplpqFEUfcAtARGIMxJMMYNhSuoLpDQ5q00jU2o0oPUWoVXy2xACinOFkoiBudMkMy5WuKTALalwwlnCjNS2mddRFRF4ByH9-MzM7CyBqelrSc5DaX8mXZt2dHJMxpPb_A9uApL7UUZ1wPv7F6focoIXKGBDnwlpJuBojlcmsbPaFKy-qeIqZIcDOYRRGRcJQF1dJtgENdgmm6FzWvQaaTSmgVPiAN2oCqsLKNtQH3ghSoVevI4SVPkdlvEQlt8IcdWKUnX59MCl0qX0k_WwFJg5cb-kauauD-rO8FueArVpR3vvF5V8POqiA52lkrbd5SUbu3GChVaeUGZwAYuqJwvbD9qPKOPBMhilCNshRnxFzp3lg9hLegUI8hlsaBJUoZeH2tccWhqbdmzulClm5mwAsK6kkxMMoyY0JkQip0VCaqXj6bWFs3xyZLHJ1-aBxnAIthv4WzZ6OdhBWQHFlMP7W_UXetqyWNd0NnnI8Nrr0TLaZnRt2JJtrvO7mKyygPquq_3Oy70VEPpNq1ILovtIAAeLY_gd2FFFIbBNPLN1x0gU5aGp24jXlI4uWJJK_CAES9iLh6y8ZLVmu6BaJ-j0e_Uj4H445SrOkV5o7C5brZ1AFao4QGkURX0lEqPSV050-PF5PgLnXD7uY5iN-Sy9CLBkB_5Uwf0Aku6hnyEkGY7hUwsS4Sbfkt53sYCTs-8mFBlmJj8GoBEclAFqllB18ji0AiJRiQERsFGPaAKUz4PJUv1XCi9ASyV3Pq0BwdFSjXW1lQvDwm9mUg0xDQqJOBorYT6NPgHSuEpWWURrcBYZEYIyhXYYsvNcHV0egdJlSLG4PhgyVtfNPHU4kgRNop_NiGlZU8GSCPIH2F_3K8Bl9Q7G-paVdLfYxQl8jOPDsi4CTzUkKGiCgzqpBRGURjJbyOdjgmfXfwZHe-hgBy1OszSkZ1emZTVXOWycu5QKBo2oK5OAewVHEhutOn4BlSCNHlbVUrrUgLXW1Cn_HsNv4bQ1RAvYcyx3U5Apo0OqIoM_3QdE3qMJdU_SsLUUw/bafkreifbdq77g7wbqjcvnlqveeajiztaop4vzpqoqjgvhpdqwgj57g6yzy/x"
+      "uri": "ankh:usCQJHxXssQYtq4ruU-XI0rBLhrIAKsdNikJipzjbow4IJOsZzFO0TsSWT8t3p9Xr0EvMR6-iCKocRShFqG7QjO7BEkUJU6HuYTAqk7lBKm6irdOEFFKKS9E8kPaHa2QW0fM_JYuJ2nQXgwrnmFzk9pvplpqFEUfcAtARGIMxJMMYNhSuoLpDQ5q00jU2o0oPUWoVXy2xACinOFkoiBudMkMy5WuKTALalwwlnCjNS2mddRFRF4ByH9-MzM7CyBqelrSc5DaX8mXZt2dHJMxpPb_A9uApL7UUZ1wPv7F6focoIXKGBDnwlpJuBojlcmsbPaFKy-qeIqZIcDOYRRGRcJQF1dJtgENdgmm6FzWvQaaTSmgVPiAN2oCqsLKNtQH3ghSoVevI4SVPkdlvEQlt8IcdWKUnX59MCl0qX0k_WwFJg5cb-kauauD-rO8FueArVpR3vvF5V8POqiA52lkrbd5SUbu3GChVaeUGZwAYuqJwvbD9qPKOPBMhilCNshRnxFzp3lg9hLegUI8hlsaBJUoZeH2tccWhqbdmzulClm5mwAsK6kkxMMoyY0JkQip0VCaqXj6bWFs3xyZLHJ1-aBxnAIthv4WzZ6OdhBWQHFlMP7W_UXetqyWNd0NnnI8Nrr0TLaZnRt2JJtrvO7mKyygPquq_3Oy70VEPpNq1ILovtIAAeLY_gd2FFFIbBNPLN1x0gU5aGp24jXlI4uWJJK_CAES9iLh6y8ZLVmu6BaJ-j0e_Uj4H445SrOkV5o7C5brZ1AFao4QGkURX0lEqPSV050-PF5PgLnXD7uY5iN-Sy9CLBkB_5Uwf0Aku6hnyEkGY7hUwsS4Sbfkt53sYCTs-8mFBlmJj8GoBEclAFqllB18ji0AiJRiQERsFGPaAKUz4PJUv1XCi9ASyV3Pq0BwdFSjXW1lQvDwm9mUg0xDQqJOBorYT6NPgHSuEpWWURrcBYZEYIyhXYYsvNcHV0egdJlSLG4PhgyVtfNPHU4kgRNop_NiGlZU8GSCPIH2F_3K8Bl9Q7G-paVdLfYxQl8jOPDsi4CTzUkKGiCgzqpBRGURjJbyOdjgmfXfwZHe-hgBy1OszSkZ1emZTVXOWycu5QKBo2oK5OAewVHEhutOn4BlSCNHlbVUrrUgLXW1Cn_HsNv4bQ1RAvYcyx3U5Apo0OqIoM_3QdE3qMJdU_SsLUUw/bafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee/x"
     },
     {
       "name": "the old <author>:<kind>:<slot> form",
       "valid": false,
-      "uri": "did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw:bafkreifbdq77g7wbqjcvnlqveeajiztaop4vzpqoqjgvhpdqwgj57g6yzy:x"
+      "uri": "did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw:bafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee:x"
     },
     {
       "name": "the old ankh:// form, with a //",
       "valid": false,
-      "uri": "ankh://did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreifbdq77g7wbqjcvnlqveeajiztaop4vzpqoqjgvhpdqwgj57g6yzy/x"
+      "uri": "ankh://did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee/x"
     },
     {
       "name": "a did:web identity with a port and a path, which DIDs write without a /",
       "valid": true,
       "author": "did:web:alice.example%3A8443:users:alice",
-      "kind": "bafkreih4g5o7h63fhcucuvt6sne63web5hiexvnztqciwryqdtlm4doxku",
+      "kind": "bafkreid722xttif4wbmwtltb3gzghvqoztq7cxay4z26no7fbsegixeisu",
       "slot": "nhtbebcwhozq4",
-      "uri": "ankh:did:web:alice.example%3A8443:users:alice/bafkreih4g5o7h63fhcucuvt6sne63web5hiexvnztqciwryqdtlm4doxku/nhtbebcwhozq4"
+      "uri": "ankh:did:web:alice.example%3A8443:users:alice/bafkreid722xttif4wbmwtltb3gzghvqoztq7cxay4z26no7fbsegixeisu/nhtbebcwhozq4"
     },
     {
       "name": "a kind SHA3-256 made",
@@ -269,7 +269,7 @@
     {
       "name": "a DID method in uppercase",
       "valid": false,
-      "uri": "ankh:did:Web:alice.example/bafkreih4g5o7h63fhcucuvt6sne63web5hiexvnztqciwryqdtlm4doxku/x"
+      "uri": "ankh:did:Web:alice.example/bafkreid722xttif4wbmwtltb3gzghvqoztq7cxay4z26no7fbsegixeisu/x"
     }
   ],
   "recordUris": [
@@ -298,7 +298,7 @@
     {
       "name": "an address: three segments",
       "valid": false,
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreifbdq77g7wbqjcvnlqveeajiztaop4vzpqoqjgvhpdqwgj57g6yzy/why-ankh"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee/why-ankh"
     },
     {
       "name": "a signing key as the author",
@@ -313,7 +313,7 @@
     {
       "name": "in something that isn't a space",
       "valid": false,
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreifbdq77g7wbqjcvnlqveeajiztaop4vzpqoqjgvhpdqwgj57g6yzy/why-ankh/did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreidazxvbv6bhcbwpbefxtsonbksxdoymvsyzdnf7sz7mcfqs5snvlq"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee/why-ankh/did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreidazxvbv6bhcbwpbefxtsonbksxdoymvsyzdnf7sz7mcfqs5snvlq"
     },
     {
       "name": "the id alone",
@@ -568,12 +568,12 @@
       "valid": true,
       "query": {
         "where": {
-          "kind": "bafkreih4g5o7h63fhcucuvt6sne63web5hiexvnztqciwryqdtlm4doxku",
+          "kind": "bafkreid722xttif4wbmwtltb3gzghvqoztq7cxay4z26no7fbsegixeisu",
           "body.topics": "ankh"
         },
         "limit": 20
       },
-      "target": "/query?q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreih4g5o7h63fhcucuvt6sne63web5hiexvnztqciwryqdtlm4doxku%22%7D%7D"
+      "target": "/query?q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreid722xttif4wbmwtltb3gzghvqoztq7cxay4z26no7fbsegixeisu%22%7D%7D"
     },
     {
       "name": "a record by id, any version",
@@ -593,10 +593,10 @@
         "where": {
           "author": "did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw",
           "kind": "bafkreidqkot6vwwtxwc4crx5z4giembnyvwva4siv2ffiywuwg7xrxk63a",
-          "slot": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreifbdq77g7wbqjcvnlqveeajiztaop4vzpqoqjgvhpdqwgj57g6yzy/why-ankh"
+          "slot": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee/why-ankh"
         }
       },
-      "target": "/query?q=%7B%22where%22%3A%7B%22author%22%3A%22did%3Akey%3AuoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw%22%2C%22kind%22%3A%22bafkreidqkot6vwwtxwc4crx5z4giembnyvwva4siv2ffiywuwg7xrxk63a%22%2C%22slot%22%3A%22ankh%3Adid%3Akey%3AuoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw%2Fbafkreifbdq77g7wbqjcvnlqveeajiztaop4vzpqoqjgvhpdqwgj57g6yzy%2Fwhy-ankh%22%7D%7D"
+      "target": "/query?q=%7B%22where%22%3A%7B%22author%22%3A%22did%3Akey%3AuoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw%22%2C%22kind%22%3A%22bafkreidqkot6vwwtxwc4crx5z4giembnyvwva4siv2ffiywuwg7xrxk63a%22%2C%22slot%22%3A%22ankh%3Adid%3Akey%3AuoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw%2Fbafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee%2Fwhy-ankh%22%7D%7D"
     },
     {
       "name": "non-ASCII text and a space",
@@ -613,38 +613,38 @@
       "valid": true,
       "query": {
         "where": {
-          "kind": "bafkreih4g5o7h63fhcucuvt6sne63web5hiexvnztqciwryqdtlm4doxku",
+          "kind": "bafkreid722xttif4wbmwtltb3gzghvqoztq7cxay4z26no7fbsegixeisu",
           "body.topics": "ankh"
         },
         "limit": 20
       },
       "after": "c2FtcGxl",
-      "target": "/query?q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreih4g5o7h63fhcucuvt6sne63web5hiexvnztqciwryqdtlm4doxku%22%7D%7D&after=c2FtcGxl"
+      "target": "/query?q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreid722xttif4wbmwtltb3gzghvqoztq7cxay4z26no7fbsegixeisu%22%7D%7D&after=c2FtcGxl"
     },
     {
       "name": "members out of order",
       "valid": false,
-      "search": "q=%7B%22where%22%3A%7B%22kind%22%3A%22bafkreih4g5o7h63fhcucuvt6sne63web5hiexvnztqciwryqdtlm4doxku%22%2C%22body.topics%22%3A%22ankh%22%7D%2C%22limit%22%3A20%7D"
+      "search": "q=%7B%22where%22%3A%7B%22kind%22%3A%22bafkreid722xttif4wbmwtltb3gzghvqoztq7cxay4z26no7fbsegixeisu%22%2C%22body.topics%22%3A%22ankh%22%7D%2C%22limit%22%3A20%7D"
     },
     {
       "name": "whitespace outside strings",
       "valid": false,
-      "search": "q=%7B%22limit%22%3A%2020%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreih4g5o7h63fhcucuvt6sne63web5hiexvnztqciwryqdtlm4doxku%22%7D%7D"
+      "search": "q=%7B%22limit%22%3A%2020%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreid722xttif4wbmwtltb3gzghvqoztq7cxay4z26no7fbsegixeisu%22%7D%7D"
     },
     {
       "name": "a colon left unescaped",
       "valid": false,
-      "search": "q=%7B%22limit%22:20%2C%22where%22:%7B%22body.topics%22:%22ankh%22%2C%22kind%22:%22bafkreih4g5o7h63fhcucuvt6sne63web5hiexvnztqciwryqdtlm4doxku%22%7D%7D"
+      "search": "q=%7B%22limit%22:20%2C%22where%22:%7B%22body.topics%22:%22ankh%22%2C%22kind%22:%22bafkreid722xttif4wbmwtltb3gzghvqoztq7cxay4z26no7fbsegixeisu%22%7D%7D"
     },
     {
       "name": "lowercase hex in an escape",
       "valid": false,
-      "search": "q=%7b%22limit%22%3A20%2C%22where%22%3A%7b%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreih4g5o7h63fhcucuvt6sne63web5hiexvnztqciwryqdtlm4doxku%22%7D%7D"
+      "search": "q=%7b%22limit%22%3A20%2C%22where%22%3A%7b%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreid722xttif4wbmwtltb3gzghvqoztq7cxay4z26no7fbsegixeisu%22%7D%7D"
     },
     {
       "name": "an unreserved character escaped",
       "valid": false,
-      "search": "q=%7B%22%6Cimit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreih4g5o7h63fhcucuvt6sne63web5hiexvnztqciwryqdtlm4doxku%22%7D%7D"
+      "search": "q=%7B%22%6Cimit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreid722xttif4wbmwtltb3gzghvqoztq7cxay4z26no7fbsegixeisu%22%7D%7D"
     },
     {
       "name": "a space as +",
@@ -654,34 +654,34 @@
     {
       "name": "after before q",
       "valid": false,
-      "search": "after=c2FtcGxl&q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreih4g5o7h63fhcucuvt6sne63web5hiexvnztqciwryqdtlm4doxku%22%7D%7D"
+      "search": "after=c2FtcGxl&q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreid722xttif4wbmwtltb3gzghvqoztq7cxay4z26no7fbsegixeisu%22%7D%7D"
     },
     {
       "name": "another parameter",
       "valid": false,
-      "search": "q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreih4g5o7h63fhcucuvt6sne63web5hiexvnztqciwryqdtlm4doxku%22%7D%7D&limit=5"
+      "search": "q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreid722xttif4wbmwtltb3gzghvqoztq7cxay4z26no7fbsegixeisu%22%7D%7D&limit=5"
     }
   ],
   "hll": {
     "description": "Registers for counts under query. Set n holds n addresses: item i is \"ankh:did:key:u\" + i + \"/\" + the reaction kind + \"/\" + the slot made from the subject, for i from 0 to n - 1; items lists the first three with their hashes. The made-up identities are not valid did:key, which the registers don't need. merges has counts from several relays, and the merged count a client shows. regular gives the hashes of three regular records' ids under regularQuery: a regular record's item is its id.",
     "query": {
       "where": {
-        "kind": "bafkreib6ytf5adrq3jp5bjwx7qyowqi3x6durvdyekgtknww6e7icjwg2a",
-        "body.subject": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreifbdq77g7wbqjcvnlqveeajiztaop4vzpqoqjgvhpdqwgj57g6yzy/why-ankh"
+        "kind": "bafkreifysyg4dqvgkcjd6oavpf5z2euyulnvinlscvtdwdsqivrqjemz2a",
+        "body.subject": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee/why-ankh"
       }
     },
     "items": [
       {
-        "address": "ankh:did:key:u0/bafkreib6ytf5adrq3jp5bjwx7qyowqi3x6durvdyekgtknww6e7icjwg2a/bafkreif3ntxffatysz4r27kahfslzkonpnkjmvojlkl7evmj3k3k7ht6vy",
-        "hash": "5a6000e69add29acd87f038461fd10f932ddec6a7257873e979f8a97df24c954"
+        "address": "ankh:did:key:u0/bafkreifysyg4dqvgkcjd6oavpf5z2euyulnvinlscvtdwdsqivrqjemz2a/bafkreighdiniloqk3o46ic6t4562foylnxw7stta3txjm6whyruqlmsdcu",
+        "hash": "7a024be0fa7993454a6fede30bf8b198a13db2aa57f6bee867d2b6d6819b8996"
       },
       {
-        "address": "ankh:did:key:u1/bafkreib6ytf5adrq3jp5bjwx7qyowqi3x6durvdyekgtknww6e7icjwg2a/bafkreif3ntxffatysz4r27kahfslzkonpnkjmvojlkl7evmj3k3k7ht6vy",
-        "hash": "bfcd728b732b1d9b3a6487a9e69afe5cb97f66c1122df83ad08821f6e51452b4"
+        "address": "ankh:did:key:u1/bafkreifysyg4dqvgkcjd6oavpf5z2euyulnvinlscvtdwdsqivrqjemz2a/bafkreighdiniloqk3o46ic6t4562foylnxw7stta3txjm6whyruqlmsdcu",
+        "hash": "93236a8f9b9575ed4ed77ae96168dbfe2284243eceb507b21c1c310094465ae3"
       },
       {
-        "address": "ankh:did:key:u2/bafkreib6ytf5adrq3jp5bjwx7qyowqi3x6durvdyekgtknww6e7icjwg2a/bafkreif3ntxffatysz4r27kahfslzkonpnkjmvojlkl7evmj3k3k7ht6vy",
-        "hash": "fdecc8c1c9d3e126d215b569f118db8ea3845a343d7dc0778b067fed8dee668b"
+        "address": "ankh:did:key:u2/bafkreifysyg4dqvgkcjd6oavpf5z2euyulnvinlscvtdwdsqivrqjemz2a/bafkreighdiniloqk3o46ic6t4562foylnxw7stta3txjm6whyruqlmsdcu",
+        "hash": "4f7b14fb504eb4984c30b219c12d340d1ce2924468de761629e05f80349ac033"
       }
     ],
     "sets": [
@@ -692,23 +692,23 @@
       },
       {
         "addresses": 1,
-        "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
         "estimate": 1
       },
       {
         "addresses": 100,
-        "hll": "AAAAAAMAAgAAAwAAAAAAAAAAAQACAgAAAAAAAAADAAEAAAMEAAICAQAAAAACAQEAAgAAAAAAAgAAAAAAAAAAAAAAAgAABAIAAgEAAAAAAAAAAAEAAAABAAABAgABAAAAAAEAAAQAAAUAAAAAAAEEAAAAAAAAAwECAAMAAQkAAAAAAAAAAAQAAAAAAQAAAAABAAAAAAAFAAAABQAAAAMDAAEAAAAAAAAAAAAAAAIFAAABAQAAAAAAAwAAAAIFAgEBAAAAAwQAAAEAAQAAAAADAAEAAwAAAQAAAAAAAAIABAAAAQQAAAAAAAABAQAAAAMAAgEAAAAAAAABAgACAAECAA",
-        "estimate": 94
+        "hll": "AwAAAAACAwAAAAAAAAcAAAAAAAABAAAAAAMAAAADAwEAAAAAAAACAAAAAAAAAAMCAgAAAAAAAAEAAAABAAAAAAAAAgAAAAMAAAACAQIBBQIBAAABAAAAAQAHAgACAgIAAwIAAgcCAAECAAQAAQABAAAAAAAAAgAABAIHAAAAAgAAAAAAAAAAAAADAAIABwABBQIABgAAAAAAAQEAAQIBAQAAAAAAAAAAAAAAAAAAAQACAQAAAAABAAABAAAAAQAGAAAAAAAAAAIABQQAAAABAAAAAQMBAAIAAwEBAQABAAAAAAEAAAAAAAEAAAAACQAAAwAAAAQCAgAAAAAAAAACAA",
+        "estimate": 106
       },
       {
         "addresses": 1000,
-        "hll": "BAMEAgMDAgkEAwIFBAQCBQMDAgMGBAQBAwQEAQEDBQQDBAcFBQIDAwQCAAIEAgMDCAUCBAMBAgEDAgUJAgMDAwcEAgUCBQICAgEAAQEEAwEBAQMEAwQEAgEEBAIBBAMEAgIEAwcGBAUFBAMGAgsIAwQEBwEEAwMCBAMCCgkEAQEAAgUCAQQECQQCAwICBgIEAQMHAwMFBgYDBQQFAgQDAQQIAQACAgcDAwEBBAMFAgQCCAQCAgIFBgECAgUFAgMFAgYBAwQDAgIDAwICAgMDAwICAwIEBQICBQMDBQgCBwQDBQQEBAEDAgAIAgMFBAUAAwIKAQUDBAQCAgICAwMEAw",
-        "estimate": 1032
+        "hll": "AwYCAAcCAwIDBwIDAwcGAQMIAQMBAwIEAgMEAwEDBgMDAgQEAwEEAgMKBwEBAwUCAwEGAQICAwYDBQUCBAQEAQICAgQBAQMDAwIEAwQDBQMBBQIBAwIBAgIHAwIJBAcDBAYGAgkCAAQGAwQCBAQDAwQEBgMGAgMBBgcHAwICBAQCAwQDBQIGAwIHBAMEBwACBQcCBgIDAwEBBAIHAQQGBgIDBwYFAgABAwUCAgEEBQECAQMDBQQCBAIEAwIKAQMGBQEHBQIBAwUBBQQBAgEDAgMEAgQBAwQDBAUCAwkCAwEFAwICBAEDAAMFAgQBCQQBAwQBAwUFBQMAAwMBBAICBA",
+        "estimate": 971
       },
       {
         "addresses": 10000,
-        "hll": "BgUGBQUJBAkGBAYHBQQHBggJBAcGBgkFBQYKBgcHBQUGBQgFBwgGCgUFCAUGBgUHCQcEBwUHBQUFBwcJBwMHBwcICQYIBwcECgYECgcGBgkEBQkGBgUGCAoMCgsKBwcKBQcFBQcHBwUIBwkGBQsIBgYFBwYGBAgGBgUGCgkGBgUICQUJBAcECQkJBQYGBwQJCAQHBwYFBwYGBgQGDQYJBgcIBQUGCQgHBgYFCQkGAwUECAQFBQsIBwcEBgYGBgYFBwYGBwQFBQcHBgUGBgQHBQcGCA0GBQgHBgcGBggFCQYFBQUGBQgHCAYNBgYICAcEBQsLBQUGBQgGBQoEBwYIBg",
-        "estimate": 9835
+        "hll": "BQYLBwcFBAYFBwUJBQgMBwULDQUECAgFBw0KBQYGBwYHBwYJBgUECQUKBwMGBQkJBwYHBwUFCAYKBQYFBgcHBgQGBQYHBwYEBQYGDQUJBgYGBwcHBwUKBwUMAwcJCAcFCAYGBQkJBwYHCAkGBggJBAUHBgUGBggIBgwHBAgIBQUGBwgGCwUGBgUHCgkFBwcEBwcGBgcGBQYFCQoHBgUGBwkIBwYFBgYMBwUECAoGBQUFBgYGBwQJBgcGBgUKBggGCAQHCAcGBgUFBQYFBQgFBgoICAgHBwgECwUIBAkFBAgFBQUGBQQFCAYFBgkECQcGDQUGCAsICAgEBQwGCAkIBg",
+        "estimate": 10363
       }
     ],
     "merges": [
@@ -717,25 +717,25 @@
         "counts": [
           {
             "count": 3000,
-            "hll": "BQUEAwMDBAkGAwUFBQQFBQcFBAMGBQQDAwYEBgYFBQUGBAgFBQIFCgUFAwUFBgQHCAUEBAMEAgMDAwUJBAMHAwcICQUDBQYEBAICAwUGBAcDBAkEBAUGBgoEBAUKBAMFBQcFBAcGBwUFBwQGBQsIAwYEBwYEAwUGBAUFCgkEBgQFAgUCBAcECQgDAwYDBgIJBAMHAwUFBwYFBQQFAwQDBgUIAwUGAwcDBAMDBAMGAwQECAQFBQsFBgMDBgUGAwYFAwYGAwQFAwUFBAQDAwMGBQUECAMGBQgHBgUGBggCCQYDBQQEBQgDCAUIBAUFBAcEBQsKBQUGBAgGAggEAwMIBg"
+            "hll": "BQYDBgcDAwYFBwMIBQcGBAMLBAQCCAUFBAQEAwMEBwMHAgQEBAQEAwMKBwMFBAkFBwUGAgUFAwYKBQUDBQQEAwQFAgYHBQYDBAMFDQUDBgMCBQUHBAQEBAUKAwYJCAcDBAYGBQkDAwQGBAQEBAUEAwQFBgQGBAMFBgcHBAQIBAQGAwYDBQUGBgQHBAMEBwMCBQcEBgQDBAMDBAkHBAQGBgkDBwYFBgQGAwUCAgUGBQMDBgYDBQQIBAMEAwIKBAMGBQEHBQcDAwUEBQQCAwEEBgMICAQDBwcDCwUIBAkEBAIFBAMEBAQFCAQFBAkCCQcGBQQGBAsFBQMCBQwFBwMEBA"
           },
           {
             "count": 3000,
-            "hll": "BAUEAwMDBAMFBAUEBQIHAgcFAwIGBQkFBQYEBQIHAwUEBQgDAgUGCgUFBAUFBgQHBQcEAgQHBQQDBwUFBQIDBAMICQQDBwcEBAYCCQUGBAcEBAUGBQUDBgUEBAsKBQcKBAYEBAMFBwQFBwcEBQQEBgYDBAYDBAUGAgQFBAUFBAMEBAUJBAcEAgMJBQMEBAIHCAQFAgYCBwMGBAQEBAYGBgcEBQUGBQUDBgYCCQkGAwQEBgQFBAMIAwcDAgYDAwYFAgUDBwMFAwUGBAUFBQMCBQQECAUGAwgGBAcCBgQECQQEAgUEBAUFBgUDBAYIBAcEBQsFBQMEBAgGAQoEBAMIBg"
+            "hll": "BQQLBgcFAgYFBQMEAwgDBQMLDQMECAgFBwMKBAICBQMHBAQJBgUDAwMDBwMFAwQJBwYFBwQDAgUIBQUDBgQDBgQDBQUHBQYDBQMFAgMJBQUDBAMHBAQKBAQKAwYHCAQCCAMEBAUJBgYFBAkGBgQJAgUFBgQGBAQFBAUCBAUIAwUGAgcFBgUEBgUFCggEBAcCBgIEAwcGBQYCBQkGBQUEBwMDBgUDBgMEAwUCBgMEBQUDBgYEBgQFBQUGBgQFBAgEBgIFBAcGBgMDBQYFBQMEBgMIBAcHBwgEAwMIAgYFBAIEBAQEAwQFAgQEBAkDBQUGBQQGAgsIBQMEBQYGBwMEBg"
           }
         ],
-        "merged": 5200
+        "merged": 4753
       },
       {
         "name": "registers that estimate less than a relay counted: the largest count",
         "counts": [
           {
             "count": 3000,
-            "hll": "BQMEAgMDAgkGAwIFBAQDBQUDBAMGBAQDAwYEBgYFBQQGBAcFBQIFAwQCAQMEBgQHCAUEBAMEAgMDAwUJAwMHAwcEAwUCBQIEBAICAQIEAwYBAgkEAwQGAgoEBAUCBAMEBQcFBAcGBAUFBQQGBQsIAwUEBwIEAwMCBAUFCgkEBgQFAgUCAQQECQgDAwYDBgIJBAMHAwMFBgYDBQQFAwQDAwQIAgUFAwcDBAMDBAMFAgQCCAQCBQsFBgEDBgUGAgMFAwYGAwQFAgMFAwIDAgMGAwUEAwMEBQUHBgUGBQgCCAYDBQQEBQgDCAMIAwUFBAUEBQIKBQUGBAQDAggEAwMEAw"
+            "hll": "AwYDAgcDAwYEBwMIBQcGAQMIBAQCBAIEAwQEAwMEBwMGAgQEAwMEAgMKBwMEBAkFBgUGAQUFAwYKBQUDBAQEAwMFAgYBBAMDBAIEDQUDBgMBBQUEBAQEAgUHAwMJBAcDBAYGBQkDAgQGAwQDBAUEAwQEBgQGBAMEBgcHAwQCBAQEAwQDBQUGBgQHBAMEBwMCBQcDBgIDBAMDBAIHBAQGBgkDBwYFAgQGAwUCAgUGBQMCAQUDBQQIBAIEAwIKBAMGBQEHBQYDAwUEBQQCAgEEAgMECAQDBwQDCwUEBAkEAwIFBAMCBAEFCAQFBAQCCQcBBQQGBAUFBQMCAwwDBQMEBA"
           },
           {
             "count": 1000,
-            "hll": "BAMEAgMDAgkEAwIFBAQCBQMDAgMGBAQBAwQEAQEDBQQDBAcFBQIDAwQCAAIEAgMDCAUCBAMBAgEDAgUJAgMDAwcEAgUCBQICAgEAAQEEAwEBAQMEAwQEAgEEBAIBBAMEAgIEAwcGBAUFBAMGAgsIAwQEBwEEAwMCBAMCCgkEAQEAAgUCAQQECQQCAwICBgIEAQMHAwMFBgYDBQQFAgQDAQQIAQACAgcDAwEBBAMFAgQCCAQCAgIFBgECAgUFAgMFAgYBAwQDAgIDAwICAgMDAwICAwIEBQICBQMDBQgCBwQDBQQEBAEDAgAIAgMFBAUAAwIKAQUDBAQCAgICAwMEAw"
+            "hll": "AwYCAAcCAwIDBwIDAwcGAQMIAQMBAwIEAgMEAwEDBgMDAgQEAwEEAgMKBwEBAwUCAwEGAQICAwYDBQUCBAQEAQICAgQBAQMDAwIEAwQDBQMBBQIBAwIBAgIHAwIJBAcDBAYGAgkCAAQGAwQCBAQDAwQEBgMGAgMBBgcHAwICBAQCAwQDBQIGAwIHBAMEBwACBQcCBgIDAwEBBAIHAQQGBgIDBwYFAgABAwUCAgEEBQECAQMDBQQCBAIEAwIKAQMGBQEHBQIBAwUBBQQBAgEDAgMEAgQBAwQDBAUCAwkCAwEFAwICBAEDAAMFAgQBCQQBAwQBAwUFBQMAAwMBBAICBA"
           }
         ],
         "merged": 3000
@@ -745,11 +745,11 @@
         "counts": [
           {
             "count": 256,
-            "hll": "BgUGBQUJBAkGBAYHBQQHBggJBAcGBgkFBQYKBgcHBQUGBQgFBwgGCgUFCAUGBgUHCQcEBwUHBQUFBwcJBwMHBwcICQYIBwcECgYECgcGBgkEBQkGBgUGCAoMCgsKBwcKBQcFBQcHBwUIBwkGBQsIBgYFBwYGBAgGBgUGCgkGBgUICQUJBAcECQkJBQYGBwQJCAQHBwYFBwYGBgQGDQYJBgcIBQUGCQgHBgYFCQkGAwUECAQFBQsIBwcEBgYGBgYFBwYGBwQFBQcHBgUGBgQHBQcGCA0GBQgHBgcGBggFCQYFBQUGBQgHCAYNBgYICAcEBQsLBQUGBQgGBQoEBwYIBg"
+            "hll": "BQYLBwcFBAYFBwUJBQgMBwULDQUECAgFBw0KBQYGBwYHBwYJBgUECQUKBwMGBQkJBwYHBwUFCAYKBQYFBgcHBgQGBQYHBwYEBQYGDQUJBgYGBwcHBwUKBwUMAwcJCAcFCAYGBQkJBwYHCAkGBggJBAUHBgUGBggIBgwHBAgIBQUGBwgGCwUGBgUHCgkFBwcEBwcGBgcGBQYFCQoHBgUGBwkIBwYFBgYMBwUECAoGBQUFBgYGBwQJBgcGBgUKBggGCAQHCAcGBgUFBQYFBQgFBgoICAgHBwgECwUIBAkFBAgFBQUGBQQFCAYFBgkECQcGDQUGCAsICAgEBQwGCAkIBg"
           },
           {
             "count": 256,
-            "hll": "BgUGBQUJBAkGBAYHBQQHBggJBAcGBgkFBQYKBgcHBQUGBQgFBwgGCgUFCAUGBgUHCQcEBwUHBQUFBwcJBwMHBwcICQYIBwcECgYECgcGBgkEBQkGBgUGCAoMCgsKBwcKBQcFBQcHBwUIBwkGBQsIBgYFBwYGBAgGBgUGCgkGBgUICQUJBAcECQkJBQYGBwQJCAQHBwYFBwYGBgQGDQYJBgcIBQUGCQgHBgYFCQkGAwUECAQFBQsIBwcEBgYGBgYFBwYGBwQFBQcHBgUGBgQHBQcGCA0GBQgHBgcGBggFCQYFBQUGBQgHCAYNBgYICAcEBQsLBQUGBQgGBQoEBwYIBg"
+            "hll": "BQYLBwcFBAYFBwUJBQgMBwULDQUECAgFBw0KBQYGBwYHBwYJBgUECQUKBwMGBQkJBwYHBwUFCAYKBQYFBgcHBgQGBQYHBwYEBQYGDQUJBgYGBwcHBwUKBwUMAwcJCAcFCAYGBQkJBwYHCAkGBggJBAUHBgUGBggIBgwHBAgIBQUGBwgGCwUGBgUHCgkFBwcEBwcGBgcGBQYFCQoHBgUGBwkIBwYFBgYMBwUECAoGBQUFBgYGBwQJBgcGBgUKBggGCAQHCAcGBgUFBQYFBQgFBgoICAgHBwgECwUIBAkFBAgFBQUGBQQFCAYFBgkECQcGDQUGCAsICAgEBQwGCAkIBg"
           }
         ],
         "merged": 512
@@ -757,22 +757,22 @@
     ],
     "regularQuery": {
       "where": {
-        "kind": "bafkreiapgibt2k6jvjjkiiqmseh3jbjdptck4xb6ov7kgrkdyxarjwvl7q",
+        "kind": "bafkreiavvygpxmbhx2pimcu6qj4jiwchs7o7s47hdlifi444vbkl4usy3i",
         "body.parent": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreidazxvbv6bhcbwpbefxtsonbksxdoymvsyzdnf7sz7mcfqs5snvlq"
       }
     },
     "regular": [
       {
         "id": "bafkreihcmo25c6sg4ajf7aptkibxds5vhkrmlb7pji5uuj7lwc5fw4bjke",
-        "hash": "56e9241e7715063c7043cac117961dc8867547ffd37a8c3d7fa79dabde054296"
+        "hash": "3039a99b48f36a38d082263c4c33b96b137774fad2f61f55e874a956fe6d90b6"
       },
       {
         "id": "bafkreiflneqqxp5ocpaoy6m2ykct7m5rqwnmhqsws5ffcv4frv5qa7rjse",
-        "hash": "4b0e75906ea7956a2ae5722d619a3a8a326da46c0f6c679a228b3b76a41384fa"
+        "hash": "a4eff4ef0367b59784e4964568f47d9a09a338415dbf7e074015391c90d4576b"
       },
       {
         "id": "bafkreieagjmxjclgm4s2uyrttnqgfbtji5xgu2543rboyzxpgmeb462zlu",
-        "hash": "48b5a1659098606f003e5d687b4b3c81a7577e69433340697681b3d338008542"
+        "hash": "35a0adb39da29b95906e725568910bb10c667576d679f3e789a854ef0f331c3a"
       }
     ]
   }

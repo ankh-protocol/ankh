@@ -73,14 +73,14 @@ test('ranges, nested paths, $exists and $not', () => {
   const s = world();
   const wide = post(ana, { slot: 'wide', body: text('w', { image: { url: 'https://w.example/a.jpg', width: 1600 } }) });
   const narrow = post(ana, { slot: 'narrow', body: text('n', { image: { url: 'https://n.example/a.jpg', width: 600 } }) });
-  const plain = post(ana, { slot: 'plain', body: text('p', { contentWarning: 'spoilers' }) });
+  const plain = post(ana, { slot: 'plain', body: text('p', { labels: ['spoiler'] }) });
   put(s, wide, narrow, plain);
   assert.deepEqual(ids(s.query({ where: { kind: K.article, 'body.image.width': { $gte: 1200 } } })), ids([wide]));
   assert.deepEqual(ids(s.query({ where: { kind: K.article, 'body.image.width': { $gt: 500, $lt: 1000 } } })), ids([narrow]));
   assert.deepEqual(ids(s.query({ where: { kind: K.article, 'body.image.width': { $exists: false } } })), ids([plain]));
   // image itself holds an object, which can't be indexed, so a condition on it is never decided.
   assert.deepEqual(s.query({ where: { kind: K.article, 'body.image': { $exists: false } } }), []);
-  assert.deepEqual(ids(s.query({ where: { kind: K.article, 'body.contentWarning': { $exists: false } } })), ids([wide, narrow]));
+  assert.deepEqual(ids(s.query({ where: { kind: K.article, 'body.labels': { $exists: false } } })), ids([wide, narrow]));
   assert.deepEqual(ids(s.query({ where: { kind: K.article, 'body.image.width': { $not: { $gte: 1200 } } } })), ids([narrow, plain]));
   // A range never matches another type: a string is not greater than a number.
   assert.deepEqual(s.query({ where: { 'body.image.url': { $gt: 0 } } }), []);

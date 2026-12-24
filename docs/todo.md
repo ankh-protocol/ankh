@@ -111,7 +111,8 @@ runs, such as a hash table shared by relays?
 
 A domain, or `alice@example.com`, that names an identity which names it back,
 as NIP-05 did. It should work on static hosting. The same check could link
-accounts elsewhere, such as a Nostr npub or a fediverse actor.
+accounts elsewhere, such as a Nostr npub or a fediverse actor. If the name goes in
+the profile, that has to be settled before release, as a new field is a new kind.
 
 ### Messages
 
@@ -146,7 +147,16 @@ enough, or is a way to compare two sets needed too, as
 Definitions for what Nostr's common kinds do, with `kind-info` and their
 problems fixed: reports; mutes; sets of custom emoji to pick
 from ([08 §3.1](../spec/08-conventions.md#31-custom-emoji)); and approvals for
-moderation. Porting them also tests the schema and its limits.
+moderation. And what other networks have that Nostr's common kinds don't:
+
+- Polls: one that can't change once people vote, which a post quotes, and votes.
+- Pinned posts, kept out of the profile.
+- Who may comment on or quote a post, and comments its author hides.
+- What others say of someone or something: labels, and that an account is who
+  it says.
+- That someone is live now.
+
+Porting them also tests the schema and its limits.
 
 ## Try
 

@@ -404,7 +404,25 @@ message it answers, `ankh:<author>/<id>`
               },
               "min": 1,
               "max": 8
-            }
+            },
+            "captions": {
+              "type": "array",
+              "of": {
+                "type": "object",
+                "fields": {
+                  "language": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*" },
+                  "url": { "type": "url", "max": 2048 },
+                  "type": { "type": "string", "max": 64, "pattern": "text/[a-z0-9.+\\-]+" },
+                  "cid": { "type": "cid" },
+                  "size": { "type": "integer", "min": 1, "max": 524288 },
+                  "secret": { "type": "key", "role": ["file"] }
+                },
+                "required": ["language", "url", "type", "cid", "size", "secret"]
+              },
+              "min": 1,
+              "max": 32
+            },
+            "loop": { "type": "boolean" }
           },
           "required": ["url", "type", "cid", "size", "secret", "width", "height", "durationMs", "poster"]
         },
@@ -417,7 +435,24 @@ message it answers, `ankh:<author>/<id>`
             "size": { "type": "integer", "min": 1 },
             "secret": { "type": "key", "role": ["file"] },
             "durationMs": { "type": "integer", "min": 1 },
-            "alt": { "type": "string", "max": 4000 }
+            "alt": { "type": "string", "max": 4000 },
+            "captions": {
+              "type": "array",
+              "of": {
+                "type": "object",
+                "fields": {
+                  "language": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*" },
+                  "url": { "type": "url", "max": 2048 },
+                  "type": { "type": "string", "max": 64, "pattern": "text/[a-z0-9.+\\-]+" },
+                  "cid": { "type": "cid" },
+                  "size": { "type": "integer", "min": 1, "max": 524288 },
+                  "secret": { "type": "key", "role": ["file"] }
+                },
+                "required": ["language", "url", "type", "cid", "size", "secret"]
+              },
+              "min": 1,
+              "max": 32
+            }
           },
           "required": ["url", "type", "cid", "size", "secret", "durationMs"]
         },
@@ -455,16 +490,19 @@ message it answers, `ankh:<author>/<id>`
       "fields": {
         "start": { "type": "integer", "max": 100000 },
         "end": { "type": "integer", "min": 1, "max": 100000 },
+        "styles": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }, "min": 1, "max": 8, "unique": true },
         "feature": {
           "type": "union",
           "tag": "variant",
           "variants": {
             "link": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
             "emoji": { "type": "object", "fields": { "cid": { "type": "cid" } }, "required": ["cid"] }
-          }
+          },
+          "closed": false
         }
       },
-      "required": ["start", "end", "feature"]
+      "required": ["start", "end"],
+      "requiredAny": [["styles", "feature"]]
     }
   },
   "body": {
@@ -474,6 +512,23 @@ message it answers, `ankh:<author>/<id>`
       "content": { "type": "string", "max": 100000 },
       "parent": { "type": "url", "max": 2048 },
       "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 },
+      "refs": {
+        "type": "array",
+        "of": {
+          "type": "object",
+          "fields": {
+            "uri": { "type": "url", "max": 2048 },
+            "id": { "type": "id" },
+            "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true },
+            "protocol": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" },
+            "title": { "type": "string", "min": 1, "max": 256 },
+            "summary": { "type": "string", "max": 1000 },
+            "image": { "type": "ref", "to": "image" }
+          },
+          "required": ["uri"]
+        },
+        "max": 64
+      },
       "emojis": { "type": "array", "of": { "type": "ref", "to": "emoji" }, "max": 32 },
       "facets": { "type": "array", "of": { "type": "ref", "to": "facet" }, "max": 256 }
     },
@@ -485,8 +540,11 @@ message it answers, `ankh:<author>/<id>`
 - Media and custom emoji are as in posts ([08 §3](08-conventions.md#3-media)),
   but every file is encrypted (§5): one without a `secret` makes the message
   invalid. So a custom emoji's server doesn't see which one was sent.
-- `facets` mark links and custom emoji in `content`
+- `facets` mark links, custom emoji and styles in `content`
   ([08 §8](08-conventions.md#8-facets)).
+- `refs` has links' previews, each `image` encrypted too, so a reader's client
+  needn't tell a page's server of it
+  ([08 §4.1](08-conventions.md#41-previews)).
 - No edits or deletions yet
   ([to do](../docs/todo.md#messages)).
 

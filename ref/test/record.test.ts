@@ -4,7 +4,7 @@ import { formatAddress, parseAddress } from '../src/address.ts';
 import { CONTEXT, formatKey, keySlot, type Context } from '../src/algs.ts';
 import { b32, b64u, cidOf, isTimestamp, timestamp } from '../src/codec.ts';
 import { checkEnvelope, createKeyRecord, createRecord, deletedTargets, timeOf, type Body } from '../src/record.ts';
-import { AUTH_KIND, DELETION_DEFINITION, DELETION_KIND, FIELD_NAME, KEY_KIND, MAX_AVATAR_BYTES, MAX_IMAGE_BYTES, kindOf, kinds, COMMENT_KIND, POST_KIND, SPACE_KIND, type Definition } from '../src/kinds.ts';
+import { AUTH_KIND, DELETION_DEFINITION, DELETION_KIND, FIELD_NAME, KEY_KIND, MAX_AVATAR_BYTES, MAX_CAPTIONS_BYTES, MAX_IMAGE_BYTES, kindOf, kinds, COMMENT_KIND, POST_KIND, SPACE_KIND, type Definition } from '../src/kinds.ts';
 import { validateRecord } from '../src/validate.ts';
 import { at, DEFINITIONS, record, K, makeIdentity, on, ref, testKinds, text, uri } from './helpers.ts';
 
@@ -218,7 +218,14 @@ test('the body follows its kind: required fields, no others, each of its type al
   assert.equal(post(text('hi', { media: [photo, clip, song, paper] })).valid, true);
   assert.equal(media({ ...photo, full }).valid, true, 'a larger copy may be of any size');
   assert.equal(media({ ...clip, renditions: [small] }).valid, true);
-  // Each says all a client needs before loading it: nothing but alt, full and renditions may be left out.
+  const words = { language: 'en', ...file('b.vtt', 'text/vtt', 2_048) };
+  assert.equal(media({ ...clip, loop: true, captions: [words, { ...words, language: 'pt-BR' }] }).valid, true);
+  assert.equal(media({ ...song, captions: [words] }).valid, true);
+  assert.match(reason(media({ ...song, loop: true })), /body.media\[0\]: unknown member loop/);
+  assert.match(reason(media({ ...clip, captions: [file('b.vtt', 'text/vtt', 2_048)] })), /captions\[0\]: missing language/);
+  assert.match(reason(media({ ...clip, captions: [{ ...words, size: MAX_CAPTIONS_BYTES + 1 }] })), /captions\[0\].size: must be at most 524288/);
+  assert.match(reason(media({ ...clip, captions: [{ ...words, type: 'application/x-subrip' }] })), /captions\[0\].type: must match the pattern/);
+  // Each says all a client needs before loading it: nothing but alt, full, renditions, captions and loop may be left out.
   for (const m of [photo, clip, song, paper]) {
     for (const k of Object.keys(m).filter((k) => k !== 'variant' && k !== 'alt')) {
       const { [k]: _, ...rest } = m as Record<string, unknown>;
@@ -265,13 +272,21 @@ test('the body follows its kind: required fields, no others, each of its type al
   // parent, ancestors and quote are URIs, and refs say what version was seen (04 §4.3).
   const statement = record(dave, { kind: K.statement, body: text('x') });
   const article = record(dave, { kind: K.article, slot: 'why-ankh', body: { title: 'Why' } });
-  assert.equal(post(text('hi', { ...on(statement, [article]), quote: uri(article), refs: [ref(statement), ref(article)], language: 'pt-BR', contentWarning: 'spoilers' })).valid, true);
+  assert.equal(post(text('hi', { ...on(statement, [article]), quote: uri(article), refs: [ref(statement), ref(article)], languages: ['pt-BR', 'en'], labels: ['spoiler'] })).valid, true);
   assert.match(reason(post(text('hi', { refs: [{ ...ref(statement), id: dave.identity }] }))), /body.refs\[0\].id: must be a record id/);
   assert.match(reason(post(text('hi', { refs: [{ ...ref(statement), author: dave.identity }] }))), /body.refs\[0\]: unknown member author/);
-  assert.match(reason(post(text('hi', { language: 'pt_BR' }))), /body.language: must match the pattern/);
+  assert.match(reason(post(text('hi', { languages: ['pt_BR'] }))), /body.languages\[0\]: must match the pattern/);
   assert.match(reason(post(text('hi', { media: [{ ...photo, url: 'example.com/a.jpg' }] }))), /body.media\[0\].url: must be an absolute URL/);
   assert.match(reason(post(text('x'.repeat(100_001)))), /body.content: must be at most 100000 characters/);
-  assert.equal(post(text('hi', { topics: ['🦀'.repeat(64)] })).valid, true, 'lengths are in code points');
+  assert.equal(post(text('hi', { topics: ['𠮷'.repeat(64)] })).valid, true, 'lengths are in code points');
+  for (const t of ['Quantum', '#quantum', '$btc', 'post-quantum', '🦀']) assert.match(reason(post(text('hi', { topics: [t] }))), /body.topics\[0\]: must match the pattern/, t);
+  for (const l of ['Spoiler', 'graphic media', '']) assert.match(reason(post(text('hi', { labels: [l] }))), /body.labels\[0\]: must match the pattern/, l);
+  // A web page's preview is in its ref: what it's called, and a picture small enough to load unasked (08 §4.1).
+  const page = (o: object) => post(text('hi', { quote: 'https://example.com/', refs: [{ uri: 'https://example.com/', ...o }] }));
+  const { variant: _v, ...picture } = photo;
+  assert.equal(page({ title: 'Example', summary: 'A page.', image: picture }).valid, true);
+  assert.match(reason(page({ title: '' })), /body.refs\[0\].title: must be at least 1/);
+  assert.match(reason(page({ title: 'Example', image: { ...picture, size: MAX_IMAGE_BYTES + 1 } })), /body.refs\[0\].image.size: must be at most 524288/);
 });
 
 test('strings and slots match their patterns, whole', () => {

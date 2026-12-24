@@ -98,15 +98,17 @@ Members ([04 §1](../spec/04-records.md#1-format)):
 | `e` root / reply, `q` | `ancestors` / `parent`, `quote`: URIs ([04 §4.3](../spec/04-records.md#43-references-to-records)) |
 | `E` / `e`, `A` / `a`, `I` / `i` (NIP-22) | `ancestors` / `parent`: an `ankh:` URI, or another, `nostr:` among them ([13 §4](../spec/13-social.md#4-comments)) |
 | `e`, `a`, `p` or `r` in kinds about one thing (`6`, `7`, `16`, `17`, `1984`) | `subject`, a URI, from which the slot is made ([08 §4](../spec/08-conventions.md#4-storage-references-and-slots)) |
-| `emoji` (NIP-30) | `emojis`, each placed by a facet, or named in `reactions`, by its file's `cid` ([08 §3.1](../spec/08-conventions.md#31-custom-emoji)). Size and dimensions are required, so a bridge fetches the file. Profiles have none |
-| `content-warning` | `contentWarning` |
+| `emoji` (NIP-30) | `emojis`, each placed by a facet, or named in `reactions`, by its file's `cid` ([08 §3.1](../spec/08-conventions.md#31-custom-emoji)). Size and dimensions are required, so a bridge fetches the file. A profile has them in its bio, not its name |
+| `content-warning` | `labels`: `sensitive`, and any other that fits ([08 §2.1](../spec/08-conventions.md#21-labels)); its reason is dropped |
 | `title`, `summary` | same |
 | `imeta` | `media`, its `variant` from `m`, `file` for any but an image, video or audio ([08 §3](../spec/08-conventions.md#3-media)): `x` as a `cid`, `dim` as `width` and `height`, `image` as a video's `poster`; `blurhash` is dropped. Size, dimensions and a ThumbHash are required and images are at most 512 KiB, so a bridge fetches the file, and shrinks it or sends it as a `file` |
-| `L`, `l` | `language` |
+| `L`, `l` | `languages`, for a language; `labels`, for what a label there means |
 | relay hints | `relays`, in `refs` only |
 
 - `refs` gives the version seen (`id`)
-  ([04 §4.3](../spec/04-records.md#43-references-to-records)).
+  ([04 §4.3](../spec/04-records.md#43-references-to-records)), and a web page's
+  preview ([08 §4.1](../spec/08-conventions.md#41-previews)), which on Nostr
+  each client fetches.
 - A comment lists every URI above it, so one query finds everything under
   any comment. Bridged Nostr comments list only their root and parent.
 - **Values have one form everywhere**, so joins compare them directly.
@@ -123,7 +125,7 @@ Named by their definition's hash: no registry
 
 | Nostr | Ankh | Slot |
 | --- | --- | --- |
-| `0` | `profile` ([13 §1](../spec/13-social.md#1-profiles)): `display_name` or `name` as `name`, `picture` as an `avatar` of at most 128 KiB and `banner` as an image, `about` as `content`, `website`, `bot`; `lud16` and `lud06` go to `payment-methods`, `nip05` nowhere yet | `""` |
+| `0` | `profile` ([13 §1](../spec/13-social.md#1-profiles)): `display_name` or `name` as `name`, `picture` as an `avatar` of at most 128 KiB and `banner` as an image, `about` as `content`, `website` first in `links`, `bot` as the label `bot`; `lud16` and `lud06` go to `payment-methods`, `nip05` nowhere yet | `""` |
 | `lud16`, `lud06`, NIP-A3's `payto:` targets | `payment-methods` ([13 §8](../spec/13-social.md#8-payment-methods)): `lightning:` with the address or LNURL, and each scheme's own URI in place of `payto:` | `""` |
 | `1` | `post` ([13 §3](../spec/13-social.md#3-posts)), or `comment` if it has `e` tags ([13 §4](../spec/13-social.md#4-comments)) | random |
 | `3` | `follow` ([13 §2](../spec/13-social.md#2-follows)), one per identity. Relay hints and petnames are dropped | the identity |

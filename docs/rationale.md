@@ -509,14 +509,32 @@ seen and relay hints** ([04 §4.3](../spec/04-records.md#43-references-to-record
 - `relays` gives hints, for someone who has nothing else of the author's and so
   can't look up their homes.
 
+### Previews of web pages are in refs
+
+**A web page's title, summary and picture go in its `refs` entry, written by
+the author's client** ([08 §4.1](../spec/08-conventions.md#41-previews)).
+
+- If each reader's client fetched the page, its server would learn who reads
+  what, and browsers can't fetch most pages at all, for want of CORS. A proxy
+  that does it for them is the platform in the middle again.
+- A preview is something known of a URI, which is what `refs` is for. So it
+  works wherever a URI does: a page that's commented on, reacted to or reposted
+  has one as much as a link in a post, and the URI is written once.
+- Messages have `refs` for this alone: opening one must not tell a stranger.
+
+The costs: an author can say what they like of a page, so clients show its host.
+A page that isn't in the text has to be the `quote`, so a post can't quote a
+record and show such a page too. Rejected: a `card` field, which only posts and
+comments would have, and a variant of `media`, which are files.
+
 Rejected: `{author, kind, id, slot?, relays?}`, which took three conditions to
 find replies to an address and a union to also name a web page, and a map of
 hints keyed by URI, since member names are camelCase.
 
 ### Facets mark plain text
 
-**`content` is plain text; `facets` mark mentions, links, topics and custom
-emoji in it by code points** ([08 §8](../spec/08-conventions.md#8-facets)), as Bluesky does.
+**`content` is plain text; `facets` mark mentions, links, topics, custom emoji
+and styles in it by code points** ([08 §8](../spec/08-conventions.md#8-facets)), as Bluesky does.
 
 - A client that knows no facets, and `$text`, see only the words.
 - Identities are long: a Falcon-512 one is about 1,200 characters. Markdown
@@ -527,6 +545,14 @@ emoji in it by code points** ([08 §8](../spec/08-conventions.md#8-facets)), as 
   character. Bluesky's UTF-8 bytes can; JavaScript's UTF-16 units are
   JavaScript's alone.
 - `mentions` and `topics` stay the indexed lists; facets only place them.
+- **Styles are beside the feature, not variants of it.** Then a link can be bold
+  and facets still never overlap, so showing them is one pass, with nothing to
+  nest. Without styles, people write bold in Unicode's mathematical letters,
+  which search can't find and screen readers can't read.
+- **Features and styles aren't closed.** A new one would otherwise be a new kind
+  of post, and every feed would have to ask for both. One that a client doesn't
+  know costs its readers nothing, as the text is still there. Media stay
+  closed: there, a variant nobody knows would be a way around the limits.
 
 The cost: relays can't check offsets against the text, so clients drop
 facets that don't fit, and an edit means new offsets. Markdown stays for
@@ -556,7 +582,7 @@ separate `accounts` field, and leaving accounts elsewhere unindexed.
 
 ### Profiles are small; payment methods are their own kind
 
-**A profile is a name, two pictures, a website and a bio; how to pay its
+**A profile is a name, two pictures, a bio, links and a few words more; how to pay its
 author is `payment-methods`, a list of URIs**
 ([13 §1](../spec/13-social.md#1-profiles),
 [§8](../spec/13-social.md#8-payment-methods)).
@@ -568,8 +594,13 @@ author is `payment-methods`, a list of URIs**
 - Each URI is its scheme's own (`lightning:`, `bitcoin:`, `monero:`), which
   wallets already open. `payto:` (RFC 8905) wraps them in a scheme few
   wallets know; one `lightning` field knows only one network.
-- One `website`, not a list of links: accounts elsewhere want verifying,
-  which isn't designed yet ([to do](todo.md#names)).
+- `links` have titles, as people have more than one page, and used to need
+  another site to list them. That they're the person's isn't checked: verifying
+  accounts elsewhere isn't designed yet ([to do](todo.md#names)).
+- A bio has facets, as a post does. It mentions at most 8, since an identity is
+  about 1,200 characters, which every feed would load.
+- A pinned post would cost as much, for something only the profile's page shows,
+  so it isn't here ([to do](todo.md#standard-kinds)).
 
 **In a space, a member may have another, which replaces the public one whole**
 ([13 §1.1](../spec/13-social.md#11-in-a-space)). People go by other names in a
@@ -600,6 +631,21 @@ Rejected: following topics, or accounts elsewhere by URI. A feed finds records
 by `author`, so it would find nothing of theirs. An account that is bridged has
 an identity, and is followed by that.
 
+### Labels, not warnings
+
+**`labels` say what a record is, in words clients know: `nudity`, `spoiler`,
+`ai-generated`, `bot`** ([08 §2.1](../spec/08-conventions.md#21-labels)).
+
+- A reader sets what to see once, and an app may have to keep some of it from
+  minors. Neither can go by a warning in its author's own words, in any
+  language.
+- One indexed list does for what to hide, what must be disclosed, and what an
+  account is, so a query can ask for it or leave it out.
+- It's a pattern, not a list, so a new label needs no new kind.
+
+The cost: no reason in one's own words. It can go in the text. Rejected: both
+fields, as each client would have to heed two.
+
 ### Media are images, videos, sounds and files
 
 **A post's media is a union by `variant`; single pictures are `image` or
@@ -608,6 +654,10 @@ an identity, and is followed by that.
 - Each variant takes only what it has: no `durationMs` on a picture, no
   `width` on a sound, and an avatar can't be a video.
 - A video's placeholder is its `poster`, an image like any other.
+- A video says if it's a moving picture, by `loop`, since large GIFs have to be
+  sent as videos and nothing else tells the two apart.
+- `captions` are files, not text in the record, as they can be longer than the
+  post, and are only wanted once it plays.
 - An avatar or icon is an `avatar`, an image with a lower limit and no larger
   copy.
 - `file` takes any type: a PDF, an archive, or a picture sent as a file. The
