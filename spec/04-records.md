@@ -364,7 +364,8 @@ slot is `D({"publicKey": …})`, or with limits
 | `key` | a public key ([01 §5](01-encoding.md#5-keys)) | `role` |
 | `url` | an absolute [WHATWG](https://url.spec.whatwg.org/) URL | `max` |
 | `base64url` | unpadded base64url | `min`, `max` (characters) |
-| `encrypted` | a value of `of`, encrypted | `of`* |
+| `encrypted` | a value of `of`, encrypted for the author | `of`* |
+| `sealed` | a signed record, encrypted to someone | `to`*, `key`*, `kind` |
 | `array` | elements of `of` | `of`*, `min`, `max`, `unique` |
 | `object` | members `fields` names | `fields`*, `required`, `closed` |
 | `map` | any member names, values of `of` | `of`*, `max` |
@@ -459,6 +460,30 @@ can open, and `of` is the type of what's in it:
 - Decrypted, or to be encrypted, the field is `{ "$encrypted": <value> }`. No
   record can hold that (§1.1), so one can't be published by mistake.
 
+**Sealed fields:** `sealed` goes only on a field's type. The field holds a
+signed record that only one identity can open
+([06 §2.1](06-encryption.md#21-sealed-fields)). Its members say where the
+record it's in tells how:
+
+| Member | The body field that holds | Its type |
+| --- | --- | --- |
+| `to` | whom it's sealed to | `identity` |
+| `key` | which of their encryption keys opens it | `cid` |
+| `kind` | the kind of the record inside. Optional: without it, relays aren't told | `cid` |
+
+```json
+"ciphertext": { "type": "sealed", "to": "body.to", "key": "body.key", "kind": "body.kind" }
+```
+
+- Each is `body.` and the name of a required field.
+- Relays check only that the field is base64url of at least 1,161 bytes.
+  What's in it never makes a record invalid, since only its reader can tell.
+- Decrypted, the field is `{ "$encrypted": <the record> }`, as an `encrypted`
+  field is.
+- What to open, and how, is all in the definition. Software MUST NOT open
+  sealed fields only in kinds it knows, such as `wrap`: anyone may make
+  another.
+
 **Unclosed objects** (`closed` `false`) may hold unnamed members, which
 follow §1.1 and are never indexed.
 
@@ -551,7 +576,8 @@ Valid when it passes this schema (as a body would) and §3.2–§3.4's rules:
 `name` is hyphenated lowercase words, `slot` is present only if addressable,
 `from` is only a slot's and names fields, `ratchet` is only on a field of an
 addressable kind with `values`, `target` only on a field's `id` or `address`
-or its array's elements, `encrypted` is only a field's type, as §3.3 says,
+or its array's elements, `encrypted` and `sealed` are only a field's type, as §3.3 says,
+`sealed`'s members name required fields of the types it gives,
 `deletes` is only `true`, on a field's `identity` or
 its array's elements, or beside a `target` with `space` `same`, in a kind as
 §3.3 says, `required`, `requiredAny` and `scope`
@@ -570,7 +596,7 @@ them, `readers`' fields are required and indexed `exact`, with `space`
     "type": {
       "type": "object",
       "fields": {
-        "type": { "type": "string", "values": ["string", "integer", "boolean", "timestamp", "identity", "id", "address", "cid", "key", "url", "base64url", "encrypted", "array", "object", "map", "ref", "union", "filter"] },
+        "type": { "type": "string", "values": ["string", "integer", "boolean", "timestamp", "identity", "id", "address", "cid", "key", "url", "base64url", "encrypted", "sealed", "array", "object", "map", "ref", "union", "filter"] },
         "min": { "type": "integer" },
         "max": { "type": "integer" },
         "values": { "type": "array", "of": { "type": "string", "max": 256 }, "min": 1, "max": 64, "unique": true },
@@ -578,7 +604,9 @@ them, `readers`' fields are required and indexed `exact`, with `space`
         "fields": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
         "required": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 64, "unique": true },
         "unique": { "type": "boolean" },
-        "to": { "type": "string", "max": 64 },
+        "to": { "type": "string", "max": 69 },
+        "key": { "type": "string", "max": 69 },
+        "kind": { "type": "string", "max": 69 },
         "pattern": { "type": "string", "min": 1, "max": 256 },
         "variants": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
         "tag": { "type": "string", "max": 64 },
@@ -849,7 +877,7 @@ A deletion that names an identity deletes these, if `published` ≤ its own:
 | `kind-info` | `bafkreidqvsoe2u4jblymqv46rs7detwrqysi6yzqulzu3gbltoki2zivjq` | addressable, the kind it describes | §7.2 |
 | `encryption-key` | `bafkreifxboc2vun7f4ss545kwompozxaytxrcullkd76hqtylcezvr2t5y` | addressable, `D` of the key | [06 §1](06-encryption.md#1-encryption-keys) |
 | `channel-message` | `bafkreia5ui6tp5qvov6r3fffrpqamtjdzfskmdgwfty7h6bxjps5wwf7ny` | regular | [09 §2](09-channels.md#2-the-channel-message-kind) |
-| `wrap` | `bafkreibpnt5kolzu4xqccxa3ywiul4s5s6gplggciipkkamlddm5hq3frq` | regular, by nobody | [06 §3](06-encryption.md#3-wraps) |
+| `wrap` | `bafkreiaivlemoikcwsjtzklxnworfh5fefgq3inr4pq7egugumpxaupd3i` | regular, by nobody | [06 §3](06-encryption.md#3-wraps) |
 | `message` | `bafkreiab5xmajkn6lv6273z55wno5o5iig7svwxpxobg3y6kkpo5bau4p4` | regular, never published | [06 §4](06-encryption.md#4-messages) |
 | `post` | `bafkreiavbgmyjg4owdzanu3mpk2olj4iglmmnlj3rlp6jixaw5jbvq62nu` | addressable, random | §7.3 |
 | `comment` | `bafkreif4aszevpdqvqypss5mz4xscys5h4aqzz72uzis6dy4nynrkny44i` | addressable, random | §7.3 |

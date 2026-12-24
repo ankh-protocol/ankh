@@ -746,7 +746,10 @@
             ]
           },
           "ciphertext": {
-            "type": "base64url"
+            "type": "sealed",
+            "to": "body.to",
+            "key": "body.key",
+            "kind": "body.kind"
           }
         },
         "required": [
@@ -756,7 +759,7 @@
           "ciphertext"
         ]
       },
-      "id": "bafkreibpnt5kolzu4xqccxa3ywiul4s5s6gplggciipkkamlddm5hq3frq",
+      "id": "bafkreiaivlemoikcwsjtzklxnworfh5fefgq3inr4pq7egugumpxaupd3i",
       "indexes": {
         "to": [
           "exact"
@@ -3512,7 +3515,7 @@
           }
         }
       },
-      "reason": "definition.fields.f.type: must be one of \"string\", \"integer\", \"boolean\", \"timestamp\", \"identity\", \"id\", \"address\", \"cid\", \"key\", \"url\", \"base64url\", \"encrypted\", \"array\", \"object\", \"map\", \"ref\", \"union\", \"filter\""
+      "reason": "definition.fields.f.type: must be one of \"string\", \"integer\", \"boolean\", \"timestamp\", \"identity\", \"id\", \"address\", \"cid\", \"key\", \"url\", \"base64url\", \"encrypted\", \"sealed\", \"array\", \"object\", \"map\", \"ref\", \"union\", \"filter\""
     },
     {
       "name": "a member its type doesn't take: max on a boolean",
@@ -4767,6 +4770,128 @@
         "deleters": []
       },
       "reason": "definition.fields.x: no encrypted in a kind with author null, as only a record's author opens it"
+    },
+    {
+      "name": "sealed without key",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "to": {
+            "type": "identity"
+          },
+          "x": {
+            "type": "sealed",
+            "to": "body.to"
+          }
+        },
+        "required": [
+          "to"
+        ]
+      },
+      "reason": "definition.fields.x: a sealed needs key"
+    },
+    {
+      "name": "sealed to a field that isn't required",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "to": {
+            "type": "identity"
+          },
+          "key": {
+            "type": "cid"
+          },
+          "x": {
+            "type": "sealed",
+            "to": "body.to",
+            "key": "body.key"
+          }
+        },
+        "required": [
+          "key"
+        ]
+      },
+      "reason": "definition.fields.x.to: body. and a required field of type identity"
+    },
+    {
+      "name": "sealed to a field that isn't an identity",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "to": {
+            "type": "string"
+          },
+          "key": {
+            "type": "cid"
+          },
+          "x": {
+            "type": "sealed",
+            "to": "body.to",
+            "key": "body.key"
+          }
+        },
+        "required": [
+          "to",
+          "key"
+        ]
+      },
+      "reason": "definition.fields.x.to: body. and a required field of type identity"
+    },
+    {
+      "name": "sealed to a field named without body.",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "to": {
+            "type": "identity"
+          },
+          "key": {
+            "type": "cid"
+          },
+          "x": {
+            "type": "sealed",
+            "to": "to",
+            "key": "key"
+          }
+        },
+        "required": [
+          "to",
+          "key"
+        ]
+      },
+      "reason": "definition.fields.x.to: body. and a required field of type identity"
+    },
+    {
+      "name": "sealed in an array",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "to": {
+            "type": "identity"
+          },
+          "key": {
+            "type": "cid"
+          },
+          "x": {
+            "type": "array",
+            "of": {
+              "type": "sealed",
+              "to": "body.to",
+              "key": "body.key"
+            }
+          }
+        },
+        "required": [
+          "to",
+          "key"
+        ]
+      },
+      "reason": "definition.fields.x.of: only a field's type is sealed"
     },
     {
       "name": "author null in an addressable kind",

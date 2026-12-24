@@ -330,7 +330,8 @@ Wraps carry signed records, by nobody, to one reader each ([06 §3](../spec/06-e
 - [ ] Deniable rather than signed: authentication only the reader can check needs both sides' keys in the encryption; with a KEM alone, an exchange first.
 - [ ] Encrypted files in messages: a key and hash per file.
 - [ ] Where a reader's wraps go: inbox relays, like NIP-17's kind 10050 ([finding where people publish](#finding-where-people-publish)).
-- [ ] Sealing and opening in the reference implementation, with test vectors (private boxes are done), and in signers (below).
+- [x] Sealing and opening in the reference implementation, with test vectors.
+- [ ] Sealing channel messages in the reference implementation ([09 §4](../spec/09-channels.md#4-encryption)); the vectors use stand-in bytes.
 - [ ] Wrap channel messages too ([09](../spec/09-channels.md)), or give `channel-message` readers, so relays don't show who pairs with whom.
 - [ ] Group messages: MLS ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420)), as [Marmot](https://github.com/marmot-protocol/marmot) does on Nostr, with a cipher suite using X-Wing for HPKE and [01 §4](../spec/01-encoding.md#4-algorithms) signatures; a credential carries the identity and one signing key, checked against its key record. Cipher suite and record kinds to choose. Or Concord.
 
@@ -342,7 +343,7 @@ One interface for browser, Unix socket, Android and relays ([07](../spec/07-sign
 - [x] Signers may hold the root: `issue` and `revoke`, always asking ([07 §2.5](../spec/07-signers.md#25-issue-and-revoke)).
 - [x] HKDF per client from a shared derivation key ([07 §2.4](../spec/07-signers.md#24-derive)).
 - [x] What people keep for themselves: `sign` encrypts it, `decrypt` opens it, allowed by kind ([07 §2.6](../spec/07-signers.md#26-decrypt), [rationale](rationale.md#encrypted-fields-have-a-schema)).
-- [ ] Methods to make and open wraps ([06 §3](../spec/06-encryption.md#3-wraps)): a signer holding the decapsulation key opens them, and allows by the kind of the record inside. `sign` can't make them, as nobody signs a wrap.
+- [x] Opening wraps: `decrypt` opens any `sealed` field, allowed by the kind of the record inside; clients seal, which takes no secret ([07 §2.6](../spec/07-signers.md#26-decrypt), [06 §2.1](../spec/06-encryption.md#21-sealed-fields), [rationale](rationale.md#sealed-fields-are-typed)).
 - [ ] Definitions in `ankh+connect:` URIs, which are too short for them ([07 §8.1](../spec/07-signers.md#81-pairing-uris)): fetch them from the channel's relays?
 - [ ] Scope fields for more kinds: NIP-98 and Blossom replacements ([07 §2.3](../spec/07-signers.md#23-sign)).
 - [x] App keys limited by `allow` filters in the key record's slot ([03 §1.1](../spec/03-keys.md#11-limited-keys)); `issue`'s `allow` ([07 §2.5](../spec/07-signers.md#25-issue-and-revoke)). From [#20](https://github.com/ankh-protocol/ankh/pull/20).

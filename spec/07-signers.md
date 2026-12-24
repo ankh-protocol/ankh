@@ -44,7 +44,7 @@ Requests and responses are channel messages
 | `disconnect` | `identity` | `true` | never |
 | `sign` | `identity`, `record`, `definition?` | the signed record | unless allowed (§3) |
 | `derive` | `identity`, `info` | a 32-byte secret, base64url | unless allowed (§3) |
-| `decrypt` | `identity`, `record`, `definition?` | the record, decrypted | unless allowed (§3) |
+| `decrypt` | `identity`, `record`, `definitions?` | the record, decrypted | unless allowed (§3) |
 | `issue` | `identity`, `publicKey`, `allow?`, `name?`, `until?` | a key record | always; optional |
 | `revoke` | `identity`, `publicKey`, `allow?`, `revoked`, `endorsed?` | a key record | always; optional |
 
@@ -183,8 +183,13 @@ follow [03 §4](03-keys.md#4-changing-and-revoking-keys).
 
 ### 2.6 `decrypt`
 
-Opens the `encrypted` fields ([04 §3.3](04-records.md#33-types)) of a record:
-what people keep for themselves, such as a wallet's seed or private bookmarks.
+Opens what a record holds for the identity:
+
+- **`encrypted` fields**, if the identity is its author: what people keep for
+  themselves, such as a wallet's seed ([06 §5](06-encryption.md#5-private-boxes)).
+- **`sealed` fields**, if they're to the identity: records others sent it,
+  such as the message in a wrap ([06 §2.1](06-encryption.md#21-sealed-fields)).
+
 It returns the record with only those fields changed:
 
 ```json
@@ -192,27 +197,37 @@ It returns the record with only those fields changed:
 { "id": "8", "result": { "author": "did:key:uoCQ1CJy…dKsw", "kind": "<acme-wallet>", "body": { "wallet": { "$encrypted": { "seed": "…" } } }, … } }
 ```
 
+```json
+{ "id": "9", "method": "decrypt", "params": { "identity": "did:key:uoCQ1CJy…dKsw", "record": { "author": "did:null:null", "kind": "<wrap>", "body": { "to": "did:key:uoCQ1CJy…dKsw", "ciphertext": "gQsL…", … }, … } } }
+{ "id": "9", "result": { "author": "did:null:null", "kind": "<wrap>", "body": { "to": "did:key:uoCQ1CJy…dKsw", "ciphertext": { "$encrypted": { "author": "did:key:uoCQVf6g…tppw", "kind": "<message>", "body": { "content": "Lunch?", … }, "sig": "…", … } }, … }, … } }
+```
+
 `record` is a record, or any object with its `author`, `kind` and `body`. The
-signer needs the kind's definition, as for `sign` (§2.3). It:
+signer needs the definition of its kind, and of the kind of each record sealed
+in it: ones it has, as for `sign` (§2.3), or in `definitions`. It finds what to
+open by the types of the fields, never by the kind's id
+([04 §3.3](04-records.md#33-types)). It:
 
-1. Refuses with `invalid` an `author` ≠ `identity`.
-2. Opens every `encrypted` field the body has, and checks each value. If one
-   fails: `invalid`, without asking.
-3. Unless the client may decrypt the kind (§3), asks the user, naming the
-   kind by its definition's `name`.
+1. Opens each field that is for the identity, and checks what's in it. If one
+   fails, or there is none: `invalid`, without asking. Without the key, or a
+   definition: `unsupported`.
+2. Finds the kinds the client needs: the record's own, for an `encrypted`
+   field; for a `sealed` one, **the kind of the record inside**, not the one
+   it's in.
+3. Unless the client may decrypt them all (§3), asks the user, naming each by
+   its definition's `name`.
 
-A client can't lie about what it's opening: a box opens only as the kind and
-field it was made for ([06 §5](06-encryption.md#5-private-boxes)).
+A client can't lie about what it's opening: a field opens only in the kind and
+place it was made for, and what's sealed says its own kind.
 
-- It doesn't check signatures. A client SHOULD validate a record before using
-  what's in it ([04 §2](04-records.md#2-validation)).
-- A decrypted record isn't valid. To edit it, change it, drop `id`, `key` and
-  `sig`, and `sign` it.
-- No derivation key ([02 §4](02-identity.md#4-managing-keys-non-normative)):
-  `unsupported`.
-
-Wraps ([06 §3](06-encryption.md#3-wraps)) aren't covered yet
-([to do](../docs/todo.md#signer-interfaces)).
+- It doesn't check signatures. A client SHOULD validate a record, and MUST
+  validate one that was sealed in it, before using what's there
+  ([04 §2](04-records.md#2-validation)).
+- A decrypted record isn't valid. To edit one with `encrypted` fields, change
+  it, drop `id`, `key` and `sig`, and `sign` it. A record that was sealed is
+  valid as it is.
+- There's no method to seal: it takes no secret
+  ([06 §2.1](06-encryption.md#21-sealed-fields)).
 
 ## 3. Permissions
 
@@ -221,7 +236,7 @@ Wraps ([06 §3](06-encryption.md#3-wraps)) aren't covered yet
 | `{ "method": "sign", "kind": "<post>" }` | `sign`, that kind |
 | `{ "method": "sign", "kind": "<auth>", "body": { "relay": "https://relay.example.com" } }` | `sign`, that kind, these scope values |
 | `{ "method": "sign", "kind": "<post>", "space": "ankh:…" }` | `sign`, that kind, that space ([10](10-spaces.md)) |
-| `{ "method": "decrypt", "kind": "<acme-wallet>" }` | `decrypt`, that kind, in any space or none |
+| `{ "method": "decrypt", "kind": "<acme-wallet>" }` | `decrypt`, that kind, in any space or none, sealed or not |
 | `{ "method": "derive", "info": "settings" }` | `derive`, that `info` |
 | `{ "method": "derive" }` | `derive`, any `info` |
 
@@ -236,8 +251,10 @@ Wraps ([06 §3](06-encryption.md#3-wraps)) aren't covered yet
   ([10 §1](10-spaces.md#1-the-space-record)), that space; `true`, any space;
   anything else drops the entry.
 - A rule for one scope value overrides the rule for the kind.
-- **`decrypt`** needs a `kind` with an `encrypted` field, or the entry is
-  dropped. **No permission covers every kind**, and a signer MUST NOT offer
+- **`decrypt`** needs a `kind` with an `encrypted` field, or one that `sealed`
+  fields hold ([06 §2.1](06-encryption.md#21-sealed-fields)), or the entry is
+  dropped. So `message`, not `wrap`: a client that reads messages doesn't get
+  everything wrapped. **No permission covers every kind**, and a signer MUST NOT offer
   one. Permission to `sign` a kind doesn't let a client decrypt it.
 - When a permission's kind has a field with `deletes`
   ([04 §3.3](04-records.md#33-types)), the signer MUST say that it lets the
@@ -273,15 +290,15 @@ interface Ankh {
 interface AnkhSigner {
   readonly identity: string
   sign(record: RecordTemplate, definition?: KindDefinition): Promise<AnkhRecord>
-  decrypt(record: AnkhRecord, definition?: KindDefinition): Promise<PlainRecord>
+  decrypt(record: AnkhRecord, definitions?: KindDefinition[]): Promise<PlainRecord>
   derive(info: string): Promise<string>
   issue(params: { publicKey: string; allow?: Filter[]; name?: string; until?: string }): Promise<AnkhRecord>
   revoke(params: { publicKey: string; allow?: Filter[]; revoked: 'retired' | 'compromised'; endorsed?: string[] }): Promise<AnkhRecord>
 }
 ```
 
-- `PlainRecord` has `{ $encrypted: … }` in `encrypted` fields, and
-  `RecordTemplate` may.
+- `PlainRecord` has `{ $encrypted: … }` in the fields that were opened, and
+  `RecordTemplate` may in `encrypted` ones.
 - `signer(identity)` asks nothing, for an identity the page saved. It throws
   `TypeError` on a non-identity; a lost one fails on use with
   `NotFoundError`.

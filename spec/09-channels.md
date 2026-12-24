@@ -123,7 +123,7 @@ k_client ‖ k_service = HKDF-SHA256(ikm  = ss_client ‖ ss_service,
 - `ss_client`, `ss_service`: the shared secrets of each side's first message.
 - A message with `key` is sealed, to that key; one without is boxed.
 - `message` is §3's JSON in UTF-8. Associated data is the body without
-  `ciphertext` ([06 §2](06-encryption.md#2-sealing)).
+  `ciphertext`.
 - **Send nothing after your first message until you receive the other's.**
   Hold boxes that arrive before the sealed message they need.
 - One stolen decapsulation key reveals only the first message sealed to it.

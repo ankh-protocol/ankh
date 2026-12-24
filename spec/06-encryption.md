@@ -3,9 +3,9 @@
 **TL;DR:** X-Wing, which is ML-KEM-768 with X25519: opening what it seals
 takes breaking both. An identity publishes encryption keys, and others use
 the latest; `seal` encrypts to it, `box` encrypts under a shared key. A
-record with something sealed says which key in `key`. A **wrap** carries a
-signed record sealed to one reader, by nobody, so relays don't learn who sent
-it. A **private box** is a field only its record's author can open.
+record with something sealed says which key in `key`. A **sealed field**
+holds a signed record that one identity can open. A **wrap** is a record by
+nobody with such a field, so relays don't learn who sent what's in it. A **private box** is a field only its record's author can open.
 
 > **Status:** sealing (§2) is used by channels
 > ([09 §4](09-channels.md#4-encryption)), remote signers and wraps (§3), which
@@ -110,15 +110,14 @@ seal(ek, context, aad, m) = c ‖ box(HKDF-SHA256(ikm = ss, salt = "", info = UT
 - `context` separates uses ([01 §6](01-encoding.md#6-signatures)).
 - Encoded as base64url ([01 §3](01-encoding.md#3-binary-values)).
 
-**In a record**, whatever seals or boxes, but private boxes (§5):
+**In a record:**
 
-- A body with a sealed `ciphertext` MUST have **`key`**: the key it's sealed
-  to, as `D({"publicKey": <the ek>})`, the form in which records name the
-  key that signed them ([04 §1](04-records.md#1-format)). A boxed one has
-  none.
-- `aad` is `UTF-8(C(<the body without ciphertext>))`
-  ([01 §1](01-encoding.md#1-json-and-canonical-form)), so nobody can change
-  `key`, or whom it's to, without opening failing.
+- What's sealed MUST have the key it's sealed to named beside it, as
+  `D({"publicKey": <the ek>})`, the form in which records name the key that
+  signed them ([04 §1](04-records.md#1-format)). A `sealed` field's type says
+  in which field (§2.1).
+- `aad` covers that name and whom it's to, so nobody can change either
+  without opening failing.
 
 **Opening:** keep each decapsulation key by the CID of its public key. Then:
 
@@ -134,11 +133,51 @@ NOT use any of its plaintext.
 | Context (ASCII) | Used for |
 | --- | --- |
 | `ankh/v1/channel` | each side's first message on a channel ([09 §4](09-channels.md#4-encryption)) |
-| `ankh/v1/wrap` | a wrap's record (§3) |
+| `ankh/v1/sealed` | a `sealed` field (§2.1) |
+
+### 2.1 Sealed fields
+
+A `sealed` field ([04 §3.3](04-records.md#33-types)) holds a signed record,
+sealed to one identity:
+
+```
+seal(ek of to, "ankh/v1/sealed", aad, UTF-8(C(inner)) ‖ padding)
+
+aad = UTF-8(C({"field": field, "key": key, "kind": kind, "to": to}))
+```
+
+- `inner`: a record signed by its author, of a kind with `readers` and
+  `publish` `refuse` ([04 §3.2](04-records.md#32-definitions)), such as a
+  message (§4). So relays refuse it if a reader publishes it bare.
+- `field`: the field's name. `kind`: that of the record the field is in, not
+  of `inner`.
+- `to`, `key`: what the fields that the type's `to` and `key` name hold: whom
+  it's to, and their encryption key it's sealed to.
+- `C`: the canonical form ([01 §1](01-encoding.md#1-json-and-canonical-form)).
+- `padding`: spaces (`0x20`). SHOULD make the plaintext a power of two bytes,
+  at least 1,024, so its length tells little.
+
+Sealing takes only a public key, so clients do it themselves, once a signer
+has signed `inner`.
+
+**Opening**, by the signer of the identity in `to`
+([07 §2.6](07-signers.md#26-decrypt)):
+
+1. Open it with the decapsulation key that `key` names (§2), strip trailing
+   spaces, and parse the rest, which MUST be the canonical form of a record.
+2. Check that record: that it's well formed, its `id` correct, and it follows
+   its kind; that its kind has `readers` and `publish` `refuse`; that its
+   author isn't `did:null:null`; that `to` is one of its readers
+   ([05 §2.8](05-relays.md#28-readers)); and if the type has `kind`, that its
+   kind is the one that field holds.
+
+If any step fails, it's `invalid`. Whoever uses `inner` then validates it
+([04 §2](04-records.md#2-validation)), fetching its author's key record as for
+any record.
 
 ## 3. Wraps
 
-A **wrap** carries one record, sealed to one reader. It is by nobody
+A **wrap** carries one record, sealed to one reader (§2.1). It is by nobody
 ([04 §1.4](04-records.md#14-records-by-nobody)), so relays see whom it's for
 and the kind of record in it, not who sent it or what it says:
 
@@ -171,53 +210,39 @@ and the kind of record in it, not who sent it or what it says:
     "to": { "type": "identity", "index": ["exact"] },
     "kind": { "type": "cid", "index": ["exact"] },
     "key": { "type": "cid", "index": ["exact"] },
-    "ciphertext": { "type": "base64url" }
+    "ciphertext": { "type": "sealed", "to": "body.to", "key": "body.key", "kind": "body.kind" }
   },
   "required": ["to", "kind", "key", "ciphertext"]
 }
 ```
 
-```
-ciphertext = seal(ek of to, "ankh/v1/wrap", UTF-8(C({"key": key, "kind": kind, "to": to})), UTF-8(C(inner)) ‖ padding)
-```
-
-- `inner`: a record signed by its author, of a kind with `readers`
-  and `publish` `refuse` ([04 §3.2](04-records.md#32-definitions)), such as a
-  message (§4). So relays refuse it if a reader publishes it bare.
-- `key`: the encryption key of `to` it's sealed to (§2).
-- `kind`: `inner`'s, so a reader can fetch only wraps it understands:
-  `{"kind": <wrap>, "body.kind": <message>}`. Relays see it too, so a kind
-  meant for wraps SHOULD be broad, and say what's particular in its body.
-- `C`: its canonical form ([01 §1](01-encoding.md#1-json-and-canonical-form)).
-- `padding`: spaces (`0x20`). SHOULD make the plaintext a power of two bytes,
-  at least 1,024, so its length tells little.
+- `kind`: that of the record inside, so a reader can fetch only wraps it
+  understands: `{"kind": <wrap>, "body.kind": <message>}`. Relays see it too,
+  so a kind meant for wraps SHOULD be broad, and say what's particular in its
+  body.
 - `published` SHOULD be when it's made, less a random 0 to 48 hours, so it
-  doesn't date `inner`. Readers fetching what's new look back 48 hours
-  further.
-- No `expires`, unless `inner` has one; then the same.
+  doesn't date the record inside. Readers fetching what's new look back 48
+  hours further.
+- No `expires`, unless the record inside has one; then the same.
 - Relays serve it only to `to` ([05 §2.8](05-relays.md#28-readers)), and
   take it from any authenticated request
   ([05 §2.1](05-relays.md#21-publishing-records)). Send it authenticated as
   an identity made for the relay ([05 §4.2](05-relays.md#42-identities-for-one-relay)),
   not your own.
 
-**Sending.** One wrap to each of `inner`'s readers, its author among them if
-`readers` lists `author`, so their other devices get it, each sealed alone to that identity's
-current encryption key (§1). Publish each to relays its reader reads from
+It is one kind with a sealed field, for general use. Another could, say, not
+name the kind inside, or always expire. Signers open it just the same.
+
+**Sending.** Have a signer sign the record, then make one wrap for each of its
+readers, its author among them if `readers` lists `author`, so their other
+devices get it, each sealed alone to that identity's current encryption key
+(§1). Publish each to relays its reader reads from
 ([to do](../docs/todo.md#finding-where-people-publish)).
 
-**Opening.** The reader named in `to`:
-
-1. Finds the decapsulation key `key` names, opens `ciphertext` (§2), strips trailing spaces, and parses the rest,
-   which MUST be the canonical form of a record.
-2. Validates it ([04 §2](04-records.md#2-validation)), fetching its author's
-   key record as for any record.
-3. Checks that its kind is the wrap's `kind`, and has `readers` and `publish`
-   `refuse`; that its author isn't `did:null:null`; and that `to` is one of
-   its readers ([05 §2.8](05-relays.md#28-readers)).
-
-If any step fails, it ignores the wrap, but may say that it lacks the key
-(§2). Two wraps of the same record are one.
+**Reading.** Have the signer decrypt it
+([07 §2.6](07-signers.md#26-decrypt)), and validate the record inside. If
+either fails, ignore the wrap, but you may say that the key is missing. Two
+wraps of the same record are one.
 
 **Deleting.** Only `to` may delete a wrap ([04 §6](04-records.md#6-deletion)),
 which takes it off relays once read, or all of theirs at once
@@ -231,12 +256,13 @@ id, not that it was a wrap. The sender can't take one back.
 - Who receives, when, what kind of record, and about how much; which of their
   keys it's sealed to; and from which identity and network address the wrap
   was sent.
-- `inner` is signed: a reader can show anyone that its author wrote it
+- The record inside is signed: a reader can show anyone that its author wrote it
   ([to do](../docs/todo.md#direct-messages-and-giftwraps)).
 - A decapsulation key, once stolen, opens every wrap sealed to it. Change it
   and delete old ones (§1).
 
-Each wrap is sealed alone, so readers learn of each other only from `inner`.
+Each wrap is sealed alone, so readers learn of each other only from the
+record inside.
 A short message, wrapped, is about 4.7 KB
 ([Sizes](../docs/rationale.md#sizes)).
 
@@ -392,7 +418,7 @@ aad = UTF-8(C({"author": author, "field": field, "kind": kind}))
 - Derivation key: [02 §4](02-identity.md#4-managing-keys-non-normative). All
   the author's signers have it, so each opens what another made.
 - `author`, `kind`: the record's. `field`: the name of the field.
-- `padding`: as a wrap's (§3).
+- `padding`: as a sealed field's (§2.1).
 - Encoded as base64url ([01 §3](01-encoding.md#3-binary-values)). It names no
   `key`: there is one.
 

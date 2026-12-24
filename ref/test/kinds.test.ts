@@ -53,7 +53,7 @@ test('the kinds the spec defines have the ids it lists (04 §3.7, §7)', () => {
   assert.equal(PAYMENT_METHODS_KIND, 'bafkreifo5usjyfok76e4bixrugwr7wkzcvygp5wz2nxnghpgqujg3j35wm');
   assert.equal(ENCRYPTION_KEY_KIND, 'bafkreifxboc2vun7f4ss545kwompozxaytxrcullkd76hqtylcezvr2t5y');
   assert.equal(CHANNEL_MESSAGE_KIND, 'bafkreia5ui6tp5qvov6r3fffrpqamtjdzfskmdgwfty7h6bxjps5wwf7ny');
-  assert.equal(WRAP_KIND, 'bafkreibpnt5kolzu4xqccxa3ywiul4s5s6gplggciipkkamlddm5hq3frq');
+  assert.equal(WRAP_KIND, 'bafkreiaivlemoikcwsjtzklxnworfh5fefgq3inr4pq7egugumpxaupd3i');
   assert.equal(MESSAGE_KIND, 'bafkreiab5xmajkn6lv6273z55wno5o5iig7svwxpxobg3y6kkpo5bau4p4');
   assert.equal(KIND_INFO_KIND, 'bafkreidqvsoe2u4jblymqv46rs7detwrqysi6yzqulzu3gbltoki2zivjq');
   assert.equal(POST_KIND, 'bafkreiavbgmyjg4owdzanu3mpk2olj4iglmmnlj3rlp6jixaw5jbvq62nu');

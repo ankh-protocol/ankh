@@ -22,6 +22,8 @@ const dk = seed('private/derivation', 32);
 const alice = makeIdentity('alice');
 const id = alice.identity;
 const template = (d: Definition, body: Record<string, unknown>): { kind: string; published: string; updated: string; slot: string; body: Record<string, unknown> } => ({ kind: kindOf(d), published: at(1), updated: at(1), slot: '', body });
+/** What decryptRecord opens, for a kind whose definition is `d`. */
+const decrypt = <T extends { author?: string; kind: string; body: Record<string, unknown> }>(r: T, d: Definition, who: string, derivationKey: Uint8Array): T => decryptRecord(r, kinds(d), who, { derivationKey }).record;
 const plain = { [ENCRYPTED]: { seed: 'abandon ability able', restoreHeight: 3_000_000 } };
 
 test('a record is encrypted, signed, and decrypted to what it was; between, it is valid, and before and after, it is not', () => {
@@ -32,7 +34,7 @@ test('a record is encrypted, signed, and decrypted to what it was; between, it i
   const lookup = kinds(WALLET);
   const record = createRecord({ author: id, signer: alice.signing(0), ...encrypted, body: encrypted.body as Body, lookup } as Parameters<typeof createRecord>[0]);
   checkRecord(record, lookup);
-  const opened = decryptRecord(record, WALLET, id, dk);
+  const opened = decrypt(record, WALLET, id, dk);
   assert.deepEqual(opened.body, t.body);
   assert.throws(() => checkRecord(opened as typeof record, lookup), /invalid/);
 });
@@ -49,7 +51,7 @@ test('a box opens only as the field, kind and author it was made for', () => {
   bytes[40]! ^= 1;
   assert.throws(() => openPrivate(dk, place, b64u.encode(bytes)), /doesn't open/);
   // A thief who may decrypt notes puts the wallet's box in a note.
-  assert.throws(() => decryptRecord({ author: id, kind: kindOf(NOTES), body: { wallet: box } }, NOTES, id, dk), /doesn't open/);
+  assert.throws(() => decrypt({ author: id, kind: kindOf(NOTES), body: { wallet: box } }, NOTES, id, dk), /doesn't open/);
 });
 
 test('values are checked against the field\'s type, both ways', () => {
@@ -60,15 +62,15 @@ test('values are checked against the field\'s type, both ways', () => {
   assert.throws(() => enc({ seed: 'x', deep: [[[[[[1]]]]]] }), /levels of nesting/);
   assert.doesNotThrow(() => enc({ seed: 'x', extra: 1 }), 'an open object takes members of() doesn\'t name');
   const wrong = sealPrivate(dk, { author: id, kind: kindOf(WALLET), field: 'wallet' }, { sead: 'x' });
-  assert.throws(() => decryptRecord({ author: id, kind: kindOf(WALLET), body: { wallet: wrong } }, WALLET, id, dk), /missing seed/);
+  assert.throws(() => decrypt({ author: id, kind: kindOf(WALLET), body: { wallet: wrong } }, WALLET, id, dk), /missing seed/);
 });
 
 test('fields already encrypted, and public ones, are left as they are, and only encrypted ones take $encrypted', () => {
   const first = encryptRecord(template(PAIR, { title: 'One', a: { [ENCRYPTED]: 'x' }, b: { [ENCRYPTED]: 'y' } }), PAIR, id, dk);
   const next: ReturnType<typeof template> = encryptRecord<ReturnType<typeof template>>({ ...first, body: { ...first.body, title: 'Two', b: { [ENCRYPTED]: 'z' } } }, PAIR, id, dk);
   assert.equal(next.body.a, first.body.a);
-  assert.deepEqual(decryptRecord({ ...next, author: id }, PAIR, id, dk).body, { title: 'Two', a: { [ENCRYPTED]: 'x' }, b: { [ENCRYPTED]: 'z' } });
-  assert.throws(() => decryptRecord({ ...next, author: id, body: { a: first.body.b } }, PAIR, id, dk), /doesn't open/, 'one field\'s box in another');
+  assert.deepEqual(decrypt({ ...next, author: id }, PAIR, id, dk).body, { title: 'Two', a: { [ENCRYPTED]: 'x' }, b: { [ENCRYPTED]: 'z' } });
+  assert.throws(() => decrypt({ ...next, author: id, body: { a: first.body.b } }, PAIR, id, dk), /doesn't open/, 'one field\'s box in another');
   assert.throws(() => encryptRecord({ ...first, body: { a: first.body.b } }, PAIR, id, dk), /doesn't open/, 'a box from another field isn\'t signed');
   assert.throws(() => encryptRecord(template(PAIR, { a: b64u.encode(new Uint8Array(64)) }), PAIR, id, dk), /doesn't open/, 'nor what is no box');
   assert.throws(() => encryptRecord(template(PAIR, { a: 'plain' }), PAIR, id, dk), /invalid/, 'nor a value not marked to be encrypted');
@@ -76,7 +78,7 @@ test('fields already encrypted, and public ones, are left as they are, and only 
   assert.throws(() => encryptRecord(template(PAIR, { a: wrong }), PAIR, id, dk), /at most 10/, 'nor a box of a value the kind doesn\'t allow');
   assert.throws(() => encryptRecord(template(PAIR, { title: { [ENCRYPTED]: 'x' } }), PAIR, id, dk), /isn't encrypted/);
   assert.throws(() => encryptRecord({ ...template(PAIR, {}), author: 'did:key:x' }, PAIR, id, dk), /author/);
-  assert.throws(() => decryptRecord({ ...next, author: makeIdentity('bob').identity }, PAIR, id, dk), /author/);
+  assert.throws(() => decrypt({ ...next, author: makeIdentity('bob').identity }, PAIR, id, dk), /nothing in it is for the identity/);
 });
 
 test('encrypted is only a field\'s type, and what\'s in it takes nothing relays act on (04 §3.3)', () => {
@@ -101,11 +103,13 @@ test('encrypted is only a field\'s type, and what\'s in it takes nothing relays 
 
 test('encryption vectors open, or don\'t, as they say', () => {
   const v = JSON.parse(readFileSync(new URL('../vectors/encryption.json', import.meta.url), 'utf8'));
-  const key = Uint8Array.from(Buffer.from(v.derivationKeyHex, 'hex'));
+  const bytes = (hex: string) => Uint8Array.from(Buffer.from(hex, 'hex'));
+  const secrets = { derivationKey: bytes(v.derivationKeyHex), decapsulationKey: (k: string) => (k in v.decapsulationKeysHex ? bytes(v.decapsulationKeysHex[k]) : undefined) };
+  const lookup = kinds(...v.definitions);
   assert.ok(v.cases.length > 0);
   for (const c of v.cases) {
-    const open = () => decryptRecord(c.encrypted, c.definition, v.identity, key);
-    if (c.valid) assert.deepEqual(open(), c.decrypted, c.name);
-    else assert.throws(open, /invalid/, c.name);
+    const open = () => decryptRecord(c.encrypted, lookup, c.identity, secrets);
+    if (c.valid) assert.deepEqual(open(), { record: c.decrypted, kinds: c.kinds }, c.name);
+    else assert.throws(open, /invalid:/, c.name);
   }
 });

@@ -1067,33 +1067,33 @@
       "name": "wraps to Ivy, asked by Ivy",
       "query": {
         "where": {
-          "kind": "bafkreibpnt5kolzu4xqccxa3ywiul4s5s6gplggciipkkamlddm5hq3frq",
+          "kind": "bafkreiaivlemoikcwsjtzklxnworfh5fefgq3inr4pq7egugumpxaupd3i",
           "body.to": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg"
         }
       },
       "as": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg",
       "expected": [
-        "bafkreibvozwbzhfmqz63ajzcl5te3mxk34z2h3sp36bfbexfmdscmcq6zi"
+        "bafkreic7xvapbkwehkmpjtxnmonpfgqk5joy4zf4woydyscfcktimlfrhe"
       ]
     },
     {
       "name": "wraps carrying messages, asked by Ivy: hers",
       "query": {
         "where": {
-          "kind": "bafkreibpnt5kolzu4xqccxa3ywiul4s5s6gplggciipkkamlddm5hq3frq",
+          "kind": "bafkreiaivlemoikcwsjtzklxnworfh5fefgq3inr4pq7egugumpxaupd3i",
           "body.kind": "bafkreiab5xmajkn6lv6273z55wno5o5iig7svwxpxobg3y6kkpo5bau4p4"
         }
       },
       "as": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg",
       "expected": [
-        "bafkreibvozwbzhfmqz63ajzcl5te3mxk34z2h3sp36bfbexfmdscmcq6zi"
+        "bafkreic7xvapbkwehkmpjtxnmonpfgqk5joy4zf4woydyscfcktimlfrhe"
       ]
     },
     {
       "name": "wraps carrying statements, asked by Ivy: none",
       "query": {
         "where": {
-          "kind": "bafkreibpnt5kolzu4xqccxa3ywiul4s5s6gplggciipkkamlddm5hq3frq",
+          "kind": "bafkreiaivlemoikcwsjtzklxnworfh5fefgq3inr4pq7egugumpxaupd3i",
           "body.kind": "bafkreie4txd4z5mj647vimenrzbam5v44dseyewxql5j576zcuzyhgicvy"
         }
       },
@@ -1104,32 +1104,32 @@
       "name": "wraps sealed to Ivy's encryption key, asked by Ivy",
       "query": {
         "where": {
-          "kind": "bafkreibpnt5kolzu4xqccxa3ywiul4s5s6gplggciipkkamlddm5hq3frq",
+          "kind": "bafkreiaivlemoikcwsjtzklxnworfh5fefgq3inr4pq7egugumpxaupd3i",
           "body.key": "bafkreifuuhws4gzryrbbvmhsfwdgvj7mk5u4l4o7l7egexsjmevscatzqq"
         }
       },
       "as": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg",
       "expected": [
-        "bafkreibvozwbzhfmqz63ajzcl5te3mxk34z2h3sp36bfbexfmdscmcq6zi"
+        "bafkreic7xvapbkwehkmpjtxnmonpfgqk5joy4zf4woydyscfcktimlfrhe"
       ]
     },
     {
       "name": "every wrap, asked by Ivy: only hers",
       "query": {
         "where": {
-          "kind": "bafkreibpnt5kolzu4xqccxa3ywiul4s5s6gplggciipkkamlddm5hq3frq"
+          "kind": "bafkreiaivlemoikcwsjtzklxnworfh5fefgq3inr4pq7egugumpxaupd3i"
         }
       },
       "as": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg",
       "expected": [
-        "bafkreibvozwbzhfmqz63ajzcl5te3mxk34z2h3sp36bfbexfmdscmcq6zi"
+        "bafkreic7xvapbkwehkmpjtxnmonpfgqk5joy4zf4woydyscfcktimlfrhe"
       ]
     },
     {
       "name": "wraps to Ivy, asked by someone else: nothing",
       "query": {
         "where": {
-          "kind": "bafkreibpnt5kolzu4xqccxa3ywiul4s5s6gplggciipkkamlddm5hq3frq",
+          "kind": "bafkreiaivlemoikcwsjtzklxnworfh5fefgq3inr4pq7egugumpxaupd3i",
           "body.to": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg"
         }
       },
@@ -1140,7 +1140,7 @@
       "name": "wraps to Ivy, asked anonymously: nothing",
       "query": {
         "where": {
-          "kind": "bafkreibpnt5kolzu4xqccxa3ywiul4s5s6gplggciipkkamlddm5hq3frq",
+          "kind": "bafkreiaivlemoikcwsjtzklxnworfh5fefgq3inr4pq7egugumpxaupd3i",
           "body.to": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg"
         }
       },
@@ -1161,7 +1161,7 @@
       "name": "wraps to Ivy, asked by Ivy with an accept that names no DID method, root or signing key: hers, as a record by nobody has none of them",
       "query": {
         "where": {
-          "kind": "bafkreibpnt5kolzu4xqccxa3ywiul4s5s6gplggciipkkamlddm5hq3frq"
+          "kind": "bafkreiaivlemoikcwsjtzklxnworfh5fefgq3inr4pq7egugumpxaupd3i"
         },
         "accept": {
           "did": [],
@@ -1171,7 +1171,7 @@
       },
       "as": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg",
       "expected": [
-        "bafkreibvozwbzhfmqz63ajzcl5te3mxk34z2h3sp36bfbexfmdscmcq6zi"
+        "bafkreic7xvapbkwehkmpjtxnmonpfgqk5joy4zf4woydyscfcktimlfrhe"
       ]
     }
   ],
@@ -1934,14 +1934,14 @@
       "name": "wraps to Ivy with keys, asked by Ivy: none, as a record by nobody's key is null",
       "query": {
         "where": {
-          "kind": "bafkreibpnt5kolzu4xqccxa3ywiul4s5s6gplggciipkkamlddm5hq3frq"
+          "kind": "bafkreiaivlemoikcwsjtzklxnworfh5fefgq3inr4pq7egugumpxaupd3i"
         },
         "keys": true
       },
       "as": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg",
       "expected": {
         "records": [
-          "bafkreibvozwbzhfmqz63ajzcl5te3mxk34z2h3sp36bfbexfmdscmcq6zi"
+          "bafkreic7xvapbkwehkmpjtxnmonpfgqk5joy4zf4woydyscfcktimlfrhe"
         ],
         "keys": []
       }
@@ -2094,19 +2094,19 @@
       "name": "wraps, counted for Ivy: hers",
       "query": {
         "where": {
-          "kind": "bafkreibpnt5kolzu4xqccxa3ywiul4s5s6gplggciipkkamlddm5hq3frq"
+          "kind": "bafkreiaivlemoikcwsjtzklxnworfh5fefgq3inr4pq7egugumpxaupd3i"
         }
       },
       "as": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg",
       "expected": 1,
-      "hll": "AAAAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwAAAAAAAA",
       "estimate": 1
     },
     {
       "name": "wraps, counted anonymously: none",
       "query": {
         "where": {
-          "kind": "bafkreibpnt5kolzu4xqccxa3ywiul4s5s6gplggciipkkamlddm5hq3frq"
+          "kind": "bafkreiaivlemoikcwsjtzklxnworfh5fefgq3inr4pq7egugumpxaupd3i"
         }
       },
       "expected": 0,

@@ -1,19 +1,16 @@
 // 06 §5, 07 §2.3, §2.6: private boxes, the encrypted fields of a record (04 §3.3),
-// which only its author can open: what a signer's `sign` does before signing, and its `decrypt`.
+// which only its author can open: what a signer's `sign` does before signing. And
+// its `decrypt`, which opens those and sealed fields (sealed.ts).
 
-import { xchacha20poly1305 } from '@noble/ciphers/chacha.js';
 import { hkdf } from '@noble/hashes/hkdf.js';
 import { sha256 } from '@noble/hashes/sha2.js';
-import { randomBytes } from '@noble/hashes/utils.js';
-import { b64u, canonical, concat, fail, isObject, utf8 } from './codec.ts';
-import { checkValue, MIN_PRIVATE_BOX, type Definition } from './kinds.ts';
+import { b64u, canonical, fail, isObject, utf8 } from './codec.ts';
+import { checkValue, type Definition, type KindLookup } from './kinds.ts';
 import { checkBody } from './record.ts';
+import { box, openRecord, padded, sealedAt, unbox, unpadded } from './sealed.ts';
 
-/** The member that holds an encrypted field's value while it isn't encrypted (04 §3.3). No record can hold it. */
+/** The member that holds what's in an encrypted or sealed field while it's open (04 §3.3). No record can hold it. */
 export const ENCRYPTED = '$encrypted';
-/** 06 §3: the fewest bytes a plaintext is padded to. */
-const MIN_PADDED = 1024;
-const NONCE_LENGTH = 24;
 
 /** What a private box is bound to (06 §5): it opens only as this field of a record of this kind by this author. */
 export interface Place {
@@ -29,39 +26,17 @@ export function privateKey(derivationKey: Uint8Array): Uint8Array {
 
 const aadOf = ({ author, kind, field }: Place) => utf8(canonical({ author, field, kind }));
 
-/** 06 §3: with spaces to a power of two bytes, at least 1,024. */
-function pad(m: Uint8Array): Uint8Array {
-  const out = new Uint8Array(2 ** Math.ceil(Math.log2(Math.max(MIN_PADDED, m.length)))).fill(0x20);
-  out.set(m);
-  return out;
-}
-
 /** 06 §5: put a value in a private box. `nonce` is for test vectors only. */
-export function sealPrivate(derivationKey: Uint8Array, place: Place, value: unknown, nonce: Uint8Array = randomBytes(NONCE_LENGTH)): string {
-  return b64u.encode(concat(nonce, xchacha20poly1305(privateKey(derivationKey), nonce, aadOf(place)).encrypt(pad(utf8(canonical(value))))));
+export function sealPrivate(derivationKey: Uint8Array, place: Place, value: unknown, nonce?: Uint8Array): string {
+  return b64u.encode(box(privateKey(derivationKey), aadOf(place), padded(value), nonce));
 }
 
 /** 06 §5: open a private box as what's at `place`. Throws `invalid:` if it was made for another, or changed. */
-export function openPrivate(derivationKey: Uint8Array, place: Place, box: unknown): unknown {
-  const no = (what: string): never => fail('invalid', `body.${place.field}: ${what}`);
-  const bytes = b64u.decode(box, `body.${place.field}`);
-  if (bytes.length < MIN_PRIVATE_BOX) no('too short for a private box');
-  let plaintext = new Uint8Array();
-  try {
-    plaintext = Uint8Array.from(xchacha20poly1305(privateKey(derivationKey), bytes.slice(0, NONCE_LENGTH), aadOf(place)).decrypt(bytes.slice(NONCE_LENGTH)));
-  } catch {
-    no('doesn\'t open as this field of a record of this kind by this author');
-  }
-  let end = plaintext.length;
-  while (end > 0 && plaintext[end - 1] === 0x20) end--;
-  try {
-    const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(plaintext.slice(0, end));
-    const value: unknown = JSON.parse(text);
-    if (canonical(value) === text) return value;
-  } catch {
-    // Not JSON, or not JSON 01 §1 allows.
-  }
-  return no('holds no canonical JSON');
+export function openPrivate(derivationKey: Uint8Array, place: Place, value: unknown): unknown {
+  const path = `body.${place.field}`;
+  const plaintext = unbox(privateKey(derivationKey), aadOf(place), b64u.decode(value, path));
+  if (plaintext === undefined) fail('invalid', `${path}: doesn't open as this field of a record of this kind by this author`);
+  return unpadded(plaintext, path);
 }
 
 /** 04 §3.3: a value against its field's `of`, and as part of a body (04 §1.1). */
@@ -97,18 +72,49 @@ export function encryptRecord<T extends Plain>(record: T, d: Definition, identit
   return { ...record, body };
 }
 
-/** 07 §2.6: a record with its encrypted fields opened, each as `{ "$encrypted": … }`. Whether the client may have it is the signer's to ask first. */
-export function decryptRecord<T extends Plain>(record: T, d: Definition, identity: string, derivationKey: Uint8Array): T {
-  if (record.author !== identity) fail('invalid', 'author: must be the identity decrypting');
-  const body: Record<string, unknown> = {};
-  for (const [field, v] of Object.entries(record.body)) {
-    if (!isEncrypted(d, field)) {
-      body[field] = v;
-      continue;
+/** What a signer opens fields with. */
+export interface Secrets {
+  /** 02 §4. Opens private boxes. */
+  derivationKey?: Uint8Array;
+  /** An encryption key's decapsulation key, by the CID records name it by (06 §1), if the signer has it. */
+  decapsulationKey?: (key: string) => Uint8Array | undefined;
+}
+
+/** A record with what an identity can open opened, and the kinds whose permission a client needs to have it (07 §2.6). */
+export interface Decrypted<T> {
+  record: T;
+  kinds: string[];
+}
+
+/**
+ * 07 §2.6: open a record's encrypted fields, if the identity is its author,
+ * and its sealed ones to the identity, each as `{ "$encrypted": … }`. The
+ * others stay as they are. Which are which is in the definitions alone:
+ * `lookup` gives those of the record's kind, and of kinds sealed in it.
+ * Whether the client may have it is the signer's to ask first.
+ */
+export function decryptRecord<T extends Plain>(record: T, lookup: KindLookup, identity: string, secrets: Secrets): Decrypted<T> {
+  const d = lookup(record.kind) ?? fail('unsupported', `no definition of ${record.kind}`);
+  const body: Record<string, unknown> = { ...record.body };
+  const kinds = new Set<string>();
+  for (const [field, t] of Object.entries(d.fields)) {
+    if (!Object.hasOwn(body, field)) continue;
+    const v = record.body[field];
+    if (t.type === 'encrypted' && record.author === identity) {
+      if (secrets.derivationKey === undefined) fail('unsupported', 'no derivation key');
+      const value = openPrivate(secrets.derivationKey, { author: identity, kind: record.kind, field }, v);
+      checkPlain(d, field, value);
+      body[field] = { [ENCRYPTED]: value };
+      kinds.add(record.kind);
+    } else if (t.type === 'sealed') {
+      const { to, key, kind } = sealedAt(t, record.body);
+      if (to !== identity) continue;
+      const secret = secrets.decapsulationKey?.(key) ?? fail('unsupported', `body.${field}: sealed to an encryption key this signer doesn't have`);
+      const inner = openRecord(secret, { kind: record.kind, field, to, key }, v, lookup, kind);
+      body[field] = { [ENCRYPTED]: inner };
+      kinds.add(inner.kind);
     }
-    const value = openPrivate(derivationKey, { author: identity, kind: record.kind, field }, v);
-    checkPlain(d, field, value);
-    body[field] = { [ENCRYPTED]: value };
   }
-  return { ...record, body };
+  if (kinds.size === 0) fail('invalid', 'nothing in it is for the identity to open');
+  return { record: { ...record, body }, kinds: [...kinds] };
 }

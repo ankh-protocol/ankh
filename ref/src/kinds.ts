@@ -21,6 +21,7 @@ export const TYPE_NAMES = [
   'url',
   'base64url',
   'encrypted',
+  'sealed',
   'array',
   'object',
   'map',
@@ -40,7 +41,12 @@ export interface Type {
   fields?: Record<string, Type>;
   required?: string[];
   unique?: boolean;
+  /** A ref's: the named type. A sealed's: the body field with whom it's to, as `body.` and its name (04 §3.3). */
   to?: string;
+  /** A sealed's: the body field naming the encryption key it's sealed to (04 §3.3). */
+  key?: string;
+  /** A sealed's: the body field naming the kind of the record in it, if one does (04 §3.3). */
+  kind?: string;
   /** An I-Regexp the whole string matches (04 §3.3). */
   pattern?: string;
   /** A union's variants, by name (04 §3.3). */
@@ -125,7 +131,7 @@ export const DEFINITION_SCHEMA: { types: Record<string, Type>; fields: Record<st
       fields: {
         type: {
           type: 'string',
-          values: ['string', 'integer', 'boolean', 'timestamp', 'identity', 'id', 'address', 'cid', 'key', 'url', 'base64url', 'encrypted', 'array', 'object', 'map', 'ref', 'union', 'filter'],
+          values: ['string', 'integer', 'boolean', 'timestamp', 'identity', 'id', 'address', 'cid', 'key', 'url', 'base64url', 'encrypted', 'sealed', 'array', 'object', 'map', 'ref', 'union', 'filter'],
         },
         min: { type: 'integer' },
         max: { type: 'integer' },
@@ -134,7 +140,9 @@ export const DEFINITION_SCHEMA: { types: Record<string, Type>; fields: Record<st
         fields: { type: 'map', of: { type: 'ref', to: 'type' }, max: 64 },
         required: { type: 'array', of: { type: 'string', max: 64 }, max: 64, unique: true },
         unique: { type: 'boolean' },
-        to: { type: 'string', max: 64 },
+        to: { type: 'string', max: 69 },
+        key: { type: 'string', max: 69 },
+        kind: { type: 'string', max: 69 },
         pattern: { type: 'string', min: 1, max: 256 },
         variants: { type: 'map', of: { type: 'ref', to: 'type' }, max: 64 },
         tag: { type: 'string', max: 64 },
@@ -449,7 +457,7 @@ export const WRAP_DEFINITION: Definition = {
     to: { type: 'identity', index: ['exact'] },
     kind: { type: 'cid', index: ['exact'] },
     key: { type: 'cid', index: ['exact'] },
-    ciphertext: { type: 'base64url' },
+    ciphertext: { type: 'sealed', to: 'body.to', key: 'body.key', kind: 'body.kind' },
   },
   required: ['to', 'kind', 'key', 'ciphertext'],
 };
@@ -678,6 +686,11 @@ export function publishOf(d: Definition): 'store' | 'pass' | 'refuse' {
   return d.publish ?? 'store';
 }
 
+/** 06 §2.1: are its records what sealed fields hold? They say who may read them, and relays refuse them bare. */
+export function isSealable(d: Definition): boolean {
+  return d.readers !== undefined && publishOf(d) === 'refuse';
+}
+
 /** The kinds 04 §7 lists alone. */
 export const standardKinds: KindLookup = kinds();
 
@@ -692,6 +705,8 @@ export function isUrl(x: unknown): x is string {
 
 /** 06 §5: the fewest bytes of a private box: a nonce, a tag, and one byte of JSON. */
 export const MIN_PRIVATE_BOX = 24 + 16 + 1;
+/** 06 §2: the fewest bytes of something sealed: an X-Wing ciphertext, and a box. */
+export const MIN_SEALED = 1120 + MIN_PRIVATE_BOX;
 
 const chars = (s: string) => [...s].length;
 
@@ -751,15 +766,17 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
       if (t.min !== undefined && (v as string).length < t.min) no(`must be at least ${t.min} characters`);
       if (t.max !== undefined && (v as string).length > t.max) no(`must be at most ${t.max} characters`);
       return;
-    case 'encrypted': {
-      // What's in it is its author's to check, once open (04 §3.3).
+    case 'encrypted':
+    case 'sealed': {
+      // What's in it is for whoever opens it to check (04 §3.3).
+      const [what, least] = t.type === 'encrypted' ? ['a private box', MIN_PRIVATE_BOX] : ['a sealed record', MIN_SEALED];
       let length = 0;
       try {
         length = b64u.decode(v, path).length;
       } catch {
-        no('must be a private box, base64url without padding');
+        no(`must be ${what}, base64url without padding`);
       }
-      if (length < MIN_PRIVATE_BOX) no(`must be a private box, at least ${MIN_PRIVATE_BOX} bytes`);
+      if (length < least) no(`must be ${what}, at least ${least} bytes`);
       return;
     }
     case 'array': {
@@ -940,6 +957,7 @@ const TAKES: Record<TypeName, { optional: string[]; required?: string[] }> = {
   url: { optional: ['max'] },
   base64url: { optional: ['min', 'max'] },
   encrypted: { optional: [], required: ['of'] },
+  sealed: { optional: ['kind'], required: ['to', 'key'] },
   array: { optional: ['min', 'max', 'unique'], required: ['of'] },
   object: { optional: ['required', 'closed'], required: ['fields'] },
   map: { optional: ['max'], required: ['of'] },
@@ -1074,6 +1092,16 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
   if (t.type === 'encrypted') {
     if (!/^definition\.fields\.[^.]+$/.test(where)) fail('invalid', `${where}: only a field's type is encrypted`);
     if (d.author === 'null') fail('invalid', `${where}: no encrypted in a kind with author null, as only a record's author opens it`);
+  }
+  if (t.type === 'sealed') {
+    if (!/^definition\.fields\.[^.]+$/.test(where)) fail('invalid', `${where}: only a field's type is sealed`);
+    // Whoever opens it looks here, so they're always there (04 §3.3).
+    for (const [member, type] of [['to', 'identity'], ['key', 'cid'], ['kind', 'cid']] as const) {
+      const p = t[member];
+      if (p === undefined) continue;
+      const name = p.startsWith('body.') ? p.slice('body.'.length) : '';
+      if (!Object.hasOwn(d.fields, name) || d.fields[name]!.type !== type || !(d.required ?? []).includes(name)) fail('invalid', `${where}.${member}: body. and a required field of type ${type}`);
+    }
   }
   const inField = /^definition\.fields\.[^.]+(\.of)?$/.test(where);
   if (t.target !== undefined && !inField) fail('invalid', `${where}: only a field's type, or its array's elements', takes target`);

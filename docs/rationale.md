@@ -1246,6 +1246,28 @@ signature, ids and keys, which hardly compress, and padding to a power of two
 usually undoes the rest: a 500-character message is padded to 2 KB either
 way.
 
+### Sealed fields are typed
+
+**A kind says which field holds a sealed record, whom it's to and which key
+opens it** ([04 §3.3](../spec/04-records.md#33-types),
+[06 §2.1](../spec/06-encryption.md#21-sealed-fields)).
+
+- Otherwise signers would know wraps by their kind's id, and nobody could make
+  a wrap a little different, one that hides the kind inside, say, without
+  every signer learning it.
+- Permission is for the kind inside. For the wrap's, it would be for
+  everything anyone sends: Nostr's "always decrypt" again.
+- Signers open wraps but don't make them. Making one takes only a public key,
+  and nobody signs it.
+- It's bound to the kind and field it's in, as private boxes are.
+
+Rejected: private messages as one record by nobody, with an `encrypted` field
+its reader opens and the sender's signature inside. It needs no wrap, but what
+hides the sender must then hold an author, key, time, readers and signature
+beside the message: a record in all but name, which signers would have to
+learn to sign. A signed record in an unsigned envelope says the same in one
+sentence.
+
 ### Readers, for records to a few
 
 **A kind can name a field of identities who alone may read its records**
