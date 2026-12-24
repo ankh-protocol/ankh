@@ -188,4 +188,4 @@ ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreighfywmsde5k5
 | Kind definition | 32 indexed paths ([04 §3.4](04-records.md#34-indexes)) |
 
 MUST reject objects over these. Record size: per relay
-([05 §5](05-relays.md#5-relay-information)).
+([05 §5.2](05-relays.md#52-limits)).

@@ -34,7 +34,7 @@ function cheap(who: typeof ida, bits: number, content = 'cheap') {
 
 test('the auth record\'s work is the request\'s: too little gets a work challenge naming it', () => {
   const now = T0 + 1_000_000;
-  const s = storeWith(() => now, [ida], { work: { kinds: { [AUTH_KIND]: 8 } } });
+  const s = storeWith(() => now, [ida], { auth: { work: 8 } });
   const lazy = cheapAuth(ida, now, 8);
   const r = checkAuth(authHeader(lazy), s, RELAY, LINE);
   assert.deepEqual(r, { ok: false, code: 'challenge-required', challenges: [{ type: 'work', id: lazy.id, bits: 8 }], message: 'this relay asks for 8 bits of work' });
@@ -67,9 +67,9 @@ test('a new identity\'s key record is asked more than one the store knows, and m
 
 test('a url challenge is offered beside work; once its page is done, the identity gets through without work until the grant ends', () => {
   let now = T0 + 1_000_000;
-  const gate = new Gatekeeper(() => now, { work: { default: 12 }, url: { base: `${RELAY}/challenges`, lifetime: 10 * MINUTE, grant: 60 * MINUTE } });
-  const s = storeWith(() => now, [], { gate });
-  // Ida's key record is asked the default too.
+  const gate = new Gatekeeper(() => now, { url: { base: `${RELAY}/challenges`, lifetime: 10 * MINUTE, grant: 60 * MINUTE } });
+  const s = storeWith(() => now, [], { gate, rules: [{ where: {}, work: 12 }] });
+  // Ida's key record is asked for work too.
   const key = createKeyRecord({ root: ida.root, key: ida.signing(0).key, updated: at(1), work: 12 });
   assert.deepEqual(s.publish(key), { ok: true });
   const lazy = cheap(ida, 12);
@@ -102,9 +102,9 @@ test('a url challenge is offered beside work; once its page is done, the identit
 test('revocations by identities the store knows, and deletions, are never challenged', () => {
   const now = T0 + 1_000_000;
   const s = storeWith(() => now, [ida]);
-  const work = { default: 0 };
-  const strict = storeWith(() => now, [ida], { gate: new Gatekeeper(() => now, { work }) });
-  work.default = 30;
+  const rule = { where: {}, work: 0 };
+  const strict = storeWith(() => now, [ida], { rules: [rule] });
+  rule.work = 30;
   for (const store of [s, strict]) {
     const deletion = createRecord({ author: ida.identity, signer: ida.signing(0), kind: DELETION_KIND, published: at(2), body: { ids: [cheap(ida, 30).id] } });
     assert.deepEqual(store.publish(deletion), { ok: true });
@@ -139,8 +139,8 @@ test('identities with nothing but key records, unused, are dropped, unless a key
 
 test('under load what is asked rises a bit a minute at most, and work meeting what was asked of the identity for the kind in the last 10 minutes is taken (05 §4.3)', () => {
   let now = T0 + 1_000_000;
-  const gate = new Gatekeeper(() => now, { work: { kinds: { [AUTH_KIND]: 4, [K.statement]: 4 } }, maxSurcharge: 3 });
-  const s = storeWith(() => now, [ida], { gate });
+  const gate = new Gatekeeper(() => now, { maxSurcharge: 3 });
+  const s = storeWith(() => now, [ida], { gate, auth: { work: 4 }, rules: [{ where: { kind: K.statement }, work: 4 }, { where: {} }] });
   /** A record by ida with exactly `bits` of work. */
   const exactly = (bits: number, content: string) => {
     for (let n = 0; ; n++) {

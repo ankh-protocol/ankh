@@ -1,18 +1,11 @@
-// What a relay is told: where it listens, where it keeps records, its limits (05 §5) and what it challenges (05 §4.1).
+// What a relay is told: where it listens, where it keeps records, its limits (05 §5.2), which records it takes (05 §5.1) and what it challenges (05 §4.1).
 
 import { readFileSync } from 'node:fs';
-import { DEFAULT_LIMITS, INDEX_MODES, type QueryLimits, type WorkRequirement } from '../../ref/src/index.ts';
+import { checkRules, DEFAULT_LIMITS, DEFAULT_RULES, LIMIT_FLOORS, type RelayLimits, type StoreAuth, type StoreRule } from '../../ref/src/index.ts';
 
-export interface Limits extends QueryLimits {
-  /** The largest record taken, in bytes of canonical form. */
-  maxRecordBytes: number;
-  /** The most a request's definitions may come to, together, in bytes of canonical form (05 §2.1). */
-  maxDefinitionBytes: number;
-  defaultLimit: number;
-  maxLimit: number;
-  /** Open subscriptions per client: per identity when authenticated, per address otherwise. */
-  maxSubscriptions: number;
-  authRequired: boolean;
+/** What it asks of requests (05 §5): with `read`, reads need authentication. */
+export interface Auth extends StoreAuth {
+  read?: boolean;
 }
 
 export interface Config {
@@ -24,13 +17,20 @@ export interface Config {
   database: string;
   name: string;
   description: string;
-  limits: Limits;
+  /** The rest of what `/info` says for people (05 §5), if anything. */
+  icon?: string;
+  operator?: string;
+  contact?: string;
+  terms?: string;
+  /** Subscriptions are counted per identity when authenticated, per address otherwise. */
+  limits: RelayLimits;
+  auth: Auth;
+  /** Which records it takes (05 §5.1). Its `authors` are who is let in, which `/info` keeps to itself. */
+  publish: readonly StoreRule[];
   /** The most records read for one answer: for a page, and for a set (a subquery's, a count's). */
   maxRead: { page: number; set: number };
-  work?: WorkRequirement;
-  /** What the relay asks beyond `work` (05 §4.1, §4.2). */
+  /** What the relay asks beyond the `work` of `auth` and `publish` (05 §4.1, §4.2). */
   challenges: Challenges;
-  indexModes: readonly string[];
   /** Seconds between purges of expired records. */
   purgeInterval: number;
   /** Seconds a subscription waits with nothing to send before a comment (05 §2.5). */
@@ -38,7 +38,7 @@ export interface Config {
 }
 
 export interface Challenges {
-  /** Bits asked, on top of `work`, of a key record of an identity the relay doesn't know (05 §4.2). */
+  /** Bits asked, on top of its rule's `work`, of a key record of an identity the relay doesn't know (05 §4.2). */
   newIdentity: number;
   /** One more bit for each identity made from the same address in the last hour. */
   perAddress: boolean;
@@ -70,17 +70,16 @@ export const DEFAULTS: Config = {
   name: 'Ankh relay',
   description: 'The Ankh reference relay.',
   limits: {
+    ...LIMIT_FLOORS,
     ...DEFAULT_LIMITS,
-    maxRecordBytes: 65_536,
-    maxDefinitionBytes: 65_536,
     defaultLimit: 100,
     maxLimit: 500,
     maxSubscriptions: 50,
-    authRequired: false,
   },
+  auth: {},
+  publish: DEFAULT_RULES as readonly StoreRule[],
   maxRead: { page: 5_000, set: 50_000 },
   challenges: { newIdentity: 0, perAddress: false, url: false, urlLifetime: 600, grant: 86_400, idle: 0, busy: 0, maxSurcharge: 8 },
-  indexModes: INDEX_MODES,
   purgeInterval: 60,
   heartbeat: 30,
 };
@@ -119,5 +118,7 @@ export function loadConfig(argv: string[] = process.argv.slice(2), env: NodeJS.P
   if (url) c.url = url;
   else if (!fromFile.url) c.url = `http://${c.host === '0.0.0.0' ? '127.0.0.1' : c.host}:${c.port}`;
   c.url = baseUrl(c.url);
+  for (const r of c.publish) if (r.authors !== undefined && !Array.isArray(r.authors)) throw new Error('publish: authors is an array of the identities let in');
+  checkRules(c.publish.map(({ authors: _, ...r }) => r));
   return c;
 }

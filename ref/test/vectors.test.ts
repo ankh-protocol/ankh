@@ -14,7 +14,8 @@ import { publishRequest } from '../src/publish.ts';
 import { checkDefinition, definitionBytes, kindOf, kinds, type Definition } from '../src/kinds.ts';
 import { validateRecord } from '../src/validate.ts';
 import { facetsOf, facetText, type Facet } from '../src/facets.ts';
-import type { Store } from '../src/store.ts';
+import { readInfo } from '../src/info.ts';
+import type { Store, StoreRule } from '../src/store.ts';
 import { buildVectors } from '../scripts/build-vectors.ts';
 import { newStore } from './helpers.ts';
 
@@ -165,7 +166,7 @@ test('publishing vectors answer the same, step by step', () => {
 test('challenge vectors answer the same, step by step (05 §4.1)', () => {
   const kv = read('keys.json');
   const qv = read('queries.json');
-  const store = newStore(() => Date.parse(qv.now), { work: qv.challengeWork });
+  const store = newStore(() => Date.parse(qv.now), { auth: readInfo(qv.relayInfo).auth as { work: number }, rules: readInfo(qv.relayInfo).publish as StoreRule[] });
   for (const e of [...kv.keyRecords, qv.judyKey]) store.put(e);
   assert.ok(qv.challenges.length >= 5);
   for (const step of qv.challenges) {

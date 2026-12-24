@@ -790,8 +790,9 @@ Standard serializes them, without a fragment; Nostr events, addresses and people
 3. Keep `published` from the version replaced (SHOULD).
 4. A version is **overwritten** if one that doesn't name it in `prev` becomes
    current in its place, or was current when it arrived. Relays MUST keep it
-   for at least 7 days from then, unless it's deleted, expires, or is named in
-   a `prev` that arrives: whoever overwrote it may not have seen it, and needs
+   for at least 7 days from then, unless it's deleted, expires, goes with
+   its address ([05 §5.1](05-relays.md#51-which-records-it-takes)), or is named
+   in a `prev` that arrives: whoever overwrote it may not have seen it, and needs
    it to merge.
 5. Other old versions MAY be kept.
 

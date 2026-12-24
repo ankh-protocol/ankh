@@ -74,7 +74,7 @@ type Refused =
 /** Who a request is from, or why its token is refused. */
 export type TokenResult = { ok: true; author: string; record: AnkhRecord; request?: BoundRequest } | Refused;
 
-export type AuthResult = TokenResult | { ok: false; code: 'challenge-required'; challenges: Challenge[]; message: string };
+export type AuthResult = TokenResult | { ok: false; code: 'restricted'; message: string } | { ok: false; code: 'challenge-required'; challenges: Challenge[]; message: string };
 
 /** A request's method, and what follows the service's URL in its own, as sent (12 §4). */
 export interface RequestLine {
@@ -140,6 +140,7 @@ export function checkBoundBody(bound: BoundRequest, body: Uint8Array): boolean {
 export function checkAuth(header: string | undefined, store: Store, url: string, request: RequestLine, o: { address?: string } = {}): AuthResult | undefined {
   const r = checkToken(header, { url, now: store.now(), request, keyRecords: (author, key) => store.backend.versions(formatAddress(author, KEY_KIND, key)) });
   if (!r?.ok) return r;
+  if (store.auth.identities && !store.auth.identities.includes(r.author)) return { ok: false, code: 'restricted', message: 'this relay lets in only some identities' };
   return store.challenge(r.record, 'auth', o.address) ?? r;
 }
 

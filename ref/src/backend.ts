@@ -100,6 +100,8 @@ export interface Backend {
    * alone. Undefined when it can't, and the Store reads the records.
    */
   count?(o: { where: Filter; versions: 'current' | 'all'; now: string }): { count: number; items?: string[] } | undefined;
+  /** The records held that were taken by a time, in milliseconds, in the order taken, as their `seq` has it (05 §2.2). The Store may delete them as they come. */
+  arrivedBy(time: number): Iterable<Row>;
   /** The highest `seq` it was ever given, even if that record is gone, or 0. */
   lastSeq(): number;
   /** Run `fn` so that what it writes is kept all together or not at all. */
@@ -261,6 +263,10 @@ export class MemoryBackend implements Backend {
       if (e) rows.push(this.records.get(e.id)!);
     }
     return { rows, sorted: false };
+  }
+
+  *arrivedBy(time: number): Iterable<Row> {
+    yield* [...this.records.values()].filter((r) => r.seq <= time * 1_000).sort((a, b) => a.seq - b.seq);
   }
 
   lastSeq(): number {

@@ -1,5 +1,5 @@
 {
-  "description": "Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with include (05 §2.9), as the ids of their records and of those included, in order; queries that are refused, asked anonymously, with the error; and counts (05 §2.6) over the same store; and requests to publish (05 §2.1): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the kinds 04 §7 lists and the index modes 04 §3.4 defines, with what the relay answers; and publishing into spaces (10 §6.1): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers; and challenges (05 §4.1): steps sent in order to another fresh store holding the same, asking the work in challengeWork, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query, page or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (10 §6.2) and of kinds with readers (05 §2.8); one without is anonymous.",
+  "description": "Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with include (05 §2.9), as the ids of their records and of those included, in order; queries that are refused, asked anonymously, with the error; and counts (05 §2.6) over the same store; and requests to publish (05 §2.1): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the kinds 04 §7 lists and the index modes 04 §3.4 defines, with what the relay answers; and publishing into spaces (10 §6.1): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers; and challenges (05 §4.1) and rules (05 §5.1): steps sent in order to another fresh store holding the same, of a relay whose information document is relayInfo, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query, page or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (10 §6.2) and of kinds with readers (05 §2.8); one without is anonymous.",
   "now": "2026-07-26T11:33:20.000Z",
   "queries": [
     {
@@ -4059,11 +4059,30 @@
     }
   ],
   "relay": "https://relay.example.com",
-  "challengeWork": {
-    "kinds": {
-      "bafkreihzvzxylwnhslrlzls4vhhp3jyfeacnldaecej5d33vunmvmd5wtu": 16,
-      "bafkreigajx7wow6ml5yhvoflkdngzhykrrisenvyulgjewzihcfn57dj44": 8
-    }
+  "relayInfo": {
+    "ankh": 1,
+    "auth": {
+      "work": 8
+    },
+    "publish": [
+      {
+        "where": {
+          "kind": "bafkreihzvzxylwnhslrlzls4vhhp3jyfeacnldaecej5d33vunmvmd5wtu"
+        },
+        "work": 16,
+        "maxBytes": 4096
+      },
+      {
+        "where": {
+          "kind": {
+            "$in": [
+              "bafkreighfywmsde5k5p6xnrh5kdxkv3w4e2gnhexfvqnenbojgn7i3bolm",
+              "bafkreifbdq77g7wbqjcvnlqveeajiztaop4vzpqoqjgvhpdqwgj57g6yzy"
+            ]
+          }
+        }
+      }
+    ]
   },
   "challenges": [
     {
@@ -4123,7 +4142,7 @@
       }
     },
     {
-      "name": "a deletion with 0 bits: taken, since deletions aren't challenged",
+      "name": "a deletion with 0 bits: taken, whatever the rules say, and not challenged",
       "request": "publish",
       "record": {
         "id": "bafkreigheitnh6pxwl3azgghvp3shsraafzs4me3zjcabt6u7jkm3dxdpi",
@@ -4142,6 +4161,54 @@
         "status": 201,
         "body": {
           "id": "bafkreigheitnh6pxwl3azgghvp3shsraafzs4me3zjcabt6u7jkm3dxdpi"
+        }
+      }
+    },
+    {
+      "name": "a profile, which no rule takes: refused",
+      "request": "publish",
+      "record": {
+        "id": "bafkreifbunw4an7564ritxmblxza35ag7dyqhyqh3hbiwmacv5vz5qmj3e",
+        "author": "did:key:uoCStKsBM_F9F_PrJcuCdW2-R6bLfbB375t6BIie08A0Oig",
+        "key": "bafkreibv2bytiaejmkcv2ekheq3o5j44wvtt3gqqsmfejoltyuvv2i63xy",
+        "kind": "bafkreicfgmrywtnd4pijjpsknsohqjxjmmpul6o6czpldaqkd2hb6exdim",
+        "published": "2026-07-26T11:18:20.000Z",
+        "updated": "2026-07-26T11:18:20.000Z",
+        "slot": "",
+        "body": {
+          "name": "Judy"
+        },
+        "sig": "OdeIa-7XM8cUvnRV2FQ8-rPE7c7kF_bHjQLFKnSBmFfDUKq1nBysXUO9grMnUeB7eC1JbeH4KFQt5g6BZK3DjxzX4MfFCUuPD3CkXeM9oYtqj6oWhJnykOexH4Nd8PVbOfzZ6gmKZW83bTeBU2FiCBydpUvgjl9aNm1RBX0B48OnBI_1K_JBFWaE1qUQ03ObzkQdj2yi8seyrByz6S-IlNc-S4dUM9ilqtMHO6zorMv3eR_Oq-_fv__QwQe8txLEIg2MdX-wqOZ5MI5j2egjXpwfdIX4pjRXwkq__ciNUxzlMepVUrztpwtTcDDK-scEJA87ON9NYAv0NTCZ91ctNzhS3NhcpNITImWOabVUlREubzjoyS08TeuTAzXZcp2Geiy4ENS9XmSeaSW1eqdTO0zyu_Hfpl2ZHrZuoRZF7dTxIBy-M50shrIRAeDtZGoJCWSeXDAqTuXHQ_oROoyyDuLE8cl9wiLmuxAjjQX7tpAuj7CX97TRrm5I40MxZWIpFdDj7You2SvRpG_Pb6k-QLzrWRt65Er1OwluuPzhigHvoqguVMeQaqX6bEOi4mMxzpvhQZL09OukXgqX5T8vbImIw3y3u8dKyfJttjWvJJSJM-hBkznFt2JI8G5iUpcYe826XSV4GNXvbwI7MXnCYnQt22j2KJxpYnftP2GuWrVxquvHfWMhx3msh8jJV-st1uZkIT0ddFdKIm5ZiFPqCQeU8baNvCcClrJF1RDsvc9CMkTfwrLkEHYqz3dAuy5iSaltEJLJW1Kl8m2Uv3d0824Iy3jr4NLkFSTmIg9bFKjpxo4fjl0SvrbGSxBa7AtXvEINFFHIRp4kL3BM9tiTu1Ntt4VBOL9QVkQG7chdKagAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "status": 403,
+        "body": {
+          "error": "refused",
+          "message": "none of this relay's rules takes this record"
+        }
+      }
+    },
+    {
+      "name": "a post over the 4,096 bytes its rule allows: too large, before any challenge",
+      "request": "publish",
+      "record": {
+        "id": "bafkreighxefoppqyxd3736e5xi4w52s4axtptkfjustmdttem4glpia6n4",
+        "author": "did:key:uoCStKsBM_F9F_PrJcuCdW2-R6bLfbB375t6BIie08A0Oig",
+        "key": "bafkreibv2bytiaejmkcv2ekheq3o5j44wvtt3gqqsmfejoltyuvv2i63xy",
+        "kind": "bafkreihzvzxylwnhslrlzls4vhhp3jyfeacnldaecej5d33vunmvmd5wtu",
+        "published": "2026-07-26T11:20:00.000Z",
+        "updated": "2026-07-26T11:20:00.000Z",
+        "slot": "wx4qp7bnm2cke",
+        "body": {
+          "content": "Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. "
+        },
+        "sig": "OR5tIFtN72espTddyAaWJPLxOtyvrfVm7P-HVYjoWy7BmvoXrTCYa6f7w6lZh3DrWt05ZKdonWkPTlF91BQqBlLXiuSTeezZrvd1q4k1KjAuF1c_P-JwKDJdoprJLRTouJnAX5yZWkkJQlsZztbSp1cmTKnRBnL2kd5gGkRSK9FIBvSzR-mw07zIbU6LR5oefaXpSp9AUG7NorvT43MgtSgf-Ng1skkcNqOXY4wsJkrVxxp0WZKhmptX9-m5dNnXMi73f7Py6ArRXyBxp1SaqKjLNKtxKZVO1wtkQ607fAKFHyzr4xja5uYtfXNoVmtn0W7ClecHKWFY0Jbto9oqjKF4ehYE0lscXiXQbtJLHGC0CGwBEGC4phHbleBJvb48RU3ZrmyXaIHczeRnvz1DZNPa79f9a46wJrssTCUtiUGQypddglwqHQfiPTbEnX0bm1mhsbBvUv6CxHPRpPZYvhQG6vNsqDv6Zum0vpbNaWqyFBpyZeOYoGlGVzaQya2Kj76tBB06OUnlZ31Oc3OYyw4n8wsUwj9Wexl_s11wkX7cxojZ9HHmK3xk1TKd9TfsGlRNIpZYfOJnnDi696JK-be3UySBJsojCMJYHwkqvX8zJUqrSa7jNbz1nSCdI8vJED08_FWLlFYcrm1BFE1V8mzU2Vwd5_KYN04NDHxZnr89Jrmspf3aVrYoprIjTFPHizyrGqfZVUibh6jTwxiUbpJkMdWbsx-GRDYQS4x-QRZZmph8mUVv9yg1kThBkH37KJ0ybOT9VYvC2YUeKTzB2tFu7EFs_W7fVhG-1Eyv2o-DO0CDkm_kwqKpsVNl2dKmK5NkWQXGtssWsaqwEDxom_T3qlQFAzeoEqDsNclbGf5AAAAAAAAAAAAA"
+      },
+      "expected": {
+        "status": 413,
+        "body": {
+          "error": "too-large",
+          "message": "such records are at most 4096 bytes in canonical form"
         }
       }
     },

@@ -1399,7 +1399,8 @@ function keyVectors() {
 
   // Challenges (05 §4.1): a relay asking 16 bits of posts, and 8 of requests, as auth records' work.
   const gatedNow = T0 + 20_000_000_000;
-  const gated = new Store(() => gatedNow, { work: { kinds: { [K.post]: 16, [AUTH_KIND]: 8 } } });
+  const gatedInfo = { ankh: 1, auth: { work: 8 }, publish: [{ where: { kind: K.post }, work: 16, maxBytes: 4_096 }, { where: { kind: { $in: [KEY_KIND, K.article] } } }] };
+  const gated = new Store(() => gatedNow, { auth: gatedInfo.auth, rules: gatedInfo.publish });
   for (const e of [...keyRecords, judyKey]) gated.put(e);
   const judyPost = (o: { nonce?: number; work?: number }) =>
     createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.post, updated: at(19_999_000_000), slot: 'wx4qp7bnm2ckd', ...o, body: { content: 'Worth the wait.' } });
@@ -1417,7 +1418,9 @@ function keyVectors() {
   const challenges = [
     publishStep(`a post with ${workOf(lazyPost.id)} bits of work, to a relay asking 16 of posts: a work challenge naming it`, lazyPost),
     publishStep(`the post remade with ${workOf(judyPost({ work: 16 }).id)} bits: taken`, judyPost({ work: 16 })),
-    publishStep(`a deletion with ${workOf(judyDeletesLazily.id)} bits: taken, since deletions aren't challenged`, judyDeletesLazily),
+    publishStep(`a deletion with ${workOf(judyDeletesLazily.id)} bits: taken, whatever the rules say, and not challenged`, judyDeletesLazily),
+    publishStep('a profile, which no rule takes: refused', createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.profile, slot: '', updated: at(19_999_100_000), body: { name: 'Judy' } })),
+    publishStep('a post over the 4,096 bytes its rule allows: too large, before any challenge', createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.post, updated: at(19_999_200_000), slot: 'wx4qp7bnm2cke', body: { content: 'Long. '.repeat(500) } })),
     authStep(`an auth record with ${workOf(lazyAuth.id)} bits of work, to a relay asking 8 of requests: a work challenge naming it`, lazyAuth),
     authStep(`the auth record remade with ${workOf(judyAuth({ work: 8 }).id)} bits: the request is Judy's`, judyAuth({ work: 8 })),
   ];
@@ -1437,7 +1440,7 @@ function keyVectors() {
     },
     queriesFile: {
       description:
-        'Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with include (05 §2.9), as the ids of their records and of those included, in order; queries that are refused, asked anonymously, with the error; and counts (05 §2.6) over the same store; and requests to publish (05 §2.1): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the kinds 04 §7 lists and the index modes 04 §3.4 defines, with what the relay answers; and publishing into spaces (10 §6.1): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers; and challenges (05 §4.1): steps sent in order to another fresh store holding the same, asking the work in challengeWork, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query, page or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (10 §6.2) and of kinds with readers (05 §2.8); one without is anonymous.',
+        'Queries (05 §2.2–2.3) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with include (05 §2.9), as the ids of their records and of those included, in order; queries that are refused, asked anonymously, with the error; and counts (05 §2.6) over the same store; and requests to publish (05 §2.1): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the kinds 04 §7 lists and the index modes 04 §3.4 defines, with what the relay answers; and publishing into spaces (10 §6.1): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and as the identity in as (authenticated, 05 §4) or anonymously, with what the relay answers; and challenges (05 §4.1) and rules (05 §5.1): steps sent in order to another fresh store holding the same, of a relay whose information document is relayInfo, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query, page or count with as is asked by that identity, authenticated (05 §4), which decides what it may read in spaces (10 §6.2) and of kinds with readers (05 §2.8); one without is anonymous.',
       now: at(20_000_000_000),
       queries,
       answers,
@@ -1448,7 +1451,7 @@ function keyVectors() {
       requests,
       publishing,
       relay: VECTOR_RELAY,
-      challengeWork: { kinds: { [K.post]: 16, [AUTH_KIND]: 8 } },
+      relayInfo: gatedInfo,
       challenges,
     },
   };

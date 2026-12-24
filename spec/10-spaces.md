@@ -223,9 +223,9 @@ deletions. A space record published later restarts it empty.
 
 ## 6. What relays do
 
-Every relay supports spaces ([05 §7](05-relays.md#7-what-every-relay-supports))
-and lists `space` among accepted members
-([05 §5](05-relays.md#5-relay-information)). It decides access from the space
+Every relay supports spaces ([05 §7](05-relays.md#7-what-every-relay-supports)),
+though its rules may take few records in them, or none
+([05 §5.1](05-relays.md#51-which-records-it-takes)). It decides access from the space
 record, member records and deletions it holds, at each request, asking no
 other relay.
 

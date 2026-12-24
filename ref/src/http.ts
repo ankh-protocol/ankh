@@ -14,7 +14,7 @@ export const ERROR_STATUS = {
   'key-expired': 403,
   future: 403,
   'challenge-required': 403,
-  'kind-refused': 403,
+  refused: 403,
   'key-missing': 409,
   'space-missing': 409,
   'not-found': 404,

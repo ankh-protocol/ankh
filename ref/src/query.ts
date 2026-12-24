@@ -143,6 +143,8 @@ export type Answer = { id: string; meta?: Meta } & Record<string, unknown>;
 
 /** A relay's limits on queries (05 §2.4, §5). */
 export interface QueryLimits {
+  /** Operators in all of a query's filters, a value compared by itself counting as one (05 §5.2). */
+  maxConditions: number;
   maxQueryValues: number;
   maxSubqueryDepth: number;
   maxSubqueries: number;
@@ -152,6 +154,7 @@ export interface QueryLimits {
 }
 
 export const DEFAULT_LIMITS: QueryLimits = {
+  maxConditions: 100,
   maxQueryValues: 1_000,
   maxSubqueryDepth: 2,
   maxSubqueries: 4,
@@ -219,6 +222,7 @@ interface Check {
   meta: MetaFields;
   depth: number;
   subqueries: { count: number };
+  conditions: { count: number };
   /** A filter on one record by itself (04 §3.3): no `$text`, `$prefix`, subqueries or `meta` but `meta.deletes`. */
   standalone?: boolean;
 }
@@ -228,8 +232,14 @@ function checkValue(field: string, op: string, v: unknown): void {
   if (TIMESTAMP_FIELDS.has(field) && !isTimestamp(v)) fail('invalid', `${field}: compare it with a timestamp`);
 }
 
+/** Count an operator (05 §5.2). Filters nest only by operators, so this bounds how deep they go too. */
+function countCondition(c: Check): void {
+  if (++c.conditions.count > c.limits.maxConditions && !c.standalone) fail('unsupported', `more than ${c.limits.maxConditions} conditions`);
+}
+
 function checkOperators(field: string, ops: Record<string, unknown>, c: Check, inElement: boolean): void {
   for (const [op, v] of Object.entries(ops)) {
+    countCondition(c);
     switch (op) {
       case '$eq':
       case '$ne':
@@ -290,11 +300,13 @@ function checkFilter(f: unknown, c: Check, inElement = false, top = false): void
   if (!isObject(f)) fail('invalid', 'a filter is an object');
   for (const [k, v] of Object.entries(f)) {
     if (LOGIC.has(k)) {
+      countCondition(c);
       if (!Array.isArray(v) || v.length === 0) fail('invalid', `${k} takes a non-empty array of filters`);
       v.forEach((x) => checkFilter(x, c, inElement));
       continue;
     }
     if (k === '$text') {
+      countCondition(c);
       if (c.standalone) fail('invalid', 'a filter on one record has no $text');
       if (!top) fail('invalid', '$text goes at the top level of where, not in a subquery or $and, $or, $nor or $elemMatch');
       if (typeof v !== 'string') fail('invalid', '$text takes text');
@@ -309,6 +321,7 @@ function checkFilter(f: unknown, c: Check, inElement = false, top = false): void
       }
       checkOperators(k, v, c, inElement);
     } else {
+      countCondition(c);
       checkValue(k, '$eq', v);
     }
   }
@@ -436,7 +449,7 @@ export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, met
     if (!['where', 'sort', 'limit', 'versions', 'fields', 'accept', 'include'].includes(k)) fail('invalid', `unknown query member ${k}`);
   }
   if ('accept' in q) checkAccept(q.accept);
-  const c: Check = { limits, meta, depth: 0, subqueries: { count: 0 } };
+  const c: Check = { limits, meta, depth: 0, subqueries: { count: 0 }, conditions: { count: 0 } };
   checkFilter(q.where, c, false, true);
   if ('sort' in q) {
     if (!isObject(q.sort) || Object.keys(q.sort).length !== 1) fail('invalid', 'sort names one field');
@@ -471,7 +484,7 @@ export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, met
  * record and its kind's definition. Throws `invalid:`.
  */
 export function checkRecordFilter(f: unknown): Filter {
-  checkFilter(f, { limits: DEFAULT_LIMITS, meta: {}, depth: 0, subqueries: { count: 0 }, standalone: true }, false, true);
+  checkFilter(f, { limits: DEFAULT_LIMITS, meta: {}, depth: 0, subqueries: { count: 0 }, conditions: { count: 0 }, standalone: true }, false, true);
   return f as Filter;
 }
 

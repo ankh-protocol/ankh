@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import * as zlib from 'node:zlib';
-import { AUTH_KIND, authHeader, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, KEY_KIND, kindOf, MEMBER_KIND, MESSAGE_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, SPACE_KIND, STANDARD_DEFINITIONS, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
+import { authHeader, readInfo, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, KEY_KIND, kindOf, MEMBER_KIND, MESSAGE_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, SPACE_KIND, STANDARD_DEFINITIONS, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
 import { at, K, makeIdentity, record, T0, testKinds, text, type TestIdentity } from '../../ref/test/helpers.ts';
 import { createRelay, type Relay } from '../src/server.ts';
 
@@ -82,9 +82,11 @@ test('the information document, CORS, preflights, and endpoints that aren\'t the
     const info = await r.call('/info');
     assert.equal(info.status, 200);
     assert.equal(info.headers.get('access-control-allow-origin'), '*');
-    assert.equal(info.body.countHll, true);
-    assert.ok((info.body.members as string[]).includes('space'));
-    assert.deepEqual(info.body.accept, { did: ['key'], root: ['slhdsa-sha2-128s-pub'], alg: ['falcon-512-pub'], cid: ['raw/sha2-256'] });
+    assert.equal(readInfo(info.body).limits.maxLimit, 500);
+    // Only what differs from every other relay: it takes everything, and asks nothing.
+    assert.deepEqual(info.body.auth, {});
+    assert.deepEqual(info.body.publish, [{ where: {}, history: 'forever' }, { where: { space: { $exists: true } }, history: 'forever' }]);
+    for (const m of ['accept', 'meta', 'features', 'operator']) assert.ok(!(m in info.body), m);
     const pre = await r.call('/query', { method: 'OPTIONS' });
     assert.equal(pre.status, 204);
     assert.match(pre.headers.get('access-control-allow-headers')!, /Authorization/);
@@ -274,12 +276,38 @@ test('authentication: spaces read only by members, answers to authenticated requ
 });
 
 test('a relay whose reads need authentication takes key records without it (05 §3.1)', async () => {
-  const r = await start({ people: [], config: { limits: { authRequired: true } as never } });
+  const r = await start({ people: [], config: { auth: { read: true } } });
   try {
     assert.equal((await r.publish(kim.issue(0))).status, 201);
     const q = { where: { kind: K.statement } };
     assert.equal((await r.query(q)).status, 401);
     assert.equal((await r.query(q, { as: kim })).status, 200);
+  } finally {
+    await r.close();
+  }
+});
+
+test('rules for records, whose lists of who is let in /info keeps to itself; and a query over maxQueryBytes (05 §5)', async () => {
+  const publish = [{ where: { kind: KEY_KIND } }, { where: { kind: K.statement }, authors: [kim.identity], maxBytes: 4_000, keep: 30 }];
+  const r = await start({ people: [kim, lev], config: { publish, auth: { identities: [kim.identity] }, limits: { maxQueryBytes: 1_000 } as never } });
+  try {
+    const info = await r.call('/info');
+    assert.deepEqual(info.body.publish, [{ where: { kind: KEY_KIND }, history: 'forever' }, { where: { kind: K.statement }, authors: 'restricted', maxBytes: 4_000, keep: 30, history: 'forever' }]);
+    assert.deepEqual(info.body.auth, { identities: 'restricted' });
+    assert.ok(!JSON.stringify(info.body).includes(kim.identity));
+    const answer = async (e: AnkhRecord) => {
+      const { status, body } = await r.publish(e);
+      return [status, body.error];
+    };
+    assert.deepEqual(await answer(post(kim, 'hi')), [201, undefined]);
+    assert.deepEqual(await answer(post(lev, 'hi')), [403, 'restricted']);
+    assert.deepEqual(await answer(post(kim, 'x'.repeat(4_000))), [413, 'too-large']);
+    assert.deepEqual(await answer(record(kim, { kind: K.follow, slot: lev.identity, at: 1, body: {} })), [403, 'refused']);
+    const q = { where: { kind: K.statement } };
+    assert.equal((await r.query(q, { as: kim })).status, 200);
+    assert.deepEqual([(await r.query(q, { as: lev })).status, (await r.query(q, { as: lev })).body.error], [403, 'restricted']);
+    const long = await r.call('/query', { method: 'POST', body: JSON.stringify({ where: { 'body.topics': { $in: Array.from({ length: 200 }, (_, i) => `topic-${i}`) } } }) });
+    assert.deepEqual([long.status, long.body.error], [413, 'too-large']);
   } finally {
     await r.close();
   }
@@ -341,7 +369,7 @@ test('challenges: work on auth records, a url challenge polled as JSON and finis
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
   const relay = createRelay(
-    { port, url, database: join(dir, `${port}.db`), work: { kinds: { [AUTH_KIND]: 10 } }, challenges: { perAddress: true, url: true, grant: 3_600, idle: 1_800 } },
+    { port, url, database: join(dir, `${port}.db`), auth: { work: 10 }, challenges: { perAddress: true, url: true, grant: 3_600, idle: 1_800 } },
     () => now,
   );
   await relay.listen();
@@ -349,7 +377,8 @@ test('challenges: work on auth records, a url challenge polled as JSON and finis
   const auth = (who: TestIdentity, work?: number) => ({ Authorization: authHeader(createAuth({ author: who.identity, signer: who.signing(0), url, now, work })) });
   try {
     const info = await r.call('/info');
-    assert.deepEqual(info.body.challenges, ['work', 'url']);
+    assert.deepEqual(info.body.auth, { work: 10, challenges: ['work', 'url'] });
+    assert.deepEqual((info.body.publish as { challenges?: string[] }[])[0]!.challenges, ['work', 'url'], 'of key records');
     // Each identity made from this address costs a bit more than the last.
     assert.equal((await r.publish(kim.issue(0))).status, 201);
     const lev0 = lev.issue(0);
@@ -400,7 +429,7 @@ test('challenges: work on auth records, a url challenge polled as JSON and finis
 test('under load every work challenge asks a bit more (05 §4.3)', async () => {
   const r = await start({ people: [kim], config: { challenges: { busy: 1, maxSurcharge: 4 } } });
   try {
-    assert.deepEqual((await r.call('/info')).body.challenges, ['work']);
+    assert.deepEqual((await r.call('/info')).body.auth, { challenges: ['work'] });
     // A request was in flight since the last check: busy, at a request at once.
     assert.equal(r.relay.checkLoad(), 1);
     let auth = createAuth({ author: kim.identity, signer: kim.signing(0), url: r.url, now: NOW });

@@ -80,7 +80,7 @@ test('nonce is an integer from 0 to 2^53 - 1, covered by the id', () => {
 });
 
 test('a relay that asks for work refuses records with less, says how much, and takes them once done', () => {
-  const s = storeWith(T0 + 1_000_000, [ivy], { work: { default: 0, kinds: { [K.statement]: 10 } } });
+  const s = storeWith(T0 + 1_000_000, [ivy], { rules: [{ where: { kind: K.statement }, work: 10 }, { where: {} }] });
   let lazy = record(ivy, { at: 1, body: text('cheap') });
   for (let n = 0; workOf(lazy.id) >= 10; n++) lazy = record(ivy, { at: 1, body: text('cheap'), nonce: n });
   const { status, body } = publishResponse(lazy.id, s.publish(lazy));
@@ -89,9 +89,8 @@ test('a relay that asks for work refuses records with less, says how much, and t
   const challenges = [{ type: 'work' as const, id: lazy.id, bits: 10 }];
   assert.deepEqual(body, { error: 'challenge-required', message: 'this relay asks for 10 bits of work', challenges } satisfies ErrorBody);
   assert.deepEqual(s.publish(record(ivy, { at: 1, body: text('cheap'), work: challenges[0]!.bits })), { ok: true });
-  // Kinds it doesn't name get the default: none here.
+  // The next rule asks none.
   assert.deepEqual(s.publish(record(ivy, { slot: 'a', at: 2 })), { ok: true });
-  assert.equal(s.workFor(K.article), 0);
 });
 
 test('meta.work finds records by their work, read from their ids; the nonce can\'t be queried', () => {

@@ -19,7 +19,6 @@ import {
   isObject,
   KEY_KIND,
   NOBODY,
-  MEMBERS,
   parseQueryString,
   publishResponse,
   queryTarget,
@@ -29,6 +28,7 @@ import {
   type BoundRequest,
   type ErrorBody,
   type LiveQuery,
+  type RelayInfo,
   type Response,
   wantsStatus,
   wantsStream,
@@ -41,8 +41,6 @@ const ENCODINGS = ['zstd', 'br', 'gzip'] as const;
 type Encoding = (typeof ENCODINGS)[number];
 /** Responses smaller than this go uncompressed. */
 const COMPRESS_FROM = 1_024;
-/** The longest query body taken, in bytes. */
-const MAX_QUERY_BYTES = 1 << 20;
 /** How long a found record by id may be cached, in seconds: a year, unless it expires sooner. */
 const LONG = 31_536_000;
 const HOUR = 3_600_000;
@@ -174,7 +172,6 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     return times.length;
   };
   const gate = new Gatekeeper(now, {
-    work: c.work,
     newIdentity: c.challenges.newIdentity,
     extra: (a) => (c.challenges.perAddress && a.record.kind === KEY_KIND && !a.known && a.address !== undefined ? madeFrom(a.address) : 0),
     url: c.challenges.url ? { base: `${c.url}/challenges`, lifetime: c.challenges.urlLifetime * 1000, grant: c.challenges.grant * 1000 } : undefined,
@@ -190,7 +187,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     peak = inFlight;
     return gate.adjust(busy);
   }
-  const store = new Store(now, { backend, indexModes: c.indexModes, work: c.work, gate, maxRead: c.maxRead });
+  const store = new Store(now, { backend, rules: c.publish, auth: c.auth, gate, maxRead: c.maxRead });
   /** When each identity last authenticated or published, so the idle can be dropped (05 §4.2). */
   const used = new Map<string, number>();
   const use = (author: string) => {
@@ -204,34 +201,30 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   const bound = new WeakMap<IncomingMessage, BoundRequest>();
   const refuseAuth = (message: string) => new Refusal(errorResponse('auth-required', message), { 'WWW-Authenticate': 'Ankh' });
 
-  const info = {
+  /** The types of challenge the relay may ask of what is asked this much work; `making`, if it may make an identity (05 §4.2). */
+  const mayAsk = (work = 0, making = false): { challenges?: string[] } => {
+    const asks = work > 0 || c.challenges.busy > 0 || (making && (c.challenges.newIdentity > 0 || c.challenges.perAddress));
+    return asks ? { challenges: ['work', ...(c.challenges.url ? ['url'] : [])] } : {};
+  };
+  const { identities, ...auth } = c.auth;
+  const info: RelayInfo = {
+    ankh: 1,
     name: c.name,
     description: c.description,
-    software: 'https://github.com/ankh-protocol/ankh/tree/main/relay',
-    version: '0.0.0',
-    ankh: 1,
-    limits: {
-      maxRecordBytes: c.limits.maxRecordBytes,
-      maxDefinitionBytes: c.limits.maxDefinitionBytes,
-      defaultLimit: c.limits.defaultLimit,
-      maxLimit: c.limits.maxLimit,
-      maxSubscriptions: c.limits.maxSubscriptions,
-      maxQueryValues: c.limits.maxQueryValues,
-      maxSubqueryDepth: c.limits.maxSubqueryDepth,
-      maxSubqueries: c.limits.maxSubqueries,
-      maxSubqueryValues: c.limits.maxSubqueryValues,
-      maxIncludes: c.limits.maxIncludes,
-      maxIncluded: c.limits.maxIncluded,
-      authRequired: c.limits.authRequired,
-    },
-    ...(c.work ? { work: c.work } : {}),
-    challenges: [...(c.work || c.challenges.newIdentity > 0 || c.challenges.perAddress || c.challenges.busy > 0 ? ['work'] : []), ...(c.challenges.url ? ['url'] : [])],
-    countHll: true,
-    indexModes: [...c.indexModes],
-    keepsVersions: true,
-    members: [...MEMBERS],
-    accept: store.supports,
-    kinds: 'any',
+    ...(c.icon ? { icon: c.icon } : {}),
+    ...(c.operator ? { operator: c.operator } : {}),
+    ...(c.contact ? { contact: c.contact } : {}),
+    ...(c.terms ? { terms: c.terms } : {}),
+    software: { url: 'https://github.com/ankh-protocol/ankh/tree/main/relay', version: '0.0.0' },
+    limits: c.limits,
+    auth: { ...auth, ...(identities ? { identities: 'restricted' } : {}), ...mayAsk(auth.work) },
+    // It drops no version but with its address, so it keeps them as long as it keeps that.
+    publish: c.publish.map(({ authors, ...rule }) => ({
+      ...rule,
+      ...(authors ? { authors: 'restricted' as const } : {}),
+      ...mayAsk(rule.work, typeof rule.where.kind !== 'string' || rule.where.kind === KEY_KIND),
+      history: 'forever',
+    })),
   };
 
   /** Who a request is made by (05 §4): an identity, or undefined if anonymous. Throws a refusal for a bad auth record. */
@@ -239,7 +232,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     const header = req.headers.authorization;
     if (header === undefined) {
       // Key records are published without it, or no one could authenticate (05 §3.1).
-      if (reading && c.limits.authRequired) throw refuseAuth('this relay needs requests authenticated');
+      if (reading && c.auth.read) throw refuseAuth('this relay needs requests authenticated');
       return undefined;
     }
     const line = { method: req.method ?? '', target: (req.url ?? '').slice(new URL(c.url).pathname.replace(/\/$/, '').length) };
@@ -311,7 +304,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     if (req.method === 'GET' || req.method === 'HEAD') return parseQueryString(search);
     const after = /^after=([A-Za-z0-9._~-]+)$/.exec(search)?.[1];
     if (search !== '' && after === undefined) throw refuse('invalid', `a query sent with ${req.method} takes only after in its URL`);
-    const query = await readBody(req, MAX_QUERY_BYTES);
+    const query = await readBody(req, c.limits.maxQueryBytes);
     return after === undefined ? { query } : { query, after };
   }
 
@@ -603,6 +596,14 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
 
   /** When identities were last looked at for dropping: at most hourly, since it reads every key record. */
   let swept = 0;
+  let aged = 0;
+  /** Drop the records kept as long as their rules say (05 §5.1): at most hourly, since it reads every one older than the shortest `keep`. */
+  function dropOld(): void {
+    if (now() - aged < HOUR) return;
+    aged = now();
+    store.dropOld();
+  }
+
   /** Drop identities with nothing but key records here, unused for `idle` seconds (05 §4.2). */
   function dropIdle(force = false): string[] {
     if (c.challenges.idle <= 0 || (!force && now() - swept < HOUR)) return [];
@@ -630,6 +631,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
       new Promise((resolve) => {
         purge = setInterval(() => {
           backend.purgeExpired(timestamp(now()));
+          dropOld();
           dropIdle();
         }, c.purgeInterval * 1000);
         purge.unref();

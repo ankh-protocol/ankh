@@ -341,7 +341,7 @@ export function timestamp(ms: number): string {
   return s;
 }
 
-/** Size of an object's canonical form, for a relay's maxRecordBytes (05 §5). */
+/** Size of an object's canonical form, for a relay's maxRecordBytes (05 §5.2). */
 export function byteLength(obj: unknown): number {
   return utf8(canonical(obj)).length;
 }

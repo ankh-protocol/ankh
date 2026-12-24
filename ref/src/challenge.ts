@@ -19,12 +19,6 @@ export type Challenge =
 /** What a `url` challenge answers as JSON (05 §4.1). */
 export type ChallengeStatus = 'pending' | 'done' | 'expired';
 
-/** What a relay asks in work, as its information document gives it (05 §5). */
-export interface WorkRequirement {
-  default?: number;
-  kinds?: Record<string, number>;
-}
-
 /** What is being asked of: a record being published, or the auth record of a request (05 §4). */
 export interface Asking {
   /** The record published, or the auth record. */
@@ -32,6 +26,8 @@ export interface Asking {
   /** Who is asked: the record's author, or for a record by nobody, the identity the request authenticates as (05 §2.1). */
   identity: string;
   request: 'publish' | 'auth';
+  /** The least work asked of it, by the rule it goes by, or of requests (05 §5). */
+  work: number;
   /** Whether the store holds a key record of the identity asked (05 §4.2). */
   known: boolean;
   /** Where the request came from, for limits by network address (05 §4.2). */
@@ -45,9 +41,7 @@ export interface Gate {
 }
 
 export interface GatekeeperOptions {
-  /** The least work asked (05 §5): of requests, the `auth` kind's. */
-  work?: WorkRequirement;
-  /** Bits asked, on top of `work`, of a key record of an identity the store doesn't know (05 §4.2). */
+  /** Bits asked, on top of the least, of a key record of an identity the store doesn't know (05 §4.2). */
   newIdentity?: number;
   /** More bits the relay asks of this request: for its network address, say. */
   extra?: (a: Asking) => number;
@@ -73,7 +67,7 @@ interface Open {
 }
 
 /**
- * A gate that asks work, by kind, more of new identities and under load,
+ * A gate that asks the least work the relay's rules say, more of new identities and under load,
  * taking for 10 minutes what it asked of an identity before, and offers a
  * page to finish instead: what the reference relay asks.
  */
@@ -96,16 +90,10 @@ export class Gatekeeper implements Gate {
     this.options = options;
   }
 
-  /** The least work asked of a record of a kind (05 §5). */
-  floor(kind: string): number {
-    const w = this.options.work ?? {};
-    return w.kinds?.[kind] ?? w.default ?? 0;
-  }
-
   /** The bits asked of this record now. */
   bits(a: Asking): number {
     const fresh = a.record.kind === KEY_KIND && !a.known ? (this.options.newIdentity ?? 0) : 0;
-    return this.floor(a.record.kind) + fresh + (this.options.extra?.(a) ?? 0) + this.extraForLoad;
+    return a.work + fresh + (this.options.extra?.(a) ?? 0) + this.extraForLoad;
   }
 
   /** The bits load adds now (05 §4.3). */

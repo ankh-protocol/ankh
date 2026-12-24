@@ -121,7 +121,8 @@ test('meta.deletes is what a record deletes, by whichever kind, and finds it (05
 test('only the kind deletion goes unchallenged: another that deletes may carry anything (05 §4.1)', () => {
   const s = store();
   const target = record(gina, { body: text('x') });
-  const asks = storeWith(NOW, [], { work: { default: 20 }, gate: { challenge: ({ record: e }: { record: AnkhRecord }) => [{ type: 'work', id: e.id, bits: 20 }] } as never });
+  const asks = storeWith(NOW, [], { gate: { challenge: ({ record: e }: { record: AnkhRecord }) => [{ type: 'work', id: e.id, bits: 20 }] } as never });
+  asks.put(gina.issue(0));
   assert.equal(asks.challenge(record(gina, { kind: DELETION_KIND, body: { ids: [target.id] } }), 'publish'), undefined);
   assert.equal(asks.challenge(correction(gina, 1, target.id), 'publish')?.code, 'challenge-required');
   assert.equal(s.isDeletion(correction(gina, 1, target.id)), true);

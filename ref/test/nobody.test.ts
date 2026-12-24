@@ -132,8 +132,8 @@ test('a relay takes a record by nobody from an authenticated request, and limits
 test('challenges for a record by nobody are asked of the request\'s identity, and what one passes lets only it through (05 §4.1)', () => {
   let now = NOW;
   const MINUTE = 60_000;
-  const gate = new Gatekeeper(() => now, { work: { kinds: { [WRAP_KIND]: 10 } }, url: { base: 'https://relay.example.com/challenges', lifetime: 10 * MINUTE, grant: 60 * MINUTE } });
-  const s = storeWith(() => now, [ivy, jon, eve], { gate });
+  const gate = new Gatekeeper(() => now, { url: { base: 'https://relay.example.com/challenges', lifetime: 10 * MINUTE, grant: 60 * MINUTE } });
+  const s = storeWith(() => now, [ivy, jon, eve], { gate, rules: [{ where: { kind: WRAP_KIND }, work: 10 }, { where: {} }] });
   const cheap = (label: string) => {
     for (let n = 0; ; n++) {
       const w = wrap(ivy.identity, label, { nonce: n });

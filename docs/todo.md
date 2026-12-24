@@ -62,6 +62,12 @@ can add later isn't on it.
   ([09 §2](../spec/09-channels.md#2-the-channel-message-kind)). If a request
   could carry several `auth` records, and read as any of them, one would do.
   Which would then be challenged, limited, or taken as who publishes?
+- **Queries that read too much.** A relay may refuse only what's over a limit it
+  lists ([05 §5.2](../spec/05-relays.md#52-limits)), but a subquery or a count
+  within them can match millions of records, and neither can be cut short. The
+  reference relay refuses those that read over 50,000, which nothing allows. A
+  limit on records read means little to a client. Estimates would do for
+  counts, but not for subqueries.
 - **One order for the whole relay?** `meta.seq` only goes up, across all a
   relay stores ([05 §2.2](../spec/05-relays.md#22-queries)). That's simple on
   one server. On many, each write waits for all to agree on a number. An order

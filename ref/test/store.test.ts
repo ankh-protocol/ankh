@@ -165,15 +165,6 @@ test('a definition is refused unless its bytes hash to the kind and are a valid 
   assert.deepEqual(error(put(rawCid(latin1), latin1)), ['invalid', 'the bytes aren\'t JSON']);
 });
 
-test('a store may refuse kinds it doesn\'t want, with kind-refused', () => {
-  const s = storeWith(T0 + 1_000_000, [erin], { takesKind: (kind) => kind !== kindOf(widget) });
-  const widget: Definition = { name: 'widget', storage: 'regular', body: { type: 'object', fields: { content: { type: 'string' } } } };
-  const e = ev({ kind: kindOf(widget), body: { content: 'x' } });
-  assert.deepEqual(publishResponse(e.id, s.receive({ record: e, definitions: [widget] })), { status: 403, body: { error: 'kind-refused', message: 'this relay doesn\'t take this kind' } });
-  assert.equal(s.definition(kindOf(widget)), undefined);
-  assert.deepEqual(s.receive(publishRequest(ev({ body: text('hi') }), testKinds)), { ok: true });
-});
-
 test('modes the store doesn\'t support are left out of a kind\'s indexes, and the answers to its records say so', () => {
   const s = storeWith(T0 + 1_000_000, [erin], { indexModes: ['exact', 'text'] });
   const place: Definition = {

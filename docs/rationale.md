@@ -872,6 +872,42 @@ cost is unbounded and it can't be kept live.
 The cost: a relay is harder to write. Libraries and a conformance suite pay
 it once. Rejected: optional features.
 
+### `/info` says only what differs
+
+**A relay's document has what it adds and what it asks. What every relay does
+isn't in it** ([05 §5](../spec/05-relays.md#5-relay-information)).
+
+- A list of what's supported invites leaving things out of it. NIP-11's
+  `supported_nips` is the menu that made Nostr's extras optional.
+- With defaults for everything, `{"ankh": 1}` is a whole document, and a
+  client has one case, not one for "absent" too.
+- `features` is for what comes after: later documents' by name, others' by
+  URL, so two can't take one name. Their settings go with them, so new ones
+  need no change to `/info`.
+- Every limit a relay refuses by is listed, with a floor. A limit that isn't
+  can't be told from a relay that's broken.
+
+**Rules for records are filters** ([05 §5.1](../spec/05-relays.md#51-which-records-it-takes)).
+
+- What a relay asks depends on the record: its kind, its author, its topic,
+  whether it's in a space. A member for each, as `kinds`, or work by kind,
+  can't be combined, and each new policy would need another.
+- Clients and signers have the filters already, for a key's `allow`, which are
+  decided from the record alone. So a client knows before it mines or signs.
+- The first match decides, so there's nothing to combine, and exceptions go
+  above what they're exceptions to.
+- `keep` and `history` say what NIP-11's `retention` did: people should know
+  that a post will be gone in a month before they post it there.
+- Deletions and revocations go past the rules, or a relay could hold records
+  whose author can't take them back.
+- Lists of those let in stay with the relay, as they say who its members are.
+
+The cost: a relay's own list of refused words, or a limit by address, isn't
+said by any filter. The refusal says it.
+
+Rejected: a flat list of kinds; leaving it to `description`; and letting the
+strictest or the sum of several rules apply, which no one could read.
+
 ### Overwritten versions stay a week
 
 **A relay keeps a version that was replaced unseen for 7 days, and others as

@@ -95,13 +95,13 @@ Clients act on `error`. `message` is optional.
 | `key-expired` | `403` | Made after the key's `until` |
 | `future` | `403` | Time >10 min ahead of the relay's clock (§2.1) |
 | `challenge-required` | `403` | Meet one of `challenges` first (§4.1) |
-| `kind-refused` | `403` | Kind not taken (§6.2) |
+| `refused` | `403` | None of the relay's rules takes the record (§5.1) |
 | `key-missing` | `409` | No key record (§3); `key`: the record's `key` |
 | `not-found` | `404` | No definition at this path (§6.1) |
 | `space-missing` | `409` | Space unknown or hidden ([10 §6.1](10-spaces.md#61-publishing)); `space`: its address |
 | `deleted` | `410` | Record deleted; or its address, or all its author's or a deleter's records, deleted after it was first published ([04 §6](04-records.md#6-deletion)) |
 | `expired` | `410` | Expired ([04 §5](04-records.md#5-expiration)) |
-| `too-large` | `413` | Over limits (§5) |
+| `too-large` | `413` | Over limits (§5.2), or a rule's `maxBytes` (§5.1) |
 | `unsupported` | `422` | Query refused (§2.4); unsupported forms (§2.1); unsupported kind CID (§6) |
 | `rate-limited` | `429` | Too many requests or subscriptions; see `Retry-After` |
 | `error` | `500` | Relay failure; `503` + `Retry-After` if temporary |
@@ -140,7 +140,7 @@ relay, not only on those that don't know the kind.
   ([04 §3.1](04-records.md#31-kind-ids)). They needn't be sent in that form.
 - A relay learns the kinds with the record. If it refuses the record, it MUST
   NOT learn them from it.
-- Together they are at most `maxDefinitionBytes` in canonical form (§5), or
+- Together they are at most `maxDefinitionBytes` in canonical form (§5.2), or
   `too-large`. A deletion that needs more is sent as several.
 
 A relay MUST validate the record ([04 §2](04-records.md#2-validation)) before
@@ -156,6 +156,7 @@ storing or relaying it, copies from other relays included.
 | Key compromised / record made after the key's `until` | `key-revoked` / `key-expired` |
 | Space checks fail | [10 §6.1](10-spaces.md#61-publishing) |
 | Time >10 min in the future | `future` (taken once its time comes) |
+| None of the relay's rules takes it / the author isn't let in / it's too large | `refused` / `restricted` / `too-large` (§5.1) |
 | The author must meet a challenge | `challenge-required` (§4.1) |
 
 **Records by nobody** ([04 §1.4](04-records.md#14-records-by-nobody)) have
@@ -219,7 +220,7 @@ Answer, or an error (§1.6):
 | --- | --- | --- |
 | `where` | yes | Filter (below); `{}` matches all |
 | `sort` | no | One of `published`, `updated`, `meta.seq`, a `sort`-indexed body path ([04 §3.4](04-records.md#34-indexes)), or `meta.score` with `$text`; `1` or `-1`. Default `{"published": -1}`, or `{"updated": -1}` with `versions: "all"` |
-| `limit` | no | Capped at `maxLimit`; default `defaultLimit` (§5) |
+| `limit` | no | Capped at `maxLimit`; default `defaultLimit` (§5.2) |
 | `versions` | no | `"current"` (default) or `"all"` |
 | `fields` | no | Projection (Fields) |
 | `accept` | no | Checkable forms (Accept) |
@@ -429,7 +430,7 @@ records hold their URIs, which compare with `meta.uri`
 1. No `sort`, `limit` or `versions`. Matches current, undeleted, unexpired
    versions.
 2. Sees only what this client could, with the query's `accept`.
-3. May nest, within the limits in §5.
+3. May nest, within the limits in §5.2.
 4. Too many values: `unsupported`. **Never truncate.**
 5. In a subscription, sets track arrivals, replacements and deletions; new
    values apply to later records only.
@@ -448,7 +449,7 @@ answer (§2.1) lists what it skips, by path:
 ```
 
 A relay MAY refuse (`422 unsupported`, with a `message`) only queries beyond
-§7 or over its own limits above §7's floors. It may return short pages with
+§7 or over its limits (§5.2). It may return short pages with
 `next` instead. It MUST always apply `accept`, top-level `meta.bytes` ranges
 and `fields`.
 
@@ -501,7 +502,7 @@ the last `meta.seq` read, with `meta.seq` in `fields`:
   "sort": { "meta.seq": 1 }, "limit": 100, "fields": { "meta.seq": 1 } }
 ```
 
-- If it sends `limit` records before `live`, or as many as `maxLimit` (§5),
+- If it sends `limit` records before `live`, or as many as `maxLimit` (§5.2),
   there may be more: open it again from the last.
 - Otherwise nothing is missing, and it goes on with what arrives. Once it ends,
   open it again from the last.
@@ -663,7 +664,7 @@ or absent. A kind the relay doesn't know finds nothing.
   see.
 
 **Limits:** an include selects at most `maxQueryValues` values, and all of
-them find at most `maxIncluded` records (§5). For more, the relay sends a
+them find at most `maxIncluded` records (§5.2). For more, the relay sends a
 shorter page, with `next`. If a page of one record is still too much, it
 sends what fits, with `"incomplete": true`.
 
@@ -744,7 +745,7 @@ there.
 | No `Authorization` | Anonymous |
 | Auth needed, or checks fail | `401 auth-required` |
 | No key record for it | `key-missing` |
-| Identity not allowed | `403 restricted` |
+| Identity not let in (§5) | `403 restricted` |
 | Identity must meet a challenge | `403 challenge-required` (§4.1) |
 
 Subscriptions are authenticated at opening. A relay MUST end one with
@@ -813,7 +814,7 @@ its key record and authenticates with it.
 
 ### 4.3 Work under load
 
-`work` (§5) is the least a relay asks. A `work` challenge may ask more: of an
+`work` (§5, §5.1) is the least a relay asks. A `work` challenge may ask more: of an
 identity, from an address, or under load. Clients learn it from the refusal.
 
 - A relay MUST take work that meets any `bits` it asked of that identity for
@@ -826,62 +827,117 @@ a sixteenth of the 20 then done.
 
 ## 5. Relay information
 
-`GET /info`:
+Every relay does all of §7. `GET /info` says what else it does, and what it
+asks. All but `ankh` is optional: `{"ankh": 1}` is a relay that takes every
+record, from anyone, for free.
 
 ```json
 {
+  "ankh": 1,
   "name": "Example Relay",
   "description": "A relay for examples.",
-  "software": "https://example.com/relay",
-  "version": "0.1.0",
-  "ankh": 1,
-  "limits": {
-    "maxRecordBytes": 65536,
-    "maxDefinitionBytes": 65536,
-    "defaultLimit": 100,
-    "maxLimit": 500,
-    "maxSubscriptions": 50,
-    "maxQueryValues": 1000,
-    "maxSubqueryDepth": 2,
-    "maxSubqueries": 4,
-    "maxSubqueryValues": 10000,
-    "maxIncludes": 8,
-    "maxIncluded": 1000,
-    "authRequired": false
-  },
-  "work": { "default": 0, "kinds": { "<post>": 16, "<reaction>": 8, "<auth>": 8 } },
-  "challenges": ["work", "url"],
+  "icon": "https://relay.example.com/icon.png",
+  "operator": "did:key:uoCQVf6g…tppw",
+  "contact": "mailto:relay@example.com",
+  "terms": "https://relay.example.com/terms",
+  "software": { "url": "https://example.com/relay", "version": "0.1.0" },
+  "limits": { "maxLimit": 500, "maxSubscriptions": 50 },
+  "auth": { "read": false, "work": 8, "challenges": ["work", "url"] },
+  "publish": [
+    { "where": { "kind": "<key>" }, "work": 16, "challenges": ["work", "url"] },
+    { "where": { "kind": "<post>" }, "work": 16, "maxBytes": 8192, "history": "forever" },
+    { "where": { "space": { "$exists": true } }, "authors": "restricted" },
+    { "where": {}, "work": 8, "keep": 30 }
+  ],
   "meta": {
     "lang": { "type": "string", "description": "The language of the record's text, as a BCP 47 tag, when the relay can tell" }
   },
-  "countHll": true,
-  "indexModes": ["exact", "text", "prefix", "sort"],
-  "keepsVersions": true,
-  "members": ["id", "author", "key", "kind", "published", "updated", "slot", "space", "prev", "expires", "nonce", "body", "sig"],
-  "accept": { "did": ["key"], "root": ["slhdsa-sha2-128s-pub"], "alg": ["falcon-512-pub"], "cid": ["raw/sha2-256"] },
-  "kinds": "any"
+  "features": { "https://example.com/translation": { "languages": ["en", "pt"] } }
 }
 ```
 
-| Member | Meaning |
-| --- | --- |
-| `ankh` | Version `1`; claims all of §7 |
-| `maxRecordBytes` | Largest record, as `meta.bytes`; key records are ~12 KB ([03 §1](03-keys.md#1-the-key-record)) |
-| `maxDefinitionBytes` | Most a request's definitions come to together (§2.1) |
-| `defaultLimit`, `maxLimit` | Records without / with `limit` |
-| `maxSubscriptions` | Open subscriptions per client |
-| `maxQueryValues` | Values per `$in`, `$nin`, `$all`, include |
-| `maxSubqueryDepth`, `maxSubqueries`, `maxSubqueryValues` | Nesting, subqueries per query, total values (§2.3) |
-| `maxIncludes`, `maxIncluded` | Includes per query, records they find for a page (§2.9) |
-| `work` | The least work asked (§4.3): `default`, per-kind `kinds`; of requests, `auth`'s. Absent: none. MAY ask less of known identities |
-| `challenges` | Types of challenge it may ask (§4.1). Absent: `["work"]` with `work`, otherwise none |
-| `meta` | The relay's own `meta` fields (§2.2): `type` (`integer`, `string`, `boolean`, `timestamp`) and `description`. Absent: none |
-| `indexModes` | All of [04 §3.4](04-records.md#34-indexes), plus later ones |
-| `members` | Accepted record members ([04 §1](04-records.md#1-format)), all of this version's plus later ones; others refused |
-| `accept` | Forms taken, as in §2.2; others `unsupported` |
-| `kinds` | `"any"` or an array of the kinds taken (§6.2) |
-| `keepsVersions` | Keeps replaced versions |
-| `countHll` | Always `true` |
+| Member | Meaning | Absent |
+| --- | --- | --- |
+| `ankh` | The version of this specification it supports, and so every earlier one: all of §7. Now `1` | required |
+| `name`, `description`, `icon` | For people. `icon` is an image's URL | |
+| `operator` | The identity of who runs it | |
+| `contact`, `terms` | URLs: how to reach them, and the relay's rules in words | |
+| `software` | `url` and `version` of what it runs | |
+| `limits` | §5.2 | the least §5.2 allows |
+| `auth` | What it asks of requests (below) | nothing |
+| `publish` | Which records it takes, and on what terms (§5.1) | every record |
+| `meta` | The relay's own `meta` fields (§2.2): `type` (`integer`, `string`, `boolean`, `timestamp`) and `description` | none |
+| `accept` | The forms it takes: `did`, `root`, `alg` and `cid` as in §2.2, `members` of a record ([04 §1](04-records.md#1-format)) and `indexModes` ([04 §3.4](04-records.md#34-indexes)). Each lists all of version 1's, and later ones. Others are `unsupported` | version 1's |
+| `features` | What it does beyond its version, by name, each with an object of its own settings, which may be `{}` | none |
+
+`auth` has:
+
+| Member | Meaning | Absent |
+| --- | --- | --- |
+| `read` | Whether queries, streams and counts need authentication | `false` |
+| `identities` | `"restricted"`: only those it lets in may authenticate, others get `restricted` | anyone |
+| `work` | The least work an `auth` record needs (§4.3) | `0` |
+| `challenges` | The types of challenge it may ask (§4.1) | `["work"]` with `work`, otherwise none |
+
+- Clients MUST ignore members they don't know, at any depth.
+- **A feature** is named by a later document with a name like a body field's
+  ([04 §1.1](04-records.md#11-the-body)), or by anyone else with a URL that
+  describes it. Nothing in §7 is one, so clients never check for that.
+- It's the same for everyone who asks, and MUST NOT give away what a relay
+  hides, such as a space ([10 §6.3](10-spaces.md#63-hiding)).
+- It's for clients to know beforehand. The answer to a request is what
+  counts: a relay may ask more or less of some (§4.3). A client that gets a
+  refusal it didn't expect SHOULD fetch `/info` again.
+
+### 5.1 Which records it takes
+
+`publish` is an array of **rules**. A record goes by the first whose `where`
+matches it, and by no other. If none does, the relay refuses it, as `refused`.
+
+| Member | Meaning | Absent |
+| --- | --- | --- |
+| `where` | A filter on one record ([04 §3.3](04-records.md#33-types)) | required |
+| `authors` | `"restricted"`: only from those it lets in, others get `restricted`. Of a record by nobody, who sends it (§2.1) | anyone |
+| `work`, `challenges` | As in `auth`, of the record | none |
+| `maxBytes` | The largest, as `meta.bytes`; over it, `too-large` | `maxRecordBytes` |
+| `keep` | Days it keeps them after they arrive, at least, or `"forever"` | `"forever"` |
+| `history` | Days it keeps old versions after they're replaced, at least, or `"forever"`: as long as their address | as [04 §4.4](04-records.md#44-rules-for-storing-versions) says |
+
+- As anywhere, a filter that names no space matches only public records (§2.2).
+  A relay that takes records in spaces has rules that name them.
+- **Whatever its rules say**, a relay takes these from an identity whose key
+  records it holds: records of kind `deletion`, and key records that revoke a
+  key.
+- A relay that takes an author's records MUST take their key records.
+- After `keep`, the relay may drop a record. That deletes nothing: it's taken
+  again if someone publishes it. An address goes with all its versions, by the
+  rule of its current one, counting from when the last of them arrived.
+- `keep` never drops records that delete others, key records (§3.1), or space
+  and member records of a space it holds.
+- Without `keep`, a relay drops no record for its age.
+
+### 5.2 Limits
+
+A relay's limits MUST be at least these, and are these if `limits` leaves them
+out:
+
+| Limit | Of | At least |
+| --- | --- | --- |
+| `maxRecordBytes` | A record, as `meta.bytes`; key records are ~12 KB ([03 §1](03-keys.md#1-the-key-record)) | 65,536 |
+| `maxDefinitionBytes` | A request's definitions together (§2.1) | 65,536 |
+| `defaultLimit` | Records sent without `limit` | 20 |
+| `maxLimit` | Records sent, whatever `limit` | 100 |
+| `maxSubscriptions` | Open subscriptions per client | 20 |
+| `maxQueryBytes` | A query's body, before any `Content-Encoding`; over it, `too-large` | 4,194,304 |
+| `maxConditions` | Operators in all of a query's filters: each that starts with `$`, but `$from` and `$select`, and each value compared by itself | 100 |
+| `maxQueryValues` | Values per `$in`, `$nin`, `$all`, include | 1,000 |
+| `maxSubqueryDepth` | Subqueries in one another (§2.3) | 2 |
+| `maxSubqueries` | Subqueries per query | 4 |
+| `maxSubqueryValues` | Values of all of a query's subqueries | 10,000 |
+| `maxIncludes` | Includes per query (§2.9) | 8 |
+| `maxIncluded` | Records they find for a page | 1,000 |
+
+`{"kind": "<post>", "meta.bytes": {"$gt": 1, "$lt": 9}}` has three conditions.
 
 ## 6. Kinds
 
@@ -921,12 +977,6 @@ Anyone may fetch a definition from any relay or IPFS gateway
 that are only sealed in others: a `kind-info` record may hold their definitions
 ([04 §7.2](04-records.md#72-kind-information)).
 
-### 6.2 Refusing kinds
-
-A relay MAY refuse records of some kinds, with `kind-refused`. If it takes
-only certain ones, it SHOULD list them in `kinds` (§5). It goes by the kind of
-the record, not by those of the addresses a deletion names.
-
 ## 7. What every relay supports
 
 A relay claiming `"ankh": 1` supports all of this, or MUST NOT claim it
@@ -946,21 +996,8 @@ A relay claiming `"ankh": 1` supports all of this, or MUST NOT claim it
 - **Access:** authentication (§4), readers (§2.8) and spaces
   ([10 §6](10-spaces.md#6-what-relays-do)).
 
-Within its limits it MUST answer any such query (§2.4). Limits are at least:
+Within its limits (§5.2) it MUST answer any such query (§2.4).
 
-| Limit | At least |
-| --- | --- |
-| `maxRecordBytes` | 65,536 |
-| `maxDefinitionBytes` | 65,536 |
-| `maxLimit` | 100 |
-| `maxSubscriptions` | 20 |
-| `maxQueryValues` | 1,000 |
-| `maxSubqueryDepth` | 2 |
-| `maxSubqueries` | 4 |
-| `maxSubqueryValues` | 10,000 |
-| `maxIncludes` | 8 |
-| `maxIncluded` | 1,000 |
-
-Not refusals: short pages, `rate-limited`, requiring auth, challenges, refusing
-kinds. Optional: own `meta` fields, `keepsVersions`, more encodings, higher
-limits.
+Not refusals: short pages, `rate-limited`, requiring auth, challenges, and
+records its rules don't take (§5.1). Optional: own `meta` fields, features,
+more encodings, higher limits, keeping old versions longer.

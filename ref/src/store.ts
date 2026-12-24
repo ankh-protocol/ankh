@@ -8,7 +8,7 @@
 // `publish` validates and stores in one step; `receive` does the same for a request to publish, as a relay takes it.
 
 import { didMethod, keyTypeName, MULTICODEC_NAME, parseKey, rootOf } from './algs.ts';
-import { AnkhError, b64u, canonical, cidType, fail, isCid, timestamp, utf8 } from './codec.ts';
+import { AnkhError, b64u, byteLength, canonical, cidType, fail, isCid, timestamp, utf8 } from './codec.ts';
 import { hllOf } from './hll.ts';
 import { formatAddress, parseAddress, parseSpace } from './address.ts';
 import { addressOf, checkEnvelope, deletedTargets, isAddressable, isSigned, namesOthers, revocationOf, timeOf, type AnkhRecord, type Deleted } from './record.ts';
@@ -72,7 +72,8 @@ import {
 } from './query.ts';
 import { readPublishRequest } from './publish.ts';
 import { validateRecord } from './validate.ts';
-import { Gatekeeper, type Asking, type Challenge, type Gate, type WorkRequirement } from './challenge.ts';
+import { Gatekeeper, type Asking, type Challenge, type Gate } from './challenge.ts';
+import { DEFAULT_RULES, isAlwaysTaken, ruleFor, type Days, type PublishRule } from './info.ts';
 import { comparePositions, currentOf, isAhead, MemoryBackend, type Arrival, type Backend, type Position, type Row } from './backend.ts';
 
 export { compareSort, currentOf, isAhead, MemoryBackend, type Arrival, type Backend, type Position, type Row, type Scan, type ScanOptions } from './backend.ts';
@@ -97,7 +98,7 @@ export type PutResult =
   | { ok: false; code: 'challenge-required'; challenges: Challenge[]; message: string }
   | { ok: false; code: 'space-missing'; space: string; message: string }
   /** `unsupported`: in forms a later version adds, which this one can't check (04 §2, 05 §2.1). */
-  | { ok: false; code: 'deleted' | 'expired' | 'future' | 'invalid' | 'key-revoked' | 'key-expired' | 'kind-refused' | 'restricted' | 'unsupported'; message: string };
+  | { ok: false; code: 'deleted' | 'expired' | 'future' | 'invalid' | 'key-revoked' | 'key-expired' | 'refused' | 'restricted' | 'too-large' | 'unsupported'; message: string };
 
 /**
  * What the store answers a definition given by its kind, as one fetched
@@ -125,6 +126,8 @@ const removed = (author: string, space: string) => `${space} ${author}`;
 /** 05 §2.1: how far after the relay's clock a record's time may be, in milliseconds. */
 export const MAX_FUTURE_MS = 10 * 60 * 1000;
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 /** A refusal of what a check threw on. */
 function refusalOf(err: unknown): PutResult {
   // AnkhError's message starts with its code, which the error's own code repeats.
@@ -133,19 +136,26 @@ function refusalOf(err: unknown): PutResult {
   return { ok: false, code: err instanceof AnkhError && err.code === 'unsupported' ? 'unsupported' : 'invalid', message };
 }
 
+/** One of a store's rules (05 §5.1): as its information document gives it, but with the authors let in, if not everyone. */
+export interface StoreRule extends Pick<PublishRule, 'where' | 'work' | 'maxBytes' | 'keep'> {
+  authors?: readonly string[];
+}
+
+/** What a store asks of requests (05 §5), with the identities let in, if not everyone. */
+export interface StoreAuth {
+  work?: number;
+  identities?: readonly string[];
+}
+
 export interface StoreOptions {
-  /** Which kinds' records it takes in requests to publish (05 §6); all of them by default. Refused ones get `kind-refused`. */
-  takesKind?: (kind: string, d: Definition) => boolean;
+  /** Which records it takes, on what terms (05 §5.1); every one by default. */
+  rules?: readonly StoreRule[];
+  auth?: StoreAuth;
   /** The index modes the store supports (05 §2.4, §5). `exact` always; all three by default. */
   indexModes?: readonly string[];
   /**
-   * The work the store asks of records (04 §1.3, 05 §5): `default` bits of
-   * every record, and of those of the kinds in `kinds`, the number given.
-   */
-  work?: WorkRequirement;
-  /**
    * What it asks before it takes a record or an auth record (05 §4.1). By
-   * default the work in `work`, and nothing else.
+   * default the least work `rules` and `auth` ask, and nothing else.
    */
   gate?: Gate;
   /** Where it keeps what it holds. In memory by default. */
@@ -216,10 +226,10 @@ interface Found {
 export class Store {
   readonly now: () => number;
   readonly indexModes: readonly string[];
-  readonly work: WorkRequirement;
+  readonly rules: readonly StoreRule[];
+  readonly auth: StoreAuth;
   readonly gate: Gate;
   readonly backend: Backend;
-  private readonly takesKind: (kind: string, d: Definition) => boolean;
   readonly maxRead: { page: number; set: number };
   /** The `meta` fields the store gives (05 §2.2, §5): every core one. */
   readonly meta: MetaFields = CORE_META;
@@ -235,10 +245,10 @@ export class Store {
   constructor(now: () => number = () => Date.now(), options: StoreOptions = {}) {
     this.now = now;
     this.indexModes = options.indexModes ?? INDEX_MODES;
-    this.work = options.work ?? {};
-    this.gate = options.gate ?? new Gatekeeper(now, { work: this.work });
+    this.rules = options.rules ?? (DEFAULT_RULES as readonly StoreRule[]);
+    this.auth = options.auth ?? {};
+    this.gate = options.gate ?? new Gatekeeper(now);
     this.backend = options.backend ?? new MemoryBackend();
-    this.takesKind = options.takesKind ?? (() => true);
     this.maxRead = options.maxRead ?? { page: Infinity, set: Infinity };
   }
 
@@ -427,7 +437,6 @@ export class Store {
     }
     const { record, definitions } = request;
     const d = definitions.get(record.kind)!;
-    if (!this.takesKind(record.kind, d)) return { ok: false, code: 'kind-refused', message: 'this relay doesn\'t take this kind' };
     const learned = [...definitions].filter(([kind]) => this.definition(kind) === undefined);
     // Storing the record takes its kind, so the store knows them from here, and forgets them if it refuses it.
     for (const [kind, x] of learned) this.definitions.set(kind, x);
@@ -473,6 +482,8 @@ export class Store {
   private take(e: AnkhRecord, viewer: string | undefined, address: string | undefined): PutResult {
     // In a space, whether the relay has the record is told only to those who may see the space (10 §6.1).
     if (e.space === undefined && this.backend.get(e.id)) return { ok: true, duplicate: true };
+    const against = this.againstRules(e, viewer);
+    if (against) return against;
     const keyRecords = e.kind === KEY_KIND || !isSigned(e) ? [] : this.versions(formatAddress(e.author, KEY_KIND, e.key));
     const v = validateRecord(e, keyRecords, (k) => this.definition(k));
     if (!v.valid) {
@@ -510,9 +521,50 @@ export class Store {
     });
   }
 
-  /** The least work the store asks of a record of a kind (05 §5). */
-  workFor(kind: string): number {
-    return this.work.kinds?.[kind] ?? this.work.default ?? 0;
+  /** Why the store's rules don't take a record (05 §5.1), or undefined if they do. */
+  private againstRules(e: AnkhRecord, viewer: string | undefined): PutResult | undefined {
+    const d = this.definition(e.kind);
+    // Without its definition it can't be checked, so it's refused for that.
+    if (d === undefined || (isAlwaysTaken(e) && this.knows(e.author))) return undefined;
+    const rule = ruleFor(this.rules, e, d);
+    if (rule === undefined) return { ok: false, code: 'refused', message: 'none of this relay\'s rules takes this record' };
+    // A record by nobody goes by who sends it, once that is known (05 §2.1).
+    const who = isSigned(e) ? e.author : viewer;
+    if (rule.authors && who !== undefined && !rule.authors.includes(who)) return { ok: false, code: 'restricted', message: 'this relay takes such records only from some authors' };
+    if (rule.maxBytes !== undefined && byteLength(e) > rule.maxBytes) return { ok: false, code: 'too-large', message: `such records are at most ${rule.maxBytes} bytes in canonical form` };
+    return undefined;
+  }
+
+  /** The least work asked of a record published (05 §5.1). */
+  workFor(e: AnkhRecord): number {
+    const d = this.definition(e.kind);
+    return (d && ruleFor(this.rules, e, d)?.work) ?? 0;
+  }
+
+  /**
+   * 05 §5.1: drop the records kept as long as their rule says, unless they
+   * delete others, or are key records or a space's own. An address goes with
+   * all its versions, by the rule of its current one, from when the last of
+   * them arrived. Returns the ids dropped.
+   */
+  dropOld(): string[] {
+    const keeps = this.rules.map((r) => r.keep).filter((k): k is Exclude<Days, 'forever'> => typeof k === 'number');
+    if (keeps.length === 0) return [];
+    const now = this.now();
+    const dropped: string[] = [];
+    for (const { record: e } of this.backend.arrivedBy(now - Math.min(...keeps) * DAY_MS)) {
+      // Another version of its address may have taken it along.
+      if (this.backend.get(e.id) === undefined || [KEY_KIND, SPACE_KIND, MEMBER_KIND].includes(e.kind) || this.isDeletion(e)) continue;
+      const d = this.definition(e.kind)!;
+      const versions = isAddressable(e) ? this.versions(addressOf(e)) : [e];
+      const keep = ruleFor(this.rules, currentOf(versions, d)!, d)?.keep;
+      if (typeof keep !== 'number') continue;
+      const last = Math.max(...versions.map((v) => Date.parse(this.backend.arrival(v.id)!.received)));
+      if (last > now - keep * DAY_MS) continue;
+      this.backend.transaction(() => versions.forEach((v) => this.backend.delete(v.id)));
+      dropped.push(...versions.map((v) => v.id));
+    }
+    return dropped;
   }
 
   /**
@@ -560,18 +612,18 @@ export class Store {
 
   /**
    * The gate's challenges for a record published or an auth record (05
-   * §4.1), as a refusal, or undefined to let it through. Never for a key
-   * record that revokes a key of an identity the store knows, nor for one
-   * of kind `deletion`. They are asked of the record's author, or of `identity`, the
+   * §4.1), as a refusal, or undefined to let it through. Never for a
+   * deletion, or a key record that revokes a key, of an identity the store knows. They are asked of the record's author, or of `identity`, the
    * request's, for a record by nobody (05 §2.1).
    */
   challenge(e: AnkhRecord, request: Asking['request'], address?: string, identity: string = e.author): Extract<PutResult, { code: 'challenge-required' }> | undefined {
     const known = this.knows(identity);
-    if (e.kind === DELETION_KIND || (e.kind === KEY_KIND && known && revocationOf(e) !== undefined)) return undefined;
-    const challenges = this.gate.challenge({ record: e, identity, request, known, ...(address === undefined ? {} : { address }) });
+    if (known && isAlwaysTaken(e)) return undefined;
+    const work = request === 'auth' ? (this.auth.work ?? 0) : this.workFor(e);
+    const challenges = this.gate.challenge({ record: e, identity, request, known, work, ...(address === undefined ? {} : { address }) });
     if (!challenges) return undefined;
-    const work = challenges.find((c) => c.type === 'work');
-    const message = work ? `this relay asks for ${work.bits} bits of work` : 'this relay asks for a challenge to be met';
+    const asked = challenges.find((c) => c.type === 'work');
+    const message = asked ? `this relay asks for ${asked.bits} bits of work` : 'this relay asks for a challenge to be met';
     return { ok: false, code: 'challenge-required', challenges, message };
   }
 
@@ -951,7 +1003,7 @@ export class Store {
    * shorter if there is too much of it (05 §2.9). Throws `invalid:` for a malformed query and `unsupported:` for
    * one over the limits. `viewer` is who the request is authenticated as, if
    * anyone, which decides what it may read in spaces (10 §6.2). `limit`
-   * applies when the query has none, and `maxLimit` caps either (05 §5).
+   * applies when the query has none, and `maxLimit` caps either (05 §5.2).
    */
   page(input: unknown, o: { limits?: QueryLimits; viewer?: string; after?: string; limit?: number; maxLimit?: number } = {}): Page {
     const limits = o.limits ?? DEFAULT_LIMITS;
