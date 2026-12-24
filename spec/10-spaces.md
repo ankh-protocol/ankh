@@ -42,6 +42,7 @@ ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk
 | `relays` | Base URLs ([05 §1.1](05-relays.md#11-relay-urls)) of the relays holding the space. Required, at least one. |
 | `visibility` | `"hidden"` (default): only members see it. `"listed"`: anyone may read the space record, members the rest (§6.3). `"public"`: anyone may read it all (§6.2). |
 | `name` | Display name. |
+| `avatar` | Its picture, always shown small ([08 §3](08-conventions.md#3-media)). Whoever may read the space record can open it, encrypted or not: anyone, if `listed` or `public`. |
 | `type` | What it's for, e.g. `forum`, `group-chat`, `bookmarks`. Same form as a kind's `name`; need not be unique. |
 | `content` | Description. |
 
@@ -51,11 +52,29 @@ ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk
   "storage": "addressable",
   "space": "self",
   "slot": { "type": "string", "min": 1, "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" },
+  "types": {
+    "avatar": {
+      "type": "object",
+      "fields": {
+        "url": { "type": "url", "max": 2048 },
+        "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
+        "cid": { "type": "cid" },
+        "size": { "type": "integer", "min": 1, "max": 131072 },
+        "secret": { "type": "key", "role": ["file"] },
+        "width": { "type": "integer", "min": 1 },
+        "height": { "type": "integer", "min": 1 },
+        "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
+        "alt": { "type": "string", "max": 4000 }
+      },
+      "required": ["url", "type", "cid", "size", "width", "height", "thumbhash"]
+    }
+  },
   "body": {
     "type": "object",
     "fields": {
       "name": { "type": "string", "max": 256, "index": ["prefix", "text"] },
       "type": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*", "index": ["exact"] },
+      "avatar": { "type": "ref", "to": "avatar" },
       "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 16, "unique": true },
       "visibility": { "type": "string", "values": ["hidden", "listed", "public"] },
       "content": { "type": "string", "max": 10000, "index": ["text"] }

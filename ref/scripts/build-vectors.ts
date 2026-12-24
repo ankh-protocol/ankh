@@ -799,7 +799,7 @@ function keyVectors() {
       body: o.body,
     });
   };
-  const clubRecord = inClub(1, { at: 500_000, kind: SPACE_KIND, slot: clubSlot, body: { name: 'Book Club', type: 'forum', relays: ['https://relay.example.com'] } });
+  const clubRecord = inClub(1, { at: 500_000, kind: SPACE_KIND, slot: clubSlot, body: { name: 'Book Club', avatar: { ...mediaFile('club.webp', 'image/webp', 18_204), secret: secretOf('club.webp'), width: 256, height: 256, thumbhash: '1QcSHQRnh493V4dIh4eXh1h4kJUI' }, type: 'forum', relays: ['https://relay.example.com'] } });
   const ivyMember = inClub(1, { at: 500_100, kind: MEMBER_KIND, slot: ivy.identity, body: { role: 'writer' } });
   const ivyInClub = inClub(0, { who: 'ivy', at: 500_200, kind: K.post, slot: 'wdjwanastf3tu', body: { content: 'Chapter 3 was the best one.' } });
   const heidiInClub = inClub(1, {
@@ -1006,7 +1006,7 @@ function keyVectors() {
     { name: 'a key record: valid, signed by the root', record: laptopRenewed },
     { name: 'the chess key\'s key record, its slot the CID of its allow and key: valid', record: chessKey },
     { name: 'another identity: valid', record: ivyPost },
-    { name: 'a space record, in itself, owned by its author: valid', record: clubRecord },
+    { name: 'a space record, in itself, owned by its author, its avatar encrypted: valid', record: clubRecord },
     { name: 'a member record by the owner, naming Ivy a writer: valid', record: ivyMember },
     { name: 'Ivy\'s post in the space: valid', record: ivyInClub },
     {

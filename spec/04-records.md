@@ -793,7 +793,7 @@ A deletion that names an identity deletes these, if `published` ≤ its own:
 | `key` | `bafkreighfywmsde5k5p6xnrh5kdxkv3w4e2gnhexfvqnenbojgn7i3bolm` | addressable, the name of the key it issues | [03 §1](03-keys.md#1-the-key-record) |
 | `deletion` | `bafkreiaotke7h5ldz6s7lkpyqsifiaexb4lvkaemgc7u67evkiecw7ui2e` | regular | §6 |
 | `auth` | `bafkreigajx7wow6ml5yhvoflkdngzhykrrisenvyulgjewzihcfn57dj44` | regular | [12 §1](12-http-auth.md#1-the-auth-record) |
-| `space` | `bafkreigi5su2sozicslzrdmc5z347tnnr7kbab5sh5qknpmofwb7zxowva` | addressable, the owner's choice | [10 §1](10-spaces.md#1-the-space-record) |
+| `space` | `bafkreiepcgbvck4i4yrencj6vwy6pgbetruqoufe7xsyihx4jje767wesi` | addressable, the owner's choice | [10 §1](10-spaces.md#1-the-space-record) |
 | `member` | `bafkreic2ovcjzljh7rbuj3pebtsc3h4ewya4q7upsp6dqrrh6r5o44t2ju` | addressable, the member's identity | [10 §3](10-spaces.md#3-members) |
 | `profile` | `bafkreiec7v3v267itnj5m45gp6jldvrv2m4sb7svirjvgftcgb7ooqjjgm` | addressable, `""` | [13 §1](13-social.md#1-profiles) |
 | `follow` | `bafkreiaswxzulgkamoszvkst7agevwh744g25o2pniwfjjfher2thm3jum` | addressable, the identity followed | [13 §2](13-social.md#2-follows) |

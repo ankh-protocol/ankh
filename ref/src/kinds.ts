@@ -255,41 +255,6 @@ export const AUTH_DEFINITION: Definition = {
   scope: ['body.url'],
 };
 
-/** 10 §1: spaces, each defined by its owner's space record. */
-export const SPACE_DEFINITION: Definition = {
-  name: 'space',
-  storage: 'addressable',
-  space: 'self',
-  slot: { type: 'string', min: 1, max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*' },
-  body: {
-    type: 'object',
-    fields: {
-      name: { type: 'string', max: 256, index: ['prefix', 'text'] },
-      type: { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*', index: ['exact'] },
-      relays: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 16, unique: true },
-      visibility: { type: 'string', values: ['hidden', 'listed', 'public'] },
-      content: { type: 'string', max: 10000, index: ['text'] },
-    },
-    required: ['relays'],
-  },
-};
-
-/** 10 §3: a space's members, one record each, by its owner. */
-export const MEMBER_DEFINITION: Definition = {
-  name: 'member',
-  storage: 'addressable',
-  space: 'required',
-  author: 'owner',
-  slot: { type: 'identity' },
-  body: {
-    type: 'object',
-    fields: {
-      role: { type: 'string', values: ['reader', 'writer', 'moderator'], index: ['exact'] },
-    },
-    required: ['role'],
-  },
-};
-
 /** 08 §3: the most bytes of a picture in a feed, and of one always shown small. */
 export const MAX_IMAGE_BYTES = 524_288;
 export const MAX_AVATAR_BYTES = 131_072;
@@ -381,6 +346,43 @@ const media = (secrecy: Secrecy): Type => ({
     },
   },
 });
+
+/** 10 §1: spaces, each defined by its owner's space record. */
+export const SPACE_DEFINITION: Definition = {
+  name: 'space',
+  storage: 'addressable',
+  space: 'self',
+  slot: { type: 'string', min: 1, max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*' },
+  types: { avatar: avatar('either') },
+  body: {
+    type: 'object',
+    fields: {
+      name: { type: 'string', max: 256, index: ['prefix', 'text'] },
+      type: { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*', index: ['exact'] },
+      avatar: { type: 'ref', to: 'avatar' },
+      relays: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 16, unique: true },
+      visibility: { type: 'string', values: ['hidden', 'listed', 'public'] },
+      content: { type: 'string', max: 10000, index: ['text'] },
+    },
+    required: ['relays'],
+  },
+};
+
+/** 10 §3: a space's members, one record each, by its owner. */
+export const MEMBER_DEFINITION: Definition = {
+  name: 'member',
+  storage: 'addressable',
+  space: 'required',
+  author: 'owner',
+  slot: { type: 'identity' },
+  body: {
+    type: 'object',
+    fields: {
+      role: { type: 'string', values: ['reader', 'writer', 'moderator'], index: ['exact'] },
+    },
+    required: ['role'],
+  },
+};
 
 /** 13 §1: profiles. */
 export const PROFILE_DEFINITION: Definition = {

@@ -203,6 +203,62 @@
           "max": 64,
           "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
         },
+        "types": {
+          "avatar": {
+            "type": "object",
+            "fields": {
+              "url": {
+                "type": "url",
+                "max": 2048
+              },
+              "type": {
+                "type": "string",
+                "max": 64,
+                "pattern": "image/[a-z0-9.+\\-]+"
+              },
+              "cid": {
+                "type": "cid"
+              },
+              "size": {
+                "type": "integer",
+                "min": 1,
+                "max": 131072
+              },
+              "secret": {
+                "type": "key",
+                "role": [
+                  "file"
+                ]
+              },
+              "width": {
+                "type": "integer",
+                "min": 1
+              },
+              "height": {
+                "type": "integer",
+                "min": 1
+              },
+              "thumbhash": {
+                "type": "base64url",
+                "min": 23,
+                "max": 48
+              },
+              "alt": {
+                "type": "string",
+                "max": 4000
+              }
+            },
+            "required": [
+              "url",
+              "type",
+              "cid",
+              "size",
+              "width",
+              "height",
+              "thumbhash"
+            ]
+          }
+        },
         "body": {
           "type": "object",
           "fields": {
@@ -221,6 +277,10 @@
               "index": [
                 "exact"
               ]
+            },
+            "avatar": {
+              "type": "ref",
+              "to": "avatar"
             },
             "relays": {
               "type": "array",
@@ -253,7 +313,7 @@
           ]
         }
       },
-      "id": "bafkreigi5su2sozicslzrdmc5z347tnnr7kbab5sh5qknpmofwb7zxowva",
+      "id": "bafkreiepcgbvck4i4yrencj6vwy6pgbetruqoufe7xsyihx4jje767wesi",
       "indexes": {
         "body.name": [
           "prefix",
