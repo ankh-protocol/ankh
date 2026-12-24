@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { keySlot } from '../src/algs.ts';
 import { b64u } from '../src/codec.ts';
 import { checkDefinition, checkValue, kindOf, kinds, MESSAGE_DEFINITION, MESSAGE_KIND, MIN_SEALED, WRAP_DEFINITION, WRAP_KIND, type Definition } from '../src/kinds.ts';
-import { decryptRecord, ENCRYPTED, encryptRecord } from '../src/private.ts';
+import { decryptRecord, ENCRYPTED, encryptRecord } from '../src/encrypted.ts';
 import { checkRecord, createNobodyRecord, createRecord, type AnkhRecord } from '../src/record.ts';
 import { createWrap, seal, sealRecord, unseal } from '../src/sealed.ts';
 import { validateRecord } from '../src/validate.ts';
@@ -15,7 +15,8 @@ const ivy = makeIdentity('nobody/ivy');
 const jon = makeIdentity('nobody/jon');
 const IVY = kem('sealed/ivy');
 const key = keySlot(IVY.key);
-const secrets = { decapsulationKey: (k: string) => (k === key ? IVY.secretKey : undefined) };
+const JON = kem('sealed/jon');
+const secrets = (k: string) => (k === key ? IVY.secretKey : k === keySlot(JON.key) ? JON.secretKey : undefined);
 const message = createRecord({ author: jon.identity, signer: jon.signing(0), kind: MESSAGE_KIND, published: at(5), body: { to: [ivy.identity], content: 'Lunch?' } });
 const inside = (e: { body: Record<string, unknown> }, field = 'ciphertext') => (e.body[field] as Record<string, unknown>)[ENCRYPTED];
 
@@ -41,7 +42,7 @@ test('a wrap is valid, and its reader opens the record in it, which is still sig
   assert.equal(validateRecord(inside(record) as AnkhRecord, [jon.issue(0)]).valid, true);
   assert.throws(() => checkRecord(record), /invalid/, 'opened, it can\'t be published');
   assert.throws(() => decryptRecord(w, kinds(), jon.identity, secrets), /nothing in it is for the identity/);
-  assert.throws(() => decryptRecord(w, kinds(), ivy.identity, {}), /unsupported: .*doesn't have/);
+  assert.throws(() => decryptRecord(w, kinds(), ivy.identity, () => undefined), /unsupported: .*doesn't have/);
   const expiring = createRecord({ author: jon.identity, signer: jon.signing(0), kind: MESSAGE_KIND, published: at(5), expires: at(90), body: { to: [ivy.identity], content: 'Soon' } });
   assert.equal(createWrap(expiring, ivy.identity, IVY.key, at(1)).expires, at(90));
 });
@@ -71,15 +72,14 @@ test('one record may have both: each opens for whom it\'s for, and the rest stay
   const BOTH: Definition = {
     name: 'both',
     storage: 'regular',
-    fields: { to: { type: 'identity' }, key: { type: 'cid' }, mine: { type: 'encrypted', of: { type: 'string' } }, theirs: { type: 'sealed', to: 'body.to', key: 'body.key' } },
-    required: ['to', 'key'],
+    fields: { to: { type: 'identity' }, key: { type: 'cid' }, own: { type: 'cid' }, mine: { type: 'encrypted', key: 'body.own', of: { type: 'string' } }, theirs: { type: 'sealed', to: 'body.to', key: 'body.key' } },
+    required: ['to', 'key', 'own'],
   };
   const lookup = kinds(BOTH);
   const kind = kindOf(BOTH);
-  const dk = seed('sealed/derivation', 32);
   const theirs = sealRecord(message, IVY.key, { kind, field: 'theirs', to: ivy.identity });
-  const e = { author: jon.identity, ...encryptRecord({ kind, body: { to: ivy.identity, key, mine: { [ENCRYPTED]: 'sent her lunch' }, theirs } }, BOTH, jon.identity, dk) };
-  const forJon = decryptRecord(e, lookup, jon.identity, { derivationKey: dk });
+  const e = { author: jon.identity, ...encryptRecord({ kind, body: { to: ivy.identity, key, mine: { [ENCRYPTED]: 'sent her lunch' }, theirs } }, BOTH, jon.identity, JON.key) };
+  const forJon = decryptRecord(e, lookup, jon.identity, secrets);
   assert.deepEqual(forJon, { record: { ...e, body: { ...e.body, mine: { [ENCRYPTED]: 'sent her lunch' } } }, kinds: [kind] });
   const forIvy = decryptRecord(e, lookup, ivy.identity, secrets);
   assert.deepEqual(forIvy, { record: { ...e, body: { ...e.body, theirs: { [ENCRYPTED]: message } } }, kinds: [MESSAGE_KIND] });
@@ -119,10 +119,10 @@ test('sealed is only a field\'s type, and names required fields of the body (04 
   assert.throws(def({ ...sealed, kind: 'body.kind' }, ['to', 'key']), /x\.kind/);
   assert.throws(def({ type: 'array', of: sealed }), /only a field's type is sealed/);
   assert.throws(def({ type: 'object', fields: { y: sealed } }), /only a field's type is sealed/);
-  assert.throws(def({ type: 'encrypted', of: sealed }), /only a field's type is sealed/);
+  assert.throws(def({ type: 'encrypted', key: 'body.key', of: sealed }), /only a field's type is sealed/);
   assert.throws(def({ ...sealed, index: ['exact'] }), /exact indexes/);
   // Relays check only its length.
   const value = (n: number) => () => checkValue(WRAP_DEFINITION.fields.ciphertext!, b64u.encode(new Uint8Array(n)), 'x');
   assert.doesNotThrow(value(MIN_SEALED));
-  assert.throws(value(MIN_SEALED - 1), /a sealed record, at least 1161 bytes/);
+  assert.throws(value(MIN_SEALED - 1), /must be sealed, at least 1161 bytes/);
 });

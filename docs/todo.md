@@ -49,7 +49,7 @@ No way yet to upload a file or find it when its server is gone.
 - [ ] Mirroring, and finding a file by hash.
 - [ ] Whether files are read as Blossom has it, by hash in hex, or by CID. Sites read them so ([11 §3](../spec/11-sites.md#3-fetching)), and follow what's decided.
 - [ ] Servers' limits and deletion.
-- [ ] Uploading encrypted files ([06 §6](../spec/06-encryption.md#6-encrypted-files)) without telling the server who: an identity made for it, as for relays ([05 §4.2](../spec/05-relays.md#42-identities-for-one-relay))?
+- [ ] Uploading encrypted files ([06 §5](../spec/06-encryption.md#5-encrypted-files)) without telling the server who: an identity made for it, as for relays ([05 §4.2](../spec/05-relays.md#42-identities-for-one-relay))?
 
 ### Push notifications
 
@@ -313,9 +313,11 @@ X-Wing keys, shared by an identity's devices, each in an `encryption-key` record
 - [ ] Issue encryption keys by key records from the root, like signing keys?
 - [x] Which key to encrypt to, and which one something was encrypted to: the current one, named in `key` ([06 §1](../spec/06-encryption.md#1-encryption-keys), [§2](../spec/06-encryption.md#2-sealing)).
 - [ ] The latest key of many people in one query: queries can't take one record per author.
-- [ ] How devices share decapsulation keys, new and old, and agree when to delete one.
-- [x] Encrypting to yourself: `encrypted` fields, under a key from the derivation key ([06 §5](../spec/06-encryption.md#5-private-boxes), [rationale](rationale.md#private-boxes-are-symmetric)).
-- [ ] Replacing the derivation key if it's stolen: it opens every private box and gives every app's secrets, and nothing revokes it.
+- [ ] How devices share decapsulation keys, new and old.
+- [x] Encrypting to yourself: `encrypted` fields, sealed to your own key ([06 §2.2](../spec/06-encryption.md#22-encrypted-fields), [rationale](rationale.md#one-way-to-encrypt)).
+- [x] Encryption keys change only if they leak, and old ones are kept ([06 §1](../spec/06-encryption.md#1-encryption-keys), [rationale](rationale.md#encryption-keys-are-kept)).
+- [ ] A client allowed to `sign` `encryption-key` can publish a key of its own, and read what's encrypted from then on. Have signers always ask, or have the root issue them (above)?
+- [ ] Replacing the derivation key if it's stolen: it gives every app's secrets ([07 §2.4](../spec/07-signers.md#24-derive)), and nothing revokes it.
 
 ### Direct messages and giftwraps
 
@@ -329,7 +331,7 @@ Wraps carry signed records, by nobody, to one reader each ([06 §3](../spec/06-e
 - [ ] Hiding the recipient ([#11](https://github.com/ankh-protocol/ankh/issues/11)) from relays too: a tag only they recognize, or shared mailboxes.
 - [ ] Where messages fit: edits, deletions, reactions, read receipts.
 - [ ] Deniable rather than signed: authentication only the reader can check needs both sides' keys in the encryption; with a KEM alone, an exchange first.
-- [x] Encrypted files: a secret for each, naming its type, required in messages and allowed in posts ([06 §6](../spec/06-encryption.md#6-encrypted-files), [rationale](rationale.md#encrypted-files-have-a-secret-each)).
+- [x] Encrypted files: a secret for each, naming its type, required in messages and allowed in posts ([06 §5](../spec/06-encryption.md#5-encrypted-files), [rationale](rationale.md#encrypted-files-have-a-secret-each)).
 - [ ] Encrypted files on cheap phones: ChaCha20-Poly1305 in JS opens about 200 MB/s on a laptop. Measure images in a feed and video.
 - [ ] A file's server can tell that a message's readers share a conversation, as they fetch the same one: a copy for each, or fetching through relays or proxies.
 - [ ] Files in a post that everyone sees but only some can open, such as subscribers: marking one locked, and giving its secret apart from the post.
@@ -346,7 +348,7 @@ One interface for browser, Unix socket, Android and relays ([07](../spec/07-sign
 - [x] One interface everywhere.
 - [x] Signers may hold the root: `issue` and `revoke`, always asking ([07 §2.5](../spec/07-signers.md#25-issue-and-revoke)).
 - [x] HKDF per client from a shared derivation key ([07 §2.4](../spec/07-signers.md#24-derive)).
-- [x] What people keep for themselves: `sign` encrypts it, `decrypt` opens it, allowed by kind ([07 §2.6](../spec/07-signers.md#26-decrypt), [rationale](rationale.md#encrypted-fields-have-a-schema)).
+- [x] What people keep for themselves: clients encrypt it, `decrypt` opens it, allowed by kind ([07 §2.6](../spec/07-signers.md#26-decrypt), [rationale](rationale.md#encrypted-fields-have-a-schema)).
 - [x] Opening wraps: `decrypt` opens any `sealed` field, allowed by the kind of the record inside; clients seal, which takes no secret ([07 §2.6](../spec/07-signers.md#26-decrypt), [06 §2.1](../spec/06-encryption.md#21-sealed-fields), [rationale](rationale.md#sealed-fields-are-typed)).
 - [ ] Definitions in `ankh+connect:` URIs, which are too short for them ([07 §8.1](../spec/07-signers.md#81-pairing-uris)): fetch them from the channel's relays?
 - [ ] Scope fields for more kinds: NIP-98 and Blossom replacements ([07 §2.3](../spec/07-signers.md#23-sign)).

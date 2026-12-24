@@ -16,7 +16,7 @@ export type FileAlg = 'chacha20poly1305';
 export type Alg = SigAlg | KemAlg | FileAlg;
 export type Role = 'root' | 'signing' | 'encryption' | 'file';
 
-/** 01 §4: the bytes of each algorithm's keys: public ones, but for a file's, which is secret (06 §6). */
+/** 01 §4: the bytes of each algorithm's keys: public ones, but for a file's, which is secret (06 §5). */
 export const KEY_LENGTH: Record<Alg, number> = {
   slh128s: 32,
   falcon512: 897,
@@ -56,7 +56,7 @@ export type Context = (typeof CONTEXT)[keyof typeof CONTEXT];
 
 export interface TypedKey {
   alg: Alg;
-  /** Its bytes: a public key, but for a file's, which is secret (06 §6). */
+  /** Its bytes: a public key, but for a file's, which is secret (06 §5). */
   publicKey: Uint8Array;
 }
 

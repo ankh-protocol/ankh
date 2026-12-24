@@ -95,7 +95,7 @@ enough to load unasked. One that isn't makes its record invalid
 | `type` | `string` | all | yes | Media type, lowercase, without parameters. Of its own top-level type for an image, video or audio (`image/webp`, `video/mp4`, `audio/ogg`); any for a file (`application/pdf`). |
 | `cid` | `cid` | all | yes | SHA-256 of the bytes at `url` as a `raw` CID ([01 §2](01-encoding.md#2-hashing)); the hash Blossom writes in hex. |
 | `size` | `integer` | all | yes | Bytes, exactly. At most 524,288 (512 KiB) for an image, and 131,072 (128 KiB) for an avatar. |
-| `secret` | `key` | all | by kind | Opens the file, which is encrypted if this is there ([06 §6](06-encryption.md#6-encrypted-files)). `size` is then of the file before that. |
+| `secret` | `key` | all | by kind | Opens the file, which is encrypted if this is there ([06 §5](06-encryption.md#5-encrypted-files)). `size` is then of the file before that. |
 | `width`, `height` | `integer` | image, video | yes | Pixels. |
 | `durationMs` | `integer` | video, audio | yes | Length. |
 | `name` | `string` | file | yes | File name, to show and to save it as: `minutes.pdf`. |
@@ -395,14 +395,14 @@ breaks them is valid.
 
 ## 9. Private data
 
-What an app keeps for its user alone (settings, drafts, a wallet) goes in a
+What an app keeps for its user alone (settings, drafts, notes) goes in a
 kind of its own, in an `encrypted` field
 ([04 §3.3](04-records.md#33-types)):
 
 - **The kind is what people allow apps to decrypt**
   ([07 §3](07-signers.md#3-permissions)). Name it for the app and what's in it,
-  `acme-wallet` not `data`. What is more sensitive than the rest gets its own
-  kind, so allowing settings never allows a seed.
+  `example-notes` not `data`. What is more sensitive than the rest gets its own
+  kind, so allowing settings never allows passwords.
 - What several apps share, such as private bookmarks, has one kind for all of
   them.
 - Give it `readers` `["author"]` ([05 §2.8](05-relays.md#28-readers)), so

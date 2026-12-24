@@ -1,13 +1,13 @@
 # 06 Encryption
 
 **TL;DR:** X-Wing, which is ML-KEM-768 with X25519: opening what it seals
-takes breaking both. An identity publishes encryption keys, and others use
-the latest; `seal` encrypts to it, `box` encrypts under a shared key. A
-record with something sealed says which key in `key`. A **sealed field**
-holds a signed record that one identity can open. A **wrap** is a record by
-nobody with such a field, so relays don't learn who sent what's in it. A **private box** is a field only its record's author can open.
-An **encrypted file** is on any server, and opens with a secret that the
-record naming it holds.
+takes breaking both. An identity publishes an encryption key, which it changes
+only if it leaks, and never throws away. `seal` encrypts to it, `box` encrypts
+under a shared key. Whatever is sealed in a record names its key. A **sealed
+field** holds a signed record for someone, an **encrypted field** a value for
+the record's own author. A **wrap** is a record by nobody with a sealed field,
+so relays don't learn who sent what's in it. An **encrypted file** is on any
+server, and opens with a secret that the record naming it holds.
 
 > **Status:** sealing (§2) is used by channels
 > ([09 §4](09-channels.md#4-encryption)), remote signers and wraps (§3), which
@@ -29,7 +29,7 @@ they're sealed to (§2), as a key record's slot is for signing keys
   "slot": "bafkreid7…",
   "body": {
     "publicKey": "ujiQ…",
-    "name": "December"
+    "name": "My key"
   },
   …
 }
@@ -73,22 +73,21 @@ they're sealed to (§2), as a key record's slot is for signing keys
   encrypt to an older one. That's also why these records can't be deleted or
   expire.
 
-**Changing it.** Publish a record for a new key. SHOULD, at least monthly,
-and at once if a decapsulation key may be stolen, then also revoking the old
-one as `compromised`.
+**Changing it.** Only when a decapsulation key may have leaked, or to move to
+another algorithm. Publish a record for a new key, and revoke the old one, as
+`compromised` if it may have leaked.
 
 - **Senders** seal to the current key, fetched within the last day, never to
   one they know isn't current.
-- **Owners** keep each old decapsulation key while anything sealed to it is
-  still to be opened, and SHOULD for a week after the change, for senders
-  who hadn't seen it. Records name the key (§2), so there's no guessing
-  which one opens what, and a query finds what an old one still opens:
-  `{"kind": <wrap>, "body.key": <the old key's CID>}`.
-- **Deleting an old decapsulation key** is what protects what was sealed to it: without
-  it, copies kept by relays or anyone else can't be opened, by the owner
-  either. So keep what you want to reread, not the key. A key derived from a
-  seed ([02 §4](02-identity.md#4-managing-keys-non-normative)) is deleted
-  only where the seed isn't.
+- **Owners** MUST keep every old decapsulation key: it still opens what was
+  sealed to it, and nothing else does. Records name their key (§2), so there's
+  no guessing which one opens what. Only the keys of a channel's identities
+  ([09 §1](09-channels.md#1-connection-identities)) needn't outlive it.
+- What the owner encrypted for themselves (§2.2) SHOULD be encrypted again, to
+  the new key. A query finds what still names the old one, if the field is
+  indexed.
+- **A leak can't be undone.** Whoever has a leaked key opens everything sealed
+  to it that they have or can get, however old.
 
 ## 2. Sealing
 
@@ -116,9 +115,9 @@ seal(ek, context, aad, m) = c ‖ box(HKDF-SHA256(ikm = ss, salt = "", info = UT
 
 - What's sealed MUST have the key it's sealed to named beside it, as
   `D({"publicKey": <the ek>})`, the form in which records name the key that
-  signed them ([04 §1](04-records.md#1-format)). A `sealed` field's type says
-  in which field (§2.1).
-- `aad` covers that name and whom it's to, so nobody can change either
+  signed them ([04 §1](04-records.md#1-format)). The type of a `sealed` or
+  `encrypted` field says in which field (§2.1, §2.2).
+- `aad` covers that name and whose key it is, so nobody can change either
   without opening failing.
 
 **Opening:** keep each decapsulation key by the CID of its public key. Then:
@@ -136,6 +135,7 @@ NOT use any of its plaintext.
 | --- | --- |
 | `ankh/v1/channel` | each side's first message on a channel ([09 §4](09-channels.md#4-encryption)) |
 | `ankh/v1/sealed` | a `sealed` field (§2.1) |
+| `ankh/v1/encrypted` | an `encrypted` field (§2.2) |
 
 ### 2.1 Sealed fields
 
@@ -176,6 +176,38 @@ has signed `inner`.
 If any step fails, it's `invalid`. Whoever uses `inner` then validates it
 ([04 §2](04-records.md#2-validation)), fetching its author's key record as for
 any record.
+
+### 2.2 Encrypted fields
+
+An `encrypted` field ([04 §3.3](04-records.md#33-types)) holds a value its
+record's author keeps for themselves, sealed to their own current encryption
+key (§1):
+
+```
+seal(ek of author, "ankh/v1/encrypted", aad, UTF-8(C(value)) ‖ padding)
+
+aad = UTF-8(C({"author": author, "field": field, "key": key, "kind": kind}))
+```
+
+- `author`, `kind`: the record's. `field`: the field's name. `key`: what the
+  field that the type's `key` names holds. Several may share one, and then are
+  all sealed to that key.
+- `value`: of the type's `of`. `padding`: as a sealed field's (§2.1).
+
+Clients seal it before a signer signs the record, as it takes only a public
+key. The author's signer opens it ([07 §2.6](07-signers.md#26-decrypt)): with
+the decapsulation key that `key` names (§2), then strip trailing spaces, and
+parse the rest, which MUST be canonical JSON
+([01 §1](01-encoding.md#1-json-and-canonical-form)).
+
+- **It opens only in a field of that name, in a record of that kind, by that
+  author.** Moved anywhere else, or said to be from elsewhere, it doesn't
+  open, so there is nothing to compare.
+- It isn't bound to the rest of the record, which the signature covers. So
+  other fields can be edited without opening it, and the author can move it
+  among their own records of the kind.
+- Anyone can seal to a public key, so opening doesn't prove who made it. The
+  record's signature does.
 
 ## 3. Wraps
 
@@ -260,8 +292,7 @@ id, not that it was a wrap. The sender can't take one back.
   was sent.
 - The record inside is signed: a reader can show anyone that its author wrote it
   ([to do](../docs/todo.md#direct-messages-and-giftwraps)).
-- A decapsulation key, once stolen, opens every wrap sealed to it. Change it
-  and delete old ones (§1).
+- A decapsulation key, once leaked, opens every wrap sealed to it (§1).
 
 Each wrap is sealed alone, so readers learn of each other only from the
 record inside.
@@ -403,46 +434,11 @@ message it answers, `ankh:<author>/<id>`
 ```
 
 - Media are as in posts ([08 §3](08-conventions.md#3-media)), but every file is
-  encrypted (§6): one without a `secret` makes the message invalid.
+  encrypted (§5): one without a `secret` makes the message invalid.
 - No edits or deletions yet
   ([to do](../docs/todo.md#direct-messages-and-giftwraps)).
 
-## 5. Private boxes
-
-A **private box** is what an `encrypted` field holds
-([04 §3.3](04-records.md#33-types)): a value its record's author keeps for
-themselves. The author's signers make them as they sign
-([07 §2.3](07-signers.md#23-sign)), and open them
-([07 §2.6](07-signers.md#26-decrypt)):
-
-```
-box(k, aad, UTF-8(C(value)) ‖ padding)
-
-k   = HKDF-SHA256(ikm = the author's derivation key, salt = "", info = "ankh/v1/private", 32)
-aad = UTF-8(C({"author": author, "field": field, "kind": kind}))
-```
-
-- Derivation key: [02 §4](02-identity.md#4-managing-keys-non-normative). All
-  the author's signers have it, so each opens what another made.
-- `author`, `kind`: the record's. `field`: the name of the field.
-- `padding`: as a sealed field's (§2.1).
-- Encoded as base64url ([01 §3](01-encoding.md#3-binary-values)). It names no
-  `key`: there is one.
-
-**Opening:** open the box (§2) with `aad` made from the record it's in, strip
-trailing spaces, and parse the rest, which MUST be canonical JSON
-([01 §1](01-encoding.md#1-json-and-canonical-form)).
-
-- **A box opens only in a field of that name, in a record of that kind, by
-  that author.** Moved anywhere else, or said to be from elsewhere, it doesn't
-  open, so there is nothing to compare.
-- It isn't bound to the rest of the record, which the signature covers. So
-  other fields can be edited without opening it, and the author can move it
-  among their own records of the kind.
-- The key never changes. Whoever has it opens every private box the identity
-  ever made.
-
-## 6. Encrypted files
+## 5. Encrypted files
 
 A record names a file by URL ([08 §3](08-conventions.md#3-media)), and whoever
 has the URL can fetch it. An **encrypted file** is one they can't read. It
@@ -521,7 +517,7 @@ Each chunk grows by a 16-byte tag, so the encrypted file has
 
 | The record | Who that is |
 | --- | --- |
-| In a wrap (§3), or an `encrypted` field (§5) | its readers, or its author |
+| In a wrap (§3), or an `encrypted` field (§2.2) | its readers, or its author |
 | In a space ([10](10-spaces.md)) | its members, those who were when they read it, and its relays |
 | Public | everyone |
 

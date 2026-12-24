@@ -310,7 +310,7 @@ test('a wrap must name the kind of the record it carries and the key it is seale
   const found = (where: Record<string, string>) => s.query({ where: { kind: WRAP_KIND, ...where } }, undefined, ivy.identity).map((e) => e.id).sort();
   assert.deepEqual(found({ 'body.kind': MESSAGE_KIND }), [old.id, now.id].sort());
   assert.deepEqual(found({ 'body.kind': K.statement }), []);
-  // What's still sealed to an old key, before deleting it.
+  // What's sealed to an old key.
   assert.deepEqual(found({ 'body.key': keyOf('old') }), [old.id]);
 });
 

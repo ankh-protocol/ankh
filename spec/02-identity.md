@@ -51,7 +51,7 @@ nothing else ([04 §1.4](04-records.md#14-records-by-nobody)).
 | --- | --- | --- | --- |
 | **Root key** | SLH-DSA-SHA2-128s | yes: it's what follows `did:key:` in the identity | signs key records, and nothing else |
 | **Signing keys** | Falcon-512 ([01 §4](01-encoding.md#4-algorithms)) | yes, in key records | sign everything else; an identity can have any number, such as one per device |
-| **Encryption key** | X-Wing ([01 §4](01-encoding.md#4-algorithms)) | yes, in an `encryption-key` record ([06](06-encryption.md#1-encryption-keys)) | receives private messages |
+| **Encryption key** | X-Wing ([01 §4](01-encoding.md#4-algorithms)) | yes, in an `encryption-key` record ([06](06-encryption.md#1-encryption-keys)) | receives private messages, and encrypts what its owner keeps for themselves |
 
 Only the root issues and revokes keys. Unrevoked keys sign for the whole
 identity unless limited ([03 §1.1](03-keys.md#11-limited-keys)).
@@ -80,6 +80,6 @@ derivation   =                 HKDF-SHA256(seed, info = "ankh/v1/derive")
 ```
 
 Every signer gets the same derivation key, for apps' secrets
-([07 §2.4](07-signers.md#24-derive)) and private boxes
-([06 §5](06-encryption.md#5-private-boxes)). Keep the seed offline; each device
-gets its own signing key.
+([07 §2.4](07-signers.md#24-derive)), and every encryption key's decapsulation
+key, old ones too ([06 §1](06-encryption.md#1-encryption-keys)). Keep the seed
+offline; each device gets its own signing key.

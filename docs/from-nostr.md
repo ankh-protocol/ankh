@@ -287,20 +287,20 @@ One interface, four transports ([07](../spec/07-signers.md)):
 | NIP-5F | Unix sockets ([07 §6](../spec/07-signers.md#6-unix-sockets)) |
 | `getPublicKey()` | `connect()`; every call names an identity |
 | `signEvent` | `sign` |
-| `nip44.encrypt`, `nip44.decrypt` to yourself | `sign` encrypts, `decrypt` takes a record and is allowed by kind ([07 §2.6](../spec/07-signers.md#26-decrypt)) |
+| `nip44.encrypt`, `nip44.decrypt` to yourself | the client encrypts, with the public key; `decrypt` takes a record and is allowed by kind ([07 §2.6](../spec/07-signers.md#26-decrypt)) |
 | `nip44.decrypt` twice, to open a gift wrap | `decrypt`, once, allowed by the kind inside ([07 §2.6](../spec/07-signers.md#26-decrypt)) |
 
 ## Encryption
 
 | Nostr | Ankh |
 | --- | --- |
-| NIP-04, NIP-44 to yourself | `encrypted` fields, with a schema, bound to their author, kind and field ([04 §3.3](../spec/04-records.md#33-types), [06 §5](../spec/06-encryption.md#5-private-boxes)) |
+| NIP-04, NIP-44 to yourself | `encrypted` fields, with a schema, bound to their author, kind and field ([04 §3.3](../spec/04-records.md#33-types), [06 §2.2](../spec/06-encryption.md#22-encrypted-fields)) |
 | NIP-04, NIP-44 to others | X-Wing (ML-KEM-768 with X25519) sealing ([06 §2](../spec/06-encryption.md#2-sealing)) |
 | NIP-59 gift wrap (kind 1059) | `wrap` by `did:null:null`, unsigned ([06 §3](../spec/06-encryption.md#3-wraps)), or any kind with a `sealed` field ([06 §2.1](../spec/06-encryption.md#21-sealed-fields)) |
 | NIP-59 seal (kind 13) | none: sealing needs no sender key, so the wrap is the seal |
 | NIP-59 rumor | the record a wrap carries, signed: not deniable ([to do](todo.md#direct-messages-and-giftwraps)) |
 | NIP-17 kind 14 | `message` ([06 §4](../spec/06-encryption.md#4-messages)) |
-| NIP-17 kind 15 | a `message` with `media`, its text and files together, each with a `secret` ([06 §6](../spec/06-encryption.md#6-encrypted-files)): `file-type` as `type`, `x` as a `cid`. `encryption-algorithm`, `decryption-key` and `decryption-nonce` are all in `secret`; `ox` is dropped. Files are encrypted in chunks, not whole by AES-GCM, so a bridge decrypts and encrypts them again. Posts can have them too |
+| NIP-17 kind 15 | a `message` with `media`, its text and files together, each with a `secret` ([06 §5](../spec/06-encryption.md#5-encrypted-files)): `file-type` as `type`, `x` as a `cid`. `encryption-algorithm`, `decryption-key` and `decryption-nonce` are all in `secret`; `ox` is dropped. Files are encrypted in chunks, not whole by AES-GCM, so a bridge decrypts and encrypts them again. Posts can have them too |
 | `p` tag on a wrap | `to` |
 | `k` tag on a wrap | `kind`, required |
 | none: NIP-44 uses the identity's key, which never changes | `key`, the encryption key it's sealed to ([06 §2](../spec/06-encryption.md#2-sealing)) |

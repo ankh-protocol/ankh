@@ -29,13 +29,13 @@ import { Store } from '../src/store.ts';
 import { workOf } from '../src/work.ts';
 import { validateRecord } from '../src/validate.ts';
 import { publishRequest } from '../src/publish.ts';
-import { decryptRecord, encryptRecord, privateKey, sealPrivate } from '../src/private.ts';
+import { decryptRecord, encryptRecord, encryptValue } from '../src/encrypted.ts';
 import { decryptFile, encryptedFileSize, encryptFile, FILE_CHUNK } from '../src/files.ts';
 import { createWrap, sealRecord, type Randomness } from '../src/sealed.ts';
 import { at, DEFINITIONS, kem, key, makeIdentity, root, seed, T0 } from '../test/helpers.ts';
 
 /** The kinds records.json lists, for verifiers that don't have them built in (05 §6). */
-const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'ticket', 'listing', 'card', 'correction', 'kind-info', 'payment-methods', 'encryption-key', 'channel-message', 'wrap', 'message', 'site', 'wallet'] as const;
+const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'ticket', 'listing', 'card', 'correction', 'kind-info', 'payment-methods', 'encryption-key', 'channel-message', 'wrap', 'message', 'site', 'notes'] as const;
 /** Their definitions: the tests' kinds, and the rest of the spec's that the records use. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
@@ -58,7 +58,7 @@ const clip = {
   variant: 'video', ...mediaFile('cat.mp4', 'video/mp4', 31_457_280), width: 1920, height: 1080, durationMs: 42_000,
   poster: { ...mediaFile('cat.jpg', 'image/jpeg', 96_120), width: 1280, height: 720, thumbhash: '3OcRJYB4d3h_iIeHeEh3eIhw-j3A' },
 };
-/** A file's secret (06 §6), and one of a type a later version may add, AES-256-GCM's. */
+/** A file's secret (06 §5), and one of a type a later version may add, AES-256-GCM's. */
 const secretOf = (name: string) => formatKey('chacha20poly1305', seed(`vector/file/${name}`, 32));
 const LATER_SECRET = `u${b64u.encode(concat(varint(0x2000), seed('vector/file/later', 32)))}`;
 const without = (o: object, member: string) => Object.fromEntries(Object.entries(o).filter(([k]) => k !== member));
@@ -519,10 +519,12 @@ function kindVectors() {
       definition: regular({ u: { type: 'union', tag: 'variant', variants: { a: { type: 'object', fields: { n: { type: 'integer', index: ['sort'] } } }, b: { type: 'object', fields: { n: { type: 'string', index: ['sort'] } } } } } }),
     },
     // Encrypted fields (04 §3.3).
-    { name: 'encrypted in an array', definition: regular({ x: { type: 'array', of: { type: 'encrypted', of: { type: 'string' } } } }) },
-    { name: 'encrypted without of', definition: regular({ x: { type: 'encrypted' } }) },
-    { name: 'an index in what\'s encrypted', definition: regular({ x: { type: 'encrypted', of: { type: 'string', index: ['exact'] } } }) },
-    { name: 'encrypted in a kind with author null', definition: regular({ x: { type: 'encrypted', of: { type: 'string' } } }, { author: 'null', space: 'forbidden', deleters: [] }) },
+    { name: 'encrypted in an array', definition: regular({ key: { type: 'cid' }, x: { type: 'array', of: { type: 'encrypted', key: 'body.key', of: { type: 'string' } } } }, { required: ['key'] }) },
+    { name: 'encrypted without key', definition: regular({ x: { type: 'encrypted', of: { type: 'string' } } }) },
+    { name: 'encrypted whose key isn\'t required', definition: regular({ key: { type: 'cid' }, x: { type: 'encrypted', key: 'body.key', of: { type: 'string' } } }) },
+    { name: 'encrypted without of', definition: regular({ key: { type: 'cid' }, x: { type: 'encrypted', key: 'body.key' } }, { required: ['key'] }) },
+    { name: 'an index in what\'s encrypted', definition: regular({ key: { type: 'cid' }, x: { type: 'encrypted', key: 'body.key', of: { type: 'string', index: ['exact'] } } }, { required: ['key'] }) },
+    { name: 'encrypted in a kind with author null', definition: regular({ key: { type: 'cid' }, x: { type: 'encrypted', key: 'body.key', of: { type: 'string' } } }, { author: 'null', space: 'forbidden', deleters: [], required: ['key'] }) },
     // Sealed fields (04 §3.3).
     { name: 'sealed without key', definition: regular({ to: { type: 'identity' }, x: { type: 'sealed', to: 'body.to' } }, { required: ['to'] }) },
     { name: 'sealed to a field that isn\'t required', definition: regular({ to: { type: 'identity' }, key: { type: 'cid' }, x: { type: 'sealed', to: 'body.to', key: 'body.key' } }, { required: ['key'] }) },
@@ -839,9 +841,9 @@ function keyVectors() {
     { name: 'a site whose name has a capital: invalid', record: addressable(1, { at: 401_930, kind: K.site, slot: 'Notes', body: siteBody }) },
     { name: 'a site that gives only its manifest\'s CID: invalid, as it needs a size too', record: addressable(1, { at: 401_940, kind: K.site, slot: 'notes', body: { ...siteBody, manifest: { cid: siteBody.manifest.cid } } }) },
     { name: 'a site with no servers: invalid', record: addressable(1, { at: 401_950, kind: K.site, slot: 'notes', body: { ...siteBody, servers: [] } }) },
-    { name: 'a wallet, its one field encrypted (06 §5; encryption.json opens it): valid', record: addressable(1, { at: 401_950, kind: K.wallet, slot: '', body: privateWallet(id).body as Body }) },
-    { name: 'a wallet not encrypted: invalid', record: addressable(1, { at: 401_960, kind: K.wallet, slot: '', body: { wallet: { $encrypted: { seed: 'x' } } } }) },
-    { name: 'a wallet too short to be a private box: invalid', record: addressable(1, { at: 401_970, kind: K.wallet, slot: '', body: { wallet: b64u.encode(new Uint8Array(40)) } }) },
+    { name: 'notes, encrypted by their author for herself (06 §2.2; encryption.json opens them): valid', record: addressable(1, { at: 401_950, kind: K.notes, slot: '', body: heidisNotes().body as Body }) },
+    { name: 'notes not encrypted: invalid', record: addressable(1, { at: 401_960, kind: K.notes, slot: '', body: { key: keySlot(kem('vector/heidi').key), notes: { $encrypted: { text: 'x' } } } }) },
+    { name: 'notes too short to be encrypted: invalid', record: addressable(1, { at: 401_970, kind: K.notes, slot: '', body: { key: keySlot(kem('vector/heidi').key), notes: b64u.encode(new Uint8Array(1160)) } }) },
     { name: 'a statement with a slot, though its kind is regular: invalid', record: addressable(1, { at: 402_000, kind: K.statement, slot: 'x', body: { content: 'x' } }) },
     { name: 'a statement without its required content: invalid', record: regular(1, { at: 403_000, body: { topics: ['ankh'] } }) },
     {
@@ -1376,18 +1378,14 @@ function keyVectors() {
   };
 }
 
-/** The derivation key (02 §4) of the identity in encryption.json. */
-const DERIVATION_KEY = seed('vector/derivation', 32);
-const nonceOf = (field: string) => seed(`vector/private/${field}`, 24);
-
-/** A wallet's template, its field encrypted, as a signer signs it (07 §2.3). */
-function privateWallet(identity: string) {
-  const plain = { author: identity, kind: K.wallet, body: { wallet: { $encrypted: { seed: 'abandon ability able about above absent', restoreHeight: 3_300_000 } } } };
-  return encryptRecord(plain, VECTOR_DEFINITIONS.wallet, identity, DERIVATION_KEY, nonceOf);
-}
-
 /** Randomness for sealing, by label (06 §2). */
 const randomness = (label: string): Randomness => ({ encapsulation: seed(`vector/sealed/${label}/encapsulation`, 64), nonce: seed(`vector/sealed/${label}/nonce`, 24) });
+
+/** Notes Heidi keeps for herself, their one field sealed to her encryption key (06 §2.2). */
+function heidisNotes(text = 'Buy milk. Call Ivy.') {
+  const author = makeIdentity('vector/heidi').identity;
+  return { author, ...encryptRecord({ kind: K.notes, body: { notes: { $encrypted: { text, color: 'yellow' } } } }, VECTOR_DEFINITIONS.notes, author, kem('vector/heidi').key, () => randomness('notes')) };
+}
 
 /** A message from Heidi to Ivy (06 §4), and the wraps that carry it, to Ivy and to Heidi (06 §3). */
 function lunch() {
@@ -1400,7 +1398,7 @@ function lunch() {
   return { message, wrapToIvy, wrapToHeidi };
 }
 
-/** 06 §6: encrypted files, and what they open to. Long ones are given by the byte they repeat. */
+/** 06 §5: encrypted files, and what they open to. Long ones are given by the byte they repeat. */
 function fileVectors() {
   const secret = secretOf('vector');
   const opens = (name: string, file: Uint8Array, fill?: number) => {
@@ -1439,21 +1437,20 @@ function fileVectors() {
   ];
 }
 
-/** 06 §2.1, §5: records with encrypted and sealed fields, and what they open to. */
+/** 06 §2.1, §2.2: records with encrypted and sealed fields, and what they open to. */
 function encryptionVectors() {
-  const identity = root('vector').identity;
-  const wallet = VECTOR_DEFINITIONS.wallet;
-  const encrypted = privateWallet(identity);
-  const notes: Definition = { ...wallet, name: 'notes' };
+  const notes = VECTOR_DEFINITIONS.notes;
+  const encrypted = heidisNotes();
+  const drafts: Definition = { ...notes, name: 'example-drafts' };
   const wrap = VECTOR_DEFINITIONS.wrap;
   // Someone else's wrap, that doesn't say what kind is in it.
   const { kind: _kind, ...fields } = wrap.fields;
   const quiet: Definition = { ...wrap, name: 'quiet-wrap', expires: 'required', fields: { ...fields, ciphertext: { type: 'sealed', to: 'body.to', key: 'body.key' } }, required: ['to', 'key', 'ciphertext'] };
-  const definitions = [wallet, notes, wrap, quiet, VECTOR_DEFINITIONS.message, VECTOR_DEFINITIONS.statement];
+  const definitions = [notes, drafts, wrap, quiet, VECTOR_DEFINITIONS.message, VECTOR_DEFINITIONS.statement];
   const lookup = kinds(...definitions);
   const names = ['vector/heidi', 'vector/ivy'];
   const keyOf = (name: string) => keySlot(kem(name).key);
-  const secrets = { derivationKey: DERIVATION_KEY, decapsulationKey: (k: string) => names.filter((n) => keyOf(n) === k).map((n) => kem(n).secretKey)[0] };
+  const secrets = (k: string) => names.filter((n) => keyOf(n) === k).map((n) => kem(n).secretKey)[0];
   type Given = { author: string; kind: string; body: Record<string, unknown> };
   const opens = (name: string, who: string, record: Given) => {
     const { record: decrypted, kinds: allow } = decryptRecord(record, lookup, who, secrets);
@@ -1468,8 +1465,6 @@ function encryptionVectors() {
     }
     throw new Error(`${name}: should be refused`);
   };
-  const long = encryptRecord({ author: identity, kind: K.wallet, body: { wallet: { $encrypted: { seed: 'é'.repeat(600) } } } }, wallet, identity, DERIVATION_KEY, nonceOf);
-  const place = { author: identity, kind: K.wallet, field: 'wallet' };
   const flipped = (value: unknown) => {
     const bytes = b64u.decode(value, 'value');
     bytes[bytes.length - 1]! ^= 1;
@@ -1479,6 +1474,8 @@ function encryptionVectors() {
   const { message, wrapToIvy, wrapToHeidi } = lunch();
   const ivy = wrapToIvy.body.to as string;
   const heidi = message.author;
+  const place = { author: heidi, kind: K.notes, field: 'notes' };
+  const notesOf = (value: unknown, at: Partial<typeof place> = {}, ek = 'vector/heidi') => ({ ...encrypted, body: { key: keyOf(ek), notes: encryptValue(value, kem(ek).key, { ...place, ...at }, randomness('other')) } });
   const sealedIn = (definition: Definition, inner: AnkhRecord, to = ivy, field = 'ciphertext') => sealRecord(inner, kem('vector/ivy').key, { kind: kindOf(definition), field, to }, randomness('other'));
   const quietly = createNobodyRecord({ kind: kindOf(quiet), published: wrapToIvy.published, expires: at(90_000_000), body: { to: ivy, key: keyOf('vector/ivy'), ciphertext: sealedIn(quiet, message) } });
   const holding = (inner: AnkhRecord, kind = inner.kind) => ({ ...wrapToIvy, body: { ...wrapToIvy.body, kind, ciphertext: sealedIn(wrap, inner) } });
@@ -1486,20 +1483,19 @@ function encryptionVectors() {
   const bare = createRecord({ author: heidi, signer: author.signing(1), kind: K.statement, published: at(710_000), body: { content: 'Lunch on Friday?' } });
   const toHerself = createRecord({ author: heidi, signer: author.signing(1), kind: K.message, published: at(710_000), body: { to: [heidi], content: 'Buy milk.' } });
   return {
-    description: 'Records with encrypted and sealed fields (04 §3.3), and what a signer holding identity decrypts them to (07 §2.6), with the kinds a client must be allowed to decrypt, or that it refuses them as invalid. definitions are those of the kinds they use. derivationKeyHex is the derivation key of the author of those with encrypted fields, privateKeyHex the key of its private boxes (06 §5), and decapsulationKeysHex the X-Wing decapsulation keys of the others, by the CID of each one\'s public key (06 §2). Records with encrypted fields are given only as far as opening them needs. Nonces and X-Wing\'s randomness are fixed here; real ones MUST be random. In files, encrypted files (06 §6): the secret and size a record gives, the file, or fill, the byte it repeats size times, and what it\'s encrypted to, with its length and CID; and ones that don\'t open, invalid but where unsupported.',
-    derivationKeyHex: hex(DERIVATION_KEY),
-    privateKeyHex: hex(privateKey(DERIVATION_KEY)),
+    description: 'Records with encrypted and sealed fields (04 §3.3), and what a signer holding identity decrypts them to (07 §2.6), with the kinds a client must be allowed to decrypt, or that it refuses them as invalid. definitions are those of the kinds they use. decapsulationKeysHex are the X-Wing decapsulation keys, by the CID of each one\'s public key, by which records name it (06 §2). Records with encrypted fields are given only as far as opening them needs. X-Wing\'s randomness and nonces are fixed here; real ones MUST be random. In files, encrypted files (06 §5): the secret and size a record gives, the file, or fill, the byte it repeats size times, and what it\'s encrypted to, with its length and CID; and ones that don\'t open, invalid but where unsupported.',
     decapsulationKeysHex: Object.fromEntries(names.map((n) => [keyOf(n), hex(kem(n).secretKey)])),
     definitions,
     cases: [
-      opens('a wallet, padded to 1,024 bytes', identity, encrypted),
-      opens('a wallet longer than 1,024 bytes, padded to 2,048', identity, long),
-      fails('the wallet\'s box in a record of another kind: it doesn\'t open', identity, { ...encrypted, kind: kindOf(notes) }),
-      fails('a box made for another field', identity, { ...encrypted, body: { wallet: sealPrivate(DERIVATION_KEY, { ...place, field: 'seed' }, { seed: 'x' }, nonceOf('x')) } }),
-      fails('a box made for another author', identity, { ...encrypted, body: { wallet: sealPrivate(DERIVATION_KEY, { ...place, author: root('ivy/root').identity }, { seed: 'x' }, nonceOf('x')) } }),
-      fails('a box changed by one bit', identity, { ...encrypted, body: { wallet: flipped(encrypted.body.wallet) } }),
-      fails('a box that opens to a value its kind doesn\'t allow', identity, { ...encrypted, body: { wallet: sealPrivate(DERIVATION_KEY, place, { restoreHeight: 1 }, nonceOf('x')) } }),
-      fails('someone else\'s wallet, which has nothing for the identity to open', ivy, encrypted),
+      opens('Heidi\'s notes, padded to 1,024 bytes', heidi, encrypted),
+      opens('notes longer than 1,024 bytes, padded to 2,048', heidi, heidisNotes('é'.repeat(600))),
+      fails('the notes\' ciphertext in a record of another kind: it doesn\'t open', heidi, { ...encrypted, kind: kindOf(drafts) }),
+      fails('one made for another field', heidi, notesOf({ text: 'x' }, { field: 'text' })),
+      fails('one made for another author', heidi, notesOf({ text: 'x' }, { author: ivy })),
+      fails('one sealed to another key than the record names', heidi, { ...encrypted, body: { ...encrypted.body, key: keyOf('vector/ivy') } }),
+      fails('one changed by one bit', heidi, { ...encrypted, body: { ...encrypted.body, notes: flipped(encrypted.body.notes) } }),
+      fails('one that opens to a value its kind doesn\'t allow', heidi, notesOf({ color: 'yellow' })),
+      fails('someone else\'s notes, which have nothing for the identity to open', ivy, encrypted),
       opens('a wrap to Ivy, holding a message from Heidi', ivy, wrapToIvy),
       opens('the wrap of the same message to Heidi, for her other devices', heidi, wrapToHeidi),
       opens('the message in a kind of wrap this specification doesn\'t define, that expires and doesn\'t name the kind inside', ivy, quietly),
@@ -1507,7 +1503,7 @@ function encryptionVectors() {
       fails('a wrap changed by one bit', ivy, { ...wrapToIvy, body: { ...wrapToIvy.body, ciphertext: flipped(wrapToIvy.body.ciphertext) } }),
       fails('what was sealed in one kind of wrap, in another', ivy, { ...wrapToIvy, body: { ...wrapToIvy.body, ciphertext: quietly.body.ciphertext! } }),
       fails('what was sealed to Ivy\'s key for Heidi', ivy, { ...wrapToIvy, body: { ...wrapToIvy.body, ciphertext: sealedIn(wrap, message, heidi) } }),
-      fails('a wrap naming another kind than the one inside', ivy, holding(message, K.wallet)),
+      fails('a wrap naming another kind than the one inside', ivy, holding(message, K.notes)),
       fails('a wrap of a statement, a kind that isn\'t for sealing', ivy, holding(bare)),
       fails('a wrap to Ivy of a message that isn\'t to her', ivy, holding(toHerself)),
     ],

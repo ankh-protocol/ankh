@@ -74,7 +74,7 @@ base64url: MUST reject padding, foreign characters, nonzero unused low bits.
 | SLH-DSA-SHA2-128s ([FIPS 205](https://csrc.nist.gov/pubs/fips/205/final)) | `slhdsa-sha2-128s-pub`, `0x1220` | 32 B | 7,856 B signature | root keys |
 | Falcon-512, round 3 ([specification v1.2](https://falcon-sign.info/falcon.pdf)), padded signatures | `falcon-512-pub`, `0x1230` | 897 B | 666 B signature | signing keys |
 | X-Wing ([draft-connolly-cfrg-xwing-kem](https://datatracker.ietf.org/doc/html/draft-connolly-cfrg-xwing-kem-11)): ML-KEM-768 ([FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)) with X25519 ([RFC 7748](https://www.rfc-editor.org/rfc/rfc7748)) | `mlkem-768-x25519-pub`, `0x120e` | 1,216 B | 1,120 B ciphertext | encryption keys |
-| ChaCha20-Poly1305 ([RFC 8439](https://www.rfc-editor.org/rfc/rfc8439)), in chunks as [06 §6](06-encryption.md#6-encrypted-files) says | `chacha20-poly1305`, `0xa000` | 32 B, secret | 16 B more a chunk | files' secrets |
+| ChaCha20-Poly1305 ([RFC 8439](https://www.rfc-editor.org/rfc/rfc8439)), in chunks as [06 §5](06-encryption.md#5-encrypted-files) says | `chacha20-poly1305`, `0xa000` | 32 B, secret | 16 B more a chunk | files' secrets |
 
 - MUST support all of them; MUST reject one in a role it isn't allowed.
 - **Round 3 Falcon**, not FN-DSA, which may come later as its own type
@@ -112,7 +112,7 @@ uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw
   identities have ([02 §1](02-identity.md#1-the-identity)).
 - **Names:** `publicKey` holds a public key. `secret` holds a file's key, the
   only secret one a record holds
-  ([06 §6](06-encryption.md#6-encrypted-files)). `key` holds a CID that names one,
+  ([06 §5](06-encryption.md#5-encrypted-files)). `key` holds a CID that names one,
   `D({"publicKey": …})` ([03 §1](03-keys.md#1-the-key-record),
   [06 §2](06-encryption.md#2-sealing)).
 

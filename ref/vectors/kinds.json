@@ -3486,9 +3486,9 @@
       }
     },
     {
-      "name": "wallet (the vectors')",
+      "name": "notes (the vectors')",
       "definition": {
-        "name": "acme-wallet",
+        "name": "example-notes",
         "storage": "addressable",
         "slot": {
           "type": "string",
@@ -3499,31 +3499,36 @@
           "author"
         ],
         "fields": {
-          "wallet": {
+          "key": {
+            "type": "cid"
+          },
+          "notes": {
             "type": "encrypted",
+            "key": "body.key",
             "of": {
               "type": "object",
               "fields": {
-                "seed": {
+                "text": {
                   "type": "string",
-                  "max": 1000
+                  "max": 10000
                 },
-                "restoreHeight": {
-                  "type": "integer"
+                "color": {
+                  "type": "string"
                 }
               },
               "required": [
-                "seed"
+                "text"
               ],
               "closed": false
             }
           }
         },
         "required": [
-          "wallet"
+          "key",
+          "notes"
         ]
       },
-      "id": "bafkreibwqwfqqexlinwwpxfp4cgwem6j3jnock62eyn73k7hr2j22ci3uq",
+      "id": "bafkreia3zrsgenhaohj47prmwkt6zqkvavjitraff32slokyilmzrhdhiq",
       "indexes": {}
     }
   ],
@@ -4809,53 +4814,28 @@
         "name": "example",
         "storage": "regular",
         "fields": {
+          "key": {
+            "type": "cid"
+          },
           "x": {
             "type": "array",
             "of": {
               "type": "encrypted",
+              "key": "body.key",
               "of": {
                 "type": "string"
               }
             }
           }
-        }
+        },
+        "required": [
+          "key"
+        ]
       },
       "reason": "definition.fields.x.of: only a field's type is encrypted"
     },
     {
-      "name": "encrypted without of",
-      "definition": {
-        "name": "example",
-        "storage": "regular",
-        "fields": {
-          "x": {
-            "type": "encrypted"
-          }
-        }
-      },
-      "reason": "definition.fields.x: an encrypted needs of"
-    },
-    {
-      "name": "an index in what's encrypted",
-      "definition": {
-        "name": "example",
-        "storage": "regular",
-        "fields": {
-          "x": {
-            "type": "encrypted",
-            "of": {
-              "type": "string",
-              "index": [
-                "exact"
-              ]
-            }
-          }
-        }
-      },
-      "reason": "definition.fields.x.encrypted.of: only the type of a field or an object's member, or a tagged union an array holds, on a path that a query can reach, takes index"
-    },
-    {
-      "name": "encrypted in a kind with author null",
+      "name": "encrypted without key",
       "definition": {
         "name": "example",
         "storage": "regular",
@@ -4866,10 +4846,99 @@
               "type": "string"
             }
           }
+        }
+      },
+      "reason": "definition.fields.x: an encrypted needs key"
+    },
+    {
+      "name": "encrypted whose key isn't required",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "key": {
+            "type": "cid"
+          },
+          "x": {
+            "type": "encrypted",
+            "key": "body.key",
+            "of": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "reason": "definition.fields.x.key: body. and a required field of type cid"
+    },
+    {
+      "name": "encrypted without of",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "key": {
+            "type": "cid"
+          },
+          "x": {
+            "type": "encrypted",
+            "key": "body.key"
+          }
+        },
+        "required": [
+          "key"
+        ]
+      },
+      "reason": "definition.fields.x: an encrypted needs of"
+    },
+    {
+      "name": "an index in what's encrypted",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "key": {
+            "type": "cid"
+          },
+          "x": {
+            "type": "encrypted",
+            "key": "body.key",
+            "of": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            }
+          }
+        },
+        "required": [
+          "key"
+        ]
+      },
+      "reason": "definition.fields.x.encrypted.of: only the type of a field or an object's member, or a tagged union an array holds, on a path that a query can reach, takes index"
+    },
+    {
+      "name": "encrypted in a kind with author null",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {
+          "key": {
+            "type": "cid"
+          },
+          "x": {
+            "type": "encrypted",
+            "key": "body.key",
+            "of": {
+              "type": "string"
+            }
+          }
         },
         "author": "null",
         "space": "forbidden",
-        "deleters": []
+        "deleters": [],
+        "required": [
+          "key"
+        ]
       },
       "reason": "definition.fields.x: no encrypted in a kind with author null, as only a record's author opens it"
     },

@@ -320,7 +320,7 @@ removed member can still read there.
 - **Relays** read everything in the spaces they hold. One dishonest relay can
   leak it all. Encrypt what they shouldn't read.
 - **Files** that records name are on other servers, open to anyone with their
-  URLs, unless encrypted ([06 §6](06-encryption.md#6-encrypted-files)).
+  URLs, unless encrypted ([06 §5](06-encryption.md#5-encrypted-files)).
 - **Signatures:** a leaked record still proves who wrote it.
 - **Traffic:** observers see which relays a client talks to; relays see who
   reads what.

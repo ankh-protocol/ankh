@@ -78,19 +78,21 @@ export const DEFINITIONS = {
     },
   },
   /** 04 §3.3's example of an encrypted field. */
-  wallet: {
-    name: 'acme-wallet',
+  notes: {
+    name: 'example-notes',
     storage: 'addressable',
     slot: { type: 'string', max: 0 },
     space: 'forbidden',
     readers: ['author'],
     fields: {
-      wallet: {
+      key: { type: 'cid' },
+      notes: {
         type: 'encrypted',
-        of: { type: 'object', fields: { seed: { type: 'string', max: 1000 }, restoreHeight: { type: 'integer' } }, required: ['seed'], closed: false },
+        key: 'body.key',
+        of: { type: 'object', fields: { text: { type: 'string', max: 10000 }, color: { type: 'string' } }, required: ['text'], closed: false },
       },
     },
-    required: ['wallet'],
+    required: ['key', 'notes'],
   },
   follow: {
     name: 'follow',

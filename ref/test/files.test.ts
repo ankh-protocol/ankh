@@ -1,4 +1,4 @@
-// Encrypted files (06 §6), and the records that name them (08 §3).
+// Encrypted files (06 §5), and the records that name them (08 §3).
 
 import assert from 'node:assert/strict';
 import { createDecipheriv } from 'node:crypto';

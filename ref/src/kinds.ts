@@ -43,7 +43,7 @@ export interface Type {
   unique?: boolean;
   /** A ref's: the named type. A sealed's: the body field with whom it's to, as `body.` and its name (04 §3.3). */
   to?: string;
-  /** A sealed's: the body field naming the encryption key it's sealed to (04 §3.3). */
+  /** An encrypted's or sealed's: the body field naming the encryption key it's sealed to (04 §3.3). */
   key?: string;
   /** A sealed's: the body field naming the kind of the record in it, if one does (04 §3.3). */
   kind?: string;
@@ -267,7 +267,7 @@ export const MEMBER_DEFINITION: Definition = {
 export const MAX_IMAGE_BYTES = 524_288;
 export const MAX_AVATAR_BYTES = 131_072;
 
-/** 08 §3: whether a kind's files may be encrypted (06 §6): never, each as its author chooses, or always. */
+/** 08 §3: whether a kind's files may be encrypted (06 §5): never, each as its author chooses, or always. */
 type Secrecy = 'public' | 'either' | 'secret';
 
 /** 08 §3: what every file says: where it is, its type, its hash, its size and, if it's encrypted, its secret. */
@@ -709,10 +709,8 @@ export function isUrl(x: unknown): x is string {
   return typeof x === 'string' && URL.canParse(x);
 }
 
-/** 06 §5: the fewest bytes of a private box: a nonce, a tag, and one byte of JSON. */
-export const MIN_PRIVATE_BOX = 24 + 16 + 1;
-/** 06 §2: the fewest bytes of something sealed: an X-Wing ciphertext, and a box. */
-export const MIN_SEALED = 1120 + MIN_PRIVATE_BOX;
+/** 06 §2: the fewest bytes of something sealed: an X-Wing ciphertext, a nonce, a tag, and one byte. */
+export const MIN_SEALED = 1120 + 24 + 16 + 1;
 
 const chars = (s: string) => [...s].length;
 
@@ -775,14 +773,13 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
     case 'encrypted':
     case 'sealed': {
       // What's in it is for whoever opens it to check (04 §3.3).
-      const [what, least] = t.type === 'encrypted' ? ['a private box', MIN_PRIVATE_BOX] : ['a sealed record', MIN_SEALED];
       let length = 0;
       try {
         length = b64u.decode(v, path).length;
       } catch {
-        no(`must be ${what}, base64url without padding`);
+        no(`must be ${t.type}, base64url without padding`);
       }
-      if (length < least) no(`must be ${what}, at least ${least} bytes`);
+      if (length < MIN_SEALED) no(`must be ${t.type}, at least ${MIN_SEALED} bytes`);
       return;
     }
     case 'array': {
@@ -962,7 +959,7 @@ const TAKES: Record<TypeName, { optional: string[]; required?: string[] }> = {
   key: { optional: ['role'] },
   url: { optional: ['max'] },
   base64url: { optional: ['min', 'max'] },
-  encrypted: { optional: [], required: ['of'] },
+  encrypted: { optional: [], required: ['key', 'of'] },
   sealed: { optional: ['kind'], required: ['to', 'key'] },
   array: { optional: ['min', 'max', 'unique'], required: ['of'] },
   object: { optional: ['required', 'closed'], required: ['fields'] },
@@ -1099,8 +1096,8 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
     if (!/^definition\.fields\.[^.]+$/.test(where)) fail('invalid', `${where}: only a field's type is encrypted`);
     if (d.author === 'null') fail('invalid', `${where}: no encrypted in a kind with author null, as only a record's author opens it`);
   }
-  if (t.type === 'sealed') {
-    if (!/^definition\.fields\.[^.]+$/.test(where)) fail('invalid', `${where}: only a field's type is sealed`);
+  if (t.type === 'sealed' && !/^definition\.fields\.[^.]+$/.test(where)) fail('invalid', `${where}: only a field's type is sealed`);
+  if (t.type === 'encrypted' || t.type === 'sealed') {
     // Whoever opens it looks here, so they're always there (04 §3.3).
     for (const [member, type] of [['to', 'identity'], ['key', 'cid'], ['kind', 'cid']] as const) {
       const p = t[member];

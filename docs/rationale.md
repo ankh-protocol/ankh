@@ -1033,24 +1033,23 @@ decrypt is for one kind** ([04 §3.3](../spec/04-records.md#33-types),
 - What's encrypted is data like any other, so it gets what other data gets: a
   schema, checked by whoever writes and reads it.
 - Kinds are free to make, so each app has its own, and the kind is what a user
-  needs to be told: this app wants your `acme-wallet`. Its name is hashed into
+  needs to be told: this app wants your `example-notes`. Its name is hashed into
   its id, so nobody can show another.
 - **The author, kind and field are authenticated with the ciphertext.** An app
   could otherwise put a stolen ciphertext in a record of a kind it may decrypt.
   Comparing the inside with the outside would catch that, but everyone would
   have to remember to, as ActivityPub's implementers do with embedded objects.
-  Here a box in the wrong place doesn't open.
+  Here a ciphertext in the wrong place doesn't open.
 - Not the whole record: the signature covers it, and binding it would mean
-  decrypting to edit a title, or even `updated`. Moving a box among one's own
+  decrypting to edit a title, or even `updated`. Moving one among one's own
   records of a kind takes a key that may replace them anyway.
 - Whole records in and out, so several fields take one call and one question,
-  and a client can't pass the wrong place for a box.
-- `sign` encrypts, so there's no `encrypt`. Clients make one call, and the
-  signer sees what it signs and can show it, not a ciphertext it was handed.
+  and a client can't pass the wrong place for a ciphertext.
+- There's no `encrypt`: it takes only a public key, so clients do it.
 - `$encrypted` isn't a member name, so a decrypted record is invalid, and can't
   be published by mistake.
 
-The costs: relays see the kind, so they know who has an `acme-wallet`; `readers`
+The costs: relays see the kind, so they know who has `example-notes`; `readers`
 hides it from the rest. And a changed schema is a new kind, to be allowed
 again, unless it was left open.
 
@@ -1062,9 +1061,10 @@ Rejected:
   on, which is what a kind is.
 - NIP-44 v3's `kind` and `scope`, authenticated beside the ciphertext. It binds
   them as here, but clients pass them by hand, and nothing says what's inside.
-- An `encrypt` method. Only what's signed by someone else needs one: a client
-  with a limited key of its own must have the signer sign these kinds. It
-  needs the signer to decrypt them anyway.
+- Doing without the type: a sealed record to oneself, in one kind for all apps'
+  data. It hides the kind from relays. But it's a record in a record, each
+  signed, and an app allowed to save its notes could replace another's, as the
+  outer kind is the same.
 - Encrypting inside arrays and objects: a field is enough, and its name says
   where it is.
 
@@ -1144,35 +1144,52 @@ encryption, private member lists.
 Rejected: ML-KEM alone, as before, for want of a curve. What the rule guards
 against is resting on curves, and this doesn't.
 
-### Private boxes are symmetric
+### One way to encrypt
 
-**What people keep for themselves is encrypted under one key from their
-derivation key, not sealed to their encryption key**
-([06 §5](../spec/06-encryption.md#5-private-boxes)).
+**What people keep for themselves is sealed to their own encryption key, as
+what others send them is**
+([06 §2.2](../spec/06-encryption.md#22-encrypted-fields)).
 
-- It rests on no curve or lattice, only on SHA-256 and XChaCha20-Poly1305.
-- It adds 40 bytes, not 1,160.
-- Encryption keys are changed and old ones deleted, so that old messages can't
-  be opened. A wallet's seed must still open years later.
-- Every signer has the derivation key already.
+- One scheme, one kind of key, and one rule: whatever is encrypted names its
+  key. So if a key leaks, its owner moves to another.
+- It takes only a public key. Clients encrypt, signers only decrypt.
 
-The cost: the key can't be changed. Whoever steals it opens every private box,
-old and new ([to do](todo.md#encryption-keys)).
+The costs: 1,120 bytes more than a symmetric box, and it's as safe as X-Wing,
+not as a symmetric cipher alone.
+
+Rejected: a symmetric box, under one key from the derivation key. Nothing named
+the key, so it could never be changed, and whoever stole it opened everything,
+new as well as old. Only signers could make one, so `sign` had to encrypt.
+
+### Encryption keys are kept
+
+**An encryption key is changed only if it leaks, and old ones are never thrown
+away** ([06 §1](../spec/06-encryption.md#1-encryption-keys)).
+
+- People expect to open their old messages and notes. An old key thrown away
+  takes with it all that was sealed to it.
+- Everyone who sends seals to the latest key, and all the owner's devices need
+  it. Each change is a chance for one of them to miss it.
+
+The cost: a leaked key opens everything ever sealed to it.
+
+Rejected: a new key each month, the old ones deleted, so a stolen key opens
+little. It protects only what's truly deleted, on every device, with the seed
+the keys come from, and the messages have to be kept some other way.
 
 ### What is sealed names its key
 
-**A record with something sealed names the key it's sealed to in `key`**
+**A record with something sealed names the key it's sealed to**
 ([06 §2](../spec/06-encryption.md#2-sealing)).
 
-- Keys change, and a KEM doesn't say when it has the wrong one. Unnamed, a
-  reader would try every old key, and couldn't tell a deleted key from a
+- Keys may change, and a KEM doesn't say when it has the wrong one. Unnamed, a
+  reader would try every old key, and couldn't tell a missing key from a
   corrupt payload.
 - The same CID form as the `key` that signed a record, so keys are named one
   way everywhere.
 - A field, not a prefix of the ciphertext: it can be seen, and queried, so an
-  owner can find what an old key still opens before deleting it.
-- It tells relays which of a reader's keys was used, which is public anyway,
-  and so roughly when.
+  owner can find what a leaked key still opens.
+- It tells relays which of a reader's keys was used, which is public anyway.
 
 ### Encryption keys each have a record
 
@@ -1259,7 +1276,7 @@ opens it** ([04 §3.3](../spec/04-records.md#33-types),
   everything anyone sends: Nostr's "always decrypt" again.
 - Signers open wraps but don't make them. Making one takes only a public key,
   and nobody signs it.
-- It's bound to the kind and field it's in, as private boxes are.
+- It's bound to the kind and field it's in, as `encrypted` fields are.
 
 Rejected: private messages as one record by nobody, with an `encrypted` field
 its reader opens and the sender's signature inside. It needs no wrap, but what
@@ -1271,7 +1288,7 @@ sentence.
 ### Encrypted files have a secret each
 
 **A file is encrypted under a key of its own, which the record naming it holds
-beside its URL** ([06 §6](../spec/06-encryption.md#6-encrypted-files)).
+beside its URL** ([06 §5](../spec/06-encryption.md#5-encrypted-files)).
 
 - Files are too big for records, and one copy serves every reader: each has
   the record, and so the secret.

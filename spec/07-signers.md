@@ -99,36 +99,15 @@ The signer:
 
 1. Refuses with `invalid` a forbidden member, `author` ≠ `identity`, or kind
    `key` (§2.5).
-2. Encrypts what's to be encrypted (below).
-3. Picks a signing key for the identity: issued, unrevoked, before `until`,
+2. Picks a signing key for the identity: issued, unrevoked, before `until`,
    and if limited, allowing this record
    ([03 §1.1](03-keys.md#11-limited-keys)). None: `unavailable`. If the
    template names another key: `key-changed`.
-4. Fills in `author` and `key`, computes `id` and `sig`, and MUST check the
+3. Fills in `author` and `key`, computes `id` and `sig`, and MUST check the
    result is valid ([04 §2](04-records.md#2-validation)), else `invalid`.
 
 It doesn't check the time. It SHOULD make sure its
 key record is on the identity's relays ([05 §3](05-relays.md#3-keys)).
-
-**Encrypted fields** ([04 §3.3](04-records.md#33-types)) come as
-`{ "$encrypted": <value> }`, and are signed and returned encrypted:
-
-```json
-"body": { "wallet": { "$encrypted": { "seed": "…" } } }
-"body": { "wallet": "kJ8x…" }
-```
-
-- The signer checks each value against the field's `of` and puts it in a
-  private box ([06 §5](06-encryption.md#5-private-boxes)). When it asks, it
-  MAY show the user the value, hidden until they choose to see it.
-- One already encrypted stays as it is, so a client can edit a record it may
-  not decrypt. The signer MUST check that it opens, and to a value the kind
-  allows.
-- `$encrypted` in any other field, or a value or box that fails: `invalid`. No
-  derivation key ([02 §4](02-identity.md#4-managing-keys-non-normative)):
-  `unsupported`.
-- For proof of work, sign once to encrypt, do the work on what comes back,
-  and sign that.
 
 **Scope fields** are the body fields a definition names in `scope`
 ([04 §3.2](04-records.md#32-definitions)), e.g. `auth`'s `relay`
@@ -186,15 +165,16 @@ follow [03 §4](03-keys.md#4-changing-and-revoking-keys).
 Opens what a record holds for the identity:
 
 - **`encrypted` fields**, if the identity is its author: what people keep for
-  themselves, such as a wallet's seed ([06 §5](06-encryption.md#5-private-boxes)).
+  themselves, such as notes or settings
+  ([06 §2.2](06-encryption.md#22-encrypted-fields)).
 - **`sealed` fields**, if they're to the identity: records others sent it,
   such as the message in a wrap ([06 §2.1](06-encryption.md#21-sealed-fields)).
 
 It returns the record with only those fields changed:
 
 ```json
-{ "id": "8", "method": "decrypt", "params": { "identity": "did:key:uoCQ1CJy…dKsw", "record": { "author": "did:key:uoCQ1CJy…dKsw", "kind": "<acme-wallet>", "body": { "wallet": "kJ8x…" }, … } } }
-{ "id": "8", "result": { "author": "did:key:uoCQ1CJy…dKsw", "kind": "<acme-wallet>", "body": { "wallet": { "$encrypted": { "seed": "…" } } }, … } }
+{ "id": "8", "method": "decrypt", "params": { "identity": "did:key:uoCQ1CJy…dKsw", "record": { "author": "did:key:uoCQ1CJy…dKsw", "kind": "<example-notes>", "body": { "key": "bafkreid7…", "notes": "kJ8x…" }, … } } }
+{ "id": "8", "result": { "author": "did:key:uoCQ1CJy…dKsw", "kind": "<example-notes>", "body": { "key": "bafkreid7…", "notes": { "$encrypted": { "text": "Buy milk" } } }, … } }
 ```
 
 ```json
@@ -224,10 +204,10 @@ place it was made for, and what's sealed says its own kind.
   validate one that was sealed in it, before using what's there
   ([04 §2](04-records.md#2-validation)).
 - A decrypted record isn't valid. To edit one with `encrypted` fields, change
-  it, drop `id`, `key` and `sig`, and `sign` it. A record that was sealed is
-  valid as it is.
-- There's no method to seal: it takes no secret
-  ([06 §2.1](06-encryption.md#21-sealed-fields)).
+  it, encrypt them again, drop `id`, `key` and `sig`, and `sign` it. A field
+  left as it was needn't be opened. A record that was sealed is valid as it is.
+- There's no method to encrypt or seal: it takes no secret, so clients do it
+  ([06 §2](06-encryption.md#2-sealing)).
 
 ## 3. Permissions
 
@@ -236,7 +216,7 @@ place it was made for, and what's sealed says its own kind.
 | `{ "method": "sign", "kind": "<post>" }` | `sign`, that kind |
 | `{ "method": "sign", "kind": "<auth>", "body": { "relay": "https://relay.example.com" } }` | `sign`, that kind, these scope values |
 | `{ "method": "sign", "kind": "<post>", "space": "ankh:…" }` | `sign`, that kind, that space ([10](10-spaces.md)) |
-| `{ "method": "decrypt", "kind": "<acme-wallet>" }` | `decrypt`, that kind, in any space or none, sealed or not |
+| `{ "method": "decrypt", "kind": "<example-notes>" }` | `decrypt`, that kind, in any space or none, sealed or not |
 | `{ "method": "derive", "info": "settings" }` | `derive`, that `info` |
 | `{ "method": "derive" }` | `derive`, any `info` |
 
@@ -297,8 +277,7 @@ interface AnkhSigner {
 }
 ```
 
-- `PlainRecord` has `{ $encrypted: … }` in the fields that were opened, and
-  `RecordTemplate` may in `encrypted` ones.
+- `PlainRecord` has `{ $encrypted: … }` in the fields that were opened.
 - `signer(identity)` asks nothing, for an identity the page saved. It throws
   `TypeError` on a non-identity; a lost one fails on use with
   `NotFoundError`.
@@ -405,6 +384,6 @@ Later `connect`s on the channel need no secret.
   in a `notes` kind lets whoever may decrypt `notes` have it. That app had the
   seed anyway.
 - Permission to `sign` a kind lets a client replace what it can't read, such
-  as another app's wallet. Signers SHOULD say so for kinds with `encrypted`
+  as another app's notes. Signers SHOULD say so for kinds with `encrypted`
   fields.
 - Remote: [09 §6](09-channels.md#6-security-considerations).
