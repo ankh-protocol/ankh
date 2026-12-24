@@ -32,6 +32,7 @@ Body:
   "name": "key",
   "storage": "addressable",
   "slot": { "type": "cid", "from": ["allow", "publicKey"] },
+  "confirm": true,
   "expires": "forbidden",
   "deleters": [],
   "space": "forbidden",

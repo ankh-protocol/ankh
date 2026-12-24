@@ -40,6 +40,7 @@ they're sealed to (§2), as a key record's slot is for signing keys
   "name": "encryption-key",
   "storage": "addressable",
   "slot": { "type": "cid", "from": ["publicKey"] },
+  "confirm": true,
   "expires": "forbidden",
   "deleters": [],
   "fields": {
@@ -54,6 +55,9 @@ they're sealed to (§2), as a key record's slot is for signing keys
 - `publicKey`: an X-Wing key ([01 §5](01-encoding.md#5-keys)).
   Clients refuse to encrypt to any other algorithm.
 - `name`: a label.
+- `confirm`: signers ask every time ([07 §2.3](07-signers.md#23-sign)). A client
+  that could publish one could read whatever is encrypted to the identity from
+  then on.
 - `revoked`: don't encrypt to it. `compromised`: someone else may have its
   decapsulation key, and read what was sealed to it.
 - All the identity's devices share the decapsulation keys

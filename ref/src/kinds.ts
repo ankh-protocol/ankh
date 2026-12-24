@@ -104,6 +104,8 @@ export interface Definition {
   /** Who may read its records, the only ones relays serve them to: `author`, or `body.` and a field of identities. Anyone, if absent (04 §3.2, 05 §2.8). */
   readers?: string[];
   scope?: string[];
+  /** `true` if signers ask the user every time they sign one, whatever was allowed (04 §3.2, 07 §2.3). */
+  confirm?: boolean;
 }
 
 /** The modes 04 §3.4 defines. Definitions may name others, which stores leave out (05 §2.4). */
@@ -180,6 +182,7 @@ export const DEFINITION_SCHEMA: { types: Record<string, Type>; fields: Record<st
     closed: { type: 'boolean' },
     readers: { type: 'array', of: { type: 'string', max: 69 }, min: 1, max: 8, unique: true },
     scope: { type: 'array', of: { type: 'string', max: 64 }, max: 8, unique: true },
+    confirm: { type: 'boolean' },
   },
   required: ['name', 'storage', 'fields'],
 };
@@ -189,6 +192,7 @@ export const KEY_DEFINITION: Definition = {
   name: 'key',
   storage: 'addressable',
   slot: { type: 'cid', from: ['allow', 'publicKey'] },
+  confirm: true,
   expires: 'forbidden',
   deleters: [],
   space: 'forbidden',
@@ -424,6 +428,7 @@ export const ENCRYPTION_KEY_DEFINITION: Definition = {
   name: 'encryption-key',
   storage: 'addressable',
   slot: { type: 'cid', from: ['publicKey'] },
+  confirm: true,
   expires: 'forbidden',
   deleters: [],
   fields: {
@@ -1193,10 +1198,12 @@ export function checkDefinition(x: unknown): IndexMap {
   if (d.maxLifetime !== undefined && d.expires === 'forbidden') fail('invalid', 'definition.maxLifetime: not with expires forbidden');
   if (d.space === 'self' && d.storage !== 'addressable') fail('invalid', 'definition.space: self only in an addressable kind, whose records have addresses');
   if (d.author === 'owner' && d.space !== 'required' && d.space !== 'self') fail('invalid', 'definition.author: owner only with space required or self');
+  if (d.confirm === false) fail('invalid', 'definition.confirm: only true');
   if (d.author === 'null') {
     // Nothing proves who made such a record, so nothing can be its author's (04 §1.4).
     if (d.storage !== 'regular' || d.space !== 'forbidden' || d.deleters === undefined) fail('invalid', 'definition.author: null only with storage regular, space forbidden and deleters');
     if (d.scope !== undefined) fail('invalid', 'definition.scope: not with author null, whose records no signer signs');
+    if (d.confirm !== undefined) fail('invalid', 'definition.confirm: not with author null, whose records no signer signs');
     for (const [name, t] of Object.entries(d.fields)) {
       const target = (t.type === 'array' ? t.of! : t).target;
       if (target?.author !== undefined) fail('invalid', `definition.fields.${name}: no target with author in a kind with author null, whose records are nobody's`);

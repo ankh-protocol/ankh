@@ -215,7 +215,7 @@ A kind is its definition's CID, served at `/kinds/<kind>` ([04 §3](../spec/04-r
 - [x] Publishing definitions: with every record, always ([05 §2.1](../spec/05-relays.md#21-publishing-records), [rationale](rationale.md#definitions-travel-with-every-record)); docs in `kind-info` ([04 §7.2](../spec/04-records.md#72-kind-information)).
 - [x] Conventions page ([08](../spec/08-conventions.md)) of shared field names, types, indexes.
 - [ ] Standard definitions for common kinds, and who publishes them.
-- [ ] Audit flags (`storage`, `expires`, `maxLifetime`, `deleters`, `publish`, `space`, `author`, `readers`, `scope`; [04 §3.2](../spec/04-records.md#32-definitions)). `editable` is gone. Open: is `publish: "pass"` a short `expires`? Is `deleters` relay policy?
+- [ ] Audit flags (`storage`, `expires`, `maxLifetime`, `deleters`, `publish`, `space`, `author`, `readers`, `scope`, `confirm`; [04 §3.2](../spec/04-records.md#32-definitions)). `editable` is gone. Open: is `publish: "pass"` a short `expires`? Is `deleters` relay policy?
 - [ ] Evolving the schema language ([04 §3.5](../spec/04-records.md#35-checking-a-definition)): a version in definitions, or relays declare which schema they check.
 - [x] String patterns: linear-time I-Regexp ([04 §3.3](../spec/04-records.md#33-types)).
 - [ ] Publish a linear-time I-Regexp matcher for JS; `ref/src/iregexp.ts` could be it.
@@ -316,7 +316,8 @@ X-Wing keys, shared by an identity's devices, each in an `encryption-key` record
 - [ ] How devices share decapsulation keys, new and old.
 - [x] Encrypting to yourself: `encrypted` fields, sealed to your own key ([06 §2.2](../spec/06-encryption.md#22-encrypted-fields), [rationale](rationale.md#one-way-to-encrypt)).
 - [x] Encryption keys change only if they leak, and old ones are kept ([06 §1](../spec/06-encryption.md#1-encryption-keys), [rationale](rationale.md#encryption-keys-are-kept)).
-- [ ] A client allowed to `sign` `encryption-key` can publish a key of its own, and read what's encrypted from then on. Have signers always ask, or have the root issue them (above)?
+- [x] Keeping clients from publishing an encryption key of their own: `confirm` in its definition has signers always ask ([04 §3.2](../spec/04-records.md#32-definitions), [rationale](rationale.md#kinds-say-when-signers-always-ask)).
+- [ ] Which other kinds need `confirm`. `payment-methods`, which says where money goes?
 - [ ] Replacing the derivation key if it's stolen: it gives every app's secrets ([07 §2.4](../spec/07-signers.md#24-derive)), and nothing revokes it.
 
 ### Direct messages and giftwraps

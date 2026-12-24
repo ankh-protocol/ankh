@@ -97,14 +97,15 @@ None: `unsupported`.
 
 The signer:
 
-1. Refuses with `invalid` a forbidden member, `author` ≠ `identity`, or kind
-   `key` (§2.5).
+1. Refuses with `invalid` a forbidden member, or `author` ≠ `identity`.
 2. Picks a signing key for the identity: issued, unrevoked, before `until`,
    and if limited, allowing this record
    ([03 §1.1](03-keys.md#11-limited-keys)). None: `unavailable`. If the
    template names another key: `key-changed`.
 3. Fills in `author` and `key`, computes `id` and `sig`, and MUST check the
-   result is valid ([04 §2](04-records.md#2-validation)), else `invalid`.
+   result is valid ([04 §2](04-records.md#2-validation)), else `invalid`. So
+   `sign` never makes a `key` record, which only the root signs: that's
+   `issue` (§2.5).
 
 It doesn't check the time. It SHOULD make sure its
 key record is on the identity's relays ([05 §3](05-relays.md#3-keys)).
@@ -113,6 +114,12 @@ key record is on the identity's relays ([05 §3](05-relays.md#3-keys)).
 ([04 §3.2](04-records.md#32-definitions)), e.g. `auth`'s `relay`
 ([05 §4](05-relays.md#4-authentication)). The signer asks in their terms, and
 permissions can be narrowed to their values (§3).
+
+**Confirming.** If the kind's definition has `confirm`
+([04 §3.2](04-records.md#32-definitions)), the signer MUST ask every time,
+whatever was allowed (§3), and show what it signs. For an
+`encryption-key`, say, it SHOULD tell the user that whoever made the key can
+read what is encrypted to them from then on.
 
 **Deletions.** When a record deletes others
 ([04 §6](04-records.md#6-deletion)), whatever its kind's name, the signer
@@ -222,8 +229,8 @@ place it was made for, and what's sealed says its own kind.
 
 - **A request, not a grant.** The user MUST be able to turn any off before
   connecting; those are asked each time.
-- **Ignored, not refused:** no valid `kind`; kind `key`; unknown kinds;
-  `issue`, `revoke`, `connect`, `disconnect`; unknown
+- **Ignored, not refused:** no valid `kind`; unknown kinds; `sign` for a kind
+  with `confirm` (§2.3); `issue`, `revoke`, `connect`, `disconnect`; unknown
   methods; non-objects; duplicates; entries past 100; unknown members.
 - **`body`** must name scope fields with the right types, or the entry is
   dropped. A scoped kind without `body` allows every value.
@@ -386,4 +393,8 @@ Later `connect`s on the channel need no secret.
 - Permission to `sign` a kind lets a client replace what it can't read, such
   as another app's notes. Signers SHOULD say so for kinds with `encrypted`
   fields.
+- `confirm` binds signers. A client issued a key of its own signs without
+  one, so what it can publish is up to the key's `allow`
+  ([03 §1.1](03-keys.md#11-limited-keys)). Signers SHOULD say so in `issue` when
+  that takes in kinds with `confirm`.
 - Remote: [09 §6](09-channels.md#6-security-considerations).

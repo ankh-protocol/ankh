@@ -42,7 +42,7 @@ const err = (f: () => unknown) => {
 /** A definition's errors, with members given as undefined left out. */
 const defErr = (d: Record<string, unknown>) => err(() => checkDefinition(Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined))));
 
-test('a kind with author null: regular, in no space, with deleters other than its author, no scope, no target with author and no deletes (04 §3.2, §3.5)', () => {
+test('a kind with author null: regular, in no space, with deleters other than its author, no scope or confirm, no target with author and no deletes (04 §3.2, §3.5)', () => {
   const nobody = (more: Record<string, unknown> = {}, fields: Record<string, unknown> = { x: { type: 'string' } }) =>
     ({ name: 'x', storage: 'regular', author: 'null', space: 'forbidden', deleters: [], fields, ...more });
   assert.equal(defErr(nobody()), 'no error');
@@ -53,6 +53,7 @@ test('a kind with author null: regular, in no space, with deleters other than it
   assert.match(defErr(nobody({ deleters: ['author'] })), /deleters: not author in a kind with author null/);
   assert.match(defErr(nobody({ readers: ['author'] })), /readers: not author in a kind with author null/);
   assert.match(defErr(nobody({ scope: ['x'] })), /scope: not with author null/);
+  assert.match(defErr(nobody({ confirm: true })), /confirm: not with author null/);
   assert.match(defErr(nobody({}, { ids: { type: 'array', of: { type: 'id', target: { author: 'self' } } } })), /no target with author/);
   assert.match(defErr(nobody({ expires: 'forbidden' }, { ids: { type: 'array', of: { type: 'id', target: { space: 'same' }, deletes: true } } })), /deletes has an author, not null/);
   assert.equal(defErr(nobody({}, { ids: { type: 'array', of: { type: 'id', target: { space: 'same' } } } })), 'no error');

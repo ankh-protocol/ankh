@@ -13,6 +13,7 @@
             "publicKey"
           ]
         },
+        "confirm": true,
         "expires": "forbidden",
         "deleters": [],
         "space": "forbidden",
@@ -60,7 +61,7 @@
           "publicKey"
         ]
       },
-      "id": "bafkreigbjg7rq4kun5ssmz3tzmq67fhf7od3yq5slfxyienjq7hcqapty4",
+      "id": "bafkreicpdfsk5qqk6rzeieayb4mfybo5yvuukwqms6fyluoadyu2udszae",
       "indexes": {}
     },
     {
@@ -658,6 +659,7 @@
             "publicKey"
           ]
         },
+        "confirm": true,
         "expires": "forbidden",
         "deleters": [],
         "fields": {
@@ -681,7 +683,7 @@
           "publicKey"
         ]
       },
-      "id": "bafkreifxboc2vun7f4ss545kwompozxaytxrcullkd76hqtylcezvr2t5y",
+      "id": "bafkreifswf6gblfug5r5kkrhtpeqymkmlxiumvjkglxrq6ckvmi3zmdbci",
       "indexes": {}
     },
     {
@@ -3765,6 +3767,16 @@
       "reason": "definition.scope: n is not a field of type string or url"
     },
     {
+      "name": "confirm that is false, not absent",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {},
+        "confirm": false
+      },
+      "reason": "definition.confirm: only true"
+    },
+    {
       "name": "maxLifetime with expires forbidden",
       "definition": {
         "name": "example",
@@ -5123,6 +5135,19 @@
         ]
       },
       "reason": "definition.scope: not with author null, whose records no signer signs"
+    },
+    {
+      "name": "author null with confirm",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {},
+        "author": "null",
+        "space": "forbidden",
+        "deleters": [],
+        "confirm": true
+      },
+      "reason": "definition.confirm: not with author null, whose records no signer signs"
     },
     {
       "name": "author null with a target naming its author",

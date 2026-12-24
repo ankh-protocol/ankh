@@ -1182,6 +1182,24 @@ Rejected: a new key each month, the old ones deleted, so a stolen key opens
 little. It protects only what's truly deleted, on every device, with the seed
 the keys come from, and the messages have to be kept some other way.
 
+### Kinds say when signers always ask
+
+**`confirm` in a definition has signers ask every time, whatever the user
+allowed** ([04 §3.2](../spec/04-records.md#32-definitions),
+[07 §2.3](../spec/07-signers.md#23-sign)). `encryption-key` and `key` have it.
+
+- An app allowed to sign `encryption-key` could publish a key of its own as the
+  user's, and read what's encrypted to them from then on.
+- Signers read it as they read `scope`, and know no kind by its id. Anyone's
+  kind can have it, such as one that orders payments.
+- An app can't take it away: a changed definition is another kind, which nobody
+  looks for.
+
+The cost: kinds that overuse it teach people to click yes.
+
+Rejected: a rule in the signers' document listing kinds, which covers only
+Ankh's own.
+
 ### What is sealed names its key
 
 **A record with something sealed names the key it's sealed to**

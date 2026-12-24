@@ -176,9 +176,10 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
 | `deleters` | array of strings | no | Who may delete its records (§6). Default `["author"]`; `[]`: no one. Body fields only in regular kinds |
 | `publish` | string | no | What relays do with one published: `store` (default), `pass` to live subscribers only (§5), or `refuse` |
 | `space` | string | no | Whether its records are in a space ([10 §2](10-spaces.md#2-records-in-a-space)): `optional` (default), `forbidden`, `required`, or `self`: each is the space it's in, its `space` its own address (addressable kinds only) |
-| `author` | string | no | `owner`: its records are authored by their space's owner. Only with `space` `required` or `self`. `null`: by `did:null:null`, unsigned (§1.4). Only with `storage` `regular`, `space` `forbidden` and `deleters`, and with no `scope`, `target` with `author`, or `deletes` |
+| `author` | string | no | `owner`: its records are authored by their space's owner. Only with `space` `required` or `self`. `null`: by `did:null:null`, unsigned (§1.4). Only with `storage` `regular`, `space` `forbidden` and `deleters`, and with no `scope`, `confirm`, `target` with `author`, or `deletes` |
 | `readers` | array of strings | no | Who relays serve its records to ([05 §2.8](05-relays.md#28-readers)), at least one. Absent: anyone. Body fields must be required and indexed `exact`. Only with `space` `forbidden` |
 | `scope` | array of strings | no | ≤ 8 `string`/`url` fields for signers ([07 §2.3](07-signers.md#23-sign)) |
+| `confirm` | boolean | no | Only `true`: signers ask the user every time they sign one, whatever was allowed ([07 §2.3](07-signers.md#23-sign)) |
 
 **`readers` and `deleters`** list who may, each as a path (≤ 8, unique):
 
@@ -591,9 +592,9 @@ their `to`, `key` and `kind` name required fields of the types §3.3 gives,
 `deletes` is only `true`, on a field's `identity` or
 its array's elements, or beside a `target` with `space` `same`, in a kind as
 §3.3 says, `required`, `requiredAny` and `scope`
-name real fields, `space` `self` is only in an addressable kind, `author`
+name real fields, `confirm` is only `true`, `space` `self` is only in an addressable kind, `author`
 `owner` only with `space` `required` or `self`, `author` `null` only with
-`storage` `regular`, `space` `forbidden`, `deleters`, no `scope` and no
+`storage` `regular`, `space` `forbidden`, `deleters`, no `scope` or `confirm` and no
 `target` with `author`, `readers` and `deleters` name `author` (not with
 `author` `null`) or `body.` and a field of type `identity` or an array of
 them, `readers`' fields are required and indexed `exact`, with `space`
@@ -653,7 +654,8 @@ them, `readers`' fields are required and indexed `exact`, with `space`
     "requiredAny": { "type": "array", "of": { "type": "string", "max": 64 }, "min": 2, "max": 16, "unique": true },
     "closed": { "type": "boolean" },
     "readers": { "type": "array", "of": { "type": "string", "max": 69 }, "min": 1, "max": 8, "unique": true },
-    "scope": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 8, "unique": true }
+    "scope": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 8, "unique": true },
+    "confirm": { "type": "boolean" }
   },
   "required": ["name", "storage", "fields"]
 }
@@ -877,7 +879,7 @@ A deletion that names an identity deletes these, if `published` ≤ its own:
 
 | Name | Id | Storage, slot | Defined in |
 | --- | --- | --- | --- |
-| `key` | `bafkreigbjg7rq4kun5ssmz3tzmq67fhf7od3yq5slfxyienjq7hcqapty4` | addressable, `D` of the key it issues, with its `allow` if limited | [03 §1](03-keys.md#1-the-key-record) |
+| `key` | `bafkreicpdfsk5qqk6rzeieayb4mfybo5yvuukwqms6fyluoadyu2udszae` | addressable, `D` of the key it issues, with its `allow` if limited | [03 §1](03-keys.md#1-the-key-record) |
 | `deletion` | `bafkreidzswnu5gkb6oqnykjgzhsxxh5ucsggqp55g7q4zcsfhtf4xg3nmi` | regular | §6 |
 | `auth` | `bafkreif64jqbahyzjuwlagzsvwi67o2c6a33qca4jh35dkuwnrbv7u75h4` | regular | [05 §4](05-relays.md#4-authentication) |
 | `space` | `bafkreiclx4arprsafe4w2kodmggllxcjmuyfwv4k27vkrzquuwlrxv6yp4` | addressable, the owner's choice | [10 §1](10-spaces.md#1-the-space-record) |
@@ -885,7 +887,7 @@ A deletion that names an identity deletes these, if `published` ≤ its own:
 | `profile` | `bafkreibkanvwoh4rt4vjq2pqjtfzz7xd2viyeuktkubpliksvqwdwe7buu` | addressable, `""` | §7.1 |
 | `payment-methods` | `bafkreifo5usjyfok76e4bixrugwr7wkzcvygp5wz2nxnghpgqujg3j35wm` | addressable, `""` | §7.4 |
 | `kind-info` | `bafkreigpz6izu3ygdmfobumbsrtwo22gbezmmmluqnjnkaw4qxfu26tda4` | addressable, the kind it describes | §7.2 |
-| `encryption-key` | `bafkreifxboc2vun7f4ss545kwompozxaytxrcullkd76hqtylcezvr2t5y` | addressable, `D` of the key | [06 §1](06-encryption.md#1-encryption-keys) |
+| `encryption-key` | `bafkreifswf6gblfug5r5kkrhtpeqymkmlxiumvjkglxrq6ckvmi3zmdbci` | addressable, `D` of the key | [06 §1](06-encryption.md#1-encryption-keys) |
 | `channel-message` | `bafkreia5ui6tp5qvov6r3fffrpqamtjdzfskmdgwfty7h6bxjps5wwf7ny` | regular | [09 §2](09-channels.md#2-the-channel-message-kind) |
 | `wrap` | `bafkreiaivlemoikcwsjtzklxnworfh5fefgq3inr4pq7egugumpxaupd3i` | regular, by nobody | [06 §3](06-encryption.md#3-wraps) |
 | `message` | `bafkreie54rsbsyiecszqvsooc2ag5dcei5mijc6tpekv4mpb73j6rar6ne` | regular, never published | [06 §4](06-encryption.md#4-messages) |

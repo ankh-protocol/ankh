@@ -46,12 +46,12 @@ const defErr = (d: unknown) => err(() => checkDefinition(d));
 const regular = (fields: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ name: 'x', storage: 'regular', fields, ...more });
 
 test('the kinds the spec defines have the ids it lists (04 §3.7, §7)', () => {
-  assert.equal(KEY_KIND, 'bafkreigbjg7rq4kun5ssmz3tzmq67fhf7od3yq5slfxyienjq7hcqapty4');
+  assert.equal(KEY_KIND, 'bafkreicpdfsk5qqk6rzeieayb4mfybo5yvuukwqms6fyluoadyu2udszae');
   assert.equal(DELETION_KIND, 'bafkreidzswnu5gkb6oqnykjgzhsxxh5ucsggqp55g7q4zcsfhtf4xg3nmi');
   assert.equal(AUTH_KIND, 'bafkreif64jqbahyzjuwlagzsvwi67o2c6a33qca4jh35dkuwnrbv7u75h4');
   assert.equal(PROFILE_KIND, 'bafkreibkanvwoh4rt4vjq2pqjtfzz7xd2viyeuktkubpliksvqwdwe7buu');
   assert.equal(PAYMENT_METHODS_KIND, 'bafkreifo5usjyfok76e4bixrugwr7wkzcvygp5wz2nxnghpgqujg3j35wm');
-  assert.equal(ENCRYPTION_KEY_KIND, 'bafkreifxboc2vun7f4ss545kwompozxaytxrcullkd76hqtylcezvr2t5y');
+  assert.equal(ENCRYPTION_KEY_KIND, 'bafkreifswf6gblfug5r5kkrhtpeqymkmlxiumvjkglxrq6ckvmi3zmdbci');
   assert.equal(CHANNEL_MESSAGE_KIND, 'bafkreia5ui6tp5qvov6r3fffrpqamtjdzfskmdgwfty7h6bxjps5wwf7ny');
   assert.equal(WRAP_KIND, 'bafkreiaivlemoikcwsjtzklxnworfh5fefgq3inr4pq7egugumpxaupd3i');
   assert.equal(MESSAGE_KIND, 'bafkreie54rsbsyiecszqvsooc2ag5dcei5mijc6tpekv4mpb73j6rar6ne');
@@ -139,7 +139,7 @@ test('definitions: their members, name, storage and slot (04 §3.2, §3.5)', () 
   assert.match(defErr({ name: 'x', storage: 'addressable', slot: { type: 'identity', max: 3 }, fields: {} }), /an identity takes no max/);
 });
 
-test('definitions: required, scope, expires and maxLifetime', () => {
+test('definitions: required, scope, confirm, expires and maxLifetime', () => {
   assert.equal(defErr(regular({ a: { type: 'string' } }, { required: ['a'] })), 'no error');
   assert.match(defErr(regular({ a: { type: 'string' } }, { required: ['b'] })), /required: b is not in fields/);
   assert.match(defErr(regular({ a: { type: 'string' } }, { required: ['a', 'a'] })), /twice/);
@@ -147,6 +147,8 @@ test('definitions: required, scope, expires and maxLifetime', () => {
   assert.match(defErr(regular({ n: { type: 'integer' } }, { scope: ['n'] })), /scope: n is not a field of type string or url/);
   assert.match(defErr(regular({}, { scope: ['missing'] })), /scope: missing is not a field/);
   assert.match(defErr(regular({ a: { type: 'string' } }, { scope: Array(9).fill('a') })), /at most 8 elements/);
+  assert.equal(defErr(regular({}, { confirm: true })), 'no error');
+  assert.match(defErr(regular({}, { confirm: false })), /confirm: only true/);
   for (const expires of ['optional', 'required']) assert.equal(defErr(regular({}, { expires, maxLifetime: 60 })), 'no error');
   assert.equal(defErr(regular({}, { maxLifetime: 60 })), 'no error', 'no expires is optional');
   assert.match(defErr(regular({}, { expires: 'forbidden', maxLifetime: 60 })), /maxLifetime: not with expires forbidden/);
