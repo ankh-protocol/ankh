@@ -8,7 +8,7 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { randomBytes } from '@noble/hashes/utils.js';
 import { keySlot, NOBODY, parseKey, xwing } from './algs.ts';
 import { b64u, canonical, concat, fail, utf8 } from './codec.ts';
-import { identitiesAt, isSealable, WRAP_KIND, type KindLookup, type Type } from './kinds.ts';
+import { identitiesAt, isSealable, valueAt, WRAP_KIND, type KindLookup, type Type } from './kinds.ts';
 import { checkRecord, createNobodyRecord, KindMissing, type AnkhRecord } from './record.ts';
 
 /** 06 §2.1: the fewest bytes a plaintext is padded to. */
@@ -88,7 +88,7 @@ export interface SealedPlace {
   kind: string;
   field: string;
   to: string;
-  /** The encryption key it's sealed to, as records name keys: D({"publicKey": …}). */
+  /** The encryption key it's sealed to, as records name keys (03 §1). */
   key: string;
 }
 
@@ -97,7 +97,7 @@ const aadOf = ({ field, key, kind, to }: SealedPlace) => utf8(canonical({ field,
 
 /** 06 §2.1: a sealed field's value, holding a signed record. It takes only the reader's public key, so clients do it, not signers. */
 export function sealRecord(inner: AnkhRecord, ek: string, place: Omit<SealedPlace, 'key'>, random?: Randomness): string {
-  return b64u.encode(seal(ek, SEALED_CONTEXT, aadOf({ ...place, key: keySlot(ek) }), padded(inner), random));
+  return b64u.encode(seal(ek, SEALED_CONTEXT, aadOf({ ...place, key: keySlot(place.to, ek) }), padded(inner), random));
 }
 
 /**
@@ -125,9 +125,9 @@ export function openRecord(decapsulationKey: Uint8Array, place: SealedPlace, val
   return record;
 }
 
-/** Where a sealed field's type says what: the values of the body fields it names (04 §3.3). */
-export function sealedAt(t: Type, body: Record<string, unknown>): { to: string; key: string; kind?: string } {
-  const at = (path: string) => body[path.slice('body.'.length)] as string;
+/** What a record holds where a sealed field's type says: whom it's to, their key, and the kind inside, if it says (04 §3.3). */
+export function sealedAt(t: Type, e: { body: Record<string, unknown> }): { to: string; key: string; kind?: string } {
+  const at = (path: string) => valueAt(path, e) as string;
   return { to: at(t.to!), key: at(t.key!), ...(t.kind === undefined ? {} : { kind: at(t.kind) }) };
 }
 
@@ -137,6 +137,6 @@ export function createWrap(inner: AnkhRecord, to: string, ek: string, published:
     kind: WRAP_KIND,
     published,
     ...(inner.expires === undefined ? {} : { expires: inner.expires }),
-    body: { to, kind: inner.kind, key: keySlot(ek), ciphertext: sealRecord(inner, ek, { kind: WRAP_KIND, field: 'ciphertext', to }, random) },
+    body: { to, kind: inner.kind, key: keySlot(to, ek), ciphertext: sealRecord(inner, ek, { kind: WRAP_KIND, field: 'ciphertext', to }, random) },
   });
 }

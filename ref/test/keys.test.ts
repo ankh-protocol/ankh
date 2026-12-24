@@ -127,6 +127,6 @@ test('relays take what a key signed while in use, by its time, and from a compro
 
 test('a record\'s key is the slot of its key record', () => {
   const ev = record(alice, { body: text('x'), n: 1 });
-  assert.equal(ev.key, keySlot(alice.signing(1).key));
+  assert.equal(ev.key, keySlot(alice.identity, alice.signing(1).key));
   assert.equal(ev.key, alice.issue(1).slot);
 });

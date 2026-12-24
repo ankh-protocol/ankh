@@ -74,7 +74,7 @@ Members ([04 §1](../spec/04-records.md#1-format)):
 | Nostr | Ankh |
 | --- | --- |
 | `id`, hash of an array | CID of canonical JSON ([RFC 8785](https://www.rfc-editor.org/rfc/rfc8785)) |
-| `pubkey` | `author` + `key` (its key record's slot) |
+| `pubkey` | `author` + `key` (its signing key's name, [03 §1](../spec/03-keys.md#1-the-key-record)) |
 | `created_at` | `published`, `updated` ([01 §7](../spec/01-encoding.md#7-timestamps)) |
 | `kind` number | `kind` CID |
 | `tags`, `content` | `body` |

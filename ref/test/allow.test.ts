@@ -33,16 +33,16 @@ const code = (e: unknown, keyRecords: unknown[] = [grant]) => {
 /** A copy of the grant with another allow, at the slot that allow gives, re-hashed but not re-signed. */
 const withAllow = (a: unknown) => {
   const e = { ...grant, body: { ...grant.body, allow: a } } as Record<string, unknown>;
-  e.slot = cidOf({ allow: a, publicKey: grant.body.publicKey });
+  e.slot = cidOf({ author: app.identity, body: { allow: a, publicKey: grant.body.publicKey } });
   e.id = cidOf(e, 'id', 'sig');
   return () => checkRecord(e, testKinds);
 };
 
-test('a limited key\'s key record is at the CID of its allow and key, which its records name', () => {
+test('a limited key\'s key record is at the CID of its author, allow and key, which its records name', () => {
   const key = app.signing(1).key;
-  assert.equal(grant.slot, cidOf({ allow, publicKey: key }));
-  assert.equal(grant.slot, keySlot(key, allow));
-  assert.notEqual(grant.slot, keySlot(key));
+  assert.equal(grant.slot, cidOf({ author: app.identity, body: { allow, publicKey: key } }));
+  assert.equal(grant.slot, keySlot(app.identity, key, allow));
+  assert.notEqual(grant.slot, keySlot(app.identity, key));
   assert.equal(chess.id, grant.slot);
   assert.equal(note(['chess']).key, grant.slot);
   assert.deepEqual(resolveKey(app.identity, grant.slot, [grant])?.allow, allow);
@@ -66,11 +66,11 @@ test('a limited key signs only what a filter in its allow matches, indexed or no
   assert.equal(code(deletion([chessArticle, formatAddress(app.identity, K.article, 'other')])), 'invalid', 'every target must be allowed');
 });
 
-test('the same key issued without allow is another grant, at the CID of its key alone', () => {
+test('the same key issued without allow is another grant, at the CID of its author and key alone', () => {
   assert.equal(code(record(app, { kind: K.note, body: { content: 'e4', topics: ['news'] } }), [app.issue(0)]), 'valid');
   const plain = app.issue(1);
-  assert.equal(plain.slot, cidOf({ publicKey: app.signing(1).key }));
-  assert.equal(plain.slot, keySlot(app.signing(1).key));
+  assert.equal(plain.slot, cidOf({ author: app.identity, body: { publicKey: app.signing(1).key } }));
+  assert.equal(plain.slot, keySlot(app.identity, app.signing(1).key));
   assert.equal(code(record(app, { kind: K.note, body: { content: 'e4', topics: ['news'] }, n: 1 }), [grant, plain]), 'valid');
   assert.equal(code(note(['news']), [grant, plain]), 'invalid', 'naming the limited grant');
 });
@@ -124,9 +124,9 @@ test('names in a filter are exempt from the rule on member names, and nowhere el
 });
 
 test('a definition can give a field the type filter, with max, but not index it exact', () => {
-  assert.doesNotThrow(() => checkDefinition({ name: 'x', storage: 'regular', fields: { rule: { type: 'filter', max: 512 } } }));
-  assert.throws(() => checkDefinition({ name: 'x', storage: 'regular', fields: { rule: { type: 'filter', min: 1 } } }), /takes no min/);
-  assert.throws(() => checkDefinition({ name: 'x', storage: 'regular', fields: { rule: { type: 'filter', index: ['exact'] } } }), /exact indexes/);
+  assert.doesNotThrow(() => checkDefinition({ name: 'x', storage: 'regular', body: { type: 'object', fields: { rule: { type: 'filter', max: 512 } } } }));
+  assert.throws(() => checkDefinition({ name: 'x', storage: 'regular', body: { type: 'object', fields: { rule: { type: 'filter', min: 1 } } } }), /takes no min/);
+  assert.throws(() => checkDefinition({ name: 'x', storage: 'regular', body: { type: 'object', fields: { rule: { type: 'filter', index: ['exact'] } } } }), /exact indexes/);
 });
 
 test('meta.deletes limits what a key deletes, whichever kind it deletes by (03 §1.1)', () => {

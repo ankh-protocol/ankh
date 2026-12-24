@@ -56,15 +56,18 @@ identity:   did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw  (SLH-DSA-SH
 
 kind:       CID of a definition, served at /kinds/<kind>:
             {"name": "post", "storage": "addressable", "slot": {"type": "string"},
-             "fields": {"content": {"type": "string", "index": ["text"]}, ...}}
+             "body": {"type": "object",
+                      "fields": {"content": {"type": "string", "index": ["text"]}, ...}, ...}}
 
-key record: {"author": <identity>, "key": D({"publicKey": <root>}), "kind": <key>,
-             "slot": D({"publicKey": <Falcon key>}),
+key name:   D({"author": <identity>, "body": {"publicKey": <a key>}})
+
+key record: {"author": <identity>, "key": <the root's name>, "kind": <key>,
+             "slot": <the Falcon key's name>,
              "published": ..., "updated": ..., "prev": [...],
              "body": {"publicKey": <Falcon key, "usCQ…">, "until": ..., "revoked": ...}, ...}
             signed by the root
 
-record:     {"author": <identity>, "key": <key record's slot>, "kind": <post>,
+record:     {"author": <identity>, "key": <the Falcon key's name>, "kind": <post>,
              "slot": "p6yqcueapkm3x", "published": "2026-12-11T21:13:20.123Z",
              "updated": "2026-12-11T21:13:20.123Z",
              "body": {"content": "Hello", "topics": ["ankh"]}, ...}

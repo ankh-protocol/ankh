@@ -6,13 +6,26 @@ one signing key, which signs everything else
 
 ## 1. The key record
 
-An addressable record of kind `key`, which relays act on
-([04 §3.7](04-records.md#37-kinds-relays-act-on)). Its members:
+**A key's name** is a CID that says whose it is and what it is:
+
+```
+name(author, key) = D({"author": <author>, "body": {"publicKey": <key>}})
+```
+
+or for a limited key (§1.1),
+`D({"author": <author>, "body": {"allow": <its limits>, "publicKey": <key>}})`.
+Records name keys by it: the one that signed them in `key`
+([04 §1](04-records.md#1-format)), and the ones they're encrypted to
+([06 §1](06-encryption.md#1-encryption-keys)).
+
+A **key record** is an addressable record of kind `key`, which relays act on
+([04 §3.7](04-records.md#37-kinds-relays-act-on)). It is at its key's name, by
+its definition's `from` ([04 §3.2](04-records.md#32-definitions)). Its members:
 
 | Member | Value |
 | --- | --- |
-| `key` | `D({"publicKey": <the author's root>})`, as every record names the key that signed it ([04 §1](04-records.md#1-format)). The root is in the author's `did:key`, so nothing is fetched. No other record may name a root. |
-| `slot` | `D({"publicKey": publicKey})`, or for a limited key `D({"allow": allow, "publicKey": publicKey})`, as its definition's `from` says ([04 §3.2](04-records.md#32-definitions)). Records signed with the key put this in their `key`. |
+| `key` | The name of the author's root, which signs it. The root is in the author's `did:key`, so nothing is fetched. No other record may name a root. |
+| `slot` | The name of the key it issues. Records signed with the key put this in their `key`. |
 | `expires` | Forbidden. |
 
 Body:
@@ -31,21 +44,24 @@ Body:
 {
   "name": "key",
   "storage": "addressable",
-  "slot": { "type": "cid", "from": ["allow", "publicKey"] },
+  "slot": { "type": "cid", "from": ["author", "body.allow", "body.publicKey"] },
   "confirm": true,
   "expires": "forbidden",
   "deleters": [],
   "space": "forbidden",
-  "fields": {
-    "publicKey": { "type": "key", "role": "signing" },
-    "allow": { "type": "array", "of": { "type": "filter", "max": 1024 }, "min": 1, "max": 8 },
-    "name": { "type": "string" },
-    "until": { "type": "timestamp" },
-    "revoked": { "type": "string", "values": ["retired", "compromised"], "ratchet": true },
-    "endorsed": { "type": "array", "of": { "type": "id" }, "min": 1, "unique": true },
-    "content": { "type": "string" }
-  },
-  "required": ["publicKey"]
+  "body": {
+    "type": "object",
+    "fields": {
+      "publicKey": { "type": "key", "role": ["signing"] },
+      "allow": { "type": "array", "of": { "type": "filter", "max": 1024 }, "min": 1, "max": 8 },
+      "name": { "type": "string" },
+      "until": { "type": "timestamp" },
+      "revoked": { "type": "string", "values": ["retired", "compromised"], "ratchet": true },
+      "endorsed": { "type": "array", "of": { "type": "id" }, "min": 1, "unique": true },
+      "content": { "type": "string" }
+    },
+    "required": ["publicKey"]
+  }
 }
 ```
 
@@ -68,7 +84,8 @@ Body:
 ```
 
 **Every version at an address issues the same key with the same limits**,
-since the slot is their CID.
+since the slot is their CID. It is of its author's too, so nobody else has a
+key record there, even for the same key.
 
 ### 1.1 Limited keys
 

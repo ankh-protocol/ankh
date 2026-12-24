@@ -110,7 +110,7 @@ test('kind vectors: each definition hashes to its id, and the invalid ones are r
   const v = read('kinds.json');
   for (const k of v.valid) {
     assert.equal(kindOf(k.definition), k.id, k.name);
-    assert.deepEqual(Object.fromEntries(checkDefinition(k.definition)), k.indexes, k.name);
+    assert.deepEqual(Object.fromEntries([...checkDefinition(k.definition)].map(([path, modes]) => [`body.${path}`, modes])), k.indexes, k.name);
   }
   for (const k of v.invalid) assert.throws(() => checkDefinition(k.definition), (e: Error) => e.message === `invalid: ${k.reason}`, k.name);
   for (const p of v.patterns) {

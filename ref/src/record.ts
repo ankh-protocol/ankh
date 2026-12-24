@@ -8,6 +8,8 @@ import {
   checkValue,
   standardKinds,
   DELETION_KIND,
+  deletersOf,
+  identitiesAt,
   indexedBody,
   indexOf,
   isDeletable,
@@ -37,7 +39,7 @@ export interface AnkhRecord {
   id: string;
   author: string;
   /**
-   * The key that made `sig`, as D({"key": …}) (04 §1): the slot of the key
+   * The key that made `sig`, as the CID that names it (04 §1, 03 §1): the slot of the key
    * record issuing a signing key, or in a key record D of the author's root.
    * `null` in a record by nobody, which isn't signed (04 §1.4).
    */
@@ -187,11 +189,10 @@ export function checkAgainstKind(e: AnkhRecord, d: Definition): void {
   if (d.maxLifetime !== undefined && e.expires !== undefined && Date.parse(e.expires) - Date.parse(timeOf(e)) > d.maxLifetime * 1000) {
     fail('invalid', `expires is more than ${d.maxLifetime} seconds after the record's time`);
   }
-  checkValue({ type: 'object', fields: d.fields, ...(d.required ? { required: d.required } : {}), ...(d.closed === false ? { closed: false } : {}) }, e.body, 'body', d.types);
-  if (d.requiredAny && !d.requiredAny.some((f) => Object.hasOwn(e.body, f))) fail('invalid', `body: must have at least one of ${d.requiredAny.join(', ')}`);
+  checkValue(d.body, e.body, 'body', d.types);
   // After the body, so that a slot is checked against fields of the right types.
-  const from = slotFrom(d, e.body);
-  if (addressable && from !== undefined && e.slot !== from) fail('invalid', `slot must be the CID of the body's ${d.slot!.from!.join(' and ')}`);
+  const from = slotFrom(d, e);
+  if (addressable && from !== undefined && e.slot !== from) fail('invalid', `slot must be the CID of the record's ${d.slot!.from!.join(', ')}`);
   checkIndexedValues(e, d);
 }
 
@@ -224,27 +225,34 @@ function checkTargets(x: AnkhRecord, d: Definition, lookup: KindLookup): void {
     if (type !== 'address') continue;
     const a = parseAddress(value)!;
     if (target.space === 'same' && a.space !== x.space) fail('invalid', `${value}: must be in the same space as the record`);
-    if (target.author === 'self' && a.author !== x.author) fail('invalid', `${value}: must be its author's`);
-    // An address is its author's to delete, or in a space, its owner's and moderators' (04 §6).
-    if (deletes && a.author !== x.author) {
-      if (x.space === undefined) fail('invalid', `${value}: outside spaces, must be its author's`);
-      // A moderator's reach in a space never covers what only the owner writes (10 §4).
-      const t = lookupAddressed(a.kind, lookup);
-      if (isOwnerOnly(t)) fail('invalid', `${value}: only the owner names records of kind ${t.name}`);
-    }
-    if (deletes) {
-      const t = lookupAddressed(a.kind, lookup);
-      if (!isDeletable(t)) fail('invalid', `${value}: records of kind ${t.name} can't be deleted`);
-    }
+    if (target.author !== undefined && !identitiesAt(target.author, x).includes(a.author)) fail('invalid', `${value}: must be by one of the record's ${target.author.join(', ')}`);
+    if (!deletes) continue;
+    const t = lookupAddressed(a.kind, lookup);
+    if (!isDeletable(t)) fail('invalid', `${value}: records of kind ${t.name} can't be deleted`);
+    // An address is for those its kind's `deleters` name to delete, or in a space, its owner and moderators (04 §6).
+    if (mayDeleteAddress(x.author, a, t)) continue;
+    if (x.space === undefined) fail('invalid', `${value}: outside spaces, must be one its author may delete`);
+    // A moderator's reach in a space never covers what only the owner writes (10 §4).
+    if (isOwnerOnly(t) && a.author !== x.author) fail('invalid', `${value}: only the owner names records of kind ${t.name}`);
   }
+}
+
+/** 04 §6: may `who` delete an address, by the `deleters` of its kind, which name only what every version of it has, its author and slot? */
+function mayDeleteAddress(who: string, a: { author: string; slot: string }, d: Definition): boolean {
+  return identitiesAt(deletersOf(d), { author: a.author, slot: a.slot, body: {} }).includes(who);
 }
 
 /**
  * 10 §4: does a record delete others' addresses or all their records, so that its author must be
  * the space's owner or a moderator?
  */
-export function namesOthers(x: AnkhRecord, d: Definition): boolean {
-  return targetsOf(d, x.body).some(({ value, type, deletes }) => deletes && type !== 'id' && (type === 'address' ? parseAddress(value)!.author : value) !== x.author);
+export function namesOthers(x: AnkhRecord, d: Definition, lookup: KindLookup): boolean {
+  return targetsOf(d, x.body).some(({ value, type, deletes }) => {
+    if (!deletes || type === 'id') return false;
+    if (type === 'identity') return value !== x.author;
+    const a = parseAddress(value)!;
+    return !mayDeleteAddress(x.author, a, lookupAddressed(a.kind, lookup));
+  });
 }
 
 /**
@@ -307,8 +315,7 @@ export { keySlot };
  * by the slot of the key record that limits it.
  */
 export function limitedSigner(signer: Signer, allow: Filter[]): Signer {
-  const id = keySlot(signer.key, allow);
-  return { key: signer.key, id, sign: (cid, context) => signer.sign(cid, context) };
+  return { key: signer.key, allow, sign: (cid, context) => signer.sign(cid, context) };
 }
 
 /**
@@ -329,10 +336,10 @@ export function checkEnvelope(x: unknown): AnkhRecord {
   }
   checkSupportedCid(x.kind, 'kind', 'a CID: the id of its definition');
   if (!nobody) {
-    checkSupportedCid(x.key, 'key', 'the CID of the key that signed it: D({"publicKey": …})');
-    // A key record names the author's root, as D({"publicKey": root}), and nothing else does (04 §2).
-    const root = keySlot(rootOf(x.author as string)!);
-    if (x.kind === KEY_KIND && x.key !== root) fail('invalid', 'a key record is signed by the author\'s root, so its key is D({"publicKey": root})');
+    checkSupportedCid(x.key, 'key', 'the CID that names the key that signed it');
+    // A key record names the author's root, as any record names its key, and nothing else does (04 §2).
+    const root = keySlot(x.author as string, rootOf(x.author as string)!);
+    if (x.kind === KEY_KIND && x.key !== root) fail('invalid', 'a key record is signed by the author\'s root, so its key is the CID that names the root');
     if (x.kind !== KEY_KIND && x.key === root) fail('invalid', 'only a key record is signed by the root');
   }
   const published = expectTimestamp(x.published, 'published');
@@ -445,7 +452,7 @@ export function createRecord(o: {
   return build(
     {
       author: o.author,
-      key: o.signer.id,
+      key: keySlot(o.author, o.signer.key, o.signer.allow),
       kind: o.kind,
       published,
       updated: o.updated,
@@ -491,11 +498,11 @@ export function createKeyRecord(o: {
   return build(
     {
       author: o.root.identity,
-      key: keySlot(o.root.key),
+      key: keySlot(o.root.identity, o.root.key),
       kind: KEY_KIND,
       published: o.published ?? o.updated,
       updated: o.updated,
-      slot: keySlot(o.key, o.allow),
+      slot: keySlot(o.root.identity, o.key, o.allow),
       prev: o.prev,
       body,
     },

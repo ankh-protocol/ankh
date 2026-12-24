@@ -57,13 +57,20 @@ arrived at a similar split.
 
 ### Key records, no identity document
 
-**A record carries the 36-byte CID of the key that signed it, not the key.**
+**A record carries a 36-byte CID that names the key that signed it, not the
+key.**
 
 - The key and the root's signature over it are in a key record
   ([03](../spec/03-keys.md)). It is fetched once per key and cached.
-- A key record names its signer the same way, `D({"publicKey": <root>})`: `key`
-  is a CID of one form in every record, and only which key it stands for
-  differs. The root is the author's, so nothing is fetched.
+- **The name has whose key it is**, not only the key: `D` of the author and the
+  key ([03 §1](../spec/03-keys.md#1-the-key-record)). Without the author, two
+  identities could have key records at one slot, for one key, and whoever looks
+  up a slot could be answered with a stranger's. With it, the slot alone finds
+  the one key record, and those for a page of records by many authors take one
+  condition.
+- A key record names its signer the same way: `key` is a CID of one form in
+  every record, and only which key it stands for differs. The root is the
+  author's, so nothing is fetched.
 - There is no log, directory or witness to fetch.
 
 Rejected: an identity document or key log, as in did:plc and KERI.
@@ -144,7 +151,7 @@ key signs must match one of them**
   everywhere.
 - The limits are written in the query filter language, so there is no new
   language and the code already exists.
-- The key record's slot is the CID of its `allow` and its key. Every version
+- The key record's slot is the CID of its author, `allow` and key. Every version
   therefore has the same limits, and no relay can see looser ones.
 - `allow` is a list rather than one `$or`, so it fits within the 8-level
   depth limit.
@@ -238,7 +245,7 @@ and is refused without them, even by a relay that has them**
   for its kind to say.
 
 The cost is upload. Definitions of the kinds the spec defines are 0.2 to
-3.2 KB, 0.15 to 0.8 KB compressed, and a post's is larger than most posts.
+4.3 KB, 0.15 to 0.8 KB compressed, and a post's is larger than most posts.
 Readers never pay it: queries send no definitions, and each is fetched once
 and cached for good. A relay that knows a kind only hashes its definition.
 
@@ -619,10 +626,10 @@ relays act on.
 
 ### Definitions state their kinds' own rules
 
-**A slot can be the CID of body fields (`from`), a key field can need a role
-(`role`), a field can only move forward across versions (`ratchet`), a body
-can need one of several fields (`requiredAny`), an id or address can say
-what it names (`target`), and a kind can say what relays do with its records
+**A slot can be the CID of what's in the record (`from`), a key field can need a
+role (`role`), a field can only move forward across versions (`ratchet`), an
+object can need one of several members (`requiredAny`), an id or address can
+say what it names (`target`), and a kind can say what relays do with its records
 published (`publish`), how they relate to spaces (`space`), that only the
 space's owner writes them or nobody does (`author`), and who may read them
 (`readers`) and delete them (`deleters`)**
@@ -641,8 +648,11 @@ space's owner writes them or nobody does (`author`), and who may read them
   deleted, not in the deletion.
 - `deleters` replaced the boolean `deletable`: no one, the author, or people
   the record names is one list. The author counts only if listed, there and
-  in `readers`, so each list says all who may. Both use the paths queries
-  do, so a body field named `author` is never the record's author.
+  in `readers`, so each list says all who may.
+- `deleters` takes the slot in any kind, but a body field only in a regular one.
+  Versions of an address may name different people in their bodies, so whoever
+  deleted one could bring back another. All have the same slot, so whom an
+  invitation is to, say, can delete it.
 - `auth` needed two: never in a space (`space` `forbidden`, which `key`
   shares), and never published (`publish` `refuse`). It's a bearer token, so
   a relay that stored one would hand it to anyone who asked. `publish`
@@ -665,8 +675,33 @@ space's owner writes them or nobody does (`author`), and who may read them
 - What stays in 04 §3.7 is what a kind does to other records or requests
   (revocation, authentication, access), not what makes one valid.
 
-Rejected: a key CID of its own for unlimited keys. `D({"publicKey": …})` is the
-same rule as a limited key's, with `allow` absent.
+Rejected: a name of its own for unlimited keys. Theirs is made by the same rule
+as a limited key's, with `allow` absent.
+
+### Definitions name things by their path in the record
+
+**Whatever in a definition points at something in a record gives its path from
+the top, `author`, `slot` or `body.to`, as queries do**
+([04 §3.2](../spec/04-records.md#32-definitions)).
+
+- One way to name a field, in definitions, queries, `allow` and what relays
+  answer. Names from the body alone could never reach the author or the slot,
+  and a field named `author` would look like the record's.
+- `from` needs them: a slot can have its author in it, as
+  [a key's name](#key-records-no-identity-document) does. It is `D` of the
+  record itself, cut down to those paths, so there is no second form to define.
+- **The body is a type like any other** (`body`), not a list of fields with
+  `required` and `closed` of its own beside the record's rules. What an object
+  can say, a body can, and the other way round, so `requiredAny` works in an
+  object inside one.
+- `required`, `requiredAny` and `tag` are names, not paths. They belong to an
+  object type, which may be in an array or used in several places, and so has no
+  one path.
+- **What may ever be several is a list**, since a kind can't change and a later
+  form would be another way to say the same: the roles a key may have, those a
+  target may be by, groups of which one member is needed, what to show of an
+  unknown kind. Whom a `sealed` field is to, its key and its kind stay single:
+  a ciphertext has one of each.
 
 ### Any kind may delete
 

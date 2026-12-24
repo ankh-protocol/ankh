@@ -110,10 +110,11 @@ The signer:
 It doesn't check the time. It SHOULD make sure its
 key record is on the identity's relays ([05 §3](05-relays.md#3-keys)).
 
-**Scope fields** are the body fields a definition names in `scope`
-([04 §3.2](04-records.md#32-definitions)), e.g. `auth`'s `relay`
-([05 §4](05-relays.md#4-authentication)). The signer asks in their terms, and
-permissions can be narrowed to their values (§3).
+**Scope:** a definition's `scope` has the paths to what matters most in its
+records, body fields or the slot ([04 §3.2](04-records.md#32-definitions)):
+`auth`'s is `body.relay` ([05 §4](05-relays.md#4-authentication)). The signer
+asks in terms of the values there, and permissions can be narrowed to them
+(§3).
 
 **Confirming.** If the kind's definition has `confirm`
 ([04 §3.2](04-records.md#32-definitions)), the signer MUST ask every time,
@@ -222,6 +223,7 @@ place it was made for, and what's sealed says its own kind.
 | --- | --- |
 | `{ "method": "sign", "kind": "<post>" }` | `sign`, that kind |
 | `{ "method": "sign", "kind": "<auth>", "body": { "relay": "https://relay.example.com" } }` | `sign`, that kind, these scope values |
+| `{ "method": "sign", "kind": "<settings>", "slot": "chess" }` | `sign`, that kind, only at this slot, if in its scope |
 | `{ "method": "sign", "kind": "<post>", "space": "ankh:…" }` | `sign`, that kind, that space ([10](10-spaces.md)) |
 | `{ "method": "decrypt", "kind": "<example-notes>" }` | `decrypt`, that kind, in any space or none, sealed or not |
 | `{ "method": "derive", "info": "settings" }` | `derive`, that `info` |
@@ -232,8 +234,8 @@ place it was made for, and what's sealed says its own kind.
 - **Ignored, not refused:** no valid `kind`; unknown kinds; `sign` for a kind
   with `confirm` (§2.3); `issue`, `revoke`, `connect`, `disconnect`; unknown
   methods; non-objects; duplicates; entries past 100; unknown members.
-- **`body`** must name scope fields with the right types, or the entry is
-  dropped. A scoped kind without `body` allows every value.
+- **`slot`** and **`body`** hold values for paths in the kind's `scope`, of the
+  right types, or the entry is dropped. Without them, every value is allowed.
 - **`space`**: absent means outside spaces only; a space address
   ([10 §1](10-spaces.md#1-the-space-record)), that space; `true`, any space;
   anything else drops the entry.

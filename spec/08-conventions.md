@@ -170,7 +170,7 @@ everyone, like a profile's.
         "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
         "cid": { "type": "cid" },
         "size": { "type": "integer", "min": 1, "max": 524288 },
-        "secret": { "type": "key", "role": "file" },
+        "secret": { "type": "key", "role": ["file"] },
         "width": { "type": "integer", "min": 1 },
         "height": { "type": "integer", "min": 1 },
         "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
@@ -182,7 +182,7 @@ everyone, like a profile's.
             "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
-            "secret": { "type": "key", "role": "file" },
+            "secret": { "type": "key", "role": ["file"] },
             "width": { "type": "integer", "min": 1 },
             "height": { "type": "integer", "min": 1 }
           },
@@ -203,7 +203,7 @@ everyone, like a profile's.
             "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
-            "secret": { "type": "key", "role": "file" },
+            "secret": { "type": "key", "role": ["file"] },
             "width": { "type": "integer", "min": 1 },
             "height": { "type": "integer", "min": 1 },
             "durationMs": { "type": "integer", "min": 1 },
@@ -218,7 +218,7 @@ everyone, like a profile's.
                   "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
                   "cid": { "type": "cid" },
                   "size": { "type": "integer", "min": 1 },
-                  "secret": { "type": "key", "role": "file" },
+                  "secret": { "type": "key", "role": ["file"] },
                   "width": { "type": "integer", "min": 1 },
                   "height": { "type": "integer", "min": 1 }
                 },
@@ -237,7 +237,7 @@ everyone, like a profile's.
             "type": { "type": "string", "max": 64, "pattern": "audio/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
-            "secret": { "type": "key", "role": "file" },
+            "secret": { "type": "key", "role": ["file"] },
             "durationMs": { "type": "integer", "min": 1 },
             "alt": { "type": "string", "max": 4000 }
           },
@@ -250,7 +250,7 @@ everyone, like a profile's.
             "type": { "type": "string", "max": 255, "pattern": "[a-z0-9!#$&^_.+\\-]+/[a-z0-9!#$&^_.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 0 },
-            "secret": { "type": "key", "role": "file" },
+            "secret": { "type": "key", "role": ["file"] },
             "name": { "type": "string", "min": 1, "max": 255 },
             "alt": { "type": "string", "max": 4000 }
           },
@@ -259,9 +259,12 @@ everyone, like a profile's.
       }
     }
   },
-  "fields": {
-    "icon": { "type": "ref", "to": "avatar" },
-    "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 }
+  "body": {
+    "type": "object",
+    "fields": {
+      "icon": { "type": "ref", "to": "avatar" },
+      "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 }
+    }
   }
 }
 ```

@@ -210,13 +210,13 @@ export function rootOf(identity: string): string | undefined {
 }
 
 /**
- * 03 §1: the slot of the key record that issues signing key `k`, which records
- * signed with it name in `key`: D({"publicKey": k}), or with limits,
- * D({"allow": allow, "publicKey": k}). An encryption key's record has its slot
- * the same way (06 §1).
+ * 03 §1: how records name `author`'s key `k`: D({"author": author, "body":
+ * {"publicKey": k}}), or with limits, D({"author": author, "body": {"allow":
+ * allow, "publicKey": k}}). It is the slot of the key record that issues a
+ * signing key, and of an encryption key's record (06 §1).
  */
-export function keySlot(k: string, allow?: unknown[]): string {
-  return cidOf(allow === undefined ? { publicKey: k } : { allow, publicKey: k });
+export function keySlot(author: string, k: string, allow?: unknown[]): string {
+  return cidOf({ author, body: allow === undefined ? { publicKey: k } : { allow, publicKey: k } });
 }
 
 /** 01 §6: what Falcon signs, since it has no context parameter: context ‖ 0x00 ‖ CID. */
@@ -261,8 +261,8 @@ export function verifyRoot(root: string, sig: unknown, cid: string, context: Con
 export interface Signer {
   /** The public key, as `publicKey` fields hold it (01 §5). */
   readonly key: string;
-  /** What records it signs name in `key`: the slot of the key record that issues it, unlimited (03 §1). */
-  readonly id: string;
+  /** The filters its key record limits it to, if any (03 §1.1). */
+  readonly allow?: unknown[];
   sign(cid: string, context: Context): string;
 }
 
@@ -285,7 +285,6 @@ export function signer(alg: SigAlg, seed?: Uint8Array, opts: { deterministic?: b
     const key = formatKey(alg, publicKey);
     return {
       key,
-      id: keySlot(key),
       identity: DID_KEY + key,
       sign(cid, context) {
         return b64u.encode(
@@ -301,7 +300,6 @@ export function signer(alg: SigAlg, seed?: Uint8Array, opts: { deterministic?: b
   const key = formatKey(alg, publicKey);
   return {
     key,
-    id: keySlot(key),
     sign(cid, context) {
       const msg = falconMessage(cid, context);
       if (!opts.deterministic) return b64u.encode(falcon512padded.sign(msg, secretKey));

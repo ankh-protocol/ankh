@@ -18,9 +18,9 @@ server, and opens with a secret that the record naming it holds.
 
 Addressable kind `encryption-key`
 ([04 §7](04-records.md#7-kinds-this-specification-defines)), one record per
-key, its slot `D({"publicKey": <the key>})`: the CID by which records name what
-they're sealed to (§2), as a key record's slot is for signing keys
-([03 §1](03-keys.md#1-the-key-record)).
+key. Its slot is the key's name ([03 §1](03-keys.md#1-the-key-record)), by which
+records say what they're sealed to (§2), as a key record's is for signing
+keys.
 
 ```json
 {
@@ -39,16 +39,19 @@ they're sealed to (§2), as a key record's slot is for signing keys
 {
   "name": "encryption-key",
   "storage": "addressable",
-  "slot": { "type": "cid", "from": ["publicKey"] },
+  "slot": { "type": "cid", "from": ["author", "body.publicKey"] },
   "confirm": true,
   "expires": "forbidden",
   "deleters": [],
-  "fields": {
-    "publicKey": { "type": "key", "role": "encryption" },
-    "name": { "type": "string" },
-    "revoked": { "type": "string", "values": ["retired", "compromised"], "ratchet": true }
-  },
-  "required": ["publicKey"]
+  "body": {
+    "type": "object",
+    "fields": {
+      "publicKey": { "type": "key", "role": ["encryption"] },
+      "name": { "type": "string" },
+      "revoked": { "type": "string", "values": ["retired", "compromised"], "ratchet": true }
+    },
+    "required": ["publicKey"]
+  }
 }
 ```
 
@@ -117,14 +120,12 @@ seal(ek, context, aad, m) = c ‖ box(HKDF-SHA256(ikm = ss, salt = "", info = UT
 
 **In a record:**
 
-- What's sealed MUST have the key it's sealed to named beside it, as
-  `D({"publicKey": <the ek>})`, the form in which records name the key that
-  signed them ([04 §1](04-records.md#1-format)). The type of a `sealed` or
-  `encrypted` field says in which field (§2.1, §2.2).
+- What's sealed MUST have the key it's sealed to named beside it (§1). The type
+  of a `sealed` or `encrypted` field says where (§2.1, §2.2).
 - `aad` covers that name and whose key it is, so nobody can change either
   without opening failing.
 
-**Opening:** keep each decapsulation key by the CID of its public key. Then:
+**Opening:** keep each decapsulation key by its public key's name (§1). Then:
 
 1. Look up `key` among yours, old ones too (§1). If you don't have it, you
    can't open this: say so, rather than that it's corrupt.
@@ -244,13 +245,16 @@ and the kind of record in it, not who sent it or what it says:
   "space": "forbidden",
   "deleters": ["body.to"],
   "readers": ["body.to"],
-  "fields": {
-    "to": { "type": "identity", "index": ["exact"] },
-    "kind": { "type": "cid", "index": ["exact"] },
-    "key": { "type": "cid", "index": ["exact"] },
-    "ciphertext": { "type": "sealed", "to": "body.to", "key": "body.key", "kind": "body.kind" }
-  },
-  "required": ["to", "kind", "key", "ciphertext"]
+  "body": {
+    "type": "object",
+    "fields": {
+      "to": { "type": "identity", "index": ["exact"] },
+      "kind": { "type": "cid", "index": ["exact"] },
+      "key": { "type": "cid", "index": ["exact"] },
+      "ciphertext": { "type": "sealed", "to": "body.to", "key": "body.key", "kind": "body.kind" }
+    },
+    "required": ["to", "kind", "key", "ciphertext"]
+  }
 }
 ```
 
@@ -337,7 +341,7 @@ message it answers, `ankh:<author>/<id>`
         "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
         "cid": { "type": "cid" },
         "size": { "type": "integer", "min": 1, "max": 524288 },
-        "secret": { "type": "key", "role": "file" },
+        "secret": { "type": "key", "role": ["file"] },
         "width": { "type": "integer", "min": 1 },
         "height": { "type": "integer", "min": 1 },
         "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
@@ -349,7 +353,7 @@ message it answers, `ankh:<author>/<id>`
             "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
-            "secret": { "type": "key", "role": "file" },
+            "secret": { "type": "key", "role": ["file"] },
             "width": { "type": "integer", "min": 1 },
             "height": { "type": "integer", "min": 1 }
           },
@@ -370,7 +374,7 @@ message it answers, `ankh:<author>/<id>`
             "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
-            "secret": { "type": "key", "role": "file" },
+            "secret": { "type": "key", "role": ["file"] },
             "width": { "type": "integer", "min": 1 },
             "height": { "type": "integer", "min": 1 },
             "durationMs": { "type": "integer", "min": 1 },
@@ -385,7 +389,7 @@ message it answers, `ankh:<author>/<id>`
                   "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
                   "cid": { "type": "cid" },
                   "size": { "type": "integer", "min": 1 },
-                  "secret": { "type": "key", "role": "file" },
+                  "secret": { "type": "key", "role": ["file"] },
                   "width": { "type": "integer", "min": 1 },
                   "height": { "type": "integer", "min": 1 }
                 },
@@ -404,7 +408,7 @@ message it answers, `ankh:<author>/<id>`
             "type": { "type": "string", "max": 64, "pattern": "audio/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
-            "secret": { "type": "key", "role": "file" },
+            "secret": { "type": "key", "role": ["file"] },
             "durationMs": { "type": "integer", "min": 1 },
             "alt": { "type": "string", "max": 4000 }
           },
@@ -417,7 +421,7 @@ message it answers, `ankh:<author>/<id>`
             "type": { "type": "string", "max": 255, "pattern": "[a-z0-9!#$&^_.+\\-]+/[a-z0-9!#$&^_.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 0 },
-            "secret": { "type": "key", "role": "file" },
+            "secret": { "type": "key", "role": ["file"] },
             "name": { "type": "string", "min": 1, "max": 255 },
             "alt": { "type": "string", "max": 4000 }
           },
@@ -426,13 +430,16 @@ message it answers, `ankh:<author>/<id>`
       }
     }
   },
-  "fields": {
-    "to": { "type": "array", "of": { "type": "identity" }, "min": 1, "max": 64, "unique": true, "index": ["exact"] },
-    "content": { "type": "string", "max": 100000 },
-    "parent": { "type": "url", "max": 2048 },
-    "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 }
-  },
-  "required": ["to", "content"]
+  "body": {
+    "type": "object",
+    "fields": {
+      "to": { "type": "array", "of": { "type": "identity" }, "min": 1, "max": 64, "unique": true, "index": ["exact"] },
+      "content": { "type": "string", "max": 100000 },
+      "parent": { "type": "url", "max": 2048 },
+      "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 }
+    },
+    "required": ["to", "content"]
+  }
 }
 ```
 

@@ -40,12 +40,14 @@ export interface Type {
   of?: Type;
   fields?: Record<string, Type>;
   required?: string[];
+  /** An object's: groups of its fields, of each of which a value has at least one (04 §3.3). */
+  requiredAny?: string[][];
   unique?: boolean;
-  /** A ref's: the named type. A sealed's: the body field with whom it's to, as `body.` and its name (04 §3.3). */
+  /** A ref's: the named type. A sealed's: the path to whom it's to (04 §3.2, §3.3). */
   to?: string;
-  /** An encrypted's or sealed's: the body field naming the encryption key it's sealed to (04 §3.3). */
+  /** An encrypted's or sealed's: the path to the encryption key it's sealed to (04 §3.3). */
   key?: string;
-  /** A sealed's: the body field naming the kind of the record in it, if one does (04 §3.3). */
+  /** A sealed's: the path to the kind of the record in it, if one says (04 §3.3). */
   kind?: string;
   /** An I-Regexp the whole string matches (04 §3.3). */
   pattern?: string;
@@ -55,10 +57,10 @@ export interface Type {
   tag?: string;
   /** `false` if an object takes members its `fields` doesn't name, or a tagged union tags it doesn't (04 §3.3). */
   closed?: boolean;
-  /** A slot's: the body fields it is the CID of (04 §3.2). */
+  /** A slot's: the paths it is the CID of (04 §3.2). */
   from?: string[];
-  /** A key's: the role its type must be allowed in (04 §3.3, 01 §4). */
-  role?: Role;
+  /** A key's: the roles, in one of which its type must be allowed (04 §3.3, 01 §4). */
+  role?: Role[];
   /** A field's of an addressable kind, a string with values: later versions keep it, at the same value or one later in values (04 §4.4). */
   ratchet?: boolean;
   /** An id's or address's, as a field or a field's array's elements: what the record it names must be (04 §3.3). */
@@ -70,8 +72,8 @@ export interface Type {
 
 /** 04 §3.3: what the record an id or address names must be. */
 export interface Target {
-  /** `self`: the record's author's. */
-  author?: 'self';
+  /** Paths to identities, one of which wrote it (04 §3.2). */
+  author?: string[];
   /** `same`: in the record's space, or public with it. */
   space?: 'same';
 }
@@ -81,16 +83,12 @@ export interface Definition {
   name: string;
   storage: 'regular' | 'addressable';
   slot?: Type;
-  fields: Record<string, Type>;
-  required?: string[];
-  /** Fields of which a body has at least one (04 §3.2). */
-  requiredAny?: string[];
-  /** `false` if the body takes members `fields` doesn't name (04 §3.2). */
-  closed?: boolean;
+  /** The body's type, an object. */
+  body: Type & { type: 'object'; fields: Record<string, Type> };
   types?: Record<string, Type>;
   expires?: 'forbidden' | 'optional' | 'required';
   maxLifetime?: number;
-  /** Who may delete its records: `author`, or in a regular kind `body.` and a field of identities. The author, if absent; no one, if empty (04 §3.2, §6). */
+  /** Who may delete its records, as paths to identities: `author`, `slot`, or in a regular kind a body field. The author, if absent; no one, if empty (04 §3.2, §6). */
   deleters?: string[];
   /** What relays do with a record of the kind published to them: `store` it (the default), only `pass` it to live subscribers, or `refuse` it (04 §3.2, §5). */
   publish?: 'store' | 'pass' | 'refuse';
@@ -101,8 +99,9 @@ export interface Definition {
    * (04 §3.2, 10 §3); `null` if by nobody, `did:null:null`, unsigned (04 §1.4).
    */
   author?: 'owner' | 'null';
-  /** Who may read its records, the only ones relays serve them to: `author`, or `body.` and a field of identities. Anyone, if absent (04 §3.2, 05 §2.8). */
+  /** Who may read its records, the only ones relays serve them to, as paths to identities. Anyone, if absent (04 §3.2, 05 §2.8). */
   readers?: string[];
+  /** Paths to the values signers ask about and permissions narrow to: `slot`, or body fields (04 §3.2, 07 §2.3). */
   scope?: string[];
   /** `true` if signers ask the user every time they sign one, whatever was allowed (04 §3.2, 07 §2.3). */
   confirm?: boolean;
@@ -126,7 +125,7 @@ export const FIELD_NAME = /^[a-z][a-zA-Z0-9]{0,63}$/;
  * language definitions describe records in, so that a definition is checked
  * the way a body is.
  */
-export const DEFINITION_SCHEMA: { types: Record<string, Type>; fields: Record<string, Type>; required: string[] } = {
+export const DEFINITION_SCHEMA: Pick<Definition, 'body'> & { types: Record<string, Type> } = {
   types: {
     type: {
       type: 'object',
@@ -141,6 +140,7 @@ export const DEFINITION_SCHEMA: { types: Record<string, Type>; fields: Record<st
         of: { type: 'ref', to: 'type' },
         fields: { type: 'map', of: { type: 'ref', to: 'type' }, max: 64 },
         required: { type: 'array', of: { type: 'string', max: 64 }, max: 64, unique: true },
+        requiredAny: { type: 'array', of: { type: 'array', of: { type: 'string', max: 64 }, min: 2, max: 16, unique: true }, min: 1, max: 8, unique: true },
         unique: { type: 'boolean' },
         to: { type: 'string', max: 69 },
         key: { type: 'string', max: 69 },
@@ -149,13 +149,13 @@ export const DEFINITION_SCHEMA: { types: Record<string, Type>; fields: Record<st
         variants: { type: 'map', of: { type: 'ref', to: 'type' }, max: 64 },
         tag: { type: 'string', max: 64 },
         closed: { type: 'boolean' },
-        from: { type: 'array', of: { type: 'string', max: 64 }, min: 1, max: 16, unique: true },
-        role: { type: 'string', values: ['root', 'signing', 'encryption', 'file'] },
+        from: { type: 'array', of: { type: 'string', max: 69 }, min: 1, max: 16, unique: true },
+        role: { type: 'array', of: { type: 'string', values: ['root', 'signing', 'encryption', 'file'] }, min: 1, max: 4, unique: true },
         ratchet: { type: 'boolean' },
         target: {
           type: 'object',
           fields: {
-            author: { type: 'string', values: ['self'] },
+            author: { type: 'array', of: { type: 'string', max: 69 }, min: 1, max: 8, unique: true },
             space: { type: 'string', values: ['same'] },
           },
         },
@@ -165,47 +165,50 @@ export const DEFINITION_SCHEMA: { types: Record<string, Type>; fields: Record<st
       required: ['type'],
     },
   },
-  fields: {
-    name: { type: 'string', min: 1, max: 64 },
-    storage: { type: 'string', values: ['regular', 'addressable'] },
-    slot: { type: 'ref', to: 'type' },
-    expires: { type: 'string', values: ['forbidden', 'optional', 'required'] },
-    maxLifetime: { type: 'integer', min: 1 },
-    deleters: { type: 'array', of: { type: 'string', max: 69 }, max: 8, unique: true },
-    publish: { type: 'string', values: ['store', 'pass', 'refuse'] },
-    space: { type: 'string', values: ['optional', 'forbidden', 'required', 'self'] },
-    author: { type: 'string', values: ['owner', 'null'] },
-    types: { type: 'map', of: { type: 'ref', to: 'type' }, max: 64 },
-    fields: { type: 'map', of: { type: 'ref', to: 'type' }, max: 64 },
-    required: { type: 'array', of: { type: 'string', max: 64 }, max: 64, unique: true },
-    requiredAny: { type: 'array', of: { type: 'string', max: 64 }, min: 2, max: 16, unique: true },
-    closed: { type: 'boolean' },
-    readers: { type: 'array', of: { type: 'string', max: 69 }, min: 1, max: 8, unique: true },
-    scope: { type: 'array', of: { type: 'string', max: 64 }, max: 8, unique: true },
-    confirm: { type: 'boolean' },
+  body: {
+    type: 'object',
+    fields: {
+      name: { type: 'string', min: 1, max: 64 },
+      storage: { type: 'string', values: ['regular', 'addressable'] },
+      slot: { type: 'ref', to: 'type' },
+      body: { type: 'ref', to: 'type' },
+      expires: { type: 'string', values: ['forbidden', 'optional', 'required'] },
+      maxLifetime: { type: 'integer', min: 1 },
+      deleters: { type: 'array', of: { type: 'string', max: 69 }, max: 8, unique: true },
+      publish: { type: 'string', values: ['store', 'pass', 'refuse'] },
+      space: { type: 'string', values: ['optional', 'forbidden', 'required', 'self'] },
+      author: { type: 'string', values: ['owner', 'null'] },
+      types: { type: 'map', of: { type: 'ref', to: 'type' }, max: 64 },
+      readers: { type: 'array', of: { type: 'string', max: 69 }, min: 1, max: 8, unique: true },
+      scope: { type: 'array', of: { type: 'string', max: 69 }, max: 8, unique: true },
+      confirm: { type: 'boolean' },
+    },
+    required: ['name', 'storage', 'body'],
   },
-  required: ['name', 'storage', 'fields'],
 };
 
 /** 03 §1: key records. */
 export const KEY_DEFINITION: Definition = {
   name: 'key',
   storage: 'addressable',
-  slot: { type: 'cid', from: ['allow', 'publicKey'] },
+  slot: { type: 'cid', from: ['author', 'body.allow', 'body.publicKey'] },
   confirm: true,
   expires: 'forbidden',
   deleters: [],
   space: 'forbidden',
-  fields: {
-    publicKey: { type: 'key', role: 'signing' },
-    allow: { type: 'array', of: { type: 'filter', max: 1024 }, min: 1, max: 8 },
-    name: { type: 'string' },
-    until: { type: 'timestamp' },
-    revoked: { type: 'string', values: ['retired', 'compromised'], ratchet: true },
-    endorsed: { type: 'array', of: { type: 'id' }, min: 1, unique: true },
-    content: { type: 'string' },
+  body: {
+    type: 'object',
+    fields: {
+      publicKey: { type: 'key', role: ['signing'] },
+      allow: { type: 'array', of: { type: 'filter', max: 1024 }, min: 1, max: 8 },
+      name: { type: 'string' },
+      until: { type: 'timestamp' },
+      revoked: { type: 'string', values: ['retired', 'compromised'], ratchet: true },
+      endorsed: { type: 'array', of: { type: 'id' }, min: 1, unique: true },
+      content: { type: 'string' },
+    },
+    required: ['publicKey'],
   },
-  required: ['publicKey'],
 };
 
 /** 04 §6: the kind made only to delete. Others may too, by a field with `deletes`. */
@@ -214,12 +217,15 @@ export const DELETION_DEFINITION: Definition = {
   storage: 'regular',
   expires: 'forbidden',
   deleters: [],
-  requiredAny: ['ids', 'addresses', 'identities'],
-  fields: {
-    ids: { type: 'array', of: { type: 'id', target: { space: 'same' }, deletes: true }, min: 1, max: 256, unique: true, index: ['exact'] },
-    addresses: { type: 'array', of: { type: 'address', target: { space: 'same' }, deletes: true }, min: 1, max: 256, unique: true, index: ['exact'] },
-    identities: { type: 'array', of: { type: 'identity', deletes: true }, min: 1, max: 256, unique: true, index: ['exact'] },
-    content: { type: 'string' },
+  body: {
+    type: 'object',
+    fields: {
+      ids: { type: 'array', of: { type: 'id', target: { space: 'same' }, deletes: true }, min: 1, max: 256, unique: true, index: ['exact'] },
+      addresses: { type: 'array', of: { type: 'address', target: { space: 'same' }, deletes: true }, min: 1, max: 256, unique: true, index: ['exact'] },
+      identities: { type: 'array', of: { type: 'identity', deletes: true }, min: 1, max: 256, unique: true, index: ['exact'] },
+      content: { type: 'string' },
+    },
+    requiredAny: [['ids', 'addresses', 'identities']],
   },
 };
 
@@ -231,11 +237,14 @@ export const AUTH_DEFINITION: Definition = {
   space: 'forbidden',
   expires: 'required',
   maxLifetime: 600,
-  fields: {
-    relay: { type: 'url' },
+  body: {
+    type: 'object',
+    fields: {
+      relay: { type: 'url' },
+    },
+    required: ['relay'],
   },
-  required: ['relay'],
-  scope: ['relay'],
+  scope: ['body.relay'],
 };
 
 /** 10 §1: spaces, each defined by its owner's space record. */
@@ -244,14 +253,17 @@ export const SPACE_DEFINITION: Definition = {
   storage: 'addressable',
   space: 'self',
   slot: { type: 'string', min: 1, max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*' },
-  fields: {
-    name: { type: 'string', max: 256, index: ['prefix', 'text'] },
-    type: { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*', index: ['exact'] },
-    relays: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 16, unique: true },
-    visibility: { type: 'string', values: ['hidden', 'listed', 'public'] },
-    content: { type: 'string', max: 10000, index: ['text'] },
+  body: {
+    type: 'object',
+    fields: {
+      name: { type: 'string', max: 256, index: ['prefix', 'text'] },
+      type: { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*', index: ['exact'] },
+      relays: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 16, unique: true },
+      visibility: { type: 'string', values: ['hidden', 'listed', 'public'] },
+      content: { type: 'string', max: 10000, index: ['text'] },
+    },
+    required: ['relays'],
   },
-  required: ['relays'],
 };
 
 /** 10 §3: a space's members, one record each, by its owner. */
@@ -261,10 +273,13 @@ export const MEMBER_DEFINITION: Definition = {
   space: 'required',
   author: 'owner',
   slot: { type: 'identity' },
-  fields: {
-    role: { type: 'string', values: ['reader', 'writer', 'moderator'], index: ['exact'] },
+  body: {
+    type: 'object',
+    fields: {
+      role: { type: 'string', values: ['reader', 'writer', 'moderator'], index: ['exact'] },
+    },
+    required: ['role'],
   },
-  required: ['role'],
 };
 
 /** 08 §3: the most bytes of a picture in a feed, and of one always shown small. */
@@ -280,7 +295,7 @@ const fileFields = (secrecy: Secrecy, type: Type, size: Type): Record<string, Ty
   type,
   cid: { type: 'cid' },
   size,
-  ...(secrecy === 'public' ? {} : { secret: { type: 'key', role: 'file' } }),
+  ...(secrecy === 'public' ? {} : { secret: { type: 'key', role: ['file'] } }),
 });
 const fileRequired = (secrecy: Secrecy, ...more: string[]) => ['url', 'type', 'cid', 'size', ...(secrecy === 'secret' ? ['secret'] : []), ...more];
 
@@ -355,13 +370,16 @@ export const PROFILE_DEFINITION: Definition = {
   storage: 'addressable',
   slot: { type: 'string', max: 0 },
   types: { avatar: AVATAR, image: image('public') },
-  fields: {
-    name: { type: 'string', max: 256, index: ['prefix', 'text'] },
-    avatar: { type: 'ref', to: 'avatar' },
-    banner: { type: 'ref', to: 'image' },
-    website: { type: 'url', max: 2048 },
-    bot: { type: 'boolean' },
-    content: { type: 'string', max: 10000, index: ['text'] },
+  body: {
+    type: 'object',
+    fields: {
+      name: { type: 'string', max: 256, index: ['prefix', 'text'] },
+      avatar: { type: 'ref', to: 'avatar' },
+      banner: { type: 'ref', to: 'image' },
+      website: { type: 'url', max: 2048 },
+      bot: { type: 'boolean' },
+      content: { type: 'string', max: 10000, index: ['text'] },
+    },
   },
 };
 
@@ -370,10 +388,13 @@ export const PAYMENT_METHODS_DEFINITION: Definition = {
   name: 'payment-methods',
   storage: 'addressable',
   slot: { type: 'string', max: 0 },
-  fields: {
-    methods: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 16, unique: true },
+  body: {
+    type: 'object',
+    fields: {
+      methods: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 16, unique: true },
+    },
+    required: ['methods'],
   },
-  required: ['methods'],
 };
 
 /** 11 §1: a static website, whose manifest lists its files (see sites.ts). */
@@ -382,20 +403,23 @@ export const SITE_DEFINITION: Definition = {
   storage: 'addressable',
   slot: { type: 'string', pattern: '([a-z0-9]+(-[a-z0-9]+)*)?' },
   types: { avatar: AVATAR },
-  fields: {
-    manifest: {
-      type: 'object',
-      fields: { cid: { type: 'cid', index: ['exact'] }, size: { type: 'integer', min: 1 } },
-      required: ['cid', 'size'],
+  body: {
+    type: 'object',
+    fields: {
+      manifest: {
+        type: 'object',
+        fields: { cid: { type: 'cid', index: ['exact'] }, size: { type: 'integer', min: 1 } },
+        required: ['cid', 'size'],
+      },
+      servers: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 8, unique: true },
+      title: { type: 'string', min: 1, max: 256, index: ['prefix', 'text'] },
+      summary: { type: 'string', max: 1000, index: ['text'] },
+      icon: { type: 'ref', to: 'avatar' },
+      source: { type: 'url', max: 2048 },
+      copiedFrom: { type: 'url', max: 2048, index: ['exact'] },
     },
-    servers: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 8, unique: true },
-    title: { type: 'string', min: 1, max: 256, index: ['prefix', 'text'] },
-    summary: { type: 'string', max: 1000, index: ['text'] },
-    icon: { type: 'ref', to: 'avatar' },
-    source: { type: 'url', max: 2048 },
-    copiedFrom: { type: 'url', max: 2048, index: ['exact'] },
+    required: ['manifest', 'servers'],
   },
-  required: ['manifest', 'servers'],
 };
 
 /** 04 §7.2: what people need to know about a kind. */
@@ -404,18 +428,21 @@ export const KIND_INFO_DEFINITION: Definition = {
   storage: 'addressable',
   slot: { type: 'cid' },
   types: { avatar: AVATAR },
-  fields: {
-    title: { type: 'string', max: 128, index: ['prefix', 'text'] },
-    summary: { type: 'string', max: 1000, index: ['text'] },
-    content: { type: 'string', index: ['text'] },
-    fields: { type: 'map', of: { type: 'string' } },
-    definition: { type: 'string', max: 65536 },
-    status: { type: 'string', values: ['active', 'deprecated'], index: ['exact'] },
-    replaces: { type: 'array', of: { type: 'cid' }, unique: true, index: ['exact'] },
-    replacedBy: { type: 'array', of: { type: 'cid' }, unique: true, index: ['exact'] },
-    fallback: { type: 'string', max: 64 },
-    icon: { type: 'ref', to: 'avatar' },
-    links: { type: 'array', of: { type: 'url', max: 2048 }, max: 16 },
+  body: {
+    type: 'object',
+    fields: {
+      title: { type: 'string', max: 128, index: ['prefix', 'text'] },
+      summary: { type: 'string', max: 1000, index: ['text'] },
+      content: { type: 'string', index: ['text'] },
+      fields: { type: 'map', of: { type: 'string' } },
+      definition: { type: 'string', max: 65536 },
+      status: { type: 'string', values: ['active', 'deprecated'], index: ['exact'] },
+      replaces: { type: 'array', of: { type: 'cid' }, unique: true, index: ['exact'] },
+      replacedBy: { type: 'array', of: { type: 'cid' }, unique: true, index: ['exact'] },
+      fallback: { type: 'array', of: { type: 'string', max: 69 }, min: 1, max: 8, unique: true },
+      icon: { type: 'ref', to: 'avatar' },
+      links: { type: 'array', of: { type: 'url', max: 2048 }, max: 16 },
+    },
   },
 };
 
@@ -427,16 +454,19 @@ export const KIND_INFO_DEFINITION: Definition = {
 export const ENCRYPTION_KEY_DEFINITION: Definition = {
   name: 'encryption-key',
   storage: 'addressable',
-  slot: { type: 'cid', from: ['publicKey'] },
+  slot: { type: 'cid', from: ['author', 'body.publicKey'] },
   confirm: true,
   expires: 'forbidden',
   deleters: [],
-  fields: {
-    publicKey: { type: 'key', role: 'encryption' },
-    name: { type: 'string' },
-    revoked: { type: 'string', values: ['retired', 'compromised'], ratchet: true },
+  body: {
+    type: 'object',
+    fields: {
+      publicKey: { type: 'key', role: ['encryption'] },
+      name: { type: 'string' },
+      revoked: { type: 'string', values: ['retired', 'compromised'], ratchet: true },
+    },
+    required: ['publicKey'],
   },
-  required: ['publicKey'],
 };
 
 /** 09 §2: a channel's messages, such as those between a client and a remote signer. `key` is the encryption key each side's first is sealed to (06 §2). */
@@ -447,12 +477,15 @@ export const CHANNEL_MESSAGE_DEFINITION: Definition = {
   expires: 'required',
   maxLifetime: 86400,
   readers: ['body.to'],
-  fields: {
-    to: { type: 'identity', index: ['exact'] },
-    key: { type: 'cid' },
-    ciphertext: { type: 'base64url' },
+  body: {
+    type: 'object',
+    fields: {
+      to: { type: 'identity', index: ['exact'] },
+      key: { type: 'cid' },
+      ciphertext: { type: 'base64url' },
+    },
+    required: ['to', 'ciphertext'],
   },
-  required: ['to', 'ciphertext'],
 };
 
 /**
@@ -467,13 +500,16 @@ export const WRAP_DEFINITION: Definition = {
   space: 'forbidden',
   deleters: ['body.to'],
   readers: ['body.to'],
-  fields: {
-    to: { type: 'identity', index: ['exact'] },
-    kind: { type: 'cid', index: ['exact'] },
-    key: { type: 'cid', index: ['exact'] },
-    ciphertext: { type: 'sealed', to: 'body.to', key: 'body.key', kind: 'body.kind' },
+  body: {
+    type: 'object',
+    fields: {
+      to: { type: 'identity', index: ['exact'] },
+      kind: { type: 'cid', index: ['exact'] },
+      key: { type: 'cid', index: ['exact'] },
+      ciphertext: { type: 'sealed', to: 'body.to', key: 'body.key', kind: 'body.kind' },
+    },
+    required: ['to', 'kind', 'key', 'ciphertext'],
   },
-  required: ['to', 'kind', 'key', 'ciphertext'],
 };
 
 /** 04 §4.3, 08 §2: a URI that refers to something: a record's (01 §8), or a web page's, a Nostr event's, a book's. */
@@ -535,18 +571,21 @@ export const POST_DEFINITION: Definition = {
   storage: 'addressable',
   slot: { type: 'string' },
   types: { image: image('either'), media: media('either'), facet: FACET },
-  fields: {
-    content: { type: 'string', max: 100000, index: ['text'] },
-    mentions: MENTIONS,
-    topics: { type: 'array', of: { type: 'string', max: 64 }, max: 32, unique: true, index: ['exact'] },
-    quote: URI,
-    language: { type: 'string', max: 35, pattern: '[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*', index: ['exact'] },
-    contentWarning: { type: 'string', max: 1000 },
-    media: { type: 'array', of: { type: 'ref', to: 'media' }, max: 20 },
-    refs: REFS,
-    facets: FACETS,
+  body: {
+    type: 'object',
+    fields: {
+      content: { type: 'string', max: 100000, index: ['text'] },
+      mentions: MENTIONS,
+      topics: { type: 'array', of: { type: 'string', max: 64 }, max: 32, unique: true, index: ['exact'] },
+      quote: URI,
+      language: { type: 'string', max: 35, pattern: '[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*', index: ['exact'] },
+      contentWarning: { type: 'string', max: 1000 },
+      media: { type: 'array', of: { type: 'ref', to: 'media' }, max: 20 },
+      refs: REFS,
+      facets: FACETS,
+    },
+    required: ['content'],
   },
-  required: ['content'],
 };
 
 /**
@@ -560,21 +599,24 @@ export const COMMENT_DEFINITION: Definition = {
   storage: 'addressable',
   slot: { type: 'string' },
   types: { image: image('either'), media: media('either'), facet: FACET },
-  fields: {
-    content: { type: 'string', max: 100000, index: ['text'] },
-    mentions: MENTIONS,
-    topics: { type: 'array', of: { type: 'string', max: 64 }, max: 32, unique: true, index: ['exact'] },
-    parent: URI,
-    ancestors: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 32, unique: true, index: ['exact'] },
-    depth: { type: 'integer', min: 1, index: ['exact', 'sort'] },
-    quote: URI,
-    language: { type: 'string', max: 35, pattern: '[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*', index: ['exact'] },
-    contentWarning: { type: 'string', max: 1000 },
-    media: { type: 'array', of: { type: 'ref', to: 'media' }, max: 20 },
-    refs: REFS,
-    facets: FACETS,
+  body: {
+    type: 'object',
+    fields: {
+      content: { type: 'string', max: 100000, index: ['text'] },
+      mentions: MENTIONS,
+      topics: { type: 'array', of: { type: 'string', max: 64 }, max: 32, unique: true, index: ['exact'] },
+      parent: URI,
+      ancestors: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 32, unique: true, index: ['exact'] },
+      depth: { type: 'integer', min: 1, index: ['exact', 'sort'] },
+      quote: URI,
+      language: { type: 'string', max: 35, pattern: '[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*', index: ['exact'] },
+      contentWarning: { type: 'string', max: 1000 },
+      media: { type: 'array', of: { type: 'ref', to: 'media' }, max: 20 },
+      refs: REFS,
+      facets: FACETS,
+    },
+    required: ['content', 'parent', 'ancestors', 'depth'],
   },
-  required: ['content', 'parent', 'ancestors', 'depth'],
 };
 
 /**
@@ -588,13 +630,16 @@ export const MESSAGE_DEFINITION: Definition = {
   space: 'forbidden',
   readers: ['author', 'body.to'],
   types: { image: image('secret'), media: media('secret') },
-  fields: {
-    to: { type: 'array', of: { type: 'identity' }, min: 1, max: 64, unique: true, index: ['exact'] },
-    content: { type: 'string', max: 100000 },
-    parent: { type: 'url', max: 2048 },
-    media: { type: 'array', of: { type: 'ref', to: 'media' }, max: 20 },
+  body: {
+    type: 'object',
+    fields: {
+      to: { type: 'array', of: { type: 'identity' }, min: 1, max: 64, unique: true, index: ['exact'] },
+      content: { type: 'string', max: 100000 },
+      parent: { type: 'url', max: 2048 },
+      media: { type: 'array', of: { type: 'ref', to: 'media' }, max: 20 },
+    },
+    required: ['to', 'content'],
   },
-  required: ['to', 'content'],
 };
 
 /** 04 §3.1: a kind's id, the CID of its definition. */
@@ -656,7 +701,7 @@ export function isDeletable(d: Definition): boolean {
 
 /** Can records of this kind delete others, by a field with `deletes` (04 §3.3, §6)? */
 export function canDelete(d: Definition): boolean {
-  return Object.values(d.fields).some((t) => (t.type === 'array' ? t.of! : t).deletes === true);
+  return Object.values(d.body.fields).some((t) => (t.type === 'array' ? t.of! : t).deletes === true);
 }
 
 /** Are records of this kind written by their space's owner alone, so that only the owner removes them (04 §3.2, 10 §4)? */
@@ -669,30 +714,44 @@ export function deletersOf(d: Definition): readonly string[] {
   return d.deleters ?? ['author'];
 }
 
-/** The identities that `readers` or `deleters` name in a record (04 §3.2): its author, and those in fields of its body. Assumes the record follows its kind. */
-export function identitiesAt(who: readonly string[], e: { author: string; body: Record<string, unknown> }): string[] {
-  return who.flatMap((w) => {
-    if (w === 'author') return [e.author];
-    const v = e.body[w.slice('body.'.length)];
+/** What a record holds at a path as definitions write them (04 §3.2): a member, or `body.` and a field. Undefined if it has none. */
+export function valueAt(path: string, e: { body: Record<string, unknown> }): unknown {
+  const [o, name] = path.startsWith('body.') ? [e.body, path.slice('body.'.length)] : [e as Record<string, unknown>, path];
+  return Object.hasOwn(o, name) ? o[name] : undefined;
+}
+
+/** The identities a record holds at `paths` (04 §3.2), as `readers`, `deleters` and `target` name them. Assumes the record follows its kind. */
+export function identitiesAt(paths: readonly string[], e: { author: string; slot?: string; body: Record<string, unknown> }): string[] {
+  return paths.flatMap((p) => {
+    const v = valueAt(p, e);
     return Array.isArray(v) ? (v as string[]) : typeof v === 'string' ? [v] : [];
   });
 }
 
-/** 04 §3.5: check `readers` or `deleters`: each `author`, or `body.` and a field of type identity or an array of them. Returns the fields. */
-function checkWho(d: Definition, member: 'readers' | 'deleters'): [string, Type][] {
-  const out: [string, Type][] = [];
-  for (const w of d[member] ?? []) {
-    if (w === 'author') {
-      if (d.author === 'null') fail('invalid', `definition.${member}: not author in a kind with author null, whose records are nobody's`);
-      continue;
-    }
-    const name = w.startsWith('body.') ? w.slice('body.'.length) : undefined;
-    const t = name !== undefined && Object.hasOwn(d.fields, name) ? d.fields[name]! : undefined;
-    if (t === undefined) fail('invalid', `definition.${member}: ${w} is neither author nor body. and a field`);
-    if (t.type !== 'identity' && !(t.type === 'array' && t.of!.type === 'identity')) fail('invalid', `definition.${member}: ${w} is not a field of type identity, or an array of them`);
-    out.push([name!, t]);
+/** The type of what a record of a kind holds at a path (04 §3.2): `author`, `space`, `slot` in an addressable kind, or `body.` and a field. Undefined for any other. */
+function typeAt(d: Definition, path: string): Type | undefined {
+  if (path === 'author') return { type: 'identity' };
+  if (path === 'space') return { type: 'address' };
+  if (path === 'slot') return d.slot;
+  const name = path.startsWith('body.') ? path.slice('body.'.length) : '';
+  return Object.hasOwn(d.body.fields, name) ? d.body.fields[name] : undefined;
+}
+
+/** Does every record of a kind have something at a path `typeAt` knows? */
+function alwaysAt(d: Definition, path: string): boolean {
+  if (path === 'space') return d.space === 'required' || d.space === 'self';
+  return !path.startsWith('body.') || (d.body.required ?? []).includes(path.slice('body.'.length));
+}
+
+/** 04 §3.5: check paths to identities, as `readers`, `deleters` and `target` take. */
+function checkWho(d: Definition, paths: readonly string[], where: string): void {
+  for (const p of paths) {
+    if (p === 'slot' && d.slot === undefined) fail('invalid', `${where}: a regular kind has no slot`);
+    const t = p === 'space' ? undefined : typeAt(d, p);
+    if (t === undefined) fail('invalid', `${where}: ${p} is neither author, slot nor body. and a field`);
+    if (p === 'author' && d.author === 'null') fail('invalid', `${where}: not author in a kind with author null, whose records are nobody's`);
+    if (t.type !== 'identity' && !(t.type === 'array' && t.of!.type === 'identity')) fail('invalid', `${where}: ${p} is not of type identity, or an array of them`);
   }
-  return out;
 }
 
 /** What relays do with a record of this kind published to them (04 §3.2, §5). */
@@ -763,7 +822,7 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
     case 'key':
       if (!isWellFormedKey(v)) no('must be a key, u… (01 §5)');
       // A key of a type this version doesn't support passes: what it signs or receives is unsupported (01 §4).
-      if (t.role !== undefined && !isWellFormedKey(v, t.role)) no(`${keyTypeName(v as string)} is not allowed for ${t.role} keys`);
+      if (t.role !== undefined && !t.role.some((role) => isWellFormedKey(v, role))) no(`${keyTypeName(v as string)} is not allowed for ${t.role.join(' or ')} keys`);
       return;
     case 'url':
       if (!isUrl(v)) no('must be an absolute URL in the form the URL Standard serializes it');
@@ -809,6 +868,7 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
         else if (t.closed === false) checkUnnamed(x, `${path}.${k}`, k);
         else no(`unknown member ${k}`);
       }
+      for (const group of t.requiredAny ?? []) if (!group.some((f) => Object.hasOwn(o, f))) no(`must have at least one of ${group.join(', ')}`);
       return;
     }
     case 'union': {
@@ -913,7 +973,7 @@ function typeKind(t: Type, types: Record<string, Type>): Kind | undefined {
  * union's tag, which is indexed whichever variant it names.
  */
 export function indexedBody(body: unknown, d: Definition): Record<string, unknown> {
-  return (named({ type: 'object', fields: d.fields }, body, d.types ?? {}) as Record<string, unknown> | undefined) ?? {};
+  return (named(d.body, body, d.types ?? {}) as Record<string, unknown> | undefined) ?? {};
 }
 
 function named(t: Type, v: unknown, types: Record<string, Type>): unknown {
@@ -970,7 +1030,7 @@ const TAKES: Record<TypeName, { optional: string[]; required?: string[] }> = {
   encrypted: { optional: [], required: ['key', 'of'] },
   sealed: { optional: ['kind'], required: ['to', 'key'] },
   array: { optional: ['min', 'max', 'unique'], required: ['of'] },
-  object: { optional: ['required', 'closed'], required: ['fields'] },
+  object: { optional: ['required', 'requiredAny', 'closed'], required: ['fields'] },
   map: { optional: ['max'], required: ['of'] },
   ref: { optional: [], required: ['to'] },
   union: { optional: ['tag', 'closed'], required: ['variants'] },
@@ -1101,21 +1161,22 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
   }
   if (t.from !== undefined && where !== 'definition.slot') fail('invalid', `${where}: only a slot takes from`);
   if (t.type === 'encrypted') {
-    if (!/^definition\.fields\.[^.]+$/.test(where)) fail('invalid', `${where}: only a field's type is encrypted`);
+    if (!/^definition\.body\.fields\.[^.]+$/.test(where)) fail('invalid', `${where}: only a field's type is encrypted`);
     if (d.author === 'null') fail('invalid', `${where}: no encrypted in a kind with author null, as only a record's author opens it`);
   }
-  if (t.type === 'sealed' && !/^definition\.fields\.[^.]+$/.test(where)) fail('invalid', `${where}: only a field's type is sealed`);
+  if (t.type === 'sealed' && !/^definition\.body\.fields\.[^.]+$/.test(where)) fail('invalid', `${where}: only a field's type is sealed`);
   if (t.type === 'encrypted' || t.type === 'sealed') {
     // Whoever opens it looks here, so they're always there (04 §3.3).
     for (const [member, type] of [['to', 'identity'], ['key', 'cid'], ['kind', 'cid']] as const) {
       const p = t[member];
       if (p === undefined) continue;
-      const name = p.startsWith('body.') ? p.slice('body.'.length) : '';
-      if (!Object.hasOwn(d.fields, name) || d.fields[name]!.type !== type || !(d.required ?? []).includes(name)) fail('invalid', `${where}.${member}: body. and a required field of type ${type}`);
+      const at = p === 'slot' || p.startsWith('body.') ? typeAt(d, p) : undefined;
+      if (at?.type !== type || !alwaysAt(d, p)) fail('invalid', `${where}.${member}: slot, or body. and a required field, of type ${type}`);
     }
   }
-  const inField = /^definition\.fields\.[^.]+(\.of)?$/.test(where);
+  const inField = /^definition\.body\.fields\.[^.]+(\.of)?$/.test(where);
   if (t.target !== undefined && !inField) fail('invalid', `${where}: only a field's type, or its array's elements', takes target`);
+  if (t.target?.author !== undefined) checkWho(d, t.target.author, `${where}.target.author`);
   if (t.deletes !== undefined) {
     if ((t.deletes as boolean) === false) fail('invalid', `${where}.deletes: true, or absent`);
     if (!inField) fail('invalid', `${where}: only a field's type, or its array's elements', takes deletes`);
@@ -1123,7 +1184,7 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
     if (t.type !== 'identity' && t.target?.space !== 'same') fail('invalid', `${where}.deletes: only with a target whose space is same`);
   }
   if (t.ratchet !== undefined) {
-    if (!/^definition\.fields\.[^.]+$/.test(where) || d.storage !== 'addressable') fail('invalid', `${where}: only a field of an addressable kind takes ratchet`);
+    if (!/^definition\.body\.fields\.[^.]+$/.test(where) || d.storage !== 'addressable') fail('invalid', `${where}: only a field of an addressable kind takes ratchet`);
     if (t.values === undefined) fail('invalid', `${where}: ratchet orders values, so it needs them`);
   }
   if (t.type === 'ref' && !(d.types && Object.hasOwn(d.types, t.to!))) fail('invalid', `${where}: no type named ${JSON.stringify(t.to)} in types`);
@@ -1171,6 +1232,7 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
     case 'object': {
       const fields = t.fields!;
       for (const r of t.required ?? []) if (!Object.hasOwn(fields, r)) fail('invalid', `${where}: required names ${r}, which is not in its fields`);
+      for (const r of (t.requiredAny ?? []).flat()) if (!Object.hasOwn(fields, r)) fail('invalid', `${where}: requiredAny names ${r}, which is not in its fields`);
       for (const [name, ft] of Object.entries(fields)) walk(ft, `${where}.fields.${name}`, path ? `${path}.${name}` : name, reachable, true, d, out, single);
       break;
     }
@@ -1188,9 +1250,10 @@ export function checkDefinition(x: unknown): IndexMap {
   if (isObject(x) && checked.has(x)) return checked.get(x)!;
   if (!isObject(x)) fail('invalid', 'a definition is an object');
   canonical(x); // JSON with integers only (01 §1)
-  checkValue({ type: 'object', fields: DEFINITION_SCHEMA.fields, required: DEFINITION_SCHEMA.required }, x, 'definition', DEFINITION_SCHEMA.types);
+  checkValue(DEFINITION_SCHEMA.body, x, 'definition', DEFINITION_SCHEMA.types);
   const d = x as unknown as Definition;
   if (!NAME.test(d.name)) fail('invalid', 'definition.name: lowercase letters and digits, in words joined by single hyphens');
+  if (d.body.type !== 'object') fail('invalid', `definition.body: a body is an object, not ${a(d.body.type)}`);
   if (d.storage === 'addressable') {
     if (d.slot === undefined) fail('invalid', 'definition.slot: an addressable kind says what its slot holds');
     if (!SLOT_TYPES.has(d.slot.type)) fail('invalid', `definition.slot: a slot holds ${[...SLOT_TYPES].map(a).join(', ')}, not ${a(d.slot.type)}`);
@@ -1206,35 +1269,35 @@ export function checkDefinition(x: unknown): IndexMap {
     if (d.storage !== 'regular' || d.space !== 'forbidden' || d.deleters === undefined) fail('invalid', 'definition.author: null only with storage regular, space forbidden and deleters');
     if (d.scope !== undefined) fail('invalid', 'definition.scope: not with author null, whose records no signer signs');
     if (d.confirm !== undefined) fail('invalid', 'definition.confirm: not with author null, whose records no signer signs');
-    for (const [name, t] of Object.entries(d.fields)) {
-      const target = (t.type === 'array' ? t.of! : t).target;
-      if (target?.author !== undefined) fail('invalid', `definition.fields.${name}: no target with author in a kind with author null, whose records are nobody's`);
-    }
   }
-  // Versions of an address may name different people, so only its author deletes it (04 §6).
-  if (checkWho(d, 'deleters').length > 0 && d.storage === 'addressable') fail('invalid', 'definition.deleters: a body field only in a regular kind');
-  if (d.readers !== undefined) {
-    for (const [name, t] of checkWho(d, 'readers')) {
-      if (!(d.required ?? []).includes(name)) fail('invalid', `definition.readers: ${name} is not a required field`);
-      if (!t.index?.includes('exact')) fail('invalid', `definition.readers: ${name} is not indexed exact`);
-    }
-    if (d.space !== 'forbidden') fail('invalid', 'definition.readers: only with space forbidden');
-  }
-
   const out = new Indexed();
+  if (d.slot !== undefined) walk(d.slot, 'definition.slot', '', false, false, d, out);
+  walk(d.body, 'definition.body', '', true, false, d, out);
   for (const [name, t] of Object.entries(d.types ?? {})) {
     if (t.type === 'ref') fail('invalid', `definition.types.${name}: a named type can't be only a ref`);
     walk(t, `definition.types.${name}`, '', false, false, d, out);
   }
-  if (d.slot !== undefined) walk(d.slot, 'definition.slot', '', false, false, d, out);
-  for (const f of d.slot?.from ?? []) if (!Object.hasOwn(d.fields, f)) fail('invalid', `definition.slot.from: ${f} is not in fields`);
-  for (const f of d.requiredAny ?? []) if (!Object.hasOwn(d.fields, f)) fail('invalid', `definition.requiredAny: ${f} is not in fields`);
-  for (const r of d.required ?? []) if (!Object.hasOwn(d.fields, r)) fail('invalid', `definition.required: ${r} is not in fields`);
-  for (const s of d.scope ?? []) {
-    const t = Object.hasOwn(d.fields, s) ? d.fields[s] : undefined;
-    if (t?.type !== 'string' && t?.type !== 'url') fail('invalid', `definition.scope: ${s} is not a field of type string or url`);
+  checkWho(d, d.deleters ?? [], 'definition.deleters');
+  // Versions of an address may name different people in their bodies, but all have its author and slot (04 §6).
+  if (d.storage === 'addressable' && d.deleters?.some((p) => p.startsWith('body.'))) fail('invalid', 'definition.deleters: a body field only in a regular kind');
+  if (d.readers !== undefined) {
+    checkWho(d, d.readers, 'definition.readers');
+    for (const p of d.readers) {
+      if (!alwaysAt(d, p)) fail('invalid', `definition.readers: ${p} is not a required field`);
+      if (p.startsWith('body.') && !typeAt(d, p)!.index?.includes('exact')) fail('invalid', `definition.readers: ${p} is not indexed exact`);
+    }
+    if (d.space !== 'forbidden') fail('invalid', 'definition.readers: only with space forbidden');
   }
-  for (const [name, t] of Object.entries(d.fields)) walk(t, `definition.fields.${name}`, name, true, true, d, out);
+  for (const p of d.slot?.from ?? []) {
+    if (p === 'slot' || typeAt(d, p) === undefined) fail('invalid', `definition.slot.from: ${p} is neither author, space nor body. and a field`);
+    // Such a record's space is its own address, which its slot is in.
+    if (p === 'space' && d.space === 'self') fail('invalid', 'definition.slot.from: not space in a kind with space self');
+  }
+  for (const p of d.scope ?? []) {
+    if (p === 'slot' && d.slot === undefined) fail('invalid', 'definition.scope: a regular kind has no slot');
+    const t = p === 'slot' || p.startsWith('body.') ? typeAt(d, p) : undefined;
+    if (t === undefined || (p !== 'slot' && t.type !== 'string' && t.type !== 'url')) fail('invalid', `definition.scope: ${p} is neither slot nor body. and a field of type string or url`);
+  }
   if (canDelete(d)) {
     // What a record deleted stays deleted: it is never edited, deleted, expired, dropped or hidden, and someone made it (04 §3.3).
     const why = (rule: string) => fail('invalid', `definition: a kind with a field that deletes has ${rule}`);
@@ -1251,14 +1314,21 @@ export function checkDefinition(x: unknown): IndexMap {
 }
 
 /**
- * 04 §3.2: the slot a kind whose slot has `from` gives a body, D of an object
- * holding those of the fields `from` names that the body has; undefined if
- * the slot has no `from`.
+ * 04 §3.2: the slot a kind whose slot has `from` gives a record: D of the
+ * record with only what is at the paths `from` names, and a `body` only if
+ * any of that is in it. Undefined if the slot has no `from`.
  */
-export function slotFrom(d: Definition, body: Record<string, unknown>): string | undefined {
+export function slotFrom(d: Definition, e: { author: string; space?: string; body: Record<string, unknown> }): string | undefined {
   if (d.slot?.from === undefined) return undefined;
   const o: Record<string, unknown> = {};
-  for (const f of d.slot.from) if (Object.hasOwn(body, f)) o[f] = body[f];
+  const body: Record<string, unknown> = {};
+  for (const p of d.slot.from) {
+    const v = valueAt(p, e);
+    if (v === undefined) continue;
+    if (p.startsWith('body.')) body[p.slice('body.'.length)] = v;
+    else o[p] = v;
+  }
+  if (Object.keys(body).length > 0) o.body = body;
   return cidOf(o);
 }
 
@@ -1277,7 +1347,7 @@ export interface Named {
  */
 export function targetsOf(d: Definition, body: Record<string, unknown>): Named[] {
   const out: Named[] = [];
-  for (const [name, t] of Object.entries(d.fields)) {
+  for (const [name, t] of Object.entries(d.body.fields)) {
     if (!Object.hasOwn(body, name)) continue;
     const one = t.type === 'array' ? t.of! : t;
     if ((one.target === undefined && one.deletes !== true) || (one.type !== 'id' && one.type !== 'address' && one.type !== 'identity')) continue;
@@ -1293,7 +1363,7 @@ export function targetsOf(d: Definition, body: Record<string, unknown>): Named[]
  * `ratchet` that it drops or moves back.
  */
 export function brokenRatchet(d: Definition, next: Record<string, unknown>, earlier: Record<string, unknown>): string | undefined {
-  for (const [name, t] of Object.entries(d.fields)) {
+  for (const [name, t] of Object.entries(d.body.fields)) {
     if (!t.ratchet || !Object.hasOwn(earlier, name)) continue;
     const values = t.values!;
     if (!Object.hasOwn(next, name) || values.indexOf(next[name] as string) < values.indexOf(earlier[name] as string)) return name;
@@ -1357,13 +1427,13 @@ export function textPaths(definition: Definition): string[] {
 
 /**
  * What a store that indexes only `supported` modes leaves out of a kind's
- * indexes (05 §2.4), as body paths and modes; undefined if nothing.
+ * indexes (05 §2.4), as paths, with `body.`, and modes; undefined if nothing.
  */
 export function unindexedOf(definition: Definition, supported: readonly string[] = INDEX_MODES): Record<string, string[]> | undefined {
   const out: Record<string, string[]> = {};
   for (const [path, modes] of indexOf(definition)) {
     const left = modes.filter((m) => !supported.includes(m));
-    if (left.length > 0) out[path] = left;
+    if (left.length > 0) out[`body.${path}`] = left;
   }
   return Object.keys(out).length > 0 ? out : undefined;
 }

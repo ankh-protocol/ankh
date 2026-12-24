@@ -32,6 +32,7 @@ import {
   type Definition,
   type Type,
 } from '../src/kinds.ts';
+import type { Role } from '../src/algs.ts';
 import { kem, makeIdentity } from './helpers.ts';
 
 const err = (f: () => unknown) => {
@@ -43,22 +44,27 @@ const err = (f: () => unknown) => {
   return 'no error';
 };
 const defErr = (d: unknown) => err(() => checkDefinition(d));
-const regular = (fields: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ name: 'x', storage: 'regular', fields, ...more });
+/** A regular kind of these fields. What `more` has of an object type's own members goes to the body's, the rest to the definition. */
+const regular = (fields: Record<string, unknown>, more: Record<string, unknown> = {}) => {
+  const ofBody = Object.entries(more).filter(([k]) => ['required', 'requiredAny', 'closed'].includes(k));
+  const others = Object.entries(more).filter(([k]) => !['required', 'requiredAny', 'closed'].includes(k));
+  return { name: 'x', storage: 'regular', body: { type: 'object', fields, ...Object.fromEntries(ofBody) }, ...Object.fromEntries(others) };
+};
 
 test('the kinds the spec defines have the ids it lists (04 §3.7, §7)', () => {
-  assert.equal(KEY_KIND, 'bafkreicpdfsk5qqk6rzeieayb4mfybo5yvuukwqms6fyluoadyu2udszae');
-  assert.equal(DELETION_KIND, 'bafkreidzswnu5gkb6oqnykjgzhsxxh5ucsggqp55g7q4zcsfhtf4xg3nmi');
-  assert.equal(AUTH_KIND, 'bafkreif64jqbahyzjuwlagzsvwi67o2c6a33qca4jh35dkuwnrbv7u75h4');
-  assert.equal(PROFILE_KIND, 'bafkreibkanvwoh4rt4vjq2pqjtfzz7xd2viyeuktkubpliksvqwdwe7buu');
-  assert.equal(PAYMENT_METHODS_KIND, 'bafkreifo5usjyfok76e4bixrugwr7wkzcvygp5wz2nxnghpgqujg3j35wm');
-  assert.equal(ENCRYPTION_KEY_KIND, 'bafkreifswf6gblfug5r5kkrhtpeqymkmlxiumvjkglxrq6ckvmi3zmdbci');
-  assert.equal(CHANNEL_MESSAGE_KIND, 'bafkreia5aiig6c6nql5jgxfze4yvdo56e2umftbo4jtaqizk2fk2e7vqke');
-  assert.equal(WRAP_KIND, 'bafkreiaivlemoikcwsjtzklxnworfh5fefgq3inr4pq7egugumpxaupd3i');
-  assert.equal(MESSAGE_KIND, 'bafkreie54rsbsyiecszqvsooc2ag5dcei5mijc6tpekv4mpb73j6rar6ne');
-  assert.equal(KIND_INFO_KIND, 'bafkreigpz6izu3ygdmfobumbsrtwo22gbezmmmluqnjnkaw4qxfu26tda4');
-  assert.equal(POST_KIND, 'bafkreiftoxkbe74zess2c7arxrf3fuvqjbjq5zwr6agsvbnidpeh4d4fby');
-  assert.equal(COMMENT_KIND, 'bafkreibk6av5m2bfojv2k6ddaeu3nvbxldn4idiszc2xt2giszprjuj5zq');
-  assert.equal(SITE_KIND, 'bafkreidjrzrj6bx7v2qudblvvxaihrt7c4gy6jgruhxgb4ixrfvp2ozh3m');
+  assert.equal(KEY_KIND, 'bafkreid3yl5h7qdhwiqqinmskekmchr5ypmkkc7spg2bd3n6saaxles6qi');
+  assert.equal(DELETION_KIND, 'bafkreiaotke7h5ldz6s7lkpyqsifiaexb4lvkaemgc7u67evkiecw7ui2e');
+  assert.equal(AUTH_KIND, 'bafkreibhy55pail7ecjggkpbvrkb6zuvmmww45crcylnrapdlh3syr4qfm');
+  assert.equal(PROFILE_KIND, 'bafkreicfgmrywtnd4pijjpsknsohqjxjmmpul6o6czpldaqkd2hb6exdim');
+  assert.equal(PAYMENT_METHODS_KIND, 'bafkreierof6ocz3n2yjdufzirvseejmat6m44vs5zvly4t6crpqnn7ojlm');
+  assert.equal(ENCRYPTION_KEY_KIND, 'bafkreidfminih7m5he6p4wyax42g7vimlxhs2ks63tojnofhhg64aglc2i');
+  assert.equal(CHANNEL_MESSAGE_KIND, 'bafkreiccgsx3dcpmvasnyghmgtenkra26fryqvvx3ezuepnpqgpzttms64');
+  assert.equal(WRAP_KIND, 'bafkreicgydnwckku547bccwn4ncantvhab3xbqq3sm64xjmwglfjhclxgm');
+  assert.equal(MESSAGE_KIND, 'bafkreidzqdkvskqebz2vswrt4k3tryg5tyrdlpzbkr42hmhlbhlbqgxdcq');
+  assert.equal(KIND_INFO_KIND, 'bafkreidzomchbirvhaefg3jjy6v3zlir7rqte5p67xoe5pncgxoivlvl24');
+  assert.equal(POST_KIND, 'bafkreihzvzxylwnhslrlzls4vhhp3jyfeacnldaecej5d33vunmvmd5wtu');
+  assert.equal(COMMENT_KIND, 'bafkreiavysfqneqeq6x3zcfs3kiw2eoebzjuf2zj4qamy3ijdgvhb3i45u');
+  assert.equal(SITE_KIND, 'bafkreiguxjekpsmiy2nqdu6lacw5ryavlcionj3wcsnuefgf23cgrosrzi');
   for (const [name, d] of Object.entries(STANDARD_DEFINITIONS)) {
     assert.equal(d.name, name);
     assert.equal(kindOf(d), cidOf(d as unknown as Record<string, unknown>));
@@ -68,7 +74,7 @@ test('the kinds the spec defines have the ids it lists (04 §3.7, §7)', () => {
 
 test('the schema of definitions describes every definition the spec gives, and is in the language it describes', () => {
   for (const d of Object.values(STANDARD_DEFINITIONS)) {
-    checkValue({ type: 'object', fields: DEFINITION_SCHEMA.fields, required: DEFINITION_SCHEMA.required }, d, 'definition', DEFINITION_SCHEMA.types);
+    checkValue(DEFINITION_SCHEMA.body, d, 'definition', DEFINITION_SCHEMA.types);
   }
   // Its types are types, as a definition's are: the schema checks its own named type.
   checkValue({ type: 'ref', to: 'type' }, DEFINITION_SCHEMA.types.type, 'type', DEFINITION_SCHEMA.types);
@@ -99,14 +105,17 @@ test('the spec\'s example definitions are valid, and index what they say', () =>
     name: 'route',
     storage: 'addressable',
     slot: { type: 'string', min: 1, max: 128 },
-    fields: {
-      title: { type: 'string', max: 200, index: ['prefix', 'text'] },
-      region: { type: 'string', max: 64, index: ['exact'] },
-      distanceM: { type: 'integer', index: ['exact'] },
-      elevationM: { type: 'array', of: { type: 'integer' } },
-      content: { type: 'string', index: ['text'] },
+    body: {
+      type: 'object',
+      fields: {
+        title: { type: 'string', max: 200, index: ['prefix', 'text'] },
+        region: { type: 'string', max: 64, index: ['exact'] },
+        distanceM: { type: 'integer', index: ['exact'] },
+        elevationM: { type: 'array', of: { type: 'integer' } },
+        content: { type: 'string', index: ['text'] },
+      },
+      required: ['title'],
     },
-    required: ['title'],
   };
   assert.deepEqual(Object.fromEntries(indexOf(route)), { title: ['prefix', 'text'], region: ['exact'], distanceM: ['exact'], content: ['text'] });
   assert.deepEqual(textPaths(route), ['title', 'content']);
@@ -118,7 +127,7 @@ test('the spec\'s example definitions are valid, and index what they say', () =>
 test('definitions: their members, name, storage and slot (04 §3.2, §3.5)', () => {
   assert.equal(defErr(regular({})), 'no error');
   assert.match(defErr([]), /a definition is an object/);
-  assert.match(defErr({ name: 'x', storage: 'regular' }), /definition: missing fields/);
+  assert.match(defErr({ name: 'x', storage: 'regular' }), /definition: missing body/);
   assert.match(defErr(regular({}, { title: 'X' })), /unknown member title/);
   assert.match(defErr(regular({}, { max_lifetime: 60 })), /unknown member max_lifetime/, 'the old snake_case name');
   assert.match(defErr(regular({ reply_version: { type: 'id' } })), /member names/);
@@ -130,23 +139,27 @@ test('definitions: their members, name, storage and slot (04 §3.2, §3.5)', () 
   assert.match(defErr({ ...regular({}), storage: 'addressable' }), /says what its slot holds/);
   assert.match(defErr(regular({}, { slot: { type: 'string' } })), /a regular kind has no slot/);
   for (const type of ['string', 'identity', 'id', 'address', 'cid']) {
-    assert.equal(defErr({ name: 'x', storage: 'addressable', slot: { type }, fields: {} }), 'no error', type);
+    assert.equal(defErr({ name: 'x', storage: 'addressable', slot: { type }, body: { type: 'object', fields: {} } }), 'no error', type);
   }
   for (const type of ['integer', 'boolean', 'timestamp', 'key', 'url', 'base64url']) {
-    assert.match(defErr({ name: 'x', storage: 'addressable', slot: { type }, fields: {} }), /a slot holds/, type);
+    assert.match(defErr({ name: 'x', storage: 'addressable', slot: { type }, body: { type: 'object', fields: {} } }), /a slot holds/, type);
   }
-  assert.match(defErr({ name: 'x', storage: 'addressable', slot: { type: 'string', index: ['exact'] }, fields: {} }), /takes index/);
-  assert.match(defErr({ name: 'x', storage: 'addressable', slot: { type: 'identity', max: 3 }, fields: {} }), /an identity takes no max/);
+  assert.match(defErr({ name: 'x', storage: 'addressable', slot: { type: 'string', index: ['exact'] }, body: { type: 'object', fields: {} } }), /takes index/);
+  assert.match(defErr({ name: 'x', storage: 'addressable', slot: { type: 'identity', max: 3 }, body: { type: 'object', fields: {} } }), /an identity takes no max/);
 });
 
 test('definitions: required, scope, confirm, expires and maxLifetime', () => {
   assert.equal(defErr(regular({ a: { type: 'string' } }, { required: ['a'] })), 'no error');
-  assert.match(defErr(regular({ a: { type: 'string' } }, { required: ['b'] })), /required: b is not in fields/);
+  assert.match(defErr(regular({ a: { type: 'string' } }, { required: ['b'] })), /definition.body: required names b, which is not in its fields/);
   assert.match(defErr(regular({ a: { type: 'string' } }, { required: ['a', 'a'] })), /twice/);
-  assert.equal(defErr(regular({ a: { type: 'string' }, u: { type: 'url' } }, { scope: ['a', 'u'] })), 'no error');
-  assert.match(defErr(regular({ n: { type: 'integer' } }, { scope: ['n'] })), /scope: n is not a field of type string or url/);
-  assert.match(defErr(regular({}, { scope: ['missing'] })), /scope: missing is not a field/);
+  assert.equal(defErr(regular({ a: { type: 'string' }, u: { type: 'url' } }, { scope: ['body.a', 'body.u'] })), 'no error');
+  assert.match(defErr(regular({ n: { type: 'integer' } }, { scope: ['body.n'] })), /scope: body.n is neither slot nor body. and a field of type string or url/);
+  assert.match(defErr(regular({}, { scope: ['body.missing'] })), /scope: body.missing is neither slot/);
   assert.match(defErr(regular({ a: { type: 'string' } }, { scope: Array(9).fill('a') })), /at most 8 elements/);
+  // slot, of any type, in a kind with one.
+  assert.equal(defErr({ name: 'x', storage: 'addressable', slot: { type: 'cid' }, body: { type: 'object', fields: {} }, scope: ['slot'] }), 'no error');
+  assert.match(defErr(regular({}, { scope: ['slot'] })), /scope: a regular kind has no slot/);
+  for (const s of ['a', 'author', 'space']) assert.match(defErr(regular({ a: { type: 'string' } }, { scope: [s] })), /is neither slot nor/, s);
   assert.equal(defErr(regular({}, { confirm: true })), 'no error');
   assert.match(defErr(regular({}, { confirm: false })), /confirm: only true/);
   for (const expires of ['optional', 'required']) assert.equal(defErr(regular({}, { expires, maxLifetime: 60 })), 'no error');
@@ -154,7 +167,7 @@ test('definitions: required, scope, confirm, expires and maxLifetime', () => {
   assert.match(defErr(regular({}, { expires: 'forbidden', maxLifetime: 60 })), /maxLifetime: not with expires forbidden/);
   assert.match(defErr(regular({}, { maxLifetime: 0 })), /maxLifetime: must be at least 1/);
   // deleters (04 §3.2): author, fields of identities in a regular kind, or no one. There is no editable: an addressable record can always be replaced.
-  const addressable = (more: Record<string, unknown>) => defErr({ name: 'x', storage: 'addressable', slot: { type: 'string' }, fields: {}, ...more });
+  const addressable = (more: Record<string, unknown>) => defErr({ name: 'x', storage: 'addressable', slot: { type: 'string' }, body: { type: 'object', fields: {} }, ...more });
   for (const deleters of [[], ['author']]) {
     assert.equal(addressable({ deleters }), 'no error');
     assert.equal(defErr(regular({}, { deleters })), 'no error');
@@ -163,10 +176,16 @@ test('definitions: required, scope, confirm, expires and maxLifetime', () => {
   assert.match(addressable({ deletable: false }), /unknown member deletable/);
   const people = { to: { type: 'array', of: { type: 'identity' } }, from: { type: 'identity' }, note: { type: 'string' } };
   assert.equal(defErr(regular(people, { deleters: ['author', 'body.to', 'body.from'] })), 'no error', 'neither required nor indexed');
-  assert.match(defErr(regular(people, { deleters: ['body.note'] })), /deleters: body.note is not a field of type identity/);
-  for (const w of ['to', 'body.x', 'key', 'body.']) assert.match(defErr(regular(people, { deleters: [w] })), /is neither author nor body. and a field/, w);
+  assert.match(defErr(regular(people, { deleters: ['body.note'] })), /deleters: body.note is not of type identity/);
+  assert.match(defErr(regular(people, { deleters: ['slot'] })), /deleters: a regular kind has no slot/);
+  for (const w of ['to', 'body.x', 'key', 'body.', 'space']) assert.match(defErr(regular(people, { deleters: [w] })), /is neither author, slot nor body. and a field/, w);
   assert.match(defErr(regular(people, { deleters: ['author', 'author'] })), /deleters/);
-  assert.match(addressable({ fields: people, deleters: ['author', 'body.to'] }), /deleters: a body field only in a regular kind/);
+  assert.match(addressable({ body: { type: 'object', fields: people }, deleters: ['author', 'body.to'] }), /deleters: a body field only in a regular kind/);
+  // Every version of an address has the same slot, so whom it names may delete it.
+  assert.equal(addressable({ slot: { type: 'identity' }, deleters: ['author', 'slot'] }), 'no error');
+  assert.match(addressable({ deleters: ['slot'] }), /deleters: slot is not of type identity/);
+  assert.equal(addressable({ slot: { type: 'identity' }, space: 'forbidden', readers: ['author', 'slot'] }), 'no error');
+  assert.match(addressable({ space: 'forbidden', readers: ['slot'] }), /readers: slot is not of type identity/);
   // space: optional, forbidden, required, or self in an addressable kind; author owner only with a space.
   for (const space of ['optional', 'forbidden', 'required', 'self']) assert.equal(addressable({ space }), 'no error', space);
   for (const space of ['optional', 'forbidden', 'required']) assert.equal(defErr(regular({}, { space })), 'no error', space);
@@ -176,7 +195,7 @@ test('definitions: required, scope, confirm, expires and maxLifetime', () => {
   for (const space of ['required', 'self']) assert.equal(addressable({ space, author: 'owner' }), 'no error', space);
   assert.match(addressable({ author: 'owner' }), /owner only with space required or self/);
   for (const space of ['optional', 'forbidden']) assert.match(addressable({ space, author: 'owner' }), /owner only with space required or self/, String(space));
-  assert.match(addressable({ space: 'required', author: 'self' }), /author: must be one of/);
+  assert.match(addressable({ space: 'required', author: ['author'] }), /author: must be a string/);
   // publish: store, pass or refuse. store, the boolean it replaced, is gone.
   for (const publish of ['store', 'pass', 'refuse']) assert.equal(defErr(regular({}, { publish })), 'no error', publish);
   assert.match(defErr(regular({}, { publish: false })), /publish: must be a string/);
@@ -215,8 +234,8 @@ test('types take only the members the table gives them (04 §3.3)', () => {
   assert.match(field({ type: 'string', pattern: 'x'.repeat(257) }), /pattern: must be at most 256 characters/);
   assert.match(field({ type: 'string', pattern: '[^]' }), /\[\^\] isn't allowed/);
   // A slot that's a string may take a pattern too.
-  assert.equal(defErr({ name: 'x', storage: 'addressable', slot: { type: 'string', pattern: '[a-z]{2}-[0-9]{4}' }, fields: {} }), 'no error');
-  assert.match(defErr({ name: 'x', storage: 'addressable', slot: { type: 'string', pattern: '\\w' }, fields: {} }), /definition.slot.pattern: \\w isn't/);
+  assert.equal(defErr({ name: 'x', storage: 'addressable', slot: { type: 'string', pattern: '[a-z]{2}-[0-9]{4}' }, body: { type: 'object', fields: {} } }), 'no error');
+  assert.match(defErr({ name: 'x', storage: 'addressable', slot: { type: 'string', pattern: '\\w' }, body: { type: 'object', fields: {} } }), /definition.slot.pattern: \\w isn't/);
   assert.match(field({ type: 'integer', values: ['1'] }), /an? integer takes no values/);
   assert.match(field({ type: 'url', min: 1 }), /a url takes no min/);
   assert.match(field({ type: 'map', of: { type: 'string' }, unique: true }), /a map takes no unique/);
@@ -299,12 +318,12 @@ test('a definition indexes at most 32 paths', () => {
 test('what a store that supports only some modes leaves out (05 §2.4)', () => {
   const route = regular({ title: { type: 'string', index: ['prefix', 'text'] }, region: { type: 'string', index: ['exact'] } }) as Definition;
   assert.equal(unindexedOf(route), undefined);
-  assert.deepEqual(unindexedOf(route, ['exact', 'text']), { title: ['prefix'] });
-  assert.deepEqual(unindexedOf(route, ['exact']), { title: ['prefix', 'text'] });
+  assert.deepEqual(unindexedOf(route, ['exact', 'text']), { 'body.title': ['prefix'] });
+  assert.deepEqual(unindexedOf(route, ['exact']), { 'body.title': ['prefix', 'text'] });
   // A mode the store doesn't know is left out like one it doesn't support.
   const place = regular({ at: { type: 'string', index: ['exact', 'geo'] } }) as Definition;
   assert.deepEqual(Object.fromEntries(indexOf(place)), { at: ['exact', 'geo'] });
-  assert.deepEqual(unindexedOf(place), { at: ['geo'] });
+  assert.deepEqual(unindexedOf(place), { 'body.at': ['geo'] });
 });
 
 test('values of each type (04 §3.3)', () => {
@@ -402,7 +421,7 @@ test('objects and bodies that aren\'t closed take members their fields don\'t na
   assert.equal(defErr(regular({ o: open }, { closed: false })), 'no error');
   assert.match(defErr(regular({ s: { type: 'string', closed: false } })), /a string takes no closed/);
   assert.match(defErr(regular({ m: { type: 'map', of: { type: 'string' }, closed: false } })), /a map takes no closed/);
-  assert.match(defErr(regular({}, { closed: 'no' })), /definition\.closed: must be true or false/);
+  assert.match(defErr(regular({}, { closed: 'no' })), /definition\.body\.closed: must be true or false/);
   // A path into a member the definition doesn't name has no type, so nothing indexes it.
   assert.deepEqual(Object.fromEntries(indexOf(regular({ o: { ...open, fields: { a: { type: 'integer', index: ['exact'] } } } }, { closed: false }) as Definition)), { 'o.a': ['exact'] });
 });
@@ -495,25 +514,30 @@ test('indexes through unions: a tagged union\'s tag, an untagged union\'s value,
   assert.match(defErr(regular({ l: { type: 'array', of: { type: 'object', fields: { a: { type: 'union', tag: 'variant', index: ['sort'], variants: { image } } } } } })), /sort indexes a path with one value/);
 });
 
-test('a slot from body fields, a key in a role, and a ratchet (04 §3.2, §3.3, §4.4)', () => {
-  const addressable = (fields: Record<string, unknown>, slot: Record<string, unknown> = { type: 'cid' }) => ({ name: 'x', storage: 'addressable', slot, fields });
-  // from: only a slot's, naming fields.
-  assert.equal(defErr(addressable({ a: { type: 'string' }, b: { type: 'integer' } }, { type: 'cid', from: ['a', 'b'] })), 'no error');
-  assert.match(defErr(addressable({ a: { type: 'string' } }, { type: 'cid', from: ['a', 'c'] })), /definition.slot.from: c is not in fields/);
-  assert.match(defErr(addressable({ a: { type: 'string' } }, { type: 'string', from: ['a'] })), /a string takes no from/);
+test('a slot from the record, a key in a role, and a ratchet (04 §3.2, §3.3, §4.4)', () => {
+  const addressable = (fields: Record<string, unknown>, slot: Record<string, unknown> = { type: 'cid' }) => ({ name: 'x', storage: 'addressable', slot, body: { type: 'object', fields } });
+  // from: only a slot's, naming what is in the record by path.
+  assert.equal(defErr(addressable({ a: { type: 'string' }, b: { type: 'integer' } }, { type: 'cid', from: ['author', 'space', 'body.a', 'body.b'] })), 'no error');
+  assert.match(defErr(addressable({ a: { type: 'string' } }, { type: 'cid', from: ['body.a', 'body.c'] })), /definition.slot.from: body.c is neither author, space nor body. and a field/);
+  for (const p of ['a', 'slot', 'key', 'body']) assert.match(defErr(addressable({ a: { type: 'string' } }, { type: 'cid', from: [p] })), /is neither author, space nor body/, p);
+  assert.match(defErr({ ...addressable({}, { type: 'cid', from: ['space'] }), space: 'self' }), /not space in a kind with space self/);
+  assert.match(defErr(addressable({ a: { type: 'string' } }, { type: 'string', from: ['body.a'] })), /a string takes no from/);
   assert.match(defErr(addressable({ a: { type: 'string' } }, { type: 'cid', from: [] })), /at least 1/);
-  assert.match(defErr(regular({ a: { type: 'cid', from: ['a'] } })), /only a slot takes from/);
-  // role: on a key, one of three.
-  assert.equal(defErr(regular({ k: { type: 'key', role: 'encryption' } })), 'no error');
-  assert.match(defErr(regular({ k: { type: 'key', role: 'kem' } })), /role: must be one of/);
-  assert.match(defErr(regular({ k: { type: 'identity', role: 'root' } })), /an identity takes no role/);
+  assert.match(defErr(regular({ a: { type: 'cid', from: ['body.a'] } })), /only a slot takes from/);
+  // role: on a key, those its type may have, one of which it needs.
+  assert.equal(defErr(regular({ k: { type: 'key', role: ['encryption'] } })), 'no error');
+  assert.match(defErr(regular({ k: { type: 'key', role: ['kem'] } })), /role\[0\]: must be one of/);
+  assert.match(defErr(regular({ k: { type: 'identity', role: ['root'] } })), /an identity takes no role/);
   const ann = makeIdentity('kinds-roles');
-  const role = (r: string, v: string) => err(() => checkValue({ type: 'key', role: r } as Type, v, 'v'));
+  const role = (r: Role | Role[], v: string) => err(() => checkValue({ type: 'key', role: [r].flat() }, v, 'v'));
   assert.equal(role('signing', ann.signing(0).key), 'no error');
   assert.match(role('signing', ann.root.key), /slhdsa-sha2-128s-pub is not allowed for signing keys/);
   assert.match(role('signing', kem('kinds').key), /mlkem-768-x25519-pub is not allowed for signing keys/);
   assert.equal(role('encryption', kem('kinds').key), 'no error');
   assert.equal(role('root', ann.root.key), 'no error');
+  for (const v of [ann.root.key, ann.signing(0).key]) assert.equal(role(['root', 'signing'], v), 'no error');
+  assert.match(role(['root', 'signing'], kem('kinds').key), /not allowed for root or signing keys/);
+  assert.match(defErr(regular({ k: { type: 'key', role: 'signing' } })), /role: must be an array/);
   // A key of a type this version doesn't support passes in any role.
   assert.equal(role('signing', 'z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK'), 'no error');
   // ratchet: a field's of an addressable kind, a string with values.
@@ -529,23 +553,35 @@ test('a slot from body fields, a key in a role, and a ratchet (04 §3.2, §3.3, 
   assert.equal(brokenRatchet(d, { status: 'shipped' }, { status: 'shipped' }), undefined);
   assert.equal(brokenRatchet(d, { status: 'placed' }, { status: 'shipped' }), 'status', 'moved back');
   assert.equal(brokenRatchet(d, {}, { status: 'placed' }), 'status', 'dropped');
-  // slotFrom: D of the named fields the body has.
-  const k = addressable({ a: { type: 'string' }, b: { type: 'integer' } }, { type: 'cid', from: ['a', 'b'] }) as unknown as Definition;
-  assert.equal(slotFrom(k, { a: 'x', b: 1 }), cidOf({ a: 'x', b: 1 }));
-  assert.equal(slotFrom(k, { a: 'x' }), cidOf({ a: 'x' }));
-  assert.equal(slotFrom(d, { status: 'placed' }), undefined);
+  // slotFrom: D of the record with only what the paths name, of what it has.
+  const k = addressable({ a: { type: 'string' }, b: { type: 'integer' } }, { type: 'cid', from: ['author', 'space', 'body.a', 'body.b'] }) as unknown as Definition;
+  const author = ann.identity;
+  assert.equal(slotFrom(k, { author, space: 'ankh:s', body: { a: 'x', b: 1, c: 2 } }), cidOf({ author, space: 'ankh:s', body: { a: 'x', b: 1 } }));
+  assert.equal(slotFrom(k, { author, body: { a: 'x' } }), cidOf({ author, body: { a: 'x' } }));
+  assert.equal(slotFrom(k, { author, body: {} }), cidOf({ author }), 'no body, if nothing in it counts');
+  assert.equal(slotFrom(d, { author, body: { status: 'placed' } }), undefined);
 });
 
 test('requiredAny, and targets on ids and addresses (04 §3.2, §3.3)', () => {
-  assert.equal(defErr(regular({ a: { type: 'id' }, b: { type: 'address' } }, { requiredAny: ['a', 'b'] })), 'no error');
-  assert.match(defErr(regular({ a: { type: 'id' } }, { requiredAny: ['a', 'c'] })), /definition.requiredAny: c is not in fields/);
-  assert.match(defErr(regular({ a: { type: 'id' } }, { requiredAny: ['a'] })), /at least 2/);
-  const target = { author: 'self', space: 'same' };
+  assert.equal(defErr(regular({ a: { type: 'id' }, b: { type: 'address' } }, { requiredAny: [['a', 'b']] })), 'no error');
+  assert.match(defErr(regular({ a: { type: 'id' } }, { requiredAny: [['a', 'c']] })), /definition.body: requiredAny names c, which is not in its fields/);
+  assert.match(defErr(regular({ a: { type: 'id' } }, { requiredAny: [['a']] })), /at least 2/);
+  // Of each group, at any depth, a value has at least one.
+  const s = { type: 'string' } as const;
+  const either: Type = { type: 'object', fields: { a: s, b: s, c: s, d: s }, requiredAny: [['a', 'b'], ['c', 'd']] };
+  assert.equal(defErr(regular({ o: either })), 'no error');
+  assert.equal(err(() => checkValue(either, { a: 'x', d: 'x' }, 'v')), 'no error');
+  assert.match(err(() => checkValue(either, { a: 'x', b: 'x' }, 'v')), /v: must have at least one of c, d/);
+  const target = { author: ['author'], space: 'same' };
   assert.equal(defErr(regular({ a: { type: 'address', target } })), 'no error');
   assert.equal(defErr(regular({ a: { type: 'array', of: { type: 'id', target: { space: 'same' } } } })), 'no error');
-  assert.match(defErr(regular({ a: { type: 'id', target: { author: 'self-or-moderator' } } })), /author: must be/);
+  assert.match(defErr(regular({ a: { type: 'id', target: { author: ['self'] } } })), /target.author: self is neither author, slot nor body. and a field/);
   assert.match(defErr(regular({ a: { type: 'identity', target } })), /an identity takes no target/);
-  assert.match(defErr(regular({ a: { type: 'address', target: { author: 'anyone' } } })), /author: must be/);
+  assert.match(defErr(regular({ a: { type: 'address', target: { author: 'author' } } })), /author: must be an array/);
+  // By any one of those its paths name.
+  const to = { to: { type: 'array', of: { type: 'identity' } }, note: { type: 'string' } };
+  assert.equal(defErr(regular({ ...to, a: { type: 'address', target: { author: ['author', 'body.to'] } } })), 'no error');
+  assert.match(defErr(regular({ ...to, a: { type: 'address', target: { author: ['body.note'] } } })), /target.author: body.note is not of type identity/);
   assert.match(defErr(regular({ a: { type: 'address', target: { kinds: [] } } })), /unknown member kinds/);
   assert.match(defErr(regular({ a: { type: 'address', target: { deletable: true } } })), /unknown member deletable/, 'deletes replaced it');
   assert.match(defErr(regular({ o: { type: 'object', fields: { a: { type: 'address', target } } } })), /only a field's type, or its array's elements', takes target/);

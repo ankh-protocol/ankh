@@ -51,14 +51,17 @@ ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk
   "storage": "addressable",
   "space": "self",
   "slot": { "type": "string", "min": 1, "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" },
-  "fields": {
-    "name": { "type": "string", "max": 256, "index": ["prefix", "text"] },
-    "type": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*", "index": ["exact"] },
-    "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 16, "unique": true },
-    "visibility": { "type": "string", "values": ["hidden", "listed", "public"] },
-    "content": { "type": "string", "max": 10000, "index": ["text"] }
-  },
-  "required": ["relays"]
+  "body": {
+    "type": "object",
+    "fields": {
+      "name": { "type": "string", "max": 256, "index": ["prefix", "text"] },
+      "type": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*", "index": ["exact"] },
+      "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 16, "unique": true },
+      "visibility": { "type": "string", "values": ["hidden", "listed", "public"] },
+      "content": { "type": "string", "max": 10000, "index": ["text"] }
+    },
+    "required": ["relays"]
+  }
 }
 ```
 
@@ -146,10 +149,13 @@ space. Slot = the member's identity.
   "space": "required",
   "author": "owner",
   "slot": { "type": "identity" },
-  "fields": {
-    "role": { "type": "string", "values": ["reader", "writer", "moderator"], "index": ["exact"] }
-  },
-  "required": ["role"]
+  "body": {
+    "type": "object",
+    "fields": {
+      "role": { "type": "string", "values": ["reader", "writer", "moderator"], "index": ["exact"] }
+    },
+    "required": ["role"]
+  }
 }
 ```
 
@@ -198,8 +204,9 @@ reason from a list:
   ([04 §6.1](04-records.md#61-deleting-everything)), within the same limits.
   A member stays one, and may write again, until the owner deletes their
   member record.
-- Relays take one naming others' addresses, or others, only if its author is
-  the owner or a `moderator` when it arrives (§6.1). From them, its ids remove anyone's
+- Relays take one naming addresses its author may not delete by
+  [04 §6](04-records.md#6-deletion), or others, only if its author is the owner
+  or a `moderator` when it arrives (§6.1). From them, its ids remove anyone's
   regular records in the space; from anyone else, only those whose kind's
   `deleters` name them ([04 §6](04-records.md#6-deletion)).
 - `content` MAY give a reason.
@@ -248,8 +255,9 @@ anything depending on stored state (`duplicate`, `overwrote`, `current`,
    takes a space record from anyone.
 2. **May the record's author publish it?** Judged by the author, not the
    sender: the owner, a `writer` or a `moderator`. Space and member records
-   are the owner's only; deletions naming others' addresses, or others, the
-   owner's or a moderator's (§4). Otherwise:
+   are the owner's only; deletions naming others, or addresses the author may
+   not delete by [04 §6](04-records.md#6-deletion), the owner's or a
+   moderator's (§4). Otherwise:
    `403` `restricted`.
 
 **Exception: records of kind `deletion`** naming no one else, nor their

@@ -27,8 +27,8 @@ const path = process.argv[3] ?? '/tmp/opencode/ankh-bench.db';
 for (const suffix of ['', '-wal', '-shm']) rmSync(path + suffix, { force: true });
 
 const statement: Definition = (({ slot: _, ...post }) => ({ ...post, name: 'statement', storage: 'regular' }) as Definition)(POST_DEFINITION);
-const reaction: Definition = { name: 'reaction', storage: 'addressable', slot: { type: 'address' }, fields: { content: { type: 'string', max: 64 } } };
-const follow: Definition = { name: 'follow', storage: 'addressable', slot: { type: 'identity' }, fields: {} };
+const reaction: Definition = { name: 'reaction', storage: 'addressable', slot: { type: 'address' }, body: { type: 'object', fields: { content: { type: 'string', max: 64 } } } };
+const follow: Definition = { name: 'follow', storage: 'addressable', slot: { type: 'identity' }, body: { type: 'object', fields: {} } };
 const KIND = { statement: kindOf(statement), reaction: kindOf(reaction), follow: kindOf(follow), post: kindOf(POST_DEFINITION) };
 
 const backend = new SqliteBackend(path);

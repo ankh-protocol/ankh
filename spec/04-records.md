@@ -10,7 +10,7 @@ or addressable (editable).
 | --- | --- | --- | --- | --- |
 | `id` | CID | required | required | `D(record; id, sig)` |
 | `author` | identity | required | required | A DID ([02 §1](02-identity.md#1-the-identity)), or `did:null:null` (§1.4) |
-| `key` | CID or null | required | required | The key that signed it, as `D({"publicKey": k})`, or for a limited key `D({"allow": …, "publicKey": k})`: the issuing key record's slot ([03 §1](03-keys.md#1-the-key-record)), or in a key record `D({"publicKey": <the author's root>})`; `null` by `did:null:null` (§1.4) |
+| `key` | CID or null | required | required | The name of the key that signed it ([03 §1](03-keys.md#1-the-key-record)): a signing key, or in a key record the author's root; `null` by `did:null:null` (§1.4) |
 | `kind` | CID | required | required | CID of the definition (§3) |
 | `published` | timestamp | required | required | First publication, kept across versions (§4.4) ([01 §7](01-encoding.md#7-timestamps)) |
 | `updated` | timestamp | not allowed | required | This version; ≥ `published` |
@@ -125,9 +125,10 @@ A record is **valid** when:
 
 1. It is well formed (§1) and `id` is correct.
 2. Its definition is valid (§3.5) and it follows it (§3.6).
-3. `sig` verifies with the key `key` names: in a key record, the author's
-   root, and `key` MUST be `D({"publicKey": <root>})`, which no other record's may
-   be; otherwise the key from `author`'s valid key record at slot `key`, whose `allow`, if any, the record MUST match
+3. `sig` verifies with the key `key` names
+   ([03 §1](03-keys.md#1-the-key-record)): in a key record, the author's
+   root, which no other record may name; otherwise the key from `author`'s
+   valid key record at slot `key`, whose `allow`, if any, the record MUST match
    ([03 §1.1](03-keys.md#11-limited-keys)). A record by `did:null:null`
    has no signature, so this step doesn't apply (§1.4).
 4. A record in a space follows [10 §2](10-spaces.md#2-records-in-a-space).
@@ -166,27 +167,45 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
 | `name` | string | yes | Hyphenated lowercase words, ≤ 64 chars |
 | `storage` | string | yes | `regular` or `addressable` |
 | `slot` | type | if addressable | `string`, `identity`, `id`, `address` or `cid`; a `cid` may take `from` |
-| `fields` | map of types | yes | Body fields |
-| `required` | array of strings | no | Required fields |
-| `requiredAny` | array of strings | no | 2–16 fields, at least one of which a body has |
-| `closed` | boolean | no | `false` allows unnamed members; default `true` |
+| `body` | type | yes | The body's: an `object` (§3.3). Its members are the kind's **fields** |
 | `types` | map of types | no | Named types for `ref` |
 | `expires` | string | no | `forbidden`, `optional` (default), `required` |
 | `maxLifetime` | integer | no | Max seconds to `expires` |
-| `deleters` | array of strings | no | Who may delete its records (§6). Default `["author"]`; `[]`: no one. Body fields only in regular kinds |
+| `deleters` | array of strings | no | Who may delete its records (§6). Default `["author"]`; `[]`: no one |
 | `publish` | string | no | What relays do with one published: `store` (default), `pass` to live subscribers only (§5), or `refuse` |
 | `space` | string | no | Whether its records are in a space ([10 §2](10-spaces.md#2-records-in-a-space)): `optional` (default), `forbidden`, `required`, or `self`: each is the space it's in, its `space` its own address (addressable kinds only) |
 | `author` | string | no | `owner`: its records are authored by their space's owner. Only with `space` `required` or `self`. `null`: by `did:null:null`, unsigned (§1.4). Only with `storage` `regular`, `space` `forbidden` and `deleters`, and with no `scope`, `confirm`, `target` with `author`, or `deletes` |
-| `readers` | array of strings | no | Who relays serve its records to ([05 §2.8](05-relays.md#28-readers)), at least one. Absent: anyone. Body fields must be required and indexed `exact`. Only with `space` `forbidden` |
-| `scope` | array of strings | no | ≤ 8 `string`/`url` fields for signers ([07 §2.3](07-signers.md#23-sign)) |
+| `readers` | array of strings | no | Who relays serve its records to ([05 §2.8](05-relays.md#28-readers)), at least one. Absent: anyone. Only with `space` `forbidden` |
+| `scope` | array of strings | no | ≤ 8 paths whose values signers ask about, and permissions narrow to ([07 §2.3](07-signers.md#23-sign)) |
 | `confirm` | boolean | no | Only `true`: signers ask the user every time they sign one, whatever was allowed ([07 §2.3](07-signers.md#23-sign)) |
 
-**`readers` and `deleters`** list who may, each as a path (≤ 8, unique):
+**Paths.** Wherever a definition names something its records hold, it gives
+its path from the top of the record, as queries do
+([05 §2.2](05-relays.md#22-queries)):
 
-- `author`: the record's author. It counts only if listed, and can't be with
-  `author` `null`.
-- `body.` and a field of type `identity`, or an array of them: everyone the
-  record holds there.
+| Path | What is there |
+| --- | --- |
+| `author` | The record's author |
+| `space` | Its space |
+| `slot` | Its slot, in an addressable kind |
+| `body.<field>` | A field of the body, but not one inside another |
+
+| Member | Takes |
+| --- | --- |
+| `readers`, `deleters`, `target`'s `author` (§3.3) | Paths to identities: `author`, not in a kind with `author` `null`; `slot`, of type `identity`; or a field of type `identity`, or an array of them |
+| `from` | `author`; `space`, not in a kind with `space` `self`; or any field |
+| `scope` | `slot`; or a field of type `string` or `url` |
+| `to`, `key`, `kind` (§3.3) | `slot`, or a required field, of the type §3.3 gives |
+
+`required`, `requiredAny` and `tag` aren't paths: they name members of the
+type they are in.
+
+**`readers` and `deleters`** list who may (≤ 8, unique): everyone the record
+holds at those paths. The author counts only if listed.
+
+- `readers`' fields are required, and indexed `exact`.
+- `deleters` has fields only in regular kinds: the versions at an address may
+  name different people in them. All have one author and one slot.
 
 ```json
 { "readers": ["author", "body.to"], "deleters": ["author", "body.to"] }
@@ -205,7 +224,7 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
         "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
         "cid": { "type": "cid" },
         "size": { "type": "integer", "min": 1, "max": 524288 },
-        "secret": { "type": "key", "role": "file" },
+        "secret": { "type": "key", "role": ["file"] },
         "width": { "type": "integer", "min": 1 },
         "height": { "type": "integer", "min": 1 },
         "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
@@ -217,7 +236,7 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
             "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
-            "secret": { "type": "key", "role": "file" },
+            "secret": { "type": "key", "role": ["file"] },
             "width": { "type": "integer", "min": 1 },
             "height": { "type": "integer", "min": 1 }
           },
@@ -238,7 +257,7 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
             "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
-            "secret": { "type": "key", "role": "file" },
+            "secret": { "type": "key", "role": ["file"] },
             "width": { "type": "integer", "min": 1 },
             "height": { "type": "integer", "min": 1 },
             "durationMs": { "type": "integer", "min": 1 },
@@ -253,7 +272,7 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
                   "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
                   "cid": { "type": "cid" },
                   "size": { "type": "integer", "min": 1 },
-                  "secret": { "type": "key", "role": "file" },
+                  "secret": { "type": "key", "role": ["file"] },
                   "width": { "type": "integer", "min": 1 },
                   "height": { "type": "integer", "min": 1 }
                 },
@@ -272,7 +291,7 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
             "type": { "type": "string", "max": 64, "pattern": "audio/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
-            "secret": { "type": "key", "role": "file" },
+            "secret": { "type": "key", "role": ["file"] },
             "durationMs": { "type": "integer", "min": 1 },
             "alt": { "type": "string", "max": 4000 }
           },
@@ -285,7 +304,7 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
             "type": { "type": "string", "max": 255, "pattern": "[a-z0-9!#$&^_.+\\-]+/[a-z0-9!#$&^_.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 0 },
-            "secret": { "type": "key", "role": "file" },
+            "secret": { "type": "key", "role": ["file"] },
             "name": { "type": "string", "min": 1, "max": 255 },
             "alt": { "type": "string", "max": 4000 }
           },
@@ -311,43 +330,48 @@ and belong to nobody. Docs go in `kind-info` (§7.2).
       "required": ["start", "end", "feature"]
     }
   },
-  "fields": {
-    "content": { "type": "string", "max": 100000, "index": ["text"] },
-    "mentions": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 256, "unique": true, "index": ["exact"] },
-    "topics": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 32, "unique": true, "index": ["exact"] },
-    "quote": { "type": "url", "max": 2048, "index": ["exact"] },
-    "language": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*", "index": ["exact"] },
-    "contentWarning": { "type": "string", "max": 1000 },
-    "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 },
-    "refs": {
-      "type": "array",
-      "of": {
-        "type": "object",
-        "fields": {
-          "uri": { "type": "url", "max": 2048 },
-          "id": { "type": "id" },
-          "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true },
-          "protocol": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }
+  "body": {
+    "type": "object",
+    "fields": {
+      "content": { "type": "string", "max": 100000, "index": ["text"] },
+      "mentions": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 256, "unique": true, "index": ["exact"] },
+      "topics": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 32, "unique": true, "index": ["exact"] },
+      "quote": { "type": "url", "max": 2048, "index": ["exact"] },
+      "language": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*", "index": ["exact"] },
+      "contentWarning": { "type": "string", "max": 1000 },
+      "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 },
+      "refs": {
+        "type": "array",
+        "of": {
+          "type": "object",
+          "fields": {
+            "uri": { "type": "url", "max": 2048 },
+            "id": { "type": "id" },
+            "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true },
+            "protocol": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }
+          },
+          "required": ["uri"]
         },
-        "required": ["uri"]
+        "max": 64
       },
-      "max": 64
+      "facets": { "type": "array", "of": { "type": "ref", "to": "facet" }, "max": 256 }
     },
-    "facets": { "type": "array", "of": { "type": "ref", "to": "facet" }, "max": 256 }
-  },
-  "required": ["content"]
+    "required": ["content"]
+  }
 }
 ```
 
-**`from`** names 1–16 body fields: the slot MUST be `D` of an object of
-those of them the body has, so it can't be anything else. A key record's
-slot is `D({"publicKey": …})`, or with limits
-`D({"allow": …, "publicKey": …})`
-([03 §1](03-keys.md#1-the-key-record)):
+**`from`** has 1–16 paths: the slot MUST be `D` of the record with nothing but
+what it holds at them, so it can't be anything else. A path with nothing there
+is left out, and so is `body` if nothing in it is named:
 
 ```json
-"slot": { "type": "cid", "from": ["allow", "publicKey"] }
+"slot": { "type": "cid", "from": ["author", "body.allow", "body.publicKey"] }
 ```
+
+makes the slot `D({"author": …, "body": {"allow": …, "publicKey": …}})`, or
+`D({"author": …, "body": {"publicKey": …}})` in a record without `allow`: a key
+record's ([03 §1](03-keys.md#1-the-key-record)).
 
 | Slot pattern | Slot type | For |
 | --- | --- | --- |
@@ -374,7 +398,7 @@ slot is `D({"publicKey": …})`, or with limits
 | `encrypted` | a value of `of`, encrypted for the author | `of`*, `key`* |
 | `sealed` | a signed record, encrypted to someone | `to`*, `key`*, `kind` |
 | `array` | elements of `of` | `of`*, `min`, `max`, `unique` |
-| `object` | members `fields` names | `fields`*, `required`, `closed` |
+| `object` | members `fields` names | `fields`*, `required`, `requiredAny`, `closed` |
 | `map` | any member names, values of `of` | `of`*, `max` |
 | `ref` | the named type `to` | `to`* |
 | `union` | one of `variants` | `variants`*, `tag`, `closed` |
@@ -389,9 +413,17 @@ slot is `D({"publicKey": …})`, or with limits
 - `identity`, `id`, `address`, `cid` and `key` accept any **well-formed**
   value, supported or not.
 
-**Roles:** `role` is `root`, `signing`, `encryption` or `file`. A key of a type
-[01 §4](01-encoding.md#4-algorithms) lists MUST be allowed in it; a key of an
-unsupported type passes.
+**Objects** have the members `fields` names, and no others unless `closed` is
+`false`. They MUST have all of `required`, and at least one of each group in
+`requiredAny`: 1–8 groups, each of 2–16 members.
+
+```json
+"requiredAny": [["ids", "addresses", "identities"]]
+```
+
+**Roles:** `role` lists one or more of `root`, `signing`, `encryption` and
+`file`. A key of a type [01 §4](01-encoding.md#4-algorithms) lists MUST be
+allowed in one of them; a key of an unsupported type passes.
 
 **Ratchets:** `ratchet` `true` goes only on a field of an addressable kind
 with `values`, which it orders. A version `updated` after one with the field
@@ -403,14 +435,14 @@ its array's elements, and says what the record it names must be:
 
 | Member | Value | The record named |
 | --- | --- | --- |
-| `author` | `self` | is the author's |
+| `author` | 1–8 paths to identities (§3.2) | is by one of those the record holds there |
 | `space` | `same` | is in the record's space, or public with it |
 
 An address shows its author and space. An id's target is checked once its
 record is known, by whoever acts on it.
 
 ```json
-"addresses": { "type": "array", "of": { "type": "address", "target": { "author": "self", "space": "same" } } }
+"addresses": { "type": "array", "of": { "type": "address", "target": { "author": ["author"], "space": "same" } } }
 ```
 
 **Deletes:** `deletes` `true` goes on an `id` or `address` beside a `target`
@@ -431,8 +463,8 @@ deletes.
 **Encrypted fields:** `encrypted` goes only on a field's type, in a kind whose
 `author` isn't `null`. The field holds a value only the record's author can
 open ([06 §2.2](06-encryption.md#22-encrypted-fields)). `of` is the type of
-what's in it, and `key` the body field that names which of the author's
-encryption keys opens it: `body.` and the name of a required field of type
+what's in it, and `key` the path (§3.2) to the name of the author's encryption
+key that opens it ([06 §1](06-encryption.md#1-encryption-keys)), of type
 `cid`.
 
 ```json
@@ -442,23 +474,26 @@ encryption keys opens it: `body.` and the name of a required field of type
   "slot": { "type": "string", "max": 0 },
   "space": "forbidden",
   "readers": ["author"],
-  "fields": {
-    "key": { "type": "cid" },
-    "notes": {
-      "type": "encrypted",
-      "key": "body.key",
-      "of": {
-        "type": "object",
-        "fields": {
-          "text": { "type": "string", "max": 10000 },
-          "color": { "type": "string" }
-        },
-        "required": ["text"],
-        "closed": false
+  "body": {
+    "type": "object",
+    "fields": {
+      "key": { "type": "cid" },
+      "notes": {
+        "type": "encrypted",
+        "key": "body.key",
+        "of": {
+          "type": "object",
+          "fields": {
+            "text": { "type": "string", "max": 10000 },
+            "color": { "type": "string" }
+          },
+          "required": ["text"],
+          "closed": false
+        }
       }
-    }
-  },
-  "required": ["key", "notes"]
+    },
+    "required": ["key", "notes"]
+  }
 }
 ```
 
@@ -473,20 +508,19 @@ encryption keys opens it: `body.` and the name of a required field of type
 
 **Sealed fields:** `sealed` goes only on a field's type. The field holds a
 signed record that only one identity can open
-([06 §2.1](06-encryption.md#21-sealed-fields)). Its members say where the
-record it's in tells how:
+([06 §2.1](06-encryption.md#21-sealed-fields)). Its members are paths (§3.2) to
+what the record it's in tells of it:
 
-| Member | The body field that holds | Its type |
+| Member | The path to | Its type |
 | --- | --- | --- |
 | `to` | whom it's sealed to | `identity` |
-| `key` | which of their encryption keys opens it | `cid` |
+| `key` | the name of their encryption key that opens it | `cid` |
 | `kind` | the kind of the record inside. Optional: without it, relays aren't told | `cid` |
 
 ```json
 "ciphertext": { "type": "sealed", "to": "body.to", "key": "body.key", "kind": "body.kind" }
 ```
 
-- Each is `body.` and the name of a required field.
 - Relays check only that the field is base64url of at least 1,161 bytes.
   What's in it never makes a record invalid, since only its reader can tell.
 - Decrypted, the field is `{ "$encrypted": <the record> }`, as an `encrypted`
@@ -559,14 +593,17 @@ only what `index` marks:
   "name": "route",
   "storage": "addressable",
   "slot": { "type": "string", "min": 1, "max": 128 },
-  "fields": {
-    "title": { "type": "string", "max": 200, "index": ["prefix", "text"] },
-    "region": { "type": "string", "max": 64, "index": ["exact"] },
-    "distanceM": { "type": "integer", "index": ["exact", "sort"] },
-    "elevationM": { "type": "array", "of": { "type": "integer" } },
-    "content": { "type": "string", "index": ["text"] }
-  },
-  "required": ["title"]
+  "body": {
+    "type": "object",
+    "fields": {
+      "title": { "type": "string", "max": 200, "index": ["prefix", "text"] },
+      "region": { "type": "string", "max": 64, "index": ["exact"] },
+      "distanceM": { "type": "integer", "index": ["exact", "sort"] },
+      "elevationM": { "type": "array", "of": { "type": "integer" } },
+      "content": { "type": "string", "index": ["text"] }
+    },
+    "required": ["title"]
+  }
 }
 ```
 
@@ -585,21 +622,17 @@ only what `index` marks:
 
 Valid when it passes this schema (as a body would) and §3.2–§3.4's rules:
 `name` is hyphenated lowercase words, `slot` is present only if addressable,
-`from` is only a slot's and names fields, `ratchet` is only on a field of an
-addressable kind with `values`, `target` only on a field's `id` or `address`
-or its array's elements, `encrypted` and `sealed` are only a field's type, and
-their `to`, `key` and `kind` name required fields of the types §3.3 gives,
-`deletes` is only `true`, on a field's `identity` or
-its array's elements, or beside a `target` with `space` `same`, in a kind as
-§3.3 says, `required`, `requiredAny` and `scope`
-name real fields, `confirm` is only `true`, `space` `self` is only in an addressable kind, `author`
-`owner` only with `space` `required` or `self`, `author` `null` only with
-`storage` `regular`, `space` `forbidden`, `deleters`, no `scope` or `confirm` and no
-`target` with `author`, `readers` and `deleters` name `author` (not with
-`author` `null`) or `body.` and a field of type `identity` or an array of
-them, `readers`' fields are required and indexed `exact`, with `space`
-`forbidden`, `deleters`' only in a regular kind, and no `maxLifetime` with
-`expires` `forbidden`.
+`body` is an `object`, every path is one §3.2 allows where it is, `from` is
+only a slot's, `ratchet` is only on a field of an addressable kind with
+`values`, `target` only on a field's `id` or `address` or its array's
+elements, `encrypted` and `sealed` are only a field's type, `deletes` is only
+`true`, on a field's `identity` or its array's elements, or beside a `target`
+with `space` `same`, in a kind as §3.3 says, `required` and `requiredAny` name
+members of their `fields`, `confirm` is only `true`, `space` `self` is only in
+an addressable kind, `author` `owner` only with `space` `required` or `self`,
+`author` `null` only with `storage` `regular`, `space` `forbidden`,
+`deleters`, and no `scope` or `confirm`, `readers` only with `space`
+`forbidden`, and no `maxLifetime` with `expires` `forbidden`.
 
 ```json
 {
@@ -614,6 +647,7 @@ them, `readers`' fields are required and indexed `exact`, with `space`
         "of": { "type": "ref", "to": "type" },
         "fields": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
         "required": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 64, "unique": true },
+        "requiredAny": { "type": "array", "of": { "type": "array", "of": { "type": "string", "max": 64 }, "min": 2, "max": 16, "unique": true }, "min": 1, "max": 8, "unique": true },
         "unique": { "type": "boolean" },
         "to": { "type": "string", "max": 69 },
         "key": { "type": "string", "max": 69 },
@@ -622,13 +656,13 @@ them, `readers`' fields are required and indexed `exact`, with `space`
         "variants": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
         "tag": { "type": "string", "max": 64 },
         "closed": { "type": "boolean" },
-        "from": { "type": "array", "of": { "type": "string", "max": 64 }, "min": 1, "max": 16, "unique": true },
-        "role": { "type": "string", "values": ["root", "signing", "encryption", "file"] },
+        "from": { "type": "array", "of": { "type": "string", "max": 69 }, "min": 1, "max": 16, "unique": true },
+        "role": { "type": "array", "of": { "type": "string", "values": ["root", "signing", "encryption", "file"] }, "min": 1, "max": 4, "unique": true },
         "ratchet": { "type": "boolean" },
         "target": {
           "type": "object",
           "fields": {
-            "author": { "type": "string", "values": ["self"] },
+            "author": { "type": "array", "of": { "type": "string", "max": 69 }, "min": 1, "max": 8, "unique": true },
             "space": { "type": "string", "values": ["same"] }
           }
         },
@@ -638,35 +672,35 @@ them, `readers`' fields are required and indexed `exact`, with `space`
       "required": ["type"]
     }
   },
-  "fields": {
-    "name": { "type": "string", "min": 1, "max": 64 },
-    "storage": { "type": "string", "values": ["regular", "addressable"] },
-    "slot": { "type": "ref", "to": "type" },
-    "expires": { "type": "string", "values": ["forbidden", "optional", "required"] },
-    "maxLifetime": { "type": "integer", "min": 1 },
-    "deleters": { "type": "array", "of": { "type": "string", "max": 69 }, "max": 8, "unique": true },
-    "publish": { "type": "string", "values": ["store", "pass", "refuse"] },
-    "space": { "type": "string", "values": ["optional", "forbidden", "required", "self"] },
-    "author": { "type": "string", "values": ["owner", "null"] },
-    "types": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
-    "fields": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
-    "required": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 64, "unique": true },
-    "requiredAny": { "type": "array", "of": { "type": "string", "max": 64 }, "min": 2, "max": 16, "unique": true },
-    "closed": { "type": "boolean" },
-    "readers": { "type": "array", "of": { "type": "string", "max": 69 }, "min": 1, "max": 8, "unique": true },
-    "scope": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 8, "unique": true },
-    "confirm": { "type": "boolean" }
-  },
-  "required": ["name", "storage", "fields"]
+  "body": {
+    "type": "object",
+    "fields": {
+      "name": { "type": "string", "min": 1, "max": 64 },
+      "storage": { "type": "string", "values": ["regular", "addressable"] },
+      "slot": { "type": "ref", "to": "type" },
+      "body": { "type": "ref", "to": "type" },
+      "expires": { "type": "string", "values": ["forbidden", "optional", "required"] },
+      "maxLifetime": { "type": "integer", "min": 1 },
+      "deleters": { "type": "array", "of": { "type": "string", "max": 69 }, "max": 8, "unique": true },
+      "publish": { "type": "string", "values": ["store", "pass", "refuse"] },
+      "space": { "type": "string", "values": ["optional", "forbidden", "required", "self"] },
+      "author": { "type": "string", "values": ["owner", "null"] },
+      "types": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
+      "readers": { "type": "array", "of": { "type": "string", "max": 69 }, "min": 1, "max": 8, "unique": true },
+      "scope": { "type": "array", "of": { "type": "string", "max": 69 }, "max": 8, "unique": true },
+      "confirm": { "type": "boolean" }
+    },
+    "required": ["name", "storage", "body"]
+  }
 }
 ```
 
 ### 3.6 Checking a record against its kind
 
 It matches `storage`, `slot` and its `from`, `space`, `author` (by
-`did:null:null` exactly when `null`), `expires`/`maxLifetime`,
-`required`, `requiredAny`, `closed`, every type all the way down with the
-targets of addresses, and §3.4's limits. An address in a field with `deletes`
+`did:null:null` exactly when `null`), `expires`/`maxLifetime`, `body` and every
+type in it, all the way down, with the targets of addresses, and §3.4's
+limits. An address in a field with `deletes`
 is one its author may delete (§6), or in a space, one of a kind its owner or
 moderators may. An identity in one is the author, or in a space, anyone.
 
@@ -777,11 +811,8 @@ identities, for all of their records (§6.1). It deletes those its author may:
 | Who | May delete |
 | --- | --- |
 | Whoever the kind's `deleters` name (§3.2), by default the author | a regular record, by id |
-| The author, unless `deleters` is `[]` | an address |
+| Whoever they name by `author` or `slot`, by default the author | an address |
 | In a space, its owner and moderators | anyone's of either, by [10 §4](10-spaces.md#4-removal) |
-
-Body fields never let someone delete an address: its versions may name
-different people, so deleting one could bring back another.
 
 Whatever its kind, a deletion does the same, and the kinds of what it names
 say who may. The kind `deletion` is for only deleting:
@@ -792,24 +823,27 @@ say who may. The kind `deletion` is for only deleting:
   "storage": "regular",
   "expires": "forbidden",
   "deleters": [],
-  "requiredAny": ["ids", "addresses", "identities"],
-  "fields": {
-    "ids": {
-      "type": "array",
-      "of": { "type": "id", "target": { "space": "same" }, "deletes": true },
-      "min": 1, "max": 256, "unique": true, "index": ["exact"]
+  "body": {
+    "type": "object",
+    "fields": {
+      "ids": {
+        "type": "array",
+        "of": { "type": "id", "target": { "space": "same" }, "deletes": true },
+        "min": 1, "max": 256, "unique": true, "index": ["exact"]
+      },
+      "addresses": {
+        "type": "array",
+        "of": { "type": "address", "target": { "space": "same" }, "deletes": true },
+        "min": 1, "max": 256, "unique": true, "index": ["exact"]
+      },
+      "identities": {
+        "type": "array",
+        "of": { "type": "identity", "deletes": true },
+        "min": 1, "max": 256, "unique": true, "index": ["exact"]
+      },
+      "content": { "type": "string" }
     },
-    "addresses": {
-      "type": "array",
-      "of": { "type": "address", "target": { "space": "same" }, "deletes": true },
-      "min": 1, "max": 256, "unique": true, "index": ["exact"]
-    },
-    "identities": {
-      "type": "array",
-      "of": { "type": "identity", "deletes": true },
-      "min": 1, "max": 256, "unique": true, "index": ["exact"]
-    },
-    "content": { "type": "string" }
+    "requiredAny": [["ids", "addresses", "identities"]]
   }
 }
 ```
@@ -879,21 +913,21 @@ A deletion that names an identity deletes these, if `published` ≤ its own:
 
 | Name | Id | Storage, slot | Defined in |
 | --- | --- | --- | --- |
-| `key` | `bafkreicpdfsk5qqk6rzeieayb4mfybo5yvuukwqms6fyluoadyu2udszae` | addressable, `D` of the key it issues, with its `allow` if limited | [03 §1](03-keys.md#1-the-key-record) |
-| `deletion` | `bafkreidzswnu5gkb6oqnykjgzhsxxh5ucsggqp55g7q4zcsfhtf4xg3nmi` | regular | §6 |
-| `auth` | `bafkreif64jqbahyzjuwlagzsvwi67o2c6a33qca4jh35dkuwnrbv7u75h4` | regular | [05 §4](05-relays.md#4-authentication) |
-| `space` | `bafkreiclx4arprsafe4w2kodmggllxcjmuyfwv4k27vkrzquuwlrxv6yp4` | addressable, the owner's choice | [10 §1](10-spaces.md#1-the-space-record) |
-| `member` | `bafkreibwpjtwmwxha46kutq74bsx5ycb4ywd6fx7vi6ntrdi6eobk46gj4` | addressable, the member's identity | [10 §3](10-spaces.md#3-members) |
-| `profile` | `bafkreibkanvwoh4rt4vjq2pqjtfzz7xd2viyeuktkubpliksvqwdwe7buu` | addressable, `""` | §7.1 |
-| `payment-methods` | `bafkreifo5usjyfok76e4bixrugwr7wkzcvygp5wz2nxnghpgqujg3j35wm` | addressable, `""` | §7.4 |
-| `kind-info` | `bafkreigpz6izu3ygdmfobumbsrtwo22gbezmmmluqnjnkaw4qxfu26tda4` | addressable, the kind it describes | §7.2 |
-| `encryption-key` | `bafkreifswf6gblfug5r5kkrhtpeqymkmlxiumvjkglxrq6ckvmi3zmdbci` | addressable, `D` of the key | [06 §1](06-encryption.md#1-encryption-keys) |
-| `channel-message` | `bafkreia5aiig6c6nql5jgxfze4yvdo56e2umftbo4jtaqizk2fk2e7vqke` | regular | [09 §2](09-channels.md#2-the-channel-message-kind) |
-| `wrap` | `bafkreiaivlemoikcwsjtzklxnworfh5fefgq3inr4pq7egugumpxaupd3i` | regular, by nobody | [06 §3](06-encryption.md#3-wraps) |
-| `message` | `bafkreie54rsbsyiecszqvsooc2ag5dcei5mijc6tpekv4mpb73j6rar6ne` | regular, never published | [06 §4](06-encryption.md#4-messages) |
-| `post` | `bafkreiftoxkbe74zess2c7arxrf3fuvqjbjq5zwr6agsvbnidpeh4d4fby` | addressable, random | §7.3 |
-| `comment` | `bafkreibk6av5m2bfojv2k6ddaeu3nvbxldn4idiszc2xt2giszprjuj5zq` | addressable, random | §7.3 |
-| `site` | `bafkreidjrzrj6bx7v2qudblvvxaihrt7c4gy6jgruhxgb4ixrfvp2ozh3m` | addressable, `""` or the site's name | [11 §1](11-sites.md#1-the-site-record) |
+| `key` | `bafkreid3yl5h7qdhwiqqinmskekmchr5ypmkkc7spg2bd3n6saaxles6qi` | addressable, the name of the key it issues | [03 §1](03-keys.md#1-the-key-record) |
+| `deletion` | `bafkreiaotke7h5ldz6s7lkpyqsifiaexb4lvkaemgc7u67evkiecw7ui2e` | regular | §6 |
+| `auth` | `bafkreibhy55pail7ecjggkpbvrkb6zuvmmww45crcylnrapdlh3syr4qfm` | regular | [05 §4](05-relays.md#4-authentication) |
+| `space` | `bafkreigi5su2sozicslzrdmc5z347tnnr7kbab5sh5qknpmofwb7zxowva` | addressable, the owner's choice | [10 §1](10-spaces.md#1-the-space-record) |
+| `member` | `bafkreic2ovcjzljh7rbuj3pebtsc3h4ewya4q7upsp6dqrrh6r5o44t2ju` | addressable, the member's identity | [10 §3](10-spaces.md#3-members) |
+| `profile` | `bafkreicfgmrywtnd4pijjpsknsohqjxjmmpul6o6czpldaqkd2hb6exdim` | addressable, `""` | §7.1 |
+| `payment-methods` | `bafkreierof6ocz3n2yjdufzirvseejmat6m44vs5zvly4t6crpqnn7ojlm` | addressable, `""` | §7.4 |
+| `kind-info` | `bafkreidzomchbirvhaefg3jjy6v3zlir7rqte5p67xoe5pncgxoivlvl24` | addressable, the kind it describes | §7.2 |
+| `encryption-key` | `bafkreidfminih7m5he6p4wyax42g7vimlxhs2ks63tojnofhhg64aglc2i` | addressable, the name of the key | [06 §1](06-encryption.md#1-encryption-keys) |
+| `channel-message` | `bafkreiccgsx3dcpmvasnyghmgtenkra26fryqvvx3ezuepnpqgpzttms64` | regular | [09 §2](09-channels.md#2-the-channel-message-kind) |
+| `wrap` | `bafkreicgydnwckku547bccwn4ncantvhab3xbqq3sm64xjmwglfjhclxgm` | regular, by nobody | [06 §3](06-encryption.md#3-wraps) |
+| `message` | `bafkreidzqdkvskqebz2vswrt4k3tryg5tyrdlpzbkr42hmhlbhlbqgxdcq` | regular, never published | [06 §4](06-encryption.md#4-messages) |
+| `post` | `bafkreihzvzxylwnhslrlzls4vhhp3jyfeacnldaecej5d33vunmvmd5wtu` | addressable, random | §7.3 |
+| `comment` | `bafkreiavysfqneqeq6x3zcfs3kiw2eoebzjuf2zj4qamy3ijdgvhb3i45u` | addressable, random | §7.3 |
+| `site` | `bafkreiguxjekpsmiy2nqdu6lacw5ryavlcionj3wcsnuefgf23cgrosrzi` | addressable, `""` or the site's name | [11 §1](11-sites.md#1-the-site-record) |
 
 Relays SHOULD ship with all of them ([05 §6](05-relays.md#6-kinds)), and act
 on `key`, `auth`, `space` and `member` (§3.7). The [test
@@ -952,13 +986,16 @@ author is in their payment methods (§7.4), so a profile stays small.
       "required": ["url", "type", "cid", "size", "width", "height", "thumbhash"]
     }
   },
-  "fields": {
-    "name": { "type": "string", "max": 256, "index": ["prefix", "text"] },
-    "avatar": { "type": "ref", "to": "avatar" },
-    "banner": { "type": "ref", "to": "image" },
-    "website": { "type": "url", "max": 2048 },
-    "bot": { "type": "boolean" },
-    "content": { "type": "string", "max": 10000, "index": ["text"] }
+  "body": {
+    "type": "object",
+    "fields": {
+      "name": { "type": "string", "max": 256, "index": ["prefix", "text"] },
+      "avatar": { "type": "ref", "to": "avatar" },
+      "banner": { "type": "ref", "to": "image" },
+      "website": { "type": "url", "max": 2048 },
+      "bot": { "type": "boolean" },
+      "content": { "type": "string", "max": 10000, "index": ["text"] }
+    }
   }
 }
 ```
@@ -970,8 +1007,9 @@ canonical form ([01 §1](01-encoding.md#1-json-and-canonical-form)), as a string
 It's how to find those of kinds that relays never hold a record of, such as
 ones only published sealed ([06 §2.1](06-encryption.md#21-sealed-fields)), and
 SHOULD be given for them. Whoever uses it MUST check that its CID is the slot,
-and otherwise ignore it; relays don't check. `fallback` names the body field to
-show for unknown kinds; `replacedBy` names successors. Anyone may publish
+and otherwise ignore it; relays don't check. `fallback` lists paths
+(§3.2), the first of which that a record has is what to show of it where its
+kind is unknown; `replacedBy` names successors. Anyone may publish
 one. Find kinds by searching them:
 `{"where": {"kind": <kind-info>, "body.title": {"$prefix": "Post"}}}`.
 
@@ -996,18 +1034,21 @@ one. Find kinds by searching them:
       "required": ["url", "type", "cid", "size", "width", "height", "thumbhash"]
     }
   },
-  "fields": {
-    "title": { "type": "string", "max": 128, "index": ["prefix", "text"] },
-    "summary": { "type": "string", "max": 1000, "index": ["text"] },
-    "content": { "type": "string", "index": ["text"] },
-    "fields": { "type": "map", "of": { "type": "string" } },
-    "definition": { "type": "string", "max": 65536 },
-    "status": { "type": "string", "values": ["active", "deprecated"], "index": ["exact"] },
-    "replaces": { "type": "array", "of": { "type": "cid" }, "unique": true, "index": ["exact"] },
-    "replacedBy": { "type": "array", "of": { "type": "cid" }, "unique": true, "index": ["exact"] },
-    "fallback": { "type": "string", "max": 64 },
-    "icon": { "type": "ref", "to": "avatar" },
-    "links": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 16 }
+  "body": {
+    "type": "object",
+    "fields": {
+      "title": { "type": "string", "max": 128, "index": ["prefix", "text"] },
+      "summary": { "type": "string", "max": 1000, "index": ["text"] },
+      "content": { "type": "string", "index": ["text"] },
+      "fields": { "type": "map", "of": { "type": "string" } },
+      "definition": { "type": "string", "max": 65536 },
+      "status": { "type": "string", "values": ["active", "deprecated"], "index": ["exact"] },
+      "replaces": { "type": "array", "of": { "type": "cid" }, "unique": true, "index": ["exact"] },
+      "replacedBy": { "type": "array", "of": { "type": "cid" }, "unique": true, "index": ["exact"] },
+      "fallback": { "type": "array", "of": { "type": "string", "max": 69 }, "min": 1, "max": 8, "unique": true },
+      "icon": { "type": "ref", "to": "avatar" },
+      "links": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 16 }
+    }
   }
 }
 ```
@@ -1067,7 +1108,7 @@ elsewhere, and `mentions` and `topics` stay what queries find:
         "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
         "cid": { "type": "cid" },
         "size": { "type": "integer", "min": 1, "max": 524288 },
-        "secret": { "type": "key", "role": "file" },
+        "secret": { "type": "key", "role": ["file"] },
         "width": { "type": "integer", "min": 1 },
         "height": { "type": "integer", "min": 1 },
         "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
@@ -1079,7 +1120,7 @@ elsewhere, and `mentions` and `topics` stay what queries find:
             "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
-            "secret": { "type": "key", "role": "file" },
+            "secret": { "type": "key", "role": ["file"] },
             "width": { "type": "integer", "min": 1 },
             "height": { "type": "integer", "min": 1 }
           },
@@ -1100,7 +1141,7 @@ elsewhere, and `mentions` and `topics` stay what queries find:
             "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
-            "secret": { "type": "key", "role": "file" },
+            "secret": { "type": "key", "role": ["file"] },
             "width": { "type": "integer", "min": 1 },
             "height": { "type": "integer", "min": 1 },
             "durationMs": { "type": "integer", "min": 1 },
@@ -1115,7 +1156,7 @@ elsewhere, and `mentions` and `topics` stay what queries find:
                   "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
                   "cid": { "type": "cid" },
                   "size": { "type": "integer", "min": 1 },
-                  "secret": { "type": "key", "role": "file" },
+                  "secret": { "type": "key", "role": ["file"] },
                   "width": { "type": "integer", "min": 1 },
                   "height": { "type": "integer", "min": 1 }
                 },
@@ -1134,7 +1175,7 @@ elsewhere, and `mentions` and `topics` stay what queries find:
             "type": { "type": "string", "max": 64, "pattern": "audio/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
-            "secret": { "type": "key", "role": "file" },
+            "secret": { "type": "key", "role": ["file"] },
             "durationMs": { "type": "integer", "min": 1 },
             "alt": { "type": "string", "max": 4000 }
           },
@@ -1147,7 +1188,7 @@ elsewhere, and `mentions` and `topics` stay what queries find:
             "type": { "type": "string", "max": 255, "pattern": "[a-z0-9!#$&^_.+\\-]+/[a-z0-9!#$&^_.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 0 },
-            "secret": { "type": "key", "role": "file" },
+            "secret": { "type": "key", "role": ["file"] },
             "name": { "type": "string", "min": 1, "max": 255 },
             "alt": { "type": "string", "max": 4000 }
           },
@@ -1173,34 +1214,37 @@ elsewhere, and `mentions` and `topics` stay what queries find:
       "required": ["start", "end", "feature"]
     }
   },
-  "fields": {
-    "content": { "type": "string", "max": 100000, "index": ["text"] },
-    "mentions": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 256, "unique": true, "index": ["exact"] },
-    "topics": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 32, "unique": true, "index": ["exact"] },
-    "parent": { "type": "url", "max": 2048, "index": ["exact"] },
-    "ancestors": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 32, "unique": true, "index": ["exact"] },
-    "depth": { "type": "integer", "min": 1, "index": ["exact", "sort"] },
-    "quote": { "type": "url", "max": 2048, "index": ["exact"] },
-    "language": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*", "index": ["exact"] },
-    "contentWarning": { "type": "string", "max": 1000 },
-    "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 },
-    "refs": {
-      "type": "array",
-      "of": {
-        "type": "object",
-        "fields": {
-          "uri": { "type": "url", "max": 2048 },
-          "id": { "type": "id" },
-          "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true },
-          "protocol": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }
+  "body": {
+    "type": "object",
+    "fields": {
+      "content": { "type": "string", "max": 100000, "index": ["text"] },
+      "mentions": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 256, "unique": true, "index": ["exact"] },
+      "topics": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 32, "unique": true, "index": ["exact"] },
+      "parent": { "type": "url", "max": 2048, "index": ["exact"] },
+      "ancestors": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 32, "unique": true, "index": ["exact"] },
+      "depth": { "type": "integer", "min": 1, "index": ["exact", "sort"] },
+      "quote": { "type": "url", "max": 2048, "index": ["exact"] },
+      "language": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*", "index": ["exact"] },
+      "contentWarning": { "type": "string", "max": 1000 },
+      "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 },
+      "refs": {
+        "type": "array",
+        "of": {
+          "type": "object",
+          "fields": {
+            "uri": { "type": "url", "max": 2048 },
+            "id": { "type": "id" },
+            "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true },
+            "protocol": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }
+          },
+          "required": ["uri"]
         },
-        "required": ["uri"]
+        "max": 64
       },
-      "max": 64
+      "facets": { "type": "array", "of": { "type": "ref", "to": "facet" }, "max": 256 }
     },
-    "facets": { "type": "array", "of": { "type": "ref", "to": "facet" }, "max": 256 }
-  },
-  "required": ["content", "parent", "ancestors", "depth"]
+    "required": ["content", "parent", "ancestors", "depth"]
+  }
 }
 ```
 
@@ -1235,9 +1279,12 @@ address or an LNURL, `bitcoin:` ([BIP 21](https://github.com/bitcoin/bips/blob/m
   "name": "payment-methods",
   "storage": "addressable",
   "slot": { "type": "string", "max": 0 },
-  "fields": {
-    "methods": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 16, "unique": true }
-  },
-  "required": ["methods"]
+  "body": {
+    "type": "object",
+    "fields": {
+      "methods": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 16, "unique": true }
+    },
+    "required": ["methods"]
+  }
 }
 ```

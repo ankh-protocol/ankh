@@ -14,9 +14,9 @@ import { at, kem, makeIdentity, seed } from './helpers.ts';
 const ivy = makeIdentity('nobody/ivy');
 const jon = makeIdentity('nobody/jon');
 const IVY = kem('sealed/ivy');
-const key = keySlot(IVY.key);
+const key = keySlot(ivy.identity, IVY.key);
 const JON = kem('sealed/jon');
-const secrets = (k: string) => (k === key ? IVY.secretKey : k === keySlot(JON.key) ? JON.secretKey : undefined);
+const secrets = (k: string) => (k === key ? IVY.secretKey : k === keySlot(jon.identity, JON.key) ? JON.secretKey : undefined);
 const message = createRecord({ author: jon.identity, signer: jon.signing(0), kind: MESSAGE_KIND, published: at(5), body: { to: [ivy.identity], content: 'Lunch?' } });
 const inside = (e: { body: Record<string, unknown> }, field = 'ciphertext') => (e.body[field] as Record<string, unknown>)[ENCRYPTED];
 
@@ -51,8 +51,11 @@ test('nothing is looked for by the wrap\'s kind id: any kind with a sealed field
   const PARCEL: Definition = {
     name: 'parcel',
     storage: 'regular',
-    fields: { for: { type: 'identity' }, lock: { type: 'cid' }, note: { type: 'string' }, contents: { type: 'sealed', to: 'body.for', key: 'body.lock' } },
-    required: ['for', 'lock'],
+    body: {
+      type: 'object',
+      fields: { for: { type: 'identity' }, lock: { type: 'cid' }, note: { type: 'string' }, contents: { type: 'sealed', to: 'body.for', key: 'body.lock' } },
+      required: ['for', 'lock'],
+    },
   };
   const lookup = kinds(PARCEL);
   const contents = sealRecord(message, IVY.key, { kind: kindOf(PARCEL), field: 'contents', to: ivy.identity });
@@ -68,12 +71,24 @@ test('nothing is looked for by the wrap\'s kind id: any kind with a sealed field
   assert.throws(() => decryptRecord(moved, lookup, ivy.identity, secrets), /doesn't open/);
 });
 
+test('whom it\'s to may be in the slot: one record for each reader', () => {
+  const LETTER: Definition = { name: 'letter', storage: 'addressable', slot: { type: 'identity' }, body: { type: 'object', fields: { key: { type: 'cid' }, text: { type: 'sealed', to: 'slot', key: 'body.key' } }, required: ['key', 'text'] } };
+  const lookup = kinds(LETTER);
+  const kind = kindOf(LETTER);
+  const e = { author: jon.identity, kind, slot: ivy.identity, body: { key, text: sealRecord(message, IVY.key, { kind, field: 'text', to: ivy.identity }) } };
+  assert.deepEqual(inside(decryptRecord(e, lookup, ivy.identity, secrets).record, 'text'), message);
+  assert.throws(() => decryptRecord({ ...e, slot: jon.identity }, lookup, ivy.identity, secrets), /nothing in it is for the identity/);
+});
+
 test('one record may have both: each opens for whom it\'s for, and the rest stays as it is', () => {
   const BOTH: Definition = {
     name: 'both',
     storage: 'regular',
-    fields: { to: { type: 'identity' }, key: { type: 'cid' }, own: { type: 'cid' }, mine: { type: 'encrypted', key: 'body.own', of: { type: 'string' } }, theirs: { type: 'sealed', to: 'body.to', key: 'body.key' } },
-    required: ['to', 'key', 'own'],
+    body: {
+      type: 'object',
+      fields: { to: { type: 'identity' }, key: { type: 'cid' }, own: { type: 'cid' }, mine: { type: 'encrypted', key: 'body.own', of: { type: 'string' } }, theirs: { type: 'sealed', to: 'body.to', key: 'body.key' } },
+      required: ['to', 'key', 'own'],
+    },
   };
   const lookup = kinds(BOTH);
   const kind = kindOf(BOTH);
@@ -102,9 +117,9 @@ test('what\'s inside must be a record of a kind for sealing, known to the signer
   assert.deepEqual(open(holding(invoice, invoice.kind), INVOICE).kinds, [invoice.kind]);
 });
 
-test('sealed is only a field\'s type, and names required fields of the body (04 §3.3)', () => {
+test('sealed is only a field\'s type, and names the slot or required fields of the body (04 §3.3)', () => {
   const base = { to: { type: 'identity' }, key: { type: 'cid' }, kind: { type: 'cid' }, text: { type: 'string' } };
-  const def = (t: unknown, required = ['to', 'key', 'kind']) => () => checkDefinition({ name: 'x', storage: 'regular', fields: { ...base, x: t }, required });
+  const def = (t: unknown, required = ['to', 'key', 'kind']) => () => checkDefinition({ name: 'x', storage: 'regular', body: { type: 'object', fields: { ...base, x: t }, required } });
   const sealed = { type: 'sealed', to: 'body.to', key: 'body.key' };
   assert.doesNotThrow(def(sealed));
   assert.doesNotThrow(def({ ...sealed, kind: 'body.kind' }));
@@ -112,17 +127,18 @@ test('sealed is only a field\'s type, and names required fields of the body (04 
   assert.throws(def({ type: 'sealed', key: 'body.key' }), /needs to/);
   assert.throws(def({ type: 'sealed', to: 'body.to' }), /needs key/);
   assert.throws(def({ ...sealed, of: { type: 'string' } }), /takes no of/);
-  assert.throws(def({ ...sealed, to: 'to' }), /x\.to: body\. and a required field of type identity/);
+  assert.throws(def({ ...sealed, to: 'to' }), /x\.to: slot, or body\. and a required field, of type identity/);
   assert.throws(def({ ...sealed, to: 'author' }), /x\.to/);
   assert.throws(def({ ...sealed, to: 'body.text' }), /x\.to/);
   assert.throws(def({ ...sealed, key: 'body.none' }), /x\.key/);
   assert.throws(def({ ...sealed, kind: 'body.kind' }, ['to', 'key']), /x\.kind/);
+  assert.doesNotThrow(() => checkDefinition({ name: 'x', storage: 'addressable', slot: { type: 'identity' }, body: { type: 'object', fields: { key: { type: 'cid' }, x: { ...sealed, to: 'slot' } }, required: ['key'] } }));
   assert.throws(def({ type: 'array', of: sealed }), /only a field's type is sealed/);
   assert.throws(def({ type: 'object', fields: { y: sealed } }), /only a field's type is sealed/);
   assert.throws(def({ type: 'encrypted', key: 'body.key', of: sealed }), /only a field's type is sealed/);
   assert.throws(def({ ...sealed, index: ['exact'] }), /exact indexes/);
   // Relays check only its length.
-  const value = (n: number) => () => checkValue(WRAP_DEFINITION.fields.ciphertext!, b64u.encode(new Uint8Array(n)), 'x');
+  const value = (n: number) => () => checkValue(WRAP_DEFINITION.body.fields.ciphertext!, b64u.encode(new Uint8Array(n)), 'x');
   assert.doesNotThrow(value(MIN_SEALED));
   assert.throws(value(MIN_SEALED - 1), /must be sealed, at least 1161 bytes/);
 });

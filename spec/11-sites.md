@@ -48,23 +48,26 @@ The record is on relays. The manifest and the files are on blob servers (§3).
       "required": ["url", "type", "cid", "size", "width", "height", "thumbhash"]
     }
   },
-  "fields": {
-    "manifest": {
-      "type": "object",
-      "fields": {
-        "cid": { "type": "cid", "index": ["exact"] },
-        "size": { "type": "integer", "min": 1 }
+  "body": {
+    "type": "object",
+    "fields": {
+      "manifest": {
+        "type": "object",
+        "fields": {
+          "cid": { "type": "cid", "index": ["exact"] },
+          "size": { "type": "integer", "min": 1 }
+        },
+        "required": ["cid", "size"]
       },
-      "required": ["cid", "size"]
+      "servers": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 8, "unique": true },
+      "title": { "type": "string", "min": 1, "max": 256, "index": ["prefix", "text"] },
+      "summary": { "type": "string", "max": 1000, "index": ["text"] },
+      "icon": { "type": "ref", "to": "avatar" },
+      "source": { "type": "url", "max": 2048 },
+      "copiedFrom": { "type": "url", "max": 2048, "index": ["exact"] }
     },
-    "servers": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 8, "unique": true },
-    "title": { "type": "string", "min": 1, "max": 256, "index": ["prefix", "text"] },
-    "summary": { "type": "string", "max": 1000, "index": ["text"] },
-    "icon": { "type": "ref", "to": "avatar" },
-    "source": { "type": "url", "max": 2048 },
-    "copiedFrom": { "type": "url", "max": 2048, "index": ["exact"] }
-  },
-  "required": ["manifest", "servers"]
+    "required": ["manifest", "servers"]
+  }
 }
 ```
 

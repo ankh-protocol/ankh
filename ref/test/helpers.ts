@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { kemKeyPair, SEED_LENGTH, signer, type RootSigner, type Signer } from '../src/algs.ts';
+import { kemKeyPair, keySlot, SEED_LENGTH, signer, type RootSigner, type Signer } from '../src/algs.ts';
 import { concat, H, timestamp, utf8 } from '../src/codec.ts';
 import { createRecord, createKeyRecord, limitedSigner, refOf, uriOf, type Body, type AnkhRecord, type Revocation } from '../src/record.ts';
 import { definitionBytes, kindOf, kinds, COMMENT_DEFINITION, POST_DEFINITION, PROFILE_DEFINITION, type Definition } from '../src/kinds.ts';
@@ -52,29 +52,32 @@ export const DEFINITIONS = {
   comment: COMMENT_DEFINITION,
   profile: PROFILE_DEFINITION,
   /** A regular kind with the spec's comment's fields, only content required: the tests' record without a slot. */
-  statement: (({ slot: _, ...comment }) => ({ ...comment, name: 'statement', storage: 'regular', required: ['content'] }) as Definition)(COMMENT_DEFINITION),
+  statement: (({ slot: _, ...comment }) => ({ ...comment, name: 'statement', storage: 'regular', body: { ...comment.body, required: ['content'] } }) as Definition)(COMMENT_DEFINITION),
   /** A regular kind only a space's owner writes (04 §3.2): only the owner removes one. */
-  announcement: { name: 'announcement', storage: 'regular', space: 'required', author: 'owner', fields: { content: { type: 'string', max: 1000 } }, required: ['content'] },
+  announcement: { name: 'announcement', storage: 'regular', space: 'required', author: 'owner', body: { type: 'object', fields: { content: { type: 'string', max: 1000 } }, required: ['content'] } },
   article: {
     name: 'article',
     storage: 'addressable',
     slot: { type: 'string' },
-    fields: {
-      title: { type: 'string', max: 200, index: ['prefix', 'text'] },
-      image: {
-        type: 'object',
-        fields: {
-          url: { type: 'url', index: ['exact'] },
-          alt: { type: 'string', max: 2000 },
-          width: { type: 'integer', index: ['exact'] },
-          height: { type: 'integer' },
+    body: {
+      type: 'object',
+      fields: {
+        title: { type: 'string', max: 200, index: ['prefix', 'text'] },
+        image: {
+          type: 'object',
+          fields: {
+            url: { type: 'url', index: ['exact'] },
+            alt: { type: 'string', max: 2000 },
+            width: { type: 'integer', index: ['exact'] },
+            height: { type: 'integer' },
+          },
+          required: ['url'],
         },
-        required: ['url'],
+        mentions: { type: 'array', of: { type: 'identity' }, max: 256, unique: true, index: ['exact'] },
+        topics: { type: 'array', of: { type: 'string', max: 64 }, max: 32, unique: true, index: ['exact'] },
+        contentWarning: { type: 'string', max: 200, index: ['exact'] },
+        content: { type: 'string', index: ['text'] },
       },
-      mentions: { type: 'array', of: { type: 'identity' }, max: 256, unique: true, index: ['exact'] },
-      topics: { type: 'array', of: { type: 'string', max: 64 }, max: 32, unique: true, index: ['exact'] },
-      contentWarning: { type: 'string', max: 200, index: ['exact'] },
-      content: { type: 'string', index: ['text'] },
     },
   },
   /** 04 §3.3's example of an encrypted field. */
@@ -84,89 +87,101 @@ export const DEFINITIONS = {
     slot: { type: 'string', max: 0 },
     space: 'forbidden',
     readers: ['author'],
-    fields: {
-      key: { type: 'cid' },
-      notes: {
-        type: 'encrypted',
-        key: 'body.key',
-        of: { type: 'object', fields: { text: { type: 'string', max: 10000 }, color: { type: 'string' } }, required: ['text'], closed: false },
+    body: {
+      type: 'object',
+      fields: {
+        key: { type: 'cid' },
+        notes: {
+          type: 'encrypted',
+          key: 'body.key',
+          of: { type: 'object', fields: { text: { type: 'string', max: 10000 }, color: { type: 'string' } }, required: ['text'], closed: false },
+        },
       },
+      required: ['key', 'notes'],
     },
-    required: ['key', 'notes'],
   },
   follow: {
     name: 'follow',
     storage: 'addressable',
     slot: { type: 'identity' },
-    fields: { petname: { type: 'string', max: 64 } },
+    body: { type: 'object', fields: { petname: { type: 'string', max: 64 } } },
   },
   mute: {
     name: 'mute',
     storage: 'addressable',
     slot: { type: 'identity' },
-    fields: {},
+    body: { type: 'object', fields: {} },
   },
   reaction: {
     name: 'reaction',
     storage: 'addressable',
     slot: { type: 'address' },
-    fields: { content: { type: 'string', min: 1, max: 64 } },
+    body: { type: 'object', fields: { content: { type: 'string', min: 1, max: 64 } } },
   },
   repost: {
     name: 'repost',
     storage: 'addressable',
     slot: { type: 'address' },
-    fields: {},
+    body: { type: 'object', fields: {} },
   },
   typing: {
     name: 'typing',
     storage: 'regular',
     expires: 'required',
     maxLifetime: 60,
-    fields: { to: { type: 'identity', index: ['exact'] } },
+    body: { type: 'object', fields: { to: { type: 'identity', index: ['exact'] } } },
   },
   'zap-goal': {
     name: 'zap-goal',
     storage: 'regular',
-    fields: {
-      zap: {
-        type: 'array',
-        of: { type: 'object', fields: { to: { type: 'identity', index: ['exact'] }, weight: { type: 'integer', index: ['exact'] } }, required: ['to', 'weight'] },
+    body: {
+      type: 'object',
+      fields: {
+        zap: {
+          type: 'array',
+          of: { type: 'object', fields: { to: { type: 'identity', index: ['exact'] }, weight: { type: 'integer', index: ['exact'] } }, required: ['to', 'weight'] },
+        },
       },
     },
   },
   scores: {
     name: 'scores',
     storage: 'regular',
-    fields: { scores: { type: 'array', of: { type: 'integer' }, index: ['exact'] } },
+    body: { type: 'object', fields: { scores: { type: 'array', of: { type: 'integer' }, index: ['exact'] } } },
   },
   /** Something for sale, sorted by its price (04 §3.4). */
   listing: {
     name: 'listing',
     storage: 'addressable',
     slot: { type: 'string' },
-    fields: {
-      title: { type: 'string', max: 200 },
-      price: { type: 'integer', index: ['exact', 'sort'] },
+    body: {
+      type: 'object',
+      fields: {
+        title: { type: 'string', max: 200 },
+        price: { type: 'integer', index: ['exact', 'sort'] },
+      },
     },
   },
   /** Scores again, unindexed. */
   tally: {
     name: 'tally',
     storage: 'regular',
-    fields: { scores: { type: 'array', of: { type: 'integer' } } },
+    body: { type: 'object', fields: { scores: { type: 'array', of: { type: 'integer' } } } },
   },
   /** A ticket in a tracker: its slot and fields take patterns (04 §3.3). */
   ticket: {
     name: 'ticket',
     storage: 'addressable',
     slot: { type: 'string', pattern: '[A-Z]{2,5}-[0-9]{1,6}' },
-    fields: {
-      title: { type: 'string', max: 200, pattern: '.+' },
-      commit: { type: 'string', pattern: '[0-9a-f]{40}' },
-      labels: { type: 'array', of: { type: 'string', pattern: '\\p{Ll}+(-\\p{Ll}+)*' } },
+    body: {
+      type: 'object',
+      fields: {
+        title: { type: 'string', max: 200, pattern: '.+' },
+        commit: { type: 'string', pattern: '[0-9a-f]{40}' },
+        labels: { type: 'array', of: { type: 'string', pattern: '\\p{Ll}+(-\\p{Ll}+)*' } },
+      },
+      required: ['title'],
     },
-    required: ['title'],
   },
   /**
    * A card: unions and members the kind doesn't name (04 §3.3). Its body
@@ -175,52 +190,55 @@ export const DEFINITIONS = {
   card: {
     name: 'card',
     storage: 'regular',
-    closed: false,
     types: {
       link: { type: 'object', fields: { url: { type: 'url', max: 2048 }, title: { type: 'string', max: 200 } }, required: ['url'] },
     },
-    fields: {
-      content: { type: 'string', max: 10000, index: ['text'] },
-      attachment: {
-        type: 'union',
-        tag: 'variant',
-        index: ['exact'],
-        variants: {
-          image: { type: 'object', fields: { url: { type: 'url', max: 2048, index: ['exact'] }, alt: { type: 'string', max: 4000 } }, required: ['url'] },
-          video: { type: 'object', fields: { url: { type: 'url', max: 2048, index: ['exact'] }, durationMs: { type: 'integer', min: 0 } }, required: ['url'] },
-          poll: { type: 'object', fields: { options: { type: 'array', of: { type: 'string', max: 100 }, min: 2, max: 10 } }, required: ['options'] },
-          link: { type: 'ref', to: 'link' },
-        },
-      },
-      price: {
-        type: 'union',
-        index: ['exact'],
-        variants: { amount: { type: 'integer', min: 0 }, free: { type: 'string', values: ['free'] } },
-      },
-      embed: {
-        type: 'union',
-        tag: 'variant',
-        closed: false,
-        index: ['exact'],
-        variants: { record: { type: 'object', fields: { id: { type: 'id', index: ['exact'] } }, required: ['id'] } },
-      },
-      // A tagged union as an array's elements, its tag indexed (04 §3.3).
-      media: {
-        type: 'array',
-        max: 4,
-        of: {
+    body: {
+      type: 'object',
+      fields: {
+        content: { type: 'string', max: 10000, index: ['text'] },
+        attachment: {
           type: 'union',
           tag: 'variant',
           index: ['exact'],
           variants: {
-            image: { type: 'object', fields: { url: { type: 'url', max: 2048, index: ['exact'] } }, required: ['url'] },
+            image: { type: 'object', fields: { url: { type: 'url', max: 2048, index: ['exact'] }, alt: { type: 'string', max: 4000 } }, required: ['url'] },
             video: { type: 'object', fields: { url: { type: 'url', max: 2048, index: ['exact'] }, durationMs: { type: 'integer', min: 0 } }, required: ['url'] },
+            poll: { type: 'object', fields: { options: { type: 'array', of: { type: 'string', max: 100 }, min: 2, max: 10 } }, required: ['options'] },
+            link: { type: 'ref', to: 'link' },
           },
         },
+        price: {
+          type: 'union',
+          index: ['exact'],
+          variants: { amount: { type: 'integer', min: 0 }, free: { type: 'string', values: ['free'] } },
+        },
+        embed: {
+          type: 'union',
+          tag: 'variant',
+          closed: false,
+          index: ['exact'],
+          variants: { record: { type: 'object', fields: { id: { type: 'id', index: ['exact'] } }, required: ['id'] } },
+        },
+        // A tagged union as an array's elements, its tag indexed (04 §3.3).
+        media: {
+          type: 'array',
+          max: 4,
+          of: {
+            type: 'union',
+            tag: 'variant',
+            index: ['exact'],
+            variants: {
+              image: { type: 'object', fields: { url: { type: 'url', max: 2048, index: ['exact'] } }, required: ['url'] },
+              video: { type: 'object', fields: { url: { type: 'url', max: 2048, index: ['exact'] }, durationMs: { type: 'integer', min: 0 } }, required: ['url'] },
+            },
+          },
+        },
+        // An array of an untagged union, indexed in a mode each variant allows (04 §3.4).
+        labels: { type: 'array', max: 8, index: ['exact'], of: { type: 'union', variants: { word: { type: 'string', max: 64 }, number: { type: 'integer' } } } },
+        extra: { type: 'object', closed: false, fields: { source: { type: 'url', max: 2048 } } },
       },
-      // An array of an untagged union, indexed in a mode each variant allows (04 §3.4).
-      labels: { type: 'array', max: 8, index: ['exact'], of: { type: 'union', variants: { word: { type: 'string', max: 64 }, number: { type: 'integer' } } } },
-      extra: { type: 'object', closed: false, fields: { source: { type: 'url', max: 2048 } } },
+      closed: false,
     },
   },
   /** A statement that may take the place of an earlier one, which publishing it deletes (04 §3.3, §6). */
@@ -229,11 +247,14 @@ export const DEFINITIONS = {
     storage: 'regular',
     expires: 'forbidden',
     deleters: [],
-    fields: {
-      content: { type: 'string', max: 1000, index: ['text'] },
-      replaces: { type: 'id', target: { space: 'same' }, deletes: true },
+    body: {
+      type: 'object',
+      fields: {
+        content: { type: 'string', max: 1000, index: ['text'] },
+        replaces: { type: 'id', target: { space: 'same' }, deletes: true },
+      },
+      required: ['content'],
     },
-    required: ['content'],
   },
   /** A moderator's action on others' records, with a reason from a list, which deletes them (04 §3.3, 10 §4). */
   takedown: {
@@ -242,17 +263,20 @@ export const DEFINITIONS = {
     expires: 'forbidden',
     deleters: [],
     space: 'required',
-    fields: {
-      records: { type: 'array', of: { type: 'address', target: { space: 'same' }, deletes: true }, min: 1, max: 64, unique: true },
-      reason: { type: 'string', values: ['spam', 'abuse', 'off-topic'], index: ['exact'] },
+    body: {
+      type: 'object',
+      fields: {
+        records: { type: 'array', of: { type: 'address', target: { space: 'same' }, deletes: true }, min: 1, max: 64, unique: true },
+        reason: { type: 'string', values: ['spam', 'abuse', 'off-topic'], index: ['exact'] },
+      },
+      required: ['records', 'reason'],
     },
-    required: ['records', 'reason'],
   },
   /** A post that indexes nothing. */
   note: {
     name: 'note',
     storage: 'regular',
-    fields: { content: { type: 'string' }, topics: { type: 'array', of: { type: 'string' } } },
+    body: { type: 'object', fields: { content: { type: 'string' }, topics: { type: 'array', of: { type: 'string' } } } },
   },
 } satisfies Record<string, Definition>;
 
@@ -287,7 +311,9 @@ function publishedOf(prev: AnkhRecord | AnkhRecord[] | undefined): string | unde
  */
 export function makeIdentity(name: string) {
   const r = root(`${name}/root`);
-  const signing = (n: number) => key(`${name}/key/${n}`);
+  /** A signing key, with what records it signs name in `key` (03 §1). */
+  const named = (k: Signer) => ({ ...k, id: keySlot(r.identity, k.key, k.allow) });
+  const signing = (n: number) => named(key(`${name}/key/${n}`));
   /** The key record issuing signing key n, or a later version of it. `until` is in ms after T0. */
   const issue = (
     n: number,
@@ -314,7 +340,7 @@ export function makeIdentity(name: string) {
     return keyRecords.get(cacheKey)!;
   };
   /** Signing key n as a key limited by `allow` names itself in records (03 §1.1). */
-  const limited = (n: number, allow: Filter[]) => limitedSigner(signing(n), allow);
+  const limited = (n: number, allow: Filter[]) => named(limitedSigner(signing(n), allow));
   return { name, identity: r.identity, root: r, signing, limited, issue };
 }
 

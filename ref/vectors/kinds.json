@@ -1,5 +1,5 @@
 {
-  "description": "Kind definitions (04 §3): each valid definition with its id, the CID of its canonical form (04 §3.1), and the body paths it indexes with their modes (04 §3.4); definitions that are invalid (04 §3.5), each with the reason this implementation gives; and patterns (04 §3.3), I-Regexps (RFC 9485) that are and aren't allowed, each allowed one with how many atoms it has written out and strings it matches as a whole or doesn't, each refused one with the reason.",
+  "description": "Kind definitions (04 §3): each valid definition with its id, the CID of its canonical form (04 §3.1), and the paths it indexes with their modes (04 §3.4); definitions that are invalid (04 §3.5), each with the reason this implementation gives; and patterns (04 §3.3), I-Regexps (RFC 9485) that are and aren't allowed, each allowed one with how many atoms it has written out and strings it matches as a whole or doesn't, each refused one with the reason.",
   "valid": [
     {
       "name": "key (the spec's)",
@@ -9,59 +9,65 @@
         "slot": {
           "type": "cid",
           "from": [
-            "allow",
-            "publicKey"
+            "author",
+            "body.allow",
+            "body.publicKey"
           ]
         },
         "confirm": true,
         "expires": "forbidden",
         "deleters": [],
         "space": "forbidden",
-        "fields": {
-          "publicKey": {
-            "type": "key",
-            "role": "signing"
-          },
-          "allow": {
-            "type": "array",
-            "of": {
-              "type": "filter",
-              "max": 1024
+        "body": {
+          "type": "object",
+          "fields": {
+            "publicKey": {
+              "type": "key",
+              "role": [
+                "signing"
+              ]
             },
-            "min": 1,
-            "max": 8
-          },
-          "name": {
-            "type": "string"
-          },
-          "until": {
-            "type": "timestamp"
-          },
-          "revoked": {
-            "type": "string",
-            "values": [
-              "retired",
-              "compromised"
-            ],
-            "ratchet": true
-          },
-          "endorsed": {
-            "type": "array",
-            "of": {
-              "type": "id"
+            "allow": {
+              "type": "array",
+              "of": {
+                "type": "filter",
+                "max": 1024
+              },
+              "min": 1,
+              "max": 8
             },
-            "min": 1,
-            "unique": true
+            "name": {
+              "type": "string"
+            },
+            "until": {
+              "type": "timestamp"
+            },
+            "revoked": {
+              "type": "string",
+              "values": [
+                "retired",
+                "compromised"
+              ],
+              "ratchet": true
+            },
+            "endorsed": {
+              "type": "array",
+              "of": {
+                "type": "id"
+              },
+              "min": 1,
+              "unique": true
+            },
+            "content": {
+              "type": "string"
+            }
           },
-          "content": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "publicKey"
-        ]
+          "required": [
+            "publicKey"
+          ]
+        }
       },
-      "id": "bafkreicpdfsk5qqk6rzeieayb4mfybo5yvuukwqms6fyluoadyu2udszae",
+      "id": "bafkreid3yl5h7qdhwiqqinmskekmchr5ypmkkc7spg2bd3n6saaxles6qi",
       "indexes": {}
     },
     {
@@ -71,71 +77,76 @@
         "storage": "regular",
         "expires": "forbidden",
         "deleters": [],
-        "requiredAny": [
-          "ids",
-          "addresses",
-          "identities"
-        ],
-        "fields": {
-          "ids": {
-            "type": "array",
-            "of": {
-              "type": "id",
-              "target": {
-                "space": "same"
+        "body": {
+          "type": "object",
+          "fields": {
+            "ids": {
+              "type": "array",
+              "of": {
+                "type": "id",
+                "target": {
+                  "space": "same"
+                },
+                "deletes": true
               },
-              "deletes": true
+              "min": 1,
+              "max": 256,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
             },
-            "min": 1,
-            "max": 256,
-            "unique": true,
-            "index": [
-              "exact"
-            ]
-          },
-          "addresses": {
-            "type": "array",
-            "of": {
-              "type": "address",
-              "target": {
-                "space": "same"
+            "addresses": {
+              "type": "array",
+              "of": {
+                "type": "address",
+                "target": {
+                  "space": "same"
+                },
+                "deletes": true
               },
-              "deletes": true
+              "min": 1,
+              "max": 256,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
             },
-            "min": 1,
-            "max": 256,
-            "unique": true,
-            "index": [
-              "exact"
-            ]
-          },
-          "identities": {
-            "type": "array",
-            "of": {
-              "type": "identity",
-              "deletes": true
+            "identities": {
+              "type": "array",
+              "of": {
+                "type": "identity",
+                "deletes": true
+              },
+              "min": 1,
+              "max": 256,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
             },
-            "min": 1,
-            "max": 256,
-            "unique": true,
-            "index": [
-              "exact"
-            ]
+            "content": {
+              "type": "string"
+            }
           },
-          "content": {
-            "type": "string"
-          }
+          "requiredAny": [
+            [
+              "ids",
+              "addresses",
+              "identities"
+            ]
+          ]
         }
       },
-      "id": "bafkreidzswnu5gkb6oqnykjgzhsxxh5ucsggqp55g7q4zcsfhtf4xg3nmi",
+      "id": "bafkreiaotke7h5ldz6s7lkpyqsifiaexb4lvkaemgc7u67evkiecw7ui2e",
       "indexes": {
-        "ids": [
+        "body.ids": [
           "exact"
         ],
-        "addresses": [
+        "body.addresses": [
           "exact"
         ],
-        "identities": [
+        "body.identities": [
           "exact"
         ]
       }
@@ -149,19 +160,22 @@
         "space": "forbidden",
         "expires": "required",
         "maxLifetime": 600,
-        "fields": {
-          "relay": {
-            "type": "url"
-          }
+        "body": {
+          "type": "object",
+          "fields": {
+            "relay": {
+              "type": "url"
+            }
+          },
+          "required": [
+            "relay"
+          ]
         },
-        "required": [
-          "relay"
-        ],
         "scope": [
-          "relay"
+          "body.relay"
         ]
       },
-      "id": "bafkreif64jqbahyzjuwlagzsvwi67o2c6a33qca4jh35dkuwnrbv7u75h4",
+      "id": "bafkreibhy55pail7ecjggkpbvrkb6zuvmmww45crcylnrapdlh3syr4qfm",
       "indexes": {}
     },
     {
@@ -176,63 +190,66 @@
           "max": 64,
           "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
         },
-        "fields": {
-          "name": {
-            "type": "string",
-            "max": 256,
-            "index": [
-              "prefix",
-              "text"
-            ]
-          },
-          "type": {
-            "type": "string",
-            "max": 64,
-            "pattern": "[a-z0-9]+(-[a-z0-9]+)*",
-            "index": [
-              "exact"
-            ]
-          },
-          "relays": {
-            "type": "array",
-            "of": {
-              "type": "url",
-              "max": 2048
+        "body": {
+          "type": "object",
+          "fields": {
+            "name": {
+              "type": "string",
+              "max": 256,
+              "index": [
+                "prefix",
+                "text"
+              ]
             },
-            "min": 1,
-            "max": 16,
-            "unique": true
+            "type": {
+              "type": "string",
+              "max": 64,
+              "pattern": "[a-z0-9]+(-[a-z0-9]+)*",
+              "index": [
+                "exact"
+              ]
+            },
+            "relays": {
+              "type": "array",
+              "of": {
+                "type": "url",
+                "max": 2048
+              },
+              "min": 1,
+              "max": 16,
+              "unique": true
+            },
+            "visibility": {
+              "type": "string",
+              "values": [
+                "hidden",
+                "listed",
+                "public"
+              ]
+            },
+            "content": {
+              "type": "string",
+              "max": 10000,
+              "index": [
+                "text"
+              ]
+            }
           },
-          "visibility": {
-            "type": "string",
-            "values": [
-              "hidden",
-              "listed",
-              "public"
-            ]
-          },
-          "content": {
-            "type": "string",
-            "max": 10000,
-            "index": [
-              "text"
-            ]
-          }
-        },
-        "required": [
-          "relays"
-        ]
+          "required": [
+            "relays"
+          ]
+        }
       },
-      "id": "bafkreiclx4arprsafe4w2kodmggllxcjmuyfwv4k27vkrzquuwlrxv6yp4",
+      "id": "bafkreigi5su2sozicslzrdmc5z347tnnr7kbab5sh5qknpmofwb7zxowva",
       "indexes": {
-        "name": [
+        "body.name": [
           "prefix",
           "text"
         ],
-        "type": [
+        "body.type": [
           "exact"
         ],
-        "content": [
+        "body.content": [
           "text"
         ]
       }
@@ -247,26 +264,29 @@
         "slot": {
           "type": "identity"
         },
-        "fields": {
-          "role": {
-            "type": "string",
-            "values": [
-              "reader",
-              "writer",
-              "moderator"
-            ],
-            "index": [
-              "exact"
-            ]
-          }
-        },
-        "required": [
-          "role"
-        ]
+        "body": {
+          "type": "object",
+          "fields": {
+            "role": {
+              "type": "string",
+              "values": [
+                "reader",
+                "writer",
+                "moderator"
+              ],
+              "index": [
+                "exact"
+              ]
+            }
+          },
+          "required": [
+            "role"
+          ]
+        }
       },
-      "id": "bafkreibwpjtwmwxha46kutq74bsx5ycb4ywd6fx7vi6ntrdi6eobk46gj4",
+      "id": "bafkreic2ovcjzljh7rbuj3pebtsc3h4ewya4q7upsp6dqrrh6r5o44t2ju",
       "indexes": {
-        "role": [
+        "body.role": [
           "exact"
         ]
       }
@@ -415,46 +435,49 @@
             ]
           }
         },
-        "fields": {
-          "name": {
-            "type": "string",
-            "max": 256,
-            "index": [
-              "prefix",
-              "text"
-            ]
-          },
-          "avatar": {
-            "type": "ref",
-            "to": "avatar"
-          },
-          "banner": {
-            "type": "ref",
-            "to": "image"
-          },
-          "website": {
-            "type": "url",
-            "max": 2048
-          },
-          "bot": {
-            "type": "boolean"
-          },
-          "content": {
-            "type": "string",
-            "max": 10000,
-            "index": [
-              "text"
-            ]
+        "body": {
+          "type": "object",
+          "fields": {
+            "name": {
+              "type": "string",
+              "max": 256,
+              "index": [
+                "prefix",
+                "text"
+              ]
+            },
+            "avatar": {
+              "type": "ref",
+              "to": "avatar"
+            },
+            "banner": {
+              "type": "ref",
+              "to": "image"
+            },
+            "website": {
+              "type": "url",
+              "max": 2048
+            },
+            "bot": {
+              "type": "boolean"
+            },
+            "content": {
+              "type": "string",
+              "max": 10000,
+              "index": [
+                "text"
+              ]
+            }
           }
         }
       },
-      "id": "bafkreibkanvwoh4rt4vjq2pqjtfzz7xd2viyeuktkubpliksvqwdwe7buu",
+      "id": "bafkreicfgmrywtnd4pijjpsknsohqjxjmmpul6o6czpldaqkd2hb6exdim",
       "indexes": {
-        "name": [
+        "body.name": [
           "prefix",
           "text"
         ],
-        "content": [
+        "body.content": [
           "text"
         ]
       }
@@ -468,23 +491,26 @@
           "type": "string",
           "max": 0
         },
-        "fields": {
-          "methods": {
-            "type": "array",
-            "of": {
-              "type": "url",
-              "max": 2048
-            },
-            "min": 1,
-            "max": 16,
-            "unique": true
-          }
-        },
-        "required": [
-          "methods"
-        ]
+        "body": {
+          "type": "object",
+          "fields": {
+            "methods": {
+              "type": "array",
+              "of": {
+                "type": "url",
+                "max": 2048
+              },
+              "min": 1,
+              "max": 16,
+              "unique": true
+            }
+          },
+          "required": [
+            "methods"
+          ]
+        }
       },
-      "id": "bafkreifo5usjyfok76e4bixrugwr7wkzcvygp5wz2nxnghpgqujg3j35wm",
+      "id": "bafkreierof6ocz3n2yjdufzirvseejmat6m44vs5zvly4t6crpqnn7ojlm",
       "indexes": {}
     },
     {
@@ -545,105 +571,114 @@
             ]
           }
         },
-        "fields": {
-          "title": {
-            "type": "string",
-            "max": 128,
-            "index": [
-              "prefix",
-              "text"
-            ]
-          },
-          "summary": {
-            "type": "string",
-            "max": 1000,
-            "index": [
-              "text"
-            ]
-          },
-          "content": {
-            "type": "string",
-            "index": [
-              "text"
-            ]
-          },
+        "body": {
+          "type": "object",
           "fields": {
-            "type": "map",
-            "of": {
-              "type": "string"
+            "title": {
+              "type": "string",
+              "max": 128,
+              "index": [
+                "prefix",
+                "text"
+              ]
+            },
+            "summary": {
+              "type": "string",
+              "max": 1000,
+              "index": [
+                "text"
+              ]
+            },
+            "content": {
+              "type": "string",
+              "index": [
+                "text"
+              ]
+            },
+            "fields": {
+              "type": "map",
+              "of": {
+                "type": "string"
+              }
+            },
+            "definition": {
+              "type": "string",
+              "max": 65536
+            },
+            "status": {
+              "type": "string",
+              "values": [
+                "active",
+                "deprecated"
+              ],
+              "index": [
+                "exact"
+              ]
+            },
+            "replaces": {
+              "type": "array",
+              "of": {
+                "type": "cid"
+              },
+              "unique": true,
+              "index": [
+                "exact"
+              ]
+            },
+            "replacedBy": {
+              "type": "array",
+              "of": {
+                "type": "cid"
+              },
+              "unique": true,
+              "index": [
+                "exact"
+              ]
+            },
+            "fallback": {
+              "type": "array",
+              "of": {
+                "type": "string",
+                "max": 69
+              },
+              "min": 1,
+              "max": 8,
+              "unique": true
+            },
+            "icon": {
+              "type": "ref",
+              "to": "avatar"
+            },
+            "links": {
+              "type": "array",
+              "of": {
+                "type": "url",
+                "max": 2048
+              },
+              "max": 16
             }
-          },
-          "definition": {
-            "type": "string",
-            "max": 65536
-          },
-          "status": {
-            "type": "string",
-            "values": [
-              "active",
-              "deprecated"
-            ],
-            "index": [
-              "exact"
-            ]
-          },
-          "replaces": {
-            "type": "array",
-            "of": {
-              "type": "cid"
-            },
-            "unique": true,
-            "index": [
-              "exact"
-            ]
-          },
-          "replacedBy": {
-            "type": "array",
-            "of": {
-              "type": "cid"
-            },
-            "unique": true,
-            "index": [
-              "exact"
-            ]
-          },
-          "fallback": {
-            "type": "string",
-            "max": 64
-          },
-          "icon": {
-            "type": "ref",
-            "to": "avatar"
-          },
-          "links": {
-            "type": "array",
-            "of": {
-              "type": "url",
-              "max": 2048
-            },
-            "max": 16
           }
         }
       },
-      "id": "bafkreigpz6izu3ygdmfobumbsrtwo22gbezmmmluqnjnkaw4qxfu26tda4",
+      "id": "bafkreidzomchbirvhaefg3jjy6v3zlir7rqte5p67xoe5pncgxoivlvl24",
       "indexes": {
-        "title": [
+        "body.title": [
           "prefix",
           "text"
         ],
-        "summary": [
+        "body.summary": [
           "text"
         ],
-        "content": [
+        "body.content": [
           "text"
         ],
-        "status": [
+        "body.status": [
           "exact"
         ],
-        "replaces": [
+        "body.replaces": [
           "exact"
         ],
-        "replacedBy": [
+        "body.replacedBy": [
           "exact"
         ]
       }
@@ -656,34 +691,40 @@
         "slot": {
           "type": "cid",
           "from": [
-            "publicKey"
+            "author",
+            "body.publicKey"
           ]
         },
         "confirm": true,
         "expires": "forbidden",
         "deleters": [],
-        "fields": {
-          "publicKey": {
-            "type": "key",
-            "role": "encryption"
+        "body": {
+          "type": "object",
+          "fields": {
+            "publicKey": {
+              "type": "key",
+              "role": [
+                "encryption"
+              ]
+            },
+            "name": {
+              "type": "string"
+            },
+            "revoked": {
+              "type": "string",
+              "values": [
+                "retired",
+                "compromised"
+              ],
+              "ratchet": true
+            }
           },
-          "name": {
-            "type": "string"
-          },
-          "revoked": {
-            "type": "string",
-            "values": [
-              "retired",
-              "compromised"
-            ],
-            "ratchet": true
-          }
-        },
-        "required": [
-          "publicKey"
-        ]
+          "required": [
+            "publicKey"
+          ]
+        }
       },
-      "id": "bafkreifswf6gblfug5r5kkrhtpeqymkmlxiumvjkglxrq6ckvmi3zmdbci",
+      "id": "bafkreidfminih7m5he6p4wyax42g7vimlxhs2ks63tojnofhhg64aglc2i",
       "indexes": {}
     },
     {
@@ -697,28 +738,31 @@
         "readers": [
           "body.to"
         ],
-        "fields": {
-          "to": {
-            "type": "identity",
-            "index": [
-              "exact"
-            ]
+        "body": {
+          "type": "object",
+          "fields": {
+            "to": {
+              "type": "identity",
+              "index": [
+                "exact"
+              ]
+            },
+            "key": {
+              "type": "cid"
+            },
+            "ciphertext": {
+              "type": "base64url"
+            }
           },
-          "key": {
-            "type": "cid"
-          },
-          "ciphertext": {
-            "type": "base64url"
-          }
-        },
-        "required": [
-          "to",
-          "ciphertext"
-        ]
+          "required": [
+            "to",
+            "ciphertext"
+          ]
+        }
       },
-      "id": "bafkreia5aiig6c6nql5jgxfze4yvdo56e2umftbo4jtaqizk2fk2e7vqke",
+      "id": "bafkreiccgsx3dcpmvasnyghmgtenkra26fryqvvx3ezuepnpqgpzttms64",
       "indexes": {
-        "to": [
+        "body.to": [
           "exact"
         ]
       }
@@ -736,48 +780,51 @@
         "readers": [
           "body.to"
         ],
-        "fields": {
-          "to": {
-            "type": "identity",
-            "index": [
-              "exact"
-            ]
+        "body": {
+          "type": "object",
+          "fields": {
+            "to": {
+              "type": "identity",
+              "index": [
+                "exact"
+              ]
+            },
+            "kind": {
+              "type": "cid",
+              "index": [
+                "exact"
+              ]
+            },
+            "key": {
+              "type": "cid",
+              "index": [
+                "exact"
+              ]
+            },
+            "ciphertext": {
+              "type": "sealed",
+              "to": "body.to",
+              "key": "body.key",
+              "kind": "body.kind"
+            }
           },
-          "kind": {
-            "type": "cid",
-            "index": [
-              "exact"
-            ]
-          },
-          "key": {
-            "type": "cid",
-            "index": [
-              "exact"
-            ]
-          },
-          "ciphertext": {
-            "type": "sealed",
-            "to": "body.to",
-            "key": "body.key",
-            "kind": "body.kind"
-          }
-        },
-        "required": [
-          "to",
-          "kind",
-          "key",
-          "ciphertext"
-        ]
+          "required": [
+            "to",
+            "kind",
+            "key",
+            "ciphertext"
+          ]
+        }
       },
-      "id": "bafkreiaivlemoikcwsjtzklxnworfh5fefgq3inr4pq7egugumpxaupd3i",
+      "id": "bafkreicgydnwckku547bccwn4ncantvhab3xbqq3sm64xjmwglfjhclxgm",
       "indexes": {
-        "to": [
+        "body.to": [
           "exact"
         ],
-        "kind": [
+        "body.kind": [
           "exact"
         ],
-        "key": [
+        "body.key": [
           "exact"
         ]
       }
@@ -816,7 +863,9 @@
               },
               "secret": {
                 "type": "key",
-                "role": "file"
+                "role": [
+                  "file"
+                ]
               },
               "width": {
                 "type": "integer",
@@ -856,7 +905,9 @@
                   },
                   "secret": {
                     "type": "key",
-                    "role": "file"
+                    "role": [
+                      "file"
+                    ]
                   },
                   "width": {
                     "type": "integer",
@@ -918,7 +969,9 @@
                   },
                   "secret": {
                     "type": "key",
-                    "role": "file"
+                    "role": [
+                      "file"
+                    ]
                   },
                   "width": {
                     "type": "integer",
@@ -963,7 +1016,9 @@
                         },
                         "secret": {
                           "type": "key",
-                          "role": "file"
+                          "role": [
+                            "file"
+                          ]
                         },
                         "width": {
                           "type": "integer",
@@ -1021,7 +1076,9 @@
                   },
                   "secret": {
                     "type": "key",
-                    "role": "file"
+                    "role": [
+                      "file"
+                    ]
                   },
                   "durationMs": {
                     "type": "integer",
@@ -1062,7 +1119,9 @@
                   },
                   "secret": {
                     "type": "key",
-                    "role": "file"
+                    "role": [
+                      "file"
+                    ]
                   },
                   "name": {
                     "type": "string",
@@ -1086,44 +1145,47 @@
             }
           }
         },
-        "fields": {
-          "to": {
-            "type": "array",
-            "of": {
-              "type": "identity"
+        "body": {
+          "type": "object",
+          "fields": {
+            "to": {
+              "type": "array",
+              "of": {
+                "type": "identity"
+              },
+              "min": 1,
+              "max": 64,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
             },
-            "min": 1,
-            "max": 64,
-            "unique": true,
-            "index": [
-              "exact"
-            ]
-          },
-          "content": {
-            "type": "string",
-            "max": 100000
-          },
-          "parent": {
-            "type": "url",
-            "max": 2048
-          },
-          "media": {
-            "type": "array",
-            "of": {
-              "type": "ref",
-              "to": "media"
+            "content": {
+              "type": "string",
+              "max": 100000
             },
-            "max": 20
-          }
-        },
-        "required": [
-          "to",
-          "content"
-        ]
+            "parent": {
+              "type": "url",
+              "max": 2048
+            },
+            "media": {
+              "type": "array",
+              "of": {
+                "type": "ref",
+                "to": "media"
+              },
+              "max": 20
+            }
+          },
+          "required": [
+            "to",
+            "content"
+          ]
+        }
       },
-      "id": "bafkreie54rsbsyiecszqvsooc2ag5dcei5mijc6tpekv4mpb73j6rar6ne",
+      "id": "bafkreidzqdkvskqebz2vswrt4k3tryg5tyrdlpzbkr42hmhlbhlbqgxdcq",
       "indexes": {
-        "to": [
+        "body.to": [
           "exact"
         ]
       }
@@ -1159,7 +1221,9 @@
               },
               "secret": {
                 "type": "key",
-                "role": "file"
+                "role": [
+                  "file"
+                ]
               },
               "width": {
                 "type": "integer",
@@ -1199,7 +1263,9 @@
                   },
                   "secret": {
                     "type": "key",
-                    "role": "file"
+                    "role": [
+                      "file"
+                    ]
                   },
                   "width": {
                     "type": "integer",
@@ -1259,7 +1325,9 @@
                   },
                   "secret": {
                     "type": "key",
-                    "role": "file"
+                    "role": [
+                      "file"
+                    ]
                   },
                   "width": {
                     "type": "integer",
@@ -1304,7 +1372,9 @@
                         },
                         "secret": {
                           "type": "key",
-                          "role": "file"
+                          "role": [
+                            "file"
+                          ]
                         },
                         "width": {
                           "type": "integer",
@@ -1360,7 +1430,9 @@
                   },
                   "secret": {
                     "type": "key",
-                    "role": "file"
+                    "role": [
+                      "file"
+                    ]
                   },
                   "durationMs": {
                     "type": "integer",
@@ -1400,7 +1472,9 @@
                   },
                   "secret": {
                     "type": "key",
-                    "role": "file"
+                    "role": [
+                      "file"
+                    ]
                   },
                   "name": {
                     "type": "string",
@@ -1484,127 +1558,130 @@
             ]
           }
         },
-        "fields": {
-          "content": {
-            "type": "string",
-            "max": 100000,
-            "index": [
-              "text"
-            ]
-          },
-          "mentions": {
-            "type": "array",
-            "of": {
-              "type": "url",
-              "max": 2048
-            },
-            "max": 256,
-            "unique": true,
-            "index": [
-              "exact"
-            ]
-          },
-          "topics": {
-            "type": "array",
-            "of": {
+        "body": {
+          "type": "object",
+          "fields": {
+            "content": {
               "type": "string",
-              "max": 64
+              "max": 100000,
+              "index": [
+                "text"
+              ]
             },
-            "max": 32,
-            "unique": true,
-            "index": [
-              "exact"
-            ]
-          },
-          "quote": {
-            "type": "url",
-            "max": 2048,
-            "index": [
-              "exact"
-            ]
-          },
-          "language": {
-            "type": "string",
-            "max": 35,
-            "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*",
-            "index": [
-              "exact"
-            ]
-          },
-          "contentWarning": {
-            "type": "string",
-            "max": 1000
-          },
-          "media": {
-            "type": "array",
-            "of": {
-              "type": "ref",
-              "to": "media"
+            "mentions": {
+              "type": "array",
+              "of": {
+                "type": "url",
+                "max": 2048
+              },
+              "max": 256,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
             },
-            "max": 20
-          },
-          "refs": {
-            "type": "array",
-            "of": {
-              "type": "object",
-              "fields": {
-                "uri": {
-                  "type": "url",
-                  "max": 2048
-                },
-                "id": {
-                  "type": "id"
-                },
-                "relays": {
-                  "type": "array",
-                  "of": {
+            "topics": {
+              "type": "array",
+              "of": {
+                "type": "string",
+                "max": 64
+              },
+              "max": 32,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
+            },
+            "quote": {
+              "type": "url",
+              "max": 2048,
+              "index": [
+                "exact"
+              ]
+            },
+            "language": {
+              "type": "string",
+              "max": 35,
+              "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*",
+              "index": [
+                "exact"
+              ]
+            },
+            "contentWarning": {
+              "type": "string",
+              "max": 1000
+            },
+            "media": {
+              "type": "array",
+              "of": {
+                "type": "ref",
+                "to": "media"
+              },
+              "max": 20
+            },
+            "refs": {
+              "type": "array",
+              "of": {
+                "type": "object",
+                "fields": {
+                  "uri": {
                     "type": "url",
                     "max": 2048
                   },
-                  "min": 1,
-                  "max": 4,
-                  "unique": true
+                  "id": {
+                    "type": "id"
+                  },
+                  "relays": {
+                    "type": "array",
+                    "of": {
+                      "type": "url",
+                      "max": 2048
+                    },
+                    "min": 1,
+                    "max": 4,
+                    "unique": true
+                  },
+                  "protocol": {
+                    "type": "string",
+                    "max": 64,
+                    "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+                  }
                 },
-                "protocol": {
-                  "type": "string",
-                  "max": 64,
-                  "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
-                }
+                "required": [
+                  "uri"
+                ]
               },
-              "required": [
-                "uri"
-              ]
+              "max": 64
             },
-            "max": 64
+            "facets": {
+              "type": "array",
+              "of": {
+                "type": "ref",
+                "to": "facet"
+              },
+              "max": 256
+            }
           },
-          "facets": {
-            "type": "array",
-            "of": {
-              "type": "ref",
-              "to": "facet"
-            },
-            "max": 256
-          }
-        },
-        "required": [
-          "content"
-        ]
+          "required": [
+            "content"
+          ]
+        }
       },
-      "id": "bafkreiftoxkbe74zess2c7arxrf3fuvqjbjq5zwr6agsvbnidpeh4d4fby",
+      "id": "bafkreihzvzxylwnhslrlzls4vhhp3jyfeacnldaecej5d33vunmvmd5wtu",
       "indexes": {
-        "content": [
+        "body.content": [
           "text"
         ],
-        "mentions": [
+        "body.mentions": [
           "exact"
         ],
-        "topics": [
+        "body.topics": [
           "exact"
         ],
-        "quote": [
+        "body.quote": [
           "exact"
         ],
-        "language": [
+        "body.language": [
           "exact"
         ]
       }
@@ -1640,7 +1717,9 @@
               },
               "secret": {
                 "type": "key",
-                "role": "file"
+                "role": [
+                  "file"
+                ]
               },
               "width": {
                 "type": "integer",
@@ -1680,7 +1759,9 @@
                   },
                   "secret": {
                     "type": "key",
-                    "role": "file"
+                    "role": [
+                      "file"
+                    ]
                   },
                   "width": {
                     "type": "integer",
@@ -1740,7 +1821,9 @@
                   },
                   "secret": {
                     "type": "key",
-                    "role": "file"
+                    "role": [
+                      "file"
+                    ]
                   },
                   "width": {
                     "type": "integer",
@@ -1785,7 +1868,9 @@
                         },
                         "secret": {
                           "type": "key",
-                          "role": "file"
+                          "role": [
+                            "file"
+                          ]
                         },
                         "width": {
                           "type": "integer",
@@ -1841,7 +1926,9 @@
                   },
                   "secret": {
                     "type": "key",
-                    "role": "file"
+                    "role": [
+                      "file"
+                    ]
                   },
                   "durationMs": {
                     "type": "integer",
@@ -1881,7 +1968,9 @@
                   },
                   "secret": {
                     "type": "key",
-                    "role": "file"
+                    "role": [
+                      "file"
+                    ]
                   },
                   "name": {
                     "type": "string",
@@ -1965,168 +2054,171 @@
             ]
           }
         },
-        "fields": {
-          "content": {
-            "type": "string",
-            "max": 100000,
-            "index": [
-              "text"
-            ]
-          },
-          "mentions": {
-            "type": "array",
-            "of": {
-              "type": "url",
-              "max": 2048
-            },
-            "max": 256,
-            "unique": true,
-            "index": [
-              "exact"
-            ]
-          },
-          "topics": {
-            "type": "array",
-            "of": {
+        "body": {
+          "type": "object",
+          "fields": {
+            "content": {
               "type": "string",
-              "max": 64
+              "max": 100000,
+              "index": [
+                "text"
+              ]
             },
-            "max": 32,
-            "unique": true,
-            "index": [
-              "exact"
-            ]
-          },
-          "parent": {
-            "type": "url",
-            "max": 2048,
-            "index": [
-              "exact"
-            ]
-          },
-          "ancestors": {
-            "type": "array",
-            "of": {
+            "mentions": {
+              "type": "array",
+              "of": {
+                "type": "url",
+                "max": 2048
+              },
+              "max": 256,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
+            },
+            "topics": {
+              "type": "array",
+              "of": {
+                "type": "string",
+                "max": 64
+              },
+              "max": 32,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
+            },
+            "parent": {
               "type": "url",
-              "max": 2048
+              "max": 2048,
+              "index": [
+                "exact"
+              ]
             },
-            "min": 1,
-            "max": 32,
-            "unique": true,
-            "index": [
-              "exact"
-            ]
-          },
-          "depth": {
-            "type": "integer",
-            "min": 1,
-            "index": [
-              "exact",
-              "sort"
-            ]
-          },
-          "quote": {
-            "type": "url",
-            "max": 2048,
-            "index": [
-              "exact"
-            ]
-          },
-          "language": {
-            "type": "string",
-            "max": 35,
-            "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*",
-            "index": [
-              "exact"
-            ]
-          },
-          "contentWarning": {
-            "type": "string",
-            "max": 1000
-          },
-          "media": {
-            "type": "array",
-            "of": {
-              "type": "ref",
-              "to": "media"
+            "ancestors": {
+              "type": "array",
+              "of": {
+                "type": "url",
+                "max": 2048
+              },
+              "min": 1,
+              "max": 32,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
             },
-            "max": 20
-          },
-          "refs": {
-            "type": "array",
-            "of": {
-              "type": "object",
-              "fields": {
-                "uri": {
-                  "type": "url",
-                  "max": 2048
-                },
-                "id": {
-                  "type": "id"
-                },
-                "relays": {
-                  "type": "array",
-                  "of": {
+            "depth": {
+              "type": "integer",
+              "min": 1,
+              "index": [
+                "exact",
+                "sort"
+              ]
+            },
+            "quote": {
+              "type": "url",
+              "max": 2048,
+              "index": [
+                "exact"
+              ]
+            },
+            "language": {
+              "type": "string",
+              "max": 35,
+              "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*",
+              "index": [
+                "exact"
+              ]
+            },
+            "contentWarning": {
+              "type": "string",
+              "max": 1000
+            },
+            "media": {
+              "type": "array",
+              "of": {
+                "type": "ref",
+                "to": "media"
+              },
+              "max": 20
+            },
+            "refs": {
+              "type": "array",
+              "of": {
+                "type": "object",
+                "fields": {
+                  "uri": {
                     "type": "url",
                     "max": 2048
                   },
-                  "min": 1,
-                  "max": 4,
-                  "unique": true
+                  "id": {
+                    "type": "id"
+                  },
+                  "relays": {
+                    "type": "array",
+                    "of": {
+                      "type": "url",
+                      "max": 2048
+                    },
+                    "min": 1,
+                    "max": 4,
+                    "unique": true
+                  },
+                  "protocol": {
+                    "type": "string",
+                    "max": 64,
+                    "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+                  }
                 },
-                "protocol": {
-                  "type": "string",
-                  "max": 64,
-                  "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
-                }
+                "required": [
+                  "uri"
+                ]
               },
-              "required": [
-                "uri"
-              ]
+              "max": 64
             },
-            "max": 64
+            "facets": {
+              "type": "array",
+              "of": {
+                "type": "ref",
+                "to": "facet"
+              },
+              "max": 256
+            }
           },
-          "facets": {
-            "type": "array",
-            "of": {
-              "type": "ref",
-              "to": "facet"
-            },
-            "max": 256
-          }
-        },
-        "required": [
-          "content",
-          "parent",
-          "ancestors",
-          "depth"
-        ]
+          "required": [
+            "content",
+            "parent",
+            "ancestors",
+            "depth"
+          ]
+        }
       },
-      "id": "bafkreibk6av5m2bfojv2k6ddaeu3nvbxldn4idiszc2xt2giszprjuj5zq",
+      "id": "bafkreiavysfqneqeq6x3zcfs3kiw2eoebzjuf2zj4qamy3ijdgvhb3i45u",
       "indexes": {
-        "content": [
+        "body.content": [
           "text"
         ],
-        "mentions": [
+        "body.mentions": [
           "exact"
         ],
-        "topics": [
+        "body.topics": [
           "exact"
         ],
-        "parent": [
+        "body.parent": [
           "exact"
         ],
-        "ancestors": [
+        "body.ancestors": [
           "exact"
         ],
-        "depth": [
+        "body.depth": [
           "exact",
           "sort"
         ],
-        "quote": [
+        "body.quote": [
           "exact"
         ],
-        "language": [
+        "body.language": [
           "exact"
         ]
       }
@@ -2190,86 +2282,89 @@
             ]
           }
         },
-        "fields": {
-          "manifest": {
-            "type": "object",
-            "fields": {
-              "cid": {
-                "type": "cid",
-                "index": [
-                  "exact"
-                ]
+        "body": {
+          "type": "object",
+          "fields": {
+            "manifest": {
+              "type": "object",
+              "fields": {
+                "cid": {
+                  "type": "cid",
+                  "index": [
+                    "exact"
+                  ]
+                },
+                "size": {
+                  "type": "integer",
+                  "min": 1
+                }
               },
-              "size": {
-                "type": "integer",
-                "min": 1
-              }
+              "required": [
+                "cid",
+                "size"
+              ]
             },
-            "required": [
-              "cid",
-              "size"
-            ]
-          },
-          "servers": {
-            "type": "array",
-            "of": {
+            "servers": {
+              "type": "array",
+              "of": {
+                "type": "url",
+                "max": 2048
+              },
+              "min": 1,
+              "max": 8,
+              "unique": true
+            },
+            "title": {
+              "type": "string",
+              "min": 1,
+              "max": 256,
+              "index": [
+                "prefix",
+                "text"
+              ]
+            },
+            "summary": {
+              "type": "string",
+              "max": 1000,
+              "index": [
+                "text"
+              ]
+            },
+            "icon": {
+              "type": "ref",
+              "to": "avatar"
+            },
+            "source": {
               "type": "url",
               "max": 2048
             },
-            "min": 1,
-            "max": 8,
-            "unique": true
+            "copiedFrom": {
+              "type": "url",
+              "max": 2048,
+              "index": [
+                "exact"
+              ]
+            }
           },
-          "title": {
-            "type": "string",
-            "min": 1,
-            "max": 256,
-            "index": [
-              "prefix",
-              "text"
-            ]
-          },
-          "summary": {
-            "type": "string",
-            "max": 1000,
-            "index": [
-              "text"
-            ]
-          },
-          "icon": {
-            "type": "ref",
-            "to": "avatar"
-          },
-          "source": {
-            "type": "url",
-            "max": 2048
-          },
-          "copiedFrom": {
-            "type": "url",
-            "max": 2048,
-            "index": [
-              "exact"
-            ]
-          }
-        },
-        "required": [
-          "manifest",
-          "servers"
-        ]
+          "required": [
+            "manifest",
+            "servers"
+          ]
+        }
       },
-      "id": "bafkreidjrzrj6bx7v2qudblvvxaihrt7c4gy6jgruhxgb4ixrfvp2ozh3m",
+      "id": "bafkreiguxjekpsmiy2nqdu6lacw5ryavlcionj3wcsnuefgf23cgrosrzi",
       "indexes": {
-        "manifest.cid": [
+        "body.manifest.cid": [
           "exact"
         ],
-        "title": [
+        "body.title": [
           "prefix",
           "text"
         ],
-        "summary": [
+        "body.summary": [
           "text"
         ],
-        "copiedFrom": [
+        "body.copiedFrom": [
           "exact"
         ]
       }
@@ -2284,60 +2379,63 @@
           "min": 1,
           "max": 128
         },
-        "fields": {
-          "title": {
-            "type": "string",
-            "max": 200,
-            "index": [
-              "prefix",
-              "text"
-            ]
-          },
-          "region": {
-            "type": "string",
-            "max": 64,
-            "index": [
-              "exact"
-            ]
-          },
-          "distanceM": {
-            "type": "integer",
-            "index": [
-              "exact",
-              "sort"
-            ]
-          },
-          "elevationM": {
-            "type": "array",
-            "of": {
-              "type": "integer"
+        "body": {
+          "type": "object",
+          "fields": {
+            "title": {
+              "type": "string",
+              "max": 200,
+              "index": [
+                "prefix",
+                "text"
+              ]
+            },
+            "region": {
+              "type": "string",
+              "max": 64,
+              "index": [
+                "exact"
+              ]
+            },
+            "distanceM": {
+              "type": "integer",
+              "index": [
+                "exact",
+                "sort"
+              ]
+            },
+            "elevationM": {
+              "type": "array",
+              "of": {
+                "type": "integer"
+              }
+            },
+            "content": {
+              "type": "string",
+              "index": [
+                "text"
+              ]
             }
           },
-          "content": {
-            "type": "string",
-            "index": [
-              "text"
-            ]
-          }
-        },
-        "required": [
-          "title"
-        ]
+          "required": [
+            "title"
+          ]
+        }
       },
-      "id": "bafkreif2q7arrqyisg3vx6yv4522xdmar422tyelnya4f6wuqga6oz4byy",
+      "id": "bafkreibxuxewiyvfk2cdbk7aoqwn4wvhf4k4tedwaxe5mcfw6ej5p7iap4",
       "indexes": {
-        "title": [
+        "body.title": [
           "prefix",
           "text"
         ],
-        "region": [
+        "body.region": [
           "exact"
         ],
-        "distanceM": [
+        "body.distanceM": [
           "exact",
           "sort"
         ],
-        "content": [
+        "body.content": [
           "text"
         ]
       }
@@ -2347,35 +2445,38 @@
       "definition": {
         "name": "place",
         "storage": "regular",
-        "fields": {
-          "title": {
-            "type": "string",
-            "max": 200,
-            "index": [
-              "prefix",
-              "text"
-            ]
+        "body": {
+          "type": "object",
+          "fields": {
+            "title": {
+              "type": "string",
+              "max": 200,
+              "index": [
+                "prefix",
+                "text"
+              ]
+            },
+            "geohash": {
+              "type": "string",
+              "max": 12,
+              "index": [
+                "exact",
+                "geo"
+              ]
+            }
           },
-          "geohash": {
-            "type": "string",
-            "max": 12,
-            "index": [
-              "exact",
-              "geo"
-            ]
-          }
-        },
-        "required": [
-          "geohash"
-        ]
+          "required": [
+            "geohash"
+          ]
+        }
       },
-      "id": "bafkreielw3nnc44ywdxrx2sq3ytpawtegyt3rohjxafvcxslvupjemxnfi",
+      "id": "bafkreieqturco7ry2fmxhyx5bqfmgyelfa43gbx3eyg7ewzz4svwdbskwu",
       "indexes": {
-        "title": [
+        "body.title": [
           "prefix",
           "text"
         ],
-        "geohash": [
+        "body.geohash": [
           "exact",
           "geo"
         ]
@@ -2389,17 +2490,20 @@
         "publish": "pass",
         "expires": "required",
         "maxLifetime": 300,
-        "fields": {
-          "status": {
-            "type": "string",
-            "values": [
-              "online",
-              "away"
-            ]
+        "body": {
+          "type": "object",
+          "fields": {
+            "status": {
+              "type": "string",
+              "values": [
+                "online",
+                "away"
+              ]
+            }
           }
         }
       },
-      "id": "bafkreicmdmxzbjw7aarpyoewuvvcul4ymsekd5qfep3t6c4vhkhi2jqdxq",
+      "id": "bafkreihefyg7i223tdnoqabptjeguodjmd7wg5g65uj42xydfu3hltuoqu",
       "indexes": {}
     },
     {
@@ -2412,14 +2516,17 @@
           "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
         },
         "deleters": [],
-        "fields": {
-          "title": {
-            "type": "string",
-            "max": 128
+        "body": {
+          "type": "object",
+          "fields": {
+            "title": {
+              "type": "string",
+              "max": 128
+            }
           }
         }
       },
-      "id": "bafkreifltjpwb6wk67qrwdahj2qflyiha6dzmcd27lpndw74oeujpf7jpy",
+      "id": "bafkreifhk35h47deto37fwjk4w56p4aaqg5smnqo3ad32igzrt3oltudvy",
       "indexes": {}
     },
     {
@@ -2436,31 +2543,34 @@
           "author",
           "body.to"
         ],
-        "fields": {
-          "to": {
-            "type": "array",
-            "of": {
-              "type": "identity"
+        "body": {
+          "type": "object",
+          "fields": {
+            "to": {
+              "type": "array",
+              "of": {
+                "type": "identity"
+              },
+              "min": 1,
+              "max": 16,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
             },
-            "min": 1,
-            "max": 16,
-            "unique": true,
-            "index": [
-              "exact"
-            ]
+            "amount": {
+              "type": "integer"
+            }
           },
-          "amount": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "to",
-          "amount"
-        ]
+          "required": [
+            "to",
+            "amount"
+          ]
+        }
       },
-      "id": "bafkreie7y5lg7ilt3h73fuwla6ujmetzwwkormvn2r76yrsg3xnyvwmufe",
+      "id": "bafkreib2ea6ezet3b7y7ye2vhjfdhsfj2wytx4llg6st72p7eptqe5kt34",
       "indexes": {
-        "to": [
+        "body.to": [
           "exact"
         ]
       }
@@ -2493,7 +2603,9 @@
               },
               "secret": {
                 "type": "key",
-                "role": "file"
+                "role": [
+                  "file"
+                ]
               },
               "width": {
                 "type": "integer",
@@ -2533,7 +2645,9 @@
                   },
                   "secret": {
                     "type": "key",
-                    "role": "file"
+                    "role": [
+                      "file"
+                    ]
                   },
                   "width": {
                     "type": "integer",
@@ -2593,7 +2707,9 @@
                   },
                   "secret": {
                     "type": "key",
-                    "role": "file"
+                    "role": [
+                      "file"
+                    ]
                   },
                   "width": {
                     "type": "integer",
@@ -2638,7 +2754,9 @@
                         },
                         "secret": {
                           "type": "key",
-                          "role": "file"
+                          "role": [
+                            "file"
+                          ]
                         },
                         "width": {
                           "type": "integer",
@@ -2694,7 +2812,9 @@
                   },
                   "secret": {
                     "type": "key",
-                    "role": "file"
+                    "role": [
+                      "file"
+                    ]
                   },
                   "durationMs": {
                     "type": "integer",
@@ -2734,7 +2854,9 @@
                   },
                   "secret": {
                     "type": "key",
-                    "role": "file"
+                    "role": [
+                      "file"
+                    ]
                   },
                   "name": {
                     "type": "string",
@@ -2818,165 +2940,168 @@
             ]
           }
         },
-        "fields": {
-          "content": {
-            "type": "string",
-            "max": 100000,
-            "index": [
-              "text"
-            ]
-          },
-          "mentions": {
-            "type": "array",
-            "of": {
-              "type": "url",
-              "max": 2048
-            },
-            "max": 256,
-            "unique": true,
-            "index": [
-              "exact"
-            ]
-          },
-          "topics": {
-            "type": "array",
-            "of": {
+        "body": {
+          "type": "object",
+          "fields": {
+            "content": {
               "type": "string",
-              "max": 64
+              "max": 100000,
+              "index": [
+                "text"
+              ]
             },
-            "max": 32,
-            "unique": true,
-            "index": [
-              "exact"
-            ]
-          },
-          "parent": {
-            "type": "url",
-            "max": 2048,
-            "index": [
-              "exact"
-            ]
-          },
-          "ancestors": {
-            "type": "array",
-            "of": {
+            "mentions": {
+              "type": "array",
+              "of": {
+                "type": "url",
+                "max": 2048
+              },
+              "max": 256,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
+            },
+            "topics": {
+              "type": "array",
+              "of": {
+                "type": "string",
+                "max": 64
+              },
+              "max": 32,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
+            },
+            "parent": {
               "type": "url",
-              "max": 2048
+              "max": 2048,
+              "index": [
+                "exact"
+              ]
             },
-            "min": 1,
-            "max": 32,
-            "unique": true,
-            "index": [
-              "exact"
-            ]
-          },
-          "depth": {
-            "type": "integer",
-            "min": 1,
-            "index": [
-              "exact",
-              "sort"
-            ]
-          },
-          "quote": {
-            "type": "url",
-            "max": 2048,
-            "index": [
-              "exact"
-            ]
-          },
-          "language": {
-            "type": "string",
-            "max": 35,
-            "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*",
-            "index": [
-              "exact"
-            ]
-          },
-          "contentWarning": {
-            "type": "string",
-            "max": 1000
-          },
-          "media": {
-            "type": "array",
-            "of": {
-              "type": "ref",
-              "to": "media"
+            "ancestors": {
+              "type": "array",
+              "of": {
+                "type": "url",
+                "max": 2048
+              },
+              "min": 1,
+              "max": 32,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
             },
-            "max": 20
-          },
-          "refs": {
-            "type": "array",
-            "of": {
-              "type": "object",
-              "fields": {
-                "uri": {
-                  "type": "url",
-                  "max": 2048
-                },
-                "id": {
-                  "type": "id"
-                },
-                "relays": {
-                  "type": "array",
-                  "of": {
+            "depth": {
+              "type": "integer",
+              "min": 1,
+              "index": [
+                "exact",
+                "sort"
+              ]
+            },
+            "quote": {
+              "type": "url",
+              "max": 2048,
+              "index": [
+                "exact"
+              ]
+            },
+            "language": {
+              "type": "string",
+              "max": 35,
+              "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*",
+              "index": [
+                "exact"
+              ]
+            },
+            "contentWarning": {
+              "type": "string",
+              "max": 1000
+            },
+            "media": {
+              "type": "array",
+              "of": {
+                "type": "ref",
+                "to": "media"
+              },
+              "max": 20
+            },
+            "refs": {
+              "type": "array",
+              "of": {
+                "type": "object",
+                "fields": {
+                  "uri": {
                     "type": "url",
                     "max": 2048
                   },
-                  "min": 1,
-                  "max": 4,
-                  "unique": true
+                  "id": {
+                    "type": "id"
+                  },
+                  "relays": {
+                    "type": "array",
+                    "of": {
+                      "type": "url",
+                      "max": 2048
+                    },
+                    "min": 1,
+                    "max": 4,
+                    "unique": true
+                  },
+                  "protocol": {
+                    "type": "string",
+                    "max": 64,
+                    "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+                  }
                 },
-                "protocol": {
-                  "type": "string",
-                  "max": 64,
-                  "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
-                }
+                "required": [
+                  "uri"
+                ]
               },
-              "required": [
-                "uri"
-              ]
+              "max": 64
             },
-            "max": 64
+            "facets": {
+              "type": "array",
+              "of": {
+                "type": "ref",
+                "to": "facet"
+              },
+              "max": 256
+            }
           },
-          "facets": {
-            "type": "array",
-            "of": {
-              "type": "ref",
-              "to": "facet"
-            },
-            "max": 256
-          }
-        },
-        "required": [
-          "content"
-        ]
+          "required": [
+            "content"
+          ]
+        }
       },
-      "id": "bafkreib726onwt5o7df22nxfa6wkh6w4uut67l7atwgjugvi2rcxdta3le",
+      "id": "bafkreiadwltkxaqgklcmtfakendwby2cj5q3q6v7bt67syy3v2w45staha",
       "indexes": {
-        "content": [
+        "body.content": [
           "text"
         ],
-        "mentions": [
+        "body.mentions": [
           "exact"
         ],
-        "topics": [
+        "body.topics": [
           "exact"
         ],
-        "parent": [
+        "body.parent": [
           "exact"
         ],
-        "ancestors": [
+        "body.ancestors": [
           "exact"
         ],
-        "depth": [
+        "body.depth": [
           "exact",
           "sort"
         ],
-        "quote": [
+        "body.quote": [
           "exact"
         ],
-        "language": [
+        "body.language": [
           "exact"
         ]
       }
@@ -2986,19 +3111,22 @@
       "definition": {
         "name": "note",
         "storage": "regular",
-        "fields": {
-          "content": {
-            "type": "string"
-          },
-          "topics": {
-            "type": "array",
-            "of": {
+        "body": {
+          "type": "object",
+          "fields": {
+            "content": {
               "type": "string"
+            },
+            "topics": {
+              "type": "array",
+              "of": {
+                "type": "string"
+              }
             }
           }
         }
       },
-      "id": "bafkreib5ifuq3nyavgnaold6eykt3s4zvvmgq6a7wtecoepoyzd2scyxri",
+      "id": "bafkreiagggn5crq7xoexsu5cvmzcxf4h4otor3sodxled6btqis3wahgii",
       "indexes": {}
     },
     {
@@ -3009,102 +3137,105 @@
         "slot": {
           "type": "string"
         },
-        "fields": {
-          "title": {
-            "type": "string",
-            "max": 200,
-            "index": [
-              "prefix",
-              "text"
-            ]
-          },
-          "image": {
-            "type": "object",
-            "fields": {
-              "url": {
-                "type": "url",
-                "index": [
-                  "exact"
-                ]
-              },
-              "alt": {
-                "type": "string",
-                "max": 2000
-              },
-              "width": {
-                "type": "integer",
-                "index": [
-                  "exact"
-                ]
-              },
-              "height": {
-                "type": "integer"
-              }
-            },
-            "required": [
-              "url"
-            ]
-          },
-          "mentions": {
-            "type": "array",
-            "of": {
-              "type": "identity"
-            },
-            "max": 256,
-            "unique": true,
-            "index": [
-              "exact"
-            ]
-          },
-          "topics": {
-            "type": "array",
-            "of": {
+        "body": {
+          "type": "object",
+          "fields": {
+            "title": {
               "type": "string",
-              "max": 64
+              "max": 200,
+              "index": [
+                "prefix",
+                "text"
+              ]
             },
-            "max": 32,
-            "unique": true,
-            "index": [
-              "exact"
-            ]
-          },
-          "contentWarning": {
-            "type": "string",
-            "max": 200,
-            "index": [
-              "exact"
-            ]
-          },
-          "content": {
-            "type": "string",
-            "index": [
-              "text"
-            ]
+            "image": {
+              "type": "object",
+              "fields": {
+                "url": {
+                  "type": "url",
+                  "index": [
+                    "exact"
+                  ]
+                },
+                "alt": {
+                  "type": "string",
+                  "max": 2000
+                },
+                "width": {
+                  "type": "integer",
+                  "index": [
+                    "exact"
+                  ]
+                },
+                "height": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "url"
+              ]
+            },
+            "mentions": {
+              "type": "array",
+              "of": {
+                "type": "identity"
+              },
+              "max": 256,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
+            },
+            "topics": {
+              "type": "array",
+              "of": {
+                "type": "string",
+                "max": 64
+              },
+              "max": 32,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
+            },
+            "contentWarning": {
+              "type": "string",
+              "max": 200,
+              "index": [
+                "exact"
+              ]
+            },
+            "content": {
+              "type": "string",
+              "index": [
+                "text"
+              ]
+            }
           }
         }
       },
-      "id": "bafkreifsr652un2tzbmalimp22omea3zztrlzlxppe7ybg62hrtpclnxaa",
+      "id": "bafkreifbdq77g7wbqjcvnlqveeajiztaop4vzpqoqjgvhpdqwgj57g6yzy",
       "indexes": {
-        "title": [
+        "body.title": [
           "prefix",
           "text"
         ],
-        "image.url": [
+        "body.image.url": [
           "exact"
         ],
-        "image.width": [
+        "body.image.width": [
           "exact"
         ],
-        "mentions": [
+        "body.mentions": [
           "exact"
         ],
-        "topics": [
+        "body.topics": [
           "exact"
         ],
-        "contentWarning": [
+        "body.contentWarning": [
           "exact"
         ],
-        "content": [
+        "body.content": [
           "text"
         ]
       }
@@ -3117,14 +3248,17 @@
         "slot": {
           "type": "identity"
         },
-        "fields": {
-          "petname": {
-            "type": "string",
-            "max": 64
+        "body": {
+          "type": "object",
+          "fields": {
+            "petname": {
+              "type": "string",
+              "max": 64
+            }
           }
         }
       },
-      "id": "bafkreid4b75a5vndjqnegtljbllogtzmjv6uf65rdo333l4f6byib2prdi",
+      "id": "bafkreic547dtj4zmme6n5mrcti7y2mltfszy2tnecruyi4a7n4qay6lf6e",
       "indexes": {}
     },
     {
@@ -3135,15 +3269,18 @@
         "slot": {
           "type": "address"
         },
-        "fields": {
-          "content": {
-            "type": "string",
-            "min": 1,
-            "max": 64
+        "body": {
+          "type": "object",
+          "fields": {
+            "content": {
+              "type": "string",
+              "min": 1,
+              "max": 64
+            }
           }
         }
       },
-      "id": "bafkreifbiszzt3uet3l3vkfy2m6a627j7km6gscf6kytvcsvutzpaqgg7m",
+      "id": "bafkreifz4vxcif3calntbux42sdacpitadlkcivhd7tnubdpl34goqrvbu",
       "indexes": {}
     },
     {
@@ -3155,29 +3292,32 @@
           "type": "string",
           "pattern": "[A-Z]{2,5}-[0-9]{1,6}"
         },
-        "fields": {
-          "title": {
-            "type": "string",
-            "max": 200,
-            "pattern": ".+"
-          },
-          "commit": {
-            "type": "string",
-            "pattern": "[0-9a-f]{40}"
-          },
-          "labels": {
-            "type": "array",
-            "of": {
+        "body": {
+          "type": "object",
+          "fields": {
+            "title": {
               "type": "string",
-              "pattern": "\\p{Ll}+(-\\p{Ll}+)*"
+              "max": 200,
+              "pattern": ".+"
+            },
+            "commit": {
+              "type": "string",
+              "pattern": "[0-9a-f]{40}"
+            },
+            "labels": {
+              "type": "array",
+              "of": {
+                "type": "string",
+                "pattern": "\\p{Ll}+(-\\p{Ll}+)*"
+              }
             }
-          }
-        },
-        "required": [
-          "title"
-        ]
+          },
+          "required": [
+            "title"
+          ]
+        }
       },
-      "id": "bafkreibhdulva6lj6xe7tgcytx7e2nrvfeqrzejrsr4atgdnncsnkm5oc4",
+      "id": "bafkreiet3tyvctljab45ih27wr3hwaxm3zsyzdui5a2jvlfrmcvyfel4qi",
       "indexes": {}
     },
     {
@@ -3188,23 +3328,26 @@
         "slot": {
           "type": "string"
         },
-        "fields": {
-          "title": {
-            "type": "string",
-            "max": 200
-          },
-          "price": {
-            "type": "integer",
-            "index": [
-              "exact",
-              "sort"
-            ]
+        "body": {
+          "type": "object",
+          "fields": {
+            "title": {
+              "type": "string",
+              "max": 200
+            },
+            "price": {
+              "type": "integer",
+              "index": [
+                "exact",
+                "sort"
+              ]
+            }
           }
         }
       },
-      "id": "bafkreig22q7gwccu7k5ujjjvvko3jdnb73towox35szs2mrdxksonotxgy",
+      "id": "bafkreidaioyznqzwo56u7bj66bpw4z7z3o26n52jkrgzqci7nggcdbgloq",
       "indexes": {
-        "price": [
+        "body.price": [
           "exact",
           "sort"
         ]
@@ -3215,7 +3358,6 @@
       "definition": {
         "name": "card",
         "storage": "regular",
-        "closed": false,
         "types": {
           "link": {
             "type": "object",
@@ -3234,128 +3376,17 @@
             ]
           }
         },
-        "fields": {
-          "content": {
-            "type": "string",
-            "max": 10000,
-            "index": [
-              "text"
-            ]
-          },
-          "attachment": {
-            "type": "union",
-            "tag": "variant",
-            "index": [
-              "exact"
-            ],
-            "variants": {
-              "image": {
-                "type": "object",
-                "fields": {
-                  "url": {
-                    "type": "url",
-                    "max": 2048,
-                    "index": [
-                      "exact"
-                    ]
-                  },
-                  "alt": {
-                    "type": "string",
-                    "max": 4000
-                  }
-                },
-                "required": [
-                  "url"
-                ]
-              },
-              "video": {
-                "type": "object",
-                "fields": {
-                  "url": {
-                    "type": "url",
-                    "max": 2048,
-                    "index": [
-                      "exact"
-                    ]
-                  },
-                  "durationMs": {
-                    "type": "integer",
-                    "min": 0
-                  }
-                },
-                "required": [
-                  "url"
-                ]
-              },
-              "poll": {
-                "type": "object",
-                "fields": {
-                  "options": {
-                    "type": "array",
-                    "of": {
-                      "type": "string",
-                      "max": 100
-                    },
-                    "min": 2,
-                    "max": 10
-                  }
-                },
-                "required": [
-                  "options"
-                ]
-              },
-              "link": {
-                "type": "ref",
-                "to": "link"
-              }
-            }
-          },
-          "price": {
-            "type": "union",
-            "index": [
-              "exact"
-            ],
-            "variants": {
-              "amount": {
-                "type": "integer",
-                "min": 0
-              },
-              "free": {
-                "type": "string",
-                "values": [
-                  "free"
-                ]
-              }
-            }
-          },
-          "embed": {
-            "type": "union",
-            "tag": "variant",
-            "closed": false,
-            "index": [
-              "exact"
-            ],
-            "variants": {
-              "record": {
-                "type": "object",
-                "fields": {
-                  "id": {
-                    "type": "id",
-                    "index": [
-                      "exact"
-                    ]
-                  }
-                },
-                "required": [
-                  "id"
-                ]
-              }
-            }
-          },
-          "media": {
-            "type": "array",
-            "max": 4,
-            "of": {
+        "body": {
+          "type": "object",
+          "fields": {
+            "content": {
+              "type": "string",
+              "max": 10000,
+              "index": [
+                "text"
+              ]
+            },
+            "attachment": {
               "type": "union",
               "tag": "variant",
               "index": [
@@ -3371,6 +3402,10 @@
                       "index": [
                         "exact"
                       ]
+                    },
+                    "alt": {
+                      "type": "string",
+                      "max": 4000
                     }
                   },
                   "required": [
@@ -3395,68 +3430,179 @@
                   "required": [
                     "url"
                   ]
-                }
-              }
-            }
-          },
-          "labels": {
-            "type": "array",
-            "max": 8,
-            "index": [
-              "exact"
-            ],
-            "of": {
-              "type": "union",
-              "variants": {
-                "word": {
-                  "type": "string",
-                  "max": 64
                 },
-                "number": {
-                  "type": "integer"
+                "poll": {
+                  "type": "object",
+                  "fields": {
+                    "options": {
+                      "type": "array",
+                      "of": {
+                        "type": "string",
+                        "max": 100
+                      },
+                      "min": 2,
+                      "max": 10
+                    }
+                  },
+                  "required": [
+                    "options"
+                  ]
+                },
+                "link": {
+                  "type": "ref",
+                  "to": "link"
+                }
+              }
+            },
+            "price": {
+              "type": "union",
+              "index": [
+                "exact"
+              ],
+              "variants": {
+                "amount": {
+                  "type": "integer",
+                  "min": 0
+                },
+                "free": {
+                  "type": "string",
+                  "values": [
+                    "free"
+                  ]
+                }
+              }
+            },
+            "embed": {
+              "type": "union",
+              "tag": "variant",
+              "closed": false,
+              "index": [
+                "exact"
+              ],
+              "variants": {
+                "record": {
+                  "type": "object",
+                  "fields": {
+                    "id": {
+                      "type": "id",
+                      "index": [
+                        "exact"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ]
+                }
+              }
+            },
+            "media": {
+              "type": "array",
+              "max": 4,
+              "of": {
+                "type": "union",
+                "tag": "variant",
+                "index": [
+                  "exact"
+                ],
+                "variants": {
+                  "image": {
+                    "type": "object",
+                    "fields": {
+                      "url": {
+                        "type": "url",
+                        "max": 2048,
+                        "index": [
+                          "exact"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "url"
+                    ]
+                  },
+                  "video": {
+                    "type": "object",
+                    "fields": {
+                      "url": {
+                        "type": "url",
+                        "max": 2048,
+                        "index": [
+                          "exact"
+                        ]
+                      },
+                      "durationMs": {
+                        "type": "integer",
+                        "min": 0
+                      }
+                    },
+                    "required": [
+                      "url"
+                    ]
+                  }
+                }
+              }
+            },
+            "labels": {
+              "type": "array",
+              "max": 8,
+              "index": [
+                "exact"
+              ],
+              "of": {
+                "type": "union",
+                "variants": {
+                  "word": {
+                    "type": "string",
+                    "max": 64
+                  },
+                  "number": {
+                    "type": "integer"
+                  }
+                }
+              }
+            },
+            "extra": {
+              "type": "object",
+              "closed": false,
+              "fields": {
+                "source": {
+                  "type": "url",
+                  "max": 2048
                 }
               }
             }
           },
-          "extra": {
-            "type": "object",
-            "closed": false,
-            "fields": {
-              "source": {
-                "type": "url",
-                "max": 2048
-              }
-            }
-          }
+          "closed": false
         }
       },
-      "id": "bafkreiae4ogsmwwqbtduvshvl7dkitiddczytjhbeaqng6gksv4qu54lfy",
+      "id": "bafkreiem5cgmwlwnfx3t6e5dbb3lkxctrizj3lhdzknlmbtb3tv5ikjvay",
       "indexes": {
-        "content": [
+        "body.content": [
           "text"
         ],
-        "attachment.variant": [
+        "body.attachment.variant": [
           "exact"
         ],
-        "attachment.url": [
+        "body.attachment.url": [
           "exact"
         ],
-        "price": [
+        "body.price": [
           "exact"
         ],
-        "embed.variant": [
+        "body.embed.variant": [
           "exact"
         ],
-        "embed.id": [
+        "body.embed.id": [
           "exact"
         ],
-        "media.variant": [
+        "body.media.variant": [
           "exact"
         ],
-        "media.url": [
+        "body.media.url": [
           "exact"
         ],
-        "labels": [
+        "body.labels": [
           "exact"
         ]
       }
@@ -3468,29 +3614,32 @@
         "storage": "regular",
         "expires": "forbidden",
         "deleters": [],
-        "fields": {
-          "content": {
-            "type": "string",
-            "max": 1000,
-            "index": [
-              "text"
-            ]
-          },
-          "replaces": {
-            "type": "id",
-            "target": {
-              "space": "same"
+        "body": {
+          "type": "object",
+          "fields": {
+            "content": {
+              "type": "string",
+              "max": 1000,
+              "index": [
+                "text"
+              ]
             },
-            "deletes": true
-          }
-        },
-        "required": [
-          "content"
-        ]
+            "replaces": {
+              "type": "id",
+              "target": {
+                "space": "same"
+              },
+              "deletes": true
+            }
+          },
+          "required": [
+            "content"
+          ]
+        }
       },
-      "id": "bafkreibczchdgfrlkdljrktjcdiohkbk3ikoyt56b2miduevn54sfhxrcu",
+      "id": "bafkreibl5l7b75qkbz2xvu2arnzuwoeqeytzv5u5nru45xyhwernbj6bim",
       "indexes": {
-        "content": [
+        "body.content": [
           "text"
         ]
       }
@@ -3508,55 +3657,88 @@
         "readers": [
           "author"
         ],
-        "fields": {
-          "key": {
-            "type": "cid"
-          },
-          "notes": {
-            "type": "encrypted",
-            "key": "body.key",
-            "of": {
-              "type": "object",
-              "fields": {
-                "text": {
-                  "type": "string",
-                  "max": 10000
+        "body": {
+          "type": "object",
+          "fields": {
+            "key": {
+              "type": "cid"
+            },
+            "notes": {
+              "type": "encrypted",
+              "key": "body.key",
+              "of": {
+                "type": "object",
+                "fields": {
+                  "text": {
+                    "type": "string",
+                    "max": 10000
+                  },
+                  "color": {
+                    "type": "string"
+                  }
                 },
-                "color": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "text"
-              ],
-              "closed": false
+                "required": [
+                  "text"
+                ],
+                "closed": false
+              }
             }
-          }
-        },
-        "required": [
-          "key",
-          "notes"
-        ]
+          },
+          "required": [
+            "key",
+            "notes"
+          ]
+        }
       },
-      "id": "bafkreia3zrsgenhaohj47prmwkt6zqkvavjitraff32slokyilmzrhdhiq",
+      "id": "bafkreidf7zv7whgftxkhf7ovjihoowtqed5b2igzfn2swuueqveafx7uly",
       "indexes": {}
     }
   ],
   "invalid": [
     {
-      "name": "no fields",
+      "name": "no body",
       "definition": {
         "name": "example",
         "storage": "regular"
       },
-      "reason": "definition: missing fields"
+      "reason": "definition: missing body"
+    },
+    {
+      "name": "a body that isn't an object",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "map",
+          "of": {
+            "type": "string"
+          }
+        }
+      },
+      "reason": "definition.body: a body is an object, not a map"
+    },
+    {
+      "name": "fields outside the body",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "fields": {},
+        "body": {
+          "type": "object",
+          "fields": {}
+        }
+      },
+      "reason": "definition: unknown member fields"
     },
     {
       "name": "a name with an uppercase letter",
       "definition": {
         "name": "Example",
         "storage": "regular",
-        "fields": {}
+        "body": {
+          "type": "object",
+          "fields": {}
+        }
       },
       "reason": "definition.name: lowercase letters and digits, in words joined by single hyphens"
     },
@@ -3565,7 +3747,10 @@
       "definition": {
         "name": "two--words",
         "storage": "regular",
-        "fields": {}
+        "body": {
+          "type": "object",
+          "fields": {}
+        }
       },
       "reason": "definition.name: lowercase letters and digits, in words joined by single hyphens"
     },
@@ -3574,7 +3759,10 @@
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {},
+        "body": {
+          "type": "object",
+          "fields": {}
+        },
         "title": "Example"
       },
       "reason": "definition: unknown member title"
@@ -3584,7 +3772,10 @@
       "definition": {
         "name": "example",
         "storage": "replaceable",
-        "fields": {}
+        "body": {
+          "type": "object",
+          "fields": {}
+        }
       },
       "reason": "definition.storage: must be one of \"regular\", \"addressable\""
     },
@@ -3593,7 +3784,10 @@
       "definition": {
         "name": "example",
         "storage": "addressable",
-        "fields": {}
+        "body": {
+          "type": "object",
+          "fields": {}
+        }
       },
       "reason": "definition.slot: an addressable kind says what its slot holds"
     },
@@ -3602,7 +3796,10 @@
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {},
+        "body": {
+          "type": "object",
+          "fields": {}
+        },
         "slot": {
           "type": "string"
         }
@@ -3617,7 +3814,10 @@
         "slot": {
           "type": "integer"
         },
-        "fields": {}
+        "body": {
+          "type": "object",
+          "fields": {}
+        }
       },
       "reason": "definition.slot: a slot holds a string, an identity, an id, an address, a cid, not an integer"
     },
@@ -3626,92 +3826,113 @@
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "f": {
-            "type": "float"
+        "body": {
+          "type": "object",
+          "fields": {
+            "f": {
+              "type": "float"
+            }
           }
         }
       },
-      "reason": "definition.fields.f.type: must be one of \"string\", \"integer\", \"boolean\", \"timestamp\", \"identity\", \"id\", \"address\", \"cid\", \"key\", \"url\", \"base64url\", \"encrypted\", \"sealed\", \"array\", \"object\", \"map\", \"ref\", \"union\", \"filter\""
+      "reason": "definition.body.fields.f.type: must be one of \"string\", \"integer\", \"boolean\", \"timestamp\", \"identity\", \"id\", \"address\", \"cid\", \"key\", \"url\", \"base64url\", \"encrypted\", \"sealed\", \"array\", \"object\", \"map\", \"ref\", \"union\", \"filter\""
     },
     {
       "name": "a member its type doesn't take: max on a boolean",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "f": {
-            "type": "boolean",
-            "max": 1
+        "body": {
+          "type": "object",
+          "fields": {
+            "f": {
+              "type": "boolean",
+              "max": 1
+            }
           }
         }
       },
-      "reason": "definition.fields.f: a boolean takes no max"
+      "reason": "definition.body.fields.f: a boolean takes no max"
     },
     {
       "name": "values on an integer",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "f": {
-            "type": "integer",
-            "values": [
-              "1"
-            ]
+        "body": {
+          "type": "object",
+          "fields": {
+            "f": {
+              "type": "integer",
+              "values": [
+                "1"
+              ]
+            }
           }
         }
       },
-      "reason": "definition.fields.f: an integer takes no values"
+      "reason": "definition.body.fields.f: an integer takes no values"
     },
     {
       "name": "min greater than max",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "f": {
-            "type": "string",
-            "min": 3,
-            "max": 2
+        "body": {
+          "type": "object",
+          "fields": {
+            "f": {
+              "type": "string",
+              "min": 3,
+              "max": 2
+            }
           }
         }
       },
-      "reason": "definition.fields.f: min is greater than max"
+      "reason": "definition.body.fields.f: min is greater than max"
     },
     {
       "name": "an array without of",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "f": {
-            "type": "array"
+        "body": {
+          "type": "object",
+          "fields": {
+            "f": {
+              "type": "array"
+            }
           }
         }
       },
-      "reason": "definition.fields.f: an array needs of"
+      "reason": "definition.body.fields.f: an array needs of"
     },
     {
       "name": "a ref to a type not in types",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "f": {
-            "type": "ref",
-            "to": "node"
+        "body": {
+          "type": "object",
+          "fields": {
+            "f": {
+              "type": "ref",
+              "to": "node"
+            }
           }
         }
       },
-      "reason": "definition.fields.f: no type named \"node\" in types"
+      "reason": "definition.body.fields.f: no type named \"node\" in types"
     },
     {
       "name": "a named type that is only a ref",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {},
+        "body": {
+          "type": "object",
+          "fields": {}
+        },
         "types": {
           "a": {
             "type": "ref",
@@ -3726,56 +3947,292 @@
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "a": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "b"
-        ]
+        "body": {
+          "type": "object",
+          "fields": {
+            "a": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "b"
+          ]
+        }
       },
-      "reason": "definition.required: b is not in fields"
+      "reason": "definition.body: required names b, which is not in its fields"
     },
     {
       "name": "an object type's required naming a member not in its fields",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "o": {
-            "type": "object",
-            "fields": {},
-            "required": [
-              "a"
-            ]
+        "body": {
+          "type": "object",
+          "fields": {
+            "o": {
+              "type": "object",
+              "fields": {},
+              "required": [
+                "a"
+              ]
+            }
           }
         }
       },
-      "reason": "definition.fields.o: required names a, which is not in its fields"
+      "reason": "definition.body.fields.o: required names a, which is not in its fields"
+    },
+    {
+      "name": "requiredAny naming a field not in fields",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {
+            "a": {
+              "type": "string"
+            }
+          },
+          "requiredAny": [
+            [
+              "a",
+              "b"
+            ]
+          ]
+        }
+      },
+      "reason": "definition.body: requiredAny names b, which is not in its fields"
+    },
+    {
+      "name": "requiredAny with a group of one, which required is for",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {
+            "a": {
+              "type": "string"
+            }
+          },
+          "requiredAny": [
+            [
+              "a"
+            ]
+          ]
+        }
+      },
+      "reason": "definition.body.requiredAny[0]: must have at least 2 elements"
     },
     {
       "name": "scope naming a field that isn't a string or a url",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "n": {
-            "type": "integer"
+        "body": {
+          "type": "object",
+          "fields": {
+            "n": {
+              "type": "integer"
+            }
           }
         },
         "scope": [
-          "n"
+          "body.n"
         ]
       },
-      "reason": "definition.scope: n is not a field of type string or url"
+      "reason": "definition.scope: body.n is neither slot nor body. and a field of type string or url"
+    },
+    {
+      "name": "scope naming a field without body.",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {
+            "relay": {
+              "type": "url"
+            }
+          }
+        },
+        "scope": [
+          "relay"
+        ]
+      },
+      "reason": "definition.scope: relay is neither slot nor body. and a field of type string or url"
+    },
+    {
+      "name": "scope naming the slot in a regular kind",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {}
+        },
+        "scope": [
+          "slot"
+        ]
+      },
+      "reason": "definition.scope: a regular kind has no slot"
+    },
+    {
+      "name": "from naming a field without body.",
+      "definition": {
+        "name": "example",
+        "storage": "addressable",
+        "body": {
+          "type": "object",
+          "fields": {
+            "a": {
+              "type": "string"
+            }
+          }
+        },
+        "slot": {
+          "type": "cid",
+          "from": [
+            "a"
+          ]
+        }
+      },
+      "reason": "definition.slot.from: a is neither author, space nor body. and a field"
+    },
+    {
+      "name": "from naming a field not in fields",
+      "definition": {
+        "name": "example",
+        "storage": "addressable",
+        "body": {
+          "type": "object",
+          "fields": {
+            "a": {
+              "type": "string"
+            }
+          }
+        },
+        "slot": {
+          "type": "cid",
+          "from": [
+            "author",
+            "body.b"
+          ]
+        }
+      },
+      "reason": "definition.slot.from: body.b is neither author, space nor body. and a field"
+    },
+    {
+      "name": "from naming the slot itself",
+      "definition": {
+        "name": "example",
+        "storage": "addressable",
+        "body": {
+          "type": "object",
+          "fields": {}
+        },
+        "slot": {
+          "type": "cid",
+          "from": [
+            "slot"
+          ]
+        }
+      },
+      "reason": "definition.slot.from: slot is neither author, space nor body. and a field"
+    },
+    {
+      "name": "from naming the space in a kind with space self, whose space is its own address",
+      "definition": {
+        "name": "example",
+        "storage": "addressable",
+        "body": {
+          "type": "object",
+          "fields": {}
+        },
+        "space": "self",
+        "slot": {
+          "type": "cid",
+          "from": [
+            "space"
+          ]
+        }
+      },
+      "reason": "definition.slot.from: not space in a kind with space self"
+    },
+    {
+      "name": "a role that isn't in an array",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {
+            "k": {
+              "type": "key",
+              "role": "signing"
+            }
+          }
+        }
+      },
+      "reason": "definition.body.fields.k.role: must be an array"
+    },
+    {
+      "name": "a target by whom a string field names",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {
+            "note": {
+              "type": "string"
+            },
+            "a": {
+              "type": "address",
+              "target": {
+                "author": [
+                  "body.note"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "reason": "definition.body.fields.a.target.author: body.note is not of type identity, or an array of them"
+    },
+    {
+      "name": "a target by whom a slot of another type names",
+      "definition": {
+        "name": "example",
+        "storage": "addressable",
+        "body": {
+          "type": "object",
+          "fields": {
+            "a": {
+              "type": "address",
+              "target": {
+                "author": [
+                  "slot"
+                ]
+              }
+            }
+          }
+        },
+        "slot": {
+          "type": "string"
+        }
+      },
+      "reason": "definition.body.fields.a.target.author: slot is not of type identity, or an array of them"
     },
     {
       "name": "confirm that is false, not absent",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {},
+        "body": {
+          "type": "object",
+          "fields": {}
+        },
         "confirm": false
       },
       "reason": "definition.confirm: only true"
@@ -3785,7 +4242,10 @@
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {},
+        "body": {
+          "type": "object",
+          "fields": {}
+        },
         "expires": "forbidden",
         "maxLifetime": 60
       },
@@ -3800,7 +4260,10 @@
           "type": "string"
         },
         "editable": false,
-        "fields": {}
+        "body": {
+          "type": "object",
+          "fields": {}
+        }
       },
       "reason": "definition: unknown member editable"
     },
@@ -3809,7 +4272,10 @@
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {},
+        "body": {
+          "type": "object",
+          "fields": {}
+        },
         "publish": "no"
       },
       "reason": "definition.publish: must be one of \"store\", \"pass\", \"refuse\""
@@ -3819,7 +4285,10 @@
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {},
+        "body": {
+          "type": "object",
+          "fields": {}
+        },
         "store": false
       },
       "reason": "definition: unknown member store"
@@ -3829,174 +4298,12 @@
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "o": {
-            "type": "object",
-            "fields": {},
-            "index": [
-              "exact"
-            ]
-          }
-        }
-      },
-      "reason": "definition.fields.o: exact indexes string, integer, boolean, timestamp, identity, id, address, cid, key, url and arrays of them"
-    },
-    {
-      "name": "exact on an array of arrays",
-      "definition": {
-        "name": "example",
-        "storage": "regular",
-        "fields": {
-          "a": {
-            "type": "array",
-            "of": {
-              "type": "array",
-              "of": {
-                "type": "string"
-              }
-            },
-            "index": [
-              "exact"
-            ]
-          }
-        }
-      },
-      "reason": "definition.fields.a: exact indexes string, integer, boolean, timestamp, identity, id, address, cid, key, url and arrays of them"
-    },
-    {
-      "name": "exact on base64url",
-      "definition": {
-        "name": "example",
-        "storage": "regular",
-        "fields": {
-          "b": {
-            "type": "base64url",
-            "index": [
-              "exact"
-            ]
-          }
-        }
-      },
-      "reason": "definition.fields.b: exact indexes string, integer, boolean, timestamp, identity, id, address, cid, key, url and arrays of them"
-    },
-    {
-      "name": "text on an integer",
-      "definition": {
-        "name": "example",
-        "storage": "regular",
-        "fields": {
-          "n": {
-            "type": "integer",
-            "index": [
-              "text"
-            ]
-          }
-        }
-      },
-      "reason": "definition.fields.n: text indexes strings and arrays of strings"
-    },
-    {
-      "name": "sort on an array, which holds several values",
-      "definition": {
-        "name": "example",
-        "storage": "regular",
-        "fields": {
-          "a": {
-            "type": "array",
-            "of": {
-              "type": "integer"
-            },
-            "index": [
-              "sort"
-            ]
-          }
-        }
-      },
-      "reason": "definition.fields.a: sort indexes one value of string, integer, timestamp, identity, id, address, cid, key, url, not an array"
-    },
-    {
-      "name": "sort on a field of the objects in an array",
-      "definition": {
-        "name": "example",
-        "storage": "regular",
-        "fields": {
-          "a": {
-            "type": "array",
-            "of": {
+        "body": {
+          "type": "object",
+          "fields": {
+            "o": {
               "type": "object",
-              "fields": {
-                "n": {
-                  "type": "integer",
-                  "index": [
-                    "sort"
-                  ]
-                }
-              }
-            }
-          }
-        }
-      },
-      "reason": "definition.fields.a.of.fields.n: sort indexes a path with one value, not one through an array"
-    },
-    {
-      "name": "sort on a boolean",
-      "definition": {
-        "name": "example",
-        "storage": "regular",
-        "fields": {
-          "b": {
-            "type": "boolean",
-            "index": [
-              "sort"
-            ]
-          }
-        }
-      },
-      "reason": "definition.fields.b: sort indexes one value of string, integer, timestamp, identity, id, address, cid, key, url, not a boolean"
-    },
-    {
-      "name": "a mode that isn't a lowercase word",
-      "definition": {
-        "name": "example",
-        "storage": "regular",
-        "fields": {
-          "s": {
-            "type": "string",
-            "index": [
-              "Geo"
-            ]
-          }
-        }
-      },
-      "reason": "definition.fields.s: modes are lowercase words, not \"Geo\""
-    },
-    {
-      "name": "a mode twice",
-      "definition": {
-        "name": "example",
-        "storage": "regular",
-        "fields": {
-          "s": {
-            "type": "string",
-            "index": [
-              "text",
-              "text"
-            ]
-          }
-        }
-      },
-      "reason": "definition.fields.s.index: has an element twice"
-    },
-    {
-      "name": "index on an array's of",
-      "definition": {
-        "name": "example",
-        "storage": "regular",
-        "fields": {
-          "a": {
-            "type": "array",
-            "of": {
-              "type": "string",
+              "fields": {},
               "index": [
                 "exact"
               ]
@@ -4004,41 +4311,239 @@
           }
         }
       },
-      "reason": "definition.fields.a.of: only the type of a field or an object's member, or a tagged union an array holds, on a path that a query can reach, takes index"
+      "reason": "definition.body.fields.o: exact indexes string, integer, boolean, timestamp, identity, id, address, cid, key, url and arrays of them"
     },
     {
-      "name": "index inside a map, which paths don't reach",
+      "name": "exact on an array of arrays",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "m": {
-            "type": "map",
-            "of": {
-              "type": "object",
-              "fields": {
-                "a": {
-                  "type": "string",
-                  "index": [
-                    "exact"
-                  ]
+        "body": {
+          "type": "object",
+          "fields": {
+            "a": {
+              "type": "array",
+              "of": {
+                "type": "array",
+                "of": {
+                  "type": "string"
+                }
+              },
+              "index": [
+                "exact"
+              ]
+            }
+          }
+        }
+      },
+      "reason": "definition.body.fields.a: exact indexes string, integer, boolean, timestamp, identity, id, address, cid, key, url and arrays of them"
+    },
+    {
+      "name": "exact on base64url",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {
+            "b": {
+              "type": "base64url",
+              "index": [
+                "exact"
+              ]
+            }
+          }
+        }
+      },
+      "reason": "definition.body.fields.b: exact indexes string, integer, boolean, timestamp, identity, id, address, cid, key, url and arrays of them"
+    },
+    {
+      "name": "text on an integer",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {
+            "n": {
+              "type": "integer",
+              "index": [
+                "text"
+              ]
+            }
+          }
+        }
+      },
+      "reason": "definition.body.fields.n: text indexes strings and arrays of strings"
+    },
+    {
+      "name": "sort on an array, which holds several values",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {
+            "a": {
+              "type": "array",
+              "of": {
+                "type": "integer"
+              },
+              "index": [
+                "sort"
+              ]
+            }
+          }
+        }
+      },
+      "reason": "definition.body.fields.a: sort indexes one value of string, integer, timestamp, identity, id, address, cid, key, url, not an array"
+    },
+    {
+      "name": "sort on a field of the objects in an array",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {
+            "a": {
+              "type": "array",
+              "of": {
+                "type": "object",
+                "fields": {
+                  "n": {
+                    "type": "integer",
+                    "index": [
+                      "sort"
+                    ]
+                  }
                 }
               }
             }
           }
         }
       },
-      "reason": "definition.fields.m.of.fields.a: only the type of a field or an object's member, or a tagged union an array holds, on a path that a query can reach, takes index"
+      "reason": "definition.body.fields.a.of.fields.n: sort indexes a path with one value, not one through an array"
+    },
+    {
+      "name": "sort on a boolean",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {
+            "b": {
+              "type": "boolean",
+              "index": [
+                "sort"
+              ]
+            }
+          }
+        }
+      },
+      "reason": "definition.body.fields.b: sort indexes one value of string, integer, timestamp, identity, id, address, cid, key, url, not a boolean"
+    },
+    {
+      "name": "a mode that isn't a lowercase word",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {
+            "s": {
+              "type": "string",
+              "index": [
+                "Geo"
+              ]
+            }
+          }
+        }
+      },
+      "reason": "definition.body.fields.s: modes are lowercase words, not \"Geo\""
+    },
+    {
+      "name": "a mode twice",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {
+            "s": {
+              "type": "string",
+              "index": [
+                "text",
+                "text"
+              ]
+            }
+          }
+        }
+      },
+      "reason": "definition.body.fields.s.index: has an element twice"
+    },
+    {
+      "name": "index on an array's of",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {
+            "a": {
+              "type": "array",
+              "of": {
+                "type": "string",
+                "index": [
+                  "exact"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "reason": "definition.body.fields.a.of: only the type of a field or an object's member, or a tagged union an array holds, on a path that a query can reach, takes index"
+    },
+    {
+      "name": "index inside a map, which paths don't reach",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {
+            "m": {
+              "type": "map",
+              "of": {
+                "type": "object",
+                "fields": {
+                  "a": {
+                    "type": "string",
+                    "index": [
+                      "exact"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "reason": "definition.body.fields.m.of.fields.a: only the type of a field or an object's member, or a tagged union an array holds, on a path that a query can reach, takes index"
     },
     {
       "name": "index on a named type",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "r": {
-            "type": "ref",
-            "to": "t"
+        "body": {
+          "type": "object",
+          "fields": {
+            "r": {
+              "type": "ref",
+              "to": "t"
+            }
           }
         },
         "types": {
@@ -4063,7 +4568,10 @@
             "exact"
           ]
         },
-        "fields": {}
+        "body": {
+          "type": "object",
+          "fields": {}
+        }
       },
       "reason": "definition.slot: only the type of a field or an object's member, or a tagged union an array holds, on a path that a query can reach, takes index"
     },
@@ -4072,204 +4580,207 @@
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "f0": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f1": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f2": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f3": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f4": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f5": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f6": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f7": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f8": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f9": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f10": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f11": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f12": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f13": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f14": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f15": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f16": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f17": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f18": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f19": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f20": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f21": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f22": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f23": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f24": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f25": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f26": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f27": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f28": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f29": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f30": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f31": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
-          },
-          "f32": {
-            "type": "string",
-            "index": [
-              "exact"
-            ]
+        "body": {
+          "type": "object",
+          "fields": {
+            "f0": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f1": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f2": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f3": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f4": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f5": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f6": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f7": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f8": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f9": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f10": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f11": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f12": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f13": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f14": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f15": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f16": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f17": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f18": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f19": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f20": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f21": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f22": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f23": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f24": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f25": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f26": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f27": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f28": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f29": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f30": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f31": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            },
+            "f32": {
+              "type": "string",
+              "index": [
+                "exact"
+              ]
+            }
           }
         }
       },
@@ -4280,70 +4791,85 @@
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "u": {
-            "type": "url",
-            "pattern": "https://.*"
+        "body": {
+          "type": "object",
+          "fields": {
+            "u": {
+              "type": "url",
+              "pattern": "https://.*"
+            }
           }
         }
       },
-      "reason": "definition.fields.u: a url takes no pattern"
+      "reason": "definition.body.fields.u: a url takes no pattern"
     },
     {
       "name": "a pattern with \\d, which isn't an I-Regexp",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "s": {
-            "type": "string",
-            "pattern": "\\d+"
+        "body": {
+          "type": "object",
+          "fields": {
+            "s": {
+              "type": "string",
+              "pattern": "\\d+"
+            }
           }
         }
       },
-      "reason": "definition.fields.s.pattern: \\d isn't an I-Regexp escape at character 2"
+      "reason": "definition.body.fields.s.pattern: \\d isn't an I-Regexp escape at character 2"
     },
     {
       "name": "a pattern with a range quantifier inside another",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "s": {
-            "type": "string",
-            "pattern": "([0-9]{3}-){2}"
+        "body": {
+          "type": "object",
+          "fields": {
+            "s": {
+              "type": "string",
+              "pattern": "([0-9]{3}-){2}"
+            }
           }
         }
       },
-      "reason": "definition.fields.s.pattern: a range quantifier can't quantify one inside it at character 12"
+      "reason": "definition.body.fields.s.pattern: a range quantifier can't quantify one inside it at character 12"
     },
     {
       "name": "a pattern of more than 256 atoms, written out",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "s": {
-            "type": "string",
-            "pattern": "[a-z]{1,128}-[a-z]{1,128}"
+        "body": {
+          "type": "object",
+          "fields": {
+            "s": {
+              "type": "string",
+              "pattern": "[a-z]{1,128}-[a-z]{1,128}"
+            }
           }
         }
       },
-      "reason": "definition.fields.s.pattern: written out, it has 257 atoms, more than 256"
+      "reason": "definition.body.fields.s.pattern: written out, it has 257 atoms, more than 256"
     },
     {
       "name": "a pattern of [^]",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "s": {
-            "type": "string",
-            "pattern": "[^]"
+        "body": {
+          "type": "object",
+          "fields": {
+            "s": {
+              "type": "string",
+              "pattern": "[^]"
+            }
           }
         }
       },
-      "reason": "definition.fields.s.pattern: [^] isn't allowed at character 2"
+      "reason": "definition.body.fields.s.pattern: [^] isn't allowed at character 2"
     },
     {
       "name": "a slot whose pattern doesn't parse",
@@ -4354,7 +4880,10 @@
           "type": "string",
           "pattern": "(a"
         },
-        "fields": {}
+        "body": {
+          "type": "object",
+          "fields": {}
+        }
       },
       "reason": "definition.slot.pattern: expected \")\", found the end at character 3"
     },
@@ -4363,121 +4892,145 @@
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "f": {
-            "type": "filter",
-            "index": [
-              "exact"
-            ]
+        "body": {
+          "type": "object",
+          "fields": {
+            "f": {
+              "type": "filter",
+              "index": [
+                "exact"
+              ]
+            }
           }
         }
       },
-      "reason": "definition.fields.f: exact indexes string, integer, boolean, timestamp, identity, id, address, cid, key, url and arrays of them"
+      "reason": "definition.body.fields.f: exact indexes string, integer, boolean, timestamp, identity, id, address, cid, key, url and arrays of them"
     },
     {
       "name": "closed on a string",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "s": {
-            "type": "string",
-            "closed": false
+        "body": {
+          "type": "object",
+          "fields": {
+            "s": {
+              "type": "string",
+              "closed": false
+            }
           }
         }
       },
-      "reason": "definition.fields.s: a string takes no closed"
+      "reason": "definition.body.fields.s: a string takes no closed"
     },
     {
       "name": "closed on a map, which is open already",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "m": {
-            "type": "map",
-            "of": {
-              "type": "string"
-            },
-            "closed": false
+        "body": {
+          "type": "object",
+          "fields": {
+            "m": {
+              "type": "map",
+              "of": {
+                "type": "string"
+              },
+              "closed": false
+            }
           }
         }
       },
-      "reason": "definition.fields.m: a map takes no closed"
+      "reason": "definition.body.fields.m: a map takes no closed"
     },
     {
       "name": "closed that isn't a boolean",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {},
-        "closed": "no"
+        "body": {
+          "type": "object",
+          "fields": {},
+          "closed": "no"
+        }
       },
-      "reason": "definition.closed: must be true or false"
+      "reason": "definition.body.closed: must be true or false"
     },
     {
       "name": "a union without variants",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "u": {
-            "type": "union",
-            "tag": "variant"
+        "body": {
+          "type": "object",
+          "fields": {
+            "u": {
+              "type": "union",
+              "tag": "variant"
+            }
           }
         }
       },
-      "reason": "definition.fields.u: a union needs variants"
+      "reason": "definition.body.fields.u: a union needs variants"
     },
     {
       "name": "a union with no variants",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "u": {
-            "type": "union",
-            "tag": "variant",
-            "variants": {}
+        "body": {
+          "type": "object",
+          "fields": {
+            "u": {
+              "type": "union",
+              "tag": "variant",
+              "variants": {}
+            }
           }
         }
       },
-      "reason": "definition.fields.u: a union has at least one variant"
+      "reason": "definition.body.fields.u: a union has at least one variant"
     },
     {
       "name": "a tagged union with a variant that isn't an object",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "u": {
-            "type": "union",
-            "tag": "variant",
-            "variants": {
-              "n": {
-                "type": "integer"
+        "body": {
+          "type": "object",
+          "fields": {
+            "u": {
+              "type": "union",
+              "tag": "variant",
+              "variants": {
+                "n": {
+                  "type": "integer"
+                }
               }
             }
           }
         }
       },
-      "reason": "definition.fields.u.variants.n: a tagged union's variants are objects, or refs to named objects"
+      "reason": "definition.body.fields.u.variants.n: a tagged union's variants are objects, or refs to named objects"
     },
     {
       "name": "a tagged union with a variant that names its tag",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "u": {
-            "type": "union",
-            "tag": "variant",
-            "variants": {
-              "a": {
-                "type": "object",
-                "fields": {
-                  "variant": {
-                    "type": "string"
+        "body": {
+          "type": "object",
+          "fields": {
+            "u": {
+              "type": "union",
+              "tag": "variant",
+              "variants": {
+                "a": {
+                  "type": "object",
+                  "fields": {
+                    "variant": {
+                      "type": "string"
+                    }
                   }
                 }
               }
@@ -4485,64 +5038,206 @@
           }
         }
       },
-      "reason": "definition.fields.u.variants.a: names variant, which is the union's tag"
+      "reason": "definition.body.fields.u.variants.a: names variant, which is the union's tag"
     },
     {
       "name": "a tag that isn't a member name",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "u": {
-            "type": "union",
-            "tag": "the-variant",
-            "variants": {
-              "a": {
-                "type": "object",
-                "fields": {}
+        "body": {
+          "type": "object",
+          "fields": {
+            "u": {
+              "type": "union",
+              "tag": "the-variant",
+              "variants": {
+                "a": {
+                  "type": "object",
+                  "fields": {}
+                }
               }
             }
           }
         }
       },
-      "reason": "definition.fields.u.tag: a member name, a lowercase letter, then letters and digits"
+      "reason": "definition.body.fields.u.tag: a member name, a lowercase letter, then letters and digits"
     },
     {
       "name": "an untagged union with two variants that are strings",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "u": {
-            "type": "union",
-            "variants": {
-              "s": {
-                "type": "string"
-              },
-              "u": {
-                "type": "url"
+        "body": {
+          "type": "object",
+          "fields": {
+            "u": {
+              "type": "union",
+              "variants": {
+                "s": {
+                  "type": "string"
+                },
+                "u": {
+                  "type": "url"
+                }
               }
             }
           }
         }
       },
-      "reason": "definition.fields.u.variants.u: holds a string, as s does, so without a tag nothing tells them apart"
+      "reason": "definition.body.fields.u.variants.u: holds a string, as s does, so without a tag nothing tells them apart"
     },
     {
       "name": "an untagged union with an untagged union as a variant",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "u": {
-            "type": "union",
-            "variants": {
-              "n": {
-                "type": "integer"
-              },
-              "v": {
+        "body": {
+          "type": "object",
+          "fields": {
+            "u": {
+              "type": "union",
+              "variants": {
+                "n": {
+                  "type": "integer"
+                },
+                "v": {
+                  "type": "union",
+                  "variants": {
+                    "s": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "reason": "definition.body.fields.u.variants.v: an untagged union's variants are no untagged unions"
+    },
+    {
+      "name": "closed on an untagged union",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {
+            "u": {
+              "type": "union",
+              "closed": false,
+              "variants": {
+                "n": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      },
+      "reason": "definition.body.fields.u: only a tagged union takes closed"
+    },
+    {
+      "name": "sort on an untagged union",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {
+            "u": {
+              "type": "union",
+              "index": [
+                "sort"
+              ],
+              "variants": {
+                "n": {
+                  "type": "integer"
+                },
+                "s": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "reason": "definition.body.fields.u: sort indexes one type, not an untagged union"
+    },
+    {
+      "name": "text on an untagged union with an integer variant",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {
+            "u": {
+              "type": "union",
+              "index": [
+                "text"
+              ],
+              "variants": {
+                "n": {
+                  "type": "integer"
+                },
+                "s": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "reason": "definition.body.fields.u.variants.n: text indexes strings and arrays of strings"
+    },
+    {
+      "name": "index on a variant",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {
+            "u": {
+              "type": "union",
+              "variants": {
+                "n": {
+                  "type": "integer",
+                  "index": [
+                    "exact"
+                  ]
+                },
+                "s": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "reason": "definition.body.fields.u.variants.n: only the type of a field or an object's member, or a tagged union an array holds, on a path that a query can reach, takes index"
+    },
+    {
+      "name": "index on an untagged union that is an array's of, rather than on the array",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {
+            "a": {
+              "type": "array",
+              "of": {
                 "type": "union",
+                "index": [
+                  "exact"
+                ],
                 "variants": {
+                  "n": {
+                    "type": "integer"
+                  },
                   "s": {
                     "type": "string"
                   }
@@ -4552,146 +5247,61 @@
           }
         }
       },
-      "reason": "definition.fields.u.variants.v: an untagged union's variants are no untagged unions"
-    },
-    {
-      "name": "closed on an untagged union",
-      "definition": {
-        "name": "example",
-        "storage": "regular",
-        "fields": {
-          "u": {
-            "type": "union",
-            "closed": false,
-            "variants": {
-              "n": {
-                "type": "integer"
-              }
-            }
-          }
-        }
-      },
-      "reason": "definition.fields.u: only a tagged union takes closed"
-    },
-    {
-      "name": "sort on an untagged union",
-      "definition": {
-        "name": "example",
-        "storage": "regular",
-        "fields": {
-          "u": {
-            "type": "union",
-            "index": [
-              "sort"
-            ],
-            "variants": {
-              "n": {
-                "type": "integer"
-              },
-              "s": {
-                "type": "string"
-              }
-            }
-          }
-        }
-      },
-      "reason": "definition.fields.u: sort indexes one type, not an untagged union"
-    },
-    {
-      "name": "text on an untagged union with an integer variant",
-      "definition": {
-        "name": "example",
-        "storage": "regular",
-        "fields": {
-          "u": {
-            "type": "union",
-            "index": [
-              "text"
-            ],
-            "variants": {
-              "n": {
-                "type": "integer"
-              },
-              "s": {
-                "type": "string"
-              }
-            }
-          }
-        }
-      },
-      "reason": "definition.fields.u.variants.n: text indexes strings and arrays of strings"
-    },
-    {
-      "name": "index on a variant",
-      "definition": {
-        "name": "example",
-        "storage": "regular",
-        "fields": {
-          "u": {
-            "type": "union",
-            "variants": {
-              "n": {
-                "type": "integer",
-                "index": [
-                  "exact"
-                ]
-              },
-              "s": {
-                "type": "string"
-              }
-            }
-          }
-        }
-      },
-      "reason": "definition.fields.u.variants.n: only the type of a field or an object's member, or a tagged union an array holds, on a path that a query can reach, takes index"
-    },
-    {
-      "name": "index on an untagged union that is an array's of, rather than on the array",
-      "definition": {
-        "name": "example",
-        "storage": "regular",
-        "fields": {
-          "a": {
-            "type": "array",
-            "of": {
-              "type": "union",
-              "index": [
-                "exact"
-              ],
-              "variants": {
-                "n": {
-                  "type": "integer"
-                },
-                "s": {
-                  "type": "string"
-                }
-              }
-            }
-          }
-        }
-      },
-      "reason": "definition.fields.a.of: only the type of a field or an object's member, or a tagged union an array holds, on a path that a query can reach, takes index"
+      "reason": "definition.body.fields.a.of: only the type of a field or an object's member, or a tagged union an array holds, on a path that a query can reach, takes index"
     },
     {
       "name": "exact on an array of an untagged union with an array variant",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "a": {
-            "type": "array",
-            "index": [
-              "exact"
-            ],
-            "of": {
-              "type": "union",
-              "variants": {
-                "n": {
-                  "type": "integer"
-                },
-                "l": {
-                  "type": "array",
-                  "of": {
+        "body": {
+          "type": "object",
+          "fields": {
+            "a": {
+              "type": "array",
+              "index": [
+                "exact"
+              ],
+              "of": {
+                "type": "union",
+                "variants": {
+                  "n": {
+                    "type": "integer"
+                  },
+                  "l": {
+                    "type": "array",
+                    "of": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "reason": "definition.body.fields.a: exact indexes an array's elements, not arrays in it"
+    },
+    {
+      "name": "sort on an array of an untagged union",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {
+            "a": {
+              "type": "array",
+              "index": [
+                "sort"
+              ],
+              "of": {
+                "type": "union",
+                "variants": {
+                  "n": {
+                    "type": "integer"
+                  },
+                  "s": {
                     "type": "string"
                   }
                 }
@@ -4700,87 +5310,66 @@
           }
         }
       },
-      "reason": "definition.fields.a: exact indexes an array's elements, not arrays in it"
-    },
-    {
-      "name": "sort on an array of an untagged union",
-      "definition": {
-        "name": "example",
-        "storage": "regular",
-        "fields": {
-          "a": {
-            "type": "array",
-            "index": [
-              "sort"
-            ],
-            "of": {
-              "type": "union",
-              "variants": {
-                "n": {
-                  "type": "integer"
-                },
-                "s": {
-                  "type": "string"
-                }
-              }
-            }
-          }
-        }
-      },
-      "reason": "definition.fields.a: sort indexes a path with one value, not one through an array"
+      "reason": "definition.body.fields.a: sort indexes a path with one value, not one through an array"
     },
     {
       "name": "sort on a tagged union that is an array's of",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "a": {
-            "type": "array",
-            "of": {
-              "type": "union",
-              "tag": "variant",
-              "index": [
-                "sort"
-              ],
-              "variants": {
-                "x": {
-                  "type": "object",
-                  "fields": {}
+        "body": {
+          "type": "object",
+          "fields": {
+            "a": {
+              "type": "array",
+              "of": {
+                "type": "union",
+                "tag": "variant",
+                "index": [
+                  "sort"
+                ],
+                "variants": {
+                  "x": {
+                    "type": "object",
+                    "fields": {}
+                  }
                 }
               }
             }
           }
         }
       },
-      "reason": "definition.fields.a.of: sort indexes a path with one value, not one through an array"
+      "reason": "definition.body.fields.a.of: sort indexes a path with one value, not one through an array"
     },
     {
       "name": "a path indexed in one variant and not in another",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "u": {
-            "type": "union",
-            "tag": "variant",
-            "variants": {
-              "a": {
-                "type": "object",
-                "fields": {
-                  "url": {
-                    "type": "url",
-                    "index": [
-                      "exact"
-                    ]
+        "body": {
+          "type": "object",
+          "fields": {
+            "u": {
+              "type": "union",
+              "tag": "variant",
+              "variants": {
+                "a": {
+                  "type": "object",
+                  "fields": {
+                    "url": {
+                      "type": "url",
+                      "index": [
+                        "exact"
+                      ]
+                    }
                   }
-                }
-              },
-              "b": {
-                "type": "object",
-                "fields": {
-                  "url": {
-                    "type": "url"
+                },
+                "b": {
+                  "type": "object",
+                  "fields": {
+                    "url": {
+                      "type": "url"
+                    }
                   }
                 }
               }
@@ -4788,37 +5377,40 @@
           }
         }
       },
-      "reason": "definition.fields.u.variants.b.fields.url: u.url is indexed in exact elsewhere in its union, and a path is indexed one way"
+      "reason": "definition.body.fields.u.variants.b.fields.url: u.url is indexed in exact elsewhere in its union, and a path is indexed one way"
     },
     {
       "name": "a path sorted as an integer in one variant and as a string in another",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "u": {
-            "type": "union",
-            "tag": "variant",
-            "variants": {
-              "a": {
-                "type": "object",
-                "fields": {
-                  "n": {
-                    "type": "integer",
-                    "index": [
-                      "sort"
-                    ]
+        "body": {
+          "type": "object",
+          "fields": {
+            "u": {
+              "type": "union",
+              "tag": "variant",
+              "variants": {
+                "a": {
+                  "type": "object",
+                  "fields": {
+                    "n": {
+                      "type": "integer",
+                      "index": [
+                        "sort"
+                      ]
+                    }
                   }
-                }
-              },
-              "b": {
-                "type": "object",
-                "fields": {
-                  "n": {
-                    "type": "string",
-                    "index": [
-                      "sort"
-                    ]
+                },
+                "b": {
+                  "type": "object",
+                  "fields": {
+                    "n": {
+                      "type": "string",
+                      "index": [
+                        "sort"
+                      ]
+                    }
                   }
                 }
               }
@@ -4826,20 +5418,68 @@
           }
         }
       },
-      "reason": "definition.fields.u.variants.b.fields.n: u.n is sorted as an integer elsewhere in its union, so it can't be sorted as a string"
+      "reason": "definition.body.fields.u.variants.b.fields.n: u.n is sorted as an integer elsewhere in its union, so it can't be sorted as a string"
     },
     {
       "name": "encrypted in an array",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "key": {
-            "type": "cid"
+        "body": {
+          "type": "object",
+          "fields": {
+            "key": {
+              "type": "cid"
+            },
+            "x": {
+              "type": "array",
+              "of": {
+                "type": "encrypted",
+                "key": "body.key",
+                "of": {
+                  "type": "string"
+                }
+              }
+            }
           },
-          "x": {
-            "type": "array",
-            "of": {
+          "required": [
+            "key"
+          ]
+        }
+      },
+      "reason": "definition.body.fields.x.of: only a field's type is encrypted"
+    },
+    {
+      "name": "encrypted without key",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {
+            "x": {
+              "type": "encrypted",
+              "of": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "reason": "definition.body.fields.x: an encrypted needs key"
+    },
+    {
+      "name": "encrypted whose key isn't required",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {
+            "key": {
+              "type": "cid"
+            },
+            "x": {
               "type": "encrypted",
               "key": "body.key",
               "of": {
@@ -4847,242 +5487,227 @@
               }
             }
           }
-        },
-        "required": [
-          "key"
-        ]
-      },
-      "reason": "definition.fields.x.of: only a field's type is encrypted"
-    },
-    {
-      "name": "encrypted without key",
-      "definition": {
-        "name": "example",
-        "storage": "regular",
-        "fields": {
-          "x": {
-            "type": "encrypted",
-            "of": {
-              "type": "string"
-            }
-          }
         }
       },
-      "reason": "definition.fields.x: an encrypted needs key"
-    },
-    {
-      "name": "encrypted whose key isn't required",
-      "definition": {
-        "name": "example",
-        "storage": "regular",
-        "fields": {
-          "key": {
-            "type": "cid"
-          },
-          "x": {
-            "type": "encrypted",
-            "key": "body.key",
-            "of": {
-              "type": "string"
-            }
-          }
-        }
-      },
-      "reason": "definition.fields.x.key: body. and a required field of type cid"
+      "reason": "definition.body.fields.x.key: slot, or body. and a required field, of type cid"
     },
     {
       "name": "encrypted without of",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "key": {
-            "type": "cid"
+        "body": {
+          "type": "object",
+          "fields": {
+            "key": {
+              "type": "cid"
+            },
+            "x": {
+              "type": "encrypted",
+              "key": "body.key"
+            }
           },
-          "x": {
-            "type": "encrypted",
-            "key": "body.key"
-          }
-        },
-        "required": [
-          "key"
-        ]
+          "required": [
+            "key"
+          ]
+        }
       },
-      "reason": "definition.fields.x: an encrypted needs of"
+      "reason": "definition.body.fields.x: an encrypted needs of"
     },
     {
       "name": "an index in what's encrypted",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "key": {
-            "type": "cid"
-          },
-          "x": {
-            "type": "encrypted",
-            "key": "body.key",
-            "of": {
-              "type": "string",
-              "index": [
-                "exact"
-              ]
+        "body": {
+          "type": "object",
+          "fields": {
+            "key": {
+              "type": "cid"
+            },
+            "x": {
+              "type": "encrypted",
+              "key": "body.key",
+              "of": {
+                "type": "string",
+                "index": [
+                  "exact"
+                ]
+              }
             }
-          }
-        },
-        "required": [
-          "key"
-        ]
+          },
+          "required": [
+            "key"
+          ]
+        }
       },
-      "reason": "definition.fields.x.encrypted.of: only the type of a field or an object's member, or a tagged union an array holds, on a path that a query can reach, takes index"
+      "reason": "definition.body.fields.x.encrypted.of: only the type of a field or an object's member, or a tagged union an array holds, on a path that a query can reach, takes index"
     },
     {
       "name": "encrypted in a kind with author null",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "key": {
-            "type": "cid"
-          },
-          "x": {
-            "type": "encrypted",
-            "key": "body.key",
-            "of": {
-              "type": "string"
+        "body": {
+          "type": "object",
+          "fields": {
+            "key": {
+              "type": "cid"
+            },
+            "x": {
+              "type": "encrypted",
+              "key": "body.key",
+              "of": {
+                "type": "string"
+              }
             }
-          }
+          },
+          "required": [
+            "key"
+          ]
         },
         "author": "null",
         "space": "forbidden",
-        "deleters": [],
-        "required": [
-          "key"
-        ]
+        "deleters": []
       },
-      "reason": "definition.fields.x: no encrypted in a kind with author null, as only a record's author opens it"
+      "reason": "definition.body.fields.x: no encrypted in a kind with author null, as only a record's author opens it"
     },
     {
       "name": "sealed without key",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "to": {
-            "type": "identity"
+        "body": {
+          "type": "object",
+          "fields": {
+            "to": {
+              "type": "identity"
+            },
+            "x": {
+              "type": "sealed",
+              "to": "body.to"
+            }
           },
-          "x": {
-            "type": "sealed",
-            "to": "body.to"
-          }
-        },
-        "required": [
-          "to"
-        ]
+          "required": [
+            "to"
+          ]
+        }
       },
-      "reason": "definition.fields.x: a sealed needs key"
+      "reason": "definition.body.fields.x: a sealed needs key"
     },
     {
       "name": "sealed to a field that isn't required",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "to": {
-            "type": "identity"
+        "body": {
+          "type": "object",
+          "fields": {
+            "to": {
+              "type": "identity"
+            },
+            "key": {
+              "type": "cid"
+            },
+            "x": {
+              "type": "sealed",
+              "to": "body.to",
+              "key": "body.key"
+            }
           },
-          "key": {
-            "type": "cid"
-          },
-          "x": {
-            "type": "sealed",
-            "to": "body.to",
-            "key": "body.key"
-          }
-        },
-        "required": [
-          "key"
-        ]
+          "required": [
+            "key"
+          ]
+        }
       },
-      "reason": "definition.fields.x.to: body. and a required field of type identity"
+      "reason": "definition.body.fields.x.to: slot, or body. and a required field, of type identity"
     },
     {
       "name": "sealed to a field that isn't an identity",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "to": {
-            "type": "string"
+        "body": {
+          "type": "object",
+          "fields": {
+            "to": {
+              "type": "string"
+            },
+            "key": {
+              "type": "cid"
+            },
+            "x": {
+              "type": "sealed",
+              "to": "body.to",
+              "key": "body.key"
+            }
           },
-          "key": {
-            "type": "cid"
-          },
-          "x": {
-            "type": "sealed",
-            "to": "body.to",
-            "key": "body.key"
-          }
-        },
-        "required": [
-          "to",
-          "key"
-        ]
+          "required": [
+            "to",
+            "key"
+          ]
+        }
       },
-      "reason": "definition.fields.x.to: body. and a required field of type identity"
+      "reason": "definition.body.fields.x.to: slot, or body. and a required field, of type identity"
     },
     {
       "name": "sealed to a field named without body.",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "to": {
-            "type": "identity"
+        "body": {
+          "type": "object",
+          "fields": {
+            "to": {
+              "type": "identity"
+            },
+            "key": {
+              "type": "cid"
+            },
+            "x": {
+              "type": "sealed",
+              "to": "to",
+              "key": "key"
+            }
           },
-          "key": {
-            "type": "cid"
-          },
-          "x": {
-            "type": "sealed",
-            "to": "to",
-            "key": "key"
-          }
-        },
-        "required": [
-          "to",
-          "key"
-        ]
+          "required": [
+            "to",
+            "key"
+          ]
+        }
       },
-      "reason": "definition.fields.x.to: body. and a required field of type identity"
+      "reason": "definition.body.fields.x.to: slot, or body. and a required field, of type identity"
     },
     {
       "name": "sealed in an array",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "to": {
-            "type": "identity"
-          },
-          "key": {
-            "type": "cid"
-          },
-          "x": {
-            "type": "array",
-            "of": {
-              "type": "sealed",
-              "to": "body.to",
-              "key": "body.key"
+        "body": {
+          "type": "object",
+          "fields": {
+            "to": {
+              "type": "identity"
+            },
+            "key": {
+              "type": "cid"
+            },
+            "x": {
+              "type": "array",
+              "of": {
+                "type": "sealed",
+                "to": "body.to",
+                "key": "body.key"
+              }
             }
-          }
-        },
-        "required": [
-          "to",
-          "key"
-        ]
+          },
+          "required": [
+            "to",
+            "key"
+          ]
+        }
       },
-      "reason": "definition.fields.x.of: only a field's type is sealed"
+      "reason": "definition.body.fields.x.of: only a field's type is sealed"
     },
     {
       "name": "author null in an addressable kind",
@@ -5095,7 +5720,10 @@
         "author": "null",
         "space": "forbidden",
         "deleters": [],
-        "fields": {}
+        "body": {
+          "type": "object",
+          "fields": {}
+        }
       },
       "reason": "definition.author: null only with storage regular, space forbidden and deleters"
     },
@@ -5104,7 +5732,10 @@
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {},
+        "body": {
+          "type": "object",
+          "fields": {}
+        },
         "author": "null",
         "deleters": []
       },
@@ -5115,7 +5746,10 @@
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {},
+        "body": {
+          "type": "object",
+          "fields": {}
+        },
         "author": "null",
         "space": "forbidden"
       },
@@ -5126,16 +5760,19 @@
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "relay": {
-            "type": "url"
+        "body": {
+          "type": "object",
+          "fields": {
+            "relay": {
+              "type": "url"
+            }
           }
         },
         "author": "null",
         "space": "forbidden",
         "deleters": [],
         "scope": [
-          "relay"
+          "body.relay"
         ]
       },
       "reason": "definition.scope: not with author null, whose records no signer signs"
@@ -5145,7 +5782,10 @@
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {},
+        "body": {
+          "type": "object",
+          "fields": {}
+        },
         "author": "null",
         "space": "forbidden",
         "deleters": [],
@@ -5158,13 +5798,18 @@
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "ids": {
-            "type": "array",
-            "of": {
-              "type": "id",
-              "target": {
-                "author": "self"
+        "body": {
+          "type": "object",
+          "fields": {
+            "ids": {
+              "type": "array",
+              "of": {
+                "type": "id",
+                "target": {
+                  "author": [
+                    "author"
+                  ]
+                }
               }
             }
           }
@@ -5173,19 +5818,22 @@
         "space": "forbidden",
         "deleters": []
       },
-      "reason": "definition.fields.ids: no target with author in a kind with author null, whose records are nobody's"
+      "reason": "definition.body.fields.ids.of.target.author: not author in a kind with author null, whose records are nobody's"
     },
     {
       "name": "readers naming a field that isn't required",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "to": {
-            "type": "identity",
-            "index": [
-              "exact"
-            ]
+        "body": {
+          "type": "object",
+          "fields": {
+            "to": {
+              "type": "identity",
+              "index": [
+                "exact"
+              ]
+            }
           }
         },
         "space": "forbidden",
@@ -5193,57 +5841,66 @@
           "body.to"
         ]
       },
-      "reason": "definition.readers: to is not a required field"
+      "reason": "definition.readers: body.to is not a required field"
     },
     {
       "name": "readers naming a field of URLs",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "to": {
-            "type": "url",
-            "index": [
-              "exact"
-            ]
-          }
+        "body": {
+          "type": "object",
+          "fields": {
+            "to": {
+              "type": "url",
+              "index": [
+                "exact"
+              ]
+            }
+          },
+          "required": [
+            "to"
+          ]
         },
         "space": "forbidden",
         "readers": [
           "body.to"
-        ],
-        "required": [
-          "to"
         ]
       },
-      "reason": "definition.readers: body.to is not a field of type identity, or an array of them"
+      "reason": "definition.readers: body.to is not of type identity, or an array of them"
     },
     {
       "name": "readers naming a field not indexed exact",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "to": {
-            "type": "identity"
-          }
+        "body": {
+          "type": "object",
+          "fields": {
+            "to": {
+              "type": "identity"
+            }
+          },
+          "required": [
+            "to"
+          ]
         },
         "space": "forbidden",
         "readers": [
           "body.to"
-        ],
-        "required": [
-          "to"
         ]
       },
-      "reason": "definition.readers: to is not indexed exact"
+      "reason": "definition.readers: body.to is not indexed exact"
     },
     {
       "name": "author null with deleters naming the author",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {},
+        "body": {
+          "type": "object",
+          "fields": {}
+        },
         "author": "null",
         "space": "forbidden",
         "deleters": [
@@ -5257,7 +5914,10 @@
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {},
+        "body": {
+          "type": "object",
+          "fields": {}
+        },
         "space": "forbidden",
         "readers": []
       },
@@ -5268,32 +5928,38 @@
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "to": {
-            "type": "identity"
+        "body": {
+          "type": "object",
+          "fields": {
+            "to": {
+              "type": "identity"
+            }
           }
         },
         "deleters": [
           "to"
         ]
       },
-      "reason": "definition.deleters: to is neither author nor body. and a field"
+      "reason": "definition.deleters: to is neither author, slot nor body. and a field"
     },
     {
       "name": "deleters naming a string field",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "note": {
-            "type": "string"
+        "body": {
+          "type": "object",
+          "fields": {
+            "note": {
+              "type": "string"
+            }
           }
         },
         "deleters": [
           "body.note"
         ]
       },
-      "reason": "definition.deleters: body.note is not a field of type identity, or an array of them"
+      "reason": "definition.deleters: body.note is not of type identity, or an array of them"
     },
     {
       "name": "deleters naming a body field in an addressable kind",
@@ -5307,13 +5973,55 @@
           "author",
           "body.to"
         ],
-        "fields": {
-          "to": {
-            "type": "identity"
+        "body": {
+          "type": "object",
+          "fields": {
+            "to": {
+              "type": "identity"
+            }
           }
         }
       },
       "reason": "definition.deleters: a body field only in a regular kind"
+    },
+    {
+      "name": "deleters naming a slot that isn't an identity",
+      "definition": {
+        "name": "example",
+        "storage": "addressable",
+        "body": {
+          "type": "object",
+          "fields": {}
+        },
+        "deleters": [
+          "author",
+          "slot"
+        ],
+        "slot": {
+          "type": "string"
+        }
+      },
+      "reason": "definition.deleters: slot is not of type identity, or an array of them"
+    },
+    {
+      "name": "readers naming a slot that isn't an identity",
+      "definition": {
+        "name": "example",
+        "storage": "addressable",
+        "body": {
+          "type": "object",
+          "fields": {}
+        },
+        "space": "forbidden",
+        "readers": [
+          "author",
+          "slot"
+        ],
+        "slot": {
+          "type": "address"
+        }
+      },
+      "reason": "definition.readers: slot is not of type identity, or an array of them"
     },
     {
       "name": "deletes in an addressable kind",
@@ -5325,13 +6033,16 @@
         },
         "expires": "forbidden",
         "deleters": [],
-        "fields": {
-          "id": {
-            "type": "id",
-            "target": {
-              "space": "same"
-            },
-            "deletes": true
+        "body": {
+          "type": "object",
+          "fields": {
+            "id": {
+              "type": "id",
+              "target": {
+                "space": "same"
+              },
+              "deletes": true
+            }
           }
         }
       },
@@ -5342,13 +6053,16 @@
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "id": {
-            "type": "id",
-            "target": {
-              "space": "same"
-            },
-            "deletes": true
+        "body": {
+          "type": "object",
+          "fields": {
+            "id": {
+              "type": "id",
+              "target": {
+                "space": "same"
+              },
+              "deletes": true
+            }
           }
         },
         "expires": "forbidden"
@@ -5360,13 +6074,16 @@
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "id": {
-            "type": "id",
-            "target": {
-              "space": "same"
-            },
-            "deletes": true
+        "body": {
+          "type": "object",
+          "fields": {
+            "id": {
+              "type": "id",
+              "target": {
+                "space": "same"
+              },
+              "deletes": true
+            }
           }
         },
         "deleters": []
@@ -5378,13 +6095,16 @@
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "id": {
-            "type": "id",
-            "target": {
-              "space": "same"
-            },
-            "deletes": true
+        "body": {
+          "type": "object",
+          "fields": {
+            "id": {
+              "type": "id",
+              "target": {
+                "space": "same"
+              },
+              "deletes": true
+            }
           }
         },
         "deleters": [],
@@ -5398,13 +6118,16 @@
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "id": {
-            "type": "id",
-            "target": {
-              "space": "same"
-            },
-            "deletes": true
+        "body": {
+          "type": "object",
+          "fields": {
+            "id": {
+              "type": "id",
+              "target": {
+                "space": "same"
+              },
+              "deletes": true
+            }
           }
         },
         "deleters": [],
@@ -5421,29 +6144,35 @@
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "id": {
-            "type": "id",
-            "deletes": true
+        "body": {
+          "type": "object",
+          "fields": {
+            "id": {
+              "type": "id",
+              "deletes": true
+            }
           }
         },
         "deleters": [],
         "expires": "forbidden"
       },
-      "reason": "definition.fields.id.deletes: only with a target whose space is same"
+      "reason": "definition.body.fields.id.deletes: only with a target whose space is same"
     },
     {
       "name": "deletes on an identity that isn't a field or its array's elements",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "o": {
-            "type": "object",
-            "fields": {
-              "who": {
-                "type": "identity",
-                "deletes": true
+        "body": {
+          "type": "object",
+          "fields": {
+            "o": {
+              "type": "object",
+              "fields": {
+                "who": {
+                  "type": "identity",
+                  "deletes": true
+                }
               }
             }
           }
@@ -5451,50 +6180,59 @@
         "deleters": [],
         "expires": "forbidden"
       },
-      "reason": "definition.fields.o.fields.who: only a field's type, or its array's elements', takes deletes"
+      "reason": "definition.body.fields.o.fields.who: only a field's type, or its array's elements', takes deletes"
     },
     {
       "name": "a target on an identity",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "who": {
-            "type": "identity",
-            "target": {
-              "space": "same"
-            },
-            "deletes": true
+        "body": {
+          "type": "object",
+          "fields": {
+            "who": {
+              "type": "identity",
+              "target": {
+                "space": "same"
+              },
+              "deletes": true
+            }
           }
         },
         "deleters": [],
         "expires": "forbidden"
       },
-      "reason": "definition.fields.who: an identity takes no target"
+      "reason": "definition.body.fields.who: an identity takes no target"
     },
     {
       "name": "target.deletable, which deletes replaced",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "id": {
-            "type": "id",
-            "target": {
-              "space": "same",
-              "deletable": true
+        "body": {
+          "type": "object",
+          "fields": {
+            "id": {
+              "type": "id",
+              "target": {
+                "space": "same",
+                "deletable": true
+              }
             }
           }
         }
       },
-      "reason": "definition.fields.id.target: unknown member deletable"
+      "reason": "definition.body.fields.id.target: unknown member deletable"
     },
     {
       "name": "the old boolean deletable",
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {},
+        "body": {
+          "type": "object",
+          "fields": {}
+        },
         "deletable": false
       },
       "reason": "definition: unknown member deletable"
@@ -5504,19 +6242,22 @@
       "definition": {
         "name": "example",
         "storage": "regular",
-        "fields": {
-          "to": {
-            "type": "identity",
-            "index": [
-              "exact"
-            ]
-          }
+        "body": {
+          "type": "object",
+          "fields": {
+            "to": {
+              "type": "identity",
+              "index": [
+                "exact"
+              ]
+            }
+          },
+          "required": [
+            "to"
+          ]
         },
         "readers": [
           "body.to"
-        ],
-        "required": [
-          "to"
         ]
       },
       "reason": "definition.readers: only with space forbidden"

@@ -48,12 +48,15 @@ and publishes both records to every channel relay.
   "expires": "required",
   "maxLifetime": 86400,
   "readers": ["body.to"],
-  "fields": {
-    "to": { "type": "identity", "index": ["exact"] },
-    "key": { "type": "cid" },
-    "ciphertext": { "type": "base64url" }
-  },
-  "required": ["to", "ciphertext"]
+  "body": {
+    "type": "object",
+    "fields": {
+      "to": { "type": "identity", "index": ["exact"] },
+      "key": { "type": "cid" },
+      "ciphertext": { "type": "base64url" }
+    },
+    "required": ["to", "ciphertext"]
+  }
 }
 ```
 

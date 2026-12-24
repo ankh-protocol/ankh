@@ -370,7 +370,7 @@ export class Store {
    */
   private checkSpace(e: AnkhRecord & { space: string }, d: Definition, viewer: string | undefined): PutResult | undefined {
     const missing: PutResult = { ok: false, code: 'space-missing', space: e.space, message: 'publish the space record first' };
-    const removes = namesOthers(e, d);
+    const removes = namesOthers(e, d, (k) => this.definition(k));
     // A deletion of its author's own records needs no role, and its author may send it whatever they may see (10 §6.1).
     // Only of the kind `deletion`: another that deletes may carry anything else, so it takes a role to publish.
     if (e.kind === DELETION_KIND && !removes) return viewer === e.author || this.canSee(e.space, viewer) ? undefined : missing;

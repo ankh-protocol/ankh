@@ -34,7 +34,7 @@ b<base32(0x01 ‖ varint(codec) ‖ varint(hash function) ‖ varint(length) ‖
 | result | prefix `01 55 12 20`, 59 chars, starts `bafkrei`; same as `ipfs add --cid-version=1` |
 
 ```
-bafkreicpdfsk5qqk6rzeieayb4mfybo5yvuukwqms6fyluoadyu2udszae
+bafkreid3yl5h7qdhwiqqinmskekmchr5ypmkkc7spg2bd3n6saaxles6qi
 ```
 
 **Type:** `codec/hash`, e.g. `raw/sha2-256`; a truncated hash adds
@@ -112,9 +112,9 @@ uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw
   identities have ([02 §1](02-identity.md#1-the-identity)).
 - **Names:** `publicKey` holds a public key. `secret` holds a file's key, the
   only secret one a record holds
-  ([06 §5](06-encryption.md#5-encrypted-files)). `key` holds a CID that names one,
-  `D({"publicKey": …})` ([03 §1](03-keys.md#1-the-key-record),
-  [06 §2](06-encryption.md#2-sealing)).
+  ([06 §5](06-encryption.md#5-encrypted-files)). `key` holds a CID that names
+  one ([03 §1](03-keys.md#1-the-key-record),
+  [06 §1](06-encryption.md#1-encryption-keys)).
 
 ## 6. Signatures
 
@@ -129,7 +129,7 @@ Later algorithms with a context parameter use it as SLH-DSA does.
 
 | Context (ASCII) | Signed object | Signed by |
 | --- | --- | --- |
-| `ankh/v1/record` | the id of a record | the key its `key` member names, as `D({"publicKey": …})` ([04 §2](04-records.md#2-validation)): a signing key, or the root in a key record |
+| `ankh/v1/record` | the id of a record | the key its `key` member names ([04 §2](04-records.md#2-validation)): a signing key, or the root in a key record |
 
 ## 7. Timestamps
 
@@ -160,7 +160,7 @@ ankh:<owner>/<space>/<space slot>/<identity>/<id>
 ```
 
 ```
-ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicpdfsk5qqk6rzeieayb4mfybo5yvuukwqms6fyluoadyu2udszae/bafkreifk5whirix7kz53gfg7cxok3txkzwrgxayksvw2r7q6cnkeqmdllu
+ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreid3yl5h7qdhwiqqinmskekmchr5ypmkkc7spg2bd3n6saaxles6qi/bafkreicplvttorrybghafjpip5cyt3cqn3b3ruduhpxkikmv2lpb4zgpl4
 ```
 
 - Six segments: a space's address (kind `space` or unsupported), then the

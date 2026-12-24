@@ -110,8 +110,8 @@ status.
 ([04 §3](04-records.md#3-kinds)):
 
 ```json
-{ "record": { "id": "bafkreiccc3…", "kind": "bafkreic44yk6dspvt5rxdj7obuhlpjwhquvtwwqc4vipy7zircbwywsvra", … },
-  "definitions": [{ "name": "poll", "storage": "regular", "fields": { "question": { "type": "string", "max": 280 } } }] }
+{ "record": { "id": "bafkreiccc3…", "kind": "bafkreianoe5zg5wvqhhcsordonlxlofyphihhmwahjv3tz4wjhrpfsodvy", … },
+  "definitions": [{ "name": "poll", "storage": "regular", "body": { "type": "object", "fields": { "question": { "type": "string", "max": 280 } } } }] }
 ```
 
 `definitions` MUST hold, each once and in any order, the definitions of:
@@ -413,10 +413,10 @@ What each kind's definition says ([04 §3.4](04-records.md#34-indexes)), every
 envelope member but `sig` and `nonce`, `meta.address` and `meta.deletes`. A
 relay MUST support every mode (`exact`, `text`, `prefix`, `sort`). If a
 record's definition has a mode it doesn't know, it takes the record, and its
-answer (§2.1) lists what it skips:
+answer (§2.1) lists what it skips, by path:
 
 ```json
-{ "id": "bafkreiccc3…", "unindexed": { "title": ["prefix"] } }
+{ "id": "bafkreiccc3…", "unindexed": { "body.title": ["prefix"] } }
 ```
 
 A relay MAY refuse (`422 unsupported`, with a `message`) only queries beyond
@@ -518,8 +518,8 @@ Error ≈ 6.5%. See the [test vectors](../ref/vectors/).
 ### 2.8 Readers
 
 A kind's `readers` ([04 §3.2](04-records.md#32-definitions)) list who may
-read its records: the author, if listed, and the identities in the fields
-listed. Only a record's **readers** may read it:
+read its records: everyone a record holds at the paths listed. Only a
+record's **readers** may read it:
 
 ```json
 { "where": { "kind": "<wrap>", "body.to": "did:key:uoCQ1CJy…dKsw" } }
@@ -544,11 +544,21 @@ them ([06 §3](06-encryption.md#3-wraps)).
 
 ## 3. Keys
 
-Key records ([03](03-keys.md)) live at (author, kind `key`, the key's CID, or
-for a limited key the CID of its limits and key). Checking a record needs
-every version ([03 §3](03-keys.md#3-a-keys-state)):
-`{"versions": "all", "where": {"author": …, "kind": "<key>", "slot": <key>}}`
-(drop `slot` for all of them). Relays add key records only for `keys`.
+A record's `key` is the slot of its key record
+([03 §1](03-keys.md#1-the-key-record)), which only its author can have a key
+record at. Checking a record needs every version
+([03 §3](03-keys.md#3-a-keys-state)):
+
+```json
+{ "versions": "all", "where": { "kind": "<key>", "slot": "bafkreig3y…3ekm" } }
+```
+
+| To get the key records | `where` has |
+| --- | --- |
+| Of many records, whoever wrote them | `"slot": {"$in": [<each one's key>, …]}` |
+| Of all an identity's keys | `"author"`, and no `slot` |
+
+Relays add key records only for `keys`.
 
 ### 3.1 Keys with a page
 
@@ -560,7 +570,7 @@ every version ([03 §3](03-keys.md#3-a-keys-state)):
   "next": "c2FtcGxl" }
 ```
 
-- Matched by address (`author`, `key`, `key` as slot), never slot alone.
+- Matched by slot: each record's `key`.
 - Every version, whatever `versions` says, on every page that needs it.
 - Order: by `author`, then slot; versions oldest first by `updated`, then
   `id`; all as strings.
@@ -603,11 +613,14 @@ see [07 §2.3](07-signers.md#23-sign)):
   "space": "forbidden",
   "expires": "required",
   "maxLifetime": 600,
-  "fields": {
-    "relay": { "type": "url" }
+  "body": {
+    "type": "object",
+    "fields": {
+      "relay": { "type": "url" }
+    },
+    "required": ["relay"]
   },
-  "required": ["relay"],
-  "scope": ["relay"]
+  "scope": ["body.relay"]
 }
 ```
 
@@ -779,14 +792,14 @@ A relay MUST serve every kind it has, as the exact canonical UTF-8 bytes
 ([01 §1](01-encoding.md#1-json-and-canonical-form)):
 
 ```http
-GET /ankh/kinds/bafkreicpdfsk5qqk6rzeieayb4mfybo5yvuukwqms6fyluoadyu2udszae HTTP/1.1
+GET /ankh/kinds/bafkreid3yl5h7qdhwiqqinmskekmchr5ypmkkc7spg2bd3n6saaxles6qi HTTP/1.1
 
 HTTP/1.1 200 OK
 Content-Type: application/json
 Cache-Control: public, max-age=29030400, immutable
-ETag: "bafkreicpdfsk5qqk6rzeieayb4mfybo5yvuukwqms6fyluoadyu2udszae"
+ETag: "bafkreid3yl5h7qdhwiqqinmskekmchr5ypmkkc7spg2bd3n6saaxles6qi"
 
-{"deleters":[],"expires":"forbidden","fields":{…},"name":"key",…}
+{"body":{…},"confirm":true,"deleters":[],"expires":"forbidden","name":"key",…}
 ```
 
 - `If-None-Match` gets `304`.

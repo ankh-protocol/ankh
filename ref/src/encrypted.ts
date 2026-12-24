@@ -4,7 +4,7 @@
 
 import { keySlot } from './algs.ts';
 import { b64u, canonical, fail, isObject, utf8 } from './codec.ts';
-import { checkValue, type Definition, type KindLookup, type Type } from './kinds.ts';
+import { checkValue, valueAt, type Definition, type KindLookup } from './kinds.ts';
 import { checkBody } from './record.ts';
 import { openRecord, padded, seal, sealedAt, unpadded, unseal, type Randomness } from './sealed.ts';
 
@@ -16,7 +16,7 @@ export interface EncryptedPlace {
   author: string;
   kind: string;
   field: string;
-  /** The author's encryption key it's sealed to, as records name keys: D({"publicKey": …}). */
+  /** The author's encryption key it's sealed to, as records name keys (03 §1). */
   key: string;
 }
 
@@ -25,7 +25,7 @@ const aadOf = ({ author, field, key, kind }: EncryptedPlace) => utf8(canonical({
 
 /** 06 §2.2: an encrypted field's value, sealed to its author's encryption key `ek`. */
 export function encryptValue(value: unknown, ek: string, place: Omit<EncryptedPlace, 'key'>, random?: Randomness): string {
-  return b64u.encode(seal(ek, ENCRYPTED_CONTEXT, aadOf({ ...place, key: keySlot(ek) }), padded(value), random));
+  return b64u.encode(seal(ek, ENCRYPTED_CONTEXT, aadOf({ ...place, key: keySlot(place.author, ek) }), padded(value), random));
 }
 
 /** 06 §2.2: what's in an encrypted field. Throws `invalid:` if it was made for another place, or changed. */
@@ -39,14 +39,11 @@ export function decryptValue(decapsulationKey: Uint8Array, place: EncryptedPlace
 /** 04 §3.3: a value against its field's `of`, and as part of a body (04 §1.1). */
 function checkPlain(d: Definition, field: string, value: unknown): void {
   checkBody(value, `body.${field}`, 2); // the body is the first level
-  checkValue(d.fields[field]!.of!, value, `body.${field}`, d.types);
+  checkValue(d.body.fields[field]!.of!, value, `body.${field}`, d.types);
   canonical(value); // integers only (01 §1)
 }
 
-type Plain = { author?: string; kind: string; body: Record<string, unknown> };
-
-/** The body field that names the key an encrypted field is sealed to (04 §3.3). */
-const keyField = (t: Type) => t.key!.slice('body.'.length);
+type Plain = { author?: string; kind: string; slot?: string; body: Record<string, unknown> };
 
 /**
  * 06 §2.2: a template to be signed, with each `{ "$encrypted": … }` in its
@@ -56,23 +53,25 @@ const keyField = (t: Type) => t.key!.slice('body.'.length);
  */
 export function encryptRecord<T extends Plain>(record: T, d: Definition, author: string, ek: string, random?: (field: string) => Randomness): T {
   const body: Record<string, unknown> = { ...record.body };
+  const out = { ...record, body };
+  const key = keySlot(author, ek);
   const named = new Set<string>();
   for (const [field, v] of Object.entries(record.body)) {
     if (!isObject(v) || !Object.hasOwn(v, ENCRYPTED)) continue;
-    const t = Object.hasOwn(d.fields, field) ? d.fields[field]! : undefined;
+    const t = Object.hasOwn(d.body.fields, field) ? d.body.fields[field]! : undefined;
     if (t?.type !== 'encrypted') return fail('invalid', `body.${field}: ${ENCRYPTED} in a field that isn't encrypted`);
     if (Object.keys(v).length !== 1) fail('invalid', `body.${field}: ${ENCRYPTED} is alone in its object`);
     checkPlain(d, field, v[ENCRYPTED]);
     body[field] = encryptValue(v[ENCRYPTED], ek, { author, kind: record.kind, field }, random?.(field));
-    body[keyField(t)] = keySlot(ek);
-    named.add(keyField(t));
+    if (t.key === 'slot') out.slot = key;
+    else body[t.key!.slice('body.'.length)] = key;
+    named.add(t.key!);
   }
-  for (const [field, t] of Object.entries(d.fields)) {
+  for (const [field, t] of Object.entries(d.body.fields)) {
     if ((t.type !== 'encrypted' && t.type !== 'sealed') || typeof record.body[field] !== 'string') continue;
-    const name = keyField(t);
-    if (named.has(name) && body[name] !== record.body[name]) fail('invalid', `body.${field}: sealed to another key than body.${name} now names`);
+    if (named.has(t.key!) && valueAt(t.key!, record) !== key) fail('invalid', `body.${field}: sealed to another key than ${t.key} now names`);
   }
-  return { ...record, body };
+  return out;
 }
 
 /** What a signer opens fields with: an encryption key's decapsulation key, by the CID records name it by (06 §1), if it has it. */
@@ -96,17 +95,17 @@ export function decryptRecord<T extends Plain>(record: T, lookup: KindLookup, id
   const body: Record<string, unknown> = { ...record.body };
   const kinds = new Set<string>();
   const secretOf = (key: string, field: string) => secrets(key) ?? fail('unsupported', `body.${field}: sealed to an encryption key this signer doesn't have`);
-  for (const [field, t] of Object.entries(d.fields)) {
+  for (const [field, t] of Object.entries(d.body.fields)) {
     if (!Object.hasOwn(body, field)) continue;
     const v = record.body[field];
     if (t.type === 'encrypted' && record.author === identity) {
-      const key = record.body[keyField(t)] as string;
+      const key = valueAt(t.key!, record) as string;
       const value = decryptValue(secretOf(key, field), { author: identity, kind: record.kind, field, key }, v);
       checkPlain(d, field, value);
       body[field] = { [ENCRYPTED]: value };
       kinds.add(record.kind);
     } else if (t.type === 'sealed') {
-      const { to, key, kind } = sealedAt(t, record.body);
+      const { to, key, kind } = sealedAt(t, record);
       if (to !== identity) continue;
       const inner = openRecord(secretOf(key, field), { kind: record.kind, field, to, key }, v, lookup, kind);
       body[field] = { [ENCRYPTED]: inner };

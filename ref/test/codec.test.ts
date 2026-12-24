@@ -150,8 +150,9 @@ test('keys are written one way, checked for type, length, role and canonical for
   assert.throws(() => parseKey(r.key.replace(/^u/, 'z')), /invalid/);
   assert.throws(() => parseKey(r.identity, 'root'), /^Error: invalid: .*only identities/);
   assert.throws(() => parseKey(`slh128s:${b64u.encode(parseKey(r.key).publicKey)}`), /one form/);
-  assert.equal(d.id, keySlot(d.key));
-  assert.equal(d.id, cidOf({ publicKey: d.key }));
+  // Records name a key by a CID that has whose it is, so two identities' names for one key differ (03 §1).
+  assert.equal(keySlot(r.identity, d.key), cidOf({ author: r.identity, body: { publicKey: d.key } }));
+  assert.notEqual(keySlot(r.identity, d.key), keySlot(root('codec-other').identity, d.key));
 });
 
 test('identities are well-formed DIDs, and supported only as did:keys of root keys (02 §1)', () => {
