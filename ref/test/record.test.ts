@@ -396,7 +396,7 @@ test('key records are signed by the root and checked for their shape', () => {
   assert.match(reason(shaped({ slot: keySlot(dave.identity, dave.root.key), body: { publicKey: dave.root.key } })), /not allowed for signing keys/);
   assert.match(reason(shaped({ body: { publicKey: typed, revoked: 'lost' } })), /body.revoked: must be one of "compromised"/);
   assert.match(reason(shaped({ body: { publicKey: typed, until: '2026' } })), /body.until: must be a timestamp/);
-  assert.match(reason(shaped({ body: { publicKey: typed, endorsed: [] } })), /body.endorsed: must have at least 1/);
+  assert.match(reason(shaped({ body: { publicKey: typed, endorsed: [] } })), /unknown member endorsed/);
   assert.match(reason(shaped({ body: { publicKey: typed, device: 'x' } })), /unknown member device/);
   // Key records are addressable.
   assert.match(reason(shaped({ slot: undefined, updated: undefined })), /kind key is addressable/);

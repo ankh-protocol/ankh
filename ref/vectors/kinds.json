@@ -49,14 +49,6 @@
               ],
               "ratchet": true
             },
-            "endorsed": {
-              "type": "array",
-              "of": {
-                "type": "id"
-              },
-              "min": 1,
-              "unique": true
-            },
             "content": {
               "type": "string"
             }
@@ -66,7 +58,7 @@
           ]
         }
       },
-      "id": "bafkreib725s2lo52j2z4eh23hwojyn6aqx22fqq67vrryuw2of3ssymzpy",
+      "id": "bafkreighfywmsde5k5p6xnrh5kdxkv3w4e2gnhexfvqnenbojgn7i3bolm",
       "indexes": {}
     },
     {

@@ -20,7 +20,7 @@ test('the identity is the root public key, as a did:key', () => {
 test('a record checks out against the key record that issued its key', () => {
   const k0 = alice.issue(0, { name: 'Phone' });
   const post = record(alice, { body: text('a') });
-  assert.deepEqual(validate(post, [k0]), { valid: true, signer: alice.signing(0).id, warn: false });
+  assert.deepEqual(validate(post, [k0]), { valid: true, signer: alice.signing(0).id });
 
   const unresolved = validate(post);
   assert.equal(code(unresolved), 'key-missing');
@@ -51,17 +51,13 @@ test('an identity can issue several keys, one per device', () => {
   assert.equal(validate(record(alice, { body: text('l'), n: 1 }), [phone, laptop]).valid, true);
 });
 
-test('retired keys keep their records quietly, compromised keys get a warning', () => {
+test('records of retired and compromised keys stay valid, and say if the key was compromised', () => {
   const k0 = alice.issue(0);
   const post = record(alice, { body: text('old') });
   const retired = alice.issue(0, { at: 100, prev: k0, until: 100 });
-  assert.deepEqual(validate(post, [retired]), { valid: true, signer: alice.signing(0).id, warn: false });
+  assert.deepEqual(validate(post, [retired]), { valid: true, signer: alice.signing(0).id });
   const compromised = alice.issue(0, { at: 200, prev: retired, revoked: 'compromised' });
-  const revoked = { valid: true, signer: alice.signing(0).id, revoked: 'compromised' };
-  assert.deepEqual(validate(post, [compromised]), { ...revoked, warn: true });
-  // What the root endorsed is shown as usual.
-  const endorsed = alice.issue(0, { at: 300, prev: compromised, revoked: 'compromised', endorsed: [post] });
-  assert.deepEqual(validate(post, [endorsed]), { ...revoked, warn: false });
+  assert.deepEqual(validate(post, [compromised]), { valid: true, signer: alice.signing(0).id, revoked: 'compromised' });
 });
 
 test('a key\'s state is its current version\'s, and revocations are permanent (03 §3, §4)', () => {
@@ -77,9 +73,8 @@ test('a key\'s state is its current version\'s, and revocations are permanent (0
   assert.deepEqual(state(compromised), expected);
 });
 
-test('relays take what a key signed while in use, by its time, and from a compromised key only what the root endorsed', () => {
-  const post = (ms: number) => record(alice, { at: ms, body: text(`at ${ms}`) });
-  const made = (ms: number) => ({ id: post(ms).id, published: at(ms) });
+test('relays take what a key signed while in use, by its time, and nothing from a compromised key', () => {
+  const made = (ms: number) => ({ published: at(ms) });
   const code = (r: ReturnType<typeof acceptsRecord>) => (r.ok ? 'ok' : r.code);
   const state = (...versions: ReturnType<typeof alice.issue>[]) => resolveKey(alice.identity, alice.signing(0).id, versions)!;
 
@@ -96,16 +91,9 @@ test('relays take what a key signed while in use, by its time, and from a compro
   assert.equal(code(acceptsRecord(state(k0, renewed, retired), made(600))), 'ok');
   assert.equal(code(acceptsRecord(state(k0, renewed, retired), made(601))), 'key-expired');
 
-  // A compromised key's dates prove nothing: only what the root endorsed is taken.
+  // A compromised key's dates prove nothing, so none is taken.
   const compromised = alice.issue(0, { at: 700, prev: retired, revoked: 'compromised' });
-  const kept = made(100);
-  assert.equal(code(acceptsRecord(state(compromised), kept)), 'key-revoked');
-  const endorsed = alice.issue(0, { at: 800, prev: compromised, revoked: 'compromised', endorsed: [post(100)] });
-  assert.equal(code(acceptsRecord(state(endorsed), kept)), 'ok');
-  assert.equal(code(acceptsRecord(state(endorsed), made(50))), 'key-revoked');
-  // The current version has them all: what it leaves out is no longer endorsed.
-  const other = alice.issue(0, { at: 900, prev: endorsed, revoked: 'compromised', endorsed: [post(50)] });
-  assert.deepEqual(state(compromised, endorsed, other).endorsed, [made(50).id]);
+  assert.equal(code(acceptsRecord(state(k0, renewed, retired, compromised), made(100))), 'key-revoked');
 });
 
 test('a record\'s key is the slot of its key record', () => {

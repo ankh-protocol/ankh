@@ -317,9 +317,9 @@ export function makeIdentity(name: string) {
   /** The key record issuing signing key n, or a later version of it. `until` is in ms after T0. */
   const issue = (
     n: number,
-    o: { at?: number; prev?: AnkhRecord | AnkhRecord[]; revoked?: Revocation; endorsed?: AnkhRecord[]; until?: number; name?: string; allow?: Filter[] } = {},
+    o: { at?: number; prev?: AnkhRecord | AnkhRecord[]; revoked?: Revocation; until?: number; name?: string; allow?: Filter[] } = {},
   ) => {
-    const cacheKey = JSON.stringify([name, n, o.at, prevOf(o.prev), o.revoked, o.endorsed?.map((e) => e.id), o.until, o.name, o.allow]);
+    const cacheKey = JSON.stringify([name, n, o.at, prevOf(o.prev), o.revoked, o.until, o.name, o.allow]);
     if (!keyRecords.has(cacheKey)) {
       keyRecords.set(
         cacheKey,
@@ -330,7 +330,6 @@ export function makeIdentity(name: string) {
           updated: at(o.at),
           prev: prevOf(o.prev),
           revoked: o.revoked,
-          endorsed: o.endorsed?.map((e) => e.id),
           until: o.until === undefined ? undefined : at(o.until),
           name: o.name,
           allow: o.allow,

@@ -204,7 +204,6 @@ export const KEY_DEFINITION: Definition = {
       name: { type: 'string' },
       until: { type: 'timestamp' },
       revoked: { type: 'string', values: ['compromised'], ratchet: true },
-      endorsed: { type: 'array', of: { type: 'id' }, min: 1, unique: true },
       content: { type: 'string' },
     },
     required: ['publicKey'],

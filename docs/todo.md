@@ -28,14 +28,6 @@ can add later isn't on it.
 
 ### Stolen keys
 
-- **More endorsements?** Those of a compromised key are in its key record
-  ([03 §5](../spec/03-keys.md#5-what-relays-and-clients-do)), which has room
-  for about 850. Someone with years of posts from one phone may want more. They
-  could be in records of their own, signed by the root and fetched only for
-  compromised keys.
-- **Deleting everything** takes one record from any unlimited key, and can't
-  be undone ([04 §6.1](../spec/04-records.md#61-deleting-everything)). Should
-  it take the root, or a wait in which the root can stop it?
 - **Encryption keys** are signed by any unlimited key, so whoever steals a
   device can publish their own. `confirm` stops apps, not thieves. Should the
   root sign them, as it does signing keys?

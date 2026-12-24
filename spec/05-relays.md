@@ -84,7 +84,7 @@ Clients act on `error`. `message` is optional.
 | `auth-required` | `401` | Authenticate, or auth refused (§4); sends `WWW-Authenticate: Ankh` |
 | `blocked` | `403` | Author or client blocked |
 | `restricted` | `403` | Identity or author not allowed |
-| `key-revoked` | `403` | Key compromised, and record not endorsed by the root ([03 §5](03-keys.md#5-what-relays-and-clients-do)) |
+| `key-revoked` | `403` | Key compromised, so nothing more is taken from it ([03 §5](03-keys.md#5-what-relays-and-clients-do)) |
 | `key-expired` | `403` | Made after the key's `until` |
 | `future` | `403` | Time >10 min ahead of the relay's clock (§2.1) |
 | `challenge-required` | `403` | Meet one of `challenges` first (§4.1) |
@@ -146,7 +146,7 @@ storing or relaying it, copies from other relays included.
 | No key record (records by `did:null:null` need none) | `key-missing` |
 | Its kind says `publish` `refuse` ([04 §5](04-records.md#5-expiration)) | `invalid` |
 | Key's `allow` doesn't match ([03 §1.1](03-keys.md#11-limited-keys)) | `invalid` |
-| Key compromised, and record not root-endorsed / made after the key's `until` | `key-revoked` / `key-expired` |
+| Key compromised / record made after the key's `until` | `key-revoked` / `key-expired` |
 | Space checks fail | [10 §6.1](10-spaces.md#61-publishing) |
 | Time >10 min in the future | `future` (taken once its time comes) |
 | The author must meet a challenge | `challenge-required` (§4.1) |
@@ -890,12 +890,12 @@ A relay MUST serve every kind it has, as the exact canonical UTF-8 bytes
 ([01 §1](01-encoding.md#1-json-and-canonical-form)):
 
 ```http
-GET /ankh/kinds/bafkreib725s2lo52j2z4eh23hwojyn6aqx22fqq67vrryuw2of3ssymzpy HTTP/1.1
+GET /ankh/kinds/bafkreighfywmsde5k5p6xnrh5kdxkv3w4e2gnhexfvqnenbojgn7i3bolm HTTP/1.1
 
 HTTP/1.1 200 OK
 Content-Type: application/json
 Cache-Control: public, max-age=29030400, immutable
-ETag: "bafkreib725s2lo52j2z4eh23hwojyn6aqx22fqq67vrryuw2of3ssymzpy"
+ETag: "bafkreighfywmsde5k5p6xnrh5kdxkv3w4e2gnhexfvqnenbojgn7i3bolm"
 
 {"body":{…},"confirm":true,"deleters":[],"expires":"forbidden","name":"key",…}
 ```

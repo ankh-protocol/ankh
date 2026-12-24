@@ -13,10 +13,10 @@ export type Validity =
   | { valid: true; signer: 'nobody' }
   /**
    * A record signed by a key the author issued. `revoked` is set if the key has
-   * since been revoked; `warn` says whether clients show a warning over it: a
-   * compromised key, unless the root endorsed the record (03 §5).
+   * since been revoked: then a client takes it only if it had it before, or
+   * from a relay that has the revocation (03 §5).
    */
-  | { valid: true; signer: string; revoked?: Revocation; warn: boolean }
+  | { valid: true; signer: string; revoked?: Revocation }
   /**
    * Invalid, unresolved (04 §2): the verifier lacks the definition of its
    * kind (`kind-missing`) or the key record of its key (`key-missing`), or
@@ -57,7 +57,7 @@ export function validateRecord(input: unknown, keyRecords: unknown[] = [], looku
   if (!isSupportedKey(state.key)) return no('unsupported', `unsupported: the key is of a type this version doesn't support`);
   if (!verify(state.key, ev.sig, ev.id, CONTEXT.record)) return no('invalid', 'bad signature');
   if (!keyAllows(state, ev, lookup(ev.kind)!)) return no('invalid', 'the key\'s allow doesn\'t match the record');
-  const result: Validity = { valid: true, signer: state.id, warn: state.revoked === 'compromised' && !state.endorsed?.includes(ev.id) };
+  const result: Validity = { valid: true, signer: state.id };
   if (state.revoked) result.revoked = state.revoked;
   return result;
 }

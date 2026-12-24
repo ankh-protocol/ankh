@@ -182,20 +182,38 @@ public.
 
 Rejected: waiting for FN-DSA, or using ML-DSA-44.
 
-### Revocation, and endorsing what a compromised key signed
+### A compromised key is frozen
 
-**For a key revoked as compromised, only records the root endorsed by id are
-taken** ([03 §5](../spec/03-keys.md#5-what-relays-and-clients-do)).
+**Once a key is marked compromised, relays keep what they have from it and take
+nothing more** ([03 §5](../spec/03-keys.md#5-what-relays-and-clients-do)).
+Nothing is undone.
 
-- A thief can backdate posts, so no date can be trusted.
-- The root is the one key a device thief doesn't have.
+- A thief can backdate posts, so no date can be trusted. Only when a record
+  arrived says anything: none that comes after the revocation needs taking.
+- It's one rule, with no state but the key record. What a thief did is for the
+  author to judge, and to repair with another key, as only they know what's
+  theirs.
+- **Repair needs nothing new.** An address doesn't name the key, so another key
+  can sign a record again, with its `published`, and links to it hold. It
+  takes no root, and there's no limit to how many.
+- Clients that keep records do the same, since they may read from a relay that
+  hasn't heard. So do readers of wraps, whose signers no relay sees.
 - Keys past their `until` are taken by their claimed dates, so relays can
   still copy old devices' records.
 - Retiring a key is setting `until` to now. A `retired` beside `compromised`
   said the same thing twice, and needed a date of its own.
 
-Rejected: judging records by when they arrived. A user moving relays would
-lose everything their old devices signed.
+The costs: relays differ in what they have from a frozen key, until its author
+replaces or deletes the thief's records. New relays take none of its records
+until they're signed again, and regular ones can't be. On a new device, real old
+messages look the same as forged ones.
+
+Rejected:
+
+- A list of records the root endorses. It takes the root to choose them, has to
+  fit in the key record, about 850, and does less than signing them again.
+- Removing what a compromised key signed. Its author would lose everything it
+  ever signed, and undoing its deletions would mean keeping what was deleted.
 
 ### One key record says it all
 
@@ -210,12 +228,9 @@ current before any that doesn't.
 - By `updated` alone, a device with a fast clock that renewed a key without
   having seen its revocation would bring it back. So `ratchet` goes first.
 
-The cost: endorsements have to fit in one record, about 850, and the root can
-withdraw one by leaving it out ([to do](todo.md#stolen-keys)).
-
-Rejected: working the state out from every version, revoked if any said so and
-endorsed by all of them together. Every lookup had to ask for them all, and
-one that forgot would miss a revocation only in the rarest case.
+Rejected: working the state out from every version, revoked if any said so.
+Every lookup had to ask for them all, and one that forgot would miss
+a revocation only in the rarest case.
 
 ### Full-length hashes
 
@@ -785,8 +800,9 @@ forgotten takes one record**
   key was revoked.
 
 The cost: a stolen key can delete everything with one record. It could
-already, 256 at a time. Signers always ask, and keys for apps can be kept from
-it ([03 §1.1](../spec/03-keys.md#11-limited-keys)).
+already, 256 at a time, so asking for the root here would stop no one. Signers
+always ask, and keys for apps can be kept from it
+([03 §1.1](../spec/03-keys.md#11-limited-keys)).
 
 Rejected:
 

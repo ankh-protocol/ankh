@@ -1,7 +1,7 @@
 // 02 Identities and keys, 03 Key records.
 
 import { CONTEXT, rootOf, verifyRoot } from './algs.ts';
-import { allowOf, checkRecord, endorsedOf, isSigned, issuedKey, revocationOf, timeOf, untilOf, type AnkhRecord, type Revocation } from './record.ts';
+import { allowOf, checkRecord, isSigned, issuedKey, revocationOf, timeOf, untilOf, type AnkhRecord, type Revocation } from './record.ts';
 import { KEY_DEFINITION, KEY_KIND, type Definition } from './kinds.ts';
 import { matchesRecord, type Filter } from './query.ts';
 import { currentOf } from './backend.ts';
@@ -15,8 +15,6 @@ export interface KeyState {
   /** What the key may sign, if its key record limits it (03 §1.1). The same in every version. */
   allow?: Filter[];
   revoked?: Revocation;
-  /** The ids of the records the root endorsed. */
-  endorsed?: string[];
   /** When the key stops signing. */
   until?: string;
   name?: string;
@@ -47,8 +45,6 @@ export function resolveKey(author: string, id: string, records: unknown[]): KeyS
   if (allow !== undefined) state.allow = allow;
   const revoked = revocationOf(current);
   if (revoked !== undefined) state.revoked = revoked;
-  const endorsed = endorsedOf(current);
-  if (endorsed.length > 0) state.endorsed = endorsed;
   const until = untilOf(current);
   if (until !== undefined) state.until = until;
   const name = current.body.name;
@@ -62,15 +58,12 @@ export function keyAllows(state: KeyState, e: AnkhRecord, d: Definition): boolea
 }
 
 /**
- * 03 §5: whether a relay takes record `e`, signed with this key, whenever it
- * arrives: by its time (04 §1) for a key with an `until`, and only if the root
- * endorsed it for a compromised one.
+ * 03 §5: whether a relay that doesn't have record `e`, signed with this key,
+ * takes it: by its time (04 §1) for a key with an `until`, and never from a
+ * compromised one, which is frozen.
  */
-export function acceptsRecord(state: KeyState, e: Pick<AnkhRecord, 'id' | 'published' | 'updated'>): { ok: true } | { ok: false; code: 'key-revoked' | 'key-expired'; reason: string } {
-  if (state.revoked === 'compromised') {
-    if (state.endorsed?.includes(e.id)) return { ok: true };
-    return { ok: false, code: 'key-revoked', reason: 'the key was compromised, and the root didn\'t endorse this record' };
-  }
+export function acceptsRecord(state: KeyState, e: Pick<AnkhRecord, 'published' | 'updated'>): { ok: true } | { ok: false; code: 'key-revoked' | 'key-expired'; reason: string } {
+  if (state.revoked === 'compromised') return { ok: false, code: 'key-revoked', reason: 'the key was compromised, so nothing more is taken from it' };
   if (state.until !== undefined && timeOf(e) > state.until) return { ok: false, code: 'key-expired', reason: 'the record was made after the key\'s until time' };
   return { ok: true };
 }

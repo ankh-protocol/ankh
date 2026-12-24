@@ -294,11 +294,6 @@ export function revocationOf(e: Pick<AnkhRecord, 'body'>): Revocation | undefine
   return e.body.revoked as Revocation | undefined;
 }
 
-/** The record ids a key record endorses (03 §5). Assumes the record passed checkRecord. */
-export function endorsedOf(e: Pick<AnkhRecord, 'body'>): string[] {
-  return (e.body.endorsed as string[] | undefined) ?? [];
-}
-
 /** A key record's `until`, if it has one. Assumes the record passed checkRecord. */
 export function untilOf(e: Pick<AnkhRecord, 'body'>): string | undefined {
   return e.body.until as string | undefined;
@@ -479,8 +474,6 @@ export function createKeyRecord(o: {
   /** The versions it replaces, to revoke or retire the key, or change its until or name. */
   prev?: string[];
   revoked?: Revocation;
-  /** Ids of records signed with the key that the root vouches for (03 §5): all of them, as only the current version's count. */
-  endorsed?: string[];
   until?: string;
   name?: string;
   content?: string;
@@ -494,7 +487,6 @@ export function createKeyRecord(o: {
   if (o.name !== undefined) body.name = o.name;
   if (o.until !== undefined) body.until = o.until;
   if (o.revoked !== undefined) body.revoked = o.revoked;
-  if (o.endorsed !== undefined) body.endorsed = o.endorsed;
   if (o.content !== undefined) body.content = o.content;
   return build(
     {

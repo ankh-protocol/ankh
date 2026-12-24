@@ -46,7 +46,7 @@ Requests and responses are channel messages
 | `derive` | `identity`, `info` | a 32-byte secret, base64url | unless allowed (§3) |
 | `decrypt` | `identity`, `record`, `definitions?` | the record, decrypted | unless allowed (§3) |
 | `issue` | `identity`, `publicKey`, `allow?`, `name?`, `until?` | a key record | always; optional |
-| `revoke` | `identity`, `publicKey`, `allow?`, `endorsed?` | a key record | always; optional |
+| `revoke` | `identity`, `publicKey`, `allow?` | a key record | always; optional |
 | `nostr-key` | `identity` | a Nostr public key, hex | unless allowed (§3); optional |
 | `nostr-sign` | `identity`, `event` | the signed event | unless allowed (§3); optional |
 | `nostr-encrypt` | `identity`, `publicKey`, `plaintext` | a NIP-44 payload | unless allowed (§3); optional |
@@ -173,9 +173,9 @@ Optional, for signers holding the root. They return key records
   to the user in words. A signer that supports `issue` MUST support `allow`;
   the client checks the returned `allow`.
 - **`revoke`**: revokes `publicKey` as `compromised`
-  ([03 §4](03-keys.md#4-changing-and-revoking-keys)); `endorsed` lists record
-  ids ([03 §5](03-keys.md#5-what-relays-and-clients-do)). Revoking again
-  endorses more: the signer adds them to those the current version has.
+  ([03 §4](03-keys.md#4-changing-and-revoking-keys)). The signer SHOULD say
+  that what the key signed stays, but new relays won't take it
+  ([03 §5](03-keys.md#5-what-relays-and-clients-do)).
 
 The signer MUST ask every time; no permission covers these. New versions
 follow [03 §4](03-keys.md#4-changing-and-revoking-keys).
@@ -369,7 +369,7 @@ interface AnkhSigner {
   decrypt(record: AnkhRecord, definitions?: KindDefinition[]): Promise<PlainRecord>
   derive(info: string): Promise<string>
   issue(params: { publicKey: string; allow?: Filter[]; name?: string; until?: string }): Promise<AnkhRecord>
-  revoke(params: { publicKey: string; allow?: Filter[]; endorsed?: string[] }): Promise<AnkhRecord>
+  revoke(params: { publicKey: string; allow?: Filter[] }): Promise<AnkhRecord>
 }
 
 interface NostrSigner {

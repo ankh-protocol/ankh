@@ -90,13 +90,6 @@ test('allow can\'t change between versions, since the slot covers it', () => {
   assert.equal(code(note(['chess']), [grant, renewed]), 'valid');
 });
 
-test('endorsing a record doesn\'t let a key sign what its allow doesn\'t match', () => {
-  const outside = note(['news']);
-  const revoked = app.issue(1, { at: 5, prev: grant, revoked: 'compromised', endorsed: [outside, note(['chess'])], allow });
-  assert.equal(code(outside, [grant, revoked]), 'invalid');
-  assert.equal(code(note(['chess']), [grant, revoked]), 'valid');
-});
-
 test('allow is 1 to 8 filters on one record: no $text, $prefix or subqueries, each at most 1,024 bytes', () => {
   assert.doesNotThrow(withAllow([{ kind: K.note, prev: { $exists: false } }]));
   assert.throws(withAllow([{ $text: 'chess' }]), /no \$text/);

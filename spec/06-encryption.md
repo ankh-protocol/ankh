@@ -286,6 +286,12 @@ devices get it, each sealed alone to that identity's current encryption key
 either fails, ignore the wrap, but you may say that the key is missing. Two
 wraps of the same record are one.
 
+Relays can't see who signed the record inside, so they take wraps of one from a
+compromised key. The reader is the one to freeze it: one they didn't have
+before SHOULD be shown as unverified
+([03 §5](03-keys.md#5-what-relays-and-clients-do)). It may be an old message, on
+a new device, or a thief's.
+
 **Deleting.** Only `to` may delete a wrap ([04 §6](04-records.md#6-deletion)),
 which takes it off relays once read, or all of theirs at once
 ([04 §6.1](04-records.md#61-deleting-everything)). As `published` is up to 48

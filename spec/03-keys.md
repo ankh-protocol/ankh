@@ -37,7 +37,6 @@ Body:
 | `name` | Label, e.g. the device. |
 | `until` | Timestamp after which the key signs nothing (§5). |
 | `revoked` | `compromised`: the key may have leaked (§4). A `ratchet`. |
-| `endorsed` | Ids of a compromised key's records the root vouches for (§5). |
 | `content` | Description. |
 
 ```json
@@ -57,7 +56,6 @@ Body:
       "name": { "type": "string" },
       "until": { "type": "timestamp" },
       "revoked": { "type": "string", "values": ["compromised"], "ratchet": true },
-      "endorsed": { "type": "array", "of": { "type": "id" }, "min": 1, "unique": true },
       "content": { "type": "string" }
     },
     "required": ["publicKey"]
@@ -136,9 +134,8 @@ unless the key is meant to delete.
 that kind SHOULD have a condition on `body.url`
 ([12 §6](12-http-auth.md#6-signing-in-anywhere)).
 
-Endorsement doesn't bypass `allow`. To change limits, issue a new key. The
-root SHOULD issue each limited key once, to a fresh key pair: **a key issued
-twice signs whatever either allows.**
+To change limits, issue a new key. The root SHOULD issue each limited key once,
+to a fresh key pair: **a key issued twice signs whatever either allows.**
 
 ## 2. Checking a key record
 
@@ -148,8 +145,8 @@ twice signs whatever either allows.**
 ## 3. A key's state
 
 **The current version** ([04 §4.1](04-records.md#41-addresses)) **says it
-all:** `revoked`, `endorsed` and `until` are what it has. Older versions add
-nothing, so one record checks everything the key signed.
+all:** `revoked` and `until` are what it has. Older versions add nothing, so one
+record checks everything the key signed.
 
 - Of several relays' answers, the current version among them.
 - No valid key record: the key's records are **unresolved**.
@@ -173,25 +170,53 @@ Publish a new version, keeping `allow` and whatever else still holds.
 
 ## 5. What relays and clients do
 
-Records from revoked or retired keys stay valid. **Relays** take them by
-their time:
+Records from revoked or retired keys stay valid, and nothing already held is
+removed. What a key says decides which others are taken.
+
+**Relays** take:
 
 | Key | Relay takes | Else ([05 §1.6](05-relays.md#16-errors)) |
 | --- | --- | --- |
 | Past `until` | time ≤ `until` | `key-expired` |
-| `compromised`, whatever its `until` | endorsed only | `key-revoked` |
+| `compromised`, whatever its `until` | nothing more | `key-revoked` |
 
 A thief holding a key past its `until` can backdate records; mark it
 `compromised` to stop that.
 
-**Clients** SHOULD warn over unendorsed records from a `compromised` key, and
-MUST NOT sign with a key that's revoked or past its `until`.
+**A compromised key is frozen:** a relay keeps the records it has from it,
+serves them as before, and takes no others, whatever their dates.
 
-**Endorsing:** list ids in `endorsed`, from the owner's own log, never from
-relays. Each version lists them all: what the current one leaves out isn't
-endorsed. About 850 fit in a record every relay takes
-([05 §7](05-relays.md#7-what-every-relay-supports)), so choose those that
-matter. Publish key records before the records they endorse.
+**Clients** MUST NOT sign with a key that's revoked or past its `until`. They
+SHOULD keep a copy of all their user publishes, which repairs need (§5.1).
+
+Those that keep others' records freeze keys too:
+
+- They keep what they have, and take a compromised key's other records only
+  from a relay that has the revocation: it took them before it knew.
+- When they see a new key of an author whose records they keep, they SHOULD
+  get all of that author's key records ([05 §3](05-relays.md#3-keys)). A key
+  can be revoked with no new one made, so they SHOULD also check now and then,
+  or subscribe.
+- What was sealed in another record, relays couldn't check. A client SHOULD
+  show it as unverified if its key is compromised, unless it had it before
+  ([06 §3](06-encryption.md#3-wraps)).
+
+### 5.1 After a compromise (non-normative)
+
+Undoing what a thief did is up to the author, with another key:
+
+- **Sign again what should last.** An address doesn't name a key, so a new
+  version with the same `published` keeps its place in feeds, and what links
+  to it. New relays take it, and not the frozen one.
+- **Replace** what the thief edited, and **delete** what they wrote, on every
+  relay that has it. `{"author": …, "key": …}` finds a key's records. An
+  `encryption-key` of theirs needs a newer one
+  ([06 §1](06-encryption.md#1-encryption-keys)).
+- **What they deleted** is gone from relays, and is refused with its old
+  `published`. With a new one, it starts its address over
+  ([04 §6](04-records.md#6-deletion)).
+- **Regular records** can't be signed again: another key makes another record.
+  Deletions are among them, so make again those that new relays should have.
 
 ## 6. Closing an identity
 
@@ -200,6 +225,8 @@ matter. Publish key records before the records they endorse.
    still sign it.
 2. Revoke its encryption keys ([06 §1](06-encryption.md#1-encryption-keys)),
    then retire or revoke every signing key (§4).
+   Retire the one that signed the deletion: relays yet to get it would refuse
+   it from a compromised key (§5).
 3. Destroy the root secret.
 
 Key records can't be deleted, so what their `name` and `content` say stays.

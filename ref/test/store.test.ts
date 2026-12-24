@@ -495,14 +495,13 @@ test('key records: needed before the records they sign, and revocation stops rec
   assert.equal(s.publish(ev({ slot: 'article', at: 65, n: 1 })).ok, true);
   refused(s.publish(ev({ slot: 'article', at: 80, n: 1, prev: ev({ slot: 'article', at: 65, n: 1 }) })), 'key-expired');
 
-  // Once the key is compromised, only what the root endorsed is taken.
+  // Once the key is compromised it is frozen: what the relay has stays, and nothing more is taken, whatever its date.
   const compromised = erin.issue(1, { at: 75, prev: retired, revoked: 'compromised' });
   assert.equal(s.publish(compromised).ok, true);
   const older = ev({ at: 55, n: 1, body: text('older') });
   refused(s.publish(older), 'key-revoked');
-  assert.equal(s.publish(erin.issue(1, { at: 76, prev: compromised, revoked: 'compromised', endorsed: [older] })).ok, true);
-  assert.equal(s.publish(older).ok, true);
-  refused(s.publish(ev({ at: 56, n: 1, body: text('forged') })), 'key-revoked');
+  assert.equal(s.get(post.id)?.id, post.id);
+  assert.deepEqual(s.publish(post), { ok: true, duplicate: true });
 
   // A revocation can't be withdrawn: versions without it are taken, but whatever their dates, none is current.
   const revoked = s.current(formatAddress(me, KEY_KIND, k1.slot!))!.id;
@@ -570,4 +569,35 @@ test('a record in forms a later version adds is refused as unsupported, not inva
   const mentions = ev({ body: text('hi', { mentions: [web], ...on(`ankh:${web}/${sha3}`) }) });
   assert.deepEqual(s.publish(mentions), { ok: true });
   assert.deepEqual(s.query({ where: { 'body.mentions': web } }), [mentions], 'queried by as any other identity');
+});
+
+test('after a compromise, another key repairs what it can: it signs again, replaces and deletes (03 §5.1)', () => {
+  const laptop = erin.issue(1);
+  const revoked = erin.issue(0, { at: 600, prev: erin.issue(0), revoked: 'compromised' });
+  const old = ev({ slot: 'kept', at: 10, body: { title: 'Mine' } });
+  const forged = ev({ slot: 'forged', at: 400, body: { title: 'A thief\'s' } });
+  const again = ev({ slot: 'kept', at: 700, prev: old, n: 1, body: { title: 'Mine' } });
+  assert.equal(again.published, old.published);
+  assert.equal(addressOf(again), addressOf(old));
+
+  // A relay that had them keeps both, and finds them by their key.
+  const had = store();
+  for (const r of [laptop, old, forged, revoked]) assert.equal(had.publish(r).ok, true);
+  assert.equal(had.query({ where: { author: me, key: old.key } }).length, 2);
+  assert.deepEqual(had.publish(again), { ok: true });
+  assert.equal(had.publish(ev({ kind: DELETION_KIND, at: 710, n: 1, body: { addresses: [addressOf(forged)] } })).ok, true);
+
+  // A new one takes only what the other key signed, and both then have the same.
+  const fresh = store();
+  for (const r of [laptop, revoked]) assert.equal(fresh.publish(r).ok, true);
+  refused(fresh.publish(old), 'key-revoked');
+  assert.deepEqual(fresh.publish(again), { ok: true });
+  for (const s of [had, fresh]) assert.deepEqual(s.query({ where: { kind: K.article } }).map((e) => e.id), [again.id]);
+
+  // What a thief deleted starts over at its address, but not with its old date.
+  const wiped = store();
+  for (const r of [laptop, old, ev({ kind: DELETION_KIND, at: 500, body: { identities: [me] } }), revoked]) assert.equal(wiped.publish(r).ok, true);
+  assert.equal(wiped.query({ where: { kind: K.article } }).length, 0);
+  refused(wiped.publish(again), 'deleted');
+  assert.equal(wiped.publish(ev({ slot: 'kept', at: 700, n: 1, body: { title: 'Mine' } })).ok, true);
 });

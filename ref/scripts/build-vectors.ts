@@ -821,7 +821,7 @@ function keyVectors() {
   const { message, wrapToIvy, wrapToHeidi } = lunch();
   const cases = [
     {
-      name: 'phone note, with topics its kind doesn\'t index: valid, but the key was later revoked as compromised, so clients warn',
+      name: 'phone note, with topics its kind doesn\'t index: valid, but the key was later revoked as compromised, so only those who had it, or relays that did, show it',
       record: regular(0, { at: 60_000, kind: K.note, body: { content: 'Written before my phone was stolen.', topics: ['ankh'] } }),
     },
     { name: 'laptop article, addressable: valid', record: fromLaptop },

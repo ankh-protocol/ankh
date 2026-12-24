@@ -712,7 +712,7 @@ kind:
 
 | Name | Relays |
 | --- | --- |
-| `key` | decide what its key may still sign: `until`, revocation, `endorsed` ([03 §5](03-keys.md#5-what-relays-and-clients-do)) |
+| `key` | decide what its key may still sign: `until` and revocation ([03 §5](03-keys.md#5-what-relays-and-clients-do)) |
 | `auth` | authenticate a request, if its `url` is the relay's base URL ([05 §4](05-relays.md#4-authentication)); other services do too ([12](12-http-auth.md)) |
 | `space` | restrict reads to members ([10 §1](10-spaces.md#1-the-space-record)) |
 | `member` | grant access ([10 §3](10-spaces.md#3-members)) |
@@ -916,7 +916,7 @@ A deletion that names an identity deletes these, if `published` ≤ its own:
 
 | Name | Id | Storage, slot | Defined in |
 | --- | --- | --- | --- |
-| `key` | `bafkreib725s2lo52j2z4eh23hwojyn6aqx22fqq67vrryuw2of3ssymzpy` | addressable, the name of the key it issues | [03 §1](03-keys.md#1-the-key-record) |
+| `key` | `bafkreighfywmsde5k5p6xnrh5kdxkv3w4e2gnhexfvqnenbojgn7i3bolm` | addressable, the name of the key it issues | [03 §1](03-keys.md#1-the-key-record) |
 | `deletion` | `bafkreiaotke7h5ldz6s7lkpyqsifiaexb4lvkaemgc7u67evkiecw7ui2e` | regular | §6 |
 | `auth` | `bafkreigajx7wow6ml5yhvoflkdngzhykrrisenvyulgjewzihcfn57dj44` | regular | [12 §1](12-http-auth.md#1-the-auth-record) |
 | `space` | `bafkreigi5su2sozicslzrdmc5z347tnnr7kbab5sh5qknpmofwb7zxowva` | addressable, the owner's choice | [10 §1](10-spaces.md#1-the-space-record) |
