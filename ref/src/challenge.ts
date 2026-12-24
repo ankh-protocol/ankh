@@ -1,6 +1,6 @@
-// 05 §4.1: challenges. A relay may refuse any request until an identity meets
+// 08 §2: challenges. A relay may refuse any request until an identity meets
 // one: work on the record it sent, or a page to finish at a URL. What passing
-// lets through, and for how long, is the relay's. 05 §4.3: what it asks may
+// lets through, and for how long, is the relay's. 08 §4: what it asks may
 // rise under load, a bit a minute at most, and work that met what it asked
 // in the last 10 minutes is still taken.
 
@@ -9,9 +9,9 @@ import { KEY_KIND } from './kinds.ts';
 import type { AnkhRecord } from './record.ts';
 import { workOf } from './work.ts';
 
-/** A challenge, as a `challenge-required` refusal lists it (05 §4.1). */
+/** A challenge, as a `challenge-required` refusal lists it (08 §2). */
 export type Challenge =
-  /** Send again with record `id` remade to `bits` of work (04 §1.3). */
+  /** Send again with record `id` remade to `bits` of work (01 §7). */
   | { type: 'work'; id: string; bits: number }
   /**
    * Do what the page at `url` asks, then send again. `description` says what
@@ -26,32 +26,32 @@ export interface UrlChallenge {
   description?: string;
 }
 
-/** What a `url` challenge answers as JSON (05 §4.1). */
+/** What a `url` challenge answers as JSON (08 §2). */
 export type ChallengeStatus = { status: 'pending'; expires: string; description?: string } | { status: 'done' | 'expired' };
 
-/** What is being asked of: a record being published, or the auth record of a request (05 §4). */
+/** What is being asked of: a record being published, or the auth record of a request (07 §7). */
 export interface Asking {
   /** The record published, or the auth record. */
   record: AnkhRecord;
-  /** Who is asked: the record's author, or for a record by nobody, the identity the request authenticates as (05 §2.1). */
+  /** Who is asked: the record's author, or for a record by nobody, the identity the request authenticates as (05 §2). */
   identity: string;
   request: 'publish' | 'auth';
-  /** The least work asked of it, by the rule it goes by, or of requests (05 §5). */
+  /** The least work asked of it, by the rule it goes by, or of requests (08 §1). */
   work: number;
-  /** Whether the store holds a key record of the identity asked (05 §4.2). */
+  /** Whether the store holds a key record of the identity asked (08 §3). */
   known: boolean;
-  /** Where the request came from, for limits by network address (05 §4.2). */
+  /** Where the request came from, for limits by network address (08 §3). */
   address?: string;
 }
 
-/** What a store asks before it takes a request (05 §4.1). */
+/** What a store asks before it takes a request (08 §2). */
 export interface Gate {
   /** The challenges to meet, any one of them, or undefined to let it through. */
   challenge(a: Asking): Challenge[] | undefined;
 }
 
 export interface GatekeeperOptions {
-  /** Bits asked, on top of the least, of a key record of an identity the store doesn't know (05 §4.2). */
+  /** Bits asked, on top of the least, of a key record of an identity the store doesn't know (08 §3). */
   newIdentity?: number;
   /** More bits the relay asks of this request: for its network address, say. */
   extra?: (a: Asking) => number;
@@ -68,13 +68,13 @@ export interface GatekeeperOptions {
     early?: number;
     description?: string;
   };
-  /** The most bits load may add (05 §4.3). 8 by default. */
+  /** The most bits load may add (08 §4). 8 by default. */
   maxSurcharge?: number;
 }
 
-/** 05 §4.3: how long work asked of an identity is still taken, in milliseconds. */
+/** 08 §4: how long work asked of an identity is still taken, in milliseconds. */
 export const GRACE_MS = 10 * 60 * 1000;
-/** 05 §4.3: how often what is asked may change by a bit, in milliseconds. */
+/** 08 §4: how often what is asked may change by a bit, in milliseconds. */
 export const PACE_MS = 60 * 1000;
 
 interface Open {
@@ -99,9 +99,9 @@ export class Gatekeeper implements Gate {
   private readonly latest = new Map<string, string>();
   /** Identities let through, until when. */
   private readonly grants = new Map<string, number>();
-  /** The bits asked of each identity for each kind in the last 10 minutes, and when (05 §4.3). */
+  /** The bits asked of each identity for each kind in the last 10 minutes, and when (08 §4). */
   private readonly asked = new Map<string, { bits: number; at: number }[]>();
-  /** Bits load adds to everything asked (05 §4.3). */
+  /** Bits load adds to everything asked (08 §4). */
   private extraForLoad = 0;
   /** When the surcharge last changed. */
   private changed = -Infinity;
@@ -117,7 +117,7 @@ export class Gatekeeper implements Gate {
     return a.work + fresh + (this.options.extra?.(a) ?? 0) + this.extraForLoad;
   }
 
-  /** The bits load adds now (05 §4.3). */
+  /** The bits load adds now (08 §4). */
   get surcharge(): number {
     return this.extraForLoad;
   }
@@ -125,7 +125,7 @@ export class Gatekeeper implements Gate {
   /**
    * Tell the gate whether the relay is busy: the surcharge rises a bit if so,
    * and falls a bit if not, at most once a minute and from 0 to
-   * `maxSurcharge` (05 §4.3). Returns the surcharge.
+   * `maxSurcharge` (08 §4). Returns the surcharge.
    */
   adjust(busy: boolean): number {
     const now = this.now();
@@ -143,7 +143,7 @@ export class Gatekeeper implements Gate {
     const bits = this.bits(a);
     const work = workOf(a.record.id);
     if (work >= bits) return undefined;
-    // Work that meets what was asked of the identity for the kind in the last 10 minutes is taken (05 §4.3).
+    // Work that meets what was asked of the identity for the kind in the last 10 minutes is taken (08 §4).
     const key = `${a.identity} ${a.record.kind}`;
     const now = this.now();
     const recent = (this.asked.get(key) ?? []).filter((x) => now - x.at < GRACE_MS);
@@ -178,7 +178,7 @@ export class Gatekeeper implements Gate {
   /**
    * The URL of a challenge to offer an identity with an answer that went
    * through, as `Ankh-Challenge`, if what lets it through is about to end
-   * (05 §4.1).
+   * (08 §2).
    */
   offer(author: string): string | undefined {
     const u = this.options.url;
@@ -208,7 +208,7 @@ export class Gatekeeper implements Gate {
     return challenge;
   }
 
-  /** What a `url` challenge's URL answers as JSON (05 §4.1). A token never made, or forgotten, has expired. */
+  /** What a `url` challenge's URL answers as JSON (08 §2). A token never made, or forgotten, has expired. */
   status(token: string): ChallengeStatus {
     const o = this.open.get(token);
     if (!o || o.expires <= this.now()) return { status: 'expired' };

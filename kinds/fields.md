@@ -1,0 +1,230 @@
+# Shared fields
+
+**TL;DR:** the names, types and indexes that kinds SHOULD use for what many of
+them have, so one query (`{"body.mentions": <me>}`) works across kinds.
+
+## All of them
+
+Use these names, types and indexes for these meanings, and not for others:
+
+| Field | Type | Index | Meaning |
+| --- | --- | --- | --- |
+| `content` | `string` | `text` | Main text. Plain, unless `kind-info` says Markdown. |
+| `title` | `string` | `prefix`, `text` | Title of a work. |
+| `name` | `string` | `prefix`, `text` | Name of a person, group or thing; a file's, with its extension ([Media and emoji](media.md)). |
+| `summary` | `string` | `text` | A sentence or two about it. |
+| `mentions` | `array` of URI, `unique` | `exact` | People named, by URI ([Mentions](#mentions)); clients notify them. |
+| `facets` | `array` of facets ([Facets](#facets)) | | Mentions, links, topics, custom emoji and styles in `content`, by code points. |
+| `emojis` | `array` of `emoji` ([Custom emoji](media.md#custom-emoji)) | | Custom emoji that `facets` or `reactions` name. |
+| `topics` | `array` of `string`, `unique` | `exact` | Hashtags: lowercase, no `#`; letters, digits and `_`. |
+| `parent` | URI ([Storage and slots](design.md#storage-and-slots)) | `exact` | What this directly answers. |
+| `ancestors` | `array` of URI, `unique` | `exact` | Everything above it in its thread, first first, `parent` last. |
+| `depth` | `integer`, `min` 1 | `exact`, `sort` | How far below the first of its thread: 1 for a reply to it. |
+| `quote` | URI | `exact` | What it quotes. |
+| `subject` | URI | `exact` | The one thing this is about, from which its slot is made ([Storage and slots](design.md#storage-and-slots)). |
+| `refs` | `array` of refs ([References](#references)) | | What else is known of the URIs it names: the versions seen, where to find them, previews. |
+| `languages` | `array` of `string`, `unique` | `exact` | BCP 47 tags ([RFC 5646](https://www.rfc-editor.org/rfc/rfc5646)) of `content`, the main one first: `en`, `pt-BR`. |
+| `labels` | `array` of `string`, `unique` | `exact` | What its author says it is, to hide or mark it by ([Labels](#labels)). |
+| `links` | `array` of `{url, title}` | | Related web pages, the main one first, each with what to call it, if not its host. |
+| `location` | `string` | | Where a person or thing is, in words: `Lisbon`. |
+| `image` | `image` ([Media and emoji](media.md)) | | The one image that stands for it. |
+| `media` | `array` of `media` ([Media and emoji](media.md)) | | Attached files, in order. |
+| `start`, `end` | `timestamp` | `exact` | When, in UTC ([13 §7](../spec/13-encoding.md#7-timestamps)). |
+| `timezone` | `string` | | IANA zone to show times in: `America/Chicago`. |
+| `geohash` | `string`, with a pattern | `exact`, `prefix` | [Geohash](https://en.wikipedia.org/wiki/Geohash); `$prefix` finds what's near. |
+| `amount` | `integer` | `exact` | Money, in the smallest unit of `currency`. |
+| `currency` | `string` | `exact` | `msat` (millisatoshis) or ISO 4217 (`USD`, in cents). |
+
+Typical constraints, `image` being the type in [Media and emoji](media.md):
+
+```json
+{
+  "content": { "type": "string", "max": 100000, "index": ["text"] },
+  "title": { "type": "string", "min": 1, "max": 256, "index": ["prefix", "text"] },
+  "mentions": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 256, "unique": true, "index": ["exact"] },
+  "topics": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_]+" }, "max": 32, "unique": true, "index": ["exact"] },
+  "parent": { "type": "url", "max": 2048, "index": ["exact"] },
+  "subject": { "type": "url", "max": 2048, "index": ["exact"] },
+  "ancestors": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 32, "unique": true, "index": ["exact"] },
+  "refs": {
+    "type": "array",
+    "of": {
+      "type": "object",
+      "fields": {
+        "uri": { "type": "url", "max": 2048 },
+        "id": { "type": "id" },
+        "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true },
+        "protocol": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" },
+        "title": { "type": "string", "min": 1, "max": 256 },
+        "summary": { "type": "string", "max": 1000 },
+        "image": { "type": "ref", "to": "image" }
+      },
+      "required": ["uri"]
+    },
+    "max": 64
+  },
+  "languages": { "type": "array", "of": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*" }, "max": 8, "unique": true, "index": ["exact"] },
+  "labels": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }, "max": 16, "unique": true, "index": ["exact"] },
+  "links": { "type": "array", "of": { "type": "object", "fields": { "url": { "type": "url", "max": 2048 }, "title": { "type": "string", "min": 1, "max": 128 } }, "required": ["url"] }, "max": 16 },
+  "geohash": { "type": "string", "min": 1, "max": 12, "pattern": "[0-9b-hjkmnp-z]+", "index": ["exact", "prefix"] }
+}
+```
+
+## References
+
+What a record knows of a URI besides the URI goes in `refs`, which isn't
+indexed:
+
+```json
+{ "quote": "ankh:did:key:uoCQ1CJy…dKsw/<article>/why-ankh",
+  "refs": [{ "uri": "ankh:did:key:uoCQ1CJy…dKsw/<article>/why-ankh",
+             "id": "bafkreiaaa3…a4",
+             "relays": ["https://relay.example.com"] }] }
+```
+
+| Member | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `uri` | `url` | yes | A URI the body names |
+| `id` | `id` | no | The version of that record seen |
+| `relays` | `array` of `url` | no | ≤ 4 relays to find it on ([05 §1.1](../spec/05-relays.md#11-relay-urls)). SHOULD be homes of the record's author ([09](../spec/09-homes.md)), or for a URI of another protocol, its relays |
+| `protocol` | `string` | no | What an https URI speaks besides the web, so clients fetch it so: `activitypub` |
+| `title`, `summary`, `image` | `string`, `string`, `image` | no | A web page's preview ([below](#previews)) |
+
+- An entry describes its URI wherever the body names it, in any field or facet,
+  once.
+- One whose `uri` the body doesn't name, or whose `id` isn't of that URI's
+  record, says nothing.
+- Clients MUST NOT rely on `relays`: they are hints.
+
+## Previews
+
+A web page's **preview** is its `title`, `summary` and `image` in `refs`. Its
+author's client fetches the page and writes them, so readers' needn't, and the
+page's server doesn't learn who reads about it:
+
+```json
+"refs": [
+  { "uri": "https://ankh.dev/why", "title": "Why Ankh uses Falcon", "summary": "Signatures, compared.",
+    "image": { "url": "https://blossom.example/4be0….webp", "type": "image/webp", "cid": "bafkrei…", "size": 48120, "width": 1200, "height": 630, "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI" } }
+]
+```
+
+- **With a record's text**, a client shows one: of `quote`, if it's a web page,
+  or else of the first `link` facet ([Facets](#facets)) whose URI has a `title` in `refs`.
+  Without a `title` there is no preview.
+- **A page that is a record's `subject` or `parent`** is shown by its preview
+  wherever a record would be shown itself.
+- To show one of a page that isn't in the text, name the page in `quote`.
+- **It's only what the author says of the page.** Clients MUST show the URI's
+  host with it, and SHOULD NOT fetch the page to check until the reader opens
+  it.
+- An Ankh record is shown as itself. A client MUST NOT show an `ankh:` URI's
+  `title`, `summary` or `image` as the record's.
+- The `image` is a copy, on a server the author chose: not the page's own URL,
+  which would tell its server who reads. In a kind whose files are encrypted,
+  this one is too.
+
+## Mentions
+
+`mentions` names people by URI, so an account elsewhere is named as an Ankh
+identity is. Each account has one form, so equal people are equal strings:
+
+| Account | Its URI |
+| --- | --- |
+| On Ankh | its DID ([03 §1](../spec/03-keys.md#1-the-identity)) |
+| On Nostr | `nostr:npub1…`, with no relays |
+| On ActivityPub | the actor's id |
+| On Bluesky | its DID |
+| Elsewhere | its profile's URL |
+
+- What answers something, or is about it (`parent`, `subject`), SHOULD name its
+  author in `mentions`, so they are told: a URI's author isn't a value of its
+  own.
+- **Clients also publish a record to the homes** of the Ankh identities it
+  mentions ([09 §3](../spec/09-homes.md#3-publishing)), so it's found where they're read.
+- Mentions are their author's claim. See [Notifications](feeds.md#notifications).
+
+## Facets
+
+**`content` stays plain text; `facets` mark ranges of it**: mentions, links,
+topics, custom emoji and styles. A client that knows none shows
+the text as it is.
+
+| Member | Type | Meaning |
+| --- | --- | --- |
+| `start`, `end` | `integer` | Code points of `content`, `start` up to but not `end`: the unit `max` counts ([02 §5.1](../spec/02-definitions.md#51-string)). |
+| `styles` | `array` of `string`, `unique` | How it looks: `bold`, `italic`, `strikethrough`, `code`. |
+| `feature` | tagged union (`variant`), not closed | What the range is. |
+
+A facet has `styles`, a `feature`, or both:
+
+```json
+"facets": [
+  { "start": 0, "end": 4, "styles": ["bold"] },
+  { "start": 5, "end": 13, "styles": ["bold", "italic"], "feature": { "variant": "link", "uri": "https://ankh.dev/why" } }
+]
+```
+
+| Variant | Members | Means |
+| --- | --- | --- |
+| `mention` | `uri` | A person, by the URI in `mentions`. |
+| `link` | `uri` | A link: a web page, or a record by its `ankh:` URI. |
+| `topic` | `topic` | A hashtag, as in `topics`. |
+| `emoji` | `cid` | A custom emoji ([Custom emoji](media.md#custom-emoji)), by its `cid` in `emojis`. Its picture is shown in place of the text. |
+
+A kind has the variants whose fields it has: messages, which have no `mentions`
+or `topics`, take only `link` and `emoji`
+([Message](message.md)).
+
+A client goes through the facets in order, and skips one unless:
+
+1. it starts where the last one not skipped ends, or later, so facets are
+   sorted and don't overlap; and
+2. it ends after it starts, and within `content`.
+
+Of the rest, it leaves out:
+
+- styles it doesn't know;
+- a feature it doesn't know, and one whose mention's `uri` isn't in
+  `mentions`, topic's `topic` not in `topics`, or emoji's `cid` not in
+  `emojis`.
+
+What is left of a facet is shown, and all other text is plain. Relays can't
+check these rules, since a definition relates no field to another, so a record
+that breaks them is valid.
+
+- **Styles over part of a link** split it in two facets with the same `uri`.
+  Clients SHOULD show facets that touch and have the same mention, link or
+  topic as one.
+- **The text is the author's:** `@ivy`, `Ivy Moss` and `@Ivy@ivy.example` all
+  mention her; `#Quantum` is the topic `quantum`; `ankh.dev/why` can link a
+  longer URL.
+- **Facets only place a URI in the text.** What else is known of it goes in
+  its `refs` entry ([References](#references)), as for a URI in any field:
+  relay hints for a `nostr:npub1…`, and `protocol` for an https URI that is
+  more than a web page, as an ActivityPub actor's id is. Without one, or with
+  one a client doesn't know, an https mention is a profile to open.
+- **Apps may add features and styles** without a new kind, as those a client
+  doesn't know are only text to it. Give them names that won't collide
+  ([Names](design.md#names)).
+
+## Labels
+
+`labels` are lowercase words with hyphens. Each is what the author says of
+their own record; what others say of it is for kinds of theirs.
+
+| Label | Means | Clients SHOULD |
+| --- | --- | --- |
+| `spoiler` | Gives away a story | hide `content`, `media` and previews until asked |
+| `sensitive` | Is to be hidden for a reason without a label here | the same |
+| `graphic-media` | Shows violence or injury | hide `media` and previews until asked, or as the reader set |
+| `nudity` | Shows nudity that isn't sexual | the same |
+| `sexual` | Is sexual, without being explicit | the same |
+| `porn` | Is sexually explicit | the same, and never show it to those who may be minors |
+| `ai-generated` | Has text or media made by AI | say so |
+| `sponsored` | Its author was paid or rewarded for it | say so |
+| `bot` | On a profile: a program writes its records | say so |
+| `parody` | On a profile: isn't who it seems to be | say so |
+
+- On a profile, one that hides something means all its author publishes.
+- Others may be used. A client ignores those it doesn't know.

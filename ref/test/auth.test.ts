@@ -45,7 +45,7 @@ test('an auth record is refused when it is malformed, dated in the future, or it
   assert.equal(no(authHeader(long)).code, 'auth-required');
 });
 
-test('an auth record is a bearer token, so a relay refuses it published, and serves it to no one (04 §3.2)', () => {
+test('an auth record is a bearer token, so a relay refuses it published, and serves it to no one (02 §3.11)', () => {
   const now = T0 + 1_000_000;
   const s = storeWith(() => now, [gus]);
   const auth = createAuth({ author: gus.identity, signer: gus.signing(0), url: RELAY, now });
@@ -55,7 +55,7 @@ test('an auth record is a bearer token, so a relay refuses it published, and ser
   assert.ok(checkAuth(authHeader(auth), s, RELAY, LINE)!.ok, 'and it still authenticates');
 });
 
-test('a token has the signature once, apart, and leaves out the id and kind (12 §2)', () => {
+test('a token has the signature once, apart, and leaves out the id and kind (07 §2)', () => {
   const auth = createAuth({ author: gus.identity, signer: gus.signing(0), url: RELAY, now: T0 });
   const [record, sig] = authToken(auth).split('.');
   assert.equal(sig, auth.sig);
@@ -64,7 +64,7 @@ test('a token has the signature once, apart, and leaves out the id and kind (12 
   assert.ok(authToken(auth).length < 1_300 && whole.length > 1_600, `${authToken(auth).length} characters, not ${whole.length}`);
 });
 
-test('any service checks a token with the key records it finds, and one bound to a request for that alone (12 §3, §4)', () => {
+test('any service checks a token with the key records it finds, and one bound to a request for that alone (07 §3, §4)', () => {
   const now = T0 + 1_000_000;
   const url = 'https://api.example.com/v1';
   const body = new TextEncoder().encode('{"amount":5}');
@@ -81,7 +81,7 @@ test('any service checks a token with the key records it finds, and one bound to
   assert.ok(!missing.ok && missing.code === 'key-missing' && missing.key === auth.key);
 });
 
-test('what a refusal says, and which URLs a client may send a token to (12 §2, §5)', () => {
+test('what a refusal says, and which URLs a client may send a token to (07 §2, §5)', () => {
   assert.equal(authenticateHeader({ url: 'https://api.example.com', relay: RELAY, bind: 'request' }), 'Ankh url="https://api.example.com", relay="https://relay.example.com", bind="request"');
   const url = 'https://example.com/api';
   for (const u of [url, `${url}/x`, `${url}?x`]) assert.ok(isUnder(u, url), u);

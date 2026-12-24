@@ -81,7 +81,7 @@ test('a query has one URL: its canonical form, percent-encoded byte by byte', ()
   assert.deepEqual(parseQueryString(queryTarget('/count', query, 'x.1').slice('/count?'.length)), { query, after: 'x.1' });
 });
 
-test('a query is answered as a stream only when Accept names text/event-stream (05 §2.5)', () => {
+test('a query is answered as a stream only when Accept names text/event-stream (06 §10)', () => {
   assert.equal(wantsStream('text/event-stream'), true);
   assert.equal(wantsStream('application/json, text/event-stream;q=0.5'), true);
   assert.equal(wantsStream('Text/Event-Stream ; q=1'), true);

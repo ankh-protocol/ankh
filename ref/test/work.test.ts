@@ -1,4 +1,4 @@
-// 04 §1.3 and 05 §1.6, §2.2, §5: proof of work.
+// 01 §7 and 05 §1.6, 06 §1, 08 §1: proof of work.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -71,7 +71,7 @@ test('nonce is an integer from 0 to 2^53 - 1, covered by the id', () => {
   assert.equal(checkEnvelope(r).nonce, 0);
   assert.equal(checkEnvelope(record(ivy, { at: 1, body: text('hi'), nonce: Number.MAX_SAFE_INTEGER })).nonce, Number.MAX_SAFE_INTEGER);
   for (const nonce of [-1, 1.5, '1', 2 ** 53]) {
-    // Checked before the id, which a number outside 01 §1's range has none of.
+    // Checked before the id, which a number outside 13 §1's range has none of.
     const fields = { ...r, nonce } as Record<string, unknown>;
     assert.match(err(() => checkEnvelope(fields)), /nonce must be an integer/, String(nonce));
   }

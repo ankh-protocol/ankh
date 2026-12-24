@@ -1,4 +1,4 @@
-// Measures what proof of work costs (04 §1.3; rationale, "Proof of work on
+// Measures what proof of work costs (01 §7; rationale, "Proof of work on
 // the id"): tries per second hashing from SHA-256's saved state, in pure
 // JavaScript (@noble/hashes, as a browser runs it) and in Node's native
 // SHA-256, against rehashing the whole record each try; how many bytes each
@@ -16,7 +16,7 @@ import { at, K, makeIdentity } from '../test/helpers.ts';
 
 const ivy = makeIdentity('measure/ivy');
 
-/** A comment on a post, as 04 §1 shows it, at a random slot, without id and sig. */
+/** A comment on a post, as 01 §2 shows it, at a random slot, without id and sig. */
 function post(content: string): Record<string, unknown> {
   const to = formatAddress(ivy.identity, K.post, 'nhtbebcwhozq4');
   return {

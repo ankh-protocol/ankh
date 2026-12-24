@@ -1,4 +1,4 @@
-// 05: the relay's HTTP API, around a Store kept in SQLite, and the definitions it has at /kinds/ (05 §6).
+// 05: the relay's HTTP API, around a Store kept in SQLite, and the definitions it has at /kinds/ (05 §4).
 
 import { createHash } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
@@ -105,15 +105,15 @@ function compressor(e: Encoding): Transform & { flush(cb?: () => void): void } {
   return zlib.createGzip() as never;
 }
 
-/** A subscription that is open (05 §2.5). */
+/** A subscription that is open (06 §10). */
 interface Subscription {
   live: LiveQuery;
   client: string;
   send(event: string, data: unknown): void;
   close(error?: Response<ErrorBody>): void;
-  /** Kinds its subqueries read, whose records change their sets (05 §2.3 rule 5); undefined for any. */
+  /** Kinds its subqueries read, whose records change their sets (06 §8 rule 5); undefined for any. */
   joinKinds?: Set<string>;
-  /** What it remembered for its includes when it sent `live` (05 §2.5). */
+  /** What it remembered for its includes when it sent `live` (06 §10). */
   rememberedAtLive: number;
 }
 
@@ -140,11 +140,11 @@ function subqueryKinds(query: unknown): Set<string> | undefined {
 export interface Relay {
   readonly config: Config;
   readonly store: Store;
-  /** What it challenges (05 §4.1). */
+  /** What it challenges (08 §2). */
   readonly gate: Gatekeeper;
-  /** Drop the identities idle for `challenges.idle` seconds now, rather than at the next hourly sweep (05 §4.2). */
+  /** Drop the identities idle for `challenges.idle` seconds now, rather than at the next hourly sweep (08 §3). */
   dropIdle(): string[];
-  /** Check the load now, as the relay does each minute (05 §4.3), and give the bits it adds. */
+  /** Check the load now, as the relay does each minute (08 §4), and give the bits it adds. */
   checkLoad(): number;
   readonly server: Server;
   /** The address it listens on, once listening. */
@@ -163,7 +163,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     challenges: { ...DEFAULTS.challenges, ...config.challenges },
   };
   const backend = new SqliteBackend(c.database);
-  /** When identities were made from each address, in the last hour (05 §4.2). */
+  /** When identities were made from each address, in the last hour (08 §3). */
   const made = new Map<string, number[]>();
   const madeFrom = (address: string) => {
     const times = (made.get(address) ?? []).filter((t) => t > now() - HOUR);
@@ -177,10 +177,10 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     url: c.challenges.url ? { base: `${c.url}/challenges`, lifetime: c.challenges.urlLifetime * 1000, grant: c.challenges.grant * 1000, early: c.challenges.early * 1000 } : undefined,
     maxSurcharge: c.challenges.maxSurcharge,
   });
-  /** Requests being handled now, and the most at once since load was last checked (05 §4.3). */
+  /** Requests being handled now, and the most at once since load was last checked (08 §4). */
   let inFlight = 0;
   let peak = 0;
-  /** Each minute: ask a bit more if the relay was busy, a bit less if not (05 §4.3). */
+  /** Each minute: ask a bit more if the relay was busy, a bit less if not (08 §4). */
   function checkLoad(): number {
     if (c.challenges.busy <= 0) return gate.surcharge;
     const busy = peak >= c.challenges.busy;
@@ -188,7 +188,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     return gate.adjust(busy);
   }
   const store = new Store(now, { backend, rules: c.publish, auth: c.auth, gate, maxRead: c.maxRead });
-  /** When each identity last authenticated or published, so the idle can be dropped (05 §4.2). */
+  /** When each identity last authenticated or published, so the idle can be dropped (08 §3). */
   const used = new Map<string, number>();
   const use = (author: string) => {
     if (used.size > 100_000) used.clear();
@@ -197,11 +197,11 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   const subscriptions = new Set<Subscription>();
   /** Checked auth records, by header, until they expire: a signature is checked once, not on every request. */
   const auths = new Map<string, { author: string; expires: number; request?: BoundRequest }>();
-  /** The requests whose auth records are bound to them, whose bodies are still to be checked (12 §4). */
+  /** The requests whose auth records are bound to them, whose bodies are still to be checked (07 §4). */
   const bound = new WeakMap<IncomingMessage, BoundRequest>();
   const refuseAuth = (message: string) => new Refusal(errorResponse('auth-required', message), { 'WWW-Authenticate': 'Ankh' });
 
-  /** The types of challenge the relay may ask of what is asked this much work; `making`, if it may make an identity (05 §4.2). */
+  /** The types of challenge the relay may ask of what is asked this much work; `making`, if it may make an identity (08 §3). */
   const mayAsk = (work = 0, making = false): { challenges?: string[] } => {
     const asks = work > 0 || c.challenges.busy > 0 || (making && (c.challenges.newIdentity > 0 || c.challenges.perAddress));
     return asks ? { challenges: ['work', ...(c.challenges.url ? ['url'] : [])] } : {};
@@ -227,7 +227,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     })),
   };
 
-  /** Who a request is made by (05 §4): an identity, or undefined if anonymous. Throws a refusal for a bad auth record. */
+  /** Who a request is made by (07 §7): an identity, or undefined if anonymous. Throws a refusal for a bad auth record. */
   function viewerOf(req: IncomingMessage, reading = true): string | undefined {
     const header = req.headers.authorization;
     if (header === undefined) {
@@ -265,7 +265,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     return r.author;
   }
 
-  /** The header that offers whoever would be challenged another `url` challenge, if what lets them through is about to end (05 §4.1). */
+  /** The header that offers whoever would be challenged another `url` challenge, if what lets them through is about to end (08 §2). */
   function offer(identity: string | undefined): Record<string, string> {
     const url = identity === undefined ? undefined : gate.offer(identity);
     return url === undefined ? {} : { 'Ankh-Challenge': url };
@@ -304,7 +304,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     return body;
   }
 
-  /** The query a request carries (05 §2.2): in `q` for GET and HEAD, in the body for POST; and the cursor in `after`. */
+  /** The query a request carries (06 §1): in `q` for GET and HEAD, in the body for POST; and the cursor in `after`. */
   async function readQuery(req: IncomingMessage, url: URL): Promise<{ query: unknown; after?: string }> {
     const search = url.search.slice(1);
     if (req.method === 'GET' || req.method === 'HEAD') return parseQueryString(search);
@@ -346,7 +346,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     return `public, max-age=${maxAge}${swr > 0 ? `, stale-while-revalidate=${swr}` : ''}`;
   }
 
-  /** Tell the subscriptions a record matches about it (05 §2.5), resolving their subqueries again first if it could change them. */
+  /** Tell the subscriptions a record matches about it (06 §10), resolving their subqueries again first if it could change them. */
   function broadcast(e: AnkhRecord, stored: boolean): void {
     for (const sub of subscriptions) {
       try {
@@ -372,10 +372,10 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     }
     const address = req.socket.remoteAddress;
     const author = isObject(input) && typeof input.author === 'string' ? input.author : undefined;
-    // A key record of an identity the relay doesn't know makes one (05 §4.2).
+    // A key record of an identity the relay doesn't know makes one (08 §3).
     const making = isObject(input) && input.kind === KEY_KIND && author !== undefined && !store.knows(author);
     const result = store.receive(body, viewer, { address });
-    // Nobody isn't one author, whose use keeps its key records (05 §2.1, §4.2).
+    // Nobody isn't one author, whose use keeps its key records (05 §2, 08 §3).
     if (result.ok && author !== undefined && author !== NOBODY) use(author);
     if (result.ok && !('duplicate' in result && result.duplicate) && making && address !== undefined) {
       madeFrom(address);
@@ -415,7 +415,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     send(req, res, 200, body, { 'Cache-Control': cacheControl(viewer, 60, 60), ...offer(viewer) });
   }
 
-  /** A query asked for as a stream (05 §2.5): its stored records, `live`, then new ones as they arrive. */
+  /** A query asked for as a stream (06 §10): its stored records, `live`, then new ones as they arrive. */
   async function subscribe(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
     const viewer = viewerOf(req);
     const { query, after } = await readQuery(req, url);
@@ -479,19 +479,19 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     sub.send('live', {});
     sub.rememberedAtLive = live.remembered;
     subscriptions.add(sub);
-    // An authenticated subscription ends when its auth record expires (05 §4).
+    // An authenticated subscription ends when its auth record expires (07 §7).
     const auth = viewer !== undefined ? auths.get(req.headers.authorization!) : undefined;
     if (auth) expiry = setTimeout(() => sub.close(errorResponse('auth-required', 'the auth record has expired')), Math.max(0, auth.expires - now()));
   }
 
   /**
-   * `/kinds/<kind>` (05 §6): the definition of every kind the relay has, as
+   * `/kinds/<kind>` (05 §4): the definition of every kind the relay has, as
    * the bytes the kind is the CID of.
    */
   function kinds(req: IncomingMessage, res: ServerResponse, url: URL, rest: string): void {
     const [cid, ...path] = rest.split('/');
     if (path.length > 0) throw new Refusal(errorResponse('not-found', 'this relay serves only a kind\'s definition, at the kind'));
-    if (!isWellFormedCid(cid)) throw refuse('invalid', 'not a CID in the form 01 §2 allows');
+    if (!isWellFormedCid(cid)) throw refuse('invalid', 'not a CID in the form 13 §2 allows');
     if (url.search !== '') throw refuse('invalid', '/kinds/ takes nothing in its URL but the kind');
     const block = store.kindBytes(cid);
     if (!block) throw new Refusal(errorResponse('not-found', 'this relay doesn\'t have the kind'), { 'Cache-Control': 'no-cache' });
@@ -521,7 +521,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   }
 
   /**
-   * A `url` challenge (05 §4.1): its page, which asks only that a button be
+   * A `url` challenge (08 §2): its page, which asks only that a button be
    * pressed, standing in for a captcha or a payment; pressing it finishes the
    * challenge; and as JSON, its status, which clients poll.
    */
@@ -605,14 +605,14 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   /** When identities were last looked at for dropping: at most hourly, since it reads every key record. */
   let swept = 0;
   let aged = 0;
-  /** Drop the records kept as long as their rules say (05 §5.1): at most hourly, since it reads every one older than the shortest `keep`. */
+  /** Drop the records kept as long as their rules say (08 §1.1): at most hourly, since it reads every one older than the shortest `keep`. */
   function dropOld(): void {
     if (now() - aged < HOUR) return;
     aged = now();
     store.dropOld();
   }
 
-  /** Drop identities with nothing but key records here, unused for `idle` seconds (05 §4.2). */
+  /** Drop identities with nothing but key records here, unused for `idle` seconds (08 §3). */
   function dropIdle(force = false): string[] {
     if (c.challenges.idle <= 0 || (!force && now() - swept < HOUR)) return [];
     swept = now();

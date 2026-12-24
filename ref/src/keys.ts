@@ -6,13 +6,13 @@ import { KEY_DEFINITION, KEY_KIND, type Definition } from './kinds.ts';
 import { matchesRecord, type Filter } from './query.ts';
 import { currentOf } from './backend.ts';
 
-/** What the current version of a signing key's key record says about it (03 §3). */
+/** What the current version of a signing key's key record says about it (03 §6). */
 export interface KeyState {
   /** The typed signing key. */
   key: string;
-  /** The slot of its key records, which records signed with it name in `key` (03 §1). */
+  /** The slot of its key records, which records signed with it name in `key` (03 §4). */
   id: string;
-  /** What the key may sign, if its key record limits it (03 §1.1). The same in every version. */
+  /** What the key may sign, if its key record limits it (03 §4.1). The same in every version. */
   allow?: Filter[];
   revoked?: Revocation;
   /** When the key stops signing. */
@@ -20,7 +20,7 @@ export interface KeyState {
   name?: string;
 }
 
-/** Is this a well-formed key record with a valid signature by its author's root (03 §2)? */
+/** Is this a well-formed key record with a valid signature by its author's root (03 §5)? */
 export function keyRecordIsValid(x: unknown): x is AnkhRecord {
   try {
     const e = checkRecord(x);
@@ -31,7 +31,7 @@ export function keyRecordIsValid(x: unknown): x is AnkhRecord {
 }
 
 /**
- * 03 §3: the state of signing key `id` issued by `author`, from whatever key
+ * 03 §6: the state of signing key `id` issued by `author`, from whatever key
  * records were gathered, in any order: the current version is all it takes, and
  * of several, it is found among them. Invalid and unrelated records are
  * ignored. Undefined if no valid key record issues it.
@@ -52,14 +52,14 @@ export function resolveKey(author: string, id: string, records: unknown[]): KeyS
   return state;
 }
 
-/** 03 §1.1: may this key sign record `e`? Always, unless its key record limits it: then if a filter in `allow` matches. `d` is the definition of the record's kind. */
+/** 03 §4.1: may this key sign record `e`? Always, unless its key record limits it: then if a filter in `allow` matches. `d` is the definition of the record's kind. */
 export function keyAllows(state: KeyState, e: AnkhRecord, d: Definition): boolean {
   return state.allow === undefined || state.allow.some((f) => matchesRecord(e, f, d));
 }
 
 /**
- * 03 §5: whether a relay that doesn't have record `e`, signed with this key,
- * takes it: by its time (04 §1) for a key with an `until`, and never from a
+ * 03 §8: whether a relay that doesn't have record `e`, signed with this key,
+ * takes it: by its time (01 §2) for a key with an `until`, and never from a
  * compromised one, which is frozen.
  */
 export function acceptsRecord(state: KeyState, e: Pick<AnkhRecord, 'published' | 'updated'>): { ok: true } | { ok: false; code: 'key-revoked' | 'key-expired'; reason: string } {

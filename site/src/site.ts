@@ -18,47 +18,69 @@ export interface Page {
   path: string;
   /** Its name in the sidebar and pager, if not its title. */
   nav?: string;
-  /** Made by the site rather than read from `src` (see kinds.ts). */
-  generated?: 'kinds';
+  /** What the site adds at the end of what's in `src` (see kinds.ts). */
+  adds?: 'examples';
 }
 
+/** A heading in the sidebar: of a part of the site, or with `within`, of some pages in one. */
 export interface Group {
   group: string;
+  within?: true;
 }
 
 /** Pages in reading order, with the sidebar's group headings among them. */
 export const PAGES: (Page | Group)[] = [
+  { group: 'Introduction' },
   { src: 'README.md', path: '/', nav: 'Overview' },
-  { src: 'docs/from-nostr.md', path: '/from-nostr/', nav: 'Coming from Nostr' },
-  { group: 'Specification' },
-  { src: 'spec/01-encoding.md', path: '/01-encoding/' },
-  { src: 'spec/02-identity.md', path: '/02-identity/' },
+  { src: 'docs/walkthrough.md', path: '/walkthrough/' },
+  { src: 'docs/from-nostr.md', path: '/from-nostr/' },
+  { group: 'Protocol' },
+  { src: 'spec/01-records.md', path: '/01-records/' },
+  { src: 'spec/02-definitions.md', path: '/02-definitions/' },
   { src: 'spec/03-keys.md', path: '/03-keys/' },
-  { src: 'spec/04-records.md', path: '/04-records/' },
+  { src: 'spec/04-versions.md', path: '/04-versions/' },
   { src: 'spec/05-relays.md', path: '/05-relays/' },
-  { src: 'spec/06-encryption.md', path: '/06-encryption/' },
-  { src: 'spec/07-signers.md', path: '/07-signers/' },
-  { src: 'spec/08-conventions.md', path: '/08-conventions/' },
-  { src: 'spec/09-channels.md', path: '/09-channels/' },
+  { src: 'spec/06-queries.md', path: '/06-queries/' },
+  { src: 'spec/07-authentication.md', path: '/07-authentication/' },
+  { src: 'spec/08-policy.md', path: '/08-policy/' },
+  { src: 'spec/09-homes.md', path: '/09-homes/' },
   { src: 'spec/10-spaces.md', path: '/10-spaces/' },
-  { src: 'spec/11-sites.md', path: '/11-sites/' },
-  { src: 'spec/12-http-auth.md', path: '/12-http-auth/' },
-  { src: 'spec/13-social.md', path: '/13-social/' },
-  { src: 'spec/14-homes.md', path: '/14-homes/' },
+  { src: 'spec/11-encryption.md', path: '/11-encryption/' },
+  { src: 'spec/12-signers.md', path: '/12-signers/' },
+  { src: 'spec/13-encoding.md', path: '/13-encoding/' },
+  { group: 'Kinds' },
+  { src: 'kinds/README.md', path: '/kinds/', adds: 'examples' },
+  { src: 'kinds/design.md', path: '/kinds/design/' },
+  { src: 'kinds/fields.md', path: '/kinds/fields/' },
+  { src: 'kinds/media.md', path: '/kinds/media/' },
+  { group: 'Social', within: true },
+  { src: 'kinds/profile.md', path: '/kinds/profile/' },
+  { src: 'kinds/follow.md', path: '/kinds/follow/' },
+  { src: 'kinds/post.md', path: '/kinds/post/' },
+  { src: 'kinds/comment.md', path: '/kinds/comment/' },
+  { src: 'kinds/reaction.md', path: '/kinds/reaction/' },
+  { src: 'kinds/repost.md', path: '/kinds/repost/' },
+  { src: 'kinds/payment-methods.md', path: '/kinds/payment-methods/' },
+  { src: 'kinds/feeds.md', path: '/kinds/feeds/' },
+  { group: 'Private', within: true },
+  { src: 'kinds/wrap.md', path: '/kinds/wrap/' },
+  { src: 'kinds/message.md', path: '/kinds/message/' },
+  { group: 'Other', within: true },
+  { src: 'kinds/site.md', path: '/kinds/site/' },
+  { src: 'kinds/channel-message.md', path: '/kinds/channel-message/' },
+  { src: 'kinds/kind-info.md', path: '/kinds/kind-info/' },
   { group: 'Reference' },
-  // Made from 04 §7's table and the definitions in the vectors; its links are
-  // written as if it were in spec/.
-  { src: 'spec/kinds.md', path: '/official-kinds/', nav: 'Kinds', generated: 'kinds' },
+  { src: 'docs/index.md', path: '/names/' },
   { src: 'docs/rationale.md', path: '/rationale/' },
+  { src: 'ref/vectors/README.md', path: '/vectors/' },
   { src: 'docs/todo.md', path: '/todo/' },
-  { src: 'ref/vectors/README.md', path: '/vectors/', nav: 'Test vectors' },
 ];
 
 export const pages = PAGES.filter((p): p is Page => 'src' in p);
 
 /** The files a page is made from, as its footer names them. */
 export const sources = (page: Page) =>
-  page.generated === 'kinds' ? ['spec/04-records.md', 'ref/vectors/kinds.json', 'ref/vectors/records.json'] : [page.src];
+  page.adds === 'examples' ? [page.src, 'ref/vectors/kinds.json', 'ref/vectors/records.json'] : [page.src];
 
 /** A page's route parameter: its path without slashes, or undefined for the index. */
 export const slugOf = (page: Page) => page.path.replace(/^\/|\/$/g, '') || undefined;
@@ -78,7 +100,7 @@ export function resolveLink(href: string, fromSrc: string): string | null {
   return to + (hash ? `#${hash}` : '');
 }
 
-/** Splits "04 Records" into its chapter number and name. */
+/** Splits "01 Records" into its chapter number and name. */
 export const chapter = (label: string): [string | null, string] => {
   const m = /^(\d{2}) (.+)$/.exec(label);
   return m ? [m[1], m[2]] : [null, label];

@@ -1,5 +1,5 @@
-// 04 §1.4 and 02 §1.1: records by nobody, `did:null:null`, unsigned. 05 §2.8:
-// kinds with readers, served only to the identities a field names. 06 §3–4:
+// 01 §6 and 03 §1.1: records by nobody, `did:null:null`, unsigned. 06 §12:
+// kinds with readers, served only to the identities a field names. kinds/wrap.md–4:
 // wraps, which are both, and the messages they carry.
 
 import assert from 'node:assert/strict';
@@ -20,13 +20,13 @@ const jon = makeIdentity('nobody/jon');
 const eve = makeIdentity('nobody/eve');
 const NOW = T0 + 1_000_000;
 
-/** Bytes as long as a sealed short message padded to 2 KB: an X-Wing ciphertext, a nonce, 2,048 bytes and a tag (06 §2, §3). */
+/** Bytes as long as a sealed short message padded to 2 KB: an X-Wing ciphertext, a nonce, 2,048 bytes and a tag (11 §2, kinds/wrap.md). */
 const sealed = (label: string) => b64u.encode(seed(`wrap/${label}`, 1120 + 24 + 2048 + 16));
 
-/** The CID of someone's encryption key, as wraps name it (06 §2). */
+/** The CID of someone's encryption key, as wraps name it (11 §2). */
 const keyOf = (label: string, who = ivy) => keySlot(who.identity, kem(label).key);
 
-/** A wrap to `to` (06 §3). */
+/** A wrap to `to` (kinds/wrap.md). */
 function wrap(to: string, label = 'a', o: { at?: number; nonce?: number; work?: number; key?: string } = {}): AnkhRecord {
   return createNobodyRecord({ kind: WRAP_KIND, published: at(o.at ?? 1), nonce: o.nonce, work: o.work, body: { to, kind: MESSAGE_KIND, key: o.key ?? keyOf('now'), ciphertext: sealed(label) } });
 }
@@ -42,7 +42,7 @@ const err = (f: () => unknown) => {
 /** A definition's errors, with members given as undefined left out. */
 const defErr = (d: Record<string, unknown>) => err(() => checkDefinition(Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined))));
 
-test('a kind with author null: regular, in no space, with deleters other than its author, no scope or confirm, no target with author and no deletes (04 §3.2, §3.5)', () => {
+test('a kind with author null: regular, in no space, with deleters other than its author, no scope or confirm, no target with author and no deletes (02 §3.7, §8.2)', () => {
   const nobody = (more: Record<string, unknown> = {}, fields: Record<string, unknown> = { x: { type: 'string' } }) =>
     ({ name: 'x', storage: 'regular', author: 'null', space: 'forbidden', deleters: [], body: { type: 'object', fields }, ...more });
   assert.equal(defErr(nobody()), 'no error');
@@ -60,7 +60,7 @@ test('a kind with author null: regular, in no space, with deleters other than it
   assert.match(defErr(nobody({ author: 'nobody' })), /author/);
 });
 
-test('readers: the author, or required fields of identities, indexed exact, in a kind in no space (04 §3.2, §3.5)', () => {
+test('readers: the author, or required fields of identities, indexed exact, in a kind in no space (02 §3.8, §8.2)', () => {
   const to = { type: 'identity', index: ['exact'] };
   const def = ({ required = ['to'], ...more }: Record<string, unknown> = {}, t: unknown = to) => ({ name: 'x', storage: 'regular', space: 'forbidden', readers: ['body.to'], body: { type: 'object', fields: { to: t, y: { type: 'string' } }, required }, ...more });
   assert.equal(defErr(def()), 'no error');
@@ -78,7 +78,7 @@ test('readers: the author, or required fields of identities, indexed exact, in a
   assert.match(defErr(def({ space: undefined })), /only with space forbidden/);
 });
 
-test('a record by nobody has a null key and sig, and is valid as its kind says, with nothing to verify (04 §1, §1.4, §2)', () => {
+test('a record by nobody has a null key and sig, and is valid as its kind says, with nothing to verify (01 §2, §6, 01 §8)', () => {
   const w = wrap(ivy.identity);
   assert.equal(w.author, NOBODY);
   assert.equal(w.key, null);
@@ -101,7 +101,7 @@ test('a record by nobody has a null key and sig, and is valid as its kind says, 
   assert.match(err(() => checkRecord({ ...w, published: at(2) })), /wrong id/);
 });
 
-test('records are by nobody exactly when their kind says so (04 §1.4, §3.6)', () => {
+test('records are by nobody exactly when their kind says so (01 §6, 02 §8.1)', () => {
   // A wrap signed by someone.
   const signed = createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: WRAP_KIND, published: at(1), body: { to: jon.identity, kind: MESSAGE_KIND, key: keyOf('now'), ciphertext: sealed('b') } });
   assert.match(err(() => checkRecord(signed)), /are by nobody: their author is did:null:null/);
@@ -115,7 +115,7 @@ test('records are by nobody exactly when their kind says so (04 §1.4, §3.6)', 
   assert.match(err(() => checkRecord(inSpace)), /nobody owns a space|space must be/);
 });
 
-test('a relay takes a record by nobody from an authenticated request, and limits that identity, never nobody (05 §2.1)', () => {
+test('a relay takes a record by nobody from an authenticated request, and limits that identity, never nobody (05 §2)', () => {
   const s = storeWith(NOW, [ivy, jon, eve]);
   const w = wrap(ivy.identity);
   const anonymous = s.publish(w);
@@ -129,7 +129,7 @@ test('a relay takes a record by nobody from an authenticated request, and limits
   assert.equal(s.publish(deletion, eve.identity).ok, false);
 });
 
-test('challenges for a record by nobody are asked of the request\'s identity, and what one passes lets only it through (05 §4.1)', () => {
+test('challenges for a record by nobody are asked of the request\'s identity, and what one passes lets only it through (08 §2)', () => {
   let now = NOW;
   const MINUTE = 60_000;
   const gate = new Gatekeeper(() => now, { url: { base: 'https://relay.example.com/challenges', lifetime: 10 * MINUTE, grant: 60 * MINUTE } });
@@ -155,7 +155,7 @@ test('challenges for a record by nobody are asked of the request\'s identity, an
   assert.deepEqual(s.publish(wrap(ivy.identity, 'c3', { work: 10 }), jon.identity), { ok: true });
 });
 
-test('readers may name the author, who then reads the record too, and its other versions (05 §2.8)', () => {
+test('readers may name the author, who then reads the record too, and its other versions (06 §12)', () => {
   const NOTE = { name: 'note-to', storage: 'addressable', slot: { type: 'string' }, space: 'forbidden', readers: ['author', 'body.to'], body: { type: 'object', fields: { to: { type: 'identity', index: ['exact'] }, content: { type: 'string' } }, required: ['to'] } } as const;
   const s = storeWith(NOW, [ivy, jon, eve]);
   assert.equal(teach(s, NOTE as unknown as Definition).ok, true);
@@ -174,7 +174,7 @@ test('readers may name the author, who then reads the record too, and its other 
   assert.deepEqual(s.publish(v3, jon.identity), { ok: true, overwrote: v2.id });
 });
 
-test('a channel message is served only to the side it\'s to, not to its sender or anyone else (09 §2)', () => {
+test('a channel message is served only to the side it\'s to, not to its sender or anyone else (kinds/channel-message.md)', () => {
   const s = storeWith(NOW, [ivy, jon, eve]);
   const m = record(ivy, { kind: CHANNEL_MESSAGE_KIND, at: 900_000, expires: 1_500_000, body: { to: jon.identity, ciphertext: sealed('channel') } });
   assert.deepEqual(s.publish(m, ivy.identity), { ok: true });
@@ -189,7 +189,7 @@ test('a channel message is served only to the side it\'s to, not to its sender o
   assert.equal(s.live(q, undefined, jon.identity).matches(m), true);
 });
 
-test('records of a kind with readers are served only to them, and only for filters naming the kind (05 §2.8)', () => {
+test('records of a kind with readers are served only to them, and only for filters naming the kind (06 §12)', () => {
   const s = storeWith(NOW, [ivy, jon, eve]);
   const toIvy = wrap(ivy.identity, 'i1');
   const toIvyToo = wrap(ivy.identity, 'i2', { at: 2 });
@@ -218,7 +218,7 @@ test('records of a kind with readers are served only to them, and only for filte
   // $eq and $in name it.
   assert.equal(s.query({ where: { kind: { $eq: WRAP_KIND } } }, undefined, ivy.identity).length, 2);
   assert.equal(s.query({ where: { kind: { $in: [WRAP_KIND, K.statement] } } }, undefined, ivy.identity).length, 2);
-  // A null key is absent to queries (05 §2.2), and sent as it is.
+  // A null key is absent to queries (06 §2.2), and sent as it is.
   assert.equal(s.query({ where: { kind: WRAP_KIND, key: { $exists: false } } }, undefined, ivy.identity).length, 2);
   assert.equal(s.query({ where: { kind: WRAP_KIND, key: { $exists: true } } }, undefined, ivy.identity).length, 0);
   assert.equal(s.count({ where: { kind: WRAP_KIND, key: { $exists: false } } }, undefined, ivy.identity), 2);
@@ -237,7 +237,7 @@ test('records of a kind with readers are served only to them, and only for filte
   assert.equal(s.live({ where: { 'body.to': ivy.identity } }, undefined, ivy.identity).matches(later), false);
 });
 
-test('a record by nobody passes accept\'s did, root and alg (05 §2.2)', () => {
+test('a record by nobody passes accept\'s did, root and alg (06 §7)', () => {
   const s = storeWith(NOW, [ivy, eve]);
   const w = wrap(ivy.identity);
   assert.deepEqual(s.publish(w, eve.identity), { ok: true });
@@ -247,7 +247,7 @@ test('a record by nobody passes accept\'s did, root and alg (05 §2.2)', () => {
   assert.equal(s.query({ where: { kind: WRAP_KIND }, accept: { cid: [] } }, undefined, ivy.identity).length, 0);
 });
 
-test('messages are signed, read by whom they name, and never published by themselves (06 §4)', () => {
+test('messages are signed, read by whom they name, and never published by themselves (kinds/message.md)', () => {
   const s = storeWith(NOW, [ivy, jon]);
   const m = createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: MESSAGE_KIND, published: at(1), body: { to: [jon.identity], content: 'Lunch?' } });
   const keyRecords = [ivy.issue(0)];
@@ -263,7 +263,7 @@ test('a short message, wrapped, is about 4.7 KB', () => {
   assert.ok(bytes > 4_600 && bytes < 4_800, `${bytes} bytes`);
 });
 
-test('deleters: whoever they name deletes a record by its id, now or before it arrives, and no one else (04 §3.2, §6)', () => {
+test('deleters: whoever they name deletes a record by its id, now or before it arrives, and no one else (02 §3, 04 §5)', () => {
   const LETTER: Definition = { name: 'letter', storage: 'regular', deleters: ['author', 'body.to'], body: { type: 'object', fields: { to: { type: 'array', of: { type: 'identity' } }, content: { type: 'string' } } } };
   const TOLD: Definition = { ...LETTER, name: 'told', deleters: ['body.to'] };
   const s = storeWith(NOW, [ivy, jon, eve]);
@@ -304,7 +304,7 @@ test('deleters: whoever they name deletes a record by its id, now or before it a
   assert.ok(s.get(toNone.id));
 });
 
-test('a wrap is its reader\'s to delete, and no one else\'s (06 §3)', () => {
+test('a wrap is its reader\'s to delete, and no one else\'s (kinds/wrap.md)', () => {
   const s = storeWith(NOW, [ivy, jon, eve]);
   const w = wrap(ivy.identity, 'd1');
   assert.deepEqual(s.publish(w, eve.identity), { ok: true });
@@ -317,7 +317,7 @@ test('a wrap is its reader\'s to delete, and no one else\'s (06 §3)', () => {
   assert.ok(!again.ok && again.code === 'deleted');
 });
 
-test('a wrap must name the kind of the record it carries and the key it is sealed to, and is found by either (06 §2, §3)', () => {
+test('a wrap must name the kind of the record it carries and the key it is sealed to, and is found by either (11 §2, kinds/wrap.md)', () => {
   const s = storeWith(NOW, [ivy, jon]);
   const old = wrap(ivy.identity, 'k1', { key: keyOf('old') });
   const now = wrap(ivy.identity, 'k2');
@@ -334,7 +334,7 @@ test('a wrap must name the kind of the record it carries and the key it is seale
   assert.deepEqual(found({ 'body.key': keyOf('old') }), [old.id]);
 });
 
-test('the encryption key to use is the one published last, whatever is done to older ones, and a wrap\'s key names its record (06 §1, §2)', () => {
+test('the encryption key to use is the one published last, whatever is done to older ones, and a wrap\'s key names its record (11 §1, §2)', () => {
   const s = storeWith(NOW, [ivy, jon]);
   const publish = (label: string, o: { at: number; body?: Record<string, string>; prev?: AnkhRecord }) => {
     const e = record(ivy, { kind: ENCRYPTION_KEY_KIND, slot: keyOf(label), at: o.at, prev: o.prev, body: { publicKey: kem(label).key, ...o.body } });

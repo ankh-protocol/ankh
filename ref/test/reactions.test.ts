@@ -1,4 +1,4 @@
-// Reactions and reposts (13 §5, §6).
+// Reactions and reposts (kinds/reaction.md, kinds/repost.md).
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

@@ -1,10 +1,10 @@
-// 05 §2.1: the body of a request to publish, a record with the definitions it is checked against.
+// 05 §2: the body of a request to publish, a record with the definitions it is checked against.
 
 import { fail, isObject } from './codec.ts';
 import { checkDefinition, kindOf, type Definition, type KindLookup } from './kinds.ts';
 import { checkEnvelope, checkRecord, KindMissing, type AnkhRecord } from './record.ts';
 
-/** The body of `POST /records` (05 §2.1). */
+/** The body of `POST /records` (05 §2). */
 export interface PublishRequest {
   record: AnkhRecord;
   definitions: Definition[];

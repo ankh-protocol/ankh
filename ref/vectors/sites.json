@@ -1,5 +1,5 @@
 {
-  "description": "Manifests of sites (11 §2): the text whose UTF-8 bytes were fetched, what the site's record says of them, and whether they are a valid manifest. And requests for paths in sites (11 §4), as they are in a URL, with the status and the path of the file each is answered with, or where it redirects; redirects is the text of the site's /_redirects (11 §4.1). And texts that are no valid /_redirects.",
+  "description": "Manifests of sites (kinds/site.md#the-manifest): the text whose UTF-8 bytes were fetched, what the site's record says of them, and whether they are a valid manifest. And requests for paths in sites (kinds/site.md#paths), as they are in a URL, with the status and the path of the file each is answered with, or where it redirects; redirects is the text of the site's /_redirects (kinds/site.md#redirects). And texts that are no valid /_redirects.",
   "manifests": [
     {
       "name": "the site in Heidi's record in records.json",

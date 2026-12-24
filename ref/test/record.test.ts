@@ -99,7 +99,7 @@ test('regular records have no slot, updated or prev; addressable records have sl
   assert.throws(() => createRecord({ author: dave.identity, signer: dave.signing(0), kind: K.statement, updated: at(), body: text('') }), /regular record has no updated/);
 });
 
-test('a post is addressable, at a random slot, and answers nothing; a comment names what it answers and what is above it by URI (13 §3, §4)', () => {
+test('a post is addressable, at a random slot, and answers nothing; a comment names what it answers and what is above it by URI (kinds/post.md, kinds/comment.md)', () => {
   const post = record(dave, { kind: POST_KIND, slot: 'nhtbebcwhozq4', body: text('hi') });
   assert.equal(check(post).valid, true);
   assert.match(reason(check(record(dave, { kind: POST_KIND, slot: 'xwq3d6cfhzcfu', body: text('yes', on(post)) }))), /body: unknown member parent/, 'a post is never a comment');
@@ -117,7 +117,7 @@ test('a post is addressable, at a random slot, and answers nothing; a comment na
   assert.equal(commentOn({ ...on(post), depth: 40 }).valid, true, 'deeper than ancestors can say, once they are cut to 32');
   assert.match(reason(commentOn({ ...on(post), ancestors: [uri(post), uri(post)] })), /body.ancestors: has an element twice/);
   assert.match(reason(commentOn({ ...on(post), ancestors: Array.from({ length: 33 }, (_, i) => `https://example.com/${i}`) })), /body.ancestors: must have at most 32/);
-  // What it answers is a record's URI (01 §8), regular records' too, or something outside Ankh: a web page, a book, a Nostr event.
+  // What it answers is a record's URI (01 §5.1), regular records' too, or something outside Ankh: a web page, a book, a Nostr event.
   const statement = record(dave, { kind: K.statement, body: text('x') });
   assert.equal(uri(statement), `ankh:${dave.identity}/${statement.id}`);
   for (const u of [uri(statement), 'https://example.com/article', 'urn:isbn:9780765382030', 'geo:41.88,-87.62', 'nostr:note1qqqsyqcyq5rqwzqfpg9scrgwpugpzysnzs23v9ccrydpk8qarc0jqgcm73f']) assert.equal(commentOn(on(u)).valid, true, u);
@@ -205,7 +205,7 @@ test('the body follows its kind: required fields, no others, each of its type al
   assert.match(reason(post(text('hi', { topics: ['a', 'a'] }))), /body.topics: has an element twice/);
   assert.match(reason(post(text('hi', { topics: ['x'.repeat(65)] }))), /body.topics\[0\]: must be at most 64 characters/);
   assert.match(reason(post(text('hi', { topics: 'a' }))), /body.topics: must be an array/);
-  // Media (08 §3): an image, a video, a sound or any other file, by variant, checked all the way down.
+  // Media (kinds/media.md): an image, a video, a sound or any other file, by variant, checked all the way down.
   const file = (name: string, type: string, size: number) => ({ url: `https://example.com/${name}`, type, cid: cidOf({ file: name }), size });
   const photo = { variant: 'image', ...file('a.jpg', 'image/jpeg', 48_213), width: 1200, height: 800, alt: 'A cat', thumbhash: '1QcSHQRnh493V4dIh4eXh1h4kJUI' };
   const full = { ...file('a-full.jpg', 'image/jpeg', 9_400_000), width: 6000, height: 4000 };
@@ -253,7 +253,7 @@ test('the body follows its kind: required fields, no others, each of its type al
   assert.equal(profile({ ...face, size: MAX_AVATAR_BYTES }).valid, true);
   assert.match(reason(profile({ ...face, size: MAX_AVATAR_BYTES + 1 })), /body.avatar.size: must be at most 131072/);
   assert.match(reason(profile({ ...face, full })), /body.avatar: unknown member full/);
-  // A profile may be in a space, so its pictures may be encrypted (13 §1.1).
+  // A profile may be in a space, so its pictures may be encrypted (kinds/profile.md#in-a-space).
   const secret = formatKey('chacha20poly1305', new Uint8Array(32));
   const banner = { ...face, secret, full: { ...full, secret } };
   assert.equal(check(record(dave, { kind: K.profile, slot: '', body: { avatar: { ...face, size: 1_000, secret }, banner } })).valid, true);
@@ -269,7 +269,7 @@ test('the body follows its kind: required fields, no others, each of its type al
   assert.match(reason(post(text('hi', { media: [{ ...song, width: 3 }] }))), /body.media\[0\]: unknown member width/);
   assert.match(reason(post(text('hi', { media: [{ ...clip, poster: { ...poster, type: 'video/mp4' } }] }))), /body.media\[0\].poster.type: must match the pattern/);
   assert.match(reason(post(text('hi', { media: [{ url: 'https://example.com/a.jpg' }] }))), /body.media\[0\]/, 'media needs its variant');
-  // parent, ancestors and quote are URIs, and refs say what version was seen (04 §4.3).
+  // parent, ancestors and quote are URIs, and refs say what version was seen (kinds/fields.md#references).
   const statement = record(dave, { kind: K.statement, body: text('x') });
   const article = record(dave, { kind: K.article, slot: 'why-ankh', body: { title: 'Why' } });
   assert.equal(post(text('hi', { ...on(statement, [article]), quote: uri(article), refs: [ref(statement), ref(article)], languages: ['pt-BR', 'en'], labels: ['spoiler'] })).valid, true);
@@ -281,7 +281,7 @@ test('the body follows its kind: required fields, no others, each of its type al
   assert.equal(post(text('hi', { topics: ['𠮷'.repeat(64)] })).valid, true, 'lengths are in code points');
   for (const t of ['Quantum', '#quantum', '$btc', 'post-quantum', '🦀']) assert.match(reason(post(text('hi', { topics: [t] }))), /body.topics\[0\]: must match the pattern/, t);
   for (const l of ['Spoiler', 'graphic media', '']) assert.match(reason(post(text('hi', { labels: [l] }))), /body.labels\[0\]: must match the pattern/, l);
-  // A web page's preview is in its ref: what it's called, and a picture small enough to load unasked (08 §4.1).
+  // A web page's preview is in its ref: what it's called, and a picture small enough to load unasked (kinds/fields.md#previews).
   const page = (o: object) => post(text('hi', { quote: 'https://example.com/', refs: [{ uri: 'https://example.com/', ...o }] }));
   const { variant: _v, ...picture } = photo;
   assert.equal(page({ title: 'Example', summary: 'A page.', image: picture }).valid, true);
@@ -430,7 +430,7 @@ test('auth records: a service\'s base URL, and an expires at most ten minutes af
   assert.match(reason(check(auth({}, 60_000))), /missing url/);
 });
 
-test('forms a later version adds: values in a body, and a record unsupported, not invalid, in its own members (04 §2, §3.3)', () => {
+test('forms a later version adds: values in a body, and a record unsupported, not invalid, in its own members (01 §8, 02 §5)', () => {
   const later = (...prefix: number[]) => 'b' + b32.encode(new Uint8Array([...prefix, ...new Array(32).fill(7)]));
   const sha3 = later(0x01, 0x55, 0x16, 0x20);
   const json = later(0x01, 0x80, 0x04, 0x12, 0x20);
@@ -461,7 +461,7 @@ test('forms a later version adds: values in a body, and a record unsupported, no
   assert.equal(code(check(reid({ ...art, prev: [sha3] }))), 'unsupported');
   assert.equal(code(check(record(dave, { space: formatAddress(web, SPACE_KIND, 'club'), body: text('hi') }))), 'unsupported', 'a space a did:web identity owns');
   assert.equal(code(check(record(dave, { space: formatAddress(dave.identity, sha3, 'club'), body: text('hi') }))), 'unsupported', 'a space of a kind a later version may call space');
-  // A key record may issue a key of a type a later version adds (03 §1): valid, and what the key signs unsupported.
+  // A key record may issue a key of a type a later version adds (03 §4): valid, and what the key signs unsupported.
   const issuesMldsa = createKeyRecord({ root: dave.root, key: mldsa, updated: at() });
   assert.deepEqual(validateRecord(issuesMldsa), { valid: true, signer: 'root' });
   const byMldsa = record(dave, { signer: { key: mldsa, sign: () => 'AAAA' }, body: text('hi') });

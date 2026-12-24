@@ -1,9 +1,9 @@
-// What a relay is told: where it listens, where it keeps records, its limits (05 §5.2), which records it takes (05 §5.1) and what it challenges (05 §4.1).
+// What a relay is told: where it listens, where it keeps records, its limits (08 §1.2), which records it takes (08 §1.1) and what it challenges (08 §2).
 
 import { readFileSync } from 'node:fs';
 import { checkRules, DEFAULT_LIMITS, DEFAULT_RULES, LIMIT_FLOORS, type RelayLimits, type StoreAuth, type StoreRule } from '../../ref/src/index.ts';
 
-/** What it asks of requests (05 §5): with `read`, reads need authentication. */
+/** What it asks of requests (08 §1): with `read`, reads need authentication. */
 export interface Auth extends StoreAuth {
   read?: boolean;
 }
@@ -17,7 +17,7 @@ export interface Config {
   database: string;
   name: string;
   description: string;
-  /** The rest of what `/info` says for people (05 §5), if anything. */
+  /** The rest of what `/info` says for people (08 §1), if anything. */
   icon?: string;
   operator?: string;
   contact?: string;
@@ -25,20 +25,20 @@ export interface Config {
   /** Subscriptions are counted per identity when authenticated, per address otherwise. */
   limits: RelayLimits;
   auth: Auth;
-  /** Which records it takes (05 §5.1). Its `authors` are who is let in, which `/info` keeps to itself. */
+  /** Which records it takes (08 §1.1). Its `authors` are who is let in, which `/info` keeps to itself. */
   publish: readonly StoreRule[];
   /** The most records read for one answer: for a page, and for a set (a subquery's, a count's). */
   maxRead: { page: number; set: number };
-  /** What the relay asks beyond the `work` of `auth` and `publish` (05 §4.1, §4.2). */
+  /** What the relay asks beyond the `work` of `auth` and `publish` (08 §2, §3). */
   challenges: Challenges;
   /** Seconds between purges of expired records. */
   purgeInterval: number;
-  /** Seconds a subscription waits with nothing to send before a comment (05 §2.5). */
+  /** Seconds a subscription waits with nothing to send before a comment (06 §10). */
   heartbeat: number;
 }
 
 export interface Challenges {
-  /** Bits asked, on top of its rule's `work`, of a key record of an identity the relay doesn't know (05 §4.2). */
+  /** Bits asked, on top of its rule's `work`, of a key record of an identity the relay doesn't know (08 §3). */
   newIdentity: number;
   /** One more bit for each identity made from the same address in the last hour. */
   perAddress: boolean;
@@ -53,12 +53,12 @@ export interface Challenges {
   grant: number;
   /** Seconds before that ends, at most half of `grant`, from which answers offer another in `Ankh-Challenge`; 0 for never. */
   early: number;
-  /** Seconds an identity with nothing but key records here may go unused before they're dropped (05 §4.2); 0 for never. */
+  /** Seconds an identity with nothing but key records here may go unused before they're dropped (08 §3); 0 for never. */
   idle: number;
   /**
    * Requests at once that make the relay busy: each minute that many were,
    * every `work` challenge asks a bit more, and each minute they weren't, a
-   * bit less, up to `maxSurcharge` (05 §4.3). 0 for never.
+   * bit less, up to `maxSurcharge` (08 §4). 0 for never.
    */
   busy: number;
   maxSurcharge: number;

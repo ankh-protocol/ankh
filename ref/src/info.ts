@@ -1,21 +1,21 @@
-// 05 §5: a relay's information document, which says only how it differs from
-// what every relay does (05 §7), and its rules for records: which it takes,
-// from whom, for how much work, and how long it keeps them (05 §5.1).
+// 08 §1: a relay's information document, which says only how it differs from
+// what every relay does (05 §5), and its rules for records: which it takes,
+// from whom, for how much work, and how long it keeps them (08 §1.1).
 
 import { fail, isObject } from './codec.ts';
 import { DELETION_KIND, HOMES_KIND, KEY_KIND, type Definition } from './kinds.ts';
 import { checkRecordFilter, matchesRecord, type Filter, type MetaType, type QueryLimits } from './query.ts';
 import { revocationOf, type AnkhRecord } from './record.ts';
 
-/** How long a relay keeps something (05 §5.1). */
+/** How long a relay keeps something (08 §1.1). */
 export type Days = number | 'forever';
 
-/** What a relay asks of the records a filter matches, and does with them (05 §5.1). */
+/** What a relay asks of the records a filter matches, and does with them (08 §1.1). */
 export interface PublishRule {
   where: Filter;
   /** The least work asked, in bits. */
   work?: number;
-  /** The types of challenge it may ask (05 §4.1). */
+  /** The types of challenge it may ask (08 §2). */
   challenges?: string[];
   /** Only authors the relay lets in. */
   authors?: 'restricted';
@@ -25,7 +25,7 @@ export interface PublishRule {
   history?: Days;
 }
 
-/** What a relay asks of requests (05 §5). */
+/** What a relay asks of requests (08 §1). */
 export interface AuthPolicy {
   /** Whether reading takes authentication. */
   read?: boolean;
@@ -44,7 +44,7 @@ export interface RelayLimits extends QueryLimits {
   maxQueryBytes: number;
 }
 
-/** The least a relay's limits may be, and what they are if it doesn't say (05 §5.2). */
+/** The least a relay's limits may be, and what they are if it doesn't say (08 §1.2). */
 export const LIMIT_FLOORS: Readonly<RelayLimits> = {
   maxRecordBytes: 65_536,
   maxDefinitionBytes: 65_536,
@@ -61,10 +61,10 @@ export const LIMIT_FLOORS: Readonly<RelayLimits> = {
   maxIncluded: 1_000,
 };
 
-/** A relay that says nothing takes every record, in spaces or not (05 §5.1). */
+/** A relay that says nothing takes every record, in spaces or not (08 §1.1). */
 export const DEFAULT_RULES: readonly PublishRule[] = [{ where: {} }, { where: { space: { $exists: true } } }];
 
-/** An information document (05 §5). Only `ankh` is required. */
+/** An information document (08 §1). Only `ankh` is required. */
 export interface RelayInfo {
   ankh: number;
   name?: string;
@@ -95,7 +95,7 @@ function checkAsks(x: Record<string, unknown>, where: string): void {
   if ('challenges' in x && !isStrings(x.challenges)) fail('invalid', `${where}: challenges is an array of types`);
 }
 
-/** Validate a relay's rules (05 §5.1). Members it doesn't know are ignored. Throws `invalid:`. */
+/** Validate a relay's rules (08 §1.1). Members it doesn't know are ignored. Throws `invalid:`. */
 export function checkRules(rules: unknown): PublishRule[] {
   if (!Array.isArray(rules)) fail('invalid', 'publish is an array of rules');
   for (const [i, r] of rules.entries()) {
@@ -111,7 +111,7 @@ export function checkRules(rules: unknown): PublishRule[] {
 }
 
 /**
- * Read a relay's information document as a client does (05 §5): check it, and
+ * Read a relay's information document as a client does (08 §1): check it, and
  * fill in what it leaves out. Members it doesn't know are ignored. Throws
  * `invalid:`, as for a limit below its floor.
  */
@@ -129,15 +129,15 @@ export function readInfo(x: unknown): FullInfo {
   return { ...(x as unknown as RelayInfo), limits: { ...LIMIT_FLOORS, ...limits }, auth, publish: checkRules(publish) };
 }
 
-/** The rule a record goes by (05 §5.1): the first whose `where` matches it, or undefined if the relay doesn't take it. `d` defines its kind. */
+/** The rule a record goes by (08 §1.1): the first whose `where` matches it, or undefined if the relay doesn't take it. `d` defines its kind. */
 export function ruleFor<R extends { where: Filter }>(rules: readonly R[], e: AnkhRecord, d: Definition): R | undefined {
   return rules.find((r) => matchesRecord(e, r.where, d));
 }
 
 /**
  * Does a relay take a record whatever its rules say, and without a challenge,
- * from an identity whose key records it holds (05 §5.1, §4.1)? A deletion, a
- * key record that revokes a key, or a record of its homes (14 §2).
+ * from an identity whose key records it holds (08 §1.1, §2)? A deletion, a
+ * key record that revokes a key, or a record of its homes (09 §2).
  */
 export function isAlwaysTaken(e: AnkhRecord): boolean {
   return e.kind === DELETION_KIND || e.kind === HOMES_KIND || (e.kind === KEY_KIND && revocationOf(e) !== undefined);

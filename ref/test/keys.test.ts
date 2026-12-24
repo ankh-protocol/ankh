@@ -60,7 +60,7 @@ test('records of retired and compromised keys stay valid, and say if the key was
   assert.deepEqual(validate(post, [compromised]), { valid: true, signer: alice.signing(0).id, revoked: 'compromised' });
 });
 
-test('a key\'s state is its current version\'s, and revocations are permanent (03 §3, §4)', () => {
+test('a key\'s state is its current version\'s, and revocations are permanent (03 §6, §7)', () => {
   const k0 = alice.issue(0);
   const compromised = alice.issue(0, { at: 200, prev: k0, revoked: 'compromised', name: 'Lost' });
   const later = alice.issue(0, { at: 300, prev: compromised, name: 'Found', until: 9_000 });

@@ -1,9 +1,9 @@
 // Facets: ranges of a post's, a comment's, a profile's or a message's text
-// marked as a mention, a link, a topic or a custom emoji, or styled (08 §8).
+// marked as a mention, a link, a topic or a custom emoji, or styled (kinds/fields.md#facets).
 
 import type { Body } from './record.ts';
 
-/** The styles of 08 §8. */
+/** The styles of kinds/fields.md#facets. */
 export const STYLES: readonly string[] = ['bold', 'italic', 'strikethrough', 'code'];
 
 /** A facet, as `facetsOf` keeps it: code points `start` to `end` of `content`, how they look, and what they mark. */
@@ -22,7 +22,7 @@ export function facetText(content: string, facet: Pick<Facet, 'start' | 'end'>):
 const strings = (x: unknown): Set<string> => new Set(Array.isArray(x) ? x.filter((v): v is string => typeof v === 'string') : []);
 
 /**
- * The facets of a valid body a client shows (08 §8): those in order, each
+ * The facets of a valid body a client shows (kinds/fields.md#facets): those in order, each
  * starting where the one before ends or later, ending after it starts and
  * within `content`. Of each, the styles this client knows, and its feature if
  * it's one it knows, and a mention in `mentions`, a topic in `topics` or an

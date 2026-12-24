@@ -4,7 +4,7 @@ import { formatAddress } from '../src/address.ts';
 import { b32, canonical, rawCid, cidFromHash, cidOf, H, utf8 } from '../src/codec.ts';
 import { addressOf, createRecord, type Body, type AnkhRecord } from '../src/record.ts';
 import { ERROR_STATUS, publishResponse, type ErrorBody, type ErrorCode } from '../src/http.ts';
-import { definitionBytes, DELETION_KIND, KEY_DEFINITION, KEY_KIND, kindOf, STANDARD_DEFINITIONS, type Definition } from '../src/kinds.ts';
+import { definitionBytes, DELETION_KIND, KEY_DEFINITION, KEY_KIND, kindOf, PROTOCOL_DEFINITIONS, STANDARD_DEFINITIONS, type Definition } from '../src/kinds.ts';
 import { publishRequest } from '../src/publish.ts';
 import { currentOf, type DefinitionResult, type PutResult } from '../src/store.ts';
 import { at, DEFINITIONS, record, K, makeIdentity, newStore, on, storeWith, T0, teach, testKinds, text, reacting } from './helpers.ts';
@@ -43,7 +43,7 @@ test('a request to publish carries the definition of its record\'s kind, always,
   refused(s.receive(request), 'key-missing');
   assert.equal(s.definition(K.statement), undefined);
   assert.equal(s.kindBytes(K.statement), undefined);
-  // The kinds 04 §7 lists are no exception, though every store has them.
+  // The protocol's own kinds are no exception, though every store has them.
   refused(s.receive({ record: erin.issue(0), definitions: [] }), 'invalid', /definitions lacks that of/);
   assert.deepEqual(s.receive(publishRequest(erin.issue(0), testKinds)), { ok: true });
   refused(s.receive({ record: post, definitions: [] }), 'invalid', new RegExp(`definitions lacks that of ${K.statement}, which must be sent whether or not`));
@@ -115,8 +115,9 @@ test('a store learns a kind from its definition\'s bytes, given by its kind', ()
   assert.deepEqual(s.publish(post), { ok: true });
   // Given again, it is the same kind.
   assert.deepEqual(teach(s, DEFINITIONS.statement), { ok: true, duplicate: true });
-  // Every kind 04 §7 lists is built in.
-  for (const d of Object.values(STANDARD_DEFINITIONS)) assert.equal(s.definition(kindOf(d))?.name, d.name);
+  // The protocol's own kinds are built in (02 §9). The standard ones are learned like any other.
+  for (const d of Object.values(PROTOCOL_DEFINITIONS)) assert.equal(s.definition(kindOf(d))?.name, d.name);
+  for (const d of Object.values(STANDARD_DEFINITIONS)) assert.equal(s.definition(kindOf(d)), undefined);
 });
 
 test('a store serves the bytes of every definition it has, built in or learned, at its kind', () => {
@@ -142,7 +143,7 @@ test('a definition is refused unless its bytes hash to the kind and are a valid 
   // The same definition, not in canonical form, has other bytes, so another CID.
   const loose = utf8(JSON.stringify(DEFINITIONS.statement, null, 2));
   assert.deepEqual(error(put(K.statement, loose)), ['invalid', 'the bytes don\'t hash to the CID']);
-  assert.deepEqual(error(put('nope', note)), ['invalid', 'not a CID in the form 01 §2 allows']);
+  assert.deepEqual(error(put('nope', note)), ['invalid', 'not a CID in the form 13 §2 allows']);
   // A CID of a codec or hash function it doesn't support is one it can't check the bytes against.
   const json = 'b' + b32.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...H(note)]));
   assert.deepEqual(error(put(json, note)), ['unsupported', 'this relay supports only raw CIDs of SHA-256, which it can check the bytes against']);
@@ -392,7 +393,7 @@ test('a deletion by id never removes another author\'s record or a deletion, and
   refused(s.publish(ev({ kind: DELETION_KIND, at: 11, body: { addresses: [formatAddress(me, KEY_KIND, erin.signing(0).id)] } })), 'invalid', /records of kind key can't be deleted/);
 });
 
-/** Kinds whose definitions set deleters or publish (04 §3.2). */
+/** Kinds whose definitions set deleters or publish (02 §3.7). */
 const RECEIPT: Definition = { name: 'receipt', storage: 'regular', deleters: [], body: { type: 'object', fields: { content: { type: 'string' } } } };
 const BADGE: Definition = { name: 'badge', storage: 'addressable', slot: { type: 'string' }, deleters: [], body: { type: 'object', fields: { content: { type: 'string' } } } };
 const PRESENCE: Definition = { name: 'presence', storage: 'regular', publish: 'pass', body: { type: 'object', fields: { status: { type: 'string', values: ['online', 'away'] } } } };
@@ -535,7 +536,7 @@ test('relays given an address\'s versions in different orders agree on its curre
   assert.equal(currentOf(seen, DEFINITIONS.article)!.id, b.id);
 });
 
-test('the version furthest along its kind\'s ratchet is current, whatever its date and in whatever order they arrive (04 §4.1)', () => {
+test('the version furthest along its kind\'s ratchet is current, whatever its date and in whatever order they arrive (04 §1)', () => {
   const k = erin.issue(3);
   const revoked = erin.issue(3, { at: 9, prev: k, revoked: 'compromised' });
   // Made on a device that hadn't seen the revocation, and whose clock is ahead.
@@ -552,7 +553,7 @@ test('the version furthest along its kind\'s ratchet is current, whatever its da
   assert.deepEqual(s.publish(revoked), { ok: true, overwrote: renewed.id }, 'though dated before it');
 });
 
-test('a record in forms a later version adds is refused as unsupported, not invalid; one that only names them is taken (05 §2.1)', () => {
+test('a record in forms a later version adds is refused as unsupported, not invalid; one that only names them is taken (05 §2)', () => {
   const s = store();
   const web = 'did:web:alice.example';
   const sha3 = 'b' + b32.encode(new Uint8Array([0x01, 0x55, 0x16, 0x20, ...new Array(32).fill(7)]));
@@ -565,7 +566,7 @@ test('a record in forms a later version adds is refused as unsupported, not inva
   assert.deepEqual(s.query({ where: { 'body.mentions': web } }), [mentions], 'queried by as any other identity');
 });
 
-test('after a compromise, another key repairs what it can: it signs again, replaces and deletes (03 §5.1)', () => {
+test('after a compromise, another key repairs what it can: it signs again, replaces and deletes (03 §8.1)', () => {
   const laptop = erin.issue(1);
   const revoked = erin.issue(0, { at: 600, prev: erin.issue(0), revoked: 'compromised' });
   const old = ev({ slot: 'kept', at: 10, body: { title: 'Mine' } });

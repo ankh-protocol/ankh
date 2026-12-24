@@ -1,4 +1,4 @@
-// 03 §1.1: keys limited by `allow`, filters one of which every record they sign must match.
+// 03 §4.1: keys limited by `allow`, filters one of which every record they sign must match.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -122,7 +122,7 @@ test('a definition can give a field the type filter, with max, but not index it 
   assert.throws(() => checkDefinition({ name: 'x', storage: 'regular', body: { type: 'object', fields: { rule: { type: 'filter', index: ['exact'] } } } }), /exact indexes/);
 });
 
-test('meta.deletes limits what a key deletes, whichever kind it deletes by (03 §1.1)', () => {
+test('meta.deletes limits what a key deletes, whichever kind it deletes by (03 §4.1)', () => {
   const statement = record(app, { body: { content: 'e4' } });
   const other = record(app, { at: 1, body: { content: 'e5' } });
   /** The record's validity, signed by a key with this allow. */

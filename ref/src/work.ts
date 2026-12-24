@@ -1,13 +1,13 @@
-// 04 §1.3: proof of work. A record's work is the number of leading zero bits
+// 01 §7: proof of work. A record's work is the number of leading zero bits
 // of its id's hash, and a client does work by trying values of `nonce`.
 
 import { sha256 } from '@noble/hashes/sha2.js';
 import { canonical, cidFromHash, cidHash, fail, isCid, utf8 } from './codec.ts';
 
-/** The largest `nonce`: numbers are integers from 0 to 2^53 - 1 (01 §1). */
+/** The largest `nonce`: numbers are integers from 0 to 2^53 - 1 (13 §1). */
 export const MAX_NONCE = Number.MAX_SAFE_INTEGER;
 
-/** Is this a `nonce` a record may have (04 §1)? */
+/** Is this a `nonce` a record may have (01 §2)? */
 export function isNonce(x: unknown): x is number {
   return typeof x === 'number' && Number.isSafeInteger(x) && x >= 0;
 }
@@ -25,14 +25,14 @@ function zeroBits(h: Uint8Array): number {
   return bits;
 }
 
-/** 04 §1.3: a record's work, the leading zero bits of the SHA-256 hash in its id. */
+/** 01 §7: a record's work, the leading zero bits of the SHA-256 hash in its id. */
 export function workOf(id: string): number {
   if (!isCid(id)) fail('invalid', `not a CID: ${id}`);
   return zeroBits(cidHash(id));
 }
 
 /**
- * Find a `nonce` that gives a record at least `bits` of work (04 §1.3).
+ * Find a `nonce` that gives a record at least `bits` of work (01 §7).
  * `fields` is the record without `id` and `sig`; any `nonce` it has is
  * replaced. Tries `start`, `start + 1` and so on, up to `limit` tries.
  *

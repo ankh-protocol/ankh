@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { createNobodyRecord, currentOf, DELETION_KIND, formatAddress, KEY_KIND, MemoryBackend, Store, timestamp, WRAP_KIND, type AnkhRecord } from '../../ref/src/index.ts';
+import { createNobodyRecord, currentOf, DELETION_KIND, formatAddress, KEY_KIND, MemoryBackend, Store, timestamp, STANDARD_DEFINITIONS, WRAP_KIND, type AnkhRecord } from '../../ref/src/index.ts';
 import { at, DEFINITIONS, teach, K, makeIdentity, record, T0, text, type TestIdentity, reacting } from '../../ref/test/helpers.ts';
 import { SqliteBackend } from '../src/sqlite.ts';
 
@@ -26,7 +26,7 @@ function world(): { mem: Store; sql: Store; records: AnkhRecord[] } {
     records.push(e);
   };
   for (const p of people) publish(p.issue(0));
-  for (const d of Object.values(DEFINITIONS)) assert.deepEqual(teach(sql, d), teach(mem, d));
+  for (const d of [...Object.values(STANDARD_DEFINITIONS), ...Object.values(DEFINITIONS)]) assert.deepEqual(teach(sql, d), teach(mem, d));
   let ms = 0;
   // Times repeat, so that ties are broken by id.
   const at = () => 1_000 * Math.floor((ms += 700) / 1_000);
@@ -140,7 +140,7 @@ test('every query: the same records in the same order, and the same pages', () =
         if (!page.next) break;
         after = page.next;
       }
-      // How well a record matches a search is each relay's judgment (05 §2.2): SQLite ranks by BM25, so best-first orders may differ.
+      // How well a record matches a search is each relay's judgment (06 §3): SQLite ranks by BM25, so best-first orders may differ.
       const ranked = name.includes('meta.score');
       assert.deepEqual(ranked ? [...seen].sort() : seen, ranked ? [...expected].sort() : expected, `${name}, pages of ${limit ?? 'any size'}`);
     }
@@ -179,7 +179,7 @@ test('a big log is read in order of arrival from any point, past what a small se
   }
 });
 
-test('a database keeps the last meta.seq it gave, though its record is gone and the clock is behind (05 §2.2)', () => {
+test('a database keeps the last meta.seq it gave, though its record is gone and the clock is behind (01 §4.3)', () => {
   const dir = mkdtempSync(join(tmpdir(), 'ankh-sqlite-'));
   try {
     const path = join(dir, 'relay.db');
@@ -198,7 +198,7 @@ test('a database keeps the last meta.seq it gave, though its record is gone and 
   }
 });
 
-test('includes find the same records, in the same order (05 §2.9)', () => {
+test('includes find the same records, in the same order (06 §9)', () => {
   const { mem, sql } = world();
   const include = [
     { where: { 'meta.address': { $in: { $select: 'body.subject' } } } },
@@ -236,7 +236,7 @@ test('a deleted address can\'t come back, and the current version is kept as ver
     const current = s.query({ where: { kind: K.article, slot: 'article-0' } });
     const all = s.query({ where: { kind: K.article, slot: 'article-0' }, versions: 'all' });
     assert.equal(all.length, 5);
-    // The blind edit and the one from elsewhere are dated alike, so the one with the lower id is current (04 §4.5).
+    // The blind edit and the one from elsewhere are dated alike, so the one with the lower id is current (04 §3).
     assert.deepEqual(current.map((e) => e.id), [currentOf(all, undefined)!.id], 'the latest updated, though another arrived after it');
     assert.ok(['Title 0, edited blind', 'Title 0, edited elsewhere'].includes(current[0]!.body.title as string));
   }
@@ -260,7 +260,7 @@ test('a deleted address can\'t come back, and the current version is kept as ver
   }
 });
 
-test('naming an identity deletes all of their records, however many, and those they may delete, as the memory backend does (04 §6)', () => {
+test('naming an identity deletes all of their records, however many, and those they may delete, as the memory backend does (04 §5)', () => {
   const { mem, sql, records } = world();
   const who = people[0]!;
   const extra: AnkhRecord[] = [];

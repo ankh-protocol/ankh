@@ -48,7 +48,7 @@ test('several authors and kinds: $in is OR within a field, members are ANDed', (
   assert.deepEqual(ids(s.query({ where: { $nor: [{ author: ana.identity }, { kind: KEY_KIND }] } })), ids([b, c]));
   // A regular record has no slot or updated, so conditions on them don't match it.
   assert.deepEqual(ids(s.query({ where: { kind: notCore, slot: { $exists: true } } })), ids([b]));
-  // ...except updated, which in a regular record is its published (05 §2.2).
+  // ...except updated, which in a regular record is its published (06 §1).
   assert.deepEqual(ids(s.query({ where: { kind: notCore, updated: { $exists: false } } })), []);
   assert.deepEqual(ids(s.query({ where: { kind: notCore, updated: c.published } })), ids([c]));
   assert.deepEqual(ids(s.query({ where: { kind: notCore, updated: { $gte: b.published } } })), ids([b, c]));
@@ -88,7 +88,7 @@ test('ranges, nested paths, $exists and $not', () => {
   assert.deepEqual(ids(s.query({ where: { kind: K.article, published: { $gt: wide.published } } })), ids([narrow, plain]));
 });
 
-test('comments: a thread by its first URI, replies by their parent, and what is under any comment by its URI in ancestors (13 §4)', () => {
+test('comments: a thread by its first URI, replies by their parent, and what is under any comment by its URI in ancestors (kinds/comment.md)', () => {
   const s = world();
   const page = 'https://example.com/why-ankh';
   const hello = post(ana, { kind: K.post, slot: 'ujjpzt4egdc3m', body: text('hello') });
@@ -125,7 +125,7 @@ test('$elemMatch keeps conditions on the same element', () => {
   put(s, scores);
   assert.equal(s.query({ where: { 'body.scores': { $elemMatch: { $gt: 5, $lt: 10 } } } }).length, 1);
   assert.equal(s.query({ where: { 'body.scores': { $elemMatch: { $gt: 3, $lt: 9 } } } }).length, 0);
-  // A range's bounds in one condition are met by the same value, without $elemMatch (05 §2.2)...
+  // A range's bounds in one condition are met by the same value, without $elemMatch (06 §2)...
   assert.equal(s.query({ where: { 'body.scores': { $gt: 3, $lt: 9 } } }).length, 0);
   assert.equal(s.query({ where: { 'body.scores': { $gt: 3, $lt: 10 } } }).length, 1);
   // ...while separate conditions each find their own element.
@@ -370,14 +370,14 @@ test('the key records of a page\'s records are found by slot alone, whoever wrot
   assert.deepEqual(new Set(found.map((k) => k.id)), new Set([ana.issue(0), anaSecond, benRenewed].map((k) => k.id)));
 });
 
-/** Each post's quote, the profile of every author, and then the keys of it all (05 §2.9). */
+/** Each post's quote, the profile of every author, and then the keys of it all (06 §9). */
 const QUOTES = { where: { 'meta.uri': { $in: { $select: 'body.quote' } } } };
 const PROFILES = { where: { kind: PROFILE_KIND, slot: '', author: { $in: { $select: 'author' } } } };
 const KEYS = { where: { kind: KEY_KIND, slot: { $in: { $select: 'key' } } } };
 const profile = (who: TestIdentity, name: string, prev?: AnkhRecord) => post(who, { kind: PROFILE_KIND, slot: '', prev, body: { name } });
 const quoting = (who: TestIdentity, slot: string, quote?: AnkhRecord) => post(who, { kind: POST_KIND, slot, body: { content: slot, ...(quote ? { quote: uri(quote) } : {}) } });
 
-test('include: records found by values in the page, and in what the includes before found, each once (05 §2.9)', () => {
+test('include: records found by values in the page, and in what the includes before found, each once (06 §9)', () => {
   const s = world();
   const regular = post(cat, { body: text('quoted, and regular') });
   const quoted = quoting(ben, 'quoted');
@@ -416,7 +416,7 @@ test('include: records found by values in the page, and in what the includes bef
   assert.deepEqual(s.page({ where: { kind: KEY_KIND }, include: [KEYS] }).included, []);
 });
 
-test('an include is a lookup: each value finds one address or record (05 §2.9)', () => {
+test('an include is a lookup: each value finds one address or record (06 §9)', () => {
   const s = world();
   const bad = (x: unknown, why: RegExp) => assert.match(err(() => s.page({ where: {}, include: [x] })), why, JSON.stringify(x));
   const page = { $in: { $select: 'author' } };
@@ -448,7 +448,7 @@ test('an include is a lookup: each value finds one address or record (05 §2.9)'
   assert.deepEqual(s.page({ where: {}, include: [unknown] }).included, []);
 });
 
-test('an include that finds too much makes the page shorter, or for one record, incomplete (05 §2.9)', () => {
+test('an include that finds too much makes the page shorter, or for one record, incomplete (06 §9)', () => {
   const s = world();
   const quotes = [1, 2, 3, 4].map((n) => post(ben, { body: text(String(n)) }));
   const posts = quotes.map((q, n) => quoting(ana, 'p' + n, q));
@@ -466,7 +466,7 @@ test('an include that finds too much makes the page shorter, or for one record, 
   assert.ok(one.next !== undefined);
 });
 
-test('live queries send what is included before the record it is for, once, and what comes later (05 §2.5)', () => {
+test('live queries send what is included before the record it is for, once, and what comes later (06 §10)', () => {
   const s = world();
   const quoted = post(cat, { body: text('quoted') });
   const first = quoting(ana, 'first');

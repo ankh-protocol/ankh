@@ -1,4 +1,4 @@
-# 11 Sites
+# Site
 
 **TL;DR:** a static website is a record that names a **manifest** by its CID.
 The manifest lists the site's files: the path, CID, size and type of each.
@@ -9,23 +9,254 @@ all of it.
 site record ──CID──▶ manifest ──CIDs──▶ files
 ```
 
-The record is on relays. The manifest and the files are on blob servers (§3).
+The record is on relays. The manifest and the files are on blob servers
+([below](#fetching)).
 
-## 1. The site record
+| Kind | `site` |
+| --- | --- |
+| Id | `bafkreiguxjekpsmiy2nqdu6lacw5ryavlcionj3wcsnuefgf23cgrosrzi` |
+| Storage | addressable |
+| Slot | `""` or a name |
+| In a space | may be |
+| Read by | anyone |
+| Deleted by | its author |
+
+```json
+{
+  "author": "did:key:uoCQVf6g…tppw",
+  "kind": "<site>",
+  "slot": "blog",
+  "published": "2026-12-23T12:00:00.000Z",
+  "updated": "2026-12-23T12:00:00.000Z",
+  "body": {
+    "manifest": { "cid": "bafkrei…", "size": 4210 },
+    "servers": ["https://blossom.example"],
+    "title": "Notes on signatures",
+    "source": "https://git.example/notes"
+  },
+  …
+}
+```
+
+## Fields
+
+| Field | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `manifest` | object | yes | The manifest's `cid`, and its `size` in bytes, exactly ([The manifest](#the-manifest)) |
+| `servers` | `array` of `url` | yes | Where its manifest and files are, by base URL, the best first ([Fetching](#fetching)) |
+| `title`, `summary` | `string` | no | As in [Shared fields](fields.md) |
+| `icon` | `avatar` | no | Its picture, to show without opening it ([Media and emoji](media.md)) |
+| `source` | `url` | no | Where its source code is: a repository or an archive |
+| `copiedFrom` | URI | no | The site this one began as a copy of, by its URI ([01 §5.2](../spec/01-records.md#52-referring-to-things)) |
+
+Its slot says which of its author's sites it is:
 
 | Slot | Site |
 | --- | --- |
 | `""` | The author's main site |
 | Lowercase words joined by hyphens: `blog`, `my-game` | Another of their sites, by name |
 
-| Field | Required | Meaning |
+- **A key can be limited to one site** ([03 §4.1](../spec/03-keys.md#41-limited-keys)),
+  so what publishes it can do nothing else:
+  `{"kind": <site>, "slot": "blog"}`.
+- In a space ([10](../spec/10-spaces.md)), only members read the record. Its manifest
+  and files are open to anyone who has their CIDs.
+
+## Queries
+
+| Finds | Query |
+| --- | --- |
+| Someone's sites | `{"kind": <site>, "author": <them>}` |
+| Sites with exactly the same files | `{"kind": <site>, "body.manifest.cid": <CID>}` |
+| Copies of a site | `{"kind": <site>, "body.copiedFrom": <its URI>}` |
+
+## The manifest
+
+A JSON object, in canonical form
+([13 §1](../spec/13-encoding.md#1-json-and-canonical-form)). Its CID is that
+of its bytes ([13 §2](../spec/13-encoding.md#2-hashing)), so the same files at
+the same paths always have the same one. Shown here with spaces:
+
+```json
+{
+  "files": {
+    "/about": { "cid": "bafkreiguhwrlfqb6khgozgqyc34fik4elql463dv2cs4hejfv7rvdm4kgm", "size": 2210, "type": "text/html" },
+    "/assets/app.js": { "cid": "bafkreibpnt5kolzu4xqccxa3ywiul4s5s6gplggciipkkamlddm5hq3frq", "size": 183204, "type": "text/javascript" },
+    "/index.html": { "cid": "bafkreif64jqbahyzjuwlagzsvwi67o2c6a33qca4jh35dkuwnrbv7u75h4", "size": 4120, "type": "text/html" }
+  }
+}
+```
+
+| Member | Required | Meaning |
 | --- | --- | --- |
-| `manifest` | yes | The manifest's `cid`, and its `size` in bytes, exactly (§2) |
-| `servers` | yes | Where its manifest and files are, by base URL, the best first (§3) |
-| `title`, `summary` | no | As in [08 §2](08-conventions.md#2-common-fields) |
-| `icon` | no | An `avatar` ([08 §3](08-conventions.md#3-media)), to show without opening the site |
-| `source` | no | Where its source code is: a repository or an archive |
-| `copiedFrom` | no | The site this one began as a copy of, by its URI ([04 §4.3](04-records.md#43-references-to-records)) |
+| `files` | yes | At least one file, by path |
+
+Each file has all of:
+
+| Member | Meaning |
+| --- | --- |
+| `cid` | The CID of its bytes, well-formed ([13 §2](../spec/13-encoding.md#2-hashing)) |
+| `size` | Bytes, exactly; may be `0` |
+| `type` | Media type, lowercase, without parameters, ≤ 255 characters, as a `file`'s ([Media and emoji](media.md)). Text (`text/…`) is UTF-8 |
+
+**Paths** are `/` and one or more segments joined by `/`:
+
+- No segment is empty, `.` or `..`, so no path ends in `/`.
+- They are written as they read, not percent-encoded: `/über uns.html`.
+- They have no control characters (U+0000–U+001F, U+007F) or `\`.
+- They compare as strings, by case too. They SHOULD be in Unicode's
+  [NFC](https://www.unicode.org/reports/tr15/).
+
+A manifest that breaks these rules is **invalid**, and nothing of it is shown.
+Members this section doesn't name are allowed, at its top and in each file,
+and MUST be ignored, so later versions can add some.
+
+Relays can't check a manifest: a record whose manifest is invalid or missing
+is still valid.
+
+## Fetching
+
+A blob server gives a file by its SHA-256 in lowercase hex, as
+[Blossom](https://github.com/hzrd149/blossom/blob/master/buds/01.md) does:
+
+```
+GET <server>/<sha256 in hex>
+```
+
+Clients try `servers` in order, over `https:` only, and go on to the next if
+one fails or sends the wrong bytes.
+
+1. **Stop at `size`.** Clients MUST NOT read more of a manifest or file than
+   its `size`. One of another length is wrong.
+2. **Check the CID.** Clients MUST check that the bytes have the `cid` named
+   before using them. They MAY show an image, or play a sound or video, as it
+   arrives, and MUST stop if it turns out wrong.
+3. **Believe the manifest.** A file's type is its `type`, whatever the server
+   says.
+
+A file whose CID is of a type the client doesn't support can't be checked, so
+it is missing.
+
+Clients MUST accept manifests of up to 16 MiB (16,777,216 bytes), which is
+over 100,000 files. They MAY refuse larger ones.
+
+## Paths
+
+To answer a request for a path in a site, leave out any query and fragment,
+percent-decode it once as UTF-8, and take the first of these that applies:
+
+| If | Answer |
+| --- | --- |
+| `files` has the path | that file, `200` |
+| It ends in `/`, and `files` has it with `index.html` added | that file, `200` |
+| It doesn't end in `/`, and `files` has it with `/index.html` added | a redirect to the path as requested with `/` added, keeping the query, `308` |
+| `files` has `/_redirects`, and one of its rules matches | what the rule says ([Redirects](#redirects)) |
+| Otherwise | `404`, with no file |
+
+A path that isn't valid percent-encoded UTF-8 is not found, `404`, with no
+file.
+
+Statuses are HTTP's; a client that shows sites without HTTP does the same.
+A file that is listed but can't be fetched is an error, not an unknown path.
+
+## Redirects
+
+A site says how to answer paths it has no file for in a file at `/_redirects`,
+as IPFS gateways read it
+([Web Redirects File](https://specs.ipfs.tech/http-gateways/web-redirects-file/)).
+Its rules never apply to a path the rows above them answer.
+
+```
+# from             to                      status
+/old               /new                    308
+/posts/:year/:slug /articles/:slug-:year
+/docs/*            https://docs.example/:splat 302
+/shop/*            /closed.html            410
+/*                 /index.html             200
+```
+
+It is UTF-8, of at most 64 KiB (65,536 bytes), with one rule a line: `from`,
+`to` and optionally a status, separated by spaces or tabs. Lines end in LF or
+CRLF. Empty lines, and lines that start with `#`, are skipped, after any spaces
+and tabs before them. The first rule that matches is used, and no other.
+
+**`from`** is a path. It matches a path with the same segments, both
+percent-decoded, ignoring one `/` at the end of either.
+
+- A segment `:name` matches any one segment that isn't empty. Names are a
+  letter, then letters, digits and `_`. None is given twice, or is `splat`.
+- `*`, only as the last segment, matches all that's left, slashes included:
+  `/docs/*` matches `/docs/a` and `/docs/a/b`, but not `/docs`.
+
+**`to`** is a path in the site, if it starts with `/`, or an `http:`, `https:`,
+`ipfs:` or `ipns:` URL. In it, `:name` and `:splat` stand for what `from`
+matched, each segment percent-encoded as in
+[06 §1](../spec/06-queries.md#1-a-query). Names `from` doesn't have are left as they
+are. A path in the site stays in it: once `.` and `..` are resolved, several
+`/` at its start are written as one.
+
+| Status | Answer |
+| --- | --- |
+| `301` (if none is given), `302`, `303`, `307`, `308` | a redirect to `to` |
+| `200` | the file at `to`, at the address asked for |
+| `404`, `410`, `451` | the file at `to`, with that status |
+
+- **For a file**, `to` is a path in the site, and its query and fragment are
+  ignored. It is looked up in `files`, also with `index.html` added if it ends
+  in `/`, but not in the rules again. If it isn't there, the answer has no
+  file, and its status is `404` for a `200` rule.
+- **A redirect keeps the query asked with.** It is added to that of `to`, whose
+  parameters of the same names are left out.
+- **A file that breaks these rules** has no rules: a path that comes to it is
+  an error, `500`, so its author notices. That includes other statuses, and
+  statuses with `!`.
+
+| For | Rule |
+| --- | --- |
+| A site that routes in the browser | `/* /index.html 200` |
+| A page for paths that aren't found | `/* /404.html 404` |
+
+There is no such page without a rule: a file at `/404.html` is a file like any
+other.
+
+## Showing a site
+
+A site is someone else's code.
+
+- **Each address is its own origin.** Clients MUST keep a site's storage,
+  cookies and permissions apart from every other site's, its author's others
+  included, and from their own. A new version of a site keeps them.
+- A site gets nothing of the reader's identity unless they allow it, as for
+  any app ([12](../spec/12-signers.md)).
+- Clients SHOULD load a page and all it needs from one manifest, even if a new
+  version arrives meanwhile, so old and new files don't mix.
+
+## Publishing
+
+1. Upload the files, then the manifest, to each of `servers`.
+2. Publish the record, with the manifest's CID and size.
+
+In that order, no reader finds a site whose files aren't there yet.
+
+- **To update a site**, publish a new version at its address. Files that
+  didn't change keep their CIDs, and needn't be sent or fetched again.
+- **To go back**, publish a version that names the old manifest.
+- **A version's name is its manifest's CID**, which never means anything else.
+  Keep its manifest and files to keep it. Relays that keep versions
+  ([04 §2](../spec/04-versions.md#2-storing-versions)) show which
+  the author published, and when.
+- **To copy a site**, publish a record of your own that names the same
+  manifest, with `copiedFrom`, and SHOULD put the files on servers you chose.
+- **Deleting the record** ([04 §5](../spec/04-versions.md#5-deletion)) takes the site
+  down, but not its files from their servers.
+
+## Definition
+
+The exact definition, whose hash is the kind's id
+([02 §2](../spec/02-definitions.md#2-kind-ids)):
+
+<details>
+<summary>Show it</summary>
 
 ```json
 {
@@ -71,210 +302,4 @@ The record is on relays. The manifest and the files are on blob servers (§3).
 }
 ```
 
-```json
-{
-  "author": "did:key:uoCQVf6g…tppw",
-  "kind": "<site>",
-  "slot": "blog",
-  "published": "2026-12-23T12:00:00.000Z",
-  "updated": "2026-12-23T12:00:00.000Z",
-  "body": {
-    "manifest": { "cid": "bafkrei…", "size": 4210 },
-    "servers": ["https://blossom.example"],
-    "title": "Notes on signatures",
-    "source": "https://git.example/notes"
-  },
-  …
-}
-```
-
-| Finds | Query |
-| --- | --- |
-| Someone's sites | `{"kind": <site>, "author": <them>}` |
-| Sites with exactly the same files | `{"kind": <site>, "body.manifest.cid": <CID>}` |
-| Copies of a site | `{"kind": <site>, "body.copiedFrom": <its URI>}` |
-
-- **A key can be limited to one site** ([03 §1.1](03-keys.md#11-limited-keys)),
-  so what publishes it can do nothing else:
-  `{"kind": <site>, "slot": "blog"}`.
-- In a space ([10](10-spaces.md)), only members read the record. Its manifest
-  and files are open to anyone who has their CIDs.
-
-## 2. The manifest
-
-A JSON object, in canonical form ([01 §1](01-encoding.md#1-json-and-canonical-form)).
-Its CID is that of its bytes ([01 §2](01-encoding.md#2-hashing)), so the same
-files at the same paths always have the same one. Shown here with spaces:
-
-```json
-{
-  "files": {
-    "/about": { "cid": "bafkreiguhwrlfqb6khgozgqyc34fik4elql463dv2cs4hejfv7rvdm4kgm", "size": 2210, "type": "text/html" },
-    "/assets/app.js": { "cid": "bafkreibpnt5kolzu4xqccxa3ywiul4s5s6gplggciipkkamlddm5hq3frq", "size": 183204, "type": "text/javascript" },
-    "/index.html": { "cid": "bafkreif64jqbahyzjuwlagzsvwi67o2c6a33qca4jh35dkuwnrbv7u75h4", "size": 4120, "type": "text/html" }
-  }
-}
-```
-
-| Member | Required | Meaning |
-| --- | --- | --- |
-| `files` | yes | At least one file, by path |
-
-Each file has all of:
-
-| Member | Meaning |
-| --- | --- |
-| `cid` | The CID of its bytes, well-formed ([01 §2](01-encoding.md#2-hashing)) |
-| `size` | Bytes, exactly; may be `0` |
-| `type` | Media type, lowercase, without parameters, ≤ 255 characters, as a `file`'s ([08 §3](08-conventions.md#3-media)). Text (`text/…`) is UTF-8 |
-
-**Paths** are `/` and one or more segments joined by `/`:
-
-- No segment is empty, `.` or `..`, so no path ends in `/`.
-- They are written as they read, not percent-encoded: `/über uns.html`.
-- They have no control characters (U+0000–U+001F, U+007F) or `\`.
-- They compare as strings, by case too. They SHOULD be in Unicode's
-  [NFC](https://www.unicode.org/reports/tr15/).
-
-A manifest that breaks these rules is **invalid**, and nothing of it is shown.
-Members this section doesn't name are allowed, at its top and in each file,
-and MUST be ignored, so later versions can add some.
-
-Relays can't check a manifest: a record whose manifest is invalid or missing
-is still valid.
-
-## 3. Fetching
-
-A blob server gives a file by its SHA-256 in lowercase hex, as
-[Blossom](https://github.com/hzrd149/blossom/blob/master/buds/01.md) does:
-
-```
-GET <server>/<sha256 in hex>
-```
-
-Clients try `servers` in order, over `https:` only, and go on to the next if
-one fails or sends the wrong bytes.
-
-1. **Stop at `size`.** Clients MUST NOT read more of a manifest or file than
-   its `size`. One of another length is wrong.
-2. **Check the CID.** Clients MUST check that the bytes have the `cid` named
-   before using them. They MAY show an image, or play a sound or video, as it
-   arrives, and MUST stop if it turns out wrong.
-3. **Believe the manifest.** A file's type is its `type`, whatever the server
-   says.
-
-A file whose CID is of a type the client doesn't support can't be checked, so
-it is missing.
-
-Clients MUST accept manifests of up to 16 MiB (16,777,216 bytes), which is
-over 100,000 files. They MAY refuse larger ones.
-
-## 4. Paths
-
-To answer a request for a path in a site, leave out any query and fragment,
-percent-decode it once as UTF-8, and take the first of these that applies:
-
-| If | Answer |
-| --- | --- |
-| `files` has the path | that file, `200` |
-| It ends in `/`, and `files` has it with `index.html` added | that file, `200` |
-| It doesn't end in `/`, and `files` has it with `/index.html` added | a redirect to the path as requested with `/` added, keeping the query, `308` |
-| `files` has `/_redirects`, and one of its rules matches | what the rule says (§4.1) |
-| Otherwise | `404`, with no file |
-
-A path that isn't valid percent-encoded UTF-8 is not found, `404`, with no
-file.
-
-Statuses are HTTP's; a client that shows sites without HTTP does the same.
-A file that is listed but can't be fetched is an error, not an unknown path.
-
-### 4.1 Redirects
-
-A site says how to answer paths it has no file for in a file at `/_redirects`,
-as IPFS gateways read it
-([Web Redirects File](https://specs.ipfs.tech/http-gateways/web-redirects-file/)).
-Its rules never apply to a path the rows above them answer.
-
-```
-# from             to                      status
-/old               /new                    308
-/posts/:year/:slug /articles/:slug-:year
-/docs/*            https://docs.example/:splat 302
-/shop/*            /closed.html            410
-/*                 /index.html             200
-```
-
-It is UTF-8, of at most 64 KiB (65,536 bytes), with one rule a line: `from`,
-`to` and optionally a status, separated by spaces or tabs. Lines end in LF or
-CRLF. Empty lines, and lines that start with `#`, are skipped, after any spaces
-and tabs before them. The first rule that matches is used, and no other.
-
-**`from`** is a path. It matches a path with the same segments, both
-percent-decoded, ignoring one `/` at the end of either.
-
-- A segment `:name` matches any one segment that isn't empty. Names are a
-  letter, then letters, digits and `_`. None is given twice, or is `splat`.
-- `*`, only as the last segment, matches all that's left, slashes included:
-  `/docs/*` matches `/docs/a` and `/docs/a/b`, but not `/docs`.
-
-**`to`** is a path in the site, if it starts with `/`, or an `http:`, `https:`,
-`ipfs:` or `ipns:` URL. In it, `:name` and `:splat` stand for what `from`
-matched, each segment percent-encoded as in
-[05 §2.2](05-relays.md#22-queries). Names `from` doesn't have are left as they
-are. A path in the site stays in it: once `.` and `..` are resolved, several
-`/` at its start are written as one.
-
-| Status | Answer |
-| --- | --- |
-| `301` (if none is given), `302`, `303`, `307`, `308` | a redirect to `to` |
-| `200` | the file at `to`, at the address asked for |
-| `404`, `410`, `451` | the file at `to`, with that status |
-
-- **For a file**, `to` is a path in the site, and its query and fragment are
-  ignored. It is looked up in `files`, also with `index.html` added if it ends
-  in `/`, but not in the rules again. If it isn't there, the answer has no
-  file, and its status is `404` for a `200` rule.
-- **A redirect keeps the query asked with.** It is added to that of `to`, whose
-  parameters of the same names are left out.
-- **A file that breaks these rules** has no rules: a path that comes to it is
-  an error, `500`, so its author notices. That includes other statuses, and
-  statuses with `!`.
-
-| For | Rule |
-| --- | --- |
-| A site that routes in the browser | `/* /index.html 200` |
-| A page for paths that aren't found | `/* /404.html 404` |
-
-There is no such page without a rule: a file at `/404.html` is a file like any
-other.
-
-## 5. Showing a site
-
-A site is someone else's code.
-
-- **Each address is its own origin.** Clients MUST keep a site's storage,
-  cookies and permissions apart from every other site's, its author's others
-  included, and from their own. A new version of a site keeps them.
-- A site gets nothing of the reader's identity unless they allow it, as for
-  any app ([07](07-signers.md)).
-- Clients SHOULD load a page and all it needs from one manifest, even if a new
-  version arrives meanwhile, so old and new files don't mix.
-
-## 6. Publishing
-
-1. Upload the files, then the manifest, to each of `servers`.
-2. Publish the record, with the manifest's CID and size.
-
-In that order, no reader finds a site whose files aren't there yet.
-
-- **To update a site**, publish a new version at its address. Files that
-  didn't change keep their CIDs, and needn't be sent or fetched again.
-- **To go back**, publish a version that names the old manifest.
-- **A version's name is its manifest's CID**, which never means anything else.
-  Keep its manifest and files to keep it. Relays that keep versions
-  ([04 §4.4](04-records.md#44-rules-for-storing-versions)) show which
-  the author published, and when.
-- **To copy a site**, publish a record of your own that names the same
-  manifest, with `copiedFrom`, and SHOULD put the files on servers you chose.
-- **Deleting the record** ([04 §6](04-records.md#6-deletion)) takes the site
-  down, but not its files from their servers.
+</details>

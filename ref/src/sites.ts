@@ -13,18 +13,18 @@ export interface SiteFile {
   type: string;
 }
 
-/** 11 §2: a site's files by path. */
+/** kinds/site.md#the-manifest: a site's files by path. */
 export interface Manifest {
   files: Record<string, SiteFile>;
 }
 
-/** What a site's record says of its manifest (11 §1). */
+/** What a site's record says of its manifest (kinds/site.md). */
 export type ManifestRef = { cid: string; size: number };
 
-/** 11 §4: the answer to a request for a path: the path of the file to send, if any, or where to redirect. */
+/** kinds/site.md#paths: the answer to a request for a path: the path of the file to send, if any, or where to redirect. */
 export type SiteAnswer = { status: 200 | 404 | 410 | 451; path: string } | { status: 301 | 302 | 303 | 307 | 308; location: string } | { status: 404 | 410 | 451 | 500 };
 
-/** 11 §4.1: a rule of a site's redirects file. */
+/** kinds/site.md#redirects: a rule of a site's redirects file. */
 export interface RedirectRule {
   /** The segments of `from`, percent-decoded; the names of those that match any segment, apart. */
   from: ({ text: string } | { name: string })[];
@@ -40,13 +40,13 @@ export const MAX_REDIRECTS_BYTES = 65_536;
 const FILE_TYPE = compilePattern(FILE_TYPE_PATTERN);
 const isSize = (x: unknown): x is number => typeof x === 'number' && Number.isSafeInteger(x) && x >= 0;
 
-/** Is this a path a manifest may list (11 §2)? */
+/** Is this a path a manifest may list (kinds/site.md#the-manifest)? */
 export function isSitePath(x: unknown): x is string {
   if (typeof x !== 'string' || !x.isWellFormed() || !x.startsWith('/') || /[\u0000-\u001f\u007f\\]/.test(x)) return false;
   return x.slice(1).split('/').every((s) => s !== '' && s !== '.' && s !== '..');
 }
 
-/** Checks a manifest against 11 §2. Members it doesn't name are ignored. */
+/** Checks a manifest against kinds/site.md#the-manifest. Members it doesn't name are ignored. */
 export function checkManifest(x: unknown): asserts x is Manifest {
   if (!isObject(x)) fail('invalid', 'manifest: must be an object');
   if (!isObject(x.files) || Object.keys(x.files).length === 0) fail('invalid', 'manifest.files: must be an object with at least one file');
@@ -67,12 +67,12 @@ export function encodeManifest(manifest: Manifest): { bytes: Uint8Array; manifes
   return { bytes, manifest: { cid: rawCid(bytes), size: bytes.length } };
 }
 
-/** Are these the bytes a record says its manifest has, or a manifest says a file has (11 §3)? */
+/** Are these the bytes a record says its manifest has, or a manifest says a file has (kinds/site.md#fetching)? */
 export function isFile(bytes: Uint8Array, file: ManifestRef): boolean {
   return bytes.length === file.size && rawCid(bytes) === file.cid;
 }
 
-/** The manifest these bytes are, checked against what the site's record says of it (11 §2, §3). */
+/** The manifest these bytes are, checked against what the site's record says of it (kinds/site.md#the-manifest, kinds/site.md#fetching). */
 export function parseManifest(bytes: Uint8Array, ref: ManifestRef): Manifest {
   if (!isFile(bytes, ref)) fail('invalid', 'manifest: not the bytes its record names');
   let text: string;
@@ -98,7 +98,7 @@ const BASE = 'https://site.invalid';
 const isRedirect = (status: number): status is 301 | 302 | 303 | 307 | 308 => status >= 300 && status < 400;
 const segmentsOf = (path: string) => path.replace(/\/$/, '').split('/').slice(1);
 
-/** The rules of a site's redirects file, or an error if it breaks any of 11 §4.1's. */
+/** The rules of a site's redirects file, or an error if it breaks any of kinds/site.md#redirects's. */
 export function parseRedirects(bytes: Uint8Array): RedirectRule[] {
   if (bytes.length > MAX_REDIRECTS_BYTES) fail('invalid', `redirects: must be at most ${MAX_REDIRECTS_BYTES} bytes`);
   let text: string;
@@ -169,7 +169,7 @@ function matchRule(rule: RedirectRule, path: string): Map<string, string> | unde
 /** A query's parameters, each as written, with its name decoded. */
 const parametersOf = (query: string) => query.replace(/^\?/, '').split('&').filter((p) => p !== '').map((text) => ({ text, name: [...new URLSearchParams(text).keys()][0] }));
 
-/** Answers a path by a rule that matches it (11 §4.1). */
+/** Answers a path by a rule that matches it (kinds/site.md#redirects). */
 function applyRule(rule: RedirectRule, found: Map<string, string>, query: string, manifest: Manifest): SiteAnswer {
   let to = rule.to.replace(/:([A-Za-z][A-Za-z0-9_]*)/g, (whole, name: string) => found.get(name) ?? whole);
   const inSite = rule.to.startsWith('/');
@@ -198,7 +198,7 @@ function applyRule(rule: RedirectRule, found: Map<string, string>, query: string
 
 /**
  * What a site answers to a request for a path, percent-encoded as in a URL,
- * with its query if any (11 §4). `redirects` is the bytes of the file at
+ * with its query if any (kinds/site.md#paths). `redirects` is the bytes of the file at
  * /_redirects, which a site that lists one needs.
  */
 export function resolveSitePath(manifest: Manifest, target: string, redirects?: Uint8Array): SiteAnswer {

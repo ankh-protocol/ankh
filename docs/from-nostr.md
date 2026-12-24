@@ -8,16 +8,16 @@ keys, and the wire is plain HTTP. Examples: Nostr first.
 | Nostr | Ankh |
 | --- | --- |
 | event | record ([rationale](rationale.md#records-not-events)) |
-| pubkey, npub | identity, `did:key:uoC…` ([02](../spec/02-identity.md)) |
-| nsec | root seed, kept offline ([02 §4](../spec/02-identity.md#4-managing-keys-non-normative)) |
+| pubkey, npub | identity, `did:key:uoC…` ([03](../spec/03-keys.md)) |
+| nsec | root seed, kept offline ([03 §10](../spec/03-keys.md#10-managing-keys-non-normative)) |
 | signing key | per-device key in a key record ([03](../spec/03-keys.md)) |
-| kind number | CID of a definition ([04 §3](../spec/04-records.md#3-kinds)) |
-| NIP | definition + `kind-info` ([04 §7.1](../spec/04-records.md#71-kind-information)) |
-| replaceable event | addressable record ([04 §4](../spec/04-records.md#4-addresses-and-versions)) |
-| `a` tag, `naddr` | `ankh:<identity>/<kind>/<slot>` ([01 §8](../spec/01-encoding.md#8-uris)) |
-| `note`, `nevent` | record id, `bafkrei…` ([01 §2](../spec/01-encoding.md#2-hashing)) |
+| kind number | CID of a definition ([02](../spec/02-definitions.md)) |
+| NIP | definition + `kind-info` ([Kind info](../kinds/kind-info.md)) |
+| replaceable event | addressable record ([04 §1](../spec/04-versions.md#1-addresses-and-versions)) |
+| `a` tag, `naddr` | `ankh:<identity>/<kind>/<slot>` ([01 §5.1](../spec/01-records.md#51-a-records-uri)) |
+| `note`, `nevent` | record id, `bafkrei…` ([13 §2](../spec/13-encoding.md#2-hashing)) |
 | WebSocket relay | HTTP relay ([05](../spec/05-relays.md)) |
-| filter | MongoDB-like query ([05 §2.2](../spec/05-relays.md#22-queries)) |
+| filter | MongoDB-like query ([06 §2](../spec/06-queries.md#2-filters)) |
 
 ## An event and a record
 
@@ -69,19 +69,19 @@ A reply with a hashtag and a mention:
 
 </div>
 
-Members ([04 §1](../spec/04-records.md#1-format)):
+Members ([01 §2](../spec/01-records.md#2-the-envelope)):
 
 | Nostr | Ankh |
 | --- | --- |
 | `id`, hash of an array | CID of canonical JSON ([RFC 8785](https://www.rfc-editor.org/rfc/rfc8785)) |
-| `pubkey` | `author` + `key` (its signing key's name, [03 §1](../spec/03-keys.md#1-the-key-record)) |
-| `created_at` | `published`, `updated` ([01 §7](../spec/01-encoding.md#7-timestamps)) |
+| `pubkey` | `author` + `key` (its signing key's name, [03 §4](../spec/03-keys.md#4-key-records)) |
+| `created_at` | `published`, `updated` ([13 §7](../spec/13-encoding.md#7-timestamps)) |
 | `kind` number | `kind` CID |
 | `tags`, `content` | `body` |
 | `d` tag | `slot` (random for posts) |
-| `expiration` | `expires` ([04 §5](../spec/04-records.md#5-expiration)) |
+| `expiration` | `expires` ([04 §4](../spec/04-versions.md#4-expiration)) |
 | | `prev`: versions the author saw |
-| `nonce` | `nonce` ([04 §1.3](../spec/04-records.md#13-proof-of-work)) |
+| `nonce` | `nonce` ([01 §7](../spec/01-records.md#7-proof-of-work)) |
 | `sig`, 64 B Schnorr | `sig`, 666 B Falcon-512 |
 
 **No other members**: kinds add only to `body`
@@ -89,34 +89,34 @@ Members ([04 §1](../spec/04-records.md#1-format)):
 
 ## Tags become fields
 
-[08 §2](../spec/08-conventions.md#2-common-fields):
+[Shared fields](../kinds/fields.md):
 
 | Nostr tag | Ankh field |
 | --- | --- |
 | `p` | `mentions`: an identity, or `nostr:npub1…` for one not on Ankh |
 | `t` | `topics`, lowercase |
-| `e` root / reply, `q` | `ancestors` / `parent`, `quote`: URIs ([04 §4.3](../spec/04-records.md#43-references-to-records)) |
-| `E` / `e`, `A` / `a`, `I` / `i` (NIP-22) | `ancestors` / `parent`: an `ankh:` URI, or another, `nostr:` among them ([13 §4](../spec/13-social.md#4-comments)) |
-| `e`, `a`, `p` or `r` in kinds about one thing (`6`, `7`, `16`, `17`, `1984`) | `subject`, a URI, from which the slot is made ([08 §4](../spec/08-conventions.md#4-storage-references-and-slots)) |
-| `emoji` (NIP-30) | `emojis`, each placed by a facet, or named in `reactions`, by its file's `cid` ([08 §3.1](../spec/08-conventions.md#31-custom-emoji)). Size and dimensions are required, so a bridge fetches the file. A profile has them in its bio, not its name |
-| `content-warning` | `labels`: `sensitive`, and any other that fits ([08 §2.1](../spec/08-conventions.md#21-labels)); its reason is dropped |
+| `e` root / reply, `q` | `ancestors` / `parent`, `quote`: URIs ([01 §5.2](../spec/01-records.md#52-referring-to-things)) |
+| `E` / `e`, `A` / `a`, `I` / `i` (NIP-22) | `ancestors` / `parent`: an `ankh:` URI, or another, `nostr:` among them ([Comment](../kinds/comment.md)) |
+| `e`, `a`, `p` or `r` in kinds about one thing (`6`, `7`, `16`, `17`, `1984`) | `subject`, a URI, from which the slot is made ([Storage and slots](../kinds/design.md#storage-and-slots)) |
+| `emoji` (NIP-30) | `emojis`, each placed by a facet, or named in `reactions`, by its file's `cid` ([Custom emoji](../kinds/media.md#custom-emoji)). Size and dimensions are required, so a bridge fetches the file. A profile has them in its bio, not its name |
+| `content-warning` | `labels`: `sensitive`, and any other that fits ([Labels](../kinds/fields.md#labels)); its reason is dropped |
 | `title`, `summary` | same |
-| `imeta` | `media`, its `variant` from `m`, `file` for any but an image, video or audio ([08 §3](../spec/08-conventions.md#3-media)): `x` as a `cid`, `dim` as `width` and `height`, `image` as a video's `poster`; `blurhash` is dropped. Size, dimensions and a ThumbHash are required and images are at most 512 KiB, so a bridge fetches the file, and shrinks it or sends it as a `file` |
+| `imeta` | `media`, its `variant` from `m`, `file` for any but an image, video or audio ([Media and emoji](../kinds/media.md)): `x` as a `cid`, `dim` as `width` and `height`, `image` as a video's `poster`; `blurhash` is dropped. Size, dimensions and a ThumbHash are required and images are at most 512 KiB, so a bridge fetches the file, and shrinks it or sends it as a `file` |
 | `L`, `l` | `languages`, for a language; `labels`, for what a label there means |
 | relay hints | `relays`, in `refs` only |
 
 - `refs` gives the version seen (`id`)
-  ([04 §4.3](../spec/04-records.md#43-references-to-records)), and a web page's
-  preview ([08 §4.1](../spec/08-conventions.md#41-previews)), which on Nostr
+  ([References](../kinds/fields.md#references)), and a web page's
+  preview ([Previews](../kinds/fields.md#previews)), which on Nostr
   each client fetches.
 - A comment lists every URI above it, so one query finds everything under
   any comment. Bridged Nostr comments list only their root and parent.
 - **Values have one form everywhere**, so joins compare them directly.
 - `nostr:npub1…` and `nostr:nprofile1…` in `content` become `mention`
   facets, `#hashtags` `topic` facets, and URLs `link` facets
-  ([08 §8](../spec/08-conventions.md#8-facets)); the text stays.
+  ([Facets](../kinds/fields.md#facets)); the text stays.
 - An `nprofile1…` or `nevent1…` becomes `npub1…` or `note1…`, its relays in
-  `refs` ([04 §4.3](../spec/04-records.md#43-references-to-records)).
+  `refs` ([References](../kinds/fields.md#references)).
 
 ## Kinds
 
@@ -125,29 +125,29 @@ Named by their definition's hash: no registry
 
 | Nostr | Ankh | Slot |
 | --- | --- | --- |
-| `0` | `profile` ([13 §1](../spec/13-social.md#1-profiles)): `display_name` or `name` as `name`, `picture` as an `avatar` of at most 128 KiB and `banner` as an image, `about` as `content`, `website` first in `links`, `bot` as the label `bot`; `lud16` and `lud06` go to `payment-methods`, `nip05` nowhere yet | `""` |
-| `lud16`, `lud06`, NIP-A3's `payto:` targets | `payment-methods` ([13 §8](../spec/13-social.md#8-payment-methods)): `lightning:` with the address or LNURL, and each scheme's own URI in place of `payto:` | `""` |
-| `1` | `post` ([13 §3](../spec/13-social.md#3-posts)), or `comment` if it has `e` tags ([13 §4](../spec/13-social.md#4-comments)) | random |
-| `3` | `follow` ([13 §2](../spec/13-social.md#2-follows)), one per identity. Relay hints and petnames are dropped | the identity |
-| `5` | `deletion` ([04 §6](../spec/04-records.md#6-deletion)) | regular |
-| `62` | `deletion` of its author's identity ([04 §6.1](../spec/04-records.md#61-deleting-everything)) | regular |
-| `30078` (NIP-78) | a kind per app and purpose, its data in an `encrypted` field ([08 §9](../spec/08-conventions.md#9-private-data)) | the app's choice |
-| `6`, `16` | `repost` ([13 §6](../spec/13-social.md#6-reposts)); the event isn't copied into it | made from its subject |
-| `7`, `17` | `reaction` ([13 §5](../spec/13-social.md#5-reactions)): all of someone's to one thing in one record; `+` as `❤️`, `-` as `👎` | made from its subject |
+| `0` | `profile` ([Profile](../kinds/profile.md)): `display_name` or `name` as `name`, `picture` as an `avatar` of at most 128 KiB and `banner` as an image, `about` as `content`, `website` first in `links`, `bot` as the label `bot`; `lud16` and `lud06` go to `payment-methods`, `nip05` nowhere yet | `""` |
+| `lud16`, `lud06`, NIP-A3's `payto:` targets | `payment-methods` ([Payment methods](../kinds/payment-methods.md)): `lightning:` with the address or LNURL, and each scheme's own URI in place of `payto:` | `""` |
+| `1` | `post` ([Post](../kinds/post.md)), or `comment` if it has `e` tags ([Comment](../kinds/comment.md)) | random |
+| `3` | `follow` ([Follow](../kinds/follow.md)), one per identity. Relay hints and petnames are dropped | the identity |
+| `5` | `deletion` ([04 §5](../spec/04-versions.md#5-deletion)) | regular |
+| `62` | `deletion` of its author's identity ([04 §5.1](../spec/04-versions.md#51-deleting-everything)) | regular |
+| `30078` (NIP-78) | a kind per app and purpose, its data in an `encrypted` field ([Private data](../kinds/design.md#private-data)) | the app's choice |
+| `6`, `16` | `repost` ([Repost](../kinds/repost.md)); the event isn't copied into it | made from its subject |
+| `7`, `17` | `reaction` ([Reaction](../kinds/reaction.md)): all of someone's to one thing in one record; `+` as `❤️`, `-` as `👎` | made from its subject |
 | `14` | `chat` | random |
-| `1111` | `comment` ([13 §4](../spec/13-social.md#4-comments)) | random |
+| `1111` | `comment` ([Comment](../kinds/comment.md)) | random |
 | `1984` | `report` | made from its subject |
-| `10002`, `10050` | `homes` ([14](../spec/14-homes.md)): at most three relays, each with everything, for both reading and reaching someone. A long list can't be carried over: its owner chooses | `""` |
-| `22242`, `27235` | `auth` ([12](../spec/12-http-auth.md)) | regular |
-| `24133`, `23194`, `23195` | `channel-message` ([09 §2](../spec/09-channels.md#2-the-channel-message-kind)) | regular |
+| `10002`, `10050` | `homes` ([09](../spec/09-homes.md)): at most three relays, each with everything, for both reading and reaching someone. A long list can't be carried over: its owner chooses | `""` |
+| `22242`, `27235` | `auth` ([07](../spec/07-authentication.md)) | regular |
+| `24133`, `23194`, `23195` | `channel-message` ([Channel message](../kinds/channel-message.md)) | regular |
 | `30023` | `article` | its `d` tag |
-| `15128`, `35128` (NIP-5A) | `site` ([11](../spec/11-sites.md)): `path` tags go to its manifest, with each file's size and type; the `x` tag is the manifest's CID; `server` as `servers`, `description` as `summary`, `a` as `copiedFrom`; `A` and `app` are dropped. A `/404.html` needs a rule in `/_redirects`, `/* /404.html 404` ([11 §4.1](../spec/11-sites.md#41-redirects)) | `""`, or its `d` tag |
-| `5128` | none: a manifest's CID names a version for good ([11 §6](../spec/11-sites.md#6-publishing)) | |
+| `15128`, `35128` (NIP-5A) | `site` ([Site](../kinds/site.md)): `path` tags go to its manifest, with each file's size and type; the `x` tag is the manifest's CID; `server` as `servers`, `description` as `summary`, `a` as `copiedFrom`; `A` and `app` are dropped. A `/404.html` needs a rule in `/_redirects`, `/* /404.html 404` ([Redirects](../kinds/site.md#redirects)) | `""`, or its `d` tag |
+| `5128` | none: a manifest's CID names a version for good ([Publishing](../kinds/site.md#publishing)) | |
 
 - Clients send the definition with every record
-  ([05 §2.1](../spec/05-relays.md#21-publishing-records)), so a new kind works
+  ([05 §2](../spec/05-relays.md#2-publishing-records)), so a new kind works
   on every relay at once. Relays validate and index by it
-  ([04 §3.4](../spec/04-records.md#34-indexes)).
+  ([02 §7](../spec/02-definitions.md#7-indexes)).
 - **A kind never changes.** An evolving NIP becomes a series of kinds.
 - Ankh replaces NIPs 04, 09, 16, 26, 33, 40, 44 and 62; NIP-29 groups are
   spaces ([10](../spec/10-spaces.md)).
@@ -167,18 +167,18 @@ The definition sets storage, not a number range
 ### Last write wins, and says so
 
 - Latest `updated` wins. A version that replaced one its `prev` didn't name
-  gets **`overwrote`** ([05 §2.1](../spec/05-relays.md#21-publishing-records)).
+  gets **`overwrote`** ([05 §2](../spec/05-relays.md#2-publishing-records)).
 - One follow per address, so nothing gets clobbered. Unfollow = delete it.
 
 ### Deletion
 
 `deletion` lists `ids` and `addresses`; never others' records or key records
-([04 §6](../spec/04-records.md#6-deletion)). Unlike kind 5, it isn't the only
+([04 §5](../spec/04-versions.md#5-deletion)). Unlike kind 5, it isn't the only
 kind that deletes: any may, by a field with `deletes`, and `meta.deletes`
 finds them all.
 
 **Vanishing (NIP-62)** is a `deletion` whose `identities` names its author
-([04 §6.1](../spec/04-records.md#61-deleting-everything)). It takes wraps to
+([04 §5.1](../spec/04-versions.md#51-deleting-everything)). It takes wraps to
 them along, and reaches into spaces. It is for every relay, like
 `ALL_RELAYS`; there is none for one relay. Key records stay.
 
@@ -221,22 +221,22 @@ HTTP only ([rationale](rationale.md#http-instead-of-websockets)):
 | Nostr | Ankh |
 | --- | --- |
 | `OK` | `201`; `200` `duplicate`; or `error` ([05 §1.6](../spec/05-relays.md#16-errors)) |
-| `REQ` | `GET /query`, paged ([05 §2.2](../spec/05-relays.md#22-queries)), or SSE ([05 §2.5](../spec/05-relays.md#25-subscriptions)) |
+| `REQ` | `GET /query`, paged ([06 §1](../spec/06-queries.md#1-a-query)), or SSE ([06 §10](../spec/06-queries.md#10-subscriptions)) |
 | `EOSE`, `CLOSED` | `event: live`, `closed` |
 | `NOTICE` | none |
-| `COUNT` | `GET /count`, `hll` ([05 §2.6](../spec/05-relays.md#26-counts)) |
-| `AUTH` | `Authorization: Ankh` ([05 §4](../spec/05-relays.md#4-authentication)) |
-| NIP-98, on any service | the same; its `u`, `method` and `payload` are `request`, which is optional ([12 §4](../spec/12-http-auth.md#4-one-request)) |
-| `pow:` in `OK`, NIP-11's `payments_url` and `fees` | `challenge-required`, with work, or a page to finish, which may ask for a payment, and may be offered before it's needed ([05 §4.1](../spec/05-relays.md#41-challenges)) |
+| `COUNT` | `GET /count`, `hll` ([06 §11](../spec/06-queries.md#11-counts)) |
+| `AUTH` | `Authorization: Ankh` ([07 §7](../spec/07-authentication.md#7-relays)) |
+| NIP-98, on any service | the same; its `u`, `method` and `payload` are `request`, which is optional ([07 §4](../spec/07-authentication.md#4-one-request)) |
+| `pow:` in `OK`, NIP-11's `payments_url` and `fees` | `challenge-required`, with work, or a page to finish, which may ask for a payment, and may be offered before it's needed ([08 §2](../spec/08-policy.md#2-challenges)) |
 | `auth-required:` | `401` `auth-required` |
-| NIP-11 | `GET /info` ([05 §5](../spec/05-relays.md#5-relay-information)): no list of supported features, as every relay has them all, and rules for which records it takes and how long it keeps them |
-| `since` on reconnect | `meta.seq`, the order of arrival ([05 §2.5](../spec/05-relays.md#25-subscriptions)) |
+| NIP-11 | `GET /info` ([08 §1](../spec/08-policy.md#1-relay-information)): no list of supported features, as every relay has them all, and rules for which records it takes and how long it keeps them |
+| `since` on reconnect | `meta.seq`, the order of arrival ([06 §10](../spec/06-queries.md#10-subscriptions)) |
 | | `409` `key-missing` |
 
 ### Filters and queries
 
 One canonical URL form, so CDNs cache shared answers
-([05 §2.2](../spec/05-relays.md#22-queries)).
+([06 §1](../spec/06-queries.md#1-a-query)).
 
 | Nostr filter | Ankh |
 | --- | --- |
@@ -252,12 +252,12 @@ One canonical URL form, so CDNs cache shared answers
 | (none) | `$all`, `$nin`, `$ne`, `$not`, `$gt`, `$lt`, `$exists`, `$elemMatch`, `$prefix` |
 
 Every relay supports every operator
-([05 §7](../spec/05-relays.md#7-what-every-relay-supports)).
+([05 §5](../spec/05-relays.md#5-what-every-relay-supports)).
 
 ### Joins
 
 A home feed without sending the follow list
-([05 §2.3](../spec/05-relays.md#23-joins)):
+([06 §8](../spec/06-queries.md#8-joins)):
 
 ```json
 { "kind": "<post>",
@@ -269,7 +269,7 @@ A home feed without sending the follow list
 ### Includes
 
 A feed with its authors' profiles, in one request
-([05 §2.9](../spec/05-relays.md#29-includes)). `$select` without `$from`
+([06 §9](../spec/06-queries.md#9-includes)). `$select` without `$from`
 reads the page itself:
 
 ```json
@@ -280,34 +280,34 @@ reads the page itself:
 ## Keys and identity
 
 The root signs only **key records**
-([02](../spec/02-identity.md), [03](../spec/03-keys.md)).
+([03](../spec/03-keys.md)).
 
 | Nostr | Ankh |
 | --- | --- |
 | one secp256k1 key | SLH-DSA root, Falcon signing keys |
-| leaked nsec | revoke as `compromised`: relays take nothing more from the key, and another signs again what should last ([03 §5](../spec/03-keys.md#5-what-relays-and-clients-do)) |
-| NIP-26 | limited keys, `allow` ([03 §1.1](../spec/03-keys.md#11-limited-keys)) |
-| `pubkey` | key record, fetched once ([05 §3](../spec/05-relays.md#3-keys)), or with a page by `include` ([05 §2.9](../spec/05-relays.md#29-includes)) |
+| leaked nsec | revoke as `compromised`: relays take nothing more from the key, and another signs again what should last ([03 §8](../spec/03-keys.md#8-what-relays-and-clients-do)) |
+| NIP-26 | limited keys, `allow` ([03 §4.1](../spec/03-keys.md#41-limited-keys)) |
+| `pubkey` | key record, fetched once ([05 §3](../spec/05-relays.md#3-keys)), or with a page by `include` ([06 §9](../spec/06-queries.md#9-includes)) |
 | NIP-05 | none yet ([to do](todo.md#names)) |
 
 ### Signers
 
-One interface, four transports ([07](../spec/07-signers.md)):
+One interface, however it's reached ([12](../spec/12-signers.md)):
 
 | Nostr | Ankh |
 | --- | --- |
-| NIP-07 | `window.ankh` ([07 §5](../spec/07-signers.md#5-browsers)) |
-| NIP-46 | `ankh+signer:`, `ankh+connect:` ([07 §8](../spec/07-signers.md#8-remote-signers)) |
-| NIP-55 | Android intents ([07 §7](../spec/07-signers.md#7-android)) |
-| NIP-5F | Unix sockets ([07 §6](../spec/07-signers.md#6-unix-sockets)) |
+| NIP-07 | `window.ankh` ([12 §5](../spec/12-signers.md#5-browsers)) |
+| NIP-46 | `ankh+signer:`, `ankh+connect:` ([Remote signers](../kinds/channel-message.md#remote-signers)) |
+| NIP-55 | Android intents ([12 §7](../spec/12-signers.md#7-android)) |
+| NIP-5F | Unix sockets ([12 §6](../spec/12-signers.md#6-unix-sockets)) |
 | `window.nostr` | `ankh.signer(identity).nostr`, the same methods, if the signer has a Nostr key for the identity |
 | `getPublicKey()` | `connect()`; every call names an identity |
 | `signEvent` | `sign` |
-| `nip44.encrypt`, `nip44.decrypt` to yourself | the client encrypts, with the public key; `decrypt` takes a record and is allowed by kind ([07 §2.6](../spec/07-signers.md#26-decrypt)) |
-| `nip44.decrypt` twice, to open a gift wrap | `decrypt`, once, allowed by the kind inside ([07 §2.6](../spec/07-signers.md#26-decrypt)) |
+| `nip44.encrypt`, `nip44.decrypt` to yourself | the client encrypts, with the public key; `decrypt` takes a record and is allowed by kind ([12 §2.7](../spec/12-signers.md#27-decrypt)) |
+| `nip44.decrypt` twice, to open a gift wrap | `decrypt`, once, allowed by the kind inside ([12 §2.7](../spec/12-signers.md#27-decrypt)) |
 
 **You can keep your nsec.** A signer may have a Nostr key for each identity
-([07 §2.7](../spec/07-signers.md#27-nostr)): one derived for it, or yours if it
+([12 §2.8](../spec/12-signers.md#28-nostr)): one derived for it, or yours if it
 lets you set it. Apps can then post to both, and use Blossom servers. It signs
 nothing on Ankh, and nothing yet proves to others that both are you
 ([to do](todo.md#names)).
@@ -316,20 +316,20 @@ nothing on Ankh, and nothing yet proves to others that both are you
 
 | Nostr | Ankh |
 | --- | --- |
-| NIP-04, NIP-44 to yourself | `encrypted` fields, with a schema, bound to their author, kind and field ([04 §3.3](../spec/04-records.md#33-types), [06 §2.2](../spec/06-encryption.md#22-encrypted-fields)) |
-| NIP-04, NIP-44 to others | X-Wing (ML-KEM-768 with X25519) sealing ([06 §2](../spec/06-encryption.md#2-sealing)) |
-| NIP-59 gift wrap (kind 1059) | `wrap` by `did:null:null`, unsigned ([06 §3](../spec/06-encryption.md#3-wraps)), or any kind with a `sealed` field ([06 §2.1](../spec/06-encryption.md#21-sealed-fields)) |
+| NIP-04, NIP-44 to yourself | `encrypted` fields, with a schema, bound to their author, kind and field ([02 §5.18](../spec/02-definitions.md#518-encrypted), [11 §2.2](../spec/11-encryption.md#22-encrypted-fields)) |
+| NIP-04, NIP-44 to others | X-Wing (ML-KEM-768 with X25519) sealing ([11 §2](../spec/11-encryption.md#2-sealing)) |
+| NIP-59 gift wrap (kind 1059) | `wrap` by `did:null:null`, unsigned ([Wrap](../kinds/wrap.md)), or any kind with a `sealed` field ([11 §2.1](../spec/11-encryption.md#21-sealed-fields)) |
 | NIP-59 seal (kind 13) | none: sealing needs no sender key, so the wrap is the seal |
-| NIP-59 rumor | the record a wrap carries, signed: not deniable ([06 §3](../spec/06-encryption.md#3-wraps)) |
-| NIP-17 kind 14 | `message` ([06 §4](../spec/06-encryption.md#4-messages)) |
-| NIP-17 kind 15 | a `message` with `media`, its text and files together, each with a `secret` ([06 §5](../spec/06-encryption.md#5-encrypted-files)): `file-type` as `type`, `x` as a `cid`. `encryption-algorithm`, `decryption-key` and `decryption-nonce` are all in `secret`; `ox` is dropped. Files are encrypted in chunks, not whole by AES-GCM, so a bridge decrypts and encrypts them again. Posts can have them too |
+| NIP-59 rumor | the record a wrap carries, signed: not deniable ([Wrap](../kinds/wrap.md)) |
+| NIP-17 kind 14 | `message` ([Message](../kinds/message.md)) |
+| NIP-17 kind 15 | a `message` with `media`, its text and files together, each with a `secret` ([11 §3](../spec/11-encryption.md#3-encrypted-files)): `file-type` as `type`, `x` as a `cid`. `encryption-algorithm`, `decryption-key` and `decryption-nonce` are all in `secret`; `ox` is dropped. Files are encrypted in chunks, not whole by AES-GCM, so a bridge decrypts and encrypts them again. Posts can have them too |
 | `p` tag on a wrap | `to` |
 | `k` tag on a wrap | `kind`, required |
-| none: NIP-44 uses the identity's key, which never changes | `key`, the encryption key it's sealed to ([06 §2](../spec/06-encryption.md#2-sealing)) |
+| none: NIP-44 uses the identity's key, which never changes | `key`, the encryption key it's sealed to ([11 §2](../spec/11-encryption.md#2-sealing)) |
 | randomized `created_at` | `published` up to 48 hours early |
-| recipient deletes a wrap | `deleters` `["body.to"]` ([04 §6](../spec/04-records.md#6-deletion)) |
-| NIP-42 AUTH to read wraps | `readers` ([05 §2.8](../spec/05-relays.md#28-readers)) |
-| kind 10050 inbox relays | the reader's homes ([14 §3](../spec/14-homes.md#3-publishing)) |
+| recipient deletes a wrap | `deleters` `["body.to"]` ([04 §5](../spec/04-versions.md#5-deletion)) |
+| NIP-42 AUTH to read wraps | `readers` ([06 §12](../spec/06-queries.md#12-readers)) |
+| kind 10050 inbox relays | the reader's homes ([09 §3](../spec/09-homes.md#3-publishing)) |
 | Marmot | post-quantum MLS, not yet ([to do](todo.md#messages)) |
 
 A wrap is one layer, not two, and carries no key or signature: about 4.7 KB

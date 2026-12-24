@@ -21,7 +21,7 @@ can add later isn't on it.
   [Fluhrer and Dang](https://eprint.iacr.org/2024/018),
   [Kölbl and Philipoom](https://eprint.iacr.org/2022/1725).
 - **Longer identities?** At most 256 characters are well-formed
-  ([02 §1](../spec/02-identity.md#1-the-identity)), so a later root of
+  ([03 §1](../spec/03-keys.md#1-the-identity)), so a later root of
   Falcon-512 (1,208) or ML-DSA-44 (1,761) would be invalid to older software,
   not unsupported. Slots hold identities and addresses, so their 512 would
   have to grow too, and maybe the 2,048 of URIs.
@@ -32,45 +32,45 @@ can add later isn't on it.
   device can publish their own. `confirm` stops apps, not thieves. Should the
   root sign them, as it does signing keys?
 - **The derivation key** gives every app's secrets
-  ([07 §2.4](../spec/07-signers.md#24-derive)) and the default Nostr key
-  ([07 §2.7](../spec/07-signers.md#27-nostr)), and nothing replaces it.
+  ([12 §2.5](../spec/12-signers.md#25-derive)) and the default Nostr key
+  ([12 §2.8](../spec/12-signers.md#28-nostr)), and nothing replaces it.
 
 ### Kinds
 
 - **Definitions that relays can't read yet.** One that uses a later version's
   schema is invalid to older relays
-  ([04 §3.5](../spec/04-records.md#35-checking-a-definition)), where every
+  ([02 §8.2](../spec/02-definitions.md#82-a-definition)), where every
   other new form is unsupported. How do they tell the two apart?
 - **A last look at the definitions** of
-  [04 §7](../spec/04-records.md#7-kinds-this-specification-defines), as any
+  [All kinds](../kinds/README.md), as any
   change makes a new kind: which are open, which need `confirm`
   (`payment-methods`?).
 - **Limits on images**, set from photos
-  ([08 §3](../spec/08-conventions.md#3-media)): try screenshots, artwork,
+  ([Media and emoji](../kinds/media.md)): try screenshots, artwork,
   comics and animations. A custom emoji has an avatar's, 128 KiB, and a post
   up to 32: try sets people use.
 
 ### Requests
 
-- **Is `include` worth it?** ([05 §2.9](../spec/05-relays.md#29-includes))
+- **Is `include` worth it?** ([06 §9](../spec/06-queries.md#9-includes))
   It saves round trips, and costs every relay a good deal of work, most of it
   in streams. Try a client with and without it, on slow networks, cold and
   warm, and against single requests that a CDN caches. If it isn't clearly
   faster, remove it, or only its part in streams.
 - **Several identities at once?** A request authenticates one
-  ([05 §4](../spec/05-relays.md#4-authentication)), so a service with many
+  ([07 §7](../spec/07-authentication.md#7-relays)), so a service with many
   channels, each with its own, holds a subscription for each on every relay
-  ([09 §2](../spec/09-channels.md#2-the-channel-message-kind)). If a request
+  ([Channel message](../kinds/channel-message.md)). If a request
   could carry several `auth` records, and read as any of them, one would do.
   Which would then be challenged, limited, or taken as who publishes?
 - **Queries that read too much.** A relay may refuse only what's over a limit it
-  lists ([05 §5.2](../spec/05-relays.md#52-limits)), but a subquery or a count
+  lists ([08 §1.2](../spec/08-policy.md#12-limits)), but a subquery or a count
   within them can match millions of records, and neither can be cut short. The
   reference relay refuses those that read over 50,000, which nothing allows. A
   limit on records read means little to a client. Estimates would do for
   counts, but not for subqueries.
 - **One order for the whole relay?** `meta.seq` only goes up, across all a
-  relay stores ([05 §2.2](../spec/05-relays.md#22-queries)). That's simple on
+  relay stores ([01 §4.3](../spec/01-records.md#43-metaseq)). That's simple on
   one server. On many, each write waits for all to agree on a number. An order
   only among records of one kind, or with one value, would be easier to
   spread, but not enough to copy a relay by.
@@ -78,7 +78,7 @@ can add later isn't on it.
 ### Records
 
 - **An expired version** at an address
-  ([04 §5](../spec/04-records.md#5-expiration)): does the one before come
+  ([04 §4](../spec/04-versions.md#4-expiration)): does the one before come
   back? Stores that kept it and stores that dropped it must agree.
 - **Spaces that move** lose what former members wrote, as relays judge
   records by the roles held when they arrive
@@ -89,21 +89,21 @@ can add later isn't on it.
 ### Links to share
 
 A link to a record or an identity, with its author's
-[homes](../spec/14-homes.md) as relay hints, as `nevent` has, and to a page in a
-[site](../spec/11-sites.md). Someone with nothing but an identity can only ask
+[homes](../spec/09-homes.md) as relay hints, as `nevent` has, and to a page in a
+[site](../kinds/site.md). Someone with nothing but an identity can only ask
 the relays they know for its homes: is there a way to look it up that no one
 runs, such as a hash table shared by relays?
 
 ### Media uploads
 
 - Blossom, an endpoint of relays, or both; and files by hash in hex, as
-  [11 §3](../spec/11-sites.md#3-fetching) fetches them, or by CID.
+  [Fetching](../kinds/site.md#fetching) fetches them, or by CID.
 - Authorization: an `auth` record bound to a request
-  ([12 §4](../spec/12-http-auth.md#4-one-request)) names the server, the
+  ([07 §4](../spec/07-authentication.md#4-one-request)) names the server, the
   action and one file. Is that enough? It takes a signature for each file, and
   a key can't be limited to one site's files. Blossom's takes a Nostr key's
   signature, which signers may offer
-  ([07 §2.7](../spec/07-signers.md#27-nostr)), but it isn't post-quantum, and
+  ([12 §2.8](../spec/12-signers.md#28-nostr)), but it isn't post-quantum, and
   limited keys can't make it.
 - A list of the servers someone uses.
 
@@ -117,14 +117,14 @@ the profile, that has to be settled before release, as a new field is a new kind
 ### Messages
 
 - Edits, deletions and reactions
-  ([06 §4](../spec/06-encryption.md#4-messages)).
+  ([Message](../kinds/message.md)).
 - How a new device gets the identity's decapsulation keys, old and new
-  ([06 §1](../spec/06-encryption.md#1-encryption-keys)).
+  ([11 §1](../spec/11-encryption.md#1-encryption-keys)).
 - Encrypted groups: MLS ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420)),
   as [Marmot](https://github.com/marmot-protocol/marmot) uses it, or
   [Concord](https://github.com/concord-protocol/concord). One relay's
   `meta.seq` can order a group's Commits
-  ([05 §2.2](../spec/05-relays.md#22-queries)). Open: the kinds, KeyPackages
+  ([01 §4.3](../spec/01-records.md#43-metaseq)). Open: the kinds, KeyPackages
   meant for one use, how a group moves when its relay goes, and hiding which
   records are one group's.
 
@@ -137,7 +137,7 @@ push says without telling the push service much.
 ### Syncing relays
 
 What a relay stored since some time is a query, by `meta.seq`
-([05 §2.5](../spec/05-relays.md#25-subscriptions)), but it leaves out records
+([06 §10](../spec/06-queries.md#10-subscriptions)), but it leaves out records
 with readers and in spaces, and versions the relay no longer keeps. Is that
 enough, or is a way to compare two sets needed too, as
 [NIP-77](https://github.com/nostr-protocol/nips/blob/master/77.md) has?
@@ -146,7 +146,7 @@ enough, or is a way to compare two sets needed too, as
 
 Definitions for what Nostr's common kinds do, with `kind-info` and their
 problems fixed: reports; mutes; sets of custom emoji to pick
-from ([08 §3.1](../spec/08-conventions.md#31-custom-emoji)); and approvals for
+from ([Custom emoji](../kinds/media.md#custom-emoji)); and approvals for
 moderation. And what other networks have that Nostr's common kinds don't:
 
 - Polls: one that can't change once people vote, which a post quotes, and votes.
@@ -160,7 +160,7 @@ Porting them also tests the schema and its limits.
 
 ## Try
 
-- **Homes** ([14](../spec/14-homes.md)), with several relays and apps: how
+- **Homes** ([09](../spec/09-homes.md)), with several relays and apps: how
   often a feed lacks what only its author's homes have, what delivering to the
   homes of those mentioned costs, and how much spam arrives that way.
 - **A client**, against the relay behind a CDN. It shows whether feeds,
@@ -169,8 +169,8 @@ Porting them also tests the schema and its limits.
   they say a limited key's `allow` in words?
 - **Cheap phones**: proof of work, root signatures and encrypted files.
 - **Channels** in the reference implementation: sealing is done, but not
-  pairing and session keys ([09 §4](../spec/09-channels.md#4-encryption)), and
+  pairing and session keys ([Encryption](../kinds/channel-message.md#encryption)), and
   the vectors have stand-in bytes.
 - **A conformance suite** that checks any relay over HTTP against
-  [05 §7](../spec/05-relays.md#7-what-every-relay-supports), whose limits
+  [05 §5](../spec/05-relays.md#5-what-every-relay-supports), whose limits
   should then be tuned on real feeds.

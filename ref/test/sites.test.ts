@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { rawCid, utf8 } from '../src/codec.ts';
-import { kindOf, SITE_DEFINITION, SITE_KIND, STANDARD_DEFINITIONS } from '../src/kinds.ts';
+import { kindOf, SITE_DEFINITION, SITE_KIND, ALL_DEFINITIONS } from '../src/kinds.ts';
 import { checkManifest, encodeManifest, isFile, isSitePath, MAX_REDIRECTS_BYTES, parseManifest, parseRedirects, REDIRECTS_PATH, resolveSitePath, type Manifest } from '../src/sites.ts';
 import { validateRecord } from '../src/validate.ts';
 import type { Body } from '../src/record.ts';
@@ -15,9 +15,9 @@ const parse = (text: string) => parseManifest(utf8(text), refOfBytes(utf8(text))
 
 const check = (slot: string, body: unknown) => validateRecord(record(dan, { kind: SITE_KIND, slot, body: body as Body }), [dan.issue(0)], testKinds).valid;
 
-test('a site record names its manifest and servers, at "" or a name of any length (11 §1)', () => {
+test('a site record names its manifest and servers, at "" or a name of any length (kinds/site.md)', () => {
   assert.equal(kindOf(SITE_DEFINITION), SITE_KIND);
-  assert.equal(STANDARD_DEFINITIONS.site, SITE_DEFINITION);
+  assert.equal(ALL_DEFINITIONS.site, SITE_DEFINITION);
   const body = { manifest: encodeManifest({ files: { '/index.html': file('hi') } }).manifest, servers: ['https://blossom.example'] };
   for (const slot of ['', 'blog', 'my-game-2', 'a'.repeat(200)]) assert.equal(check(slot, body), true, slot);
   for (const slot of ['Blog', '-blog', 'blog-', 'my--game', 'my game', 'blog/2']) assert.equal(check(slot, body), false, slot);
@@ -27,14 +27,14 @@ test('a site record names its manifest and servers, at "" or a name of any lengt
   assert.equal(check('blog', { ...body, manifest: body.manifest.cid }), false, 'only a CID');
 });
 
-test('the same files have the same manifest, in whatever order they are listed (11 §2)', () => {
+test('the same files have the same manifest, in whatever order they are listed (kinds/site.md#the-manifest)', () => {
   const a = encodeManifest({ files: { '/a.html': file('a'), '/b.html': file('b') } });
   const b = encodeManifest({ files: { '/b.html': file('b'), '/a.html': file('a') } });
   assert.deepEqual(a, b);
   assert.deepEqual(parseManifest(a.bytes, a.manifest), { files: { '/a.html': file('a'), '/b.html': file('b') } });
 });
 
-test('a manifest may list more files than fit in a record (11 §2)', () => {
+test('a manifest may list more files than fit in a record (kinds/site.md#the-manifest)', () => {
   const files = Object.fromEntries(Array.from({ length: 5000 }, (_, i) => [`/docs/${i}.html`, file(String(i))]));
   const { bytes, manifest } = encodeManifest({ files });
   assert.ok(bytes.length > 65_536);
@@ -42,12 +42,12 @@ test('a manifest may list more files than fit in a record (11 §2)', () => {
   assert.equal(check('docs', { manifest, servers: ['https://blossom.example'] }), true);
 });
 
-test('paths are absolute, with no empty, . or .. segments, written as they read (11 §2)', () => {
+test('paths are absolute, with no empty, . or .. segments, written as they read (kinds/site.md#the-manifest)', () => {
   for (const p of ['/index.html', '/about', '/a/b/c.js', '/über uns.html', '/.well-known/x', '/100%.html', '/what?.html', '/...']) assert.equal(isSitePath(p), true, p);
   for (const p of ['', '/', 'index.html', '/a/', '//a', '/a//b', '/./a', '/a/..', '/a\\b', '/a\nb', '/a\u007f', '/\ud800', 5]) assert.equal(isSitePath(p), false, String(p));
 });
 
-test('bytes that aren\'t the ones named, or aren\'t canonical JSON, are refused (11 §2, §3)', () => {
+test('bytes that aren\'t the ones named, or aren\'t canonical JSON, are refused (kinds/site.md#the-manifest, kinds/site.md#fetching)', () => {
   const { bytes, manifest } = encodeManifest({ files: { '/index.html': file('hi') } });
   assert.throws(() => parseManifest(bytes, { ...manifest, size: manifest.size + 1 }), /not the bytes/);
   assert.throws(() => parseManifest(bytes, { ...manifest, cid: rawCid(utf8('x')) }), /not the bytes/);
@@ -63,7 +63,7 @@ test('bytes that aren\'t the ones named, or aren\'t canonical JSON, are refused 
   assert.throws(() => parseManifest(bad, refOfBytes(bad)), /not UTF-8 JSON/);
 });
 
-test('members a manifest doesn\'t name are ignored (11 §2)', () => {
+test('members a manifest doesn\'t name are ignored (kinds/site.md#the-manifest)', () => {
   assert.doesNotThrow(() => checkManifest({ files: { '/index.html': { ...file('hi'), later: true } }, later: [1] }));
 });
 
@@ -71,7 +71,7 @@ const pages: Manifest = { files: { '/index.html': file('home'), '/about': file('
 /** What the pages answer, with these rules. */
 const answer = (target: string, rules: string) => resolveSitePath({ files: { ...pages.files, [REDIRECTS_PATH]: file(rules, 'text/plain') } }, target, utf8(rules));
 
-test('a path finds a file, an index or a redirect to one, else nothing, whatever 404.html there is (11 §4)', () => {
+test('a path finds a file, an index or a redirect to one, else nothing, whatever 404.html there is (kinds/site.md#paths)', () => {
   assert.deepEqual(resolveSitePath(pages, '/'), { status: 200, path: '/index.html' });
   assert.deepEqual(resolveSitePath(pages, '/about?x=1#y'), { status: 200, path: '/about' });
   assert.deepEqual(resolveSitePath(pages, '/%C3%BCber%20uns.html'), { status: 200, path: '/über uns.html' });
@@ -80,7 +80,7 @@ test('a path finds a file, an index or a redirect to one, else nothing, whatever
   for (const t of ['/none', '/toString', '/%ff']) assert.deepEqual(resolveSitePath(pages, t), { status: 404 }, t);
 });
 
-test('rules answer only paths the site has no file for, the first that matches (11 §4.1)', () => {
+test('rules answer only paths the site has no file for, the first that matches (kinds/site.md#redirects)', () => {
   const app = '/* /index.html 200';
   assert.deepEqual(answer('/none/deeper', app), { status: 200, path: '/index.html' });
   assert.deepEqual(answer('/about', app), { status: 200, path: '/about' });
@@ -91,7 +91,7 @@ test('rules answer only paths the site has no file for, the first that matches (
   assert.throws(() => resolveSitePath({ files: { ...pages.files, [REDIRECTS_PATH]: file(app) } }, '/none'), /_redirects/, 'its rules are needed');
 });
 
-test('what a rule matched goes encoded in where it goes, and never to another site (11 §4.1)', () => {
+test('what a rule matched goes encoded in where it goes, and never to another site (kinds/site.md#redirects)', () => {
   assert.deepEqual(answer('/p/a%20b/c', '/p/:x/:y /q/:y/:x'), { status: 301, location: '/q/c/a%20b' });
   assert.deepEqual(answer('/p/a%3Fb/c%23d', '/p/* /q/:splat'), { status: 301, location: '/q/a%3Fb/c%23d' });
   for (const t of ['/x//evil.example', '/x/%2F/evil.example', '/x/%5C%5Cevil.example', '/x///evil.example/', '/x/%2e%2e%2f%2fevil.example', '/x/a/%2e%2e%2f%2e%2e%2f%2f%2fevil.example']) {
@@ -100,12 +100,12 @@ test('what a rule matched goes encoded in where it goes, and never to another si
   }
 });
 
-test('a redirect keeps the query asked with, in place of parameters of the same names (11 §4.1)', () => {
+test('a redirect keeps the query asked with, in place of parameters of the same names (kinds/site.md#redirects)', () => {
   assert.deepEqual(answer('/s?q=1&q=2', '/s /t?q=0&r=3'), { status: 301, location: '/t?r=3&q=1&q=2' });
   assert.deepEqual(answer('/s?', '/s /t?q=0'), { status: 301, location: '/t?q=0' });
 });
 
-test('a redirects file that breaks a rule is an error for paths that come to it (11 §4.1)', () => {
+test('a redirects file that breaks a rule is an error for paths that come to it (kinds/site.md#redirects)', () => {
   assert.deepEqual(answer('/none', '/* /index.html 200!'), { status: 500 });
   assert.deepEqual(answer('/about', '/* /index.html 200!'), { status: 200, path: '/about' });
   const line = '/a /b\n';
@@ -114,7 +114,7 @@ test('a redirects file that breaks a rule is an error for paths that come to it 
   assert.throws(() => parseRedirects(new Uint8Array([0x2f, 0xff])), /UTF-8/);
 });
 
-test('IPFS\'s own example file parses and answers as its gateways do (11 §4.1)', () => {
+test('IPFS\'s own example file parses and answers as its gateways do (kinds/site.md#redirects)', () => {
   const rules = [
     '/redirect-one /one.html', '/301-redirect-one /one.html 301', '/302-redirect-two /two.html 302', '/200-index /index.html 200',
     '/posts/:year/:month/:day/:title /articles/:year/:month/:day/:title 301', '/splat/* /redirected-splat/:splat 301',

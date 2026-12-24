@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { kemKeyPair, keySlot, SEED_LENGTH, signer, type RootSigner, type Signer } from '../src/algs.ts';
 import { concat, H, rawCid, timestamp, utf8 } from '../src/codec.ts';
 import { createRecord, createKeyRecord, limitedSigner, refOf, uriOf, type Body, type AnkhRecord, type Revocation } from '../src/record.ts';
-import { definitionBytes, kindOf, kinds, slotFrom, COMMENT_DEFINITION, FOLLOW_DEFINITION, POST_DEFINITION, PROFILE_DEFINITION, REACTION_DEFINITION, REPOST_DEFINITION, type Definition } from '../src/kinds.ts';
+import { definitionBytes, kindOf, kinds, slotFrom, COMMENT_DEFINITION, FOLLOW_DEFINITION, POST_DEFINITION, PROFILE_DEFINITION, REACTION_DEFINITION, REPOST_DEFINITION, STANDARD_DEFINITIONS, type Definition } from '../src/kinds.ts';
 import type { Filter } from '../src/query.ts';
 import { Store, type Backend, type DefinitionResult, type StoreOptions } from '../src/store.ts';
 
@@ -56,7 +56,7 @@ export const DEFINITIONS = {
   follow: FOLLOW_DEFINITION,
   /** A regular kind with the spec's comment's fields, only content required: the tests' record without a slot. */
   statement: (({ slot: _, ...comment }) => ({ ...comment, name: 'statement', storage: 'regular', body: { ...comment.body, required: ['content'] } }) as Definition)(COMMENT_DEFINITION),
-  /** A regular kind only a space's owner writes (04 §3.2): only the owner removes one. */
+  /** A regular kind only a space's owner writes (02 §3.9): only the owner removes one. */
   announcement: { name: 'announcement', storage: 'regular', space: 'required', author: 'owner', body: { type: 'object', fields: { content: { type: 'string', max: 1000 } }, required: ['content'] } },
   article: {
     name: 'article',
@@ -83,7 +83,7 @@ export const DEFINITIONS = {
       },
     },
   },
-  /** 04 §3.3's example of an encrypted field. */
+  /** 02 §5.18's example of an encrypted field. */
   notes: {
     name: 'example-notes',
     storage: 'addressable',
@@ -141,7 +141,7 @@ export const DEFINITIONS = {
     storage: 'regular',
     body: { type: 'object', fields: { scores: { type: 'array', of: { type: 'integer' }, index: ['exact'] } } },
   },
-  /** Something for sale, sorted by its price (04 §3.4). */
+  /** Something for sale, sorted by its price (02 §7). */
   listing: {
     name: 'listing',
     storage: 'addressable',
@@ -160,7 +160,7 @@ export const DEFINITIONS = {
     storage: 'regular',
     body: { type: 'object', fields: { scores: { type: 'array', of: { type: 'integer' } } } },
   },
-  /** A ticket in a tracker: its slot and fields take patterns (04 §3.3). */
+  /** A ticket in a tracker: its slot and fields take patterns (02 §5.1). */
   ticket: {
     name: 'ticket',
     storage: 'addressable',
@@ -176,7 +176,7 @@ export const DEFINITIONS = {
     },
   },
   /**
-   * A card: unions and members the kind doesn't name (04 §3.3). Its body
+   * A card: unions and members the kind doesn't name (02 §5.13). Its body
    * isn't closed, nor is `extra`, nor the union `embed`.
    */
   card: {
@@ -212,7 +212,7 @@ export const DEFINITIONS = {
           index: ['exact'],
           variants: { record: { type: 'object', fields: { id: { type: 'id', index: ['exact'] } }, required: ['id'] } },
         },
-        // A tagged union as an array's elements, its tag indexed (04 §3.3).
+        // A tagged union as an array's elements, its tag indexed (02 §5.12).
         media: {
           type: 'array',
           max: 4,
@@ -226,14 +226,14 @@ export const DEFINITIONS = {
             },
           },
         },
-        // An array of an untagged union, indexed in a mode each variant allows (04 §3.4).
+        // An array of an untagged union, indexed in a mode each variant allows (02 §7.5).
         labels: { type: 'array', max: 8, index: ['exact'], of: { type: 'union', variants: { word: { type: 'string', max: 64 }, number: { type: 'integer' } } } },
         extra: { type: 'object', closed: false, fields: { source: { type: 'url', max: 2048 } } },
       },
       closed: false,
     },
   },
-  /** A statement that may take the place of an earlier one, which publishing it deletes (04 §3.3, §6). */
+  /** A statement that may take the place of an earlier one, which publishing it deletes (02 §6.3, 04 §5). */
   correction: {
     name: 'correction',
     storage: 'regular',
@@ -248,7 +248,7 @@ export const DEFINITIONS = {
       required: ['content'],
     },
   },
-  /** A moderator's action on others' records, with a reason from a list, which deletes them (04 §3.3, 10 §4). */
+  /** A moderator's action on others' records, with a reason from a list, which deletes them (02 §6.3, 10 §4). */
   takedown: {
     name: 'takedown',
     storage: 'regular',
@@ -277,7 +277,7 @@ export type KindName = keyof typeof DEFINITIONS;
 /** The id of each test kind, by name. */
 export const K = Object.fromEntries(Object.entries(DEFINITIONS).map(([n, d]) => [n, kindOf(d)])) as Record<KindName, string>;
 
-/** A lookup with the kinds 04 §7 lists and every test kind. */
+/** A lookup with every kind this repository defines and every test kind. */
 export const testKinds = kinds(...Object.values(DEFINITIONS));
 
 // ---------------------------------------------------------------------------
@@ -291,7 +291,7 @@ function prevOf(prev: AnkhRecord | AnkhRecord[] | undefined): string[] | undefin
   return (Array.isArray(prev) ? prev : [prev]).map((p) => p.id);
 }
 
-/** A later version's `published`: the earliest of the versions it replaces (04 §4.4). */
+/** A later version's `published`: the earliest of the versions it replaces (04 §2). */
 function publishedOf(prev: AnkhRecord | AnkhRecord[] | undefined): string | undefined {
   if (prev === undefined) return undefined;
   return (Array.isArray(prev) ? prev : [prev]).map((p) => p.published).sort()[0];
@@ -299,11 +299,11 @@ function publishedOf(prev: AnkhRecord | AnkhRecord[] | undefined): string | unde
 
 /**
  * A test identity: a root with label `<name>/root` and signing keys with labels
- * `<name>/key/<n>` (02 §4). Key records are cached, because SLH-DSA signing is slow.
+ * `<name>/key/<n>` (03 §10). Key records are cached, because SLH-DSA signing is slow.
  */
 export function makeIdentity(name: string) {
   const r = root(`${name}/root`);
-  /** A signing key, with what records it signs name in `key` (03 §1). */
+  /** A signing key, with what records it signs name in `key` (03 §4). */
   const named = (k: Signer) => ({ ...k, id: keySlot(r.identity, k.key, k.allow) });
   const signing = (n: number) => named(key(`${name}/key/${n}`));
   /** The key record issuing signing key n, or a later version of it. `until` is in ms after T0. */
@@ -330,7 +330,7 @@ export function makeIdentity(name: string) {
     }
     return keyRecords.get(cacheKey)!;
   };
-  /** Signing key n as a key limited by `allow` names itself in records (03 §1.1). */
+  /** Signing key n as a key limited by `allow` names itself in records (03 §4.1). */
   const limited = (n: number, allow: Filter[]) => named(limitedSigner(signing(n), allow));
   return { name, identity: r.identity, root: r, signing, limited, issue };
 }
@@ -368,18 +368,18 @@ export function record(
 }
 
 /** A post's or a statement's body. */
-/** A reference to a record (04 §4.3): its author, kind and id, and its slot if it has one. */
+/** A reference to a record (01 §5.2): its author, kind and id, and its slot if it has one. */
 export const uri = uriOf;
-/** What a record says of one it refers to, in refs (04 §4.3): its URI, the id seen, and relay hints. */
+/** What a record says of one it refers to, in refs (kinds/fields.md#references): its URI, the id seen, and relay hints. */
 export const ref = refOf;
 
-/** A comment's body on what `to` is, and the URIs above it: its ancestors, first of the thread first, and it, and its depth (13 §4). */
+/** A comment's body on what `to` is, and the URIs above it: its ancestors, first of the thread first, and it, and its depth (kinds/comment.md). */
 export function on(to: AnkhRecord | string, above: (AnkhRecord | string)[] = []): Body {
   const u = (x: AnkhRecord | string) => (typeof x === 'string' ? x : uriOf(x));
   return { parent: u(to), ancestors: [...above.map(u), u(to)], depth: above.length + 1 };
 }
 
-/** The slot of a reaction to a subject, or a repost of it: made from its URI (13 §5, §6). */
+/** The slot of a reaction to a subject, or a repost of it: made from its URI (kinds/reaction.md, kinds/repost.md). */
 export function subjectSlot(subject: string): string {
   return slotFrom(REACTION_DEFINITION, { author: '', body: { subject } })!;
 }
@@ -389,7 +389,7 @@ export function reacting(subject: string, ...reactions: string[]): { kind: strin
   return { kind: K.reaction, slot: subjectSlot(subject), body: { subject, reactions } };
 }
 
-/** A custom emoji, as `emojis` holds one (08 §3). */
+/** A custom emoji, as `emojis` holds one (kinds/media.md). */
 export function emojiFile(name: string) {
   return { name, url: `https://emoji.example/${name}.webp`, type: 'image/webp', cid: rawCid(utf8(name)), size: 8_412, width: 128, height: 128 };
 }
@@ -398,7 +398,7 @@ export function text(content: string, more: Body = {}): Body {
   return { content, ...more };
 }
 
-/** Give a store a kind's definition, as one fetched from `/kinds/<kind>` (05 §6). */
+/** Give a store a kind's definition, as one fetched from `/kinds/<kind>` (05 §4). */
 export function teach(s: Store, definition: Definition): DefinitionResult {
   return s.addDefinition(kindOf(definition), definitionBytes(definition));
 }
@@ -419,7 +419,7 @@ export function newStore(now: () => number, options: StoreOptions = {}): Store {
 
 /**
  * A store at `now` (a time, or a clock) that has the first key record of each identity, and the
- * definitions of every test kind.
+ * definitions of every test kind and standard one.
  */
 export function storeWith(now: number | (() => number), people: TestIdentity[], options: StoreOptions = {}): Store {
   const s = newStore(typeof now === 'number' ? () => now : now, options);
@@ -427,7 +427,7 @@ export function storeWith(now: number | (() => number), people: TestIdentity[], 
     const r = s.publish(p.issue(0));
     if (!r.ok) throw new Error(`key record refused: ${r.message}`);
   }
-  for (const d of Object.values(DEFINITIONS)) {
+  for (const d of [...Object.values(STANDARD_DEFINITIONS), ...Object.values(DEFINITIONS)]) {
     const r = teach(s, d);
     if (!r.ok) throw new Error(`definition refused: ${r.message}`);
   }

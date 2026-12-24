@@ -1,0 +1,167 @@
+# 04 Versions and deletion
+
+**TL;DR:** an addressable record is edited by publishing another version at
+its address, and everyone agrees which is current. Records can expire, and a
+record can delete others, or all that its author ever published.
+
+## 1. Addresses and versions
+
+**Address** = `author` + `kind` + `slot` (+ `space`), as an `ankh:` URI.
+Records at one address are versions.
+
+**The current version** is, of all at the address:
+
+1. those furthest along the kind's `ratchet`
+   ([02 §6.1](02-definitions.md#61-ratchet)), if it has one: the field's value
+   is last in `values`, and having none comes before the first;
+2. of these, the one with the latest `updated`;
+3. of any that tie, the one with the lowest `id`.
+
+It doesn't depend on the order they arrive in. Queries return it
+([06 §4](06-queries.md#4-versions)).
+
+`prev` is optional and never picks the current version:
+
+- Relays report a version that replaced one it didn't name
+  ([05 §2](05-relays.md#2-publishing-records)).
+- `updated` MUST be later than every version `prev` names (if the clock
+  isn't, use the latest plus 1 ms).
+
+Reusing a slot replaces what's there ([02 §3.3](02-definitions.md#33-slot)).
+
+## 2. Storing versions
+
+1. Accept any version unless deleted (§5), with or without `prev`.
+2. Each `prev` version the store has MUST share the address, have an
+   earlier `updated`, and a `published` no earlier. Else `invalid`.
+3. Keep `published` from the version replaced (SHOULD).
+4. A version is **overwritten** if one that doesn't name it in `prev` becomes
+   current in its place, or was current when it arrived. Relays MUST keep it
+   for at least 7 days from then, unless it's deleted, expires, goes with
+   its address ([08 §1.1](08-policy.md#11-which-records-it-takes)), or is named
+   in a `prev` that arrives: whoever overwrote it may not have seen it, and needs
+   it to merge.
+5. Other old versions MAY be kept.
+
+## 3. Order
+
+Sort by `published`, so edits don't bump records.
+
+## 4. Expiration
+
+- After `expires`, the record is invalid and stores MUST NOT serve it.
+- Relays MAY only pass on records expiring within a minute.
+- Kinds with `publish` `pass` are only passed to live subscribers
+  ([06 §10](06-queries.md#10-subscriptions)). Kinds with `publish` `refuse`
+  are used only where the protocol carries them, as `auth` records are in
+  requests: relays refuse them published, with `invalid`.
+
+## 5. Deletion
+
+A **deletion** is a record that names others in a field with `deletes`
+([02 §6.3](02-definitions.md#63-deletes)): regular records by id, or
+addresses, in its space or none; or identities, for all of their records
+(§5.1). It deletes those its author may:
+
+| Who | May delete |
+| --- | --- |
+| Whoever the kind's `deleters` name ([02 §3.7](02-definitions.md#37-deleters)), by default the author | a regular record, by id |
+| Whoever they name by `author` or `slot`, by default the author | an address |
+| In a space, its owner and moderators | anyone's of either, by [10 §4](10-spaces.md#4-removal) |
+
+Whatever its kind, a deletion does the same, and the kinds of what it names
+say who may. The kind `deletion` is for only deleting:
+
+```json
+{
+  "name": "deletion",
+  "storage": "regular",
+  "expires": "forbidden",
+  "deleters": [],
+  "body": {
+    "type": "object",
+    "fields": {
+      "ids": {
+        "type": "array",
+        "of": { "type": "id", "target": { "space": "same" }, "deletes": true },
+        "min": 1, "max": 256, "unique": true, "index": ["exact"]
+      },
+      "addresses": {
+        "type": "array",
+        "of": { "type": "address", "target": { "space": "same" }, "deletes": true },
+        "min": 1, "max": 256, "unique": true, "index": ["exact"]
+      },
+      "identities": {
+        "type": "array",
+        "of": { "type": "identity", "deletes": true },
+        "min": 1, "max": 256, "unique": true, "index": ["exact"]
+      },
+      "content": { "type": "string" }
+    },
+    "requiredAny": [["ids", "addresses", "identities"]]
+  }
+}
+```
+
+- Naming an address its author may not delete makes a deletion `invalid`
+  ([02 §8.1](02-definitions.md#81-a-record-against-its-kind)); in a space,
+  [10 §4](10-spaces.md#4-removal) says who may.
+- An id of an addressable version, or of a record the deletion's author may
+  not delete, deletes nothing. A relay that gets the deletion first keeps it,
+  and checks when the record arrives.
+- **Deletions are public**, even of records with `readers`: anyone sees who
+  deleted which id, or which address, which shows its kind and slot.
+- **Stores remove** named ids and every version at each address with
+  `published` ≤ the deletion's, keep the deletion as a tombstone, and refuse
+  them again with `deleted`. A later `published` starts the address over.
+- Relays MUST keep every deletion that deleted something they had, or it could
+  come back, and SHOULD keep the rest, but those §5.1 removes. They pass them
+  on. `meta.deletes` finds them, of every kind
+  ([01 §4.7](01-records.md#47-metadeletes)): `{"meta.deletes": {"$exists": true}}`,
+  or with an id, address or identity, what deleted it.
+- Clients SHOULD use the kind `deletion` unless a record says more than that
+  something is gone: relays ask less of it
+  ([08 §2](08-policy.md#2-challenges), [10 §6.1](10-spaces.md#61-publishing)).
+
+### 5.1 Deleting everything
+
+Someone who wants to be forgotten names themselves:
+
+```json
+{
+  "author": "did:key:uoCQVf6g…tppw",
+  "kind": "<deletion>",
+  "published": "2026-12-23T12:00:00.000Z",
+  "body": { "identities": ["did:key:uoCQVf6g…tppw"] },
+  …
+}
+```
+
+A deletion that names an identity deletes these, if `published` ≤ its own:
+
+| It names | In | It deletes |
+| --- | --- | --- |
+| Its author | no space | every record they may delete, public or in any space, and their public deletions |
+| Its author | a space | every record they may delete in that space |
+| Someone else | a space | every record that identity wrote there that its author may remove, as owner or moderator ([10 §4](10-spaces.md#4-removal)) |
+| Someone else | no space | nothing: it is `invalid` ([02 §8.1](02-definitions.md#81-a-record-against-its-kind)) |
+
+- **What they may delete** is every record whose kind's `deleters` name them:
+  by default all they wrote, and also what others wrote that names them, such
+  as wraps to them ([Wrap](../kinds/wrap.md)). An owner's or
+  moderator's power over others' records doesn't count.
+- It goes by `published`, which edits keep: every version at an address goes,
+  or none. What they publish later is taken as usual.
+- **Stores remove** them all, remember the identity and the time, and refuse
+  with `deleted` any that arrive later, whether or not they had them.
+- **Public deletions go too**, whatever their kinds say in `deleters`: a
+  public deletion reaches only what this one does. In a space they stay, since
+  a moderator's may have removed others' records.
+- **What stays:** key records, which verify the deletion itself, and all
+  others of kinds with `deleters` `[]`; and what others wrote about them.
+- A space's record is its owner's, so an owner who deletes everything, or
+  everything in the space, deletes the space
+  ([10 §5](10-spaces.md#5-deleting-a-space)).
+- It is for every relay: it can't name some of them. Clients SHOULD send it to
+  each relay that may have the identity's records.
+- Relays that don't follow it, and people who kept copies, still have them.

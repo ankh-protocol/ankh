@@ -1,4 +1,4 @@
-// In dev, answers /kinds/ as relays do (05 §6.1), headers, errors and all, so
+// In dev, answers /kinds/<kind> as relays do (05 §4.1), headers, errors and all, so
 // clients can be tried against it. It sits in front of Astro, which would
 // hide query strings and request headers from the static route. The built
 // site is static files; whatever headers its host sends, the bytes at
@@ -7,6 +7,7 @@
 import { Readable } from 'node:stream';
 import type { AstroIntegration } from 'astro';
 import type { Kind } from './kinds';
+import { pages } from './site';
 
 /** The CORS headers relays send with every response (05 §1.4). */
 const CORS = {
@@ -40,7 +41,7 @@ function definition(request: Request, url: URL, kinds: Kind[]): Response {
   // In the relay's order: paths under a kind, then a kind that isn't a CID,
   // then a query string, then a kind it doesn't have.
   if (rest.includes('/')) return fail(404, 'not-found', "this site serves only a kind's definition, at the kind");
-  if (!/^b[a-z2-7]+$/.test(rest)) return fail(400, 'invalid', 'not a CID in the form 01 §2 allows');
+  if (!/^b[a-z2-7]+$/.test(rest)) return fail(400, 'invalid', 'not a CID in the form 13 §2 allows');
   if (url.search !== '') return fail(400, 'invalid', '/kinds/ takes nothing in its URL but the kind');
   const kind = kinds.find((k) => k.id === rest);
   if (!kind) return fail(404, 'not-found', "this site doesn't have the kind", { 'Cache-Control': 'no-cache' });
@@ -67,9 +68,9 @@ export default function relayDev(): AstroIntegration {
       'astro:server:setup': ({ server }) => {
         server.middlewares.use(async (req, res, next) => {
           const url = new URL(req.originalUrl ?? req.url ?? '/', 'http://dev');
-          // Only what's under /kinds/: a mount at '/kinds/' would also take
-          // /kinds.html, the index, since Connect matches /kinds followed by '.'.
+          // Only what's under /kinds/, and not the site's own pages there.
           if (!url.pathname.startsWith('/kinds/')) return next();
+          if (pages.some((p) => p.path === url.pathname || p.path === `${url.pathname}/`)) return next();
           try {
             // Through Vite, so it reads the Markdown and vectors as they are now.
             const { officialKinds } = (await server.ssrLoadModule('/src/kinds.ts')) as typeof import('./kinds');

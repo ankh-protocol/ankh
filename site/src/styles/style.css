@@ -181,6 +181,26 @@ a:hover { text-decoration-color: currentColor; }
   :root:not([data-theme]) .theme-toggle svg:last-child { display: none; }
 }
 
+/* What is long and seldom read, such as a kind's exact definition */
+
+details { margin: 0 0 1.5rem; }
+details > summary {
+  width: fit-content;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--fg-soft);
+  font-size: 0.88rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+details > summary:hover { border-color: var(--gold); color: var(--fg); }
+details[open] > summary { margin-bottom: 0.9rem; }
+
+/* A name is as it's written, in a table's heading too. */
+th code { text-transform: none; letter-spacing: 0; }
+
 /* Layout */
 
 .layout {
@@ -235,6 +255,14 @@ a:hover { text-decoration-color: currentColor; }
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
+}
+.sidebar li.group:first-child { margin-top: 0; }
+.sidebar li.within {
+  margin: 0.8rem 0 0.2rem;
+  font-size: 0.78rem;
+  font-weight: 550;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 main { min-width: 0; overflow-x: clip; padding: 3rem 3.5rem 2rem; }

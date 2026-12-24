@@ -1,4 +1,4 @@
-// Encrypted fields (04 §3.3, 06 §2.2), as clients make them and signers open them (07 §2.6).
+// Encrypted fields (02 §5, 11 §2.2), as clients make them and signers open them (12 §2.7).
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -33,7 +33,7 @@ const id = alice.identity;
 const bob = makeIdentity('bob').identity;
 const OLD = kem('encrypted/old');
 const NOW = kem('encrypted/now');
-/** Every key Alice has had: old ones are kept (06 §1). */
+/** Every key Alice has had: old ones are kept (11 §1). */
 const secrets = (k: string) => [OLD, NOW].find((x) => keySlot(id, x.key) === k)?.secretKey;
 type Template = { kind: string; published: string; updated: string; slot: string; body: Record<string, unknown> };
 const template = (d: Definition, body: Record<string, unknown>): Template => ({ kind: kindOf(d), published: at(1), updated: at(1), slot: '', body });
@@ -109,7 +109,7 @@ test('after a key is changed, the old one still opens what names it, and a recor
   assert.deepEqual(decrypt(moved, PAIR).body.b, { [ENCRYPTED]: 'y' });
 });
 
-test('encrypted is only a field\'s type, names its key, and what\'s in it takes nothing relays act on (04 §3.3)', () => {
+test('encrypted is only a field\'s type, names its key, and what\'s in it takes nothing relays act on (02 §5.19)', () => {
   const def = (t: unknown, { required = ['key'], ...more }: Record<string, unknown> = {}) => () => checkDefinition({ name: 'x', storage: 'regular', body: { type: 'object', fields: { key: { type: 'cid' }, x: t }, required }, ...more });
   const encrypted = (of: unknown) => ({ type: 'encrypted', key: 'body.key', of });
   const string = { type: 'string' };

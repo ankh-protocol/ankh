@@ -1,5 +1,5 @@
 {
-  "description": "Records validated against the key records in keys.json (04), knowing the kinds 04 §7 lists and these kinds from kinds.json: post, comment, statement, note, article, profile, follow, reaction, repost, bookmark, ticket, listing, card, correction, kind-info, payment-methods, encryption-key, channel-message, wrap, message, site, homes, notes. In facets, bodies with the facets a client shows of them (08 §8), each with the text it covers.",
+  "description": "Records validated against the key records in keys.json (04), knowing the protocol's own kinds (02 §9) and these kinds from kinds.json: post, comment, statement, note, article, profile, follow, reaction, repost, bookmark, ticket, listing, card, correction, kind-info, payment-methods, encryption-key, channel-message, wrap, message, site, homes, notes. In facets, bodies with the facets a client shows of them (kinds/fields.md#facets), each with the text it covers.",
   "kinds": {
     "post": "bafkreid722xttif4wbmwtltb3gzghvqoztq7cxay4z26no7fbsegixeisu",
     "comment": "bafkreiaxrsqeldov55mg3auu7tmfp7fppof5r6r3ezdyl4rghr3xdpsy4u",
@@ -867,7 +867,7 @@
       }
     },
     {
-      "name": "notes, encrypted by their author for herself (06 §2.2; encryption.json opens them): valid",
+      "name": "notes, encrypted by their author for herself (11 §2.2; encryption.json opens them): valid",
       "record": {
         "id": "bafkreigjqeesgvacnic6egz24wvwncsapdpm6vojeg44iqm7fbeskomoou",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
@@ -2323,7 +2323,7 @@
       "expected": {
         "valid": false,
         "code": "invalid",
-        "reason": "invalid: body.media[0].secret: must be a key, u… (01 §5)",
+        "reason": "invalid: body.media[0].secret: must be a key, u… (13 §5)",
         "unresolved": false
       }
     },
@@ -5456,7 +5456,7 @@
       ]
     },
     {
-      "name": "a style and a feature 08 §8 doesn't name: left out, and the rest kept",
+      "name": "a style and a feature kinds/fields.md#facets doesn't name: left out, and the rest kept",
       "body": {
         "content": "one two three",
         "facets": [

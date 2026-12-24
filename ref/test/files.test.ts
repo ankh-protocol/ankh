@@ -1,4 +1,4 @@
-// Encrypted files (06 §5), and the records that name them (08 §3).
+// Encrypted files (11 §3), and the records that name them (kinds/media.md).
 
 import assert from 'node:assert/strict';
 import { createDecipheriv } from 'node:crypto';

@@ -1,5 +1,5 @@
 // Where a Store keeps what it holds. The rules for storing, deleting and
-// reading records (04 §4–8, 05 §2, 10 §6) are the Store's; a backend only
+// reading records (04, 06, 10 §6) are the Store's; a backend only
 // keeps records and the few facts the rules need, and finds candidates for a
 // query, which the Store checks one by one. `MemoryBackend` keeps everything
 // in maps; a relay keeps it in a database (see relay/).
@@ -8,21 +8,21 @@ import { addressOf, isAddressable, type AnkhRecord } from './record.ts';
 import { compareStrings, type Filter, type Scalar } from './query.ts';
 import { stepOf, type Definition, type IndexMap } from './kinds.ts';
 
-/** A record as a backend holds it, with its place in the order the store took them: its `meta.seq` (05 §2.2). */
+/** A record as a backend holds it, with its place in the order the store took them: its `meta.seq` (01 §4.3). */
 export interface Row {
   record: AnkhRecord;
   seq: number;
-  /** How well it matches a `$text` search, as the backend's own search ranks it, if it does: its `meta.score` (05 §2.2). */
+  /** How well it matches a `$text` search, as the backend's own search ranks it, if it does: its `meta.score` (01 §4.8). */
   score?: number;
 }
 
-/** What a store gives a record when it takes it (05 §2.2): its `meta.seq` and `meta.received`. */
+/** What a store gives a record when it takes it (06 §1): its `meta.seq` and `meta.received`. */
 export interface Arrival {
   seq: number;
   received: string;
 }
 
-/** Where a page ends: the last record's sort value, and its id, which breaks ties (05 §2.2). */
+/** Where a page ends: the last record's sort value, and its id, which breaks ties (06 §5). */
 export interface Position {
   value: Scalar | undefined;
   id: string;
@@ -32,7 +32,7 @@ export interface ScanOptions {
   /** The filter, its subqueries already replaced by the sets they produce. */
   where: Filter;
   versions: 'current' | 'all';
-  /** A field to sort by, and its direction. Ties go by id, in the same direction (05 §2.2). */
+  /** A field to sort by, and its direction. Ties go by id, in the same direction (06 §5). */
   sort: string;
   dir: 1 | -1;
   /** Start after this position, in a sorted scan. */
@@ -61,12 +61,12 @@ export interface Backend {
   versions(address: string): AnkhRecord[];
   /**
    * Keep a record. Its `seq` is higher than every one before it. `index` is
-   * what its kind indexes, as far as the store supports its modes (05 §2.4),
-   * and `indexed` the part of its body that its kind's types name (04 §3.4),
+   * what its kind indexes, as far as the store supports its modes (06 §13),
+   * and `indexed` the part of its body that its kind's types name (02 §7),
    * where the values to index are. `deletes` is
-   * what it deletes: its `meta.deletes` (05 §2.2). `deleters` is who may
-   * delete it besides its author (04 §3.2), by whom `involving` finds it.
-   * `step` is how far its kind's ratchet is (04 §4.1), which decides which
+   * what it deletes: its `meta.deletes` (01 §4.7). `deleters` is who may
+   * delete it besides its author (02 §3.7), by whom `involving` finds it.
+   * `step` is how far its kind's ratchet is (04 §1), which decides which
    * version is current before `updated` does.
    */
   insert(e: AnkhRecord, arrival: Arrival, index: IndexMap, indexed: Record<string, unknown>, deletes: readonly string[], deleters: readonly string[], step: number): void;
@@ -82,13 +82,13 @@ export interface Backend {
   /** When an address, or an identity's records, under a name the Store gives them, were last deleted: the `published` of the latest deletion. */
   tombstone(name: string): string | undefined;
   setTombstone(name: string, time: string): void;
-  /** Whether a deletion by `by` (its author and space) named this id (04 §6). */
+  /** Whether a deletion by `by` (its author and space) named this id (04 §5). */
   isDeleted(id: string, by: string): boolean;
   addDeleted(id: string, by: string): void;
   /** Whether a deletion by this space's owner or a moderator named this id (10 §4). */
   isRemoved(id: string, space: string): boolean;
   addRemoved(id: string, space: string): void;
-  /** Kinds learned from their definitions (05 §2.1, §6). */
+  /** Kinds learned from their definitions (05 §2, §4). */
   definition(kind: string): Definition | undefined;
   addDefinition(kind: string, d: Definition): void;
   scan(o: ScanOptions): Scan;
@@ -96,11 +96,11 @@ export interface Backend {
    * Optionally, count what a filter (its subqueries resolved) matches without
    * the Store reading the records, when the backend can decide the filter
    * exactly: with `versions: "current"`, the distinct items a count counts,
-   * addresses and regular records' ids (05 §2.6); with `"all"`, the count
+   * addresses and regular records' ids (06 §11); with `"all"`, the count
    * alone. Undefined when it can't, and the Store reads the records.
    */
   count?(o: { where: Filter; versions: 'current' | 'all'; now: string }): { count: number; items?: string[] } | undefined;
-  /** The records held that were taken by a time, in milliseconds, in the order taken, as their `seq` has it (05 §2.2). The Store may delete them as they come. */
+  /** The records held that were taken by a time, in milliseconds, in the order taken, as their `seq` has it (01 §4.3). The Store may delete them as they come. */
   arrivedBy(time: number): Iterable<Row>;
   /** The highest `seq` it was ever given, even if that record is gone, or 0. */
   lastSeq(): number;
@@ -118,7 +118,7 @@ export function compareSort(a: Scalar | undefined, b: Scalar | undefined): numbe
   return a < b ? -1 : 1;
 }
 
-/** Order two positions in a query's direction: by value, then by id (05 §2.2). */
+/** Order two positions in a query's direction: by value, then by id (06 §1). */
 export function comparePositions(a: Position, b: Position, dir: 1 | -1): number {
   return dir * (compareSort(a.value, b.value) || compareStrings(a.id, b.id));
 }
@@ -126,7 +126,7 @@ export function comparePositions(a: Position, b: Position, dir: 1 | -1): number 
 /**
  * The current version among some versions of one address, of a kind defined by
  * `d`: the furthest along its ratchet, if it has one, then the latest
- * `updated`, then the id that sorts first (04 §4.1).
+ * `updated`, then the id that sorts first (04 §1).
  */
 export function currentOf<T extends Version>(versions: Iterable<T>, d: Definition | undefined): T | undefined {
   let best: T | undefined;
@@ -136,7 +136,7 @@ export function currentOf<T extends Version>(versions: Iterable<T>, d: Definitio
 
 type Version = Pick<AnkhRecord, 'id' | 'published' | 'updated' | 'body'>;
 
-/** Is version `a` current rather than `b` (04 §4.1)? */
+/** Is version `a` current rather than `b` (04 §1)? */
 export function isAhead(a: Version, b: Version, d: Definition | undefined): boolean {
   const steps = d === undefined ? 0 : stepOf(d, a.body) - stepOf(d, b.body);
   return steps !== 0 ? steps > 0 : isLater(a, b);
@@ -161,7 +161,7 @@ export class MemoryBackend implements Backend {
   private readonly deletions = new Set<string>();
   /** Who may delete each record held besides its author, if anyone. */
   private readonly deleters = new Map<string, readonly string[]>();
-  /** How far along their kinds' ratchets records are, if at all (04 §4.1). */
+  /** How far along their kinds' ratchets records are, if at all (04 §1). */
   private readonly steps = new Map<string, number>();
   private readonly definitions = new Map<string, Definition>();
   private seq = 0;
@@ -256,7 +256,7 @@ export class MemoryBackend implements Backend {
     const rows: Row[] = [];
     for (const row of this.records.values()) if (!isAddressable(row.record)) rows.push(row);
     for (const ids of this.addresses.values()) {
-      // What is furthest along the kind's ratchet, then as if it had none (04 §4.1).
+      // What is furthest along the kind's ratchet, then as if it had none (04 §1).
       const step = (id: string) => this.steps.get(id) ?? 0;
       const furthest = Math.max(...[...ids].map(step));
       const e = currentOf([...ids].filter((id) => step(id) === furthest).map((id) => this.records.get(id)!.record), undefined);

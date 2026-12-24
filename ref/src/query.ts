@@ -1,4 +1,4 @@
-// 05 §2.2–2.3 and §2.6: queries in a filter syntax modeled on MongoDB's,
+// 06: queries in a filter syntax modeled on MongoDB's,
 // `meta`, `fields`, subqueries, and counts.
 //
 // `checkQuery` validates a query as a relay would before running it.
@@ -19,7 +19,7 @@ export interface Subquery {
   $select: string;
 }
 
-/** What a query sends of each record (05 §2.2): record paths, all 1 or all 0, and `meta` paths, 1. */
+/** What a query sends of each record (06 §6): record paths, all 1 or all 0, and `meta` paths, 1. */
 export type Fields = Record<string, 0 | 1>;
 
 export interface Query {
@@ -29,16 +29,16 @@ export interface Query {
   versions?: 'current' | 'all';
   fields?: Fields;
   accept?: AcceptQuery;
-  /** Records to send with the ones it matches, found by values in them (05 §2.9). */
+  /** Records to send with the ones it matches, found by values in them (06 §9). */
   include?: Include[];
 }
 
-/** `$in` a page's own values: a subquery without `$from` (05 §2.9). */
+/** `$in` a page's own values: a subquery without `$from` (06 §9). */
 export interface PageValues {
   $select: string;
 }
 
-/** Records a query sends besides those it matches (05 §2.9): a filter with one condition `$in` a `PageValues`. */
+/** Records a query sends besides those it matches (06 §9): a filter with one condition `$in` a `PageValues`. */
 export interface Include {
   where: Filter;
   versions?: 'current' | 'all';
@@ -46,13 +46,13 @@ export interface Include {
 }
 
 /**
- * What a client can check (05 §2.2): the DID methods, types of root and
+ * What a client can check (06 §7): the DID methods, types of root and
  * signing key, and types of CID of the records it can take. Members a later
  * version adds are allowed, and ignored.
  */
 export type AcceptQuery = Partial<Record<AcceptMember, string[]>> & Record<string, unknown>;
 
-/** The members of `accept` this version defines (05 §2.2). */
+/** The members of `accept` this version defines (06 §7). */
 export const ACCEPT_MEMBERS = ['did', 'root', 'alg', 'cid'] as const;
 export type AcceptMember = (typeof ACCEPT_MEMBERS)[number];
 
@@ -61,7 +61,7 @@ export type Accept = Readonly<Record<AcceptMember, ReadonlySet<string>>>;
 
 /**
  * What this version defines, which a query without `accept`, or without one
- * of its members, asks for (05 §2.2). Fixed: a later version that adds a form
+ * of its members, asks for (06 §7). Fixed: a later version that adds a form
  * doesn't add it here.
  */
 export const DEFAULT_ACCEPT: Readonly<Record<AcceptMember, readonly string[]>> = {
@@ -71,13 +71,13 @@ export const DEFAULT_ACCEPT: Readonly<Record<AcceptMember, readonly string[]>> =
   cid: CID_TYPES,
 };
 
-/** What a query's `accept` lets through, its absent members the defaults (05 §2.2). Assumes it passed checkQuery. */
+/** What a query's `accept` lets through, its absent members the defaults (06 §7). Assumes it passed checkQuery. */
 export function acceptOf(q: Pick<Query, 'accept'>): Accept {
   const a = q.accept ?? {};
   return Object.fromEntries(ACCEPT_MEMBERS.map((m) => [m, new Set((a[m] as string[] | undefined) ?? DEFAULT_ACCEPT[m])])) as unknown as Accept;
 }
 
-/** Validate `accept` (05 §2.2): an object whose members this version defines are arrays of strings, and whose others it ignores. */
+/** Validate `accept` (06 §7): an object whose members this version defines are arrays of strings, and whose others it ignores. */
 function checkAccept(a: unknown): void {
   if (!isObject(a)) fail('invalid', 'accept is an object');
   for (const m of ACCEPT_MEMBERS) {
@@ -87,14 +87,14 @@ function checkAccept(a: unknown): void {
   }
 }
 
-/** What a relay knows about a record, by name, which queries reach as `meta.<name>` (05 §2.2). */
+/** What a relay knows about a record, by name, which queries reach as `meta.<name>` (01 §4). */
 export type Meta = Record<string, Scalar | string[]>;
 export type MetaType = 'integer' | 'string' | 'boolean' | 'timestamp';
 
 /**
- * The `meta` fields this specification defines (05 §2.2), and their types.
+ * The `meta` fields this specification defines (01 §4), and their types.
  * Every relay gives them all. `deletes` is an array of strings. A relay may
- * give fields of its own besides (05 §5). What forms a record has is for `accept`, not `meta` (05 §2.2).
+ * give fields of its own besides (08 §1). What forms a record has is for `accept`, not `meta` (01 §4).
  */
 export const CORE_META: Readonly<Record<string, MetaType>> = {
   address: 'string',
@@ -116,7 +116,7 @@ export type MetaOf = (e: AnkhRecord, name: string) => Scalar | string[] | undefi
 /**
  * The `meta` values read from the record alone: its address and URI, its size in
  * bytes of canonical form, and its work; and from it and its kind's
- * definition, `d`, what it deletes (05 §2.2). `seq`, `received` and `score`
+ * definition, `d`, what it deletes (01 §4). `seq`, `received` and `score`
  * need the relay.
  */
 export function recordMeta(e: AnkhRecord, name: string, d: Definition | undefined = standardKinds(e.kind)): Scalar | string[] | undefined {
@@ -138,12 +138,12 @@ export function recordMeta(e: AnkhRecord, name: string, d: Definition | undefine
   return undefined;
 }
 
-/** What a relay sends for a record (05 §2.2): the record, or with `fields`, what they ask for of it, with `meta`. */
+/** What a relay sends for a record (06 §6): the record, or with `fields`, what they ask for of it, with `meta`. */
 export type Answer = { id: string; meta?: Meta } & Record<string, unknown>;
 
-/** A relay's limits on queries (05 §2.4, §5). */
+/** A relay's limits on queries (06 §13, 08 §1). */
 export interface QueryLimits {
-  /** Operators in all of a query's filters, a value compared by itself counting as one (05 §5.2). */
+  /** Operators in all of a query's filters, a value compared by itself counting as one (08 §1.2). */
   maxConditions: number;
   maxQueryValues: number;
   maxSubqueryDepth: number;
@@ -163,15 +163,15 @@ export const DEFAULT_LIMITS: QueryLimits = {
   maxIncluded: 1_000,
 };
 
-/** The sort for relevance, with `$text` (05 §2.2). */
+/** The sort for relevance, with `$text` (06 §3). */
 export const SCORE = 'meta.score';
-/** The sort for the order the relay stored records in (05 §2.2). */
+/** The sort for the order the relay stored records in (01 §4.3). */
 export const SEQ = 'meta.seq';
 const META = 'meta.';
-/** What a record deletes (05 §2.2): the one `meta` path with several values, and the one a filter on one record may use, as its kind fixes it (04 §3.3). */
+/** What a record deletes (01 §4.7): the one `meta` path with several values, and the one a filter on one record may use, as its kind fixes it (02 §5.17). */
 const DELETES = 'meta.deletes';
 const TIMESTAMP_FIELDS = new Set(['published', 'updated', 'expires', 'meta.received']);
-/** Members a filter can't name: `sig` and `nonce` aren't indexed (05 §2.4). */
+/** Members a filter can't name: `sig` and `nonce` aren't indexed (06 §13). */
 const UNINDEXED = new Set(['sig', 'nonce']);
 /** Members with one value, where `$all` could never match. `prev` is an array. */
 // Made on first use: kinds.ts checks filters with this module, so it may load before record.ts has finished.
@@ -188,14 +188,14 @@ export function isSubquery(x: unknown): x is Subquery {
   return isObject(x) && '$from' in x;
 }
 
-/** A `meta` path the relay gives (05 §2.2): `invalid` if it isn't a field name, `unsupported` if the relay doesn't give it. */
+/** A `meta` path the relay gives (06 §2): `invalid` if it isn't a field name, `unsupported` if the relay doesn't give it. */
 function checkMeta(path: string, meta: MetaFields): void {
   const name = path.slice(META.length);
   if (!FIELD_NAME.test(name)) fail('invalid', `not a meta field: ${path}`);
   if (!Object.hasOwn(meta, name)) fail('unsupported', `this relay doesn't give ${path}`);
 }
 
-/** A field a filter can name: a header member, a body path or a `meta` path (05 §2.2). */
+/** A field a filter can name: a header member, a body path or a `meta` path (06 §2). */
 function checkPath(path: string, inElement: boolean, c: Pick<Check, 'meta' | 'standalone'>): void {
   if (inElement) {
     if (!path.split('.').every((s) => FIELD_NAME.test(s))) fail('invalid', `not a field path: ${path}`);
@@ -223,7 +223,7 @@ interface Check {
   depth: number;
   subqueries: { count: number };
   conditions: { count: number };
-  /** A filter on one record by itself (04 §3.3): no `$text`, `$prefix`, subqueries or `meta` but `meta.deletes`. */
+  /** A filter on one record by itself (02 §5.17): no `$text`, `$prefix`, subqueries or `meta` but `meta.deletes`. */
   standalone?: boolean;
 }
 
@@ -232,7 +232,7 @@ function checkValue(field: string, op: string, v: unknown): void {
   if (TIMESTAMP_FIELDS.has(field) && !isTimestamp(v)) fail('invalid', `${field}: compare it with a timestamp`);
 }
 
-/** Count an operator (05 §5.2). Filters nest only by operators, so this bounds how deep they go too. */
+/** Count an operator (08 §1.2). Filters nest only by operators, so this bounds how deep they go too. */
 function countCondition(c: Check): void {
   if (++c.conditions.count > c.limits.maxConditions && !c.standalone) fail('unsupported', `more than ${c.limits.maxConditions} conditions`);
 }
@@ -339,7 +339,7 @@ function checkSubquery(s: Subquery, c: Check): void {
   checkFilter(s.$from, { ...c, depth: c.depth + 1 });
 }
 
-/** The values of a record at a path that a subquery or an include selects, arrays by their elements (05 §2.3). */
+/** The values of a record at a path that a subquery or an include selects, arrays by their elements (06 §8). */
 export function selected(e: AnkhRecord, path: string, meta: MetaOf = recordMeta): Scalar[] {
   return leaves(valuesOf(e, path, false, meta)).filter(isScalar);
 }
@@ -348,7 +348,7 @@ function isPageValues(x: unknown): x is PageValues {
   return isObject(x) && '$select' in x && !('$from' in x);
 }
 
-/** An include taken apart (05 §2.9): the path it looks up, the one it selects, and its filter without that condition. */
+/** An include taken apart (06 §9): the path it looks up, the one it selects, and its filter without that condition. */
 export interface Lookup {
   path: string;
   select: string;
@@ -376,7 +376,7 @@ function namesOne(v: unknown): boolean {
 }
 
 /**
- * Validate an include (05 §2.9). It's a lookup: each value finds at most one
+ * Validate an include (06 §9). It's a lookup: each value finds at most one
  * address, or one record. By `slot` alone, or by a body field, it does only in
  * some kinds, which takes the kind's definition to tell, so the store checks
  * that (`lookupProblem`).
@@ -401,7 +401,7 @@ function checkInclude(x: unknown, c: Check): void {
 
 /**
  * Why a value may find more than one address of the kind an include names
- * (05 §2.9), or undefined if it finds one at most. With no one author named, a
+ * (06 §9), or undefined if it finds one at most. With no one author named, a
  * slot must be made `from` its author. A body field must hold one value, and
  * the slot be made from it, and from nothing else the filter leaves open.
  */
@@ -419,7 +419,7 @@ export function lookupProblem(l: Lookup, d: Definition): string | undefined {
   return undefined;
 }
 
-/** A record path `fields` may name: any member, or a body path (05 §2.2). */
+/** A record path `fields` may name: any member, or a body path (06 §2). */
 function checkRecordPath(path: string): void {
   const [first, ...rest] = path.split('.');
   if (!MEMBERS.includes(first!) || (rest.length > 0 && (first !== 'body' || !rest.every((s) => FIELD_NAME.test(s))))) {
@@ -428,7 +428,7 @@ function checkRecordPath(path: string): void {
 }
 
 /**
- * Validate `fields` (05 §2.2): record paths all `1`, to send only them, or all
+ * Validate `fields` (06 §6): record paths all `1`, to send only them, or all
  * `0`, to send all but them; `id` always sent; `meta` paths `1`, to attach the
  * values, whichever the record paths do.
  */
@@ -455,8 +455,8 @@ function checkFields(fields: unknown, where: Filter, meta: MetaFields): void {
 }
 
 /**
- * Validate a query (05 §2.2–2.3). Throws `invalid:` or `unsupported:` errors.
- * `meta` is the `meta` fields the relay gives (05 §5).
+ * Validate a query (06). Throws `invalid:` or `unsupported:` errors.
+ * `meta` is the `meta` fields the relay gives (08 §1).
  */
 export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, meta: MetaFields = CORE_META): Query {
   if (!isObject(q)) fail('invalid', 'a query is an object');
@@ -473,7 +473,7 @@ export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, met
       if (!('$text' in (q.where as Filter))) fail('invalid', `sort by ${SCORE} needs $text`);
       if (dir !== -1) fail('invalid', `${SCORE} sorts -1: best matches first`);
     } else {
-      // Only what can be read in order: the times, the order of arrival, and body paths kinds index `sort` (05 §2.2).
+      // Only what can be read in order: the times, the order of arrival, and body paths kinds index `sort` (06 §2).
       if (field !== 'published' && field !== 'updated' && field !== SEQ && !field.startsWith('body.')) {
         fail('invalid', `sort is by published, updated, ${SEQ}, a body path, or ${SCORE} with $text, not ${field}`);
       }
@@ -493,8 +493,8 @@ export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, met
 }
 
 /**
- * Validate a filter on one record by itself (04 §3.3), as a key record's
- * `allow` is (03 §1.1): a query's `where` without `$text`, `$prefix`,
+ * Validate a filter on one record by itself (02 §5.17), as a key record's
+ * `allow` is (03 §4.1): a query's `where` without `$text`, `$prefix`,
  * subqueries or `meta` but `meta.deletes`, which a verifier decides from the
  * record and its kind's definition. Throws `invalid:`.
  */
@@ -503,10 +503,10 @@ export function checkRecordFilter(f: unknown): Filter {
   return f as Filter;
 }
 
-/** A query for `/count` (05 §2.6): `where`, `versions` and `accept`, with no `sort`, `limit`, `fields` or `include`. */
+/** A query for `/count` (06 §11): `where`, `versions` and `accept`, with no `sort`, `limit`, `fields` or `include`. */
 export type CountQuery = Pick<Query, 'where' | 'versions' | 'accept'>;
 
-/** Validate a count query (05 §2.6). Throws `invalid:` or `unsupported:` errors. */
+/** Validate a count query (06 §11). Throws `invalid:` or `unsupported:` errors. */
 export function checkCountQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, meta: MetaFields = CORE_META): CountQuery {
   if (isObject(q)) {
     for (const k of ['sort', 'limit', 'fields', 'include']) if (k in q) fail('invalid', `a count has no ${k}`);
@@ -518,7 +518,7 @@ export function checkCountQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS
 // Matching
 //
 // A condition on a body path is decided only for records that index the path
-// in the mode it needs (05 §2.2). For other records it is unknown, as SQL's
+// in the mode it needs (06 §1). For other records it is unknown, as SQL's
 // NULL is, and a record matches only when the whole filter is true.
 
 type Doc = Record<string, unknown>;
@@ -552,14 +552,14 @@ export function valuesOf(e: AnkhRecord | Doc, path: string, inElement = false, m
     const v = metaOf(e as AnkhRecord, path.slice(META.length));
     return v === undefined ? [] : [v];
   }
-  // A regular record has no `updated`: conditions and sorts on it use its `published` (05 §2.2).
+  // A regular record has no `updated`: conditions and sorts on it use its `published` (06 §2).
   if (path === 'updated' && !('updated' in e) && 'published' in e) return [(e as Doc).published];
-  // A null member, a record by nobody's key and sig, is absent (05 §2.2).
+  // A null member, a record by nobody's key and sig, is absent (06 §2.2).
   if (!path.includes('.')) return path in e && (e as Doc)[path] !== null ? [(e as Doc)[path]] : [];
   return valuesAt(e, path);
 }
 
-/** Values compared by a condition: arrays stand for their elements (05 §2.2). */
+/** Values compared by a condition: arrays stand for their elements (06 §2). */
 function leaves(values: unknown[]): unknown[] {
   return values.flatMap((v) => (Array.isArray(v) ? v : [v]));
 }
@@ -588,7 +588,7 @@ export function words(s: string): string[] {
 
 /**
  * The body paths a record's kind indexes, with their modes, as far as the
- * store indexes them (04 §3.4, 05 §2.4). Empty for a kind it doesn't know.
+ * store indexes them (02 §7, 06 §13). Empty for a kind it doesn't know.
  */
 export type IndexOf = (e: AnkhRecord) => IndexMap;
 
@@ -602,7 +602,7 @@ function indexesUnder(index: IndexMap, path: string): boolean {
   return [...index.keys()].some((p) => p === path || p.startsWith(`${path}.`));
 }
 
-/** The strings at a record's `text` paths (04 §3.4). */
+/** The strings at a record's `text` paths (02 §7.2). */
 function textOf(e: AnkhRecord, index: IndexMap): string[] {
   const out: string[] = [];
   for (const [path, modes] of index) {
@@ -612,7 +612,7 @@ function textOf(e: AnkhRecord, index: IndexMap): string[] {
 }
 
 /**
- * A term of a `$text` search (05 §2.2): its words, whether they must appear
+ * A term of a `$text` search (06 §3): its words, whether they must appear
  * together and in order (a phrase), and whether the term excludes records.
  */
 export interface SearchTerm {
@@ -666,7 +666,7 @@ function matchesText(e: AnkhRecord, index: IndexMap, search: string): boolean {
 
 /**
  * How well a record matches a `$text` search: how often the words it looks
- * for occur in its text. The spec leaves relevance to each relay (05 §2.2);
+ * for occur in its text. The spec leaves relevance to each relay (06 §3);
  * this is one way.
  */
 export function textScore(e: AnkhRecord, index: IndexMap, search: string): number {
@@ -680,7 +680,7 @@ interface Context {
   index: IndexMap;
   /** The body path (without `body.`) whose index decides the condition; undefined for header members. */
   path?: string;
-  /** Decide every condition from the record itself, whatever its kind indexes (04 §3.3). */
+  /** Decide every condition from the record itself, whatever its kind indexes (02 §5.17). */
   whole?: boolean;
   /** The record's `meta` values. */
   meta: MetaOf;
@@ -690,7 +690,7 @@ function applyOperators(values: unknown[], ops: Record<string, unknown>, c: Cont
   const ls = leaves(values);
   const eq = (x: unknown) => ls.some((l) => l === x);
   const known = (mode: IndexMode) => c.whole === true || c.path === undefined || indexes(c.index, c.path, mode);
-  // The bounds of a range in one condition are met by the same value (05 §2.2).
+  // The bounds of a range in one condition are met by the same value (06 §2).
   const bounds = Object.entries(ops).filter(([op]) => RANGE.has(op));
   const inRange = (l: unknown) =>
     bounds.every(([op, v]) => {
@@ -766,7 +766,7 @@ function matchDoc(doc: AnkhRecord | Doc, f: Filter, c: Context, inElement: boole
 }
 
 /**
- * 05 §2.2: does a filter name spaces, with a condition on `space` at its top
+ * 06 §2.3: does a filter name spaces, with a condition on `space` at its top
  * level: an address, `$eq` or `$in`, or `$exists: true`? Only then does it
  * match records in a space (10 §6.2).
  */
@@ -777,7 +777,7 @@ export function namesSpaces(f: Filter): boolean {
 }
 
 /**
- * 05 §2.8: does a filter name a kind with a condition on `kind` at its top
+ * 06 §12: does a filter name a kind with a condition on `kind` at its top
  * level: the kind, or `$eq` or `$in` with it? Only then does it match records
  * of a kind with readers.
  */
@@ -793,7 +793,7 @@ function kindsNamed(f: Filter): string[] {
   return [v.$eq, ...(Array.isArray(v.$in) ? v.$in : [])].filter((k) => typeof k === 'string');
 }
 
-/** Every kind the filters of a query name, its subqueries' and includes' too: those that may be of records with readers (05 §2.8). */
+/** Every kind the filters of a query name, its subqueries' and includes' too: those that may be of records with readers (06 §12). */
 export function kindsAsked(q: Pick<Query, 'where' | 'include'>): string[] {
   const out: string[] = [];
   const subqueries = (x: unknown): void => {
@@ -811,9 +811,9 @@ export function kindsAsked(q: Pick<Query, 'where' | 'include'>): string[] {
 
 /**
  * Does a record match a filter? Subqueries must already be replaced by
- * arrays. `index` is what the record's kind indexes (04 §3.4), and `meta`
+ * arrays. `index` is what the record's kind indexes (02 §7), and `meta`
  * gives its `meta` values. A record in a space matches only a filter that
- * names spaces (05 §2.2).
+ * names spaces (06 §2.3).
  */
 export function matches(e: AnkhRecord, f: Filter, index: IndexMap, meta: MetaOf = recordMeta): boolean {
   if (e.space !== undefined && !namesSpaces(f)) return false;
@@ -823,7 +823,7 @@ export function matches(e: AnkhRecord, f: Filter, index: IndexMap, meta: MetaOf 
 /**
  * Does a record match a filter on one record by itself (`checkRecordFilter`)?
  * Every condition is decided from the record, indexed or not, and what it
- * deletes from `d`, its kind's definition (04 §3.3), and a record in a space matches only a filter that names spaces (05 §2.2).
+ * deletes from `d`, its kind's definition (02 §6.3), and a record in a space matches only a filter that names spaces (06 §2.3).
  */
 export function matchesRecord(e: AnkhRecord, f: Filter, d: Definition): boolean {
   if (e.space !== undefined && !namesSpaces(f)) return false;
@@ -832,7 +832,7 @@ export function matchesRecord(e: AnkhRecord, f: Filter, d: Definition): boolean 
 
 /**
  * Replace every subquery in a filter with the set of values it selects
- * (05 §2.3). `run` returns the current versions matching a filter, and is
+ * (06 §8). `run` returns the current versions matching a filter, and is
  * called with filters whose own subqueries are already replaced.
  */
 export function resolveSubqueries(f: Filter, run: (f: Filter) => AnkhRecord[], limits: QueryLimits, meta: MetaOf = recordMeta, budget = { values: 0 }): Filter {
@@ -864,14 +864,14 @@ export function resolveSubqueries(f: Filter, run: (f: Filter) => AnkhRecord[], l
   return out;
 }
 
-/** The value a record sorts by (05 §2.2): its one value at the field, or the first of several. */
+/** The value a record sorts by (06 §1): its one value at the field, or the first of several. */
 export function sortValue(e: AnkhRecord, field: string, meta: MetaOf = recordMeta): Scalar | undefined {
   const v = leaves(valuesOf(e, field, false, meta))[0];
   return isScalar(v) ? v : undefined;
 }
 
 // ---------------------------------------------------------------------------
-// Fields (05 §2.2)
+// Fields (06 §1)
 
 /** Paths as a tree of their segments: `true` where a path ends. */
 type PathTree = { [segment: string]: PathTree | true };
@@ -922,7 +922,7 @@ function exclude(v: unknown, tree: PathTree): unknown {
 }
 
 /**
- * What a relay sends of a record for a query's `fields` (05 §2.2): the whole
+ * What a relay sends of a record for a query's `fields` (06 §6): the whole
  * record without them; with record paths `1`, its id and only those; with
  * `0`, all but those; and the `meta` values they name, as `meta`.
  */

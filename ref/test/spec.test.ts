@@ -1,14 +1,19 @@
-// The definitions and patterns the spec's own text gives, checked against this implementation.
+// The definitions, patterns and tables the text of spec/ and kinds/ gives, checked against this implementation.
 
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { ERROR_STATUS } from '../src/http.ts';
+import { LIMIT_FLOORS } from '../src/info.ts';
 import { compilePattern } from '../src/iregexp.ts';
-import { checkDefinition, DEFINITION_SCHEMA, kindOf, STANDARD_DEFINITIONS, type Definition } from '../src/kinds.ts';
+import { ALL_DEFINITIONS, checkDefinition, DEFINITION_SCHEMA, kindOf, PROTOCOL_DEFINITIONS, STANDARD_DEFINITIONS, TYPE_NAMES, type Definition } from '../src/kinds.ts';
+import { CORE_META } from '../src/query.ts';
+import { MEMBERS } from '../src/record.ts';
 
-const SPEC = new URL('../../spec/', import.meta.url);
-const files = readdirSync(SPEC).filter((f) => f.endsWith('.md'));
-const read = (f: string) => readFileSync(new URL(f, SPEC), 'utf8');
+const ROOT = new URL('../../', import.meta.url);
+const markdown = (dir: string) => readdirSync(new URL(dir, ROOT)).filter((f) => f.endsWith('.md')).map((f) => dir + f);
+const files = [...markdown('spec/'), ...markdown('kinds/')];
+const read = (f: string) => readFileSync(new URL(f, ROOT), 'utf8');
 
 /** Every ```json block in a spec file that parses, with the section it's in. */
 function blocks(f: string): { section: string; json: unknown }[] {
@@ -44,10 +49,11 @@ function patternsIn(x: unknown, out: string[] = []): string[] {
 
 test('every definition in the spec is valid, and the ones it defines are this implementation\'s', () => {
   const found = files.flatMap((f) => blocks(f).map((b) => b.json).filter(isDefinition).map((d) => ({ f, d })));
-  assert.ok(found.length >= 10);
+  // Each of this repository's kinds is written out once.
+  assert.deepEqual(found.map(({ d }) => d.name).filter((n) => n in ALL_DEFINITIONS).sort(), Object.keys(ALL_DEFINITIONS).sort());
   for (const { f, d } of found) {
     assert.doesNotThrow(() => checkDefinition(d), `${f}: ${d.name}`);
-    const mine = STANDARD_DEFINITIONS[d.name];
+    const mine = ALL_DEFINITIONS[d.name];
     if (mine) {
       assert.deepEqual(d, mine, `${f}: ${d.name} differs from src/kinds.ts`);
       assert.equal(kindOf(d), kindOf(mine));
@@ -55,16 +61,16 @@ test('every definition in the spec is valid, and the ones it defines are this im
   }
 });
 
-test('the schema of definitions 04 §3.5 gives is this implementation\'s', () => {
-  const schemas = blocks('04-records.md').filter((b) => b.section.startsWith('### 3.5') && typeof b.json === 'object' && b.json !== null && 'types' in b.json && !('name' in b.json));
+test('the schema of definitions 02 §8.2 gives is this implementation\'s', () => {
+  const schemas = blocks('spec/02-definitions.md').filter((b) => b.section.startsWith('### 8.2') && typeof b.json === 'object' && b.json !== null && 'types' in b.json && !('name' in b.json));
   assert.equal(schemas.length, 1);
   assert.deepEqual(schemas[0]!.json, DEFINITION_SCHEMA);
 });
 
 test('every pattern in the spec is an I-Regexp within the limits', () => {
   const patterns = files.flatMap((f) => blocks(f).flatMap((b) => patternsIn(b.json)));
-  // And the patterns 04 §3.3 and 08 §4 give in their text, as examples of patterns and of errors.
-  const text = read('04-records.md') + read('08-conventions.md');
+  // And the patterns 02 §5.1 and kinds/design.md#storage-and-slots give in their text, as examples of patterns and of errors.
+  const text = read('spec/02-definitions.md') + read('kinds/design.md');
   const inText = ['[a-z0-9-]+', '[0-9a-f]{40}', '[a-z]{1,64}', '[0-9a-f]{128}', '[a-z0-9]+(-[a-z0-9]+)*'];
   for (const p of [...inText, '[z-a]', '{3,2}']) assert.ok(text.includes(`\`${p}\``), `the spec no longer says ${p}`);
   patterns.push(...inText);
@@ -76,10 +82,9 @@ test('every pattern in the spec is an I-Regexp within the limits', () => {
   assert.throws(() => compilePattern('a{3,2}'), /smaller than its first/);
 });
 
-test('the conventions\' examples, assembled into definitions, are valid (08 §2, §3)', () => {
-  const examples = blocks('08-conventions.md');
-  const fields = examples.find((b) => b.section.includes('Common fields'))!.json as Record<string, unknown>;
-  const media = examples.find((b) => b.section.includes('Media'))!.json as Record<string, unknown>;
+test('the conventions\' examples, assembled into definitions, are valid (kinds/fields.md, kinds/media.md)', () => {
+  const fields = blocks('kinds/fields.md').find((b) => b.section === '## All of them')!.json as Record<string, unknown>;
+  const media = blocks('kinds/media.md').find((b) => b.section === '## In a definition')!.json as Record<string, unknown>;
   assert.ok(fields && media);
   const common = { name: 'example', storage: 'regular', types: media.types, body: { type: 'object', fields } } as unknown as Definition;
   const withMedia = { name: 'example', storage: 'regular', types: media.types, body: { type: 'object', fields: (media.body as Definition['body']).fields } } as unknown as Definition;
@@ -106,4 +111,97 @@ test('the conventions\' examples, assembled into definitions, are valid (08 §2,
   const file = p(['types', 'media', 'variants', 'file', 'fields', 'type', 'pattern']);
   for (const t of ['application/pdf', 'image/png', 'text/plain', 'model/gltf-binary', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']) assert.ok(file.matches(t), t);
   for (const t of ['pdf', 'application/', '/pdf', 'Application/PDF', 'text/plain; charset=utf-8', 'a/b/c']) assert.ok(!file.matches(t), t);
+});
+
+test('All kinds lists the kinds there are, and each standard one has a page that says what its definition does (kinds/README.md)', () => {
+  const index = read('kinds/README.md');
+  const listed = (heading: string) => {
+    const from = index.indexOf(`\n## ${heading}\n`);
+    return [...index.slice(from, index.indexOf('\n## ', from + 1)).matchAll(/^\| `([a-z-]+)` \|/gm)].map((m) => m[1]);
+  };
+  assert.deepEqual(listed("The protocol's kinds"), Object.keys(PROTOCOL_DEFINITIONS));
+  assert.deepEqual(listed('Standard kinds'), Object.keys(STANDARD_DEFINITIONS));
+  const own = read('spec/02-definitions.md');
+  assert.deepEqual([...own.slice(own.indexOf('## 9. ')).matchAll(/^\| `([a-z-]+)` \|/gm)].map((m) => m[1]), Object.keys(PROTOCOL_DEFINITIONS));
+
+  for (const [name, d] of Object.entries(STANDARD_DEFINITIONS)) {
+    const page = read(`kinds/${name}.md`);
+    const fact = (label: string) => new RegExp(`^\\| ${label} \\| (.*) \\|$`, 'm').exec(page)?.[1];
+    assert.equal(fact('Kind'), `\`${name}\``);
+    assert.equal(fact('Id'), `\`${kindOf(d)}\``, name);
+    assert.equal(fact('Storage'), d.storage, name);
+    assert.equal(fact('Slot') !== undefined, d.storage === 'addressable', name);
+    assert.equal(fact('In a space'), d.space === 'forbidden' ? 'never' : 'may be', name);
+    assert.equal(fact('Read by') !== 'anyone', d.readers !== undefined, name);
+    assert.equal(fact('By') === 'nobody', d.author === 'null', name);
+    assert.equal(fact('Expires') !== undefined, d.expires === 'required', name);
+    assert.equal(fact('Published') !== undefined, d.publish === 'refuse', name);
+
+    // Its fields, each once, and whether it's required.
+    const at = page.indexOf('\n## Fields\n');
+    const rows = at < 0 ? [] : [...page.slice(at, page.indexOf('\n## ', at + 1)).matchAll(/^\| (`[a-z]\w*`(?:, `[a-z]\w*`)*) \| .*? \| (yes|no) \|/gm)];
+    const fields = rows.flatMap((m) => [...m[1]!.matchAll(/`(\w+)`/g)].map((f) => [f[1]!, m[2] === 'yes'] as const));
+    assert.deepEqual(fields.map(([f]) => f).sort(), Object.keys(d.body.fields).sort(), `${name}'s fields`);
+    for (const [f, required] of fields) assert.equal(required, d.body.required?.includes(f) ?? false, `${name}'s ${f}`);
+  }
+});
+
+test('02 has a heading for every member and type of a definition, and tables that name them all', () => {
+  const text = read('spec/02-definitions.md');
+  const headings = [...text.matchAll(/^### (\d\.\d+) (.*)$/gm)].map((m) => [m[1]!, m[2]!] as const);
+  const members = Object.keys(DEFINITION_SCHEMA.body.fields);
+  const named = headings.filter(([n]) => n.startsWith('3.')).flatMap(([, h]) => [...h.matchAll(/`(\w+)`/g)].map((m) => m[1]!));
+  assert.deepEqual(named.sort(), members.sort());
+  const types = headings.filter(([n]) => n.startsWith('5.')).map(([, h]) => /`(\w+)`/.exec(h)![1]!);
+  assert.deepEqual([...types].sort(), [...TYPE_NAMES].sort());
+  for (const [n, h] of headings.filter(([n]) => n.startsWith('5.'))) assert.ok(text.includes(`| ${h} (§${n}) |`), `${h} in the table of types`);
+});
+
+test('the index has every member, type, operator, error, limit and kind (docs/index.md)', () => {
+  const index = read('docs/index.md');
+  const under = (heading: string) => {
+    const from = index.indexOf(`\n## ${heading}\n`);
+    assert.ok(from >= 0, heading);
+    const to = index.indexOf('\n## ', from + 1);
+    return [...index.slice(from, to < 0 ? undefined : to).matchAll(/^\| `([^`]+)` \|/gm)].map((m) => m[1]!).sort();
+  };
+  const same = (heading: string, names: Iterable<string>) => assert.deepEqual(under(heading), [...names].sort(), heading);
+  same('In a record', MEMBERS);
+  same('In `meta`', Object.keys(CORE_META).map((m) => `meta.${m}`));
+  same('In a definition', Object.keys(DEFINITION_SCHEMA.body.fields));
+  same('Types', TYPE_NAMES);
+  same('On a type', Object.keys(DEFINITION_SCHEMA.types.type!.fields!).filter((m) => m !== 'type'));
+  same('Errors', Object.keys(ERROR_STATUS));
+  same("A relay's limits", Object.keys(LIMIT_FLOORS));
+  same('Kinds', Object.keys(ALL_DEFINITIONS));
+  // Operators and a query's members are in 06's tables.
+  const queries = read('spec/06-queries.md');
+  const operators = queries.slice(queries.indexOf('## 2. Filters'), queries.indexOf('## 4. Versions'));
+  same('Operators', new Set([...[...operators.matchAll(/`(\$[a-zA-Z]+)`/g)].map((m) => m[1]!).filter((o) => !['$regex', '$where', '$expr', '$size', '$type'].includes(o)), '$from', '$select']));
+  const members = queries.slice(queries.indexOf('| Member | Req. |'), queries.indexOf('Other members, or other'));
+  same('In a query', [...members.matchAll(/^\| `(\w+)` \|/gm)].map((m) => m[1]!));
+});
+
+test('every section that comments, vectors and tests name is there', () => {
+  // Each document's numbered sections, and each kinds/ page's headings as links name them.
+  const sections = new Set<string>();
+  for (const f of markdown('spec/')) {
+    const n = f.slice('spec/'.length, 'spec/'.length + 2);
+    for (const m of read(f).matchAll(/^#{2,4} (\d+(?:\.\d+)*)\.? /gm)) sections.add(`${n} §${m[1]}`);
+  }
+  const anchors = new Set(markdown('kinds/'));
+  for (const f of markdown('kinds/')) {
+    for (const m of read(f).matchAll(/^#{2,4} (.+)$/gm)) anchors.add(`${f}#${m[1]!.toLowerCase().replace(/[^\w\- ]/g, '').replaceAll(' ', '-')}`);
+  }
+  const sources = (dir: string): string[] => readdirSync(new URL(dir, ROOT), { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.ts')).map((f) => dir + f);
+  const missing: string[] = [];
+  for (const f of ['ref/src/', 'ref/scripts/', 'ref/test/', 'relay/src/', 'relay/scripts/', 'relay/test/', 'site/src/'].flatMap(sources)) {
+    const text = read(f);
+    for (const m of text.matchAll(/(?<![\w.])((?:0\d|1\d) §[\d.]*\d)((?:(?:, and |, | and | to )§[\d.]*\d)*)/g)) {
+      const more = [...m[2]!.matchAll(/§[\d.]*\d/g)].map((x) => `${m[1]!.slice(0, 2)} ${x[0]}`);
+      for (const at of [m[1]!, ...more]) if (!sections.has(at)) missing.push(`${f}: ${at}`);
+    }
+    for (const m of text.matchAll(/(?<![\w/])kinds\/[\w-]+\.md(?:#[\w-]+)?/g)) if (!anchors.has(m[0])) missing.push(`${f}: ${m[0]}`);
+  }
+  assert.deepEqual(missing, []);
 });

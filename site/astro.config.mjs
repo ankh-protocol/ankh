@@ -20,7 +20,7 @@ import { rehypeChapters, rehypeCode, rehypeProse, remarkLinks } from './src/mark
 const root = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
 
 export default defineConfig({
-  // Pages are at paths like /04-records/, built as 04-records/index.html, which
+  // Pages are at paths like /01-records/, built as 01-records/index.html, which
   // every static host serves there; the Markdown's links become those paths.
   build: { format: 'directory' },
   server: { port: 8642 },
@@ -33,7 +33,7 @@ export default defineConfig({
       smartypants: false,
       remarkPlugins: [[remarkLinks, { root }]],
       rehypePlugins: [
-        // The Markdown's own HTML (<div class="rosetta">, the Kinds page's links)
+        // The Markdown's own HTML (<div class="rosetta">, the kinds' <details>)
         // as elements, so the plugins after see it; Astro would parse it last.
         rehypeRaw,
         rehypeHeadingIds,

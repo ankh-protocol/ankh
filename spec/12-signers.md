@@ -1,8 +1,9 @@
-# 07 Signers
+# 12 Signers
 
 **TL;DR:** A **signer** holds an identity's secrets and signs for apps (its
-**clients**). One set of methods, permissions and errors, over four
-transports: browser (§5), Unix socket (§6), Android (§7), remote (§8).
+**clients**). Methods, permissions and errors are the same however it's
+reached: in a browser (§5), by a Unix socket (§6), on Android (§7), or from
+another device (§8).
 
 ## 1. Model
 
@@ -24,19 +25,13 @@ transports: browser (§5), Unix socket (§6), Android (§7), remote (§8).
 
 ## 2. Methods
 
-Requests and responses are channel messages
-([09 §3](09-channels.md#3-messages)):
+Requests and responses are messages (§2.1):
 
 ```json
 { "id": "7", "method": "sign", "params": { "identity": "did:key:uoCQ1CJy…dKsw", "record": { … } } }
 { "id": "7", "result": { "id": "bafkreibbb2…e4", "author": "did:key:uoCQ1CJy…dKsw", … } }
 { "id": "7", "error": { "code": "not-allowed", "message": "the user declined" } }
 ```
-
-- `id` is unique among requests in flight; responses come in any order.
-- Unknown `params` members are ignored; a known one of the wrong type is
-  `invalid`.
-- Bytes are base64url ([01 §3](01-encoding.md#3-binary-values)).
 
 | Method | Params | Result | Asks the user |
 | --- | --- | --- | --- |
@@ -52,9 +47,26 @@ Requests and responses are channel messages
 | `nostr-encrypt` | `identity`, `publicKey`, `plaintext` | a NIP-44 payload | unless allowed (§3); optional |
 | `nostr-decrypt` | `identity`, `publicKey`, `ciphertext` | the plaintext | unless allowed (§3); optional |
 
-Unknown methods, and optional ones the signer doesn't have, are `unsupported`.
+Bytes are base64url ([13 §3](13-encoding.md#3-binary-values)). Optional
+methods the signer doesn't have are `unsupported`.
 
-### 2.1 `connect`
+### 2.1 Messages
+
+UTF-8 JSON, JSON-RPC-like:
+
+| Form | Members |
+| --- | --- |
+| request | string `id` (unique among the sender's in flight), string `method`, object `params` |
+| response | the request's `id`, and `result` (any JSON) or `error` |
+| error | string `code`, optional `message` |
+
+- Responses come in any order.
+- Unknown `params` members are ignored.
+- **`invalid`** is the error for anything malformed, or a known param of the
+  wrong type, with `id` `null` if it had none; **`unsupported`** for an unknown
+  method.
+
+### 2.2 `connect`
 
 The user picks an identity (one already held is fine). `key` is the slot of
 the key record of the signing key the signer will use. Declined:
@@ -64,25 +76,25 @@ the key record of the signing key the signer will use. Declined:
 identity: `issue` and `revoke` take its root, say, which not every signer
 holds. A client offers only what it finds there, rather than try. With
 `nostr-key` there, whether the identity has a Nostr key still takes asking
-(§2.7).
+(§2.8).
 
 | Param | Means |
 | --- | --- |
 | `permissions` | Wanted permissions (§3) |
 | `definitions` | Definitions of the kinds in `permissions` the signer may not know, such as the client's own. An invalid one is ignored |
 | `client` | `{ "name", "url", "image" }`, all optional; the client's claim |
-| `secret` | Remote pairing only (§8.2) |
+| `secret` | Remote pairing only (§8) |
 
-The signer MUST ask, except for a remote pairing URI the user made (§8.2).
+The signer MUST ask, except for a remote pairing URI the user made (§8).
 It shows `client` as a claim, under the client name; a browser signer MAY
 ignore it. The answer doesn't say which permissions the user allowed.
 
-### 2.2 `disconnect`
+### 2.3 `disconnect`
 
 The client stops holding `identity`; its permissions are forgotten. Limited
 keys it was issued stay valid until revoked.
 
-### 2.3 `sign`
+### 2.4 `sign`
 
 `record` is a **template**:
 
@@ -94,53 +106,53 @@ keys it was issued stay valid until revoked.
 | `author`, `key` | Optional: filled if absent, checked if present |
 | `id`, `sig` | Forbidden |
 
-The client sets time and slot ([08 §4](08-conventions.md#4-storage-references-and-slots)).
-For proof of work ([04 §1.3](04-records.md#13-proof-of-work)) it sets
+The client sets time and slot ([Storage and slots](../kinds/design.md#storage-and-slots)).
+For proof of work ([01 §7](01-records.md#7-proof-of-work)) it sets
 `author` and `key` too, fixing the id.
 
-The signer needs the kind's definition ([04 §3](04-records.md#3-kinds)): one
-it ships with (SHOULD be every kind
-[04 §7](04-records.md#7-kinds-this-specification-defines) lists), one it has
-fetched ([05 §6.1](05-relays.md#61-serving-definitions)), or `definition`, which
-must hash to `kind` ([04 §3.1](04-records.md#31-kind-ids)) or is `invalid`.
-None: `unsupported`.
+The signer needs the kind's definition ([02](02-definitions.md)): one it ships
+with, as it SHOULD with the protocol's own kinds
+([02 §9](02-definitions.md#9-the-protocols-own-kinds)), one it has fetched
+([05 §4.1](05-relays.md#41-serving-definitions)), or `definition`, which must
+hash to `kind` ([02 §2](02-definitions.md#2-kind-ids)) or is `invalid`. None:
+`unsupported`.
 
 The signer:
 
 1. Refuses with `invalid` a forbidden member, or `author` ≠ `identity`.
 2. Picks a signing key for the identity: issued, unrevoked, before `until`,
    and if limited, allowing this record
-   ([03 §1.1](03-keys.md#11-limited-keys)). None: `unavailable`. If the
+   ([03 §4.1](03-keys.md#41-limited-keys)). None: `unavailable`. If the
    template names another key: `key-changed`.
 3. Fills in `author` and `key`, computes `id` and `sig`, and MUST check the
-   result is valid ([04 §2](04-records.md#2-validation)), else `invalid`. So
+   result is valid ([01 §8](01-records.md#8-validation)), else `invalid`. So
    `sign` never makes a `key` record, which only the root signs: that's
-   `issue` (§2.5).
+   `issue` (§2.6).
 
 It doesn't check the time. It SHOULD make sure its
-key record is on the identity's homes ([14](14-homes.md)).
+key record is on the identity's homes ([09](09-homes.md)).
 
 **Scope:** a definition's `scope` has the paths to what matters most in its
-records, body fields or the slot ([04 §3.2](04-records.md#32-definitions)):
-`auth`'s is `body.url` ([12 §1](12-http-auth.md#1-the-auth-record)). The signer
+records, body fields or the slot ([02 §3.12](02-definitions.md#312-scope-and-confirm)):
+`auth`'s is `body.url` ([07 §1](07-authentication.md#1-the-auth-record)). The signer
 asks in terms of the values there, and permissions can be narrowed to them
 (§3). For an `auth` record with `request`
-([12 §4](12-http-auth.md#4-one-request)), it SHOULD show that too.
+([07 §4](07-authentication.md#4-one-request)), it SHOULD show that too.
 
 **Confirming.** If the kind's definition has `confirm`
-([04 §3.2](04-records.md#32-definitions)), the signer MUST ask every time,
+([02 §3.12](02-definitions.md#312-scope-and-confirm)), the signer MUST ask every time,
 whatever was allowed (§3), and show what it signs. For an
 `encryption-key`, say, it SHOULD tell the user that whoever made the key can
 read what is encrypted to them from then on.
 
 **Deletions.** When a record deletes others
-([04 §6](04-records.md#6-deletion)), whatever its kind's name, the signer
+([04 §5](04-versions.md#5-deletion)), whatever its kind's name, the signer
 MUST say so when it asks, and how many. If it deletes all of an identity's
-([04 §6.1](04-records.md#61-deleting-everything)), the signer MUST ask every
+([04 §5.1](04-versions.md#51-deleting-everything)), the signer MUST ask every
 time, whatever was allowed (§3), and say that everything goes, everywhere or
 in which space, and can't be brought back.
 
-### 2.4 `derive`
+### 2.5 `derive`
 
 A secret stable per identity, client and `info`, across signers.
 
@@ -151,12 +163,12 @@ secret = HKDF-SHA256(ikm  = the identity's derivation key,
                      length = 32)
 ```
 
-- Derivation key: [02 §4](02-identity.md#4-managing-keys-non-normative).
+- Derivation key: [03 §10](03-keys.md#10-managing-keys-non-normative).
   None: `unsupported`.
 - `info`: 1 to 256 characters, no NUL; else `invalid`.
 - `namespace` comes from the transport, never from `params`.
 - A client reaches only what is under `ankh/v1/derive`. Every other label
-  starting `ankh/v1/` is this specification's, such as `ankh/v1/nostr` (§2.7).
+  starting `ankh/v1/` is this specification's, such as `ankh/v1/nostr` (§2.8).
   What a signer or system derives for itself from the derivation key MUST have
   the `info` `"ankh/v1/signer" ‖ 0x00 ‖ UTF-8(name)`, with a `name` of its
   choice.
@@ -167,34 +179,34 @@ secret = HKDF-SHA256(ikm  = the identity's derivation key,
 | Android | `android:` + package name |
 | Unix socket, remote | origin of `client.url`; none: `invalid` (a claim, §10) |
 
-### 2.5 `issue` and `revoke`
+### 2.6 `issue` and `revoke`
 
 Optional, for signers holding the root. They return key records
 ([03](03-keys.md)) signed by the root, for the client to publish.
 
-- **`issue`**: issues `publicKey` ([01 §5](01-encoding.md#5-keys)) with `name` and `until`
-  ([03 §1](03-keys.md#1-the-key-record)), or a new version if issued, which renews
+- **`issue`**: issues `publicKey` ([13 §5](13-encoding.md#5-keys)) with `name` and `until`
+  ([03 §4](03-keys.md#4-key-records)), or a new version if issued, which renews
   the key, or with `until` now retires it. With
-  `allow`, the key is limited ([03 §1.1](03-keys.md#11-limited-keys)), shown
+  `allow`, the key is limited ([03 §4.1](03-keys.md#41-limited-keys)), shown
   to the user in words. A signer that supports `issue` MUST support `allow`;
   the client checks the returned `allow`.
 - **`revoke`**: revokes `publicKey` as `compromised`
-  ([03 §4](03-keys.md#4-changing-and-revoking-keys)). The signer SHOULD say
+  ([03 §7](03-keys.md#7-changing-and-revoking-keys)). The signer SHOULD say
   that what the key signed stays, but new relays won't take it
-  ([03 §5](03-keys.md#5-what-relays-and-clients-do)).
+  ([03 §8](03-keys.md#8-what-relays-and-clients-do)).
 
 The signer MUST ask every time; no permission covers these. New versions
-follow [03 §4](03-keys.md#4-changing-and-revoking-keys).
+follow [03 §7](03-keys.md#7-changing-and-revoking-keys).
 
-### 2.6 `decrypt`
+### 2.7 `decrypt`
 
 Opens what a record holds for the identity:
 
 - **`encrypted` fields**, if the identity is its author: what people keep for
   themselves, such as notes or settings
-  ([06 §2.2](06-encryption.md#22-encrypted-fields)).
+  ([11 §2.2](11-encryption.md#22-encrypted-fields)).
 - **`sealed` fields**, if they're to the identity: records others sent it,
-  such as the message in a wrap ([06 §2.1](06-encryption.md#21-sealed-fields)).
+  such as the message in a wrap ([11 §2.1](11-encryption.md#21-sealed-fields)).
 
 It returns the record with only those fields changed:
 
@@ -210,9 +222,10 @@ It returns the record with only those fields changed:
 
 `record` is a record, or any object with its `author`, `kind` and `body`. The
 signer needs the definition of its kind, and of the kind of each record sealed
-in it: ones it has, as for `sign` (§2.3), or in `definitions`. It finds what to
-open by the types of the fields, never by the kind's id
-([04 §3.3](04-records.md#33-types)). It:
+in it: ones it has, as for `sign` (§2.4), or in `definitions`. It finds what
+to open by the types of the fields, never by the kind's id
+([02 §5.18](02-definitions.md#518-encrypted),
+[02 §5.19](02-definitions.md#519-sealed)). It:
 
 1. Opens each field that is for the identity, and checks what's in it. If one
    fails, or there is none: `invalid`, without asking. Without the key, or a
@@ -228,14 +241,14 @@ place it was made for, and what's sealed says its own kind.
 
 - It doesn't check signatures. A client SHOULD validate a record, and MUST
   validate one that was sealed in it, before using what's there
-  ([04 §2](04-records.md#2-validation)).
+  ([01 §8](01-records.md#8-validation)).
 - A decrypted record isn't valid. To edit one with `encrypted` fields, change
   it, encrypt them again, drop `id`, `key` and `sig`, and `sign` it. A field
   left as it was needn't be opened. A record that was sealed is valid as it is.
 - There's no method to encrypt or seal: it takes no secret, so clients do it
-  ([06 §2](06-encryption.md#2-sealing)).
+  ([11 §2](11-encryption.md#2-sealing)).
 
-### 2.7 Nostr
+### 2.8 Nostr
 
 Optional: a signer may give each identity one **Nostr key**, to sign
 [Nostr](https://github.com/nostr-protocol/nips) events with. Apps can then use
@@ -313,7 +326,7 @@ NOT publish that they are unless the user asks it to.
 - **A request, not a grant.** The user MUST be able to turn any off before
   connecting; those are asked each time.
 - **Ignored, not refused:** no valid `kind`; unknown kinds; `sign` for a kind
-  with `confirm` (§2.3); `issue`, `revoke`, `connect`, `disconnect`; unknown
+  with `confirm` (§2.4); `issue`, `revoke`, `connect`, `disconnect`; unknown
   methods; non-objects; duplicates; entries past 100; unknown members.
 - **`slot`** and **`body`** hold values for paths in the kind's `scope`, of the
   right types, or the entry is dropped. Without them, every value is allowed.
@@ -322,24 +335,24 @@ NOT publish that they are unless the user asks it to.
   anything else drops the entry.
 - **`sign` for `auth`** needs a `body` with `url`, or the entry is dropped: it
   would let the client sign in anywhere as the user
-  ([12 §6](12-http-auth.md#6-signing-in-anywhere)). A signer MUST NOT offer
+  ([07 §6](07-authentication.md#6-signing-in-anywhere)). A signer MUST NOT offer
   that either.
 - A rule for one scope value overrides the rule for the kind.
 - **`decrypt`** needs a `kind` with an `encrypted` field, or one that `sealed`
-  fields hold ([06 §2.1](06-encryption.md#21-sealed-fields)), or the entry is
+  fields hold ([11 §2.1](11-encryption.md#21-sealed-fields)), or the entry is
   dropped. So `message`, not `wrap`: a client that reads messages doesn't get
   everything wrapped. **No permission covers every kind**, and a signer MUST NOT offer
   one. Permission to `sign` a kind doesn't let a client decrypt it.
 - **`nostr-sign`** needs a `kind`, an integer from 0 to 65535 other than 62
-  (§2.7), or the entry is dropped. No permission covers every kind, and a signer
+  (§2.8), or the entry is dropped. No permission covers every kind, and a signer
   MUST NOT offer one. For kind 5, it MUST say that it lets the client delete.
 - **`nostr-decrypt`** can't be narrowed: a NIP-44 payload doesn't say what it's
   for. The signer MUST say that it opens all the user's private messages and
   lists on Nostr.
 - Any `nostr-` permission also allows `nostr-key`.
 - When a permission's kind has a field with `deletes`
-  ([04 §3.3](04-records.md#33-types)), the signer MUST say that it lets the
-  client delete. It never covers deleting all of an identity's records (§2.3).
+  ([02 §6.3](02-definitions.md#63-deletes)), the signer MUST say that it lets the
+  client delete. It never covers deleting all of an identity's records (§2.4).
 
 ## 4. Errors
 
@@ -388,13 +401,13 @@ interface NostrSigner {
 }
 ```
 
-- `nostr` is §2.7's methods for that identity, in the form of
+- `nostr` is §2.8's methods for that identity, in the form of
   [NIP-07](https://github.com/nostr-protocol/nips/blob/master/07.md)'s
   `window.nostr`, so what takes one takes the other. It's absent if the signer
   has none of them. It's there for an identity with no Nostr key too, as
   whether it has one takes asking; its methods then reject as `unsupported`.
 - `issue` and `revoke` are absent if `connect` wouldn't list them in `methods`
-  (§2.1). Of what `signer` returns, which has to answer at once, they may be
+  (§2.2). Of what `signer` returns, which has to answer at once, they may be
   there and reject as `unsupported`.
 - `PlainRecord` has `{ $encrypted: … }` in the fields that were opened.
 - `signer(identity)` asks nothing, for an identity the page saved. It throws
@@ -456,35 +469,9 @@ find signers with `PackageManager.queryIntentActivities`.
 
 ## 8. Remote signers
 
-Over a channel ([09](09-channels.md)) with protocol `signer`; the signer is
-the service. Only the client sends requests; no notifications. One channel
-serves every identity the client holds. Connection identities are never the
-user's.
-
-### 8.1 Pairing URIs
-
-See [09 §5](09-channels.md#5-pairing). The signer shows `ankh+signer:`; the
-client shows `ankh+connect:`:
-
-```
-ankh+signer:<the signer's connection identity>?relay=<relay>&secret=<secret>
-ankh+connect:<the client's connection identity>?protocol=signer&relay=<relay>&secret=<secret>&name=…&url=…&image=…&permissions=…
-```
-
-`name`, `url` and `image` are §2.1's `client`; `permissions` is §3's array
-as JSON. It has no `definitions`, so the signer asks later about kinds it
-doesn't know.
-
-### 8.2 Pairing
-
-- **`ankh+signer:`**: the client sends `connect` with the URI's `secret`.
-  The signer asks, unless the user made the URI for one identity with
-  permissions set.
-- **`ankh+connect:`**: a `connect` from the URI's `client` and
-  `permissions`. The signer asks, then answers
-  `{ "identity": …, "key": …, "methods": […], "secret": … }`.
-
-Later `connect`s on the channel need no secret.
+A signer on another device, or on a server, is reached over a channel: records
+on relays that only the two sides can read
+([Remote signers](../kinds/channel-message.md#remote-signers)).
 
 ## 9. Asking the user (non-normative)
 
@@ -507,11 +494,11 @@ Later `connect`s on the channel need no secret.
   fields.
 - `confirm` binds signers. A client issued a key of its own signs without
   one, so what it can publish is up to the key's `allow`
-  ([03 §1.1](03-keys.md#11-limited-keys)). Signers SHOULD say so in `issue` when
+  ([03 §4.1](03-keys.md#41-limited-keys)). Signers SHOULD say so in `issue` when
   that takes in kinds with `confirm`.
 - **The Nostr key is as weak as Nostr.** Whoever breaks its curve can sign as it
   and open what was encrypted to it. They learn nothing of the identity's keys:
   the default is a hash of the derivation key, which can't be turned back.
 - `nostr-key` links the identity to a Nostr account for the client that asks,
   and so does any event it signs. That's why it asks.
-- Remote: [09 §6](09-channels.md#6-security-considerations).
+- Remote: [Security considerations](../kinds/channel-message.md#security-considerations).

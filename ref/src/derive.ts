@@ -1,4 +1,4 @@
-// 07 §2.4 and §2.7: secrets from an identity's derivation key, for its apps and
+// 12 §2.5 and §2.8: secrets from an identity's derivation key, for its apps and
 // its Nostr key. Each use has a label of its own, so none can ask for another's.
 
 import { hkdf } from '@noble/hashes/hkdf.js';
@@ -9,12 +9,12 @@ import { concat, fail, hex, utf8 } from './codec.ts';
 const NUL = new Uint8Array(1);
 const secret = (ikm: Uint8Array, info: Uint8Array) => hkdf(sha256, ikm, undefined, info, 32);
 
-/** 02 §4: the derivation key of a seed. */
+/** 03 §10: the derivation key of a seed. */
 export function derivationKey(seed: Uint8Array): Uint8Array {
   return secret(seed, utf8('ankh/v1/derive'));
 }
 
-/** 07 §2.4: `derive`. The transport gives `namespace`, never the client's params; `info` is the client's. */
+/** 12 §2.5: `derive`. The transport gives `namespace`, never the client's params; `info` is the client's. */
 export function deriveSecret(derivationKey: Uint8Array, namespace: string, info: unknown): Uint8Array {
   if (typeof info !== 'string' || !info.isWellFormed()) return fail('invalid', 'info: must be a string');
   const length = [...info].length;
@@ -23,7 +23,7 @@ export function deriveSecret(derivationKey: Uint8Array, namespace: string, info:
   return secret(derivationKey, concat(utf8('ankh/v1/derive'), NUL, utf8(namespace), NUL, utf8(info)));
 }
 
-/** 07 §2.7: an identity's default Nostr key. Signers never give clients `secretKey`. */
+/** 12 §2.8: an identity's default Nostr key. Signers never give clients `secretKey`. */
 export function nostrKeyPair(derivationKey: Uint8Array): { secretKey: Uint8Array; publicKey: string } {
   const secretKey = secret(derivationKey, utf8('ankh/v1/nostr'));
   return { secretKey, publicKey: hex(schnorr.getPublicKey(secretKey)) };

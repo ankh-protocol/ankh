@@ -27,7 +27,7 @@ test('vectors reproduce byte for byte', () => {
   }
 });
 
-test('X-Wing is as its draft says (01 §4): the first test vector of draft-connolly-cfrg-xwing-kem-11', () => {
+test('X-Wing is as its draft says (13 §4): the first test vector of draft-connolly-cfrg-xwing-kem-11', () => {
   const bytes = (h: string) => Uint8Array.from(Buffer.from(h, 'hex'));
   const pair = kemKeyPair(bytes('7f9c2ba4e88f827d616045507605853ed73b8093f6efbc88eb1a6eacfa66ef26'));
   const eseed = bytes('3cb1eea988004b93103cfb0aeefd2a686e01fa4a58e8a3639ca8a1e3f9ae57e235b8cc873c23dc62b8d260169afa2f75ab916a58d974918835d25e6a435085b2');
@@ -146,7 +146,7 @@ function teachKinds(store: Store): void {
   for (const id of Object.values(read('records.json').kinds as Record<string, string>)) assert.equal(store.addDefinition(id, definitionBytes(byId.get(id)!)).ok, true);
 }
 
-test('request vectors answer the same, step by step (05 §2.1)', () => {
+test('request vectors answer the same, step by step (05 §2)', () => {
   const kv = read('keys.json');
   const qv = read('queries.json');
   const store = newStore(() => Date.parse(qv.now));
@@ -163,7 +163,7 @@ test('publishing vectors answer the same, step by step', () => {
   for (const step of qv.publishing) assert.deepEqual(publishResponse(step.record.id, store.receive(publishRequest(step.record, (k) => byId.get(k)), step.as)), step.expected, step.name);
 });
 
-test('challenge vectors answer the same, step by step (05 §4.1)', () => {
+test('challenge vectors answer the same, step by step (08 §2)', () => {
   const kv = read('keys.json');
   const qv = read('queries.json');
   const store = newStore(() => Date.parse(qv.now), { auth: readInfo(qv.relayInfo).auth as { work: number }, rules: readInfo(qv.relayInfo).publish as StoreRule[] });
@@ -218,7 +218,7 @@ test('query vectors return the same records, in the same order', () => {
   }
 });
 
-test('signer vectors derive the same secrets and Nostr keys (07 §2.4, §2.7)', () => {
+test('signer vectors derive the same secrets and Nostr keys (12 §2.5, §2.8)', () => {
   const bytes = (h: string) => Uint8Array.from(Buffer.from(h, 'hex'));
   for (const i of read('signers.json').identities) {
     const dk = derivationKey(bytes(i.seedHex));

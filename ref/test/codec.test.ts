@@ -41,7 +41,7 @@ test('CIDs are raw CIDv1s of SHA-256 in lowercase base32, for objects and other 
   assert.ok(isCid(r));
 
   const cid = (...bytes: number[]) => 'b' + b32.encode(new Uint8Array(bytes));
-  // Well-formed, of a codec, hash function or length a later version may add (01 §2): values, not supported.
+  // Well-formed, of a codec, hash function or length a later version may add (13 §2): values, not supported.
   for (const [later, type] of [
     [cid(0x01, 0x71, 0x12, 0x20, ...hash), undefined], // dag-cbor, a codec this implementation has no name for
     [cid(0x01, 0x80, 0x04, 0x12, 0x20, ...hash), 'json/sha2-256'],
@@ -116,7 +116,7 @@ test('keys are written one way, checked for type, length, role and canonical for
   assert.throws(() => parseKey(formatKey('slh128s', new Uint8Array(31))), /32 bytes/);
   const u = (bytes: number[]) => `u${b64u.encode(new Uint8Array(bytes))}`;
   const z = (bytes: number[]) => `z${base58.encode(new Uint8Array(bytes))}`;
-  // Keys of types 01 §4 doesn't list are well-formed and unsupported, not invalid: a later version may add them,
+  // Keys of types 13 §4 doesn't list are well-formed and unsupported, not invalid: a later version may add them,
   // in either multibase, as did:key writes Ed25519 in base58btc and ML-DSA in base64url.
   const ed25519 = z([0xed, 0x01, ...new Array(32).fill(1)]);
   const mldsa = u([0x90, 0x24, ...new Array(1312).fill(1)]);
@@ -150,12 +150,12 @@ test('keys are written one way, checked for type, length, role and canonical for
   assert.throws(() => parseKey(r.key.replace(/^u/, 'z')), /invalid/);
   assert.throws(() => parseKey(r.identity, 'root'), /^Error: invalid: .*only identities/);
   assert.throws(() => parseKey(`slh128s:${b64u.encode(parseKey(r.key).publicKey)}`), /one form/);
-  // Records name a key by a CID that has whose it is, so two identities' names for one key differ (03 §1).
+  // Records name a key by a CID that has whose it is, so two identities' names for one key differ (03 §4).
   assert.equal(keySlot(r.identity, d.key), cidOf({ author: r.identity, body: { publicKey: d.key } }));
   assert.notEqual(keySlot(r.identity, d.key), keySlot(root('codec-other').identity, d.key));
 });
 
-test('identities are well-formed DIDs, and supported only as did:keys of root keys (02 §1)', () => {
+test('identities are well-formed DIDs, and supported only as did:keys of root keys (03 §1)', () => {
   const r = root('codec');
   const d = key('codec');
   assert.equal(r.identity, `did:key:${r.key}`);

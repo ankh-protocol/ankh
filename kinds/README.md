@@ -1,0 +1,59 @@
+# All kinds
+
+A **kind** is the hash of a definition ([02](../spec/02-definitions.md)), so
+anyone can make one, and nobody has to register it. These are the kinds this
+repository defines.
+
+## The protocol's kinds
+
+The protocol's own rules name these, so each is defined in the chapter that
+has its rules. Every relay has them
+([02 §9](../spec/02-definitions.md#9-the-protocols-own-kinds)).
+
+| Kind | Is | Slot | Defined in |
+| --- | --- | --- | --- |
+| `key` | A signing key of an identity's | the key's name | [03 §4](../spec/03-keys.md#4-key-records) |
+| `encryption-key` | The key to encrypt to for an identity | the key's name | [11 §1](../spec/11-encryption.md#1-encryption-keys) |
+| `deletion` | A deletion of records | none: regular | [04 §5](../spec/04-versions.md#5-deletion) |
+| `auth` | Who a request is from | none: regular | [07 §1](../spec/07-authentication.md#1-the-auth-record) |
+| `space` | A space, for records only its members read | the owner's choice | [10 §1](../spec/10-spaces.md#1-the-space-record) |
+| `member` | A member of a space, and their role | the member's identity | [10 §3](../spec/10-spaces.md#3-members) |
+| `homes` | The relays that hold all someone publishes | `""` | [09 §1](../spec/09-homes.md#1-the-homes-record) |
+
+## Standard kinds
+
+These build on the protocol, and nothing in it depends on them: relays and
+signers treat them as they do anyone's. An app that does what one of them is
+for SHOULD use it, so that apps can read what others write.
+
+| Kind | Is | Slot | Defined in |
+| --- | --- | --- | --- |
+| `profile` | Who an identity is | `""` | [Profile](profile.md) |
+| `follow` | Whom someone follows | the identity followed | [Follow](follow.md) |
+| `post` | Something said, starting a thread | random | [Post](post.md) |
+| `comment` | An answer to anything with a URI | random | [Comment](comment.md) |
+| `reaction` | Someone's reactions to one thing | made from its subject | [Reaction](reaction.md) |
+| `repost` | Something passed on to followers | made from its subject | [Repost](repost.md) |
+| `payment-methods` | How to pay someone | `""` | [Payment methods](payment-methods.md) |
+| `wrap` | A record sealed to one reader, from nobody | none: regular | [Wrap](wrap.md) |
+| `message` | A private message | none: regular | [Message](message.md) |
+| `site` | A static website | `""`, or the site's name | [Site](site.md) |
+| `channel-message` | A request or answer between two programs | none: regular | [Channel message](channel-message.md) |
+| `kind-info` | What people should know of a kind | the kind it describes | [Kind info](kind-info.md) |
+
+## Social
+
+Profiles, follows, posts, comments, reactions, reposts and payment methods are
+what a social app is made of. [Feeds and notifications](feeds.md) has the
+queries that make feeds and notifications of them.
+
+**In a space**, everything about a record stays with it: a comment on, a
+reaction to or a repost of a record in a space SHOULD be in that space
+([10 §2](../spec/10-spaces.md#2-records-in-a-space)). A public one would show
+its address to everyone.
+
+## Making your own
+
+[Designing a kind](design.md) says how, [Shared fields](fields.md) which names
+and types to use so that queries and clients work across kinds, and
+[Media and emoji](media.md) how to name files.

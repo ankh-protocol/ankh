@@ -33,7 +33,10 @@ invalid) is part of the design, and worth getting right now.
 
 | Path | |
 | --- | --- |
-| `spec/` | The specification, 01 to 14. It's the authority: where code disagrees with it, one of them is a bug. |
+| `spec/` | The specification, 01 to 13: the protocol alone. It's the authority: where code disagrees with it, one of them is a bug. |
+| `kinds/` | The standard kinds, a page each, and how to design others. `README.md` lists them all. |
+| `docs/walkthrough.md` | One post from definition to deletion, for those new to it |
+| `docs/index.md` | Where every member, operator, error and limit is defined |
 | `docs/rationale.md` | Why each choice was made, and what was rejected |
 | `docs/from-nostr.md` | Ankh explained to those who know Nostr |
 | `docs/todo.md` | What's open, and only that |
@@ -44,21 +47,29 @@ invalid) is part of the design, and worth getting right now.
 Read the rationale for a choice before changing it. If its reasons no longer
 hold, or were only about effort, change it.
 
+**What belongs in `spec/`:** if someone else could have published it as a kind,
+and every relay and signer would work the same, it goes in `kinds/`. No rule in
+`spec/` may rely on a standard kind; it may use one as an example.
+
 ## Changing the protocol
 
 A change to the protocol is one commit that leaves everything agreeing:
 
-1. **`spec/`**: the rule, in the one document it belongs to, and every other
-   place that relies on it. Search for the old name and the section numbers.
-2. **`ref/`**: the implementation and tests. Definitions in the spec's text
-   must equal those in `ref/src/kinds.ts`; `ref/test/spec.test.ts` checks.
+1. **`spec/` or `kinds/`**: the rule, in the one document it belongs to, and
+   every other place that relies on it. Search for the old name and the section
+   numbers. A kind's page has its facts, an example, a table of its fields and
+   its exact definition, all of which must agree.
+2. **`ref/`**: the implementation and tests. Definitions in the text
+   must equal those in `ref/src/kinds.ts`; `ref/test/spec.test.ts` checks them,
+   the kinds' pages and `docs/index.md`.
 3. **`ref/vectors/`**: never edit the JSON by hand. Change
    `ref/scripts/build-vectors.ts`, run `npm run vectors`, and read the diff
    to see that only what you meant to change did. Update its README if what
    the vectors cover changed.
 4. **`relay/`**: whatever the change touches.
 5. **`docs/`**: the rationale for the new choice, replacing the old one's;
-   `from-nostr.md` if it covers it; `todo.md`, removing what's settled
+   `index.md` for anything named; `walkthrough.md` and `from-nostr.md` if they
+   cover it; `todo.md`, removing what's settled
    and adding what's now open.
 6. **`README.md`**: if its summary or examples changed.
 
@@ -74,14 +85,15 @@ Node 24. The TypeScript in `ref/` and `relay/` runs with no build step.
 ```
 
 For a protocol change run all three. For Markdown alone, `site/`'s, and
-`ref/`'s tests too if it's in `spec/`, as they read its JSON blocks.
+`ref/`'s tests too if it's in `spec/`, `kinds/` or `docs/index.md`, as they
+read those.
 
 ## Writing
 
 - Plain, short sentences that say exactly what's required. MUST, SHOULD and
   MAY only as in RFC 2119.
 - State each rule once and link to it elsewhere, as
-  `[05 §2.2](05-relays.md#22-queries)`. If you renumber or rename a section,
+  `[06 §2](06-queries.md#2-filters)`, or by name to a page of `kinds/`. If you renumber or rename a section,
   fix the links to it, and the section numbers in code comments.
 - The spec says what the protocol is now, not what it was. Reasons go in the
   rationale, history in git.

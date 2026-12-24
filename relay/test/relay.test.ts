@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import * as zlib from 'node:zlib';
-import { authHeader, readInfo, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, KEY_KIND, kindOf, MEMBER_KIND, MESSAGE_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, SPACE_KIND, STANDARD_DEFINITIONS, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
+import { authHeader, readInfo, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, KEY_KIND, kindOf, MEMBER_KIND, MESSAGE_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, SPACE_KIND, PROTOCOL_DEFINITIONS, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
 import { at, K, makeIdentity, record, T0, testKinds, text, type TestIdentity, reacting } from '../../ref/test/helpers.ts';
 import { createRelay, type Relay } from '../src/server.ts';
 
@@ -62,7 +62,7 @@ function client(relay: Relay, url: string) {
     relay,
     url,
     call,
-    /** Publish a record of a kind the tests use, with the definitions it needs (05 §2.1). */
+    /** Publish a record of a kind the tests use, with the definitions it needs (05 §2). */
     publish: (e: AnkhRecord, as?: TestIdentity) => send(publishRequest(e, testKinds), as),
     /** Send any request to publish. */
     send,
@@ -92,7 +92,7 @@ test('the information document, CORS, preflights, and endpoints that aren\'t the
     assert.match(pre.headers.get('access-control-allow-headers')!, /Authorization/);
     assert.equal(pre.headers.get('access-control-allow-methods'), 'GET, POST');
     assert.equal((await r.call('/nothing')).status, 404);
-    // A subscription is a query asked for as a stream, with no endpoint of its own (05 §2.5).
+    // A subscription is a query asked for as a stream, with no endpoint of its own (06 §10).
     assert.equal((await r.call(queryTarget('/subscribe', { where: {} }))).status, 404);
     const wrong = await r.call('/records');
     assert.equal(wrong.status, 405);
@@ -159,8 +159,8 @@ test('definitions come with every record, and are served at /kinds/, cached for 
     assert.deepEqual(bytes, definitionBytes(poll));
     assert.equal(cidOf(JSON.parse(new TextDecoder().decode(bytes))), kind);
     assert.equal((await r.call(`/kinds/${kind}`, { headers: { 'If-None-Match': `"${kind}"` } })).status, 304);
-    // Every kind 04 §7 lists is served too.
-    for (const d of Object.values(STANDARD_DEFINITIONS)) assert.deepEqual(new Uint8Array(await (await fetch(`${r.url}/kinds/${kindOf(d)}`)).arrayBuffer()), definitionBytes(d));
+    // The protocol's own kinds are served too.
+    for (const d of Object.values(PROTOCOL_DEFINITIONS)) assert.deepEqual(new Uint8Array(await (await fetch(`${r.url}/kinds/${kindOf(d)}`)).arrayBuffer()), definitionBytes(d));
 
     // One URL for each kind: nothing in the query string, and nothing under it.
     assert.deepEqual([(await r.call(`/kinds/${kind}?format=raw`)).status, (await r.call(`/kinds/${kind}?format=raw`)).body.error], [400, 'invalid']);
@@ -287,7 +287,7 @@ test('a relay whose reads need authentication takes key records without it (05 �
   }
 });
 
-test('rules for records, whose lists of who is let in /info keeps to itself; and a query over maxQueryBytes (05 §5)', async () => {
+test('rules for records, whose lists of who is let in /info keeps to itself; and a query over maxQueryBytes (08 §1)', async () => {
   const publish = [{ where: { kind: KEY_KIND } }, { where: { kind: K.statement }, authors: [kim.identity], maxBytes: 4_000, keep: 30 }];
   const r = await start({ people: [kim, lev], config: { publish, auth: { identities: [kim.identity] }, limits: { maxQueryBytes: 1_000 } as never } });
   try {
@@ -313,7 +313,7 @@ test('rules for records, whose lists of who is let in /info keeps to itself; and
   }
 });
 
-test('an auth record bound to a request authenticates that one alone, its body included (12 §4)', async () => {
+test('an auth record bound to a request authenticates that one alone, its body included (07 §4)', async () => {
   const r = await start({ people: [kim, lev] });
   try {
     const bound = (...a: Parameters<typeof bindRequest>) => ({ Authorization: authHeader(createAuth({ author: kim.identity, signer: kim.signing(0), url: r.url, now: NOW, request: bindRequest(...a) })) });
@@ -337,7 +337,7 @@ test('an auth record bound to a request authenticates that one alone, its body i
   }
 });
 
-test('wraps: by nobody, taken only authenticated, read only by whom they\'re for, kept from shared caches (05 §2.1, §2.8, 06 §3)', async () => {
+test('wraps: by nobody, taken only authenticated, read only by whom they\'re for, kept from shared caches (05 §2, 06 §12, kinds/wrap.md)', async () => {
   const r = await start();
   try {
     const wrap = createNobodyRecord({ kind: WRAP_KIND, published: at(5), body: { to: lev.identity, kind: MESSAGE_KIND, key: cidOf({ publicKey: 'an encryption key' }), ciphertext: b64u.encode(new Uint8Array(1161)) } });
@@ -345,8 +345,13 @@ test('wraps: by nobody, taken only authenticated, read only by whom they\'re for
     assert.equal(anonymous.status, 401);
     assert.equal(anonymous.body.error, 'auth-required');
     assert.equal(anonymous.headers.get('www-authenticate'), 'Ankh');
-    assert.equal((await r.publish(wrap, max)).status, 201);
     const q = { where: { kind: WRAP_KIND, 'body.to': lev.identity } };
+    // The relay doesn't know wraps yet, so it can't tell that they have readers. Once it learns, streams of them that aren't authenticated end (06 §12).
+    const early = events(await fetch(r.url + queryTarget('/query', q), { headers: { Accept: 'text/event-stream' } }), (all) => all.some((e) => e.event === 'closed'));
+    assert.equal((await r.publish(wrap, max)).status, 201);
+    const seen = await early;
+    assert.deepEqual(seen.map((e) => e.event), ['live', 'closed']);
+    assert.equal((seen[1]!.data as { error: string }).error, 'auth-required');
     const asLev = await r.query(q, { as: lev });
     assert.deepEqual(asLev.body.records, [wrap]);
     assert.match(asLev.headers.get('cache-control')!, /^private/);
@@ -355,7 +360,7 @@ test('wraps: by nobody, taken only authenticated, read only by whom they\'re for
       assert.deepEqual([res.status, res.body.error, res.headers.get('www-authenticate')], [401, 'auth-required', 'Ankh']);
     }
     assert.equal((await r.count(q, lev)).body.count, 1);
-    // Whom it's to deletes it (04 §6).
+    // Whom it's to deletes it (04 §5).
     assert.equal((await r.publish(record(lev, { kind: DELETION_KIND, at: 6, body: { ids: [wrap.id] } }))).status, 201);
     assert.deepEqual((await r.query(q, { as: lev })).body.records, []);
     assert.equal((await r.publish(wrap, max)).body.error, 'deleted');
@@ -364,7 +369,7 @@ test('wraps: by nobody, taken only authenticated, read only by whom they\'re for
   }
 });
 
-test('challenges: work on auth records, a url challenge polled as JSON and finished on its page, more work of each identity made from one address, and idle identities dropped (05 §4.1, §4.2)', async () => {
+test('challenges: work on auth records, a url challenge polled as JSON and finished on its page, more work of each identity made from one address, and idle identities dropped (08 §2, §3)', async () => {
   let now = NOW;
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
@@ -428,7 +433,7 @@ test('challenges: work on auth records, a url challenge polled as JSON and finis
   }
 });
 
-test('answers offer another url challenge before what let an identity through ends, to it alone (05 §4.1)', async () => {
+test('answers offer another url challenge before what let an identity through ends, to it alone (08 §2)', async () => {
   let now = NOW;
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
@@ -465,7 +470,7 @@ test('answers offer another url challenge before what let an identity through en
   }
 });
 
-test('under load every work challenge asks a bit more (05 §4.3)', async () => {
+test('under load every work challenge asks a bit more (08 §4)', async () => {
   const r = await start({ people: [kim], config: { challenges: { busy: 1, maxSurcharge: 4 } } });
   try {
     assert.deepEqual((await r.call('/info')).body.auth, { challenges: ['work'] });
@@ -547,7 +552,7 @@ test('subscriptions: a query asked for as a stream, with stored records, live, n
   }
 });
 
-test('a log is followed in the order it arrived, however its records are dated, by streams alone (05 §2.5)', async () => {
+test('a log is followed in the order it arrived, however its records are dated, by streams alone (06 §10)', async () => {
   // It reads fewer records for a page than the stream has to skip.
   const r = await start({ config: { maxRead: { page: 2, set: 1_000 } } });
   try {
@@ -602,7 +607,7 @@ test('a subscription to the slots of keys brings their new versions, revocations
   }
 });
 
-test('include: a page and a stream with the profiles and keys of their authors (05 §2.9, §2.5)', async () => {
+test('include: a page and a stream with the profiles and keys of their authors (06 §9, §10)', async () => {
   const r = await start({ config: { limits: { maxSubqueryValues: 6 } as never } });
   try {
     const profile = (who: TestIdentity, name: string) => record(who, { kind: PROFILE_KIND, slot: '', at: (clock += 1_000), body: { name } });

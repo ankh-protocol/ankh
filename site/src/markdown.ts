@@ -7,8 +7,8 @@
 //   and pairs in a <div class="rosetta"> labelled Nostr and Ankh.
 // - rehypeProse: tables in a scrolling wrapper, section numbers and links on
 //   headings, RFC 2119 key words in small caps.
-// - rehypeChapters: the overview's hero and chapter cards, and each spec
-//   chapter's number above its title.
+// - rehypeChapters: the overview's hero and cards, and above other titles,
+//   the spec chapter's number, or the part of the site a page is in.
 
 import { relative, sep } from 'node:path';
 import type { Element, ElementContent, Root, RootContent } from 'hast';
@@ -125,7 +125,7 @@ export function rehypeProse() {
   };
 }
 
-/** The README's table of documents as a grid of cards. */
+/** The README's tables of documents as grids of cards. */
 function chapterCards(tree: Root) {
   visit(tree, 'element', (node, index, parent) => {
     if (node.tagName !== 'table' || !parent || index === undefined) return;
@@ -141,7 +141,7 @@ function chapterCards(tree: Root) {
       const [num, name] = chapter(toString(link));
       return [
         h('a', { className: ['card'], href: link.properties.href }, [
-          h('span', { className: ['card-num'] }, num ?? ''),
+          num && h('span', { className: ['card-num'] }, num),
           h('span', { className: ['card-title'] }, name),
           h('span', { className: ['card-text'] }, covers.children),
         ]),
@@ -173,12 +173,18 @@ function hero(tree: Root) {
     h('div', { className: ['lede'] }, lede),
     h('div', { className: ['actions'] }, [
       h('a', { className: ['button', 'primary'], href: first.path }, ['Read the specification ', svg(ICONS.arrow)]),
-      h('a', { className: ['button'], href: '/from-nostr/' }, 'Coming from Nostr'),
-      h('a', { className: ['button'], href: '/rationale/' }, 'Why it works this way'),
+      h('a', { className: ['button'], href: '/walkthrough/' }, 'A post, end to end'),
+      h('a', { className: ['button'], href: '/kinds/' }, 'All kinds'),
     ]),
     note ? h('div', { className: ['hero-note'] }, note.children) : null,
   ]);
   tree.children.splice(0, split, header, { type: 'text', value: '\n' });
+}
+
+/** Pages of kinds show that they are above the title. */
+function kindTitle(tree: Root) {
+  const index = tree.children.findIndex((n) => n.type === 'element' && n.tagName === 'h1');
+  tree.children.splice(index, 0, h('p', { className: ['eyebrow'] }, 'Kinds'), { type: 'text', value: '\n' });
 }
 
 /** Spec chapters show their number above the title. */
@@ -189,7 +195,7 @@ function chapterTitle(tree: Root) {
   const m = text?.type === 'text' ? /^(\d{2}) /.exec(text.value) : null;
   if (!h1 || !m || text?.type !== 'text') return;
   text.value = text.value.slice(m[0].length);
-  tree.children.splice(index, 0, h('p', { className: ['eyebrow'] }, `Specification · Chapter ${m[1]}`), {
+  tree.children.splice(index, 0, h('p', { className: ['eyebrow'] }, `Protocol · Chapter ${m[1]}`), {
     type: 'text',
     value: '\n',
   });
@@ -198,9 +204,11 @@ function chapterTitle(tree: Root) {
 /** The overview's hero and cards, and spec chapters' numbers. */
 export function rehypeChapters({ root }: { root: string }) {
   return (tree: Root, file: VFile) => {
-    if (srcOf(file, root) === 'README.md') {
+    const src = srcOf(file, root);
+    if (src === 'README.md') {
       chapterCards(tree);
       hero(tree);
-    } else chapterTitle(tree);
+    } else if (src.startsWith('kinds/')) kindTitle(tree);
+    else chapterTitle(tree);
   };
 }

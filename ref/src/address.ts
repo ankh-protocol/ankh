@@ -1,4 +1,4 @@
-// 01 §8 and 04 §4.1: addresses, `ankh:<identity>/<kind>/<slot>`, and in a
+// 01 §5.1 and 04 §1: addresses, `ankh:<identity>/<kind>/<slot>`, and in a
 // space (10 §2), the space's address followed by `/<identity>/<kind>/<slot>`;
 // and regular records' URIs, `ankh:<identity>/<id>`, in a space after its
 // address.
@@ -8,12 +8,12 @@ import { decodeSlot, encodeSlot, isCid, isWellFormedCid } from './codec.ts';
 // Used only inside functions: kinds.ts imports this module too.
 import { SPACE_KIND } from './kinds.ts';
 
-/** 04 §1: a slot is at most 512 characters. */
+/** 01 §2: a slot is at most 512 characters. */
 export const MAX_SLOT_LENGTH = 512;
 
 const SCHEME = 'ankh:';
 
-/** The parts of an address (04 §4.1). `space` is absent for an address outside every space. */
+/** The parts of an address (04 §1). `space` is absent for an address outside every space. */
 export interface Address {
   space?: string;
   author: string;
@@ -22,7 +22,7 @@ export interface Address {
 }
 
 /**
- * 01 §8: an address as one string, with each slot percent-encoded:
+ * 01 §5.1: an address as one string, with each slot percent-encoded:
  * `ankh:<author>/<kind>/<slot>`, or in a space, the space's address followed
  * by `/<author>/<kind>/<slot>`. A space record, which is in itself, has the
  * short form.
@@ -36,7 +36,7 @@ export function formatAddress(author: string, kind: string, slot: string, space?
 
 /**
  * One `<author>/<kind>/<slot>` triple, as three path segments: a well-formed
- * identity and kind (01 §8), whether or not this version supports them, so
+ * identity and kind (01 §5.1), whether or not this version supports them, so
  * that an address of a later version's identity or kind is still one.
  */
 function parseTriple(parts: string[]): Address | undefined {
@@ -46,14 +46,14 @@ function parseTriple(parts: string[]): Address | undefined {
   return { author, kind, slot };
 }
 
-/** Could this kind be `space`: is it the kind, or one this version doesn't support, which a later version's may be (01 §8)? */
+/** Could this kind be `space`: is it the kind, or one this version doesn't support, which a later version's may be (01 §5.1)? */
 const maybeSpace = (kind: string) => kind === SPACE_KIND || !isCid(kind);
 
 /**
- * 01 §8: the parts of an address in its one canonical form: an identity, a
- * kind (a CID, 04 §3.1) and a slot, and the space it is in, if any (10 §2).
+ * 01 §5.1: the parts of an address in its one canonical form: an identity, a
+ * kind (a CID, 02 §2) and a slot, and the space it is in, if any (10 §2).
  * A space record's address is its own space. Undefined if it isn't one. The
- * identity and kinds need only be well-formed (01 §8).
+ * identity and kinds need only be well-formed (01 §5.1).
  */
 export function parseAddress(s: unknown): Address | undefined {
   if (typeof s !== 'string' || !s.startsWith(SCHEME)) return undefined;
@@ -70,20 +70,20 @@ export function parseAddress(s: unknown): Address | undefined {
   return { ...a, space: SCHEME + parts.slice(0, 3).join('/') };
 }
 
-/** The parts of a regular record's URI (01 §8). `space` is absent for a record outside every space. */
+/** The parts of a regular record's URI (01 §5.1). `space` is absent for a record outside every space. */
 export interface RecordUri {
   space?: string;
   author: string;
   id: string;
 }
 
-/** 01 §8: a regular record's URI, `ankh:<author>/<id>`, or in a space, the space's address followed by `/<author>/<id>`. */
+/** 01 §5.1: a regular record's URI, `ankh:<author>/<id>`, or in a space, the space's address followed by `/<author>/<id>`. */
 export function formatRecordUri(author: string, id: string, space?: string): string {
   return space === undefined ? `${SCHEME}${author}/${id}` : `${space}/${author}/${id}`;
 }
 
 /**
- * 01 §8: the parts of a regular record's URI in its one form: an identity and
+ * 01 §5.1: the parts of a regular record's URI in its one form: an identity and
  * an id, both well-formed, after the address of the space it is in, if any.
  * Undefined if it isn't one.
  */
@@ -99,7 +99,7 @@ export function parseRecordUri(s: unknown): RecordUri | undefined {
   return { author, id, space: SCHEME + parts.slice(0, 3).join('/') };
 }
 
-/** Is this a well-formed address in its one form (01 §8)? */
+/** Is this a well-formed address in its one form (01 §5.1)? */
 export function isAddress(x: unknown): x is string {
   return parseAddress(x) !== undefined;
 }

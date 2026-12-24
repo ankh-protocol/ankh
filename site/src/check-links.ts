@@ -13,14 +13,14 @@ export default function checkLinks(): AstroIntegration {
     hooks: {
       'astro:build:done': ({ dir, logger }) => {
         const dist = fileURLToPath(dir);
-        // Each page's path, from dist/index.html and dist/<name>/index.html.
-        const files = readdirSync(dist, { recursive: true, encoding: 'utf8' }).filter((f) => /^([^/]+\/)?index\.html$/.test(f));
+        // Each page's path, from its index.html.
+        const files = readdirSync(dist, { recursive: true, encoding: 'utf8' }).filter((f) => /(^|\/)index\.html$/.test(f));
         const html = new Map(files.map((f) => [`/${f.replace(/index\.html$/, '')}`, readFileSync(join(dist, f), 'utf8')]));
         const ids = new Map([...html].map(([p, s]) => [p, new Set([...s.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]))]));
         const broken: string[] = [];
         for (const [page, source] of html) {
           for (const [, href] of source.matchAll(/<a [^>]*href="([^"]+)"/g)) {
-            if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('/kinds/')) continue;
+            if (/^[a-z][a-z0-9+.-]*:/i.test(href) || /^\/kinds\/b[a-z2-7]{58}$/.test(href)) continue;
             const [path, hash] = href.split('#');
             const target = path || page;
             if (!html.has(target)) broken.push(`${page}: no page ${target}`);

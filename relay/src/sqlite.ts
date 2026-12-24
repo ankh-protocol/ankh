@@ -89,12 +89,12 @@ const COLUMNS = new Set(['author', 'kind', 'key', 'slot', 'space']);
 /** Timestamps kept as columns, whose ranges SQL checks. */
 const TIMES = new Set(['published', 'updated', 'expires']);
 const AUTHOR_KIND = 'author+kind';
-/** What a record deletes, its `meta.deletes` (05 §2.2). */
+/** What a record deletes, its `meta.deletes` (01 §4.7). */
 const DELETES = 'deletes';
-/** Who may delete a record besides its author (04 §3.2). */
+/** Who may delete a record besides its author (02 §3.7). */
 const DELETER = 'deleter';
 const PREFIX = '^';
-/** After a body path, the terms of a path indexed `sort`, read in value order (04 §3.4). */
+/** After a body path, the terms of a path indexed `sort`, read in value order (02 §7.4). */
 const SORTED = '~';
 /** The most values one condition may look up as separate ordered runs, merged. */
 const MAX_RUNS = 1_000;
@@ -105,7 +105,7 @@ type Value = string | number | Uint8Array;
 
 /**
  * Ties between records with the same sort value are broken by their ids,
- * compared as strings (05 §2.2). Ids are ASCII, so SQLite's comparison of
+ * compared as strings (06 §5). Ids are ASCII, so SQLite's comparison of
  * text, byte by byte, is the same as comparing them as strings anywhere.
  * `LEAST` and `GREATEST` are before every tie and after every one.
  */
@@ -393,7 +393,7 @@ export class SqliteBackend implements Backend {
       const terms: [string, Value][] = [[AUTHOR_KIND, `${e.author} ${e.kind}`]];
       for (const m of TERM_MEMBERS) {
         const v = (e as unknown as Record<string, unknown>)[m];
-        // A null member, a record by nobody's key, is absent (05 §2.2).
+        // A null member, a record by nobody's key, is absent (06 §2.2).
         for (const x of Array.isArray(v) ? v : v === undefined || v === null ? [] : [v]) terms.push([m, x as string]);
       }
       if (address !== null) terms.push(['address', address]);
@@ -426,7 +426,7 @@ export class SqliteBackend implements Backend {
   }
 
   /**
-   * Mark which version at an address is current (04 §4.1), in `records` and
+   * Mark which version at an address is current (04 §1), in `records` and
    * `terms`: the furthest along its kind's ratchet, then the latest `updated`,
    * then the id that sorts first, which `tie` holds and SQLite compares as
    * strings are compared.
@@ -463,7 +463,7 @@ export class SqliteBackend implements Backend {
     });
   }
 
-  /** Delete records that have expired (04 §5), a batch at a time. Returns how many. */
+  /** Delete records that have expired (04 §4), a batch at a time. Returns how many. */
   purgeExpired(now: string, batch = 1_000): number {
     const ids = (this.st('SELECT id FROM records WHERE expires IS NOT NULL AND expires <= ? LIMIT ?').all(now, batch) as { id: string }[]).map((r) => r.id);
     this.transaction(() => ids.forEach((id) => this.delete(id)));
@@ -619,7 +619,7 @@ export class SqliteBackend implements Backend {
     return out.sort((a, b) => a.estimate - b.estimate || selectivity(a.field) - selectivity(b.field));
   }
 
-  /** The FTS5 query for a `$text` search: what it must find (05 §2.2). What it excludes, the Store checks. */
+  /** The FTS5 query for a `$text` search: what it must find (06 §3). What it excludes, the Store checks. */
   private static match(search: string): string {
     return parseSearch(search)
       .filter((t) => !t.exclude)
@@ -654,7 +654,7 @@ export class SqliteBackend implements Backend {
       const field = termField(c.field);
       if (field === undefined || !(field.startsWith('body.') || field === DELETES)) continue;
       if ('range' in c) {
-        // Every bound, since one value meets them all (05 §2.2).
+        // Every bound, since one value meets them all (06 §1).
         const cond = c.range.map((r) => `t.value ${SQL_OP[r.op]} ?`).join(' AND ');
         plans.push(this.termSet(field, cond, c.range.map((r) => r.v), w));
       }
@@ -696,7 +696,7 @@ export class SqliteBackend implements Backend {
    * Count in SQL alone, when SQL decides the filter exactly (see `exactly`)
    * and one of its values can be looked up: for `versions: "current"`, the
    * distinct addresses and regular records' ids, which a count counts
-   * (05 §2.6); for `"all"`, how many records. Undefined otherwise, and the
+   * (06 §11); for `"all"`, how many records. Undefined otherwise, and the
    * Store reads the records.
    */
   count(o: { where: Filter; versions: 'current' | 'all'; now: string }): { count: number; items?: string[] } | undefined {
@@ -796,7 +796,7 @@ export class SqliteBackend implements Backend {
     for (const r of rows) yield this.row(r as { seq: number; json: string })!;
   }
 
-  /** Records with a value at a path indexed `sort`, in order of the value and then the id (05 §2.2). */
+  /** Records with a value at a path indexed `sort`, in order of the value and then the id (01 §4.3). */
   private *sortedByValue(field: string, o: ScanOptions, w: Where): Generator<Row> {
     const cmp = o.dir === -1 ? '<' : '>';
     const order = o.dir === -1 ? 'DESC' : 'ASC';
@@ -838,7 +838,7 @@ export class SqliteBackend implements Backend {
 
   /**
    * Records matching a search, best first, as FTS5's BM25 ranks them: its
-   * score, as an integer, is the record's `meta.score` (05 §2.2 leaves how
+   * score, as an integer, is the record's `meta.score` (01 §4.8 leaves how
    * well a record matches to each relay).
    */
   private *ranked(match: string, o: ScanOptions, w: Where): Generator<Row> {

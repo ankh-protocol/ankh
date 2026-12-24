@@ -1,9 +1,9 @@
-# 12 HTTP authentication
+# 07 Authentication
 
 **TL;DR:** any HTTP service can know who a request is from, by a signed
 record in its `Authorization` header. The record names the service, lasts at
-most 10 minutes, and may be bound to one request. Relays use it
-([05 §4](05-relays.md#4-authentication)), and so can any website or API.
+most 10 minutes, and may be bound to one request. Relays use it (§7), and so
+can any website or API.
 
 ```http
 GET /account HTTP/1.1
@@ -47,7 +47,7 @@ Authorization: Ankh eyJhdXRob3Ii….l3Vh…
 ```
 
 `expires` is at most 10 minutes after `published`. The record is never
-published: relays refuse it ([04 §3.2](04-records.md#32-definitions)).
+published: relays refuse it ([02 §3.11](02-definitions.md#311-publish)).
 
 ## 2. The token
 
@@ -60,9 +60,9 @@ Authorization: Ankh <token>
 ```
 
 - `sig` is as in the record, already base64url
-  ([01 §3](01-encoding.md#3-binary-values)), so it isn't encoded twice.
+  ([13 §3](13-encoding.md#3-binary-values)), so it isn't encoded twice.
 - The service adds `kind`, this version's `auth`, then computes `id`
-  ([04 §1](04-records.md#1-format)).
+  ([01 §2](01-records.md#2-the-envelope)).
 - A token whose JSON has an `id`, `kind` or `sig` MUST be refused. A later
   version's `auth` kind will be named by `kind`.
 - `Ankh` is compared without regard to case, as HTTP's schemes are.
@@ -78,10 +78,10 @@ goes for redirects too.
 
 The service MUST refuse a token unless:
 
-1. The record is valid ([04 §2](04-records.md#2-validation)), by the key
+1. The record is valid ([01 §8](01-records.md#8-validation)), by the key
    records it finds (§3.1).
 2. A relay would take a record of its time from its key
-   ([03 §5](03-keys.md#5-what-relays-and-clients-do)).
+   ([03 §8](03-keys.md#8-what-relays-and-clients-do)).
 3. `url` is the service's own base URL, compared as a string. A service
    goes by the URL it's configured with, not by the `Host` header.
 4. `published` is at most 10 minutes from now, and `expires` is still to
@@ -105,7 +105,7 @@ up on a relay of its choice, by the record's `key`
 refuses (§5), and a client whose key record isn't there publishes it there.
 
 - The service MUST check the key records itself
-  ([03 §2](03-keys.md#2-checking-a-key-record)).
+  ([03 §5](03-keys.md#5-checking-a-key-record)).
 - It MAY keep them. It MUST NOT go by ones it got more than 10 minutes ago,
   unless it's subscribed to their slot, or a revoked key would still sign in.
 - It MUST NOT look on a relay that the request names: anyone could then have
@@ -119,7 +119,7 @@ With `request`, a token is good for one request and no other:
 | --- | --- |
 | `method` | The request's method, as sent |
 | `target` | What follows `url` in the request's URL, as sent: path and query, or `""` |
-| `cid` | The CID ([01 §2](01-encoding.md#2-hashing)) of the body's bytes, before any `Content-Encoding`. Absent exactly when there's no body, or an empty one |
+| `cid` | The CID ([13 §2](13-encoding.md#2-hashing)) of the body's bytes, before any `Content-Encoding`. Absent exactly when there's no body, or an empty one |
 
 ```json
 {
@@ -161,13 +161,13 @@ WWW-Authenticate: Ankh url="https://api.example.com", relay="https://relay.examp
 - **A client MUST check that the URL it requested is under `url`** (§2)
   before signing. Otherwise a service could get a token for another.
 - On `key-missing`, the client publishes the key record to `relay`
-  ([05 §2.1](05-relays.md#21-publishing-records)), and sends the request
+  ([05 §2](05-relays.md#2-publishing-records)), and sends the request
   again.
 - Clients ignore parameters they don't know, and refuse a `bind` they don't
   know.
 - An identity that isn't allowed what it asks gets `403`.
 - If the service can't reach its relay, `503`.
-- Relays answer in their own way ([05 §4](05-relays.md#4-authentication)).
+- Relays answer in their own way (§7).
 
 **CORS:** a service for web pages of other origins allows the
 `Authorization` header in preflights, and exposes `WWW-Authenticate`
@@ -179,7 +179,39 @@ WWW-Authenticate: Ankh url="https://api.example.com", relay="https://relay.examp
 `url`:
 
 - Signers show it when they ask, and allow the kind only by `url`
-  ([07 §3](07-signers.md#3-permissions)).
+  ([12 §3](12-signers.md#3-permissions)).
 - A limited key's filter that takes in `auth` SHOULD have a condition on
-  `body.url` ([03 §1.1](03-keys.md#11-limited-keys)). Without one, the key
+  `body.url` ([03 §4.1](03-keys.md#41-limited-keys)). Without one, the key
   signs in everywhere.
+
+## 7. Relays
+
+A request to a relay may carry a token (§2), whose `url` is the relay's base
+URL ([05 §1.1](05-relays.md#11-relay-urls)):
+
+```http
+Authorization: Ankh eyJhdXRob3Ii….l3Vh…
+```
+
+- The relay checks it as any service does
+  (§3), and treats the request
+  as from its `author`. It looks for the key among its own records.
+- It MUST NOT ask for tokens bound to one request
+  (§4), but checks those that are.
+- It decides space access ([10 §6](10-spaces.md#6-what-relays-do)).
+- Its work ([01 §7](01-records.md#7-proof-of-work)) is the request's.
+
+Refusals are as in [05 §1.6](05-relays.md#16-errors), with
+`WWW-Authenticate: Ankh` on a `401` and no parameters: a client knows the
+relay's URL, and publishes its key record there.
+
+| Situation | Answer |
+| --- | --- |
+| No `Authorization` | Anonymous |
+| Auth needed, or checks fail | `401 auth-required` |
+| No key record for it | `key-missing` |
+| Identity not let in ([08 §1](08-policy.md#1-relay-information)) | `403 restricted` |
+| Identity must meet a challenge | `403 challenge-required` ([08 §2](08-policy.md#2-challenges)) |
+
+Subscriptions are authenticated at opening. A relay MUST end one with
+`closed` and `auth-required` when its token expires.
