@@ -40,8 +40,12 @@ the whole query string, honors `Vary: Accept`, and doesn't buffer
   ([`ref/src/backend.ts`](../ref/src/backend.ts)); this one is
   [`src/sqlite.ts`](src/sqlite.ts). SQL only finds and orders candidates; the
   store decides matches.
-- **Indexes:** one `terms` row per lookup value, by field, value, time, id.
-  The rarest value drives the read. Text goes in FTS5, ranked by BM25.
+- **Indexes:** one `terms` row per lookup value, by field, value, time, id, and
+  by arrival. The rarest value drives the read. Text goes in FTS5, ranked by
+  BM25.
+- **Arrival:** `meta.received` ([05 §2.2](../spec/05-relays.md#22-queries)) is
+  always past the last one given, which the database keeps, so row numbers are
+  in its order and stand for it.
 - **Pages:** cursor = last sort value + id, so nothing repeats or skips.
 - **Counts:** in SQL when exact, else by reading records. Both give
   HyperLogLog registers.
@@ -66,7 +70,7 @@ Laptop, 100,000 records:
 
 | | |
 | --- | --- |
-| Storing (no signature checks) | ~7,000/s |
+| Storing (no signature checks) | ~6,500/s |
 | An author's posts, latest posts, a topic | ~1 ms |
 | Home feed joined from 300 follows | ~13 ms |
 | Count of 1,500 with registers | ~9 ms |

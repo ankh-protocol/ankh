@@ -2,8 +2,11 @@
 // does: the same records, in the same order, page by page.
 
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
-import { createNobodyRecord, currentOf, DELETION_KIND, formatAddress, KEY_KIND, MemoryBackend, Store, WRAP_KIND, type AnkhRecord } from '../../ref/src/index.ts';
+import { createNobodyRecord, currentOf, DELETION_KIND, formatAddress, KEY_KIND, MemoryBackend, Store, timestamp, WRAP_KIND, type AnkhRecord } from '../../ref/src/index.ts';
 import { at, DEFINITIONS, teach, K, makeIdentity, record, T0, text, type TestIdentity } from '../../ref/test/helpers.ts';
 import { SqliteBackend } from '../src/sqlite.ts';
 
@@ -72,6 +75,16 @@ const QUERIES: unknown[] = [
   { where: { kind: { $in: [K.statement, K.article] } }, sort: { updated: -1 } },
   { where: { author: people[0]!.identity, kind: K.statement } },
   { where: { author: { $in: [people[0]!.identity, people[2]!.identity] }, kind: { $in: [K.statement, K.reaction] } } },
+  // In the order they arrived, each a millisecond after the last, as the clock stands still.
+  { where: {}, sort: { 'meta.received': 1 } },
+  { where: {}, sort: { 'meta.received': -1 }, versions: 'all' },
+  { where: { kind: K.article }, sort: { 'meta.received': 1 } },
+  { where: { author: { $in: [people[0]!.identity, people[2]!.identity] } }, sort: { 'meta.received': -1 } },
+  { where: { 'body.topics': { $in: ['chess', 'go'] } }, sort: { 'meta.received': 1 } },
+  { where: { 'body.topics': 'go', 'meta.received': { $gt: timestamp(NOW + 30) } }, sort: { 'meta.received': 1 } },
+  { where: { kind: K.statement, 'meta.received': { $gte: timestamp(NOW + 20), $lt: timestamp(NOW + 50) } }, sort: { 'meta.received': -1 } },
+  { where: { 'meta.received': { $gt: timestamp(NOW + 20), $lte: timestamp(NOW + 50) } } },
+  { where: { 'meta.received': { $gt: timestamp(NOW + 1_000) } }, sort: { 'meta.received': 1 } },
   { where: { 'body.topics': 'quantum' } },
   { where: { 'body.topics': { $in: ['chess', 'go'] } } },
   { where: { 'body.topics': { $all: ['ankh', 'quantum'] } } },
@@ -130,6 +143,53 @@ test('every query: the same records in the same order, and the same pages', () =
       const cq = { where: (q as { where: unknown }).where, ...((q as { versions?: string }).versions ? { versions: (q as { versions: string }).versions } : {}) };
       assert.deepEqual(sql.tally(cq), mem.tally(cq), `count ${name}`);
     }
+  }
+});
+
+test('a big log is read in order of arrival from any point, past what a small set would hold', () => {
+  const sql = new Store(() => NOW, { backend: new SqliteBackend(':memory:'), maxRead: { page: 100, set: 100 } });
+  teach(sql, DEFINITIONS.statement);
+  const key = people[0]!.issue(0);
+  sql.put(key);
+  const took = [key.id];
+  for (let i = 0; i < 2_500; i++) {
+    // Its signature is a stand-in, as put takes records as already validated.
+    const e = record(people[0]!, { at: 5_000 - i, body: text(`${i}`, { topics: ['log'] }), signer: { ...people[0]!.signing(0), sign: () => 'AA' } });
+    assert.deepEqual(sql.put(e), { ok: true });
+    took.push(e.id);
+  }
+  for (const where of [{ kind: K.statement, 'body.topics': 'log' }, {}]) {
+    for (const [dir, from] of [[1, '$gt'], [-1, '$lt']] as const) {
+      const q = { where: { ...where, 'meta.received': { [from]: timestamp(NOW + 1_200) } }, sort: { 'meta.received': dir }, limit: 60 };
+      const seen: string[] = [];
+      for (let after: string | undefined; ; ) {
+        const page = sql.page(q, after === undefined ? {} : { after });
+        seen.push(...page.records.map((e) => e.id));
+        if (!page.next) break;
+        after = page.next;
+      }
+      const expected = dir === 1 ? took.slice(1_201) : took.slice(0, 1_200).reverse();
+      assert.deepEqual(seen, 'kind' in where ? expected.filter((id) => id !== key.id) : expected);
+    }
+  }
+});
+
+test('a database keeps the last meta.received it gave, though its record is gone and the clock is behind (05 §2.2)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ankh-sqlite-'));
+  try {
+    const path = join(dir, 'relay.db');
+    const first = new SqliteBackend(path);
+    const a = record(people[0]!, { at: 1, body: text('first') });
+    new Store(() => NOW, { backend: first }).put(a);
+    first.delete(a.id);
+    first.close();
+    const again = new SqliteBackend(path);
+    const b = record(people[0]!, { at: 2, body: text('second') });
+    new Store(() => NOW - 5_000, { backend: again }).put(b);
+    assert.equal(again.received(b.id), timestamp(NOW + 1));
+    again.close();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });
 

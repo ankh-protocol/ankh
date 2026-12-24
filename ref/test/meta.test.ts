@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AnkhError, b32, byteLength, timestamp } from '../src/codec.ts';
-import { KEY_KIND, SPACE_KIND } from '../src/kinds.ts';
+import { DELETION_KIND, KEY_KIND, SPACE_KIND } from '../src/kinds.ts';
 import { addressOf, type AnkhRecord } from '../src/record.ts';
 import { acceptOf, checkCountQuery, checkQuery, checkRecordFilter, CORE_META, DEFAULT_LIMITS, project } from '../src/query.ts';
 import { record, K, makeIdentity, storeWith, T0, text } from './helpers.ts';
@@ -104,7 +104,7 @@ test('accept: what is refused', () => {
   assert.match(err(() => checkQuery({ where: {}, accept: { cid: [1] } })), /^invalid: accept: cid is an array of strings/);
 });
 
-test('meta.received is when the store took a record, which conditions compare, but not a sort', () => {
+test('meta.received is when the store took a record, which conditions compare and queries sort by', () => {
   const { s, later, now } = world();
   // Made first, received last: a backdated record can't place itself.
   const late = record(ana, { at: 1, body: text('backdated') });
@@ -114,9 +114,51 @@ test('meta.received is when the store took a record, which conditions compare, b
   assert.deepEqual(s.publish(late), { ok: true });
   const where = { kind: K.statement };
   assert.deepEqual(s.query({ where }).map((e) => e.id), [early.id, late.id]);
-  assert.match(err(() => checkQuery({ where, sort: { 'meta.received': -1 } })), /sort is by published, updated, a body path/);
+  assert.deepEqual(s.query({ where, sort: { 'meta.received': 1 } }).map((e) => e.id), [early.id, late.id]);
+  assert.deepEqual(s.query({ where, sort: { 'meta.received': -1 } }).map((e) => e.id), [late.id, early.id]);
+  assert.match(err(() => checkQuery({ where, sort: { 'meta.bytes': -1 } })), /sort is by published, updated, meta.received, a body path/);
   assert.deepEqual(ids(s.query({ where: { ...where, 'meta.received': { $gte: timestamp(now()) } } })), ids([late]));
   assert.match(err(() => checkQuery({ where: { 'meta.received': { $gt: 5 } } })), /compare it with a timestamp/);
+});
+
+test('meta.received is always later than what was stored before, whatever the clock does', () => {
+  const { s, later } = world();
+  const where = { kind: K.statement };
+  const all = () => s.answer({ where, sort: { 'meta.received': 1 }, fields: { id: 1, 'meta.received': 1 } }).map((e) => ({ id: e.id, received: e.meta!.received as string }));
+  const took: string[] = [];
+  const take = (n: number) => {
+    const e = record(ana, { at: 100 - n, body: text(`arrival ${n}`) });
+    assert.deepEqual(s.publish(e), { ok: true });
+    took.push(e.id);
+    return e;
+  };
+  // All in one millisecond, and then with the clock set back.
+  for (let i = 0; i < 5; i++) take(i);
+  later(-60_000);
+  for (let i = 5; i < 8; i++) take(i);
+  const before = all();
+  assert.deepEqual(before.map((e) => e.id), took);
+  assert.equal(new Set(before.map((e) => e.received)).size, took.length);
+  // The last one is deleted, and still nothing takes its place in the order.
+  const { id, received } = before.at(-1)!;
+  assert.deepEqual(s.publish(record(ana, { kind: DELETION_KIND, at: 200, body: { ids: [id] } })), { ok: true });
+  take(9);
+  assert.ok(all().at(-1)!.received > received);
+  // Taken again, a record keeps its place.
+  const third = before[2]!;
+  assert.equal((s.put(s.get(third.id)!) as { duplicate?: boolean }).duplicate, true);
+  assert.deepEqual(all()[2], third);
+  // Reading a log a page at a time, as it grows, finds each record once, in order.
+  const read: string[] = [];
+  let since = '';
+  for (let i = 10; i < 20; i++) {
+    const page = s.answer({ where: { ...where, ...(since ? { 'meta.received': { $gt: since } } : {}) }, sort: { 'meta.received': 1 }, limit: 2, fields: { id: 1, 'meta.received': 1 } });
+    read.push(...page.map((e) => e.id));
+    since = (page.at(-1)?.meta?.received as string | undefined) ?? since;
+    take(i);
+  }
+  assert.deepEqual(read, all().map((e) => e.id).slice(0, read.length));
+  assert.equal(read.length, 17, 'all that had arrived by the last page');
 });
 
 test('meta.address is an addressable record\'s address, and absent in a regular record', () => {

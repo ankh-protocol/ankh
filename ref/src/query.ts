@@ -93,8 +93,8 @@ export type MetaType = 'integer' | 'string' | 'boolean' | 'timestamp';
 
 /**
  * The `meta` fields this specification defines (05 §2.2), and their types.
- * `address`, `uri`, `bytes` and `deletes`, an array of strings, every relay gives; the others, relays that say so
- * (05 §5). A relay may give fields of its own besides. What forms a record
+ * Every relay gives them all but `work`, which those that say so give
+ * (05 §5). `deletes` is an array of strings. A relay may give fields of its own besides. What forms a record
  * has is for `accept`, not `meta` (05 §2.2).
  */
 export const CORE_META: Readonly<Record<string, MetaType>> = {
@@ -162,10 +162,12 @@ export const DEFAULT_LIMITS: QueryLimits = {
 
 /** The sort for relevance, with `$text` (05 §2.2). */
 export const SCORE = 'meta.score';
+/** The sort for the order the relay stored records in (05 §2.2). */
+export const RECEIVED = 'meta.received';
 const META = 'meta.';
 /** What a record deletes (05 §2.2): the one `meta` path with several values, and the one a filter on one record may use, as its kind fixes it (04 §3.3). */
 const DELETES = 'meta.deletes';
-const TIMESTAMP_FIELDS = new Set(['published', 'updated', 'expires', 'meta.received']);
+const TIMESTAMP_FIELDS = new Set(['published', 'updated', 'expires', RECEIVED]);
 /** Members a filter can't name: `sig` and `nonce` aren't indexed (05 §2.4). */
 const UNINDEXED = new Set(['sig', 'nonce']);
 /** Members with one value, where `$all` could never match. `prev` is an array. */
@@ -443,9 +445,9 @@ export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, met
       if (!('$text' in (q.where as Filter))) fail('invalid', `sort by ${SCORE} needs $text`);
       if (dir !== -1) fail('invalid', `${SCORE} sorts -1: best matches first`);
     } else {
-      // Only what can be read in order: the times, and body paths kinds index `sort` (05 §2.2).
-      if (field !== 'published' && field !== 'updated' && !field.startsWith('body.')) {
-        fail('invalid', `sort is by published, updated, a body path, or ${SCORE} with $text, not ${field}`);
+      // Only what can be read in order: the times, the order of arrival, and body paths kinds index `sort` (05 §2.2).
+      if (field !== 'published' && field !== 'updated' && field !== RECEIVED && !field.startsWith('body.')) {
+        fail('invalid', `sort is by published, updated, ${RECEIVED}, a body path, or ${SCORE} with $text, not ${field}`);
       }
       checkPath(field, false, { meta });
       if (dir !== 1 && dir !== -1) fail('invalid', 'sort is 1 (ascending) or -1 (descending)');

@@ -472,6 +472,44 @@ test('subscriptions: a query asked for as a stream, with stored records, live, n
   }
 });
 
+test('a log is followed in the order it arrived, however its records are dated, by streams alone (05 §2.5)', async () => {
+  // It reads fewer records for a page than the stream has to skip.
+  const r = await start({ config: { maxRead: { page: 2, set: 1_000 } } });
+  try {
+    const said = (who: TestIdentity, at: number, content: string) => record(who, { at, body: text(content) });
+    const follow = (since: string | undefined) => {
+      const where = { kind: K.statement, author: kim.identity, 'meta.bytes': { $gt: 1 }, 'body.topics': { $ne: 'skip' }, ...(since ? { 'meta.received': { $gt: since } } : {}) };
+      const q = { where, sort: { 'meta.received': 1 }, limit: 3, fields: { id: 1, 'meta.received': 1 } };
+      return fetch(r.url + queryTarget('/query', q), { headers: { Accept: 'text/event-stream' } });
+    };
+    // Dated backwards, and stored while the clock stands still.
+    const early = [900, 800, 700, 600, 500].map((at, i) => said(kim, at, `early ${i}`));
+    for (const [i, e] of early.entries()) {
+      for (let n = 0; n < 4; n++) await r.publish(record(kim, { at: 1_000 + 10 * i + n, body: text('noise', { topics: ['skip'] }) }));
+      await r.publish(e);
+    }
+    const stored = async (since: string | undefined) => {
+      const got = await events(await follow(since), (all) => all.some((e) => e.event === 'live'));
+      return got.filter((e) => e.event === 'record').map((e) => e.data as { id: string; meta: { received: string } });
+    };
+    // As many as the limit, so there may be more.
+    const first = await stored(undefined);
+    assert.deepEqual(first.map((e) => e.id), early.slice(0, 3).map((e) => e.id));
+    // Fewer, so it goes on with what arrives.
+    const late = [said(kim, 400, 'late 1'), said(kim, 300, 'late 2')];
+    const flowing = events(await follow(first.at(-1)!.meta.received), (all) => all.filter((e) => e.event === 'record').length >= 4);
+    for (const e of late) await r.publish(e);
+    const got = (await flowing).filter((e) => e.event === 'record').map((e) => e.data as { id: string; meta: { received: string } });
+    assert.deepEqual(got.map((e) => e.id), [...early.slice(3), ...late].map((e) => e.id));
+    const times = [...first, ...got].map((e) => e.meta.received);
+    assert.deepEqual(times, [...new Set(times)].sort());
+    // Read to the end, there is nothing more.
+    assert.deepEqual(await stored(times.at(-1)), []);
+  } finally {
+    await r.close();
+  }
+});
+
 test('a subscription to the slots of keys brings their new versions, revocations among them (05 §3)', async () => {
   const r = await start();
   try {

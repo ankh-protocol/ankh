@@ -301,6 +301,21 @@
       ]
     },
     {
+      "name": "statements in the order the store took them, that of the key records in keys.json and then the valid records in records.json: meta.received",
+      "query": {
+        "where": {
+          "kind": "bafkreiadwltkxaqgklcmtfakendwby2cj5q3q6v7bt67syy3v2w45staha"
+        },
+        "sort": {
+          "meta.received": 1
+        }
+      },
+      "expected": [
+        "bafkreifv264igq75hplf26xq7djtpdtcq3jjt77rty4rfdcb47paxwrcba",
+        "bafkreiaewmj46e6bag55pulyb7l3v5lhw34irmtb2cxmibamm5rwurj63e"
+      ]
+    },
+    {
       "name": "sorted by a body path its kind indexes sort, the cheapest first; a listing with no price is left out",
       "query": {
         "where": {
@@ -2343,6 +2358,17 @@
             "limit": 1
           }
         ]
+      }
+    },
+    {
+      "name": "a sort by meta.work, which relays don't read in order",
+      "query": {
+        "where": {
+          "kind": "bafkreihzvzxylwnhslrlzls4vhhp3jyfeacnldaecej5d33vunmvmd5wtu"
+        },
+        "sort": {
+          "meta.work": -1
+        }
       }
     },
     {

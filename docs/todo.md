@@ -70,6 +70,11 @@ can add later isn't on it.
   ([09 §2](../spec/09-channels.md#2-the-channel-message-kind)). If a request
   could carry several `auth` records, and read as any of them, one would do.
   Which would then be challenged, limited, or taken as who publishes?
+- **One order for the whole relay?** `meta.received` only goes up, across all
+  a relay stores ([05 §2.2](../spec/05-relays.md#22-queries)). That's simple on
+  one server. On many, each write waits for all to agree on a time. An order
+  only among records of one kind, or with one value, would be easier to
+  spread, but not enough to copy a relay by.
 
 ### Records
 
@@ -121,7 +126,11 @@ accounts elsewhere, such as a Nostr npub or a fediverse actor.
   ([06 §1](../spec/06-encryption.md#1-encryption-keys)).
 - Encrypted groups: MLS ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420)),
   as [Marmot](https://github.com/marmot-protocol/marmot) uses it, or
-  [Concord](https://github.com/concord-protocol/concord).
+  [Concord](https://github.com/concord-protocol/concord). One relay's
+  `meta.received` can order a group's Commits
+  ([05 §2.2](../spec/05-relays.md#22-queries)). Open: the kinds, KeyPackages
+  meant for one use, how a group moves when its relay goes, and hiding which
+  records are one group's.
 
 ### Push notifications
 
@@ -131,9 +140,11 @@ push says without telling the push service much.
 
 ### Syncing relays
 
-A way to get what another relay has and this one lacks, as
-[NIP-77](https://github.com/nostr-protocol/nips/blob/master/77.md) does, or
-only a feed of what was stored since a cursor.
+What a relay stored since some time is a query, by `meta.received`
+([05 §2.5](../spec/05-relays.md#25-subscriptions)), but it leaves out records
+with readers and in spaces, and versions the relay no longer keeps. Is that
+enough, or is a way to compare two sets needed too, as
+[NIP-77](https://github.com/nostr-protocol/nips/blob/master/77.md) has?
 
 ### Standard kinds
 

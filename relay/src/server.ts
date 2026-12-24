@@ -227,7 +227,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     },
     ...(c.work ? { work: c.work } : {}),
     challenges: [...(c.work || c.challenges.newIdentity > 0 || c.challenges.perAddress || c.challenges.busy > 0 ? ['work'] : []), ...(c.challenges.url ? ['url'] : [])],
-    meta: { work: { type: 'integer' }, received: { type: 'timestamp' } },
+    meta: { work: { type: 'integer' } },
     requestEncodings: [...ENCODINGS],
     countHll: true,
     indexModes: [...c.indexModes],

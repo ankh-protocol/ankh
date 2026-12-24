@@ -849,7 +849,7 @@ it once. Rejected: optional features.
 ### What relays know goes in `meta`
 
 **One reserved path, `meta.*`, for values a relay computes:** address,
-work, score, bytes.
+work, score, bytes, time of arrival.
 
 - It replaces one-off pseudo-members (`address`, `score`, `$work`).
 - Filters and joins work on it unchanged, and it can't collide with a member.
@@ -858,6 +858,39 @@ work, score, bytes.
 
 Rejected: a `{record, info}` wrapper, which would change every answer's
 shape.
+
+### Relays put what they store in order
+
+**`meta.received` only ever goes up, on every relay**
+([05 §2.2](../spec/05-relays.md#22-queries)).
+
+- `published` is the author's claim. It can be backdated, and a record made
+  long ago can arrive now, so "what's new since" can't be asked by it.
+- With one order that never changes behind a reader, a client reads on from
+  where it stopped, and whoever copies a relay does too.
+- It settles races without the relay knowing what they're about. An encrypted
+  group whose members change it at once must agree on which change came
+  first: in MLS, one Commit ends each epoch
+  ([RFC 9750 §5.2](https://www.rfc-editor.org/rfc/rfc9750#section-5.2)). They
+  take the first valid one in one relay's order, and the relay can read none.
+- The relay is trusted for that order, not for the content: it could still
+  leave records out, or show people different ones.
+- A clock alone won't do. Two records can arrive in one millisecond, and
+  clocks are set back.
+
+The cost: a relay of many servers has to agree on the time it gives, for all
+it stores ([to do](todo.md#requests)).
+
+Rejected:
+
+- A sequence number. It orders as well, but says nothing to a person, and one
+  that starts again from a backup hands out numbers clients have read past.
+- The first record to claim a name winning, with the rest refused. A relay
+  can't tell a broken or malicious claim from a good one if it's encrypted, so
+  one could block a group for good. In an order, readers skip it.
+- A rule for ties by `published` and `id` alone. It needs no relay, but the
+  winner may arrive last, so everyone has to be ready to undo, and backdating
+  wins.
 
 ### Clients say what they can check
 

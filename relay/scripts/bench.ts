@@ -126,6 +126,7 @@ time('full text, 20', () => store.page({ where: { $text: 'lattice falcon' }, lim
 time('full text, best first, 20', () => store.page({ where: { kind: KIND.statement, $text: 'lattice falcon coffee' }, sort: { 'meta.score': -1 }, limit: 20 }), 5);
 time('statements without a topic: read in order, checked one by one, 50', () => store.page({ where: { kind: KIND.statement, 'body.topics': { $nin: ['ankh', 'nostr', 'relay'] } }, limit: 50 }));
 time('records with more than 600 bytes, 50', () => store.page({ where: { kind: KIND.statement, 'meta.bytes': { $gt: 1_250 } }, limit: 50 }));
+time('statements since halfway, in the order they arrived, 100', () => store.page({ where: { kind: KIND.statement, 'meta.received': { $gt: timestamp(T0 + 1e12 + N / 2) } }, sort: { 'meta.received': 1 }, limit: 100 }));
 let after: string | undefined;
 time('the next page of the latest statements, 100 deep', () => {
   const p = store.page({ where: { kind: KIND.statement }, limit: 100 }, after ? { after } : {});

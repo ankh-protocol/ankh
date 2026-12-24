@@ -51,10 +51,13 @@ export interface Backend {
   get(id: string): Row | undefined;
   /** When the backend took a record: its `meta.received` (05 §2.2). */
   received(id: string): string | undefined;
+  /** The latest `received` it was ever given, even if that record is gone. */
+  lastReceived(): string | undefined;
   /** Every version held at an address. */
   versions(address: string): AnkhRecord[];
   /**
-   * Keep a record. `index` is what its kind indexes, as far as the store
+   * Keep a record. `received` is later than every one before it, so it orders
+   * records as `seq` does (05 §2.2). `index` is what its kind indexes, as far as the store
    * supports its modes (05 §2.4), and `indexed` the part of its body that its
    * kind's types name (04 §3.4), where the values to index are. `deletes` is
    * what it deletes: its `meta.deletes` (05 §2.2). `deleters` is who may
@@ -158,6 +161,7 @@ export class MemoryBackend implements Backend {
   private readonly steps = new Map<string, number>();
   private readonly definitions = new Map<string, Definition>();
   private seq = 0;
+  private latest: string | undefined;
 
   get(id: string): Row | undefined {
     return this.records.get(id);
@@ -165,6 +169,10 @@ export class MemoryBackend implements Backend {
 
   received(id: string): string | undefined {
     return this.receivedAt.get(id);
+  }
+
+  lastReceived(): string | undefined {
+    return this.latest;
   }
 
   versions(address: string): AnkhRecord[] {
@@ -177,6 +185,7 @@ export class MemoryBackend implements Backend {
     if (deletes.length > 0) this.deletions.add(e.id);
     this.records.set(e.id, { record: e, seq: ++this.seq });
     this.receivedAt.set(e.id, received);
+    this.latest = received;
     if (!isAddressable(e)) return;
     const address = addressOf(e);
     const set = this.addresses.get(address) ?? new Set();

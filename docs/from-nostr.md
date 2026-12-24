@@ -240,7 +240,7 @@ One canonical URL form, so CDNs cache shared answers
 | `ids`, `authors`, `kinds` | `id`, `author`, `kind` with `$in` |
 | `#t`, `#p`, `#e` | `body.topics`, `body.mentions`, `body.parent` or `body.ancestors` |
 | `#d` | `slot` |
-| `since`, `until` | `published` with `$gte`, `$lte` |
+| `since`, `until` | `published` with `$gte`, `$lte`; for what a relay got since, `meta.received` |
 | `search` | `$text`, `meta.score` |
 | `pow:` | `meta.work` |
 | (none) | `meta.bytes`, `accept`, `fields` |

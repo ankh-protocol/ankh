@@ -647,13 +647,24 @@ export class Store {
     return Object.values(this.deletedBy(e)).some((names) => names.length > 0);
   }
 
+  /**
+   * The next record's `meta.received` (05 §2.2): the time, or 1 ms after the
+   * last one given if the clock isn't past it, so that a record always comes
+   * after every one stored, and perhaps read, before it.
+   */
+  private arrival(): string {
+    const now = timestamp(this.now());
+    const last = this.backend.lastReceived();
+    return last === undefined || last < now ? now : timestamp(Date.parse(last) + 1);
+  }
+
   /** Keep a record, then delete what it deletes. */
   private keep(e: AnkhRecord): Stored {
     const deleted = this.deletedBy(e);
     const deletes = [...deleted.ids, ...deleted.addresses, ...deleted.identities];
     const d = this.definition(e.kind);
     const deleters = this.deletersOf(e).filter((who) => who !== e.author);
-    this.backend.insert(e, timestamp(this.now()), this.indexOf(e), this.indexedView(e).body, deletes, deleters, d ? stepOf(d, e.body) : 0);
+    this.backend.insert(e, this.arrival(), this.indexOf(e), this.indexedView(e).body, deletes, deleters, d ? stepOf(d, e.body) : 0);
     if (deletes.length > 0) this.applyDeletion(e, deleted);
     return { ok: true };
   }
@@ -907,9 +918,21 @@ export class Store {
     return this.admitsLive(e, x.read);
   }
 
-  /** The first records a prepared query matches, whole, for a stream (05 §2.5). */
+  /**
+   * The first records a prepared query matches, whole, for a stream (05 §2.5).
+   * It has no cursor to go on from, so unlike a page it can't be cut short: it
+   * reads on, up to `maxRead.set` records, and is refused past that.
+   */
   first(r: Read, limit: number): AnkhRecord[] {
-    return this.readPage(r, limit, undefined).rows.map((row) => row.record);
+    const out: AnkhRecord[] = [];
+    let after: Position | undefined;
+    for (let read = 0; ; read += this.maxRead.page) {
+      if (read > this.maxRead.set) fail('unsupported', 'the query reads more records than this relay reads for one answer; narrow it');
+      const { rows, next } = this.readPage(r, limit - out.length, after);
+      for (const row of rows) out.push(row.record);
+      if (next === undefined || out.length >= limit) return out;
+      after = next;
+    }
   }
 
   /**
