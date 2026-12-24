@@ -349,6 +349,7 @@ One interface for browser, Unix socket, Android and relays ([07](../spec/07-sign
 - [x] Signers may hold the root: `issue` and `revoke`, always asking ([07 §2.5](../spec/07-signers.md#25-issue-and-revoke)).
 - [x] HKDF per client from a shared derivation key ([07 §2.4](../spec/07-signers.md#24-derive)).
 - [x] What people keep for themselves: clients encrypt it, `decrypt` opens it, allowed by kind ([07 §2.6](../spec/07-signers.md#26-decrypt), [rationale](rationale.md#encrypted-fields-have-a-schema)).
+- [x] Finding the definitions of kinds only published sealed: in `kind-info` ([04 §7.2](../spec/04-records.md#72-kind-information)).
 - [x] Opening wraps: `decrypt` opens any `sealed` field, allowed by the kind of the record inside; clients seal, which takes no secret ([07 §2.6](../spec/07-signers.md#26-decrypt), [06 §2.1](../spec/06-encryption.md#21-sealed-fields), [rationale](rationale.md#sealed-fields-are-typed)).
 - [ ] Definitions in `ankh+connect:` URIs, which are too short for them ([07 §8.1](../spec/07-signers.md#81-pairing-uris)): fetch them from the channel's relays?
 - [ ] Scope fields for more kinds: NIP-98 and Blossom replacements ([07 §2.3](../spec/07-signers.md#23-sign)).

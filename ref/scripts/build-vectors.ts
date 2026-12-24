@@ -1001,6 +1001,7 @@ function keyVectors() {
         slot: K.profile,
         body: {
           title: 'Profile',
+          definition: canonical(VECTOR_DEFINITIONS.profile),
           summary: 'Who an identity is: a name, pictures and a bio.',
           fields: { name: 'The name to show.', avatar: 'A square picture.', banner: 'A wide picture.', content: 'A bio.' },
           status: 'active',

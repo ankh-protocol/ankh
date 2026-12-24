@@ -798,7 +798,9 @@ ETag: "bafkreigbjg7rq4kun5ssmz3tzmq67fhf7od3yq5slfxyienjq7hcqapty4"
   passing the record on takes them.
 
 Anyone may fetch a definition from any relay or IPFS gateway
-(`/ipfs/<kind>`) and check its hash.
+(`/ipfs/<kind>`) and check its hash. Relays don't learn the kinds of records
+that are only sealed in others: a `kind-info` record may hold their definitions
+([04 §7.2](04-records.md#72-kind-information)).
 
 ### 6.2 Refusing kinds
 

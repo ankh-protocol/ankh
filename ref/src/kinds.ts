@@ -405,6 +405,7 @@ export const KIND_INFO_DEFINITION: Definition = {
     summary: { type: 'string', max: 1000, index: ['text'] },
     content: { type: 'string', index: ['text'] },
     fields: { type: 'map', of: { type: 'string' } },
+    definition: { type: 'string', max: 65536 },
     status: { type: 'string', values: ['active', 'deprecated'], index: ['exact'] },
     replaces: { type: 'array', of: { type: 'cid' }, unique: true, index: ['exact'] },
     replacedBy: { type: 'array', of: { type: 'cid' }, unique: true, index: ['exact'] },

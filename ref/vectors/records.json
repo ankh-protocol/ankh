@@ -13,7 +13,7 @@
     "listing": "bafkreig22q7gwccu7k5ujjjvvko3jdnb73towox35szs2mrdxksonotxgy",
     "card": "bafkreiae4ogsmwwqbtduvshvl7dkitiddczytjhbeaqng6gksv4qu54lfy",
     "correction": "bafkreibczchdgfrlkdljrktjcdiohkbk3ikoyt56b2miduevn54sfhxrcu",
-    "kind-info": "bafkreidqvsoe2u4jblymqv46rs7detwrqysi6yzqulzu3gbltoki2zivjq",
+    "kind-info": "bafkreigpz6izu3ygdmfobumbsrtwo22gbezmmmluqnjnkaw4qxfu26tda4",
     "payment-methods": "bafkreifo5usjyfok76e4bixrugwr7wkzcvygp5wz2nxnghpgqujg3j35wm",
     "encryption-key": "bafkreifxboc2vun7f4ss545kwompozxaytxrcullkd76hqtylcezvr2t5y",
     "channel-message": "bafkreia5ui6tp5qvov6r3fffrpqamtjdzfskmdgwfty7h6bxjps5wwf7ny",
@@ -3136,15 +3136,16 @@
     {
       "name": "kind information for profiles, its slot the profile kind: valid",
       "record": {
-        "id": "bafkreibwkfztucwgkot72hv4ldcvoreei7kcar4ixeohopwntfmout2umi",
+        "id": "bafkreifaklpxrwqo4crmellf25el6wurf6fnkgy5ah76gdy4vhyp2gzua4",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
         "key": "bafkreifconqyj7jpjjy2b3hx4ikg2f54nlegv45fhlud6jnfz66zpokmfy",
-        "kind": "bafkreidqvsoe2u4jblymqv46rs7detwrqysi6yzqulzu3gbltoki2zivjq",
+        "kind": "bafkreigpz6izu3ygdmfobumbsrtwo22gbezmmmluqnjnkaw4qxfu26tda4",
         "published": "2025-12-07T00:11:10.000Z",
         "updated": "2025-12-07T00:11:10.000Z",
         "slot": "bafkreibkanvwoh4rt4vjq2pqjtfzz7xd2viyeuktkubpliksvqwdwe7buu",
         "body": {
           "title": "Profile",
+          "definition": "{\"fields\":{\"avatar\":{\"to\":\"avatar\",\"type\":\"ref\"},\"banner\":{\"to\":\"image\",\"type\":\"ref\"},\"bot\":{\"type\":\"boolean\"},\"content\":{\"index\":[\"text\"],\"max\":10000,\"type\":\"string\"},\"name\":{\"index\":[\"prefix\",\"text\"],\"max\":256,\"type\":\"string\"},\"website\":{\"max\":2048,\"type\":\"url\"}},\"name\":\"profile\",\"slot\":{\"max\":0,\"type\":\"string\"},\"storage\":\"addressable\",\"types\":{\"avatar\":{\"fields\":{\"alt\":{\"max\":4000,\"type\":\"string\"},\"cid\":{\"type\":\"cid\"},\"height\":{\"min\":1,\"type\":\"integer\"},\"size\":{\"max\":131072,\"min\":1,\"type\":\"integer\"},\"thumbhash\":{\"max\":48,\"min\":23,\"type\":\"base64url\"},\"type\":{\"max\":64,\"pattern\":\"image/[a-z0-9.+\\\\-]+\",\"type\":\"string\"},\"url\":{\"max\":2048,\"type\":\"url\"},\"width\":{\"min\":1,\"type\":\"integer\"}},\"required\":[\"url\",\"type\",\"cid\",\"size\",\"width\",\"height\",\"thumbhash\"],\"type\":\"object\"},\"image\":{\"fields\":{\"alt\":{\"max\":4000,\"type\":\"string\"},\"cid\":{\"type\":\"cid\"},\"full\":{\"fields\":{\"cid\":{\"type\":\"cid\"},\"height\":{\"min\":1,\"type\":\"integer\"},\"size\":{\"min\":1,\"type\":\"integer\"},\"type\":{\"max\":64,\"pattern\":\"image/[a-z0-9.+\\\\-]+\",\"type\":\"string\"},\"url\":{\"max\":2048,\"type\":\"url\"},\"width\":{\"min\":1,\"type\":\"integer\"}},\"required\":[\"url\",\"type\",\"cid\",\"size\",\"width\",\"height\"],\"type\":\"object\"},\"height\":{\"min\":1,\"type\":\"integer\"},\"size\":{\"max\":524288,\"min\":1,\"type\":\"integer\"},\"thumbhash\":{\"max\":48,\"min\":23,\"type\":\"base64url\"},\"type\":{\"max\":64,\"pattern\":\"image/[a-z0-9.+\\\\-]+\",\"type\":\"string\"},\"url\":{\"max\":2048,\"type\":\"url\"},\"width\":{\"min\":1,\"type\":\"integer\"}},\"required\":[\"url\",\"type\",\"cid\",\"size\",\"width\",\"height\",\"thumbhash\"],\"type\":\"object\"}}}",
           "summary": "Who an identity is: a name, pictures and a bio.",
           "fields": {
             "name": "The name to show.",
@@ -3155,7 +3156,7 @@
           "status": "active",
           "fallback": "content"
         },
-        "sig": "OUW1X1I7PZlgj2ctk4TBaW0duOGHTrfPpiu2AmihB1txKUQXTVkqnHnxJTAifGGYudZyBAyix5JIjetm2uUy7js0j8tIsrX2YpYYW2QrMZdHSQr8kSsa2IWzjgJwLrz2EwYTDW64rKILPd4Lp8zTSNulFzpRUnX0pdk8KENNK7lC1fVF5Mx1myn_N6in5SRt3tfLEBn_Rtbo6zFY4jalW61qF8n8YchuU4BU20XtRbwq2aaBz0TQJImAK8qiGcWk0xlfJa5e331hGcyCSaDwcMvkyiTNNxSC-pNC5xGy7TBTTJSM2-_Ij17M-kAaPLNY0VdFj1b9ux-OIxSS87DXHRoNvU5Y3V8F6psm37V7veWQPz5VTL7zzE8eoWGLaQtLUlljCYX6UIzSI660i_ke9kzr0usX_iyf-v0fmxT9JcJsJKoKLklkGeDHpzDWJTbJdFFndw20blNEDItAM6yWMgBsoqUSwpDe8gj5itIaSfvdfIFW_tiOC5M5rUA6DT-64o3oGiy7IVZ1046HkwLFaLh5NCM9wJHYX9Q8nU11OkE7uSo2iXuyUBEWCG2JXD2tVv0dXGf6PSFjX94GoeKFJalE0ZOPIaJF8pGShUjBGRR5x0sdyhb1dM0PerPCNXiNVbYWysazsFTWGuEh6xW-BOVTSXUatNBYeToOGj-oMwvmOeiV7rlMoviFpmyivpNOf7WscxvOWEZpZZXwybHzsubWZMOS2DFImQaiKAzlT7PeSCvSGHYfOSwqPHE8P5GIig8joMTYQ91ijihmhV56sGVr72bde2bN58Zj1GScHm0L26T38v99wkSlrN3nAYi7FnlMOnVK8CNKxCEPfEzq6Ozc0iObW2B5k4KL7nnECiqNIAAAAAAAAAAA"
+        "sig": "OZVrFclGbK-0cj2B4Jp7GPXC19LJmbP2zFGtBa-9U_jOXRJtcu87DCIOUd2UzY4hmTZRvYWofY0mP5Ef2nohX44MDfbNK79LA5zox40mCYlJPbgUkSQTyewfA3RaZ23m5e0ndEhL-wIwRTfdnPTK8h4t6WmkONM2u3uwZDLQGRMaRhhvbFUuYxSYA-VxzJWoFelVJqpqDYGzNQrUdmfloFuWrvtRO_vcbxONaRdkJ7opzI6VnGUw0PXHpRIhDw8z0cDPS5U2GGlivOwotInDK0v6LLCiP1Tatn8_U2l0Uj32wRK5KHY7JhNa7K2Igr2Tk8ihRt4FT4zOEj-XdZtz1HJW7PSSGbZKCwGYcacEzZanNijDhd1GvnSoMSBQUcmupiS0cCPLGLBBFP7H8k_KUrEPx0mCdG8PW0bz_W0bQqCpN671wT2n0Nq7dpT4bFXO8W-7Vi-GUTiJa9Tjn5hjCSMZjCxtSwtXQ3BGep40T9sz8i3fzNoViX4VbDVulIe8zXsKnj2UHrxpt9nmNOxrk6rXpxldnqzic6f8UorItCUer4XM6I26DR8OY9eMtbCnhmF0Zt-Fnl-tcW_q_VJt_-OTeB6GBHFelX6Mu_uyhEI5amrmm_lFIXWOGtqKZZibYfyaK_kwz0NmJ0KmlKc-xzvQ5yjRdh5bXya7tDcj17tOp2x6ym4ZtbObmEf5vS5s2VD0t4rlap0T48x3MxzE2xW_isLQKD_d7OlCSSYttO3WNY_v2zccXOxTip42HZ9hYSPfunFZSTEMTTBqPK2kY8WOsRcYiDJUZJj2XVTozniJRu291lCUA6DKlLtq5ppmZhCUmKJDNPN-0hehtSKnE1jWpRxrVi2d97O5WioAAAAAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": true,

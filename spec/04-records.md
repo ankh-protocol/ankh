@@ -884,7 +884,7 @@ A deletion that names an identity deletes these, if `published` ≤ its own:
 | `member` | `bafkreibwpjtwmwxha46kutq74bsx5ycb4ywd6fx7vi6ntrdi6eobk46gj4` | addressable, the member's identity | [10 §3](10-spaces.md#3-members) |
 | `profile` | `bafkreibkanvwoh4rt4vjq2pqjtfzz7xd2viyeuktkubpliksvqwdwe7buu` | addressable, `""` | §7.1 |
 | `payment-methods` | `bafkreifo5usjyfok76e4bixrugwr7wkzcvygp5wz2nxnghpgqujg3j35wm` | addressable, `""` | §7.4 |
-| `kind-info` | `bafkreidqvsoe2u4jblymqv46rs7detwrqysi6yzqulzu3gbltoki2zivjq` | addressable, the kind it describes | §7.2 |
+| `kind-info` | `bafkreigpz6izu3ygdmfobumbsrtwo22gbezmmmluqnjnkaw4qxfu26tda4` | addressable, the kind it describes | §7.2 |
 | `encryption-key` | `bafkreifxboc2vun7f4ss545kwompozxaytxrcullkd76hqtylcezvr2t5y` | addressable, `D` of the key | [06 §1](06-encryption.md#1-encryption-keys) |
 | `channel-message` | `bafkreia5ui6tp5qvov6r3fffrpqamtjdzfskmdgwfty7h6bxjps5wwf7ny` | regular | [09 §2](09-channels.md#2-the-channel-message-kind) |
 | `wrap` | `bafkreiaivlemoikcwsjtzklxnworfh5fefgq3inr4pq7egugumpxaupd3i` | regular, by nobody | [06 §3](06-encryption.md#3-wraps) |
@@ -963,7 +963,12 @@ author is in their payment methods (§7.4), so a profile stays small.
 
 ### 7.2 Kind information
 
-Docs for a kind, slot = the kind's id. `fallback` names the body field to
+Docs for a kind, slot = the kind's id. `definition` is its definition, in
+canonical form ([01 §1](01-encoding.md#1-json-and-canonical-form)), as a string.
+It's how to find those of kinds that relays never hold a record of, such as
+ones only published sealed ([06 §2.1](06-encryption.md#21-sealed-fields)), and
+SHOULD be given for them. Whoever uses it MUST check that its CID is the slot,
+and otherwise ignore it; relays don't check. `fallback` names the body field to
 show for unknown kinds; `replacedBy` names successors. Anyone may publish
 one. Find kinds by searching them:
 `{"where": {"kind": <kind-info>, "body.title": {"$prefix": "Post"}}}`.
@@ -994,6 +999,7 @@ one. Find kinds by searching them:
     "summary": { "type": "string", "max": 1000, "index": ["text"] },
     "content": { "type": "string", "index": ["text"] },
     "fields": { "type": "map", "of": { "type": "string" } },
+    "definition": { "type": "string", "max": 65536 },
     "status": { "type": "string", "values": ["active", "deprecated"], "index": ["exact"] },
     "replaces": { "type": "array", "of": { "type": "cid" }, "unique": true, "index": ["exact"] },
     "replacedBy": { "type": "array", "of": { "type": "cid" }, "unique": true, "index": ["exact"] },

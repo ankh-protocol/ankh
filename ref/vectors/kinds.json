@@ -572,6 +572,10 @@
               "type": "string"
             }
           },
+          "definition": {
+            "type": "string",
+            "max": 65536
+          },
           "status": {
             "type": "string",
             "values": [
@@ -620,7 +624,7 @@
           }
         }
       },
-      "id": "bafkreidqvsoe2u4jblymqv46rs7detwrqysi6yzqulzu3gbltoki2zivjq",
+      "id": "bafkreigpz6izu3ygdmfobumbsrtwo22gbezmmmluqnjnkaw4qxfu26tda4",
       "indexes": {
         "title": [
           "prefix",

@@ -259,6 +259,11 @@ Rejected:
 - Signing a definition did nothing, since its hash proves it. Signed `def`
   records tied kinds to keys and needed special rules.
 - The bytes never change, so they can be cached forever.
+- Relays never see records sealed in others, so they don't learn their kinds.
+  A `kind-info` record can hold a definition for people to find
+  ([04 §7.2](../spec/04-records.md#72-kind-information)). Its hash proves it,
+  whoever published it, so it needs no rule of relays'. As a string, as
+  definitions nest deeper than bodies may.
 
 Rejected: `def` records, and `/ipfs/`. No IPFS node fetches from relays, the
 path can't say the bytes are a definition.
