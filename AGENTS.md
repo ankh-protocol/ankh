@@ -36,7 +36,7 @@ invalid) is part of the design, and worth getting right now.
 | `spec/` | The specification, 01 to 11. It's the authority: where code disagrees with it, one of them is a bug. |
 | `docs/rationale.md` | Why each choice was made, and what was rejected |
 | `docs/from-nostr.md` | Ankh explained to those who know Nostr |
-| `docs/todo.md` | What's open and what's done |
+| `docs/todo.md` | What's open, and only that |
 | `ref/` | Reference implementation in TypeScript: the rules, and the test vectors |
 | `relay/` | A relay: `ref/`'s rules over HTTP, in SQLite |
 | `site/` | The website, built from the Markdown and the vectors |
@@ -58,8 +58,8 @@ A change to the protocol is one commit that leaves everything agreeing:
    the vectors cover changed.
 4. **`relay/`**: whatever the change touches.
 5. **`docs/`**: the rationale for the new choice, replacing the old one's;
-   `from-nostr.md` if it covers it; `todo.md`, ticking what's done and adding
-   what's now open.
+   `from-nostr.md` if it covers it; `todo.md`, removing what's settled
+   and adding what's now open.
 6. **`README.md`**: if its summary or examples changed.
 
 ## Checks

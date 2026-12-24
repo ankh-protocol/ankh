@@ -504,10 +504,10 @@ author is `payment-methods`, a list of URIs**
   wallets already open. `payto:` (RFC 8905) wraps them in a scheme few
   wallets know; one `lightning` field knows only one network.
 - One `website`, not a list of links: accounts elsewhere want verifying,
-  which isn't designed yet ([to do](todo.md#profiles)).
+  which isn't designed yet ([to do](todo.md#names)).
 
 Rejected for now: a name on a domain (NIP-05's), until it's decided which
-web standard names an identity ([to do](todo.md#profiles)).
+web standard names an identity ([to do](todo.md#names)).
 
 ### Media are images, videos, sounds and files
 
@@ -1128,7 +1128,7 @@ encryption, private member lists.
 | Records live | each member's PDS | the space's relays |
 | Who decides reads | short-lived credentials | relays, from member records |
 | Writes | anyone; the authority filters | non-writers refused |
-| Deniability | MAC, unsigned | signed; leaks are provable ([to-do](todo.md#spaces)) |
+| Deniability | MAC, unsigned | signed; leaks are provable ([10 §8](../spec/10-spaces.md#8-what-spaces-dont-protect)) |
 | Apps | by space type | limited keys, signer permissions |
 
 ### Encryption is a hybrid
@@ -1269,7 +1269,7 @@ wrap are one** ([06 §3](../spec/06-encryption.md#3-wraps)).
   any record is. A reader knows who sent it; so can anyone they show it to,
   as in spaces. Authentication that can't be shown to others needs both
   sides' keys in the encryption, which a KEM alone can't do without an
-  exchange ([to do](todo.md#direct-messages-and-giftwraps)).
+  exchange.
 - One wrap per reader, each sealed alone, as in NIP-59: readers don't see
   each other's wraps, and a relay can't tell they carry one record. One
   record with a ciphertext per reader would be smaller and tell how many.

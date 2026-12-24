@@ -12,7 +12,7 @@ server, and opens with a secret that the record naming it holds.
 > **Status:** sealing (§2) is used by channels
 > ([09 §4](09-channels.md#4-encryption)), remote signers and wraps (§3), which
 > carry private messages (§4). Groups:
-> [to do](../docs/todo.md#direct-messages-and-giftwraps).
+> [to do](../docs/todo.md#messages).
 
 ## 1. Encryption keys
 
@@ -61,7 +61,7 @@ they're sealed to (§2), as a key record's slot is for signing keys
 - `revoked`: don't encrypt to it. `compromised`: someone else may have its
   decapsulation key, and read what was sealed to it.
 - All the identity's devices share the decapsulation keys
-  ([to do](../docs/todo.md#encryption-keys)).
+  ([to do](../docs/todo.md#messages)).
 
 **Which to use:** an identity's **current** key is the one with the latest
 `published`, the default order:
@@ -294,8 +294,7 @@ id, not that it was a wrap. The sender can't take one back.
 - Who receives, when, what kind of record, and about how much; which of their
   keys it's sealed to; and from which identity and network address the wrap
   was sent.
-- The record inside is signed: a reader can show anyone that its author wrote it
-  ([to do](../docs/todo.md#direct-messages-and-giftwraps)).
+- The record inside is signed: a reader can show anyone that its author wrote it.
 - A decapsulation key, once leaked, opens every wrap sealed to it (§1).
 
 Each wrap is sealed alone, so readers learn of each other only from the
@@ -440,7 +439,7 @@ message it answers, `ankh:<author>/<id>`
 - Media are as in posts ([08 §3](08-conventions.md#3-media)), but every file is
   encrypted (§5): one without a `secret` makes the message invalid.
 - No edits or deletions yet
-  ([to do](../docs/todo.md#direct-messages-and-giftwraps)).
+  ([to do](../docs/todo.md#messages)).
 
 ## 5. Encrypted files
 

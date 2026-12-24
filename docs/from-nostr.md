@@ -273,7 +273,7 @@ The root signs only **key records**
 | leaked nsec | revoke as `compromised` ([03 §5](../spec/03-keys.md#5-what-relays-and-clients-do)) |
 | NIP-26 | limited keys, `allow` ([03 §1.1](../spec/03-keys.md#11-limited-keys)) |
 | `pubkey` | key record, fetched once ([05 §3](../spec/05-relays.md#3-keys)) or with `keys` ([05 §3.1](../spec/05-relays.md#31-keys-with-a-page)) |
-| NIP-05 | none yet ([to do](todo.md#profiles)) |
+| NIP-05 | none yet ([to do](todo.md#names)) |
 
 ### Signers
 
@@ -298,7 +298,7 @@ One interface, four transports ([07](../spec/07-signers.md)):
 | NIP-04, NIP-44 to others | X-Wing (ML-KEM-768 with X25519) sealing ([06 §2](../spec/06-encryption.md#2-sealing)) |
 | NIP-59 gift wrap (kind 1059) | `wrap` by `did:null:null`, unsigned ([06 §3](../spec/06-encryption.md#3-wraps)), or any kind with a `sealed` field ([06 §2.1](../spec/06-encryption.md#21-sealed-fields)) |
 | NIP-59 seal (kind 13) | none: sealing needs no sender key, so the wrap is the seal |
-| NIP-59 rumor | the record a wrap carries, signed: not deniable ([to do](todo.md#direct-messages-and-giftwraps)) |
+| NIP-59 rumor | the record a wrap carries, signed: not deniable ([06 §3](../spec/06-encryption.md#3-wraps)) |
 | NIP-17 kind 14 | `message` ([06 §4](../spec/06-encryption.md#4-messages)) |
 | NIP-17 kind 15 | a `message` with `media`, its text and files together, each with a `secret` ([06 §5](../spec/06-encryption.md#5-encrypted-files)): `file-type` as `type`, `x` as a `cid`. `encryption-algorithm`, `decryption-key` and `decryption-nonce` are all in `secret`; `ox` is dropped. Files are encrypted in chunks, not whole by AES-GCM, so a bridge decrypts and encrypts them again. Posts can have them too |
 | `p` tag on a wrap | `to` |
@@ -308,7 +308,7 @@ One interface, four transports ([07](../spec/07-signers.md)):
 | recipient deletes a wrap | `deleters` `["body.to"]` ([04 §6](../spec/04-records.md#6-deletion)) |
 | NIP-42 AUTH to read wraps | `readers` ([05 §2.8](../spec/05-relays.md#28-readers)) |
 | kind 10050 inbox relays | not yet ([to do](todo.md#finding-where-people-publish)) |
-| Marmot | post-quantum MLS, not yet ([to do](todo.md#direct-messages-and-giftwraps)) |
+| Marmot | post-quantum MLS, not yet ([to do](todo.md#messages)) |
 
 A wrap is one layer, not two, and carries no key or signature: about 4.7 KB
 for a short message, against about 17 KB with a throwaway identity
@@ -331,8 +331,8 @@ enforce it; outsiders can't see it exists.
 
 ## Not there yet
 
-- Relay-hint links ([to do](todo.md#identities-and-keys-as-dids))
+- Relay-hint links ([to do](todo.md#finding-where-people-publish))
 - Outbox discovery ([to do](todo.md#finding-where-people-publish))
 - Media uploads ([to do](todo.md#media-uploads))
-- NIP-05 names ([to do](todo.md#profiles))
+- NIP-05 names ([to do](todo.md#names))
 - Zaps, wallets
