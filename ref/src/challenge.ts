@@ -27,7 +27,7 @@ export interface UrlChallenge {
 }
 
 /** What a `url` challenge answers as JSON (05 §4.1). */
-export type ChallengeStatus = 'pending' | 'done' | 'expired';
+export type ChallengeStatus = { status: 'pending'; expires: string; description?: string } | { status: 'done' | 'expired' };
 
 /** What is being asked of: a record being published, or the auth record of a request (05 §4). */
 export interface Asking {
@@ -58,12 +58,14 @@ export interface GatekeeperOptions {
   /**
    * Offer a `url` challenge alongside work: at `base` and a token, open for
    * `lifetime` milliseconds, letting its identity through for `grant`
-   * milliseconds once done.
+   * milliseconds once done. In the last `early` milliseconds of that, at
+   * most half of it, the identity is offered another.
    */
   url?: {
     base: string;
     lifetime: number;
     grant: number;
+    early?: number;
     description?: string;
   };
   /** The most bits load may add (05 §4.3). 8 by default. */
@@ -93,6 +95,8 @@ export class Gatekeeper implements Gate {
   readonly options: GatekeeperOptions;
   /** Open `url` challenges, by token. */
   private readonly open = new Map<string, Open>();
+  /** The token of the last one made for each identity. */
+  private readonly latest = new Map<string, string>();
   /** Identities let through, until when. */
   private readonly grants = new Map<string, number>();
   /** The bits asked of each identity for each kind in the last 10 minutes, and when (05 §4.3). */
@@ -171,15 +175,26 @@ export class Gatekeeper implements Gate {
     return false;
   }
 
+  /**
+   * The URL of a challenge to offer an identity with an answer that went
+   * through, as `Ankh-Challenge`, if what lets it through is about to end
+   * (05 §4.1).
+   */
+  offer(author: string): string | undefined {
+    const u = this.options.url;
+    if (!u?.early || !this.granted(author)) return undefined;
+    if (this.grants.get(author)! - this.now() > Math.min(u.early, u.grant / 2)) return undefined;
+    return this.issue(author).url;
+  }
+
   /** A `url` challenge for an identity: the one it has open, or a new one. */
   issue(author: string): UrlChallenge {
     const u = this.options.url!;
     const now = this.now();
+    const last = this.open.get(this.latest.get(author) ?? '');
+    // A page needs time left to finish it.
+    if (last && !last.done && last.expires - now > u.lifetime / 2) return last.challenge;
     this.sweep();
-    for (const o of this.open.values()) {
-      // A page needs time left to finish it.
-      if (o.author === author && !o.done && o.expires - now > u.lifetime / 2) return o.challenge;
-    }
     const token = b32.encode(crypto.getRandomValues(new Uint8Array(16)));
     const expires = now + u.lifetime;
     const challenge: UrlChallenge = {
@@ -189,32 +204,39 @@ export class Gatekeeper implements Gate {
       ...(u.description === undefined ? {} : { description: u.description }),
     };
     this.open.set(token, { author, expires, done: false, challenge });
+    this.latest.set(author, token);
     return challenge;
   }
 
   /** What a `url` challenge's URL answers as JSON (05 §4.1). A token never made, or forgotten, has expired. */
   status(token: string): ChallengeStatus {
     const o = this.open.get(token);
-    if (!o || o.expires <= this.now()) return 'expired';
-    return o.done ? 'done' : 'pending';
+    if (!o || o.expires <= this.now()) return { status: 'expired' };
+    if (o.done) return { status: 'done' };
+    const { expires, description } = o.challenge;
+    return { status: 'pending', expires, ...(description === undefined ? {} : { description }) };
   }
 
-  /** The page was finished: let its identity through. False if the challenge has expired. */
+  /** The page was finished: let its identity through, for longer if it already is. False if the challenge has expired. */
   complete(token: string): boolean {
     const o = this.open.get(token);
     const now = this.now();
     if (!o || o.expires <= now) return false;
     if (o.done) return true;
     o.done = true;
-    o.expires = now + this.options.url!.grant;
-    this.grants.set(o.author, Math.max(o.expires, this.grants.get(o.author) ?? 0));
+    o.expires = Math.max(now, this.grants.get(o.author) ?? 0) + this.options.url!.grant;
+    this.grants.set(o.author, o.expires);
     return true;
   }
 
   /** Forget expired challenges and grants. */
   private sweep(): void {
     const now = this.now();
-    for (const [token, o] of this.open) if (o.expires <= now) this.open.delete(token);
+    for (const [token, o] of this.open) {
+      if (o.expires > now) continue;
+      this.open.delete(token);
+      if (this.latest.get(o.author) === token) this.latest.delete(o.author);
+    }
     for (const [author, until] of this.grants) if (until <= now) this.grants.delete(author);
   }
 }

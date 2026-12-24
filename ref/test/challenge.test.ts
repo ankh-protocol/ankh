@@ -85,11 +85,11 @@ test('a url challenge is offered beside work; once its page is done, the identit
   // Asked again, it offers the same page.
   const again = s.publish(cheap(ida, 12, 'cheap again'));
   assert.ok(!again.ok && again.code === 'challenge-required' && again.challenges[1]!.type === 'url' && again.challenges[1]!.url === url.url);
-  assert.equal(gate.status(token), 'pending');
-  assert.equal(gate.status('aaaaaaaaaaaaaaaaaaaaaaaaaa'), 'expired', 'one never made has expired');
+  assert.deepEqual(gate.status(token), { status: 'pending', expires: url.expires, description: 'An hour' });
+  assert.deepEqual(gate.status('aaaaaaaaaaaaaaaaaaaaaaaaaa'), { status: 'expired' }, 'one never made has expired');
   now += MINUTE;
   assert.ok(gate.complete(token));
-  assert.equal(gate.status(token), 'done');
+  assert.deepEqual(gate.status(token), { status: 'done' });
   assert.deepEqual(s.publish(lazy), { ok: true });
   assert.deepEqual(publishResponse(lazy.id, refused).body, { error: 'challenge-required', message: 'this relay asks for 12 bits of work', challenges: [work, url] });
   // Finishing it again gives nothing more.
@@ -97,10 +97,40 @@ test('a url challenge is offered beside work; once its page is done, the identit
   assert.ok(gate.complete(token));
   // An hour after it was finished the grant has ended, and the challenge with it.
   now += 30 * MINUTE;
-  assert.equal(gate.status(token), 'expired');
+  assert.deepEqual(gate.status(token), { status: 'expired' });
   assert.ok(!gate.complete(token));
   const late = s.publish(cheap(ida, 12, 'late'));
   assert.ok(!late.ok && late.code === 'challenge-required');
+});
+
+test('an identity let through is offered another url challenge before that ends, and meeting it adds to what it has left (05 §4.1)', () => {
+  let now = T0 + 1_000_000;
+  const gate = new Gatekeeper(() => now, { url: { base: `${RELAY}/challenges`, lifetime: 10 * MINUTE, grant: 60 * MINUTE, early: 15 * MINUTE } });
+  const tokenOf = (url: string) => url.split('/').at(-1)!;
+  assert.equal(gate.offer(ida.identity), undefined, 'it was never asked for one');
+  assert.ok(gate.complete(tokenOf(gate.issue(ida.identity).url)));
+  now += 44 * MINUTE;
+  assert.equal(gate.offer(ida.identity), undefined);
+  now += 12 * MINUTE;
+  const offered = gate.offer(ida.identity)!;
+  assert.equal(gate.offer(ida.identity), offered);
+  assert.equal(gate.offer(jon.identity), undefined);
+  // What let it through ends first: a refusal lists the one offered.
+  now += 4 * MINUTE;
+  assert.equal(gate.offer(ida.identity), undefined);
+  assert.equal(gate.issue(ida.identity).url, offered);
+  assert.ok(gate.complete(tokenOf(offered)));
+  // Met with 10 minutes left, it lasts 70.
+  now += 50 * MINUTE;
+  const next = gate.offer(ida.identity)!;
+  assert.notEqual(next, offered);
+  assert.ok(gate.complete(tokenOf(next)));
+  assert.equal(gate.offer(ida.identity), undefined);
+  now += 70 * MINUTE - 1;
+  assert.ok(gate.granted(ida.identity));
+  assert.deepEqual(gate.status(tokenOf(next)), { status: 'done' });
+  now += 1;
+  assert.ok(!gate.granted(ida.identity));
 });
 
 test('revocations by identities the store knows, and deletions, are never challenged', () => {

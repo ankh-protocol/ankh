@@ -58,7 +58,7 @@ Relays MUST allow cross-origin requests to every endpoint
 ([CORS](https://fetch.spec.whatwg.org/#http-cors-protocol)):
 
 - Every response, errors too: `Access-Control-Allow-Origin: *`,
-  `Access-Control-Expose-Headers: Location, ETag, Retry-After, WWW-Authenticate, Accept-Encoding`.
+  `Access-Control-Expose-Headers: Location, ETag, Retry-After, WWW-Authenticate, Accept-Encoding, Ankh-Challenge`.
 - `OPTIONS` → `204` with `Access-Control-Allow-Origin: *`,
   `Access-Control-Allow-Methods: GET, POST`,
   `Access-Control-Allow-Headers: Authorization, Content-Type, Content-Encoding`,
@@ -789,7 +789,8 @@ A `url` challenge:
   page does so for that identity.
 - Is a page for `Accept: text/html`. For `application/json` it answers
   `{"status": "pending"}`, `"done"` or `"expired"`, with no auth,
-  `Cache-Control: no-store`, `Vary: Accept` and CORS (§1.4).
+  `Cache-Control: no-store`, `Vary: Accept` and CORS (§1.4). While `pending`
+  it has the challenge's `expires`, and its `description` if it has one.
 - Is polled by the client while the page is open: every 2 s, or as
   `Retry-After` says. On `done`, send again; on `expired` or after
   `expires`, send again for a new challenge.
@@ -804,6 +805,24 @@ it challenges again.
   ([03 §4](03-keys.md#4-changing-and-revoking-keys)), and records of kinds
   `deletion` and `homes`. Other kinds that delete ([04 §6](04-records.md#6-deletion)) may carry
   anything, so they are challenged as any record is.
+
+**Offered early:** a relay MAY offer an identity a `url` challenge before it
+would refuse it, as when what let it through is about to end. It puts the
+challenge's URL in a header of a successful answer:
+
+```http
+Ankh-Challenge: https://relay.example.com/challenges/9f3kq2…
+```
+
+- It's for the identity a challenge to that request would be asked of, and
+  only on answers to publishing and to requests with auth. It MUST NOT be on
+  one that shared caches may keep (§1.5).
+- The request went through, and clients MAY ignore the header. One that
+  doesn't gets the URL as JSON for what to tell the user, and opens the page
+  only if they choose to.
+- Meeting it early MUST NOT lose the identity any of what it has left.
+- If the relay refuses the identity while the challenge is open, it SHOULD
+  list that same one, so nobody does it twice.
 
 ### 4.2 Identities for one relay
 

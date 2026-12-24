@@ -49,7 +49,7 @@ const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCode
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Expose-Headers': 'Location, ETag, Retry-After, WWW-Authenticate, Accept-Encoding',
+  'Access-Control-Expose-Headers': 'Location, ETag, Retry-After, WWW-Authenticate, Accept-Encoding, Ankh-Challenge',
 };
 
 const PREFLIGHT = {
@@ -174,7 +174,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   const gate = new Gatekeeper(now, {
     newIdentity: c.challenges.newIdentity,
     extra: (a) => (c.challenges.perAddress && a.record.kind === KEY_KIND && !a.known && a.address !== undefined ? madeFrom(a.address) : 0),
-    url: c.challenges.url ? { base: `${c.url}/challenges`, lifetime: c.challenges.urlLifetime * 1000, grant: c.challenges.grant * 1000 } : undefined,
+    url: c.challenges.url ? { base: `${c.url}/challenges`, lifetime: c.challenges.urlLifetime * 1000, grant: c.challenges.grant * 1000, early: c.challenges.early * 1000 } : undefined,
     maxSurcharge: c.challenges.maxSurcharge,
   });
   /** Requests being handled now, and the most at once since load was last checked (05 §4.3). */
@@ -263,6 +263,12 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     auths.set(header, { author: r.author, expires: Date.parse(r.record.expires!), ...(r.request ? { request: r.request } : {}) });
     use(r.author);
     return r.author;
+  }
+
+  /** The header that offers whoever would be challenged another `url` challenge, if what lets them through is about to end (05 §4.1). */
+  function offer(identity: string | undefined): Record<string, string> {
+    const url = identity === undefined ? undefined : gate.offer(identity);
+    return url === undefined ? {} : { 'Ankh-Challenge': url };
   }
 
   async function readBody(req: IncomingMessage, max: number): Promise<unknown> {
@@ -377,7 +383,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     }
     const id = isObject(input) && typeof input.id === 'string' ? input.id : '';
     const r = publishResponse(id, result);
-    const headers: Record<string, string> = {};
+    const headers: Record<string, string> = result.ok ? offer(author === NOBODY ? viewer : author) : {};
     if (r.status === 201) headers.Location = c.url + queryTarget('/query', { versions: 'all', where: { id } });
     if (r.status === 401) headers['WWW-Authenticate'] = 'Ankh';
     send(req, res, r.status, r.body, headers);
@@ -397,7 +403,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
       maxAge = expires === undefined ? LONG : Math.max(0, Math.min(LONG, Math.floor((Date.parse(expires) - now()) / 1000)));
     }
     // The same URL answers with a stream for Accept: text/event-stream, so caches keep the two apart (05 §1.5).
-    send(req, res, 200, page, { 'Cache-Control': cacheControl(viewer, maxAge, maxAge === 2 ? 30 : 0), Vary: 'Accept, Accept-Encoding' });
+    send(req, res, 200, page, { 'Cache-Control': cacheControl(viewer, maxAge, maxAge === 2 ? 30 : 0), Vary: 'Accept, Accept-Encoding', ...offer(viewer) });
   }
 
   async function count(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
@@ -406,7 +412,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     if (after !== undefined) throw refuse('invalid', 'a count has no pages');
     const t = store.tally(query, c.limits, viewer);
     const body = t.hll ? { count: t.count, hll: hllEncode(t.hll) } : { count: t.count };
-    send(req, res, 200, body, { 'Cache-Control': cacheControl(viewer, 60, 60) });
+    send(req, res, 200, body, { 'Cache-Control': cacheControl(viewer, 60, 60), ...offer(viewer) });
   }
 
   /** A query asked for as a stream (05 §2.5): its stored records, `live`, then new ones as they arrive. */
@@ -424,6 +430,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     const encoding = acceptedEncoding(req.headers['accept-encoding']);
     res.writeHead(200, {
       ...CORS,
+      ...offer(viewer),
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-store',
       'X-Accel-Buffering': 'no',
@@ -521,9 +528,10 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   function challenge(req: IncomingMessage, res: ServerResponse, token: string): void {
     if (!c.challenges.url || !/^[a-z2-7]{1,64}$/.test(token)) throw new Refusal(errorResponse('not-found', 'no such challenge'));
     if (req.method === 'POST') gate.complete(token);
-    const status = gate.status(token);
+    const answer = gate.status(token);
+    const { status } = answer;
     if (req.method !== 'POST' && wantsStatus(req.headers.accept)) {
-      return send(req, res, 200, { status }, { 'Cache-Control': 'no-store', Vary: 'Accept, Accept-Encoding', ...(status === 'pending' ? { 'Retry-After': '2' } : {}) });
+      return send(req, res, 200, answer, { 'Cache-Control': 'no-store', Vary: 'Accept, Accept-Encoding', ...(status === 'pending' ? { 'Retry-After': '2' } : {}) });
     }
     const body =
       status === 'pending'
