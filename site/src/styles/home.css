@@ -88,11 +88,13 @@
 
 .door { --ground: #050409; }
 .door ul { margin: 2rem 0 0; padding: 0; list-style: none; }
-.door li a { display: grid; grid-template-columns: 1fr 1.6rem; gap: 0.1rem 1rem; align-items: center; padding: 0.95rem 0; border-top: 1px solid rgba(255, 207, 122, 0.3); color: var(--soft); font-weight: 500; text-decoration: none; }
+.door li a { display: grid; grid-template-columns: 3.6rem 1fr 1.6rem; gap: 0.1rem 1.1rem; align-items: center; padding: 0.95rem 0; border-top: 1px solid rgba(255, 207, 122, 0.3); color: var(--soft); font-weight: 500; text-decoration: none; }
 .door strong { font-size: 1.45rem; line-height: 1.3; color: var(--link); }
-.door li span { grid-column: 1; font-size: 1.02rem; line-height: 1.45; }
-.door li svg { grid-area: 1 / 2 / span 2; width: 1.6rem; height: 1.6rem; color: var(--link); transition: transform 0.2s; }
-.home .door li a:hover strong { color: #fff; }
+.door strong { grid-column: 2; }
+.door .glyph { grid-area: 1 / 1 / span 2; font: 2.4rem/1 Hieroglyphs; text-align: center; white-space: nowrap; color: var(--link); }
+.door li span:not(.glyph) { grid-column: 2; font-size: 1.02rem; line-height: 1.45; }
+.door li svg { grid-area: 1 / 3 / span 2; width: 1.6rem; height: 1.6rem; color: var(--link); transition: transform 0.2s; }
+.home .door li a:hover :is(strong, .glyph) { color: #fff; }
 .door li a:hover svg { transform: translateX(0.35rem); }
 
 /* The three keys. As text it's a column, each with its jewel; with scripts/keys.ts
@@ -147,8 +149,10 @@
       .door ul { margin-top: 0.8rem; }
       .door li a { padding: 0.5rem 0; }
       .door li strong { font-size: 1.2rem; }
-      .door li span { display: none; }
-      .door li svg { grid-area: 1 / 2; }
+      .door li a { grid-template-columns: 2.2rem 1fr 1.6rem; }
+      .door li span:not(.glyph) { display: none; }
+      .door .glyph { grid-area: 1 / 1; font-size: 1.6rem; }
+      .door li svg { grid-area: 1 / 3; }
     }
 
     /* Beside the ankh, where there's room: the same as in scripts/journey.ts. */

@@ -27,6 +27,8 @@ const JEWELS: { art: Art; at: Vec; high: number }[] = [
   { art: ra, at: [0, 0.135, 0.17], high: 0.5 },
   { art: scarab, at: [0, -0.4, 0.15], high: 0.4 },
 ];
+/** The middle of what's looked at of each piece. */
+const FOCUS: Vec[] = [[0, 0.57, 0], [0, 0.12, 0.12], [0, -0.52, 0.1]];
 /** The boxes that the pieces are in. */
 const BOXES: [Vec, Vec][] = [
   [[-0.43, -0.06, -0.12], [0.43, 1.12, 0.12]],
@@ -460,6 +462,18 @@ export function tellKeys(place: HTMLElement, signal: AbortSignal, giveUp: () => 
     const { eye, middle } = camera;
     const focal = camera.focal * size.ratio;
     const apart = joined ? 0 : t > 3.05 ? drawnBack * (1 - clamp((u - 0.55) / 0.45) ** 3) : drawnBack;
+    if (!wide.matches) {
+      // Under it are the words, so each piece is in the middle of what's over them.
+      const goal = { x: size.w / 2, y: size.h - Math.max(0.954 * size.w, 0.536 * size.h) * 0.52 };
+      FOCUS.forEach(([x, y, z], n) => {
+        const p: Vec = [x - eye[0], y + apart * (1 - n) - eye[1], z - eye[2]];
+        const [across, up, back] = axes.map((a) => a[0] * p[0] + a[1] * p[1] + a[2] * p[2]) as Vec;
+        const much = here(t, n + 1, 1.3);
+        if (much <= 0 || back >= 0) return;
+        middle.x += much * (goal.x - middle.x + (camera.focal * across) / back);
+        middle.y += much * (goal.y - middle.y + (camera.focal * up) / back);
+      });
+    }
     const to: Vec = [-eye[0], HEART + apart - eye[1], -eye[2]];
     const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
     const mid = [middle.x * size.ratio, middle.y * size.ratio] as const;

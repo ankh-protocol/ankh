@@ -14,7 +14,9 @@ import { ra } from '../art/ra';
 import { scarab } from '../art/scarab';
 import { sphinx } from '../art/sphinx';
 import { svg } from '../art/svg';
+import { SIGNS } from '../glyphs';
 import { ICONS } from '../icons';
+import { ink } from '../ink';
 import Base from '../layouts/Base.astro';
 import Plate from '../components/Plate.astro';
 import { SECTIONS } from '../site';
@@ -98,7 +100,8 @@ const KEYS = [
       }
       <div class="keys-part whole proof">
         <div>
-          <h3>Every post carries proof that you wrote it.</h3>
+          <h3>Every post is signed by you.</h3>
+          <p>Change one word, and everyone can tell.</p>
         </div>
       </div>
     </section>
@@ -113,6 +116,7 @@ const KEYS = [
             SECTIONS.map((s) => (
               <li>
                 <a href={s.href}>
+                  <span class="glyph" style={ink(s.sign)} aria-hidden="true">{SIGNS[s.sign][0]}</span>
                   <strong>{s.title}</strong>
                   <span>{s.about}</span>
                   <Fragment set:html={ICONS.arrow} />
