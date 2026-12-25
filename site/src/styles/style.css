@@ -412,6 +412,10 @@ th { padding-top: 0; padding-bottom: 0.6rem; color: var(--muted); font-size: 0.9
 td { border-top: 1px solid var(--line-soft); }
 td:first-child { color: var(--fg); }
 td:first-child code { white-space: nowrap; font-weight: 600; }
+/* A name stays whole, but JSON goes on to the next line, between its
+   words, or within a long value, such as a URL, on a narrow screen. */
+td:first-child code:has(.hljs-punctuation) { white-space: normal; overflow-wrap: break-word; }
+td:first-child code .hljs-string { overflow-wrap: anywhere; }
 @media (min-width: 701px) { .names td:first-child { white-space: nowrap; } }
 td:not(:first-child) { min-width: 6rem; }
 article :is(h2, h3, h4) + :is(.code, .table-wrap) { margin-top: 1.4rem; }
