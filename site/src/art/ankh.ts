@@ -4,14 +4,16 @@
 
 export const FORM = {
   /** The loop: a drop, from its point up to a round of radius `r`, `h` above. */
-  loop: { y: 0.13, h: 0.55, r: 0.3, tip: 0.035, wide: 0.088 },
+  loop: { y: 0.13, h: 0.55, r: 0.3, tip: 0.035, wide: 0.094 },
   /** The arms and the stem: how long, and half as wide as they are at the crossing and at the end. */
-  arms: { y: 0.1, long: 0.6, from: 0.062, to: 0.118 },
-  stem: { long: 1.2, from: 0.066, to: 0.125 },
-  /** The boss over the crossing: its radius. */
+  arms: { y: 0.1, long: 0.6, from: 0.078, to: 0.13 },
+  stem: { long: 1.2, from: 0.08, to: 0.138 },
+  /** The round over the crossing: its radius. */
   boss: 0.118,
   /** Half as deep as it is. */
-  deep: 0.105,
+  deep: 0.085,
+  /** How much of its edges is cut away. */
+  bevel: 0.032,
 };
 
 /** What the SVG shows of the plane: left, top, width, height, with y downwards. */
@@ -49,6 +51,6 @@ export function ankhSvg(): string {
     '<defs><linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="-.6" y1="-1" x2=".6" y2="1">' +
     '<stop offset="0" stop-color="#fff0bd"/><stop offset=".25" stop-color="#eaa93a"/><stop offset=".5" stop-color="#8a4a12"/><stop offset=".62" stop-color="#f3bd55"/><stop offset="1" stop-color="#5d2a18"/>' +
     '</linearGradient></defs>' +
-    `<path d="${drop()}" fill="none" stroke="url(#gold)" stroke-width="${loop.wide * 2}" stroke-linejoin="round"/><path d="${limbs}" fill="url(#gold)"/><circle cy="${n(-arms.y)}" r="${FORM.boss}" fill="url(#gold)"/></svg>`
+    `<path d="${drop()}" fill="none" stroke="url(#gold)" stroke-width="${loop.wide * 2}" stroke-linejoin="round"/><path d="${limbs}" fill="url(#gold)"/><circle cy="${n(-arms.y)}" r="${FORM.boss}" fill="#eab04a"/></svg>`
   );
 }

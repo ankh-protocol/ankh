@@ -8,6 +8,7 @@ import { ClientRouter } from 'astro:transitions';
 import flareUrl from '@fontsource-variable/commissioner/files/commissioner-latin-full-normal.woff2?url';
 import slabUrl from '@fontsource-variable/hepta-slab/files/hepta-slab-latin-wght-normal.woff2?url';
 import monoUrl from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url';
+import roundUrl from '@fontsource-variable/quicksand/files/quicksand-latin-wght-normal.woff2?url';
 import { ANKH, ICONS } from '../icons';
 import { DESCRIPTION, NAME, sectionOf, SECTIONS, TITLE } from '../site';
 import '../styles/style.css';
@@ -29,6 +30,7 @@ const fonts = [
   face('Commissioner', flareUrl, '100 900', 'oblique 0deg 12deg'),
   face('Hepta Slab', slabUrl, '1 900'),
   face('JetBrains Mono', monoUrl, '100 800'),
+  face('Quicksand', roundUrl, '300 700'),
   face('Hieroglyphs', '/fonts/hieroglyphs.woff2', '400').replace('swap', 'block'),
 ].join('\n');
 ---
@@ -47,6 +49,7 @@ const fonts = [
     <link rel="preload" href={flareUrl} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={slabUrl} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={monoUrl} as="font" type="font/woff2" crossorigin />
+    {look === 'home' && <link rel="preload" href={roundUrl} as="font" type="font/woff2" crossorigin />}
     <link rel="preload" href="/fonts/hieroglyphs.woff2" as="font" type="font/woff2" crossorigin />
     <style is:inline set:html={fonts} />
     <ClientRouter fallback="swap" />

@@ -15,6 +15,7 @@
     "@fontsource-variable/commissioner": "^5.3.1",
     "@fontsource-variable/hepta-slab": "^5.3.1",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/quicksand": "^5.3.1",
     "@fontsource/noto-sans-egyptian-hieroglyphs": "^5.3.1",
     "astro": "^7.5.3",
     "fontkitten": "^1.0.3",

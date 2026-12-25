@@ -118,6 +118,9 @@ read those.
   where scholars disagree.
 - The homepage's hero is the ankh, and a line at its foot. The ankh says the
   name, so no word there does, and what Ankh is comes below it.
+  Its loop is a door to the realms in `site/src/scripts/realms.ts`: each is
+  a place in three dimensions, lit by the sun behind the loop. Nothing in them has
+  an outline, or they look like cut paper.
 - The ankh and the jewels are shapes in `site/src/art/`, drawn as SVG, then in
   gold and stone by WebGL. A page must work without WebGL, and hold still under
   `prefers-reduced-motion`.
