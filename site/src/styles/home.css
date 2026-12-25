@@ -8,6 +8,7 @@
 .home .topbar .brand span { display: none; }
 .home .sections a { color: #eadcf8; }
 .home .search { border-radius: 99px; background: rgba(10, 4, 20, 0.5); border-color: rgba(214, 170, 255, 0.28); }
+.home .topbar { --beside: 0.75rem; }
 .home .search:focus-within { background: #1a0d2c; border-color: #ffcf7a; }
 .home h2, .home h3 { font-family: var(--slab); text-wrap: balance; }
 .home h2 { margin: 0; font-size: clamp(2.3rem, 5.4vw, 4.4rem); font-weight: 700; line-height: 1.04; letter-spacing: -0.02em; }
@@ -19,19 +20,20 @@
 .journey { position: relative; }
 .stage { position: absolute; inset: 0 0 auto; height: 100svh; min-height: 22rem; overflow: hidden; background: #0a0414; }
 .journey[data-flat] .stage { display: none; }
-.stage canvas, .shade, .deep, .deep i { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stage canvas, .shade, .floor, .deep, .deep i { position: absolute; inset: 0; width: 100%; height: 100%; }
 .realm { opacity: 0; transition: opacity 0.9s; }
 .journey[data-lit] .realm { opacity: 1; }
 /* What the first words are read on: it's the city that darkens, so it doesn't go by with them. */
 .shade { background: linear-gradient(transparent 38%, rgba(11, 8, 24, 0.82) 72%); }
-.shade, .deep, .gold, .passage { opacity: 0; }
+.shade, .floor, .deep, .gold, .passage { opacity: 0; }
+.floor { z-index: 1; background: linear-gradient(transparent max(90vw, 50vh), rgba(7, 3, 15, 0.86) calc(max(90vw, 50vh) + 6rem)); }
 .passage { position: absolute; max-width: none; height: auto; }
 .passage:not([src]) { display: none; }
 .deep { background: radial-gradient(60% 75% at 50% 45%, #260d47, #110524 60%, #07030f); }
 .deep i { opacity: 0; }
-.deep i:nth-child(1) { background: radial-gradient(48% 75% at 28% 50%, #123a8f, #0a1547 45%, transparent); }
-.deep i:nth-child(2) { background: radial-gradient(52% 75% at 72% 50%, #0b6a68, #07333f 45%, transparent); }
-.deep i:nth-child(3) { background: radial-gradient(48% 75% at 28% 50%, #8d2417, #40101d 45%, transparent); }
+.deep i:nth-child(1) { background: radial-gradient(48% 75% at var(--left, 28%) var(--high, 50%), #123a8f, #0a1547 45%, transparent); }
+.deep i:nth-child(2) { background: radial-gradient(52% 75% at var(--right, 72%) var(--high, 50%), #0b6a68, #07333f 45%, transparent); }
+.deep i:nth-child(3) { background: radial-gradient(48% 75% at var(--left, 28%) var(--high, 50%), #8d2417, #40101d 45%, transparent); }
 
 /* The ankh: nothing written over it but a line at its foot */
 
@@ -120,21 +122,20 @@
 
     /* These words stay a while, before the ankh on its hill. */
     .who { display: block; height: 290vh; overflow: visible; }
-    .who .plate-text { position: sticky; top: 0; display: flex; flex-direction: column; justify-content: flex-end; width: 100%; height: 100vh; margin: 0; padding: 0 var(--gutter) calc(4.5vh + var(--bar)); }
+    .who .plate-text { position: sticky; top: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; width: 100%; height: 100vh; margin: 0; text-align: center; padding: 0 var(--gutter) calc(4.5vh + var(--bar)); }
     .who h2 { font-size: clamp(1.9rem, min(9vw, 5.4vh), 4rem); }
     .who p { margin-top: 1.6vh; font-size: clamp(1rem, min(4.2vw, 2.35vh), 1.6rem); line-height: 1.45; }
 
     .keys { padding: 0; }
-    .keys-part { position: relative; isolation: isolate; display: flex; align-items: flex-end; height: var(--step); padding: 0 7vw; pointer-events: none; }
-    .keys-part:first-child { margin-top: -40vh; }
-    .keys-part > div { top: calc(-39vh - var(--bar)); width: 100%; margin: 0 auto; }
-    .keys-part.whole > div { top: calc(-41vh - var(--bar)); }
-    /* The dark that words are read on. */
-    .keys-part:not(.whole) > div::before { content: ''; position: absolute; z-index: -1; opacity: var(--there, 0); inset: -2.6rem -60vw -40vh; background: linear-gradient(transparent, rgba(7, 3, 15, 0.86) 2.6rem); }
+    /* Under the ankh the words stay where they are, and give way to the next: each part is up to where the next one's begins, and a window more. */
+    .deep { --left: 50%; --right: 50%; --high: 32%; }
+    .keys-part { position: relative; height: calc(var(--step) + 100vh); margin-bottom: -100vh; padding: 0 7vw; pointer-events: none; }
+    .keys-part:first-child { margin-top: -90vh; }
+    .keys-part > div { position: sticky; top: 0; align-content: center; justify-items: center; width: 100%; height: 100vh; margin: 0 auto; padding: calc(max(95.4vw, 53.6vh) + 1rem) 0 calc(3vh + var(--bar)); text-align: center; }
+    .keys-part .size { justify-content: center; }
 
     /* So do these, from when the pieces strike together. */
-    .keys-part.proof { display: block; height: 300vh; margin-top: -35vh; }
-    .keys-part.proof > div { position: sticky; top: 0; align-content: end; height: 100vh; padding-bottom: calc(8vh + var(--bar)); }
+    .keys-part.proof { height: 300vh; margin: 15vh 0 0; }
 
     .door { display: block; min-height: 100vh; overflow: visible; }
     .door .plate-text { width: auto; min-height: 100vh; margin: 0; padding: calc(max(95.4vw, 53.6vh) + 2rem) var(--gutter) 3rem; }
@@ -149,25 +150,27 @@
       .door li span { display: none; }
       .door li svg { grid-area: 1 / 2; }
     }
-    .door .plate-text::before { content: ''; position: absolute; z-index: -1; inset: max(88vw, 49vh) 0 0; background: linear-gradient(transparent, rgba(5, 4, 9, 0.9) 7rem); }
 
     /* Beside the ankh, where there's room: the same as in scripts/journey.ts. */
     @media (min-aspect-ratio: 51/50) and (min-width: 760px), (min-aspect-ratio: 51/50) and (max-height: 520px) {
-      .who .plate-text { justify-content: center; width: min(47%, 50rem); padding: 0 0 0 max(var(--gutter), 6vw); }
+      .who .plate-text { align-items: flex-start; justify-content: center; width: min(47%, 50rem); text-align: left; padding: 0 0 0 max(var(--gutter), 6vw); }
       .shade { background: linear-gradient(90deg, rgba(14, 12, 40, 0.66), transparent 58%); }
       .who h2 { font-size: clamp(1.7rem, min(4.5vw, 8.4vh), 5.6rem); }
       .who p { margin-top: 2.4vh; font-size: clamp(1rem, min(1.5vw, 3vh), 1.8rem); line-height: 1.55; }
       .door .plate-text { display: flex; flex-direction: column; justify-content: center; width: min(47%, 46rem); min-height: 100vh; padding: 2rem 0 2rem max(var(--gutter), 6vw); }
-      .door .plate-text::before { content: none; }
 
-      .keys-part { align-items: center; padding: 0 4.5vw; }
-      .keys-part > div { top: 0; gap: clamp(0.6rem, 2vh, 1.15rem); width: 35vw; max-width: none; margin: 0; }
+      .deep { --left: 28%; --right: 72%; --high: 50%; }
+      .keys-part { isolation: isolate; display: flex; align-items: center; height: var(--step); margin-bottom: 0; padding: 0 4.5vw; }
+      .keys-part:first-child { margin-top: -40vh; }
+      .keys-part > div { position: relative; justify-items: start; gap: clamp(0.6rem, 2vh, 1.15rem); width: 35vw; max-width: none; height: auto; margin: 0; padding: 0; text-align: left; }
       .keys-part.right { justify-content: flex-end; }
       .keys-part.left > div { justify-items: end; text-align: right; }
       .keys-part.whole { justify-content: center; }
-      .keys-part.whole > div { top: 33vh; width: 88vw; }
-      .keys-part.proof > div { top: 0; width: 100%; padding-bottom: 8vh; }
-      .keys-part:not(.whole) > div::before { inset: -4.5rem -6rem; background: radial-gradient(closest-side, rgba(7, 3, 15, 0.86), rgba(7, 3, 15, 0.7) 60%, transparent); }
+      .keys-part.whole > div { top: 33vh; justify-items: center; width: 88vw; text-align: center; }
+      .keys-part.proof { display: block; margin-top: -35vh; }
+      .keys-part.proof > div { position: sticky; top: 0; align-content: end; width: 100%; height: 100vh; padding-bottom: 8vh; }
+      /* The dark that words are read on. */
+      .keys-part:not(.whole) > div::before { content: ''; position: absolute; z-index: -1; opacity: var(--there, 0); inset: -4.5rem -6rem; background: radial-gradient(closest-side, rgba(7, 3, 15, 0.86), rgba(7, 3, 15, 0.7) 60%, transparent); }
       .keys h2, .whole h3 { font-size: clamp(1.7rem, min(3.2vw, 5.6vh), 3.8rem); }
       .keys h3 { font-size: clamp(1.5rem, min(3.9vw, 7vh), 4.8rem); }
       .keys .whole h3 { font-size: clamp(1.7rem, min(3.2vw, 5.6vh), 3.8rem); }

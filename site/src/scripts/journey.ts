@@ -91,7 +91,7 @@ function cover(plate: Plate, w: number, h: number): Moment['city'] {
 /** Sets out, until the signal says the page is left. */
 export function setOut(place: HTMLElement, signal: AbortSignal) {
   const find = (s: string) => place.querySelector<HTMLElement>(s)!;
-  const [stage, hero, who, first, proof, door] = ['.stage', '.hero', '.who', '.keys-part', '.proof', '.door'].map(find) as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
+  const [stage, hero, who, first, second, proof, door] = ['.stage', '.hero', '.who', '.keys-part', '.keys-part + .keys-part', '.proof', '.door'].map(find) as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
   const [heroText, whoText, doorText, deep] = ['.hero-text', '.who .plate-text', '.door .plate-text', '.deep'].map(find) as [HTMLElement, HTMLElement, HTMLElement, HTMLElement];
   const [shade, gold] = [find('.shade'), find('.gold')];
   const passage = place.querySelector<HTMLImageElement>('.passage')!;
@@ -120,8 +120,9 @@ export function setOut(place: HTMLElement, signal: AbortSignal) {
     const from = (e: HTMLElement) => e.getBoundingClientRect().top - top;
     mark.who = from(who);
     mark.whoEnd = mark.who + who.offsetHeight - size.h;
-    mark.step = first.offsetHeight;
-    mark.keys = from(first) + (mark.step - size.h) / 2;
+    mark.step = from(second) - from(first);
+    // Beside the ankh the words go by, and are in the middle of the window then; under it they stay, half a step to either side.
+    mark.keys = from(first) + (wide.matches ? (mark.step - size.h) / 2 : mark.step / 2);
     mark.proofEnd = from(proof) + proof.offsetHeight - size.h;
     mark.door = from(door);
     const shape = wide.matches ? 'wide' : 'tall';

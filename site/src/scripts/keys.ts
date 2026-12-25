@@ -359,6 +359,7 @@ const between = (a: Camera, b: Camera, t: number): Camera => ({
 export function tellKeys(place: HTMLElement, signal: AbortSignal, giveUp: () => void): Act | undefined {
   const canvas = place.querySelector<HTMLCanvasElement>('.gold')!;
   const tints = [...place.querySelectorAll<HTMLElement>('.deep i')];
+  const floor = place.querySelector<HTMLElement>('.floor')!;
   const parts = [...place.querySelectorAll<HTMLElement>('.keys-part > div')];
   const lines = parts.map((p) => [...p.children].filter((e) => !e.matches('.jewel')) as HTMLElement[]);
   const flat = () => {
@@ -469,7 +470,8 @@ export function tellKeys(place: HTMLElement, signal: AbortSignal, giveUp: () => 
       return [x * Math.cos(turn) - z * Math.sin(turn), y, x * Math.sin(turn) + z * Math.cos(turn)];
     };
     const i = Math.min(3, Math.floor(t));
-    const burst = joined ? met : 60;
+    // Its light is over by the passage, however fast that's come to.
+    const burst = joined ? met + 5 * m.leave : 60;
 
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.useProgram(drawn.program);
@@ -517,21 +519,27 @@ export function tellKeys(place: HTMLElement, signal: AbortSignal, giveUp: () => 
 
     tints.forEach((e, n) => (e.style.opacity = String(here(t, n + 1, 1.15))));
     // Each line of a part comes in from its own side, a little after the one above it.
+    let dark = m.through;
     lines.forEach((part, p) => {
       const past = m.scrolled - p;
       const side = [0, 1, -1, 1, 0][p]!;
-      // The dark behind them goes with them.
-      parts[p]!.style.setProperty('--there', String(ease((past + 0.45) / 0.3) * (1 - ease((past - 0.3) / 0.2))));
+      // Where they're under the ankh, they're gone before the next piece comes up behind them.
+      const [from, until] = wide.matches ? [0.45, 0.3] : [0.33, 0.17];
+      const there = ease((past + from) / 0.3) * (1 - ease((past - until) / 0.2));
+      parts[p]!.style.setProperty('--there', String(there));
+      if (p > 0 && p < 4) dark = Math.max(dark, there);
       part.forEach((e, n) => {
-        const come = p === 4 ? 1 : ease((past + 0.45 - n * 0.05) / 0.24);
-        const gone = p === 4 ? ease(m.proven * 1.2 - n * 0.2) : ease((past - 0.3 - n * 0.02) / 0.2);
+        const come = p === 4 ? 1 : ease((past + from - n * 0.05) / 0.24);
+        const gone = p === 4 ? ease(m.proven * 1.2 - n * 0.2) : ease((past - until - n * 0.02) / 0.2);
         const shown = p === 4 ? (joined ? ease((met - 0.55 - n * 0.18) / 0.8) : 0) : come;
         e.style.opacity = String(shown * (1 - gone));
         e.style.transform = wide.matches
           ? `translate3d(${side * ((1 - come) * (7 + n * 2.5) - gone * 3)}vw, ${(1 - come) * 3}vh, 0)`
-          : `translate3d(0, ${(1 - come) * 4}vh, 0)`;
+          : `translate3d(0, ${(1 - come) * 3 - gone * 2}vh, 0)`;
       });
     });
+    // Under the ankh, it's the stage that darkens for them.
+    floor.style.opacity = wide.matches ? '0' : String(dark);
   };
 
   canvas.addEventListener('webglcontextlost', () => signal.aborted || flat());
