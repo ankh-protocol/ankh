@@ -1,7 +1,9 @@
 ---
-// "On this page": the page's sections and their subsections.
+// "On this page": the page's sections, each with its subsections folded under
+// it. The one being read is open, and a button opens any other (scripts/doc.ts).
 
 import type { MarkdownHeading } from 'astro';
+import { ICONS } from '../icons';
 
 interface Props {
   headings: MarkdownHeading[];
@@ -13,17 +15,32 @@ const items = Astro.props.headings
     const [, num, name] = /^(?:(\d+(?:\.\d+)*)\.?\s+)?(.*)$/.exec(h.text)!;
     return { ...h, num, name };
   });
-const numbered = items.some((h) => h.num);
+type Item = (typeof items)[number];
+const sections: (Item & { parts: Item[] })[] = [];
+for (const item of items) {
+  if (item.depth === 2 || !sections.length) sections.push({ ...item, parts: [] });
+  else sections.at(-1)!.parts.push(item);
+}
 ---
 
 {
-  items.length ? (
+  sections.length ? (
     <nav class="toc" aria-label="On this page">
       <p>On this page</p>
-      <ul class={numbered ? 'numbered' : undefined}>
-        {items.map((h) => (
-          <li class={`l${h.depth}`}>
-            <a href={`#${h.slug}`}>{numbered && <span class="num">{h.num}</span>}<span>{h.name}</span></a>
+      <ul class="toc-list">
+        {sections.map((s, i) => (
+          <li class={i === 0 ? 'open' : undefined}>
+            <div>
+              <a href={`#${s.slug}`}>{s.num && <span class="num">{s.num}</span>}<span>{s.name}</span></a>
+              {s.parts.length > 0 && <button type="button" aria-expanded={i === 0 ? 'true' : 'false'} aria-label={`Parts of ${s.name}`} set:html={ICONS.chevron} />}
+            </div>
+            {s.parts.length > 0 && (
+              <ul>
+                {s.parts.map((p) => (
+                  <li><a href={`#${p.slug}`}>{p.num && <span class="num">{p.num}</span>}<span>{p.name}</span></a></li>
+                ))}
+              </ul>
+            )}
           </li>
         ))}
       </ul>

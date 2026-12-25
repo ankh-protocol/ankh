@@ -2,6 +2,7 @@
 // A page in the sidebar: its hieroglyph, its name, and its chapter number, if it has one.
 
 import { SIGNS } from '../glyphs';
+import { ink } from '../ink';
 import { chapter, type Page } from '../site';
 
 interface Props {
@@ -16,7 +17,7 @@ const [num, name] = chapter(title);
 
 <li>
   <a href={page.path} aria-current={page.path === active.path ? 'page' : undefined}>
-    <span class="glyph" aria-hidden="true">{SIGNS[page.sign][0]}</span>
+    <span class="glyph" style={ink(page.sign)} aria-hidden="true">{SIGNS[page.sign][0]}</span>
     <span>{name}</span>
     {num && <span class="num">{Number(num)}</span>}
   </a>

@@ -8,6 +8,7 @@ import { scarab } from '../art/scarab';
 import { sphinx } from '../art/sphinx';
 import { svg, SUN } from '../art/svg';
 import { cartouche, LPH, NUMERALS, SIGNS } from '../glyphs';
+import { ink } from '../ink';
 import { ANKH, ICONS } from '../icons';
 import Base from '../layouts/Base.astro';
 import { SECTIONS, STATUS, TITLE } from '../site';
@@ -90,7 +91,7 @@ const SCENES = [
               ['Phone', 'Laptop', 'Tablet'].map((name) => (
                 <li>
                   <button type="button">
-                    <span class="seal" aria-hidden="true">{SIGNS.L1[0]}</span>
+                    <span class="seal" style={ink('L1')} aria-hidden="true">{SIGNS.L1[0]}</span>
                     <span class="seal-name">{name}</span>
                     <span class="seal-do">Revoke</span>
                   </button>
@@ -135,7 +136,7 @@ const SCENES = [
           {
             SCENES.map(([sign, name, text], i) => (
               <li>
-                <span class="scene" aria-hidden="true">{SIGNS[sign][0]}</span>
+                <span class="scene" style={ink(sign)} aria-hidden="true">{SIGNS[sign][0]}</span>
                 <h3><span class="numeral" aria-hidden="true">{NUMERALS[i]}</span>{name}</h3>
                 <p>{text}</p>
               </li>
@@ -154,7 +155,7 @@ const SCENES = [
             SECTIONS.map((s) => (
               <li>
                 <a href={s.href}>
-                  <span class="door-sign" aria-hidden="true">{SIGNS[s.sign][0]}</span>
+                  <span class="door-sign" style={ink(s.sign)} aria-hidden="true">{SIGNS[s.sign][0]}</span>
                   <strong>{s.title}</strong>
                   <span>{s.about}</span>
                   <Fragment set:html={ICONS.arrow} />

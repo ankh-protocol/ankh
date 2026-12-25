@@ -2,6 +2,7 @@
 // The tools, each a page of its own ([tool].astro).
 
 import { SIGNS } from '../../glyphs';
+import { ink } from '../../ink';
 import Base from '../../layouts/Base.astro';
 import { TOOLS } from '../../tools';
 import '../../styles/tools.css';
@@ -14,14 +15,14 @@ import '../../styles/tools.css';
         <h1>Tools</h1>
         <p>Things to try the protocol with. They run the reference implementation in your browser, and send nothing anywhere.</p>
       </div>
-      <p class="title-sign"><span aria-hidden="true">{SIGNS.D46[0]}</span><small>{SIGNS.D46[1]}</small></p>
+      <p class="title-sign"><span style={ink('D46')} aria-hidden="true">{SIGNS.D46[0]}</span><small>{SIGNS.D46[1]}</small></p>
     </header>
     <ul class="tool-list">
       {
         TOOLS.map((t) => (
           <li>
             <a href={`/tools/${t.slug}/`}>
-              <span aria-hidden="true">{SIGNS[t.sign][0]}</span>
+              <span style={ink(t.sign)} aria-hidden="true">{SIGNS[t.sign][0]}</span>
               <strong>{t.title}</strong>
               <small>{t.about}</small>
             </a>

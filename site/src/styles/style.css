@@ -96,6 +96,9 @@ a:hover { text-decoration-color: currentColor; }
 .skip { position: absolute; left: -99rem; z-index: 40; padding: 0.6rem 1rem; background: var(--accent); color: var(--on-accent); }
 .skip:focus { left: 0; top: 0; }
 
+/* Each sign in the middle of its line (ink.ts). */
+:is(.glyph, .card-sign, .title-sign span, .tool-list a > span, .door-sign, .scene) { position: relative; top: var(--rise, 0); }
+
 /* The font draws hieroglyphs in thin lines: a hairline more keeps them from
    fading when they're small. Any more fills in a face or a scarab. */
 :is(.cartouche, .seal, .scene, .door-sign, .lph, .title-sign span, .glyph, .card-sign, .stone-script.signs, .tool-list a > span) { -webkit-text-stroke: 0.008em currentColor; }
@@ -195,8 +198,9 @@ th code { text-transform: none; letter-spacing: 0; }
 
 .layout { display: grid; grid-template-columns: 18rem minmax(0, 1fr); }
 
-.sidebar, .toc { position: sticky; top: var(--topbar); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: transparent transparent; }
-:is(.sidebar, .toc):hover { scrollbar-color: var(--line) transparent; }
+.sidebar { position: sticky; top: var(--topbar); overflow-y: auto; overscroll-behavior: contain; }
+.sidebar, .toc-list { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+:is(.sidebar, .toc-list):hover { scrollbar-color: var(--line) transparent; }
 
 .sidebar { height: calc(100vh - var(--topbar)); padding: 2.2rem 1rem 3.5rem; background: var(--side); }
 .sidebar ul { list-style: none; margin: 0; padding: 0; }
@@ -232,16 +236,27 @@ th code { text-transform: none; letter-spacing: 0; }
 }
 .text { grid-column: text; min-width: 0; padding: 5rem 0 3.5rem; }
 
-.toc { grid-column: side; grid-row: 2; align-self: start; max-height: calc(100vh - var(--topbar)); padding: 5.2rem 0 3rem; font-size: 0.92rem; }
-.toc p { margin: 0 0 1rem; font: 700 1rem/1.3 var(--slab); color: var(--fg); }
+/* Its heading stays, and only the list under it scrolls. */
+.toc { grid-column: side; grid-row: 2; align-self: start; position: sticky; top: calc(var(--topbar) + 2.5rem); display: flex; flex-direction: column; max-height: calc(100vh - var(--topbar) - 4rem); margin-top: 5.2rem; font-size: 0.95rem; }
+.toc p { margin: 0 0 0.9rem; font: 700 1rem/1.3 var(--slab); color: var(--fg); }
 .toc ul { list-style: none; margin: 0; padding: 0; }
-.toc li a { display: flex; gap: 0.6rem; padding: 0.28rem 0; color: var(--muted); text-decoration: none; line-height: 1.35; }
-.toc .num { flex: none; width: 2.1rem; font-variant-numeric: tabular-nums; }
-.toc li.l2 a { color: var(--fg-soft); }
-.toc li.l2:not(:first-child) { margin-top: 0.55rem; }
-.toc ul:not(.numbered) .l3 { padding-left: 1rem; }
-.toc li a:hover { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
-.toc li a[aria-current] { color: var(--red); }
+.toc-list { min-height: 0; overflow-y: auto; }
+.toc div { display: flex; align-items: flex-start; }
+.toc a { flex: 1; display: flex; gap: 0.5rem; padding: 0.4rem 0; color: var(--fg-soft); text-decoration: none; line-height: 1.35; }
+.toc .num { flex: none; min-width: 1.1rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.toc button { flex: none; display: grid; place-items: center; width: 2rem; height: 2.1rem; padding: 0; border: none; background: none; color: var(--muted); cursor: pointer; }
+.toc button svg { width: 0.95rem; height: 0.95rem; }
+.toc button:hover { color: var(--fg); }
+.toc .open button svg { transform: rotate(90deg); }
+/* The parts of a section, hung from it. */
+.toc ul ul { display: none; margin: 0.1rem 0 0.7rem 0.45rem; padding-left: 1.1rem; border-left: 1px solid var(--line); }
+.toc .open > ul { display: block; }
+.toc ul ul a { padding: 0.26rem 0; font-size: 0.9rem; color: var(--muted); }
+.toc ul ul .num { min-width: 2rem; }
+.toc a:hover { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
+.toc li:has([aria-current]) > div a { color: var(--fg); font-weight: 600; }
+.toc li a[aria-current], .toc a[aria-current] .num { color: var(--red); }
+@media (scripting: none) { .toc ul ul { display: block; } .toc button { display: none; } }
 
 /* A page's title: painted on lapis, with its hieroglyph in gold */
 
@@ -265,8 +280,8 @@ th code { text-transform: none; letter-spacing: 0; }
 .title p:has(> em:only-child) { font-family: var(--slab); color: #ffd27a; }
 .title strong { color: #fff; }
 .title code { color: #7be8d6; }
-.title .title-sign { grid-column: text; grid-row: 1; justify-self: end; display: flex; flex-direction: column; align-items: center; gap: 0.7rem; width: 10.5rem; margin: 0; }
-.title-sign span { font: 8rem/1.1 Hieroglyphs; color: #f6b73c; }
+.title .title-sign { grid-column: text; grid-row: 1; justify-self: end; display: flex; flex-direction: column; align-items: center; gap: 1.4rem; width: 10.5rem; margin: 0; }
+.title-sign span { font: 8rem/1 Hieroglyphs; line-height: calc(var(--ink) * 1em); color: #f6b73c; }
 .title-sign small { font-size: 0.9rem; line-height: 1.35; text-align: center; text-wrap: balance; color: #b9c6fa; }
 
 /* Content */
@@ -420,8 +435,7 @@ hr { border: none; border-top: 1px solid var(--line); margin: 2.5rem 0; }
 .pager a:hover :is(span, strong) { color: var(--on-accent) !important; }
 
 .footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1rem; margin-top: 3.5rem; font-size: 0.88rem; color: var(--muted); }
-.footer span { display: inline-flex; align-items: center; gap: 0.4rem; }
-.footer .ankh { color: var(--red); }
+.footer .ankh { margin-right: 0.15rem; vertical-align: -0.12em; color: var(--red); }
 .footer code { color: inherit; }
 
 /* Search: the box in the top bar, and its results below it. */
@@ -603,8 +617,8 @@ pre:hover .hljs-attr[data-tip], .hljs-attr[data-tip]:focus-visible { text-decora
 
 /* What an example is: each type of thing has its colour and icon (explain/label.ts) */
 
-.code-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.55rem; }
-.code[data-tone] .code-title::before { content: ''; flex: none; width: 1.1rem; height: 1.1rem; background: var(--tone); mask: var(--icon) center / contain no-repeat; }
+.code-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.55rem; }
+.code[data-tone] .code-title::before { content: ''; flex: none; align-self: center; width: 1.1rem; height: 1.1rem; background: var(--tone); mask: var(--icon) center / contain no-repeat; }
 .code-label { color: var(--tone); font-size: 0.92rem; font-weight: 600; text-decoration-color: color-mix(in srgb, var(--tone) 60%, transparent); }
 .code-kind { color: var(--code-fg); font: 500 0.9em/1.5 var(--mono); }
 .code-side { color: var(--code-muted); font-size: 0.85rem; }

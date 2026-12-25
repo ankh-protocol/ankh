@@ -20,6 +20,7 @@ import type { Link, Root as MdRoot } from 'mdast';
 import { SKIP, visit } from 'unist-util-visit';
 import type { VFile } from 'vfile';
 import { SIGNS } from './glyphs';
+import { ink } from './ink';
 import { chapter, type Page, pages, resolveLink, sectionOf } from './site';
 import { STONE } from './stone';
 
@@ -160,7 +161,7 @@ function chapterCards(tree: Root) {
       const page = pages.find((p) => p.path === link.properties.href);
       return [
         h('a', { className: ['card'], href: link.properties.href }, [
-          h('span', { className: ['card-sign'], ariaHidden: 'true' }, page ? SIGNS[page.sign][0] : ''),
+          h('span', { className: ['card-sign'], style: page && ink(page.sign), ariaHidden: 'true' }, page ? SIGNS[page.sign][0] : ''),
           h('span', { className: ['card-title'] }, num ? [h('span', { className: ['card-num'] }, String(Number(num))), ` ${name}`] : name),
           h('span', { className: ['card-text'] }, covers.children),
         ]),
@@ -198,7 +199,7 @@ function title(tree: Root, page: Page) {
         h1,
         ...lede.slice(0, LEDE),
       ]),
-      h('p', { className: ['title-sign'] }, [h('span', { ariaHidden: 'true' }, sign), h('small', shows)]),
+      h('p', { className: ['title-sign'] }, [h('span', { style: ink(page.sign), ariaHidden: 'true' }, sign), h('small', shows)]),
     ]),
     ...lede.slice(LEDE),
   );
