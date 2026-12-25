@@ -1522,7 +1522,7 @@
             "slot"
           ]
         },
-        "description": "A signed JSON object, by an identity, of some kind.",
+        "description": "What everything on Ankh is: a post, a profile, a follow. It’s JSON signed by its author, so anyone can check whose it is, wherever they got it. Its `kind` says what sort of record it is.",
         "externalDocs": {
           "description": "01 §1",
           "url": "../../spec/01-records.md#1-a-whole-record"
@@ -1894,7 +1894,7 @@
         }
       },
       "definition": {
-        "title": "Definition",
+        "title": "Kind definition",
         "type": "object",
         "properties": {
           "name": {
@@ -2145,7 +2145,7 @@
             "space"
           ]
         },
-        "description": "What a kind says of its records. Its hash is the kind’s id.",
+        "description": "The rules for one kind of record, such as posts: which fields it has, what they hold, and how relays keep and index it. Anyone can write one. Its hash is the kind’s id, which each record of that kind has as its `kind`.",
         "externalDocs": {
           "description": "02 §3",
           "url": "../../spec/02-definitions.md#3-members"
@@ -2753,7 +2753,7 @@
           "where"
         ],
         "additionalProperties": false,
-        "description": "Which records to send, and how. Asked once, streamed or counted.",
+        "description": "What’s asked of a relay: which records to send, in what order, and how many. It can be answered once, as a stream, or with only a count.",
         "externalDocs": {
           "description": "06 §1",
           "url": "../../spec/06-queries.md#1-a-query"

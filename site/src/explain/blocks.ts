@@ -15,22 +15,20 @@ import { anatomy } from './anatomy';
 import { type Definition, type Docs, docsOf } from './docs';
 import { Explainer } from './explain';
 import { parse, type Token, toJson, type Value } from './json';
+import { FORMS, formLabel, httpLabel, jsonLabel, type Label } from './label';
 import { renderTip, type Tip } from './tip';
 
-/** Forms that are languages of their own, and what to call them. */
-const FORMS: Record<string, string> = {
-  identity: 'Identity',
-  uri: 'Record URI',
-  cid: 'CID',
-  key: 'Key',
-  timestamp: 'Timestamp',
-  'pairing-uri': 'Pairing URI',
-  notation: 'Notation',
-  stream: 'Event stream',
-};
+/** What stands above a block, which rehypeCode puts there. */
+export interface Head {
+  tone: string;
+  children: ElementContent[];
+}
 
-/** What to show above a block of each type, in small letters: what it's sent as. */
-const MEDIA: Record<string, string> = { record: 'application/ankh-record+json', definition: 'application/ankh-definition+json', stream: 'text/event-stream' };
+declare module 'hast' {
+  interface ElementData {
+    head?: Head;
+  }
+}
 
 /** Keeps what a block says it shows, which would be lost on the way to HTML. */
 export function remarkExamples() {
@@ -123,6 +121,12 @@ class Page {
     return h('span', { className: className ? [className] : undefined, dataTip: place }, text);
   }
 
+  /** What stands above a block. */
+  head(label: Label): ElementContent[] {
+    const { name, tip, kind } = label;
+    return [this.piece(name, 'code-label', tip), ...(kind ? [{ type: 'text' as const, value: ' ' }, this.piece(kind.name, 'code-kind', kind.tip)] : [])];
+  }
+
   json(source: string, types: string[]): { children: ElementContent[]; values: Value[] } {
     const { tokens, values } = parse(source);
     const explainer = new Explainer(this.docs, this.definitions);
@@ -201,20 +205,6 @@ class Page {
   }
 }
 
-/** What a block shows, in words: its type, and its kind if it's of one. */
-function labelOf(docs: Docs, types: string[], values: Value[]): [string, string] {
-  const [first, ...path] = types[0]!.split('.') as [string, ...string[]];
-  if (types.length > 1) return ['Request and response', 'JSON'];
-  const json = values.length === 1 ? (toJson(values[0]) as { name?: unknown; kind?: unknown } | undefined) : undefined;
-  if (path[0] === 'body') return [`From the body of a ${first}`, 'JSON'];
-  if (path.length) return [first === 'type' ? 'Fields of a definition' : `From ${docs.schemas[path.at(-1)!]?.title?.toLowerCase() ?? path.at(-1)}`, 'JSON'];
-  const title = docs.schemas[first]?.title ?? first;
-  const whole = values[0]?.type === 'object' && values[0].members.length > 1;
-  if (first === 'definition') return [typeof json?.name === 'string' && whole ? `Definition of ${json.name}` : whole ? title : 'From a definition', whole ? MEDIA.definition! : 'JSON'];
-  if (first === 'record') return [whole ? title : 'From a record', whole ? MEDIA.record! : 'JSON'];
-  return [title, 'JSON'];
-}
-
 /** Colours and explains the blocks that say what they show. Before other highlighting, which leaves them alone. */
 export function rehypeExamples({ root }: { root: string }) {
   return (tree: Root, file: VFile) => {
@@ -238,20 +228,22 @@ export function rehypeExamples({ root }: { root: string }) {
       const language = String([node.properties.className].flat()[0] ?? '').replace('language-', '');
       const types = type.split(' ').filter(Boolean);
       try {
-        let label: [string, string];
+        let label: Label;
         if (language === 'http') {
           node.children = page.http(source, types);
-          label = ['HTTP', ''];
+          label = httpLabel(source);
         } else if (language in FORMS) {
           node.children = language === 'notation' ? page.notation(source) : language === 'stream' ? page.stream(source) : page.form(language, source);
-          label = [FORMS[language]!, MEDIA[language] ?? ''];
+          label = formLabel(page.docs, language);
         } else {
           const { children, values } = page.json(source, types);
           node.children = children;
-          label = labelOf(page.docs, types, values);
+          label = jsonLabel(page.docs, types, values);
         }
-        // `no-highlight` is for the highlighter, and the label for rehypeCode, which takes it off.
-        node.properties = { className: ['hljs', 'no-highlight', `language-${language}`], dataLabel: label.join('\n') };
+        // `no-highlight` is for the highlighter, and the head for rehypeCode, which puts it above the block.
+        node.properties = { className: ['hljs', 'no-highlight', `language-${language}`] };
+        const head: Head = { tone: label.tone, children: page.head(label) };
+        node.data = Object.assign(node.data ?? {}, { head }) as Element['data'];
       } catch (e) {
         throw new Error(`${file.path}: in a block of ${type || language}: ${(e as Error).message}\n${source.slice(0, 200)}`, { cause: e });
       }

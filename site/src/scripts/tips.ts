@@ -9,7 +9,7 @@
 
 const PIECE = '[data-tip]';
 const article = document.querySelector<HTMLElement>('article[data-tips]');
-const blocks = article?.querySelectorAll<HTMLElement>(`pre:has(${PIECE})`) ?? [];
+const blocks = article?.querySelectorAll<HTMLElement>(`.code:has(${PIECE})`) ?? [];
 
 if (article && blocks.length) {
   let list: Promise<string[]> | undefined;
@@ -155,6 +155,6 @@ if (article && blocks.length) {
       next.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     });
     // What scrolls under a tip leaves it behind.
-    block.addEventListener('scroll', () => !kept && hide(), { passive: true });
+    block.addEventListener('scroll', () => !kept && hide(), { passive: true, capture: true });
   }
 }

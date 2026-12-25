@@ -110,7 +110,7 @@ export class Explainer {
     }
     if (s.title && s.type === 'string') return s.title;
     if (s.ref === 'filter') return 'filter';
-    if (s.type === 'array') return `array of ${this.typeOf(s.items!)}`.replace(/of (string|integer|filter|path|CID|record|definition|include|rule|challenge|permission|identity)$/, (_, t: string) => `of ${t === 'identity' ? 'identities' : `${t}s`}`);
+    if (s.type === 'array') return `array of ${this.typeOf(s.items!)}`.replace(/of (string|integer|filter|path|CID|record|kind definition|include|rule|challenge|permission|identity)$/, (_, t: string) => `of ${t === 'identity' ? 'identities' : `${t}s`}`);
     if (s.anyOf) {
       const types = [...new Set(s.anyOf.map((x) => this.typeOf(x)))];
       return types.length > 3 ? '' : types.join(' or ');

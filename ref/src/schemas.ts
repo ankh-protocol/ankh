@@ -160,7 +160,7 @@ const RECORDS: Record<string, Schema> = {
   record: {
     title: 'Record',
     ...obj(RECORD, { dependentRequired: { slot: ['updated'], updated: ['slot'], prev: ['slot'] } }),
-    description: 'A signed JSON object, by an identity, of some kind.',
+    description: 'What everything on Ankh is: a post, a profile, a follow. It’s JSON signed by its author, so anyone can check whose it is, wherever they got it. Its `kind` says what sort of record it is.',
     at: '01 §1',
   },
   result: {
@@ -326,9 +326,9 @@ function described(t: Type, words: Record<string, [string, string]>): Record<str
 const target = (DEFINITION_SCHEMA.types.type!.fields as Record<string, Type>).target!;
 const DEFINITIONS: Record<string, Schema> = {
   definition: {
-    title: 'Definition',
+    title: 'Kind definition',
     ...obj(described(DEFINITION_SCHEMA.body as Type, DEFINITION_WORDS), { dependentRequired: { unlisted: ['space'], readers: ['space'] } }),
-    description: 'What a kind says of its records. Its hash is the kind’s id.',
+    description: 'The rules for one kind of record, such as posts: which fields it has, what they hold, and how relays keep and index it. Anyone can write one. Its hash is the kind’s id, which each record of that kind has as its `kind`.',
     at: '02 §3',
   },
   type: {
@@ -371,7 +371,7 @@ const QUERIES: Record<string, Schema> = {
       'accept?': ref('accept'),
       'include?': say(list(ref('include')), 'Records to send with the page’s own, which those lead to.', '06 §9'),
     }),
-    description: 'Which records to send, and how. Asked once, streamed or counted.',
+    description: 'What’s asked of a relay: which records to send, in what order, and how many. It can be answered once, as a stream, or with only a count.',
     at: '06 §1',
   },
   filter: {

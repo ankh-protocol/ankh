@@ -3,7 +3,7 @@
 //
 // - remarkLinks: links between the repository's files become links between
 //   pages, and links to files with no page become their text.
-// - rehypeCode: code blocks in a frame with their language and a copy button,
+// - rehypeCode: code blocks in a frame with what they show and a copy button,
 //   and pairs in a <div class="rosetta"> labelled Nostr and Ankh.
 // - rehypeProse: tables in a scrolling wrapper, section numbers and links on
 //   headings, RFC 2119 key words in small caps.
@@ -12,6 +12,7 @@
 
 import { relative, sep } from 'node:path';
 import type { Element, ElementContent, Root, RootContent } from 'hast';
+import type {} from './explain/blocks';
 import { fromHtml } from 'hast-util-from-html';
 import { toString } from 'hast-util-to-string';
 import { h } from 'hastscript';
@@ -60,12 +61,12 @@ export function rehypeCode() {
       if (node.tagName !== 'pre' || !parent || index === undefined) return;
       const code = node.children.find((c): c is Element => c.type === 'element' && c.tagName === 'code');
       const lang = code && classes(code).find((c) => c.startsWith('language-'))?.slice('language-'.length);
-      // An example's label is what it shows, and what that's sent as (explain/blocks.ts).
-      const [label, sent] = code?.properties.dataLabel ? String(code.properties.dataLabel).split('\n') : [(lang && LANG_LABELS[lang]) ?? ''];
-      if (code) delete code.properties.dataLabel;
-      parent.children[index] = h('div', { className: label ? ['code'] : ['code', 'plain'] }, [
+      // An example has a head that says what it is (explain/blocks.ts).
+      const head = code?.data?.head;
+      const label = (lang && LANG_LABELS[lang]) ?? '';
+      parent.children[index] = h('div', { className: head || label ? ['code'] : ['code', 'plain'], dataTone: head?.tone }, [
         h('div', { className: ['code-head'] }, [
-          h('span', sent ? [label, ' ', h('em', sent)] : label),
+          h('div', { className: ['code-title'] }, head?.children ?? label),
           h('button', { type: 'button', className: ['copy'], ariaLabel: 'Copy code' }, 'Copy'),
         ]),
         node,
@@ -81,10 +82,10 @@ export function rehypeCode() {
       node.children = blocks;
       blocks.forEach((block, i) => {
         block.properties.className = ['code'];
-        const span = (block.children[0] as Element).children[0] as Element;
-        const [lang] = toString(span).split(' ');
-        span.children = [{ type: 'text', value: i === 0 ? 'Nostr' : 'Ankh' }];
-        if (lang) span.children.push({ type: 'text', value: ' ' }, h('em', lang === 'Nostr' ? 'Event' : lang));
+        const title = (block.children[0] as Element).children[0] as Element;
+        const side = i === 0 ? 'Nostr' : 'Ankh';
+        // One that's called a Nostr event says so already.
+        if (!toString(title).startsWith(side)) title.children.unshift(h('span', { className: ['code-side'] }, side), { type: 'text', value: ' ' });
       });
       return SKIP;
     });
