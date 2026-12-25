@@ -96,6 +96,7 @@ export const PAGES: (Part | Page | Group)[] = [
   { src: 'docs/index.md', path: '/names/' },
   { src: 'docs/rationale.md', path: '/rationale/' },
   { src: 'ref/vectors/README.md', path: '/vectors/' },
+  { src: 'ref/schemas/README.md', path: '/schemas/' },
   { src: 'docs/todo.md', path: '/todo/' },
 ];
 
@@ -105,11 +106,21 @@ export const pages = PAGES.flatMap((p) => ('pages' in p ? p.pages : 'src' in p ?
 export const sources = (page: Page) =>
   page.adds === 'examples' ? [page.src, 'ref/vectors/kinds.json', 'ref/vectors/records.json'] : [page.src];
 
+/** Where what a page's examples say when pointed at is (pages/tips). */
+export const tipsOf = (page: Page) => `/tips/${slugOf(page) ?? 'index'}.json`;
+
 /** A page's route parameter: its path without slashes, or undefined for the index. */
 export const slugOf = (page: Page) => page.path.replace(/^\/|\/$/g, '') || undefined;
 
 /** Repository paths that aren't pages but have one that stands in for them. */
-const ALIASES: Record<string, string> = { 'ref/vectors': '/vectors/', 'ref/vectors/': '/vectors/' };
+const ALIASES: Record<string, string> = {
+  'ref/vectors': '/vectors/',
+  'ref/vectors/': '/vectors/',
+  'ref/schemas': '/schemas/',
+  'ref/schemas/': '/schemas/',
+  'ref/schemas/ankh.schema.json': '/ankh.schema.json',
+  'ref/schemas/openapi.json': '/openapi.json',
+};
 
 const bySrc = new Map(pages.map((p) => [p.src, p]));
 

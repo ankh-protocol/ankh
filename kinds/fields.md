@@ -37,7 +37,7 @@ Use these names, types and indexes for these meanings, and not for others:
 
 Typical constraints, `image` being the type in [Media and emoji](media.md):
 
-```json
+```json type.fields
 {
   "content": { "type": "string", "max": 100000, "index": ["text"] },
   "title": { "type": "string", "min": 1, "max": 256, "index": ["prefix", "text"] },
@@ -75,7 +75,7 @@ Typical constraints, `image` being the type in [Media and emoji](media.md):
 What a record knows of a URI besides the URI goes in `refs`, which isn't
 indexed:
 
-```json
+```json post.body
 { "quote": "ankh:did:key:uoCQ1CJy…dKsw/<article>/why-ankh",
   "refs": [{ "uri": "ankh:did:key:uoCQ1CJy…dKsw/<article>/why-ankh",
              "id": "bafkreiaaa3…a4",
@@ -102,7 +102,7 @@ A web page's **preview** is its `title`, `summary` and `image` in `refs`. Its
 author's client fetches the page and writes them, so readers' needn't, and the
 page's server doesn't learn who reads about it:
 
-```json
+```json post.body
 "refs": [
   { "uri": "https://ankh.dev/why", "title": "Why Ankh uses Falcon", "summary": "Signatures, compared.",
     "image": { "url": "https://blossom.example/4be0….webp", "type": "image/webp", "cid": "bafkrei…", "size": 48120, "width": 1200, "height": 630, "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI" } }
@@ -158,7 +158,7 @@ the text as it is.
 
 A facet has `styles`, a `feature`, or both:
 
-```json
+```json post.body
 "facets": [
   { "start": 0, "end": 4, "styles": ["bold"] },
   { "start": 5, "end": 13, "styles": ["bold", "italic"], "feature": { "variant": "link", "uri": "https://ankh.dev/why" } }

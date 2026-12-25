@@ -7,8 +7,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import * as zlib from 'node:zlib';
-import { authHeader, readInfo, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, KEY_KIND, kindOf, MEMBER_KIND, ROOM_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, SPACE_KIND, PROTOCOL_DEFINITIONS, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
+import { authHeader, readInfo, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, KEY_KIND, kindOf, MEDIA_TYPES, MEMBER_KIND, ROOM_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, SPACE_KIND, PROTOCOL_DEFINITIONS, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
 import { at, K, makeIdentity, record, T0, testKinds, text, type TestIdentity, reacting } from '../../ref/test/helpers.ts';
+import { assertAnswer } from '../../ref/test/openapi.ts';
 import { createRelay, type Relay } from '../src/server.ts';
 
 const kim = makeIdentity('relay/kim');
@@ -50,11 +51,14 @@ function client(relay: Relay, url: string) {
   // for longer than it keeps idle connections. It would then close one just as
   // fetch uses it again, so it keeps them until it's closed.
   relay.server.keepAliveTimeout = 0;
-  const call = async (path: string, init: RequestInit & { as?: TestIdentity } = {}) => {
+  const call = async (path: string, init: RequestInit & { as?: TestIdentity; unchecked?: boolean } = {}) => {
     const headers = new Headers(init.headers);
     if (init.as) headers.set('Authorization', authHeader(createAuth({ author: init.as.identity, signer: init.as.signing(0), url, now: NOW })));
     const res = await fetch(url + path, { ...init, headers });
-    const body = res.status !== 304 && res.headers.get('content-type')?.startsWith('application/json') ? await res.json() : await res.text();
+    const type = res.headers.get('content-type');
+    const body = res.status !== 304 && type && /^application\/([\w-]+\+)?json/.test(type) ? await res.json() : await res.text();
+    // Against the OpenAPI document, unless the test's relay isn't as the specification says.
+    if (!init.unchecked) assertAnswer(init.method ?? 'GET', path, res.status, type, body);
     return { status: res.status, headers: res.headers, body: body as Record<string, unknown> & { records: AnkhRecord[] } };
   };
   const send = (body: unknown, as?: TestIdentity) => call('/records', { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' }, as });
@@ -152,7 +156,7 @@ test('definitions come with every record, and are served at /kinds/, cached for 
     const res = await fetch(`${r.url}/kinds/${kind}`);
     const bytes = new Uint8Array(await res.arrayBuffer());
     assert.equal(res.status, 200);
-    assert.equal(res.headers.get('content-type'), 'application/json');
+    assert.equal(res.headers.get('content-type'), MEDIA_TYPES.definition);
     assert.equal(res.headers.get('cache-control'), 'public, max-age=29030400, immutable');
     assert.equal(res.headers.get('etag'), `"${kind}"`);
     assert.equal(res.headers.get('access-control-allow-origin'), '*');
@@ -291,7 +295,7 @@ test('rules for records, whose lists of who is let in /info keeps to itself; and
   const publish = [{ where: { kind: KEY_KIND } }, { where: { kind: K.statement }, authors: [kim.identity], maxBytes: 4_000, keep: 30 }];
   const r = await start({ people: [kim, lev], config: { publish, auth: { identities: [kim.identity] }, limits: { maxQueryBytes: 1_000 } as never } });
   try {
-    const info = await r.call('/info');
+    const info = await r.call('/info', { unchecked: true }); // Its maxQueryBytes is less than one may be.
     assert.deepEqual(info.body.publish, [{ where: { kind: KEY_KIND }, history: 'forever' }, { where: { kind: K.statement }, authors: 'restricted', maxBytes: 4_000, keep: 30, history: 'forever' }]);
     assert.deepEqual(info.body.auth, { identities: 'restricted' });
     assert.ok(!JSON.stringify(info.body).includes(kim.identity));

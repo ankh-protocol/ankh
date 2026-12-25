@@ -76,7 +76,7 @@ every object with a `cid`, if they're never public, like messages
 ([Message](message.md)); left out if its files are for
 everyone, like a site's icon.
 
-```json
+```json definition
 {
   "types": {
     "avatar": {
@@ -252,7 +252,7 @@ everyone, like a site's icon.
 
 A record's `media`, with one of each but audio:
 
-```json
+```json post.body
 "media": [
   {
     "variant": "image",
@@ -279,7 +279,7 @@ A **custom emoji** is a small picture in the place of a character. It has a
 `name`, which does for `thumbhash` and `alt`, and otherwise the members of an
 `avatar`. A record has up to 32, in `emojis`:
 
-```json
+```json post.body
 "emojis": [
   { "name": "blobcat", "url": "https://emoji.example/blobcat.webp", "type": "image/webp", "cid": "bafkrei…", "size": 8412, "width": 128, "height": 128 }
 ]

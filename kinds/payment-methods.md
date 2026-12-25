@@ -11,7 +11,7 @@ How to pay someone.
 | Read by | anyone |
 | Deleted by | its author |
 
-```json
+```json record
 {
   "author": "did:key:uoCQVf6g…tppw",
   "kind": "<payment-methods>",
@@ -55,7 +55,7 @@ LNURL, `bitcoin:`
 The exact definition, whose hash is the kind's id
 ([02 §2](../spec/02-definitions.md#2-kind-ids)):
 
-```json
+```json definition
 {
   "name": "payment-methods",
   "storage": "addressable",

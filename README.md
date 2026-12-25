@@ -108,7 +108,9 @@ query:      {"where": {"kind": <post>, "author": {"$in":
 ## Reference implementation
 
 [`ref/`](ref/): TypeScript, Node 24, no build step. Covers what must agree
-byte for byte, and generates the [test vectors](ref/vectors/).
+byte for byte, and generates the [test vectors](ref/vectors/) and the
+[schemas](ref/schemas/): JSON Schema for the protocol's JSON, and OpenAPI for
+a relay's HTTP API.
 
 ```sh
 cd ref
@@ -116,6 +118,7 @@ npm ci
 npm test          # unit tests; checks the vectors still reproduce
 npm run check     # type check
 npm run vectors   # regenerate ref/vectors/*.json
+npm run schemas   # regenerate ref/schemas/*.json
 ```
 
 ## Relay

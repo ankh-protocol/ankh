@@ -27,7 +27,7 @@ another device (§8).
 
 Requests and responses are messages (§2.1):
 
-```json
+```json signer-request signer-response
 { "id": "7", "method": "sign", "params": { "identity": "did:key:uoCQ1CJy…dKsw", "record": { … }, "definitions": [ … ] } }
 { "id": "7", "result": { "id": "bafkreibbb2…e4", "author": "did:key:uoCQ1CJy…dKsw", … } }
 { "id": "7", "error": { "code": "not-allowed", "message": "the user declined" } }
@@ -179,7 +179,7 @@ in which space, and can't be brought back.
 
 A secret stable per identity, client and `info`, across signers.
 
-```
+```notation
 secret = HKDF-SHA256(ikm  = the identity's derivation key,
                      salt = "",
                      info = "ankh/v1/derive" ‖ 0x00 ‖ UTF-8(namespace) ‖ 0x00 ‖ UTF-8(info),
@@ -234,12 +234,12 @@ Opens what a record holds for the identity:
 
 It returns the record with only those fields changed:
 
-```json
+```json signer-request signer-response
 { "id": "8", "method": "decrypt", "params": { "identity": "did:key:uoCQ1CJy…dKsw", "record": { "author": "did:key:uoCQ1CJy…dKsw", "kind": "<example-notes>", "body": { "key": "bafkreid7…", "notes": "kJ8x…" }, … }, "definitions": [<example-notes's>] } }
 { "id": "8", "result": { "author": "did:key:uoCQ1CJy…dKsw", "kind": "<example-notes>", "body": { "key": "bafkreid7…", "notes": { "$encrypted": { "text": "Buy milk" } } }, … } }
 ```
 
-```json
+```json signer-request signer-response
 { "id": "9", "method": "decrypt", "params": { "identity": "did:key:uoCQ1CJy…dKsw", "record": { "author": "did:null:null", "kind": "<wrap>", "body": { "to": "did:key:uoCQ1CJy…dKsw", "ciphertext": "gQsL…", … }, … }, "definitions": [<wrap's>, <room's>] } }
 { "id": "9", "result": { "author": "did:null:null", "kind": "<wrap>", "body": { "to": "did:key:uoCQ1CJy…dKsw", "ciphertext": { "$encrypted": { "author": "did:key:uoCQVf6g…tppw", "kind": "<room>", "body": { "secret": "n3Vb…", … }, "sig": "…", … } }, … }, … } }
 ```
@@ -287,7 +287,7 @@ or post to Nostr as well.
 
 By default its secret key is
 
-```
+```notation
 HKDF-SHA256(ikm = the identity's derivation key, salt = "", info = "ankh/v1/nostr", length = 32)
 ```
 
@@ -309,7 +309,7 @@ HKDF-SHA256(ikm = the identity's derivation key, salt = "", info = "ankh/v1/nost
 | `nostr-encrypt` | Encrypts to `publicKey` ([NIP-44](https://github.com/nostr-protocol/nips/blob/master/44.md)) |
 | `nostr-decrypt` | Decrypts what was encrypted between the Nostr key and `publicKey` ([NIP-44](https://github.com/nostr-protocol/nips/blob/master/44.md)) |
 
-```json
+```json signer-request signer-response
 { "id": "10", "method": "nostr-sign", "params": { "identity": "did:key:uoCQ1CJy…dKsw", "event": { "kind": 1, "created_at": 1797984000, "tags": [], "content": "Hello" } } }
 { "id": "10", "result": { "id": "5c83…", "pubkey": "17162c92…", "kind": 1, "created_at": 1797984000, "tags": [], "content": "Hello", "sig": "908a…" } }
 ```
@@ -479,7 +479,7 @@ A stream socket at `$ANKH_SIGNER_SOCKET`, else
 1 MiB with the newline. The signer greets first; the client MAY send one
 hello before its first request; then §2's messages:
 
-```json
+```json signer-hello
 {"signer":"Example Signer"}
 {"secret":"m5Kq…"}
 ```

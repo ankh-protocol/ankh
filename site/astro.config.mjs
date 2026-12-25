@@ -3,17 +3,17 @@
 //   cd site && npm ci && npm run build      # into site/dist
 //   npm run dev                             # http://localhost:8642, reloading on changes
 //
-// Pages are listed in src/site.ts; src/markdown.ts has the pipeline's own steps.
+// Pages are listed in src/site.ts; src/markdown.ts and src/explain/ have the
+// pipeline's own steps.
 
 import { fileURLToPath } from 'node:url';
 import { rehypeHeadingIds, unified } from '@astrojs/markdown-remark';
 import { defineConfig } from 'astro/config';
 import bash from 'highlight.js/lib/languages/bash';
-import http from 'highlight.js/lib/languages/http';
-import json from 'highlight.js/lib/languages/json';
 import rehypeHighlight from 'rehype-highlight';
 import rehypeRaw from 'rehype-raw';
 import checkLinks from './src/check-links.ts';
+import { rehypeExamples, remarkExamples } from './src/explain/blocks.ts';
 import relayDev from './src/relay-dev.ts';
 import { rehypeChapters, rehypeCode, rehypeProse, remarkLinks } from './src/markdown.ts';
 
@@ -31,15 +31,16 @@ export default defineConfig({
     syntaxHighlight: false,
     processor: unified({
       smartypants: false,
-      remarkPlugins: [[remarkLinks, { root }]],
+      remarkPlugins: [[remarkLinks, { root }], remarkExamples],
       rehypePlugins: [
         // The Markdown's own HTML (<div class="rosetta">, the kinds' <details>)
         // as elements, so the plugins after see it; Astro would parse it last.
         rehypeRaw,
         rehypeHeadingIds,
-        // Fenced blocks in these languages are highlighted at build time; others
-        // (the spec's pseudo-notation, ts) stay plain.
-        [rehypeHighlight, { languages: { bash, http, json }, aliases: { bash: ['sh', 'shell'] }, plainText: ['ts'] }],
+        // Blocks that say what they show are highlighted and explained by this,
+        // and shell commands by the next. Others (diagrams, ts) stay plain.
+        [rehypeExamples, { root }],
+        [rehypeHighlight, { languages: { bash }, aliases: { bash: ['sh', 'shell'] }, plainText: ['ts', 'js', 'kotlin'] }],
         rehypeCode,
         [rehypeChapters, { root }],
         rehypeProse,

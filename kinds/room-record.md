@@ -14,7 +14,7 @@ only to those who know the room's locator.
 | Read by | whoever knows its `locator` ([06 §12.1](../spec/06-queries.md#121-unlisted-records)) |
 | Deleted by | whoever it names in `deleter` |
 
-```json
+```json record
 {
   "id": "bafkreih4…",
   "author": "did:null:null",
@@ -43,7 +43,7 @@ only to those who know the room's locator.
 
 ## Encryption
 
-```
+```notation
 ciphertext = box(key, aad, UTF-8(C(inner)) ‖ padding)
 
 aad = UTF-8(C(the body without ciphertext))
@@ -107,7 +107,7 @@ drop that too, its sender must have named a `deleter`:
 The exact definition, whose hash is the kind's id
 ([02 §2](../spec/02-definitions.md#2-kind-ids)):
 
-```json
+```json definition
 {
   "name": "room-record",
   "storage": "regular",

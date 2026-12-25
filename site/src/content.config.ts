@@ -16,6 +16,8 @@ const KIND_SOURCES = ['ref/vectors/kinds.json', 'ref/vectors/records.json'].map(
 const KINDS_CODE = join(REPO, 'site/src/kinds.ts');
 /** The list of pages, likewise, so one added shows without a restart. */
 const PAGES_CODE = join(REPO, 'site/src/site.ts');
+/** What the examples are explained by, besides the pages themselves. */
+const SCHEMAS = join(REPO, 'ref/schemas/ankh.schema.json');
 
 /** kinds.ts as it is now: a fresh import after it changes, since the one before stays cached. */
 let kindsVersion = 0;
@@ -30,7 +32,7 @@ const pagesNow = async (): Promise<Page[]> =>
 const loader: Loader = {
   name: 'ankh-pages',
   async load({ store, renderMarkdown, watcher, logger }) {
-    const watched = new Set([...KIND_SOURCES, KINDS_CODE, PAGES_CODE]);
+    const watched = new Set([...KIND_SOURCES, KINDS_CODE, PAGES_CODE, SCHEMAS]);
     const loadAll = async () => {
       const listed = await pagesNow();
       for (const page of listed) watched.add(join(REPO, page.src));

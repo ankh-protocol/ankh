@@ -17,11 +17,11 @@ whichever relays it names, and any of them enforces it from its records alone.
 An addressable record of kind `space`, authored by the owner. Its address
 names the space ([01 §5.1](01-records.md#51-a-records-uri)):
 
-```
+```uri
 ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk
 ```
 
-```json
+```json record
 {
   "author": "did:key:uoCQQb8w…k2lQ",
   "kind": "<space>",
@@ -46,7 +46,7 @@ ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk
 | `type` | What it's for, e.g. `forum`, `group-chat`, `bookmarks`. Same form as a kind's `name`; need not be unique. |
 | `content` | Description. |
 
-```json
+```json definition
 {
   "name": "space",
   "storage": "addressable",
@@ -114,7 +114,7 @@ The space is part of an addressable record's **address**: (space, author,
 kind, slot) ([04 §1](04-versions.md#1-addresses-and-versions)). So every kind works in a
 space, and the same follow in public and in a space are two records:
 
-```
+```uri
 ankh:<alice>/<follow>/<bob>
 ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk/<alice>/<follow>/<bob>
 ```
@@ -150,7 +150,7 @@ alone (`author` `owner`).
 One addressable `member` record per member, signed by the owner, in the
 space. Slot = the member's identity.
 
-```json
+```json record
 {
   "author": "did:key:uoCQQb8w…k2lQ",
   "kind": "<member>",
@@ -161,7 +161,7 @@ space. Slot = the member's identity.
 }
 ```
 
-```json
+```json definition
 {
   "name": "member",
   "storage": "addressable",
@@ -201,7 +201,7 @@ A moderator or the owner takes records out of a space with a deletion
 of kind `deletion` or any other with `deletes`, such as one that gives a
 reason from a list:
 
-```json
+```json record
 {
   "author": "did:key:uoCQ1CJy…dKsw",
   "kind": "<deletion>",
@@ -265,7 +265,7 @@ anything depending on stored state (`duplicate`, `overwrote`, `current`,
 1. **May the request see the space?** If not, or the relay lacks the space
    record: `409` `space-missing`. Same answer either way, so nothing leaks.
 
-   ```json
+   ```json error
    { "error": "space-missing", "message": "publish the space record first", "space": "ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk" }
    ```
 
@@ -306,7 +306,7 @@ top-level condition on `space` ([06 §2.3](06-queries.md#23-spaces-readers-and-u
 address, `$eq`/`$in` with addresses, or `$exists: true` (every space the
 asker may read). Any other filter matches only public records.
 
-```json
+```json query
 { "where": { "space": "ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk", "kind": "<post>" } }
 ```
 

@@ -15,6 +15,18 @@ hashes cover `C(x)`, the wire needn't be canonical. MUST reject:
 
 Times are timestamp strings (§7).
 
+### 1.1 Media types
+
+| Media type | Of |
+| --- | --- |
+| `application/ankh-record+json` | One record, whole and without `meta` ([01 §2](01-records.md#2-the-envelope)) |
+| `application/ankh-definition+json` | One kind definition ([02 §3](02-definitions.md#3-members)) |
+
+They say what a file, an attachment or a response's body is when it's one of
+these and nothing else. Requests and answers that hold them among other things
+are `application/json`. A record or definition is checked the same whatever
+type it comes with, as it may be served by what knows nothing of Ankh.
+
 ## 2. Hashing
 
 `H` is SHA-256 ([FIPS 180-4](https://csrc.nist.gov/pubs/fips/180-4/upd1/final)).
@@ -22,7 +34,7 @@ A **CID** is a [CIDv1](https://github.com/multiformats/cid), multibase `b`,
 lowercase unpadded base32
 ([RFC 4648 §6](https://www.rfc-editor.org/rfc/rfc4648#section-6)):
 
-```
+```notation
 b<base32(0x01 ‖ varint(codec) ‖ varint(hash function) ‖ varint(length) ‖ hash)>
 ```
 
@@ -33,7 +45,7 @@ b<base32(0x01 ‖ varint(codec) ‖ varint(hash function) ‖ varint(length) ‖
 | varints | [unsigned-varint](https://github.com/multiformats/unsigned-varint), minimal, ≤ 9 bytes |
 | result | prefix `01 55 12 20`, 59 chars, starts `bafkrei`; same as `ipfs add --cid-version=1` |
 
-```
+```cid
 bafkreighfywmsde5k5p6xnrh5kdxkv3w4e2gnhexfvqnenbojgn7i3bolm
 ```
 
@@ -52,7 +64,7 @@ exactly `length` bytes, canonical base32 (no padding, no stray low bits).
 - **Base32 is permanent**: one string per CID
   ([rationale](../docs/rationale.md#base32-is-permanent)).
 
-```
+```notation
 D(x; m...) = the CID of UTF-8(C(x without members m...))
 ```
 
@@ -88,7 +100,7 @@ base64url: MUST reject padding, foreign characters, nonzero unused low bits.
 A key is a string, its type inside it, as in a
 [Multikey](https://www.w3.org/TR/cid-1.0/#Multikey)'s `publicKeyMultibase`:
 
-```
+```notation
 u<base64url(varint(code) ‖ key)>
 ```
 
@@ -99,7 +111,7 @@ u<base64url(varint(code) ‖ key)>
 | X-Wing | `8e 24` | 1,625 | `uji` |
 | ChaCha20-Poly1305 | `80 c0 02` | 48 | `ugMAC` |
 
-```
+```key
 uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw
 ```
 
@@ -135,7 +147,7 @@ Later algorithms with a context parameter use it as SLH-DSA does.
 
 Exactly `YYYY-MM-DDTHH:MM:SS.sssZ` (`toISOString()`, years 0000–9999):
 
-```
+```timestamp
 2026-12-11T21:13:20.123Z
 ```
 

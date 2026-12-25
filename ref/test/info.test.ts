@@ -41,7 +41,7 @@ test('what a document doesn\'t define is ignored, at any depth; what it defines 
 });
 
 test('the spec\'s example is a document, and its table has these limits and floors (08 §1, §1.2)', () => {
-  const example = /^## 1\. Relay information[\s\S]*?```json\n([\s\S]*?)```/m.exec(SPEC)![1]!;
+  const example = /^## 1\. Relay information[\s\S]*?```json info\n([\s\S]*?)```/m.exec(SPEC)![1]!;
   const info = readInfo(JSON.parse(example));
   assert.ok(info.publish.length >= 3);
   const table = SPEC.slice(SPEC.indexOf('### 1.2'), SPEC.indexOf('## 2. '));

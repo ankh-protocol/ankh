@@ -18,14 +18,14 @@ Long values are shortened with `…`, and `<post>` stands for the id of the kind
 It's a [DID](https://www.w3.org/TR/did-core/) with a root key in it, which
 never changes:
 
-```
+```identity
 did:key:uoCQVf6g…tppw
 ```
 
 The root signs only **key records**. Each issues a key that signs everything
 else, such as one for her phone:
 
-```json
+```json record
 {
   "id": "bafkreif2w…",
   "author": "did:key:uoCQVf6g…tppw",
@@ -50,7 +50,7 @@ root revokes its key, and she is still the same identity.
 This is some of it. The [whole one](../kinds/post.md#definition) has more
 fields:
 
-```json
+```json definition
 {
   "name": "post",
   "storage": "addressable",
@@ -69,7 +69,7 @@ fields:
 `addressable` means she can edit a post. `index` means relays can find posts by
 topic, and by the words in them. The definition's hash is the **kind**:
 
-```
+```notation
 <post> = bafkreid722xttif4wbmwtltb3gzghvqoztq7cxay4z26no7fbsegixeisu
 ```
 
@@ -84,7 +84,7 @@ Nobody registers it, and nobody can change what it means.
 Her app fills in the body, which the kind defines, and the envelope, which is
 the same for every kind:
 
-```json
+```json record
 {
   "author": "did:key:uoCQVf6g…tppw",
   "key": "bafkreig3y…3ekm",
@@ -117,7 +117,7 @@ and say what it is if it has to ask her. It adds `id`, the hash of all that, and
 To each of her **homes**, the relays that hold everything she publishes
 ([09 §1](../spec/09-homes.md#1-the-homes-record)):
 
-```http
+```http publish
 POST /records HTTP/1.1
 Host: relay.example.com
 Content-Type: application/json
@@ -136,7 +136,7 @@ this one. The relay then checks, in short:
    the app publishes that first.
 4. The relay's own rules take it: who may write, how large, how much work.
 
-```http
+```http published
 HTTP/1.1 201 Created
 
 { "id": "bafkreiaaab7…q4" }
@@ -152,7 +152,7 @@ It indexes what the definition marks, and notes when the record came, and where
 that puts it among all it has stored. Nobody signed any of this, so it's kept
 apart, in **`meta`**:
 
-```json
+```json result
 "meta": {
   "seq": 1797271800000000,
   "received": "2026-12-14T18:10:00.000Z",
@@ -169,7 +169,7 @@ apart, in **`meta`**:
 
 Her app asks a relay for posts by those she follows, with their profiles:
 
-```json
+```json query
 { "where": {
     "kind": "<post>",
     "author": { "$in": { "$from": { "kind": "<follow>", "author": "did:key:uoCQ1CJy…dKsw" }, "$select": "slot" } } },
@@ -184,7 +184,7 @@ in the URL of one `GET`, so that anyone's cache can answer it again:
 GET /query?q=%7B%22include%22%3A… HTTP/1.1
 ```
 
-```json
+```json page
 { "records": [{ "id": "bafkreiaaab7…q4", "author": "did:key:uoCQVf6g…tppw", … }, …],
   "included": [{ "kind": "<profile>", "body": { "name": "Heidi", … }, … }, …],
   "next": "c2FtcGxl" }
@@ -208,7 +208,7 @@ could only leave something out, which is why there are other relays.
 With a [comment](../kinds/comment.md), which names the post by its URI, and
 Heidi in `mentions`:
 
-```json
+```json record
 {
   "author": "did:key:uoCQ1CJy…dKsw",
   "kind": "<comment>",
@@ -227,7 +227,7 @@ Heidi in `mentions`:
 Her app publishes it to her own homes, and to Heidi's, where Heidi's app has
 this open:
 
-```json
+```json query
 { "where": { "body.mentions": "did:key:uoCQVf6g…tppw" } }
 ```
 
@@ -247,7 +247,7 @@ comment still points at it.
 
 **To delete it**, she publishes a record that names it:
 
-```json
+```json record
 {
   "author": "did:key:uoCQVf6g…tppw",
   "kind": "<deletion>",

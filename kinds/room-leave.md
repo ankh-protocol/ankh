@@ -12,7 +12,7 @@ itself, only in a [Room record](room-record.md).
 | Read by | the room's members |
 | Deleted by | its author |
 
-```json
+```json record
 {
   "author": "did:key:uoCQ1CJy…dKsw",
   "kind": "<room-leave>",
@@ -42,7 +42,7 @@ itself, only in a [Room record](room-record.md).
 The exact definition, whose hash is the kind's id
 ([02 §2](../spec/02-definitions.md#2-kind-ids)):
 
-```json
+```json definition
 {
   "name": "room-leave",
   "storage": "regular",

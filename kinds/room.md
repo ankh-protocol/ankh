@@ -15,7 +15,7 @@ kept once on the room's relays, which can't tell who is in it.
 | Read by | whoever it names in `members` |
 | Deleted by | its author |
 
-```json
+```json record
 {
   "author": "did:key:uoCQVf6g…tppw",
   "kind": "<room>",
@@ -73,7 +73,7 @@ The body is open, so an app can add settings of its own
 
 ## The secret
 
-```
+```notation
 locator = HKDF-SHA256(ikm = secret, salt = "", info = "ankh/v1/room/locator", 32)
 key     = HKDF-SHA256(ikm = secret, salt = "", info = "ankh/v1/room/key", 32)
 ```
@@ -161,7 +161,7 @@ still have the secret. The owner's own ends the group.
 
 Ask each relay by locator, for all rooms at once:
 
-```json
+```json query
 { "where": { "kind": "<room-record>", "body.locator": { "$in": ["Zk1x…", "p0Qa…"] } } }
 ```
 
@@ -180,7 +180,7 @@ Ask each relay by locator, for all rooms at once:
 An app that isn't running hears of a room by registering its locator
 ([14](../spec/14-push.md)), with each of the room's relays:
 
-```json
+```json push-queries
 { "rooms": { "where": { "kind": "<room-record>", "body.locator": { "$in": ["Zk1x…", "p0Qa…"] } } } }
 ```
 
@@ -239,7 +239,7 @@ What clients do with records applies to those in rooms:
 The exact definition, whose hash is the kind's id
 ([02 §2](../spec/02-definitions.md#2-kind-ids)):
 
-```json
+```json definition
 {
   "name": "room",
   "storage": "addressable",

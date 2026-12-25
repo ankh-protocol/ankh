@@ -16,7 +16,7 @@ Authorization: Ankh eyJpZCI6ImJhZmty…
 A whole one, good for any request to `https://api.example.com` for 10
 minutes:
 
-```json
+```json record
 {
   "id": "bafkreidng…dsj4",
   "author": "did:key:uoCQVf6g…tppw",
@@ -40,7 +40,7 @@ Its `body` has:
 
 Its definition:
 
-```json
+```json definition
 {
   "name": "auth",
   "storage": "regular",
@@ -76,7 +76,7 @@ published: relays refuse it ([02 §3.12](02-definitions.md#312-publish)).
 A **token** is the whole record, in base64url
 ([13 §3](13-encoding.md#3-binary-values)):
 
-```
+```notation
 token = base64url(UTF-8(JSON(record)))
 Authorization: Ankh <token>
 ```
@@ -170,7 +170,7 @@ With `request`, a token is good for one request and no other:
 | `target` | What follows `url` in the request's URL, as sent: path and query, or `""` |
 | `cid` | The CID ([13 §2](13-encoding.md#2-hashing)) of the body's bytes, before any `Content-Encoding`. Absent exactly when there's no body, or an empty one |
 
-```json
+```json auth.body
 {
   "url": "https://api.example.com",
   "request": {

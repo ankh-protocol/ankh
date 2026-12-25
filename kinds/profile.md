@@ -11,7 +11,7 @@ Who an identity is: a name, pictures and a bio, in their own words.
 | Read by | anyone |
 | Deleted by | its author |
 
-```json
+```json record
 {
   "author": "did:key:uoCQVf6g…tppw",
   "kind": "<profile>",
@@ -67,7 +67,7 @@ Payment methods ([Payment methods](payment-methods.md)) in a space work the same
 The exact definition, whose hash is the kind's id
 ([02 §2](../spec/02-definitions.md#2-kind-ids)):
 
-```json
+```json definition
 {
   "name": "profile",
   "storage": "addressable",

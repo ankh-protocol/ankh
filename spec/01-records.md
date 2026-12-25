@@ -9,7 +9,7 @@ knows about the record, which nobody signed.
 
 A post, as a relay sends it to someone who asked for all of its `meta`:
 
-```json
+```json result
 {
   "id": "bafkreiaaab7…q4",
   "author": "did:key:uoCQVf6g…tppw",
@@ -80,7 +80,7 @@ other member, and always required (§3).
 
 ### 2.1 `id`
 
-```json
+```json record
 "id": "bafkreiaaab7…q4"
 ```
 
@@ -91,7 +91,7 @@ record it names one version; the address names whichever is current.
 
 ### 2.2 `author`
 
-```json
+```json record
 "author": "did:key:uoCQVf6g…tppw"
 ```
 
@@ -104,7 +104,7 @@ delete anything its identity published.
 
 ### 2.3 `key`
 
-```json
+```json record
 "key": "bafkreig3y…3ekm"
 ```
 
@@ -116,7 +116,7 @@ issued the signing key, so it says what to fetch to check `sig`
 
 ### 2.4 `kind`
 
-```json
+```json record
 "kind": "bafkreighfywmsde5k5p6xnrh5kdxkv3w4e2gnhexfvqnenbojgn7i3bolm"
 ```
 
@@ -126,7 +126,7 @@ write it as `<post>`.
 
 ### 2.5 `slot`
 
-```json
+```json record
 "slot": "p6yqcueapkm3x"
 ```
 
@@ -141,7 +141,7 @@ only one of ([02 §3.3](02-definitions.md#33-slot)).
 
 ### 2.6 `published`
 
-```json
+```json record
 "published": "2026-12-14T18:09:58.412Z"
 ```
 
@@ -153,7 +153,7 @@ signer's claim: when a relay got the record is `meta.received` (§4.4).
 
 ### 2.7 `updated`
 
-```json
+```json record
 "updated": "2026-12-15T08:30:12.007Z"
 ```
 
@@ -166,7 +166,7 @@ A record's **time** is `updated` if it's addressable, else `published`.
 
 ### 2.8 `space`
 
-```json
+```json record
 "space": "ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk"
 ```
 
@@ -176,7 +176,7 @@ address, so every version has the same one.
 
 ### 2.9 `prev`
 
-```json
+```json record
 "prev": ["bafkreibbb2…44"]
 ```
 
@@ -188,7 +188,7 @@ unseen ([04 §1](04-versions.md#1-addresses-and-versions),
 
 ### 2.10 `expires`
 
-```json
+```json record
 "expires": "2026-12-21T18:00:00.000Z"
 ```
 
@@ -199,7 +199,7 @@ kind may require it, forbid it or limit how late it is
 
 ### 2.11 `nonce`
 
-```json
+```json record
 "nonce": 48213
 ```
 
@@ -208,7 +208,7 @@ after another until the `id` has the proof of work a relay asks for (§7).
 
 ### 2.12 `sig`
 
-```json
+```json record
 "sig": "…666 bytes…"
 ```
 
@@ -222,7 +222,7 @@ algorithm. `null` in a record by nobody (§6).
 The body holds what the record says. Its members are the kind's **fields**. An
 addressable comment's, answering a post:
 
-```json
+```json record
 "body": {
   "content": "Falcon signatures are 666 bytes. Worth it.",
   "topics": ["quantum"],
@@ -252,7 +252,7 @@ nothing in it is signed.
 - **It's sent only when asked for**, by naming its paths in a query's `fields`
   ([06 §6](06-queries.md#6-fields)):
 
-  ```json
+  ```json query
   { "where": { "kind": "<post>" }, "fields": { "meta.seq": 1, "meta.received": 1 } }
   ```
 
@@ -279,7 +279,7 @@ from the record and its definition; the others are the relay's word.
 
 ### 4.1 `meta.uri`
 
-```json
+```json result.meta
 "uri": "ankh:did:key:uoCQVf6g…tppw/<post>/p6yqcueapkm3x"
 ```
 
@@ -289,7 +289,7 @@ joins compare them with it ([06 §8](06-queries.md#8-joins)).
 
 ### 4.2 `meta.address`
 
-```json
+```json result.meta
 "address": "ankh:did:key:uoCQVf6g…tppw/<post>/p6yqcueapkm3x"
 ```
 
@@ -298,7 +298,7 @@ same as `meta.uri`, but absent in a regular record, which has none.
 
 ### 4.3 `meta.seq`
 
-```json
+```json result.meta
 "seq": 1797271800000000
 ```
 
@@ -307,7 +307,7 @@ who asks. The later a record was stored, the higher its number. A client that
 has read up to some `meta.seq` finds what came since with `$gt`, and never has
 to look back:
 
-```json
+```json query
 { "where": { "kind": "<post>", "meta.seq": { "$gt": 1797271800000000 } },
   "sort": { "meta.seq": 1 }, "fields": { "meta.seq": 1 } }
 ```
@@ -329,7 +329,7 @@ space, say. To follow a relay as records arrive, see
 
 ### 4.4 `meta.received`
 
-```json
+```json result.meta
 "received": "2026-12-14T18:10:00.000Z"
 ```
 
@@ -340,7 +340,7 @@ the relay holds the record, and doesn't compare across relays.
 
 ### 4.5 `meta.bytes`
 
-```json
+```json result.meta
 "bytes": 1342
 ```
 
@@ -351,7 +351,7 @@ they're sent with it: `{ "meta.bytes": { "$lte": 4096 } }`.
 
 ### 4.6 `meta.work`
 
-```json
+```json result.meta
 "work": 16
 ```
 
@@ -360,7 +360,7 @@ trying.
 
 ### 4.7 `meta.deletes`
 
-```json
+```json result.meta
 "deletes": ["bafkreibbb2…44", "ankh:did:key:uoCQVf6g…tppw/<post>/p6yqcueapkm3x"]
 ```
 
@@ -375,7 +375,7 @@ The record and its definition fix it, so it's the one `meta` path that a key's
 
 ### 4.8 `meta.score`
 
-```json
+```json result.meta
 "score": 87
 ```
 
@@ -402,7 +402,7 @@ Every record has one URI:
 | Addressable, in a space | `ankh:<owner>/<space>/<space slot>/<identity>/<kind>/<slot>` |
 | Regular, in a space | `ankh:<owner>/<space>/<space slot>/<identity>/<id>` |
 
-```
+```uri
 ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreighfywmsde5k5p6xnrh5kdxkv3w4e2gnhexfvqnenbojgn7i3bolm/bafkreicplvttorrybghafjpip5cyt3cqn3b3ruduhpxkikmv2lpb4zgpl4
 ```
 
@@ -431,7 +431,7 @@ A field that refers to something holds its URI, as one string:
 | A record or an address | its `ankh:` URI (§5.1) |
 | Anything else | its URL or URI: `https:`, `nostr:`, `urn:isbn:`… |
 
-```json
+```json post.body
 { "quote": "ankh:did:key:uoCQ1CJy…dKsw/<article>/why-ankh" }
 ```
 
@@ -452,7 +452,7 @@ A record of a kind with `author` `null`
 `id` is still `D(record; id, sig)`. Every record by `did:null:null` is of such
 a kind.
 
-```json
+```json record
 {
   "id": "bafkreih4…",
   "author": "did:null:null",
@@ -486,7 +486,7 @@ signing.
   hash of that prefix can be reused.
 - Query it as `meta.work`:
 
-```json
+```json query
 { "where": { "kind": "<post>", "meta.work": { "$gte": 16 } } }
 ```
 

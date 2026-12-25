@@ -12,7 +12,7 @@ Every relay does all of [05 §5](05-relays.md#5-what-every-relay-supports).
 optional: `{"ankh": 1}` is a relay that takes every record, from anyone, for
 free.
 
-```json
+```json info
 {
   "ankh": 1,
   "name": "Example Relay",
@@ -142,7 +142,7 @@ record's `author` when publishing, otherwise, and for a record by
 `did:null:null`, the auth record's. A request
 without auth that would be challenged gets `auth-required` first.
 
-```json
+```json error
 {
   "error": "challenge-required",
   "challenges": [

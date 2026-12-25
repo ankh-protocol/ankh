@@ -35,7 +35,7 @@ registrations it made last: to it, others don't exist.
 
 ### 1.1 Registering
 
-```json
+```json registration
 {
   "name": "Example on Ivy's phone",
   "target": {
@@ -68,7 +68,7 @@ All are required. Others, in `target` too, are `invalid`.
 
 The relay answers `200`:
 
-```json
+```json registered
 { "id": "bafkreid7…", "expires": "2027-01-23T10:00:00.000Z" }
 ```
 
@@ -83,7 +83,7 @@ limits, `unsupported`; a new registration over `maxRegistrations`,
 
 ### 1.2 Listing
 
-```json
+```json registrations
 { "registrations": [
   { "id": "bafkreid7…", "name": "Example on Ivy's phone", "host": "push.example.com",
     "key": "bafkreig3y…3ekm",
@@ -204,7 +204,7 @@ Urgency: high
 
 JSON, in UTF-8:
 
-```json
+```json push-message
 { "relay": "https://relay.example.com", "identity": "did:key:uoCQ1CJy…dKsw",
   "queries": ["mentions"], "record": { "id": "bafkreiccc3…", … } }
 ```

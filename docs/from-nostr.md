@@ -25,7 +25,7 @@ A reply with a hashtag and a mention:
 
 <div class="rosetta">
 
-```json
+```json nostr-event
 {
   "id": "4376c65d…",
   "pubkey": "6e468422…",
@@ -42,7 +42,7 @@ A reply with a hashtag and a mention:
 }
 ```
 
-```json
+```json record
 {
   "id": "bafkreibbb2…e4",
   "author": "did:key:uoCQVf6g…tppw",
@@ -260,7 +260,7 @@ Every relay supports every operator
 A home feed without sending the follow list
 ([06 §8](../spec/06-queries.md#8-joins)):
 
-```json
+```json filter
 { "kind": "<post>",
   "author": {
     "$in":  { "$from": { "kind": "<follow>", "author": "did:key:uoCQVf6g…tppw" }, "$select": "slot" },
@@ -273,7 +273,7 @@ A feed with its authors' profiles, in one request
 ([06 §9](../spec/06-queries.md#9-includes)). `$select` without `$from`
 reads the page itself:
 
-```json
+```json query
 { "where": { "kind": "<post>" },
   "include": [{ "where": { "kind": "<profile>", "slot": "", "author": { "$in": { "$select": "author" } } } }] }
 ```

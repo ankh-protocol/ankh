@@ -1637,6 +1637,20 @@ Rejected: a name of Ankh's own.
 
 Rejected: the `json` codec, which tools make only when asked.
 
+### Two media types, for what stands alone
+
+**A record and a definition each have a media type**, since each is kept and
+passed on by itself: a file or a response then says what it is before anyone
+reads it. The rest of the protocol's JSON goes only between two that know
+what they're sending, so it's `application/json`.
+
+- `+json` lets browsers and tools show them as JSON
+  ([RFC 6839](https://www.rfc-editor.org/rfc/rfc6839#section-3.1)).
+- Nothing depends on them: gateways and static hosts don't know them, and
+  what a record or definition is shows in the thing itself.
+
+Rejected: one type with a parameter, which many servers and tools drop.
+
 ### Full-length hashes
 
 **256-bit SHA-256 everywhere, and full public keys as identities.**

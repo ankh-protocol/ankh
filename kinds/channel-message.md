@@ -16,7 +16,7 @@ The **client** opens the channel and asks; the **service** answers.
 | Read by | whoever it names in `to` |
 | Deleted by | its author |
 
-```json
+```json record
 {
   "author": "did:key:uoCQVf6g…tppw",
   "kind": "<channel-message>",
@@ -41,7 +41,7 @@ The **client** opens the channel and asks; the **service** answers.
   identity, since relays serve a message only to `to`
   ([06 §12](../spec/06-queries.md#12-readers)):
 
-```json
+```json query
 {"where": {"kind": <channel-message>, "body.to": <its connection identity>, "author": <the other side's>}}
 ```
 
@@ -93,7 +93,7 @@ service answers. A protocol may let the service ask too.
 Channels also carry **notifications**, which have no `id` and are never
 answered. Either side sends them, and ignores those it doesn't know:
 
-```json
+```json notification
 { "method": "payment-received", "params": { … } }
 ```
 
@@ -102,7 +102,7 @@ and its opening request ([below](#pairing)).
 
 ## Encryption
 
-```
+```notation
 ciphertext = seal(ek of the recipient, "ankh/v1/channel", UTF-8(C({"key": key, "to": to})), message)   ; first message
 ciphertext = box(k of the sender, UTF-8(C({"to": to})), message)                                       ; every later one
 
@@ -126,13 +126,13 @@ k_client ‖ k_service = HKDF-SHA256(ikm  = ss_client ‖ ss_service,
 
 One side shows the other a URI (link or QR). The service shows:
 
-```
+```pairing-uri
 ankh+<protocol>:<the service's connection identity>?relay=<relay>&secret=<secret>
 ```
 
 The client shows:
 
-```
+```pairing-uri
 ankh+connect:<the client's connection identity>?protocol=<protocol>&relay=<relay>&secret=<secret>
 ```
 
@@ -184,7 +184,7 @@ identity the client holds. Connection identities are never the user's.
 
 The pairing URIs, of a signer and of a client:
 
-```
+```pairing-uri
 ankh+signer:<the signer's connection identity>?relay=<relay>&secret=<secret>
 ankh+connect:<the client's connection identity>?protocol=signer&relay=<relay>&secret=<secret>
 ```
@@ -218,7 +218,7 @@ Later `connect`s on the channel need no secret.
 The exact definition, whose hash is the kind's id
 ([02 §2](../spec/02-definitions.md#2-kind-ids)):
 
-```json
+```json definition
 {
   "name": "channel-message",
   "storage": "regular",

@@ -46,24 +46,26 @@ export function remarkLinks({ root }: { root: string }) {
         return [SKIP, index!];
       }
       node.url = to;
-      if (/^https?:/.test(to)) node.data = { ...node.data, hProperties: { rel: 'noopener' } };
+      if (/^https?:/.test(to)) node.data = { ...node.data, hProperties: { rel: ['noopener'] } };
     });
   };
 }
 
-const LANG_LABELS: Record<string, string> = { http: 'HTTP', json: 'JSON', sh: 'Shell', bash: 'Shell', shell: 'Shell' };
+const LANG_LABELS: Record<string, string> = { sh: 'Shell', bash: 'Shell', shell: 'Shell' };
 
-/** Wraps each code block in a frame with its language and a copy button, and labels rosetta pairs. */
+/** Wraps each code block in a frame with what it shows, or its language, and a copy button, and labels rosetta pairs. */
 export function rehypeCode() {
   return (tree: Root) => {
     visit(tree, 'element', (node, index, parent) => {
       if (node.tagName !== 'pre' || !parent || index === undefined) return;
       const code = node.children.find((c): c is Element => c.type === 'element' && c.tagName === 'code');
       const lang = code && classes(code).find((c) => c.startsWith('language-'))?.slice('language-'.length);
-      const label = (lang && LANG_LABELS[lang]) ?? '';
+      // An example's label is what it shows, and what that's sent as (explain/blocks.ts).
+      const [label, sent] = code?.properties.dataLabel ? String(code.properties.dataLabel).split('\n') : [(lang && LANG_LABELS[lang]) ?? ''];
+      if (code) delete code.properties.dataLabel;
       parent.children[index] = h('div', { className: label ? ['code'] : ['code', 'plain'] }, [
         h('div', { className: ['code-head'] }, [
-          h('span', label),
+          h('span', sent ? [label, ' ', h('em', sent)] : label),
           h('button', { type: 'button', className: ['copy'], ariaLabel: 'Copy code' }, 'Copy'),
         ]),
         node,
@@ -80,9 +82,9 @@ export function rehypeCode() {
       blocks.forEach((block, i) => {
         block.properties.className = ['code'];
         const span = (block.children[0] as Element).children[0] as Element;
-        const lang = toString(span);
+        const [lang] = toString(span).split(' ');
         span.children = [{ type: 'text', value: i === 0 ? 'Nostr' : 'Ankh' }];
-        if (lang) span.children.push({ type: 'text', value: ' ' }, h('em', lang));
+        if (lang) span.children.push({ type: 'text', value: ' ' }, h('em', lang === 'Nostr' ? 'Event' : lang));
       });
       return SKIP;
     });

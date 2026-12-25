@@ -20,7 +20,7 @@ function blocks(f: string): { section: string; json: unknown }[] {
   const out: { section: string; json: unknown }[] = [];
   let section = '';
   const text = read(f);
-  for (const m of text.matchAll(/^(#+ .*)$|```json\n([\s\S]*?)```/gm)) {
+  for (const m of text.matchAll(/^(#+ .*)$|```json .*\n([\s\S]*?)```/gm)) {
     if (m[1]) section = m[1];
     else {
       try {

@@ -8,4 +8,4 @@ import { officialKinds } from '../../kinds';
 export const getStaticPaths = (() => officialKinds().map((k) => ({ params: { id: k.id }, props: { bytes: k.bytes } }))) satisfies GetStaticPaths;
 
 export const GET: APIRoute = ({ props }) =>
-  new Response(new Uint8Array(props.bytes), { headers: { 'Content-Type': 'application/json' } });
+  new Response(new Uint8Array(props.bytes), { headers: { 'Content-Type': 'application/ankh-definition+json' } });

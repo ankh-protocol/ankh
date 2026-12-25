@@ -13,7 +13,7 @@ never published by itself, only in a [Room record](room-record.md).
 | Read by | the room's members |
 | Deleted by | its author, by [a last version](#editing-and-deleting) |
 
-```json
+```json record
 {
   "author": "did:key:uoCQVf6g…tppw",
   "kind": "<message>",
@@ -70,7 +70,7 @@ never published by itself, only in a [Room record](room-record.md).
 The exact definition, whose hash is the kind's id
 ([02 §2](../spec/02-definitions.md#2-kind-ids)):
 
-```json
+```json definition
 {
   "name": "message",
   "storage": "addressable",

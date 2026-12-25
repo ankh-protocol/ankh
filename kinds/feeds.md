@@ -9,7 +9,7 @@ Posts and reposts by those someone follows
 the profiles of everyone who wrote any of it, and the reader's own reactions
 to it ([06 §9](../spec/06-queries.md#9-includes)):
 
-```json
+```json query
 { "where": {
     "kind": { "$in": ["<post>", "<repost>"] },
     "author": { "$in": { "$from": { "kind": "<follow>", "author": "<me>" }, "$select": "slot" } } },
@@ -36,7 +36,7 @@ to it ([06 §9](../spec/06-queries.md#9-includes)):
 What mentions the reader, whatever its kind, and follows of them, on each of
 the reader's homes ([09 §4](../spec/09-homes.md#4-reading)):
 
-```json
+```json query
 { "where": { "$or": [{ "body.mentions": "<me>" }, { "kind": "<follow>", "slot": "<me>" }] } }
 ```
 
@@ -48,7 +48,7 @@ reaction or repost is of something of the reader's before saying so.
 conversations, which start with a wrap ([Room](room.md)). As every push is shown, the queries leave out what
 the reader wouldn't want to see, such as their own:
 
-```json
+```json push-queries
 { "mentions": { "where": { "body.mentions": "<me>", "author": { "$ne": "<me>" } } },
   "follows": { "where": { "kind": "<follow>", "slot": "<me>" } },
   "rooms": { "where": { "kind": "<wrap>", "body.to": "<me>", "body.kind": "<room>" } } }

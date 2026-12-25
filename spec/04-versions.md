@@ -72,7 +72,7 @@ addresses, in its space or none; or identities, for all of their records
 Whatever its kind, a deletion does the same, and the kinds of what it names
 say who may. The kind `deletion` is for only deleting:
 
-```json
+```json definition
 {
   "name": "deletion",
   "storage": "regular",
@@ -127,7 +127,7 @@ say who may. The kind `deletion` is for only deleting:
 
 Someone who wants to be forgotten names themselves:
 
-```json
+```json record
 {
   "author": "did:key:uoCQVf6g…tppw",
   "kind": "<deletion>",

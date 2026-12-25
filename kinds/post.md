@@ -12,7 +12,7 @@ Something said. A post starts a thread and answers nothing: what answers is a
 | Read by | anyone |
 | Deleted by | its author |
 
-```json
+```json record
 {
   "author": "did:key:uoCQVf6g…tppw",
   "kind": "<post>",
@@ -70,7 +70,7 @@ A home feed is in [Feeds and notifications](feeds.md).
 The exact definition, whose hash is the kind's id
 ([02 §2](../spec/02-definitions.md#2-kind-ids)):
 
-```json
+```json definition
 {
   "name": "post",
   "storage": "addressable",

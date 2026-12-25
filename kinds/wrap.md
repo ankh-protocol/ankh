@@ -19,7 +19,7 @@ conversation, has a wrap to start it, with a secret, and none after
 | Read by | whoever it names in `to` |
 | Deleted by | whoever it names in `to` |
 
-```json
+```json record
 {
   "id": "bafkreih4…",
   "author": "did:null:null",
@@ -114,7 +114,7 @@ A room of two people, wrapped, is about 4.7 KB
 The exact definition, whose hash is the kind's id
 ([02 §2](../spec/02-definitions.md#2-kind-ids)):
 
-```json
+```json definition
 {
   "name": "wrap",
   "storage": "regular",

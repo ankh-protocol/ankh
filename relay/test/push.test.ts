@@ -32,6 +32,7 @@ import {
 } from '../../ref/src/index.ts';
 import { K, makeIdentity, record, T0, testKinds, text, type TestIdentity } from '../../ref/test/helpers.ts';
 import { isPublicAddress, post } from '../src/push.ts';
+import { assertAnswer } from '../../ref/test/openapi.ts';
 import { createRelay } from '../src/server.ts';
 
 const ada = makeIdentity('push/ada');
@@ -78,7 +79,9 @@ async function start(o: { config?: Parameters<typeof createRelay>[0]; clock?: { 
     const headers: Record<string, string> = as ? { Authorization: authHeader(createAuth({ author: as.identity, signer: as.signer, url, now: clock.now })) } : {};
     const res = await fetch(url + path, { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
     const s = await res.text();
-    return { status: res.status, headers: res.headers, body: s === '' ? undefined : JSON.parse(s) };
+    const answer = s === '' ? undefined : JSON.parse(s);
+    assertAnswer(method, path, res.status, res.headers.get('content-type'), answer);
+    return { status: res.status, headers: res.headers, body: answer };
   };
   const as = (p: TestIdentity) => ({ identity: p.identity, signer: p.signing(0) });
   const publish = async (e: AnkhRecord) => {

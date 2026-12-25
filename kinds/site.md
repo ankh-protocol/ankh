@@ -21,7 +21,7 @@ The record is on relays. The manifest and the files are on blob servers
 | Read by | anyone |
 | Deleted by | its author |
 
-```json
+```json record
 {
   "author": "did:key:uoCQVf6g…tppw",
   "kind": "<site>",
@@ -77,7 +77,7 @@ A JSON object, in canonical form
 of its bytes ([13 §2](../spec/13-encoding.md#2-hashing)), so the same files at
 the same paths always have the same one. Shown here with spaces:
 
-```json
+```json site-manifest
 {
   "files": {
     "/about": { "cid": "bafkreiguhwrlfqb6khgozgqyc34fik4elql463dv2cs4hejfv7rvdm4kgm", "size": 2210, "type": "text/html" },
@@ -255,7 +255,7 @@ In that order, no reader finds a site whose files aren't there yet.
 The exact definition, whose hash is the kind's id
 ([02 §2](../spec/02-definitions.md#2-kind-ids)):
 
-```json
+```json definition
 {
   "name": "site",
   "storage": "addressable",

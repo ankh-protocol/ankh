@@ -10,7 +10,7 @@ In this draft an identity is a
 [`did:key`](https://w3c-ccg.github.io/did-key-spec/): `did:key:`, then its
 root, an SLH-DSA-SHA2-128s key ([13 §5](13-encoding.md#5-keys)):
 
-```
+```identity
 did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw
 ```
 
@@ -73,7 +73,7 @@ Cache it.
 
 **A key's name** is a CID that says whose it is and what it is:
 
-```
+```notation
 name(author, key) = D({"author": <author>, "body": {"publicKey": <key>}})
 ```
 
@@ -104,7 +104,7 @@ Body:
 | `revoked` | `compromised`: the key may have leaked (§7). A `ratchet`. |
 | `content` | Description. |
 
-```json
+```json definition
 {
   "name": "key",
   "storage": "addressable",
@@ -128,7 +128,7 @@ Body:
 }
 ```
 
-```json
+```json record
 {
   "id": "bafkreie5eq…63bq",
   "author": "did:key:uoCQVf6g…tppw",
@@ -164,7 +164,7 @@ key record there, even for the same key.
 Example: chess posts (optionally also tagged `go`), auth to one relay, one
 settings record:
 
-```json
+```json key.body.allow
 [
   {
     "kind": "<post>",
@@ -306,7 +306,7 @@ Key records can't be deleted, so what their `name` and `content` say stays.
 
 Derive everything from one seed (e.g. BIP-39):
 
-```
+```notation
 root key     = SLH-DSA.keygen( HKDF-SHA256(seed, info = "ankh/v1/root") )
 signing n    = Falcon.keygen(  HKDF-SHA256(seed, info = "ankh/v1/key/"        ‖ n) )
 encryption n = X-Wing.keygen(  HKDF-SHA256(seed, info = "ankh/v1/encryption/" ‖ n) )

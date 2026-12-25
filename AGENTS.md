@@ -40,10 +40,10 @@ invalid) is part of the design, and worth getting right now.
 | `docs/rationale.md` | Why each choice was made, and what was rejected |
 | `docs/from-nostr.md` | Ankh explained to those who know Nostr |
 | `docs/todo.md` | What's open, and only that |
-| `ref/` | Reference implementation in TypeScript: the rules, and the test vectors |
+| `ref/` | Reference implementation in TypeScript: the rules, the test vectors, and JSON Schemas with a relay's OpenAPI document |
 | `relay/` | A relay: `ref/`'s rules over HTTP, in SQLite |
 | `push/` | A push gateway: relays' pushes, passed on to Apple and Google |
-| `site/` | The website, built from the Markdown and the vectors |
+| `site/` | The website, built from the Markdown, the vectors and the schemas |
 
 Read the rationale for a choice before changing it. If its reasons no longer
 hold, or were only about effort, change it.
@@ -66,7 +66,8 @@ A change to the protocol is one commit that leaves everything agreeing:
 3. **`ref/vectors/`**: never edit the JSON by hand. Change
    `ref/scripts/build-vectors.ts`, run `npm run vectors`, and read the diff
    to see that only what you meant to change did. Update its README if what
-   the vectors cover changed.
+   the vectors cover changed. If JSON other than a kind's body changed, change
+   `ref/src/schemas.ts` or `openapi.ts` too, and run `npm run schemas`.
 4. **`relay/`** and **`push/`**: whatever the change touches.
 5. **`docs/`**: the rationale for the new choice, replacing the old one's;
    `index.md` for anything named; `walkthrough.md` and `from-nostr.md` if they
@@ -97,6 +98,11 @@ read those.
 - State each rule once and link to it elsewhere, as
   `[06 §2](06-queries.md#2-filters)`, or by name to a page of `kinds/`. If you renumber or rename a section,
   fix the links to it, and the section numbers in code comments.
+- **Every `json` code block says what it shows** after the language:
+  ```` ```json record ````, `definition`, `query`, `post.body`. Strings of the
+  protocol's own are blocks of theirs: `identity`, `uri`, `cid`, `key`. The site
+  explains each name and value from it, and its build fails if it can't.
+  [ref/schemas/README.md](ref/schemas/README.md#on-this-site) lists them.
 - The spec says what the protocol is now, not what it was. Reasons go in the
   rationale, history in git.
 - Commit messages say what changed and why, starting with a verb.

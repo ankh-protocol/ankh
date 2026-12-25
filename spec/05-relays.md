@@ -36,7 +36,7 @@ or `{"where": {"author": …, "kind": …, "slot": …}}`.
 
 Bodies are JSON ([13 §1](13-encoding.md#1-json-and-canonical-form)),
 `application/json`, except streams ([06 §10](06-queries.md#10-subscriptions))
-and `/kinds/<kind>`'s exact bytes (§4).
+and `/kinds/<kind>`, a definition's exact bytes (§4.1).
 
 - **Compression:** relays MUST support `gzip` and `zstd`, and MAY support
   others:
@@ -84,7 +84,7 @@ freshness is the relay's choice.
 
 ### 1.6 Errors
 
-```json
+```json error
 { "error": "key-missing", "message": "publish the key record first", "key": "bafkreig3y…3ekm" }
 ```
 
@@ -119,7 +119,7 @@ status.
 `POST /records`, body the record and the definitions it's checked against
 ([02](02-definitions.md)):
 
-```json
+```json publish
 { "record": { "id": "bafkreiccc3…", "kind": "bafkreianoe5zg5wvqhhcsordonlxlofyphihhmwahjv3tz4wjhrpfsodvy", … },
   "definitions": [{ "name": "poll", "storage": "regular", "body": { "type": "object", "fields": { "question": { "type": "string", "max": 280 } } } }] }
 ```
@@ -179,7 +179,7 @@ no author to limit, so a relay limits the request instead:
 Then [04 §2](04-versions.md#2-storing-versions) applies. Stored:
 `201`, `Location` = the query for its id ([06 §4](06-queries.md#4-versions)):
 
-```http
+```http published
 HTTP/2 201
 Location: https://relay.example.com/query?q=%7B%22versions%22%3A%22all%22%2C%22where%22%3A%7B%22id%22%3A%22bafkreiccc3…%22%7D%7D
 
@@ -210,7 +210,7 @@ A record's `key` is the slot of its key record
 record at. Its current version is all that checking a record takes
 ([03 §6](03-keys.md#6-a-keys-state)):
 
-```json
+```json query
 { "where": { "kind": "<key>", "slot": "bafkreig3y…3ekm" } }
 ```
 
@@ -263,13 +263,14 @@ with one is by its name, so a new kind takes no new relay.
 ### 4.1 Serving definitions
 
 A relay MUST serve every kind it has, as the exact canonical UTF-8 bytes
-([13 §1](13-encoding.md#1-json-and-canonical-form)):
+([13 §1](13-encoding.md#1-json-and-canonical-form)), as
+`application/ankh-definition+json` ([13 §1.1](13-encoding.md#11-media-types)):
 
-```http
+```http definition
 GET /ankh/kinds/bafkreighfywmsde5k5p6xnrh5kdxkv3w4e2gnhexfvqnenbojgn7i3bolm HTTP/1.1
 
 HTTP/1.1 200 OK
-Content-Type: application/json
+Content-Type: application/ankh-definition+json
 Cache-Control: public, max-age=29030400, immutable
 ETag: "bafkreighfywmsde5k5p6xnrh5kdxkv3w4e2gnhexfvqnenbojgn7i3bolm"
 

@@ -14,7 +14,7 @@ much the app asks for.
 | Read by | whoever knows its `locator` ([06 §12.1](../spec/06-queries.md#121-unlisted-records)) |
 | Deleted by | its author |
 
-```json
+```json record
 {
   "author": "did:key:uoCQVf6g…tppw",
   "kind": "<channel-request>",
@@ -40,7 +40,7 @@ much the app asks for.
 
 ## Encryption
 
-```
+```notation
 locator    = HKDF-SHA256(ikm = secret, salt = "", info = "ankh/v1/channel/request/locator", 32)
 key        = HKDF-SHA256(ikm = secret, salt = "", info = "ankh/v1/channel/request/key", 32)
 
@@ -65,7 +65,7 @@ padded, does. A client with a longer one asks for less, and for the rest later.
 
 By what the URI has, on each of its relays:
 
-```json
+```json query
 { "where": { "kind": "<channel-request>", "author": "<the client's connection identity>", "body.locator": "Zk1x…" } }
 ```
 
@@ -80,7 +80,7 @@ tell the user to make a new one.
 The exact definition, whose hash is the kind's id
 ([02 §2](../spec/02-definitions.md#2-kind-ids)):
 
-```json
+```json definition
 {
   "name": "channel-request",
   "storage": "regular",

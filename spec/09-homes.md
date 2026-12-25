@@ -12,7 +12,7 @@ One of the protocol's own kinds
 `""`. `relays` lists the homes' base URLs
 ([05 §1.1](05-relays.md#11-relay-urls)), the one to try first first.
 
-```json
+```json record
 {
   "kind": "<homes>",
   "slot": "",
@@ -21,7 +21,7 @@ One of the protocol's own kinds
 }
 ```
 
-```json
+```json definition
 {
   "name": "homes",
   "storage": "addressable",
@@ -52,7 +52,7 @@ One of the protocol's own kinds
 The record goes where its author's key records go, so whoever has something by
 an author can ask the same relay for their homes:
 
-```json
+```json query
 { "where": { "author": "<identity>", "kind": "<homes>", "slot": "" } }
 ```
 

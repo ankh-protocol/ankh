@@ -10,7 +10,7 @@ kinds they've never seen before.
 
 A definition, for rating anything with a URL:
 
-```json
+```json definition
 {
   "name": "rating",
   "storage": "addressable",
@@ -29,7 +29,7 @@ A definition, for rating anything with a URL:
 
 Hash it, and that's the kind. A record of it names the hash:
 
-```json
+```json record
 {
   "author": "did:key:uoCQVf6g…tppw",
   "kind": "<rating>",
@@ -48,7 +48,7 @@ What each line of the definition does:
 | `stars` is 1 to 5, and required | Relays refuse six stars, or none. |
 | `subject` and `stars` indexed `exact`, `content` `text` | Relays can answer what follows, on a kind they first saw a second ago. |
 
-```json
+```json query
 { "where": { "kind": "<rating>", "body.subject": "https://cafe.example", "body.stars": { "$gte": 4 } } }
 ```
 
@@ -63,7 +63,7 @@ Definitions are sent with every record published
 
 ## 2. Kind ids
 
-```
+```notation
 kind = D(definition)
 ```
 
@@ -94,7 +94,7 @@ There are no others. A definition with one is invalid.
 
 ### 3.1 `name`
 
-```json
+```json definition
 "name": "payment-methods"
 ```
 
@@ -132,7 +132,7 @@ any field. The slot MUST be `D` of the record with nothing but what it holds at
 them, so it can't be anything else. A path with nothing there is left out, and
 so is `body` if nothing in it is named:
 
-```json
+```json definition
 "slot": { "type": "cid", "from": ["author", "body.allow", "body.publicKey"] }
 ```
 
@@ -149,7 +149,7 @@ kind's **fields**.
 
 Types by name, each to be used in many places by a `ref` (§5.15):
 
-```json
+```json definition
 "types": { "point": { "type": "object", "fields": { "x": { "type": "integer" }, "y": { "type": "integer" } }, "required": ["x", "y"] } }
 ```
 
@@ -168,7 +168,7 @@ with `expires` `forbidden`.
 
 ### 3.7 `deleters`
 
-```json
+```json definition
 "deleters": ["author", "body.to"]
 ```
 
@@ -182,7 +182,7 @@ record holds at these paths (§4), of which there are at most 8.
 
 ### 3.8 `readers`
 
-```json
+```json definition
 "readers": ["body.to"]
 ```
 
@@ -199,7 +199,7 @@ shouldn't read either is encrypted ([11](11-encryption.md)).
 
 ### 3.9 `unlisted`
 
-```json
+```json definition
 "unlisted": "body.locator"
 ```
 
@@ -319,7 +319,7 @@ and what that type takes.
 
 ### 5.1 `string`
 
-```json
+```json type.fields
 "slug": { "type": "string", "min": 1, "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }
 "status": { "type": "string", "values": ["active", "deprecated"] }
 ```
@@ -341,7 +341,7 @@ matching the whole string; `.` excludes LF and CR. Examples: `[a-z0-9-]+`,
 
 ### 5.2 `integer`
 
-```json
+```json type.fields
 "stars": { "type": "integer", "min": 1, "max": 5 }
 ```
 
@@ -383,7 +383,7 @@ Any CID ([13 §2](13-encoding.md#2-hashing)): a kind, a file, a key's name.
 
 ### 5.9 `key`
 
-```json
+```json type.fields
 "publicKey": { "type": "key", "role": ["signing"] }
 ```
 
@@ -405,7 +405,7 @@ and `max` count characters, not bytes.
 
 ### 5.12 `array`
 
-```json
+```json type.fields
 "topics": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 32, "unique": true }
 ```
 
@@ -414,7 +414,7 @@ are the same.
 
 ### 5.13 `object`
 
-```json
+```json type
 { "type": "object",
   "fields": { "url": { "type": "url" }, "title": { "type": "string" }, "summary": { "type": "string" } },
   "required": ["url"],
@@ -431,7 +431,7 @@ MUST NOT have any.
 
 ### 5.14 `map`
 
-```json
+```json type.fields
 "names": { "type": "map", "of": { "type": "string", "max": 100 }, "max": 50 }
 ```
 
@@ -440,7 +440,7 @@ type `of`; at most `max` of them. Nothing in a map can be indexed.
 
 ### 5.15 `ref`
 
-```json
+```json type.fields
 "avatar": { "type": "ref", "to": "image" }
 ```
 
@@ -454,7 +454,7 @@ One of several `variants`.
 **Tagged**, with a `tag`: each variant is an `object` (or `ref` to one) not
 naming the tag; the tag member names the variant:
 
-```json
+```json type.fields
 "attachment": {
   "type": "union",
   "tag": "variant",
@@ -476,7 +476,7 @@ ones: one string type (`string`, `timestamp`, `identity`, `id`, `address`,
 one object type (`object`, `map`, `filter`, tagged `union`). No untagged union
 inside another.
 
-```json
+```json type.fields
 "price": { "type": "union", "variants": { "amount": { "type": "integer", "min": 0 }, "free": { "type": "string", "values": ["free"] } } }
 ```
 
@@ -484,7 +484,7 @@ holds `450`, or `"free"`.
 
 ### 5.17 `filter`
 
-```json
+```json type.fields
 "allow": { "type": "array", "of": { "type": "filter", "max": 1024 } }
 ```
 
@@ -506,7 +506,7 @@ its user.
 | `of` | The type of what's in it |
 | `key` | The path (§4) to the name of the author's encryption key that opens it ([11 §1](11-encryption.md#1-encryption-keys)), of type `cid` |
 
-```json
+```json definition
 {
   "name": "example-notes",
   "storage": "addressable",
@@ -560,7 +560,7 @@ what the record it's in tells of it:
 | `key` | the name of their encryption key that opens it | `cid` |
 | `kind` | the kind of the record inside. Optional: without it, relays aren't told | `cid` |
 
-```json
+```json type.fields
 "ciphertext": { "type": "sealed", "to": "body.to", "key": "body.key", "kind": "body.kind" }
 ```
 
@@ -581,7 +581,7 @@ elements.
 
 ### 6.1 `ratchet`
 
-```json
+```json type.fields
 "status": { "type": "string", "values": ["placed", "shipped", "delivered"], "ratchet": true }
 ```
 
@@ -594,7 +594,7 @@ field at most.
 
 ### 6.2 `target`
 
-```json
+```json type.fields
 "addresses": { "type": "array", "of": { "type": "address", "target": { "author": ["author"], "space": "same" } } }
 ```
 
@@ -610,7 +610,7 @@ checked once its record is known, by whoever acts on it.
 
 ### 6.3 `deletes`
 
-```json
+```json type.fields
 "replaces": { "type": "id", "target": { "space": "same" }, "deletes": true }
 ```
 
@@ -642,7 +642,7 @@ only what `index` marks. A query on anything else in the body finds nothing
 
 A kind with all four:
 
-```json
+```json definition
 {
   "name": "route",
   "storage": "addressable",
@@ -716,7 +716,7 @@ A definition is valid if it passes the schema below, as a body would its type,
 and every rule of §3 to §7: which types and members take what, where each may
 go, and what each needs or excludes beside it. The schema can't state those.
 
-```json
+```json definition
 {
   "types": {
     "type": {

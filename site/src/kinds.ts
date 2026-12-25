@@ -85,7 +85,7 @@ export function kindExamples(): string {
 <details>
 <summary>A signed one</summary>
 
-\`\`\`json
+\`\`\`json record
 ${JSON.stringify(k.example, null, 2)}
 \`\`\`
 

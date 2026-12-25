@@ -1,6 +1,7 @@
 // Fails the build if a page links to a page or section the site doesn't have,
 // so it gets fixed in the Markdown. Links to files with no page are already
-// text, with a warning (remarkLinks in markdown.ts).
+// text, with a warning (remarkLinks in markdown.ts). What the examples say when
+// pointed at (pages/tips) is checked too.
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -18,9 +19,11 @@ export default function checkLinks(): AstroIntegration {
         const html = new Map(files.map((f) => [`/${f.replace(/index\.html$/, '')}`, readFileSync(join(dist, f), 'utf8')]));
         const ids = new Map([...html].map(([p, s]) => [p, new Set([...s.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]))]));
         const broken: string[] = [];
-        for (const [page, source] of html) {
+        const tips = readdirSync(join(dist, 'tips'), { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.json'));
+        const sources = [...html, ...tips.map((f) => [`/tips/${f}`, (JSON.parse(readFileSync(join(dist, 'tips', f), 'utf8')) as string[]).join('\n')] as const)];
+        for (const [page, source] of sources) {
           for (const [, href] of source.matchAll(/<a [^>]*href="([^"]+)"/g)) {
-            if (/^[a-z][a-z0-9+.-]*:/i.test(href) || /^\/kinds\/b[a-z2-7]{58}$/.test(href)) continue;
+            if (/^[a-z][a-z0-9+.-]*:/i.test(href) || /^\/kinds\/b[a-z2-7]{58}$/.test(href) || /^\/[\w.]+\.json$/.test(href)) continue;
             const [path, hash] = href.split('#');
             const target = path || page;
             if (!html.has(target)) broken.push(`${page}: no page ${target}`);

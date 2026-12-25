@@ -19,7 +19,7 @@ addressable, with one record per key. Its slot is the key's name
 ([03 §4](03-keys.md#4-key-records)), by which records say what they're sealed
 to (§2), as a key record's is for signing keys.
 
-```json
+```json record
 {
   "kind": "<encryption-key>",
   "published": "2026-12-01T09:00:00.000Z",
@@ -32,7 +32,7 @@ to (§2), as a key record's is for signing keys.
 }
 ```
 
-```json
+```json definition
 {
   "name": "encryption-key",
   "storage": "addressable",
@@ -66,7 +66,7 @@ to (§2), as a key record's is for signing keys.
 **Which to use:** an identity's **current** key is the one with the latest
 `published`, the default order:
 
-```json
+```json query
 {"where": {"author": <identity>, "kind": <encryption-key>}, "limit": 1}
 ```
 
@@ -102,7 +102,7 @@ Uses [HKDF](https://www.rfc-editor.org/rfc/rfc5869)-SHA256 and
 XChaCha20-Poly1305
 ([draft-irtf-cfrg-xchacha](https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-xchacha-03)).
 
-```
+```notation
 box(k, aad, m)           = n ‖ XChaCha20-Poly1305.Seal(k, n, m, aad)
                            where n = 24 random bytes
 
@@ -150,7 +150,7 @@ derives keys from a secret, as rooms do ([The secret](../kinds/room.md#the-secre
 A `sealed` field ([02 §5.19](02-definitions.md#519-sealed)) holds a signed record,
 sealed to one identity:
 
-```
+```notation
 seal(ek of to, "ankh/v1/sealed", aad, UTF-8(C(inner)) ‖ padding)
 
 aad = UTF-8(C({"field": field, "key": key, "kind": kind, "to": to}))
@@ -192,7 +192,7 @@ An `encrypted` field ([02 §5.18](02-definitions.md#518-encrypted)) holds a valu
 record's author keeps for themselves, sealed to their own current encryption
 key (§1):
 
-```
+```notation
 seal(ek of author, "ankh/v1/encrypted", aad, UTF-8(C(value)) ‖ padding)
 
 aad = UTF-8(C({"author": author, "field": field, "key": key, "kind": kind}))
@@ -225,7 +225,7 @@ has the URL can fetch it. An **encrypted file** is one they can't read. It
 opens with its **secret**, a key made for it alone, which the record holds
 beside its URL:
 
-```json
+```json message.body.media
 { "variant": "image", "url": "https://blossom.example/7be1…",
   "type": "image/webp", "cid": "bafkrei…", "size": 183412, "secret": "ugMAC…",
   "width": 1600, "height": 1200, "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI" }
@@ -255,7 +255,7 @@ beside its URL:
 2. Split that into chunks of 65,536 bytes, the last maybe shorter.
 3. Encrypt each, in order, and join the results:
 
-   ```
+   ```notation
    ChaCha20-Poly1305.Seal(key, nonce, chunk, aad = "")
    nonce = the chunk's number, from 0, in 11 bytes, big-endian
            ‖ 0x01 for the last chunk, 0x00 for the others

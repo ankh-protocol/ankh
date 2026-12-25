@@ -23,7 +23,7 @@ no cache answers them.
 
 Answer, or an error ([05 §1.6](05-relays.md#16-errors)):
 
-```json
+```json page
 { "records": [{ "id": "bafkreiccc3…", … }, { "id": "bafkreibbb2…44", … }], "next": "c2FtcGxl" }
 ```
 
@@ -67,7 +67,7 @@ bounds in **one** condition must hold for one value: against `[5, 25]`,
 
 Example, follows at any work and strangers with 20 bits:
 
-```json
+```json query
 { "where": { "kind": "<post>", "$or": [
     { "author": { "$in": { "$from": { "kind": "<follow>", "author": "did:key:uoCQVf6g…tppw" }, "$select": "slot" } } },
     { "meta.work": { "$gte": 20 } } ] } }
@@ -115,7 +115,7 @@ found by (§12.1).
 `$text` searches all `text`-indexed paths. Top level of
 `where` only, once, not in subqueries:
 
-```json
+```json query
 { "where": { "kind": "<article>", "$text": "\"post-quantum signatures\" -lattices" },
   "sort": { "meta.score": -1 } }
 ```
@@ -168,7 +168,7 @@ A projection of paths to `1` or `0`:
 
 `{"published": 1, "body.title": 1, "meta.address": 1}` sends:
 
-```json
+```json result
 { "id": "bafkreic4d3…6a", "published": "2026-12-06T22:33:20.123Z",
   "body": { "title": "Why Ankh" },
   "meta": { "address": "ankh:did:key:uoCQVf6g…tppw/<article>/why-ankh" } }
@@ -201,14 +201,14 @@ Records the client can't check aren't sent
 
 `$in` and `$nin` may take a **subquery**:
 
-```json
+```json subquery
 { "$from": <filter>, "$select": <field> }
 ```
 
 The values of `$select` (member or body path, arrays flattened) from the
 current versions matching `$from` form the set. Home feed minus mutes:
 
-```json
+```json filter
 { "kind": "<post>",
   "author": {
     "$in":  { "$from": { "kind": "<follow>", "author": "did:key:uoCQVf6g…tppw" }, "$select": "slot" },
@@ -234,7 +234,7 @@ with `meta.uri`
 posts quote, the profiles of everyone who wrote any of it, and the keys that
 signed it all.
 
-```json
+```json query
 { "where": { "kind": "<post>" },
   "limit": 20,
   "include": [
@@ -244,7 +244,7 @@ signed it all.
   ] }
 ```
 
-```json
+```json page
 { "records": [{ "id": "bafkreiccc3…", … }, …],
   "included": [{ "id": "bafkreibbb2…44", … }, …],
   "next": "c2FtcGxl" }
@@ -316,7 +316,7 @@ JSON ([05 §1.6](05-relays.md#16-errors)). Otherwise `200`,
 `text/event-stream`, `Cache-Control: no-store`, `Vary: Accept`, and
 [Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html):
 
-```
+```stream
 event: record
 id: 8f2k1
 data: {"id":"bafkreiccc3…","author":"did:key:uoCQVf6g…tppw",…}
@@ -354,7 +354,7 @@ data: {}
 **To follow everything in the order it arrived**, open a subscription from
 the last `meta.seq` read, with `meta.seq` in `fields`:
 
-```json
+```json query
 { "where": { "kind": "<post>", "meta.seq": { "$gt": 1797271800000000 } },
   "sort": { "meta.seq": 1 }, "limit": 100, "fields": { "meta.seq": 1 } }
 ```
@@ -386,13 +386,13 @@ way. It answers `{"count": 42}`.
 Every `"current"` count carries **HyperLogLog** registers that merge without
 double-counting:
 
-```json
+```json count
 { "count": 2044, "hll": "BwUFBggGBQUIBgcHBwcGCQ0ICwYFCQYHBwsHCQYGBgsH…" }
 ```
 
 256 one-byte registers start at `0`. For each counted item:
 
-```
+```notation
 h = SHA-256(C(query) ‖ item)
 ```
 
@@ -440,7 +440,7 @@ A kind's `readers` ([02 §3.8](02-definitions.md#38-readers)) list who may
 read its records: everyone a record holds at the paths listed. Only a
 record's **readers** may read it:
 
-```json
+```json query
 { "where": { "kind": "<wrap>", "body.to": "did:key:uoCQ1CJy…dKsw" } }
 ```
 
@@ -477,7 +477,7 @@ at its top level:
 - a condition on that field that names the record's value: the value itself, or
   `$eq` or `$in` with it.
 
-```json
+```json query
 { "where": { "kind": "<room-record>", "body.locator": { "$in": ["Zk1x…", "p0Qa…"] } } }
 ```
 
@@ -502,7 +502,7 @@ relay MUST support every mode (`exact`, `text`, `prefix`, `sort`). If a
 record's definition has a mode it doesn't know, it takes the record, and its
 answer ([05 §2](05-relays.md#2-publishing-records)) lists what it skips, by path:
 
-```json
+```json published
 { "id": "bafkreiccc3…", "unindexed": { "body.title": ["prefix"] } }
 ```
 

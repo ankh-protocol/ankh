@@ -11,7 +11,7 @@ import Pager from '../components/Pager.astro';
 import Sidebar from '../components/Sidebar.astro';
 import Toc from '../components/Toc.astro';
 import { ANKH, ICONS } from '../icons';
-import { DESCRIPTION, NAME, type Page, sources, STATUS, TITLE } from '../site';
+import { DESCRIPTION, NAME, type Page, sources, STATUS, tipsOf, TITLE } from '../site';
 import '../styles/style.css';
 
 interface Props {
@@ -43,6 +43,7 @@ const fonts = [
     <meta name="description" content={DESCRIPTION} />
     <meta name="theme-color" content="#fbf8f1" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0d0f15" media="(prefers-color-scheme: dark)" />
+    <link rel="service-desc" href="/openapi.json" type="application/json" title="The HTTP API of relays (OpenAPI)" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href={interUrl} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={frauncesUrl} as="font" type="font/woff2" crossorigin />
@@ -83,7 +84,7 @@ const fonts = [
         <Sidebar active={page} />
       </nav>
       <main>
-        <article>
+        <article data-tips={tipsOf(page)}>
           <slot />
         </article>
         <Pager page={page} />
@@ -96,5 +97,6 @@ const fonts = [
     </div>
     <script src="../scripts/site.ts"></script>
     <script src="../scripts/search.ts"></script>
+    <script src="../scripts/tips.ts"></script>
   </body>
 </html>
