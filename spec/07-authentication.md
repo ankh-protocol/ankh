@@ -8,15 +8,37 @@ can any website or API.
 ```http
 GET /account HTTP/1.1
 Host: api.example.com
-Authorization: Ankh eyJhdXRob3Ii…
+Authorization: Ankh eyJpZCI6ImJhZmty…
 ```
 
 ## 1. The `auth` record
+
+A whole one, good for any request to `https://api.example.com` for 10
+minutes:
+
+```json
+{
+  "id": "bafkreidng…dsj4",
+  "author": "did:key:uoCQVf6g…tppw",
+  "key": "bafkreig3y…3ekm",
+  "kind": "<auth>",
+  "published": "2026-12-14T18:09:58.412Z",
+  "expires": "2026-12-14T18:19:58.412Z",
+  "body": {
+    "url": "https://api.example.com"
+  },
+  "sig": "…666 bytes…"
+}
+```
+
+Its `body` has:
 
 | Field | Required | Meaning |
 | --- | --- | --- |
 | `url` | yes | The service's base URL, in the form of [05 §1.1](05-relays.md#11-relay-urls) |
 | `request` | no | The one request it's for (§4). Absent: any to the service |
+
+Its definition:
 
 ```json
 {
@@ -59,6 +81,8 @@ token = base64url(UTF-8(JSON(record)))
 Authorization: Ankh <token>
 ```
 
+- The header at the top of this page carries the record in §1. Whole tokens,
+  with nothing cut short, are in the [test vectors](../ref/vectors/auth.json).
 - `Ankh` is compared without regard to case, as HTTP's schemes are.
 - A token is about 1.7 KB. Services MUST accept headers up to 8 KB.
 
@@ -215,7 +239,7 @@ A request to a relay may carry a token (§2), whose `url` is the relay's base
 URL ([05 §1.1](05-relays.md#11-relay-urls)):
 
 ```http
-Authorization: Ankh eyJhdXRob3Ii…
+Authorization: Ankh eyJpZCI6ImJhZmty…
 ```
 
 - The relay checks it as any service does
