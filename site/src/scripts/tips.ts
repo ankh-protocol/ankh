@@ -41,7 +41,10 @@ if (article && blocks.length) {
     box.hidden = true;
   };
 
-  /** Below the piece, or above it if there's no room, and within the window. */
+  /**
+   * Above the piece, as a pointer, which may be large, or a finger covers what's below it.
+   * Below if there's no room, and then further off if it's pointed at. Always within the window.
+   */
   const place = (piece: HTMLElement, x?: number) => {
     // A long string may be on several lines, or run out of the block: go by the part pointed at.
     const rect = piece.getClientRects()[0] ?? piece.getBoundingClientRect();
@@ -49,8 +52,10 @@ if (article && blocks.length) {
     const edge = 8;
     const start = x === undefined ? rect.left : Math.max(rect.left, Math.min(x - 24, rect.right - 24));
     const left = Math.max(edge, Math.min(start, document.documentElement.clientWidth - width - edge));
-    const below = rect.bottom + 6;
-    const top = below + height > innerHeight - edge && rect.top - height - 6 > edge ? rect.top - height - 6 : below;
+    const above = rect.top - height - 6;
+    // The page's header stays over the top of the window.
+    const ceiling = (document.querySelector('header')?.getBoundingClientRect().bottom ?? 0) + edge;
+    const top = above >= ceiling ? above : rect.bottom + (x === undefined ? 6 : 32);
     box.style.left = `${left + scrollX}px`;
     box.style.top = `${top + scrollY}px`;
   };
@@ -94,12 +99,12 @@ if (article && blocks.length) {
     else clearTimeout(timer);
   });
   article.addEventListener('pointerout', (e) => {
-    if (e.pointerType === 'mouse' && !kept && pieceOf(e.target)) later(hide, 220);
+    if (e.pointerType === 'mouse' && !kept && pieceOf(e.target)) later(hide, 300);
   });
   // The pointer may go into the tip, to follow its links.
   box.addEventListener('pointerenter', () => clearTimeout(timer));
   box.addEventListener('pointerleave', (e) => {
-    if (e.pointerType === 'mouse' && !kept) later(hide, 220);
+    if (e.pointerType === 'mouse' && !kept) later(hide, 300);
   });
 
   document.addEventListener('click', (e) => {
