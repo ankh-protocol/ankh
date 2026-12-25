@@ -6,13 +6,16 @@
 // tap keeps it until the next one elsewhere, or Escape. Each block is one stop
 // of the Tab key, the arrow keys go through its pieces, and Enter goes to the
 // link in a piece's tip.
+//
+// A kind's example has a drawing above it (src/explain/preview.ts). What's
+// shown of a field in one is marked in the other.
 
 import { onPage } from './page';
 
 const PIECE = '[data-tip]';
 
 onPage('article[data-tips]', (article, signal) => {
-  const blocks = article.querySelectorAll<HTMLElement>(`.code:has(${PIECE})`);
+  const blocks = article.querySelectorAll<HTMLElement>(`:is(.code, .preview):has(${PIECE})`);
   if (!blocks.length) return;
 
   let list: Promise<string[]> | undefined;
@@ -32,7 +35,23 @@ onPage('article[data-tips]', (article, signal) => {
   document.body.append(box);
   signal.addEventListener('abort', () => (clearTimeout(timer), box.remove()));
 
+  /** What shows the same field as a piece: in the example for one of the drawing, and in the drawing for one of the example. */
+  const twinsOf = (piece: HTMLElement): HTMLElement[] => {
+    const { field } = piece.dataset;
+    const here = piece.closest('.code, .preview');
+    if (!field || !here) return [];
+    const drawn = here.matches('.preview');
+    const there = [...((drawn ? here.nextElementSibling : here.previousElementSibling)?.querySelectorAll<HTMLElement>('[data-field]') ?? [])];
+    const inside = there.filter((t) => `${t.dataset.field!}/`.startsWith(`${field}/`));
+    if (drawn || inside.length) return inside;
+    // What has no part of its own is in the part for what it's in.
+    const around = there.filter((t) => field.startsWith(`${t.dataset.field!}/`));
+    const nearest = Math.max(...around.map((t) => t.dataset.field!.length));
+    return around.filter((t) => t.dataset.field!.length === nearest);
+  };
+
   let shown: HTMLElement | undefined;
+  let twins: HTMLElement[] = [];
   let kept = false;
   let timer = 0;
 
@@ -40,6 +59,8 @@ onPage('article[data-tips]', (article, signal) => {
     clearTimeout(timer);
     shown?.classList.remove('on');
     shown?.removeAttribute('aria-describedby');
+    for (const t of twins) t.classList.remove('twin');
+    twins = [];
     shown = undefined;
     kept = false;
     box.hidden = true;
@@ -74,6 +95,8 @@ onPage('article[data-tips]', (article, signal) => {
     shown = piece;
     kept = keep;
     piece.classList.add('on');
+    twins = twinsOf(piece);
+    for (const t of twins) t.classList.add('twin');
     let tip: string | undefined;
     try {
       tip = (await load())[Number(piece.dataset.tip)];

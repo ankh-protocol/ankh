@@ -5,6 +5,7 @@
 // tip in the page's list. The list isn't in the page, whose text stays what
 // the Markdown has: it's at /tips/<page>.json, for scripts/tips.ts to show.
 
+import { relative, sep } from 'node:path';
 import type { Element, ElementContent, Root } from 'hast';
 import { toString } from 'hast-util-to-string';
 import { h } from 'hastscript';
@@ -14,8 +15,9 @@ import type { VFile } from 'vfile';
 import { anatomy } from './anatomy';
 import { type Definition, type Docs, docsOf } from './docs';
 import { Explainer } from './explain';
-import { parse, type Token, toJson, type Value } from './json';
+import { memberOf, parse, type Token, toJson, type Value } from './json';
 import { FORMS, formLabel, httpLabel, jsonLabel, type Label } from './label';
+import { pathsOf, preview } from './preview';
 import { renderTip, type Tip } from './tip';
 
 /** What stands above a block, which rehypeCode puts there. */
@@ -106,19 +108,21 @@ class Page {
     this.definitions = definitions;
   }
 
-  /** Text, and what's said of it, if anything. */
-  piece(text: string, className: string | undefined, tip: Tip | undefined): ElementContent {
-    if (!className && !tip) return { type: 'text', value: text };
-    let place: number | undefined;
-    if (tip) {
-      const html = renderTip(tip, this.docs.sections);
-      place = this.places.get(html);
-      if (place === undefined) {
-        place = this.html.push(html) - 1;
-        this.places.set(html, place);
-      }
+  /** A tip's place in the page's list. */
+  readonly place = (tip: Tip): number => {
+    const html = renderTip(tip, this.docs.sections);
+    let place = this.places.get(html);
+    if (place === undefined) {
+      place = this.html.push(html) - 1;
+      this.places.set(html, place);
     }
-    return h('span', { className: className ? [className] : undefined, dataTip: place }, text);
+    return place;
+  };
+
+  /** Text, and what's said of it, if anything. `field` is the path of what it names or is, if a drawing shows it. */
+  piece(text: string, className: string | undefined, tip: Tip | undefined, field?: string): ElementContent {
+    if (!className && !tip) return { type: 'text', value: text };
+    return h('span', { className: className ? [className] : undefined, dataTip: tip && this.place(tip), dataField: field }, text);
   }
 
   /** What stands above a block. */
@@ -127,20 +131,34 @@ class Page {
     return [this.piece(name, 'code-label', tip), ...(kind ? [{ type: 'text' as const, value: ' ' }, this.piece(kind.name, 'code-kind', kind.tip)] : [])];
   }
 
-  json(source: string, types: string[]): { children: ElementContent[]; values: Value[] } {
+  /** JSON, and a drawing of it if it's the example on the page `src` of the kind that page defines. */
+  json(source: string, types: string[], src?: string): { children: ElementContent[]; values: Value[]; drawing?: Element } {
     const { tokens, values } = parse(source);
     const explainer = new Explainer(this.docs, this.definitions);
     for (const v of values) explainer.explain(v, types);
     this.unexplained.push(...explainer.unexplained);
+    const kind = types[0] === 'record' && values.length === 1 ? this.drawn(values[0]!, src) : undefined;
+    const paths = kind ? pathsOf(values[0]!) : undefined;
     const children: ElementContent[] = [];
     let at = 0;
     for (const t of tokens) {
       if (t.start > at) children.push({ type: 'text', value: source.slice(at, t.start) });
-      children.push(this.piece(t.text, TOKEN_CLASS[t.type], explainer.tips.get(t)));
+      children.push(this.piece(t.text, TOKEN_CLASS[t.type], explainer.tips.get(t), paths?.get(t)));
       at = t.end;
     }
     children.push({ type: 'text', value: source.slice(at) });
-    return { children, values };
+    return { children, values, drawing: kind ? preview(kind, values[0]!, explainer.tips, this.place) : undefined };
+  }
+
+  private readonly drawings = new Set<string>();
+
+  /** The kind of a record, if the page defines it and has no drawing of one yet. */
+  private drawn(record: Value, src: string | undefined): string | undefined {
+    const v = memberOf(record, 'kind');
+    const kind = v?.type === 'placeholder' && memberOf(record, 'body') ? this.docs.kinds.get(v.name) : undefined;
+    if (!kind?.at || kind.at.split('#')[0] !== src || this.drawings.has(kind.name)) return undefined;
+    this.drawings.add(kind.name);
+    return kind.name;
   }
 
   /** HTTP: lines of a request or answer, and a body of JSON. */
@@ -208,6 +226,8 @@ class Page {
 /** Colours and explains the blocks that say what they show. Before other highlighting, which leaves them alone. */
 export function rehypeExamples({ root }: { root: string }) {
   return (tree: Root, file: VFile) => {
+    const src = file.path ? relative(root, file.path).split(sep).join('/') : '';
+    const drawings = new Map<Element, Element>();
     const blocks: [Element, string][] = [];
     const definitions = new Map<string, Definition>();
     visit(tree, 'element', (node) => {
@@ -236,8 +256,9 @@ export function rehypeExamples({ root }: { root: string }) {
           node.children = language === 'notation' ? page.notation(source) : language === 'stream' ? page.stream(source) : page.form(language, source);
           label = formLabel(page.docs, language);
         } else {
-          const { children, values } = page.json(source, types);
+          const { children, values, drawing } = page.json(source, types, src);
           node.children = children;
+          if (drawing) drawings.set(node, drawing);
           label = jsonLabel(page.docs, types, values);
         }
         // `no-highlight` is for the highlighter, and the head for rehypeCode, which puts it above the block.
@@ -248,6 +269,12 @@ export function rehypeExamples({ root }: { root: string }) {
         throw new Error(`${file.path}: in a block of ${type || language}: ${(e as Error).message}\n${source.slice(0, 200)}`, { cause: e });
       }
     }
+    visit(tree, 'element', (node, index, parent) => {
+      const drawing = node.tagName === 'pre' && drawings.get(node.children[0] as Element);
+      if (!drawing) return;
+      parent!.children.splice(index!, 0, drawing);
+      return [SKIP, index! + 2];
+    });
     if (page.unexplained.length) throw new Error(`${file.path}: nothing says what these are: ${[...new Set(page.unexplained)].join(', ')}`);
     // Astro keeps a page's frontmatter with what it renders, which is how the page's tips get to pages/tips.
     const data = file.data as { astro?: { frontmatter?: Record<string, unknown> } };

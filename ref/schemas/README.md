@@ -26,7 +26,8 @@ reference relay's tests to the OpenAPI document.
 ## On this site
 
 The examples in these pages are explained by the same schemas: point at a name
-or a value in one, or tap it, to see what it is. In the Markdown, a code block
+or a value in one, or tap it, to see what it is. Above the example of each kind
+is a drawing of what it's for, whose parts are the record's fields. In the Markdown, a code block
 says what it shows after its language, as a schema's name, or a kind's name and
 a path:
 

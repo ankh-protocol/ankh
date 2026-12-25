@@ -22,6 +22,8 @@ export interface Tip {
   words?: string;
   /** The file that `words` are from, which its links are relative to. */
   from?: string;
+  /** What this one is, in Markdown with links from the repository's root. */
+  note?: string;
   /** Its parts, if it's a string that has some. */
   parts?: Part[];
   /** The section that defines it, as `01 §2.1` or a path of the repository with a heading's anchor. */
@@ -58,6 +60,7 @@ export function renderTip(tip: Tip, sections: Sections): string {
       tip.type ? h('span', { className: ['tip-type'] }, tip.type) : null,
     ]),
     tip.words ? h('p', inline(tip.words, tip.from ?? '')) : null,
+    tip.note ? h('p', { className: ['tip-note'] }, inline(tip.note, '')) : null,
     parts?.length
       ? h(
           'dl',

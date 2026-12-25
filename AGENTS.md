@@ -105,6 +105,11 @@ read those.
 - Each kind of thing in the text has a color of its own, the same in prose,
   tables and examples: headings, bold, code, links, and MUST, SHOULD and MAY.
   They're at the top of `styles/style.css`, for light and dark.
+- The example record of each kind, on the page that defines it, has a drawing
+  above it of what the record looks like to whoever uses it, in
+  `site/src/explain/preview.ts`. Its parts are the record's fields, and those
+  it doesn't show are listed under it. A new kind needs one: the build fails
+  without it, or if it shows a field that the example hasn't got.
 - A hieroglyph is in `site/src/glyphs.ts` with what it depicts; the font served
   has only those. Say what a sign is truly of, and never invent a translation.
 - Clicking the sign beside a title opens facts about it, from `site/src/facts.ts`.
