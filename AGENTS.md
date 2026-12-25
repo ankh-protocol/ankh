@@ -107,6 +107,9 @@ read those.
   They're at the top of `styles/style.css`, for light and dark.
 - A hieroglyph is in `site/src/glyphs.ts` with what it depicts; the font served
   has only those. Say what a sign is truly of, and never invent a translation.
+- Clicking the sign beside a title opens facts about it, from `site/src/facts.ts`.
+  Nothing hints at it, on purpose. Check a fact before adding it, and say so
+  where scholars disagree.
 - The eye and the jewels are shapes in `site/src/art/`, drawn as SVG, then in
   gold and stone by WebGL. A page must work without WebGL, and hold still under
   `prefers-reduced-motion`.

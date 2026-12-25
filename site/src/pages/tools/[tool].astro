@@ -2,9 +2,8 @@
 // One page for each tool in src/tools.ts, with what's in src/tools/<slug>.astro.
 
 import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
-import { SIGNS } from '../../glyphs';
-import { ink } from '../../ink';
 import Base from '../../layouts/Base.astro';
+import { titleSignHtml } from '../../sign';
 import { TOOLS } from '../../tools';
 import '../../styles/tools.css';
 
@@ -26,7 +25,7 @@ if (!Body) throw new Error(`src/tools/${tool.slug}.astro: not found`);
         <h1>{tool.title}</h1>
         <p>{tool.about}</p>
       </div>
-      <p class="title-sign"><span style={ink(tool.sign)} aria-hidden="true">{SIGNS[tool.sign][0]}</span><small>{SIGNS[tool.sign][1]}</small></p>
+      <Fragment set:html={titleSignHtml(tool.sign)} />
     </header>
     <Body />
     {tool.rules.length > 0 && <p class="rules">The rules it follows: {tool.rules.map(([name, href], i) => <>{i > 0 && ', '}<a href={href}>{name}</a></>)}</p>}

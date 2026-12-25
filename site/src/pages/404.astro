@@ -2,8 +2,8 @@
 // What a host serves for a path that isn't here.
 
 import { SIGNS } from '../glyphs';
-import { ink } from '../ink';
 import Base from '../layouts/Base.astro';
+import { titleSignHtml } from '../sign';
 import '../styles/tools.css';
 ---
 
@@ -14,7 +14,7 @@ import '../styles/tools.css';
         <h1>This chamber is empty</h1>
         <p>There’s no page at this address. Try the search above, <a href="/spec/">the specification</a>, or <a href="/">the front door</a>.</p>
       </div>
-      <p class="title-sign"><span style={ink('O1')} aria-hidden="true">{SIGNS.O1[0]}</span><small>{SIGNS.O1[1]}, with nobody in</small></p>
+      <Fragment set:html={titleSignHtml('O1', `${SIGNS.O1[1]}, with nobody in`)} />
     </header>
   </main>
 </Base>

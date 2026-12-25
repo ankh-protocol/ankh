@@ -21,6 +21,7 @@ import { SKIP, visit } from 'unist-util-visit';
 import type { VFile } from 'vfile';
 import { SIGNS } from './glyphs';
 import { ink } from './ink';
+import { titleSign } from './sign';
 import { chapter, type Page, pages, resolveLink, sectionOf } from './site';
 import { STONE } from './stone';
 
@@ -185,11 +186,12 @@ function title(tree: Root, page: Page) {
   const m = text?.type === 'text' ? /^(\d{2}) /.exec(text.value) : null;
   if (m && text?.type === 'text') text.value = text.value.slice(m[0].length);
   const section = sectionOf(page.path)!.title;
-  const [sign, shows] = SIGNS[page.sign];
   // The paragraphs under the title say what the page is about, and go with it.
   const rest = tree.children.slice(index + 1);
   const end = rest.findIndex((n) => n.type === 'element' && n.tagName !== 'p');
   const lede = rest.slice(0, end < 0 ? rest.length : end).filter((n): n is Element => n.type === 'element');
+  // One that introduces what's after it stays with that.
+  const about = Math.min(LEDE, lede.at(-1) && toString(lede.at(-1)!).trim().endsWith(':') ? lede.length - 1 : lede.length);
   tree.children.splice(
     index,
     1 + (end < 0 ? rest.length : end),
@@ -197,11 +199,11 @@ function title(tree: Root, page: Page) {
       h('div', { className: ['title-text'] }, [
         h('p', { className: ['eyebrow'] }, m ? `${section}, chapter ${Number(m[1])}` : section),
         h1,
-        ...lede.slice(0, LEDE),
+        ...lede.slice(0, about),
       ]),
-      h('p', { className: ['title-sign'] }, [h('span', { style: ink(page.sign), ariaHidden: 'true' }, sign), h('small', shows)]),
+      titleSign(page.sign),
     ]),
-    ...lede.slice(LEDE),
+    ...lede.slice(about),
   );
 }
 
