@@ -287,8 +287,8 @@ th code { text-transform: none; letter-spacing: 0; }
 .title-sign small { font-size: 0.9rem; line-height: 1.35; text-align: center; text-wrap: balance; color: #b9c6fa; }
 
 /* What a title's sign says when it's clicked (sign.ts). */
-.sign-facts { width: min(44rem, 100vw - 2rem); max-height: calc(100dvh - 2rem); padding: 0; border: none; background: var(--bg); color: var(--fg-soft); box-shadow: 0 2rem 5rem rgba(0, 0, 0, 0.55); overflow: auto; opacity: 0; transform: translateY(1rem); transition: opacity 0.2s, transform 0.2s, display 0.2s allow-discrete, overlay 0.2s allow-discrete; }
-.sign-facts:popover-open { display: grid; grid-template-columns: 13rem minmax(0, 1fr); opacity: 1; transform: none; }
+.sign-facts { grid-template-columns: 13rem minmax(0, 1fr); width: min(44rem, 100vw - 2rem); max-height: calc(100dvh - 2rem); padding: 0; border: none; background: var(--bg); color: var(--fg-soft); box-shadow: 0 2rem 5rem rgba(0, 0, 0, 0.55); overflow: auto; opacity: 0; transform: translateY(1rem); transition: opacity 0.2s, transform 0.2s, display 0.2s allow-discrete, overlay 0.2s allow-discrete; }
+.sign-facts:popover-open { display: grid; opacity: 1; transform: none; }
 @starting-style { .sign-facts:popover-open { opacity: 0; transform: translateY(1rem); } }
 .sign-facts::backdrop { background: rgba(3, 6, 24, 0.6); }
 .sign-stone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.8rem; padding: 2rem 1rem; background: var(--band); }
