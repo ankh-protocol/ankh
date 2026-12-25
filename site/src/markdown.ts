@@ -4,6 +4,7 @@
 // - remarkLinks: links between the repository's files become links between
 //   pages, and links to files with no page become their text. Links to
 //   other sites open in a new tab.
+// - rehypeSections: a section of the same page, as in §2, becomes a link to it.
 // - rehypeCode: code blocks in a frame with what they show and a copy button,
 //   and pairs in a <div class="rosetta"> labelled Nostr and Ankh.
 // - rehypeProse: tables in a scrolling wrapper, section numbers and links on
@@ -50,6 +51,34 @@ export function remarkLinks({ root }: { root: string }) {
       }
       node.url = to;
       if (/^https?:/.test(to)) node.data = { ...node.data, hProperties: { target: '_blank', rel: ['noopener'] } };
+    });
+  };
+}
+
+/** A section, with the number of its chapter if it has one: `§2.1`, or `01 §2.1`. */
+const SECTION = /((?:\b\d\d )?§\d+(?:\.\d+)*)/;
+
+/**
+ * Links each section named by its number alone to where it is on the page. One
+ * that isn't there gets a link to nowhere, which fails the build (check-links.ts):
+ * so does another chapter's, which the Markdown has to link itself.
+ */
+export function rehypeSections() {
+  return (tree: Root) => {
+    const ids = new Map<string, string>();
+    visit(tree, 'element', (node) => {
+      const number = /^h[2-4]$/.test(node.tagName) && /^\d+(?:\.\d+)*/.exec(toString(node))?.[0];
+      if (number) ids.set(`§${number}`, String(node.properties.id));
+    });
+    visit(tree, (node, index, parent) => {
+      if (node.type === 'element' && /^(a|code|pre|h[1-6])$/.test(node.tagName)) return SKIP;
+      if (node.type !== 'text' || !parent || index === undefined || !SECTION.test(node.value)) return;
+      const replacement: ElementContent[] = node.value
+        .split(SECTION)
+        .map((part, i) => (i % 2 ? h('a', { href: `#${ids.get(part) ?? part}` }, part) : { type: 'text' as const, value: part }))
+        .filter((p) => p.type !== 'text' || p.value);
+      (parent as Element).children.splice(index, 1, ...replacement);
+      return [SKIP, index + replacement.length];
     });
   };
 }

@@ -29,7 +29,7 @@ seed:
 | --- | --- | --- | --- |
 | `slh128s` | SLH-DSA-SHA2-128s | 48 | SK.seed ‖ SK.prf ‖ PK.seed (FIPS 205) |
 | `falcon512` | Falcon-512 | 48 | the reference keygen seed |
-| `xwing` | X-Wing | 32 | the decapsulation key (draft-connolly-cfrg-xwing-kem §5.2) |
+| `xwing` | X-Wing | 32 | the decapsulation key ([draft-connolly-cfrg-xwing-kem §5.2](https://datatracker.ietf.org/doc/html/draft-connolly-cfrg-xwing-kem-11#section-5.2)) |
 
 Identity labels: `<name>/root`, `<name>/key/<n>`.
 

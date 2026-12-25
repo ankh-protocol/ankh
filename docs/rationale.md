@@ -331,8 +331,9 @@ space's owner writes them or nobody does (`author`), and who may read them
   by whom they're for (`readers`, `deleters`). `null` brings regular and no
   space with it, since such a record has no author to edit or place it, and
   makes the kind say who deletes it, since the default is the author.
-- What stays in 04 §3.7 is what a kind does to other records or requests
-  (revocation, authentication, access), not what makes one valid.
+- What stays in [02 §9](../spec/02-definitions.md#9-the-protocols-own-kinds)
+  is what a kind does to other records or requests (revocation, authentication,
+  access), not what makes one valid.
 
 Rejected: a name of its own for unlimited keys. Theirs is made by the same rule
 as a limited key's, with `allow` absent.
@@ -2153,7 +2154,8 @@ web standard names an identity ([to do](todo.md#names)).
 - An author that is nobody, rather than none: `author` stays in every
   record, so queries, indexes and stores need no case for its absence. What
   needs care is what treats an author as a person (limits, grants, deletion,
-  key records), and 02 §1.1 says nobody is none of those.
+  key records), and [03 §1.1](../spec/03-keys.md#11-nobody) says nobody is
+  none of those.
 - `key` and `sig` are `null`, not left out, so every record has the same
   members and a reader can't mistake one by nobody for a record cut short.
   `null` appears nowhere else, and queries treat it as absent.

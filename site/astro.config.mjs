@@ -18,7 +18,7 @@ import { rehypeDiagrams } from './src/diagram.ts';
 import { rehypeExamples, rehypeInline, remarkExamples } from './src/explain/blocks.ts';
 import { live, livePipeline } from './src/live.ts';
 import relayDev from './src/relay-dev.ts';
-import { rehypeChapters, rehypeCode, rehypeProse, remarkLinks } from './src/markdown.ts';
+import { rehypeChapters, rehypeCode, rehypeProse, rehypeSections, remarkLinks } from './src/markdown.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
 
@@ -48,6 +48,7 @@ export default defineConfig({
         // as elements, so the plugins after see it; Astro would parse it last.
         rehypeRaw,
         rehypeHeadingIds,
+        live('markdown.ts', rehypeSections),
         // Blocks that say what they show are highlighted and explained by this,
         // and shell commands by the one after. Others, such as ts, stay plain.
         [live('explain/blocks.ts', rehypeExamples), { root }],

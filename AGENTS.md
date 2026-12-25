@@ -124,8 +124,10 @@ read those.
 - Plain, short sentences that say exactly what's required. MUST, SHOULD and
   MAY only as in RFC 2119.
 - State each rule once and link to it elsewhere, as
-  `[06 §2](06-queries.md#2-filters)`, or by name to a page of `kinds/`. If you renumber or rename a section,
-  fix the links to it, and the section numbers in code comments.
+  `[06 §2](06-queries.md#2-filters)`, or by name to a page of `kinds/`. A
+  section of the same page is only `§2`: the site links it, and its build fails
+  if there's none. If you renumber or rename a section, fix the links to it, and
+  the section numbers in code comments.
 - **Every `json` code block says what it shows** after the language:
   ```` ```json record ````, `definition`, `query`, `post.body`. Strings of the
   protocol's own are blocks of theirs: `identity`, `uri`, `cid`, `key`. The site
