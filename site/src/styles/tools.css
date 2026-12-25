@@ -2,42 +2,42 @@
 
 .tool main { display: grid; grid-template-columns: minmax(var(--gutter), 1fr) [text-start] minmax(0, 58rem) [text-end] minmax(var(--gutter), 1fr); padding-bottom: 5rem; }
 .tool main > :not(.title) { grid-column: text; }
-.tool h2 { margin: 0 0 0.6rem; font: 750 1.6rem/1.2 var(--slab); letter-spacing: -0.03em; }
+.tool h2 { margin: 0 0 0.6rem; font: 700 1.65rem/1.2 var(--display); color: var(--heading); }
 .tool p { max-width: 42rem; }
 .eyebrow a { color: inherit; }
 .rules { margin-top: 3rem; color: var(--muted); }
 
-.tool-list { margin: 2.8rem 0 0; padding: 0; list-style: none; border-bottom: 2px solid var(--line); }
-.tool-list a { display: grid; grid-template-columns: 6rem minmax(0, 1fr) minmax(0, 1.4fr); align-items: center; gap: 0.2rem 1.4rem; padding: 1rem 0.8rem; border-top: 2px solid var(--line); color: var(--fg); text-decoration: none; }
-.tool-list a > span { font: 4rem/1.15 Hieroglyphs; text-align: center; color: var(--accent); }
-.tool-list strong { font: 800 1.7rem/1.15 var(--slab); letter-spacing: -0.035em; }
+.tool-list { display: grid; gap: 0.6rem; margin: 2.8rem 0 0; padding: 0; list-style: none; }
+.tool-list a { display: grid; grid-template-columns: 6rem minmax(0, 1fr) minmax(0, 1.4fr); align-items: center; gap: 0.2rem 1.4rem; padding: 1rem 0.8rem; border: 1px solid var(--line-soft); border-radius: var(--round); background: var(--side); color: var(--fg); text-decoration: none; }
+.tool-list a > span { font: 4rem/1.15 Hieroglyphs; text-align: center; color: var(--heading); }
+.tool-list strong { font: 700 1.7rem/1.15 var(--display); }
 .tool-list small { font-size: 1.02rem; line-height: 1.45; color: var(--fg-soft); }
-.tool-list a:hover { background: var(--accent); }
-.tool-list a:hover :is(span, strong, small) { color: var(--on-accent); }
+.tool-list a:hover { border-color: var(--accent); background: var(--accent-soft); }
+.tool-list a:hover strong { color: var(--heading); }
 
 .step { margin-top: 3rem; }
 .step + .step { padding-top: 2.4rem; border-top: 2px solid var(--line); }
 .field-name { display: block; margin: 1.3rem 0 0.4rem; font-weight: 650; color: var(--fg); }
-.tool :is(textarea, .line) { display: block; width: 100%; padding: 0.8rem 0.95rem; border: 2px solid var(--line); border-radius: 0; background: var(--surface); color: var(--fg); font: 1.1rem/1.5 var(--sans); }
+.tool :is(textarea, .line) { display: block; width: 100%; padding: 0.8rem 0.95rem; border: 2px solid var(--line); border-radius: var(--round); background: var(--surface); color: var(--fg); font: 1.1rem/1.5 var(--sans); }
 .tool textarea { resize: vertical; }
 .tool textarea.json { background: var(--code-bg); border-color: var(--code-line); color: var(--code-fg); font: 0.86rem/1.55 var(--mono); font-variant-ligatures: none; overflow-wrap: anywhere; }
-.tool .line { font: 700 1.7rem/1.3 var(--slab); }
+.tool .line { font: 700 1.7rem/1.3 var(--display); }
 .tool :is(textarea, .line):focus { outline: none; border-color: var(--accent); }
-.value { display: block; padding: 0.85rem 1rem; border: 2px solid var(--line); background: var(--surface); font: 0.95rem/1.5 var(--mono); font-variant-ligatures: none; overflow-wrap: anywhere; }
+.value { display: block; padding: 0.85rem 1rem; border: 2px solid var(--line); border-radius: var(--round); background: var(--surface); font: 0.95rem/1.5 var(--mono); font-variant-ligatures: none; overflow-wrap: anywhere; }
 .tool details { margin-top: 1.4rem; }
 .tool summary { width: fit-content; font-weight: 650; cursor: pointer; }
-.tool pre { max-height: 24rem; margin-top: 0.8rem; background: var(--code-bg); font: 0.86rem/1.55 var(--mono); overflow: auto; }
+.tool pre { max-height: 24rem; margin-top: 0.8rem; border-radius: var(--round); background: var(--code-bg); font: 0.86rem/1.55 var(--mono); overflow: auto; }
 .tool pre.wraps { white-space: pre-wrap; overflow-wrap: anywhere; }
 
-.act { margin: 1.3rem 0 0; padding: 0.8rem 1.4rem; border: 2px solid var(--accent); background: var(--accent); color: var(--on-accent); font: 650 1.05rem/1.3 var(--sans); cursor: pointer; }
+.act { margin: 1.3rem 0 0; padding: 0.8rem 1.6rem; border: 2px solid var(--accent); border-radius: 99px; background: var(--accent); color: var(--on-accent); font: 700 1.05rem/1.3 var(--display); cursor: pointer; }
 .act:hover { filter: brightness(1.12); }
 .act:disabled { cursor: progress; filter: saturate(0.4); }
 .act.quiet { background: none; color: var(--fg); }
 
 /* An answer. Which it is, its first words say as well as its color. */
-.verdict { display: flex; flex-wrap: wrap; gap: 0.1rem 0.7rem; min-height: 4.2rem; margin: 1rem 0; padding: 0.9rem 1.1rem; background: var(--panel); color: var(--fg); overflow-wrap: anywhere; }
+.verdict { display: flex; flex-wrap: wrap; gap: 0.1rem 0.7rem; min-height: 4.2rem; margin: 1rem 0; padding: 0.9rem 1.1rem; border-radius: var(--round); background: var(--panel); color: var(--fg); overflow-wrap: anywhere; }
 .tool .verdict { max-width: none; }
-.verdict strong { font: 750 1.15rem/1.5 var(--slab); }
+.verdict strong { font: 750 1.15rem/1.5 var(--display); }
 .verdict span { flex: 1 1 20rem; }
 .verdict[data-state='valid'] { background: #17a698; color: #02211e; }
 .verdict[data-state='invalid'] { background: #b5301a; color: #fff; }

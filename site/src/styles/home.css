@@ -1,7 +1,7 @@
 /* The homepage: gold on violet, nearly all of it at night. */
 
-/* Its words are round and soft, unlike the rest of the site's. */
-.home { --slab: 'Quicksand', 'Nunito', ui-rounded, system-ui, sans-serif; --sans: var(--slab); background: #0a0414; color: #f5eefc; font-weight: 500; }
+/* All its words are round and soft, as there are few of them to read. */
+.home { --sans: var(--display); background: var(--night); color: #f5eefc; font-weight: 500; }
 .home main { padding: 0; overflow: clip; }
 .home .topbar { position: absolute; inset: 0 0 auto; background: none; border: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .home #content::before { display: none; }
@@ -10,7 +10,7 @@
 .home .search { border-radius: 99px; background: rgba(10, 4, 20, 0.5); border-color: rgba(214, 170, 255, 0.28); }
 .home .topbar { --beside: 0.75rem; }
 .home .search:focus-within { background: #1a0d2c; border-color: #ffcf7a; }
-.home h2, .home h3 { font-family: var(--slab); text-wrap: balance; }
+.home h2, .home h3 { font-family: var(--display); text-wrap: balance; }
 .home h2 { margin: 0; font-size: clamp(2.3rem, 5.4vw, 4.4rem); font-weight: 700; line-height: 1.04; letter-spacing: -0.02em; }
 .home section a:not(.button) { text-underline-offset: 5px; text-decoration-thickness: 2px; font-weight: 600; }
 
@@ -50,11 +50,11 @@
 @media (max-height: 520px) { .home .sign { --h: 56svh; } }
 .sign svg { display: block; width: 100%; height: 100%; }
 .hero-text { position: absolute; inset: auto var(--gutter) var(--foot); display: grid; justify-items: center; gap: 0.9rem; text-align: center; text-shadow: 0 0 1.2rem #0a0414, 0 0 0.4rem rgba(10, 4, 20, 0.85); }
-.tagline { margin: 0; font: 600 1.85rem/1.2 var(--slab); letter-spacing: 0.02em; color: #fff3d6; }
-.home .enter { padding: 0.2rem 0.8rem; color: #ffcf7a; font: 600 1.15rem/1.4 var(--slab); text-decoration: none; }
+.tagline { margin: 0; font: 600 1.85rem/1.2 var(--display); letter-spacing: 0.02em; color: #fff3d6; }
+.home .enter { padding: 0.2rem 0.8rem; color: #ffcf7a; font: 600 1.15rem/1.4 var(--display); text-decoration: none; }
 /* One line, spaced as wide as the light. */
 @media (min-width: 700px) {
-  .tagline { font: 500 clamp(1.15rem, 1.6vw, 1.5rem)/1.7 var(--slab); letter-spacing: 0.32em; margin-right: -0.32em; }
+  .tagline { font: 500 clamp(1.15rem, 1.6vw, 1.5rem)/1.7 var(--display); letter-spacing: 0.32em; margin-right: -0.32em; }
   .tagline br { display: none; }
 }
 .home .enter:hover { color: #fff; }
