@@ -1,12 +1,13 @@
 ---
-// The homepage: the Eye of Ra on a carved wall, then what Ankh is. The eye is
-// scripts/eye.ts, the jewellery scripts/jewels.ts, and the keys scripts/home.ts.
+// The homepage: the ankh alone, which says the name so that no word has to, then
+// what Ankh is. The ankh is scripts/ankh.ts, the jewellery scripts/jewels.ts, and
+// the keys scripts/home.ts.
 
-import { eye } from '../art/eye';
+import { ankhSvg } from '../art/ankh';
 import { ra } from '../art/ra';
 import { scarab } from '../art/scarab';
 import { sphinx } from '../art/sphinx';
-import { svg, SUN } from '../art/svg';
+import { svg } from '../art/svg';
 import { cartouche, LPH, NUMERALS, SIGNS } from '../glyphs';
 import { ink } from '../ink';
 import { ANKH, ICONS } from '../icons';
@@ -59,19 +60,21 @@ const SCENES = [
   <main>
     <section class="hero">
       <canvas aria-hidden="true"></canvas>
-      <div class="eye" set:html={svg(eye, `<g class="iris">${SUN}</g>`)} />
+      <h1 class="sign" aria-label="Ankh" set:html={ankhSvg()} />
       <div class="hero-text">
-        <div>
-          <h1>Ankh</h1>
-          <p class="tagline">The protocol formerly known as Nostr.</p>
-        </div>
-        <div>
-          <p class="lede">Social media signed to outlast quantum computers. Your name is a key that does nothing but issue other keys, so losing a phone never costs you your name.</p>
-          <p class="actions">
-            <a class="button primary" href="/spec/">Read the specification <Fragment set:html={ICONS.arrow} /></a>
-            <a class="button" href="/tools/sign/">Sign something</a>
-          </p>
-        </div>
+        <p class="tagline">The protocol formerly known as Nostr.</p>
+        <a class="enter" href="#within">Enter</a>
+      </div>
+    </section>
+
+    <section class="creed" id="within">
+      <div class="wrap">
+        <p class="lede">Social media signed to outlast quantum computers.</p>
+        <p>Your name is a key that does nothing but issue other keys, so losing a phone never costs you your name.</p>
+        <p class="actions">
+          <a class="button primary" href="/spec/">Read the specification <Fragment set:html={ICONS.arrow} /></a>
+          <a class="button" href="/tools/sign/">Sign something</a>
+        </p>
       </div>
     </section>
 

@@ -38,22 +38,6 @@ export const SIGNS = {
 
 export type SignName = keyof typeof SIGNS;
 
-/** What's carved on the homepage's wall: each a phrase, in groups as they're stacked. */
-export const INSCRIPTIONS = [
-  // ꜥnḫ wḏꜣ snb: life, prosperity, health
-  '𓋹 𓍑 𓋴',
-  // dỉ ꜥnḫ mỉ Rꜥ ḏt: given life like Ra, for ever
-  '𓏙 𓋹 𓏇𓇋 𓇳𓏤 𓆓𓏏 𓇾',
-  // ꜥnḫ ḏd wꜣs: life, stability, dominion
-  '𓋹 𓊽 𓌀',
-  // Rꜥ nb pt: Ra, lord of the sky
-  '𓇳𓏤 𓎟 𓊪𓏏 𓇯',
-  // Rꜥ-Ḥr-ꜣḫty: Ra, Horus of the two horizons
-  '𓇳 𓅃 𓈌 𓈌',
-  // wḏꜣt: the eye made whole
-  '𓍑 𓄿 𓏏 𓂀',
-];
-
 /** Life, prosperity, health: what's written after a king's name. */
 export const LPH = '𓋹𓍑𓋴';
 
@@ -118,7 +102,7 @@ export const ALL_SIGNS = [
   ...new Set(
     [
       ...Object.values(SIGNS).map(([s]) => s),
-      ...INSCRIPTIONS,
+      LPH,
       ...NUMERALS,
       ...Object.values(SOUNDS),
       // The Rosetta Stone's (stone.ts).

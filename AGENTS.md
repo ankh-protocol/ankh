@@ -116,7 +116,9 @@ read those.
 - Clicking the sign beside a title opens facts about it, from `site/src/facts.ts`.
   Nothing hints at it, on purpose. Check a fact before adding it, and say so
   where scholars disagree.
-- The eye and the jewels are shapes in `site/src/art/`, drawn as SVG, then in
+- The homepage's hero is the ankh, and a line at its foot. The ankh says the
+  name, so no word there does, and what Ankh is comes below it.
+- The ankh and the jewels are shapes in `site/src/art/`, drawn as SVG, then in
   gold and stone by WebGL. A page must work without WebGL, and hold still under
   `prefers-reduced-motion`.
 

@@ -40,8 +40,8 @@ const fonts = [
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title ? `${title} · ${TITLE}` : TITLE}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content={look === 'home' ? '#050a24' : '#fcfdff'} media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#050a24" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content={look === 'home' ? '#0a0414' : '#fcfdff'} media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content={look === 'home' ? '#0a0414' : '#050a24'} media="(prefers-color-scheme: dark)" />
     <link rel="service-desc" href="/openapi.json" type="application/json" title="The HTTP API of relays (OpenAPI)" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href={flareUrl} as="font" type="font/woff2" crossorigin />

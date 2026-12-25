@@ -239,8 +239,8 @@ export interface Stage {
   close: () => void;
 }
 
-/** A canvas a piece is drawn on by a fragment shader, or undefined if the browser can't. */
-export function stage(canvas: HTMLCanvasElement, art: Art, fragment: string): Stage | undefined {
+/** A canvas drawn on by a fragment shader, with a piece to draw or none, or undefined if the browser can't. */
+export function stage(canvas: HTMLCanvasElement, art: Art | undefined, fragment: string): Stage | undefined {
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, powerPreference: 'low-power' });
   if (!gl) return undefined;
   const program = gl.createProgram();
@@ -254,11 +254,13 @@ export function stage(canvas: HTMLCanvasElement, art: Art, fragment: string): St
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return undefined;
   gl.useProgram(program);
-  textures(gl, art);
   const uniform = (name: string) => gl.getUniformLocation(program, name);
-  gl.uniform1i(uniform('uDistance'), 0);
-  gl.uniform1i(uniform('uColor'), 1);
-  gl.uniform2f(uniform('uArt'), art.width, art.height);
+  if (art) {
+    textures(gl, art);
+    gl.uniform1i(uniform('uDistance'), 0);
+    gl.uniform1i(uniform('uColor'), 1);
+    gl.uniform2f(uniform('uArt'), art.width, art.height);
+  }
   return { gl, uniform, draw: () => gl.drawArrays(gl.TRIANGLES, 0, 3), close: () => gl.getExtension('WEBGL_lose_context')?.loseContext() };
 }
 

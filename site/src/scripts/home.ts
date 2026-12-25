@@ -1,12 +1,12 @@
-// The homepage's moving parts: the eye, the jewellery, and the name whose keys
+// The homepage's moving parts: the ankh, the jewellery, and the name whose keys
 // can be broken and issued again.
 
 import { cartouche } from '../glyphs';
-import { openEye } from './eye';
+import { raiseAnkh } from './ankh';
 import './jewels';
 import { onPage } from './page';
 
-onPage('.hero', (hero, signal) => void openEye(hero, signal));
+onPage('.hero', raiseAnkh);
 
 onPage('.altar', (altar) => {
   const input = altar.querySelector('input')!;
