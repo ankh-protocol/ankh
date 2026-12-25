@@ -429,7 +429,11 @@ export function tellKeys(place: HTMLElement, signal: AbortSignal, giveUp: () => 
   const draw = (m: Moment) => {
     const { now, dt, since } = m;
     // It's to be there before it's seen, and isn't once the passage is.
-    if (m.handed <= 0 || m.through >= 1) return;
+    if (m.handed <= 0 || m.through >= 1) {
+      // However it's come to, the links are read on the dark.
+      floor.style.opacity = !wide.matches && m.through >= 1 ? '1' : '0';
+      return;
+    }
     if (since < 400) slow = since > 20 ? slow + 1 : Math.max(0, slow - 0.15);
     if (slow > 12 && share > 0.5) {
       share *= 0.84;
