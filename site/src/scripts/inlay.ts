@@ -243,10 +243,10 @@ export interface Stage {
   close: () => void;
 }
 
-/** A program that fills what it's drawn on with a fragment shader, or undefined if the browser can't. */
-export function program(gl: WebGL2RenderingContext, fragment: string): WebGLProgram | undefined {
+/** A program that fills what it's drawn on with a fragment shader, unless given a vertex shader as well, or undefined if the browser can't. */
+export function program(gl: WebGL2RenderingContext, fragment: string, vertex = VERTEX): WebGLProgram | undefined {
   const made = gl.createProgram();
-  for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, fragment]] as const) {
+  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
     const shader = gl.createShader(type)!;
     gl.shaderSource(shader, source);
     gl.compileShader(shader);

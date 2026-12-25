@@ -1,7 +1,7 @@
 ---
 // The homepage: the ankh alone, which says the name so that no word has to, then
-// what Ankh is. The ankh is scripts/ankh.ts, the jewellery scripts/jewels.ts, and
-// the keys scripts/home.ts.
+// what Ankh is. The ankh is scripts/ankh.ts, the account's three keys are
+// scripts/keys.ts, and the name's scripts/home.ts.
 
 import { ankhSvg } from '../art/ankh';
 import { ra } from '../art/ra';
@@ -15,36 +15,34 @@ import Base from '../layouts/Base.astro';
 import { SECTIONS, STATUS, TITLE } from '../site';
 import '../styles/home.css';
 
-const GUARDIANS = [
+/** The three keys, each with the jewel on its piece of the ankh. */
+const KEYS = [
   {
-    art: 'sphinx',
+    side: 'right',
     svg: svg(sphinx),
-    title: 'The Sphinx keeps the root',
-    was: 'SLH-DSA, once called SPHINCS+',
-    text: 'It trusts nothing but hashes, the oldest and best understood tool there is. Its signature is a tree of trees, seven layers high, like the courses of the pyramid behind it. It signs only one thing: which keys are yours.',
-    facts: [['Key', '32 bytes'], ['Signature', '7,856 bytes']],
-    href: '/spec/03-keys/',
-    link: 'Identities and keys',
+    title: 'The root key is your account.',
+    text: 'You keep it offline. All it does is say which other keys are yours.',
+    nostr: 'Your nsec is your account too, but it signs everything. If it leaks, the account is gone.',
+    size: '32 bytes',
+    what: 'SLH-DSA-128s root key',
   },
   {
-    art: 'ra',
+    side: 'left',
     svg: svg(ra),
-    title: 'Ra signs by day',
-    was: 'Falcon-512',
-    text: 'Ra is the falcon with the sun on his head. Falcon signs everything you publish, with a key for each of your devices, and its signatures are the smallest of the post-quantum ones NIST chose: small enough to put one on every post.',
-    facts: [['Key', '897 bytes'], ['Signature', '666 bytes']],
-    href: '/spec/13-encoding/#4-algorithms',
-    link: 'Algorithms',
+    title: 'Each device has its own key.',
+    text: 'If your phone is stolen, you cancel its key and carry on with the same account.',
+    nostr: 'One nsec is copied into every app, and it can’t be cancelled.',
+    size: '666 bytes',
+    what: 'Falcon-512 signature',
   },
   {
-    art: 'scarab',
+    side: 'right',
     svg: svg(scarab),
-    title: 'Khepri crosses the night',
-    was: 'X-Wing',
-    text: 'The scarab carries the sun through the dark, to be born again in the morning. X-Wing carries what only its reader may open, on two pairs of wings: ML-KEM-768 and X25519. If one is ever broken, the other still holds.',
-    facts: [['Key', '1,216 bytes'], ['Ciphertext', '1,120 bytes']],
-    href: '/spec/11-encryption/',
-    link: 'Encryption',
+    title: 'A third key opens your messages.',
+    text: 'Only this key can read what people send you, and it can’t sign posts.',
+    nostr: 'Messages use the same nsec as everything else.',
+    size: '1,216 bytes',
+    what: 'X-Wing key: ML-KEM-768 with X25519',
   },
 ];
 
@@ -62,12 +60,12 @@ const SCENES = [
       <canvas aria-hidden="true"></canvas>
       <h1 class="sign" aria-label="Ankh" set:html={ankhSvg()} />
       <div class="hero-text">
-        <p class="tagline">The protocol formerly known as Nostr.</p>
-        <a class="enter" href="#within">Enter</a>
+        <p class="tagline">An open protocol <br />for social apps</p>
+        <a class="enter" href="/spec/">Read the spec</a>
       </div>
     </section>
 
-    <section class="creed" id="within">
+    <section class="creed">
       <div class="wrap">
         <p class="lede">Social media signed to outlast quantum computers.</p>
         <p>Your name is a key that does nothing but issue other keys, so losing a phone never costs you your name.</p>
@@ -107,29 +105,33 @@ const SCENES = [
       </div>
     </section>
 
-    <section class="guardians">
-      <h2>Three guardians</h2>
+    <section class="keys">
+      <div class="keys-stage" aria-hidden="true"><i></i><i></i><i></i><canvas></canvas></div>
+      <div class="keys-part whole">
+        <div>
+          <h2>How an Ankh account works</h2>
+          <p>It has three keys, and each does one job.</p>
+        </div>
+      </div>
       {
-        GUARDIANS.map((g) => (
-          <article>
-            <div class="jewel" data-art={g.art} set:html={g.svg} />
+        KEYS.map((k) => (
+          <div class:list={['keys-part', k.side]}>
             <div>
-              <h3>{g.title}</h3>
-              <p class="was">{g.was}</p>
-              <p>{g.text}</p>
-              <dl>
-                {g.facts.map(([k, v]) => (
-                  <div>
-                    <dt>{k}</dt>
-                    <dd>{v}</dd>
-                  </div>
-                ))}
-              </dl>
-              <p><a href={g.href}>{g.link}</a></p>
+              <div class="jewel" set:html={k.svg} />
+              <h3>{k.title}</h3>
+              <p>{k.text}</p>
+              <p class="nostr"><strong>On Nostr</strong> {k.nostr}</p>
+              <p class="size"><strong>{k.size}</strong> <span>{k.what}</span></p>
             </div>
-          </article>
+          </div>
         ))
       }
+      <div class="keys-part whole">
+        <div>
+          <h3>Every post carries proof that you wrote it.</h3>
+          <p class="ways"><a href="/spec/">Read the spec</a><a href="/tools/sign/">Sign something</a><a href="/guides/from-nostr/">Coming from Nostr</a></p>
+        </div>
+      </div>
     </section>
 
     <section class="story">

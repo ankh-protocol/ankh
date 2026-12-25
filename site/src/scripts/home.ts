@@ -1,12 +1,13 @@
-// The homepage's moving parts: the ankh, the jewellery, and the name whose keys
+// The homepage's moving parts: the ankh, its three keys, and the name whose keys
 // can be broken and issued again.
 
 import { cartouche } from '../glyphs';
 import { raiseAnkh } from './ankh';
-import './jewels';
+import { tellKeys } from './keys';
 import { onPage } from './page';
 
 onPage('.hero', raiseAnkh);
+onPage('.keys', tellKeys);
 
 onPage('.altar', (altar) => {
   const input = altar.querySelector('input')!;

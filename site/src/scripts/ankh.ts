@@ -11,21 +11,8 @@ import { LIGHT, REALMS, lattice, signs } from './realms';
 const { loop, arms, stem, deep, bevel, boss } = FORM;
 const f = (x: number) => x.toFixed(4);
 
-const FRAGMENT = `
-uniform sampler2D uScene;
-uniform vec2 uSize;     // the canvas, in its own pixels
-uniform vec3 uFrame;    // where the ankh's middle is on it, and the pixels in a unit
-uniform vec2 uPointer;  // where the pointer's light is, in units
-uniform vec2 uTurn;     // how the ankh is turned
-uniform float uRise;    // how much of the light there is
-uniform float uBurst;   // seconds since it last broke out
-uniform float uDoors;
-uniform vec4 uRings;    // seconds since each of the last blasts of light was thrown
-${LIGHT}
-mat2 spin(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
-vec3 scene(vec2 uv, float lod) { return light(textureLod(uScene, uv, lod).rgb); }
-
-/** How far a point is from the outline of the loop. */
+/** What the ankh is made of, as distances in GLSL: its loop, and bars with their edges cut away. */
+export const LIMBS = `/** How far a point is from the outline of the loop. */
 float drop(vec2 p) {
   p.x = abs(p.x); p.y -= ${f(loop.y)};
   const float r1 = ${f(loop.tip)}, r2 = ${f(loop.r)}, h = ${f(loop.h)};
@@ -43,7 +30,23 @@ float bar(float across, float z, float wide) {
 float limb(float along, float across, float z, float from, float to, float len) {
   float t = clamp(along / len, 0., 1.);
   return max(max(bar(across, z, mix(from, to, t * t)), bar(along, z, len)), -along - .02);
-}
+}`;
+
+const FRAGMENT = `
+uniform sampler2D uScene;
+uniform vec2 uSize;     // the canvas, in its own pixels
+uniform vec3 uFrame;    // where the ankh's middle is on it, and the pixels in a unit
+uniform vec2 uPointer;  // where the pointer's light is, in units
+uniform vec2 uTurn;     // how the ankh is turned
+uniform float uRise;    // how much of the light there is
+uniform float uBurst;   // seconds since it last broke out
+uniform float uDoors;
+uniform vec4 uRings;    // seconds since each of the last blasts of light was thrown
+${LIGHT}
+mat2 spin(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+vec3 scene(vec2 uv, float lod) { return light(textureLod(uScene, uv, lod).rgb); }
+
+${LIMBS}
 float form(vec3 p) {
   float d = bar(drop(p.xy), p.z, ${f(loop.wide)} * (.72 + .28 * smoothstep(.1, .7, p.y)));
   float y = p.y - ${f(arms.y)};

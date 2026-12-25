@@ -15,18 +15,25 @@
 
 /* The ankh: nothing written over it but a line at its foot */
 
-.hero { position: relative; height: 100svh; min-height: 22rem; max-height: 80rem; overflow: hidden; isolation: isolate; background: linear-gradient(#2a0b52, #a01f6e 38%, #f0812a 56%, #5a1248 58%, #0a0414 92%); }
+.hero { --foot: clamp(1.6rem, 7svh, 4.4rem); position: relative; height: 100svh; min-height: 22rem; max-height: 80rem; overflow: hidden; isolation: isolate; background: linear-gradient(#2a0b52, #a01f6e 38%, #f0812a 56%, #5a1248 58%, #0a0414 92%); }
 .hero > canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.9s; }
 .hero[data-lit] > canvas { opacity: 1; }
 /* It begins in the dark, so the SVG shows only once it's known to be all there is. */
 @media (scripting: enabled) { .hero:not([data-flat]) { background: #0a0414; } .hero:not([data-flat]) .sign { opacity: 0; } }
 /* As wide and high as its SVG, which scripts/ankh.ts measures to cast it in the same place. */
-.home .sign { --h: min(62svh, 52rem, 118vw); position: absolute; top: 50%; left: 50%; width: calc(var(--h) * 15 / 23); height: var(--h); margin: 0; transform: translate(-50%, -50%); z-index: -1; }
-@media (max-height: 520px) { .home .sign { --h: 56svh; top: 43%; } }
+.home .sign { --h: min(62svh, 52rem, 118vw); position: absolute; top: 40%; left: 50%; width: calc(var(--h) * 15 / 23); height: var(--h); margin: 0; transform: translate(-50%, -50%); z-index: -1; }
+/* In the middle of the room between the menu and the words. */
+@media (min-width: 700px) { .home .sign { top: calc((100% - var(--foot) - 1.9rem) / 2 - var(--h) * 0.104); } }
+@media (max-height: 520px) { .home .sign { --h: 56svh; } }
 .sign svg { display: block; width: 100%; height: 100%; }
-.hero-text { position: absolute; inset: auto var(--gutter) clamp(1.4rem, 4svh, 2.8rem); display: grid; justify-items: center; gap: 0.7rem; text-align: center; }
-.tagline { margin: 0; font: 500 clamp(1.15rem, 1.8vw, 1.6rem)/1.35 var(--slab); text-wrap: balance; color: #fff3d6; text-shadow: 0 0 1.4rem rgba(255, 178, 60, 0.65), 0 0 0.5rem #0a0414; }
-.home .enter { padding: 0.35rem 0.8rem; color: #ffcf7a; font: 600 1.1rem/1.4 var(--slab); text-decoration-color: currentColor; text-decoration-thickness: 1px; text-shadow: 0 0 0.8rem #0a0414; }
+.hero-text { position: absolute; inset: auto var(--gutter) var(--foot); display: grid; justify-items: center; gap: 0.9rem; text-align: center; text-shadow: 0 0 1.2rem #0a0414, 0 0 0.4rem rgba(10, 4, 20, 0.85); }
+.tagline { margin: 0; font: 600 1.85rem/1.2 var(--slab); letter-spacing: 0.02em; color: #fff3d6; }
+.home .enter { padding: 0.2rem 0.8rem; color: #ffcf7a; font: 600 1.15rem/1.4 var(--slab); text-decoration: none; }
+/* One line, spaced as wide as the light. */
+@media (min-width: 700px) {
+  .tagline { font: 500 clamp(1.15rem, 1.6vw, 1.5rem)/1.7 var(--slab); letter-spacing: 0.32em; margin-right: -0.32em; }
+  .tagline br { display: none; }
+}
 .home .enter:hover { color: #fff; }
 
 /* What it is, in a sentence */
@@ -93,27 +100,67 @@
 .seals .broken .seal-do { color: #ffcf7a; }
 .altar-note { min-height: 3.2em; margin: 1.4rem 0 0; max-width: 28rem; text-align: center; text-wrap: balance; font-weight: 550; line-height: 1.5; color: #ddcdf0; }
 
-/* The guardians, in a dark chamber */
+/* The three keys. As text it's a column, each with its jewel; with scripts/keys.ts
+   the words go by before a stage that stays, and the ankh comes apart on it. */
 
-.guardians { padding: clamp(5rem, 11vw, 9rem) 0 clamp(4rem, 8vw, 7rem); background: #0a0414; }
-.guardians > h2 { width: min(78rem, 100% - 2 * var(--gutter)); margin: 0 auto; }
-.guardians article { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: center; gap: clamp(1.5rem, 5vw, 5rem); width: min(86rem, 100% - 2 * var(--gutter)); margin: clamp(2.5rem, 6vw, 5rem) auto 0; }
-.guardians article:nth-of-type(even) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); }
-.guardians article:nth-of-type(even) .jewel { order: 2; }
-.home article { max-width: none; }
-.jewel { position: relative; max-width: 47rem; width: 100%; margin: 0 auto; }
-.jewel[data-art='sphinx'] { max-width: 38rem; }
+.keys { --gold: #ffcb66; position: relative; padding: clamp(5rem, 11vw, 9rem) var(--gutter); background: #07030f; color: #f8efe0; }
+.keys h2, .keys h3 { margin: 0; font-weight: 700; line-height: 1.06; letter-spacing: -0.025em; color: #fff8ea; }
+.keys h3 { font-size: clamp(1.65rem, 6.4vw, 2.7rem); }
+.keys p { margin: 0; font-size: clamp(1.02rem, 3.9vw, 1.3rem); line-height: 1.42; font-weight: 500; color: #eee4f6; text-wrap: pretty; }
+.keys .nostr { font-size: clamp(0.98rem, 3.7vw, 1.18rem); color: #e6dcf0; }
+.keys .nostr strong { display: block; color: var(--gold); }
+.keys .size { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.7rem; font-size: 1rem; color: #e6dcf0; }
+.keys .size strong { font-size: clamp(1.5rem, 6vw, 2.3rem); line-height: 1.1; letter-spacing: -0.03em; color: var(--gold); }
+.keys .ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.6rem; }
+.keys .ways a { color: var(--gold); }
+.keys-stage { display: none; }
+.keys-part > div { position: relative; display: grid; gap: 0.7rem; max-width: 34rem; margin: 0 auto 5rem; }
+.keys-part.whole > div { justify-items: center; max-width: 60rem; text-align: center; }
+.jewel { width: min(20rem, 100%); margin: 0 auto 1rem; }
 .jewel svg { display: block; width: 100%; }
-.jewel canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.jewel[data-lit] svg { visibility: hidden; }
-.guardians h3 { margin: 0; font-size: clamp(1.7rem, 3.2vw, 2.7rem); font-weight: 700; line-height: 1.1; letter-spacing: -0.025em; }
-.guardians .was { margin: 0.7rem 0 1.2rem; font: 500 1.1rem/1.4 var(--slab); color: #ffbd3f; }
-.guardians article p { max-width: 32rem; line-height: 1.62; color: #d2c3e4; }
-.guardians article .was { color: #ffbd3f; }
-.guardians a { color: #dcb2ff; }
-.guardians dl { display: flex; gap: 2.4rem; margin: 1.6rem 0; }
-.guardians dt { color: #a78fc4; font-size: 0.95rem; }
-.guardians dd { margin: 0; font: 650 1.35rem/1.3 var(--slab); }
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .keys:not([data-flat]) {
+    /* From the middle of one part's words to the next's, which scripts/keys.ts measures; and what a phone's bar may hide. */
+    --step: 170vh;
+    --bar: calc(100lvh - 100svh);
+    height: calc(4 * var(--step) + 100vh);
+    padding: 0;
+    overflow: clip;
+
+    .jewel { display: none; }
+    .keys-stage { display: block; position: sticky; top: 0; height: 100vh; background: radial-gradient(60% 75% at 50% 45%, #260d47, #110524 60%, #07030f); }
+    .keys-stage canvas, .keys-stage i { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .keys-stage i { opacity: 0; }
+    .keys-stage i:nth-child(1) { background: radial-gradient(48% 75% at 28% 50%, #123a8f, #0a1547 45%, transparent); }
+    .keys-stage i:nth-child(2) { background: radial-gradient(52% 75% at 72% 50%, #0b6a68, #07333f 45%, transparent); }
+    .keys-stage i:nth-child(3) { background: radial-gradient(48% 75% at 28% 50%, #8d2417, #40101d 45%, transparent); }
+    .keys-stage + .keys-part { margin-top: calc(-50vh - var(--step) / 2); }
+    .keys-part { position: relative; isolation: isolate; display: flex; align-items: flex-end; height: var(--step); padding: 0 7vw; pointer-events: none; }
+    .keys-part > div { top: calc(-39vh - var(--bar)); width: 100%; margin: 0 auto; }
+    .keys-part.whole > div { top: calc(-41vh - var(--bar)); }
+    .keys-part a { pointer-events: auto; }
+    /* The dark that words are read on. */
+    .keys-part:not(.whole) > div::before { content: ''; position: absolute; z-index: -1; opacity: var(--there, 0); inset: -2.6rem -60vw -40vh; background: linear-gradient(transparent, rgba(7, 3, 15, 0.86) 2.6rem); }
+
+    /* Beside the pieces, where there's room: the same as in scripts/keys.ts. */
+    @media (min-aspect-ratio: 51/50) and (min-width: 760px), (min-aspect-ratio: 51/50) and (max-height: 520px) {
+      .keys-part { align-items: center; padding: 0 4.5vw; }
+      .keys-part > div { top: 0; gap: clamp(0.6rem, 2vh, 1.15rem); width: 35vw; max-width: none; margin: 0; }
+      .keys-part.right { justify-content: flex-end; }
+      .keys-part.left > div { justify-items: end; text-align: right; }
+      .keys-part.whole { justify-content: center; }
+      .keys-part.whole > div { top: 33vh; width: 88vw; }
+      .keys-part:not(.whole) > div::before { inset: -4.5rem -6rem; background: radial-gradient(closest-side, rgba(7, 3, 15, 0.86), rgba(7, 3, 15, 0.7) 60%, transparent); }
+      h2, .whole h3 { font-size: clamp(1.7rem, min(3.2vw, 5.6vh), 3.8rem); }
+      h3 { font-size: clamp(1.5rem, min(3.9vw, 7vh), 4.8rem); }
+      p { font-size: clamp(1rem, min(1.62vw, 2.9vh), 1.95rem); line-height: 1.5; }
+      .nostr { font-size: clamp(0.95rem, min(1.4vw, 2.6vh), 1.7rem); }
+      .size { display: block; font-size: clamp(0.95rem, min(1.25vw, 2.4vh), 1.5rem); }
+      .size strong { display: block; font-size: clamp(1.5rem, min(3.4vw, 6vh), 3.2rem); }
+    }
+  }
+}
 
 /* The life of a post, as a painted register */
 
@@ -149,8 +196,7 @@
 .ceiling a { color: inherit; }
 
 @media (max-width: 860px) {
-  .name .wrap, .guardians article, .guardians article:nth-of-type(even) { grid-template-columns: minmax(0, 1fr); }
-  .guardians article:nth-of-type(even) .jewel { order: 0; }
+  .name .wrap { grid-template-columns: minmax(0, 1fr); }
   .story ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .story li:nth-child(2) { border-right: 2px solid #ffbd3f; }
   .story li:nth-child(n + 3) { border-top: 2px solid #ffbd3f; }
