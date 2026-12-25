@@ -1,0 +1,31 @@
+---
+// The tools, each a page of its own ([tool].astro).
+
+import { SIGNS } from '../../glyphs';
+import Base from '../../layouts/Base.astro';
+import { TOOLS } from '../../tools';
+import '../../styles/tools.css';
+---
+
+<Base title="Tools" description="Make keys, sign a post, and check records and definitions, in your browser." look="tool">
+  <main>
+    <header class="title">
+      <p class="title-sign"><span aria-hidden="true">{SIGNS.D46[0]}</span><small>{SIGNS.D46[1]}</small></p>
+      <h1>Tools</h1>
+      <p class="about">Things to try the protocol with. They run the reference implementation in your browser, and send nothing anywhere.</p>
+    </header>
+    <ul class="tool-list">
+      {
+        TOOLS.map((t) => (
+          <li>
+            <a href={`/tools/${t.slug}/`}>
+              <span aria-hidden="true">{SIGNS[t.sign][0]}</span>
+              <strong>{t.title}</strong>
+              <small>{t.about}</small>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </main>
+</Base>

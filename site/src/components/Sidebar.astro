@@ -1,10 +1,8 @@
 ---
-// The contents: every page in reading order, under the headings of the site's
-// parts. A group of pages opens and shuts, and starts open if this page is in it.
+// The contents of a section: its pages in reading order, under the headings of its parts.
 
 import { getCollection } from 'astro:content';
-import { ICONS } from '../icons';
-import { type Page, PAGES } from '../site';
+import { type Page, sectionOf } from '../site';
 import SidebarLink from './SidebarLink.astro';
 
 interface Props {
@@ -12,26 +10,14 @@ interface Props {
 }
 
 const { active } = Astro.props;
+const { contents } = sectionOf(active.path)!;
 const titles = new Map((await getCollection('pages')).map((e) => [e.id, e.data.nav ?? e.data.title]));
-const titleOf = (p: Page) => titles.get(p.path) ?? p.src;
 ---
 
 <ul>
   {
-    PAGES.map((p) => {
-      if ('part' in p) return <li class="part">{p.part}</li>;
-      if ('src' in p) return <SidebarLink page={p} title={titleOf(p)} active={active} />;
-      return (
-        <li>
-          <details open={p.pages.some((q) => q.path === active.path)}>
-            <summary>
-              {p.group}
-              <Fragment set:html={ICONS.chevron} />
-            </summary>
-            <ul>{p.pages.map((q) => <SidebarLink page={q} title={titleOf(q)} active={active} />)}</ul>
-          </details>
-        </li>
-      );
-    })
+    contents.map((p) =>
+      'part' in p ? <li class="part">{p.part}</li> : <SidebarLink page={p} title={titles.get(p.path) ?? p.src} active={active} />,
+    )
   }
 </ul>

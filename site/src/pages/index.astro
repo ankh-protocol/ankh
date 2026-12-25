@@ -1,0 +1,178 @@
+---
+// The homepage: the Eye of Ra on a carved wall, then what Ankh is. The eye is
+// scripts/eye.ts, the jewellery scripts/jewels.ts, and the keys scripts/home.ts.
+
+import { eye } from '../art/eye';
+import { ra } from '../art/ra';
+import { scarab } from '../art/scarab';
+import { sphinx } from '../art/sphinx';
+import { svg, SUN } from '../art/svg';
+import { cartouche, LPH, NUMERALS, SIGNS } from '../glyphs';
+import { ANKH, ICONS } from '../icons';
+import Base from '../layouts/Base.astro';
+import { SECTIONS, STATUS, TITLE } from '../site';
+import '../styles/home.css';
+
+const GUARDIANS = [
+  {
+    art: 'sphinx',
+    svg: svg(sphinx),
+    title: 'The Sphinx keeps the root',
+    was: 'SLH-DSA, once called SPHINCS+',
+    text: 'It trusts nothing but hashes, the oldest and best understood tool there is. Its signature is a tree of trees, seven layers high, like the courses of the pyramid behind it. It signs only one thing: which keys are yours.',
+    facts: [['Key', '32 bytes'], ['Signature', '7,856 bytes']],
+    href: '/spec/03-keys/',
+    link: 'Identities and keys',
+  },
+  {
+    art: 'ra',
+    svg: svg(ra),
+    title: 'Ra signs by day',
+    was: 'Falcon-512',
+    text: 'Ra is the falcon with the sun on his head. Falcon signs everything you publish, with a key for each of your devices, and its signatures are the smallest of the post-quantum ones NIST chose: small enough to put one on every post.',
+    facts: [['Key', '897 bytes'], ['Signature', '666 bytes']],
+    href: '/spec/13-encoding/#4-algorithms',
+    link: 'Algorithms',
+  },
+  {
+    art: 'scarab',
+    svg: svg(scarab),
+    title: 'Khepri crosses the night',
+    was: 'X-Wing',
+    text: 'The scarab carries the sun through the dark, to be born again in the morning. X-Wing carries what only its reader may open, on two pairs of wings: ML-KEM-768 and X25519. If one is ever broken, the other still holds.',
+    facts: [['Key', '1,216 bytes'], ['Ciphertext', '1,120 bytes']],
+    href: '/spec/11-encryption/',
+    link: 'Encryption',
+  },
+];
+
+const SCENES = [
+  ['Y3', 'Write', 'A definition says what a post holds, and its hash is the post’s kind. Nobody registers it, and nobody can change what it means.'],
+  ['S19', 'Seal', 'Your signer adds an id, the hash of the record, and a signature. The app never sees the key.'],
+  ['P2', 'Carry', 'Your home relays hold everything you publish. They check it against its definition and take it over plain HTTP.'],
+  ['D4', 'Read', 'One query brings a whole home feed. Every record proves who wrote it, whichever relay it came from.'],
+] as const;
+---
+
+<Base look="home">
+  <main>
+    <section class="hero">
+      <canvas aria-hidden="true"></canvas>
+      <div class="eye" set:html={svg(eye, `<g class="iris">${SUN}</g>`)} />
+      <div class="hero-text">
+        <div>
+          <h1>Ankh</h1>
+          <p class="tagline">The protocol formerly known as Nostr.</p>
+        </div>
+        <div>
+          <p class="lede">Social media signed to outlast quantum computers. Your name is a key that does nothing but issue other keys, so losing a phone never costs you your name.</p>
+          <p class="actions">
+            <a class="button primary" href="/spec/">Read the specification <Fragment set:html={ICONS.arrow} /></a>
+            <a class="button" href="/tools/sign/">Sign something</a>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="name">
+      <div class="wrap">
+        <div class="name-text">
+          <h2>Your name outlives your keys</h2>
+          <p>Scribes wrote a king’s name in a ring of rope with no end, so nothing could get in and nothing could be cut away.</p>
+          <p>On Nostr your key is your name: once it’s stolen or forged, the account is gone. On Ankh the name issues keys, one for each device, and takes them back. Break one and see.</p>
+          <p><a href="/spec/03-keys/">How identities and keys work</a></p>
+        </div>
+        <div class="altar">
+          <label class="altar-name">Name <input value="Heidi" maxlength="14" autocomplete="off" spellcheck="false" /></label>
+          <div class="cartouche" set:html={cartouche('Heidi')} />
+          <ul class="seals">
+            {
+              ['Phone', 'Laptop', 'Tablet'].map((name) => (
+                <li>
+                  <button type="button">
+                    <span class="seal" aria-hidden="true">{SIGNS.L1[0]}</span>
+                    <span class="seal-name">{name}</span>
+                    <span class="seal-do">Revoke</span>
+                  </button>
+                </li>
+              ))
+            }
+          </ul>
+          <p class="altar-note" aria-live="polite">Three keys sign for Heidi.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="guardians">
+      <h2>Three guardians</h2>
+      {
+        GUARDIANS.map((g) => (
+          <article>
+            <div class="jewel" data-art={g.art} set:html={g.svg} />
+            <div>
+              <h3>{g.title}</h3>
+              <p class="was">{g.was}</p>
+              <p>{g.text}</p>
+              <dl>
+                {g.facts.map(([k, v]) => (
+                  <div>
+                    <dt>{k}</dt>
+                    <dd>{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p><a href={g.href}>{g.link}</a></p>
+            </div>
+          </article>
+        ))
+      }
+    </section>
+
+    <section class="story">
+      <div class="wrap">
+        <h2>The life of a post</h2>
+        <ol>
+          {
+            SCENES.map(([sign, name, text], i) => (
+              <li>
+                <span class="scene" aria-hidden="true">{SIGNS[sign][0]}</span>
+                <h3><span class="numeral" aria-hidden="true">{NUMERALS[i]}</span>{name}</h3>
+                <p>{text}</p>
+              </li>
+            ))
+          }
+        </ol>
+        <p><a href="/guides/walkthrough/">Follow one from its definition to its deletion</a></p>
+      </div>
+    </section>
+
+    <section class="doors">
+      <div class="wrap">
+        <h2>Go in</h2>
+        <ul>
+          {
+            SECTIONS.map((s) => (
+              <li>
+                <a href={s.href}>
+                  <span class="door-sign" aria-hidden="true">{SIGNS[s.sign][0]}</span>
+                  <strong>{s.title}</strong>
+                  <span>{s.about}</span>
+                  <Fragment set:html={ICONS.arrow} />
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="ceiling">
+    <div class="ceiling-panel">
+      <p class="lph" aria-hidden="true">{LPH}</p>
+      <p>Life, prosperity, health.</p>
+    </div>
+    <p class="ceiling-foot"><Fragment set:html={ANKH} /> {TITLE} · {STATUS} · <a href="/guides/from-nostr/">Coming from Nostr</a></p>
+  </footer>
+  <script src="../scripts/home.ts"></script>
+</Base>

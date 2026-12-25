@@ -7,8 +7,8 @@
 //   and pairs in a <div class="rosetta"> labelled Nostr and Ankh.
 // - rehypeProse: tables in a scrolling wrapper, section numbers and links on
 //   headings, RFC 2119 key words in small caps.
-// - rehypeChapters: the overview's hero and cards, and above other titles,
-//   the spec chapter's number, or the part of the site a page is in.
+// - rehypeChapters: the overview's list of chapters, the Rosetta Stone, and
+//   above each title its page's hieroglyph and the section it's in.
 
 import { relative, sep } from 'node:path';
 import type { Element, ElementContent, Root, RootContent } from 'hast';
@@ -19,8 +19,9 @@ import { h } from 'hastscript';
 import type { Link, Root as MdRoot } from 'mdast';
 import { SKIP, visit } from 'unist-util-visit';
 import type { VFile } from 'vfile';
-import { ANKH, ICONS } from './icons';
-import { chapter, pages, resolveLink, STATUS } from './site';
+import { SIGNS } from './glyphs';
+import { chapter, type Page, pages, resolveLink, sectionOf } from './site';
+import { STONE } from './stone';
 
 /** The file being rendered, relative to the repository root, with forward slashes. */
 const srcOf = (file: VFile, root: string) => (file.path ? relative(root, file.path).split(sep).join('/') : '');
@@ -32,8 +33,6 @@ const classes = (node: Element): string[] => {
 
 const hasClass = (node: RootContent | ElementContent, name: string): node is Element =>
   node.type === 'element' && classes(node).includes(name);
-
-const svg = (markup: string) => fromHtml(markup, { fragment: true }).children[0] as Element;
 
 /** Links between the repository's Markdown become links between the site's pages. */
 export function remarkLinks({ root }: { root: string }) {
@@ -128,7 +127,7 @@ export function rehypeProse() {
   };
 }
 
-/** The README's tables of documents as grids of cards. */
+/** The README's tables of documents as lists, each with its page's hieroglyph. */
 function chapterCards(tree: Root) {
   visit(tree, 'element', (node, index, parent) => {
     if (node.tagName !== 'table' || !parent || index === undefined) return;
@@ -142,10 +141,11 @@ function chapterCards(tree: Root) {
       const link = doc.children.find((c): c is Element => c.type === 'element' && c.tagName === 'a');
       if (!link) return [];
       const [num, name] = chapter(toString(link));
+      const page = pages.find((p) => p.path === link.properties.href);
       return [
         h('a', { className: ['card'], href: link.properties.href }, [
-          num && h('span', { className: ['card-num'] }, num),
-          h('span', { className: ['card-title'] }, name),
+          h('span', { className: ['card-sign'], ariaHidden: 'true' }, page ? SIGNS[page.sign][0] : ''),
+          h('span', { className: ['card-title'] }, num ? [h('span', { className: ['card-num'] }, String(Number(num))), ` ${name}`] : name),
           h('span', { className: ['card-text'] }, covers.children),
         ]),
       ];
@@ -155,63 +155,42 @@ function chapterCards(tree: Root) {
   });
 }
 
-/** The overview opens with a hero made from everything before its first section. */
-function hero(tree: Root) {
-  const split = tree.children.findIndex((n) => n.type === 'element' && n.tagName === 'h2');
-  const intro = tree.children.slice(0, split) as ElementContent[];
-  const elements = intro.filter((n): n is Element => n.type === 'element');
-  const h1 = elements.find((n) => n.tagName === 'h1');
-  // The line in italics right after the title.
-  const next = h1 && elements[elements.indexOf(h1) + 1];
-  const em = next?.tagName === 'p' && next.children.filter((c) => c.type !== 'text' || c.value.trim());
-  const tagline = em && em.length === 1 && em[0].type === 'element' && em[0].tagName === 'em' ? next : undefined;
-  const note = elements.find((n) => n.tagName === 'blockquote');
-  const lede = intro.filter((n) => n !== h1 && n !== tagline && n !== note);
-  const first = pages.find((p) => p.src.startsWith('spec/'))!;
-  const header = h('header', { className: ['hero'] }, [
-    h('div', { className: ['hero-mark'] }, [svg(ANKH)]),
-    h('p', { className: ['eyebrow'] }, [h('span', { className: ['pill'] }, STATUS), ' Specification']),
-    h('h1', h1?.children ?? []),
-    tagline ? h('p', { className: ['tagline'] }, (tagline.children.find((c) => c.type === 'element') as Element).children) : null,
-    h('div', { className: ['lede'] }, lede),
-    h('div', { className: ['actions'] }, [
-      h('a', { className: ['button', 'primary'], href: first.path }, ['Read the specification ', svg(ICONS.arrow)]),
-      h('a', { className: ['button'], href: '/walkthrough/' }, 'A post, end to end'),
-      h('a', { className: ['button'], href: '/kinds/' }, 'All kinds'),
-    ]),
-    note ? h('div', { className: ['hero-note'] }, note.children) : null,
-  ]);
-  tree.children.splice(0, split, header, { type: 'text', value: '\n' });
-}
-
-/** Pages of kinds show that they are above the title. */
-function kindTitle(tree: Root) {
-  const index = tree.children.findIndex((n) => n.type === 'element' && n.tagName === 'h1');
-  tree.children.splice(index, 0, h('p', { className: ['eyebrow'] }, 'Kinds'), { type: 'text', value: '\n' });
-}
-
-/** Spec chapters show their number above the title. */
-function chapterTitle(tree: Root) {
+/** Puts a page's hieroglyph, and the part of the site it's in, above its title. */
+function title(tree: Root, page: Page) {
   const index = tree.children.findIndex((n) => n.type === 'element' && n.tagName === 'h1');
   const h1 = tree.children[index] as Element | undefined;
-  const text = h1?.children[0];
+  if (!h1) return;
+  // A chapter has its number there, not in its title.
+  const text = h1.children[0];
   const m = text?.type === 'text' ? /^(\d{2}) /.exec(text.value) : null;
-  if (!h1 || !m || text?.type !== 'text') return;
-  text.value = text.value.slice(m[0].length);
-  tree.children.splice(index, 0, h('p', { className: ['eyebrow'] }, `Protocol · Chapter ${m[1]}`), {
-    type: 'text',
-    value: '\n',
-  });
+  if (m && text?.type === 'text') text.value = text.value.slice(m[0].length);
+  const section = sectionOf(page.path)!.title;
+  const [sign, shows] = SIGNS[page.sign];
+  tree.children.splice(
+    index,
+    1,
+    h('header', { className: ['title'] }, [
+      h('p', { className: ['title-sign'] }, [h('span', { ariaHidden: 'true' }, sign), h('small', shows)]),
+      h('p', { className: ['eyebrow'] }, m ? `${section}, chapter ${Number(m[1])}` : section),
+      h1,
+    ]),
+  );
 }
 
-/** The overview's hero and cards, and spec chapters' numbers. */
+/** Coming from Nostr has the Rosetta Stone after its first paragraph. */
+function rosettaStone(tree: Root) {
+  const index = tree.children.findIndex((n) => n.type === 'element' && n.tagName === 'p');
+  tree.children.splice(index + 1, 0, fromHtml(STONE, { fragment: true }).children[0]!);
+}
+
+/** What the site adds to a page: its title's sign, the overview's list of chapters, and the Rosetta Stone. */
 export function rehypeChapters({ root }: { root: string }) {
   return (tree: Root, file: VFile) => {
     const src = srcOf(file, root);
-    if (src === 'README.md') {
-      chapterCards(tree);
-      hero(tree);
-    } else if (src.startsWith('kinds/')) kindTitle(tree);
-    else chapterTitle(tree);
+    const page = pages.find((p) => p.src === src);
+    if (!page) return;
+    if (src === 'README.md') chapterCards(tree);
+    if (page.adds === 'stone') rosettaStone(tree);
+    title(tree, page);
   };
 }

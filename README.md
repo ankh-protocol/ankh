@@ -146,9 +146,11 @@ npm test
 ## Website
 
 [`site/`](site/) builds the Markdown into `site/dist` with
-[Astro](https://astro.build).
+[Astro](https://astro.build): a homepage, the specification, the kinds, the
+guides, and tools that run [`ref/`](ref/)'s code in the browser.
 
 ```sh
+(cd ref && npm ci)
 cd site
 npm ci
 npm run build     # fails on broken links or headings

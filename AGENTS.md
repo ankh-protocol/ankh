@@ -43,7 +43,7 @@ invalid) is part of the design, and worth getting right now.
 | `ref/` | Reference implementation in TypeScript: the rules, the test vectors, and JSON Schemas with a relay's OpenAPI document |
 | `relay/` | A relay: `ref/`'s rules over HTTP, in SQLite |
 | `push/` | A push gateway: relays' pushes, passed on to Apple and Google |
-| `site/` | The website, built from the Markdown, the vectors and the schemas |
+| `site/` | The website, built from the Markdown, the vectors, the schemas and `ref/`'s code |
 
 Read the rationale for a choice before changing it. If its reasons no longer
 hold, or were only about effort, change it.
@@ -78,7 +78,7 @@ A change to the protocol is one commit that leaves everything agreeing:
 ## Checks
 
 Node 24. The TypeScript in `ref/`, `relay/` and `push/` runs with no build step.
-`relay/` and `push/` import from `ref/`, so install `ref/`'s dependencies first.
+`relay/`, `push/` and `site/` import from `ref/`, so install `ref/`'s dependencies first.
 
 ```sh
 (cd ref && npm ci && npm test && npm run check)
@@ -90,6 +90,19 @@ Node 24. The TypeScript in `ref/`, `relay/` and `push/` runs with no build step.
 For a protocol change run all four. For Markdown alone, `site/`'s, and
 `ref/`'s tests too if it's in `spec/`, `kinds/` or `docs/index.md`, as they
 read those.
+
+## The website
+
+- A page is a Markdown file, listed with its hieroglyph under one of the
+  sections in `site/src/site.ts`.
+- A tool is an entry in `site/src/tools.ts` and a body, `site/src/tools/<slug>.astro`.
+  It calls `ref/`'s own code through `scripts/ref.worker.ts`, never a copy of
+  a rule.
+- A hieroglyph is in `site/src/glyphs.ts` with what it depicts; the font served
+  has only those. Say what a sign is truly of, and never invent a translation.
+- The eye and the jewels are shapes in `site/src/art/`, drawn as SVG, then in
+  gold and stone by WebGL. A page must work without WebGL, and hold still under
+  `prefers-reduced-motion`.
 
 ## Writing
 

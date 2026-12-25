@@ -24,8 +24,8 @@ const classes = (node: Element) => {
   return Array.isArray(c) ? c.map(String) : [];
 };
 
-/** Text that isn't read: heading anchors and copy buttons. */
-const skip = (node: Element) => node.tagName === 'button' || (node.tagName === 'a' && classes(node).includes('anchor'));
+/** Text that isn't read: heading anchors, copy buttons, what's above a title, and what's carved. */
+const skip = (node: Element) => node.tagName === 'button' || (node.tagName === 'a' && classes(node).includes('anchor')) || classes(node).some((c) => c === 'title-sign' || c === 'eyebrow' || c === 'card-sign' || c === 'rosetta-stone');
 
 /** Text of the nodes, with block elements set apart by spaces. */
 function textOf(nodes: (RootContent | ElementContent)[], out: string[] = []): string[] {
@@ -53,7 +53,7 @@ export function sections(page: Page, name: string, html: string): Section[] {
     const text = clean(body.join(''));
     if (heading || text) out.push({ page: name, heading, url, text });
   };
-  // Headings are at the top level, except the overview's title in its hero.
+  // Headings are at the top level, except the page's title, in a header with its sign.
   const visit = (nodes: (RootContent | ElementContent)[]) => {
     for (const node of nodes) {
       if (node.type === 'element' && isHeading(node)) {

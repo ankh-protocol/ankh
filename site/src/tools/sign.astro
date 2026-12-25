@@ -1,0 +1,95 @@
+---
+// Makes an identity, signs a post with it, and checks the post as it's edited.
+---
+
+<section class="step">
+  <h2>1. Make an identity</h2>
+  <p>A root key, whose only work is to issue other keys, and one key for a phone. They’re real, made here and sent nowhere, and gone when you close the page.</p>
+  <button type="button" class="act" id="make">Make an identity</button>
+  <div id="made" hidden>
+    <p class="field-name">The identity</p>
+    <output class="value" id="identity"></output>
+    <details>
+      <summary>The phone’s key record, signed by the root</summary>
+      <pre id="key-record"></pre>
+    </details>
+  </div>
+</section>
+
+<section class="step" id="write" hidden>
+  <h2>2. Say something</h2>
+  <label class="field-name" for="words">Post</label>
+  <textarea id="words" rows="2" maxlength="2000">Life, prosperity, health.</textarea>
+  <button type="button" class="act" id="sign">Sign it</button>
+</section>
+
+<section class="step" id="break" hidden>
+  <h2>3. Try to forge it</h2>
+  <p>This is the whole record, and anyone can check it. Change a letter anywhere.</p>
+  <label class="field-name" for="record">Record</label>
+  <textarea id="record" class="json" rows="16" spellcheck="false"></textarea>
+  <p class="verdict" id="verdict" aria-live="polite"><strong></strong><span></span></p>
+  <button type="button" class="act quiet" id="restore">Put it back</button>
+</section>
+
+<script>
+  import { parse, ref, settle, tell } from '../scripts/ref';
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const [make, sign, restore] = [$<HTMLButtonElement>('make'), $<HTMLButtonElement>('sign'), $<HTMLButtonElement>('restore')];
+  const [words, record] = [$<HTMLTextAreaElement>('words'), $<HTMLTextAreaElement>('record')];
+  const verdict = $('verdict');
+  let keyRecord: unknown;
+  let signed = '';
+
+  /** Runs what a button does, with the button saying so meanwhile. */
+  const during = async (button: HTMLButtonElement, saying: string, f: () => Promise<void>) => {
+    const label = button.textContent;
+    button.disabled = true;
+    button.textContent = saying;
+    try {
+      await f();
+    } catch (e) {
+      alert((e as Error).message);
+    }
+    button.disabled = false;
+    button.textContent = label;
+  };
+
+  make.addEventListener('click', () =>
+    during(make, 'Making the root’s signature…', async () => {
+      const made = await ref('identity', 'Phone');
+      keyRecord = made.keyRecord;
+      $('identity').textContent = made.identity;
+      $('key-record').textContent = JSON.stringify(made.keyRecord, null, 2);
+      $('made').hidden = $('write').hidden = false;
+      $('break').hidden = true;
+    }).then(() => (make.textContent = 'Make another')),
+  );
+
+  const check = async () => {
+    const text = record.value;
+    try {
+      const v = await ref('check', parse(text, 'record'), keyRecord);
+      if (text !== record.value) return;
+      if (v.state === 'valid') tell(verdict, 'valid', 'The seal holds.', `${v.why} The record is ${v.bytes!.toLocaleString('en')} bytes, 888 of them its signature.`);
+      else tell(verdict, 'invalid', 'The seal is broken.', `A relay would refuse this: ${v.why}.`);
+    } catch (e) {
+      tell(verdict, 'invalid', 'The seal is broken.', (e as Error).message);
+    }
+  };
+
+  sign.addEventListener('click', () =>
+    during(sign, 'Signing…', async () => {
+      signed = JSON.stringify(await ref('post', words.value), null, 2);
+      record.value = signed;
+      $('break').hidden = false;
+      await check();
+    }),
+  );
+  record.addEventListener('input', settle(() => void check()));
+  restore.addEventListener('click', () => {
+    record.value = signed;
+    void check();
+  });
+</script>

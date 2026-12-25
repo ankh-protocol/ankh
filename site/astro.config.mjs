@@ -1,10 +1,11 @@
 // The Ankh spec as a static website, built from the repository's Markdown.
 //
+//   (cd ref && npm ci)                      # the tools run it
 //   cd site && npm ci && npm run build      # into site/dist
 //   npm run dev                             # http://localhost:8642, reloading on changes
 //
-// Pages are listed in src/site.ts; src/markdown.ts and src/explain/ have the
-// pipeline's own steps.
+// Sections and their pages are listed in src/site.ts, and tools in src/tools.ts;
+// src/markdown.ts and src/explain/ have the pipeline's own steps.
 
 import { fileURLToPath } from 'node:url';
 import { rehypeHeadingIds, unified } from '@astrojs/markdown-remark';
@@ -25,7 +26,12 @@ export default defineConfig({
   build: { format: 'directory' },
   server: { port: 8642 },
   devToolbar: { enabled: false },
-  vite: { define: { __REPO__: JSON.stringify(root) } },
+  vite: {
+    define: { __REPO__: JSON.stringify(root) },
+    // The tools run the reference implementation, in a worker (src/scripts/ref.ts).
+    worker: { format: 'es' },
+    server: { fs: { allow: [root] } },
+  },
   integrations: [checkLinks(), relayDev()],
   markdown: {
     syntaxHighlight: false,

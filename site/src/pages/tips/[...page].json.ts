@@ -7,7 +7,7 @@ import { slugOf } from '../../site';
 
 export const getStaticPaths = (async () =>
   (await getCollection('pages')).map((entry) => ({
-    params: { page: slugOf(entry.data) ?? 'index' },
+    params: { page: slugOf(entry.data) },
     props: { tips: (entry.rendered?.metadata?.frontmatter as { tips?: string[] } | undefined)?.tips ?? [] },
   }))) satisfies GetStaticPaths;
 

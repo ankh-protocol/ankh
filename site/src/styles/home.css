@@ -1,0 +1,178 @@
+/* The homepage: a carved wall at night, plaster by day, and a ceiling of stars. */
+
+.home { background: #050a24; color: #eef0fb; }
+.home main { padding: 0; overflow: clip; }
+.home .topbar { position: absolute; inset: 0 0 auto; background: none; border: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.home .topbar::after { display: none; }
+.home .sections a { color: #dfe4fa; }
+.home .search { background: rgba(5, 10, 36, 0.6); border-color: rgba(160, 175, 235, 0.3); }
+.home h2, .home h3 { font-family: var(--slab); text-wrap: balance; }
+.home h2 { margin: 0; font-size: clamp(2.3rem, 5.4vw, 4.4rem); font-weight: 800; line-height: 1.04; letter-spacing: -0.035em; }
+.home section a:not(.button) { text-underline-offset: 5px; text-decoration-thickness: 2px; font-weight: 600; }
+.wrap { width: min(78rem, 100% - 2 * var(--gutter)); margin: 0 auto; }
+
+/* The eye */
+
+.hero { position: relative; height: 100svh; min-height: 40rem; max-height: 75rem; overflow: hidden; isolation: isolate; }
+.hero > canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.9s; z-index: -1; }
+.hero[data-lit] > canvas { opacity: 1; }
+.hero .eye { --w: min(88vw, 90svh, 66rem); position: absolute; top: max(3.75rem, 7svh); left: 50%; width: var(--w); margin-left: calc(var(--w) / -2); z-index: -2; }
+.hero .eye svg { display: block; width: 100%; }
+.hero-text {
+  position: absolute;
+  inset: auto var(--gutter) clamp(1.5rem, 5svh, 3.5rem);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 2rem;
+  pointer-events: none;
+}
+.hero-text a { pointer-events: auto; }
+.hero-text > div:last-child { position: relative; max-width: 27rem; }
+/* Shade behind the words, for when the light is on the wall there. */
+.hero-text > div:last-child::before { content: ''; position: absolute; inset: -3.5rem -5rem; z-index: -1; background: radial-gradient(closest-side, rgba(4, 8, 32, 0.88) 45%, transparent); }
+.home h1 { margin: 0 0 0.12em -0.05em; font: 900 clamp(5rem, 13.5vw, 13rem)/0.8 var(--slab); letter-spacing: -0.008em; color: #fff; }
+.tagline { margin: 0; font: 400 clamp(1.05rem, 1.7vw, 1.45rem)/1.3 var(--slab); color: #ffd27a; }
+.lede { margin: 0; font-size: 1.1rem; line-height: 1.55; color: #dfe4fa; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1.4rem 0 0; }
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.8rem 1.15rem;
+  border: 2px solid #8fa3ea;
+  background: rgba(5, 10, 36, 0.55);
+  color: #fff;
+  font-weight: 650;
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s;
+}
+.button:hover { background: #8fa3ea; color: #050a24; }
+.button.primary { border-color: #ffbd3f; background: #ffbd3f; color: #120a00; }
+.button.primary:hover { background: #ffd684; }
+.button svg { width: 1.1rem; height: 1.1rem; }
+
+/* The name and its keys, on white plaster between painted borders */
+
+.name { --surface: #ffffff; position: relative; padding: clamp(5rem, 11vw, 9rem) 0; background: #f3f5f8; color: #10163a; }
+.name::before, .story::before { content: ''; position: absolute; inset: 0 0 auto; height: 17px; border-bottom: 3px solid #10163a; background: var(--border); }
+.name .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(2.5rem, 7vw, 7rem); align-items: center; }
+.name-text p { max-width: 33rem; font-size: 1.14rem; line-height: 1.62; color: #2c3357; }
+.name-text h2 { margin-bottom: 1.8rem; }
+.name a { color: #1c3fb4; }
+.altar { display: flex; flex-direction: column; align-items: center; }
+.altar-name { display: flex; align-items: baseline; gap: 0.7rem; margin-bottom: 1.6rem; font-weight: 600; color: #565e86; }
+.altar-name input { width: 11rem; padding: 0.3rem 0.1rem; border: none; border-bottom: 2px solid #b5301a; border-radius: 0; background: none; color: #10163a; font: 700 1.35rem/1.2 var(--slab); }
+.altar .cartouche { --ring: #1c3fb4; min-height: 8.6rem; font-size: 3.7rem; color: #b5301a; background: #fff; }
+.seals { position: relative; display: flex; justify-content: center; gap: clamp(0.5rem, 2.4vw, 1.9rem); margin: 0; padding: 4.6rem 0 0; list-style: none; }
+/* The cords: one down from the ring, and one across to each key. */
+.seals::before { content: ''; position: absolute; top: 0; left: 50%; width: 4px; height: 2.1rem; margin-left: -2px; background: #cf8d13; }
+.seals li { position: relative; }
+.seals li::before { content: ''; position: absolute; top: -2.6rem; left: 50%; width: 4px; height: 2.6rem; margin-left: -2px; background: #cf8d13; }
+.seals li::after { content: ''; position: absolute; top: -2.6rem; left: calc(clamp(0.5rem, 2.4vw, 1.9rem) / -2); right: calc(clamp(0.5rem, 2.4vw, 1.9rem) / -2); height: 4px; background: #cf8d13; }
+.seals li:first-child::after { left: 50%; margin-left: -2px; }
+.seals li:last-child::after { right: 50%; margin-right: -2px; }
+.seals button { display: grid; justify-items: center; gap: 0.15rem; width: clamp(6.2rem, 20vw, 9rem); padding: 0 0 0.4rem; border: none; background: none; color: inherit; font: inherit; cursor: pointer; }
+.seal {
+  display: grid;
+  place-items: center;
+  width: 6rem;
+  height: 7.2rem;
+  border: 4px solid #cf8d13;
+  border-radius: 50%;
+  background: #17a698;
+  color: #06302d;
+  font: 3.4rem/1 Hieroglyphs;
+  transition: background 0.25s, color 0.25s, clip-path 0.25s, transform 0.25s;
+}
+.seals button:hover .seal { background: #22c7b6; }
+.seal-name { margin-top: 0.6rem; font: 700 1.05rem/1.3 var(--slab); }
+.seal-do { color: #b5301a; font-size: 0.92rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.seals .broken .seal { background: #c3c8d6; border-color: #9aa1b8; color: #7c84a0; transform: translateY(0.6rem) rotate(9deg); clip-path: polygon(0 0, 58% 0, 44% 27%, 60% 45%, 42% 66%, 55% 100%, 66% 100%, 54% 67%, 72% 46%, 56% 28%, 70% 0, 100% 0, 100% 100%, 0 100%); }
+.seals .broken .seal-name { text-decoration: line-through; text-decoration-thickness: 2px; color: #7c84a0; }
+.seals .broken .seal-do { color: #1c3fb4; }
+.altar-note { min-height: 3.2em; margin: 1.4rem 0 0; max-width: 28rem; text-align: center; text-wrap: balance; font-weight: 550; line-height: 1.5; color: #2c3357; }
+
+/* The guardians, in a dark chamber */
+
+.guardians { padding: clamp(5rem, 11vw, 9rem) 0 clamp(4rem, 8vw, 7rem); background: #04060f; }
+.guardians > h2 { width: min(78rem, 100% - 2 * var(--gutter)); margin: 0 auto; }
+.guardians article { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: center; gap: clamp(1.5rem, 5vw, 5rem); width: min(86rem, 100% - 2 * var(--gutter)); margin: clamp(2.5rem, 6vw, 5rem) auto 0; }
+.guardians article:nth-of-type(even) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); }
+.guardians article:nth-of-type(even) .jewel { order: 2; }
+.home article { max-width: none; }
+.jewel { position: relative; max-width: 47rem; width: 100%; margin: 0 auto; }
+.jewel[data-art='sphinx'] { max-width: 38rem; }
+.jewel svg { display: block; width: 100%; }
+.jewel canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.jewel[data-lit] svg { visibility: hidden; }
+.guardians h3 { margin: 0; font-size: clamp(1.7rem, 3.2vw, 2.7rem); font-weight: 750; line-height: 1.1; letter-spacing: -0.025em; }
+.guardians .was { margin: 0.7rem 0 1.2rem; font: 500 1.1rem/1.4 var(--slab); color: #ffbd3f; }
+.guardians article p { max-width: 32rem; line-height: 1.62; color: #c3c9e6; }
+.guardians article .was { color: #ffbd3f; }
+.guardians a { color: #9fb6ff; }
+.guardians dl { display: flex; gap: 2.4rem; margin: 1.6rem 0; }
+.guardians dt { color: #8790b8; font-size: 0.95rem; }
+.guardians dd { margin: 0; font: 650 1.35rem/1.3 var(--slab); }
+
+/* The life of a post, as a painted register */
+
+.story { position: relative; padding: clamp(5rem, 10vw, 8rem) 0 clamp(4rem, 8vw, 6rem); background: #f0ac24; color: #160c02; }
+.story ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: clamp(2.5rem, 5vw, 4rem) 0 2.4rem; padding: 0; list-style: none; border: solid #160c02; border-width: 4px 0; }
+.story li { padding: 1.4rem 1.5rem 1.8rem; border-left: 4px solid #160c02; }
+.story li:last-child { border-right: 4px solid #160c02; }
+.scene { display: grid; place-items: center; height: 11rem; font: 8rem/1 Hieroglyphs; color: #8f1f0e; }
+.story li:nth-child(2) .scene { color: #12307f; }
+.story li:nth-child(3) .scene { color: #0b5c54; }
+.story li:nth-child(4) .scene { color: #160c02; }
+.story h3 { display: flex; align-items: center; gap: 0.55rem; margin: 1rem 0 0.5rem; font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; }
+.numeral { font: 1.9rem/1 Hieroglyphs; -webkit-text-stroke: 0.1em currentColor; transform: translateY(-0.12em); margin-right: 0.15rem; }
+.story li p { margin: 0; line-height: 1.55; }
+.story a { color: #160c02; }
+
+/* The ways in */
+
+.doors { padding: clamp(5rem, 10vw, 8rem) 0; background: #1c3fb4; color: #fff; }
+.doors ul { margin: clamp(2rem, 4vw, 3rem) 0 0; padding: 0; list-style: none; border-bottom: 2px solid #6d8af0; }
+.home .doors a { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) minmax(0, 1.2fr) 2rem; align-items: center; gap: 1.5rem; padding: 1.3rem 0; border-top: 2px solid #6d8af0; color: #fff; font-weight: 400; text-decoration: none; transition: background 0.2s, color 0.2s, padding 0.2s; }
+.door-sign { font: 3.9rem/1.15 Hieroglyphs; color: #ffbd3f; text-align: center; transition: color 0.2s; }
+.doors strong { font: 800 clamp(1.7rem, 3.6vw, 3rem)/1.1 var(--slab); letter-spacing: -0.03em; }
+.doors a > span:not(.door-sign) { line-height: 1.5; }
+.doors a svg { width: 1.7rem; height: 1.7rem; }
+.home .doors a:hover { background: #ffbd3f; color: #120a00; }
+.home .doors a:hover .door-sign { color: #8f1f0e; }
+
+/* The ceiling: yellow stars in rows on blue, as in the kings' tombs */
+
+.ceiling { padding: clamp(6rem, 13vw, 10rem) 0 0; text-align: center; background: #0a1550 var(--stars) center top; }
+.ceiling p { margin: 0; font: 500 1.15rem/1.6 var(--slab); }
+.ceiling-panel { width: fit-content; margin: 0 auto; padding: 0.4rem 3.4rem 1.6rem; border: 4px solid #f0ac24; outline: 2px solid #f0ac24; outline-offset: 5px; box-shadow: 0 0 0 6px #0a1550; background: #0a1550; }
+.ceiling .lph { font: clamp(5rem, 13vw, 10rem)/1.6 Hieroglyphs; color: #ffbd3f; letter-spacing: 0.08em; margin-right: -0.08em; }
+.ceiling .ceiling-foot { margin-top: clamp(6rem, 13vw, 10rem); padding: 1.1rem var(--gutter); background: #050a24; font: 400 0.95rem/1.8 var(--sans); color: #c3c9e6; }
+.ceiling a { color: inherit; }
+
+@media (max-width: 1100px) {
+  .hero { min-height: 44rem; }
+  .hero .eye { --w: min(96vw, 60svh); top: 5.2rem; }
+  .hero-text { flex-direction: column; align-items: flex-start; gap: 1.3rem; }
+  .hero-text > div:last-child { max-width: 32rem; }
+}
+@media (max-width: 860px) {
+  .home h1 { font-size: clamp(5rem, 27vw, 10rem); }
+  .lede { font-size: 1.05rem; }
+  .name .wrap, .guardians article, .guardians article:nth-of-type(even) { grid-template-columns: minmax(0, 1fr); }
+  .guardians article:nth-of-type(even) .jewel { order: 0; }
+  .story ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .story li:nth-child(2) { border-right: 4px solid; }
+  .story li:nth-child(n + 3) { border-top: 4px solid; }
+  .home .doors a { grid-template-columns: 4rem minmax(0, 1fr); gap: 0.3rem 1rem; }
+  .door-sign { font-size: 2.9rem; grid-row: span 2; }
+  .doors a svg { display: none; }
+}
+@media (max-width: 520px) {
+  .story ol { grid-template-columns: minmax(0, 1fr); }
+  .story li { border-right: 4px solid; }
+  .story li + li { border-top: 4px solid; }
+  .scene { height: 7.5rem; font-size: 6rem; }
+  .seal { width: 5rem; height: 6rem; }
+}
