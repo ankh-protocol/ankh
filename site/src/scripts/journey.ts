@@ -3,14 +3,21 @@
 // into the account's three keys and strikes together again (scripts/keys.ts), and
 // last becomes a passage of light. A stage stays in the window for all of it, with
 // the words going by before it, and here is where on the page each thing happens.
-// For those who'd rather nothing moved it's a page of pictures and text.
+// It begins in the dark, and WebGL draws it from when the light breaks out. Where it
+// can't, or takes too long, it's told in pictures (scripts/pictures.ts). For those who'd rather nothing moved it's a page.
 
-import { raiseAnkh } from './ankh';
-import { tellKeys } from './keys';
+import { VIEW } from '../art/ankh';
+import { castAnkh } from './ankh';
+import { close, drawn } from './cast';
+import { castKeys } from './keys';
+import { layPictures } from './pictures';
+import { type Shot, standingShot, tellKeys } from './story';
 
 export const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 export const ease = (x: number) => ((x = clamp(x)), x * x * x * (x * (x * 6 - 15) + 10));
+/** How far the ankh is turned when it's left alone. */
+export const swaying = (now: number) => Math.sin((now / 1000) * 0.35) * 0.3;
 /** Words beside the ankh, and not under it: the same as in styles/home.css. */
 export const wide = matchMedia('(min-aspect-ratio: 51/50) and (min-width: 760px), (min-aspect-ratio: 51/50) and (max-height: 520px)');
 export const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -57,8 +64,12 @@ export interface Moment {
   since: number;
   w: number;
   h: number;
-  /** From the hero to the hill. */
+  /** From the hero to the hill: how far, how far across, and how far down on it. */
   arrive: number;
+  over: number;
+  down: number;
+  /** Where the ankh is on its way there. */
+  stands: Pose;
   city: { pose: Pose; placed: Placed; ground: number };
   /** How much of scripts/keys.ts's ankh there is, over the other. */
   handed: number;
@@ -75,9 +86,40 @@ export interface Moment {
   /** How much of the passage's picture there is. */
   through: number;
 }
-export interface Act {
-  measure: () => void;
-  draw: (m: Moment) => void;
+/** Something that WebGL draws, on a canvas of its own. */
+export interface Cast {
+  gl: WebGL2RenderingContext;
+  canvas: HTMLCanvasElement;
+  /** Fits it to the page, with that much of the pixels it would have on a machine that keeps up. */
+  measure: (share?: number) => void;
+  draw: (m: Moment, shot: Shot | undefined) => void;
+}
+
+/** Until the light breaks out, in milliseconds, and how long WebGL has to be ready for it. */
+const [DARK, PATIENCE] = [1100, 5000];
+
+/** Has a machine that can't keep up draw fewer pixels, not fewer frames, and all of them again when it can. Says when it's no use. */
+function keeper(cast: Cast) {
+  let [slow, quick, crawling, patience, share] = [0, 0, 0, 600, 1];
+  const from = performance.now() + 1500;
+  const set = (to: number) => {
+    [slow, quick] = [0, 0];
+    cast.measure((share = to));
+  };
+  return (now: number, since: number): boolean => {
+    // The first frames are slow on any, and say nothing.
+    if (now < from || since > 400) return true;
+    const late = since > 20;
+    slow = late ? slow + 1 : Math.max(0, slow - 0.15);
+    quick = late ? 0 : quick + 1;
+    crawling = share <= 0.5 && since > 45 ? crawling + 1 : Math.max(0, crawling - 0.5);
+    if (slow > 12 && share > 0.5) {
+      // Each time that it was too much, it's longer until it's tried again.
+      patience *= 1.6;
+      set(Math.max(0.5, share * (since > 45 ? 0.7 : 0.84)));
+    } else if (quick > patience && share < 1) set(Math.min(1, share / 0.84));
+    return crawling < 24;
+  };
 }
 
 /** Has a picture cover the stage, with the ankh that's in it where there's room for it. */
@@ -91,29 +133,34 @@ function cover(plate: Plate, w: number, h: number): Moment['city'] {
 /** Sets out, until the signal says the page is left. */
 export function setOut(place: HTMLElement, signal: AbortSignal) {
   const find = (s: string) => place.querySelector<HTMLElement>(s)!;
-  const [stage, hero, who, first, second, proof, door] = ['.stage', '.hero', '.who', '.keys-part', '.keys-part + .keys-part', '.proof', '.door'].map(find) as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
+  if (still.matches) {
+    for (const image of place.querySelectorAll<HTMLImageElement>('.back img, .piece')) image.loading = 'eager';
+    return;
+  }
+  const [stage, hero, sign, who, first, second, proof, door] = ['.stage', '.hero', '.sign', '.who', '.keys-part', '.keys-part + .keys-part', '.proof', '.door'].map(find) as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
   const [heroText, whoText, doorText, deep] = ['.hero-text', '.who .plate-text', '.door .plate-text', '.deep'].map(find) as [HTMLElement, HTMLElement, HTMLElement, HTMLElement];
   const [shade, gold] = [find('.shade'), find('.gold')];
-  const passage = place.querySelector<HTMLImageElement>('.passage')!;
-  const flat = () => {
-    acts.length = 0;
-    place.dataset.flat = '';
-    for (const e of [heroText, whoText, ...whoText.children, doorText] as HTMLElement[]) e.removeAttribute('style');
-  };
-  const acts: Act[] = [];
-  const ankh = raiseAnkh(place, signal, flat);
-  if (!ankh) return flat();
-  acts.push(ankh);
-  if (!still.matches) {
-    const keys = tellKeys(place, signal, flat);
-    if (!keys) return flat();
-    acts.push(keys);
-  }
+  const [city_, passage] = [find('.stage .city'), find('.passage')] as [HTMLImageElement, HTMLImageElement];
+  const pictures = layPictures(place);
+  const keys = tellKeys(place);
+  /** What WebGL draws, when it's ready: the hero to the hill, and the keys. */
+  const live: { hero?: Cast; keys?: Cast } = {};
+  /** Whether the pictures are there, and have given way to the first of those. */
+  let [shown, taken] = [false, false];
+  /** When the light breaks out of the pictures. */
+  let burst = 1e12;
+  const began = performance.now();
+  const keeps = new Map<Cast, ReturnType<typeof keeper>>();
 
   const size = { w: 1, h: 1 };
   /** Down the page, in pixels: where the words of each part are met, and where they're left. */
   const mark = { who: 1, whoEnd: 1, keys: 1, step: 1, proofEnd: 1, door: 1 };
+  /** Where the ankh stands at first. */
+  const at0: Pose = { x: 0, y: 0, unit: 1, turn: 0, tilt: 0 };
   let [city, last_] = [cover(PLATES.city.wide, 1, 1), cover(PLATES.passage.wide, 1, 1)];
+  let loaded = false;
+  /** Whether the pictures have been asked for. */
+  let asked = false;
   const measure = () => {
     [size.w, size.h] = [stage.clientWidth, stage.clientHeight];
     const top = place.getBoundingClientRect().top;
@@ -128,11 +175,18 @@ export function setOut(place: HTMLElement, signal: AbortSignal) {
     const shape = wide.matches ? 'wide' : 'tall';
     city = cover(PLATES.city[shape], size.w, size.h);
     last_ = cover(PLATES.passage[shape], size.w, size.h);
-    const { x, y, scale } = last_.placed;
-    Object.assign(passage.style, { left: `${x}px`, top: `${y}px`, width: `${PLATES.passage[shape].w * scale}px` });
-    const src = passage.dataset[shape]!;
-    if (!still.matches && !passage.src.endsWith(src)) passage.src = src;
-    for (const act of acts) act.measure();
+    for (const [image, plate, { placed }] of [[city_, PLATES.city, city], [passage, PLATES.passage, last_]] as const) {
+      Object.assign(image.style, { left: `${placed.x}px`, top: `${placed.y}px`, width: `${plate[shape].w * placed.scale}px` });
+      const src = image.dataset[shape]!;
+      if ((image === passage ? loaded : asked) && !image.src.endsWith(src)) image.src = src;
+    }
+    const [h, s] = [hero.getBoundingClientRect(), sign.getBoundingClientRect()];
+    at0.unit = s.height / VIEW.h;
+    at0.x = s.left - h.left - VIEW.x * at0.unit;
+    at0.y = s.top - h.top - VIEW.y * at0.unit;
+    keys.measure();
+    live.hero?.measure();
+    live.keys?.measure();
   };
 
   let [id, last, at, speed] = [0, 0, -1, 0];
@@ -145,7 +199,7 @@ export function setOut(place: HTMLElement, signal: AbortSignal) {
     const dt = Math.min(0.04, since / 1000);
     last = now;
     const { h } = size;
-    const top = still.matches ? 0 : -place.getBoundingClientRect().top;
+    const top = -place.getBoundingClientRect().top;
     // It follows the page like something with weight, but doesn't go all the way down it to catch up.
     if (at < 0 || Math.abs(top - at) > 2.5 * h) [at, speed] = [top, 0];
     speed += ((top - at) * 64 - 16 * speed) * dt;
@@ -155,9 +209,19 @@ export function setOut(place: HTMLElement, signal: AbortSignal) {
     const along = (from: number, to: number) => clamp((at - from) / (to - from));
     const lifted = mark.whoEnd - 0.35 * h;
     const left = mark.proofEnd - 0.3 * h;
+    // It glides across, and comes down on the hill last.
+    const arrive = along(0.04 * h, mark.who);
+    const [over, down] = [ease(arrive / 0.92), ease((arrive - 0.62) / 0.38)];
+    const { pose } = city;
     const m: Moment = {
-      now, dt, since, ...size,
-      arrive: along(0.04 * h, mark.who),
+      now, dt, since, ...size, arrive, over, down,
+      stands: {
+        x: mix(at0.x, pose.x, over),
+        y: mix(at0.y, pose.y, over) - 0.075 * h * ease(arrive / 0.6) * (1 - down),
+        unit: mix(at0.unit, pose.unit, over),
+        turn: mix(swaying(now), pose.turn, over),
+        tilt: pose.tilt * over,
+      },
       city,
       handed: along(mark.whoEnd - 0.75 * h, mark.whoEnd - 0.45 * h),
       lift: along(lifted, mark.keys),
@@ -168,27 +232,94 @@ export function setOut(place: HTMLElement, signal: AbortSignal) {
       passage: last_,
       through: along(mark.door - 0.5 * h, mark.door - 0.12 * h),
     };
-    for (const act of acts) act.draw(m);
+    const shot = keys.tell(m);
+    const [early, late] = [m.handed < 1, m.handed > 0];
+    if (live.hero && early) live.hero.draw(m, shot);
+    live.keys?.draw(m, shot);
+    // Whoever goes down the page before there's anything to see isn't kept waiting.
+    if (at > 0.04 * h && (late ? !live.keys : !live.hero)) illustrate();
+    if (shown) pictures.lay(m, shot ?? standingShot(m.stands, h), !taken, m.through < 1 && ((early && !taken) || (late && !live.keys)), (now - burst) / 1000);
+    // Only what's drawn is timed.
+    const drawing = shot && live.keys ? live.keys : m.lift <= 0.62 ? live.hero : undefined;
+    if (drawing && !keeps.get(drawing)!(now, since)) giveUp();
 
-    if (!still.matches) {
-      heroText.style.opacity = String(1 - ease(along(0, 0.4 * h)));
-      const gone = ease(along(mark.whoEnd - 0.5 * h, mark.whoEnd - 0.15 * h));
-      shade.style.opacity = String(ease(along(mark.who - 0.3 * h, mark.who + 0.05 * h)) * (1 - gone));
-      [...whoText.children].forEach((e, n) => {
-        const come = ease(along(mark.who - (0.2 - n * 0.07) * h, mark.who + (0.08 + n * 0.07) * h));
-        (e as HTMLElement).style.opacity = String(come * (1 - gone));
-      });
-      deep.style.opacity = String(ease(m.lift / 0.6));
-      gold.style.opacity = String(m.through < 1 ? m.handed : 0);
-      passage.style.opacity = String(ease(m.through));
-      doorText.style.opacity = String(ease(along(mark.door - 0.55 * h, mark.door - 0.12 * h)));
-    }
-    place.dataset.lit = '';
-    if (!still.matches) wake();
+    heroText.style.opacity = String(1 - ease(along(0, 0.4 * h)));
+    const gone = ease(along(mark.whoEnd - 0.5 * h, mark.whoEnd - 0.15 * h));
+    shade.style.opacity = String(ease(along(mark.who - 0.3 * h, mark.who + 0.05 * h)) * (1 - gone));
+    [...whoText.children].forEach((e, n) => {
+      const come = ease(along(mark.who - (0.2 - n * 0.07) * h, mark.who + (0.08 + n * 0.07) * h));
+      (e as HTMLElement).style.opacity = String(come * (1 - gone));
+    });
+    deep.style.opacity = String(ease(m.lift / 0.6));
+    gold.style.opacity = String(live.keys && m.through < 1 ? m.handed : 0);
+    passage.style.opacity = String(ease(m.through));
+    doorText.style.opacity = String(ease(along(mark.door - 0.55 * h, mark.door - 0.12 * h)));
+    wake();
   };
   function wake() {
-    if (visible && !document.hidden && acts.length) id ||= requestAnimationFrame(draw);
+    if (visible && !document.hidden) id ||= requestAnimationFrame(draw);
   }
+  /** Has the pictures come, and the light break out of them if it hasn't yet. */
+  function illustrate() {
+    if (asked) return;
+    asked = true;
+    place.dataset.pictures = '';
+    measure();
+    void pictures.load(signal).then(() => {
+      if (signal.aborted) return;
+      shown = true;
+      burst = place.dataset.lit === undefined && at < 0.04 * size.h ? Math.max(began + DARK, performance.now()) : -1e6;
+      if (burst > 0) pictures.blast(burst);
+      place.dataset.shown = '';
+    });
+  }
+  /** Goes on in pictures. */
+  function giveUp() {
+    illustrate();
+    delete place.dataset.lit;
+    taken = false;
+    for (const cast of [live.hero, live.keys]) if (cast) close(cast.gl);
+    live.hero = live.keys = undefined;
+    wake();
+  }
+  /** Has WebGL draw something from now on. */
+  const take = (which: 'hero' | 'keys', cast: Cast) => {
+    keeps.set(cast, keeper(cast));
+    cast.canvas.addEventListener('webglcontextlost', () => signal.aborted || (live[which] === cast && giveUp()));
+    signal.addEventListener('abort', () => close(cast.gl));
+    cast.measure();
+    live[which] = cast;
+    wake();
+  };
+  const raise = async () => {
+    const late = setTimeout(illustrate, PATIENCE);
+    signal.addEventListener('abort', () => clearTimeout(late));
+    const ankh = await castAnkh(place, signal);
+    if (signal.aborted) return;
+    if (!ankh) illustrate();
+    else {
+      take('hero', ankh);
+      // Drawn, but not yet seen: the first time is slow.
+      await new Promise(requestAnimationFrame);
+      await drawn(ankh.gl);
+      if (signal.aborted || !live.hero) return;
+      clearTimeout(late);
+      ankh.breakOut(shown || at > 0.04 * size.h ? -1e6 : Math.max(began + DARK, performance.now() + 250));
+      place.dataset.lit = '';
+      setTimeout(() => (taken = !!live.hero), 900);
+    }
+    // What isn't seen at first waits until what is has come.
+    loaded = true;
+    measure();
+    if (!ankh) return;
+    // The opening isn't held up by what comes after it.
+    await new Promise((done) => setTimeout(done, 2200));
+    if (signal.aborted) return;
+    void ankh.rest();
+    const told = await castKeys(place, signal);
+    if (told && live.hero && !signal.aborted) take('keys', told);
+    else if (told) close(told.gl);
+  };
 
   measure();
   const resized = new ResizeObserver(() => {
@@ -203,8 +334,11 @@ export function setOut(place: HTMLElement, signal: AbortSignal) {
   resized.observe(hero);
   seen.observe(place);
   document.addEventListener('visibilitychange', wake, { signal });
-  // Something that's come, such as the city's picture, is to be shown even if nothing moves.
-  place.addEventListener('came', wake, { signal });
+  addEventListener('scroll', wake, { passive: true, signal });
+  hero.addEventListener('pointerdown', (e) => {
+    if (shown && !taken && !(e.target as Element).closest('a')) pictures.blast(performance.now());
+  }, { passive: true, signal });
+  void raise();
   signal.addEventListener('abort', () => {
     visible = false;
     cancelAnimationFrame(id);

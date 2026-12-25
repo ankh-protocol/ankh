@@ -1,20 +1,32 @@
 ---
 // The homepage: one ankh, all the way down it. It's cast in gold in its glory,
 // stands on a hill over a city, comes apart into the account's three keys, and
-// becomes a passage of light. scripts/journey.ts says when; the pictures are renders,
-// and whoever walks into the passage was generated.
+// becomes a passage of light. scripts/journey.ts says when. Those of the ankh and of
+// what's behind it at first are of what WebGL draws; the city and the passage are
+// renders, and whoever walks into the passage was generated.
 
-import { ankhSvg } from '../art/ankh';
 import city from '../art/plates/city.webp';
 import cityAnkh from '../art/plates/city-ankh.webp';
 import cityAnkhTall from '../art/plates/city-ankh-tall.webp';
 import cityTall from '../art/plates/city-tall.webp';
+import glory from '../art/plates/glory.webp';
+import heroTall from '../art/plates/hero-tall.webp';
+import heroWide from '../art/plates/hero-wide.webp';
+import hero from '../art/plates/hero.webp';
+import fire from '../art/plates/fire.webp';
+import film from '../art/plates/film.avif?url';
+import filmTall from '../art/plates/film-tall.avif?url';
+import filmWide from '../art/plates/film-wide.avif?url';
+import light from '../art/plates/light.webp';
+import loop from '../art/plates/loop.webp';
+import arms from '../art/plates/arms.webp';
+import stem from '../art/plates/stem.webp';
+import ra from '../art/plates/ra.webp';
+import scarab from '../art/plates/scarab.webp';
+import turning from '../art/plates/turning.webp';
+import sphinx from '../art/plates/sphinx.webp';
 import passage from '../art/plates/passage.webp';
 import passageTall from '../art/plates/passage-tall.webp';
-import { ra } from '../art/ra';
-import { scarab } from '../art/scarab';
-import { sphinx } from '../art/sphinx';
-import { svg } from '../art/svg';
 import { SIGNS } from '../glyphs';
 import { ICONS } from '../icons';
 import { ink } from '../ink';
@@ -27,7 +39,7 @@ import '../styles/home.css';
 const KEYS = [
   {
     side: 'right',
-    svg: svg(sphinx),
+    jewel: sphinx,
     title: 'The root key is your account.',
     text: 'You keep it offline. All it does is say which other keys are yours.',
     size: '32 bytes',
@@ -35,7 +47,7 @@ const KEYS = [
   },
   {
     side: 'left',
-    svg: svg(ra),
+    jewel: ra,
     title: 'Each device has its own key.',
     text: 'It signs what you post from there. If the device is stolen, you cancel its key and carry on with the same account.',
     size: '666 bytes',
@@ -43,7 +55,7 @@ const KEYS = [
   },
   {
     side: 'right',
-    svg: svg(scarab),
+    jewel: scarab,
     title: 'A third key opens your messages.',
     text: 'Only this key can read what people send you, and it can’t sign posts.',
     size: '1,216 bytes',
@@ -55,16 +67,37 @@ const KEYS = [
 <Base look="home">
   <main class="journey">
     <div class="stage" aria-hidden="true">
-      <canvas class="realm" data-wide={city.src} data-tall={cityTall.src}></canvas>
+      <div class="back">
+        <picture>
+          <source media="(max-aspect-ratio: 21/40)" srcset={heroTall.src} />
+          <source media="(min-aspect-ratio: 29/20)" srcset={heroWide.src} />
+          <img src={hero.src} alt="" loading="lazy" />
+        </picture>
+        <img class="film" data-square={film} data-wide={filmWide} data-tall={filmTall} alt="" />
+      </div>
+      <img class="city" data-wide={city.src} data-tall={cityTall.src} alt="" />
+      <img class="fire" src={fire.src} alt="" loading="lazy" />
+      <canvas class="realm"></canvas>
       <div class="shade"></div>
       <div class="deep"><i></i><i></i><i></i></div>
+      <img class="glory" src={glory.src} alt="" loading="lazy" />
+      <i class="star"></i><i class="blast"></i><i class="blast"></i><i class="blast"></i>
+      <img class="piece loop" src={loop.src} alt="" loading="lazy" />
+      <img class="piece stem" src={stem.src} alt="" loading="lazy" />
+      <img class="piece arms" src={arms.src} alt="" loading="lazy" />
+      {KEYS.map((k) => <img class="jewel-of" src={k.jewel.src} alt="" loading="lazy" />)}
+      <canvas class="turning" width="540" height="828" data-src={turning.src}></canvas>
+      <i class="shadow"></i>
+      <canvas class="dust"></canvas>
+      <img class="light" src={light.src} alt="" loading="lazy" />
+      <i class="spark"></i>
       <canvas class="gold"></canvas>
       <div class="floor"></div>
       <img class="passage" data-wide={passage.src} data-tall={passageTall.src} alt="" />
     </div>
 
     <section class="hero">
-      <h1 class="sign" aria-label="Ankh" set:html={ankhSvg()} />
+      <h1 class="sign" aria-label="Ankh"></h1>
       <div class="hero-text">
         <p class="tagline">An open protocol <br />for social apps</p>
         <a class="enter" href="/spec/">Read the spec</a>
@@ -91,7 +124,7 @@ const KEYS = [
         KEYS.map((k) => (
           <div class:list={['keys-part', k.side]}>
             <div>
-              <div class="jewel" set:html={k.svg} />
+              <img class="jewel" src={k.jewel.src} width={k.jewel.width} height={k.jewel.height} alt="" loading="lazy" decoding="async" />
               <h3>{k.title}</h3>
               <p>{k.text}</p>
               <p class="size"><strong>{k.size}</strong> <span>{k.what}</span></p>

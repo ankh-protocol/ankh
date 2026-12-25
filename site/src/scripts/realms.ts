@@ -9,7 +9,7 @@
 
 import { FORM } from '../art/ankh';
 import { CARVED } from '../glyphs';
-import { OPENING, program } from './inlay';
+import { OPENING, fill } from './cast';
 
 const { h, r, tip } = FORM.loop;
 const down = (r - tip) / h;
@@ -48,14 +48,13 @@ const LATTICE = 512;
  * hundreds of them in each pixel. So they're worked out once, into a texture: a
  * number, and a direction.
  */
-export function lattice(gl: WebGL2RenderingContext): WebGLTexture | undefined {
-  const made = program(gl, `${OPENING}
+export const LATTICE_OF = `${OPENING}
 void main() {
   vec2 i = floor(gl_FragCoord.xy); i -= step(${LATTICE / 2}., i) * ${LATTICE}.;
   float h = hash(i), a = 6.28318 * h;
   outColor = vec4(h, .5 + .5 * cos(a), .5 + .5 * sin(a), 1.);
-}`);
-  if (!made) return undefined;
+}`;
+export function lattice(gl: WebGL2RenderingContext, made: WebGLProgram) {
   const [texture, target] = [gl.createTexture()!, gl.createFramebuffer()];
   gl.bindTexture(gl.TEXTURE_2D, texture);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -64,11 +63,10 @@ void main() {
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
   gl.viewport(0, 0, LATTICE, LATTICE);
   gl.useProgram(made);
-  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  fill(gl);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.deleteFramebuffer(target);
   gl.deleteProgram(made);
-  return texture;
 }
 
 /** The shape of the doors, in GLSL. */
@@ -79,7 +77,14 @@ float door(vec2 v) {
   return v.x * n.y - v.y * n.x > 0. ? dot(v, n) : length(v);
 }`;
 
-export const REALMS = `${OPENING}
+/** How many realms there are. */
+export const COUNT = PAINTERS.length;
+/** How much wider a door is than the next one in it, as a logarithm. */
+const NEST = 1.9;
+/** How far from the middle of the loop a realm is, however ragged its edge: so many have come, and it's this one. */
+export const reach = (doors: number, which: number) => 0.03 * Math.exp(NEST * (doors - which + 0.12));
+/** Paints one of the realms, where that is. In a program each, they're ready in a third of the time that all in one takes. */
+export const realmOf = (k: number) => `${OPENING}
 uniform sampler2D uLattice;
 float noise(vec2 p) {
   vec2 i = floor(p), f = p - i;
@@ -91,8 +96,7 @@ uniform vec3 uFrame;    // where the middle of the loop is on the picture, and t
 uniform float uDoors;   // how many realms have come, and how far the next has
 ${LIGHT}
 const float DOORS = ${PAINTERS.length}.;
-/** How much wider a door is than the next one in it, as a logarithm. */
-const float NEST = 1.9;
+const float NEST = ${NEST};
 float gNarrow;          // 1 on a page as narrow as a phone's, where what's to the side has to come in
 float gPixel;           // a pixel, in the units of what's being painted
 
@@ -539,11 +543,6 @@ vec3 cosmos(vec2 q, float now) {
   return c;
 }
 
-vec3 realm(float which, vec2 q, float now) {
-  int k = int(mod(which, DOORS));
-${PAINTERS.map((name, i) => `  ${i ? 'else ' : ''}if (k == ${i}) return ${name}(q, now);`).join('\n')}
-  return vec3(0);
-}
 /** The light a realm throws. */
 vec3 thrown(float which) {
   int k = int(mod(which, DOORS));
@@ -559,7 +558,10 @@ vec3 beyond(vec2 v) {
   // Its edge moves as flame does, as much for its size when it's wide as when it's small.
   float lick = fbm(way * 3.4 + vec2(uTime * .16, deep * 4. - uTime * .22));
   float at = uDoors - deep + (noise(way * 1.7 + vec2(deep, uTime * .2)) - .5) * .07 + (lick - .47) * .075;
+  // The last has all of the middle, until the next one comes there.
+  at = min(at, uDoors);
   float which = floor(at), past = at - which;
+  if (int(mod(which, DOORS)) != ${k}) discard;
   // How wide its own door is by now; a realm comes nearer more slowly than its door opens.
   float wide = .03 * exp(NEST * (uDoors - which));
   vec2 q = v / pow(wide, .62) * 1.05;
@@ -567,7 +569,7 @@ vec3 beyond(vec2 v) {
   gPixel = 1. / uFrame.z / pow(wide, .62) * 1.05;
   // Glass at the edge bends what's in it.
   q *= 1. - .20 * exp(-past * 10.);
-  vec3 c = realm(which, q, uTime);
+  vec3 c = ${PAINTERS[k]}(q, uTime);
   // Fire at the edge, thin and bright, and the light of what's coming on what's here.
   float rim = exp(-past * 90.), ember = exp(-past * 24.) * lick * lick * 2.2, lip = exp(-(1. - past) * 40.), spill = exp(-(1. - past) * 15.);
   c *= 1. - .35 * spill;

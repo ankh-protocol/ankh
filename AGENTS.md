@@ -123,9 +123,14 @@ read those.
 - That one ankh goes down the whole homepage, and `site/src/scripts/journey.ts`
   says where it is at each point. The pictures in `site/src/art/plates/` are
   drawn around it, so its places there must match theirs.
-- The ankh and the jewels are shapes in `site/src/art/`, drawn as SVG, then in
-  gold and stone by WebGL. A page must work without WebGL, and hold still under
-  `prefers-reduced-motion`.
+- The homepage's ankh is a shape in `site/src/art/ankh.ts`, cast in gold by
+  WebGL. Where that's missing or slow, `site/src/scripts/pictures.ts` tells the
+  same with pictures of what WebGL draws, and films of the realms. Change what
+  WebGL draws and those have to be made again. Try both, and a browser that
+  blocks autoplay: LibreWolf has no WebGL and plays no video by itself.
+- Each realm is a shader of its own, since a phone is ready for one in a moment
+  and for all of them together in seconds.
+- The homepage must hold still under `prefers-reduced-motion`.
 
 ## Writing
 

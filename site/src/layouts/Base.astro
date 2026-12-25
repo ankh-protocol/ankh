@@ -44,8 +44,12 @@ const fonts = [
     <meta name="theme-color" content={look === 'home' ? '#0a0414' : '#0c0619'} media="(prefers-color-scheme: dark)" />
     <link rel="service-desc" href="/openapi.json" type="application/json" title="The HTTP API of relays (OpenAPI)" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" href={flareUrl} as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href={monoUrl} as="font" type="font/woff2" crossorigin />
+    {look !== 'home' && (
+      <>
+        <link rel="preload" href={flareUrl} as="font" type="font/woff2" crossorigin />
+        <link rel="preload" href={monoUrl} as="font" type="font/woff2" crossorigin />
+      </>
+    )}
     <link rel="preload" href={roundUrl} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/hieroglyphs.woff2" as="font" type="font/woff2" crossorigin />
     <style is:inline set:html={fonts} />

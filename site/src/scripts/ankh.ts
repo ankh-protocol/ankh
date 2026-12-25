@@ -1,14 +1,15 @@
 // The homepage's ankh: one piece of polished gold, turning a little, before a
 // glory of light. Its loop is a door, and the realms that come out of it are in
 // scripts/realms.ts, drawn first on a picture of their own; the ankh is over it,
-// and has it in its gold. It begins in the dark, and then the light breaks out.
-// As the page is scrolled a city comes out of the loop as well, and stays, and the
-// ankh goes to stand on a hill over it. Without WebGL the page keeps its SVG.
+// and has it in its gold. It begins in the dark, with a spark in the loop that the
+// light breaks out of. As the page is
+// scrolled a city comes out of the loop as well, and stays, and the ankh goes to
+// stand on a hill over it.
 
-import { FORM, VIEW } from '../art/ankh';
-import { fit, program, stage } from './inlay';
-import { type Act, type Moment, type Pose, clamp, ease as swing, mix, still, wide } from './journey';
-import { DOOR, LIGHT, REALMS, lattice, signs } from './realms';
+import { FORM } from '../art/ankh';
+import { CASTING, close, fill, fit, open, programs } from './cast';
+import { type Cast, type Moment, clamp, ease, wide } from './journey';
+import { COUNT, DOOR, LATTICE_OF, LIGHT, lattice, reach, realmOf, signs } from './realms';
 
 const { loop, arms, stem, deep, bevel, boss } = FORM;
 const f = (x: number) => x.toFixed(4);
@@ -34,15 +35,15 @@ float limb(float along, float across, float z, float from, float to, float len) 
   return max(max(bar(across, z, mix(from, to, t * t)), bar(along, z, len)), -along - .02);
 }`;
 
-const FRAGMENT = `
+const FRAGMENT = `${CASTING}
 uniform sampler2D uScene;
 uniform vec2 uSize;     // the canvas, in its own pixels
 uniform vec3 uFrame;    // where the ankh's middle is on it, and the pixels in a unit
 uniform vec2 uPointer;  // where the pointer's light is, in units
 uniform vec2 uTurn;     // how the ankh is turned
-uniform float uRise;    // how much of the light there is
-uniform float uBurst;   // seconds since it last broke out
 uniform float uDoors;
+uniform float uRise;    // how much of the light there is
+uniform float uBurst;   // seconds since it broke out
 uniform vec4 uRings;    // seconds since each of the last blasts of light was thrown
 uniform sampler2D uPlace; // the city
 uniform vec3 uPlaced;   // its left and top on the canvas, and how wide it is
@@ -192,7 +193,10 @@ void main() {
       gold += vec4(film(g.rgb * (.06 + .94 * uRise) * (1. + flash * .6 + touched * .5)) * g.a, g.a) * .25;
     }
     // Its foot is in the ground.
-    gold *= mix(1., smoothstep(-1.5, 1.5, gl_FragCoord.y - uGround.y + (noise(gl_FragCoord.xy * px * 14.) - .5) * .02 / px), step(.6, uCity));
+    vec2 up = (gl_FragCoord.xy - uGround) * px;
+    float over = up.y - heap(up.x);
+    gold.rgb *= 1. - .6 * uLanded * exp(-max(over, 0.) * 16.);
+    gold *= mix(1., smoothstep(-.006, .006, over + (noise(gl_FragCoord.xy * px * 60.) - .5) * .010), step(.6, uCity));
     c = c * (1. - gold.a) + gold.rgb;
   }
   // The light spills over the gold, as it does in a lens.
@@ -205,27 +209,26 @@ void main() {
 const PIXELS = 1.15e6;
 /** Seconds from one realm to the next. */
 const PASSAGE = 9;
-/** Seconds of dark before the light first breaks out. */
-const DARK = 1.3;
-const ease = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
-
-/** Raises it, until the signal says the page is left. */
-export function raiseAnkh(place: HTMLElement, signal: AbortSignal, flat: () => void): Act | undefined {
+/** How many realms are to be ready before any is seen. */
+const FIRST = 3;
+/** Casts it, until the signal says the page is left, or gives nothing where that can't be done. */
+export async function castAnkh(place: HTMLElement, signal: AbortSignal): Promise<(Cast & { breakOut: (at: number) => void; rest: () => Promise<void> }) | undefined> {
   const canvas = place.querySelector<HTMLCanvasElement>('.realm')!;
   const hero = place.querySelector<HTMLElement>('.hero')!;
-  const frame = place.querySelector<HTMLElement>('.sign')!;
-  const drawn = stage(canvas, undefined, FRAGMENT);
-  if (!drawn) return undefined;
-  const { gl } = drawn;
-  const realms = program(gl, REALMS);
-  if (!realms) return undefined;
+  const gl = open(canvas);
+  const made = gl && (await programs(gl, { fragment: FRAGMENT }, { fragment: LATTICE_OF }, ...[...Array(FIRST).keys()].map((k) => ({ fragment: realmOf(k) }))));
+  if (!made || signal.aborted) return void (gl && close(gl));
+  const [ankh, numbers, ...some] = made as [WebGLProgram, WebGLProgram, ...WebGLProgram[]];
+  gl.useProgram(ankh);
   const names = ['uSize', 'uFrame', 'uPointer', 'uTurn', 'uRise', 'uBurst', 'uRings', 'uTime', 'uDoors', 'uScene', 'uSigns', 'uLattice', 'uPlace', 'uPlaced', 'uShape', 'uCity', 'uLanded', 'uGround', 'uGone'] as const;
   const places = (p: WebGLProgram) => Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(p, n)])) as Record<(typeof names)[number], WebGLUniformLocation | null>;
-  const [front, back] = [places(drawn.program), places(realms)];
+  const front = places(ankh);
+  /** The realms that are ready. */
+  const realms = some.map((program) => ({ program, at: places(program) }));
 
   const [picture, carved, around, target] = [gl.createTexture(), gl.createTexture(), gl.createTexture(), gl.createFramebuffer()];
   gl.activeTexture(gl.TEXTURE2);
-  lattice(gl);
+  lattice(gl, numbers);
   for (const [unit, texture] of [[gl.TEXTURE1, carved], [gl.TEXTURE3, around]] as const) {
     gl.activeTexture(unit);
     gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -233,24 +236,23 @@ export function raiseAnkh(place: HTMLElement, signal: AbortSignal, flat: () => v
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   }
   for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
-  const fill = (unit: number, drawing: TexImageSource) => {
+  const paint = (unit: number, drawing: TexImageSource) => {
     gl.activeTexture(unit);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, drawing);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.activeTexture(gl.TEXTURE0);
-    place.dispatchEvent(new Event('came'));
   };
   // They're cut with the site's font, so not until it's here.
-  void signs().then((drawing) => signal.aborted || fill(gl.TEXTURE1, drawing));
+  void signs().then((drawing) => signal.aborted || paint(gl.TEXTURE1, drawing));
   /** The city's picture that's there, or on its way. */
   let shape: 'wide' | 'tall' | undefined;
   const load = () => {
     const to = wide.matches ? 'wide' : 'tall';
-    if (to === shape || still.matches) return;
+    if (to === shape) return;
     shape = to;
     const image = new Image();
-    image.src = canvas.dataset[to]!;
-    void image.decode().then(() => signal.aborted || shape !== to || fill(gl.TEXTURE3, image), () => {});
+    image.src = place.querySelector<HTMLElement>('.stage .city')!.dataset[to]!;
+    void image.decode().then(() => signal.aborted || shape !== to || paint(gl.TEXTURE3, image), () => {});
   };
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, picture);
@@ -261,16 +263,11 @@ export function raiseAnkh(place: HTMLElement, signal: AbortSignal, flat: () => v
   let share = 1;
   let small = 1;
   const size = { w: 0, h: 0 };
-  /** Where it stands at first. */
-  const at: Pose = { x: 0, y: 0, unit: 1, turn: 0, tilt: 0 };
-  const measure = () => {
+  const measure = (of = share) => {
+    share = of;
     load();
-    fit(canvas, Math.min(1.5, 2600 / canvas.clientWidth));
-    const [h, s] = [hero.getBoundingClientRect(), frame.getBoundingClientRect()];
-    at.unit = s.height / VIEW.h;
-    at.x = s.left - h.left - VIEW.x * at.unit;
-    at.y = s.top - h.top - VIEW.y * at.unit;
-    gl.useProgram(drawn.program);
+    fit(canvas, Math.min(devicePixelRatio, 1.5, 2600 / canvas.clientWidth));
+    gl.useProgram(ankh);
     gl.uniform2f(front.uSize, canvas.width, canvas.height);
     gl.uniform1i(front.uScene, 0);
     gl.uniform1i(front.uPlace, 3);
@@ -279,97 +276,91 @@ export function raiseAnkh(place: HTMLElement, signal: AbortSignal, flat: () => v
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB10_A2, size.w, size.h, 0, gl.RGBA, gl.UNSIGNED_INT_2_10_10_10_REV, null);
     gl.bindFramebuffer(gl.FRAMEBUFFER, target);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, picture, 0);
-    gl.useProgram(realms);
-    gl.uniform1i(back.uSigns, 1);
-    gl.uniform1i(back.uLattice, 2);
   };
 
+  const frame = place.querySelector<HTMLElement>('.sign')!;
   let pointer: { x: number; y: number } | undefined;
   let moved = -1e9;
   const lamp = { x: 0, y: 0 };
-  let [slow, quick, patience] = [0, 0, 600];
-  const begun = performance.now();
-  const burst = begun + DARK * 1000;
+  /** When the light breaks out. */
+  let burst = 1e12;
+  /** How many realms have come, and how far the next has. */
+  let came = 2.45;
   /** When each of the last blasts was thrown: the first with the light itself. */
   const rings = [burst, -1e6, -1e6, -1e6];
 
   const draw = (m: Moment) => {
     // Night has fallen over it.
     if (m.lift > 0.62) return;
-    const { now, since, dt } = m;
-    // A machine that can't keep up gets fewer pixels, not fewer frames, and has them
-    // back when it can. The first frames are slow on any, and say nothing.
-    if (now - begun > 2500 && since < 400) {
-      const late = since > 20;
-      slow = late ? slow + 1 : Math.max(0, slow - 0.15);
-      quick = late ? 0 : quick + 1;
-      if (slow > 12 && share > 0.5) {
-        share = Math.max(0.5, share * 0.84);
-        // Each time that it was too much, it's longer until it's tried again.
-        patience *= 1.6;
-        [slow, quick] = [0, 0];
-        measure();
-      } else if (quick > patience && share < 1) {
-        share = Math.min(1, share / 0.84);
-        [slow, quick] = [0, 0];
-        measure();
-      }
-    }
-
-    const age = still.matches ? 1e3 : (now - begun) / 1000;
-    const time = still.matches ? 12 : age + 20;
+    const { now, dt } = m;
+    const age = (now - burst) / 1000;
+    const time = now / 1000;
     // Left alone, the light sways.
-    const goal = still.matches || now - moved > 5000 || m.arrive > 0 || !pointer ? { x: Math.sin(time * 0.3) * 0.5, y: 0.2 } : pointer;
+    const goal = now - moved > 5000 || m.arrive > 0 || !pointer ? { x: Math.sin(time * 0.3) * 0.5, y: 0.2 } : pointer;
     const follow = 1 - Math.exp(-dt * 2.6);
     lamp.x += (goal.x - lamp.x) * follow;
     lamp.y += (goal.y - lamp.y) * follow;
     const [x, y] = [lamp.x, lamp.y].map((k) => clamp(k, -1.5, 1.5)) as [number, number];
 
-    // It glides across, and comes down on the hill last.
-    const { pose, placed, ground } = m.city;
-    const [over, down] = [swing(m.arrive / 0.92), swing((m.arrive - 0.62) / 0.38)];
-    const lifted = 0.075 * m.h * swing(m.arrive / 0.6) * (1 - down);
-    const stands = { x: mix(at.x, pose.x, over), y: mix(at.y, pose.y, over) - lifted, unit: mix(at.unit, pose.unit, over) };
+    const { placed, ground, pose } = m.city;
+    const { stands } = m;
     const ratio = canvas.width / m.w;
     const foot = [stands.x * ratio, canvas.height - stands.y * ratio, stands.unit * ratio] as const;
     const city = clamp((m.arrive - 0.03) / 0.8);
 
-    const doors = still.matches ? 2.62 : 2.45 + Math.max(0, age - DARK) / PASSAGE;
+    if (age > 0) came += dt / PASSAGE;
+    // The next realm waits until it's ready.
+    if (realms.length < COUNT) came = Math.min(came, realms.length - 0.001);
+    const doors = came;
     if (city < 1) {
-      gl.useProgram(realms);
       gl.bindFramebuffer(gl.FRAMEBUFFER, target);
       gl.viewport(0, 0, size.w, size.h);
-      gl.uniform3f(back.uFrame, foot[0] * small, (foot[1] + (loop.y + loop.h) * foot[2]) * small, foot[2] * small);
-      gl.uniform1f(back.uTime, time);
-      gl.uniform1f(back.uDoors, doors);
-      drawn.draw();
+      gl.enable(gl.SCISSOR_TEST);
+      const [x, y, unit] = [foot[0] * small, (foot[1] + (loop.y + loop.h) * foot[2]) * small, foot[2] * small];
+      const corner = Math.hypot(size.w, size.h) / unit;
+      // From the last that has come to the first that's still on the page, each no further than it is.
+      for (let which = Math.floor(doors); which >= 0; which--) {
+        const { program, at } = realms[which % COUNT]!;
+        const wide = reach(doors, which) * unit;
+        gl.useProgram(program);
+        gl.uniform1i(at.uSigns, 1);
+        gl.uniform1i(at.uLattice, 2);
+        gl.uniform3f(at.uFrame, x, y, unit);
+        gl.uniform1f(at.uTime, time);
+        gl.uniform1f(at.uDoors, doors);
+        // A door is drawn down to a point, further than it's wide.
+        gl.scissor(Math.floor(x - wide), Math.floor(y - wide * 2.4), Math.ceil(wide * 2), Math.ceil(wide * 3.4));
+        fill(gl);
+        if (reach(doors - 0.24, which) > corner) break;
+      }
+      gl.disable(gl.SCISSOR_TEST);
       gl.generateMipmap(gl.TEXTURE_2D);
     }
 
-    gl.useProgram(drawn.program);
+    gl.useProgram(ankh);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform3f(front.uFrame, ...foot);
     gl.uniform2f(front.uPointer, x, y);
-    gl.uniform2f(front.uTurn, mix(still.matches ? 0.22 : Math.sin(time * 0.35) * 0.3, pose.turn, over), pose.tilt * over);
-    gl.uniform1f(front.uRise, age < DARK ? 0.03 * ease(age / DARK) : 0.03 + 0.97 * ease((age - DARK) / 0.4));
-    gl.uniform1f(front.uBurst, still.matches || age < DARK ? 60 : (now - burst) / 1000);
-    gl.uniform4fv(front.uRings, rings.map((t) => (still.matches || now < t ? 60 : (now - t) / 1000)));
+    gl.uniform2f(front.uTurn, stands.turn, stands.tilt);
+    gl.uniform1f(front.uRise, 0.03 + 0.97 * ease(age / 0.5));
+    gl.uniform1f(front.uBurst, age < 0 ? 60 : age);
+    gl.uniform4fv(front.uRings, rings.map((t) => (now < t ? 60 : (now - t) / 1000)));
     gl.uniform1f(front.uTime, time);
     gl.uniform1f(front.uDoors, doors);
     const shaped = wide.matches ? 1125 / 2000 : 1920 / 1080;
     gl.uniform3f(front.uPlaced, placed.x * ratio, canvas.height - placed.y * ratio, placed.scale * (wide.matches ? 2000 : 1080) * ratio);
     gl.uniform1f(front.uShape, shaped);
     gl.uniform1f(front.uCity, city);
-    gl.uniform1f(front.uLanded, down * (1 - swing(m.lift / 0.35)));
+    gl.uniform1f(front.uLanded, m.down * (1 - ease(m.lift / 0.35)));
     gl.uniform2f(front.uGround, pose.x * ratio, canvas.height - ground * ratio);
     gl.uniform1f(front.uGone, m.handed);
-    drawn.draw();
+    fill(gl);
   };
 
   addEventListener('pointermove', (e) => {
-    const h = hero.getBoundingClientRect();
-    pointer = { x: (e.clientX - h.left - at.x) / at.unit, y: (h.top + at.y - e.clientY) / at.unit };
+    const s = frame.getBoundingClientRect();
+    pointer = { x: ((e.clientX - s.left) / s.width - 0.5) * 1.5, y: (0.5 - (e.clientY - s.top) / s.height) * 2.3 };
     moved = performance.now();
   }, { passive: true, signal });
   // It throws a blast of light when it's touched.
@@ -379,7 +370,17 @@ export function raiseAnkh(place: HTMLElement, signal: AbortSignal, flat: () => v
     rings.pop();
     rings.unshift(now);
   }, { passive: true, signal });
-  canvas.addEventListener('webglcontextlost', () => signal.aborted || flat());
-  signal.addEventListener('abort', () => drawn.close());
-  return { measure, draw };
+  const breakOut = (at: number) => {
+    burst = rings[0] = at;
+  };
+  /** Has the rest of the realms ready, with time for something else between them. */
+  const rest = async () => {
+    for (let k = FIRST; k < COUNT; k++) {
+      const [program] = (await programs(gl, { fragment: realmOf(k) })) ?? [];
+      if (!program || signal.aborted) return;
+      realms.push({ program, at: places(program) });
+      await new Promise((done) => setTimeout(done, 700));
+    }
+  };
+  return { gl, canvas, measure, draw, breakOut, rest };
 }
