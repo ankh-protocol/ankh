@@ -545,7 +545,7 @@ export function tellKeys(place: HTMLElement, signal: AbortSignal, giveUp: () => 
       part.forEach((e, n) => {
         const come = p === 4 ? 1 : ease((past + from - n * 0.05) / 0.24);
         const gone = p === 4 ? ease(m.proven * 1.2 - n * 0.2) : ease((past - until - n * 0.02) / 0.2);
-        const shown = p === 4 ? (joined ? ease((met - 0.55 - n * 0.18) / 0.8) : 0) : come;
+        const shown = p === 4 ? (joined ? ease((met - 0.45 - n * 1.25) / 0.9) : 0) : come;
         e.style.opacity = String(shown * (1 - gone));
         e.style.transform = wide.matches
           ? `translate3d(${side * ((1 - come) * (7 + n * 2.5) - gone * 3)}vw, ${(1 - come) * 3}vh, 0)`

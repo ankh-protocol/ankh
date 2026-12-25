@@ -138,6 +138,9 @@
 
     /* So do these, from when the pieces strike together. */
     .keys-part.proof { height: 300vh; margin: 15vh 0 0; }
+    /* The second line comes a moment after, as quiet as the question that the page began with. */
+    .proof h3 { font-size: clamp(2.4rem, 11vw, 4.6rem); }
+    .proof p { font-size: clamp(1.15rem, 5vw, 1.7rem); letter-spacing: 0.14em; margin-right: -0.14em; }
 
     .door { display: block; min-height: 100vh; overflow: visible; }
     .door .plate-text { width: auto; min-height: 100vh; margin: 0; padding: calc(max(95.4vw, 53.6vh) + 2rem) var(--gutter) 3rem; }
@@ -179,6 +182,8 @@
       .keys h3 { font-size: clamp(1.5rem, min(3.9vw, 7vh), 4.8rem); }
       .keys .whole h3 { font-size: clamp(1.7rem, min(3.2vw, 5.6vh), 3.8rem); }
       .keys p { font-size: clamp(1rem, min(1.62vw, 2.9vh), 1.95rem); line-height: 1.5; }
+      .keys .proof h3 { font-size: clamp(2.2rem, min(5.4vw, 9vh), 6rem); }
+      .keys .proof p { font-size: clamp(1.1rem, min(1.9vw, 3.4vh), 2.2rem); }
       .keys .size { display: block; font-size: clamp(0.95rem, min(1.25vw, 2.4vh), 1.5rem); }
       .keys .size strong { display: block; font-size: clamp(1.5rem, min(3.4vw, 6vh), 3.2rem); }
     }
