@@ -120,6 +120,9 @@ read those.
   name, so no word there does, and what Ankh is comes below it.
   Its loop is a door to the realms in `site/src/scripts/realms.ts`: to add one,
   write its painter there, list it, and give it a light to throw on the gold.
+- That one ankh goes down the whole homepage, and `site/src/scripts/journey.ts`
+  says where it is at each point. The pictures in `site/src/art/plates/` are
+  drawn around it, so its places there must match theirs.
 - The ankh and the jewels are shapes in `site/src/art/`, drawn as SVG, then in
   gold and stone by WebGL. A page must work without WebGL, and hold still under
   `prefers-reduced-motion`.

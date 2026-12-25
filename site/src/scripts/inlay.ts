@@ -151,7 +151,7 @@ float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32)
 `;
 
 /** What a shader for a piece has: noise, and its surface and light. Lengths are in the art's own units. */
-export const INLAY = `${OPENING}uniform sampler2D uDistance, uColor;
+const INLAY = `${OPENING}uniform sampler2D uDistance, uColor;
 uniform vec2 uArt;      // the size of the piece
 uniform vec3 uLight;    // where the pointer's light is, over the piece
 uniform float uPixel;   // the size of a pixel
@@ -234,7 +234,7 @@ vec3 film(vec3 c) { c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14); r
 const VERTEX = `#version 300 es
 void main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4. - 1., 0, 1); }`;
 
-export interface Stage {
+interface Stage {
   gl: WebGL2RenderingContext;
   program: WebGLProgram;
   uniform: (name: string) => WebGLUniformLocation | null;

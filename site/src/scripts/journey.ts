@@ -24,7 +24,7 @@ export interface Pose {
   tilt: number;
 }
 /** A picture on the stage: its left and top, and its pixels beside its own. */
-export interface Placed {
+interface Placed {
   x: number;
   y: number;
   scale: number;
