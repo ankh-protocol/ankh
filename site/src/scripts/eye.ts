@@ -142,7 +142,7 @@ function drawWall(w: number, h: number, scale: number): HTMLCanvasElement {
   const wide = w < 700 ? 44 : 62;
   const columns = Math.ceil(w / wide);
   // The font is drawn in thin lines, and a chisel isn't.
-  ctx.lineWidth = wide / 44;
+  ctx.lineWidth = wide / 90;
   for (let col = 0; col < columns; col++) {
     const x = w - (col + 0.5) * wide;
     ctx.globalAlpha = 0.6;

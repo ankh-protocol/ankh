@@ -53,6 +53,9 @@ export function remarkLinks({ root }: { root: string }) {
 
 const LANG_LABELS: Record<string, string> = { sh: 'Shell', bash: 'Shell', shell: 'Shell' };
 
+/** How many characters of an example and its label fit on a line. */
+const LINE = 72;
+
 /** Wraps each code block in a frame with what it shows, or its language, and a copy button, and labels rosetta pairs. */
 export function rehypeCode() {
   return (tree: Root) => {
@@ -64,8 +67,10 @@ export function rehypeCode() {
       const head = code?.data?.head;
       const label = (lang && LANG_LABELS[lang]) ?? '';
       const frame = head || label ? ['code'] : ['code', 'plain'];
-      // What's on a line of its own has its label beside it, not above.
-      if (!toString(node).trim().includes('\n')) frame.push('one');
+      // What's on a line of its own has its label beside it, not above, if both fit.
+      const line = toString(node).trim();
+      const title = head ? toString(h('div', head.children)) : label;
+      if (!line.includes('\n') && line.length + title.length <= LINE) frame.push('one');
       parent.children[index] = h('div', { className: frame, dataTone: head?.tone }, [
         h('div', { className: ['code-head'] }, [
           h('div', { className: ['code-title'] }, head?.children ?? label),
@@ -97,13 +102,20 @@ export function rehypeCode() {
 /** Two words of one may be on two lines of the source. */
 const KEYWORDS = /\b(MUST\s+NOT|MUST|SHOULD\s+NOT|SHOULD|MAY|REQUIRED|OPTIONAL)\b/;
 
+/** The longest a table's first column is before it wraps. */
+const NAME = 26;
+
 /** Wraps tables to scroll, decorates section headings, and sets RFC 2119 key words in small caps. */
 export function rehypeProse() {
   return (tree: Root) => {
     visit(tree, 'element', (node, index, parent) => {
       if (!parent || index === undefined) return;
       if (node.tagName === 'table') {
-        parent.children[index] = h('div', { className: ['table-wrap'] }, [node]);
+        // Names in the first column stay on one line, unless one is long.
+        const first = [] as Element[];
+        visit(node, 'element', (e) => void (e.tagName === 'tr' && first.push(e.children.find((c): c is Element => c.type === 'element')!)));
+        const names = first.every((c) => toString(c).length <= NAME);
+        parent.children[index] = h('div', { className: names ? ['table-wrap', 'names'] : ['table-wrap'] }, [node]);
         return SKIP;
       }
       if (/^h[2-4]$/.test(node.tagName) && node.properties.id) {
