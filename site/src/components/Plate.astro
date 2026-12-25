@@ -1,0 +1,16 @@
+---
+// A picture behind a section of the homepage: a wide one, or a tall one where
+// the page is narrow.
+
+interface Props {
+  wide: ImageMetadata;
+  tall: ImageMetadata;
+}
+
+const { wide, tall } = Astro.props;
+---
+
+<picture class="plate-picture">
+  <source media="(max-width: 859px) and (orientation: portrait)" srcset={tall.src} width={tall.width} height={tall.height} />
+  <img src={wide.src} width={wide.width} height={wide.height} alt="" loading="lazy" decoding="async" />
+</picture>

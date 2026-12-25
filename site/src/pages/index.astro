@@ -1,18 +1,23 @@
 ---
-// The homepage: the ankh alone, which says the name so that no word has to, then
-// what Ankh is. The ankh is scripts/ankh.ts, the account's three keys are
-// scripts/keys.ts, and the name's scripts/home.ts.
+// The homepage: one ankh, all the way down it. It's cast in gold in its glory,
+// stands on a hill over a city, comes apart into the account's three keys, and
+// becomes a passage of light. scripts/journey.ts says when; the pictures are renders.
 
 import { ankhSvg } from '../art/ankh';
+import city from '../art/plates/city.webp';
+import cityAnkh from '../art/plates/city-ankh.webp';
+import cityAnkhTall from '../art/plates/city-ankh-tall.webp';
+import cityTall from '../art/plates/city-tall.webp';
+import passage from '../art/plates/passage.webp';
+import passageTall from '../art/plates/passage-tall.webp';
 import { ra } from '../art/ra';
 import { scarab } from '../art/scarab';
 import { sphinx } from '../art/sphinx';
 import { svg } from '../art/svg';
-import { cartouche, LPH, NUMERALS, SIGNS } from '../glyphs';
-import { ink } from '../ink';
-import { ANKH, ICONS } from '../icons';
+import { ICONS } from '../icons';
 import Base from '../layouts/Base.astro';
-import { SECTIONS, STATUS, TITLE } from '../site';
+import Plate from '../components/Plate.astro';
+import { SECTIONS } from '../site';
 import '../styles/home.css';
 
 /** The three keys, each with the jewel on its piece of the ankh. */
@@ -22,7 +27,6 @@ const KEYS = [
     svg: svg(sphinx),
     title: 'The root key is your account.',
     text: 'You keep it offline. All it does is say which other keys are yours.',
-    nostr: 'Your nsec is your account too, but it signs everything. If it leaks, the account is gone.',
     size: '32 bytes',
     what: 'SLH-DSA-128s root key',
   },
@@ -30,8 +34,7 @@ const KEYS = [
     side: 'left',
     svg: svg(ra),
     title: 'Each device has its own key.',
-    text: 'If your phone is stolen, you cancel its key and carry on with the same account.',
-    nostr: 'One nsec is copied into every app, and it can’t be cancelled.',
+    text: 'It signs what you post from there. If the device is stolen, you cancel its key and carry on with the same account.',
     size: '666 bytes',
     what: 'Falcon-512 signature',
   },
@@ -40,24 +43,23 @@ const KEYS = [
     svg: svg(scarab),
     title: 'A third key opens your messages.',
     text: 'Only this key can read what people send you, and it can’t sign posts.',
-    nostr: 'Messages use the same nsec as everything else.',
     size: '1,216 bytes',
     what: 'X-Wing key: ML-KEM-768 with X25519',
   },
 ];
-
-const SCENES = [
-  ['Y3', 'Write', 'A definition says what a post holds, and its hash is the post’s kind. Nobody registers it, and nobody can change what it means.'],
-  ['S19', 'Seal', 'Your signer adds an id, the hash of the record, and a signature. The app never sees the key.'],
-  ['P2', 'Carry', 'Your home relays hold everything you publish. They check it against its definition and take it over plain HTTP.'],
-  ['D4', 'Read', 'One query brings a whole home feed. Every record proves who wrote it, whichever relay it came from.'],
-] as const;
 ---
 
 <Base look="home">
-  <main>
+  <main class="journey">
+    <div class="stage" aria-hidden="true">
+      <canvas class="realm" data-wide={city.src} data-tall={cityTall.src}></canvas>
+      <div class="shade"></div>
+      <div class="deep"><i></i><i></i><i></i></div>
+      <canvas class="gold"></canvas>
+      <img class="passage" data-wide={passage.src} data-tall={passageTall.src} alt="" />
+    </div>
+
     <section class="hero">
-      <canvas aria-hidden="true"></canvas>
       <h1 class="sign" aria-label="Ankh" set:html={ankhSvg()} />
       <div class="hero-text">
         <p class="tagline">An open protocol <br />for social apps</p>
@@ -65,48 +67,16 @@ const SCENES = [
       </div>
     </section>
 
-    <section class="creed">
-      <div class="wrap">
-        <p class="lede">Social media signed to outlast quantum computers.</p>
-        <p>Your name is a key that does nothing but issue other keys, so losing a phone never costs you your name.</p>
-        <p class="actions">
-          <a class="button primary" href="/spec/">Read the specification <Fragment set:html={ICONS.arrow} /></a>
-          <a class="button" href="/tools/sign/">Sign something</a>
-        </p>
-      </div>
-    </section>
-
-    <section class="name">
-      <div class="wrap">
-        <div class="name-text">
-          <h2>Your name outlives your keys</h2>
-          <p>Scribes wrote a king’s name in a ring of rope with no end, so nothing could get in and nothing could be cut away.</p>
-          <p>On Nostr your key is your name: once it’s stolen or forged, the account is gone. On Ankh the name issues keys, one for each device, and takes them back. Break one and see.</p>
-          <p><a href="/spec/03-keys/">How identities and keys work</a></p>
-        </div>
-        <div class="altar">
-          <label class="altar-name">Name <input value="Heidi" maxlength="14" autocomplete="off" spellcheck="false" /></label>
-          <div class="cartouche" set:html={cartouche('Heidi')} />
-          <ul class="seals">
-            {
-              ['Phone', 'Laptop', 'Tablet'].map((name) => (
-                <li>
-                  <button type="button">
-                    <span class="seal" style={ink('L1')} aria-hidden="true">{SIGNS.L1[0]}</span>
-                    <span class="seal-name">{name}</span>
-                    <span class="seal-do">Revoke</span>
-                  </button>
-                </li>
-              ))
-            }
-          </ul>
-          <p class="altar-note" aria-live="polite">Three keys sign for Heidi.</p>
-        </div>
+    <section class="plate who">
+      <Plate wide={cityAnkh} tall={cityAnkhTall} />
+      <div class="plate-text">
+        <h2>who are you?</h2>
+        <p>Every app has its own answer. You sign up, start from nothing, and leave it all behind when you go.</p>
+        <p>Ankh is one account for every app that’s built on it. It belongs to you, so your name, your posts and the people you follow come along.</p>
       </div>
     </section>
 
     <section class="keys">
-      <div class="keys-stage" aria-hidden="true"><i></i><i></i><i></i><canvas></canvas></div>
       <div class="keys-part whole">
         <div>
           <h2>How an Ankh account works</h2>
@@ -120,47 +90,28 @@ const SCENES = [
               <div class="jewel" set:html={k.svg} />
               <h3>{k.title}</h3>
               <p>{k.text}</p>
-              <p class="nostr"><strong>On Nostr</strong> {k.nostr}</p>
               <p class="size"><strong>{k.size}</strong> <span>{k.what}</span></p>
             </div>
           </div>
         ))
       }
-      <div class="keys-part whole">
+      <div class="keys-part whole proof">
         <div>
           <h3>Every post carries proof that you wrote it.</h3>
-          <p class="ways"><a href="/spec/">Read the spec</a><a href="/tools/sign/">Sign something</a><a href="/guides/from-nostr/">Coming from Nostr</a></p>
         </div>
       </div>
     </section>
 
-    <section class="story">
-      <div class="wrap">
-        <h2>The life of a post</h2>
-        <ol>
-          {
-            SCENES.map(([sign, name, text], i) => (
-              <li>
-                <span class="scene" style={ink(sign)} aria-hidden="true">{SIGNS[sign][0]}</span>
-                <h3><span class="numeral" aria-hidden="true">{NUMERALS[i]}</span>{name}</h3>
-                <p>{text}</p>
-              </li>
-            ))
-          }
-        </ol>
-        <p><a href="/guides/walkthrough/">Follow one from its definition to its deletion</a></p>
-      </div>
-    </section>
-
-    <section class="doors">
-      <div class="wrap">
-        <h2>Go in</h2>
+    <section class="plate door">
+      <Plate wide={passage} tall={passageTall} />
+      <div class="plate-text">
+        <h2>Come on in.</h2>
+        <p>Read how it works, or make some keys and try it.</p>
         <ul>
           {
             SECTIONS.map((s) => (
               <li>
                 <a href={s.href}>
-                  <span class="door-sign" style={ink(s.sign)} aria-hidden="true">{SIGNS[s.sign][0]}</span>
                   <strong>{s.title}</strong>
                   <span>{s.about}</span>
                   <Fragment set:html={ICONS.arrow} />
@@ -172,13 +123,5 @@ const SCENES = [
       </div>
     </section>
   </main>
-
-  <footer class="ceiling">
-    <div class="ceiling-panel">
-      <p class="lph" aria-hidden="true">{LPH}</p>
-      <p>Life, prosperity, health.</p>
-    </div>
-    <p class="ceiling-foot"><Fragment set:html={ANKH} /> {TITLE} · {STATUS} · <a href="/guides/from-nostr/">Coming from Nostr</a></p>
-  </footer>
   <script src="../scripts/home.ts"></script>
 </Base>

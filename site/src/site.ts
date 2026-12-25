@@ -10,7 +10,7 @@ export const NAME = 'Ankh';
 export const TITLE = 'Ankh Protocol';
 export const STATUS = 'Draft 0';
 export const DESCRIPTION =
-  'Ankh is a post-quantum protocol for decentralized social media, a spiritual successor to Nostr.';
+  'Ankh is an open protocol for social apps: accounts you own, and signatures made to withstand quantum computers.';
 
 export interface Page {
   /** The source, relative to the repository root. */

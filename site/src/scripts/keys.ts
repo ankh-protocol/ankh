@@ -1,7 +1,8 @@
 // How an account works, told by the homepage's ankh coming apart: its loop is the
 // root key, its arms a device's, and its stem the one for messages. As the page is
-// scrolled a camera goes from one to the next, and at the end they strike together.
-// The gold is cast as the hero's is (scripts/ankh.ts), the jewels are drawn once
+// scrolled a camera goes from one to the next, and at the end they strike together,
+// and what they make turns to light. The gold is cast as the hero's is
+// (scripts/ankh.ts), which it takes over from on the hill; the jewels are drawn once
 // as pictures, and dust runs down the page ahead of the reader. Without WebGL, or
 // for those who'd rather nothing moved, it's a page of text with the jewels as SVG.
 
@@ -12,6 +13,7 @@ import { scarab } from '../art/scarab';
 import { sphinx } from '../art/sphinx';
 import { LIMBS } from './ankh';
 import { program, stage } from './inlay';
+import { type Act, type Moment, type Pose, clamp, ease, mix, wide } from './journey';
 
 const { loop, arms, stem, boss } = FORM;
 const f = (x: number) => x.toFixed(4);
@@ -56,6 +58,8 @@ uniform vec2 uPointer;
 uniform float uRise;    // the light on the inside of the loop
 uniform float uGlory;
 uniform float uBurst;   // seconds since they struck together
+uniform float uFoot;    // how high the ground is, that it's still in
+uniform float uDawn;    // how far the gold has turned to light
 ${LIMBS}
 ${DEPTH}
 /** One of the three pieces. */
@@ -98,7 +102,14 @@ vec4 casting(int n, vec3 from, vec3 way, out float at) {
   vec3 c = mix(vec3(1., .57, .16), vec3(1., .88, .68), rim) * studio(reflect(way, m)) * .80 + vec3(.035, .012, .001);
   float inside = exp(-max(length(q.xy - vec2(0, ${f(HEART)})) - ${f(loop.r - loop.wide)}, 0.) * 16.);
   c += vec3(2.6, 1.35, .35) * inside * (.25 + .75 * smoothstep(.95, .3, abs(m.z))) * uRise;
-  return vec4(film(c * uLit[n] * (1. + 1.1 * exp(-uBurst * 1.6))) * cover, cover);
+  return vec4(mix(film(c * uLit[n] * (1. + 1.1 * exp(-uBurst * 1.6)) + vec3(3., 1.7, .6) * uDawn * uDawn), vec3(.992, .965, .878), smoothstep(.35, 1., uDawn)) * cover, cover);
+}
+/** How far a point of its plane is from the ankh. */
+float off(vec2 p) {
+  float y = p.y - ${f(arms.y)}, a = clamp(abs(p.x) / ${f(arms.long)}, 0., 1.), b = clamp(-y / ${f(stem.long)}, 0., 1.);
+  float arm = length(max(vec2(abs(y) - mix(${f(arms.from)}, ${f(arms.to)}, a * a), abs(p.x) - ${f(arms.long)}), 0.));
+  float leg = length(max(vec2(abs(p.x) - mix(${f(stem.from)}, ${f(stem.to)}, b * b), max(-y - ${f(stem.long)}, y)), 0.));
+  return min(max(abs(drop(p)) - ${f(loop.wide)}, 0.), min(arm, leg));
 }
 /** A jewel along a ray: its picture, over gold that's cut to its shape. */
 vec4 jewel(int n, vec3 from, vec3 way, out float at) {
@@ -131,11 +142,17 @@ void main() {
     rays += (1. - smoothstep(.0, .95, side)) * pow(max(1. - far / len, 0.), 1.7) * (.7 + .3 * sin(uTime * .6 + id * 2.4)) * (i == 0 ? .6 : .4);
   }
   c += (gilt * rays * .95 + gilt * (.70 * exp(-far * 3.) + .13 * exp(-far)) * (1. + flash * 3.)) * uGlory;
-  c += (vec3(6., 4.4, 2.3) * exp(-far * far * 240.) + vec3(1.9, 1.05, .34) * exp(-far * 8.) * .6) * max(uGlory, .10);
+  c += (vec3(6., 4.4, 2.3) * exp(-far * far * 240.) + vec3(1.9, 1.05, .34) * exp(-far * 8.) * .6) * max(uGlory, .10 * smoothstep(.2, .6, uRise)) * (1. - uDawn);
   // The blast when the pieces meet: a wide soft wave of light, out of the loop.
   float start = smoothstep(0., .10, uBurst), left = (far - .10 - 4.4 * (1. - exp(-uBurst * .80))) / (.16 + .42 * uBurst);
   vec3 blast = (vec3(1.7, 1.12, .52) * exp(-left * left * 1.6) + vec3(1.7, .98, .38) * exp(-abs(left) * (left > 0. ? 1.3 : .55)) * .55) * start * exp(-uBurst * .95) * smoothstep(3.6, 1.2, uBurst);
   blast += vec3(3.4, 2.4, 1.2) * exp(-far * mix(3.2, 2., min(uBurst, 1.))) * start * exp(-uBurst * 1.5);
+  if (uDawn > 0.) {
+    // Light comes off all of it, and not only the loop.
+    vec3 o = uAxes * vec3((gl_FragCoord.xy - uMiddle) / uFocal, -1.), on = uEye - o * uEye.z / o.z;
+    float d = off(on.xy);
+    c += (vec3(3.4, 1.8, .62) * exp(-d * 26.) + vec3(1.2, .55, .20) * exp(-d * 6.) * .6) * uDawn * uDawn;
+  }
   c = film((c + blast) * .46);
   c = mix(c, c * c * (3. - 2. * c), .25);
   c = max(c + (hash(gl_FragCoord.xy + fract(uTime) * 61.) - .5) * .012 * step(.02, c.r), 0.);
@@ -149,6 +166,7 @@ void main() {
     vec3 from = uEye - vec3(0, uGap * float(1 - n), 0);
     found[n] = casting(n, from, way, at[n]);
     found[n + 3] = jewel(n, from, way, at[n + 3]);
+    if (n == 2) found[n] *= smoothstep(-1.5, 1.5, gl_FragCoord.y - uFoot);
     if (found[n].a > .5) nearest = min(nearest, at[n]);
   }
   // What's nearer is over what's further.
@@ -174,7 +192,7 @@ precision highp float;
 in vec4 aSeed;
 uniform vec3 uPath[${STEPS + 1}];
 uniform vec2 uSize, uMiddle;
-uniform float uFocal, uTime, uAt, uBurst;
+uniform float uFocal, uTime, uAt, uBurst, uDust;
 uniform vec3 uEye;
 uniform mat3 uAxes;
 out float vFade;
@@ -195,6 +213,7 @@ void main() {
     size = .05;
     vFade = min(1., uBurst * 8.) * exp(-uBurst * .62);
   }
+  vFade *= uDust;
   vec3 q = (p - uEye) * uAxes;
   float z = -q.z;
   gl_Position = vec4(((uMiddle * 2. / uSize - 1.) * z + q.xy * uFocal * 2. / uSize), (depth(z) * 2. - 1.) * z, z);
@@ -233,9 +252,6 @@ function picture(art: Art) {
   return { canvas, close: drawn.close };
 }
 
-const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-const ease = (x: number) => ((x = clamp(x)), x * x * x * (x * (x * 6 - 15) + 10));
 /** How much of what's told at `i` is there, at `t`. */
 const here = (t: number, i: number, quick = 1.9) => ease(1.15 - Math.abs(t - i) * quick);
 /** It never stands still, but it goes slower past each piece than between them. */
@@ -277,10 +293,6 @@ function paced(): Float32Array {
 const TINTS = [[0.3, 0.2, 0.17], [0.22, 0.18, 0.19], [0.22, 0.21, 0.16], [0.31, 0.17, 0.1], [0.4, 0.27, 0.15]];
 /** When the pieces strike together: a little before the last of the words. */
 const MEET = 3.66;
-/** Words beside the pieces, and not under them: the same as in styles/home.css. */
-const wide = matchMedia('(min-aspect-ratio: 51/50) and (min-width: 760px), (min-aspect-ratio: 51/50) and (max-height: 520px)');
-const still = matchMedia('(prefers-reduced-motion: reduce)');
-
 /** The camera's way: when, where it is, where it looks, how far aside that is on the screen, and how it leans. */
 function flight(gap: number) {
   const [low, far] = [-0.26, 10.5];
@@ -328,36 +340,36 @@ function look(k: number[], w: number, h: number) {
   };
 }
 
-/** Tells it, until the signal says the page is left. */
-export function tellKeys(place: HTMLElement, signal: AbortSignal) {
-  if (still.matches) return void (place.dataset.flat = '');
-  // It's far down the page, so nothing is made for it until it's nearly in view.
-  const soon = new IntersectionObserver(
-    ([e]) => {
-      if (!e!.isIntersecting) return;
-      soon.disconnect();
-      begin(place, signal);
-    },
-    { rootMargin: '100%' },
-  );
-  soon.observe(place);
-  signal.addEventListener('abort', () => soon.disconnect());
+/** A camera on the canvas, in the page's own pixels. */
+interface Camera {
+  eye: Vec;
+  middle: { x: number; y: number };
+  focal: number;
 }
+/** The camera that has the ankh where it stands elsewhere: the same as in scripts/ankh.ts. */
+const standing = (p: Pose, h: number): Camera => ({ eye: [0, 0, 7], middle: { x: p.x, y: h - p.y }, focal: 7 * p.unit });
+/** From one camera to another, when both look straight ahead. */
+const between = (a: Camera, b: Camera, t: number): Camera => ({
+  eye: [mix(a.eye[0], b.eye[0], t), mix(a.eye[1], b.eye[1], t), a.eye[2] * (b.eye[2] / a.eye[2]) ** t],
+  middle: { x: mix(a.middle.x, b.middle.x, t), y: mix(a.middle.y, b.middle.y, t) },
+  focal: a.focal * (b.focal / a.focal) ** t,
+});
 
-function begin(place: HTMLElement, signal: AbortSignal) {
-  const canvas = place.querySelector('canvas')!;
-  const tints = [...place.querySelectorAll<HTMLElement>('.keys-stage i')];
+/** Tells it, until the signal says the page is left. */
+export function tellKeys(place: HTMLElement, signal: AbortSignal, giveUp: () => void): Act | undefined {
+  const canvas = place.querySelector<HTMLCanvasElement>('.gold')!;
+  const tints = [...place.querySelectorAll<HTMLElement>('.deep i')];
   const parts = [...place.querySelectorAll<HTMLElement>('.keys-part > div')];
   const lines = parts.map((p) => [...p.children].filter((e) => !e.matches('.jewel')) as HTMLElement[]);
   const flat = () => {
-    place.dataset.flat = '';
     for (const e of [...parts, ...lines.flat()]) e.removeAttribute('style');
+    giveUp();
   };
   const drawn = stage(canvas, undefined, GOLD);
   const dust = drawn && program(drawn.gl, MOTE, DUST);
-  if (!drawn || !dust) return flat();
+  if (!drawn || !dust) return undefined;
   const { gl } = drawn;
-  const NAMES = ['uMiddle', 'uFocal', 'uEye', 'uAxes', 'uGap', 'uLit', 'uShown', 'uHeart', 'uTint', 'uPointer', 'uRise', 'uGlory', 'uBurst', 'uTime', 'uPath', 'uSize', 'uAt'] as const;
+  const NAMES = ['uMiddle', 'uFocal', 'uEye', 'uAxes', 'uGap', 'uLit', 'uShown', 'uHeart', 'uTint', 'uPointer', 'uRise', 'uGlory', 'uBurst', 'uTime', 'uPath', 'uSize', 'uAt', 'uDawn', 'uFoot', 'uDust'] as const;
   const places = (p: WebGLProgram) => Object.fromEntries(NAMES.map((n) => [n, gl.getUniformLocation(p, n)])) as Record<(typeof NAMES)[number], WebGLUniformLocation | null>;
   const [gold, motes] = [places(drawn.program), places(dust)];
 
@@ -399,11 +411,9 @@ function begin(place: HTMLElement, signal: AbortSignal) {
   let share = 1;
   let gap = 0;
   let way = flight(0);
-  const size = { w: 1, h: 1, step: 1, ratio: 1 };
+  const size = { w: 1, h: 1, ratio: 1 };
   const measure = () => {
     [size.w, size.h] = [canvas.clientWidth, canvas.clientHeight];
-    // Where the words of one part give way to the next's.
-    size.step = parts[0]!.parentElement!.offsetHeight;
     // More of them than the screen has, if it has few, for a clean edge.
     size.ratio = clamp(devicePixelRatio, 1.5, 2) * share;
     [canvas.width, canvas.height] = [Math.round(size.w * size.ratio), Math.round(size.h * size.ratio)];
@@ -411,27 +421,22 @@ function begin(place: HTMLElement, signal: AbortSignal) {
     way = flight(gap);
   };
 
-  let visible = false;
-  let [id, last, slow, at, speed, met] = [0, 0, 0, -1, 0, -1];
+  let [slow, met] = [0, -1];
 
-  const draw = (now: number) => {
-    id = 0;
-    if (now - last < 9) return wake();
-    const dt = Math.min(0.04, (now - last) / 1000);
-    if (now - last < 400) slow = now - last > 20 ? slow + 1 : Math.max(0, slow - 0.15);
+  const draw = (m: Moment) => {
+    const { now, dt, since } = m;
+    // It's to be there before it's seen, and isn't once the passage is.
+    if (m.handed <= 0 || m.through >= 1) return;
+    if (since < 400) slow = since > 20 ? slow + 1 : Math.max(0, slow - 0.15);
     if (slow > 12 && share > 0.5) {
       share *= 0.84;
       slow = 0;
       measure();
     }
-    last = now;
     const time = now / 1000;
-    const scrolled = -place.getBoundingClientRect().top / size.step;
-    // The camera follows the page like something with weight.
-    if (at < 0) at = clamp(scrolled, 0, 4);
-    speed += ((scrolled - at) * 64 - 16 * speed) * dt;
-    at += speed * dt;
-    const t = clamp(at, 0, 4);
+    const t = m.told;
+    /** How far it is from the hill, and how far on its way to the passage. */
+    const [risen, going] = [ease(m.lift), ease(m.leave)];
 
     if (t >= MEET) met = met < 0 ? 0 : met + dt;
     else if (t < MEET - 0.12) met = -1;
@@ -441,18 +446,28 @@ function begin(place: HTMLElement, signal: AbortSignal) {
     const drawnBack = ease(t / 0.9) * gap + 0.42 * ease(u / 0.55);
     const pull = ease((u - 0.35) / 0.65);
     const whole = Math.max(1 - ease(t / 0.7), joined ? ease(met / 1.6) : 0);
-    const turn = Math.sin(time * 0.35) * 0.3 * whole;
+    const stand = m.city.pose;
+    const turn = mix(stand.turn, Math.sin(time * 0.35) * 0.3 * whole, risen) * (1 - going);
+    const tilt = stand.tilt * (1 - risen);
     const k = way(pace(t));
     if (joined) k[3]! *= 1 - 0.07 * Math.exp(-met * 2.2);
-    const { eye, axes, middle } = look(k, size.w, size.h);
-    const focal = canvas.height / 2 / Math.tan(Math.PI / 18);
+    const looking = look(k, size.w, size.h);
+    let camera: Camera = { ...looking, focal: size.h / 2 / Math.tan(Math.PI / 18) };
+    if (risen < 1) camera = between(standing(stand, size.h), camera, risen);
+    if (going > 0) camera = between(camera, standing(m.passage.pose, size.h), going);
+    const { axes } = looking;
+    const { eye, middle } = camera;
+    const focal = camera.focal * size.ratio;
     const apart = joined ? 0 : t > 3.05 ? drawnBack * (1 - clamp((u - 0.55) / 0.45) ** 3) : drawnBack;
     const to: Vec = [-eye[0], HEART + apart - eye[1], -eye[2]];
     const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
     const mid = [middle.x * size.ratio, middle.y * size.ratio] as const;
     const heart = axes.map((a) => dot(a, to)) as Vec;
     // The ankh turns, so from where it stands the camera does.
-    const turned = ([x, y, z]: Vec): Vec => [x * Math.cos(turn) - z * Math.sin(turn), y, x * Math.sin(turn) + z * Math.cos(turn)];
+    const turned = ([x, y0, z0]: Vec): Vec => {
+      const [y, z] = [y0 * Math.cos(tilt) - z0 * Math.sin(tilt), y0 * Math.sin(tilt) + z0 * Math.cos(tilt)];
+      return [x * Math.cos(turn) - z * Math.sin(turn), y, x * Math.sin(turn) + z * Math.cos(turn)];
+    };
     const i = Math.min(3, Math.floor(t));
     const burst = joined ? met : 60;
 
@@ -468,8 +483,10 @@ function begin(place: HTMLElement, signal: AbortSignal) {
     gl.uniform3f(gold.uHeart, mid[0] - (focal * heart[0]) / heart[2], mid[1] - (focal * heart[1]) / heart[2], focal / Math.hypot(...to));
     gl.uniform3f(gold.uTint, ...(TINTS[i]!.map((v, c) => mix(v, TINTS[i + 1]![c]!, ease(t - i))) as Vec));
     gl.uniform2f(gold.uPointer, Math.sin(time * 0.3) * 0.5, 0.2);
-    gl.uniform1f(gold.uRise, Math.max(0.3, 1 - ease(t / 0.7), joined ? 1 : pull * 0.6));
-    gl.uniform1f(gold.uGlory, Math.max((1 - ease(t / 0.6)) * 0.75, here(t, 1, 1.6) * 0.1, joined ? 0.55 + 0.45 * ease(met / 1.2) : pull * 0.22));
+    gl.uniform1f(gold.uFoot, (size.h - m.city.ground - 3 * risen * size.h) * size.ratio);
+    gl.uniform1f(gold.uDawn, clamp((m.leave - 0.3) / 0.62));
+    gl.uniform1f(gold.uRise, mix(0.2, 1, risen) * Math.max(0.3, 1 - ease(t / 0.7), joined ? 1 : pull * 0.6));
+    gl.uniform1f(gold.uGlory, risen * (1 - ease(m.leave / 0.7)) * Math.max((1 - ease(t / 0.6)) * 0.75, here(t, 1, 1.6) * 0.1, joined ? 0.55 + 0.45 * ease(met / 1.2) : pull * 0.22));
     gl.uniform1f(gold.uBurst, burst);
     gl.uniform1f(gold.uTime, time);
     gl.depthFunc(gl.ALWAYS);
@@ -486,6 +503,7 @@ function begin(place: HTMLElement, signal: AbortSignal) {
     gl.uniform1f(motes.uTime, time);
     gl.uniform1f(motes.uAt, t);
     gl.uniform1f(motes.uBurst, -1);
+    gl.uniform1f(motes.uDust, ease(m.lift * 1.4 - 0.4) * (1 - going));
     gl.depthFunc(gl.LESS);
     gl.depthMask(false);
     gl.enable(gl.BLEND);
@@ -500,13 +518,13 @@ function begin(place: HTMLElement, signal: AbortSignal) {
     tints.forEach((e, n) => (e.style.opacity = String(here(t, n + 1, 1.15))));
     // Each line of a part comes in from its own side, a little after the one above it.
     lines.forEach((part, p) => {
-      const since = scrolled - p;
+      const past = m.scrolled - p;
       const side = [0, 1, -1, 1, 0][p]!;
       // The dark behind them goes with them.
-      parts[p]!.style.setProperty('--there', String(ease((since + 0.45) / 0.3) * (1 - ease((since - 0.3) / 0.2))));
+      parts[p]!.style.setProperty('--there', String(ease((past + 0.45) / 0.3) * (1 - ease((past - 0.3) / 0.2))));
       part.forEach((e, n) => {
-        const come = p === 0 ? 1 : ease((since + 0.45 - n * 0.05) / 0.24);
-        const gone = p === 4 ? 0 : ease((since - 0.3 - n * 0.02) / 0.2);
+        const come = p === 4 ? 1 : ease((past + 0.45 - n * 0.05) / 0.24);
+        const gone = p === 4 ? ease(m.proven * 1.2 - n * 0.2) : ease((past - 0.3 - n * 0.02) / 0.2);
         const shown = p === 4 ? (joined ? ease((met - 0.55 - n * 0.18) / 0.8) : 0) : come;
         e.style.opacity = String(shown * (1 - gone));
         e.style.transform = wide.matches
@@ -514,39 +532,9 @@ function begin(place: HTMLElement, signal: AbortSignal) {
           : `translate3d(0, ${(1 - come) * 4}vh, 0)`;
       });
     });
-    place.dataset.lit = '';
-    wake();
   };
-  function wake() {
-    if (visible && !document.hidden) id ||= requestAnimationFrame(draw);
-  }
 
-  measure();
-  const resized = new ResizeObserver(() => {
-    measure();
-    wake();
-  });
-  const seen = new IntersectionObserver(([e]) => {
-    visible = e!.isIntersecting;
-    // Come back to from elsewhere on the page, it's where the page is.
-    if (!visible) [at, speed] = [-1, 0];
-    wake();
-  });
-  resized.observe(canvas);
-  seen.observe(place);
-  document.addEventListener('visibilitychange', wake, { signal });
-  const stop = () => {
-    visible = false;
-    cancelAnimationFrame(id);
-    resized.disconnect();
-    seen.disconnect();
-  };
-  canvas.addEventListener('webglcontextlost', () => {
-    stop();
-    if (!signal.aborted) flat();
-  });
-  signal.addEventListener('abort', () => {
-    stop();
-    drawn.close();
-  });
+  canvas.addEventListener('webglcontextlost', () => signal.aborted || flat());
+  signal.addEventListener('abort', () => drawn.close());
+  return { measure, draw };
 }

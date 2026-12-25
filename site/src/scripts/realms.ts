@@ -71,6 +71,14 @@ void main() {
   return texture;
 }
 
+/** The shape of the doors, in GLSL. */
+export const DOOR = `/** How wide a door is that has its edge at a point: the loop's round, drawn down to a point. */
+float door(vec2 v) {
+  const vec2 n = vec2(${Math.sqrt(1 - down * down).toFixed(4)}, ${(-down).toFixed(4)});
+  v.x = abs(v.x);
+  return v.x * n.y - v.y * n.x > 0. ? dot(v, n) : length(v);
+}`;
+
 export const REALMS = `${OPENING}
 uniform sampler2D uLattice;
 float noise(vec2 p) {
@@ -542,12 +550,7 @@ vec3 thrown(float which) {
   return k == 0 ? vec3(1.5, .50, .14) : k == 1 ? vec3(.62, .74, .95) : k == 2 ? vec3(1.5, .30, .60) : k == 3 ? vec3(.16, .85, .62) : k == 4 ? vec3(1.0, .28, 1.4) : vec3(.40, .55, 1.5);
 }
 
-/** How wide a door is that has its edge at a point: the loop's round, drawn down to a point. */
-float door(vec2 v) {
-  const vec2 n = vec2(${Math.sqrt(1 - down * down).toFixed(4)}, ${(-down).toFixed(4)});
-  v.x = abs(v.x);
-  return v.x * n.y - v.y * n.x > 0. ? dot(v, n) : length(v);
-}
+${DOOR}
 
 /** What's behind the ankh at a point from the middle of its loop. */
 vec3 beyond(vec2 v) {

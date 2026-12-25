@@ -41,12 +41,6 @@ export type SignName = keyof typeof SIGNS;
 /** What's cut in the obelisks behind the homepage's ankh, from the top. dỉ ꜥnḫ mỉ Rꜥ ḏt: given life like Ra, for ever. */
 export const CARVED = ['𓏙', '𓋹', '𓏇', '𓇋', '𓇳𓏤', '𓆓𓏏', '𓇾'];
 
-/** Life, prosperity, health: what's written after a king's name. */
-export const LPH = '𓋹𓍑𓋴';
-
-/** One to four, as strokes. */
-export const NUMERALS = ['𓏺', '𓏻', '𓏼', '𓏽'];
-
 /** Signs for sounds: near enough how scribes under the Ptolemies spelled foreign names, such as Cleopatra's. */
 const SOUNDS: Record<string, string> = {
   sh: '𓈙', ch: '𓍿', kh: '𓐍', ph: '𓆑', oo: '𓅱', ee: '𓇌',
@@ -105,12 +99,10 @@ export const ALL_SIGNS = [
   ...new Set(
     [
       ...Object.values(SIGNS).map(([s]) => s),
-      LPH,
       ...CARVED,
-      ...NUMERALS,
       ...Object.values(SOUNDS),
       // The Rosetta Stone's (stone.ts).
-      '𓆓𓂧𓆳𓆼𓎆𓏿𓋨',
+      '𓆓𓂧𓋹𓍑𓋴𓆳𓆼𓎆𓏿𓋨',
     ].join('').replaceAll(' ', ''),
   ),
 ].join('');
