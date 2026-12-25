@@ -145,7 +145,7 @@
     .door { display: block; min-height: 100vh; overflow: visible; }
     .door .plate-text { width: auto; min-height: 100vh; margin: 0; padding: calc(max(95.4vw, 53.6vh) + 2rem) var(--gutter) 3rem; }
     /* Few enough words that the passage is still seen over them. */
-    @media (max-width: 599px) {
+    @media (max-width: 599px), (max-aspect-ratio: 51/50) {
       .door .plate-text { padding-bottom: 1rem; }
       .door h2 { font-size: 2rem; }
       .door p { margin-top: 0.5rem; font-size: 1rem; line-height: 1.4; }
