@@ -9,7 +9,7 @@ import type { Element, ElementContent, Root } from 'hast';
 import { toString } from 'hast-util-to-string';
 import { h } from 'hastscript';
 import type { Code, Root as MdRoot } from 'mdast';
-import { visit } from 'unist-util-visit';
+import { SKIP, visit } from 'unist-util-visit';
 import type { VFile } from 'vfile';
 import { anatomy } from './anatomy';
 import { type Definition, type Docs, docsOf } from './docs';
@@ -252,5 +252,37 @@ export function rehypeExamples({ root }: { root: string }) {
     // Astro keeps a page's frontmatter with what it renders, which is how the page's tips get to pages/tips.
     const data = file.data as { astro?: { frontmatter?: Record<string, unknown> } };
     if (data.astro?.frontmatter) data.astro.frontmatter.tips = page.html;
+  };
+}
+
+/** What has colors of its own, or isn't in the text: links, headings, a title's band, blocks and the Rosetta Stone. */
+const APART = /^(a|h[1-6]|header|pre)$/;
+
+/**
+ * Colours the JSON in a line of text. Nothing says it's JSON, so it's what reads as JSON and has a
+ * structure to show: an object, a list or a member. A name or a value alone stays as other code is.
+ */
+export function rehypeInline() {
+  return (tree: Root) => {
+    visit(tree, 'element', (node) => {
+      if (APART.test(node.tagName) || [node.properties.className].flat().includes('rosetta-stone')) return SKIP;
+      if (node.tagName !== 'code') return;
+      const source = toString(node);
+      let tokens: Token[];
+      try {
+        tokens = parse(source).tokens;
+      } catch {
+        return;
+      }
+      const marks = tokens.filter((t) => t.type === 'punctuation').length;
+      if (!marks || marks === tokens.length) return;
+      let at = 0;
+      node.children = tokens.flatMap((t): ElementContent[] => {
+        const space = source.slice(at, t.start);
+        at = t.end;
+        return [...(space ? [{ type: 'text' as const, value: space }] : []), h('span', { className: [TOKEN_CLASS[t.type]] }, t.text)];
+      });
+      return SKIP;
+    });
   };
 }

@@ -14,7 +14,7 @@ import bash from 'highlight.js/lib/languages/bash';
 import rehypeHighlight from 'rehype-highlight';
 import rehypeRaw from 'rehype-raw';
 import checkLinks from './src/check-links.ts';
-import { rehypeExamples, remarkExamples } from './src/explain/blocks.ts';
+import { rehypeExamples, rehypeInline, remarkExamples } from './src/explain/blocks.ts';
 import { live, livePipeline } from './src/live.ts';
 import relayDev from './src/relay-dev.ts';
 import { rehypeChapters, rehypeCode, rehypeProse, remarkLinks } from './src/markdown.ts';
@@ -53,6 +53,8 @@ export default defineConfig({
         [rehypeHighlight, { languages: { bash }, aliases: { bash: ['sh', 'shell'] }, plainText: ['ts', 'js', 'kotlin'] }],
         live('markdown.ts', rehypeCode),
         [live('markdown.ts', rehypeChapters), { root }],
+        // JSON in a line of text, once titles are apart from it.
+        live('explain/blocks.ts', rehypeInline),
         live('markdown.ts', rehypeProse),
       ],
     }),
