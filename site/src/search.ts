@@ -24,8 +24,8 @@ const classes = (node: Element) => {
   return Array.isArray(c) ? c.map(String) : [];
 };
 
-/** Text that isn't read: heading anchors, copy buttons, what's above a title, what's carved, and drawings of examples. */
-const skip = (node: Element) => node.tagName === 'button' || (node.tagName === 'a' && classes(node).includes('anchor')) || classes(node).some((c) => c === 'title-sign' || c === 'eyebrow' || c === 'card-sign' || c === 'rosetta-stone' || c === 'preview');
+/** Text that isn't read: heading anchors, copy buttons, what's above a title, what's carved, drawings of examples, and simulations. */
+const skip = (node: Element) => node.tagName === 'button' || (node.tagName === 'a' && classes(node).includes('anchor')) || classes(node).some((c) => c === 'title-sign' || c === 'eyebrow' || c === 'card-sign' || c === 'rosetta-stone' || c === 'preview' || c === 'sim');
 
 /** Text of the nodes, with block elements set apart by spaces. */
 function textOf(nodes: (RootContent | ElementContent)[], out: string[] = []): string[] {

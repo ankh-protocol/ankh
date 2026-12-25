@@ -9,12 +9,20 @@
 //   e ──▶ f ─┘
 //
 // The boxes are HTML, laid out by style.css: across, or down on a narrow screen.
+//
+// ```diagram push also has a simulation (sim/), which takes the diagram's place
+// where there are scripts.
 
 import type { Element, Root } from 'hast';
+import { fromHtml } from 'hast-util-from-html';
 import { toString } from 'hast-util-to-string';
 import { h } from 'hastscript';
 import { SKIP, visit } from 'unist-util-visit';
 import type { VFile } from 'vfile';
+import { pushSim } from './sim/push';
+
+/** The simulations, by what a block says after `diagram`. */
+const SIMS: Record<string, () => string> = { push: pushSim };
 
 /** An arrow to a box. */
 interface Step {
@@ -84,11 +92,20 @@ export function rehypeDiagrams() {
       const code = node.children.find((c): c is Element => c.type === 'element' && c.tagName === 'code');
       if (!code || ![code.properties.className].flat().includes('language-diagram')) return;
       try {
-        parent.children[index] = diagram(toString(code));
+        const drawn = diagram(toString(code));
+        const name = code.properties.dataExample;
+        const sim = SIMS[String(name)];
+        if (!name) {
+          parent.children[index] = drawn;
+          return SKIP;
+        }
+        if (!sim) throw new Error(`no simulation is called ${name}`);
+        (drawn.properties.className as string[]).push('simulated');
+        parent.children.splice(index, 1, drawn, ...(fromHtml(sim(), { fragment: true }).children as Element[]));
+        return [SKIP, index + 2];
       } catch (e) {
         throw new Error(`${file.path}: in a diagram: ${(e as Error).message}`, { cause: e });
       }
-      return SKIP;
     });
   };
 }

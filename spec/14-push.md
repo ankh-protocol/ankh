@@ -5,7 +5,7 @@ isn't running. The relay sends what matches, encrypted to the app, as
 [Web Push](https://www.rfc-editor.org/rfc/rfc8030). To a phone app, that goes
 through a **gateway** its developer runs.
 
-```diagram
+```diagram push
 relay ── Web Push ──▶ a browser's push service ──────────▶ web app
       └─ Web Push ──▶ the app's gateway ──▶ Apple, Google ──▶ phone app
 ```

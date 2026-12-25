@@ -136,6 +136,9 @@ read those.
   [ref/schemas/README.md](ref/schemas/README.md#on-this-site) lists them.
 - **A diagram is a `diagram` block** of boxes and arrows in text, which the site
   draws. `site/src/diagram.ts` says how they're written.
+  With a name after `diagram`, the site shows a simulation of it instead, from
+  `site/src/sim/` and `site/src/scripts/<name>.ts`. What it says must agree with
+  the text it's in.
 - The spec says what the protocol is now, not what it was. Reasons go in the
   rationale, history in git.
 - Commit messages say what changed and why, starting with a verb.

@@ -11,6 +11,7 @@ import { ANKH } from '../icons';
 import { type Page, sources, STATUS, tipsOf, TITLE } from '../site';
 import Base from './Base.astro';
 import '../styles/preview.css';
+import '../styles/sim.css';
 
 interface Props {
   page: Page;
@@ -56,4 +57,5 @@ const at = html.indexOf('</header>') + '</header>'.length;
   <script src="../scripts/doc.ts"></script>
   <script src="../scripts/tips.ts"></script>
   <script src="../scripts/stone.ts"></script>
+  <script src="../scripts/push.ts"></script>
 </Base>

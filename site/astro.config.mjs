@@ -49,10 +49,10 @@ export default defineConfig({
         rehypeRaw,
         rehypeHeadingIds,
         live('markdown.ts', rehypeSections),
+        live('diagram.ts', rehypeDiagrams),
         // Blocks that say what they show are highlighted and explained by this,
         // and shell commands by the one after. Others, such as ts, stay plain.
         [live('explain/blocks.ts', rehypeExamples), { root }],
-        live('diagram.ts', rehypeDiagrams),
         [rehypeHighlight, { languages: { bash }, aliases: { bash: ['sh', 'shell'] }, plainText: ['ts', 'js', 'kotlin'] }],
         live('markdown.ts', rehypeCode),
         [live('markdown.ts', rehypeChapters), { root }],
