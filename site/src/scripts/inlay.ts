@@ -141,18 +141,21 @@ function textures(gl: WebGL2RenderingContext, art: Art) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, m.colors);
 }
 
-/** What every shader here has: noise, and a piece's surface and light. Lengths are in the art's own units. */
-export const INLAY = `#version 300 es
+/** What every shader here begins with. */
+export const OPENING = `#version 300 es
 precision highp float;
 precision highp sampler2D;
-uniform sampler2D uDistance, uColor;
+uniform float uTime;
+out vec4 outColor;
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+`;
+
+/** What a shader for a piece has: noise, and its surface and light. Lengths are in the art's own units. */
+export const INLAY = `${OPENING}uniform sampler2D uDistance, uColor;
 uniform vec2 uArt;      // the size of the piece
 uniform vec3 uLight;    // where the pointer's light is, over the piece
-uniform float uTime;
 uniform float uPixel;   // the size of a pixel
-out vec4 outColor;
 
-float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);

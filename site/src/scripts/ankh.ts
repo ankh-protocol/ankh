@@ -6,7 +6,7 @@
 
 import { FORM, VIEW } from '../art/ankh';
 import { fit, program, stage } from './inlay';
-import { LIGHT, REALMS, signs } from './realms';
+import { LIGHT, REALMS, lattice, signs } from './realms';
 
 const { loop, arms, stem, deep, bevel, boss } = FORM;
 const f = (x: number) => x.toFixed(4);
@@ -74,7 +74,7 @@ vec4 casting(vec2 p, float px, vec2 uv) {
     t += max(d * .9, .00012);
   }
   float cover = 1. - smoothstep(px * .2, px * 1.3, near);
-  if (cover <= 0.) return vec4(0);
+  if (cover <= 0.) return vec4(0, 0, 0, near > px * 6. ? -1. : 0.);
   vec3 q = from + way * at;
   // Wide enough that an edge is polished, and catches the light.
   vec2 e = vec2(.0030, -.0030);
@@ -96,17 +96,19 @@ void main() {
   float px = 1. / uFrame.z;
   vec2 p = (gl_FragCoord.xy - uFrame.xy) * px, heart = vec2(0, ${f(loop.y + loop.h)}), v = p - heart;
   float far = length(v), flash = exp(-uBurst * 1.25);
+  // The realms are drawn with fewer pixels than the page has, and sharpened for it.
   vec3 c = scene(uv, 0.);
+  c = max(c + (c - scene(uv, 1.3)) * .45, c * .5);
 
   // Light that's bright enough goes out through the air in shafts.
   vec2 to = (uFrame.xy + heart * uFrame.z) / uSize - uv;
   vec3 shafts = vec3(0);
   float start = hash(gl_FragCoord.xy + fract(uTime) * 17.);
-  for (int i = 0; i < 18; i++) {
-    float t = (float(i) + start) / 18.;
+  for (int i = 0; i < 10; i++) {
+    float t = (float(i) + start) / 10.;
     shafts += max(scene(uv + to * t * .94, 2.5) - .75, 0.) * (.25 + t);
   }
-  c += min(shafts / 18., 3.) * .34;
+  c += min(shafts / 10., 3.) * .34;
   // And what's near it is gold.
   vec3 gilt = vec3(1.65, .92, .30);
   c = mix(c, dot(c, vec3(.3, .55, .15)) * gilt, .36 * exp(-far * 1.4));
@@ -153,6 +155,8 @@ void main() {
     for (int i = 0; i < 4; i++) {
       vec2 o = (i == 0 ? vec2(.125, .375) : i == 1 ? vec2(.375, -.125) : i == 2 ? vec2(-.125, -.375) : vec2(-.375, .125)) * px;
       vec4 g = casting(p + o, px * .5, uv);
+      // Nowhere near it, so the others aren't either.
+      if (g.a < 0.) break;
       gold += vec4(film(g.rgb * (.06 + .94 * uRise) * (1. + flash * .6 + touched * .5)) * g.a, g.a) * .25;
     }
     c = c * (1. - gold.a) + gold.rgb;
@@ -164,6 +168,8 @@ void main() {
 }`;
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
+/** The most pixels the realms are drawn with. */
+const PIXELS = 1.15e6;
 /** Seconds from one realm to the next. */
 const PASSAGE = 9;
 /** Seconds of dark before the light first breaks out. */
@@ -179,11 +185,13 @@ export function raiseAnkh(hero: HTMLElement, signal: AbortSignal) {
   const { gl } = drawn;
   const realms = program(gl, REALMS);
   if (!realms) return void (hero.dataset.flat = '');
-  const names = ['uSize', 'uFrame', 'uPointer', 'uTurn', 'uRise', 'uBurst', 'uRings', 'uTime', 'uDoors', 'uScene', 'uSigns'] as const;
+  const names = ['uSize', 'uFrame', 'uPointer', 'uTurn', 'uRise', 'uBurst', 'uRings', 'uTime', 'uDoors', 'uScene', 'uSigns', 'uLattice'] as const;
   const places = (p: WebGLProgram) => Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(p, n)])) as Record<(typeof names)[number], WebGLUniformLocation | null>;
   const [front, back] = [places(drawn.program), places(realms)];
 
   const [picture, carved, target] = [gl.createTexture(), gl.createTexture(), gl.createFramebuffer()];
+  gl.activeTexture(gl.TEXTURE2);
+  lattice(gl);
   gl.activeTexture(gl.TEXTURE1);
   gl.bindTexture(gl.TEXTURE_2D, carved);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
@@ -208,7 +216,7 @@ export function raiseAnkh(hero: HTMLElement, signal: AbortSignal) {
   /** The ankh's middle in the hero, and the CSS pixels in a unit. */
   const at = { x: 0, y: 0, unit: 1 };
   const measure = () => {
-    fit(canvas, 1.5);
+    fit(canvas, Math.min(1.5, 2600 / hero.clientWidth));
     const [h, s] = [hero.getBoundingClientRect(), frame.getBoundingClientRect()];
     at.unit = s.height / VIEW.h;
     at.x = s.left - h.left - VIEW.x * at.unit;
@@ -218,7 +226,7 @@ export function raiseAnkh(hero: HTMLElement, signal: AbortSignal) {
     gl.uniform2f(front.uSize, canvas.width, canvas.height);
     gl.uniform3f(front.uFrame, at.x * ratio, (h.height - at.y) * ratio, at.unit * ratio);
     gl.uniform1i(front.uScene, 0);
-    const small = Math.min(share, (1700 * share) / canvas.width);
+    const small = Math.min(1, Math.sqrt(PIXELS / (canvas.width * canvas.height))) * share;
     [size.w, size.h] = [Math.max(1, Math.round(canvas.width * small)), Math.max(1, Math.round(canvas.height * small))];
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB10_A2, size.w, size.h, 0, gl.RGBA, gl.UNSIGNED_INT_2_10_10_10_REV, null);
     gl.bindFramebuffer(gl.FRAMEBUFFER, target);
@@ -226,13 +234,14 @@ export function raiseAnkh(hero: HTMLElement, signal: AbortSignal) {
     gl.useProgram(realms);
     gl.uniform3f(back.uFrame, at.x * ratio * small, (h.height - at.y + (loop.y + loop.h) * at.unit) * ratio * small, at.unit * ratio * small);
     gl.uniform1i(back.uSigns, 1);
+    gl.uniform1i(back.uLattice, 2);
   };
 
   let pointer: { x: number; y: number } | undefined;
   let moved = -1e9;
   const lamp = { x: 0, y: 0 };
   let visible = true;
-  let [last, id, slow] = [0, 0, 0];
+  let [last, id, slow, quick, patience] = [0, 0, 0, 0, 600];
   const begun = performance.now();
   const burst = begun + DARK * 1000;
   /** When each of the last blasts was thrown: the first with the light itself. */
@@ -240,14 +249,26 @@ export function raiseAnkh(hero: HTMLElement, signal: AbortSignal) {
 
   const draw = (now: number) => {
     id = 0;
+    // Sixty frames in a second are enough, on a screen that could show twice as many.
+    if (now - last < 9) return wake();
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
-    // A machine that can't keep up gets fewer pixels, not fewer frames.
-    if (now - last > 24 && now - last < 400) slow++;
-    else slow = Math.max(0, slow - 0.5);
-    if (slow > 14 && share > 0.25) {
-      share *= 0.8;
-      slow = 0;
-      measure();
+    // A machine that can't keep up gets fewer pixels, not fewer frames, and has them
+    // back when it can. The first frames are slow on any, and say nothing.
+    if (now - begun > 2500 && now - last < 400) {
+      const late = now - last > 20;
+      slow = late ? slow + 1 : Math.max(0, slow - 0.15);
+      quick = late ? 0 : quick + 1;
+      if (slow > 12 && share > 0.5) {
+        share = Math.max(0.5, share * 0.84);
+        // Each time that it was too much, it's longer until it's tried again.
+        patience *= 1.6;
+        [slow, quick] = [0, 0];
+        measure();
+      } else if (quick > patience && share < 1) {
+        share = Math.min(1, share / 0.84);
+        [slow, quick] = [0, 0];
+        measure();
+      }
     }
     last = now;
 

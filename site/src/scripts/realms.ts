@@ -9,7 +9,7 @@
 
 import { FORM } from '../art/ankh';
 import { CARVED } from '../glyphs';
-import { INLAY } from './inlay';
+import { OPENING, program } from './inlay';
 
 const { h, r, tip } = FORM.loop;
 const down = (r - tip) / h;
@@ -42,7 +42,42 @@ export async function signs(): Promise<HTMLCanvasElement> {
   return canvas;
 }
 
-export const REALMS = `${INLAY}
+const LATTICE = 512;
+/**
+ * Every noise here is between random numbers on a lattice, and a realm asks for
+ * hundreds of them in each pixel. So they're worked out once, into a texture: a
+ * number, and a direction.
+ */
+export function lattice(gl: WebGL2RenderingContext): WebGLTexture | undefined {
+  const made = program(gl, `${OPENING}
+void main() {
+  vec2 i = floor(gl_FragCoord.xy); i -= step(${LATTICE / 2}., i) * ${LATTICE}.;
+  float h = hash(i), a = 6.28318 * h;
+  outColor = vec4(h, .5 + .5 * cos(a), .5 + .5 * sin(a), 1.);
+}`);
+  if (!made) return undefined;
+  const [texture, target] = [gl.createTexture()!, gl.createFramebuffer()];
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, LATTICE, LATTICE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+  gl.viewport(0, 0, LATTICE, LATTICE);
+  gl.useProgram(made);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.deleteFramebuffer(target);
+  gl.deleteProgram(made);
+  return texture;
+}
+
+export const REALMS = `${OPENING}
+uniform sampler2D uLattice;
+float noise(vec2 p) {
+  vec2 i = floor(p), f = p - i;
+  return textureLod(uLattice, (i + f * f * (3. - 2. * f) + .5) / ${LATTICE}., 0.).r;
+}
+float fbm(vec2 p) { float s = 0., a = .5; for (int i = 0; i < 4; i++) { s += a * noise(p); p = p * 2.03 + 17.; a *= .5; } return s; }
 uniform sampler2D uSigns;
 uniform vec3 uFrame;    // where the middle of the loop is on the picture, and the pixels in a unit
 uniform float uDoors;   // how many realms have come, and how far the next has
@@ -56,11 +91,13 @@ float gPixel;           // a pixel, in the units of what's being painted
 float in_(float d, float soft) { return smoothstep(max(gPixel, soft), -max(gPixel, soft), d); }
 /** How much of a pattern so many times a unit can still be seen. */
 float fine(float many) { return clamp(1.6 - many * gPixel * 2.4, 0., 1.); }
+vec2 way(ivec2 i) { return texelFetch(uLattice, i & 511, 0).gb * 2. - 1.; }
 /** Noise without a grain to it, about 0. */
 float smooth_(vec2 p) {
   vec2 i = floor(p), f = p - i, u = f * f * f * (f * (f * 6. - 15.) + 10.);
-  vec4 a = 6.28318 * vec4(hash(i), hash(i + vec2(1, 0)), hash(i + vec2(0, 1)), hash(i + vec2(1, 1)));
-  vec4 d = cos(a) * vec4(f.x, f.x - 1., f.x, f.x - 1.) + sin(a) * vec4(f.y, f.y, f.y - 1., f.y - 1.);
+  ivec2 k = ivec2(i);
+  vec2 a = way(k), b = way(k + ivec2(1, 0)), c = way(k + ivec2(0, 1)), e = way(k + 1);
+  vec4 d = vec4(dot(a, f), dot(b, f - vec2(1, 0)), dot(c, f - vec2(0, 1)), dot(e, f - 1.));
   return mix(mix(d.x, d.y, u.x), mix(d.z, d.w, u.x), u.y);
 }
 const mat2 TURN = mat2(.8, .6, -.6, .8);
@@ -98,19 +135,18 @@ float stars(vec2 q, float many) {
   float much = smoothstep(.70, 1., k);
   return exp(-dot(f - o, f - o) * mix(420., 90., much * much)) * much * (.75 + .25 * sin(uTime * 1.6 + k * 90.));
 }
-/** Birds, far off: each with its own beat and lean, and wings that taper from the shoulder and bend at the wrist. */
+/** Birds, far off, gliding: wings that taper from the shoulder and bend at the wrist, and now and then a slow beat. */
 float birds(vec2 q, float now, vec2 at) {
   float all = 0.;
-  for (int i = 0; i < 9; i++) {
-    float k = float(i), own = hash(vec2(k, 4.)), other = hash(vec2(k, 17.)), size = .010 + .012 * own * own;
-    vec2 b = q - at - vec2(mod(now * .012 + k * .031 + other * .10, 1.6) - .8, (own - .5) * .11 + .012 * sin(now * .3 + k * 2.));
+  for (int i = 0; i < 7; i++) {
+    float k = float(i), own = hash(vec2(k, 4.)), other = hash(vec2(k, 17.)), size = .009 + .009 * own;
+    vec2 b = q - at - vec2(mod(now * .006 + k * .043 + other * .10, 1.6) - .8, (own - .5) * .12);
     if (dot(b, b) > size * size * 2.) continue;
-    float lean = (other - .5) * .9 + .15 * sin(now * .4 + k), cs = cos(lean), sn = sin(lean);
+    float lean = (other - .5) * .7, cs = cos(lean), sn = sin(lean);
     b = mat2(cs, -sn, sn, cs) * b / size;
-    // They beat a few times, and then glide.
-    float beat = sin(now * (5. + own * 2.) + k * 2.) * smoothstep(-.2, .5, sin(now * .5 + k * 1.7)), x = abs(b.x);
-    float wing = (.42 + .38 * beat) * x - (.42 + .20 * beat) * smoothstep(.35, 1., x) * x, thick = .11 * pow(max(1. - x, 0.), .8) + .012;
-    float d = min(max(abs(b.y - wing + thick * .5) - thick, x - 1.), length(b * vec2(1., .55) + vec2(0, .03)) - .10);
+    float beat = sin(now * 1.5 + k * 2.4) * .16 * smoothstep(.2, .9, sin(now * .21 + k * 1.7)), x = abs(b.x);
+    float wing = (.40 + beat) * x - (.44 + beat * .6) * smoothstep(.30, 1., x) * x, thick = .10 * pow(max(1. - x, 0.), .8) + .010;
+    float d = min(max(abs(b.y - wing + thick * .5) - thick, x - 1.), length(b * vec2(1., .55) + vec2(0, .03)) - .09);
     all = max(all, smoothstep(1., -1., d * size / gPixel));
   }
   return all;
@@ -370,19 +406,10 @@ vec3 north(vec2 q, float now) {
   float wave = up < 0. ? grain(vec2(q.x * z * 2.4, z * 10. + now * .25)) : 0.;
   vec2 s = vec2(q.x + wave * (.010 + under * .05), abs(up + wave * (.010 + under * .09)));
   vec3 mist = vec3(.035, .25, .30);
-  vec3 c = mix(vec3(.035, .20, .26), vec3(.008, .030, .115), smoothstep(0., .7, s.y));
-  c = mix(c, vec3(.004, .006, .035), smoothstep(.5, 1.5, s.y));
-  c += gas(s * .9 + 31., now, vec3(.03, .10, .42), vec3(.32, .06, .50), vec3(.25, .55, .65)) * smoothstep(.1, .6, s.y) * .8;
-  c += vec3(1.1, 1.25, 1.5) * (stars(s, 23.) + stars(s + 5., 45.) * .8) * smoothstep(.15, .6, s.y) * 1.2;
-  for (int i = 0; i < 3; i++) {
-    float k = float(i), flow = noise(vec2(s.x * .9 + k * 3. - now * .02, now * .03 + k));
-    float low = .40 + k * .17 + (flow - .5) * .62 + .05 * sin(s.x * 5. + now * .15 + k * 2.), over = s.y - low;
-    float thread = fbm(vec2(s.x * 13. + flow * 9. + over * 1.2, now * .10 + k * 4.)), fine2 = noise(vec2(s.x * 70. + flow * 40., now * .3 + over * 2.)), broad = noise(vec2(s.x * 2.6 - now * .05, k + 6.));
-    float curtain = smoothstep(-.05, .03, over) * exp(-max(over, 0.) * (3.0 - k * .4)) * (.12 + 1.9 * thread * thread * 1.6 + .35 * fine2 * thread) * (.25 + broad);
-    c += mix(mix(vec3(.10, 1.75, .70), vec3(.06, .75, 1.2), smoothstep(.0, .35, over)), vec3(1.0, .14, 1.15), smoothstep(.18, .75, over)) * curtain * (.86 - k * .16);
-  }
-  for (int i = 0; i < 10; i++) {
-    // From the back: where its summit is, how high, and how steep.
+  // The mountains first, from the nearest, so that nothing's painted that is hidden.
+  vec3 land = vec3(0), c = vec3(0); float open = 1.;
+  for (int i = 9; i >= 0; i--) {
+    // Where its summit is, how high, and how steep.
     vec3 of = i == 0 ? vec3(-.62, .46, .95) : i == 1 ? vec3(.50, .40, .90) : i == 2 ? vec3(.10, .20, .62) : i == 3 ? vec3(1.02, .72, 1.12) : i == 4 ? vec3(-1.16, .66, 1.05)
       : i == 5 ? vec3(-.40, .25, .72) : i == 6 ? vec3(.66, .32, .80) : i == 7 ? vec3(-.86, .37, .80) : i == 8 ? vec3(1.36, .44, .74) : vec3(-1.48, .40, .66);
     float k = float(i), near = k / 9., x = s.x - of.x;
@@ -409,30 +436,49 @@ vec3 north(vec2 q, float now) {
     m += vec3(1.7, .85, .38) * exp(-length(s - vec2(0, .14)) * 3.2) * lit * .8;
     float air = clamp(.52 * (1. - near) + exp(-s.y * (11. + k * 1.2)) * .62, 0., .97);
     m = mix(m, mist * (.95 + .9 * grain(vec2(s.x * 3. + now * .03, s.y * 13. + k))), air);
-    c = mix(c, m, cover);
+    land += open * cover * m;
+    open *= 1. - cover;
+    if (open < .004) break;
   }
-  // Pines on the shore, thick in places and thin in others, taller to the sides.
-  for (int i = 0; i < 4; i++) {
-    float k = float(i), size = i == 0 ? .026 : i == 1 ? .040 : i == 2 ? .064 : .105, step_ = size * .34, aside = abs(s.x);
-    float bank = size * .16 * (.5 + noise(vec2(s.x * 9., k))) * smoothstep(.10, .5, aside + (3. - k) * .06);
-    float near = k / 3., tree = 0., bright = 0.;
-    if (s.y > size * 1.7) continue;
-    for (int j = -2; j < 3; j++) {
-      float id = floor(s.x / step_) + float(j), own = hash(vec2(id, k * 7. + 2.)), other = hash(vec2(id, k * 7. + 31.)), x0 = (id + .5 + (own - .5) * .9) * step_;
-      float stand = smoothstep(.30, .55, noise(vec2(x0 * 3.4 + k * 5., k)) + (abs(x0) - .55 - k * .13) * .55 + .12);
-      float tall = size * (.55 + .85 * other) * stand; if (tall < size * .2) continue;
-      vec2 p = vec2(s.x - x0 + (own - .5) * .04 * s.y, s.y - bank * .6) / tall; float side = p.x > 0. ? 1. : -1., a = abs(p.x);
-      // Boughs in whorls, each its own length, that hang down and turn up at their tips.
-      float whorls = 11. + 5. * own, at = (p.y + a * .55 - a * a * 1.1) * whorls, w = floor(at), f = fract(at), len = .55 + .60 * hash(vec2(w + side * 40., id + k * 9.));
-      float reach = pow(max(1. - (w + .3) / whorls, 0.), .82) * (.17 + .07 * other) * len * smoothstep(.02, .14, p.y);
-      float d = max(a - reach * (1. - .62 * f) - smooth_(p * 90. + id) * .014, p.y - 1.);
-      d = min(d, max(a - .013 * (1. - p.y) - .003, p.y - 1.));
-      float in2 = smoothstep(1., -1., d * tall / max(gPixel, .0006));
-      if (in2 > .02) { tree = max(tree, in2); bright = max(bright, in2 * smoothstep(.35, .95, 1. - f) * (.35 + .65 * smoothstep(-.3, 1., -side * sign(s.x) * a / max(reach, .01)))); }
+  if (open >= .004) {
+    c = mix(vec3(.035, .20, .26), vec3(.008, .030, .115), smoothstep(0., .7, s.y));
+    c = mix(c, vec3(.004, .006, .035), smoothstep(.5, 1.5, s.y));
+    c += gas(s * .9 + 31., now, vec3(.03, .10, .42), vec3(.32, .06, .50), vec3(.25, .55, .65)) * smoothstep(.1, .6, s.y) * .8;
+    c += vec3(1.1, 1.25, 1.5) * (stars(s, 23.) + stars(s + 5., 45.) * .8) * smoothstep(.15, .6, s.y) * 1.2;
+    for (int i = 0; i < 3; i++) {
+      float k = float(i), flow = noise(vec2(s.x * .9 + k * 3. - now * .02, now * .03 + k));
+      float low = .40 + k * .17 + (flow - .5) * .62 + .05 * sin(s.x * 5. + now * .15 + k * 2.), over = s.y - low;
+      float thread = fbm(vec2(s.x * 13. + flow * 9. + over * 1.2, now * .10 + k * 4.)), fine2 = noise(vec2(s.x * 70. + flow * 40., now * .3 + over * 2.)), broad = noise(vec2(s.x * 2.6 - now * .05, k + 6.));
+      float curtain = smoothstep(-.05, .03, over) * exp(-max(over, 0.) * (3.0 - k * .4)) * (.12 + 1.9 * thread * thread * 1.6 + .35 * fine2 * thread) * (.25 + broad);
+      c += mix(mix(vec3(.10, 1.75, .70), vec3(.06, .75, 1.2), smoothstep(.0, .35, over)), vec3(1.0, .14, 1.15), smoothstep(.18, .75, over)) * curtain * (.86 - k * .16);
     }
-    tree = max(tree, in_(s.y - bank, .001));
-    vec3 pine = mix(vec3(.002, .010, .014), vec3(.10, .30, .28), bright * .55) + vec3(.9, .5, .2) * bright * exp(-aside * 4.) * .3;
-    c = mix(c, mix(mist, pine, .45 + .52 * near), tree);
+  }
+  c = land + open * c;
+  // Forest down to the water: rows of it, with mist lying between them.
+  for (int i = 0; i < 4; i++) {
+    float k = float(i), near = k / 3., size = i == 0 ? .030 : i == 1 ? .046 : i == 2 ? .070 : .104, aside = abs(s.x), step_ = size * .21;
+    if (s.y > size * 1.5) continue;
+    float bank = size * .12 * noise(vec2(s.x * 7., k)), tree = in_(s.y - bank * smoothstep(.1, .5, aside), .0015), glow = 0.;
+    for (int j = -2; j < 3; j++) {
+      float id = floor(s.x / step_) + float(j), own = hash(vec2(id, k * 7. + 2.)), other = hash(vec2(id, k * 7. + 31.)), x0 = (id + .5 + (own - .5) * 1.1) * step_;
+      // Where it stands thick it's tall, and it dwindles to its edges.
+      float stand = smoothstep(.34, .85, noise(vec2(x0 * 3.1 + k * 5.3, k + 2.)) * .75 + (abs(x0) - .42 - k * .16) * .75 + .22), tall = size * stand * (.50 + .75 * other * other + .25 * own);
+      if (tall < size * .12) continue;
+      vec2 p = vec2(s.x - x0, s.y) / tall; p.x += (own - .5) * .05 * p.y; float a = abs(p.x), left = 1. - p.y;
+      if (left < 0. || a > .30) continue;
+      // Boughs hang, and no two of them are as long; needles break up their edges.
+      float hang = p.y + a * (.75 - .5 * p.y), sd = p.x > 0. ? 9. : 0.;
+      float bough = noise(vec2(hang * (15. + 7. * own), id * 3.7 + sd + k)), sprig = noise(vec2(hang * 44. + id, a * 22. + sd)), needle = noise(vec2(p.x * 95. + id, hang * 120.));
+      float reach = (.19 + .05 * other) * pow(left, .88) * (.42 + .62 * bough + .30 * (sprig - .5)) * smoothstep(-.05, .10, p.y) + .004;
+      float in2 = smoothstep(1., -1., (a - reach + (needle - .5) * .022 * left) * tall / max(gPixel, .0005));
+      if (in2 < .01) continue;
+      tree = max(tree, in2);
+      float turned = .5 + .5 * clamp(-p.x * sign(s.x) / max(reach, .01), -1., 1.);
+      glow = max(glow * (1. - in2), in2 * smoothstep(.40, .85, bough * .55 + sprig * .45) * (.25 + .75 * turned) * (.45 + .55 * p.y));
+    }
+    vec3 pine = mix(vec3(.002, .011, .016), vec3(.075, .235, .235), glow) + vec3(.9, .5, .2) * glow * exp(-aside * 4.) * .3;
+    c = mix(c, mix(mist * .8, pine, .40 + .56 * near), tree);
+    c = mix(c, mist * 1.15, exp(-s.y / size * 4.5) * .34 * (1. - near * .7) * (.6 + .8 * noise(vec2(s.x * 6. + now * .03, k))));
   }
   c += vec3(1.3, .85, .42) * exp(-length(s - vec2(0, .14)) * 4.2) * .8;
   if (up < 0.) {
