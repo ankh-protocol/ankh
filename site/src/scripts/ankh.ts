@@ -111,7 +111,7 @@ void main() {
   c += min(shafts / 10., 3.) * .34;
   // And what's near it is gold.
   vec3 gilt = vec3(1.65, .92, .30);
-  c = mix(c, dot(c, vec3(.3, .55, .15)) * gilt, .36 * exp(-far * 1.4));
+  c = mix(c, dot(c, vec3(.3, .55, .15)) * gilt, .30 * exp(-far * 2.));
   // The glory: rays of gold, each its own length, soft at their sides.
   float angle = atan(v.x, v.y) / 6.28318, rays = 0.;
   float swell = 1. + .5 * exp(-fract(uDoors - 1.21) * 4.) * smoothstep(0., .06, fract(uDoors - 1.21));
