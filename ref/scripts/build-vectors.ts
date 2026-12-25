@@ -1856,9 +1856,10 @@ function authVectors(keyRecords: AnkhRecord[]) {
   const list = auth({ request: bindRequest('GET', '/transfers?limit=5') });
   const root = auth({ request: bindRequest('GET', '') });
   const spend = auth({ request: bindRequest('POST', '/transfers', utf8(transfer)) });
-  const header = (json: Record<string, unknown>, sig: string | null) => `Ankh ${b64u.encode(utf8(canonical(json)))}.${sig}`;
-  const { sig, ...unsigned } = plain;
-  const { id: _id, kind: _kind, ...rest } = unsigned;
+  const header = (json: Record<string, unknown>) => `Ankh ${b64u.encode(utf8(canonical(json)))}`;
+  const { id, kind, sig, ...rest } = plain;
+  const changed = { ...rest, kind, expires: timestamp(now + 60_000) };
+  const otherKind = createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: K.statement, published: plain.published, expires: plain.expires, body: plain.body });
   const request = (name: string, authorization: string, method = 'GET', target = '/account', body?: string) => {
     const r = checkToken(authorization, { url, now, request: { method, target }, keyRecords: (author, key) => keyRecords.filter((e) => e.author === author && e.slot === key) })!;
     const expected = !r.ok ? { error: r.code } : r.request && !checkBoundBody(r.request, utf8(body ?? '')) ? { error: 'auth-required' } : { author: r.author };
@@ -1923,10 +1924,11 @@ function authVectors(keyRecords: AnkhRecord[]) {
       request('lasting more than ten minutes', authHeader(auth({ lifetime: 600_001 }))),
       request('by a key the service finds no key record for', authHeader(auth({ signer: ivy.signing(1) }))),
       request('by a key since retired', authHeader(auth({ author: heidi.identity, signer: heidi.signing(2) }))),
-      request('changed after it was signed', header({ ...rest, expires: timestamp(now + 60_000) }, sig)),
-      request('with its kind, which is left out', header({ ...rest, kind: plain.kind }, sig)),
-      request('with its id, which is left out', header({ ...rest, id: plain.id }, sig)),
-      request('the whole record\'s JSON, without a dot', `Ankh ${b64u.encode(utf8(canonical({ ...plain })))}`),
+      request('changed after it was signed', header({ ...changed, id: cidOf(changed), sig })),
+      request('changed after it was signed, with the id it had', header({ ...changed, id, sig })),
+      request('a record of another kind, for the same url', authHeader(otherKind)),
+      request('without its kind', header({ ...rest, id, sig })),
+      request('without its id', header({ ...rest, kind, sig })),
       request('another scheme', 'Bearer abc'),
     ],
     steps,

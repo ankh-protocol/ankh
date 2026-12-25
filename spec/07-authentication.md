@@ -8,7 +8,7 @@ can any website or API.
 ```http
 GET /account HTTP/1.1
 Host: api.example.com
-Authorization: Ankh eyJhdXRob3Ii….l3Vh…
+Authorization: Ankh eyJhdXRob3Ii…
 ```
 
 ## 1. The `auth` record
@@ -51,23 +51,16 @@ published: relays refuse it ([02 §3.12](02-definitions.md#312-publish)).
 
 ## 2. The token
 
-A **token** is the record without what the service can work out, then its
-signature:
+A **token** is the whole record, in base64url
+([13 §3](13-encoding.md#3-binary-values)):
 
 ```
-token = base64url(UTF-8(JSON(record without id, kind and sig))) ‖ "." ‖ sig
+token = base64url(UTF-8(JSON(record)))
 Authorization: Ankh <token>
 ```
 
-- `sig` is as in the record, already base64url
-  ([13 §3](13-encoding.md#3-binary-values)), so it isn't encoded twice.
-- The service adds `kind`, this version's `auth`, then computes `id`
-  ([01 §2.1](01-records.md#21-id)).
-- A token whose JSON has an `id`, `kind` or `sig` MUST be refused. A later
-  version's `auth` kind will be named by `kind`.
 - `Ankh` is compared without regard to case, as HTTP's schemes are.
-
-A token is about 1.2 KB. Services MUST accept headers up to 8 KB.
+- A token is about 1.7 KB. Services MUST accept headers up to 8 KB.
 
 **It's a bearer token.** Whoever has it can use it until it expires, so a
 client MUST send it only over HTTPS (or to loopback), and only to URLs under
@@ -78,15 +71,17 @@ goes for redirects too.
 
 The service MUST refuse a token unless:
 
-1. The record is valid ([01 §8](01-records.md#8-validation)), by the key
+1. The record's `kind` is `auth`'s. Any other may be signed for something
+   else, and published where anyone can take it.
+2. The record is valid ([01 §8](01-records.md#8-validation)), by the key
    record it has (§3.1).
-2. A relay would take a record of its time from its key
+3. A relay would take a record of its time from its key
    ([03 §8](03-keys.md#8-what-relays-and-clients-do)).
-3. `url` is the service's own base URL, compared as a string. A service
+4. `url` is the service's own base URL, compared as a string. A service
    goes by the URL it's configured with, not by the `Host` header.
-4. `published` is at most 10 minutes from now, and `expires` is still to
+5. `published` is at most 10 minutes from now, and `expires` is still to
    come.
-5. If it has `request`, that is this request (§4).
+6. If it has `request`, that is this request (§4).
 
 The request is then from the record's `author`. What they may do is the
 service's to say.
@@ -94,7 +89,7 @@ service's to say.
 - Unless the service asks for `request`, a client SHOULD use one token for
   many requests, until near its expiry.
 - A service MAY remember a token it has checked until it expires, and check
-  only 3 to 5 again. Revocations then take effect as late as that.
+  only 4 to 6 again. Revocations then take effect as late as that.
 - A service MAY give its own session in exchange for a token.
 
 ### 3.1 Key records
@@ -220,7 +215,7 @@ A request to a relay may carry a token (§2), whose `url` is the relay's base
 URL ([05 §1.1](05-relays.md#11-relay-urls)):
 
 ```http
-Authorization: Ankh eyJhdXRob3Ii….l3Vh…
+Authorization: Ankh eyJhdXRob3Ii…
 ```
 
 - The relay checks it as any service does

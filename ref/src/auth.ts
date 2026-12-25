@@ -2,7 +2,7 @@
 // Authorization header, and 07 §7: to a relay.
 
 import type { Signer } from './algs.ts';
-import { AnkhError, b64u, canonical, cidOf, isObject, rawCid, timestamp, utf8 } from './codec.ts';
+import { b64u, canonical, rawCid, timestamp, utf8 } from './codec.ts';
 import { acceptsRecord, keyRecordIsValid, resolveKey } from './keys.ts';
 import { AUTH_KIND, KEY_DEFINITION, KEY_KIND } from './kinds.ts';
 import { readPublishRequest } from './publish.ts';
@@ -46,10 +46,9 @@ export function createAuth(o: { author: string; signer: Signer; url: string; req
   });
 }
 
-/** An auth record as a token (07 §2): its JSON without what can be worked out, in base64url, and its signature. */
+/** An auth record as a token (07 §2): its JSON in base64url. */
 export function authToken(e: AnkhRecord): string {
-  const { id: _id, kind: _kind, sig, ...rest } = e;
-  return `${b64u.encode(utf8(canonical(rest)))}.${sig}`;
+  return b64u.encode(utf8(canonical({ ...e })));
 }
 
 /** The Authorization header that carries an auth record (07 §2). */
@@ -57,15 +56,9 @@ export function authHeader(e: AnkhRecord): string {
   return `Ankh ${authToken(e)}`;
 }
 
-/** The record a token is made from, its form checked but not its signature (07 §2). Throws if it isn't a token. */
+/** The record a token is, its form checked but not its kind or signature (07 §2). Throws if it isn't one. */
 export function parseAuthToken(token: string): AnkhRecord {
-  const m = /^([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/.exec(token);
-  if (!m) throw new AnkhError('invalid', 'a token is a record in base64url, a dot and its signature');
-  const x: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(b64u.decode(m[1]!)));
-  if (!isObject(x)) throw new AnkhError('invalid', 'not a record');
-  for (const k of ['id', 'kind', 'sig']) if (k in x) throw new AnkhError('invalid', `a token's record leaves out ${k}`);
-  const e = { ...x, kind: AUTH_KIND };
-  return checkEnvelope({ ...e, id: cidOf(e), sig: m[2] });
+  return checkEnvelope(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(b64u.decode(token))));
 }
 
 type Refused =
@@ -105,6 +98,8 @@ export function checkToken(
   } catch (err) {
     return no(`not an auth token: ${(err as Error).message}`);
   }
+  // Before all else: a record of another kind was signed for something else.
+  if (e.kind !== AUTH_KIND) return no(`not an auth token: the record is of kind ${e.kind}`);
   if (!isSigned(e)) return no('not an auth token: an auth record is signed');
   // What costs least first: a token for another service or request needs no signature checked.
   if (e.body.url !== o.url) return no(`the auth record is for ${String(e.body.url)}, not ${o.url}`);

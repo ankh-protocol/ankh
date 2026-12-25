@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { authenticateHeader, authHeader, authToken, bindRequest, checkAuth, checkBoundBody, checkToken, createAuth, isUnder, ServiceKeys } from '../src/auth.ts';
-import { ALL_DEFINITIONS, kindOf } from '../src/kinds.ts';
+import { authenticateHeader, authHeader, authToken, bindRequest, checkAuth, checkBoundBody, checkToken, createAuth, isUnder, parseAuthToken, ServiceKeys } from '../src/auth.ts';
+import { cidOf } from '../src/codec.ts';
+import { ALL_DEFINITIONS, kindOf, PROFILE_KIND } from '../src/kinds.ts';
 import { publishRequest } from '../src/publish.ts';
-import type { AnkhRecord } from '../src/record.ts';
+import { createRecord, type AnkhRecord } from '../src/record.ts';
 import { makeIdentity, storeWith, T0 } from './helpers.ts';
 
 const gus = makeIdentity('auth/gus');
@@ -58,13 +59,23 @@ test('an auth record is a bearer token, so a relay refuses it published, and ser
   assert.ok(checkAuth(authHeader(auth), s, RELAY, LINE)!.ok, 'and it still authenticates');
 });
 
-test('a token has the signature once, apart, and leaves out the id and kind (07 §2)', () => {
-  const auth = createAuth({ author: gus.identity, signer: gus.signing(0), url: RELAY, now: T0 });
-  const [record, sig] = authToken(auth).split('.');
-  assert.equal(sig, auth.sig);
-  assert.deepEqual(Object.keys(JSON.parse(Buffer.from(record!, 'base64url').toString())), ['author', 'body', 'expires', 'key', 'published']);
-  const whole = Buffer.from(JSON.stringify(auth)).toString('base64url');
-  assert.ok(authToken(auth).length < 1_300 && whole.length > 1_600, `${authToken(auth).length} characters, not ${whole.length}`);
+test('a token is the whole record, and only of the kind auth (07 §2, §3)', () => {
+  const now = T0 + 1_000_000;
+  const o = { author: gus.identity, signer: gus.signing(0) };
+  const auth = createAuth({ ...o, url: RELAY, now });
+  assert.deepEqual(JSON.parse(Buffer.from(authToken(auth), 'base64url').toString()), auth);
+  assert.deepEqual(parseAuthToken(authToken(auth)), auth);
+  const refused = (e: AnkhRecord) => {
+    const r = checkToken(authHeader(e), { url: RELAY, now, request: LINE, keyRecords: () => [gus.issue(0)] })!;
+    assert.ok(!r.ok && r.code === 'auth-required');
+    return r.message;
+  };
+  // Signed by the same key, with the same body, but not to sign in: of a kind known here, and of one that isn't.
+  const { published, expires, body } = auth;
+  for (const kind of [PROFILE_KIND, cidOf({ name: 'unknown' })]) assert.match(refused(createRecord({ ...o, kind, published, expires, body })), /of kind/);
+  assert.match(refused({ ...auth, id: cidOf({}) }), /wrong id/);
+  const { kind: _, ...unnamed } = auth;
+  assert.match(refused(unnamed as AnkhRecord), /not an auth token/);
 });
 
 test('any service checks a token with the key records it finds, and one bound to a request for that alone (07 §3, §4)', () => {

@@ -1052,18 +1052,24 @@ Rejected:
 - Relays signing that a key isn't revoked: services would have to choose which
   relays to believe.
 
-**The token leaves out what can be worked out, and has the signature apart.**
+**The token is the whole record, in base64url.**
 
-- In the whole record's JSON, base64url'd, the signature is encoded twice: 666
-  bytes became 1,184 characters, not 888. The id is a hash of the rest, and the
-  kind is known. A token bound to nothing is about 1.2 KB, not 1.7.
-- `kind` comes back when there's a second one, so services can tell a token
-  they don't support from a bad one.
+- It's what the signer gave, and is checked as any record is, so there's no
+  second form to take apart and put together.
+- It says its `kind`. A service can tell a later version's `auth`, or a record
+  that was signed for something else, from a bad token.
+- The cost is about 490 characters: 1.7 KB, not 1.2. That fits easily in the
+  8 KB services take, and one token does for 10 minutes of requests.
 
-Rejected: leaving out the `author` too, which the key record gives. It saves 90
-characters more, but the id couldn't be computed, or its work checked, before
-the key record is found. Also a binary form: a second encoding of records, to
-save about 200 characters.
+Rejected:
+
+- Leaving out `id` and `kind`, which a service can work out, and putting the
+  signature after a dot, so it isn't encoded twice. That saves the 490, about
+  300 of them the signature's, and 90 each for the others. It needs rules of
+  its own for what's missing, and for when it isn't.
+- Leaving out `author` too, which the key record gives. The id couldn't be
+  computed, or its work checked, before the key record is found.
+- A binary form: a second encoding of records.
 
 ### `/info` says only what differs
 
