@@ -18,6 +18,8 @@
 .hero { position: relative; height: 100svh; min-height: 22rem; max-height: 80rem; overflow: hidden; isolation: isolate; background: linear-gradient(#2a0b52, #a01f6e 38%, #f0812a 56%, #5a1248 58%, #0a0414 92%); }
 .hero > canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.9s; }
 .hero[data-lit] > canvas { opacity: 1; }
+/* It begins in the dark, so the SVG shows only once it's known to be all there is. */
+@media (scripting: enabled) { .hero:not([data-flat]) { background: #0a0414; } .hero:not([data-flat]) .sign { opacity: 0; } }
 /* As wide and high as its SVG, which scripts/ankh.ts measures to cast it in the same place. */
 .home .sign { --h: min(62svh, 52rem, 118vw); position: absolute; top: 50%; left: 50%; width: calc(var(--h) * 15 / 23); height: var(--h); margin: 0; transform: translate(-50%, -50%); z-index: -1; }
 @media (max-height: 520px) { .home .sign { --h: 56svh; top: 43%; } }

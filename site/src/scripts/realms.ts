@@ -1,331 +1,398 @@
-// The realms behind the homepage's ankh, as GLSL. Its loop is a door: each realm
-// begins as small as a point in it, in the loop's own shape, and grows until it's
-// all there is, by when the next is coming through. So there's always one in
-// another, without end. Each is painted by a function of a point (0 in the middle
-// of the door, about 1.5 at the edge of the page, y upwards) and the time.
+// The realms behind the homepage's ankh. Its loop is a door: each realm begins as
+// small as a point in it, in the loop's own shape and ringed with fire, and grows
+// until it's all there is, by when the next is coming through. So there's always
+// one in another, without end. Each is painted by a function of a point (0 in the
+// middle of the door, about 1.5 at the edge of the page, y upwards) and the time.
+// The light is always in the middle, what's far is lost in haze, and nothing has
+// an outline. scripts/ankh.ts draws this on a picture of its own, and lights the
+// page by it.
 
 import { FORM } from '../art/ankh';
+import { CARVED } from '../glyphs';
+import { INLAY } from './inlay';
 
 const { h, r, tip } = FORM.loop;
 const down = (r - tip) / h;
 
 const PAINTERS = ['desert', 'sea', 'bloom', 'north', 'storm', 'cosmos'];
 
-export const REALMS = `
+/** The light in a pixel is stored as its root, so what's dark keeps its shades. */
+export const LIGHT = `
+const float BRIGHTEST = 9.;
+vec3 store(vec3 c) { return sqrt(clamp(c / BRIGHTEST, 0., 1.)); }
+vec3 light(vec3 c) { return c * c * BRIGHTEST; }`;
+
+/** The signs cut down the storm's obelisks, as a picture to be laid on them. */
+export async function signs(): Promise<HTMLCanvasElement> {
+  await document.fonts.load('40px Hieroglyphs', CARVED.join('')).catch(() => {});
+  const canvas = document.createElement('canvas');
+  [canvas.width, canvas.height] = [128, 1024];
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillRect(0, 0, 128, 1024);
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 2.5;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const room = 820 / CARVED.length;
+  CARVED.forEach((sign, i) => {
+    ctx.font = '100px Hieroglyphs';
+    ctx.font = `${Math.min(room * 0.8, (80 * 100) / ctx.measureText(sign).width)}px Hieroglyphs`;
+    ctx.strokeText(sign, 64, 150 + room * (i + 0.5));
+  });
+  return canvas;
+}
+
+export const REALMS = `${INLAY}
+uniform sampler2D uSigns;
+uniform vec3 uFrame;    // where the middle of the loop is on the picture, and the pixels in a unit
+uniform float uDoors;   // how many realms have come, and how far the next has
+${LIGHT}
 const float DOORS = ${PAINTERS.length}.;
 /** How much wider a door is than the next one in it, as a logarithm. */
 const float NEST = 1.9;
+float gPixel;           // a pixel, in the units of what's being painted
 
+/** Covered below 0, with an edge as soft as a pixel, or softer. */
+float in_(float d, float soft) { return smoothstep(max(gPixel, soft), -max(gPixel, soft), d); }
 /** How much of a pattern so many times a unit can still be seen. */
 float fine(float many) { return clamp(1.6 - many * gPixel * 2.4, 0., 1.); }
-/** Birds, far off. */
-float birds(vec2 q, float now, vec2 at) {
-  float all = 0.;
-  for (int i = 0; i < 7; i++) {
-    float k = float(i);
-    vec2 b = q - at - vec2(mod(now * .035 + k * .055 * (mod(k, 2.) * 2. - 1.), 1.6) - .8, k * .021 + .02 * sin(now * .4 + k));
-    float s = .020 + .008 * hash(vec2(k, 4.)), x = abs(b.x) / s;
-    float wing = b.y / s - (x - x * x * .55) * (.75 + .5 * sin(now * 5. + k * 2.));
-    all = max(all, smoothstep(.17, .07, abs(wing) + x * .05) * step(x, 1.));
-  }
-  return all;
+/** Noise with sharp crests. */
+float crest(float x, float seed) {
+  float s = 0., a = .55;
+  for (int i = 0; i < 5; i++) { s += a * (1. - abs(2. * noise(vec2(x, seed)) - 1.)); x = x * 2.07 + 3.1; seed += 7.; a *= .46; }
+  return s;
 }
-/** A round body's craters: how its light changes. */
-float craters(vec2 q) {
-  float c = 0.;
-  for (int i = 0; i < 3; i++) {
-    float many = i == 0 ? 9. : i == 1 ? 19. : 41.;
-    vec2 g = q * many, id = floor(g), f = fract(g) - .5 - (vec2(hash(id + 2.), hash(id + 8.)) - .5) * .4;
-    float r = .12 + .22 * hash(id + 5.), d = length(f) / r;
-    c += (smoothstep(1.25, 1., d) * dot(f / r, vec2(.6, -.6)) * smoothstep(.3, .9, d) - .25 * smoothstep(.9, .5, d)) * (i == 0 ? .6 : .4) * fine(many * 3.);
-  }
-  return c;
+/** Folds of cloud: how much there is, and how lit it is from the middle. */
+vec2 cloud(vec2 p, vec2 from, float now) {
+  vec2 w = vec2(fbm(p + vec2(now * .03, 2.)), fbm(p + vec2(5.2, now * .025)));
+  vec2 g = p + w * 1.5;
+  float d = fbm(g * 1.3), lit = fbm(g * 1.3 + from * .22);
+  return vec2(d + .22 * (fbm(g * 4.1) - .47), clamp(.5 + (d - lit) * 3.4, 0., 1.));
 }
-
-float line(float x, float seed) { return noise(vec2(x, seed)) * .6 + noise(vec2(x * 2.7, seed + 5.)) * .27 + noise(vec2(x * 7.1, seed + 9.)) * .13; }
 float stars(vec2 q, float many) {
   vec2 g = q * many, i = floor(g), f = fract(g) - .5;
   float k = hash(i + 3.);
   vec2 o = (vec2(hash(i + 11.), hash(i + 27.)) - .5) * .7;
-  return smoothstep(.09, .0, length(f - o)) * smoothstep(.72, 1., k) * (.7 + .3 * sin(uTime * 2. + k * 90.));
+  float much = smoothstep(.70, 1., k);
+  return exp(-dot(f - o, f - o) * mix(420., 90., much * much)) * much * (.75 + .25 * sin(uTime * 1.6 + k * 90.));
+}
+/** Birds, far off. */
+float birds(vec2 q, float now, vec2 at) {
+  float all = 0.;
+  for (int i = 0; i < 6; i++) {
+    float k = float(i);
+    vec2 b = q - at - vec2(mod(now * .02 + k * .05 * (mod(k, 2.) * 2. - 1.), 1.4) - .7, k * .017 + .015 * sin(now * .4 + k));
+    float s = .013 + .006 * hash(vec2(k, 4.)), x = abs(b.x) / s;
+    float wing = b.y / s - (x - x * x * .55) * (.75 + .4 * sin(now * 3.4 + k * 2.));
+    all = max(all, smoothstep(.20, .04, abs(wing) + x * .06) * smoothstep(1., .85, x));
+  }
+  return all;
 }
 
-/** Pyramids before a sun that fills the sky, and dunes running under it. */
+/** Pyramids in the haze before a great sun, and dunes in rows, each lit along its crest. */
 vec3 desert(vec2 q, float now) {
-  const float H = -.16;
-  float up = q.y - H;
-  vec3 c = mix(vec3(1.7, .62, .10), vec3(1.05, .10, .30), smoothstep(0., .55, up));
-  c = mix(c, vec3(.16, .02, .32), smoothstep(.4, 1.35, up));
-  float d = length(q - vec2(0, .16));
-  c += vec3(1.3, .42, .08) * exp(-d * 2.6) * .8;
-  c = mix(c, mix(vec3(2.4, .85, .12), vec3(3., 2.1, .8), smoothstep(-.3, .5, q.y)), smoothstep(.403, .397, d));
-  float bars = noise(vec2(q.x * 1.3 - now * .05, q.y * 13.));
-  c = mix(c, vec3(1.25, .24, .22), smoothstep(.6, .75, bars) * smoothstep(.75, .1, up) * .75);
-  for (int i = 0; i < 3; i++) {
-    vec3 at = i == 0 ? vec3(.62, .40, .85) : i == 1 ? vec3(-.95, .30, .9) : vec3(-.44, .60, .8);
-    float x = q.x - at.x, worn = (noise(vec2(up * 70., at.x)) - .5) * .012 * fine(70.);
-    float top = at.y - abs(x) * at.z + worn;
-    if (up < top + .004) {
-      vec3 behind = c;
-      float side = x * sign(-at.x) - at.y * .12 - (top - up) * .1, sun = smoothstep(-.002, .002, side);
-      // Courses of blocks, each cut and weathered in its own way.
-      float high = 58. / at.z, course = floor(up * high), size = 34. + 14. * hash(vec2(course, at.x));
-      float along = x * size + hash(vec2(course, 3.)) * 9.;
-      vec2 in_ = vec2(fract(along), fract(up * high));
-      float block = hash(vec2(floor(along), course + at.x * 50.));
-      float joint = smoothstep(.0, .10, in_.x) * smoothstep(.0, .16, in_.y);
-      float ledge = smoothstep(.62, .95, in_.y);
-      float seen = fine(high * 1.6);
-      float grit = fbm(q * 95.) * fine(110.) + .5 * (1. - fine(110.));
-      vec3 warm = vec3(1.28, .42, .085) * (1. + seen * ((block - .5) * .55 + ledge * .45)) * mix(1., joint * .75 + .25, seen) * (.62 + .76 * grit);
-      vec3 cool = vec3(.15, .022, .19) * (1. + seen * ((block - .5) * .7 + ledge * .6)) * (.55 + .9 * grit);
-      c = mix(cool, warm, sun);
-      // What's left of its smooth casing, and the gold at its top.
-      float peak = (at.y - up) / at.y, casing = smoothstep(.27, .22, peak + (line(x * 24., at.x) - .5) * .16);
-      c = mix(c, mix(vec3(.30, .06, .26), vec3(1.9, .95, .42), sun) * (.85 + .3 * grit), casing);
-      c = mix(c, mix(vec3(.75, .28, .05), vec3(3.4, 2.1, .7), sun), smoothstep(.088, .082, peak));
-      c = mix(c, vec3(1.4, .45, .14), exp(-up * 14.) * .6);
-      c = mix(behind, c, smoothstep(-.004, .002, top - up));
-    }
+  const float H = -.15;
+  float up = q.y - H, d = length(q - vec2(0, .14));
+  vec3 haze = vec3(1.75, .72, .24);
+  vec3 c = mix(haze, vec3(1.15, .22, .24), smoothstep(0., .55, up));
+  c = mix(c, vec3(.20, .045, .30), smoothstep(.35, 1.25, up));
+  c = mix(c, vec3(.045, .02, .15), smoothstep(1., 1.9, up));
+  vec2 sky = cloud(vec2(q.x * .9 + now * .008, q.y * 3.4), vec2(-q.x, -.6), now);
+  float veil = smoothstep(.46, .78, sky.x) * smoothstep(.05, .35, up);
+  c = mix(c, mix(vec3(.42, .07, .24), vec3(2.2, .85, .35), sky.y), veil * .62);
+  c += vec3(1.5, .62, .16) * exp(-d * 2.1) * .8;
+  // The sun, brighter towards its foot where it's in the dust.
+  float disc = in_(d - .40, .004);
+  c = mix(c, mix(vec3(2.9, 1.25, .30), vec3(3.4, 2.3, 1.0), smoothstep(-.3, .5, q.y)) * (1. - veil * .28), disc * .93);
+  c += vec3(1.7, .7, .2) * exp(-max(d - .40, 0.) * 9.) * .5;
+  for (int i = 0; i < 4; i++) {
+    // From the back: where its middle is, how high, how steep, and how much haze is before it.
+    vec4 at = i == 0 ? vec4(-1.32, .24, .84, .70) : i == 1 ? vec4(1.16, .30, .84, .60) : i == 2 ? vec4(.60, .40, .86, .44) : vec4(-.52, .62, .82, .24);
+    float x = q.x - at.x, top = at.y - abs(x) * at.z;
+    float shape = in_((up - top) * .76, .0015);
+    if (shape <= 0.) continue;
+    float to = sign(-at.x), side = x * to - at.y * .10 - (top - up) * .06, sun = smoothstep(-.003, .003, side);
+    float course = up * 95. / at.z, seen = fine(150.);
+    float rows = mix(1., .90 + .14 * smoothstep(.1, .7, fract(course)) + .10 * (hash(vec2(floor(course), at.x)) - .5), seen);
+    float worn = .82 + .36 * fbm(vec2(x * 16., up * 34.) + at.x * 9.);
+    vec3 lit = mix(vec3(1.55, .58, .16), vec3(2.3, 1.15, .42), smoothstep(0., at.y, up)) * rows * worn;
+    vec3 dark = mix(vec3(.34, .06, .20), vec3(.14, .025, .17), smoothstep(0., at.y, up)) * rows * worn;
+    vec3 p = mix(dark, lit, sun);
+    p = mix(p, vec3(3.6, 2.3, .9), smoothstep(at.y * .91, at.y * .93, up) * (.35 + .65 * sun));
+    p += vec3(2.2, 1.1, .4) * exp(-abs(side) * 90.) * .35;
+    p = mix(p, haze * 1.05, clamp(at.w + exp(-up * 9.) * .75, 0., 1.));
+    c = mix(c, p, shape);
   }
-  if (up < 0.) {
-    float z = .16 / (.02 - up);
-    vec2 g = vec2(q.x * z, z + now * .35);
-    float dune = noise(g * vec2(1.1, 1.7)), e = noise(g * vec2(1.1, 1.7) + vec2(.09, .05));
-    float ripple = sin((g.y + dune * .8) * 26. + noise(g * 3.) * 3.) * smoothstep(3., .4, z);
-    c = mix(vec3(.30, .03, .20), vec3(1.55, .52, .10), smoothstep(-.10, .13, dune - e + ripple * .018));
-    float fret = sin((g.y * 1.0 + g.x * .15 + dune * 1.4) * 95. + noise(g * 9.) * 5.) * fine(95. * z * .5);
-    c *= 1. + fret * .13 * smoothstep(2.5, .3, z);
-    c *= .86 + .28 * hash(floor(g * 420.)) * fine(160.) + .14 * (1. - fine(160.));
-    c += vec3(2.6, 1.6, .6) * step(.9965, hash(floor(g * 300.) + 4.)) * fine(150.);
-    c = mix(c, vec3(1.7, .62, .16), smoothstep(.7, 5., z));
+  for (int i = 0; i < 6; i++) {
+    float k = float(i), size = 1.5 / (1. + k * .55), x = q.x * size + now * .012 * (1. + k * .5) + k * 5.7;
+    float base = H + .03 - .052 * k - .026 * k * k, tall = .045 + .034 * k;
+    float n = noise(vec2(x, k)), ridge = 1. - abs(2. * n - 1.), top = base + tall * (ridge * ridge * 1.5 - .5) + .3 * tall * noise(vec2(x * .5, k + 9.));
+    float cover = in_(q.y - top, .0015);
+    if (cover <= 0.) continue;
+    float below = top - q.y, near = (k + 1.) / 6.;
+    // One side of a crest has the light, and the line between them wanders down it.
+    float turn = noise(vec2(x + below * 1.1 * size, k)) - noise(vec2(x + below * 1.1 * size + .06, k));
+    float lit = smoothstep(-.035, .045, turn * sign(-q.x - .001) * -1. * smoothstep(0., .25, abs(q.x)) + .018);
+    float ripple = sin((below * (44. - k * 4.) + noise(vec2(q.x * 5., below * 7.) + k) * 3.4 + q.x * 5.) * 4.) * fine(46.);
+    vec3 s = mix(vec3(.30, .035, .19), vec3(1.75, .58, .13), lit * exp(-below * 1.3));
+    s *= 1. + ripple * .09 * near * (.4 + lit);
+    s += vec3(2.4, 1.15, .36) * exp(-below * 85.) * (.35 + .5 * lit);
+    s += vec3(1.5, .5, .1) * exp(-length(q - vec2(0, H)) * 3.) * .5;
+    c = mix(c, mix(haze, s, .22 + .78 * near), cover);
   }
-  c = mix(c, vec3(.10, .01, .10), birds(q, now, vec2(.1, .50)) * .9);
-  return c;
+  return mix(c, vec3(.16, .02, .14), birds(q, now, vec2(.15, .52)) * .8);
 }
 
-/** Stone arches in a warm sea, under clouds of coral. */
+/** How far a point is from a rock: a stack with an arch worn through it. */
+float stack(vec2 s, vec4 o, float k) {
+  float x = s.x - o.x;
+  float rough = (fbm(vec2(s.x * 2.6, s.y * 5.2) + k * 9.) - .47) * .17 + (fbm(s * 13. + k * 5.) - .47) * .032;
+  float body = (pow(pow(abs(x) / (o.y * (1. - .22 * s.y / o.z)), 2.6) + pow(max(s.y, 0.) / o.z, 2.6), 1. / 2.6) - 1.) * o.y;
+  float arch = o.w - length(vec2(x + .02, max(s.y - o.z * .34, 0.)));
+  return max(body, arch) - rough;
+}
+/** Stone arches in a still, warm sea, under towers of cloud. */
 vec3 sea(vec2 q, float now) {
-  const float H = -.12;
-  float up = q.y - H, side = up < 0. ? -1. : 1.;
-  float z = .14 / (.015 + abs(min(up, 0.)));
-  float chop = up < 0. ? noise(vec2(q.x * z * 9., z * 13. + now * 2.2)) - .5 : 0.;
-  // The water has all of it again, upside down and broken.
-  vec2 s = vec2(q.x + chop * .10, abs(up) * (up < 0. ? 1.25 : 1.) + abs(chop) * .05);
-  vec3 c = mix(vec3(1.5, .85, .62), vec3(.12, .72, .85), smoothstep(0., .5, s.y));
-  c = mix(c, vec3(.02, .16, .55), smoothstep(.4, 1.3, s.y));
-  float cloud = fbm(vec2(s.x * 1.5 + now * .06, s.y * 3.2) + 4.), lit = fbm(vec2(s.x * 1.5 + now * .06 + .1, s.y * 3.2 - .22) + 4.);
-  c = mix(c, mix(vec3(.75, .20, .55), vec3(2., .95, .75), smoothstep(-.12, .12, cloud - lit)), smoothstep(.46, .66, cloud) * smoothstep(.04, .3, s.y));
-  float moon = length(s - vec2(-.62, .62));
-  c = mix(c, vec3(1.7, 1.6, 1.5) * (.62 + .45 * fbm(s * 9. + 3.) + craters(s + 4.)), smoothstep(.172, .167, moon));
-  c += vec3(.9, .8, .8) * exp(-moon * 7.) * .35;
-  for (int i = 0; i < 3; i++) {
-    float k = float(i), x = s.x - (i == 0 ? .82 : i == 1 ? -.98 : .28), wide = i == 2 ? .14 : .33, tall = i == 2 ? .15 : .46;
-    float rough = (line(s.y * 8. + k * 9., k) - .5) * .11;
-    float rock = (pow(pow(abs(x) / wide, 3.) + pow(s.y / tall, 3.), 1. / 3.) - 1.) * wide - rough * 1.3 - (line(s.x * 14. + s.y * 9., k + 2.) - .5) * .07;
-    rock = max(rock, .115 - length(vec2(x * 1.15, max(s.y - tall * .42, 0.))) * (i == 2 ? 2.4 : 1.));
-    float warp = fbm(s * 7. + k) * .14;
-    float strata = noise(vec2(s.x * 3., (s.y + warp) * 34. + k * 7.)) * .55 + noise(vec2(s.x * 9., (s.y + warp) * 120.)) * .45 * fine(60.);
-    float grain = fbm(s * 48. + k * 3.), carve = fbm(s * 48. + k * 3. + vec2(.35, .35));
-    float crack = smoothstep(.035, .0, abs(noise(vec2(s.x * 26. + warp * 40., s.y * 7.) + k * 5.) - .5)) * fine(50.);
-    vec3 stone = mix(vec3(.10, .06, .26), vec3(1.15, .36, .30), smoothstep(-.2, .28, -x + rough * 2.)) * (.55 + .75 * strata) * (1. + (grain - carve) * 2.6 * fine(60.)) * (1. - .55 * crack);
-    stone = mix(stone, mix(vec3(.02, .16, .12), vec3(.30, .95, .22), smoothstep(.35, .7, noise(s * 70.) * .6 + noise(s * 150.) * .4)), smoothstep(-.055, -.015, rock) * smoothstep(tall * .55, tall * .8, s.y) * .85);
-    // Water falls from it, and breaks at its foot.
-    float fall = smoothstep(.030, .018, abs(x + wide * .62 + (noise(vec2(s.y * 5., k)) - .5) * .03)) * step(s.y, tall * .80);
-    float threads = noise(vec2(x * 170., s.y * 5. + now * 1.6)) * .7 + .4;
-    stone = mix(stone, vec3(1.2, 1.7, 1.8) * threads, fall * .85);
-    stone += vec3(1.1, 1.3, 1.3) * smoothstep(.035, .0, s.y + (noise(vec2(s.x * 40., now)) - .5) * .03) * .8;
-    c = mix(c, stone, smoothstep(.004, -.003, rock));
+  const float H = -.14;
+  float up = q.y - H, under = max(-up, 0.);
+  float z = .16 / (.02 + under);
+  vec2 g = vec2(q.x * z, z * 1.7);
+  vec2 chop = up < 0. ? vec2(fbm(g * 5. + vec2(now * .2, now * .7)), fbm(g * vec2(3., 8.) + vec2(4., -now * .5))) - .47 : vec2(0);
+  // The water has all of it again, broken and drawn out.
+  vec2 s = vec2(q.x + chop.x * (.05 + under * .16), up < 0. ? under * 1.15 + chop.y * (.03 + under * .30) : up);
+  s.y = abs(s.y);
+  vec3 haze = vec3(1.75, .92, .62);
+  vec3 c = mix(haze, vec3(.36, .70, .88), smoothstep(.03, .52, s.y));
+  c = mix(c, vec3(.035, .20, .52), smoothstep(.4, 1.2, s.y));
+  c = mix(c, vec3(.012, .05, .22), smoothstep(1., 1.8, s.y));
+  float moon = length(s - vec2(-.60, .72));
+  float maria = fbm(s * 7. + 3.);
+  if (up > 0.) c = mix(c, vec3(1.5, 1.35, 1.2) * (.62 + .60 * maria) * smoothstep(-.24, .16, s.x + .60 + s.y - .72 + .1), in_(moon - .15, .003) * .85);
+  c += vec3(.8, .7, .6) * exp(-moon * 6.) * .25;
+  vec2 tower = cloud(vec2(s.x * 1.25 + now * .012, s.y * 2.1 + 3.), vec2(-s.x, .2 - s.y), now);
+  float much = smoothstep(.40, .66, tower.x + .16 * smoothstep(.55, .08, s.y)) * smoothstep(.0, .16, s.y) * smoothstep(1.4, .5, s.y);
+  c = mix(c, mix(vec3(.46, .20, .46), vec3(2.3, 1.15, .74), tower.y * tower.y * 1.15), much * .88);
+  c += vec3(1.6, .8, .35) * exp(-length(s - vec2(0, .10)) * 3.) * .7;
+  for (int i = 0; i < 4; i++) {
+    // From the back: where it is, how wide and how high, how wide its arch, and how much haze is before it.
+    float k = float(i), far = i == 0 ? .74 : i == 1 ? .58 : i == 2 ? .20 : .10;
+    vec4 o = i == 0 ? vec4(.36, .13, .19, .0) : i == 1 ? vec4(-.46, .16, .27, .055) : i == 2 ? vec4(.98, .34, .60, .135) : vec4(-1.12, .36, .52, .125);
+    if (abs(s.x - o.x) > o.y * 1.7 || s.y > o.z * 1.5) continue;
+    float d = stack(s, o, k), cover = in_(d, .0025);
+    if (cover <= 0.) continue;
+    const vec2 e = vec2(.007, 0);
+    vec2 slope = vec2(stack(s + e, o, k) - d, stack(s + e.yx, o, k) - d) / e.x;
+    float round_ = smoothstep(0., -.11, d);
+    vec3 n = normalize(vec3(slope * (1.15 - round_), .30 + round_ * .8));
+    float sun = max(dot(n, normalize(vec3(-s.x * 1.4, .34 - s.y * .5, .28))), 0.);
+    float bed = fbm(vec2(s.x * 2.2, (s.y + (s.x - o.x) * .16) * 24.) + k * 7.), grain = fbm(s * 38. + k);
+    vec3 stone = mix(vec3(.13, .055, .22), vec3(1.55, .58, .34), pow(sun, 1.2)) * (.62 + .70 * bed) * (.82 + .36 * grain);
+    stone += vec3(.10, .22, .34) * max(n.y, 0.) * .7;
+    float green = smoothstep(.12, .55, n.y + (grain - .5) * .7) * smoothstep(o.z * .55, o.z * .85, s.y);
+    stone = mix(stone, mix(vec3(.02, .10, .09), vec3(.42, .62, .16), sun * (.5 + grain * .7)), green * .8);
+    if (i > 1) {
+      float fall = s.x - o.x + (i == 2 ? .235 : -.25) + .012 * noise(vec2(s.y * 4., k));
+      float drawn_ = exp(-fall * fall * 6500.) * smoothstep(o.z * .74, o.z * .66, s.y);
+      stone = mix(stone, vec3(1.35, 1.45, 1.5) * (.55 + .7 * noise(vec2(fall * 420., s.y * 6. + now * 1.3))), drawn_ * .85);
+      stone += vec3(1.2, 1., .85) * exp(-fall * fall * 160. - s.y * 15.) * .55;
+    }
+    // Mist lies at its foot.
+    stone = mix(stone, haze, clamp(far + exp(-s.y * 17.) * .55, 0., 1.));
+    c = mix(c, stone, cover);
   }
-  c = mix(c, vec3(.10, .06, .30), birds(s, now, vec2(-.1, .42)) * .9);
   if (up < 0.) {
-    c = mix(c * vec3(.55, .9, .95), vec3(.01, .30, .42), smoothstep(.05, .9, -up) * .75);
-    c += vec3(1.6, 1.5, 1.3) * smoothstep(.36, .5, chop) * smoothstep(.75, 0., abs(q.x + .62)) * 1.2;
-    c += vec3(.5, 1., .9) * smoothstep(.40, .5, chop) * .35;
+    c = mix(c * vec3(.66, .90, .96), vec3(.008, .17, .27), smoothstep(.02, .95, under) * .80);
+    c += vec3(.02, .22, .24) * smoothstep(.0, .22, chop.y) * smoothstep(.1, .8, under);
+    float glade = exp(-pow(q.x / (.10 + under * .42), 2.));
+    c += vec3(3.2, 1.9, .9) * smoothstep(.06, .24, chop.y + chop.x * .5) * glade * exp(-under * 1.1);
+    float pale = exp(-pow((q.x + .60) / (.05 + under * .16), 2.));
+    c += vec3(1.1, 1.1, 1.1) * smoothstep(.06, .22, chop.y) * pale * .7;
+    c = mix(c, haze, exp(-under * 26.) * .7);
   }
-  return c;
+  return mix(c, vec3(.16, .08, .26), birds(q, now, vec2(-.05, .46)) * .75);
 }
 
-/** The lotus that the sun came out of, opening for ever. */
+/** The lotus that the sun came out of, opening for ever, with the light through its petals. */
 vec3 bloom(vec2 q, float now) {
   float d = length(q), a = atan(q.x, q.y);
-  vec3 c = mix(vec3(.02, .35, .42), vec3(.01, .05, .22), smoothstep(.2, 1.8, d));
-  float grow = now * .16;
-  for (int i = 8; i >= 0; i--) {
+  vec2 deep = cloud(q * 1.2, -q, now);
+  vec3 c = mix(vec3(.03, .30, .42), vec3(.02, .03, .16), smoothstep(.2, 1.7, d)) * (.5 + deep.x);
+  float grow = now * .11;
+  for (int i = 9; i >= 0; i--) {
     float k = float(i) - fract(grow), ring = floor(grow) + float(i);
-    float size = .15 * exp(k * .36);
-    float turn = a + ring * 1.7 + now * .025;
-    const float N = 12.;
-    float slot = turn * N / 6.28318, f = (fract(slot) - .5) * 2.;
-    float edge = size * (1. - .42 * pow(abs(f), 1.7) - .10 * abs(f));
-    float in_ = smoothstep(.006, -.006, d - edge);
-    if (in_ <= 0.) continue;
-    float t = d / edge;
-    float pick = mod(ring, 4.);
-    vec3 root = pick < 1. ? vec3(1.7, .75, .10) : pick < 2. ? vec3(.95, .05, .50) : pick < 3. ? vec3(1.5, .32, .16) : vec3(.35, .07, .85);
-    vec3 end = pick < 1. ? vec3(1.7, .18, .42) : pick < 2. ? vec3(1.6, .75, 1.15) : pick < 3. ? vec3(1.8, 1.15, .35) : vec3(.20, .85, 1.25);
-    vec3 petal = mix(root, end, smoothstep(.45, 1., t));
-    petal *= .82 + .18 * sin(f * 26. + sin(t * 5.)) * smoothstep(1., .6, t);
-    petal *= 1. - .55 * abs(f) * (1. - t * .5);
-    petal += vec3(1.4, 1., .7) * smoothstep(.975, .995, t) * .3;
-    // Veins from its middle to its edge, a wire of gold round it, and dew.
-    float vein = abs(fract(abs(f) * 7. - t * 2.2) - .5);
-    petal *= 1. - .34 * smoothstep(.16, .02, vein) * smoothstep(.15, .5, t) * fine(26. / size);
-    petal += end * smoothstep(.05, .0, abs(f)) * .5 * smoothstep(1., .7, t);
-    float hem = (edge - d) / size;
-    petal = mix(petal, vec3(2.6, 1.45, .32) * (.55 + .45 * sin(f * 150. / (1. + abs(f)))), smoothstep(.030, .022, hem));
-    petal = mix(petal, petal * .4, smoothstep(.022, .0, abs(hem - .040)) * .7);
-    vec2 dg = vec2(f * 6., t * 13.), di = floor(dg), df = fract(dg) - .5;
-    float drop_ = length(df * vec2(1., .8)) / .26;
-    float has = step(.86, hash(di + ring * 3.)) * step(.5, t) * step(abs(f), .7) * fine(20. / size);
-    petal = mix(petal, petal * .55 + end * .9 * smoothstep(-.5, 1., -df.y / .26 + drop_ * .2), has * smoothstep(1., .88, drop_));
-    petal += vec3(3.) * has * smoothstep(.34, .2, length(df / .26 - vec2(-.35, .4)));
-    petal *= .86 + .28 * fbm(vec2(f * 9., t * 16.) + ring);
-    // The shadow of the ring over it.
-    petal *= mix(.25, 1., smoothstep(.62, .95, t));
-    c = mix(c, petal, in_ * smoothstep(8.4, 7., k));
+    float size = .13 * exp(k * .345), turn = a + ring * 1.7 + now * .015 + .05 * sin(now * .3 + ring);
+    const float N = 11.;
+    float f = (fract(turn * N / 6.28318) - .5) * 2., id = mod(floor(turn * N / 6.28318), N);
+    // Each a little its own: longer or shorter, and curling.
+    float own = hash(vec2(id, ring)), b = f + (own - .5) * .18 * smoothstep(.4, 1., d / size);
+    float edge = size * (1. + (own - .5) * .10) * (1. - .30 * b * b - .26 * pow(abs(b), 5.) - .10 * exp(-abs(b) * 9.) * -1. - .06);
+    float t = d / edge, cover = in_(d - edge, .0015) * smoothstep(9.4, 7.6, k);
+    // What's behind is in its shade.
+    c *= 1. - .55 * exp(-max(d - edge, 0.) / size * 9.) * (1. - cover) * smoothstep(9.4, 7.6, k);
+    if (cover <= 0.) continue;
+    float pick = mod(ring, 5.);
+    vec3 root = pick < 1. ? vec3(1.9, .62, .10) : pick < 2. ? vec3(1.1, .04, .26) : pick < 3. ? vec3(1.7, .26, .12) : pick < 4. ? vec3(.40, .05, .62) : vec3(1.5, .10, .30);
+    vec3 end = pick < 1. ? vec3(2.0, 1.25, .62) : pick < 2. ? vec3(1.75, .42, .72) : pick < 3. ? vec3(2.0, .92, .66) : pick < 4. ? vec3(.95, .48, 1.55) : vec3(1.9, .82, 1.05);
+    float bowl = sqrt(max(1. - b * b * .85, 0.));
+    vec3 petal = mix(root, end, smoothstep(.40, 1.02, t + (1. - bowl) * .30));
+    float veins = fbm(vec2(b * (9. + 5. * t) + own * 20., t * 1.6 + ring)) - .47, fold = exp(-b * b * 60.);
+    petal *= (.42 + .72 * bowl) * (1. + veins * .75) * (1. - fold * .22 * smoothstep(1., .5, t));
+    petal *= mix(.16, 1., smoothstep(.60, .96, t));
+    // Light comes through it where it's thin, and catches its lip.
+    petal += end * vec3(1.2, .8, .6) * pow(clamp(t, 0., 1.), 7.) * .55;
+    petal += vec3(2.4, 1.7, 1.0) * smoothstep(.030, .0, (edge - d) / size) * .55 * (.4 + .6 * bowl);
+    petal *= mix(1.15, .62, smoothstep(2., 8., k)) * mix(.12, 1., smoothstep(1., .78, abs(f)));
+    c = mix(c, petal, cover);
   }
-  c += vec3(2.2, 1.3, .35) * exp(-d * 9.);
-  float dust = stars(q * exp(-fract(now * .1)) + 9., 9.) * sin(fract(now * .1) * 3.14159);
-  return c + vec3(2., 1.5, .7) * dust;
-}
-
-/** Peaks of ice under an aurora, and the lake that has them twice. */
-vec3 north(vec2 q, float now) {
-  const float H = -.2;
-  float up = q.y - H;
-  float z = .1 / (.02 + abs(min(up, 0.)));
-  float wave = up < 0. ? (noise(vec2(q.x * z * 5., z * 16. + now * .7)) - .5) * .05 : 0.;
-  vec2 s = vec2(q.x + wave, abs(up) + abs(wave) * .4);
-  vec3 c = mix(vec3(.05, .34, .42), vec3(.012, .02, .16), smoothstep(0., .8, s.y));
-  c += vec3(1.2, 1.3, 1.5) * (stars(s, 17.) + stars(s + 5., 31.) * .6);
-  for (int i = 0; i < 3; i++) {
-    float k = float(i);
-    float bend = .42 + k * .20 + .22 * sin(s.x * (1.7 + k * .6) + now * .16 + k * 2.) + .12 * noise(vec2(s.x * 3. - now * .2, k));
-    float h = s.y - bend;
-    float folds = .35 + .9 * noise(vec2(s.x * 16. + h * 3. + now * .5, k * 7.)) * noise(vec2(s.x * 5. - now * .3, k + 3.)) * 1.6;
-    float curtain = smoothstep(-.025, .03, h) * exp(-max(h, 0.) * 3.6) * folds;
-    c += mix(vec3(.08, 1.5, .62), vec3(.95, .12, 1.25), smoothstep(.05, .55, h)) * curtain * (.95 - k * .2);
-  }
-  for (int i = 0; i < 4; i++) {
-    float k = float(i), x = q.x * (.85 + k * .22) + k * 7.3;
-    float tall = (.66 - k * .15) * (.25 + abs(q.x) * .30 + .55);
-    float peak = tall * (1. - abs(fract(x * (1.1 + k * .35)) * 2. - 1.) * (.62 + .2 * line(x * 3., k)) - .2 * line(x * 6., k + 4.));
-    if (s.y < peak + .004) {
-      vec3 behind = c;
-      float face = line(x * 9. + s.y * 9., k) - line(x * 9. + .5 + s.y * 9., k);
-      face = (face * .5 + (fbm(vec2(x * 13. + s.y * 6., s.y * 17.) + k) - fbm(vec2(x * 13. + s.y * 6. + .4, s.y * 17. - .3) + k)) * 1.5);
-      float snow = smoothstep(.04, .14, s.y - tall * .30 + (line(x * 14., k + 8.) - .5) * .2);
-      vec3 rock = mix(vec3(.04, .12, .26), vec3(.012, .03, .09), k / 3.);
-      vec3 white = mix(vec3(.16, .36, .62), vec3(.75, 1.2, 1.15), smoothstep(-.12, .14, face));
-      rock *= .5 + 1.5 * smoothstep(-.12, .14, face);
-      float crag = smoothstep(.52, .60, fbm(vec2(x * 22., s.y * 9.) + k * 3.)) * smoothstep(tall, tall * .5, s.y);
-      white = mix(white, rock * 1.6, crag * .8);
-      c = mix(rock, white, snow * (1. - k * .2));
-      c += vec3(.05, .5, .4) * exp(-s.y * 9.) * (.5 - k * .1);
-      c = mix(behind, c, smoothstep(-.004, .002, peak - s.y));
-    }
-  }
-  // Pines along the shore.
+  c += vec3(2.6, 1.35, .40) * exp(-d * 5.) * .8;
+  // Pollen, rising through the light.
   for (int i = 0; i < 2; i++) {
-    float many = i == 0 ? 34. : 19., id = floor(q.x * many), f = abs(fract(q.x * many) - .5) * 2.;
-    float tall = (i == 0 ? .055 : .10) * (.5 + .8 * hash(vec2(id, many))) * smoothstep(.12, .5, abs(q.x) + (i == 0 ? .2 : 0.)), y = s.y / max(tall, .001);
-    float tier = .92 * (1. - y) * (.62 + .55 * fract(-y * 7.));
-    c = mix(c, vec3(.004, .035, .05) * (1. + 2. * noise(q * 160.)), smoothstep(.1, -.1, f - tier) * step(y, 1.));
+    float t = fract(now * .05 + float(i) * .5);
+    c += vec3(2.6, 1.8, .8) * stars(q * mix(1.7, .7, t) + float(i) * 9. + 9., 11.) * sin(t * 3.14159) * 1.3;
   }
-  if (up < 0.) c = c * vec3(.55, .8, .85) + vec3(.0, .05, .08);
   return c;
 }
 
-/** A violet storm over a road of obelisks, and its rain. */
-vec3 storm(vec2 q, float now) {
+/** Ranges of snow under an aurora, each paler than the one before it, and the lake that has them twice. */
+vec3 north(vec2 q, float now) {
   const float H = -.18;
-  float up = q.y - H;
-  float beat = now * .33, which = floor(beat);
-  float flash = exp(-fract(beat) * 5.) * step(.25, hash(vec2(which, 7.)));
-  float wet = up < 0. ? (noise(vec2(q.x * 30., up * 80. + now * 5.)) - .5) * .05 : 0.;
-  vec2 s = vec2(q.x + wet, abs(up));
-  vec2 sky = vec2(s.x / (.35 + s.y), 1. / (.35 + s.y));
-  float cloud = fbm(sky * 1.5 + vec2(now * .05, now * .22)), under = fbm(sky * 1.5 + vec2(now * .05 + .12, now * .22 + .16));
-  vec3 c = mix(vec3(.10, .012, .28), vec3(.62, .10, 1.05), smoothstep(.3, .75, cloud));
-  c += vec3(1.1, .25, .85) * smoothstep(0., .2, cloud - under) * .8;
-  c = mix(c, vec3(1.7, .35, .75), exp(-s.y * 5.5) * .85);
-  c *= 1. + flash * 1.1;
-  float bx = (hash(vec2(which, 3.)) - .5) * 1.7;
-  bx = bx < 0. ? bx - .25 : bx + .25;
-  float path = bx + (line(s.y * 5., which) - .5) * .42 + (noise(vec2(s.y * 40., which)) - .5) * .035;
-  float bolt = abs(s.x - path);
-  float fork = abs(s.x - path - (s.y - .55) * -.6 - (line(s.y * 8., which + 4.) - .5) * .12) + step(.55, s.y);
-  c += vec3(2.2, 1.7, 2.6) * (exp(-bolt * 130.) * 1.6 + exp(-bolt * 13.) * .3 + exp(-fork * 190.)) * flash;
-  // The road goes by.
-  for (int i = 5; i >= 0; i--) {
-    float depth = float(i) + 1. - fract(now * .22), near = 1. / (depth * .85);
-    float x = abs(s.x) - .36 * near * 1.25, y = s.y;
-    float tall = .62 * near, wide = .05 * near * (1. - .32 * y / tall);
-    float stone = max(abs(x) - wide, y - tall);
-    stone = min(stone, max(abs(x) + (y - tall) * .62 - wide, tall - y));
-    float in_ = smoothstep(.004, -.004, stone) * smoothstep(0., .5, depth) * smoothstep(5.9, 4.4, depth);
-    vec3 dark = mix(vec3(.045, .006, .11), vec3(.75, .13, .75), smoothstep(1., 6., depth));
-    dark += vec3(.95, .30, 1.1) * smoothstep(-.35, -1., x / wide) * .45;
-    // The same signs are cut in them as in the ankh.
-    float cut = work(vec2(x / wide * .052, y / tall * .62 - .84), max(log2(gPixel * .62 / tall * 1100.), 0.)).a;
-    dark += vec3(1.9, .75, 1.5) * smoothstep(.40, .15, cut) * .55 * smoothstep(1.02, .9, y / tall);
-    dark *= .75 + .5 * fbm(vec2(x * 60., y * 40.) / near);
-    dark = mix(dark, vec3(2.4, 1.3, .35), smoothstep(tall * .985, tall * 1.02, y));
-    c = mix(c, dark, in_);
+  float up = q.y - H, under = max(-up, 0.), z = .14 / (.03 + under);
+  float wave = up < 0. ? fbm(vec2(q.x * z * 4., z * 11. + now * .3)) - .47 : 0.;
+  vec2 s = vec2(q.x + wave * (.02 + under * .07), abs(up + wave * (.012 + under * .12)));
+  vec3 mist = vec3(.16, .52, .60);
+  vec3 c = mix(vec3(.13, .42, .50), vec3(.016, .055, .20), smoothstep(0., .7, s.y));
+  c = mix(c, vec3(.006, .010, .055), smoothstep(.5, 1.7, s.y));
+  c += vec3(1.1, 1.25, 1.5) * (stars(s, 19.) + stars(s + 5., 37.) * .7) * smoothstep(.2, .7, s.y) * 1.3;
+  for (int i = 0; i < 3; i++) {
+    float k = float(i), flow = noise(vec2(s.x * .9 + k * 3. - now * .02, now * .03 + k));
+    float low = .40 + k * .17 + (flow - .5) * .62 + .05 * sin(s.x * 5. + now * .15 + k * 2.), over = s.y - low;
+    float thread = fbm(vec2(s.x * 13. + flow * 9. + over * 1.2, now * .10 + k * 4.)), broad = noise(vec2(s.x * 2.6 - now * .05, k + 6.));
+    float curtain = smoothstep(-.05, .035, over) * exp(-max(over, 0.) * (3.0 - k * .4)) * (.25 + 1.5 * thread) * (.25 + broad);
+    c += mix(mix(vec3(.10, 1.7, .72), vec3(.08, .75, 1.1), smoothstep(.0, .35, over)), vec3(.95, .16, 1.15), smoothstep(.18, .75, over)) * curtain * (.95 - k * .2);
   }
-  if (up < 0.) c = c * vec3(.62, .5, .8) * (1. - smoothstep(.2, 1.2, -up) * .5);
+  for (int i = 0; i < 5; i++) {
+    float k = float(i), x = s.x * (1.15 + k * .16) + k * 4.37 + 1.3;
+    float vale = .42 + .58 * smoothstep(.05, 1.15, abs(s.x)), top = (.64 - k * .118) * vale * crest(x * (1.15 + k * .22), k * 3.) * 1.12;
+    float cover = in_((s.y - top) * .7, .0015);
+    if (cover <= 0.) continue;
+    float below = top - s.y;
+    // Spurs run down from the crest to either side, and each has a lit face.
+    float lean = crest(x * (1.15 + k * .22) + .012, k * 3.) - crest(x * (1.15 + k * .22) - .012, k * 3.);
+    float w = x * 7. - sign(lean) * below * 9. + (fbm(vec2(x * 9., below * 13.) + k) - .47) * .9;
+    float spur = crest(w * .55, k + 20.) - crest(w * .55 + .07, k + 20.);
+    float lit = clamp(.46 + spur * 1.5 - lean * sign(s.x + .001) * 1.6, 0., 1.);
+    float streak = fbm(vec2(w * 2.6, below * 5.) + k * 7.), rock = smoothstep(.50, .62, streak + (.5 - lit) * .12 + smoothstep(.05, .45, below) * .10 - .03);
+    vec3 snow = mix(vec3(.10, .26, .48), vec3(1.05, 1.35, 1.35), lit * lit), stone = mix(vec3(.020, .055, .12), vec3(.17, .25, .32), lit);
+    vec3 m = mix(snow, stone, rock * (.45 + .10 * k)) * (.9 - k * .10);
+    m += vec3(.04, .42, .26) * exp(-below * 13.) * .5;
+    m = mix(m, mist, clamp(.62 - k * .15 + exp(-s.y * (12. + k * 3.)) * .62, 0., 1.));
+    c = mix(c, m, cover);
+  }
+  // Pines along the shore, dark against the mist.
+  for (int i = 0; i < 2; i++) {
+    float many = i == 0 ? 96. : 61., id = floor(q.x * many), f = abs(fract(q.x * many) - .5 + (hash(vec2(id, 2.)) - .5) * .3) * 2.;
+    float tall = (i == 0 ? .030 : .052) * (.25 + 1.1 * hash(vec2(id, many))) * (.55 + .8 * noise(vec2(q.x * 5., many))) * smoothstep(.10, .7, abs(q.x) + (i == 0 ? .12 : 0.)), y = s.y / max(tall, .001);
+    float tier = .80 * (1. - y) * (.70 + .40 * fract(-y * 6.));
+    c = mix(c, mix(vec3(.004, .030, .045), mist, i == 0 ? .30 : .08), smoothstep(.16, -.16, f - tier) * smoothstep(1., .96, y));
+  }
+  c += vec3(1.1, .75, .40) * exp(-length(s - vec2(0, .12)) * 3.4) * .7;
   if (up < 0.) {
-    // Where drops land.
-    float z = .16 / (.03 - up);
-    vec2 g = vec2(q.x * z, z * 1.6) * 7., id = floor(g);
-    float t = fract(now * 1.1 + hash(id)), d = length((fract(g) - .5) * vec2(1., 1.)) * 2.;
-    c += vec3(1.3, .7, 1.6) * smoothstep(.09, .0, abs(d - t)) * (1. - t) * .55 * fine(7. * z);
+    c = mix(c * vec3(.60, .80, .86), vec3(.004, .035, .075), smoothstep(.05, 1., under) * .72);
+    c = mix(c, mist, exp(-under * 30.) * .55);
   }
-  vec2 r1 = vec2(q.x * 46. + q.y * 7., q.y * 2.6 + now * 5.), r2 = vec2(q.x * 85. + q.y * 12., q.y * 4.2 + now * 6.5);
-  float rain = smoothstep(.86, 1., noise(r1)) + smoothstep(.88, 1., noise(r2)) * .6;
-  return c + vec3(1., .65, 1.4) * rain * (.30 + flash * .5);
+  return c;
 }
 
-/** A ringed world, and where the stars are made. */
-vec3 cosmos(vec2 q, float now) {
-  vec2 w = q * 1.1 + vec2(now * .02, 0);
-  vec2 bend = vec2(fbm(w + 3.), fbm(w + 11.));
-  float gas = fbm(w * 1.6 + bend * 2.6), thin = fbm(w * 3.2 - bend * 3.);
-  vec3 c = vec3(.012, .008, .05);
-  c += vec3(.10, .30, 1.25) * smoothstep(.35, .8, gas) * 1.1;
-  c += vec3(1.5, .16, .60) * pow(smoothstep(.38, .82, thin), 1.4) * 1.1;
-  c += vec3(1.8, .80, .22) * pow(smoothstep(.55, .85, gas * .6 + thin * .5), 2.) * 1.6;
-  c *= .35 + .9 * smoothstep(.25, .6, bend.x);
-  // Stars, going by.
-  for (int i = 0; i < 3; i++) {
-    float t = fract(now * .06 + float(i) / 3.);
-    c += vec3(1.6, 1.6, 1.9) * stars(q * mix(2.2, .5, t) + float(i) * 7., 8.) * sin(t * 3.14159);
+/** A violet storm over a road of obelisks standing in water. */
+vec3 storm(vec2 q, float now) {
+  const float H = -.18;
+  float up = q.y - H, under = max(-up, 0.), z = .16 / (.03 + under);
+  float beat = now * .20, which = floor(beat), flash = smoothstep(0., .02, fract(beat)) * exp(-fract(beat) * 6.) * step(.3, hash(vec2(which, 7.)));
+  float wave = up < 0. ? fbm(vec2(q.x * z * 5., z * 13. + now * .9)) - .47 : 0.;
+  vec2 s = vec2(q.x + wave * (.015 + under * .07), abs(up + wave * (.02 + under * .22)));
+  vec2 sky = vec2(s.x, 1.) / (.30 + s.y);
+  vec2 k1 = cloud(sky * 1.15 + vec2(0, now * .09), vec2(-s.x * 1.6, 1.1), now);
+  vec3 haze = vec3(1.55, .42, .78);
+  vec3 c = mix(vec3(.075, .014, .20), vec3(.42, .09, .74), smoothstep(.30, .70, k1.x));
+  c = mix(c, vec3(1.75, .55, 1.15), k1.y * k1.y * smoothstep(.35, .7, k1.x) * .72);
+  c = mix(c, haze, exp(-s.y * 4.6) * .88);
+  c += vec3(1.5, .7, .4) * exp(-length(s - vec2(0, .14)) * 3.) * .8;
+  // Lightning is within the cloud first, and then one thread of it.
+  float bx = (hash(vec2(which, 3.)) - .5) * 1.6; bx += bx < 0. ? -.35 : .35;
+  c += vec3(1.5, 1.1, 2.3) * flash * exp(-pow(length((s - vec2(bx, .85)) * vec2(1., 1.3)), 2.) * 2.6) * (.4 + 1.6 * k1.x);
+  float path = bx + (fbm(vec2(s.y * 3.2, which)) - .47) * .55 + (fbm(vec2(s.y * 17., which + 5.)) - .47) * .07, bolt = abs(s.x - path);
+  c += vec3(2.6, 2.1, 3.) * (exp(-bolt * 300.) * 1.5 + exp(-bolt * 22.) * .28) * flash * smoothstep(1.2, .8, s.y);
+  for (int i = 6; i >= 0; i--) {
+    float depth = float(i) + 1. - fract(now * .12), near = 1. / (depth * .80), far = smoothstep(.8, 6.6, depth);
+    float x = abs(s.x) - .40 * near, y = s.y, tall = .62 * near, wide = .047 * near * (1. - .34 * y / tall);
+    float peak = tall * 1.075, shape = y < tall ? abs(x) - wide : abs(x) - wide * (peak - y) / (peak - tall);
+    float cover = in_(max(shape, y - peak), .0012) * smoothstep(.15, .75, depth) * smoothstep(6.9, 5.6, depth);
+    if (cover <= 0.) continue;
+    float face = smoothstep(-.30, -.36, x / wide), grain = fbm(vec2(x * 40., y * 26.) / near);
+    vec3 stone = mix(vec3(.055, .010, .12), vec3(1.05, .34, .62), face * .85) * (.72 + .56 * grain);
+    float cut = textureLod(uSigns, vec2(x / wide * .5 + .42, 1. - y / tall), max(log2(gPixel * 1024. / tall), 0.)).r;
+    stone += vec3(1.5, .62, .75) * smoothstep(.15, .7, cut) * .30;
+    stone = mix(stone, vec3(3.2, 1.8, .60) * (.35 + .65 * face), smoothstep(tall * .995, tall * 1.005, y));
+    c = mix(c, mix(stone, haze, clamp(far * .85 + exp(-y / near * 9.) * .45, 0., 1.)), cover);
   }
-  vec2 p = q - vec2(.66, .20);
-  float R = .34, d = length(p);
-  vec2 l = p; l = mat2(.94, .34, -.34, .94) * l;
-  float ring = length(l * vec2(1., 3.7));
-  float grooves = (.45 + .55 * noise(vec2(ring * 42., 2.))) * (.6 + .6 * mix(.6, noise(vec2(ring * 260., 6.)), fine(140.)));
-  grooves *= 1. - .85 * smoothstep(.010, .004, abs(ring - .655));
-  vec4 band = vec4(mix(vec3(1.5, .72, .35), vec3(.55, .75, 1.5), smoothstep(.45, .74, ring)) * grooves, smoothstep(.44, .455, ring) * smoothstep(.76, .745, ring) * (.55 + .4 * grooves));
-  if (d < R + .01) {
+  if (up < 0.) {
+    c = mix(c * vec3(.74, .62, .88), vec3(.035, .006, .11), smoothstep(.05, 1., under) * .70);
+    c += vec3(2.6, 1.3, 1.) * smoothstep(.06, .24, wave) * exp(-pow(q.x / (.10 + under * .40), 2.)) * .8;
+    c = mix(c, haze, exp(-under * 24.) * .6);
+  }
+  float rain = smoothstep(.80, 1., noise(vec2(q.x * 70. + q.y * 8., q.y * 1.6 + now * 3.6))) * .6 + smoothstep(.82, 1., noise(vec2(q.x * 130. + q.y * 15., q.y * 2.6 + now * 4.4))) * .4;
+  return c + vec3(1., .7, 1.3) * rain * (.12 + flash * .25) * smoothstep(.0, .5, length(q));
+}
+
+/** A ringed world, before the place where stars are made. */
+vec3 cosmos(vec2 q, float now) {
+  vec2 w = q * .95 + vec2(now * .008, 0);
+  vec2 bend = vec2(fbm(w * 1.2 + 3.), fbm(w * 1.2 + 11.)), curl = vec2(fbm(w * 2.4 + bend * 2.4), fbm(w * 2.4 - bend * 2. + 7.));
+  float gas = fbm(w * 1.5 + curl * 2.1), thin = fbm(w * 3.4 + curl * 3.1 + 4.), dust = fbm(w * 2.2 + curl * 1.7 + 19.);
+  vec3 c = vec3(.008, .008, .035);
+  c += vec3(.05, .26, .85) * pow(smoothstep(.28, .78, gas), 1.5) * 1.25;
+  c += vec3(1.35, .20, .58) * pow(smoothstep(.34, .78, thin * .55 + gas * .45), 2.) * 1.35;
+  c += vec3(2.4, 1.15, .42) * pow(smoothstep(.46, .82, thin * .5 + curl.x * .5), 2.4) * 1.9;
+  c *= 1. - .82 * smoothstep(.46, .70, dust) * smoothstep(.1, .6, length(q));
+  c *= .5 + .9 * exp(-dot(q, q) * .7);
+  c += vec3(1.3, 1.3, 1.6) * (stars(q + 3., 24.) + stars(q + 8., 47.) * .8);
+  for (int i = 0; i < 3; i++) {
+    float t = fract(now * .035 + float(i) / 3.);
+    c += vec3(1.7, 1.6, 1.9) * stars(q * mix(1.9, .8, t) + float(i) * 7., 13.) * sin(t * 3.14159);
+  }
+  const float R = .33;
+  vec2 p = q - vec2(.74, .22), l = mat2(.94, .34, -.34, .94) * p;
+  float d = length(p), ring = length(l * vec2(1., 4.1)) / R;
+  vec3 sun = normalize(vec3(-.86, -.16, .34));
+  float grooves = .55 + .45 * noise(vec2(ring * 11., 2.)) * (.65 + .5 * noise(vec2(ring * 64., 6.)) * fine(200.));
+  float gap = 1. - .9 * exp(-pow((ring - 1.92) * 34., 2.));
+  // The world's shadow lies across them.
+  vec2 from = normalize(sun.xy);
+  float shade = 1. - .94 * smoothstep(.02, -.10, dot(p, from)) * smoothstep(R * 1.04, R * .90, abs(p.x * from.y - p.y * from.x));
+  vec4 band = vec4(mix(vec3(1.7, .98, .58), vec3(.85, .78, 1.15), smoothstep(1.3, 2.3, ring)) * grooves * shade, smoothstep(1.28, 1.36, ring) * smoothstep(2.34, 2.22, ring) * gap * (.30 + .55 * grooves));
+  if (l.y > 0.) c = mix(c, band.rgb, band.a);
+  float globe = in_(d - R, .0015);
+  if (globe > 0.) {
     vec3 n = vec3(p, sqrt(max(R * R - d * d, 0.))) / R;
-    float day = max(dot(n, normalize(vec3(-.75, .45, .45))), 0.);
-    vec2 ball = vec2(atan(n.x, n.z) + now * .05, l.y / R);
-    float curl = fbm(ball * vec2(4., 9.) + fbm(ball * vec2(7., 15.) + now * .04) * 1.7);
-    float belt = noise(vec2(l.y * 26. + curl * 2.6, 5.)) * .75 + (fbm(vec2(ball.x * 9. + curl * 5., l.y * 90.)) - .3) * .5;
-    vec2 eye = (ball - vec2(.05 + now * .05, -.30)) * vec2(1., 2.1);
-    float swirl = length(eye) / .26;
-    belt = mix(belt, .5 + .5 * sin(atan(eye.y, eye.x) + swirl * 9. - now * .4), smoothstep(1., .8, swirl));
-    vec3 globe = mix(vec3(.10, .75, .85), vec3(1.5, .45, .75), belt) * (day * 1.35 + .02);
-    globe += vec3(.3, .7, 1.4) * pow(1. - n.z, 3.) * (day + .1);
-    globe *= 1. - .6 * smoothstep(.05, 0., abs(l.y - .055)) * day;
-    c = mix(c, globe, smoothstep(R, R - .006, d));
-  } else c += vec3(.2, .5, 1.1) * exp(-(d - R) * 16.) * .35;
-  c = mix(c, band.rgb, band.a * (l.y < 0. || d > R ? 1. : 0.));
-  float m = length(q - vec2(-.82, .42));
-  c = mix(c, vec3(1.3, .55, .30) * (.45 + .5 * fbm(q * 24.) + craters(q * 1.6 + 7.)) * smoothstep(-.09, .07, -(q.x + .82) + (q.y - .42)), smoothstep(.092, .087, m));
+    float day = smoothstep(-.12, .95, dot(n, sun));
+    vec2 on = vec2(atan(n.x, n.z) + now * .025, asin(clamp(l.y / R, -1., 1.)));
+    float roll = fbm(on * vec2(3., 7.) + fbm(on * vec2(5., 12.)) * 1.5) - .47;
+    float belt = fbm(vec2(on.x * .7 + roll, on.y * 5.5 + roll * 1.3) + 5.), fine_ = fbm(vec2(on.x * 2.4 + roll * 3., on.y * 24.));
+    vec3 world = mix(mix(vec3(.16, .46, .62), vec3(1.5, .82, .60), smoothstep(.30, .62, belt)), vec3(1.7, 1.35, 1.1), smoothstep(.52, .8, fine_) * .55);
+    world *= day * 1.45 * (.35 + .65 * pow(max(n.z, 0.), .45));
+    world *= 1. - .55 * exp(-pow((l.y / R - .10) * 13., 2.));
+    world += vec3(.30, .62, 1.25) * pow(1. - n.z, 2.6) * (day * 1.3 + .05);
+    c = mix(c, world, globe);
+  }
+  c += vec3(.25, .55, 1.15) * exp(-max(d - R, 0.) * 22.) * (1. - globe) * smoothstep(.35, -.6, p.x / R) * .6;
+  if (l.y <= 0.) c = mix(c, band.rgb, band.a);
+  // Its moon, far to the other side.
+  vec2 m = q - vec2(-.86, .46);
+  float md = length(m) / .062;
+  if (md < 1.1) {
+    vec3 n = vec3(m / .062, sqrt(max(1. - md * md, 0.)));
+    c = mix(c, vec3(1.35, .80, .55) * (.45 + 1.0 * fbm(q * 30.)) * smoothstep(-.05, .9, dot(n, normalize(vec3(.8, -.45, .35)))), in_((md - 1.) * .062, .001));
+  }
   return c;
 }
 
@@ -334,10 +401,10 @@ vec3 realm(float which, vec2 q, float now) {
 ${PAINTERS.map((name, i) => `  ${i ? 'else ' : ''}if (k == ${i}) return ${name}(q, now);`).join('\n')}
   return vec3(0);
 }
-/** The light a realm throws on gold. */
+/** The light a realm throws. */
 vec3 thrown(float which) {
   int k = int(mod(which, DOORS));
-  return k == 0 ? vec3(1.5, .42, .12) : k == 1 ? vec3(.15, .95, 1.05) : k == 2 ? vec3(1.4, .22, .62) : k == 3 ? vec3(.12, 1.2, .72) : k == 4 ? vec3(.85, .20, 1.4) : vec3(.35, .45, 1.5);
+  return k == 0 ? vec3(1.5, .50, .14) : k == 1 ? vec3(.30, .95, 1.10) : k == 2 ? vec3(1.5, .30, .60) : k == 3 ? vec3(.14, 1.15, .80) : k == 4 ? vec3(1.0, .28, 1.4) : vec3(.40, .55, 1.5);
 }
 
 /** How wide a door is that has its edge at a point: the loop's round, drawn down to a point. */
@@ -347,27 +414,30 @@ float door(vec2 v) {
   return v.x * n.y - v.y * n.x > 0. ? dot(v, n) : length(v);
 }
 
-/** What's behind the ankh at a point from the middle of its loop. \`doors\` counts them as they open. */
-vec3 beyond(vec2 v, float doors, vec2 lean, float px) {
-  // Its edge is as rough for its size when it's wide as when it's small.
+/** What's behind the ankh at a point from the middle of its loop. */
+vec3 beyond(vec2 v) {
   float size = max(door(v), .004), deep = log(size / .03) / NEST;
   vec2 way = v / size;
-  float stir = (noise(way * 2.3 + vec2(deep * 2., uTime * .3)) - .5) * .11 + (fbm(way * 6. + vec2(uTime * .25, deep * 5.)) - .47) * .07;
-  float in_ = doors - deep + stir;
-  float which = floor(in_), past = in_ - which;
+  // Its edge moves as flame does, as much for its size when it's wide as when it's small.
+  float lick = fbm(way * 3.4 + vec2(uTime * .16, deep * 4. - uTime * .22));
+  float at = uDoors - deep + (noise(way * 1.7 + vec2(deep, uTime * .2)) - .5) * .07 + (lick - .47) * .075;
+  float which = floor(at), past = at - which;
   // How wide its own door is by now; a realm comes nearer more slowly than its door opens.
-  float wide = .03 * exp(NEST * (doors - which));
-  vec2 q = v / pow(wide, .62) * 1.05 + lean * .05;
-  gPixel = px / pow(wide, .62) * 1.05;
+  float wide = .03 * exp(NEST * (uDoors - which));
+  vec2 q = v / pow(wide, .62) * 1.05;
+  gPixel = 1. / uFrame.z / pow(wide, .62) * 1.05;
   // Glass at the edge bends what's in it.
-  q *= 1. - .22 * exp(-past * 11.);
+  q *= 1. - .20 * exp(-past * 10.);
   vec3 c = realm(which, q, uTime);
-  // The edge is fire: gold on the side that's coming, and its own light on the other.
-  float rim = exp(-past * 55.), lip = exp(-(1. - past) * 32.);
-  float sparks = .55 + .9 * noise(vec2(atan(v.x, v.y) * 14., uTime * 1.3));
-  c *= 1. - .45 * exp(-(1. - past) * 7.);
-  c += vec3(4.2, 1.9, .45) * rim * sparks + thrown(which + 1.) * lip * 1.3 * sparks;
-  c += thrown(which) * exp(-past * 9.) * .25;
+  // Fire at the edge, thin and bright, and the light of what's coming on what's here.
+  float rim = exp(-past * 90.), ember = exp(-past * 16.) * lick * lick * 2.2, lip = exp(-(1. - past) * 40.), spill = exp(-(1. - past) * 9.);
+  c *= 1. - .35 * spill;
+  c += vec3(6.5, 3.1, .85) * rim * (.45 + lick) + vec3(1.9, .62, .12) * ember * .55;
+  c += (thrown(which + 1.) * .7 + vec3(1.1, .5, .12)) * (lip * 1.1 + spill * .28);
   return c;
 }
-`;
+
+void main() {
+  vec3 c = beyond((gl_FragCoord.xy - uFrame.xy) / uFrame.z);
+  outColor = vec4(store(c) + (hash(gl_FragCoord.xy + fract(uTime) * 37.) - .5) / 255., 1.);
+}`;
