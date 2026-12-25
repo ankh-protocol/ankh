@@ -94,7 +94,8 @@ export function rehypeCode() {
   };
 }
 
-const KEYWORDS = /\b(MUST NOT|MUST|SHOULD NOT|SHOULD|MAY|REQUIRED|OPTIONAL)\b/;
+/** Two words of one may be on two lines of the source. */
+const KEYWORDS = /\b(MUST\s+NOT|MUST|SHOULD\s+NOT|SHOULD|MAY|REQUIRED|OPTIONAL)\b/;
 
 /** Wraps tables to scroll, decorates section headings, and sets RFC 2119 key words in small caps. */
 export function rehypeProse() {

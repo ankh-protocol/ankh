@@ -1,7 +1,7 @@
 // The site's pages as one collection, read from the repository's Markdown (with
 // what kinds.ts adds to All kinds), rendered by the pipeline in astro.config.mjs.
 
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { defineCollection } from 'astro:content';
@@ -19,6 +19,9 @@ const PAGES_CODE = join(REPO, 'site/src/site.ts');
 /** What the examples are explained by, besides the pages themselves. */
 const SCHEMAS = join(REPO, 'ref/schemas/ankh.schema.json');
 
+/** The pipeline's own steps, and what they're made with (live.ts). */
+const PIPELINE = ['markdown.ts', 'glyphs.ts', 'stone.ts', ...readdirSync(join(REPO, 'site/src/explain')).map((f) => `explain/${f}`)].map((f) => join(REPO, 'site/src', f));
+
 /** kinds.ts as it is now: a fresh import after it changes, since the one before stays cached. */
 let kindsVersion = 0;
 const kindExamples = async (): Promise<string> =>
@@ -32,7 +35,7 @@ const pagesNow = async (): Promise<Page[]> =>
 const loader: Loader = {
   name: 'ankh-pages',
   async load({ store, renderMarkdown, watcher, logger }) {
-    const watched = new Set([...KIND_SOURCES, KINDS_CODE, PAGES_CODE, SCHEMAS]);
+    const watched = new Set([...KIND_SOURCES, KINDS_CODE, PAGES_CODE, SCHEMAS, ...PIPELINE]);
     const loadAll = async () => {
       const listed = await pagesNow();
       for (const page of listed) watched.add(join(REPO, page.src));

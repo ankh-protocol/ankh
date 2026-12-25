@@ -15,6 +15,7 @@ import rehypeHighlight from 'rehype-highlight';
 import rehypeRaw from 'rehype-raw';
 import checkLinks from './src/check-links.ts';
 import { rehypeExamples, remarkExamples } from './src/explain/blocks.ts';
+import { live, livePipeline } from './src/live.ts';
 import relayDev from './src/relay-dev.ts';
 import { rehypeChapters, rehypeCode, rehypeProse, remarkLinks } from './src/markdown.ts';
 
@@ -32,12 +33,15 @@ export default defineConfig({
     worker: { format: 'es' },
     server: { fs: { allow: [root] } },
   },
-  integrations: [checkLinks(), relayDev()],
+  integrations: [checkLinks(), relayDev(), livePipeline()],
   markdown: {
     syntaxHighlight: false,
     processor: unified({
       smartypants: false,
-      remarkPlugins: [[remarkLinks, { root }], remarkExamples],
+      remarkPlugins: [
+        [live('markdown.ts', remarkLinks), { root }],
+        live('explain/blocks.ts', remarkExamples),
+      ],
       rehypePlugins: [
         // The Markdown's own HTML (<div class="rosetta">, the kinds' <details>)
         // as elements, so the plugins after see it; Astro would parse it last.
@@ -45,11 +49,11 @@ export default defineConfig({
         rehypeHeadingIds,
         // Blocks that say what they show are highlighted and explained by this,
         // and shell commands by the next. Others (diagrams, ts) stay plain.
-        [rehypeExamples, { root }],
+        [live('explain/blocks.ts', rehypeExamples), { root }],
         [rehypeHighlight, { languages: { bash }, aliases: { bash: ['sh', 'shell'] }, plainText: ['ts', 'js', 'kotlin'] }],
-        rehypeCode,
-        [rehypeChapters, { root }],
-        rehypeProse,
+        live('markdown.ts', rehypeCode),
+        [live('markdown.ts', rehypeChapters), { root }],
+        live('markdown.ts', rehypeProse),
       ],
     }),
   },
