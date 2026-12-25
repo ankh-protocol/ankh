@@ -149,7 +149,7 @@ When the record was first published, as a timestamp
 ([13 §7](13-encoding.md#7-timestamps)). Edits keep it
 ([04 §2](04-versions.md#2-storing-versions)), so sorting by it doesn't bring
 edited records back to the top ([04 §3](04-versions.md#3-order)). It's its
-signer's claim: when a relay got the record is `meta.received` (§4.4).
+signer's claim: when a relay got the record is `meta.received` (§4.3).
 
 ### 2.7 `updated`
 
@@ -246,7 +246,7 @@ addressable comment's, answering a post:
 ## 4. Meta
 
 **`meta` is what a relay knows about a record that the record doesn't say**:
-when it arrived, how big it is, what its address is. No record has it, and
+when it arrived, how big it is, what its URI is. No record has it, and
 nothing in it is signed.
 
 - **It's sent only when asked for**, by naming its paths in a query's `fields`
@@ -266,13 +266,12 @@ nothing in it is signed.
 | Path | Type | What it is | Same on every relay |
 | --- | --- | --- | --- |
 | `meta.uri` (§4.1) | string | The record's URI | yes |
-| `meta.address` (§4.2) | string | Its address, if addressable | yes |
-| `meta.seq` (§4.3) | integer | Its place in the order this relay stored records | no |
-| `meta.received` (§4.4) | timestamp | When this relay stored it | no |
-| `meta.bytes` (§4.5) | integer | Its size | yes |
-| `meta.work` (§4.6) | integer | Its proof of work | yes |
-| `meta.deletes` (§4.7) | array of strings | What it deletes | yes |
-| `meta.score` (§4.8) | integer | How well it matches a text search | no |
+| `meta.seq` (§4.2) | integer | Its place in the order this relay stored records | no |
+| `meta.received` (§4.3) | timestamp | When this relay stored it | no |
+| `meta.bytes` (§4.4) | integer | Its size | yes |
+| `meta.work` (§4.5) | integer | Its proof of work | yes |
+| `meta.deletes` (§4.6) | array of strings | What it deletes | yes |
+| `meta.score` (§4.7) | integer | How well it matches a text search | no |
 
 Every relay gives all of these. Those the same everywhere can be worked out
 from the record and its definition; the others are the relay's word.
@@ -287,16 +286,10 @@ The record's one URI (§5.1): its address if it's addressable, or if regular,
 `ankh:<identity>/<id>`. It's what other records name this one by (§5.2), so
 joins compare them with it ([06 §8](06-queries.md#8-joins)).
 
-### 4.2 `meta.address`
+To find only addressable records, ask for those with a slot:
+`{ "slot": { "$exists": true } }`.
 
-```json result.meta
-"address": "ankh:did:key:uoCQVf6g…tppw/<post>/p6yqcueapkm3x"
-```
-
-The URI of its address ([04 §1](04-versions.md#1-addresses-and-versions)). The
-same as `meta.uri`, but absent in a regular record, which has none.
-
-### 4.3 `meta.seq`
+### 4.2 `meta.seq`
 
 ```json result.meta
 "seq": 1797271800000000
@@ -327,7 +320,7 @@ What was stored before can still become readable later: to a new member of a
 space, say. To follow a relay as records arrive, see
 [06 §10](06-queries.md#10-subscriptions).
 
-### 4.4 `meta.received`
+### 4.3 `meta.received`
 
 ```json result.meta
 "received": "2026-12-14T18:10:00.000Z"
@@ -338,7 +331,7 @@ This relay's clock when it stored the record, as a timestamp
 order: clocks are set back. `meta.seq` is the order. It never changes while
 the relay holds the record, and doesn't compare across relays.
 
-### 4.5 `meta.bytes`
+### 4.4 `meta.bytes`
 
 ```json result.meta
 "bytes": 1342
@@ -349,7 +342,7 @@ The size of its canonical form
 not. The protocol sets no limit on a record's size, so clients bound what
 they're sent with it: `{ "meta.bytes": { "$lte": 4096 } }`.
 
-### 4.6 `meta.work`
+### 4.5 `meta.work`
 
 ```json result.meta
 "work": 16
@@ -358,7 +351,7 @@ they're sent with it: `{ "meta.bytes": { "$lte": 4096 } }`.
 The proof of work it has (§7), in bits. `0` or little for a record made without
 trying.
 
-### 4.7 `meta.deletes`
+### 4.6 `meta.deletes`
 
 ```json result.meta
 "deletes": ["bafkreibbb2…44", "ankh:did:key:uoCQVf6g…tppw/<post>/p6yqcueapkm3x"]
@@ -373,7 +366,7 @@ the identities, each once. Absent if there are none, so
 The record and its definition fix it, so it's the one `meta` path that a key's
 `allow` can use ([03 §4.1](03-keys.md#41-limited-keys)).
 
-### 4.8 `meta.score`
+### 4.7 `meta.score`
 
 ```json result.meta
 "score": 87
@@ -383,7 +376,7 @@ How relevant it is to a query's `$text`, on this relay's own scale: higher is
 better, and numbers don't compare across relays. Only in queries with `$text`,
 for `sort` and `fields`, never in a condition ([06 §3](06-queries.md#3-full-text)).
 
-### 4.9 A relay's own
+### 4.8 A relay's own
 
 Relays may add their own, named as body members are (§3) and listed in `/info`
 with their types ([08 §1](08-policy.md#1-relay-information)). A path the relay

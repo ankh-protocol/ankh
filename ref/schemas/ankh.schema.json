@@ -319,30 +319,22 @@
             "url": "../../spec/01-records.md#41-metauri"
           }
         },
-        "address": {
-          "$ref": "#/$defs/address",
-          "description": "The URI of its address, if it’s addressable.",
-          "externalDocs": {
-            "description": "01 §4.2",
-            "url": "../../spec/01-records.md#42-metaaddress"
-          }
-        },
         "seq": {
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991,
           "description": "Its place in the order this relay stored records.",
           "externalDocs": {
-            "description": "01 §4.3",
-            "url": "../../spec/01-records.md#43-metaseq"
+            "description": "01 §4.2",
+            "url": "../../spec/01-records.md#42-metaseq"
           }
         },
         "received": {
           "$ref": "#/$defs/timestamp",
           "description": "When this relay stored it.",
           "externalDocs": {
-            "description": "01 §4.4",
-            "url": "../../spec/01-records.md#44-metareceived"
+            "description": "01 §4.3",
+            "url": "../../spec/01-records.md#43-metareceived"
           }
         },
         "bytes": {
@@ -351,8 +343,8 @@
           "maximum": 9007199254740991,
           "description": "Its size, in canonical form.",
           "externalDocs": {
-            "description": "01 §4.5",
-            "url": "../../spec/01-records.md#45-metabytes"
+            "description": "01 §4.4",
+            "url": "../../spec/01-records.md#44-metabytes"
           }
         },
         "work": {
@@ -361,8 +353,8 @@
           "maximum": 9007199254740991,
           "description": "Its proof of work: the leading zero bits of its `id`.",
           "externalDocs": {
-            "description": "01 §4.6",
-            "url": "../../spec/01-records.md#46-metawork"
+            "description": "01 §4.5",
+            "url": "../../spec/01-records.md#45-metawork"
           }
         },
         "deletes": {
@@ -372,8 +364,8 @@
           },
           "description": "What it deletes: ids, addresses and identities.",
           "externalDocs": {
-            "description": "01 §4.7",
-            "url": "../../spec/01-records.md#47-metadeletes"
+            "description": "01 §4.6",
+            "url": "../../spec/01-records.md#46-metadeletes"
           }
         },
         "score": {
@@ -382,8 +374,8 @@
           "maximum": 9007199254740991,
           "description": "How well it matches a text search, on this relay.",
           "externalDocs": {
-            "description": "01 §4.8",
-            "url": "../../spec/01-records.md#48-metascore"
+            "description": "01 §4.7",
+            "url": "../../spec/01-records.md#47-metascore"
           }
         }
       },

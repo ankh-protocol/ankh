@@ -8,11 +8,11 @@ import { addressOf, isAddressable, type AnkhRecord } from './record.ts';
 import { compareStrings, type Filter, type Scalar } from './query.ts';
 import { stepOf, type Definition, type IndexMap } from './kinds.ts';
 
-/** A record as a backend holds it, with its place in the order the store took them: its `meta.seq` (01 §4.3). */
+/** A record as a backend holds it, with its place in the order the store took them: its `meta.seq` (01 §4.2). */
 export interface Row {
   record: AnkhRecord;
   seq: number;
-  /** How well it matches a `$text` search, as the backend's own search ranks it, if it does: its `meta.score` (01 §4.8). */
+  /** How well it matches a `$text` search, as the backend's own search ranks it, if it does: its `meta.score` (01 §4.7). */
   score?: number;
 }
 
@@ -64,7 +64,7 @@ export interface Backend {
    * what its kind indexes, as far as the store supports its modes (06 §13),
    * and `indexed` the part of its body that its kind's types name (02 §7),
    * where the values to index are. `deletes` is
-   * what it deletes: its `meta.deletes` (01 §4.7). `deleters` is who may
+   * what it deletes: its `meta.deletes` (01 §4.6). `deleters` is who may
    * delete it besides its author (02 §3.7), by whom `involving` finds it.
    * `step` is how far its kind's ratchet is (04 §1), which decides which
    * version is current before `updated` does.
@@ -100,7 +100,7 @@ export interface Backend {
    * alone. Undefined when it can't, and the Store reads the records.
    */
   count?(o: { where: Filter; versions: 'current' | 'all'; now: string }): { count: number; items?: string[] } | undefined;
-  /** The records held that were taken by a time, in milliseconds, in the order taken, as their `seq` has it (01 §4.3). The Store may delete them as they come. */
+  /** The records held that were taken by a time, in milliseconds, in the order taken, as their `seq` has it (01 §4.2). The Store may delete them as they come. */
   arrivedBy(time: number): Iterable<Row>;
   /** The highest `seq` it was ever given, even if that record is gone, or 0. */
   lastSeq(): number;

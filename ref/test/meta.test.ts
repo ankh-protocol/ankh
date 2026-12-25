@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AnkhError, b32, byteLength, timestamp } from '../src/codec.ts';
 import { DELETION_KIND, KEY_KIND, SPACE_KIND } from '../src/kinds.ts';
-import { addressOf, type AnkhRecord } from '../src/record.ts';
+import { addressOf, uriOf, type AnkhRecord } from '../src/record.ts';
 import { acceptOf, checkCountQuery, checkQuery, checkRecordFilter, CORE_META, DEFAULT_LIMITS, project } from '../src/query.ts';
 import { record, K, makeIdentity, storeWith, T0, text } from './helpers.ts';
 
@@ -165,7 +165,7 @@ test('meta.seq is the order the store took records in, whatever their dates, the
   assert.equal(read.length, 17, 'all that had arrived by the last page');
 });
 
-test('a store restored from a backup gives no meta.seq it gave since the backup was made (01 §4.3)', () => {
+test('a store restored from a backup gives no meta.seq it gave since the backup was made (01 §4.2)', () => {
   let now = T0 + 10_000_000;
   const seqs = (s: ReturnType<typeof storeWith>) => s.answer({ where: { kind: K.statement }, sort: { 'meta.seq': 1 }, fields: { id: 1, 'meta.seq': 1 } }).map((e) => e.meta!.seq as number);
   const [lost, restored] = [storeWith(() => now, [ana]), storeWith(() => now, [ana])];
@@ -176,19 +176,22 @@ test('a store restored from a backup gives no meta.seq it gave since the backup 
   assert.ok(seqs(restored)[0]! > seqs(lost).at(-1)!);
 });
 
-test('meta.address is an addressable record\'s address, and absent in a regular record', () => {
+test('meta.uri is a record\'s one URI: its address if addressable, or its author and id', () => {
   const { s } = world();
   const art = record(ana, { slot: 'why', at: 1 });
   const st = record(ana, { at: 2, body: text('hi') });
   for (const e of [art, st]) assert.deepEqual(s.publish(e), { ok: true });
-  assert.deepEqual(ids(s.query({ where: { 'meta.address': addressOf(art) } })), ids([art]));
-  assert.deepEqual(s.answer({ where: { author: ana.identity, kind: { $in: [K.article, K.statement] } }, fields: { id: 1, 'meta.address': 1 } }), [
-    { id: st.id, meta: {} },
-    { id: art.id, meta: { address: addressOf(art) } },
+  for (const e of [art, st]) assert.deepEqual(ids(s.query({ where: { 'meta.uri': uriOf(e) } })), ids([e]));
+  const kinds = { author: ana.identity, kind: { $in: [K.article, K.statement] } };
+  assert.deepEqual(s.answer({ where: kinds, fields: { id: 1, 'meta.uri': 1 } }), [
+    { id: st.id, meta: { uri: `ankh:${ana.identity}/${st.id}` } },
+    { id: art.id, meta: { uri: addressOf(art) } },
   ]);
+  assert.deepEqual(ids(s.query({ where: { ...kinds, slot: { $exists: true } } })), ids([art]), 'the addressable ones have a slot');
 });
 
 test('meta paths: relays refuse those they don\'t give, and filters on one record have none', () => {
+  assert.match(err(() => checkQuery({ where: { 'meta.address': 'x' } })), /^unsupported: this relay doesn't give meta.address/);
   const { bytes: _, ...withoutBytes } = CORE_META;
   assert.match(err(() => checkQuery({ where: { 'meta.bytes': { $lt: 10 } } }, DEFAULT_LIMITS, withoutBytes)), /^unsupported: this relay doesn't give meta.bytes/);
   assert.match(err(() => checkQuery({ where: {}, fields: { 'meta.bytes': 1 } }, DEFAULT_LIMITS, withoutBytes)), /^unsupported: /);
@@ -198,7 +201,7 @@ test('meta paths: relays refuse those they don\'t give, and filters on one recor
   assert.match(err(() => checkQuery({ where: { 'meta.bytes.x': 1 } })), /^invalid: not a meta field/);
   assert.match(err(() => checkQuery({ where: { meta: 1 } })), /^invalid: unknown field meta/);
   assert.match(err(() => checkQuery({ where: { $text: 'x', 'meta.score': { $gt: 1 } } })), /only sorted on and sent/);
-  assert.match(err(() => checkQuery({ where: { 'meta.address': { $all: ['a', 'b'] } } })), /could never match/);
+  assert.match(err(() => checkQuery({ where: { 'meta.uri': { $all: ['a', 'b'] } } })), /could never match/);
   assert.match(err(() => checkRecordFilter({ 'meta.bytes': { $lt: 10 } })), /a filter on one record has no meta/);
 });
 
@@ -246,5 +249,5 @@ test('fields: what is refused', () => {
 
 test('project without a store reads meta from the record alone', () => {
   const e: AnkhRecord = record(ana, { slot: 's', at: 1 });
-  assert.deepEqual(project(e, { id: 1, 'meta.address': 1, 'meta.received': 1 }), { id: e.id, meta: { address: addressOf(e) } });
+  assert.deepEqual(project(e, { id: 1, 'meta.uri': 1, 'meta.received': 1 }), { id: e.id, meta: { uri: uriOf(e) } });
 });

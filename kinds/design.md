@@ -37,7 +37,7 @@ In short:
 - **A log**, whose readers must all take the same records in the same order,
   is a regular kind with `expires` `forbidden` and `deleters` `[]`, so none
   goes missing. It names one relay, and is read there by `meta.seq`
-  ([01 §4.3](../spec/01-records.md#43-metaseq)), as each relay has its own order.
+  ([01 §4.2](../spec/01-records.md#42-metaseq)), as each relay has its own order.
 - A field that refers to something holds its **URI**, as a `url`
   ([01 §5.2](../spec/01-records.md#52-referring-to-things)): a record's `ankh:`
   URI, or a web page's, a Nostr event's, a book's. What else the record knows

@@ -7,7 +7,7 @@
 // shapes a record as `fields` asks (see Store.answer).
 
 import { byteLength, CID_TYPES, fail, isObject, isTimestamp } from './codec.ts';
-import { addressOf, deletedTargets, HEADER, MEMBERS, uriOf, valuesAt, type AnkhRecord, type Value } from './record.ts';
+import { deletedTargets, HEADER, MEMBERS, uriOf, valuesAt, type AnkhRecord, type Value } from './record.ts';
 import { FIELD_NAME, standardKinds, type Definition, type IndexMap, type IndexMode } from './kinds.ts';
 import { workOf } from './work.ts';
 
@@ -97,7 +97,6 @@ export type MetaType = 'integer' | 'string' | 'boolean' | 'timestamp';
  * give fields of its own besides (08 §1). What forms a record has is for `accept`, not `meta` (01 §4).
  */
 export const CORE_META: Readonly<Record<string, MetaType>> = {
-  address: 'string',
   bytes: 'integer',
   deletes: 'string',
   received: 'timestamp',
@@ -110,12 +109,12 @@ export const CORE_META: Readonly<Record<string, MetaType>> = {
 /** A relay's `meta` fields: those it gives, with their types. The reference store gives every core one. */
 export type MetaFields = Readonly<Record<string, MetaType>>;
 
-/** A `meta` value of a record, or undefined if it has none (an address, for a regular record). */
+/** A `meta` value of a record, or undefined if it has none (what it deletes, for one that deletes nothing). */
 export type MetaOf = (e: AnkhRecord, name: string) => Scalar | string[] | undefined;
 
 /**
- * The `meta` values read from the record alone: its address and URI, its size in
- * bytes of canonical form, and its work; and from it and its kind's
+ * The `meta` values read from the record alone: its URI, its size in bytes
+ * of canonical form, and its work; and from it and its kind's
  * definition, `d`, what it deletes (01 §4). `seq`, `received` and `score`
  * need the relay.
  */
@@ -126,8 +125,6 @@ export function recordMeta(e: AnkhRecord, name: string, d: Definition | undefine
       const all = [...ids, ...addresses, ...identities];
       return all.length > 0 ? all : undefined;
     }
-    case 'address':
-      return e.slot !== undefined ? addressOf(e) : undefined;
     case 'uri':
       return uriOf(e);
     case 'bytes':
@@ -165,10 +162,10 @@ export const DEFAULT_LIMITS: QueryLimits = {
 
 /** The sort for relevance, with `$text` (06 §3). */
 export const SCORE = 'meta.score';
-/** The sort for the order the relay stored records in (01 §4.3). */
+/** The sort for the order the relay stored records in (01 §4.2). */
 export const SEQ = 'meta.seq';
 const META = 'meta.';
-/** What a record deletes (01 §4.7): the one `meta` path with several values, and the one a filter on one record may use, as its kind fixes it (02 §5.17). */
+/** What a record deletes (01 §4.6): the one `meta` path with several values, and the one a filter on one record may use, as its kind fixes it (02 §5.17). */
 const DELETES = 'meta.deletes';
 const TIMESTAMP_FIELDS = new Set(['published', 'updated', 'expires', 'meta.received']);
 /** Members a filter can't name: `sig` and `nonce` aren't indexed (06 §13). */
@@ -392,8 +389,8 @@ function checkInclude(x: unknown, c: Check): void {
     const one = l.path === 'author' ? ['kind', 'slot'] : l.path === 'slot' ? ['kind'] : ['kind', 'author'];
     for (const k of one) if (!namesOne(l.where[k])) fail('invalid', `an include that looks up ${l.path} names one ${k}`);
     if ('space' in l.where && !namesOne(l.where.space)) fail('invalid', `an include that looks up ${l.path} names one space, or none`);
-  } else if (!['id', 'meta.uri', 'meta.address'].includes(l.path)) {
-    fail('invalid', `an include looks up id, meta.uri, meta.address, author, slot or a body field, not ${l.path}`);
+  } else if (!['id', 'meta.uri'].includes(l.path)) {
+    fail('invalid', `an include looks up id, meta.uri, author, slot or a body field, not ${l.path}`);
   }
   if ('versions' in x && x.versions !== 'current' && x.versions !== 'all') fail('invalid', 'versions is "current" or "all"');
   if ('fields' in x) checkFields(x.fields, x.where, c.meta);

@@ -2,9 +2,9 @@
 //
 // Records are rows, with the members queries use most as columns. Every value
 // a query can look up is also a row of `terms`: the envelope's members, the
-// address, the body paths each kind indexes `exact` (and the words of those
-// it indexes `prefix`), and an author with a kind together, since that is
-// what most queries ask. `terms` is indexed by (field, value) and then by
+// body paths each kind indexes `exact` (and the words of those it indexes
+// `prefix`), and an author with a kind together, since that is what most
+// queries ask. `terms` is indexed by (field, value) and then by
 // time, so a query that names a value reads its records already in order and
 // stops after a page. `seq`, the row number, is the record's `meta.seq`, so
 // rows are kept in the order they were stored. Text a kind indexes `text` goes
@@ -91,7 +91,7 @@ const COLUMNS = new Set(['author', 'kind', 'key', 'slot', 'space']);
 /** Timestamps kept as columns, whose ranges SQL checks. */
 const TIMES = new Set(['published', 'updated', 'expires']);
 const AUTHOR_KIND = 'author+kind';
-/** What a record deletes, its `meta.deletes` (01 §4.7). */
+/** What a record deletes, its `meta.deletes` (01 §4.6). */
 const DELETES = 'deletes';
 /** Who may delete a record besides its author (02 §3.7). */
 const DELETER = 'deleter';
@@ -117,7 +117,7 @@ const GREATEST = '\u{10FFFF}';
 const ABOVE_VALUES = new Uint8Array([0xff]);
 
 /** Changed whenever the schema is, so that an older database is refused rather than misread. */
-const SCHEMA_VERSION = 15;
+const SCHEMA_VERSION = 16;
 
 const TRUE = new Uint8Array([1]);
 const FALSE = new Uint8Array([0]);
@@ -191,7 +191,6 @@ const SQL_OP = { $gt: '>', $gte: '>=', $lt: '<', $lte: '<=' } as const;
 /** The field a condition is looked up by in `terms`, or undefined if it isn't kept there. */
 function termField(field: string): string | undefined {
   if ((TERM_MEMBERS as readonly string[]).includes(field) || field.startsWith('body.')) return field;
-  if (field === 'meta.address') return 'address';
   if (field === 'meta.deletes') return DELETES;
   return undefined;
 }
@@ -212,6 +211,26 @@ class Where {
   }
 }
 
+/** The URI of a row of `records` (as `r`), its `meta.uri` (01 §5.1). No index has it: `byUri` finds the rows. */
+const URI = "coalesce(r.address, coalesce(r.space || '/', 'ankh:') || r.author || '/' || r.id)";
+
+/** The URIs that a condition every matching record meets names, if there is one. */
+function urisIn(conds: Cond[]): Value[] | undefined {
+  return conds.find((c): c is Cond & { eq: Value[] } => c.field === 'meta.uri' && 'eq' in c)?.eq;
+}
+
+/**
+ * The rows of `records` (as `r`) that some URIs may name, found by its
+ * indexes: an address, or a regular record's id. Whether a URI is all its
+ * record's, `URI` or the Store checks. For an empty list, NULL, which matches
+ * nothing either: with IN () in an OR, SQLite scans every record.
+ */
+function byUri(uris: Value[]): { sql: string; params: Value[] } {
+  const ids = uris.map((u) => parseRecordUri(u)?.id).filter((id) => id !== undefined);
+  const marks = (n: number) => (n === 0 ? 'NULL' : new Array(n).fill('?').join(', '));
+  return { sql: `(r.address IN (${marks(uris.length)}) OR r.id IN (${marks(ids.length)}))`, params: [...uris, ...ids] };
+}
+
 /** A field of `terms` a query could read by, the values it looks up, and the condition they come from, if one. */
 interface Lookup {
   field: string;
@@ -223,7 +242,7 @@ interface Lookup {
 /** Fields of `terms` by how few records each value usually has, fewest first. */
 function selectivity(field: string): number {
   if (field === AUTHOR_KIND) return 0;
-  if (field === 'address' || field === 'slot' || field === 'prev' || field === 'key' || field === DELETES) return 1;
+  if (field === 'slot' || field === 'prev' || field === 'key' || field === DELETES) return 1;
   if (field.startsWith('body.')) return 2;
   if (field === 'author') return 3;
   if (field === 'space') return 4;
@@ -296,7 +315,7 @@ interface DbRow {
 /**
  * The SQL for a filter when SQL can decide it exactly, as the reference's
  * matching would, so that a count needn't read the records: conditions on
- * members kept as columns, times, ids, addresses, and body values with
+ * members kept as columns, times, ids, URIs, and body values with
  * `$eq`, `$in` and `$all`, ANDed. Undefined for anything else.
  */
 function exactly(f: Filter, w: Where): boolean {
@@ -309,10 +328,11 @@ function exactly(f: Filter, w: Where): boolean {
     const ops: Record<string, unknown> = isObject(v) ? v : { $eq: v };
     for (const [op, x] of Object.entries(ops)) {
       const values = op === '$eq' ? [x] : (op === '$in' || op === '$all') && Array.isArray(x) ? x : undefined;
-      const column = COLUMNS.has(k) || k === 'id' ? k : k === 'meta.address' ? 'address' : undefined;
+      const column = COLUMNS.has(k) || k === 'id' ? k : undefined;
       if (values !== undefined && values.every((y) => termValue(y) !== undefined)) {
         const vs = values.map((y) => termValue(y)!);
         if (column !== undefined && op !== '$all') w.in(`r.${column}`, vs);
+        else if (k === 'meta.uri' && op !== '$all') w.in(URI, vs);
         else if (k.startsWith('body.') && op === '$all') for (const y of vs) w.add('EXISTS (SELECT 1 FROM terms x WHERE x.seq = r.seq AND x.field = ? AND x.value = ?)', k, y);
         else if (k.startsWith('body.') && vs.length > 0) w.add(`EXISTS (SELECT 1 FROM terms x WHERE x.seq = r.seq AND x.field = ? AND x.value IN (${vs.map(() => '?').join(', ')}))`, k, ...vs);
         else return false;
@@ -398,7 +418,6 @@ export class SqliteBackend implements Backend {
         // A null member, a record by nobody's key, is absent (06 §2.2).
         for (const x of Array.isArray(v) ? v : v === undefined || v === null ? [] : [v]) terms.push([m, x as string]);
       }
-      if (address !== null) terms.push(['address', address]);
       for (const x of deletes) terms.push([DELETES, x]);
       for (const x of new Set(deleters)) terms.push([DELETER, x]);
       const text: string[] = [];
@@ -591,7 +610,6 @@ export class SqliteBackend implements Backend {
       if ('eq' in c && TIMES.has(c.field)) w.in(`r.${c.field}`, c.eq);
       if ('range' in c && TIMES.has(c.field)) for (const r of c.range) w.add(`r.${c.field} ${SQL_OP[r.op]} ?`, r.v);
       if ('exists' in c && (COLUMNS.has(c.field) || c.field === 'expires')) w.add(`r.${c.field} IS NOT NULL`);
-      if ('eq' in c && c.field === 'meta.address' && c.eq.length <= 1_000) w.in('r.address', c.eq);
       // Body values are looked up by the record's seq, among its few terms, so SQL skips what can't match.
       if ('eq' in c && c.field.startsWith('body.') && c.eq.length > 0 && c.eq.length <= 1_000) {
         w.add(`EXISTS (SELECT 1 FROM terms x WHERE x.seq = r.seq AND x.field = ? AND x.value IN (${c.eq.map(() => '?').join(', ')}))`, c.field, ...c.eq);
@@ -653,13 +671,11 @@ export class SqliteBackend implements Backend {
     if (ids) {
       return this.set(`SELECT r.seq, r.json FROM records r WHERE r.id IN (${ids.eq.map(() => '?').join(', ')})${w.sql}`, [...ids.eq, ...w.params]);
     }
-    // So is a URI: an address, or a regular record's id. Whether it's all its record's, the Store checks.
-    // For an empty list, NULL, which matches nothing either: with IN () in an OR, SQLite scans every record.
-    const uris = conds.find((c): c is Cond & { eq: Value[] } => c.field === 'meta.uri' && 'eq' in c);
+    // So is a URI.
+    const uris = urisIn(conds);
     if (uris) {
-      const recordIds = uris.eq.map((u) => parseRecordUri(u)?.id).filter((id) => id !== undefined);
-      const marks = (n: number) => (n === 0 ? 'NULL' : new Array(n).fill('?').join(', '));
-      return this.set(`SELECT r.seq, r.json FROM records r WHERE (r.address IN (${marks(uris.eq.length)}) OR r.id IN (${marks(recordIds.length)}))${w.sql}`, [...uris.eq, ...recordIds, ...w.params]);
+      const found = byUri(uris);
+      return this.set(`SELECT r.seq, r.json FROM records r WHERE ${found.sql}${w.sql}`, [...found.params, ...w.params]);
     }
     // Best matches first: in the order of the search index's own ranking.
     if (search !== undefined && o.sort === 'meta.score' && this.rank) return { rows: this.ranked(SqliteBackend.match(search), o, w), sorted: true };
@@ -718,11 +734,23 @@ export class SqliteBackend implements Backend {
   count(o: { where: Filter; versions: 'current' | 'all'; now: string }): { count: number; items?: string[] } | undefined {
     const exact = new Where();
     if (!exactly(o.where, exact)) return undefined;
-    const lookup = this.lookups(conditions(o.where).conds)[0];
-    if (!lookup) return undefined;
+    const { conds } = conditions(o.where);
     const w = this.filters(o, []);
-    const from = `terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND t.value IN (${lookup.values.map(() => '?').join(', ')})${w.sql}${exact.sql}`;
-    const params = [lookup.field, ...lookup.values, ...w.params, ...exact.params];
+    const uris = urisIn(conds);
+    let from: string;
+    let found: SQLInputValue[];
+    if (uris) {
+      const { sql, params } = byUri(uris);
+      from = `records r WHERE ${sql}`;
+      found = params;
+    } else {
+      const lookup = this.lookups(conds)[0];
+      if (!lookup) return undefined;
+      from = `terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND t.value IN (${lookup.values.map(() => '?').join(', ')})`;
+      found = [lookup.field, ...lookup.values];
+    }
+    from += w.sql + exact.sql;
+    const params = [...found, ...w.params, ...exact.params];
     if (o.versions === 'all') return { count: Number((this.st(`SELECT count(DISTINCT r.seq) AS n FROM ${from}`).get(...params) as { n: number }).n) };
     const items = (this.st(`SELECT DISTINCT coalesce(r.address, r.id) AS item FROM ${from}`).all(...params) as { item: string }[]).map((r) => r.item);
     return { count: items.length, items };
@@ -812,7 +840,7 @@ export class SqliteBackend implements Backend {
     for (const r of rows) yield this.row(r as { seq: number; json: string })!;
   }
 
-  /** Records with a value at a path indexed `sort`, in order of the value and then the id (01 §4.3). */
+  /** Records with a value at a path indexed `sort`, in order of the value and then the id (02 §7.4). */
   private *sortedByValue(field: string, o: ScanOptions, w: Where): Generator<Row> {
     const cmp = o.dir === -1 ? '<' : '>';
     const order = o.dir === -1 ? 'DESC' : 'ASC';
@@ -854,7 +882,7 @@ export class SqliteBackend implements Backend {
 
   /**
    * Records matching a search, best first, as FTS5's BM25 ranks them: its
-   * score, as an integer, is the record's `meta.score` (01 §4.8 leaves how
+   * score, as an integer, is the record's `meta.score` (01 §4.7 leaves how
    * well a record matches to each relay).
    */
   private *ranked(match: string, o: ScanOptions, w: Where): Generator<Row> {

@@ -116,21 +116,26 @@ and a `ulid` slot type (nothing sorts by slot).
 
 ### What relays know goes in `meta`
 
-**One reserved path, `meta.*`, for values a relay computes:** address,
-work, score, bytes, order and time of arrival.
+**One reserved path, `meta.*`, for values a relay computes:** URI, work,
+score, bytes, order and time of arrival.
 
 - It replaces one-off pseudo-members (`address`, `score`, `$work`).
 - Filters and joins work on it unchanged, and it can't collide with a member.
 - It is sent only when `fields` asks for it.
 - `meta.bytes` lets a client cap record size, and every relay must apply it.
 
-Rejected: a `{record, info}` wrapper, which would change every answer's
-shape.
+Rejected:
+
+- A `{record, info}` wrapper, which would change every answer's shape.
+- `meta.address`, the URI of an addressable record alone. It would be
+  `meta.uri` again, and a second way to ask the same thing. An address never
+  equals a regular record's URI, so joins need no path of their own for it, and
+  `slot` tells which records are addressable.
 
 ### Relays put what they store in order
 
 **Every relay numbers what it stores, and `meta.seq` only ever goes up**
-([01 §4.3](../spec/01-records.md#43-metaseq)).
+([01 §4.2](../spec/01-records.md#42-metaseq)).
 
 - `published` is the author's claim. It can be backdated, and a record made
   long ago can arrive now, so "what's new since" can't be asked by it.

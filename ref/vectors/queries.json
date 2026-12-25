@@ -972,10 +972,10 @@
       ]
     },
     {
-      "name": "an address, as meta.address",
+      "name": "an article by its address, its one URI: meta.uri",
       "query": {
         "where": {
-          "meta.address": "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee/g243da44qftve"
+          "meta.uri": "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee/g243da44qftve"
         }
       },
       "expected": [
@@ -1002,10 +1002,10 @@
       ]
     },
     {
-      "name": "bookmarked records: their addresses joined with the bookmarks' slots, on meta.address",
+      "name": "bookmarked records: their URIs joined with the bookmarks' slots",
       "query": {
         "where": {
-          "meta.address": {
+          "meta.uri": {
             "$in": {
               "$from": {
                 "kind": "bafkreidqkot6vwwtxwc4crx5z4giembnyvwva4siv2ffiywuwg7xrxk63a"
@@ -1992,7 +1992,7 @@
       ]
     },
     {
-      "name": "the titles of articles, with their addresses",
+      "name": "the titles of articles, with their URIs",
       "query": {
         "where": {
           "kind": "bafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee"
@@ -2000,7 +2000,7 @@
         "fields": {
           "published": 1,
           "body.title": 1,
-          "meta.address": 1
+          "meta.uri": 1
         }
       },
       "expected": [
@@ -2011,7 +2011,7 @@
             "title": "Hello"
           },
           "meta": {
-            "address": "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee/g243da44qftve"
+            "uri": "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee/g243da44qftve"
           }
         }
       ]
@@ -2837,7 +2837,7 @@
               "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
               "slot": {
                 "$in": {
-                  "$select": "meta.address"
+                  "$select": "meta.uri"
                 }
               }
             }
@@ -3091,7 +3091,7 @@
               "kind": "bafkreidqkot6vwwtxwc4crx5z4giembnyvwva4siv2ffiywuwg7xrxk63a",
               "slot": {
                 "$in": {
-                  "$select": "meta.address"
+                  "$select": "meta.uri"
                 }
               }
             }

@@ -166,12 +166,12 @@ A projection of paths to `1` or `0`:
 - Any body path works, indexed or not. Missing values and emptied
   objects/arrays are left out; a `null` `key` or `sig` is sent as it is.
 
-`{"published": 1, "body.title": 1, "meta.address": 1}` sends:
+`{"published": 1, "body.title": 1, "meta.uri": 1}` sends:
 
 ```json result
 { "id": "bafkreic4d3…6a", "published": "2026-12-06T22:33:20.123Z",
   "body": { "title": "Why Ankh" },
-  "meta": { "address": "ankh:did:key:uoCQVf6g…tppw/<article>/why-ankh" } }
+  "meta": { "uri": "ankh:did:key:uoCQVf6g…tppw/<article>/why-ankh" } }
 ```
 
 **A projection isn't a record:** it can't be verified. Never store, forward
@@ -215,9 +215,8 @@ current versions matching `$from` form the set. Home feed minus mutes:
     "$nin": { "$from": { "kind": "<mute>",   "author": "did:key:uoCQVf6g…tppw" }, "$select": "slot" } } }
 ```
 
-Slots hold identities as `author` does, or addresses, which compare with
-`meta.address`; fields that refer to records hold their URIs, which compare
-with `meta.uri`
+Slots and fields that name an identity compare with `author`; those that name a
+record or an address, with `meta.uri`
 ([01 §5.2](01-records.md#52-referring-to-things)).
 
 1. No `sort`, `limit` or `versions`. Matches current, undeleted, unexpired
@@ -270,7 +269,7 @@ record. Any other is `invalid`:
 
 | `$in` on | `where` also has | Finds |
 | --- | --- | --- |
-| `id`, `meta.uri`, `meta.address` | | what a record refers to |
+| `id`, `meta.uri` | | what a record refers to |
 | `author` | one `kind` and one `slot` | authors' profiles |
 | `slot` | one `kind` and one `author` | whom of the page's authors someone follows |
 | `body.<field>` | one `kind` and one `author` | someone's reactions to the page ([Reaction](../kinds/reaction.md)) |
@@ -496,8 +495,7 @@ at its top level:
 ## 13. What relays index
 
 What each kind's definition says ([02 §7](02-definitions.md#7-indexes)), every
-envelope member but `sig` and `nonce`, `meta.address`, `meta.uri` and
-`meta.deletes`. A
+envelope member but `sig` and `nonce`, `meta.uri` and `meta.deletes`. A
 relay MUST support every mode (`exact`, `text`, `prefix`, `sort`). If a
 record's definition has a mode it doesn't know, it takes the record, and its
 answer ([05 §2](05-relays.md#2-publishing-records)) lists what it skips, by path:

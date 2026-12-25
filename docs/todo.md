@@ -70,7 +70,7 @@ can add later isn't on it.
   limit on records read means little to a client. Estimates would do for
   counts, but not for subqueries.
 - **One order for the whole relay?** `meta.seq` only goes up, across all a
-  relay stores ([01 §4.3](../spec/01-records.md#43-metaseq)). That's simple on
+  relay stores ([01 §4.2](../spec/01-records.md#42-metaseq)). That's simple on
   one server. On many, each write waits for all to agree on a number. An order
   only among records of one kind, or with one value, would be easier to
   spread, but not enough to copy a relay by.
@@ -145,7 +145,7 @@ who aren't always the owner. It would be kinds of its own, on what
   record that has them for each remaining member, or for each role.
 - Open: how a ban takes effect in channels of thousands, how often secrets then
   change, invitations by link, whether staff's order of changes needs one
-  relay's `meta.seq` ([01 §4.3](../spec/01-records.md#43-metaseq)), and what
+  relay's `meta.seq` ([01 §4.2](../spec/01-records.md#42-metaseq)), and what
   [Concord](https://github.com/concord-protocol/concord) has learned of each.
 
 A community that trusts its relays is a space already

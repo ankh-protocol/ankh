@@ -114,7 +114,7 @@ const QUERIES: unknown[] = [
   { where: { $text: '"about ankh"' } },
   { where: { kind: K.reaction, 'body.subject': formatAddress(people[0]!.identity, K.article, 'article-0') } },
   { where: { kind: K.reaction, 'body.reactions': '🔥' } },
-  { where: { 'meta.address': { $in: { $from: { kind: K.reaction, author: people[1]!.identity }, $select: 'body.subject' } } } },
+  { where: { 'meta.uri': { $in: { $from: { kind: K.reaction, author: people[1]!.identity }, $select: 'body.subject' } } } },
   { where: { kind: K.statement, author: { $in: { $from: { kind: K.follow, author: people[0]!.identity }, $select: 'slot' } } } },
   { where: { kind: K.statement, $or: [{ author: people[3]!.identity }, { 'body.topics': 'go' }] } },
   { where: { $nor: [{ kind: K.statement }, { kind: K.reaction }] } },
@@ -124,11 +124,18 @@ const QUERIES: unknown[] = [
   { where: { prev: { $exists: true } }, versions: 'all' },
   { where: { 'meta.uri': { $in: { $from: { author: people[1]!.identity }, $select: 'meta.uri' } } } },
   { where: { kind: K.article, 'meta.uri': { $in: { $from: { kind: K.reaction }, $select: 'body.subject' } } }, versions: 'all' },
+  // Naming kinds, so SQL alone counts them: regular and addressable records' URIs, and none.
+  { where: { kind: { $in: [K.statement, K.article] }, 'meta.uri': { $in: { $from: { author: people[1]!.identity }, $select: 'meta.uri' } } } },
+  { where: { kind: K.statement, 'meta.uri': { $in: [] } } },
 ];
 
 test('every query: the same records in the same order, and the same pages', () => {
-  const { mem, sql } = world();
-  for (const q of QUERIES) {
+  const { mem, sql, records } = world();
+  const statement = records.find((e) => e.kind === K.statement && e.author === people[0]!.identity)!;
+  const uri = (author: string) => ({ where: { kind: K.statement, 'meta.uri': `ankh:${author}/${statement.id}` } });
+  assert.equal(sql.count(uri(people[0]!.identity)), 1);
+  assert.equal(sql.count(uri(people[1]!.identity)), 0);
+  for (const q of [...QUERIES, uri(people[0]!.identity), uri(people[1]!.identity)]) {
     const name = JSON.stringify(q);
     const expected = mem.query(q).map((e) => e.id);
     for (const limit of [undefined, 1, 7]) {
@@ -179,7 +186,7 @@ test('a big log is read in order of arrival from any point, past what a small se
   }
 });
 
-test('a database keeps the last meta.seq it gave, though its record is gone and the clock is behind (01 §4.3)', () => {
+test('a database keeps the last meta.seq it gave, though its record is gone and the clock is behind (01 §4.2)', () => {
   const dir = mkdtempSync(join(tmpdir(), 'ankh-sqlite-'));
   try {
     const path = join(dir, 'relay.db');
@@ -201,7 +208,7 @@ test('a database keeps the last meta.seq it gave, though its record is gone and 
 test('includes find the same records, in the same order (06 §9)', () => {
   const { mem, sql } = world();
   const include = [
-    { where: { 'meta.address': { $in: { $select: 'body.subject' } } } },
+    { where: { 'meta.uri': { $in: { $select: 'body.subject' } } } },
     { where: { 'meta.uri': { $in: { $select: 'body.subject' } } }, versions: 'all' },
     { where: { kind: K.reaction, author: people[2]!.identity, 'body.subject': { $in: { $select: 'body.subject' } } } },
     { where: { kind: K.follow, author: people[0]!.identity, slot: { $in: { $select: 'author' } } } },

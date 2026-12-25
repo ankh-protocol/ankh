@@ -1281,9 +1281,9 @@ function keyVectors() {
     { name: 'every record that deletes others, of any kind: meta.deletes', query: { where: { 'meta.deletes': { $exists: true } } } },
     { name: 'what deleted a record, and all it deletes', query: { where: { 'meta.deletes': mistaken.id }, fields: { kind: 1, 'meta.deletes': 1 } } },
     { name: 'corrections that delete nothing', query: { where: { kind: K.correction, 'meta.deletes': { $exists: false } } } },
-    { name: 'an address, as meta.address', query: { where: { 'meta.address': formatAddress(id, K.article, slot) } } },
+    { name: 'an article by its address, its one URI: meta.uri', query: { where: { 'meta.uri': formatAddress(id, K.article, slot) } } },
     { name: 'posts with reactions: their URIs joined with the reactions\' subjects', query: { where: { kind: K.post, 'meta.uri': { $in: { $from: { kind: K.reaction }, $select: 'body.subject' } } } } },
-    { name: 'bookmarked records: their addresses joined with the bookmarks\' slots, on meta.address', query: { where: { 'meta.address': { $in: { $from: { kind: K.bookmark }, $select: 'slot' } } } } },
+    { name: 'bookmarked records: their URIs joined with the bookmarks\' slots', query: { where: { 'meta.uri': { $in: { $from: { kind: K.bookmark }, $select: 'slot' } } } } },
     { name: 'reactions with one custom emoji, by its cid', query: { where: { kind: K.reaction, 'body.reactions': blobcat.cid } } },
     { name: 'reactions and reposts mentioning Ivy, as comments answering her do', query: { where: { kind: { $in: [K.reaction, K.repost] }, 'body.mentions': ivy.identity } } },
     { name: 'posts in a space, asked by a member', query: { where: { space: club, kind: K.post } }, as: ivy.identity },
@@ -1323,7 +1323,7 @@ function keyVectors() {
   // What a relay sends for queries with fields (06 §6).
   const answers = [
     { name: 'posts without their signatures', query: { where: { kind: K.post }, fields: { sig: 0 } } },
-    { name: 'the titles of articles, with their addresses', query: { where: { kind: K.article }, fields: { published: 1, 'body.title': 1, 'meta.address': 1 } } },
+    { name: 'the titles of articles, with their URIs', query: { where: { kind: K.article }, fields: { published: 1, 'body.title': 1, 'meta.uri': 1 } } },
     { name: 'whole records with meta values: their size and work', query: { where: { kind: K.post }, fields: { 'meta.bytes': 1, 'meta.work': 1 } } },
     { name: 'ids and relevance of a full-text search, best first', query: { where: { $text: 'laptop hello' }, sort: { 'meta.score': -1 }, fields: { id: 1, 'meta.score': 1 } } },
   ].map((q) => ({ ...q, expected: store.answer(q.query) }));
@@ -1336,7 +1336,7 @@ function keyVectors() {
     { name: 'comments with what they answer, by its URI, if a record, and then the keys of both', query: { where: { kind: K.comment }, include: [parents, keys] } },
     { name: 'the same, the keys first: only those of the page, as an include sees only what is before it', query: { where: { kind: K.comment }, include: [keys, parents] } },
     { name: 'posts with Heidi\'s reactions to them: a field the slot is made from, by one author', query: { where: { kind: K.post }, include: [{ where: { kind: K.reaction, author: id, 'body.subject': { $in: { $select: 'meta.uri' } } } }] } },
-    { name: 'posts with Heidi\'s bookmarks of them: slots, by one author', query: { where: { kind: K.post }, include: [{ where: { kind: K.bookmark, author: id, slot: { $in: { $select: 'meta.address' } } } }] } },
+    { name: 'posts with Heidi\'s bookmarks of them: slots, by one author', query: { where: { kind: K.post }, include: [{ where: { kind: K.bookmark, author: id, slot: { $in: { $select: 'meta.uri' } } } }] } },
     { name: 'posts and reposts by one author, with what was reposted and its author\'s profile', query: { where: { kind: { $in: [K.post, K.repost] }, author: id }, include: [{ where: { 'meta.uri': { $in: { $select: 'body.subject' } } } }, profiles] } },
     { name: 'posts and comments in the space with their authors\' profiles there, and then their public ones, asked by Ivy', query: { where: { space: club, kind: { $in: [K.post, K.comment] } }, include: [{ where: { ...profiles.where, space: club } }, profiles] }, as: ivy.identity },
     { name: 'Heidi\'s key records with their keys: none, as her root signed them', query: { where: { kind: KEY_KIND, author: id }, include: [keys] } },
@@ -1349,7 +1349,7 @@ function keyVectors() {
   const refused = [
     { name: 'an include of the comments on each post: any number of them', query: { where: { kind: K.post }, include: [{ where: { kind: K.comment, 'body.parent': { $in: { $select: 'meta.uri' } } } }] } },
     { name: 'an include by author without a slot', query: { where: { kind: K.post }, include: [{ where: { kind: K.profile, author: { $in: { $select: 'author' } } } }] } },
-    { name: 'an include by slot without an author, in a kind whose slots aren\'t made from theirs', query: { where: { kind: K.post }, include: [{ where: { kind: K.bookmark, slot: { $in: { $select: 'meta.address' } } } }] } },
+    { name: 'an include by slot without an author, in a kind whose slots aren\'t made from theirs', query: { where: { kind: K.post }, include: [{ where: { kind: K.bookmark, slot: { $in: { $select: 'meta.uri' } } } }] } },
     { name: 'an include by the field a slot is made from, without an author', query: { where: { kind: K.post }, include: [{ where: { kind: K.reaction, 'body.subject': { $in: { $select: 'meta.uri' } } } }] } },
     { name: 'an include by a field the kind\'s slots aren\'t made from, though it names an author', query: { where: { kind: K.post }, include: [{ where: { kind: K.comment, author: id, 'body.parent': { $in: { $select: 'meta.uri' } } } }] } },
     { name: 'an include that selects nothing', query: { where: { kind: K.post }, include: [{ where: { kind: K.profile, slot: '', author: id } }] } },

@@ -727,7 +727,7 @@ export class Store {
   }
 
   /**
-   * The next record's `meta.seq` and `meta.received` (01 §4.4). The first is
+   * The next record's `meta.seq` and `meta.received` (01 §4.3). The first is
    * the time in microseconds, or one more than the last given if the clock
    * isn't past it: always higher, and never one given before, though the store
    * was restored from a backup that doesn't know of it.

@@ -117,7 +117,7 @@ say who may. The kind `deletion` is for only deleting:
 - Relays MUST keep every deletion that deleted something they had, or it could
   come back, and SHOULD keep the rest, but those §5.1 removes. They pass them
   on. `meta.deletes` finds them, of every kind
-  ([01 §4.7](01-records.md#47-metadeletes)): `{"meta.deletes": {"$exists": true}}`,
+  ([01 §4.6](01-records.md#46-metadeletes)): `{"meta.deletes": {"$exists": true}}`,
   or with an id, address or identity, what deleted it.
 - Clients SHOULD use the kind `deletion` unless a record says more than that
   something is gone: relays ask less of it

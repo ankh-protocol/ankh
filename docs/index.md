@@ -62,14 +62,13 @@ What a relay knows about a record ([01 §4](../spec/01-records.md#4-meta)).
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `meta.address` | The URI of its address | [01 §4.2](../spec/01-records.md#42-metaaddress) |
-| `meta.bytes` | Its size | [01 §4.5](../spec/01-records.md#45-metabytes) |
-| `meta.deletes` | What it deletes | [01 §4.7](../spec/01-records.md#47-metadeletes) |
-| `meta.received` | When the relay stored it | [01 §4.4](../spec/01-records.md#44-metareceived) |
-| `meta.score` | How well it matches a text search | [01 §4.8](../spec/01-records.md#48-metascore) |
-| `meta.seq` | Its place in the order the relay stored records | [01 §4.3](../spec/01-records.md#43-metaseq) |
+| `meta.bytes` | Its size | [01 §4.4](../spec/01-records.md#44-metabytes) |
+| `meta.deletes` | What it deletes | [01 §4.6](../spec/01-records.md#46-metadeletes) |
+| `meta.received` | When the relay stored it | [01 §4.3](../spec/01-records.md#43-metareceived) |
+| `meta.score` | How well it matches a text search | [01 §4.7](../spec/01-records.md#47-metascore) |
+| `meta.seq` | Its place in the order the relay stored records | [01 §4.2](../spec/01-records.md#42-metaseq) |
 | `meta.uri` | The record's one URI | [01 §4.1](../spec/01-records.md#41-metauri) |
-| `meta.work` | Its proof of work, in bits | [01 §4.6](../spec/01-records.md#46-metawork) |
+| `meta.work` | Its proof of work, in bits | [01 §4.5](../spec/01-records.md#45-metawork) |
 
 ## In a definition
 

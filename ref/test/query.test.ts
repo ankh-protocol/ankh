@@ -103,8 +103,8 @@ test('comments: a thread by its first URI, replies by their parent, and what is 
   assert.deepEqual(ids(s.query({ where: { 'body.ancestors': uri(onPost) } })), ids([onComment, deeper]), 'everything under a comment, however deep');
   assert.deepEqual(ids(s.query({ where: { 'body.ancestors': page } })), ids([onPage, underPage]), 'a thread under a web page');
   assert.deepEqual(ids(s.query({ where: { 'body.parent': { $in: [page, 'https://example.com/other'] } } })), ids([onPage]));
-  // Comments on Ana's posts: their parents joined with her posts' addresses, which are their URIs.
-  assert.deepEqual(ids(s.query({ where: { 'body.parent': { $in: { $from: { kind: K.post, author: ana.identity }, $select: 'meta.address' } } } })), ids([onPost]));
+  // Comments on Ana's posts: their parents joined with her posts' URIs.
+  assert.deepEqual(ids(s.query({ where: { 'body.parent': { $in: { $from: { kind: K.post, author: ana.identity }, $select: 'meta.uri' } } } })), ids([onPost]));
   assert.equal(s.count({ where: { 'body.ancestors': page } }), 2);
   // To a depth: two levels under the post, or one under the first comment, whose depth is 1; and a level at a time.
   assert.deepEqual(ids(s.query({ where: { 'body.ancestors': uri(hello), 'body.depth': { $lte: 2 } } })), ids([onPost, onComment]));
@@ -272,9 +272,8 @@ test('joins: selecting an author, an id, an address, a body field, and nesting',
   put(s, reply);
   assert.deepEqual(ids(s.query({ where: { 'body.mentions': ana.identity } })), ids([reply]));
   assert.deepEqual(ids(s.query({ where: { 'body.parent': { $in: { $from: { kind: K.post, author: ana.identity }, $select: 'meta.uri' } } } })), ids([reply]));
-  // The posts Dan replied to, by the URIs his replies name. A regular record has a URI, not an address.
+  // The posts Dan replied to, by the URIs his replies name.
   assert.deepEqual(ids(s.query({ where: { 'meta.uri': { $in: { $from: { author: dan.identity }, $select: 'body.parent' } } } })), ids([hello]));
-  assert.deepEqual(ids(s.query({ where: { kind: K.statement, 'meta.address': { $exists: true } } })), []);
   assert.deepEqual(ids(s.query({ where: { kind: K.statement, 'meta.uri': uri(reply) } })), ids([reply]));
   // Web of trust: posts by people followed by people Dan follows.
   put(s, post(dan, { kind: K.follow, slot: ben.identity }), post(ben, { kind: K.follow, slot: ana.identity }));
