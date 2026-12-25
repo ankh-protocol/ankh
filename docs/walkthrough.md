@@ -4,10 +4,10 @@ Heidi says something, a relay takes it, and Ivy reads and answers
 it. That passes through most of the protocol once. Each step says where its
 rules are.
 
-```
-definition ──hash──▶ kind
-identity ──issues──▶ key
-kind + key ──make──▶ record ──POST──▶ relay ──GET──▶ reader
+```diagram
+definition ──hash──▶ kind ─┐
+                           ├─make──▶ record ──POST──▶ relay ──GET──▶ reader
+identity ──issues──▶ key ──┘
 ```
 
 Long values are shortened with `…`, and `<post>` stands for the id of the kind

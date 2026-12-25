@@ -6,9 +6,9 @@ what matches as [Web Push](https://www.rfc-editor.org/rfc/rfc8030), encrypted
 to the app: to a browser's push service, or to a **gateway** that its
 developer runs, which passes it on to Apple or Google.
 
-```
-relay ── Web Push ──> a browser's push service ──────────> web app
-      └─ Web Push ──> the app's gateway ──> Apple, Google ──> phone app
+```diagram
+relay ── Web Push ──▶ a browser's push service ──────────▶ web app
+      └─ Web Push ──▶ the app's gateway ──▶ Apple, Google ──▶ phone app
 ```
 
 A push only wakes the app. What the relay stores is what counts, and an app

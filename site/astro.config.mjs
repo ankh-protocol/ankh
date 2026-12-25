@@ -14,6 +14,7 @@ import bash from 'highlight.js/lib/languages/bash';
 import rehypeHighlight from 'rehype-highlight';
 import rehypeRaw from 'rehype-raw';
 import checkLinks from './src/check-links.ts';
+import { rehypeDiagrams } from './src/diagram.ts';
 import { rehypeExamples, rehypeInline, remarkExamples } from './src/explain/blocks.ts';
 import { live, livePipeline } from './src/live.ts';
 import relayDev from './src/relay-dev.ts';
@@ -48,8 +49,9 @@ export default defineConfig({
         rehypeRaw,
         rehypeHeadingIds,
         // Blocks that say what they show are highlighted and explained by this,
-        // and shell commands by the next. Others (diagrams, ts) stay plain.
+        // and shell commands by the one after. Others, such as ts, stay plain.
         [live('explain/blocks.ts', rehypeExamples), { root }],
+        live('diagram.ts', rehypeDiagrams),
         [rehypeHighlight, { languages: { bash }, aliases: { bash: ['sh', 'shell'] }, plainText: ['ts', 'js', 'kotlin'] }],
         live('markdown.ts', rehypeCode),
         [live('markdown.ts', rehypeChapters), { root }],

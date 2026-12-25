@@ -37,4 +37,5 @@ a path:
 | `json type.fields` | Fields as a definition has them |
 | `http publish` | A request or answer whose body is that |
 | `identity`, `uri`, `cid`, `key`, `timestamp` | One string of that form |
+| `diagram` | Boxes and arrows, which the site draws |
 | `notation` | A formula of [11](../../spec/11-encryption.md) or [13](../../spec/13-encoding.md) |

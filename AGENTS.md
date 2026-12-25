@@ -126,6 +126,8 @@ read those.
   protocol's own are blocks of theirs: `identity`, `uri`, `cid`, `key`. The site
   explains each name and value from it, and its build fails if it can't.
   [ref/schemas/README.md](ref/schemas/README.md#on-this-site) lists them.
+- **A diagram is a `diagram` block** of boxes and arrows in text, which the site
+  draws. `site/src/diagram.ts` says how they're written.
 - The spec says what the protocol is now, not what it was. Reasons go in the
   rationale, history in git.
 - Commit messages say what changed and why, starting with a verb.
