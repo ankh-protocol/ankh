@@ -98,9 +98,10 @@ read those.
 - A tool is an entry in `site/src/tools.ts` and a body, `site/src/tools/<slug>.astro`.
   It calls `ref/`'s own code through `scripts/ref.worker.ts`, never a copy of
   a rule.
-- Links between pages with a sidebar replace `<main>` alone, so nothing around
-  it moves (`scripts/doc.ts`). A script for those pages starts in `onPage`
-  (`scripts/page.ts`), which runs it for each page.
+- Links between pages load nothing anew: `scripts/router.ts` replaces what
+  differs, so nothing around it moves. A page's script starts in `onPage`
+  (`scripts/page.ts`), given a selector for what it's for, and a signal to stop
+  whatever it has running when the page is left.
 - Each kind of thing in the text has a color of its own, the same in prose,
   tables and examples: headings, bold, code, links, and MUST, SHOULD and MAY.
   They're at the top of `styles/style.css`, for light and dark.

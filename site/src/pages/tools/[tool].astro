@@ -19,7 +19,7 @@ if (!Body) throw new Error(`src/tools/${tool.slug}.astro: not found`);
 ---
 
 <Base title={tool.title} description={tool.about} look="tool">
-  <main>
+  <main data-tool={tool.slug}>
     <header class="title">
       <div class="title-text">
         <p class="eyebrow"><a href="/tools/">Tools</a></p>

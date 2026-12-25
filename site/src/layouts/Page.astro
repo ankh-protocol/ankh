@@ -1,11 +1,9 @@
 ---
 // A page of the repository's Markdown: the sidebar of its section; the page's
 // title across the rest; and below that the text, with the pager and footer
-// after it and "On this page" beside it. Links between these pages change what's
-// in <main> alone (scripts/doc.ts).
+// after it and "On this page" beside it.
 
 import type { MarkdownHeading } from 'astro';
-import { ClientRouter } from 'astro:transitions';
 import Pager from '../components/Pager.astro';
 import Sidebar from '../components/Sidebar.astro';
 import Toc from '../components/Toc.astro';
@@ -26,8 +24,7 @@ const html = await Astro.slots.render('default');
 const at = html.indexOf('</header>') + '</header>'.length;
 ---
 
-<Base title={title} look="doc" menu>
-  <ClientRouter slot="head" fallback="swap" />
+<Base title={title} look="doc">
   <div class="layout">
     <nav class="sidebar" aria-label="Contents">
       <Sidebar active={page} />

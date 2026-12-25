@@ -32,31 +32,34 @@ const EXAMPLE = {
 
 <script>
   import { parse, ref, settle, tell } from '../scripts/ref';
+  import { onPage } from '../scripts/page';
 
-  const definition = document.getElementById('definition') as HTMLTextAreaElement;
-  const [verdict, id, canonical] = ['verdict', 'id', 'canonical'].map((x) => document.getElementById(x)!) as [HTMLElement, HTMLElement, HTMLElement];
-  let latest = 0;
+  onPage('[data-tool=kind]', () => {
+    const definition = document.getElementById('definition') as HTMLTextAreaElement;
+    const [verdict, id, canonical] = ['verdict', 'id', 'canonical'].map((x) => document.getElementById(x)!) as [HTMLElement, HTMLElement, HTMLElement];
+    let latest = 0;
 
-  const check = async () => {
-    const mine = ++latest;
-    try {
-      const k = await ref('kind', parse(definition.value, 'definition'));
-      if (mine !== latest) return;
-      canonical.textContent = k.canonical;
-      // What isn't a definition has a hash, but isn't a kind.
-      id.textContent = k.error ? 'None until it’s valid' : k.id;
-      if (k.error) tell(verdict, 'invalid', 'Not a definition yet.', k.error.replace(/^invalid: /, ''));
-      else {
-        const indexes = k.indexes!.length ? ` Relays index ${k.indexes!.join(', ')}.` : ' Relays index nothing in it.';
-        tell(verdict, 'valid', k.known ? `This is ${k.known}.` : 'A new kind.', (k.known ? 'The specification has it already.' : 'Nobody has to approve it.') + indexes);
+    const check = async () => {
+      const mine = ++latest;
+      try {
+        const k = await ref('kind', parse(definition.value, 'definition'));
+        if (mine !== latest) return;
+        canonical.textContent = k.canonical;
+        // What isn't a definition has a hash, but isn't a kind.
+        id.textContent = k.error ? 'None until it’s valid' : k.id;
+        if (k.error) tell(verdict, 'invalid', 'Not a definition yet.', k.error.replace(/^invalid: /, ''));
+        else {
+          const indexes = k.indexes!.length ? ` Relays index ${k.indexes!.join(', ')}.` : ' Relays index nothing in it.';
+          tell(verdict, 'valid', k.known ? `This is ${k.known}.` : 'A new kind.', (k.known ? 'The specification has it already.' : 'Nobody has to approve it.') + indexes);
+        }
+      } catch (e) {
+        if (mine !== latest) return;
+        id.textContent = 'None until it’s valid';
+        canonical.textContent = '';
+        tell(verdict, 'invalid', 'Not a definition yet.', (e as Error).message);
       }
-    } catch (e) {
-      if (mine !== latest) return;
-      id.textContent = 'None until it’s valid';
-      canonical.textContent = '';
-      tell(verdict, 'invalid', 'Not a definition yet.', (e as Error).message);
-    }
-  };
-  definition.addEventListener('input', settle(() => void check()));
-  void check();
+    };
+    definition.addEventListener('input', settle(() => void check()));
+    void check();
+  });
 </script>

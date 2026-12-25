@@ -81,8 +81,17 @@ function surface(w: number, h: number, art: Art, scale: number): CanvasRendering
   return ctx;
 }
 
-/** The two textures of a piece: its distances (gold, cell), and the color of its stones. */
-function textures(gl: WebGL2RenderingContext, art: Art) {
+interface Measured {
+  w: number;
+  h: number;
+  distances: Float32Array;
+  colors: HTMLCanvasElement;
+}
+// Measuring takes a moment, so a piece is measured once, however often its page is opened.
+const measured = new WeakMap<Art, Measured>();
+
+/** A piece's distances (gold, cell), and the color of its stones. */
+function measure(art: Art): Measured {
   const scale = DETAIL / Math.max(art.width, art.height);
   const [w, h] = [Math.round(art.width * scale), Math.round(art.height * scale)];
   const [gold, cells, colors] = [surface(w, h, art, scale), surface(w, h, art, scale), surface(w, h, art, scale)];
@@ -112,6 +121,13 @@ function textures(gl: WebGL2RenderingContext, art: Art) {
     both[i * 2] = a[i]! / scale;
     both[i * 2 + 1] = b[i]! / scale;
   }
+  return { w, h, distances: both, colors: colors.canvas };
+}
+
+/** The two textures of a piece. */
+function textures(gl: WebGL2RenderingContext, art: Art) {
+  let m = measured.get(art);
+  if (!m) measured.set(art, (m = measure(art)));
   const texture = () => {
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
@@ -119,10 +135,10 @@ function textures(gl: WebGL2RenderingContext, art: Art) {
   };
   gl.activeTexture(gl.TEXTURE0);
   texture();
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, w, h, 0, gl.RG, gl.FLOAT, both);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, m.w, m.h, 0, gl.RG, gl.FLOAT, m.distances);
   gl.activeTexture(gl.TEXTURE1);
   texture();
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, colors.canvas);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, m.colors);
 }
 
 /** What every shader here has: noise, and a piece's surface and light. Lengths are in the art's own units. */
@@ -219,6 +235,8 @@ export interface Stage {
   gl: WebGL2RenderingContext;
   uniform: (name: string) => WebGLUniformLocation | null;
   draw: () => void;
+  /** Gives up the canvas: a browser allows only so many at once. */
+  close: () => void;
 }
 
 /** A canvas a piece is drawn on by a fragment shader, or undefined if the browser can't. */
@@ -241,7 +259,7 @@ export function stage(canvas: HTMLCanvasElement, art: Art, fragment: string): St
   gl.uniform1i(uniform('uDistance'), 0);
   gl.uniform1i(uniform('uColor'), 1);
   gl.uniform2f(uniform('uArt'), art.width, art.height);
-  return { gl, uniform, draw: () => gl.drawArrays(gl.TRIANGLES, 0, 3) };
+  return { gl, uniform, draw: () => gl.drawArrays(gl.TRIANGLES, 0, 3), close: () => gl.getExtension('WEBGL_lose_context')?.loseContext() };
 }
 
 /** Sizes a canvas to its place on the page, and says whether that changed it. */

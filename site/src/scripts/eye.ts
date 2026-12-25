@@ -174,7 +174,8 @@ function drawWall(w: number, h: number, scale: number): HTMLCanvasElement {
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
-export async function openEye(hero: HTMLElement) {
+/** Opens it, until the signal says the page is left. */
+export async function openEye(hero: HTMLElement, signal: AbortSignal) {
   const canvas = hero.querySelector('canvas')!;
   const frame = hero.querySelector<HTMLElement>('.eye')!;
   const iris = frame.querySelector<SVGGElement>('.iris');
@@ -187,6 +188,7 @@ export async function openEye(hero: HTMLElement) {
   let [open, flare, blink] = [still.matches ? 1 : 0, 0, 1.2];
   let visible = true;
   let wander = 0;
+  const opened = performance.now();
 
   const look = (x: number, y: number) => {
     target = { x, y };
@@ -194,6 +196,7 @@ export async function openEye(hero: HTMLElement) {
     wake();
   };
   await document.fonts.load('40px Hieroglyphs', INSCRIPTIONS.join('')).catch(() => {});
+  if (signal.aborted) return;
   const drawn = stage(canvas, eye, FRAGMENT);
   const u = drawn && Object.fromEntries(['uSize', 'uFrame', 'uRatio', 'uGaze', 'uOpen', 'uFlare', 'uLight', 'uTime', 'uPixel', 'uWall'].map((n) => [n, drawn.uniform(n)]));
   let most = 1.5;
@@ -261,7 +264,7 @@ export async function openEye(hero: HTMLElement) {
     if (!still.matches) {
       blink -= dt;
       if (blink < -0.13) blink = 2.5 + Math.random() * 5;
-      open += ((blink < 0 ? 0 : 1) - open) * (1 - Math.exp(-dt * (blink < 0 ? 38 : now < 2500 ? 3 : 15)));
+      open += ((blink < 0 ? 0 : 1) - open) * (1 - Math.exp(-dt * (blink < 0 ? 38 : now < opened + 2500 ? 3 : 15)));
     }
 
     if (drawn) {
@@ -284,34 +287,43 @@ export async function openEye(hero: HTMLElement) {
 
   measure();
   inscribe();
-  addEventListener('pointermove', (e) => look(e.clientX, e.clientY), { passive: true });
+  addEventListener('pointermove', (e) => look(e.clientX, e.clientY), { passive: true, signal });
   addEventListener('pointerdown', (e) => {
     look(e.clientX, e.clientY);
     if (hero.contains(e.target as Node) && !still.matches) flare = 1;
-  }, { passive: true });
+  }, { passive: true, signal });
   document.addEventListener('focusin', (e) => {
     if (!(e.target instanceof Element) || !e.target.matches(':focus-visible')) return;
     const r = e.target.getBoundingClientRect();
     look(r.left + r.width / 2, r.top + r.height / 2);
-  });
+  }, { signal });
 
   let [width, height] = [canvas.clientWidth, canvas.clientHeight];
-  new ResizeObserver(() => {
+  const resized = new ResizeObserver(() => {
     measure();
     if (canvas.clientWidth !== width || Math.abs(canvas.clientHeight - height) > 2) {
       [width, height] = [canvas.clientWidth, canvas.clientHeight];
       inscribe();
     }
     wake();
-  }).observe(hero);
-  new IntersectionObserver(([e]) => {
+  });
+  const seen = new IntersectionObserver(([e]) => {
     visible = e!.isIntersecting;
     wake();
-  }).observe(hero);
-  document.addEventListener('visibilitychange', wake);
+  });
+  resized.observe(hero);
+  seen.observe(hero);
+  document.addEventListener('visibilitychange', wake, { signal });
   canvas.addEventListener('webglcontextlost', () => {
     visible = false;
     delete hero.dataset.lit;
+  });
+  signal.addEventListener('abort', () => {
+    visible = false;
+    cancelAnimationFrame(frameId);
+    resized.disconnect();
+    seen.disconnect();
+    drawn?.close();
   });
   wake();
 }

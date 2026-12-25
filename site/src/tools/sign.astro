@@ -34,62 +34,65 @@
 
 <script>
   import { parse, ref, settle, tell } from '../scripts/ref';
+  import { onPage } from '../scripts/page';
 
-  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-  const [make, sign, restore] = [$<HTMLButtonElement>('make'), $<HTMLButtonElement>('sign'), $<HTMLButtonElement>('restore')];
-  const [words, record] = [$<HTMLTextAreaElement>('words'), $<HTMLTextAreaElement>('record')];
-  const verdict = $('verdict');
-  let keyRecord: unknown;
-  let signed = '';
+  onPage('[data-tool=sign]', (_, signal) => {
+    const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+    const [make, sign, restore] = [$<HTMLButtonElement>('make'), $<HTMLButtonElement>('sign'), $<HTMLButtonElement>('restore')];
+    const [words, record] = [$<HTMLTextAreaElement>('words'), $<HTMLTextAreaElement>('record')];
+    const [verdict, identity, keyJson, made, write, breaking] = ['verdict', 'identity', 'key-record', 'made', 'write', 'break'].map((id) => $(id)) as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
+    let keyRecord: unknown;
+    let signed = '';
 
-  /** Runs what a button does, with the button saying so meanwhile. */
-  const during = async (button: HTMLButtonElement, saying: string, f: () => Promise<void>) => {
-    const label = button.textContent;
-    button.disabled = true;
-    button.textContent = saying;
-    try {
-      await f();
-    } catch (e) {
-      alert((e as Error).message);
-    }
-    button.disabled = false;
-    button.textContent = label;
-  };
+    /** Runs what a button does, with the button saying so meanwhile. */
+    const during = async (button: HTMLButtonElement, saying: string, f: () => Promise<void>) => {
+      const label = button.textContent;
+      button.disabled = true;
+      button.textContent = saying;
+      try {
+        await f();
+      } catch (e) {
+        if (!signal.aborted) alert((e as Error).message);
+      }
+      button.disabled = false;
+      button.textContent = label;
+    };
 
-  make.addEventListener('click', () =>
-    during(make, 'Making the root’s signature…', async () => {
-      const made = await ref('identity', 'Phone');
-      keyRecord = made.keyRecord;
-      $('identity').textContent = made.identity;
-      $('key-record').textContent = JSON.stringify(made.keyRecord, null, 2);
-      $('made').hidden = $('write').hidden = false;
-      $('break').hidden = true;
-    }).then(() => (make.textContent = 'Make another')),
-  );
+    make.addEventListener('click', () =>
+      during(make, 'Making the root’s signature…', async () => {
+        const id = await ref('identity', 'Phone');
+        keyRecord = id.keyRecord;
+        identity.textContent = id.identity;
+        keyJson.textContent = JSON.stringify(id.keyRecord, null, 2);
+        made.hidden = write.hidden = false;
+        breaking.hidden = true;
+      }).then(() => (make.textContent = 'Make another')),
+    );
 
-  const check = async () => {
-    const text = record.value;
-    try {
-      const v = await ref('check', parse(text, 'record'), keyRecord);
-      if (text !== record.value) return;
-      if (v.state === 'valid') tell(verdict, 'valid', 'The seal holds.', `${v.why} The record is ${v.bytes!.toLocaleString('en')} bytes, 888 of them its signature.`);
-      else tell(verdict, 'invalid', 'The seal is broken.', `A relay would refuse this: ${v.why}.`);
-    } catch (e) {
-      tell(verdict, 'invalid', 'The seal is broken.', (e as Error).message);
-    }
-  };
+    const check = async () => {
+      const text = record.value;
+      try {
+        const v = await ref('check', parse(text, 'record'), keyRecord);
+        if (text !== record.value) return;
+        if (v.state === 'valid') tell(verdict, 'valid', 'The seal holds.', `${v.why} The record is ${v.bytes!.toLocaleString('en')} bytes, 888 of them its signature.`);
+        else tell(verdict, 'invalid', 'The seal is broken.', `A relay would refuse this: ${v.why}.`);
+      } catch (e) {
+        tell(verdict, 'invalid', 'The seal is broken.', (e as Error).message);
+      }
+    };
 
-  sign.addEventListener('click', () =>
-    during(sign, 'Signing…', async () => {
-      signed = JSON.stringify(await ref('post', words.value), null, 2);
+    sign.addEventListener('click', () =>
+      during(sign, 'Signing…', async () => {
+        signed = JSON.stringify(await ref('post', words.value), null, 2);
+        record.value = signed;
+        breaking.hidden = false;
+        await check();
+      }),
+    );
+    record.addEventListener('input', settle(() => void check()));
+    restore.addEventListener('click', () => {
       record.value = signed;
-      $('break').hidden = false;
-      await check();
-    }),
-  );
-  record.addEventListener('input', settle(() => void check()));
-  restore.addEventListener('click', () => {
-    record.value = signed;
-    void check();
+      void check();
+    });
   });
 </script>

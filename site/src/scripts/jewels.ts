@@ -6,6 +6,7 @@ import { ra } from '../art/ra';
 import { scarab } from '../art/scarab';
 import { sphinx } from '../art/sphinx';
 import { fit, stage } from './inlay';
+import { onPage } from './page';
 
 const PIECES: Record<string, Art> = { ra, scarab, sphinx };
 
@@ -21,7 +22,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 let pointer: { x: number; y: number } | undefined;
 addEventListener('pointermove', (e) => (pointer = { x: e.clientX, y: e.clientY }), { passive: true });
 
-function light(place: HTMLElement, art: Art) {
+function light(place: HTMLElement, art: Art, signal: AbortSignal) {
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
   place.append(canvas);
@@ -55,23 +56,33 @@ function light(place: HTMLElement, art: Art) {
     if (seen && !document.hidden) wake();
   };
   const wake = () => void (id ||= requestAnimationFrame(draw));
-  new IntersectionObserver(([e]) => {
+  const watch = new IntersectionObserver(([e]) => {
     seen = e!.isIntersecting;
     if (seen) wake();
-  }).observe(place);
-  document.addEventListener('visibilitychange', () => seen && wake());
+  });
+  watch.observe(place);
+  document.addEventListener('visibilitychange', () => seen && wake(), { signal });
+  signal.addEventListener('abort', () => {
+    seen = false;
+    cancelAnimationFrame(id);
+    watch.disconnect();
+    drawn.close();
+  });
 }
 
 // Measuring a piece takes a moment, so each waits until it's nearly in view.
-const soon = new IntersectionObserver(
-  (entries) => {
-    for (const e of entries) {
-      if (!e.isIntersecting) continue;
-      soon.unobserve(e.target);
-      const place = e.target as HTMLElement;
-      light(place, PIECES[place.dataset.art!]!);
-    }
-  },
-  { rootMargin: '500px' },
-);
-for (const place of document.querySelectorAll('.jewel[data-art]')) soon.observe(place);
+onPage('.home main', (main, signal) => {
+  const soon = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        soon.unobserve(e.target);
+        const place = e.target as HTMLElement;
+        light(place, PIECES[place.dataset.art!]!, signal);
+      }
+    },
+    { rootMargin: '500px' },
+  );
+  for (const place of main.querySelectorAll('.jewel[data-art]')) soon.observe(place);
+  signal.addEventListener('abort', () => soon.disconnect());
+});
