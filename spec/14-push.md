@@ -1,6 +1,6 @@
 # 14 Push notifications
 
-**TL;DR:** an app **registers** with a relay the queries it wants to hear of
+An app **registers** with a relay the queries it wants to hear of
 while it isn't running, and where to reach the device. The relay then sends
 what matches as [Web Push](https://www.rfc-editor.org/rfc/rfc8030), encrypted
 to the app: to a browser's push service, or to a **gateway** that its

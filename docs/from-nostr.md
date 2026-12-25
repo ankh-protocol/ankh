@@ -1,6 +1,6 @@
 # Coming from Nostr
 
-**TL;DR:** Nostr terms and their Ankh equivalents. The identity outlives its
+Nostr terms and their Ankh equivalents. The identity outlives its
 keys, and the wire is plain HTTP. Examples: Nostr first.
 
 ## Words

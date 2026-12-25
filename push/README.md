@@ -1,7 +1,7 @@
 # Ankh push gateway
 
-**TL;DR:** [14 §5](../spec/14-push.md#5-gateways): what an app's developer runs
-so that relays can push to its iPhone and Android versions. Relays see a Web
+What an app's developer runs so that relays can push to its iPhone and
+Android versions ([14 §5](../spec/14-push.md#5-gateways)). Relays see a Web
 Push service; it passes what they send on to Apple and Google, and can't read
 it. Node 24, no build step, no database.
 

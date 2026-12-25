@@ -1,6 +1,6 @@
 # Channel message
 
-**TL;DR:** a **channel** is an encrypted request/response pipe between two
+A **channel** is an encrypted request/response pipe between two
 programs (app ↔ signer, app ↔ wallet, client ↔ service), carried as records on
 relays, so neither side needs a public address. One mechanism for every
 **protocol**; remote signers are the first ([below](#remote-signers)).

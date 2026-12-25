@@ -1,6 +1,6 @@
 # Test vectors
 
-**TL;DR:** Deterministic JSON vectors built by `npm run vectors` from
+Deterministic JSON vectors built by `npm run vectors` from
 [`scripts/build-vectors.ts`](../scripts/build-vectors.ts), so any other
 implementation can rebuild the same bytes and check itself against them.
 

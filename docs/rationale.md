@@ -1,6 +1,6 @@
 # Rationale
 
-**TL;DR:** why Ankh is built the way it is. Each section has the decision,
+Why Ankh is built the way it is. Each section has the decision,
 the reasons for it, and the main alternative it turned down. They follow the
 order of the chapters, and the standard kinds come last.
 

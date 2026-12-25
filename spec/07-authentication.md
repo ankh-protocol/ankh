@@ -1,6 +1,6 @@
 # 07 Authentication
 
-**TL;DR:** any HTTP service can know who a request is from, by a signed
+Any HTTP service can know who a request is from, by a signed
 record in its `Authorization` header. The record names the service, lasts at
 most 10 minutes, and may be bound to one request. Relays use it (§7), and so
 can any website or API.

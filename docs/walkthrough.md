@@ -1,6 +1,6 @@
 # A post, end to end
 
-**TL;DR:** Heidi says something, a relay takes it, and Ivy reads and answers
+Heidi says something, a relay takes it, and Ivy reads and answers
 it. That passes through most of the protocol once. Each step says where its
 rules are.
 

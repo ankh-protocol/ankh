@@ -1,6 +1,6 @@
 # 11 Encryption
 
-**TL;DR:** an identity publishes an **encryption key**, X-Wing, which is
+An identity publishes an **encryption key**, X-Wing, which is
 ML-KEM-768 with X25519: opening what's sealed to it takes breaking both. It
 changes the key only if it leaks, and never throws one away. A record can
 hold a **sealed field**, a signed record only one identity can open, or an

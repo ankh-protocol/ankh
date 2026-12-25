@@ -1,6 +1,6 @@
 # 09 Homes
 
-**TL;DR:** an identity names one to three relays as its **homes**. Each holds
+An identity names one to three relays as its **homes**. Each holds
 everything it publishes in public, and takes what's meant for it. So one relay
 that answers is enough to read someone, or reach them. Which relays an app gets
 its feeds from is the app's own setting, and isn't published.

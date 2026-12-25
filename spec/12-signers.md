@@ -1,6 +1,6 @@
 # 12 Signers
 
-**TL;DR:** A **signer** holds an identity's secrets and signs for apps (its
+A **signer** holds an identity's secrets and signs for apps (its
 **clients**). Methods, permissions and errors are the same however it's
 reached: in a browser (§5), by a Unix socket (§6), on Android (§7), or from
 another device (§8).

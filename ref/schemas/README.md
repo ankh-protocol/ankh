@@ -1,6 +1,6 @@
 # Schemas
 
-**TL;DR:** the protocol's own JSON as [JSON Schema](https://json-schema.org/),
+The protocol's own JSON as [JSON Schema](https://json-schema.org/),
 and a relay's HTTP API as [OpenAPI](https://spec.openapis.org/oas/v3.1.1.html),
 for editors, validators and code generators.
 

@@ -1,6 +1,6 @@
 # 10 Spaces
 
-**TL;DR:** a **space** holds records that aren't public. Its owner (an
+A **space** holds records that aren't public. Its owner (an
 identity) lists the members; relays serve the space only to them. It lives on
 whichever relays it names, and any of them enforces it from its records alone.
 

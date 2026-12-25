@@ -1,6 +1,6 @@
 # Feeds and notifications
 
-**TL;DR:** each is one query over the social kinds.
+Each feed is one query over the social kinds.
 
 ## A home feed
 

@@ -1,6 +1,6 @@
 # 13 Encoding and cryptography
 
-**TL;DR:** the bytes under everything else: JSON's one form, hashes and
+The bytes under everything else: JSON's one form, hashes and
 CIDs, algorithms, keys, signatures and timestamps.
 
 ## 1. JSON and canonical form

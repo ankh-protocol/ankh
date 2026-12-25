@@ -1,6 +1,6 @@
 # Shared fields
 
-**TL;DR:** the names, types and indexes that kinds SHOULD use for what many of
+The names, types and indexes that kinds SHOULD use for what many of
 them have, so one query (`{"body.mentions": <me>}`) works across kinds.
 
 ## All of them

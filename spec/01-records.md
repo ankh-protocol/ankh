@@ -1,6 +1,6 @@
 # 01 Records
 
-**TL;DR:** everything on Ankh is a **record**: a signed JSON object, by an
+Everything on Ankh is a **record**: a signed JSON object, by an
 identity, of some kind. It has an **envelope**, the same for every kind, and
 a **body**, whose shape its kind defines. A relay can add **`meta`**: what it
 knows about the record, which nobody signed.

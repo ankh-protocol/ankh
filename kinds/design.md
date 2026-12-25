@@ -1,6 +1,6 @@
 # Designing a kind
 
-**TL;DR:** how kinds SHOULD name, store and index things, so that clients can
+Kinds SHOULD name, store and index things alike, so that clients can
 show kinds they don't know and one query works across many. Relays enforce none
 of it; the kinds defined here follow it. How definitions are written is in
 [02](../spec/02-definitions.md).

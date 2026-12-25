@@ -1,6 +1,6 @@
 # 05 Relays
 
-**TL;DR:** a relay is an HTTPS base URL. `POST` records to it, with the
+A relay is an HTTPS base URL. `POST` records to it, with the
 definitions of their kinds, and `GET` queries ([06](06-queries.md)). JSON everywhere. What
 a relay asks of clients is its own choice ([08](08-policy.md)); what it does isn't (§5).
 

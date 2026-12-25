@@ -1,6 +1,6 @@
 # 08 Relay policy
 
-**TL;DR:** what a relay may choose: whom it lets in, which records it takes,
+What a relay may choose: whom it lets in, which records it takes,
 what it asks for them, how long it keeps them, and its limits. `/info` says
 it beforehand, in the filters queries use. **Challenges** ask for work, or
 whatever a page can ask for, from identities rather than addresses.

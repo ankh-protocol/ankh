@@ -1,6 +1,6 @@
 # Media and emoji
 
-**TL;DR:** a record names files by URL, with their hash, size and dimensions.
+A record names files by URL, with their hash, size and dimensions.
 An image is small enough to load unasked, or its record is invalid; anything
 heavier waits until the reader asks. Custom emoji are files too.
 

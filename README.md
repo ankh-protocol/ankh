@@ -2,7 +2,7 @@
 
 *The protocol formerly known as Nostr.*
 
-**TL;DR:** Nostr, made post-quantum. **An identity is a key that only issues
+Nostr, made post-quantum. **An identity is a key that only issues
 other keys**, so signing keys can be revoked and replaced without the
 identity changing.
 

@@ -1,6 +1,6 @@
 # Ankh relay
 
-**TL;DR:** [05 Relays](../spec/05-relays.md) over HTTP, running
+[05 Relays](../spec/05-relays.md) over HTTP, running
 [`ref/`](../ref/)'s rules on SQLite. Node 24, no extra dependencies, no build
 step.
 

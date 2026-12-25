@@ -1,6 +1,6 @@
 # Room
 
-**TL;DR:** a **room** is a private conversation, of two people or a group of up
+A **room** is a private conversation, of two people or a group of up
 to 64. Its record holds a secret, and goes to each of them once, in a
 [Wrap](wrap.md). From then on, all they say is encrypted under that secret, and
 kept once on the room's relays, which can't tell who is in it.

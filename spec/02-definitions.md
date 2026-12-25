@@ -1,6 +1,6 @@
 # 02 Kind definitions
 
-**TL;DR:** a record's **kind** is the hash of a **definition**: a JSON
+A record's **kind** is the hash of a **definition**: a JSON
 document saying what the kind's records hold, how they're stored, who may read
 and delete them, and what relays index. Anyone can write one, without asking.
 Definitions travel with the records that need them, so relays check and index

@@ -1,6 +1,6 @@
 # Index
 
-**TL;DR:** where everything with a name is defined. Fields that many kinds
+Where everything with a name is defined. Fields that many kinds
 share, such as `mentions`, are in [Shared fields](../kinds/fields.md), and those of a
 file in [Media and emoji](../kinds/media.md).
 

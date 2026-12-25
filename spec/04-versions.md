@@ -1,6 +1,6 @@
 # 04 Versions and deletion
 
-**TL;DR:** an addressable record is edited by publishing another version at
+An addressable record is edited by publishing another version at
 its address, and everyone agrees which is current. Records can expire, and a
 record can delete others, or all that its author ever published.
 

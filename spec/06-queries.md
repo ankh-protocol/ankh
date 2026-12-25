@@ -1,6 +1,6 @@
 # 06 Queries
 
-**TL;DR:** a query is a JSON object with a filter, `where`, modelled on
+A query is a JSON object with a filter, `where`, modelled on
 MongoDB's. The same query is answered once, as a page, or streamed as records
 arrive, or counted. Subqueries join records of different kinds, and includes
 send what a page's records lead to.

@@ -1,6 +1,6 @@
 # Site
 
-**TL;DR:** a static website is a record that names a **manifest** by its CID.
+A static website is a record that names a **manifest** by its CID.
 The manifest lists the site's files: the path, CID, size and type of each.
 The record stays small however large the site is, and one signature covers
 all of it.

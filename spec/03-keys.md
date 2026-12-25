@@ -1,6 +1,6 @@
 # 03 Identities and keys
 
-**TL;DR:** an identity is a DID naming an SLH-DSA **root key**, which never
+An identity is a DID naming an SLH-DSA **root key**, which never
 changes and signs only key records. Each of those issues, changes or revokes
 one signing key, and signing keys sign everything else.
 
