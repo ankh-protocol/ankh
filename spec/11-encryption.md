@@ -1,15 +1,9 @@
 # 11 Encryption
 
-An identity publishes an **encryption key**, X-Wing, which is
-ML-KEM-768 with X25519: opening what's sealed to it takes breaking both. It
-changes the key only if it leaks, and never throws one away. A record can
-hold a **sealed field**, a signed record only one identity can open, or an
-**encrypted field**, a value only its own author can. An **encrypted file** is
-on any server, and opens with a secret in the record that names it.
-
-These are for any kind to use. A [Room](../kinds/room.md) makes private
-conversations of them: a sealed field carries its secret to each member, and
-the box of §2 all they say after.
+What relays and file servers can't read. An identity publishes an
+**encryption key**, and others seal to it what only that identity can open. A
+record can hold a **sealed field**, for one reader, or an **encrypted field**,
+for its own author. An **encrypted file** opens with a secret in a record.
 
 ## 1. Encryption keys
 
