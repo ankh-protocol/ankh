@@ -1,11 +1,10 @@
 /* The tools: a page each, and what they have in common. */
 
-.tool main { max-width: 58rem; margin: 0 auto; padding: 3.5rem var(--gutter) 5rem; }
-.tool h1 { margin: 0; font: 850 clamp(2.5rem, 6vw, 4.2rem)/1.03 var(--slab); letter-spacing: -0.02em; text-wrap: balance; }
+.tool main { display: grid; grid-template-columns: minmax(var(--gutter), 1fr) [text-start] minmax(0, 58rem) [text-end] minmax(var(--gutter), 1fr); padding-bottom: 5rem; }
+.tool main > :not(.title) { grid-column: text; }
 .tool h2 { margin: 0 0 0.6rem; font: 750 1.6rem/1.2 var(--slab); letter-spacing: -0.03em; }
 .tool p { max-width: 42rem; }
 .eyebrow a { color: inherit; }
-.about { margin: 1.1rem 0 0; font-size: 1.2rem; line-height: 1.5; color: var(--fg-soft); }
 .rules { margin-top: 3rem; color: var(--muted); }
 
 .tool-list { margin: 2.8rem 0 0; padding: 0; list-style: none; border-bottom: 2px solid var(--line); }

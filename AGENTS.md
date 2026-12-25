@@ -98,6 +98,9 @@ read those.
 - A tool is an entry in `site/src/tools.ts` and a body, `site/src/tools/<slug>.astro`.
   It calls `ref/`'s own code through `scripts/ref.worker.ts`, never a copy of
   a rule.
+- Links between pages with a sidebar replace `<main>` alone, so nothing around
+  it moves (`scripts/doc.ts`). A script for those pages starts in `onPage`
+  (`scripts/page.ts`), which runs it for each page.
 - A hieroglyph is in `site/src/glyphs.ts` with what it depicts; the font served
   has only those. Say what a sign is truly of, and never invent a translation.
 - The eye and the jewels are shapes in `site/src/art/`, drawn as SVG, then in

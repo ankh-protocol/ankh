@@ -8,7 +8,7 @@
 // - rehypeProse: tables in a scrolling wrapper, section numbers and links on
 //   headings, RFC 2119 key words in small caps.
 // - rehypeChapters: the overview's list of chapters, the Rosetta Stone, and
-//   above each title its page's hieroglyph and the section it's in.
+//   each page's title in a header with its summary and its hieroglyph.
 
 import { relative, sep } from 'node:path';
 import type { Element, ElementContent, Root, RootContent } from 'hast';
@@ -63,7 +63,10 @@ export function rehypeCode() {
       // An example has a head that says what it is (explain/blocks.ts).
       const head = code?.data?.head;
       const label = (lang && LANG_LABELS[lang]) ?? '';
-      parent.children[index] = h('div', { className: head || label ? ['code'] : ['code', 'plain'], dataTone: head?.tone }, [
+      const frame = head || label ? ['code'] : ['code', 'plain'];
+      // What's on a line of its own has its label beside it, not above.
+      if (!toString(node).trim().includes('\n')) frame.push('one');
+      parent.children[index] = h('div', { className: frame, dataTone: head?.tone }, [
         h('div', { className: ['code-head'] }, [
           h('div', { className: ['code-title'] }, head?.children ?? label),
           h('button', { type: 'button', className: ['copy'], ariaLabel: 'Copy code' }, 'Copy'),
@@ -155,7 +158,10 @@ function chapterCards(tree: Root) {
   });
 }
 
-/** Puts a page's hieroglyph, and the part of the site it's in, above its title. */
+/** How many paragraphs go in the title at most: the overview's has two. */
+const LEDE = 2;
+
+/** Puts a page's title, with the part of the site it's in, what it's about and its hieroglyph, in a header. */
 function title(tree: Root, page: Page) {
   const index = tree.children.findIndex((n) => n.type === 'element' && n.tagName === 'h1');
   const h1 = tree.children[index] as Element | undefined;
@@ -166,20 +172,28 @@ function title(tree: Root, page: Page) {
   if (m && text?.type === 'text') text.value = text.value.slice(m[0].length);
   const section = sectionOf(page.path)!.title;
   const [sign, shows] = SIGNS[page.sign];
+  // The paragraphs under the title say what the page is about, and go with it.
+  const rest = tree.children.slice(index + 1);
+  const end = rest.findIndex((n) => n.type === 'element' && n.tagName !== 'p');
+  const lede = rest.slice(0, end < 0 ? rest.length : end).filter((n): n is Element => n.type === 'element');
   tree.children.splice(
     index,
-    1,
+    1 + (end < 0 ? rest.length : end),
     h('header', { className: ['title'] }, [
+      h('div', { className: ['title-text'] }, [
+        h('p', { className: ['eyebrow'] }, m ? `${section}, chapter ${Number(m[1])}` : section),
+        h1,
+        ...lede.slice(0, LEDE),
+      ]),
       h('p', { className: ['title-sign'] }, [h('span', { ariaHidden: 'true' }, sign), h('small', shows)]),
-      h('p', { className: ['eyebrow'] }, m ? `${section}, chapter ${Number(m[1])}` : section),
-      h1,
     ]),
+    ...lede.slice(LEDE),
   );
 }
 
-/** Coming from Nostr has the Rosetta Stone after its first paragraph. */
+/** Coming from Nostr has the Rosetta Stone after its title. */
 function rosettaStone(tree: Root) {
-  const index = tree.children.findIndex((n) => n.type === 'element' && n.tagName === 'p');
+  const index = tree.children.findIndex((n) => n.type === 'element' && n.tagName === 'header');
   tree.children.splice(index + 1, 0, fromHtml(STONE, { fragment: true }).children[0]!);
 }
 
@@ -190,7 +204,7 @@ export function rehypeChapters({ root }: { root: string }) {
     const page = pages.find((p) => p.src === src);
     if (!page) return;
     if (src === 'README.md') chapterCards(tree);
-    if (page.adds === 'stone') rosettaStone(tree);
     title(tree, page);
+    if (page.adds === 'stone') rosettaStone(tree);
   };
 }

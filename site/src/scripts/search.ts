@@ -1,5 +1,4 @@
-// The search box in the top bar, which the site works without (it stays
-// hidden): fetches /search.json the first time it's used, and lists the
+// The search box in the top bar, which is hidden without scripts: fetches /search.json the first time it's used, and lists the
 // sections that have every word typed, those with them in their heading first.
 // "/" or Ctrl+K focuses it; the arrow keys and Enter choose a result.
 
@@ -17,7 +16,6 @@ const input = form?.querySelector('input');
 const list = form?.querySelector<HTMLUListElement>('.search-results');
 
 if (form && input && list) {
-  form.hidden = false;
   let index: Promise<Entry[]> | undefined;
   let results: Entry[] = [];
   let selected = -1;
@@ -153,11 +151,7 @@ if (form && input && list) {
   });
   form.addEventListener('submit', (ev) => {
     ev.preventDefault();
-    const target = results[Math.max(selected, 0)];
-    if (!target || list.hidden) return;
-    close();
-    input.blur();
-    location.href = target.url;
+    if (!list.hidden) list.children[Math.max(selected, 0)]?.querySelector('a')?.click();
   });
   // A result on this page only moves to its section, so close the list.
   list.addEventListener('click', (ev) => {

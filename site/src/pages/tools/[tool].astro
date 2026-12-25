@@ -20,10 +20,12 @@ if (!Body) throw new Error(`src/tools/${tool.slug}.astro: not found`);
 <Base title={tool.title} description={tool.about} look="tool">
   <main>
     <header class="title">
+      <div class="title-text">
+        <p class="eyebrow"><a href="/tools/">Tools</a></p>
+        <h1>{tool.title}</h1>
+        <p>{tool.about}</p>
+      </div>
       <p class="title-sign"><span aria-hidden="true">{SIGNS[tool.sign][0]}</span><small>{SIGNS[tool.sign][1]}</small></p>
-      <p class="eyebrow"><a href="/tools/">Tools</a></p>
-      <h1>{tool.title}</h1>
-      <p class="about">{tool.about}</p>
     </header>
     <Body />
     {tool.rules.length > 0 && <p class="rules">The rules it follows: {tool.rules.map(([name, href], i) => <>{i > 0 && ', '}<a href={href}>{name}</a></>)}</p>}

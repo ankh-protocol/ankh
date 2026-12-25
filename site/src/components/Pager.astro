@@ -2,7 +2,8 @@
 // Links to the pages before and after this one in reading order.
 
 import { getCollection } from 'astro:content';
-import { type Page, pages } from '../site';
+import { SIGNS } from '../glyphs';
+import { chapter, type Page, pages } from '../site';
 
 interface Props {
   page: Page;
@@ -11,8 +12,8 @@ interface Props {
 const i = pages.findIndex((p) => p.path === Astro.props.page.path);
 const titles = new Map((await getCollection('pages')).map((e) => [e.id, e.data.nav ?? e.data.title]));
 const links = [
-  { page: pages[i - 1], rel: 'prev', label: '← Previous' },
-  { page: pages[i + 1], rel: 'next', label: 'Next →' },
+  { page: pages[i - 1], rel: 'prev', label: 'Previous' },
+  { page: pages[i + 1], rel: 'next', label: 'Next' },
 ];
 ---
 
@@ -21,8 +22,9 @@ const links = [
     links.map(({ page, rel, label }) =>
       page ? (
         <a class={rel} href={page.path} rel={rel}>
+          <span class="glyph" aria-hidden="true">{SIGNS[page.sign][0]}</span>
           <span>{label}</span>
-          <strong>{titles.get(page.path)}</strong>
+          <strong>{chapter(titles.get(page.path) ?? page.src)[1]}</strong>
         </a>
       ) : (
         <span />

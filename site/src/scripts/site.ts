@@ -12,15 +12,15 @@ document.querySelector('.theme-toggle')?.addEventListener('click', () => {
   } catch {}
 });
 
-for (const button of document.querySelectorAll<HTMLButtonElement>('.code .copy')) {
-  button.addEventListener('click', async () => {
-    const code = button.closest('.code')!.querySelector('pre code')!;
-    try {
-      await navigator.clipboard.writeText(code.textContent ?? '');
-      button.textContent = 'Copied';
-    } catch {
-      button.textContent = 'Failed';
-    }
-    setTimeout(() => (button.textContent = 'Copy'), 1500);
-  });
-}
+document.addEventListener('click', async (e) => {
+  const button = (e.target as Element).closest<HTMLButtonElement>('.code .copy');
+  if (!button) return;
+  const code = button.closest('.code')!.querySelector('pre code')!;
+  try {
+    await navigator.clipboard.writeText(code.textContent ?? '');
+    button.textContent = 'Copied';
+  } catch {
+    button.textContent = 'Failed';
+  }
+  setTimeout(() => (button.textContent = 'Copy'), 1500);
+});
