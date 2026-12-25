@@ -82,9 +82,36 @@ export function spell(name: string): string[][] {
   return groups;
 }
 
-/** A name in its ring, as HTML. */
+/** Where the font draws each of those signs: its bottom and top, in ems above the baseline. ink.ts checks them against the font. */
+export const EXTENTS: Record<string, readonly [bottom: number, top: number]> = {
+  '𓈙': [-0.074, 0.305], '𓍿': [0.169, 0.405], '𓐍': [-0.083, 0.495], '𓆑': [-0.011, 0.383], '𓅱': [-0.013, 1.001], '𓇌': [0, 1.001],
+  '𓄿': [0, 0.996], '𓃀': [-0.293, 1.001], '𓎡': [0.269, 0.551], '𓂧': [0.078, 0.603], '𓇋': [0, 1.001], '𓎼': [0.241, 0.68],
+  '𓉔': [-0.021, 0.846], '𓆓': [-0.01, 1.002], '𓃭': [-0.004, 0.507], '𓅓': [-0.018, 1.001], '𓈖': [-0.081, 0.115], '𓍯': [-0.019, 1],
+  '𓊪': [-0.024, 0.345], '𓈎': [-0.078, 0.528], '𓂋': [-0.005, 0.281], '𓋴': [-0.244, 1.012], '𓏏': [0.202, 0.466], '𓊃': [-0.037, 0.146],
+};
+/** The middle of the font's line, in ems above the baseline. */
+export const MIDDLE = 0.499;
+/** Between two stacked signs, in ems. */
+export const STACK_GAP = 0.1;
+
+/** A name's groups, each sign with its size in ems, and its bottom and top in ems of that size. None is taller than an em. */
+export const layOut = (name: string) =>
+  spell(name).map((group) =>
+    group.map((sign) => {
+      const [bottom, top] = EXTENTS[sign]!;
+      return { sign, size: group.length > 1 ? 0.75 : Math.min(1, 1 / (top - bottom)), bottom, top };
+    }),
+  );
+
+/** A name in its ring, as HTML. Each sign's line is as tall as the sign (--ink), and it's moved to the middle of it (--rise). */
 export const cartouche = (name: string) =>
-  spell(name).map((g) => `<span>${g.map((s) => `<i>${s}</i>`).join('')}</span>`).join('');
+  layOut(name)
+    .map((group) => {
+      const signs = group.map(({ sign, size, bottom, top }) =>
+        `<i style="font-size:${size.toFixed(3)}em;--ink:${(top - bottom).toFixed(3)};--rise:${((bottom + top) / 2 - MIDDLE).toFixed(3)}em">${sign}</i>`);
+      return `<span style="gap:${STACK_GAP}em">${signs.join('')}</span>`;
+    })
+    .join('');
 
 /** Every sign the font needs. */
 export const ALL_SIGNS = [

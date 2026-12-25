@@ -13,7 +13,7 @@ import { cartouche } from '../glyphs';
 </section>
 
 <script>
-  import { cartouche, spell } from '../glyphs';
+  import { STACK_GAP, cartouche, layOut, spell } from '../glyphs';
   import { onPage } from '../scripts/page';
 
   onPage('[data-tool=cartouche]', () => {
@@ -23,15 +23,18 @@ import { cartouche } from '../glyphs';
 
     document.getElementById('save')!.addEventListener('click', async () => {
       const name = input.value;
-      await document.fonts.load('100px Hieroglyphs', cartouche(name));
+      await document.fonts.load('100px Hieroglyphs', spell(name).flat().join(''));
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d')!;
       const size = 220;
-      const groups = spell(name).map((signs) => {
-        const px = signs.length > 1 ? size * 0.6 : size;
-        ctx.font = `${px}px Hieroglyphs`;
-        return { signs, px, width: Math.max(...signs.map((s) => ctx.measureText(s).width)) };
-      });
+      const groups = layOut(name).map((signs) => ({
+        signs,
+        width: Math.max(...signs.map((s) => {
+          ctx.font = `${s.size * size}px Hieroglyphs`;
+          return ctx.measureText(s.sign).width;
+        })),
+        height: signs.reduce((sum, s) => sum + (s.top - s.bottom) * s.size * size, (signs.length - 1) * STACK_GAP * size),
+      }));
       const gap = 34;
       const inner = groups.reduce((w, g) => w + g.width + gap, -gap);
       const [w, h] = [Math.max(inner, 60) + 260, 400];
@@ -52,13 +55,20 @@ import { cartouche } from '../glyphs';
       ctx.moveTo(w - 30, 62);
       ctx.lineTo(w - 30, h - 62);
       ctx.stroke();
-      ctx.fillStyle = '#b5301a';
+      ctx.fillStyle = ctx.strokeStyle = '#b5301a';
       ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
       let x = 122;
-      for (const { signs, px, width } of groups) {
-        ctx.font = `${px}px Hieroglyphs`;
-        signs.forEach((s, i) => ctx.fillText(s, x + width / 2, h / 2 + (i - (signs.length - 1) / 2) * px * 0.95));
+      for (const { signs, width, height } of groups) {
+        let y = (h - height) / 2;
+        for (const s of signs) {
+          const px = s.size * size;
+          ctx.font = `${px}px Hieroglyphs`;
+          // A hairline round each, as on the page.
+          ctx.lineWidth = px * 0.008;
+          ctx.fillText(s.sign, x + width / 2, y + s.top * px);
+          ctx.strokeText(s.sign, x + width / 2, y + s.top * px);
+          y += (s.top - s.bottom) * px + STACK_GAP * size;
+        }
         x += width + gap;
       }
       const a = document.createElement('a');
