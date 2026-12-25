@@ -79,7 +79,7 @@ goes for redirects too.
 The service MUST refuse a token unless:
 
 1. The record is valid ([01 §8](01-records.md#8-validation)), by the key
-   records it finds (§3.1).
+   record it has (§3.1).
 2. A relay would take a record of its time from its key
    ([03 §8](03-keys.md#8-what-relays-and-clients-do)).
 3. `url` is the service's own base URL, compared as a string. A service
@@ -97,19 +97,49 @@ service's to say.
   only 3 to 5 again. Revocations then take effect as late as that.
 - A service MAY give its own session in exchange for a token.
 
-### 3.1 Finding the key
+### 3.1 Key records
 
-A key record is about 12 KB, too large for a header, so the service looks it
-up on a relay of its choice, by the record's `key`
-([05 §3](05-relays.md#3-keys)). It says which relay when it
-refuses (§5), and a client whose key record isn't there publishes it there.
+A key record is about 12 KB, too large for a header, so a client sends it
+apart, once for each key. When a service refuses a request (§5), it says where
+in `keys`, a base URL. The client publishes the record there as it would to a
+relay ([05 §2](05-relays.md#2-publishing-records)): `POST <keys>/records`, with
+the definition of `key`, and no token.
 
-- The service MUST check the key records itself
-  ([03 §5](03-keys.md#5-checking-a-key-record)).
-- It MAY keep them. It MUST NOT go by ones it got more than 10 minutes ago,
-  unless it's subscribed to their slot, or a revoked key would still sign in.
-- It MUST NOT look on a relay that the request names: anyone could then have
+**A service can take them itself.** It then needs no relay, and makes no
+requests of its own:
+
+- It takes records of kind `key` alone, and answers `refused` to others. It
+  checks and answers as a relay does
+  ([03 §5](03-keys.md#5-checking-a-key-record),
+  [05 §2](05-relays.md#2-publishing-records)).
+- Of the versions it's sent, it MUST go by the current one
+  ([04 §1](04-versions.md#1-addresses-and-versions)). So a revoked key stays
+  revoked, whatever it's sent later.
+- It MAY drop them, as `key-missing` brings them back. It MUST NOT drop one
+  that revokes a key while it has anything of that identity's: whoever has the
+  key could send an older version.
+- When it learns that a key is revoked, it SHOULD end the sessions that the key
+  began.
+
+**Or `keys` is a relay's base URL,** and the service asks that relay by the
+record's `key` ([05 §3](05-relays.md#3-keys)):
+
+- It MUST check what it gets itself, and MUST NOT go by what it got more than
+  10 minutes ago, unless it's subscribed to the key's slot.
+- It MUST NOT ask a relay because the request names it: anyone could then have
   it fetch any URL.
+
+### 3.2 Revoked keys
+
+A service knows that a key is revoked once it's told. So **a client SHOULD send
+each service it signs in to every key record that revokes one of the
+identity's keys**, once, to the same `keys`. It gets them from the signer
+([12 §2.10](12-signers.md#210-key-records)), or from one of the identity's
+homes ([09](09-homes.md)).
+
+Until then, whoever has a stolen key can sign in there as the user, up to the
+key's `until` ([03 §7](03-keys.md#7-changing-and-revoking-keys)). A service with
+more to lose MAY also ask relays of its choice for newer versions.
 
 ## 4. One request
 
@@ -147,26 +177,26 @@ With `request`, a token is good for one request and no other:
 A service that needs a token, or refuses the one it got, answers `401` with
 
 ```http
-WWW-Authenticate: Ankh url="https://api.example.com", relay="https://relay.example.com"
+WWW-Authenticate: Ankh url="https://api.example.com", keys="https://api.example.com/ankh"
 ```
 
 | Parameter | Sent | Meaning |
 | --- | --- | --- |
 | `url` | always | What to put in `url` |
-| `relay` | always | Where it looks for key records (§3.1), by base URL |
+| `keys` | always | Where to send key records (§3.1), a base URL |
 | `bind` | if needed | `"request"`: the token must have `request` (§4) |
 | `error` | when it applies | `key-missing`, `key-revoked` or `key-expired`, as in [05 §1.6](05-relays.md#16-errors) |
 | `key` | with `key-missing` | The record's `key` |
 
 - **A client MUST check that the URL it requested is under `url`** (§2)
   before signing. Otherwise a service could get a token for another.
-- On `key-missing`, the client publishes the key record to `relay`
-  ([05 §2](05-relays.md#2-publishing-records)), and sends the request
-  again.
+- On `key-missing`, the client sends the key record to `keys` (§3.1), and the
+  request again. On `key-expired`, it does so if it has a later version of the
+  key record than it sent there.
 - Clients ignore parameters they don't know, and refuse a `bind` they don't
   know.
 - An identity that isn't allowed what it asks gets `403`.
-- If the service can't reach its relay, `503`.
+- If `keys` is a relay that the service can't reach, `503`.
 - Relays answer in their own way (§7).
 
 **CORS:** a service for web pages of other origins allows the

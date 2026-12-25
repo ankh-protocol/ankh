@@ -1017,15 +1017,40 @@ and NIP-98 for the rest.
   make another kind. Every service must check it, or a client that bound a
   token would be no safer.
 - A Nostr event carries its key. Here the service needs a ~12 KB key record,
-  so it names a relay where it looks. A relay named by the client would let
-  anyone make the service fetch any URL. Sending the key record to the service
-  would need an endpoint on each, and would leave it not hearing of
-  revocations.
+  more than many servers take in headers, so it's sent apart, once.
 - The refusal says it all in `WWW-Authenticate`, as services have error bodies
   of their own. Clients check `url` against the URL they asked, or one service
   could get a token for another.
 - Signers and limited keys go by `url`: leave to sign any `auth` record is
   leave to sign in everywhere.
+
+**A service can take key records itself, and never ask a relay**
+([07 §3.1](../spec/07-authentication.md#31-key-records)).
+
+- A key record proves itself, as the root that signed it is in the identity. So
+  it doesn't matter who brings it, and a website needs no more than one
+  endpoint, a table and a check of signatures.
+- The endpoint is a relay's own, `POST /records`. So a service that has a relay
+  can name that instead, and clients do the same either way.
+- **A revocation is a version of the key record,** so it's sent the same way.
+  The client brings it, as a user whose key was stolen signs in with another.
+- Signers give key records, or a website's page would have to ask a relay for
+  its user's.
+
+The cost: a stolen key works at a service until the user next signs in there, or
+its `until`. Passwords, passkeys and SSH keys are no better, and most have no
+`until`.
+
+Rejected:
+
+- Every service looking on a relay it chose. It would depend on one, which may
+  be down or refuse the user, and would hear only of what reached that one.
+- Every service asking the user's homes. It would have to fetch URLs that users
+  give it, and do without when they don't answer, and whoever has an unlimited
+  key can name other homes.
+- A relay named by the client: a thief would name one that hasn't heard.
+- Relays signing that a key isn't revoked: services would have to choose which
+  relays to believe.
 
 **The token leaves out what can be worked out, and has the signature apart.**
 

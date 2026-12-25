@@ -226,6 +226,11 @@ Publish a new version, keeping `allow` and whatever else still holds.
 | **Retire** one no longer used, with no sign of a leak | `until` now |
 | **Revoke** one that may have leaked, or if unsure | `revoked` `compromised` |
 
+**A signing key SHOULD have an `until`,** such as 90 days away, renewed before
+then. Whoever hasn't heard that a key was revoked still goes by it, such as a
+service the user signed in to ([07 §3.2](07-authentication.md#32-revoked-keys)),
+and `until` is what ends that. Without one, nothing does.
+
 **Revocation is permanent:**
 
 - `revoked` is a `ratchet`: a version with it is current rather than any

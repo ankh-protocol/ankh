@@ -42,6 +42,7 @@ Requests and responses are messages (§2.1):
 | `decrypt` | `identity`, `record`, `definitions` | the record, decrypted | unless allowed (§3) |
 | `issue` | `identity`, `publicKey`, `allow?`, `definitions?`, `name?`, `until?` | a key record | always; optional |
 | `revoke` | `identity`, `publicKey`, `allow?` | a key record | always; optional |
+| `key-records` | `identity` | an array of key records | never |
 | `nostr-key` | `identity` | a Nostr public key, hex | unless allowed (§3); optional |
 | `nostr-sign` | `identity`, `event` | the signed event | unless allowed (§3); optional |
 | `nostr-encrypt` | `identity`, `publicKey`, `plaintext` | a NIP-44 payload | unless allowed (§3); optional |
@@ -335,6 +336,19 @@ The Nostr key proves nothing on Ankh: no record is signed with it, and that a
 signer has both doesn't show others that they're one person's. A client MUST
 NOT publish that they are unless the user asks it to.
 
+### 2.10 `key-records`
+
+Gives the current versions, as far as the signer knows, of the key records
+([03 §4](03-keys.md#4-key-records)) of:
+
+- each key it may sign with for the client;
+- each of the identity's keys that is revoked.
+
+So a client can sign in to a service
+([07 §3.1](07-authentication.md#31-key-records)) without asking any relay. A
+signer SHOULD look on the identity's homes ([09](09-homes.md)) now and then for
+revocations made elsewhere.
+
 ## 3. Permissions
 
 | Permission | Allows, without asking |
@@ -418,6 +432,7 @@ interface AnkhSigner {
   sign(record: RecordTemplate, definitions: KindDefinition[]): Promise<AnkhRecord>
   decrypt(record: AnkhRecord, definitions: KindDefinition[]): Promise<PlainRecord>
   derive(info: string): Promise<string>
+  keyRecords(): Promise<AnkhRecord[]>
   issue?(params: { publicKey: string; allow?: Filter[]; definitions?: KindDefinition[]; name?: string; until?: string }): Promise<AnkhRecord>
   revoke?(params: { publicKey: string; allow?: Filter[] }): Promise<AnkhRecord>
 }

@@ -3,12 +3,14 @@
 
 import type { Signer } from './algs.ts';
 import { AnkhError, b64u, canonical, cidOf, isObject, rawCid, timestamp, utf8 } from './codec.ts';
-import { acceptsRecord, resolveKey } from './keys.ts';
-import { AUTH_KIND, KEY_KIND } from './kinds.ts';
-import { checkEnvelope, createRecord, isSigned, type AnkhRecord, type Body } from './record.ts';
+import { acceptsRecord, keyRecordIsValid, resolveKey } from './keys.ts';
+import { AUTH_KIND, KEY_DEFINITION, KEY_KIND } from './kinds.ts';
+import { readPublishRequest } from './publish.ts';
+import { checkEnvelope, createRecord, isSigned, timeOf, type AnkhRecord, type Body } from './record.ts';
 import { formatAddress } from './address.ts';
 import { validateRecord } from './validate.ts';
-import { MAX_FUTURE_MS, type Store } from './store.ts';
+import { isAhead } from './backend.ts';
+import { MAX_FUTURE_MS, type PutResult, type Store } from './store.ts';
 import type { Challenge } from './challenge.ts';
 
 /** How long an auth record lasts unless asked otherwise: the most its kind allows, ten minutes (07 §1). */
@@ -85,7 +87,7 @@ export interface RequestLine {
 /**
  * Check the Authorization header of a request to the service at `url`, its
  * base URL (07 §3): undefined for a request without the header. `keyRecords`
- * are those the service found for the key an author names. If the result has
+ * are those the service has for the key an author names, as `ServiceKeys` does. If the result has
  * a `request`, the caller must check the body too, with `checkBoundBody`,
  * before acting on it.
  */
@@ -133,6 +135,44 @@ export function checkBoundBody(bound: BoundRequest, body: Uint8Array): boolean {
 }
 
 /**
+ * The key records of a service that takes them itself (07 §3.1), which asks no
+ * relay: the current version of each it was sent, so a revocation stays. This
+ * one drops nothing.
+ */
+export class ServiceKeys {
+  private readonly current = new Map<string, AnkhRecord>();
+  private readonly now: () => number;
+
+  constructor(now: () => number = Date.now) {
+    this.now = now;
+  }
+
+  /** Take the body of a `POST /records`. Throws for one that is `invalid` or `unsupported`, as `readPublishRequest` does. */
+  receive(body: unknown): { id: string; result: PutResult } {
+    const { record: e } = readPublishRequest(body);
+    return { id: e.id, result: this.take(e) };
+  }
+
+  private take(e: AnkhRecord): PutResult {
+    if (e.kind !== KEY_KIND) return { ok: false, code: 'refused', message: 'only key records are taken here' };
+    if (!keyRecordIsValid(e)) return { ok: false, code: 'invalid', message: 'the key record is not signed by its author\'s root' };
+    if (timeOf(e) > timestamp(this.now() + MAX_FUTURE_MS)) return { ok: false, code: 'future', message: 'the record is dated more than ten minutes from now' };
+    const address = formatAddress(e.author, KEY_KIND, e.slot!);
+    const before = this.current.get(address);
+    if (before?.id === e.id) return { ok: true, duplicate: true };
+    if (before && isAhead(before, e, KEY_DEFINITION)) return { ok: true, current: before.id };
+    this.current.set(address, e);
+    return { ok: true, ...(before && !(e.prev ?? []).includes(before.id) ? { overwrote: before.id } : {}) };
+  }
+
+  /** The key records it has for the key an author names, for `checkToken`. */
+  keyRecords = (author: string, key: string): AnkhRecord[] => {
+    const e = this.current.get(formatAddress(author, KEY_KIND, key));
+    return e ? [e] : [];
+  };
+}
+
+/**
  * Check the Authorization header of a request to the relay at `url`, against
  * the key records `store` holds (07 §7), as `checkToken` does. Then the
  * store's gate may challenge its author (08 §2), from `address`.
@@ -147,7 +187,8 @@ export function checkAuth(header: string | undefined, store: Store, url: string,
 /** What a service says in `WWW-Authenticate` when it refuses a request (07 §5). */
 export interface AuthChallenge {
   url: string;
-  relay: string;
+  /** Where to send key records (07 §3.1), a base URL. */
+  keys: string;
   bind?: 'request';
   error?: 'key-missing' | 'key-revoked' | 'key-expired';
   key?: string;
@@ -155,7 +196,7 @@ export interface AuthChallenge {
 
 /** The `WWW-Authenticate` header of a service's refusal (07 §5). */
 export function authenticateHeader(c: AuthChallenge): string {
-  const params = (['url', 'relay', 'bind', 'error', 'key'] as const).filter((k) => c[k] !== undefined);
+  const params = (['url', 'keys', 'bind', 'error', 'key'] as const).filter((k) => c[k] !== undefined);
   return `Ankh ${params.map((k) => `${k}="${c[k]}"`).join(', ')}`;
 }
 

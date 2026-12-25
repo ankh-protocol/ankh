@@ -6,12 +6,12 @@ import { didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keyTypeNa
 import { b64u, canonical, cidOf, cidType, concat, hex, isCid, isTimestamp, isWellFormedCid, varint } from '../src/codec.ts';
 import { hllAdd, hllCount, hllDecode, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
 import { errorResponse, parseQueryString, publishResponse, queryTarget } from '../src/http.ts';
-import { authHeader, authToken, checkAuth, checkBoundBody, checkToken, parseAuthToken } from '../src/auth.ts';
+import { authHeader, authToken, checkAuth, checkBoundBody, checkToken, parseAuthToken, ServiceKeys } from '../src/auth.ts';
 import { resolveKey } from '../src/keys.ts';
 import { compilePattern } from '../src/iregexp.ts';
 import { derivationKey, deriveSecret, nostrKeyPair } from '../src/derive.ts';
 import { publishRequest } from '../src/publish.ts';
-import { checkDefinition, definitionBytes, kindOf, kinds, type Definition } from '../src/kinds.ts';
+import { ALL_DEFINITIONS, checkDefinition, definitionBytes, kindOf, kinds, type Definition } from '../src/kinds.ts';
 import { validateRecord } from '../src/validate.ts';
 import { facetsOf, facetText, type Facet } from '../src/facets.ts';
 import { readInfo } from '../src/info.ts';
@@ -194,6 +194,17 @@ test('auth vectors: tokens, and what a service makes of each request (12)', () =
     const body = new TextEncoder().encode(c.body ?? '');
     const got = !r.ok ? { error: r.code } : r.request && !checkBoundBody(r.request, body) ? { error: 'auth-required' } : { author: r.author };
     assert.deepEqual(got, c.expected, c.name);
+  }
+  const now = Date.parse(v.now);
+  const service = new ServiceKeys(() => now);
+  for (const c of v.steps) {
+    if (c.record) {
+      const { id, result } = service.receive(publishRequest(c.record, (k) => Object.values(ALL_DEFINITIONS).find((d) => kindOf(d) === k)));
+      assert.deepEqual(publishResponse(id, result), c.expected, c.name);
+      continue;
+    }
+    const r = checkToken(c.authorization, { url: v.url, now, request: { method: c.method, target: c.target }, keyRecords: service.keyRecords })!;
+    assert.deepEqual(r.ok ? { author: r.author } : { error: r.code, ...(r.code === 'key-missing' ? { key: r.key } : {}) }, c.expected, c.name);
   }
 });
 

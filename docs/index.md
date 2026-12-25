@@ -294,6 +294,7 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `derive` | Gives a secret of the app's own | [12 §2.6](../spec/12-signers.md#26-derive) |
 | `disconnect` | Lets go of an identity | [12 §2.4](../spec/12-signers.md#24-disconnect) |
 | `issue` | Makes a key | [12 §2.7](../spec/12-signers.md#27-issue-and-revoke) |
+| `key-records` | Gives the records of the identity's keys | [12 §2.10](../spec/12-signers.md#210-key-records) |
 | `nostr-decrypt` | Decrypts by NIP-44 | [12 §2.9](../spec/12-signers.md#29-nostr) |
 | `nostr-encrypt` | Encrypts by NIP-44 | [12 §2.9](../spec/12-signers.md#29-nostr) |
 | `nostr-key` | Gives the identity's Nostr key | [12 §2.9](../spec/12-signers.md#29-nostr) |

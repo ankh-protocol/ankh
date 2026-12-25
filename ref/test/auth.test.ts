@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { authenticateHeader, authHeader, authToken, bindRequest, checkAuth, checkBoundBody, checkToken, createAuth, isUnder } from '../src/auth.ts';
+import { authenticateHeader, authHeader, authToken, bindRequest, checkAuth, checkBoundBody, checkToken, createAuth, isUnder, ServiceKeys } from '../src/auth.ts';
+import { ALL_DEFINITIONS, kindOf } from '../src/kinds.ts';
+import { publishRequest } from '../src/publish.ts';
+import type { AnkhRecord } from '../src/record.ts';
 import { makeIdentity, storeWith, T0 } from './helpers.ts';
 
 const gus = makeIdentity('auth/gus');
@@ -81,8 +84,42 @@ test('any service checks a token with the key records it finds, and one bound to
   assert.ok(!missing.ok && missing.code === 'key-missing' && missing.key === auth.key);
 });
 
+test('a service takes key records itself, revocations among them, and goes by the current version (07 §3.1, §3.2)', () => {
+  const now = T0 + 1_000_000;
+  const url = 'https://api.example.com';
+  const keys = new ServiceKeys(() => now);
+  const send = (e: AnkhRecord) => keys.receive(publishRequest(e, (k) => Object.values(ALL_DEFINITIONS).find((d) => kindOf(d) === k))).result;
+  const signIn = (n: number) => {
+    const r = checkToken(authHeader(createAuth({ author: gus.identity, signer: gus.signing(n), url, now })), { url, now, request: LINE, keyRecords: keys.keyRecords })!;
+    return r.ok ? r.author : r.code;
+  };
+  const issued = gus.issue(0);
+  assert.equal(signIn(0), 'key-missing');
+  assert.deepEqual(send(issued), { ok: true });
+  assert.deepEqual(send(issued), { ok: true, duplicate: true });
+  assert.equal(signIn(0), gus.identity);
+
+  const revoked = gus.issue(0, { at: 1_000, prev: issued, revoked: 'compromised' });
+  assert.deepEqual(send(revoked), { ok: true });
+  assert.equal(signIn(0), 'key-revoked');
+  assert.deepEqual(send(issued), { ok: true, current: revoked.id }, 'an older version changes nothing');
+  assert.equal(signIn(0), 'key-revoked');
+  const renewed = gus.issue(0, { at: 2_000, prev: issued });
+  assert.deepEqual(send(renewed), { ok: true, current: revoked.id }, 'nor does a later one that does not revoke');
+  assert.equal(signIn(0), 'key-revoked');
+  assert.equal(signIn(1), 'key-missing', 'other keys are apart');
+
+  const future = send(gus.issue(1, { at: 1_000_000 + 600_001 }));
+  assert.ok(!future.ok && future.code === 'future');
+  const forged = send({ ...gus.issue(1), sig: issued.sig } as AnkhRecord);
+  assert.ok(!forged.ok && forged.code === 'invalid');
+  const auth = createAuth({ author: gus.identity, signer: gus.signing(0), url, now });
+  const other = send(auth);
+  assert.ok(!other.ok && other.code === 'refused');
+});
+
 test('what a refusal says, and which URLs a client may send a token to (07 §2, §5)', () => {
-  assert.equal(authenticateHeader({ url: 'https://api.example.com', relay: RELAY, bind: 'request' }), 'Ankh url="https://api.example.com", relay="https://relay.example.com", bind="request"');
+  assert.equal(authenticateHeader({ url: 'https://api.example.com', keys: 'https://api.example.com/ankh', bind: 'request' }), 'Ankh url="https://api.example.com", keys="https://api.example.com/ankh", bind="request"');
   const url = 'https://example.com/api';
   for (const u of [url, `${url}/x`, `${url}?x`]) assert.ok(isUnder(u, url), u);
   for (const u of ['https://example.com/apis', 'https://example.com', 'https://example.com.evil.example/api', 'http://example.com/api/x']) assert.ok(!isUnder(u, url), u);

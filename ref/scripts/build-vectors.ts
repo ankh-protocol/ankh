@@ -9,7 +9,7 @@ import { facetsOf, facetText } from '../src/facets.ts';
 import { encodeManifest, parseManifest, parseRedirects, REDIRECTS_PATH, resolveSitePath, type Manifest } from '../src/sites.ts';
 import { hllAdd, hllCount, hllEncode, hllEstimate, hllHash, hllNew, hllOf } from '../src/hll.ts';
 import { errorResponse, percentEncode, publishResponse, queryTarget } from '../src/http.ts';
-import { authHeader, authToken, bindRequest, checkAuth, checkBoundBody, checkToken, createAuth } from '../src/auth.ts';
+import { authHeader, authToken, bindRequest, checkAuth, checkBoundBody, checkToken, createAuth, ServiceKeys } from '../src/auth.ts';
 import { resolveKey } from '../src/keys.ts';
 import {
   AUTH_KIND,
@@ -1864,9 +1864,37 @@ function authVectors(keyRecords: AnkhRecord[]) {
     const expected = !r.ok ? { error: r.code } : r.request && !checkBoundBody(r.request, utf8(body ?? '')) ? { error: 'auth-required' } : { author: r.author };
     return { name, method, target, ...(body === undefined ? {} : { body }), authorization, expected };
   };
+  // A service that takes key records itself (07 §3.1).
+  const service = new ServiceKeys(() => now);
+  const post = (name: string, record: AnkhRecord) => {
+    const { id, result } = service.receive(publishRequest(record, (k) => Object.values(ALL_DEFINITIONS).find((d) => kindOf(d) === k)));
+    return { name, record, expected: publishResponse(id, result) };
+  };
+  const signIn = (name: string, n: number) => {
+    const authorization = authHeader(auth({ signer: ivy.signing(n) }));
+    const r = checkToken(authorization, { url, now, request: { method: 'GET', target: '/account' }, keyRecords: service.keyRecords })!;
+    return { name, method: 'GET', target: '/account', authorization, expected: r.ok ? { author: r.author } : { error: r.code, ...(r.code === 'key-missing' ? { key: r.key } : {}) } };
+  };
+  const issued = ivy.issue(0);
+  const revoked = ivy.issue(0, { at: 1_000, prev: issued, revoked: 'compromised' });
+  const steps = [
+    signIn('a key the service has not been sent', 0),
+    post('its key record', issued),
+    post('the same again', issued),
+    signIn('the key, now that the service has it', 0),
+    signIn('the user\'s next key', 1),
+    post('the next key\'s record', ivy.issue(1)),
+    post('the revocation of the first', revoked),
+    signIn('the next key, now that the service has it', 1),
+    signIn('the revoked key', 0),
+    post('the revoked key\'s record from before', issued),
+    post('a later version that doesn\'t revoke it', ivy.issue(0, { at: 2_000, prev: issued })),
+    signIn('the revoked key, still', 0),
+    post('a record of another kind', plain),
+  ];
   return {
     description:
-      'Authentication to any HTTP service (12). In tokens, auth records and the token each makes (07 §2). In requests, requests to the service at url, at the time now, each with its method, what follows url in its URL, its body if it has one and its Authorization header; and who it is from, or the error it is refused with, by the key records in keys.json (07 §3, §4).',
+      'Authentication to any HTTP service (12). In tokens, auth records and the token each makes (07 §2). In requests, requests to the service at url, at the time now, each with its method, what follows url in its URL, its body if it has one and its Authorization header; and who it is from, or the error it is refused with, by the key records in keys.json (07 §3, §4). In steps, what is sent in order to a service at the same url that takes key records itself, and has none to begin with (07 §3.1): a record published to it, with the definition of its kind, and what it answers; or a request, as in requests.',
     url,
     now: timestamp(now),
     tokens: [
@@ -1901,6 +1929,7 @@ function authVectors(keyRecords: AnkhRecord[]) {
       request('the whole record\'s JSON, without a dot', `Ankh ${b64u.encode(utf8(canonical({ ...plain })))}`),
       request('another scheme', 'Bearer abc'),
     ],
+    steps,
   };
 }
 
