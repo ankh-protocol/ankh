@@ -69,6 +69,6 @@ document.addEventListener('astro:before-swap', (event) => {
     } else document.getElementById('content')!.replaceChildren(...next.getElementById('content')!.childNodes);
     (document.getElementById('menu-toggle') as HTMLInputElement).checked = false;
     const list = document.querySelector<HTMLElement>('.sidebar');
-    if (list) reveal(list, list.querySelector<HTMLElement>(`[${CURRENT}]`), !same);
+    if (list) reveal(list, list.querySelector<HTMLElement>(`[${CURRENT}='page']`), !same);
   };
 });

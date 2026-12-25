@@ -65,7 +65,7 @@ const fonts = [
     <a class="skip" href="#content">Skip to the page</a>
     <input type="checkbox" id="menu-toggle" hidden />
     <header class="topbar">
-      <label for="menu-toggle" class="icon-button menu-button" aria-label="Contents" set:html={ICONS.menu} />
+      <label for="menu-toggle" class="icon-button menu-button" aria-label="Menu" set:html={ICONS.menu} />
       <a class="brand" href="/" aria-label={TITLE}><Fragment set:html={ANKH} /><span>{NAME}</span></a>
       <nav class="sections" aria-label="Sections">
         {SECTIONS.map((s) => <a href={s.href} aria-current={s === here ? 'true' : undefined}>{s.name}</a>)}

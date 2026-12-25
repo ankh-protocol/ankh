@@ -9,7 +9,7 @@ const CURRENT = 'aria-current';
 // The page that's open is in the mobile menu too, and closes it.
 onPage('.sidebar', (sidebar, signal) => {
   sidebar.addEventListener('click', (e) => {
-    if ((e.target as Element).closest(`a[${CURRENT}]`)) (document.getElementById('menu-toggle') as HTMLInputElement).checked = false;
+    if ((e.target as Element).closest(`a[${CURRENT}='page']`)) (document.getElementById('menu-toggle') as HTMLInputElement).checked = false;
   }, { signal });
 });
 

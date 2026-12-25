@@ -226,6 +226,7 @@ th code { text-transform: none; letter-spacing: 0; }
 .sidebar a[aria-current='page'] :is(.glyph, .num) { color: inherit; }
 .sidebar li.part { margin: 2.2rem 0 0.7rem; padding: 0 0.75rem; font: 700 1rem/1.3 var(--slab); color: var(--fg); }
 .sidebar li.part:first-child { margin-top: 0; }
+.sidebar .menu-sections { display: none; }
 
 .doc main {
   display: grid;
@@ -627,6 +628,12 @@ hr { border: none; border-top: 1px solid var(--line); margin: 2.5rem 0; }
     padding: 1rem 0.5rem 3rem;
   }
   #menu-toggle:checked ~ #content .sidebar { display: block; }
+  /* Where there's a menu, the sections are at its top instead of in the bar. */
+  .doc .sections { display: none; }
+  .doc .brand { margin-right: auto; }
+  .sidebar .menu-sections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; margin: 0 0.75rem 1.4rem; }
+  .sidebar .menu-sections a { display: grid; grid-template-columns: none; place-items: center; min-height: 2.75rem; background: var(--panel); color: var(--fg); font-weight: 600; }
+  .sidebar .menu-sections a[aria-current] { background: var(--accent); color: var(--on-accent); }
   .title { min-height: 0; padding: 2.2rem 0 2.8rem; }
   .title-text { padding-right: 0; }
   .title .title-sign { position: relative; grid-row: auto; justify-self: start; width: auto; margin: 0 0 1.2rem; }
@@ -645,7 +652,7 @@ hr { border: none; border-top: 1px solid var(--line); margin: 2.5rem 0; }
 }
 
 @media (max-width: 480px) {
-  .brand span { display: none; }
+  body:not(.doc) .brand span { display: none; }
   .sections a { font-size: 0.95rem; padding: 0.35rem 0.42rem; }
   .pager { grid-template-columns: 1fr; }
   .pager a.next { grid-column: 1; }

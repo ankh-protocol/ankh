@@ -1,8 +1,10 @@
 ---
-// The contents of a section: its pages in reading order, under the headings of its parts.
+// The contents of a section: its pages in reading order, under the headings of its
+// parts. On a narrow screen it's the menu, and begins with the site's sections,
+// which the top bar has no room for.
 
 import { getCollection } from 'astro:content';
-import { type Page, sectionOf } from '../site';
+import { type Page, sectionOf, SECTIONS } from '../site';
 import SidebarLink from './SidebarLink.astro';
 
 interface Props {
@@ -10,13 +12,16 @@ interface Props {
 }
 
 const { active } = Astro.props;
-const { contents } = sectionOf(active.path)!;
+const here = sectionOf(active.path)!;
 const titles = new Map((await getCollection('pages')).map((e) => [e.id, e.data.nav ?? e.data.title]));
 ---
 
+<ul class="menu-sections" aria-label="Sections">
+  {SECTIONS.map((s) => <li><a href={s.href} aria-current={s === here ? 'true' : undefined}>{s.name}</a></li>)}
+</ul>
 <ul>
   {
-    contents.map((p) =>
+    here.contents.map((p) =>
       'part' in p ? <li class="part">{p.part}</li> : <SidebarLink page={p} title={titles.get(p.path) ?? p.src} active={active} />,
     )
   }
