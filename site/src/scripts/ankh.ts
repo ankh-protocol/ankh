@@ -1,27 +1,35 @@
-// The homepage's ankh: polished gold, turning a little, with the sun behind its
-// loop. The realms that come out of that light are in scripts/realms.ts, drawn
-// first on a picture of their own; the ankh is over it, and has it in its gold.
-// It begins in the dark, and then the light breaks out. Without WebGL the page
-// keeps its SVG.
+// The homepage's ankh: cut in gold, turning a little, and lit from the pointer.
+// Its loop is a door, and what comes out of it, realm after realm, is in
+// scripts/realms.ts. Without WebGL the page keeps its SVG.
 
 import { FORM, VIEW } from '../art/ankh';
-import { fit, program, stage } from './inlay';
-import { LIGHT, REALMS } from './realms';
+import { CARVED } from '../glyphs';
+import { goldwork } from './goldwork';
+import { fit, stage } from './inlay';
+import { REALMS } from './realms';
 
 const { loop, arms, stem, deep, bevel, boss } = FORM;
 const f = (x: number) => x.toFixed(4);
 
 const FRAGMENT = `
-uniform sampler2D uScene;
 uniform vec2 uSize;     // the canvas, in its own pixels
 uniform vec3 uFrame;    // where the ankh's middle is on it, and the pixels in a unit
-uniform vec2 uPointer;  // where the pointer's light is, in units
+uniform vec2 uPointer;  // where the pointer is, in units
 uniform vec2 uTurn;     // how the ankh is turned
-uniform float uRise;    // how much of the light there is
-uniform float uBurst;   // seconds since it last broke out
-${LIGHT}
+uniform float uDoors;    // how many realms have come, and how far the next has
+uniform float uRise;     // how much of the light there is
+uniform float uBurst;    // seconds since it last broke out
+uniform sampler2D uRelief, uStones;
+float gPixel;           // a pixel, in the units of whatever is being painted
+vec4 work(vec2 p, float lod) {
+  vec2 uv = vec2(p.x - (${f(VIEW.x)}), ${f(-VIEW.y)} - p.y) / vec2(${f(VIEW.w)}, ${f(VIEW.h)});
+  return vec4(textureLod(uStones, uv, lod).rgb, textureLod(uRelief, uv, lod).r);
+}
+${REALMS}
+
 mat2 spin(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
-vec3 scene(vec2 uv, float lod) { return light(textureLod(uScene, uv, lod).rgb); }
+
+/* The ankh */
 
 /** How far a point is from the outline of the loop. */
 float drop(vec2 p) {
@@ -42,25 +50,37 @@ float limb(float along, float across, float z, float from, float to, float len) 
   float t = clamp(along / len, 0., 1.);
   return max(max(bar(across, z, mix(from, to, t * t)), bar(along, z, len)), -along - .02);
 }
+/** The nearer of two, run together where they meet as if they'd been cast in one. */
+float fuse(float a, float b, float k) { float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
 float form(vec3 p) {
   float d = bar(drop(p.xy), p.z, ${f(loop.wide)} * (.72 + .28 * smoothstep(.1, .7, p.y)));
   float y = p.y - ${f(arms.y)};
-  d = min(d, limb(abs(p.x), y, p.z, ${f(arms.from)}, ${f(arms.to)}, ${f(arms.long)}));
-  d = min(d, limb(-y, p.x, p.z, ${f(stem.from)}, ${f(stem.to)}, ${f(stem.long)}));
-  // A plain round over the crossing, where all of them meet.
-  return min(d, bar(length(vec2(p.x, y)), p.z, ${f(boss)}) - .012);
+  d = fuse(d, limb(abs(p.x), y, p.z, ${f(arms.from)}, ${f(arms.to)}, ${f(arms.long)}), .008);
+  d = fuse(d, limb(-y, p.x, p.z, ${f(stem.from)}, ${f(stem.to)}, ${f(stem.long)}), .008);
+  // A sun over the crossing, where all of them meet: a round stone in a setting.
+  float across = length(vec2(p.x, y));
+  float setting = bar(across, p.z, ${f(boss)} + .0) - .012;
+  float sun = (length(vec3(p.x, y, p.z * .62)) - ${f(boss * 0.86)}) * .8;
+  return min(d, min(setting, sun));
 }
-/** What the gold has to reflect: soft lamps in a dark room, and the realm it's in. */
-vec3 studio(vec3 r, vec2 uv) {
-  float a = atan(r.x, r.z), lamp = a - (-.85 + uPointer.x * .4);
-  vec3 c = vec3(.02) + vec3(.40) * pow(smoothstep(-.2, 1., r.y), 2.);
-  c += vec3(2.7, 2.5, 2.2) * smoothstep(.34, .16, abs(lamp)) * smoothstep(-.8, .1, r.y);
-  c += vec3(2.1, 1.9, 1.6) * smoothstep(.52, .70, r.y + uPointer.y * .12) * smoothstep(1., .8, r.y);
-  c += vec3(1.) * smoothstep(.12, .04, abs(a - 1.05)) * smoothstep(-.5, .3, r.y);
-  return c + scene(clamp(uv + r.xy * vec2(.30, .36), .03, .97), 4.) * .32;
+/** What the gold has to reflect: a dark studio with hard-edged lamps, and the realm it's in. */
+vec3 studio(vec3 r, vec3 glow) {
+  vec3 c = vec3(.012) + vec3(.42) * pow(smoothstep(-.2, 1., r.y), 2.) + vec3(.34, .22, .16) * smoothstep(-.35, -.95, r.y);
+  float a = atan(r.x, r.z);
+  float lamp = a - (-.85 + uPointer.x * .4);
+  c += vec3(3.2) * smoothstep(.27, .22, abs(lamp)) * smoothstep(-.75, -.1, r.y);
+  c += vec3(.75) * exp(-pow(lamp * 2.1, 2.));
+  c += vec3(2.4) * smoothstep(.05, .035, abs(lamp - .46));
+  c += vec3(1.5) * smoothstep(.09, .06, abs(a - 1.05)) * smoothstep(-.5, .2, r.y);
+  c += vec3(2.6) * smoothstep(.60, .64, r.y + uPointer.y * .12) * smoothstep(.93, .80, r.y);
+  c *= smoothstep(.0, .05, abs(r.y + .10)) * .75 + .25;
+  // The realm it's in, a little, from the right and below.
+  c += glow * (smoothstep(.45, 1., r.x) * .22 + smoothstep(-.5, -.95, r.y) * .14);
+  return c;
 }
 /** The ankh along a ray through p, and how much of the pixel it covers. */
-vec4 casting(vec2 p, float px, vec2 uv) {
+vec4 casting(vec2 p, float px, vec3 glow) {
+  if (abs(p.x) > .85 || abs(p.y) > 1.3) return vec4(0);
   vec3 from = vec3(0, 0, 7), way = normalize(vec3(p, 0) - from);
   from.yz *= spin(uTurn.y); way.yz *= spin(uTurn.y);
   from.xz *= spin(uTurn.x); way.xz *= spin(uTurn.x);
@@ -69,157 +89,179 @@ vec4 casting(vec2 p, float px, vec2 uv) {
     float d = form(from + way * t);
     if (d < near) { near = d; at = t; }
     if (d < .00012 || t > 7.8) break;
-    t += max(d * .9, .00012);
+    t += max(d * .85, .00012);
   }
   float cover = 1. - smoothstep(px * .2, px * 1.3, near);
   if (cover <= 0.) return vec4(0);
   vec3 q = from + way * at;
-  // Wide enough that an edge is polished, and catches the light.
-  vec2 e = vec2(.0030, -.0030);
+  vec2 e = vec2(.0012, -.0012);
   vec3 n = normalize(e.xyy * form(q + e.xyy) + e.yyx * form(q + e.yyx) + e.yxy * form(q + e.yxy) + e.xxx * form(q + e.xxx));
-  // Its faces are a little hollow, so what they reflect sweeps along them.
-  n = normalize(n + vec3(q.x * .55 + sin(q.y * 2.6 + .6) * .14, (q.y - .1) * .38, 0) + (vec3(noise(q.xy * 3.1), noise(q.yx * 3.1 + 9.), .5) - .5) * .05);
+  // The work on its face, and beaten gold between.
+  vec2 mid = q.xy - vec2(0, ${f(arms.y)});
+  float core = length(mid), lod = max(log2(px * 2. * 1100.), 0.);
+  float face = smoothstep(.8, .97, n.z) * smoothstep(${f(boss + 0.012)}, ${f(boss + 0.016)}, core);
+  vec4 w = work(q.xy, lod);
+  const vec2 s = vec2(.0014, 0);
+  vec2 slope = vec2(work(q.xy + s, lod).a - work(q.xy - s, lod).a, work(q.xy + s.yx, lod).a - work(q.xy - s.yx, lod).a) / (2. * s.x);
+  n.xy -= slope * .0085 * face;
+  float stone = smoothstep(.03, .22, max(w.r, max(w.g, w.b))) * face;
+  n = normalize(n + vec3(q.x * .5 + sin(q.y * 2.6 + .6) * .12, (q.y - .1) * .34, 0) + (vec3(noise(q.xy * 60.), noise(q.yx * 60. + 9.), .5) - .5) * .05 * (1. - stone));
   vec3 r = reflect(way, n);
+  // Back to where the lamps are.
   r.xz *= spin(-uTurn.x); r.yz *= spin(-uTurn.y);
   float rim = pow(1. - max(dot(n, -way), 0.), 4.);
-  vec3 c = mix(vec3(1., .57, .16), vec3(1., .88, .68), rim) * studio(r, uv) * .80 + vec3(.035, .012, .001);
-  // The sun is behind it, and comes round the inside of the loop.
-  float inside = exp(-max(length(q.xy - vec2(0, ${f(loop.y + loop.h)})) - ${f(loop.r - loop.wide)}, 0.) * 16.);
-  c += vec3(2.6, 1.35, .35) * inside * (.25 + .75 * smoothstep(.95, .3, abs(n.z))) * uRise;
+  vec3 tint = mix(vec3(1., .56, .11), vec3(1., .86, .6), rim);
+  vec3 c = tint * studio(r, glow) * .72 + vec3(.075, .022, .001);
+  // What's cut is in shadow, and grains stand out of it.
+  c *= mix(1., mix(.22, 1.22, smoothstep(.12, .9, w.a)), face);
+  if (stone > 0.) {
+    vec3 hue = pow(w.rgb, vec3(2.2));
+    float vein = fbm(q.xy * 46.);
+    float lit = max(dot(n, normalize(vec3(-.5 + uPointer.x * .5, .65, .75))), 0.);
+    vec3 gem = hue * (.45 + .9 * vein) * (.35 + 1.9 * lit + .5 * uRise);
+    gem += vec3(1., .62, .2) * smoothstep(.74, .8, noise(q.xy * 210.)) * smoothstep(.05, .2, hue.b - hue.r) * .5;
+    gem += studio(r, glow) * (.05 + .3 * rim);
+    c = mix(c, gem, stone);
+  }
+  // The sun: fire under crystal, in a ring of grains.
+  if (core < ${f(boss + 0.012)} && n.z > -.2) {
+    float turn = atan(mid.x, mid.y), k = core / ${f(boss * 0.8)};
+    vec2 g = vec2(fract(turn * 40. / 6.28318) - .5, (core - ${f(boss * 0.93)}) / .0145);
+    float bead = 1. - smoothstep(.25, .5, length(g * vec2(1., .9)));
+    vec3 ring = vec3(1., .56, .11) * (.18 + 1.7 * bead * (.45 + .55 * dot(normalize(vec3(g, .5)), normalize(vec3(-.5, .7, .6)))));
+    float fire = fbm(vec2(turn * 3.2 + sin(k * 6. - uTime * .3), k * 2.6 - uTime * .35));
+    float spokes = .6 + .4 * cos(turn * 16.) * smoothstep(.2, .7, k);
+    vec3 heart = mix(vec3(3.6, 2.7, 1.5), vec3(2.3, .72, .06), smoothstep(.1, .85, k + (fire - .5) * .5)) * (.55 + .75 * fire) * spokes;
+    heart *= mix(1., .35, smoothstep(.72, 1., k)) * (.35 + 1.1 * uRise);
+    heart += studio(r, glow) * .16;
+    c = mix(heart, ring, smoothstep(.97, 1., k));
+  }
   return vec4(c, cover);
 }
 
 void main() {
-  vec2 uv = gl_FragCoord.xy / uSize;
-  float px = 1. / uFrame.z;
-  vec2 p = (gl_FragCoord.xy - uFrame.xy) * px, heart = vec2(0, ${f(loop.y + loop.h)}), v = p - heart;
-  float far = length(v), flash = exp(-uBurst * 1.25);
-  vec3 c = scene(uv, 0.);
+  float unit = uFrame.z, px = 1. / unit;
+  vec2 p = (gl_FragCoord.xy - uFrame.xy) * px;
+  vec2 v = p - vec2(0, ${f(loop.y + loop.h)});
+  float far = door(v), out_ = length(v);
+  // What broke out goes over everything as a ring, and bends what it passes.
+  float front = uBurst * 2.1 + .1;
+  float wave = exp(-pow((out_ - front) * 6., 2.)) * exp(-uBurst * .75);
+  float flash = exp(-uBurst * 1.5);
+  vec3 c = beyond(v * (1. - wave * .16), uDoors, uPointer, px);
 
-  // Light that's bright enough goes out through the air in shafts.
-  vec2 to = (uFrame.xy + heart * uFrame.z) / uSize - uv;
-  vec3 shafts = vec3(0);
-  float start = hash(gl_FragCoord.xy + fract(uTime) * 17.);
-  for (int i = 0; i < 18; i++) {
-    float t = (float(i) + start) / 18.;
-    shafts += max(scene(uv + to * t * .94, 2.5) - .75, 0.) * (.25 + t);
+  // The glory: everything near it is turned to gold, and rays go out, each its own length.
+  float swell = 1. + .45 * exp(-fract(uDoors - 1.21) * 4.) * smoothstep(0., .06, fract(uDoors - 1.21)) + flash * 2.2;
+  float angle = atan(v.x, v.y) / 6.28318, near = exp(-out_ * 1.05);
+  vec3 gilt = vec3(1.75, .92, .20);
+  c = mix(c, dot(c, vec3(.35, .5, .15)) * gilt * 1.25 + gilt * .10, clamp(near * .80 * swell, 0., .72));
+  float rays = 0.;
+  for (int i = 0; i < 3; i++) {
+    float many = i == 0 ? 24. : i == 1 ? 60. : 132.;
+    float slot = (angle + uTime * (i == 1 ? -.0022 : .0016)) * many, id = mod(floor(slot), many);
+    float len = (.75 + 1.6 * hash(vec2(id, many))) * (i == 0 ? 1.25 : 1.) * (.8 + .2 * swell);
+    float f = abs(fract(slot) - .5) * 2.;
+    float thin = 1. - smoothstep(.30, .62, f + out_ * .10);
+    rays += thin * pow(max(1. - out_ / len, 0.), 1.3) * (.65 + .35 * sin(uTime * .8 + id * 2.4)) * (i == 0 ? .55 : i == 1 ? .42 : .30);
   }
-  c += min(shafts / 18., 3.) * .34;
-  // And what's near it is gold.
-  vec3 gilt = vec3(1.65, .92, .30);
-  c = mix(c, dot(c, vec3(.3, .55, .15)) * gilt, .32 * exp(-far * 1.1));
-  c += gilt * (.95 * exp(-far * 3.) + .12 * exp(-far * 1.1)) * (1. + flash * 3.);
-  // The light in the loop never goes out, whatever is passing before it.
-  c += vec3(5., 3.7, 1.9) * exp(-far * far * 20.);
-  // When it breaks out it's everywhere, and then draws back.
-  c += vec3(4.2, 2.9, 1.5) * flash * exp(-far * mix(.25, 2.2, clamp(uBurst * .7, 0., 1.)));
-  c *= uRise;
-  c += vec3(3.4, 2.2, .9) * exp(-far * 34.) * (1. - uRise);
+  c += gilt * rays * .85 * swell;
+  c += vec3(2.4, 1.45, .45) * exp(-out_ * 4.2) * .55 * swell;
+  // Rings of fine light round it, as round a saint.
+  for (int i = 0; i < 2; i++) {
+    float R = i == 0 ? .66 : .71;
+    c += vec3(2.6, 1.6, .6) * (exp(-abs(out_ - R) * 260.) * .8 + exp(-abs(out_ - R) * 28.) * .10) * min(swell, 2.);
+  }
+  float pearl = abs(fract(angle * 90.) - .5) / 90. * 6.28318 * .685;
+  c += vec3(2.6, 1.8, .8) * smoothstep(.0095, .004, length(vec2(pearl, out_ - .685))) * min(swell, 2.);
+  c += vec3(3.4, 2.3, 1.) * (wave * 1.3 + flash * exp(-out_ * .9) * 1.5);
+  // Where doors are too small to tell apart, there's only light.
+  c = mix(c, vec3(4.2, 3.3, 2.), exp(-far * far * 700.));
 
-  // A soft shade behind the stem, so that it stands clear of what's as gold as it is.
-  float stem = length(vec2(p.x, p.y - clamp(p.y, ${f(arms.y - stem.long)}, -.25)));
-  c *= 1. - .55 * exp(-stem * stem * 14.) * uRise;
-
-  // Dark at the foot of the page, where the words are, and under the menu.
-  c *= mix(.10, 1., smoothstep(.05, .34, uv.y)) * mix(1., .42, smoothstep(.84, 1., uv.y));
-  c *= 1. - .32 * dot(uv - .5, uv - .5) * 2.;
-  c = film(c * .37);
-  c = mix(c, c * c * (3. - 2. * c), .45);
-  c = clamp(mix(vec3(dot(c, vec3(.3, .6, .1))), c, 1.22), 0., 1.);
-  c = mix(vec3(.0392, .0157, .0784), c, smoothstep(0., .14, uv.y));
-
+  // The ankh stands clear of it: a thin shade round it, and then itself.
+  vec2 s = p - vec2(uTurn.x * .06, -.02);
+  float shade = min(abs(drop(s)), min(length(vec2(s.x - clamp(s.x, -${f(arms.long)}, ${f(arms.long)}), s.y - ${f(arms.y)})), length(vec2(s.x, s.y - clamp(s.y, ${f(arms.y - stem.long)}, ${f(arms.y)})))));
+  c *= 1. - .5 * exp(-pow(shade * 5.5, 2.));
+  vec3 glow = thrown(floor(uDoors - log(.9 / .03) / NEST));
   // Four rays in a pixel, for a clean edge.
+  vec4 gold = vec4(0);
   if (abs(p.x) < .85 && abs(p.y) < 1.3) {
-    vec4 gold = vec4(0);
     for (int i = 0; i < 4; i++) {
       vec2 o = (i == 0 ? vec2(.125, .375) : i == 1 ? vec2(.375, -.125) : i == 2 ? vec2(-.125, -.375) : vec2(-.375, .125)) * px;
-      vec4 g = casting(p + o, px * .5, uv);
-      gold += vec4(film(g.rgb * (.06 + .94 * uRise) * (1. + flash * .6)) * g.a, g.a) * .25;
+      vec4 g = casting(p + o, px * .5, glow);
+      gold += vec4(film(g.rgb * (.10 + .90 * uRise) * (1. + flash * .5)) * g.a, g.a) * .25;
+      // Nothing near: the other rays would miss too.
+      if (i == 0 && g.a <= 0. && shade > .2) break;
     }
-    c = c * (1. - gold.a) + gold.rgb;
   }
-  // The light spills over the gold, as it does in a lens.
-  c += vec3(.55, .32, .12) * exp(-far * 4.2) * uRise * (.35 + flash) * (1. - c);
-  c += (hash(gl_FragCoord.xy + fract(uTime) * 61.) - .5) * .022;
+
+  vec2 uv = gl_FragCoord.xy / uSize;
+  // Dark at the foot of the page, where the words are, and under the menu.
+  c *= mix(.05, 1., smoothstep(.06, .34, uv.y)) * mix(1., .22, smoothstep(.84, .98, uv.y));
+  // Film takes the color out of what's bright, so it's put back.
+  c = film(c * .46 * uRise);
+  c = clamp(mix(vec3(dot(c, vec3(.3, .6, .1))), c, 1.42), 0., 1.);
+  c = mix(vec3(.0392, .0157, .0784), c, smoothstep(0., .14, uv.y));
+  c = c * (1. - gold.a) + gold.rgb;
+
+  // A star where a lamp catches it.
+  vec2 star = p - vec2(-.262 + uTurn.x * .1, .955);
+  star *= spin(.2);
+  float glint = (.5 + .5 * sin(uTime * .9) + flash) * uRise;
+  c += vec3(1., .93, .8) * (exp(-abs(star.x) * 230. - abs(star.y) * 8.) + exp(-abs(star.y) * 230. - abs(star.x) * 11.) + exp(-length(star) * 42.) * .8) * glint;
   outColor = vec4(c, 1.);
 }`;
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 /** Seconds from one realm to the next. */
-const PASSAGE = 11;
+const PASSAGE = 7;
 /** Seconds of dark before the light first breaks out. */
 const DARK = 1.3;
 const ease = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
-/** Noise for the realms: its second channel is the first, shifted, so that two slices are read at once. */
-function grain(): Uint8Array {
-  const N = 256;
-  const one = Uint8Array.from({ length: N * N }, () => Math.random() * 256);
-  const both = new Uint8Array(N * N * 2);
-  for (let y = 0; y < N; y++) {
-    for (let x = 0; x < N; x++) {
-      both[(y * N + x) * 2] = one[y * N + x]!;
-      both[(y * N + x) * 2 + 1] = one[((y - 17) & 255) * N + ((x - 37) & 255)]!;
-    }
-  }
-  return both;
-}
-
 /** Raises it, until the signal says the page is left. */
-export function raiseAnkh(hero: HTMLElement, signal: AbortSignal) {
+export async function raiseAnkh(hero: HTMLElement, signal: AbortSignal) {
   const canvas = hero.querySelector('canvas')!;
   const frame = hero.querySelector<HTMLElement>('.sign')!;
   const drawn = stage(canvas, undefined, FRAGMENT);
-  if (!drawn) return void (hero.dataset.flat = '');
-  const { gl } = drawn;
-  const realms = program(gl, REALMS);
-  if (!realms) return void (hero.dataset.flat = '');
-  const names = ['uSize', 'uFrame', 'uPointer', 'uTurn', 'uRise', 'uBurst', 'uTime', 'uDoors', 'uScene', 'uNoise'] as const;
-  const places = (p: WebGLProgram) => Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(p, n)])) as Record<(typeof names)[number], WebGLUniformLocation | null>;
-  const [front, back] = [places(drawn.program), places(realms)];
+  if (!drawn) return;
+  const { gl, uniform } = drawn;
+  const [uSize, uFrame, uPointer, uTurn, uDoors, uRise, uBurst, uTime] = ['uSize', 'uFrame', 'uPointer', 'uTurn', 'uDoors', 'uRise', 'uBurst', 'uTime'].map(uniform);
 
-  const [picture, noise, target] = [gl.createTexture(), gl.createTexture(), gl.createFramebuffer()];
-  gl.activeTexture(gl.TEXTURE1);
-  gl.bindTexture(gl.TEXTURE_2D, noise);
-  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, 256, 256, 0, gl.RG, gl.UNSIGNED_BYTE, grain());
-  for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR);
-  gl.activeTexture(gl.TEXTURE0);
-  gl.bindTexture(gl.TEXTURE_2D, picture);
-  for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  const lay = () => {
+    const { relief, stones } = goldwork();
+    for (const [i, name, canvas] of [[0, 'uRelief', relief], [1, 'uStones', stones]] as const) {
+      gl.activeTexture(gl.TEXTURE0 + i);
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.uniform1i(uniform(name), i);
+    }
+  };
+  // The signs are cut with the site's font, so nothing is until it's here.
+  await document.fonts.load('40px Hieroglyphs', CARVED.join('')).catch(() => {});
+  if (signal.aborted) return drawn.close();
+  lay();
 
-  /** The pixels of the realms' picture beside those of the canvas, across. */
-  let share = 0.66;
-  const size = { w: 0, h: 0 };
+  let most = 2;
   /** The ankh's middle in the hero, and the CSS pixels in a unit. */
   const at = { x: 0, y: 0, unit: 1 };
   const measure = () => {
-    fit(canvas, 1.5);
+    fit(canvas, most);
     const [h, s] = [hero.getBoundingClientRect(), frame.getBoundingClientRect()];
     at.unit = s.height / VIEW.h;
     at.x = s.left - h.left - VIEW.x * at.unit;
     at.y = s.top - h.top - VIEW.y * at.unit;
     const ratio = canvas.width / h.width;
-    gl.useProgram(drawn.program);
-    gl.uniform2f(front.uSize, canvas.width, canvas.height);
-    gl.uniform3f(front.uFrame, at.x * ratio, (h.height - at.y) * ratio, at.unit * ratio);
-    gl.uniform1i(front.uScene, 0);
-    const small = Math.min(share, (1500 * share) / canvas.width);
-    [size.w, size.h] = [Math.max(1, Math.round(canvas.width * small)), Math.max(1, Math.round(canvas.height * small))];
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB10_A2, size.w, size.h, 0, gl.RGBA, gl.UNSIGNED_INT_2_10_10_10_REV, null);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, target);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, picture, 0);
-    gl.useProgram(realms);
-    gl.uniform2f(back.uSize, size.w, size.h);
-    // As much of a place is seen on a phone as there's height for.
-    gl.uniform3f(back.uFrame, at.x * ratio * small, (h.height - at.y + (loop.y + loop.h) * at.unit) * ratio * small, h.height * 0.29 * ratio * small);
-    gl.uniform1i(back.uNoise, 1);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.uniform2f(uSize!, canvas.width, canvas.height);
+    gl.uniform3f(uFrame!, at.x * ratio, (h.height - at.y) * ratio, at.unit * ratio);
   };
 
   let pointer: { x: number; y: number } | undefined;
   let moved = -1e9;
-  const lamp = { x: 0, y: 0 };
+  const light = { x: 0, y: 0 };
   let visible = true;
   let [last, id, slow] = [0, 0, 0];
   const begun = performance.now();
@@ -229,41 +271,30 @@ export function raiseAnkh(hero: HTMLElement, signal: AbortSignal) {
     id = 0;
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
     // A machine that can't keep up gets fewer pixels, not fewer frames.
-    if (now - last > 24 && now - last < 400) slow++;
+    if (now - last > 30 && now - last < 400) slow++;
     else slow = Math.max(0, slow - 0.5);
-    if (slow > 14 && share > 0.25) {
-      share *= 0.8;
+    if (slow > 20 && most > 0.5) {
+      most *= 0.75;
       slow = 0;
       measure();
     }
     last = now;
 
     const age = still.matches ? 1e3 : (now - begun) / 1000;
-    const time = still.matches ? 12 : age + 20;
+    const time = still.matches ? 12 : now / 1000;
     // Left alone, the light sways.
-    const goal = still.matches || now - moved > 5000 || !pointer ? { x: Math.sin(time * 0.3) * 0.5, y: 0.2 } : pointer;
+    const idle = still.matches || now - moved > 5000 || !pointer;
+    const goal = idle ? { x: Math.sin(time * 0.3) * 0.5, y: 0.2 } : pointer!;
     const follow = 1 - Math.exp(-dt * 2.6);
-    lamp.x += (goal.x - lamp.x) * follow;
-    lamp.y += (goal.y - lamp.y) * follow;
-    const [x, y] = [lamp.x, lamp.y].map((k) => Math.max(-1.5, Math.min(1.5, k))) as [number, number];
+    light.x += (goal.x - light.x) * follow;
+    light.y += (goal.y - light.y) * follow;
 
-    gl.useProgram(realms);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, target);
-    gl.viewport(0, 0, size.w, size.h);
-    gl.uniform2f(back.uPointer, x, y);
-    gl.uniform1f(back.uTime, time);
-    gl.uniform1f(back.uDoors, still.matches ? 0 : Math.max(0, age - DARK) / PASSAGE);
-    drawn.draw();
-    gl.generateMipmap(gl.TEXTURE_2D);
-
-    gl.useProgram(drawn.program);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.uniform2f(front.uPointer, x, y);
-    gl.uniform2f(front.uTurn, still.matches ? 0.22 : Math.sin(time * 0.35) * 0.3 + x * 0.1, y * 0.05);
-    gl.uniform1f(front.uRise, age < DARK ? 0.03 * ease(age / DARK) : 0.03 + 0.97 * ease((age - DARK) / 0.4));
-    gl.uniform1f(front.uBurst, still.matches || age < DARK ? 60 : (now - burst) / 1000);
-    gl.uniform1f(front.uTime, time);
+    gl.uniform2f(uPointer!, Math.max(-1.5, Math.min(1.5, light.x)), Math.max(-1.5, Math.min(1.5, light.y)));
+    gl.uniform2f(uTurn!, still.matches ? 0.22 : Math.sin(time * 0.35) * 0.3 + light.x * 0.1, light.y * 0.05);
+    gl.uniform1f(uRise!, age < DARK ? 0.05 * ease(age / DARK) : 0.05 + 0.95 * ease((age - DARK) / 0.35));
+    gl.uniform1f(uDoors!, still.matches ? 2.62 : 2.5 + age / PASSAGE);
+    gl.uniform1f(uBurst!, still.matches || age < DARK ? 60 : (now - burst) / 1000);
+    gl.uniform1f(uTime!, time);
     drawn.draw();
     hero.dataset.lit = '';
     if (visible && !document.hidden && !still.matches) wake();
@@ -298,7 +329,6 @@ export function raiseAnkh(hero: HTMLElement, signal: AbortSignal) {
   canvas.addEventListener('webglcontextlost', () => {
     visible = false;
     delete hero.dataset.lit;
-    hero.dataset.flat = '';
   });
   signal.addEventListener('abort', () => {
     visible = false;

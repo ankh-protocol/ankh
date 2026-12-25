@@ -233,42 +233,35 @@ void main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4. - 
 
 export interface Stage {
   gl: WebGL2RenderingContext;
-  program: WebGLProgram;
   uniform: (name: string) => WebGLUniformLocation | null;
   draw: () => void;
   /** Gives up the canvas: a browser allows only so many at once. */
   close: () => void;
 }
 
-/** A program that fills what it's drawn on with a fragment shader, or undefined if the browser can't. */
-export function program(gl: WebGL2RenderingContext, fragment: string): WebGLProgram | undefined {
-  const made = gl.createProgram();
-  for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, fragment]] as const) {
-    const shader = gl.createShader(type)!;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(made, shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(shader));
-  }
-  gl.linkProgram(made);
-  return gl.getProgramParameter(made, gl.LINK_STATUS) ? made : undefined;
-}
-
 /** A canvas drawn on by a fragment shader, with a piece to draw or none, or undefined if the browser can't. */
 export function stage(canvas: HTMLCanvasElement, art: Art | undefined, fragment: string): Stage | undefined {
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, powerPreference: 'low-power' });
   if (!gl) return undefined;
-  const made = program(gl, INLAY + fragment);
-  if (!made) return undefined;
-  gl.useProgram(made);
-  const uniform = (name: string) => gl.getUniformLocation(made, name);
+  const program = gl.createProgram();
+  for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, INLAY + fragment]] as const) {
+    const shader = gl.createShader(type)!;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(shader));
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return undefined;
+  gl.useProgram(program);
+  const uniform = (name: string) => gl.getUniformLocation(program, name);
   if (art) {
     textures(gl, art);
     gl.uniform1i(uniform('uDistance'), 0);
     gl.uniform1i(uniform('uColor'), 1);
     gl.uniform2f(uniform('uArt'), art.width, art.height);
   }
-  return { gl, program: made, uniform, draw: () => gl.drawArrays(gl.TRIANGLES, 0, 3), close: () => gl.getExtension('WEBGL_lose_context')?.loseContext() };
+  return { gl, uniform, draw: () => gl.drawArrays(gl.TRIANGLES, 0, 3), close: () => gl.getExtension('WEBGL_lose_context')?.loseContext() };
 }
 
 /** Sizes a canvas to its place on the page, and says whether that changed it. */

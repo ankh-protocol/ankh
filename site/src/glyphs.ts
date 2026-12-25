@@ -38,6 +38,9 @@ export const SIGNS = {
 
 export type SignName = keyof typeof SIGNS;
 
+/** What's cut in the homepage's ankh, from the top. dỉ ꜥnḫ mỉ Rꜥ ḏt: given life like Ra, for ever. */
+export const CARVED = ['𓏙', '𓋹', '𓏇', '𓇋', '𓇳𓏤', '𓆓𓏏', '𓇾'];
+
 /** Life, prosperity, health: what's written after a king's name. */
 export const LPH = '𓋹𓍑𓋴';
 
@@ -103,6 +106,7 @@ export const ALL_SIGNS = [
     [
       ...Object.values(SIGNS).map(([s]) => s),
       LPH,
+      ...CARVED,
       ...NUMERALS,
       ...Object.values(SOUNDS),
       // The Rosetta Stone's (stone.ts).

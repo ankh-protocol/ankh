@@ -8,8 +8,8 @@ export const FORM = {
   /** The arms and the stem: how long, and half as wide as they are at the crossing and at the end. */
   arms: { y: 0.1, long: 0.6, from: 0.078, to: 0.13 },
   stem: { long: 1.2, from: 0.08, to: 0.138 },
-  /** The round over the crossing: its radius. */
-  boss: 0.118,
+  /** The sun over the crossing: its radius, with its setting. */
+  boss: 0.132,
   /** Half as deep as it is. */
   deep: 0.085,
   /** How much of its edges is cut away. */
@@ -51,6 +51,6 @@ export function ankhSvg(): string {
     '<defs><linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="-.6" y1="-1" x2=".6" y2="1">' +
     '<stop offset="0" stop-color="#fff0bd"/><stop offset=".25" stop-color="#eaa93a"/><stop offset=".5" stop-color="#8a4a12"/><stop offset=".62" stop-color="#f3bd55"/><stop offset="1" stop-color="#5d2a18"/>' +
     '</linearGradient></defs>' +
-    `<path d="${drop()}" fill="none" stroke="url(#gold)" stroke-width="${loop.wide * 2}" stroke-linejoin="round"/><path d="${limbs}" fill="url(#gold)"/><circle cy="${n(-arms.y)}" r="${FORM.boss}" fill="#eab04a"/></svg>`
+    `<path d="${drop()}" fill="none" stroke="url(#gold)" stroke-width="${loop.wide * 2}" stroke-linejoin="round"/><path d="${limbs}" fill="url(#gold)"/><circle cy="${n(-arms.y)}" r="${FORM.boss}" fill="#ffe3a0" stroke="#b8741f" stroke-width=".02"/></svg>`
   );
 }

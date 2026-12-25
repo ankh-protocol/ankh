@@ -6,7 +6,7 @@ import { raiseAnkh } from './ankh';
 import './jewels';
 import { onPage } from './page';
 
-onPage('.hero', raiseAnkh);
+onPage('.hero', (hero, signal) => void raiseAnkh(hero, signal));
 
 onPage('.altar', (altar) => {
   const input = altar.querySelector('input')!;
