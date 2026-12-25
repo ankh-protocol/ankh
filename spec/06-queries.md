@@ -187,7 +187,7 @@ Records the client can't check aren't sent
 | --- | --- | --- | --- |
 | `did` | DID methods | `author`'s and `space` owner's method listed | `["key"]` |
 | `root` | Root key types ([13 §4](13-encoding.md#4-algorithms)) | `author`'s and `space` owner's root listed | `["slhdsa-sha2-128s-pub"]` |
-| `alg` | Signing key types | Signing key listed; key records exempt | `["falcon-512-pub"]` |
+| `alg` | Signing key types | Signing key listed; records signed by a root ([02 §3.14](02-definitions.md#314-key)) exempt | `["falcon-512-pub"]` |
 | `cid` | CID codec/hash ([13 §2](13-encoding.md#2-hashing)) | `id`, `kind`, `key`, each `prev`, `space`'s kind listed | `["raw/sha2-256"]` |
 
 - **Defaults never change** in later versions.

@@ -22,8 +22,8 @@ never changes:
 did:key:uoCQVf6g…tppw
 ```
 
-The root signs only **key records**. Each issues a key that signs everything
-else, such as one for her phone:
+The root signs only the identity's other keys. A **key record** issues one that
+signs everything else, such as this one for her phone:
 
 ```json record
 {

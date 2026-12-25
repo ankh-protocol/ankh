@@ -89,6 +89,7 @@ belong to nobody. What people need to know of one goes in
 | `space` (§3.11) | no | Whether they're in a space | `optional` |
 | `publish` (§3.12) | no | What relays do with one | `store` |
 | `scope`, `confirm` (§3.13) | no | What signers ask | nothing more |
+| `key` (§3.14) | no | Which key signs them | a signing key |
 
 There are no others. A definition with one is invalid.
 
@@ -228,7 +229,7 @@ as in a [Room](../kinds/room.md).
 
 `null` goes only with `storage` `regular`, `space` `forbidden` and `deleters`
 given, as a record without an author has nobody to edit, place or delete it. It
-excludes everything about an author or a signer: `scope`, `confirm`,
+excludes everything about an author or a signer: `scope`, `confirm`, `key`,
 `encrypted` fields, fields with `deletes`, and the path `author`.
 
 ### 3.11 `space`
@@ -258,7 +259,29 @@ Both are for signers ([12 §2.5](12-signers.md#25-sign)), who ask people before 
   to: `slot`, or a field of type `string` or `url`. `auth` has `["body.url"]`,
   so people allow signing in to one service, not to all.
 - **`confirm`**: only `true`. Signers ask every time they sign one, whatever was
-  allowed. For kinds that could do lasting harm, such as `encryption-key`.
+  allowed. For kinds that could do lasting harm, such as `homes`.
+
+### 3.14 `key`
+
+| Value | Its records are signed by |
+| --- | --- |
+| absent (default) | one of the author's signing keys |
+| `root` | the author's root ([03 §2](03-keys.md#2-keys)) |
+
+**A record's `key` names the root exactly when its kind says so.** Any other
+record that names it is invalid, and so is one of a `root` kind that a signing
+key signed, whatever the key's `allow` says.
+
+`root` is for what a stolen signing key must not be able to do, such as issue
+another ([Key records](03-keys.md#4-key-records)). A root is often offline, so
+few kinds should have it. It goes:
+
+- only with `deleters` `[]`, or a signing key could delete what it can't make;
+- not with `author` `null`, as nobody has no root;
+- not with `scope` or `confirm`: signers never sign one because a client asks
+  ([12 §2.5](12-signers.md#25-sign)).
+
+Checking such a record takes no key record, as the root is in its `author`.
 
 ## 4. Paths
 
@@ -704,7 +727,8 @@ back ([06 §2.1](06-queries.md#21-unindexed-paths)).
 ### 8.1 A record against its kind
 
 It matches `storage`, `slot` and its `from`, `space`, `author` (by
-`did:null:null` exactly when `null`), `expires`/`maxLifetime`, `body` and
+`did:null:null` exactly when `null`), `key` (the author's root exactly when
+`root`), `expires`/`maxLifetime`, `body` and
 every type in it, all the way down, with the targets of addresses, and §7.6's
 limits. An address in a field with `deletes` is one its author may delete
 ([04 §5](04-versions.md#5-deletion)), or in a space, one of a kind its owner
@@ -767,6 +791,7 @@ go, and what each needs or excludes beside it. The schema can't state those.
       "publish": { "type": "string", "values": ["store", "pass", "refuse"] },
       "space": { "type": "string", "values": ["optional", "forbidden", "required", "self"] },
       "author": { "type": "string", "values": ["owner", "null"] },
+      "key": { "type": "string", "values": ["root"] },
       "types": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
       "readers": { "type": "array", "of": { "type": "string", "max": 69 }, "min": 1, "max": 8, "unique": true },
       "unlisted": { "type": "string", "max": 69 },

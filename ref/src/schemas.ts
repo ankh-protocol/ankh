@@ -204,7 +204,8 @@ const VALUE_WORDS: Record<string, Record<string, string>> = {
   publish: { store: 'Relays keep them. The default.', pass: 'Relays send them to live subscribers, and don’t keep them.', refuse: 'Relays refuse them: they’re only for use elsewhere.' },
   space: { optional: 'Its records are public, or in a space. The default.', forbidden: 'Its records are always public.', required: 'Its records are always in a space.', self: 'Each of its records is the space it’s in.' },
   author: { owner: 'Only the owner of the space writes them.', null: 'Nobody writes them: they’re by `did:null:null`, unsigned.' },
-  role: { root: 'For signing key records.', signing: 'For signing everything else.', encryption: 'For encrypting to an identity.', file: 'For opening an encrypted file.' },
+  key: { root: 'The author’s root signs them. Absent: one of its signing keys.' },
+  role: { root: 'For signing records of kinds with `key` `root`.', signing: 'For signing everything else.', encryption: 'For encrypting to an identity.', file: 'For opening an encrypted file.' },
   'target.space': { same: 'In the same space as this record, or public with it.' },
 };
 
@@ -253,6 +254,7 @@ const DEFINITION_WORDS: Record<string, [string, string]> = {
   unlisted: ['Where the value is that one must know to find its records.', '02 §3.9'],
   author: ['Who writes its records. Absent: anyone.', '02 §3.10'],
   space: ['Whether its records are in a space.', '02 §3.11'],
+  key: ['Which key signs its records. Absent: one of the author’s signing keys.', '02 §3.14'],
   publish: ['What relays do with a record of it.', '02 §3.12'],
   scope: ['The values that signers ask about, and permissions narrow to.', '02 §3.13'],
   confirm: ['Signers ask every time, whatever was allowed.', '02 §3.13'],

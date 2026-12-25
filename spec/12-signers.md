@@ -148,9 +148,12 @@ The signer:
    ([03 §4.1](03-keys.md#41-limited-keys)). None: `unavailable`. If the
    template names another key: `key-changed`.
 3. Fills in `author` and `key`, computes `id` and `sig`, and MUST check the
-   result is valid ([01 §8](01-records.md#8-validation)), else `invalid`. So
-   `sign` never makes a `key` record, which only the root signs: that's
-   `issue` (§2.7).
+   result is valid ([01 §8](01-records.md#8-validation)), else `invalid`.
+
+**Never with the root.** If the kind has `key` `root`
+([02 §3.14](02-definitions.md#314-key)), the signer MUST refuse with `invalid`,
+without asking. Key records are for `issue` (§2.7). Others the signer makes itself,
+if it knows what they're for.
 
 It doesn't check the time. It SHOULD make sure its
 key record is on the identity's homes ([09](09-homes.md)).
@@ -164,9 +167,7 @@ asks in terms of the values there, and permissions can be narrowed to them
 
 **Confirming.** If the kind's definition has `confirm`
 ([02 §3.13](02-definitions.md#313-scope-and-confirm)), the signer MUST ask every time,
-whatever was allowed (§3), and show what it signs. For an
-`encryption-key`, say, it SHOULD tell the user that whoever made the key can
-read what is encrypted to them from then on.
+whatever was allowed (§3), and show what it signs.
 
 **Deletions.** When a record deletes others
 ([04 §5](04-versions.md#5-deletion)), whatever its kind's name, the signer
@@ -221,6 +222,12 @@ Optional, for signers holding the root. They return key records
 
 The signer MUST ask every time; no permission covers these. New versions
 follow [03 §7](03-keys.md#7-changing-and-revoking-keys).
+
+**Encryption keys** ([11 §1](11-encryption.md#1-encryption-keys)) have no
+method, as only signers hold what opens them. A signer that holds the root makes
+the identity's first one, changes it when the user says that it may have
+leaked, and publishes the records to the identity's homes ([09](09-homes.md)).
+It MUST NOT publish one whose decapsulation key it doesn't hold.
 
 ### 2.8 `decrypt`
 
@@ -368,8 +375,8 @@ revocations made elsewhere.
 - **A request, not a grant.** The user MUST be able to turn any off before
   connecting; those are asked each time.
 - **Ignored, not refused:** no valid `kind`; `sign` for a kind
-  with `confirm` (§2.5); `issue`, `revoke`, `connect`, `disconnect`; unknown
-  methods; non-objects; duplicates; entries past 100; unknown members.
+  with `confirm` or `key` `root` (§2.5); `issue`, `revoke`, `connect`,
+  `disconnect`; unknown methods; non-objects; duplicates; entries past 100; unknown members.
 - **`slot`** and **`body`** hold values for paths in the kind's `scope`, of the
   right types, or the entry is dropped. Without them, every value is allowed.
 - **`space`**: absent means outside spaces only; a space address

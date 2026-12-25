@@ -16,9 +16,11 @@ import {
   hllEncode,
   isBoundTo,
   isWellFormedCid,
+  isIdentity,
   isObject,
-  KEY_KIND,
+  isRootSigned,
   MEDIA_TYPES,
+  namesRoot,
   NOBODY,
   parseQueryString,
   publishResponse,
@@ -159,7 +161,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   };
   const gate = new Gatekeeper(now, {
     newIdentity: c.challenges.newIdentity,
-    extra: (a) => (c.challenges.perAddress && a.record.kind === KEY_KIND && !a.known && a.address !== undefined ? madeFrom(a.address) : 0),
+    extra: (a) => (c.challenges.perAddress && !a.known && namesRoot(a.record) && a.address !== undefined ? madeFrom(a.address) : 0),
     url: c.challenges.url ? { base: `${c.url}/challenges`, lifetime: c.challenges.urlLifetime * 1000, grant: c.challenges.grant * 1000, early: c.challenges.early * 1000 } : undefined,
     maxSurcharge: c.challenges.maxSurcharge,
   });
@@ -209,7 +211,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     publish: c.publish.map(({ authors, ...rule }) => ({
       ...rule,
       ...(authors ? { authors: 'restricted' as const } : {}),
-      ...mayAsk(rule.work, typeof rule.where.kind !== 'string' || rule.where.kind === KEY_KIND),
+      ...mayAsk(rule.work, typeof rule.where.kind !== 'string' || isRootSigned(store.definition(rule.where.kind))),
       history: 'forever',
     })),
   };
@@ -360,8 +362,8 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     }
     const address = req.socket.remoteAddress;
     const author = isObject(input) && typeof input.author === 'string' ? input.author : undefined;
-    // A key record of an identity the relay doesn't know makes one (08 §3).
-    const making = isObject(input) && input.kind === KEY_KIND && author !== undefined && !store.knows(author);
+    // A record signed by the root of an identity the relay doesn't know, as its key record is, makes one (08 §3).
+    const making = isObject(input) && isIdentity(author) && namesRoot(input as unknown as AnkhRecord) && !store.knows(author);
     const result = store.receive(body, viewer, { address });
     // Nobody isn't one author, whose use keeps its key records (05 §2, 08 §3).
     if (result.ok && author !== undefined && author !== NOBODY) use(author);

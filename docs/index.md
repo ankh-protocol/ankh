@@ -26,7 +26,7 @@ file in [Media and emoji](../kinds/media.md).
 | Registration | What an app is pushed, and where | [14 §1](../spec/14-push.md#1-registrations) |
 | Regular | Of a record: never changes | [01 §2](../spec/01-records.md#2-the-envelope) |
 | Room | A private conversation of up to 64 people | [Room](../kinds/room.md) |
-| Root key | What signs key records, and is the identity | [03 §2](../spec/03-keys.md#2-keys) |
+| Root key | What signs the identity's other keys, and is the identity | [03 §2](../spec/03-keys.md#2-keys) |
 | Rule | Which records a relay takes, and on what terms | [08 §1.1](../spec/08-policy.md#11-which-records-it-takes) |
 | Signer | What holds someone's keys and signs for apps | [12](../spec/12-signers.md) |
 | Space | Records that aren't public | [10](../spec/10-spaces.md) |
@@ -81,6 +81,7 @@ What a kind says of its records ([02 §3](../spec/02-definitions.md#3-members)).
 | `confirm` | Whether signers always ask | [02 §3.13](../spec/02-definitions.md#313-scope-and-confirm) |
 | `deleters` | Who may delete them | [02 §3.7](../spec/02-definitions.md#37-deleters) |
 | `expires` | Whether they expire | [02 §3.6](../spec/02-definitions.md#36-expires-and-maxlifetime) |
+| `key` | Which key signs them: a signing key, or the root | [02 §3.14](../spec/02-definitions.md#314-key) |
 | `maxLifetime` | How long they last at most | [02 §3.6](../spec/02-definitions.md#36-expires-and-maxlifetime) |
 | `name` | The kind's name, for people | [02 §3.1](../spec/02-definitions.md#31-name) |
 | `publish` | What relays do with one: keep it, pass it on or refuse it | [02 §3.12](../spec/02-definitions.md#312-publish) |

@@ -280,8 +280,9 @@ reads the page itself:
 
 ## Keys and identity
 
-The root signs only **key records**
-([03](../spec/03-keys.md)).
+The root signs only the identity's other keys: **key records** for those that
+sign ([03](../spec/03-keys.md)), and the key to encrypt to
+([11 §1](../spec/11-encryption.md#1-encryption-keys)).
 
 | Nostr | Ankh |
 | --- | --- |

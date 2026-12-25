@@ -176,7 +176,7 @@ With `request`, a token is good for one request and no other:
   "request": {
     "method": "POST",
     "target": "/transfers?notify=1",
-    "cid": "bafkreighfywmsde5k5p6xnrh5kdxkv3w4e2gnhexfvqnenbojgn7i3bolm"
+    "cid": "bafkreiczvkj3dd6loyphay3xlkud5otiqhd4xg4zwndcg23juwpwe5dzxy"
   }
 }
 ```

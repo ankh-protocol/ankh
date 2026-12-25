@@ -99,6 +99,11 @@ export interface Definition {
    * (02 §3.10, 10 §3); `null` if by nobody, `did:null:null`, unsigned (01 §6).
    */
   author?: 'owner' | 'null';
+  /**
+   * `root` if records of the kind are signed by their author's root (02 §3.14); by
+   * one of its signing keys, if absent.
+   */
+  key?: 'root';
   /** Who may read its records, the only ones relays serve them to, as paths to identities. Anyone, if absent (02 §3.8, 06 §12). */
   readers?: string[];
   /** The path to a value that a filter must name to find its records (02 §3.9, 06 §12.1). Anyone who knows it may read them. */
@@ -180,6 +185,7 @@ export const DEFINITION_SCHEMA: Pick<Definition, 'body'> & { types: Record<strin
       publish: { type: 'string', values: ['store', 'pass', 'refuse'] },
       space: { type: 'string', values: ['optional', 'forbidden', 'required', 'self'] },
       author: { type: 'string', values: ['owner', 'null'] },
+      key: { type: 'string', values: ['root'] },
       types: { type: 'map', of: { type: 'ref', to: 'type' }, max: 64 },
       readers: { type: 'array', of: { type: 'string', max: 69 }, min: 1, max: 8, unique: true },
       unlisted: { type: 'string', max: 69 },
@@ -195,7 +201,7 @@ export const KEY_DEFINITION: Definition = {
   name: 'key',
   storage: 'addressable',
   slot: { type: 'cid', from: ['author', 'body.allow', 'body.publicKey'] },
-  confirm: true,
+  key: 'root',
   expires: 'forbidden',
   deleters: [],
   space: 'forbidden',
@@ -516,9 +522,10 @@ export const ENCRYPTION_KEY_DEFINITION: Definition = {
   name: 'encryption-key',
   storage: 'addressable',
   slot: { type: 'cid', from: ['author', 'body.publicKey'] },
-  confirm: true,
+  key: 'root',
   expires: 'forbidden',
   deleters: [],
+  space: 'forbidden',
   body: {
     type: 'object',
     fields: {
@@ -972,6 +979,11 @@ export function isDeletable(d: Definition): boolean {
 /** Can records of this kind delete others, by a field with `deletes` (02 §6.3, 04 §5)? */
 export function canDelete(d: Definition): boolean {
   return Object.values(d.body.fields).some((t) => (t.type === 'array' ? t.of! : t).deletes === true);
+}
+
+/** Are records of this kind signed by their author's root (02 §3.14)? */
+export function isRootSigned(d: Definition | undefined): boolean {
+  return d?.key === 'root';
 }
 
 /** Are records of this kind written by their space's owner alone, so that only the owner removes them (02 §3.10, 10 §4)? */
@@ -1539,6 +1551,13 @@ export function checkDefinition(x: unknown): IndexMap {
     if (d.storage !== 'regular' || d.space !== 'forbidden' || d.deleters === undefined) fail('invalid', 'definition.author: null only with storage regular, space forbidden and deleters');
     if (d.scope !== undefined) fail('invalid', 'definition.scope: not with author null, whose records no signer signs');
     if (d.confirm !== undefined) fail('invalid', 'definition.confirm: not with author null, whose records no signer signs');
+    if (d.key !== undefined) fail('invalid', 'definition.key: not with author null, who has no root');
+  }
+  if (d.key === 'root') {
+    // A signing key, which may be stolen, can't make these records, so it can't delete them either (02 §3.14).
+    if (d.deleters?.length !== 0) fail('invalid', 'definition.key: root only with deleters []');
+    if (d.scope !== undefined) fail('invalid', 'definition.scope: not with key root, which signers never sign with for a client');
+    if (d.confirm !== undefined) fail('invalid', 'definition.confirm: not with key root, which signers never sign with for a client');
   }
   const out = new Indexed();
   if (d.slot !== undefined) walk(d.slot, 'definition.slot', '', false, false, d, out);

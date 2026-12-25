@@ -16,8 +16,8 @@ is gone. Ankh fixes that:
 
 - **Identity = an SLH-DSA root key** (FIPS 205, hashes only), as a `did:key`.
   It never changes.
-- **Key records.** The root signs only these. They issue, renew and revoke
-  signing keys (one per device, if you like).
+- **Key records.** They issue, renew and revoke signing keys (one per device, if
+  you like). The root signs only these, and the key people encrypt to.
 - **Small signatures.** Records are signed with Falcon-512. A short post is
   about 1.3 KB. A new algorithm is just a new key type.
 - **Small media.** A post's images are at most 512 KiB each, with a

@@ -14,7 +14,7 @@
             "body.publicKey"
           ]
         },
-        "confirm": true,
+        "key": "root",
         "expires": "forbidden",
         "deleters": [],
         "space": "forbidden",
@@ -58,7 +58,7 @@
           ]
         }
       },
-      "id": "bafkreighfywmsde5k5p6xnrh5kdxkv3w4e2gnhexfvqnenbojgn7i3bolm",
+      "id": "bafkreiczvkj3dd6loyphay3xlkud5otiqhd4xg4zwndcg23juwpwe5dzxy",
       "indexes": {}
     },
     {
@@ -73,9 +73,10 @@
             "body.publicKey"
           ]
         },
-        "confirm": true,
+        "key": "root",
         "expires": "forbidden",
         "deleters": [],
+        "space": "forbidden",
         "body": {
           "type": "object",
           "fields": {
@@ -102,7 +103,7 @@
           ]
         }
       },
-      "id": "bafkreidfminih7m5he6p4wyax42g7vimlxhs2ks63tojnofhhg64aglc2i",
+      "id": "bafkreiadxl4vvfeczwo4vaeebxrpcniitfsvbwezhb4nubkin7mrjo6g5i",
       "indexes": {}
     },
     {
@@ -7880,6 +7881,101 @@
         "confirm": true
       },
       "reason": "definition.confirm: not with author null, whose records no signer signs"
+    },
+    {
+      "name": "author null with key root",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {}
+        },
+        "author": "null",
+        "space": "forbidden",
+        "deleters": [],
+        "key": "root"
+      },
+      "reason": "definition.key: not with author null, who has no root"
+    },
+    {
+      "name": "key that isn't root",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {}
+        },
+        "key": "signing",
+        "deleters": []
+      },
+      "reason": "definition.key: must be one of \"root\""
+    },
+    {
+      "name": "key root without deleters, so a signing key could delete what it can't make",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {}
+        },
+        "key": "root"
+      },
+      "reason": "definition.key: root only with deleters []"
+    },
+    {
+      "name": "key root with deleters naming the author",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {}
+        },
+        "key": "root",
+        "deleters": [
+          "author"
+        ]
+      },
+      "reason": "definition.key: root only with deleters []"
+    },
+    {
+      "name": "key root with confirm",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {}
+        },
+        "key": "root",
+        "deleters": [],
+        "confirm": true
+      },
+      "reason": "definition.confirm: not with key root, which signers never sign with for a client"
+    },
+    {
+      "name": "key root with a scope",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {
+            "note": {
+              "type": "string"
+            }
+          }
+        },
+        "key": "root",
+        "deleters": [],
+        "scope": [
+          "body.note"
+        ]
+      },
+      "reason": "definition.scope: not with key root, which signers never sign with for a client"
     },
     {
       "name": "author null with a target naming its author",

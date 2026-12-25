@@ -5,8 +5,7 @@
 // in the last 10 minutes is still taken.
 
 import { b32, timestamp } from './codec.ts';
-import { KEY_KIND } from './kinds.ts';
-import type { AnkhRecord } from './record.ts';
+import { namesRoot, type AnkhRecord } from './record.ts';
 import { workOf } from './work.ts';
 
 /** A challenge, as a `challenge-required` refusal lists it (08 §2). */
@@ -113,7 +112,7 @@ export class Gatekeeper implements Gate {
 
   /** The bits asked of this record now. */
   bits(a: Asking): number {
-    const fresh = a.record.kind === KEY_KIND && !a.known ? (this.options.newIdentity ?? 0) : 0;
+    const fresh = !a.known && namesRoot(a.record) ? (this.options.newIdentity ?? 0) : 0;
     return a.work + fresh + (this.options.extra?.(a) ?? 0) + this.extraForLoad;
   }
 

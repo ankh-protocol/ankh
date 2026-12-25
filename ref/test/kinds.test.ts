@@ -61,13 +61,13 @@ const regular = (fields: Record<string, unknown>, more: Record<string, unknown> 
 };
 
 test('the kinds the spec defines have the ids it lists (kinds/README.md)', () => {
-  assert.equal(KEY_KIND, 'bafkreighfywmsde5k5p6xnrh5kdxkv3w4e2gnhexfvqnenbojgn7i3bolm');
+  assert.equal(KEY_KIND, 'bafkreiczvkj3dd6loyphay3xlkud5otiqhd4xg4zwndcg23juwpwe5dzxy');
   assert.equal(DELETION_KIND, 'bafkreiaotke7h5ldz6s7lkpyqsifiaexb4lvkaemgc7u67evkiecw7ui2e');
   assert.equal(AUTH_KIND, 'bafkreigajx7wow6ml5yhvoflkdngzhykrrisenvyulgjewzihcfn57dj44');
   assert.equal(PROFILE_KIND, 'bafkreigbtganllpeqnugv7kuwp5c36izbil2fblup7uk4gywemrbzloaky');
   assert.equal(FOLLOW_KIND, 'bafkreiaswxzulgkamoszvkst7agevwh744g25o2pniwfjjfher2thm3jum');
   assert.equal(PAYMENT_METHODS_KIND, 'bafkreierof6ocz3n2yjdufzirvseejmat6m44vs5zvly4t6crpqnn7ojlm');
-  assert.equal(ENCRYPTION_KEY_KIND, 'bafkreidfminih7m5he6p4wyax42g7vimlxhs2ks63tojnofhhg64aglc2i');
+  assert.equal(ENCRYPTION_KEY_KIND, 'bafkreiadxl4vvfeczwo4vaeebxrpcniitfsvbwezhb4nubkin7mrjo6g5i');
   assert.equal(CHANNEL_MESSAGE_KIND, 'bafkreiccgsx3dcpmvasnyghmgtenkra26fryqvvx3ezuepnpqgpzttms64');
   assert.equal(CHANNEL_REQUEST_KIND, 'bafkreifxxphbkxnnbtlbqlauwgpzgsdiz4t3ssrexpsklinisx2uyjmdn4');
   assert.equal(WRAP_KIND, 'bafkreicgydnwckku547bccwn4ncantvhab3xbqq3sm64xjmwglfjhclxgm');
@@ -182,6 +182,13 @@ test('definitions: required, scope, confirm, expires and maxLifetime', () => {
   for (const s of ['a', 'author', 'space']) assert.match(defErr(regular({ a: { type: 'string' } }, { scope: [s] })), /is neither slot nor/, s);
   assert.equal(defErr(regular({}, { confirm: true })), 'no error');
   assert.match(defErr(regular({}, { confirm: false })), /confirm: only true/);
+  // key root (02 §3.14): with nobody but the root able to undo it, and nothing for signers to ask about.
+  assert.equal(defErr(regular({}, { key: 'root', deleters: [] })), 'no error');
+  assert.match(defErr(regular({}, { key: 'signing', deleters: [] })), /definition.key/);
+  for (const deleters of [undefined, ['author']]) assert.match(defErr(regular({}, { key: 'root', ...(deleters ? { deleters } : {}) })), /key: root only with deleters \[\]/);
+  assert.match(defErr(regular({}, { key: 'root', deleters: [], confirm: true })), /confirm: not with key root/);
+  assert.match(defErr(regular({ a: { type: 'string' } }, { key: 'root', deleters: [], scope: ['body.a'] })), /scope: not with key root/);
+  assert.match(defErr(regular({}, { key: 'root', author: 'null', space: 'forbidden', deleters: [] })), /key: not with author null/);
   for (const expires of ['optional', 'required']) assert.equal(defErr(regular({}, { expires, maxLifetime: 60 })), 'no error');
   assert.equal(defErr(regular({}, { maxLifetime: 60 })), 'no error', 'no expires is optional');
   assert.match(defErr(regular({}, { expires: 'forbidden', maxLifetime: 60 })), /maxLifetime: not with expires forbidden/);

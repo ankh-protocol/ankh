@@ -154,7 +154,7 @@ storing or relaying it, copies from other relays included.
 | --- | --- |
 | Unsupported forms (hash, DID method, key algorithm) | `unsupported`, not `invalid` |
 | Definitions missing or not needed (checked first) | `invalid` |
-| No key record (records by `did:null:null` need none) | `key-missing` |
+| No key record (records signed by a root, or by `did:null:null`, need none) | `key-missing` |
 | Its kind says `publish` `refuse` ([04 §4](04-versions.md#4-expiration)) | `invalid` |
 | Key's `allow` doesn't match ([03 §4.1](03-keys.md#41-limited-keys)) | `invalid` |
 | Key compromised / record made after the key's `until` | `key-revoked` / `key-expired` |
@@ -267,14 +267,14 @@ A relay MUST serve every kind it has, as the exact canonical UTF-8 bytes
 `application/ankh-definition+json` ([13 §1.1](13-encoding.md#11-media-types)):
 
 ```http definition
-GET /ankh/kinds/bafkreighfywmsde5k5p6xnrh5kdxkv3w4e2gnhexfvqnenbojgn7i3bolm HTTP/1.1
+GET /ankh/kinds/bafkreiczvkj3dd6loyphay3xlkud5otiqhd4xg4zwndcg23juwpwe5dzxy HTTP/1.1
 
 HTTP/1.1 200 OK
 Content-Type: application/ankh-definition+json
 Cache-Control: public, max-age=29030400, immutable
-ETag: "bafkreighfywmsde5k5p6xnrh5kdxkv3w4e2gnhexfvqnenbojgn7i3bolm"
+ETag: "bafkreiczvkj3dd6loyphay3xlkud5otiqhd4xg4zwndcg23juwpwe5dzxy"
 
-{"body":{…},"confirm":true,"deleters":[],"expires":"forbidden","name":"key",…}
+{"body":{…},"deleters":[],"expires":"forbidden","key":"root","name":"key",…}
 ```
 
 - `If-None-Match` gets `304`.

@@ -586,6 +586,12 @@ function kindVectors() {
     { name: 'author null without deleters', definition: regular({}, { author: 'null', space: 'forbidden' }) },
     { name: 'author null with a scope', definition: regular({ relay: { type: 'url' } }, { author: 'null', space: 'forbidden', deleters: [], scope: ['body.relay'] }) },
     { name: 'author null with confirm', definition: regular({}, { author: 'null', space: 'forbidden', deleters: [], confirm: true }) },
+    { name: 'author null with key root', definition: regular({}, { author: 'null', space: 'forbidden', deleters: [], key: 'root' }) },
+    { name: 'key that isn\'t root', definition: regular({}, { key: 'signing', deleters: [] }) },
+    { name: 'key root without deleters, so a signing key could delete what it can\'t make', definition: regular({}, { key: 'root' }) },
+    { name: 'key root with deleters naming the author', definition: regular({}, { key: 'root', deleters: ['author'] }) },
+    { name: 'key root with confirm', definition: regular({}, { key: 'root', deleters: [], confirm: true }) },
+    { name: 'key root with a scope', definition: regular({ note: { type: 'string' } }, { key: 'root', deleters: [], scope: ['body.note'] }) },
     { name: 'author null with a target naming its author', definition: regular({ ids: { type: 'array', of: { type: 'id', target: { author: ['author'] } } } }, { author: 'null', space: 'forbidden', deleters: [] }) },
     { name: 'readers naming a field that isn\'t required', definition: regular({ to: { type: 'identity', index: ['exact'] } }, { space: 'forbidden', readers: ['body.to'] }) },
     { name: 'readers naming a field of URLs', definition: regular({ to: { type: 'url', index: ['exact'] } }, { space: 'forbidden', readers: ['body.to'], required: ['to'] }) },
@@ -715,12 +721,12 @@ function keyVectors() {
   /** A regular record, by Heidi with signing key n. */
   const regular = (n: number, o: { at: number; body: Body; kind?: string }): AnkhRecord =>
     createRecord({ author: id, signer: heidi.signing(n), kind: o.kind ?? K.statement, published: at(o.at), body: o.body });
-  /** An addressable record, by Heidi with signing key n. */
-  const addressable = (n: number, o: { at: number; kind: string; slot: string; body: Body; prev?: AnkhRecord | AnkhRecord[]; published?: string }): AnkhRecord => {
+  /** An addressable record, by Heidi with signing key n, or her root. */
+  const addressable = (n: number | 'root', o: { at: number; kind: string; slot: string; body: Body; prev?: AnkhRecord | AnkhRecord[]; published?: string }): AnkhRecord => {
     const prev = o.prev === undefined ? undefined : Array.isArray(o.prev) ? o.prev : [o.prev];
     return createRecord({
       author: id,
-      signer: heidi.signing(n),
+      signer: n === 'root' ? heidi.root : heidi.signing(n),
       kind: o.kind,
       published: o.published ?? prev?.map((p) => p.published).sort()[0],
       updated: at(o.at),
@@ -1112,10 +1118,12 @@ function keyVectors() {
         },
       }),
     },
-    { name: 'an encryption key, from the laptop, at its CID, which the wrap to Heidi names: valid', record: addressable(1, { at: 680_000, kind: K['encryption-key'], slot: keySlot(id, kem('vector/heidi').key), body: { publicKey: kem('vector/heidi').key, name: 'December' } }) },
-    { name: 'an encryption key at another key\'s CID: invalid', record: addressable(1, { at: 681_000, kind: K['encryption-key'], slot: keySlot(id, kem('vector/ivy').key), body: { publicKey: kem('vector/heidi').key } }) },
-    { name: 'an encryption key at the CID of the same key as another author\'s: invalid', record: addressable(1, { at: 681_500, kind: K['encryption-key'], slot: keySlot(ivy.identity, kem('vector/heidi').key), body: { publicKey: kem('vector/heidi').key } }) },
-    { name: 'a signing key as an encryption key: invalid', record: addressable(1, { at: 682_000, kind: K['encryption-key'], slot: keySlot(id, heidi.signing(1).key), body: { publicKey: heidi.signing(1).key } }) },
+    { name: 'an encryption key, signed by the root, at its CID, which the wrap to Heidi names: valid', record: addressable('root', { at: 680_000, kind: K['encryption-key'], slot: keySlot(id, kem('vector/heidi').key), body: { publicKey: kem('vector/heidi').key, name: 'December' } }) },
+    { name: 'an encryption key at another key\'s CID: invalid', record: addressable('root', { at: 681_000, kind: K['encryption-key'], slot: keySlot(id, kem('vector/ivy').key), body: { publicKey: kem('vector/heidi').key } }) },
+    { name: 'an encryption key at the CID of the same key as another author\'s: invalid', record: addressable('root', { at: 681_500, kind: K['encryption-key'], slot: keySlot(ivy.identity, kem('vector/heidi').key), body: { publicKey: kem('vector/heidi').key } }) },
+    { name: 'an encryption key signed by a signing key, not the root: invalid', record: addressable(1, { at: 681_800, kind: K['encryption-key'], slot: keySlot(id, kem('vector/heidi').key), body: { publicKey: kem('vector/heidi').key } }) },
+    { name: 'a profile signed by the root, which its kind doesn\'t say: invalid', record: addressable('root', { at: 681_900, kind: K.profile, slot: '', body: { name: 'Heidi' } }) },
+    { name: 'a signing key as an encryption key: invalid', record: addressable('root', { at: 682_000, kind: K['encryption-key'], slot: keySlot(id, heidi.signing(1).key), body: { publicKey: heidi.signing(1).key } }) },
     {
       name: 'a channel message from an app\'s connection identity to a signer\'s, expiring ten minutes after it was made, naming the encryption key it\'s sealed to, its ciphertext stand-in bytes the length a sealed sign request would be: valid',
       record: channelMessage,
@@ -1274,7 +1282,7 @@ function keyVectors() {
       name: 'accept with values and a member the relay doesn\'t know: ignored, so the same again',
       query: { where: { kind: K.post }, accept: { alg: ['falcon-512-pub', 'mldsa-44-pub'], cid: ['raw/sha2-256', 'raw/sha3-256'], enc: ['mlkem-1024-pub'] } },
     },
-    { name: 'accept naming only a type of signing key the relay doesn\'t know: of Heidi\'s, only her key records, which her root signs', query: { where: { author: id }, accept: { alg: ['mldsa-44-pub'] } } },
+    { name: 'accept naming only a type of signing key the relay doesn\'t know: of Heidi\'s, only her key records and encryption key, which her root signs', query: { where: { author: id }, accept: { alg: ['mldsa-44-pub'] } } },
     { name: 'accept naming only did:web: nothing', query: { where: { kind: K.post }, accept: { did: ['web'] } } },
     { name: 'accept naming only raw CIDs of SHA3-256: nothing, as every record has CIDs of SHA-256', query: { where: { author: id }, accept: { cid: ['raw/sha3-256'] } } },
     { name: 'a home feed asked with an accept that lets no record a signing key signed through: nothing', query: { where: { kind: K.post, author: { $in: follows } }, accept: { alg: [] } } },

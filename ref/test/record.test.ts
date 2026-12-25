@@ -343,8 +343,8 @@ test('an ordinary record names its signing key by its key record\'s slot', () =>
   void key;
   assert.match(reason(check(noKey)), /missing key/);
   assert.match(reason(check({ ...ev, key: dave.signing(0).key })), /key must be the CID that names the key that signed it/);
-  // Only a key record may name the root, and only by its CID.
-  assert.match(reason(check(reid({ ...ev, key: keySlot(dave.identity, dave.root.key) }))), /only a key record is signed by the root/);
+  // Only a record of a kind with key root may name the root, and only by its CID.
+  assert.match(reason(check(reid({ ...ev, key: keySlot(dave.identity, dave.root.key) }))), /signed by a signing key, not the root/);
   assert.match(reason(check(reid({ ...ev, key: dave.identity }))), /key must be the CID that names the key that signed it/);
 });
 
@@ -407,8 +407,8 @@ test('key records are signed by the root and checked for their shape', () => {
   const shaped = (patch: Record<string, unknown>) => validateRecord(reid({ ...k, ...patch }));
   assert.match(reason(shaped({ slot: 'phone' })), /slot: must be a CID/);
   assert.match(reason(shaped({ slot: dave.signing(1).id })), /slot must be the CID of the record's author, body.allow, body.publicKey/);
-  assert.match(reason(shaped({ key: dave.signing(0).id })), /its key is the CID that names the root/);
-  assert.match(reason(shaped({ key: keySlot(other.identity, other.root.key) })), /its key is the CID that names the root/);
+  assert.match(reason(shaped({ key: dave.signing(0).id })), /their key is the CID that names it/);
+  assert.match(reason(shaped({ key: keySlot(other.identity, other.root.key) })), /their key is the CID that names it/);
   assert.match(reason(shaped({ key: dave.root.key })), /key must be the CID that names the key that signed it/);
   assert.match(reason(shaped({ expires: at(1) })), /cannot expire/);
   assert.match(reason(shaped({ body: {} })), /missing publicKey/);

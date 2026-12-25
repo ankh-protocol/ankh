@@ -408,15 +408,62 @@ which has no lengths, ranges or patterns.
 
 Rejected: `anyOf`/`oneOf`, and untagged unions of the same JSON type.
 
+### Kinds say when the root signs
+
+**`key` `root` in a definition has the author's root sign its records, and no
+other record can name the root**
+([02 §3.14](../spec/02-definitions.md#314-key)). `key` and `encryption-key`
+have it.
+
+- A stolen device could otherwise publish an encryption key of the thief's, and
+  what people send from then on would be sealed to them. It could revoke the
+  real one too. `confirm` stops apps, not thieves.
+- It's one rule for both, which every relay reads in the definition. Before, that
+  the root signs key records, and nothing else, was a rule about one kind's id.
+- It's named for the member it's about, as `author`, `space` and `expires` are.
+- `deleters` must be `[]`. A signing key can delete everything its author may, so
+  otherwise it could remove what it can't make.
+- `sign` never uses the root, whoever's kind it is. An app could ask for an
+  encryption key of its own to be signed, and a person can't tell it from
+  theirs.
+- An encryption key can be checked with nothing fetched, as the root is in its
+  author.
+
+The costs: an encryption key's record is about 13 KB, not 3, and changing the key
+takes the root. That is rare, as they're [kept](#encryption-keys-are-kept). Each
+side of a [channel](../kinds/channel-message.md#connection-identities) makes two
+root signatures, not one.
+
+`homes` stays with signing keys. Another key puts right what a thief did to it,
+and nothing sent meanwhile can be read for it. Moving to another relay shouldn't
+take the root.
+
+Rejected: one kind for both sorts of key. They have little in common but who signs
+them: one has limits and an end, and people use the latest of the other.
+
+### The schema of definitions is final
+
+**A definition that breaks the schema is invalid, not unsupported, and no later
+version adds to the schema**
+([02 §8.2](../spec/02-definitions.md#82-a-definition)).
+
+- A definition says what relays must enforce, such as who may read a record. A
+  relay that took one it understood in part would break its promises.
+- Every relay reads every definition, so any kind works on all of them. A second
+  schema would split them in two.
+- What will change has its own way to: types of key and hash, which are
+  unsupported where they're not known, and index modes, which are skipped.
+
+The cost: what's missing at release stays missing.
+
 ### Kinds say when signers always ask
 
 **`confirm` in a definition has signers ask every time, whatever the user
 allowed** ([02 §3.13](../spec/02-definitions.md#313-scope-and-confirm),
-[12 §2.5](../spec/12-signers.md#25-sign)). `encryption-key`, `homes` and `key` have
-it.
+[12 §2.5](../spec/12-signers.md#25-sign)). `homes` has it.
 
-- An app allowed to sign `encryption-key` could publish a key of its own as the
-  user's, and read what's encrypted to them from then on.
+- An app allowed to sign `homes` could move someone to relays of its own choice,
+  and get what people send them from then on.
 - Signers read it as they read `scope`, and know no kind by its id. Anyone's
   kind can have it, such as one that orders payments.
 - An app can't take it away: a changed definition is another kind, which nobody
@@ -531,7 +578,11 @@ Rejected: recovery schemes. Nostr already accepts this trade.
 - Its floating-point signing can leak through timing. That risk falls on the
   revocable signing key and on a few signers, not on verifiers.
 
-Rejected: waiting for FN-DSA, or using ML-DSA-44.
+The cost: it's the only one. If Falcon is broken, identities survive, but nobody
+can sign safely until relays and clients take another type of key.
+
+Rejected: waiting for FN-DSA, or using ML-DSA-44. And SLH-DSA for signing keys
+too, to fall back on: its signatures are 7,856 bytes, and what's allowed gets used.
 
 ### Keys for apps
 
@@ -1358,7 +1409,7 @@ encrypt to the latest** ([11 §1](../spec/11-encryption.md#1-encryption-keys)).
 - None is deleted or expires, since the one before would become current again,
   perhaps a stolen one. `revoked` on the latest says to encrypt to none.
 
-The cost: about 3 KB stays per change, and one query per recipient, where one
+The cost: about 13 KB stays per change, and one query per recipient, where one
 query could fetch many people's only key.
 
 ### What is sealed names its key
@@ -2337,6 +2388,7 @@ the last, as NIP-5A's `A` does, since following `copiedFrom` finds it.
 | --- | --- |
 | A short post, signed with Falcon-512 | 1.3 KB |
 | A key record, signed by the root | 12 KB, fetched once per key |
+| An encryption key's record, signed by the root | 13 KB |
 | A room of two people, wrapped | 4.7 KB, per member, once |
 | A short message in a room | 3.1 KB, however many read it |
 | A Nostr note, for comparison | 0.5 KB |

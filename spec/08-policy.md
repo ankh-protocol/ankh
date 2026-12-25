@@ -212,8 +212,9 @@ its key record and authenticates with it.
 
 - Reuse it with that relay. One per relay keeps relays from linking them;
   each costs a root and a signed key record.
-- A key record of an identity the relay doesn't know is where it SHOULD
-  challenge hardest, and where it may limit by network address.
+- A key record of an identity the relay doesn't know, or anything else its root
+  signed, is where it SHOULD challenge hardest, and where it may limit by
+  network address.
 - A relay MAY drop the key records of an identity that has no other records
   there but `homes`, and no registration for push notifications
   ([14 §1](14-push.md#1-registrations)), once unused, unless one revokes a key: whoever has the key could then

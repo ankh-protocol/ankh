@@ -1,8 +1,9 @@
 # 03 Identities and keys
 
 An identity is a DID naming an SLH-DSA **root key**, which never
-changes and signs only key records. Each of those issues, changes or revokes
-one signing key, and signing keys sign everything else.
+changes and signs only what says which keys are the identity's. A key record
+issues, changes or revokes one signing key, and signing keys sign everything
+else.
 
 ## 1. The identity
 
@@ -50,22 +51,23 @@ nothing else ([01 §6](01-records.md#6-records-by-nobody)).
 
 | Key | Algorithm | Public? | Does |
 | --- | --- | --- | --- |
-| **Root key** | SLH-DSA-SHA2-128s | yes: it's what follows `did:key:` in the identity | signs key records, and nothing else |
+| **Root key** | SLH-DSA-SHA2-128s | yes: it's what follows `did:key:` in the identity | signs records of kinds with `key` `root` ([02 §3.14](02-definitions.md#314-key)), and nothing else: of the protocol's own, key records and encryption keys |
 | **Signing keys** | Falcon-512 ([13 §4](13-encoding.md#4-algorithms)) | yes, in key records | sign everything else; an identity can have any number, such as one per device |
-| **Encryption key** | X-Wing ([13 §4](13-encoding.md#4-algorithms)) | yes, in an `encryption-key` record ([11 §1](11-encryption.md#1-encryption-keys)) | receives private messages, and encrypts what its owner keeps for themselves |
+| **Encryption key** | X-Wing ([13 §4](13-encoding.md#4-algorithms)) | yes, in an `encryption-key` record, signed by the root ([11 §1](11-encryption.md#1-encryption-keys)) | receives private messages, and encrypts what its owner keeps for themselves |
 
-Only the root issues and revokes keys. Unrevoked keys sign for the whole
-identity unless limited (§4.1).
+Only the root issues and revokes keys, of either sort. Unrevoked signing keys
+sign for the whole identity unless limited (§4.1).
 
 ## 3. How a record proves its author
 
 | Record | `key` |
 | --- | --- |
-| key record | The name of its author's root (§4) |
+| of a kind with `key` `root`, such as a key record | The name of its author's root (§4) |
 | other | The name of its signing key, the slot of the key record issuing it (§4) |
 | by `did:null:null` | `null`: nothing proves who made it (§1.1) |
 
-Verify: fetch the key record at (`author`, `key`, that slot)
+Of the first, check the signature with the root, which is in `author`. Of the
+second, fetch the key record at (`author`, `key`, that slot)
 ([05 §3](05-relays.md#3-keys)), check it, check the signature and limits.
 Cache it.
 
@@ -89,7 +91,7 @@ its definition's `from` ([02 §3.3](02-definitions.md#33-slot)). Its members:
 
 | Member | Value |
 | --- | --- |
-| `key` | The name of the author's root, which signs it. The root is in the author's `did:key`, so nothing is fetched. No other record may name a root. |
+| `key` | The name of the author's root, which signs it. The root is in the author's `did:key`, so nothing is fetched. |
 | `slot` | The name of the key it issues. Records signed with the key put this in their `key`. |
 | `expires` | Forbidden. |
 
@@ -98,7 +100,7 @@ Body:
 | Field | Meaning |
 | --- | --- |
 | `publicKey` | Required. The issued signing key ([13 §5](13-encoding.md#5-keys); `role` `signing`). An unsupported type is still valid; its records stay unvalidated. |
-| `allow` | 1–8 filters limiting the key (§4.1). Absent: anything but key records. |
+| `allow` | 1–8 filters limiting the key (§4.1). Absent: anything but records of kinds with `key` `root` ([02 §3.14](02-definitions.md#314-key)), which no signing key signs. |
 | `name` | Label, e.g. the device. |
 | `until` | Timestamp after which the key signs nothing (§8). |
 | `revoked` | `compromised`: the key may have leaked (§7). A `ratchet`. |
@@ -109,7 +111,7 @@ Body:
   "name": "key",
   "storage": "addressable",
   "slot": { "type": "cid", "from": ["author", "body.allow", "body.publicKey"] },
-  "confirm": true,
+  "key": "root",
   "expires": "forbidden",
   "deleters": [],
   "space": "forbidden",
@@ -280,12 +282,13 @@ Undoing what a thief did is up to the author, with another key:
   version with the same `published` keeps its place in feeds, and what links
   to it. New relays take it, and not the frozen one.
 - **Replace** what the thief edited, and **delete** what they wrote, on every
-  relay that has it. `{"author": …, "key": …}` finds a key's records. An
-  `encryption-key` of theirs needs a newer one
-  ([11 §1](11-encryption.md#1-encryption-keys)).
+  relay that has it. `{"author": …, "key": …}` finds a key's records.
 - **What they deleted** is gone from relays, and is refused with its old
   `published`. With a new one, it starts its address over
   ([04 §5](04-versions.md#5-deletion)).
+- **The encryption key** is safe from a stolen signing key, which can't sign one.
+  If the device also held the decapsulation key, change it
+  ([11 §1](11-encryption.md#1-encryption-keys)).
 - **Regular records** can't be signed again: another key makes another record.
   Deletions are among them, so make again those that new relays should have.
 

@@ -9,7 +9,8 @@ for its own author. An **encrypted file** opens with a secret in a record.
 
 One of the protocol's own kinds
 ([02 §9](02-definitions.md#9-the-protocols-own-kinds)), `encryption-key`,
-addressable, with one record per key. Its slot is the key's name
+addressable, with one record per key, signed by the root
+([02 §3.14](02-definitions.md#314-key)). Its slot is the key's name
 ([03 §4](03-keys.md#4-key-records)), by which records say what they're sealed
 to (§2), as a key record's is for signing keys.
 
@@ -33,9 +34,10 @@ to (§2), as a key record's is for signing keys.
   "name": "encryption-key",
   "storage": "addressable",
   "slot": { "type": "cid", "from": ["author", "body.publicKey"] },
-  "confirm": true,
+  "key": "root",
   "expires": "forbidden",
   "deleters": [],
+  "space": "forbidden",
   "body": {
     "type": "object",
     "fields": {
@@ -51,9 +53,10 @@ to (§2), as a key record's is for signing keys.
 - `publicKey`: an X-Wing key ([13 §5](13-encoding.md#5-keys)).
   Clients refuse to encrypt to any other algorithm.
 - `name`: a label.
-- `confirm`: signers ask every time ([12 §2.5](12-signers.md#25-sign)). A client
-  that could publish one could read whatever is encrypted to the identity from
-  then on.
+- **Only the root signs one.** Whoever could publish one could read whatever is
+  encrypted to the identity from then on, so a stolen signing key can neither
+  replace it nor revoke it. The signer that holds the root makes it
+  ([12 §2.7](12-signers.md#27-issue-and-revoke)), never a client.
 - `revoked`: don't encrypt to it. `compromised`: someone else may have its
   decapsulation key, and read what was sealed to it.
 - All the identity's devices share the decapsulation keys

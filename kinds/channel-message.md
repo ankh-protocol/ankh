@@ -66,7 +66,8 @@ channel alone:
 
 - a new identity ([03 §1](../spec/03-keys.md#1-the-identity));
 - one signing key, in a key record ([03](../spec/03-keys.md));
-- an `encryption-key` record ([11 §1](../spec/11-encryption.md#1-encryption-keys)),
+- an `encryption-key` record, signed by its root as the key record is
+  ([11 §1](../spec/11-encryption.md#1-encryption-keys)),
 
 and publishes both records to every channel relay.
 

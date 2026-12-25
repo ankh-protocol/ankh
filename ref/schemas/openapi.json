@@ -2051,6 +2051,20 @@
               "url": "../../spec/02-definitions.md#310-author"
             }
           },
+          "key": {
+            "type": "string",
+            "oneOf": [
+              {
+                "const": "root",
+                "description": "The author’s root signs them. Absent: one of its signing keys."
+              }
+            ],
+            "description": "Which key signs its records. Absent: one of the author’s signing keys.",
+            "externalDocs": {
+              "description": "02 §3.14",
+              "url": "../../spec/02-definitions.md#314-key"
+            }
+          },
           "types": {
             "type": "object",
             "additionalProperties": {
@@ -2503,7 +2517,7 @@
               "oneOf": [
                 {
                   "const": "root",
-                  "description": "For signing key records."
+                  "description": "For signing records of kinds with `key` `root`."
                 },
                 {
                   "const": "signing",

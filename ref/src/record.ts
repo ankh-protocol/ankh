@@ -14,6 +14,7 @@ import {
   indexOf,
   isDeletable,
   isOwnerOnly,
+  isRootSigned,
   KEY_KIND,
   MAX_INDEXED_VALUES,
   slotFrom,
@@ -40,7 +41,7 @@ export interface AnkhRecord {
   author: string;
   /**
    * The key that made `sig`, as the CID that names it (01 §2.3, 03 §4): the slot of the key
-   * record issuing a signing key, or in a key record D of the author's root.
+   * record issuing a signing key, or in a record of a kind with `key` `root`, D of the author's root.
    * `null` in a record by nobody, which isn't signed (01 §6).
    */
   key: string | null;
@@ -183,6 +184,12 @@ export function checkAgainstKind(e: AnkhRecord, d: Definition): void {
   if (d.author === 'null' && e.author !== NOBODY) fail('invalid', `records of kind ${d.name} are by nobody: their author is ${NOBODY}`);
   if (d.author !== 'null' && e.author === NOBODY) fail('invalid', `only records of kinds with author null are by ${NOBODY}`);
   if (d.author === 'owner' && e.space !== undefined && e.author !== parseSpace(e.space)?.owner) fail('invalid', `records of kind ${d.name} are authored by their space's owner`);
+  // A record names its author's root exactly when its kind says so (02 §3.14).
+  if (isSigned(e)) {
+    const byRoot = namesRoot(e);
+    if (isRootSigned(d) && !byRoot) fail('invalid', `records of kind  are signed by the author's root, so their key is the CID that names it`);
+    if (!isRootSigned(d) && byRoot) fail('invalid', `records of kind  are signed by a signing key, not the root`);
+  }
   if (addressable) checkValue(d.slot!, e.slot, 'slot', d.types);
   const expires = d.expires ?? 'optional';
   if (expires === 'forbidden' && e.expires !== undefined) fail('invalid', `records of kind ${d.name} cannot expire`);
@@ -195,6 +202,11 @@ export function checkAgainstKind(e: AnkhRecord, d: Definition): void {
   const from = slotFrom(d, e);
   if (addressable && from !== undefined && e.slot !== from) fail('invalid', `slot must be the CID of the record's ${d.slot!.from!.join(', ')}`);
   checkIndexedValues(e, d);
+}
+
+/** Does a record name its author's root as the key that signed it (02 §3.14)? Assumes its envelope has been checked. */
+export function namesRoot(e: Pick<AnkhRecord, 'author' | 'key'>): boolean {
+  return e.author !== NOBODY && e.key === keySlot(e.author, rootOf(e.author)!);
 }
 
 /** What a record deletes (04 §5): records by id, addresses, and identities' records, each named once. */
@@ -333,10 +345,6 @@ export function checkEnvelope(x: unknown): AnkhRecord {
   checkSupportedCid(x.kind, 'kind', 'a CID: the id of its definition');
   if (!nobody) {
     checkSupportedCid(x.key, 'key', 'the CID that names the key that signed it');
-    // A key record names the author's root, as any record names its key, and nothing else does (01 §8).
-    const root = keySlot(x.author as string, rootOf(x.author as string)!);
-    if (x.kind === KEY_KIND && x.key !== root) fail('invalid', 'a key record is signed by the author\'s root, so its key is the CID that names the root');
-    if (x.kind !== KEY_KIND && x.key === root) fail('invalid', 'only a key record is signed by the root');
   }
   const published = expectTimestamp(x.published, 'published');
   const addressable = 'slot' in x || 'updated' in x || 'prev' in x;
@@ -420,7 +428,8 @@ export function createNobodyRecord(o: { kind: string; published: string; expires
 }
 
 /**
- * A record signed by a signing key the author issued (01 §2). With `slot`
+ * A record signed by a signing key the author issued, or for a kind with
+ * `key` `root` (02 §3.14), its root (01 §2). With `slot`
  * it is addressable: `updated` is when this version is made, and
  * `published` defaults to it, as on an address's first version. Without, it is regular,
  * made at `published`. With `work`, it finds a `nonce` that gives the id at

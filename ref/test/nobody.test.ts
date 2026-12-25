@@ -338,7 +338,7 @@ test('a wrap must name the kind of the record it carries and the key it is seale
 test('the encryption key to use is the one published last, whatever is done to older ones, and a wrap\'s key names its record (11 §1, §2)', () => {
   const s = storeWith(NOW, [ivy, jon]);
   const publish = (label: string, o: { at: number; body?: Record<string, string>; prev?: AnkhRecord }) => {
-    const e = record(ivy, { kind: ENCRYPTION_KEY_KIND, slot: keyOf(label), at: o.at, prev: o.prev, body: { publicKey: kem(label).key, ...o.body } });
+    const e = record(ivy, { signer: ivy.root, kind: ENCRYPTION_KEY_KIND, slot: keyOf(label), at: o.at, prev: o.prev, body: { publicKey: kem(label).key, ...o.body } });
     assert.deepEqual(s.publish(e), { ok: true });
     return e;
   };
@@ -357,7 +357,7 @@ test('the encryption key to use is the one published last, whatever is done to o
   const del = s.publish(record(ivy, { kind: DELETION_KIND, at: 5, body: { addresses: [formatAddress(ivy.identity, ENCRYPTION_KEY_KIND, keyOf('now'))] } }));
   assert.ok(!del.ok && del.code === 'invalid', JSON.stringify(del));
   assert.equal(latest().id, off.id);
-  assert.match(err(() => checkRecord(record(ivy, { kind: ENCRYPTION_KEY_KIND, slot: keyOf('x'), at: 5, expires: 9, body: { publicKey: kem('x').key } }))), /cannot expire/);
+  assert.match(err(() => checkRecord(record(ivy, { signer: ivy.root, kind: ENCRYPTION_KEY_KIND, slot: keyOf('x'), at: 5, expires: 9, body: { publicKey: kem('x').key } }))), /cannot expire/);
   // A wrap's key is the slot of the record of the key it's sealed to.
   const w = wrap(ivy.identity, 'e1', { key: keyOf('old') });
   assert.equal(s.query({ where: { author: ivy.identity, kind: ENCRYPTION_KEY_KIND, slot: w.body.key as string } })[0]!.id, edited.id);

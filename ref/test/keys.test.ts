@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CONTEXT, formatKey, keySlot, parseKey, rootOf } from '../src/algs.ts';
 import { acceptsRecord, resolveKey } from '../src/keys.ts';
+import { DELETION_KIND, ENCRYPTION_KEY_KIND, KEY_KIND, kindOf, type Definition } from '../src/kinds.ts';
 import type { AnkhRecord } from '../src/record.ts';
 import { validateRecord } from '../src/validate.ts';
-import { at, record, makeIdentity, testKinds, text } from './helpers.ts';
+import { at, kem, record, makeIdentity, storeWith, T0, testKinds, text } from './helpers.ts';
 
 const alice = makeIdentity('alice');
 const code = (v: ReturnType<typeof validateRecord>) => (v.valid ? 'valid' : v.code);
@@ -100,4 +101,43 @@ test('a record\'s key is the slot of its key record', () => {
   const ev = record(alice, { body: text('x'), n: 1 });
   assert.equal(ev.key, keySlot(alice.identity, alice.signing(1).key));
   assert.equal(ev.key, alice.issue(1).slot);
+});
+
+test('a kind with key root is signed by the root alone, whoever\'s kind it is, and no other is (02 §3.14)', () => {
+  const pledge: Definition = { name: 'pledge', storage: 'regular', key: 'root', deleters: [], body: { type: 'object', fields: { content: { type: 'string' } } } };
+  const lookup = (kind: string) => (kind === kindOf(pledge) ? pledge : testKinds(kind));
+  const why = (v: ReturnType<typeof validateRecord>) => (v.valid ? 'valid' : v.reason);
+  const kem0 = kem('alice/0').key;
+  const encryption = { kind: ENCRYPTION_KEY_KIND, slot: keySlot(alice.identity, kem0), body: { publicKey: kem0 } };
+  // No key record is needed to check one: the root is in the author.
+  for (const o of [encryption, { kind: kindOf(pledge), body: text('x') }]) {
+    assert.deepEqual(validateRecord(record(alice, { ...o, signer: alice.root }), [], lookup), { valid: true, signer: 'root' });
+    assert.match(why(validateRecord(record(alice, o), [alice.issue(0)], lookup)), /are signed by the author's root/);
+    const forged = { ...record(alice, { ...o, signer: alice.root }), sig: record(alice, { ...o, signer: makeIdentity('mallory').root }).sig };
+    assert.equal(why(validateRecord(forged, [], lookup)), 'bad root signature');
+  }
+  assert.match(why(validate(record(alice, { body: text('x'), signer: alice.root }), [alice.issue(0)])), /signed by a signing key, not the root/);
+  // Nor can a key whose allow takes in the kind sign one.
+  const allow = [{ kind: ENCRYPTION_KEY_KIND }];
+  const limited = record(alice, { ...encryption, signer: { ...alice.signing(0), allow } });
+  assert.match(why(validate(limited)), /are signed by the author's root/);
+});
+
+test('a stolen signing key can neither replace, revoke nor delete an encryption key (02 §3.14, 11 §1)', () => {
+  const s = storeWith(T0 + 1_000, [alice]);
+  const own = kem('alice/0').key;
+  const mine = record(alice, { kind: ENCRYPTION_KEY_KIND, slot: keySlot(alice.identity, own), body: { publicKey: own }, signer: alice.root });
+  assert.deepEqual(s.publish(mine), { ok: true });
+  const code = (e: AnkhRecord) => {
+    const r = s.publish(e);
+    return r.ok ? 'ok' : r.code;
+  };
+  const theirs = kem('mallory/0').key;
+  assert.equal(code(record(alice, { kind: ENCRYPTION_KEY_KIND, at: 10, slot: keySlot(alice.identity, theirs), body: { publicKey: theirs } })), 'invalid');
+  assert.equal(code(record(alice, { kind: ENCRYPTION_KEY_KIND, at: 10, prev: mine, slot: mine.slot, body: { publicKey: own, revoked: 'compromised' } })), 'invalid');
+  assert.equal(code(record(alice, { kind: DELETION_KIND, at: 10, body: { identities: [alice.identity] } })), 'ok');
+  assert.deepEqual(s.query({ where: { author: alice.identity, kind: ENCRYPTION_KEY_KIND } }).map((e) => e.id), [mine.id]);
+  // Its root signed it, so a client that knows no type of signing key can still check it (06 §7).
+  const found = s.query({ where: { author: alice.identity }, accept: { alg: [] } });
+  assert.deepEqual(new Set(found.map((e) => e.kind)), new Set([KEY_KIND, ENCRYPTION_KEY_KIND]));
 });

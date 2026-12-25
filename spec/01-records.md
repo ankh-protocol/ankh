@@ -110,14 +110,15 @@ delete anything its identity published.
 
 The name of the key that signed it, which is a CID and not the key itself
 ([03 §4](03-keys.md#4-key-records)). It's one of the author's signing keys, or
-in a key record, the author's root. It's also the slot of the key record that
-issued the signing key, so it says what to fetch to check `sig`
+the author's root if the kind says so, as `key`'s does
+([02 §3.14](02-definitions.md#314-key)). A signing key's name is also the slot of
+the key record that issued it, so it says what to fetch to check `sig`
 ([05 §3](05-relays.md#3-keys)). `null` in a record by nobody (§6).
 
 ### 2.4 `kind`
 
 ```json record
-"kind": "bafkreighfywmsde5k5p6xnrh5kdxkv3w4e2gnhexfvqnenbojgn7i3bolm"
+"kind": "bafkreiczvkj3dd6loyphay3xlkud5otiqhd4xg4zwndcg23juwpwe5dzxy"
 ```
 
 The CID of the kind's definition ([02 §2](02-definitions.md#2-kind-ids)), which
@@ -396,7 +397,7 @@ Every record has one URI:
 | Regular, in a space | `ankh:<owner>/<space>/<space slot>/<identity>/<id>` |
 
 ```uri
-ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreighfywmsde5k5p6xnrh5kdxkv3w4e2gnhexfvqnenbojgn7i3bolm/bafkreicplvttorrybghafjpip5cyt3cqn3b3ruduhpxkikmv2lpb4zgpl4
+ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreiczvkj3dd6loyphay3xlkud5otiqhd4xg4zwndcg23juwpwe5dzxy/bafkreicplvttorrybghafjpip5cyt3cqn3b3ruduhpxkikmv2lpb4zgpl4
 ```
 
 - In a space, the space's address comes first (its kind `space`, or
@@ -491,9 +492,9 @@ A record is **valid** when:
 2. Its definition is valid ([02 §8.2](02-definitions.md#82-a-definition)) and
    it follows it ([02 §8.1](02-definitions.md#81-a-record-against-its-kind)).
 3. `sig` verifies with the key `key` names
-   ([03 §4](03-keys.md#4-key-records)): in a key record, the author's root,
-   which no other record may name; otherwise the key from `author`'s valid key
-   record at slot `key`, whose `allow`, if any, the record MUST match
+   ([03 §4](03-keys.md#4-key-records)): the author's root, if the
+   kind has `key` `root` ([02 §3.14](02-definitions.md#314-key)); otherwise the
+   key from `author`'s valid key record at slot `key`, whose `allow`, if any, the record MUST match
    ([03 §4.1](03-keys.md#41-limited-keys)). A record by `did:null:null` has no
    signature, so this step doesn't apply (§6).
 4. A record in a space follows [10 §2](10-spaces.md#2-records-in-a-space).

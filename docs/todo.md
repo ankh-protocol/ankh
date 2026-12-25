@@ -26,21 +26,29 @@ can add later isn't on it.
   not unsupported. Slots hold identities and addresses, so their 512 would
   have to grow too, and maybe the 2,048 of URIs.
 
+### Where the root lives
+
+The root is meant to be offline
+([03 §10](../spec/03-keys.md#10-managing-keys-non-normative)), yet a key's
+`until` is suggested to be 90 days away
+([03 §7](../spec/03-keys.md#7-changing-and-revoking-keys)), and only the root
+renews it. If that is a chore, people will keep the seed on their phone. Work
+out the whole of it: making an identity, adding a device, renewing its key,
+changing the encryption key, and what to do after a theft. How long should
+`until` be?
+
 ### Stolen keys
 
-- **Encryption keys** are signed by any unlimited key, so whoever steals a
-  device can publish their own. `confirm` stops apps, not thieves. Should the
-  root sign them, as it does signing keys?
 - **The derivation key** gives every app's secrets
   ([12 §2.6](../spec/12-signers.md#26-derive)) and the default Nostr key
   ([12 §2.9](../spec/12-signers.md#29-nostr)), and nothing replaces it.
 
 ### Kinds
 
-- **Definitions that relays can't read yet.** One that uses a later version's
-  schema is invalid to older relays
-  ([02 §8.2](../spec/02-definitions.md#82-a-definition)), where every
-  other new form is unsupported. How do they tell the two apart?
+- **The schema of definitions is final at release**
+  ([02 §8.2](../spec/02-definitions.md#82-a-definition),
+  [rationale](rationale.md#the-schema-of-definitions-is-final)), so go over
+  every member and type of it until none is missing, wrong or unneeded.
 - **A last look at the definitions** of
   [All kinds](../kinds/README.md), as any
   change makes a new kind: which are open, which need `confirm`
