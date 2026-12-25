@@ -4,11 +4,11 @@
 // and has it in its gold. It begins in the dark, and then the light breaks out.
 // Without WebGL the page keeps its SVG.
 
-import { FLARE, FORM, VIEW } from '../art/ankh';
+import { FORM, VIEW } from '../art/ankh';
 import { fit, program, stage } from './inlay';
 import { LIGHT, REALMS, signs } from './realms';
 
-const { loop, arms, stem, half, deep, hollow } = FORM;
+const { loop, arms, stem, deep, bevel, boss } = FORM;
 const f = (x: number) => x.toFixed(4);
 
 const FRAGMENT = `
@@ -34,24 +34,23 @@ float drop(vec2 p) {
   if (k > a * h) return length(p - vec2(0, h)) - r2;
   return dot(p, vec2(a, b)) - r1;
 }
-/** A blade: two flat faces that rise to a ridge, by how far across it is and how deep. */
-float blade(float across, float z, float wide) {
-  return (abs(z) - ${f(deep)} * (wide - across)) * ${f(1 / Math.hypot(1, deep))};
+/** A bar with a flat face and its edges cut away, by how far across and how deep. */
+float bar(float across, float z, float wide) {
+  float a = abs(across) - wide, d = abs(z) - ${f(deep)};
+  return max(max(a, d), (a + d + ${f(bevel)}) * .7071);
 }
-/** A limb of it, that sweeps out to two points, with a face at its end too. */
-float limb(float along, float across, float z, float to, float len) {
-  float t = clamp(along / len, 0., 1.), wide = mix(${f(half)}, to, pow(t, ${f(FLARE)})), k = across / to;
-  // Behind where it begins it falls away on every side, as from a peak.
-  float d = blade(length(vec2(across, min(along, 0.))), z, wide);
-  float left = len - ${f(hollow)} * (1. - k * k) - along;
-  return max(d, (abs(z) - .95 * left) * .72);
+/** A limb of it: a bar that widens to a cut end. */
+float limb(float along, float across, float z, float from, float to, float len) {
+  float t = clamp(along / len, 0., 1.);
+  return max(max(bar(across, z, mix(from, to, t * t)), bar(along, z, len)), -along - .02);
 }
-/** All its limbs are as wide where they begin, so that every ridge comes to one point. */
 float form(vec3 p) {
-  float wide = mix(${f(half)}, ${f(loop.top)}, smoothstep(.0, 1., (p.y - ${f(loop.y)}) / ${f(loop.h + loop.r)})), y = p.y - ${f(loop.y)};
-  float d = blade(abs(drop(p.xy)), p.z, wide);
-  d = min(d, limb(abs(p.x), abs(y), p.z, ${f(arms.to)}, ${f(arms.long)}));
-  return min(d, limb(-y, abs(p.x), p.z, ${f(stem.to)}, ${f(stem.long)}));
+  float d = bar(drop(p.xy), p.z, ${f(loop.wide)} * (.72 + .28 * smoothstep(.1, .7, p.y)));
+  float y = p.y - ${f(arms.y)};
+  d = min(d, limb(abs(p.x), y, p.z, ${f(arms.from)}, ${f(arms.to)}, ${f(arms.long)}));
+  d = min(d, limb(-y, p.x, p.z, ${f(stem.from)}, ${f(stem.to)}, ${f(stem.long)}));
+  // A plain round over the crossing, where all of them meet.
+  return min(d, bar(length(vec2(p.x, y)), p.z, ${f(boss)}) - .012);
 }
 /** What the gold has to reflect: soft lamps in a dark room, and the realm it's in. */
 vec3 studio(vec3 r, vec2 uv) {
@@ -67,26 +66,28 @@ vec4 casting(vec2 p, float px, vec2 uv) {
   vec3 from = vec3(0, 0, 7), way = normalize(vec3(p, 0) - from);
   from.yz *= spin(uTurn.y); way.yz *= spin(uTurn.y);
   from.xz *= spin(uTurn.x); way.xz *= spin(uTurn.x);
-  float t = 6.55, near = 1e3, at = t;
-  for (int i = 0; i < 96; i++) {
+  float t = 6.3, near = 1e3, at = t;
+  for (int i = 0; i < 80; i++) {
     float d = form(from + way * t);
     if (d < near) { near = d; at = t; }
-    if (d < .00012 || t > 7.5) break;
+    if (d < .00012 || t > 7.8) break;
     t += max(d * .9, .00012);
   }
   float cover = 1. - smoothstep(px * .2, px * 1.3, near);
   if (cover <= 0.) return vec4(0);
   vec3 q = from + way * at;
   // Wide enough that an edge is polished, and catches the light.
-  vec2 e = vec2(.0013, -.0013);
+  vec2 e = vec2(.0030, -.0030);
   vec3 n = normalize(e.xyy * form(q + e.xyy) + e.yyx * form(q + e.yyx) + e.yxy * form(q + e.yxy) + e.xxx * form(q + e.xxx));
+  // Its faces are a little hollow, so what they reflect sweeps along them.
+  n = normalize(n + vec3(q.x * .55 + sin(q.y * 2.6 + .6) * .14, (q.y - .1) * .38, 0) + (vec3(noise(q.xy * 3.1), noise(q.yx * 3.1 + 9.), .5) - .5) * .05);
   vec3 r = reflect(way, n);
   r.xz *= spin(-uTurn.x); r.yz *= spin(-uTurn.y);
   float rim = pow(1. - max(dot(n, -way), 0.), 4.);
   vec3 c = mix(vec3(1., .57, .16), vec3(1., .88, .68), rim) * studio(r, uv) * .80 + vec3(.035, .012, .001);
   // The sun is behind it, and comes round the inside of the loop.
-  float inside = smoothstep(.05, -.10, drop(q.xy)) * smoothstep(${f(loop.y)}, ${f(loop.y + 0.3)}, q.y);
-  c += vec3(2.4, 1.25, .34) * inside * pow(1. - abs(n.z), 1.5) * uRise;
+  float inside = exp(-max(length(q.xy - vec2(0, ${f(loop.y + loop.h)})) - ${f(loop.r - loop.wide)}, 0.) * 16.);
+  c += vec3(2.6, 1.35, .35) * inside * (.25 + .75 * smoothstep(.95, .3, abs(n.z))) * uRise;
   return vec4(c, cover);
 }
 
@@ -135,7 +136,7 @@ void main() {
   c += vec3(3.4, 2.2, .9) * exp(-far * 34.) * (1. - uRise);
 
   // A soft shade behind the stem, so that it stands clear of what's as gold as it is.
-  float stem = length(vec2(p.x, p.y - clamp(p.y, ${f(loop.y - stem.long)}, -.25)));
+  float stem = length(vec2(p.x, p.y - clamp(p.y, ${f(arms.y - stem.long)}, -.25)));
   c *= 1. - .55 * exp(-stem * stem * 14.) * uRise;
 
   // Dark at the foot of the page, where the words are, and under the menu.
