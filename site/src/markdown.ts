@@ -2,7 +2,8 @@
 // syntax trees (astro.config.mjs puts them in order):
 //
 // - remarkLinks: links between the repository's files become links between
-//   pages, and links to files with no page become their text.
+//   pages, and links to files with no page become their text. Links to
+//   other sites open in a new tab.
 // - rehypeCode: code blocks in a frame with what they show and a copy button,
 //   and pairs in a <div class="rosetta"> labelled Nostr and Ankh.
 // - rehypeProse: tables in a scrolling wrapper, section numbers and links on
@@ -48,7 +49,7 @@ export function remarkLinks({ root }: { root: string }) {
         return [SKIP, index!];
       }
       node.url = to;
-      if (/^https?:/.test(to)) node.data = { ...node.data, hProperties: { rel: ['noopener'] } };
+      if (/^https?:/.test(to)) node.data = { ...node.data, hProperties: { target: '_blank', rel: ['noopener'] } };
     });
   };
 }
