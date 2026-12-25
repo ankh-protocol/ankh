@@ -15,9 +15,11 @@ to (§2), as a key record's is for signing keys.
 
 ```json record
 {
+  "author": "did:key:uoCQVf6g…tppw",
   "kind": "<encryption-key>",
-  "published": "2026-12-01T09:00:00.000Z",
   "slot": "bafkreid7…",
+  "published": "2026-12-01T09:00:00.000Z",
+  "updated": "2026-12-01T09:00:00.000Z",
   "body": {
     "publicKey": "ujiQ…",
     "name": "My key"

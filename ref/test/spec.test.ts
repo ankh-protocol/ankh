@@ -113,7 +113,7 @@ test('the conventions\' examples, assembled into definitions, are valid (kinds/f
   for (const t of ['pdf', 'application/', '/pdf', 'Application/PDF', 'text/plain; charset=utf-8', 'a/b/c']) assert.ok(!file.matches(t), t);
 });
 
-test('All kinds lists the kinds there are, and each standard one has a page that says what its definition does (kinds/README.md)', () => {
+test('All kinds lists the kinds there are, and each standard one has a page with the fields of its definition (kinds/README.md)', () => {
   const index = read('kinds/README.md');
   const listed = (heading: string) => {
     const from = index.indexOf(`\n## ${heading}\n`);
@@ -126,17 +126,6 @@ test('All kinds lists the kinds there are, and each standard one has a page that
 
   for (const [name, d] of Object.entries(STANDARD_DEFINITIONS)) {
     const page = read(`kinds/${name}.md`);
-    const fact = (label: string) => new RegExp(`^\\| ${label} \\| (.*) \\|$`, 'm').exec(page)?.[1];
-    assert.equal(fact('Kind'), `\`${name}\``);
-    assert.equal(fact('Id'), `\`${kindOf(d)}\``, name);
-    assert.equal(fact('Storage'), d.storage, name);
-    assert.equal(fact('Slot') !== undefined, d.storage === 'addressable', name);
-    assert.equal(fact('In a space'), d.space === 'forbidden' ? 'never' : 'may be', name);
-    assert.equal(fact('Read by') !== 'anyone', d.readers !== undefined || d.unlisted !== undefined || d.publish === 'refuse', name);
-    assert.equal(fact('By') === 'nobody', d.author === 'null', name);
-    assert.equal(fact('Expires') !== undefined, d.expires === 'required', name);
-    assert.equal(fact('Published') !== undefined, d.publish === 'refuse', name);
-
     // Its fields, each once, and whether it's required.
     const at = page.indexOf('\n## Fields\n');
     const rows = at < 0 ? [] : [...page.slice(at, page.indexOf('\n## ', at + 1)).matchAll(/^\| (`[a-z]\w*`(?:, `[a-z]\w*`)*) \| .*? \| (yes|no) \|/gm)];

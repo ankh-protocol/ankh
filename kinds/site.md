@@ -12,15 +12,6 @@ site record ──CID──▶ manifest ──CIDs──▶ files
 The record is on relays. The manifest and the files are on blob servers
 ([below](#fetching)).
 
-| Kind | `site` |
-| --- | --- |
-| Id | `bafkreiguxjekpsmiy2nqdu6lacw5ryavlcionj3wcsnuefgf23cgrosrzi` |
-| Storage | addressable |
-| Slot | `""` or a name |
-| In a space | may be |
-| Read by | anyone |
-| Deleted by | its author |
-
 ```json record
 {
   "author": "did:key:uoCQVf6g…tppw",
@@ -32,6 +23,11 @@ The record is on relays. The manifest and the files are on blob servers
     "manifest": { "cid": "bafkrei…", "size": 4210 },
     "servers": ["https://blossom.example"],
     "title": "Notes on signatures",
+    "summary": "What it takes to sign things for good.",
+    "icon": {
+      "url": "https://blossom.example/5e07….webp", "type": "image/webp", "cid": "bafkrei…", "size": 9120, "width": 192, "height": 192,
+      "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI", "alt": "A fountain pen"
+    },
     "source": "https://git.example/notes"
   },
   …

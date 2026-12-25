@@ -3,15 +3,6 @@
 Passes something on to its author's followers: a record of any kind, or
 anything else with a URI. Each author reposts a thing once.
 
-| Kind | `repost` |
-| --- | --- |
-| Id | `bafkreicvhr7h7ugwfjxc647sr3pevmiij2e6gmdbb7255muumjium3wpym` |
-| Storage | addressable |
-| Slot | made from `subject` |
-| In a space | may be |
-| Read by | anyone |
-| Deleted by | its author |
-
 ```json record
 {
   "author": "did:key:uoCQVf6g…tppw",

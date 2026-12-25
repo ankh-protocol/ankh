@@ -7,19 +7,11 @@ relays, so neither side needs a public address. One mechanism for every
 
 The **client** opens the channel and asks; the **service** answers.
 
-| Kind | `channel-message` |
-| --- | --- |
-| Id | `bafkreiccgsx3dcpmvasnyghmgtenkra26fryqvvx3ezuepnpqgpzttms64` |
-| Storage | regular |
-| In a space | never |
-| Expires | always, within 86,400 seconds |
-| Read by | whoever it names in `to` |
-| Deleted by | its author |
-
 ```json record
 {
   "author": "did:key:uoCQVf6g…tppw",
   "kind": "<channel-message>",
+  "published": "2026-12-14T18:00:00.000Z",
   "expires": "2026-12-14T18:10:00.000Z",
   "body": {
     "to": "did:key:uoCQ1CJy…dKsw",

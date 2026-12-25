@@ -4,15 +4,6 @@ All of an author's reactions to one thing: a record of any kind, an identity,
 or anything else with a URI. There is one record per author and subject, so a
 count of them counts people.
 
-| Kind | `reaction` |
-| --- | --- |
-| Id | `bafkreifysyg4dqvgkcjd6oavpf5z2euyulnvinlscvtdwdsqivrqjemz2a` |
-| Storage | addressable |
-| Slot | made from `subject` |
-| In a space | may be |
-| Read by | anyone |
-| Deleted by | its author |
-
 ```json record
 {
   "author": "did:key:uoCQVf6g…tppw",

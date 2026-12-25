@@ -14,8 +14,11 @@ One of the protocol's own kinds
 
 ```json record
 {
+  "author": "did:key:uoCQVf6g…tppw",
   "kind": "<homes>",
   "slot": "",
+  "published": "2026-12-01T09:00:00.000Z",
+  "updated": "2026-12-01T09:00:00.000Z",
   "body": { "relays": ["https://relay.example.com", "https://ankh.example.org"] },
   …
 }

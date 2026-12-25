@@ -3,15 +3,6 @@
 Says that its author follows an identity, which is its slot. To unfollow,
 delete it.
 
-| Kind | `follow` |
-| --- | --- |
-| Id | `bafkreiaswxzulgkamoszvkst7agevwh744g25o2pniwfjjfher2thm3jum` |
-| Storage | addressable |
-| Slot | the identity followed |
-| In a space | may be |
-| Read by | anyone |
-| Deleted by | its author |
-
 ```json record
 {
   "author": "did:key:uoCQVf6g…tppw",

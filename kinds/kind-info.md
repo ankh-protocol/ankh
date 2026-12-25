@@ -3,15 +3,6 @@
 What people should know of a kind: what it's for, what its fields mean, and
 what replaced it. Anyone may publish one, for any kind.
 
-| Kind | `kind-info` |
-| --- | --- |
-| Id | `bafkreihm76hrdtgx625qsn7akakzjc7lq2ojkj3s3syr3webftqpxcdpoe` |
-| Storage | addressable |
-| Slot | the kind it describes |
-| In a space | may be |
-| Read by | anyone |
-| Deleted by | its author |
-
 ```json record
 {
   "author": "did:key:uoCQVf6g…tppw",
@@ -23,6 +14,10 @@ what replaced it. Anyone may publish one, for any kind.
     "title": "Ratings",
     "summary": "One to five stars, for anything with a URL.",
     "fields": { "body.subject": "What is rated", "body.stars": "1 is worst, 5 is best" },
+    "icon": {
+      "url": "https://blossom.example/a21c….webp", "type": "image/webp", "cid": "bafkrei…", "size": 6034, "width": 192, "height": 192,
+      "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI", "alt": "A star"
+    },
     "status": "active",
     "fallback": ["body.content", "body.subject"]
   },

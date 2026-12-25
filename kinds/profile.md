@@ -2,15 +2,6 @@
 
 Who an identity is: a name, pictures and a bio, in their own words.
 
-| Kind | `profile` |
-| --- | --- |
-| Id | `bafkreigbtganllpeqnugv7kuwp5c36izbil2fblup7uk4gywemrbzloaky` |
-| Storage | addressable |
-| Slot | `""` |
-| In a space | may be |
-| Read by | anyone |
-| Deleted by | its author |
-
 ```json record
 {
   "author": "did:key:uoCQVf6g…tppw",
@@ -20,6 +11,14 @@ Who an identity is: a name, pictures and a bio, in their own words.
   "updated": "2026-12-14T18:02:11.000Z",
   "body": {
     "name": "Heidi",
+    "avatar": {
+      "url": "https://blossom.example/1f6a….webp", "type": "image/webp", "cid": "bafkrei…", "size": 21408, "width": 256, "height": 256,
+      "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI", "alt": "Heidi in front of a mountain"
+    },
+    "banner": {
+      "url": "https://blossom.example/c83d….webp", "type": "image/webp", "cid": "bafkrei…", "size": 164220, "width": 1500, "height": 500,
+      "thumbhash": "3OcRJYB4d3h_iIeHeEh3eIhw-j3A", "alt": "Mountains at sunset"
+    },
     "content": "Mountains, mostly. Works on #ankh.",
     "topics": ["ankh"],
     "facets": [{ "start": 28, "end": 33, "feature": { "variant": "topic", "topic": "ankh" } }],

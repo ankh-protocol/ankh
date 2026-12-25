@@ -10,15 +10,6 @@ reader, and shows relays who receives, and when. So what goes on, such as a
 conversation, has a wrap to start it, with a secret, and none after
 ([Room](room.md)).
 
-| Kind | `wrap` |
-| --- | --- |
-| Id | `bafkreicgydnwckku547bccwn4ncantvhab3xbqq3sm64xjmwglfjhclxgm` |
-| Storage | regular |
-| In a space | never |
-| By | nobody |
-| Read by | whoever it names in `to` |
-| Deleted by | whoever it names in `to` |
-
 ```json record
 {
   "id": "bafkreih4…",

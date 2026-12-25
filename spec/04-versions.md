@@ -72,6 +72,19 @@ addresses, in its space or none; or identities, for all of their records
 Whatever its kind, a deletion does the same, and the kinds of what it names
 say who may. The kind `deletion` is for only deleting:
 
+```json record
+{
+  "author": "did:key:uoCQVf6g…tppw",
+  "kind": "<deletion>",
+  "published": "2026-12-14T18:40:00.000Z",
+  "body": {
+    "addresses": ["ankh:did:key:uoCQVf6g…tppw/<post>/p6yqcueapkm3x"],
+    "content": "The link was wrong."
+  },
+  …
+}
+```
+
 ```json definition
 {
   "name": "deletion",

@@ -3,15 +3,6 @@
 An answer to one thing, by its URI: a record of any kind, or something outside
 Ankh, such as a web page.
 
-| Kind | `comment` |
-| --- | --- |
-| Id | `bafkreiaxrsqeldov55mg3auu7tmfp7fppof5r6r3ezdyl4rghr3xdpsy4u` |
-| Storage | addressable |
-| Slot | random, 13 characters |
-| In a space | may be |
-| Read by | anyone |
-| Deleted by | its author |
-
 ```json record
 {
   "author": "did:key:uoCQVf6g…tppw",

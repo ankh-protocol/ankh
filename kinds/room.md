@@ -5,16 +5,6 @@ to 64. Its record holds a secret, and goes to each of them once, in a
 [Wrap](wrap.md). From then on, all they say is encrypted under that secret, and
 kept once on the room's relays, which can't tell who is in it.
 
-| Kind | `room` |
-| --- | --- |
-| Id | `bafkreiaixmq4m7jv2ns25kb3uniokkofb57d7fghol25damno4pjvsrsga` |
-| Storage | addressable |
-| Slot | the other person's identity, or random for a group |
-| In a space | never |
-| Published | never by itself: relays refuse it |
-| Read by | whoever it names in `members` |
-| Deleted by | its author |
-
 ```json record
 {
   "author": "did:key:uoCQVf6g…tppw",

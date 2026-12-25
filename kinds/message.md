@@ -3,16 +3,6 @@
 Something said in a [Room](room.md): a direct message, or one to a group. It is
 never published by itself, only in a [Room record](room-record.md).
 
-| Kind | `message` |
-| --- | --- |
-| Id | `bafkreigclojwo7dn3eb4dbujdgu2vk5tjf7gafuinnxjen6xnzqqdnxvmu` |
-| Storage | addressable |
-| Slot | random |
-| In a space | never |
-| Published | never by itself: relays refuse it |
-| Read by | the room's members |
-| Deleted by | its author, by [a last version](#editing-and-deleting) |
-
 ```json record
 {
   "author": "did:key:uoCQVf6g…tppw",

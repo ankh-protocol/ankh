@@ -3,16 +3,8 @@
 What relays see of anything said in a [Room](room.md): a signed record,
 encrypted under the room's key, in a record by nobody
 ([01 §6](../spec/01-records.md#6-records-by-nobody)). It says where it belongs
-only to those who know the room's locator.
-
-| Kind | `room-record` |
-| --- | --- |
-| Id | `bafkreibsebfg5z4bamqikdmtwadkdz5dg343ytfsgman67zskiehzy6yke` |
-| Storage | regular |
-| In a space | never |
-| By | nobody |
-| Read by | whoever knows its `locator` ([06 §12.1](../spec/06-queries.md#121-unlisted-records)) |
-| Deleted by | whoever it names in `deleter` |
+only to those who know the room's locator
+([06 §12.1](../spec/06-queries.md#121-unlisted-records)).
 
 ```json record
 {

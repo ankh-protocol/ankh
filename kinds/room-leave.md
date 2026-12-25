@@ -3,15 +3,6 @@
 Says that its author has left a [Room](room.md). It is never published by
 itself, only in a [Room record](room-record.md).
 
-| Kind | `room-leave` |
-| --- | --- |
-| Id | `bafkreidh5qbnqr7avpd5y2t2ydz3dxmlkl4u3op74nu2wscw36cqzdb66q` |
-| Storage | regular |
-| In a space | never |
-| Published | never by itself: relays refuse it |
-| Read by | the room's members |
-| Deleted by | its author |
-
 ```json record
 {
   "author": "did:key:uoCQ1CJy…dKsw",

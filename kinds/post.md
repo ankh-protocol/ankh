@@ -3,15 +3,6 @@
 Something said. A post starts a thread and answers nothing: what answers is a
 [Comment](comment.md).
 
-| Kind | `post` |
-| --- | --- |
-| Id | `bafkreid722xttif4wbmwtltb3gzghvqoztq7cxay4z26no7fbsegixeisu` |
-| Storage | addressable |
-| Slot | random, 13 characters |
-| In a space | may be |
-| Read by | anyone |
-| Deleted by | its author |
-
 ```json record
 {
   "author": "did:key:uoCQVf6g…tppw",
@@ -23,6 +14,10 @@ Something said. A post starts a thread and answers nothing: what answers is a
     "content": "🚀 Thanks @ivy and @fiatjaf: ankh.dev/why #Quantum :blobcat:",
     "mentions": ["did:key:uoCQ1CJy…dKsw", "nostr:npub180cvv07t…jh6w6"],
     "topics": ["quantum"],
+    "media": [{
+      "variant": "image", "url": "https://blossom.example/b5f3….webp", "type": "image/webp", "cid": "bafkrei…", "size": 183412, "width": 1600, "height": 900,
+      "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI", "alt": "The ankh on a whiteboard"
+    }],
     "emojis": [{ "name": "blobcat", "url": "https://emoji.example/blobcat.webp", "type": "image/webp", "cid": "bafkreiddd4…k2", "size": 8412, "width": 128, "height": 128 }],
     "facets": [
       { "start": 9, "end": 13, "feature": { "variant": "mention", "uri": "did:key:uoCQ1CJy…dKsw" } },

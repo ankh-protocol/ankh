@@ -1,8 +1,7 @@
 // What a record of each kind looks like to whoever uses it, drawn from the
 // example on the kind's page and put above it (blocks.ts). Each part of a
 // drawing is a field of the record: pointing at one says what that field is,
-// and marks it in the example (scripts/tips.ts). Fields that a drawing has no
-// part for are listed under it, so none is left out.
+// and marks it in the example (scripts/tips.ts).
 //
 // All that's drawn is in the record, but for the names and pictures of people
 // and what a record only points to, which an app fetches: the tips say so.
@@ -10,7 +9,7 @@
 import type { Element, ElementContent } from 'hast';
 import { fromHtml } from 'hast-util-from-html';
 import { h } from 'hastscript';
-import { type Member, memberOf, type Token, type Value } from './json';
+import { type Member, type Token, type Value } from './json';
 import type { Tip } from './tip';
 
 type Child = ElementContent | string | undefined | false | Child[];
@@ -68,8 +67,25 @@ const blobcat = () =>
     32,
   );
 
-/** Who the examples' identities are. An app has a name from each one's profile. */
-const PEOPLE: Record<string, string> = {
+/** A picture, in place of one of the examples', whose URLs lead nowhere. */
+const picture = (name: keyof typeof PICTURES, className: string) => {
+  const [width, height, body] = PICTURES[name];
+  return fromHtml(`<svg class="${className}" viewBox="0 0 ${width} ${height}" aria-hidden="true" preserveAspectRatio="xMidYMid slice">${body}</svg>`, { fragment: true }).children[0] as Element;
+};
+
+const PICTURES = {
+  Heidi: [64, 64, '<path fill="#8fc5ee" d="M0 0h64v64H0z"/><path fill="#5d76a8" d="M0 42 17 14l13 20L46 12l18 28v24H0z"/><path fill="#fff" d="m17 14-6 10 4-2 3 3 4-3zM46 12l-7 10 5-2 3 3 5-2z"/><path fill="#5a3420" d="M18 50V34a14 14 0 0 1 28 0v16z"/><path fill="#e8b48f" d="M28 40h8v11h-8z"/><ellipse cx="32" cy="35" rx="9" ry="10.5" fill="#f3c8a6"/><path fill="#5a3420" d="M22 34c1-9 6-11 11-11 6 0 9 4 9 11-5-1-9-3-11-7-1 4-4 6-9 7z"/><path fill="#cf3a1c" d="M9 64c1-12 10-16 19-16 1 3 7 3 8 0 9 0 18 4 19 16z"/><path fill="none" stroke="#5a3420" stroke-width="1.6" stroke-linecap="round" d="M28.500 35.500v.6M35.500 35.500v.6M29 40.500c2 1.700 4 1.700 6 0"/>'],
+  Ivy: [64, 64, '<path fill="#cfe8c4" d="M0 0h64v64H0z"/><path fill="#1f7a4d" d="m32 8 7 13 15-3-5 14 7 11-16 1-8 12-8-12-16-1 7-11-5-14 15 3z"/><path fill="none" stroke="#cfe8c4" stroke-width="2" stroke-linecap="round" d="M32 18v42M32 42 18 26M32 42l14-16"/>'],
+  Olivia: [64, 64, '<path fill="#f3e3b8" d="M0 0h64v64H0z"/><path fill="none" stroke="#6b5a2a" stroke-width="2.500" stroke-linecap="round" d="M14 54C24 44 38 28 50 10"/><path fill="#7d9a45" d="M24 43C12 42 8 34 7 28c9 0 16 5 17 15zM35 30c-9-3-12-10-12-17 8 2 13 8 12 17zM41 23c9 2 15-2 18-7-8-3-15 0-18 7z"/><circle cx="37" cy="42" r="7" fill="#4c5a24"/><circle cx="26" cy="53" r="5.500" fill="#5e6e2c"/>'],
+  banner: [600, 200, '<path fill="#f7a35c" d="M0 0h600v200H0z"/><path fill="#f3c06b" d="M0 60h600v140H0z"/><circle cx="410" cy="92" r="34" fill="#fff1c9"/><path fill="#b9738c" d="m0 120 70-52 60 44 86-70 78 72 66-40 80 52 70-58 90 60v72H0z"/><path fill="#fff" opacity=".75" d="m216 42-26 21 14-3 13 8 12-10 12 6z"/><path fill="#6a5490" d="m0 158 90-54 74 46 96-62 84 60 90-44 76 40 90-34v90H0z"/><path fill="#2c2f63" d="m0 186 120-36 100 28 110-34 120 34 150-30v52H0z"/>'],
+  whiteboard: [480, 270, '<path fill="#b9b3a6" d="M0 0h480v270H0z"/><path fill="#8d95a3" d="M52 24h376v210H52z"/><path fill="#fbfcfd" d="M60 32h360v194H60z"/><path fill="#6f7785" d="M150 234h180v9H150z"/><path fill="#1c3fb4" d="M172 228h34v7h-34z"/><path fill="#cf3a1c" d="M216 228h34v7h-34z"/><path fill="none" stroke="#1c3fb4" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M240 121c-27-20-29-67 1-68 29 0 26 48-1 68zM197 129c28-3 58-2 86 0M240 124c2 28-1 52 1 80"/><path fill="none" stroke="#cf3a1c" stroke-width="4" stroke-linecap="round" d="M330 78c-14-3-30 1-44 10M286 88l11-10M286 88l14 4M340 70h44M340 84h30M92 180h54M92 194h38M92 166h46"/>'],
+  books: [64, 64, '<path fill="#f0ac24" d="M0 0h64v64H0z"/><path fill="#cf3a1c" d="M12 42h40v10H12z"/><path fill="#1c3fb4" d="M16 30h36v10H16z"/><path fill="#0a665b" d="M11 18h36v10H11z"/><path fill="#fff" d="M44 44h8v6h-8zM16 32h7v6h-7zM39 20h8v6h-8z"/>'],
+  pen: [64, 64, '<path fill="#132a86" d="M0 0h64v64H0z"/><path fill="#f6b73c" d="m32 8 13 25-8 14H27l-8-14z"/><path fill="none" stroke="#132a86" stroke-width="2.500" d="M32 8v24"/><circle cx="32" cy="34" r="3.500" fill="#132a86"/><path fill="#fff" d="M26 49h12v7H26z"/>'],
+  star: [64, 64, '<path fill="#10163a" d="M0 0h64v64H0z"/><path fill="#f0ac24" d="m32 10 7 15 16 2-12 11 3 16-14-8-14 8 3-16L9 27l16-2z"/>'],
+} as const satisfies Record<string, readonly [number, number, string]>;
+
+/** Who the examples' identities are. An app has a name and a picture from each one's profile. */
+const PEOPLE: Record<string, 'Heidi' | 'Ivy' | 'Olivia'> = {
   'did:key:uoCQVf6g…tppw': 'Heidi',
   'did:key:uoCQ1CJy…dKsw': 'Ivy',
   'did:key:uoCQQb8w…k2lQ': 'Olivia',
@@ -80,10 +96,10 @@ const nameOf = (did: string) => {
   return name;
 };
 
-const PROFILE = 'The record has only the DID. The name is from their [Profile](kinds/profile.md).';
+const PROFILE = 'The record has only the DID. The name and picture are from their [Profile](kinds/profile.md).';
 const FETCHED = 'The record has only the URI. An app fetches what it leads to.';
 
-const avatar = (name: string) => h('span', { className: ['pv-avatar', `pv-${name.toLowerCase()}`], ariaHidden: 'true' }, name[0]);
+const avatar = (name: 'Heidi' | 'Ivy' | 'Olivia') => picture(name, 'pv-avatar');
 const mono = (text: string) => h('span', { className: ['pv-mono'] }, text);
 const div = (className: string, ...children: Child[]) => h('div', { className: className.split(' ') }, children as ElementContent[]);
 const line = (...children: Child[]) => div('pv-line', ...children);
@@ -107,7 +123,6 @@ interface Options {
 
 /** A record being drawn. Asking for a field that the example hasn't got fails the build. */
 class View {
-  readonly used = new Set<string>();
   private readonly record: Value;
   private readonly tips: ReadonlyMap<Token, Tip>;
   private readonly place: (tip: Tip) => number;
@@ -161,7 +176,6 @@ class View {
   /** A part of the drawing that shows a field. */
   part(path: string, children: Child, { className = '', note, as = 'span' }: Options = {}): Element {
     const { tip } = this.get(path);
-    this.used.add(path);
     return h(as, { className: ['pv', ...className.split(' ').filter(Boolean)], dataTip: this.place(note ? { ...tip, note } : tip), dataField: path }, [children].flat() as ElementContent[]);
   }
 
@@ -225,7 +239,7 @@ class View {
 // The kinds
 
 interface Drawing {
-  /** What it's a drawing of. */
+  /** What it's a drawing of, for those who can't see it. */
   caption: string;
   draw: (v: View) => Child[];
 }
@@ -240,10 +254,10 @@ const DRAWINGS: Record<string, Drawing> = {
   profile: {
     caption: 'As an app might show it',
     draw: (v) => {
-      const name = v.text('body/name');
       return [
-        div('pv-banner'),
-        v.part('body/name', [avatar(name), h('strong', name)], { as: 'div', className: 'pv-hero', note: 'This profile has no `avatar`, so an app shows something of its own, such as an initial.' }),
+        v.part('body/banner', picture('banner', 'pv-picture'), { as: 'div', className: 'pv-banner' }),
+        v.part('body/avatar', picture('Heidi', 'pv-picture'), { as: 'div', className: 'pv-face' }),
+        v.part('body/name', v.text('body/name'), { as: 'div', className: 'pv-hero' }),
         v.plain('author'),
         v.content(),
         line(
@@ -263,7 +277,7 @@ const DRAWINGS: Record<string, Drawing> = {
   },
   post: {
     caption: 'As an app might show it',
-    draw: (v) => [div('pv-head', v.person('author'), v.when('published')), v.content()],
+    draw: (v) => [div('pv-head', v.person('author'), v.when('published')), v.content(), v.each('body/media').map((p) => v.part(p, picture('whiteboard', 'pv-picture'), { as: 'div', className: 'pv-media', note: 'This one is an image. Its `alt` is for those who can’t see it.' }))],
   },
   comment: {
     caption: 'As an app might show it',
@@ -344,7 +358,7 @@ const DRAWINGS: Record<string, Drawing> = {
     caption: 'As an app might show it, to those in the room',
     draw: (v) => [
       div('pv-room', icon('lock'), ' Room ', v.plain('body/locator')),
-      div('pv-chat', v.fetched('body/subject', 'Lunch?'), line(v.each('body/reactions').map((p) => v.part(p, v.text(p), { className: 'pv-reaction' })), v.person('author'))),
+      div('pv-chat', v.fetched('body/subject', 'Lunch?'), line(v.each('body/reactions').map((p) => v.part(p, v.text(p), { className: 'pv-reaction' })), v.person('author'), v.when('published', time))),
     ],
   },
   'room-leave': {
@@ -359,10 +373,11 @@ const DRAWINGS: Record<string, Drawing> = {
     draw: (v) => [
       div(
         'pv-window',
-        div('pv-tab', v.part('body/title', v.text('body/title'))),
+        div('pv-tab', v.part('body/icon', picture('pen', 'pv-picture'), { className: 'pv-small' }), v.part('body/title', v.text('body/title'))),
         div('pv-bar', v.person('author'), '/', v.plain('slot', { note: 'Which of its author’s sites it is.' })),
         v.part('body/manifest', [h('span', { className: ['pv-page'], ariaHidden: 'true' }, [h('i'), h('i'), h('i'), h('i')]), h('span', { className: ['pv-sr'] }, 'The site’s pages')], { as: 'div', note: 'Its pages are in none of this: the manifest lists them, and it’s fetched by its `cid`.' }),
       ),
+      v.part('body/summary', v.text('body/summary'), { as: 'div' }),
       line(
         v.each('body/servers').map((p) => v.part(p, [icon('server'), host(v.text(p))], { className: 'pv-tagged' })),
         v.part('body/source', [icon('code'), 'Source'], { className: 'pv-tagged pv-link' }),
@@ -394,7 +409,7 @@ const DRAWINGS: Record<string, Drawing> = {
   'kind-info': {
     caption: 'As an app might show it',
     draw: (v) => [
-      div('pv-head', v.part('body/title', h('strong', v.text('body/title')), { className: 'pv-title' }), v.part('body/status', v.text('body/status'), { className: 'pv-badge' })),
+      div('pv-head', v.part('body/icon', picture('star', 'pv-picture'), { className: 'pv-square' }), v.part('body/title', h('strong', v.text('body/title')), { className: 'pv-title' }), v.part('body/status', v.text('body/status'), { className: 'pv-badge' })),
       v.part('body/summary', v.text('body/summary'), { as: 'div' }),
       div(
         'pv-facts',
@@ -418,14 +433,14 @@ const DRAWINGS: Record<string, Drawing> = {
     caption: 'As a signer might show it',
     draw: (v) => [
       div('pv-head', v.part('body/name', [icon('lock'), h('strong', v.text('body/name'))], { className: 'pv-tagged pv-title' })),
-      div('pv-facts', fact('Encrypt to', v.plain('body/publicKey')), fact('Since', v.when('published', day))),
+      div('pv-facts', fact('Encrypt to', v.plain('body/publicKey')), fact('For', v.person('author')), fact('Since', v.when('published', day))),
     ],
   },
   deletion: {
     caption: 'As an app might show it',
     draw: (v) => [
-      div('pv-event', icon('bin'), v.person('author'), 'deleted', v.each('body/identities').map((p) => v.part(p, ['everything by ', nameOf(v.text(p))], { note: PROFILE }))),
-      div('pv-foot', v.when('published')),
+      div('pv-event', icon('bin'), v.person('author'), 'deleted', v.each('body/addresses').map((p) => v.part(p, `a ${/<([a-z-]+)>/.exec(v.text(p))![1]}`, { note: 'Its address, which says what kind of record it was.' })), v.when('published')),
+      v.part('body/content', `“${v.text('body/content')}”`, { as: 'div' }),
     ],
   },
   auth: {
@@ -438,9 +453,9 @@ const DRAWINGS: Record<string, Drawing> = {
   space: {
     caption: 'As an app might show it, to its members',
     draw: (v) => [
-      div('pv-head', v.part('body/name', h('strong', v.text('body/name')), { className: 'pv-title' }), v.part('body/type', v.text('body/type'), { className: 'pv-badge' })),
+      div('pv-head', v.part('body/avatar', picture('books', 'pv-picture'), { className: 'pv-square', note: 'Encrypted, as any file in a hidden space is: `secret` opens it.' }), v.part('body/name', h('strong', v.text('body/name')), { className: 'pv-title' }), v.part('body/type', v.text('body/type'), { className: 'pv-badge' }), v.part('body/visibility', v.text('body/visibility'), { className: 'pv-badge' })),
       v.content(),
-      div('pv-facts', fact('Owner', v.person('author')), fact('Kept on', v.relays('body/relays'))),
+      div('pv-facts', fact('Owner', v.person('author'), v.when('published', day, 'since ')), fact('Kept on', v.relays('body/relays'))),
     ],
   },
   member: {
@@ -448,32 +463,22 @@ const DRAWINGS: Record<string, Drawing> = {
     draw: (v) => [
       div('pv-head', 'Members of', v.part('space', h('strong', 'Book Club'), { className: 'pv-title', note: 'The record has only the URI. The name is from the [space’s own record](spec/10-spaces.md#1-the-space-record).' })),
       div('pv-rows', div('pv-row', v.person('slot', { note: 'Who the member is.' }), v.part('body/role', v.text('body/role'), { className: 'pv-badge' }))),
-      div('pv-foot', h('span', { className: ['pv-by'] }, ['Added by ', v.person('author', { note: 'The space’s owner.' })])),
+      div('pv-foot', h('span', { className: ['pv-by'] }, ['Added by ', v.person('author', { note: 'The space’s owner.' })]), v.when('published', day)),
     ],
   },
   homes: {
     caption: 'As an app might show it',
     draw: (v) => [
-      div('pv-head', 'Where to find all they publish'),
+      div('pv-head', 'Where to find all that', v.person('author'), 'publishes'),
       div('pv-rows', v.each('body/relays').map((p, i) => v.part(p, [icon('server'), h('strong', host(v.text(p))), h('span', { className: ['pv-name'] }, i ? 'then this' : 'try first')], { as: 'div', className: 'pv-row' }))),
     ],
   },
 };
 
-/** The drawing of a kind's example, with what it leaves out listed under it. */
+/** The drawing of a kind's example. */
 export function preview(kind: string, record: Value, tips: ReadonlyMap<Token, Tip>, place: (tip: Tip) => number): Element {
   const drawing = DRAWINGS[kind];
   if (!drawing) throw new Error(`explain/preview.ts has no drawing of a ${kind}`);
-  const view = new View(record, tips, place);
-  const card = h('div', { className: ['pv-card', `pv-of-${kind}`] }, drawing.draw(view) as ElementContent[]);
-
-  const names = (v: Value | undefined, before = '') => (v?.type === 'object' ? v.members.map((m) => before + m.name) : []);
-  const seen = [...view.used];
-  // `kind` is why it's drawn as it is.
-  const unseen = [...names(record), ...names(memberOf(record, 'body'), `body${JOIN}`)].filter((p) => p !== 'body' && p !== 'kind' && !seen.some((s) => s === p || s.startsWith(p + JOIN)));
-  return h('figure', { className: ['preview'] }, [
-    h('figcaption', [h('strong', drawing.caption), h('span', 'Point at a part, or tap it, to see its field.')]),
-    card,
-    unseen.length ? h('p', { className: ['pv-unseen'] }, ['Not shown: ', ...unseen.flatMap((p) => [view.part(p, p.split(JOIN).at(-1)!, { as: 'code' }), ' '])]) : null,
-  ]);
+  const card = h('div', { className: ['pv-card', `pv-of-${kind}`] }, drawing.draw(new View(record, tips, place)) as ElementContent[]);
+  return h('figure', { className: ['preview'], ariaLabel: drawing.caption }, [card]);
 }

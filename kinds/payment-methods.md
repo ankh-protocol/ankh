@@ -2,15 +2,6 @@
 
 How to pay someone.
 
-| Kind | `payment-methods` |
-| --- | --- |
-| Id | `bafkreierof6ocz3n2yjdufzirvseejmat6m44vs5zvly4t6crpqnn7ojlm` |
-| Storage | addressable |
-| Slot | `""` |
-| In a space | may be |
-| Read by | anyone |
-| Deleted by | its author |
-
 ```json record
 {
   "author": "did:key:uoCQVf6g…tppw",

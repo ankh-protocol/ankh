@@ -58,8 +58,8 @@ A change to the protocol is one commit that leaves everything agreeing:
 
 1. **`spec/` or `kinds/`**: the rule, in the one document it belongs to, and
    every other place that relies on it. Search for the old name and the section
-   numbers. A kind's page has its facts, an example, a table of its fields and
-   its exact definition, all of which must agree.
+   numbers. A kind's page has an example, a table of its fields and its exact
+   definition, all of which must agree.
 2. **`ref/`**: the implementation and tests. Definitions in the text
    must equal those in `ref/src/kinds.ts`; `ref/test/spec.test.ts` checks them,
    the kinds' pages and `docs/index.md`.
@@ -107,9 +107,10 @@ read those.
   They're at the top of `styles/style.css`, for light and dark.
 - The example record of each kind, on the page that defines it, has a drawing
   above it of what the record looks like to whoever uses it, in
-  `site/src/explain/preview.ts`. Its parts are the record's fields, and those
-  it doesn't show are listed under it. A new kind needs one: the build fails
-  without it, or if it shows a field that the example hasn't got.
+  `site/src/explain/preview.ts`. Its parts are the record's fields. A new kind
+  needs one: the build fails without it, or if it shows a field that the
+  example hasn't got. So an example has the fields that its kind is known by,
+  such as a profile's pictures.
 - A hieroglyph is in `site/src/glyphs.ts` with what it depicts; the font served
   has only those. Say what a sign is truly of, and never invent a translation.
 - Clicking the sign beside a title opens facts about it, from `site/src/facts.ts`.

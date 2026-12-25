@@ -2,22 +2,15 @@
 
 What an app asks for when it shows a pairing URI: the first request of a
 channel ([Pairing](channel-message.md#pairing)), left on its relays, encrypted,
-for whoever has the URI. So the URI stays small enough for a QR code, however
-much the app asks for.
-
-| Kind | `channel-request` |
-| --- | --- |
-| Id | `bafkreifxxphbkxnnbtlbqlauwgpzgsdiz4t3ssrexpsklinisx2uyjmdn4` |
-| Storage | regular |
-| In a space | never |
-| Expires | always, within 86,400 seconds |
-| Read by | whoever knows its `locator` ([06 §12.1](../spec/06-queries.md#121-unlisted-records)) |
-| Deleted by | its author |
+for whoever has the URI
+([06 §12.1](../spec/06-queries.md#121-unlisted-records)). So the URI
+stays small enough for a QR code, however much the app asks for.
 
 ```json record
 {
   "author": "did:key:uoCQVf6g…tppw",
   "kind": "<channel-request>",
+  "published": "2026-12-14T18:00:00.000Z",
   "expires": "2026-12-14T18:10:00.000Z",
   "body": {
     "locator": "Zk1x…",

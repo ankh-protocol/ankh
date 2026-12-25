@@ -4,21 +4,13 @@ Someone's reactions to one thing in a [Room](room.md): what a
 [Reaction](reaction.md) is elsewhere. It is never published by itself, only in
 a [Room record](room-record.md).
 
-| Kind | `message-reaction` |
-| --- | --- |
-| Id | `bafkreieo57fkxwcfidg5r5fojs7a4f52eqcmwo3jsmowmzv2iisb5tmgnm` |
-| Storage | addressable |
-| Slot | made from `subject` |
-| In a space | never |
-| Published | never by itself: relays refuse it |
-| Read by | the room's members |
-| Deleted by | its author |
-
 ```json record
 {
   "author": "did:key:uoCQ1CJy…dKsw",
   "kind": "<message-reaction>",
   "slot": "bafkreif2…",
+  "published": "2026-12-20T11:03:10.000Z",
+  "updated": "2026-12-20T11:03:10.000Z",
   "body": {
     "locator": "Zk1x…",
     "subject": "ankh:did:key:uoCQVf6g…tppw/<message>/p6yqcueapkm3x",
