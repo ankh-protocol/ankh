@@ -1,18 +1,16 @@
 # 14 Push notifications
 
-An app **registers** with a relay the queries it wants to hear of
-while it isn't running, and where to reach the device. The relay then sends
-what matches as [Web Push](https://www.rfc-editor.org/rfc/rfc8030), encrypted
-to the app: to a browser's push service, or to a **gateway** that its
-developer runs, which passes it on to Apple or Google.
+An app **registers** with a relay the queries it wants to hear of while it
+isn't running. The relay sends what matches, encrypted to the app, as
+[Web Push](https://www.rfc-editor.org/rfc/rfc8030). To a phone app, that goes
+through a **gateway** its developer runs.
 
 ```diagram
 relay ── Web Push ──▶ a browser's push service ──────────▶ web app
       └─ Web Push ──▶ the app's gateway ──▶ Apple, Google ──▶ phone app
 ```
 
-A push only wakes the app. What the relay stores is what counts, and an app
-that opens queries it as if no push had come.
+A push only wakes the app: what counts is what the relay stores.
 
 ## 1. Registrations
 
@@ -236,6 +234,7 @@ only the first three.
 - **Shows each record once.** The same one comes from each relay the app
   registered with.
 - **On a catch-up**, queries the relay for what's new.
+- **When it's opened**, queries as if no push had come.
 - **Registers with each of the user's homes**
   ([09 §4](09-homes.md#4-reading)), as what others send them may reach only
   one, and with any other relay it wants to hear of, such as a space's. When

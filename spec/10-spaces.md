@@ -1,16 +1,8 @@
 # 10 Spaces
 
-A **space** holds records that aren't public. Its owner (an
-identity) lists the members; relays serve the space only to them. It lives on
-whichever relays it names, and any of them enforces it from its records alone.
-
-- Two of the protocol's own kinds ([02 §9](02-definitions.md#9-the-protocols-own-kinds)):
-  `space` and `member`, both inside the space. Moderators remove records with
-  deletions (§4).
-- Hidden by default: outsiders can't tell it exists (§6.3).
-- Spaces control **access**, not confidentiality. Relays read everything
-  (§8). Use encryption ([11](11-encryption.md)) inside a space to hide
-  content from relays.
+A **space** holds records that aren't public. Its owner lists the members, and
+the relays it names serve it only to them. Those relays can read everything in
+it (§8): what they shouldn't is encrypted ([11](11-encryption.md)).
 
 ## 1. The space record
 
