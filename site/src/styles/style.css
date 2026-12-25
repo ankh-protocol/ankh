@@ -52,7 +52,7 @@
   --slab: 'Hepta Slab', Rockwell, 'Roboto Slab', Georgia, serif;
   --sans: 'Commissioner', system-ui, 'Segoe UI', sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  --topbar: 4rem;
+  --topbar: 3.6rem;
   --gutter: clamp(1.15rem, 4vw, 3.5rem);
   /* The border of colored blocks round a tomb's paintings. */
   --border: repeating-linear-gradient(90deg, #10163a 0 3px, #1c3fb4 3px 33px, #10163a 33px 36px, #f3f5f8 36px 40px, #10163a 40px 43px, #17a698 43px 73px, #10163a 73px 76px, #f3f5f8 76px 80px, #10163a 80px 83px, #f0ac24 83px 113px, #10163a 113px 116px, #f3f5f8 116px 120px, #10163a 120px 123px, #cf3a1c 123px 153px, #10163a 153px 156px, #f3f5f8 156px 160px);
@@ -134,10 +134,12 @@ a:hover { text-decoration-color: currentColor; }
   align-items: center;
   gap: 0.75rem;
   height: var(--topbar);
-  padding: 0 1.25rem 5px 1.5rem;
+  padding: 0 1.25rem 0 1.5rem;
+  border-bottom: 1px solid var(--line);
   background: var(--bg);
 }
-.topbar::after { content: ''; position: absolute; inset: auto 0 0; height: 7px; background: var(--border); background-size: auto; }
+/* The border is under the bar at the top of a page, and scrolls away with it. */
+#content::before { content: ''; display: block; height: 7px; background: var(--border); }
 
 .brand {
   display: flex;
@@ -610,7 +612,7 @@ hr { border: none; border-top: 1px solid var(--line); margin: 2.5rem 0; }
   /* The search box is its icon until it's used, and then the whole bar. */
   .search { flex: none; width: 2.25rem; border-color: transparent; background: none; }
   .search input { position: absolute; inset: 0; width: 100%; padding: 0; opacity: 0; cursor: pointer; }
-  .search:focus-within { position: absolute; inset: 0.8rem 0.75rem auto; width: auto; z-index: 2; background: var(--surface); }
+  .search:focus-within { position: absolute; inset: 0.7rem 0.75rem auto; width: auto; z-index: 2; background: var(--surface); }
   .search:focus-within input { opacity: 1; padding: 0 0.6rem 0 2.2rem; cursor: text; }
   .sections { gap: 0; margin-left: 0.2rem; }
   .sections a { padding: 0.35rem 0.5rem; }

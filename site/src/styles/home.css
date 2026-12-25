@@ -3,7 +3,7 @@
 .home { background: #050a24; color: #eef0fb; }
 .home main { padding: 0; overflow: clip; }
 .home .topbar { position: absolute; inset: 0 0 auto; background: none; border: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
-.home .topbar::after { display: none; }
+.home #content::before { display: none; }
 .home .sections a { color: #dfe4fa; }
 .home .search { background: rgba(5, 10, 36, 0.6); border-color: rgba(160, 175, 235, 0.3); }
 .home h2, .home h3 { font-family: var(--slab); text-wrap: balance; }
