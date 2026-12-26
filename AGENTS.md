@@ -144,8 +144,10 @@ read those.
   WebGL draws and those have to be made again. Try both, and a browser that
   blocks autoplay or any canvas: LibreWolf has no WebGL and plays no video by
   itself.
-- Whoever stops scrolling between two parts of the ankh is taken on to the next
-  by `site/src/scripts/settle.ts`. It must never fight a reader who goes on.
+- The homepage is told in scenes, listed at `settle(` in `journey.ts`, each about
+  a window and a half from the next. Whoever stops between two is taken on to the
+  next by `site/src/scripts/settle.ts`, which must never fight a reader who goes
+  on. Words come and go where they are, and don't move with the page.
 - Each realm is a shader of its own, since a phone is ready for one in a moment
   and for all of them together in seconds.
 - The homepage must hold still under `prefers-reduced-motion`.

@@ -76,8 +76,9 @@ export interface Moment {
   handed: number;
   /** From the hill to where the ankh comes apart. */
   lift: number;
-  /** Which part of the keys is told, from 0 to 4: as the camera has it, and as the page is. */
+  /** Which part of the keys is told, from 0 to 4. */
   told: number;
+  /** The same, before the first of them and after the last as well. */
   scrolled: number;
   /** How far the last words have gone. */
   proven: number;
@@ -169,8 +170,8 @@ export function setOut(place: HTMLElement, signal: AbortSignal) {
     mark.who = from(who);
     mark.whoEnd = mark.who + who.offsetHeight - size.h;
     mark.step = from(second) - from(first);
-    // Beside the ankh the words go by, and are in the middle of the window then; under it they stay, half a step to either side.
-    mark.keys = from(first) + (wide.matches ? (mark.step - size.h) / 2 : mark.step / 2);
+    // The words stay for half a step to either side.
+    mark.keys = from(first) + mark.step / 2;
     mark.proofEnd = from(proof) + proof.offsetHeight - size.h;
     mark.door = from(door);
     const shape = wide.matches ? 'wide' : 'tall';
@@ -227,7 +228,7 @@ export function setOut(place: HTMLElement, signal: AbortSignal) {
       handed: along(mark.whoEnd - 0.75 * h, mark.whoEnd - 0.45 * h),
       lift: along(lifted, mark.keys),
       told: clamp((at - mark.keys) / mark.step, 0, 4),
-      scrolled: (top - mark.keys) / mark.step,
+      scrolled: (at - mark.keys) / mark.step,
       proven: along(mark.proofEnd - 0.55 * h, mark.proofEnd - 0.25 * h),
       leave: along(left, mark.door - 0.35 * h),
       passage: last_,
@@ -245,7 +246,9 @@ export function setOut(place: HTMLElement, signal: AbortSignal) {
     const drawing = shot && live.keys ? live.keys : m.lift <= 0.62 ? live.hero : undefined;
     if (drawing && !keeps.get(drawing)!(now, since)) giveUp();
 
-    heroText.style.opacity = String(1 - ease(along(0, 0.4 * h)));
+    const greeting = 1 - ease(along(0, 0.3 * h));
+    heroText.style.opacity = String(greeting);
+    heroText.style.visibility = greeting ? '' : 'hidden';
     const gone = ease(along(mark.whoEnd - 0.5 * h, mark.whoEnd - 0.15 * h));
     shade.style.opacity = String(ease(along(mark.who - 0.3 * h, mark.who + 0.05 * h)) * (1 - gone));
     [...whoText.children].forEach((e, n) => {
@@ -255,7 +258,7 @@ export function setOut(place: HTMLElement, signal: AbortSignal) {
     deep.style.opacity = String(ease(m.lift / 0.6));
     gold.style.opacity = String(live.keys && m.through < 1 ? m.handed : 0);
     passage.style.opacity = String(ease(m.through));
-    doorText.style.opacity = String(ease(along(mark.door - 0.55 * h, mark.door - 0.12 * h)));
+    doorText.style.opacity = String(ease(along(mark.door - 0.32 * h, mark.door - 0.04 * h)));
     wake();
   };
   function wake() {
@@ -340,7 +343,11 @@ export function setOut(place: HTMLElement, signal: AbortSignal) {
   hero.addEventListener('pointerdown', (e) => {
     if (shown && !taken && !(e.target as Element).closest('a')) pictures.blast(performance.now());
   }, { passive: true, signal });
-  settle(() => ({ at: -place.getBoundingClientRect().top, first: mark.keys, step: mark.step, last: 4 }), signal);
+  settle(() => {
+    const { who, keys, step, door } = mark;
+    const end = document.documentElement.scrollHeight - innerHeight;
+    return { at: -place.getBoundingClientRect().top, scenes: [0, who + 0.35 * size.h, ...[0, 1, 2, 3, 4].map((n) => keys + n * step), Math.min(door, end)] };
+  }, signal);
   void raise();
   signal.addEventListener('abort', () => {
     visible = false;

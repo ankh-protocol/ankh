@@ -245,8 +245,8 @@ export function tellKeys(place: HTMLElement) {
     lines.forEach((part, p) => {
       const past = m.scrolled - p;
       const side = [0, 1, -1, 1, 0][p]!;
-      // Where they're under the ankh, they're gone before the next piece comes up behind them.
-      const [from, until] = wide.matches ? [0.45, 0.3] : [0.33, 0.17];
+      // They're gone before the next piece comes by behind them.
+      const [from, until] = wide.matches ? [0.42, 0.14] : [0.33, 0.17];
       const there = ease((past + from) / 0.3) * (1 - ease((past - until) / 0.2));
       parts[p]!.style.setProperty('--there', String(there));
       if (p > 0 && p < 4) dark = Math.max(dark, there);

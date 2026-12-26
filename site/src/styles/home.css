@@ -147,7 +147,7 @@
 
   .journey {
     /* From the middle of one part's words to the next's, and what a phone's bar may hide. */
-    --step: 170vh;
+    --step: 150vh;
     --bar: calc(100lvh - 100svh);
 
     .stage { position: sticky; inset: 0 auto auto; height: 100vh; margin-bottom: -100vh; }
@@ -155,14 +155,16 @@
     .plate-picture, .jewel { display: none; }
     .who::after { content: none; }
 
+    /* No words go by with the page: they come and go where they are. */
+    .hero-text { position: fixed; }
     /* These words stay a while, before the ankh on its hill. */
-    .who { display: block; height: 290vh; overflow: visible; }
+    .who { display: block; height: 200vh; overflow: visible; }
     .who .plate-text { position: sticky; top: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; width: 100%; height: 100vh; margin: 0; text-align: center; padding: 0 var(--gutter) calc(4.5vh + var(--bar)); }
     .who h2 { font-size: clamp(1.9rem, min(9vw, 5.4vh), 4rem); }
     .who p { margin-top: 1.6vh; font-size: clamp(1rem, min(4.2vw, 2.35vh), 1.6rem); line-height: 1.45; }
 
     .keys { padding: 0; }
-    /* Under the ankh the words stay where they are, and give way to the next: each part is up to where the next one's begins, and a window more. */
+    /* The words stay where they are, and give way to the next: each part is up to where the next one's begins, and a window more. */
     .deep { --left: 50%; --right: 50%; --high: 32%; }
     .keys-part { position: relative; height: calc(var(--step) + 100vh); margin-bottom: -100vh; padding: 0 7vw; pointer-events: none; }
     .keys-part:first-child { margin-top: -90vh; }
@@ -170,7 +172,7 @@
     .keys-part .size { justify-content: center; }
 
     /* So do these, from when the pieces strike together. */
-    .keys-part.proof { height: 300vh; margin: 15vh 0 0; }
+    .keys-part.proof { height: 235vh; margin: 15vh 0 0; }
     /* The second line comes a moment after, as quiet as the question that the page began with. */
     .proof h3 { font-size: clamp(2.4rem, 11vw, 4.6rem); }
     .proof p { font-size: clamp(1.15rem, 5vw, 1.7rem); letter-spacing: 0.14em; margin-right: -0.14em; }
@@ -200,17 +202,13 @@
       .door .plate-text { display: flex; flex-direction: column; justify-content: center; width: min(47%, 46rem); min-height: 100vh; padding: 2rem 0 2rem max(var(--gutter), 6vw); }
 
       .deep { --left: 28%; --right: 72%; --high: 50%; }
-      .keys-part { isolation: isolate; display: flex; align-items: center; height: var(--step); margin-bottom: 0; padding: 0 4.5vw; }
-      .keys-part:first-child { margin-top: -40vh; }
-      .keys-part > div { position: relative; justify-items: start; gap: clamp(0.6rem, 2vh, 1.15rem); width: 35vw; max-width: none; height: auto; margin: 0; padding: 0; text-align: left; }
-      .keys-part.right { justify-content: flex-end; }
+      .keys-part { isolation: isolate; padding: 0 4.5vw; }
+      .keys-part > div { justify-items: start; gap: clamp(0.6rem, 2vh, 1.15rem); width: 35vw; max-width: none; margin: 0; padding: 0; text-align: left; }
+      .keys-part.right > div { margin-left: auto; }
       .keys-part.left > div { justify-items: end; text-align: right; }
-      .keys-part.whole { justify-content: center; }
-      .keys-part.whole > div { top: 33vh; justify-items: center; width: 88vw; text-align: center; }
-      .keys-part.proof { display: block; margin-top: -35vh; }
-      .keys-part.proof > div { position: sticky; top: 0; align-content: end; width: 100%; height: 100vh; padding-bottom: 8vh; }
+      .keys-part.whole > div { align-content: end; justify-items: center; width: 100%; padding-bottom: 8vh; text-align: center; }
       /* The dark that words are read on. */
-      .keys-part:not(.whole) > div::before { content: ''; position: absolute; z-index: -1; opacity: var(--there, 0); inset: -4.5rem -6rem; background: radial-gradient(closest-side, rgba(7, 3, 15, 0.86), rgba(7, 3, 15, 0.7) 60%, transparent); }
+      .keys-part:not(.whole) > div::before { content: ''; position: absolute; z-index: -1; opacity: var(--there, 0); inset: 14vh -6rem; background: radial-gradient(closest-side, rgba(7, 3, 15, 0.86), rgba(7, 3, 15, 0.7) 60%, transparent); }
       .keys h2, .whole h3 { font-size: clamp(1.7rem, min(3.2vw, 5.6vh), 3.8rem); }
       .keys h3 { font-size: clamp(1.5rem, min(3.9vw, 7vh), 4.8rem); }
       .keys .whole h3 { font-size: clamp(1.7rem, min(3.2vw, 5.6vh), 3.8rem); }
