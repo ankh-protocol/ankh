@@ -51,8 +51,7 @@ changing the encryption key, and what to do after a theft. How long should
   every member and type of it until none is missing, wrong or unneeded.
 - **A last look at the definitions** of
   [All kinds](../kinds/README.md), as any
-  change makes a new kind: which are open, which need `confirm`
-  (`payment-methods`?).
+  change makes a new kind, such as which are open.
 - **Limits on images**, set from photos
   ([Media and emoji](../kinds/media.md)): try screenshots, artwork,
   comics and animations. A custom emoji has an avatar's, 128 KiB, and a post

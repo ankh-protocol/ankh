@@ -78,7 +78,6 @@ What a kind says of its records ([02 §3](../spec/02-definitions.md#3-members)).
 | --- | --- | --- |
 | `author` | Who writes them: anyone, a space's owner, or nobody | [02 §3.10](../spec/02-definitions.md#310-author) |
 | `body` | Their fields | [02 §3.4](../spec/02-definitions.md#34-body) |
-| `confirm` | Whether signers always ask | [02 §3.13](../spec/02-definitions.md#313-scope-and-confirm) |
 | `deleters` | Who may delete them | [02 §3.7](../spec/02-definitions.md#37-deleters) |
 | `expires` | Whether they expire | [02 §3.6](../spec/02-definitions.md#36-expires-and-maxlifetime) |
 | `key` | Which key signs them: a signing key, or the root | [02 §3.14](../spec/02-definitions.md#314-key) |
@@ -86,7 +85,7 @@ What a kind says of its records ([02 §3](../spec/02-definitions.md#3-members)).
 | `name` | The kind's name, for people | [02 §3.1](../spec/02-definitions.md#31-name) |
 | `publish` | What relays do with one: keep it, pass it on or refuse it | [02 §3.12](../spec/02-definitions.md#312-publish) |
 | `readers` | Who may read them | [02 §3.8](../spec/02-definitions.md#38-readers) |
-| `scope` | What signers ask about | [02 §3.13](../spec/02-definitions.md#313-scope-and-confirm) |
+| `scope` | What signers ask about | [02 §3.13](../spec/02-definitions.md#313-scope) |
 | `slot` | What there can be only one of | [02 §3.3](../spec/02-definitions.md#33-slot) |
 | `space` | Whether they are in a space | [02 §3.11](../spec/02-definitions.md#311-space) |
 | `storage` | Whether they can be edited | [02 §3.2](../spec/02-definitions.md#32-storage) |

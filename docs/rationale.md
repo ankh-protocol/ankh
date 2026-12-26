@@ -417,7 +417,7 @@ have it.
 
 - A stolen device could otherwise publish an encryption key of the thief's, and
   what people send from then on would be sealed to them. It could revoke the
-  real one too. `confirm` stops apps, not thieves.
+  real one too.
 - It's one rule for both, which every relay reads in the definition. Before, that
   the root signs key records, and nothing else, was a rule about one kind's id.
 - It's named for the member it's about, as `author`, `space` and `expires` are.
@@ -438,8 +438,16 @@ root signatures, not one.
 and nothing sent meanwhile can be read for it. Moving to another relay shouldn't
 take the root.
 
-Rejected: one kind for both sorts of key. They have little in common but who signs
-them: one has limits and an end, and people use the latest of the other.
+Rejected:
+
+- One kind for both sorts of key. They have little in common but who signs
+  them: one has limits and an end, and people use the latest of the other.
+- A mark for kinds that signers must ask about every time, whatever the user
+  allowed. It would stop apps, not thieves, nor an app with a key of its own. A
+  kind that needs guarding needs it from all three, which the root does. For
+  the rest, such as `homes`, the user decides what to allow, and another key or
+  app puts right what one did. Kinds that overused it would teach people to
+  click yes.
 
 ### The schema of definitions is final
 
@@ -455,24 +463,6 @@ version adds to the schema**
   unsupported where they're not known, and index modes, which are skipped.
 
 The cost: what's missing at release stays missing.
-
-### Kinds say when signers always ask
-
-**`confirm` in a definition has signers ask every time, whatever the user
-allowed** ([02 §3.13](../spec/02-definitions.md#313-scope-and-confirm),
-[12 §2.5](../spec/12-signers.md#25-sign)). `homes` has it.
-
-- An app allowed to sign `homes` could move someone to relays of its own choice,
-  and get what people send them from then on.
-- Signers read it as they read `scope`, and know no kind by its id. Anyone's
-  kind can have it, such as one that orders payments.
-- An app can't take it away: a changed definition is another kind, which nobody
-  looks for.
-
-The cost: kinds that overuse it teach people to click yes.
-
-Rejected: a rule in the signers' document listing kinds, which covers only
-Ankh's own.
 
 ## Identities and keys
 
@@ -1257,8 +1247,8 @@ many of them gone. Clients waited for the slowest.
 - **Whoever writes to a home finds out first that it's gone**, and is the one
   who can replace it. On Nostr, only readers did.
 - **They belong to the person.** Apps share someone's homes and choose their own
-  relays for feeds, which nobody publishes. `confirm` keeps an app from changing
-  homes unasked.
+  relays for feeds, which nobody publishes. An app changes homes
+  only when asked to.
 - **One list for reading and reaching.** What's sent to someone is found where
   they are, so strangers' replies are too, and no inbox list goes stale by
   itself.

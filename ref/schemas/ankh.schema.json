@@ -759,15 +759,7 @@
           "description": "The values that signers ask about, and permissions narrow to.",
           "externalDocs": {
             "description": "02 §3.13",
-            "url": "../../spec/02-definitions.md#313-scope-and-confirm"
-          }
-        },
-        "confirm": {
-          "type": "boolean",
-          "description": "Signers ask every time, whatever was allowed.",
-          "externalDocs": {
-            "description": "02 §3.13",
-            "url": "../../spec/02-definitions.md#313-scope-and-confirm"
+            "url": "../../spec/02-definitions.md#313-scope"
           }
         }
       },

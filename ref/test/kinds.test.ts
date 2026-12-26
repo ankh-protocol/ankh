@@ -82,7 +82,7 @@ test('the kinds the spec defines have the ids it lists (kinds/README.md)', () =>
   assert.equal(REACTION_KIND, 'bafkreifysyg4dqvgkcjd6oavpf5z2euyulnvinlscvtdwdsqivrqjemz2a');
   assert.equal(REPOST_KIND, 'bafkreicvhr7h7ugwfjxc647sr3pevmiij2e6gmdbb7255muumjium3wpym');
   assert.equal(SITE_KIND, 'bafkreiguxjekpsmiy2nqdu6lacw5ryavlcionj3wcsnuefgf23cgrosrzi');
-  assert.equal(HOMES_KIND, 'bafkreih425p2ik36mwaoxw3dynsdy5quy52o6vwasstwevpsbxwi36g4hy');
+  assert.equal(HOMES_KIND, 'bafkreieear7pvxe2hspj5mh5m66qkoygbuuhhuw73tixgj5zorb3d4ydsq');
   for (const [name, d] of Object.entries(ALL_DEFINITIONS)) {
     assert.equal(d.name, name);
     assert.equal(kindOf(d), cidOf(d as unknown as Record<string, unknown>));
@@ -168,7 +168,7 @@ test('definitions: their members, name, storage and slot (02 §3.3, §8.2)', () 
   assert.match(defErr({ name: 'x', storage: 'addressable', slot: { type: 'identity', max: 3 }, body: { type: 'object', fields: {} } }), /an identity takes no max/);
 });
 
-test('definitions: required, scope, confirm, expires and maxLifetime', () => {
+test('definitions: required, scope, expires and maxLifetime', () => {
   assert.equal(defErr(regular({ a: { type: 'string' } }, { required: ['a'] })), 'no error');
   assert.match(defErr(regular({ a: { type: 'string' } }, { required: ['b'] })), /definition.body: required names b, which is not in its fields/);
   assert.match(defErr(regular({ a: { type: 'string' } }, { required: ['a', 'a'] })), /twice/);
@@ -180,13 +180,10 @@ test('definitions: required, scope, confirm, expires and maxLifetime', () => {
   assert.equal(defErr({ name: 'x', storage: 'addressable', slot: { type: 'cid' }, body: { type: 'object', fields: {} }, scope: ['slot'] }), 'no error');
   assert.match(defErr(regular({}, { scope: ['slot'] })), /scope: a regular kind has no slot/);
   for (const s of ['a', 'author', 'space']) assert.match(defErr(regular({ a: { type: 'string' } }, { scope: [s] })), /is neither slot nor/, s);
-  assert.equal(defErr(regular({}, { confirm: true })), 'no error');
-  assert.match(defErr(regular({}, { confirm: false })), /confirm: only true/);
   // key root (02 §3.14): with nobody but the root able to undo it, and nothing for signers to ask about.
   assert.equal(defErr(regular({}, { key: 'root', deleters: [] })), 'no error');
   assert.match(defErr(regular({}, { key: 'signing', deleters: [] })), /definition.key/);
   for (const deleters of [undefined, ['author']]) assert.match(defErr(regular({}, { key: 'root', ...(deleters ? { deleters } : {}) })), /key: root only with deleters \[\]/);
-  assert.match(defErr(regular({}, { key: 'root', deleters: [], confirm: true })), /confirm: not with key root/);
   assert.match(defErr(regular({ a: { type: 'string' } }, { key: 'root', deleters: [], scope: ['body.a'] })), /scope: not with key root/);
   assert.match(defErr(regular({}, { key: 'root', author: 'null', space: 'forbidden', deleters: [] })), /key: not with author null/);
   for (const expires of ['optional', 'required']) assert.equal(defErr(regular({}, { expires, maxLifetime: 60 })), 'no error');

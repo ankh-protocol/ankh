@@ -159,15 +159,11 @@ It doesn't check the time. It SHOULD make sure its
 key record is on the identity's homes ([09](09-homes.md)).
 
 **Scope:** a definition's `scope` has the paths to what matters most in its
-records, body fields or the slot ([02 §3.13](02-definitions.md#313-scope-and-confirm)):
+records, body fields or the slot ([02 §3.13](02-definitions.md#313-scope)):
 `auth`'s is `body.url` ([07 §1](07-authentication.md#1-the-auth-record)). The signer
 asks in terms of the values there, and permissions can be narrowed to them
 (§3). For an `auth` record with `request`
 ([07 §4](07-authentication.md#4-one-request)), it SHOULD show that too.
-
-**Confirming.** If the kind's definition has `confirm`
-([02 §3.13](02-definitions.md#313-scope-and-confirm)), the signer MUST ask every time,
-whatever was allowed (§3), and show what it signs.
 
 **Deletions.** When a record deletes others
 ([04 §5](04-versions.md#5-deletion)), whatever its kind's name, the signer
@@ -375,7 +371,7 @@ revocations made elsewhere.
 - **A request, not a grant.** The user MUST be able to turn any off before
   connecting; those are asked each time.
 - **Ignored, not refused:** no valid `kind`; `sign` for a kind
-  with `confirm` or `key` `root` (§2.5); `issue`, `revoke`, `connect`,
+  with `key` `root` (§2.5); `issue`, `revoke`, `connect`,
   `disconnect`; unknown methods; non-objects; duplicates; entries past 100; unknown members.
 - **`slot`** and **`body`** hold values for paths in the kind's `scope`, of the
   right types, or the entry is dropped. Without them, every value is allowed.
@@ -548,10 +544,8 @@ on relays that only the two sides can read
 - Permission to `sign` a kind lets a client replace what it can't read, such
   as another app's notes. Signers SHOULD say so for kinds with `encrypted`
   fields.
-- `confirm` binds signers. A client issued a key of its own signs without
-  one, so what it can publish is up to the key's `allow`
-  ([03 §4.1](03-keys.md#41-limited-keys)). Signers SHOULD say so in `issue` when
-  that takes in kinds with `confirm`.
+- A client issued a key of its own signs without a signer, so what it can
+  publish is up to the key's `allow` ([03 §4.1](03-keys.md#41-limited-keys)).
 - **The Nostr key is as weak as Nostr.** Whoever breaks its curve can sign as it
   and open what was encrypted to it. They learn nothing of the identity's keys:
   the default is a hash of the derivation key, which can't be turned back.

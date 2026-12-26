@@ -257,7 +257,6 @@ const DEFINITION_WORDS: Record<string, [string, string]> = {
   key: ['Which key signs its records. Absent: one of the author’s signing keys.', '02 §3.14'],
   publish: ['What relays do with a record of it.', '02 §3.12'],
   scope: ['The values that signers ask about, and permissions narrow to.', '02 §3.13'],
-  confirm: ['Signers ask every time, whatever was allowed.', '02 §3.13'],
 };
 
 /** What each member of a type says. */

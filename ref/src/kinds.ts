@@ -110,8 +110,6 @@ export interface Definition {
   unlisted?: string;
   /** Paths to the values signers ask about and permissions narrow to: `slot`, or body fields (02 §3.13, 12 §2.5). */
   scope?: string[];
-  /** `true` if signers ask the user every time they sign one, whatever was allowed (02 §3.13, 12 §2.5). */
-  confirm?: boolean;
 }
 
 /** The modes 02 §7 defines. Definitions may name others, which stores leave out (06 §13). */
@@ -190,7 +188,6 @@ export const DEFINITION_SCHEMA: Pick<Definition, 'body'> & { types: Record<strin
       readers: { type: 'array', of: { type: 'string', max: 69 }, min: 1, max: 8, unique: true },
       unlisted: { type: 'string', max: 69 },
       scope: { type: 'array', of: { type: 'string', max: 69 }, max: 8, unique: true },
-      confirm: { type: 'boolean' },
     },
     required: ['name', 'storage', 'body'],
   },
@@ -453,7 +450,6 @@ export const HOMES_DEFINITION: Definition = {
   storage: 'addressable',
   slot: { type: 'string', max: 0 },
   space: 'forbidden',
-  confirm: true,
   expires: 'forbidden',
   body: {
     type: 'object',
@@ -1545,19 +1541,16 @@ export function checkDefinition(x: unknown): IndexMap {
   if (d.maxLifetime !== undefined && d.expires === 'forbidden') fail('invalid', 'definition.maxLifetime: not with expires forbidden');
   if (d.space === 'self' && d.storage !== 'addressable') fail('invalid', 'definition.space: self only in an addressable kind, whose records have addresses');
   if (d.author === 'owner' && d.space !== 'required' && d.space !== 'self') fail('invalid', 'definition.author: owner only with space required or self');
-  if (d.confirm === false) fail('invalid', 'definition.confirm: only true');
   if (d.author === 'null') {
     // Nothing proves who made such a record, so nothing can be its author's (01 §6).
     if (d.storage !== 'regular' || d.space !== 'forbidden' || d.deleters === undefined) fail('invalid', 'definition.author: null only with storage regular, space forbidden and deleters');
     if (d.scope !== undefined) fail('invalid', 'definition.scope: not with author null, whose records no signer signs');
-    if (d.confirm !== undefined) fail('invalid', 'definition.confirm: not with author null, whose records no signer signs');
     if (d.key !== undefined) fail('invalid', 'definition.key: not with author null, who has no root');
   }
   if (d.key === 'root') {
     // A signing key, which may be stolen, can't make these records, so it can't delete them either (02 §3.14).
     if (d.deleters?.length !== 0) fail('invalid', 'definition.key: root only with deleters []');
     if (d.scope !== undefined) fail('invalid', 'definition.scope: not with key root, which signers never sign with for a client');
-    if (d.confirm !== undefined) fail('invalid', 'definition.confirm: not with key root, which signers never sign with for a client');
   }
   const out = new Indexed();
   if (d.slot !== undefined) walk(d.slot, 'definition.slot', '', false, false, d, out);

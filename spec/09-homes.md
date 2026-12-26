@@ -30,7 +30,6 @@ One of the protocol's own kinds
   "storage": "addressable",
   "slot": { "type": "string", "max": 0 },
   "space": "forbidden",
-  "confirm": true,
   "expires": "forbidden",
   "body": {
     "type": "object",
@@ -45,7 +44,6 @@ One of the protocol's own kinds
 - **Each home holds everything** its owner publishes (§3). It isn't a list of
   places that might have some of it.
 - Clients MUST ignore entries that aren't `https` base URLs.
-- `confirm`: signers ask every time ([12 §2.5](12-signers.md#25-sign)).
 - **Homes are the person's, not an app's.** A client MUST NOT change them
   unless the user asks it to. It MAY suggest some to a user who has none. It
   MUST NOT add relays only because it reads from them.
@@ -161,7 +159,7 @@ has a copy.
   Clients SHOULD NOT contact the homes of strangers until the user opens
   something of theirs, and relays that fetch from homes MUST NOT connect to
   private or loopback addresses.
-- **A stolen signing key** without limits can publish a `homes` record.
-  `confirm` binds signers, not thieves. Another key replaces it
+- **A stolen signing key** without limits can publish a `homes` record, and so
+  can an app allowed to sign them. Another key or app replaces it
   ([03 §8.1](03-keys.md#81-after-a-compromise-non-normative)).
 - Homes are public, and tell others which relays someone relies on.

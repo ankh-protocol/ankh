@@ -88,7 +88,7 @@ belong to nobody. What people need to know of one goes in
 | `author` (§3.10) | no | Who writes them | anyone |
 | `space` (§3.11) | no | Whether they're in a space | `optional` |
 | `publish` (§3.12) | no | What relays do with one | `store` |
-| `scope`, `confirm` (§3.13) | no | What signers ask | nothing more |
+| `scope` (§3.13) | no | What signers ask about | nothing more |
 | `key` (§3.14) | no | Which key signs them | a signing key |
 
 There are no others. A definition with one is invalid.
@@ -229,8 +229,8 @@ as in a [Room](../kinds/room.md).
 
 `null` goes only with `storage` `regular`, `space` `forbidden` and `deleters`
 given, as a record without an author has nobody to edit, place or delete it. It
-excludes everything about an author or a signer: `scope`, `confirm`, `key`,
-`encrypted` fields, fields with `deletes`, and the path `author`.
+excludes everything about an author or a signer: `scope`, `key`, `encrypted`
+fields, fields with `deletes`, and the path `author`.
 
 ### 3.11 `space`
 
@@ -251,15 +251,12 @@ What a relay does with one that is published to it:
 | `pass` | sends it to live subscribers, and doesn't keep it ([04 §4](04-versions.md#4-expiration)) |
 | `refuse` | refuses it: the kind is only for use elsewhere, as `auth` records are in requests and messages are in room records |
 
-### 3.13 `scope` and `confirm`
+### 3.13 `scope`
 
-Both are for signers ([12 §2.5](12-signers.md#25-sign)), who ask people before they sign.
-
-- **`scope`**: ≤ 8 paths whose values signers ask about, and permissions narrow
-  to: `slot`, or a field of type `string` or `url`. `auth` has `["body.url"]`,
-  so people allow signing in to one service, not to all.
-- **`confirm`**: only `true`. Signers ask every time they sign one, whatever was
-  allowed. For kinds that could do lasting harm, such as `homes`.
+For signers ([12 §2.5](12-signers.md#25-sign)), who ask people before they sign:
+≤ 8 paths whose values they ask about, and permissions narrow to. Each is
+`slot`, or a field of type `string` or `url`. `auth` has `["body.url"]`, so
+people allow signing in to one service, not to all.
 
 ### 3.14 `key`
 
@@ -278,7 +275,7 @@ few kinds should have it. It goes:
 
 - only with `deleters` `[]`, or a signing key could delete what it can't make;
 - not with `author` `null`, as nobody has no root;
-- not with `scope` or `confirm`: signers never sign one because a client asks
+- not with `scope`: signers never sign one because a client asks
   ([12 §2.5](12-signers.md#25-sign)).
 
 Checking such a record takes no key record, as the root is in its `author`.
@@ -795,8 +792,7 @@ go, and what each needs or excludes beside it. The schema can't state those.
       "types": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
       "readers": { "type": "array", "of": { "type": "string", "max": 69 }, "min": 1, "max": 8, "unique": true },
       "unlisted": { "type": "string", "max": 69 },
-      "scope": { "type": "array", "of": { "type": "string", "max": 69 }, "max": 8, "unique": true },
-      "confirm": { "type": "boolean" }
+      "scope": { "type": "array", "of": { "type": "string", "max": 69 }, "max": 8, "unique": true }
     },
     "required": ["name", "storage", "body"]
   }

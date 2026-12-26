@@ -419,7 +419,6 @@
           "max": 0
         },
         "space": "forbidden",
-        "confirm": true,
         "expires": "forbidden",
         "body": {
           "type": "object",
@@ -440,7 +439,7 @@
           ]
         }
       },
-      "id": "bafkreih425p2ik36mwaoxw3dynsdy5quy52o6vwasstwevpsbxwi36g4hy",
+      "id": "bafkreieear7pvxe2hspj5mh5m66qkoygbuuhhuw73tixgj5zorb3d4ydsq",
       "indexes": {}
     },
     {
@@ -6314,19 +6313,6 @@
       "reason": "definition.body.fields.a.target.author: slot is not of type identity, or an array of them"
     },
     {
-      "name": "confirm that is false, not absent",
-      "definition": {
-        "name": "example",
-        "storage": "regular",
-        "body": {
-          "type": "object",
-          "fields": {}
-        },
-        "confirm": false
-      },
-      "reason": "definition.confirm: only true"
-    },
-    {
       "name": "maxLifetime with expires forbidden",
       "definition": {
         "name": "example",
@@ -7867,22 +7853,6 @@
       "reason": "definition.scope: not with author null, whose records no signer signs"
     },
     {
-      "name": "author null with confirm",
-      "definition": {
-        "name": "example",
-        "storage": "regular",
-        "body": {
-          "type": "object",
-          "fields": {}
-        },
-        "author": "null",
-        "space": "forbidden",
-        "deleters": [],
-        "confirm": true
-      },
-      "reason": "definition.confirm: not with author null, whose records no signer signs"
-    },
-    {
       "name": "author null with key root",
       "definition": {
         "name": "example",
@@ -7940,21 +7910,6 @@
         ]
       },
       "reason": "definition.key: root only with deleters []"
-    },
-    {
-      "name": "key root with confirm",
-      "definition": {
-        "name": "example",
-        "storage": "regular",
-        "body": {
-          "type": "object",
-          "fields": {}
-        },
-        "key": "root",
-        "deleters": [],
-        "confirm": true
-      },
-      "reason": "definition.confirm: not with key root, which signers never sign with for a client"
     },
     {
       "name": "key root with a scope",
