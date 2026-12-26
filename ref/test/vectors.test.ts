@@ -5,7 +5,7 @@ import { formatAddress, formatRecordUri, parseAddress, parseRecordUri } from '..
 import { didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keyTypeName, MULTICODEC, kemKeyPair, parseKey, rootOf, verify, xwing, type Context } from '../src/algs.ts';
 import { b64u, canonical, cidOf, cidType, concat, hex, isCid, isTimestamp, isWellFormedCid, varint } from '../src/codec.ts';
 import { hllAdd, hllCount, hllDecode, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
-import { errorResponse, parseQueryString, publishResponse, queryTarget } from '../src/http.ts';
+import { errorResponse, parseQueryString, publishResponse, queryTarget, redirectTarget } from '../src/http.ts';
 import { authHeader, authToken, checkAuth, checkBoundBody, checkToken, operationKind, parseAuthToken, RELAY_OPERATIONS, ServiceKeys } from '../src/auth.ts';
 import { resolveKey } from '../src/keys.ts';
 import { compilePattern } from '../src/iregexp.ts';
@@ -109,6 +109,10 @@ test('encoding vectors verify', () => {
     } else {
       assert.throws(() => parseQueryString(u.search), /^AnkhError: invalid: |invalid: /, u.name);
     }
+  }
+  for (const u of v.queryRedirects) {
+    if (u.valid) assert.equal(redirectTarget('/query', u.search), u.target, u.name);
+    else assert.throws(() => redirectTarget('/query', u.search), { code: 'invalid', message: `invalid: ${u.reason}` }, u.name);
   }
 });
 

@@ -8,7 +8,7 @@ import { createKeyRecord, createNobodyRecord, createRecord, refOf, uriOf, type B
 import { facetsOf, facetText } from '../src/facets.ts';
 import { encodeManifest, parseManifest, parseRedirects, REDIRECTS_PATH, resolveSitePath, type Manifest } from '../src/sites.ts';
 import { hllAdd, hllCount, hllEncode, hllEstimate, hllHash, hllNew, hllOf } from '../src/hll.ts';
-import { errorResponse, percentEncode, publishResponse, queryTarget } from '../src/http.ts';
+import { errorResponse, percentEncode, publishResponse, queryTarget, redirectTarget } from '../src/http.ts';
 import { authHeader, authToken, bindRequest, checkAuth, checkBoundBody, checkToken, createAuth, operationKind, RELAY_OPERATIONS, ServiceKeys } from '../src/auth.ts';
 import { resolveKey } from '../src/keys.ts';
 import {
@@ -373,9 +373,29 @@ function encodingVectors() {
     badUrl('after before q', `after=c2FtcGxl&q=${percentEncode(canonical(topics))}`),
     badUrl('another parameter', `q=${percentEncode(canonical(topics))}&limit=5`),
   ];
+  // Queries in `json` (06 §1), and the one URL each is redirected to.
+  const redirect = (name: string, search: string) => {
+    try {
+      return { name, valid: true, search, target: redirectTarget('/query', search)! };
+    } catch (e) {
+      return { name, valid: false, search, reason: (e as Error).message.replace(/^invalid: /, '') };
+    }
+  };
+  const queryRedirects = [
+    redirect('percent-encoded', `json=${percentEncode(JSON.stringify(topics))}`),
+    redirect('the same in another order, with spaces as +, as curl writes them: the same URL', `json=${encodeURIComponent(`{ "limit": 20, "where": { "body.topics": "ankh", "kind": "${post}" } }`).replaceAll('%20', '+')}`),
+    redirect('a plus sign, escaped', `json=${percentEncode(JSON.stringify({ where: { $text: 'a+b' } }))}`),
+    redirect('the next page', `json=${percentEncode(JSON.stringify(topics))}&after=c2FtcGxl`),
+    redirect('not JSON', 'json=%7B'),
+    redirect('escapes that are not UTF-8', 'json=%7B%22where%22%3A%7B%22%24text%22%3A%22%C3%22%7D%7D'),
+    redirect('a member twice', `json=${percentEncode('{"where":{},"where":{"author":"x"}}')}`),
+    redirect('a member twice, once with an escape', `json=${percentEncode('{"where":{},"\\u0077here":{"author":"x"}}')}`),
+    redirect('a fraction', `json=${percentEncode('{"where":{},"limit":1.5}')}`),
+    redirect('q as well', `json=${percentEncode('{"where":{}}')}&q=${percentEncode('{"where":{}}')}`),
+  ];
   return {
     description:
-      'Canonical form, timestamps, keys, the slots of key records issuing them, signatures with fixed randomness, an identity, addresses, in spaces and not, and with an identity and a kind of forms a later version may add, regular records\' URIs (01, 02, 10 §2), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its type of CID, DID method or type of key (13 §2, §4, 13 §5, 03 §1), query URLs (06 §1), and HyperLogLog registers (06 §11.1).',
+      'Canonical form, timestamps, keys, the slots of key records issuing them, signatures with fixed randomness, an identity, addresses, in spaces and not, and with an identity and a kind of forms a later version may add, regular records\' URIs (01, 02, 10 §2), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its type of CID, DID method or type of key (13 §2, §4, 13 §5, 03 §1), query URLs, and queries in any form with the URL each is redirected to (06 §1), and HyperLogLog registers (06 §11.1).',
     seedDerivation: 'seed(label, n) = first n bytes of SHA-256("<label>:0") || SHA-256("<label>:1") ...; keys use label "<alg>/<label>"',
     canonical: canonicalCases,
     timestamps,
@@ -391,6 +411,7 @@ function encodingVectors() {
     identities,
     keys,
     queryUrls: queryUrls,
+    queryRedirects,
     hll: hllVectors(article),
   };
 }

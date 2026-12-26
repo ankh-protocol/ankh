@@ -98,7 +98,7 @@ address:    ankh:<identity>/<kind>/<slot>
 
 relay:      POST /records {"record": ..., "definitions": [<its kind's>, ...],
                            "replaces": <the version it edits>},
-            GET /query?q=<query> (JSON, or SSE with Accept: text/event-stream),
+            GET /query?q=<query> or ?json=<query> (JSON, or SSE with Accept: text/event-stream),
             GET /count?q=<query>, GET /kinds/<kind>, GET /info,
             POST /push {"name": ..., "target": ..., "queries": ...}
 

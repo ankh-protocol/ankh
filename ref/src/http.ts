@@ -1,6 +1,6 @@
 // 05 §1.6, §2, 06 §1, 06 §10 and 08 §2: what a relay answers over HTTP, the one URL of each query, and whether it is asked for as a stream or a challenge's status.
 
-import { AnkhError, canonical, fail, utf8 } from './codec.ts';
+import { AnkhError, canonical, fail, parseJson, utf8 } from './codec.ts';
 import type { PutResult, Unindexed } from './store.ts';
 import type { Challenge } from './challenge.ts';
 
@@ -75,6 +75,8 @@ export function percentEncode(s: string): string {
 
 const UNRESERVED = /^[A-Za-z0-9._~-]$/;
 const CURSOR = /^[A-Za-z0-9._~-]+$/;
+/** The longest request target that every relay takes (05 §1.3). */
+const MAX_TARGET_BYTES = 8_000;
 
 /**
  * The one request target for a query (06 §1): its canonical form,
@@ -87,6 +89,19 @@ export function queryTarget(path: string, query: unknown, after?: string): strin
   return `${path}?q=${percentEncode(canonical(query))}${after === undefined ? '' : `&after=${after}`}`;
 }
 
+/** The value of a query string's first member, `name`, and the cursor after it. */
+function readSearch(search: string, name: 'q' | 'json'): { value: string; after?: string } {
+  const [first, after, ...rest] = search.split('&');
+  if (!first?.startsWith(`${name}=`) || rest.length > 0 || (after !== undefined && !after.startsWith('after='))) {
+    fail('invalid', 'a query URL has q or json, then optionally after, and nothing else');
+  }
+  const value = first.slice(name.length + 1);
+  if (after === undefined) return { value };
+  const cursor = after.slice('after='.length);
+  if (!CURSOR.test(cursor)) fail('invalid', 'a cursor is made of unreserved characters');
+  return { value, after: cursor };
+}
+
 /**
  * Read the query string of a request to `/query` or `/count`, without the
  * `?`, exactly as it arrived. Throws `invalid:` unless it is in the one form
@@ -94,13 +109,7 @@ export function queryTarget(path: string, query: unknown, after?: string): strin
  * Checking the query itself is `checkQuery`'s job.
  */
 export function parseQueryString(search: string): { query: unknown; after?: string } {
-  const [q, after, ...rest] = search.split('&');
-  if (!q?.startsWith('q=') || rest.length > 0 || (after !== undefined && !after.startsWith('after='))) {
-    fail('invalid', 'a query URL has q, then optionally after, and nothing else');
-  }
-  const cursor = after?.slice('after='.length);
-  if (cursor !== undefined && !CURSOR.test(cursor)) fail('invalid', 'a cursor is made of unreserved characters');
-  const encoded = q.slice('q='.length);
+  const { value: encoded, after } = readSearch(search, 'q');
   let query: unknown;
   try {
     query = JSON.parse(decodeURIComponent(encoded));
@@ -110,7 +119,27 @@ export function parseQueryString(search: string): { query: unknown; after?: stri
   if (percentEncode(canonical(query)) !== encoded) {
     fail('invalid', 'q must be the query\'s canonical form, percent-encoded as 06 §1 says');
   }
-  return cursor === undefined ? { query } : { query, after: cursor };
+  return after === undefined ? { query } : { query, after };
+}
+
+/**
+ * The target that a request with its query as `json` is redirected to
+ * (06 §1): in any spacing and order, and percent-encoded as a form is, so a
+ * space may be `+`. Undefined for a request without it, and `too-large` for
+ * a target that not every relay takes.
+ */
+export function redirectTarget(path: string, search: string): string | undefined {
+  if (!search.startsWith('json=')) return undefined;
+  const { value, after } = readSearch(search, 'json');
+  let text: string;
+  try {
+    text = decodeURIComponent(value.replaceAll('+', ' '));
+  } catch {
+    fail('invalid', 'json is not percent-encoded UTF-8');
+  }
+  const target = queryTarget(path, parseJson(text), after);
+  if (target.length > MAX_TARGET_BYTES) fail('too-large', `the query's URL is over ${MAX_TARGET_BYTES} bytes: POST it instead`);
+  return target;
 }
 
 /** An error response. */

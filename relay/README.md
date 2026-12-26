@@ -11,8 +11,12 @@ curl http://127.0.0.1:8787/info
 curl http://127.0.0.1:8787/kinds/bafkreiczvkj3dd6loyphay3xlkud5otiqhd4xg4zwndcg23juwpwe5dzxy   # the key kind
 ```
 
-(`curl -G --data-urlencode` doesn't produce the one canonical query form, so
-`/query` answers it `400`.)
+To query by hand, give the query in `json`, in any form. It's redirected to its
+one URL ([06 §1](../spec/06-queries.md#1-a-query)):
+
+```sh
+curl -LG http://127.0.0.1:8787/query --data-urlencode 'json={"where": {}, "limit": 5}'
+```
 
 ## Configuration
 

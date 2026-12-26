@@ -77,7 +77,7 @@ async function start(o: { config?: Parameters<typeof createRelay>[0]; clock?: { 
   await relay.listen();
   const call = async (method: string, path: string, as?: { identity: string; signer: Signer }, body?: unknown) => {
     const headers: Record<string, string> = as ? { Authorization: authHeader(createAuth({ author: as.identity, signer: as.signer, url, now: clock.now })) } : {};
-    const res = await fetch(url + path, { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+    const res = await fetch(url + path, { method, headers, ...(body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) }) });
     const s = await res.text();
     const answer = s === '' ? undefined : JSON.parse(s);
     assertAnswer(method, path, res.status, res.headers.get('content-type'), answer);
@@ -104,6 +104,42 @@ async function until(what: () => boolean): Promise<void> {
 const quiet = () => new Promise((r) => setTimeout(r, 60));
 
 const mentions = (who: TestIdentity) => ({ mentions: { where: { 'body.mentions': who.identity, author: { $ne: who.identity } } } });
+
+test('a query with anything nested in accept, which ignores what it doesn\'t know, is registered, and the relay starts again', async () => {
+  const database = join(dir, 'nested.db');
+  // As text, since writing it deeper than the stack goes would fail here.
+  const query = (depth: number) => `{"where":{"kind":"${K.post}"},"accept":{"later":${'['.repeat(depth)}${']'.repeat(depth)}}}`;
+  const depths = [1_000, 2_800, 3_200];
+  // Deeper, how far the stack goes is Node's to say.
+  const deeper = [4_000, 5_000, 6_000, 6_400, 8_000, 12_000];
+  let registered = 0;
+  const r = await start({ database });
+  try {
+    await r.publish(ada.issue(0));
+    const register = (depth: number) => r.call('POST', '/push', r.as(ada), `{"name":"x","target":${JSON.stringify(createPushTarget(`http://127.0.0.1:9/${depth}`).target)},"queries":{"a":${query(depth)}}}`);
+    for (const depth of depths) {
+      assert.equal((await register(depth)).status, 200, String(depth));
+      registered++;
+      const stream = await fetch(`${r.url}/query`, { method: 'POST', body: query(depth), headers: { Accept: 'text/event-stream' } });
+      const reader = stream.body!.getReader();
+      assert.match(new TextDecoder().decode((await reader.read()).value), /event: live/);
+      await reader.cancel();
+    }
+    for (const depth of deeper) {
+      const { status } = await register(depth);
+      assert.ok(status === 200 || status === 400, `${depth}: ${status}`);
+      if (status === 200) registered++;
+    }
+  } finally {
+    await r.close();
+  }
+  const again = await start({ database });
+  try {
+    assert.equal((await again.call('GET', '/push', again.as(ada))).body.registrations.length, registered);
+  } finally {
+    await again.close();
+  }
+});
 
 test('a record that matches is pushed, encrypted, once, and what doesn\'t is not', async () => {
   const r = await start();

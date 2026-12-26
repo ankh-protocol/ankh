@@ -200,6 +200,34 @@ test('definitions come with every record, and are served at /kinds/, cached for 
   }
 });
 
+test('bodies that aren\'t the JSON 13 §1 allows are refused, whatever they\'re sent to', async () => {
+  const r = await start({ people: [kim] });
+  try {
+    const e = post(kim, 'given twice');
+    const sent = JSON.stringify(publishRequest(e, testKinds));
+    const headers = { 'Content-Type': 'application/json' };
+    const refused = async (path: string, body: string | Buffer<ArrayBuffer>, message: RegExp) => {
+      const res = await r.call(path, { method: 'POST', body, headers, as: path === '/push' ? kim : undefined });
+      assert.deepEqual([res.status, res.body.error], [400, 'invalid'], path);
+      assert.match(String(res.body.message), message, path);
+    };
+    // Each reads as a valid request to a parser that keeps the last of two.
+    await refused('/records', sent.replace('{"record":', '{"record":null,"record":'), /twice/);
+    await refused('/records', sent.replace(`"id":"${e.id}"`, `"id":"x","id":"${e.id}"`), /twice/);
+    for (const path of ['/query', '/count']) await refused(path, '{"where":{"author":"x"},"where":{}}', /twice/);
+    await refused('/push', '{"url":"x","url":"y"}', /twice/);
+    await refused('/query', Buffer.from('{"where":{"$text":"\xff"}}', 'latin1'), /not JSON/);
+    for (const depth of [1_000, 2_000, 5_000, 8_000, 12_000, 30_000]) {
+      const nested = '['.repeat(depth) + ']'.repeat(depth);
+      await refused('/query', `{"where":${nested}}`, /./);
+      await refused('/records', `{"record":{"body":${nested}},"definitions":[]}`, /./);
+    }
+    assert.equal((await r.call('/records', { method: 'POST', body: sent, headers })).status, 201);
+  } finally {
+    await r.close();
+  }
+});
+
 test('queries: one URL each, POST for long ones, pages with cursors, and the relay\'s maxLimit', async () => {
   const r = await start({ config: { limits: { maxLimit: 3 } as never } });
   try {
@@ -209,6 +237,18 @@ test('queries: one URL each, POST for long ones, pages with cursors, and the rel
     // The same query in another form is refused.
     assert.equal((await r.call(`/query?q=${encodeURIComponent(JSON.stringify({ where: { kind: K.statement }, limit: 2 }))}`)).status, 400);
     assert.equal((await r.call(`/query?q=${percentEncode(canonical(q))}&x=1`)).status, 400);
+    // In `json`, in any form, it's sent to its one URL, which answers it.
+    for (const path of ['/query', '/count']) {
+      const byHand = `${path}?json=${encodeURIComponent('{ "where": { "kind": "' + K.statement + '" } }').replaceAll('%20', '+')}`;
+      for (const method of ['GET', 'HEAD']) {
+        const res = await r.call(byHand, { method, redirect: 'manual' });
+        assert.deepEqual([res.status, res.headers.get('location'), res.headers.get('access-control-allow-origin')], [308, r.url + queryTarget(path, q), '*'], method);
+      }
+      const followed = await fetch(r.url + byHand);
+      assert.deepEqual([followed.status, followed.url], [200, r.url + queryTarget(path, q)]);
+    }
+    const twice = await r.call(`/query?json=${encodeURIComponent('{"where":{},"where":{}}')}`);
+    assert.deepEqual([twice.status, twice.body.error], [400, 'invalid']);
     const seen: string[] = [];
     let after: string | undefined;
     for (let i = 0; i < 5; i++) {

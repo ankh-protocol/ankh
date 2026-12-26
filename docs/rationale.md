@@ -792,7 +792,9 @@ Rejected: the binary format in [#13](https://github.com/ankh-protocol/ankh/pull/
 **Relays speak plain HTTP** ([05](../spec/05-relays.md)).
 
 - `GET` queries can be cached by browsers and CDNs, with one canonical URL
-  per query. `curl` works. Proxies and logs see requests.
+  per query. Proxies and logs see requests.
+- A query typed by hand, for `curl` say, is redirected to that URL. So it
+  needn't be in canonical form, and still shares the cache.
 - HTTP/2 makes many small requests cheap, so there are no batches.
 - Errors are status plus code. Paging uses cursors. Live queries use SSE.
 - Auth is a signed record in `Authorization`

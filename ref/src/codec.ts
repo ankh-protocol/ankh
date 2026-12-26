@@ -48,6 +48,45 @@ export function canonical(x: unknown): string {
   return s;
 }
 
+/**
+ * JSON as 13 §1 allows it. Unlike `JSON.parse`, it refuses a member given
+ * twice, which parsers read differently, and bytes that aren't UTF-8.
+ */
+export function parseJson(input: string | Uint8Array): unknown {
+  let text: string;
+  let x: unknown;
+  try {
+    text = typeof input === 'string' ? input : new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(input);
+    x = JSON.parse(text);
+  } catch {
+    fail('invalid', 'not JSON');
+  }
+  checkJson(x, '$');
+  if (countColons(text) !== countMembers(x)) fail('invalid', 'a member is given twice');
+  return x;
+}
+
+/** How many members valid JSON gives: it has a colon for each, outside its strings. */
+function countColons(text: string): number {
+  let n = 0;
+  let inString = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '"') inString = !inString;
+    else if (inString) i += c === '\\' ? 1 : 0;
+    else if (c === ':') n++;
+  }
+  return n;
+}
+
+function countMembers(x: unknown): number {
+  if (typeof x !== 'object' || x === null) return 0;
+  const values = Object.values(x);
+  let n = Array.isArray(x) ? 0 : values.length;
+  for (const v of values) n += countMembers(v);
+  return n;
+}
+
 export function H(bytes: Uint8Array): Uint8Array {
   return sha256(bytes);
 }

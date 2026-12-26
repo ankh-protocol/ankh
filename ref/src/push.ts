@@ -7,7 +7,7 @@ import { p256 } from '@noble/curves/nist.js';
 import { hkdf } from '@noble/hashes/hkdf.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { randomBytes } from '@noble/hashes/utils.js';
-import { b64u, byteLength, canonical, concat, expectMembers, fail, isObject, rawCid, utf8 } from './codec.ts';
+import { b64u, byteLength, canonical, concat, expectMembers, fail, isObject, parseJson, rawCid, utf8 } from './codec.ts';
 import { LIMIT_FLOORS, type RelayLimits } from './info.ts';
 import { checkQuery, type Query } from './query.ts';
 import type { AnkhRecord } from './record.ts';
@@ -178,13 +178,7 @@ export function encryptPush(target: PushTarget, m: PushMessage, random?: { secre
 
 /** The message in a push, checked for its form, but not its record, which is checked as any other (14 §4). */
 export function decryptPush(own: { secretKey: Uint8Array; auth: Uint8Array }, body: Uint8Array): PushMessage {
-  const text = new TextDecoder().decode(decryptWebPush(own, body));
-  let m: unknown;
-  try {
-    m = JSON.parse(text);
-  } catch {
-    fail('invalid', 'the push has no message');
-  }
+  const m = parseJson(decryptWebPush(own, body));
   if (!isObject(m) || typeof m.relay !== 'string' || typeof m.identity !== 'string' || !Array.isArray(m.queries) || !m.queries.every((q) => typeof q === 'string')) {
     fail('invalid', 'the push has no message');
   }
