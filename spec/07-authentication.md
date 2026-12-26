@@ -162,7 +162,7 @@ record's `key` ([05 §3](05-relays.md#3-keys)):
 A service knows that a key is revoked once it's told. So **a client SHOULD send
 each service it signs in to every key record that revokes one of the
 identity's keys**, once, to the same `keys`. It gets them from the signer
-([12 §2.10](12-signers.md#210-key-records)), or from one of the identity's
+([12 §3.6](12-signers.md#36-key-records)), or from one of the identity's
 homes ([09](09-homes.md)).
 
 Until then, whoever has a stolen key can sign in there as the user, up to the
@@ -238,7 +238,7 @@ WWW-Authenticate: Ankh url="https://api.example.com", keys="https://api.example.
 `url`:
 
 - Signers show it when they ask, and allow the kind only by `url`
-  ([12 §3](12-signers.md#3-permissions)).
+  ([12 §4](12-signers.md#4-permissions)).
 - A limited key's filter that takes in `auth` SHOULD have a condition on
   `body.url` ([03 §4.1](03-keys.md#41-limited-keys)). Without one, the key
   signs in everywhere.

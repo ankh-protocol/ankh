@@ -1,6 +1,6 @@
 // 11 §2.2: encrypted fields (02 §5.18), a value an author keeps for themselves,
 // sealed to their own encryption key, which clients do. And a signer's
-// `decrypt` (12 §2.8), which opens those and sealed fields (sealed.ts).
+// `decrypt` (12 §3.4), which opens those and sealed fields (sealed.ts).
 
 import { keySlot } from './algs.ts';
 import { b64u, canonical, fail, isObject, utf8 } from './codec.ts';
@@ -77,17 +77,17 @@ export function encryptRecord<T extends Plain>(record: T, d: Definition, author:
 /** What a signer opens fields with: an encryption key's decapsulation key, by the CID records name it by (11 §1), if it has it. */
 export type DecapsulationKeys = (key: string) => Uint8Array | undefined;
 
-/** A record with what an identity can open opened, and the kinds whose permission a client needs to have it (12 §2.8). */
+/** A record with what an identity can open opened, and the kinds whose permission a client needs to have it (12 §3.4). */
 export interface Decrypted<T> {
   record: T;
   kinds: string[];
 }
 
 /**
- * 12 §2.8: open a record's encrypted fields, if the identity is its author,
+ * 12 §3.4: open a record's encrypted fields, if the identity is its author,
  * and its sealed ones to the identity, each as `{ "$encrypted": … }`. The
  * others stay as they are. Which are which is in the definitions alone:
- * `lookup` gives those the request came with, and no others (12 §2.2). Throws
+ * `lookup` gives those the request came with, and no others (12 §2.3). Throws
  * `invalid:` without that of the record's kind, and `unsupported:`, not saying
  * which, without that of a kind sealed in it.
  * Whether the client may have it is the signer's to ask first.

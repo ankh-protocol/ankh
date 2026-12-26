@@ -10,6 +10,8 @@ export * from './rooms.ts';
 export * from './channels.ts';
 export * from './encrypted.ts';
 export * from './derive.ts';
+export * from './signer.ts';
+export * from './transports.ts';
 export * from './files.ts';
 export * from './facets.ts';
 export * from './sites.ts';

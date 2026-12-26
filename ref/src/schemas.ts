@@ -188,7 +188,7 @@ const RECORDS: Record<string, Schema> = {
     title: 'Record to sign',
     ...obj({ ...optional(RECORD), kind: RECORD.kind, published: RECORD.published, body: RECORD.body }),
     description: 'A record without `id` and `sig`, which the signer adds, with `author` and `key` if they’re absent.',
-    at: '12 §2.5',
+    at: '12 §3.3',
   },
 };
 for (const absent of ['id', 'sig']) delete RECORDS.template!.properties![absent];
@@ -765,48 +765,47 @@ const PUSH: Record<string, Schema> = {
 // Signers
 
 const IDENTITY = say(ref('identity'), 'Which of the identities the client holds to use.', '12 §1');
-const DEFS = say(list(ref('definition')), 'The definitions of the kinds the request takes.', '12 §2.2');
-const PUBLIC_KEY = say(ref('key'), 'The signing key.', '12 §2.7');
+const DEFS = say(list(ref('definition')), 'The definitions of the kinds the request takes.', '12 §2.3');
+const PUBLIC_KEY = say(ref('key'), 'The signing key.', '12 §3.7');
 const ALLOW = say(list(ref('filter'), { minItems: 1, maxItems: 8 }), 'What the key may sign, as filters.', '03 §4.1');
-const NOSTR_KEY = say({ type: 'string', pattern: '^[0-9a-f]{64}$' }, 'The other side’s Nostr public key, in hex.', '12 §2.9');
+const NOSTR_KEY = say({ type: 'string', pattern: '^[0-9a-f]{64}$' }, 'The other side’s Nostr public key, in hex.', '12 §3.11');
 
 const PARAMS: Record<string, [Record<string, Schema>, string, string]> = {
   connect: [
     {
-      'permissions?': say(list(ref('permission')), 'What the client would like to do without asking each time.', '12 §3'),
+      'permissions?': say(list(ref('permission')), 'What the client would like to do without asking each time.', '12 §4'),
       'definitions?': DEFS,
       'client?': say(
-        obj({ 'name?': say(str, 'Its name.', '12 §2.3'), 'url?': say(str, 'Its site.', '12 §2.3'), 'image?': say(str, 'Its picture.', '12 §2.3') }, { open: true }),
+        obj({ 'name?': say(str, 'Its name.', '12 §3.1'), 'url?': say(str, 'Its site.', '12 §3.1'), 'image?': say(str, 'Its picture.', '12 §3.1') }, { open: true }),
         'What the client says it is.',
-        '12 §2.3',
+        '12 §3.1',
       ),
-      'secret?': say(str, 'The secret of the pairing URI, for a remote signer.', '12 §8'),
     },
     'Asks for an identity.',
-    '12 §2.3',
+    '12 §3.1',
   ],
-  disconnect: [{ identity: IDENTITY }, 'Lets go of an identity.', '12 §2.4'],
-  sign: [{ identity: IDENTITY, record: say(ref('template'), 'The record to sign.', '12 §2.5'), definitions: DEFS }, 'Signs a record.', '12 §2.5'],
-  derive: [{ identity: IDENTITY, info: say({ type: 'string', minLength: 1, maxLength: 256 }, 'Which of the app’s secrets.', '12 §2.6') }, 'Gives a secret of the app’s own.', '12 §2.6'],
+  disconnect: [{ identity: IDENTITY }, 'Lets go of an identity.', '12 §3.2'],
+  sign: [{ identity: IDENTITY, record: say(ref('template'), 'The record to sign.', '12 §3.3'), definitions: DEFS }, 'Signs a record.', '12 §3.3'],
+  derive: [{ identity: IDENTITY, info: say({ type: 'string', minLength: 1, maxLength: 256 }, 'Which of the app’s secrets.', '12 §3.5') }, 'Gives a secret of the app’s own.', '12 §3.5'],
   decrypt: [
-    { identity: IDENTITY, record: say(ref('result'), 'The record to open.', '12 §2.8'), definitions: DEFS },
+    { identity: IDENTITY, record: say(ref('result'), 'The record to open.', '12 §3.4'), definitions: DEFS },
     'Opens a record’s encrypted and sealed fields.',
-    '12 §2.8',
+    '12 §3.4',
   ],
   issue: [
-    { identity: IDENTITY, publicKey: PUBLIC_KEY, 'allow?': ALLOW, 'definitions?': DEFS, 'name?': say(str, 'A label for the key.', '12 §2.7'), 'until?': say(ref('timestamp'), 'After when the key signs nothing.', '03 §4') },
+    { identity: IDENTITY, publicKey: PUBLIC_KEY, 'allow?': ALLOW, 'definitions?': DEFS, 'name?': say(str, 'A label for the key.', '12 §3.7'), 'until?': say(ref('timestamp'), 'After when the key signs nothing.', '03 §4') },
     'Issues a signing key.',
-    '12 §2.7',
+    '12 §3.7',
   ],
-  revoke: [{ identity: IDENTITY, publicKey: PUBLIC_KEY, 'allow?': ALLOW }, 'Revokes a signing key.', '12 §2.7'],
-  'key-records': [{ identity: IDENTITY }, 'Gives the records of the identity’s keys.', '12 §2.10'],
-  'nostr-key': [{ identity: IDENTITY }, 'Gives the identity’s Nostr key.', '12 §2.9'],
-  'nostr-sign': [{ identity: IDENTITY, event: say(ref('nostr-event'), 'The Nostr event to sign.', '12 §2.9') }, 'Signs a Nostr event.', '12 §2.9'],
-  'nostr-encrypt': [{ identity: IDENTITY, publicKey: NOSTR_KEY, plaintext: say(str, 'What to encrypt.', '12 §2.9') }, 'Encrypts by NIP-44.', '12 §2.9'],
-  'nostr-decrypt': [{ identity: IDENTITY, publicKey: NOSTR_KEY, ciphertext: say(str, 'What to decrypt.', '12 §2.9') }, 'Decrypts by NIP-44.', '12 §2.9'],
+  revoke: [{ identity: IDENTITY, publicKey: PUBLIC_KEY, 'allow?': ALLOW }, 'Revokes a signing key.', '12 §3.8'],
+  'key-records': [{ identity: IDENTITY }, 'Gives the records of the identity’s keys.', '12 §3.6'],
+  'nostr-key': [{ identity: IDENTITY }, 'Gives the identity’s Nostr key.', '12 §3.9'],
+  'nostr-sign': [{ identity: IDENTITY, event: say(ref('nostr-event'), 'The Nostr event to sign.', '12 §3.10') }, 'Signs a Nostr event.', '12 §3.10'],
+  'nostr-encrypt': [{ identity: IDENTITY, publicKey: NOSTR_KEY, plaintext: say(str, 'What to encrypt.', '12 §3.11') }, 'Encrypts by NIP-44.', '12 §3.11'],
+  'nostr-decrypt': [{ identity: IDENTITY, publicKey: NOSTR_KEY, ciphertext: say(str, 'What to decrypt.', '12 §3.12') }, 'Decrypts by NIP-44.', '12 §3.12'],
 };
 
-/** The methods of signers (12 §2). */
+/** The methods of signers (12 §3). */
 export const SIGNER_METHODS = Object.keys(PARAMS);
 
 const REQUEST_ID = (what: string) => say({ type: ['string', 'null'] }, what, '12 §2.1');
@@ -818,6 +817,7 @@ const SIGNERS: Record<string, Schema> = {
         id: REQUEST_ID('Which request it is, for the response to name.'),
         method: say({ const: method }, description, at),
         params: say(obj(params, { open: true }), 'What the method takes.', at),
+        ...(method === 'connect' ? { 'secret?': say(ref('base64url'), 'Over a channel: the secret of the signer’s pairing URI.', '12 §5.5') } : {}),
       }),
     ),
     description: 'What a client asks a signer.',
@@ -831,9 +831,9 @@ const SIGNERS: Record<string, Schema> = {
         {
           anyOf: [
             obj({
-              identity: say(ref('identity'), 'The identity the user picked.', '12 §2.3'),
-              key: say(ref('cid'), 'The name of the key the signer will use.', '12 §2.3'),
-              methods: say(strings(), 'The optional methods it has for the identity.', '12 §2.3'),
+              identity: say(ref('identity'), 'The identity the user picked.', '12 §3.1'),
+              key: say(ref('cid'), 'The name of the key the signer will use.', '12 §3.1'),
+              methods: say(strings(), 'The optional methods it has for the identity.', '12 §3.1'),
             }),
             ref('result'),
             ref('nostr-event'),
@@ -843,7 +843,7 @@ const SIGNERS: Record<string, Schema> = {
           ],
         },
         'What the method gives.',
-        '12 §2',
+        '12 §3',
       ),
       'error?': say(
         obj(
@@ -858,17 +858,17 @@ const SIGNERS: Record<string, Schema> = {
                 unavailable: 'It’s locked, or failed: try later.',
               }),
               'What went wrong, as a code to act on.',
-              '12 §4',
+              '12 §2.2',
             ),
-            'message?': say(str, 'The same, for people.', '12 §4'),
-            'key?': say(str, 'With `key-changed`: the right key.', '12 §4'),
+            'message?': say(str, 'The same, for people.', '12 §2.2'),
+            'key?': say(str, 'With `key-changed`: the right key.', '12 §2.2'),
           },
           { open: true },
         ),
         'Why it failed.',
-        '12 §4',
+        '12 §2.2',
       ),
-      'secret?': say(ref('base64url'), 'On a Unix socket: the client’s secret from now on.', '12 §6'),
+      'secret?': say(ref('base64url'), 'With `connect`’s result: on a Unix socket, the client’s secret from now on; over a channel, that of the client’s pairing URI.', '12 §2.1'),
     }),
     description: 'What a signer answers.',
     at: '12 §2.1',
@@ -882,27 +882,27 @@ const SIGNERS: Record<string, Schema> = {
   'signer-hello': {
     title: 'Hello, on a Unix socket',
     anyOf: [
-      obj({ signer: say(str, 'The signer’s name: it greets first.', '12 §6') }, { open: true }),
-      obj({ secret: say(ref('base64url'), 'The client’s secret from its first connection.', '12 §6') }, { open: true }),
+      obj({ signer: say(str, 'The signer’s name: it greets first.', '12 §5.3') }, { open: true }),
+      obj({ secret: say(ref('base64url'), 'The client’s secret from its first connection.', '12 §5.3') }, { open: true }),
     ],
     description: 'What each side says first on a Unix socket.',
-    at: '12 §6',
+    at: '12 §5.3',
   },
   permission: {
     title: 'Permission',
     ...obj(
       {
-        method: say(str, 'The method it allows.', '12 §3'),
-        'kind?': say({ anyOf: [ref('kind'), int] }, 'The kind it allows it for. A number for a Nostr event’s.', '12 §3'),
-        'body?': say({ type: 'object' }, 'Only with these values, of paths in the kind’s `scope`.', '12 §3'),
-        'slot?': say(str, 'Only at this slot, if it’s in the kind’s `scope`.', '12 §3'),
-        'space?': say({ anyOf: [ref('address'), { const: true }] }, 'Only in this space. `true`: in any.', '12 §3'),
-        'info?': say(str, 'For `derive`: only this secret.', '12 §3'),
+        method: say(str, 'The method it allows.', '12 §4'),
+        'kind?': say({ anyOf: [ref('kind'), int] }, 'The kind it allows it for. A number for a Nostr event’s.', '12 §4'),
+        'body?': say({ type: 'object' }, 'Only with these values, of paths in the kind’s `scope`.', '12 §4'),
+        'slot?': say(str, 'Only at this slot, if it’s in the kind’s `scope`.', '12 §4'),
+        'space?': say({ anyOf: [ref('address'), { const: true }] }, 'Only in this space. `true`: in any.', '12 §4'),
+        'info?': say(str, 'For `derive`: only this secret.', '12 §4'),
       },
       { open: true },
     ),
     description: 'Something a client may do without asking.',
-    at: '12 §3',
+    at: '12 §4',
   },
 };
 
@@ -914,18 +914,18 @@ const OTHERS: Record<string, Schema> = {
     title: 'Nostr event',
     ...obj(
       {
-        'id?': say(str, 'Its hash, in hex.', '12 §2.9'),
-        'pubkey?': say(str, 'Its author: their public key, in hex.', '12 §2.9'),
-        created_at: say(int, 'When it was made, in seconds since 1970.', '12 §2.9'),
-        kind: say(int, 'What kind of event it is, as a number.', '12 §2.9'),
-        tags: say(list(strings()), 'What it refers to, and what it can be found by.', '12 §2.9'),
-        content: say(str, 'What it says.', '12 §2.9'),
-        'sig?': say(str, 'The signature of its `id`.', '12 §2.9'),
+        'id?': say(str, 'Its hash, in hex.', '12 §3.10'),
+        'pubkey?': say(str, 'Its author: their public key, in hex.', '12 §3.10'),
+        created_at: say(int, 'When it was made, in seconds since 1970.', '12 §3.10'),
+        kind: say(int, 'What kind of event it is, as a number.', '12 §3.10'),
+        tags: say(list(strings()), 'What it refers to, and what it can be found by.', '12 §3.10'),
+        content: say(str, 'What it says.', '12 §3.10'),
+        'sig?': say(str, 'The signature of its `id`.', '12 §3.10'),
       },
       { open: true },
     ),
     description: 'Nostr’s signed object, as NIP-01 defines it.',
-    at: '12 §2.9',
+    at: '12 §3.10',
   },
   'site-manifest': {
     title: 'Site manifest',

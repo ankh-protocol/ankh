@@ -250,7 +250,7 @@ test('query vectors return the same records, in the same order', () => {
   }
 });
 
-test('signer vectors derive the same secrets and Nostr keys (12 §2.6, §2.9)', () => {
+test('signer vectors derive the same secrets and Nostr keys (12 §3.5, §6.3)', () => {
   const bytes = (h: string) => Uint8Array.from(Buffer.from(h, 'hex'));
   for (const i of read('signers.json').identities) {
     const dk = derivationKey(bytes(i.seedHex));

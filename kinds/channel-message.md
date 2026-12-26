@@ -144,14 +144,16 @@ ankh+connect:<the client's connection identity>?protocol=<protocol>&relay=<relay
   key, which is fetched from the relays.
 - Apps MAY register `ankh+<protocol>:` and `ankh+connect:` as URI schemes.
 
-Each protocol names an **opening request**; its result is a JSON object.
+Each protocol names an **opening request**. The `secret` goes beside its
+`params` or its `result`, never inside, so a method is the same over a channel as
+elsewhere.
 
 From **`ankh+<protocol>:`**:
 
 1. Client makes its identity
    ([Connection identities](#connection-identities)), fetches the service's
-   `encryption-key`, and sends the opening request (sealed) with `secret` in
-   its params.
+   `encryption-key`, and sends the opening request (sealed) with the
+   URI's `secret` beside its `params`.
 2. Service checks the secret is the URI's and unused, else answers nothing;
    it answers (sealed).
 
@@ -162,7 +164,7 @@ From **`ankh+connect:`**:
    URI's `secret`. Then it shows the URI.
 2. Service fetches the request from any of them
    ([Finding it](channel-request.md#finding-it)), makes its identity, and
-   answers with the URI's `secret` added to the result as `secret` (sealed).
+   answers with the URI's `secret` beside the `result` (sealed).
 3. Client ignores it unless the secret matches. Its next request is sealed
    and completes the session.
 
@@ -182,17 +184,37 @@ ankh+signer:<the signer's connection identity>?relay=<relay>&secret=<secret>
 ankh+connect:<the client's connection identity>?protocol=signer&relay=<relay>&secret=<secret>
 ```
 
-The opening request is `connect` ([12 §2.3](../spec/12-signers.md#23-connect)).
+The opening request is `connect` ([12 §3.1](../spec/12-signers.md#31-connect)).
 
-- **`ankh+signer:`**: the client sends `connect` with the URI's `secret`.
+- **`ankh+signer:`**: the client sends `connect` with the URI's `secret` beside
+  its `params`.
   The signer asks, unless the user made the URI for one identity with
   permissions set.
 - **`ankh+connect:`**: the client's `connect`, with its `client`,
   `permissions` and `definitions`, is in the [Channel request](channel-request.md).
-  The signer asks, then answers
-  `{ "identity": …, "key": …, "methods": […], "secret": … }`.
+  The signer asks, then answers with the URI's `secret` beside the `result`:
 
-Later `connect`s on the channel need no secret.
+```json signer-request signer-response
+{
+  "id": "1",
+  "method": "connect",
+  "params": { "client": { "name": "Example" } },
+  "secret": "m5Kq…"
+}
+
+{
+  "id": "1",
+  "result": {
+    "identity": "did:key:uoCQ1CJy…dKsw",
+    "key": "bafkreig3y…3ekm",
+    "methods": []
+  },
+  "secret": "m5Kq…"
+}
+```
+
+Later `connect`s on the channel need no secret. Messages are at most 32,768
+bytes ([12 §2.1](../spec/12-signers.md#21-messages)).
 
 ## Security considerations
 

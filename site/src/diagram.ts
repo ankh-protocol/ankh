@@ -10,8 +10,8 @@
 //
 // The boxes are HTML, laid out by style.css: across, or down on a narrow screen.
 //
-// ```diagram push also has a simulation (sim/), which takes the diagram's place
-// where there are scripts.
+// ```diagram push and ```diagram signer also have a simulation (sim/), which
+// takes the diagram's place where there are scripts.
 
 import type { Element, Root } from 'hast';
 import { fromHtml } from 'hast-util-from-html';
@@ -20,9 +20,10 @@ import { h } from 'hastscript';
 import { SKIP, visit } from 'unist-util-visit';
 import type { VFile } from 'vfile';
 import { pushSim } from './sim/push';
+import { signerSim } from './sim/signer';
 
 /** The simulations, by what a block says after `diagram`. */
-const SIMS: Record<string, () => string> = { push: pushSim };
+const SIMS: Record<string, () => string> = { push: pushSim, signer: signerSim };
 
 /** An arrow to a box. */
 interface Step {

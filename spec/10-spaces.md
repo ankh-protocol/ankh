@@ -102,7 +102,7 @@ part of every address in the space.
 - A **personal space** has the owner as its only member (bookmarks, drafts,
   mutes, settings). Have one per purpose; limit an app to one with a limited
   key ([03 §4.1](03-keys.md#41-limited-keys)) or a signer permission
-  ([12 §3](12-signers.md#3-permissions)).
+  ([12 §4](12-signers.md#4-permissions)).
 
 ## 2. Records in a space
 

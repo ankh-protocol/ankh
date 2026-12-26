@@ -214,7 +214,7 @@ Of a relay ([05 §1.2](../spec/05-relays.md#12-endpoints)).
 
 ## Errors
 
-A relay's ([05 §1.6](../spec/05-relays.md#16-errors)). A signer's are in [12 §4](../spec/12-signers.md#4-errors).
+A relay's ([05 §1.6](../spec/05-relays.md#16-errors)). A signer's are in [12 §2.2](../spec/12-signers.md#22-errors).
 
 | Name | Is | Defined in |
 | --- | --- | --- |
@@ -295,19 +295,19 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 
 ## Signers' methods
 
-[12 §2](../spec/12-signers.md#2-methods).
+[12 §3](../spec/12-signers.md#3-methods).
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `connect` | Asks for an identity | [12 §2.3](../spec/12-signers.md#23-connect) |
-| `decrypt` | Opens a record's encrypted and sealed fields | [12 §2.8](../spec/12-signers.md#28-decrypt) |
-| `derive` | Gives a secret of the app's own | [12 §2.6](../spec/12-signers.md#26-derive) |
-| `disconnect` | Lets go of an identity | [12 §2.4](../spec/12-signers.md#24-disconnect) |
-| `issue` | Makes a key | [12 §2.7](../spec/12-signers.md#27-issue-and-revoke) |
-| `key-records` | Gives the records of the identity's keys | [12 §2.10](../spec/12-signers.md#210-key-records) |
-| `nostr-decrypt` | Decrypts by NIP-44 | [12 §2.9](../spec/12-signers.md#29-nostr) |
-| `nostr-encrypt` | Encrypts by NIP-44 | [12 §2.9](../spec/12-signers.md#29-nostr) |
-| `nostr-key` | Gives the identity's Nostr key | [12 §2.9](../spec/12-signers.md#29-nostr) |
-| `nostr-sign` | Signs a Nostr event | [12 §2.9](../spec/12-signers.md#29-nostr) |
-| `revoke` | Revokes a key | [12 §2.7](../spec/12-signers.md#27-issue-and-revoke) |
-| `sign` | Signs a record | [12 §2.5](../spec/12-signers.md#25-sign) |
+| `connect` | Asks for an identity | [12 §3.1](../spec/12-signers.md#31-connect) |
+| `decrypt` | Opens a record's encrypted and sealed fields | [12 §3.4](../spec/12-signers.md#34-decrypt) |
+| `derive` | Gives a secret of the app's own | [12 §3.5](../spec/12-signers.md#35-derive) |
+| `disconnect` | Lets go of an identity | [12 §3.2](../spec/12-signers.md#32-disconnect) |
+| `issue` | Makes a key | [12 §3.7](../spec/12-signers.md#37-issue) |
+| `key-records` | Gives the records of the identity's keys | [12 §3.6](../spec/12-signers.md#36-key-records) |
+| `nostr-decrypt` | Decrypts by NIP-44 | [12 §3.12](../spec/12-signers.md#312-nostr-decrypt) |
+| `nostr-encrypt` | Encrypts by NIP-44 | [12 §3.11](../spec/12-signers.md#311-nostr-encrypt) |
+| `nostr-key` | Gives the identity's Nostr key | [12 §3.9](../spec/12-signers.md#39-nostr-key) |
+| `nostr-sign` | Signs a Nostr event | [12 §3.10](../spec/12-signers.md#310-nostr-sign) |
+| `revoke` | Revokes a key | [12 §3.8](../spec/12-signers.md#38-revoke) |
+| `sign` | Signs a record | [12 §3.3](../spec/12-signers.md#33-sign) |

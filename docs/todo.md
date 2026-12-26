@@ -40,8 +40,8 @@ changing the encryption key, and what to do after a theft. How long should
 ### Stolen keys
 
 - **The derivation key** gives every app's secrets
-  ([12 §2.6](../spec/12-signers.md#26-derive)) and the default Nostr key
-  ([12 §2.9](../spec/12-signers.md#29-nostr)), and nothing replaces it.
+  ([12 §3.5](../spec/12-signers.md#35-derive)) and the default Nostr key
+  ([12 §6.3](../spec/12-signers.md#63-the-nostr-key)), and nothing replaces it.
 
 ### Kinds
 
@@ -109,7 +109,7 @@ runs, such as a hash table shared by relays?
   ([Uploading](../kinds/media.md#uploading)). None does yet, and a key can be
   limited to uploads, but not to one site's files. Blossom's own takes a Nostr
   key's signature, which signers may offer
-  ([12 §2.9](../spec/12-signers.md#29-nostr)), but it isn't post-quantum, and
+  ([12 §6.3](../spec/12-signers.md#63-the-nostr-key)), but it isn't post-quantum, and
   limited keys can't make it.
 - A list of the servers someone uses.
 
@@ -194,7 +194,12 @@ Porting them also tests the schema and its limits.
 - **A client**, against the relay behind a CDN. It shows whether feeds,
   counts for each post and key records are fast enough.
 - **Signers**: a browser's, a Unix socket's, Android's and a remote one. Can
-  they say a limited key's `allow` in words?
+  they say a limited key's `allow` in words? The reference implementation has the
+  methods every signer has, in a browser and over a Unix socket, but not
+  `issue`, `revoke`, Nostr's, Android or channels.
+- **`key-records` over a channel**: a key record is about 12 KB, so an identity
+  with more than one or two revoked keys has more than fit in one message
+  ([12 §2.1](../spec/12-signers.md#21-messages)).
 - **Push notifications** ([14](../spec/14-push.md)), with Apple's and Google's
   real servers and every browser's: whether an extension opens a push, and
   fetches a record, in the time iOS gives it; whether Google keeps delivering

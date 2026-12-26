@@ -109,8 +109,8 @@ and say what it is if it has to ask her. It adds `id`, the hash of all that, and
 
 *Rules: [01 §2](../spec/01-records.md#2-the-envelope),
 [01 §7](../spec/01-records.md#7-proof-of-work),
-[12 §2.2](../spec/12-signers.md#22-definitions),
-[12 §2.5](../spec/12-signers.md#25-sign).*
+[12 §2.3](../spec/12-signers.md#23-definitions),
+[12 §3.3](../spec/12-signers.md#33-sign).*
 
 ## 4. The app publishes it
 

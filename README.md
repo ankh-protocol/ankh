@@ -50,7 +50,7 @@ What every client, relay and signer has in common:
 | [09 Homes](spec/09-homes.md) | The relays that hold all someone publishes: finding them, reading and reaching people |
 | [10 Spaces](spec/10-spaces.md) | Records only members can read, enforced by any relay |
 | [11 Encryption](spec/11-encryption.md) | Encryption keys, sealed and encrypted fields, encrypted files |
-| [12 Signers](spec/12-signers.md) | One interface to whatever holds the keys, in browsers, Unix sockets, Android and from afar |
+| [12 Signers](spec/12-signers.md) | What apps ask of whatever holds the keys: the same requests in browsers, over Unix sockets, on Android and from afar |
 | [13 Encoding and cryptography](spec/13-encoding.md) | Canonical JSON, hashes, algorithms, keys, signatures, timestamps |
 | [14 Push notifications](spec/14-push.md) | Waking apps that aren't running, on the web, Apple's devices and Android |
 

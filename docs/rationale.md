@@ -1505,7 +1505,7 @@ sentence.
 
 **A kind says which fields are encrypted and what's in them, and permission to
 decrypt is for one kind** ([02 §5.18](../spec/02-definitions.md#518-encrypted),
-[12 §2.8](../spec/12-signers.md#28-decrypt)).
+[12 §3.4](../spec/12-signers.md#34-decrypt)).
 
 - On Nostr, "always decrypt" covers everything. A wallet's seed that one app
   encrypted is open to any other app its user lets read their settings, and
@@ -1594,10 +1594,19 @@ stored once, which tells the server who has a file it knows.
 
 ### One interface for signers
 
-**One set of methods, permissions and errors, over every transport**
-([12](../spec/12-signers.md)).
+**One set of requests, permissions and errors, which every transport carries as
+they are** ([12](../spec/12-signers.md)).
 
 - Nostr has four signer interfaces (NIP-07, 46, 55, 5F), each different.
+- A transport only carries messages, so there's one API to learn, and a library
+  written for one transport works over all.
+- What a transport needs of its own, such as a pairing's secret, is beside the
+  `params` or `result`, so no method changes with what carries it.
+- **In browsers it's one function**, `window.ankh.signer`, which takes the same
+  `method` and `params`. `window.ankh` is a provider, of which the signer is one
+  part, so other things can be added beside it.
+- It rejects with the same `code`s, on a plain `Error`: an extension can't always
+  hand a page an error of a class of its own.
 - There is no current account: every call names an identity.
 - Permissions are requested at `connect`. Scope fields come from the kind
   definition.
@@ -1606,13 +1615,21 @@ stored once, which tells the server who has a file it knows.
 - Remote signers run over channels ([Channel message](../kinds/channel-message.md)), one
   envelope for signers, wallets and services, with one identity per side.
 
-Rejected: per-transport APIs, and the signer filling in time and slot.
+The cost: a page writes `signer({ method: 'sign', params })`, not `sign(…)`, unless
+it uses a library.
+
+Rejected:
+
+- An API for each transport. In browsers that was an object with a function for
+  each method: a second design to keep like the first, which it soon wasn't. It
+  had no way to say `key-changed`, for one.
+- The signer filling in time and slot.
 
 ### Requests to signers carry definitions
 
 **A request carries every definition the signer needs, and is refused without
 them, even by a signer that has them**
-([12 §2.2](../spec/12-signers.md#22-definitions)).
+([12 §2.3](../spec/12-signers.md#23-definitions)).
 
 - It's as [publishing](#definitions-travel-with-every-record) is, for the same
   reason: a client that left one out would work with a signer that knows the
@@ -1666,7 +1683,7 @@ Rejected:
 ### Signers say which methods they have
 
 **`connect` answers with the optional methods**
-([12 §2.3](../spec/12-signers.md#23-connect)).
+([12 §3.1](../spec/12-signers.md#31-connect)).
 
 - Most are required, so an app can count on them. `issue` and `revoke` can't
   be: they take the root, which is best kept off the phone that signs posts.
@@ -1678,7 +1695,7 @@ Rejected:
 ### Signers may have a Nostr key
 
 **A signer may give each identity one Nostr key, and sign Nostr events with
-it** ([12 §2.9](../spec/12-signers.md#29-nostr)).
+it** ([12 §6.3](../spec/12-signers.md#63-the-nostr-key)).
 
 - Much that takes a Nostr signature is useful now, Blossom servers first.
 - People on Nostr can bring their key, and one app can post to both.
@@ -1690,7 +1707,9 @@ it** ([12 §2.9](../spec/12-signers.md#29-nostr)).
   signer look the same to apps.
 - Changing the key clears what apps were allowed. Leave to decrypt with an empty
   new account isn't leave to read ten years of messages.
-- In browsers it has NIP-07's form, so Nostr libraries work with it as they are.
+- Its methods are like the others, over every transport. NIP-07's form, in
+  browsers alone, would let Nostr libraries use it as it is, but be a second
+  API; to give them one from these methods takes a few lines.
 - It's kept apart from the identity. No record is signed with it, and Ankh is as
   safe as before when its curve falls.
 

@@ -253,7 +253,7 @@ What a relay does with one that is published to it:
 
 ### 3.13 `scope`
 
-For signers ([12 §2.5](12-signers.md#25-sign)), who ask people before they sign:
+For signers ([12 §6.1](12-signers.md#61-asking-the-user)), who ask people before they sign:
 ≤ 8 paths whose values they ask about, and permissions narrow to. Each is
 `slot`, a field of type `string` or `url`, or one that is an array of `cid`.
 `auth` has `["body.url", "body.kinds"]`, so people allow signing in to one
@@ -277,7 +277,7 @@ few kinds should have it. It goes:
 - only with `deleters` `[]`, or a signing key could delete what it can't make;
 - not with `author` `null`, as nobody has no root;
 - not with `scope`: signers never sign one because a client asks
-  ([12 §2.5](12-signers.md#25-sign)).
+  ([12 §6.1](12-signers.md#61-asking-the-user)).
 
 Checking such a record takes no key record, as the root is in its `author`.
 

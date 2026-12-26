@@ -75,7 +75,7 @@ export function httpLabel(source: string): Label {
 /** The label of a block of JSON, by the types it names and the values in it. */
 export function jsonLabel(docs: Docs, types: string[], values: Value[]): Label {
   const [first, ...path] = types[0]!.split('.') as [string, ...string[]];
-  if (types.length > 1) return label('message', 'Request and response', { words: 'What a client asks a signer, and then what the signer answers.', at: '12 §2.1' });
+  if (types.length > 1) return label('message', 'Request and response', { words: 'What a client asks a signer, and then what the signer answers. It’s the same however the signer is reached.', at: '12 §2.1' });
 
   const kindTip = (name: string): Tip | undefined => {
     const kind = docs.kinds.get(name);

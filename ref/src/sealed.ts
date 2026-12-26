@@ -105,7 +105,7 @@ export function sealRecord(inner: AnkhRecord, ek: string, place: Omit<SealedPlac
  * whoever uses it validates it as any record (01 §8). `kind` is what the
  * outer record says it is, if anything. Throws `unsupported:` without a
  * definition it takes, and doesn't say which: whoever asked may not know what's
- * inside (12 §2.8).
+ * inside (12 §3.4).
  */
 export function openRecord(decapsulationKey: Uint8Array, place: SealedPlace, value: unknown, lookup: KindLookup, kind?: unknown): AnkhRecord {
   const path = `body.${place.field}`;

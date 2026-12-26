@@ -56,7 +56,7 @@ to (§2), as a key record's is for signing keys.
 - **Only the root signs one.** Whoever could publish one could read whatever is
   encrypted to the identity from then on, so a stolen signing key can neither
   replace it nor revoke it. The signer that holds the root makes it
-  ([12 §2.7](12-signers.md#27-issue-and-revoke)), never a client.
+  ([12 §6.2](12-signers.md#62-encryption-keys)), never a client.
 - `revoked`: don't encrypt to it. `compromised`: someone else may have its
   decapsulation key, and read what was sealed to it.
 - All the identity's devices share the decapsulation keys
@@ -171,7 +171,7 @@ Sealing takes only a public key, so clients do it themselves, once a signer
 has signed `inner`.
 
 **Opening**, by the signer of the identity in `to`
-([12 §2.8](12-signers.md#28-decrypt)):
+([12 §3.4](12-signers.md#34-decrypt)):
 
 1. Open it with the decapsulation key that `key` names (§2), strip trailing
    spaces, and parse the rest, which MUST be the canonical form of a record.
@@ -203,7 +203,7 @@ aad = UTF-8(C({"author": author, "field": field, "key": key, "kind": kind}))
 - `value`: of the type's `of`. `padding`: as a sealed field's (§2.1).
 
 Clients seal it before a signer signs the record, as it takes only a public
-key. The author's signer opens it ([12 §2.8](12-signers.md#28-decrypt)): with
+key. The author's signer opens it ([12 §3.4](12-signers.md#34-decrypt)): with
 the decapsulation key that `key` names (§2), then strip trailing spaces, and
 parse the rest, which MUST be canonical JSON
 ([13 §1](13-encoding.md#1-json-and-canonical-form)).

@@ -289,7 +289,7 @@ export class Explainer {
     let t = given && this.deref(given, within.definition);
     if (v.type === 'object' && v.members[0]?.name === '$encrypted') {
       const m = v.members[0]!;
-      this.tips.set(m.key, { name: '$encrypted', type: t?.type, words: t?.type === 'sealed' ? 'What was sealed in the field: a whole record, decrypted.' : 'What was encrypted in the field, decrypted.', at: '12 §2.8' });
+      this.tips.set(m.key, { name: '$encrypted', type: t?.type, words: t?.type === 'sealed' ? 'What was sealed in the field: a whole record, decrypted.' : 'What was encrypted in the field, decrypted.', at: '12 §3.4' });
       if (t?.type === 'sealed') this.schema(m.value, { $ref: '#/$defs/result' }, {});
       else this.value(m.value, t?.of, within, path, this.tips.get(m.key));
       return;

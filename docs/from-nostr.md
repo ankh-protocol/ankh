@@ -297,22 +297,22 @@ sign ([03](../spec/03-keys.md)), and the key to encrypt to
 
 ### Signers
 
-One interface, however it's reached ([12](../spec/12-signers.md)):
+The same requests, however the signer is reached ([12](../spec/12-signers.md)):
 
 | Nostr | Ankh |
 | --- | --- |
-| NIP-07 | `window.ankh` ([12 §5](../spec/12-signers.md#5-browsers)) |
+| NIP-07 | `window.ankh.signer({ method, params })` ([12 §5.2](../spec/12-signers.md#52-browsers)) |
 | NIP-46 | `ankh+signer:`, `ankh+connect:` ([Remote signers](../kinds/channel-message.md#remote-signers)). What an app asks for isn't in its URI, but on the relay, encrypted ([Channel request](../kinds/channel-request.md)) |
-| NIP-55 | Android intents ([12 §7](../spec/12-signers.md#7-android)) |
-| NIP-5F | Unix sockets ([12 §6](../spec/12-signers.md#6-unix-sockets)) |
-| `window.nostr` | `ankh.signer(identity).nostr`, the same methods, if the signer has a Nostr key for the identity |
-| `getPublicKey()` | `connect()`; every call names an identity |
-| `signEvent` | `sign`, with the kind's definition ([12 §2.2](../spec/12-signers.md#22-definitions)) |
-| `nip44.encrypt`, `nip44.decrypt` to yourself | the client encrypts, with the public key; `decrypt` takes a record and is allowed by kind ([12 §2.8](../spec/12-signers.md#28-decrypt)) |
-| `nip44.decrypt` twice, to open a gift wrap | `decrypt`, once, allowed by the kind inside ([12 §2.8](../spec/12-signers.md#28-decrypt)) |
+| NIP-55 | Android intents ([12 §5.4](../spec/12-signers.md#54-android)) |
+| NIP-5F | Unix sockets ([12 §5.3](../spec/12-signers.md#53-unix-sockets)) |
+| `window.nostr` | `nostr-key`, `nostr-sign`, `nostr-encrypt` and `nostr-decrypt`, if the signer has them ([12 §3.9](../spec/12-signers.md#39-nostr-key)). A library that takes a `window.nostr` needs a few lines between |
+| `getPublicKey()` | `connect`; every other request names an identity |
+| `signEvent` | `sign`, with the kind's definition ([12 §2.3](../spec/12-signers.md#23-definitions)) |
+| `nip44.encrypt`, `nip44.decrypt` to yourself | the client encrypts, with the public key; `decrypt` takes a record and is allowed by kind ([12 §3.4](../spec/12-signers.md#34-decrypt)) |
+| `nip44.decrypt` twice, to open a gift wrap | `decrypt`, once, allowed by the kind inside ([12 §3.4](../spec/12-signers.md#34-decrypt)) |
 
 **You can keep your nsec.** A signer may have a Nostr key for each identity
-([12 §2.9](../spec/12-signers.md#29-nostr)): one derived for it, or yours if it
+([12 §6.3](../spec/12-signers.md#63-the-nostr-key)): one derived for it, or yours if it
 lets you set it. Apps can then post to both, and use Blossom servers. It signs
 nothing on Ankh, and nothing yet proves to others that both are you
 ([to do](todo.md#names)).

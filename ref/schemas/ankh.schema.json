@@ -470,8 +470,8 @@
       "additionalProperties": false,
       "description": "A record without `id` and `sig`, which the signer adds, with `author` and `key` if they’re absent.",
       "externalDocs": {
-        "description": "12 §2.5",
-        "url": "../../spec/12-signers.md#25-sign"
+        "description": "12 §3.3",
+        "url": "../../spec/12-signers.md#33-sign"
       }
     },
     "definition": {
@@ -3271,8 +3271,8 @@
               "const": "connect",
               "description": "Asks for an identity.",
               "externalDocs": {
-                "description": "12 §2.3",
-                "url": "../../spec/12-signers.md#23-connect"
+                "description": "12 §3.1",
+                "url": "../../spec/12-signers.md#31-connect"
               }
             },
             "params": {
@@ -3285,8 +3285,8 @@
                   },
                   "description": "What the client would like to do without asking each time.",
                   "externalDocs": {
-                    "description": "12 §3",
-                    "url": "../../spec/12-signers.md#3-permissions"
+                    "description": "12 §4",
+                    "url": "../../spec/12-signers.md#4-permissions"
                   }
                 },
                 "definitions": {
@@ -3296,8 +3296,8 @@
                   },
                   "description": "The definitions of the kinds the request takes.",
                   "externalDocs": {
-                    "description": "12 §2.2",
-                    "url": "../../spec/12-signers.md#22-definitions"
+                    "description": "12 §2.3",
+                    "url": "../../spec/12-signers.md#23-definitions"
                   }
                 },
                 "client": {
@@ -3307,46 +3307,46 @@
                       "type": "string",
                       "description": "Its name.",
                       "externalDocs": {
-                        "description": "12 §2.3",
-                        "url": "../../spec/12-signers.md#23-connect"
+                        "description": "12 §3.1",
+                        "url": "../../spec/12-signers.md#31-connect"
                       }
                     },
                     "url": {
                       "type": "string",
                       "description": "Its site.",
                       "externalDocs": {
-                        "description": "12 §2.3",
-                        "url": "../../spec/12-signers.md#23-connect"
+                        "description": "12 §3.1",
+                        "url": "../../spec/12-signers.md#31-connect"
                       }
                     },
                     "image": {
                       "type": "string",
                       "description": "Its picture.",
                       "externalDocs": {
-                        "description": "12 §2.3",
-                        "url": "../../spec/12-signers.md#23-connect"
+                        "description": "12 §3.1",
+                        "url": "../../spec/12-signers.md#31-connect"
                       }
                     }
                   },
                   "description": "What the client says it is.",
                   "externalDocs": {
-                    "description": "12 §2.3",
-                    "url": "../../spec/12-signers.md#23-connect"
-                  }
-                },
-                "secret": {
-                  "type": "string",
-                  "description": "The secret of the pairing URI, for a remote signer.",
-                  "externalDocs": {
-                    "description": "12 §8",
-                    "url": "../../spec/12-signers.md#8-remote-signers"
+                    "description": "12 §3.1",
+                    "url": "../../spec/12-signers.md#31-connect"
                   }
                 }
               },
               "description": "What the method takes.",
               "externalDocs": {
-                "description": "12 §2.3",
-                "url": "../../spec/12-signers.md#23-connect"
+                "description": "12 §3.1",
+                "url": "../../spec/12-signers.md#31-connect"
+              }
+            },
+            "secret": {
+              "$ref": "#/$defs/base64url",
+              "description": "Over a channel: the secret of the signer’s pairing URI.",
+              "externalDocs": {
+                "description": "12 §5.5",
+                "url": "../../spec/12-signers.md#55-remote-signers"
               }
             }
           },
@@ -3375,8 +3375,8 @@
               "const": "disconnect",
               "description": "Lets go of an identity.",
               "externalDocs": {
-                "description": "12 §2.4",
-                "url": "../../spec/12-signers.md#24-disconnect"
+                "description": "12 §3.2",
+                "url": "../../spec/12-signers.md#32-disconnect"
               }
             },
             "params": {
@@ -3387,7 +3387,7 @@
                   "description": "Which of the identities the client holds to use.",
                   "externalDocs": {
                     "description": "12 §1",
-                    "url": "../../spec/12-signers.md#1-model"
+                    "url": "../../spec/12-signers.md#1-how-it-works"
                   }
                 }
               },
@@ -3396,8 +3396,8 @@
               ],
               "description": "What the method takes.",
               "externalDocs": {
-                "description": "12 §2.4",
-                "url": "../../spec/12-signers.md#24-disconnect"
+                "description": "12 §3.2",
+                "url": "../../spec/12-signers.md#32-disconnect"
               }
             }
           },
@@ -3426,8 +3426,8 @@
               "const": "sign",
               "description": "Signs a record.",
               "externalDocs": {
-                "description": "12 §2.5",
-                "url": "../../spec/12-signers.md#25-sign"
+                "description": "12 §3.3",
+                "url": "../../spec/12-signers.md#33-sign"
               }
             },
             "params": {
@@ -3438,15 +3438,15 @@
                   "description": "Which of the identities the client holds to use.",
                   "externalDocs": {
                     "description": "12 §1",
-                    "url": "../../spec/12-signers.md#1-model"
+                    "url": "../../spec/12-signers.md#1-how-it-works"
                   }
                 },
                 "record": {
                   "$ref": "#/$defs/template",
                   "description": "The record to sign.",
                   "externalDocs": {
-                    "description": "12 §2.5",
-                    "url": "../../spec/12-signers.md#25-sign"
+                    "description": "12 §3.3",
+                    "url": "../../spec/12-signers.md#33-sign"
                   }
                 },
                 "definitions": {
@@ -3456,8 +3456,8 @@
                   },
                   "description": "The definitions of the kinds the request takes.",
                   "externalDocs": {
-                    "description": "12 §2.2",
-                    "url": "../../spec/12-signers.md#22-definitions"
+                    "description": "12 §2.3",
+                    "url": "../../spec/12-signers.md#23-definitions"
                   }
                 }
               },
@@ -3468,8 +3468,8 @@
               ],
               "description": "What the method takes.",
               "externalDocs": {
-                "description": "12 §2.5",
-                "url": "../../spec/12-signers.md#25-sign"
+                "description": "12 §3.3",
+                "url": "../../spec/12-signers.md#33-sign"
               }
             }
           },
@@ -3498,8 +3498,8 @@
               "const": "derive",
               "description": "Gives a secret of the app’s own.",
               "externalDocs": {
-                "description": "12 §2.6",
-                "url": "../../spec/12-signers.md#26-derive"
+                "description": "12 §3.5",
+                "url": "../../spec/12-signers.md#35-derive"
               }
             },
             "params": {
@@ -3510,7 +3510,7 @@
                   "description": "Which of the identities the client holds to use.",
                   "externalDocs": {
                     "description": "12 §1",
-                    "url": "../../spec/12-signers.md#1-model"
+                    "url": "../../spec/12-signers.md#1-how-it-works"
                   }
                 },
                 "info": {
@@ -3519,8 +3519,8 @@
                   "maxLength": 256,
                   "description": "Which of the app’s secrets.",
                   "externalDocs": {
-                    "description": "12 §2.6",
-                    "url": "../../spec/12-signers.md#26-derive"
+                    "description": "12 §3.5",
+                    "url": "../../spec/12-signers.md#35-derive"
                   }
                 }
               },
@@ -3530,8 +3530,8 @@
               ],
               "description": "What the method takes.",
               "externalDocs": {
-                "description": "12 §2.6",
-                "url": "../../spec/12-signers.md#26-derive"
+                "description": "12 §3.5",
+                "url": "../../spec/12-signers.md#35-derive"
               }
             }
           },
@@ -3560,8 +3560,8 @@
               "const": "decrypt",
               "description": "Opens a record’s encrypted and sealed fields.",
               "externalDocs": {
-                "description": "12 §2.8",
-                "url": "../../spec/12-signers.md#28-decrypt"
+                "description": "12 §3.4",
+                "url": "../../spec/12-signers.md#34-decrypt"
               }
             },
             "params": {
@@ -3572,15 +3572,15 @@
                   "description": "Which of the identities the client holds to use.",
                   "externalDocs": {
                     "description": "12 §1",
-                    "url": "../../spec/12-signers.md#1-model"
+                    "url": "../../spec/12-signers.md#1-how-it-works"
                   }
                 },
                 "record": {
                   "$ref": "#/$defs/result",
                   "description": "The record to open.",
                   "externalDocs": {
-                    "description": "12 §2.8",
-                    "url": "../../spec/12-signers.md#28-decrypt"
+                    "description": "12 §3.4",
+                    "url": "../../spec/12-signers.md#34-decrypt"
                   }
                 },
                 "definitions": {
@@ -3590,8 +3590,8 @@
                   },
                   "description": "The definitions of the kinds the request takes.",
                   "externalDocs": {
-                    "description": "12 §2.2",
-                    "url": "../../spec/12-signers.md#22-definitions"
+                    "description": "12 §2.3",
+                    "url": "../../spec/12-signers.md#23-definitions"
                   }
                 }
               },
@@ -3602,8 +3602,8 @@
               ],
               "description": "What the method takes.",
               "externalDocs": {
-                "description": "12 §2.8",
-                "url": "../../spec/12-signers.md#28-decrypt"
+                "description": "12 §3.4",
+                "url": "../../spec/12-signers.md#34-decrypt"
               }
             }
           },
@@ -3632,8 +3632,8 @@
               "const": "issue",
               "description": "Issues a signing key.",
               "externalDocs": {
-                "description": "12 §2.7",
-                "url": "../../spec/12-signers.md#27-issue-and-revoke"
+                "description": "12 §3.7",
+                "url": "../../spec/12-signers.md#37-issue"
               }
             },
             "params": {
@@ -3644,15 +3644,15 @@
                   "description": "Which of the identities the client holds to use.",
                   "externalDocs": {
                     "description": "12 §1",
-                    "url": "../../spec/12-signers.md#1-model"
+                    "url": "../../spec/12-signers.md#1-how-it-works"
                   }
                 },
                 "publicKey": {
                   "$ref": "#/$defs/key",
                   "description": "The signing key.",
                   "externalDocs": {
-                    "description": "12 §2.7",
-                    "url": "../../spec/12-signers.md#27-issue-and-revoke"
+                    "description": "12 §3.7",
+                    "url": "../../spec/12-signers.md#37-issue"
                   }
                 },
                 "allow": {
@@ -3675,16 +3675,16 @@
                   },
                   "description": "The definitions of the kinds the request takes.",
                   "externalDocs": {
-                    "description": "12 §2.2",
-                    "url": "../../spec/12-signers.md#22-definitions"
+                    "description": "12 §2.3",
+                    "url": "../../spec/12-signers.md#23-definitions"
                   }
                 },
                 "name": {
                   "type": "string",
                   "description": "A label for the key.",
                   "externalDocs": {
-                    "description": "12 §2.7",
-                    "url": "../../spec/12-signers.md#27-issue-and-revoke"
+                    "description": "12 §3.7",
+                    "url": "../../spec/12-signers.md#37-issue"
                   }
                 },
                 "until": {
@@ -3702,8 +3702,8 @@
               ],
               "description": "What the method takes.",
               "externalDocs": {
-                "description": "12 §2.7",
-                "url": "../../spec/12-signers.md#27-issue-and-revoke"
+                "description": "12 §3.7",
+                "url": "../../spec/12-signers.md#37-issue"
               }
             }
           },
@@ -3732,8 +3732,8 @@
               "const": "revoke",
               "description": "Revokes a signing key.",
               "externalDocs": {
-                "description": "12 §2.7",
-                "url": "../../spec/12-signers.md#27-issue-and-revoke"
+                "description": "12 §3.8",
+                "url": "../../spec/12-signers.md#38-revoke"
               }
             },
             "params": {
@@ -3744,15 +3744,15 @@
                   "description": "Which of the identities the client holds to use.",
                   "externalDocs": {
                     "description": "12 §1",
-                    "url": "../../spec/12-signers.md#1-model"
+                    "url": "../../spec/12-signers.md#1-how-it-works"
                   }
                 },
                 "publicKey": {
                   "$ref": "#/$defs/key",
                   "description": "The signing key.",
                   "externalDocs": {
-                    "description": "12 §2.7",
-                    "url": "../../spec/12-signers.md#27-issue-and-revoke"
+                    "description": "12 §3.7",
+                    "url": "../../spec/12-signers.md#37-issue"
                   }
                 },
                 "allow": {
@@ -3775,8 +3775,8 @@
               ],
               "description": "What the method takes.",
               "externalDocs": {
-                "description": "12 §2.7",
-                "url": "../../spec/12-signers.md#27-issue-and-revoke"
+                "description": "12 §3.8",
+                "url": "../../spec/12-signers.md#38-revoke"
               }
             }
           },
@@ -3805,8 +3805,8 @@
               "const": "key-records",
               "description": "Gives the records of the identity’s keys.",
               "externalDocs": {
-                "description": "12 §2.10",
-                "url": "../../spec/12-signers.md#210-key-records"
+                "description": "12 §3.6",
+                "url": "../../spec/12-signers.md#36-key-records"
               }
             },
             "params": {
@@ -3817,7 +3817,7 @@
                   "description": "Which of the identities the client holds to use.",
                   "externalDocs": {
                     "description": "12 §1",
-                    "url": "../../spec/12-signers.md#1-model"
+                    "url": "../../spec/12-signers.md#1-how-it-works"
                   }
                 }
               },
@@ -3826,8 +3826,8 @@
               ],
               "description": "What the method takes.",
               "externalDocs": {
-                "description": "12 §2.10",
-                "url": "../../spec/12-signers.md#210-key-records"
+                "description": "12 §3.6",
+                "url": "../../spec/12-signers.md#36-key-records"
               }
             }
           },
@@ -3856,8 +3856,8 @@
               "const": "nostr-key",
               "description": "Gives the identity’s Nostr key.",
               "externalDocs": {
-                "description": "12 §2.9",
-                "url": "../../spec/12-signers.md#29-nostr"
+                "description": "12 §3.9",
+                "url": "../../spec/12-signers.md#39-nostr-key"
               }
             },
             "params": {
@@ -3868,7 +3868,7 @@
                   "description": "Which of the identities the client holds to use.",
                   "externalDocs": {
                     "description": "12 §1",
-                    "url": "../../spec/12-signers.md#1-model"
+                    "url": "../../spec/12-signers.md#1-how-it-works"
                   }
                 }
               },
@@ -3877,8 +3877,8 @@
               ],
               "description": "What the method takes.",
               "externalDocs": {
-                "description": "12 §2.9",
-                "url": "../../spec/12-signers.md#29-nostr"
+                "description": "12 §3.9",
+                "url": "../../spec/12-signers.md#39-nostr-key"
               }
             }
           },
@@ -3907,8 +3907,8 @@
               "const": "nostr-sign",
               "description": "Signs a Nostr event.",
               "externalDocs": {
-                "description": "12 §2.9",
-                "url": "../../spec/12-signers.md#29-nostr"
+                "description": "12 §3.10",
+                "url": "../../spec/12-signers.md#310-nostr-sign"
               }
             },
             "params": {
@@ -3919,15 +3919,15 @@
                   "description": "Which of the identities the client holds to use.",
                   "externalDocs": {
                     "description": "12 §1",
-                    "url": "../../spec/12-signers.md#1-model"
+                    "url": "../../spec/12-signers.md#1-how-it-works"
                   }
                 },
                 "event": {
                   "$ref": "#/$defs/nostr-event",
                   "description": "The Nostr event to sign.",
                   "externalDocs": {
-                    "description": "12 §2.9",
-                    "url": "../../spec/12-signers.md#29-nostr"
+                    "description": "12 §3.10",
+                    "url": "../../spec/12-signers.md#310-nostr-sign"
                   }
                 }
               },
@@ -3937,8 +3937,8 @@
               ],
               "description": "What the method takes.",
               "externalDocs": {
-                "description": "12 §2.9",
-                "url": "../../spec/12-signers.md#29-nostr"
+                "description": "12 §3.10",
+                "url": "../../spec/12-signers.md#310-nostr-sign"
               }
             }
           },
@@ -3967,8 +3967,8 @@
               "const": "nostr-encrypt",
               "description": "Encrypts by NIP-44.",
               "externalDocs": {
-                "description": "12 §2.9",
-                "url": "../../spec/12-signers.md#29-nostr"
+                "description": "12 §3.11",
+                "url": "../../spec/12-signers.md#311-nostr-encrypt"
               }
             },
             "params": {
@@ -3979,7 +3979,7 @@
                   "description": "Which of the identities the client holds to use.",
                   "externalDocs": {
                     "description": "12 §1",
-                    "url": "../../spec/12-signers.md#1-model"
+                    "url": "../../spec/12-signers.md#1-how-it-works"
                   }
                 },
                 "publicKey": {
@@ -3987,16 +3987,16 @@
                   "pattern": "^[0-9a-f]{64}$",
                   "description": "The other side’s Nostr public key, in hex.",
                   "externalDocs": {
-                    "description": "12 §2.9",
-                    "url": "../../spec/12-signers.md#29-nostr"
+                    "description": "12 §3.11",
+                    "url": "../../spec/12-signers.md#311-nostr-encrypt"
                   }
                 },
                 "plaintext": {
                   "type": "string",
                   "description": "What to encrypt.",
                   "externalDocs": {
-                    "description": "12 §2.9",
-                    "url": "../../spec/12-signers.md#29-nostr"
+                    "description": "12 §3.11",
+                    "url": "../../spec/12-signers.md#311-nostr-encrypt"
                   }
                 }
               },
@@ -4007,8 +4007,8 @@
               ],
               "description": "What the method takes.",
               "externalDocs": {
-                "description": "12 §2.9",
-                "url": "../../spec/12-signers.md#29-nostr"
+                "description": "12 §3.11",
+                "url": "../../spec/12-signers.md#311-nostr-encrypt"
               }
             }
           },
@@ -4037,8 +4037,8 @@
               "const": "nostr-decrypt",
               "description": "Decrypts by NIP-44.",
               "externalDocs": {
-                "description": "12 §2.9",
-                "url": "../../spec/12-signers.md#29-nostr"
+                "description": "12 §3.12",
+                "url": "../../spec/12-signers.md#312-nostr-decrypt"
               }
             },
             "params": {
@@ -4049,7 +4049,7 @@
                   "description": "Which of the identities the client holds to use.",
                   "externalDocs": {
                     "description": "12 §1",
-                    "url": "../../spec/12-signers.md#1-model"
+                    "url": "../../spec/12-signers.md#1-how-it-works"
                   }
                 },
                 "publicKey": {
@@ -4057,16 +4057,16 @@
                   "pattern": "^[0-9a-f]{64}$",
                   "description": "The other side’s Nostr public key, in hex.",
                   "externalDocs": {
-                    "description": "12 §2.9",
-                    "url": "../../spec/12-signers.md#29-nostr"
+                    "description": "12 §3.11",
+                    "url": "../../spec/12-signers.md#311-nostr-encrypt"
                   }
                 },
                 "ciphertext": {
                   "type": "string",
                   "description": "What to decrypt.",
                   "externalDocs": {
-                    "description": "12 §2.9",
-                    "url": "../../spec/12-signers.md#29-nostr"
+                    "description": "12 §3.12",
+                    "url": "../../spec/12-signers.md#312-nostr-decrypt"
                   }
                 }
               },
@@ -4077,8 +4077,8 @@
               ],
               "description": "What the method takes.",
               "externalDocs": {
-                "description": "12 §2.9",
-                "url": "../../spec/12-signers.md#29-nostr"
+                "description": "12 §3.12",
+                "url": "../../spec/12-signers.md#312-nostr-decrypt"
               }
             }
           },
@@ -4120,16 +4120,16 @@
                   "$ref": "#/$defs/identity",
                   "description": "The identity the user picked.",
                   "externalDocs": {
-                    "description": "12 §2.3",
-                    "url": "../../spec/12-signers.md#23-connect"
+                    "description": "12 §3.1",
+                    "url": "../../spec/12-signers.md#31-connect"
                   }
                 },
                 "key": {
                   "$ref": "#/$defs/cid",
                   "description": "The name of the key the signer will use.",
                   "externalDocs": {
-                    "description": "12 §2.3",
-                    "url": "../../spec/12-signers.md#23-connect"
+                    "description": "12 §3.1",
+                    "url": "../../spec/12-signers.md#31-connect"
                   }
                 },
                 "methods": {
@@ -4139,8 +4139,8 @@
                   },
                   "description": "The optional methods it has for the identity.",
                   "externalDocs": {
-                    "description": "12 §2.3",
-                    "url": "../../spec/12-signers.md#23-connect"
+                    "description": "12 §3.1",
+                    "url": "../../spec/12-signers.md#31-connect"
                   }
                 }
               },
@@ -4172,8 +4172,8 @@
           ],
           "description": "What the method gives.",
           "externalDocs": {
-            "description": "12 §2",
-            "url": "../../spec/12-signers.md#2-methods"
+            "description": "12 §3",
+            "url": "../../spec/12-signers.md#3-methods"
           }
         },
         "error": {
@@ -4209,24 +4209,24 @@
               ],
               "description": "What went wrong, as a code to act on.",
               "externalDocs": {
-                "description": "12 §4",
-                "url": "../../spec/12-signers.md#4-errors"
+                "description": "12 §2.2",
+                "url": "../../spec/12-signers.md#22-errors"
               }
             },
             "message": {
               "type": "string",
               "description": "The same, for people.",
               "externalDocs": {
-                "description": "12 §4",
-                "url": "../../spec/12-signers.md#4-errors"
+                "description": "12 §2.2",
+                "url": "../../spec/12-signers.md#22-errors"
               }
             },
             "key": {
               "type": "string",
               "description": "With `key-changed`: the right key.",
               "externalDocs": {
-                "description": "12 §4",
-                "url": "../../spec/12-signers.md#4-errors"
+                "description": "12 §2.2",
+                "url": "../../spec/12-signers.md#22-errors"
               }
             }
           },
@@ -4235,16 +4235,16 @@
           ],
           "description": "Why it failed.",
           "externalDocs": {
-            "description": "12 §4",
-            "url": "../../spec/12-signers.md#4-errors"
+            "description": "12 §2.2",
+            "url": "../../spec/12-signers.md#22-errors"
           }
         },
         "secret": {
           "$ref": "#/$defs/base64url",
-          "description": "On a Unix socket: the client’s secret from now on.",
+          "description": "With `connect`’s result: on a Unix socket, the client’s secret from now on; over a channel, that of the client’s pairing URI.",
           "externalDocs": {
-            "description": "12 §6",
-            "url": "../../spec/12-signers.md#6-unix-sockets"
+            "description": "12 §2.1",
+            "url": "../../spec/12-signers.md#21-messages"
           }
         }
       },
@@ -4300,8 +4300,8 @@
               "type": "string",
               "description": "The signer’s name: it greets first.",
               "externalDocs": {
-                "description": "12 §6",
-                "url": "../../spec/12-signers.md#6-unix-sockets"
+                "description": "12 §5.3",
+                "url": "../../spec/12-signers.md#53-unix-sockets"
               }
             }
           },
@@ -4316,8 +4316,8 @@
               "$ref": "#/$defs/base64url",
               "description": "The client’s secret from its first connection.",
               "externalDocs": {
-                "description": "12 §6",
-                "url": "../../spec/12-signers.md#6-unix-sockets"
+                "description": "12 §5.3",
+                "url": "../../spec/12-signers.md#53-unix-sockets"
               }
             }
           },
@@ -4328,8 +4328,8 @@
       ],
       "description": "What each side says first on a Unix socket.",
       "externalDocs": {
-        "description": "12 §6",
-        "url": "../../spec/12-signers.md#6-unix-sockets"
+        "description": "12 §5.3",
+        "url": "../../spec/12-signers.md#53-unix-sockets"
       }
     },
     "permission": {
@@ -4340,8 +4340,8 @@
           "type": "string",
           "description": "The method it allows.",
           "externalDocs": {
-            "description": "12 §3",
-            "url": "../../spec/12-signers.md#3-permissions"
+            "description": "12 §4",
+            "url": "../../spec/12-signers.md#4-permissions"
           }
         },
         "kind": {
@@ -4357,24 +4357,24 @@
           ],
           "description": "The kind it allows it for. A number for a Nostr event’s.",
           "externalDocs": {
-            "description": "12 §3",
-            "url": "../../spec/12-signers.md#3-permissions"
+            "description": "12 §4",
+            "url": "../../spec/12-signers.md#4-permissions"
           }
         },
         "body": {
           "type": "object",
           "description": "Only with these values, of paths in the kind’s `scope`.",
           "externalDocs": {
-            "description": "12 §3",
-            "url": "../../spec/12-signers.md#3-permissions"
+            "description": "12 §4",
+            "url": "../../spec/12-signers.md#4-permissions"
           }
         },
         "slot": {
           "type": "string",
           "description": "Only at this slot, if it’s in the kind’s `scope`.",
           "externalDocs": {
-            "description": "12 §3",
-            "url": "../../spec/12-signers.md#3-permissions"
+            "description": "12 §4",
+            "url": "../../spec/12-signers.md#4-permissions"
           }
         },
         "space": {
@@ -4388,16 +4388,16 @@
           ],
           "description": "Only in this space. `true`: in any.",
           "externalDocs": {
-            "description": "12 §3",
-            "url": "../../spec/12-signers.md#3-permissions"
+            "description": "12 §4",
+            "url": "../../spec/12-signers.md#4-permissions"
           }
         },
         "info": {
           "type": "string",
           "description": "For `derive`: only this secret.",
           "externalDocs": {
-            "description": "12 §3",
-            "url": "../../spec/12-signers.md#3-permissions"
+            "description": "12 §4",
+            "url": "../../spec/12-signers.md#4-permissions"
           }
         }
       },
@@ -4406,8 +4406,8 @@
       ],
       "description": "Something a client may do without asking.",
       "externalDocs": {
-        "description": "12 §3",
-        "url": "../../spec/12-signers.md#3-permissions"
+        "description": "12 §4",
+        "url": "../../spec/12-signers.md#4-permissions"
       }
     },
     "nostr-event": {
@@ -4418,16 +4418,16 @@
           "type": "string",
           "description": "Its hash, in hex.",
           "externalDocs": {
-            "description": "12 §2.9",
-            "url": "../../spec/12-signers.md#29-nostr"
+            "description": "12 §3.10",
+            "url": "../../spec/12-signers.md#310-nostr-sign"
           }
         },
         "pubkey": {
           "type": "string",
           "description": "Its author: their public key, in hex.",
           "externalDocs": {
-            "description": "12 §2.9",
-            "url": "../../spec/12-signers.md#29-nostr"
+            "description": "12 §3.10",
+            "url": "../../spec/12-signers.md#310-nostr-sign"
           }
         },
         "created_at": {
@@ -4436,8 +4436,8 @@
           "maximum": 9007199254740991,
           "description": "When it was made, in seconds since 1970.",
           "externalDocs": {
-            "description": "12 §2.9",
-            "url": "../../spec/12-signers.md#29-nostr"
+            "description": "12 §3.10",
+            "url": "../../spec/12-signers.md#310-nostr-sign"
           }
         },
         "kind": {
@@ -4446,8 +4446,8 @@
           "maximum": 9007199254740991,
           "description": "What kind of event it is, as a number.",
           "externalDocs": {
-            "description": "12 §2.9",
-            "url": "../../spec/12-signers.md#29-nostr"
+            "description": "12 §3.10",
+            "url": "../../spec/12-signers.md#310-nostr-sign"
           }
         },
         "tags": {
@@ -4460,24 +4460,24 @@
           },
           "description": "What it refers to, and what it can be found by.",
           "externalDocs": {
-            "description": "12 §2.9",
-            "url": "../../spec/12-signers.md#29-nostr"
+            "description": "12 §3.10",
+            "url": "../../spec/12-signers.md#310-nostr-sign"
           }
         },
         "content": {
           "type": "string",
           "description": "What it says.",
           "externalDocs": {
-            "description": "12 §2.9",
-            "url": "../../spec/12-signers.md#29-nostr"
+            "description": "12 §3.10",
+            "url": "../../spec/12-signers.md#310-nostr-sign"
           }
         },
         "sig": {
           "type": "string",
           "description": "The signature of its `id`.",
           "externalDocs": {
-            "description": "12 §2.9",
-            "url": "../../spec/12-signers.md#29-nostr"
+            "description": "12 §3.10",
+            "url": "../../spec/12-signers.md#310-nostr-sign"
           }
         }
       },
@@ -4489,8 +4489,8 @@
       ],
       "description": "Nostr’s signed object, as NIP-01 defines it.",
       "externalDocs": {
-        "description": "12 §2.9",
-        "url": "../../spec/12-signers.md#29-nostr"
+        "description": "12 §3.10",
+        "url": "../../spec/12-signers.md#310-nostr-sign"
       }
     },
     "site-manifest": {
