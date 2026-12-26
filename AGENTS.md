@@ -91,6 +91,15 @@ For a protocol change run all four. For Markdown alone, `site/`'s, and
 `ref/`'s tests too if it's in `spec/`, `kinds/` or `docs/index.md`, as they
 read those.
 
+## Before a commit
+
+- Only what the project needs goes in. Screenshots, test scripts, logs and
+  drafts are made outside the repository, such as in `/tmp`.
+- Stage files by name, never with `git add -A` or `git add .`, and read
+  `git diff --cached --stat` before committing.
+- Before a push, read `git diff --stat origin/main HEAD`, and stop if there's
+  a file in it that you can't explain.
+
 ## The website
 
 - A page is a Markdown file, listed with its hieroglyph under one of the
