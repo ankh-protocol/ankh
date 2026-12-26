@@ -13,7 +13,7 @@ interface Props {
 
 const { active } = Astro.props;
 const here = sectionOf(active.path)!;
-const titles = new Map((await getCollection('pages')).map((e) => [e.id, e.data.nav ?? e.data.title]));
+const titles = new Map((await getCollection('pages')).map((e) => [e.id, e.data.title]));
 ---
 
 <ul class="menu-sections" aria-label="Sections">

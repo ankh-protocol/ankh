@@ -2,7 +2,7 @@
 
 What has to be settled before release, since it can't be changed
 after; what's missing that apps need; and what has to be tried. What's
-decided is in the [specification](../README.md#the-specification) and the
+decided is in the [specification](../spec/README.md) and the
 [rationale](rationale.md), and leaves this list. What a new kind or key type
 can add later isn't on it.
 

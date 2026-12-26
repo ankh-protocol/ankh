@@ -30,44 +30,17 @@ is gone. Ankh fixes that:
   use a MongoDB-like syntax, with joins, so a relay can serve a home feed
   without the client sending its follow list.
 
-New here? Follow [a post, end to end](docs/walkthrough.md). Know Nostr? See
-[Coming from Nostr](docs/from-nostr.md).
+## Documents
 
-## The specification
-
-What every client, relay and signer has in common:
-
-| Document | Covers |
+| | |
 | --- | --- |
-| [01 Records](spec/01-records.md) | A whole record, member by member: the envelope, the body, and `meta`, what relays know about it |
-| [02 Kind definitions](spec/02-definitions.md) | How a kind says what its records hold, who may read and delete them, and what relays index |
-| [03 Identities and keys](spec/03-keys.md) | The root key, and the records that issue, limit and revoke signing keys |
-| [04 Versions and deletion](spec/04-versions.md) | Editing, which version is current, expiring, deleting |
-| [05 Relays](spec/05-relays.md) | The HTTP API: publishing, keys, definitions, errors, and what every relay supports |
-| [06 Queries](spec/06-queries.md) | Filters, search, pages, joins, includes, streams and counts |
-| [07 Authentication](spec/07-authentication.md) | Signing in to relays, and to any website or API |
-| [08 Relay policy](spec/08-policy.md) | What a relay may choose: its rules, limits and challenges |
-| [09 Homes](spec/09-homes.md) | The relays that hold all someone publishes: finding them, reading and reaching people |
-| [10 Spaces](spec/10-spaces.md) | Records only members can read, enforced by any relay |
-| [11 Encryption](spec/11-encryption.md) | Encryption keys, sealed and encrypted fields, encrypted files |
-| [12 Signers](spec/12-signers.md) | What apps ask of whatever holds the keys: the same requests in browsers, over Unix sockets, on Android and from afar |
-| [13 Encoding and cryptography](spec/13-encoding.md) | Canonical JSON, hashes, algorithms, keys, signatures, timestamps |
-| [14 Push notifications](spec/14-push.md) | Waking apps that aren't running, on the web, Apple's devices and Android |
-
-## Kinds
-
-What people make with it. Anyone can add to these without asking, and nothing
-in the specification depends on them:
-
-| Document | Covers |
-| --- | --- |
-| [All kinds](kinds/README.md) | Posts, profiles, comments, reactions, private messages, websites and the rest, each with a page of its own |
-| [Designing a kind](kinds/design.md) | How to name, store and index something new |
-| [Shared fields](kinds/fields.md) | Mentions, facets, topics, references and labels, the same in every kind |
-| [Media and emoji](kinds/media.md) | Images, videos, sounds, files and custom emoji |
-
-Also: [Index](docs/index.md) of every field, operator and error,
-[Rationale](docs/rationale.md), [To do](docs/todo.md).
+| [Specification](spec/README.md) | The protocol: an overview, and its 14 chapters |
+| [Kinds](kinds/README.md) | Posts, profiles, comments, private messages, websites and the rest, and [how to design one](kinds/design.md) |
+| [A post, end to end](docs/walkthrough.md) | One post from definition to deletion, for those new to Ankh |
+| [Coming from Nostr](docs/from-nostr.md) | Ankh in the words of Nostr |
+| [Index](docs/index.md) | Every field, operator, error and limit |
+| [Rationale](docs/rationale.md) | Why each choice was made |
+| [To do](docs/todo.md) | What's open |
 
 ## At a glance
 
@@ -162,9 +135,3 @@ npm run check     # type check
 It also serves the definition of each kind [All kinds](kinds/README.md) lists,
 from the vectors, at `/kinds/<kind>`, as relays do
 ([05 §4.1](spec/05-relays.md#41-serving-definitions)).
-
-## Conventions
-
-MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are as in
-[RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and
-[RFC 8174](https://www.rfc-editor.org/rfc/rfc8174), only in capitals.

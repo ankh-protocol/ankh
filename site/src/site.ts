@@ -19,8 +19,6 @@ export interface Page {
   path: string;
   /** The hieroglyph it's under (glyphs.ts). */
   sign: SignName;
-  /** Its name in the sidebar and pager, if not its title. */
-  nav?: string;
   /** What the site adds to what's in `src`: examples at its end (kinds.ts), or the Rosetta Stone (stone.ts). */
   adds?: 'examples' | 'stone';
 }
@@ -60,7 +58,7 @@ export const SECTIONS: Section[] = [
     realm: 'desert',
     about: 'The protocol itself: what every client, relay and signer has in common.',
     contents: [
-      { src: 'README.md', path: '/spec/', sign: 'S34', nav: 'Overview' },
+      { src: 'spec/README.md', path: '/spec/', sign: 'S34' },
       { part: 'Chapters' },
       spec('01-records', 'Y1'),
       spec('02-definitions', 'Y3'),

@@ -33,7 +33,7 @@ invalid) is part of the design, and worth getting right now.
 
 | Path | |
 | --- | --- |
-| `spec/` | The specification, 01 to 14: the protocol alone. It's the authority: where code disagrees with it, one of them is a bug. |
+| `spec/` | The specification, 01 to 14: the protocol alone. It's the authority: where code disagrees with it, one of them is a bug. `README.md` is its overview, and lists the chapters. |
 | `kinds/` | The standard kinds, a page each, and how to design others. `README.md` lists them all. |
 | `docs/walkthrough.md` | One post from definition to deletion, for those new to it |
 | `docs/index.md` | Where every member, operator, error and limit is defined |
@@ -73,7 +73,8 @@ A change to the protocol is one commit that leaves everything agreeing:
    `index.md` for anything named; `walkthrough.md` and `from-nostr.md` if they
    cover it; `todo.md`, removing what's settled
    and adding what's now open.
-6. **`README.md`**: if its summary or examples changed.
+6. **`spec/README.md`** and **`README.md`**: if the overview, or the
+   repository's summary or examples, changed.
 
 ## Checks
 

@@ -12,7 +12,7 @@ interface Props {
 }
 
 const i = pages.findIndex((p) => p.path === Astro.props.page.path);
-const titles = new Map((await getCollection('pages')).map((e) => [e.id, e.data.nav ?? e.data.title]));
+const titles = new Map((await getCollection('pages')).map((e) => [e.id, e.data.title]));
 const links = [
   { page: pages[i - 1], rel: 'prev', label: 'Previous' },
   { page: pages[i + 1], rel: 'next', label: 'Next' },

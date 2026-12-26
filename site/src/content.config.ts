@@ -68,7 +68,6 @@ export const collections = {
       src: z.string(),
       path: z.string(),
       sign: z.custom<Page['sign']>(),
-      nav: z.string().optional(),
       adds: z.enum(['examples', 'stone']).optional(),
       title: z.string(),
     }),
