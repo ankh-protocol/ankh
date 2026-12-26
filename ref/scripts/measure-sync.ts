@@ -21,7 +21,7 @@ function rng(seed: number) {
 const r = rng(7);
 
 const who = makeIdentity('measure/sync');
-// Nothing here checks signatures, and signing this many takes minutes.
+// Nothing here checks signatures, so they are blank.
 const signer = { ...who.signing(0), sign: () => b64u.encode(new Uint8Array(666)) };
 let made = 0;
 function post(at: number): AnkhRecord {
