@@ -93,6 +93,12 @@ client MUST send it only over HTTPS (or to loopback), and only to URLs under
 its `url`: those that are `url`, or start with it and then `/` or `?`. That
 goes for redirects too.
 
+**It's also lasting evidence.** `expires` ends its use, not its signature.
+Whoever keeps a token can show anyone that the identity's key signed in to
+`url` at that time, and with `kinds` (§8) or `request` (§4), for what. A
+service's logs are only its word. So clients don't sign as the user where they
+needn't (§7.1).
+
 ## 3. What a service checks
 
 The service MUST refuse a token unless:
@@ -270,6 +276,31 @@ relay's URL, and publishes its key record there.
 
 Subscriptions are authenticated at opening. A relay MUST end one with
 `closed` and `auth-required` when its token expires.
+
+### 7.1 As whom
+
+A token ties a network address, and all that's asked with it, to an identity.
+**A client MUST NOT authenticate to a relay as the user unless what it asks for
+depends on who they are:**
+
+- records that only their readers may read
+  ([06 §12](06-queries.md#12-readers)), such as the user's wraps;
+- a space that isn't `public`, or taking back what the user wrote in any space,
+  with a record of kind `deletion` ([10 §6.1](10-spaces.md#61-publishing));
+- the user's registrations for push notifications, but for those
+  [14 §4](14-push.md#4-what-an-app-does) keeps apart;
+- a relay that lets in only those it knows
+  ([08 §1](08-policy.md#1-relay-information)), if the user has said that they're
+  one of them, or one that has granted them something
+  ([08 §2](08-policy.md#2-challenges)) that they choose to use.
+
+Even then, only the requests that need it carry the user's token. Others to the
+same relay go without. If the relay refuses one with `auth-required`, the client
+authenticates as an identity made for that relay
+([08 §3](08-policy.md#3-identities-for-one-relay)).
+
+This doesn't hide the user from a relay that sees both kinds of request come
+from one address. It gives the relay a guess, not a signature.
 
 ## 8. Operations
 

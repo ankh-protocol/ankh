@@ -1260,9 +1260,26 @@ Rejected: a header giving the surcharge on every response, so clients mine to
 the price first time. It saves a few percent of the work, at the cost of a
 number that is wrong for anyone priced on their own.
 
+### The user signs in only where it matters
+
+**Clients don't authenticate as the user unless what they ask for depends on
+it** ([07 §7.1](../spec/07-authentication.md#71-as-whom)).
+
+- Authentication is access control, not privacy. It keeps a relay's other users
+  from reading or listing what isn't theirs, and hides nothing from the relay.
+- It costs privacy. A relay sees a network address anyway. A token adds a
+  lasting identity to it, with a signature that the relay can show others.
+- So a relay that anyone may read shouldn't ask it of every reader
+  ([08 §1](../spec/08-policy.md#1-relay-information)).
+
+Rejected: no authentication at all. Anyone could then list who gets wraps, and
+keep the ciphertexts until the encryption is broken. Unlisted records avoid that
+only for those who already share a secret, and a stranger's first message can't.
+Spaces would need a new secret for everyone left each time a member is removed.
+
 ### Readers make identities
 
-**A reader with no identity makes one for the relay**
+**A reader who needn't be known makes an identity for the relay**
 ([08 §3](../spec/08-policy.md#3-identities-for-one-relay)), as each side of a
 channel does
 ([Connection identities](../kinds/channel-message.md#connection-identities)).

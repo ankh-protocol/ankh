@@ -60,6 +60,11 @@ free.
 | `work` | The least work an `auth` record needs (§4) | `0` |
 | `challenges` | The types of challenge it may ask (§2) | `["work"]` with `work`, otherwise none |
 
+- **A relay that anyone may read SHOULD NOT set `read`.** It has readers sign
+  for what's public, ties all they read there to one identity, rooms too
+  ([06 §12.1](06-queries.md#121-unlisted-records)), and keeps answers from
+  shared caches ([05 §1.5](05-relays.md#15-caching)). Under load, it can ask
+  only those who ask too much of it.
 - Clients MUST ignore members they don't know, at any depth.
 - **A feature** is named by a later document with a name like a body field's
   ([01 §3](01-records.md#3-the-body)), or by anyone else with a URL that
@@ -206,9 +211,11 @@ Ankh-Challenge: https://relay.example.com/challenges/9f3kq2…
 
 ## 3. Identities for one relay
 
-Without an identity, or not wanting to use one, a client makes one for the
+When a relay wants a request authenticated, and it needn't be as the user
+([07 §7.1](07-authentication.md#71-as-whom)), a client makes an identity for the
 relay ([03 §1](03-keys.md#1-the-identity)) with one signing key, publishes
-its key record and authenticates with it.
+its key record and authenticates with it. It does so by itself, without asking
+the user, whether or not they have an identity.
 
 - Reuse it with that relay. One per relay keeps relays from linking them;
   each costs a root and a signed key record.
