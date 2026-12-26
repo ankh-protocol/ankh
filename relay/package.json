@@ -1,0 +1,24 @@
+{
+  "name": "@ankh/relay",
+  "version": "0.0.0",
+  "description": "A relay for the Ankh protocol (draft 0), on the reference implementation's rules, in SQLite",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "ankh-relay": "./src/main.ts"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "test": "node --test test/*.test.ts",
+    "test:ref": "cd ../ref && ANKH_BACKEND=../relay/src/sqlite.ts node --test test/*.test.ts",
+    "check": "tsc --noEmit",
+    "bench": "node scripts/bench.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

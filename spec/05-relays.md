@@ -1,899 +1,325 @@
 # 05 Relays
 
-Relays speak HTTP. A relay is a base URL with a fixed set of endpoints under
-it: clients publish events with `POST`, fetch them by id or by query with
-`GET`, and follow a query live as a stream of Server-Sent Events. Requests
-and responses are JSON, compressed on the wire, and queries use MongoDB's
-filter syntax (§2.2).
-
-Being plain HTTP, relays work with what the web already has: `fetch` in
-browsers, `curl`, CDNs and caches, load balancers, and any web server's logs.
+A relay is an HTTPS base URL. `POST` records to it, with the
+definitions of their kinds, and `GET` queries ([06](06-queries.md)). JSON everywhere. What
+a relay asks of clients is its own choice ([08](08-policy.md)); what it does isn't (§5).
 
 ## 1. HTTP
 
 ### 1.1 Relay URLs
 
-A relay is named by its **base URL**: an `https` URL with no user
-information, query or fragment, and no `/` at the end. It may have a path, so
-that one host can serve several relays, or a relay next to a website:
-
-```
-https://relay.example.com
-https://example.com/ankh
-```
-
-A relay URL is written in one form, so that relay URLs compare as strings:
-the scheme and host in lowercase, no default port, and the path normalized
-as [RFC 3986 §6.2.2](https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2)
-says. Relays MUST use HTTPS, except that clients MAY use `http` for a relay on
-a loopback address, for development.
+A **base URL** is `https`, with no user info, query, fragment or trailing
+`/`. It may have a path (`https://example.com/ankh`). Write it in one form so
+URLs compare as strings: lowercase scheme and host, no default port, path
+normalized per [RFC 3986 §6.2.2](https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2).
+Relays MUST use HTTPS; clients MAY use `http` on loopback.
 
 ### 1.2 Endpoints
 
-The URL of each endpoint is the base URL followed by its path:
+Paths append to the base URL. Relays MUST serve all of them; other paths are
+the operator's.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` | `/info` | The relay's information document (§5). |
-| `POST` | `/events` | Publish an event (§2.1). |
-| `GET`, `POST` | `/query` | The stored events that match a query (§2.2). |
-| `GET`, `POST` | `/subscribe` | The stored events that match a query, then new ones as they arrive (§2.5). |
-| `GET`, `POST` | `/count` | How many events match a query (§2.6). |
+| `GET` | `/info` | Information document ([08 §1](08-policy.md#1-relay-information)) |
+| `POST` | `/records` | Publish (§2) |
+| `GET`, `POST` | `/query` | Query ([06 §1](06-queries.md#1-a-query)), or stream ([06 §10](06-queries.md#10-subscriptions)) |
+| `GET`, `POST` | `/count` | Count ([06 §11](06-queries.md#11-counts)) |
+| `GET` | `/kinds/<kind>` | Kind definitions (§4) |
+| `GET`, `POST` | `/push` | List and register for push notifications ([14 §1](14-push.md#1-registrations)) |
+| `DELETE` | `/push/<id>` | Stop them ([14 §1.3](14-push.md#13-removing)) |
 
-So the relay at `https://example.com/ankh` takes events at
-`https://example.com/ankh/events`. Relays MUST serve every endpoint. The base
-URL itself, and every other path, are the operator's to use as they like,
-for example for a web page about the relay.
-
-There is no endpoint for an event by id, or for an address. Each is a query
-(§2.2), `{"versions": "all", "where": {"id": <id>}}` or
-`{"where": {"author": …, "kind": …, "slot": …}}`, with one URL like any
-other, which relays cache for a long time (§1.5). A second path for the same
-answer would be a second cache entry, and a path clients would have to know
-to use.
+A record by id or address is a query: `{"versions": "all", "where": {"id": <id>}}`
+or `{"where": {"author": …, "kind": …, "slot": …}}`.
 
 ### 1.3 Requests and responses
 
-Request and response bodies are JSON objects ([01 §1](01-encoding.md#1-json-and-canonical-form))
-with `Content-Type: application/json`, except subscriptions, which stream
-`text/event-stream` (§2.5).
+Bodies are JSON ([13 §1](13-encoding.md#1-json-and-canonical-form)),
+`application/json`, except streams ([06 §10](06-queries.md#10-subscriptions))
+and `/kinds/<kind>`, a definition's exact bytes (§4.1).
 
-**Compression.** Events are large, mostly because of their signatures
-([Sizes](../docs/rationale.md#sizes)), and much of what's in them (authors,
-keys, kinds, indexes) repeats from one event to the next, so it compresses
-well.
-
-- Relays SHOULD compress responses with whichever of `zstd`, `br` and `gzip`
-  the request's `Accept-Encoding` allows, and clients that set the header
-  themselves SHOULD offer all three. Browsers set it for them.
-- HTTP gives a client no way to learn which encodings a server accepts in a
-  request, so a relay lists them in its information document (§5). Clients
-  SHOULD compress request bodies with one of them, with `Content-Encoding`.
-  A relay answers `415` to an encoding it doesn't accept.
-- A relay that compresses a subscription flushes after each message, so the
-  compression doesn't hold events back.
-
-**Versions of HTTP.** Relays SHOULD serve HTTP/2 or HTTP/3. Over HTTP/1.1 each
-open subscription holds a connection, and browsers open at most six to a
-host.
-
-**Size.** Relays MUST accept request targets, the path and query of the URL,
-of up to 8,000 bytes, as [RFC 9110 §4.1](https://www.rfc-editor.org/rfc/rfc9110#section-4.1)
-recommends, and request headers of up to 8 KB in all. Longer queries are sent
-with `POST` (§2.2).
-
-**Many small requests.** Over HTTP/2 and HTTP/3 a client's requests to a
-relay share one connection and run at once: TLS is negotiated once, and a
-header repeated on every request, such as `Authorization`, is compressed to a
-few bytes after the first. So clients make one request per thing they want,
-such as a count for each post on screen (§2.6), rather than batching, and
-each request keeps a URL of its own that a cache can answer. Relays SHOULD
-therefore limit clients by what their requests cost (queries run, index
-entries read, events sent), not by how many requests they make, and refuse
-the rest with `rate-limited` and `Retry-After`.
+- **Compression:** relays MUST support `gzip` and `zstd`, and MAY support
+  others:
+  - They compress responses over 1 KB, and streams, in one that the request's
+    `Accept-Encoding` allows, flushing streams at `live` and after each later
+    message.
+  - They take request bodies in them. Clients SHOULD compress those. A body
+    in another encoding gets `415`, with an `Accept-Encoding` that lists what
+    the relay takes
+    ([RFC 9110 §12.5.3](https://www.rfc-editor.org/rfc/rfc9110#section-12.5.3)).
+- Relays MUST serve HTTP/2 or HTTP/3 at their base URL, or a proxy in front of
+  them does. Over HTTP/1.1, browsers open about six connections to a host, so
+  few subscriptions.
+- **Size:** relays MUST accept request targets up to 8,000 bytes and headers
+  up to 8 KB. Longer queries use `POST` ([06 §1](06-queries.md#1-a-query)).
+- Clients make one cacheable request per thing; relays SHOULD rate-limit by
+  cost.
 
 ### 1.4 CORS
 
-Web clients talk to relays directly, from any origin, so relays MUST allow
-cross-origin requests to every endpoint, by the
-[CORS protocol](https://fetch.spec.whatwg.org/#http-cors-protocol):
+Relays MUST allow cross-origin requests to every endpoint
+([CORS](https://fetch.spec.whatwg.org/#http-cors-protocol)):
 
-- Every response, errors included, carries
-  `Access-Control-Allow-Origin: *` and
-  `Access-Control-Expose-Headers: Location, ETag, Retry-After, WWW-Authenticate`.
-- A preflight request (`OPTIONS`) is answered with `204` and
-  `Access-Control-Allow-Origin: *`,
-  `Access-Control-Allow-Methods: GET, POST`,
-  `Access-Control-Allow-Headers: Authorization, Content-Type, Content-Encoding, Last-Event-ID`
-  and `Access-Control-Max-Age: 86400`. The headers are listed by name,
-  because `*` doesn't cover `Authorization`.
-- Relays don't use cookies, or any other credentials a browser keeps.
-  Authentication is a header the client sets itself (§4), so `*` is enough,
-  and clients make requests without credentials.
-
-A `GET` without `Authorization` needs no preflight at all, which, with
-caching (§1.5), is why queries are made with `GET` (§2.2).
+- Every response, errors too: `Access-Control-Allow-Origin: *`,
+  `Access-Control-Expose-Headers: Location, ETag, Retry-After, WWW-Authenticate, Accept-Encoding, Ankh-Challenge`.
+- `OPTIONS` → `204` with `Access-Control-Allow-Origin: *`,
+  `Access-Control-Allow-Methods: GET, POST, DELETE`,
+  `Access-Control-Allow-Headers: Authorization, Content-Type, Content-Encoding`,
+  `Access-Control-Max-Age: 86400`.
+- No cookies; auth is a header ([07 §7](07-authentication.md#7-relays)). A
+  `GET` without it needs no preflight.
 
 ### 1.5 Caching
 
-Relays say what can be cached with ordinary `Cache-Control`
-([RFC 9111](https://www.rfc-editor.org/rfc/rfc9111)), so that browsers and
-CDNs can answer requests without reaching the relay:
+Standard HTTP caching ([RFC 9111](https://www.rfc-editor.org/rfc/rfc9111));
+freshness is the relay's choice.
 
-- **Queries** (§2.2) have one URL each, so every client that asks the same
-  question shares a cached answer, whether or not it meant to. Answers change
-  as events arrive, and they carry an `ETag`, so that clients and caches can
-  check whether an answer has changed with `If-None-Match` and get
-  `304 Not Modified` if it hasn't. How long one stays fresh depends on what
-  the relay can tell about it:
-  - A query for one event by `id`, with `versions: "all"`, changes only
-    when the event expires or is deleted, so its answer can be cached for a
-    long time. A relay SHOULD NOT let it be cached past the event's
-    `expires`, and SHOULD purge it from its CDN when it deletes the event. A
-    deletion can't recall copies already in other caches, any more than
-    copies on other relays and clients.
-  - A query for one address, its `author`, `kind` and `slot` and nothing
-    else, changes only when a version is stored at that address or it's
-    deleted. The relay knows that query's URL, so it can purge it from its CDN
-    when that happens and let caches keep it for a long time meanwhile, with
-    `s-maxage`. Key events (§3) are fetched this way by every client that
-    checks an identity's events, and purging on write is what brings a
-    revocation to readers quickly.
-  - Any other answer can change with any event that arrives, so relays
-    SHOULD give it a short `max-age`, a few seconds, with
-    `stale-while-revalidate`. That's still enough for a CDN to absorb
-    thousands of clients asking for the same popular thread or profile at
-    once.
-
-  A relay MAY go further with its CDN's own tags, such as Fastly's
-  `Surrogate-Key` or Cloudflare's `Cache-Tag`, marking each answer with the
-  authors or addresses it depends on and purging by tag. Those aren't
-  standard HTTP, so the protocol doesn't require them.
-- **Counts** (§2.6) change with every matching event, but a count a minute
-  old is as good as a fresh one, so relays SHOULD give them a `max-age` of
-  about a minute, with `stale-while-revalidate`.
-- **CDNs** have to be set up for this: to cache JSON, which some don't by
-  default, and to keep the whole query string in the cache key. A relay MUST
-  NOT let a cache ignore or reorder the query string.
-- **The information document** (§5) can be cached for minutes or hours.
-- **Subscriptions** (§2.5) are sent with `Cache-Control: no-store`.
-- **Authenticated requests** (§4) can be answered differently for each
-  identity. Shared caches don't reuse answers to requests with
-  `Authorization` unless they're told they may
-  ([RFC 9111 §3.5](https://www.rfc-editor.org/rfc/rfc9111#section-3.5)).
-  A relay MUST NOT mark an answer `public`, or give it `s-maxage`, if it
-  depends on who asked.
+- Query answers carry `Vary: Accept`; streams `Cache-Control: no-store`.
+  Behind a cache that ignores `Vary`, don't let it cache queries.
+- `/kinds/<kind>`: `public, max-age=29030400, immutable`, `ETag` = the kind.
+- Answers that depend on who asked (spaces,
+  [10 §6.4](10-spaces.md#64-caching); readers,
+  [06 §12](06-queries.md#12-readers)) MUST NOT be marked for shared caches: no
+  `public`, no `s-maxage`.
 
 ### 1.6 Errors
 
-A relay that refuses a request answers with an error status and a JSON body
-saying why:
-
-```json
-{ "error": "missing", "message": "publish the versions it replaces first", "missing": ["1220bbb2…41"] }
+```json error
+{ "error": "key-missing", "message": "publish the key record first", "key": "bafkreig3y…3ekm" }
 ```
 
-- `error` is a code from the table below, for software. Clients act on the
-  code, since several share a status.
-- `message`, optional, is for people.
-- Some codes add members of their own, as the table says.
+Clients act on `error`. `message` is optional.
 
 | Code | Status | Meaning |
 | --- | --- | --- |
-| `invalid` | `400` | The request, the event or the query is malformed or invalid. |
-| `auth-required` | `401` | The request has to be authenticated, or its authentication was refused (§4). The response carries `WWW-Authenticate: Ankh`. |
-| `blocked` | `403` | The relay doesn't take events from this author, or requests from this client. |
-| `restricted` | `403` | The authenticated identity isn't allowed to do this. |
-| `key-revoked` | `403` | The event's key has been revoked, and the event was made after, or the key was compromised and the root didn't endorse the event ([03 §5](03-keys.md#5-what-relays-and-clients-do)). |
-| `key-expired` | `403` | The event was made after its key's `until` time ([03 §5](03-keys.md#5-what-relays-and-clients-do)). |
-| `missing` | `409` | The event replaces versions the relay doesn't have (§2.1). `missing` lists their ids. |
-| `key-missing` | `409` | The relay doesn't have the key event for the event's key (§3). `key` is its key digest. |
-| `deleted` | `410` | The event's address was deleted after it was made ([04 §8](04-events.md#8-deletion)). |
-| `expired` | `410` | The event has expired ([04 §7](04-events.md#7-expiration)). |
-| `too-large` | `413` | The event or the request is over the relay's limits (§5). |
-| `unsupported` | `422` | The relay can't answer the query from its indexes, or it's over the relay's limits (§2.4). |
-| `rate-limited` | `429` | Too many requests, or too many open subscriptions. `Retry-After` says when to try again. |
-| `error` | `500` | The relay failed. With `503` and `Retry-After`, it's unavailable for a while. |
+| `invalid` | `400` | Malformed or invalid |
+| `auth-required` | `401` | Authenticate, or auth refused ([07 §7](07-authentication.md#7-relays)); sends `WWW-Authenticate: Ankh` |
+| `blocked` | `403` | Author or client blocked |
+| `restricted` | `403` | Identity or author not allowed, or the token is for other operations ([07 §8](07-authentication.md#8-operations)) |
+| `key-revoked` | `403` | Key compromised, so nothing more is taken from it ([03 §8](03-keys.md#8-what-relays-and-clients-do)) |
+| `key-expired` | `403` | Made after the key's `until` |
+| `future` | `403` | Time >10 min ahead of the relay's clock (§2) |
+| `challenge-required` | `403` | Meet one of `challenges` first ([08 §2](08-policy.md#2-challenges)) |
+| `refused` | `403` | None of the relay's rules takes the record ([08 §1.1](08-policy.md#11-which-records-it-takes)) |
+| `key-missing` | `409` | No key record (§3); `key`: the record's `key` |
+| `not-found` | `404` | No definition at this path (§4.1), or no such registration ([14 §1.3](14-push.md#13-removing)) |
+| `space-missing` | `409` | Space unknown or hidden ([10 §6.1](10-spaces.md#61-publishing)); `space`: its address |
+| `deleted` | `410` | Record deleted; or its address, or all its author's or a deleter's records, deleted after it was first published ([04 §5](04-versions.md#5-deletion)) |
+| `expired` | `410` | Expired ([04 §4](04-versions.md#4-expiration)) |
+| `too-large` | `413` | Over limits ([08 §1.2](08-policy.md#12-limits)), or a rule's `maxBytes` ([08 §1.1](08-policy.md#11-which-records-it-takes)) |
+| `unsupported` | `422` | Query refused ([06 §13](06-queries.md#13-what-relays-index)); unsupported forms (§2); unsupported kind CID (§4) |
+| `rate-limited` | `429` | Too many requests, subscriptions or registrations; see `Retry-After` |
+| `error` | `500` | Relay failure; `503` + `Retry-After` if temporary |
 
-Errors HTTP defines for itself, such as `405` for a method an endpoint doesn't
-take and `415` for an encoding the relay doesn't accept, carry the code
-`invalid`. A client treats a code it doesn't know by its status.
+HTTP's own errors (`405`, `415`…) use `invalid`. Treat unknown codes by
+status.
 
-## 2. Events and queries
+## 2. Publishing records
 
-### 2.1 Publishing, forks and merges
+`POST /records`, body the record and the definitions it's checked against
+([02](02-definitions.md)):
 
-A client publishes an event by `POST`ing it to `/events`:
-
-```http
-POST /events HTTP/2
-Host: relay.example.com
-Content-Type: application/json
-Content-Encoding: zstd
-
-{"id": "1220ccc3…", "author": "did:key:z4cyVf6g…tppm", …}
+```json publish
+{ "record": { "id": "bafkreiccc3…", "kind": "bafkreianoe5zg5wvqhhcsordonlxlofyphihhmwahjv3tz4wjhrpfsodvy", … },
+  "definitions": [{ "name": "poll", "storage": "regular", "body": { "type": "object", "fields": { "question": { "type": "string", "max": 280 } } } }] }
 ```
 
-A relay MUST validate it ([04 §2](04-events.md#2-validation)) before storing
-or relaying it. If the event is unresolved because the relay lacks its key
-event, it answers with `key-missing` (§3). If the event's key is revoked or
-past its `until`, the relay takes it only if it was made before, by its
-`updated`, or, for a compromised key, if the root endorsed it; otherwise it
-answers `key-revoked` or `key-expired`
-([03 §5](03-keys.md#5-what-relays-and-clients-do)). Events copied from
-another relay are judged the same way as new ones.
+`definitions` MUST hold, each once and in any order, the definitions of:
 
-A relay then applies the rules for storing versions
-([04 §6.4](04-events.md#64-rules-for-storing-versions)). When it stores the
-event, it answers `201 Created`, with the URL of the query for the event by
-its id (§2.2) in `Location`:
+- the record's kind;
+- the kind of every address the record names in a field with `deletes`
+  ([04 §5](04-versions.md#5-deletion)).
 
-```http
+**Every request carries all of them**, those of the protocol's own kinds
+([02 §9](02-definitions.md#9-the-protocols-own-kinds)) included. If one is
+missing, a relay MUST refuse the request as `invalid`, even if it has that
+definition, or the record. So a request that lacks one fails on every relay,
+not only on those that don't know the kind.
+
+- Also `invalid`: a definition the record doesn't need, one given twice, an
+  invalid one ([02 §8.2](02-definitions.md#82-a-definition)), or any
+  other member.
+- A relay finds which kind each is of by hashing its canonical form
+  ([02 §2](02-definitions.md#2-kind-ids)). They needn't be sent in that form.
+- A relay learns the kinds with the record. If it refuses the record, it MUST
+  NOT learn them from it.
+- Together they are at most `maxDefinitionBytes` in canonical form
+  ([08 §1.2](08-policy.md#12-limits)), or `too-large`. A deletion that needs
+  more is sent as several.
+
+A relay MUST validate the record ([01 §8](01-records.md#8-validation)) before
+storing or relaying it, copies from other relays included.
+
+| Situation | Answer |
+| --- | --- |
+| Unsupported forms (hash, DID method, key algorithm) | `unsupported`, not `invalid` |
+| Definitions missing or not needed (checked first) | `invalid` |
+| No key record (records signed by a root, or by `did:null:null`, need none) | `key-missing` |
+| Its kind says `publish` `refuse` ([04 §4](04-versions.md#4-expiration)) | `invalid` |
+| Key's `allow` doesn't match ([03 §4.1](03-keys.md#41-limited-keys)) | `invalid` |
+| Key compromised / record made after the key's `until` | `key-revoked` / `key-expired` |
+| Space checks fail | [10 §6.1](10-spaces.md#61-publishing) |
+| Time >10 min in the future | `future` (taken once its time comes) |
+| None of the relay's rules takes it / the author isn't let in / it's too large | `refused` / `restricted` / `too-large` ([08 §1.1](08-policy.md#11-which-records-it-takes)) |
+| The author must meet a challenge | `challenge-required` ([08 §2](08-policy.md#2-challenges)) |
+
+**Records by nobody** ([01 §6](01-records.md#6-records-by-nobody)) have
+no author to limit, so a relay limits the request instead:
+
+- It SHOULD answer `auth-required` unless the request is authenticated
+  ([07 §7](07-authentication.md#7-relays)), and limits and challenges
+  ([08 §2](08-policy.md#2-challenges)) the identity it authenticates as, which
+  may be one made for the relay
+  ([08 §3](08-policy.md#3-identities-for-one-relay)).
+- It MUST NOT limit, grant or count `did:null:null` as one author: that
+  would let one sender stop everyone's.
+- One for a place it already keeps, it takes from anyone
+  ([08 §1.1](08-policy.md#11-which-records-it-takes)).
+
+Then [04 §2](04-versions.md#2-storing-versions) applies. Stored:
+`201`, `Location` = the query for its id ([06 §4](06-queries.md#4-versions)):
+
+```http published
 HTTP/2 201
-Location: https://relay.example.com/query?q=%7B%22versions%22%3A%22all%22%2C%22where%22%3A%7B%22id%22%3A%221220ccc3…%22%7D%7D
-Content-Type: application/json
+Location: https://relay.example.com/query?q=%7B%22versions%22%3A%22all%22%2C%22where%22%3A%7B%22id%22%3A%22bafkreiccc3…%22%7D%7D
 
-{ "id": "1220ccc3…" }
+{ "id": "bafkreiccc3…" }
 ```
 
 | Member | Meaning |
 | --- | --- |
-| `id` | The event's id. Always present. |
-| `duplicate` | `true` if the relay already had the event. The status is then `200`. |
-| `forked` | The address's other heads, when the event didn't replace them all (below). |
-| `unindexed` | What the relay left out of the event's index (§2.4). |
-
-When the event's `prev` names versions the relay doesn't have (it never
-received the earlier versions of an edit, or one branch of a merge), the
-relay answers `409` with `missing`, listing their ids:
-
-```json
-{ "error": "missing", "message": "publish the versions it replaces first", "missing": ["1220bbb2…41"] }
-```
-
-The client publishes those versions, oldest first, fetching them from other
-relays if it must, and tries again.
-
-When the relay accepts an event that doesn't replace every head at its
-address (an edit of a version that was already replaced, or a second first
-version), the address forks ([04 §6.1](04-events.md#61-addresses)). The relay
-says so with `forked`, the ids of the address's other heads:
-
-```json
-{ "id": "1220ccc3…", "forked": ["1220bbb2…41"] }
-```
-
-The client fetches those heads, merges its change with theirs, and publishes
-a version whose `prev` names them all, its own event included. Where Nostr
-lets the last write win, a client that edits without having seen the latest
-version learns so at once, and nothing either device wrote is lost meanwhile.
-
-`forked` lists the other heads when the relay stored the event, and only
-then: publishing the same event again answers `duplicate` without it. A
-client that lost the first answer can't take the missing `forked` to mean
-the address has one head; it queries the address's heads (§2.2) instead.
-
-### 2.2 Queries
-
-A client sends a query to `/query`, preferably with `GET`, in the URL
-parameter `q`:
-
-```sh
-curl -G https://relay.example.com/query \
-  --data-urlencode 'q={"limit":20,"where":{"body.topics":"ankh","kind":"post"}}'
-```
-
-**One URL for each query.** A cache finds an answer by the exact bytes of its
-URL, so two ways of writing the same query would be two entries, and clients
-that wrote queries their own way would never share an answer. So a query has
-exactly one URL, and relays refuse every other:
-
-- `q` is the query's canonical form ([01 §1](01-encoding.md#1-json-and-canonical-form)),
-  which every client already makes to check signatures.
-- It is percent-encoded byte by byte: each UTF-8 byte is written as itself if
-  it is one of RFC 3986's unreserved characters, `A`–`Z`, `a`–`z`, `0`–`9`,
-  `-`, `.`, `_` and `~`, and otherwise as `%` and two uppercase hex digits.
-  That is what Python's `quote(s, safe="")` does. JavaScript's
-  `encodeURIComponent` leaves `!`, `'`, `(`, `)` and `*` as they are, and
-  `curl --data-urlencode` writes a space as `+`, so clients using them fix
-  those up. A space is `%20`, never `+`.
-- `q` comes first, then `after` if the client wants a later page (below), and
-  there are no other parameters.
-
-A relay answers `400` with `invalid` to a query URL in any other form, even
-one it could read. The [test vectors](../ref/vectors/) give query URLs in
-the one form and in others.
-
-A query whose URL would be longer than 8,000 bytes (§1.3), such as one with a
-long `$in`, is sent with `POST` instead, as the body, in any JSON form. A
-relay MAY refuse a `POST` of a query that would fit in a URL, with `invalid`,
-so that its answers can be cached:
-
-```http
-POST /query HTTP/2
-Host: relay.example.com
-Content-Type: application/json
-
-{"where": {"kind": "post", "author": {"$in": ["did:key:z4cyVf6g…tppm", …]}}}
-```
-
-Both are answered the same way, but only a `GET` can be cached (§1.5), and
-only a `GET` without `Authorization` is made without a CORS preflight
-(§1.4). The relay answers `200` with the matching events in order, and a
-cursor if there are more (below):
-
-```json
-{ "events": [{ "id": "1220ccc3…", … }, { "id": "1220bbb2…41", … }], "next": "c2FtcGxl" }
-```
-
-or refuses the query with an error (§1.6), such as `invalid` or
-`unsupported` (§2.4).
-
-A query is a JSON object:
-
-```json
-{
-  "where": { "kind": { "$in": ["post", "repost"] }, "author": { "$in": ["did:key:z4cyVf6g…tppm", "did:key:z4cyRCtS…nGP4"] } },
-  "sort": { "published": -1 },
-  "limit": 50
-}
-```
-
-| Member | Required | Meaning |
-| --- | --- | --- |
-| `where` | yes | Which events match: a filter in MongoDB's syntax, below. `{}` matches everything. |
-| `sort` | no | One field and a direction, `1` (ascending) or `-1` (descending), or `{"score": -1}`, best matches first, with `$text`. The default is `{"published": -1}`, or `{"updated": -1}` with `versions: "all"`. |
-| `limit` | no | At most this many events. A relay returns no more than its own `max_limit`, and `default_limit` when `limit` is absent (§5). |
-| `versions` | no | `"heads"` (the default) or `"all"`. |
-
-No other members are allowed.
-
-**Fields.** A filter names an event's members by their names (`author`,
-`kind`, `slot`, `published`…) and body fields by dotted paths from `body`
-(`body.topics`, `body.image.width`). A path through an array of objects
-reaches into each of them (`body.media.url`). A body path is found only in
-events whose `index` names it ([04 §1.3](04-events.md#13-indexes)), as below.
-
-**Matching.** A filter is an object. Its members are ANDed. A member whose
-value is a string, integer or boolean matches events where the field equals
-it; a member whose value is an object of operators applies them all:
-
-| Operator | Matches when the field… |
-| --- | --- |
-| `$eq` | equals the value |
-| `$ne` | doesn't equal the value, or is absent |
-| `$in` | equals any of the values in an array, or of a subquery (§2.3) |
-| `$nin` | equals none of them, or is absent |
-| `$all` | is an array containing every one of the values |
-| `$gt`, `$gte`, `$lt`, `$lte` | is greater or less than the value |
-| `$exists` | is present (`true`) or absent (`false`) |
-| `$elemMatch` | is an array with at least one element matching the filter given, so that several conditions hold for the same element |
-| `$not` | doesn't match the operators given |
-| `$prefix` | contains a word starting with the given text, for autocomplete |
-
-Full-text search is `$text`, which applies to a whole event rather than to
-one field, so it goes at the top level of `where` (Full text, below).
-
-At the top level of a filter, and inside `$elemMatch`, `$and`, `$or` and
-`$nor` take arrays of filters.
-
-As in MongoDB, when a field holds an array, a condition matches if any
-element matches it, so `{"body.topics": "quantum"}` finds every event whose
-`topics` include `quantum`, and `$all` asks for several at once:
-
-```json
-{ "kind": "article", "body.topics": { "$all": ["quantum", "nostr"] },
-  "published": { "$gte": "2026-12-01T00:00:00.000Z" } }
-```
-
-Each condition finds its own element. Against `"scores": [5, 25]`,
-`{"body.scores": {"$gte": 10, "$lte": 20}}` matches, because 25 is at least 10
-and 5 is at most 20. To make one element meet both, use `$elemMatch`:
-`{"body.scores": {"$elemMatch": {"$gte": 10, "$lte": 20}}}`.
-
-**Unindexed paths.** A condition on a body path is decided only for events
-that index the path in the mode it needs: `prefix` for `$prefix`, and `exact`
-for every other operator ([04 §1.3](04-events.md#13-indexes)). For any other
-event it is unknown, as SQL treats `NULL`: `$not` and `$nor` of an unknown are
-unknown; `$and` is false if any part is false, and otherwise unknown if any
-part is; `$or` is true if any part is true; and an event matches only when
-the whole filter is true. So a post that doesn't index `topics` never matches
-`{"body.topics": "quantum"}`, nor `{"body.topics": {"$ne": "quantum"}}`, and a
-relay never has to look through events that don't index a path to answer a
-condition on it. Conditions on paths inside `$elemMatch` need the path they
-make, `body.media.url` for `{"body.media": {"$elemMatch": {"url": …}}}`, to be
-indexed. Sorting on a body path considers only events that index it `exact`.
-
-**Full text.** `$text` searches an event's text, as in MongoDB and NIP-50,
-rather than one field: every path its `index` marks `text`
-([04 §1.3](04-events.md#13-indexes)), together. It goes at the top level of
-`where`, at most once, and not in a subquery:
-
-```json
-{ "where": { "kind": "article", "body.topics": "nostr", "$text": "post-quantum signatures" },
-  "sort": { "score": -1 } }
-```
-
-A search is terms separated by spaces, as in MongoDB's `$text` and search
-engines:
-
-| Term | An event matches when its text… |
-| --- | --- |
-| `signatures` | contains the word |
-| `"post-quantum signatures"` | contains the words of the phrase together and in order, within one field |
-| `-lattices` | doesn't contain the word |
-| `-"key sizes"` | doesn't contain the phrase |
-
-An event matches when every term does: `"post-quantum" signatures -lattices`
-finds events with the phrase and the word, and without `lattices`. A `-`
-excludes a term only at its start, so `post-quantum` is a term of two words,
-`post` and `quantum`, both needed but not as a phrase. Terms with no words in
-them, such as `!!!` or a lone `-`, are ignored. A search with nothing to find,
-only words to exclude, or with a quote that is never closed, makes the query
-`invalid`; a relay never has to look through everything to find what lacks
-a word.
-
-Case, how text splits into words, and whether a word also matches its other
-forms (stemming) are up to the relay, as is tolerating typos: they only make
-more events match. `{"score": -1}` sorts the best matches first: how well an
-event matches is the relay's judgment, as NIP-45 counts are its claim, so
-relays may order the same results differently. Without `$text`, `score` can't
-be sorted on.
-
-A `$text` query can be a subscription (§2.5), which sends each new event that
-matches as it arrives, or a count (§2.6).
-
-Rules:
-
-- Values compared are strings, integers and booleans. A filter can't match a
-  whole array or object, so `$eq`, `$in` and the others don't take one.
-- Ranges compare values of the same type: integers by value, strings in
-  Unicode code point order. Timestamps ([01 §7](01-encoding.md#7-timestamps))
-  are strings, so they compare as times. A range never matches a value of
-  another type.
-- A comparison of `published`, `updated` or `expires` with anything but a
-  timestamp makes the query invalid.
-- `$all` on a member with one value (`id`, `author`, `kind`, `slot`…) makes
-  the query invalid: it could never match.
-- Not supported: `$regex`, `$where`, `$expr`, `$size`, `$type`, and
-  MongoDB's aggregation pipeline.
-
-**Versions.** With `versions: "heads"`, the relay returns only the current
-heads at each matching address: one, or several where the address has forked. Because every version carries the address's
-`published` ([04 §6.5](04-events.md#65-order)), editing an old post doesn't
-bring it into a window on `published`. With `versions: "all"`, it returns every
-version it has, which is how clients fetch edit history:
-
-```json
-{ "where": { "author": "did:key:z4cyRCtS…nGP4", "kind": "post", "slot": "01kbx4m2qzc2v8d0h7w3n5r9tf" },
-  "versions": "all" }
-```
-
-Relays MUST NOT return deleted or expired events.
-
-**Paging.** When more events match than an answer holds, because of `limit`
-or the relay's `max_limit`, the answer has `next`, a cursor. The client gets
-the next page by repeating the request with the cursor in the URL parameter
-`after`, with either method:
-
-```
-GET  /query?q=<query>&after=<cursor>
-POST /query?after=<cursor>
-```
-
-An answer without `next` is the last page. A cursor is the relay's own
-string of unreserved characters, written in the URL as it is, which clients
-don't interpret, and it goes only with the query that
-produced it. Relays SHOULD make it a position in the query's order (the last
-event's sort value and id), not a count of events to skip, so that events
-arriving between requests don't make a page repeat or skip events.
-
-### 2.3 Joins
-
-`$in` and `$nin` may take a **subquery** instead of an array. MongoDB has
-nothing like it (its joins are part of the aggregation pipeline), so this
-operator is Ankh's own:
-
-```json
-{ "$from": <filter>, "$select": <field> }
-```
-
-The relay finds the current versions of the events matching `$from`, takes
-the values of `$select` from each (a member name or a body path; array
-values are flattened), and uses the set of them as `$in` or `$nin` would use
-an array.
-
-A home feed, without the client sending its follows, and without muted
-accounts:
-
-```json
-{ "kind": "post",
-  "author": {
-    "$in":  { "$from": { "kind": "follow", "author": "did:key:z4cyVf6g…tppm" }, "$select": "slot" },
-    "$nin": { "$from": { "kind": "mute",   "author": "did:key:z4cyVf6g…tppm" }, "$select": "slot" } } }
-```
-
-A follow's slot is the identity it follows, written as `author` is
-([04 §1.2](04-events.md#12-references)), so the values compare directly. More
-uses:
-
-```json
-{ "kind": "post",
-  "author": { "$in": { "$from": { "kind": "approval", "author": "<a publication's bot>" }, "$select": "slot" } } }
-```
-
-```json
-{ "kind": "profile",
-  "author": { "$in": { "$from": { "kind": "reaction", "slot": "ankh:did:key:z4cyRCtS…nGP4/post/01kbx4m2qzc2v8d0h7w3n5r9tf" }, "$select": "author" } } }
-```
-
-Subqueries are for anything that depends on other events: feeds, mutes,
-notifications, and moderation, such as a publication's allow list or the
-reports of moderators it trusts.
-
-Rules:
-
-1. A subquery is only a set: it has no `sort`, `limit` or `versions`, and it
-   matches current, undeleted, unexpired versions.
-2. A subquery sees only what the relay would return to this client for the
-   same filter.
-3. Subqueries may contain subqueries. Each relay sets the deepest nesting, the
-   number of subqueries in a query, and the number of values they may
-   produce, and advertises them (§5). A suggested default depth of 2 covers
-   "people followed by people I follow."
-4. A subquery that produces more values than the relay allows makes it refuse
-   the query with `unsupported`. It never truncates the set: a truncated
-   follow list would silently drop people from a feed.
-5. While a subscription (§2.5) is open, the relay keeps each subquery's set up to
-   date: an event that arrives, or is replaced or deleted, adds or removes
-   the values it contributes. New values apply to events that arrive from
-   then on; a client that wants the stored events they now match sends a new
-   query.
-
-### 2.4 What relays index
-
-Relays index what each event's `index` says ([04 §1.3](04-events.md#13-indexes)),
-and every member of the header but `sig` and `index`. Nobody has to guess what
-a kind's fields hold: the author has said it.
-
-- A relay MUST index the paths an event marks `exact`.
-- A relay SHOULD index the paths marked `text` and `prefix`, and says in its
-  information document which modes it supports (§5).
-- When a relay accepts an event without indexing everything its `index`
-  asks, because it doesn't support a mode or doesn't know it, it lists what
-  it left out in its answer (§2.1), in the shape of `index`:
-
-  ```json
-  { "id": "1220bbb2…e1", "unindexed": { "title": "prefix" } }
-  ```
-
-How a relay stores its indexes is up to it. It may, for example, key long
-values by their hash, as long as conditions match as §2.2 says.
-
-A relay answers only queries its indexes can serve. It refuses any other
-query at once, with `422` and `unsupported`, and a reason:
-
-```json
-{ "error": "unsupported", "message": "no index on body.price sorted by updated" }
-```
-
-A relay never scans every event it holds to answer a query, and MAY refuse
-queries it judges too costly: too many values in `$in` or `$all`, too many
-branches in `$or`, subqueries too deep or too large.
-
-**What every relay answers.** A relay MUST answer a query whose `where` has,
-besides conditions on `author` and `kind`, at most one condition: on a header
-member, or on a body path with `$eq`, `$in`, `$all`, a range or `$exists`, and
-that is sorted by `published` or `updated`. Anything more (conditions on
-several body paths, other sorts, negations, `$text`, `$prefix`) is up to the
-relay, which refuses what it can't serve.
-
-### 2.5 Subscriptions
-
-A **subscription** is a query kept open. The relay sends the stored events
-that match, marks where they end, and then sends each new event that matches
-as it arrives, until either side closes it. A client opens one at
-`/subscribe`, with the query as for `/query` (§2.2): `GET /subscribe?q=<query>`,
-or a `POST` with the query as the body.
-
-The relay checks the query before it starts. If it refuses the query, it
-answers with an error (§1.6), as `/query` would. Otherwise it answers `200`
-with `Content-Type: text/event-stream` and `Cache-Control: no-store`, and
-sends [Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html):
-
-```
-event: event
-id: 8f2k1
-data: {"id":"1220ccc3…","author":"did:key:z4cyVf6g…tppm",…}
-
-event: live
-data: {}
-
-: nothing new for a while
-
-event: event
-id: 8f2kq
-data: {"id":"1220dd41…","author":"did:key:z4cyRCtS…nGP4",…}
-```
-
-| Event | `data` | Meaning |
-| --- | --- | --- |
-| `event` | An event | An event that matches the query. |
-| `live` | `{}` | The stored events have all been sent. What follows arrives live. |
-| `closed` | An error (§1.6) | The relay has ended the subscription, and says why. The response ends after it. |
-
-- Stored events come first, in the query's order, at most `limit` of them. A
-  `limit` of `0` skips them. A subscription doesn't page; a client that wants
-  older events asks `/query` for them (§2.2).
-- After `live`, the relay sends each event it stores that the query matches.
-  With `versions: "heads"`, that is each new head. With `$text`, live events
-  aren't sorted by score: they come as they arrive.
-- Each message's JSON is on one `data` line.
-- The relay SHOULD send a comment (a line starting with `:`) after 30 seconds
-  with nothing to send, so that proxies don't close the connection as idle.
-- A client ends a subscription by closing the response.
-- A relay may end one at any time. With `closed` (a subquery that has grown
-  past the relay's limits, for example, or an expired authentication), the
-  client doesn't open it again unchanged. When a response ends without
-  `closed` (the relay restarting, the network dropping), the client opens it
-  again and resumes it (below).
-
-**Resuming.** A relay MAY give each `event` message an `id`, a cursor of its
-own. A client that opens a subscription again sends the last one it received
-in `Last-Event-ID`, and the relay resumes after it: it sends only the events
-that matched since, then `live`. A relay that can't resume from that cursor
-(it's too old, or the relay doesn't keep them) answers as to a new
-subscription. Either way, clients drop events they already have, by id.
-
-**In browsers.** `EventSource` opens a `GET` subscription, reopens it after
-it drops, and sends `Last-Event-ID` itself, but it can't send headers. A
-client that has to authenticate (§4), or send its query with `POST`, reads
-the stream from `fetch` instead. A client using `EventSource` calls `close()`
-when it receives `closed`, since `EventSource` would otherwise reopen it.
-
-A relay limits how many subscriptions one client may have open at once
-(§5), and refuses more with `rate-limited`.
-
-### 2.6 Counts
-
-`/count` answers how many events a query matches, without sending them: the
-reactions to a post, an identity's followers, the replies in a thread.
-
-```sh
-curl -G https://relay.example.com/count \
-  --data-urlencode 'q={"where":{"kind":"reaction","slot":"ankh:did:key:z4cyRCtS…nGP4/post/01kbx4m2qzc2v8d0h7w3n5r9tf"}}'
-```
-
-```json
-{ "count": 42 }
-```
-
-The query is sent as to `/query` (§2.2): with `GET` in its one URL, or with
-`POST` if it's too long, and the relay refuses what its indexes can't serve
-with `unsupported` (§2.4), as it would the same query. Joins are allowed, so
-a client can count reactions from the people it follows. A count query has
-no `sort` or `limit`, which make it `invalid`, and its answer has no pages.
-
-**What is counted.** With `versions: "heads"`, the default, a count is of
-addresses with a head that matches, so an address that has forked counts
-once. With `versions: "all"`, it is of versions. Deleted and expired events
-aren't counted. A follow, a reaction or a repost is one address per author
-and target, its slot naming the target ([04 §6.2](04-events.md#62-choosing-a-slot)),
-so counting them counts people: one per follower, one per person reacting.
-
-**Estimates.** Exact counts of large sets are costly, so a relay MAY answer
-with an estimate (from a HyperLogLog, say, or a count it keeps up to date
-only now and then) and says so:
-
-```json
-{ "count": 18400, "approximate": true }
-```
-
-**Trust.** A count is the relay's claim, as NIP-45's are: a client can't check
-it without fetching the events, and relays that hold different events give
-different counts. A client that asks several relays doesn't add their counts
-up, which would count the same events more than once. It merges their
-HyperLogLog registers where they give them (§2.7), and otherwise shows the
-largest count, or one relay's.
-
-**Fetching counts.** Clients SHOULD fetch the counts of what's on screen,
-as it scrolls into view, one request each (§1.3). Each count has one URL, so
-a popular post's counts are cached once for all its readers (§1.5). Clients
-SHOULD make count requests without `Authorization`, unless the relay
-requires it (§4): a request with it needs a CORS preflight (§1.4), and
-browsers keep preflights per URL, so every count would cost two requests.
-
-### 2.7 Merging counts across relays
-
-Each relay sees part of the network, so the count a person cares about, how
-many people reacted to a post, is the size of the union of what several
-relays hold. Adding their counts would count every event they share more than
-once. Instead a relay MAY give, with each count of `versions: "heads"`,
-**HyperLogLog** registers for it, as NIP-45's `hll` does: 256 bytes that
-estimate how many distinct addresses were counted, and that merge across
-relays without counting any twice.
-
-```json
-{ "count": 2044, "hll": "BwUFBggGBQUIBgcHBwcGCQ0ICwYFCQYHBwsHCQYGBgsH…" }
-```
-
-**Registers.** A relay starts with 256 registers, each a byte, all `0`. For
-each address the count counts, it takes
-
-```
-h = SHA-256(C(query) ‖ address)
-```
-
-where `C(query)` is the count query's canonical form
-([01 §1](01-encoding.md#1-json-and-canonical-form)) and `address` the address's
-`ankh:` URI ([01 §8](01-encoding.md#8-uris)), both in UTF-8. The first byte
-of `h` picks a register, and the number of leading zero bits in the other 31
-bytes, plus one, is a value. If the value is greater than the register's, it
-replaces it. `hll` is the 256 registers in order, written in base64url
-([01 §3](01-encoding.md#3-binary-values)), 342 characters.
-
-Every relay hashes the same strings, since a query and an address each have
-one form, so registers for the same query from different relays describe the
-same items. The query is part of the hash so that each query has registers
-of its own: an author or a slot ground to hash with many leading zeros, to
-make a count look bigger, works against one query only, which is the role
-NIP-45's offset plays. Relays can keep registers for common queries, such as
-the reactions to a post, up to date as events arrive, rather than counting.
-
-**Merging.** A client merges registers from several relays by taking, for
-each register, the greatest value any of them has. The result is exactly the
-registers of the union of what they counted. A client can add events it
-fetched itself, from a relay that doesn't give registers, the same way.
-
-**The estimate.** With `m = 256` registers `M[0]`…`M[255]`, of which `V` are
-zero:
-
-```
-α = 0.7213 / (1 + 1.079 / m)
-E = α · m² / Σ 2^(−M[j])
-estimate = round(m · ln(m / V))   if E ≤ 2.5 · m and V > 0
-           round(E)               otherwise
-```
-
-That is HyperLogLog's estimate with linear counting for small sets. Its
-typical error with 256 registers is about 6.5%, and small sets come out
-nearly exact. Every client computes the same number from the same registers;
-the [test vectors](../ref/vectors/) give registers and their estimates.
-
-**Limits.** Registers estimate distinct addresses, so they count what `count`
-counts with `versions: "heads"`, and there are none with `versions: "all"`. A
-flood of real-looking identities inflates any count, merged or not, so
-clients take counts that matter from relays that keep out spam. A relay says
-in its information document whether it gives registers (§5).
+| `id` | Always |
+| `duplicate` | `true` if already held (status `200`; no `overwrote`/`current`) |
+| `overwrote` | Previous current version, not named in `prev` |
+| `current` | Current version, when this isn't it (kept as an old version) |
+| `unindexed` | Indexes its kind asks for that the relay skips ([06 §13](06-queries.md#13-what-relays-index)) |
+
+Kinds with `publish` `pass` ([04 §4](04-versions.md#4-expiration)): validated,
+sent to subscriptions, `202` with `id` and any `unindexed`, no `Location`.
+
+A version is taken whatever its `prev` names, and
+[04 §1](04-versions.md#1-addresses-and-versions) says which is current. On `overwrote`, a
+client that cares publishes a merge whose `prev` names both. It can read the
+one it overwrote for at least 7 days
+([04 §2](04-versions.md#2-storing-versions)).
 
 ## 3. Keys
 
-Key events ([03](03-keys.md)) are events like any other: each key's versions
-are at the address (author, `key`, the key's digest). To check an event, a
-client fetches every version of the key event its `key` names, since a key's
-state comes from all of them ([03 §3](03-keys.md#3-a-keys-state)):
+A record's `key` is the slot of its key record
+([03 §4](03-keys.md#4-key-records)), which only its author can have a key
+record at. Its current version is all that checking a record takes
+([03 §6](03-keys.md#6-a-keys-state)):
 
-```json
-{ "versions": "all", "where": { "author": "did:key:z4cyVf6g…tppm", "kind": "key", "slot": "1220dbc6…6453" } }
+```json query
+{ "where": { "kind": "<key>", "slot": "bafkreig3y…3ekm" } }
 ```
 
-or every key event of an identity, with `"where": {"author": …, "kind": "key"}`.
+| To get the key records | `where` has |
+| --- | --- |
+| Of many records, whoever wrote them | `"slot": {"$in": [<each one's key>, …]}` |
+| Of all an identity's keys | `"author"`, and no `slot` |
 
-A relay sends only what a query asks for. It doesn't add key events to an
-answer on its own, so a client that lacks the key events for the events it
-received asks for them in a second request.
+Answers have key records only if asked: a client gets those it lacks.
 
-Key events are what make an identity's events checkable, so relays treat them
-specially:
+- Key records are ~12 KB ([Sizes](../docs/rationale.md#sizes)) and seldom
+  change, so clients SHOULD keep them.
+- `include` ([06 §9](06-queries.md#9-includes)) gets them with a page. Use it
+  when lacking most of a page's keys, as on a first load: it sends those the
+  client has too.
+- Asked for one key at a time, answers are shared by everyone's caches. One
+  query for several is a single request, but few others ask for the same
+  ones.
+- A subscription ([06 §10](06-queries.md#10-subscriptions)) to the slots of
+  the keys a client keeps brings their new versions, revocations among them.
+- With a feed joined from follows ([06 §8](06-queries.md#8-joins)), the same
+  subquery on `author` gets their key records, or profiles, at the same time
+  as the feed.
 
-- Relays MUST refuse deletions of key events ([04 §8](04-events.md#8-deletion)),
-  and versions that drop or soften a revocation
-  ([04 §6.4](04-events.md#64-rules-for-storing-versions)).
-- Relays SHOULD store the key events of every identity whose events they keep.
-- When an event names a key the relay has no key event for, the relay answers
-  `409` with `key-missing` and the key's digest, and the client publishes the
-  key event and tries again. A relay MAY fetch it itself from other relays
-  instead.
+### 3.1 What relays do with key records
 
-  ```json
-  { "error": "key-missing", "message": "publish the key event first", "key": "1220dbc6…6453" }
-  ```
+- MUST refuse deletions of key records ([04 §5](04-versions.md#5-deletion)).
+- MUST take key records without authentication: a request can only be
+  authenticated once they're there. They may still challenge them
+  ([08 §2](08-policy.md#2-challenges)).
+- MUST keep the key records of every identity whose records they keep;
+  others they MAY drop ([08 §3](08-policy.md#3-identities-for-one-relay)).
+- MUST keep an identity's `homes` record as long as its key records
+  ([09 §2](09-homes.md#2-finding-them)), and drop them together.
+- Unknown key: `409 key-missing`; the client publishes the key record and
+  retries. A relay MAY fetch it itself.
 
-## 4. Authentication
+## 4. Kinds
 
-Each request is authenticated on its own, by an `auth` event in its
-`Authorization` header, as base64url
-([01 §3](01-encoding.md#3-binary-values)) of its JSON in UTF-8:
+A kind is the CID of its definition's canonical form
+([02 §2](02-definitions.md#2-kind-ids)). Relays check records against it
+([02 §8.1](02-definitions.md#81-a-record-against-its-kind)), and learn kinds
+from the records published to them (§2).
 
-```http
-GET /query?q=… HTTP/2
-Host: relay.example.com
-Authorization: Ankh eyJhdXRob3IiOiJkaWQ6a2V5Ono0Y3lWZjZn…
+They MUST ship with the protocol's own kinds
+([02 §9](02-definitions.md#9-the-protocols-own-kinds)), whose rules they carry
+out. Every other kind they can learn, and MAY ship with. Nothing a relay does
+with one is by its name, so a new kind takes no new relay.
+
+### 4.1 Serving definitions
+
+A relay MUST serve every kind it has, as the exact canonical UTF-8 bytes
+([13 §1](13-encoding.md#1-json-and-canonical-form)), as
+`application/ankh-definition+json` ([13 §1.1](13-encoding.md#11-media-types)):
+
+```http definition
+GET /ankh/kinds/bafkreiczvkj3dd6loyphay3xlkud5otiqhd4xg4zwndcg23juwpwe5dzxy HTTP/1.1
+
+HTTP/1.1 200 OK
+Content-Type: application/ankh-definition+json
+Cache-Control: public, max-age=29030400, immutable
+ETag: "bafkreiczvkj3dd6loyphay3xlkud5otiqhd4xg4zwndcg23juwpwe5dzxy"
+
+{"body":{…},"deleters":[],"expires":"forbidden","key":"root","name":"key",…}
 ```
 
-The event is of kind `auth`, with a new slot each time, an `expires` at most
-ten minutes after its `updated`, and a body with `relay`, the relay's base
-URL (§1.1):
+- `If-None-Match` gets `304`.
+- Unknown kind, or a path under one: `404 not-found`. Never fetched elsewhere
+  to answer.
+- A query string, or a malformed CID ([13 §2](13-encoding.md#2-hashing)):
+  `invalid`.
+- MUST keep the definitions a record came with while it holds the record:
+  passing the record on takes them.
 
-```json
-{
-  "kind": "auth",
-  "slot": "01kcexd8w4h2v6m0r3t7y9b5qa",
-  "updated": "2026-12-14T18:00:00.000Z",
-  "expires": "2026-12-14T18:10:00.000Z",
-  "body": { "relay": "https://relay.example.com" },
-  …
-}
-```
+Anyone may fetch a definition from any relay or IPFS gateway
+(`/ipfs/<kind>`) and check its hash. Relays don't learn the kinds of records
+that are only sealed in others: a `kind-info` record may hold their definitions
+([Kind info](../kinds/kind-info.md)).
 
-The relay validates it as any event, checks that `relay` is its own base URL,
-that it hasn't expired, and that its `updated` is within ten minutes of the
-relay's own clock, and treats the request as made by the event's `author`. A
-client uses one auth event for every request to a relay until it nears its
-`expires`, then signs another, so it signs once every few minutes, not once
-a request. Signed with a signing key, an auth event is about 1.3 KB, and its
-header about 1.8 KB. Relays don't store auth events.
+## 5. What every relay supports
 
-Until it expires, an auth event lets whoever holds it make requests to that
-relay as its author, so clients send it only over HTTPS and only to the relay
-it names. Because it names the relay, no other relay can use it. That and its
-short life do what NIP-42's challenge did, without a round trip, and without
-the relay keeping state that every server behind a load balancer would have
-to share.
+A relay claiming `"ankh": 1` supports all of this, or MUST NOT claim it
+([rationale](../docs/rationale.md#a-high-floor)):
 
-A request without `Authorization` is anonymous. A relay that needs to know who
-is asking answers `401` with `auth-required` and `WWW-Authenticate: Ankh`, as
-it does when an auth event fails these checks, with a message saying why. If
-the relay lacks the key event for the auth event's key, it answers
-`key-missing` (§3). A relay that knows who is asking and won't allow it
-answers `403` with `restricted`.
+- **HTTP:** the endpoints, HTTPS, HTTP/2, compression, CORS and caching (§1).
+- **Records:** publishing (§2), kinds and their definitions (§4), key records
+  (§3.1), records by nobody
+  ([01 §6](01-records.md#6-records-by-nobody)), overwritten versions
+  ([04 §2](04-versions.md#2-storing-versions)), expiration and
+  deletion ([04 §4](04-versions.md#4-expiration), [04 §5](04-versions.md#5-deletion)).
+- **Algorithms:** every DID method, type of key and type of CID that `accept`
+  has by default ([06 §7](06-queries.md#7-accept)).
+- **Queries:** every member, operator, index mode and `meta` path in
+  [06 §2](06-queries.md#2-filters) and
+  [06 §13](06-queries.md#13-what-relays-index), joins
+  ([06 §8](06-queries.md#8-joins)), subscriptions
+  ([06 §10](06-queries.md#10-subscriptions)), counts with HyperLogLog
+  ([06 §11](06-queries.md#11-counts),
+  [06 §11.1](06-queries.md#111-merging-counts-across-relays)) and includes
+  ([06 §9](06-queries.md#9-includes)).
+- **Push notifications** ([14](14-push.md)).
+- **Access:** authentication ([07 §7](07-authentication.md#7-relays)), readers
+  and unlisted records ([06 §12](06-queries.md#12-readers)), and spaces
+  ([10 §6](10-spaces.md#6-what-relays-do)).
 
-A subscription (§2.5) is authenticated as of when it opens. A relay MAY end it
-with `closed` and `auth-required` once its auth event expires, and the client
-opens it again with a new one.
+Within its limits ([08 §1.2](08-policy.md#12-limits)) it MUST answer any such
+query ([06 §13](06-queries.md#13-what-relays-index)).
 
-## 5. Relay information
-
-`GET /info` answers with the relay's information document:
-
-```json
-{
-  "name": "Example Relay",
-  "description": "A relay for examples.",
-  "software": "https://example.com/relay",
-  "version": "0.1.0",
-  "ankh": 1,
-  "limits": {
-    "max_event_bytes": 65536,
-    "default_limit": 100,
-    "max_limit": 500,
-    "max_subscriptions": 50,
-    "max_query_values": 1000,
-    "max_subquery_depth": 2,
-    "max_subqueries": 4,
-    "max_subquery_values": 10000,
-    "auth_required": false
-  },
-  "request_encodings": ["zstd", "br", "gzip"],
-  "count_hll": true,
-  "index_modes": ["exact", "text", "prefix"],
-  "keeps_versions": true
-}
-```
-
-- `default_limit` is how many events a query returns without a `limit`, and
-  `max_limit` the most it returns with one (§2.2).
-- `max_subscriptions` is how many subscriptions one client may have open at
-  once (§2.5).
-- `max_query_values` is the most values `$in`, `$nin` or `$all` may list.
-- `max_subquery_depth`, `max_subqueries` and `max_subquery_values` are the
-  limits of §2.3: the deepest nesting, the number of subqueries in a query,
-  and the number of values all of them together may produce.
-- `request_encodings` lists the `Content-Encoding`s the relay accepts in
-  request bodies (§1.3). Without it, the relay accepts none.
-- `index_modes` lists the modes of [04 §1.3](04-events.md#13-indexes) the
-  relay indexes. `exact` is always among them.
-- `keeps_versions` says whether the relay keeps replaced versions (edit
-  history) or only heads.
-- `count_hll` says whether the relay gives HyperLogLog registers with counts
-  (§2.7).
+Not refusals: short pages, `rate-limited`, requiring auth, challenges, and
+records its rules don't take
+([08 §1.1](08-policy.md#11-which-records-it-takes)). Optional: own `meta`
+fields, features, more encodings, higher limits, keeping old versions longer.

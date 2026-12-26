@@ -1,242 +1,1250 @@
-// 04 §6–8 and 05 §2: storing versions, conflicts, expiration, deletion, queries and counts.
+// 02–8, 06, 05 §4 and 10 §6: kinds, storing versions, conflicts,
+// expiration, deletion, spaces, queries and counts.
 //
-// An in-memory store with the rules a relay (or a client's local database)
-// follows. It stores events that have already been validated (04 §2); use
-// `publish` to validate and store in one step.
+// A store with the rules a relay (or a client's local database) follows. It
+// keeps what it holds in a backend (see backend.ts): in memory by default, or
+// a database. It has the protocol's own kinds built in, and learns others from their
+// definitions, which come with records published (05 §2). `put` stores records that have already been validated (01 §8);
+// `publish` validates and stores in one step; `receive` does the same for a request to publish, as a relay takes it.
 
-import { AnkhError, fail, timestamp } from './codec.ts';
-import { hllAdd, hllNew } from './hll.ts';
-import { addressOf, checkEvent, deletedAddresses, formatAddress, KEY_KIND, unindexedOf, type Event, type Index } from './event.ts';
-import { acceptsEvent, canReplaceKeyEvent, resolveKey, type KeyState } from './keys.ts';
+import { didMethod, keyTypeName, MULTICODEC_NAME, parseKey, rootOf } from './algs.ts';
+import { AnkhError, b64u, byteLength, canonical, cidType, fail, isCid, isObject, timestamp, utf8 } from './codec.ts';
+import { hllOf } from './hll.ts';
+import { formatAddress, parseAddress, parseSpace } from './address.ts';
+import { addressOf, checkEnvelope, deletedTargets, isAddressable, isSigned, namesOthers, revocationOf, timeOf, type AnkhRecord, type Deleted } from './record.ts';
+import { acceptsRecord, resolveKey, type KeyState } from './keys.ts';
 import {
+  checkDefinition,
+  canDelete,
+  indexedBody,
+  PROTOCOL_DEFINITIONS,
+  definitionBytes,
+  definitionFromBytes,
+  DELETION_KIND,
+  INDEX_MODES,
+  isDeletable,
+  isOwnerOnly,
+  publishOf,
+  stepOf,
+  deletersOf,
+  identitiesAt,
+  HOMES_KIND,
+  isRootSigned,
+  KEY_KIND,
+  kindOf,
+  MEMBER_KIND,
+  SPACE_KIND,
+  unindexedOf,
+  valueAt,
+  type Definition,
+  type IndexMap,
+} from './kinds.ts';
+import {
+  acceptOf,
   checkCountQuery,
   checkQuery,
-  compareStrings,
+  ACCEPT_MEMBERS,
+  CORE_META,
+  DEFAULT_ACCEPT,
   DEFAULT_LIMITS,
   indexes,
+  kindsAsked,
+  lookupFilter,
+  lookupOf,
+  lookupProblem,
   matches,
+  namesKind,
+  namesValue,
+  project,
+  recordMeta,
   resolveSubqueries,
   SCORE,
+  selected,
   sortValue,
   textScore,
+  type Accept,
+  type AcceptMember,
+  type Answer,
+  type Fields,
   type Filter,
+  type Lookup,
+  type MetaFields,
+  type MetaOf,
+  type Query,
   type QueryLimits,
   type Scalar,
 } from './query.ts';
-import { validateEvent } from './validate.ts';
+import { readPublishRequest } from './publish.ts';
+import { validateRecord } from './validate.ts';
+import { Gatekeeper, type Asking, type Challenge, type Gate } from './challenge.ts';
+import { DEFAULT_RULES, isAlwaysTaken, ruleFor, type Days, type PublishRule } from './info.ts';
+import { comparePositions, currentOf, isAhead, MemoryBackend, type Arrival, type Backend, type Position, type Row } from './backend.ts';
+
+export { compareSort, currentOf, isAhead, MemoryBackend, type Arrival, type Backend, type Position, type Row, type Scan, type ScanOptions } from './backend.ts';
+
+/**
+ * A record the store has: just stored, or already there. Of a version just
+ * stored (05 §2): `overwrote`, the current version it replaced without
+ * naming it in `prev`; `current`, the address's current version, if it isn't.
+ */
+export type Stored = { ok: true; duplicate?: boolean; overwrote?: string; current?: string; unindexed?: Unindexed };
+
+/** The body paths and modes a store leaves out of a kind's indexes (06 §13). */
+export type Unindexed = Record<string, string[]>;
 
 export type PutResult =
-  /**
-   * `unindexed` is what the store left out of the event's index (05 §2.4).
-   * `forked` lists the address's other heads, when the event didn't replace
-   * them all (04 §6.1).
-   */
-  | { ok: true; duplicate?: boolean; unindexed?: Index; forked?: string[] }
-  | { ok: false; code: 'missing'; missing: string[]; message: string }
+  | Stored
+  /** A record of a kind that isn't stored (04 §4): valid, and passed on, but not kept. */
+  | { ok: true; stored: false; unindexed?: Unindexed }
   | { ok: false; code: 'key-missing'; key: string; message: string }
-  | { ok: false; code: 'deleted' | 'expired' | 'invalid' | 'key-revoked' | 'key-expired'; message: string };
+  /** A record by nobody, sent without authenticating (05 §2). */
+  | { ok: false; code: 'auth-required'; message: string }
+  | { ok: false; code: 'challenge-required'; challenges: Challenge[]; message: string }
+  | { ok: false; code: 'space-missing'; space: string; message: string }
+  /** `unsupported`: in forms a later version adds, which this one can't check (01 §8, 05 §2). */
+  | { ok: false; code: 'deleted' | 'expired' | 'future' | 'invalid' | 'key-revoked' | 'key-expired' | 'refused' | 'restricted' | 'too-large' | 'unsupported'; message: string };
 
-/** The heads among some versions of one address: those no other version names in its `prev` (04 §6.1). */
-export function headsOf<T extends Pick<Event, 'id' | 'prev'>>(versions: Iterable<T>): T[] {
-  const list = [...versions];
-  const replaced = new Set(list.flatMap((v) => v.prev ?? []));
-  return list.filter((v) => !replaced.has(v.id));
+/**
+ * What the store answers a definition given by its kind, as one fetched
+ * from `/kinds/<kind>` is (05 §4): taken, or already known (`duplicate`), with what it leaves out of the indexes the
+ * definition asks for (06 §13); or refused.
+ */
+export type DefinitionResult =
+  | { ok: true; duplicate?: boolean; unindexed?: Unindexed }
+  | { ok: false; code: 'invalid' | 'unsupported'; message: string };
+
+/** Who may act in a space (10 §3): its owner, or a member in a role. */
+export type SpaceRole = 'owner' | 'reader' | 'writer' | 'moderator';
+
+/** 10 §1: a space record's settings, with their defaults. */
+export function spaceSettings(e: Pick<AnkhRecord, 'body'>): { visibility: 'hidden' | 'listed' | 'public'; relays: string[] } {
+  return { visibility: (e.body.visibility as 'hidden' | 'listed' | 'public' | undefined) ?? 'hidden', relays: e.body.relays as string[] };
 }
 
-/** What a client shows when it can't merge several heads: the latest `updated`, then the lowest id (04 §6.1). */
-export function newest<T extends Pick<Event, 'id' | 'updated'>>(events: T[]): T | undefined {
-  return [...events].sort((a, b) => (a.updated !== b.updated ? (a.updated < b.updated ? 1 : -1) : a.id < b.id ? -1 : 1))[0];
+/** Who deleted a record by id, or all they may: the deletion's author, in a space or outside every space (04 §5, 10 §2). */
+const deleter = (author: string, space: string | undefined) => `${author} ${space ?? ''}`;
+
+/** Whose records a space's owner or a moderator removed from it (10 §4). */
+const removed = (author: string, space: string) => `${space} ${author}`;
+
+/** 05 §2: how far after the relay's clock a record's time may be, in milliseconds. */
+export const MAX_FUTURE_MS = 10 * 60 * 1000;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** A refusal of what a check threw on. */
+function refusalOf(err: unknown): PutResult {
+  // AnkhError's message starts with its code, which the error's own code repeats.
+  const message = err instanceof AnkhError ? err.message.slice(err.code.length + 2) : (err as Error).message;
+  // A record in forms this version doesn't support may be valid, so it isn't refused as invalid (01 §8, 05 §2).
+  return { ok: false, code: err instanceof AnkhError && err.code === 'unsupported' ? 'unsupported' : 'invalid', message };
 }
 
-/** Order two sort values: missing first, then by type, then by value. */
-function compareSort(a: Scalar | undefined, b: Scalar | undefined): number {
-  if (a === b) return 0;
-  if (a === undefined) return -1;
-  if (b === undefined) return 1;
-  if (typeof a !== typeof b) return typeof a < typeof b ? -1 : 1;
-  if (typeof a === 'string') return compareStrings(a, b as string);
-  return a < b ? -1 : 1;
+/** One of a store's rules (08 §1.1): as its information document gives it, but with the authors let in, if not everyone. */
+export interface StoreRule extends Pick<PublishRule, 'where' | 'work' | 'maxBytes' | 'keep'> {
+  authors?: readonly string[];
+}
+
+/** What a store asks of requests (08 §1), with the identities let in, if not everyone. */
+export interface StoreAuth {
+  work?: number;
+  identities?: readonly string[];
+}
+
+export interface StoreOptions {
+  /** Which records it takes, on what terms (08 §1.1); every one by default. */
+  rules?: readonly StoreRule[];
+  auth?: StoreAuth;
+  /** The index modes the store supports (06 §13, 08 §1). `exact` always; all three by default. */
+  indexModes?: readonly string[];
+  /**
+   * What it asks before it takes a record or an auth record (08 §2). By
+   * default the least work `rules` and `auth` ask, and nothing else.
+   */
+  gate?: Gate;
+  /** Where it keeps what it holds. In memory by default. */
+  backend?: Backend;
+  /**
+   * The most records it reads to answer one request (06 §13): for a page,
+   * after which it sends a short one with a cursor (06 §5); and for a set,
+   * a subquery's or a count's, which can't be cut short, so the query is
+   * refused with `unsupported`. Unlimited by default.
+   */
+  maxRead?: { page: number; set: number };
+}
+
+/**
+ * A page of a query's answer (06 §5): what it sends, and a cursor if there
+ * may be more. With `include`, what its includes found too, and whether some
+ * of that is missing, as one record alone led to more than the limits (06 §9).
+ */
+export interface Page {
+  records: Answer[];
+  included?: Answer[];
+  incomplete?: true;
+  next?: string;
+}
+
+/** A cursor (06 §5): a position in a query's order, as base64url of its canonical JSON. */
+export function encodeCursor(p: Position): string {
+  return b64u.encode(utf8(canonical([p.value ?? null, p.id])));
+}
+
+export function decodeCursor(s: string): Position {
+  try {
+    const [value, id] = JSON.parse(new TextDecoder().decode(b64u.decode(s))) as [Scalar | null, string];
+    if (typeof id !== 'string' || !isCid(id) || (value !== null && !['string', 'number', 'boolean'].includes(typeof value))) throw new Error();
+    return { value: value ?? undefined, id };
+  } catch {
+    fail('invalid', 'not a cursor this relay made');
+  }
+}
+
+/** How a query is read: its filter resolved, its order, and how much may be read. */
+interface Read {
+  where: Filter;
+  versions: 'current' | 'all';
+  sort: string;
+  dir: 1 | -1;
+  viewer: string | undefined;
+  meta: MetaOf;
+  /** What the query's `accept` lets through (06 §7). */
+  accept: Accept;
+  /** Scores a backend's own search gave, by record id, which are their `meta.score`. */
+  scores: Map<string, number>;
+}
+
+/** An include of a query, ready to look records up (06 §9). `read` has its filter without the values, its subqueries resolved. */
+interface Including {
+  lookup: Lookup;
+  read: Read;
+  fields: Fields | undefined;
+}
+
+/** A record an include found, and what to send of it. */
+interface Found {
+  record: AnkhRecord;
+  fields: Fields | undefined;
 }
 
 export class Store {
   readonly now: () => number;
-  private readonly events = new Map<string, Event>();
-  /** Live versions by address. */
-  private readonly addresses = new Map<string, Set<string>>();
-  /** Deleted addresses: the latest deletion's `updated`. */
-  private readonly tombstones = new Map<string, string>();
+  readonly indexModes: readonly string[];
+  readonly rules: readonly StoreRule[];
+  readonly auth: StoreAuth;
+  readonly gate: Gate;
+  readonly backend: Backend;
+  readonly maxRead: { page: number; set: number };
+  /** The `meta` fields the store gives (01 §4, 08 §1): every core one. */
+  readonly meta: MetaFields = CORE_META;
+  /** What the store supports (08 §1), as a query's `accept` names it: what this version defines, and nothing else. */
+  readonly supports: Readonly<Record<AcceptMember, readonly string[]>> = DEFAULT_ACCEPT;
+  /** The kinds the store knows: the protocol's own, and those it was given definitions of, once looked up (05 §2, §4). */
+  private readonly definitions = new Map<string, Definition | null>(Object.values(PROTOCOL_DEFINITIONS).map((d) => [kindOf(d), d]));
+  /** What each kind indexes, as far as the store supports its modes. */
+  private readonly indexMaps = new Map<string, IndexMap>();
+  /** The algorithm of each signing key, by author and key (06 §1): a key's never changes. */
+  private readonly algs = new Map<string, string | undefined>();
 
-  constructor(now: () => number = () => Date.now()) {
+  constructor(now: () => number = () => Date.now(), options: StoreOptions = {}) {
     this.now = now;
+    this.indexModes = options.indexModes ?? INDEX_MODES;
+    this.rules = options.rules ?? (DEFAULT_RULES as readonly StoreRule[]);
+    this.auth = options.auth ?? {};
+    this.gate = options.gate ?? new Gatekeeper(now);
+    this.backend = options.backend ?? new MemoryBackend();
+    this.maxRead = options.maxRead ?? { page: Infinity, set: Infinity };
   }
 
-  private versions(address: string): Event[] {
-    return [...(this.addresses.get(address) ?? [])].map((id) => this.events.get(id)!);
+  /** The definition of a kind, if the store knows it. */
+  definition(kind: string): Definition | undefined {
+    let d = this.definitions.get(kind);
+    if (d === undefined) {
+      d = this.backend.definition(kind) ?? null;
+      // Only kinds the store knows are remembered: one it learns later is looked up again.
+      if (d) this.definitions.set(kind, d);
+    }
+    return d ?? undefined;
   }
 
-  heads(address: string): Event[] {
-    return headsOf(this.versions(address));
+  /**
+   * Learn a kind from its definition's bytes, given with the kind, as a
+   * client fetches them from `/kinds/<kind>` (05 §4): they must hash to it
+   * and be a valid definition.
+   */
+  addDefinition(kind: string, bytes: Uint8Array): DefinitionResult {
+    let d: Definition;
+    try {
+      d = definitionFromBytes(kind, bytes);
+    } catch (err) {
+      if (!(err instanceof AnkhError)) throw err;
+      return { ok: false, code: err.code === 'unsupported' ? 'unsupported' : 'invalid', message: err.message.slice(err.code.length + 2) };
+    }
+    const known = this.definition(kind) !== undefined;
+    if (!known) {
+      this.backend.addDefinition(kind, d);
+      this.definitions.set(kind, d);
+    }
+    const unindexed = unindexedOf(d, this.indexModes);
+    return { ok: true, ...(known ? { duplicate: true } : {}), ...(unindexed ? { unindexed } : {}) };
   }
 
-  get(id: string): Event | undefined {
-    const e = this.events.get(id);
+  /**
+   * The bytes a relay serves at `/kinds/<kind>` (05 §4), if the store knows
+   * the kind, built in or learned: the canonical form of its definition.
+   */
+  kindBytes(cid: string): Uint8Array | undefined {
+    if (!isCid(cid)) return undefined;
+    const d = this.definition(cid);
+    return d && definitionBytes(d);
+  }
+
+  private readonly views = new WeakMap<AnkhRecord, AnkhRecord>();
+  private readonly wholes = new WeakMap<AnkhRecord, AnkhRecord>();
+
+  /**
+   * A record as its kind's indexes see it (02 §7): its body only what its
+   * kind's types name, which is what relays index and conditions on body
+   * paths match. Nothing in the body, for a kind the store doesn't know.
+   */
+  readonly indexedView = (e: AnkhRecord): AnkhRecord => {
+    const seen = this.views.get(e);
+    if (seen) return seen;
+    const d = this.definition(e.kind);
+    const v = { ...e, body: d ? indexedBody(e.body, d) : {} } as AnkhRecord;
+    this.views.set(e, v);
+    this.views.set(v, v);
+    this.wholes.set(v, e);
+    return v;
+  };
+
+  /** What a record's kind indexes, in the modes this store supports. */
+  readonly indexOf = (e: Pick<AnkhRecord, 'kind'>): IndexMap => {
+    let m = this.indexMaps.get(e.kind);
+    if (m) return m;
+    const d = this.definition(e.kind);
+    if (!d) return new Map();
+    m = new Map([...checkDefinition(d)].map(([path, modes]) => [path, modes.filter((x) => this.indexModes.includes(x))] as const).filter(([, modes]) => modes.length > 0));
+    this.indexMaps.set(e.kind, m);
+    return m;
+  };
+
+  private versions(address: string): AnkhRecord[] {
+    return this.backend.versions(address);
+  }
+
+  /** An address's current version (04 §1), unless it has expired, or the store has none. */
+  current(address: string): AnkhRecord | undefined {
+    const versions = this.versions(address);
+    const e = versions[0] && currentOf(versions, this.definition(versions[0].kind));
     return e && !this.isExpired(e) ? e : undefined;
   }
 
-  private isExpired(e: Event): boolean {
+  get(id: string): AnkhRecord | undefined {
+    const e = this.backend.get(id)?.record;
+    return e && !this.isExpired(e) ? e : undefined;
+  }
+
+  private isExpired(e: AnkhRecord): boolean {
     return e.expires !== undefined && e.expires <= timestamp(this.now());
   }
 
-  /** What the key events held here say about one of an author's signing keys (03 §3). */
+  /** What the key records held here say about one of an author's signing keys (03 §6). */
   keyState(author: string, id: string): KeyState | undefined {
     return resolveKey(author, id, this.versions(formatAddress(author, KEY_KIND, id)));
   }
 
-  /**
-   * Validate an event against the author's key events held here (05 §2.1, §3),
-   * check that relays take it from its key (03 §5), then store it.
-   */
-  publish(input: unknown): PutResult {
-    let e: Event;
-    try {
-      e = checkEvent(input);
-    } catch (err) {
-      // AnkhError's message starts with its code, which the error's own code repeats.
-      const message = err instanceof AnkhError ? err.message.slice(err.code.length + 2) : (err as Error).message;
-      return { ok: false, code: 'invalid', message };
-    }
-    if (this.events.has(e.id)) return { ok: true, duplicate: true };
-    const keyEvents = e.kind === KEY_KIND ? [] : this.versions(formatAddress(e.author, KEY_KIND, e.key!));
-    const v = validateEvent(e, keyEvents);
-    if (!v.valid) {
-      if (v.code === 'key-missing') return { ok: false, code: 'key-missing', key: e.key!, message: v.reason };
-      return { ok: false, code: v.code as 'invalid', message: v.reason };
-    }
-    if (e.kind === KEY_KIND) {
-      for (const id of e.prev ?? []) {
-        const replaced = this.events.get(id);
-        if (replaced && !canReplaceKeyEvent(e, replaced)) {
-          return { ok: false, code: 'invalid', message: 'a revoked key stays revoked, and compromised stays compromised' };
-        }
-      }
-    } else {
-      const accepts = acceptsEvent(this.keyState(e.author, e.key!)!, e);
-      if (!accepts.ok) return { ok: false, code: accepts.code, message: accepts.reason };
-    }
-    return this.put(e);
+  /** The current version of a space's record, or undefined if the store doesn't have the space (10 §1, §5). */
+  spaceRecord(space: string): AnkhRecord | undefined {
+    return this.current(space);
   }
 
-  /** Store an event that is already known to be valid (04 §6.4, §7, §8). */
-  put(e: Event): PutResult {
-    if (this.events.has(e.id)) return { ok: true, duplicate: true };
-    if (this.isExpired(e)) return { ok: false, code: 'expired', message: 'the event has expired' };
+  /** What an identity may do in a space (10 §3), or undefined if nothing, or the store doesn't have the space. */
+  roleIn(space: string, who: string | undefined): SpaceRole | undefined {
+    const owner = parseSpace(space)?.owner;
+    if (who === undefined || owner === undefined || !this.spaceRecord(space)) return undefined;
+    if (who === owner) return 'owner';
+    const member = this.current(formatAddress(owner, MEMBER_KIND, who, space));
+    return member && (member.body.role as SpaceRole);
+  }
+
+  /** 10 §6: whether an identity, or anyone if undefined, may read a space. */
+  canRead(space: string, who: string | undefined): boolean {
+    const e = this.spaceRecord(space);
+    return e !== undefined && (spaceSettings(e).visibility === 'public' || this.roleIn(space, who) !== undefined);
+  }
+
+  /** 10 §6: whether an identity, or anyone if undefined, may see that a space exists. */
+  canSee(space: string, who: string | undefined): boolean {
+    const e = this.spaceRecord(space);
+    return e !== undefined && (spaceSettings(e).visibility !== 'hidden' || this.canRead(space, who));
+  }
+
+  /** 06 §12: whether an identity, or anyone if undefined, is among a record's readers, if its kind has them. */
+  isReader(e: AnkhRecord, viewer: string | undefined): boolean {
+    const d = this.definition(e.kind);
+    return d?.readers === undefined || (viewer !== undefined && identitiesAt(d.readers, e).includes(viewer));
+  }
+
+  /** 06 §12: does the store know this kind to have readers? */
+  hasReaders(kind: string): boolean {
+    return this.definition(kind)?.readers !== undefined;
+  }
+
+  /** 06 §12: only an authenticated query may name a kind the store knows to have readers, in any of its filters. */
+  checkReaders(q: Pick<Query, 'where' | 'include'>, viewer: string | undefined, asked = viewer === undefined ? kindsAsked(q) : []): void {
+    if (viewer === undefined && asked.some((k) => this.hasReaders(k))) {
+      fail('auth-required', 'only their readers can read records of a kind it names: authenticate as one');
+    }
+  }
+
+  /** 06 §12, 10 §6.2–6.3: whether a record can be served to an identity, or to anyone if undefined. */
+  visible(e: AnkhRecord, viewer: string | undefined): boolean {
+    if (!this.isReader(e, viewer)) return false;
+    if (e.space === undefined || this.canRead(e.space, viewer)) return true;
+    // A listed space's record can be read by anyone; nothing else in it can.
+    return e.kind === SPACE_KIND && this.canSee(e.space, viewer);
+  }
+
+  /**
+   * 10 §6.1: whether the request may see the space a record is in, and its
+   * author may publish there. Someone who may not see the space gets the
+   * same answer as for a space the store doesn't have.
+   */
+  private checkSpace(e: AnkhRecord & { space: string }, d: Definition, viewer: string | undefined): PutResult | undefined {
+    const missing: PutResult = { ok: false, code: 'space-missing', space: e.space, message: 'publish the space record first' };
+    const removes = namesOthers(e, d, (k) => this.definition(k));
+    // A deletion of its author's own records needs no role, and its author may send it whatever they may see (10 §6.1).
+    // Only of the kind `deletion`: another that deletes may carry anything else, so it takes a role to publish.
+    if (e.kind === DELETION_KIND && !removes) return viewer === e.author || this.canSee(e.space, viewer) ? undefined : missing;
+    const held = this.spaceRecord(e.space) !== undefined;
+    // The space record is a space's first record, and needs nothing before it.
+    if (e.kind === SPACE_KIND && !held) return undefined;
+    if (!held || !this.canSee(e.space, viewer)) return missing;
+    const role = this.roleIn(e.space, e.author);
+    const may = removes ? moderates(role) : role !== undefined && role !== 'reader';
+    return may ? undefined : { ok: false, code: 'restricted', message: 'the author may not do this in the space' };
+  }
+
+  /**
+   * Take a request to publish, the body of `POST /records` (05 §2): a
+   * record with exactly the definitions checking it takes, whether or not the
+   * store has them, and then as `publish` does. The store learns their kinds
+   * if it takes the record, and only then.
+   */
+  receive(body: unknown, viewer?: string, o: { address?: string } = {}): PutResult {
+    let request: ReturnType<typeof readPublishRequest>;
+    try {
+      request = readPublishRequest(body, (kind) => this.definition(kind) !== undefined);
+    } catch (err) {
+      return refusalOf(err);
+    }
+    const { record, definitions } = request;
+    const d = definitions.get(record.kind)!;
+    const learned = [...definitions].filter(([kind]) => this.definition(kind) === undefined);
+    // Storing the record takes its kind, so the store knows them from here, and forgets them if it refuses it.
+    for (const [kind, x] of learned) this.definitions.set(kind, x);
+    let taken = false;
+    try {
+      const result = this.backend.transaction(() => {
+        const r = this.take(record, viewer, o.address);
+        if (r.ok) for (const [kind, x] of learned) this.backend.addDefinition(kind, x);
+        return r;
+      });
+      taken = result.ok;
+      const unindexed = unindexedOf(d, this.indexModes);
+      return result.ok && unindexed ? { ...result, unindexed } : result;
+    } finally {
+      if (!taken) {
+        for (const [kind] of learned) {
+          this.definitions.delete(kind);
+          this.indexMaps.delete(kind);
+        }
+      }
+    }
+  }
+
+  /**
+   * Validate a record against the kinds and the author's key records held
+   * here (05 §2, §3, 05 §4), check that relays take it from its key (03 §8),
+   * and, in a space, that the request may see the space and the author may
+   * publish there (10 §6.1), and that it meets the gate's challenges (08
+   * §2), then store it. `viewer` is who the request is authenticated as, if
+   * anyone (07 §7); `address`, where it came from.
+   */
+  publish(input: unknown, viewer?: string, o: { address?: string } = {}): PutResult {
+    let e: AnkhRecord;
+    try {
+      e = checkEnvelope(input);
+    } catch (err) {
+      return refusalOf(err);
+    }
+    return this.take(e, viewer, o.address);
+  }
+
+  /** `publish`, for a record whose envelope has been checked. */
+  private take(e: AnkhRecord, viewer: string | undefined, address: string | undefined): PutResult {
+    // In a space, whether the relay has the record is told only to those who may see the space (10 §6.1).
+    if (e.space === undefined && this.backend.get(e.id)) return { ok: true, duplicate: true };
+    const against = this.againstRules(e, viewer);
+    if (against) return against;
+    const keyRecords = isRootSigned(this.definition(e.kind)) || !isSigned(e) ? [] : this.versions(formatAddress(e.author, KEY_KIND, e.key));
+    const v = validateRecord(e, keyRecords, (k) => this.definition(k));
+    if (!v.valid) {
+      if (v.code === 'key-missing') return { ok: false, code: 'key-missing', key: e.key!, message: 'publish the key record first' };
+      const code = v.code === 'unsupported' ? 'unsupported' : 'invalid';
+      const message = v.reason.startsWith(`${code}: `) ? v.reason.slice(code.length + 2) : v.reason;
+      return { ok: false, code, message };
+    }
+    const kind = this.definition(e.kind)!;
+    // A kind used only where the protocol carries it, as auth records are in requests, is never published (02 §3.12).
+    if (publishOf(kind) === 'refuse') return { ok: false, code: 'invalid', message: `records of kind ${kind.name} are never published` };
+    // A record by nobody has no author to limit, so the request's identity is limited instead (05 §2).
+    // One in a place the relay already keeps is taken from whoever knows it (08 §1.1).
+    const open = this.isOpen(e);
+    if (!isSigned(e) && viewer === undefined && !open) return { ok: false, code: 'auth-required', message: 'records by nobody are taken from authenticated requests' };
+    if (!isRootSigned(kind) && isSigned(e)) {
+      const accepts = acceptsRecord(this.keyState(e.author, e.key)!, e);
+      if (!accepts.ok) return { ok: false, code: accepts.code, message: accepts.reason };
+    }
+    if (timeOf(e) > timestamp(this.now() + MAX_FUTURE_MS)) {
+      return { ok: false, code: 'future', message: 'the record is dated more than ten minutes from now' };
+    }
+    const refused = open ? undefined : this.challenge(e, 'publish', address, isSigned(e) ? undefined : viewer);
+    if (refused) return refused;
+    return this.backend.transaction(() => {
+      if (e.space !== undefined) {
+        const refused = this.checkSpace(e as AnkhRecord & { space: string }, kind, viewer);
+        if (refused) return refused;
+      }
+      const result = this.put(e);
+      // Which other versions an address in a space, or of a kind with readers, has is for those who may read it (06 §12, 10 §6.2).
+      if (result.ok && !('stored' in result) && ((e.space !== undefined && !this.canRead(e.space, viewer)) || !this.isReader(e, viewer))) {
+        delete result.overwrote;
+        delete result.current;
+      }
+      return result;
+    });
+  }
+
+  /** Why the store's rules don't take a record (08 §1.1), or undefined if they do. */
+  private againstRules(e: AnkhRecord, viewer: string | undefined): PutResult | undefined {
+    const d = this.definition(e.kind);
+    // Without its definition it can't be checked, so it's refused for that.
+    if (d === undefined || (isAlwaysTaken(e) && this.knows(e.author))) return undefined;
+    const rule = ruleFor(this.rules, e, d);
+    if (rule === undefined) return { ok: false, code: 'refused', message: 'none of this relay\'s rules takes this record' };
+    // A record by nobody goes by who sends it, once that is known (05 §2).
+    const who = isSigned(e) ? e.author : viewer;
+    if (rule.authors && who !== undefined && !rule.authors.includes(who) && !this.isOpen(e)) return { ok: false, code: 'restricted', message: 'this relay takes such records only from some authors' };
+    if (rule.maxBytes !== undefined && byteLength(e) > rule.maxBytes) return { ok: false, code: 'too-large', message: `such records are at most ${rule.maxBytes} bytes in canonical form` };
+    return undefined;
+  }
+
+  /** 08 §1.1: is this a record by nobody of an unlisted kind, with a value that one the store holds has too? */
+  private isOpen(e: AnkhRecord): boolean {
+    const path = isSigned(e) ? undefined : this.definition(e.kind)?.unlisted;
+    if (path === undefined || !isObject(e.body)) return false;
+    const value = valueAt(path, e);
+    if (typeof value !== 'string') return false;
+    const scan = this.backend.scan({ where: { kind: e.kind, [path]: value }, versions: 'current', sort: 'published', dir: -1, now: timestamp(this.now()) });
+    for (const { record } of scan.rows) if (record.kind === e.kind && valueAt(path, record) === value && !this.isExpired(record)) return true;
+    return false;
+  }
+
+  /** The least work asked of a record published (08 §1.1). */
+  workFor(e: AnkhRecord): number {
+    const d = this.definition(e.kind);
+    return (d && ruleFor(this.rules, e, d)?.work) ?? 0;
+  }
+
+  /**
+   * 08 §1.1: drop the records kept as long as their rule says, unless they
+   * delete others, or are key records, homes or a space's own. An address goes with
+   * all its versions, by the rule of its current one, from when the last of
+   * them arrived. Returns the ids dropped.
+   */
+  dropOld(): string[] {
+    const keeps = this.rules.map((r) => r.keep).filter((k): k is Exclude<Days, 'forever'> => typeof k === 'number');
+    if (keeps.length === 0) return [];
+    const now = this.now();
+    const dropped: string[] = [];
+    for (const { record: e } of this.backend.arrivedBy(now - Math.min(...keeps) * DAY_MS)) {
+      // Another version of its address may have taken it along.
+      if (this.backend.get(e.id) === undefined || [KEY_KIND, HOMES_KIND, SPACE_KIND, MEMBER_KIND].includes(e.kind) || this.isDeletion(e)) continue;
+      const d = this.definition(e.kind)!;
+      const versions = isAddressable(e) ? this.versions(addressOf(e)) : [e];
+      const keep = ruleFor(this.rules, currentOf(versions, d)!, d)?.keep;
+      if (typeof keep !== 'number') continue;
+      const last = Math.max(...versions.map((v) => Date.parse(this.backend.arrival(v.id)!.received)));
+      if (last > now - keep * DAY_MS) continue;
+      this.backend.transaction(() => versions.forEach((v) => this.backend.delete(v.id)));
+      dropped.push(...versions.map((v) => v.id));
+    }
+    return dropped;
+  }
+
+  /**
+   * 08 §3: drop the key records of identities that have no other records
+   * here but their homes, which go with them (09 §2), none of whose keys is
+   * revoked, unused since `before` (milliseconds):
+   * last used when `used` says, if it knows, and otherwise when their latest
+   * key record arrived. Returns the identities dropped.
+   */
+  dropIdle(before: number, used: (author: string) => number | undefined = () => undefined): string[] {
+    const now = timestamp(this.now());
+    const byAuthor = new Map<string, AnkhRecord[]>();
+    for (const row of this.backend.scan({ where: { kind: KEY_KIND }, versions: 'all', sort: 'updated', dir: -1, now }).rows) {
+      if (row.record.kind !== KEY_KIND) continue;
+      const keys = byAuthor.get(row.record.author) ?? [];
+      keys.push(row.record);
+      byAuthor.set(row.record.author, keys);
+    }
+    const dropped: string[] = [];
+    for (const [author, keys] of byAuthor) {
+      // A revocation stays, or whoever has the key could publish an older version again (08 §3).
+      if (keys.some((k) => revocationOf(k) !== undefined)) continue;
+      const arrived = keys.map((k) => Date.parse(this.backend.arrival(k.id)?.received ?? '') || 0);
+      if (Math.max(used(author) ?? 0, ...arrived) >= before) continue;
+      if (this.hasOtherRecords(author, now)) continue;
+      const homes = this.versions(formatAddress(author, HOMES_KIND, ''));
+      this.backend.transaction(() => [...keys, ...homes].forEach((e) => this.backend.delete(e.id)));
+      dropped.push(author);
+    }
+    return dropped;
+  }
+
+  /** Does the store hold a record of this author's other than its key records and homes? */
+  private hasOtherRecords(author: string, now: string): boolean {
+    for (const row of this.backend.scan({ where: { author, kind: { $nin: [KEY_KIND, HOMES_KIND] } }, versions: 'all', sort: 'updated', dir: -1, now }).rows) {
+      if (row.record.author === author && row.record.kind !== KEY_KIND && row.record.kind !== HOMES_KIND) return true;
+    }
+    return false;
+  }
+
+  /** Does the store hold a key record of this identity (08 §3)? */
+  knows(author: string): boolean {
+    const scan = this.backend.scan({ where: { author, kind: KEY_KIND }, versions: 'all', sort: 'updated', dir: -1, now: timestamp(this.now()) });
+    for (const row of scan.rows) if (row.record.author === author && row.record.kind === KEY_KIND) return true;
+    return false;
+  }
+
+  /**
+   * The gate's challenges for a record published or an auth record (08
+   * §2), as a refusal, or undefined to let it through. Never for a
+   * deletion, a key record that revokes a key, or homes, of an identity the
+   * store knows. They are asked of the record's author, or of `identity`, the
+   * request's, for a record by nobody (05 §2).
+   */
+  challenge(e: AnkhRecord, request: Asking['request'], address?: string, identity: string = e.author): Extract<PutResult, { code: 'challenge-required' }> | undefined {
+    const known = this.knows(identity);
+    if (known && isAlwaysTaken(e)) return undefined;
+    const work = request === 'auth' ? (this.auth.work ?? 0) : this.workFor(e);
+    const challenges = this.gate.challenge({ record: e, identity, request, known, work, ...(address === undefined ? {} : { address }) });
+    if (!challenges) return undefined;
+    const asked = challenges.find((c) => c.type === 'work');
+    const message = asked ? `this relay asks for ${asked.bits} bits of work` : 'this relay asks for a challenge to be met';
+    return { ok: false, code: 'challenge-required', challenges, message };
+  }
+
+  /** Who may delete this record, by its kind's `deleters` (02 §3.7, 04 §5): its author, for a kind that has none. */
+  private deletersOf(e: AnkhRecord): string[] {
+    const d = this.definition(e.kind);
+    return d === undefined ? [e.author] : identitiesAt(deletersOf(d), e);
+  }
+
+  /** May the owner and moderators of a record's space remove it (10 §4)? Not if no one deletes its kind, or only the owner writes it. */
+  private removable(e: AnkhRecord): boolean {
+    const d = this.definition(e.kind);
+    return e.space !== undefined && (d === undefined || (isDeletable(d) && !isOwnerOnly(d)));
+  }
+
+  /**
+   * Does deleting an identity's records, all that its deletion's author may,
+   * reach this one (04 §5)? `named` says whose were deleted: the names of the
+   * tombstones that reach it are `deleter`'s and `removed`'s.
+   */
+  private reachedBy(e: AnkhRecord, named: (name: string) => boolean): boolean {
+    const d = this.definition(e.kind);
+    if (this.deletersOf(e).some((who) => named(deleter(who, undefined)) || (e.space !== undefined && named(deleter(who, e.space))))) return true;
+    if (e.space !== undefined) return this.removable(e) && named(removed(e.author, e.space));
+    // Outside spaces, someone's deletions reach only what deleting all of their records does, so they go too.
+    return d !== undefined && canDelete(d) && named(deleter(e.author, undefined));
+  }
+
+  /** Store a record that is already known to be valid (04 §2, §4, 04 §5). */
+  put(e: AnkhRecord): PutResult {
+    if (this.backend.get(e.id)) return { ok: true, duplicate: true };
+    const d = this.definition(e.kind);
+    // A kind that isn't stored is passed to live subscribers only; this store has none to pass it to (04 §4, 06 §10).
+    if (d && publishOf(d) === 'pass') return { ok: true, stored: false };
+    if (this.isExpired(e)) return { ok: false, code: 'expired', message: 'the record has expired' };
+    const gone = this.reachedBy(e, (name) => {
+      const at = this.backend.tombstone(name);
+      return at !== undefined && e.published <= at;
+    });
+    if (gone) return { ok: false, code: 'deleted', message: 'its author\'s records, or those of someone who may delete it, were deleted after it was published' };
+    if (!isAddressable(e)) {
+      // A deletion that came first counts if its author is one who may delete the record.
+      const deleted = this.deletersOf(e).some((who) => this.backend.isDeleted(e.id, deleter(who, e.space)));
+      const removed = this.removable(e) && this.backend.isRemoved(e.id, e.space!);
+      if (deleted || removed) return { ok: false, code: 'deleted', message: 'the record was deleted' };
+      return this.keep(e);
+    }
 
     const address = addressOf(e);
-    const deletedAt = this.tombstones.get(address);
-    if (deletedAt !== undefined && e.updated <= deletedAt) {
-      return { ok: false, code: 'deleted', message: 'the address was deleted after this event was made' };
+    // A deletion of an address goes by when it was first published, which its edits keep (04 §5).
+    const deletedAt = this.backend.tombstone(address);
+    if (deletedAt !== undefined && e.published <= deletedAt) {
+      return { ok: false, code: 'deleted', message: 'the address was deleted after it was first published' };
     }
 
-    const prev = e.prev ?? [];
-    const replaced = prev.map((id) => this.events.get(id));
-    if (replaced.some((r) => r !== undefined && addressOf(r) !== address)) {
-      return { ok: false, code: 'invalid', message: 'prev names a version at another address' };
-    }
-    const missing = prev.filter((_, i) => replaced[i] === undefined);
-    if (missing.length > 0) {
-      if (deletedAt !== undefined) return { ok: false, code: 'deleted', message: 'the versions it replaces were deleted' };
-      return { ok: false, code: 'missing', missing, message: 'publish the versions it replaces first' };
-    }
-    // Versions of one address share `published`, except two first versions,
-    // whose merge keeps the earlier (04 §6.4).
-    if (replaced.length > 0 && e.published !== replaced.map((r) => r!.published).sort()[0]) {
-      return { ok: false, code: 'invalid', message: 'published must stay the same in every version' };
+    // Only the versions `prev` names that the store has are checked; the others don't matter (04 §2).
+    for (const id of e.prev ?? []) {
+      const r = this.backend.get(id)?.record;
+      if (r === undefined) continue;
+      if (!isAddressable(r) || addressOf(r) !== address) return { ok: false, code: 'invalid', message: 'prev names a version at another address' };
+      if (timeOf(r) >= e.updated) return { ok: false, code: 'invalid', message: 'updated must be later than that of every version prev names' };
+      if (r.published < e.published) return { ok: false, code: 'invalid', message: 'published must not be later than that of the versions prev names' };
     }
 
-    this.events.set(e.id, e);
-    const set = this.addresses.get(address) ?? new Set();
-    set.add(e.id);
-    this.addresses.set(address, set);
-
-    if (e.kind === 'deletion') this.applyDeletion(e);
-    const result: PutResult = { ok: true };
-    const unindexed = unindexedOf(e);
-    if (unindexed) result.unindexed = unindexed;
-    const forked = this.heads(address).map((h) => h.id).filter((id) => id !== e.id);
-    if (forked.length > 0) result.forked = forked.sort();
+    const before = this.current(address);
+    const result = this.keep(e);
+    if (before === undefined) return result;
+    if (isAhead(before, e, d)) result.current = before.id;
+    else if (!(e.prev ?? []).includes(before.id)) result.overwrote = before.id;
     return result;
   }
 
-  private applyDeletion(d: Event): void {
-    for (const address of deletedAddresses(d)) {
-      const was = this.tombstones.get(address);
-      if (was === undefined || was < d.updated) this.tombstones.set(address, d.updated);
-      const set = this.addresses.get(address);
-      if (!set) continue;
-      for (const id of [...set]) {
-        if (this.events.get(id)!.updated <= d.updated) {
-          set.delete(id);
-          this.events.delete(id);
-        }
-      }
-      if (set.size === 0) this.addresses.delete(address);
+  /** What a record deletes, by its kind's fields with `deletes` (04 §5). */
+  deletedBy(e: AnkhRecord): Deleted {
+    const d = this.definition(e.kind);
+    return d ? deletedTargets(e, d) : { ids: [], addresses: [], identities: [] };
+  }
+
+  /** Does a record delete others (04 §5)? */
+  isDeletion(e: AnkhRecord): boolean {
+    return Object.values(this.deletedBy(e)).some((names) => names.length > 0);
+  }
+
+  /**
+   * The next record's `meta.seq` and `meta.received` (01 §4.3). The first is
+   * the time in microseconds, or one more than the last given if the clock
+   * isn't past it: always higher, and never one given before, though the store
+   * was restored from a backup that doesn't know of it.
+   */
+  private arrival(): Arrival {
+    const now = this.now();
+    return { seq: Math.max(now * 1_000, this.backend.lastSeq() + 1), received: timestamp(now) };
+  }
+
+  /** Keep a record, then delete what it deletes. */
+  private keep(e: AnkhRecord): Stored {
+    const deleted = this.deletedBy(e);
+    const deletes = [...deleted.ids, ...deleted.addresses, ...deleted.identities];
+    const d = this.definition(e.kind);
+    const deleters = this.deletersOf(e).filter((who) => who !== e.author);
+    this.backend.insert(e, this.arrival(), this.indexOf(e), this.indexedView(e).body, deletes, deleters, d ? stepOf(d, e.body) : 0);
+    if (deletes.length > 0) this.applyDeletion(e, deleted);
+    return { ok: true };
+  }
+
+  /** A record's `meta` values (01 §4): those read from the record, and what the store gave it when it took it. */
+  readonly metaOf: MetaOf = (x, name) => {
+    // A record's meta values are the whole record's, even where a filter sees only what is indexed.
+    const e = this.wholes.get(x) ?? x;
+    if (name === 'seq' || name === 'received') return this.backend.arrival(e.id)?.[name];
+    return recordMeta(e, name, this.definition(e.kind));
+  };
+
+  /**
+   * The multicodec name of the type of key that signed a record, for `accept`
+   * (06 §7): from its key record, or for a kind with `key` `root`, the root it names.
+   */
+  private signingType(e: AnkhRecord & { key: string }): string | undefined {
+    if (isRootSigned(this.definition(e.kind))) return MULTICODEC_NAME[parseKey(rootOf(e.author)!).alg];
+    const k = `${e.author} ${e.key}`;
+    if (!this.algs.has(k)) {
+      const key = this.keyState(e.author, e.key)?.key;
+      if (key === undefined) return undefined;
+      if (this.algs.size > 10_000) this.algs.clear();
+      this.algs.set(k, MULTICODEC_NAME[parseKey(key).alg]);
+    }
+    return this.algs.get(k);
+  }
+
+  /**
+   * Remove what a deletion names, and keep it as a tombstone (04 §5). In a
+   * space, the owner's and moderators' remove anyone's records (10 §4).
+   */
+  private applyDeletion(d: AnkhRecord, { ids, addresses, identities }: Deleted): void {
+    const removes = d.space !== undefined && moderates(this.roleIn(d.space, d.author));
+    for (const id of ids) {
+      this.backend.addDeleted(id, deleter(d.author, d.space));
+      if (removes) this.backend.addRemoved(id, d.space!);
+      const e = this.backend.get(id)?.record;
+      // An id names a regular record in the deletion's space, which its author may delete, or removes.
+      if (e && !isAddressable(e) && e.space === d.space && (this.deletersOf(e).includes(d.author) || (removes && this.removable(e)))) this.backend.delete(e.id);
+    }
+    this.removeAddresses(addresses, d.published);
+    for (const who of identities) {
+      if (who === d.author) this.removeAll(d, who, deleter(who, d.space));
+      else if (removes) this.removeAll(d, who, removed(who, d.space!));
     }
   }
 
-  /** The current, unexpired heads matching a filter whose subqueries are resolved. */
-  private current(f: Filter): Event[] {
-    const out: Event[] = [];
-    for (const ids of this.addresses.values()) {
-      for (const e of headsOf([...ids].map((id) => this.events.get(id)!))) {
-        if (!this.isExpired(e) && matches(e, f)) out.push(e);
+  /** Remove every record that deletion `d` reaches by naming an identity, and remember that they were deleted, under `name` (04 §5). */
+  private removeAll(d: AnkhRecord, who: string, name: string): void {
+    this.bury(name, d.published);
+    for (const e of this.backend.involving(who, d.published)) {
+      if (e.id === d.id || !this.reachedBy(e, (n) => n === name)) continue;
+      this.backend.delete(e.id);
+      if (isAddressable(e)) this.dropSpace(addressOf(e));
+    }
+  }
+
+  /** Remember when an address, or an identity's records, were last deleted. */
+  private bury(name: string, time: string): void {
+    const was = this.backend.tombstone(name);
+    if (was === undefined || was < time) this.backend.setTombstone(name, time);
+  }
+
+  /** A deleted space takes everything in it along, but its deletions (10 §5). */
+  private dropSpace(address: string): void {
+    if (parseSpace(address) && this.versions(address).length === 0) this.backend.deleteSpace(address);
+  }
+
+  /** Remove the versions at each address first published no later than `time`, and remember the addresses as deleted (04 §5). */
+  private removeAddresses(addresses: string[], time: string): void {
+    for (const address of addresses) {
+      this.bury(address, time);
+      const versions = this.versions(address);
+      if (versions.length === 0) continue;
+      for (const v of versions) if (v.published <= time) this.backend.delete(v.id);
+      this.dropSpace(address);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Reading (06)
+
+  /** Does a candidate the backend found belong in the answer? */
+  private admits(e: AnkhRecord, r: Read): boolean {
+    const view = this.indexedView(e);
+    if (this.isExpired(e) || !this.accepts(e, r.accept) || !matches(view, r.where, this.indexOf(e), r.meta) || !this.visible(e, r.viewer)) return false;
+    // A record of a kind with readers matches only a filter that names its kind (06 §12).
+    if (this.hasReaders(e.kind) && !namesKind(r.where, e.kind)) return false;
+    // Nor does one of an unlisted kind, but by a filter that also names the value it's found by (06 §12.1).
+    const unlisted = this.definition(e.kind)?.unlisted;
+    if (unlisted !== undefined && !(namesKind(r.where, e.kind) && namesValue(r.where, unlisted, valueAt(unlisted, e)))) return false;
+    // Sorting on a body path considers only records whose kinds index it sort, and that have a value there (06 §2.1).
+    return !r.sort.startsWith('body.') || (indexes(this.indexOf(e), r.sort.slice('body.'.length), 'sort') && sortValue(view, r.sort, r.meta) !== undefined);
+  }
+
+  private position(row: Row, r: Read): Position {
+    return { value: r.sort === SCORE ? (r.meta(row.record, 'score') as Scalar | undefined) : sortValue(this.indexedView(row.record), r.sort, r.meta), id: row.record.id };
+  }
+
+  /**
+   * Read up to `limit` records in a query's order, after `after`. Returns them,
+   * and where to go on from, if there may be more: after the last record sent,
+   * or, when the store stopped reading at `maxRead.page`, after the last it read.
+   */
+  private readPage(r: Read, limit: number, after: Position | undefined): { rows: Row[]; next?: Position } {
+    const scan = this.backend.scan({ where: r.where, versions: r.versions, sort: r.sort, dir: r.dir, after, now: timestamp(this.now()) });
+    const out: Row[] = [];
+    let read = 0;
+    if (scan.sorted) {
+      let last: Row | undefined;
+      for (const row of scan.rows) {
+        if (row.score !== undefined) r.scores.set(row.record.id, row.score);
+        if (++read > this.maxRead.page) return { rows: out, next: this.position(last!, r) };
+        last = row;
+        if (!this.admits(row.record, r)) continue;
+        if (out.length === limit) return { rows: out, next: this.position(out.at(-1)!, r) };
+        out.push(row);
       }
+      return { rows: out };
+    }
+    for (const row of scan.rows) {
+      if (++read > this.maxRead.set) fail('unsupported', 'the query reads more records than this relay reads for one answer; narrow it');
+      if (this.admits(row.record, r)) out.push(row);
+    }
+    let sorted = out.map((row) => ({ row, p: this.position(row, r) })).sort((a, b) => comparePositions(a.p, b.p, r.dir));
+    if (after) sorted = sorted.filter((x) => comparePositions(x.p, after, r.dir) > 0);
+    const page = sorted.slice(0, limit);
+    return { rows: page.map((x) => x.row), next: sorted.length > limit ? page.at(-1)!.p : undefined };
+  }
+
+  /**
+   * Does a query's `accept` let a record through (06 §7)? What makes a
+   * record unsupported (01 §8) must each be named: the DID method and type of
+   * root of its author and of its space's owner, the type of key that signed
+   * it unless its root signed it (02 §3.14), and the types of CID
+   * of its id, its kind, its key, each element of
+   * its prev, and its space's kind. A record by nobody has only its id and
+   * kind to check.
+   */
+  accepts(e: AnkhRecord, accept: Accept): boolean {
+    const has = (m: keyof Accept, v: string | number | boolean | undefined) => typeof v === 'string' && accept[m].has(v);
+    if (!isSigned(e)) return [e.id, e.kind].every((cid) => has('cid', cidType(cid)));
+    const space = e.space === undefined ? undefined : parseAddress(e.space);
+    for (const identity of space ? [e.author, space.author] : [e.author]) {
+      const method = didMethod(identity);
+      const root = rootOf(identity);
+      if (!has('did', method) || !has('root', root === undefined ? undefined : keyTypeName(root))) return false;
+    }
+    if (!isRootSigned(this.definition(e.kind)) && !has('alg', this.signingType(e))) return false;
+    const cids = [e.id, e.kind, e.key, ...(e.prev ?? []), ...(space ? [space.kind] : [])];
+    return cids.every((cid) => has('cid', cidType(cid)));
+  }
+
+  /** Every record a filter matches, for a subquery or a count, which can't be cut short (06 §8, §11). */
+  private readAll(where: Filter, versions: 'current' | 'all', viewer: string | undefined, accept: Accept, meta: MetaOf = this.metaOf): AnkhRecord[] {
+    const r: Read = { where, versions, sort: versions === 'all' ? 'updated' : 'published', dir: -1, viewer, meta, accept, scores: new Map() };
+    const scan = this.backend.scan({ where, versions, sort: r.sort, dir: r.dir, now: timestamp(this.now()) });
+    const out: AnkhRecord[] = [];
+    let read = 0;
+    for (const row of scan.rows) {
+      if (++read > this.maxRead.set) fail('unsupported', 'the query reads more records than this relay reads for one answer; narrow it');
+      if (this.admits(row.record, r)) out.push(row.record);
     }
     return out;
   }
 
-  /**
-   * Answer a query (05 §2.2–2.3). Throws `invalid:` for a malformed query and
-   * `unsupported:` for one over the limits. This store can answer any query;
-   * a relay also refuses what its indexes can't serve (05 §2.4).
-   */
-  query(input: unknown, limits: QueryLimits = DEFAULT_LIMITS): Event[] {
-    const q = checkQuery(input, limits);
-    const where = resolveSubqueries(q.where, (f) => this.current(f), limits);
-    const all = q.versions === 'all';
-    const [field, dir] = Object.entries(q.sort ?? { [all ? 'updated' : 'published']: -1 })[0]!;
-
-    let found = all ? [...this.events.values()].filter((e) => !this.isExpired(e) && matches(e, where)) : this.current(where);
-    // Sorting on a body path considers only events that index it exact (05 §2.2).
-    if (field.startsWith('body.')) found = found.filter((e) => indexes(e, field.slice('body.'.length), 'exact'));
+  /** A query checked, its subqueries resolved as `viewer` may see, with its `accept` (06 §8 rule 2), and how to read it. */
+  private prepare(q: Query, limits: QueryLimits, viewer: string | undefined, budget = { values: 0 }): Read {
+    const accept = acceptOf(q);
+    const where = resolveSubqueries(q.where, (f) => this.readAll(f, 'current', viewer, accept).map(this.indexedView), limits, this.metaOf, budget);
     const search = where.$text as string | undefined;
+    const scores = new Map<string, number>();
+    const meta: MetaOf = (e, name) => {
+      if (name !== 'score') return this.metaOf(e, name);
+      return search === undefined ? undefined : (scores.get(e.id) ?? textScore(this.indexedView(e), this.indexOf(e), search));
+    };
+    const versions = q.versions ?? 'current';
+    const [sort, dir] = Object.entries(q.sort ?? { [versions === 'all' ? 'updated' : 'published']: -1 })[0]!;
+    return { where, versions, sort, dir: dir as 1 | -1, viewer, meta, accept, scores };
+  }
+
+  /** A query and its includes, all checked, ready to read. Their subqueries share the limit on values (06 §8). */
+  private prepareAll(q: Query, limits: QueryLimits, viewer: string | undefined): { read: Read; includes: Including[] } {
+    this.checkReaders(q, viewer);
+    const budget = { values: 0 };
+    const read = this.prepare(q, limits, viewer, budget);
+    const includes = (q.include ?? []).map((x): Including => {
+      const lookup = lookupOf(x.where);
+      const d = this.definition(kindNamed(lookup.where) ?? '');
+      // Of a kind the store doesn't know it has no records, so there is nothing to check, or to find.
+      const problem = d && lookupProblem(lookup, d);
+      if (problem) fail('invalid', problem);
+      return { lookup, read: this.prepare({ where: lookup.where, versions: x.versions, accept: q.accept }, limits, viewer, budget), fields: x.fields };
+    });
+    return { read, includes };
+  }
+
+  /** The values an include selects from some records, each once. */
+  private valuesFor(x: Including, from: AnkhRecord[]): Scalar[] {
+    return [...new Set(from.flatMap((e) => selected(this.indexedView(e), x.lookup.select, this.metaOf)))];
+  }
+
+  /** The records an include finds by some values, in the default order of its `versions` (06 §9). */
+  private lookUp(x: Including, values: Scalar[]): AnkhRecord[] {
+    if (values.length === 0) return [];
+    const { read } = x;
+    const found = this.readAll(lookupFilter({ ...x.lookup, where: read.where }, values), read.versions, read.viewer, read.accept, read.meta);
     return found
-      .map((e) => ({ e, v: field === SCORE ? textScore(e, search!) : sortValue(e, field) }))
-      .sort((a, b) => dir * compareSort(a.v, b.v) || (a.e.id < b.e.id ? -1 : 1))
-      .slice(0, q.limit ?? Infinity)
-      .map(({ e }) => e);
+      .map((record) => ({ record, p: this.position({ record } as Row, read) }))
+      .sort((a, b) => comparePositions(a.p, b.p, read.dir))
+      .map((e) => e.record);
   }
 
   /**
-   * Count what a query matches (05 §2.6): addresses with a matching head, so
-   * a forked address counts once, or with `versions: "all"`, versions.
+   * What includes find for some records (06 §9), in order, each from those
+   * records and what the ones before it found. Leaves out those in `seen`,
+   * and adds the rest to it. `values` gives what to look up of the values an
+   * include selects. `over` if there was more than the limits allow.
    */
-  count(input: unknown, limits: QueryLimits = DEFAULT_LIMITS): number {
-    const q = checkCountQuery(input, limits);
-    const where = resolveSubqueries(q.where, (f) => this.current(f), limits);
-    if (q.versions === 'all') return [...this.events.values()].filter((e) => !this.isExpired(e) && matches(e, where)).length;
-    return new Set(this.current(where).map(addressOf)).size;
+  gather(from: AnkhRecord[], includes: Including[], limits: QueryLimits, seen: Set<string>, values: (x: number, found: Scalar[]) => Scalar[] = (_, v) => v, first = 0): { found: Found[]; over: boolean } {
+    const pool = [...from];
+    const found: Found[] = [];
+    let over = false;
+    for (let i = first; i < includes.length; i++) {
+      const x = includes[i]!;
+      let vs = values(i, this.valuesFor(x, pool));
+      if (vs.length > limits.maxQueryValues) {
+        over = true;
+        vs = vs.slice(0, limits.maxQueryValues);
+      }
+      for (const record of this.lookUp(x, vs)) {
+        if (seen.has(record.id)) continue;
+        if (found.length === limits.maxIncluded) {
+          over = true;
+          break;
+        }
+        seen.add(record.id);
+        found.push({ record, fields: x.fields });
+        pool.push(record);
+      }
+    }
+    return { found, over };
   }
 
   /**
-   * HyperLogLog registers for a count (05 §2.7): each address the count
-   * counts, hashed with the query. Only for `versions: "heads"`.
+   * Would an include find a record that just arrived, by a value selected
+   * before (06 §10)? As `admitsLive`, and one of its values must be known.
    */
-  hll(input: unknown, limits: QueryLimits = DEFAULT_LIMITS): Uint8Array {
-    const q = checkCountQuery(input, limits);
-    if (q.versions === 'all') fail('invalid', 'hll counts addresses, so not with versions: "all"');
-    const where = resolveSubqueries(q.where, (f) => this.current(f), limits);
-    const registers = hllNew();
-    for (const address of new Set(this.current(where).map(addressOf))) hllAdd(registers, q, address);
-    return registers;
+  includesLive(e: AnkhRecord, x: Including, known: ReadonlySet<Scalar>): boolean {
+    if (!selected(this.indexedView(e), x.lookup.path, this.metaOf).some((v) => known.has(v))) return false;
+    // The kind may be one the store learned since the query was prepared.
+    if (lookupProblem(x.lookup, this.definition(e.kind)!) !== undefined) return false;
+    return this.admitsLive(e, x.read);
   }
+
+  /**
+   * The first records a prepared query matches, whole, for a stream (06 §10).
+   * It has no cursor to go on from, so unlike a page it can't be cut short: it
+   * reads on, up to `maxRead.set` records, and is refused past that.
+   */
+  first(r: Read, limit: number): AnkhRecord[] {
+    const out: AnkhRecord[] = [];
+    let after: Position | undefined;
+    for (let read = 0; ; read += this.maxRead.page) {
+      if (read > this.maxRead.set) fail('unsupported', 'the query reads more records than this relay reads for one answer; narrow it');
+      const { rows, next } = this.readPage(r, limit - out.length, after);
+      for (const row of rows) out.push(row.record);
+      if (next === undefined || out.length >= limit) return out;
+      after = next;
+    }
+  }
+
+  /**
+   * A page of what a query matches (06 §5), in its order, shaped by its
+   * `fields`, with the `meta` values they ask for, and a cursor if there may
+   * be more; and with `include`, what that finds for the page, which is made
+   * shorter if there is too much of it (06 §9). Throws `invalid:` for a malformed query and `unsupported:` for
+   * one over the limits. `viewer` is who the request is authenticated as, if
+   * anyone, which decides what it may read in spaces (10 §6.2). `limit`
+   * applies when the query has none, and `maxLimit` caps either (08 §1.2).
+   */
+  page(input: unknown, o: { limits?: QueryLimits; viewer?: string; after?: string; limit?: number; maxLimit?: number } = {}): Page {
+    const limits = o.limits ?? DEFAULT_LIMITS;
+    const q = checkQuery(input, limits, this.meta);
+    const { read: r, includes } = this.prepareAll(q, limits, o.viewer);
+    const limit = Math.min(q.limit ?? o.limit ?? Infinity, o.maxLimit ?? Infinity);
+    let { rows, next } = this.readPage(r, limit, o.after === undefined ? undefined : decodeCursor(o.after));
+    const gather = () => this.gather(rows.map((row) => row.record), includes, limits, new Set(rows.map((row) => row.record.id)));
+    let more = gather();
+    while (more.over && rows.length > 1) {
+      rows = rows.slice(0, Math.ceil(rows.length / 2));
+      next = this.position(rows.at(-1)!, r);
+      more = gather();
+    }
+    return {
+      records: rows.map((row) => project(row.record, q.fields, r.meta)),
+      ...(q.include ? { included: more.found.map((f) => project(f.record, f.fields, this.metaOf)) } : {}),
+      ...(more.over ? { incomplete: true as const } : {}),
+      ...(next ? { next: encodeCursor(next) } : {}),
+    };
+  }
+
+  /** The records of a query's first page, whole, whatever its `fields`. */
+  query(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): AnkhRecord[] {
+    const q = checkQuery(input, limits, this.meta);
+    this.checkReaders(q, viewer);
+    return this.readPage(this.prepare(q, limits, viewer), q.limit ?? Infinity, undefined).rows.map((row) => row.record);
+  }
+
+  /** What a relay sends for a query's first page (06 §5), shaped by its `fields`. */
+  answer(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): Answer[] {
+    return this.page(input, { limits, viewer }).records;
+  }
+
+  /**
+   * A query prepared to check records one at a time, as they arrive, for a
+   * subscription (06 §10). Subqueries are resolved now; `refresh` resolves
+   * them again (06 §8 rule 5).
+   */
+  live(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): LiveQuery {
+    const q = checkQuery(input, limits, this.meta);
+    return new LiveQuery(this, q, viewer, limits, () => this.prepareAll(q, limits, viewer));
+  }
+
+  /**
+   * Does a record that just arrived belong in what a prepared query reads? For
+   * live queries. With `versions: "current"`, only a version that became
+   * current when it was stored (06 §10).
+   */
+  admitsLive(e: AnkhRecord, r: Read): boolean {
+    if (r.versions === 'current' && isAddressable(e) && this.current(addressOf(e))?.id !== e.id) return false;
+    return this.admits(e, r);
+  }
+
+  /**
+   * Is a record that just arrived, and that a prepared query reads, news to
+   * who is pushed what it matches (14 §3.1)? Not if the version of its address
+   * that was current before it matches too.
+   */
+  isNews(e: AnkhRecord, r: Read): boolean {
+    if (!isAddressable(e)) return true;
+    const before = currentOf(this.versions(addressOf(e)).filter((v) => v.id !== e.id), this.definition(e.kind));
+    return before === undefined || !this.admits(before, r);
+  }
+
+  /** What a count counts (06 §11, §11.1): an addressable record's address, or a regular record's id. */
+  private items(where: Filter, viewer: string | undefined, accept: Accept): Set<string> {
+    return new Set(this.readAll(where, 'current', viewer, accept).map((e) => (isAddressable(e) ? addressOf(e) : e.id)));
+  }
+
+  /**
+   * Count what a query matches (06 §11): regular records, and addresses
+   * whose current version matches; or with `versions: "all"`, records, every
+   * version counted. With `versions: "current"`, also HyperLogLog registers for the count (06 §11.1): each
+   * address or regular record's id counted, hashed with the query.
+   */
+  tally(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): { count: number; hll?: Uint8Array } {
+    const q = checkCountQuery(input, limits, this.meta);
+    this.checkReaders(q, viewer);
+    const accept = acceptOf(q);
+    const where = resolveSubqueries(q.where, (f) => this.readAll(f, 'current', viewer, accept).map(this.indexedView), limits, this.metaOf);
+    const versions = q.versions ?? 'current';
+    // A backend that can decide the filter exactly counts without reading the records; it can't apply an `accept` that leaves out what the store holds.
+    // Nor can it tell who may read records of kinds with readers, or that are unlisted, so it counts only for filters that name kinds, none of them such (06 §12).
+    const counted = this.acceptsAll(accept) && this.namesOnlyPublicKinds(where) ? this.backend.count?.({ where, versions, now: timestamp(this.now()) }) : undefined;
+    if (versions === 'all') return { count: counted?.count ?? this.readAll(where, 'all', viewer, accept).length };
+    const items = counted?.items ? new Set(counted.items) : this.items(where, viewer, accept);
+    return { count: items.size, hll: hllOf(q, items) };
+  }
+
+  /** Does a filter have a top-level condition on `kind` naming only kinds the store knows to have no readers, and not to be unlisted (06 §12)? */
+  private namesOnlyPublicKinds(where: Filter): boolean {
+    const k = where.kind;
+    const named = typeof k === 'string' ? [k] : k !== null && typeof k === 'object' && !Array.isArray(k) ? [...('$eq' in k ? [k.$eq] : []), ...('$in' in k && Array.isArray(k.$in) ? k.$in : [])] : [];
+    const conds = k !== null && typeof k === 'object' && !Array.isArray(k) ? Object.keys(k) : [];
+    if (named.length === 0 || conds.some((c) => c !== '$eq' && c !== '$in')) return false;
+    return named.every((x) => typeof x === 'string' && this.definition(x) !== undefined && !this.hasReaders(x) && this.definition(x)!.unlisted === undefined);
+  }
+
+  /** Does an `accept` let through every form the store supports, and so every record it holds (08 §1)? */
+  private acceptsAll(accept: Accept): boolean {
+    return ACCEPT_MEMBERS.every((m) => this.supports[m].every((v) => accept[m].has(v)));
+  }
+
+  /** The count alone (see tally). */
+  count(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): number {
+    return this.tally(input, limits, viewer).count;
+  }
+
+  /** The registers alone (see tally): only for `versions: "current"`. */
+  hll(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): Uint8Array {
+    const t = this.tally(input, limits, viewer);
+    if (!t.hll) fail('invalid', 'hll counts addresses and regular records, so not with versions: "all"');
+    return t.hll;
+  }
+}
+
+/** What a stream sends of a record (06 §10), or, as `incomplete`, that the one after it has more included than the limits let it send. */
+export type Message = { event: 'record' | 'included'; data: Answer } | { event: 'incomplete'; data: { id: string } };
+
+/** A query kept open (06 §10): gives what to send first, and then of records as they arrive. */
+export class LiveQuery {
+  readonly query: Query;
+  readonly viewer: string | undefined;
+  private readonly store: Store;
+  private readonly limits: QueryLimits;
+  private readonly prepare: () => { read: Read; includes: Including[] };
+  private read: Read;
+  private includes: Including[];
+  /** The kinds its filters name. */
+  private readonly asked: string[];
+  /** The values each include has selected so far, by which it finds records that arrive later. */
+  private readonly known: Set<Scalar>[];
+  /** The records sent, by id, with `include`: none is sent again as included. */
+  private readonly sent = new Set<string>();
+
+  constructor(store: Store, query: Query, viewer: string | undefined, limits: QueryLimits, prepare: () => { read: Read; includes: Including[] }) {
+    this.store = store;
+    this.query = query;
+    this.viewer = viewer;
+    this.limits = limits;
+    this.prepare = prepare;
+    this.asked = kindsAsked(query);
+    ({ read: this.read, includes: this.includes } = prepare());
+    this.known = this.includes.map(() => new Set());
+  }
+
+  /** Whether the query has subqueries, whose sets change as records arrive. */
+  get joins(): boolean {
+    return JSON.stringify([this.query.where, this.query.include]).includes('"$from"');
+  }
+
+  /** How many values and records it remembers, for its includes. */
+  get remembered(): number {
+    return this.known.reduce((n, s) => n + s.size, this.sent.size);
+  }
+
+  /** Resolve the subqueries again, with what the store holds now (06 §8 rule 5). */
+  refresh(): void {
+    ({ read: this.read, includes: this.includes } = this.prepare());
+  }
+
+  /** Does a record that just arrived match? */
+  matches(e: AnkhRecord): boolean {
+    return this.store.admitsLive(e, this.read);
+  }
+
+  /** Should a record that just arrived be pushed for this query (14 §3.1)? Throws as `arrive` does. */
+  pushes(e: AnkhRecord): boolean {
+    this.store.checkReaders(this.query, this.viewer, this.asked);
+    return this.matches(e) && this.store.isNews(e, this.read);
+  }
+
+  /** What to send of the records stored, up to `limit` of them. */
+  stored(limit: number): Message[] {
+    return limit === 0 ? [] : this.store.first(this.read, limit).flatMap((e) => this.record(e));
+  }
+
+  /**
+   * What to send of a record that just arrived: nothing, unless it matches, or
+   * an include finds it by a value selected before. Throws `auth-required`, to
+   * close the stream with, if the store has learned that a kind it names has
+   * readers, and it isn't authenticated (06 §12).
+   */
+  arrive(e: AnkhRecord): Message[] {
+    this.store.checkReaders(this.query, this.viewer, this.asked);
+    if (this.matches(e)) return this.record(e);
+    if (this.sent.has(e.id)) return [];
+    const i = this.includes.findIndex((x, n) => this.store.includesLive(e, x, this.known[n]!));
+    return i < 0 ? [] : [...this.before(e, i + 1), { event: 'included', data: project(e, this.includes[i]!.fields, this.store.metaOf) }];
+  }
+
+  private record(e: AnkhRecord): Message[] {
+    return [...this.before(e, 0), { event: 'record', data: project(e, this.query.fields, this.read.meta) }];
+  }
+
+  /** What the includes from the `first` on find for a record, and hadn't yet, which goes before it. */
+  private before(e: AnkhRecord, first: number): Message[] {
+    if (this.includes.length === 0) return [];
+    this.sent.add(e.id);
+    const unknown = (i: number, found: Scalar[]) => {
+      const vs = found.filter((v) => !this.known[i]!.has(v));
+      for (const v of vs.slice(0, this.limits.maxQueryValues)) this.known[i]!.add(v);
+      return vs;
+    };
+    const { found, over } = this.store.gather([e], this.includes, this.limits, this.sent, unknown, first);
+    const out: Message[] = found.map((f) => ({ event: 'included', data: project(f.record, f.fields, this.store.metaOf) }));
+    if (over) out.push({ event: 'incomplete', data: { id: e.id } });
+    return out;
+  }
+}
+
+/** The one kind a filter names at its top level, if it does. */
+function kindNamed(where: Filter): string | undefined {
+  const k = where.kind as string | { $eq?: string } | undefined;
+  return typeof k === 'string' ? k : k?.$eq;
+}
+
+/** Whether a role may delete others' records in a space (10 §4). */
+function moderates(role: SpaceRole | undefined): boolean {
+  return role === 'owner' || role === 'moderator';
 }

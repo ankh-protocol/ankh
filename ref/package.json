@@ -14,16 +14,22 @@
     "test": "node --test test/*.test.ts",
     "check": "tsc --noEmit",
     "vectors": "node scripts/gen-vectors.ts",
-    "measure": "node scripts/measure-compression.ts"
+    "schemas": "node scripts/gen-schemas.ts",
+    "measure": "node scripts/measure-compression.ts",
+    "measure:work": "node scripts/measure-work.ts"
   },
   "dependencies": {
+    "@noble/ciphers": "^2.5.0",
+    "@noble/curves": "^2.5.2",
     "@noble/hashes": "^2.5.0",
     "@noble/post-quantum": "^0.7.1",
     "@scure/base": "^2.4.0",
     "canonicalize": "^5.1.0"
   },
   "devDependencies": {
+    "@seriousme/openapi-schema-validator": "^2.12.0",
     "@types/node": "^26.6.11",
+    "ajv": "^8.20.0",
     "typescript": "^7.0.2"
   }
 }

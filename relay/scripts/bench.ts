@@ -1,0 +1,137 @@
+// Time what a relay does most, on a database of synthetic records:
+//   node scripts/bench.ts [records] [database]
+//
+// Records are stored with Store.put, which takes them as already validated, so
+// their signatures are placeholders: this measures storing and reading, not
+// checking signatures, which a relay does once per record.
+
+import { rmSync } from 'node:fs';
+import { performance } from 'node:perf_hooks';
+import {
+  definitionBytes,
+  rawCid,
+  cidOf,
+  kindOf,
+  POST_DEFINITION,
+  FOLLOW_DEFINITION,
+  REACTION_DEFINITION,
+  slotFrom,
+  Store,
+  timestamp,
+  uriOf,
+  type AnkhRecord,
+  type Definition,
+} from '../../ref/src/index.ts';
+import { makeIdentity, T0 } from '../../ref/test/helpers.ts';
+import { SqliteBackend } from '../src/sqlite.ts';
+
+const N = Number(process.argv[2] ?? 100_000);
+const path = process.argv[3] ?? '/tmp/opencode/ankh-bench.db';
+for (const suffix of ['', '-wal', '-shm']) rmSync(path + suffix, { force: true });
+
+const statement: Definition = (({ slot: _, ...post }) => ({ ...post, name: 'statement', storage: 'regular' }) as Definition)(POST_DEFINITION);
+const KIND = { statement: kindOf(statement), reaction: kindOf(REACTION_DEFINITION), follow: kindOf(FOLLOW_DEFINITION), post: kindOf(POST_DEFINITION) };
+
+const backend = new SqliteBackend(path);
+const store = new Store(() => T0 + 1e12, { backend, maxRead: { page: 5_000, set: 50_000 } });
+// Nothing here has a real key record, by which a store tells what signed a record, so every record passes `accept` (06 §7).
+store.accepts = () => true;
+const owner = makeIdentity('bench/owner');
+store.publish(owner.issue(0));
+for (const d of [statement]) {
+  const r = store.addDefinition(kindOf(d), definitionBytes(d));
+  if (!r.ok) throw new Error(`definition refused: ${JSON.stringify(r)}`);
+}
+
+// Identities: real did:keys aren't needed to store, only distinct strings in their form.
+const AUTHORS = 2_000;
+const authors = Array.from({ length: AUTHORS }, (_, i) => `did:key:uoC${String(i).padStart(44, 'x')}`);
+const KEY = rawCid(new Uint8Array(0));
+const SIG = 'A'.repeat(888);
+const WORDS = 'ankh nostr relay quantum lattice falcon signature chess go music film garden coffee rust typescript sqlite index query feed home'.split(' ');
+// mulberry32: deterministic, and even enough.
+let rng = 1;
+const random = () => {
+  rng = (rng + 0x6d2b79f5) | 0;
+  let x = Math.imul(rng ^ (rng >>> 15), 1 | rng);
+  x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+  return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+};
+const rand = (n: number) => Math.floor(random() * n);
+// Some authors post far more than others, as people do.
+const author = () => authors[Math.floor(AUTHORS * random() ** 3)]!;
+
+function make(fields: Omit<AnkhRecord, 'id' | 'sig' | 'key'>): AnkhRecord {
+  const f = { ...fields, key: KEY } as Record<string, unknown>;
+  return { id: cidOf(f), ...f, sig: SIG } as unknown as AnkhRecord;
+}
+
+let t = T0;
+const posts: AnkhRecord[] = [];
+const reactions = new Map<AnkhRecord, number>();
+const start = performance.now();
+backend.transaction(() => {
+  for (let i = 0; i < N; i++) {
+    t += 1_000;
+    const r = rand(100);
+    if (r < 70 || posts.length < 10) {
+      const words = Array.from({ length: 12 }, () => WORDS[rand(WORDS.length)]!);
+      const e = make({ author: author(), kind: KIND.statement, published: timestamp(t), body: { content: words.join(' '), topics: [...new Set(words.slice(0, 2))] } } as never);
+      posts.push(e);
+      store.put(e);
+    } else if (r < 95) {
+      const target = posts[posts.length - 1 - Math.floor(Math.min(posts.length, 500) * random() ** 4)]!;
+      reactions.set(target, (reactions.get(target) ?? 0) + 1);
+      const body = { subject: uriOf(target), reactions: ['❤️'] };
+      store.put(make({ author: author(), kind: KIND.reaction, published: timestamp(t), updated: timestamp(t), slot: slotFrom(REACTION_DEFINITION, { author: '', body })!, body } as never));
+    } else {
+      store.put(make({ author: author(), kind: KIND.follow, published: timestamp(t), updated: timestamp(t), slot: authors[rand(AUTHORS)]!, body: {} } as never));
+    }
+  }
+});
+const loaded = performance.now() - start;
+console.log(`stored ${N} records in ${(loaded / 1000).toFixed(1)} s: ${Math.round(N / (loaded / 1000))} a second`);
+
+// The heaviest poster, and someone who follows a few hundred people.
+const me = authors[0]!;
+backend.transaction(() => {
+  for (let i = 0; i < 300; i++) {
+    t += 1;
+    store.put(make({ author: me, kind: KIND.follow, published: timestamp(t), updated: timestamp(t), slot: authors[(i * 7) % AUTHORS]!, body: {} } as never));
+  }
+});
+const popular = [...reactions].sort((a, b) => b[1] - a[1])[0]![0];
+
+function time(name: string, f: () => unknown, runs = 20) {
+  f();
+  const t0 = performance.now();
+  let out: unknown;
+  for (let i = 0; i < runs; i++) out = f();
+  const ms = (performance.now() - t0) / runs;
+  const o = out as { records?: unknown[]; count?: number };
+  const n = o.records ? `${o.records.length} records` : `a count of ${o.count}`;
+  console.log(`${ms.toFixed(2).padStart(8)} ms  ${name} → ${n}`);
+}
+
+const follows = { $from: { kind: KIND.follow, author: me }, $select: 'slot' };
+time('a record by id', () => store.page({ where: { id: posts[1234]!.id }, versions: 'all' }));
+time('an author\'s statements, 20', () => store.page({ where: { author: authors[5]!, kind: KIND.statement }, limit: 20 }));
+time('the latest statements, 50', () => store.page({ where: { kind: KIND.statement }, limit: 50 }));
+time('a topic, 50', () => store.page({ where: { kind: KIND.statement, 'body.topics': 'quantum' }, limit: 50 }));
+time('two topics at once, 50', () => store.page({ where: { kind: KIND.statement, 'body.topics': { $all: ['quantum', 'chess'] } }, limit: 50 }));
+time('a home feed: a join on 300 follows, 50', () => store.page({ where: { kind: KIND.statement, author: { $in: follows } }, limit: 50 }));
+time('the reactions to a post', () => store.page({ where: { kind: KIND.reaction, 'body.subject': uriOf(popular) } }));
+time('count the reactions to a post, with registers', () => store.tally({ where: { kind: KIND.reaction, 'body.subject': uriOf(popular) } }));
+time('count an author\'s statements', () => store.tally({ where: { kind: KIND.statement, author: authors[1]! } }), 5);
+time('full text, 20', () => store.page({ where: { $text: 'lattice falcon' }, limit: 20 }), 5);
+time('full text, best first, 20', () => store.page({ where: { kind: KIND.statement, $text: 'lattice falcon coffee' }, sort: { 'meta.score': -1 }, limit: 20 }), 5);
+time('statements without a topic: read in order, checked one by one, 50', () => store.page({ where: { kind: KIND.statement, 'body.topics': { $nin: ['ankh', 'nostr', 'relay'] } }, limit: 50 }));
+time('records with more than 600 bytes, 50', () => store.page({ where: { kind: KIND.statement, 'meta.bytes': { $gt: 1_250 } }, limit: 50 }));
+time('statements since halfway, in the order they arrived, 100', () => store.page({ where: { kind: KIND.statement, 'meta.seq': { $gt: (T0 + 1e12) * 1_000 + N / 2 } }, sort: { 'meta.seq': 1 }, limit: 100 }));
+let after: string | undefined;
+time('the next page of the latest statements, 100 deep', () => {
+  const p = store.page({ where: { kind: KIND.statement }, limit: 100 }, after ? { after } : {});
+  after = p.next;
+  return p;
+});
+backend.close();

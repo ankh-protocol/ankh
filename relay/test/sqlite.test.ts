@@ -1,0 +1,293 @@
+// The SQLite backend answers every query as the reference's memory backend
+// does: the same records, in the same order, page by page.
+
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { createNobodyRecord, currentOf, DELETION_KIND, formatAddress, KEY_KIND, MemoryBackend, Store, timestamp, STANDARD_DEFINITIONS, WRAP_KIND, type AnkhRecord } from '../../ref/src/index.ts';
+import { at, DEFINITIONS, teach, K, makeIdentity, record, T0, text, type TestIdentity, reacting } from '../../ref/test/helpers.ts';
+import { SqliteBackend } from '../src/sqlite.ts';
+
+const people = ['a', 'b', 'c', 'd'].map((n) => makeIdentity(`sqlite/${n}`));
+const NOW = T0 + 100_000_000;
+const TOPICS = ['ankh', 'nostr', 'quantum', 'chess', 'go'];
+
+/** The same records, published to a store on each backend in the same order. */
+function world(): { mem: Store; sql: Store; records: AnkhRecord[] } {
+  const mem = new Store(() => NOW, { backend: new MemoryBackend() });
+  const sql = new Store(() => NOW, { backend: new SqliteBackend(':memory:'), maxRead: { page: 25, set: 100_000 } });
+  const records: AnkhRecord[] = [];
+  const publish = (e: AnkhRecord) => {
+    const a = mem.publish(e);
+    const b = sql.publish(e);
+    assert.deepEqual(b, a, JSON.stringify(e.body));
+    records.push(e);
+  };
+  for (const p of people) publish(p.issue(0));
+  for (const d of [...Object.values(STANDARD_DEFINITIONS), ...Object.values(DEFINITIONS)]) assert.deepEqual(teach(sql, d), teach(mem, d));
+  let ms = 0;
+  // Times repeat, so that ties are broken by id.
+  const at = () => 1_000 * Math.floor((ms += 700) / 1_000);
+  const pick = <T>(xs: T[], i: number) => xs[i % xs.length]!;
+  for (let i = 0; i < 60; i++) {
+    const who = pick(people, i * 7);
+    publish(record(who, { at: at(), body: text(`statement ${i} about ${pick(TOPICS, i)} and ${pick(TOPICS, i * 3)}`, { topics: [...new Set([pick(TOPICS, i), pick(TOPICS, i * 3)])] }) }));
+  }
+  const articles: AnkhRecord[] = [];
+  for (let i = 0; i < 12; i++) {
+    const who = pick(people, i);
+    const t1 = at();
+    const v1 = record(who, { slot: `article-${i}`, at: t1, body: { title: `Title ${i} on ${pick(TOPICS, i)}`, topics: [pick(TOPICS, i)], content: `Body ${i}`, image: { url: `https://example.com/${i}.png`, width: 100 * i } } });
+    publish(v1);
+    articles.push(v1);
+    if (i % 3 === 0) publish(record(who, { slot: `article-${i}`, at: at(), prev: v1, body: { title: `Title ${i}, edited`, topics: [pick(TOPICS, i + 1)] } }));
+    if (i % 4 === 0) publish(record(who, { slot: `article-${i}`, at: at(), prev: v1, body: { title: `Title ${i}, edited elsewhere` } }));
+    // An edit that arrives last but is dated before the others: an old version as soon as it's stored.
+    if (i % 6 === 0) publish(record(who, { slot: `article-${i}`, at: t1 + 1, prev: v1, body: { title: `Title ${i}, edited on a slow clock` } }));
+    // An edit without prev, by a client that didn't look.
+    if (i % 5 === 0) publish(record(who, { slot: `article-${i}`, at: at(), published: t1, body: { title: `Title ${i}, edited blind` } }));
+  }
+  // Listings, priced with ties, some without a price.
+  for (let i = 0; i < 40; i++) {
+    const who = pick(people, i * 3);
+    publish(record(who, { kind: K.listing, slot: `listing-${i}`, at: at(), body: { title: `Listing ${i}`, ...(i % 9 === 0 ? {} : { price: (i % 7) * 100 }) } }));
+  }
+  for (let i = 0; i < 30; i++) {
+    const who = pick(people, i * 5 + 1);
+    const target = pick(articles, i * 7);
+    publish(record(who, { ...reacting(formatAddress(target.author, K.article, target.slot!), pick(['👍', '👎', '🔥'], i)), at: at() }));
+  }
+  for (let i = 0; i < 6; i++) publish(record(people[0]!, { kind: K.follow, slot: pick(people, i + 1).identity, at: at(), body: {} }));
+  // Delete some statements and an article.
+  const own = records.filter((e) => e.kind === K.statement && e.author === people[1]!.identity).slice(0, 3);
+  publish(record(people[1]!, { kind: DELETION_KIND, at: at(), body: { ids: own.map((e) => e.id) } }));
+  const art = articles.find((e) => e.author === people[2]!.identity)!;
+  publish(record(people[2]!, { kind: DELETION_KIND, at: at(), body: { addresses: [formatAddress(art.author, K.article, art.slot!)] } }));
+  return { mem, sql, records };
+}
+
+const QUERIES: unknown[] = [
+  { where: {} },
+  { where: { kind: K.statement } },
+  { where: { kind: K.statement }, sort: { published: 1 } },
+  { where: { kind: { $in: [K.statement, K.article] } }, sort: { updated: -1 } },
+  { where: { author: people[0]!.identity, kind: K.statement } },
+  { where: { author: { $in: [people[0]!.identity, people[2]!.identity] }, kind: { $in: [K.statement, K.reaction] } } },
+  // In the order they arrived, each numbered one more than the last, as the clock stands still.
+  { where: {}, sort: { 'meta.seq': 1 } },
+  { where: {}, sort: { 'meta.seq': -1 }, versions: 'all' },
+  { where: { kind: K.article }, sort: { 'meta.seq': 1 } },
+  { where: { author: { $in: [people[0]!.identity, people[2]!.identity] } }, sort: { 'meta.seq': -1 } },
+  { where: { 'body.topics': { $in: ['chess', 'go'] } }, sort: { 'meta.seq': 1 } },
+  { where: { 'body.topics': 'go', 'meta.seq': { $gt: NOW * 1_000 + 30 } }, sort: { 'meta.seq': 1 } },
+  { where: { kind: K.statement, 'meta.seq': { $gte: NOW * 1_000 + 20, $lt: NOW * 1_000 + 50 } }, sort: { 'meta.seq': -1 } },
+  { where: { 'meta.seq': { $gt: NOW * 1_000 + 20, $lte: NOW * 1_000 + 50 } } },
+  { where: { 'meta.seq': { $gt: NOW * 1_000 + 1_000 } }, sort: { 'meta.seq': 1 } },
+  // By the clock, which is no order: checked one by one.
+  { where: { kind: K.statement, 'meta.received': { $gte: timestamp(NOW) } } },
+  { where: { 'meta.received': { $gt: timestamp(NOW) } } },
+  { where: { 'meta.seq': NOW * 1_000 + 20 } },
+  { where: { 'body.topics': 'quantum' } },
+  { where: { 'body.topics': { $in: ['chess', 'go'] } } },
+  { where: { 'body.topics': { $all: ['ankh', 'quantum'] } } },
+  { where: { 'body.topics': { $nin: ['ankh'] }, kind: K.statement } },
+  { where: { kind: K.article, 'body.image.width': { $gte: 300, $lt: 900 } } },
+  { where: { 'body.topics': { $gt: 'b', $lt: 'p' } } },
+  { where: { $and: [{ 'body.topics': { $gt: 'b' } }, { 'body.topics': { $lt: 'p' } }] } },
+  { where: { kind: K.article, 'body.image.width': { $exists: false } } },
+  { where: { kind: K.article }, versions: 'all' },
+  { where: { kind: K.article }, versions: 'all', sort: { updated: 1 } },
+  { where: { kind: K.listing }, sort: { 'body.price': 1 } },
+  // Nothing to look up: read in the order of the sorted path.
+  { where: {}, sort: { 'body.price': 1 } },
+  { where: { 'meta.bytes': { $lte: 100_000 } }, sort: { 'body.price': -1 } },
+  { where: {}, sort: { 'body.price': -1 }, versions: 'all' },
+  { where: { kind: { $in: [K.listing, K.article] } }, sort: { 'body.price': -1 } },
+  { where: { kind: K.listing, 'body.price': { $gte: 200, $lte: 400 } }, sort: { 'body.price': -1 } },
+  { where: { author: people[0]!.identity, kind: K.listing }, sort: { 'body.price': 1 } },
+  { where: { kind: K.article }, sort: { 'body.image.width': -1 } },
+  { where: { kind: K.article, 'body.title': { $prefix: 'tit' } } },
+  { where: { $text: 'statement quantum' } },
+  { where: { $text: 'statement -chess' }, sort: { 'meta.score': -1 } },
+  { where: { $text: '"about ankh"' } },
+  { where: { kind: K.reaction, 'body.subject': formatAddress(people[0]!.identity, K.article, 'article-0') } },
+  { where: { kind: K.reaction, 'body.reactions': '🔥' } },
+  { where: { 'meta.uri': { $in: { $from: { kind: K.reaction, author: people[1]!.identity }, $select: 'body.subject' } } } },
+  { where: { kind: K.statement, author: { $in: { $from: { kind: K.follow, author: people[0]!.identity }, $select: 'slot' } } } },
+  { where: { kind: K.statement, $or: [{ author: people[3]!.identity }, { 'body.topics': 'go' }] } },
+  { where: { $nor: [{ kind: K.statement }, { kind: K.reaction }] } },
+  { where: { kind: K.statement, published: { $gte: new Date(T0 + 10_000).toISOString(), $lt: new Date(T0 + 30_000).toISOString() } } },
+  { where: { kind: K.statement, 'meta.bytes': { $lte: 2_000 } } },
+  { where: { slot: { $exists: true }, kind: { $ne: K.reaction } } },
+  { where: { prev: { $exists: true } }, versions: 'all' },
+  { where: { 'meta.uri': { $in: { $from: { author: people[1]!.identity }, $select: 'meta.uri' } } } },
+  { where: { kind: K.article, 'meta.uri': { $in: { $from: { kind: K.reaction }, $select: 'body.subject' } } }, versions: 'all' },
+  // Naming kinds, so SQL alone counts them: regular and addressable records' URIs, and none.
+  { where: { kind: { $in: [K.statement, K.article] }, 'meta.uri': { $in: { $from: { author: people[1]!.identity }, $select: 'meta.uri' } } } },
+  { where: { kind: K.statement, 'meta.uri': { $in: [] } } },
+];
+
+test('every query: the same records in the same order, and the same pages', () => {
+  const { mem, sql, records } = world();
+  const statement = records.find((e) => e.kind === K.statement && e.author === people[0]!.identity)!;
+  const uri = (author: string) => ({ where: { kind: K.statement, 'meta.uri': `ankh:${author}/${statement.id}` } });
+  assert.equal(sql.count(uri(people[0]!.identity)), 1);
+  assert.equal(sql.count(uri(people[1]!.identity)), 0);
+  for (const q of [...QUERIES, uri(people[0]!.identity), uri(people[1]!.identity)]) {
+    const name = JSON.stringify(q);
+    const expected = mem.query(q).map((e) => e.id);
+    for (const limit of [undefined, 1, 7]) {
+      const seen: string[] = [];
+      let after: string | undefined;
+      for (let i = 0; i < 500; i++) {
+        const page = sql.page(limit === undefined ? q : { ...(q as object), limit }, after === undefined ? {} : { after });
+        seen.push(...page.records.map((e) => e.id));
+        if (!page.next) break;
+        after = page.next;
+      }
+      // How well a record matches a search is each relay's judgment (06 §3): SQLite ranks by BM25, so best-first orders may differ.
+      const ranked = name.includes('meta.score');
+      assert.deepEqual(ranked ? [...seen].sort() : seen, ranked ? [...expected].sort() : expected, `${name}, pages of ${limit ?? 'any size'}`);
+    }
+    if (!('sort' in (q as object)) && !(JSON.stringify(q).includes('$text'))) {
+      const cq = { where: (q as { where: unknown }).where, ...((q as { versions?: string }).versions ? { versions: (q as { versions: string }).versions } : {}) };
+      assert.deepEqual(sql.tally(cq), mem.tally(cq), `count ${name}`);
+    }
+  }
+});
+
+test('a big log is read in order of arrival from any point, past what a small set would hold', () => {
+  const sql = new Store(() => NOW, { backend: new SqliteBackend(':memory:'), maxRead: { page: 100, set: 100 } });
+  teach(sql, DEFINITIONS.statement);
+  const key = people[0]!.issue(0);
+  sql.put(key);
+  const took = [key.id];
+  for (let i = 0; i < 2_500; i++) {
+    // Its signature is a stand-in, as put takes records as already validated.
+    const e = record(people[0]!, { at: 5_000 - i, body: text(`${i}`, { topics: ['log'] }), signer: { ...people[0]!.signing(0), sign: () => 'AA' } });
+    assert.deepEqual(sql.put(e), { ok: true });
+    took.push(e.id);
+  }
+  for (const where of [{ kind: K.statement, 'body.topics': 'log' }, {}]) {
+    for (const [dir, from] of [[1, '$gt'], [-1, '$lt']] as const) {
+      const q = { where: { ...where, 'meta.seq': { [from]: NOW * 1_000 + 1_200 } }, sort: { 'meta.seq': dir }, limit: 60 };
+      const seen: string[] = [];
+      for (let after: string | undefined; ; ) {
+        const page = sql.page(q, after === undefined ? {} : { after });
+        seen.push(...page.records.map((e) => e.id));
+        if (!page.next) break;
+        after = page.next;
+      }
+      const expected = dir === 1 ? took.slice(1_201) : took.slice(0, 1_200).reverse();
+      assert.deepEqual(seen, 'kind' in where ? expected.filter((id) => id !== key.id) : expected);
+    }
+  }
+});
+
+test('a database keeps the last meta.seq it gave, though its record is gone and the clock is behind (01 §4.2)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ankh-sqlite-'));
+  try {
+    const path = join(dir, 'relay.db');
+    const first = new SqliteBackend(path);
+    const a = record(people[0]!, { at: 1, body: text('first') });
+    new Store(() => NOW, { backend: first }).put(a);
+    first.delete(a.id);
+    first.close();
+    const again = new SqliteBackend(path);
+    const b = record(people[0]!, { at: 2, body: text('second') });
+    new Store(() => NOW - 5_000, { backend: again }).put(b);
+    assert.deepEqual({ ...again.arrival(b.id) }, { seq: NOW * 1_000 + 1, received: timestamp(NOW - 5_000) });
+    again.close();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('includes find the same records, in the same order (06 §9)', () => {
+  const { mem, sql } = world();
+  const include = [
+    { where: { 'meta.uri': { $in: { $select: 'body.subject' } } } },
+    { where: { 'meta.uri': { $in: { $select: 'body.subject' } } }, versions: 'all' },
+    { where: { kind: K.reaction, author: people[2]!.identity, 'body.subject': { $in: { $select: 'body.subject' } } } },
+    { where: { kind: K.follow, author: people[0]!.identity, slot: { $in: { $select: 'author' } } } },
+    { where: { kind: KEY_KIND, slot: { $in: { $select: 'key' } } } },
+  ];
+  for (const x of [include, include.toReversed(), include.slice(1)]) {
+    const q = { where: { kind: K.reaction }, include: x };
+    const [a, b] = [mem.page(q), sql.page(q, { limit: 1_000 })];
+    assert.ok(a.included!.length > 10);
+    assert.deepEqual(b.included, mem.page({ ...q, limit: b.records.length }).included);
+  }
+});
+
+test('a page that reads its limit of records without finding enough ends short, with a cursor', () => {
+  const { sql, mem } = world();
+  // The rarest topic among statements: few match, and reading by time finds them slowly.
+  const q = { where: { kind: K.statement, $or: [{ author: people[3]!.identity, 'body.topics': 'go' }] }, limit: 50 };
+  const first = sql.page(q);
+  assert.ok(first.next !== undefined, 'more to read');
+  const all: string[] = [...first.records.map((e) => e.id)];
+  for (let after: string | undefined = first.next; after; ) {
+    const p = sql.page(q, { after });
+    all.push(...p.records.map((e) => e.id));
+    after = p.next;
+  }
+  assert.deepEqual(all, mem.query(q).map((e) => e.id));
+});
+
+test('a deleted address can\'t come back, and the current version is kept as versions arrive and go', () => {
+  const { sql, mem } = world();
+  for (const s of [mem, sql]) {
+    const current = s.query({ where: { kind: K.article, slot: 'article-0' } });
+    const all = s.query({ where: { kind: K.article, slot: 'article-0' }, versions: 'all' });
+    assert.equal(all.length, 5);
+    // The blind edit and the one from elsewhere are dated alike, so the one with the lower id is current (04 §3).
+    assert.deepEqual(current.map((e) => e.id), [currentOf(all, undefined)!.id], 'the latest updated, though another arrived after it');
+    assert.ok(['Title 0, edited blind', 'Title 0, edited elsewhere'].includes(current[0]!.body.title as string));
+  }
+  // A version dated before the current one, arriving last, doesn't become current.
+  const who0: TestIdentity = people[0]!;
+  const late = record(who0, { slot: 'order', at: 40_000_002, body: { title: 'late' } });
+  const early = record(who0, { slot: 'order', at: 40_000_001, published: 40_000_000, body: { title: 'early' } });
+  for (const s of [mem, sql]) {
+    assert.deepEqual(s.publish(late), { ok: true });
+    assert.deepEqual(s.publish(early), { ok: true, current: late.id });
+    assert.deepEqual(s.query({ where: { slot: 'order' } }).map((e) => e.body.title), ['late']);
+  }
+  const who: TestIdentity = people[0]!;
+  const v1 = record(who, { slot: 'later', at: 50_000_000, body: { title: 'x' } });
+  const v2 = record(who, { slot: 'later', at: 50_000_001, prev: v1, body: { title: 'y' } });
+  for (const s of [mem, sql]) {
+    s.publish(v1);
+    s.publish(v2);
+    assert.deepEqual(s.query({ where: { slot: 'later' } }).map((e) => e.id), [v2.id]);
+    assert.deepEqual(s.query({ where: { slot: 'later' }, versions: 'all' }).map((e) => e.id), [v2.id, v1.id]);
+  }
+});
+
+test('naming an identity deletes all of their records, however many, and those they may delete, as the memory backend does (04 §5)', () => {
+  const { mem, sql, records } = world();
+  const who = people[0]!;
+  const extra: AnkhRecord[] = [];
+  // More than the backend reads at a time, many published at the same moment.
+  for (let i = 0; i < 300; i++) extra.push(record(who, { at: 60_000_000 + (i % 3), body: text(`one of many, ${i}`) }));
+  const wrap = createNobodyRecord({ kind: WRAP_KIND, published: at(60_000_000), body: { to: who.identity, kind: K.statement, key: who.issue(0).slot!, ciphertext: 'AAAA' } });
+  const vanish = record(who, { kind: DELETION_KIND, at: 60_000_002, body: { identities: [who.identity] } });
+  for (const s of [mem, sql]) {
+    // Stored without checking the signatures of each, which publish does elsewhere.
+    for (const e of [...extra, wrap]) assert.deepEqual(s.put(e), { ok: true });
+    assert.deepEqual(s.publish(vanish), { ok: true });
+    for (const e of [...extra, wrap, ...records.filter((x) => x.author === who.identity && x.kind !== KEY_KIND)]) assert.equal(s.get(e.id), undefined);
+    const again = s.put(extra[0]!);
+    assert.ok(!again.ok && again.code === 'deleted');
+    assert.deepEqual(s.query({ where: { author: who.identity } }).map((e) => e.id).sort(), [who.issue(0).id, vanish.id].sort());
+    assert.deepEqual(s.query({ where: { 'meta.deletes': who.identity } }).map((e) => e.id), [vanish.id]);
+    for (const e of records.filter((x) => x.kind === KEY_KIND)) assert.ok(s.get(e.id));
+  }
+  const left = (s: Store) => records.filter((e) => s.get(e.id) !== undefined).map((e) => e.id);
+  assert.deepEqual(left(sql), left(mem));
+  assert.ok(left(sql).length > people.length);
+  assert.equal(sql.count({ where: {} }), mem.count({ where: {} }));
+});

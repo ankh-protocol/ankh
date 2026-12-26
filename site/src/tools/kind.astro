@@ -1,0 +1,65 @@
+---
+// Checks a definition as it's written, and gives the kind it hashes to.
+
+const EXAMPLE = {
+  name: 'recipe',
+  storage: 'addressable',
+  slot: { type: 'string' },
+  body: {
+    type: 'object',
+    fields: {
+      title: { type: 'string', max: 200, index: ['text'] },
+      ingredients: { type: 'array', of: { type: 'string', max: 200 }, max: 100 },
+      minutes: { type: 'integer', index: ['sort'] },
+    },
+    required: ['title'],
+  },
+};
+---
+
+<section class="step">
+  <label class="field-name" for="definition">Definition</label>
+  <textarea id="definition" class="json" rows="20" spellcheck="false">{JSON.stringify(EXAMPLE, null, 2)}</textarea>
+  <p class="verdict" id="verdict" aria-live="polite"><strong></strong><span></span></p>
+  <p class="field-name">Its kind</p>
+  <output class="value" id="id"></output>
+  <details>
+    <summary>What’s hashed</summary>
+    <p>The definition in canonical form: its members in order, with no spaces. The kind is the SHA-256 of these bytes, as a CID.</p>
+    <pre id="canonical" class="wraps"></pre>
+  </details>
+</section>
+
+<script>
+  import { parse, ref, settle, tell } from '../scripts/ref';
+  import { onPage } from '../scripts/page';
+
+  onPage('[data-tool=kind]', () => {
+    const definition = document.getElementById('definition') as HTMLTextAreaElement;
+    const [verdict, id, canonical] = ['verdict', 'id', 'canonical'].map((x) => document.getElementById(x)!) as [HTMLElement, HTMLElement, HTMLElement];
+    let latest = 0;
+
+    const check = async () => {
+      const mine = ++latest;
+      try {
+        const k = await ref('kind', parse(definition.value, 'definition'));
+        if (mine !== latest) return;
+        canonical.textContent = k.canonical;
+        // What isn't a definition has a hash, but isn't a kind.
+        id.textContent = k.error ? 'None until it’s valid' : k.id;
+        if (k.error) tell(verdict, 'invalid', 'Not a definition yet.', k.error.replace(/^invalid: /, ''));
+        else {
+          const indexes = k.indexes!.length ? ` Relays index ${k.indexes!.join(', ')}.` : ' Relays index nothing in it.';
+          tell(verdict, 'valid', k.known ? `This is ${k.known}.` : 'A new kind.', (k.known ? 'The specification has it already.' : 'Nobody has to approve it.') + indexes);
+        }
+      } catch (e) {
+        if (mine !== latest) return;
+        id.textContent = 'None until it’s valid';
+        canonical.textContent = '';
+        tell(verdict, 'invalid', 'Not a definition yet.', (e as Error).message);
+      }
+    };
+    definition.addEventListener('input', settle(() => void check()));
+    void check();
+  });
+</script>

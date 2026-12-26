@@ -1,11 +1,15 @@
-// 05 §2.2–2.3 and §2.6: queries in MongoDB's filter syntax, subqueries, and counts.
+// 06: queries in a filter syntax modeled on MongoDB's,
+// `meta`, `fields`, subqueries, and counts.
 //
 // `checkQuery` validates a query as a relay would before running it.
-// `matches` tests one event against a filter whose subqueries have already
-// been replaced by the sets they produce (see Store.query).
+// `matches` tests one record against a filter whose subqueries have already
+// been replaced by the sets they produce (see Store.query), and `project`
+// shapes a record as `fields` asks (see Store.answer).
 
-import { fail, isObject, isTimestamp } from './codec.ts';
-import { FIELD_NAME, HEADER, modesOf, valuesAt, type Event, type IndexMode, type Value } from './event.ts';
+import { byteLength, CID_TYPES, fail, isObject, isTimestamp } from './codec.ts';
+import { deletedTargets, HEADER, MEMBERS, uriOf, valuesAt, type AnkhRecord, type Value } from './record.ts';
+import { FIELD_NAME, standardKinds, type Definition, type IndexMap, type IndexMode } from './kinds.ts';
+import { workOf } from './work.ts';
 
 export type Scalar = string | number | boolean;
 export type Filter = { [key: string]: unknown };
@@ -15,33 +19,161 @@ export interface Subquery {
   $select: string;
 }
 
+/** What a query sends of each record (06 §6): record paths, all 1 or all 0, and `meta` paths, 1. */
+export type Fields = Record<string, 0 | 1>;
+
 export interface Query {
   where: Filter;
   sort?: Record<string, 1 | -1>;
   limit?: number;
-  versions?: 'heads' | 'all';
+  versions?: 'current' | 'all';
+  fields?: Fields;
+  accept?: AcceptQuery;
+  /** Records to send with the ones it matches, found by values in them (06 §9). */
+  include?: Include[];
 }
 
-/** A relay's limits on queries (05 §2.4, §5). */
+/** `$in` a page's own values: a subquery without `$from` (06 §9). */
+export interface PageValues {
+  $select: string;
+}
+
+/** Records a query sends besides those it matches (06 §9): a filter with one condition `$in` a `PageValues`. */
+export interface Include {
+  where: Filter;
+  versions?: 'current' | 'all';
+  fields?: Fields;
+}
+
+/**
+ * What a client can check (06 §7): the DID methods, types of root and
+ * signing key, and types of CID of the records it can take. Members a later
+ * version adds are allowed, and ignored.
+ */
+export type AcceptQuery = Partial<Record<AcceptMember, string[]>> & Record<string, unknown>;
+
+/** The members of `accept` this version defines (06 §7). */
+export const ACCEPT_MEMBERS = ['did', 'root', 'alg', 'cid'] as const;
+export type AcceptMember = (typeof ACCEPT_MEMBERS)[number];
+
+/** What `accept` lets through, each member a set; values a relay doesn't know match nothing, as if dropped. */
+export type Accept = Readonly<Record<AcceptMember, ReadonlySet<string>>>;
+
+/**
+ * What this version defines, which a query without `accept`, or without one
+ * of its members, asks for (06 §7). Fixed: a later version that adds a form
+ * doesn't add it here.
+ */
+export const DEFAULT_ACCEPT: Readonly<Record<AcceptMember, readonly string[]>> = {
+  did: ['key'],
+  root: ['slhdsa-sha2-128s-pub'],
+  alg: ['falcon-512-pub'],
+  cid: CID_TYPES,
+};
+
+/** What a query's `accept` lets through, its absent members the defaults (06 §7). Assumes it passed checkQuery. */
+export function acceptOf(q: Pick<Query, 'accept'>): Accept {
+  const a = q.accept ?? {};
+  return Object.fromEntries(ACCEPT_MEMBERS.map((m) => [m, new Set((a[m] as string[] | undefined) ?? DEFAULT_ACCEPT[m])])) as unknown as Accept;
+}
+
+/** Validate `accept` (06 §7): an object whose members this version defines are arrays of strings, and whose others it ignores. */
+function checkAccept(a: unknown): void {
+  if (!isObject(a)) fail('invalid', 'accept is an object');
+  for (const m of ACCEPT_MEMBERS) {
+    if (!(m in a)) continue;
+    const v = a[m];
+    if (!Array.isArray(v) || !v.every((x) => typeof x === 'string')) fail('invalid', `accept: ${m} is an array of strings`);
+  }
+}
+
+/** What a relay knows about a record, by name, which queries reach as `meta.<name>` (01 §4). */
+export type Meta = Record<string, Scalar | string[]>;
+export type MetaType = 'integer' | 'string' | 'boolean' | 'timestamp';
+
+/**
+ * The `meta` fields this specification defines (01 §4), and their types.
+ * Every relay gives them all. `deletes` is an array of strings. A relay may
+ * give fields of its own besides (08 §1). What forms a record has is for `accept`, not `meta` (01 §4).
+ */
+export const CORE_META: Readonly<Record<string, MetaType>> = {
+  bytes: 'integer',
+  deletes: 'string',
+  received: 'timestamp',
+  score: 'integer',
+  seq: 'integer',
+  uri: 'string',
+  work: 'integer',
+};
+
+/** A relay's `meta` fields: those it gives, with their types. The reference store gives every core one. */
+export type MetaFields = Readonly<Record<string, MetaType>>;
+
+/** A `meta` value of a record, or undefined if it has none (what it deletes, for one that deletes nothing). */
+export type MetaOf = (e: AnkhRecord, name: string) => Scalar | string[] | undefined;
+
+/**
+ * The `meta` values read from the record alone: its URI, its size in bytes
+ * of canonical form, and its work; and from it and its kind's
+ * definition, `d`, what it deletes (01 §4). `seq`, `received` and `score`
+ * need the relay.
+ */
+export function recordMeta(e: AnkhRecord, name: string, d: Definition | undefined = standardKinds(e.kind)): Scalar | string[] | undefined {
+  switch (name) {
+    case 'deletes': {
+      const { ids, addresses, identities } = d ? deletedTargets(e, d) : { ids: [], addresses: [], identities: [] };
+      const all = [...ids, ...addresses, ...identities];
+      return all.length > 0 ? all : undefined;
+    }
+    case 'uri':
+      return uriOf(e);
+    case 'bytes':
+      return byteLength(e);
+    case 'work':
+      return workOf(e.id);
+  }
+  return undefined;
+}
+
+/** What a relay sends for a record (06 §6): the record, or with `fields`, what they ask for of it, with `meta`. */
+export type Answer = { id: string; meta?: Meta } & Record<string, unknown>;
+
+/** A relay's limits on queries (06 §13, 08 §1). */
 export interface QueryLimits {
+  /** Operators in all of a query's filters, a value compared by itself counting as one (08 §1.2). */
+  maxConditions: number;
   maxQueryValues: number;
   maxSubqueryDepth: number;
   maxSubqueries: number;
   maxSubqueryValues: number;
+  maxIncludes: number;
+  maxIncluded: number;
 }
 
 export const DEFAULT_LIMITS: QueryLimits = {
+  maxConditions: 100,
   maxQueryValues: 1_000,
   maxSubqueryDepth: 2,
   maxSubqueries: 4,
   maxSubqueryValues: 10_000,
+  maxIncludes: 8,
+  maxIncluded: 1_000,
 };
 
-/** The sort for relevance, with `$text` (05 §2.2). */
-export const SCORE = 'score';
-const TIMESTAMP_FIELDS = new Set(['published', 'updated', 'expires']);
+/** The sort for relevance, with `$text` (06 §3). */
+export const SCORE = 'meta.score';
+/** The sort for the order the relay stored records in (01 §4.2). */
+export const SEQ = 'meta.seq';
+const META = 'meta.';
+/** What a record deletes (01 §4.6): the one `meta` path with several values, and the one a filter on one record may use, as its kind fixes it (02 §5.17). */
+const DELETES = 'meta.deletes';
+const TIMESTAMP_FIELDS = new Set(['published', 'updated', 'expires', 'meta.received']);
+/** Members a filter can't name: `sig` and `nonce` aren't indexed (06 §13). */
+const UNINDEXED = new Set(['sig', 'nonce']);
 /** Members with one value, where `$all` could never match. `prev` is an array. */
-const SINGLE_VALUED = new Set(HEADER.filter((m) => m !== 'prev'));
+// Made on first use: kinds.ts checks filters with this module, so it may load before record.ts has finished.
+let singleValued: ReadonlySet<string> | undefined;
+const isSingleValued = (field: string) => (field.startsWith(META) && field !== DELETES) || (singleValued ??= new Set(HEADER.filter((m) => m !== 'prev'))).has(field);
 const LOGIC = new Set(['$and', '$or', '$nor']);
 const RANGE = new Set(['$gt', '$gte', '$lt', '$lte']);
 
@@ -53,23 +185,43 @@ export function isSubquery(x: unknown): x is Subquery {
   return isObject(x) && '$from' in x;
 }
 
-/** A field a filter can name: a header member or a body path (05 §2.2). */
-function checkPath(path: string, inElement: boolean): void {
+/** A `meta` path the relay gives (06 §2): `invalid` if it isn't a field name, `unsupported` if the relay doesn't give it. */
+function checkMeta(path: string, meta: MetaFields): void {
+  const name = path.slice(META.length);
+  if (!FIELD_NAME.test(name)) fail('invalid', `not a meta field: ${path}`);
+  if (!Object.hasOwn(meta, name)) fail('unsupported', `this relay doesn't give ${path}`);
+}
+
+/** A field a filter can name: a header member, a body path or a `meta` path (06 §2). */
+function checkPath(path: string, inElement: boolean, c: Pick<Check, 'meta' | 'standalone'>): void {
   if (inElement) {
     if (!path.split('.').every((s) => FIELD_NAME.test(s))) fail('invalid', `not a field path: ${path}`);
     return;
   }
-  if (HEADER.includes(path) && path !== 'sig') return;
+  if (HEADER.includes(path) && !UNINDEXED.has(path)) return;
+  if (path.startsWith(META)) {
+    if (c.standalone) {
+      if (path !== DELETES) fail('invalid', `${path}: a filter on one record has no meta but ${DELETES}, as the rest is the relay's`);
+      return;
+    }
+    if (path === SCORE) fail('invalid', `${path} is only sorted on and sent, with $text`);
+    checkMeta(path, c.meta);
+    return;
+  }
   const [first, ...rest] = path.split('.');
   if (first !== 'body' || rest.length === 0 || !rest.every((s) => FIELD_NAME.test(s))) {
-    fail('invalid', `unknown field ${path}: name a member of the event or a body path like body.topics`);
+    fail('invalid', `unknown field ${path}: name a member of the record, a body path like body.topics, or a meta path like meta.bytes`);
   }
 }
 
 interface Check {
   limits: QueryLimits;
+  meta: MetaFields;
   depth: number;
   subqueries: { count: number };
+  conditions: { count: number };
+  /** A filter on one record by itself (02 §5.17): no `$text`, `$prefix`, subqueries or `meta` but `meta.deletes`. */
+  standalone?: boolean;
 }
 
 function checkValue(field: string, op: string, v: unknown): void {
@@ -77,8 +229,14 @@ function checkValue(field: string, op: string, v: unknown): void {
   if (TIMESTAMP_FIELDS.has(field) && !isTimestamp(v)) fail('invalid', `${field}: compare it with a timestamp`);
 }
 
+/** Count an operator (08 §1.2). Filters nest only by operators, so this bounds how deep they go too. */
+function countCondition(c: Check): void {
+  if (++c.conditions.count > c.limits.maxConditions && !c.standalone) fail('unsupported', `more than ${c.limits.maxConditions} conditions`);
+}
+
 function checkOperators(field: string, ops: Record<string, unknown>, c: Check, inElement: boolean): void {
   for (const [op, v] of Object.entries(ops)) {
+    countCondition(c);
     switch (op) {
       case '$eq':
       case '$ne':
@@ -94,6 +252,7 @@ function checkOperators(field: string, ops: Record<string, unknown>, c: Check, i
       case '$in':
       case '$nin':
         if (isSubquery(v)) {
+          if (c.standalone) fail('invalid', `${field}: a filter on one record has no subqueries`);
           if (inElement) fail('invalid', `${field}: subqueries can't be used inside $elemMatch`);
           checkSubquery(v, c);
           break;
@@ -103,7 +262,7 @@ function checkOperators(field: string, ops: Record<string, unknown>, c: Check, i
         v.forEach((x) => checkValue(field, op, x));
         break;
       case '$all':
-        if (!inElement && SINGLE_VALUED.has(field)) fail('invalid', `${field} has one value, so $all could never match`);
+        if (!inElement && isSingleValued(field)) fail('invalid', `${field} has one value, so $all could never match`);
         if (!Array.isArray(v)) fail('invalid', `${field}: $all takes an array`);
         if (v.length > c.limits.maxQueryValues) fail('unsupported', `${field}: more than ${c.limits.maxQueryValues} values`);
         v.forEach((x) => checkValue(field, op, x));
@@ -123,10 +282,11 @@ function checkOperators(field: string, ops: Record<string, unknown>, c: Check, i
         else checkFilter(v, c, true);
         break;
       case '$prefix':
+        if (c.standalone) fail('invalid', `${field}: a filter on one record has no $prefix`);
         if (typeof v !== 'string' || words(v).length === 0) fail('invalid', `${field}: $prefix takes text`);
         break;
       case '$text':
-        fail('invalid', `${field}: $text searches the whole event, at the top level of where`);
+        fail('invalid', `${field}: $text searches the whole record, at the top level of where`);
       default:
         fail('invalid', `${field}: unknown operator ${op}`);
     }
@@ -137,24 +297,28 @@ function checkFilter(f: unknown, c: Check, inElement = false, top = false): void
   if (!isObject(f)) fail('invalid', 'a filter is an object');
   for (const [k, v] of Object.entries(f)) {
     if (LOGIC.has(k)) {
+      countCondition(c);
       if (!Array.isArray(v) || v.length === 0) fail('invalid', `${k} takes a non-empty array of filters`);
       v.forEach((x) => checkFilter(x, c, inElement));
       continue;
     }
     if (k === '$text') {
+      countCondition(c);
+      if (c.standalone) fail('invalid', 'a filter on one record has no $text');
       if (!top) fail('invalid', '$text goes at the top level of where, not in a subquery or $and, $or, $nor or $elemMatch');
       if (typeof v !== 'string') fail('invalid', '$text takes text');
       parseSearch(v);
       continue;
     }
     if (k.startsWith('$')) fail('invalid', `unknown operator ${k}`);
-    checkPath(k, inElement);
+    checkPath(k, inElement, c);
     if (isObject(v)) {
       if (Object.keys(v).length === 0 || !Object.keys(v).every((o) => o.startsWith('$'))) {
         fail('invalid', `${k}: a filter can't match a whole object; use operators or a dotted path`);
       }
       checkOperators(k, v, c, inElement);
     } else {
+      countCondition(c);
       checkValue(k, '$eq', v);
     }
   }
@@ -168,50 +332,191 @@ function checkSubquery(s: Subquery, c: Check): void {
   if (c.subqueries.count > c.limits.maxSubqueries) fail('unsupported', `more than ${c.limits.maxSubqueries} subqueries`);
   if (c.depth + 1 > c.limits.maxSubqueryDepth) fail('unsupported', `subqueries nested more than ${c.limits.maxSubqueryDepth} deep`);
   if (typeof s.$select !== 'string') fail('invalid', '$select names a field');
-  checkPath(s.$select, false);
+  checkPath(s.$select, false, c);
   checkFilter(s.$from, { ...c, depth: c.depth + 1 });
 }
 
-/** Validate a query (05 §2.2–2.3). Throws `invalid:` or `unsupported:` errors. */
-export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS): Query {
+/** The values of a record at a path that a subquery or an include selects, arrays by their elements (06 §8). */
+export function selected(e: AnkhRecord, path: string, meta: MetaOf = recordMeta): Scalar[] {
+  return leaves(valuesOf(e, path, false, meta)).filter(isScalar);
+}
+
+function isPageValues(x: unknown): x is PageValues {
+  return isObject(x) && '$select' in x && !('$from' in x);
+}
+
+/** An include taken apart (06 §9): the path it looks up, the one it selects, and its filter without that condition. */
+export interface Lookup {
+  path: string;
+  select: string;
+  where: Filter;
+}
+
+/** Take an include's filter apart. Throws `invalid:` unless exactly one condition, at its top level, is `$in` the page's values. */
+export function lookupOf(where: Filter): Lookup {
+  const found = Object.entries(where).filter(([, v]) => isObject(v) && isPageValues(v.$in));
+  if (found.length !== 1) fail('invalid', 'an include has one condition, at the top level of its where, that is $in the values its $select finds, with no $from');
+  const [path, ops] = found[0] as [string, { $in: PageValues } & Record<string, unknown>];
+  const { $in, ...others } = ops;
+  const { [path]: _, ...rest } = where;
+  return { path, select: $in.$select, where: Object.keys(others).length > 0 ? { ...rest, [path]: others } : rest };
+}
+
+/** The filter that looks up these values: the include's, with them in place of its `$select`. */
+export function lookupFilter(l: Lookup, values: Scalar[]): Filter {
+  return { ...l.where, [l.path]: { ...(l.where[l.path] as Record<string, unknown> | undefined), $in: values } };
+}
+
+/** Does a condition name one value: the value, or `$eq` with it? */
+function namesOne(v: unknown): boolean {
+  return typeof v === 'string' || (isObject(v) && typeof v.$eq === 'string');
+}
+
+/**
+ * Validate an include (06 §9). It's a lookup: each value finds at most one
+ * address, or one record. By `slot` alone, or by a body field, it does only in
+ * some kinds, which takes the kind's definition to tell, so the store checks
+ * that (`lookupProblem`).
+ */
+function checkInclude(x: unknown, c: Check): void {
+  if (!isObject(x) || !isObject(x.where)) fail('invalid', 'an include has a where');
+  for (const k of Object.keys(x)) if (!['where', 'versions', 'fields'].includes(k)) fail('invalid', `unknown member of an include ${k}`);
+  const l = lookupOf(x.where);
+  if (typeof l.select !== 'string' || Object.keys((x.where[l.path] as { $in: object }).$in).length !== 1) fail('invalid', 'an include selects one field, with nothing else beside $select');
+  checkPath(l.select, false, c);
+  checkFilter(lookupFilter(l, []), c);
+  if (l.path === 'author' || l.path === 'slot' || l.path.startsWith('body.')) {
+    const one = l.path === 'author' ? ['kind', 'slot'] : l.path === 'slot' ? ['kind'] : ['kind', 'author'];
+    for (const k of one) if (!namesOne(l.where[k])) fail('invalid', `an include that looks up ${l.path} names one ${k}`);
+    if ('space' in l.where && !namesOne(l.where.space)) fail('invalid', `an include that looks up ${l.path} names one space, or none`);
+  } else if (!['id', 'meta.uri'].includes(l.path)) {
+    fail('invalid', `an include looks up id, meta.uri, author, slot or a body field, not ${l.path}`);
+  }
+  if ('versions' in x && x.versions !== 'current' && x.versions !== 'all') fail('invalid', 'versions is "current" or "all"');
+  if ('fields' in x) checkFields(x.fields, x.where, c.meta);
+}
+
+/**
+ * Why a value may find more than one address of the kind an include names
+ * (06 §9), or undefined if it finds one at most. With no one author named, a
+ * slot must be made `from` its author. A body field must hold one value, and
+ * the slot be made from it, and from nothing else the filter leaves open.
+ */
+export function lookupProblem(l: Lookup, d: Definition): string | undefined {
+  const from = d.slot?.from ?? [];
+  if (l.path === 'slot' && !namesOne(l.where.author) && !from.includes('author')) {
+    return `an include that looks up slot names one author, unless its kind's slots are made from theirs, and ${d.name}'s aren't`;
+  }
+  if (l.path.startsWith('body.')) {
+    const alone = from.includes(l.path) && from.every((p) => p === l.path || p === 'author' || p === 'space');
+    if (!alone || ['array', 'union'].includes(d.body.fields[l.path.slice('body.'.length)]!.type)) {
+      return `an include looks up a body field only in a kind whose slots are made from it alone, and ${d.name}'s aren't made so from ${l.path}`;
+    }
+  }
+  return undefined;
+}
+
+/** A record path `fields` may name: any member, or a body path (06 §2). */
+function checkRecordPath(path: string): void {
+  const [first, ...rest] = path.split('.');
+  if (!MEMBERS.includes(first!) || (rest.length > 0 && (first !== 'body' || !rest.every((s) => FIELD_NAME.test(s))))) {
+    fail('invalid', `fields: unknown path ${path}: name a member of the record, a body path like body.title, or a meta path like meta.bytes`);
+  }
+}
+
+/**
+ * Validate `fields` (06 §6): record paths all `1`, to send only them, or all
+ * `0`, to send all but them; `id` always sent; `meta` paths `1`, to attach the
+ * values, whichever the record paths do.
+ */
+function checkFields(fields: unknown, where: Filter, meta: MetaFields): void {
+  if (!isObject(fields) || Object.keys(fields).length === 0) fail('invalid', 'fields names at least one path');
+  const modes = new Set<unknown>();
+  const paths = Object.keys(fields);
+  for (const [path, v] of Object.entries(fields)) {
+    if (v !== 0 && v !== 1) fail('invalid', `fields: ${path} is 1 (send it) or 0 (leave it out)`);
+    if (path.startsWith(META)) {
+      checkMeta(path, meta);
+      if (v !== 1) fail('invalid', `fields: ${path} is 1: meta is only sent when asked for`);
+      if (path === SCORE && !('$text' in where)) fail('invalid', `fields: ${path} needs $text`);
+      continue;
+    }
+    checkRecordPath(path);
+    if (path === 'id' && v !== 1) fail('invalid', 'fields: id is always sent');
+    modes.add(v);
+  }
+  if (modes.size > 1) fail('invalid', 'fields: record paths are all 1, to send only them, or all 0, to send all but them');
+  for (const a of paths) {
+    for (const b of paths) if (b.startsWith(`${a}.`)) fail('invalid', `fields: ${a} and ${b} overlap`);
+  }
+}
+
+/**
+ * Validate a query (06). Throws `invalid:` or `unsupported:` errors.
+ * `meta` is the `meta` fields the relay gives (08 §1).
+ */
+export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, meta: MetaFields = CORE_META): Query {
   if (!isObject(q)) fail('invalid', 'a query is an object');
   for (const k of Object.keys(q)) {
-    if (!['where', 'sort', 'limit', 'versions'].includes(k)) fail('invalid', `unknown query member ${k}`);
+    if (!['where', 'sort', 'limit', 'versions', 'fields', 'accept', 'include'].includes(k)) fail('invalid', `unknown query member ${k}`);
   }
-  checkFilter(q.where, { limits, depth: 0, subqueries: { count: 0 } }, false, true);
+  if ('accept' in q) checkAccept(q.accept);
+  const c: Check = { limits, meta, depth: 0, subqueries: { count: 0 }, conditions: { count: 0 } };
+  checkFilter(q.where, c, false, true);
   if ('sort' in q) {
     if (!isObject(q.sort) || Object.keys(q.sort).length !== 1) fail('invalid', 'sort names one field');
     const [[field, dir]] = Object.entries(q.sort) as [[string, unknown]];
     if (field === SCORE) {
-      if (!isObject(q.where) || !('$text' in q.where)) fail('invalid', 'sort by score needs $text');
-      if (dir !== -1) fail('invalid', 'score sorts -1: best matches first');
+      if (!('$text' in (q.where as Filter))) fail('invalid', `sort by ${SCORE} needs $text`);
+      if (dir !== -1) fail('invalid', `${SCORE} sorts -1: best matches first`);
     } else {
-      checkPath(field, false);
+      // Only what can be read in order: the times, the order of arrival, and body paths kinds index `sort` (06 §2).
+      if (field !== 'published' && field !== 'updated' && field !== SEQ && !field.startsWith('body.')) {
+        fail('invalid', `sort is by published, updated, ${SEQ}, a body path, or ${SCORE} with $text, not ${field}`);
+      }
+      checkPath(field, false, { meta });
       if (dir !== 1 && dir !== -1) fail('invalid', 'sort is 1 (ascending) or -1 (descending)');
     }
   }
   if ('limit' in q && (!Number.isSafeInteger(q.limit) || (q.limit as number) < 0)) fail('invalid', 'limit is a whole number');
-  if ('versions' in q && q.versions !== 'heads' && q.versions !== 'all') fail('invalid', 'versions is "heads" or "all"');
+  if ('versions' in q && q.versions !== 'current' && q.versions !== 'all') fail('invalid', 'versions is "current" or "all"');
+  if ('fields' in q) checkFields(q.fields, q.where as Filter, meta);
+  if ('include' in q) {
+    if (!Array.isArray(q.include) || q.include.length === 0) fail('invalid', 'include is an array of at least one include');
+    if (q.include.length > limits.maxIncludes) fail('unsupported', `more than ${limits.maxIncludes} includes`);
+    for (const x of q.include) checkInclude(x, c);
+  }
   return q as unknown as Query;
 }
 
-/** A query for `/count` (05 §2.6): `where` and `versions`, with no `sort` or `limit`. */
-export type CountQuery = Pick<Query, 'where' | 'versions'>;
+/**
+ * Validate a filter on one record by itself (02 §5.17), as a key record's
+ * `allow` is (03 §4.1): a query's `where` without `$text`, `$prefix`,
+ * subqueries or `meta` but `meta.deletes`, which a verifier decides from the
+ * record and its kind's definition. Throws `invalid:`.
+ */
+export function checkRecordFilter(f: unknown): Filter {
+  checkFilter(f, { limits: DEFAULT_LIMITS, meta: {}, depth: 0, subqueries: { count: 0 }, conditions: { count: 0 }, standalone: true }, false, true);
+  return f as Filter;
+}
 
-/** Validate a count query (05 §2.6). Throws `invalid:` or `unsupported:` errors. */
-export function checkCountQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS): CountQuery {
+/** A query for `/count` (06 §11): `where`, `versions` and `accept`, with no `sort`, `limit`, `fields` or `include`. */
+export type CountQuery = Pick<Query, 'where' | 'versions' | 'accept'>;
+
+/** Validate a count query (06 §11). Throws `invalid:` or `unsupported:` errors. */
+export function checkCountQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, meta: MetaFields = CORE_META): CountQuery {
   if (isObject(q)) {
-    for (const k of ['sort', 'limit']) if (k in q) fail('invalid', `a count has no ${k}`);
+    for (const k of ['sort', 'limit', 'fields', 'include']) if (k in q) fail('invalid', `a count has no ${k}`);
   }
-  return checkQuery(q, limits);
+  return checkQuery(q, limits, meta);
 }
 
 // ---------------------------------------------------------------------------
 // Matching
 //
-// A condition on a body path is decided only for events that index the path
-// in the mode it needs (05 §2.2). For other events it is unknown, as SQL's
-// NULL is, and an event matches only when the whole filter is true.
+// A condition on a body path is decided only for records that index the path
+// in the mode it needs (06 §1). For other records it is unknown, as SQL's
+// NULL is, and a record matches only when the whole filter is true.
 
 type Doc = Record<string, unknown>;
 /** true, false, or unknown. */
@@ -237,14 +542,21 @@ function or(parts: Iterable<Tri>): Tri {
 
 const not = (p: Tri): Tri => (p === undefined ? undefined : !p);
 
-/** The values a field has in an event: a header member, or a body path. */
-export function valuesOf(e: Event | Doc, path: string, inElement = false): unknown[] {
+/** The values a field has in a record: a header member, a body path, or a `meta` value. */
+export function valuesOf(e: AnkhRecord | Doc, path: string, inElement = false, metaOf: MetaOf = recordMeta): unknown[] {
   if (inElement) return valuesAt(e, path);
-  if (!path.includes('.')) return path in e ? [(e as Doc)[path]] : [];
+  if (path.startsWith(META)) {
+    const v = metaOf(e as AnkhRecord, path.slice(META.length));
+    return v === undefined ? [] : [v];
+  }
+  // A regular record has no `updated`: conditions and sorts on it use its `published` (06 §2).
+  if (path === 'updated' && !('updated' in e) && 'published' in e) return [(e as Doc).published];
+  // A null member, a record by nobody's key and sig, is absent (06 §2.2).
+  if (!path.includes('.')) return path in e && (e as Doc)[path] !== null ? [(e as Doc)[path]] : [];
   return valuesAt(e, path);
 }
 
-/** Values compared by a condition: arrays stand for their elements (05 §2.2). */
+/** Values compared by a condition: arrays stand for their elements (06 §2). */
 function leaves(values: unknown[]): unknown[] {
   return values.flatMap((v) => (Array.isArray(v) ? v : [v]));
 }
@@ -267,32 +579,38 @@ function compare(a: unknown, b: Scalar): number | undefined {
 }
 
 /** Words for $text and $prefix: lowercase runs of letters and digits. */
-function words(s: string): string[] {
+export function words(s: string): string[] {
   return s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 }
 
-/** Does an event index a body path (without `body.`) in a mode? */
-export function indexes(e: Pick<Event, 'index'>, path: string, mode: IndexMode): boolean {
-  return modesOf(e.index, path).includes(mode);
+/**
+ * The body paths a record's kind indexes, with their modes, as far as the
+ * store indexes them (02 §7, 06 §13). Empty for a kind it doesn't know.
+ */
+export type IndexOf = (e: AnkhRecord) => IndexMap;
+
+/** Does a record's kind index a body path (without `body.`) in a mode? */
+export function indexes(index: IndexMap, path: string, mode: IndexMode): boolean {
+  return index.get(path)?.includes(mode) ?? false;
 }
 
-/** Does an event index anything at or under a body path? */
-function indexesUnder(e: Pick<Event, 'index'>, path: string): boolean {
-  return Object.keys(e.index ?? {}).some((p) => p === path || p.startsWith(`${path}.`));
+/** Does a record's kind index anything at or under a body path? */
+function indexesUnder(index: IndexMap, path: string): boolean {
+  return [...index.keys()].some((p) => p === path || p.startsWith(`${path}.`));
 }
 
-/** The strings at an event's `text` paths (04 §1.3). */
-function textOf(e: Event): string[] {
+/** The strings at a record's `text` paths (02 §7.2). */
+function textOf(e: AnkhRecord, index: IndexMap): string[] {
   const out: string[] = [];
-  for (const path of Object.keys(e.index ?? {})) {
-    if (indexes(e, path, 'text')) for (const v of leaves(valuesAt(e.body, path))) if (typeof v === 'string') out.push(v);
+  for (const [path, modes] of index) {
+    if (modes.includes('text')) for (const v of leaves(valuesAt(e.body, path))) if (typeof v === 'string') out.push(v);
   }
   return out;
 }
 
 /**
- * A term of a `$text` search (05 §2.2): its words, whether they must appear
- * together and in order (a phrase), and whether the term excludes events.
+ * A term of a `$text` search (06 §3): its words, whether they must appear
+ * together and in order (a phrase), and whether the term excludes records.
  */
 export interface SearchTerm {
   words: string[];
@@ -326,56 +644,72 @@ export function parseSearch(search: string): SearchTerm[] {
   return terms;
 }
 
-/** Does any one of an event's texts hold these words in a row? */
+/** Does any one of a record's texts hold these words in a row? */
 function hasPhrase(texts: string[][], phrase: string[]): boolean {
   return texts.some((t) => t.some((_, i) => phrase.every((w, j) => t[i + j] === w)));
 }
 
-/** Does a term occur in an event's text, given as the words of each text value? */
+/** Does a term occur in a record's text, given as the words of each text value? */
 function hasTerm(texts: string[][], all: Set<string>, t: SearchTerm): boolean {
   return t.phrase ? hasPhrase(texts, t.words) : t.words.every((w) => all.has(w));
 }
 
-/** Does an event's text contain every term of a `$text` search, and none it excludes? */
-function matchesText(e: Event, search: string): boolean {
-  const texts = textOf(e).map(words);
+/** Does a record's text contain every term of a `$text` search, and none it excludes? */
+function matchesText(e: AnkhRecord, index: IndexMap, search: string): boolean {
+  const texts = textOf(e, index).map(words);
   const all = new Set(texts.flat());
   return parseSearch(search).every((t) => hasTerm(texts, all, t) !== t.exclude);
 }
 
 /**
- * How well an event matches a `$text` search: how often the words it looks
- * for occur in its text. The spec leaves relevance to each relay (05 §2.2);
+ * How well a record matches a `$text` search: how often the words it looks
+ * for occur in its text. The spec leaves relevance to each relay (06 §3);
  * this is one way.
  */
-export function textScore(e: Event, search: string): number {
+export function textScore(e: AnkhRecord, index: IndexMap, search: string): number {
   const want = new Set(parseSearch(search).filter((t) => !t.exclude).flatMap((t) => t.words));
-  return textOf(e).flatMap(words).filter((w) => want.has(w)).length;
+  return textOf(e, index).flatMap(words).filter((w) => want.has(w)).length;
 }
 
 interface Context {
-  event: Event;
+  record: AnkhRecord;
+  /** What the record's kind indexes. */
+  index: IndexMap;
   /** The body path (without `body.`) whose index decides the condition; undefined for header members. */
   path?: string;
+  /** Decide every condition from the record itself, whatever its kind indexes (02 §5.17). */
+  whole?: boolean;
+  /** The record's `meta` values. */
+  meta: MetaOf;
 }
 
 function applyOperators(values: unknown[], ops: Record<string, unknown>, c: Context): Tri {
   const ls = leaves(values);
   const eq = (x: unknown) => ls.some((l) => l === x);
-  const known = (mode: IndexMode) => c.path === undefined || indexes(c.event, c.path, mode);
+  const known = (mode: IndexMode) => c.whole === true || c.path === undefined || indexes(c.index, c.path, mode);
+  // The bounds of a range in one condition are met by the same value (06 §2).
+  const bounds = Object.entries(ops).filter(([op]) => RANGE.has(op));
+  const inRange = (l: unknown) =>
+    bounds.every(([op, v]) => {
+      const r = compare(l, v as Scalar);
+      if (r === undefined) return false;
+      return op === '$gt' ? r > 0 : op === '$gte' ? r >= 0 : op === '$lt' ? r < 0 : r <= 0;
+    });
+  const entries = Object.entries(ops).filter(([op]) => !RANGE.has(op));
+  if (bounds.length > 0) entries.push(['$range', undefined]);
   return and(
-    Object.entries(ops).map(([op, v]): Tri => {
+    entries.map(([op, v]): Tri => {
       switch (op) {
         case '$not':
           return not(applyOperators(values, v as Record<string, unknown>, c));
         case '$elemMatch': {
           const f = v as Filter;
           const operatorForm = Object.keys(f).every((k) => k.startsWith('$') && !LOGIC.has(k));
-          if (c.path !== undefined && !indexesUnder(c.event, c.path)) return undefined;
+          if (!c.whole && c.path !== undefined && !indexesUnder(c.index, c.path)) return undefined;
           const elements = values.flatMap((arr) => (Array.isArray(arr) ? arr : []));
           return or(
             elements.map((el) =>
-              operatorForm ? applyOperators([el], f, c) : isObject(el) ? matchDoc(el, f, { event: c.event, path: c.path }, true) : false,
+              operatorForm ? applyOperators([el], f, c) : isObject(el) ? matchDoc(el, f, { ...c }, true) : false,
             ),
           );
         }
@@ -398,14 +732,8 @@ function applyOperators(values: unknown[], ops: Record<string, unknown>, c: Cont
           return !(v as unknown[]).some(eq);
         case '$all':
           return (v as unknown[]).length > 0 && (v as unknown[]).every(eq);
-        case '$gt':
-          return ls.some((l) => { const r = compare(l, v as Scalar); return r !== undefined && r > 0; });
-        case '$gte':
-          return ls.some((l) => { const r = compare(l, v as Scalar); return r !== undefined && r >= 0; });
-        case '$lt':
-          return ls.some((l) => { const r = compare(l, v as Scalar); return r !== undefined && r < 0; });
-        case '$lte':
-          return ls.some((l) => { const r = compare(l, v as Scalar); return r !== undefined && r <= 0; });
+        case '$range':
+          return ls.some(inRange);
         case '$exists':
           return (values.length > 0) === v;
         default:
@@ -416,42 +744,112 @@ function applyOperators(values: unknown[], ops: Record<string, unknown>, c: Cont
 }
 
 /**
- * Match a document against a filter. At the top, the document is the event;
+ * Match a document against a filter. At the top, the document is the record;
  * inside `$elemMatch`, it's an element of an array of objects, and `c.path`
  * is the body path of that array.
  */
-function matchDoc(doc: Event | Doc, f: Filter, c: Context, inElement: boolean): Tri {
+function matchDoc(doc: AnkhRecord | Doc, f: Filter, c: Context, inElement: boolean): Tri {
   return and(
     Object.entries(f).map(([k, v]): Tri => {
       if (k === '$and') return and((v as Filter[]).map((x) => matchDoc(doc, x, c, inElement)));
       if (k === '$or') return or((v as Filter[]).map((x) => matchDoc(doc, x, c, inElement)));
       if (k === '$nor') return not(or((v as Filter[]).map((x) => matchDoc(doc, x, c, inElement))));
-      if (k === '$text') return matchesText(c.event, v as string);
-      const values = valuesOf(doc, k, inElement);
+      if (k === '$text') return matchesText(c.record, c.index, v as string);
+      const values = valuesOf(doc, k, inElement, c.meta);
       const path = inElement ? `${c.path}.${k}` : k.startsWith('body.') ? k.slice('body.'.length) : undefined;
-      return applyOperators(values, isObject(v) ? v : { $eq: v }, { event: c.event, path });
+      return applyOperators(values, isObject(v) ? v : { $eq: v }, { ...c, path });
     }),
   );
 }
 
-/** Does an event match a filter? Subqueries must already be replaced by arrays. */
-export function matches(e: Event, f: Filter): boolean {
-  return matchDoc(e, f, { event: e }, false) === true;
+/**
+ * 06 §2.3: does a filter name spaces, with a condition on `space` at its top
+ * level: an address, `$eq` or `$in`, or `$exists: true`? Only then does it
+ * match records in a space (10 §6.2).
+ */
+export function namesSpaces(f: Filter): boolean {
+  const v = f.space;
+  if (typeof v === 'string') return true;
+  return isObject(v) && ('$eq' in v || '$in' in v || v.$exists === true);
+}
+
+/**
+ * 06 §12: does a filter name a kind with a condition on `kind` at its top
+ * level: the kind, or `$eq` or `$in` with it? Only then does it match records
+ * of a kind with readers.
+ */
+export function namesKind(f: Filter, kind: string): boolean {
+  return kindsNamed(f).includes(kind);
+}
+
+/**
+ * 06 §12.1: does a filter name the value a record of an unlisted kind has at
+ * `path`, with a condition at its top level: the value, or `$eq` or `$in`
+ * with it? Only then, and if it names the kind, does it match the record.
+ */
+export function namesValue(f: Filter, path: string, value: unknown): boolean {
+  const v = f[path];
+  return isObject(v) ? v.$eq === value || (Array.isArray(v.$in) && v.$in.includes(value)) : v === value;
+}
+
+/** The kinds a filter names with a condition on `kind` at its top level: the kind, or `$eq` or `$in` with it. */
+function kindsNamed(f: Filter): string[] {
+  const v = f.kind;
+  if (typeof v === 'string') return [v];
+  if (!isObject(v)) return [];
+  return [v.$eq, ...(Array.isArray(v.$in) ? v.$in : [])].filter((k) => typeof k === 'string');
+}
+
+/** Every kind the filters of a query name, its subqueries' and includes' too: those that may be of records with readers (06 §12). */
+export function kindsAsked(q: Pick<Query, 'where' | 'include'>): string[] {
+  const out: string[] = [];
+  const subqueries = (x: unknown): void => {
+    if (Array.isArray(x)) x.forEach(subqueries);
+    if (!isObject(x)) return;
+    if (isSubquery(x)) out.push(...kindsNamed(x.$from));
+    Object.values(x).forEach(subqueries);
+  };
+  for (const where of [q.where, ...(q.include ?? []).map((i) => i.where)]) {
+    out.push(...kindsNamed(where));
+    subqueries(where);
+  }
+  return out;
+}
+
+/**
+ * Does a record match a filter? Subqueries must already be replaced by
+ * arrays. `index` is what the record's kind indexes (02 §7), and `meta`
+ * gives its `meta` values. A record in a space matches only a filter that
+ * names spaces (06 §2.3).
+ */
+export function matches(e: AnkhRecord, f: Filter, index: IndexMap, meta: MetaOf = recordMeta): boolean {
+  if (e.space !== undefined && !namesSpaces(f)) return false;
+  return matchDoc(e, f, { record: e, index, meta }, false) === true;
+}
+
+/**
+ * Does a record match a filter on one record by itself (`checkRecordFilter`)?
+ * Every condition is decided from the record, indexed or not, and what it
+ * deletes from `d`, its kind's definition (02 §6.3), and a record in a space matches only a filter that names spaces (06 §2.3).
+ */
+export function matchesRecord(e: AnkhRecord, f: Filter, d: Definition): boolean {
+  if (e.space !== undefined && !namesSpaces(f)) return false;
+  return matchDoc(e, f, { record: e, index: new Map(), whole: true, meta: (x, name) => recordMeta(x, name, d) }, false) === true;
 }
 
 /**
  * Replace every subquery in a filter with the set of values it selects
- * (05 §2.3). `run` returns the current versions matching a filter, and is
+ * (06 §8). `run` returns the current versions matching a filter, and is
  * called with filters whose own subqueries are already replaced.
  */
-export function resolveSubqueries(f: Filter, run: (f: Filter) => Event[], limits: QueryLimits, budget = { values: 0 }): Filter {
+export function resolveSubqueries(f: Filter, run: (f: Filter) => AnkhRecord[], limits: QueryLimits, meta: MetaOf = recordMeta, budget = { values: 0 }): Filter {
   const resolveOps = (ops: Record<string, unknown>): Record<string, unknown> => {
     const out: Record<string, unknown> = {};
     for (const [op, v] of Object.entries(ops)) {
       if ((op === '$in' || op === '$nin') && isSubquery(v)) {
-        const from = resolveSubqueries(v.$from, run, limits, budget);
+        const from = resolveSubqueries(v.$from, run, limits, meta, budget);
         const set = new Set<Value>();
-        for (const e of run(from)) for (const x of leaves(valuesOf(e, v.$select))) if (isScalar(x)) set.add(x);
+        for (const e of run(from)) for (const x of selected(e, v.$select, meta)) set.add(x);
         budget.values += set.size;
         if (budget.values > limits.maxSubqueryValues) {
           fail('unsupported', `subqueries produce more than ${limits.maxSubqueryValues} values`);
@@ -467,14 +865,87 @@ export function resolveSubqueries(f: Filter, run: (f: Filter) => Event[], limits
   };
   const out: Filter = {};
   for (const [k, v] of Object.entries(f)) {
-    if (LOGIC.has(k)) out[k] = (v as Filter[]).map((x) => resolveSubqueries(x, run, limits, budget));
+    if (LOGIC.has(k)) out[k] = (v as Filter[]).map((x) => resolveSubqueries(x, run, limits, meta, budget));
     else out[k] = isObject(v) ? resolveOps(v) : v;
   }
   return out;
 }
 
-/** The value an event sorts by: the first of a field's values (05 §2.2). */
-export function sortValue(e: Event, field: string): Scalar | undefined {
-  const v = leaves(valuesOf(e, field))[0];
+/** The value a record sorts by (06 §1): its one value at the field, or the first of several. */
+export function sortValue(e: AnkhRecord, field: string, meta: MetaOf = recordMeta): Scalar | undefined {
+  const v = leaves(valuesOf(e, field, false, meta))[0];
   return isScalar(v) ? v : undefined;
+}
+
+// ---------------------------------------------------------------------------
+// Fields (06 §1)
+
+/** Paths as a tree of their segments: `true` where a path ends. */
+type PathTree = { [segment: string]: PathTree | true };
+
+function treeOf(paths: string[]): PathTree {
+  const tree: PathTree = {};
+  for (const p of paths) {
+    const segs = p.split('.');
+    let t = tree;
+    for (const s of segs.slice(0, -1)) t = (t[s] ??= {}) as PathTree;
+    t[segs.at(-1)!] = true;
+  }
+  return tree;
+}
+
+/**
+ * What of a value the paths include: through an array of objects, from each
+ * element. A path the value doesn't have is left out, and so is an object or
+ * array left empty.
+ */
+function include(v: unknown, tree: PathTree | true): unknown {
+  if (tree === true) return v;
+  if (Array.isArray(v)) {
+    const out = v.map((el) => (isObject(el) ? include(el, tree) : undefined)).filter((x) => x !== undefined);
+    return out.length > 0 ? out : undefined;
+  }
+  if (!isObject(v)) return undefined;
+  const out: Record<string, unknown> = {};
+  for (const [k, t] of Object.entries(tree)) {
+    if (!Object.hasOwn(v, k)) continue;
+    const x = include(v[k], t);
+    if (x !== undefined) out[k] = x;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** A value without what the paths name: through an array of objects, from each element. */
+function exclude(v: unknown, tree: PathTree): unknown {
+  if (Array.isArray(v)) return v.map((el) => (isObject(el) ? exclude(el, tree) : el));
+  if (!isObject(v)) return v;
+  const out: Record<string, unknown> = {};
+  for (const [k, x] of Object.entries(v)) {
+    const t = tree[k];
+    if (t === true) continue;
+    out[k] = t === undefined ? x : exclude(x, t);
+  }
+  return out;
+}
+
+/**
+ * What a relay sends of a record for a query's `fields` (06 §6): the whole
+ * record without them; with record paths `1`, its id and only those; with
+ * `0`, all but those; and the `meta` values they name, as `meta`.
+ */
+export function project(e: AnkhRecord, fields: Fields | undefined, meta: MetaOf = recordMeta): Answer {
+  if (fields === undefined) return { ...e } as unknown as Answer;
+  const paths = Object.keys(fields).filter((p) => !p.startsWith(META));
+  const metaNames = Object.keys(fields).filter((p) => p.startsWith(META)).map((p) => p.slice(META.length));
+  let out: Answer;
+  if (paths.length === 0) out = { ...e } as unknown as Answer;
+  else if (paths.some((p) => fields[p] === 0)) out = exclude(e, treeOf(paths)) as Answer;
+  else out = { id: e.id, ...((include(e, treeOf(paths)) ?? {}) as Record<string, unknown>) };
+  const values: Meta = {};
+  for (const name of metaNames) {
+    const v = meta(e, name);
+    if (v !== undefined) values[name] = v;
+  }
+  if (metaNames.length > 0) out.meta = values;
+  return out;
 }

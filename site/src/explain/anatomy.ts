@@ -1,0 +1,147 @@
+// What the parts of the protocol's strings are: an identity's three, a CID's
+// codes, a key's type. Blocks of the text that show one are coloured by them,
+// and what a string in an example is says them too.
+
+import type { Tip } from './tip';
+
+/** A piece of a string. One without a tip only sits between others. */
+export interface Part {
+  text: string;
+  tip?: Tip;
+}
+
+const part = (text: string, name: string, words: string, at: string, type?: string): Part => ({
+  text,
+  // Names of parts are words, but for a pairing URI's parameters.
+  tip: { name, prose: /^[A-Z]/.test(name), type, words, at },
+});
+const plain = (text: string): Part => ({ text });
+
+/** The start of each type of key that the protocol has (13 §5). */
+const KEY_TYPES: [string, string, string][] = [
+  ['oC', 'SLH-DSA-SHA2-128s', 'what root keys are'],
+  ['sC', 'Falcon-512', 'what signing keys are'],
+  ['ji', 'X-Wing', 'what encryption keys are'],
+  ['gMAC', 'ChaCha20-Poly1305', 'what opens an encrypted file'],
+];
+
+function key(text: string): Part[] | undefined {
+  const type = KEY_TYPES.find(([start]) => text.startsWith(`u${start}`));
+  if (!type) return undefined;
+  const [start, name, use] = type;
+  return [
+    part('u', 'Encoding', 'The rest is base64url.', '13 §5', 'multibase'),
+    part(start, 'Type of key', `The start of the bytes: the code of ${name}, ${use}. A few of its bits are in the next character.`, '13 §5', 'multicodec'),
+    part(text.slice(1 + start.length), 'The key', 'The key’s own bytes.', '13 §5'),
+  ];
+}
+
+function cid(text: string): Part[] | undefined {
+  if (!/^bafkrei[a-z2-7…]+$/.test(text)) return undefined;
+  return [
+    part('b', 'Encoding', 'The rest is base32, in lowercase.', '13 §2', 'multibase'),
+    part('afkrei', 'What it is', 'The codes `01 55 12 20`: a CID of version 1, of `raw` bytes, by SHA-256, 32 bytes long. So all of Ankh’s start the same. The last bits of them are in the next character.', '13 §2', 'multicodec'),
+    part(text.slice(7), 'The hash', 'The SHA-256 hash itself, of the canonical form if it’s of JSON.', '13 §2'),
+  ];
+}
+
+function identity(text: string): Part[] | undefined {
+  const m = /^did:([a-z0-9]+):(.*)$/s.exec(text);
+  if (!m) return undefined;
+  const [, method, id] = m as unknown as [string, string, string];
+  const parts = [part('did', 'Scheme', 'It’s a DID, a decentralized identifier: a standard form for names that nobody hands out.', '03 §1'), plain(':')];
+  if (method === 'null') return [...parts, part('null', 'Method', 'The method of DIDs that name no one.', '03 §1.1'), plain(':'), part(id, 'Nobody', 'There’s only this one. It has no keys, so its records are unsigned.', '03 §1.1')];
+  if (method !== 'key') return [...parts, part(method, 'Method', 'How to read what follows.', '03 §1'), plain(':'), part(id, 'Id', 'Whom it names, as the method says.', '03 §1')];
+  return [
+    ...parts,
+    part('key', 'Method', 'How to read what follows: it’s a public key itself, so there’s nothing to look up.', '03 §1'),
+    plain(':'),
+    part(id, 'Root key', 'The identity’s root key, an SLH-DSA-SHA2-128s public key. It signs only the records of the identity’s other keys. `u` says that it’s in base64url, and `oC` which type of key it is.', '13 §5'),
+  ];
+}
+
+/** An `ankh:` URI (01 §5.1): the space's part, if it's in one, and the record's. */
+function uri(text: string): Part[] | undefined {
+  if (!text.startsWith('ankh:')) return undefined;
+  const segments = text.slice('ankh:'.length).split('/');
+  const record = (s: string[]): Part[] =>
+    s.length === 2
+      ? [part(s[0]!, 'Author', 'Whose record it is.', '01 §2.2', 'identity'), part(s[1]!, 'Id', 'The record’s hash. It’s regular, so it has no slot.', '01 §2.1', 'CID')]
+      : [
+          part(s[0]!, 'Author', 'Whose record it is.', '01 §2.2', 'identity'),
+          part(s[1]!, 'Kind', 'What kind of record it is: the hash of its definition.', '01 §2.4', 'CID'),
+          part(s[2]!, 'Slot', 'Which of the author’s records of that kind it is. Percent-encoded, and it may be empty.', '01 §2.5', 'string'),
+        ];
+  const parts =
+    segments.length === 2 || segments.length === 3
+      ? record(segments)
+      : segments.length === 5 || segments.length === 6
+        ? [
+            part(segments[0]!, 'Owner', 'Whose space the record is in.', '10 §1', 'identity'),
+            part(segments[1]!, 'Kind `space`', 'What comes before is an owner, and what follows is their space.', '10 §2', 'CID'),
+            part(segments[2]!, 'The space’s slot', 'Which of the owner’s spaces it is.', '10 §1', 'string'),
+            ...record(segments.slice(3)),
+          ]
+        : undefined;
+  if (!parts) return undefined;
+  return [part('ankh', 'Scheme', 'It’s the URI of a record, or of its address.', '01 §5.1'), plain(':'), ...parts.flatMap((p, i) => (i ? [plain('/'), p] : [p]))];
+}
+
+function timestamp(text: string): Part[] | undefined {
+  const m = /^(\d{4}-\d\d-\d\d)T(\d\d:\d\d:\d\d)\.(\d{3})Z$/.exec(text);
+  if (!m) return undefined;
+  return [
+    part(m[1]!, 'Date', 'Year, month and day.', '13 §7'),
+    plain('T'),
+    part(m[2]!, 'Time', 'Hours, minutes and seconds.', '13 §7'),
+    plain('.'),
+    part(m[3]!, 'Milliseconds', 'Always three digits, even `000`: so each time has one form, and string order is time order.', '13 §7'),
+    part('Z', 'UTC', 'Always `Z`. Other time zones are invalid.', '13 §7'),
+  ];
+}
+
+/** A URI that one side of a channel shows the other (kinds/channel-message.md#pairing). */
+function pairing(text: string): Part[] | undefined {
+  const at = 'kinds/channel-message.md#pairing';
+  const m = /^ankh\+([^:]+):([^?]+)\?(.*)$/.exec(text);
+  if (!m) return undefined;
+  const [, protocol, id, query] = m as unknown as [string, string, string, string];
+  const PARAMETERS: Record<string, string> = {
+    relay: 'A relay the channel is on, by its base URL. There may be several.',
+    secret: '32 random bytes that show the other side has seen this URI. Good once.',
+    protocol: 'What the client wants to speak over the channel.',
+  };
+  return [
+    part('ankh', 'Scheme', 'It’s a pairing URI of Ankh’s.', at),
+    plain('+'),
+    protocol === 'connect'
+      ? part(protocol, 'Shown by the client', 'The client shows this one, and the service answers it.', at)
+      : part(protocol, 'Shown by the service', 'The service shows this one, and names the protocol it speaks.', at),
+    plain(':'),
+    part(id, 'Connection identity', 'An identity made for this channel alone, never the user’s own.', 'kinds/channel-message.md#connection-identities', 'identity'),
+    plain('?'),
+    ...query.split('&').flatMap((p, i) => {
+      const name = p.split('=')[0]!;
+      const piece = part(p, name, PARAMETERS[name] ?? 'A parameter.', at);
+      return i ? [plain('&'), piece] : [piece];
+    }),
+  ];
+}
+
+const FORMATS: Record<string, (text: string) => Part[] | undefined> = {
+  identity,
+  cid,
+  id: cid,
+  kind: cid,
+  key,
+  uri,
+  address: uri,
+  url: (text) => uri(text) ?? identity(text),
+  timestamp,
+  'pairing-uri': pairing,
+};
+
+/** A string's parts, one after another, if it's of a form that has some. */
+export function anatomy(format: string, text: string): Part[] | undefined {
+  return FORMATS[format]?.(text);
+}

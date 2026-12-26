@@ -1,121 +1,169 @@
 # Ankh Protocol
 
-Ankh is a post-quantum protocol for decentralized social media, a spiritual
-successor to Nostr. It keeps what
-works about Nostr (signed JSON events, dumb relays, the meaning of its kinds) and
-replaces the part that can't survive quantum computers: **an Ankh identity is
-a key that only issues other keys.** It is an SLH-DSA root key, which rests on
-SHA-256 alone. It signs nothing but key events, and the keys they issue sign
-everything else. Those can be revoked and replaced with new algorithms without
-the identity changing.
+*The protocol formerly known as Nostr.*
+
+Nostr, made post-quantum. **An identity is a key that only issues
+other keys**, so signing keys can be revoked and replaced without the
+identity changing.
 
 > **Status: draft 0.** Everything here can change. Wire formats are not yet
 > stable.
 
 ## Why
 
-In December 2026, after AI labs disclosed weaknesses in cryptography in use,
-the NSA told operators of national security systems to move to post-quantum
-cryptography at once, and flagged every elliptic curve except P-384 and P-521,
-along with EdDSA.
-On Nostr the public key *is* the identity, so there is no way to upgrade an
-account. Once its key can be forged, the account is gone. Every protocol whose
-identity is the key that signs its posts has the same problem, and will have
-it again at the next break.
+On Nostr the key *is* the identity. Once the key can be forged, the account
+is gone. Ankh fixes that:
 
-Ankh fixes this by putting the identity on the one primitive least likely to
-fall, SHA-256:
+- **Identity = an SLH-DSA root key** (FIPS 205, hashes only), as a `did:key`.
+  It never changes.
+- **Key records.** They issue, renew and revoke signing keys (one per device, if
+  you like). The root signs only these, and the key people encrypt to.
+- **Small signatures.** Records are signed with Falcon-512. A short post is
+  about 1.3 KB. A new algorithm is just a new key type.
+- **Small media.** A post's images are at most 512 KiB each, with a
+  placeholder and a hash, or the post is invalid. Anything heavier loads only
+  when the reader asks.
+- **Nostr-shaped.** Signed JSON records, over plain HTTP (compressed,
+  CDN-cacheable). A kind is the hash of a published definition. **Relays
+  follow each kind's rules**, so clients don't have to guess how relays
+  validate and index its records. Addressable records can be edited. Queries
+  use a MongoDB-like syntax, with joins, so a relay can serve a home feed
+  without the client sending its follow list.
 
-- **Identity = an SLH-DSA root key** (FIPS 205), which is built from nothing
-  but hashes, written as a `did:key` DID. It never changes, whatever happens
-  to the keys it issues.
-- **Key events.** The root signs only key events, which issue, renew and
-  revoke signing keys, one per device if you like. Only they carry the root's
-  7.9 KB signature, and a client fetches each one once.
-- **Small everyday signatures.** Events are signed with FN-DSA-512 (Falcon-512
-  until FIPS 206 is published) and name their key by its digest, so a short
-  post is about 1.3 KB. A new algorithm is a new type of key for the root to
-  issue.
-- **Nostr-shaped, with Nostr's annoyances fixed.** Signed JSON events like
-  Nostr's, but relays speak plain HTTP, so events are compressed, cached by
-  CDNs and fetched with any HTTP tool, kinds are names, every event is addressable, so
-  anything can be edited and updates can't overwrite each other by accident
-  (addresses are `ankh:` URIs),
-  and an event's data is one JSON object that relays query with MongoDB's
-  syntax, joins included, so a relay can serve a home feed without the client
-  sending its follow list.
+New here? Follow [a post, end to end](docs/walkthrough.md). Know Nostr? See
+[Coming from Nostr](docs/from-nostr.md).
 
 ## The specification
 
+What every client, relay and signer has in common:
+
 | Document | Covers |
 | --- | --- |
-| [01 Encoding and cryptography](spec/01-encoding.md) | JSON canonicalization, hashes, algorithms, keys as `did:key`, signatures, timestamps, `ankh:` URIs |
-| [02 Identities and keys](spec/02-identity.md) | The root key, signing and encryption keys, how events prove their author |
-| [03 Key events](spec/03-keys.md) | Issuing, renewing and revoking signing keys, and what relays and clients do with revoked keys |
-| [04 Events](spec/04-events.md) | The event format, its body and what relays index of it, references, kind names, addresses and versions, editing, expiration, deletion, revocation |
-| [05 Relays](spec/05-relays.md) | The HTTP API: endpoints, CORS, caching and errors; publishing, forks and merges, queries and joins, indexes, subscriptions over Server-Sent Events, key events, auth, relay info |
-| [06 Encryption](spec/06-encryption.md) | ML-KEM encryption keys, sealing payloads to them, groups |
-| [07 Names](spec/07-names.md) | Human-readable names over HTTPS |
-| [08 Signers](spec/08-signers.md) | One interface for apps to have an identity sign without holding its keys, in browsers, over Unix sockets, on Android and through relays |
+| [01 Records](spec/01-records.md) | A whole record, member by member: the envelope, the body, and `meta`, what relays know about it |
+| [02 Kind definitions](spec/02-definitions.md) | How a kind says what its records hold, who may read and delete them, and what relays index |
+| [03 Identities and keys](spec/03-keys.md) | The root key, and the records that issue, limit and revoke signing keys |
+| [04 Versions and deletion](spec/04-versions.md) | Editing, which version is current, expiring, deleting |
+| [05 Relays](spec/05-relays.md) | The HTTP API: publishing, keys, definitions, errors, and what every relay supports |
+| [06 Queries](spec/06-queries.md) | Filters, search, pages, joins, includes, streams and counts |
+| [07 Authentication](spec/07-authentication.md) | Signing in to relays, and to any website or API |
+| [08 Relay policy](spec/08-policy.md) | What a relay may choose: its rules, limits and challenges |
+| [09 Homes](spec/09-homes.md) | The relays that hold all someone publishes: finding them, reading and reaching people |
+| [10 Spaces](spec/10-spaces.md) | Records only members can read, enforced by any relay |
+| [11 Encryption](spec/11-encryption.md) | Encryption keys, sealed and encrypted fields, encrypted files |
+| [12 Signers](spec/12-signers.md) | One interface to whatever holds the keys, in browsers, Unix sockets, Android and from afar |
+| [13 Encoding and cryptography](spec/13-encoding.md) | Canonical JSON, hashes, algorithms, keys, signatures, timestamps |
+| [14 Push notifications](spec/14-push.md) | Waking apps that aren't running, on the web, Apple's devices and Android |
 
-[Rationale](docs/rationale.md) explains the choices, compares Ankh with prior
-work and lists the open questions. [To do](docs/todo.md) lists the work the
-draft still needs.
+## Kinds
+
+What people make with it. Anyone can add to these without asking, and nothing
+in the specification depends on them:
+
+| Document | Covers |
+| --- | --- |
+| [All kinds](kinds/README.md) | Posts, profiles, comments, reactions, private messages, websites and the rest, each with a page of its own |
+| [Designing a kind](kinds/design.md) | How to name, store and index something new |
+| [Shared fields](kinds/fields.md) | Mentions, facets, topics, references and labels, the same in every kind |
+| [Media and emoji](kinds/media.md) | Images, videos, sounds, files and custom emoji |
+
+Also: [Index](docs/index.md) of every field, operator and error,
+[Rationale](docs/rationale.md), [To do](docs/todo.md).
 
 ## At a glance
 
 ```
-identity  = a DID naming the root; in this draft, the root's SLH-DSA-SHA2-128s
-            public key itself, as a did:key:
-            did:key:z4cyRCtSk7ZKoTVWa5UiSEz9m1RzM66NB2xSSTuiJ8wznGP4
+identity:   did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw  (SLH-DSA-SHA2-128s root)
 
-key event: {"author": <identity>, "key": <root>, "kind": "key", "slot": kd(signing key),
-            "body": {"key": "did:key:z<Falcon/FN-DSA key>", "until": ..., "revoked": ...}, ...}
-            signed with SLH-DSA by the root; later versions renew or revoke the key
+kind:       CID of a definition, served at /kinds/<kind>:
+            {"name": "post", "storage": "addressable", "slot": {"type": "string"},
+             "body": {"type": "object",
+                      "fields": {"content": {"type": "string", "index": ["text"]}, ...}, ...}}
 
-event:     {"author": <identity>, "key": kd(signing key), "kind": "post", "slot": <ULID>,
-            "published": "2026-12-11T21:13:20.123Z", "updated": ..., "prev": [<versions replaced>],
-            "body": {"content": "Hello", "topics": ["ankh"]}, ...}
-            signed by the signing key, checked against its key event
+key name:   D({"author": <identity>, "body": {"publicKey": <a key>}})
 
-address:   ankh:<identity>/post/<ULID>
+key record: {"author": <identity>, "key": <the root's name>, "kind": <key>,
+             "slot": <the Falcon key's name>,
+             "published": ..., "updated": ..., "prev": [...],
+             "body": {"publicKey": <Falcon key, "usCQ…">, "until": ..., "revoked": ...}, ...}
+            signed by the root
 
-relay:     https://relay.example.com, with POST /events, GET /query?q=<query>,
-            GET /subscribe?q=<query> (Server-Sent Events), GET /count?q=<query>, GET /info
+record:     {"author": <identity>, "key": <the Falcon key's name>, "kind": <post>,
+             "slot": "p6yqcueapkm3x", "published": "2026-12-11T21:13:20.123Z",
+             "updated": "2026-12-11T21:13:20.123Z",
+             "body": {"content": "Hello", "topics": ["ankh"]}, ...}
+            signed by the signing key
 
-query:     {"where": {"kind": "post", "author": {"$in":
-              {"$from": {"kind": "follow", "author": <me>}, "$select": "slot"}}}}
+address:    ankh:<identity>/<kind>/<slot>
+            ankh:<owner>/<space>/<space slot>/<identity>/<kind>/<slot>  (in a space)
+
+relay:      POST /records {"record": ..., "definitions": [<its kind's>, ...]},
+            GET /query?q=<query> (JSON, or SSE with Accept: text/event-stream),
+            GET /count?q=<query>, GET /kinds/<kind>, GET /info,
+            POST /push {"name": ..., "target": ..., "queries": ...}
+
+query:      {"where": {"kind": <post>, "author": {"$in":
+              {"$from": {"kind": <follow>, "author": <me>}, "$select": "slot"}}}}
 ```
 
 ## Reference implementation
 
-[`ref/`](ref/) is a TypeScript implementation of the parts that have to agree
-byte for byte: canonical encoding, key events, events, versions, and
-queries. It runs on Node 24 with no build step, and generates the
-[test vectors](ref/vectors/).
+[`ref/`](ref/): TypeScript, Node 24, no build step. Covers what must agree
+byte for byte, and generates the [test vectors](ref/vectors/) and the
+[schemas](ref/schemas/): JSON Schema for the protocol's JSON, and OpenAPI for
+a relay's HTTP API.
 
 ```sh
 cd ref
 npm ci
-npm test          # unit tests, and checks the vectors still reproduce
+npm test          # unit tests; checks the vectors still reproduce
 npm run check     # type check
 npm run vectors   # regenerate ref/vectors/*.json
+npm run schemas   # regenerate ref/schemas/*.json
+```
+
+## Relay
+
+[`relay/`](relay/): `ref/`'s rules over HTTP ([05](spec/05-relays.md)), in SQLite.
+
+```sh
+cd relay
+npm start -- --port 8787 --database relay.db
+npm test && npm run test:ref   # its tests, and ref's on its backend
+npm run bench                  # timings on 100,000 records
+```
+
+## Push gateway
+
+[`push/`](push/): passes relays' pushes on to Apple and Google, for an app's
+developer to run ([14 §5](spec/14-push.md#5-gateways)).
+
+```sh
+cd push
+npm start -- gateway.json
+npm test
 ```
 
 ## Website
 
-[`site/`](site/) builds this specification into a static website with
-navigation, in `site/dist`:
+[`site/`](site/) builds the Markdown into `site/dist` with
+[Astro](https://astro.build): a homepage, the specification, the kinds, the
+guides, and tools that run [`ref/`](ref/)'s code in the browser.
 
 ```sh
+(cd ref && npm ci)
 cd site
 npm ci
-npm run build     # also warns about links to headings that don't exist
+npm run build     # fails on broken links or headings
+npm run dev       # http://localhost:8642
+npm run check     # type check
 ```
+
+It also serves the definition of each kind [All kinds](kinds/README.md) lists,
+from the vectors, at `/kinds/<kind>`, as relays do
+([05 §4.1](spec/05-relays.md#41-serving-definitions)).
 
 ## Conventions
 
-The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as described
-in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and
-[RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) when, and only when, they
-appear in capitals.
+MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are as in
+[RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and
+[RFC 8174](https://www.rfc-editor.org/rfc/rfc8174), only in capitals.

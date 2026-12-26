@@ -1,0 +1,97 @@
+---
+// Every page: its head, and the top bar with the site's sections, search and
+// the switch between light and dark. The homepage has one look, always dark.
+// Links change what's in the page without loading it anew (scripts/router.ts),
+// so the top bar is the same on all of them, and the styles hide what one hasn't.
+
+import { ClientRouter } from 'astro:transitions';
+import flareUrl from '@fontsource-variable/commissioner/files/commissioner-latin-full-normal.woff2?url';
+import monoUrl from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url';
+import roundUrl from '@fontsource-variable/quicksand/files/quicksand-latin-wght-normal.woff2?url';
+import { ANKH, ICONS } from '../icons';
+import { DESCRIPTION, NAME, sectionOf, SECTIONS, TITLE } from '../site';
+import '../styles/style.css';
+
+interface Props {
+  /** The page's title; the homepage has none but the site's. */
+  title?: string;
+  description?: string;
+  /** The body's class. A doc has a sidebar, which a button opens on a narrow screen. */
+  look: 'home' | 'doc' | 'tool';
+}
+
+const { title, description = DESCRIPTION, look } = Astro.props;
+const here = sectionOf(Astro.url.pathname.replace(/\/?$/, '/'));
+
+const face = (family: string, url: string, weight: string, style = 'normal') =>
+  `@font-face{font-family:'${family}';font-style:${style};font-display:swap;font-weight:${weight};src:url(${url}) format('woff2')}`;
+const fonts = [
+  face('Commissioner', flareUrl, '100 900', 'oblique 0deg 12deg'),
+  face('JetBrains Mono', monoUrl, '100 800'),
+  face('Quicksand', roundUrl, '300 700'),
+  face('Hieroglyphs', '/fonts/hieroglyphs.woff2', '400').replace('swap', 'block'),
+].join('\n');
+---
+
+<!doctype html>
+<html lang="en" data-theme={look === 'home' ? 'dark' : undefined}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title ? `${title} · ${TITLE}` : TITLE}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content={look === 'home' ? '#0a0414' : '#fdfbf8'} media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content={look === 'home' ? '#0a0414' : '#0c0619'} media="(prefers-color-scheme: dark)" />
+    <link rel="service-desc" href="/openapi.json" type="application/json" title="The HTTP API of relays (OpenAPI)" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href={flareUrl} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={monoUrl} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={roundUrl} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/hieroglyphs.woff2" as="font" type="font/woff2" crossorigin />
+    <style is:inline set:html={fonts} />
+    <ClientRouter fallback="swap" />
+    {
+      look !== 'home' && (
+        <script is:inline>
+          try {
+            var t = localStorage.getItem('theme');
+            if (t) document.documentElement.dataset.theme = t;
+          } catch (e) {}
+        </script>
+      )
+    }
+  </head>
+  <body class={look}>
+    <a class="skip" href="#content">Skip to the page</a>
+    <input type="checkbox" id="menu-toggle" hidden />
+    <header class="topbar">
+      <label for="menu-toggle" class="icon-button menu-button" aria-label="Menu" set:html={ICONS.menu} />
+      <a class="brand" href="/" aria-label={TITLE}><Fragment set:html={ANKH} /><span>{NAME}</span></a>
+      <nav class="sections" aria-label="Sections">
+        {SECTIONS.map((s) => <a href={s.href} aria-current={s === here ? 'true' : undefined}>{s.name}</a>)}
+      </nav>
+      <form class="search" role="search">
+        <Fragment set:html={ICONS.search} />
+        <input
+          type="search"
+          placeholder="Search"
+          aria-label="Search the specification"
+          role="combobox"
+          aria-expanded="false"
+          aria-controls="search-results"
+          aria-autocomplete="list"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Results" hidden></ul>
+      </form>
+      <button type="button" class="icon-button theme-toggle" aria-label="Switch between light and dark" set:html={ICONS.sun + ICONS.moon} />
+    </header>
+    <div id="content">
+      <slot />
+    </div>
+    <script src="../scripts/router.ts"></script>
+    <script src="../scripts/site.ts"></script>
+    <script src="../scripts/search.ts"></script>
+  </body>
+</html>

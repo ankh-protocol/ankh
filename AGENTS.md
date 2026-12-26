@@ -1,0 +1,151 @@
+# Ankh Protocol
+
+A post-quantum successor to Nostr: a specification, with a reference
+implementation, a relay and a website. Start with [README.md](README.md).
+
+## Nothing is released: change anything
+
+Ankh is under active development and unreleased. It has never been deployed,
+and no outside implementation exists. Everything there is of it is in this
+repository.
+
+**So backwards compatibility and breaking changes are of no concern
+whatsoever.** The specification can and should still undergo major changes
+while it can, to be the best protocol possible for future generations. Once
+it's released, its mistakes are permanent.
+
+- Judge a design by whether it's right, never by how much it changes. Don't
+  settle for a worse one because it's already written, and propose a major
+  change where you see a better one.
+- Replace things outright: no aliases, deprecated forms, fallbacks, version
+  switches, migrations or "formerly" notes. Delete what's superseded.
+- Kind ids, record ids, wire formats and test vectors may all change. A
+  changed definition gets a new kind id; the old one is simply gone.
+- The relay's database has no migrations. When its schema changes, raise its
+  version in `relay/src/sqlite.ts`; it refuses databases of other versions.
+- Don't call anything a breaking change, or weigh it as a cost.
+
+This is about Ankh's own past, not its future. How the protocol evolves
+*after* release (new algorithms, new kinds, `unsupported` rather than
+invalid) is part of the design, and worth getting right now.
+
+## What's where
+
+| Path | |
+| --- | --- |
+| `spec/` | The specification, 01 to 14: the protocol alone. It's the authority: where code disagrees with it, one of them is a bug. |
+| `kinds/` | The standard kinds, a page each, and how to design others. `README.md` lists them all. |
+| `docs/walkthrough.md` | One post from definition to deletion, for those new to it |
+| `docs/index.md` | Where every member, operator, error and limit is defined |
+| `docs/rationale.md` | Why each choice was made, and what was rejected |
+| `docs/from-nostr.md` | Ankh explained to those who know Nostr |
+| `docs/todo.md` | What's open, and only that |
+| `ref/` | Reference implementation in TypeScript: the rules, the test vectors, and JSON Schemas with a relay's OpenAPI document |
+| `relay/` | A relay: `ref/`'s rules over HTTP, in SQLite |
+| `push/` | A push gateway: relays' pushes, passed on to Apple and Google |
+| `site/` | The website, built from the Markdown, the vectors, the schemas and `ref/`'s code |
+
+Read the rationale for a choice before changing it. If its reasons no longer
+hold, or were only about effort, change it.
+
+**What belongs in `spec/`:** if someone else could have published it as a kind,
+and every relay and signer would work the same, it goes in `kinds/`. No rule in
+`spec/` may rely on a standard kind; it may use one as an example.
+
+## Changing the protocol
+
+A change to the protocol is one commit that leaves everything agreeing:
+
+1. **`spec/` or `kinds/`**: the rule, in the one document it belongs to, and
+   every other place that relies on it. Search for the old name and the section
+   numbers. A kind's page has an example, a table of its fields and its exact
+   definition, all of which must agree.
+2. **`ref/`**: the implementation and tests. Definitions in the text
+   must equal those in `ref/src/kinds.ts`; `ref/test/spec.test.ts` checks them,
+   the kinds' pages and `docs/index.md`.
+3. **`ref/vectors/`**: never edit the JSON by hand. Change
+   `ref/scripts/build-vectors.ts`, run `npm run vectors`, and read the diff
+   to see that only what you meant to change did. Update its README if what
+   the vectors cover changed. If JSON other than a kind's body changed, change
+   `ref/src/schemas.ts` or `openapi.ts` too, and run `npm run schemas`.
+4. **`relay/`** and **`push/`**: whatever the change touches.
+5. **`docs/`**: the rationale for the new choice, replacing the old one's;
+   `index.md` for anything named; `walkthrough.md` and `from-nostr.md` if they
+   cover it; `todo.md`, removing what's settled
+   and adding what's now open.
+6. **`README.md`**: if its summary or examples changed.
+
+## Checks
+
+Node 24. The TypeScript in `ref/`, `relay/` and `push/` runs with no build step.
+`relay/`, `push/` and `site/` import from `ref/`, so install `ref/`'s dependencies first.
+
+```sh
+(cd ref && npm ci && npm test && npm run check)
+(cd relay && npm ci && npm test && npm run test:ref && npm run check)
+(cd push && npm ci && npm test && npm run check)
+(cd site && npm ci && npm run build && npm run check)   # fails on broken links or headings
+```
+
+For a protocol change run all four. For Markdown alone, `site/`'s, and
+`ref/`'s tests too if it's in `spec/`, `kinds/` or `docs/index.md`, as they
+read those.
+
+## The website
+
+- A page is a Markdown file, listed with its hieroglyph under one of the
+  sections in `site/src/site.ts`.
+- A tool is an entry in `site/src/tools.ts` and a body, `site/src/tools/<slug>.astro`.
+  It calls `ref/`'s own code through `scripts/ref.worker.ts`, never a copy of
+  a rule.
+- Links between pages load nothing anew: `scripts/router.ts` replaces what
+  differs, so nothing around it moves. A page's script starts in `onPage`
+  (`scripts/page.ts`), given a selector for what it's for, and a signal to stop
+  whatever it has running when the page is left.
+- Each kind of thing in the text has a color of its own, the same in prose,
+  tables and examples: headings, bold, code, links, and MUST, SHOULD and MAY.
+  They're at the top of `styles/style.css`, for light and dark.
+- The example record of each kind, on the page that defines it, has a drawing
+  above it of what the record looks like to whoever uses it, in
+  `site/src/explain/preview.ts`. Its parts are the record's fields. A new kind
+  needs one: the build fails without it, or if it shows a field that the
+  example hasn't got. So an example has the fields that its kind is known by,
+  such as a profile's pictures.
+- A hieroglyph is in `site/src/glyphs.ts` with what it depicts; the font served
+  has only those. Say what a sign is truly of, and never invent a translation.
+- Clicking the sign beside a title opens facts about it, from `site/src/facts.ts`.
+  Nothing hints at it, on purpose. Check a fact before adding it, and say so
+  where scholars disagree.
+- The homepage's hero is the ankh, and a line at its foot. The ankh says the
+  name, so no word there does, and what Ankh is comes below it.
+  Its loop is a door to the realms in `site/src/scripts/realms.ts`: to add one,
+  write its painter there, list it, and give it a light to throw on the gold.
+- That one ankh goes down the whole homepage, and `site/src/scripts/journey.ts`
+  says where it is at each point. The pictures in `site/src/art/plates/` are
+  drawn around it, so its places there must match theirs.
+- The ankh and the jewels are shapes in `site/src/art/`, drawn as SVG, then in
+  gold and stone by WebGL. A page must work without WebGL, and hold still under
+  `prefers-reduced-motion`.
+
+## Writing
+
+- Plain, short sentences that say exactly what's required. MUST, SHOULD and
+  MAY only as in RFC 2119.
+- State each rule once and link to it elsewhere, as
+  `[06 §2](06-queries.md#2-filters)`, or by name to a page of `kinds/`. A
+  section of the same page is only `§2`: the site links it, and its build fails
+  if there's none. If you renumber or rename a section, fix the links to it, and
+  the section numbers in code comments.
+- **Every `json` code block says what it shows** after the language:
+  ```` ```json record ````, `definition`, `query`, `post.body`. Strings of the
+  protocol's own are blocks of theirs: `identity`, `uri`, `cid`, `key`. The site
+  explains each name and value from it, and its build fails if it can't.
+  [ref/schemas/README.md](ref/schemas/README.md#on-this-site) lists them.
+- **A diagram is a `diagram` block** of boxes and arrows in text, which the site
+  draws. `site/src/diagram.ts` says how they're written.
+  With a name after `diagram`, the site shows a simulation of it instead, from
+  `site/src/sim/` and `site/src/scripts/<name>.ts`. What it says must agree with
+  the text it's in.
+- The spec says what the protocol is now, not what it was. Reasons go in the
+  rationale, history in git.
+- Commit messages say what changed and why, starting with a verb.

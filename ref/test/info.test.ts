@@ -1,0 +1,148 @@
+// 08 §1: a relay's information document, its rules for records, and its limits.
+
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { formatAddress } from '../src/address.ts';
+import { publishResponse } from '../src/http.ts';
+import { DEFAULT_RULES, LIMIT_FLOORS, readInfo, ruleFor } from '../src/info.ts';
+import { DELETION_KIND, HOMES_KIND, KEY_KIND, kindOf, SPACE_KIND, type Definition } from '../src/kinds.ts';
+import { publishRequest } from '../src/publish.ts';
+import { checkQuery, DEFAULT_LIMITS } from '../src/query.ts';
+import type { AnkhRecord } from '../src/record.ts';
+import type { PutResult } from '../src/store.ts';
+import { K, makeIdentity, record, storeWith, T0, testKinds, text } from './helpers.ts';
+
+const ann = makeIdentity('info/ann');
+const ben = makeIdentity('info/ben');
+const NOW = T0 + 1_000_000;
+const DAY = 24 * 60 * 60 * 1000;
+const code = (r: PutResult) => (r.ok ? 'ok' : r.code);
+const SPEC = readFileSync(new URL('../../spec/08-policy.md', import.meta.url), 'utf8');
+
+test('a document that says only its version is a relay that takes everything, with the limits at their floors', () => {
+  const info = readInfo({ ankh: 1 });
+  assert.deepEqual(info.limits, LIMIT_FLOORS);
+  assert.deepEqual(info.publish, DEFAULT_RULES);
+  assert.deepEqual(info.auth, {});
+  const inSpace = record(ann, { kind: SPACE_KIND, slot: 'a', space: formatAddress(ann.identity, SPACE_KIND, 'a'), body: { relays: ['https://relay.example.com'] } });
+  for (const e of [record(ann, { body: text('hi') }), ann.issue(0), inSpace]) assert.ok(ruleFor(info.publish, e, testKinds(e.kind)!), e.kind);
+});
+
+test('what a document doesn\'t define is ignored, at any depth; what it defines has its type, and limits their floors', () => {
+  assert.doesNotThrow(() => readInfo({ ankh: 2, motd: 'hi', limits: { maxWishes: 3 }, auth: { mood: 1 }, publish: [{ where: {}, tea: true }], features: { 'https://example.com/push': { maxTargets: 5 } } }));
+  const bad: unknown[] = [
+    null, {}, { ankh: 0 }, { ankh: '1' }, { ankh: 1, limits: [] }, { ankh: 1, limits: { maxLimit: 99 } }, { ankh: 1, limits: { maxQueryValues: 1e3 + 0.5 } },
+    { ankh: 1, auth: { read: 'yes' } }, { ankh: 1, auth: { identities: [ann.identity] } }, { ankh: 1, auth: { work: -1 } },
+    { ankh: 1, publish: {} }, { ankh: 1, publish: [{}] }, { ankh: 1, publish: [{ where: { 'meta.bytes': 1 } }] }, { ankh: 1, publish: [{ where: { $text: 'x' } }] },
+    { ankh: 1, publish: [{ where: {}, authors: [ann.identity] }] }, { ankh: 1, publish: [{ where: {}, keep: 0 }] }, { ankh: 1, publish: [{ where: {}, history: 'always' }] }, { ankh: 1, publish: [{ where: {}, challenges: 'work' }] },
+  ];
+  for (const x of bad) assert.throws(() => readInfo(x), { code: 'invalid' }, JSON.stringify(x));
+});
+
+test('the spec\'s example is a document, and its table has these limits and floors (08 §1, §1.2)', () => {
+  const example = /^## 1\. Relay information[\s\S]*?```json info\n([\s\S]*?)```/m.exec(SPEC)![1]!;
+  const info = readInfo(JSON.parse(example));
+  assert.ok(info.publish.length >= 3);
+  const table = SPEC.slice(SPEC.indexOf('### 1.2'), SPEC.indexOf('## 2. '));
+  const floors = Object.fromEntries([...table.matchAll(/^\| `(\w+)` \| .* \| ([\d,]+) \|$/gm)].map((m) => [m[1], Number(m[2]!.replaceAll(',', ''))]));
+  assert.deepEqual(floors, { ...LIMIT_FLOORS });
+  for (const [name, n] of Object.entries(DEFAULT_LIMITS)) assert.equal(n, LIMIT_FLOORS[name as keyof typeof LIMIT_FLOORS], name);
+});
+
+test('a record goes by the first rule that matches it, and is refused if none does', () => {
+  const s = storeWith(NOW, [], { rules: [
+    { where: { kind: KEY_KIND } },
+    { where: { kind: K.statement, 'body.topics': 'art' }, maxBytes: 2_000 },
+    { where: { kind: K.statement }, authors: [ann.identity] },
+  ] });
+  for (const p of [ann, ben]) assert.equal(code(s.publish(p.issue(0))), 'ok');
+  assert.equal(code(s.publish(record(ben, { at: 1, body: text('mine', { topics: ['art'] }) }))), 'ok', 'the first, which lets in anyone');
+  assert.equal(code(s.publish(record(ann, { at: 2, body: text('long '.repeat(500), { topics: ['art'] }) }))), 'too-large', 'and only the first, though the next would take it');
+  assert.equal(code(s.publish(record(ann, { at: 3, body: text('long '.repeat(500)) }))), 'ok');
+  assert.equal(code(s.publish(record(ben, { at: 4, body: text('hi') }))), 'restricted');
+  const article = record(ann, { slot: 'a', at: 5 });
+  const refused = s.publish(article);
+  assert.deepEqual(publishResponse(article.id, refused), { status: 403, body: { error: 'refused', message: 'none of this relay\'s rules takes this record' } });
+  // A rule that names no spaces is of public records alone, as any filter is.
+  const all = storeWith(NOW, [ann], { rules: [{ where: {} }] });
+  const space = record(ann, { kind: SPACE_KIND, slot: 'a', space: formatAddress(ann.identity, SPACE_KIND, 'a'), body: { relays: ['https://relay.example.com'] } });
+  assert.equal(code(all.publish(space, ann.identity)), 'refused');
+});
+
+test('deletions, and revocations, are taken whatever the rules say, from identities the relay knows', () => {
+  const s = storeWith(NOW, [], { rules: [{ where: { kind: KEY_KIND, author: ann.identity } }, { where: { kind: K.statement } }], auth: {} });
+  assert.equal(code(s.publish(ann.issue(0))), 'ok');
+  const e = record(ann, { at: 1, body: text('hi') });
+  assert.equal(code(s.publish(e)), 'ok');
+  assert.equal(code(s.publish(record(ann, { kind: DELETION_KIND, at: 2, body: { ids: [e.id] } }))), 'ok');
+  assert.equal(s.get(e.id), undefined);
+  assert.equal(code(s.publish(ann.issue(0, { at: 3, prev: ann.issue(0), revoked: 'compromised' }))), 'ok');
+  assert.equal(code(s.publish(ben.issue(0))), 'refused');
+  assert.equal(code(s.publish(ben.issue(0, { at: 3, prev: ben.issue(0), revoked: 'compromised' }))), 'refused', 'it has no key of ben\'s to revoke');
+});
+
+test('homes are taken whatever the rules say, from identities the relay knows, and kept however old (09 §2)', () => {
+  let now = NOW;
+  const homes = (who: typeof ann, ms: number, ...relays: string[]) => record(who, { kind: HOMES_KIND, slot: '', at: ms, body: { relays } });
+  const s = storeWith(() => now, [], { rules: [{ where: { kind: KEY_KIND, author: ann.identity } }, { where: { kind: K.statement }, keep: 1 }, { where: {}, authors: [], keep: 1 }] });
+  assert.equal(code(s.publish(ann.issue(0))), 'ok');
+  const mine = homes(ann, 1, 'https://relay.example.com', 'https://ankh.example.org');
+  assert.equal(code(s.publish(mine)), 'ok');
+  assert.equal(code(s.publish(homes(ben, 1, 'https://relay.example.com'))), 'restricted');
+  now += 30 * DAY;
+  assert.deepEqual(s.dropOld(), []);
+  assert.deepEqual(s.query({ where: { author: ann.identity, kind: HOMES_KIND, slot: '' } }).map((e) => e.id), [mine.id]);
+});
+
+test('a definition isn\'t learned with a record the rules refuse', () => {
+  const widget: Definition = { name: 'widget', storage: 'regular', body: { type: 'object', fields: { content: { type: 'string' } } } };
+  const s = storeWith(NOW, [ann], { rules: [{ where: { kind: { $in: [KEY_KIND, K.statement] } } }] });
+  assert.equal(code(s.receive({ record: record(ann, { kind: kindOf(widget), body: { content: 'x' } }), definitions: [widget] })), 'refused');
+  assert.equal(s.definition(kindOf(widget)), undefined);
+  assert.equal(code(s.receive(publishRequest(record(ann, { body: text('hi') }), testKinds))), 'ok');
+});
+
+test('a relay drops what it has kept as long as its rule says: an address with all its versions, from when the last arrived; never keys, deletions or spaces', () => {
+  let now = NOW;
+  const s = storeWith(() => now, [ann], { rules: [{ where: { kind: K.statement, 'body.topics': 'keep' }, keep: 'forever' }, { where: {}, keep: 30 }, { where: { space: { $exists: true } }, keep: 10 }] });
+  const put = (e: AnkhRecord) => {
+    assert.equal(code(s.publish(e, ann.identity)), 'ok');
+    return e;
+  };
+  const old = put(record(ann, { at: 1, body: text('old') }));
+  const kept = put(record(ann, { at: 2, body: text('kept', { topics: ['keep'] }) }));
+  const deletion = put(record(ann, { kind: DELETION_KIND, at: 3, body: { ids: [record(ann, { at: 9, body: text('gone') }).id] } }));
+  const first = put(record(ann, { slot: 'edited', at: 4 }));
+  const SPACE = formatAddress(ann.identity, SPACE_KIND, 'club');
+  const space = put(record(ann, { kind: SPACE_KIND, slot: 'club', space: SPACE, at: 5, body: { relays: ['https://relay.example.com'] } }));
+  const chat = put(record(ann, { space: SPACE, at: 6, body: text('in the club') }));
+  now += 20 * DAY;
+  const second = put(record(ann, { slot: 'edited', at: 7, prev: first }));
+  assert.deepEqual(s.dropOld(), [chat.id]);
+  now += 11 * DAY;
+  assert.deepEqual(s.dropOld(), [old.id]);
+  for (const e of [kept, deletion, first, second, space, ann.issue(0)]) assert.ok(s.get(e.id), e.id);
+  now += 20 * DAY;
+  assert.deepEqual(new Set(s.dropOld()), new Set([first.id, second.id]));
+  assert.deepEqual(s.dropOld(), []);
+  // It isn't deleted: anyone may publish it again.
+  put(old);
+});
+
+test('a query\'s conditions are counted, one for each operator, wherever they are (08 §1.2)', () => {
+  const limits = { ...DEFAULT_LIMITS, maxConditions: 5 };
+  const check = (q: unknown) => checkQuery(q, limits);
+  assert.doesNotThrow(() => check({ where: { kind: 'a', 'body.n': { $gt: 1, $lt: 5 }, $or: [{ author: 'x' }, {}] } }));
+  const over = [
+    { where: { kind: 'a', 'body.n': { $gt: 1, $lt: 5 }, $or: [{ author: 'x' }, { author: 'y' }] } },
+    { where: { kind: 'a', author: { $in: { $from: { kind: 'b', author: 'c', slot: { $exists: true } }, $select: 'slot' } }, $text: 'x' } },
+    { where: { kind: 'a' }, include: [{ where: { kind: 'b', slot: '', author: { $in: { $select: 'author' } } } }, { where: { id: { $in: { $select: 'body.quote' } }, key: 'k' } }] },
+    { where: { 'body.a': { $elemMatch: { x: 1, y: 1, z: 1, w: 1, v: 1 } } } },
+  ];
+  for (const q of over) assert.throws(() => check(q), { code: 'unsupported' }, JSON.stringify(q));
+  // However deep, it's refused, not run out of stack for.
+  let deep: unknown = { $eq: 1 };
+  for (let i = 0; i < 100_000; i++) deep = { $not: deep };
+  assert.throws(() => check({ where: { 'body.n': deep } }), { code: 'unsupported' });
+});

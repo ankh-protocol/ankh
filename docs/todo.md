@@ -1,567 +1,210 @@
 # To do
 
-Work that the draft still needs, roughly grouped. Each item says where the
-spec stands today, if anywhere. The [open questions](rationale.md#open-questions)
-in the rationale are smaller, narrower versions of some of these.
+What has to be settled before release, since it can't be changed
+after; what's missing that apps need; and what has to be tried. What's
+decided is in the [specification](../README.md#the-specification) and the
+[rationale](rationale.md), and leaves this list. What a new kind or key type
+can add later isn't on it.
 
-## Across the spec
+## Settle before release
 
-### What's optional
+### Root keys
 
-Much of the draft is SHOULD or MAY, and every option is something a client
-can't count on: it has to check, fall back, or do without, and features
-nobody can rely on go unused.
+- **A smaller root signature?** One parameter set, for good. SLH-DSA-SHA2-128s
+  allows 2^64 signatures, for a key that makes a few dozen. A set limited to
+  2^24 (n=16, h=24, d=2, h′=12, a=16, k=9, lg_w=4, m=22) would make key
+  records 6.9 KB, not 12, and checking them three times faster. Against it:
+  signing takes 4.2 s in JS on a laptop, not 1.4, so perhaps minutes on a
+  cheap phone; it isn't a standard set, though NIST drafts others like it
+  ([SP 800-230](https://csrc.nist.gov/pubs/sp/800/230/ipd)); libraries lack
+  it; and it needs a multicodec code. Analysis:
+  [Fluhrer and Dang](https://eprint.iacr.org/2024/018),
+  [Kölbl and Philipoom](https://eprint.iacr.org/2022/1725).
+- **Longer identities?** At most 256 characters are well-formed
+  ([03 §1](../spec/03-keys.md#1-the-identity)), so a later root of
+  Falcon-512 (1,208) or ML-DSA-44 (1,761) would be invalid to older software,
+  not unsupported. Slots hold identities and addresses, so their 512 would
+  have to grow too, and maybe the 2,048 of URIs.
 
-- [ ] Review everything optional in every document and consider making it
-  required. Among them: `text` and `prefix` indexes and the queries relays
-  may refuse ([05 §2.4](../spec/05-relays.md#24-what-relays-index)), keeping
-  old versions, compression, resuming subscriptions, exact counts and
-  HyperLogLog registers ([05 §2.6](../spec/05-relays.md#26-counts),
-  [§2.7](../spec/05-relays.md#27-merging-counts-across-relays)), and caching
-  and purging ([05 §1.5](../spec/05-relays.md#15-caching)). For each, decide
-  whether it's needed for clients to work everywhere, whether it's cheap
-  enough to require of every relay, and if it stays optional, how clients
-  learn whether a relay supports it.
+### Where the root lives
 
-## Wire and transport
+The root is meant to be offline
+([03 §10](../spec/03-keys.md#10-managing-keys-non-normative)), yet a key's
+`until` is suggested to be 90 days away
+([03 §7](../spec/03-keys.md#7-changing-and-revoking-keys)), and only the root
+renews it. If that is a chore, people will keep the seed on their phone. Work
+out the whole of it: making an identity, adding a device, renewing its key,
+changing the encryption key, and what to do after a theft. How long should
+`until` be?
 
-### HTTP transport
+### Stolen keys
 
-Relays speak HTTP: a base URL with fixed endpoints, queries with `GET`,
-subscriptions as Server-Sent Events, CORS, and compressed JSON
-([05 §1](../spec/05-relays.md#1-http),
-[rationale](rationale.md#http-instead-of-websockets)).
+- **The derivation key** gives every app's secrets
+  ([12 §2.6](../spec/12-signers.md#26-derive)) and the default Nostr key
+  ([12 §2.9](../spec/12-signers.md#29-nostr)), and nothing replaces it.
 
-- [x] **Publishing.** `POST /events`, answered with a status, an error code
-  and members such as `missing` ([05 §2.1](../spec/05-relays.md#21-publishing-forks-and-merges)).
-- [x] **Queries.** `GET /query?q=`, or `POST` for long ones, with cursors for
-  paging ([05 §2.2](../spec/05-relays.md#22-queries)).
-- [x] **One URL for each query**, its canonical form escaped one way, so
-  every client shares cached answers; relays refuse other forms
-  ([05 §2.2](../spec/05-relays.md#22-queries)).
-- [x] **No paths for an event by id or an address.** Each is a query with
-  one URL, cached for a long time ([05 §1.2](../spec/05-relays.md#12-endpoints)).
-- [x] **Live subscriptions.** Server-Sent Events from `/subscribe`, with
-  `live` where stored events end, and resuming with `Last-Event-ID`
-  ([05 §2.5](../spec/05-relays.md#25-subscriptions)).
-- [x] **Compression.** `Content-Encoding` on responses, and on requests with
-  the encodings a relay lists ([05 §1.3](../spec/05-relays.md#13-requests-and-responses)).
-- [x] **Authentication.** A signed `auth` event in `Authorization`, naming
-  the relay and good for ten minutes ([05 §4](../spec/05-relays.md#4-authentication)).
-- [x] **CORS and caching** ([05 §1.4](../spec/05-relays.md#14-cors),
-  [§1.5](../spec/05-relays.md#15-caching)).
-- [x] **Measure compression** against the binary layout proposed in
-  [#13](https://github.com/ankh-protocol/ankh/pull/13): pages of answers in
-  brotli come within about 2% of binary compressed, but a small event on its
-  own is 8 to 11% larger, about 70 to 100 bytes
-  ([rationale](rationale.md#json-over-http-compressed),
-  `ref/scripts/measure-compression.ts`).
-- [ ] **A shared dictionary** ([RFC 9842](https://www.rfc-editor.org/rfc/rfc9842))
-  of common members, kinds and indexes. In zstd it brings a lone post from
-  9.6% over binary to 6%, about 35 bytes, and does nothing for pages; decide
-  whether that's worth defining one.
-- [ ] **Publishing several events at once**, for a merge whose branches a
-  relay lacks, and for relays syncing with each other. HTTP/2 makes many
-  requests cheap, so this may not be needed.
-- [ ] **[Query sync and relay repair](http-sync.md).** Try keeping the first
-  page of a query up to date over HTTP, and copying missing versions between
-  relays. Measure how many ids two nearly identical relays exchange before
-  deciding whether to split buckets further, as in
-  [NIP-77](https://github.com/nostr-protocol/nips/blob/master/77.md).
-- [ ] **The `QUERY` method**, once browsers and CDNs support it: a body, like
-  `POST`, that can be cached, like `GET`.
-- [ ] **Try it in a prototype relay** (below), behind a CDN, with web clients
-  on other origins.
+### Kinds
+
+- **The schema of definitions is final at release**
+  ([02 §8.2](../spec/02-definitions.md#82-a-definition),
+  [rationale](rationale.md#the-schema-of-definitions-is-final)), so go over
+  every member and type of it until none is missing, wrong or unneeded.
+- **A last look at the definitions** of
+  [All kinds](../kinds/README.md), as any
+  change makes a new kind, such as which are open.
+- **Limits on images**, set from photos
+  ([Media and emoji](../kinds/media.md)): try screenshots, artwork,
+  comics and animations. A custom emoji has an avatar's, 128 KiB, and a post
+  up to 32: try sets people use.
+
+### Requests
+
+- **Is `include` worth it?** ([06 §9](../spec/06-queries.md#9-includes))
+  It saves round trips, and costs every relay a good deal of work, most of it
+  in streams. Try a client with and without it, on slow networks, cold and
+  warm, and against single requests that a CDN caches. If it isn't clearly
+  faster, remove it, or only its part in streams.
+- **Several identities at once?** A request authenticates one
+  ([07 §7](../spec/07-authentication.md#7-relays)), so a service with many
+  channels, each with its own, holds a subscription for each on every relay
+  ([Channel message](../kinds/channel-message.md)). If a request
+  could carry several `auth` records, and read as any of them, one would do.
+  Which would then be challenged, limited, or taken as who publishes?
+- **Queries that read too much.** A relay may refuse only what's over a limit it
+  lists ([08 §1.2](../spec/08-policy.md#12-limits)), but a subquery or a count
+  within them can match millions of records, and neither can be cut short. The
+  reference relay refuses those that read over 50,000, which nothing allows. A
+  limit on records read means little to a client. Estimates would do for
+  counts, but not for subqueries.
+- **One order for the whole relay?** `meta.seq` only goes up, across all a
+  relay stores ([01 §4.2](../spec/01-records.md#42-metaseq)). That's simple on
+  one server. On many, each write waits for all to agree on a number. An order
+  only among records of one kind, or with one value, would be easier to
+  spread, but not enough to copy a relay by.
+
+### Records
+
+- **An expired version** at an address
+  ([04 §4](../spec/04-versions.md#4-expiration)): does the one before come
+  back? Stores that kept it and stores that dropped it must agree.
+- **Spaces that move** lose what former members wrote, as relays judge
+  records by the roles held when they arrive
+  ([10 §6.1](../spec/10-spaces.md#61-publishing)).
+
+## Missing
+
+### Links to share
+
+A link to a record or an identity, with its author's
+[homes](../spec/09-homes.md) as relay hints, as `nevent` has, and to a page in a
+[site](../kinds/site.md). Someone with nothing but an identity can only ask
+the relays they know for its homes: is there a way to look it up that no one
+runs, such as a hash table shared by relays?
 
 ### Media uploads
 
-Events point to files by URL, but there is no way yet to upload one, or to
-find it again when its server is gone.
-
-- [ ] **Where files go.** Blossom servers, which already name files by their
-  SHA-256 hash as Ankh names events; an upload endpoint on relays, now that
-  they speak HTTP; or both. Either way, authorized by Ankh events, not
-  Blossom's kind 24242.
-- [ ] **Authorization.** Probably an event like `auth`
-  ([05 §4](../spec/05-relays.md#4-authentication)) naming the server, the
-  action and the files' hashes, with scope fields so signers ask "Upload
-  files to cdn.example.com?" ([08 §2.3](../spec/08-signers.md#23-sign)).
-  This is [open question 4](rationale.md#open-questions).
-- [ ] **Media in events.** A `media` object in the body, for what NIP-92's
-  `imeta` tags say: the URL, the hash as a multihash, the type, size and
-  dimensions, alt text and a placeholder, so clients can check a file and
-  find copies of it elsewhere.
-- [ ] **A user's servers**, as Blossom's kind 10063 lists them, so clients
-  know where to upload and where else to look.
-- [ ] **Mirroring, and finding a file by its hash** when the server in its
-  URL is gone.
-- [ ] **Limits, deletion, and encrypted media** for private messages.
-
-### Push notifications
-
-A subscription lasts only while its connection is open
-([05 §2.5](../spec/05-relays.md#25-subscriptions)). Phones, and browsers
-with the app closed, need relays to push instead.
-
-- [ ] **Registering.** A client gives a relay a query, in the same language
-  as a subscription's, and where to push: [Web
-  Push](https://www.rfc-editor.org/rfc/rfc8030) with VAPID, APNs or FCM. The
-  relay pushes when a new event matches. Registrations are authenticated
-  ([05 §4](../spec/05-relays.md#4-authentication)), expire, and can be
-  withdrawn.
-- [ ] **What a push carries.** Web Push encrypts payloads with P-256
-  ([RFC 8291](https://www.rfc-editor.org/rfc/rfc8291)), an elliptic curve,
-  and allows about 4 KB. So a push carries a hint to fetch, such as an event
-  id, or something sealed again with ML-KEM
-  ([06 §3](../spec/06-encryption.md#3-sealing)), not the event itself.
-- [ ] **Many relays.** A user's notifications come from many relays. Either
-  the client registers with each and drops duplicates on the device, or a
-  push service subscribes for the user. Decide which, and what such a service
-  sees.
-- [ ] **Privacy and abuse.** The relay learns the push endpoint and the
-  query. Limit registrations per identity, and how often a relay pushes.
-
-## Queries
-
-### One filter language
-
-Queries now use MongoDB's filter syntax over the event's members and body
-paths ([05 §2.2](../spec/05-relays.md#22-queries)), with Ankh's own subquery
-operator for joins ([05 §2.3](../spec/05-relays.md#23-joins)).
-
-- [x] Replace the filter syntax with one that can express much more: MongoDB's
-  filter operators, not an extension next to the old filters.
-- [x] For example, a relay should be able to answer "a home feed for this
-  identity" without the client sending its whole follow list.
-- [x] A subscription has exactly one filter.
-- [x] Relays may limit queries by complexity
-  ([05 §2.4](../spec/05-relays.md#24-what-relays-index)).
-- [ ] Relays may limit queries by bandwidth over time.
-- [x] Counts: `GET /count` with the same query, one URL each, of addresses
-  so a fork counts once, estimates marked `approximate`
-  ([05 §2.6](../spec/05-relays.md#26-counts)).
-- [x] HyperLogLog registers with counts, as in NIP-45, so clients merge counts
-  from several relays ([05 §2.7](../spec/05-relays.md#27-merging-counts-across-relays)).
-- [ ] Counts of distinct values, such as distinct authors of replies, which
-  counting addresses doesn't give for kinds with a new slot each time.
-- [ ] Counts for a whole feed in one request. They'd save requests but rarely
-  hit a cache; measure per-post counts over HTTP/2 in a prototype first.
-- [ ] Aggregates: trending topics and other groupings. Probably a separate,
-  optional endpoint with a few stages (`$match`, `$group` with counts,
-  `$sort`, `$limit`), no live updates, and results marked as the relay's
-  claim, as counts are.
-
-### Search
-
-`$text` searches every `text` path of an event together, with phrases and
-excluded words ([05 §2.2](../spec/05-relays.md#22-queries)).
-
-- [ ] **Searching one field**, such as titles only, perhaps MongoDB-style
-  `{"$text": {"$search": "…", "$path": "body.title"}}`, if clients need it.
-- [ ] **Language.** Stemming and splitting words depend on the language: a
-  `$language` hint in the query, as MongoDB has, or a language each event
-  declares, perhaps in its `index`, that relays use when they index it.
-
-### Indexing
-
-Relays index the header, and the body paths each event's `index` names, in
-the modes it names ([04 §1.3](../spec/04-events.md#13-indexes),
-[05 §2.4](../spec/05-relays.md#24-what-relays-index)).
-
-- [x] Index hints: a way to say which body fields should be indexed and how
-  (exact values, ranges, full text, prefixes). In each event, in kind
-  definitions, or requested by clients from a relay, as Firestore lets
-  developers ask for an index. Whether a hint is a request or a contract.
-  Each event says it, kind definitions say what it should be, and `exact` is
-  a contract while `text` and `prefix` are what relays SHOULD do.
-- [ ] Compound indexes. Relays must answer one condition on a body path
-  besides `author` and `kind`; anything more is up to each relay
-  ([05 §2.4](../spec/05-relays.md#24-what-relays-index)). Decide whether
-  events or kind definitions should name compound indexes too, as MongoDB
-  and Firestore let developers do, and whether relays should advertise the
-  ones they keep.
-- [ ] More modes: geographic search for places, and perhaps others.
-- [ ] Check the limits of 32 paths and 256 indexed values against real kinds
-  while porting them.
-- [ ] Whether a field may hold one value or an array interchangeably, as in
-  Elasticsearch, or kind definitions say which, as in Typesense. For now
-  kind definitions say which.
-- [ ] Filtering by signature algorithm. Identities may sign with algorithms
-  that some clients can't verify, and those clients should be able to ask for
-  only the events they can. An event names its key only by digest
-  ([01 §5](../spec/01-encoding.md#5-keys-and-key-digests)), so either the
-  relay answers from the key events it already holds to verify signatures, or
-  events carry their algorithm where it can be seen.
-
-### Edit history and deletions
-
-Relays may keep old versions and return them with `versions: "all"`
-([04 §6.4](../spec/04-events.md#64-rules-for-storing-versions)), and say whether
-they do in their relay information. That's the start of it.
-
-- [ ] Spec how relays store and serve edit history as a first-class feature,
-  beyond `versions: "all"` in queries. Ditto Relay already saves edit
-  history and has a way to serve it; start from what it does.
-- [ ] How deletions interact with history, in storage and in queries.
-
-### Access control
-
-Today every event a relay accepts is served to anyone who asks.
-Authentication ([05 §4](../spec/05-relays.md#4-authentication)) only tells
-the relay who is connected; nothing uses it to decide who may read what.
-
-- [ ] **Who can read an event.** Let authors say which authenticated
-  identities a relay may serve an event to: a list of identities, the members
-  of a group, the author's followers. Relays have to act on it, so by the
-  rule for header fields it belongs in the header, not the body, and a relay
-  that doesn't understand it has to refuse the event rather than serve it to
-  everyone.
-- [ ] **Rules as queries.** A rule could be a filter evaluated against the
-  connected identity, reusing joins: "readers are the slots of my `reader`
-  events", or "members are the identities a group's `membership` events
-  name". Then a list of readers is ordinary events that can be edited, and
-  changing it changes who can read without republishing anything.
-- [ ] **Queries respect it everywhere.** Results, subqueries
-  ([05 §2.3](../spec/05-relays.md#23-joins) rule 2 already says a subquery
-  sees only what the client could), counts, and edit history. A relay
-  shouldn't reveal that a hidden event exists, for example through
-  `missing` or `forked` answers to other identities, or a cached answer
-  ([05 §1.5](../spec/05-relays.md#15-caching)) that one identity's request put
-  in a shared cache.
-- [ ] **What it protects and what it doesn't.** Access control is enforced by
-  relays, so it hides events from other users, not from the relay, and one
-  dishonest relay can leak them. Say when to use it and when to encrypt
-  ([06](../spec/06-encryption.md)), and whether the two combine: encrypted
-  content with access-controlled metadata.
-- [ ] **Who can write.** The same mechanism might restrict writes: who may
-  reply to or react to an event at a relay, or who may post in a group's
-  space. It might also restrict the author: an event marked final, whose
-  relays refuse new versions and deletions, so a message in a community can't
-  be rewritten or withdrawn after others have answered it.
-- [ ] **Authentication itself.** Authenticating tells the relay who is
-  reading, which links an identity to everything it fetches. Each request is
-  authenticated on its own ([05 §4](../spec/05-relays.md#4-authentication)),
-  so a client can fetch public events anonymously and authenticate only where
-  it must; decide what clients should do by default.
-- [ ] Relay information says whether a relay supports access control, so
-  authors publish restricted events only to relays that will enforce them.
-
-Related: moderation (publications that restrict who can read or post), and
-Concord, where access control may cover part of what giftwraps are used for
-today.
-
-## Events and kinds
-
-### Timestamps
-
-- [x] Sort events by when they were first published, not when an edit was
-  applied: `published` is carried by every version, and `updated` says when
-  this one was made ([04 §1](../spec/04-events.md#1-format)).
-- [x] Rename `created_at` to a single word. Timestamps are ISO 8601 strings in
-  one fixed form ([01 §7](../spec/01-encoding.md#7-timestamps)).
-
-### Follow lists
-
-On Nostr, follow lists are often wiped by naive apps that publish a stale
-copy, and their size limits how many people anyone can follow
-([example](https://ditto.pub/nevent1qgsqvcu68pkfcyq5y9mz9n9u7sys33835rpnuglc6mtg7j4lv40c7ugqyq8mtc7r0rm7tl43r79efg25mgr73mtk63lrqxv05lt7c7mv0vfvuch68a0)).
-Ankh already makes a follow one event per followed identity
-([04 §9](../spec/04-events.md#9-nostrs-kinds-and-tags)), which fixes both.
-
-- [x] Let relays use them for a home feed without the client fetching them
-  all: joins ([05 §2.3](../spec/05-relays.md#23-joins)).
-- [ ] Make sure the rest holds up: what it costs a client to fetch thousands
-  of follows when each carries a Falcon signature, and how clients keep them
-  in sync.
-
-### Slots that hold addresses
-
-- [x] A one-per-target event about an address (a reaction to an article)
-  puts the address in its slot ([04 §6.2](../spec/04-events.md#62-choosing-a-slot)).
-  An `ankh:` address with a ULID slot is about 100 characters. Slots are now
-  up to 512 characters ([04 §1](../spec/04-events.md#1-format)), as AT
-  Protocol allows for its space keys, which fits an address with a ULID slot
-  even inside a space (about 200).
-- [ ] An address with a long kind and a long slot still won't fit in
-  another's slot, its escapes included. Decide whether that matters, or find
-  a shorter way to name an address in a slot.
-
-### Reports
-
-- [ ] Make reports one per target (the slot is the reported event or
-  identity), so a moderator's report can be edited or withdrawn and
-  moderation joins select `slot`, as for follows and approvals.
-
-### Cleaner text posts
-
-- [ ] Represent mentions, links and media in posts the way Bluesky does, with
-  facets (ranges of the text annotated with what they are), instead of
-  Nostr's inline URIs and media URLs in the content. Text is now the body's
-  `content` field; options include Bluesky's byte ranges, a list of text and
-  reference segments, or `ref:N` links in Markdown.
-
-### Kind names
-
-- [x] Decide how custom kinds are named: a reversed domain, then a name,
-  `pub.ditto.theme` ([04 §5](../spec/04-events.md#5-kinds)), so kinds have no
-  `/` and go into `ankh:` URIs as they are. Who maintains the core names is
-  still [open question 5](rationale.md#open-questions).
-
-### Publishing kind definitions
-
-- [ ] A way for people to publish their own kind definitions and spec
-  documents as events, as NostrHub does for Nostr today. This may be part of
-  the naming answer: a custom kind could point at the event that defines it.
-  A published definition would also give the `index` its events carry
-  ([04 §1.3](../spec/04-events.md#13-indexes)), for clients to copy.
-
-### Porting existing kinds
-
-- [ ] Write Ankh definitions for every kind in the official NIPs, and for the
-  common custom kinds, each with the `index` its events carry. Look at each closely and fix its inconsistencies and
-  other problems on the way, rather than carrying them over.
-
-## Keys, signers and encryption
-
-### Identities and keys as DIDs
-
-- [x] Write identities and every other key as `did:key`
-  ([01 §5](../spec/01-encoding.md#5-keys-and-key-digests)), and addresses as
-  `ankh:` URIs ([01 §8](../spec/01-encoding.md#8-uris)).
-- [x] Write digests as multihashes, so they name their hash function
-  ([01 §2](../spec/01-encoding.md#2-hashing)).
-- [ ] **How ids and key digests are encoded.** Probably drop hex for
-  base58btc, which keys already use, so Ankh has two encodings: base58btc
-  for identifiers and base64url for payloads. Ids sort lexically as strings,
-  so nothing depends on hex. A SHA-256 id would be 46 characters instead of
-  68. The options:
-  - A bare multihash, 46 characters starting `Qm`. That is IPFS's CIDv0
-    syntax, which means a dag-pb block, so IPFS tools would take Ankh ids for
-    IPFS links.
-  - A CIDv1 with a multicodec code registered for Ankh events, about 52
-    characters with a fixed prefix of its own. It says what was hashed, and a
-    binary form of events could get its own code alongside it.
-
-  Base58btc's encoding time grows with the square of the length, so it suits
-  identifiers but not payloads: about 0.1 ms for an id, 100 ms for an
-  SLH-DSA signature, 30 s for a 128 KB payload. With brotli, hex, base64url
-  and base58btc all compress to within about 2% of the raw bytes.
-- [x] Name the author's root in a key event's `key`, apart from the
-  `author`, so another DID method would change rules, not the format
-  ([03 §1](../spec/03-keys.md#1-the-key-event)).
-- [ ] **Other DID methods for identities**, such as `did:web` and `did:plc`.
-  If admitted, the document names the root; key events are
-  checked against the root it names now, and versions by an earlier root
-  stop checking, so after a change of root the new root reissues the same
-  signing keys at the same addresses and old events still check. Decide:
-  whether to admit them at all; which methods; whether relays may refuse
-  them; how a document names an Ankh root; how long a resolution is cached;
-  CORS for `did:web` in browsers; and how `ankh:` holds a `did:web` with a
-  port or path ([rationale](rationale.md#identities-are-dids)).
-- [ ] A DID document for an identity built from its key events, listing its
-  current signing keys and relays, for DID and Verifiable Credential tools.
-  A view of the same `did:key`, never a second DID
-  ([rationale](rationale.md#identities-are-dids)).
-- [ ] **Links to share, with relay hints.** Relay hints stay out of events
-  ([04 §9](../spec/04-events.md#9-nostrs-kinds-and-tags)), but a link pasted
-  outside Ankh needs somewhere to look, as NIP-19's `nprofile` and `nevent`
-  give. Decide its form, such as something added to an `ankh:` URI. It
-  must not become a second form of the identity, event id or address on the
-  wire.
-- [ ] Secret keys and seeds: whether to give them a form people can copy, like
-  `nsec`, or only the BIP-39 words ([02 §5](../spec/02-identity.md#5-managing-keys-non-normative)).
-
-### Signing algorithm
-
-Signing keys are to be FN-DSA-512; the draft uses round 3 Falcon-512 in its
-place until FIPS 206 is published ([01 §4](../spec/01-encoding.md#4-algorithms)).
-
-- [ ] **Before launch:** once FIPS 206 is final, specify FN-DSA-512 in
-  [01 §4](../spec/01-encoding.md#4-algorithms) and §6, including how it takes
-  the context string, replace the placeholder in the reference
-  implementation and test vectors, and remove the placeholder.
-- [ ] Use FN-DSA's multicodec code once it has one. Greg Bernstein, who added
-  the ML-DSA and SLH-DSA codes, plans to add FN-DSA's when FIPS 206 is
-  published ([multicodec#394](https://github.com/multiformats/multicodec/pull/394)).
-- [ ] The placeholder's code, `falcon-512-pub` (`0x1230`), is requested in
-  [multicodec#419](https://github.com/multiformats/multicodec/pull/419). If
-  it's refused, use a code from the private-use range, `0x300000` to
-  `0x3FFFFF`, since nothing signed with the placeholder outlives the draft.
-- [ ] If FIPS 206 is still not published when Ankh is otherwise ready, decide
-  whether to wait or launch with ML-DSA-44 (`mldsa-44-pub`, `0x1210`):
-  final, but 2,420-byte signatures instead of 666.
-
-### Root key parameters
-
-The root is SLH-DSA-SHA2-128s ([01 §4](../spec/01-encoding.md#4-algorithms)):
-7,856-byte signatures, which make key events about 12 KB. It allows 2^64
-signatures per key, though a root signs only key events, a few dozen in its
-life.
-
-- [ ] Before launch, consider switching the root to SLH-DSA with a smaller
-  signature budget, which roughly halves the signature. The candidate is
-  SHA-256 with n=16, h=24, d=2, h′=12, a=16, k=9, lg_w=4, m=22:
-
-  | | SLH-DSA-SHA2-128s today | Candidate |
-  | --- | --- | --- |
-  | Signature | 7,856 B | 3,968 B |
-  | Key event | about 12 KB | about 6.9 KB |
-  | Signatures at 128-bit security | 2^64 | 2^24 (about 16 million) |
-  | Signatures at 112-bit security | | about 2^27 (about 140 million) |
-  | Create a root, JS on a laptop | 0.19 s | 1.4 s |
-  | Sign a key event, JS on a laptop | 1.4 s | 4.2 s |
-  | Verify a key event, JS on a laptop | 1.6 ms | 0.5 ms |
-
-  2^24 is the limit NIST chose for its limited-signature SLH-DSA sets
-  ([SP 800-230](https://csrc.nist.gov/pubs/sp/800/230/ipd), draft), but those
-  use a single tree and take minutes to sign. This one has two layers, so it
-  signs in seconds. It isn't a standardized parameter set: the analysis comes
-  from [Fluhrer and Dang](https://eprint.iacr.org/2024/018) (their C-9 is the
-  same shape with k=8 and a 2^20 budget) and
-  [Kölbl and Philipoom](https://eprint.iacr.org/2022/1725). To weigh:
-  - Signing is slow on weak phones: an estimated one to two minutes to create
-    a root and sign its first key event in single-threaded JS on a very cheap
-    Android phone. Web Workers, WASM and generating the root in the
-    background bring that down.
-  - `@noble/post-quantum` supports custom parameters internally but doesn't
-    export them.
-  - The budget holds only while roots sign key events with the user's
-    approval, never automatically.
-  - It isn't a standard parameter set, so it has no multicodec code, and
-    would need one registered.
-- [x] Identities carry their type: as `did:key`s, they hold a multicodec code
-  ([02 §1](../spec/02-identity.md#1-the-identity)), so another type of root
-  key can be added later without any identity changing form.
-- [ ] Choose one parameter set before launch. Supporting several from the
-  start is still not planned: every verifier would need them all.
-
-### History signed by old keys
-
-From Danny M's proposal in
-[#16](https://github.com/ankh-protocol/ankh/pull/16).
-
-- [x] Relays take what a key signed while it was in use, whenever it
-  arrives, so moving relays, and relays copying each other, keep what old
-  devices signed: a retired or expired key's events by their `updated`, a
-  compromised key's only if the root endorsed them by id
-  ([03 §5](../spec/03-keys.md#5-what-relays-and-clients-do),
-  [rationale](rationale.md#revocation-and-endorsing-what-a-compromised-key-signed)).
-- [ ] **A record of what each device published**, backed up apart from its
-  key, for the root to endorse from after a compromise without trusting
-  what relays hold. #16 sketches one: a journal of what the owner released,
-  frozen whenever the root is next used, and kept encrypted on a relay
-  that the device can only append to.
-- [ ] **Endorsing many events at once.** A version of a key event holds about
-  1,500 ids. #16 proposes a Merkle tree of the ids instead, with its root in
-  the key event and proofs fetched from relays: any number in one version,
-  but relays have to serve the proofs.
-- [ ] **Whether an expired key's events should need endorsing too.** Taking
-  them by their `updated` means a key stolen unnoticed keeps working after
-  its `until`, as long as what it signs is dated before; `until` was meant
-  to bound that.
-
-### Encryption keys
-
-There is an `encryption-key` kind with one ML-KEM key shared by all of an
-identity's devices ([06 §2](../spec/06-encryption.md#2-encryption-keys)).
-
-- [ ] Decide whether encryption keys should be issued and published the way
-  signing keys are, by key events from the root.
-- [ ] How a client chooses which of an identity's encryption keys to encrypt
-  to, and how it encrypts data to itself.
-
-### Direct messages and giftwraps
-
-There is no way yet to send a private message
-([06](../spec/06-encryption.md)). Nostr does it with NIP-17 direct messages
-in NIP-59 giftwraps, and Concord (below) builds on the same giftwraps.
-
-- [ ] Encrypting a payload to one or more ML-KEM keys: to the recipient's
-  devices, and to the sender's own so they see what they sent. Sealing to
-  one key is specified ([06 §3](../spec/06-encryption.md#3-sealing)), for
-  remote signers; several recipients need one payload key sealed to each.
-- [ ] Hiding the sender from relays, as giftwraps do. On Nostr a giftwrap is
-  an ordinary event signed by a throwaway key. Here a throwaway identity costs
-  an SLH-DSA root and a 12 KB key event per message, so that doesn't carry
-  over as it is. Options: cheaper throwaway signers, unsigned events as a
-  general feature, or not hiding the sender from the relay and relying on
-  access control (see Queries) to hide it from everyone else.
-- [ ] Hiding the recipient from relays too
-  ([#11](https://github.com/ankh-protocol/ankh/issues/11)). A relay has to
-  know whom to deliver a message to, so options include delivering by a
-  tag only the recipient can recognize, or recipients fetching everything
-  addressed to a mailbox they share with others.
-- [ ] Where messages fit in the event model: whether a wrapped message is an
-  event with an address, and how edits and deletions of messages work.
-- [ ] Whether messages are signed, so recipients can prove who wrote them, or
-  deniable, as NIP-17's unsigned inner events are.
-- [ ] Group messages: MLS ([06 §4](../spec/06-encryption.md#4-groups)), and
-  how it relates to Concord.
-
-### Signer interfaces
-
-Signers have one interface: the same methods, permissions and errors in
-browsers, over Unix sockets, on Android and through relays
-([08](../spec/08-signers.md),
-[rationale](rationale.md#one-interface-for-signers)).
-
-- [x] One interface, the same everywhere, for signers in the browser, remote
-  signers over relays, Android signers and UNIX signers, instead of the
-  separate mess Nostr has.
-- [x] Whether signers also hold the root key and can issue and revoke keys:
-  they may, with `issue` and `revoke`, which always ask
-  ([08 §2.5](../spec/08-signers.md#25-issue-and-revoke)).
-- [x] Deriving secrets with HKDF, per client, from a derivation key every
-  signer for an identity shares
-  ([08 §2.4](../spec/08-signers.md#24-derive)).
-- [ ] `encrypt` and `decrypt`, once private messages are specified
-  ([08 §2.6](../spec/08-signers.md#26-encrypt-and-decrypt)).
-- [ ] Scope fields for more kinds, as they're ported: whatever replaces
-  NIP-98 HTTP auth and Blossom's tokens, and app data
-  ([08 §2.3](../spec/08-signers.md#23-sign)).
-- [ ] **Keys for apps.** Instead of asking a signer for each event, an app
-  could hold a signing key of its own, issued by the root and limited to
-  some kinds, which relays would refuse to accept for others. Any signing key
-  signs for the whole identity today ([02 §2](../spec/02-identity.md#2-keys)),
-  so this changes key events and what relays check. See
-  [open question 3](rationale.md#open-questions).
-- [ ] Test vectors for the remote transport: a pairing, its session keys, and
-  a message each way, and the reference implementation to make them.
-- [ ] Try the transports in real signers: Din's for the browser and Unix
-  socket (as nostrd), an Android app, and a remote signer.
-
-## Built on Ankh
-
-### Concord
-
-[Concord](https://github.com/concord-protocol/concord) builds encrypted,
-Discord-style communities on Nostr, which it uses for identity and transport,
-and is built on NIP-59 giftwraps.
-
-- [ ] Work out what Concord needs to keep working on Ankh.
-- [ ] Deletions: how Concord's use of them fits Ankh's.
-- [ ] Giftwraps: how to represent them when every event is addressable, or
-  something better than NIP-59 built into the protocol from the start, or
-  something Concord itself can rest on.
-- [ ] Whether access control (see Queries) covers part of this: messages
-  only members can fetch, and messages relays won't let their authors edit or
-  delete.
-
-### Moderation
-
-- [x] Let people run publications (fiefdoms) in their clients: allow lists and
-  block lists of identities, events and so on. Joins do this with no feature
-  of their own ([05 §2.3](../spec/05-relays.md#23-joins)).
-- [ ] Define the kinds: a publication runs a bot that publishes `approval`
-  events (one per approved identity, in the slot), and clients ask relays for
-  only approved users with a join. Other options to weigh:
-  - Relays acting as a gate themselves (a captcha, or something else), so
-    each app doesn't have to run a bot that approves users.
-  - Publications installing filtering modules on relays, probably for a fee.
-- [ ] Publications that restrict who can read or post, not just whom readers
-  see, using access control (see Queries).
-
-## Implementations
-
-- [ ] A prototype relay.
-- [ ] A prototype client.
+- Blossom, an endpoint of relays, or both; and files by hash in hex, as
+  [Fetching](../kinds/site.md#fetching) fetches them, or by CID.
+- Authorization: Blossom servers that take `auth` records
+  ([Uploading](../kinds/media.md#uploading)). None does yet, and a key can be
+  limited to uploads, but not to one site's files. Blossom's own takes a Nostr
+  key's signature, which signers may offer
+  ([12 §2.9](../spec/12-signers.md#29-nostr)), but it isn't post-quantum, and
+  limited keys can't make it.
+- A list of the servers someone uses.
+
+### Names
+
+A domain, or `alice@example.com`, that names an identity which names it back,
+as NIP-05 did. It should work on static hosting. The same check could link
+accounts elsewhere, such as a Nostr npub or a fediverse actor. If the name goes in
+the profile, that has to be settled before release, as a new field is a new kind.
+
+### Messages
+
+- How a new device gets the identity's decapsulation keys, old and new
+  ([11 §1](../spec/11-encryption.md#1-encryption-keys)). Until it does, it has
+  none of the user's [Room](../kinds/room.md)s.
+- **Read markers, typing, and settings all share**, such as how long messages
+  last: kinds for rooms, and for what only the user's own devices should know, an
+  `encrypted` field.
+- **Channels as rooms?** [Channel message](../kinds/channel-message.md) pairs two
+  programs in a way of its own. With a secret from the pairing, they could write
+  room records.
+
+### Communities
+
+What Discord and Slack do: many channels, roles, thousands of people, and staff
+who aren't always the owner. It would be kinds of its own, on what
+[rooms](../kinds/room.md) use. A sketch:
+
+- **A channel is a room's secret**: messages in it are the same room records, so
+  relays can't tell a community from a group chat, nor who is in it. Who can
+  read a channel is who has its secret.
+- **What a community is** (its channels, roles, members and bans) can't be in
+  records by nobody that any member could write: one of them could bury it in
+  junk. It would be in a kind that is `unlisted` too, but signed by an
+  identity made for the community, so relays refuse everyone else's. Staff
+  hold limited keys of it ([03 §4.1](../spec/03-keys.md#41-limited-keys)), which
+  the owner can revoke, and what they sign inside says who did what.
+- **Members don't get a wrap for every change.** New secrets go out in one
+  record that has them for each remaining member, or for each role.
+- Open: how a ban takes effect in channels of thousands, how often secrets then
+  change, invitations by link, whether staff's order of changes needs one
+  relay's `meta.seq` ([01 §4.2](../spec/01-records.md#42-metaseq)), and what
+  [Concord](https://github.com/concord-protocol/concord) has learned of each.
+
+A community that trusts its relays is a space already
+([10](../spec/10-spaces.md)).
+
+### Syncing relays
+
+What a relay stored since some time is a query, by `meta.seq`
+([06 §10](../spec/06-queries.md#10-subscriptions)), but it leaves out records
+with readers and in spaces, and versions the relay no longer keeps. Is that
+enough, or is a way to compare two sets needed too, as
+[NIP-77](https://github.com/nostr-protocol/nips/blob/master/77.md) has?
+
+### Media types
+
+Those of [13 §1.1](../spec/13-encoding.md#11-media-types) aren't registered
+with IANA, and nor is `ankh:` as a URI scheme.
+
+### Standard kinds
+
+Definitions for what Nostr's common kinds do, with `kind-info` and their
+problems fixed: reports; mutes; sets of custom emoji to pick
+from ([Custom emoji](../kinds/media.md#custom-emoji)); and approvals for
+moderation. And what other networks have that Nostr's common kinds don't:
+
+- Polls: one that can't change once people vote, which a post quotes, and votes.
+- Pinned posts, kept out of the profile.
+- Who may comment on or quote a post, and comments its author hides.
+- What others say of someone or something: labels, and that an account is who
+  it says.
+- That someone is live now.
+
+Porting them also tests the schema and its limits.
+
+## Try
+
+- **Homes** ([09](../spec/09-homes.md)), with several relays and apps: how
+  often a feed lacks what only its author's homes have, what delivering to the
+  homes of those mentioned costs, and how much spam arrives that way.
+- **A client**, against the relay behind a CDN. It shows whether feeds,
+  counts for each post and key records are fast enough.
+- **Signers**: a browser's, a Unix socket's, Android's and a remote one. Can
+  they say a limited key's `allow` in words?
+- **Push notifications** ([14](../spec/14-push.md)), with Apple's and Google's
+  real servers and every browser's: whether an extension opens a push, and
+  fetches a record, in the time iOS gives it; whether Google keeps delivering
+  promptly; whether each browser takes a key that the app made; and what
+  registrations with subqueries cost a relay with many users.
+- **Cheap phones**: proof of work, root signatures and encrypted files.
+- **Channels** in the reference implementation: sealing and requests
+  are done, but not session keys
+  ([Encryption](../kinds/channel-message.md#encryption)), and the vectors have
+  stand-in bytes for a message.
+- **A conformance suite** that checks any relay over HTTP against
+  [05 §5](../spec/05-relays.md#5-what-every-relay-supports), whose limits
+  should then be tuned on real feeds.

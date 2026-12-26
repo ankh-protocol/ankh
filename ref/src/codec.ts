@@ -1,9 +1,9 @@
-// 01 Encoding: canonical JSON, digests, base64url, base58btc and percent-encoding.
+// 01 Encoding: canonical JSON, CIDs, base32, base64url and percent-encoding.
 
 import canonicalize from 'canonicalize';
 import { sha256 } from '@noble/hashes/sha2.js';
-import { bytesToHex, hexToBytes, utf8ToBytes } from '@noble/hashes/utils.js';
-import { base58, base64urlnopad } from '@scure/base';
+import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
+import { base32nopad, base64urlnopad } from '@scure/base';
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
@@ -57,33 +57,160 @@ export function hex(bytes: Uint8Array): string {
 }
 
 /**
- * 01 §2: a digest is a multihash in lowercase hex: varint(code) ‖ varint(length)
- * ‖ hash. SHA-256 (`sha2-256`, 0x12, 32 bytes) is the only function allowed,
- * so every digest is `1220` and 64 hex characters.
+ * 13 §2: a CID is a CIDv1 in lowercase base32 with the multibase prefix `b`:
+ * `b` ‖ base32(0x01 ‖ varint(codec) ‖ multihash), of the `raw` codec
+ * (0x55), whatever the bytes are, canonical JSON or not: the CID IPFS's own
+ * tools give the same bytes, as they write it. SHA-256 (`sha2-256`, 0x12, 32
+ * bytes) is the only hash function this version supports, so every CID it
+ * supports is 59 characters and starts `bafkrei`.
  */
-export const SHA256_MULTIHASH_PREFIX = '1220';
-const DIGEST = /^1220[0-9a-f]{64}$/;
+const PREFIX = new Uint8Array([0x01, 0x55, 0x12, 0x20]);
+const LENGTH = 59;
+const BASE32 = /^b[a-z2-7]+$/;
 
-export function isDigest(x: unknown): x is string {
-  return typeof x === 'string' && DIGEST.test(x);
+/** RFC 4648 base32 in lowercase without padding, strict: the one string of its bytes. */
+export const b32 = {
+  encode(bytes: Uint8Array): string {
+    return base32nopad.encode(bytes).toLowerCase();
+  },
+  decode(s: unknown, what = 'value'): Uint8Array {
+    if (typeof s !== 'string' || !/^[a-z2-7]*$/.test(s)) fail('invalid', `${what}: not lowercase base32`);
+    let bytes: Uint8Array;
+    try {
+      bytes = base32nopad.decode(s.toUpperCase());
+    } catch {
+      fail('invalid', `${what}: not base32`);
+    }
+    if (b32.encode(bytes) !== s) fail('invalid', `${what}: non-canonical base32`);
+    return bytes;
+  },
+};
+
+/** The bytes a `b` string writes, or undefined if it isn't the one base32 string of them. */
+function base32Bytes(x: string): Uint8Array | undefined {
+  try {
+    return b32.decode(x.slice(1));
+  } catch {
+    return undefined;
+  }
 }
 
-/** The digest of some bytes: the multihash of their SHA-256, in hex. */
-export function digest(bytes: Uint8Array): string {
-  return SHA256_MULTIHASH_PREFIX + hex(H(bytes));
+/** A CID's hash, or undefined if it isn't a CID this version supports (13 §2). */
+function parseCid(x: unknown): Uint8Array | undefined {
+  if (typeof x !== 'string' || x.length !== LENGTH || !BASE32.test(x)) return undefined;
+  const bytes = base32Bytes(x);
+  if (!bytes || bytes.length !== PREFIX.length + 32 || !PREFIX.every((b, i) => bytes[i] === b)) return undefined;
+  return bytes.subarray(PREFIX.length);
 }
 
-/** The bytes of a digest's multihash (34 for SHA-256), which signatures use. */
-export function digestBytes(d: string): Uint8Array {
-  if (!isDigest(d)) fail('invalid', `not a digest: ${d}`);
-  return hexToBytes(d);
+/** Is this a CID this version supports (13 §2): `raw`, of SHA-256? */
+export function isCid(x: unknown): x is string {
+  return parseCid(x) !== undefined;
 }
 
-/** D(x; omit...): the digest of an object's canonical form without some members. */
-export function digestOf(obj: Record<string, unknown>, ...omit: string[]): string {
+/** The multicodec names of the codecs and hash functions 13 §2 names, and each function's full length. */
+const CODEC_NAMES: ReadonlyMap<number, string> = new Map([
+  [0x55, 'raw'],
+  [0x0200, 'json'],
+]);
+const HASH_NAMES: ReadonlyMap<number, { name: string; length: number }> = new Map([
+  [0x12, { name: 'sha2-256', length: 32 }],
+  [0x16, { name: 'sha3-256', length: 32 }],
+]);
+
+/** The types of CID this version supports (13 §2), as a query's `accept` names them (06 §7). */
+export const CID_TYPES: readonly string[] = ['raw/sha2-256'];
+
+/** Read an unsigned varint at `at`: the shortest that writes its number, at most 9 bytes (13 §2). */
+function readVarint(bytes: Uint8Array, at: number): { n: number; next: number } | undefined {
+  let n = 0;
+  for (let i = 0; i < 9 && at + i < bytes.length; i++) {
+    const b = bytes[at + i]!;
+    n += (b & 0x7f) * 2 ** (7 * i);
+    if (b & 0x80) continue;
+    // A last byte of 0 after others is a longer varint than the number needs.
+    if (b === 0 && i > 0) return undefined;
+    // Nine bytes write up to 2^63 - 1, all well-formed. A number past 2^53 is
+    // kept only roughly, which can't make it any code a table names, nor a
+    // length from 1 to 64.
+    return { n, next: at + i + 1 };
+  }
+  return undefined;
+}
+
+/**
+ * 13 §2: a well-formed CID's codec, hash function and length, or undefined if
+ * it isn't one: `b` and base32 of CIDv1, a codec, a hash function and a
+ * length of 1 to 64, each the shortest varint, then exactly that many bytes
+ * of hash. Later versions may add codecs and functions, so this reads any.
+ */
+export function parseWellFormedCid(x: unknown): { codec: number; hash: number; length: number } | undefined {
+  // 1 + 9 + 9 + 1 + 64 bytes at most, which base32 writes in at most 135 characters.
+  if (typeof x !== 'string' || x.length > 136 || !BASE32.test(x)) return undefined;
+  const bytes = base32Bytes(x);
+  if (!bytes || bytes[0] !== 0x01) return undefined;
+  const codec = readVarint(bytes, 1);
+  const fn = codec && readVarint(bytes, codec.next);
+  const length = fn && readVarint(bytes, fn.next);
+  if (!codec || !length || length.n < 1 || length.n > 64 || bytes.length !== length.next + length.n) return undefined;
+  return { codec: codec.n, hash: fn.n, length: length.n };
+}
+
+/** Is this a well-formed CID (13 §2), supported or not? */
+export function isWellFormedCid(x: unknown): x is string {
+  return parseWellFormedCid(x) !== undefined;
+}
+
+/**
+ * 13 §2: a well-formed CID's type, as `accept` and `meta.cid` name it (06
+ * §7): its codec's and hash function's multicodec names, `raw/sha2-256`,
+ * and `/` and the length after them for a hash shorter than the function
+ * gives. Undefined where this implementation doesn't know a name.
+ */
+export function cidType(d: string): string | undefined {
+  const c = parseWellFormedCid(d);
+  const codec = c && CODEC_NAMES.get(c.codec);
+  const hash = c && HASH_NAMES.get(c.hash);
+  if (!c || !codec || !hash || c.length > hash.length) return undefined;
+  return `${codec}/${hash.name}` + (c.length < hash.length ? `/${c.length}` : '');
+}
+
+/** A well-formed CID's type for a message: its name if it has one, or its codes. */
+export function describeCid(d: string): string {
+  const c = parseWellFormedCid(d);
+  if (!c) return 'not a CID';
+  return cidType(d) ?? `codec 0x${c.codec.toString(16)}, hash function 0x${c.hash.toString(16)}, ${c.length} bytes`;
+}
+
+/** Write a SHA-256 hash as the CID of what it hashed. */
+export function cidFromHash(hash: Uint8Array): string {
+  return 'b' + b32.encode(concat(PREFIX, hash));
+}
+
+/** The CID of some bytes, such as a definition's canonical form. */
+export function rawCid(bytes: Uint8Array): string {
+  return cidFromHash(H(bytes));
+}
+
+/** The 36 bytes of a CID, which signatures cover. */
+export function cidBytes(d: string): Uint8Array {
+  const hash = parseCid(d);
+  if (hash === undefined) fail('invalid', `not a CID: ${d}`);
+  return concat(PREFIX, hash);
+}
+
+/** The 32-byte SHA-256 hash in a CID. */
+export function cidHash(d: string): Uint8Array {
+  const hash = parseCid(d);
+  if (hash === undefined) fail('invalid', `not a CID: ${d}`);
+  return hash;
+}
+
+/** D(x; omit...): the CID of an object's canonical form without some members. */
+export function cidOf(obj: Record<string, unknown>, ...omit: string[]): string {
   const copy: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(obj)) if (!omit.includes(k)) copy[k] = v;
-  return digest(utf8ToBytes(canonical(copy)));
+  return rawCid(utf8ToBytes(canonical(copy)));
 }
 
 export function utf8(s: string): Uint8Array {
@@ -108,20 +235,7 @@ export const b64u = {
   },
 };
 
-export const b58 = {
-  encode(bytes: Uint8Array): string {
-    return base58.encode(bytes);
-  },
-  /** Strict: the Bitcoin alphabet, and the one encoding of the bytes. */
-  decode(s: unknown, what = 'value'): Uint8Array {
-    if (typeof s !== 'string' || s === '' || !/^[1-9A-HJ-NP-Za-km-z]*$/.test(s)) fail('invalid', `${what}: not base58btc`);
-    const bytes = base58.decode(s);
-    if (base58.encode(bytes) !== s) fail('invalid', `${what}: non-canonical base58btc`);
-    return bytes;
-  },
-};
-
-/** 01 §5: an unsigned varint (multiformats unsigned-varint, LEB128). */
+/** 13 §5: an unsigned varint (multiformats unsigned-varint, LEB128). */
 export function varint(n: number): Uint8Array {
   const out: number[] = [];
   do {
@@ -136,7 +250,7 @@ export function varint(n: number): Uint8Array {
 const UNRESERVED = /^[A-Za-z0-9._~:-]$/;
 
 /**
- * 01 §8: percent-encode a slot for an `ankh:` URI. Every UTF-8 byte except
+ * 01 §5.1: percent-encode a slot for an `ankh:` URI. Every UTF-8 byte except
  * `A–Z a–z 0–9 - . _ ~ :` becomes `%XX` with uppercase hex, so each slot has
  * exactly one encoding.
  */
@@ -203,11 +317,11 @@ export function expectDistinct(xs: string[], what: string): void {
   if (new Set(xs).size !== xs.length) fail('invalid', `${what}: duplicates`);
 }
 
-// 01 §7: timestamps.
+// 13 §7: timestamps.
 
 const TIMESTAMP = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z$/;
 
-/** Is this a timestamp in the one profile 01 §7 allows? */
+/** Is this a timestamp in the one profile 13 §7 allows? */
 export function isTimestamp(x: unknown): x is string {
   if (typeof x !== 'string' || !TIMESTAMP.test(x)) return false;
   const ms = Date.parse(x);
@@ -227,7 +341,7 @@ export function timestamp(ms: number): string {
   return s;
 }
 
-/** Size of an object's canonical form, for the limits in 01 §9. */
+/** Size of an object's canonical form, for a relay's maxRecordBytes (08 §1.2). */
 export function byteLength(obj: unknown): number {
   return utf8(canonical(obj)).length;
 }

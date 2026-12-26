@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { formatAddress } from '../src/event.ts';
-import { hllAdd, hllAddHash, hllDecode, hllEncode, hllEstimate, hllMerge, hllNew } from '../src/hll.ts';
-import { Store } from '../src/store.ts';
-import { event, makeIdentity, T0, text } from './helpers.ts';
+import { formatAddress } from '../src/address.ts';
+import { hllAdd, hllAddHash, hllCount, hllDecode, hllEncode, hllEstimate, hllMerge, hllNew, hllOf } from '../src/hll.ts';
+import { record, K, makeIdentity, storeWith, T0, text, reacting, subjectSlot } from './helpers.ts';
 
-const query = { where: { kind: 'reaction', slot: 'ankh:did:key:z4cy/post/x' } };
-const addresses = (n: number, from = 0) => Array.from({ length: n }, (_, i) => `ankh:did:key:z${from + i}/reaction/x`);
+const query = { where: { kind: 'reaction', 'body.subject': 'ankh:did:key:uoC/post/x' } };
+const addresses = (n: number, from = 0) => Array.from({ length: n }, (_, i) => `ankh:did:key:u${from + i}/reaction/x`);
 
 test('a register keeps the most leading zero bits plus one, of the bytes after the first', () => {
   const r = hllNew();
@@ -40,8 +39,38 @@ test('merging two relays\' registers counts the union, nothing twice', () => {
   assert.ok(Math.abs(e - 5_000) < 1_000, `estimated ${e}, not the 6,000 a sum would give`);
 });
 
+test('a merged count is the estimate, kept between the largest count and their sum', () => {
+  const counted = (items: string[]) => ({ count: items.length, hll: hllOf(query, items) });
+  const a = counted(addresses(3_000));
+  const b = counted(addresses(3_000, 2_000));
+  assert.equal(hllCount([a, b]), hllEstimate(hllMerge(a.hll, b.hll)), 'within them, it is the estimate');
+  assert.equal(hllCount([]), 0);
+  // One relay's count is exact, whatever its registers estimate.
+  for (const n of [0, 1, 300, 3_000]) assert.equal(hllCount([counted(addresses(n))]), n);
+  // Relays with the same records, whose registers estimate less than each counted.
+  const low = { count: 3_000, hll: hllOf(query, addresses(2_000)) };
+  assert.equal(hllCount([low, low]), 3_000);
+});
+
+test('addresses chosen for their hashes count for no more than there are', () => {
+  // The address with the largest value for each register, out of many tried.
+  const best = new Map<number, { value: number; address: string }>();
+  for (const address of addresses(50_000)) {
+    const r = hllNew();
+    hllAdd(r, query, address);
+    const i = r.findIndex((v) => v > 0);
+    if (r[i]! > (best.get(i)?.value ?? 0)) best.set(i, { value: r[i]!, address });
+  }
+  const chosen = [...best.values()].map((b) => b.address);
+  assert.equal(chosen.length, 256);
+  const relay = { count: chosen.length, hll: hllOf(query, chosen) };
+  assert.ok(hllEstimate(relay.hll) > 30_000, 'the registers alone are fooled');
+  assert.equal(hllCount([relay]), 256);
+  assert.equal(hllCount([relay, relay, relay]), 768);
+});
+
 test('each query has registers of its own', () => {
-  const other = { where: { kind: 'reaction', slot: 'ankh:did:key:z4cy/post/y' } };
+  const other = { where: { kind: 'reaction', 'body.subject': 'ankh:did:key:uoC/post/y' } };
   const a = hllNew();
   const b = hllNew();
   for (const x of addresses(100)) {
@@ -61,19 +90,24 @@ test('registers are 342 characters of base64url, decoded strictly', () => {
   assert.throws(() => hllDecode(`${s}==`), /invalid: hll/);
 });
 
-test('a store\'s registers match its count, and a forked address counts once', () => {
+test('a store\'s registers match its count: an address with several versions counts once, a regular record by its id', () => {
   const zoe = makeIdentity('zoe');
-  const s = new Store(() => T0 + 1_000_000);
-  s.publish(zoe.issue(0));
-  const post = formatAddress(zoe.identity, 'post', 'p');
-  const v1 = event(zoe, { kind: 'reaction', slot: post, body: text('+') });
-  const a = event(zoe, { kind: 'reaction', slot: post, at: 5, prev: v1, body: text('a') });
-  const b = event(zoe, { kind: 'reaction', slot: post, at: 6, prev: v1, body: text('b') });
-  for (const e of [v1, a, b]) s.publish(e);
-  const q = { where: { kind: 'reaction', slot: post } };
+  const s = storeWith(T0 + 1_000_000, [zoe]);
+  const post = record(zoe, { body: text('p') });
+  s.publish(post);
+  const target = formatAddress(zoe.identity, K.article, 'reacted-to');
+  const v1 = record(zoe, reacting(target, '👍'));
+  const a = record(zoe, { ...reacting(target, '🔥'), at: 5, prev: v1 });
+  const b = record(zoe, { ...reacting(target, '🔥', '👍'), at: 6, prev: v1 });
+  for (const e of [v1, a, b]) assert.equal(s.publish(e).ok, true);
+  const q = { where: { kind: K.reaction, 'body.subject': target } };
   const expected = hllNew();
-  hllAdd(expected, q, formatAddress(zoe.identity, 'reaction', post));
+  hllAdd(expected, q, formatAddress(zoe.identity, K.reaction, subjectSlot(target)));
   assert.deepEqual(s.hll(q), expected);
   assert.equal(hllEstimate(s.hll(q)), s.count(q));
-  assert.throws(() => s.hll({ ...q, versions: 'all' }), /invalid: hll counts addresses/);
+  assert.throws(() => s.hll({ ...q, versions: 'all' }), /invalid: hll counts addresses and regular records/);
+  const posts = { where: { kind: K.statement } };
+  const byId = hllNew();
+  hllAdd(byId, posts, post.id);
+  assert.deepEqual(s.hll(posts), byId);
 });

@@ -1,0 +1,21 @@
+---
+// One page for each entry in src/site.ts: /spec/, /spec/01-records/ and so on.
+
+import type { GetStaticPaths } from 'astro';
+import { getCollection, render } from 'astro:content';
+import Page from '../layouts/Page.astro';
+import { slugOf } from '../site';
+
+export const getStaticPaths = (async () =>
+  (await getCollection('pages')).map((entry) => ({
+    params: { page: slugOf(entry.data) },
+    props: { entry },
+  }))) satisfies GetStaticPaths;
+
+const { entry } = Astro.props;
+const { Content, headings } = await render(entry);
+---
+
+<Page page={entry.data} title={entry.data.title} headings={headings}>
+  <Content />
+</Page>

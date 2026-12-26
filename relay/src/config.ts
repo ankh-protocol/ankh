@@ -1,0 +1,135 @@
+// What a relay is told: where it listens, where it keeps records, its limits (08 §1.2), which records it takes (08 §1.1) and what it challenges (08 §2).
+
+import { readFileSync } from 'node:fs';
+import { checkRules, DEFAULT_LIMITS, DEFAULT_RULES, LIMIT_FLOORS, type RelayLimits, type StoreAuth, type StoreRule } from '../../ref/src/index.ts';
+
+/** What it asks of requests (08 §1): with `read`, reads need authentication. */
+export interface Auth extends StoreAuth {
+  read?: boolean;
+}
+
+export interface Config {
+  /** The relay's base URL (05 §1.1), which auth records name. */
+  url: string;
+  host: string;
+  port: number;
+  /** A SQLite file, or `:memory:`. */
+  database: string;
+  name: string;
+  description: string;
+  /** The rest of what `/info` says for people (08 §1), if anything. */
+  icon?: string;
+  operator?: string;
+  contact?: string;
+  terms?: string;
+  /** Subscriptions are counted per identity when authenticated, per address otherwise. */
+  limits: RelayLimits;
+  auth: Auth;
+  /** Which records it takes (08 §1.1). Its `authors` are who is let in, which `/info` keeps to itself. */
+  publish: readonly StoreRule[];
+  /** The most records read for one answer: for a page, and for a set (a subquery's, a count's). */
+  maxRead: { page: number; set: number };
+  /** What the relay asks beyond the `work` of `auth` and `publish` (08 §2, §3). */
+  challenges: Challenges;
+  push: Push;
+  /** Seconds between purges of expired records, and between looks at what waits to be pushed again (14 §3). */
+  purgeInterval: number;
+  /** Seconds a subscription waits with nothing to send before a comment (06 §10). */
+  heartbeat: number;
+}
+
+/** What it does about push notifications (14). */
+export interface Push {
+  /** Push to targets on this machine and private networks, over `http` too: for trying it out, never on a relay others can reach (14 §6). */
+  loopback: boolean;
+}
+
+export interface Challenges {
+  /** Bits asked, on top of its rule's `work`, of a key record of an identity the relay doesn't know (08 §3). */
+  newIdentity: number;
+  /** One more bit for each identity made from the same address in the last hour. */
+  perAddress: boolean;
+  /**
+   * Offer a `url` challenge beside work: a page at /challenges/ that asks
+   * only that a button be pressed, a stand-in for a captcha or a payment.
+   */
+  url: boolean;
+  /** Seconds a `url` challenge stays open. */
+  urlLifetime: number;
+  /** Seconds passing one lets its identity through without work. */
+  grant: number;
+  /** Seconds before that ends, at most half of `grant`, from which answers offer another in `Ankh-Challenge`; 0 for never. */
+  early: number;
+  /** Seconds an identity with nothing but key records here may go unused before they're dropped (08 §3); 0 for never. */
+  idle: number;
+  /**
+   * Requests at once that make the relay busy: each minute that many were,
+   * every `work` challenge asks a bit more, and each minute they weren't, a
+   * bit less, up to `maxSurcharge` (08 §4). 0 for never.
+   */
+  busy: number;
+  maxSurcharge: number;
+}
+
+export const DEFAULTS: Config = {
+  url: 'http://127.0.0.1:8787',
+  host: '127.0.0.1',
+  port: 8787,
+  database: 'relay.db',
+  name: 'Ankh relay',
+  description: 'The Ankh reference relay.',
+  limits: {
+    ...LIMIT_FLOORS,
+    ...DEFAULT_LIMITS,
+    defaultLimit: 100,
+    maxLimit: 500,
+    maxSubscriptions: 50,
+  },
+  auth: {},
+  publish: DEFAULT_RULES as readonly StoreRule[],
+  maxRead: { page: 5_000, set: 50_000 },
+  challenges: { newIdentity: 0, perAddress: false, url: false, urlLifetime: 600, grant: 86_400, early: 3_600, idle: 0, busy: 0, maxSurcharge: 8 },
+  push: { loopback: false },
+  purgeInterval: 60,
+  heartbeat: 30,
+};
+
+/** A base URL in its one form (05 §1.1): no trailing slash, query or fragment. */
+export function baseUrl(s: string): string {
+  const u = new URL(s);
+  if (u.search || u.hash || u.username || u.password) throw new Error(`a relay URL has no query, fragment or user: ${s}`);
+  return u.href.replace(/\/+$/, '');
+}
+
+/**
+ * The configuration from a JSON file (`--config`), then flags (`--port`,
+ * `--host`, `--url`, `--database`), then the environment (ANKH_RELAY_PORT
+ * and so on), over the defaults.
+ */
+export function loadConfig(argv: string[] = process.argv.slice(2), env: NodeJS.ProcessEnv = process.env): Config {
+  const flag = (name: string) => {
+    const i = argv.indexOf(`--${name}`);
+    return i >= 0 ? argv[i + 1] : env[`ANKH_RELAY_${name.toUpperCase()}`];
+  };
+  const file = flag('config');
+  const fromFile = file ? (JSON.parse(readFileSync(file, 'utf8')) as Partial<Omit<Config, 'challenges'>> & { challenges?: Partial<Challenges> }) : {};
+  const c: Config = {
+    ...DEFAULTS,
+    ...fromFile,
+    limits: { ...DEFAULTS.limits, ...fromFile.limits },
+    maxRead: { ...DEFAULTS.maxRead, ...fromFile.maxRead },
+    challenges: { ...DEFAULTS.challenges, ...fromFile.challenges },
+    push: { ...DEFAULTS.push, ...fromFile.push },
+  };
+  const port = flag('port');
+  if (port) c.port = Number(port);
+  c.host = flag('host') ?? c.host;
+  c.database = flag('database') ?? c.database;
+  const url = flag('url');
+  if (url) c.url = url;
+  else if (!fromFile.url) c.url = `http://${c.host === '0.0.0.0' ? '127.0.0.1' : c.host}:${c.port}`;
+  c.url = baseUrl(c.url);
+  for (const r of c.publish) if (r.authors !== undefined && !Array.isArray(r.authors)) throw new Error('publish: authors is an array of the identities let in');
+  checkRules(c.publish.map(({ authors: _, ...r }) => r));
+  return c;
+}

@@ -1,0 +1,35 @@
+---
+// The tools, each a page of its own ([tool].astro).
+
+import { SIGNS } from '../../glyphs';
+import { ink } from '../../ink';
+import Base from '../../layouts/Base.astro';
+import { titleSignHtml } from '../../sign';
+import { TOOLS } from '../../tools';
+import '../../styles/tools.css';
+---
+
+<Base title="Tools" description="Make keys, sign a post, and check records and definitions, in your browser." look="tool">
+  <main>
+    <header class="title">
+      <div class="title-text">
+        <h1>Tools</h1>
+        <p>Things to try the protocol with. They run the reference implementation in your browser, and send nothing anywhere.</p>
+      </div>
+      <Fragment set:html={titleSignHtml('D46')} />
+    </header>
+    <ul class="tool-list">
+      {
+        TOOLS.map((t) => (
+          <li>
+            <a href={`/tools/${t.slug}/`}>
+              <span style={ink(t.sign)} aria-hidden="true">{SIGNS[t.sign][0]}</span>
+              <strong>{t.title}</strong>
+              <small>{t.about}</small>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </main>
+</Base>

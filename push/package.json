@@ -1,0 +1,22 @@
+{
+  "name": "@ankh/push",
+  "version": "0.0.0",
+  "description": "A push gateway for the Ankh protocol (draft 0): Web Push from relays, passed on to Apple and Google",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "ankh-push": "./src/main.ts"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "test": "node --test test/*.test.ts",
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

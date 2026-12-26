@@ -1,42 +1,68 @@
-// 04 §2: validating an event against its author.
+// 01 §8: validating a record against its kind and its author's keys.
 
-import { CONTEXT, verify, verifyRoot } from './algs.ts';
-import { checkEvent, KEY_KIND, type Event, type Revocation } from './event.ts';
-import { resolveKey } from './keys.ts';
+import { CONTEXT, keyTypeName, rootOf, verify, verifyRoot } from './algs.ts';
+import { AnkhError } from './codec.ts';
+import { checkRecord, isSigned, KindMissing, type AnkhRecord, type Revocation } from './record.ts';
+import { isRootSigned, standardKinds, type KindLookup } from './kinds.ts';
+import { keyAllows, resolveKey } from './keys.ts';
 
 export type Validity =
-  /** A key event, signed by its author's root. */
+  /** A record of a kind with `key` `root` (02 §3.14), such as a key record, signed by its author's root. */
   | { valid: true; signer: 'root' }
+  /** A record by nobody, which has no signature (01 §6). */
+  | { valid: true; signer: 'nobody' }
   /**
-   * An event signed by a key the author issued. `revoked` is set if the key has
-   * since been revoked; `warn` says whether clients show a warning over it: a
-   * compromised key, unless the root endorsed the event (03 §5).
+   * A record signed by a key the author issued. `revoked` is set if the key has
+   * since been revoked: then a client takes it only if it had it before, or
+   * from a relay that has the revocation (03 §8).
    */
-  | { valid: true; signer: string; revoked?: Revocation; warn: boolean }
-  | { valid: false; unresolved?: boolean; code: string; reason: string };
+  | { valid: true; signer: string; revoked?: Revocation }
+  /**
+   * Invalid, unresolved (01 §8): the verifier lacks the definition of its
+   * kind (`kind-missing`) or the key record of its key (`key-missing`), or
+   * unsupported (`unsupported`): written in forms a later version adds, an
+   * author of another DID method, a CID of another hash function, a key of
+   * another type, which this version can't check.
+   */
+  | { valid: false; unresolved?: boolean; code: string; reason: string; kind?: string };
 
 /**
- * Validate an event (04 §2). `keyEvents` are the author's key events the
- * verifier has: at least those at the address the event's `key` names.
+ * Validate a record (01 §8). `keyRecords` are the author's key records the
+ * verifier has: at least the current version at the address the record's `key` names (03 §6).
+ * `lookup` finds the definitions of kinds it knows; every kind this repository defines by default.
  */
-export function validateEvent(input: unknown, keyEvents: unknown[] = []): Validity {
+export function validateRecord(input: unknown, keyRecords: unknown[] = [], lookup: KindLookup = standardKinds): Validity {
   const no = (code: string, reason: string, unresolved = false): Validity => ({ valid: false, code, reason, unresolved });
-  let ev: Event;
+  let ev: AnkhRecord;
   try {
-    ev = checkEvent(input);
+    ev = checkRecord(input, lookup);
   } catch (e) {
+    // The record's own kind, or that of an address a deletion names (04 §5).
+    if (e instanceof KindMissing) return { ...no('kind-missing', `need the definition of ${e.kind}`, true), kind: e.kind } as Validity;
+    if (e instanceof AnkhError && e.code === 'unsupported') return no('unsupported', e.message);
     return no('invalid', (e as Error).message);
   }
 
-  // The key `key` names (04 §2): in a key event the author's root, which checkEvent has matched to the author; otherwise a signing key.
-  if (ev.kind === KEY_KIND) {
-    return verifyRoot(ev.key, ev.sig, ev.id, CONTEXT.event) ? { valid: true, signer: 'root' } : no('invalid', 'bad root signature');
+  // A record by nobody has no signature to check (01 §6, §8): checkRecord has matched it to its kind.
+  if (!isSigned(ev)) return { valid: true, signer: 'nobody' };
+
+  // The key `key` names (01 §8): for a kind with `key` `root` the author's root, whose CID checkRecord has matched to the author; otherwise a signing key.
+  if (isRootSigned(lookup(ev.kind))) {
+    return verifyRoot(rootOf(ev.author)!, ev.sig, ev.id, CONTEXT.record) ? { valid: true, signer: 'root' } : no('invalid', 'bad root signature');
   }
 
-  const state = resolveKey(ev.author, ev.key, keyEvents);
-  if (!state) return no('key-missing', `need the key event for ${ev.key}`, true);
-  if (!verify(state.key, ev.sig, ev.id, CONTEXT.event)) return no('invalid', 'bad signature');
-  const result: Validity = { valid: true, signer: state.id, warn: state.revoked === 'compromised' && !state.endorsed?.includes(ev.id) };
+  const state = resolveKey(ev.author, ev.key, keyRecords);
+  if (!state) return no('key-missing', `need the key record for ${ev.key}`, true);
+  // A key record may issue a key of a type this version doesn't support (03 §4); what it signs can't be checked here.
+  if (!isSupportedKey(state.key)) return no('unsupported', `unsupported: the key is of a type this version doesn't support`);
+  if (!verify(state.key, ev.sig, ev.id, CONTEXT.record)) return no('invalid', 'bad signature');
+  if (!keyAllows(state, ev, lookup(ev.kind)!)) return no('invalid', 'the key\'s allow doesn\'t match the record');
+  const result: Validity = { valid: true, signer: state.id };
   if (state.revoked) result.revoked = state.revoked;
   return result;
+}
+
+/** Is this a key of a type this version supports (13 §4)? */
+function isSupportedKey(key: string): boolean {
+  return keyTypeName(key) !== undefined;
 }

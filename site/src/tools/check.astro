@@ -1,0 +1,61 @@
+---
+// Validates a record that's pasted in. It starts with one from the test vectors.
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { REPO } from '../paths';
+
+const vectors = (name: string) => JSON.parse(readFileSync(join(REPO, 'ref/vectors', name), 'utf8'));
+const { keyRecords }: { keyRecords: { author: string; slot: string }[] } = vectors('keys.json');
+const { cases }: { cases: { name: string; record: { author: string; key: string; kind: string } }[] } = vectors('records.json');
+const { valid }: { valid: { id: string; definition: unknown }[] } = vectors('kinds.json');
+const record = cases.find((c) => c.name === 'laptop article, addressable: valid')!.record;
+const issued = keyRecords.find((k) => k.author === record.author && k.slot === record.key)!;
+const { definition } = valid.find((k) => k.id === record.kind)!;
+const json = (x: unknown) => JSON.stringify(x, null, 2);
+---
+
+<section class="step">
+  <label class="field-name" for="record">Record</label>
+  <textarea id="record" class="json" rows="14" spellcheck="false">{json(record)}</textarea>
+  <p class="verdict" id="verdict" aria-live="polite"><strong></strong><span></span></p>
+  <details>
+    <summary>Its author’s key records</summary>
+    <p>A record names the key that signed it. A relay gives the key’s record at <code>/keys</code>. Paste one, or an array of them.</p>
+    <textarea id="keys" class="json" rows="8" spellcheck="false" aria-label="Key records">{json(issued)}</textarea>
+  </details>
+  <details>
+    <summary>The definition of its kind</summary>
+    <p>Only for a kind the specification doesn’t define. Paste one, or an array of them.</p>
+    <textarea id="definitions" class="json" rows="8" spellcheck="false" aria-label="Definitions">{json(definition)}</textarea>
+  </details>
+</section>
+
+<script>
+  import { parse, ref, settle, tell } from '../scripts/ref';
+  import { onPage } from '../scripts/page';
+
+  onPage('[data-tool=check]', () => {
+    const [record, keys, definitions] = ['record', 'keys', 'definitions'].map((id) => document.getElementById(id) as HTMLTextAreaElement) as [HTMLTextAreaElement, HTMLTextAreaElement, HTMLTextAreaElement];
+    const verdict = document.getElementById('verdict')!;
+    const TITLES = { valid: 'Valid.', invalid: 'Invalid.', unresolved: 'Can’t tell yet.' };
+    let latest = 0;
+
+    const check = async () => {
+      const mine = ++latest;
+      if (!record.value.trim()) return tell(verdict, '', '', '');
+      try {
+        const optional = (box: HTMLTextAreaElement, what: string) => (box.value.trim() ? parse(box.value, what) : undefined);
+        const v = await ref('check', parse(record.value, 'record'), optional(keys, 'key records'), optional(definitions, 'definition'));
+        if (mine !== latest) return;
+        const what = v.kind ? ` It’s a record of the kind ${v.kind}.` : '';
+        const size = v.bytes ? ` ${v.bytes.toLocaleString('en')} bytes.` : '';
+        tell(verdict, v.state, TITLES[v.state], v.why.replace(/([^.])$/, '$1.') + what + size);
+      } catch (e) {
+        if (mine === latest) tell(verdict, 'invalid', 'Invalid.', (e as Error).message);
+      }
+    };
+    for (const box of [record, keys, definitions]) box.addEventListener('input', settle(() => void check()));
+    void check();
+  });
+</script>

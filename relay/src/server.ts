@@ -1,0 +1,683 @@
+// 05: the relay's HTTP API, around a Store kept in SQLite, with the definitions it has at /kinds/ (05 §4) and push notifications at /push (14).
+
+import { createHash } from 'node:crypto';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { Transform } from 'node:stream';
+import * as zlib from 'node:zlib';
+import {
+  AnkhError,
+  byteLength,
+  checkAuth,
+  checkBoundBody,
+  covers,
+  errorFrom,
+  errorResponse,
+  Gatekeeper,
+  hllEncode,
+  isBoundTo,
+  isWellFormedCid,
+  isIdentity,
+  isObject,
+  isRootSigned,
+  MEDIA_TYPES,
+  namesRoot,
+  NOBODY,
+  parseQueryString,
+  publishResponse,
+  queryTarget,
+  RELAY_OPERATIONS,
+  Store,
+  timestamp,
+  type AnkhRecord,
+  type BoundRequest,
+  type ErrorBody,
+  type LiveQuery,
+  type RelayInfo,
+  type Response,
+  wantsStatus,
+  wantsStream,
+} from '../../ref/src/index.ts';
+import { DEFAULTS, type Challenges, type Config } from './config.ts';
+import { subqueryKinds } from './joins.ts';
+import { Pusher } from './push.ts';
+import { SqliteBackend } from './sqlite.ts';
+
+/** Encodings for request and response bodies, best first (05 §1.3). */
+const ENCODINGS = ['zstd', 'br', 'gzip'] as const;
+type Encoding = (typeof ENCODINGS)[number];
+/** Responses smaller than this go uncompressed. */
+const COMPRESS_FROM = 1_024;
+/** How long a found record by id may be cached, in seconds: a year, unless it expires sooner. */
+const LONG = 31_536_000;
+const HOUR = 3_600_000;
+
+const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Expose-Headers': 'Location, ETag, Retry-After, WWW-Authenticate, Accept-Encoding, Ankh-Challenge',
+};
+
+const PREFLIGHT = {
+  ...CORS,
+  'Access-Control-Allow-Methods': 'GET, POST, DELETE',
+  'Access-Control-Allow-Headers': 'Authorization, Content-Type, Content-Encoding',
+  'Access-Control-Max-Age': '86400',
+};
+
+/** A refusal, thrown and answered as an error response (05 §1.6). */
+class Refusal extends Error {
+  readonly response: Response<ErrorBody>;
+  readonly headers: Record<string, string>;
+  constructor(response: Response<ErrorBody>, headers: Record<string, string> = {}) {
+    super(response.body.message ?? response.body.error);
+    this.response = response;
+    this.headers = headers;
+  }
+}
+
+const refuse = (...a: Parameters<typeof errorResponse>) => new Refusal(errorResponse(...a));
+
+/** The best encoding a request's Accept-Encoding allows, if any. */
+function acceptedEncoding(header: string | undefined): Encoding | undefined {
+  if (!header) return undefined;
+  const offered = new Map<string, number>();
+  for (const part of header.split(',')) {
+    const [name, ...params] = part.trim().toLowerCase().split(';');
+    const q = params.map((p) => /^\s*q=([\d.]+)\s*$/.exec(p)?.[1]).find((x) => x !== undefined);
+    offered.set(name!, q === undefined ? 1 : Number(q));
+  }
+  return ENCODINGS.find((e) => (offered.get(e) ?? offered.get('*') ?? 0) > 0);
+}
+
+function compress(body: Buffer, e: Encoding): Buffer {
+  if (e === 'zstd') return zlib.zstdCompressSync(body);
+  if (e === 'br') return zlib.brotliCompressSync(body, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } });
+  return zlib.gzipSync(body);
+}
+
+function decompress(body: Buffer, e: string, max: number): Buffer {
+  const o = { maxOutputLength: max };
+  if (e === 'zstd') return zlib.zstdDecompressSync(body, o);
+  if (e === 'br') return zlib.brotliDecompressSync(body, o);
+  if (e === 'gzip') return zlib.gunzipSync(body, o);
+  throw new Refusal({ status: 415, body: { error: 'invalid', message: `this relay takes request bodies in ${ENCODINGS.join(', ')}` } }, { 'Accept-Encoding': ENCODINGS.join(', ') });
+}
+
+/** A stream that compresses an event stream; the relay flushes it at `live` and after each message that follows (05 §1.3). */
+function compressor(e: Encoding): Transform & { flush(cb?: () => void): void } {
+  if (e === 'zstd') return zlib.createZstdCompress() as never;
+  if (e === 'br') return zlib.createBrotliCompress({ params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 } }) as never;
+  return zlib.createGzip() as never;
+}
+
+/** A subscription that is open (06 §10). */
+interface Subscription {
+  live: LiveQuery;
+  client: string;
+  send(event: string, data: unknown): void;
+  close(error?: Response<ErrorBody>): void;
+  /** Kinds its subqueries read, whose records change their sets (06 §8 rule 5); undefined for any. */
+  joinKinds?: Set<string>;
+  /** What it remembered for its includes when it sent `live` (06 §10). */
+  rememberedAtLive: number;
+}
+
+export interface Relay {
+  readonly config: Config;
+  readonly store: Store;
+  /** The push notifications it sends (14). */
+  readonly push: Pusher;
+  /** What it challenges (08 §2). */
+  readonly gate: Gatekeeper;
+  /** Drop the identities idle for `challenges.idle` seconds now, rather than at the next hourly sweep (08 §3). */
+  dropIdle(): string[];
+  /** Check the load now, as the relay does each minute (08 §4), and give the bits it adds. */
+  checkLoad(): number;
+  readonly server: Server;
+  /** The address it listens on, once listening. */
+  readonly address: () => AddressInfo;
+  listen(): Promise<void>;
+  close(): Promise<void>;
+}
+
+/** A relay with this configuration. `listen` starts it. */
+export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { challenges?: Partial<Challenges> } = {}, now: () => number = () => Date.now()): Relay {
+  const c: Config = {
+    ...DEFAULTS,
+    ...config,
+    limits: { ...DEFAULTS.limits, ...config.limits },
+    maxRead: { ...DEFAULTS.maxRead, ...config.maxRead },
+    challenges: { ...DEFAULTS.challenges, ...config.challenges },
+    push: { ...DEFAULTS.push, ...config.push },
+  };
+  const backend = new SqliteBackend(c.database);
+  /** When identities were made from each address, in the last hour (08 §3). */
+  const made = new Map<string, number[]>();
+  const madeFrom = (address: string) => {
+    const times = (made.get(address) ?? []).filter((t) => t > now() - HOUR);
+    if (times.length > 0) made.set(address, times);
+    else made.delete(address);
+    return times.length;
+  };
+  const gate = new Gatekeeper(now, {
+    newIdentity: c.challenges.newIdentity,
+    extra: (a) => (c.challenges.perAddress && !a.known && namesRoot(a.record) && a.address !== undefined ? madeFrom(a.address) : 0),
+    url: c.challenges.url ? { base: `${c.url}/challenges`, lifetime: c.challenges.urlLifetime * 1000, grant: c.challenges.grant * 1000, early: c.challenges.early * 1000 } : undefined,
+    maxSurcharge: c.challenges.maxSurcharge,
+  });
+  /** Requests being handled now, and the most at once since load was last checked (08 §4). */
+  let inFlight = 0;
+  let peak = 0;
+  /** Each minute: ask a bit more if the relay was busy, a bit less if not (08 §4). */
+  function checkLoad(): number {
+    if (c.challenges.busy <= 0) return gate.surcharge;
+    const busy = peak >= c.challenges.busy;
+    peak = inFlight;
+    return gate.adjust(busy);
+  }
+  const store = new Store(now, { backend, rules: c.publish, auth: c.auth, gate, maxRead: c.maxRead });
+  const push = new Pusher({ store, backend, limits: c.limits, url: c.url, contact: c.contact, loopback: c.push.loopback });
+  /** When each identity last authenticated or published, so the idle can be dropped (08 §3). */
+  const used = new Map<string, number>();
+  const use = (author: string) => {
+    if (used.size > 100_000) used.clear();
+    used.set(author, now());
+  };
+  const subscriptions = new Set<Subscription>();
+  /** Checked auth records, by header, until they expire: a signature is checked once, not on every request. */
+  const auths = new Map<string, { author: string; key: string; expires: number; kinds?: string[]; request?: BoundRequest }>();
+  /** The requests whose auth records are bound to them, whose bodies are still to be checked (07 §4). */
+  const bound = new WeakMap<IncomingMessage, BoundRequest>();
+  const refuseAuth = (message: string) => new Refusal(errorResponse('auth-required', message), { 'WWW-Authenticate': 'Ankh' });
+
+  /** The types of challenge the relay may ask of what is asked this much work; `making`, if it may make an identity (08 §3). */
+  const mayAsk = (work = 0, making = false): { challenges?: string[] } => {
+    const asks = work > 0 || c.challenges.busy > 0 || (making && (c.challenges.newIdentity > 0 || c.challenges.perAddress));
+    return asks ? { challenges: ['work', ...(c.challenges.url ? ['url'] : [])] } : {};
+  };
+  const { identities, ...auth } = c.auth;
+  const info: RelayInfo = {
+    ankh: 1,
+    name: c.name,
+    description: c.description,
+    ...(c.icon ? { icon: c.icon } : {}),
+    ...(c.operator ? { operator: c.operator } : {}),
+    ...(c.contact ? { contact: c.contact } : {}),
+    ...(c.terms ? { terms: c.terms } : {}),
+    software: { url: 'https://github.com/ankh-protocol/ankh/tree/main/relay', version: '0.0.0' },
+    limits: c.limits,
+    auth: { ...auth, ...(identities ? { identities: 'restricted' } : {}), ...mayAsk(auth.work) },
+    // It drops no version but with its address, so it keeps them as long as it keeps that.
+    publish: c.publish.map(({ authors, ...rule }) => ({
+      ...rule,
+      ...(authors ? { authors: 'restricted' as const } : {}),
+      ...mayAsk(rule.work, typeof rule.where.kind !== 'string' || isRootSigned(store.definition(rule.where.kind))),
+      history: 'forever',
+    })),
+  };
+
+  /** Who a request for this operation (07 §8.1) is made by (07 §7): an identity, or undefined if anonymous. Throws a refusal for a bad auth record. */
+  function viewerOf(req: IncomingMessage, operation: string): string | undefined {
+    const header = req.headers.authorization;
+    if (header === undefined) {
+      // Key records are published without it, or no one could authenticate (05 §3.1).
+      if (operation !== RELAY_OPERATIONS.publish && c.auth.read) throw refuseAuth('this relay needs requests authenticated');
+      return undefined;
+    }
+    const line = { method: req.method ?? '', target: (req.url ?? '').slice(new URL(c.url).pathname.replace(/\/$/, '').length) };
+    /** Hold a request to what its auth record is bound to: its body once it's read, or now if it has none to read. */
+    const bind = (request: BoundRequest | undefined) => {
+      if (request === undefined) return;
+      if (!isBoundTo(request, line)) throw refuseAuth('the auth record is for another request');
+      const hasBody = req.headers['transfer-encoding'] !== undefined || Number(req.headers['content-length'] ?? 0) > 0;
+      if (req.method === 'POST') bound.set(req, request);
+      else if (hasBody || request.cid !== undefined) throw refuseAuth('the auth record is for another body');
+    };
+    const cached = auths.get(header);
+    if (cached && cached.expires > now()) {
+      bind(cached.request);
+      if (!covers(cached.kinds, operation)) throw refuse('restricted', 'the auth record is for other operations');
+      use(cached.author);
+      return cached.author;
+    }
+    const r = checkAuth(header, store, c.url, line, operation, { address: req.socket.remoteAddress });
+    if (!r) return undefined;
+    if (!r.ok) {
+      if (r.code === 'key-missing') throw refuse('key-missing', r.message, { key: r.key });
+      if (r.code === 'challenge-required') throw refuse('challenge-required', r.message, { challenges: r.challenges });
+      if (r.code === 'auth-required') throw refuseAuth(r.message);
+      throw refuse(r.code, r.message);
+    }
+    bind(r.request);
+    if (auths.size > 10_000) auths.clear();
+    auths.set(header, { author: r.author, key: r.record.key!, expires: Date.parse(r.record.expires!), kinds: r.record.body.kinds as string[] | undefined, request: r.request });
+    use(r.author);
+    return r.author;
+  }
+
+  /** The header that offers whoever would be challenged another `url` challenge, if what lets them through is about to end (08 §2). */
+  function offer(identity: string | undefined): Record<string, string> {
+    const url = identity === undefined ? undefined : gate.offer(identity);
+    return url === undefined ? {} : { 'Ankh-Challenge': url };
+  }
+
+  async function readBody(req: IncomingMessage, max: number): Promise<unknown> {
+    const body = await readBytes(req, max);
+    try {
+      return JSON.parse(body.toString('utf8'));
+    } catch {
+      throw refuse('invalid', 'the body is not JSON');
+    }
+  }
+
+  /** A request's body, decompressed, of at most `max` bytes (05 §1.3). */
+  async function readBytes(req: IncomingMessage, max: number): Promise<Buffer> {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    for await (const chunk of req) {
+      size += (chunk as Buffer).length;
+      if (size > max) throw refuse('too-large', `request bodies are at most ${max} bytes`);
+      chunks.push(chunk as Buffer);
+    }
+    let body: Buffer = Buffer.concat(chunks);
+    const encoding = req.headers['content-encoding'];
+    if (encoding && encoding !== 'identity') {
+      try {
+        body = decompress(body, encoding.trim().toLowerCase(), max);
+      } catch (err) {
+        if (err instanceof Refusal) throw err;
+        throw refuse((err as { code?: string }).code === 'ERR_BUFFER_TOO_LARGE' ? 'too-large' : 'invalid', `the body isn't valid ${encoding}`);
+      }
+    }
+    const request = bound.get(req);
+    if (request && !checkBoundBody(request, body)) throw refuseAuth('the auth record is for another body');
+    return body;
+  }
+
+  /** The query a request carries (06 §1): in `q` for GET and HEAD, in the body for POST; and the cursor in `after`. */
+  async function readQuery(req: IncomingMessage, url: URL): Promise<{ query: unknown; after?: string }> {
+    const search = url.search.slice(1);
+    if (req.method === 'GET' || req.method === 'HEAD') return parseQueryString(search);
+    const after = /^after=([A-Za-z0-9._~-]+)$/.exec(search)?.[1];
+    if (search !== '' && after === undefined) throw refuse('invalid', `a query sent with ${req.method} takes only after in its URL`);
+    const query = await readBody(req, c.limits.maxQueryBytes);
+    return after === undefined ? { query } : { query, after };
+  }
+
+  function send(req: IncomingMessage, res: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}): void {
+    let bytes: Buffer = Buffer.from(JSON.stringify(body));
+    const out: Record<string, string> = { ...CORS, 'Content-Type': 'application/json', Vary: 'Accept-Encoding', ...headers };
+    if (status === 200 && (req.method === 'GET' || req.method === 'HEAD')) {
+      const etag = `"${createHash('sha256').update(bytes).digest('base64url').slice(0, 22)}"`;
+      out.ETag = etag;
+      if (req.headers['if-none-match']?.split(',').some((t) => t.trim().replace(/^W\//, '') === etag)) {
+        res.writeHead(304, out);
+        res.end();
+        return;
+      }
+    }
+    const encoding = bytes.length >= COMPRESS_FROM ? acceptedEncoding(req.headers['accept-encoding']) : undefined;
+    if (encoding) {
+      bytes = compress(bytes, encoding);
+      out['Content-Encoding'] = encoding;
+    }
+    out['Content-Length'] = String(bytes.length);
+    res.writeHead(status, out);
+    res.end(req.method === 'HEAD' ? undefined : bytes);
+  }
+
+  /**
+   * How long an answer may be cached, and by whom (05 §1.5). An answer to an
+   * authenticated request may depend on who asked (10 §6.4), so it is never
+   * for shared caches.
+   */
+  function cacheControl(viewer: string | undefined, maxAge: number, swr = 30): string {
+    if (viewer !== undefined) return 'private, no-cache';
+    return `public, max-age=${maxAge}${swr > 0 ? `, stale-while-revalidate=${swr}` : ''}`;
+  }
+
+  /** Tell the subscriptions a record matches about it (06 §10), resolving their subqueries again first if it could change them; and push it (14 §3.1). */
+  function broadcast(e: AnkhRecord, stored: boolean): void {
+    push.arrive(e, stored);
+    for (const sub of subscriptions) {
+      try {
+        const changesSets = sub.joinKinds === undefined || sub.joinKinds.has(e.kind) || store.isDeletion(e);
+        if (sub.live.joins && stored && changesSets) sub.live.refresh();
+        for (const m of sub.live.arrive(e)) sub.send(m.event, m.data);
+        // Too much to remember: the client reopens it, and it starts over.
+        if (sub.live.remembered - sub.rememberedAtLive > c.limits.maxSubqueryValues) sub.close();
+      } catch (err) {
+        sub.close(errorFrom(err));
+      }
+    }
+  }
+
+  async function publish(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const viewer = viewerOf(req, RELAY_OPERATIONS.publish);
+    const body = await readBody(req, (c.limits.maxRecordBytes + c.limits.maxDefinitionBytes) * 2 + 4_096);
+    // What else is wrong with the request is the store's to say.
+    const { record: input, definitions } = isObject(body) ? body : {};
+    if (isObject(input) && byteLength(input) > c.limits.maxRecordBytes) throw refuse('too-large', `records are at most ${c.limits.maxRecordBytes} bytes in canonical form`);
+    if (Array.isArray(definitions) && definitions.reduce((n: number, d) => n + byteLength(d), 0) > c.limits.maxDefinitionBytes) {
+      throw refuse('too-large', `a request's definitions are at most ${c.limits.maxDefinitionBytes} bytes together in canonical form`);
+    }
+    const address = req.socket.remoteAddress;
+    const author = isObject(input) && typeof input.author === 'string' ? input.author : undefined;
+    // A record signed by the root of an identity the relay doesn't know, as its key record is, makes one (08 §3).
+    const making = isObject(input) && isIdentity(author) && namesRoot(input as unknown as AnkhRecord) && !store.knows(author);
+    const result = store.receive(body, viewer, { address });
+    // Nobody isn't one author, whose use keeps its key records (05 §2, 08 §3).
+    if (result.ok && author !== undefined && author !== NOBODY) use(author);
+    if (result.ok && !('duplicate' in result && result.duplicate) && making && address !== undefined) {
+      madeFrom(address);
+      made.set(address, [...(made.get(address) ?? []), now()]);
+    }
+    const id = isObject(input) && typeof input.id === 'string' ? input.id : '';
+    const r = publishResponse(id, result);
+    const headers: Record<string, string> = result.ok ? offer(author === NOBODY ? viewer : author) : {};
+    if (r.status === 201) headers.Location = c.url + queryTarget('/query', { versions: 'all', where: { id } });
+    if (r.status === 401) headers['WWW-Authenticate'] = 'Ankh';
+    send(req, res, r.status, r.body, headers);
+    if (r.status === 201) broadcast(input as AnkhRecord, true);
+    if (r.status === 202) broadcast(input as AnkhRecord, false);
+  }
+
+  async function query(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
+    const viewer = viewerOf(req, RELAY_OPERATIONS.query);
+    const { query, after } = await readQuery(req, url);
+    const page = store.page(query, { limits: c.limits, viewer, after, limit: c.limits.defaultLimit, maxLimit: c.limits.maxLimit });
+    const where = isObject(query) ? (query.where as Record<string, unknown>) : {};
+    let maxAge = 2;
+    // A record by id changes only when it expires or is deleted (05 §1.5).
+    if (isObject(where) && Object.keys(where).length === 1 && typeof where.id === 'string' && (query as { versions?: string }).versions === 'all' && !('include' in (query as object)) && page.records.length === 1) {
+      const expires = (page.records[0] as { expires?: string }).expires;
+      maxAge = expires === undefined ? LONG : Math.max(0, Math.min(LONG, Math.floor((Date.parse(expires) - now()) / 1000)));
+    }
+    // The same URL answers with a stream for Accept: text/event-stream, so caches keep the two apart (05 §1.5).
+    send(req, res, 200, page, { 'Cache-Control': cacheControl(viewer, maxAge, maxAge === 2 ? 30 : 0), Vary: 'Accept, Accept-Encoding', ...offer(viewer) });
+  }
+
+  async function count(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
+    const viewer = viewerOf(req, RELAY_OPERATIONS.count);
+    const { query, after } = await readQuery(req, url);
+    if (after !== undefined) throw refuse('invalid', 'a count has no pages');
+    const t = store.tally(query, c.limits, viewer);
+    const body = t.hll ? { count: t.count, hll: hllEncode(t.hll) } : { count: t.count };
+    send(req, res, 200, body, { 'Cache-Control': cacheControl(viewer, 60, 60), ...offer(viewer) });
+  }
+
+  /** A query asked for as a stream (06 §10): its stored records, `live`, then new ones as they arrive. */
+  async function subscribe(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
+    const viewer = viewerOf(req, RELAY_OPERATIONS.query);
+    const { query, after } = await readQuery(req, url);
+    if (after !== undefined) throw refuse('invalid', 'a stream doesn\'t page: page the JSON answer');
+    const client = viewer ?? req.socket.remoteAddress ?? '?';
+    let open = 0;
+    for (const s of subscriptions) if (s.client === client) open++;
+    if (open >= c.limits.maxSubscriptions) throw new Refusal(errorResponse('rate-limited', `at most ${c.limits.maxSubscriptions} subscriptions at once`), { 'Retry-After': '30' });
+    const live = store.live(query, c.limits, viewer);
+    const stored = live.stored(Math.min(live.query.limit ?? c.limits.defaultLimit, c.limits.maxLimit));
+
+    const encoding = acceptedEncoding(req.headers['accept-encoding']);
+    res.writeHead(200, {
+      ...CORS,
+      ...offer(viewer),
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-store',
+      'X-Accel-Buffering': 'no',
+      Vary: 'Accept, Accept-Encoding',
+      ...(encoding ? { 'Content-Encoding': encoding } : {}),
+    });
+    const z = encoding ? compressor(encoding) : undefined;
+    if (z) z.pipe(res);
+    const out = z ?? res;
+    let closed = false;
+    let idle: NodeJS.Timeout | undefined;
+    // Stored records go out in one compressed run, flushed at live (05 §1.3).
+    let flushing = false;
+    const write = (text: string) => {
+      if (closed) return;
+      out.write(text);
+      if (z && flushing) z.flush();
+      clearTimeout(idle);
+      idle = setTimeout(() => write(': nothing new for a while\n\n'), c.heartbeat * 1000);
+    };
+    const sub: Subscription = {
+      live,
+      client,
+      joinKinds: subqueryKinds(query),
+      rememberedAtLive: 0,
+      send: (event, data) => write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`),
+      close: (error) => {
+        if (closed) return;
+        if (error) sub.send('closed', error.body);
+        closed = true;
+        finish();
+        out.end();
+      },
+    };
+    let expiry: NodeJS.Timeout | undefined;
+    const finish = () => {
+      closed = true;
+      subscriptions.delete(sub);
+      clearTimeout(idle);
+      clearTimeout(expiry);
+    };
+    req.on('close', finish);
+    res.on('close', finish);
+    for (const s of stored) sub.send(s.event, s.data);
+    flushing = true;
+    sub.send('live', {});
+    sub.rememberedAtLive = live.remembered;
+    subscriptions.add(sub);
+    // An authenticated subscription ends when its auth record expires (07 §7).
+    const auth = viewer !== undefined ? auths.get(req.headers.authorization!) : undefined;
+    if (auth) expiry = setTimeout(() => sub.close(errorResponse('auth-required', 'the auth record has expired')), Math.max(0, auth.expires - now()));
+  }
+
+  /** `/push` (14 §1), and `/push/<id>` with an `id`: the registrations of whoever the request authenticates. */
+  async function registrations(req: IncomingMessage, res: ServerResponse, url: URL, id?: string): Promise<void> {
+    const viewer = viewerOf(req, RELAY_OPERATIONS.push);
+    if (viewer === undefined) throw refuseAuth('registrations are for whoever the request authenticates');
+    const { key } = auths.get(req.headers.authorization!)!;
+    if (url.search !== '') throw refuse('invalid', '/push takes nothing in its URL but an id');
+    const headers = { 'Cache-Control': 'no-store', ...offer(viewer) };
+    if (id !== undefined) {
+      if (!push.remove(id, viewer, key)) throw refuse('not-found', 'no such registration');
+      res.writeHead(204, { ...CORS, ...headers });
+      res.end();
+      return;
+    }
+    if (req.method !== 'POST') return send(req, res, 200, { registrations: push.list(viewer, key) }, headers);
+    send(req, res, 200, push.register(await readBody(req, c.limits.maxPushBytes * 2), viewer, key), headers);
+  }
+
+  /**
+   * `/kinds/<kind>` (05 §4): the definition of every kind the relay has, as
+   * the bytes the kind is the CID of.
+   */
+  function kinds(req: IncomingMessage, res: ServerResponse, url: URL, rest: string): void {
+    const [cid, ...path] = rest.split('/');
+    if (path.length > 0) throw new Refusal(errorResponse('not-found', 'this relay serves only a kind\'s definition, at the kind'));
+    if (!isWellFormedCid(cid)) throw refuse('invalid', 'not a CID in the form 13 §2 allows');
+    if (url.search !== '') throw refuse('invalid', '/kinds/ takes nothing in its URL but the kind');
+    const block = store.kindBytes(cid);
+    if (!block) throw new Refusal(errorResponse('not-found', 'this relay doesn\'t have the kind'), { 'Cache-Control': 'no-cache' });
+    const etag = `"${cid}"`;
+    const headers: Record<string, string> = {
+      ...CORS,
+      'Content-Type': MEDIA_TYPES.definition!,
+      'Cache-Control': 'public, max-age=29030400, immutable',
+      ETag: etag,
+      'X-Content-Type-Options': 'nosniff',
+      Vary: 'Accept-Encoding',
+    };
+    if (req.headers['if-none-match']?.split(',').some((t) => t.trim().replace(/^W\//, '') === etag)) {
+      res.writeHead(304, headers);
+      res.end();
+      return;
+    }
+    let bytes: Buffer = Buffer.from(block);
+    const encoding = bytes.length >= COMPRESS_FROM ? acceptedEncoding(req.headers['accept-encoding']) : undefined;
+    if (encoding) {
+      bytes = compress(bytes, encoding);
+      headers['Content-Encoding'] = encoding;
+    }
+    headers['Content-Length'] = String(bytes.length);
+    res.writeHead(200, headers);
+    res.end(req.method === 'HEAD' ? undefined : bytes);
+  }
+
+  /**
+   * A `url` challenge (08 §2): its page, which asks only that a button be
+   * pressed, standing in for a captcha or a payment; pressing it finishes the
+   * challenge; and as JSON, its status, which clients poll.
+   */
+  function challenge(req: IncomingMessage, res: ServerResponse, token: string): void {
+    if (!c.challenges.url || !/^[a-z2-7]{1,64}$/.test(token)) throw new Refusal(errorResponse('not-found', 'no such challenge'));
+    if (req.method === 'POST') gate.complete(token);
+    const answer = gate.status(token);
+    const { status } = answer;
+    if (req.method !== 'POST' && wantsStatus(req.headers.accept)) {
+      return send(req, res, 200, answer, { 'Cache-Control': 'no-store', Vary: 'Accept, Accept-Encoding', ...(status === 'pending' ? { 'Retry-After': '2' } : {}) });
+    }
+    const body =
+      status === 'pending'
+        ? `<form method="post"><p>Press the button to go on.</p><button>I'm here</button></form>`
+        : status === 'done'
+          ? '<p>Done. You can go back now.</p>'
+          : '<p>This challenge has expired. Go back and try again.</p>';
+    const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escapeHtml(c.name)}</title><h1>${escapeHtml(c.name)}</h1>${body}\n`;
+    res.writeHead(200, { ...CORS, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', Vary: 'Accept' });
+    res.end(req.method === 'HEAD' ? undefined : html);
+  }
+
+  async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const url = new URL(req.url ?? '/', 'http://relay');
+    const base = new URL(c.url).pathname.replace(/\/$/, '');
+    if (!url.pathname.startsWith(base)) throw refuse('invalid', 'no such endpoint');
+    const path = url.pathname.slice(base.length) || '/';
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, PREFLIGHT);
+      res.end();
+      return;
+    }
+    const methods: Record<string, string[]> = { '/info': ['GET', 'HEAD'], '/records': ['POST'], '/query': ['GET', 'HEAD', 'POST'], '/count': ['GET', 'HEAD', 'POST'], '/push': ['GET', 'HEAD', 'POST'], '/': ['GET', 'HEAD'] };
+    if (path.startsWith('/kinds/')) {
+      const allowed = ['GET', 'HEAD'];
+      if (!allowed.includes(req.method ?? '')) throw new Refusal({ status: 405, body: { error: 'invalid', message: `/kinds/ takes ${allowed.join(', ')}` } }, { Allow: allowed.join(', ') });
+      return kinds(req, res, url, path.slice('/kinds/'.length));
+    }
+    if (path.startsWith('/push/')) {
+      if (req.method !== 'DELETE') throw new Refusal({ status: 405, body: { error: 'invalid', message: '/push/ takes DELETE' } }, { Allow: 'DELETE' });
+      return registrations(req, res, url, path.slice('/push/'.length));
+    }
+    if (path.startsWith('/challenges/')) {
+      const allowed = ['GET', 'HEAD', 'POST'];
+      if (!allowed.includes(req.method ?? '')) throw new Refusal({ status: 405, body: { error: 'invalid', message: `/challenges/ takes ${allowed.join(', ')}` } }, { Allow: allowed.join(', ') });
+      return challenge(req, res, path.slice('/challenges/'.length));
+    }
+    const allowed = methods[path];
+    if (!allowed) throw new Refusal({ status: 404, body: { error: 'invalid', message: 'no such endpoint' } });
+    if (!allowed.includes(req.method ?? '')) throw new Refusal({ status: 405, body: { error: 'invalid', message: `${path} takes ${allowed.join(', ')}` } }, { Allow: allowed.join(', ') });
+    switch (path) {
+      case '/info':
+        return send(req, res, 200, info, { 'Cache-Control': 'public, max-age=300' });
+      case '/records':
+        return publish(req, res);
+      case '/query':
+        return req.method !== 'HEAD' && wantsStream(req.headers.accept) ? subscribe(req, res, url) : query(req, res, url);
+      case '/push':
+        return registrations(req, res, url);
+      case '/count':
+        return count(req, res, url);
+      default: {
+        const text = `${c.name}\n\n${c.description}\n\nAn Ankh relay. Its information document is at ${c.url}/info.\n`;
+        res.writeHead(200, { ...CORS, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+        res.end(req.method === 'HEAD' ? undefined : text);
+      }
+    }
+  }
+
+  const server = createServer({ requireHostHeader: false }, (req, res) => {
+    peak = Math.max(peak, ++inFlight);
+    handle(req, res).finally(() => inFlight--).catch((err) => {
+      if (res.headersSent) {
+        res.destroy();
+        return;
+      }
+      if (err instanceof Refusal) return send(req, res, err.response.status, err.response.body, err.headers);
+      if (err instanceof AnkhError) {
+        const r = errorFrom(err);
+        return send(req, res, r.status, r.body, r.status === 401 ? { 'WWW-Authenticate': 'Ankh' } : {});
+      }
+      console.error(err);
+      send(req, res, 500, { error: 'error', message: 'the relay failed' });
+    });
+  });
+
+  /** When identities were last looked at for dropping: at most hourly, since it reads every key record. */
+  let swept = 0;
+  let aged = 0;
+  /** Drop the records kept as long as their rules say (08 §1.1): at most hourly, since it reads every one older than the shortest `keep`. */
+  function dropOld(): void {
+    if (now() - aged < HOUR) return;
+    aged = now();
+    store.dropOld();
+  }
+
+  /** Drop identities with nothing but key records here and no registrations for pushes, unused for `idle` seconds (08 §3). */
+  function dropIdle(force = false): string[] {
+    if (c.challenges.idle <= 0 || (!force && now() - swept < HOUR)) return [];
+    swept = now();
+    const dropped = store.dropIdle(now() - c.challenges.idle * 1000, (a) => (push.has(a) ? now() : used.get(a)));
+    if (dropped.length > 0) {
+      const gone = new Set(dropped);
+      for (const [header, a] of auths) if (gone.has(a.author)) auths.delete(header);
+      for (const a of dropped) used.delete(a);
+    }
+    return dropped;
+  }
+
+  let purge: NodeJS.Timeout | undefined;
+  let load: NodeJS.Timeout | undefined;
+  return {
+    checkLoad,
+    config: c,
+    store,
+    push,
+    gate,
+    dropIdle: () => dropIdle(true),
+    server,
+    address: () => server.address() as AddressInfo,
+    listen: () =>
+      new Promise((resolve) => {
+        purge = setInterval(() => {
+          backend.purgeExpired(timestamp(now()));
+          dropOld();
+          dropIdle();
+          push.tick();
+        }, c.purgeInterval * 1000);
+        purge.unref();
+        if (c.challenges.busy > 0) {
+          load = setInterval(checkLoad, 60_000);
+          load.unref();
+        }
+        server.listen(c.port, c.host, () => resolve());
+      }),
+    close: () =>
+      new Promise((resolve) => {
+        clearInterval(purge);
+        clearInterval(load);
+        push.close();
+        for (const s of subscriptions) s.close();
+        server.closeAllConnections();
+        server.close(() => {
+          backend.close();
+          resolve();
+        });
+      }),
+  };
+}

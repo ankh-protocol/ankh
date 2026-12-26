@@ -1,0 +1,61 @@
+---
+// A page of the repository's Markdown: the sidebar of its section; the page's
+// title across the rest; and below that the text, with the pager and footer
+// after it and "On this page" beside it.
+
+import type { MarkdownHeading } from 'astro';
+import Pager from '../components/Pager.astro';
+import Sidebar from '../components/Sidebar.astro';
+import Toc from '../components/Toc.astro';
+import { ANKH } from '../icons';
+import { type Page, sources, STATUS, tipsOf, TITLE } from '../site';
+import Base from './Base.astro';
+import '../styles/preview.css';
+import '../styles/sim.css';
+
+interface Props {
+  page: Page;
+  title: string;
+  headings: MarkdownHeading[];
+}
+
+const { page, title, headings } = Astro.props;
+
+// The Markdown begins with its title (markdown.ts), which is wider than the text.
+const html = await Astro.slots.render('default');
+const at = html.indexOf('</header>') + '</header>'.length;
+---
+
+<Base title={title} look="doc">
+  <div class="layout">
+    <nav class="sidebar" aria-label="Contents">
+      <Sidebar active={page} />
+    </nav>
+    <script is:inline>
+      // A page far down the contents is in view from the start.
+      {
+        const list = document.querySelector('.sidebar');
+        const link = list.querySelector('[aria-current="page"]');
+        if (link && link.offsetTop + link.offsetHeight > list.clientHeight - 24) list.scrollTop = link.offsetTop - list.clientHeight / 2;
+      }
+    </script>
+    <main>
+      <Fragment set:html={html.slice(0, at)} />
+      <div class="text">
+        <article data-tips={tipsOf(page)}>
+          <Fragment set:html={html.slice(at)} />
+        </article>
+        <Pager page={page} />
+        <footer class="footer">
+          <span><Fragment set:html={ANKH} /> {TITLE} · {STATUS}</span>
+          <span>Source: {sources(page).map((s, i) => <>{i > 0 && ', '}<code>{s}</code></>)}</span>
+        </footer>
+      </div>
+      <Toc headings={headings} />
+    </main>
+  </div>
+  <script src="../scripts/doc.ts"></script>
+  <script src="../scripts/tips.ts"></script>
+  <script src="../scripts/stone.ts"></script>
+  <script src="../scripts/push.ts"></script>
+</Base>

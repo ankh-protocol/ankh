@@ -1,0 +1,178 @@
+// What the site is made of: its name, its sections and their pages, and how a
+// link in the repository's Markdown becomes a link on the site. Used by the
+// Markdown plugins (from astro.config.mjs), the loader and the pages alike, so
+// it imports nothing from Astro.
+
+import { posix } from 'node:path';
+import type { SignName } from './glyphs';
+
+export const NAME = 'Ankh';
+export const TITLE = 'Ankh Protocol';
+export const STATUS = 'Draft 0';
+export const DESCRIPTION =
+  'Ankh is an open protocol for social apps: accounts you own, and signatures made to withstand quantum computers.';
+
+export interface Page {
+  /** The source, relative to the repository root. */
+  src: string;
+  /** Where it is on the site: /<section>/<name>/, built as an index.html there. */
+  path: string;
+  /** The hieroglyph it's under (glyphs.ts). */
+  sign: SignName;
+  /** Its name in the sidebar and pager, if not its title. */
+  nav?: string;
+  /** What the site adds to what's in `src`: examples at its end (kinds.ts), or the Rosetta Stone (stone.ts). */
+  adds?: 'examples' | 'stone';
+}
+
+/** A heading in the sidebar, of a part of a section. */
+export interface Part {
+  part: string;
+}
+
+/** A section of the site, as the top bar and the homepage list them. */
+export interface Section {
+  name: string;
+  title: string;
+  href: string;
+  sign: SignName;
+  /** What it's for, in a line. */
+  about: string;
+  /** Its pages from the repository's Markdown, in reading order. The tools have none: tools.ts lists them. */
+  contents: (Part | Page)[];
+}
+
+const spec = (name: string, sign: SignName): Page => ({ src: `spec/${name}.md`, path: `/spec/${name}/`, sign });
+const kind = (name: string, sign: SignName): Page => ({ src: `kinds/${name}.md`, path: `/kinds/${name}/`, sign });
+
+export const SECTIONS: Section[] = [
+  {
+    name: 'Spec',
+    title: 'Specification',
+    href: '/spec/',
+    sign: 'Y1',
+    about: 'The protocol itself: what every client, relay and signer has in common.',
+    contents: [
+      { src: 'README.md', path: '/spec/', sign: 'S34', nav: 'Overview' },
+      { part: 'Chapters' },
+      spec('01-records', 'Y1'),
+      spec('02-definitions', 'Y3'),
+      spec('03-keys', 'S34'),
+      spec('04-versions', 'L1'),
+      spec('05-relays', 'P2'),
+      spec('06-queries', 'D4'),
+      spec('07-authentication', 'S19'),
+      spec('08-policy', 'U38'),
+      spec('09-homes', 'O1'),
+      spec('10-spaces', 'O49'),
+      spec('11-encryption', 'Q5'),
+      spec('12-signers', 'D46'),
+      spec('13-encoding', 'V1'),
+      spec('14-push', 'Y8'),
+      { part: 'Reference' },
+      { src: 'docs/index.md', path: '/spec/names/', sign: 'V10' },
+      { src: 'docs/rationale.md', path: '/spec/rationale/', sign: 'F34' },
+      { src: 'ref/vectors/README.md', path: '/spec/vectors/', sign: 'D36' },
+      { src: 'ref/schemas/README.md', path: '/spec/schemas/', sign: 'O28' },
+      { src: 'docs/todo.md', path: '/spec/todo/', sign: 'M12' },
+    ],
+  },
+  {
+    name: 'Kinds',
+    title: 'Kinds',
+    href: '/kinds/',
+    sign: 'Y3',
+    about: 'What people make with it: posts, reactions, private rooms, websites. Anyone can add more.',
+    contents: [
+      { src: 'kinds/README.md', path: '/kinds/', sign: 'Y3', adds: 'examples' },
+      kind('design', 'O28'),
+      kind('fields', 'V1'),
+      kind('media', 'D4'),
+      { part: 'Social' },
+      kind('profile', 'D2'),
+      kind('follow', 'D54'),
+      kind('post', 'Y1'),
+      kind('comment', 'D21'),
+      kind('reaction', 'F34'),
+      kind('repost', 'W24'),
+      kind('payment-methods', 'S12'),
+      kind('feeds', 'N35A'),
+      { part: 'Private' },
+      kind('wrap', 'Q5'),
+      kind('room', 'O1'),
+      kind('room-record', 'Y1'),
+      kind('message', 'G39'),
+      kind('message-reaction', 'F34'),
+      kind('room-leave', 'D54'),
+      { part: 'Other' },
+      kind('site', 'O49'),
+      kind('channel-message', 'N36'),
+      kind('channel-request', 'D46'),
+      kind('kind-info', 'V10'),
+    ],
+  },
+  {
+    name: 'Guides',
+    title: 'Guides',
+    href: '/guides/walkthrough/',
+    sign: 'P3',
+    about: 'One post followed from definition to deletion, and Ankh in the words of Nostr.',
+    contents: [
+      { src: 'docs/walkthrough.md', path: '/guides/walkthrough/', sign: 'P3' },
+      { src: 'docs/from-nostr.md', path: '/guides/from-nostr/', sign: 'O26', adds: 'stone' },
+    ],
+  },
+  {
+    name: 'Tools',
+    title: 'Tools',
+    href: '/tools/',
+    sign: 'D46',
+    about: 'Make keys, sign a post, break it, and check anything, all in your browser.',
+    contents: [],
+  },
+];
+
+const pagesOf = (s: Section) => s.contents.flatMap((p) => ('src' in p ? [p] : []));
+
+export const pages = SECTIONS.flatMap(pagesOf);
+
+/** The section a path is in, if any. */
+export const sectionOf = (path: string) => SECTIONS.find((s) => path.startsWith(`/${s.href.split('/')[1]}/`));
+
+/** The files a page is made from, as its footer names them. */
+export const sources = (page: Page) =>
+  page.adds === 'examples' ? [page.src, 'ref/vectors/kinds.json', 'ref/vectors/records.json'] : [page.src];
+
+/** Where what a page's examples say when pointed at is (pages/tips). */
+export const tipsOf = (page: Page) => `/tips/${slugOf(page)}.json`;
+
+/** A page's route parameter: its path without slashes. */
+export const slugOf = (page: Page) => page.path.replace(/^\/|\/$/g, '');
+
+/** Repository paths that aren't pages but have one that stands in for them. */
+const ALIASES: Record<string, string> = {
+  'ref/vectors': '/spec/vectors/',
+  'ref/vectors/': '/spec/vectors/',
+  'ref/schemas': '/spec/schemas/',
+  'ref/schemas/': '/spec/schemas/',
+  'ref/schemas/ankh.schema.json': '/ankh.schema.json',
+  'ref/schemas/openapi.json': '/openapi.json',
+};
+
+const bySrc = new Map(pages.map((p) => [p.src, p]));
+
+/** Where a link in `fromSrc` should point on the site, or null if it has nowhere to go. */
+export function resolveLink(href: string, fromSrc: string): string | null {
+  if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('#')) return href;
+  const [path, hash] = href.split('#');
+  const target = posix.normalize(posix.join(posix.dirname(fromSrc), path));
+  const to = bySrc.get(target)?.path ?? ALIASES[target];
+  if (!to) return null;
+  return to + (hash ? `#${hash}` : '');
+}
+
+/** Splits "01 Records" into its chapter number and name. */
+export const chapter = (label: string): [string | null, string] => {
+  const m = /^(\d{2}) (.+)$/.exec(label);
+  return m ? [m[1], m[2]] : [null, label];
+};

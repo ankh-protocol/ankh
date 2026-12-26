@@ -1,0 +1,133 @@
+---
+// The homepage: one ankh, all the way down it. It's cast in gold in its glory,
+// stands on a hill over a city, comes apart into the account's three keys, and
+// becomes a passage of light. scripts/journey.ts says when; the pictures are renders,
+// and whoever walks into the passage was generated.
+
+import { ankhSvg } from '../art/ankh';
+import city from '../art/plates/city.webp';
+import cityAnkh from '../art/plates/city-ankh.webp';
+import cityAnkhTall from '../art/plates/city-ankh-tall.webp';
+import cityTall from '../art/plates/city-tall.webp';
+import passage from '../art/plates/passage.webp';
+import passageTall from '../art/plates/passage-tall.webp';
+import { ra } from '../art/ra';
+import { scarab } from '../art/scarab';
+import { sphinx } from '../art/sphinx';
+import { svg } from '../art/svg';
+import { SIGNS } from '../glyphs';
+import { ICONS } from '../icons';
+import { ink } from '../ink';
+import Base from '../layouts/Base.astro';
+import Plate from '../components/Plate.astro';
+import { SECTIONS } from '../site';
+import '../styles/home.css';
+
+/** The three keys, each with the jewel on its piece of the ankh. */
+const KEYS = [
+  {
+    side: 'right',
+    svg: svg(sphinx),
+    title: 'The root key is your account.',
+    text: 'You keep it offline. All it does is say which other keys are yours.',
+    size: '32 bytes',
+    what: 'SLH-DSA-128s root key',
+  },
+  {
+    side: 'left',
+    svg: svg(ra),
+    title: 'Each device has its own key.',
+    text: 'It signs what you post from there. If the device is stolen, you cancel its key and carry on with the same account.',
+    size: '666 bytes',
+    what: 'Falcon-512 signature',
+  },
+  {
+    side: 'right',
+    svg: svg(scarab),
+    title: 'A third key opens your messages.',
+    text: 'Only this key can read what people send you, and it can’t sign posts.',
+    size: '1,216 bytes',
+    what: 'X-Wing key: ML-KEM-768 with X25519',
+  },
+];
+---
+
+<Base look="home">
+  <main class="journey">
+    <div class="stage" aria-hidden="true">
+      <canvas class="realm" data-wide={city.src} data-tall={cityTall.src}></canvas>
+      <div class="shade"></div>
+      <div class="deep"><i></i><i></i><i></i></div>
+      <canvas class="gold"></canvas>
+      <div class="floor"></div>
+      <img class="passage" data-wide={passage.src} data-tall={passageTall.src} alt="" />
+    </div>
+
+    <section class="hero">
+      <h1 class="sign" aria-label="Ankh" set:html={ankhSvg()} />
+      <div class="hero-text">
+        <p class="tagline">An open protocol <br />for social apps</p>
+        <a class="enter" href="/spec/">Read the spec</a>
+      </div>
+    </section>
+
+    <section class="plate who">
+      <Plate wide={cityAnkh} tall={cityAnkhTall} />
+      <div class="plate-text">
+        <h2>who are you?</h2>
+        <p>Every app has its own answer. You sign up, start from nothing, and leave it all behind when you go.</p>
+        <p>Ankh is one account for every app that’s built on it. It belongs to you, so your name, your posts and the people you follow come along.</p>
+      </div>
+    </section>
+
+    <section class="keys">
+      <div class="keys-part whole">
+        <div>
+          <h2>How an Ankh account works</h2>
+          <p>It has three keys, and each does one job.</p>
+        </div>
+      </div>
+      {
+        KEYS.map((k) => (
+          <div class:list={['keys-part', k.side]}>
+            <div>
+              <div class="jewel" set:html={k.svg} />
+              <h3>{k.title}</h3>
+              <p>{k.text}</p>
+              <p class="size"><strong>{k.size}</strong> <span>{k.what}</span></p>
+            </div>
+          </div>
+        ))
+      }
+      <div class="keys-part whole proof">
+        <div>
+          <h3>Live forever.</h3>
+          <p>As yourself.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="plate door">
+      <Plate wide={passage} tall={passageTall} />
+      <div class="plate-text">
+        <h2>Come on in.</h2>
+        <p>Read how it works, or make some keys and try it.</p>
+        <ul>
+          {
+            SECTIONS.map((s) => (
+              <li>
+                <a href={s.href}>
+                  <span class="glyph" style={ink(s.sign)} aria-hidden="true">{SIGNS[s.sign][0]}</span>
+                  <strong>{s.title}</strong>
+                  <span>{s.about}</span>
+                  <Fragment set:html={ICONS.arrow} />
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+  </main>
+  <script src="../scripts/home.ts"></script>
+</Base>

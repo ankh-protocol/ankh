@@ -1,0 +1,80 @@
+---
+// A name in hieroglyphs, in a cartouche, to save as a picture.
+
+import { cartouche } from '../glyphs';
+---
+
+<section class="step">
+  <label class="field-name" for="name">Name</label>
+  <input id="name" class="line" value="Cleopatra" maxlength="24" autocomplete="off" spellcheck="false" />
+  <div class="cartouche-stage"><div class="cartouche" id="ring" set:html={cartouche('Cleopatra')} /></div>
+  <button type="button" class="act" id="save">Save as a picture</button>
+  <p>Hieroglyphs mostly write consonants, and have no sign for some of our letters, so this is by ear: a vulture for A, a reed for E and I, a lion for L. Low signs are stacked in twos, as scribes stacked them to leave no gaps.</p>
+</section>
+
+<script>
+  import { STACK_GAP, cartouche, layOut, spell } from '../glyphs';
+  import { onPage } from '../scripts/page';
+
+  onPage('[data-tool=cartouche]', () => {
+    const input = document.getElementById('name') as HTMLInputElement;
+    const ring = document.getElementById('ring')!;
+    input.addEventListener('input', () => (ring.innerHTML = cartouche(input.value)));
+
+    document.getElementById('save')!.addEventListener('click', async () => {
+      const name = input.value;
+      await document.fonts.load('100px Hieroglyphs', spell(name).flat().join(''));
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d')!;
+      const size = 220;
+      const groups = layOut(name).map((signs) => ({
+        signs,
+        width: Math.max(...signs.map((s) => {
+          ctx.font = `${s.size * size}px Hieroglyphs`;
+          return ctx.measureText(s.sign).width;
+        })),
+        height: signs.reduce((sum, s) => sum + (s.top - s.bottom) * s.size * size, (signs.length - 1) * STACK_GAP * size),
+      }));
+      const gap = 34;
+      const inner = groups.reduce((w, g) => w + g.width + gap, -gap);
+      const [w, h] = [Math.max(inner, 60) + 260, 400];
+      canvas.width = w;
+      canvas.height = h;
+      ctx.fillStyle = '#f3f5f8';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#1c3fb4';
+      for (const [inset, line] of [[36, 13], [55, 5]] as const) {
+        ctx.lineWidth = line;
+        ctx.beginPath();
+        ctx.roundRect(inset, inset, w - inset * 2 - 14, h - inset * 2, (h - inset * 2) / 2);
+        ctx.stroke();
+      }
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 17;
+      ctx.beginPath();
+      ctx.moveTo(w - 30, 62);
+      ctx.lineTo(w - 30, h - 62);
+      ctx.stroke();
+      ctx.fillStyle = ctx.strokeStyle = '#b5301a';
+      ctx.textAlign = 'center';
+      let x = 122;
+      for (const { signs, width, height } of groups) {
+        let y = (h - height) / 2;
+        for (const s of signs) {
+          const px = s.size * size;
+          ctx.font = `${px}px Hieroglyphs`;
+          // A hairline round each, as on the page.
+          ctx.lineWidth = px * 0.008;
+          ctx.fillText(s.sign, x + width / 2, y + s.top * px);
+          ctx.strokeText(s.sign, x + width / 2, y + s.top * px);
+          y += (s.top - s.bottom) * px + STACK_GAP * size;
+        }
+        x += width + gap;
+      }
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = 'cartouche.png';
+      a.click();
+    });
+  });
+</script>
