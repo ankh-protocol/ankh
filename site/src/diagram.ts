@@ -10,7 +10,7 @@
 //
 // The boxes are HTML, laid out by style.css: across, or down on a narrow screen.
 //
-// ```diagram push and ```diagram signer also have a simulation (sim/), which
+// ```diagram push and ```diagram signer also have a moving picture (sim/), which
 // takes the diagram's place where there are scripts.
 
 import type { Element, Root } from 'hast';
@@ -22,7 +22,7 @@ import type { VFile } from 'vfile';
 import { pushSim } from './sim/push';
 import { signerSim } from './sim/signer';
 
-/** The simulations, by what a block says after `diagram`. */
+/** The moving pictures, by what a block says after `diagram`. */
 const SIMS: Record<string, () => string> = { push: pushSim, signer: signerSim };
 
 /** An arrow to a box. */
@@ -100,7 +100,7 @@ export function rehypeDiagrams() {
           parent.children[index] = drawn;
           return SKIP;
         }
-        if (!sim) throw new Error(`no simulation is called ${name}`);
+        if (!sim) throw new Error(`no moving picture is called ${name}`);
         (drawn.properties.className as string[]).push('simulated');
         parent.children.splice(index, 1, drawn, ...(fromHtml(sim(), { fragment: true }).children as Element[]));
         return [SKIP, index + 2];

@@ -170,9 +170,11 @@ read those.
   [ref/schemas/README.md](ref/schemas/README.md#on-this-site) lists them.
 - **A diagram is a `diagram` block** of boxes and arrows in text, which the site
   draws. `site/src/diagram.ts` says how they're written.
-  With a name after `diagram`, the site shows a simulation of it instead, from
-  `site/src/sim/` and `site/src/scripts/<name>.ts`. What it says must agree with
-  the text it's in.
+  With a name after `diagram`, the site shows a moving picture of it instead, from
+  `site/src/sim/` and `site/src/scripts/<name>.ts`. What it shows must agree with
+  the text it's in. It's for someone who knows nothing of it yet, so it shows
+  rather than says: real things, one happening at a time, none there before it's
+  needed, each looking the same wherever it is, and hardly any words.
 - The spec says what the protocol is now, not what it was. Reasons go in the
   rationale, history in git.
 - Commit messages say what changed and why, starting with a verb.
