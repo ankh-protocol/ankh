@@ -11,6 +11,7 @@ import { castAnkh } from './ankh';
 import { close, drawn } from './cast';
 import { castKeys } from './keys';
 import { layPictures } from './pictures';
+import { settle } from './settle';
 import { type Shot, standingShot, tellKeys } from './story';
 
 export const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -338,6 +339,7 @@ export function setOut(place: HTMLElement, signal: AbortSignal) {
   hero.addEventListener('pointerdown', (e) => {
     if (shown && !taken && !(e.target as Element).closest('a')) pictures.blast(performance.now());
   }, { passive: true, signal });
+  settle(() => ({ at: -place.getBoundingClientRect().top, first: mark.keys, step: mark.step, last: 4 }), signal);
   void raise();
   signal.addEventListener('abort', () => {
     visible = false;
