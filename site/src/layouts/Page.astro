@@ -11,9 +11,7 @@ import { LOGO } from '../art/logo';
 import { type Page, realmOf, sources, STATUS, tipsOf, TITLE } from '../site';
 import Base from './Base.astro';
 import '../styles/preview.css';
-import '../styles/story.css';
-import '../styles/push.css';
-import '../styles/signer.css';
+import '../styles/sim/index.css';
 
 interface Props {
   page: Page;
@@ -59,6 +57,5 @@ const at = html.indexOf('</header>') + '</header>'.length;
   <script src="../scripts/doc.ts"></script>
   <script src="../scripts/tips.ts"></script>
   <script src="../scripts/stone.ts"></script>
-  <script src="../scripts/push.ts"></script>
-  <script src="../scripts/signer.ts"></script>
+  <script src="../scripts/sim/index.ts"></script>
 </Base>

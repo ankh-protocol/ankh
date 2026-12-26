@@ -5,6 +5,10 @@ identity, of some kind. It has an **envelope**, the same for every kind, and
 a **body**, whose shape its kind defines. A relay can add **`meta`**: what it
 knows about the record, which nobody signed.
 
+```diagram records
+envelope and body ── hashed ──▶ id ── signed ──▶ record
+```
+
 ## 1. A whole record
 
 A post, as a relay sends it to someone who asked for all of its `meta`:

@@ -171,9 +171,11 @@ read those.
   [ref/schemas/README.md](ref/schemas/README.md#on-this-site) lists them.
 - **A diagram is a `diagram` block** of boxes and arrows in text, which the site
   draws. `site/src/diagram.ts` says how they're written.
-  With a name after `diagram`, the site shows a moving picture of it instead, from
-  `site/src/sim/` and `site/src/scripts/<name>.ts`. What it shows must agree with
-  the text it's in. It's for someone who knows nothing of it yet, so it shows
+  With a name after `diagram`, the site shows a moving picture of it instead: what's
+  drawn is in `site/src/sim/<name>.ts`, how it's told in `scripts/sim/<name>.ts`, and
+  how it looks in `styles/sim/<name>.css`, each listed in the `index` beside it.
+  Every chapter of the specification opens with one. What it shows must agree with
+  the text it's in, so a change to the one may need a change to the other. It's for someone who knows nothing of it yet, so it shows
   rather than says: real things, one happening at a time, none there before it's
   needed, each looking the same wherever it is, and hardly any words.
 - The spec says what the protocol is now, not what it was. Reasons go in the

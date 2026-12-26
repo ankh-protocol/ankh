@@ -1,6 +1,7 @@
 // Tells the story of a moving picture (sim/story.ts), one form of it after another
 // while it's in view. The form and the scene are names on it, which its styles
-// draw, so a story only says when each scene comes, what's pressed, and where the
+// draw, and what has `data-when` is there in the scenes that lists, and what has
+// `data-for` in those forms. So a story only says when each scene comes, what's pressed, and where the
 // things are that go from place to place. Where motion is to be reduced, each form
 // is a still of one scene, and the dots go from one to another.
 
@@ -44,6 +45,8 @@ export function tellStory(sim: HTMLElement, signal: AbortSignal, make: (ride: (e
   let wake: (() => void) | undefined;
   /** Stops the story that's being told, for another to start. */
   let telling = new AbortController();
+  /** Whether there's something to see, which goes away before what's next. */
+  let shown = false;
   const runs = () => inView && !paused;
 
   const middle = (el: HTMLElement) => {
@@ -90,11 +93,14 @@ export function tellStory(sim: HTMLElement, signal: AbortSignal, make: (ride: (e
     requestAnimationFrame(frame);
   };
 
+  const lists = (el: HTMLElement, list: 'when' | 'for', name: string) => el.dataset[list]!.split(' ').includes(name);
   const scene = (name: string) => {
     sim.dataset.scene = name;
+    for (const el of sim.querySelectorAll<HTMLElement>('[data-when]')) el.classList.toggle('there', lists(el, 'when', name));
   };
   const show = (form: string) => {
     sim.dataset.form = form;
+    for (const el of sim.querySelectorAll<HTMLElement>('[data-for]')) el.hidden = !lists(el, 'for', form);
     for (const dot of dots) {
       if (dot.dataset.show === form) dot.setAttribute('aria-current', 'true');
       else dot.removeAttribute('aria-current');
@@ -123,14 +129,18 @@ export function tellStory(sim: HTMLElement, signal: AbortSignal, make: (ride: (e
 
     for (let i = forms.indexOf(first); ; i = (i + 1) % forms.length) {
       scene('gone');
-      await wait(450);
+      if (shown) await wait(450);
+      shown = true;
       sim.classList.add('at-once');
       show(forms[i]!);
       story.begin();
+      // Its first scene is there whole, and it all comes together.
+      const told = story.tell({ scene, wait, press });
       lay();
       void stage.offsetWidth;
       sim.classList.remove('at-once');
-      await story.tell({ scene, wait, press });
+      for (const el of [stage, $('.story-says')]) el.animate([{ opacity: 0 }, { opacity: 1 }], 400);
+      await told;
     }
   };
 

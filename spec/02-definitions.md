@@ -6,6 +6,10 @@ and delete them, and what relays index. Anyone can write one, without asking.
 Definitions travel with the records that need them, so relays check and index
 kinds they've never seen before.
 
+```diagram kinds
+record and its definition ──▶ relay ── checks the record ──▶ kept, or refused
+```
+
 ## 1. From definition to query
 
 A definition, for rating anything with a URL:

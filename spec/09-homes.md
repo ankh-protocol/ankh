@@ -5,6 +5,11 @@ everything it publishes in public, and takes what's meant for it. So one relay
 that answers is enough to read someone, or reach them. Which relays an app gets
 its feeds from is the app's own setting, and isn't published.
 
+```diagram homes
+author ── publishes ──▶ first home ── answers ──▶ reader
+└── publishes ──▶ second home ── answers ──▶ reader
+```
+
 ## 1. The `homes` record
 
 One of the protocol's own kinds

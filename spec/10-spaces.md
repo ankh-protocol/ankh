@@ -4,6 +4,11 @@ A **space** holds records that aren't public. Its owner lists the members, and
 the relays it names serve it only to them. Those relays can read everything in
 it (§8): what they shouldn't is encrypted ([11](11-encryption.md)).
 
+```diagram spaces
+space ── records ──▶ its members
+└── nothing ──▶ anyone else
+```
+
 ## 1. The space record
 
 An addressable record of kind `space`, authored by the owner. Its address

@@ -5,6 +5,11 @@ what it asks for them, how long it keeps them, and its limits. `/info` says
 it beforehand, in the filters queries use. **Challenges** ask for work, or
 whatever a page can ask for, from identities rather than addresses.
 
+```diagram policy
+record ──▶ relay’s rules ── taken ──▶ kept
+└──▶ relay’s rules ── not taken ──▶ refused, or asked for work
+```
+
 ## 1. Relay information
 
 Every relay does all of [05 §5](05-relays.md#5-what-every-relay-supports).

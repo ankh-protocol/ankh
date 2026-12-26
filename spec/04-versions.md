@@ -4,6 +4,10 @@ An addressable record is edited by publishing another version at
 its address, and everyone agrees which is current. Records can expire, and a
 record can delete others, or all that its author ever published.
 
+```diagram versions
+first version ── edited ──▶ current version ── deleted ──▶ deletion, which stays
+```
+
 ## 1. Addresses and versions
 
 **Address** = `author` + `kind` + `slot` (+ `space`), as an `ankh:` URI.

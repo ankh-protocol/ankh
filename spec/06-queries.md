@@ -5,6 +5,10 @@ MongoDB's. The same query is answered once, as a page, or streamed as records
 arrive, or counted. Subqueries join records of different kinds, and includes
 send what a page's records lead to.
 
+```diagram queries
+app ── query ──▶ relay ── matching records ──▶ app
+```
+
 ## 1. A query
 
 `GET /query?q=<query>`. **One URL per query.** Any other form is `400 invalid`:

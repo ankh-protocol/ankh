@@ -1,7 +1,7 @@
 // Tells what a signer does (sim/signer.ts): a post goes from the app to the signer
 // and back, wherever each is.
 
-import { onPage } from './page';
+import { onPage } from '../page';
 import { tellStory } from './tell';
 
 /** Which device the app is on, and which the signer, in each form. */
@@ -11,7 +11,7 @@ const DEVICES: Record<string, [app: string, signer: string]> = {
   phone: ['phone', 'phone'],
 };
 
-onPage('[data-sim=signing]', (sim, signal) =>
+onPage('[data-sim=signer]', (sim, signal) =>
   tellStory(sim, signal, (ride) => {
     const on = () => DEVICES[sim.dataset.form!]!;
     const app = (what: string) => sim.querySelector<HTMLElement>(`.story-${on()[0]} .story-app ${what}`)!;

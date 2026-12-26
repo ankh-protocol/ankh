@@ -5,6 +5,10 @@ What relays and file servers can't read. An identity publishes an
 record can hold a **sealed field**, for one reader, or an **encrypted field**,
 for its own author. An **encrypted file** opens with a secret in a record.
 
+```diagram encryption
+sender ── sealed record ──▶ relay ── sealed record ──▶ reader ── opens it ──▶ record
+```
+
 ## 1. Encryption keys
 
 One of the protocol's own kinds

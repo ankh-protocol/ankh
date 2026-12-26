@@ -1,7 +1,7 @@
 // Tells what a push does (sim/push.ts): the app's bell goes to the relay, and when
 // a post comes there, an envelope goes to the device.
 
-import { onPage } from './page';
+import { onPage } from '../page';
 import { tellStory } from './tell';
 
 onPage('[data-sim=push]', (sim, signal) =>
@@ -9,7 +9,7 @@ onPage('[data-sim=push]', (sim, signal) =>
     const $ = (s: string) => sim.querySelector<HTMLElement>(s)!;
     const device = (what: string) => $(`.story-${sim.dataset.form} ${what}`);
     const bell = ride($('.push-bell'), () => [device('.push-bell-place'), $('.push-slot')]);
-    const envelope = ride($('.push-envelope'), () => [$('.push-relay .story-place'), $(`.push-cloud[data-for=${sim.dataset.form}]`), device('.push-alert')]);
+    const envelope = ride($('.push-envelope'), () => [$('.story-relay .story-place'), $(`.push-cloud[data-for=${sim.dataset.form}]`), device('.push-alert')]);
     return {
       begin() {
         bell.put(0);

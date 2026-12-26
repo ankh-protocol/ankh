@@ -39,5 +39,5 @@ a path:
 | `http publish` | A request or answer whose body is that |
 | `identity`, `uri`, `cid`, `key`, `timestamp` | One string of that form |
 | `diagram` | Boxes and arrows, which the site draws |
-| `diagram push`, `diagram signer` | The same, with a moving picture of it on the site |
+| `diagram push` and others | The same, with a moving picture of it on the site: the names are in `site/src/sim/index.ts` |
 | `notation` | A formula of [11](../../spec/11-encryption.md) or [13](../../spec/13-encoding.md) |

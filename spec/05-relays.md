@@ -4,6 +4,10 @@ A relay is an HTTPS base URL. `POST` records to it, with the
 definitions of their kinds, and `GET` queries ([06](06-queries.md)). JSON everywhere. What
 a relay asks of clients is its own choice ([08](08-policy.md)); what it does isn't (§5).
 
+```diagram relays
+app ── publishes a record ──▶ relay ── answers queries ──▶ other apps
+```
+
 ## 1. HTTP
 
 ### 1.1 Relay URLs

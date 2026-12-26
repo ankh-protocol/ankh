@@ -3,6 +3,10 @@
 The bytes under everything else: JSON's one form, hashes and
 CIDs, algorithms, keys, signatures and timestamps.
 
+```diagram encoding
+object ── canonical form ──▶ bytes ── SHA-256 ──▶ hash ── base32 ──▶ CID
+```
+
 ## 1. JSON and canonical form
 
 UTF-8 JSON ([RFC 8259](https://www.rfc-editor.org/rfc/rfc8259)). Canonical

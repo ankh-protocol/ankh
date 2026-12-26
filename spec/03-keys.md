@@ -5,6 +5,11 @@ changes and signs only what says which keys are the identity's. A key record
 issues, changes or revokes one signing key, and signing keys sign everything
 else.
 
+```diagram keys
+root key ── issues ──▶ phone’s signing key ── signs ──▶ records
+└── issues ──▶ laptop’s signing key ── signs ──▶ records
+```
+
 ## 1. The identity
 
 In this draft an identity is a

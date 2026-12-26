@@ -1,0 +1,34 @@
+/* The picture of what keys an identity has (sim/keys.ts), on what's in story.css:
+   a safe, which is alone until it gives keys to the devices beside it. */
+
+.keys-key { display: grid; place-items: center; width: 2.9em; height: 2.9em; border-radius: 50%; background: var(--signer); color: #3d2800; box-shadow: 0 0 0 0.15em #fff, 0 0.3em 0.7em rgba(30, 14, 58, 0.35); }
+.keys-key svg { width: 1.9em; }
+
+.keys-safe { --y: -0.5em; box-sizing: border-box; width: 13em; height: 13em; padding: 1em; border-radius: 0.9em; background: linear-gradient(#5a6070, #3d4250); }
+.keys-safe::before, .keys-safe::after { content: ''; position: absolute; bottom: -0.8em; width: 2.2em; height: 0.8em; border-radius: 0 0 0.3em 0.3em; background: #2f3340; }
+.keys-safe::before { left: 1.2em; }
+.keys-safe::after { right: 1.2em; }
+.keys-door { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.7em; box-sizing: border-box; height: 100%; border: 0.2em solid #8b92a1; border-radius: 0.5em; background: #20232c; color: #fff; }
+.keys-door .keys-key { font-size: 1.35em; box-shadow: 0 0 1.4em rgba(243, 181, 47, 0.55); }
+.keys-door p { font-weight: 650; }
+.keys-safe > i { position: absolute; right: 0.35em; top: 50%; width: 0.7em; height: 2.6em; margin-top: -1.3em; border-radius: 0.3em; background: #c3c8d3; }
+[data-sim='keys']:not([data-scene='root'], [data-scene='gone']) .keys-safe { --x: -14.6em; --nx: 0em; --ny: -7.3em; }
+
+.keys-place { width: 2.9em; height: 2.9em; }
+.keys-phone { --x: -0.6em; --nx: -12.8em; --ny: 11em; font-size: 0.62em; }
+.keys-phone .story-screen { height: 20em; }
+.keys-phone .keys-place { margin-top: 3em; }
+.keys-phone.story-at { transition: left 0.9s, top 0.9s, opacity 0.5s, visibility 0.5s, rotate 0.6s, scale 0.6s; }
+[data-sim='keys']:is([data-scene='stolen'], [data-scene='cancel'], [data-scene='on']) .keys-phone { rotate: -9deg; }
+.keys-phone .story-app { transition: filter 0.5s; }
+[data-sim='keys']:is([data-scene='stolen'], [data-scene='cancel'], [data-scene='on']) .keys-phone .story-app { filter: grayscale(1) brightness(0.72); }
+.story .keys-stolen { --x: 0.2em; --y: 5.2em; --nx: -7.9em; --ny: 12.4em; z-index: 3; padding: 0.1em 0.8em; border-radius: 0.3em; background: var(--no); color: #fff; font-weight: 700; rotate: -9deg; }
+
+.keys-laptop { --x: 21.4em; --nx: 7.4em; --ny: 11em; font-size: 0.62em; }
+.keys-work { display: flex; align-items: center; justify-content: center; gap: 1.6em; margin-top: 2.2em; }
+.keys-laptop .keys-place { width: 4.6em; height: 4.6em; }
+.keys-laptop .story-paper { font-size: 1.15em; }
+
+.keys-cancel { width: 2.9em; height: 2.9em; }
+.keys-cancel .story-mark { inset: 0; width: 2.9em; height: 2.9em; }
+.keys-cancel .story-mark svg { width: 2em; }

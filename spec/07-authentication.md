@@ -11,6 +11,10 @@ Host: api.example.com
 Authorization: Ankh eyJpZCI6ImJhZmty…
 ```
 
+```diagram auth
+app ── signed token ──▶ service ── checks it ──▶ the user, let in
+```
+
 ## 1. The `auth` record
 
 A whole one, good for any request to `https://api.example.com` for 10

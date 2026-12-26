@@ -1,0 +1,28 @@
+/* The picture of what homes are (sim/homes.ts), on what's in story.css: relays
+   with roofs, and a phone. */
+
+.homes-phone { --x: -17em; --nx: 0em; --ny: 9em; font-size: 0.85em; }
+.homes-phone .story-screen { height: 20em; }
+[data-sim='homes']:is([data-scene='write'], [data-scene='gone']) .homes-phone { --x: 0em; --ny: 0em; }
+[data-sim='homes'] .story-relay { --y: 1em; }
+.homes-one { --x: -0.5em; --nx: -7.6em; --ny: -6.5em; }
+.homes-two { --x: 14.5em; --nx: 7.6em; --ny: -6.5em; }
+.homes-roof { position: absolute; left: -1.2em; right: -1.2em; bottom: calc(100% + 0.3em); display: grid; place-items: end center; height: 4em; padding-bottom: 0.5em; box-sizing: border-box; background: light-dark(#23262f, #7b8194); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.homes-ask { width: 1em; height: 1em; }
+.homes-phone .story-app { gap: 1em; }
+
+.homes-one .story-vents i, .homes-one .story-top, .homes-one { transition: background 0.5s; }
+[data-form='read']:is([data-scene='down'], [data-scene='other'], [data-scene='read']) .homes-one { background: #a9aebb; }
+[data-form='read']:is([data-scene='down'], [data-scene='other'], [data-scene='read']) .homes-one .story-top { background: #5a6070; }
+[data-form='read']:is([data-scene='down'], [data-scene='other'], [data-scene='read']) .homes-one .story-vents i { background: #20232c; }
+.homes-first { transition: opacity 0.5s; }
+[data-form='read']:is([data-scene='down'], [data-scene='other'], [data-scene='read']) .homes-first { opacity: 0.35; }
+
+.homes-query { display: flex; align-items: center; gap: 0.35em; padding: 0.25em 0.4em 0.25em 0.6em; border-radius: 2em; background: var(--app); color: #fff; box-shadow: 0 0 0 0.13em #fff; }
+.homes-query svg { width: 1.3em; }
+
+@container (max-width: 42rem) {
+  [data-sim='homes'] .story-stage { height: 29em; }
+  [data-sim='homes'] .story-relay { font-size: 0.88em; }
+  .homes-phone .story-screen { height: 16em; }
+}
