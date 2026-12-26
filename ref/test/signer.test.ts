@@ -109,7 +109,7 @@ for (const [name, open] of Object.entries(TRANSPORTS)) {
     const signer = await open(user);
     const sign = () => signer({ method: 'sign', params: { identity, record: post(), definitions: [POST_DEFINITION] } });
     assert.deepEqual(await failure(sign()), { code: 'not-found' });
-    assert.deepEqual(await signer({ method: 'connect', params: { client: claims } }), { identity, key: KEY, methods: [] });
+    assert.deepEqual(await signer({ method: 'connect', params: { client: claims } }), { identity, keyRecord: heidi.issue(0), methods: [] });
     const record = (await sign()) as Record<string, unknown>;
     assert.deepEqual(validateRecord(record, [heidi.issue(0)]), { valid: true, signer: KEY });
     assert.deepEqual({ ...post(), author: identity, key: KEY }, (({ id: _, sig: __, ...r }) => r)(record as { id: string; sig: string }));
@@ -143,7 +143,7 @@ for (const [name, open] of Object.entries(TRANSPORTS)) {
     assert.deepEqual(await failure(signer({ method: 'connect', params: {} })), { code: 'not-allowed' });
   });
 
-  test(`${name}, it decrypts, derives, and gives key records`, async () => {
+  test(`${name}, it decrypts and derives`, async () => {
     const user = someone();
     const signer = await open(user);
     const NOTES_KIND = kindOf(NOTES);
@@ -158,7 +158,6 @@ for (const [name, open] of Object.entries(TRANSPORTS)) {
     await signer({ method: 'derive', params: { identity, info: 'other' } });
     assert.deepEqual(user.asked.map((q) => q.info), ['other']);
     assert.deepEqual(await failure(signer({ method: 'derive', params: { identity, info: '' } })), { code: 'invalid' });
-    assert.deepEqual(await signer({ method: 'key-records', params: { identity } }), [heidi.issue(0), REVOKED]);
   });
 
   test(`${name}, permissions are narrowed by scope, and never cover deleting everything`, async () => {
@@ -211,21 +210,21 @@ test('in a browser, only JSON crosses, and `signer` works alone (12 §5.2)', asy
 test('each origin is a client of its own', async () => {
   const signer = signerFor(someone());
   await browserProvider(signer, ORIGIN).signer({ method: 'connect', params: {} });
-  assert.deepEqual(await failure(browserProvider(signer, 'https://other.example').signer({ method: 'key-records', params: { identity } })), { code: 'not-found' });
+  assert.deepEqual(await failure(browserProvider(signer, 'https://other.example').signer({ method: 'disconnect', params: { identity } })), { code: 'not-found' });
 });
 
 test('on a Unix socket, a client is known by its secret, and only as the user it was given to (12 §5.3)', async () => {
   const signer = signerFor(someone());
   const { client } = await onSocket(signer, ['heidi', 'heidi', 'ivy', 'heidi']);
-  const records = (c: { signer: CallSigner }) => c.signer({ method: 'key-records', params: { identity } });
+  const sign = (c: { signer: CallSigner }) => c.signer({ method: 'sign', params: { identity, record: post(), definitions: [POST_DEFINITION] } });
   const first = await client();
   assert.equal(first.secret, undefined);
   // Two at once, on a connection that has no secret yet: one client.
-  await Promise.all([first.signer({ method: 'connect', params: {} }), records(first)]);
+  await Promise.all([first.signer({ method: 'connect', params: {} }), sign(first)]);
   assert.equal(b64u.decode(first.secret!, 'secret').length, 32);
-  assert.ok(await records(await client(first.secret)));
-  assert.deepEqual(await failure(records(await client(first.secret))), { code: 'not-found' }, 'another user\'s');
-  assert.deepEqual(await failure(records(await client('m5Kq'))), { code: 'not-found' }, 'an unknown one');
+  assert.ok(await sign(await client(first.secret)));
+  assert.deepEqual(await failure(sign(await client(first.secret))), { code: 'not-found' }, 'another user\'s');
+  assert.deepEqual(await failure(sign(await client('m5Kq'))), { code: 'not-found' }, 'an unknown one');
 });
 
 test('on a Unix socket, bad lines are invalid, and too long a one closes it (12 §5.3)', async () => {

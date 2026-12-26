@@ -303,11 +303,10 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `decrypt` | Opens a record's encrypted and sealed fields | [12 §3.4](../spec/12-signers.md#34-decrypt) |
 | `derive` | Gives a secret of the app's own | [12 §3.5](../spec/12-signers.md#35-derive) |
 | `disconnect` | Lets go of an identity | [12 §3.2](../spec/12-signers.md#32-disconnect) |
-| `issue` | Makes a key | [12 §3.7](../spec/12-signers.md#37-issue) |
-| `key-records` | Gives the records of the identity's keys | [12 §3.6](../spec/12-signers.md#36-key-records) |
-| `nostr-decrypt` | Decrypts by NIP-44 | [12 §3.12](../spec/12-signers.md#312-nostr-decrypt) |
-| `nostr-encrypt` | Encrypts by NIP-44 | [12 §3.11](../spec/12-signers.md#311-nostr-encrypt) |
-| `nostr-key` | Gives the identity's Nostr key | [12 §3.9](../spec/12-signers.md#39-nostr-key) |
-| `nostr-sign` | Signs a Nostr event | [12 §3.10](../spec/12-signers.md#310-nostr-sign) |
-| `revoke` | Revokes a key | [12 §3.8](../spec/12-signers.md#38-revoke) |
+| `issue` | Makes a key | [12 §3.6](../spec/12-signers.md#36-issue) |
+| `nostr-decrypt` | Decrypts by NIP-44 | [12 §3.11](../spec/12-signers.md#311-nostr-decrypt) |
+| `nostr-encrypt` | Encrypts by NIP-44 | [12 §3.10](../spec/12-signers.md#310-nostr-encrypt) |
+| `nostr-key` | Gives the identity's Nostr key | [12 §3.8](../spec/12-signers.md#38-nostr-key) |
+| `nostr-sign` | Signs a Nostr event | [12 §3.9](../spec/12-signers.md#39-nostr-sign) |
+| `revoke` | Revokes a key | [12 §3.7](../spec/12-signers.md#37-revoke) |
 | `sign` | Signs a record | [12 §3.3](../spec/12-signers.md#33-sign) |

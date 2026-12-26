@@ -198,7 +198,7 @@ export class AnkhSigner {
 
   private async run(client: SignerClient, method: string, params: Record<string, unknown>): Promise<unknown> {
     if (method === 'connect') return this.connect(client, params);
-    const run = new Map([['disconnect', this.disconnect], ['sign', this.sign], ['decrypt', this.decrypt], ['derive', this.derive], ['key-records', this.keyRecords]]).get(method);
+    const run = new Map([['disconnect', this.disconnect], ['sign', this.sign], ['decrypt', this.decrypt], ['derive', this.derive]]).get(method);
     if (!run) return fail('unsupported', `no method ${method}`);
     if (!isString(params.identity)) return fail('invalid', 'identity must be a string');
     const held = this.identities.find((x) => x.identity === params.identity);
@@ -217,9 +217,12 @@ export class AnkhSigner {
     const picked = await this.user.connect({ client: name, claims: client, permissions: readPermissions(permissions, definitions.lookup) });
     const held = picked && this.identities.find((x) => x.identity === picked.identity);
     if (!held) return fail('not-allowed', 'the user declined');
+    const key = keySlot(held.identity, held.signer.key, held.signer.allow);
+    const keyRecord = held.keyRecords.find((r) => r.slot === key);
+    if (!keyRecord) return fail('unavailable', 'the key has no record');
     const mine = this.clients.get(name) ?? new Map();
     this.clients.set(name, mine.set(held.identity, { permissions: picked.permissions, url: client.url as string | undefined }));
-    return { identity: held.identity, key: keySlot(held.identity, held.signer.key, held.signer.allow), methods: [] };
+    return { identity: held.identity, keyRecord, methods: [] };
   }
 
   /** 12 §3.2 */
@@ -283,12 +286,6 @@ export class AnkhSigner {
     if (!this.permissions(client, held).some((p) => p.method === 'derive' && (p.info === undefined || p.info === info)))
       await this.ask({ client: client.name, method: 'derive', identity: held.identity, kinds: [], scope: {}, deletes: 0, info });
     return b64u.encode(secret);
-  }
-
-  /** 12 §3.6 */
-  private async keyRecords(_: SignerClient, held: Held): Promise<unknown> {
-    const key = keySlot(held.identity, held.signer.key, held.signer.allow);
-    return held.keyRecords.filter((r) => r.slot === key || r.body.revoked !== undefined);
   }
 
   private permissions(client: SignerClient, held: Held): Permission[] {

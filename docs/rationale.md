@@ -1127,15 +1127,21 @@ Rejected:
   can name that instead, and clients do the same either way.
 - **A revocation is a version of the key record,** so it's sent the same way.
   The client brings it, as a user whose key was stolen signs in with another.
-- Signers give key records, or a website's page would have to ask a relay for
-  its user's.
+- **`connect` gives the key's record** ([12 §3.1](../spec/12-signers.md#31-connect)),
+  or a website's page would have to ask a relay for its user's. A new user's may
+  be on no relay that the app knows, so its first post would fail too.
 
 The cost: a stolen key works at a service until the user next signs in there, or
 its `until`. Passwords, passkeys and SSH keys are no better, and most have no
-`until`.
+`until`. An app that talks to no relay never learns of a revocation, so it brings
+none.
 
 Rejected:
 
+- A signer's method for the records of the key and all revoked ones. The first is
+  needed by every app, so it comes with `connect`. The others are on the
+  identity's homes, and at 12 KB each, three were more than a remote signer's
+  message holds.
 - Every service looking on a relay it chose. It would depend on one, which may
   be down or refuse the user, and would hear only of what reached that one.
 - Every service asking the user's homes. It would have to fetch URLs that users

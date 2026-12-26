@@ -766,9 +766,9 @@ const PUSH: Record<string, Schema> = {
 
 const IDENTITY = say(ref('identity'), 'Which of the identities the client holds to use.', '12 §1');
 const DEFS = say(list(ref('definition')), 'The definitions of the kinds the request takes.', '12 §2.3');
-const PUBLIC_KEY = say(ref('key'), 'The signing key.', '12 §3.7');
+const PUBLIC_KEY = say(ref('key'), 'The signing key.', '12 §3.6');
 const ALLOW = say(list(ref('filter'), { minItems: 1, maxItems: 8 }), 'What the key may sign, as filters.', '03 §4.1');
-const NOSTR_KEY = say({ type: 'string', pattern: '^[0-9a-f]{64}$' }, 'The other side’s Nostr public key, in hex.', '12 §3.11');
+const NOSTR_KEY = say({ type: 'string', pattern: '^[0-9a-f]{64}$' }, 'The other side’s Nostr public key, in hex.', '12 §3.10');
 
 const PARAMS: Record<string, [Record<string, Schema>, string, string]> = {
   connect: [
@@ -793,16 +793,15 @@ const PARAMS: Record<string, [Record<string, Schema>, string, string]> = {
     '12 §3.4',
   ],
   issue: [
-    { identity: IDENTITY, publicKey: PUBLIC_KEY, 'allow?': ALLOW, 'definitions?': DEFS, 'name?': say(str, 'A label for the key.', '12 §3.7'), 'until?': say(ref('timestamp'), 'After when the key signs nothing.', '03 §4') },
+    { identity: IDENTITY, publicKey: PUBLIC_KEY, 'allow?': ALLOW, 'definitions?': DEFS, 'name?': say(str, 'A label for the key.', '12 §3.6'), 'until?': say(ref('timestamp'), 'After when the key signs nothing.', '03 §4') },
     'Issues a signing key.',
-    '12 §3.7',
+    '12 §3.6',
   ],
-  revoke: [{ identity: IDENTITY, publicKey: PUBLIC_KEY, 'allow?': ALLOW }, 'Revokes a signing key.', '12 §3.8'],
-  'key-records': [{ identity: IDENTITY }, 'Gives the records of the identity’s keys.', '12 §3.6'],
-  'nostr-key': [{ identity: IDENTITY }, 'Gives the identity’s Nostr key.', '12 §3.9'],
-  'nostr-sign': [{ identity: IDENTITY, event: say(ref('nostr-event'), 'The Nostr event to sign.', '12 §3.10') }, 'Signs a Nostr event.', '12 §3.10'],
-  'nostr-encrypt': [{ identity: IDENTITY, publicKey: NOSTR_KEY, plaintext: say(str, 'What to encrypt.', '12 §3.11') }, 'Encrypts by NIP-44.', '12 §3.11'],
-  'nostr-decrypt': [{ identity: IDENTITY, publicKey: NOSTR_KEY, ciphertext: say(str, 'What to decrypt.', '12 §3.12') }, 'Decrypts by NIP-44.', '12 §3.12'],
+  revoke: [{ identity: IDENTITY, publicKey: PUBLIC_KEY, 'allow?': ALLOW }, 'Revokes a signing key.', '12 §3.7'],
+  'nostr-key': [{ identity: IDENTITY }, 'Gives the identity’s Nostr key.', '12 §3.8'],
+  'nostr-sign': [{ identity: IDENTITY, event: say(ref('nostr-event'), 'The Nostr event to sign.', '12 §3.9') }, 'Signs a Nostr event.', '12 §3.9'],
+  'nostr-encrypt': [{ identity: IDENTITY, publicKey: NOSTR_KEY, plaintext: say(str, 'What to encrypt.', '12 §3.10') }, 'Encrypts by NIP-44.', '12 §3.10'],
+  'nostr-decrypt': [{ identity: IDENTITY, publicKey: NOSTR_KEY, ciphertext: say(str, 'What to decrypt.', '12 §3.11') }, 'Decrypts by NIP-44.', '12 §3.11'],
 };
 
 /** The methods of signers (12 §3). */
@@ -832,12 +831,11 @@ const SIGNERS: Record<string, Schema> = {
           anyOf: [
             obj({
               identity: say(ref('identity'), 'The identity the user picked.', '12 §3.1'),
-              key: say(ref('cid'), 'The name of the key the signer will use.', '12 §3.1'),
+              keyRecord: say(ref('record'), 'The record of the key the signer will use.', '12 §3.1'),
               methods: say(strings(), 'The optional methods it has for the identity.', '12 §3.1'),
             }),
             ref('result'),
             ref('nostr-event'),
-            list(ref('record')),
             str,
             { const: true },
           ],
@@ -914,18 +912,18 @@ const OTHERS: Record<string, Schema> = {
     title: 'Nostr event',
     ...obj(
       {
-        'id?': say(str, 'Its hash, in hex.', '12 §3.10'),
-        'pubkey?': say(str, 'Its author: their public key, in hex.', '12 §3.10'),
-        created_at: say(int, 'When it was made, in seconds since 1970.', '12 §3.10'),
-        kind: say(int, 'What kind of event it is, as a number.', '12 §3.10'),
-        tags: say(list(strings()), 'What it refers to, and what it can be found by.', '12 §3.10'),
-        content: say(str, 'What it says.', '12 §3.10'),
-        'sig?': say(str, 'The signature of its `id`.', '12 §3.10'),
+        'id?': say(str, 'Its hash, in hex.', '12 §3.9'),
+        'pubkey?': say(str, 'Its author: their public key, in hex.', '12 §3.9'),
+        created_at: say(int, 'When it was made, in seconds since 1970.', '12 §3.9'),
+        kind: say(int, 'What kind of event it is, as a number.', '12 §3.9'),
+        tags: say(list(strings()), 'What it refers to, and what it can be found by.', '12 §3.9'),
+        content: say(str, 'What it says.', '12 §3.9'),
+        'sig?': say(str, 'The signature of its `id`.', '12 §3.9'),
       },
       { open: true },
     ),
     description: 'Nostr’s signed object, as NIP-01 defines it.',
-    at: '12 §3.10',
+    at: '12 §3.9',
   },
   'site-manifest': {
     title: 'Site manifest',

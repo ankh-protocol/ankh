@@ -131,7 +131,8 @@ A key record is about 12 KB, too large for a header, so a client sends it
 apart, once for each key. When a service refuses a request (§5), it says where
 in `keys`, a base URL. The client publishes the record there as it would to a
 relay ([05 §2](05-relays.md#2-publishing-records)): `POST <keys>/records`, with
-the definition of `key`, and no token.
+the definition of `key`, and no token. It has the record from its signer
+([12 §3.1](12-signers.md#31-connect)).
 
 **A service can take them itself.** It then needs no relay, and makes no
 requests of its own:
@@ -161,9 +162,8 @@ record's `key` ([05 §3](05-relays.md#3-keys)):
 
 A service knows that a key is revoked once it's told. So **a client SHOULD send
 each service it signs in to every key record that revokes one of the
-identity's keys**, once, to the same `keys`. It gets them from the signer
-([12 §3.6](12-signers.md#36-key-records)), or from one of the identity's
-homes ([09](09-homes.md)).
+identity's keys**, once, to the same `keys`. It gets them from one of the
+identity's homes ([09](09-homes.md)).
 
 Until then, whoever has a stolen key can sign in there as the user, up to the
 key's `until` ([03 §7](03-keys.md#7-changing-and-revoking-keys)). A service with

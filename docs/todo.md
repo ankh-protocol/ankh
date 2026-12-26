@@ -196,9 +196,6 @@ Porting them also tests the schema and its limits.
   they say a limited key's `allow` in words? The reference implementation has the
   methods every signer has, in a browser and over a Unix socket, but not
   `issue`, `revoke`, Nostr's, Android or channels.
-- **`key-records` over a channel**: a key record is about 12 KB, so an identity
-  with more than one or two revoked keys has more than fit in one message
-  ([12 §2.1](../spec/12-signers.md#21-messages)).
 - **Push notifications** ([14](../spec/14-push.md)), with Apple's and Google's
   real servers and every browser's: whether an extension opens a push, and
   fetches a record, in the time iOS gives it; whether Google keeps delivering

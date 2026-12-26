@@ -206,7 +206,7 @@ The opening request is `connect` ([12 §3.1](../spec/12-signers.md#31-connect)).
   "id": "1",
   "result": {
     "identity": "did:key:uoCQ1CJy…dKsw",
-    "key": "bafkreig3y…3ekm",
+    "keyRecord": { "slot": "bafkreig3y…3ekm", … },
     "methods": []
   },
   "secret": "m5Kq…"

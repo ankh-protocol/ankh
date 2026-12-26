@@ -29,7 +29,7 @@ differs (§5).
   "id": "1",
   "result": {
     "identity": "did:key:uoCQ1CJy…dKsw",
-    "key": "bafkreig3y…3ekm",
+    "keyRecord": { "slot": "bafkreig3y…3ekm", … },
     "methods": []
   }
 }
@@ -167,13 +167,12 @@ with.
 | `sign` (§3.3) | A record, signed | unless allowed (§4) |
 | `decrypt` (§3.4) | A record, with what's encrypted in it opened | unless allowed |
 | `derive` (§3.5) | A secret of the app's own | unless allowed |
-| `key-records` (§3.6) | The records of the identity's keys | never |
-| `issue` (§3.7) | A key of the app's own | always; optional |
-| `revoke` (§3.8) | An end to one | always; optional |
-| `nostr-key` (§3.9) | The identity's Nostr key | unless allowed; optional |
-| `nostr-sign` (§3.10) | A Nostr event, signed | unless allowed; optional |
-| `nostr-encrypt` (§3.11) | Text, encrypted by NIP-44 | unless allowed; optional |
-| `nostr-decrypt` (§3.12) | Text, decrypted by NIP-44 | unless allowed; optional |
+| `issue` (§3.6) | A key of the app's own | always; optional |
+| `revoke` (§3.7) | An end to one | always; optional |
+| `nostr-key` (§3.8) | The identity's Nostr key | unless allowed; optional |
+| `nostr-sign` (§3.9) | A Nostr event, signed | unless allowed; optional |
+| `nostr-encrypt` (§3.10) | Text, encrypted by NIP-44 | unless allowed; optional |
+| `nostr-decrypt` (§3.11) | Text, decrypted by NIP-44 | unless allowed; optional |
 
 A signer has every method that isn't optional. `connect` says which of the
 others it has.
@@ -200,7 +199,14 @@ Asks for an identity to use. The user picks it.
   "id": "1",
   "result": {
     "identity": "did:key:uoCQ1CJy…dKsw",
-    "key": "bafkreig3y…3ekm",
+    "keyRecord": {
+      "id": "bafkreie5eq…63bq",
+      "author": "did:key:uoCQ1CJy…dKsw",
+      "kind": "<key>",
+      "slot": "bafkreig3y…3ekm",
+      "body": { "publicKey": "usCQ…", "name": "Phone" },
+      …
+    },
     "methods": ["nostr-key", "nostr-sign"]
   }
 }
@@ -215,18 +221,28 @@ Asks for an identity to use. The user picks it.
 | Result | |
 | --- | --- |
 | `identity` | The one the user picked, which may be one the client holds already |
-| `key` | The slot of the key record of the signing key the signer will use |
+| `keyRecord` | The current [key record](03-keys.md#4-key-records) of the signing key the signer will use. Its `slot` is the key's name |
 | `methods` | The optional methods it has for that identity |
 
 - **Offer only what's in `methods`**, rather than try. `issue` and `revoke`
   take the root, say, which not every signer holds. With `nostr-key` there,
-  whether the identity has a Nostr key still takes asking (§3.9).
+  whether the identity has a Nostr key still takes asking (§3.8).
+- **The client keeps `keyRecord`**, and publishes it to a relay or service that
+  lacks it ([05 §3.1](05-relays.md#31-what-relays-do-with-key-records),
+  [07 §3.1](07-authentication.md#31-key-records)), so it needs no relay to find
+  it on. If the signer changes keys (`key-changed`) or the key is renewed, the
+  client gets the new record by its slot from the identity's homes
+  ([09](09-homes.md)), or connects again.
 - The result doesn't say which permissions the user allowed.
 - Declined: `not-allowed`.
 
 **The signer** MUST ask, except for a remote pairing URI the user made (§5.5).
 It shows `client` as a claim, under the client name (§5.1), which it goes by.
 A browser signer MAY ignore `client`.
+
+Unless it has no network, the signer MUST publish the key record, and each new
+version it makes, to the identity's homes, and SHOULD look there now and then for
+revocations made elsewhere.
 
 ### 3.2 `disconnect`
 
@@ -247,7 +263,7 @@ Lets go of an identity. The signer forgets the client's permissions for it.
 | `identity` | The one to let go of |
 
 The result is `true`. Limited keys the client was issued stay valid until
-revoked (§3.8).
+revoked (§3.7).
 
 ### 3.3 `sign`
 
@@ -320,10 +336,9 @@ The result is the signed record.
 
 - **Never with the root.** If the kind has `key` `root`
   ([02 §3.14](02-definitions.md#314-key)), the signer MUST refuse with
-  `invalid`, without asking. Key records are for `issue` (§3.7). Others the
+  `invalid`, without asking. Key records are for `issue` (§3.6). Others the
   signer makes itself, if it knows what they're for.
-- It doesn't check the time. It SHOULD make sure its key record is on the
-  identity's homes ([09](09-homes.md)).
+- It doesn't check the time.
 - It says what matters most in the record when it asks, and what the record
   deletes (§6.1).
 
@@ -510,47 +525,7 @@ the one way in which a method's result depends on the transport.
   the `info` `"ankh/v1/signer" ‖ 0x00 ‖ UTF-8(name)`, with a `name` of its
   choice.
 
-### 3.6 `key-records`
-
-Gives the records of the identity's keys, so that a client can sign in to a
-service ([07 §3.1](07-authentication.md#31-key-records)) without asking any relay.
-
-```json signer-request signer-response
-{
-  "id": "5",
-  "method": "key-records",
-  "params": { "identity": "did:key:uoCQ1CJy…dKsw" }
-}
-
-{
-  "id": "5",
-  "result": [
-    {
-      "id": "bafkreie5eq…63bq",
-      "author": "did:key:uoCQ1CJy…dKsw",
-      "kind": "<key>",
-      "slot": "bafkreig3y…3ekm",
-      "body": { "publicKey": "usCQ…", "name": "Phone" },
-      …
-    }
-  ]
-}
-```
-
-| Param | |
-| --- | --- |
-| `identity` | Whose keys |
-
-The result is an array of the current versions, as far as the signer knows, of
-the key records ([03 §4](03-keys.md#4-key-records)) of:
-
-- each key it may sign with for the client;
-- each of the identity's keys that is revoked.
-
-**The signer** SHOULD look on the identity's homes ([09](09-homes.md)) now and
-then for revocations made elsewhere.
-
-### 3.7 `issue`
+### 3.6 `issue`
 
 Gives the app a signing key of its own, or renews it. With one it signs without
 the signer, such as on a server. Optional: it takes the root.
@@ -608,7 +583,7 @@ the root, for the client to publish.
 **The signer** MUST ask every time, and shows `allow` in words. No permission
 covers this. One that has `issue` MUST support `allow`.
 
-### 3.8 `revoke`
+### 3.7 `revoke`
 
 Revokes a signing key that may have leaked. Optional: it takes the root.
 
@@ -654,7 +629,7 @@ The result is a new version of its key record, with `revoked` `compromised`
 that what the key signed stays, but new relays won't take it
 ([03 §8](03-keys.md#8-what-relays-and-clients-do)).
 
-### 3.9 `nostr-key`
+### 3.8 `nostr-key`
 
 Gives the public key of the identity's **Nostr key** (§6.3), for apps that use
 [Nostr](https://github.com/nostr-protocol/nips) too, or what takes a Nostr
@@ -688,7 +663,7 @@ For this and the other `nostr-` methods:
   signer has both doesn't show others that they're one person's. A client MUST
   NOT publish that they are unless the user asks it to.
 
-### 3.10 `nostr-sign`
+### 3.9 `nostr-sign`
 
 Signs a Nostr event
 ([NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md)). Optional.
@@ -734,7 +709,7 @@ whose `key` is the right one.
 the Nostr key, and that the rest is as asked. If another signer made one that
 fails, `unavailable`.
 
-### 3.11 `nostr-encrypt`
+### 3.10 `nostr-encrypt`
 
 Encrypts text to someone on Nostr
 ([NIP-44](https://github.com/nostr-protocol/nips/blob/master/44.md)). Optional.
@@ -761,7 +736,7 @@ Encrypts text to someone on Nostr
 
 The result is a NIP-44 payload.
 
-### 3.12 `nostr-decrypt`
+### 3.11 `nostr-decrypt`
 
 Decrypts text that was encrypted between the identity's Nostr key and another
 ([NIP-44](https://github.com/nostr-protocol/nips/blob/master/44.md)). Optional.
