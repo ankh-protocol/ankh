@@ -20,7 +20,6 @@ import {
   isIdentity,
   isObject,
   isRootSigned,
-  MEDIA_TYPES,
   namesRoot,
   NOBODY,
   parseQueryString,
@@ -508,7 +507,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     const etag = `"${cid}"`;
     const headers: Record<string, string> = {
       ...CORS,
-      'Content-Type': MEDIA_TYPES.definition!,
+      'Content-Type': 'application/json',
       'Cache-Control': 'public, max-age=29030400, immutable',
       ETag: etag,
       'X-Content-Type-Options': 'nosniff',

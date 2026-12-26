@@ -35,8 +35,7 @@ or `{"where": {"author": …, "kind": …, "slot": …}}`.
 ### 1.3 Requests and responses
 
 Bodies are JSON ([13 §1](13-encoding.md#1-json-and-canonical-form)),
-`application/json`, except streams ([06 §10](06-queries.md#10-subscriptions))
-and `/kinds/<kind>`, a definition's exact bytes (§4.1).
+`application/json`, except streams ([06 §10](06-queries.md#10-subscriptions)).
 
 - **Compression:** relays MUST support `gzip` and `zstd`, and MAY support
   others:
@@ -312,14 +311,13 @@ with one is by its name, so a new kind takes no new relay.
 ### 4.1 Serving definitions
 
 A relay MUST serve every kind it has, as the exact canonical UTF-8 bytes
-([13 §1](13-encoding.md#1-json-and-canonical-form)), as
-`application/ankh-definition+json` ([13 §1.1](13-encoding.md#11-media-types)):
+([13 §1](13-encoding.md#1-json-and-canonical-form)):
 
 ```http definition
 GET /ankh/kinds/bafkreiczvkj3dd6loyphay3xlkud5otiqhd4xg4zwndcg23juwpwe5dzxy HTTP/1.1
 
 HTTP/1.1 200 OK
-Content-Type: application/ankh-definition+json
+Content-Type: application/json
 Cache-Control: public, max-age=29030400, immutable
 ETag: "bafkreiczvkj3dd6loyphay3xlkud5otiqhd4xg4zwndcg23juwpwe5dzxy"
 

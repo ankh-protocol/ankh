@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import * as zlib from 'node:zlib';
-import { authHeader, readInfo, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, KEY_KIND, kindOf, MEDIA_TYPES, MEMBER_KIND, ROOM_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, RELAY_OPERATIONS, SPACE_KIND, PROTOCOL_DEFINITIONS, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
+import { authHeader, readInfo, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, KEY_KIND, kindOf, MEMBER_KIND, ROOM_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, RELAY_OPERATIONS, SPACE_KIND, PROTOCOL_DEFINITIONS, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
 import { at, K, makeIdentity, record, T0, testKinds, text, type TestIdentity, reacting } from '../../ref/test/helpers.ts';
 import { assertAnswer } from '../../ref/test/openapi.ts';
 import { createRelay, type Relay } from '../src/server.ts';
@@ -174,7 +174,7 @@ test('definitions come with every record, and are served at /kinds/, cached for 
     const res = await fetch(`${r.url}/kinds/${kind}`);
     const bytes = new Uint8Array(await res.arrayBuffer());
     assert.equal(res.status, 200);
-    assert.equal(res.headers.get('content-type'), MEDIA_TYPES.definition);
+    assert.equal(res.headers.get('content-type'), 'application/json');
     assert.equal(res.headers.get('cache-control'), 'public, max-age=29030400, immutable');
     assert.equal(res.headers.get('etag'), `"${kind}"`);
     assert.equal(res.headers.get('access-control-allow-origin'), '*');

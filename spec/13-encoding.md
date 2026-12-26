@@ -15,18 +15,6 @@ hashes cover `C(x)`, the wire needn't be canonical. MUST reject:
 
 Times are timestamp strings (§7).
 
-### 1.1 Media types
-
-| Media type | Of |
-| --- | --- |
-| `application/ankh-record+json` | One record, whole and without `meta` ([01 §2](01-records.md#2-the-envelope)) |
-| `application/ankh-definition+json` | One kind definition ([02 §3](02-definitions.md#3-members)) |
-
-They say what a file, an attachment or a response's body is when it's one of
-these and nothing else. Requests and answers that hold them among other things
-are `application/json`. A record or definition is checked the same whatever
-type it comes with, as it may be served by what knows nothing of Ankh.
-
 ## 2. Hashing
 
 `H` is SHA-256 ([FIPS 180-4](https://csrc.nist.gov/pubs/fips/180-4/upd1/final)).

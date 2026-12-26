@@ -165,10 +165,9 @@ with readers and in spaces, and versions the relay no longer keeps. Is that
 enough, or is a way to compare two sets needed too, as
 [NIP-77](https://github.com/nostr-protocol/nips/blob/master/77.md) has?
 
-### Media types
+### The URI scheme
 
-Those of [13 §1.1](../spec/13-encoding.md#11-media-types) aren't registered
-with IANA, and nor is `ankh:` as a URI scheme.
+`ankh:` isn't registered with IANA.
 
 ### Standard kinds
 

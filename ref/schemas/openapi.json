@@ -928,7 +928,7 @@
               }
             },
             "content": {
-              "application/ankh-definition+json": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/definition"
                 }

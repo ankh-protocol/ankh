@@ -3,12 +3,12 @@
 // it to schemas/openapi.json.
 
 import { ERROR_STATUS, type ErrorCode } from './http.ts';
-import { MEDIA_TYPES, SCHEMAS, type Schema } from './schemas.ts';
+import { SCHEMAS, type Schema } from './schemas.ts';
 
 type Json = Record<string, unknown>;
 
 const schema = (name: string): Schema => ({ $ref: `#/$defs/${name}` });
-const json = (name: string, type = 'application/json') => ({ [type]: { schema: schema(name) } });
+const json = (name: string) => ({ 'application/json': { schema: schema(name) } });
 const header = (description: string, s: Schema = { type: 'string' }) => ({ description, schema: s });
 
 /** The errors an endpoint answers with, by status, besides those any may. */
@@ -124,7 +124,7 @@ const PATHS: Json = {
         200: {
           description: 'The definition, in canonical form. It never changes.',
           headers: { ETag: header('The kind, in quotes.'), 'Cache-Control': header('`public, max-age=29030400, immutable`') },
-          content: json('definition', MEDIA_TYPES.definition),
+          content: json('definition'),
         },
         ...SAME,
         ...errors('invalid', 'not-found'),

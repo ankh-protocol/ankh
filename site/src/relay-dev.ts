@@ -47,7 +47,7 @@ function definition(request: Request, url: URL, kinds: Kind[]): Response {
   const etag = `"${rest}"`;
   const headers = {
     ...CORS,
-    'Content-Type': 'application/ankh-definition+json',
+    'Content-Type': 'application/json',
     'Cache-Control': 'public, max-age=29030400, immutable',
     ETag: etag,
   };

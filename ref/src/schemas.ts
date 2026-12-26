@@ -956,9 +956,3 @@ const OTHERS: Record<string, Schema> = {
 
 /** Every schema, by name. Their `$ref`s are to `#/$defs/<name>`. */
 export const SCHEMAS: Readonly<Record<string, Schema>> = { ...RECORDS, ...DEFINITIONS, ...QUERIES, ...RELAYS, ...PUSH, ...SIGNERS, ...OTHERS, ...VALUES };
-
-/** The media types of what is sent or kept on its own (13 §1.1), by the schema's name. */
-export const MEDIA_TYPES: Readonly<Record<string, string>> = {
-  record: 'application/ankh-record+json',
-  definition: 'application/ankh-definition+json',
-};
