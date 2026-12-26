@@ -1,15 +1,16 @@
 # 12 Signers
 
-A **signer** holds someone's keys, so that apps don't have to. An app asks it to
-sign, it asks the user if it must, and answers. The key never leaves it.
+A **signer** is a program that keeps your key, so that apps don't have to. When
+an app wants to post as you, it asks your signer, and you approve, much as a
+bank has you approve a payment on your phone.
 
 ```diagram signer
 app ── unsigned record ──▶ signer ── signed record ──▶ app ── publishes ──▶ relay
 ```
 
-The requests are the same everywhere. What differs is only what carries them:
-a function in a web page, a socket, an Android intent, or a relay between two
-devices (§5).
+It may be an app on your phone, as here, or on the device you're using, such as
+a browser extension. The requests are the same everywhere, and only what carries
+them differs (§5).
 
 ## 1. How it works
 
