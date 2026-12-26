@@ -8,9 +8,8 @@ bank has you approve a payment on your phone.
 app ── unsigned record ──▶ signer ── signed record ──▶ app ── publishes ──▶ relay
 ```
 
-It may be an app on your phone, as here, or on the device you're using, such as
-a browser extension. The requests are the same everywhere, and only what carries
-them differs (§5).
+The requests are the same wherever the signer is, and only what carries them
+differs (§5).
 
 ## 1. How it works
 
