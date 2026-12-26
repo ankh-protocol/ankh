@@ -227,6 +227,7 @@ HTTP only ([rationale](rationale.md#http-instead-of-websockets)):
 | `EOSE`, `CLOSED` | `event: live`, `closed` |
 | `NOTICE` | none |
 | `COUNT` | `GET /count`, `hll` ([06 §11](../spec/06-queries.md#11-counts)) |
+| NIP-77, Negentropy | `/count` with `split`: a fingerprint for each range of time, by plain requests ([05 §6](../spec/05-relays.md#6-syncing)) |
 | `AUTH` | `Authorization: Ankh` ([07 §7](../spec/07-authentication.md#7-relays)) |
 | NIP-98, on any service | the same; its `u`, `method` and `payload` are `request`, which is optional ([07 §4](../spec/07-authentication.md#4-one-request)). The service is sent the key record once ([07 §3.1](../spec/07-authentication.md#31-key-records)) |
 | `pow:` in `OK`, NIP-11's `payments_url` and `fees` | `challenge-required`, with work, or a page to finish, which may ask for a payment, and may be offered before it's needed ([08 §2](../spec/08-policy.md#2-challenges)) |

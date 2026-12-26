@@ -23,6 +23,7 @@ export * from './store.ts';
 export * from './auth.ts';
 export * from './http.ts';
 export * from './hll.ts';
+export * from './sync.ts';
 export * from './work.ts';
 export * from './challenge.ts';
 export * from './info.ts';

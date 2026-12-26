@@ -61,7 +61,7 @@ its deletion. If you know Nostr, see
 | [03 Identities and keys](03-keys.md) | The root key, and the records that issue, limit and revoke signing keys |
 | [04 Versions and deletion](04-versions.md) | Editing, which version is current, expiring, deleting |
 | [05 Relays](05-relays.md) | The HTTP API: publishing, keys, definitions, errors, and what every relay supports |
-| [06 Queries](06-queries.md) | Filters, search, pages, joins, includes, streams and counts |
+| [06 Queries](06-queries.md) | Filters, search, pages, joins, includes, streams, counts, and counts split to compare relays by |
 | [07 Authentication](07-authentication.md) | Signing in to relays, and to any website or API |
 | [08 Relay policy](08-policy.md) | What a relay may choose: its rules, limits and challenges |
 | [09 Homes](09-homes.md) | The relays that hold all someone publishes: finding them, reading and reaching people |

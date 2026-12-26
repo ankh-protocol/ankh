@@ -9,6 +9,7 @@
 import { byteLength, CID_TYPES, fail, isObject, isTimestamp } from './codec.ts';
 import { deletedTargets, HEADER, MEMBERS, uriOf, valuesAt, type AnkhRecord, type Value } from './record.ts';
 import { FIELD_NAME, standardKinds, type Definition, type IndexMap, type IndexMode } from './kinds.ts';
+import { checkSplit } from './sync.ts';
 import { workOf } from './work.ts';
 
 export type Scalar = string | number | boolean;
@@ -500,13 +501,17 @@ export function checkRecordFilter(f: unknown): Filter {
   return f as Filter;
 }
 
-/** A query for `/count` (06 §11): `where`, `versions` and `accept`, with no `sort`, `limit`, `fields` or `include`. */
-export type CountQuery = Pick<Query, 'where' | 'versions' | 'accept'>;
+/** A query for `/count` (06 §11): `where`, `versions` and `accept`, with no `sort`, `limit`, `fields` or `include`; and maybe `split` (06 §11.2). */
+export type CountQuery = Pick<Query, 'where' | 'versions' | 'accept'> & { split?: number };
 
 /** Validate a count query (06 §11). Throws `invalid:` or `unsupported:` errors. */
 export function checkCountQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, meta: MetaFields = CORE_META): CountQuery {
   if (isObject(q)) {
     for (const k of ['sort', 'limit', 'fields', 'include']) if (k in q) fail('invalid', `a count has no ${k}`);
+    if ('split' in q) {
+      const { split, ...rest } = q;
+      return { ...checkQuery(rest, limits, meta), split: checkSplit(split) };
+    }
   }
   return checkQuery(q, limits, meta);
 }

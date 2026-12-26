@@ -355,7 +355,8 @@ A relay claiming `"ankh": 1` supports all of this, or MUST NOT claim it
   ([06 §8](06-queries.md#8-joins)), subscriptions
   ([06 §10](06-queries.md#10-subscriptions)), counts with HyperLogLog
   ([06 §11](06-queries.md#11-counts),
-  [06 §11.1](06-queries.md#111-merging-counts-across-relays)) and includes
+  [06 §11.1](06-queries.md#111-merging-counts-across-relays)) and split by time
+  ([06 §11.2](06-queries.md#112-splitting-by-time)), and includes
   ([06 §9](06-queries.md#9-includes)).
 - **Push notifications** ([14](14-push.md)).
 - **Access:** authentication ([07 §7](07-authentication.md#7-relays)), readers
@@ -369,3 +370,85 @@ Not refusals: short pages, `rate-limited`, requiring auth, challenges, and
 records its rules don't take
 ([08 §1.1](08-policy.md#11-which-records-it-takes)). Optional: own `meta`
 fields, features, more encodings, higher limits, keeping old versions longer.
+
+## 6. Syncing
+
+How a relay gets the records another has. A client with a copy of its own does
+the same. There are two ways, and it takes both to miss nothing:
+
+| | Finds | Costs |
+| --- | --- | --- |
+| Following (§6.1) | What the other stores from now on | Every id, also of what it has |
+| Comparing (§6.2) | Whatever is missing, however old | Little, if little is missing |
+
+Either is of what one query matches: a kind, some authors, or with
+`{"where": {}}` all that's public. Each asks only for what it lacks itself, so
+two relays that want the same records each ask the other.
+
+### 6.1 Following
+
+Subscribe from the last `meta.seq` read
+([06 §10](06-queries.md#10-subscriptions)). It can't find what was
+missed before then, such as a record that was refused for want of its key, or
+lost with a disk.
+
+### 6.2 Comparing
+
+1. **Ask for a count of the query, split**
+   ([06 §11.2](06-queries.md#112-splitting-by-time)), such as in 16:
+
+   ```json count-query
+   { "where": { "kind": "<post>" }, "split": 16 }
+   ```
+
+2. **Fingerprint your own** records that match the query, over the same ranges.
+   The first range starts where what you asked for does, and the last ends
+   where it does, whatever `from` says. A range whose fingerprint is the same has nothing you lack.
+3. **Split each range that differs again**, by adding its times to the query:
+
+   ```json count-query
+   {
+     "where": {
+       "kind": "<post>",
+       "$and": [{ "updated": { "$gte": "2026-12-22T12:01:09.330Z", "$lt": "2026-12-23T02:44:51.918Z" } }]
+     },
+     "split": 16
+   }
+   ```
+
+4. **Once a range has no more than a page of records**, or didn't split, ask for
+   their ids, and see which you lack:
+
+   ```json query
+   {
+     "where": {
+       "kind": "<post>",
+       "$and": [{ "updated": { "$gte": "2026-12-22T14:00:02.771Z", "$lt": "2026-12-22T14:20:37.054Z" } }]
+     },
+     "fields": { "id": 1 },
+     "sort": { "updated": 1 },
+     "limit": 100
+   }
+   ```
+
+5. **Get those by id**, with `"versions": "all"`, and the definitions you lack
+   (§4.1), and take them as if they were published to you (§2): key records
+   first, then deletions, then the rest.
+
+Each request stands alone. The relay asked keeps nothing between them, and one
+may stop at any of them, or go on with another relay.
+
+- **Remember what you don't keep.** A record you refuse, or an old version you
+  dropped, makes its range differ every time. Keep its id and `updated`, and
+  count it in your own fingerprints. Limit how many you keep for each relay.
+- **A range can differ because you have more**, and then nothing in it is missing.
+- **Compare what's recent often, and everything seldom.** Most of what's missing
+  is recent, and the first split reads the id of all that matches.
+- Compare `"current"` versions, the default. Relays keep different old ones
+  ([04 §2](04-versions.md#2-storing-versions)), so with `"all"` they'd never
+  match.
+- What only its readers or a space's members may read is compared by asking as
+  one of them ([06 §12](06-queries.md#12-readers),
+  [10 §6.2](10-spaces.md#62-reading)).
+- The other relay may lie, but only to hide what it has: a fingerprint decides
+  what to ask for, never what to take.

@@ -10,6 +10,7 @@
 import { ERROR_STATUS } from './http.ts';
 import { LIMIT_FLOORS } from './info.ts';
 import { DEFINITION_SCHEMA, type Type } from './kinds.ts';
+import { MAX_SPLIT } from './sync.ts';
 
 export type Schema = {
   $ref?: string;
@@ -369,8 +370,19 @@ const QUERIES: Record<string, Schema> = {
       'accept?': ref('accept'),
       'include?': say(list(ref('include')), 'Records to send with the page’s own, which those lead to.', '06 §9'),
     }),
-    description: 'What’s asked of a relay: which records to send, in what order, and how many. It can be answered once, as a stream, or with only a count.',
+    description: 'What’s asked of a relay: which records to send, in what order, and how many. It can be answered once, or as a stream.',
     at: '06 §1',
+  },
+  'count-query': {
+    title: 'Count query',
+    ...obj({
+      where: say(ref('filter'), 'The filter: which records to count. `{}` matches all.', '06 §2'),
+      'versions?': VERSIONS,
+      'accept?': ref('accept'),
+      'split?': say({ type: 'integer', minimum: 2, maximum: MAX_SPLIT }, 'Into how many ranges of time to split the count, each with a fingerprint.', '06 §11.2'),
+    }),
+    description: 'What’s asked of `/count`: how many records match.',
+    at: '06 §11',
   },
   filter: {
     title: 'Filter',
@@ -467,9 +479,20 @@ const QUERIES: Record<string, Schema> = {
       count: say(int, 'How many records match.', '06 §11'),
       'hll?': say({ ...ref('base64url'), minLength: 342, maxLength: 342 }, 'HyperLogLog registers, which merge with other relays’ without counting anything twice.', '06 §11.1'),
       'approximate?': say({ const: true }, 'The count is an estimate.', '06 §11'),
+      'ranges?': say(list(ref('count-range')), 'The count in ranges of time, oldest first, if the query has `split`.', '06 §11.2'),
     }),
     description: 'The answer to `/count`.',
     at: '06 §11',
+  },
+  'count-range': {
+    title: 'Range of a count',
+    ...obj({
+      from: say(ref('timestamp'), 'The `updated` of its first record. It goes up to the next range’s `from`.', '06 §11.2'),
+      count: say(int, 'How many records are in it.', '06 §11.2'),
+      fingerprint: say(ref('cid'), 'A hash of the ids of its records: the same as yours if you have the same ones.', '06 §11.2'),
+    }),
+    description: 'Some of what a split count counted, by time.',
+    at: '06 §11.2',
   },
 };
 

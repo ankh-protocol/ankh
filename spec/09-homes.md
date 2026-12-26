@@ -131,8 +131,7 @@ what comes first. To hear of it while closed, it registers with each for push
 notifications ([14](14-push.md)).
 
 **Relays** MAY do the same for their users, and get from the homes of those
-they follow what they lack, by subscriptions
-([06 §10](06-queries.md#10-subscriptions)). They check it as if published to
+they follow what they lack, by syncing ([05 §6](05-relays.md#6-syncing)). They check it as if published to
 them ([05 §2](05-relays.md#2-publishing-records)).
 
 ## 5. Choosing and changing homes

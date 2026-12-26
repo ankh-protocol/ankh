@@ -382,7 +382,7 @@ way. It answers `{"count": 42}`.
 
 ### 11.1 Merging counts across relays
 
-Every `"current"` count carries **HyperLogLog** registers that merge without
+Every `"current"` count, unless it's split (§11.2), carries **HyperLogLog** registers that merge without
 double-counting:
 
 ```json count
@@ -432,6 +432,51 @@ merged = min(max(estimate, the largest count), the sum of the counts)
   person can have many identities.
 
 See the [test vectors](../ref/vectors/).
+
+### 11.2 Splitting by time
+
+With `split`, a count comes in ranges of time, each with a **fingerprint** of the
+records in it. Whoever has the same records gets the same fingerprints, so two
+relays can find where they differ without listing what they have
+([05 §6](05-relays.md#6-syncing)):
+
+```json count-query
+{ "where": { "kind": "<post>" }, "split": 4 }
+```
+
+```json count
+{
+  "count": 10000,
+  "ranges": [
+    { "from": "2026-12-01T00:03:11.482Z", "count": 2500, "fingerprint": "bafkreia4x…" },
+    { "from": "2026-12-08T15:20:45.107Z", "count": 2500, "fingerprint": "bafkreih7q…" },
+    { "from": "2026-12-15T12:01:09.330Z", "count": 2500, "fingerprint": "bafkreik2m…" },
+    { "from": "2026-12-22T02:44:51.918Z", "count": 2500, "fingerprint": "bafkreic9t…" }
+  ]
+}
+```
+
+`split` is the most ranges to send, from 2 to 256; anything else is `invalid`.
+Only counts have it. The relay:
+
+1. Takes every record the count counts, in order of `updated` (a regular
+   record's `published`, §2.2), and of `id` as strings where that's the same.
+2. Puts `count` ÷ `split` of them, rounded up, in each range, from the oldest
+   on. Records with the same `updated` as a range's last are in it too, so no
+   time is in two ranges. The last range has what's left.
+
+| Member of a range | Meaning |
+| --- | --- |
+| `from` | The `updated` of its first record. It ends before the next one's `from` |
+| `count` | How many records it has, at least 1 |
+| `fingerprint` | The CID ([13 §2](13-encoding.md#2-hashing)) of the canonical form of an array of their ids, in that order |
+
+- Nothing counted: `"ranges": []`.
+- It MUST be exact: no `approximate`. There is no `hll`.
+- What the filter can't find (§2.3) is in neither the counts nor the
+  fingerprints.
+- It takes reading the id and time of every match. Relays SHOULD have an index
+  with both, and MAY limit how often someone asks (`rate-limited`).
 
 ## 12. Readers
 

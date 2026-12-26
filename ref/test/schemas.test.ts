@@ -44,7 +44,9 @@ test('what the vectors have as valid matches', () => {
   for (const c of vectors('records').cases) if (c.expected.valid) assertSchema('record', c.record, c.name);
   for (const d of [...vectors('kinds').valid.map((v: { definition: unknown }) => v.definition), ...Object.values(ALL_DEFINITIONS)]) assertSchema('definition', d, d.name);
   const q = vectors('queries');
-  for (const x of [...q.queries, ...q.answers, ...q.pages, ...q.counts]) assertSchema('query', x.query, x.name);
+  for (const x of [...q.queries, ...q.answers, ...q.pages]) assertSchema('query', x.query, x.name);
+  for (const x of [...q.counts, ...q.splits]) assertSchema('count-query', x.query, x.name);
+  for (const x of q.splits) assertSchema('count', x.expected, x.name);
   for (const x of q.answers) for (const r of x.expected) assertSchema('result', r, x.name);
   assertSchema('info', q.relayInfo);
   const push = vectors('push');
@@ -64,6 +66,9 @@ test('what isn\'t of a form doesn\'t match', () => {
     ['query', { where: { $regex: 'x' } }],
     ['query', { where: { kind: { $like: 'x' } } }],
     ['query', { where: {}, skip: 3 }],
+    ['query', { where: {}, split: 16 }],
+    ['count-query', { where: {}, split: 1 }],
+    ['count-query', { where: {}, limit: 1 }],
     ['query', {}],
   ];
   for (const [name, x] of refused) assert.ok(!schemaOf(name)(JSON.parse(JSON.stringify(x))), `${name}: ${JSON.stringify(x).slice(0, 80)}`);

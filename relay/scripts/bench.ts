@@ -128,6 +128,10 @@ time('full text, best first, 20', () => store.page({ where: { kind: KIND.stateme
 time('statements without a topic: read in order, checked one by one, 50', () => store.page({ where: { kind: KIND.statement, 'body.topics': { $nin: ['ankh', 'nostr', 'relay'] } }, limit: 50 }));
 time('records with more than 600 bytes, 50', () => store.page({ where: { kind: KIND.statement, 'meta.bytes': { $gt: 1_250 } }, limit: 50 }));
 time('statements since halfway, in the order they arrived, 100', () => store.page({ where: { kind: KIND.statement, 'meta.seq': { $gt: (T0 + 1e12) * 1_000 + N / 2 } }, sort: { 'meta.seq': 1 }, limit: 100 }));
+time('everything, split in 16 ranges', () => store.split({ where: {}, split: 16 }), 3);
+time('all statements, split in 16 ranges', () => store.split({ where: { kind: KIND.statement }, split: 16 }), 3);
+time('a sixteenth of the statements, by time, split again', () => store.split({ where: { kind: KIND.statement, updated: { $gte: timestamp(t - (N / 16) * 1_000) } }, split: 16 }), 5);
+time('an author\'s records, split in 16 ranges', () => store.split({ where: { author: authors[1]! }, split: 16 }), 5);
 let after: string | undefined;
 time('the next page of the latest statements, 100 deep', () => {
   const p = store.page({ where: { kind: KIND.statement }, limit: 100 }, after ? { after } : {});

@@ -1340,10 +1340,64 @@
         "where"
       ],
       "additionalProperties": false,
-      "description": "What’s asked of a relay: which records to send, in what order, and how many. It can be answered once, as a stream, or with only a count.",
+      "description": "What’s asked of a relay: which records to send, in what order, and how many. It can be answered once, or as a stream.",
       "externalDocs": {
         "description": "06 §1",
         "url": "../../spec/06-queries.md#1-a-query"
+      }
+    },
+    "count-query": {
+      "title": "Count query",
+      "type": "object",
+      "properties": {
+        "where": {
+          "$ref": "#/$defs/filter",
+          "description": "The filter: which records to count. `{}` matches all.",
+          "externalDocs": {
+            "description": "06 §2",
+            "url": "../../spec/06-queries.md#2-filters"
+          }
+        },
+        "versions": {
+          "type": "string",
+          "oneOf": [
+            {
+              "const": "current",
+              "description": "Only the current version of each address. The default."
+            },
+            {
+              "const": "all",
+              "description": "Every version, old ones too."
+            }
+          ],
+          "description": "Which versions to send.",
+          "externalDocs": {
+            "description": "06 §4",
+            "url": "../../spec/06-queries.md#4-versions"
+          }
+        },
+        "accept": {
+          "$ref": "#/$defs/accept"
+        },
+        "split": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 256,
+          "description": "Into how many ranges of time to split the count, each with a fingerprint.",
+          "externalDocs": {
+            "description": "06 §11.2",
+            "url": "../../spec/06-queries.md#112-splitting-by-time"
+          }
+        }
+      },
+      "required": [
+        "where"
+      ],
+      "additionalProperties": false,
+      "description": "What’s asked of `/count`: how many records match.",
+      "externalDocs": {
+        "description": "06 §11",
+        "url": "../../spec/06-queries.md#11-counts"
       }
     },
     "filter": {
@@ -1871,6 +1925,17 @@
             "description": "06 §11",
             "url": "../../spec/06-queries.md#11-counts"
           }
+        },
+        "ranges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/count-range"
+          },
+          "description": "The count in ranges of time, oldest first, if the query has `split`.",
+          "externalDocs": {
+            "description": "06 §11.2",
+            "url": "../../spec/06-queries.md#112-splitting-by-time"
+          }
         }
       },
       "required": [
@@ -1881,6 +1946,49 @@
       "externalDocs": {
         "description": "06 §11",
         "url": "../../spec/06-queries.md#11-counts"
+      }
+    },
+    "count-range": {
+      "title": "Range of a count",
+      "type": "object",
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/timestamp",
+          "description": "The `updated` of its first record. It goes up to the next range’s `from`.",
+          "externalDocs": {
+            "description": "06 §11.2",
+            "url": "../../spec/06-queries.md#112-splitting-by-time"
+          }
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "How many records are in it.",
+          "externalDocs": {
+            "description": "06 §11.2",
+            "url": "../../spec/06-queries.md#112-splitting-by-time"
+          }
+        },
+        "fingerprint": {
+          "$ref": "#/$defs/cid",
+          "description": "A hash of the ids of its records: the same as yours if you have the same ones.",
+          "externalDocs": {
+            "description": "06 §11.2",
+            "url": "../../spec/06-queries.md#112-splitting-by-time"
+          }
+        }
+      },
+      "required": [
+        "from",
+        "count",
+        "fingerprint"
+      ],
+      "additionalProperties": false,
+      "description": "Some of what a split count counted, by time.",
+      "externalDocs": {
+        "description": "06 §11.2",
+        "url": "../../spec/06-queries.md#112-splitting-by-time"
       }
     },
     "publish": {

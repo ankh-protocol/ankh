@@ -141,7 +141,7 @@ export class Explainer {
     if (v.type !== 'object') return this.scalar(v, s, within, key);
 
     if (['record', 'result', 'template'].includes(String(s.ref))) within = this.kindOf(memberOf(v, 'kind'));
-    else if (['query', 'include'].includes(String(s.ref))) within = this.filterKind(memberOf(v, 'where'));
+    else if (['query', 'count-query', 'include'].includes(String(s.ref))) within = this.filterKind(memberOf(v, 'where'));
     for (const m of v.members) {
       const p = s.properties?.[m.name];
       if (m.name === 'body' && s.properties?.author && s.properties.published) {

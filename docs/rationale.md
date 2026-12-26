@@ -1019,6 +1019,59 @@ show.
 Rejected: a secret salt for each relay, whose registers wouldn't merge, and a
 shared one, which attackers would know too.
 
+### Relays compare by ranges of time
+
+**A count can be split into ranges of time, each with a fingerprint, and a relay
+finds what it lacks where they differ**
+([06 §11.2](../spec/06-queries.md#112-splitting-by-time),
+[05 §6](../spec/05-relays.md#6-syncing)). It does what
+[NIP-77](https://github.com/nostr-protocol/nips/blob/master/77.md) does for
+Nostr.
+
+What one relay sends and gets to find what it lacks, when each has 10,000
+records that the other has too, 1,000 of them since the last time, and as many
+of its own as it lacks. Queries, and answers compressed, without headers:
+
+| Missing | Following by `meta.seq` | 16 buckets by hash | Ranges of time |
+| --- | --- | --- | --- |
+| Nothing | 45 KB | 0.9 KB | 1.0 KB |
+| 10, since the last time | 47 KB | 264 KB | 24 KB |
+| 100, since the last time | 50 KB | 353 KB | 44 KB |
+| 10, from before it | not found | 222 KB | 41 KB |
+| 100, from before it | not found | 353 KB | 226 KB |
+
+- Following can't find what was missed before the last `meta.seq` read, so
+  something has to compare.
+- What relays lack is mostly recent, and by time it's in one place.
+- Each step is a query of its own, so a relay keeps nothing for whoever asks.
+  It works over any connection, however often that breaks.
+- It takes any query, so a phone can compare one day, or one author.
+- It's a member of counts, not an endpoint, since what it answers is a count.
+- Every relay has it. A relay can't be compared with one that doesn't, and two
+  that can't compare never know what they lack.
+- Ids are hashed in the order of the ranges, by time and then id, so a relay
+  hashes as it reads its index, and sorts nothing.
+
+The cost: the first split reads the id of every match. The reference relay
+takes 2.4 s for a million records, and 0.08 s for the latest sixteenth of its
+posts. So relays compare all they have seldom.
+
+`npm run measure:sync` in `ref/` measures following and ranges, and
+`npm run bench` in `relay/` the time.
+
+Rejected:
+
+- **Buckets by hash**, such as by an id's first digit. New records land in all of
+  them, so between two live relays most differ, and are listed whole.
+- **Negentropy itself.** It's the same idea, in a binary message of its own. Here
+  the ranges are JSON, asked for by the queries relays have.
+- **A filter of all that one has**, as bitchat sends. It's smaller for a few hundred
+  records, but grows with all of them, and by chance leaves some out.
+- **A sum of the ids' hashes**, which an index could keep, so that nothing is
+  read. Whoever chooses ids can make other records with the same sum, and
+  so hide that some are missing. One made to withstand that is
+  [open](todo.md#comparing-relays).
+
 ### Readers, for records to a few
 
 **A kind can name a field of identities who alone may read its records**

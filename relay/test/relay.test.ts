@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import * as zlib from 'node:zlib';
-import { authHeader, readInfo, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, KEY_KIND, kindOf, MEMBER_KIND, ROOM_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, RELAY_OPERATIONS, SPACE_KIND, PROTOCOL_DEFINITIONS, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
+import { authHeader, readInfo, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, KEY_KIND, kindOf, MEMBER_KIND, ROOM_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, RELAY_OPERATIONS, SPACE_KIND, PROTOCOL_DEFINITIONS, utf8, findMissing, type AnkhRecord, type Definition, type Source, type SplitCount } from '../../ref/src/index.ts';
 import { at, K, makeIdentity, record, T0, testKinds, text, type TestIdentity, reacting } from '../../ref/test/helpers.ts';
 import { assertAnswer } from '../../ref/test/openapi.ts';
 import { createRelay, type Relay } from '../src/server.ts';
@@ -234,6 +234,35 @@ test('queries: one URL each, POST for long ones, pages with cursors, and the rel
     assert.equal(bad.status, 400);
   } finally {
     await r.close();
+  }
+});
+
+test('one relay finds what it lacks of another\'s by comparing ranges of time, and takes it (05 §6)', async () => {
+  const [a, b] = [await start(), await start()];
+  try {
+    const posts = Array.from({ length: 60 }, (_, i) => post(kim, `sync ${i}`));
+    const lacks = [posts[3]!, posts[40]!, posts[41]!];
+    const own = post(lev, 'only b has this');
+    for (const e of posts) await a.publish(e);
+    for (const e of [...posts.filter((e) => !lacks.includes(e)), own]) await b.publish(e);
+    const scope = { where: { kind: K.statement } };
+    const source: Source = {
+      split: async (q) => (await a.count(q)).body as unknown as SplitCount,
+      page: async (q, after) => (await a.query(q, { after })).body,
+    };
+    const held = async () => (await b.query({ ...scope, limit: 500 })).body.records.map((e) => ({ id: e.id, updated: e.published }));
+    const missing = await findMissing(source, await held(), scope, { split: 4, list: 10 });
+    assert.deepEqual([...missing].sort(), ids(lacks).sort());
+    for (const e of (await a.query({ where: { id: { $in: missing } }, versions: 'all' })).body.records) assert.equal((await b.publish(e)).status, 201);
+    assert.deepEqual(await findMissing(source, await held(), scope, { split: 4, list: 10 }), []);
+    // Only a count is split, and only into so many.
+    for (const split of [1, 257, 2.5, '4', null]) assert.equal((await a.call('/count', { method: 'POST', body: JSON.stringify({ ...scope, split }), headers: { 'Content-Type': 'application/json' } })).status, 400);
+    assert.equal((await a.query({ ...scope, split: 4 })).status, 400);
+    const c = (await a.count({ ...scope, split: 4 })).body;
+    assert.deepEqual(Object.keys(c), ['count', 'ranges']);
+  } finally {
+    await a.close();
+    await b.close();
   }
 });
 

@@ -40,7 +40,7 @@ const Q = {
   description: 'The query, in canonical form, every UTF-8 byte but `A-Za-z0-9-._~` percent-encoded as uppercase `%XX`. No other form is taken, so each query has one URL.',
   content: json('query'),
 };
-const COUNT_Q = { ...Q, description: `${Q.description} One to count has no \`sort\`, \`limit\`, \`fields\` or \`include\`.` };
+const COUNT_Q = { ...Q, content: json('count-query') };
 const AFTER = { name: 'after', in: 'query', description: 'The `next` of the page before. Not with a stream.', schema: { type: 'string', pattern: '^[A-Za-z0-9._~-]+$' } };
 
 const ANSWER = {
@@ -109,7 +109,7 @@ const PATHS: Json = {
       summary: 'The same, for a query too long for a URL',
       at: '06 §11',
       security: ANYONE,
-      requestBody: { required: true, content: json('query') },
+      requestBody: { required: true, content: json('count-query') },
       responses: COUNTED,
     },
   },

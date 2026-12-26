@@ -196,6 +196,21 @@ The body of `POST /records` ([05 §2](../spec/05-relays.md#2-publishing-records)
 | `record` | The record | [05 §2](../spec/05-relays.md#2-publishing-records) |
 | `replaces` | The version it takes the place of | [05 §2.1](../spec/05-relays.md#21-replacing-a-version) |
 
+## In a count
+
+A query to `/count`, and its answer ([06 §11](../spec/06-queries.md#11-counts)).
+It has `where`, `versions` and `accept` as any query.
+
+| Name | Is | Defined in |
+| --- | --- | --- |
+| `approximate` | It's an estimate | [06 §11](../spec/06-queries.md#11-counts) |
+| `count` | How many records match, or are in a range | [06 §11](../spec/06-queries.md#11-counts) |
+| `fingerprint` | A hash of the ids in a range | [06 §11.2](../spec/06-queries.md#112-splitting-by-time) |
+| `from` | When a range starts | [06 §11.2](../spec/06-queries.md#112-splitting-by-time) |
+| `hll` | Registers to merge it with others by | [06 §11.1](../spec/06-queries.md#111-merging-counts-across-relays) |
+| `ranges` | The count in ranges of time | [06 §11.2](../spec/06-queries.md#112-splitting-by-time) |
+| `split` | Into how many ranges | [06 §11.2](../spec/06-queries.md#112-splitting-by-time) |
+
 ## Endpoints and headers
 
 Of a relay ([05 §1.2](../spec/05-relays.md#12-endpoints)).

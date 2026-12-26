@@ -4,7 +4,7 @@ import { formatAddress, formatRecordUri } from '../src/address.ts';
 import { CONTEXT, didMethod, formatKey, isIdentity, isWellFormedIdentity, isWellFormedKey, keySlot, keyTypeName, MULTICODEC, parseKey, type Alg } from '../src/algs.ts';
 import { base58 } from '@scure/base';
 import { AnkhError, b32, b64u, canonical, cidHash, cidOf, cidType, concat, encodeSlot, H, hex, isCid, isTimestamp, isWellFormedCid, rawCid, timestamp, utf8, varint } from '../src/codec.ts';
-import { createKeyRecord, createNobodyRecord, createRecord, refOf, uriOf, type Body, type AnkhRecord } from '../src/record.ts';
+import { createKeyRecord, createNobodyRecord, createRecord, refOf, timeOf, uriOf, type Body, type AnkhRecord } from '../src/record.ts';
 import { facetsOf, facetText } from '../src/facets.ts';
 import { encodeManifest, parseManifest, parseRedirects, REDIRECTS_PATH, resolveSitePath, type Manifest } from '../src/sites.ts';
 import { hllAdd, hllCount, hllEncode, hllEstimate, hllHash, hllNew, hllOf } from '../src/hll.ts';
@@ -1401,6 +1401,17 @@ function keyVectors() {
     const hll = store.hll(q.query, undefined, q.as);
     return { ...q, expected, hll: hllEncode(hll), estimate: hllEstimate(hll) };
   });
+  // Counts in ranges of time (06 §11.2), over the same store.
+  const everyPost = store.query({ where: { kind: K.post }, sort: { updated: 1 } });
+  const splits = [
+    { name: 'posts, in at most four ranges', query: { where: { kind: K.post }, split: 4 } },
+    { name: 'posts, in more ranges than there are posts: one for each time', query: { where: { kind: K.post }, split: 256 } },
+    { name: 'posts from one range alone, as whoever compares them asks next', query: { where: { kind: K.post, $and: [{ updated: { $gte: timeOf(everyPost[4]!), $lt: timeOf(everyPost[8]!) } }] }, split: 2 } },
+    { name: 'everything public, by updated, or published if it has none', query: { where: {}, split: 3 } },
+    { name: 'every version of the laptop article', query: { where: { kind: K.article, slot }, versions: 'all', split: 2 } },
+    { name: 'posts in a space, split for a member', query: { where: { space: club, kind: K.post }, split: 2 }, as: ivy.identity },
+    { name: 'posts in a space, split anonymously: nothing, so no ranges', query: { where: { space: club, kind: K.post }, split: 2 } },
+  ].map((q: { name: string; query: unknown; as?: string }) => ({ ...q, expected: store.split(q.query, undefined, q.as) }));
   // Publishing into spaces (10 §6.1), step by step, to a store holding the
   // key records above, Judy's, and the vectors' kinds: a hidden space and a
   // listed one, each owned by Heidi, with Ivy a writer in both.
@@ -1558,13 +1569,14 @@ function keyVectors() {
     },
     queriesFile: {
       description:
-        'Queries (06) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with include (06 §9), as the ids of their records and of those included, in order; queries that are refused, asked anonymously, with the error; and counts (06 §11) over the same store; and requests to publish (05 §2): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the protocol\'s own kinds (02 §9) and the index modes 02 §7 defines, with what the relay answers; and publishing into spaces (10 §6.1): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and with replaces if the step has it (05 §2.1), and as the identity in as (authenticated, 07 §7) or anonymously, with what the relay answers; and challenges (08 §2) and rules (08 §1.1): steps sent in order to another fresh store holding the same, of a relay whose information document is relayInfo, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query, page or count with as is asked by that identity, authenticated (07 §7), which decides what it may read in spaces (10 §6.2) and of kinds with readers (06 §12); one without is anonymous.',
+        'Queries (06) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with include (06 §9), as the ids of their records and of those included, in order; queries that are refused, asked anonymously, with the error; and counts (06 §11) over the same store; and splits, counts in ranges of time (06 §11.2), with what a relay answers; and requests to publish (05 §2): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the protocol\'s own kinds (02 §9) and the index modes 02 §7 defines, with what the relay answers; and publishing into spaces (10 §6.1): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and with replaces if the step has it (05 §2.1), and as the identity in as (authenticated, 07 §7) or anonymously, with what the relay answers; and challenges (08 §2) and rules (08 §1.1): steps sent in order to another fresh store holding the same, of a relay whose information document is relayInfo, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query, page or count with as is asked by that identity, authenticated (07 §7), which decides what it may read in spaces (10 §6.2) and of kinds with readers (06 §12); one without is anonymous.',
       now: at(20_000_000_000),
       queries,
       answers,
       pages,
       refused,
       counts,
+      splits,
       judyKey,
       requests,
       publishing,

@@ -9,6 +9,7 @@ import { compilePattern } from '../src/iregexp.ts';
 import { ALL_DEFINITIONS, checkDefinition, DEFINITION_SCHEMA, kindOf, PROTOCOL_DEFINITIONS, STANDARD_DEFINITIONS, TYPE_NAMES, type Definition } from '../src/kinds.ts';
 import { CORE_META } from '../src/query.ts';
 import { MEMBERS } from '../src/record.ts';
+import { SCHEMAS } from '../src/schemas.ts';
 
 const ROOT = new URL('../../', import.meta.url);
 const markdown = (dir: string) => readdirSync(new URL(dir, ROOT)).filter((f) => f.endsWith('.md')).map((f) => dir + f);
@@ -171,6 +172,8 @@ test('the index has every member, type, operator, error, limit and kind (docs/in
   same('Types', TYPE_NAMES);
   same('On a type', Object.keys(DEFINITION_SCHEMA.types.type!.fields!).filter((m) => m !== 'type'));
   same('Errors', Object.keys(ERROR_STATUS));
+  const { count, 'count-range': range } = SCHEMAS;
+  same('In a count', new Set(['split', ...Object.keys(count!.properties!), ...Object.keys(range!.properties!)]));
   same('In a request to publish', ['definitions', 'record', 'replaces']);
   same("A relay's limits", Object.keys(LIMIT_FLOORS));
   same('Kinds', Object.keys(ALL_DEFINITIONS));

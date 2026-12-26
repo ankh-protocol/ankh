@@ -10,6 +10,7 @@
 import { didMethod, keyTypeName, MULTICODEC_NAME, parseKey, rootOf } from './algs.ts';
 import { AnkhError, b64u, byteLength, canonical, cidType, fail, isCid, isObject, timestamp, utf8 } from './codec.ts';
 import { hllOf } from './hll.ts';
+import { compareEntries, splitEntries, type Entry, type SplitCount } from './sync.ts';
 import { formatAddress, parseAddress, parseSpace } from './address.ts';
 import { addressOf, checkEnvelope, deletedTargets, isAddressable, isSigned, namesOthers, revocationOf, timeOf, type AnkhRecord, type Deleted } from './record.ts';
 import { acceptsRecord, resolveKey, type KeyState } from './keys.ts';
@@ -1112,6 +1113,26 @@ export class Store {
     if (versions === 'all') return { count: counted?.count ?? this.readAll(where, 'all', viewer, accept).length };
     const items = counted?.items ? new Set(counted.items) : this.items(where, viewer, accept);
     return { count: items.size, hll: hllOf(q, items) };
+  }
+
+  /** Count what a query matches in ranges of time, each with a fingerprint, as its `split` asks (06 §11.2). */
+  split(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): SplitCount {
+    const q = checkCountQuery(input, limits, this.meta);
+    if (q.split === undefined) fail('invalid', 'a count is split only if it says into how many');
+    this.checkReaders(q, viewer);
+    const { where, versions, accept } = this.prepare(q, limits, viewer);
+    const entries = this.entries(where, versions, accept) ?? this.readAll(where, versions, viewer, accept).map((e) => ({ id: e.id, updated: timeOf(e) })).sort(compareEntries);
+    return splitEntries(entries, q.split);
+  }
+
+  /** What the backend can list of a filter's matches without the store reading them, but for what the filter can't find (06 §12); undefined if the store has to look. */
+  private entries(where: Filter, versions: 'current' | 'all', accept: Accept): Entry[] | undefined {
+    const found = this.acceptsAll(accept) ? this.backend.entries?.({ where, versions, now: timestamp(this.now()) }) : undefined;
+    if (!found) return undefined;
+    const hidden = new Set([...new Set(found.map((e) => e.kind))].filter((k) => this.hasReaders(k) || this.definition(k)?.unlisted !== undefined));
+    // One that the filter names may be found, by some.
+    for (const k of hidden) if (namesKind(where, k)) return undefined;
+    return hidden.size === 0 ? found : found.filter((e) => !hidden.has(e.kind));
   }
 
   /** Does a filter have a top-level condition on `kind` naming only kinds the store knows to have no readers, and not to be unlisted (06 §12)? */

@@ -1,5 +1,5 @@
 {
-  "description": "Queries (06) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with include (06 §9), as the ids of their records and of those included, in order; queries that are refused, asked anonymously, with the error; and counts (06 §11) over the same store; and requests to publish (05 §2): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the protocol's own kinds (02 §9) and the index modes 02 §7 defines, with what the relay answers; and publishing into spaces (10 §6.1): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and with replaces if the step has it (05 §2.1), and as the identity in as (authenticated, 07 §7) or anonymously, with what the relay answers; and challenges (08 §2) and rules (08 §1.1): steps sent in order to another fresh store holding the same, of a relay whose information document is relayInfo, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query, page or count with as is asked by that identity, authenticated (07 §7), which decides what it may read in spaces (10 §6.2) and of kinds with readers (06 §12); one without is anonymous.",
+  "description": "Queries (06) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with include (06 §9), as the ids of their records and of those included, in order; queries that are refused, asked anonymously, with the error; and counts (06 §11) over the same store; and splits, counts in ranges of time (06 §11.2), with what a relay answers; and requests to publish (05 §2): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the protocol's own kinds (02 §9) and the index modes 02 §7 defines, with what the relay answers; and publishing into spaces (10 §6.1): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and with replaces if the step has it (05 §2.1), and as the identity in as (authenticated, 07 §7) or anonymously, with what the relay answers; and challenges (08 §2) and rules (08 §1.1): steps sent in order to another fresh store holding the same, of a relay whose information document is relayInfo, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query, page or count with as is asked by that identity, authenticated (07 §7), which decides what it may read in spaces (10 §6.2) and of kinds with readers (06 §12); one without is anonymous.",
   "now": "2026-07-26T11:33:20.000Z",
   "queries": [
     {
@@ -3485,6 +3485,251 @@
       "expected": 1,
       "hll": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
       "estimate": 1
+    }
+  ],
+  "splits": [
+    {
+      "name": "posts, in at most four ranges",
+      "query": {
+        "where": {
+          "kind": "bafkreid722xttif4wbmwtltb3gzghvqoztq7cxay4z26no7fbsegixeisu"
+        },
+        "split": 4
+      },
+      "expected": {
+        "count": 15,
+        "ranges": [
+          {
+            "from": "2025-12-07T00:00:00.000Z",
+            "count": 4,
+            "fingerprint": "bafkreidhui4rt4vnsysqqayr2vl37qkxhodcjjwxae3cez443nq54trzei"
+          },
+          {
+            "from": "2025-12-07T00:06:43.620Z",
+            "count": 4,
+            "fingerprint": "bafkreidjye6vx773i6nh7ktvacmmtem3cdkgk36zvn3hjtkbdup663fzua"
+          },
+          {
+            "from": "2025-12-07T00:06:43.626Z",
+            "count": 4,
+            "fingerprint": "bafkreigvkx25nmduz2e6dyfc4tw4w7q4zuekuvv3difath5azkkneggy3y"
+          },
+          {
+            "from": "2025-12-07T00:06:43.642Z",
+            "count": 3,
+            "fingerprint": "bafkreidv6m7dylxy27qzfw5tdbaqma3bd3tgljrq5msetb7ax72cvpicxm"
+          }
+        ]
+      }
+    },
+    {
+      "name": "posts, in more ranges than there are posts: one for each time",
+      "query": {
+        "where": {
+          "kind": "bafkreid722xttif4wbmwtltb3gzghvqoztq7cxay4z26no7fbsegixeisu"
+        },
+        "split": 256
+      },
+      "expected": {
+        "count": 15,
+        "ranges": [
+          {
+            "from": "2025-12-07T00:00:00.000Z",
+            "count": 1,
+            "fingerprint": "bafkreiff75p4hr4ht7tej2glh4aeilrtrbm4qwvu2koz5j56j6q3lz5aiu"
+          },
+          {
+            "from": "2025-12-07T00:06:43.610Z",
+            "count": 1,
+            "fingerprint": "bafkreifhqejqmpewt2zdqyeo6jtjkxivcqtzfxgmjkpwkfwbjjxblws3jy"
+          },
+          {
+            "from": "2025-12-07T00:06:43.615Z",
+            "count": 1,
+            "fingerprint": "bafkreie5ypips6ppic7xzkd5mmzokfi4jevkukwxxndphadcrh3j2p5qta"
+          },
+          {
+            "from": "2025-12-07T00:06:43.616Z",
+            "count": 1,
+            "fingerprint": "bafkreift4bpgre3uso3me2zj4bm7r6darh6xjggx46onswyxdw6lhj6sta"
+          },
+          {
+            "from": "2025-12-07T00:06:43.620Z",
+            "count": 1,
+            "fingerprint": "bafkreiczytuxy5y67obo6oy6horvi5lumn6rsgeiikzmxo5gbv34pzjzsa"
+          },
+          {
+            "from": "2025-12-07T00:06:43.621Z",
+            "count": 1,
+            "fingerprint": "bafkreiaf4gysdbmegfqzpaft7dm6nwu6jem2d4nkrbkisfbfszclmuhnay"
+          },
+          {
+            "from": "2025-12-07T00:06:43.623Z",
+            "count": 1,
+            "fingerprint": "bafkreiduepbbcdjxl64ty3m27f2v3mdjhzpbu4np4aj53zekr3o75hibtu"
+          },
+          {
+            "from": "2025-12-07T00:06:43.624Z",
+            "count": 1,
+            "fingerprint": "bafkreierlkcahazruov77se2fajfnp57j737lrqjjbit726zblpd4txcly"
+          },
+          {
+            "from": "2025-12-07T00:06:43.626Z",
+            "count": 1,
+            "fingerprint": "bafkreibxwuoq2scusruxvodfyyqw2hntp7edq2nwrmltskqivykaow2f2m"
+          },
+          {
+            "from": "2025-12-07T00:06:43.635Z",
+            "count": 1,
+            "fingerprint": "bafkreihu6hfzyglhd5mhoaxcvg535k7aryhtgmfl4kpomgfjpxgsr7jyga"
+          },
+          {
+            "from": "2025-12-07T00:06:43.640Z",
+            "count": 1,
+            "fingerprint": "bafkreiazyybtijykisbrprkecsdry7xkgf6ibwfu7drh7o4wi272iy33ny"
+          },
+          {
+            "from": "2025-12-07T00:06:43.641Z",
+            "count": 1,
+            "fingerprint": "bafkreid73vxg5truper4g4fevowmpdlzgrx5vtifyj3o52p22uptrbnoou"
+          },
+          {
+            "from": "2025-12-07T00:06:43.642Z",
+            "count": 1,
+            "fingerprint": "bafkreifiqxl4sexzdr2wyqg5gn3azib2ffkiqh7ufxbay5p6hfw6hl6rhq"
+          },
+          {
+            "from": "2025-12-07T00:06:43.650Z",
+            "count": 1,
+            "fingerprint": "bafkreiaknenod4cbbdhvatrnbpl2v7uqyqv6p3gjzslzs6w3ws6lnje7vq"
+          },
+          {
+            "from": "2025-12-07T00:06:44.000Z",
+            "count": 1,
+            "fingerprint": "bafkreiclm5fymi5b72xp2mscibnpz3pckmlgqgkyr357nyrvw6fiwrviti"
+          }
+        ]
+      }
+    },
+    {
+      "name": "posts from one range alone, as whoever compares them asks next",
+      "query": {
+        "where": {
+          "kind": "bafkreid722xttif4wbmwtltb3gzghvqoztq7cxay4z26no7fbsegixeisu",
+          "$and": [
+            {
+              "updated": {
+                "$gte": "2025-12-07T00:06:43.620Z",
+                "$lt": "2025-12-07T00:06:43.626Z"
+              }
+            }
+          ]
+        },
+        "split": 2
+      },
+      "expected": {
+        "count": 4,
+        "ranges": [
+          {
+            "from": "2025-12-07T00:06:43.620Z",
+            "count": 2,
+            "fingerprint": "bafkreiddwzyytvm5bkp35c7c5efv6dd6t3mmq4y5oh3f3gktblotp7mrl4"
+          },
+          {
+            "from": "2025-12-07T00:06:43.623Z",
+            "count": 2,
+            "fingerprint": "bafkreibjlnhhcm4j73jlhr2x47teot3edgwkrzeosn5kdo3mxbwvgpbdpi"
+          }
+        ]
+      }
+    },
+    {
+      "name": "everything public, by updated, or published if it has none",
+      "query": {
+        "where": {},
+        "split": 3
+      },
+      "expected": {
+        "count": 73,
+        "ranges": [
+          {
+            "from": "2025-12-06T23:59:59.000Z",
+            "count": 25,
+            "fingerprint": "bafkreidrtw723a7o2k5f3pun4kkpxjuugyvcft3ebzsoxdugp33upyvud4"
+          },
+          {
+            "from": "2025-12-07T00:06:43.621Z",
+            "count": 25,
+            "fingerprint": "bafkreicwhg4xztyjh6armpmvj3qk4xcayy5bmbqcznrnhkfacrt735znwq"
+          },
+          {
+            "from": "2025-12-07T00:10:40.000Z",
+            "count": 23,
+            "fingerprint": "bafkreicurordey4ozo5kaol42tibpuhr6wmcqr6lkfq5bfujxgimctv6xi"
+          }
+        ]
+      }
+    },
+    {
+      "name": "every version of the laptop article",
+      "query": {
+        "where": {
+          "kind": "bafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee",
+          "slot": "g243da44qftve"
+        },
+        "versions": "all",
+        "split": 2
+      },
+      "expected": {
+        "count": 4,
+        "ranges": [
+          {
+            "from": "2025-12-07T00:03:00.000Z",
+            "count": 2,
+            "fingerprint": "bafkreiasrct64ewmnqdr7liwokasurwdeepoik5grmzr2b7hfda5moxd5y"
+          },
+          {
+            "from": "2025-12-07T00:03:20.000Z",
+            "count": 2,
+            "fingerprint": "bafkreifdnqpa3rj5bfrgjuiqnjgylouxzacldbilrc5jk6up6uj5eexmfm"
+          }
+        ]
+      }
+    },
+    {
+      "name": "posts in a space, split for a member",
+      "query": {
+        "where": {
+          "space": "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreiepcgbvck4i4yrencj6vwy6pgbetruqoufe7xsyihx4jje767wesi/5hh7n7mhubqn6",
+          "kind": "bafkreid722xttif4wbmwtltb3gzghvqoztq7cxay4z26no7fbsegixeisu"
+        },
+        "split": 2
+      },
+      "as": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg",
+      "expected": {
+        "count": 1,
+        "ranges": [
+          {
+            "from": "2025-12-07T00:08:20.200Z",
+            "count": 1,
+            "fingerprint": "bafkreihvzoy44m2dgrgiiwotyouqknp6ji4npvfjayo4ery2gyy4nx64q4"
+          }
+        ]
+      }
+    },
+    {
+      "name": "posts in a space, split anonymously: nothing, so no ranges",
+      "query": {
+        "where": {
+          "space": "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreiepcgbvck4i4yrencj6vwy6pgbetruqoufe7xsyihx4jje767wesi/5hh7n7mhubqn6",
+          "kind": "bafkreid722xttif4wbmwtltb3gzghvqoztq7cxay4z26no7fbsegixeisu"
+        },
+        "split": 2
+      },
+      "expected": {
+        "count": 0,
+        "ranges": []
+      }
     }
   ],
   "judyKey": {

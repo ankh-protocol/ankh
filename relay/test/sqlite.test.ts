@@ -153,6 +153,7 @@ test('every query: the same records in the same order, and the same pages', () =
     if (!('sort' in (q as object)) && !(JSON.stringify(q).includes('$text'))) {
       const cq = { where: (q as { where: unknown }).where, ...((q as { versions?: string }).versions ? { versions: (q as { versions: string }).versions } : {}) };
       assert.deepEqual(sql.tally(cq), mem.tally(cq), `count ${name}`);
+      assert.deepEqual(sql.split({ ...cq, split: 16 }), mem.split({ ...cq, split: 16 }), `split ${name}`);
     }
   }
 });
@@ -289,4 +290,19 @@ test('naming an identity deletes all of their records, however many, and those t
   assert.deepEqual(left(sql), left(mem));
   assert.ok(left(sql).length > people.length);
   assert.equal(sql.count({ where: {} }), mem.count({ where: {} }));
+});
+
+test('a split count reads no record, however many there are, and only ids and times from its index', () => {
+  const backend = new SqliteBackend(':memory:');
+  const { records } = world();
+  const small = new Store(() => NOW, { backend, maxRead: { page: 1, set: 1 } });
+  for (const d of Object.values(DEFINITIONS)) teach(small, d);
+  for (const e of records) small.put(e);
+  for (const where of [{}, { kind: K.statement }, { kind: K.statement, updated: { $gte: new Date(T0 + 10_000).toISOString() } }, { author: people[0]!.identity }]) {
+    const { count, ranges } = small.split({ where, split: 4 });
+    assert.ok(count > 4 && ranges.length > 1);
+    assert.equal(ranges.reduce((n, r) => n + r.count, 0), count);
+  }
+  const plan = backend.db.prepare("EXPLAIN QUERY PLAN SELECT r.tie AS id, r.updated, r.kind FROM records r INDEXED BY records_updated WHERE 1 AND (r.expires IS NULL OR r.expires > ?) AND r.space IS NULL AND r.current = 1 AND r.kind IN (?) AND r.updated >= ? ORDER BY r.updated, r.tie").all('', '', '') as { detail: string }[];
+  assert.deepEqual(plan.map((p) => p.detail), ['SEARCH r USING COVERING INDEX records_updated (updated>?)']);
 });

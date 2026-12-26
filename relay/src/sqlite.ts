@@ -29,6 +29,7 @@ import {
   type Arrival,
   type Backend,
   type Definition,
+  type Entry,
   type Filter,
   type IndexMap,
   type Position,
@@ -61,7 +62,7 @@ CREATE INDEX IF NOT EXISTS records_address ON records (address) WHERE address IS
 CREATE INDEX IF NOT EXISTS records_space ON records (space) WHERE space IS NOT NULL;
 CREATE INDEX IF NOT EXISTS records_expires ON records (expires) WHERE expires IS NOT NULL;
 CREATE INDEX IF NOT EXISTS records_published ON records (published, tie);
-CREATE INDEX IF NOT EXISTS records_updated ON records (updated, tie);
+CREATE INDEX IF NOT EXISTS records_updated ON records (updated, tie, kind, current, space, expires);
 CREATE TABLE IF NOT EXISTS terms (
   field TEXT NOT NULL,
   value NOT NULL,
@@ -117,7 +118,7 @@ const GREATEST = '\u{10FFFF}';
 const ABOVE_VALUES = new Uint8Array([0xff]);
 
 /** Changed whenever the schema is, so that an older database is refused rather than misread. */
-const SCHEMA_VERSION = 17;
+const SCHEMA_VERSION = 18;
 
 const TRUE = new Uint8Array([1]);
 const FALSE = new Uint8Array([0]);
@@ -754,6 +755,36 @@ export class SqliteBackend implements Backend {
     if (o.versions === 'all') return { count: Number((this.st(`SELECT count(DISTINCT r.seq) AS n FROM ${from}`).get(...params) as { n: number }).n) };
     const items = (this.st(`SELECT DISTINCT coalesce(r.address, r.id) AS item FROM ${from}`).all(...params) as { item: string }[]).map((r) => r.item);
     return { count: items.length, items };
+  }
+
+  /**
+   * What a filter matches, by `updated` and then id, when SQL decides it
+   * exactly, for a count with `split` (06 §11.2). `records_updated` has all
+   * that takes, so no record is read, unless a condition finds few enough, or
+   * is on what that index doesn't have.
+   */
+  entries(o: { where: Filter; versions: 'current' | 'all'; now: string }): (Entry & { kind: string })[] | undefined {
+    const exact = new Where();
+    if (!exactly(o.where, exact)) return undefined;
+    const { conds } = conditions(o.where);
+    const w = this.filters(o, []);
+    const rest = `${w.sql}${exact.sql} ORDER BY r.updated, r.tie`;
+    const params = [...w.params, ...exact.params];
+    const select = 'r.tie AS id, r.updated, r.kind';
+    const uris = urisIn(conds);
+    if (uris) {
+      const found = byUri(uris);
+      return this.st(`SELECT ${select} FROM records r WHERE ${found.sql}${rest}`).all(...found.params, ...params) as unknown as (Entry & { kind: string })[];
+    }
+    const lookup = this.lookups(conds)[0];
+    if (lookup && (lookup.field !== 'kind' || lookup.estimate < ESTIMATE_CAP)) {
+      // The range of time is on `terms` too, so that a part of what's there is found by its index.
+      const times = conds.flatMap((c) => ('range' in c && c.field === 'updated' ? c.range : []));
+      const bounds = times.map((r) => ` AND t.updated ${SQL_OP[r.op]} ?`).join('');
+      const sql = `SELECT DISTINCT ${select} FROM terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND t.value IN (${lookup.values.map(() => '?').join(', ')})${bounds}${rest}`;
+      return this.st(sql).all(lookup.field, ...lookup.values, ...times.map((r) => r.v), ...params) as unknown as (Entry & { kind: string })[];
+    }
+    return this.st(`SELECT ${select} FROM records r INDEXED BY records_updated WHERE 1${rest}`).all(...params) as unknown as (Entry & { kind: string })[];
   }
 
   /** A plan that reads the rows of `terms` for a field that meet a condition, in any order. */

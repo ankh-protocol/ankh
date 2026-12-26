@@ -22,6 +22,7 @@ const TONES: Record<string, Tone> = {
   definition: 'definition',
   type: 'definition',
   query: 'query',
+  'count-query': 'query',
   filter: 'query',
   subquery: 'query',
   'push-queries': 'query',

@@ -1,13 +1,15 @@
 // Measures what it costs a relay to find which records another has that it
-// lacks (docs/todo.md, "Syncing relays"), between two stores.
+// lacks (05 §6), between two stores: by following it, and by comparing.
 //
 //   node scripts/measure-sync.ts [records held by both, 10000 by default]
 
-import { b64u, timestamp } from '../src/codec.ts';
+import { zstdCompressSync } from 'node:zlib';
+import { b64u, canonical, timestamp, utf8 } from '../src/codec.ts';
+import type { Query } from '../src/query.ts';
 import { createRecord, type AnkhRecord } from '../src/record.ts';
 import { Store } from '../src/store.ts';
+import { findMissing, type Entry, type Scope } from '../src/sync.ts';
 import { K, makeIdentity, T0, teach, DEFINITIONS } from '../test/helpers.ts';
-import { byBuckets, byFeed, byRanges, entriesOf, Wire, type Scope } from './sync.ts';
 
 const SHARED = Number(process.argv[2] ?? 10_000);
 /** How many of those both stored since the last pull. */
@@ -51,33 +53,63 @@ function storeOf(records: AnkhRecord[]): Store {
   return s;
 }
 
-const scope: Scope = { where: { kind: K.statement }, versions: 'current' };
+const scope: Scope = { where: { kind: K.statement } };
 
-function measure(name: string, theirs: AnkhRecord[], ours: AnkhRecord[], held = shared) {
+/** What a pull asked and got: queries, and answers as relays compress them, those over 1 KB (05 §1.3). No headers. */
+class Wire {
+  ids = 0;
+  requests = 0;
+  bytes = 0;
+  exchange<T extends object>(query: object, answer: T): T {
+    const json = utf8(JSON.stringify(answer));
+    this.requests++;
+    this.bytes += utf8(canonical(query)).length + (json.length > 1024 ? zstdCompressSync(json).length : json.length);
+    return answer;
+  }
+  page(source: Store, q: Query, after?: string) {
+    const page = this.exchange({ ...q, ...(after === undefined ? {} : { after }) }, source.page(q, { after }));
+    this.ids += page.records.length;
+    return page;
+  }
+}
+
+/** What the source stored since the `meta.seq` last read (05 §6.1). */
+function byFeed(source: Store, held: readonly Entry[], seq: number, wire: Wire): string[] {
+  const have = new Set(held.map((e) => e.id));
+  const found: string[] = [];
+  let after: string | undefined;
+  do {
+    const page = wire.page(source, { where: { ...scope.where, 'meta.seq': { $gt: seq } }, fields: { id: 1, 'meta.seq': 1 }, sort: { 'meta.seq': 1 }, limit: 100 }, after);
+    found.push(...page.records.map((r) => r.id).filter((id) => !have.has(id)));
+    after = page.next;
+  } while (after !== undefined);
+  return found;
+}
+
+async function measure(name: string, theirs: AnkhRecord[], ours: AnkhRecord[], held = shared) {
   const source = storeOf([...shared, ...theirs]);
-  const local = entriesOf(storeOf([...held, ...ours]), scope);
+  const local = [...held, ...ours].map((e) => ({ id: e.id, updated: e.published }));
   const seq = held.length === 0 ? 0 : (T0 + lastPull) * 1_000;
   const lacks = held.length === 0 ? shared.length + theirs.length : theirs.length;
-  const row = (way: string, pull: (wire: Wire) => string[]) => {
+  const row = async (way: string, pull: (wire: Wire) => string[] | Promise<string[]>) => {
     const wire = new Wire();
-    const found = pull(wire);
-    return { case: name, way, found: `${found.length} of ${lacks}`, 'ids listed': wire.ids, requests: wire.requests, rounds: wire.rounds, KB: Number((wire.bytes / 1000).toFixed(1)) };
+    const found = await pull(wire);
+    return { case: name, way, found: `${found.length} of ${lacks}`, 'ids listed': wire.ids, requests: wire.requests, KB: Number((wire.bytes / 1000).toFixed(1)) };
   };
   return [
-    row('feed', (w) => byFeed(source, local, scope, seq, w)),
-    row('buckets', (w) => byBuckets(source, local, scope, w)),
-    row('ranges', (w) => byRanges(source, local, scope, w)),
+    await row('feed', (w) => byFeed(source, local, seq, w)),
+    await row('ranges', (w) => findMissing({ split: (q) => w.exchange(q, source.split(q)), page: (q, after) => w.page(source, q, after) }, local, scope)),
   ];
 }
 
 console.log(`${SHARED} records in both, ${RECENT} of them since the last pull. Each store also has as many of its own as the other lacks.`);
 console.table([
-  ...measure('nothing missed', [], []),
-  ...measure('1 missed since', many(1, recent), many(1, recent)),
-  ...measure('10 missed since', many(10, recent), many(10, recent)),
-  ...measure('100 missed since', many(100, recent), many(100, recent)),
-  ...measure('1 missed before', many(1, older), many(1, older)),
-  ...measure('10 missed before', many(10, older), many(10, older)),
-  ...measure('100 missed before', many(100, older), many(100, older)),
-  ...measure('a new relay', [], [], []),
+  ...(await measure('nothing missed', [], [])),
+  ...(await measure('1 missed since', many(1, recent), many(1, recent))),
+  ...(await measure('10 missed since', many(10, recent), many(10, recent))),
+  ...(await measure('100 missed since', many(100, recent), many(100, recent))),
+  ...(await measure('1 missed before', many(1, older), many(1, older))),
+  ...(await measure('10 missed before', many(10, older), many(10, older))),
+  ...(await measure('100 missed before', many(100, older), many(100, older))),
+  ...(await measure('a new relay', [], [], [])),
 ]);
