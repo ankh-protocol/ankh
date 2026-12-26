@@ -13,47 +13,53 @@ differs (§5).
 
 ## 1. How it works
 
-In a web page, an app connects, signs a post and publishes it:
+**Once, the app connects.** It asks for an identity, and the user picks one:
 
-```ts
-const { signer } = window.ankh
+```json signer-request signer-response
+{
+  "id": "1",
+  "method": "connect",
+  "params": {
+    "permissions": [{ "method": "sign", "kind": "<post>" }],
+    "definitions": [<post's>]
+  }
+}
 
-// Once: the user picks an identity.
-const { identity } = await signer({
-  method: 'connect',
-  params: {
-    permissions: [{ method: 'sign', kind: POST }],
-    definitions: [postDefinition],
-  },
-})
-
-// For each post: the signer asks the user, or has been told not to.
-const now = new Date().toISOString()
-const record = await signer({
-  method: 'sign',
-  params: {
-    identity,
-    record: {
-      kind: POST,
-      slot: randomSlot(),
-      published: now,
-      updated: now,
-      body: { content: 'Hello' },
-    },
-    definitions: [postDefinition],
-  },
-})
-
-// The signer never publishes. The app does.
-await fetch('https://relay.example.com/records', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ record, definitions: [postDefinition] }),
-})
+{
+  "id": "1",
+  "result": {
+    "identity": "did:key:uoCQ1CJy…dKsw",
+    "key": "bafkreig3y…3ekm",
+    "methods": []
+  }
+}
 ```
 
-A program elsewhere sends the same `method` and `params`, and gets the same
-result.
+**For each post, it asks for a signature.** The signer asks the user, or has been
+told not to:
+
+```json signer-request
+{
+  "id": "2",
+  "method": "sign",
+  "params": {
+    "identity": "did:key:uoCQ1CJy…dKsw",
+    "record": {
+      "kind": "<post>",
+      "slot": "p6yqcueapkm3x",
+      "published": "2026-12-14T18:09:58.412Z",
+      "updated": "2026-12-14T18:09:58.412Z",
+      "body": { "content": "Hello" }
+    },
+    "definitions": [<post's>]
+  }
+}
+```
+
+The result is the same record, signed (§3.3).
+
+**Then the app publishes it** ([05 §2](05-relays.md#2-publishing-records)). The
+signer never does.
 
 - An app is a **client** of the signer. It **holds** an identity from `connect`
   until `disconnect`, or until the user revokes it, and may hold several.
@@ -878,12 +884,42 @@ interface AnkhProvider {
 }
 ```
 
-The `sign` request of §3.3 is:
+An app that connects, signs a post and publishes it:
 
 ```ts
-const record = await window.ankh.signer({
+const { signer } = window.ankh
+
+// Once: the user picks an identity.
+const { identity } = await signer({
+  method: 'connect',
+  params: {
+    permissions: [{ method: 'sign', kind: POST }],
+    definitions: [postDefinition],
+  },
+})
+
+// For each post: the signer asks the user, or has been told not to.
+const now = new Date().toISOString()
+const record = await signer({
   method: 'sign',
-  params: { identity, record: template, definitions },
+  params: {
+    identity,
+    record: {
+      kind: POST,
+      slot: randomSlot(),
+      published: now,
+      updated: now,
+      body: { content: 'Hello' },
+    },
+    definitions: [postDefinition],
+  },
+})
+
+// The signer never publishes. The app does.
+await fetch('https://relay.example.com/records', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ record, definitions: [postDefinition] }),
 })
 ```
 
