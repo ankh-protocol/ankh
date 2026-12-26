@@ -243,7 +243,7 @@ export async function castAnkh(place: HTMLElement, signal: AbortSignal): Promise
     gl.activeTexture(gl.TEXTURE0);
   };
   // They're cut with the site's font, so not until it's here.
-  void signs().then((drawing) => signal.aborted || paint(gl.TEXTURE1, drawing));
+  void signs().then((drawing) => signal.aborted || paint(gl.TEXTURE1, drawing)).catch(() => {});
   /** The city's picture that's there, or on its way. */
   let shape: 'wide' | 'tall' | undefined;
   const load = () => {

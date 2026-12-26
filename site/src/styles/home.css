@@ -57,7 +57,8 @@
 .film { visibility: hidden; }
 .piece[style], .jewel-of, .light, .turning { left: 0; top: 0; transform-origin: 0 0; }
 /* These are 200 pixels wide about where they are, until they're made larger. */
-.turning { position: absolute; }
+.turning { position: absolute; aspect-ratio: 15 / 23; }
+.turning i { position: absolute; inset: 0; background-size: 500% 500%; }
 .stage :is(.glory, .star, .shadow, .blast) { position: absolute; left: -100px; top: -100px; width: 200px; height: 200px; }
 .star { background: radial-gradient(closest-side, #fffef4, #fff0b8 12%, rgba(255, 206, 110, 0.75) 30%, rgba(255, 170, 70, 0.25) 60%, transparent); }
 .shadow { background: radial-gradient(closest-side, rgba(12, 6, 22, 0.8), rgba(12, 6, 22, 0.5) 35%, rgba(12, 6, 22, 0.14) 70%, transparent); }

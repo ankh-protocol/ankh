@@ -4,7 +4,6 @@
 // there. The film is an image, since some browsers let no video begin by itself.
 
 import { VIEW } from '../art/ankh';
-import { picture } from './cast';
 import { type Moment, clamp, ease } from './journey';
 import { JEWELS, STEPS, type Shot, type Vec, paced, turner } from './story';
 
@@ -66,12 +65,17 @@ const round = (e: HTMLElement, x: number, y: number, radius: number) => (e.style
 
 /** The dust, as the shader in scripts/keys.ts has it, but less of it. */
 function layDust(canvas: HTMLCanvasElement) {
-  const pen = canvas.getContext('2d')!;
   const path = paced();
   const seeds = Array.from({ length: 1500 }, () => [Math.random(), Math.random(), Math.random(), Math.random()] as const);
   const mote = document.createElement('canvas');
+  let pen: CanvasRenderingContext2D | null = null;
+  let dab: CanvasRenderingContext2D | null = null;
+  try {
+    [pen, dab] = [canvas.getContext('2d'), mote.getContext('2d')];
+  } catch {}
+  // A browser that's set to refuse any canvas has all but the dust.
+  if (!pen || !dab) return () => {};
   mote.width = mote.height = 32;
-  const dab = mote.getContext('2d')!;
   const light = dab.createRadialGradient(16, 16, 0, 16, 16, 16);
   for (const [at, much] of [[0, 1], [0.2, 0.5], [0.5, 0.12], [1, 0]] as const) light.addColorStop(at, `rgba(255, 214, 122, ${much})`);
   dab.fillStyle = light;
@@ -117,14 +121,13 @@ function layDust(canvas: HTMLCanvasElement) {
 export function layPictures(place: HTMLElement) {
   const find = <E extends HTMLElement = HTMLElement>(s: string) => place.querySelector<E>(`.stage ${s}`)!;
   const [back, city, shadow, fire, glory, light] = ['.back', '.city', '.shadow', '.fire', '.glory', '.light'].map((s) => find(s)) as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
-  const [film, turning] = [find<HTMLImageElement>('.film'), find<HTMLCanvasElement>('.turning')];
+  const [film, turning] = [find<HTMLImageElement>('.film'), find('.turning')];
+  const sides = [...turning.children] as HTMLElement[];
   const star = find('.star');
   const blasts = [...place.querySelectorAll<HTMLElement>('.stage .blast')];
   /** When each blast was thrown from the hero. */
   const thrown = blasts.map(() => -1e9);
   const dust = layDust(find<HTMLCanvasElement>('.dust'));
-  let sides: ImageBitmap | undefined;
-  const pen = turning.getContext('2d')!;
   const pieces = (['loop', 'stem', 'arms'] as const).map((name) => ({ e: find(`.${name}`), n: KEYS[name], plane: PIECES[name] }));
   const jewels = [...place.querySelectorAll<HTMLElement>('.stage .jewel-of')];
   const planes = JEWELS.map(({ at, size }): Plane => ({ left: at[0] - size[0] / 2, top: at[1] + size[1] / 2, wide: size[0], z: at[2] }));
@@ -132,20 +135,20 @@ export function layPictures(place: HTMLElement) {
   /** Where the middle of the loop is at first. */
   let home: Shot['heart'] | undefined;
 
-  /** Draws it as it is from one side: the two that are nearest, one over the other. */
+  /** Whether those are there. */
+  let turns = false;
+  /** Shows it as it is from one side: the two that are nearest, one over the other. */
   let drawn = -1;
   const turnTo = (turn: number) => {
     const at = clamp((turn / SIDES.far + 1) / 2) * (SIDES.all - 1);
     if (Math.abs(at - drawn) < 0.02) return;
     drawn = at;
-    const { width, height } = turning;
-    const of = (n: number, much: number) => {
-      pen.globalAlpha = much;
-      pen.drawImage(sides!, (n % SIDES.across) * width, Math.floor(n / SIDES.across) * height, width, height, 0, 0, width, height);
-    };
-    pen.clearRect(0, 0, width, height);
-    of(Math.floor(at), 1);
-    if (at % 1 > 0.01) of(Math.ceil(at), at % 1);
+    sides.forEach((side, i) => {
+      const n = Math.min(Math.floor(at) + i, SIDES.all - 1);
+      const step = 100 / (SIDES.across - 1);
+      side.style.backgroundPosition = `${(n % SIDES.across) * step}% ${Math.floor(n / SIDES.across) * step}%`;
+      if (i) side.style.opacity = String(at % 1);
+    });
   };
   /** Resolves when there's enough to begin with. */
   const load = async (signal: AbortSignal) => {
@@ -156,9 +159,15 @@ export function layPictures(place: HTMLElement) {
     };
     for (const shape of [tall, wide]) shape.addEventListener('change', () => void roll(), { signal });
     const rolling = Promise.race([roll(), new Promise((done) => setTimeout(done, 6000))]);
+    const turned = async () => {
+      const sheet = new Image();
+      sheet.src = turning.dataset.src!;
+      await sheet.decode().then(() => (turns = true), () => {});
+      for (const side of sides) side.style.backgroundImage = `url(${sheet.src})`;
+    };
     const all = [...place.querySelectorAll<HTMLImageElement>('.stage img[loading]')];
     for (const image of all) image.loading = 'eager';
-    await Promise.all([rolling, picture(turning.dataset.src!).then((all) => (sides = all), () => {})]);
+    await Promise.all([rolling, turned()]);
   };
 
   /** Whether there's a realm or a city to be shown, and an ankh, and how many seconds it is since the light broke out. */
@@ -200,7 +209,7 @@ export function layPictures(place: HTMLElement) {
     const gold = (1 - ease((shot.dawn - 0.6) / 0.3)) * (ankh ? rise : 0);
     const sand = come >= 0.6 ? ground + 3 * ease(m.lift) * h : undefined;
     // In one piece it turns, and its pieces are under it only while it's coming apart, or together.
-    const whole = sides ? shot.whole : 0;
+    const whole = turns ? shot.whole : 0;
     show(turning, whole * gold);
     if (whole * gold > 0) {
       turnTo(shot.turn);

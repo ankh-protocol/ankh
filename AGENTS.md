@@ -127,7 +127,8 @@ read those.
   WebGL. Where that's missing or slow, `site/src/scripts/pictures.ts` tells the
   same with pictures of what WebGL draws, and films of the realms. Change what
   WebGL draws and those have to be made again. Try both, and a browser that
-  blocks autoplay: LibreWolf has no WebGL and plays no video by itself.
+  blocks autoplay or any canvas: LibreWolf has no WebGL and plays no video by
+  itself.
 - Each realm is a shader of its own, since a phone is ready for one in a moment
   and for all of them together in seconds.
 - The homepage must hold still under `prefers-reduced-motion`.

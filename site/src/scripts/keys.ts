@@ -258,7 +258,7 @@ export async function castKeys(place: HTMLElement, signal: AbortSignal): Promise
     }
     gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
     come = 1;
-  }, () => {});
+  }).catch(() => close(gl)); // The pictures have them.
 
   let share = 1;
   let ratio = 1;

@@ -31,7 +31,12 @@ const moment = () => new Promise((done) => setTimeout(done, 12));
 
 /** WebGL on a canvas, or undefined where there's none, or where it would be drawn without a GPU, which is too slow to watch. */
 export function open(canvas: HTMLCanvasElement): WebGL2RenderingContext | undefined {
-  return canvas.getContext('webgl2', { alpha: true, antialias: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true }) ?? undefined;
+  try {
+    return canvas.getContext('webgl2', { alpha: true, antialias: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true }) ?? undefined;
+  } catch {
+    // Some browsers are set to refuse any canvas, and not all of them quietly.
+    return undefined;
+  }
 }
 /** Gives up a canvas: a browser allows only so many at once. */
 export const close = (gl: WebGL2RenderingContext) => gl.getExtension('WEBGL_lose_context')?.loseContext();

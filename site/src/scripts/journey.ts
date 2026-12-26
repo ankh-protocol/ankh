@@ -294,7 +294,7 @@ export function setOut(place: HTMLElement, signal: AbortSignal) {
   const raise = async () => {
     const late = setTimeout(illustrate, PATIENCE);
     signal.addEventListener('abort', () => clearTimeout(late));
-    const ankh = await castAnkh(place, signal);
+    const ankh = await castAnkh(place, signal).catch(() => undefined);
     if (signal.aborted) return;
     if (!ankh) illustrate();
     else {
@@ -316,7 +316,7 @@ export function setOut(place: HTMLElement, signal: AbortSignal) {
     await new Promise((done) => setTimeout(done, 2200));
     if (signal.aborted) return;
     void ankh.rest();
-    const told = await castKeys(place, signal);
+    const told = await castKeys(place, signal).catch(() => undefined);
     if (told && live.hero && !signal.aborted) take('keys', told);
     else if (told) close(told.gl);
   };
