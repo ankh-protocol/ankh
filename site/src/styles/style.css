@@ -67,20 +67,35 @@
 :root[data-theme='dark'] { color-scheme: dark; }
 
 /* The homepage's realms, one for each part of the site (site.ts), and the light
-   that it throws on the page under it. A small screen has only the middle of it. */
-[data-realm='desert'] { --realm: url(../art/realms/desert.webp); --glow: #c2410c; }
-[data-realm='sea'] { --realm: url(../art/realms/sea.webp); --glow: #475a86; }
-[data-realm='bloom'] { --realm: url(../art/realms/bloom.webp); --glow: #a3246b; }
-[data-realm='north'] { --realm: url(../art/realms/north.webp); --glow: #0f7a5c; }
-[data-realm='storm'] { --realm: url(../art/realms/storm.webp); --glow: #7a22c9; }
-[data-realm='cosmos'] { --realm: url(../art/realms/cosmos.webp); --glow: #3b3fc4; }
+   that it throws on the page under it. A picture hangs from the sign that it's
+   behind, by its middle, so that it's always centered there: --mid says where
+   that is in it. A small screen has one that's taller, with its middle near a corner. */
+[data-realm='desert'] { --wide: url(../art/realms/desert.webp); --tall: url(../art/realms/desert-small.webp); --glow: #c2410c; }
+[data-realm='sea'] { --wide: url(../art/realms/sea.webp); --tall: url(../art/realms/sea-small.webp); --glow: #475a86; }
+[data-realm='bloom'] { --wide: url(../art/realms/bloom.webp); --tall: url(../art/realms/bloom-small.webp); --glow: #a3246b; }
+[data-realm='north'] { --wide: url(../art/realms/north.webp); --tall: url(../art/realms/north-small.webp); --glow: #0f7a5c; }
+[data-realm='storm'] { --wide: url(../art/realms/storm.webp); --tall: url(../art/realms/storm-small.webp); --glow: #7a22c9; }
+[data-realm='cosmos'] { --wide: url(../art/realms/cosmos.webp); --tall: url(../art/realms/cosmos-small.webp); --glow: #3b3fc4; }
+:is(.title-sign > button, .pager .glyph)::after, .sign-stone::before {
+  --mid: -62% -47.9%;
+  content: '';
+  position: absolute;
+  z-index: -3;
+  left: 50%;
+  top: 50%;
+  width: var(--span);
+  aspect-ratio: 2600 / 1105;
+  translate: var(--mid);
+  background: var(--wide) center / 100% 100%;
+  pointer-events: none;
+}
+.title { --span: max(100rem, 114vw); }
+.tool .title { --span: max(104rem, 128vw); }
+.tool .title:only-child { --span: max(104rem, 128vw, 240vh); }
 @media (max-width: 860px) {
-  [data-realm='desert'] { --realm: url(../art/realms/desert-small.webp); }
-  [data-realm='sea'] { --realm: url(../art/realms/sea-small.webp); }
-  [data-realm='bloom'] { --realm: url(../art/realms/bloom-small.webp); }
-  [data-realm='north'] { --realm: url(../art/realms/north-small.webp); }
-  [data-realm='storm'] { --realm: url(../art/realms/storm-small.webp); }
-  [data-realm='cosmos'] { --realm: url(../art/realms/cosmos-small.webp); }
+  .title.title { --span: max(40rem, 120vw); }
+  .tool .title:only-child { --span: max(40rem, 120vw, 110vh); }
+  .title .title-sign > button::after { --mid: -22% -34%; aspect-ratio: 1100 / 1375; background-image: var(--tall); }
 }
 
 /* A page that takes another's place (scripts/router.ts) does it at once. */
@@ -289,7 +304,7 @@ th code { text-transform: none; letter-spacing: 0; }
 @media (scripting: none) { .toc ul ul { display: block; } .toc button { display: none; } }
 
 /* A page's title: in one of the homepage's realms, with its hieroglyph in gold
-   before a glory of light, as the ankh is there. At night the realm goes out into
+   before the middle of it, as the ankh is there. At night the realm goes out into
    the page, and by day a line of gold is its floor. */
 
 .title {
@@ -303,6 +318,7 @@ th code { text-transform: none; letter-spacing: 0; }
   min-height: 28rem;
   padding: 4rem 0 5rem;
   background: light-dark(var(--night), transparent);
+  mask: linear-gradient(to top, light-dark(#000, transparent), light-dark(#000, rgba(0, 0, 0, 0.45)) 2.4rem, #000 6rem);
   color: #e6dcf2;
   --link: #ffffff;
   --rule: #ffb8dd;
@@ -315,9 +331,8 @@ th code { text-transform: none; letter-spacing: 0; }
   z-index: -2;
   inset: 0;
   background:
-    linear-gradient(90deg, rgba(10, 4, 20, 0.88) 12%, rgba(10, 4, 20, 0.62) 42%, transparent 72%),
-    var(--realm) 76% 46% / cover;
-  mask: linear-gradient(#000 55%, light-dark(#000, transparent));
+    linear-gradient(transparent 50%, light-dark(transparent, rgba(12, 6, 25, 0.85))),
+    linear-gradient(90deg, rgba(10, 4, 20, 0.88) 12%, rgba(10, 4, 20, 0.62) 42%, transparent 72%);
 }
 .title::after { content: ''; position: absolute; inset: auto 0 0; height: 2px; background: linear-gradient(90deg, transparent, light-dark(#ffcb66, transparent) 30% 70%, transparent); }
 .title-text { grid-column: text; grid-row: 1; padding-right: 12rem; }
@@ -331,27 +346,21 @@ th code { text-transform: none; letter-spacing: 0; }
 .title code { color: #7be8d6; }
 .title .title-sign { grid-column: text; grid-row: 1; justify-self: end; display: grid; justify-items: center; align-content: center; width: 10.5rem; margin: 0; }
 .title-sign > button { position: relative; padding: 0; border: none; background: none; font: inherit; cursor: inherit; }
-/* The glory: rays that turn slowly, from behind the sign. */
+/* Its light, on enough of the dark to be read by. */
 .title-sign > button::before {
   content: '';
   position: absolute;
   z-index: -1;
   left: 50%;
   top: 50%;
-  width: 26rem;
-  height: 26rem;
-  margin: -13rem 0 0 -13rem;
-  border-radius: 50%;
+  width: 24rem;
+  height: 24rem;
+  translate: -50% -50%;
   background:
-    repeating-conic-gradient(rgba(255, 206, 120, 0.2) 0 2.5deg, transparent 2.5deg 9deg),
-    radial-gradient(closest-side, rgba(255, 170, 60, 0.22), transparent 70%),
-    radial-gradient(closest-side, rgba(10, 4, 20, 0.86) 30%, rgba(10, 4, 20, 0.5) 60%, transparent);
-  mask: radial-gradient(closest-side, #000 45%, transparent);
-  animation: glory 120s linear infinite;
+    radial-gradient(closest-side, rgba(255, 180, 80, 0.2), transparent 60%),
+    radial-gradient(closest-side, rgba(10, 4, 20, 0.8), rgba(10, 4, 20, 0.55) 45%, rgba(10, 4, 20, 0.18) 75%, transparent);
   pointer-events: none;
 }
-@keyframes glory { to { rotate: 1turn; } }
-@media (prefers-reduced-motion: reduce) { .title-sign > button::before { animation: none; } }
 .title-sign span {
   display: block;
   font: 8rem/1 Hieroglyphs;
@@ -370,7 +379,9 @@ th code { text-transform: none; letter-spacing: 0; }
 .sign-facts:popover-open { display: grid; opacity: 1; transform: none; }
 @starting-style { .sign-facts:popover-open { opacity: 0; transform: translateY(1rem); } }
 .sign-facts::backdrop { background: rgba(10, 4, 20, 0.65); }
-.sign-stone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.8rem; padding: 2rem 1rem; background: linear-gradient(rgba(10, 4, 20, 0.55), rgba(10, 4, 20, 0.55)), var(--realm) 76% 46% / cover; }
+.sign-stone { --span: 64rem; position: relative; isolation: isolate; overflow: clip; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.8rem; padding: 2rem 1rem; background: var(--night); }
+.sign-stone::after { content: ''; position: absolute; z-index: -1; inset: 0; background: rgba(10, 4, 20, 0.6); }
+.sign-stone small { position: absolute; bottom: 1.2rem; }
 .sign-text { padding: 2.2rem 2.4rem 2.3rem 2.2rem; font-size: 1.02rem; line-height: 1.6; }
 .title .sign-text strong { display: block; padding-right: 1.5rem; font: 750 1.45rem/1.25 var(--display); letter-spacing: -0.02em; text-wrap: balance; color: var(--heading); }
 .sign-text em { display: block; margin-top: 0.6rem; font-style: normal; color: var(--em); }
@@ -580,7 +591,9 @@ hr { border: none; border-top: 1px solid var(--line); margin: 2.5rem 0; }
 /* Previous / next, and the footer */
 
 .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 7rem; }
-.pager a { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 1rem; min-height: 8.5rem; padding: 1.5rem 1.6rem; border: 1px solid rgba(255, 203, 102, 0.22); border-radius: calc(var(--round) * 1.6); background: linear-gradient(rgba(10, 4, 20, 0.62), rgba(10, 4, 20, 0.62)), var(--realm) 76% 46% / cover var(--night); color: #dccfec; text-decoration: none; text-shadow: 0 0 0.9rem #0a0414; transition: border-color 0.2s, box-shadow 0.2s; }
+.pager a { --span: 64rem; position: relative; isolation: isolate; overflow: clip; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 1rem; min-height: 8.5rem; padding: 1.5rem 1.6rem; border: 1px solid rgba(255, 203, 102, 0.22); border-radius: calc(var(--round) * 1.6); background: var(--night); color: #dccfec; text-decoration: none; text-shadow: 0 0 0.9rem #0a0414; transition: border-color 0.2s, box-shadow 0.2s; }
+/* The shade between a picture and the words. */
+.pager a::before { content: ''; position: absolute; z-index: -1; inset: 0; background: rgba(10, 4, 20, 0.6); }
 .pager .glyph { grid-row: span 2; min-width: 3rem; font: 2.6rem/1.1 Hieroglyphs; text-align: center; color: #ffcb66; }
 .pager a span:not(.glyph) { align-self: end; font-size: 0.9rem; line-height: 1.4; }
 .pager a strong { align-self: start; font: 700 1.25rem/1.3 var(--display); color: #fff8ea; }
@@ -711,15 +724,15 @@ hr { border: none; border-top: 1px solid var(--line); margin: 2.5rem 0; }
   .sidebar .menu-sections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; margin: 0 0.75rem 1.4rem; }
   .sidebar .menu-sections a { display: grid; grid-template-columns: none; place-items: center; min-height: 2.75rem; border-radius: var(--round); background: var(--panel); color: var(--fg); font-family: var(--display); font-weight: 600; }
   .sidebar .menu-sections a[aria-current] { background: var(--accent-soft); color: var(--heading); box-shadow: inset 0 0 0 1px var(--accent); }
-  .title { align-content: center; min-height: 0; padding: 2.4rem 0 4rem; }
-  .title::before { background: linear-gradient(rgba(10, 4, 20, 0.2), rgba(10, 4, 20, 0.72) 45%), var(--realm) 50% 40% / cover; }
+  .title { align-content: center; min-height: 0; padding: 2.4rem 0 4.5rem; mask-image: linear-gradient(to top, light-dark(#000, transparent), #000 4.5rem); }
+  .title::before { background: linear-gradient(transparent 60%, light-dark(transparent, rgba(12, 6, 25, 0.7))), linear-gradient(rgba(10, 4, 20, 0.2), rgba(10, 4, 20, 0.72) 45%); }
   .title-text { padding-right: 0; }
   .title .title-sign { position: relative; grid-row: auto; justify-self: start; width: auto; margin: 0 0 1.2rem; }
   .title .title-text { grid-row: 2; }
   .title-sign span { font-size: 4rem; }
-  .title-sign > button::before { width: 14rem; height: 14rem; margin: -7rem 0 0 -7rem; }
+  .title-sign > button::before { width: 13rem; height: 13rem; }
   .sign-facts:popover-open { display: block; }
-  .sign-stone { padding: 1.6rem 1rem; gap: 1rem; }
+  .sign-stone { min-height: 12rem; }
   .sign-text { padding: 1.6rem 1.5rem 1.8rem; }
   .sign-close { color: #c3b4dc; }
   .sign-close:hover { color: #fff; }

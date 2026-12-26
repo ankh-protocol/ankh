@@ -101,7 +101,9 @@ read those.
 - Each part of the site is in one of the homepage's realms, given in
   `site.ts`: it's behind the titles, and lights the page under them at night.
   The pictures in `site/src/art/realms/` are of what the homepage's shaders
-  draw, so a changed realm needs a new one.
+  draw, without the sun or the light behind the ankh, so a changed realm needs
+  new ones. Each hangs from the title's sign by its own middle, which
+  `styles/style.css` says the place of.
 - Links between pages load nothing anew: `scripts/router.ts` replaces what
   differs, so nothing around it moves. A page's script starts in `onPage`
   (`scripts/page.ts`), given a selector for what it's for, and a signal to stop
@@ -133,6 +135,8 @@ read those.
   WebGL draws and those have to be made again. Try both, and a browser that
   blocks autoplay or any canvas: LibreWolf has no WebGL and plays no video by
   itself.
+- Whoever stops scrolling between two parts of the ankh is taken on to the next
+  by `site/src/scripts/settle.ts`. It must never fight a reader who goes on.
 - Each realm is a shader of its own, since a phone is ready for one in a moment
   and for all of them together in seconds.
 - The homepage must hold still under `prefers-reduced-motion`.
