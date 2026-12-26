@@ -20,6 +20,15 @@ float noise(vec2 p) {
 }
 float fbm(vec2 p) { float s = 0., a = .5; for (int i = 0; i < 4; i++) { s += a * noise(p); p = p * 2.03 + 17.; a *= .5; } return s; }
 vec3 film(vec3 c) { c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14); return pow(clamp(c, 0., 1.), vec3(1. / 2.2)); }
+/** A picture much smaller than it is, for gold to reflect: along curves, as straight lines from one of its few pixels to the next look like facets. */
+vec3 soft(sampler2D from, vec2 uv, int lod) {
+  vec2 size = vec2(textureSize(from, lod)), p = uv * size - .5, i = floor(p), f = p - i, g = 1. - f;
+  vec2 a = g * g * g / 6., d = f * f * f / 6., b = 2. / 3. - f * f * (1. - f * .5), c = 1. - a - b - d;
+  vec2 lo = a + b, hi = c + d, s = (i - .5 + b / lo) / size, t = (i + 1.5 + d / hi) / size;
+  float l = float(lod);
+  return (textureLod(from, s, l).rgb * lo.x + textureLod(from, vec2(t.x, s.y), l).rgb * hi.x) * lo.y
+    + (textureLod(from, vec2(s.x, t.y), l).rgb * lo.x + textureLod(from, t, l).rgb * hi.x) * hi.y;
+}
 /** How high the sand is heaped against the ankh's foot, so far from its middle. */
 float heap(float x) { return .050 * exp(-pow((x + .07) / .13, 2.)) + .034 * exp(-pow((x - .13) / .09, 2.)) + (fbm(vec2(x * 16., 3.)) - .47) * .012; }
 `;

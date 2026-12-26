@@ -342,7 +342,9 @@ vec3 bloom(vec2 q, float now) {
     // Each a little its own: longer or shorter, and curling.
     float own = hash(vec2(id, ring)), b = f + (own - .5) * .18 * smoothstep(.4, 1., d / size);
     float edge = size * (1. + (own - .5) * .10) * (1. - .30 * b * b - .26 * pow(abs(b), 5.) - .10 * exp(-abs(b) * 9.) * -1. - .06);
-    float t = d / edge, cover = in_(d - edge, .0015) * smoothstep(9.4, 7.6, k);
+    // Down its long sides the edge is much nearer across than it is outward, so it's as soft as a pixel there too.
+    float steep = length(vec2(1, size * (.60 * b + 1.30 * b * b * b * abs(b) + .90 * sign(b) * exp(-abs(b) * 9.)) * N / 3.14159 / max(d, .001)));
+    float t = d / edge, cover = in_((d - edge) / steep, .0015) * smoothstep(9.4, 7.6, k);
     // What's behind is in its shade.
     c *= 1. - .55 * exp(-max(d - edge, 0.) / size * 9.) * (1. - cover) * smoothstep(9.4, 7.6, k);
     if (cover <= 0.) continue;
@@ -356,7 +358,7 @@ vec3 bloom(vec2 q, float now) {
     petal *= mix(.16, 1., smoothstep(.60, .96, t));
     // Light comes through it where it's thin, and catches its lip.
     petal += end * vec3(1.2, .8, .6) * pow(clamp(t, 0., 1.), 7.) * .55;
-    petal += vec3(2.4, 1.7, 1.0) * smoothstep(.030, .0, (edge - d) / size) * .55 * (.4 + .6 * bowl);
+    petal += vec3(2.4, 1.7, 1.0) * smoothstep(max(.030, 2.5 * gPixel * steep / size), .0, (edge - d) / size) * .55 * (.4 + .6 * bowl);
     petal *= mix(1.15, .62, smoothstep(2., 8., k)) * mix(.12, 1., smoothstep(1., .78, abs(f)));
     c = mix(c, petal, cover);
   }

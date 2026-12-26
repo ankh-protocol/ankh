@@ -54,8 +54,8 @@ uniform vec2 uGround;   // where that is
 uniform float uGone;    // 1 when the ankh is drawn elsewhere
 ${LIGHT}
 ${DOOR}
-/** The city at a point of the canvas, as it's shown. */
-vec3 city(vec2 at, float lod) { return textureLod(uPlace, vec2(at.x - uPlaced.x, uPlaced.y - at.y) / uPlaced.z / vec2(1, uShape), lod).rgb; }
+/** Where in the city's picture a point of the canvas is. */
+vec2 city(vec2 at) { return vec2(at.x - uPlaced.x, uPlaced.y - at.y) / uPlaced.z / vec2(1, uShape); }
 mat2 spin(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
 vec3 scene(vec2 uv, float lod) { return light(textureLod(uScene, uv, lod).rgb); }
 
@@ -76,8 +76,8 @@ vec3 studio(vec3 r, vec2 uv) {
   c += vec3(2.1, 1.9, 1.6) * smoothstep(.52, .70, r.y + uPointer.y * .12) * smoothstep(1., .8, r.y);
   c += vec3(1.) * smoothstep(.12, .04, abs(a - 1.05)) * smoothstep(-.5, .3, r.y);
   vec2 seen = clamp(uv + r.xy * vec2(.30, .36), .03, .97);
-  vec3 round_ = scene(seen, 4.) * .32;
-  if (uCity > 0.) { vec3 k = city(seen * uSize, 5.); round_ = mix(round_, k * k * 1.1, smoothstep(.3, .9, uCity)); }
+  vec3 round_ = light(soft(uScene, seen, 4)) * .32;
+  if (uCity > 0.) { vec3 k = soft(uPlace, city(seen * uSize), 5); round_ = mix(round_, k * k * 1.1, smoothstep(.3, .9, uCity)); }
   return c * (1. - .22 * uLanded) + round_;
 }
 /** The ankh along a ray through p, and how much of the pixel it covers. */
@@ -173,7 +173,7 @@ void main() {
   c = mix(vec3(.0392, .0157, .0784), c, smoothstep(0., .14, uv.y));
   }
   if (seen > 0.) {
-    vec3 k = city(gl_FragCoord.xy, 0.);
+    vec3 k = textureLod(uPlace, city(gl_FragCoord.xy), 0.).rgb;
     // What stands on the hill has its shade there.
     vec2 foot = (gl_FragCoord.xy - uGround) * px;
     k *= 1. - .62 * uLanded * exp(-dot(foot * vec2(4.2, 15.), foot * vec2(4.2, 15.)));

@@ -65,7 +65,7 @@ float form(int n, vec3 p) {
 vec3 studio(vec3 r) {
   vec3 seen = r * uAxes;
   vec2 at = clamp(gl_FragCoord.xy / uSize + seen.xy * vec2(.30, .36), .03, .97) * uSize;
-  vec3 k = textureLod(uPlace, vec2(at.x - uPlaced.x, uPlaced.y - at.y) / uPlaced.z / vec2(1, uShape), 2.).rgb;
+  vec3 k = soft(uPlace, vec2(at.x - uPlaced.x, uPlaced.y - at.y) / uPlaced.z / vec2(1, uShape), 2);
   k *= k;
   r = normalize(mix(seen, r, uAway));
   float a = atan(r.x, r.z), lamp = a - (-.85 + uPointer.x * .4);
