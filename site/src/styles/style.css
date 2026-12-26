@@ -187,7 +187,7 @@ a:hover { text-decoration-color: currentColor; }
   letter-spacing: 0.04em;
   text-decoration: none;
 }
-.brand .ankh { height: 1.6rem; color: #e0a12c; filter: drop-shadow(0 0 0.35rem rgba(255, 190, 80, 0.45)); }
+.brand .ankh { height: 2rem; filter: drop-shadow(0 0 0.35rem rgba(255, 190, 80, 0.45)); }
 
 .sections { display: flex; gap: 0.2rem; margin: 0 auto 0 1.2rem; font-family: var(--display); }
 .sections a { position: relative; padding: 0.35rem 0.75rem; color: var(--fg-soft); font-weight: 600; text-decoration: none; }
@@ -602,7 +602,7 @@ hr { border: none; border-top: 1px solid var(--line); margin: 2.5rem 0; }
 .pager a:hover { border-color: #ffcb66; box-shadow: 0 0 1.6rem -0.2rem rgba(255, 180, 80, 0.45); }
 
 .footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1rem; margin-top: 3.5rem; font-size: 0.88rem; color: var(--muted); }
-.footer .ankh { margin-right: 0.15rem; vertical-align: -0.12em; color: var(--red); }
+.footer .ankh { margin-right: 0.15rem; vertical-align: -0.2em; height: 1.25em; }
 .footer code { color: inherit; }
 
 /* Search: the box in the top bar, and its results below it. */

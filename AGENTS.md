@@ -144,6 +144,8 @@ read those.
   WebGL draws and those have to be made again. Try both, and a browser that
   blocks autoplay or any canvas: LibreWolf has no WebGL and plays no video by
   itself.
+- The logo and the site's icon are that ankh, small: an SVG that `site/src/art/logo.ts`
+  draws from the measures in `ankh.ts`, so a change to those changes it too.
 - The homepage is told in scenes, listed at `settle(` in `journey.ts`, each about
   a window and a half from the next. Whoever stops between two is taken on to the
   next by `site/src/scripts/settle.ts`, which must never fight a reader who goes

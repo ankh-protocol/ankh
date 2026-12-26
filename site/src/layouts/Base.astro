@@ -8,7 +8,8 @@ import { ClientRouter } from 'astro:transitions';
 import flareUrl from '@fontsource-variable/commissioner/files/commissioner-latin-full-normal.woff2?url';
 import monoUrl from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url';
 import roundUrl from '@fontsource-variable/quicksand/files/quicksand-latin-wght-normal.woff2?url';
-import { ANKH, ICONS } from '../icons';
+import { LOGO } from '../art/logo';
+import { ICONS } from '../icons';
 import { DESCRIPTION, NAME, sectionOf, SECTIONS, TITLE } from '../site';
 import '../styles/style.css';
 
@@ -70,7 +71,7 @@ const fonts = [
     <input type="checkbox" id="menu-toggle" hidden />
     <header class="topbar">
       <label for="menu-toggle" class="icon-button menu-button" aria-label="Menu" set:html={ICONS.menu} />
-      <a class="brand" href="/" aria-label={TITLE}><Fragment set:html={ANKH} /><span>{NAME}</span></a>
+      <a class="brand" href="/" aria-label={TITLE}><Fragment set:html={LOGO} /><span>{NAME}</span></a>
       <nav class="sections" aria-label="Sections">
         {SECTIONS.map((s) => <a href={s.href} aria-current={s === here ? 'true' : undefined}>{s.name}</a>)}
       </nav>

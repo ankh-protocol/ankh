@@ -7,7 +7,7 @@ import type { MarkdownHeading } from 'astro';
 import Pager from '../components/Pager.astro';
 import Sidebar from '../components/Sidebar.astro';
 import Toc from '../components/Toc.astro';
-import { ANKH } from '../icons';
+import { LOGO } from '../art/logo';
 import { type Page, realmOf, sources, STATUS, tipsOf, TITLE } from '../site';
 import Base from './Base.astro';
 import '../styles/preview.css';
@@ -47,7 +47,7 @@ const at = html.indexOf('</header>') + '</header>'.length;
         </article>
         <Pager page={page} />
         <footer class="footer">
-          <span><Fragment set:html={ANKH} /> {TITLE} · {STATUS}</span>
+          <span><Fragment set:html={LOGO} /> {TITLE} · {STATUS}</span>
           <span>Source: {sources(page).map((s, i) => <>{i > 0 && ', '}<code>{s}</code></>)}</span>
         </footer>
       </div>
