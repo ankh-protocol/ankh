@@ -1,10 +1,11 @@
 ---
-// Links to the pages before and after this one in reading order.
+// Links to the pages before and after this one in reading order, each a look into
+// the realm that it's in.
 
 import { getCollection } from 'astro:content';
 import { SIGNS } from '../glyphs';
 import { ink } from '../ink';
-import { chapter, type Page, pages } from '../site';
+import { chapter, type Page, pages, realmOf } from '../site';
 
 interface Props {
   page: Page;
@@ -22,7 +23,7 @@ const links = [
   {
     links.map(({ page, rel, label }) =>
       page ? (
-        <a class={rel} href={page.path} rel={rel}>
+        <a class={rel} href={page.path} rel={rel} data-realm={realmOf(page)}>
           <span class="glyph" style={ink(page.sign)} aria-hidden="true">{SIGNS[page.sign][0]}</span>
           <span>{label}</span>
           <strong>{chapter(titles.get(page.path) ?? page.src)[1]}</strong>

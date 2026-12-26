@@ -8,7 +8,7 @@ import Pager from '../components/Pager.astro';
 import Sidebar from '../components/Sidebar.astro';
 import Toc from '../components/Toc.astro';
 import { ANKH } from '../icons';
-import { type Page, sources, STATUS, tipsOf, TITLE } from '../site';
+import { type Page, realmOf, sources, STATUS, tipsOf, TITLE } from '../site';
 import Base from './Base.astro';
 import '../styles/preview.css';
 import '../styles/sim.css';
@@ -39,7 +39,7 @@ const at = html.indexOf('</header>') + '</header>'.length;
         if (link && link.offsetTop + link.offsetHeight > list.clientHeight - 24) list.scrollTop = link.offsetTop - list.clientHeight / 2;
       }
     </script>
-    <main>
+    <main data-realm={realmOf(page)}>
       <Fragment set:html={html.slice(0, at)} />
       <div class="text">
         <article data-tips={tipsOf(page)}>

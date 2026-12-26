@@ -1,10 +1,10 @@
 /* What a kind's example looks like to whoever uses it (explain/preview.ts):
    a card on a stage, above the record it's drawn from. */
 
-.preview { margin: 2rem 0 0; padding: 1.8rem 1.6rem; background: var(--panel); }
-.preview + .code { margin-top: 0; }
+.preview { margin: 2rem 0 0; padding: 1.8rem 1.6rem; border-radius: var(--round) var(--round) 0 0; background: var(--panel); }
+.preview + .code { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
 
-.pv-card { display: flow-root; max-width: 34rem; margin: 0 auto; padding: 1.4rem 1.5rem; background: var(--surface); color: var(--fg); box-shadow: var(--shadow); font-size: 1rem; line-height: 1.55; }
+.pv-card { display: flow-root; max-width: 34rem; margin: 0 auto; padding: 1.4rem 1.5rem; border-radius: var(--round); background: var(--surface); color: var(--fg); box-shadow: var(--shadow); font-size: 1rem; line-height: 1.55; }
 .pv-card > * + * { margin-top: 0.9rem; }
 .pv-card strong { color: inherit; font-weight: 650; }
 

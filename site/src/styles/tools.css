@@ -50,3 +50,6 @@
   .tool-list a { grid-template-columns: 4rem minmax(0, 1fr); }
   .tool-list a > span { grid-row: span 2; font-size: 2.8rem; }
 }
+
+/* A short page's title keeps its height, unless it's all there is. */
+.tool main:has(> :nth-child(2)) { align-content: start; }

@@ -25,9 +25,14 @@ export interface Page {
   adds?: 'examples' | 'stone';
 }
 
+/** The homepage's realms (scripts/realms.ts). A page has one of them behind its title: styles/style.css has the pictures. */
+export type Realm = 'desert' | 'sea' | 'bloom' | 'north' | 'storm' | 'cosmos';
+
 /** A heading in the sidebar, of a part of a section. */
 export interface Part {
   part: string;
+  /** The realm that its pages are in, if not the section's. */
+  realm?: Realm;
 }
 
 /** A section of the site, as the top bar and the homepage list them. */
@@ -36,6 +41,7 @@ export interface Section {
   title: string;
   href: string;
   sign: SignName;
+  realm: Realm;
   /** What it's for, in a line. */
   about: string;
   /** Its pages from the repository's Markdown, in reading order. The tools have none: tools.ts lists them. */
@@ -51,6 +57,7 @@ export const SECTIONS: Section[] = [
     title: 'Specification',
     href: '/spec/',
     sign: 'Y1',
+    realm: 'desert',
     about: 'The protocol itself: what every client, relay and signer has in common.',
     contents: [
       { src: 'README.md', path: '/spec/', sign: 'S34', nav: 'Overview' },
@@ -69,7 +76,7 @@ export const SECTIONS: Section[] = [
       spec('12-signers', 'D46'),
       spec('13-encoding', 'V1'),
       spec('14-push', 'Y8'),
-      { part: 'Reference' },
+      { part: 'Reference', realm: 'north' },
       { src: 'docs/index.md', path: '/spec/names/', sign: 'V10' },
       { src: 'docs/rationale.md', path: '/spec/rationale/', sign: 'F34' },
       { src: 'ref/vectors/README.md', path: '/spec/vectors/', sign: 'D36' },
@@ -82,6 +89,7 @@ export const SECTIONS: Section[] = [
     title: 'Kinds',
     href: '/kinds/',
     sign: 'Y3',
+    realm: 'bloom',
     about: 'What people make with it: posts, reactions, private rooms, websites. Anyone can add more.',
     contents: [
       { src: 'kinds/README.md', path: '/kinds/', sign: 'Y3', adds: 'examples' },
@@ -97,7 +105,7 @@ export const SECTIONS: Section[] = [
       kind('repost', 'W24'),
       kind('payment-methods', 'S12'),
       kind('feeds', 'N35A'),
-      { part: 'Private' },
+      { part: 'Private', realm: 'storm' },
       kind('wrap', 'Q5'),
       kind('room', 'O1'),
       kind('room-record', 'Y1'),
@@ -116,6 +124,7 @@ export const SECTIONS: Section[] = [
     title: 'Guides',
     href: '/guides/walkthrough/',
     sign: 'P3',
+    realm: 'sea',
     about: 'One post followed from definition to deletion, and Ankh in the words of Nostr.',
     contents: [
       { src: 'docs/walkthrough.md', path: '/guides/walkthrough/', sign: 'P3' },
@@ -127,6 +136,7 @@ export const SECTIONS: Section[] = [
     title: 'Tools',
     href: '/tools/',
     sign: 'D46',
+    realm: 'cosmos',
     about: 'Make keys, sign a post, break it, and check anything, all in your browser.',
     contents: [],
   },
@@ -138,6 +148,13 @@ export const pages = SECTIONS.flatMap(pagesOf);
 
 /** The section a path is in, if any. */
 export const sectionOf = (path: string) => SECTIONS.find((s) => path.startsWith(`/${s.href.split('/')[1]}/`));
+
+/** The realm that a page is in: its part's, or its section's. */
+export function realmOf(page: Page): Realm {
+  const { contents, realm } = sectionOf(page.path)!;
+  const at = contents.findIndex((p) => 'path' in p && p.path === page.path);
+  return contents.slice(0, at).findLast((p) => 'part' in p)?.realm ?? realm;
+}
 
 /** The files a page is made from, as its footer names them. */
 export const sources = (page: Page) =>

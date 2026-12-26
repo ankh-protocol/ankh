@@ -98,6 +98,10 @@ read those.
 - A tool is an entry in `site/src/tools.ts` and a body, `site/src/tools/<slug>.astro`.
   It calls `ref/`'s own code through `scripts/ref.worker.ts`, never a copy of
   a rule.
+- Each part of the site is in one of the homepage's realms, given in
+  `site.ts`: it's behind the titles, and lights the page under them at night.
+  The pictures in `site/src/art/realms/` are of what the homepage's shaders
+  draw, so a changed realm needs a new one.
 - Links between pages load nothing anew: `scripts/router.ts` replaces what
   differs, so nothing around it moves. A page's script starts in `onPage`
   (`scripts/page.ts`), given a selector for what it's for, and a signal to stop
