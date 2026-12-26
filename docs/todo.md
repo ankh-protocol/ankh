@@ -160,10 +160,62 @@ A community that trusts its relays is a space already
 ### Syncing relays
 
 What a relay stored since some time is a query, by `meta.seq`
-([06 §10](../spec/06-queries.md#10-subscriptions)), but it leaves out records
-with readers and in spaces, and versions the relay no longer keeps. Is that
-enough, or is a way to compare two sets needed too, as
-[NIP-77](https://github.com/nostr-protocol/nips/blob/master/77.md) has?
+([06 §10](../spec/06-queries.md#10-subscriptions)). It leaves out records
+with readers and in spaces, and versions the relay no longer keeps. It also
+can't show a relay that it lacks something older than the last `meta.seq` it
+read. For that, two sets have to be compared, as
+[NIP-77](https://github.com/nostr-protocol/nips/blob/master/77.md) does.
+
+**Measured**: what one pull costs a relay, between two stores that share
+10,000 records, 1,000 of them stored since the last pull. Each also has as many
+of its own as the other lacks, as when both are live. KB are of queries and
+answers, with answers over 1 KB compressed, and no headers. Run
+`npm run measure:sync` in `ref/` for requests too.
+
+| Missing from the relay | Feed by `meta.seq` | 16 buckets by hash | Ranges of time |
+| --- | --- | --- | --- |
+| Nothing | 1,000 ids, 46 KB | 0 ids, 0.9 KB | 0 ids, 1.0 KB |
+| 1, since the last pull | 1,001 ids, 46 KB | 1,226 ids, 44 KB | 79 ids, 6.4 KB |
+| 10, since the last pull | 1,010 ids, 47 KB | 7,521 ids, 264 KB | 550 ids, 27 KB |
+| 100, since the last pull | 1,100 ids, 50 KB | 10,100 ids, 353 KB | 1,092 ids, 50 KB |
+| 1, from before it | not found | 1,250 ids, 45 KB | 80 ids, 6.5 KB |
+| 10, from before it | not found | 6,331 ids, 222 KB | 666 ids, 42 KB |
+| 100, from before it | not found | 10,100 ids, 353 KB | 5,384 ids, 246 KB |
+
+Buckets by hash are out: new records land in all of them, so with 100 missing
+none match. Ranges differ only where something is missing. They took 3 rounds of
+requests in every case where something was.
+
+**The proposal** is one member more in a count
+([06 §11](../spec/06-queries.md#11-counts)), `split`, and no new endpoint:
+
+- The relay divides what the query matches by `updated`, which in a filter is a
+  regular record's `published`, into at most that many ranges of about as many
+  records. For each it answers where the range starts, its count and a fingerprint: the CID of
+  the canonical form of an array of its ids, sorted.
+- Whoever asked compares each with what they have in the same range. Where
+  they differ, they ask for a split of that range, or, once it has 100 records or
+  fewer, query for its ids. Then they fetch what they lack and publish it to
+  themselves: key records first, then deletions, then the rest.
+- Each request is a query of its own. The relay keeps nothing between them, and
+  the one asking says nothing of what it has but which ranges it asks about.
+- It takes any query a count takes, so one author, one kind, or all of it.
+- It compares `"current"` versions. With `"all"`, two relays that keep
+  different old versions would never match, but it does find versions that were
+  overwritten.
+- A record that the relay asking refuses, such as one it had deleted, would
+  differ on every pull. It has to remember those, and count them as its own.
+
+Open:
+
+- **What it costs the relay answering.** The first split reads every id it
+  matches. A sum of the ids' hashes could be kept in an index and wouldn't need
+  that, but it's easier to forge than a hash of them all, and a forged one hides
+  what's missing.
+- **Backdated records.** `updated` is the author's to choose, so someone can
+  spread records over old ranges, and each makes a relay list up to 100 ids.
+- **Spaces and readers.** Records in spaces, and those with readers, still need
+  someone who may read them.
 
 ### The URI scheme
 
