@@ -1071,6 +1071,33 @@ and NIP-98 for the rest.
 - Signers and limited keys go by `url`: leave to sign any `auth` record is
   leave to sign in everywhere.
 
+**A token can be for some operations only**
+([07 §8](../spec/07-authentication.md#8-operations)).
+
+- A token is a bearer's. An app that only reads shouldn't have to hold one
+  that can publish, nor one that uploads an album one that can delete it.
+- Between a token for everything and one for a single request there was
+  nothing: the first allows too much, and the second takes a signature for
+  each file.
+- It's in the first version for `request`'s reason. A service that didn't
+  check it would take a narrow token as a wide one.
+- Signers and limited keys can go by it, as they do by `url`, so a stolen key
+  may be good for queries alone.
+- Operations are named by kinds, as records' types are: no registry, and
+  anyone can add some. A relay's are in the protocol, and Blossom's aren't, as
+  anyone could have named them.
+- A service that names none refuses a token that lists some, so a client
+  learns that it isn't limited there, rather than thinking it is.
+
+Rejected:
+
+- Plain names, as `blossom-upload`. They're shorter, but a client could write
+  anything there, for a signer to show as if it knew it. A CID is known or not.
+- Letting an empty list mean everything, or nothing. One is a trap, and the
+  other of no use.
+- Methods and paths. They'd need patterns, and a signer couldn't say in words
+  what they allow.
+
 **A service can take key records itself, and never ask a relay**
 ([07 §3.1](../spec/07-authentication.md#31-key-records)).
 

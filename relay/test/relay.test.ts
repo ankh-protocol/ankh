@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import * as zlib from 'node:zlib';
-import { authHeader, readInfo, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, KEY_KIND, kindOf, MEDIA_TYPES, MEMBER_KIND, ROOM_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, SPACE_KIND, PROTOCOL_DEFINITIONS, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
+import { authHeader, readInfo, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, KEY_KIND, kindOf, MEDIA_TYPES, MEMBER_KIND, ROOM_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, RELAY_OPERATIONS, SPACE_KIND, PROTOCOL_DEFINITIONS, utf8, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
 import { at, K, makeIdentity, record, T0, testKinds, text, type TestIdentity, reacting } from '../../ref/test/helpers.ts';
 import { assertAnswer } from '../../ref/test/openapi.ts';
 import { createRelay, type Relay } from '../src/server.ts';
@@ -336,6 +336,39 @@ test('an auth record bound to a request authenticates that one alone, its body i
     assert.equal((await r.query({ where: { author: kim.identity, kind: K.statement } })).body.records.length, 0, 'nothing was published');
     assert.equal((await r.call('/records', { method: 'POST', body, headers: once })).status, 201);
     assert.equal((await r.call('/records', { method: 'POST', body: swapped, headers: once })).status, 401);
+  } finally {
+    await r.close();
+  }
+});
+
+test('an auth record that lists operations is for those endpoints alone, from the cache too (07 §8.1)', async () => {
+  const r = await start({ people: [kim] });
+  try {
+    const where = { kind: K.statement };
+    const body = JSON.stringify(publishRequest(post(kim, 'scoped'), testKinds));
+    const calls = {
+      publish: (headers: Record<string, string>) => r.call('/records', { method: 'POST', body, headers }),
+      query: (headers: Record<string, string>) => r.call(queryTarget('/query', { where }), { headers }),
+      count: (headers: Record<string, string>) => r.call(queryTarget('/count', { where }), { headers }),
+      push: (headers: Record<string, string>) => r.call('/push', { headers }),
+    };
+    const names = Object.keys(calls) as (keyof typeof calls)[];
+    for (const allowed of names) {
+      const headers = { Authorization: authHeader(createAuth({ author: kim.identity, signer: kim.signing(0), url: r.url, now: NOW, kinds: [RELAY_OPERATIONS[allowed]] })) };
+      const refused = async () => {
+        for (const name of names.filter((n) => n !== allowed)) {
+          const other = await calls[name](headers);
+          assert.equal(other.status, 403, `${name} with a token for ${allowed}`);
+          assert.equal(other.body.error, 'restricted');
+        }
+      };
+      await refused();
+      assert.ok((await calls[allowed](headers)).status < 300, allowed);
+      await refused();
+      const stream = await fetch(r.url + queryTarget('/query', { where }), { headers: { ...headers, Accept: 'text/event-stream' } });
+      assert.equal(stream.status, allowed === 'query' ? 200 : 403, `a stream with a token for ${allowed}`);
+      await stream.body!.cancel();
+    }
   } finally {
     await r.close();
   }

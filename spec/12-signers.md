@@ -75,16 +75,19 @@ needs**, in `definitions`, an array, in any order:
 
 | Method | `definitions` MUST hold those of |
 | --- | --- |
-| `connect` | every kind that `permissions` name by its CID (§3) |
+| `connect` | every kind that is the `kind` of one of `permissions`, by its CID (§3) |
 | `sign` | the kinds that publishing the record takes ([05 §2](05-relays.md#2-publishing-records)): its own, and that of every address it deletes |
 | `decrypt` | the record's kind; and what each record the client is ready to find sealed in it takes, as for `sign` |
-| `issue` | every kind that `allow`'s filters name |
+| `issue` | every kind that `allow`'s filters name in `kind` |
 
 - If one is missing, the signer MUST refuse the request as `invalid`, without
   asking, even if it has that definition. So a request that lacks one fails with
   every signer, not only with those that don't know the kind. What is sealed
   in a record is the exception (§2.8).
 - **A signer never fetches a definition**, and uses only those in the request.
+- The kinds of operations ([07 §8](07-authentication.md#8-operations)) need
+  none, whether in a record, a permission or a filter. A signer knows an
+  operation, or says that it doesn't (§2.5).
 - Also `invalid`: one given twice, an invalid one
   ([02 §8.2](02-definitions.md#82-a-definition)), or, except in `decrypt`, one
   the request doesn't need.
@@ -160,10 +163,17 @@ key record is on the identity's homes ([09](09-homes.md)).
 
 **Scope:** a definition's `scope` has the paths to what matters most in its
 records, body fields or the slot ([02 §3.13](02-definitions.md#313-scope)):
-`auth`'s is `body.url` ([07 §1](07-authentication.md#1-the-auth-record)). The signer
+`auth`'s are `body.url` and `body.kinds`
+([07 §1](07-authentication.md#1-the-auth-record)). The signer
 asks in terms of the values there, and permissions can be narrowed to them
-(§3). For an `auth` record with `request`
-([07 §4](07-authentication.md#4-one-request)), it SHOULD show that too.
+(§3). For an `auth` record:
+
+- It says which operations it's for
+  ([07 §8](07-authentication.md#8-operations)): "Allow Photos to upload files
+  to cdn.example.com?" It MUST say so when there's one it doesn't know, and,
+  without `kinds`, that it's for everything there.
+- With `request` ([07 §4](07-authentication.md#4-one-request)), it SHOULD show
+  that too.
 
 **Deletions.** When a record deletes others
 ([04 §5](04-versions.md#5-deletion)), whatever its kind's name, the signer
@@ -358,6 +368,7 @@ revocations made elsewhere.
 | --- | --- |
 | `{ "method": "sign", "kind": "<post>" }` | `sign`, that kind |
 | `{ "method": "sign", "kind": "<auth>", "body": { "url": "https://relay.example.com" } }` | `sign`, that kind, these scope values |
+| `{ "method": "sign", "kind": "<auth>", "body": { "url": "https://cdn.example.com", "kinds": ["<blossom-upload>"] } }` | the same, for uploads alone |
 | `{ "method": "sign", "kind": "<settings>", "slot": "chess" }` | `sign`, that kind, only at this slot, if in its scope |
 | `{ "method": "sign", "kind": "<post>", "space": "ankh:…" }` | `sign`, that kind, that space ([10](10-spaces.md)) |
 | `{ "method": "decrypt", "kind": "<example-notes>" }` | `decrypt`, that kind, in any space or none, sealed or not |
@@ -374,7 +385,9 @@ revocations made elsewhere.
   with `key` `root` (§2.5); `issue`, `revoke`, `connect`,
   `disconnect`; unknown methods; non-objects; duplicates; entries past 100; unknown members.
 - **`slot`** and **`body`** hold values for paths in the kind's `scope`, of the
-  right types, or the entry is dropped. Without them, every value is allowed.
+  right types, or the entry is dropped. A path they leave out may have any
+  value, or none. An array must be the same whole, in order: an entry for
+  uploads doesn't allow a record that adds deleting, or has no `kinds`.
 - **`space`**: absent means outside spaces only; a space address
   ([10 §1](10-spaces.md#1-the-space-record)), that space; `true`, any space;
   anything else drops the entry.
@@ -382,7 +395,8 @@ revocations made elsewhere.
   would let the client sign in anywhere as the user
   ([07 §6](07-authentication.md#6-signing-in-anywhere)). A signer MUST NOT offer
   that either.
-- A rule for one scope value overrides the rule for the kind.
+- Of the rules that match a record, the one with the most scope values
+  overrides the others, and of two with as many, the one that refuses.
 - **`decrypt`** needs a `kind` with an `encrypted` field, or one that `sealed`
   fields hold ([11 §2.1](11-encryption.md#21-sealed-fields)), or the entry is
   dropped. So `room`, not `wrap`: a client that reads conversations doesn't get
@@ -527,6 +541,8 @@ on relays that only the two sides can read
 - Dialog right after a user action; otherwise a notification.
 - Offer Allow once / Always / Don't allow, revocable.
 - Start a scoped kind without `body` off, and a kind with `deletes`.
+- For `auth` without `kinds`, say that it allows everything there, when
+  connecting too.
 - Show the kind's name, body, and any far-off time.
 
 ## 10. Security considerations

@@ -446,7 +446,7 @@ const DRAWINGS: Record<string, Drawing> = {
   auth: {
     caption: 'As a signer might show it',
     draw: (v) => [
-      div('pv-head', 'Sign in to', v.part('body/url', h('strong', host(v.text('body/url'))), { className: 'pv-title' })),
+      div('pv-head', 'Sign in to', v.part('body/url', h('strong', host(v.text('body/url'))), { className: 'pv-title' }), 'for everything there'),
       div('pv-facts', fact('As', v.person('author')), fact('With the key', v.plain('key')), fact('Good', v.when('published', moment, 'from '), v.when('expires', time, 'to '))),
     ],
   },

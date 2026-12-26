@@ -203,6 +203,15 @@
               "type": "url",
               "max": 2048
             },
+            "kinds": {
+              "type": "array",
+              "of": {
+                "type": "cid"
+              },
+              "min": 1,
+              "max": 32,
+              "unique": true
+            },
             "request": {
               "type": "object",
               "fields": {
@@ -230,10 +239,11 @@
           ]
         },
         "scope": [
-          "body.url"
+          "body.url",
+          "body.kinds"
         ]
       },
-      "id": "bafkreigajx7wow6ml5yhvoflkdngzhykrrisenvyulgjewzihcfn57dj44",
+      "id": "bafkreidzo6alhfwik5whyq4c6ljclt5okltcjf75pcdyxuojodcwe7niha",
       "indexes": {}
     },
     {
@@ -6113,7 +6123,7 @@
       "reason": "definition.body.requiredAny[0]: must have at least 2 elements"
     },
     {
-      "name": "scope naming a field that isn't a string or a url",
+      "name": "scope naming a field that isn't a string, a url or an array",
       "definition": {
         "name": "example",
         "storage": "regular",
@@ -6129,7 +6139,29 @@
           "body.n"
         ]
       },
-      "reason": "definition.scope: body.n is neither slot nor body. and a field of type string or url"
+      "reason": "definition.scope: body.n is neither slot nor body. and a field of type string or url, or an array of cid"
+    },
+    {
+      "name": "scope naming an array of strings",
+      "definition": {
+        "name": "example",
+        "storage": "regular",
+        "body": {
+          "type": "object",
+          "fields": {
+            "a": {
+              "type": "array",
+              "of": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "scope": [
+          "body.a"
+        ]
+      },
+      "reason": "definition.scope: body.a is neither slot nor body. and a field of type string or url, or an array of cid"
     },
     {
       "name": "scope naming a field without body.",
@@ -6148,7 +6180,7 @@
           "relay"
         ]
       },
-      "reason": "definition.scope: relay is neither slot nor body. and a field of type string or url"
+      "reason": "definition.scope: relay is neither slot nor body. and a field of type string or url, or an array of cid"
     },
     {
       "name": "scope naming the slot in a regular kind",

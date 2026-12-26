@@ -2,8 +2,8 @@
 
 Any HTTP service can know who a request is from, by a signed
 record in its `Authorization` header. The record names the service, lasts at
-most 10 minutes, and may be bound to one request. Relays use it (§7), and so
-can any website or API.
+most 10 minutes, and may be for some operations only (§8), or bound to one
+request (§4). Relays use it (§7), and so can any website or API.
 
 ```http
 GET /account HTTP/1.1
@@ -18,7 +18,7 @@ minutes:
 
 ```json record
 {
-  "id": "bafkreidng…dsj4",
+  "id": "bafkreihg6…rcs4",
   "author": "did:key:uoCQVf6g…tppw",
   "key": "bafkreig3y…3ekm",
   "kind": "<auth>",
@@ -36,6 +36,7 @@ Its `body` has:
 | Field | Required | Meaning |
 | --- | --- | --- |
 | `url` | yes | The service's base URL, in the form of [05 §1.1](05-relays.md#11-relay-urls) |
+| `kinds` | no | The operations it's for, up to 32, each by its kind (§8). Absent: all |
 | `request` | no | The one request it's for (§4). Absent: any to the service |
 
 Its definition:
@@ -52,6 +53,7 @@ Its definition:
     "type": "object",
     "fields": {
       "url": { "type": "url", "max": 2048 },
+      "kinds": { "type": "array", "of": { "type": "cid" }, "min": 1, "max": 32, "unique": true },
       "request": {
         "type": "object",
         "fields": {
@@ -64,7 +66,7 @@ Its definition:
     },
     "required": ["url"]
   },
-  "scope": ["body.url"]
+  "scope": ["body.url", "body.kinds"]
 }
 ```
 
@@ -106,6 +108,7 @@ The service MUST refuse a token unless:
 5. `published` is at most 10 minutes from now, and `expires` is still to
    come.
 6. If it has `request`, that is this request (§4).
+7. If it has `kinds`, what the request does is among them (§8).
 
 The request is then from the record's `author`. What they may do is the
 service's to say.
@@ -113,7 +116,7 @@ service's to say.
 - Unless the service asks for `request`, a client SHOULD use one token for
   many requests, until near its expiry.
 - A service MAY remember a token it has checked until it expires, and check
-  only 4 to 6 again. Revocations then take effect as late as that.
+  only 4 to 7 again. Revocations then take effect as late as that.
 - A service MAY give its own session in exchange for a token.
 
 ### 3.1 Key records
@@ -214,7 +217,8 @@ WWW-Authenticate: Ankh url="https://api.example.com", keys="https://api.example.
   key record than it sent there.
 - Clients ignore parameters they don't know, and refuse a `bind` they don't
   know.
-- An identity that isn't allowed what it asks gets `403`.
+- An identity that isn't allowed what it asks gets `403`, and so does a token
+  whose `kinds` don't have it (§8).
 - If `keys` is a relay that the service can't reach, `503`.
 - Relays answer in their own way (§7).
 
@@ -232,6 +236,7 @@ WWW-Authenticate: Ankh url="https://api.example.com", keys="https://api.example.
 - A limited key's filter that takes in `auth` SHOULD have a condition on
   `body.url` ([03 §4.1](03-keys.md#41-limited-keys)). Without one, the key
   signs in everywhere.
+- Both can be narrowed further, to some of a service's operations (§8).
 
 ## 7. Relays
 
@@ -260,7 +265,58 @@ relay's URL, and publishes its key record there.
 | Auth needed, or checks fail | `401 auth-required` |
 | No key record for it | `key-missing` |
 | Identity not let in ([08 §1](08-policy.md#1-relay-information)) | `403 restricted` |
+| The token is for other operations (§8.1) | `403 restricted` |
 | Identity must meet a challenge | `403 challenge-required` ([08 §2](08-policy.md#2-challenges)) |
 
 Subscriptions are authenticated at opening. A relay MUST end one with
 `closed` and `auth-required` when its token expires.
+
+## 8. Operations
+
+With `kinds`, a token is good for some of what a service does, and nothing
+else. An app that uploads files can hold one that doesn't delete them:
+
+```json auth.body
+{
+  "url": "https://cdn.example.com",
+  "kinds": ["<blossom-upload>"]
+}
+```
+
+**An operation is named by a kind**, as records' types are, so anyone can add
+one. No record is ever made of it. Its definition is this, with its own
+`name`, which SHOULD begin with the sort of service it's for, as the same name
+is the same operation everywhere:
+
+```json definition
+{
+  "name": "relay-query",
+  "storage": "regular",
+  "body": { "type": "object", "fields": {} }
+}
+```
+
+- **A service that takes tokens MUST check `kinds` when it's there**, on every
+  one. If what the request does isn't in it, the service MUST refuse with
+  `403`. So one that names no operations refuses every token with `kinds`.
+- The service goes by what the request does, never by a name the client gives.
+  If it does several of its operations, all must be in `kinds`, or none is
+  done.
+- Kinds the service doesn't know allow nothing, and aren't an error.
+- **Without `kinds`, a token is for everything** the service lets its author
+  do. Clients SHOULD list the operations they need, if the service names any.
+- `kinds` and `request` may be together, and then both must hold.
+
+A service says in its own documentation which operations it names.
+
+### 8.1 A relay's
+
+| Operation | Requests ([05 §1.2](05-relays.md#12-endpoints)) |
+| --- | --- |
+| `relay-publish` | `POST /records` |
+| `relay-query` | `/query`, streams too |
+| `relay-count` | `/count` |
+| `relay-push` | `/push` and `/push/<id>`, by any method |
+
+Other requests to a relay need no token, and it ignores one sent with them.
+The kinds of these are in the [test vectors](../ref/vectors/auth.json).

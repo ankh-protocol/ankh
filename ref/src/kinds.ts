@@ -246,6 +246,7 @@ export const AUTH_DEFINITION: Definition = {
     type: 'object',
     fields: {
       url: { type: 'url', max: 2048 },
+      kinds: { type: 'array', of: { type: 'cid' }, min: 1, max: 32, unique: true },
       request: {
         type: 'object',
         fields: {
@@ -258,7 +259,7 @@ export const AUTH_DEFINITION: Definition = {
     },
     required: ['url'],
   },
-  scope: ['body.url'],
+  scope: ['body.url', 'body.kinds'],
 };
 
 /** kinds/media.md: the most bytes of a picture in a feed, and of one always shown small. */
@@ -1587,7 +1588,8 @@ export function checkDefinition(x: unknown): IndexMap {
   for (const p of d.scope ?? []) {
     if (p === 'slot' && d.slot === undefined) fail('invalid', 'definition.scope: a regular kind has no slot');
     const t = p === 'slot' || p.startsWith('body.') ? typeAt(d, p) : undefined;
-    if (t === undefined || (p !== 'slot' && t.type !== 'string' && t.type !== 'url')) fail('invalid', `definition.scope: ${p} is neither slot nor body. and a field of type string or url`);
+    const narrows = t !== undefined && (p === 'slot' || t.type === 'string' || t.type === 'url' || (t.type === 'array' && t.of?.type === 'cid'));
+    if (!narrows) fail('invalid', `definition.scope: ${p} is neither slot nor body. and a field of type string or url, or an array of cid`);
   }
   if (canDelete(d)) {
     // What a record deleted stays deleted: it is never edited, deleted, expired, dropped or hidden, and someone made it (02 §6.3).

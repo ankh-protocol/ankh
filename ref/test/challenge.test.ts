@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { authHeader, checkAuth, createAuth } from '../src/auth.ts';
+import { authHeader, checkAuth, createAuth, RELAY_OPERATIONS } from '../src/auth.ts';
 import { Gatekeeper, type Challenge } from '../src/challenge.ts';
 import { errorResponse, publishResponse, wantsStatus } from '../src/http.ts';
 import { AUTH_KIND, DELETION_KIND, HOMES_KIND, KEY_KIND } from '../src/kinds.ts';
@@ -36,11 +36,11 @@ test('the auth record\'s work is the request\'s: too little gets a work challeng
   const now = T0 + 1_000_000;
   const s = storeWith(() => now, [ida], { auth: { work: 8 } });
   const lazy = cheapAuth(ida, now, 8);
-  const r = checkAuth(authHeader(lazy), s, RELAY, LINE);
+  const r = checkAuth(authHeader(lazy), s, RELAY, LINE, RELAY_OPERATIONS.query);
   assert.deepEqual(r, { ok: false, code: 'challenge-required', challenges: [{ type: 'work', id: lazy.id, bits: 8 }], message: 'this relay asks for 8 bits of work' });
   const done = createAuth({ author: ida.identity, signer: ida.signing(0), url: RELAY, now, work: 8 });
   assert.ok(workOf(done.id) >= 8);
-  assert.deepEqual(checkAuth(authHeader(done), s, RELAY, LINE), { ok: true, author: ida.identity, record: done });
+  assert.deepEqual(checkAuth(authHeader(done), s, RELAY, LINE, RELAY_OPERATIONS.query), { ok: true, author: ida.identity, record: done });
   // Records published ask only what their kind does: none here.
   assert.deepEqual(s.publish(cheap(ida, 1)), { ok: true });
 });
@@ -169,10 +169,10 @@ test('identities with nothing but key records, unused, are dropped, unless a key
   assert.equal(s.get(homes.id), undefined, 'her homes went with them');
   assert.ok(s.knows(jon.identity), 'jon has a record here');
   assert.ok(s.knows(kim.identity), 'kim\'s revocation stays');
-  const r = checkAuth(authHeader(createAuth({ author: ida.identity, signer: ida.signing(0), url: RELAY, now })), s, RELAY, LINE);
+  const r = checkAuth(authHeader(createAuth({ author: ida.identity, signer: ida.signing(0), url: RELAY, now })), s, RELAY, LINE, RELAY_OPERATIONS.query);
   assert.equal(r && !r.ok && r.code, 'key-missing');
   assert.deepEqual(s.publish(ida.issue(0)), { ok: true });
-  assert.ok(checkAuth(authHeader(createAuth({ author: ida.identity, signer: ida.signing(0), url: RELAY, now })), s, RELAY, LINE)?.ok);
+  assert.ok(checkAuth(authHeader(createAuth({ author: ida.identity, signer: ida.signing(0), url: RELAY, now })), s, RELAY, LINE, RELAY_OPERATIONS.query)?.ok);
 });
 
 test('under load what is asked rises a bit a minute at most, and work meeting what was asked of the identity for the kind in the last 10 minutes is taken (08 §4)', () => {
@@ -203,7 +203,7 @@ test('under load what is asked rises a bit a minute at most, and work meeting wh
       if (workOf(a.id) === 6) return a;
     }
   })();
-  const r = checkAuth(authHeader(auth), s, RELAY, LINE);
+  const r = checkAuth(authHeader(auth), s, RELAY, LINE, RELAY_OPERATIONS.query);
   assert.ok(r && !r.ok && r.code === 'challenge-required' && (r.challenges[0] as { bits?: number }).bits === 7);
   // Nor once 10 minutes have passed.
   now += 10 * MINUTE;

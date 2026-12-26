@@ -2058,7 +2058,7 @@
             },
             {
               "const": "restricted",
-              "description": "The identity isn’t allowed.",
+              "description": "The identity isn’t allowed, or its token is for other operations.",
               "externalDocs": {
                 "description": "08 §1",
                 "url": "../../spec/08-policy.md#1-relay-information"

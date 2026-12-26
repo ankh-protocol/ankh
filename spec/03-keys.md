@@ -199,7 +199,22 @@ unless the key is meant to delete.
 
 **Signing in** is by `auth` records, to any service. A filter that takes in
 that kind SHOULD have a condition on `body.url`
-([07 §6](07-authentication.md#6-signing-in-anywhere)).
+([07 §6](07-authentication.md#6-signing-in-anywhere)). One on `body.kinds`
+limits it to some of the service's operations
+([07 §8](07-authentication.md#8-operations)), such as queries:
+
+```json key.body.allow
+[
+  {
+    "kind": "<auth>",
+    "body.url": "https://relay.example.com",
+    "body.kinds": { "$all": ["<relay-query>"], "$not": { "$elemMatch": { "$nin": ["<relay-query>"] } } }
+  }
+]
+```
+
+It needs both: `$all` refuses a record without `kinds`, which is for
+everything, and `$not` one that lists others too.
 
 To change limits, issue a new key. The root SHOULD issue each limited key once,
 to a fresh key pair: **a key issued twice signs whatever either allows.**

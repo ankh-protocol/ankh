@@ -139,6 +139,7 @@ Named by their definition's hash: no registry
 | `1984` | `report` | made from its subject |
 | `10002`, `10050` | `homes` ([09](../spec/09-homes.md)): at most three relays, each with everything, for both reading and reaching someone. A long list can't be carried over: its owner chooses | `""` |
 | `22242`, `27235` | `auth` ([07](../spec/07-authentication.md)) | regular |
+| `24242` (Blossom) | `auth`, its `t` as an operation in `kinds` ([Uploading](../kinds/media.md#uploading)) | regular |
 | `24133`, `23194`, `23195` | `channel-message` ([Channel message](../kinds/channel-message.md)) | regular |
 | `30023` | `article` | its `d` tag |
 | `15128`, `35128` (NIP-5A) | `site` ([Site](../kinds/site.md)): `path` tags go to its manifest, with each file's size and type; the `x` tag is the manifest's CID; `server` as `servers`, `description` as `summary`, `a` as `copiedFrom`; `A` and `app` are dropped. A `/404.html` needs a rule in `/_redirects`, `/* /404.html 404` ([Redirects](../kinds/site.md#redirects)) | `""`, or its `d` tag |

@@ -255,8 +255,9 @@ What a relay does with one that is published to it:
 
 For signers ([12 §2.5](12-signers.md#25-sign)), who ask people before they sign:
 ≤ 8 paths whose values they ask about, and permissions narrow to. Each is
-`slot`, or a field of type `string` or `url`. `auth` has `["body.url"]`, so
-people allow signing in to one service, not to all.
+`slot`, a field of type `string` or `url`, or one that is an array of `cid`.
+`auth` has `["body.url", "body.kinds"]`, so people allow signing in to one
+service, not to all, and for some of what it does.
 
 ### 3.14 `key`
 
@@ -297,7 +298,7 @@ the top of the record, as queries do ([06 §2](06-queries.md#2-filters)):
 | `readers`, `deleters`, `target`'s `author` (§6.2) | Paths to identities: `author`, not in a kind with `author` `null`; `slot`, of type `identity`; or a field of type `identity`, or an array of them |
 | `unlisted` (§3.9) | A field of type `string` or `cid` |
 | `from` (§3.3) | `author`; `space`, not in a kind with `space` `self`; or any field |
-| `scope` (§3.13) | `slot`; or a field of type `string` or `url` |
+| `scope` (§3.13) | `slot`; or a field of type `string` or `url`, or an array of `cid` |
 | `to`, `key`, `kind` (§5.18, §5.19) | `slot`, or a required field, of the type given there |
 
 Paths in one list are unique. `required`, `requiredAny` and `tag` aren't paths:

@@ -63,7 +63,7 @@ const regular = (fields: Record<string, unknown>, more: Record<string, unknown> 
 test('the kinds the spec defines have the ids it lists (kinds/README.md)', () => {
   assert.equal(KEY_KIND, 'bafkreiczvkj3dd6loyphay3xlkud5otiqhd4xg4zwndcg23juwpwe5dzxy');
   assert.equal(DELETION_KIND, 'bafkreiaotke7h5ldz6s7lkpyqsifiaexb4lvkaemgc7u67evkiecw7ui2e');
-  assert.equal(AUTH_KIND, 'bafkreigajx7wow6ml5yhvoflkdngzhykrrisenvyulgjewzihcfn57dj44');
+  assert.equal(AUTH_KIND, 'bafkreidzo6alhfwik5whyq4c6ljclt5okltcjf75pcdyxuojodcwe7niha');
   assert.equal(PROFILE_KIND, 'bafkreigbtganllpeqnugv7kuwp5c36izbil2fblup7uk4gywemrbzloaky');
   assert.equal(FOLLOW_KIND, 'bafkreiaswxzulgkamoszvkst7agevwh744g25o2pniwfjjfher2thm3jum');
   assert.equal(PAYMENT_METHODS_KIND, 'bafkreierof6ocz3n2yjdufzirvseejmat6m44vs5zvly4t6crpqnn7ojlm');
@@ -174,6 +174,9 @@ test('definitions: required, scope, expires and maxLifetime', () => {
   assert.match(defErr(regular({ a: { type: 'string' } }, { required: ['a', 'a'] })), /twice/);
   assert.equal(defErr(regular({ a: { type: 'string' }, u: { type: 'url' } }, { scope: ['body.a', 'body.u'] })), 'no error');
   assert.match(defErr(regular({ n: { type: 'integer' } }, { scope: ['body.n'] })), /scope: body.n is neither slot nor body. and a field of type string or url/);
+  assert.equal(defErr(regular({ a: { type: 'array', of: { type: 'cid' } } }, { scope: ['body.a'] })), 'no error');
+  assert.match(defErr(regular({ a: { type: 'array', of: { type: 'string' } } }, { scope: ['body.a'] })), /scope: body.a is neither slot/);
+  assert.match(defErr(regular({ c: { type: 'cid' } }, { scope: ['body.c'] })), /scope: body.c is neither slot/);
   assert.match(defErr(regular({}, { scope: ['body.missing'] })), /scope: body.missing is neither slot/);
   assert.match(defErr(regular({ a: { type: 'string' } }, { scope: Array(9).fill('a') })), /at most 8 elements/);
   // slot, of any type, in a kind with one.
