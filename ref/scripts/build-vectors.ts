@@ -9,7 +9,7 @@ import { facetsOf, facetText } from '../src/facets.ts';
 import { encodeManifest, parseManifest, parseRedirects, REDIRECTS_PATH, resolveSitePath, type Manifest } from '../src/sites.ts';
 import { hllAdd, hllCount, hllEncode, hllEstimate, hllHash, hllNew, hllOf } from '../src/hll.ts';
 import { errorResponse, percentEncode, publishResponse, queryTarget } from '../src/http.ts';
-import { authHeader, authToken, bindRequest, checkAuth, checkBoundBody, checkToken, createAuth, ServiceKeys } from '../src/auth.ts';
+import { authHeader, authToken, bindRequest, checkAuth, checkBoundBody, checkToken, createAuth, operationKind, RELAY_OPERATIONS, ServiceKeys } from '../src/auth.ts';
 import { resolveKey } from '../src/keys.ts';
 import {
   AUTH_KIND,
@@ -505,7 +505,8 @@ function kindVectors() {
     { name: 'an object type\'s required naming a member not in its fields', definition: regular({ o: { type: 'object', fields: {}, required: ['a'] } }) },
     { name: 'requiredAny naming a field not in fields', definition: regular({ a: { type: 'string' } }, { requiredAny: [['a', 'b']] }) },
     { name: 'requiredAny with a group of one, which required is for', definition: regular({ a: { type: 'string' } }, { requiredAny: [['a']] }) },
-    { name: 'scope naming a field that isn\'t a string or a url', definition: regular({ n: { type: 'integer' } }, { scope: ['body.n'] }) },
+    { name: 'scope naming a field that isn\'t a string, a url or an array', definition: regular({ n: { type: 'integer' } }, { scope: ['body.n'] }) },
+    { name: 'scope naming an array of strings', definition: regular({ a: { type: 'array', of: { type: 'string' } } }, { scope: ['body.a'] }) },
     { name: 'scope naming a field without body.', definition: regular({ relay: { type: 'url' } }, { scope: ['relay'] }) },
     { name: 'scope naming the slot in a regular kind', definition: regular({}, { scope: ['slot'] }) },
     { name: 'from naming a field without body.', definition: addressable({ a: { type: 'string' } }, { type: 'cid', from: ['a'] }) },
@@ -1032,6 +1033,14 @@ function keyVectors() {
       name: 'an auth record expiring more than ten minutes after it was made: invalid',
       record: createRecord({ author: id, signer: heidi.signing(1), kind: AUTH_KIND, published: at(500_000), expires: at(1_100_001), body: { url: 'https://relay.example.com' } }),
     },
+    {
+      name: 'an auth record for queries alone: valid',
+      record: createRecord({ author: id, signer: heidi.signing(1), kind: AUTH_KIND, published: at(500_000), expires: at(1_100_000), body: { url: 'https://relay.example.com', kinds: [RELAY_OPERATIONS.query] } }),
+    },
+    {
+      name: 'an auth record with an empty list of operations: invalid, rather than for none or all',
+      record: createRecord({ author: id, signer: heidi.signing(1), kind: AUTH_KIND, published: at(500_000), expires: at(1_100_000), body: { url: 'https://relay.example.com', kinds: [] } }),
+    },
     { name: 'a note by the chess key, tagged chess and go, which its allow matches: valid', record: chessNote(440_000, ['go', 'chess']) },
     { name: 'a note by the chess key without the chess tag: invalid', record: chessNote(441_000, ['go']) },
     { name: 'a note by the chess key with a tag its allow doesn\'t list: invalid', record: chessNote(442_000, ['chess', 'news']) },
@@ -1517,7 +1526,7 @@ function keyVectors() {
   const judyDeletesLazily = createRecord({ author: judy.identity, signer: judy.signing(0), kind: DELETION_KIND, published: at(19_999_500_000), body: { ids: [lazyPost.id] } });
   const publishStep = (name: string, record: AnkhRecord) => ({ name, request: 'publish', record, expected: publishResponse(record.id, gated.receive(publishRequest(record, lookup))) });
   const authStep = (name: string, record: AnkhRecord) => {
-    const r = checkAuth(authHeader(record), gated, VECTOR_RELAY, { method: 'GET', target: '' })!;
+    const r = checkAuth(authHeader(record), gated, VECTOR_RELAY, { method: 'GET', target: '' }, RELAY_OPERATIONS.query)!;
     return { name, request: 'auth', record, expected: r.ok ? { author: r.author } : errorResponse(r.code, r.message, 'challenges' in r ? { challenges: r.challenges } : {}) };
   };
   const challenges = [
@@ -1861,14 +1870,18 @@ function authVectors(keyRecords: AnkhRecord[]) {
   const list = auth({ request: bindRequest('GET', '/transfers?limit=5') });
   const root = auth({ request: bindRequest('GET', '') });
   const spend = auth({ request: bindRequest('POST', '/transfers', utf8(transfer)) });
+  const upload = operationKind('blossom-upload');
+  const remove = operationKind('blossom-delete');
+  const uploads = auth({ kinds: [upload] });
+  const boundUpload = auth({ kinds: [upload], request: bindRequest('PUT', '/upload', utf8('a file')) });
   const header = (json: Record<string, unknown>) => `Ankh ${b64u.encode(utf8(canonical(json)))}`;
   const { id, kind, sig, ...rest } = plain;
   const changed = { ...rest, kind, expires: timestamp(now + 60_000) };
   const otherKind = createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: K.statement, published: plain.published, expires: plain.expires, body: plain.body });
-  const request = (name: string, authorization: string, method = 'GET', target = '/account', body?: string) => {
-    const r = checkToken(authorization, { url, now, request: { method, target }, keyRecords: (author, key) => keyRecords.filter((e) => e.author === author && e.slot === key) })!;
+  const request = (name: string, authorization: string, method = 'GET', target = '/account', body?: string, operation?: string) => {
+    const r = checkToken(authorization, { url, now, request: { method, target }, operation, keyRecords: (author, key) => keyRecords.filter((e) => e.author === author && e.slot === key) })!;
     const expected = !r.ok ? { error: r.code } : r.request && !checkBoundBody(r.request, utf8(body ?? '')) ? { error: 'auth-required' } : { author: r.author };
-    return { name, method, target, ...(body === undefined ? {} : { body }), authorization, expected };
+    return { name, method, target, ...(body === undefined ? {} : { body }), ...(operation === undefined ? {} : { operation }), authorization, expected };
   };
   // A service that takes key records itself (07 §3.1).
   const service = new ServiceKeys(() => now);
@@ -1900,13 +1913,15 @@ function authVectors(keyRecords: AnkhRecord[]) {
   ];
   return {
     description:
-      'Authentication to any HTTP service (12). In tokens, auth records and the token each makes (07 §2). In requests, requests to the service at url, at the time now, each with its method, what follows url in its URL, its body if it has one and its Authorization header; and who it is from, or the error it is refused with, by the key records in keys.json (07 §3, §4). In steps, what is sent in order to a service at the same url that takes key records itself, and has none to begin with (07 §3.1): a record published to it, with the definition of its kind, and what it answers; or a request, as in requests.',
+      'Authentication to any HTTP service (07). In operations, the kinds of the operations named in 07 §8.1 and kinds/media.md#uploading. In tokens, auth records and the token each makes (07 §2). In requests, requests to the service at url, at the time now, each with its method, what follows url in its URL, its body if it has one, the kind of its operation if the service names them (07 §8) and its Authorization header; and who it is from, or the error it is refused with, by the key records in keys.json (07 §3, §4). In steps, what is sent in order to a service at the same url that takes key records itself, and has none to begin with (07 §3.1): a record published to it, with the definition of its kind, and what it answers; or a request, as in requests.',
     url,
     now: timestamp(now),
+    operations: ['relay-publish', 'relay-query', 'relay-count', 'relay-push', 'blossom-get', 'blossom-list', 'blossom-upload', 'blossom-delete', 'blossom-media'].map((name) => ({ name, kind: operationKind(name) })),
     tokens: [
       { name: 'for any request to the service', record: plain, token: authToken(plain) },
       { name: 'for one request without a body', record: list, token: authToken(list) },
       { name: 'for one request with a body', record: spend, token: authToken(spend) },
+      { name: 'for one operation', record: uploads, token: authToken(uploads) },
     ],
     requests: [
       request('for any request', authHeader(plain)),
@@ -1922,6 +1937,14 @@ function authVectors(keyRecords: AnkhRecord[]) {
       request('for one request with a body: that one', authHeader(spend), 'POST', '/transfers', transfer),
       request('for one request with a body: another body', authHeader(spend), 'POST', '/transfers', transfer.replace('5', '500')),
       request('for one request with a body: without it', authHeader(spend), 'POST', '/transfers'),
+      request('for any operation: one of them', authHeader(plain), 'PUT', '/upload', 'a file', upload),
+      request('for one operation: that one', authHeader(uploads), 'PUT', '/upload', 'a file', upload),
+      request('for one operation: another', authHeader(uploads), 'DELETE', '/abc', undefined, remove),
+      request('for one operation: to a service that names none', authHeader(uploads), 'PUT', '/upload', 'a file'),
+      request('for two operations: one of them', authHeader(auth({ kinds: [upload, remove] })), 'DELETE', '/abc', undefined, remove),
+      request('for one operation and one request: both', authHeader(boundUpload), 'PUT', '/upload', 'a file', upload),
+      request('for one operation and one request: another request for it', authHeader(boundUpload), 'PUT', '/upload', 'another', upload),
+      request('for one operation and one request: that request, for another operation', authHeader(boundUpload), 'PUT', '/upload', 'a file', remove),
       request('for another service', authHeader(auth({ url: 'https://api.example.org/v1' }))),
       request('for a URL the service is under', authHeader(auth({ url: 'https://api.example.com' }))),
       request('expired', authHeader(auth({ now: now - 600_000 }))),

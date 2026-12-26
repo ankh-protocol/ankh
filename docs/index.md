@@ -22,6 +22,7 @@ file in [Media and emoji](../kinds/media.md).
 | Locator | Where relays keep what is said in a room | [The secret](../kinds/room.md#the-secret) |
 | Name of a key | The CID by which records name it | [03 §4](../spec/03-keys.md#4-key-records) |
 | Nobody | `did:null:null`, the author of unsigned records | [03 §1.1](../spec/03-keys.md#11-nobody) |
+| Operation | Something a service does, which a token can be limited to | [07 §8](../spec/07-authentication.md#8-operations) |
 | Readers | The only ones relays serve a record to | [06 §12](../spec/06-queries.md#12-readers) |
 | Registration | What an app is pushed, and where | [14 §1](../spec/14-push.md#1-registrations) |
 | Regular | Of a record: never changes | [01 §2](../spec/01-records.md#2-the-envelope) |
@@ -222,7 +223,7 @@ A relay's ([05 §1.6](../spec/05-relays.md#16-errors)). A signer's are in [12 §
 | `not-found` | The relay has no such definition, or registration | [05 §4.1](../spec/05-relays.md#41-serving-definitions), [14 §1.3](../spec/14-push.md#13-removing) |
 | `rate-limited` | Too many requests | [05 §1.6](../spec/05-relays.md#16-errors) |
 | `refused` | None of the relay's rules takes it | [08 §1.1](../spec/08-policy.md#11-which-records-it-takes) |
-| `restricted` | The identity is not allowed | [08 §1](../spec/08-policy.md#1-relay-information), [10 §6.1](../spec/10-spaces.md#61-publishing) |
+| `restricted` | The identity is not allowed, or its token is for other operations | [08 §1](../spec/08-policy.md#1-relay-information), [10 §6.1](../spec/10-spaces.md#61-publishing), [07 §8](../spec/07-authentication.md#8-operations) |
 | `space-missing` | Publish the space first, or it is hidden | [10 §6.1](../spec/10-spaces.md#61-publishing) |
 | `too-large` | Over a limit | [08 §1.2](../spec/08-policy.md#12-limits) |
 | `unsupported` | A form or query the relay can't do | [06 §13](../spec/06-queries.md#13-what-relays-index) |

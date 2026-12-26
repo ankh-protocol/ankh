@@ -105,11 +105,10 @@ runs, such as a hash table shared by relays?
 
 - Blossom, an endpoint of relays, or both; and files by hash in hex, as
   [Fetching](../kinds/site.md#fetching) fetches them, or by CID.
-- Authorization: an `auth` record bound to a request
-  ([07 §4](../spec/07-authentication.md#4-one-request)) names the server, the
-  action and one file. Is that enough? It takes a signature for each file, and
-  a key can't be limited to one site's files. Blossom's takes a Nostr key's
-  signature, which signers may offer
+- Authorization: Blossom servers that take `auth` records
+  ([Uploading](../kinds/media.md#uploading)). None does yet, and a key can be
+  limited to uploads, but not to one site's files. Blossom's own takes a Nostr
+  key's signature, which signers may offer
   ([12 §2.9](../spec/12-signers.md#29-nostr)), but it isn't post-quantum, and
   limited keys can't make it.
 - A list of the servers someone uses.

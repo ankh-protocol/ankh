@@ -4,7 +4,7 @@
 import type { Signer } from './algs.ts';
 import { b64u, canonical, rawCid, timestamp, utf8 } from './codec.ts';
 import { acceptsRecord, keyRecordIsValid, resolveKey } from './keys.ts';
-import { AUTH_KIND, KEY_DEFINITION, KEY_KIND } from './kinds.ts';
+import { AUTH_KIND, KEY_DEFINITION, KEY_KIND, kindOf } from './kinds.ts';
 import { readPublishRequest } from './publish.ts';
 import { checkEnvelope, createRecord, isSigned, timeOf, type AnkhRecord, type Body } from './record.ts';
 import { formatAddress } from './address.ts';
@@ -15,6 +15,24 @@ import type { Challenge } from './challenge.ts';
 
 /** How long an auth record lasts unless asked otherwise: the most its kind allows, ten minutes (07 §1). */
 export const AUTH_WINDOW_MS = 10 * 60 * 1000;
+
+/** The kind of a service's operation with this name (07 §8), which auth records list in `kinds`. */
+export function operationKind(name: string): string {
+  return kindOf({ name, storage: 'regular', body: { type: 'object', fields: {} } });
+}
+
+/** The operations of a relay (07 §8.1). */
+export const RELAY_OPERATIONS = {
+  publish: operationKind('relay-publish'),
+  query: operationKind('relay-query'),
+  count: operationKind('relay-count'),
+  push: operationKind('relay-push'),
+} as const;
+
+/** Do an auth record's `kinds` cover this operation (07 §8)? Without any, they cover all; with some, never one the service doesn't name. */
+export function covers(kinds: readonly string[] | undefined, operation: string | undefined): boolean {
+  return kinds === undefined || (operation !== undefined && kinds.includes(operation));
+}
 
 /** The one request an auth record is for (07 §4): `target` is what follows the service's URL, `cid` that of the body, if any. */
 export interface BoundRequest {
@@ -30,10 +48,11 @@ export function bindRequest(method: string, target: string, body?: Uint8Array): 
 
 /**
  * An auth record for the service at `url`, good for `lifetime` milliseconds,
- * at most ten minutes (07 §1), for one request if `request` is given (07 §4),
- * with `work` bits of work if asked (01 §7, 08 §2).
+ * at most ten minutes (07 §1), for some operations if `kinds` is given (07 §8)
+ * and one request if `request` is (07 §4), with `work` bits of work if asked
+ * (01 §7, 08 §2).
  */
-export function createAuth(o: { author: string; signer: Signer; url: string; request?: BoundRequest; now: number; lifetime?: number; work?: number; nonce?: number }): AnkhRecord {
+export function createAuth(o: { author: string; signer: Signer; url: string; kinds?: string[]; request?: BoundRequest; now: number; lifetime?: number; work?: number; nonce?: number }): AnkhRecord {
   return createRecord({
     work: o.work,
     nonce: o.nonce,
@@ -42,7 +61,7 @@ export function createAuth(o: { author: string; signer: Signer; url: string; req
     kind: AUTH_KIND,
     published: timestamp(o.now),
     expires: timestamp(o.now + (o.lifetime ?? AUTH_WINDOW_MS)),
-    body: { url: o.url, ...(o.request ? { request: { ...o.request } as Body } : {}) },
+    body: { url: o.url, ...(o.kinds ? { kinds: o.kinds } : {}), ...(o.request ? { request: { ...o.request } as Body } : {}) },
   });
 }
 
@@ -64,12 +83,12 @@ export function parseAuthToken(token: string): AnkhRecord {
 type Refused =
   | { ok: false; code: 'auth-required'; message: string }
   | { ok: false; code: 'key-missing'; key: string; message: string }
-  | { ok: false; code: 'key-revoked' | 'key-expired'; message: string };
+  | { ok: false; code: 'key-revoked' | 'key-expired' | 'restricted'; message: string };
 
 /** Who a request is from, or why its token is refused. */
 export type TokenResult = { ok: true; author: string; record: AnkhRecord; request?: BoundRequest } | Refused;
 
-export type AuthResult = TokenResult | { ok: false; code: 'restricted'; message: string } | { ok: false; code: 'challenge-required'; challenges: Challenge[]; message: string };
+export type AuthResult = TokenResult | { ok: false; code: 'challenge-required'; challenges: Challenge[]; message: string };
 
 /** A request's method, and what follows the service's URL in its own, as sent (07 §4). */
 export interface RequestLine {
@@ -80,13 +99,14 @@ export interface RequestLine {
 /**
  * Check the Authorization header of a request to the service at `url`, its
  * base URL (07 §3): undefined for a request without the header. `keyRecords`
- * are those the service has for the key an author names, as `ServiceKeys` does. If the result has
- * a `request`, the caller must check the body too, with `checkBoundBody`,
- * before acting on it.
+ * are those the service has for the key an author names, as `ServiceKeys` does.
+ * `operation` is the kind of what the request does (07 §8), if the service
+ * names its operations. If the result has a `request`, the caller must check
+ * the body too, with `checkBoundBody`, before acting on it.
  */
 export function checkToken(
   header: string | undefined,
-  o: { url: string; now: number; request: RequestLine; keyRecords: (author: string, key: string) => unknown[] },
+  o: { url: string; now: number; request: RequestLine; operation?: string; keyRecords: (author: string, key: string) => unknown[] },
 ): TokenResult | undefined {
   if (header === undefined) return undefined;
   const no = (message: string): Refused => ({ ok: false, code: 'auth-required', message });
@@ -114,9 +134,9 @@ export function checkToken(
   if (e.expires! <= timestamp(o.now)) return no('the auth record has expired');
   if (e.published > timestamp(o.now + MAX_FUTURE_MS)) return no('the auth record is dated more than ten minutes from now');
   const request = e.body.request as BoundRequest | undefined;
-  if (request === undefined) return { ok: true, author: e.author, record: e };
-  if (!isBoundTo(request, o.request)) return no('the auth record is for another request');
-  return { ok: true, author: e.author, record: e, request };
+  if (request !== undefined && !isBoundTo(request, o.request)) return no('the auth record is for another request');
+  if (!covers(e.body.kinds as string[] | undefined, o.operation)) return { ok: false, code: 'restricted', message: 'the auth record is for other operations' };
+  return { ok: true, author: e.author, record: e, ...(request ? { request } : {}) };
 }
 
 /** Is this the request an auth record is for, but for its body (07 §4)? */
@@ -169,11 +189,12 @@ export class ServiceKeys {
 
 /**
  * Check the Authorization header of a request to the relay at `url`, against
- * the key records `store` holds (07 §7), as `checkToken` does. Then the
- * store's gate may challenge its author (08 §2), from `address`.
+ * the key records `store` holds (07 §7), as `checkToken` does, for one of
+ * `RELAY_OPERATIONS`. Then the store's gate may challenge its author (08 §2),
+ * from `address`.
  */
-export function checkAuth(header: string | undefined, store: Store, url: string, request: RequestLine, o: { address?: string } = {}): AuthResult | undefined {
-  const r = checkToken(header, { url, now: store.now(), request, keyRecords: (author, key) => store.backend.versions(formatAddress(author, KEY_KIND, key)) });
+export function checkAuth(header: string | undefined, store: Store, url: string, request: RequestLine, operation: string, o: { address?: string } = {}): AuthResult | undefined {
+  const r = checkToken(header, { url, now: store.now(), request, operation, keyRecords: (author, key) => store.backend.versions(formatAddress(author, KEY_KIND, key)) });
   if (!r?.ok) return r;
   if (store.auth.identities && !store.auth.identities.includes(r.author)) return { ok: false, code: 'restricted', message: 'this relay lets in only some identities' };
   return store.challenge(r.record, 'auth', o.address) ?? r;

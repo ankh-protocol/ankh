@@ -10,6 +10,7 @@ import {
   byteLength,
   checkAuth,
   checkBoundBody,
+  covers,
   errorFrom,
   errorResponse,
   Gatekeeper,
@@ -25,6 +26,7 @@ import {
   parseQueryString,
   publishResponse,
   queryTarget,
+  RELAY_OPERATIONS,
   Store,
   timestamp,
   type AnkhRecord,
@@ -185,7 +187,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   };
   const subscriptions = new Set<Subscription>();
   /** Checked auth records, by header, until they expire: a signature is checked once, not on every request. */
-  const auths = new Map<string, { author: string; key: string; expires: number; request?: BoundRequest }>();
+  const auths = new Map<string, { author: string; key: string; expires: number; kinds?: string[]; request?: BoundRequest }>();
   /** The requests whose auth records are bound to them, whose bodies are still to be checked (07 §4). */
   const bound = new WeakMap<IncomingMessage, BoundRequest>();
   const refuseAuth = (message: string) => new Refusal(errorResponse('auth-required', message), { 'WWW-Authenticate': 'Ankh' });
@@ -216,12 +218,12 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     })),
   };
 
-  /** Who a request is made by (07 §7): an identity, or undefined if anonymous. Throws a refusal for a bad auth record. */
-  function viewerOf(req: IncomingMessage, reading = true): string | undefined {
+  /** Who a request for this operation (07 §8.1) is made by (07 §7): an identity, or undefined if anonymous. Throws a refusal for a bad auth record. */
+  function viewerOf(req: IncomingMessage, operation: string): string | undefined {
     const header = req.headers.authorization;
     if (header === undefined) {
       // Key records are published without it, or no one could authenticate (05 §3.1).
-      if (reading && c.auth.read) throw refuseAuth('this relay needs requests authenticated');
+      if (operation !== RELAY_OPERATIONS.publish && c.auth.read) throw refuseAuth('this relay needs requests authenticated');
       return undefined;
     }
     const line = { method: req.method ?? '', target: (req.url ?? '').slice(new URL(c.url).pathname.replace(/\/$/, '').length) };
@@ -236,10 +238,11 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     const cached = auths.get(header);
     if (cached && cached.expires > now()) {
       bind(cached.request);
+      if (!covers(cached.kinds, operation)) throw refuse('restricted', 'the auth record is for other operations');
       use(cached.author);
       return cached.author;
     }
-    const r = checkAuth(header, store, c.url, line, { address: req.socket.remoteAddress });
+    const r = checkAuth(header, store, c.url, line, operation, { address: req.socket.remoteAddress });
     if (!r) return undefined;
     if (!r.ok) {
       if (r.code === 'key-missing') throw refuse('key-missing', r.message, { key: r.key });
@@ -249,7 +252,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     }
     bind(r.request);
     if (auths.size > 10_000) auths.clear();
-    auths.set(header, { author: r.author, key: r.record.key!, expires: Date.parse(r.record.expires!), ...(r.request ? { request: r.request } : {}) });
+    auths.set(header, { author: r.author, key: r.record.key!, expires: Date.parse(r.record.expires!), kinds: r.record.body.kinds as string[] | undefined, request: r.request });
     use(r.author);
     return r.author;
   }
@@ -352,7 +355,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   }
 
   async function publish(req: IncomingMessage, res: ServerResponse): Promise<void> {
-    const viewer = viewerOf(req, false);
+    const viewer = viewerOf(req, RELAY_OPERATIONS.publish);
     const body = await readBody(req, (c.limits.maxRecordBytes + c.limits.maxDefinitionBytes) * 2 + 4_096);
     // What else is wrong with the request is the store's to say.
     const { record: input, definitions } = isObject(body) ? body : {};
@@ -382,7 +385,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   }
 
   async function query(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
-    const viewer = viewerOf(req);
+    const viewer = viewerOf(req, RELAY_OPERATIONS.query);
     const { query, after } = await readQuery(req, url);
     const page = store.page(query, { limits: c.limits, viewer, after, limit: c.limits.defaultLimit, maxLimit: c.limits.maxLimit });
     const where = isObject(query) ? (query.where as Record<string, unknown>) : {};
@@ -397,7 +400,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   }
 
   async function count(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
-    const viewer = viewerOf(req);
+    const viewer = viewerOf(req, RELAY_OPERATIONS.count);
     const { query, after } = await readQuery(req, url);
     if (after !== undefined) throw refuse('invalid', 'a count has no pages');
     const t = store.tally(query, c.limits, viewer);
@@ -407,7 +410,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
 
   /** A query asked for as a stream (06 §10): its stored records, `live`, then new ones as they arrive. */
   async function subscribe(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
-    const viewer = viewerOf(req);
+    const viewer = viewerOf(req, RELAY_OPERATIONS.query);
     const { query, after } = await readQuery(req, url);
     if (after !== undefined) throw refuse('invalid', 'a stream doesn\'t page: page the JSON answer');
     const client = viewer ?? req.socket.remoteAddress ?? '?';
@@ -476,7 +479,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
 
   /** `/push` (14 §1), and `/push/<id>` with an `id`: the registrations of whoever the request authenticates. */
   async function registrations(req: IncomingMessage, res: ServerResponse, url: URL, id?: string): Promise<void> {
-    const viewer = viewerOf(req);
+    const viewer = viewerOf(req, RELAY_OPERATIONS.push);
     if (viewer === undefined) throw refuseAuth('registrations are for whoever the request authenticates');
     const { key } = auths.get(req.headers.authorization!)!;
     if (url.search !== '') throw refuse('invalid', '/push takes nothing in its URL but an id');

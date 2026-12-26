@@ -63,6 +63,34 @@ What a record says of a file is only its author's claim.
 - Clients SHOULD NOT render `image/svg+xml` from others. They MUST NOT use
   `name` as a path, or run or open a file without the reader asking.
 
+## Uploading
+
+A [Blossom](https://github.com/hzrd149/blossom) server that takes Ankh's
+tokens ([07](../spec/07-authentication.md)) does so in place of Nostr events,
+in the same header, and names these operations
+([07 §8](../spec/07-authentication.md#8-operations)), for the actions of
+[BUD-11](https://github.com/hzrd149/blossom/blob/master/buds/11.md):
+
+| Operation | Action |
+| --- | --- |
+| `blossom-get` | `get` |
+| `blossom-list` | `list` |
+| `blossom-upload` | `upload`, mirroring too |
+| `blossom-delete` | `delete` |
+| `blossom-media` | `media` |
+
+- **One token does for many files**, for up to 10 minutes: an album is one
+  signature. To limit one to a single file, as BUD-11's `x` tags do, bind it to
+  its request ([07 §4](../spec/07-authentication.md#4-one-request)), which has
+  the file's hash in its path, or as its body's `cid`. `PUT /mirror` has it in
+  neither, so mirror with `POST /<sha256>`
+  ([BUD-13](https://github.com/hzrd149/blossom/blob/master/buds/13.md)).
+- A file is its uploader's by the token's `author`, not its key, so it stays
+  theirs when they change keys.
+- **Listing** is `GET /list/<identity>`, with the identity
+  percent-encoded: `/list/did%3Akey%3Au…`. The server decodes it once, and
+  MUST answer `403` unless it's the token's `author`.
+
 ## In a definition
 
 Declare `avatar` for a picture always shown small (an avatar, an icon),

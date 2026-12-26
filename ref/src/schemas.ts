@@ -482,7 +482,7 @@ const ERROR_WORDS: Record<keyof typeof ERROR_STATUS, [string, string]> = {
   invalid: ['Malformed, or against a rule.', '01 §8'],
   'auth-required': ['Say who you are, or the auth was refused.', '07 §7'],
   blocked: ['The author or client is blocked.', '05 §1.6'],
-  restricted: ['The identity isn’t allowed.', '08 §1'],
+  restricted: ['The identity isn’t allowed, or its token is for other operations.', '08 §1'],
   'key-revoked': ['The key may have leaked, so nothing more is taken from it.', '03 §8'],
   'key-expired': ['It was made after the key’s `until`.', '03 §8'],
   future: ['Its time is over 10 minutes ahead of the relay’s clock.', '05 §2'],

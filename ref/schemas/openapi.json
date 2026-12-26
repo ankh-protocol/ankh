@@ -1365,7 +1365,7 @@
       "ankh": {
         "type": "http",
         "scheme": "Ankh",
-        "description": "A signed `auth` record, whole, in base64url: `Authorization: Ankh <token>`. Its `url` is the relay’s base URL."
+        "description": "A signed `auth` record, whole, in base64url: `Authorization: Ankh <token>`. Its `url` is the relay’s base URL. If it has `kinds`, they list the operation: `relay-publish`, `relay-query`, `relay-count` or `relay-push`."
       }
     },
     "schemas": {
@@ -3424,7 +3424,7 @@
               },
               {
                 "const": "restricted",
-                "description": "The identity isn’t allowed.",
+                "description": "The identity isn’t allowed, or its token is for other operations.",
                 "externalDocs": {
                   "description": "08 §1",
                   "url": "../../spec/08-policy.md#1-relay-information"

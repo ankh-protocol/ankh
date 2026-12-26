@@ -5102,19 +5102,19 @@
       }
     },
     {
-      "name": "an auth record with 2 bits of work, to a relay asking 8 of requests: a work challenge naming it",
+      "name": "an auth record with 0 bits of work, to a relay asking 8 of requests: a work challenge naming it",
       "request": "auth",
       "record": {
-        "id": "bafkreibkwswlt6dem4d4wlcus2h4yxrurkt5xi2zbpzpiag57zw4yplqga",
+        "id": "bafkreif2mcnymqbjkfkm3kc4fpn6rlqkop5oldkbqwnnlfgko3zvljp4iq",
         "author": "did:key:uoCStKsBM_F9F_PrJcuCdW2-R6bLfbB375t6BIie08A0Oig",
         "key": "bafkreibv2bytiaejmkcv2ekheq3o5j44wvtt3gqqsmfejoltyuvv2i63xy",
-        "kind": "bafkreigajx7wow6ml5yhvoflkdngzhykrrisenvyulgjewzihcfn57dj44",
+        "kind": "bafkreidzo6alhfwik5whyq4c6ljclt5okltcjf75pcdyxuojodcwe7niha",
         "published": "2026-07-26T11:32:20.000Z",
         "expires": "2026-07-26T11:42:20.000Z",
         "body": {
           "url": "https://relay.example.com"
         },
-        "sig": "OadnYGaKm87FS3DWaI0C5QuH27eQkokSBSbLQMCPa4nw1FeLnktbG6UtNHldf2Gw5z6xeYyVKO_1CM7C_9OlR-z2KjZ_iPHIs-ev1cTFGzJf-67BmC08tc-UGZvecoFS5eSTqxyqIfXwkZNdPZnM_9j0IgDBRKE9lFpGhapm8xVsnfttCSZLMcObI-MHhunGImWSZzJyW7nq5HPdkkf6hiqs-w0HIG0qqXibyfwuXILN5WDoTDZMvESkxmot15EsyJaN4B0TFIB_V60f8dvN57vMUNS30QyRYS3bKyDPnMSBfIviGTLQwtWj2RSupLDIM595Xjv1VTU9SMNTSbftP_PjHG0j2Syt0rDH1bnTPRzoplJ0sEfT-YIzOWU_bo2MjtHiRVTs7DWrOpCnbXa37TrmYiCPSGvWx_PJQJhFsVwI3zZrqkEaBrKQpGeensNOauFpF25BGydQHdHmDqIKhsDLDnkQEXJdH8on09aKEIioObELJzavXJDH-biGuQ6NPG2qg5Ji4sePO81DhxSatxdJk9S_xdM-jgtVH1Ij-KS5JxH6WZWfVt18DA5DqoJgzt3MrfePrWVVTHxOa1GS3MoukScPh7uBdF0jYT9Lqfq45MzIoMtk3ns6JK0qutscOeqqxpUP_VGUZpjd-xrqRyQwvLcTWv_eumvy8qP9VBNm1GxWjZMLfaIudtLzAyjLzhWFgyCjLmzz7RmDQFZVB-MvwvgiutMLknsUqos2Qa8t0kK1VbGL_Gykp3A9yh-Cs28xGOoJxMIQeyWRkGxvpmiCql44ih-w0joPvQKs0JMk7mkAPXZDV2yBWTlSRLFL6bdpdM506cpLMmzQyZY-vK612WPYatu5P7zEe17GQQAAAAAAAAAAAAAA"
+        "sig": "OWN-eECGvGOkIgoQDpI2Hq4akNgZ_2AT6MlynuJtqRrYtKUqJhcV1KrYLm7fNWww2ubpCCqIGb1vW7Zo2L-41mDrx73RXFoZGaTAGG57GwwlLF7DOilJAVZlsp8ji0-ibynoy6EUa098kJixLbvHwewpTDFYnE979Na64ukRLjVCFSTAJWpkD4UT-Ijbroo40IzLwrRpsvP4rMPH8IGgGUr6OyaJGU7-IuE0LHOpu4eZ6m8LtGPPObKgrjkoUfLRarMm_TNFubyAyhXs5GPqn-y3beIOVKs9OKMyrbKMAXReZMt_T0Zk39ZNW4ZY7KwTrQhsYPEnRlyYi6X46i4Rky-OjHJYcqUjSbtnF8sEWJeV5S3WiMjAxMlSk_2lKDCRf2TQsiclm9UjSWQqVnyZp1fJiX6xC9SLrViynE4aG5NUsVXkQQjVjcC2zhQ27053-urjAMw4KSJ0jM8i-k3bHQdwWRcRwXZ_UdRvf8Yy3x5egceX9-OKgiadVOvW_MmEX1YV6_WSaKFKe4FEyCWJFN78iEiXHSQstUMQXrRPQmoIoU7JENQZYmVyr1uMlqkowIKoqG6oiG5pezy_YPcmWhyhaO3QJBqOOy6YF1iHWSlC2qiaRNFXurr5kcU2dmzt2-dThRElRK1WUihKKeyG1ib0fAmUMSj_zgtf05jewyUEe2OEHQo4kLw35SDJPnO5Gze1XbQieRQ4mEWmCpNvbLndowjgMVO0XZedZGIoFyL10eO7OKKnPO-QqV5Xy7J8-Cj5kHOT1ozRRA3Ck3BREyX2N2KUx64wPR0fg6jCJMjj4zgtbGcpFXNxvperRLXSuzSdzrM6gTS8-6p00EivsAaq-a_oZei6hLe3Eqc3jcEmQAAAAAAAAAAA"
       },
       "expected": {
         "status": 403,
@@ -5124,7 +5124,7 @@
           "challenges": [
             {
               "type": "work",
-              "id": "bafkreibkwswlt6dem4d4wlcus2h4yxrurkt5xi2zbpzpiag57zw4yplqga",
+              "id": "bafkreif2mcnymqbjkfkm3kc4fpn6rlqkop5oldkbqwnnlfgko3zvljp4iq",
               "bits": 8
             }
           ]
@@ -5132,20 +5132,20 @@
       }
     },
     {
-      "name": "the auth record remade with 8 bits: the request is Judy's",
+      "name": "the auth record remade with 10 bits: the request is Judy's",
       "request": "auth",
       "record": {
-        "id": "bafkreiaa6ea5hyp3a34l3bvkrmijaakgxvhqpzxbp3tw7hyd7vfwfjs7dq",
+        "id": "bafkreiaaeb3hvixbkyzbj3orhc4vr2lsyqzlhmc7rbfr6h5fvynbbz3bqy",
         "author": "did:key:uoCStKsBM_F9F_PrJcuCdW2-R6bLfbB375t6BIie08A0Oig",
         "key": "bafkreibv2bytiaejmkcv2ekheq3o5j44wvtt3gqqsmfejoltyuvv2i63xy",
-        "kind": "bafkreigajx7wow6ml5yhvoflkdngzhykrrisenvyulgjewzihcfn57dj44",
+        "kind": "bafkreidzo6alhfwik5whyq4c6ljclt5okltcjf75pcdyxuojodcwe7niha",
         "published": "2026-07-26T11:32:20.000Z",
         "expires": "2026-07-26T11:42:20.000Z",
         "body": {
           "url": "https://relay.example.com"
         },
-        "nonce": 1354,
-        "sig": "OYImrP1PQDme1LHFkFHHZ9uXXPQy3MIR7UmhYJC0ErqmMeMdd21MJz3jW2ye9lZM36SZDfYAccjEdk1VIEyfCjcW1LG_TgdpYxgYCnM0NRiTmZarTxZeJBOQu8FwkTjC8GtFQyq2Q_FsGmgvUL4VNstDcD7fSKTe5bWKphJHaiGBFD6qBO9O5DokhS1goWpRy2uzyXjgPrsmxhEgohS13OzSz2vYzM0hjZkRGZbD-UxHs0rrLq3JtEqGTVuha54Jyw3ZXlT8ceXM357kPKKmv90LuELvcu_mVuz6wZ53A4OVny55jEwFyGb5qTtChi9LjDN5b9a8d1yk_NYtqaQij39N_fvvIvPDuqEbjDRzBwjbtQW-d6_O_O3TpWPrkm4FWguWaAgO_gsGETZvStPCxvb6skg3qCQlKpU4jiJa-MXiCWdOYu3FtK-XQ5G-uKzfuqOybL0woqc2du3dggZybr3mF8dkj1l93poEq3dNbuP_h74cWFV1K9n1LxxqZx0ERGJYWxYfg7Kxmke5m9InSiIXOIp6u_aZnFpMjlvd3kIk_sge7O6Xiu0m0rPCwg_cUxnS1_Z29ixs_20KEOvzEowlsKYjp0V7pTiEfe2i4zt_eT7KJYE9FBkqGR62WbQVWfMMUxD4PSS5UDPZFlDdIO2TkSuWuUcBT5sqVW6C2rf1lkL7yqBvLHnJw-USXVpe7XlX02RYNIIatOtx0LwR4J0puQVbCNhuWKReaIa6uZ985cxhuHoy5Yi1a-jqjM8IddkTCtV82sIb6Pu16hbBSUXgD_FxhFR_mOJlAKDAkmYXBojPOdMKs0jVfLSxyi7JNly4EmiZW5npx9kQlNPmVSl6LsqzcJqzeR3twAAAAAAAAAAAAAAAAAAA"
+        "nonce": 381,
+        "sig": "OcJkroukIFVGagjIf3nkMJQBpDBkZ-mtQqWl8-cF1qEdmkF8zKkkmFUgriTONibkzZ3K12zFwRiZNqHpQnSU-ZbdFUcHpwTSadnMktzTaz1zrPTaJvKhmX4sEfRqdOmd-z-ERKF7_EipPj8dO06BHAp6dMWKMJ7n2to-5VNS2iZROHk2slrXd_MhYIcrEOh1Hg7y2LRoYW1aDsMZfos3XEaNZwbMnKPVclFRuct9DlbdWndgqURuR-HVeVUsnuW1Gs6S_5xt2RVK4dTR3xTcdw6Sz-R9DVLx1NPBXx9kixPzZXHfp3IH4eXNXthyER5sjklu36tsmuCh9C4ZnfUBIY9BopRjf7e6sv3o4l0HM9iUe_yQrwvdU52UK_I_T9lCS95EV161TM0_gI5iEv4jhRnN0alRebIkZuHOykHj_zIHn1hu4WzrfSie0iRYvjn20pWOEYxDuZsja7T78hD7xfMmhEHIxcYw--WZJmMss_fx67oS--CIJJs-luUcV75OTus7BTTNbLoySZotNpZgAi2p6RYvdwIlNGELvn1Jn5p5xwEi3hf5A8kFJLJGrXn-mPx6u8vmb668uQZfLNA_q3Jw0EgwqhLfAke3U7IZxc_TpI_nq3u-e-AWfSKCdWdNDtmjn24ZG2ZcnWqNN38SyfJ1si5cSW2qSRBmtn0VxsczBJWJxLtZotuE68C1KxlGjh_fHPU6fdLTYPPz95ncPHjoyuIJc2CH7BV2wgXnRgYtuGFW-MF3MEgHDd6Fw-LdCYaFyzzY-n9qBqYlNytfGauNKbqWgiCElhcxz8acP5s09cV0-xiKMGh60_RL_zL1V_-rrAFDgZfWe_k8oBviGK4nkTJnZaZiuXl_FwIAAAAAAAAAAAAAAAAA"
       },
       "expected": {
         "author": "did:key:uoCStKsBM_F9F_PrJcuCdW2-R6bLfbB375t6BIie08A0Oig"

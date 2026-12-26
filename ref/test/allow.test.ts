@@ -2,10 +2,11 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { createAuth, RELAY_OPERATIONS } from '../src/auth.ts';
 import { canonical, cidOf } from '../src/codec.ts';
 import { formatAddress } from '../src/address.ts';
 import { checkRecord, createRecord, keySlot } from '../src/record.ts';
-import { checkDefinition, DELETION_KIND } from '../src/kinds.ts';
+import { AUTH_KIND, checkDefinition, DELETION_KIND } from '../src/kinds.ts';
 import { resolveKey } from '../src/keys.ts';
 import type { Filter } from '../src/query.ts';
 import { validateRecord } from '../src/validate.ts';
@@ -64,6 +65,18 @@ test('a limited key signs only what a filter in its allow matches, indexed or no
   const deletion = (targets: string[]) => createRecord({ author: app.identity, signer: chess, kind: DELETION_KIND, published: at(3), body: { addresses: targets } });
   assert.equal(code(deletion([chessArticle])), 'valid');
   assert.equal(code(deletion([chessArticle, formatAddress(app.identity, K.article, 'other')])), 'invalid', 'every target must be allowed');
+});
+
+test('a key limited to signing in for queries can\'t add operations, or leave them out (03 §4.1, 07 §8)', () => {
+  const url = 'https://relay.example.com';
+  const { query, publish } = RELAY_OPERATIONS;
+  const allow = [{ kind: AUTH_KIND, 'body.url': url, 'body.kinds': { $all: [query], $not: { $elemMatch: { $nin: [query] } } } }];
+  const signer = app.limited(1, allow);
+  const signIn = (kinds?: string[]) => code(createAuth({ author: app.identity, signer, url, kinds, now: T0 }), [app.issue(1, { allow })]);
+  assert.equal(signIn([query]), 'valid');
+  assert.equal(signIn([query, publish]), 'invalid');
+  assert.equal(signIn([publish]), 'invalid');
+  assert.equal(signIn(), 'invalid');
 });
 
 test('the same key issued without allow is another grant, at the CID of its author and key alone', () => {

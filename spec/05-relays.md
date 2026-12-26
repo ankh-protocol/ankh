@@ -95,7 +95,7 @@ Clients act on `error`. `message` is optional.
 | `invalid` | `400` | Malformed or invalid |
 | `auth-required` | `401` | Authenticate, or auth refused ([07 §7](07-authentication.md#7-relays)); sends `WWW-Authenticate: Ankh` |
 | `blocked` | `403` | Author or client blocked |
-| `restricted` | `403` | Identity or author not allowed |
+| `restricted` | `403` | Identity or author not allowed, or the token is for other operations ([07 §8](07-authentication.md#8-operations)) |
 | `key-revoked` | `403` | Key compromised, so nothing more is taken from it ([03 §8](03-keys.md#8-what-relays-and-clients-do)) |
 | `key-expired` | `403` | Made after the key's `until` |
 | `future` | `403` | Time >10 min ahead of the relay's clock (§2) |

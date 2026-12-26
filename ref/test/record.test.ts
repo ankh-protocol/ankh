@@ -4,6 +4,7 @@ import { formatAddress, parseAddress } from '../src/address.ts';
 import { CONTEXT, formatKey, keySlot, type Context } from '../src/algs.ts';
 import { b32, b64u, cidOf, isTimestamp, timestamp } from '../src/codec.ts';
 import { checkEnvelope, createKeyRecord, createRecord, deletedTargets, timeOf, type Body } from '../src/record.ts';
+import { operationKind, RELAY_OPERATIONS } from '../src/auth.ts';
 import { AUTH_KIND, DELETION_DEFINITION, DELETION_KIND, FIELD_NAME, KEY_KIND, MAX_AVATAR_BYTES, MAX_CAPTIONS_BYTES, MAX_IMAGE_BYTES, kindOf, kinds, COMMENT_KIND, POST_KIND, SPACE_KIND, type Definition } from '../src/kinds.ts';
 import { validateRecord } from '../src/validate.ts';
 import { at, DEFINITIONS, record, K, makeIdentity, on, ref, testKinds, text, uri } from './helpers.ts';
@@ -428,6 +429,10 @@ test('auth records: a service\'s base URL, and an expires at most ten minutes af
   assert.match(reason(check(auth({ url: 'https://relay.example.com' }))), /must have expires/);
   assert.match(reason(check(auth({ url: 'relay.example.com' }, 60_000))), /body.url: must be an absolute URL/);
   assert.match(reason(check(auth({}, 60_000))), /missing url/);
+  const url = 'https://relay.example.com';
+  const query = RELAY_OPERATIONS.query;
+  assert.equal(check(auth({ url, kinds: [query] }, 60_000)).valid, true);
+  for (const kinds of [[], [query, query], ['relay-query'], Array.from({ length: 33 }, (_, i) => operationKind(`op-${i}`))]) assert.match(reason(check(auth({ url, kinds }, 60_000))), /body\.kinds/);
 });
 
 test('forms a later version adds: values in a body, and a record unsupported, not invalid, in its own members (01 §8, 02 §5)', () => {

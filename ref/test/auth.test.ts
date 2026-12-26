@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { authenticateHeader, authHeader, authToken, bindRequest, checkAuth, checkBoundBody, checkToken, createAuth, isUnder, parseAuthToken, ServiceKeys } from '../src/auth.ts';
+import { authenticateHeader, authHeader, authToken, bindRequest, checkAuth, checkBoundBody, checkToken, createAuth, isUnder, operationKind, parseAuthToken, RELAY_OPERATIONS, ServiceKeys } from '../src/auth.ts';
 import { cidOf } from '../src/codec.ts';
 import { ALL_DEFINITIONS, kindOf, PROFILE_KIND } from '../src/kinds.ts';
 import { publishRequest } from '../src/publish.ts';
@@ -9,7 +9,8 @@ import { makeIdentity, storeWith, T0 } from './helpers.ts';
 
 const gus = makeIdentity('auth/gus');
 const hal = makeIdentity('auth/hal');
-const LINE = { method: 'GET', target: '/info' };
+const LINE = { method: 'GET', target: '/query' };
+const { publish: PUBLISH, query: QUERY } = RELAY_OPERATIONS;
 const RELAY = 'https://relay.example.com';
 
 test('an auth record authenticates a request to the relay it names, for its lifetime', () => {
@@ -17,13 +18,13 @@ test('an auth record authenticates a request to the relay it names, for its life
   const s = storeWith(() => now, [gus]);
   const auth = createAuth({ author: gus.identity, signer: gus.signing(0), url: RELAY, now });
   const header = authHeader(auth);
-  assert.equal(checkAuth(undefined, s, RELAY, LINE), undefined, 'no header: anonymous');
-  assert.deepEqual(checkAuth(header, s, RELAY, LINE), { ok: true, author: gus.identity, record: auth });
-  assert.ok(checkAuth(header, s, RELAY, { method: 'POST', target: '/records' })!.ok, 'any request');
-  const other = checkAuth(header, s, 'https://other.example.com', LINE);
+  assert.equal(checkAuth(undefined, s, RELAY, LINE, QUERY), undefined, 'no header: anonymous');
+  assert.deepEqual(checkAuth(header, s, RELAY, LINE, QUERY), { ok: true, author: gus.identity, record: auth });
+  assert.ok(checkAuth(header, s, RELAY, { method: 'POST', target: '/records' }, PUBLISH)!.ok, 'any request');
+  const other = checkAuth(header, s, 'https://other.example.com', LINE, QUERY);
   assert.ok(!other!.ok && other!.code === 'auth-required' && /not https:\/\/other/.test(other!.message));
   now += 10 * 60 * 1000;
-  const expired = checkAuth(header, s, RELAY, LINE);
+  const expired = checkAuth(header, s, RELAY, LINE, QUERY);
   assert.ok(!expired!.ok && /expired/.test(expired!.message));
 });
 
@@ -31,7 +32,7 @@ test('an auth record is refused when it is malformed, dated in the future, or it
   const now = T0 + 1_000_000;
   const s = storeWith(() => now, [gus]);
   const no = (h: string) => {
-    const r = checkAuth(h, s, RELAY, LINE);
+    const r = checkAuth(h, s, RELAY, LINE, QUERY);
     assert.ok(r && !r.ok, h);
     return r;
   };
@@ -56,7 +57,7 @@ test('an auth record is a bearer token, so a relay refuses it published, and ser
   const r = s.publish(auth);
   assert.ok(!r.ok && r.code === 'invalid' && /never published/.test(r.message), JSON.stringify(r));
   assert.equal(s.query({ where: { kind: auth.kind } }).length, 0);
-  assert.ok(checkAuth(authHeader(auth), s, RELAY, LINE)!.ok, 'and it still authenticates');
+  assert.ok(checkAuth(authHeader(auth), s, RELAY, LINE, QUERY)!.ok, 'and it still authenticates');
 });
 
 test('a token is the whole record, and only of the kind auth (07 §2, §3)', () => {
@@ -93,6 +94,26 @@ test('any service checks a token with the key records it finds, and one bound to
   assert.ok(!check('POST', '/transfers?').ok);
   const missing = check('POST', '/transfers', []);
   assert.ok(!missing.ok && missing.code === 'key-missing' && missing.key === auth.key);
+});
+
+test('a token that lists operations is for those alone, and for none a service doesn\'t name (07 §8)', () => {
+  const now = T0 + 1_000_000;
+  const url = 'https://cdn.example.com';
+  const upload = operationKind('blossom-upload');
+  const remove = operationKind('blossom-delete');
+  const check = (operation: string | undefined, kinds?: string[], at = now) => {
+    const auth = createAuth({ author: gus.identity, signer: gus.signing(0), url, kinds, now });
+    const r = checkToken(authHeader(auth), { url, now: at, request: { method: 'PUT', target: '/upload' }, operation, keyRecords: () => [gus.issue(0)] })!;
+    return r.ok ? 'ok' : r.code;
+  };
+  assert.equal(check(upload, [upload]), 'ok');
+  assert.equal(check(remove, [upload]), 'restricted');
+  assert.equal(check(remove, [upload, remove]), 'ok');
+  assert.equal(check(undefined, [upload]), 'restricted', 'the service names no operations');
+  assert.equal(check(upload, [operationKind('unknown')]), 'restricted');
+  assert.equal(check(remove), 'ok', 'without a list, all of them');
+  assert.equal(check(undefined), 'ok');
+  assert.equal(check(remove, [upload], now + 600_000), 'auth-required', 'expired first: signing in again is what helps');
 });
 
 test('a service takes key records itself, revocations among them, and goes by the current version (07 §3.1, §3.2)', () => {
