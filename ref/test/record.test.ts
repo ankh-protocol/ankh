@@ -84,7 +84,7 @@ test('a kind is the CID of its definition, which the verifier needs', () => {
   assert.notEqual(kindOf({ ...DEFINITIONS.statement, name: 'short-statement' }), K.statement, 'a change is a new kind');
 });
 
-test('regular records have no slot, updated or prev; addressable records have slot and updated', () => {
+test('regular records have no slot or updated; addressable records have slot and updated', () => {
   const post = record(dave, { body: text('hi') });
   assert.deepEqual(Object.keys(post).sort(), ['author', 'body', 'id', 'key', 'kind', 'published', 'sig']);
   assert.equal(timeOf(post), post.published);
@@ -96,7 +96,6 @@ test('regular records have no slot, updated or prev; addressable records have sl
   assert.match(reason(check(reid({ ...article, slot: undefined, updated: undefined }))), /kind article is addressable/);
   assert.match(reason(check(reid({ ...post, slot: 'x' }))), /both slot and updated/);
   assert.match(reason(check(reid({ ...post, updated: post.published }))), /both slot and updated/);
-  assert.match(reason(check(reid({ ...post, prev: [article.id] }))), /both slot and updated/);
   assert.throws(() => createRecord({ author: dave.identity, signer: dave.signing(0), kind: K.statement, updated: at(), body: text('') }), /regular record has no updated/);
 });
 
@@ -130,16 +129,12 @@ test('a post is addressable, at a random slot, and answers nothing; a comment na
   assert.match(reason(check(reid({ ...post, slot: undefined, updated: undefined }))), /kind post is addressable/);
 });
 
-test('slot is covered by the id, and holds what the kind says; prev and expires are optional', () => {
+test('slot is covered by the id, and holds what the kind says; expires is optional', () => {
   const ev = record(dave, { slot: 'a' });
   assert.match(reason(check({ ...ev, slot: 'other' })), /wrong id/);
   assert.equal(check(record(dave, { slot: 'é'.repeat(512) })).valid, true, 'a slot of 512 characters');
   assert.match(reason(check(record(dave, { slot: 'x'.repeat(513) }))), /slot must be a string of at most 512/);
-  assert.equal(check(record(dave, { slot: 'a', at: 1, prev: ev })).valid, true);
-  const edit = record(dave, { slot: 'a', at: 1, prev: ev });
-  for (const prev of [ev.id, [], [ev.id, ev.id], ['x'], Array.from({ length: 17 }, (_, i) => record(dave, { slot: 'a', at: i }).id)]) {
-    assert.match(reason(check(reid({ ...edit, prev }))), /prev/, JSON.stringify(prev).slice(0, 40));
-  }
+  assert.equal(check(record(dave, { slot: 'a', at: 1, edits: ev })).valid, true);
   // A follow's slot is an identity, a profile's is empty, a bookmark's an address.
   assert.equal(check(record(dave, { kind: K.follow, slot: makeIdentity('ed').identity })).valid, true);
   assert.match(reason(check(record(dave, { kind: K.follow, slot: 'ed' }))), /slot: must be an identity/);
@@ -166,10 +161,9 @@ test('published and updated: one form, and a version is never updated before it 
   const ev = record(dave, { slot: 'a' });
   assert.equal(ev.published, at(0));
   assert.equal(ev.updated, ev.published);
-  const edit = record(dave, { slot: 'a', at: 5_000, prev: ev });
+  const edit = record(dave, { slot: 'a', at: 5_000, edits: ev });
   assert.equal(edit.published, ev.published);
   assert.equal(edit.updated, at(5_000));
-  assert.equal(check(reid({ ...ev, updated: at(1) })).valid, true, 'a version without prev may be dated after its published, as a blind edit is');
   assert.match(reason(check(reid({ ...edit, updated: at(-1) }))), /earlier than published/);
   assert.match(reason(check(reid({ ...ev, published: 1765065600000, updated: 1765065600000 }))), /published: must be a timestamp/);
   assert.match(reason(check(reid({ ...ev, created_at: 1 }))), /unknown member created_at/);
@@ -462,8 +456,6 @@ test('forms a later version adds: values in a body, and a record unsupported, no
   assert.equal(code(check(reid({ ...record(dave, { body: text('hi') }), key: sha3 }))), 'unsupported', 'a key record slot SHA3-256 made');
   const ev = record(dave, { body: text('hi') });
   assert.match(reason(check({ ...ev, id: sha3 })), /^unsupported: id: .*raw\/sha3-256/);
-  const art = record(dave, { slot: 'a', at: 1 });
-  assert.equal(code(check(reid({ ...art, prev: [sha3] }))), 'unsupported');
   assert.equal(code(check(record(dave, { space: formatAddress(web, SPACE_KIND, 'club'), body: text('hi') }))), 'unsupported', 'a space a did:web identity owns');
   assert.equal(code(check(record(dave, { space: formatAddress(dave.identity, sha3, 'club'), body: text('hi') }))), 'unsupported', 'a space of a kind a later version may call space');
   // A key record may issue a key of a type a later version adds (03 §4): valid, and what the key signs unsupported.

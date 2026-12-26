@@ -56,7 +56,7 @@ bafkreiczvkj3dd6loyphay3xlkud5otiqhd4xg4zwndcg23juwpwe5dzxy
 exactly `length` bytes, canonical base32 (no padding, no stray low bits).
 **Supported:** well-formed and `raw/sha2-256`.
 
-- A record's `id`, `kind`, `key`, `prev` and `space` kind
+- A record's `id`, `kind`, `key` and `space` kind
   ([01 §2](01-records.md#2-the-envelope)) MUST be supported.
 - Elsewhere a CID need only be well-formed; compare as strings.
 - MUST reject the rest: base58btc, uppercase, CIDv0 `Qm…`, bare multihashes.

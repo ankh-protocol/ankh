@@ -44,9 +44,9 @@ Each of `reactions` is either:
 
 - An app with one button to like something writes `❤️`.
 - To add or take back one of several, publish the record again with the rest,
-  and with `prev` ([04 §1](../spec/04-versions.md#1-addresses-and-versions)),
-  so that one from another device isn't lost. To take back the last, delete
-  it.
+  saying which version it replaces, or `null` for the first
+  ([05 §2.1](../spec/05-relays.md#21-replacing-a-version)), so that one from
+  another device isn't lost. To take back the last, delete it.
 - To react as others have with a custom emoji, copy their entry of `emojis`
   whole. The same picture from elsewhere has the same `cid` only if its bytes
   are the same.

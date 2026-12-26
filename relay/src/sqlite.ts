@@ -85,7 +85,7 @@ CREATE TABLE IF NOT EXISTS registrations (identity TEXT NOT NULL, id TEXT NOT NU
 `;
 
 /** Members kept as terms, looked up by value. */
-const TERM_MEMBERS = ['author', 'kind', 'key', 'slot', 'space', 'prev'] as const;
+const TERM_MEMBERS = ['author', 'kind', 'key', 'slot', 'space'] as const;
 /** Members kept as columns of `records`, which a condition can be checked on in SQL. */
 const COLUMNS = new Set(['author', 'kind', 'key', 'slot', 'space']);
 /** Timestamps kept as columns, whose ranges SQL checks. */
@@ -117,7 +117,7 @@ const GREATEST = '\u{10FFFF}';
 const ABOVE_VALUES = new Uint8Array([0xff]);
 
 /** Changed whenever the schema is, so that an older database is refused rather than misread. */
-const SCHEMA_VERSION = 16;
+const SCHEMA_VERSION = 17;
 
 const TRUE = new Uint8Array([1]);
 const FALSE = new Uint8Array([0]);
@@ -242,7 +242,7 @@ interface Lookup {
 /** Fields of `terms` by how few records each value usually has, fewest first. */
 function selectivity(field: string): number {
   if (field === AUTHOR_KIND) return 0;
-  if (field === 'slot' || field === 'prev' || field === 'key' || field === DELETES) return 1;
+  if (field === 'slot' || field === 'key' || field === DELETES) return 1;
   if (field.startsWith('body.')) return 2;
   if (field === 'author') return 3;
   if (field === 'space') return 4;

@@ -103,6 +103,7 @@ Clients act on `error`. `message` is optional.
 | `refused` | `403` | None of the relay's rules takes the record ([08 §1.1](08-policy.md#11-which-records-it-takes)) |
 | `key-missing` | `409` | No key record (§3); `key`: the record's `key` |
 | `not-found` | `404` | No definition at this path (§4.1), or no such registration ([14 §1.3](14-push.md#13-removing)) |
+| `conflict` | `409` | The version it replaces isn't the current one (§2.1); `current`: the one that is |
 | `space-missing` | `409` | Space unknown or hidden ([10 §6.1](10-spaces.md#61-publishing)); `space`: its address |
 | `deleted` | `410` | Record deleted; or its address, or all its author's or a deleter's records, deleted after it was first published ([04 §5](04-versions.md#5-deletion)) |
 | `expired` | `410` | Expired ([04 §4](04-versions.md#4-expiration)) |
@@ -116,8 +117,8 @@ status.
 
 ## 2. Publishing records
 
-`POST /records`, body the record and the definitions it's checked against
-([02](02-definitions.md)):
+`POST /records`, body the record, the definitions it's checked against
+([02](02-definitions.md)), and optionally what it `replaces` (§2.1):
 
 ```json publish
 { "record": { "id": "bafkreiccc3…", "kind": "bafkreianoe5zg5wvqhhcsordonlxlofyphihhmwahjv3tz4wjhrpfsodvy", … },
@@ -189,19 +190,67 @@ Location: https://relay.example.com/query?q=%7B%22versions%22%3A%22all%22%2C%22w
 | Member | Meaning |
 | --- | --- |
 | `id` | Always |
-| `duplicate` | `true` if already held (status `200`; no `overwrote`/`current`) |
-| `overwrote` | Previous current version, not named in `prev` |
+| `duplicate` | `true` if already held (status `200`; no `current`) |
 | `current` | Current version, when this isn't it (kept as an old version) |
 | `unindexed` | Indexes its kind asks for that the relay skips ([06 §13](06-queries.md#13-what-relays-index)) |
 
 Kinds with `publish` `pass` ([04 §4](04-versions.md#4-expiration)): validated,
 sent to subscriptions, `202` with `id` and any `unindexed`, no `Location`.
 
-A version is taken whatever its `prev` names, and
-[04 §1](04-versions.md#1-addresses-and-versions) says which is current. On `overwrote`, a
-client that cares publishes a merge whose `prev` names both. It can read the
-one it overwrote for at least 7 days
-([04 §2](04-versions.md#2-storing-versions)).
+### 2.1 Replacing a version
+
+A request may say which version its record takes the place of, so that no edit
+is lost to one that was made without seeing it:
+
+```json publish
+{ "record": { "id": "bafkreieee5…c8", "slot": "", "updated": "2026-12-15T08:30:12.007Z", … },
+  "definitions": [{ "name": "profile", … }],
+  "replaces": "bafkreiddd4…b7" }
+```
+
+| `replaces` | The relay takes the record only if |
+| --- | --- |
+| absent | nothing more is asked: whatever is there |
+| an id | that version is current at its address, or none is |
+| `null` | no version is current at its address |
+
+- With `replaces`, the record MUST also become the current version itself, by
+  [04 §1](04-versions.md#1-addresses-and-versions).
+- Otherwise the relay MUST NOT store it, and answers `conflict` with the
+  version that is current:
+
+  ```json error
+  { "error": "conflict", "message": "another version is current", "current": "bafkreifff6…d9" }
+  ```
+
+- A relay checks this last, in one step with storing the record, so that of
+  two requests that replace one version, it takes one. A record it already has
+  is a `duplicate`, and a deleted one `deleted`, whatever `replaces` says. So
+  a request whose answer was lost can be sent again as it was.
+- What is current is told only to those who may read it. If the request may
+  not read the record, for its readers ([06 §12](06-queries.md#12-readers)) or
+  its space ([10 §6](10-spaces.md#6-what-relays-do)), a relay answers one with
+  `replaces` with `auth-required`, or `restricted` if it's authenticated.
+- `invalid` with a regular record, or if it's neither `null` nor a well-formed
+  CID.
+
+**`replaces` isn't in the record, and isn't signed.** It's between one client
+and one relay. Whoever passes a record on SHOULD leave it out, so every relay
+that gets the same versions has the same one current.
+
+**On `conflict`, a client:**
+
+1. Gets the version `current` names.
+2. If that is the version it edited or an older one, the relay lacks what the
+   client has seen. It sends the same record again, with that id as
+   `replaces`.
+3. If not, someone changed it in the meantime. It makes the user's change to that
+   version, signs the result, and publishes it with that id as `replaces`. If
+   both changed the same thing, it MAY ask the user which to keep.
+
+A client SHOULD send `null` for a record it believes to be the first at its
+address, unless the slot is random. It SHOULD leave `replaces` out of what has
+to be taken whatever is there, such as a key record that revokes a key.
 
 ## 3. Keys
 
@@ -298,9 +347,8 @@ A relay claiming `"ankh": 1` supports all of this, or MUST NOT claim it
 - **HTTP:** the endpoints, HTTPS, HTTP/2, compression, CORS and caching (§1).
 - **Records:** publishing (§2), kinds and their definitions (§4), key records
   (§3.1), records by nobody
-  ([01 §6](01-records.md#6-records-by-nobody)), overwritten versions
-  ([04 §2](04-versions.md#2-storing-versions)), expiration and
-  deletion ([04 §4](04-versions.md#4-expiration), [04 §5](04-versions.md#5-deletion)).
+  ([01 §6](01-records.md#6-records-by-nobody)), replacing a version (§2.1),
+  expiration and deletion ([04 §4](04-versions.md#4-expiration), [04 §5](04-versions.md#5-deletion)).
 - **Algorithms:** every DID method, type of key and type of CID that `accept`
   has by default ([06 §7](06-queries.md#7-accept)).
 - **Queries:** every member, operator, index mode and `meta` path in

@@ -360,7 +360,7 @@ test('pages: a cursor goes on where the last page ended, ties included', () => {
 
 test('the key records of a page\'s records are found by slot alone, whoever wrote them (05 §3)', () => {
   const s = world();
-  const benRenewed = ben.issue(0, { at: 500, prev: ben.issue(0), name: 'Ben\'s phone' });
+  const benRenewed = ben.issue(0, { at: 500, edits: ben.issue(0), name: 'Ben\'s phone' });
   const anaSecond = ana.issue(1, { at: 600 });
   put(s, benRenewed, anaSecond);
   put(s, post(ana, { body: text('a') }), post(ben, { body: text('b') }), post(ana, { n: 1, body: text('c') }));
@@ -373,7 +373,7 @@ test('the key records of a page\'s records are found by slot alone, whoever wrot
 const QUOTES = { where: { 'meta.uri': { $in: { $select: 'body.quote' } } } };
 const PROFILES = { where: { kind: PROFILE_KIND, slot: '', author: { $in: { $select: 'author' } } } };
 const KEYS = { where: { kind: KEY_KIND, slot: { $in: { $select: 'key' } } } };
-const profile = (who: TestIdentity, name: string, prev?: AnkhRecord) => post(who, { kind: PROFILE_KIND, slot: '', prev, body: { name } });
+const profile = (who: TestIdentity, name: string, edits?: AnkhRecord) => post(who, { kind: PROFILE_KIND, slot: '', edits, body: { name } });
 const quoting = (who: TestIdentity, slot: string, quote?: AnkhRecord) => post(who, { kind: POST_KIND, slot, body: { content: slot, ...(quote ? { quote: uri(quote) } : {}) } });
 
 test('include: records found by values in the page, and in what the includes before found, each once (06 §9)', () => {
@@ -383,7 +383,7 @@ test('include: records found by values in the page, and in what the includes bef
   const anas = [quoting(ana, 'one', quoted), quoting(ana, 'two', regular), quoting(ana, 'three')];
   const four = quoting(ana, 'four', anas[0]);
   const profiles = [ana, ben, cat, dan].map((p) => profile(p, 'someone'));
-  const renewed = ben.issue(0, { at: 500, prev: ben.issue(0), name: 'Phone' });
+  const renewed = ben.issue(0, { at: 500, edits: ben.issue(0), name: 'Phone' });
   put(s, regular, quoted, ...anas, four, ...profiles, renewed);
   const where = { kind: POST_KIND, author: ana.identity };
   const page = s.page({ where, include: [QUOTES, PROFILES, KEYS] });
@@ -482,10 +482,10 @@ test('live queries send what is included before the record it is for, once, and 
   assert.deepEqual(arrive(second), [['included', quoted.id], ['included', cat.issue(0).id], ['record', second.id]], 'only what it had not sent');
   const cats = profile(cat, 'Cat');
   assert.deepEqual(arrive(cats), [['included', cats.id]], 'a profile that arrives after the record it is for');
-  const renamed = post(ana, { n: 1, kind: PROFILE_KIND, slot: '', prev: anas, body: { name: 'Ana B' } });
+  const renamed = post(ana, { n: 1, kind: PROFILE_KIND, slot: '', edits: anas, body: { name: 'Ana B' } });
   put(s, ana.issue(1, { at: 600 }));
   assert.deepEqual(arrive(renamed), [['included', ana.issue(1, { at: 600 }).id], ['included', renamed.id]], 'a new version, with the key it needs');
-  const revoked = cat.issue(0, { at: clock += 1_000, prev: cat.issue(0), revoked: 'compromised' });
+  const revoked = cat.issue(0, { at: clock += 1_000, edits: cat.issue(0), revoked: 'compromised' });
   assert.deepEqual(arrive(revoked), [['included', revoked.id]], 'a revocation');
   assert.deepEqual(arrive(profile(dan, 'Dan')), [], 'nobody asked');
   const tight = s.live({ where: { kind: POST_KIND, slot: 'second' }, include: [QUOTES] }, { ...DEFAULT_LIMITS, maxIncluded: 0 });

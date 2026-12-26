@@ -132,7 +132,7 @@ test('in a space: moderators delete by any kind that does; others need a role to
   const s = store();
   const mod = makeIdentity('deletes-hugo');
   const SPACE = formatAddress(gina.identity, SPACE_KIND, 'club');
-  const member = (role: string, ms: number, prev?: AnkhRecord) => record(gina, { kind: MEMBER_KIND, slot: mod.identity, space: SPACE, at: ms, prev, body: { role } });
+  const member = (role: string, ms: number, edits?: AnkhRecord) => record(gina, { kind: MEMBER_KIND, slot: mod.identity, space: SPACE, at: ms, edits, body: { role } });
   const writer = member('writer', 1);
   assert.equal(code(s.publish(record(gina, { kind: SPACE_KIND, slot: 'club', space: SPACE, body: { relays: ['https://relay.example.com'] } }), gina.identity)), 'ok');
   assert.equal(code(s.publish(writer, gina.identity)), 'ok');
@@ -176,7 +176,7 @@ test('naming its author, a public deletion deletes all they may, everywhere, and
   for (const e of setup) assert.equal(code(s.publish(e, e.author)), 'ok');
 
   const v1 = record(gina, { slot: 'a', at: 1, body: { title: 'one' } });
-  const v2 = record(gina, { slot: 'a', at: 2, prev: v1, body: { title: 'two' } });
+  const v2 = record(gina, { slot: 'a', at: 2, edits: v1, body: { title: 'two' } });
   const said = record(gina, { at: 3, body: text('Thursday.') });
   const fixed = correction(gina, 4, said.id);
   const inTheirs = record(gina, { space: SPACE, at: 5, body: text('in the club') });

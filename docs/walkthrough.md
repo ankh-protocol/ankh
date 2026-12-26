@@ -243,7 +243,9 @@ included.
 **To edit it**, she publishes another version at the same address: the same
 `author`, `kind` and `slot`, the same `published`, and a later `updated`. Every
 relay, whatever order they arrive in, agrees that it's the current one. Ivy's
-comment still points at it.
+comment still points at it. The app tells each relay which version hers
+replaces, so an edit from her other phone isn't lost
+([05 §2.1](../spec/05-relays.md#21-replacing-a-version)).
 
 **To delete it**, she publishes a record that names it:
 

@@ -65,15 +65,14 @@ test('accept: what a client can check, the defaults what this version defines (0
   // Every CID here is raw, of SHA-256: a client that reads only another type checks none of these.
   assert.deepEqual(q({ cid: ['raw/sha3-256'] }), []);
   assert.deepEqual(q({ cid: ['json/sha2-256'] }), [], 'the json codec\'s, which this version doesn\'t support');
-  // What else makes a record unsupported (01 §8) is accept's too: each version it replaces, its space's kind
+  // What else makes a record unsupported (01 §8) is accept's too: its space's kind
   // and its space's owner. These records are no store's, only what accept is asked of.
   const sha3 = 'b' + b32.encode(new Uint8Array([0x01, 0x55, 0x16, 0x20, ...new Array(32).fill(7)]));
   const space = (owner: string, kind: string) => `ankh:${owner}/${kind}/qk4ftwz7hd2ne`;
   const sees = (x: Partial<AnkhRecord>, accept: Record<string, string[]> = {}) => s.accepts({ ...e, ...x } as AnkhRecord, acceptOf({ accept }));
-  assert.ok(sees({ prev: [e.id] }) && sees({ space: space(ben.identity, SPACE_KIND) }));
-  assert.ok(!sees({ prev: [e.id, sha3] }), 'a version it replaces whose id is of SHA3-256');
-  assert.ok(sees({ prev: [e.id, sha3] }, { cid: ['raw/sha2-256', 'raw/sha3-256'] }));
+  assert.ok(sees({ space: space(ben.identity, SPACE_KIND) }));
   assert.ok(!sees({ space: space(ben.identity, sha3) }), 'a space of a kind of SHA3-256');
+  assert.ok(sees({ space: space(ben.identity, sha3) }, { cid: ['raw/sha2-256', 'raw/sha3-256'] }));
   assert.ok(!sees({ space: space('did:web:example.com', SPACE_KIND) }), 'a space whose owner is of another DID method');
   assert.ok(!sees({ space: space(ben.identity, SPACE_KIND) }, { root: [] }), 'a space whose owner\'s root it can\'t check');
   // Counts count what accept lets through.

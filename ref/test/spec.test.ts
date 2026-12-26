@@ -171,6 +171,7 @@ test('the index has every member, type, operator, error, limit and kind (docs/in
   same('Types', TYPE_NAMES);
   same('On a type', Object.keys(DEFINITION_SCHEMA.types.type!.fields!).filter((m) => m !== 'type'));
   same('Errors', Object.keys(ERROR_STATUS));
+  same('In a request to publish', ['definitions', 'record', 'replaces']);
   same("A relay's limits", Object.keys(LIMIT_FLOORS));
   same('Kinds', Object.keys(ALL_DEFINITIONS));
   // Operators and a query's members are in 06's tables.

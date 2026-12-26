@@ -77,9 +77,9 @@ test('deletions, and revocations, are taken whatever the rules say, from identit
   assert.equal(code(s.publish(e)), 'ok');
   assert.equal(code(s.publish(record(ann, { kind: DELETION_KIND, at: 2, body: { ids: [e.id] } }))), 'ok');
   assert.equal(s.get(e.id), undefined);
-  assert.equal(code(s.publish(ann.issue(0, { at: 3, prev: ann.issue(0), revoked: 'compromised' }))), 'ok');
+  assert.equal(code(s.publish(ann.issue(0, { at: 3, edits: ann.issue(0), revoked: 'compromised' }))), 'ok');
   assert.equal(code(s.publish(ben.issue(0))), 'refused');
-  assert.equal(code(s.publish(ben.issue(0, { at: 3, prev: ben.issue(0), revoked: 'compromised' }))), 'refused', 'it has no key of ben\'s to revoke');
+  assert.equal(code(s.publish(ben.issue(0, { at: 3, edits: ben.issue(0), revoked: 'compromised' }))), 'refused', 'it has no key of ben\'s to revoke');
 });
 
 test('homes are taken whatever the rules say, from identities the relay knows, and kept however old (09 §2)', () => {
@@ -118,7 +118,7 @@ test('a relay drops what it has kept as long as its rule says: an address with a
   const space = put(record(ann, { kind: SPACE_KIND, slot: 'club', space: SPACE, at: 5, body: { relays: ['https://relay.example.com'] } }));
   const chat = put(record(ann, { space: SPACE, at: 6, body: text('in the club') }));
   now += 20 * DAY;
-  const second = put(record(ann, { slot: 'edited', at: 7, prev: first }));
+  const second = put(record(ann, { slot: 'edited', at: 7, edits: first }));
   assert.deepEqual(s.dropOld(), [chat.id]);
   now += 11 * DAY;
   assert.deepEqual(s.dropOld(), [old.id]);

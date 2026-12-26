@@ -58,7 +58,7 @@ it rests on SHA-256 alone: **A** **N**ew **K**ey **H**ierarchy.
 
 Rejected: tags, and ActivityPub's free-for-all.
 
-### Thirteen members, seven of them in a public regular record
+### Twelve members, seven of them in a public regular record
 
 **Nostr's hidden protocol fields become members**
 ([01 §2](../spec/01-records.md#2-the-envelope)).
@@ -69,7 +69,6 @@ Rejected: tags, and ActivityPub's free-for-all.
 | `created_at` | `published`, `updated` | Addressable records are edited |
 | `d` tag | `slot` | Addressable records have an address |
 | `expiration` tag | `expires` | Relays enforce it |
-| | `prev` | Tells a client what its edit overwrote |
 | `nonce` tag | `nonce` | Work without reading tags |
 | `h` tag | `space` | Access control |
 | `tags`, `content` | `body` | A structured, queryable body |
@@ -230,7 +229,7 @@ JavaScript, 16 bits take about 0.2 s and 20 bits about 3 s
 - Otherwise every new form would make later records malformed to older
   software.
 - Only the forms that must be checked count: the record's own id, kind, key,
-  author, `prev` and space. Anywhere else a value need only be well-formed.
+  author and space. Anywhere else a value need only be well-formed.
 - Well-formed values are bounded in size, so unknown ones stay cheap.
 
 ## Kind definitions
@@ -645,7 +644,7 @@ a revocation only in the rarest case.
 
 ## Versions and deletion
 
-### The latest version wins, and says what it overwrote
+### The latest version wins
 
 **The current version is the one with the latest `updated`.** That makes it
 a last-writer-wins register, which every store agrees on.
@@ -657,30 +656,50 @@ a last-writer-wins register, which every store agrees on.
   there is one order.
 - Granularity prevents most lost writes: each follow, repost and report is a
   record of its own, and so are one person's reactions to one thing.
-- `prev` names what the author had seen. A relay answers `overwrote`
-  ([05 §2](../spec/05-relays.md#2-publishing-records)), and the client can
-  merge. Leaving `prev` out writes blind.
-- `updated` must be later than every version in `prev`, so a slow clock
-  can't lose an edit.
 - Deletion goes by `published`, so a late edit from a device that missed the
   deletion can't bring the address back.
+- Old versions are a relay's to keep or drop. Nothing depends on them, and it
+  may have good reason not to go on serving what someone replaced.
 
 Rejected: a version graph with heads and merges. History had to travel
 whole, forks waited on clients, and two merges made a new fork (as in
 CouchDB and Riak).
 
-### Overwritten versions stay a week
+### An edit can say what it replaces
 
-**A relay keeps a version that was replaced unseen for 7 days, and others as
-it likes** ([04 §2](../spec/04-versions.md#2-storing-versions)).
+**A request to publish may name the version its record replaces, and a relay
+where another is current refuses it**
+([05 §2.1](../spec/05-relays.md#21-replacing-a-version)).
 
-- It answers `overwrote` so that the client can merge. That takes the version
-  itself, which may be on no device of the one who has to merge it.
-- A week is long enough for a phone that was off, and bounds what a relay
-  keeps.
+- What granularity leaves is an edit to a profile, an article or a group, from
+  two devices at once. The second is stopped before it undoes the first, while
+  its app has both, and the user is there to ask.
+- It's in the request, not the record. It's a question about one relay at one
+  moment, and means nothing to those who read the record later. Copies between
+  relays don't carry it, so they're taken in any order, and all relays agree.
+- As it isn't signed, a client can answer a relay that lags behind with the
+  same record. A signature may take a person's approval.
+- It's what HTTP has `If-Match` for. A member of the body needs no header that
+  browsers must be allowed to send, and is part of what an `auth` record for
+  one request covers ([07 §4](../spec/07-authentication.md#4-one-request)).
+- It's optional: a revocation must land whatever is there, and some records are
+  only ever written blind.
 
-Rejected: keeping every version. What changes often would grow without limit,
-and a relay would go on serving what someone replaced for a reason.
+The cost: it's as good as the relays asked. Two devices that each reach only a
+relay the other doesn't both succeed. If only the relays then copy from each
+other, the earlier edit is replaced and nobody is told. A client that
+publishes to all of its user's homes finds out from the first one that has the
+other edit.
+
+Rejected:
+
+- **A signed list of the versions replaced**, in the record. A relay could only
+  say afterwards what had been overwritten, and had to keep it for a while so
+  that someone could repair it. If it checked the list against the versions it
+  had, relays with different ones disagreed on whether the record was valid. If
+  it refused on it, copies between relays would depend on their order.
+- **Always asking for it.** Then no one could write to a relay without reading
+  from it first.
 
 ### Any kind may delete
 
@@ -2146,7 +2165,7 @@ that; one reaction record holds all of its author's to that subject**
   how each emoji is written, and no app has to say what a like looks like.
 
 The costs: two devices that react to one thing at the same moment can lose a
-reaction, which the relay reports as it does any overwritten version. Relays
+reaction, if their apps don't say which version they replace. Relays
 can't check that a string is an emoji: a pattern has no emoji class, and a list
 would need a new kind each time Unicode adds some. The slot no longer shows the
 target, so queries go by `body.subject`.
@@ -2310,8 +2329,8 @@ all to be read in order and gives little when the first secret is kept.
 **Only whoever made a group changes it**
 ([Changing it](../kinds/room.md#changing-it)).
 
-- It's a record at an address, whose versions already have one author, an order
-  and `prev`. Everyone who has the same versions agrees which is current.
+- It's a record at an address, whose versions already have one author and an
+  order. Everyone who has the same versions agrees which is current.
 - If several could change it, two could at once, each removing the other, or one
   adding whom another removes. Each answer to that is a protocol of its own:
   roles, an order all accept, and a way to show who was allowed what, when.

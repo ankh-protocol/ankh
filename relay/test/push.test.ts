@@ -133,7 +133,7 @@ test('a record that matches is pushed, encrypted, once, and what doesn\'t is not
     await r.publish(r.post(ada, { mentions: [ada.identity] })); // Her own.
     await r.publish(r.post(bea, { mentions: [ada.identity] }, 4 * 86_400_000)); // Old.
     // An edit of what matched already isn't news; one that matches only now is.
-    const edit = (e: AnkhRecord, more: Body) => record(bea, { kind: K.post, slot: e.slot, prev: e, published: r.clock.now - T0, at: r.clock.now - T0 + 1_000, body: { ...text('edited'), ...more } });
+    const edit = (e: AnkhRecord, more: Body) => record(bea, { kind: K.post, slot: e.slot, edits: e, published: r.clock.now - T0, at: r.clock.now - T0 + 1_000, body: { ...text('edited'), ...more } });
     await r.publish(edit(both, { mentions: [ada.identity] }));
     await quiet();
     assert.equal(service.got.length, 1);
@@ -263,7 +263,7 @@ test('a limited key sees only what it registered, and a registration ends with i
     assert.deepEqual(await names(r.as(ada)), ['app', 'phone']);
     assert.equal((await r.call('DELETE', `/push/${phone}`, app)).body.error, 'not-found');
 
-    await r.publish(createKeyRecord({ root: ada.root, key: signer.key, published: new Date(T0).toISOString(), updated: new Date(T0 + 1).toISOString(), prev: [issued.id], allow, revoked: 'compromised' }));
+    await r.publish(createKeyRecord({ root: ada.root, key: signer.key, published: new Date(T0).toISOString(), updated: new Date(T0 + 1).toISOString(), allow, revoked: 'compromised' }));
     assert.deepEqual(await names(r.as(ada)), ['phone']);
     await r.publish(r.post(bea, { mentions: [ada.identity] }));
     await until(() => service.got.length > 0);

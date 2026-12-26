@@ -97,8 +97,8 @@ test('a store\'s registers match its count: an address with several versions cou
   s.publish(post);
   const target = formatAddress(zoe.identity, K.article, 'reacted-to');
   const v1 = record(zoe, reacting(target, '👍'));
-  const a = record(zoe, { ...reacting(target, '🔥'), at: 5, prev: v1 });
-  const b = record(zoe, { ...reacting(target, '🔥', '👍'), at: 6, prev: v1 });
+  const a = record(zoe, { ...reacting(target, '🔥'), at: 5, edits: v1 });
+  const b = record(zoe, { ...reacting(target, '🔥', '👍'), at: 6, edits: v1 });
   for (const e of [v1, a, b]) assert.equal(s.publish(e).ok, true);
   const q = { where: { kind: K.reaction, 'body.subject': target } };
   const expected = hllNew();

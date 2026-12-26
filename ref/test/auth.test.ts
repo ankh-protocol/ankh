@@ -131,12 +131,12 @@ test('a service takes key records itself, revocations among them, and goes by th
   assert.deepEqual(send(issued), { ok: true, duplicate: true });
   assert.equal(signIn(0), gus.identity);
 
-  const revoked = gus.issue(0, { at: 1_000, prev: issued, revoked: 'compromised' });
+  const revoked = gus.issue(0, { at: 1_000, edits: issued, revoked: 'compromised' });
   assert.deepEqual(send(revoked), { ok: true });
   assert.equal(signIn(0), 'key-revoked');
   assert.deepEqual(send(issued), { ok: true, current: revoked.id }, 'an older version changes nothing');
   assert.equal(signIn(0), 'key-revoked');
-  const renewed = gus.issue(0, { at: 2_000, prev: issued });
+  const renewed = gus.issue(0, { at: 2_000, edits: issued });
   assert.deepEqual(send(renewed), { ok: true, current: revoked.id }, 'nor does a later one that does not revoke');
   assert.equal(signIn(0), 'key-revoked');
   assert.equal(signIn(1), 'key-missing', 'other keys are apart');

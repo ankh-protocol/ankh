@@ -143,10 +143,10 @@ test('revocations by identities the store knows, and deletions, are never challe
     const deletion = createRecord({ author: ida.identity, signer: ida.signing(0), kind: DELETION_KIND, published: at(2), body: { ids: [cheap(ida, 30).id] } });
     assert.deepEqual(store.publish(deletion), { ok: true });
   }
-  const revoke = ida.issue(0, { at: 3, prev: ida.issue(0), revoked: 'compromised' });
+  const revoke = ida.issue(0, { at: 3, edits: ida.issue(0), revoked: 'compromised' });
   assert.deepEqual(strict.publish(revoke), { ok: true });
   // A key retired isn't, and nor is a new one: they are asked like any record.
-  const retire = strict.publish(jon.issue(0, { at: 3, prev: jon.issue(0), until: 3 }));
+  const retire = strict.publish(jon.issue(0, { at: 3, edits: jon.issue(0), until: 3 }));
   assert.ok(!retire.ok && retire.code === 'challenge-required');
   const next = strict.publish(ida.issue(1));
   assert.ok(!next.ok && next.code === 'challenge-required');
@@ -157,7 +157,7 @@ test('identities with nothing but key records, unused, are dropped, unless a key
   const kim = makeIdentity('challenge/kim');
   const s = storeWith(() => now, [ida, jon, kim]);
   assert.deepEqual(s.publish(record(jon, { at: 1, body: text('mine') })), { ok: true });
-  assert.deepEqual(s.publish(kim.issue(0, { at: 2, prev: kim.issue(0), revoked: 'compromised' })), { ok: true });
+  assert.deepEqual(s.publish(kim.issue(0, { at: 2, edits: kim.issue(0), revoked: 'compromised' })), { ok: true });
   // Homes are kept with the key records, and don't keep them.
   const homes = record(ida, { kind: HOMES_KIND, slot: '', at: 3, body: { relays: [RELAY] } });
   assert.deepEqual(s.publish(homes), { ok: true });

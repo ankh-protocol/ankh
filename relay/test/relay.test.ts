@@ -129,6 +129,24 @@ test('publishing: 201 with the record\'s query in Location, 200 for a duplicate,
   }
 });
 
+test('of two edits of one version sent at once, one is taken, and the other told of it (05 §2.1)', async () => {
+  const r = await start({ people: [kim] });
+  try {
+    const send = (e: AnkhRecord, replaces: string | null) => r.send(publishRequest(e, testKinds, replaces));
+    const v1 = record(kim, { slot: 'race', at: (clock += 1_000), body: { title: 'one' } });
+    assert.equal((await send(v1, null)).status, 201);
+    const edits = ['phone', 'laptop'].map((title) => record(kim, { slot: 'race', at: (clock += 1_000), edits: v1, body: { title } }));
+    const answers = await Promise.all(edits.map((e) => send(e, v1.id)));
+    assert.deepEqual(answers.map((a) => a.status).sort(), [201, 409]);
+    const won = edits[answers.findIndex((a) => a.status === 201)]!;
+    const lost = answers.find((a) => a.status === 409)!;
+    assert.deepEqual([lost.body.error, lost.body.current], ['conflict', won.id]);
+    assert.deepEqual(ids((await r.query({ where: { slot: 'race' }, versions: 'all' })).body.records).sort(), [v1.id, won.id].sort());
+  } finally {
+    await r.close();
+  }
+});
+
 test('definitions come with every record, and are served at /kinds/, cached for good', async () => {
   const r = await start({ people: [kim] });
   try {
@@ -141,7 +159,7 @@ test('definitions come with every record, and are served at /kinds/, cached for 
       return String(res.body.message);
     };
     assert.match(await refused({ record: ask, definitions: [] }), new RegExp(`definitions lacks that of ${kind}`));
-    assert.match(await refused(ask), /record and definitions/);
+    assert.match(await refused(ask), /record, definitions and replaces/);
     for (const body of [null, 'hi', [], {}, { record: null, definitions: [null] }, { record: ask, definitions: [1.5] }]) await refused(body);
     // A record refused leaves no definition behind.
     const forged = { ...ask, sig: record(kim, { body: text('another') }).sig };
@@ -632,7 +650,7 @@ test('a subscription to the slots of keys brings their new versions, revocations
   try {
     const q = { where: { kind: KEY_KIND, slot: { $in: [kim.issue(0).slot, lev.issue(0).slot].sort() } } };
     const res = await fetch(r.url + queryTarget('/query', q), { headers: { Accept: 'text/event-stream' } });
-    const revoked = lev.issue(0, { at: 500, prev: lev.issue(0), revoked: 'compromised' });
+    const revoked = lev.issue(0, { at: 500, edits: lev.issue(0), revoked: 'compromised' });
     const flowing = events(res, (all) => all.some((e) => (e.data as AnkhRecord).id === revoked.id));
     await new Promise((ok) => setTimeout(ok, 50));
     await r.publish(revoked);
@@ -666,7 +684,7 @@ test('include: a page and a stream with the profiles and keys of their authors (
     assert.match(byId.headers.get('cache-control')!, /max-age=2,/);
 
     const res = await fetch(r.url + queryTarget('/query', q), { headers: { Accept: 'text/event-stream' } });
-    const revoked = lev.issue(0, { at: 500, prev: lev.issue(0), revoked: 'compromised' });
+    const revoked = lev.issue(0, { at: 500, edits: lev.issue(0), revoked: 'compromised' });
     const [fromKim, fromMax, kims] = [post(kim, 'live'), post(max, 'more than it remembers'), profile(kim, 'Kim')];
     // It ends by itself once it has too much to remember, without closed.
     const flowing = events(res, () => false);

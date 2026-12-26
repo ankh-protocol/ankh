@@ -44,8 +44,8 @@ never published by itself, only in a [Room record](room-record.md).
 
 ## Editing and deleting
 
-- **To edit** it, send a new version, with `prev`
-  ([04 §1](../spec/04-versions.md#1-addresses-and-versions)).
+- **To edit** it, send a new version
+  ([04 §1.1](../spec/04-versions.md#11-editing)).
 - **To delete** it, send a version with `state` `deleted`, `content` `""` and no
   other field but `locator`. It stays the current version, whatever comes after.
   Clients MUST then drop what the others said. Relays still hold those,

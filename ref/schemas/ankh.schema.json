@@ -79,26 +79,12 @@
             "url": "../../spec/01-records.md#28-space"
           }
         },
-        "prev": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/cid"
-          },
-          "minItems": 1,
-          "maxItems": 16,
-          "uniqueItems": true,
-          "description": "The versions it replaces, by id.",
-          "externalDocs": {
-            "description": "01 §2.9",
-            "url": "../../spec/01-records.md#29-prev"
-          }
-        },
         "expires": {
           "$ref": "#/$defs/timestamp",
           "description": "When it ends.",
           "externalDocs": {
-            "description": "01 §2.10",
-            "url": "../../spec/01-records.md#210-expires"
+            "description": "01 §2.9",
+            "url": "../../spec/01-records.md#29-expires"
           }
         },
         "nonce": {
@@ -107,8 +93,8 @@
           "maximum": 9007199254740991,
           "description": "What was tried for proof of work: changing it changes the `id`.",
           "externalDocs": {
-            "description": "01 §2.11",
-            "url": "../../spec/01-records.md#211-nonce"
+            "description": "01 §2.10",
+            "url": "../../spec/01-records.md#210-nonce"
           }
         },
         "body": {
@@ -130,8 +116,8 @@
           ],
           "description": "The signature of its `id`, by `key`. `null` only in a record by nobody.",
           "externalDocs": {
-            "description": "01 §2.12",
-            "url": "../../spec/01-records.md#212-sig"
+            "description": "01 §2.11",
+            "url": "../../spec/01-records.md#211-sig"
           }
         }
       },
@@ -150,9 +136,6 @@
           "updated"
         ],
         "updated": [
-          "slot"
-        ],
-        "prev": [
           "slot"
         ]
       },
@@ -238,26 +221,12 @@
             "url": "../../spec/01-records.md#28-space"
           }
         },
-        "prev": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/cid"
-          },
-          "minItems": 1,
-          "maxItems": 16,
-          "uniqueItems": true,
-          "description": "The versions it replaces, by id.",
-          "externalDocs": {
-            "description": "01 §2.9",
-            "url": "../../spec/01-records.md#29-prev"
-          }
-        },
         "expires": {
           "$ref": "#/$defs/timestamp",
           "description": "When it ends.",
           "externalDocs": {
-            "description": "01 §2.10",
-            "url": "../../spec/01-records.md#210-expires"
+            "description": "01 §2.9",
+            "url": "../../spec/01-records.md#29-expires"
           }
         },
         "nonce": {
@@ -266,8 +235,8 @@
           "maximum": 9007199254740991,
           "description": "What was tried for proof of work: changing it changes the `id`.",
           "externalDocs": {
-            "description": "01 §2.11",
-            "url": "../../spec/01-records.md#211-nonce"
+            "description": "01 §2.10",
+            "url": "../../spec/01-records.md#210-nonce"
           }
         },
         "body": {
@@ -289,8 +258,8 @@
           ],
           "description": "The signature of its `id`, by `key`. `null` only in a record by nobody.",
           "externalDocs": {
-            "description": "01 §2.12",
-            "url": "../../spec/01-records.md#212-sig"
+            "description": "01 §2.11",
+            "url": "../../spec/01-records.md#211-sig"
           }
         },
         "meta": {
@@ -466,26 +435,12 @@
             "url": "../../spec/01-records.md#28-space"
           }
         },
-        "prev": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/cid"
-          },
-          "minItems": 1,
-          "maxItems": 16,
-          "uniqueItems": true,
-          "description": "The versions it replaces, by id.",
-          "externalDocs": {
-            "description": "01 §2.9",
-            "url": "../../spec/01-records.md#29-prev"
-          }
-        },
         "expires": {
           "$ref": "#/$defs/timestamp",
           "description": "When it ends.",
           "externalDocs": {
-            "description": "01 §2.10",
-            "url": "../../spec/01-records.md#210-expires"
+            "description": "01 §2.9",
+            "url": "../../spec/01-records.md#29-expires"
           }
         },
         "nonce": {
@@ -494,8 +449,8 @@
           "maximum": 9007199254740991,
           "description": "What was tried for proof of work: changing it changes the `id`.",
           "externalDocs": {
-            "description": "01 §2.11",
-            "url": "../../spec/01-records.md#211-nonce"
+            "description": "01 §2.10",
+            "url": "../../spec/01-records.md#210-nonce"
           }
         },
         "body": {
@@ -1951,6 +1906,21 @@
             "description": "05 §2",
             "url": "../../spec/05-relays.md#2-publishing-records"
           }
+        },
+        "replaces": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/cid"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The version it replaces, by id, or `null` for none. The relay refuses the record if another is current.",
+          "externalDocs": {
+            "description": "05 §2.1",
+            "url": "../../spec/05-relays.md#21-replacing-a-version"
+          }
         }
       },
       "required": [
@@ -1979,14 +1949,6 @@
         "duplicate": {
           "const": true,
           "description": "The relay had it already.",
-          "externalDocs": {
-            "description": "05 §2",
-            "url": "../../spec/05-relays.md#2-publishing-records"
-          }
-        },
-        "overwrote": {
-          "$ref": "#/$defs/cid",
-          "description": "The current version it replaced without naming it in `prev`.",
           "externalDocs": {
             "description": "05 §2",
             "url": "../../spec/05-relays.md#2-publishing-records"
@@ -2113,6 +2075,14 @@
               }
             },
             {
+              "const": "conflict",
+              "description": "The version it replaces isn’t the current one.",
+              "externalDocs": {
+                "description": "05 §2.1",
+                "url": "../../spec/05-relays.md#21-replacing-a-version"
+              }
+            },
+            {
               "const": "space-missing",
               "description": "The relay lacks the space, or it’s hidden.",
               "externalDocs": {
@@ -2205,6 +2175,14 @@
           "externalDocs": {
             "description": "10 §6.1",
             "url": "../../spec/10-spaces.md#61-publishing"
+          }
+        },
+        "current": {
+          "$ref": "#/$defs/cid",
+          "description": "With `conflict`: the address’s current version.",
+          "externalDocs": {
+            "description": "05 §2.1",
+            "url": "../../spec/05-relays.md#21-replacing-a-version"
           }
         },
         "challenges": {

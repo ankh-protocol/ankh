@@ -83,7 +83,7 @@ key name:   D({"author": <identity>, "body": {"publicKey": <a key>}})
 
 key record: {"author": <identity>, "key": <the root's name>, "kind": <key>,
              "slot": <the Falcon key's name>,
-             "published": ..., "updated": ..., "prev": [...],
+             "published": ..., "updated": ...,
              "body": {"publicKey": <Falcon key, "usCQ…">, "until": ..., "revoked": ...}, ...}
             signed by the root
 
@@ -96,7 +96,8 @@ record:     {"author": <identity>, "key": <the Falcon key's name>, "kind": <post
 address:    ankh:<identity>/<kind>/<slot>
             ankh:<owner>/<space>/<space slot>/<identity>/<kind>/<slot>  (in a space)
 
-relay:      POST /records {"record": ..., "definitions": [<its kind's>, ...]},
+relay:      POST /records {"record": ..., "definitions": [<its kind's>, ...],
+                           "replaces": <the version it edits>},
             GET /query?q=<query> (JSON, or SSE with Accept: text/event-stream),
             GET /count?q=<query>, GET /kinds/<kind>, GET /info,
             POST /push {"name": ..., "target": ..., "queries": ...}

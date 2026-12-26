@@ -260,7 +260,7 @@ Anonymous requests count as "anyone".
 ### 6.1 Publishing
 
 After validation ([05 §2](05-relays.md#2-publishing-records)) and before
-anything depending on stored state (`duplicate`, `overwrote`, `current`,
+anything depending on stored state (`duplicate`, `conflict`, `current`,
 `deleted`), a relay checks:
 
 1. **May the request see the space?** If not, or the relay lacks the space
@@ -298,9 +298,10 @@ To anyone who may not read a space, its records don't exist:
   registers match only what the asker may read. Records of kinds with `publish` `pass`
   ([04 §4](04-versions.md#4-expiration)) go only to subscriptions that may
   read their space.
-- **Publish answers** omit `overwrote` and `current`
+- **Publish answers** omit `current`
   ([05 §2](05-relays.md#2-publishing-records)) unless the request may read
-  the space.
+  the space, and `replaces` is refused
+  ([05 §2.1](05-relays.md#21-replacing-a-version)).
 
 **A filter matches records in a space only if it names spaces** with a
 top-level condition on `space` ([06 §2.3](06-queries.md#23-spaces-readers-and-unlisted-records)): an

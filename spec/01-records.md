@@ -70,12 +70,11 @@ whose it is, what it is, when it was made, and who signed it.
 | `published` (§2.6) | timestamp | When it was first published | yes |
 | `updated` (§2.7) | timestamp | When this version was made | if addressable |
 | `space` (§2.8) | address | The space it's in | no |
-| `prev` (§2.9) | array of CIDs | The versions it replaces | no, and only if addressable |
-| `expires` (§2.10) | timestamp | When it stops being valid | no |
-| `nonce` (§2.11) | integer | What was tried for proof of work | no |
-| `sig` (§2.12) | base64url or null | The signature of its `id` | yes |
+| `expires` (§2.9) | timestamp | When it stops being valid | no |
+| `nonce` (§2.10) | integer | What was tried for proof of work | no |
+| `sig` (§2.11) | base64url or null | The signature of its `id` | yes |
 
-A regular record never has the three marked addressable. `body` is the one
+A regular record never has the two marked addressable. `body` is the one
 other member, and always required (§3).
 
 ### 2.1 `id`
@@ -175,19 +174,7 @@ The address of the space it's in ([10 §2](10-spaces.md#2-records-in-a-space)).
 Without it, the record is public. It's part of an addressable record's
 address, so every version has the same one.
 
-### 2.9 `prev`
-
-```json record
-"prev": ["bafkreibbb2…44"]
-```
-
-The `id`s of the versions this one replaces: the one its author edited, or
-several if it merges them. 1 to 16, each once. It never decides which version is
-current, but tells relays and other devices that nothing was overwritten
-unseen ([04 §1](04-versions.md#1-addresses-and-versions),
-[04 §2](04-versions.md#2-storing-versions)).
-
-### 2.10 `expires`
+### 2.9 `expires`
 
 ```json record
 "expires": "2026-12-21T18:00:00.000Z"
@@ -198,7 +185,7 @@ When the record stops being valid, and relays stop serving it
 kind may require it, forbid it or limit how late it is
 ([02 §3.6](02-definitions.md#36-expires-and-maxlifetime)).
 
-### 2.11 `nonce`
+### 2.10 `nonce`
 
 ```json record
 "nonce": 48213
@@ -207,7 +194,7 @@ kind may require it, forbid it or limit how late it is
 A number from `0` to `2^53 - 1` that means nothing itself. Clients try one
 after another until the `id` has the proof of work a relay asks for (§7).
 
-### 2.12 `sig`
+### 2.11 `sig`
 
 ```json record
 "sig": "…666 bytes…"
@@ -469,7 +456,7 @@ a kind.
 ## 7. Proof of work
 
 **Work** is the number of leading zero bits of the id's SHA-256 digest
-([13 §2](13-encoding.md#2-hashing)). Clients vary `nonce` (§2.11) before
+([13 §2](13-encoding.md#2-hashing)). Clients vary `nonce` (§2.10) before
 signing.
 
 - It isn't validity. Relays may demand some, refusing less with a `work`
@@ -502,7 +489,7 @@ A record is **valid** when:
 | State | When | Handling |
 | --- | --- | --- |
 | **unresolved** | key record or definition missing | fetch it ([05 §3](05-relays.md#3-keys), [05 §4](05-relays.md#4-kinds)) |
-| **unsupported** | `id`, `kind`, `key` or a `prev` is a CID of an unsupported type; `author` or the space owner an unsupported identity; `space` of an unsupported kind; or `key` an unsupported key type | relays refuse with `unsupported` ([05 §2](05-relays.md#2-publishing-records)) |
+| **unsupported** | `id`, `kind` or `key` is a CID of an unsupported type; `author` or the space owner an unsupported identity; `space` of an unsupported kind; or `key` an unsupported key type | relays refuse with `unsupported` ([05 §2](05-relays.md#2-publishing-records)) |
 | **invalid** | malformed | refuse |
 
 Body values never make a record unsupported. Records signed by a revoked key

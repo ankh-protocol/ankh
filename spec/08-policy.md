@@ -83,7 +83,7 @@ matches it, and by no other. If none does, the relay refuses it, as `refused`.
 | `work`, `challenges` | As in `auth`, of the record | none |
 | `maxBytes` | The largest, as `meta.bytes`; over it, `too-large` | `maxRecordBytes` |
 | `keep` | Days it keeps them after they arrive, at least, or `"forever"` | `"forever"` |
-| `history` | Days it keeps old versions after they're replaced, at least, or `"forever"`: as long as their address | as [04 §2](04-versions.md#2-storing-versions) says |
+| `history` | Days it keeps old versions after they're replaced, at least, or `"forever"`: as long as their address | it doesn't say |
 
 - As anywhere, a filter that names no space matches only public records
   ([06 §2.3](06-queries.md#23-spaces-readers-and-unlisted-records)). A relay that takes records

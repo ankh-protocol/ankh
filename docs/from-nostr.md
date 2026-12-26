@@ -80,7 +80,6 @@ Members ([01 §2](../spec/01-records.md#2-the-envelope)):
 | `tags`, `content` | `body` |
 | `d` tag | `slot` (random for posts) |
 | `expiration` | `expires` ([04 §4](../spec/04-versions.md#4-expiration)) |
-| | `prev`: versions the author saw |
 | `nonce` | `nonce` ([01 §7](../spec/01-records.md#7-proof-of-work)) |
 | `sig`, 64 B Schnorr | `sig`, 666 B Falcon-512 |
 
@@ -165,10 +164,12 @@ The definition sets storage, not a number range
 | parameterized replaceable | `addressable` |
 | ephemeral | `publish: "pass"`, or short `expires` |
 
-### Last write wins, and says so
+### Last write wins, if you let it
 
-- Latest `updated` wins. A version that replaced one its `prev` didn't name
-  gets **`overwrote`** ([05 §2](../spec/05-relays.md#2-publishing-records)).
+- Latest `updated` wins. A client may say which version it **`replaces`**, and
+  a relay where another is current refuses it with `conflict`
+  ([05 §2.1](../spec/05-relays.md#21-replacing-a-version)). So two apps don't
+  undo each other's edits.
 - One follow per address, so nothing gets clobbered. Unfollow = delete it.
 
 ### Deletion
@@ -234,6 +235,7 @@ HTTP only ([rationale](rationale.md#http-instead-of-websockets)):
 | push servers, the draft NIP-9a | `POST /push` ([14](../spec/14-push.md)), on every relay: it sends Web Push itself, so only phone apps need a server, and that can't read what it passes on |
 | `since` on reconnect | `meta.seq`, the order of arrival ([06 §10](../spec/06-queries.md#10-subscriptions)) |
 | | `409` `key-missing` |
+| | `409` `conflict`, to a request with `replaces` ([05 §2.1](../spec/05-relays.md#21-replacing-a-version)) |
 
 ### Filters and queries
 

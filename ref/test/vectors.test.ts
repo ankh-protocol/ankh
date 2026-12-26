@@ -161,7 +161,7 @@ test('publishing vectors answer the same, step by step', () => {
   const qv = read('queries.json');
   const store = newStore(() => Date.parse(qv.now));
   for (const e of [...kv.keyRecords, qv.judyKey]) store.put(e);
-  for (const step of qv.publishing) assert.deepEqual(publishResponse(step.record.id, store.receive(publishRequest(step.record, (k) => byId.get(k)), step.as)), step.expected, step.name);
+  for (const step of qv.publishing) assert.deepEqual(publishResponse(step.record.id, store.receive(publishRequest(step.record, (k) => byId.get(k), step.replaces), step.as)), step.expected, step.name);
 });
 
 test('challenge vectors answer the same, step by step (08 §2)', () => {

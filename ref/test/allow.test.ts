@@ -59,7 +59,7 @@ test('a limited key signs only what a filter in its allow matches, indexed or no
 
   const first = record(app, { slot: 'chess', at: 1, signer: chess });
   assert.equal(code(first), 'valid');
-  assert.equal(code(record(app, { slot: 'chess', at: 2, prev: first, signer: chess })), 'valid', 'edits at its slot');
+  assert.equal(code(record(app, { slot: 'chess', at: 2, edits: first, signer: chess })), 'valid', 'edits at its slot');
   assert.equal(code(record(app, { slot: 'other', at: 1, signer: chess })), 'invalid');
 
   const deletion = (targets: string[]) => createRecord({ author: app.identity, signer: chess, kind: DELETION_KIND, published: at(3), body: { addresses: targets } });
@@ -98,13 +98,13 @@ test('allow can\'t change between versions, since the slot covers it', () => {
   assert.throws(() => checkRecord(dropped, testKinds), /slot/);
 
   // Renewing keeps it.
-  const renewed = app.issue(1, { at: 5, prev: grant, until: 1_000_000, allow });
+  const renewed = app.issue(1, { at: 5, edits: grant, until: 1_000_000, allow });
   assert.equal(renewed.slot, grant.slot);
   assert.equal(code(note(['chess']), [grant, renewed]), 'valid');
 });
 
 test('allow is 1 to 8 filters on one record: no $text, $prefix or subqueries, each at most 1,024 bytes', () => {
-  assert.doesNotThrow(withAllow([{ kind: K.note, prev: { $exists: false } }]));
+  assert.doesNotThrow(withAllow([{ kind: K.note, expires: { $exists: false } }]));
   assert.throws(withAllow([{ $text: 'chess' }]), /no \$text/);
   assert.throws(withAllow([{ 'body.topics': { $prefix: 'che' } }]), /no \$prefix/);
   assert.throws(withAllow([{ author: { $in: { $from: { kind: K.follow }, $select: 'slot' } } }]), /no subqueries/);

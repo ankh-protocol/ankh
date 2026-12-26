@@ -7,7 +7,7 @@ import { canonical, cidFromHash, cidHash, fail, isCid, utf8 } from './codec.ts';
 /** The largest `nonce`: numbers are integers from 0 to 2^53 - 1 (13 §1). */
 export const MAX_NONCE = Number.MAX_SAFE_INTEGER;
 
-/** Is this a `nonce` a record may have (01 §2.11)? */
+/** Is this a `nonce` a record may have (01 §2.10)? */
 export function isNonce(x: unknown): x is number {
   return typeof x === 'number' && Number.isSafeInteger(x) && x >= 0;
 }
@@ -63,7 +63,7 @@ export function splitAtNonce(fields: Record<string, unknown>): { prefix: Uint8Ar
   copy.nonce = 0;
   const c = canonical(copy);
   // The last `"nonce":` is the record's own: a body's members come before it,
-  // and what follows (prev, published, slot, updated) is CIDs, timestamps
+  // and what follows (published, slot, updated) is timestamps
   // and a slot, whose quotes are escaped.
   const marker = '"nonce":';
   const at = c.lastIndexOf(marker) + marker.length;

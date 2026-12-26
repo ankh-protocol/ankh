@@ -86,7 +86,7 @@ const PATHS: Json = {
         200: { description: 'The relay had it already.', headers: OFFER, content: json('published') },
         201: { description: 'Stored.', headers: { Location: header('The query for the record by its id.', { type: 'string', format: 'uri' }), ...OFFER }, content: json('published') },
         202: { description: 'Passed on to subscribers, and not stored, as its kind says.', headers: OFFER, content: json('published') },
-        ...errors('invalid', 'future', 'refused', 'space-missing', 'deleted', 'expired', 'too-large', 'unsupported', ...ACCESS),
+        ...errors('invalid', 'future', 'refused', 'conflict', 'space-missing', 'deleted', 'expired', 'too-large', 'unsupported', ...ACCESS),
       },
     },
   },

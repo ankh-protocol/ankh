@@ -55,16 +55,16 @@ test('an identity can issue several keys, one per device', () => {
 test('records of retired and compromised keys stay valid, and say if the key was compromised', () => {
   const k0 = alice.issue(0);
   const post = record(alice, { body: text('old') });
-  const retired = alice.issue(0, { at: 100, prev: k0, until: 100 });
+  const retired = alice.issue(0, { at: 100, edits: k0, until: 100 });
   assert.deepEqual(validate(post, [retired]), { valid: true, signer: alice.signing(0).id });
-  const compromised = alice.issue(0, { at: 200, prev: retired, revoked: 'compromised' });
+  const compromised = alice.issue(0, { at: 200, edits: retired, revoked: 'compromised' });
   assert.deepEqual(validate(post, [compromised]), { valid: true, signer: alice.signing(0).id, revoked: 'compromised' });
 });
 
 test('a key\'s state is its current version\'s, and revocations are permanent (03 §6, §7)', () => {
   const k0 = alice.issue(0);
-  const compromised = alice.issue(0, { at: 200, prev: k0, revoked: 'compromised', name: 'Lost' });
-  const later = alice.issue(0, { at: 300, prev: compromised, name: 'Found', until: 9_000 });
+  const compromised = alice.issue(0, { at: 200, edits: k0, revoked: 'compromised', name: 'Lost' });
+  const later = alice.issue(0, { at: 300, edits: compromised, name: 'Found', until: 9_000 });
   const state = (...versions: AnkhRecord[]) => resolveKey(alice.identity, alice.signing(0).id, versions);
   // A version without the revocation is never current once there is one with it, whatever its date.
   const expected = { key: alice.signing(0).key, id: alice.signing(0).id, revoked: 'compromised', name: 'Lost' };
@@ -84,16 +84,16 @@ test('relays take what a key signed while in use, by its time, and nothing from 
   assert.equal(code(acceptsRecord(state(k0), made(1_000))), 'ok');
   assert.equal(code(acceptsRecord(state(k0), made(1_001))), 'key-expired');
   // Renewing is a new version with a later until.
-  const renewed = alice.issue(0, { at: 500, prev: k0, until: 10_000 });
+  const renewed = alice.issue(0, { at: 500, edits: k0, until: 10_000 });
   assert.equal(code(acceptsRecord(state(k0, renewed), made(5_000))), 'ok');
 
   // Retiring it is a version with until now.
-  const retired = alice.issue(0, { at: 600, prev: renewed, until: 600 });
+  const retired = alice.issue(0, { at: 600, edits: renewed, until: 600 });
   assert.equal(code(acceptsRecord(state(k0, renewed, retired), made(600))), 'ok');
   assert.equal(code(acceptsRecord(state(k0, renewed, retired), made(601))), 'key-expired');
 
   // A compromised key's dates prove nothing, so none is taken.
-  const compromised = alice.issue(0, { at: 700, prev: retired, revoked: 'compromised' });
+  const compromised = alice.issue(0, { at: 700, edits: retired, revoked: 'compromised' });
   assert.equal(code(acceptsRecord(state(k0, renewed, retired, compromised), made(100))), 'key-revoked');
 });
 
@@ -134,7 +134,7 @@ test('a stolen signing key can neither replace, revoke nor delete an encryption 
   };
   const theirs = kem('mallory/0').key;
   assert.equal(code(record(alice, { kind: ENCRYPTION_KEY_KIND, at: 10, slot: keySlot(alice.identity, theirs), body: { publicKey: theirs } })), 'invalid');
-  assert.equal(code(record(alice, { kind: ENCRYPTION_KEY_KIND, at: 10, prev: mine, slot: mine.slot, body: { publicKey: own, revoked: 'compromised' } })), 'invalid');
+  assert.equal(code(record(alice, { kind: ENCRYPTION_KEY_KIND, at: 10, edits: mine, slot: mine.slot, body: { publicKey: own, revoked: 'compromised' } })), 'invalid');
   assert.equal(code(record(alice, { kind: DELETION_KIND, at: 10, body: { identities: [alice.identity] } })), 'ok');
   assert.deepEqual(s.query({ where: { author: alice.identity, kind: ENCRYPTION_KEY_KIND } }).map((e) => e.id), [mine.id]);
   // Its root signed it, so a client that knows no type of signing key can still check it (06 §7).

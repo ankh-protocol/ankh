@@ -285,18 +285,6 @@ export const testKinds = kinds(...Object.values(DEFINITIONS));
 
 const keyRecords = new Map<string, AnkhRecord>();
 
-/** The versions a test record replaces, as `prev`: one, or several it takes in. */
-function prevOf(prev: AnkhRecord | AnkhRecord[] | undefined): string[] | undefined {
-  if (prev === undefined) return undefined;
-  return (Array.isArray(prev) ? prev : [prev]).map((p) => p.id);
-}
-
-/** A later version's `published`: the earliest of the versions it replaces (04 §2). */
-function publishedOf(prev: AnkhRecord | AnkhRecord[] | undefined): string | undefined {
-  if (prev === undefined) return undefined;
-  return (Array.isArray(prev) ? prev : [prev]).map((p) => p.published).sort()[0];
-}
-
 /**
  * A test identity: a root with label `<name>/root` and signing keys with labels
  * `<name>/key/<n>` (03 §10). Key records are cached, because SLH-DSA signing is slow.
@@ -309,18 +297,17 @@ export function makeIdentity(name: string) {
   /** The key record issuing signing key n, or a later version of it. `until` is in ms after T0. */
   const issue = (
     n: number,
-    o: { at?: number; prev?: AnkhRecord | AnkhRecord[]; revoked?: Revocation; until?: number; name?: string; allow?: Filter[] } = {},
+    o: { at?: number; edits?: AnkhRecord; revoked?: Revocation; until?: number; name?: string; allow?: Filter[] } = {},
   ) => {
-    const cacheKey = JSON.stringify([name, n, o.at, prevOf(o.prev), o.revoked, o.until, o.name, o.allow]);
+    const cacheKey = JSON.stringify([name, n, o.at, o.edits?.id, o.revoked, o.until, o.name, o.allow]);
     if (!keyRecords.has(cacheKey)) {
       keyRecords.set(
         cacheKey,
         createKeyRecord({
           root: r,
           key: signing(n).key,
-          published: publishedOf(o.prev),
+          published: o.edits?.published,
           updated: at(o.at),
-          prev: prevOf(o.prev),
           revoked: o.revoked,
           until: o.until === undefined ? undefined : at(o.until),
           name: o.name,
@@ -341,25 +328,23 @@ export type TestIdentity = ReturnType<typeof makeIdentity>;
  * A record signed with signing key `n` (default 0). `at` is when it's made, in
  * ms after T0. With a `slot` it is addressable, an `article` unless `kind`
  * says otherwise; without, it is regular, a `statement` unless `kind` says
- * otherwise. A later version passes the version it replaces as `prev` (or the
- * versions it takes in), and keeps their `published`; one that names none
- * gives `published`, in ms after T0, if it isn't `at`. With `space`, it is in
+ * otherwise. A later version passes the version it `edits`, and keeps its
+ * `published`; or it gives `published`, in ms after T0, if it isn't `at`. With `space`, it is in
  * that space (10 §2).
  */
 export function record(
   who: TestIdentity,
-  o: { kind?: string; slot?: string; space?: string; at?: number; published?: number; prev?: AnkhRecord | AnkhRecord[]; body?: Body; expires?: number; n?: number; signer?: Signer; nonce?: number; work?: number } = {},
+  o: { kind?: string; slot?: string; space?: string; at?: number; published?: number; edits?: AnkhRecord; body?: Body; expires?: number; n?: number; signer?: Signer; nonce?: number; work?: number } = {},
 ): AnkhRecord {
   const addressable = o.slot !== undefined;
   return createRecord({
     author: who.identity,
     signer: o.signer ?? who.signing(o.n ?? 0),
     kind: o.kind ?? (addressable ? K.article : K.statement),
-    published: addressable ? (o.published === undefined ? publishedOf(o.prev) : at(o.published)) : at(o.at),
+    published: addressable ? (o.published === undefined ? o.edits?.published : at(o.published)) : at(o.at),
     updated: addressable ? at(o.at) : undefined,
     slot: o.slot,
     space: o.space,
-    prev: prevOf(o.prev),
     expires: o.expires === undefined ? undefined : at(o.expires),
     nonce: o.nonce,
     work: o.work,

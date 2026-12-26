@@ -22,17 +22,17 @@ const SLOT = '01m98r3w0f9y2q8m5d1h6t4bzk';
 const SPACE = formatAddress(club.identity, SPACE_KIND, SLOT);
 const RELAYS = ['https://relay.example.com'];
 
-function spaceRecord(o: { at?: number; prev?: AnkhRecord; body?: Body } = {}): AnkhRecord {
-  return record(club, { kind: SPACE_KIND, slot: SLOT, space: SPACE, at: o.at, prev: o.prev, body: { relays: RELAYS, name: 'Book Club', ...o.body } });
+function spaceRecord(o: { at?: number; edits?: AnkhRecord; body?: Body } = {}): AnkhRecord {
+  return record(club, { kind: SPACE_KIND, slot: SLOT, space: SPACE, at: o.at, edits: o.edits, body: { relays: RELAYS, name: 'Book Club', ...o.body } });
 }
 
-function member(who: TestIdentity, role: string, o: { at?: number; prev?: AnkhRecord } = {}): AnkhRecord {
-  return record(club, { kind: MEMBER_KIND, slot: who.identity, space: SPACE, at: o.at, prev: o.prev, body: { role } });
+function member(who: TestIdentity, role: string, o: { at?: number; edits?: AnkhRecord } = {}): AnkhRecord {
+  return record(club, { kind: MEMBER_KIND, slot: who.identity, space: SPACE, at: o.at, edits: o.edits, body: { role } });
 }
 
 /** A post in the club, or in public with `space: null`. */
-function post(who: TestIdentity, slot: string, content: string, o: { at?: number; space?: string | null; prev?: AnkhRecord } = {}): AnkhRecord {
-  return record(who, { kind: K.post, slot, space: o.space === null ? undefined : (o.space ?? SPACE), at: o.at, prev: o.prev, body: text(content) });
+function post(who: TestIdentity, slot: string, content: string, o: { at?: number; space?: string | null; edits?: AnkhRecord } = {}): AnkhRecord {
+  return record(who, { kind: K.post, slot, space: o.space === null ? undefined : (o.space ?? SPACE), at: o.at, edits: o.edits, body: text(content) });
 }
 
 const postSlot = (n: number) => `UruisWEHRz${n}`;
@@ -199,9 +199,11 @@ test('the same author, kind and slot are different addresses in a space and in p
   assert.deepEqual(s.publish(clubFollow, alice.identity), { ok: true }, 'not another version of the public follow');
   assert.equal(s.query({ where: { kind: K.follow, author: alice.identity } }, undefined, alice.identity).length, 1);
   assert.equal(s.query(inClub({ kind: K.follow }), undefined, alice.identity).length, 1);
-  // A version can't move a record into a space.
-  const moved = record(alice, { kind: K.follow, slot: bob.identity, space: SPACE, at: 5, prev: publicFollow, body: {} });
-  assert.match(refused(s.publish(moved, alice.identity), 'invalid').message ?? '', /another address/);
+  // A version in the space takes the place of the one there, and never of the public one.
+  const moved = record(alice, { kind: K.follow, slot: bob.identity, space: SPACE, at: 5, edits: publicFollow, body: {} });
+  refused(s.publish(moved, alice.identity, { replaces: publicFollow.id }), 'conflict');
+  assert.deepEqual(s.publish(moved, alice.identity, { replaces: clubFollow.id }), { ok: true });
+  assert.equal(s.current(addressOf(publicFollow))?.id, publicFollow.id);
 });
 
 test('a record in a space has a URI in it, and replies to it are found by it', () => {
@@ -216,7 +218,7 @@ test('a record in a space has a URI in it, and replies to it are found by it', (
   assert.equal(uriOf(note), `${SPACE}/${alice.identity}/${note.id}`, 'a regular record\'s URI, after its space\'s address');
   // A reply in the club to each: the same author, kind and slot, told apart by space.
   const reply = (n: number, to: AnkhRecord) => record(bob, { kind: K.comment, slot: postSlot(n), space: SPACE, body: text('re', { parent: uriOf(to), ancestors: [uriOf(to)], depth: 1 }) });
-  s.publish(member(bob, 'writer', { at: 1, prev: s.current(formatAddress(club.identity, MEMBER_KIND, bob.identity, SPACE)) }), club.identity);
+  s.publish(member(bob, 'writer', { at: 1, edits: s.current(formatAddress(club.identity, MEMBER_KIND, bob.identity, SPACE)) }), club.identity);
   for (const r of [reply(2, inside), reply(3, outside)]) assert.deepEqual(s.publish(r, bob.identity), { ok: true });
   assert.equal(s.query(inClub({ 'body.parent': { $in: [uriOf(inside), uriOf(outside)] } }), undefined, bob.identity).length, 2);
   assert.equal(s.query(inClub({ 'body.parent': uriOf(inside) }), undefined, bob.identity).length, 1);
@@ -256,7 +258,7 @@ test('moderators remove records from a space, by address and by id, and members 
 
   // Bob becomes a moderator, and removes them.
   const bobMember = s.current(formatAddress(club.identity, MEMBER_KIND, bob.identity, SPACE))!;
-  assert.deepEqual(s.publish(member(bob, 'moderator', { at: 5, prev: bobMember }), club.identity), { ok: true });
+  assert.deepEqual(s.publish(member(bob, 'moderator', { at: 5, edits: bobMember }), club.identity), { ok: true });
   assert.deepEqual(s.publish(removal(bob, 11), bob.identity), { ok: true });
   assert.deepEqual(s.query(inClub({ kind: { $in: [K.post, K.statement] } }), undefined, alice.identity), []);
   refused(s.publish(spam, alice.identity), 'deleted');
@@ -280,7 +282,7 @@ test('only the owner removes what only the owner writes, by id or by address (02
   assert.deepEqual(s.publish(member(club, 'reader'), club.identity), { ok: true });
   assert.equal(s.roleIn(SPACE, club.identity), 'owner', 'a member record naming the owner changes nothing');
   const bobMember = s.current(formatAddress(club.identity, MEMBER_KIND, bob.identity, SPACE))!;
-  assert.deepEqual(s.publish(member(bob, 'moderator', { at: 5, prev: bobMember }), club.identity), { ok: true });
+  assert.deepEqual(s.publish(member(bob, 'moderator', { at: 5, edits: bobMember }), club.identity), { ok: true });
   const news = record(club, { kind: K.announcement, space: SPACE, at: 6, body: { content: 'Meeting on Friday.' } });
   assert.deepEqual(s.publish(news, club.identity), { ok: true });
   refused(s.publish(record(alice, { kind: K.announcement, space: SPACE, at: 6, body: { content: 'Meeting cancelled.' } }), alice.identity), 'invalid');
@@ -320,15 +322,21 @@ test('a publish answer names other versions in a space only to those who may rea
   const s = clubStore({ visibility: 'listed' });
   const v1 = post(alice, postSlot(1), 'v1');
   s.publish(v1, alice.identity);
-  s.publish(post(alice, postSlot(1), 'v2', { at: 10, prev: v1 }), alice.identity);
+  s.publish(post(alice, postSlot(1), 'v2', { at: 10, edits: v1 }), alice.identity);
   const v2 = s.current(addressOf(v1))!;
-  const fromMallory = s.publish(post(alice, postSlot(1), 'v3', { at: 11, prev: v1 }), mallory.identity);
+  const fromMallory = s.publish(post(alice, postSlot(1), 'v3', { at: 11, edits: v1 }), mallory.identity);
   assert.deepEqual(fromMallory, { ok: true }, 'nothing about other versions for someone who may not read the space');
-  assert.deepEqual(s.publish(post(alice, postSlot(1), 'v0', { at: 5, prev: v1 }), mallory.identity), { ok: true });
+  assert.deepEqual(s.publish(post(alice, postSlot(1), 'v0', { at: 5, edits: v1 }), mallory.identity), { ok: true });
   const v3 = s.current(addressOf(v1))!;
   assert.notEqual(v3.id, v2.id);
-  assert.deepEqual(s.publish(post(alice, postSlot(1), 'v4', { at: 12, prev: v1 }), bob.identity), { ok: true, overwrote: v3.id });
-  assert.deepEqual(s.publish(post(alice, postSlot(1), 'v1.5', { at: 6, prev: v1 }), bob.identity), { ok: true, current: s.current(addressOf(v1))!.id });
+  const v4 = post(alice, postSlot(1), 'v4', { at: 12, edits: v3 });
+  // What it replaces is only checked for those who may read the space, and never silently skipped.
+  refused(s.publish(v4, undefined, { replaces: v3.id }), 'auth-required');
+  refused(s.publish(v4, mallory.identity, { replaces: v3.id }), 'restricted');
+  refused(s.publish(v4, bob.identity, { replaces: v2.id }), 'conflict');
+  assert.deepEqual(s.publish(v4, bob.identity, { replaces: v3.id }), { ok: true });
+  assert.deepEqual(s.publish(v4, mallory.identity, { replaces: v2.id }), { ok: true, duplicate: true });
+  assert.deepEqual(s.publish(post(alice, postSlot(1), 'v1.5', { at: 6, edits: v1 }), bob.identity), { ok: true, current: s.current(addressOf(v1))!.id });
 });
 
 test('a key\'s allow that names no space signs nothing in one', () => {

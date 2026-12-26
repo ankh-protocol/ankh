@@ -21,10 +21,10 @@ const NOW = T0 + 1_000_000;
 const RELAYS = ['https://relay.example.com'];
 const lookup = kinds();
 
-const room = (by: Who, slot: string, members: Who[], ms = 1, o: { secret?: string; prev?: AnkhRecord } = {}) =>
+const room = (by: Who, slot: string, members: Who[], ms = 1, o: { secret?: string; edits?: AnkhRecord } = {}) =>
   createRecord({
     author: by.identity, signer: by.signing(0), kind: ROOM_KIND, slot, updated: at(ms),
-    ...(o.prev ? { published: o.prev.published, prev: [o.prev.id] } : {}),
+    ...(o.edits ? { published: o.edits.published } : {}),
     body: { secret: o.secret ?? createRoomSecret(), members: members.map((m) => m.identity), relays: RELAYS },
   });
 const say = (by: Who, r: AnkhRecord, content: string, ms = 10, slot = `s${ms}`, more: Body = {}) =>
@@ -110,7 +110,7 @@ test('if two start a room with each other at once, both write to the later, and 
   assert.equal(currentRoom([byIvy, byJon])!.id, byJon.id);
   assert.equal(currentRoom([byJon, byIvy])!.id, byJon.id);
   // Ivy replaces a secret that leaked.
-  const again = room(ivy, jon.identity, [ivy, jon], 3, { prev: byIvy });
+  const again = room(ivy, jon.identity, [ivy, jon], 3, { edits: byIvy });
   assert.equal(currentRoom([byIvy, byJon, again])!.id, again.id);
   // Groups are by address, so nobody else's is a version of one.
   assert.notEqual(conversationOf(room(ivy, 'g', [ivy, jon])), conversationOf(room(jon, 'g', [ivy, jon])));
@@ -119,7 +119,7 @@ test('if two start a room with each other at once, both write to the later, and 
 
 test('who is removed can\'t read what follows, and what they say after doesn\'t count (kinds/room.md#changing-it)', () => {
   const before = room(ivy, 'g', [ivy, jon, eve], 1);
-  const after = room(ivy, 'g', [ivy, jon], 20, { prev: before });
+  const after = room(ivy, 'g', [ivy, jon], 20, { edits: before });
   const later = createRoomRecord(say(ivy, after, 'Eve is gone', 30), after);
   assert.throws(() => openRoomRecord(later, before, lookup), /doesn't open/);
   const open = (e: AnkhRecord) => openRoomRecord(e, before, lookup);

@@ -33,8 +33,8 @@ export interface Body {
 }
 
 /**
- * A record (01 §2). A regular record has no `updated`, `slot` or `prev`; an
- * addressable record has `updated` and `slot`, and may have `prev`.
+ * A record (01 §2). A regular record has no `updated` or `slot`; an
+ * addressable record has both.
  */
 export interface AnkhRecord {
   id: string;
@@ -56,7 +56,6 @@ export interface AnkhRecord {
   /** The space the record is in, as its space record's address (10 §2). Absent on a public record. */
   space?: string;
   /** The versions at the address its author had seen and this one replaces: the current one, and any others it takes in (04 §1). */
-  prev?: string[];
   expires?: string;
   /** Varied to give the id work (01 §7). */
   nonce?: number;
@@ -76,14 +75,12 @@ export function isSigned<T extends Pick<AnkhRecord, 'author'>>(e: T): e is T & {
   return e.author !== NOBODY;
 }
 
-export const MEMBERS = ['id', 'author', 'key', 'kind', 'published', 'updated', 'slot', 'space', 'prev', 'expires', 'nonce', 'body', 'sig'];
+export const MEMBERS = ['id', 'author', 'key', 'kind', 'published', 'updated', 'slot', 'space', 'expires', 'nonce', 'body', 'sig'];
 const REQUIRED = ['id', 'author', 'key', 'kind', 'published', 'body', 'sig'];
 /** The members of a record other than its body, which queries name directly (06 §2). */
 export const HEADER = MEMBERS.filter((m) => m !== 'body');
 
 export const MAX_BODY_DEPTH = 8;
-/** 01 §2.9: the most versions one version may replace. */
-export const MAX_PREV = 16;
 
 /** Why a key is revoked (03 §7). One no longer used isn't: its `until` has passed. */
 export type Revocation = 'compromised';
@@ -175,7 +172,7 @@ function checkIndexedValues(e: AnkhRecord, d: Definition): void {
 export function checkAgainstKind(e: AnkhRecord, d: Definition): void {
   const addressable = isAddressable(e);
   if (d.storage === 'addressable' && !addressable) fail('invalid', `kind ${d.name} is addressable, so its records have slot and updated`);
-  if (d.storage === 'regular' && addressable) fail('invalid', `kind ${d.name} is regular, so its records have no slot, updated or prev`);
+  if (d.storage === 'regular' && addressable) fail('invalid', `kind ${d.name} is regular, so its records have no slot or updated`);
   const space = d.space ?? 'optional';
   if (space === 'forbidden' && e.space !== undefined) fail('invalid', `records of kind ${d.name} are never in a space`);
   if ((space === 'required' || space === 'self') && e.space === undefined) fail('invalid', `records of kind ${d.name} are in a space`);
@@ -347,7 +344,7 @@ export function checkEnvelope(x: unknown): AnkhRecord {
     checkSupportedCid(x.key, 'key', 'the CID that names the key that signed it');
   }
   const published = expectTimestamp(x.published, 'published');
-  const addressable = 'slot' in x || 'updated' in x || 'prev' in x;
+  const addressable = 'slot' in x || 'updated' in x;
   let time = published;
   if (addressable) {
     if (!('slot' in x) || !('updated' in x)) fail('invalid', 'an addressable record has both slot and updated, and a regular record neither');
@@ -355,12 +352,6 @@ export function checkEnvelope(x: unknown): AnkhRecord {
     if (time < published) fail('invalid', 'updated cannot be earlier than published');
     if (typeof x.slot !== 'string' || [...x.slot].length > MAX_SLOT_LENGTH) {
       fail('invalid', `slot must be a string of at most ${MAX_SLOT_LENGTH} characters`);
-    }
-    if ('prev' in x) {
-      const p = x.prev;
-      if (!Array.isArray(p) || p.length === 0 || p.length > MAX_PREV) fail('invalid', `prev must be an array of 1 to ${MAX_PREV} record ids`);
-      for (const v of p) checkSupportedCid(v, 'prev', 'an array of record ids');
-      if (new Set(p).size !== p.length) fail('invalid', 'prev names each version once');
     }
   }
   if ('expires' in x) {
@@ -443,14 +434,13 @@ export function createRecord(o: {
   updated?: string;
   slot?: string;
   space?: string;
-  prev?: string[];
   expires?: string;
   nonce?: number;
   work?: number;
   body?: Body;
 }): AnkhRecord {
   const addressable = o.slot !== undefined;
-  if (!addressable && (o.updated !== undefined || o.prev !== undefined)) fail('invalid', 'a regular record has no updated or prev');
+  if (!addressable && o.updated !== undefined) fail('invalid', 'a regular record has no updated');
   if (addressable && o.updated === undefined) fail('invalid', 'an addressable record needs updated');
   const published = o.published ?? o.updated;
   if (published === undefined) fail('invalid', 'a regular record needs published');
@@ -463,7 +453,6 @@ export function createRecord(o: {
       updated: o.updated,
       slot: o.slot,
       space: o.space,
-      prev: o.prev,
       expires: o.expires,
       nonce: o.nonce,
       body: o.body ?? {},
@@ -480,8 +469,6 @@ export function createKeyRecord(o: {
   key: string;
   published?: string;
   updated: string;
-  /** The versions it replaces, to revoke or retire the key, or change its until or name. */
-  prev?: string[];
   revoked?: Revocation;
   until?: string;
   name?: string;
@@ -505,7 +492,6 @@ export function createKeyRecord(o: {
       published: o.published ?? o.updated,
       updated: o.updated,
       slot: keySlot(o.root.identity, o.key, o.allow),
-      prev: o.prev,
       body,
     },
     o.root,

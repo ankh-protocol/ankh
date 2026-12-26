@@ -15,38 +15,34 @@ test('publishing answers 201 for a new record and 200 for one the relay has', ()
 
 test('a retry after a lost answer confirms storage, and the client queries for the current version', () => {
   const store = newStore(() => T0 + 1_000_000);
-  const publish = (e: ReturnType<typeof record>) => publishResponse(e.id, store.publish(e));
+  const publish = (e: ReturnType<typeof record>, replaces?: string | null) => publishResponse(e.id, store.publish(e, undefined, { replaces }));
   assert.equal(publish(fay.issue(0)).status, 201);
   assert.equal(teach(store, DEFINITIONS.article).ok, true);
   const v1 = record(fay, { slot: 'retry', body: { content: 'original' } });
-  const a = record(fay, { slot: v1.slot, at: 1, prev: v1, body: { content: 'edit a' } });
-  const b = record(fay, { slot: v1.slot, at: 2, prev: v1, body: { content: 'edit b' } });
+  const a = record(fay, { slot: v1.slot, at: 1, edits: v1, body: { content: 'edit a' } });
+  const b = record(fay, { slot: v1.slot, at: 2, edits: v1, body: { content: 'edit b' } });
 
-  // A version is taken without the versions its prev names.
-  const early = record(fay, { slot: 'other', at: 3, prev: [a, b], body: { content: 'without its prev' } });
-  assert.deepEqual(publish(early), { status: 201, body: { id: early.id } });
-
-  assert.equal(publish(v1).status, 201);
-  assert.equal(publish(a).status, 201);
-  // The relay makes this first answer; the retrying client never sees it.
-  assert.deepEqual(publish(b), { status: 201, body: { id: b.id, overwrote: a.id } });
-  const retry = { status: 200, body: { id: b.id, duplicate: true } };
-  assert.deepEqual(publish(b), retry);
+  assert.equal(publish(v1, null).status, 201);
+  assert.equal(publish(a, v1.id).status, 201);
+  // Another device edited the same version, so this one isn't stored, and the answer names what is there.
+  const conflict = publish(b, v1.id);
+  assert.equal(conflict.status, 409);
+  assert.deepEqual({ ...conflict.body, message: '' }, { error: 'conflict', message: '', current: a.id });
+  // The client takes in the other's change, and names that version. It never sees this first answer.
+  const both = record(fay, { slot: v1.slot, at: 4, edits: a, body: { content: 'both edits' } });
+  assert.deepEqual(publish(both, a.id), { status: 201, body: { id: both.id } });
+  const retry = { status: 200, body: { id: both.id, duplicate: true } };
+  assert.deepEqual(publish(both, a.id), retry, 'the version it names is no longer current, but the relay has it');
 
   const current = () => {
     const target = queryTarget('/query', { where: { author: b.author, kind: b.kind, slot: b.slot } });
     return store.query(checkQuery(parseQueryString(target.slice('/query?'.length)).query));
   };
-  assert.deepEqual(current().map((e) => e.id), [b.id]);
   const all = () => {
     const target = queryTarget('/query', { versions: 'all', where: { author: b.author, kind: b.kind, slot: b.slot } });
     return store.query(checkQuery(parseQueryString(target.slice('/query?'.length)).query));
   };
-  // It reads the history to find what it overwrote, and takes both edits in.
-  const both = record(fay, { slot: v1.slot, at: 4, prev: [a, b], body: { content: 'both edits' } });
-  assert.deepEqual(new Set(all().map((e) => e.id)), new Set([v1.id, a.id, b.id]));
-  assert.deepEqual(publish(both), { status: 201, body: { id: both.id } });
-  assert.deepEqual(publish(b), retry);
+  assert.deepEqual(new Set(all().map((e) => e.id)), new Set([v1.id, a.id, both.id]));
   assert.deepEqual(current().map((e) => e.id), [both.id]);
 });
 

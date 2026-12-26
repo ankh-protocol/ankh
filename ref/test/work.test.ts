@@ -50,8 +50,8 @@ test('the midstate split puts the nonce\'s digits exactly where the canonical fo
   const dec = new TextDecoder();
   assert.equal(dec.decode(prefix) + '0' + dec.decode(suffix), canonical({ ...fields, nonce: 0 }));
   assert.match(dec.decode(prefix), /"body":\{.*\}.*"nonce":$/);
-  // A record with prev, a slot and updated, which come after the nonce.
-  const addressable = { ...fields, updated: at(2), slot: 'a"nonce":1', prev: [id(zero(64))] };
+  // A record with a slot and updated, which come after the nonce.
+  const addressable = { ...fields, updated: at(2), slot: 'a"nonce":1' };
   const split = splitAtNonce(addressable);
   assert.equal(dec.decode(split.prefix) + '0' + dec.decode(split.suffix), canonical({ ...addressable, nonce: 0 }));
   const found = mine(addressable, 8);

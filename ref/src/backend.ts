@@ -142,6 +142,19 @@ export function isAhead(a: Version, b: Version, d: Definition | undefined): bool
   return steps !== 0 ? steps > 0 : isLater(a, b);
 }
 
+/**
+ * Does a version fail to replace the one its request says (05 §2.1)? When
+ * another is current, or it wouldn't become current itself. Never without `replaces`.
+ */
+export function conflicts(before: AnkhRecord, e: AnkhRecord, d: Definition | undefined, replaces: string | null | undefined): boolean {
+  return replaces !== undefined && (before.id !== replaces || isAhead(before, e, d));
+}
+
+/** The refusal of a version whose request conflicts with the current one, `before`. */
+export function conflict(before: AnkhRecord) {
+  return { ok: false as const, code: 'conflict' as const, current: before.id, message: 'the current version isn\'t the one this replaces, or is dated after it' };
+}
+
 function isLater(a: Version, b: Version): boolean {
   const ta = a.updated ?? a.published;
   const tb = b.updated ?? b.published;

@@ -695,10 +695,10 @@ function keyVectors() {
   const phone = heidi.issue(0, { at: 0, name: 'Phone' });
   const laptop = heidi.issue(1, { at: 1_000, name: 'Laptop', until: 7_776_000_000 });
   const tablet = heidi.issue(2, { at: 2_000, name: 'Tablet' });
-  const phoneLost = heidi.issue(0, { at: 120_000, prev: phone, name: 'Phone', revoked: 'compromised' });
-  const phoneRenewed = heidi.issue(0, { at: 130_000, prev: phone, name: 'Phone', until: 7_776_000_000 });
-  const laptopRenewed = heidi.issue(1, { at: 7_000_000_000, prev: laptop, name: 'Laptop', until: 14_776_000_000 });
-  const tabletRetired = heidi.issue(2, { at: 300_000, prev: tablet, name: 'Tablet', until: 300_000 });
+  const phoneLost = heidi.issue(0, { at: 120_000, edits: phone, name: 'Phone', revoked: 'compromised' });
+  const phoneRenewed = heidi.issue(0, { at: 130_000, edits: phone, name: 'Phone', until: 7_776_000_000 });
+  const laptopRenewed = heidi.issue(1, { at: 7_000_000_000, edits: laptop, name: 'Laptop', until: 14_776_000_000 });
+  const tabletRetired = heidi.issue(2, { at: 300_000, edits: tablet, name: 'Tablet', until: 300_000 });
   const ivy = makeIdentity('vector/ivy');
   const ivyKey = ivy.issue(0, { name: 'Ivy\'s phone' });
   // Key 4 is a chess app's, limited to notes tagged chess, and go if they like (03 §4.1). Key 3 is never issued.
@@ -720,19 +720,16 @@ function keyVectors() {
   const regular = (n: number, o: { at: number; body: Body; kind?: string }): AnkhRecord =>
     createRecord({ author: id, signer: heidi.signing(n), kind: o.kind ?? K.statement, published: at(o.at), body: o.body });
   /** An addressable record, by Heidi with signing key n, or her root. */
-  const addressable = (n: number | 'root', o: { at: number; kind: string; slot: string; body: Body; prev?: AnkhRecord | AnkhRecord[]; published?: string }): AnkhRecord => {
-    const prev = o.prev === undefined ? undefined : Array.isArray(o.prev) ? o.prev : [o.prev];
-    return createRecord({
+  const addressable = (n: number | 'root', o: { at: number; kind: string; slot: string; body: Body; edits?: AnkhRecord; published?: string }): AnkhRecord =>
+    createRecord({
       author: id,
       signer: n === 'root' ? heidi.root : heidi.signing(n),
       kind: o.kind,
-      published: o.published ?? prev?.map((p) => p.published).sort()[0],
+      published: o.published ?? o.edits?.published,
       updated: at(o.at),
       slot: o.slot,
-      prev: prev?.map((p) => p.id),
       body: o.body,
     });
-  };
 
   /** Teach a store the kinds the vectors use, as a client does with definitions it fetched (05 §4). */
   const teach = (s: Store) => {
@@ -743,8 +740,8 @@ function keyVectors() {
   const fromLaptop = addressable(1, { at: 180_000, kind: K.article, slot, body: { title: 'Helo', content: 'Helo from my laptop.', topics: ['ankh'] } });
   const fromTablet = regular(2, { at: 200_000, body: { content: 'Written on the tablet before I retired it.' } });
   const mistaken = regular(1, { at: 360_500, body: { content: 'It is on Thursday.' } });
-  const laptopEdit = addressable(1, { at: 200_000, kind: K.article, slot, prev: fromLaptop, body: { title: 'Hello', content: 'Hello from my laptop.', topics: ['ankh'] } });
-  const laptopFork = addressable(1, { at: 190_000, kind: K.article, slot, prev: fromLaptop, body: { title: 'Helo', content: 'Helo from my laptop.', topics: ['ankh', 'pq'] } });
+  const laptopEdit = addressable(1, { at: 200_000, kind: K.article, slot, edits: fromLaptop, body: { title: 'Hello', content: 'Hello from my laptop.', topics: ['ankh'] } });
+  const laptopFork = addressable(1, { at: 190_000, kind: K.article, slot, edits: fromLaptop, body: { title: 'Helo', content: 'Helo from my laptop.', topics: ['ankh', 'pq'] } });
   const wrongKey = regular(1, { at: 410_000, body: { content: 'Wrong key.' } });
   // Facets (kinds/fields.md#facets): offsets in code points, so the emoji before them counts one.
   const FIATJAF = 'nostr:npub180cvv07tjdrrgpa0j7j7tmnyl2yr6yr7l8j4s3evf6u64th6gkwsyjh6w6';
@@ -858,15 +855,11 @@ function keyVectors() {
       record: regular(0, { at: 60_000, kind: K.note, body: { content: 'Written before my phone was stolen.', topics: ['ankh'] } }),
     },
     { name: 'laptop article, addressable: valid', record: fromLaptop },
-    { name: 'an edit of the laptop article (prev, the same published): valid', record: laptopEdit },
+    { name: 'an edit of the laptop article (the same published): valid', record: laptopEdit },
     { name: 'another edit of the laptop article, made without seeing the first and dated before it, so an old version: valid', record: laptopFork },
     {
-      name: 'a version that takes in both edits (prev names both): valid',
-      record: addressable(1, { at: 210_000, kind: K.article, slot, prev: [laptopEdit, laptopFork], body: { title: 'Hello', content: 'Hello from my laptop.', topics: ['ankh', 'pq'] } }),
-    },
-    {
-      name: 'an edit of the laptop article without prev, from a client that didn\'t look at what was there, keeping its published: valid, and current',
-      record: addressable(1, { at: 220_000, kind: K.article, slot, published: fromLaptop.published, body: { title: 'Hello', content: 'Hello from my laptop, again.', topics: ['ankh', 'pq'] } }),
+      name: 'a version that takes in both edits: valid, and current',
+      record: addressable(1, { at: 210_000, kind: K.article, slot, edits: laptopEdit, body: { title: 'Hello', content: 'Hello from my laptop.', topics: ['ankh', 'pq'] } }),
     },
     { name: 'tablet statement, regular: valid; the key was retired, so no warning', record: fromTablet },
     { name: 'deletion of the tablet statement by its id, from the laptop: valid', record: regular(1, { at: 360_000, kind: DELETION_KIND, body: { ids: [fromTablet.id] } }) },
@@ -1418,8 +1411,8 @@ function keyVectors() {
   const lounge = formatAddress(id, SPACE_KIND, 'lounge');
   const byHeidi = (ms: number, kind: string, slot: string, space: string, body: Body) =>
     createRecord({ author: id, signer: heidi.signing(1), kind, updated: at(ms), slot, space, body });
-  const byIvy = (ms: number, slot: string, space: string, content: string, prev?: AnkhRecord) =>
-    createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: K.post, published: prev?.published, updated: at(ms), slot, space, prev: prev && [prev.id], body: { content } });
+  const byIvy = (ms: number, slot: string, space: string, content: string, edits?: AnkhRecord) =>
+    createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: K.post, published: edits?.published, updated: at(ms), slot, space, body: { content } });
   const denRecord = byHeidi(600_000, SPACE_KIND, 'den', den, { name: 'Den', relays: spaceRelays });
   const denMember = byHeidi(600_100, MEMBER_KIND, ivy.identity, den, { role: 'writer' });
   const ivyDen = byIvy(600_200, 'jq5j4yh55uszx', den, 'Only the den sees this.');
@@ -1437,11 +1430,12 @@ function keyVectors() {
     createRecord({ author: who.identity, signer: who.signing(n), kind: DELETION_KIND, published: at(ms), space, body: { identities: [whose] } });
   const publisher = new Store(() => T0 + 20_000_000_000);
   for (const e of [...keyRecords, judyKey]) publisher.put(e);
-  const step = (name: string, record: AnkhRecord, as?: string) => ({
+  const step = (name: string, record: AnkhRecord, as?: string, replaces?: string | null) => ({
     name,
     record,
     ...(as === undefined ? {} : { as }),
-    expected: publishResponse(record.id, publisher.receive(publishRequest(record, lookup), as)),
+    ...(replaces === undefined ? {} : { replaces }),
+    expected: publishResponse(record.id, publisher.receive(publishRequest(record, lookup, replaces), as)),
   });
   const publishing = [
     step('a post in a space the relay doesn\'t hold: space-missing', ivyDen, ivy.identity),
@@ -1458,10 +1452,16 @@ function keyVectors() {
     step('Ivy\'s member record in it, sent anonymously: anyone may see the space', loungeMember),
     step('a post in it by Judy, who has no role: restricted', judyLounge),
     step('Ivy\'s post in it, sent anonymously', v1),
-    step('an edit of it', v2a, ivy.identity),
-    step('another edit of the first version, made without seeing the first, sent anonymously, who may see the space but not read it: nothing about the version it overwrote', v2b),
-    step('a third edit of the first version, sent by Ivy, who may read it: overwrote names the version it replaced without naming it', v2c, ivy.identity),
-    step('an edit of the first version dated before the current one, sent by Ivy: kept as history, and current names the current version', v2d, ivy.identity),
+    step('an edit of it, which says what it replaces', v2a, ivy.identity, v1.id),
+    step('another edit of the first version, made without seeing the first, sent anonymously, who may see the space but not read it: taken, as it doesn\'t say what it replaces', v2b),
+    step('a third edit of the first version, which says it replaces that, sent by Ivy, who may read it: conflict, with the current version', v2c, ivy.identity, v1.id),
+    step('the same, saying there is nothing there: conflict', v2c, ivy.identity, null),
+    step('the same, saying it replaces the current version, but sent anonymously: auth-required', v2c, undefined, v2b.id),
+    step('the same, sent by Judy, who may not read the space: restricted', v2c, judy.identity, v2b.id),
+    step('the same, sent by Ivy: taken', v2c, ivy.identity, v2b.id),
+    step('the same again: duplicate, though what it says it replaces is no longer current', v2c, ivy.identity, v2b.id),
+    step('an edit dated before the current one, which it says it replaces, sent by Ivy: conflict, as it wouldn\'t become current', v2d, ivy.identity, v2c.id),
+    step('an edit of the first version dated before the current one, saying nothing of what it replaces, sent by Ivy: kept as history, and current names the current version', v2d, ivy.identity),
     step('a deletion in the listed space of all Ivy\'s records there, by Judy, who has no role: restricted', everyone(judy, 601_200, ivy.identity, lounge), judy.identity),
     step('the same by the owner', everyone(heidi, 601_300, ivy.identity, lounge, 1), id),
     step('the latest of Ivy\'s edits again: deleted', v2c, ivy.identity),
@@ -1485,6 +1485,7 @@ function keyVectors() {
   const diary: Definition = { name: 'diary', storage: 'addressable', slot: { type: 'string' }, body: { type: 'object', fields: {} } };
   const deletesDiary = byJudy(602_300, DELETION_KIND, { addresses: [formatAddress(judy.identity, kindOf(diary), 'monday')] });
   const deletion = ALL_DEFINITIONS.deletion!;
+  const monday = createRecord({ author: judy.identity, signer: judy.signing(0), kind: kindOf(diary), updated: at(602_400), slot: 'monday', body: {} });
   const sent = (name: string, body: Record<string, unknown>) => ({
     name,
     body,
@@ -1506,6 +1507,9 @@ function keyVectors() {
     sent('a deletion of an address, without the definition of the address\'s kind: refused', { record: deletesDiary, definitions: [deletion] }),
     sent('the deletion with that one alone: refused', { record: deletesDiary, definitions: [diary] }),
     sent('the deletion with both: taken', { record: deletesDiary, definitions: [deletion, diary] }),
+    sent('a regular record that says what it replaces: refused', { record: byJudy(602_006, K.note, { content: 'Instead.' }), definitions: [note], replaces: noted.id }),
+    sent('an addressable record that replaces something other than a version\'s id: refused', { record: monday, definitions: [diary], replaces: 'monday' }),
+    sent('the same, saying there is nothing there: taken', { record: monday, definitions: [diary], replaces: null }),
     sent('a record alone, not in a request: refused', noted as unknown as Record<string, unknown>),
     sent('a request with no definitions member: refused', { record: noted }),
     sent('a request with a member no document defines: refused', { record: noted, definitions: [note], relays: [] }),
@@ -1554,7 +1558,7 @@ function keyVectors() {
     },
     queriesFile: {
       description:
-        'Queries (06) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with include (06 §9), as the ids of their records and of those included, in order; queries that are refused, asked anonymously, with the error; and counts (06 §11) over the same store; and requests to publish (05 §2): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the protocol\'s own kinds (02 §9) and the index modes 02 §7 defines, with what the relay answers; and publishing into spaces (10 §6.1): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and as the identity in as (authenticated, 07 §7) or anonymously, with what the relay answers; and challenges (08 §2) and rules (08 §1.1): steps sent in order to another fresh store holding the same, of a relay whose information document is relayInfo, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query, page or count with as is asked by that identity, authenticated (07 §7), which decides what it may read in spaces (10 §6.2) and of kinds with readers (06 §12); one without is anonymous.',
+        'Queries (06) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with include (06 §9), as the ids of their records and of those included, in order; queries that are refused, asked anonymously, with the error; and counts (06 §11) over the same store; and requests to publish (05 §2): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the protocol\'s own kinds (02 §9) and the index modes 02 §7 defines, with what the relay answers; and publishing into spaces (10 §6.1): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and with replaces if the step has it (05 §2.1), and as the identity in as (authenticated, 07 §7) or anonymously, with what the relay answers; and challenges (08 §2) and rules (08 §1.1): steps sent in order to another fresh store holding the same, of a relay whose information document is relayInfo, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query, page or count with as is asked by that identity, authenticated (07 §7), which decides what it may read in spaces (10 §6.2) and of kinds with readers (06 §12); one without is anonymous.',
       now: at(20_000_000_000),
       queries,
       answers,
@@ -1653,8 +1657,8 @@ function channelRequestVectors() {
 function roomVectors() {
   const [heidi, ivy, judy] = ['heidi', 'ivy', 'judy'].map((n) => makeIdentity(`vector/${n}`)) as [Who, Who, Who];
   const by = (who: Who) => ({ author: who.identity, signer: who.signing(who === heidi ? 1 : 0) });
-  const version = (n: number, ms: number, members: Who[], prev?: AnkhRecord) =>
-    createRecord({ ...by(heidi), kind: K.room, slot: 'r3k7vq2n9xw4d', published: prev?.published, updated: at(ms), prev: prev && [prev.id], body: { secret: b64u.encode(seed(`vector/room/group/${n}`, 32)), members: members.map((m) => m.identity), relays: ['https://relay.example.com'], name: 'Hiking' } });
+  const version = (n: number, ms: number, members: Who[], edits?: AnkhRecord) =>
+    createRecord({ ...by(heidi), kind: K.room, slot: 'r3k7vq2n9xw4d', published: edits?.published, updated: at(ms), body: { secret: b64u.encode(seed(`vector/room/group/${n}`, 32)), members: members.map((m) => m.identity), relays: ['https://relay.example.com'], name: 'Hiking' } });
   const first = version(0, 720_000, [heidi, ivy, judy]);
   const rooms = [first, version(1, 730_000, [heidi, ivy], first)];
   const secretAt = (v: number) => rooms[v]!.body.secret as string;
@@ -1895,7 +1899,7 @@ function authVectors(keyRecords: AnkhRecord[]) {
     return { name, method: 'GET', target: '/account', authorization, expected: r.ok ? { author: r.author } : { error: r.code, ...(r.code === 'key-missing' ? { key: r.key } : {}) } };
   };
   const issued = ivy.issue(0);
-  const revoked = ivy.issue(0, { at: 1_000, prev: issued, revoked: 'compromised' });
+  const revoked = ivy.issue(0, { at: 1_000, edits: issued, revoked: 'compromised' });
   const steps = [
     signIn('a key the service has not been sent', 0),
     post('its key record', issued),
@@ -1907,7 +1911,7 @@ function authVectors(keyRecords: AnkhRecord[]) {
     signIn('the next key, now that the service has it', 1),
     signIn('the revoked key', 0),
     post('the revoked key\'s record from before', issued),
-    post('a later version that doesn\'t revoke it', ivy.issue(0, { at: 2_000, prev: issued })),
+    post('a later version that doesn\'t revoke it', ivy.issue(0, { at: 2_000, edits: issued })),
     signIn('the revoked key, still', 0),
     post('a record of another kind', plain),
   ];

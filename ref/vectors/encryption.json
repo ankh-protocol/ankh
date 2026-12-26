@@ -1962,16 +1962,13 @@
       },
       {
         "room": {
-          "id": "bafkreihforzzq2mduxlqi5v5nbql5wvuhaiyd7cinvuvdjluzdh6zgrqna",
+          "id": "bafkreibk6lvhwn4ziqcysgwegq2moerzzb4jlkkuzhq4jdukoclpm7cyri",
           "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
           "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
           "kind": "bafkreiaixmq4m7jv2ns25kb3uniokkofb57d7fghol25damno4pjvsrsga",
           "published": "2025-12-07T00:12:00.000Z",
           "updated": "2025-12-07T00:12:10.000Z",
           "slot": "r3k7vq2n9xw4d",
-          "prev": [
-            "bafkreigc4fkd3z32pgshrh3fvr5laxucjbq4fd6oeg3tqwuuop2wznukiy"
-          ],
           "body": {
             "secret": "_Ca-P53heaJ7_ZlJi-4DyX2_tDP9r4DgwBDbzi1a77w",
             "members": [
@@ -1983,7 +1980,7 @@
             ],
             "name": "Hiking"
           },
-          "sig": "OWCBFBbCF8v4zhj4JNBCiOJIV6Dmy1QH-N5WpgXWekzO5g7maKforduI-OLRp9_jlUVIMYFYbH5-fhyj3h8mFq9CbVj8ggf3xJcW5ucqZ91yWHX9igF1m0n3yp_ykzw7abRRbMLGkDR1wWIfDO1BmnVUDCWTI4ldjBkX0BWO8xK4RVY8iXlAXXXhDbPX_9JMsve-yFgusgYW8kj4iFp8svHMModocudpq_RXmLjRGUqyYzfHTbMFf9E6dG0wUuhEujyCZ40xJolY93src1kSkyCn666pghzbeBFMwxDnyQnPmDZGp23P21_ryU_9iMzRTNplHEjx273U6cRRSha1L2Uic0YhaqdYuWhbyJpjzJlhtkmQV5K3s8rxFR-cab73NyVB8n4KzrIIuUqz55n6zcWNnq4Ti8pYMgyt9x2R4NowMPV9SU_Zu4Q_D5HCtfKjQzcrt081OS5TeeplB2GNgdowlKMxsio6zt72b2nqJqlfIYLVOCWBw67oqGsvlbgzkWVZV8uonCy_Y2VS0fR4dWbNI265N6aV1Jy98Mk6y9TI67KEEVMj_GjueTAghioE6--quJLjZfUn1Pcwu71nZa9esaQHqtXwsIxhCkCKI3TAsFjRykv6HDlpl04hCtiv22qpE1Wu_njyGibdh-jmPUo7Mw3XZH1q4Th4YYtnKalrp7vbzSzNt-xFDZSGprXnCVKYSeN4baEQNxBzCfwhzn5DodWY9Uld4uzcMNyuzCLJCKe7CVsP3rMgp74g1P4281vuMFtNVkZswcZeDvOxM5z4nrnaEpXkavoIb631scEGg7DO0GzqTTkd41v8MG9cId3xUhdjHNUWBNpez5XHygH8azF56rthTyYuq5fsjSAAAAAAAAAAAAAA"
+          "sig": "OU7jPp4QDZHHvXmLJvnTVlHp5c1Pg0kvzEDveZJUAaw0J5VsGsN9Xpjq6mOjDYtHvZ9mkbukDd3npYqL9m6QlQ4nwKtQ0fh6OHa0Eyrb1W2GuZAbFox4_JdlXlDaLba1eceSVHkZiEHUcXw8zQkVjWCbbh4fTTFIyRENjFeZ-avk6qSW0yNuzm6k-QhtiFZQuTv9MLNpHhQ1MJpd8M9Eht8RH5iFC8miKjJUZQFg1lkbRX2dwXJM1KJpnLun2bl7QdrmVOXuqqbX2FZmio4sz8M_NcCsMCh1uhq8RldtzyKHHoSenFdPZshnWIbsyf6V13IYQc2qvP7B7z-uhBavOoY6GGwnL0SEOoiUZS7zps-0fdSIVKKyoh_N5Ls9PeKDrIyaKLOIr654812mUlw27boj5NoLDk_yaAqMidMo7EWG1qgke2PjgbMl8M3GiE-sin52bYVOSYIZiXttEiMpFlA15KMik5RJYVC3MdvZLBSaa-I8-aZnzk_Y7GNJ0cfmDe9nasVNiw5Dnf1dRYmgU3YFW4CsoMn8lrEJd2JvnBUot8ZUCsdSL4nV1vzIWrLzXCvI9PHgr7Uz98HZUpjGq25DW1NxCnORHxdY6uS7Vk9TGKj77HBGzarjZnbZvaui_KVVHDvdTeuxrIYW36fNctAkNGlrTCPTE_yor1FWpO2lDICFoSQ_r_hO200KaeiP5gq3cRtBdeZNCNEZ3vP54ViULRtb1o9I53VkZ1at6Fun1YojmbUGXVVt_pq-KjLWONjYBiXpVGzey1zqlY3Td6LFhUKX2D8YynkTjsH92Ks-aNJ-5e1cgxEgufw2EOVvKVXVvK2m3cPxw9IfhPUCSR0IEjWbIdsHBW9cUAAAAAAAAAAAAAAAAAAA"
         },
         "locator": "VcD1YHtj6l-OjBilsfUMpkihZnROkTw-dx5EYoEUmcg",
         "keyHex": "fcb784341b3839059527eb8ec21404b8b53e5f385ffdb8bec97fb27fe0299611"

@@ -114,8 +114,8 @@ one as soon as they have both, and lose nothing said in the other.
 ## Changing it
 
 The owner of a group publishes a new version
-([04 §1](../spec/04-versions.md#1-addresses-and-versions)), with `prev`, and
-sends it to each member in a wrap, as at the start.
+([04 §1.1](../spec/04-versions.md#11-editing)), and sends it to each member in
+a wrap, as at the start.
 
 - **If `members` changes, `secret` MUST too**, whether someone joins or leaves.
   So who is removed can't read what follows, and who joins can't read what

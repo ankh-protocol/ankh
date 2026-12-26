@@ -45,14 +45,13 @@ The envelope, the same for every kind ([01 §2](../spec/01-records.md#2-the-enve
 | --- | --- | --- |
 | `author` | Whose record it is | [01 §2.2](../spec/01-records.md#22-author) |
 | `body` | What it says, as its kind defines | [01 §3](../spec/01-records.md#3-the-body) |
-| `expires` | When it ends | [01 §2.10](../spec/01-records.md#210-expires) |
+| `expires` | When it ends | [01 §2.9](../spec/01-records.md#29-expires) |
 | `id` | Its hash | [01 §2.1](../spec/01-records.md#21-id) |
 | `key` | The name of the key that signed it | [01 §2.3](../spec/01-records.md#23-key) |
 | `kind` | The hash of its definition | [01 §2.4](../spec/01-records.md#24-kind) |
-| `nonce` | What was tried for proof of work | [01 §2.11](../spec/01-records.md#211-nonce) |
-| `prev` | The versions it replaces | [01 §2.9](../spec/01-records.md#29-prev) |
+| `nonce` | What was tried for proof of work | [01 §2.10](../spec/01-records.md#210-nonce) |
 | `published` | When it was first published | [01 §2.6](../spec/01-records.md#26-published) |
-| `sig` | The signature of its id | [01 §2.12](../spec/01-records.md#212-sig) |
+| `sig` | The signature of its id | [01 §2.11](../spec/01-records.md#211-sig) |
 | `slot` | Which of its author's records of the kind it is | [01 §2.5](../spec/01-records.md#25-slot) |
 | `space` | The space it is in | [01 §2.8](../spec/01-records.md#28-space) |
 | `updated` | When this version was made | [01 §2.7](../spec/01-records.md#27-updated) |
@@ -187,6 +186,16 @@ In filters ([06 §2](../spec/06-queries.md#2-filters)).
 | `$select` | Which values a subquery or include takes | [06 §8](../spec/06-queries.md#8-joins), [06 §9](../spec/06-queries.md#9-includes) |
 | `$text` | Full text search | [06 §3](../spec/06-queries.md#3-full-text) |
 
+## In a request to publish
+
+The body of `POST /records` ([05 §2](../spec/05-relays.md#2-publishing-records)).
+
+| Name | Is | Defined in |
+| --- | --- | --- |
+| `definitions` | Those the record is checked against | [05 §2](../spec/05-relays.md#2-publishing-records) |
+| `record` | The record | [05 §2](../spec/05-relays.md#2-publishing-records) |
+| `replaces` | The version it takes the place of | [05 §2.1](../spec/05-relays.md#21-replacing-a-version) |
+
 ## Endpoints and headers
 
 Of a relay ([05 §1.2](../spec/05-relays.md#12-endpoints)).
@@ -212,6 +221,7 @@ A relay's ([05 §1.6](../spec/05-relays.md#16-errors)). A signer's are in [12 §
 | `auth-required` | Say who you are | [07 §7](../spec/07-authentication.md#7-relays) |
 | `blocked` | The author or client is blocked | [05 §1.6](../spec/05-relays.md#16-errors) |
 | `challenge-required` | Meet a challenge first | [08 §2](../spec/08-policy.md#2-challenges) |
+| `conflict` | The version it replaces isn't the current one | [05 §2.1](../spec/05-relays.md#21-replacing-a-version) |
 | `deleted` | It was deleted | [04 §5](../spec/04-versions.md#5-deletion) |
 | `error` | The relay failed | [05 §1.6](../spec/05-relays.md#16-errors) |
 | `expired` | It has ended | [04 §4](../spec/04-versions.md#4-expiration) |

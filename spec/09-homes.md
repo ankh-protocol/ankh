@@ -90,6 +90,11 @@ among them.
 
 **To the author's homes:**
 
+- An edit says what it replaces to each home
+  ([05 §2.1](05-relays.md#21-replacing-a-version)), one after another until
+  one takes it, then to the rest. If a later one answers `conflict` with an
+  edit the first lacks, the client takes that in, and publishes the result to
+  all of them.
 - A record is published once one home has it. The client SHOULD keep trying
   the others until each does.
 - If a home stays unreachable, or refuses something for good, it no longer

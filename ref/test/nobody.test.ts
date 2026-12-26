@@ -171,7 +171,7 @@ test('readers may name the author, who then reads the record too, and its other 
   for (const who of [ivy, jon]) assert.deepEqual(s.query(q, undefined, who.identity).map((e) => e.id), [v2.id], who.name);
   assert.deepEqual(s.query(q, undefined, eve.identity), []);
   const v3 = record(ivy, { kind, slot: 'n', at: 3, body: { to: jon.identity, content: 'three' } });
-  assert.deepEqual(s.publish(v3, jon.identity), { ok: true, overwrote: v2.id });
+  assert.deepEqual(s.publish(v3, jon.identity), { ok: true });
 });
 
 test('a channel message is served only to the side it\'s to, not to its sender or anyone else (kinds/channel-message.md)', () => {
@@ -336,8 +336,8 @@ test('a wrap must name the kind of the record it carries and the key it is seale
 
 test('the encryption key to use is the one published last, whatever is done to older ones, and a wrap\'s key names its record (11 §1, §2)', () => {
   const s = storeWith(NOW, [ivy, jon]);
-  const publish = (label: string, o: { at: number; body?: Record<string, string>; prev?: AnkhRecord }) => {
-    const e = record(ivy, { signer: ivy.root, kind: ENCRYPTION_KEY_KIND, slot: keyOf(label), at: o.at, prev: o.prev, body: { publicKey: kem(label).key, ...o.body } });
+  const publish = (label: string, o: { at: number; body?: Record<string, string>; edits?: AnkhRecord }) => {
+    const e = record(ivy, { signer: ivy.root, kind: ENCRYPTION_KEY_KIND, slot: keyOf(label), at: o.at, edits: o.edits, body: { publicKey: kem(label).key, ...o.body } });
     assert.deepEqual(s.publish(e), { ok: true });
     return e;
   };
@@ -346,11 +346,11 @@ test('the encryption key to use is the one published last, whatever is done to o
   const now = publish('now', { at: 2 });
   assert.equal(latest().id, now.id);
   // Editing an old one keeps its published, so it stays old.
-  const edited = publish('old', { at: 3, body: { revoked: 'retired' }, prev: old });
+  const edited = publish('old', { at: 3, body: { revoked: 'retired' }, edits: old });
   assert.equal(edited.published, old.published);
   assert.equal(latest().id, now.id);
   // Revoking the last leaves it the last: nobody goes back to an older one.
-  const off = publish('now', { at: 4, body: { revoked: 'compromised' }, prev: now });
+  const off = publish('now', { at: 4, body: { revoked: 'compromised' }, edits: now });
   assert.equal(latest().id, off.id);
   // Nor does deleting it, which nobody can, or its expiring.
   const del = s.publish(record(ivy, { kind: DELETION_KIND, at: 5, body: { addresses: [formatAddress(ivy.identity, ENCRYPTION_KEY_KIND, keyOf('now'))] } }));

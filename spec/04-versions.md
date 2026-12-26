@@ -20,28 +20,31 @@ Records at one address are versions.
 It doesn't depend on the order they arrive in. Queries return it
 ([06 §4](06-queries.md#4-versions)).
 
-`prev` is optional and never picks the current version:
-
-- Relays report a version that replaced one it didn't name
-  ([05 §2](05-relays.md#2-publishing-records)).
-- `updated` MUST be later than every version `prev` names (if the clock
-  isn't, use the latest plus 1 ms).
-
 Reusing a slot replaces what's there ([02 §3.3](02-definitions.md#33-slot)).
+
+### 1.1 Editing
+
+An edit keeps the address, and:
+
+- MUST keep `published` from the version it edits;
+- MUST have a later `updated` than that version. If the clock isn't later, use
+  that version's `updated` plus 1 ms.
+
+**Two devices may edit one version, neither seeing the other's edit.** The
+later would undo the earlier. So a client SHOULD say, when it publishes an
+edit, which version it replaces
+([05 §2.1](05-relays.md#21-replacing-a-version)): a relay where another is
+current by then refuses it, and the client makes the user's change to that
+one instead.
 
 ## 2. Storing versions
 
-1. Accept any version unless deleted (§5), with or without `prev`.
-2. Each `prev` version the store has MUST share the address, have an
-   earlier `updated`, and a `published` no earlier. Else `invalid`.
-3. Keep `published` from the version replaced (SHOULD).
-4. A version is **overwritten** if one that doesn't name it in `prev` becomes
-   current in its place, or was current when it arrived. Relays MUST keep it
-   for at least 7 days from then, unless it's deleted, expires, goes with
-   its address ([08 §1.1](08-policy.md#11-which-records-it-takes)), or is named
-   in a `prev` that arrives: whoever overwrote it may not have seen it, and needs
-   it to merge.
-5. Other old versions MAY be kept.
+A relay takes any version unless it's deleted (§5), whatever others it has,
+and whatever order they come in. Only a request that says what it replaces is
+refused for what is there ([05 §2.1](05-relays.md#21-replacing-a-version)).
+
+It MAY drop versions that aren't current. Its rules say how long it keeps them
+at least, as `history` ([08 §1.1](08-policy.md#11-which-records-it-takes)).
 
 ## 3. Order
 

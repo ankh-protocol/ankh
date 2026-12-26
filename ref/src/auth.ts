@@ -9,7 +9,7 @@ import { readPublishRequest } from './publish.ts';
 import { checkEnvelope, createRecord, isSigned, timeOf, type AnkhRecord, type Body } from './record.ts';
 import { formatAddress } from './address.ts';
 import { validateRecord } from './validate.ts';
-import { isAhead } from './backend.ts';
+import { conflict, conflicts, isAhead } from './backend.ts';
 import { MAX_FUTURE_MS, type PutResult, type Store } from './store.ts';
 import type { Challenge } from './challenge.ts';
 
@@ -164,20 +164,21 @@ export class ServiceKeys {
 
   /** Take the body of a `POST /records`. Throws for one that is `invalid` or `unsupported`, as `readPublishRequest` does. */
   receive(body: unknown): { id: string; result: PutResult } {
-    const { record: e } = readPublishRequest(body);
-    return { id: e.id, result: this.take(e) };
+    const { record: e, replaces } = readPublishRequest(body);
+    return { id: e.id, result: this.take(e, replaces) };
   }
 
-  private take(e: AnkhRecord): PutResult {
+  private take(e: AnkhRecord, replaces: string | null | undefined): PutResult {
     if (e.kind !== KEY_KIND) return { ok: false, code: 'refused', message: 'only key records are taken here' };
     if (!keyRecordIsValid(e)) return { ok: false, code: 'invalid', message: 'the key record is not signed by its author\'s root' };
     if (timeOf(e) > timestamp(this.now() + MAX_FUTURE_MS)) return { ok: false, code: 'future', message: 'the record is dated more than ten minutes from now' };
     const address = formatAddress(e.author, KEY_KIND, e.slot!);
     const before = this.current.get(address);
     if (before?.id === e.id) return { ok: true, duplicate: true };
+    if (before && conflicts(before, e, KEY_DEFINITION, replaces)) return conflict(before);
     if (before && isAhead(before, e, KEY_DEFINITION)) return { ok: true, current: before.id };
     this.current.set(address, e);
-    return { ok: true, ...(before && !(e.prev ?? []).includes(before.id) ? { overwrote: before.id } : {}) };
+    return { ok: true };
   }
 
   /** The key records it has for the key an author names, for `checkToken`. */

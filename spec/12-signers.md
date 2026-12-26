@@ -135,7 +135,7 @@ keys it was issued stay valid until revoked.
 | --- | --- |
 | `kind`, `published`, `body` | Required |
 | `updated`, `slot` | Required if addressable, else forbidden |
-| `space`, `prev`, `expires`, `nonce` | As in the record |
+| `space`, `expires`, `nonce` | As in the record |
 | `author`, `key` | Optional: filled if absent, checked if present |
 | `id`, `sig` | Forbidden |
 

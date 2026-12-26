@@ -78,16 +78,21 @@ import { readPublishRequest } from './publish.ts';
 import { validateRecord } from './validate.ts';
 import { Gatekeeper, type Asking, type Challenge, type Gate } from './challenge.ts';
 import { DEFAULT_RULES, isAlwaysTaken, ruleFor, type Days, type PublishRule } from './info.ts';
-import { comparePositions, currentOf, isAhead, MemoryBackend, type Arrival, type Backend, type Position, type Row } from './backend.ts';
+import { comparePositions, conflict, conflicts, currentOf, isAhead, MemoryBackend, type Arrival, type Backend, type Position, type Row } from './backend.ts';
 
 export { compareSort, currentOf, isAhead, MemoryBackend, type Arrival, type Backend, type Position, type Row, type Scan, type ScanOptions } from './backend.ts';
 
 /**
  * A record the store has: just stored, or already there. Of a version just
- * stored (05 §2): `overwrote`, the current version it replaced without
- * naming it in `prev`; `current`, the address's current version, if it isn't.
+ * stored (05 §2): `current`, the address's current version, if it isn't.
  */
-export type Stored = { ok: true; duplicate?: boolean; overwrote?: string; current?: string; unindexed?: Unindexed };
+export type Stored = { ok: true; duplicate?: boolean; current?: string; unindexed?: Unindexed };
+
+/** How a record was sent: from which address, and the version it replaces, or null for none, if that is to be checked (05 §2.1). */
+interface Sent {
+  address?: string;
+  replaces?: string | null;
+}
 
 /** The body paths and modes a store leaves out of a kind's indexes (06 §13). */
 export type Unindexed = Record<string, string[]>;
@@ -97,6 +102,8 @@ export type PutResult =
   /** A record of a kind that isn't stored (04 §4): valid, and passed on, but not kept. */
   | { ok: true; stored: false; unindexed?: Unindexed }
   | { ok: false; code: 'key-missing'; key: string; message: string }
+  /** The address's current version isn't the one the request replaces (05 §2.1). */
+  | { ok: false; code: 'conflict'; current: string; message: string }
   /** A record by nobody, sent without authenticating (05 §2). */
   | { ok: false; code: 'auth-required'; message: string }
   | { ok: false; code: 'challenge-required'; challenges: Challenge[]; message: string }
@@ -439,7 +446,7 @@ export class Store {
     } catch (err) {
       return refusalOf(err);
     }
-    const { record, definitions } = request;
+    const { record, definitions, replaces } = request;
     const d = definitions.get(record.kind)!;
     const learned = [...definitions].filter(([kind]) => this.definition(kind) === undefined);
     // Storing the record takes its kind, so the store knows them from here, and forgets them if it refuses it.
@@ -447,7 +454,7 @@ export class Store {
     let taken = false;
     try {
       const result = this.backend.transaction(() => {
-        const r = this.take(record, viewer, o.address);
+        const r = this.take(record, viewer, { ...o, replaces });
         if (r.ok) for (const [kind, x] of learned) this.backend.addDefinition(kind, x);
         return r;
       });
@@ -470,20 +477,21 @@ export class Store {
    * and, in a space, that the request may see the space and the author may
    * publish there (10 §6.1), and that it meets the gate's challenges (08
    * §2), then store it. `viewer` is who the request is authenticated as, if
-   * anyone (07 §7); `address`, where it came from.
+   * anyone (07 §7); `address`, where it came from; `replaces`, the version it
+   * takes the place of, or null for none, if that should be checked (05 §2.1).
    */
-  publish(input: unknown, viewer?: string, o: { address?: string } = {}): PutResult {
+  publish(input: unknown, viewer?: string, o: Sent = {}): PutResult {
     let e: AnkhRecord;
     try {
       e = checkEnvelope(input);
     } catch (err) {
       return refusalOf(err);
     }
-    return this.take(e, viewer, o.address);
+    return this.take(e, viewer, o);
   }
 
   /** `publish`, for a record whose envelope has been checked. */
-  private take(e: AnkhRecord, viewer: string | undefined, address: string | undefined): PutResult {
+  private take(e: AnkhRecord, viewer: string | undefined, { address, replaces }: Sent): PutResult {
     // In a space, whether the relay has the record is told only to those who may see the space (10 §6.1).
     if (e.space === undefined && this.backend.get(e.id)) return { ok: true, duplicate: true };
     const against = this.againstRules(e, viewer);
@@ -517,12 +525,13 @@ export class Store {
         const refused = this.checkSpace(e as AnkhRecord & { space: string }, kind, viewer);
         if (refused) return refused;
       }
-      const result = this.put(e);
       // Which other versions an address in a space, or of a kind with readers, has is for those who may read it (06 §12, 10 §6.2).
-      if (result.ok && !('stored' in result) && ((e.space !== undefined && !this.canRead(e.space, viewer)) || !this.isReader(e, viewer))) {
-        delete result.overwrote;
-        delete result.current;
+      const reads = (e.space === undefined || this.canRead(e.space, viewer)) && this.isReader(e, viewer);
+      if (!reads && replaces !== undefined && this.backend.get(e.id) === undefined) {
+        return { ok: false, code: viewer === undefined ? 'auth-required' : 'restricted', message: 'replaces is for those who may read the record' };
       }
+      const result = this.put(e, replaces);
+      if (!reads && result.ok && !('stored' in result)) delete result.current;
       return result;
     });
   }
@@ -672,8 +681,8 @@ export class Store {
     return d !== undefined && canDelete(d) && named(deleter(e.author, undefined));
   }
 
-  /** Store a record that is already known to be valid (04 §2, §4, 04 §5). */
-  put(e: AnkhRecord): PutResult {
+  /** Store a record that is already known to be valid (04 §2, §4, 04 §5), in place of the version `replaces` says (05 §2.1). */
+  put(e: AnkhRecord, replaces?: string | null): PutResult {
     if (this.backend.get(e.id)) return { ok: true, duplicate: true };
     const d = this.definition(e.kind);
     // A kind that isn't stored is passed to live subscribers only; this store has none to pass it to (04 §4, 06 §10).
@@ -699,20 +708,10 @@ export class Store {
       return { ok: false, code: 'deleted', message: 'the address was deleted after it was first published' };
     }
 
-    // Only the versions `prev` names that the store has are checked; the others don't matter (04 §2).
-    for (const id of e.prev ?? []) {
-      const r = this.backend.get(id)?.record;
-      if (r === undefined) continue;
-      if (!isAddressable(r) || addressOf(r) !== address) return { ok: false, code: 'invalid', message: 'prev names a version at another address' };
-      if (timeOf(r) >= e.updated) return { ok: false, code: 'invalid', message: 'updated must be later than that of every version prev names' };
-      if (r.published < e.published) return { ok: false, code: 'invalid', message: 'published must not be later than that of the versions prev names' };
-    }
-
     const before = this.current(address);
+    if (before && conflicts(before, e, d, replaces)) return conflict(before);
     const result = this.keep(e);
-    if (before === undefined) return result;
-    if (isAhead(before, e, d)) result.current = before.id;
-    else if (!(e.prev ?? []).includes(before.id)) result.overwrote = before.id;
+    if (before && isAhead(before, e, d)) result.current = before.id;
     return result;
   }
 
@@ -881,8 +880,7 @@ export class Store {
    * record unsupported (01 §8) must each be named: the DID method and type of
    * root of its author and of its space's owner, the type of key that signed
    * it unless its root signed it (02 §3.14), and the types of CID
-   * of its id, its kind, its key, each element of
-   * its prev, and its space's kind. A record by nobody has only its id and
+   * of its id, its kind, its key, and its space's kind. A record by nobody has only its id and
    * kind to check.
    */
   accepts(e: AnkhRecord, accept: Accept): boolean {
@@ -895,7 +893,7 @@ export class Store {
       if (!has('did', method) || !has('root', root === undefined ? undefined : keyTypeName(root))) return false;
     }
     if (!isRootSigned(this.definition(e.kind)) && !has('alg', this.signingType(e))) return false;
-    const cids = [e.id, e.kind, e.key, ...(e.prev ?? []), ...(space ? [space.kind] : [])];
+    const cids = [e.id, e.kind, e.key, ...(space ? [space.kind] : [])];
     return cids.every((cid) => has('cid', cidType(cid)));
   }
 

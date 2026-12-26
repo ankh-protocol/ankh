@@ -10,7 +10,6 @@
 import { ERROR_STATUS } from './http.ts';
 import { LIMIT_FLOORS } from './info.ts';
 import { DEFINITION_SCHEMA, type Type } from './kinds.ts';
-import { MAX_PREV } from './record.ts';
 
 export type Schema = {
   $ref?: string;
@@ -147,11 +146,10 @@ const RECORD = {
   published: say(ref('timestamp'), 'When it was first published. Every version of an address has the same.', '01 §2.6'),
   'updated?': say(ref('timestamp'), 'When this version was made. Only addressable records have it.', '01 §2.7'),
   'space?': say(ref('address'), 'The space it is in, by its address. Absent: it’s public.', '01 §2.8'),
-  'prev?': say(list(ref('cid'), { minItems: 1, maxItems: MAX_PREV, uniqueItems: true }), 'The versions it replaces, by id.', '01 §2.9'),
-  'expires?': say(ref('timestamp'), 'When it ends.', '01 §2.10'),
-  'nonce?': say(int, 'What was tried for proof of work: changing it changes the `id`.', '01 §2.11'),
+  'expires?': say(ref('timestamp'), 'When it ends.', '01 §2.9'),
+  'nonce?': say(int, 'What was tried for proof of work: changing it changes the `id`.', '01 §2.10'),
   body: say({ type: 'object' }, 'What it says. Its kind’s definition is its schema.', '01 §3'),
-  sig: say({ anyOf: [ref('base64url'), { type: 'null' }] }, 'The signature of its `id`, by `key`. `null` only in a record by nobody.', '01 §2.12'),
+  sig: say({ anyOf: [ref('base64url'), { type: 'null' }] }, 'The signature of its `id`, by `key`. `null` only in a record by nobody.', '01 §2.11'),
 };
 
 const optional = (members: Record<string, Schema>) => Object.fromEntries(Object.entries(members).map(([n, s]) => [n.endsWith('?') ? n : `${n}?`, s]));
@@ -159,7 +157,7 @@ const optional = (members: Record<string, Schema>) => Object.fromEntries(Object.
 const RECORDS: Record<string, Schema> = {
   record: {
     title: 'Record',
-    ...obj(RECORD, { dependentRequired: { slot: ['updated'], updated: ['slot'], prev: ['slot'] } }),
+    ...obj(RECORD, { dependentRequired: { slot: ['updated'], updated: ['slot'] } }),
     description: 'What everything on Ankh is: a post, a profile, a follow. It’s JSON signed by its author, so anyone can check whose it is, wherever they got it. Its `kind` says what sort of record it is.',
     at: '01 §1',
   },
@@ -489,6 +487,7 @@ const ERROR_WORDS: Record<keyof typeof ERROR_STATUS, [string, string]> = {
   'challenge-required': ['Meet one of `challenges` first.', '08 §2'],
   refused: ['None of the relay’s rules takes it.', '08 §1.1'],
   'key-missing': ['The relay lacks the key record: publish that first.', '05 §3'],
+  conflict: ['The version it replaces isn’t the current one.', '05 §2.1'],
   'space-missing': ['The relay lacks the space, or it’s hidden.', '10 §6.1'],
   'not-found': ['The relay has no such definition, or registration.', '05 §4.1'],
   deleted: ['It was deleted.', '04 §5'],
@@ -529,6 +528,7 @@ const RELAYS: Record<string, Schema> = {
     ...obj({
       record: say(ref('record'), 'The record to publish.', '05 §2'),
       definitions: say(list(ref('definition'), { minItems: 1 }), 'The definition of its kind, and of each kind it deletes from.', '05 §2'),
+      'replaces?': say({ anyOf: [ref('cid'), { type: 'null' }] }, 'The version it replaces, by id, or `null` for none. The relay refuses the record if another is current.', '05 §2.1'),
     }),
     description: 'A record, with the definitions it’s checked against.',
     at: '05 §2',
@@ -538,7 +538,6 @@ const RELAYS: Record<string, Schema> = {
     ...obj({
       id: say(ref('cid'), 'The record’s id.', '05 §2'),
       'duplicate?': say({ const: true }, 'The relay had it already.', '05 §2'),
-      'overwrote?': say(ref('cid'), 'The current version it replaced without naming it in `prev`.', '05 §2'),
       'current?': say(ref('cid'), 'The address’s current version, when this isn’t it.', '05 §2'),
       'unindexed?': say(map(strings()), 'The indexes its kind asks for that the relay skips, by path.', '06 §13'),
     }),
@@ -557,6 +556,7 @@ const RELAYS: Record<string, Schema> = {
         'message?': say(str, 'The same, for people.', '05 §1.6'),
         'key?': say(ref('cid'), 'With `key-missing`: the name of the key whose record is missing.', '05 §3'),
         'space?': say(ref('address'), 'With `space-missing`: the address of the space.', '10 §6.1'),
+        'current?': say(ref('cid'), 'With `conflict`: the address’s current version.', '05 §2.1'),
         'challenges?': say(list(ref('challenge')), 'With `challenge-required`: what would let the request through, any one of them.', '08 §2'),
       },
       { open: true },

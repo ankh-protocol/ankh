@@ -108,7 +108,7 @@ share a name.
 | Value | Its records |
 | --- | --- |
 | `addressable` | Have a `slot` and `updated`. A new version at the same address replaces the last ([04 §1](04-versions.md#1-addresses-and-versions)). |
-| `regular` | Never change. They have neither, nor `prev`. |
+| `regular` | Never change. They have neither. |
 
 ### 3.3 `slot`
 

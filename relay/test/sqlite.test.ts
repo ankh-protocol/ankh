@@ -42,11 +42,11 @@ function world(): { mem: Store; sql: Store; records: AnkhRecord[] } {
     const v1 = record(who, { slot: `article-${i}`, at: t1, body: { title: `Title ${i} on ${pick(TOPICS, i)}`, topics: [pick(TOPICS, i)], content: `Body ${i}`, image: { url: `https://example.com/${i}.png`, width: 100 * i } } });
     publish(v1);
     articles.push(v1);
-    if (i % 3 === 0) publish(record(who, { slot: `article-${i}`, at: at(), prev: v1, body: { title: `Title ${i}, edited`, topics: [pick(TOPICS, i + 1)] } }));
-    if (i % 4 === 0) publish(record(who, { slot: `article-${i}`, at: at(), prev: v1, body: { title: `Title ${i}, edited elsewhere` } }));
+    if (i % 3 === 0) publish(record(who, { slot: `article-${i}`, at: at(), edits: v1, body: { title: `Title ${i}, edited`, topics: [pick(TOPICS, i + 1)] } }));
+    if (i % 4 === 0) publish(record(who, { slot: `article-${i}`, at: at(), edits: v1, body: { title: `Title ${i}, edited elsewhere` } }));
     // An edit that arrives last but is dated before the others: an old version as soon as it's stored.
-    if (i % 6 === 0) publish(record(who, { slot: `article-${i}`, at: t1 + 1, prev: v1, body: { title: `Title ${i}, edited on a slow clock` } }));
-    // An edit without prev, by a client that didn't look.
+    if (i % 6 === 0) publish(record(who, { slot: `article-${i}`, at: t1 + 1, edits: v1, body: { title: `Title ${i}, edited on a slow clock` } }));
+    // An edit by a client that didn't look.
     if (i % 5 === 0) publish(record(who, { slot: `article-${i}`, at: at(), published: t1, body: { title: `Title ${i}, edited blind` } }));
   }
   // Listings, priced with ties, some without a price.
@@ -121,7 +121,6 @@ const QUERIES: unknown[] = [
   { where: { kind: K.statement, published: { $gte: new Date(T0 + 10_000).toISOString(), $lt: new Date(T0 + 30_000).toISOString() } } },
   { where: { kind: K.statement, 'meta.bytes': { $lte: 2_000 } } },
   { where: { slot: { $exists: true }, kind: { $ne: K.reaction } } },
-  { where: { prev: { $exists: true } }, versions: 'all' },
   { where: { 'meta.uri': { $in: { $from: { author: people[1]!.identity }, $select: 'meta.uri' } } } },
   { where: { kind: K.article, 'meta.uri': { $in: { $from: { kind: K.reaction }, $select: 'body.subject' } } }, versions: 'all' },
   // Naming kinds, so SQL alone counts them: regular and addressable records' URIs, and none.
@@ -258,7 +257,7 @@ test('a deleted address can\'t come back, and the current version is kept as ver
   }
   const who: TestIdentity = people[0]!;
   const v1 = record(who, { slot: 'later', at: 50_000_000, body: { title: 'x' } });
-  const v2 = record(who, { slot: 'later', at: 50_000_001, prev: v1, body: { title: 'y' } });
+  const v2 = record(who, { slot: 'later', at: 50_000_001, edits: v1, body: { title: 'y' } });
   for (const s of [mem, sql]) {
     s.publish(v1);
     s.publish(v2);

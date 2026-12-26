@@ -1,7 +1,7 @@
 // Measures how close compressed JSON comes to a binary layout for records
 // (rationale, "JSON over HTTP, compressed"). The binary layout is the one
-// proposed in #13, adapted to today's records: kinds as CIDs, regular and
-// addressable records, and several `prev`.
+// proposed in #13, adapted to today's records: kinds as CIDs, and
+// regular and addressable records.
 //
 //   node scripts/measure-compression.ts
 
@@ -80,7 +80,7 @@ const raw32 = (d: string) => cidHash(d);
 function binary(e: AnkhRecord): Uint8Array {
   const body = e.kind === KEY_KIND ? { ...e.body, publicKey: parseKey(e.body.publicKey, 'signing').publicKey } : e.body;
   const addressable = e.slot !== undefined;
-  const flags = (addressable ? 1 : 0) | (e.prev !== undefined ? 2 : 0) | (e.expires !== undefined ? 4 : 0);
+  const flags = (addressable ? 1 : 0) | (e.expires !== undefined ? 2 : 0);
   const key = raw32(e.key!);
   return concat(
     new Uint8Array([1, flags]),
@@ -90,7 +90,6 @@ function binary(e: AnkhRecord): Uint8Array {
     ms(e.published),
     addressable ? ms(e.updated!) : new Uint8Array(),
     e.expires !== undefined ? ms(e.expires) : new Uint8Array(),
-    e.prev !== undefined ? concat(new Uint8Array([e.prev.length]), ...e.prev.map(raw32)) : new Uint8Array(),
     addressable ? field(utf8(e.slot!)) : new Uint8Array(),
     field(cbor(body)),
     raw32(e.id),
@@ -162,7 +161,7 @@ const dictionary = utf8(
     '{"records":[',
     '{"id":"bafkrei","author":"did:key:uoC","key":"bafkrei","kind":"' + POST_KIND + '","published":"2026-12-15T00:00:00.000Z",',
     '"body":{"content":"","topics":["ankh"],"reply":"bafkrei"},"expires":"2026-12-15T00:00:00.000Z","sig":""}',
-    '"kind":"' + PROFILE_KIND + '","published":"2026-12-15T00:00:00.000Z","updated":"2026-12-15T00:00:00.000Z","slot":"","prev":["bafkrei"],"body":{"name":"","content":"","avatar":{"url":"https://"}},"sig":""}',
+    '"kind":"' + PROFILE_KIND + '","published":"2026-12-15T00:00:00.000Z","updated":"2026-12-15T00:00:00.000Z","slot":"","body":{"name":"","content":"","avatar":{"url":"https://"}},"sig":""}',
     '"kind":"' + KEY_KIND + '","slot":"bafkrei","body":{"publicKey":"usCQ","name":"Phone","until":"2026-12-15T00:00:00.000Z"},"sig":""}',
     '],"next":""}',
   ].join(''),

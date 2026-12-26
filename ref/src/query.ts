@@ -170,10 +170,10 @@ const DELETES = 'meta.deletes';
 const TIMESTAMP_FIELDS = new Set(['published', 'updated', 'expires', 'meta.received']);
 /** Members a filter can't name: `sig` and `nonce` aren't indexed (06 §13). */
 const UNINDEXED = new Set(['sig', 'nonce']);
-/** Members with one value, where `$all` could never match. `prev` is an array. */
+/** Members with one value, where `$all` could never match: all of them. */
 // Made on first use: kinds.ts checks filters with this module, so it may load before record.ts has finished.
 let singleValued: ReadonlySet<string> | undefined;
-const isSingleValued = (field: string) => (field.startsWith(META) && field !== DELETES) || (singleValued ??= new Set(HEADER.filter((m) => m !== 'prev'))).has(field);
+const isSingleValued = (field: string) => (field.startsWith(META) && field !== DELETES) || (singleValued ??= new Set(HEADER)).has(field);
 const LOGIC = new Set(['$and', '$or', '$nor']);
 const RANGE = new Set(['$gt', '$gte', '$lt', '$lte']);
 

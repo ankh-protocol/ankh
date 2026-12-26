@@ -16,6 +16,7 @@ export const ERROR_STATUS = {
   'challenge-required': 403,
   refused: 403,
   'key-missing': 409,
+  conflict: 409,
   'space-missing': 409,
   'not-found': 404,
   deleted: 410,
@@ -38,14 +39,14 @@ export interface ErrorBody {
   challenges?: Challenge[];
   /** With `space-missing`: the space the relay doesn't have, or won't say it has (10 §6.1). */
   space?: string;
+  /** With `conflict`: the address's current version, which isn't the one the request replaces (05 §2.1). */
+  current?: string;
 }
 
 /** The body of a successful publish (05 §2). */
 export interface PublishBody {
   id: string;
   duplicate?: true;
-  /** The current version the record replaced without naming it in `prev`. */
-  overwrote?: string;
   /** The address's current version, when the record isn't it. */
   current?: string;
   /** The body paths and modes the relay leaves out of the kind's indexes (06 §13). */
@@ -132,7 +133,6 @@ export function publishResponse(id: string, r: PutResult): Response<PublishBody 
   if (r.ok) {
     const body: PublishBody = { id };
     if (r.duplicate) body.duplicate = true;
-    if (r.overwrote) body.overwrote = r.overwrote;
     if (r.current) body.current = r.current;
     if (r.unindexed) body.unindexed = r.unindexed;
     return { status: r.duplicate ? 200 : 201, body };
@@ -140,6 +140,7 @@ export function publishResponse(id: string, r: PutResult): Response<PublishBody 
   if (r.code === 'key-missing') return errorResponse('key-missing', r.message, { key: r.key });
   if (r.code === 'challenge-required') return errorResponse('challenge-required', r.message, { challenges: r.challenges });
   if (r.code === 'space-missing') return errorResponse('space-missing', r.message, { space: r.space });
+  if (r.code === 'conflict') return errorResponse('conflict', r.message, { current: r.current });
   return errorResponse(r.code, r.message);
 }
 
