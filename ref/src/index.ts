@@ -15,6 +15,7 @@ export * from './transports.ts';
 export * from './files.ts';
 export * from './facets.ts';
 export * from './sites.ts';
+export * from './accounts.ts';
 export * from './keys.ts';
 export * from './validate.ts';
 export * from './query.ts';

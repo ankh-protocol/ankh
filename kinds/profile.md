@@ -23,6 +23,7 @@ Who an identity is: a name, pictures and a bio, in their own words.
     "topics": ["ankh"],
     "facets": [{ "start": 28, "end": 33, "feature": { "variant": "topic", "topic": "ankh" } }],
     "links": [{ "url": "https://heidi.example" }],
+    "account": "acct:heidi@heidi.example",
     "location": "Chur"
   },
   …
@@ -39,11 +40,29 @@ Who an identity is: a name, pictures and a bio, in their own words.
 | `content` | `string` | no | Their bio |
 | `facets`, `mentions`, `topics`, `emojis` | as in [Shared fields](fields.md) | no | For the bio, as a post has. At most 8 mentions, and 8 custom emoji |
 | `links` | `array` of `{url, title}` | no | Their web pages, the main one first. That they're theirs is only what they say |
+| `account` | URI | no | The account elsewhere to show beside their name, such as a name on a domain: whichever they choose ([Account](account.md)). Shown only once checked ([below](#the-account-shown)) |
 | `location` | `string` | no | Where they are, in their own words |
 | `labels` | `array` of `string` | no | What the account is, such as `bot` ([Labels](fields.md#labels)) |
 
 Feeds load a profile for every author, so it stays small. How to pay someone is
 in their [Payment methods](payment-methods.md).
+
+## The account shown
+
+`account` is one of the author's accounts, by its URI
+([Which accounts](account.md#which-accounts)), so people can tell them from
+others with the same `name`.
+
+- It's a claim, as `name` is. Clients MUST NOT show it unless it's linked
+  ([Checking](account.md#checking)), by their own check or that of a verifier
+  the reader chose ([Account check](account-check.md)). Otherwise they show the
+  profile as if it had none.
+- Clients MUST show where the account is, not only what it's called there:
+  `heidi on GitHub`, as `heidi` elsewhere may be someone else. For a name,
+  `heidi@heidi.example` says it.
+- An account that needs a signature is also in an [Account](account.md) record,
+  which has it. The others SHOULD be too, to be found.
+- To unlink one, delete that record and take it out of here.
 
 ## In a space
 
@@ -161,6 +180,7 @@ The exact definition, whose hash is the kind's id
       "emojis": { "type": "array", "of": { "type": "ref", "to": "emoji" }, "max": 8 },
       "facets": { "type": "array", "of": { "type": "ref", "to": "facet" }, "max": 256 },
       "links": { "type": "array", "of": { "type": "object", "fields": { "url": { "type": "url", "max": 2048 }, "title": { "type": "string", "min": 1, "max": 128 } }, "required": ["url"] }, "max": 16 },
+      "account": { "type": "url", "max": 2048 },
       "location": { "type": "string", "max": 128 },
       "labels": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }, "max": 16, "unique": true, "index": ["exact"] }
     }

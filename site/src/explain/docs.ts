@@ -220,6 +220,7 @@ function read(root: string): Docs {
     if (parent === 'facets' || parent === 'facet') return table('kinds/fields.md', 'facets')?.get(name);
     if (parent === 'feature') return own(FEATURES[name], 'kinds/fields.md#facets');
     if (parent === 'links') return own(LINKS[name], 'kinds/fields.md#all-of-them');
+    if (kind === 'account' && parent === 'proof') return table('kinds/account.md', 'signatures')?.get(name);
     if (kind === 'site' && parent === 'manifest') return table('kinds/site.md', 'the-manifest')?.get(name);
     if (parent === 'muted') return table('kinds/muted-words.md', 'what-is-in-it')?.get(name);
     if (parent === 'builds') return table('kinds/app.md', 'builds')?.get(name);

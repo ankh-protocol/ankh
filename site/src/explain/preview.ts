@@ -268,6 +268,15 @@ const IVYS_POST = 'How big is a post-quantum signature?';
 /** One entry of a list of facts. */
 const fact = (name: string, ...value: Child[]) => div('pv-fact', h('span', { className: ['pv-name'] }, name), h('span', { className: ['pv-value'] }, value as ElementContent[]));
 
+/** An account as an app might show it: what it's called, and where. */
+const elsewhere = (uri: string) => {
+  if (uri.startsWith('acct:')) return uri.slice('acct:'.length);
+  if (uri.startsWith('did:pkh:eip155:1:')) return `${middle(uri.split(':').at(-1)!)} on Ethereum`;
+  const github = /^https:\/\/github\.com\/(.*)$/.exec(uri);
+  if (!github) throw new Error(`explain/preview.ts can't name ${uri}`);
+  return `${github[1]} on GitHub`;
+};
+
 const DRAWINGS: Record<string, Drawing> = {
   profile: {
     caption: 'As an app might show it',
@@ -276,6 +285,7 @@ const DRAWINGS: Record<string, Drawing> = {
         v.part('body/banner', picture('banner', 'pv-picture'), { as: 'div', className: 'pv-banner' }),
         v.part('body/avatar', picture('Heidi', 'pv-picture'), { as: 'div', className: 'pv-face' }),
         v.part('body/name', v.text('body/name'), { as: 'div', className: 'pv-hero' }),
+        v.part('body/account', elsewhere(v.text('body/account')), { as: 'div', className: 'pv-title', note: 'Shown only once the domain’s file is found to name this identity.' }),
         v.plain('author'),
         v.content(),
         line(
@@ -334,6 +344,28 @@ const DRAWINGS: Record<string, Drawing> = {
   repost: {
     caption: 'As an app might show it',
     draw: (v) => [div('pv-head', icon('repost'), v.person('author'), 'reposted', v.when('published')), v.fetched('body/subject', IVYS_POST)],
+  },
+  account: {
+    caption: 'As an app might show it, once checked',
+    draw: (v) => [
+      div('pv-head', v.person('author'), 'is also', v.part('body/subject', h('strong', elsewhere(v.text('body/subject'))), { className: 'pv-title' })),
+      div('pv-facts', fact('Signed', v.part('body/proof/signature', [icon('key'), mono(v.text('body/proof/signature'))], { className: 'pv-tagged' }), v.when('body/proof/signed', day)), fact('Counts until', v.when('body/proof/until', day))),
+    ],
+  },
+  'account-check': {
+    caption: 'As an app might show it, to those who chose this verifier',
+    draw: (v) => [
+      div('pv-head', v.person('body/identity'), v.part('body/linked', v.text('body/linked') === 'true' ? 'is also' : 'isn’t'), v.part('body/subject', h('strong', elsewhere(v.text('body/subject'))), { className: 'pv-title' })),
+      div('pv-foot', h('span', { className: ['pv-by'] }, ['Checked by ', v.person('author')]), v.when('updated', day), v.when('expires', day, 'Too old after ')),
+    ],
+  },
+  'known-accounts': {
+    caption: 'As a relay that holds the space sees it: whom it’s about, and not what was found',
+    draw: (v) => [
+      div('pv-head', h('span', { className: ['pv-by'] }, ['Kept by ', v.person('author')]), h('span', { className: ['pv-by'] }, ['About ', v.person('slot', { note: 'The slot is whose accounts they are, so there’s one record for each person.' })])),
+      v.sealed('body/known', 'Only its author sees the accounts here, and when each was last found linked.'),
+      div('pv-foot', h('span', { className: ['pv-tagged'] }, [icon('key'), 'Opened by ', v.plain('body/key')]), v.when('updated', day)),
+    ],
   },
   'payment-methods': {
     caption: 'As an app might show it',

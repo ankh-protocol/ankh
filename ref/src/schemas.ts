@@ -988,6 +988,18 @@ const OTHERS: Record<string, Schema> = {
     description: 'Every file of a website, which a `site` record names by its hash.',
     at: 'kinds/site.md#the-manifest',
   },
+  'names-file': {
+    title: 'Names file',
+    ...obj(
+      {
+        names: say(map(ref('identity')), 'Whose each name on the domain is, by what’s before its `@`.', 'kinds/account.md#names'),
+        'relays?': say(map(list(ref('relay-url'))), 'Relays to look for their records on, by identity.', 'kinds/account.md#names'),
+      },
+      { open: true },
+    ),
+    description: 'Whose the names on a domain are, at `/.well-known/ankh.json`.',
+    at: 'kinds/account.md#names',
+  },
 };
 
 /** Every schema, by name. Their `$ref`s are to `#/$defs/<name>`. */

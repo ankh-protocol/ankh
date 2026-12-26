@@ -386,6 +386,71 @@ const LINKS: Type = {
 /** kinds/fields.md#labels: what a record's author says it is, to hide or mark it by. */
 const LABELS: Type = { type: 'array', of: { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*' }, max: 16, unique: true, index: ['exact'] };
 
+/** kinds/account.md: that its author has an account elsewhere, with what the account's key signed if that's what shows it (accounts.ts). */
+export const ACCOUNT_DEFINITION: Definition = {
+  name: 'account',
+  slot: { type: 'cid', from: ['body.subject'] },
+  body: {
+    type: 'object',
+    fields: {
+      subject: { type: 'url', max: 2048, index: ['exact'] },
+      proof: {
+        type: 'object',
+        fields: { signature: { type: 'string', min: 1, max: 16384 }, signed: { type: 'timestamp' }, until: { type: 'timestamp' } },
+        required: ['signature', 'signed', 'until'],
+      },
+    },
+    required: ['subject'],
+  },
+};
+
+/** kinds/account-check.md: what its author found when they checked whether an account is an identity's. */
+export const ACCOUNT_CHECK_DEFINITION: Definition = {
+  name: 'account-check',
+  slot: { type: 'cid', from: ['body.identity', 'body.subject'] },
+  expires: 'required',
+  maxLifetime: 7_776_000,
+  body: {
+    type: 'object',
+    fields: {
+      identity: { type: 'identity', index: ['exact'] },
+      subject: { type: 'url', max: 2048, index: ['exact'] },
+      linked: { type: 'boolean' },
+    },
+    required: ['identity', 'subject', 'linked'],
+  },
+};
+
+/** kinds/known-accounts.md: the accounts its author's client found to be someone's, for itself, to tell when they change. */
+export const KNOWN_ACCOUNTS_DEFINITION: Definition = {
+  name: 'known-accounts',
+  slot: { type: 'identity' },
+  readers: ['author'],
+  body: {
+    type: 'object',
+    fields: {
+      key: { type: 'cid' },
+      known: {
+        type: 'encrypted',
+        key: 'body.key',
+        of: {
+          type: 'object',
+          fields: {
+            accounts: {
+              type: 'array',
+              of: { type: 'object', fields: { subject: { type: 'url', max: 2048 }, seen: { type: 'timestamp' } }, required: ['subject', 'seen'] },
+              max: 64,
+            },
+          },
+          required: ['accounts'],
+          open: true,
+        },
+      },
+    },
+    required: ['key', 'known'],
+  },
+};
+
 /** kinds/payment-methods.md: how to pay someone, as URIs of each scheme's own, the one to use first first. */
 export const PAYMENT_METHODS_DEFINITION: Definition = {
   name: 'payment-methods',
@@ -609,6 +674,7 @@ export const PROFILE_DEFINITION: Definition = {
       emojis: { ...EMOJIS, max: 8 },
       facets: FACETS,
       links: LINKS,
+      account: { type: 'url', max: 2048 },
       location: { type: 'string', max: 128 },
       labels: LABELS,
     },
@@ -962,6 +1028,9 @@ export const POST_KIND = kindOf(POST_DEFINITION);
 export const COMMENT_KIND = kindOf(COMMENT_DEFINITION);
 export const REACTION_KIND = kindOf(REACTION_DEFINITION);
 export const REPOST_KIND = kindOf(REPOST_DEFINITION);
+export const ACCOUNT_KIND = kindOf(ACCOUNT_DEFINITION);
+export const ACCOUNT_CHECK_KIND = kindOf(ACCOUNT_CHECK_DEFINITION);
+export const KNOWN_ACCOUNTS_KIND = kindOf(KNOWN_ACCOUNTS_DEFINITION);
 export const PAYMENT_METHODS_KIND = kindOf(PAYMENT_METHODS_DEFINITION);
 export const WRAP_KIND = kindOf(WRAP_DEFINITION);
 export const ROOM_KIND = kindOf(ROOM_DEFINITION);
@@ -997,6 +1066,9 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   comment: COMMENT_DEFINITION,
   reaction: REACTION_DEFINITION,
   repost: REPOST_DEFINITION,
+  account: ACCOUNT_DEFINITION,
+  'account-check': ACCOUNT_CHECK_DEFINITION,
+  'known-accounts': KNOWN_ACCOUNTS_DEFINITION,
   'payment-methods': PAYMENT_METHODS_DEFINITION,
   wrap: WRAP_DEFINITION,
   room: ROOM_DEFINITION,

@@ -2527,8 +2527,12 @@ author is `payment-methods`, a list of URIs**
   wallets already open. `payto:` (RFC 8905) wraps them in a scheme few
   wallets know; one `lightning` field knows only one network.
 - `links` have titles, as people have more than one page, and used to need
-  another site to list them. That they're the person's isn't checked: verifying
-  accounts elsewhere isn't designed yet ([to do](todo.md#names)).
+  another site to list them. That they're the person's isn't checked: what can be
+  is an [account](#an-account-counts-only-if-it-names-the-identity-back).
+- `account` is the one account to show beside the name, and only a URI. It's in
+  the profile because feeds show it, and another signed record for each author
+  would cost far more. Which one it is, its author chooses: some are known by a
+  domain, others by a GitHub or Nostr account.
 - A bio has facets, as a post does. It mentions at most 8, since an identity is
   about 1,200 characters, which every feed would load.
 - A pinned post would cost as much, for something only the profile's page shows,
@@ -2540,8 +2544,52 @@ book club than at work. Merging the two field by field would fill in a bio left
 out on purpose, and no field could say that it's meant to be missing. The cost:
 what both have is written twice, and a change to one isn't one to the other.
 
-Rejected for now: a name on a domain (NIP-05's), until it's decided which
-web standard names an identity ([to do](todo.md#names)).
+### An account counts only if it names the identity back
+
+**An `account` record names an account elsewhere, and is worth nothing until the
+account names the identity** ([Account](../kinds/account.md)). It's Keybase's
+idea, without Keybase.
+
+- Keybase had people post a signed statement on each account. An identity is
+  about 55 characters, so a bio has room for it, and no signature is needed: only
+  the account's owner writes its bio, and only the identity signs the record.
+- A bio says `ankh=` before the identity. If any identity in it counted, whoever
+  wrote "working with Ivy", with her identity, would give Ivy their account.
+- Where to look follows from the account's URI. A record that said where its proof
+  is could point to a comment that someone else wrote.
+- An account that is a key has no bio, so it signs. The text names the identity and
+  the account, so a copy of it is no use to anyone else, and it ends, since the
+  key's owner can't take it back.
+- One record for each, not a list: one can be deleted, found by its account, and
+  written by a key limited to it.
+- Rules for each site are in the text, not in records that clients run. Keybase's
+  server sent its clients scripts for checking each site, and as its own
+  documents say, whoever had the server could have made false proofs pass.
+
+**Names are in a file of our own**, `/.well-known/ankh.json`, as NIP-05's are.
+WebFinger answers for one account at a time by its query, which static hosting
+can't, and a domain that runs a fediverse server has given that path away. A DNS
+record can't be read by a browser. `acct:` (RFC 7565) is WebFinger's URI for such
+a name, and it needs nothing else of WebFinger.
+
+**A verifier's word is a record of its own**
+([Account check](../kinds/account-check.md)), because some sites can't be read
+from a browser, and reading them says who is looking. No verifier is named here:
+one that every client trusted would be Keybase's server again.
+
+**What one found is private** ([Known accounts](../kinds/known-accounts.md)).
+Keybase published it, with each follow, so that others could go by it. That also
+published whom each person had checked, and when. Here it's encrypted, and always in
+a hidden personal space, or deleting it would show everyone its slot. That slot is
+the person, so there's one record for each, found without opening the others. A
+mute needs no space, as anyone must be able to mute at once; this is written by
+the client in passing, which can make the space first. What it was for stays: a
+root can't be replaced, so accounts that change to another identity may be all
+that shows where someone went.
+
+Rejected: a signature by the root, which is offline, so few would link anything;
+and proofs from all sites in one format, as each site lets its users write in
+different places.
 
 ### Wraps are by nobody
 

@@ -24,6 +24,8 @@ The body is empty.
 - **To follow in private**, put it in a personal space
   ([12 §1.1](../spec/12-spaces.md#11-owners)). It then goes nowhere else, and
   tells no one.
+- **What accounts they had** when followed is kept in private, so a change shows
+  ([Known accounts](known-accounts.md)).
 - What else an app keeps of someone followed, such as a name of one's own for
   them, or whether to show their reposts, is
   [Private data](design.md#private-data).

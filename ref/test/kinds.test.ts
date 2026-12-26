@@ -17,6 +17,9 @@ import {
   COMMENT_KIND,
   POST_DEFINITION,
   HOMES_KIND,
+  ACCOUNT_KIND,
+  ACCOUNT_CHECK_KIND,
+  KNOWN_ACCOUNTS_KIND,
   PAYMENT_METHODS_KIND,
   POST_KIND,
   FOLLOW_KIND,
@@ -64,8 +67,11 @@ test('the kinds the spec defines have the ids it lists (kinds/README.md)', () =>
   assert.equal(KEY_KIND, 'bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y');
   assert.equal(DELETION_KIND, 'bafkreiaogova47ai6i4yd4247ekzpmsnlsecdujcjd2ryb3ghykcobj7jq');
   assert.equal(AUTH_KIND, 'bafkreid65lhbsidm3w4nbjdim4s4khzsy7oekdy7tw7mrbt4nkfj426mgy');
-  assert.equal(PROFILE_KIND, 'bafkreidehjjogvql4a2bnydlkz2uz5d2sonkdwtqdc27ellwlq25o73n4q');
+  assert.equal(PROFILE_KIND, 'bafkreibninhrkjspduqjoqih2bew455qimw2len6pmzc7w5ey5gz4wn4cm');
   assert.equal(FOLLOW_KIND, 'bafkreibzyiik3lge5hl7tk6tw2orekvsnqht5zjqk4mp6oyjndtyvdcfny');
+  assert.equal(ACCOUNT_KIND, 'bafkreigqgd2e7rrwvz4wsvall2puja3lvuxbzti5fm56xpb6k3xffdedxy');
+  assert.equal(ACCOUNT_CHECK_KIND, 'bafkreigovh35n54kim2qe26x7mp22xmezsu4mndqnqxqdzvrcx2r4e7dxi');
+  assert.equal(KNOWN_ACCOUNTS_KIND, 'bafkreicwhrczj2n2oupevb5nomip3cyonsvuvdnnvshdkz6fup6txrcfni');
   assert.equal(PAYMENT_METHODS_KIND, 'bafkreifhn3cnirq4zbcqyb7iyz4vorehty5sc7frjg6hrv3625tb3x2tae');
   assert.equal(ENCRYPTION_KEY_KIND, 'bafkreieffoytjruasbrkgxuontsnrdzfl25zhvsggk2ywvljmese7pyhfa');
   assert.equal(CHANNEL_MESSAGE_KIND, 'bafkreiav7ccksdhrjctrckq5vqpaysnd5jidmzrv3wrsvr4dllcjmj2dge');
