@@ -235,7 +235,8 @@ export function setOut(place: HTMLElement, signal: AbortSignal) {
     };
     const shot = keys.tell(m);
     const [early, late] = [m.handed < 1, m.handed > 0];
-    if (live.hero && early) live.hero.draw(m, shot);
+    // Once the ankh has left the hill, it still has the sand there to draw, without it.
+    live.hero?.draw(m, shot);
     live.keys?.draw(m, shot);
     // Whoever goes down the page before there's anything to see isn't kept waiting.
     if (at > 0.04 * h && (late ? !live.keys : !live.hero)) illustrate();

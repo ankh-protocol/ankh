@@ -6,7 +6,7 @@
 import { FORM } from '../art/ankh';
 import { LIMBS } from './ankh';
 import { CASTING, close, fill, fit, open, picture, programs } from './cast';
-import { type Cast, type Moment, ease } from './journey';
+import { type Cast, type Moment, ease, wide } from './journey';
 import { HEART, JEWELS, STEPS, type Shot, type Vec, paced } from './story';
 
 const { loop, arms, stem, boss } = FORM;
@@ -43,6 +43,11 @@ uniform float uGlory;
 uniform float uBurst;   // seconds since they struck together
 uniform float uFoot;    // how high the ground is, that it's still in
 uniform float uDawn;    // how far the gold has turned to light
+uniform vec2 uSize;     // the canvas, in its own pixels
+uniform sampler2D uPlace; // the city, small
+uniform vec3 uPlaced;   // its left and top on the canvas, and how wide it is
+uniform float uShape;   // how high it is for its width
+uniform float uAway;    // how far the ankh is from the hill
 ${LIMBS}
 ${DEPTH}
 /** One of the three pieces. */
@@ -52,14 +57,23 @@ float form(int n, vec3 p) {
   if (n == 1) return min(limb(abs(p.x), y, p.z, ${f(arms.from)}, ${f(arms.to)}, ${f(arms.long)}), bar(length(vec2(p.x, y)), p.z, ${f(boss)}) - .012);
   return limb(-y, p.x, p.z, ${f(stem.from)}, ${f(stem.to)}, ${f(stem.long)});
 }
-/** What the gold has to reflect: soft lamps in a dark room. */
+/**
+ * What the gold has to reflect: soft lamps, and the city, as in the hero. Away from
+ * there the city's only light and dark, in the color of what's behind the ankh: a
+ * color alone would leave the gold dull.
+ */
 vec3 studio(vec3 r) {
+  vec3 seen = r * uAxes;
+  vec2 at = clamp(gl_FragCoord.xy / uSize + seen.xy * vec2(.30, .36), .03, .97) * uSize;
+  vec3 k = textureLod(uPlace, vec2(at.x - uPlaced.x, uPlaced.y - at.y) / uPlaced.z / vec2(1, uShape), 2.).rgb;
+  k *= k;
+  r = normalize(mix(seen, r, uAway));
   float a = atan(r.x, r.z), lamp = a - (-.85 + uPointer.x * .4);
   vec3 c = vec3(.02) + vec3(.40) * pow(smoothstep(-.2, 1., r.y), 2.);
   c += vec3(2.7, 2.5, 2.2) * smoothstep(.34, .16, abs(lamp)) * smoothstep(-.8, .1, r.y);
   c += vec3(2.1, 1.9, 1.6) * smoothstep(.52, .70, r.y + uPointer.y * .12) * smoothstep(1., .8, r.y);
   c += vec3(1.) * smoothstep(.12, .04, abs(a - 1.05)) * smoothstep(-.5, .3, r.y);
-  return c + uTint * (.12 + .95 * smoothstep(-.9, .9, r.y + r.x * .5));
+  return c * (.78 + .22 * uAway) + mix(k * 1.1, uTint * (.08 + 2.4 * dot(k, vec3(.3, .5, .2))), uAway);
 }
 /** A piece along a ray: its light, how much of the pixel it covers, and how far away it is. */
 vec4 casting(int n, vec3 from, vec3 way, out float at) {
@@ -223,7 +237,7 @@ export async function castKeys(place: HTMLElement, signal: AbortSignal): Promise
   const made = gl && (await programs(gl, { fragment: GOLD }, { fragment: MOTE, vertex: DUST }));
   if (!made || signal.aborted) return void (gl && close(gl));
   const [ankh, dust] = made as [WebGLProgram, WebGLProgram];
-  const NAMES = ['uMiddle', 'uFocal', 'uEye', 'uAxes', 'uGap', 'uLit', 'uShown', 'uHeart', 'uTint', 'uPointer', 'uRise', 'uGlory', 'uBurst', 'uTime', 'uPath', 'uSize', 'uAt', 'uDawn', 'uFoot', 'uDust'] as const;
+  const NAMES = ['uMiddle', 'uFocal', 'uEye', 'uAxes', 'uGap', 'uLit', 'uShown', 'uHeart', 'uTint', 'uPointer', 'uRise', 'uGlory', 'uBurst', 'uTime', 'uPath', 'uSize', 'uAt', 'uDawn', 'uFoot', 'uDust', 'uPlace', 'uPlaced', 'uShape', 'uAway'] as const;
   const places = (p: WebGLProgram) => Object.fromEntries(NAMES.map((n) => [n, gl.getUniformLocation(p, n)])) as Record<(typeof NAMES)[number], WebGLUniformLocation | null>;
   const [gold, motes] = [places(ankh), places(dust)];
 
@@ -260,10 +274,31 @@ export async function castKeys(place: HTMLElement, signal: AbortSignal): Promise
     come = 1;
   }).catch(() => close(gl)); // The pictures have them.
 
+  const around = gl.createTexture();
+  /** The city's picture that's there, or on its way. */
+  let shape: 'wide' | 'tall' | undefined;
+  const load = () => {
+    const to = wide.matches ? 'wide' : 'tall';
+    if (to === shape) return;
+    shape = to;
+    void picture(place.querySelector<HTMLElement>('.stage .city')!.dataset[to]!, { resizeWidth: 256, resizeQuality: 'high' }).then((image) => {
+      if (signal.aborted || shape !== to) return;
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, around);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, image);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+      gl.activeTexture(gl.TEXTURE0);
+      image.close();
+    }, () => {});
+  };
+
   let share = 1;
   let ratio = 1;
   const measure = (of = share) => {
     share = of;
+    load();
     // More pixels than the screen has, if it has few, for a clean edge.
     ratio = Math.min(2, Math.max(1.5, devicePixelRatio)) * share;
     fit(canvas, ratio);
@@ -288,6 +323,12 @@ export async function castKeys(place: HTMLElement, signal: AbortSignal): Promise
     gl.uniform2f(gold.uPointer, Math.sin(time * 0.3) * 0.5, 0.2);
     gl.uniform1f(gold.uFoot, (m.h - m.city.ground - 3 * ease(m.lift) * m.h) * ratio);
     gl.uniform1f(gold.uDawn, shot.dawn);
+    const { placed } = m.city;
+    gl.uniform2f(gold.uSize, canvas.width, canvas.height);
+    gl.uniform1i(gold.uPlace, 1);
+    gl.uniform3f(gold.uPlaced, placed.x * ratio, canvas.height - placed.y * ratio, placed.scale * (wide.matches ? 2000 : 1080) * ratio);
+    gl.uniform1f(gold.uShape, wide.matches ? 1125 / 2000 : 1920 / 1080);
+    gl.uniform1f(gold.uAway, ease(m.lift));
     gl.uniform1f(gold.uRise, shot.rise);
     gl.uniform1f(gold.uGlory, shot.glory);
     gl.uniform1f(gold.uBurst, shot.burst);
