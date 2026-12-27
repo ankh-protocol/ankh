@@ -28,6 +28,7 @@ import {
   type AnkhRecord,
   type Arrival,
   type Backend,
+  type Counted,
   type Definition,
   type Entry,
   type Filter,
@@ -771,7 +772,7 @@ export class SqliteBackend implements Backend {
    * and one of its values can be looked up. Undefined otherwise, and the Store
    * reads the records.
    */
-  count(o: { where: Filter; versions: 'current' | 'all'; now: string }): number | undefined {
+  count(o: { where: Filter; versions: 'current' | 'all'; now: string }): Counted | undefined {
     const exact = new Where();
     if (!exactly(o.where, exact)) return undefined;
     const { conds } = conditions(o.where);
@@ -793,7 +794,8 @@ export class SqliteBackend implements Backend {
     const params = [...found, ...w.params, ...exact.params];
     // One value has each record once, so only several can find one twice.
     const n = found.length === 2 && !uris ? 'count(*)' : 'count(DISTINCT r.seq)';
-    return Number((this.st('SELECT ' + n + ' AS n FROM ' + from).get(...params) as { n: number }).n);
+    const row = this.st('SELECT ' + n + ' AS n, json_group_array(json_array(r.id, r.expires)) FILTER (WHERE r.expires IS NOT NULL) AS expiring FROM ' + from).get(...params) as { n: number; expiring: string };
+    return { count: row.n, expiring: JSON.parse(row.expiring) as [string, string][] };
   }
 
   /**

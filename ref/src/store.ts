@@ -11,7 +11,7 @@ import { didMethod, keyTypeName, MULTICODEC_NAME, parseKey, rootOf } from './alg
 import { AnkhError, b64u, byteLength, canonical, cidType, fail, isCid, isObject, timestamp, utf8 } from './codec.ts';
 import { compareEntries, splitEntries, type Entry, type SplitCount } from './sync.ts';
 import { formatAddress, parseAddress, parseSpace } from './address.ts';
-import { addressOf, checkEnvelope, deletedTargets, isAddressable, isSigned, namesOthers, revocationOf, timeOf, type AnkhRecord, type Deleted } from './record.ts';
+import { addressOf, checkEnvelope, deletedTargets, isAddressable, isSigned, namesOthers, revocationOf, timeOf, uriOf, type AnkhRecord, type Deleted } from './record.ts';
 import { acceptsRecord, resolveKey, type KeyState } from './keys.ts';
 import {
   checkDefinition,
@@ -76,6 +76,7 @@ import {
   type QueryLimits,
   type Scalar,
 } from './query.ts';
+import { Counts } from './counts.ts';
 import { isStale, Joins, rulesOut, type Found as Joined } from './joins.ts';
 import { readPublishRequest, type PublishRequest } from './publish.ts';
 import { validateRecord } from './validate.ts';
@@ -185,6 +186,8 @@ export interface StoreOptions {
    * refused with `unsupported`. Unlimited by default.
    */
   maxRead?: { page: number; set: number };
+  /** From how many on the store keeps a count it made up to date (src/counts.ts): 1,000 by default, as smaller ones are quick to make again. */
+  keepCountsFrom?: number;
 }
 
 /**
@@ -261,6 +264,9 @@ export class Store {
   private readonly algs = new Map<string, string | undefined>();
   /** What subqueries found (08 §8), until a record that could change it comes or goes. */
   private readonly joins = new Joins();
+  /** Large counts of public records (08 §11), kept up to date. */
+  private readonly counts = new Counts((e, where) => !rulesOut(where, e) && matches(this.indexedView(e), where, this.indexOf(e), this.metaOf));
+  private readonly keepCountsFrom: number;
 
   constructor(now: () => number = () => Date.now(), options: StoreOptions = {}) {
     this.now = now;
@@ -270,6 +276,7 @@ export class Store {
     this.gate = options.gate ?? new Gatekeeper(now);
     this.backend = options.backend ?? new MemoryBackend();
     this.maxRead = options.maxRead ?? { page: Infinity, set: Infinity };
+    this.keepCountsFrom = options.keepCountsFrom ?? 1_000;
   }
 
   /** The definition of a kind, if the store knows it. */
@@ -512,7 +519,7 @@ export class Store {
     const learned = this.learn(definitions);
     let taken = false;
     try {
-      const result = this.backend.transaction(() => {
+      const result = this.transaction(() => {
         const r = this.take(record, viewer, { ...o, replaces });
         if (r.ok && o.hold === undefined) for (const [kind, x] of learned) this.backend.addDefinition(kind, x);
         return r;
@@ -582,7 +589,7 @@ export class Store {
     }
     const refused = open || due ? undefined : this.challenge(e, 'publish', address, isSigned(e) ? undefined : viewer);
     if (refused) return refused;
-    return this.backend.transaction(() => {
+    return this.transaction(() => {
       if (e.space !== undefined) {
         const refused = this.checkSpace(e as AnkhRecord & { space: string }, kind, viewer);
         if (refused) return refused;
@@ -651,7 +658,7 @@ export class Store {
       if (typeof keep !== 'number') continue;
       const last = Math.max(...versions.map((v) => Date.parse(this.backend.arrival(v.id)!.received)));
       if (last > now - keep * DAY_MS) continue;
-      this.backend.transaction(() => versions.forEach((v) => this.remove(v)));
+      this.transaction(() => versions.forEach((v) => this.remove(v)));
       dropped.push(...versions.map((v) => v.id));
     }
     return dropped;
@@ -681,7 +688,7 @@ export class Store {
       if (Math.max(used(author) ?? 0, ...arrived) >= before) continue;
       if (this.hasOtherRecords(author, now)) continue;
       const homes = this.versions(formatAddress(author, HOMES_KIND, ''));
-      this.backend.transaction(() => [...keys, ...homes].forEach((e) => this.remove(e)));
+      this.transaction(() => [...keys, ...homes].forEach((e) => this.remove(e)));
       dropped.push(author);
     }
     return dropped;
@@ -815,8 +822,10 @@ export class Store {
     const deletes = [...deleted.ids, ...deleted.addresses, ...deleted.identities];
     const d = this.definition(e.kind);
     const deleters = this.deletersOf(e).filter((who) => who !== e.author);
+    const before = this.counts.empty || !isAddressable(e) ? undefined : this.holds(e);
     this.backend.insert(e, this.arrival(), this.indexOf(e), this.indexedView(e).body, deletes, deleters, d ? stepOf(d, e.body) : 0);
     this.changed(e);
+    if (!this.counts.empty && (before === undefined || isAhead(e, before, d))) this.counts.shift(before, e);
     if (deletes.length > 0) this.applyDeletion(e, deleted);
     return { ok: true };
   }
@@ -888,13 +897,37 @@ export class Store {
   }
 
   private remove(e: AnkhRecord): void {
+    const before = this.counts.empty ? undefined : this.holds(e);
     this.backend.delete(e.id);
     this.changed(e);
+    if (before) this.counts.shift(before, isAddressable(e) ? this.holds(e) : undefined);
+  }
+
+  /** What a record's address has as its current version, though it has expired; or a regular record itself. */
+  private holds(e: AnkhRecord, also: AnkhRecord[] = []): AnkhRecord | undefined {
+    return isAddressable(e) ? currentOf([...also, ...this.versions(addressOf(e))], this.definition(e.kind)) : e;
+  }
+
+  /** Do what writes all together or not at all; if it's undone, the counts kept may be of what isn't there. */
+  private transaction<T>(fn: () => T): T {
+    try {
+      return this.backend.transaction(fn);
+    } catch (err) {
+      this.counts.clear();
+      throw err;
+    }
   }
 
   /** Records the backend holds no longer, though the store didn't delete them, as when it purges what has expired. */
   gone(records: Iterable<AnkhRecord>): void {
-    for (const e of records) this.changed(e);
+    const together = new Map<string, AnkhRecord[]>();
+    for (const e of records) {
+      this.changed(e);
+      if (this.counts.empty) continue;
+      const item = uriOf(e);
+      together.set(item, [...(together.get(item) ?? []), e]);
+    }
+    for (const es of together.values()) this.counts.shift(this.holds(es[0]!, es), isAddressable(es[0]!) ? this.holds(es[0]!) : undefined);
   }
 
   /** A record came or went, which may change what subqueries found: by itself, or by who may read its space (12 §6.2). */
@@ -1225,13 +1258,22 @@ export class Store {
     const q = checkCountQuery(input, limits, this.meta);
     this.checkReaders(q, viewer);
     const accept = acceptOf(q);
-    const where = this.resolve(q, limits, viewer);
+    const joined: Joined[] = [];
+    const where = this.resolve(q, limits, viewer, undefined, joined);
     const versions = q.versions ?? 'current';
+    const now = timestamp(this.now());
     // A backend that can decide the filter exactly counts without reading the records; it can't apply an `accept` that leaves out what the store holds.
     // Nor can it tell who may read records of kinds with readers, or that are unlisted, so it counts only for filters that name kinds, none of them such (08 §12).
-    const counted = this.acceptsAll(accept) && this.namesOnlyPublicKinds(where) ? this.backend.count?.({ where, versions, now: timestamp(this.now()) }) : undefined;
+    const simple = this.acceptsAll(accept) && this.namesOnlyPublicKinds(where);
+    // What a subquery finds changes, and with it everything that matches, so those counts aren't kept.
+    const keeps = simple && versions === 'current' && joined.length === 0;
+    const kept = keeps ? this.counts.get(where, now) : undefined;
+    if (kept !== undefined) return kept;
+    const counted = simple ? this.backend.count?.({ where, versions, now }) : undefined;
     // An address has one current version, so each is counted once.
-    return counted ?? this.readAll(where, versions, viewer, accept).length;
+    if (!counted) return this.readAll(where, versions, viewer, accept).length;
+    if (keeps && counted.count >= this.keepCountsFrom) this.counts.keep(where, counted);
+    return counted.count;
   }
 
   /** Count what a query matches in ranges of time, each with a fingerprint, as its `split` asks (08 §11.1). */

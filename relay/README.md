@@ -57,8 +57,10 @@ the whole query string, honors `Vary: Accept`, and doesn't buffer
   row number: the clock in microseconds, or one more than the last given,
   which the database keeps.
 - **Pages:** cursor = last sort value + id, so nothing repeats or skips.
-- **Counts:** in SQL when exact, else by reading records.
-  With `split`
+- **Counts:** in SQL when exact, else by reading records. One of 1,000 or
+  more is then kept up to date in memory
+  ([`ref/src/counts.ts`](../ref/src/counts.ts)), so asking again reads nothing,
+  unless it has subqueries. With `split`
   ([08 §11.1](../spec/08-queries.md#111-splitting-by-time)), SQL lists ids and
   times, from an index alone if it can.
 - **Includes** ([08 §9](../spec/08-queries.md#9-includes)): each is one
@@ -99,5 +101,6 @@ Laptop, 100,000 records:
 | Home feed joined from 300 follows | ~4 ms, ~18 ms the first time |
 | A record to 1,000 open streams | ~0.2 to 4 ms |
 | A follow, to 1,000 open feeds joined from it | ~30 ms |
-| Count of 1,500 with registers | ~9 ms |
+| Count of 1,500, of 70,000 | ~3 ms, ~60 ms |
+| Either again | under 0.1 ms |
 | Search / best first | ~5 ms / ~20 ms |

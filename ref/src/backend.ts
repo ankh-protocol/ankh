@@ -6,6 +6,7 @@
 
 import { addressOf, isAddressable, type AnkhRecord } from './record.ts';
 import { compareStrings, type Filter, type Scalar } from './query.ts';
+import type { Counted } from './counts.ts';
 import type { Entry } from './sync.ts';
 import { stepOf, type Definition, type IndexMap } from './kinds.ts';
 
@@ -96,10 +97,10 @@ export interface Backend {
   /**
    * Optionally, count what a filter (its subqueries resolved) matches without
    * the Store reading the records, when the backend can decide the filter
-   * exactly (08 §11). Undefined when it can't, and the Store reads the
-   * records.
+   * exactly (08 §11), and which of them expire. Undefined when it can't, and
+   * the Store reads the records.
    */
-  count?(o: { where: Filter; versions: 'current' | 'all'; now: string }): number | undefined;
+  count?(o: { where: Filter; versions: 'current' | 'all'; now: string }): Counted | undefined;
   /**
    * Optionally, the id, `updated` and kind of all that a filter (its
    * subqueries resolved) matches, by `updated` and then id, without the Store

@@ -20,6 +20,7 @@ export * from './keys.ts';
 export * from './validate.ts';
 export * from './query.ts';
 export * from './joins.ts';
+export * from './counts.ts';
 export * from './backend.ts';
 export * from './store.ts';
 export * from './auth.ts';

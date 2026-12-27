@@ -127,7 +127,11 @@ time('two topics at once, 50', () => store.page({ where: { kind: KIND.statement,
 time('a home feed: a join on 300 follows, 50', () => store.page({ where: { kind: KIND.statement, author: { $in: follows } }, limit: 50 }));
 time('the reactions to a post', () => store.page({ where: { kind: KIND.reaction, 'body.subject': uriOf(popular) } }));
 time('count the reactions to a post', () => ({ count: store.count({ where: { kind: KIND.reaction, 'body.subject': uriOf(popular) } }) }));
-time('count an author\'s statements', () => ({ count: store.count({ where: { kind: KIND.statement, author: authors[1]! } }) }), 5);
+// `time` runs each once before timing it, so these counts are kept by then. A new store keeps none.
+const anew = () => new Store(store.now, { backend });
+time('count an author\'s statements', () => ({ count: anew().count({ where: { kind: KIND.statement, author: authors[1]! } }) }), 5);
+time('count all statements', () => ({ count: anew().count({ where: { kind: KIND.statement } }) }), 5);
+time('count all statements again', () => ({ count: store.count({ where: { kind: KIND.statement } }) }));
 time('full text, 20', () => store.page({ where: { $text: 'lattice falcon' }, limit: 20 }), 5);
 time('full text, best first, 20', () => store.page({ where: { kind: KIND.statement, $text: 'lattice falcon coffee' }, sort: { 'meta.score': -1 }, limit: 20 }), 5);
 time('statements without a topic: read in order, checked one by one, 50', () => store.page({ where: { kind: KIND.statement, 'body.topics': { $nin: ['ankh', 'nostr', 'relay'] } }, limit: 50 }));
