@@ -36,6 +36,9 @@ for SHOULD use it, so that apps can read what others write.
 | `comment` | An answer to anything with a URI | random | [Comment](comment.md) |
 | `reaction` | Someone's reactions to one thing | made from its subject | [Reaction](reaction.md) |
 | `repost` | Something passed on to followers | made from its subject | [Repost](repost.md) |
+| `account` | An account of its author's elsewhere | made from its subject | [Account](account.md) |
+| `account-check` | Whether an account is an identity's, as someone found | made from both | [Account check](account-check.md) |
+| `known-accounts` | Whose accounts were checked, to tell when they change | the identity they're of | [Known accounts](known-accounts.md) |
 | `payment-methods` | How to pay someone | `""` | [Payment methods](payment-methods.md) |
 | `wrap` | A record sealed to one reader, from nobody | none: regular | [Wrap](wrap.md) |
 | `room` | A private conversation, of two people or a group, and the secret that opens it | the other person, or random | [Room](room.md) |
@@ -55,6 +58,11 @@ for SHOULD use it, so that apps can read what others write.
 Profiles, follows, mutes, posts, comments, reactions, reposts and payment methods are
 what a social app is made of. [Feeds and notifications](feeds.md) has the
 queries that make feeds and notifications of them.
+
+An [Account](account.md) links an identity to a name on a domain, or to an
+account on GitHub, the fediverse, Nostr or a blockchain. An
+[Account check](account-check.md) says what someone else found of one, and
+[Known accounts](known-accounts.md) keeps what one found oneself.
 
 **In a space**, everything about a record stays with it: a comment on, a
 reaction to or a repost of a record in a space SHOULD be in that space

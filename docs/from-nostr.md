@@ -125,8 +125,9 @@ Named by their definition's hash: no registry
 
 | Nostr | Ankh | Slot |
 | --- | --- | --- |
-| `0` | `profile` ([Profile](../kinds/profile.md)): `display_name` or `name` as `name`, `picture` as an `avatar` of at most 128 KiB and `banner` as an image, `about` as `content`, `website` first in `links`, `bot` as the label `bot`; `lud16` and `lud06` go to `payment-methods`, `nip05` nowhere yet | `""` |
+| `0` | `profile` ([Profile](../kinds/profile.md)): `display_name` or `name` as `name`, `picture` as an `avatar` of at most 128 KiB and `banner` as an image, `about` as `content`, `website` first in `links`, `bot` as the label `bot`; `lud16` and `lud06` go to `payment-methods`, `nip05` to `account` as an `acct:` URI, once its domain has a names file | `""` |
 | `lud16`, `lud06`, NIP-A3's `payto:` targets | `payment-methods` ([Payment methods](../kinds/payment-methods.md)): `lightning:` with the address or LNURL, and each scheme's own URI in place of `payto:` | `""` |
+| `10011`, `i` tags | `account` ([Account](../kinds/account.md)), one for each. The account names the identity in its bio or by a signature, not in a post | made from the account |
 | `1` | `post` ([Post](../kinds/post.md)), or `comment` if it has `e` tags ([Comment](../kinds/comment.md)) | random |
 | `3` | `follow` ([Follow](../kinds/follow.md)), one per identity. Relay hints and petnames are dropped | the identity |
 | `5` | `deletion` ([04 §5](../spec/04-versions.md#5-deletion)) | regular |
@@ -301,7 +302,8 @@ sign ([01](../spec/01-keys.md)), and the key to encrypt to
 | leaked nsec | revoke as `compromised`: relays take nothing more from the key, and another signs again what should last ([01 §8](../spec/01-keys.md#8-what-relays-and-clients-do)) |
 | NIP-26 | limited keys, `allow` ([01 §4.1](../spec/01-keys.md#41-limited-keys)) |
 | `pubkey` | key record, fetched once ([07 §3](../spec/07-relays.md#3-keys)), or with a page by `include` ([08 §9](../spec/08-queries.md#9-includes)) |
-| NIP-05 | none yet ([to do](todo.md#names)) |
+| NIP-05 | `/.well-known/ankh.json` ([Names](../kinds/account.md#names)), the same but for identities in place of keys |
+| NIP-39 | `account` ([Account](../kinds/account.md)) |
 
 ### Signers
 
@@ -322,8 +324,8 @@ The same requests, however the signer is reached ([13](../spec/13-signers.md)):
 **You can keep your nsec.** A signer may have a Nostr key for each identity
 ([13 §6.3](../spec/13-signers.md#63-the-nostr-key)): one derived for it, or yours if it
 lets you set it. Apps can then post to both, and use Blossom servers. It signs
-nothing on Ankh, and nothing yet proves to others that both are you
-([to do](todo.md#names)).
+nothing on Ankh, but it can show others that both are you, if you want that
+([Account](../kinds/account.md#signatures)).
 
 ## Encryption
 
@@ -370,5 +372,4 @@ enforce it; outsiders can't see it exists.
 
 - Relay-hint links ([to do](todo.md#links-to-share))
 - Media uploads ([to do](todo.md#media-uploads))
-- NIP-05 names ([to do](todo.md#names))
 - Zaps, wallets

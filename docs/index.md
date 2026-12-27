@@ -279,6 +279,8 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 
 | Name | Is | Defined in |
 | --- | --- | --- |
+| `account` | An account elsewhere | [Account](../kinds/account.md) |
+| `account-check` | Whether an account is an identity's, as someone found | [Account check](../kinds/account-check.md) |
 | `app` | A program people use | [App](../kinds/app.md) |
 | `auth` | Who a request is from | [09 §1](../spec/09-authentication.md#1-the-auth-record) |
 | `channel-message` | A request or answer between programs | [Channel message](../kinds/channel-message.md) |
@@ -290,6 +292,7 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `homes` | The relays that hold all someone publishes | [11 §1](../spec/11-homes.md#1-the-homes-record) |
 | `key` | A signing key | [01 §4](../spec/01-keys.md#4-key-records) |
 | `kind-info` | What people should know of a kind | [Kind info](../kinds/kind-info.md) |
+| `known-accounts` | Whose accounts were checked, to tell when they change | [Known accounts](../kinds/known-accounts.md) |
 | `member` | A member of a space | [12 §3](../spec/12-spaces.md#3-members) |
 | `message` | Something said in a private conversation | [Message](../kinds/message.md) |
 | `message-reaction` | Someone's reactions to one message | [Message reaction](../kinds/message-reaction.md) |

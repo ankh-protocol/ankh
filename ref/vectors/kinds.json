@@ -812,6 +812,10 @@
               },
               "max": 16
             },
+            "account": {
+              "type": "url",
+              "max": 2048
+            },
             "location": {
               "type": "string",
               "max": 128
@@ -832,7 +836,7 @@
           }
         }
       },
-      "id": "bafkreidehjjogvql4a2bnydlkz2uz5d2sonkdwtqdc27ellwlq25o73n4q",
+      "id": "bafkreibninhrkjspduqjoqih2bew455qimw2len6pmzc7w5ey5gz4wn4cm",
       "indexes": {
         "body.name": [
           "prefix",
@@ -2872,6 +2876,169 @@
           "exact"
         ]
       }
+    },
+    {
+      "name": "account (the spec's)",
+      "definition": {
+        "name": "account",
+        "slot": {
+          "type": "cid",
+          "from": [
+            "body.subject"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "fields": {
+            "subject": {
+              "type": "url",
+              "max": 2048,
+              "index": [
+                "exact"
+              ]
+            },
+            "proof": {
+              "type": "object",
+              "fields": {
+                "signature": {
+                  "type": "string",
+                  "min": 1,
+                  "max": 16384
+                },
+                "signed": {
+                  "type": "timestamp"
+                },
+                "until": {
+                  "type": "timestamp"
+                }
+              },
+              "required": [
+                "signature",
+                "signed",
+                "until"
+              ]
+            }
+          },
+          "required": [
+            "subject"
+          ]
+        }
+      },
+      "id": "bafkreigqgd2e7rrwvz4wsvall2puja3lvuxbzti5fm56xpb6k3xffdedxy",
+      "indexes": {
+        "body.subject": [
+          "exact"
+        ]
+      }
+    },
+    {
+      "name": "account-check (the spec's)",
+      "definition": {
+        "name": "account-check",
+        "slot": {
+          "type": "cid",
+          "from": [
+            "body.identity",
+            "body.subject"
+          ]
+        },
+        "expires": "required",
+        "maxLifetime": 7776000,
+        "body": {
+          "type": "object",
+          "fields": {
+            "identity": {
+              "type": "identity",
+              "index": [
+                "exact"
+              ]
+            },
+            "subject": {
+              "type": "url",
+              "max": 2048,
+              "index": [
+                "exact"
+              ]
+            },
+            "linked": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "identity",
+            "subject",
+            "linked"
+          ]
+        }
+      },
+      "id": "bafkreigovh35n54kim2qe26x7mp22xmezsu4mndqnqxqdzvrcx2r4e7dxi",
+      "indexes": {
+        "body.identity": [
+          "exact"
+        ],
+        "body.subject": [
+          "exact"
+        ]
+      }
+    },
+    {
+      "name": "known-accounts (the spec's)",
+      "definition": {
+        "name": "known-accounts",
+        "slot": {
+          "type": "identity"
+        },
+        "readers": [
+          "author"
+        ],
+        "body": {
+          "type": "object",
+          "fields": {
+            "key": {
+              "type": "cid"
+            },
+            "known": {
+              "type": "encrypted",
+              "key": "body.key",
+              "of": {
+                "type": "object",
+                "fields": {
+                  "accounts": {
+                    "type": "array",
+                    "of": {
+                      "type": "object",
+                      "fields": {
+                        "subject": {
+                          "type": "url",
+                          "max": 2048
+                        },
+                        "seen": {
+                          "type": "timestamp"
+                        }
+                      },
+                      "required": [
+                        "subject",
+                        "seen"
+                      ]
+                    },
+                    "max": 64
+                  }
+                },
+                "required": [
+                  "accounts"
+                ],
+                "open": true
+              }
+            }
+          },
+          "required": [
+            "key",
+            "known"
+          ]
+        }
+      },
+      "id": "bafkreicwhrczj2n2oupevb5nomip3cyonsvuvdnnvshdkz6fup6txrcfni",
+      "indexes": {}
     },
     {
       "name": "payment-methods (the spec's)",

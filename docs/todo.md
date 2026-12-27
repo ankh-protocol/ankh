@@ -126,13 +126,6 @@ runs, such as a hash table shared by relays?
   limited keys can't make it.
 - A list of the servers someone uses.
 
-### Names
-
-A domain, or `alice@example.com`, that names an identity which names it back,
-as NIP-05 did. It should work on static hosting. The same check could link
-accounts elsewhere, such as a Nostr npub or a fediverse actor. If the name goes in
-the profile, that has to be settled before release, as a new field is a new kind.
-
 ### Messages
 
 - How a new device gets the identity's decapsulation keys, old and new
@@ -205,8 +198,7 @@ moderation. And what other networks have that Nostr's common kinds don't:
 - Polls: one that can't change once people vote, which a post quotes, and votes.
 - Pinned posts, kept out of the profile.
 - Who may comment on or quote a post, and comments its author hides.
-- What others say of someone or something: labels, and that an account is who
-  it says.
+- What others say of someone or something: labels.
 - That someone is live now.
 
 Porting them also tests the schema and its limits.
@@ -216,6 +208,9 @@ Porting them also tests the schema and its limits.
 - **Homes** ([11](../spec/11-homes.md)), with several relays and apps: how
   often a feed lacks what only its author's homes have, what delivering to the
   homes of those mentioned costs, and how much spam arrives that way.
+- **Linked accounts** ([Account](../kinds/account.md)): which wallets show the
+  text to sign as it is; how many fediverse servers let a browser read an actor;
+  and a verifier that reads X and Instagram, if their sites let it.
 - **A client**, against the relay behind a CDN. It shows whether feeds,
   counts for each post and key records are fast enough.
 - **Signers**: a browser's, a Unix socket's, Android's and a remote one. Can

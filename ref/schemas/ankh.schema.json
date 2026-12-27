@@ -4573,6 +4573,45 @@
         "url": "../../kinds/site.md#the-manifest"
       }
     },
+    "names-file": {
+      "title": "Names file",
+      "type": "object",
+      "properties": {
+        "names": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/identity"
+          },
+          "description": "Whose each name on the domain is, by what’s before its `@`.",
+          "externalDocs": {
+            "description": "account#names",
+            "url": "../../kinds/account.md#names"
+          }
+        },
+        "relays": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/relay-url"
+            }
+          },
+          "description": "Relays to look for their records on, by identity.",
+          "externalDocs": {
+            "description": "account#names",
+            "url": "../../kinds/account.md#names"
+          }
+        }
+      },
+      "required": [
+        "names"
+      ],
+      "description": "Whose the names on a domain are, at `/.well-known/ankh.json`.",
+      "externalDocs": {
+        "description": "account#names",
+        "url": "../../kinds/account.md#names"
+      }
+    },
     "identity": {
       "title": "identity",
       "type": "string",

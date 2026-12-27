@@ -22,14 +22,19 @@ import {
   kinds,
   MEMBER_KIND,
   SPACE_KIND,
+  slotFrom,
   ALL_DEFINITIONS,
   type Definition,
   RELEASE_DEFINITION,
-  slotFrom,
 } from '../src/kinds.ts';
 import { compilePattern } from '../src/iregexp.ts';
 import { Store } from '../src/store.ts';
 import { workOf } from '../src/work.ts';
+import { accountStatement, bip322TaprootHash, bip322WpkhHash, checkAccountProof, ethereumAddress, ethereumMessageHash, identitiesOf, nostrAccountEventId, parseAccount, type AccountProof } from '../src/accounts.ts';
+import { schnorr, secp256k1 } from '@noble/curves/secp256k1.js';
+import { ripemd160 } from '@noble/hashes/legacy.js';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { base64, bech32, bech32m } from '@scure/base';
 import { validateRecord } from '../src/validate.ts';
 import { publishRequest } from '../src/publish.ts';
 import { decryptRecord, encryptRecord, encryptValue } from '../src/encrypted.ts';
@@ -45,11 +50,14 @@ import { at, DEFINITIONS, kem, key, makeIdentity, reacting, root, seed, subjectS
 type Who = ReturnType<typeof makeIdentity>;
 
 /** The kinds records.json lists, for verifiers that don't have them built in (07 §4). */
-const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'mute', 'muted-words', 'reaction', 'repost', 'bookmark', 'ticket', 'listing', 'card', 'correction', 'kind-info', 'payment-methods', 'encryption-key', 'channel-message', 'channel-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'room-leave', 'site', 'app', 'release', 'homes', 'notes'] as const;
+const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'mute', 'muted-words', 'reaction', 'repost', 'bookmark', 'ticket', 'listing', 'card', 'correction', 'kind-info', 'account', 'account-check', 'known-accounts', 'payment-methods', 'encryption-key', 'channel-message', 'channel-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'room-leave', 'site', 'app', 'release', 'homes', 'notes'] as const;
 /** Their definitions: the tests' kinds, and the rest of the spec's that the records use. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
   'kind-info': ALL_DEFINITIONS['kind-info']!,
+  account: ALL_DEFINITIONS.account!,
+  'account-check': ALL_DEFINITIONS['account-check']!,
+  'known-accounts': ALL_DEFINITIONS['known-accounts']!,
   'payment-methods': ALL_DEFINITIONS['payment-methods']!,
   'encryption-key': ALL_DEFINITIONS['encryption-key']!,
   'channel-message': ALL_DEFINITIONS['channel-message']!,
@@ -83,6 +91,136 @@ const LATER_SECRET = `u${b64u.encode(concat(varint(0x2000), seed('vector/file/la
 /** A custom emoji. */
 const blobcat = { name: 'blobcat', ...mediaFile('blobcat.webp', 'image/webp', 8_412), width: 128, height: 128 };
 const without = (o: object, member: string) => Object.fromEntries(Object.entries(o).filter(([k]) => k !== member));
+
+// Accounts elsewhere (kinds/account.md).
+const ACCOUNT_SIGNED = at(500_000);
+const ACCOUNT_UNTIL = at(500_000 + 365 * 86_400_000);
+const secret = (name: string) => seed(`vector/account/${name}`, 32);
+/** Accounts that are keys, by what each is on, with how each signs a text (kinds/account.md#signatures). */
+const KEY_ACCOUNTS = (() => {
+  const nostrKey = hex(schnorr.getPublicKey(secret('nostr')));
+  const address = ethereumAddress(secp256k1.getPublicKey(secret('ethereum')));
+  const bitcoinKey = secp256k1.getPublicKey(secret('bitcoin'));
+  const keyHash = ripemd160(sha256(bitcoinKey));
+  const taproot = schnorr.getPublicKey(secret('taproot'));
+  const chain = 'did:pkh:bip122:000000000019d6689c085ae165831e93';
+  const none = new Uint8Array(32);
+  return {
+    nostr: {
+      subject: `nostr:${bech32.encodeFromBytes('npub', schnorr.getPublicKey(secret('nostr')))}`,
+      sign: (text: string) => hex(schnorr.sign(nostrAccountEventId(nostrKey, text, Date.parse(ACCOUNT_SIGNED) / 1000), secret('nostr'), none)),
+    },
+    ethereum: {
+      subject: `did:pkh:eip155:1:${address}`,
+      sign: (text: string) => {
+        const [recovery, ...rs] = secp256k1.sign(ethereumMessageHash(text), secret('ethereum'), { prehash: false, format: 'recovered' });
+        return `0x${hex(Uint8Array.of(...rs, 27 + recovery!))}`;
+      },
+    },
+    bitcoin: {
+      subject: `${chain}:${bech32.encode('bc', [0, ...bech32.toWords(keyHash)])}`,
+      sign: (text: string) => {
+        const sig = secp256k1.sign(bip322WpkhHash(keyHash, text), secret('bitcoin'), { prehash: false, format: 'der' });
+        return `smp${base64.encode(concat(Uint8Array.of(2, sig.length + 1), sig, Uint8Array.of(1, 33), bitcoinKey))}`;
+      },
+    },
+    taproot: {
+      subject: `${chain}:${bech32m.encode('bc', [1, ...bech32m.toWords(taproot)])}`,
+      sign: (text: string) => `smp${base64.encode(concat(Uint8Array.of(1, 64), schnorr.sign(bip322TaprootHash(taproot, text, 0), secret('taproot'), none)))}`,
+    },
+  };
+})();
+type KeyAccount = keyof typeof KEY_ACCOUNTS;
+/** What an account's key signs to say that it's `identity`'s, and until when. */
+function accountProof(name: KeyAccount, identity: string, { signed = ACCOUNT_SIGNED, until = ACCOUNT_UNTIL } = {}): AccountProof {
+  const { subject, sign } = KEY_ACCOUNTS[name];
+  return { signature: sign(accountStatement(identity, subject, { signed, until })), signed, until };
+}
+
+function accountVectors() {
+  const heidi = makeIdentity('vector/heidi').identity;
+  const ivy = makeIdentity('vector/ivy').identity;
+  const relays = ['https://relay.example.com'];
+  const name = 'acct:heidi@heidi.example';
+  const github = 'https://github.com/heidi';
+  const actor = 'https://social.example/users/heidi';
+  const document = (title: string, subject: string, document: unknown) => {
+    const identities = identitiesOf(parseAccount(subject)!, document);
+    return { name: title, subject, document, valid: identities !== undefined, ...(identities ? { identities } : {}) };
+  };
+  const proof = (title: string, account: KeyAccount, p: AccountProof | undefined, o: { identity?: string; subject?: string; now?: string } = {}) => {
+    const { identity = heidi, subject = KEY_ACCOUNTS[account].subject, now = at(600_000) } = o;
+    return { name: title, identity, subject, ...(p ? { proof: p } : {}), now, expected: checkAccountProof(identity, subject, p, Date.parse(now)) };
+  };
+  const all = Object.keys(KEY_ACCOUNTS) as KeyAccount[];
+  /** Heidi's proof with its signature's witness changed, on Bitcoin. */
+  const altered = (account: 'bitcoin' | 'taproot', change: (witness: Uint8Array) => Uint8Array): AccountProof => {
+    const p = accountProof(account, heidi);
+    return { ...p, signature: `smp${base64.encode(change(base64.decode(p.signature.slice(3))))}` };
+  };
+  const bitcoinText = accountStatement(heidi, KEY_ACCOUNTS.bitcoin.subject, { signed: ACCOUNT_SIGNED, until: ACCOUNT_UNTIL });
+  const taprootText = accountStatement(heidi, KEY_ACCOUNTS.taproot.subject, { signed: ACCOUNT_SIGNED, until: ACCOUNT_UNTIL });
+  const program = (n: 'bitcoin' | 'taproot') => (parseAccount(KEY_ACCOUNTS[n].subject) as { program: Uint8Array }).program;
+  const wpkh = (sig: Uint8Array, key: Uint8Array) => `smp${base64.encode(concat(Uint8Array.of(2, sig.length + 1), sig, Uint8Array.of(1, key.length), key))}`;
+  const compact = secp256k1.sign(bip322WpkhHash(program('bitcoin'), bitcoinText), secret('bitcoin'), { prehash: false });
+  const { r, s } = secp256k1.Signature.fromBytes(compact, 'compact');
+  const highS = new secp256k1.Signature(r, secp256k1.Point.Fn.ORDER - s).toBytes('der');
+  const thiefs = secp256k1.sign(bip322WpkhHash(program('bitcoin'), bitcoinText), secret('taproot'), { prehash: false, format: 'der' });
+  const onPolygon = KEY_ACCOUNTS.ethereum.subject.replace('eip155:1:', 'eip155:137:');
+  const uris = [
+    name, 'acct:_@heidi.example', 'acct:h.e-i_d1@a.b.xn--p1ai', github, actor, ...all.map((n) => KEY_ACCOUNTS[n].subject), `did:pkh:eip155:137:0x${'0a'.repeat(20)}`,
+    'acct:Heidi@heidi.example', 'acct:heidi@Heidi.example', 'acct:heidi@localhost', 'acct:heidi@127.0.0.1', 'acct:heidi@heidi.example:8080', 'acct:heidi@-heidi.example', 'acct:heidi@heidi.example.', 'acct:@heidi.example', 'acct:heidi@heidi.example/x',
+    'https://github.com/Heidi', 'https://github.com/heidi/', 'https://github.com/heidi/notes', 'https://github.com/heidi?tab=stars', 'http://social.example/users/heidi', 'https://Social.example/users/heidi',
+    KEY_ACCOUNTS.nostr.subject.toUpperCase().replace('NOSTR', 'nostr'), `${KEY_ACCOUNTS.nostr.subject.slice(0, -1)}q`, `did:pkh:eip155:1:0x${'0A'.repeat(20)}`, `did:pkh:eip155:1:0x${'0a'.repeat(19)}`, `${KEY_ACCOUNTS.bitcoin.subject.slice(0, -1)}b`, 'did:pkh:bip122:000000000019d6689c085ae165831e93:128Lkh3S7CkDTBZ8W7BbpsN3YYizJMp8p6',
+  ];
+  return {
+    description: 'Accounts elsewhere (kinds/account.md). subjects: URIs, and whether each is an account in its one form. documents: what a name\'s domain, GitHub or an ActivityPub server answers, whether it is that account\'s document, and the identities it names. statement: what an account\'s key signs. proofs: a record\'s author, subject and proof, and what a client without access to a blockchain finds at now.',
+    subjects: uris.map((uri) => ({ uri, valid: parseAccount(uri) !== undefined })),
+    documents: [
+      document('a names file', name, { names: { heidi, ivy }, relays: { [heidi]: relays } }),
+      document('a names file with a member a later version added', name, { names: { heidi }, later: 1 }),
+      document('a names file that gives the name to another', name, { names: { heidi: ivy } }),
+      document('a names file without the name', name, { names: { ivy } }),
+      document('a names file, asked for a name that objects have in JavaScript', 'acct:constructor@heidi.example', { names: { heidi } }),
+      document('a names file without names', name, { relays: {} }),
+      document('a GitHub user whose bio says that the identity is theirs', github, { login: 'Heidi', bio: `ankh=${heidi}` }),
+      document('a GitHub user whose bio says so in a sentence', github, { login: 'heidi', bio: `Mountains (ankh=${heidi}).` }),
+      document('a GitHub user whose bio only mentions someone', github, { login: 'heidi', bio: `Working with ${ivy} on Ankh` }),
+      document('a GitHub user whose bio has a letter before it', github, { login: 'heidi', bio: `xankh=${heidi}` }),
+      document('a GitHub user whose bio has a letter after it: another string', github, { login: 'heidi', bio: `ankh=${heidi}x` }),
+      document('a GitHub user whose bio has letters around it that aren\'t ASCII', github, { login: 'heidi', bio: `éankh=${heidi}é` }),
+      document('a GitHub user whose bio has two', github, { login: 'heidi', bio: `ankh=${heidi}, ankh=${ivy}` }),
+      document('a GitHub user who says so only as their company', github, { login: 'heidi', bio: null, company: `ankh=${heidi}` }),
+      document('another GitHub user', github, { login: 'ivy', bio: `ankh=${heidi}` }),
+      document('an ActivityPub actor whose summary has it', actor, { id: actor, type: 'Person', summary: `<p>Mountains. ankh=${heidi}</p>` }),
+      document('an ActivityPub actor with it in a field', actor, { id: actor, type: 'Person', attachment: [{ type: 'PropertyValue', name: 'Ankh', value: `ankh=${heidi}` }] }),
+      document('an ActivityPub actor with it only in what it was sent', actor, { id: actor, type: 'Person', summary: '', replies: [{ content: `ankh=${heidi}` }] }),
+      document('a note at an actor\'s URL', actor, { id: actor, type: 'Note', summary: `ankh=${heidi}` }),
+      document('an ActivityPub object without a type', actor, { id: actor, summary: `ankh=${heidi}` }),
+      document('another ActivityPub actor', actor, { id: `${actor}2`, type: 'Person', summary: `ankh=${heidi}` }),
+    ],
+    statement: { identity: heidi, subject: KEY_ACCOUNTS.ethereum.subject, signed: ACCOUNT_SIGNED, until: ACCOUNT_UNTIL, text: accountStatement(heidi, KEY_ACCOUNTS.ethereum.subject, { signed: ACCOUNT_SIGNED, until: ACCOUNT_UNTIL }) },
+    proofs: [
+      ...all.map((n) => proof(`${n}: signed`, n, accountProof(n, heidi))),
+      ...all.map((n) => proof(`${n}: signed for another identity, and copied`, n, accountProof(n, ivy))),
+      ...all.map((n) => proof(`${n}: its until changed after it was signed`, n, { ...accountProof(n, heidi), until: at(2 * 365 * 86_400_000) })),
+      ...all.map((n) => proof(`${n}: at its until`, n, accountProof(n, heidi), { now: ACCOUNT_UNTIL })),
+      ...all.map((n) => proof(`${n}: no proof`, n, undefined)),
+      proof('ethereum: the key\'s signature for another chain, where only a contract is an account', 'ethereum', { ...accountProof('ethereum', heidi), signature: KEY_ACCOUNTS.ethereum.sign(accountStatement(heidi, onPolygon, { signed: ACCOUNT_SIGNED, until: ACCOUNT_UNTIL })) }, { subject: onPolygon }),
+      proof('ethereum: a signature that isn\'t hex', 'ethereum', { ...accountProof('ethereum', heidi), signature: '0xzz' }),
+      proof('ethereum: no signature of a key\'s, so perhaps a contract\'s', 'ethereum', { ...accountProof('ethereum', heidi), signature: '0x1234' }),
+      proof('bitcoin: a Taproot address\'s signature', 'bitcoin', accountProof('taproot', heidi)),
+      proof('bitcoin: another key\'s signature for this address, with that key', 'bitcoin', { ...accountProof('bitcoin', heidi), signature: wpkh(thiefs, secp256k1.getPublicKey(secret('taproot'))) }),
+      proof('bitcoin: a signature with a high S', 'bitcoin', { ...accountProof('bitcoin', heidi), signature: wpkh(highS, secp256k1.getPublicKey(secret('bitcoin'))) }),
+      proof('bitcoin: another sighash type', 'bitcoin', altered('bitcoin', (w) => w.map((b, i) => (i === w[1]! + 1 ? 2 : b)))),
+      proof('bitcoin: a byte after the witness', 'bitcoin', altered('bitcoin', (w) => concat(w, Uint8Array.of(0)))),
+      proof('bitcoin: without its prefix', 'bitcoin', { ...accountProof('bitcoin', heidi), signature: accountProof('bitcoin', heidi).signature.slice(3) }),
+      proof('taproot: another sighash type', 'taproot', { ...accountProof('taproot', heidi), signature: `smp${base64.encode(concat(Uint8Array.of(1, 65), schnorr.sign(bip322TaprootHash(program('taproot'), taprootText, 2), secret('taproot'), new Uint8Array(32)), Uint8Array.of(2)))}` }),
+      proof('taproot: SIGHASH_ALL, written out', 'taproot', { ...accountProof('taproot', heidi), signature: `smp${base64.encode(concat(Uint8Array.of(1, 65), schnorr.sign(bip322TaprootHash(program('taproot'), taprootText, 1), secret('taproot'), new Uint8Array(32)), Uint8Array.of(1)))}` }),
+      proof('a sort of account that isn\'t listed', 'nostr', accountProof('nostr', heidi), { subject: 'did:pkh:solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp:x' }),
+    ],
+  };
+}
 
 // Sites (kinds/site.md).
 const siteFile = (text: string, type = 'text/html') => ({ cid: rawCid(utf8(text)), size: utf8(text).length, type });
@@ -727,7 +865,7 @@ function keyVectors() {
   const regular = (n: number, o: { at: number; body: Body; kind?: string }): AnkhRecord =>
     createRecord({ author: id, signer: heidi.signing(n), kind: o.kind ?? K.statement, published: at(o.at), body: o.body });
   /** An addressable record, by Heidi with signing key n, or her root. */
-  const addressable = (n: number | 'root', o: { at: number; kind: string; slot: string; body: Body; edits?: AnkhRecord; published?: string }): AnkhRecord =>
+  const addressable = (n: number | 'root', o: { at: number; kind: string; slot: string; body: Body; edits?: AnkhRecord; published?: string; space?: string; expires?: string }): AnkhRecord =>
     createRecord({
       author: id,
       signer: n === 'root' ? heidi.root : heidi.signing(n),
@@ -736,6 +874,8 @@ function keyVectors() {
       updated: at(o.at),
       slot: o.slot,
       body: o.body,
+      ...(o.space ? { space: o.space } : {}),
+      ...(o.expires ? { expires: o.expires } : {}),
     });
 
   /** Teach a store the kinds the vectors use, as a client does with definitions it fetched (07 §4). */
@@ -858,6 +998,13 @@ function keyVectors() {
     expires: at(1_300_100),
     body: { to: signer.identity, key: keySlot(signer.identity, kem('vector/signer').key), ciphertext: b64u.encode(concat(CIPHERTEXT_TYPE, sealed)) },
   });
+  /** A record of Heidi's about an account elsewhere, at the slot its kind makes from its body. */
+  const from = (kind: 'account' | 'account-check', ms: number, body: Body, expires?: string) =>
+    addressable(1, { at: ms, kind: K[kind], slot: slotFrom(VECTOR_DEFINITIONS[kind], { author: id, body })!, body, expires });
+  const knownAccounts = encryptRecord(
+    { kind: K['known-accounts'], body: {} as Record<string, unknown> }, { known: { accounts: [{ subject: 'https://github.com/ivy', seen: at(401_957) }] } },
+    VECTOR_DEFINITIONS['known-accounts'], id, kem('vector/heidi').key, () => randomness('known-accounts'),
+  ).body as Body;
   const { room, locator, message, reaction, leave, wrapToIvy, wrapToHeidi, roomRecord, roomRecordFromIvy } = lunch();
   /** A message of Heidi's in the room. */
   const said = (ms: number, body: Body) => addressable(1, { at: ms, kind: K.message, slot: `m${ms}`, body: { locator, ...body } });
@@ -897,6 +1044,7 @@ function keyVectors() {
           topics: ['ankh'],
           facets: [{ start: 8, end: 13, feature: { variant: 'topic', topic: 'ankh' } }],
           links: [{ url: 'https://heidi.example/', title: 'Notes' }, { url: 'https://git.example/heidi' }],
+          account: 'acct:heidi@heidi.example',
           location: 'Zürich',
         },
       }),
@@ -931,6 +1079,14 @@ function keyVectors() {
     { name: 'a release without files: invalid', record: addressable(1, { at: 402_500, kind: K.release, slot: releaseSlot('1.5.0'), body: { ...releaseBody(lantern, '1.5.0'), files: [] } }) },
     { name: 'a release that names a processor as others do, with a hyphen: invalid', record: addressable(1, { at: 402_600, kind: K.release, slot: releaseSlot('1.5.0'), body: { ...releaseBody(lantern, '1.5.0'), files: [{ ...releaseBody(lantern, '1.5.0').files[0]!, arches: ['arm64-v8a'] }] } }) },
     { name: 'a site with no servers: invalid', record: addressable(1, { at: 401_950, kind: K.site, slot: 'notes', body: { ...siteBody, servers: [] } }) },
+    { name: 'an account that signed, on Ethereum (accounts.json checks more): valid', record: from('account', 401_951, { subject: KEY_ACCOUNTS.ethereum.subject, proof: { ...accountProof('ethereum', id) } }) },
+    { name: 'an account by its URL, without a proof: valid', record: from('account', 401_952, { subject: 'https://github.com/heidi' }) },
+    { name: 'an account at another\'s slot: invalid', record: addressable(1, { at: 401_953, kind: K.account, slot: from('account', 401_952, { subject: 'https://github.com/heidi' }).slot!, body: { subject: 'https://github.com/ivy' } }) },
+    { name: 'an account whose proof never ends: invalid', record: from('account', 401_954, { subject: KEY_ACCOUNTS.nostr.subject, proof: { signature: accountProof('nostr', id).signature, signed: ACCOUNT_SIGNED } }) },
+    { name: 'a check of Ivy\'s account: valid', record: from('account-check', 401_955, { identity: ivy.identity, subject: 'https://github.com/ivy', linked: true }, at(401_955 + 7 * 86_400_000)) },
+    { name: 'a check of an account that doesn\'t expire: invalid', record: from('account-check', 401_956, { identity: ivy.identity, subject: 'https://github.com/ivy', linked: true }) },
+    { name: 'a check of an account that expires after more than 90 days: invalid', record: from('account-check', 401_956, { identity: ivy.identity, subject: 'https://github.com/ivy', linked: true }, at(401_957 + 90 * 86_400_000)) },
+    { name: 'the accounts Heidi found to be Ivy\'s, encrypted for herself, in a personal space: valid', record: addressable(1, { at: 401_957, kind: K['known-accounts'], slot: ivy.identity, space: formatAddress(id, SPACE_KIND, 'known-accounts'), body: knownAccounts }) },
     { name: 'homes, two relays: valid', record: addressable(1, { at: 401_941, kind: K.homes, slot: '', body: { relays: ['https://relay.example.com', 'https://ankh.example.org'] } }) },
     { name: 'homes, four relays: invalid', record: addressable(1, { at: 401_942, kind: K.homes, slot: '', body: { relays: ['https://a.example', 'https://b.example', 'https://c.example', 'https://d.example'] } }) },
     { name: 'homes with none: invalid', record: addressable(1, { at: 401_943, kind: K.homes, slot: '', body: { relays: [] } }) },
@@ -2136,6 +2292,7 @@ export function buildVectors(): Record<string, unknown> {
     'records.json': recordsFile,
     'queries.json': queriesFile,
     'sites.json': siteVectors(),
+    'accounts.json': accountVectors(),
     'encryption.json': encryptionVectors(),
     'signers.json': signerVectors(),
     'auth.json': authVectors(keysFile.keyRecords),

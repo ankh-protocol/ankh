@@ -112,7 +112,10 @@ kind of its own, in an `encrypted` field
 - **Its slot MUST NOT tell what's private.** Deletions are public, and show the
   slot of what they delete ([04 §5](../spec/04-versions.md#5-deletion)). So one that
   is about a person or a thing has a random slot, not one made from its target,
-  which anyone could guess and check, as a [Mute](mute.md#writing) does.
+  which anyone could guess and check, as a [Mute](mute.md#writing) does. Only a
+  kind whose records MUST be in a hidden personal space
+  ([12 §1.1](../spec/12-spaces.md#11-owners)) may have its target as the slot, as
+  nobody else sees deletions there: [Known accounts](known-accounts.md#when-to-write-it).
 - What a relay is to use for its user, such as whom to leave out, it has to read.
   That goes in an indexed field, not an `encrypted` one, still with `readers`
   `["author"]`: only the author's own queries can join it.
