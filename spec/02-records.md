@@ -466,7 +466,8 @@ signing.
 - It isn't validity. Relays may demand some, refusing less with a `work`
   challenge ([10 §2](10-policy.md#2-challenges)). An `auth` record's work
   is its request's.
-- Each version needs its own work. Relays refuse future-dated records.
+- Each version needs its own work. Relays refuse future-dated records, but for
+  those they're asked to hold until then ([07 §7](07-relays.md#7-scheduled-records)).
 - `nonce` sorts after `author`, `body`, `expires`, `key` and `kind`, so the
   hash of that prefix can be reused.
 - Query it as `meta.work`:

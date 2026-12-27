@@ -1527,6 +1527,49 @@ function keyVectors() {
     authStep(`the auth record remade with ${workOf(judyAuth({ work: 8 }).id)} bits: the request is Judy's`, judyAuth({ work: 8 })),
   ];
 
+  // Scheduling (07 §7), in order, to a store that knows only the protocol's own kinds.
+  let clock = T0 + 20_000_000_000;
+  const holder = new Store(() => clock);
+  for (const e of [...keyRecords, judyKey]) holder.put(e);
+  const DAY = 86_400_000;
+  const [NOON, EVENING] = [20_000_000_000 + DAY / 2, 20_000_000_000 + DAY];
+  const byJudyLater = (kind: string, ms: number, body: Body, more: { slot?: string; edits?: AnkhRecord; space?: string; expires?: string } = {}) =>
+    createRecord({ author: judy.identity, signer: judy.signing(0), kind, ...(more.slot === undefined ? { published: at(ms) } : { slot: more.slot, published: more.edits?.published ?? at(ms), updated: at(ms) }), space: more.space, expires: more.expires, body });
+  const scheduling = (name: string, request: 'schedule' | 'due' | 'publish', ms: number, record: AnkhRecord, as?: string, replaces?: string | null) => {
+    clock = T0 + ms;
+    const body = publishRequest(record, lookup, replaces);
+    const result = request === 'publish' ? holder.receive(body, as) : request === 'schedule' ? holder.hold(body, as!) : holder.release(body, as!);
+    return { name, request, now: at(ms), ...(as === undefined ? {} : { as }), record, ...(replaces === undefined ? {} : { replaces }), expected: publishResponse(record.id, result) };
+  };
+  const START = 20_000_000_000;
+  const [me, other] = [judy.identity, ivy.identity];
+  const atNoon = byJudyLater(K.post, NOON, { content: 'Good afternoon.' }, { slot: 'n5m2kq8wz4xtr' });
+  const profile = byJudyLater(K.profile, START, { name: 'Judy' }, { slot: '' });
+  const renamed = byJudyLater(K.profile, START + 1_000, { name: 'Judy B.' }, { slot: '', edits: profile });
+  const festive = byJudyLater(K.profile, NOON, { name: 'Judy 🎄' }, { slot: '', edits: profile });
+  const wrapLater = createNobodyRecord({ kind: K.wrap, published: at(NOON), body: lunch().wrapToIvy.body });
+  const revokedLater = judy.issue(0, { at: NOON + 1_000, edits: judyKey, revoked: 'compromised' });
+  const tonight = byJudyLater(K.note, EVENING, { content: 'Good night.' });
+  const scheduled = [
+    scheduling('a post dated half a day ahead, published: future', 'publish', START, atNoon, me),
+    scheduling('the post, scheduled by its author', 'schedule', START, atNoon, me),
+    scheduling('the post, scheduled by someone else: restricted', 'schedule', START, atNoon, other),
+    scheduling('a post whose time has come: invalid, as it can be published', 'schedule', START, byJudyLater(K.post, START, { content: 'Now.' }, { slot: 'h3v9tq6pd2ycb' }), me),
+    scheduling('a note 90 days ahead', 'schedule', START, byJudyLater(K.note, START + 90 * DAY, { content: 'In spring.' }), me),
+    scheduling('a note a millisecond later than that: future', 'schedule', START, byJudyLater(K.note, START + 90 * DAY + 1, { content: 'Too late.' }), me),
+    scheduling('a wrap, which is by nobody, scheduled by anyone', 'schedule', START, wrapLater, other),
+    scheduling('a profile, published now', 'publish', START, profile, me, null),
+    scheduling('an edit of it for later, which says what it replaces', 'schedule', START, festive, me, profile.id),
+    scheduling('another edit of it, published meanwhile', 'publish', START + 2_000, renamed, me, profile.id),
+    scheduling('noon: the post is due', 'due', NOON, atNoon, me),
+    scheduling('the edit is due: conflict, as the profile was changed since', 'due', NOON, festive, me, profile.id),
+    scheduling('the wrap is due', 'due', NOON, wrapLater, other),
+    scheduling('the post again, scheduled: duplicate, as it\'s published', 'schedule', NOON + 500, atNoon, me),
+    scheduling('a note for the evening', 'schedule', NOON + 500, tonight, me),
+    scheduling('Judy\'s key, revoked', 'publish', NOON + 1_000, revokedLater),
+    scheduling('evening: the note is due, but the key that signed it is revoked', 'due', EVENING, tonight, me),
+  ];
+
   return {
     keysFile: {
       description: 'An slh128s identity with four falcon512 keys: one revoked as compromised, and renewed later all the same, which changes nothing (04 §1), one with an until time that is renewed, one retired by its until time, and one limited by allow to notes tagged chess (01 §4.1), and a key of a type this version doesn\'t support, ML-DSA-44, which what it signs can\'t be checked by (01 §4); and another identity with one key (02, 03); and the connection identities of an app and a signer, with one key each (kinds/channel-message.md#connection-identities).',
@@ -1542,7 +1585,7 @@ function keyVectors() {
     },
     queriesFile: {
       description:
-        'Queries (08) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with include (08 §9), as the ids of their records and of those included, in order; queries that are refused, asked anonymously, with the error; and counts (08 §11) over the same store; and splits, counts in ranges of time (08 §11.2), with what a relay answers; and requests to publish (07 §2): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the protocol\'s own kinds (03 §9) and the index modes 03 §7 defines, with what the relay answers; and publishing into spaces (12 §6.1): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and with replaces if the step has it (07 §2.1), and as the identity in as (authenticated, 09 §7) or anonymously, with what the relay answers; and challenges (10 §2) and rules (10 §1.1): steps sent in order to another fresh store holding the same, of a relay whose information document is relayInfo, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query, page or count with as is asked by that identity, authenticated (09 §7), which decides what it may read in spaces (12 §6.2) and of kinds with readers (08 §12); one without is anonymous.',
+        'Queries (08) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with include (08 §9), as the ids of their records and of those included, in order; queries that are refused, asked anonymously, with the error; and counts (08 §11) over the same store; and splits, counts in ranges of time (08 §11.2), with what a relay answers; and requests to publish (07 §2): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the protocol\'s own kinds (03 §9) and the index modes 03 §7 defines, with what the relay answers; and publishing into spaces (12 §6.1): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and with replaces if the step has it (07 §2.1), and as the identity in as (authenticated, 09 §7) or anonymously, with what the relay answers; and challenges (10 §2) and rules (10 §1.1): steps sent in order to another fresh store holding the same, of a relay whose information document is relayInfo, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal); and scheduling (07 §7): steps taken in order, each at its now, by another fresh store holding the same as the one for requests: a record, with the definitions it needs, from kinds.json, and with replaces if the step has it, published, scheduled, or due, which is when the relay publishes one it was sent before, as the identity in as, with what it answers, or for one that is due, would answer. A query, page or count with as is asked by that identity, authenticated (09 §7), which decides what it may read in spaces (12 §6.2) and of kinds with readers (08 §12); one without is anonymous.',
       now: at(20_000_000_000),
       queries,
       answers,
@@ -1556,6 +1599,7 @@ function keyVectors() {
       relay: VECTOR_RELAY,
       relayInfo: gatedInfo,
       challenges,
+      scheduled,
     },
   };
 }
@@ -1905,7 +1949,7 @@ function authVectors(keyRecords: AnkhRecord[]) {
       'Authentication to any HTTP service (09). In operations, the kinds of the operations named in 09 §8.1 and kinds/media.md#uploading. In tokens, auth records and the token each makes (09 §2). In requests, requests to the service at url, at the time now, each with its method, what follows url in its URL, its body if it has one, the kind of its operation if the service names them (09 §8) and its Authorization header; and who it is from, or the error it is refused with, by the key records in keys.json (09 §3, §4). In steps, what is sent in order to a service at the same url that takes key records itself, and has none to begin with (09 §3.1): a record published to it, with the definition of its kind, and what it answers; or a request, as in requests.',
     url,
     now: timestamp(now),
-    operations: ['relay-publish', 'relay-query', 'relay-count', 'relay-push', 'blossom-get', 'blossom-list', 'blossom-upload', 'blossom-delete', 'blossom-media'].map((name) => ({ name, kind: operationKind(name) })),
+    operations: ['relay-publish', 'relay-query', 'relay-count', 'relay-schedule', 'relay-push', 'blossom-get', 'blossom-list', 'blossom-upload', 'blossom-delete', 'blossom-media'].map((name) => ({ name, kind: operationKind(name) })),
     tokens: [
       { name: 'for any request to the service', record: plain, token: authToken(plain) },
       { name: 'for one request without a body', record: list, token: authToken(list) },

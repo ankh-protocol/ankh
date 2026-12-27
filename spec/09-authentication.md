@@ -290,6 +290,8 @@ depends on who they are:**
   ([08 §12](08-queries.md#12-readers)), such as the user's wraps;
 - a space that isn't `public`, or taking back what the user wrote in any space,
   with a record of kind `deletion` ([12 §6.1](12-spaces.md#61-publishing));
+- the user's scheduled records, but for those by nobody
+  ([07 §7.4](07-relays.md#74-what-clients-do));
 - the user's registrations for push notifications, but for those
   [14 §4](14-push.md#4-what-an-app-does) keeps apart;
 - a relay that lets in only those it knows
@@ -349,6 +351,7 @@ A service says in its own documentation which operations it names.
 | `relay-publish` | `POST /records` |
 | `relay-query` | `/query`, streams too |
 | `relay-count` | `/count` |
+| `relay-schedule` | `/scheduled` and `/scheduled/<id>`, by any method |
 | `relay-push` | `/push` and `/push/<id>`, by any method |
 
 Other requests to a relay need no token, and it ignores one sent with them.

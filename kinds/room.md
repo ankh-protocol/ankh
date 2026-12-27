@@ -140,6 +140,9 @@ new one:
   then stop.
 - What is found there by someone who isn't in the current version, dated after
   it, doesn't count. They still have the old secret, and may write.
+- What the user has scheduled ([07 §7](../spec/07-relays.md#7-scheduled-records))
+  would be published under the old secret, where nobody looks by then. Clients
+  SHOULD cancel it, and schedule it again in the new version.
 
 ## Leaving
 

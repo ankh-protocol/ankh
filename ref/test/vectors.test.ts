@@ -156,6 +156,21 @@ test('request vectors answer the same, step by step (07 §2)', () => {
   for (const step of qv.requests) assert.deepEqual(publishResponse(step.body.record?.id ?? '', store.receive(step.body)), step.expected, step.name);
 });
 
+test('scheduling vectors answer the same, step by step (07 §7)', () => {
+  const kv = read('keys.json');
+  const qv = read('queries.json');
+  let now = 0;
+  const store = newStore(() => now);
+  for (const e of [...kv.keyRecords, qv.judyKey]) store.put(e);
+  assert.ok(qv.scheduled.length >= 15);
+  for (const step of qv.scheduled) {
+    now = Date.parse(step.now);
+    const body = publishRequest(step.record, (k) => byId.get(k), step.replaces);
+    const result = step.request === 'publish' ? store.receive(body, step.as) : step.request === 'schedule' ? store.hold(body, step.as) : store.release(body, step.as);
+    assert.deepEqual(publishResponse(step.record.id, result), step.expected, step.name);
+  }
+});
+
 test('publishing vectors answer the same, step by step', () => {
   const kv = read('keys.json');
   const qv = read('queries.json');

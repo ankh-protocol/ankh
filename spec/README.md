@@ -76,7 +76,7 @@ Where records are kept and found, and who is let read them.
 
 | Document | Covers |
 | --- | --- |
-| [07 Relays](07-relays.md) | The HTTP API: publishing, keys, definitions, errors, and what every relay supports |
+| [07 Relays](07-relays.md) | The HTTP API: publishing, now or at a later time, keys, definitions, errors, and what every relay supports |
 | [08 Queries](08-queries.md) | Filters, search, pages, joins, includes, streams, counts, and counts split to compare relays by |
 | [09 Authentication](09-authentication.md) | Signing in to relays, and to any website or API |
 | [10 Relay policy](10-policy.md) | What a relay may choose: its rules, limits and challenges |

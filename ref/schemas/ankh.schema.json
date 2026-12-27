@@ -2068,7 +2068,7 @@
             },
             {
               "const": "future",
-              "description": "Its time is over 10 minutes ahead of the relay’s clock.",
+              "description": "Its time is over 10 minutes ahead of the relay’s clock, or too far ahead to schedule.",
               "externalDocs": {
                 "description": "07 §2",
                 "url": "../../spec/07-relays.md#2-publishing-records"
@@ -2116,7 +2116,7 @@
             },
             {
               "const": "not-found",
-              "description": "The relay has no such definition, or registration.",
+              "description": "The relay has no such definition, scheduled record or registration.",
               "externalDocs": {
                 "description": "07 §4.1",
                 "url": "../../spec/07-relays.md#41-serving-definitions"
@@ -2228,6 +2228,80 @@
       "externalDocs": {
         "description": "07 §1.6",
         "url": "../../spec/07-relays.md#16-errors"
+      }
+    },
+    "scheduled": {
+      "title": "Scheduled records",
+      "type": "object",
+      "properties": {
+        "scheduled": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/cid",
+                "description": "The record’s id, to get or cancel it by.",
+                "externalDocs": {
+                  "description": "07 §7.3",
+                  "url": "../../spec/07-relays.md#73-listing-and-canceling"
+                }
+              },
+              "kind": {
+                "$ref": "#/$defs/kind",
+                "description": "The record’s kind.",
+                "externalDocs": {
+                  "description": "07 §7.3",
+                  "url": "../../spec/07-relays.md#73-listing-and-canceling"
+                }
+              },
+              "time": {
+                "$ref": "#/$defs/timestamp",
+                "description": "When it’s to be published: the record’s time.",
+                "externalDocs": {
+                  "description": "07 §7.3",
+                  "url": "../../spec/07-relays.md#73-listing-and-canceling"
+                }
+              },
+              "space": {
+                "$ref": "#/$defs/address",
+                "description": "The space it’s in.",
+                "externalDocs": {
+                  "description": "07 §7.3",
+                  "url": "../../spec/07-relays.md#73-listing-and-canceling"
+                }
+              },
+              "error": {
+                "$ref": "#/$defs/error",
+                "description": "Why it failed when its time came. Absent: it waits.",
+                "externalDocs": {
+                  "description": "07 §7.2",
+                  "url": "../../spec/07-relays.md#72-when-its-time-comes"
+                }
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "time"
+            ],
+            "additionalProperties": false
+          },
+          "description": "The identity’s scheduled records, the earliest first.",
+          "externalDocs": {
+            "description": "07 §7.3",
+            "url": "../../spec/07-relays.md#73-listing-and-canceling"
+          }
+        }
+      },
+      "required": [
+        "scheduled"
+      ],
+      "additionalProperties": false,
+      "description": "What an identity has scheduled, and what failed.",
+      "externalDocs": {
+        "description": "07 §7.3",
+        "url": "../../spec/07-relays.md#73-listing-and-canceling"
       }
     },
     "challenge": {
@@ -2607,6 +2681,26 @@
               "externalDocs": {
                 "description": "08 §9",
                 "url": "../../spec/08-queries.md#9-includes"
+              }
+            },
+            "maxScheduled": {
+              "type": "integer",
+              "minimum": 100,
+              "default": 100,
+              "description": "Records an identity has scheduled, failed ones too. At least 100, which it is if absent.",
+              "externalDocs": {
+                "description": "07 §7.1",
+                "url": "../../spec/07-relays.md#71-scheduling"
+              }
+            },
+            "maxScheduleDays": {
+              "type": "integer",
+              "minimum": 90,
+              "default": 90,
+              "description": "Days ahead that a record can be scheduled. At least 90, which it is if absent.",
+              "externalDocs": {
+                "description": "07 §7.1",
+                "url": "../../spec/07-relays.md#71-scheduling"
               }
             },
             "maxRegistrations": {

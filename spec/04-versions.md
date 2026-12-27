@@ -169,6 +169,9 @@ A deletion that names an identity deletes these, if `published` ≤ its own:
   by default all they wrote, and also what others wrote that names them, such
   as wraps to them ([Wrap](../kinds/wrap.md)). An owner's or
   moderator's power over others' records doesn't count.
+- It also cancels what they have scheduled
+  ([07 §7.3](07-relays.md#73-listing-and-canceling)), or that would be published
+  after everything else is gone.
 - It goes by `published`, which edits keep: every version at an address goes,
   or none. What they publish later is taken as usual.
 - **Stores remove** them all, remember the identity and the time, and refuse

@@ -309,6 +309,9 @@ Undoing what a thief did is up to the author, with another key:
 - **The encryption key** is safe from a stolen signing key, which can't sign one.
   If the device also held the decapsulation key, change it
   ([06 §1](06-encryption.md#1-encryption-keys)).
+- **What was scheduled** ([07 §7](07-relays.md#7-scheduled-records)) with the
+  stolen key fails, whoever scheduled it. Cancel what the thief did, and
+  schedule the rest again.
 - **Regular records** can't be signed again: another key makes another record.
   Deletions are among them, so make again those that new relays should have.
 

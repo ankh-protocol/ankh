@@ -26,6 +26,7 @@ export const RELAY_OPERATIONS = {
   publish: operationKind('relay-publish'),
   query: operationKind('relay-query'),
   count: operationKind('relay-count'),
+  schedule: operationKind('relay-schedule'),
   push: operationKind('relay-push'),
 } as const;
 

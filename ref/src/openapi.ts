@@ -131,6 +131,45 @@ const PATHS: Json = {
       },
     },
   },
+  '/scheduled': {
+    get: {
+      operationId: 'listScheduled',
+      summary: 'The identity’s scheduled records, and those that failed',
+      at: '07 §7.3',
+      security: [{ ankh: [] }],
+      responses: { 200: { description: 'The records, the earliest first.', headers: OFFER, content: json('scheduled') }, ...SAME, ...errors('invalid', ...ACCESS) },
+    },
+    post: {
+      operationId: 'schedule',
+      summary: 'Schedule a record, to be published at its time',
+      at: '07 §7.1',
+      security: [{ ankh: [] }],
+      requestBody: { required: true, content: json('publish') },
+      responses: {
+        200: { description: 'The relay holds it already, or it’s published.', headers: OFFER, content: json('published') },
+        201: { description: 'Scheduled.', headers: { Location: header('Where to get or cancel it.', { type: 'string', format: 'uri' }), ...OFFER }, content: json('published') },
+        ...errors('invalid', 'future', 'refused', 'space-missing', 'deleted', 'expired', 'too-large', 'unsupported', ...ACCESS),
+      },
+    },
+  },
+  '/scheduled/{id}': {
+    get: {
+      operationId: 'getScheduled',
+      summary: 'A scheduled record, as it was sent',
+      at: '07 §7.3',
+      security: [{ ankh: [] }],
+      parameters: [{ name: 'id', in: 'path', required: true, description: 'The record’s id.', schema: schema('cid') }],
+      responses: { 200: { description: 'The record, its definitions, and what it replaces.', headers: OFFER, content: json('publish') }, ...SAME, ...errors('invalid', 'not-found', ...ACCESS) },
+    },
+    delete: {
+      operationId: 'cancelScheduled',
+      summary: 'Cancel a scheduled record, or clear one that failed',
+      at: '07 §7.3',
+      security: [{ ankh: [] }],
+      parameters: [{ name: 'id', in: 'path', required: true, description: 'The record’s id.', schema: schema('cid') }],
+      responses: { 204: { description: 'Canceled.' }, ...errors('invalid', 'not-found', ...ACCESS) },
+    },
+  },
   '/push': {
     get: {
       operationId: 'listRegistrations',
@@ -177,7 +216,7 @@ export const OPENAPI: Json = {
       ankh: {
         type: 'http',
         scheme: 'Ankh',
-        description: 'A signed `auth` record, whole, in base64url: `Authorization: Ankh <token>`. Its `url` is the relay’s base URL. If it has `kinds`, they list the operation: `relay-publish`, `relay-query`, `relay-count` or `relay-push`.',
+        description: 'A signed `auth` record, whole, in base64url: `Authorization: Ankh <token>`. Its `url` is the relay’s base URL. If it has `kinds`, they list the operation: `relay-publish`, `relay-query`, `relay-count`, `relay-schedule` or `relay-push`.',
       },
     },
     schemas: SCHEMAS,

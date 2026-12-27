@@ -42,6 +42,8 @@ export interface RelayLimits extends QueryLimits {
   maxLimit: number;
   maxSubscriptions: number;
   maxQueryBytes: number;
+  maxScheduled: number;
+  maxScheduleDays: number;
   maxRegistrations: number;
   maxPushQueries: number;
   maxPushBytes: number;
@@ -63,6 +65,8 @@ export const LIMIT_FLOORS: Readonly<RelayLimits> = {
   maxSubqueryValues: 10_000,
   maxIncludes: 8,
   maxIncluded: 1_000,
+  maxScheduled: 100,
+  maxScheduleDays: 90,
   maxRegistrations: 20,
   maxPushQueries: 10,
   maxPushBytes: 65_536,

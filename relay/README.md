@@ -58,6 +58,10 @@ the whole query string, honors `Vary: Accept`, and doesn't buffer
   more query, by the values it selects. A page that finds too much is halved
   until it fits.
 - **Subscriptions:** SSE, checked record by record as they're stored.
+- **Scheduled records** ([07 §7](../spec/07-relays.md#7-scheduled-records),
+  [`src/schedule.ts`](src/schedule.ts)) are in a table of their own, which
+  queries never read. A timer is set for the next one due, and what came due
+  while the relay was off is published as it starts.
 - **Push notifications** ([`src/push.ts`](src/push.ts)): registrations are in
   the database, with their targets' secrets, and in memory, where each record
   that arrives is checked against all of them. What waits to be sent, or sent

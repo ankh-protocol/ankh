@@ -38,6 +38,7 @@ import {
   type ScanOptions,
 } from '../../ref/src/index.ts';
 import type { StoredRegistration } from './push.ts';
+import type { StoredScheduled } from './schedule.ts';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS records (
@@ -83,6 +84,10 @@ CREATE TABLE IF NOT EXISTS deleted (id TEXT NOT NULL, by TEXT NOT NULL, PRIMARY 
 CREATE TABLE IF NOT EXISTS removed (id TEXT NOT NULL, space TEXT NOT NULL, PRIMARY KEY (id, space)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS definitions (kind TEXT PRIMARY KEY, json TEXT NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS registrations (identity TEXT NOT NULL, id TEXT NOT NULL, json TEXT NOT NULL, PRIMARY KEY (identity, id)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS scheduled (identity TEXT NOT NULL, id TEXT NOT NULL, time TEXT NOT NULL, failed TEXT, json TEXT NOT NULL, PRIMARY KEY (identity, id));
+CREATE INDEX IF NOT EXISTS scheduled_time ON scheduled (time, id) WHERE failed IS NULL;
+CREATE INDEX IF NOT EXISTS scheduled_id ON scheduled (id);
+CREATE INDEX IF NOT EXISTS scheduled_failed ON scheduled (failed) WHERE failed IS NOT NULL;
 `;
 
 /** Members kept as terms, looked up by value. */
@@ -118,7 +123,7 @@ const GREATEST = '\u{10FFFF}';
 const ABOVE_VALUES = new Uint8Array([0xff]);
 
 /** Changed whenever the schema is, so that an older database is refused rather than misread. */
-const SCHEMA_VERSION = 18;
+const SCHEMA_VERSION = 19;
 
 const TRUE = new Uint8Array([1]);
 const FALSE = new Uint8Array([0]);
@@ -504,6 +509,41 @@ export class SqliteBackend implements Backend {
 
   dropRegistration(identity: string, id: string): void {
     this.st('DELETE FROM registrations WHERE identity = ? AND id = ?').run(identity, id);
+  }
+
+  /** An identity's scheduled records (07 §7), failed ones too, the earliest first. */
+  scheduledOf(identity: string): StoredScheduled[] {
+    return (this.st('SELECT json FROM scheduled WHERE identity = ? ORDER BY time, id').all(identity) as { json: string }[]).map((r) => JSON.parse(r.json) as StoredScheduled);
+  }
+
+  scheduled(identity: string, id: string): StoredScheduled | undefined {
+    const r = this.st('SELECT json FROM scheduled WHERE identity = ? AND id = ?').get(identity, id) as { json: string } | undefined;
+    return r && (JSON.parse(r.json) as StoredScheduled);
+  }
+
+  /** The next to be published, of all that wait. */
+  nextScheduled(): StoredScheduled | undefined {
+    const r = this.st('SELECT json FROM scheduled WHERE failed IS NULL ORDER BY time, id LIMIT 1').get() as { json: string } | undefined;
+    return r && (JSON.parse(r.json) as StoredScheduled);
+  }
+
+  /** Keep a scheduled record, in place of the identity's of the same id. */
+  putScheduled(s: StoredScheduled): void {
+    this.st('INSERT OR REPLACE INTO scheduled (identity, id, time, failed, json) VALUES (?, ?, ?, ?, ?)').run(s.identity, s.id, s.time, s.failed ?? null, JSON.stringify(s));
+  }
+
+  dropScheduled(identity: string, id: string): void {
+    this.st('DELETE FROM scheduled WHERE identity = ? AND id = ?').run(identity, id);
+  }
+
+  /** Drop a record that is published now, whoever scheduled it. */
+  dropPublished(id: string): void {
+    this.st('DELETE FROM scheduled WHERE id = ?').run(id);
+  }
+
+  /** Drop those that failed before a time. */
+  dropFailed(before: string): void {
+    this.st('DELETE FROM scheduled WHERE failed IS NOT NULL AND failed <= ?').run(before);
   }
 
   /** Read a batch at a time, in the order of `terms_published`, so that the Store may delete what it's given. */

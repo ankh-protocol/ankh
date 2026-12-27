@@ -138,6 +138,8 @@ out:
 | `maxSubqueryValues` | Values of all of a query's subqueries | 10,000 |
 | `maxIncludes` | Includes per query ([08 §9](08-queries.md#9-includes)) | 8 |
 | `maxIncluded` | Records they find for a page | 1,000 |
+| `maxScheduled` | Records an identity has scheduled, failed ones too ([07 §7](07-relays.md#7-scheduled-records)) | 100 |
+| `maxScheduleDays` | Days ahead that a record can be scheduled | 90 |
 | `maxRegistrations` | An identity's registrations for push notifications ([14 §1](14-push.md#1-registrations)) | 20 |
 | `maxPushQueries` | Queries in one | 10 |
 | `maxPushBytes` | One, in canonical form | 65,536 |
@@ -228,9 +230,10 @@ the user, whether or not they have an identity.
   signed, is where it SHOULD challenge hardest, and where it may limit by
   network address.
 - A relay MAY drop the key records of an identity that has no other records
-  there but `homes`, and no registration for push notifications
-  ([14 §1](14-push.md#1-registrations)), once unused, unless one revokes a key: whoever has the key could then
-  publish an older version. The identity gets `key-missing` and publishes it
+  there but `homes`, nothing scheduled
+  ([07 §7](07-relays.md#7-scheduled-records)) and no registration for push
+  notifications ([14 §1](14-push.md#1-registrations)), once unused, unless one
+  revokes a key: whoever has the key could then publish an older version. The identity gets `key-missing` and publishes it
   again.
 
 ## 4. Work under load

@@ -29,6 +29,7 @@ file in [Media and emoji](../kinds/media.md).
 | Room | A private conversation of up to 64 people | [Room](../kinds/room.md) |
 | Root key | What signs the identity's other keys, and is the identity | [01 §2](../spec/01-keys.md#2-keys) |
 | Rule | Which records a relay takes, and on what terms | [10 §1.1](../spec/10-policy.md#11-which-records-it-takes) |
+| Scheduled | Of a record: held by a relay until its time comes | [07 §7](../spec/07-relays.md#7-scheduled-records) |
 | Signer | What holds someone's keys and signs for apps | [13](../spec/13-signers.md) |
 | Space | Records that aren't public | [12](../spec/12-spaces.md) |
 | Subscription | A query that stays open | [08 §10](../spec/08-queries.md#10-subscriptions) |
@@ -219,6 +220,7 @@ Of a relay ([07 §1.2](../spec/07-relays.md#12-endpoints)).
 | `/push`, `/push/<id>` | Push notifications | [14 §1](../spec/14-push.md#1-registrations) |
 | `/query` | Records that match, as a page or a stream | [08 §1](../spec/08-queries.md#1-a-query), [08 §10](../spec/08-queries.md#10-subscriptions) |
 | `/records` | Publishing | [07 §2](../spec/07-relays.md#2-publishing-records) |
+| `/scheduled`, `/scheduled/<id>` | Records to be published later | [07 §7](../spec/07-relays.md#7-scheduled-records) |
 | `Ankh-Challenge` | A challenge offered early | [10 §2](../spec/10-policy.md#2-challenges) |
 | `Authorization` | Who a request is from | [09 §2](../spec/09-authentication.md#2-the-token) |
 | `WWW-Authenticate` | What a service asks | [09 §5](../spec/09-authentication.md#5-refusals) |
@@ -236,12 +238,12 @@ A relay's ([07 §1.6](../spec/07-relays.md#16-errors)). A signer's are in [13 §
 | `deleted` | It was deleted | [04 §5](../spec/04-versions.md#5-deletion) |
 | `error` | The relay failed | [07 §1.6](../spec/07-relays.md#16-errors) |
 | `expired` | It has ended | [04 §4](../spec/04-versions.md#4-expiration) |
-| `future` | Its time is too far ahead | [07 §2](../spec/07-relays.md#2-publishing-records) |
+| `future` | Its time is too far ahead | [07 §2](../spec/07-relays.md#2-publishing-records), [07 §7.1](../spec/07-relays.md#71-scheduling) |
 | `invalid` | Malformed, or against a rule | [02 §8](../spec/02-records.md#8-validation) |
 | `key-expired` | Made after the key's `until` | [01 §8](../spec/01-keys.md#8-what-relays-and-clients-do) |
 | `key-missing` | Publish the key record first | [07 §3](../spec/07-relays.md#3-keys) |
 | `key-revoked` | The key may have leaked | [01 §8](../spec/01-keys.md#8-what-relays-and-clients-do) |
-| `not-found` | The relay has no such definition, or registration | [07 §4.1](../spec/07-relays.md#41-serving-definitions), [14 §1.3](../spec/14-push.md#13-removing) |
+| `not-found` | The relay has no such definition, scheduled record or registration | [07 §4.1](../spec/07-relays.md#41-serving-definitions), [07 §7.3](../spec/07-relays.md#73-listing-and-canceling), [14 §1.3](../spec/14-push.md#13-removing) |
 | `rate-limited` | Too many requests | [07 §1.6](../spec/07-relays.md#16-errors) |
 | `refused` | None of the relay's rules takes it | [10 §1.1](../spec/10-policy.md#11-which-records-it-takes) |
 | `restricted` | The identity is not allowed, or its token is for other operations | [10 §1](../spec/10-policy.md#1-relay-information), [12 §6.1](../spec/12-spaces.md#61-publishing), [09 §8](../spec/09-authentication.md#8-operations) |
@@ -268,6 +270,8 @@ In `/info` ([10 §1.2](../spec/10-policy.md#12-limits)), at least these.
 | `maxQueryValues` | 1,000 values in one `$in` | [10 §1.2](../spec/10-policy.md#12-limits) |
 | `maxRecordBytes` | 65,536 bytes of a record | [10 §1.2](../spec/10-policy.md#12-limits) |
 | `maxRegistrations` | 20 for push notifications, of an identity | [14 §1.1](../spec/14-push.md#11-registering) |
+| `maxScheduled` | 100 records scheduled, of an identity | [07 §7.1](../spec/07-relays.md#71-scheduling) |
+| `maxScheduleDays` | 90 days ahead that one can be | [07 §7.1](../spec/07-relays.md#71-scheduling) |
 | `maxSubqueries` | 4 subqueries in a query | [08 §8](../spec/08-queries.md#8-joins) |
 | `maxSubqueryDepth` | 2 subqueries in one another | [08 §8](../spec/08-queries.md#8-joins) |
 | `maxSubqueryValues` | 10,000 values of a query's subqueries | [08 §8](../spec/08-queries.md#8-joins) |

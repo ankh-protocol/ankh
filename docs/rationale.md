@@ -393,7 +393,8 @@ seen and relay hints** ([References](../kinds/fields.md#references)).
 - No committed target. Spam is about averages, and lucky ids average out.
 - The client does the work, since the id covers the author, key and time.
 - The work is bound to the record, not to a relay. Records dated in the
-  future are refused, so work can't be stockpiled.
+  future are refused, so work can't be stockpiled, but for the few that an
+  identity may schedule.
 - Relays publish their minimums, and a `work` challenge names the number. A
   query filters on work with `meta.work`.
 - Requests carry work in their `auth` record, so work on requests needs
@@ -1217,6 +1218,44 @@ serve it anyway.
 The cost: a relay is harder to write. Libraries and a conformance suite pay
 it once. Rejected: optional features.
 
+### Relays hold what is scheduled
+
+**A scheduled record is an ordinary one with a later time, which a relay keeps
+to itself until then** ([07 §7](../spec/07-relays.md#7-scheduled-records)).
+
+- Something has to be running when the time comes, and a phone may not be. The
+  relay is, and the record goes there anyway.
+- The record says when it's from already. So there's no other time to sign or
+  compare, and once it's published nothing shows that it was scheduled.
+- It has a time of its own, so a relay that leaks it can't have others take it
+  early.
+- It's checked twice: when it's scheduled, so the user hears of what's wrong
+  while they're there, and when it's published, as keys, roles and versions
+  change.
+- One that fails stays in the list. The user isn't there to be told.
+- Every relay does it, as anyone's home may be any relay. On some alone, a post
+  would come out at one home and not another.
+- It has an endpoint of its own, so a device whose clock is wrong is still told
+  `future`, rather than have its posts wait for days unseen.
+
+The cost: the relay reads it early, and a canceled record is one that the relay
+has, signed.
+
+Rejected:
+
+- A kind that holds a record to be published. Relays would act on it by its
+  name, others could see that it's there, and canceling it would be a public
+  deletion.
+- A service with a limited key, or one that is given the record. It's one more
+  thing to trust and to run, and does what the relay does.
+- Signers publishing it. They never publish what clients ask them to sign, and
+  one on a phone is off as often as the app.
+- Encrypting it to the relay's future self, or to a service that gives out keys
+  by the hour. The first hides nothing from the relay, and the second is another
+  party that everyone has to rely on.
+- Canceling by a deletion. It's public, and one dated now doesn't reach an
+  address first published later.
+
 ## Queries
 
 ### Queries modeled on MongoDB's
@@ -1800,7 +1839,8 @@ they are** ([13](../spec/13-signers.md)).
 - There is no current account: every call names an identity.
 - Permissions are requested at `connect`. Scope fields come from the kind
   definition.
-- The client writes the record. Relays stop future-dating for everyone.
+- The client writes the record. Relays stop future-dating for everyone, and
+  hold what is meant for later.
 - `derive` gives apps secrets.
 - Remote signers run over channels ([Channel message](../kinds/channel-message.md)), one
   envelope for signers, wallets and services, with one identity per side.

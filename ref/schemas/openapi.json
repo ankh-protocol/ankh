@@ -989,6 +989,544 @@
         }
       }
     },
+    "/scheduled": {
+      "get": {
+        "operationId": "listScheduled",
+        "summary": "The identity’s scheduled records, and those that failed",
+        "externalDocs": {
+          "description": "07 §7.3",
+          "url": "../../spec/07-relays.md#73-listing-and-canceling"
+        },
+        "security": [
+          {
+            "ankh": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The records, the earliest first.",
+            "headers": {
+              "Ankh-Challenge": {
+                "description": "A challenge offered early, by the URL of its page.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/scheduled"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The client has it, by its `If-None-Match`."
+          },
+          "400": {
+            "description": "`invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`auth-required`",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "`Ankh`",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`key-revoked`, `key-expired`, `blocked`, `restricted`, `challenge-required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`key-missing`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate-limited`",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait, if waiting helps.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`error`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "schedule",
+        "summary": "Schedule a record, to be published at its time",
+        "externalDocs": {
+          "description": "07 §7.1",
+          "url": "../../spec/07-relays.md#71-scheduling"
+        },
+        "security": [
+          {
+            "ankh": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/publish"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The relay holds it already, or it’s published.",
+            "headers": {
+              "Ankh-Challenge": {
+                "description": "A challenge offered early, by the URL of its page.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/published"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Scheduled.",
+            "headers": {
+              "Location": {
+                "description": "Where to get or cancel it.",
+                "schema": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              },
+              "Ankh-Challenge": {
+                "description": "A challenge offered early, by the URL of its page.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/published"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`auth-required`",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "`Ankh`",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`future`, `refused`, `key-revoked`, `key-expired`, `blocked`, `restricted`, `challenge-required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`space-missing`, `key-missing`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "`deleted`, `expired`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`too-large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`unsupported`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate-limited`",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait, if waiting helps.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`error`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scheduled/{id}": {
+      "get": {
+        "operationId": "getScheduled",
+        "summary": "A scheduled record, as it was sent",
+        "externalDocs": {
+          "description": "07 §7.3",
+          "url": "../../spec/07-relays.md#73-listing-and-canceling"
+        },
+        "security": [
+          {
+            "ankh": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The record’s id.",
+            "schema": {
+              "$ref": "#/components/schemas/cid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The record, its definitions, and what it replaces.",
+            "headers": {
+              "Ankh-Challenge": {
+                "description": "A challenge offered early, by the URL of its page.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/publish"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The client has it, by its `If-None-Match`."
+          },
+          "400": {
+            "description": "`invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`auth-required`",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "`Ankh`",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`key-revoked`, `key-expired`, `blocked`, `restricted`, `challenge-required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not-found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`key-missing`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate-limited`",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait, if waiting helps.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`error`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "cancelScheduled",
+        "summary": "Cancel a scheduled record, or clear one that failed",
+        "externalDocs": {
+          "description": "07 §7.3",
+          "url": "../../spec/07-relays.md#73-listing-and-canceling"
+        },
+        "security": [
+          {
+            "ankh": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The record’s id.",
+            "schema": {
+              "$ref": "#/components/schemas/cid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Canceled."
+          },
+          "400": {
+            "description": "`invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`auth-required`",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "`Ankh`",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`key-revoked`, `key-expired`, `blocked`, `restricted`, `challenge-required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not-found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`key-missing`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate-limited`",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait, if waiting helps.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`error`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/push": {
       "get": {
         "operationId": "listRegistrations",
@@ -1365,7 +1903,7 @@
       "ankh": {
         "type": "http",
         "scheme": "Ankh",
-        "description": "A signed `auth` record, whole, in base64url: `Authorization: Ankh <token>`. Its `url` is the relay’s base URL. If it has `kinds`, they list the operation: `relay-publish`, `relay-query`, `relay-count` or `relay-push`."
+        "description": "A signed `auth` record, whole, in base64url: `Authorization: Ankh <token>`. Its `url` is the relay’s base URL. If it has `kinds`, they list the operation: `relay-publish`, `relay-query`, `relay-count`, `relay-schedule` or `relay-push`."
       }
     },
     "schemas": {
@@ -3434,7 +3972,7 @@
               },
               {
                 "const": "future",
-                "description": "Its time is over 10 minutes ahead of the relay’s clock.",
+                "description": "Its time is over 10 minutes ahead of the relay’s clock, or too far ahead to schedule.",
                 "externalDocs": {
                   "description": "07 §2",
                   "url": "../../spec/07-relays.md#2-publishing-records"
@@ -3482,7 +4020,7 @@
               },
               {
                 "const": "not-found",
-                "description": "The relay has no such definition, or registration.",
+                "description": "The relay has no such definition, scheduled record or registration.",
                 "externalDocs": {
                   "description": "07 §4.1",
                   "url": "../../spec/07-relays.md#41-serving-definitions"
@@ -3594,6 +4132,80 @@
         "externalDocs": {
           "description": "07 §1.6",
           "url": "../../spec/07-relays.md#16-errors"
+        }
+      },
+      "scheduled": {
+        "title": "Scheduled records",
+        "type": "object",
+        "properties": {
+          "scheduled": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "#/components/schemas/cid",
+                  "description": "The record’s id, to get or cancel it by.",
+                  "externalDocs": {
+                    "description": "07 §7.3",
+                    "url": "../../spec/07-relays.md#73-listing-and-canceling"
+                  }
+                },
+                "kind": {
+                  "$ref": "#/components/schemas/kind",
+                  "description": "The record’s kind.",
+                  "externalDocs": {
+                    "description": "07 §7.3",
+                    "url": "../../spec/07-relays.md#73-listing-and-canceling"
+                  }
+                },
+                "time": {
+                  "$ref": "#/components/schemas/timestamp",
+                  "description": "When it’s to be published: the record’s time.",
+                  "externalDocs": {
+                    "description": "07 §7.3",
+                    "url": "../../spec/07-relays.md#73-listing-and-canceling"
+                  }
+                },
+                "space": {
+                  "$ref": "#/components/schemas/address",
+                  "description": "The space it’s in.",
+                  "externalDocs": {
+                    "description": "07 §7.3",
+                    "url": "../../spec/07-relays.md#73-listing-and-canceling"
+                  }
+                },
+                "error": {
+                  "$ref": "#/components/schemas/error",
+                  "description": "Why it failed when its time came. Absent: it waits.",
+                  "externalDocs": {
+                    "description": "07 §7.2",
+                    "url": "../../spec/07-relays.md#72-when-its-time-comes"
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "time"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The identity’s scheduled records, the earliest first.",
+            "externalDocs": {
+              "description": "07 §7.3",
+              "url": "../../spec/07-relays.md#73-listing-and-canceling"
+            }
+          }
+        },
+        "required": [
+          "scheduled"
+        ],
+        "additionalProperties": false,
+        "description": "What an identity has scheduled, and what failed.",
+        "externalDocs": {
+          "description": "07 §7.3",
+          "url": "../../spec/07-relays.md#73-listing-and-canceling"
         }
       },
       "challenge": {
@@ -3973,6 +4585,26 @@
                 "externalDocs": {
                   "description": "08 §9",
                   "url": "../../spec/08-queries.md#9-includes"
+                }
+              },
+              "maxScheduled": {
+                "type": "integer",
+                "minimum": 100,
+                "default": 100,
+                "description": "Records an identity has scheduled, failed ones too. At least 100, which it is if absent.",
+                "externalDocs": {
+                  "description": "07 §7.1",
+                  "url": "../../spec/07-relays.md#71-scheduling"
+                }
+              },
+              "maxScheduleDays": {
+                "type": "integer",
+                "minimum": 90,
+                "default": 90,
+                "description": "Days ahead that a record can be scheduled. At least 90, which it is if absent.",
+                "externalDocs": {
+                  "description": "07 §7.1",
+                  "url": "../../spec/07-relays.md#71-scheduling"
                 }
               },
               "maxRegistrations": {

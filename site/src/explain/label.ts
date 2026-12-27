@@ -29,6 +29,7 @@ const TONES: Record<string, Tone> = {
   page: 'answer',
   count: 'answer',
   published: 'answer',
+  scheduled: 'answer',
   registered: 'answer',
   registrations: 'answer',
   error: 'answer',

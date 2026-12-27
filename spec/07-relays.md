@@ -30,6 +30,8 @@ the operator's.
 | `GET`, `POST` | `/query` | Query ([08 §1](08-queries.md#1-a-query)), or stream ([08 §10](08-queries.md#10-subscriptions)) |
 | `GET`, `POST` | `/count` | Count ([08 §11](08-queries.md#11-counts)) |
 | `GET` | `/kinds/<kind>` | Kind definitions (§4) |
+| `GET`, `POST` | `/scheduled` | List and schedule records to be published later (§7) |
+| `GET`, `DELETE` | `/scheduled/<id>` | Get one, or cancel it (§7.3) |
 | `GET`, `POST` | `/push` | List and register for push notifications ([14 §1](14-push.md#1-registrations)) |
 | `DELETE` | `/push/<id>` | Stop them ([14 §1.3](14-push.md#13-removing)) |
 
@@ -101,18 +103,18 @@ Clients act on `error`. `message` is optional.
 | `restricted` | `403` | Identity or author not allowed, or the token is for other operations ([09 §8](09-authentication.md#8-operations)) |
 | `key-revoked` | `403` | Key compromised, so nothing more is taken from it ([01 §8](01-keys.md#8-what-relays-and-clients-do)) |
 | `key-expired` | `403` | Made after the key's `until` |
-| `future` | `403` | Time >10 min ahead of the relay's clock (§2) |
+| `future` | `403` | Time >10 min ahead of the relay's clock (§2), or too far ahead to schedule (§7.1) |
 | `challenge-required` | `403` | Meet one of `challenges` first ([10 §2](10-policy.md#2-challenges)) |
 | `refused` | `403` | None of the relay's rules takes the record ([10 §1.1](10-policy.md#11-which-records-it-takes)) |
 | `key-missing` | `409` | No key record (§3); `key`: the record's `key` |
-| `not-found` | `404` | No definition at this path (§4.1), or no such registration ([14 §1.3](14-push.md#13-removing)) |
+| `not-found` | `404` | No definition at this path (§4.1), or no such scheduled record (§7.3) or registration ([14 §1.3](14-push.md#13-removing)) |
 | `conflict` | `409` | The version it replaces isn't the current one (§2.1); `current`: the one that is |
 | `space-missing` | `409` | Space unknown or hidden ([12 §6.1](12-spaces.md#61-publishing)); `space`: its address |
 | `deleted` | `410` | Record deleted; or its address, or all its author's or a deleter's records, deleted after it was first published ([04 §5](04-versions.md#5-deletion)) |
 | `expired` | `410` | Expired ([04 §4](04-versions.md#4-expiration)) |
 | `too-large` | `413` | Over limits ([10 §1.2](10-policy.md#12-limits)), or a rule's `maxBytes` ([10 §1.1](10-policy.md#11-which-records-it-takes)) |
 | `unsupported` | `422` | Query refused ([08 §13](08-queries.md#13-what-relays-index)); unsupported forms (§2); unsupported kind CID (§4) |
-| `rate-limited` | `429` | Too many requests, subscriptions or registrations; see `Retry-After` |
+| `rate-limited` | `429` | Too many requests, subscriptions, scheduled records or registrations; see `Retry-After` |
 | `error` | `500` | Relay failure; `503` + `Retry-After` if temporary |
 
 HTTP's own errors (`405`, `415`…) use `invalid`. Treat unknown codes by
@@ -163,7 +165,7 @@ storing or relaying it, copies from other relays included.
 | Key's `allow` doesn't match ([01 §4.1](01-keys.md#41-limited-keys)) | `invalid` |
 | Key compromised / record made after the key's `until` | `key-revoked` / `key-expired` |
 | Space checks fail | [12 §6.1](12-spaces.md#61-publishing) |
-| Time >10 min in the future | `future` (taken once its time comes) |
+| Time >10 min in the future | `future`: it's taken once its time comes, or can be scheduled (§7) |
 | None of the relay's rules takes it / the author isn't let in / it's too large | `refused` / `restricted` / `too-large` ([10 §1.1](10-policy.md#11-which-records-it-takes)) |
 | The author must meet a challenge | `challenge-required` ([10 §2](10-policy.md#2-challenges)) |
 
@@ -350,7 +352,8 @@ A relay claiming `"ankh": 1` supports all of this, or MUST NOT claim it
 - **Records:** publishing (§2), kinds and their definitions (§4), key records
   (§3.1), records by nobody
   ([02 §6](02-records.md#6-records-by-nobody)), replacing a version (§2.1),
-  expiration and deletion ([04 §4](04-versions.md#4-expiration), [04 §5](04-versions.md#5-deletion)).
+  expiration and deletion ([04 §4](04-versions.md#4-expiration), [04 §5](04-versions.md#5-deletion)),
+  and scheduling (§7).
 - **Algorithms:** every DID method, type of key and type of CID that `accept`
   has by default ([08 §7](08-queries.md#7-accept)).
 - **Queries:** every member, operator, index mode and `meta` path in
@@ -456,3 +459,151 @@ may stop at any of them, or go on with another relay.
   [12 §6.2](12-spaces.md#62-reading)).
 - The other relay may lie, but only to hide what it has: a fingerprint decides
   what to ask for, never what to take.
+
+## 7. Scheduled records
+
+A record can be signed now and published later, though its author's devices are
+off by then. It's a record like any other, whose time
+([02 §2.7](02-records.md#27-updated)) is still to come. A relay **holds** it,
+and publishes it when that time comes.
+
+| Request | Does |
+| --- | --- |
+| `POST /scheduled` | Schedules a record (§7.1) |
+| `GET /scheduled` | Lists those of the identity (§7.3) |
+| `GET /scheduled/<id>` | Gives one whole (§7.3) |
+| `DELETE /scheduled/<id>` | Cancels one (§7.3) |
+
+All need authentication ([09 §7](09-authentication.md#7-relays)), or get
+`auth-required`. Their answers MUST have `Cache-Control: no-store`.
+
+**A scheduled record is of the identity that scheduled it**, by the key that
+signed the request's `auth` record. **A limited key**
+([01 §4.1](01-keys.md#41-limited-keys)) sees and cancels only what it scheduled
+itself: to it, others don't exist.
+
+**Until it's published, the relay doesn't have the record**, as far as anyone
+else can tell: it's in no answer, count or stream, its `meta.seq` and
+`meta.received` aren't given yet, and a kind the relay knows only from it isn't
+served (§4.1).
+
+### 7.1 Scheduling
+
+`POST /scheduled` takes what `POST /records` does (§2), `replaces` too:
+
+```json publish
+{ "record": { "id": "bafkreiccc3…", "kind": "<post>", "published": "2026-12-31T23:59:59.000Z", "updated": "2026-12-31T23:59:59.000Z", … },
+  "definitions": [{ "name": "post", … }] }
+```
+
+The relay checks it as if it were published at its time, and refuses it as §2
+says, but:
+
+| Situation | Answer |
+| --- | --- |
+| The request isn't by the record's author | `restricted` |
+| The record is by nobody | taken from any identity |
+| Its time isn't later than the relay's clock | `invalid`: publish it instead |
+| Its time is over `maxScheduleDays` ahead ([10 §1.2](10-policy.md#12-limits)) | `future` |
+| The identity has `maxScheduled` records there already, failed ones too | `rate-limited`, without `Retry-After`, as one has to be canceled first |
+| `replaces` isn't the current version | taken: that's checked when it's published |
+
+Scheduled, it answers `201`:
+
+```http published
+HTTP/2 201
+Location: https://relay.example.com/scheduled/bafkreiccc3…
+
+{ "id": "bafkreiccc3…" }
+```
+
+If the relay holds the record for the identity already, or it's published, it
+answers `200` with `duplicate`. If it still waits, the later request's
+`replaces` takes the place of the first's.
+
+- **Challenges** ([10 §2](10-policy.md#2-challenges)) are asked now, and never
+  when it's published.
+- A key signs nothing after its `until`, so nothing can be scheduled for later
+  than that. Renew the key first
+  ([01 §7](01-keys.md#7-changing-and-revoking-keys)).
+- **An edit SHOULD say what it `replaces`** (§2.1). Without that, it undoes
+  whatever its author changes between now and then.
+
+### 7.2 When its time comes
+
+The relay MUST NOT publish a record before its time, by its own clock, and
+SHOULD as soon as it comes. If it couldn't then, it does so once it can. Of
+several that are due, the earliest goes first.
+
+**It checks the record again, as if the identity that scheduled it had just
+sent it** to `POST /records`, with the `replaces` it has. The key may have been
+revoked since, say, or the author have left the space.
+
+- **If it's taken,** it's stored, or only passed on, as any other is. It's
+  scheduled no longer.
+- **If it's refused, it failed.** The relay doesn't try again. It keeps the
+  record in the list with its error (§7.3), for at least 30 days unless it's
+  canceled.
+
+If the record is published by another request, it's scheduled no longer either.
+
+### 7.3 Listing and canceling
+
+`GET /scheduled` lists those that wait and those that failed, the earliest
+first:
+
+```json scheduled
+{ "scheduled": [
+  { "id": "bafkreieee5…c8", "kind": "<profile>", "time": "2026-12-24T08:00:00.000Z",
+    "error": { "error": "conflict", "message": "another version is current", "current": "bafkreifff6…d9" } },
+  { "id": "bafkreiccc3…", "kind": "<post>", "time": "2026-12-31T23:59:59.000Z" }
+] }
+```
+
+| Member | Meaning |
+| --- | --- |
+| `id`, `kind` | The record's |
+| `time` | When it's to be published: the record's time |
+| `space` | The record's, if it has one |
+| `error` | Why it failed (§1.6). Absent: it waits |
+
+- `GET /scheduled/<id>` gives one as it was sent: its `record`, `definitions`
+  and any `replaces`. Another of the user's devices can show and change it.
+- `DELETE /scheduled/<id>` cancels it, or clears one that failed. It answers
+  `204`, without a body.
+- Either answers `not-found` for one that isn't there, or is published by now.
+
+**Canceling isn't deleting.** Nothing is published, so nobody learns that there
+was a record, and it can be scheduled again. A record that's published by now
+takes a deletion ([04 §5](04-versions.md#5-deletion)).
+
+**To change one,** a client signs another and schedules it, then cancels the
+first. In that order, a failure between the two loses nothing.
+
+**Deleting everything cancels too.** A relay that takes a deletion of all of an
+identity's records ([04 §5.1](04-versions.md#51-deleting-everything)) MUST also
+cancel, of those the identity scheduled, each that the deletion would delete if
+it were published already, whatever its time. If the deletion isn't in a space,
+it also cancels those by nobody.
+
+### 7.4 What clients do
+
+- Schedule a record on each relay that it goes to
+  ([11 §3](11-homes.md#3-publishing)), and cancel it on each. The copies are one
+  record, so nobody sees it twice.
+- Afterwards, look in the list for any that failed, and tell the user.
+- Schedule a record by nobody as an identity made for the relay
+  ([10 §3](10-policy.md#3-identities-for-one-relay)), or the relay learns whose
+  it is.
+
+### 7.5 Security considerations
+
+- **The relay can read what it holds**, and could show it to others early.
+  Other relays refuse it until its time, but people needn't. What must not be
+  known before then shouldn't be scheduled.
+- **Canceling is up to the relay.** It has a signed record, which it could
+  publish anyway, and so could anyone it gave it to. A deletion after the
+  record's time takes that back.
+- **A stolen key can schedule records**, for after the theft is noticed.
+  Revoking it as `compromised` stops them, and its owner's own: those fail, and
+  have to be signed again with another key.

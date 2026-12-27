@@ -90,7 +90,8 @@ Where a record goes depends on what it is:
 | Of a kind that names its relays, such as a channel's messages ([Channel message](../kinds/channel-message.md)), or that belongs to something which does, such as a [Room](../kinds/room.md), an `auth` record, or a log ([Storage and slots](../kinds/design.md#storage-and-slots)) | Those relays |
 
 New versions and deletions go wherever the record went, other people's homes
-among them.
+among them. A scheduled record waits on each relay it's to go to
+([07 §7.4](07-relays.md#74-what-clients-do)).
 
 **To the author's homes:**
 
@@ -151,7 +152,9 @@ To move:
    from an old home or from the user's own copy
    ([01 §8](01-keys.md#8-what-relays-and-clients-do)). It takes nothing signed
    with a compromised key.
-2. Publish the new `homes` record to the new homes, the old ones, and the
+2. Schedule on it what is scheduled on an old one
+   ([07 §7](07-relays.md#7-scheduled-records)).
+3. Publish the new `homes` record to the new homes, the old ones, and the
    other relays that have the user's key records.
 
 In that order, no reader finds a home that lacks something. An old home that

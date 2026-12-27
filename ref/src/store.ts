@@ -75,10 +75,10 @@ import {
   type QueryLimits,
   type Scalar,
 } from './query.ts';
-import { readPublishRequest } from './publish.ts';
+import { readPublishRequest, type PublishRequest } from './publish.ts';
 import { validateRecord } from './validate.ts';
 import { Gatekeeper, type Asking, type Challenge, type Gate } from './challenge.ts';
-import { DEFAULT_RULES, isAlwaysTaken, ruleFor, type Days, type PublishRule } from './info.ts';
+import { DEFAULT_RULES, isAlwaysTaken, LIMIT_FLOORS, ruleFor, type Days, type PublishRule } from './info.ts';
 import { comparePositions, conflict, conflicts, currentOf, isAhead, MemoryBackend, type Arrival, type Backend, type Position, type Row } from './backend.ts';
 
 export { compareSort, currentOf, isAhead, MemoryBackend, type Arrival, type Backend, type Position, type Row, type Scan, type ScanOptions } from './backend.ts';
@@ -93,6 +93,10 @@ export type Stored = { ok: true; duplicate?: boolean; current?: string; unindexe
 interface Sent {
   address?: string;
   replaces?: string | null;
+  /** To schedule it (07 §7.1): only check it, as if it were published at its time, which may be up to this many days ahead. */
+  hold?: number;
+  /** Scheduled before, and its time has come (07 §7.2): no challenge is asked. */
+  due?: boolean;
 }
 
 /** The body paths and modes a store leaves out of a kind's indexes (08 §13). */
@@ -441,6 +445,57 @@ export class Store {
    * if it takes the record, and only then.
    */
   receive(body: unknown, viewer?: string, o: { address?: string } = {}): PutResult {
+    return this.request(body, viewer, o);
+  }
+
+  /**
+   * Check a request to schedule a record, the body of `POST /scheduled` (07
+   * §7.1), for the identity that asks. `ok` says that it may be held, or with
+   * `duplicate` that it's published by now. The store keeps nothing of it, nor
+   * learns its kinds: whoever holds it calls `release` once its time comes.
+   */
+  hold(body: unknown, viewer: string, o: { address?: string; days?: number } = {}): PutResult {
+    return this.request(body, viewer, { address: o.address, hold: o.days ?? LIMIT_FLOORS.maxScheduleDays });
+  }
+
+  /** Publish what `hold` took, now that its time has come, as if the identity that scheduled it had just sent it (07 §7.2). */
+  release(body: unknown, viewer: string): PutResult {
+    return this.request(body, viewer, { due: true });
+  }
+
+  /**
+   * Does deletion `d`, which the store has taken, cancel something that `who`
+   * scheduled (07 §7.3)? If it names them, and would delete the record were it
+   * published; or if it isn't in a space, and the record is by nobody.
+   */
+  cancels(d: AnkhRecord, who: string, { record: e, definitions }: Pick<PublishRequest, 'record' | 'definitions'>): boolean {
+    if (!this.deletedBy(d).identities.includes(who)) return false;
+    if (!isSigned(e)) return d.space === undefined;
+    const name = who === d.author ? deleter(who, d.space) : removed(who, d.space!);
+    const learned = this.learn(new Map(definitions.map((x) => [kindOf(x), x])));
+    try {
+      return this.reachedBy(e, (n) => n === name);
+    } finally {
+      this.forget(learned);
+    }
+  }
+
+  /** Know these kinds until `forget` is called with what this returns, those the store didn't know. */
+  private learn(definitions: Map<string, Definition>): [string, Definition][] {
+    const learned = [...definitions].filter(([kind]) => this.definition(kind) === undefined);
+    for (const [kind, d] of learned) this.definitions.set(kind, d);
+    return learned;
+  }
+
+  private forget(learned: [string, Definition][]): void {
+    for (const [kind] of learned) {
+      this.definitions.delete(kind);
+      this.indexMaps.delete(kind);
+    }
+  }
+
+  /** `receive`, `hold` and `release`. */
+  private request(body: unknown, viewer: string | undefined, o: Omit<Sent, 'replaces'>): PutResult {
     let request: ReturnType<typeof readPublishRequest>;
     try {
       request = readPublishRequest(body, (kind) => this.definition(kind) !== undefined);
@@ -449,26 +504,20 @@ export class Store {
     }
     const { record, definitions, replaces } = request;
     const d = definitions.get(record.kind)!;
-    const learned = [...definitions].filter(([kind]) => this.definition(kind) === undefined);
     // Storing the record takes its kind, so the store knows them from here, and forgets them if it refuses it.
-    for (const [kind, x] of learned) this.definitions.set(kind, x);
+    const learned = this.learn(definitions);
     let taken = false;
     try {
       const result = this.backend.transaction(() => {
         const r = this.take(record, viewer, { ...o, replaces });
-        if (r.ok) for (const [kind, x] of learned) this.backend.addDefinition(kind, x);
+        if (r.ok && o.hold === undefined) for (const [kind, x] of learned) this.backend.addDefinition(kind, x);
         return r;
       });
-      taken = result.ok;
+      taken = result.ok && o.hold === undefined;
       const unindexed = unindexedOf(d, this.indexModes);
       return result.ok && unindexed ? { ...result, unindexed } : result;
     } finally {
-      if (!taken) {
-        for (const [kind] of learned) {
-          this.definitions.delete(kind);
-          this.indexMaps.delete(kind);
-        }
-      }
+      if (!taken) this.forget(learned);
     }
   }
 
@@ -492,7 +541,8 @@ export class Store {
   }
 
   /** `publish`, for a record whose envelope has been checked. */
-  private take(e: AnkhRecord, viewer: string | undefined, { address, replaces }: Sent): PutResult {
+  private take(e: AnkhRecord, viewer: string | undefined, { address, replaces, hold, due }: Sent): PutResult {
+    if (hold !== undefined && isSigned(e) && e.author !== viewer) return { ok: false, code: 'restricted', message: 'a record is scheduled by its author' };
     // In a space, whether the relay has the record is told only to those who may see the space (12 §6.1).
     if (e.space === undefined && this.backend.get(e.id)) return { ok: true, duplicate: true };
     const against = this.againstRules(e, viewer);
@@ -516,10 +566,13 @@ export class Store {
       const accepts = acceptsRecord(this.keyState(e.author, e.key)!, e);
       if (!accepts.ok) return { ok: false, code: accepts.code, message: accepts.reason };
     }
-    if (timeOf(e) > timestamp(this.now() + MAX_FUTURE_MS)) {
+    if (hold !== undefined) {
+      if (timeOf(e) <= timestamp(this.now())) return { ok: false, code: 'invalid', message: 'the record\'s time has come: publish it instead' };
+      if (timeOf(e) > timestamp(this.now() + hold * DAY_MS)) return { ok: false, code: 'future', message: `records are scheduled at most ${hold} days ahead` };
+    } else if (timeOf(e) > timestamp(this.now() + MAX_FUTURE_MS)) {
       return { ok: false, code: 'future', message: 'the record is dated more than ten minutes from now' };
     }
-    const refused = open ? undefined : this.challenge(e, 'publish', address, isSigned(e) ? undefined : viewer);
+    const refused = open || due ? undefined : this.challenge(e, 'publish', address, isSigned(e) ? undefined : viewer);
     if (refused) return refused;
     return this.backend.transaction(() => {
       if (e.space !== undefined) {
@@ -531,6 +584,7 @@ export class Store {
       if (!reads && replaces !== undefined && this.backend.get(e.id) === undefined) {
         return { ok: false, code: viewer === undefined ? 'auth-required' : 'restricted', message: 'replaces is for those who may read the record' };
       }
+      if (hold !== undefined) return this.untaken(e) ?? { ok: true };
       const result = this.put(e, replaces);
       if (!reads && result.ok && !('stored' in result)) delete result.current;
       return result;
@@ -682,12 +736,11 @@ export class Store {
     return d !== undefined && canDelete(d) && named(deleter(e.author, undefined));
   }
 
-  /** Store a record that is already known to be valid (04 §2, §4, 04 §5), in place of the version `replaces` says (07 §2.1). */
-  put(e: AnkhRecord, replaces?: string | null): PutResult {
+  /** What the store answers to a record it has, or won't have, as it has expired or was deleted (04 §4, 04 §5); undefined if it may be stored, or passed on. */
+  private untaken(e: AnkhRecord): PutResult | undefined {
     if (this.backend.get(e.id)) return { ok: true, duplicate: true };
     const d = this.definition(e.kind);
-    // A kind that isn't stored is passed to live subscribers only; this store has none to pass it to (04 §4, 08 §10).
-    if (d && publishOf(d) === 'pass') return { ok: true, stored: false };
+    if (d && publishOf(d) === 'pass') return undefined;
     if (this.isExpired(e)) return { ok: false, code: 'expired', message: 'the record has expired' };
     const gone = this.reachedBy(e, (name) => {
       const at = this.backend.tombstone(name);
@@ -698,17 +751,26 @@ export class Store {
       // A deletion that came first counts if its author is one who may delete the record.
       const deleted = this.deletersOf(e).some((who) => this.backend.isDeleted(e.id, deleter(who, e.space)));
       const removed = this.removable(e) && this.backend.isRemoved(e.id, e.space!);
-      if (deleted || removed) return { ok: false, code: 'deleted', message: 'the record was deleted' };
-      return this.keep(e);
+      return deleted || removed ? { ok: false, code: 'deleted', message: 'the record was deleted' } : undefined;
     }
-
-    const address = addressOf(e);
     // A deletion of an address goes by when it was first published, which its edits keep (04 §5).
-    const deletedAt = this.backend.tombstone(address);
+    const deletedAt = this.backend.tombstone(addressOf(e));
     if (deletedAt !== undefined && e.published <= deletedAt) {
       return { ok: false, code: 'deleted', message: 'the address was deleted after it was first published' };
     }
+    return undefined;
+  }
 
+  /** Store a record that is already known to be valid (04 §2, §4, 04 §5), in place of the version `replaces` says (07 §2.1). */
+  put(e: AnkhRecord, replaces?: string | null): PutResult {
+    const untaken = this.untaken(e);
+    if (untaken) return untaken;
+    const d = this.definition(e.kind);
+    // A kind that isn't stored is passed to live subscribers only; this store has none to pass it to (04 §4, 08 §10).
+    if (d && publishOf(d) === 'pass') return { ok: true, stored: false };
+    if (!isAddressable(e)) return this.keep(e);
+
+    const address = addressOf(e);
     const before = this.current(address);
     if (before && conflicts(before, e, d, replaces)) return conflict(before);
     const result = this.keep(e);
