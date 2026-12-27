@@ -1,4 +1,4 @@
-// 11: sites. A site's record names a manifest, which lists its files. Relays
+// kinds/site.md: sites. A site's record names a manifest, which lists its files. Relays
 // can't check a manifest, so those who show a site do.
 
 import { canonical, cidHash, fail, hex, isCid, isObject, isWellFormedCid, rawCid, utf8 } from './codec.ts';

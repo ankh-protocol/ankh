@@ -1,4 +1,4 @@
-// 12: a signer, with the methods that every one has. It knows nothing of how
+// 13: a signer, with the methods that every one has. It knows nothing of how
 // it's reached: transports.ts carries the requests, and says who they're from.
 
 import { CONTEXT, keySlot, type Signer as SigningKey } from './algs.ts';

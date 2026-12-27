@@ -658,10 +658,13 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
         res.destroy();
         return;
       }
-      if (err instanceof Refusal) return send(req, res, err.response.status, err.response.body, err.headers);
+      // What only whoever asks may see is never kept, refusals too (07 §7, 14 §1); and queries answer by `Accept` (07 §1.5).
+      const path = (req.url ?? '').split('?')[0]!.slice(new URL(c.url).pathname.replace(/\/$/, '').length);
+      const always: Record<string, string> = /^\/(scheduled|push)(\/|$)/.test(path) ? { 'Cache-Control': 'no-store' } : path === '/query' ? { Vary: 'Accept, Accept-Encoding' } : {};
+      if (err instanceof Refusal) return send(req, res, err.response.status, err.response.body, { ...always, ...err.headers });
       if (err instanceof AnkhError) {
         const r = errorFrom(err);
-        return send(req, res, r.status, r.body, r.status === 401 ? { 'WWW-Authenticate': 'Ankh' } : {});
+        return send(req, res, r.status, r.body, { ...always, ...(r.status === 401 ? { 'WWW-Authenticate': 'Ankh' } : {}) });
       }
       // What checks JSON calls itself for each level of it, so this is JSON nested deeper than the stack goes.
       if (err instanceof RangeError && /call stack/.test(err.message)) return send(req, res, 400, { error: 'invalid', message: 'nested too deeply' });

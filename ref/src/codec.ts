@@ -1,4 +1,4 @@
-// 01 Encoding: canonical JSON, CIDs, base32, base64url and percent-encoding.
+// 05 Encoding: canonical JSON, CIDs, base32, base64url and percent-encoding.
 
 import canonicalize from 'canonicalize';
 import { sha256 } from '@noble/hashes/sha2.js';
@@ -231,7 +231,7 @@ export function isWellFormedCid(x: unknown): x is string {
 }
 
 /**
- * 05 §2: a well-formed CID's type, as `accept` and `meta.cid` name it (08
+ * 05 §2: a well-formed CID's type, as `accept` names it (08
  * §7): its codec's and hash function's multicodec names, `raw/sha2-256`,
  * and `/` and the length after them for a hash shorter than the function
  * gives. Undefined where this implementation doesn't know a name.
@@ -366,24 +366,6 @@ export function expectMembers(obj: Record<string, unknown>, required: string[], 
   for (const k of Object.keys(obj)) {
     if (!required.includes(k) && !optional.includes(k)) fail('invalid', `${what}: unknown member ${k}`);
   }
-}
-
-export function expectInt(x: unknown, min: number, max: number, what: string): number {
-  if (typeof x !== 'number' || !Number.isSafeInteger(x) || x < min || x > max) {
-    fail('invalid', `${what}: must be an integer from ${min} to ${max}`);
-  }
-  return x;
-}
-
-export function expectArray(x: unknown, min: number, max: number, what: string): unknown[] {
-  if (!Array.isArray(x) || x.length < min || x.length > max) {
-    fail('invalid', `${what}: must be an array of ${min} to ${max} items`);
-  }
-  return x;
-}
-
-export function expectDistinct(xs: string[], what: string): void {
-  if (new Set(xs).size !== xs.length) fail('invalid', `${what}: duplicates`);
 }
 
 // 05 §7: timestamps.

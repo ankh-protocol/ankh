@@ -728,7 +728,7 @@ export class SqliteBackend implements Backend {
       const field = termField(c.field);
       if (field === undefined || !(field.startsWith('body.') || field === DELETES)) continue;
       if ('range' in c) {
-        // Every bound, since one value meets them all (08 §1).
+        // Every bound, since one value meets them all (08 §2).
         const cond = c.range.map((r) => `t.value ${SQL_OP[r.op]} ?`).join(' AND ');
         plans.push(this.termSet(field, cond, c.range.map((r) => r.v), w));
       }

@@ -4,7 +4,7 @@ import { formatAddress } from '../src/address.ts';
 import { AnkhError } from '../src/codec.ts';
 import { addressOf, type AnkhRecord } from '../src/record.ts';
 import { DELETION_KIND, KEY_KIND, POST_KIND, PROFILE_KIND } from '../src/kinds.ts';
-import { checkQuery, DEFAULT_LIMITS } from '../src/query.ts';
+import { checkQuery, checkRecordFilter, DEFAULT_LIMITS } from '../src/query.ts';
 import { at, record, K, makeIdentity, on, storeWith, T0, text, uri, type TestIdentity, following, reacting, subjectSlot } from './helpers.ts';
 
 const ana = makeIdentity('q/ana');
@@ -486,6 +486,13 @@ test('an include that finds too much makes the page shorter, or for one record, 
   const one = s.page({ ...q, limit: 1 }, { limits: { ...DEFAULT_LIMITS, maxIncluded: 0 } });
   assert.deepEqual([one.records.length, one.included, one.incomplete], [1, [], true]);
   assert.ok(one.next !== undefined);
+  assert.deepEqual(s.page({ ...q, limit: 0 }).records, [], 'a page of none');
+});
+
+test('a filter on one record has no limit of values: every verifier must decide it (03 §5.17)', () => {
+  const ids = Array.from({ length: DEFAULT_LIMITS.maxQueryValues + 1 }, (_, i) => `v${i}`);
+  assert.doesNotThrow(() => checkRecordFilter({ slot: { $in: ids } }));
+  assert.throws(() => checkQuery({ where: { slot: { $in: ids } } }), /unsupported/);
 });
 
 test('live queries send what is included before the record it is for, once, and what comes later (08 §10)', () => {

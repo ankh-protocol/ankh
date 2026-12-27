@@ -142,9 +142,11 @@ export class Explainer {
     if (v.type === 'array') return v.items.forEach((x) => this.schema(x, s.items ?? {}, within, key));
     if (v.type !== 'object') return this.scalar(v, s, within, key);
 
-    if (['record', 'result', 'template'].includes(String(s.ref))) within = this.kindOf(memberOf(v, 'kind'));
+    // A record, whole or in part, whatever its schema is called.
+    const isRecord = Boolean(s.properties?.author && s.properties.kind && s.properties.published);
+    if (isRecord) within = this.kindOf(memberOf(v, 'kind'));
     else if (['query', 'count-query', 'include'].includes(String(s.ref))) within = this.filterKind(memberOf(v, 'where'));
-    if (s.ref === 'record' || s.ref === 'result') this.latest = within;
+    if (isRecord && s.ref !== 'template') this.latest = within;
     for (const m of v.members) {
       const p = s.properties?.[m.name];
       if (s.ref === 'opened' && m.name === 'fields') {
@@ -152,7 +154,7 @@ export class Explainer {
         this.opened(m.value, this.latest);
         continue;
       }
-      if (m.name === 'body' && s.properties?.author && s.properties.published) {
+      if (m.name === 'body' && isRecord) {
         this.tips.set(m.key, this.schemaTip('body', p!, true));
         this.value(m.value, within.definition?.body, within, [], this.tips.get(m.key));
         continue;

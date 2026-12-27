@@ -9,6 +9,7 @@ import { keccak_256 } from '@noble/hashes/sha3.js';
 import { base64, bech32, bech32m, hex as base16 } from '@scure/base';
 import { isWellFormedIdentity } from './algs.ts';
 import { concat, hex, isObject, utf8 } from './codec.ts';
+import { isUrl, urlForm } from './kinds.ts';
 
 /** An account, as its URI names it (kinds/account.md#which-accounts). */
 export type Account =
@@ -80,7 +81,7 @@ export function parseAccount(uri: string): Account | undefined {
     const to = segwit(bitcoin[1]!);
     return to && { type: 'bitcoin', ...to };
   }
-  if (!uri.startsWith('https://') || !URL.canParse(uri) || new URL(uri).href !== uri) return undefined;
+  if (!uri.startsWith('https://') || !isUrl(uri)) return undefined;
   if (new URL(uri).host !== 'github.com') return { type: 'activitypub', id: uri };
   const github = GITHUB.exec(uri);
   return github ? { type: 'github', login: github[1]! } : undefined;
@@ -124,7 +125,7 @@ export function identitiesOf(account: Account, document: unknown): string[] | un
     case 'github':
       return typeof document.login === 'string' && document.login.toLowerCase() === account.login ? identitiesIn(document.bio) : undefined;
     case 'activitypub': {
-      if (document.id !== account.id || ![document.type].flat().some((t) => ACTORS.has(t))) return undefined;
+      if (typeof document.id !== 'string' || urlForm(document.id) !== account.id || ![document.type].flat().some((t) => ACTORS.has(t))) return undefined;
       const fields = Array.isArray(document.attachment) ? document.attachment : [document.attachment];
       return [document.summary, ...fields.map((f) => (isObject(f) ? f.value : undefined))].flatMap(identitiesIn);
     }

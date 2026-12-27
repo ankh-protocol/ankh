@@ -70,7 +70,7 @@ Mountains, mostly. ankh=did:key:uoCQVf6g…tppw
 | Account | Read from | MUST have |
 | --- | --- | --- |
 | GitHub | `https://api.github.com/users/heidi`, its `bio` | `login`, the account's name in any case |
-| ActivityPub | the actor's `id`, asked for as `application/activity+json` | that media type, or `application/ld+json` with ActivityStreams' profile; `id`, the `subject` exactly; `type`, one of an actor: `Application`, `Group`, `Organization`, `Person`, `Service` |
+| ActivityPub | the actor's `id`, asked for as `application/activity+json` | that media type, or `application/ld+json` with ActivityStreams' profile; `id`, the `subject` exactly, once written as a `url` is ([03 §5.10](../spec/03-definitions.md#510-url)); `type`, one of an actor: `Application`, `Group`, `Organization`, `Person`, `Service` |
 
 An answer without what it must have isn't the account's, and the account is
 unknown ([Checking](#checking)). Otherwise a file that anyone may upload to a
@@ -129,7 +129,9 @@ Signed: 2026-12-26T12:00:00.000Z
 Until: 2027-12-26T12:00:00.000Z
 ```
 
-| `proof` | Required | Meaning |
+`proof` has:
+
+| Member | Required | Meaning |
 | --- | --- | --- |
 | `signature` | yes | As the account's kind of key writes it (below) |
 | `signed` | yes | When it was signed, as its author says |

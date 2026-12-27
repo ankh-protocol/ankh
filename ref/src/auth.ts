@@ -1,5 +1,5 @@
-// 12: authenticating a request to any HTTP service with an `auth` record in its
-// Authorization header, and 09 §7: to a relay.
+// 09: authenticating a request to any HTTP service with an `auth` record in its
+// Authorization header, and §7: to a relay.
 
 import type { Signer } from './algs.ts';
 import { b64u, canonical, parseJson, rawCid, timestamp, utf8 } from './codec.ts';

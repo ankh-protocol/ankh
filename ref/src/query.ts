@@ -1,4 +1,4 @@
-// 06: queries in a filter syntax modeled on MongoDB's,
+// 08: queries in a filter syntax modeled on MongoDB's,
 // `meta`, `fields`, subqueries, and counts.
 //
 // `checkQuery` validates a query as a relay would before running it.
@@ -261,13 +261,13 @@ function checkOperators(field: string, ops: Record<string, unknown>, c: Check, i
           break;
         }
         if (!Array.isArray(v)) fail('invalid', `${field}: ${op} takes an array or a subquery`);
-        if (v.length > c.limits.maxQueryValues) fail('unsupported', `${field}: more than ${c.limits.maxQueryValues} values`);
+        if (v.length > c.limits.maxQueryValues && !c.standalone) fail('unsupported', `${field}: more than ${c.limits.maxQueryValues} values`);
         v.forEach((x) => checkValue(field, op, x));
         break;
       case '$all':
         if (!inElement && isSingleValued(field)) fail('invalid', `${field} has one value, so $all could never match`);
         if (!Array.isArray(v)) fail('invalid', `${field}: $all takes an array`);
-        if (v.length > c.limits.maxQueryValues) fail('unsupported', `${field}: more than ${c.limits.maxQueryValues} values`);
+        if (v.length > c.limits.maxQueryValues && !c.standalone) fail('unsupported', `${field}: more than ${c.limits.maxQueryValues} values`);
         v.forEach((x) => checkValue(field, op, x));
         break;
       case '$exists':
@@ -472,7 +472,7 @@ export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, met
       if (!('$text' in (q.where as Filter))) fail('invalid', `sort by ${SCORE} needs $text`);
       if (dir !== -1) fail('invalid', `${SCORE} sorts -1: best matches first`);
     } else {
-      // Only what can be read in order: the times, the order of arrival, and body paths kinds index `sort` (08 §2).
+      // Only what can be read in order: the times, the order of arrival, and body paths kinds index `sort` (08 §1).
       if (field !== 'published' && field !== 'updated' && field !== SEQ && !field.startsWith('body.')) {
         fail('invalid', `sort is by published, updated, ${SEQ}, a body path, or ${SCORE} with $text, not ${field}`);
       }
@@ -521,7 +521,7 @@ export function checkCountQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS
 // Matching
 //
 // A condition on a body path is decided only for records that index the path
-// in the mode it needs (08 §1). For other records it is unknown, as SQL's
+// in the mode it needs (08 §2.1). For other records it is unknown, as SQL's
 // NULL is, and a record matches only when the whole filter is true.
 
 type Doc = Record<string, unknown>;
@@ -894,7 +894,7 @@ export function sortValue(e: AnkhRecord, field: string, meta: MetaOf = recordMet
 }
 
 // ---------------------------------------------------------------------------
-// Fields (08 §1)
+// Fields (08 §6)
 
 /** Paths as a tree of their segments: `true` where a path ends. */
 type PathTree = { [segment: string]: PathTree | true };

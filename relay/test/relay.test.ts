@@ -1,7 +1,7 @@
 // The relay over HTTP (07), on SQLite.
 
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -10,6 +10,7 @@ import * as zlib from 'node:zlib';
 import { CIPHERTEXT_TYPE, concat, authHeader, readInfo, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, KEY_KIND, kindOf, MEMBER_KIND, ROOM_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, RELAY_OPERATIONS, SPACE_KIND, PROTOCOL_DEFINITIONS, utf8, findMissing, type AnkhRecord, type Definition, type Source, type SplitCount } from '../../ref/src/index.ts';
 import { at, following, K, makeIdentity, record, T0, testKinds, text, type TestIdentity, reacting } from '../../ref/test/helpers.ts';
 import { assertAnswer } from '../../ref/test/openapi.ts';
+import { loadConfig } from '../src/config.ts';
 import { createRelay, type Relay } from '../src/server.ts';
 
 const kim = makeIdentity('relay/kim');
@@ -814,4 +815,14 @@ test('the database keeps records, kinds and deletions across restarts', async ()
   } finally {
     await again.close();
   }
+});
+
+test('a relay doesn\'t start with a limit under the least (10 §1.2)', () => {
+  const file = join(dir, 'config.json');
+  const load = (limits: object) => {
+    writeFileSync(file, JSON.stringify({ limits }));
+    return loadConfig(['--config', file], {});
+  };
+  assert.equal(load({ maxLimit: 100 }).limits.maxLimit, 100);
+  for (const maxLimit of [99, 100.5, '100', null]) assert.throws(() => load({ maxLimit }), /maxLimit is at least 100/);
 });

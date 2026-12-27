@@ -34,6 +34,14 @@ test('where an account says whose it is follows from its URI (kinds/account.md#w
   assert.equal(at('https://social.example/users/heidi'), 'https://social.example/users/heidi');
 });
 
+test('an actor\'s URL has one form, and its document may write it another way (kinds/account.md#bios)', () => {
+  assert.equal(parseAccount('https://social.example/'), undefined, 'an origin has no / (03 §5.10)');
+  const account = parseAccount('https://social.example')!;
+  const summary = `ankh=${vectors.statement.identity}`;
+  for (const id of ['https://social.example', 'https://social.example/']) assert.deepEqual(identitiesOf(account, { id, type: 'Person', summary }), [vectors.statement.identity]);
+  for (const id of ['https://other.example', undefined, 'no URL']) assert.equal(identitiesOf(account, { id, type: 'Person', summary }), undefined);
+});
+
 test('a names file\'s relays are hints: those of https, at most 3 (kinds/account.md#names)', () => {
   const identity = vectors.statement.identity;
   const relays = ['http://a.example', 'https://b.example/@me', 5, 'https://u:p@h.example', 'https://u@h.example', 'https://h.example/', 'https://H.example', 'https://h.example?q', 'https://h.example#f', 'https://c.example', 'https://d.example', 'https://e.example'];

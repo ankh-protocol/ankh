@@ -313,7 +313,8 @@ test('registrations are listed without their secrets, replaced, removed, limited
       created: new Date(clock.now - MINUTE).toISOString(), expires: again.body.expires,
     });
     assert.deepEqual((await r.call('GET', '/push', r.as(bea))).body, { registrations: [] });
-    assert.equal((await r.call('GET', '/push')).status, 401);
+    const refused = await r.call('GET', '/push');
+    assert.deepEqual([refused.status, refused.headers.get('cache-control')], [401, 'no-store']);
 
     // Only its owner removes one, once.
     assert.equal((await r.call('DELETE', `/push/${first.body.id}`, r.as(bea))).body.error, 'not-found');

@@ -17,7 +17,7 @@ export interface Row {
   score?: number;
 }
 
-/** What a store gives a record when it takes it (08 §1): its `meta.seq` and `meta.received`. */
+/** What a store gives a record when it takes it (02 §4.2, §4.3): its `meta.seq` and `meta.received`. */
 export interface Arrival {
   seq: number;
   received: string;
@@ -126,7 +126,7 @@ export function compareSort(a: Scalar | undefined, b: Scalar | undefined): numbe
   return a < b ? -1 : 1;
 }
 
-/** Order two positions in a query's direction: by value, then by id (08 §1). */
+/** Order two positions in a query's direction: by value, then by id (08 §5). */
 export function comparePositions(a: Position, b: Position, dir: 1 | -1): number {
   return dir * (compareSort(a.value, b.value) || compareStrings(a.id, b.id));
 }

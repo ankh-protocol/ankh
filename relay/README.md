@@ -29,12 +29,14 @@ Flags, env (`ANKH_RELAY_PORT`, …) or `--config <file.json>`, over
 | `host`, `port` | `--host`, `--port` | `127.0.0.1`, `8787` | |
 | `database` | `--database` | `relay.db` | SQLite file or `:memory:`. Other schema versions are refused. |
 | `name`, `description`, `icon`, `operator`, `contact`, `terms` | | | As in `/info` ([10 §1](../spec/10-policy.md#1-relay-information)). |
-| `limits` | | | As in `/info` ([10 §1.2](../spec/10-policy.md#12-limits)). |
+| `limits` | | the least allowed, but `maxLimit` 500 and `maxSubscriptions` 50 | As in `/info` ([10 §1.2](../spec/10-policy.md#12-limits)). It doesn't start with one under the least. |
 | `maxRead` | | `{ "page": 5000, "set": 50000 }` | Most records read per page (then a short page with a cursor) and per set (then `unsupported`, [08 §13](../spec/08-queries.md#13-what-relays-index)). A count that is only counted or split in SQL reads none. |
 | `auth` | | `{}` | As in `/info`, but `identities`, an array of those let in, is in place of `restricted`, and `/info` doesn't show it. |
 | `publish` | | every record | The rules for records ([10 §1.1](../spec/10-policy.md#11-which-records-it-takes)), but `authors`, an array of those let in, is in place of `restricted`. Have one that takes `key` records, or nobody can publish. Records kept as long as `keep` says are dropped hourly, which reads all that are older than the shortest one. Old versions stay as long as their address. |
 | `challenges` | | all off | What it asks beyond the `work` in `auth` and `publish` ([10 §2](../spec/10-policy.md#2-challenges), [10 §3](../spec/10-policy.md#3-identities-for-one-relay)): `newIdentity`, bits more than its rule of a key record of an identity it doesn't know; `perAddress`, a bit more for each identity made from one address in the last hour; `url`, a page at `/challenges/` to finish instead of the work, asking only that a button be pressed (a stand-in for a captcha or a payment), open `urlLifetime` seconds and letting its identity through for `grant`, in the last `early` seconds of which, at most half, answers offer another in `Ankh-Challenge` (`0`: never); `idle`, seconds after which an identity with nothing but key records here, unused, is dropped (`0`: never); `busy`, requests at once that make it busy, so each minute it was, every work challenge asks a bit more, up to `maxSurcharge`, and each minute it wasn't, a bit less ([10 §4](../spec/10-policy.md#4-work-under-load); `0`: never). Behind a proxy, every request comes from the proxy's address. |
 | `push` | | `{ "loopback": false }` | With `loopback`, it pushes ([14](../spec/14-push.md)) to private addresses, and over `http`, for trying it out. |
+| `purgeInterval` | | `60` | Seconds between purges of expired records. |
+| `heartbeat` | | `30` | Seconds a stream is idle before a comment ([08 §10](../spec/08-queries.md#10-subscriptions)). |
 
 It speaks HTTP/1.1. In production, put it behind a proxy that speaks HTTP/2+
 ([07 §1.3](../spec/07-relays.md#13-requests-and-responses)) and TLS with a

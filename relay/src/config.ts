@@ -101,9 +101,9 @@ export function baseUrl(s: string): string {
 }
 
 /**
- * The configuration from a JSON file (`--config`), then flags (`--port`,
- * `--host`, `--url`, `--database`), then the environment (ANKH_RELAY_PORT
- * and so on), over the defaults.
+ * The configuration: flags (`--port`, `--host`, `--url`, `--database`), over
+ * the environment (ANKH_RELAY_PORT and so on), over a JSON file (`--config`),
+ * over the defaults.
  */
 export function loadConfig(argv: string[] = process.argv.slice(2), env: NodeJS.ProcessEnv = process.env): Config {
   const flag = (name: string) => {
@@ -130,6 +130,10 @@ export function loadConfig(argv: string[] = process.argv.slice(2), env: NodeJS.P
   c.url = baseUrl(c.url);
   for (const r of [c.auth, ...c.publish]) if ('restricted' in r) throw new Error('restricted is for /info: list who is let in, as identities in auth, and authors in publish');
   for (const r of c.publish) if (r.authors !== undefined && !Array.isArray(r.authors)) throw new Error('publish: authors is an array of the identities let in');
+  for (const [name, least] of Object.entries(LIMIT_FLOORS)) {
+    const given = c.limits[name as keyof typeof LIMIT_FLOORS];
+    if (!Number.isSafeInteger(given) || given < least) throw new Error(`limits: ${name} is at least ${least} (10 §1.2)`);
+  }
   checkRules(c.publish.map(({ authors: _, ...r }) => r));
   return c;
 }

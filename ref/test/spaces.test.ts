@@ -1,4 +1,4 @@
-// 11: spaces. Records only a space's members can read, enforced by any relay
+// 12: spaces. Records only a space's members can read, enforced by any relay
 // from the space record, the member records and the deletions it holds.
 
 import assert from 'node:assert/strict';

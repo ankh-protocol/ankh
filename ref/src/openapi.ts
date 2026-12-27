@@ -66,6 +66,9 @@ const COUNTED = { 200: { description: 'How many match.', headers: OFFER, content
 /** The answer to a `GET` with its query in `json` (08 §1). */
 const ELSEWHERE = { 308: { description: 'The query was in `json`: the same one, by its one URL.', headers: { Location: header('The URL, with `q`.', { type: 'string', format: 'uri' }) } } };
 
+/** The answer to a body compressed in a way the relay doesn't take (07 §1.4). */
+const ENCODING = { 415: { description: 'The relay doesn’t take bodies in this encoding.', headers: { 'Accept-Encoding': header('What it takes.') }, content: json('error') } };
+
 /** The answer to a `GET` for what the client has already (07 §1.5). */
 const SAME = { 304: { description: 'The client has it, by its `If-None-Match`.' } };
 
@@ -91,6 +94,7 @@ const PATHS: Json = {
         201: { description: 'Stored.', headers: { Location: header('The query for the record by its id.', { type: 'string', format: 'uri' }), ...OFFER }, content: json('published') },
         202: { description: 'Passed on to subscribers, and not stored, as its kind says.', headers: OFFER, content: json('published') },
         ...errors('invalid', 'future', 'refused', 'conflict', 'space-missing', 'deleted', 'expired', 'too-large', 'unsupported', ...ACCESS),
+        ...ENCODING,
       },
     },
   },
@@ -103,7 +107,7 @@ const PATHS: Json = {
       security: ANYONE,
       parameters: [AFTER],
       requestBody: { required: true, content: json('query') },
-      responses: ANSWER,
+      responses: { ...ANSWER, ...ENCODING },
     },
   },
   '/count': {
@@ -114,7 +118,7 @@ const PATHS: Json = {
       at: '08 §11',
       security: ANYONE,
       requestBody: { required: true, content: json('count-query') },
-      responses: COUNTED,
+      responses: { ...COUNTED, ...ENCODING },
     },
   },
   '/kinds/{kind}': {
@@ -153,6 +157,7 @@ const PATHS: Json = {
         200: { description: 'The relay holds it already, or it’s published.', headers: OFFER, content: json('published') },
         201: { description: 'Scheduled.', headers: { Location: header('Where to get or cancel it.', { type: 'string', format: 'uri' }), ...OFFER }, content: json('published') },
         ...errors('invalid', 'future', 'refused', 'space-missing', 'deleted', 'expired', 'too-large', 'unsupported', ...ACCESS),
+        ...ENCODING,
       },
     },
   },
@@ -188,7 +193,7 @@ const PATHS: Json = {
       at: '14 §1.1',
       security: [{ ankh: [] }],
       requestBody: { required: true, content: json('registration') },
-      responses: { 200: { description: 'Registered.', headers: OFFER, content: json('registered') }, ...errors('invalid', 'too-large', 'unsupported', ...ACCESS) },
+      responses: { 200: { description: 'Registered.', headers: OFFER, content: json('registered') }, ...errors('invalid', 'too-large', 'unsupported', ...ACCESS), ...ENCODING },
     },
   },
   '/push/{id}': {

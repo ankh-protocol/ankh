@@ -742,7 +742,7 @@ const PUSH: Record<string, Schema> = {
   target: {
     title: 'Target',
     ...obj({
-      url: say({ type: 'string', pattern: '^https?://[^#]+$', maxLength: 2048 }, 'Where to push.', '14 §2'),
+      url: say({ type: 'string', pattern: '^https://[^#]+$', maxLength: 2048 }, 'Where to push.', '14 §2'),
       p256dh: say(ref('base64url'), 'The app’s public key for encryption.', '14 §2'),
       auth: say(ref('base64url'), 'The secret that goes with it.', '14 §2'),
       vapid: say(ref('base64url'), 'The private key that the relay signs pushes with.', '14 §2'),
@@ -820,7 +820,7 @@ const PARAMS: Record<string, [Record<string, Schema>, string, string]> = {
   sign: [{ identity: IDENTITY, record: say(ref('template'), 'The record to sign.', '13 §3.3'), definitions: DEFS }, 'Signs a record.', '13 §3.3'],
   derive: [{ identity: IDENTITY, info: say({ type: 'string', minLength: 1, maxLength: 256 }, 'Which of the app’s secrets.', '13 §3.5') }, 'Gives a secret of the app’s own.', '13 §3.5'],
   decrypt: [
-    { identity: IDENTITY, record: say(ref('result'), 'The record to open.', '13 §3.4'), definitions: DEFS },
+    { identity: IDENTITY, record: say(obj({ ...optional(RECORD), author: RECORD.author, kind: RECORD.kind, body: RECORD.body, 'meta?': ref('meta') }, { open: true }), 'A record to open, or any object with its `author`, `kind` and `body`.', '13 §3.4'), definitions: DEFS },
     'Opens a record’s encrypted and sealed fields.',
     '13 §3.4',
   ],
@@ -839,7 +839,7 @@ const PARAMS: Record<string, [Record<string, Schema>, string, string]> = {
 /** The methods of signers (13 §3). */
 export const SIGNER_METHODS = Object.keys(PARAMS);
 
-const REQUEST_ID = (what: string) => say({ type: ['string', 'null'] }, what, '13 §2.1');
+const REQUEST_ID = (what: string, type: string | string[] = 'string') => say({ type }, what, '13 §2.1');
 const SIGNERS: Record<string, Schema> = {
   'signer-request': {
     title: 'Request to a signer',
@@ -863,7 +863,7 @@ const SIGNERS: Record<string, Schema> = {
   'signer-response': {
     title: 'Response of a signer',
     ...obj({
-      id: REQUEST_ID('The request it answers.'),
+      id: REQUEST_ID('The request it answers, or `null` if that had none.', ['string', 'null']),
       'result?': say(
         {
           anyOf: [

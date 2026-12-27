@@ -32,7 +32,7 @@ export const MULTICODEC: Record<Alg, number> = {
   chacha20poly1305: 0xa000, // chacha20-poly1305
 };
 
-/** 05 §4: each algorithm's multicodec name, as queries give a record's in `meta.alg` (08 §1). */
+/** 05 §4: each algorithm's multicodec name, as `accept` names it (08 §7). */
 export const MULTICODEC_NAME: Record<Alg, string> = {
   slh128s: 'slhdsa-sha2-128s-pub',
   falcon512: 'falcon-512-pub',
@@ -169,8 +169,8 @@ export function isWellFormedKey(k: unknown, role?: Role): k is string {
 }
 
 /**
- * A key's type as its multicodec name (05 §4), as queries give it in
- * `meta.alg` and `meta.root` (08 §1); undefined for a type this version
+ * A key's type as its multicodec name (05 §4), as `accept` names it in `alg`
+ * and `root` (08 §7); undefined for a type this version
  * doesn't support, whose name it doesn't know, or a value that isn't a key.
  */
 export function keyTypeName(k: string): string | undefined {
@@ -193,7 +193,7 @@ export function isWellFormedIdentity(x: unknown): x is string {
   return didMethod(x) !== 'key' || isWellFormedKey(x.slice(DID_KEY.length));
 }
 
-/** 01 §1: the DID method of an identity, as `meta.did` gives it (02 §4): `key` for a did:key. */
+/** 01 §1: the DID method of an identity, as `accept` names it (08 §7): `key` for a did:key. */
 export function didMethod(identity: string): string | undefined {
   return /^did:([a-z0-9]+):/.exec(identity)?.[1];
 }

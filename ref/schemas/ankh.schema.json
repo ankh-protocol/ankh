@@ -3028,7 +3028,7 @@
       "properties": {
         "url": {
           "type": "string",
-          "pattern": "^https?://[^#]+$",
+          "pattern": "^https://[^#]+$",
           "maxLength": 2048,
           "description": "Where to push.",
           "externalDocs": {
@@ -3334,10 +3334,7 @@
           "type": "object",
           "properties": {
             "id": {
-              "type": [
-                "string",
-                "null"
-              ],
+              "type": "string",
               "description": "Which request it is, for the response to name.",
               "externalDocs": {
                 "description": "13 §2.1",
@@ -3438,10 +3435,7 @@
           "type": "object",
           "properties": {
             "id": {
-              "type": [
-                "string",
-                "null"
-              ],
+              "type": "string",
               "description": "Which request it is, for the response to name.",
               "externalDocs": {
                 "description": "13 §2.1",
@@ -3489,10 +3483,7 @@
           "type": "object",
           "properties": {
             "id": {
-              "type": [
-                "string",
-                "null"
-              ],
+              "type": "string",
               "description": "Which request it is, for the response to name.",
               "externalDocs": {
                 "description": "13 §2.1",
@@ -3561,10 +3552,7 @@
           "type": "object",
           "properties": {
             "id": {
-              "type": [
-                "string",
-                "null"
-              ],
+              "type": "string",
               "description": "Which request it is, for the response to name.",
               "externalDocs": {
                 "description": "13 §2.1",
@@ -3623,10 +3611,7 @@
           "type": "object",
           "properties": {
             "id": {
-              "type": [
-                "string",
-                "null"
-              ],
+              "type": "string",
               "description": "Which request it is, for the response to name.",
               "externalDocs": {
                 "description": "13 §2.1",
@@ -3653,8 +3638,139 @@
                   }
                 },
                 "record": {
-                  "$ref": "#/$defs/result",
-                  "description": "The record to open.",
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "$ref": "#/$defs/cid",
+                      "description": "Its hash: the CID of everything in it but `id` and `sig`.",
+                      "externalDocs": {
+                        "description": "02 §2.1",
+                        "url": "../../spec/02-records.md#21-id"
+                      }
+                    },
+                    "author": {
+                      "$ref": "#/$defs/identity",
+                      "description": "Whose record it is.",
+                      "externalDocs": {
+                        "description": "02 §2.2",
+                        "url": "../../spec/02-records.md#22-author"
+                      }
+                    },
+                    "key": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/$defs/cid"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The name of the key that signed it. `null` only in a record by nobody.",
+                      "externalDocs": {
+                        "description": "02 §2.3",
+                        "url": "../../spec/02-records.md#23-key"
+                      }
+                    },
+                    "kind": {
+                      "$ref": "#/$defs/kind",
+                      "description": "What kind of record it is: the hash of its definition.",
+                      "externalDocs": {
+                        "description": "02 §2.4",
+                        "url": "../../spec/02-records.md#24-kind"
+                      }
+                    },
+                    "slot": {
+                      "type": "string",
+                      "maxLength": 512,
+                      "description": "Which of its author’s records of the kind it is. Only addressable records have one.",
+                      "externalDocs": {
+                        "description": "02 §2.5",
+                        "url": "../../spec/02-records.md#25-slot"
+                      }
+                    },
+                    "published": {
+                      "$ref": "#/$defs/timestamp",
+                      "description": "When it was first published. Every version of an address has the same.",
+                      "externalDocs": {
+                        "description": "02 §2.6",
+                        "url": "../../spec/02-records.md#26-published"
+                      }
+                    },
+                    "updated": {
+                      "$ref": "#/$defs/timestamp",
+                      "description": "When this version was made. Only addressable records have it.",
+                      "externalDocs": {
+                        "description": "02 §2.7",
+                        "url": "../../spec/02-records.md#27-updated"
+                      }
+                    },
+                    "space": {
+                      "$ref": "#/$defs/address",
+                      "description": "The space it is in, by its address. Absent: it’s public.",
+                      "externalDocs": {
+                        "description": "02 §2.8",
+                        "url": "../../spec/02-records.md#28-space"
+                      }
+                    },
+                    "expires": {
+                      "$ref": "#/$defs/timestamp",
+                      "description": "When it ends.",
+                      "externalDocs": {
+                        "description": "02 §2.9",
+                        "url": "../../spec/02-records.md#29-expires"
+                      }
+                    },
+                    "client": {
+                      "$ref": "#/$defs/address",
+                      "description": "The app that made it, by the address of a record about it. It’s the app’s own claim.",
+                      "externalDocs": {
+                        "description": "02 §2.10",
+                        "url": "../../spec/02-records.md#210-client"
+                      }
+                    },
+                    "nonce": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "What was tried for proof of work: changing it changes the `id`.",
+                      "externalDocs": {
+                        "description": "02 §2.11",
+                        "url": "../../spec/02-records.md#211-nonce"
+                      }
+                    },
+                    "body": {
+                      "type": "object",
+                      "description": "What it says. Its kind’s definition is its schema.",
+                      "externalDocs": {
+                        "description": "02 §3",
+                        "url": "../../spec/02-records.md#3-the-body"
+                      }
+                    },
+                    "sig": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/$defs/base64url"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The signature of its `id`, by `key`. `null` only in a record by nobody.",
+                      "externalDocs": {
+                        "description": "02 §2.12",
+                        "url": "../../spec/02-records.md#212-sig"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/$defs/meta"
+                    }
+                  },
+                  "required": [
+                    "author",
+                    "kind",
+                    "body"
+                  ],
+                  "description": "A record to open, or any object with its `author`, `kind` and `body`.",
                   "externalDocs": {
                     "description": "13 §3.4",
                     "url": "../../spec/13-signers.md#34-decrypt"
@@ -3695,10 +3811,7 @@
           "type": "object",
           "properties": {
             "id": {
-              "type": [
-                "string",
-                "null"
-              ],
+              "type": "string",
               "description": "Which request it is, for the response to name.",
               "externalDocs": {
                 "description": "13 §2.1",
@@ -3787,10 +3900,7 @@
           "type": "object",
           "properties": {
             "id": {
-              "type": [
-                "string",
-                "null"
-              ],
+              "type": "string",
               "description": "Which request it is, for the response to name.",
               "externalDocs": {
                 "description": "13 §2.1",
@@ -3860,10 +3970,7 @@
           "type": "object",
           "properties": {
             "id": {
-              "type": [
-                "string",
-                "null"
-              ],
+              "type": "string",
               "description": "Which request it is, for the response to name.",
               "externalDocs": {
                 "description": "13 §2.1",
@@ -3911,10 +4018,7 @@
           "type": "object",
           "properties": {
             "id": {
-              "type": [
-                "string",
-                "null"
-              ],
+              "type": "string",
               "description": "Which request it is, for the response to name.",
               "externalDocs": {
                 "description": "13 §2.1",
@@ -3971,10 +4075,7 @@
           "type": "object",
           "properties": {
             "id": {
-              "type": [
-                "string",
-                "null"
-              ],
+              "type": "string",
               "description": "Which request it is, for the response to name.",
               "externalDocs": {
                 "description": "13 §2.1",
@@ -4041,10 +4142,7 @@
           "type": "object",
           "properties": {
             "id": {
-              "type": [
-                "string",
-                "null"
-              ],
+              "type": "string",
               "description": "Which request it is, for the response to name.",
               "externalDocs": {
                 "description": "13 §2.1",
@@ -4147,7 +4245,7 @@
             "string",
             "null"
           ],
-          "description": "The request it answers.",
+          "description": "The request it answers, or `null` if that had none.",
           "externalDocs": {
             "description": "13 §2.1",
             "url": "../../spec/13-signers.md#21-messages"

@@ -1,4 +1,4 @@
-// 04 Records: the envelope and its body, checking a record against its kind,
+// 02 Records: the envelope and its body, checking a record against its kind,
 // the rules of the kinds relays act on, and building records and key records.
 
 import { formatAddress, formatRecordUri, MAX_SLOT_LENGTH, parseAddress, parseSpace } from './address.ts';
@@ -58,7 +58,7 @@ export interface AnkhRecord {
   slot?: string;
   /** The space the record is in, as its space record's address (12 §2). Absent on a public record. */
   space?: string;
-  /** The versions at the address its author had seen and this one replaces: the current one, and any others it takes in (04 §1). */
+  /** When it stops being valid (02 §2.9). */
   expires?: string;
   /** The app that made this version, by its address, as it claims (02 §2.10). Never in a record by nobody. */
   client?: string;

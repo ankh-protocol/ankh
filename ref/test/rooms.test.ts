@@ -65,6 +65,9 @@ test('the author of a room is in it, and one whose slot is an identity is betwee
   assert.throws(() => checkRoom(room(ivy, jon.identity, [ivy, eve])), /between it and the author/);
   assert.throws(() => checkRoom(room(ivy, jon.identity, [ivy])), /between it and the author/);
   assert.equal(isDirect(room(ivy, 'g', [ivy, jon])), false, 'a group of two is a group');
+  const named = (r: AnkhRecord) => ({ ...r, body: { ...r.body, name: 'Lunch' } });
+  assert.doesNotThrow(() => checkRoom(named(room(ivy, 'g', [ivy, jon]))));
+  assert.throws(() => checkRoom(named(room(ivy, jon.identity, [ivy, jon]))), /only a group has one/);
 });
 
 test('what a room record holds is for this room, by a member, of a kind relays refuse bare, and ends when it does (kinds/room-record.md)', () => {

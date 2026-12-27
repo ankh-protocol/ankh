@@ -35,7 +35,8 @@ const membersOf = (room: AnkhRecord) => room.body.members as string[];
 
 /**
  * kinds/room.md: what a definition can't say of a room: that its author is in
- * it, and if its slot is an identity, that nobody but the two are. Throws
+ * it, and if its slot is an identity, that nobody but the two are and that it
+ * has no name or picture. Throws
  * `invalid:` if not. Its signature is checked as any record's.
  */
 export function checkRoom(room: AnkhRecord): void {
@@ -45,6 +46,7 @@ export function checkRoom(room: AnkhRecord): void {
   if (isDirect(room) && (!members.includes(room.slot!) || members.length !== new Set([room.author, room.slot]).size)) {
     fail('invalid', 'body.members: a room whose slot is an identity is between it and the author');
   }
+  for (const f of ['name', 'avatar']) if (isDirect(room) && f in room.body) fail('invalid', `body.${f}: only a group has one`);
 }
 
 /** kinds/room.md: is a room a chat between two people, or someone's notes to themselves, rather than a group? */

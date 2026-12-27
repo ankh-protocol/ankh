@@ -654,8 +654,7 @@ const FACET: Type = facet({
 const FACETS: Type = { type: 'array', of: { type: 'ref', to: 'facet' }, max: 256 };
 
 /**
- * kinds/profile.md: profiles. Feeds load one for every author, so a bio mentions few: an
- * identity is some 1,200 characters.
+ * kinds/profile.md: profiles. Feeds load one for every author, so a bio mentions few.
  */
 export const PROFILE_DEFINITION: Definition = {
   name: 'profile',
@@ -1454,7 +1453,7 @@ const SORTABLE: ReadonlySet<string> = new Set(['string', 'integer', 'timestamp',
 /** 03 §3.2: what a slot may hold. */
 const SLOT_TYPES: ReadonlySet<string> = new Set(['string', 'identity', 'id', 'address', 'cid']);
 const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-/** 03 §7: a mode is a lowercase word. */
+/** 03 §7: a mode is a word of the letters a–z. */
 const MODE = /^[a-z]+$/;
 /** A type's name with its article: `a string`, `an integer`. */
 const a = (name: string) => (/^[aeio]/.test(name) ? `an ${name}` : `a ${name}`);
@@ -1589,7 +1588,7 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
       for (const [name, v] of Object.entries(t.variants!)) walk(v, `${where}.variants.${name}`, path, reachable, false, d, out, single);
       break;
     case 'array':
-      // A union's index is its `variant`'s, at a path of its own, so one may be indexed as an array's elements too (03 §5.12).
+      // A union's index is its `variant`'s, at a path of its own, so one may be indexed as an array's elements too (03 §7).
       walk(t.of!, `${where}.of`, path, reachable, t.of!.type === 'union', d, out, false);
       break;
     case 'map':

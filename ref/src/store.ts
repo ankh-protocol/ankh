@@ -170,7 +170,7 @@ export interface StoreOptions {
   /** Which records it takes, on what terms (10 §1.1); every one by default. */
   rules?: readonly StoreRule[];
   auth?: StoreAuth;
-  /** The index modes the store supports (08 §13, 10 §1). `exact` always; all three by default. */
+  /** The index modes the store supports (08 §13, 10 §1). `exact` always; all four by default. */
   indexModes?: readonly string[];
   /**
    * What it asks before it takes a record or an auth record (10 §2). By
@@ -258,7 +258,7 @@ export class Store {
   private readonly definitions = new Map<string, Definition | null>(Object.values(PROTOCOL_DEFINITIONS).map((d) => [kindOf(d), d]));
   /** What each kind indexes, as far as the store supports its modes. */
   private readonly indexMaps = new Map<string, IndexMap>();
-  /** The algorithm of each signing key, by author and key (08 §1): a key's never changes. */
+  /** The algorithm of each signing key, by author and key, for `accept` (08 §7): a key's never changes. */
   private readonly algs = new Map<string, string | undefined>();
   /** What subqueries found (08 §8), until a record that could change it comes or goes. */
   private readonly joins = new Joins();
@@ -800,7 +800,7 @@ export class Store {
   }
 
   /**
-   * The next record's `meta.seq` and `meta.received` (02 §4.3). The first is
+   * The next record's `meta.seq` and `meta.received` (02 §4.2, §4.3). The first is
    * the time in microseconds, or one more than the last given if the clock
    * isn't past it: always higher, and never one given before, though the store
    * was restored from a backup that doesn't know of it.
@@ -941,6 +941,8 @@ export class Store {
    * or, when the store stopped reading at `maxRead.page`, after the last it read.
    */
   private readPage(r: Read, limit: number, after: Position | undefined): { rows: Row[]; next?: Position } {
+    // A page of none has no last record to go on from.
+    if (limit === 0) return { rows: [] };
     const scan = this.backend.scan({ where: r.where, versions: r.versions, sort: r.sort, dir: r.dir, after, now: timestamp(this.now()) });
     const out: Row[] = [];
     let read = 0;
